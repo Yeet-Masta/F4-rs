@@ -1,42 +1,26 @@
 //! `f4_core::formulas` for combat against the game.
 
-use f4_core::{
-    formulas::{
-        archery::Bow,
-        combat::{Target, TargetScoring},
-        damage::{BlockedWith, Blocking, Resistances, SkillDamage, part_let_through_percentage},
-        explosions::{Falloff, GrenadeFuse},
-        hits::{BlockCost, DeathForce, Dismemberment, Knockback, Knockdown, LimbChances, LimbFate, ScreenBlood},
-    },
-    random::Random,
+use f4_core::formulas::{
+    archery::Bow,
+    combat::{Reach, Target, TargetScoring},
+    damage::{BlockedWith, Blocking, Resistances, SkillDamage, part_let_through_percentage},
+    explosions::{Falloff, GrenadeFuse},
+    hits::{BlockCost, DeathForce, Dismemberment, Knockback, Knockdown, LimbChances, LimbFate, ScreenBlood},
 };
 use f4_oracle::{
-    game::{Game, game},
-    numbers::{number, same},
+    assert_same,
+    game::game,
+    numbers::{many_cases, number},
     stand_ins::{Kind, Values, value},
 };
 use proptest::prelude::*;
-
-macro_rules! assert_same {
-    ($rust:expr, $original:expr) => {
-        let (rust, original): (f32, f32) = ($rust, $original);
-        prop_assert!(same(rust, original), "{} here, {} in the game", rust, original);
-    };
-}
-
-/// Random numbers that are the same as the ones that the game gets next.
-fn same_random(game: &Game, seed: u32) -> Random {
-    // SAFETY: the signature of `BSRandom::Init`.
-    unsafe { game.function::<unsafe extern "win64" fn(u32)>(0x141b12b10)(seed) };
-    Random::new(seed)
-}
 
 type Float1 = unsafe extern "win64" fn(f32) -> f32;
 type Float3 = unsafe extern "win64" fn(f32, f32, f32) -> f32;
 type Float4 = unsafe extern "win64" fn(f32, f32, f32, f32) -> f32;
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(10_000))]
+    #![proptest_config(many_cases())]
 
     #[test]
     #[ignore = "needs the game's executable"]
@@ -53,6 +37,23 @@ proptest! {
             function(base_health, current_health, own_base_health, damage, distance)
         };
         assert_same!(rust, original);
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn reach_and_random_numbers(seed: u32, a in number(), b in number(), equal in prop::bool::weighted(0.1)) {
+        let game = game();
+        let reach: Reach = game.settings(seed);
+        let b = if equal { a } else { b };
+        let mut random = game.random(seed);
+        // SAFETY: the signatures of `CalcWeaponReach` and `GetRandomBetween`.
+        unsafe {
+            assert_same!(reach.distance(a), game.function::<Float1>(0x14065fff0)(a));
+            for (a, b) in [(a, b), (b, a), (a, 1.0)] {
+                let between: unsafe extern "win64" fn(f32, f32) -> f32 = game.function(0x1406606a0);
+                assert_same!(random.between_any_order(a, b), between(a, b));
+            }
+        }
     }
 
     #[test]
@@ -174,7 +175,7 @@ proptest! {
         let health = if just_kills { damage as f32 } else { health };
         let game = game();
         let knockdown: Knockdown = game.settings(seed);
-        let mut random = same_random(&game, seed);
+        let mut random = game.random(seed);
         game.actor_value(value::HEALTH, Kind::Plain);
         let mut actor = Values::new(false);
         actor.now[value::HEALTH] = health;
@@ -224,7 +225,7 @@ proptest! {
 
         let game = game();
         let dismemberment: Dismemberment = game.settings(seed);
-        let mut random = same_random(&game, seed);
+        let mut random = game.random(seed);
         let mut weapon = [0u32; 0x400 / 4];
         let mut instance = [0u32; 0x400 / 4];
         if own_instance {
@@ -259,7 +260,7 @@ proptest! {
     fn screen_blood(seed: u32, damage in -100.0f32..2_000.0) {
         let game = game();
         let blood: ScreenBlood = game.settings(seed);
-        let mut random = same_random(&game, seed);
+        let mut random = game.random(seed);
         // SAFETY: the signature of `CombatFormulas::GetScreenSplatterCount`.
         let original = unsafe { game.function::<unsafe extern "win64" fn(f32) -> i32>(0x140660c80)(damage) };
         prop_assert_eq!(blood.splatters(damage, &mut random) as i32, original);

@@ -63,6 +63,20 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
   container members and leftovers. When a caller's C++ names a dropped function, read it as the inlined code that it is.
 - `CombatFormulas::GetInitialTargetValue`, the first slice, is one of those. It stays as the example that HANDOFF.md refers to.
 
+- **Formulas are methods of the settings they use** (`f4_core::formulas`), with everything else as plain values. Where perks change a value in the middle of a formula, it takes a function that
+  does it; where they change the result or an input, that is up to the caller. The tests put one stand-in perk into the game (`Game::set_perk`).
+- **Formulas that take an actor, a weapon or a list of followers wait** as `todo` until these types exist, unless the actor only gives them numbers.
+- **The C++ is not always exact**, so check constants against the game: it divides by 100 where the game multiplies by 0.01 (`perception`), and has a fixed 0.5 where the game reads
+  `fBuildableScrapCountMultBase` (`items`). The tests found the first and reading the machine code the second.
+- **Tests of formulas use finite numbers only.** The original's compiler sorted undefined numbers into either branch of a comparison as it liked. Undefined results are compared.
+- **`iMaxPlayerRunes` stays `todo`:** the game gives the bits of that whole number to perks as if they were a float. See what perks do with it when they are ported.
+- `GetArrowWeaponSpeedMult` works out one factor once, from the settings at that time; `Bow` does so for each call.
+- **Bulk rule: 9,610 functions that set up or free a constant from a header are `generated`.** Every source file has its own copy of these: angles (`DEG_…`), the scale between Havok's and the
+  game's units (`bhkConvert…`), `Movement_Constants…`, `AnimationSpeedInformationConstants…`, `ISQRT_…`, names of scripts (`BSScript_Constants…`), `ScriptShared_sUserFlagConditional`, an empty
+  identifier and the empty key of the streamer. Copies with the same name have the same size and code, and 60 random ones did nothing else.
+- **Bulk rule: the 465 constructors and 465 destructors of default objects are `generated`.** They were found by the function they call. Default objects are forms that the code asks for by name;
+  like settings, they are to be declared where they are used, once forms exist (M3).
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.

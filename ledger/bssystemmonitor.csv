@@ -115,8 +115,8 @@ address,status,rust_path,note
 0x142b50440,dropped,,nothing in the executable refers to it
 0x142b50450,todo,,
 0x142b50480,todo,,
-0x142b50500,todo,,
-0x142b50520,todo,,
+0x142b50500,generated,,
+0x142b50520,generated,,
 0x142b50550,todo,,
 0x142b50580,todo,,
 0x142b505b0,todo,,

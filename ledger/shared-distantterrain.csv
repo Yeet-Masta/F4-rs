@@ -851,7 +851,7 @@ address,status,rust_path,note
 0x1407d0ee0,dropped,,nothing in the executable refers to it
 0x1407d0fa0,dropped,,nothing in the executable refers to it
 0x1407d1010,todo,,
-0x142a67090,todo,,
+0x142a67090,generated,,
 0x142a670a0,dropped,,nothing in the executable refers to it
 0x142a670b0,dropped,,nothing in the executable refers to it
 0x142a670c0,dropped,,nothing in the executable refers to it
@@ -859,7 +859,7 @@ address,status,rust_path,note
 0x142a670e0,dropped,,nothing in the executable refers to it
 0x142a670f0,dropped,,nothing in the executable refers to it
 0x142a67100,todo,,
-0x142a67120,todo,,
+0x142a67120,generated,,
 0x142a67130,dropped,,nothing in the executable refers to it
 0x142a67140,dropped,,nothing in the executable refers to it
 0x142a67150,dropped,,nothing in the executable refers to it
@@ -871,11 +871,11 @@ address,status,rust_path,note
 0x142a671d0,todo,,
 0x142a671e0,todo,,
 0x142a671f0,todo,,
-0x142a67210,todo,,
+0x142a67210,generated,,
 0x142a67220,generated,f4_core::settings::Settings,
 0x142a67300,todo,,
 0x142a67320,todo,,
-0x142a67330,todo,,
+0x142a67330,generated,,
 0x142a67340,todo,,
 0x142a67350,dropped,,nothing in the executable refers to it
 0x142a67380,dropped,,nothing in the executable refers to it
@@ -895,20 +895,20 @@ address,status,rust_path,note
 0x142a674e0,todo,,
 0x142a674f0,todo,,
 0x142a67500,todo,,
-0x142a67510,todo,,
-0x142a67530,todo,,
-0x142a67550,todo,,
+0x142a67510,generated,,
+0x142a67530,generated,,
+0x142a67550,generated,,
 0x142a67560,generated,f4_core::settings::Settings,
 0x142a675c0,generated,f4_core::settings::Settings,
 0x142a67620,generated,f4_core::settings::Settings,
 0x142a67680,todo,,
-0x142a67690,todo,,
+0x142a67690,generated,,
 0x142a676b0,generated,f4_core::settings::Settings,
-0x142a67720,todo,,
-0x142a67740,todo,,
-0x142a67760,todo,,
-0x142a67780,todo,,
-0x142a677b0,todo,,
+0x142a67720,generated,,
+0x142a67740,generated,,
+0x142a67760,generated,,
+0x142a67780,generated,,
+0x142a677b0,generated,,
 0x142a677e0,dropped,,nothing in the executable refers to it
 0x142a677f0,dropped,,nothing in the executable refers to it
 0x142a67800,dropped,,nothing in the executable refers to it
@@ -930,7 +930,7 @@ address,status,rust_path,note
 0x142a67d20,todo,,
 0x142a67d80,todo,,
 0x142a67e20,todo,,
-0x142bbe820,todo,,
+0x142bbe820,generated,,
 0x142bbe830,dropped,,nothing in the executable refers to it
 0x142bbe840,dropped,,nothing in the executable refers to it
 0x142bbe850,dropped,,nothing in the executable refers to it

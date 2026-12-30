@@ -51,6 +51,11 @@ impl Random {
         self.unit() * (max - min) + min
     }
 
+    /// A number between two others, whichever is greater. Equal ones use up no random number.
+    pub fn between_any_order(&mut self, a: f32, b: f32) -> f32 {
+        if a == b { a } else { self.between(a.min(b), a.max(b)) }
+    }
+
     /// A whole number from `min` up to but not including `max`.
     pub fn integer_between(&mut self, min: i32, max: i32) -> i32 {
         min.wrapping_add((self.unit() * max.wrapping_sub(min) as f32) as i32)

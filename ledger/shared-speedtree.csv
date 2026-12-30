@@ -98,7 +98,7 @@ address,status,rust_path,note
 0x142a54780,generated,f4_core::settings::Settings,
 0x142a547e0,generated,f4_core::settings::Settings,
 0x142a54840,generated,f4_core::settings::Settings,
-0x142a548a0,todo,,
+0x142a548a0,generated,,
 0x142a548b0,generated,f4_core::settings::Settings,
 0x142a54920,generated,f4_core::settings::Settings,
 0x142a54990,generated,f4_core::settings::Settings,

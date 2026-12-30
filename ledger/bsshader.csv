@@ -4927,7 +4927,7 @@ address,status,rust_path,note
 0x142b49ba0,dropped,,nothing in the executable refers to it
 0x142b49bb0,todo,,
 0x142b49bd0,todo,,
-0x142b49bf0,todo,,
+0x142b49bf0,generated,,
 0x142b49c00,dropped,,nothing in the executable refers to it
 0x142b49c10,todo,,
 0x142b49c50,todo,,
@@ -5042,7 +5042,7 @@ address,status,rust_path,note
 0x142b4bc20,generated,f4_core::settings::Settings,
 0x142b4bc80,todo,,
 0x142b4bca0,todo,,
-0x142b4bcc0,todo,,
+0x142b4bcc0,generated,,
 0x142b4bcd0,todo,,
 0x142b4bce0,dropped,,nothing in the executable refers to it
 0x142b4bcf0,generated,f4_core::settings::Settings,
@@ -5161,7 +5161,7 @@ address,status,rust_path,note
 0x142b4e140,generated,f4_core::settings::Settings,
 0x142b4e1a0,generated,f4_core::settings::Settings,
 0x142b4e210,todo,,
-0x142b4e230,todo,,
+0x142b4e230,generated,,
 0x142b4e240,dropped,,nothing in the executable refers to it
 0x142b4e250,generated,f4_core::settings::Settings,
 0x142b4e2c0,generated,f4_core::settings::Settings,
@@ -5201,7 +5201,7 @@ address,status,rust_path,note
 0x142b4f480,generated,f4_core::settings::Settings,
 0x142b4f4e0,todo,,
 0x142b4f500,todo,,
-0x142b4f520,todo,,
+0x142b4f520,generated,,
 0x142b4f530,dropped,,nothing in the executable refers to it
 0x142b4f540,generated,f4_core::settings::Settings,
 0x142b4f5c0,generated,f4_core::settings::Settings,
@@ -5219,7 +5219,7 @@ address,status,rust_path,note
 0x142b4fa90,generated,f4_core::settings::Settings,
 0x142b4faf0,generated,f4_core::settings::Settings,
 0x142b4fb60,todo,,
-0x142b4fb80,todo,,
+0x142b4fb80,generated,,
 0x142b4fb90,todo,,
 0x142b4fbb0,dropped,,nothing in the executable refers to it
 0x142b4fbc0,todo,,
@@ -5269,7 +5269,7 @@ address,status,rust_path,note
 0x142c07fb0,dropped,,nothing in the executable refers to it
 0x142c07fc0,todo,,
 0x142c07fd0,dropped,,nothing in the executable refers to it
-0x142c07fe0,todo,,
+0x142c07fe0,generated,,
 0x142c07ff0,dropped,,nothing in the executable refers to it
 0x142c08000,todo,,
 0x142c08070,generated,f4_core::settings::Settings,
@@ -5359,7 +5359,7 @@ address,status,rust_path,note
 0x142c09350,generated,f4_core::settings::Settings,
 0x142c093a0,dropped,,nothing in the executable refers to it
 0x142c093b0,generated,f4_core::settings::Settings,
-0x142c093f0,todo,,
+0x142c093f0,generated,,
 0x142c09400,todo,,
 0x142c09420,dropped,,nothing in the executable refers to it
 0x142c09430,generated,f4_core::settings::Settings,
@@ -5368,7 +5368,7 @@ address,status,rust_path,note
 0x142c094a0,todo,,
 0x142c094b0,todo,,
 0x142c094c0,dropped,,nothing in the executable refers to it
-0x142c094d0,todo,,
+0x142c094d0,generated,,
 0x142c094e0,todo,,
 0x142c094f0,generated,f4_core::settings::Settings,
 0x142c09560,todo,,
@@ -5461,7 +5461,7 @@ address,status,rust_path,note
 0x142c0ab40,generated,f4_core::settings::Settings,
 0x142c0ab90,generated,f4_core::settings::Settings,
 0x142c0abd0,generated,f4_core::settings::Settings,
-0x142c0ac20,todo,,
+0x142c0ac20,generated,,
 0x142c0ac30,generated,f4_core::settings::Settings,
 0x142c0ac70,generated,f4_core::settings::Settings,
 0x142c0acb0,generated,f4_core::settings::Settings,
@@ -5469,7 +5469,7 @@ address,status,rust_path,note
 0x142c0ad30,generated,f4_core::settings::Settings,
 0x142c0ad70,generated,f4_core::settings::Settings,
 0x142c0adb0,generated,f4_core::settings::Settings,
-0x142c0ae00,todo,,
+0x142c0ae00,generated,,
 0x142c0ae10,dropped,,nothing in the executable refers to it
 0x142c0ae20,generated,f4_core::settings::Settings,
 0x142c0ae60,generated,f4_core::settings::Settings,
@@ -5502,7 +5502,7 @@ address,status,rust_path,note
 0x142c0b530,todo,,
 0x142c0b570,todo,,
 0x142c0b5b0,todo,,
-0x142c0b5f0,todo,,
+0x142c0b5f0,generated,,
 0x142c0b600,dropped,,nothing in the executable refers to it
 0x142c0b610,todo,,
 0x142c0b670,todo,,
@@ -5514,7 +5514,7 @@ address,status,rust_path,note
 0x142c0b7c0,dropped,,nothing in the executable refers to it
 0x142c0b7d0,todo,,
 0x142c0b810,todo,,
-0x142c0b860,todo,,
+0x142c0b860,generated,,
 0x142c0b870,dropped,,nothing in the executable refers to it
 0x142c0b880,todo,,
 0x142c0b8b0,todo,,

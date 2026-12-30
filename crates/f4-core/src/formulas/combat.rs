@@ -44,6 +44,21 @@ impl TargetScoring {
     }
 }
 
+settings! {
+    /// How far melee weapons reach.
+    pub struct Reach {
+        /// Distance for a weapon with a reach of 1.
+        unit: f32 = Game("fCombatDistance", 128.0),
+    }
+}
+
+impl Reach {
+    /// Distance at which a weapon with `reach` hits.
+    pub fn distance(&self, reach: f32) -> f32 {
+        reach * self.unit
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Target, TargetScoring};

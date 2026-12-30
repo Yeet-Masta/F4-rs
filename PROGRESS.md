@@ -9,7 +9,9 @@
 
 ## Next slice
 
-**M1: the rest of `src/shared/formulas`**, one original file at a time. Then `src/gamebryo/corelibs/nimain`: vectors, matrices and transforms, with `glam`.
+**M1: `src/gamebryo/corelibs/nimain`**: vectors, matrices and transforms, with `glam`.
+
+Still `todo` in `src/shared/formulas`: what needs weapons, actors, followers or perks (M7).
 
 ## Done
 
@@ -29,8 +31,10 @@
 - `name`: the same names are equal and have the same spelling as in the game.
 - `text`: white space and trimming.
 - `settings`: `settings!` declares groups of them. Names, types and defaults are checked against the game where a group is used.
+- `formulas`: all of `src/shared/formulas` that depends on numbers and settings only: combat, movement, locks, experience, difficulty, trade, stealing, persuasion, detection, daily routines,
+  derived values, effects and spells. Each is equal to the game, bit for bit, for 10,000 random inputs and settings, and for 100,000 in release mode (`PROPTEST_CASES=100000`).
 
-Each of these tests failed for at least one planted error.
+Each of these tests failed for at least one planted error, the formulas for 70 of 71. The one that passed (`>=` for `>` in `Barter::price`) only matters when both results are the same price.
 
 ## Not tested
 

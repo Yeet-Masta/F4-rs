@@ -32,8 +32,23 @@ pub fn number() -> impl Strategy<Value = f32> + Copy {
     Number
 }
 
+/// Settings of a test that tries 10,000 inputs, or as many as `PROPTEST_CASES` says.
+pub fn many_cases() -> ProptestConfig {
+    let config = ProptestConfig::default();
+    if std::env::var_os("PROPTEST_CASES").is_some() { config } else { ProptestConfig { cases: 10_000, ..config } }
+}
+
 /// Whether two numbers have the same bits, or are both undefined: which NaN comes out of a formula is
 /// not defined in either language.
 pub fn same(a: f32, b: f32) -> bool {
     a.to_bits() == b.to_bits() || a.is_nan() && b.is_nan()
+}
+
+/// Fails a test of `proptest!` if two numbers are not the [`same`](crate::numbers::same).
+#[macro_export]
+macro_rules! assert_same {
+    ($rust:expr, $original:expr $(,)?) => {
+        let (rust, original): (f32, f32) = ($rust, $original);
+        ::proptest::prop_assert!($crate::numbers::same(rust, original), "{} here, {} in the game", rust, original);
+    };
 }

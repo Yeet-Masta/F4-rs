@@ -204,6 +204,29 @@ impl BlockCost {
     }
 }
 
+settings! {
+    /// The effect on the screen when something hits near the player.
+    pub struct HitFlash {
+        /// Distance beyond which there is none.
+        max_distance: f32 = Game("fImpactShaderMaxDistance", 5000.0),
+        /// Strength at that distance.
+        min_strength: f32 = Game("fImpactShaderMinMagnitude", 0.1),
+        /// Strength right at the player.
+        max_strength: f32 = Game("fImpactShaderMaxMagnitude", 5.0),
+    }
+}
+
+impl HitFlash {
+    /// The strength for a hit at `distance` from the player.
+    pub fn strength(&self, distance: f32) -> f32 {
+        if distance > self.max_distance {
+            0.0
+        } else {
+            super::between(self.min_strength, self.max_strength, 1.0 - distance / self.max_distance)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{BlockCost, DeathForce, Dismemberment, LimbChances, LimbFate};

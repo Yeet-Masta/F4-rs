@@ -4,21 +4,21 @@ address,status,rust_path,note
 0x142aece50,dropped,,nothing in the executable refers to it
 0x142aece60,dropped,,nothing in the executable refers to it
 0x142aece70,dropped,,nothing in the executable refers to it
-0x142aece80,todo,,
-0x142aecea0,todo,,
-0x142aecec0,todo,,
-0x142aecee0,todo,,
-0x142aecf00,todo,,
-0x142aecf20,todo,,
-0x142aecf40,todo,,
-0x142aecf60,todo,,
-0x142aecf80,todo,,
-0x142aecfa0,todo,,
-0x142aecfc0,todo,,
-0x142aecfe0,todo,,
-0x142aed000,todo,,
-0x142aed020,todo,,
-0x142aed040,todo,,
+0x142aece80,generated,,
+0x142aecea0,generated,,
+0x142aecec0,generated,,
+0x142aecee0,generated,,
+0x142aecf00,generated,,
+0x142aecf20,generated,,
+0x142aecf40,generated,,
+0x142aecf60,generated,,
+0x142aecf80,generated,,
+0x142aecfa0,generated,,
+0x142aecfc0,generated,,
+0x142aecfe0,generated,,
+0x142aed000,generated,,
+0x142aed020,generated,,
+0x142aed040,generated,,
 0x142bfd3e0,dropped,,nothing in the executable refers to it
 0x142bfd3f0,dropped,,nothing in the executable refers to it
 0x142bfd400,dropped,,nothing in the executable refers to it

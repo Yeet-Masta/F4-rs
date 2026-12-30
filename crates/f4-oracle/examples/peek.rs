@@ -1,4 +1,5 @@
-//! Prints values of the game's memory after its start: `peek <address> <f32|u32|i32|u8|ptr|text> [count]`.
+//! Prints values of the game's memory after its start: `peek <address> <f32|u32|i32|u8|ptr|text|setting> [count]`.
+//! `setting` follows a pointer to a setting and gives its name and value.
 
 use f4_oracle::game::{game, text};
 
@@ -18,6 +19,13 @@ fn main() {
                 "u8" => format!("{:02x}", *game.global::<u8>(address).add(index)),
                 "ptr" => format!("{:#x}", *game.global::<usize>(address).add(index)),
                 "text" => text(*game.global::<*const u8>(address).add(index)),
+                "setting" => match *game.global::<usize>(address).add(index) {
+                    0 => "nothing".to_owned(),
+                    setting => {
+                        let (value, name) = (*game.global::<u32>(setting + 8), text(*game.global(setting + 16)));
+                        format!("{name}={}", if name.starts_with('f') { f32::from_bits(value) } else { value as f32 })
+                    }
+                },
                 other => panic!("no kind {other}"),
             }
         };

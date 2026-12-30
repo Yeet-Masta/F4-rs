@@ -1,6 +1,12 @@
 //! Objects that the game's functions take for actors and the like.
 
-use std::{ffi::c_void, ptr, sync::OnceLock};
+use std::{
+    ffi::c_void,
+    ptr,
+    sync::{Mutex, OnceLock, PoisonError},
+};
+
+use f4_core::random::Random;
 
 use crate::game::{Game, stop};
 
@@ -9,8 +15,28 @@ const VALUES: usize = 143;
 
 /// Positions of actor values in the game's own list.
 pub mod value {
+    /// Action points.
+    pub const ACTION_POINTS: usize = 1;
+    /// Agility.
+    pub const AGILITY: usize = 0x18 / 8;
+    /// Endurance.
+    pub const ENDURANCE: usize = 0xc0 / 8;
+    /// Experience.
+    pub const EXPERIENCE: usize = 0xd0 / 8;
+    /// Fatigue.
+    pub const FATIGUE: usize = 0x1e0 / 8;
     /// Health.
     pub const HEALTH: usize = 0xd8 / 8;
+    /// Luck.
+    pub const LUCK: usize = 0x140 / 8;
+    /// Radiation.
+    pub const RADS: usize = 0x1d0 / 8;
+    /// Speed in percent.
+    pub const SPEED: usize = 0x238 / 8;
+    /// Strength.
+    pub const STRENGTH: usize = 0x248 / 8;
+    /// Strength of a ward.
+    pub const WARD_POWER: usize = 0x270 / 8;
     /// Resistance to bullets, blades and blows.
     pub const DAMAGE_RESISTANCE: usize = 0xa8 / 8;
     /// Resistance to poison.
@@ -62,6 +88,8 @@ pub struct Values {
     pub permanent: [f32; VALUES],
     /// The values without damage and effects.
     pub base: [f32; VALUES],
+    /// What temporary effects add to the values.
+    pub modifiers: [f32; VALUES],
 }
 
 impl Values {
@@ -75,12 +103,19 @@ impl Values {
             unexpected as *const c_void,
             unexpected as *const c_void,
             unexpected as *const c_void,
-            unexpected as *const c_void,
+            modifier as *const c_void,
             unexpected as *const c_void,
             unexpected as *const c_void,
             self::is_player as *const c_void,
         ]);
-        Self { functions: &FUNCTIONS, is_player, now: [0.0; VALUES], permanent: [0.0; VALUES], base: [0.0; VALUES] }
+        Self {
+            functions: &FUNCTIONS,
+            is_player,
+            now: [0.0; VALUES],
+            permanent: [0.0; VALUES],
+            base: [0.0; VALUES],
+            modifiers: [0.0; VALUES],
+        }
     }
 }
 
@@ -100,6 +135,14 @@ extern "win64" fn permanent(owner: &Values, info: *const ActorValueInfo) -> f32 
 
 extern "win64" fn base(owner: &Values, info: *const ActorValueInfo) -> f32 {
     owner.base[index(info)]
+}
+
+extern "win64" fn modifier(owner: &Values, kind: i32, info: *const ActorValueInfo) -> f32 {
+    const TEMPORARY: i32 = 1;
+    if kind != TEMPORARY {
+        stop(format_args!("the game asked for modifiers of kind {kind}, which the stand-in does not have"));
+    }
+    owner.modifiers[index(info)]
 }
 
 extern "win64" fn is_player(owner: &Values) -> bool {
@@ -147,5 +190,64 @@ impl Game {
             };
             info
         }
+    }
+}
+
+/// What a perk does to the values that the game asks the player's perks about.
+#[derive(Clone, Copy, Debug)]
+pub struct Perk {
+    /// The number of the only entry point that the game should ask about.
+    pub entry_point: u32,
+    /// How many other arguments the game gives before the value.
+    pub before_value: usize,
+    /// Factor for the value.
+    pub factor: f32,
+    /// Added after that.
+    pub bonus: f32,
+}
+
+impl Perk {
+    /// What it makes of `value`.
+    pub fn change(&self, value: f32) -> f32 {
+        value * self.factor + self.bonus
+    }
+}
+
+static PERK: Mutex<Option<Perk>> = Mutex::new(None);
+
+/// Stands in for `BGSEntryPoint::HandleEntryPoint`, whose last argument points to the value.
+extern "win64" fn handle_entry_point(
+    entry_point: u32,
+    _owner: usize,
+    first: *mut f32,
+    second: *mut f32,
+    third: *mut f32,
+) -> bool {
+    match *PERK.lock().unwrap_or_else(PoisonError::into_inner) {
+        Some(perk) if perk.entry_point == entry_point => {
+            // SAFETY: the test says which argument is the value.
+            unsafe {
+                let value = [first, second, third][perk.before_value];
+                *value = perk.change(*value);
+            }
+        }
+        perk => stop(format_args!("the game asked about entry point {entry_point} with {perk:?}")),
+    }
+    true
+}
+
+impl Game {
+    /// Gives the player, and everybody else, a single perk.
+    pub fn set_perk(&mut self, perk: Perk) {
+        *PERK.lock().unwrap_or_else(PoisonError::into_inner) = Some(perk);
+        // SAFETY: the function takes the arguments that all callers give, and the value among them.
+        unsafe { self.replace(0x140560d00, handle_entry_point as *const c_void) };
+    }
+
+    /// Random numbers that are the same as the ones that the game gets next.
+    pub fn random(&self, seed: u32) -> Random {
+        // SAFETY: the signature of `BSRandom::Init`.
+        unsafe { self.function::<unsafe extern "win64" fn(u32)>(0x141b12b10)(seed) };
+        Random::new(seed)
     }
 }

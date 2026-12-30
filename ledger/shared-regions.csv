@@ -381,10 +381,10 @@ address,status,rust_path,note
 0x1429bf640,dropped,,nothing in the executable refers to it
 0x1429bf650,dropped,,nothing in the executable refers to it
 0x1429bf660,dropped,,nothing in the executable refers to it
-0x1429bf670,todo,,
+0x1429bf670,generated,,
 0x1429bf680,todo,,
 0x1429bf6e0,todo,,
-0x1429bf790,todo,,
+0x1429bf790,generated,,
 0x142b61c40,dropped,,nothing in the executable refers to it
 0x142b61ca0,dropped,,nothing in the executable refers to it
 0x142b61cb0,dropped,,nothing in the executable refers to it
