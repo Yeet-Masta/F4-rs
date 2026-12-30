@@ -1,27 +1,27 @@
 address,status,rust_path,note
 0x1425e6d10,todo,,
 0x1425e6d40,todo,,
-0x1425e6d70,todo,,
+0x1425e6d70,dropped,,nothing in the executable refers to it
 0x1425e6db0,todo,,
-0x1425e6dc0,todo,,
-0x1425e6dd0,todo,,
+0x1425e6dc0,dropped,,nothing in the executable refers to it
+0x1425e6dd0,dropped,,nothing in the executable refers to it
 0x1425e6de0,todo,,
-0x1425e6df0,todo,,
-0x1425e6e00,todo,,
-0x1425e6e10,todo,,
-0x1425e6e90,todo,,
-0x1425e6f10,todo,,
-0x1425e6f90,todo,,
-0x1425e7080,todo,,
-0x1425e7170,todo,,
-0x1425e7260,todo,,
-0x1425e72e0,todo,,
-0x1425e7360,todo,,
-0x1425e73f0,todo,,
+0x1425e6df0,dropped,,nothing in the executable refers to it
+0x1425e6e00,dropped,,nothing in the executable refers to it
+0x1425e6e10,dropped,,nothing in the executable refers to it
+0x1425e6e90,dropped,,nothing in the executable refers to it
+0x1425e6f10,dropped,,nothing in the executable refers to it
+0x1425e6f90,dropped,,nothing in the executable refers to it
+0x1425e7080,dropped,,nothing in the executable refers to it
+0x1425e7170,dropped,,nothing in the executable refers to it
+0x1425e7260,dropped,,nothing in the executable refers to it
+0x1425e72e0,dropped,,nothing in the executable refers to it
+0x1425e7360,dropped,,nothing in the executable refers to it
+0x1425e73f0,dropped,,nothing in the executable refers to it
 0x1425e74a0,todo,,
-0x1425e7550,todo,,
+0x1425e7550,dropped,,nothing in the executable refers to it
 0x1425fb910,todo,,
-0x1425fb920,todo,,
+0x1425fb920,dropped,,nothing in the executable refers to it
 0x1425fb960,todo,,
 0x1425fb9a0,todo,,
 0x1425fba00,todo,,
@@ -34,14 +34,14 @@ address,status,rust_path,note
 0x14264af60,todo,,
 0x14264b2a0,todo,,
 0x14264b560,todo,,
-0x14264b600,todo,,
+0x14264b600,dropped,,nothing in the executable refers to it
 0x14264b670,todo,,
 0x14264b700,todo,,
 0x14264b790,todo,,
 0x14264b820,todo,,
 0x14264b830,todo,,
 0x142699350,todo,,
-0x142699360,todo,,
-0x142699440,todo,,
+0x142699360,dropped,,nothing in the executable refers to it
+0x142699440,dropped,,nothing in the executable refers to it
 0x142699520,todo,,
 0x1426995a0,todo,,

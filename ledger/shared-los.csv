@@ -1,13 +1,13 @@
 address,status,rust_path,note
 0x1407fd5c0,todo,,
-0x1407fd660,todo,,
+0x1407fd660,dropped,,nothing in the executable refers to it
 0x1407fd750,todo,,
-0x1407fd8a0,todo,,
-0x1407fd930,todo,,
+0x1407fd8a0,dropped,,nothing in the executable refers to it
+0x1407fd930,dropped,,nothing in the executable refers to it
 0x1407fd9a0,todo,,
-0x1407fda50,todo,,
-0x1407fdb60,todo,,
+0x1407fda50,dropped,,nothing in the executable refers to it
+0x1407fdb60,dropped,,nothing in the executable refers to it
 0x1407fde70,todo,,
 0x1407fdea0,todo,,
-0x1407fded0,todo,,
-0x1407fdf00,todo,,
+0x1407fded0,dropped,,nothing in the executable refers to it
+0x1407fdf00,dropped,,nothing in the executable refers to it

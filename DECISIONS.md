@@ -53,6 +53,16 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
   1,326 defaults.
 - **The test of the target score no longer uses the decompiled C++**, but the game. `xtask oracle` stays for functions that cannot run there.
 
+- **Bulk rule in the ledger: 93,401 functions are `dropped` because nothing in the executable refers to them.** The linker kept them although all their callers have the code inlined, or
+  because the game stopped using them, such as leftovers of Skyrim. A function counts as used if it can be reached from the entry point or from data through any of these:
+  - 32-bit relative addresses, at every byte of the code and not only in what looks like a call;
+  - 8-bit jumps, also at every byte;
+  - 64-bit addresses in data and in the relocation table, and 32-bit image-relative addresses in data, except the table of function sizes (`.pdata`).
+
+  So the scan can only err by keeping too much. LLVM's disassembly of the whole code showed no reference from a used function to a dropped one, and a sample of 50 had only constructors, lambdas,
+  container members and leftovers. When a caller's C++ names a dropped function, read it as the inlined code that it is.
+- `CombatFormulas::GetInitialTargetValue`, the first slice, is one of those. It stays as the example that HANDOFF.md refers to.
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.
