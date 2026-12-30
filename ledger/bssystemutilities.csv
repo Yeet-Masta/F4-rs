@@ -156,7 +156,7 @@ address,status,rust_path,note
 0x14292d980,todo,,
 0x14292d9c0,todo,,
 0x142b50820,todo,,
-0x142b50850,todo,,
+0x142b50850,generated,f4_core::settings::Settings,
 0x142c0bce0,todo,,
 0x142c0bd50,todo,,
 0x142c0bd60,todo,,

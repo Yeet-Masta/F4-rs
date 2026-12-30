@@ -12,3 +12,5 @@
 
 pub mod game;
 mod imports;
+pub mod numbers;
+pub mod settings;

@@ -3,19 +3,13 @@
 | Milestone | State |
 |---|---|
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
-| **M1** `f4-core` | In progress: checksum, random numbers, names, text |
+| **M1** `f4-core` | In progress: checksum, random numbers, names, text, settings |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M1: `SettingT` and the settings table.** Check all names and defaults against the game. The default values of `TargetScoring` (0.1, 100, 400, 0.5) are so far only in the oracle test and
-belong there.
-
-Then:
-
-1. The rest of `src/shared/formulas`, one original file at a time
-2. `src/gamebryo/corelibs/nimain`: vectors, matrices and transforms, with `glam`
+**M1: the rest of `src/shared/formulas`**, one original file at a time. Then `src/gamebryo/corelibs/nimain`: vectors, matrices and transforms, with `glam`.
 
 ## Done
 
@@ -34,6 +28,7 @@ Then:
 - `random`: equal to the game over sequences of 1,500 mixed draws from 40 seeds.
 - `name`: the same names are equal and have the same spelling as in the game.
 - `text`: white space and trimming.
+- `settings`: `settings!` declares groups of them. Names, types and defaults are checked against the game where a group is used.
 
 Each of these tests failed for at least one planted error.
 

@@ -6,4 +6,5 @@ pub mod crc;
 pub mod formulas;
 pub mod name;
 pub mod random;
+pub mod settings;
 pub mod text;

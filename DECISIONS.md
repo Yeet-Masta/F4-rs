@@ -43,6 +43,16 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Names whose case matters** (`BSFixedStringCS`) become plain text, and there is no wide variant.
 - **A planted error has to change results.** One in `Name` did not, as the hash kept the names apart that the comparison no longer did.
 
+- **There is no table of all settings.** The game has 7,565. Code that needs some declares them with `settings!`: source, name, default, and what they do. Reasons: section 1 of HANDOFF.md
+  forbids bulk tables, 1,096 of them are texts of the user interface, and 14 names each belong to two settings with different defaults.
+- **`Game::settings::<T>(seed)` checks the names and defaults of a group against the game**, and gives both sides the same other values for a seed that is not 0. That shows errors that defaults such as
+  0 or 1 hide. Each formula's test uses it.
+- **Bulk rule in the ledger:** the 7,533 functions that only construct one setting and the 7,491 that only destroy one are `generated`. They were found by the virtual function table that they refer
+  to, not by name.
+- Loading settings from plugins comes with M3 and from INI files with M4. The game reads a missing INI number through `%f`, which rounds the default to 6 decimals; that changes 6 of the
+  1,326 defaults.
+- **The test of the target score no longer uses the decompiled C++**, but the game. `xtask oracle` stays for functions that cannot run there.
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.
