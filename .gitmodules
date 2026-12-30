@@ -1,0 +1,4 @@
+[submodule "reference/f4_decomp"]
+	path = reference/f4_decomp
+	url = https://github.com/Yeet-Masta/f4_decomp
+	branch = clang

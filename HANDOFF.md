@@ -1,0 +1,502 @@
+# Handoff: rewrite the Fallout 4 decompilation in Rust
+
+You are taking over a new project: a complete Rust rewrite of the C++ in `f4_decomp`, on nightly Rust.
+**No Rust has been written yet.** This file holds the plan, the rules and the facts you need.
+
+Two goals carry equal weight:
+
+1. **All of it becomes Rust.** When the project is done, no C++ is compiled or linked.
+2. **The Rust reads as if a person designed it.** The C++ is decompiled and still messy. Carry over its behaviour, never its shape.
+
+| Input | Where | Checked at commit |
+|---|---|---|
+| C++ source | `https://github.com/Yeet-Masta/f4_decomp`, branch `clang` | `a71abecb` |
+| Porting skill | `https://github.com/Yeet-Masta/cpp-to-rust-skill`, branch `nightly` | `0ee21e15` |
+| Tools that link and compare against the game | `https://github.com/Yeet-Masta/f4_decomp_exe`, branch `clang` | `950ec3f9` |
+
+## Start a session with this prompt
+
+```text
+Read HANDOFF.md, then PROGRESS.md. Use the cpp-to-rust-port skill.
+Take the next open slice in PROGRESS.md and finish it: read the C++, write clean Rust,
+prove it against the C++, update the ledger and PROGRESS.md, commit.
+Stop when the slice meets every point under "Done means". Report what you ran and what you did not test.
+```
+
+In the first session there is no `PROGRESS.md`; do milestone M0.
+
+---
+
+## 1. Rules
+
+**The game's content**
+- Never commit, upload or share the game's executable, assets, saves, anything extracted in bulk from them, or a built image that contains game code.
+  Keep them in a git-ignored `private/`.
+- A single named constant or setting that the C++ already spells out is fine to write in Rust. Bulk tables are not: load them at run time from the
+  owner's own copy.
+- Do not remove or work around copy protection. Never touch the owner's real game folder or saves; work on a copy.
+
+**The source**
+- Treat `f4_decomp` as read-only reference. The Rust project is a separate repository with `f4_decomp` as a submodule at `reference/f4_decomp`.
+- Commit per slice on a branch. Push or open pull requests only when the owner asks.
+
+**Honesty**
+- Report what you measured, and say what was not tested. "Compiles" is not "works".
+- If the C++ does not show *why* something is done, document *what* it computes. Do not invent a purpose.
+
+**Where this departs from the skill**
+- The skill says to port only the minimum. The owner wants everything, so scope is full. Its other advice stands: small vertical slices, never one big rewrite.
+- The skill recommends `cxx` for the C++ seam. It does not fit: the C++ classes are per-function stand-ins, not real declarations. Use the test-only
+  oracle in section 5, and no C++ in the shipped program.
+
+---
+
+## 2. What you are looking at
+
+A function-by-function decompilation of Fallout 4 for PC, 1.10.163: 269,826 functions in 15,000 source files, 39.7 MB of machine code.
+It matches the original compiler's output, which is why it looks the way it does.
+
+### Most of it is not code you have to write
+
+Sorted by symbol name, so treat these as estimates:
+
+| Kind | Functions | In Rust |
+|---|---:|---|
+| Hand-written logic, game and engine | 86,971 | Port |
+| Hand-written logic, bundled libraries | 38,758 | Crate, port or drop (section 4) |
+| Start-up and shut-down code of globals | 46,207 | Mostly disappears. 12,944 source lines define settings, often the same one more than once: these become tables |
+| Members of container and smart-pointer templates | 38,518 | `Vec`, `HashMap`, `Arc`, arenas |
+| Destructors | 23,031 | `Drop`, nearly always derived |
+| Lambdas | 19,138 | Closures; many are identical copies |
+| Constructors | 12,046 | `new`, `Default` |
+| Operators and class registration | 5,157 | Derives |
+
+### Traps in this source
+
+These are specific to this project. Each one produces Rust that looks right and is wrong.
+
+1. **Declarations lie about arguments.** Files declare what they call by hand, and many leave out arguments that happened to be in the right register, or say
+   `void` where the caller uses a result. **Before porting a function, look its address up in `clang/registers.json`** (`needs`, `calls`, `results`) and
+   `clang/tables.json` (calls through vtables). 12,197 calling functions have entries in the first.
+2. **One thing has many names.** 90,417 addresses go by more than one name, and `TESObjectREFR` alone has about 4,465 definitions. **The address is the identity.**
+   `build/units/*.json` maps every file's names to addresses.
+3. **Types are partial.** Each function has its own copy of a class with only the fields it needed; the rest is padding, and copies can disagree. Merge all copies of a
+   class before designing the Rust type. Start from `include/`, which is better than the copies in `src/`.
+4. **Some inline bodies are guesses.** The build only ever compared the call, not the body. `clang/names.json` lists the names, including bodies known to be wrong.
+   Prefer the definition listed under `functions` in `build/units` over any inline copy.
+5. **Data is not in the source.** Vtables, many strings, constant tables and starting values live only in the executable. A name such as `real_3c23d70a` is a
+   constant's bit pattern: `f32::from_bits(0x3c23_d70a)` is `0.01`. Others (`str_...`, `vec_...`, `*_data`) need the owner's executable.
+6. **"Never called" does not mean dead.** 180,467 functions are not among the symbols any file lists as used. They are reached through vtables, or were inlined into callers.
+7. **`bool` may hold other values**, and `int` may hold a pointer. See `clang/wide.json` and `clang/NOTES.md`.
+8. **Names marked `// src: reasoned`** (about 47,000) were made up by contributors. Names from the PDB are reliable. Check the first kind against the code.
+9. **`X.cpp`, `X.f4.cpp`, `X.o2_2.cpp` and `X/` are one original file**, split by compiler options. Port them together. Most `// @f4` comments carry the original file and
+   line, which gives you the original order.
+
+Read `README.md` ("Names and files") and all of `clang/NOTES.md` before M1. `clang/WINDOWS_TESTS.md` lists real crashes and their causes: use it as a test list.
+
+---
+
+## 3. What readable means here
+
+### Rules for the code
+
+- **Names say what a thing is in the game.** Drop Hungarian prefixes (`apActor` → `actor`, `fDistance` → `distance`, `uiCount` → `count`) and engine prefixes
+  where a module gives the context (`BSTArray` → `Vec`, `NiPoint3` → `Vec3`). Keep well-known terms modders use: form, cell, reference, worldspace, keyword.
+- **No trace of decompilation** in shipped crates: no addresses, offsets, `ns_`, `unk_`, `field_1a0`, `_part`, `_helper`, `lambda_4b84`, padding fields or bit-pattern
+  constants. Where a function came from is recorded in the ledger (section 6), not in the code.
+- **Unknown field?** Find out what reads and writes it. If it stays unknown and has no effect, leave it out. If it is in a file format, keep it, named `unknown_<what you know>`,
+  with a comment that says what was tried.
+- **Comments explain game behaviour and surprises**, not syntax. Every public item has a doc comment. Name the game setting a value comes from.
+- **Small functions.** The compiler inlined heavily, so a 400-line C++ function is usually ten ideas. Give each a name. Remove copies.
+- **Say it once.** Hundreds of near-identical functions (script bindings, settings, event handlers, form loading) become a table, a derive or one generic function.
+- **Magic numbers get names**; flags become `bitflags` types; integer modes become enums; `goto` and "success" flags become `?`, `let else` and early returns.
+- **Keep the original's bugs** where the game's data or saves could depend on them, with a test and a comment. Otherwise ask the owner.
+
+### Design rules
+
+| C++ here | Rust |
+|---|---|
+| `TESForm*`, form lookups | `FormId` plus typed stores; forms are read-only after loading, and changes live in the reference or the save |
+| `BSPointerHandle` (21-bit index, 5-bit age), `NiPointer<Actor>` | Generational keys: `slotmap` with a key type per kind |
+| Parent/child pointers in the scene graph | Arena of nodes with indices |
+| Class trees with vtables and RTTI | Enum when the set is closed (form types, AI procedures, script values); trait when it is open |
+| Extra-data lists on references | Typed optional components, not a linked list of `dyn` |
+| Singletons and mutable globals | Fields of `Game` or a subsystem, passed in |
+| `BSFixedString` | Interned, case-insensitive `Name` type. Write it once in `f4-core` |
+| `BSSpinLock` (recursive), `BSReadWriteLock` | First remove the sharing. Otherwise `parking_lot`; `ReentrantMutex` only where recursion is real |
+| Job lists, tasklets | Explicit frame stages with scoped `rayon` tasks |
+| `MemoryManager`, scrap heap, small-block allocator | The global allocator; `bumpalo` for per-frame scratch |
+| Error codes, null returns | `Result` with a `thiserror` enum per crate; `Option` |
+
+Not allowed as a shortcut: `Rc<RefCell<_>>` or `Arc<Mutex<_>>` graphs, `#[repr(C)]` copies of game classes outside `f4-oracle`, `static mut`, `Any` for class checks.
+
+### Example
+
+This is a real function from `src/shared/formulas/CombatFormulas.o2.cpp`, shown without its `extern` lines:
+
+```cpp
+float CombatFormulas_GetInitialTargetValue(float afTargetBaseHealth, float afTargetCurrentHealth, float afActorBaseHealth, float afTargetModfiedDamage, float afDistance) {
+    float fHealthLost = (afTargetBaseHealth - afTargetCurrentHealth) * fCombatVulnerabilityMod_uValue_str;
+    float fDamageRatio = (afTargetModfiedDamage / afActorBaseHealth) * fCombatRelativeDamageMod_uValue_str;
+    float fDist = afDistance - fCombatDistanceMin_uValue_str;
+    float fScaled = (fDist > 0.0f ? fDist : 0.0f) * real_3c23d70a;
+    return powf(real_3f800000 / (fScaled + real_3f800000), fCombatDamageScale_uValue_str) * (fDamageRatio + fHealthLost);
+}
+```
+
+The target style:
+
+```rust
+/// Tuning values for how combat AI scores a target, from the game settings of the same names.
+#[derive(Clone, Copy, Debug)]
+pub struct TargetScoring {
+    /// `fCombatVulnerabilityMod`: score for each point of health the target has lost.
+    pub vulnerability: f32,
+    /// `fCombatRelativeDamageMod`: score for the target's damage relative to our own health.
+    pub relative_damage: f32,
+    /// `fCombatDistanceMin`: targets closer than this get no distance penalty.
+    pub min_distance: f32,
+    /// `fCombatDamageScale`: how sharply the score falls off with distance.
+    pub distance_falloff: f32,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Target {
+    pub base_health: f32,
+    pub current_health: f32,
+    pub damage: f32,
+    pub distance: f32,
+}
+
+impl TargetScoring {
+    /// Scores `target` for an actor with `own_base_health`. Lost health and relative damage raise
+    /// the score; distance beyond the minimum lowers it.
+    pub fn initial_score(&self, target: Target, own_base_health: f32) -> f32 {
+        const PENALTY_PER_UNIT: f32 = 0.01;
+
+        let wounds = (target.base_health - target.current_health) * self.vulnerability;
+        let threat = target.damage / own_base_health * self.relative_damage;
+        let excess_distance = (target.distance - self.min_distance).max(0.0);
+        let nearness = 1.0 / (excess_distance * PENALTY_PER_UNIT + 1.0);
+
+        nearness.powf(self.distance_falloff) * (threat + wounds)
+    }
+}
+```
+
+This Rust passes the test in section 5 against the C++ above.
+
+---
+
+## 4. Crates
+
+Versions are the newest on crates.io on 30 December 2026. "Builds" means `cargo check` for `x86_64-pc-windows-msvc` passed with the pinned nightly, all of them together.
+Behaviour was not tested. Confirm that a crate matches the C++ before relying on it.
+
+### Library code that a crate can replace
+
+| C++ | Functions | Replace with | Watch out for |
+|---|---:|---|---|
+| zlib 1.2.7 (`third_party/`) | n/a | `flate2` 1.2, `zlib-rs` backend. Builds | Decompression must match exactly. Compressed bytes may differ, which is fine unless something hashes them |
+| `src/jsoncpp` | 718 | `serde_json` 1. Builds | Check leniency (comments, trailing commas) and key order |
+| `src/lib/expat-2.1.0` | in 1,449 for all of `src/lib` | `quick-xml` 0.43. Builds | Only used by Scaleform's ActionScript XML |
+| `src/lib/pcre-8.21` | same | `regress` 0.12 (ECMAScript syntax, as in ActionScript). Builds | Only used by Scaleform. Syntax is not identical to PCRE |
+| `src/lib/libpng-1.5.13` | same | `png` 0.18. Builds | Only used by Scaleform |
+| `BSCRC32` | few | `crc` 3.4 with a custom algorithm. Builds | Reflected `0xEDB88320`, caller gives the start value, **no final inversion**. `crc32fast` inverts. Case folding works on *signed* chars |
+| `BSSHA1`, `src/CryptLibrary` | 46+ | `sha1`, `sha2`, `aes`. All three build | Find the cipher mode and padding first |
+| `hkMT19937RandomGenerator` | few | `rand_mt` 6.1. Builds | Compare the first 1,000 outputs. `BSRandom` is separate |
+| `src/crt`, `src/lib/MSVCRT` | 38+ | `std` | |
+| `src/directx` | 64 | `windows` 0.101 (XAudio2). Builds | |
+| `src/nvapi` | 625 | **Drop** | Optional vendor extras; keep the path without them |
+
+### Engine code that a crate can replace
+
+| C++ | Replace with |
+|---|---|
+| `BSTArray`, `hkArray`, `NiTArray`, small arrays | `Vec`, `smallvec` 2 |
+| `BSTHashMap`, `NiTMap`, scatter tables | `std` or `hashbrown` 0.17; `indexmap` 2.15 **where iteration order reaches game behaviour or files** |
+| `NiPoint3`, `NiMatrix3`, `NiTransform`, `hkVector4`, DirectXMath | `glam` 0.34. Check row/column order, handedness and Euler order with the oracle |
+| Hand-written SSE (about 54,000 intrinsics) | Plain code first. If a benchmark needs it: `glam`, then `std::simd` |
+| Half floats | `half` 2.7 |
+| INI files | `rust-ini` 0.21, or a small parser if Windows' `GetPrivateProfile` quirks matter |
+| Binary file formats | `binrw` 0.15, with `zerocopy` 0.8 or `bytemuck` 1.25 for vertex data |
+| DDS headers | `ddsfile` 0.6 |
+| Text encodings | `encoding_rs` 0.8 |
+| Flags, errors, logging | `bitflags` 2, `thiserror` 2, `tracing` 0.1 |
+| Steam | `steamworks` 0.13. Compiled bindings to Valve's library |
+| Direct3D 11, DXGI, XInput, Win32 | `windows` 0.101 |
+| WinHTTP (Bethesda.net) | `ureq` 3.6 with `native-tls`. Its default TLS brings in `aws-lc-sys`, which is C and failed to cross-build |
+| Bink, NvFlex, God Rays DLLs | `libloading` 0.9: load the owner's DLL at run time, and run without it if it is missing |
+
+All of the crates marked "builds" plus the engine ones above came to 144 packages for Windows, counting indirect ones. The only one that wraps C or C++ code is `steamworks-sys`.
+
+### Tested and rejected
+
+- **`ba2` 3.0 (Bethesda archives) as a runtime dependency.** Every major version always builds `directxtex` (C++) and `lzzzz` (C). Write a small reader with `binrw` and
+  `flate2` instead, and use `ba2` in tests to compare results.
+- **`retour` 0.3.1 (function hooks).** Does not compile on the pinned nightly on Linux. `=0.4.0-alpha.4` compiles there, and a hook worked.
+
+### Big choices
+
+Each has a default so that work never waits. **Tell the owner which default you are using when you reach it.**
+
+| Question | Default | Alternative and why it is not the default |
+|---|---|---|
+| **Havok** (29,973 functions; source mentions `hk_2014.1.0-r1`) | Port what the game uses: file loading, animation, behaviour graphs, cloth, collision, solver. Put it behind a `Physics` trait | `rapier3d` 0.36 is fine as a temporary stand-in behind that trait. It cannot read the game's baked collision and would make movement and ragdolls behave differently |
+| **Scaleform** (27,087 functions; runs the `.swf` menus) | A time-boxed experiment at the start of M8: can [Ruffle](https://github.com/ruffle-rs/ruffle) run the game's menus? Use it if every menu works, port otherwise | Ruffle is not on crates.io; pin a git commit. Scaleform's own ActionScript extensions are the risk. **If Ruffle wins, the expat, PCRE and libpng rows above are not needed** |
+| **Renderer** | Direct3D 11 through `windows` | `wgpu` 31. `D3DCompile` appears nowhere in the source, which points to finished shaders loaded from the game's data. `wgpu` would first need them translated |
+| **Umbra** (954 functions, occlusion culling) | Port the reader and query. Until then, draw without culling | No crate found that reads its baked data |
+| **Audio** | XAudio2 through `windows`, behind a trait | `kira` or `cpal` for a Linux version later |
+| **Bethesda.net** (`src/bnet`, 6,496 functions) | Last, as Cargo feature `bethesda-net`, off by default. It cannot be tested without the live service | Drop it, if the owner agrees |
+
+Before adding any other crate: check licence, maintenance and `cargo tree`. Run `cargo deny check` in CI.
+
+---
+
+## 5. Proving that the Rust is right
+
+Every slice needs evidence from the strongest oracle it can use.
+
+### Oracle A: the C++ itself, natively on Linux. No game and no Microsoft tools needed
+
+`clang/build.py` compiles the C++ to Linux objects, and a Rust test links them. In a trial over 77 files (`bscore`, `formulas`, parts of `nimain`), 7,654 of 8,085 functions
+compiled with Clang 18. The rest include `windows.h` or DirectX headers and need `F4_MSVC_ROOT`; see `tools/get_vs2012.py`.
+
+```bash
+cd reference/f4_decomp
+echo src/shared/formulas/CombatFormulas.o2.cpp > /tmp/units.txt
+python3 clang/build.py --target linux --list /tmp/units.txt --out /tmp/objs --report /tmp/report.json
+nm /tmp/objs/src__shared__formulas__CombatFormulas.o2.cpp.obj | grep ' T '
+```
+
+Link the object from `build.rs`. Unused functions are discarded along with their unresolved names, so you only supply what the function under test reads:
+
+```rust
+fn main() {
+    println!("cargo:rustc-link-arg-tests=/path/to/objs/src__shared__formulas__CombatFormulas.o2.cpp.obj");
+    println!("cargo:rustc-link-arg-tests=-lstdc++");
+}
+```
+
+The test for the example in section 3:
+
+```rust
+/// The globals the C++ reads. In the game they are settings and constants in the executable.
+mod game_globals {
+    use super::SCORING; // the defaults: 0.1, 100.0, 400.0, 0.5
+    #[unsafe(no_mangle)]
+    static fCombatVulnerabilityMod_uValue_str: f32 = SCORING.vulnerability;
+    // ... the other three settings ...
+    #[unsafe(no_mangle)]
+    static real_3c23d70a: f32 = f32::from_bits(0x3c23_d70a);
+    #[unsafe(no_mangle)]
+    static real_3f800000: f32 = f32::from_bits(0x3f80_0000);
+}
+
+unsafe extern "C" {
+    #[link_name = "_ZN39ns_CombatFormulas_GetInitialTargetValue36CombatFormulas_GetInitialTargetValueEfffff"]
+    fn cpp_initial_score(base: f32, current: f32, own: f32, damage: f32, distance: f32) -> f32;
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(20_000))]
+    #[test]
+    fn initial_score_matches(
+        base in 1.0f32..5_000.0,
+        hurt in 0.0f32..=1.0,
+        own in 1.0f32..5_000.0,
+        damage in 0.0f32..1_000.0,
+        distance in 0.0f32..20_000.0,
+    ) {
+        let current = base * hurt;
+        // SAFETY: the function only reads its arguments and the statics above.
+        let cpp = unsafe { cpp_initial_score(base, current, own, damage, distance) };
+        let target = Target { base_health: base, current_health: current, damage, distance };
+        let rust = SCORING.initial_score(target, own);
+        prop_assert!((rust - cpp).abs() <= cpp.abs() * 1e-6, "rust {rust}, C++ {cpp}");
+    }
+}
+```
+
+This was run in debug and release and passes. Swapping `.max(0.0)` for `.abs()` makes it fail, so the test does catch mistakes. **Break each new test once on purpose** to know the same.
+
+Limits: on Linux the missing arguments of trap 1 are not repaired and class layouts differ from Windows. Use this oracle for functions without an entry in `registers.json`
+that take numbers, strings or simple structs. For the rest, use B or C.
+
+### Oracle B: the owner's game files
+
+Parse **every** archive, plugin record, mesh, script, animation and string table in the owner's `Data` folder. Require: no errors, no unread bytes, and byte-identical output where
+a writer exists. This is the main proof for M2 to M4. Reports may contain names and counts, not content.
+
+### Oracle C: the original executable
+
+- `f4_decomp_exe/tools/compare_run.py` runs functions from two images with the same made-up memory and compares results. Its technique also gives reference results for one function.
+- A Rust DLL that hooks the running game (`retour`) can record real inputs and outputs of a function into `private/`, to replay as tests. **This is an idea, not something
+  that exists or was tried.** It needs Windows or Proton and the owner's game.
+
+### Oracle D: side-by-side play
+
+For M7 onwards: the same save, place and actions in the original and in the Rust build. Write each check down as steps and an expected result.
+
+### Floating point
+
+1,812 files were built with `/fp:fast`, and `sin`, `pow` and so on come from Microsoft's library. Demand bit-exact results for integers, parsing, and plain float code that matches anyway.
+Otherwise state a tolerance and a reason in the test. Anything that feeds a save, a random roll or a script comparison needs the tighter check.
+
+---
+
+## 6. Project setup
+
+```text
+f4_rust/
+├── HANDOFF.md  PROGRESS.md  DECISIONS.md
+├── rust-toolchain.toml  Cargo.toml  Cargo.lock  deny.toml
+├── .claude/skills/cpp-to-rust-port/     the skill: SKILL.md and references/
+├── reference/f4_decomp/                 submodule, read-only
+├── private/                             git-ignored: game files, captures, objects
+├── ledger/<subsystem>.csv               what became of each C++ function
+├── crates/                              see below
+└── xtask/                               project tools
+```
+
+Start the repository like this, with this file saved as `HANDOFF.md`:
+
+```bash
+git init f4_rust && cd f4_rust
+git submodule add -b clang https://github.com/Yeet-Masta/f4_decomp reference/f4_decomp
+git clone --depth 1 -b nightly https://github.com/Yeet-Masta/cpp-to-rust-skill /tmp/cpp-to-rust-skill
+mkdir -p .claude/skills/cpp-to-rust-port private
+cp -R /tmp/cpp-to-rust-skill/SKILL.md /tmp/cpp-to-rust-skill/references .claude/skills/cpp-to-rust-port/
+printf '/private/\n/target/\n' > .gitignore
+```
+
+```toml
+# rust-toolchain.toml
+[toolchain]
+channel = "nightly-2026-12-30"
+profile = "minimal"
+components = ["clippy", "rustfmt", "miri", "rust-src"]
+targets = ["x86_64-pc-windows-msvc"]
+```
+
+This toolchain installs with all of these components. Follow the skill's `references/nightly-toolchain.md` for moving the pin and for sanitizers. Edition 2024.
+Nightly is the project's compiler, but each `#![feature]` still needs a reason and a tracking issue in `DECISIONS.md`. `portable_simd` is the likeliest; avoid `specialization`.
+
+### Crates
+
+| Crate | Holds | Main C++ source |
+|---|---|---|
+| `f4-core` | Names, maths, CRC, time, random numbers, settings | `bscore`, `shared/formulas`, `gamebryo/corelibs/nimain` |
+| `f4-formats` | Pure parsers: archives, plugins, meshes, scripts, Havok files, strings, saves | `bsresource`, `shared/fileio`, loaders everywhere |
+| `f4-forms` | Form types and stores | `shared/tesforms`, `shared/formcomponents` |
+| `f4-scene` | Scene graph, controllers, particles | `gamebryo`, `bsmain` |
+| `f4-render` | Direct3D 11, materials, passes, visibility | `bsgraphics`, `bsshader`, `Umbra` |
+| `f4-script` | Papyrus virtual machine | `bsscript` |
+| `f4-animation` | Skeletons, behaviour graphs, face animation | `bsanimation`, `Havok/animation`, `Havok/behavior`, `facegen` |
+| `f4-physics` | Collision, solver, characters, cloth | `bshavok`, `Havok/physics`, `Havok/geometry`, `Havok/cloth` |
+| `f4-navigation` | Navmesh and path search | `bspathfinding`, `shared/pathfinding` |
+| `f4-world` | Cells, references, streaming, sky, water, weather | `shared/misc`, `shared/sky`, `shared/water`, `shared/extradata` |
+| `f4-ai` | Processes, packages, combat, movement | `game/ai`, `shared/ai` |
+| `f4-gameplay` | Magic, quests, dialogue, inventory, script bindings | `game/magic`, `game/dialogue`, `game/script` |
+| `f4-ui` | Menus, HUD, Pip-Boy, Flash player | `game/interface`, `bsmenu`, `Scaleform` |
+| `f4-audio`, `f4-platform` | Sound; window, input, files, Steam | `bsaudio`, `bsmusic`; `bssystem`, `bsdevices`, `bsplatform`, `bssteam` |
+| `f4-save` | Save and load of the running game | `game/savegame` |
+| `f4-game` | The executable and main loop | `game/misc` |
+| `f4-oracle` | Tests against the C++. Never a dependency of a shipped crate | |
+
+Dependencies point downwards only. `f4-formats` knows nothing about the running game. `unsafe` is forbidden (`#![forbid(unsafe_code)]`) everywhere except `f4-platform`, `f4-render`,
+`f4-audio`, `f4-oracle`, and small modules listed in `DECISIONS.md`.
+
+### The ledger
+
+One row per C++ function: `address,status,rust_path,note`. It answers "is all of it done?" and keeps addresses out of the code.
+
+| Status | Meaning |
+|---|---|
+| `todo` | Not looked at |
+| `ported` | Behaviour is in `rust_path` |
+| `merged` | A copy of another function; note gives that address |
+| `generated` | Destructor, start-up code or template member that Rust makes by itself |
+| `crate` | Replaced by the crate in the note |
+| `dropped` | Not needed; note says why |
+
+Mark rows in bulk by rule only after sampling at least 50 rows of that rule, and record the rule in `DECISIONS.md`. Destructors that do real work (saving, unregistering, releasing in an
+order) are `ported`, not `generated`.
+
+### Tools to write in M0
+
+- `cargo xtask where <address or name>`: the defining file, every name used for that address and by which files, and its entries in `registers.json`, `tables.json`, `names.json` and
+  `wide.json`. **You will use this for every function.** Build an index once; the JSON is 270 MB.
+- `cargo xtask class <name>`: all definitions of a class, merged by offset, with conflicts shown.
+- `cargo xtask oracle <file>...`: builds C++ objects as in section 5 into `private/`, one per file, cached.
+- `cargo xtask ledger`: checks that each of the 269,826 addresses has exactly one row and each `rust_path` exists; prints progress per subsystem.
+- `cargo xtask tidy`: fails on leftovers of decompilation in shipped crates (addresses such as `0x14…`, `ns_`, `unk_`, `field_<hex>`, `FUN_`, `lambda_<hex>`, `real_<hex>`).
+
+CI runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, tests in debug and release, `xtask tidy`, `xtask ledger` and `cargo deny check`.
+Turn on `missing_docs` and `clippy::too_many_lines`. Run Miri on crates with `unsafe`. CI must pass without game files; tests that need them are `#[ignore]`d with a reason.
+
+---
+
+## 7. Milestones
+
+Each ends with something that runs. Sizes are functions with hand-written logic, estimated as in section 2.
+
+| | Build | Finished when | Main sources (functions) |
+|---|---|---|---|
+| **M0** | Repository, CI, `xtask`, full ledger, the section 3 example as first slice | All `xtask` commands work; CI is green | |
+| **M1** | `f4-core` | Strings, CRC, maths, random numbers and all settings match the C++ | `bscore` 359, `formulas` 212, `nimain` (part of `gamebryo` 4,917) |
+| **M2** | `f4-formats`: archives, plugins, strings, meshes, scripts, textures. Tool `f4 inspect` | Every file of the owner's game parses with no unread bytes | `bsresource` 572, `fileio` 990, `bssystem` 650 |
+| **M3** | `f4-forms` | All records load; load order and overrides checked against the game | `tesforms` 11,052, `formcomponents` 961 |
+| **M4** | Window, `f4-scene`, `f4-render`. Tool `f4 view <cell>` | An interior and an exterior cell look right next to the original | `bsshader` 2,831, `bsgraphics` 982, `bsmain` 2,016, `Umbra` 737, rest of `gamebryo` |
+| **M5** | `f4-script` | Compiled scripts of the game run in a test host with stubbed bindings | `bsscript` 1,857 |
+| **M6** | `f4-animation`, `f4-physics` | A character stands, walks, falls and ragdolls in a cell | `Havok` 15,578, `bshavok` 1,248, `bsanimation` 1,118 |
+| **M7** | `f4-world`, `f4-navigation`, `f4-ai` | Walk across the map; people follow their daily packages and fight | `game/ai` 23,206, `bspathfinding` 2,514, `shared/ai` 2,956 |
+| **M8** | `f4-ui`, `f4-audio`. Ruffle experiment first | Main menu, HUD, Pip-Boy, sound and videos | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
+| **M9** | `f4-gameplay`, `f4-save` | Start a new game, finish the first quests, load a save made by the original | `script` 5,079, `magic` 931, `savegame` 507 |
+| **M10** | Everything still `todo`, performance, Bethesda.net decision | No `todo` left in the ledger; long play sessions without a crash; frame time no worse than the original | |
+
+M2 can be split between people or agents by format, and M5 does not need M4. Do not start M6 before the owner has confirmed the Havok default.
+The owner's game files are needed from M2 on. Ask for the path once, early.
+
+---
+
+## 8. Working on a slice
+
+A slice is one original file or one tight group of classes, small enough to finish and prove in one session. If it is not, split it and write the parts into `PROGRESS.md`.
+
+1. **Collect.** All variants of the file (trap 9), sorted by original line. Run `xtask where` on each function and `xtask class` on each class.
+2. **Sort out.** Set aside copies, templates, destructors and start-up code. Across the project, about half remains.
+3. **Understand.** Write, for yourself, what the group does in game terms. Check callers for the meaning of arguments. This comes before any Rust.
+4. **Look for a crate** or something already in `f4-core`.
+5. **Design the types and public functions first**, from that description and not from the C++ signatures.
+6. **Write the oracle test**, then the code, until it passes. Break it once on purpose.
+7. **Read it again without the C++ open.** Could someone who has never seen the decompilation follow it? If not, fix names and structure now.
+8. **Record.** Ledger rows, `PROGRESS.md`, and `DECISIONS.md` for anything a later session needs to know. Commit.
+
+### Done means
+
+- [ ] Every function of the slice has a ledger row that is not `todo`.
+- [ ] A test compares it with an oracle, and was seen to fail when the code was broken. If no oracle was possible, `PROGRESS.md` says so.
+- [ ] `cargo fmt --check`, clippy, tests in debug and release, `xtask tidy` and `xtask ledger` pass.
+- [ ] Public items are documented; there is no unexplained number, flag or `unsafe`.
+- [ ] `PROGRESS.md` names the next slice and lists what was not tested.
+
+### When stuck
+
+- **Meaning unclear:** port exactly what it computes, name it plainly, add it to "Open questions" in `PROGRESS.md`, move on.
+- **C++ seems wrong:** check traps 1, 3 and 4 first. The compiled original is the authority, not the decompiled text.
+- **Rust fights the design:** the ownership is wrong. Redesign with IDs or a split struct instead of adding `RefCell` or `unsafe`.
+- **Needs data from the executable:** ask the owner to run the extraction into `private/`; do not guess values.
+
+---
+
+## 9. What was checked for this handoff, and what was not
+
+**Checked, on Linux:** the source, the skill and the linking tools read at the commits above (the tools were not run); all counts taken from the source and `build/units`; the pinned nightly installs; the crates marked "builds" pass
+`cargo check` for Windows; the section 5 test passes in debug and release and catches a planted error.
+
+**Not checked:** anything that needs the game, its files or its executable; linking or running a Windows program; hooking the real game; Ruffle with the game's menus; whether crates
+behave like the code they replace; speed.
+
+**Ask the owner early:** the path to their game files (1.10.163), the Havok and Bethesda.net defaults, and whether the Rust repository will be public. The decompilation's CC0 licence
+covers its contributors' work only, not the game or the bundled commercial libraries.

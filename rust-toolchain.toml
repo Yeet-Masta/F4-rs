@@ -1,0 +1,5 @@
+[toolchain]
+channel = "nightly-2026-12-30"
+profile = "minimal"
+components = ["clippy", "rustfmt", "miri", "rust-src"]
+targets = ["x86_64-pc-windows-msvc"]
