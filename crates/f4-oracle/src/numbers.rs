@@ -1,8 +1,12 @@
 //! Floating point numbers for tests of formulas.
 
-use proptest::{num, prelude::*};
+use proptest::prelude::*;
 
-/// Numbers as formulas get them: mostly of ordinary size, but also 0, 1, infinite and undefined ones.
+/// Numbers as formulas get them: mostly of ordinary size, but also 0, 1, tiny and very large ones.
+///
+/// They are always finite. The original's compiler sorted undefined numbers into either branch of a
+/// comparison as it liked, and copying that would only obscure the Rust. Undefined results of
+/// ordinary numbers, such as 0 / 0, are compared.
 pub fn number() -> impl Strategy<Value = f32> + Copy {
     #[derive(Clone, Copy, Debug)]
     struct Number;
@@ -18,7 +22,8 @@ pub fn number() -> impl Strategy<Value = f32> + Copy {
                 2 => -500.0f32..0.0,
                 2 => 0.0f32..100_000.0,
                 2 => prop_oneof![Just(0.0f32), Just(1.0), Just(-1.0), Just(100.0)],
-                1 => num::f32::ANY,
+                1 => -1e9f32..1e9,
+                1 => -1e-6f32..1e-6,
             ]
             .boxed()
             .new_tree(runner)

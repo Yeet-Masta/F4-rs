@@ -43,3 +43,17 @@ impl TargetScoring {
         nearness.powf(self.distance_falloff) * (threat + wounds)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Target, TargetScoring};
+
+    #[test]
+    fn distance_lowers_the_score() {
+        let score = |distance| {
+            let target = Target { base_health: 100.0, current_health: 50.0, damage: 20.0, distance };
+            TargetScoring::default().initial_score(target, 200.0)
+        };
+        assert_eq!([0.0, 400.0, 700.0].map(score), [15.0, 15.0, 7.5]);
+    }
+}

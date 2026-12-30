@@ -157,7 +157,7 @@ impl Game {
 
 /// Ends the process. A panic could not pass through the game's code, and the test runner would keep
 /// what `eprintln!` says to itself.
-fn stop(reason: fmt::Arguments) -> ! {
+pub(crate) fn stop(reason: fmt::Arguments) -> ! {
     // Nothing is left to do if even this fails.
     let _ = writeln!(io::stderr(), "{reason}");
     process::abort();

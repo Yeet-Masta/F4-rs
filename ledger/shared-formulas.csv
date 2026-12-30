@@ -74,7 +74,7 @@ address,status,rust_path,note
 0x14065ed50,dropped,,nothing in the executable refers to it
 0x14065ed90,dropped,,nothing in the executable refers to it
 0x14065edf0,dropped,,nothing in the executable refers to it
-0x14065ef90,todo,,
+0x14065ef90,ported,f4_core::formulas::damage::SkillDamage::factor,
 0x14065f010,todo,,
 0x14065f030,todo,,
 0x14065f2f0,todo,,
@@ -82,34 +82,34 @@ address,status,rust_path,note
 0x14065f6d0,todo,,
 0x14065f920,todo,,
 0x14065fa90,todo,,
-0x14065fbe0,todo,,
+0x14065fbe0,ported,f4_core::formulas::damage::Resistance::part_let_through,
 0x14065fcf0,todo,,
 0x14065fef0,dropped,,nothing in the executable refers to it
-0x14065ff70,todo,,
+0x14065ff70,ported,f4_core::formulas::damage::Blocking::part_blocked,
 0x14065fff0,todo,,
 0x140660010,todo,,
 0x1406601f0,todo,,
 0x140660220,todo,,
 0x140660370,todo,,
-0x1406604c0,todo,,
-0x140660500,todo,,
-0x140660660,todo,,
+0x1406604c0,ported,f4_core::formulas::hits::BlockCost::action_points,
+0x140660500,ported,f4_core::formulas::hits::Knockdown::happens,
+0x140660660,ported,f4_core::formulas::hits::Knockback::speed,
 0x1406606a0,todo,,
 0x1406606d0,dropped,,nothing in the executable refers to it
-0x140660720,todo,,
-0x140660790,todo,,
-0x1406607d0,todo,,
-0x140660850,todo,,
+0x140660720,ported,f4_core::formulas::archery::Bow::power,
+0x140660790,ported,f4_core::formulas::archery::Bow::speed_from_power,
+0x1406607d0,ported,f4_core::formulas::archery::Bow::speed_from_bow,
+0x140660850,ported,f4_core::formulas::hits::DeathForce::of,
 0x1406608f0,ported,f4_core::formulas::combat::TargetScoring::initial_score,
 0x140660980,todo,,
-0x1406609c0,todo,,
-0x140660af0,todo,,
-0x140660b30,todo,,
-0x140660b60,todo,,
-0x140660ba0,todo,,
+0x1406609c0,ported,f4_core::formulas::hits::Dismemberment::decide,
+0x140660af0,ported,f4_core::formulas::explosions::Falloff::power,
+0x140660b30,ported,f4_core::formulas::explosions::Falloff::distance_of_power,
+0x140660b60,ported,f4_core::formulas::explosions::Falloff::distance_of_damage,
+0x140660ba0,ported,f4_core::formulas::explosions::GrenadeFuse::time_after_impact,
 0x140660bd0,dropped,,nothing in the executable refers to it
 0x140660be0,dropped,,nothing in the executable refers to it
-0x140660c80,todo,,
+0x140660c80,ported,f4_core::formulas::hits::ScreenBlood::splatters,
 0x140660cf0,todo,,
 0x140660e70,todo,,
 0x140661300,todo,,
@@ -134,7 +134,7 @@ address,status,rust_path,note
 0x1406620d0,dropped,,nothing in the executable refers to it
 0x140662100,dropped,,nothing in the executable refers to it
 0x140662120,todo,,
-0x140662210,todo,,
+0x140662210,ported,f4_core::formulas::damage,
 0x140662580,todo,,
 0x140662680,dropped,,nothing in the executable refers to it
 0x140662740,todo,,

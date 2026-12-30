@@ -14,3 +14,4 @@ pub mod game;
 mod imports;
 pub mod numbers;
 pub mod settings;
+pub mod stand_ins;
