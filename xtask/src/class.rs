@@ -119,10 +119,10 @@ struct Clang {
 
 impl Clang {
     fn new() -> Result<Self> {
-        let output = Command::new("clang++")
+        let output = Command::new(crate::CLANG)
             .args(["-xc++", "-E", "-v", "/dev/null"])
             .output()
-            .context("clang++ is needed to read class layouts")?;
+            .context("clang-21 is needed to read class layouts")?;
         let text = String::from_utf8_lossy(&output.stderr).into_owned();
         // Clang adds its own headers by itself, after those listed here.
         let system_headers = text
@@ -157,7 +157,7 @@ impl Clang {
 
         let folder = reference::folder();
         let ours = crate::root().join("xtask/headers");
-        let mut command = Command::new("clang++");
+        let mut command = Command::new(crate::CLANG);
         command
             .current_dir(&folder)
             .args(["--target=x86_64-pc-windows-msvc", "-fsyntax-only", "-xc++", "-std=c++14", "-msse4.1", "-w"])

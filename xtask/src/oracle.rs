@@ -47,7 +47,7 @@ pub fn run(sources: &[&str]) -> Result<()> {
     let status = Command::new("python3")
         .current_dir(reference::folder())
         .env("PYTHONDONTWRITEBYTECODE", "1")
-        .args(["clang/build.py", "--target", "linux", "--list"])
+        .args(["clang/build.py", "--target", "linux", "--clang", crate::CLANG, "--list"])
         .arg(&list)
         .arg("--out")
         .arg(&folder)

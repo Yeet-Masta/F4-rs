@@ -26,6 +26,23 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Miri is not in CI yet.** The only `unsafe` code calls C++, which Miri cannot run. Add it with the first shipped crate that has `unsafe`.
 - **No `#![feature]` is in use.**
 
+## M1
+
+- **The game itself is the main oracle.** `f4_oracle::game` maps the owner's `Fallout4.exe` into the test process and calls its functions, so code, tables, constants and settings are
+  the game's own. It runs the game's 24,634 start-up functions once, but not `WinMain`: there is no window, device, file or second thread. Imports go to stand-ins in
+  `imports.rs`; one that is missing ends the test with its name and caller. The heap is ours, not the game's.
+- **Tests that need the executable are `#[ignore]`d.** Run them with `cargo test -- --include-ignored`. They read `private/kit/game/Fallout4.exe`, or the file in `F4_EXE`. CI cannot run
+  them, so each module also has a few plain tests with known values.
+- **Maths functions such as `powf` and `sin` come from Rust in that process**, not from Microsoft's `msvcr110.dll`. Results that depend on them can differ from the real game in the last bit,
+  and these tests cannot see it.
+- `cargo peek <address> <kind>` prints values of the game's memory after its start.
+- **Clang is pinned to 21** (`CLANG` in `xtask/src/main.rs`); CI uses `ubuntu-26.04`, which has it.
+- **`crc32` is 20 lines of our own.** The `crc` crate takes slices, but the game folds case and replaces letters on the way, which an iterator does without a buffer.
+- **`Name` never frees its text.** The game frees a name when its last user is gone, and the next user then sets the spelling anew. Here the first spelling stays until the program ends.
+  Papyrus strings are also `BSFixedString` in the game: M9 has to decide whether they become `Name`s.
+- **Names whose case matters** (`BSFixedStringCS`) become plain text, and there is no wide variant.
+- **A planted error has to change results.** One in `Name` did not, as the hash kept the names apart that the comparison no longer did.
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.

@@ -4,4 +4,6 @@
 
 pub mod crc;
 pub mod formulas;
+pub mod name;
 pub mod random;
+pub mod text;

@@ -14,6 +14,9 @@ use std::{
 
 use anyhow::{Result, bail};
 
+/// The Clang that reads and builds the C++. Pinned, as class layouts and float results come from it.
+const CLANG: &str = "clang-21";
+
 const USAGE: &str = "\
 usage: cargo xtask <command>
 

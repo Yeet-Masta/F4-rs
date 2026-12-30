@@ -157,7 +157,7 @@ address,status,rust_path,note
 0x141b13030,ported,f4_core::random::Random::uniform,
 0x141b13070,ported,f4_core::random::Random::number,
 0x141b13140,ported,f4_core::random::Random::uniform,
-0x141b13180,todo,,
+0x141b13180,dropped,,a helper of the C++ library that nothing calls
 0x141b132f0,ported,f4_core::random::Random::number,
 0x141b13390,crate,,rand_mt
 0x141b13460,ported,f4_core::random::Random::number,
@@ -179,12 +179,12 @@ address,status,rust_path,note
 0x141b13a20,todo,,
 0x141b13a80,todo,,
 0x141b13ad0,todo,,
-0x141b13b50,todo,,
-0x141b13b80,todo,,
-0x141b13bc0,todo,,
-0x141b13c20,todo,,
-0x141b13c80,todo,,
-0x141b13cf0,todo,,
+0x141b13b50,ported,f4_core::text::is_whitespace,
+0x141b13b80,ported,f4_core::text::trim,
+0x141b13bc0,dropped,,nothing calls it
+0x141b13c20,ported,f4_core::text::trim_end,
+0x141b13c80,ported,f4_core::text::trim,
+0x141b13cf0,ported,f4_core::text::trim,
 0x141b13d90,todo,,
 0x141b13da0,todo,,
 0x141b13dd0,todo,,
