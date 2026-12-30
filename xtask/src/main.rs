@@ -21,6 +21,8 @@ usage: cargo xtask <command>
   class <name> [--all]              all definitions of a C++ class, merged by offset
   oracle [<source file>...]         build C++ objects for tests; without files, those the tests need
   ledger [--add-missing]            check the ledger and print progress
+  mark <status> <rust_path or note> <address>...
+                                    record in the ledger what became of functions
   tidy                              find leftovers of decompilation in shipped crates";
 
 fn main() -> Result<()> {
@@ -43,6 +45,7 @@ fn run(out: &mut impl Write) -> Result<()> {
         ["oracle", ref sources @ ..] => oracle::run(sources),
         ["ledger"] => ledger::check(out),
         ["ledger", "--add-missing"] => ledger::add_missing(),
+        ["mark", status, text, ref addresses @ ..] => ledger::mark(status, text, addresses),
         ["tidy"] => tidy::run(),
         _ => bail!("{USAGE}"),
     }

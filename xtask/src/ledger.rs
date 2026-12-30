@@ -111,13 +111,47 @@ pub fn add_missing() -> Result<()> {
     for subsystem in changed {
         let rows = ledger.get_mut(&subsystem).context("rows were just added")?;
         rows.sort_by(|a, b| a.address.cmp(&b.address));
-        let mut file = csv::Writer::from_path(folder().join(subsystem + ".csv"))?;
-        for row in rows {
-            file.serialize(row)?;
-        }
-        file.flush()?;
+        write(&subsystem, rows)?;
     }
     Ok(())
+}
+
+/// Records what became of the functions at `addresses`. `text` is the `rust_path` of what is ported or
+/// generated, and otherwise the note.
+pub fn mark(status: &str, text: &str, addresses: &[&str]) -> Result<()> {
+    let status: Status =
+        Status::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(status))?;
+    let (rust_path, note) = match status {
+        Status::Ported | Status::Generated => (text.to_owned(), String::new()),
+        _ => (String::new(), text.to_owned()),
+    };
+    let functions = functions()?;
+    let mut paths = RustPaths::default();
+    let mut by_file: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for address in addresses {
+        let file = functions.get(*address).with_context(|| format!("{address} is not a function of the source"))?;
+        by_file.entry(file).or_default().push(address);
+        let row = Row { address: (*address).to_owned(), status, rust_path: rust_path.clone(), note: note.clone() };
+        check_row(&row, &functions, &mut paths)?;
+    }
+    let mut ledger = read()?;
+    for (file, addresses) in by_file {
+        let rows = ledger.get_mut(file).with_context(|| format!("there is no ledger/{file}.csv"))?;
+        for row in rows.iter_mut().filter(|row| addresses.contains(&row.address.as_str())) {
+            (row.status, row.rust_path, row.note) = (status, rust_path.clone(), note.clone());
+        }
+        write(file, rows)?;
+    }
+    println!("marked {} functions as {status}", addresses.len());
+    Ok(())
+}
+
+fn write(subsystem: &str, rows: &[Row]) -> Result<()> {
+    let mut file = csv::Writer::from_path(folder().join(format!("{subsystem}.csv")))?;
+    for row in rows {
+        file.serialize(row)?;
+    }
+    Ok(file.flush()?)
 }
 
 /// Checks that every function has exactly one row that holds together, and prints progress.

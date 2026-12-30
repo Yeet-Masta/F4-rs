@@ -1,2 +1,4 @@
 [alias]
 xtask = "run --quiet --release --package xtask --"
+# Shows values of the running game: `cargo peek 0x143844420 f32`.
+peek = "run --quiet --package f4-oracle --example peek --"

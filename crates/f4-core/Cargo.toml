@@ -6,3 +6,6 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+rand_mt = { version = "6.1.0", default-features = false }
