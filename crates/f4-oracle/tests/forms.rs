@@ -38,6 +38,7 @@ use f4_forms::{
     movement::MovementType,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
+    person::Person,
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
     record::Texts,
@@ -187,6 +188,7 @@ fn all_forms_load() {
     check::<LeveledItem>(&forms, &last);
     check::<LeveledCharacter>(&forms, &last);
     check::<LeveledSpell>(&forms, &last);
+    check::<Person>(&forms, &last);
     check::<Perk>(&forms, &last);
     check::<Ingestible>(&forms, &last);
     check::<Ingredient>(&forms, &last);

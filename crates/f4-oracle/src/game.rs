@@ -116,6 +116,13 @@ impl Game {
         assert_eq!(result, 0, "cannot set the gs register");
     }
 
+    /// Where the current thread has a variable of its own, by its distance from the first one.
+    pub(crate) fn thread_variable(&self, offset: usize) -> *mut u8 {
+        // SAFETY: `thread_block` puts the list there, whose only item is the address of the variables.
+        let variables = unsafe { *(self.thread_block[THREAD_LOCAL_STORAGE] as *const usize) };
+        (variables + offset) as *mut u8
+    }
+
     fn construct_globals(&self) {
         /// Says that the memory manager is ready. Its functions are in [`REPLACED`].
         const MEMORY_MANAGER_STATE: usize = 0x1_438c_ce00;
@@ -263,11 +270,13 @@ fn link_imports(file: &PeFile64) {
     MISSING.set(missing).expect("the game is loaded once");
 }
 
+/// The place of the list of thread-local variables in the thread block.
+const THREAD_LOCAL_STORAGE: usize = 0x58 / 8;
+
 /// Makes what Windows would: a block with a pointer to the thread's copy of thread-local variables.
 fn thread_block() -> Box<[usize; 32]> {
     const TLS_DIRECTORY: usize = BASE + 0x30a_3720;
     const POINTER_TO_ITSELF: usize = 0x30 / 8;
-    const THREAD_LOCAL_STORAGE: usize = 0x58 / 8;
 
     // SAFETY: the address is from the executable's header.
     let directory = unsafe { &*(TLS_DIRECTORY as *const ImageTlsDirectory64) };

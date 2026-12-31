@@ -1536,7 +1536,7 @@ address,status,rust_path,note
 0x1406a3630,todo,,
 0x1406a3670,dropped,,nothing in the executable refers to it
 0x1406a36c0,dropped,,nothing in the executable refers to it
-0x1406a3750,todo,,
+0x1406a3750,ported,f4_forms::person::Attack,
 0x1406a3a20,todo,,
 0x1406a3ab0,dropped,,nothing in the executable refers to it
 0x1406a3b10,dropped,,nothing in the executable refers to it
@@ -1545,7 +1545,7 @@ address,status,rust_path,note
 0x1406a3dd0,todo,,
 0x1406a3e20,dropped,,nothing in the executable refers to it
 0x1406a3e60,todo,,
-0x1406a3ef0,todo,,
+0x1406a3ef0,ported,f4_forms::person::Attacks,
 0x1406a4140,todo,,
 0x1406a4750,todo,,
 0x1406a4990,todo,,
@@ -5208,7 +5208,7 @@ address,status,rust_path,note
 0x1407253a0,todo,,
 0x1407253c0,todo,,
 0x1407253f0,dropped,,nothing in the executable refers to it
-0x140725410,todo,,
+0x140725410,ported,f4_forms::person::Person,
 0x1407254d0,todo,,
 0x1407256d0,todo,,
 0x140725920,dropped,,nothing in the executable refers to it

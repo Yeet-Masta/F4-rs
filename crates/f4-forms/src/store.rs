@@ -36,6 +36,7 @@ use crate::{
     movement::MovementType,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
+    person::Person,
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
     record::{Field, Origin, Texts},
@@ -296,6 +297,8 @@ forms! {
     leveled_characters: LeveledCharacter;
     /// Spells of which some are taken.
     leveled_spells: LeveledSpell;
+    /// People, and everything else that can walk and fight.
+    people: Person;
     /// What people are good at.
     perks: Perk;
     /// Food, drinks and drugs.

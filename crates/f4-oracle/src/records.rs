@@ -144,7 +144,13 @@ impl Game {
         // SAFETY: the signatures are those of the original.
         let form = unsafe {
             let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
-            let form = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM)(kind);
+            let create = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM);
+            // While this is set, new forms get no number. The game would look for a free one.
+            let has_no_number = self.thread_variable(0x6fa);
+            has_no_number.write(1);
+            // New people get some actor values.
+            let form = self.with_actor_values(|| create(kind));
+            has_no_number.write(0);
             assert!(!form.is_null(), "the game cannot make a form {tag}");
             *form.byte_add(FLAGS).cast::<u32>() |= TEMPORARY;
             GameForm { address: form as usize }
@@ -201,12 +207,19 @@ impl Game {
         };
         plugin.file = &raw mut file;
         plugin.head = head;
+        // While this is set, forms keep the numbers of others instead of looking for them.
+        const IS_LOADING: usize = 0x6f9;
+        let is_loading = self.thread_variable(IS_LOADING);
+        // SAFETY: a byte that is the thread's own.
+        unsafe { is_loading.write(1) };
         // SAFETY: the signature is that of the original. `Load` is a virtual function of all forms.
         self.with_actor_values(|| unsafe {
             let load = form.virtual_function(LOAD);
             let load = self.function::<unsafe extern "win64" fn(*mut c_void, *mut PluginFile) -> bool>(load);
             assert!(load(form.pointer(), plugin), "the game cannot read this {tag}");
         });
+        // SAFETY: as above.
+        unsafe { is_loading.write(0) };
         // Neither the file nor its contents live on.
         plugin.file = ptr::null_mut();
     }

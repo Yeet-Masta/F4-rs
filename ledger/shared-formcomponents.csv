@@ -447,9 +447,9 @@ address,status,rust_path,note
 0x1401380f0,todo,,
 0x140138110,todo,,
 0x140138150,todo,,
-0x140138160,todo,,
+0x140138160,ported,f4_forms::person::Attacks,
 0x140138190,todo,,
-0x140138210,todo,,
+0x140138210,ported,f4_forms::person::Attacks,
 0x140138260,todo,,
 0x140138380,todo,,
 0x140138410,todo,,
@@ -798,10 +798,10 @@ address,status,rust_path,note
 0x140145990,todo,,
 0x140145a20,todo,,
 0x140145a50,todo,,
-0x140145a70,todo,,
-0x140145aa0,todo,,
+0x140145a70,ported,f4_forms::person::SpecialPackages,
+0x140145aa0,ported,f4_forms::person::Person,
 0x140145ab0,todo,,
-0x140145b20,todo,,
+0x140145b20,ported,f4_forms::person::SpecialPackages,
 0x140145cb0,todo,,
 0x140145fb0,todo,,
 0x140146090,todo,,
@@ -816,13 +816,13 @@ address,status,rust_path,note
 0x1401463e0,todo,,
 0x140146400,todo,,
 0x140146430,todo,,
-0x140146440,todo,,
+0x140146440,ported,f4_forms::person::Person,
 0x140146450,todo,,
-0x140146500,todo,,
+0x140146500,ported,f4_forms::person::Person,
 0x140146630,todo,,
 0x1401468f0,todo,,
 0x140146970,todo,,
-0x140146a10,todo,,
+0x140146a10,ported,f4_forms::person::Person,
 0x140146ae0,dropped,,nothing in the executable refers to it
 0x140146b70,dropped,,nothing in the executable refers to it
 0x140146b90,todo,,
@@ -863,8 +863,8 @@ address,status,rust_path,note
 0x140148010,todo,,
 0x1401480f0,todo,,
 0x140148170,todo,,
-0x1401481d0,todo,,
-0x140148210,todo,,
+0x1401481d0,ported,f4_forms::person::PersonStats,
+0x140148210,ported,f4_forms::person::PersonStats,
 0x140148280,todo,,
 0x140148490,todo,,
 0x1401487f0,todo,,
@@ -894,7 +894,7 @@ address,status,rust_path,note
 0x1401498f0,todo,,
 0x140149910,todo,,
 0x140149a80,todo,,
-0x140149ad0,todo,,
+0x140149ad0,ported,f4_forms::person::Person,
 0x140149c80,todo,,
 0x140149c90,todo,,
 0x140149cb0,dropped,,nothing in the executable refers to it
@@ -1007,7 +1007,7 @@ address,status,rust_path,note
 0x14014c890,dropped,,nothing in the executable refers to it
 0x14014c8d0,todo,,
 0x14014c920,todo,,
-0x14014c970,todo,,
+0x14014c970,ported,f4_forms::person::Behavior,
 0x14014c990,todo,,
 0x14014c9a0,todo,,
 0x14014ca10,todo,,
@@ -1025,7 +1025,7 @@ address,status,rust_path,note
 0x14014cc40,todo,,
 0x14014cc50,todo,,
 0x14014cc90,todo,,
-0x14014ccd0,todo,,
+0x14014ccd0,ported,f4_forms::person::Behavior,
 0x14014ce70,todo,,
 0x14014ce80,dropped,,nothing in the executable refers to it
 0x14014ceb0,todo,,
@@ -1033,7 +1033,7 @@ address,status,rust_path,note
 0x14014cee0,todo,,
 0x14014cef0,dropped,,nothing in the executable refers to it
 0x14014cf30,dropped,,nothing in the executable refers to it
-0x14014cf40,todo,,
+0x14014cf40,ported,f4_forms::person::Person,
 0x14014cf50,dropped,,nothing in the executable refers to it
 0x14014cf60,dropped,,nothing in the executable refers to it
 0x14014cf70,dropped,,nothing in the executable refers to it
@@ -1785,14 +1785,14 @@ address,status,rust_path,note
 0x1401667d0,todo,,
 0x1401667f0,todo,,
 0x140166880,todo,,
-0x140166890,todo,,
+0x140166890,ported,f4_forms::person::Person,
 0x140166900,todo,,
 0x140166c80,todo,,
 0x140167220,todo,,
-0x140167290,todo,,
+0x140167290,ported,f4_forms::person::Person,
 0x1401674b0,todo,,
 0x140167660,todo,,
-0x140167830,todo,,
+0x140167830,ported,f4_forms::person::Person,
 0x140167930,todo,,
 0x1401679d0,dropped,,nothing in the executable refers to it
 0x140167a80,dropped,,nothing in the executable refers to it
