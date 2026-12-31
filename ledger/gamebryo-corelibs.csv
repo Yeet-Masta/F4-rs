@@ -1176,8 +1176,8 @@ address,status,rust_path,note
 0x141bb7ae0,todo,,
 0x141bb7ba0,todo,,
 0x141bb7c30,todo,,
-0x141bb7da0,todo,,
-0x141bb8ae0,todo,,
+0x141bb7da0,ported,f4_scene::facing::Facing::turn,
+0x141bb8ae0,ported,f4_scene::facing::towards,
 0x141bb8e20,todo,,
 0x141bb8e70,dropped,,nothing in the executable refers to it
 0x141bb8e90,dropped,,nothing in the executable refers to it

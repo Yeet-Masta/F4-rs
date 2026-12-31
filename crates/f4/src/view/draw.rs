@@ -44,6 +44,7 @@ impl Picture {
 
 /// Collects what there is to draw.
 pub struct Painter<'a> {
+    camera: View,
     library: Library<'a>,
     device: Device,
     queue: Queue,
@@ -79,10 +80,10 @@ struct EffectLook {
 }
 
 impl<M, L> Thing<M, L> {
-    fn new(part: &Part, place: &Transform, material: M, look: L) -> Self {
+    fn new(part: &Part, place: &Transform, camera: &View, material: M, look: L) -> Self {
         Self {
             mesh: part.mesh.clone(),
-            place: *place * part.place,
+            place: part.place.in_world(place, camera),
             bones: part.bones.iter().map(|&bone| *place * bone).collect(),
             material,
             look,
@@ -96,7 +97,7 @@ impl<M, L> Thing<M, L> {
 
 impl<'a> Painter<'a> {
     /// Uses the first graphics card, or the processor if there is none.
-    pub fn new(files: &'a Files) -> Result<Self> {
+    pub fn new(files: &'a Files, camera: View) -> Result<Self> {
         let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
         let adapters = wait(instance.enumerate_adapters(Backends::VULKAN));
         let is_card = |adapter: &&Adapter| adapter.get_info().device_type != DeviceType::Cpu;
@@ -108,7 +109,7 @@ impl<'a> Painter<'a> {
             ..DeviceDescriptor::default()
         }))?;
         let library = Library::new(files, device.clone(), queue.clone());
-        Ok(Self { library, device, queue, solid: Vec::new(), clear: Vec::new(), effects: Vec::new() })
+        Ok(Self { camera, library, device, queue, solid: Vec::new(), clear: Vec::new(), effects: Vec::new() })
     }
 
     /// What could not be drawn as it should be, and how often.
@@ -171,12 +172,13 @@ impl<'a> Painter<'a> {
             return self.clear.push(Thing::new(
                 part,
                 place,
+                &self.camera,
                 surface.clone(),
                 ClearLook { look, textures, environment },
             ));
         }
         let look = SurfaceLook { technique, look, textures };
-        self.solid.push(Thing::new(part, place, surface.clone(), look));
+        self.solid.push(Thing::new(part, place, &self.camera, surface.clone(), look));
     }
 
     fn add_effect(&mut self, part: &Part, look: &Appearance<'_>, place: &Transform) {
@@ -201,21 +203,14 @@ impl<'a> Painter<'a> {
             (Slot::EnvironmentMask, &parts.environment_mask_texture),
         ]
         .map(|(slot, file)| (slot, library.effect_texture(slot, &file.0)));
-        self.effects.push(Thing::new(part, place, effect.clone(), EffectLook { look, textures }));
+        self.effects.push(Thing::new(part, place, &self.camera, effect.clone(), EffectLook { look, textures }));
     }
 
     /// Draws everything. `colors` is the file with another color for each color, if there is one.
-    pub fn draw(
-        &mut self,
-        view: &View,
-        lights: &Lights,
-        fog: Fog,
-        finish: &Finish,
-        colors: Option<&str>,
-    ) -> Result<Picture> {
+    pub fn draw(&mut self, lights: &Lights, fog: Fog, finish: &Finish, colors: Option<&str>) -> Result<Picture> {
         let package = self.library.files.read(r"ShadersFX\Shaders011.fxp").context("cannot read the shaders")?;
         let groups = read_shaders(&package)?;
-        let device = self.device.clone();
+        let (device, view) = (self.device.clone(), &self.camera);
         let frame = FrameBuffer::new(&device);
         frame.set(&self.queue, &still_frame(view, fog));
         let mut geometry_pass = GeometryPass::new(&device, &self.queue, &groups, &frame)?;

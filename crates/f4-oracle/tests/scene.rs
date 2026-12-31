@@ -1,7 +1,7 @@
 //! Where things in cells are, compared with the game.
 
 use f4_core::{
-    maths::{Sphere, Transform},
+    maths::{Frustum, Sphere, Transform},
     name::Name,
 };
 use f4_formats::nif::{
@@ -11,8 +11,8 @@ use f4_formats::nif::{
 };
 use f4_forms::{light::RoomLight, placed::PlacedObject};
 use f4_oracle::{game::game, shading::Memory};
-use f4_render::surface::bone_matrices;
-use f4_scene::{cell, light, mesh};
+use f4_render::{View, surface::bone_matrices};
+use f4_scene::{cell, facing::Facing, light, mesh};
 use glam::{Mat3, Quat, Vec3};
 use proptest::prelude::*;
 
@@ -157,5 +157,50 @@ proptest! {
             let original: f32 = memory.get(MATRICES + number * 4);
             prop_assert!((ours - original).abs() < 2e-3, "{number}: {ours} and {original}");
         }
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn parts_turn_to_the_camera(
+        parent in places(0.125..3.0), local in places(0.5..1.5), camera in places(1.0..1.5), mode in 0..8_u16, special in 0..20,
+    ) {
+        const NODE: usize = 0;
+        const PARENT: usize = 0x200;
+        const CAMERA: usize = 0x400;
+        let place = parent * local;
+        // From the same place, from above, and looking along the y axis.
+        let camera = match special {
+            0 => Transform { translation: place.translation, ..camera },
+            1 => Transform { translation: place.translation + place.rotation.y_axis * 50.0, ..camera },
+            2 => Transform { translation: place.translation + Vec3::Z * 50.0, ..camera },
+            3 => Transform { rotation: place.rotation * Mat3::from_cols(-Vec3::Y, Vec3::X, Vec3::Z), ..camera },
+            4 => Transform { translation: place.translation - camera.rotation.x_axis * 50.0, ..camera },
+            _ => camera,
+        };
+        // Where the camera is on the axis that something turns around, or looks along the one that something keeps, only
+        // rounding decides.
+        let away = camera.translation - place.translation;
+        let is_clear = match mode {
+            0 => camera.rotation.x_axis.reject_from(place.rotation.y_axis).length() > 0.01,
+            1 | 3 => away.reject_from(place.rotation.y_axis).length() > 0.5,
+            5 => away.truncate().length() > 0.5,
+            _ => true,
+        };
+        prop_assume!(is_clear);
+        let mut memory = Memory::new();
+        let start = memory.address();
+        memory.set(NODE + 0x28, start + PARENT);
+        memory.set(NODE + 0x30, stored(local));
+        memory.set(NODE + 0x140, mode);
+        memory.set(PARENT + 0x70, stored(parent));
+        memory.set(CAMERA + 0x70, stored(camera));
+        // SAFETY: the signature of `NiBillboardNode::RotateToCamera`, which uses these fields.
+        unsafe {
+            game().function::<unsafe extern "win64" fn(usize, usize)>(0x1_41bb_7da0)(start + NODE, start + CAMERA);
+        }
+        let rows: Stored = memory.get(NODE + 0x70);
+        let view = View::new(&camera, &Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 1.0, far: 9.0, orthographic: false });
+        let ours = Facing::new(mode).map_or(place.rotation, |facing| facing.turn(&place, &view));
+        prop_assert!(ours.abs_diff_eq(matrix(rows), 2e-3), "{ours} and {rows:?}, special {special}");
     }
 }

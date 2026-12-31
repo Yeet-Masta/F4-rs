@@ -12,7 +12,7 @@
 
 ## Next slice
 
-**M4**: what `f4 view` still counts as missing in a room (effects that bend what is behind them, and water), shadows, a window, and cells outside.
+**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), shadows, water (76 rooms), a window, and cells outside.
 
 Left of the geometry pass: looks that only a mesh has and no material file, land, grass, combined meshes and copies, and cube maps.
 
@@ -192,6 +192,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Lamps with a cone, half a ball or a box that somebody placed, with pictures in front of them, and with what they make shine: what the shaders know, the picture's matrix and the volume agree with the game's `SetupGeometry` and `UpdateGoboProjection`
   for 5,000 random lamps. On `llvmpipe`, each pixel of a wall has the computed light for 15 lamps. Of 29 planted errors, one was missed at first (marks that one lamp leaves for the next), and the test shows it now. In the owner's rooms, 3,177 of 49,571 lamps
   are cones, 2,561 have a box, 13 are half balls, and 5,133 have a picture. Before, no lamp made anything shine, although 32,172 of them should. In ten rooms that were looked at, the straight edges are gone, and metal shines.
+- Parts that turn to the camera, such as the glow around lamps (6,253 parts in 333 of the owner's rooms): all six ways to turn agree with the game's `NiBillboardNode::RotateToCamera` for 5,000 random places and cameras. Of 12 planted errors,
+  none was missed. In three of ten rooms, lamps that had no glow have one now. No material file of anything in the rooms asks to bend what is behind it, so that can wait.
 - Finished pictures: how bright a picture is on average, light that spreads from bright places, the curve that makes colors from light, and the tables that exchange colors, with the game's shaders. The numbers for the curve and for spreading agree with the game's
   `UpdateParams` of both for random looks and sizes (256 each), and the tables with its `Create3DTextureFrom2D` and `InitImagespaceLUT`. On `llvmpipe`, each pixel of a picture has the color that the test computes on its own from the light. Of 21 planted errors, four were missed at first.
   Two of them change nothing; for the other two, the picture of the test became less regular. Ten rooms were looked at: dark ones stay dark, and bright ones do not glare any more.

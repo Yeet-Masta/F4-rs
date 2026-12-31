@@ -47,7 +47,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
 
     let camera = camera(Vec3::new(x, y, z), heading.to_radians(), pitch.to_radians());
 
-    let mut painter = Painter::new(&game.files)?;
+    let mut painter = Painter::new(&game.files, camera)?;
     let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
     let others: HashMap<FormId, &Form<_>> = things.iter().map(|thing| (thing.id, thing)).collect();
     let mut count = 0;
@@ -60,9 +60,9 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
         }
         if let Some(lamp) = thing.data.base.and_then(|base| game.forms.lights.get(base.id)) {
             let mesh = look.and_then(|look| painter.mesh(look.path));
-            let source = mesh.map_or(Transform::IDENTITY, |mesh| mesh::lamp_place(&mesh));
+            let source = mesh.map_or(place, |mesh| mesh::lamp_place(&mesh).in_world(&place, &camera));
             let area = light::lamp_box(&thing.data, &game.forms, &others);
-            let Some(found) = light::lamp(&lamp.data, &thing.data, &(place * source), area) else { continue };
+            let Some(found) = light::lamp(&lamp.data, &thing.data, &source, area) else { continue };
             let mask = lamp.data.gobo.as_deref().and_then(|name| painter.mask(name));
             let mask = mask.map(|mask| {
                 lights.masks.push(mask);
@@ -73,7 +73,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
     }
     let lamps = lights.lamps.len();
     writeln!(out, "{count} things and {lamps} lamps, seen from {x:.0} {y:.0} {z:.0} {heading:.0} {pitch:.0}")?;
-    let drawn = painter.draw(&camera, &lights, fog, &image::finish(space), space.colors.as_deref())?;
+    let drawn = painter.draw(&lights, fog, &image::finish(space), space.colors.as_deref())?;
     for (problem, count) in painter.problems() {
         writeln!(out, "  {count} x {problem}")?;
     }

@@ -1,7 +1,12 @@
 //! What a mesh file shows.
 
+use std::mem::take;
+
 use f4_core::maths::Transform;
 use f4_formats::nif::{Block, Link, Nif, shape::TriShape};
+use f4_render::View;
+
+use crate::facing::Facing;
 
 /// Triangles of a mesh with their place in it.
 #[derive(Clone, Debug)]
@@ -9,9 +14,34 @@ pub struct Part<'a> {
     /// The triangles.
     pub shape: &'a TriShape,
     /// Their place.
-    pub place: Transform,
+    pub place: Place,
     /// The places that bones give to what they move, instead of the one above. Empty if there are no bones.
     pub bones: Vec<Transform>,
+}
+
+/// Where something is in a mesh, if parts of it turn to the camera.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Place {
+    /// What turns to the camera above it, each with its place in what is above that, from the root on.
+    turning: Vec<(Transform, Facing)>,
+    /// Its place in the last one of these, or else in the mesh.
+    rest: Transform,
+}
+
+impl Place {
+    /// Where it is when the mesh is at a place in the world.
+    pub fn in_world(&self, mesh: &Transform, camera: &View) -> Transform {
+        let turned = self.turning.iter().fold(*mesh, |above, &(place, facing)| {
+            let place = above * place;
+            Transform { rotation: facing.turn(&place, camera), ..place }
+        });
+        turned * self.rest
+    }
+
+    /// The place of something in this.
+    fn of(&self, inner: Transform) -> Self {
+        Self { rest: self.rest * inner, ..self.clone() }
+    }
 }
 
 /// All that one can see of a mesh, without what only editors show.
@@ -19,7 +49,11 @@ pub fn parts(mesh: &Nif) -> Vec<Part<'_>> {
     let mut parts = Vec::new();
     let nodes = places(mesh);
     visit(mesh, &mut |block, place| {
-        parts.extend(block.shape().map(|shape| Part { shape, place, bones: bones(mesh, shape, &nodes) }));
+        parts.extend(block.shape().map(|shape| Part {
+            shape,
+            place: place.clone(),
+            bones: bones(mesh, shape, &nodes),
+        }));
     });
     parts
 }
@@ -49,21 +83,21 @@ fn bones(mesh: &Nif, shape: &TriShape, places: &[Option<Transform>]) -> Vec<Tran
 }
 
 /// Where light comes from in the mesh of a lamp.
-pub fn lamp_place(mesh: &Nif) -> Transform {
+pub fn lamp_place(mesh: &Nif) -> Place {
     /// The first of these that there is.
     const NAMES: [&str; 2] = ["AttachLightOverride", "AttachLight"];
-    let mut found = [None; 2];
-    visit(mesh, &mut |block, place| {
+    let mut found = [None, None];
+    visit(mesh, &mut |block, place: &Place| {
         let Some(node) = block.node() else { return };
         if let Some(number) = NAMES.iter().position(|name| node.placed.object.name.eq_ignore_ascii_case(name)) {
-            found[number].get_or_insert(place);
+            found[number].get_or_insert(place.clone());
         }
     });
     found.into_iter().flatten().next().unwrap_or_default()
 }
 
 /// Goes through what is visible from the roots down.
-fn visit<'a>(mesh: &'a Nif, see: &mut impl FnMut(&'a Block, Transform)) {
+fn visit<'a>(mesh: &'a Nif, see: &mut impl FnMut(&'a Block, &Place)) {
     /// Bit of `BSXFlags`.
     const HAS_MARKERS: u32 = 0x20;
     let has_markers = mesh.blocks.iter().any(|block| match block {
@@ -71,16 +105,16 @@ fn visit<'a>(mesh: &'a Nif, see: &mut impl FnMut(&'a Block, Transform)) {
         _ => false,
     });
     for &root in &mesh.roots {
-        visit_from(mesh, root, Transform::default(), has_markers, see);
+        visit_from(mesh, root, &Place::default(), has_markers, see);
     }
 }
 
 fn visit_from<'a>(
     mesh: &'a Nif,
     link: Link,
-    parent: Transform,
+    parent: &Place,
     has_markers: bool,
-    see: &mut impl FnMut(&'a Block, Transform),
+    see: &mut impl FnMut(&'a Block, &Place),
 ) {
     const HIDDEN: u32 = 1;
     let Some(block) = mesh.get(link) else { return };
@@ -93,8 +127,13 @@ fn visit_from<'a>(
     if is_marker || placed.flags & HIDDEN != 0 {
         return;
     }
-    let place = parent * placed.transform;
-    see(block, place);
+    let mut place = parent.of(placed.transform);
+    if let Block::NiBillboardNode(node) = block
+        && let Some(facing) = Facing::new(node.mode)
+    {
+        place.turning.push((take(&mut place.rest), facing));
+    }
+    see(block, &place);
     let Some(node) = block.node() else { return };
     let shown = match block {
         Block::NiSwitchNode(switch) => {
@@ -104,19 +143,19 @@ fn visit_from<'a>(
         _ => &node.children,
     };
     for &child in shown {
-        visit_from(mesh, child, place, has_markers, see);
+        visit_from(mesh, child, &place, has_markers, see);
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use f4_core::maths::Sphere;
+    use f4_core::maths::{Frustum, Sphere};
     use f4_core::name::Name;
     use f4_formats::nif::{
-        object::{IntegerData, Node, Object, Placed, SwitchNode},
+        object::{BillboardNode, IntegerData, Node, Object, Placed, SwitchNode},
         shape::{Geometry, Skin, SkinBone, SkinBones, VertexLayout},
     };
-    use glam::Vec3;
+    use glam::{Mat3, Vec3};
 
     use super::*;
 
@@ -145,7 +184,7 @@ mod tests {
     fn seen(mesh: &Nif) -> Vec<(&str, f32)> {
         let mut seen = Vec::new();
         visit(mesh, &mut |block, place| {
-            seen.push((&*block.node().unwrap().placed.object.name, place.translation.x));
+            seen.push((&*block.node().unwrap().placed.object.name, place.rest.translation.x));
         });
         seen
     }
@@ -184,7 +223,7 @@ mod tests {
 
         let parts = parts(&mesh);
         let [Part { place, bones, .. }] = &parts[..] else { panic!("{} parts", parts.len()) };
-        assert_eq!(place.translation.x, 7.0);
+        assert_eq!(place.rest.translation.x, 7.0);
         // The first two are in nodes that are not shown. Each node makes twice as large what is in it.
         let xs: Vec<_> = bones.iter().map(|bone| bone.translation.x).collect();
         assert_eq!(xs, [3.0 + 4.0, 3.0 + 8.0 * 2.0, 3.0]);
@@ -193,9 +232,40 @@ mod tests {
     #[test]
     fn lamps_shine_from_their_node() {
         let mut mesh = mesh(0x20);
-        assert_eq!(lamp_place(&mesh).translation.x, 201.0);
+        assert_eq!(lamp_place(&mesh).rest.translation.x, 201.0);
         mesh.blocks[6] = Block::NiNode(Box::new(node("AttachLightOverride", 0, 5.0, &[])));
-        assert_eq!(lamp_place(&mesh).translation.x, 41.0);
-        assert_eq!(lamp_place(&Nif { blocks: Vec::new(), roots: Vec::new() }), Transform::IDENTITY);
+        assert_eq!(lamp_place(&mesh).rest.translation.x, 41.0);
+        assert_eq!(lamp_place(&Nif { blocks: Vec::new(), roots: Vec::new() }), Place::default());
+    }
+
+    #[test]
+    fn some_parts_turn_to_the_camera() {
+        // A node, one that turns around its own y axis, one that turns against where the camera looks, and another node.
+        let turning =
+            |mode, x, child| Block::NiBillboardNode(Box::new(BillboardNode { node: node("", 0, x, &[child]), mode }));
+        let plain = |x, children: &[usize]| Block::NiNode(Box::new(node("", 0, x, children)));
+        let blocks = vec![plain(1.0, &[1]), turning(1, 2.0, 2), turning(2, 3.0, 3), plain(4.0, &[])];
+        let mesh = Nif { blocks, roots: vec![Link(Some(0))] };
+        // Up is z in the world, so the camera looks along y from the first one's side.
+        let camera = Transform {
+            rotation: Mat3::from_cols(Vec3::Y, Vec3::Z, Vec3::X),
+            translation: Vec3::new(105.0, -50.0, 0.0),
+            scale: 1.0,
+        };
+        let frustum =
+            Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 1.0, far: 9.0, orthographic: false };
+        let camera = View::new(&camera, &frustum);
+        let mut seen = Vec::new();
+        let start = Transform { translation: Vec3::X * 100.0, ..Transform::IDENTITY };
+        visit(&mesh, &mut |_, place| seen.push(place.in_world(&start, &camera)));
+        // Each has twice the size of the one above.
+        assert_eq!(seen[0].translation, Vec3::X * 101.0);
+        assert_eq!(seen[1].translation, Vec3::X * 105.0);
+        // The camera is above the second one's own y axis, so that one does not turn.
+        assert_eq!(seen[1].rotation, Mat3::IDENTITY);
+        assert_eq!(seen[2].translation, Vec3::X * 117.0);
+        assert_eq!(seen[2].rotation, Mat3::from_cols(Vec3::X, Vec3::Z, -Vec3::Y));
+        assert_eq!(seen[3].translation, Vec3::X * 149.0);
+        assert_eq!(seen[3].scale, 16.0);
     }
 }

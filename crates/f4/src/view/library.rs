@@ -55,7 +55,7 @@ pub struct Model {
 /// Triangles of a mesh file.
 pub struct Part {
     pub mesh: Rc<Mesh>,
-    pub place: Transform,
+    pub place: mesh::Place,
     pub bones: Vec<Transform>,
     pub look: PartLook,
 }
