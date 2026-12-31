@@ -19,6 +19,7 @@ use crate::{
     leveled::LeveledItem,
     list::FormList,
     material::TextureSet,
+    package::Package,
     perk::Perk,
     race::Race,
     record::Field,
@@ -56,7 +57,7 @@ pub struct Person {
     /// How the person behaves.
     pub behavior: Behavior,
     /// What the person does over the day. The first that fits counts.
-    pub packages: Vec<Link<Any>>,
+    pub packages: Vec<Link<Package>>,
     /// Lists of packages for special moments.
     pub special_packages: SpecialPackages,
     /// Spells and abilities. Some places can be empty.
@@ -169,7 +170,7 @@ pub struct Behavior {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SpecialPackages {
     /// What the person does if nothing else fits.
-    pub default: Option<Link<Any>>,
+    pub default: Option<Link<Package>>,
     /// If the person watches a fight.
     pub spectator: Option<Link<FormList>>,
     /// If the person sees a dead body.

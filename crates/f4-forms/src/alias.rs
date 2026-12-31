@@ -8,6 +8,7 @@ use crate::{
     keyword::{Keyword, Keywords},
     leveled::LeveledItem,
     message::Message,
+    package::Package,
     person::{Person, SpecialPackages},
     quest::Quest,
     record::Field,
@@ -107,7 +108,7 @@ pub struct AliasGifts {
     /// Packages that replace others.
     pub special_packages: SpecialPackages,
     /// Packages that come first.
-    pub packages: Vec<Option<Link<Any>>>,
+    pub packages: Vec<Option<Link<Package>>>,
     /// Spells.
     pub spells: Vec<Option<Link<Any>>>,
     /// Factions.

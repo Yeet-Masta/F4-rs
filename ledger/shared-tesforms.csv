@@ -18300,7 +18300,7 @@ address,status,rust_path,note
 0x1405a0f70,dropped,,nothing in the executable refers to it
 0x1405a0f80,todo,,
 0x1405a1010,todo,,
-0x1405a1020,todo,,
+0x1405a1020,ported,f4_forms::package::TopicChoice,
 0x1405a10a0,todo,,
 0x1405a1100,todo,,
 0x1405a1170,todo,,

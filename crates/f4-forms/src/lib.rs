@@ -43,6 +43,7 @@ pub mod model;
 pub mod movement;
 pub mod music;
 pub mod navmesh;
+pub mod package;
 pub mod part;
 pub mod perk;
 pub mod person;

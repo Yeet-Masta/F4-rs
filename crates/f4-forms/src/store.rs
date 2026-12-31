@@ -44,6 +44,7 @@ use crate::{
     message::{LoadingScreen, Message},
     movement::MovementType,
     music::{MusicTrack, MusicType},
+    package::Package,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
     person::Person,
@@ -450,6 +451,8 @@ forms! {
     topics: Topic;
     /// Stories.
     quests: Quest;
+    /// What people do.
+    packages: Package;
     /// What people say about topics.
     answers: Answer;
     /// What people do and say together.

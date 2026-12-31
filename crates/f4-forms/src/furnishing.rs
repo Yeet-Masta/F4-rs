@@ -6,6 +6,7 @@ use crate::{
     Any, FormType, Link,
     class::Properties,
     destructible::Destructible,
+    idle::Idle,
     item::Contents,
     keyword::{Keyword, Keywords, LocationRefType},
     list::FormList,
@@ -278,6 +279,36 @@ impl FormType for AnimationObject {
     }
 }
 
+/// What people do now and then.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct IdleAnimations {
+    /// Bits for the order of `list` and for who can use it.
+    pub flags: u8,
+    /// The animations.
+    pub list: Vec<Option<Link<Idle>>>,
+    /// How long people wait before they do the next thing, in seconds.
+    pub wait: f32,
+}
+
+impl IdleAnimations {
+    /// Takes what a field says if it is about these.
+    pub(crate) fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"IDLF" => field.set(&mut self.flags),
+            b"IDLC" => {
+                // The original keeps only the lowest byte of a longer number.
+                let count = field.rest().first().copied().unwrap_or(0);
+                self.list = vec![None; count.into()];
+            }
+            b"IDLA" if field.left() == self.list.len() * 4 => {
+                self.list.iter_mut().for_each(|animation| *animation = field.link());
+            }
+            b"IDLT" => field.set(&mut self.wait),
+            _ => {}
+        }
+    }
+}
+
 /// A place where people do something now and then.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct IdleMarker {
@@ -285,12 +316,8 @@ pub struct IdleMarker {
     pub keywords: Keywords,
     /// What editors show there.
     pub model: Model,
-    /// Bits for the order of `animations` and for who can use it.
-    pub flags: u8,
     /// What people do there.
-    pub animations: Vec<Option<Link<Any>>>,
-    /// How long people wait before they do the next thing, in seconds.
-    pub wait: f32,
+    pub animations: IdleAnimations,
     /// How people there move.
     pub archetype: Option<Link<Keyword>>,
     /// How people there do things.
@@ -307,16 +334,7 @@ impl FormType for IdleMarker {
     fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
             b"KSIZ" | b"KWDA" => self.keywords.read(field),
-            b"IDLF" => field.set(&mut self.flags),
-            b"IDLC" => {
-                // The original keeps only the lowest byte of a longer number.
-                let count = field.rest().first().copied().unwrap_or(0);
-                self.animations = vec![None; count.into()];
-            }
-            b"IDLA" if field.left() == self.animations.len() * 4 => {
-                self.animations.iter_mut().for_each(|animation| *animation = field.link());
-            }
-            b"IDLT" => field.set(&mut self.wait),
+            b"IDLF" | b"IDLC" | b"IDLA" | b"IDLT" => self.animations.read(field),
             b"PNAM" => self.archetype = field.link(),
             b"QNAM" => self.flavor = field.link(),
             _ => self.model.read(field),

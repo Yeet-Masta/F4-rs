@@ -3,10 +3,11 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    FormType, Link,
     condition::{Conditions, CountedConditions},
     dialogue::Topic,
     keyword::{Keyword, Keywords},
+    package::Package,
     quest::Quest,
     record::Field,
     sound::{Sound, SoundOutput},
@@ -94,7 +95,7 @@ pub enum ActionKind {
     /// The actor says something.
     Speech(Speech),
     /// The actor follows these packages.
-    Packages(Vec<Option<Link<Any>>>),
+    Packages(Vec<Option<Link<Package>>>),
     /// Nothing happens for a time.
     Timer(Timer),
     /// The player chooses what to say, and the actor answers.

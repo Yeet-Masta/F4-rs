@@ -46,6 +46,7 @@ use f4_forms::{
     message::{LoadingScreen, Message},
     movement::MovementType,
     music::{MusicTrack, MusicType},
+    package::Package,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
     person::Person,
@@ -148,6 +149,7 @@ fn check_all(forms: &Forms, last: &Last) {
         Answer
         Scene
         Quest
+        Package
 
         World
 
