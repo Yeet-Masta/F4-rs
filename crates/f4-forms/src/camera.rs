@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, condition::Conditions, model::Model, record::Field};
+use crate::{FormType, Link, condition::Conditions, image::ImageModifier, model::Model, record::Field};
 
 /// One movement of the camera.
 #[derive(Clone, Debug, PartialEq)]
@@ -12,7 +12,7 @@ pub struct CameraShot {
     /// When it is for.
     pub conditions: Conditions,
     /// How it changes the whole picture.
-    pub image_modifier: Option<Link<Any>>,
+    pub image_modifier: Option<Link<ImageModifier>>,
     /// What is shown, as a number: 0 for a shot, 1 for what flies, 2 for a hit, and 3 for a closer look.
     pub action: u32,
     /// What the camera is at: see [`CameraShot::ATTACKER`] and the others.
@@ -146,6 +146,38 @@ impl FormType for CameraPath {
                 self.previous = field.link();
             }
             _ => self.conditions.read(field),
+        }
+    }
+}
+
+/// How the view changes when somebody aims with a weapon.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Zoom {
+    /// What the angle of the view is divided by.
+    pub factor: f32,
+    /// The number of the picture over the view, such as that of a scope.
+    pub overlay: u32,
+    /// A change of the whole picture.
+    pub image: Option<Link<ImageModifier>>,
+    /// By how much the camera moves.
+    pub offset: [f32; 3],
+}
+
+impl Default for Zoom {
+    fn default() -> Self {
+        Self { factor: 1.0, overlay: 0, image: None, offset: [0.0; 3] }
+    }
+}
+
+impl FormType for Zoom {
+    const TAG: Tag = Tag(*b"ZOOM");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if field.tag.0 == *b"GNAM" {
+            field.set(&mut self.factor);
+            field.set(&mut self.overlay);
+            self.image = field.link();
+            field.set_all(&mut self.offset);
         }
     }
 }

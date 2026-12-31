@@ -145,12 +145,8 @@ impl Game {
         let form = unsafe {
             let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
             let create = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM);
-            // While this is set, new forms get no number. The game would look for a free one.
-            let has_no_number = self.thread_variable(0x6fa);
-            has_no_number.write(1);
             // New people get some actor values.
-            let form = self.with_actor_values(|| create(kind));
-            has_no_number.write(0);
+            let form = self.without_numbers(|| self.with_actor_values(|| create(kind)));
             assert!(!form.is_null(), "the game cannot make a form {tag}");
             *form.byte_add(FLAGS).cast::<u32>() |= TEMPORARY;
             GameForm { address: form as usize }
@@ -170,12 +166,13 @@ impl Game {
 
         type Step = unsafe extern "win64" fn(*mut c_void);
         // SAFETY: the original calls these four in this order.
-        self.with_actor_values(|| unsafe {
+        let steps = || unsafe {
             self.function::<Step>(CLEAR_COMPONENTS)(form.pointer());
             self.function::<Step>(form.virtual_function(CLEAR))(form.pointer());
             self.function::<Step>(INITIALIZE_COMPONENTS)(form.pointer());
             self.function::<Step>(form.virtual_function(INITIALIZE))(form.pointer());
-        });
+        };
+        self.without_numbers(|| self.with_actor_values(steps));
         // SAFETY: all forms have their number there.
         let id = unsafe { form.get(0x14) };
         self.read_form(form, tag, id, version, data);
@@ -234,6 +231,18 @@ impl Game {
             GameForm { address: made }.array::<usize>(BUILT_IN)
         };
         values.into_iter().map(|address| GameForm { address }).collect()
+    }
+
+    /// Does something while the game gives new forms no number. It would look for a free one, and has no list of them.
+    fn without_numbers<R>(&self, action: impl FnOnce() -> R) -> R {
+        const HAS_NO_NUMBER: usize = 0x6fa;
+        let has_no_number = self.thread_variable(HAS_NO_NUMBER);
+        // SAFETY: a byte of the thread that has the game.
+        unsafe { has_no_number.write(1) };
+        let result = action();
+        // SAFETY: the same.
+        unsafe { has_no_number.write(0) };
+        result
     }
 
     /// Does something while the game finds its built-in actor values among all forms.

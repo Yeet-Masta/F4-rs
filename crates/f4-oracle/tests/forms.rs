@@ -14,16 +14,18 @@ use f4_forms::{
     FormId, Forms,
     activator::{Activator, Flora, Furniture, Terminal},
     actor_value::ActorValue,
-    camera::{CameraPath, CameraShot},
+    camera::{CameraPath, CameraShot, Zoom},
     class::Class,
     color::ColorForm,
     combat::{DamageType, EquipSlot},
     component::Component,
+    dialogue::DialogueBranch,
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
     equipment::{Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
-    furnishing::{Container, Door, MovableStatic, Static},
+    footstep::{Footstep, FootstepSet},
+    furnishing::{AnimationObject, Container, Door, MovableStatic, Static},
     global::Global,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
@@ -31,7 +33,7 @@ use f4_forms::{
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, LightingTemplate},
-    list::{FormList, Outfit},
+    list::{DefaultObject, FormList, Outfit},
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     material::{MaterialSwap, TextureSet},
@@ -45,10 +47,11 @@ use f4_forms::{
     record::Texts,
     relationship::{Association, Relationship},
     shader::EffectShader,
-    sound::{Sound, SoundCategory, SoundOutput},
+    sound::{PlacedSound, Sound, SoundCategory, SoundMapping, SoundOutput, SoundTags},
     store::{Stored, Table},
     transform::Transform,
     voice::VoiceType,
+    zone::EncounterZone,
 };
 use f4_oracle::data;
 use f4_platform::files::{Files, Settings};
@@ -119,6 +122,93 @@ fn check<T: Stored>(forms: &Forms, last: &Last) {
     println!("{} {}", T::TAG, table.len());
 }
 
+fn check_all(forms: &Forms, last: &Last) {
+    check::<Keyword>(forms, last);
+    check::<Action>(forms, last);
+    check::<AttractionRule>(forms, last);
+    check::<LocationRefType>(forms, last);
+    check::<Global>(forms, last);
+    check::<FormList>(forms, last);
+    check::<Outfit>(forms, last);
+    check::<Relationship>(forms, last);
+    check::<Transform>(forms, last);
+    check::<VoiceType>(forms, last);
+    check::<ActorValue>(forms, last);
+    check::<Association>(forms, last);
+    check::<Class>(forms, last);
+    check::<CollisionLayer>(forms, last);
+    check::<ColorForm>(forms, last);
+    check::<Component>(forms, last);
+    check::<DamageType>(forms, last);
+    check::<EquipSlot>(forms, last);
+    check::<Faction>(forms, last);
+    check::<MaterialType>(forms, last);
+    check::<MovementType>(forms, last);
+    check::<AddonNode>(forms, last);
+    check::<ArtObject>(forms, last);
+    check::<Debris>(forms, last);
+    check::<Explosion>(forms, last);
+    check::<Hazard>(forms, last);
+    check::<Impact>(forms, last);
+    check::<ImpactSet>(forms, last);
+    check::<MaterialSwap>(forms, last);
+    check::<Precipitation>(forms, last);
+    check::<ReferenceEffect>(forms, last);
+    check::<TextureSet>(forms, last);
+    check::<CameraPath>(forms, last);
+    check::<CameraShot>(forms, last);
+    check::<EffectShader>(forms, last);
+    check::<GodRays>(forms, last);
+    check::<ImageModifier>(forms, last);
+    check::<ImageSpace>(forms, last);
+    check::<LensFlare>(forms, last);
+    check::<LightingTemplate>(forms, last);
+    check::<Projectile>(forms, last);
+    check::<MiscItem>(forms, last);
+    check::<Key>(forms, last);
+    check::<Book>(forms, last);
+    check::<Holotape>(forms, last);
+    check::<Door>(forms, last);
+    check::<Container>(forms, last);
+    check::<MovableStatic>(forms, last);
+    check::<Static>(forms, last);
+    check::<MagicEffect>(forms, last);
+    check::<Spell>(forms, last);
+    check::<Enchantment>(forms, last);
+    check::<LeveledItem>(forms, last);
+    check::<LeveledCharacter>(forms, last);
+    check::<LeveledSpell>(forms, last);
+    check::<Person>(forms, last);
+    check::<Race>(forms, last);
+    check::<Perk>(forms, last);
+    check::<Ingestible>(forms, last);
+    check::<Ingredient>(forms, last);
+    check::<Part>(forms, last);
+    check::<NamingRules>(forms, last);
+    check::<Recipe>(forms, last);
+    check::<Ammo>(forms, last);
+    check::<Weapon>(forms, last);
+    check::<Armor>(forms, last);
+    check::<ArmorModel>(forms, last);
+    check::<Activator>(forms, last);
+    check::<Flora>(forms, last);
+    check::<Furniture>(forms, last);
+    check::<Terminal>(forms, last);
+    check::<Sound>(forms, last);
+    check::<SoundCategory>(forms, last);
+    check::<SoundOutput>(forms, last);
+    check::<PlacedSound>(forms, last);
+    check::<SoundMapping>(forms, last);
+    check::<SoundTags>(forms, last);
+    check::<Footstep>(forms, last);
+    check::<FootstepSet>(forms, last);
+    check::<DialogueBranch>(forms, last);
+    check::<EncounterZone>(forms, last);
+    check::<Zoom>(forms, last);
+    check::<AnimationObject>(forms, last);
+    check::<DefaultObject>(forms, last);
+}
+
 #[test]
 #[ignore = "needs the game's files"]
 fn all_forms_load() {
@@ -134,80 +224,7 @@ fn all_forms_load() {
     for plugin in order.plugins() {
         find_last(plugin::read(&contents[&plugin.name]).unwrap().1, plugin, &mut last);
     }
-    check::<Keyword>(&forms, &last);
-    check::<Action>(&forms, &last);
-    check::<AttractionRule>(&forms, &last);
-    check::<LocationRefType>(&forms, &last);
-    check::<Global>(&forms, &last);
-    check::<FormList>(&forms, &last);
-    check::<Outfit>(&forms, &last);
-    check::<Relationship>(&forms, &last);
-    check::<Transform>(&forms, &last);
-    check::<VoiceType>(&forms, &last);
-    check::<ActorValue>(&forms, &last);
-    check::<Association>(&forms, &last);
-    check::<Class>(&forms, &last);
-    check::<CollisionLayer>(&forms, &last);
-    check::<ColorForm>(&forms, &last);
-    check::<Component>(&forms, &last);
-    check::<DamageType>(&forms, &last);
-    check::<EquipSlot>(&forms, &last);
-    check::<Faction>(&forms, &last);
-    check::<MaterialType>(&forms, &last);
-    check::<MovementType>(&forms, &last);
-    check::<AddonNode>(&forms, &last);
-    check::<ArtObject>(&forms, &last);
-    check::<Debris>(&forms, &last);
-    check::<Explosion>(&forms, &last);
-    check::<Hazard>(&forms, &last);
-    check::<Impact>(&forms, &last);
-    check::<ImpactSet>(&forms, &last);
-    check::<MaterialSwap>(&forms, &last);
-    check::<Precipitation>(&forms, &last);
-    check::<ReferenceEffect>(&forms, &last);
-    check::<TextureSet>(&forms, &last);
-    check::<CameraPath>(&forms, &last);
-    check::<CameraShot>(&forms, &last);
-    check::<EffectShader>(&forms, &last);
-    check::<GodRays>(&forms, &last);
-    check::<ImageModifier>(&forms, &last);
-    check::<ImageSpace>(&forms, &last);
-    check::<LensFlare>(&forms, &last);
-    check::<LightingTemplate>(&forms, &last);
-    check::<Projectile>(&forms, &last);
-    check::<MiscItem>(&forms, &last);
-    check::<Key>(&forms, &last);
-    check::<Book>(&forms, &last);
-    check::<Holotape>(&forms, &last);
-    check::<Door>(&forms, &last);
-    check::<Container>(&forms, &last);
-    check::<MovableStatic>(&forms, &last);
-    check::<Static>(&forms, &last);
-    check::<MagicEffect>(&forms, &last);
-    check::<Spell>(&forms, &last);
-    check::<Enchantment>(&forms, &last);
-    check::<LeveledItem>(&forms, &last);
-    check::<LeveledCharacter>(&forms, &last);
-    check::<LeveledSpell>(&forms, &last);
-    check::<Person>(&forms, &last);
-    check::<Race>(&forms, &last);
-    check::<Perk>(&forms, &last);
-    check::<Ingestible>(&forms, &last);
-    check::<Ingredient>(&forms, &last);
-    check::<Part>(&forms, &last);
-    check::<NamingRules>(&forms, &last);
-    check::<Recipe>(&forms, &last);
-    check::<Ammo>(&forms, &last);
-    check::<Weapon>(&forms, &last);
-    check::<Armor>(&forms, &last);
-    check::<ArmorModel>(&forms, &last);
-    check::<Activator>(&forms, &last);
-    check::<Flora>(&forms, &last);
-    check::<Furniture>(&forms, &last);
-    check::<Terminal>(&forms, &last);
-    check::<Sound>(&forms, &last);
-    check::<SoundCategory>(&forms, &last);
-    check::<SoundOutput>(&forms, &last);
+    check_all(&forms, &last);
     for form in &forms.globals {
         let (_, value) = last[&form.id].1.iter().find(|(tag, _)| *tag == Tag(*b"FLTV")).unwrap();
         assert_eq!(form.data.value.to_le_bytes(), value[..], "{form:?}");

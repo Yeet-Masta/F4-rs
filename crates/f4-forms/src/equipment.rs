@@ -5,10 +5,12 @@ use f4_formats::plugin::Tag;
 use crate::{
     Any, FormType, Link,
     actor_value::ActorValue,
+    camera::Zoom,
     class::Properties,
     combat::{DamageType, EquipSlot},
     destructible::Destructible,
     effect::ArtObject,
+    footstep::FootstepSet,
     impact::ImpactSet,
     item::{Item, ItemSounds},
     keyword::{Keyword, Keywords},
@@ -171,7 +173,7 @@ pub struct Weapon {
     /// How well one aims with it.
     pub aim: Option<Link<Any>>,
     /// How it zooms.
-    pub zoom: Option<Link<Any>>,
+    pub zoom: Option<Link<Zoom>>,
     /// How fast it is without shooting, from 0, very slow, to 4, very fast.
     pub melee_speed: u32,
 }
@@ -667,7 +669,7 @@ pub struct ArmorModel {
     /// How far weapons are from the body with it.
     pub weapon_distance: f32,
     /// The sounds of its steps.
-    pub footsteps: Option<Link<Any>>,
+    pub footsteps: Option<Link<FootstepSet>>,
     /// Something that is shown on it.
     pub art: Option<Link<ArtObject>>,
     /// How the bones of a body change so that it fits, for men and for women. No bone is there twice.

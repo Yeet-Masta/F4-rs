@@ -12,16 +12,18 @@ use crate::{
     Form, FormId, FormType, Link,
     activator::{Activator, Flora, Furniture, Terminal},
     actor_value::ActorValue,
-    camera::{CameraPath, CameraShot},
+    camera::{CameraPath, CameraShot, Zoom},
     class::Class,
     color::ColorForm,
     combat::{DamageType, EquipSlot},
     component::Component,
+    dialogue::DialogueBranch,
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
     equipment::{Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
-    furnishing::{Container, Door, MovableStatic, Static},
+    footstep::{Footstep, FootstepSet},
+    furnishing::{AnimationObject, Container, Door, MovableStatic, Static},
     global::Global,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
@@ -29,7 +31,7 @@ use crate::{
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, LightingTemplate},
-    list::{FormList, Outfit},
+    list::{DefaultObject, FormList, Outfit},
     load_order::Plugin,
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     material::{MaterialSwap, TextureSet},
@@ -44,9 +46,10 @@ use crate::{
     relationship::{Association, Relationship},
     setting::{self, GameSettings},
     shader::EffectShader,
-    sound::{Sound, SoundCategory, SoundOutput},
+    sound::{PlacedSound, Sound, SoundCategory, SoundMapping, SoundOutput, SoundTags},
     transform::Transform,
     voice::VoiceType,
+    zone::EncounterZone,
 };
 
 /// The flag of a record that only changes a part of a form.
@@ -334,6 +337,26 @@ forms! {
     statics: Static;
     /// Sounds with a volume of their own.
     sound_categories: SoundCategory;
+    /// Sounds in the world.
+    placed_sounds: PlacedSound;
+    /// Sounds of weapons by labels.
+    sound_mappings: SoundMapping;
+    /// Sounds for what animations say.
+    sound_tags: SoundTags;
+    /// What feet do to the ground.
+    footsteps: Footstep;
+    /// The footsteps of people and creatures.
+    footstep_sets: FootstepSet;
+    /// Parts of conversations.
+    dialogue_branches: DialogueBranch;
+    /// Areas with enemies.
+    encounter_zones: EncounterZone;
+    /// How the view changes when somebody aims.
+    zooms: Zoom;
+    /// What people hold only during an animation.
+    animation_objects: AnimationObject;
+    /// Forms that the game's own code needs.
+    default_objects: DefaultObject;
     /// How sounds get to the loudspeakers.
     sound_outputs: SoundOutput;
     /// What can be heard.
@@ -361,7 +384,9 @@ impl Forms {
                 Item::Record(record) if record.flags & Record::IGNORED != 0 => {}
                 Item::Record(record) => self.read_record(&record, origin)?,
                 Item::Group(group) => {
-                    if !matches!(group.kind, GroupKind::Type(tag) if !Self::has_type(tag)) {
+                    // Those of quests have their dialogue as well.
+                    let has_forms = |tag| Self::has_type(tag) || tag == Tag(*b"QUST");
+                    if !matches!(group.kind, GroupKind::Type(tag) if !has_forms(tag)) {
                         self.read_items(group.items, origin)?;
                     }
                 }

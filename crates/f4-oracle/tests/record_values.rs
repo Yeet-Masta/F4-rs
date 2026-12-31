@@ -15,18 +15,20 @@ use f4_forms::{
     Form, FormId, FormType, Forms, Link,
     activator::{Activator, Flora, Furniture, MenuResult, RadioReceiver, Terminal},
     actor_value::ActorValue,
-    camera::{CameraPath, CameraShot},
+    camera::{CameraPath, CameraShot, Zoom},
     class::{Class, Properties},
     color::{ColorForm, ColorLook},
     combat::{DamageType, EquipSlot},
     component::Component,
     condition::{Comparison, Condition, Conditions, ParametersAre, Subject, Value},
     destructible::Destructible,
+    dialogue::DialogueBranch,
     effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect},
     equipment::{Ammo, Armor, ArmorModel, Equipment, Shooting, Weapon, WeaponSounds, WeaponStats},
     explosion::{Explosion, Hazard},
     faction::Faction,
-    furnishing::{Container, Door, MovableStatic, Static},
+    footstep::{Footstep, FootstepSet},
+    furnishing::{AnimationObject, Container, Door, MovableStatic, Static},
     global::Global,
     image::{Focus, ImageLight, ImageModifier, ImageSpace, Keys},
     impact::Impact,
@@ -34,7 +36,7 @@ use f4_forms::{
     keyword::{AttractionRule, Keyword, Keywords},
     leveled::{Leveled, LeveledCharacter, LeveledItem, LeveledSpell},
     light::{AmbientLight, GodRays, LensFlare, LightingTemplate},
-    list::{FormList, Outfit},
+    list::{DefaultObject, FormList, Outfit},
     load_order::{Plugin, Slot},
     location::{Location, Place},
     magic::{Enchantment, Ingestible, Ingredient, Magic, MagicEffect, Spell},
@@ -51,10 +53,11 @@ use f4_forms::{
     record::Origin,
     relationship::{Association, Relationship},
     shader::{EffectShader, Glow},
-    sound::{AutomaticSound, Sound, SoundCategory, SoundKind, SoundOutput},
+    sound::{AutomaticSound, PlacedSound, Sound, SoundCategory, SoundKind, SoundMapping, SoundOutput, SoundTags},
     template::{self, Modifications, Operation, Template},
     transform::Transform,
     voice::VoiceType,
+    zone::EncounterZone,
 };
 use f4_oracle::{data, game::game, records::GameForm};
 use f4_platform::files::in_folder;
@@ -126,6 +129,7 @@ fn size_in_version(record: Tag, field: Tag, version: u16, size: usize) -> Option
             let old = 106 + weights + unused;
             Some(old + has(124, 4) + has(83, 36) + has(96, 18) + has(118, 4) + has(98, 4) + has(101, 4))
         }
+        (b"SOUN", b"REPT") => Some(8 + has(113, 1)),
         (b"RACE", b"TTEC") => Some(size / 14 * (10 + has(0x6e, 4))),
         (b"STAT", b"DNAM") => Some(8 + has(107, 8)),
         (b"PROJ", b"DNAM") => Some(89 + has(64, 4)),
@@ -165,8 +169,11 @@ fn compare<T: FormType>(
     let mut count = 0;
     let mut records = Vec::new();
     each_record(
-        |tag| tag == T::TAG,
+        |tag| tag == T::TAG || tag == Tag(*b"QUST"),
         |record| {
+            if record.tag != T::TAG {
+                return;
+            }
             // Another test compares the scripts, which need a machine to run them.
             let data = record.data().unwrap();
             let fields = Fields::new(&data).map(Result::unwrap).filter(|field| field.tag != Tag(*b"VMAD"));
@@ -3848,6 +3855,119 @@ fn races_mean_the_same() {
         game().load_form_again(&old, Race::TAG, version, &data);
         same_race(&ours, &old);
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn placed_sounds_and_mappings_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let same_placed = |ours: &Form<PlacedSound>, theirs: &GameForm| unsafe {
+        let PlacedSound { sound, delays, can_overlap } = &ours.data;
+        assert_eq!(raw(*sound), theirs.get::<u64>(0x68));
+        assert_eq!((delays.map(f32::to_bits), *can_overlap), (theirs.get(0x70), theirs.get::<u8>(0x78) != 0));
+    };
+    compare::<PlacedSound>(&[], &[], true, same_placed);
+    // Right before and after a change, with fields of the same length.
+    for version in [112, 113] {
+        let data = field(Tag(*b"REPT"), &[0, 0, 0x80, 0x3f, 0, 0, 0, 0x40, 1]);
+        let theirs = game().load_form(PlacedSound::TAG, version, &data);
+        same_placed(&read(version, &data, None), &theirs);
+    }
+    let same_mapping = |ours: &Form<SoundMapping>, theirs: &GameForm| unsafe {
+        let data = &ours.data;
+        let mut keywords: Vec<u64> =
+            map_entries(theirs.address + 0x20, 8).into_iter().map(|entry| entry.get(0)).collect();
+        keywords.sort_unstable();
+        let mut our_keywords = raw_all(&data.keywords);
+        our_keywords.sort_unstable();
+        assert_eq!(our_keywords, keywords);
+        let mut tails: Vec<(u32, u64)> =
+            map_entries(theirs.address + 0x50, 0x10).into_iter().map(|entry| (entry.get(0), entry.get(8))).collect();
+        tails.sort_unstable();
+        let mut our_tails: Vec<_> = data.indoor_tails.iter().map(|&(kind, sound)| (kind, raw(sound))).collect();
+        our_tails.sort_unstable();
+        assert_eq!(our_tails, tails);
+        let sounds = [raw(data.sound), raw(data.outdoor_tail), raw(data.vats_sound)];
+        assert_eq!((sounds, data.vats_threshold.to_bits()), (theirs.get(0x80), theirs.get(0x98)));
+    };
+    compare::<SoundMapping>(&[], &[], true, same_mapping);
+    let same_tags = |ours: &Form<SoundTags>, theirs: &GameForm| unsafe {
+        let entries = map_entries(theirs.address + 0x20, 0x10);
+        let theirs = entries.iter().map(|entry| (text(entry, 0), entry.get::<u64>(8)));
+        assert_eq!(sorted(ours.data.sounds.iter().map(|(name, sound)| (name.clone(), raw(*sound)))), sorted(theirs));
+    };
+    compare::<SoundTags>(&[b"TNAM"], &[], false, same_tags);
+
+    // Labels, kinds and names that are there twice.
+    let part = |tag: &[u8; 4], numbers: &[u32], text: &[u8]| {
+        field(Tag(*tag), &[numbers.iter().flat_map(|number| number.to_le_bytes()).collect(), text.to_vec()].concat())
+    };
+    let labels = [[5, 1], [6, 2], [5, 3], [0, 0], [6, 0]];
+    let data =
+        labels.map(|numbers| [part(b"KNAM", &numbers[..1], b""), part(b"RNAM", &numbers, b"")].concat()).concat();
+    let theirs = game().load_form(SoundMapping::TAG, 131, &data);
+    same_mapping(&read(131, &data, None), &theirs);
+    let names =
+        [(1, &b"SmallBark\0"[..]), (2, b"small\0"), (3, b"SMALLBARK\0"), (0, b"Small\0"), (4, b"\0"), (5, b"\0")];
+    let data = names.map(|(sound, name)| part(b"TNAM", &[sound], name)).concat();
+    let theirs = game().load_form(SoundTags::TAG, 131, &data);
+    same_tags(&read(131, &data, None), &theirs);
+    let branch = read::<DialogueBranch>(131, &part(b"QNAM", &[0x1234], b""), None);
+    assert_eq!(raw(branch.data.quest), 0x1234);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn small_records_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    compare::<Footstep>(&[b"ANAM"], &[], true, |ours, theirs| unsafe {
+        assert_eq!(ours.data.tag.to_lowercase(), text(theirs, 0x20).to_lowercase());
+        assert_eq!(raw(ours.data.impacts), theirs.get::<u64>(0x28));
+    });
+    compare::<FootstepSet>(&[b"XCNT"], &[], false, |ours, theirs| unsafe {
+        for (place, steps) in ours.data.steps.iter().enumerate() {
+            let steps: Vec<_> = steps.iter().map(|step| raw(Some(*step))).collect();
+            assert_eq!(steps, theirs.array::<u64>(0x20 + place * 0x18));
+        }
+    });
+    compare::<DialogueBranch>(&[], &[], true, |ours, theirs| unsafe {
+        let DialogueBranch { quest, first_topic, flags, kind } = &ours.data;
+        assert_eq!((*flags, *kind), (theirs.get(0x20), theirs.get(0x38)));
+        // The original looks for the quest at once, and there is none.
+        assert_eq!((0, raw(*first_topic)), (theirs.get::<u64>(0x28), theirs.get(0x30)), "{quest:?}");
+    });
+    let same_zone = |ours: &Form<EncounterZone>, theirs: &GameForm| unsafe {
+        let EncounterZone { owner, location, owner_rank, least_level, flags, highest_level } = &ours.data;
+        assert_eq!([raw(*owner), raw(*location)], theirs.get::<[u64; 2]>(0x20));
+        let bytes = [owner_rank.cast_unsigned(), *least_level, *flags, highest_level.cast_unsigned()];
+        assert_eq!(bytes, theirs.get::<[u8; 4]>(0x30));
+    };
+    compare::<EncounterZone>(&[], &[], true, same_zone);
+    // Right before and after a change.
+    for version in [38, 39] {
+        let data = field(Tag(*b"DATA"), &[1, 0, 0, 0, 2, 0, 0, 0, 3, 4, 5, 6]);
+        let theirs = game().load_form(EncounterZone::TAG, version, &data);
+        same_zone(&read(version, &data, None), &theirs);
+    }
+    compare::<Zoom>(&[], &[], true, |ours, theirs| unsafe {
+        let Zoom { factor, overlay, image, offset } = &ours.data;
+        assert_eq!((factor.to_bits(), *overlay), (theirs.get(0x20), theirs.get(0x24)));
+        assert_eq!((offset.map(f32::to_bits), raw(*image)), (theirs.get(0x2c), theirs.get(0x38)));
+    });
+    let same_object = |ours: &Form<AnimationObject>, theirs: &GameForm| {
+        same_swapped_model(&ours.data.model, theirs, 0x20);
+        assert_eq!(shown(&ours.data.unload_event).to_lowercase(), text(theirs, 0x68).to_lowercase());
+    };
+    compare::<AnimationObject>(&[b"MODL", b"MODT", b"BNAM"], &[b"MODD"], false, same_object);
+    // An empty event does not replace another one.
+    let data = [field(Tag(*b"BNAM"), b"Unload\0"), field(Tag(*b"BNAM"), b"\0")].concat();
+    let theirs = game().load_form(AnimationObject::TAG, 131, &data);
+    same_object(&read(131, &data, None), &theirs);
+    compare::<DefaultObject>(&[], &[], true, |ours, theirs| unsafe {
+        assert_eq!(raw(ours.data.form), theirs.get::<u64>(0x20));
+    });
 }
 
 /// The items of a `BSSimpleList` at this offset, which are pointers.

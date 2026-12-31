@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, condition::Conditions, record::Field};
+use crate::{Any, FormType, Link, condition::Conditions, keyword::Keyword, record::Field};
 
 /// How far others hear something. A setting has the distance for each.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -354,6 +354,113 @@ impl FormType for SoundOutput {
                 self.distance = Some(DistanceCurve { fade_in, fade_out, fade_in_curve, fade_out_curve });
             }
             _ => {}
+        }
+    }
+}
+
+/// A sound that can be put into the world.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PlacedSound {
+    /// The sound.
+    pub sound: Option<Link<Sound>>,
+    /// The least and the longest time in seconds until it is heard again.
+    pub delays: [f32; 2],
+    /// Whether it can begin again before it ends.
+    pub can_overlap: bool,
+}
+
+impl FormType for PlacedSound {
+    const TAG: Tag = Tag(*b"SOUN");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"SDSC" => self.sound = field.link(),
+            b"REPT" => {
+                field.set_all(&mut self.delays);
+                if field.version >= 113 {
+                    field.set_bool(&mut self.can_overlap);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Sounds of weapons with some labels.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SoundMapping {
+    /// The labels. None is there twice.
+    pub keywords: Vec<Option<Link<Keyword>>>,
+    /// The sound.
+    pub sound: Option<Link<Sound>>,
+    /// What is heard after it outside.
+    pub outdoor_tail: Option<Link<Sound>>,
+    /// What is heard after it inside, by the kind of echo of the place.
+    pub indoor_tails: Vec<(u32, Option<Link<Sound>>)>,
+    /// The sound in V.A.T.S.
+    pub vats_sound: Option<Link<Sound>>,
+    /// How slow the time must be for `vats_sound`.
+    pub vats_threshold: f32,
+}
+
+impl Default for SoundMapping {
+    fn default() -> Self {
+        Self {
+            keywords: Vec::new(),
+            sound: None,
+            outdoor_tail: None,
+            indoor_tails: Vec::new(),
+            vats_sound: None,
+            // What the setting `fDefaultVATSDescriptorThreshold` says if no file changes it.
+            vats_threshold: 0.3,
+        }
+    }
+}
+
+impl FormType for SoundMapping {
+    const TAG: Tag = Tag(*b"KSSM");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"KNAM" => {
+                let keyword = field.link();
+                if !self.keywords.contains(&keyword) {
+                    self.keywords.push(keyword);
+                }
+            }
+            b"DNAM" => self.sound = field.link(),
+            b"ENAM" => self.outdoor_tail = field.link(),
+            b"VNAM" => self.vats_sound = field.link(),
+            b"TNAM" => field.set(&mut self.vats_threshold),
+            b"RNAM" => {
+                let (kind, sound) = (field.number().unwrap_or(0), field.link());
+                match self.indoor_tails.iter_mut().find(|(other, _)| *other == kind) {
+                    Some((_, old)) => *old = sound,
+                    None => self.indoor_tails.push((kind, sound)),
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Sounds for what animations say.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SoundTags {
+    /// The sounds, by the names that animations use. Their case does not matter.
+    pub sounds: Vec<(String, Option<Link<Sound>>)>,
+}
+
+impl FormType for SoundTags {
+    const TAG: Tag = Tag(*b"STAG");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if field.tag.0 == *b"TNAM" {
+            let (sound, name) = (field.link(), field.text());
+            match self.sounds.iter_mut().find(|(other, _)| other.eq_ignore_ascii_case(&name)) {
+                Some((_, old)) => *old = sound,
+                None => self.sounds.push((name, sound)),
+            }
         }
     }
 }

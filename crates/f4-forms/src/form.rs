@@ -15,6 +15,7 @@ use f4_formats::{
 use crate::{
     record::{Field, Origin},
     script::Scripts,
+    sound::SoundTags,
     template::{self, Template},
     transform::Transform,
 };
@@ -130,7 +131,7 @@ pub struct Form<T> {
     /// Ways to put it together from parts.
     pub templates: Vec<Template>,
     /// Sounds for what its animations say.
-    pub sound_tags: Option<Link<Any>>,
+    pub sound_tags: Option<Link<SoundTags>>,
     /// What only this type of form has.
     pub data: T,
 }

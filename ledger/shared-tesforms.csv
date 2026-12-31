@@ -764,9 +764,9 @@ address,status,rust_path,note
 0x1402d1ad0,ported,f4_forms::combat::DamageType::read,
 0x1402d1b70,todo,,
 0x1402d1cf0,todo,,
-0x1402d1db0,todo,,
+0x1402d1db0,ported,f4_forms::list::DefaultObject,
 0x1402d1fa0,todo,,
-0x1402d2020,todo,,
+0x1402d2020,ported,f4_forms::list::DefaultObject,
 0x1402d2030,dropped,,nothing in the executable refers to it
 0x1402d2060,dropped,,nothing in the executable refers to it
 0x1402d20b0,dropped,,nothing in the executable refers to it
@@ -1013,13 +1013,13 @@ address,status,rust_path,note
 0x1402da920,todo,,
 0x1402daa70,todo,,
 0x1402dabc0,todo,,
-0x1402dad70,todo,,
+0x1402dad70,ported,f4_forms::sound::SoundMapping,
 0x1402dadf0,dropped,,nothing in the executable refers to it
 0x1402dae30,todo,,
 0x1402daeb0,todo,,
-0x1402db150,todo,,
-0x1402db180,todo,,
-0x1402db2b0,todo,,
+0x1402db150,ported,f4_forms::sound::SoundMapping,
+0x1402db180,ported,f4_forms::sound::SoundMapping,
+0x1402db2b0,ported,f4_forms::sound::SoundMapping,
 0x1402db780,todo,,
 0x1402dbbf0,todo,,
 0x1402dbd20,todo,,
@@ -1035,7 +1035,7 @@ address,status,rust_path,note
 0x1402dc3b0,dropped,,nothing in the executable refers to it
 0x1402dc450,todo,,
 0x1402dc570,dropped,,nothing in the executable refers to it
-0x1402dc5e0,todo,,
+0x1402dc5e0,ported,f4_forms::sound::SoundMapping,
 0x1402dc6c0,todo,,
 0x1402dc780,todo,,
 0x1402dc840,todo,,
@@ -1119,9 +1119,9 @@ address,status,rust_path,note
 0x1402deb70,dropped,,nothing in the executable refers to it
 0x1402debc0,dropped,,nothing in the executable refers to it
 0x1402debf0,todo,,
-0x1402dec80,todo,,
+0x1402dec80,ported,f4_forms::sound::SoundTags,
 0x1402df060,todo,,
-0x1402df260,todo,,
+0x1402df260,ported,f4_forms::sound::SoundTags,
 0x1402df330,dropped,,nothing in the executable refers to it
 0x1402df380,dropped,,nothing in the executable refers to it
 0x1402df430,todo,,
@@ -1951,7 +1951,7 @@ address,status,rust_path,note
 0x1402f9e20,ported,f4_forms::projectile::Projectile,
 0x1402f9f80,todo,,
 0x1402fa050,ported,f4_forms::projectile::Projectile,
-0x1402fa110,todo,,
+0x1402fa110,ported,f4_forms::projectile::Projectile,
 0x1402fa6c0,todo,,
 0x1402faa10,ported,f4_forms::projectile::Projectile,
 0x1402faa30,todo,,
@@ -2377,12 +2377,12 @@ address,status,rust_path,note
 0x140309960,dropped,,nothing in the executable refers to it
 0x140309970,dropped,,nothing in the executable refers to it
 0x1403099b0,dropped,,nothing in the executable refers to it
-0x140309ab0,todo,,
-0x140309b00,todo,,
-0x140309b70,todo,,
+0x140309ab0,ported,f4_forms::camera::Zoom,
+0x140309b00,ported,f4_forms::camera::Zoom,
+0x140309b70,ported,f4_forms::camera::Zoom,
 0x140309b80,todo,,
 0x140309bf0,todo,,
-0x140309c20,todo,,
+0x140309c20,ported,f4_forms::camera::Zoom,
 0x140309e00,todo,,
 0x140309e40,todo,,
 0x140309e60,dropped,,nothing in the executable refers to it
@@ -2465,7 +2465,7 @@ address,status,rust_path,note
 0x14030c6b0,todo,,
 0x14030c880,todo,,
 0x14030ca10,ported,f4_forms::equipment::Ammo,
-0x14030ca60,todo,,
+0x14030ca60,ported,f4_forms::equipment::Ammo,
 0x14030cfc0,todo,,
 0x14030d040,todo,,
 0x14030d0f0,todo,,
@@ -2620,7 +2620,7 @@ address,status,rust_path,note
 0x1403110f0,ported,f4_forms::shader::EffectShader,
 0x140311170,todo,,
 0x140311200,ported,f4_forms::shader::EffectShader,
-0x140311210,todo,,
+0x140311210,ported,f4_forms::shader::EffectShader,
 0x140311510,todo,,
 0x140311570,todo,,
 0x1403116d0,todo,,
@@ -3492,9 +3492,9 @@ address,status,rust_path,note
 0x14032d270,todo,,
 0x14032d300,todo,,
 0x14032d390,todo,,
-0x14032d4d0,todo,,
+0x14032d4d0,ported,f4_forms::furnishing::AnimationObject,
 0x14032d570,dropped,,nothing in the executable refers to it
-0x14032d5d0,todo,,
+0x14032d5d0,ported,f4_forms::furnishing::AnimationObject,
 0x14032d900,todo,,
 0x14032d920,todo,,
 0x14032d9c0,dropped,,nothing in the executable refers to it
@@ -3609,7 +3609,7 @@ address,status,rust_path,note
 0x140331950,todo,,
 0x140331b70,ported,f4_forms::equipment::Armor,
 0x140331c10,ported,f4_forms::equipment::Armor,
-0x140331c80,todo,,
+0x140331c80,ported,f4_forms::equipment::Armor,
 0x140332610,todo,,
 0x140332660,todo,,
 0x140332740,todo,,
@@ -3737,7 +3737,7 @@ address,status,rust_path,note
 0x140336050,todo,,
 0x1403361e0,ported,f4_forms::item::Book,
 0x140336210,todo,,
-0x140336220,todo,,
+0x140336220,ported,f4_forms::item::Book,
 0x140336790,todo,,
 0x140336900,todo,,
 0x140336940,todo,,
@@ -3816,7 +3816,7 @@ address,status,rust_path,note
 0x140338cb0,todo,,
 0x140338e60,todo,,
 0x140338fb0,todo,,
-0x140338fe0,todo,,
+0x140338fe0,ported,f4_forms::furnishing::Container,
 0x1403395d0,todo,,
 0x140339720,todo,,
 0x140339850,todo,,
@@ -3878,7 +3878,7 @@ address,status,rust_path,note
 0x14033afc0,todo,,
 0x14033b110,ported,f4_forms::furnishing::Door,
 0x14033b140,todo,,
-0x14033b250,todo,,
+0x14033b250,ported,f4_forms::furnishing::Door,
 0x14033b720,todo,,
 0x14033b860,todo,,
 0x14033c9b0,todo,,
@@ -4056,7 +4056,7 @@ address,status,rust_path,note
 0x140344340,todo,,
 0x1403444d0,todo,,
 0x140344640,todo,,
-0x1403446b0,todo,,
+0x1403446b0,ported,f4_forms::item::MiscItem,
 0x140344c00,todo,,
 0x140344c60,dropped,,nothing in the executable refers to it
 0x140344ce0,todo,,
@@ -4118,7 +4118,7 @@ address,status,rust_path,note
 0x140346230,ported,f4_forms::furnishing::Static,
 0x140346350,todo,,
 0x140346420,todo,,
-0x1403464c0,todo,,
+0x1403464c0,ported,f4_forms::furnishing::Static,
 0x140346830,todo,,
 0x1403468c0,todo,,
 0x1403468d0,todo,,
@@ -4235,7 +4235,7 @@ address,status,rust_path,note
 0x14034b0c0,todo,,
 0x14034b290,ported,f4_forms::equipment::Weapon,
 0x14034b360,ported,f4_forms::equipment::Weapon,
-0x14034b4a0,todo,,
+0x14034b4a0,ported,f4_forms::equipment::Weapon,
 0x14034c0b0,todo,,
 0x14034c250,todo,,
 0x14034c3d0,todo,,
@@ -5196,8 +5196,8 @@ address,status,rust_path,note
 0x1403727d0,dropped,,nothing in the executable refers to it
 0x140372830,dropped,,nothing in the executable refers to it
 0x140372950,dropped,,nothing in the executable refers to it
-0x1403729c0,todo,,
-0x1403729e0,todo,,
+0x1403729c0,ported,f4_forms::zone::EncounterZone,
+0x1403729e0,ported,f4_forms::zone::EncounterZone,
 0x140372bd0,todo,,
 0x140372c90,todo,,
 0x140372cb0,todo,,
@@ -5216,7 +5216,7 @@ address,status,rust_path,note
 0x1403732a0,todo,,
 0x1403732f0,dropped,,nothing in the executable refers to it
 0x140373340,todo,,
-0x1403733c0,todo,,
+0x1403733c0,ported,f4_forms::zone::EncounterZone,
 0x140373520,todo,,
 0x1403735a0,dropped,,nothing in the executable refers to it
 0x1403735d0,dropped,,nothing in the executable refers to it
@@ -11653,7 +11653,7 @@ address,status,rust_path,note
 0x14049f4d0,ported,f4_forms::camera::CameraPath,
 0x14049f4f0,todo,,
 0x14049f5f0,todo,,
-0x14049f810,todo,,
+0x14049f810,ported,f4_forms::camera::CameraPath,
 0x14049fb80,todo,,
 0x14049fd10,todo,,
 0x14049ff20,todo,,
@@ -11922,8 +11922,8 @@ address,status,rust_path,note
 0x1404a9f80,dropped,,nothing in the executable refers to it
 0x1404a9fe0,dropped,,nothing in the executable refers to it
 0x1404aa020,dropped,,nothing in the executable refers to it
-0x1404aa060,todo,,
-0x1404aa0c0,todo,,
+0x1404aa060,ported,f4_forms::footstep::Footstep,
+0x1404aa0c0,ported,f4_forms::footstep::Footstep,
 0x1404aa330,todo,,
 0x1404aa3a0,dropped,,nothing in the executable refers to it
 0x1404aa3d0,dropped,,nothing in the executable refers to it
@@ -11941,10 +11941,10 @@ address,status,rust_path,note
 0x1404aa6a0,todo,,
 0x1404aa6b0,todo,,
 0x1404aa6c0,dropped,,nothing in the executable refers to it
-0x1404aa6d0,todo,,
+0x1404aa6d0,ported,f4_forms::footstep::FootstepSet,
 0x1404aa740,todo,,
-0x1404aa7a0,todo,,
-0x1404aa850,todo,,
+0x1404aa7a0,ported,f4_forms::footstep::FootstepSet,
+0x1404aa850,ported,f4_forms::footstep::FootstepSet,
 0x1404aac10,todo,,
 0x1404aad90,dropped,,nothing in the executable refers to it
 0x1404aaee0,todo,,
@@ -11977,7 +11977,7 @@ address,status,rust_path,note
 0x1404ab8c0,todo,,
 0x1404ab970,dropped,,nothing in the executable refers to it
 0x1404ab9d0,ported,f4_forms::impact::Impact,
-0x1404aba30,todo,,
+0x1404aba30,ported,f4_forms::impact::Impact,
 0x1404abee0,todo,,
 0x1404ac130,todo,,
 0x1404ac150,todo,,
@@ -12622,7 +12622,7 @@ address,status,rust_path,note
 0x1404bead0,dropped,,nothing in the executable refers to it
 0x1404beb20,todo,,
 0x1404beb60,ported,f4_forms::sound::Sound,
-0x1404bec30,todo,,
+0x1404bec30,ported,f4_forms::sound::Sound,
 0x1404bf030,todo,,
 0x1404bf050,dropped,,nothing in the executable refers to it
 0x1404bf060,todo,,
@@ -12668,7 +12668,7 @@ address,status,rust_path,note
 0x1404bfa70,todo,,
 0x1404bfb90,ported,f4_forms::sound::SoundOutput,
 0x1404bfbe0,dropped,,nothing in the executable refers to it
-0x1404bfc30,todo,,
+0x1404bfc30,ported,f4_forms::sound::SoundOutput,
 0x1404c00b0,todo,,
 0x1404c0120,ported,f4_forms::sound::SoundOutput,
 0x1404c01b0,todo,,
@@ -12789,7 +12789,7 @@ address,status,rust_path,note
 0x1404c2ea0,todo,,
 0x1404c2f40,ported,f4_forms::material::TextureSet,
 0x1404c2fb0,todo,,
-0x1404c30a0,todo,,
+0x1404c30a0,ported,f4_forms::material::TextureSet,
 0x1404c3460,todo,,
 0x1404c3470,todo,,
 0x1404c3560,todo,,
@@ -16383,9 +16383,9 @@ address,status,rust_path,note
 0x140559850,dropped,,nothing in the executable refers to it
 0x1405598f0,todo,,
 0x140559ae0,dropped,,nothing in the executable refers to it
-0x140559b40,todo,,
+0x140559b40,ported,f4_forms::sound::PlacedSound,
 0x140559d60,todo,,
-0x140559de0,todo,,
+0x140559de0,ported,f4_forms::sound::PlacedSound,
 0x140559e00,todo,,
 0x140559e20,todo,,
 0x140559f80,todo,,
@@ -16396,7 +16396,7 @@ address,status,rust_path,note
 0x14055a100,todo,,
 0x14055a180,todo,,
 0x14055a1a0,todo,,
-0x14055a1e0,todo,,
+0x14055a1e0,ported,f4_forms::sound::PlacedSound,
 0x14055a2f0,dropped,,nothing in the executable refers to it
 0x14055a320,dropped,,nothing in the executable refers to it
 0x14055a370,todo,,
@@ -16560,9 +16560,9 @@ address,status,rust_path,note
 0x1405601e0,dropped,,nothing in the executable refers to it
 0x1405601f0,dropped,,nothing in the executable refers to it
 0x140560230,dropped,,nothing in the executable refers to it
-0x140560280,todo,,
-0x1405602a0,todo,,
-0x1405602b0,todo,,
+0x140560280,ported,f4_forms::dialogue::DialogueBranch,
+0x1405602a0,ported,f4_forms::dialogue::DialogueBranch,
+0x1405602b0,ported,f4_forms::dialogue::DialogueBranch,
 0x1405605a0,todo,,
 0x140560620,todo,,
 0x140560680,todo,,
@@ -17032,7 +17032,7 @@ address,status,rust_path,note
 0x14056e330,todo,,
 0x14056e440,todo,,
 0x14056e540,ported,f4_forms::item::Holotape,
-0x14056e560,todo,,
+0x14056e560,ported,f4_forms::item::Holotape,
 0x14056e9b0,todo,,
 0x14056e9c0,ported,f4_forms::item::Holotape,
 0x14056ea70,todo,,

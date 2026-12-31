@@ -44,3 +44,20 @@ impl FormType for Outfit {
         }
     }
 }
+
+/// A form that the game's own code needs. The name of this form says what for.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DefaultObject {
+    /// The form.
+    pub form: Option<Link<Any>>,
+}
+
+impl FormType for DefaultObject {
+    const TAG: Tag = Tag(*b"DFOB");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if field.tag.0 == *b"DATA" {
+            self.form = field.link();
+        }
+    }
+}

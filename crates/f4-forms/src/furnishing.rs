@@ -254,3 +254,25 @@ impl FormType for Static {
         }
     }
 }
+
+/// Something that people only hold during an animation, such as a cigarette.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AnimationObject {
+    /// What it looks like.
+    pub model: SwappedModel,
+    /// The event of the animations that takes it away.
+    pub unload_event: Option<String>,
+}
+
+impl FormType for AnimationObject {
+    const TAG: Tag = Tag(*b"ANIO");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"BNAM" => {
+                self.unload_event = Some(field.text()).filter(|event| !event.is_empty()).or(self.unload_event.take())
+            }
+            _ => self.model.read(field),
+        }
+    }
+}
