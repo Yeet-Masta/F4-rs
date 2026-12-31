@@ -163,7 +163,7 @@ address,status,rust_path,note
 0x141d10f70,todo,,
 0x141d10fb0,todo,,
 0x141d11140,todo,,
-0x141d11160,todo,,
+0x141d11160,ported,f4_render::frame::Frame::constants,
 0x141d11a40,todo,,
 0x141d11b00,todo,,
 0x141d11bd0,todo,,
@@ -216,7 +216,7 @@ address,status,rust_path,note
 0x141d15ce0,todo,,
 0x141d15e00,todo,,
 0x141d15e50,dropped,,nothing in the executable refers to it
-0x141d15e90,todo,,
+0x141d15e90,ported,f4_render::geometry_pass::draw::attributes,
 0x141d16400,todo,,
 0x141d16570,dropped,,nothing in the executable refers to it
 0x141d165c0,dropped,,nothing in the executable refers to it
@@ -414,7 +414,7 @@ address,status,rust_path,note
 0x141d215c0,todo,,
 0x141d21650,todo,,
 0x141d216c0,todo,,
-0x141d216f0,todo,,
+0x141d216f0,ported,f4_render::camera::View::new,
 0x141d218d0,dropped,,nothing in the executable refers to it
 0x141d21ab0,todo,,
 0x141d21b90,todo,,

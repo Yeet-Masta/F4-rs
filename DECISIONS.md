@@ -157,6 +157,10 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Level of detail** (`lod`, four shaders): WGSL cannot ask for it, so it is computed with the formula of Vulkan's specification.
 - **Tests compare with `vkd3d-shader`**, the translator in Proton, which runs with `wine`. Both translations run on `llvmpipe`, so a shader that never ends cannot stop the screen. `wgpu` counts the bindings of a group
   from 0 on when it makes a pipeline for Vulkan; ready SPIR-V must use those numbers.
+- **What the graphics card must be able to do** is `f4_render::NEEDED`. The image of normals has 16 bits for each value as in the game, which `wgpu` only allows with two features beyond the web's.
+- **Constants are written by their numbers** (`f4_render::surface`): each of the game's shaders has a table that says where in its buffers it has which constant. So one function serves all shaders of a pass.
+- **The images of the geometry pass are those of the game**, with the same formats, so that later passes can use the game's shaders without changes.
+- **A `Look` is what shaders need to know of a material**, not all that the material file has. The game's class for each kind of material became an enum, `Special`.
 
 ## Corrections to HANDOFF.md
 

@@ -5,6 +5,7 @@
 //! missing there ends the process with a message that names it.
 
 use std::{
+    arch::asm,
     env,
     ffi::{CStr, c_int, c_void},
     fmt, fs,
@@ -163,6 +164,15 @@ impl Game {
     /// The game's global variable at `address`.
     pub fn global<T>(&self, address: usize) -> *mut T {
         address as *mut T
+    }
+
+    /// This thread's copy of a variable that the game has once for each thread.
+    pub fn thread_local<T>(&self, offset: usize) -> *mut T {
+        let list: *const usize;
+        // SAFETY: `game` has set up the thread's block, and this only reads the list's address from it.
+        unsafe { asm!("mov {}, gs:[0x58]", out(reg) list, options(nostack, readonly, preserves_flags)) };
+        // SAFETY: the list has one entry, for the program itself.
+        unsafe { (*list + offset) as *mut T }
     }
 
     /// Makes the game call `function` instead of its own at `address`.

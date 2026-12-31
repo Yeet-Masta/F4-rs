@@ -6,13 +6,15 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: the game's shaders run on `wgpu`. Nothing is drawn yet |
+| **M4** Window, scene, renderer | Begun: `f4-render` draws single meshes with the game's shaders and materials, still without light |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: a window, then `f4-render` draws a mesh with its material and the game's shaders, then `f4-scene` and `f4 view <cell>`.
+**M4**: light (the passes `DFLight` and `DFComposite`, with a sun and the light of the surroundings), so that a mesh can be compared with the game by eye. Then a window, `f4-scene` and `f4 view <cell>`.
+
+Left of the geometry pass: bones, looks that only a mesh has and no material file, land, grass, decals and other surfaces that blend, combined meshes and copies, cube maps, and anything that fades.
 
 Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
 
@@ -155,10 +157,17 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   where a logarithm or a root gives no number; on an Nvidia card those 49 are the same too, and so are the four with the level of detail, which `llvmpipe` estimates in its own way. 57 made-up shaders that try each
   operation with awkward numbers also agree.
   Of 31 planted errors, four were missed at first. Three are caught now; the fourth is in what a shader for corners gives to the next stage, see below.
+- The geometry pass, which draws color, normals, material, own light and movement of solid things. Compared with the game's own functions: the features that all material files give, the choice of the shader for 20,000 random
+  surfaces, the camera, all 47 vectors that shaders know about a frame, and what they know about 5,000 random surfaces and about each material file. That showed two wrong guesses: the game does not look at the switches for
+  light from behind and for reflections of the screen. On `llvmpipe`, made-up squares have the computed color, normal, light and movement, cover each other, and are not seen from behind. All 1,135,735 shapes in the owner's
+  meshes need 78 combinations of shaders and vertices; 40 of them can be drawn. The others are moved by bones, but for a few that lack what their shader reads. Some real objects, drawn on an Nvidia card, looked right.
+  Of 23 planted errors, two were missed. One was in a line for land, which is not drawn yet, so it is gone; the other is in what only matters for values that do not change within a triangle, which no shader of this pass has.
 
 ## Not tested
 
 - Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
+- The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade or blend, effects, and features that need textures or numbers
+  which the port does not have yet (see "Next slice"). For a material's hair color and the values of its lower layer there is no place yet. Which samplers and states the game sets was read, not compared.
 - What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.
 - The kind of face in an answer (`TRDA`): the original does not turn its number into one of the load order, so it finds the label only in the first plugin. The port keeps that. All real ones are from there.
 - Scenes with a template: the original takes over phases and actions of it in a later step that is not ported yet (`InitItemImpl`). 548 records of scenes name one. Fields that do not belong into a scene, or an action of an

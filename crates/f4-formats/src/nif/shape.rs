@@ -196,10 +196,48 @@ pub struct SkinBone {
     pub transform: Transform,
 }
 
+/// What a vertex can have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VertexPart {
+    /// Its place.
+    Position,
+    /// Its place in the texture.
+    Texture,
+    /// Its place in a second texture.
+    SecondTexture,
+    /// Where the surface faces.
+    Normal,
+    /// Where the texture's horizontal axis points.
+    Tangent,
+    /// Its color.
+    Color,
+    /// Which bones move it, and how much.
+    Bones,
+    /// How much of each texture of the land it shows.
+    Land,
+    /// What eyes and faces need.
+    Eye,
+}
+
 impl VertexLayout {
     /// The size of a vertex in bytes.
     pub fn size(self) -> usize {
         (self.bits & 0xf) as usize * 4
+    }
+
+    /// Where in a vertex a part of it is, in bytes. `None` if vertices do not have it.
+    pub fn offset(self, part: VertexPart) -> Option<usize> {
+        /// Behind the places of the parts, there is a bit for each.
+        const FIRST_BIT: u32 = 44;
+        let number = part as u32;
+        let is_there = self.bits >> (FIRST_BIT + number) & 1 != 0;
+        is_there.then(|| (self.bits >> (4 + number * 4) & 0xf) as usize * 4)
+    }
+
+    /// Whether positions are 32-bit floats. They are 16-bit floats otherwise.
+    pub fn has_full_precision(self) -> bool {
+        const BIT: u32 = 54;
+        self.bits >> BIT & 1 != 0
     }
 }
 

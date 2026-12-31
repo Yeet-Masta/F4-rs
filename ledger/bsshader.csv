@@ -386,7 +386,7 @@ address,status,rust_path,note
 0x1427bd9e0,todo,,
 0x1427bdcc0,todo,,
 0x1427bdea0,todo,,
-0x1427be080,todo,,
+0x1427be080,ported,f4_render::features::Features::with_surface,
 0x1427be450,todo,,
 0x1427be4d0,todo,,
 0x1427be690,todo,,
@@ -4728,10 +4728,10 @@ address,status,rust_path,note
 0x1428ddac0,dropped,,nothing in the executable refers to it
 0x1428ddae0,todo,,
 0x1428ddfd0,todo,,
-0x1428de4c0,todo,,
+0x1428de4c0,ported,f4_render::geometry_pass::technique::Technique::vertex_shader,
 0x1428de4f0,todo,,
 0x1428de520,todo,,
-0x1428de550,todo,,
+0x1428de550,ported,f4_render::geometry_pass::technique::Technique::pixel_shader,
 0x1428de560,dropped,,nothing in the executable refers to it
 0x1428de570,dropped,,nothing in the executable refers to it
 0x1428de5b0,todo,,
