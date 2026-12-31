@@ -91,6 +91,11 @@ pub struct GameForm {
     pub address: usize,
 }
 
+/// Where a form has its flags.
+const FLAGS: usize = 0x10;
+/// Keeps a form out of the game's table of all forms.
+const IS_TEMPORARY: u32 = 0x4000;
+
 impl GameForm {
     fn pointer(&self) -> *mut c_void {
         self.address as *mut c_void
@@ -137,10 +142,6 @@ impl Game {
     pub fn load_form(&self, tag: Tag, version: u16, data: &[u8]) -> GameForm {
         const TYPE_OF_TAG: usize = 0x1_4015_37f0;
         const CREATE_FORM: usize = 0x1_4011_9e10;
-        const FLAGS: usize = 0x10;
-        /// Keeps the form out of the game's table of all forms.
-        const TEMPORARY: u32 = 0x4000;
-
         // SAFETY: the signatures are those of the original.
         let form = unsafe {
             let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
@@ -148,7 +149,7 @@ impl Game {
             // New people get some actor values.
             let form = self.without_numbers(|| self.with_actor_values(|| create(kind)));
             assert!(!form.is_null(), "the game cannot make a form {tag}");
-            *form.byte_add(FLAGS).cast::<u32>() |= TEMPORARY;
+            *form.byte_add(FLAGS).cast::<u32>() |= IS_TEMPORARY;
             GameForm { address: form as usize }
         };
         // The game keeps some things in lists by the number of the form.
@@ -165,12 +166,16 @@ impl Game {
         const CLEAR: usize = 8;
 
         type Step = unsafe extern "win64" fn(*mut c_void);
-        // SAFETY: the original calls these four in this order.
+        // SAFETY: the original calls these four in this order. Some forms keep more if they are temporary, which those
+        // of files are not.
         let steps = || unsafe {
+            let flags = form.pointer().byte_add(FLAGS).cast::<u32>();
+            *flags &= !IS_TEMPORARY;
             self.function::<Step>(CLEAR_COMPONENTS)(form.pointer());
             self.function::<Step>(form.virtual_function(CLEAR))(form.pointer());
             self.function::<Step>(INITIALIZE_COMPONENTS)(form.pointer());
             self.function::<Step>(form.virtual_function(INITIALIZE))(form.pointer());
+            *flags |= IS_TEMPORARY;
         };
         self.without_numbers(|| self.with_actor_values(steps));
         // SAFETY: all forms have their number there.

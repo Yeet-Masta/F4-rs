@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, condition::Conditions, record::Field};
+use crate::{Any, FormType, Link, condition::Conditions, record::Field, transform::Transform};
 
 /// A text for players, in a corner or in a box with buttons.
 #[derive(Clone, Debug, PartialEq)]
@@ -73,6 +73,55 @@ impl FormType for Message {
                     None => field.skip(),
                 }
             }
+            _ => {}
+        }
+    }
+}
+
+/// What is shown while the game loads.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LoadingScreen {
+    /// The text.
+    pub text: Option<String>,
+    /// When it can be shown.
+    pub conditions: Conditions,
+    /// What is shown with it.
+    pub model: Option<LoadingModel>,
+}
+
+/// The object of a [`LoadingScreen`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct LoadingModel {
+    /// The object.
+    pub object: Option<Link<Any>>,
+    /// How far players can turn it to both sides, in degrees.
+    pub rotation: [i16; 2],
+    /// A model with a movement of the camera.
+    pub camera_path: Option<String>,
+    /// How it is shown.
+    pub transform: Option<Link<Transform>>,
+    /// How near and how far players can go.
+    pub zoom: [f32; 2],
+}
+
+impl Default for LoadingModel {
+    fn default() -> Self {
+        Self { object: None, rotation: [-180, 180], camera_path: None, transform: None, zoom: [-1.0, 1.0] }
+    }
+}
+
+impl FormType for LoadingScreen {
+    const TAG: Tag = Tag(*b"LSCR");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"DESC" => self.text = Some(field.description()),
+            b"CTDA" | b"CIS1" | b"CIS2" => self.conditions.read(field),
+            b"NNAM" => self.model.get_or_insert_default().object = field.link(),
+            b"ONAM" => field.set_all(&mut self.model.get_or_insert_default().rotation),
+            b"TNAM" => self.model.get_or_insert_default().transform = field.link(),
+            b"ZNAM" => field.set_all(&mut self.model.get_or_insert_default().zoom),
+            b"MOD2" if field.left() > 0 => self.model.get_or_insert_default().camera_path = Some(field.text()),
             _ => {}
         }
     }

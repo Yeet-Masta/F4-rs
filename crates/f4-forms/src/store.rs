@@ -11,12 +11,12 @@ use f4_formats::{
 use crate::{
     Form, FormId, FormType, Link,
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
-    activator::{Activator, Flora, Furniture, Terminal},
+    activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
     actor_value::ActorValue,
     camera::{CameraPath, CameraShot, Zoom},
     class::Class,
     color::ColorForm,
-    combat::{DamageType, EquipSlot},
+    combat::{CombatStyle, DamageType, EquipSlot},
     component::Component,
     dialogue::DialogueBranch,
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect, Spline},
@@ -24,7 +24,7 @@ use crate::{
     explosion::{Explosion, Hazard},
     faction::Faction,
     footstep::{Footstep, FootstepSet},
-    furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, Static},
+    furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, PackIn, Static, StaticCollection},
     global::Global,
     head::HeadPart,
     image::{ImageModifier, ImageSpace},
@@ -33,13 +33,14 @@ use crate::{
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     landscape::{Grass, GroundTexture, Tree},
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
-    light::{GodRays, LensFlare, LightingTemplate},
+    light::{GodRays, LensFlare, Light, LightingTemplate},
     list::{DefaultObject, FormList, Outfit, ReferenceGroup},
     load_order::Plugin,
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     material::{CoverMaterial, MaterialSwap, TextureSet},
-    message::Message,
+    message::{LoadingScreen, Message},
     movement::MovementType,
+    music::{MusicTrack, MusicType},
     part::{NamingRules, Part, Recipe},
     perk::Perk,
     person::Person,
@@ -392,6 +393,22 @@ forms! {
     head_parts: HeadPart;
     /// What the game tells players.
     messages: Message;
+    /// What gives light.
+    lights: Light;
+    /// Objects that are drawn as one.
+    static_collections: StaticCollection;
+    /// Objects that editors put into cells together.
+    pack_ins: PackIn;
+    /// What is shown while the game loads.
+    loading_screens: LoadingScreen;
+    /// How people fight.
+    combat_styles: CombatStyle;
+    /// Music for places and situations.
+    music_types: MusicType;
+    /// What music is made of.
+    music_tracks: MusicTrack;
+    /// Things that speak.
+    talking_activators: TalkingActivator;
     /// How sounds get to the loudspeakers.
     sound_outputs: SoundOutput;
     /// What can be heard.

@@ -323,3 +323,72 @@ impl FormType for IdleMarker {
         }
     }
 }
+
+/// Several objects that stand together and are drawn as one.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StaticCollection {
+    /// The name that players see.
+    pub title: Option<String>,
+    /// All of them together.
+    pub model: SwappedModel,
+    /// The objects, and where each one stands. No object is there twice.
+    pub objects: Vec<(Link<Any>, Vec<Placement>)>,
+    /// The object that the next field is about.
+    object: Option<Link<Any>>,
+}
+
+/// Where an object of a [`StaticCollection`] stands.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Placement {
+    /// Its place.
+    pub position: [f32; 3],
+    /// How it is turned, in radians.
+    pub angles: [f32; 3],
+    /// How large it is. 1 is normal.
+    pub scale: f32,
+}
+
+impl FormType for StaticCollection {
+    const TAG: Tag = Tag(*b"SCOL");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        const SIZE: usize = 28;
+
+        match &field.tag.0 {
+            b"FULL" => self.title = Some(field.translated()),
+            b"ONAM" => self.object = field.link(),
+            b"DATA" => {
+                let mut placements = Vec::new();
+                while field.left() >= SIZE {
+                    let mut placement = Placement::default();
+                    field.set_all(&mut placement.position);
+                    field.set_all(&mut placement.angles);
+                    field.set(&mut placement.scale);
+                    placements.push(placement);
+                }
+                let Some(object) = self.object.take().filter(|_| !placements.is_empty()) else { return };
+                match self.objects.iter_mut().find(|(other, _)| *other == object) {
+                    Some((_, old)) => *old = placements,
+                    None => self.objects.push((object, placements)),
+                }
+            }
+            // Categories for the editor.
+            b"FLTR" => field.skip(),
+            _ => self.model.read(field),
+        }
+    }
+}
+
+/// Objects that editors put into cells together. The game only knows its name.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PackIn;
+
+impl FormType for PackIn {
+    const TAG: Tag = Tag(*b"PKIN");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if matches!(&field.tag.0, b"CNAM" | b"VNAM" | b"FLTR") {
+            field.skip();
+        }
+    }
+}

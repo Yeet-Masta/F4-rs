@@ -13,6 +13,7 @@ use crate::{
     navmesh::NavMesh,
     record::Field,
     sound::{Sound, SoundOutput},
+    voice::VoiceType,
 };
 
 /// Something that does something when it is used, such as a switch.
@@ -447,6 +448,26 @@ impl FormType for Terminal {
                 }
             }
             _ => self.furniture.read(field),
+        }
+    }
+}
+
+/// Something that can be used and that speaks, such as a radio.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TalkingActivator {
+    /// What it has like other things that can be used.
+    pub activator: Activator,
+    /// Its voice.
+    pub voice: Option<Link<VoiceType>>,
+}
+
+impl FormType for TalkingActivator {
+    const TAG: Tag = Tag(*b"TACT");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"VNAM" => self.voice = field.link(),
+            _ => self.activator.read(field),
         }
     }
 }

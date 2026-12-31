@@ -7,6 +7,7 @@ use crate::{
     activator::Furniture,
     class::{Class, Properties},
     color::ColorForm,
+    combat::CombatStyle,
     combat::EquipSlot,
     destructible::Destructible,
     equipment::Armor,
@@ -75,7 +76,7 @@ pub struct Person {
     /// The frame of the power armor that the person begins in.
     pub power_armor: Option<Link<Furniture>>,
     /// How the person fights.
-    pub combat_style: Option<Link<Any>>,
+    pub combat_style: Option<Link<CombatStyle>>,
     /// Attacks that differ from those of the race.
     pub attacks: Attacks,
     /// What one can give to the person.

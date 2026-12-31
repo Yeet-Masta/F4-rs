@@ -2,7 +2,10 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, record::Field};
+use crate::{
+    FormType, Link, class::Properties, destructible::Destructible, keyword::Keywords, model::SwappedModel,
+    record::Field, sound::Sound,
+};
 
 /// Red, green, blue, and a fourth byte without a use.
 pub type Color = [u8; 4];
@@ -347,5 +350,166 @@ impl LensFlare {
         }
         let last = self.sprites.len() - 1;
         &mut self.sprites[last]
+    }
+}
+
+/// Something that gives light, such as a lamp.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Light {
+    /// The name that players see.
+    pub title: Option<String>,
+    /// What it looks like, if it can be seen.
+    pub model: SwappedModel,
+    /// What happens when it is damaged.
+    pub destructible: Option<Destructible>,
+    /// Its actor values.
+    pub properties: Properties,
+    /// Its labels.
+    pub keywords: Keywords,
+    /// How long somebody can carry it, in seconds. -1 for ever.
+    pub time: i32,
+    /// How far the light goes.
+    pub radius: u32,
+    /// Red, green, blue and a byte without a meaning.
+    pub color: Color,
+    /// Bits for its kind, whether it flickers and whether it has shadows.
+    pub flags: u32,
+    /// How fast it gets darker towards the border of a beam.
+    pub falloff_exponent: f32,
+    /// How wide a beam is, in degrees.
+    pub field_of_view: f32,
+    /// Where shadows begin.
+    pub near_distance: f32,
+    /// One divided by how long it takes until the flicker begins again.
+    pub flicker_rate: f32,
+    /// How much its strength changes while it flickers.
+    pub flicker_strength: f32,
+    /// How far it moves while it flickers.
+    pub flicker_movement: f32,
+    /// How much light is lost everywhere.
+    pub attenuation_constant: f32,
+    /// How much light is lost far away.
+    pub attenuation_scalar: f32,
+    /// How fast light is lost far away.
+    pub attenuation_exponent: f32,
+    /// Where its rays in the air begin.
+    pub god_rays_near: f32,
+    /// What it costs.
+    pub value: i32,
+    /// What it weighs.
+    pub weight: f32,
+    /// How bright it is.
+    pub fade: f32,
+    /// What is heard near it.
+    pub sound: Option<Link<Sound>>,
+    /// A picture that is put before the light.
+    pub gobo: Option<String>,
+    /// What cameras see around it.
+    pub lens_flare: Option<Link<LensFlare>>,
+    /// Its rays in the air.
+    pub god_rays: Option<Link<GodRays>>,
+}
+
+impl Default for Light {
+    fn default() -> Self {
+        Self {
+            title: None,
+            model: SwappedModel::default(),
+            destructible: None,
+            properties: Properties::default(),
+            keywords: Keywords::default(),
+            time: 0,
+            radius: 0,
+            color: [0; 4],
+            flags: 0,
+            falloff_exponent: 0.0,
+            field_of_view: 90.0,
+            near_distance: 0.001,
+            flicker_rate: 0.0,
+            flicker_strength: 0.0,
+            flicker_movement: 0.0,
+            attenuation_constant: 0.0,
+            attenuation_scalar: 1.0,
+            // The original sets this before it reads a record, and only corrects it after `DATA`.
+            attenuation_exponent: -1.0,
+            god_rays_near: 10.0,
+            value: 0,
+            weight: 0.0,
+            fade: 1.0,
+            sound: None,
+            gobo: None,
+            lens_flare: None,
+            god_rays: None,
+        }
+    }
+}
+
+impl Light {
+    fn read_numbers(&mut self, field: &mut Field<'_>) {
+        field.set(&mut self.time);
+        field.set(&mut self.radius);
+        field.set(&mut self.color);
+        field.set(&mut self.flags);
+        for number in [
+            &mut self.falloff_exponent,
+            &mut self.field_of_view,
+            &mut self.near_distance,
+            &mut self.flicker_rate,
+            &mut self.flicker_strength,
+            &mut self.flicker_movement,
+            &mut self.attenuation_constant,
+            &mut self.attenuation_scalar,
+            &mut self.attenuation_exponent,
+            &mut self.god_rays_near,
+        ] {
+            field.set(number);
+        }
+        // Older versions have neither.
+        field.set(&mut self.value);
+        field.set(&mut self.weight);
+
+        // For the original, what is not a number is 0 too.
+        if self.field_of_view == 0.0 || self.field_of_view.is_nan() {
+            self.field_of_view = 90.0;
+        }
+        if self.falloff_exponent == 0.0 || self.falloff_exponent.is_nan() {
+            self.falloff_exponent = 1.0;
+        }
+        if self.attenuation_exponent == -1.0 || self.attenuation_exponent.is_nan() {
+            self.attenuation_constant = 0.0;
+            self.attenuation_scalar = 1.0;
+            self.attenuation_exponent = 2.0;
+        }
+        if self.flicker_rate > 1.0 {
+            self.flicker_rate = 1.0;
+        } else if self.flicker_rate < 0.0 || self.flicker_rate.is_nan() {
+            self.flicker_rate = 0.0;
+        }
+    }
+}
+
+impl FormType for Light {
+    const TAG: Tag = Tag(*b"LIGH");
+
+    fn again(&self) -> Self {
+        Self { gobo: self.gobo.clone(), ..Self::default() }
+    }
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if Destructible::read(&mut self.destructible, field) {
+            return;
+        }
+        match &field.tag.0 {
+            b"FULL" => self.title = Some(field.translated()),
+            b"KSIZ" | b"KWDA" => self.keywords.read(field),
+            b"PRPS" => self.properties = Properties::read(field),
+            b"DATA" => self.read_numbers(field),
+            b"FNAM" => field.set(&mut self.fade),
+            b"NAM0" => self.gobo = Some(field.text()),
+            b"SNAM" => self.sound = field.link(),
+            b"LNAM" => self.lens_flare = field.link(),
+            b"WGDR" => self.god_rays = field.link(),
+            _ => self.model.read(field),
+        }
     }
 }

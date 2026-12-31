@@ -5,7 +5,7 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 100 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 108 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
@@ -122,6 +122,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `AMDL`, `BNDS`, `SCSN`, `REVB`, `ASPC`, `AECH`, `CLMT`, `LTEX`, `GRAS`, `TREE`, `MATO`, `IDLM`, `HDPT` and `MESG`. The game's own `Load` agrees for 17,591 records, real and changed ones, and for 11,000 made-up ones. For
   `CLMT`, the test gives the game a weather and a global to find. Of 24 planted errors, three were missed at first; a case that was added for one of them showed a wrong default of trees. One showed that code did
   nothing, which is gone. All real ones load with nothing unread, also `RFGP`, of which the game only reads the name.
+- `LIGH`, `SCOL`, `LSCR`, `CSTY`, `MUSC`, `MUST` and `TACT`. The game's own `Load` agrees for 25,279 records, real and changed ones, and for 8,000 made-up ones, among them lights with broken numbers, music with
+  wrong counts of conditions, and objects that a collection has twice. Of 22 planted errors, one was missed at first; all are caught now. All real ones load with nothing unread, also `PKIN`, of which the game
+  only reads the name. The test now resets forms as the game does with those of files; before, some kept too much.
 - `IPDS` against the game: it looks for the other forms while it reads them, and the test has none. For labels (`Keywords`) the test has stand-ins.
 - `IPCT` records from before version 10, which had the decal in `DATA`. The port does not read that field, and reports it. The owner has none.
 - `PROJ` and `EFSH` records from before version 0x3E, which had their numbers in `DATA`. The port does not read that field, and reports it. The owner has none.
@@ -137,6 +140,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Effects of magic (`DATA`) from before version 0x4E and the strength of effects (`EFIT`) from before 22, whose numbers mean something else: reported too. An `EFID` without an `EFIT` right after it, or for an effect that does not
   exist: the original then gives the conditions that follow to another effect. What an effect costs, how many effects are hostile, and that an object can have only one effect of one kind (`MagicItem::AddEffect`) are not ported yet.
 - What perks do in the game (the 158 places that ask them), and perks with broken entries: the original refuses the whole perk, the port reports the field and keeps the rest.
+- New combat styles get the numbers of the game's default one, if there is one already (`TESCombatStyle::InitializeData`). Not ported yet; the test has none. A palette of music with more than three layers: the
+  original writes behind them, the port reports the field. More conditions of music than there are: the original reads what comes next as conditions. The owner has none of these two.
 - Footsteps (`FSTS`) that count more than there are: the original reads what is before them in memory, the port stops. The default objects that the game has without a file (`BGSDefaultObject`'s constructor) and which
   labels lead to which sounds of weapons (`GetSortedKeywordArray`) are not ported yet.
 - Climates with more than ten weathers, where the original may have those with the same chance in another order. Head parts whose shapes have a number above 2: reported, the original writes behind its form. An echo without
