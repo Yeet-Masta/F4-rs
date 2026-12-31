@@ -304,7 +304,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 
 ## Questions for the owner
 
-1. Havok: is porting what the game uses, behind a `Physics` trait, fine? Needed before M6.
+1. Havok: is porting what the game uses, behind a `Physics` trait, fine? Needed before M6.2. M6.1 will list what the owner's files use, which shows the size.
 2. Bethesda.net: last and off by default, or drop it?
 3. Will this repository become public? It is private now. The decompilation's CC0 licence covers its contributors' work only.
 4. When an object points straight up or down, the original can turn it to a wrong heading while it converts a rotation to angles. The port does it right. Is that fine, or do you want the bug kept?

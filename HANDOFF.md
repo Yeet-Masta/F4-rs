@@ -1,7 +1,7 @@
 # Handoff: rewrite the Fallout 4 decompilation in Rust
 
-You are taking over a new project: a complete Rust rewrite of the C++ in `f4_decomp`, on nightly Rust.
-**No Rust has been written yet.** This file holds the plan, the rules and the facts you need.
+A complete Rust rewrite of the C++ in `f4_decomp`, on nightly Rust. This file holds the plan, the rules and the facts you need.
+`PROGRESS.md` says how far it is, and `DECISIONS.md` wins where it differs from this file.
 
 Two goals carry equal weight:
 
@@ -14,6 +14,13 @@ Two goals carry equal weight:
 | Porting skill | `https://github.com/Yeet-Masta/cpp-to-rust-skill`, branch `nightly` | `0ee21e15` |
 | Tools that link and compare against the game | `https://github.com/Yeet-Masta/f4_decomp_exe`, branch `clang` | `950ec3f9` |
 
+### What this project does not do
+
+- **It does not compile the C++ into the program, and does not translate it line by line.** The C++ is not portable: each function is its own stand-in with partial types,
+  the data is missing, and calls lack arguments (section 2). It is read to learn what the game does. Then Rust is designed and written for that.
+- **Clang 21 builds nothing that ships.** `xtask class` uses it to read class layouts, and `xtask oracle` to build single functions for tests. One file is built that way today.
+- **The program never calls into `Fallout4.exe`.** Only tests do (section 5, oracle C). What such a call can and cannot prove was measured for Havok and Scaleform, and M6 and M8 are planned around it.
+
 ## Start a session with this prompt
 
 ```text
@@ -22,8 +29,6 @@ Take the next open slice in PROGRESS.md and finish it: read the C++, write clean
 prove it against the C++, update the ledger and PROGRESS.md, commit.
 Stop when the slice meets every point under "Done means". Report what you ran and what you did not test.
 ```
-
-In the first session there is no `PROGRESS.md`; do milestone M0.
 
 ---
 
@@ -206,7 +211,7 @@ Behaviour was not tested. Confirm that a crate matches the C++ before relying on
 | `BSSHA1`, `src/CryptLibrary` | 46+ | `sha1`, `sha2`, `aes`. All three build | Find the cipher mode and padding first |
 | `hkMT19937RandomGenerator` | few | `rand_mt` 6.1. Builds | Compare the first 1,000 outputs. `BSRandom` is separate |
 | `src/crt`, `src/lib/MSVCRT` | 38+ | `std` | |
-| `src/directx` | 64 | `windows` 0.101 (XAudio2). Builds | |
+| `src/directx` | 64 | Our own mixer (M8.4) | Parts of XAudio2 that are linked into the game: mixing between channels, and the base of its sound effects. Read them for how the original mixes |
 | `src/nvapi` | 625 | **Drop** | Optional vendor extras; keep the path without them |
 
 ### Engine code that a crate can replace
@@ -224,9 +229,10 @@ Behaviour was not tested. Confirm that a crate matches the C++ before relying on
 | Text encodings | `encoding_rs` 0.8 |
 | Flags, errors, logging | `bitflags` 2, `thiserror` 2, `tracing` 0.1 |
 | Steam | `steamworks` 0.13. Compiled bindings to Valve's library |
-| Direct3D 11, DXGI, XInput, Win32 | `windows` 0.101 |
+| Direct3D 11 and DXGI | `wgpu` 31 |
+| Win32 windows and XInput | Not chosen yet; must work on Linux. `winit` and `gilrs` are the likely ones |
 | WinHTTP (Bethesda.net) | `ureq` 3.6 with `native-tls`. Its default TLS brings in `aws-lc-sys`, which is C and failed to cross-build |
-| Bink, NvFlex, God Rays DLLs | `libloading` 0.9: load the owner's DLL at run time, and run without it if it is missing |
+| Bink, NvFlex, God Rays DLLs | Run without them. They are Windows libraries; for videos see "Big choices" |
 
 All of the crates marked "builds" plus the engine ones above came to 144 packages for Windows, counting indirect ones. The only one that wraps C or C++ code is `steamworks-sys`.
 
@@ -242,11 +248,12 @@ Each has a default so that work never waits. **Tell the owner which default you 
 
 | Question | Default | Alternative and why it is not the default |
 |---|---|---|
-| **Havok** (29,973 functions; source mentions `hk_2014.1.0-r1`) | Port what the game uses: file loading, animation, behaviour graphs, cloth, collision, solver. Put it behind a `Physics` trait | `rapier3d` 0.36 is fine as a temporary stand-in behind that trait. It cannot read the game's baked collision and would make movement and ragdolls behave differently |
-| **Scaleform** (27,087 functions; runs the `.swf` menus) | A time-boxed experiment at the start of M8: can [Ruffle](https://github.com/ruffle-rs/ruffle) run the game's menus? Use it if every menu works, port otherwise | Ruffle is not on crates.io; pin a git commit. Scaleform's own ActionScript extensions are the risk. **If Ruffle wins, the expat, PCRE and libpng rows above are not needed** |
-| **Renderer** | Direct3D 11 through `windows` | `wgpu` 31. `D3DCompile` appears nowhere in the source, which points to finished shaders loaded from the game's data. `wgpu` would first need them translated |
+| **Havok** (29,973 functions, 18,178 of them reachable; source mentions `hk_2014.1.0-r1`) | Write in Rust what the owner's files and the game use, in the steps of section 7: file loading, animation, behaviour graphs, collision, solver, and cloth last. Put it behind a `Physics` trait | `rapier3d` 0.36 is fine as a temporary stand-in behind that trait. It cannot read the game's baked collision and would make movement and ragdolls behave differently |
+| **Scaleform** (27,087 functions, 18,532 of them reachable; runs the `.swf` menus) | A time-boxed experiment, which needs nothing from M5 to M7 and so can run at any time: can [Ruffle](https://github.com/ruffle-rs/ruffle) run the game's menus? Compare it with the game's own player (oracle C). Use it if every menu works, port otherwise | Ruffle is not on crates.io; pin a git commit. Scaleform's own ActionScript extensions are the risk. **If Ruffle wins, the expat, PCRE and libpng rows above are not needed** |
+| **Renderer** | Decided: `wgpu`, with the game's shaders translated when the program runs (`DECISIONS.md`) | Direct3D 11 would tie the program to Windows |
 | **Umbra** (954 functions, occlusion culling) | Port the reader and query. Until then, draw without culling | No crate found that reads its baked data |
-| **Audio** | XAudio2 through `windows`, behind a trait | `kira` or `cpal` for a Linux version later |
+| **Audio** | `cpal` for output and a mixer of our own, as the program has to run on Linux without Proton. Not tried yet | XAudio2 exists only on Windows |
+| **Compressed sound (`.xwm`) and videos (Bink)** | Open. Find out at the start of M8 whether a Rust decoder reads the owner's `.xwm` files. Without one for Bink, skip videos | The owner's Bink DLL is a Windows library: a Linux program cannot simply load it. The same goes for the NvFlex and God Rays DLLs, which are optional |
 | **Bethesda.net** (`src/bnet`, 6,496 functions) | Last, as Cargo feature `bethesda-net`, off by default. It cannot be tested without the live service | Drop it, if the owner agrees |
 
 Before adding any other crate: check licence, maintenance and `cargo tree`. Run `cargo deny check` in CI.
@@ -256,6 +263,13 @@ Before adding any other crate: check licence, maintenance and `cargo tree`. Run 
 ## 5. Proving that the Rust is right
 
 Every slice needs evidence from the strongest oracle it can use.
+
+| Oracle | Use it for | Do not use it for |
+|---|---|---|
+| **C**, the game's executable in the test process | The main one, from single formulas to a whole physics step or menu | Threads, graphics, sound output, the running game |
+| **B**, the owner's files | Everything that reads files | What the values mean |
+| **A**, the C++ built with Clang | Small functions of numbers, where C is not possible | **Havok, Scaleform, or anything with objects, vtables or data** |
+| **D**, side-by-side play | What only shows in the running game | Proof of single functions |
 
 ### Oracle A: the C++ itself, natively on Linux. No game and no Microsoft tools needed
 
@@ -323,6 +337,9 @@ This was run in debug and release and passes. Swapping `.max(0.0)` for `.abs()` 
 Limits: on Linux the missing arguments of trap 1 are not repaired and class layouts differ from Windows. Use this oracle for functions without an entry in `registers.json`
 that take numbers, strings or simple structs. For the rest, use B or C.
 
+That 99 % of the C++ compiles does not make it usable. In the reachable code for M6, 2,963 of 22,121 functions have calls that lack arguments or go through tables that need repair; in Scaleform,
+2,188 of 18,532. Vtables, type tables and constants are not in the source at all, and two files can name one function differently, so whole subsystems do not link.
+
 ### Oracle B: the owner's game files
 
 Parse **every** archive, plugin record, mesh, script, animation and string table in the owner's `Data` folder. Require: no errors, no unread bytes, and byte-identical output where
@@ -330,9 +347,32 @@ a writer exists. This is the main proof for M2 to M4. Reports may contain names 
 
 ### Oracle C: the original executable
 
-- `f4_decomp_exe/tools/compare_run.py` runs functions from two images with the same made-up memory and compares results. Its technique also gives reference results for one function.
-- A Rust DLL that hooks the running game (`retour`) can record real inputs and outputs of a function into `private/`, to replay as tests. **This is an idea, not something
-  that exists or was tried.** It needs Windows or Proton and the owner's game.
+**C1, in the test process. This exists and is the main oracle** (`f4_oracle::game`). It maps the executable to its own address, gives it stand-ins for what it imports, constructs its globals and
+calls its functions. `WinMain` does not run. So these limits hold for every use:
+
+- **One thread.** `CreateThread` starts nothing. Code that waits for another thread hangs or goes on without its result.
+- **No window, graphics device, sound device or mounted archives.** What needs them must be cut off at a boundary, with `Game::replace`.
+- **Subsystems are not started.** Whoever wants one has to call its start-up function first.
+- **Functions marked `dropped` cannot stand for the behaviour.** The game has their code inlined in the callers, so test the caller.
+- **Maths functions are Rust's**, not those of `msvcr110.dll`: the last bit can differ.
+- **An invented object proves little.** Let the game construct its own objects and give them the owner's files. Do not fill memory by hand to call one method of a large class.
+
+**What was tried for M6 and M8**, on 31 December 2026, on Linux, with a changed copy of the loader. None of it is in the repository yet:
+
+| Trial | Result | What it took |
+|---|---|---|
+| Start Havok (`InitializeHavokSystem`, 0x141dbacf0) | Works | Stand-ins for `GetSystemInfo` and `clock`; `NiStream_RegisterLoader` (0x141bba390) replaced by nothing |
+| A world with a floor and a ball, 120 steps with one thread | The ball falls at 9.81 m/s², lands and rests. Two runs printed the same | `hknpWorld` constructor 0x1414ba770, `createBody` 0x1414bd9d0, `stepCollide` 0x1414bd2b0, `stepSolve` 0x1414bd500 |
+| Start Scaleform (`BSScaleformManager`, 0x140d4d7f0) | Works | `TGetOrCreateStream` (0x141b7ec90) made to fail, as no archives are mounted |
+| Seven of the owner's menus, among them the main menu, HUD and Pip-Boy: read, start, 30 frames | All seven run | `BSScaleformFileOpener::OpenFileEx` (0x142114720) replaced by one that reads the archive; about 30 ordinary C functions |
+
+**Not tried:** Havok's `.hkx` files, animation, behaviour graphs, characters, ragdolls and cloth; Havok with several threads, as the game may use it; menus with the game behind them, their input,
+and what they draw; sound. Nor was any result compared with the running game. The first step of M6 and of M8 is to settle these before anything is ported.
+
+`f4_decomp_exe/tools/compare_run.py` runs functions from two images with the same made-up memory. It can test about half of all functions, and its own notes call it a help and no proof.
+
+**C2, recording from the running game.** A DLL that hooks the game under Proton could record real inputs and outputs into `private/`, to replay as tests. **This does not exist and was not tried.**
+Build it only if a step of M6 to M8 needs what C1 cannot give, such as threads or a real character in a real cell.
 
 ### Oracle D: side-by-side play
 
@@ -342,6 +382,9 @@ For M7 onwards: the same save, place and actions in the original and in the Rust
 
 1,812 files were built with `/fp:fast`, and `sin`, `pow` and so on come from Microsoft's library. Demand bit-exact results for integers, parsing, and plain float code that matches anyway.
 Otherwise state a tolerance and a reason in the test. Anything that feeds a save, a random roll or a script comparison needs the tighter check.
+
+**Physics:** small differences grow with each step. Compare one step from the same state, for many states, and not the end of a long fall. For long runs compare what matters: where things come to
+rest, that nothing sinks in, that energy does not grow.
 
 ---
 
@@ -390,7 +433,7 @@ Nightly is the project's compiler, but each `#![feature]` still needs a reason a
 | `f4-formats` | Pure parsers: archives, plugins, meshes, scripts, Havok files, strings, saves | `bsresource`, `shared/fileio`, loaders everywhere |
 | `f4-forms` | Form types and stores | `shared/tesforms`, `shared/formcomponents` |
 | `f4-scene` | Scene graph, controllers, particles | `gamebryo`, `bsmain` |
-| `f4-render` | Direct3D 11, materials, passes, visibility | `bsgraphics`, `bsshader`, `Umbra` |
+| `f4-render` | `wgpu`, materials, passes, visibility | `bsgraphics`, `bsshader`, `Umbra` |
 | `f4-script` | Papyrus virtual machine | `bsscript` |
 | `f4-animation` | Skeletons, behaviour graphs, face animation | `bsanimation`, `Havok/animation`, `Havok/behavior`, `facegen` |
 | `f4-physics` | Collision, solver, characters, cloth | `bshavok`, `Havok/physics`, `Havok/geometry`, `Havok/cloth` |
@@ -449,13 +492,42 @@ Each ends with something that runs. Sizes are functions with hand-written logic,
 | **M3** | `f4-forms` | All records load; load order and overrides checked against the game | `tesforms` 11,052, `formcomponents` 961 |
 | **M4** | Window, `f4-scene`, `f4-render`. Tool `f4 view <cell>` | An interior and an exterior cell look right next to the original | `bsshader` 2,831, `bsgraphics` 982, `bsmain` 2,016, `Umbra` 737, rest of `gamebryo` |
 | **M5** | `f4-script` | Compiled scripts of the game run in a test host with stubbed bindings | `bsscript` 1,857 |
-| **M6** | `f4-animation`, `f4-physics` | A character stands, walks, falls and ragdolls in a cell | `Havok` 15,578, `bshavok` 1,248, `bsanimation` 1,118 |
+| **M6** | `f4-animation`, `f4-physics`, in the steps below | A character stands, walks, falls and ragdolls in a cell | `Havok` 15,578, `bshavok` 1,248, `bsanimation` 1,118 |
 | **M7** | `f4-world`, `f4-navigation`, `f4-ai` | Walk across the map; people follow their daily packages and fight | `game/ai` 23,206, `bspathfinding` 2,514, `shared/ai` 2,956 |
-| **M8** | `f4-ui`, `f4-audio`. Ruffle experiment first | Main menu, HUD, Pip-Boy, sound and videos | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
+| **M8** | `f4-ui`, `f4-audio`, in the steps below | Main menu, HUD, Pip-Boy and sound; videos if a decoder is found | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
 | **M9** | `f4-gameplay`, `f4-save` | Start a new game, finish the first quests, load a save made by the original | `script` 5,079, `magic` 931, `savegame` 507 |
 | **M10** | Everything still `todo`, performance, Bethesda.net decision | No `todo` left in the ledger; long play sessions without a crash; frame time no worse than the original | |
 
-M2 can be split between people or agents by format, and M5 does not need M4. Do not start M6 before the owner has confirmed the Havok default.
+M2 can be split between people or agents by format, and M5 does not need M4. Do not port Havok (M6.2 on) before the owner has confirmed the default; M6.0 and M6.1 port nothing and give the facts for that choice.
+
+### M6 in steps
+
+Reachable code: 22,121 functions, 6.7 MB of machine code. That is too much to port by folder, so each step starts from what the owner's files use.
+
+| Step | Build | Proof | Go on when |
+|---|---|---|---|
+| **M6.0** | Havok in `f4-oracle`: the trial of section 5 as ignored tests, then an `.hkx` file, one sampled animation and one behaviour graph | C1 | Each of the three works, or `DECISIONS.md` says which needs C2 |
+| **M6.1** | Reader for `.hkx` and for Havok data in meshes. A list of every Havok class in the owner's files, with counts | B: no unread bytes | The list is there. Classes that are not on it and that the game does not make itself are out of scope |
+| **M6.2** | Skeletons and compressed animations | C1: the same pose for each bone, for every animation | A character plays an animation in `f4 view` |
+| **M6.3** | Shapes and queries: rays, sweeps, closest points | C1: the same hits for random queries against the owner's shapes | |
+| **M6.4** | Bodies, constraints and solver, with one thread | C1: single steps from the same state | Objects fall and rest in a cell |
+| **M6.5** | Behaviour graphs, only the nodes on the list | C1 if M6.0 got one to run, otherwise C2: the same states and events for the same input | A character walks |
+| **M6.6** | Character controller and ragdolls | C1 or C2, then D | M6 is finished |
+| **M6.7** | Cloth. Nothing waits for it, so it may move to M10 | C1 or D | |
+
+Until M6.4, `rapier3d` behind the `Physics` trait may stand in, so that M7 can begin. It never counts as `ported` in the ledger.
+
+### M8 in steps
+
+| Step | Build | Proof | Go on when |
+|---|---|---|---|
+| **M8.0** | Scaleform in `f4-oracle`: the trial of section 5 as ignored tests, then read variables and the tree of shown objects, call functions, send input | C1, for every `.swf` that the game opens | Both players can be asked the same questions |
+| **M8.1** | The Ruffle experiment, with a time limit set by the owner beforehand: the same movies, frames and input in both | C1: the same variables, objects and calls to the game | The owner has chosen Ruffle or a port, from a list of menus that work and that do not |
+| **M8.2** | Ruffle with Scaleform's extensions, or a player of our own with only the ActionScript classes that the menus use | As M8.1. Pictures: D, as the game's own drawing needs a device | Main menu |
+| **M8.3** | The game's side of the menus (`game/interface`), one menu at a time. Menus that show actors, items or quests come after what they show (M7, M9) | Calls and values as in the game, then D | HUD and Pip-Boy |
+| **M8.4** | Sound: decoders, then mixer, then the rules for what plays when | Decoders: B, and a second decoder. Rules and volumes: C1. The mix itself: D, by ear | Sound in a cell |
+
+M8.0 and M8.1 need nothing from M5 to M7. Do them early: the answer decides whether 18,532 functions have to be ported.
 The owner's game files are needed from M2 on. Ask for the path once, early.
 
 ---
@@ -495,8 +567,8 @@ A slice is one original file or one tight group of classes, small enough to fini
 **Checked, on Linux:** the source, the skill and the linking tools read at the commits above (the tools were not run); all counts taken from the source and `build/units`; the pinned nightly installs; the crates marked "builds" pass
 `cargo check` for Windows; the section 5 test passes in debug and release and catches a planted error.
 
-**Not checked:** anything that needs the game, its files or its executable; linking or running a Windows program; hooking the real game; Ruffle with the game's menus; whether crates
-behave like the code they replace; speed.
+**Not checked then:** anything that needs the game, its files or its executable; linking or running a Windows program; hooking the real game; Ruffle with the game's menus; whether crates
+behave like the code they replace; speed. Since then the executable and the files are in use as oracles; section 5 says what was tried for M6 and M8. Hooking and Ruffle are still untried.
 
 **Ask the owner early:** the path to their game files (1.10.163), the Havok and Bethesda.net defaults, and whether the Rust repository will be public. The decompilation's CC0 licence
 covers its contributors' work only, not the game or the bundled commercial libraries.

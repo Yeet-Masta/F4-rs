@@ -4,7 +4,7 @@ What a later session needs to know and cannot see from the code. Newest last.
 
 ## Defaults from HANDOFF.md, section 4
 
-None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or Ruffle (M8), Umbra (M4), audio (M8), Bethesda.net (M10).
+None has been reached yet. Tell the owner when one is: Havok (M6.2), Scaleform or Ruffle (M8.1), Umbra (M4), audio and videos (M8.4), Bethesda.net (M10).
 
 **Linux** (the owner, 30 December 2026): the game should run on Linux without Proton in the end. So no code outside `f4-platform`, `f4-render` and `f4-audio` may need Windows, which holds so far: all tests run on
 Linux. The owner also asked about Bevy; advice was against it, as its scene, entities and assets would replace what is ported here.
@@ -193,6 +193,17 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **The size of ground is fixed**: the game has a setting for it (`fLandTextureTilingMult`), which nobody needs to change.
 - **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes with the window. `f4 view` shows noon in the first weather of the climate.
 - **The sun is all there in the moment in which it starts to appear** (`Sky::visible_sun`), as in the game, whose comparisons leave out this moment.
+
+## Plan for M6 and M8, 31 December 2026
+
+A reader pointed out that the C++ is not portable and that calls into the executable would not carry M6 and M8. HANDOFF.md now says what is and is not done with both (its start, section 5 and section 7).
+
+- **The first point is right**, and nothing may rest on building the C++ for these two. The oracle of built C++ is for small functions of numbers only.
+- **The second was tried.** The game's own Havok and Scaleform start in the test process and do real work there: a ball falls onto a floor, and seven menus run. The old plan had not tried this, and some of it stays open:
+  animation, behaviour graphs, characters, cloth, threads, drawing and sound.
+- **M6 and M8 are split into steps.** The first of each brings the engine into `f4-oracle` and ports nothing.
+- **Audio is no longer planned with XAudio2**, and Bink's DLL no longer as the way to videos: neither fits a Linux program without Proton.
+- The code of the trial is in `private/tools/engines`: `trial.rs` and a patch for `imports.rs`. It is a sketch, not to be taken over as it is.
 
 ## Corrections to HANDOFF.md
 

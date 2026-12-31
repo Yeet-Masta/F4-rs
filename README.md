@@ -4,6 +4,8 @@ A Rust rewrite of the Fallout 4 (PC, version 1.10.163) decompilation in [`f4_dec
 
 The goal is a program that runs the game without any C++ being compiled or linked. The Rust is written to read as if a person designed it: the behaviour of the original is carried over, but not its decompiled shape.
 
+The decompiled C++ is not portable code, and it is not compiled into the program or translated line by line. It is read to learn what the game does, and the Rust is written from that. Clang and the original `Fallout4.exe` are used only by tools and tests; the finished program calls neither.
+
 > This is an unofficial fan project. It is not affiliated with or endorsed by Bethesda Game Studios or ZeniMax. Fallout is a trademark of its owners.
 
 ## Status
