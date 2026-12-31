@@ -445,7 +445,7 @@ impl Behavior {
 
 impl SpecialPackages {
     /// Takes what a field says if it is about these.
-    fn read(&mut self, field: &mut Field<'_>) {
+    pub(crate) fn read(&mut self, field: &mut Field<'_>) {
         let list = match &field.tag.0 {
             b"DPLT" => return self.default = field.link(),
             b"SPOR" => &mut self.spectator,

@@ -3,9 +3,10 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    FormType, Link,
     answer::{Answer, Place},
     keyword::Keyword,
+    quest::Quest,
     record::Field,
 };
 
@@ -13,7 +14,7 @@ use crate::{
 #[derive(Clone, Debug, PartialEq)]
 pub struct DialogueBranch {
     /// The quest that it belongs to.
-    pub quest: Option<Link<Any>>,
+    pub quest: Option<Link<Quest>>,
     /// What is said first.
     pub first_topic: Option<Link<Topic>>,
     /// Bits that say how it begins.
@@ -48,7 +49,7 @@ pub struct Topic {
     /// What the player reads.
     pub title: Option<String>,
     /// The quest that it belongs to.
-    pub quest: Option<Link<Any>>,
+    pub quest: Option<Link<Quest>>,
     /// The part of a conversation that it belongs to.
     pub branch: Option<Link<DialogueBranch>>,
     /// Bits that say how it is used.

@@ -5,6 +5,7 @@
 pub mod acoustics;
 pub mod activator;
 pub mod actor_value;
+pub mod alias;
 pub mod answer;
 pub mod body;
 pub mod camera;
@@ -47,6 +48,7 @@ pub mod perk;
 pub mod person;
 pub mod physics;
 pub mod projectile;
+pub mod quest;
 pub mod race;
 pub mod record;
 pub mod region;

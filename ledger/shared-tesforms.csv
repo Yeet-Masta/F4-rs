@@ -268,9 +268,9 @@ address,status,rust_path,note
 0x1402abbf0,dropped,,nothing in the executable refers to it
 0x1402abc20,todo,,
 0x1402abc50,dropped,,nothing in the executable refers to it
-0x1402abc80,todo,,
+0x1402abc80,ported,f4_forms::alias::Alias,
 0x1402abcb0,dropped,,nothing in the executable refers to it
-0x1402abd00,todo,,
+0x1402abd00,ported,f4_forms::alias::Alias,
 0x1402abd90,todo,,
 0x1402ac0e0,dropped,,nothing in the executable refers to it
 0x1402ac170,todo,,
@@ -16911,10 +16911,10 @@ address,status,rust_path,note
 0x14056a660,dropped,,nothing in the executable refers to it
 0x14056a690,todo,,
 0x14056a6c0,dropped,,nothing in the executable refers to it
-0x14056a790,todo,,
+0x14056a790,ported,f4_forms::alias::Alias,
 0x14056a870,dropped,,nothing in the executable refers to it
 0x14056a950,todo,,
-0x14056aa90,todo,,
+0x14056aa90,ported,f4_forms::alias::Alias,
 0x14056aec0,todo,,
 0x14056aff0,todo,,
 0x14056b090,todo,,
@@ -17291,12 +17291,12 @@ address,status,rust_path,note
 0x140577270,dropped,,nothing in the executable refers to it
 0x1405772b0,todo,,
 0x1405772f0,todo,,
-0x140577330,todo,,
+0x140577330,ported,f4_forms::quest::Objective,
 0x140577380,todo,,
-0x1405773b0,todo,,
+0x1405773b0,ported,f4_forms::quest::Objective,
 0x140577410,todo,,
-0x140577480,todo,,
-0x140577550,todo,,
+0x140577480,ported,f4_forms::quest::Objective,
+0x140577550,ported,f4_forms::quest::Objective,
 0x140577650,dropped,,nothing in the executable refers to it
 0x140577760,todo,,
 0x140577840,todo,,
@@ -17368,21 +17368,21 @@ address,status,rust_path,note
 0x140579e80,dropped,,nothing in the executable refers to it
 0x140579eb0,todo,,
 0x140579ee0,dropped,,nothing in the executable refers to it
-0x140579f40,todo,,
+0x140579f40,ported,f4_forms::alias::Alias,
 0x140579fb0,dropped,,nothing in the executable refers to it
 0x14057a030,todo,,
 0x14057aaf0,todo,,
 0x14057b100,todo,,
 0x14057b600,todo,,
 0x14057b8d0,todo,,
-0x14057b9d0,todo,,
+0x14057b9d0,ported,f4_forms::alias::Alias,
 0x14057d2f0,todo,,
-0x14057e010,todo,,
-0x14057e080,todo,,
+0x14057e010,ported,f4_forms::alias::AliasGifts,
+0x14057e080,ported,f4_forms::alias::AliasGifts,
 0x14057e0f0,todo,,
 0x14057e210,todo,,
-0x14057e260,todo,,
-0x14057e4a0,todo,,
+0x14057e260,ported,f4_forms::alias::AliasGifts,
+0x14057e4a0,ported,f4_forms::alias::AliasGifts,
 0x14057e720,dropped,,nothing in the executable refers to it
 0x14057e750,dropped,,nothing in the executable refers to it
 0x14057e780,dropped,,nothing in the executable refers to it
@@ -19378,14 +19378,14 @@ address,status,rust_path,note
 0x1405d4190,todo,,
 0x1405d41c0,todo,,
 0x1405d41f0,dropped,,nothing in the executable refers to it
-0x1405d4250,todo,,
+0x1405d4250,ported,f4_forms::quest::Quest,
 0x1405d4500,todo,,
-0x1405d4860,todo,,
-0x1405d48b0,todo,,
+0x1405d4860,ported,f4_forms::quest::Quest,
+0x1405d48b0,ported,f4_forms::quest::Quest,
 0x1405d4a70,todo,,
 0x1405d4b30,todo,,
-0x1405d4b60,todo,,
-0x1405d5560,todo,,
+0x1405d4b60,ported,f4_forms::quest::Quest,
+0x1405d5560,ported,f4_forms::quest::Quest,
 0x1405d5760,todo,,
 0x1405d5770,todo,,
 0x1405d57f0,todo,,
@@ -19525,10 +19525,10 @@ address,status,rust_path,note
 0x1405e0280,todo,,
 0x1405e0540,dropped,,nothing in the executable refers to it
 0x1405e05a0,dropped,,nothing in the executable refers to it
-0x1405e0600,todo,,
+0x1405e0600,ported,f4_forms::quest::Quest,
 0x1405e0740,todo,,
 0x1405e07d0,todo,,
-0x1405e0850,todo,,
+0x1405e0850,ported,f4_forms::quest::Objective,
 0x1405e0950,todo,,
 0x1405e2ab0,todo,,
 0x1405e2af0,todo,,
@@ -20154,19 +20154,19 @@ address,status,rust_path,note
 0x1405f88e0,dropped,,nothing in the executable refers to it
 0x1405f8d70,dropped,,nothing in the executable refers to it
 0x1405f8dc0,dropped,,nothing in the executable refers to it
-0x1405f8e10,todo,,
+0x1405f8e10,ported,f4_forms::quest::Stage,
 0x1405f8e40,todo,,
-0x1405f8e90,todo,,
+0x1405f8e90,ported,f4_forms::quest::Stage,
 0x1405f8ef0,todo,,
 0x1405f8f10,todo,,
-0x1405f8f80,todo,,
+0x1405f8f80,ported,f4_forms::quest::Stage,
 0x1405f9010,todo,,
 0x1405f9050,dropped,,nothing in the executable refers to it
 0x1405f9070,todo,,
 0x1405f90b0,todo,,
-0x1405f91b0,todo,,
-0x1405f9210,todo,,
-0x1405f92b0,todo,,
+0x1405f91b0,ported,f4_forms::quest::StageEntry,
+0x1405f9210,ported,f4_forms::quest::StageEntry,
+0x1405f92b0,ported,f4_forms::quest::StageEntry,
 0x1405f92c0,dropped,,nothing in the executable refers to it
 0x1405f9360,dropped,,nothing in the executable refers to it
 0x1405f93b0,todo,,
@@ -20215,9 +20215,9 @@ address,status,rust_path,note
 0x1405faad0,todo,,
 0x1405fabe0,dropped,,nothing in the executable refers to it
 0x1405fac30,todo,,
-0x1405fad30,todo,,
+0x1405fad30,ported,f4_forms::quest::Target,
 0x1405fad80,todo,,
-0x1405fae00,todo,,
+0x1405fae00,ported,f4_forms::quest::Target,
 0x1405fae70,todo,,
 0x1405faf00,dropped,,nothing in the executable refers to it
 0x1405faf50,todo,,
@@ -20245,7 +20245,7 @@ address,status,rust_path,note
 0x1405fc5e0,dropped,,nothing in the executable refers to it
 0x1405fc680,dropped,,nothing in the executable refers to it
 0x1405fc6f0,dropped,,nothing in the executable refers to it
-0x1405fc740,todo,,
+0x1405fc740,ported,f4_forms::quest::Target,
 0x1405fc850,dropped,,nothing in the executable refers to it
 0x1405fc8d0,todo,,
 0x1405fc900,dropped,,nothing in the executable refers to it

@@ -51,6 +51,7 @@ use f4_forms::{
     person::Person,
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
+    quest::Quest,
     race::Race,
     record::Texts,
     region::Region,
@@ -146,6 +147,7 @@ fn check_all(forms: &Forms, last: &Last) {
         Topic
         Answer
         Scene
+        Quest
 
         World
 

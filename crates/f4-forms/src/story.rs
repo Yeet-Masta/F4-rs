@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, condition::CountedConditions, record::Field};
+use crate::{Any, FormType, Link, condition::CountedConditions, quest::Quest, record::Field};
 
 /// What all nodes have.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -85,7 +85,7 @@ pub struct StoryQuests {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct StoryQuest {
     /// The quest.
-    pub quest: Option<Link<Any>>,
+    pub quest: Option<Link<Quest>>,
     /// Bits for this quest.
     pub flags: Option<u32>,
     /// After how many hours it can begin again.

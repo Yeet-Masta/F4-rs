@@ -7,6 +7,7 @@ use crate::{
     condition::{Conditions, CountedConditions},
     dialogue::Topic,
     keyword::{Keyword, Keywords},
+    quest::Quest,
     record::Field,
     sound::{Sound, SoundOutput},
 };
@@ -20,7 +21,7 @@ const NO_STAGE: u16 = u16::MAX;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
     /// The quest that it belongs to.
-    pub quest: Option<Link<Any>>,
+    pub quest: Option<Link<Quest>>,
     /// The scene that it takes phases and actions from.
     pub template: Option<Link<Scene>>,
     /// Bits that say how it goes.

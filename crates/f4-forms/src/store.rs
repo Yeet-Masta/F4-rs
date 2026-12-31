@@ -49,6 +49,7 @@ use crate::{
     person::Person,
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
+    quest::Quest,
     race::Race,
     record::{Field, Origin, Texts},
     region::Region,
@@ -447,6 +448,8 @@ forms! {
     worlds: World;
     /// What people can talk about.
     topics: Topic;
+    /// Stories.
+    quests: Quest;
     /// What people say about topics.
     answers: Answer;
     /// What people do and say together.
