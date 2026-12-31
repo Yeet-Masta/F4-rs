@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, and 11 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: what all forms share, then the records of each type of form. What is left of `bsresource`, `fileio` and `bssystem` (caches, reading in the background) comes when something needs it.
+**M3**: actor values, conditions and scripts' properties, which many forms have, then the records of the other types. What is left of `bsresource`, `fileio` and `bssystem` (caches, reading in the background) comes when something needs it.
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
@@ -68,8 +68,13 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `files`: 502,020 files of the owner's archives are found; for 1,880 that add-ons replace, the contents are the last add-on's. Which copy wins, and loose files, are tested with small made-up archives.
   Tests caught 7 of 7 planted errors.
 
+- `store`: settings (`GMST`) and `GLOB`, `KYWD`, `LCRT`, `AACT`, `AORU`, `FLST`, `OTFT`, `RELA`, `TRNS`, `VTYP`. All 11,037 forms of these ten types load from the owner's seven plugins, with no field unread,
+  and are those of the last plugin that has them. For seven of the types the values are equal to what the game's own `Load` makes of the same records and changed ones, 22,633 in all. Of 13 planted
+  errors the tests at first missed five; they catch all of them now.
+
 ## Not tested
 
+- Against the game: what `KYWD`, `LCRT`, `AACT` and `GMST` mean, as the game keeps that outside the form. Resolving links and replacing forms are not compared with the game either.
 - Load order and file lookup against a running game, or with the owner's mods: there are none.
 
 - CI on GitHub. The same commands pass here with Clang 21.1.8.

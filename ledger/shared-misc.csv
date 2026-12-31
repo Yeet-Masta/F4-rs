@@ -1808,12 +1808,12 @@ address,status,rust_path,note
 0x1401b2f10,todo,,
 0x1401b2f70,todo,,
 0x1401b3030,todo,,
-0x1401b30b0,todo,,
+0x1401b30b0,ported,f4_forms::record::Field::translated,
 0x1401b3370,todo,,
-0x1401b3380,todo,,
+0x1401b3380,ported,f4_forms::record::Field::description,
 0x1401b3400,todo,,
 0x1401b3520,todo,,
-0x1401b37a0,todo,,
+0x1401b37a0,ported,f4_forms::record::Field::speech,
 0x1401b3880,todo,,
 0x1401b38d0,dropped,,nothing in the executable refers to it
 0x1401b3930,todo,,
@@ -4943,12 +4943,12 @@ address,status,rust_path,note
 0x1402548b0,dropped,,nothing in the executable refers to it
 0x140254920,dropped,,nothing in the executable refers to it
 0x140254ba0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
-0x140254bb0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
+0x140254bb0,ported,f4_forms::setting::GameSettings::read,
 0x140254bd0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140254bf0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
-0x140254c10,todo,,
+0x140254c10,ported,f4_forms::setting::GameSettings::read,
 0x140254d50,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
-0x140254d60,todo,,
+0x140254d60,ported,f4_forms::setting::GameSettings::read,
 0x140254ea0,dropped,,nothing in the executable refers to it
 0x140254f30,dropped,,nothing in the executable refers to it
 0x140254f50,todo,,

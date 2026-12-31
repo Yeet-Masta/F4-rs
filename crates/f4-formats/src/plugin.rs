@@ -181,6 +181,11 @@ impl Header {
 }
 
 impl<'a> Record<'a> {
+    /// A record without flags. `data` has its fields.
+    pub fn new(tag: Tag, id: u32, version: u16, data: &'a [u8]) -> Self {
+        Self { tag, flags: 0, id, version, data }
+    }
+
     /// The fields' bytes, unpacked if they were compressed. Give them to [`Fields::new`].
     pub fn data(&self) -> Result<Cow<'a, [u8]>> {
         if self.flags & Self::COMPRESSED == 0 || self.data.is_empty() {

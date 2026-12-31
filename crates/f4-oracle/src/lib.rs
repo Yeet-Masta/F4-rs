@@ -14,5 +14,6 @@ pub mod data;
 pub mod game;
 mod imports;
 pub mod numbers;
+pub mod records;
 pub mod settings;
 pub mod stand_ins;

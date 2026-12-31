@@ -1,0 +1,372 @@
+//! All forms of the running game.
+
+use std::collections::HashMap;
+
+use f4_core::name::Name;
+use f4_formats::{
+    Result,
+    plugin::{self, Fields, GroupKind, Item, Items, Record, Tag},
+};
+
+use crate::{
+    Form, FormId, FormType, Link,
+    global::Global,
+    keyword::{Action, AttractionRule, Keyword, LocationRefType},
+    list::{FormList, Outfit},
+    load_order::Plugin,
+    record::{Field, Origin, Texts},
+    relationship::Relationship,
+    setting::{self, GameSettings},
+    transform::Transform,
+    voice::VoiceType,
+};
+
+/// The flag of a record that only changes a part of a form.
+const PARTIAL: u32 = 0x4000;
+
+/// All forms of one type, in the order in which plugins added them.
+#[derive(Clone, Debug)]
+pub struct Table<T> {
+    forms: Vec<Form<T>>,
+    places: HashMap<FormId, usize>,
+}
+
+impl<T> Default for Table<T> {
+    fn default() -> Self {
+        Self { forms: Vec::new(), places: HashMap::new() }
+    }
+}
+
+impl<T> Table<T> {
+    /// The form with this number.
+    pub fn get(&self, id: FormId) -> Option<&Form<T>> {
+        self.places.get(&id).map(|&place| &self.forms[place])
+    }
+
+    /// All forms.
+    pub fn iter(&self) -> std::slice::Iter<'_, Form<T>> {
+        self.forms.iter()
+    }
+
+    /// How many forms there are.
+    pub fn len(&self) -> usize {
+        self.forms.len()
+    }
+
+    /// Whether there are no forms.
+    pub fn is_empty(&self) -> bool {
+        self.forms.is_empty()
+    }
+
+    /// Adds a form. If there is one with its number, it takes the other's place.
+    fn add(&mut self, form: Form<T>) {
+        let place = *self.places.entry(form.id).or_insert(self.forms.len());
+        match self.forms.get_mut(place) {
+            // What a plugin takes out of the game stays as it was for those that still use it.
+            Some(old) if form.is_deleted() => old.flags = form.flags,
+            Some(old) => *old = form,
+            None => self.forms.push(form),
+        }
+    }
+}
+
+impl<'a, T> IntoIterator for &'a Table<T> {
+    type Item = &'a Form<T>;
+    type IntoIter = std::slice::Iter<'a, Form<T>>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+
+/// Something in a plugin that the game ignores.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Problem {
+    /// The type of the record.
+    pub record: Tag,
+    /// The form.
+    pub id: FormId,
+    /// What is wrong.
+    pub kind: ProblemKind,
+}
+
+/// What is wrong with a record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProblemKind {
+    /// Nothing knows this field, or it is longer than it should be.
+    Unread(Tag),
+    /// There is a form of another type with the same number.
+    OtherType(Tag),
+    /// It changes a part of a form that does not exist, or has no parts.
+    NoWhole,
+}
+
+/// A type of form that [`Forms`] has a table of.
+pub trait Stored: FormType {
+    /// The table of this type.
+    fn table(forms: &Forms) -> &Table<Self>;
+}
+
+macro_rules! forms {
+    ($($(#[$doc:meta])* $table:ident: $type:ty;)*) => {
+        /// All forms of the running game.
+        #[derive(Debug, Default)]
+        pub struct Forms {
+            $($(#[$doc])* pub $table: Table<$type>,)*
+            /// The settings that plugins change.
+            pub settings: GameSettings,
+            /// What the game ignores in the plugins.
+            pub problems: Vec<Problem>,
+            types: HashMap<FormId, Tag>,
+            names: HashMap<Name, FormId>,
+        }
+
+        impl Forms {
+            /// Whether there is a table for this type of record.
+            pub fn has_type(tag: Tag) -> bool {
+                tag == setting::TAG $(|| tag == <$type>::TAG)*
+            }
+
+            fn read_record(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<()> {
+                match record.tag {
+                    setting::TAG => self.read_setting(record, origin),
+                    $(<$type>::TAG => {
+                        if let Some(form) = self.read_form(record, origin)? {
+                            self.$table.add(form);
+                        }
+                        Ok(())
+                    })*
+                    _ => Ok(()),
+                }
+            }
+        }
+
+        $(impl Stored for $type {
+            fn table(forms: &Forms) -> &Table<Self> {
+                &forms.$table
+            }
+        })*
+    };
+}
+forms! {
+    /// What people do with an object.
+    actions: Action;
+    /// How people are drawn to objects.
+    attraction_rules: AttractionRule;
+    /// Numbers that scripts and conditions share.
+    globals: Global;
+    /// Labels.
+    keywords: Keyword;
+    /// Lists of forms.
+    lists: FormList;
+    /// What objects and people are for places.
+    location_ref_types: LocationRefType;
+    /// What people wear.
+    outfits: Outfit;
+    /// What people are to each other.
+    relationships: Relationship;
+    /// How menus show objects.
+    transforms: Transform;
+    /// Voices of actors.
+    voices: VoiceType;
+}
+
+impl Forms {
+    /// Adds the forms of a plugin, and replaces those of earlier ones that it changes.
+    ///
+    /// Plugins must be loaded in [their order](crate::load_order::LoadOrder::plugins).
+    pub fn load(&mut self, plugin: &Plugin, data: &[u8], texts: Option<&Texts>) -> Result<()> {
+        let (_, items) = plugin::read(data)?;
+        self.read_items(items, Origin { plugin, texts })
+    }
+
+    fn read_items(&mut self, items: Items<'_>, origin: Origin<'_>) -> Result<()> {
+        for item in items {
+            match item? {
+                Item::Record(record) if record.flags & Record::IGNORED != 0 => {}
+                Item::Record(record) => self.read_record(&record, origin)?,
+                Item::Group(group) => {
+                    if !matches!(group.kind, GroupKind::Type(tag) if !Self::has_type(tag)) {
+                        self.read_items(group.items, origin)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn read_setting(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<()> {
+        let data = record.data()?;
+        let mut fields = Fields::new(&data);
+        // The name must be the first field.
+        let Some(name) = fields.next().transpose()?.filter(|field| field.tag == Tag(*b"EDID")) else { return Ok(()) };
+        let name = Name::new(&Field::new(name.tag, name.data, record.version, origin).text());
+        if let Some(field) = fields.next().transpose()? {
+            self.settings.read(name, &mut Field::new(field.tag, field.data, record.version, origin));
+        }
+        Ok(())
+    }
+
+    fn read_form<T: FormType>(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<Option<Form<T>>> {
+        let id = origin.plugin.form_id(record.id);
+        let problem = |kind| Problem { record: record.tag, id, kind };
+        let old = self.types.get(&id);
+        if record.flags & PARTIAL != 0 {
+            self.problems.push(problem(ProblemKind::NoWhole));
+            return Ok(None);
+        }
+        if let Some(&old) = old.filter(|&&old| old != T::TAG) {
+            self.problems.push(problem(ProblemKind::OtherType(old)));
+            return Ok(None);
+        }
+
+        let (form, unread) = Form::read(record, origin)?;
+        self.problems.extend(unread.into_iter().map(|tag| problem(ProblemKind::Unread(tag))));
+        self.types.insert(id, T::TAG);
+        if let Some(name) = form.name {
+            self.names.insert(name, id);
+        }
+        Ok(Some(form))
+    }
+
+    /// The form that a link means, if it exists and has the right type.
+    pub fn get<T: Stored>(&self, link: Link<T>) -> Option<&Form<T>> {
+        T::table(self).get(link.id)
+    }
+
+    /// The type of the form with this number.
+    pub fn type_of(&self, id: FormId) -> Option<Tag> {
+        self.types.get(&id).copied()
+    }
+
+    /// The number of the form with this name.
+    pub fn named(&self, name: Name) -> Option<FormId> {
+        self.names.get(&name).copied()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::SystemTime;
+
+    use f4_core::settings::settings;
+    use f4_formats::plugin::Header;
+
+    use super::*;
+    use crate::load_order::{Found, LoadOrder};
+
+    settings! {
+        struct Group {
+            on: bool = Game("bOn", true),
+            count: i32 = Game("iCount", 1),
+            size: f32 = Game("fSize", 1.0),
+            other: f32 = Game("fOther", 7.0),
+        }
+    }
+
+    /// A record of a plugin.
+    fn record(tag: &str, id: u32, flags: u32, fields: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut data = Vec::new();
+        for (tag, contents) in fields {
+            data.extend(tag.as_bytes());
+            data.extend((contents.len() as u16).to_le_bytes());
+            data.extend(*contents);
+        }
+        let head = [data.len() as u32, flags, id, 0, 131].map(u32::to_le_bytes);
+        [tag.as_bytes(), head.as_flattened(), &data].concat()
+    }
+
+    /// The forms of `first.esm` and of `second.esm`, which builds on it.
+    fn load(first: &[Vec<u8>], second: &[Vec<u8>]) -> Forms {
+        let found = |name: &str, masters: &[&str]| Found {
+            name: name.into(),
+            written: SystemTime::UNIX_EPOCH,
+            header: Header {
+                version: 1.0,
+                masters: masters.iter().map(|&name| name.to_owned()).collect(),
+                ..Header::default()
+            },
+        };
+        let found = vec![found("second.esm", &["first.esm"]), found("first.esm", &[])];
+        let order = LoadOrder::new(found, &[], "*second.esm\n*first.esm").unwrap();
+        let mut forms = Forms::default();
+        for (plugin, records) in order.plugins().iter().zip([first, second]) {
+            let header = record("TES4", 0, 0, &[("HEDR", &[0; 12])]);
+            forms.load(plugin, &[header, records.concat()].concat(), None).unwrap();
+        }
+        forms
+    }
+
+    #[test]
+    fn later_plugins_replace_forms() {
+        let list = |id, items: &[u32]| {
+            let items: Vec<_> = items.iter().map(|item| item.to_le_bytes()).collect();
+            let items: Vec<_> = items.iter().map(|item| ("LNAM", &item[..])).collect();
+            record("FLST", id, 0, &[&[("EDID", &b"list\0"[..])], &items[..]].concat())
+        };
+        let first = [list(0x800, &[0x801, 0x14, 0]), list(0x801, &[]), list(0x802, &[0x801])];
+        let second = [
+            list(0x0100_0800, &[0x0000_0801, 0x0100_0800]),
+            list(0x800, &[0x0100_0800]),
+            record("FLST", 0x802, Form::<FormList>::DELETED, &[]),
+        ];
+        let forms = load(&first, &second);
+        let ids = |table: &Table<FormList>| table.iter().map(|form| form.id.0).collect::<Vec<_>>();
+        assert_eq!(ids(&forms.lists), [0x800, 0x801, 0x802, 0x0100_0800]);
+        let items = |id| forms.lists.get(FormId(id)).unwrap().data.forms.iter().map(|form| form.map(|form| form.id.0));
+        assert_eq!(items(0x800).collect::<Vec<_>>(), [Some(0x0100_0800)]);
+        assert_eq!(items(0x0100_0800).collect::<Vec<_>>(), [Some(0x801), Some(0x0100_0800)]);
+        assert_eq!(items(0x802).collect::<Vec<_>>(), [Some(0x801)]);
+        assert!(forms.lists.get(FormId(0x802)).unwrap().is_deleted());
+        assert_eq!(forms.named(Name::new("LIST")), Some(FormId(0x800)));
+        assert_eq!(forms.type_of(FormId(0x801)), Some(FormList::TAG));
+        assert_eq!(forms.problems, []);
+
+        let forms = load(&first[..1], &[]);
+        let items = &forms.lists.get(FormId(0x800)).unwrap().data.forms;
+        assert_eq!(
+            items.iter().map(|form| form.map(|form| form.id.0)).collect::<Vec<_>>(),
+            [Some(0x801), Some(0x14), None]
+        );
+    }
+
+    #[test]
+    fn problems_are_kept() {
+        let first = [
+            record("GLOB", 0x800, 0, &[("FLTV", &[0, 0, 0x80, 0x3f, 9]), ("ABCD", &[])]),
+            record("KYWD", 0x800, 0, &[]),
+            record("GLOB", 0x900, PARTIAL, &[]),
+            record("GLOB", 0x901, 0, &[("FLTV", &[1])]),
+        ];
+        let forms = load(&first, &[]);
+        assert_eq!(forms.globals.iter().map(|form| form.data.value).collect::<Vec<_>>(), [1.0, 0.0]);
+        assert!(forms.keywords.is_empty());
+        let kinds: Vec<_> = forms.problems.iter().map(|problem| (problem.id.0, problem.kind)).collect();
+        let expected = [
+            (0x800, ProblemKind::Unread(Tag(*b"FLTV"))),
+            (0x800, ProblemKind::Unread(Tag(*b"ABCD"))),
+            (0x800, ProblemKind::OtherType(Global::TAG)),
+            (0x900, ProblemKind::NoWhole),
+            (0x901, ProblemKind::Unread(Tag(*b"FLTV"))),
+        ];
+        assert_eq!(kinds, expected);
+    }
+
+    #[test]
+    fn settings_change() {
+        let setting = |name: &str, value: &[u8]| {
+            record("GMST", 0x800, 0, &[("EDID", format!("{name}\0").as_bytes()), ("DATA", value)])
+        };
+        let first = [
+            setting("BON", &[0, 1, 0, 0]),
+            setting("iCount", &[0xff; 4]),
+            setting("fSize", &2.0_f32.to_le_bytes()),
+            setting("sText", b"text\0"),
+        ];
+        let forms = load(&first, &[setting("fSize", &3.0_f32.to_le_bytes())]);
+        let group: Group = forms.settings.group();
+        assert_eq!((group.on, group.count, group.size, group.other), (false, -1, 3.0, 7.0));
+        assert_eq!(forms.settings.text(Name::new("stext")), Some("text"));
+        assert_eq!(forms.settings.len(), 4);
+    }
+}

@@ -122,6 +122,14 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Names of loose files are compared without case** on every system, by searching the folder if the exact name is not there.
 - **`in_folder` keeps a bug**: a path that begins with the folder's first letter but not with the folder is not searched for it, and `meshes/` with a slash does not count as `Meshes\`.
 
+- **Forms** (`f4_forms`): `Form<T>` has what all types share, and `T` what one type has. A link is a number with the type that it should lead to; `Forms::get` looks the form up, as the original does once
+  after loading. There is no pointer between forms.
+- **A later record replaces the whole form**, except that a deleted form keeps its contents. Records that change only a part exist for worlds, quests and places, and wait for these.
+- **Fields that nothing reads are kept in `Forms::problems`**, so a test can show that none was forgotten. Fields that only the editor uses are skipped by name.
+- **A field that is too short leaves the rest of the form's values as they are.** The original fills them with zeros if the record was compressed; no code relies on that yet.
+- **The game reads records in tests** (`f4_oracle::records`): `Game::load_form` makes a form, gives it a file in memory and calls its `Load`. Each type is compared for all records of the owner's plugins, the
+  same with other numbers, with fields cut short, and without fields. Cut fields are left out for types where the original then shows what was in memory by chance, such as `RELA`.
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.

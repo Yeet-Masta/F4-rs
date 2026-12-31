@@ -309,7 +309,9 @@ dependencies = [
 name = "f4-forms"
 version = "0.0.0"
 dependencies = [
+ "f4-core",
  "f4-formats",
+ "glam",
  "thiserror 2.0.27",
 ]
 

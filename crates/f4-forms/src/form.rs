@@ -1,0 +1,156 @@
+//! What all forms share.
+
+use std::{
+    fmt,
+    hash::{Hash, Hasher},
+    marker::PhantomData,
+};
+
+use f4_core::name::Name;
+use f4_formats::{
+    Result,
+    plugin::{Fields, Record, Tag},
+};
+
+use crate::{
+    record::{Field, Origin},
+    transform::Transform,
+};
+
+/// The number of a form in the running game.
+///
+/// Its highest byte says which plugin defined it, by the plugin's place in the
+/// [load order](crate::load_order::LoadOrder). For small plugins that byte is `FE`, and the next 12 bits say
+/// which.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct FormId(pub u32);
+
+impl fmt::Debug for FormId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, f)
+    }
+}
+
+impl fmt::Display for FormId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:08X}", self.0)
+    }
+}
+
+/// A form's number, where the form should be a `T`. There may be no such form.
+pub struct Link<T> {
+    /// The number.
+    pub id: FormId,
+    form: PhantomData<fn() -> T>,
+}
+
+/// Stands for all types of forms in a [`Link`].
+#[derive(Clone, Copy, Debug)]
+pub enum Any {}
+
+impl<T> Link<T> {
+    /// A link to the form with this number.
+    pub fn new(id: FormId) -> Self {
+        Self { id, form: PhantomData }
+    }
+}
+
+// Derived ones would need `T` to have the same trait.
+impl<T> Clone for Link<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T> Copy for Link<T> {}
+
+impl<T> PartialEq for Link<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+}
+
+impl<T> Eq for Link<T> {}
+
+impl<T> Hash for Link<T> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.id.hash(state);
+    }
+}
+
+impl<T> fmt::Debug for Link<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.id.fmt(f)
+    }
+}
+
+/// A type of form.
+pub trait FormType: Default {
+    /// What its records are called.
+    const TAG: Tag;
+
+    /// Takes what a field of its record says. Fields that it does not know are left alone.
+    ///
+    /// The form begins with its default values, and what a field is too short for keeps them.
+    fn read(&mut self, field: &mut Field<'_>);
+}
+
+/// A form of one type.
+#[derive(Clone, Debug, Default)]
+pub struct Form<T> {
+    /// Its number.
+    pub id: FormId,
+    /// The flags of its record. What most of them mean depends on the type.
+    pub flags: u32,
+    /// Its name for the editor, scripts and the console.
+    pub name: Option<Name>,
+    /// The corners of the box around its model.
+    pub bounds: Option<[[i16; 3]; 2]>,
+    /// How menus show it.
+    pub preview: Option<Link<Transform>>,
+    /// What only this type of form has.
+    pub data: T,
+}
+
+impl<T> Form<T> {
+    /// The flag of a form that a plugin took out of the game.
+    pub const DELETED: u32 = 0x20;
+
+    /// Whether a plugin took it out of the game.
+    pub fn is_deleted(&self) -> bool {
+        self.flags & Self::DELETED != 0
+    }
+}
+
+impl<T: FormType> Form<T> {
+    /// Reads a form from its record. The second value has the fields that nothing knows, or that are too long.
+    pub fn read(record: &Record<'_>, origin: Origin<'_>) -> Result<(Self, Vec<Tag>)> {
+        let mut form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, ..Self::default() };
+        let mut unread = Vec::new();
+        for field in Fields::new(&record.data()?) {
+            let field = field?;
+            let mut field = Field::new(field.tag, field.data, record.version, origin);
+            form.data.read(&mut field);
+            if !field.is_used() {
+                form.read_common(&mut field);
+            }
+            if !field.is_used() || field.left() > 0 {
+                unread.push(field.tag);
+            }
+        }
+        Ok((form, unread))
+    }
+
+    fn read_common(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"EDID" => self.name = Some(Name::new(&field.text())),
+            b"OBND" => {
+                let mut bounds = [[0; 3]; 2];
+                bounds.as_flattened_mut().iter_mut().for_each(|value| field.set(value));
+                self.bounds = Some(bounds);
+            }
+            b"PTRN" => self.preview = field.link(),
+            _ => {}
+        }
+    }
+}
