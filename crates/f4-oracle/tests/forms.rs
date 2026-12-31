@@ -35,6 +35,7 @@ use f4_forms::{
     record::Texts,
     relationship::{Association, Relationship},
     shader::EffectShader,
+    sound::{Sound, SoundCategory, SoundOutput},
     store::{Stored, Table},
     transform::Transform,
     voice::VoiceType,
@@ -164,6 +165,9 @@ fn all_forms_load() {
     check::<LensFlare>(&forms, &last);
     check::<LightingTemplate>(&forms, &last);
     check::<Projectile>(&forms, &last);
+    check::<Sound>(&forms, &last);
+    check::<SoundCategory>(&forms, &last);
+    check::<SoundOutput>(&forms, &last);
     for form in &forms.globals {
         let (_, value) = last[&form.id].1.iter().find(|(tag, _)| *tag == Tag(*b"FLTV")).unwrap();
         assert_eq!(form.data.value.to_le_bytes(), value[..], "{form:?}");

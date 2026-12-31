@@ -547,12 +547,12 @@ address,status,rust_path,note
 0x1402cb100,todo,,
 0x1402cb110,dropped,,nothing in the executable refers to it
 0x1402cb120,todo,,
-0x1402cb2f0,dropped,,nothing in the executable refers to it
+0x1402cb2f0,ported,f4_forms::sound::SoundKind,
 0x1402cb340,dropped,,nothing in the executable refers to it
 0x1402cb3a0,dropped,,nothing in the executable refers to it
 0x1402cb3e0,todo,,
 0x1402cb4b0,todo,,
-0x1402cb540,todo,,
+0x1402cb540,ported,f4_forms::sound::Sound::read,
 0x1402cb810,todo,,
 0x1402cb850,todo,,
 0x1402cb870,todo,,
@@ -641,10 +641,10 @@ address,status,rust_path,note
 0x1402cdfc0,todo,,
 0x1402cdfd0,todo,,
 0x1402cdfe0,dropped,,nothing in the executable refers to it
-0x1402cdff0,dropped,,nothing in the executable refers to it
+0x1402cdff0,ported,f4_forms::sound::SoundKind,
 0x1402ce030,dropped,,nothing in the executable refers to it
 0x1402ce060,todo,,
-0x1402ce190,todo,,
+0x1402ce190,ported,f4_forms::sound::Sound::read,
 0x1402ce390,todo,,
 0x1402ce3d0,todo,,
 0x1402ce410,todo,,
@@ -12559,11 +12559,11 @@ address,status,rust_path,note
 0x1404bcf70,todo,,
 0x1404bcf80,todo,,
 0x1404bcf90,todo,,
-0x1404bcfa0,todo,,
+0x1404bcfa0,ported,f4_forms::sound::SoundCategory,
 0x1404bd050,dropped,,nothing in the executable refers to it
-0x1404bd0b0,todo,,
+0x1404bd0b0,ported,f4_forms::sound::SoundCategory::read,
 0x1404bd420,todo,,
-0x1404bd4f0,todo,,
+0x1404bd4f0,ported,f4_forms::sound::SoundCategory,
 0x1404bd520,todo,,
 0x1404bd570,todo,,
 0x1404bd5f0,todo,,
@@ -12616,12 +12616,12 @@ address,status,rust_path,note
 0x1404be780,todo,,
 0x1404be970,todo,,
 0x1404be990,todo,,
-0x1404bea00,todo,,
+0x1404bea00,ported,f4_forms::sound::Sound::read,
 0x1404bea80,todo,,
 0x1404bea90,dropped,,nothing in the executable refers to it
 0x1404bead0,dropped,,nothing in the executable refers to it
 0x1404beb20,todo,,
-0x1404beb60,todo,,
+0x1404beb60,ported,f4_forms::sound::Sound,
 0x1404bec30,todo,,
 0x1404bf030,todo,,
 0x1404bf050,dropped,,nothing in the executable refers to it
@@ -12666,11 +12666,11 @@ address,status,rust_path,note
 0x1404bfa40,dropped,,nothing in the executable refers to it
 0x1404bfa60,dropped,,nothing in the executable refers to it
 0x1404bfa70,todo,,
-0x1404bfb90,dropped,,nothing in the executable refers to it
+0x1404bfb90,ported,f4_forms::sound::SoundOutput,
 0x1404bfbe0,dropped,,nothing in the executable refers to it
 0x1404bfc30,todo,,
 0x1404c00b0,todo,,
-0x1404c0120,todo,,
+0x1404c0120,ported,f4_forms::sound::SoundOutput,
 0x1404c01b0,todo,,
 0x1404c0220,todo,,
 0x1404c0240,todo,,
@@ -12737,10 +12737,10 @@ address,status,rust_path,note
 0x1404c1880,todo,,
 0x1404c19a0,dropped,,nothing in the executable refers to it
 0x1404c19f0,dropped,,nothing in the executable refers to it
-0x1404c1a40,todo,,
+0x1404c1a40,ported,f4_forms::sound::SoundFiles,
 0x1404c1ac0,todo,,
 0x1404c1b70,todo,,
-0x1404c1c10,todo,,
+0x1404c1c10,ported,f4_forms::sound::Sound::read,
 0x1404c1f00,dropped,,nothing in the executable refers to it
 0x1404c1f40,todo,,
 0x1404c1f50,todo,,

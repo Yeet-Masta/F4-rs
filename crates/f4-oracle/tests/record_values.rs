@@ -7,7 +7,8 @@ use std::{
     sync::LazyLock,
 };
 
-use f4_core::{name::Name, random::Random};
+use f4_core::{crc::crc32, name::Name, random::Random};
+use f4_formats::archive::PathHash;
 use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Record, Tag};
 use f4_forms::{
     Form, FormType, Forms, Link,
@@ -38,10 +39,12 @@ use f4_forms::{
     record::Origin,
     relationship::{Association, Relationship},
     shader::{EffectShader, Glow},
+    sound::{AutomaticSound, Sound, SoundCategory, SoundKind, SoundOutput},
     transform::Transform,
     voice::VoiceType,
 };
 use f4_oracle::{data, game::game, records::GameForm};
+use f4_platform::files::in_folder;
 
 /// Reads a record and leaves links as they are in it, as the game does at first.
 fn read<T: FormType>(version: u16, data: &[u8], old: Option<&Form<T>>) -> Form<T> {
@@ -160,7 +163,7 @@ fn compare<T: FormType>(
                 // A field that is too long would lose its last byte.
                 let size = match *tag {
                     b"MODD" => 1,
-                    b"EAMT" => 2,
+                    b"EAMT" | b"UNAM" => 2,
                     _ => 4,
                 };
                 data.extend(field(Tag(**tag), &random.number().to_le_bytes()[..size]));
@@ -950,6 +953,135 @@ fn image_modifiers_mean_the_same() {
         let theirs = game().load_form(ImageModifier::TAG, 131, &data);
         same(&read(131, &data, None), &theirs);
     }
+}
+
+/// The address of a file as the original keeps it.
+fn hash(path: &str) -> [u32; 3] {
+    let PathHash { file, extension, folder } = PathHash::new(path);
+    [file, extension, folder]
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn sounds_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let same_sound = |ours: &Form<Sound>, theirs: &GameForm| unsafe {
+        let Sound { category, alternates, kind } = &ours.data;
+        let theirs = GameForm { address: theirs.get(0x28) };
+        if *kind == SoundKind::None {
+            assert_eq!(theirs.address, 0);
+            return;
+        }
+        assert_eq!((raw(*category), *alternates), (theirs.get(8), theirs.get(0x10)));
+        match kind {
+            SoundKind::None => unreachable!(),
+            SoundKind::Files(ours) => {
+                let files: Vec<_> = ours.files.iter().map(|file| hash(&in_folder(file, "sound\\"))).collect();
+                assert_eq!(files, theirs.array::<[u32; 3]>(0x18));
+                let playback = (ours.pitch, ours.pitch_variance, ours.priority, ours.attenuation_variance);
+                assert_eq!(playback, (theirs.get(0x38), theirs.get(0x39), theirs.get(0x3a), theirs.get(0x3b)));
+                assert_eq!((ours.attenuation, ours.flags), (theirs.get(0x3c), theirs.get(0x50)));
+                assert_eq!(raw(ours.output), theirs.get::<u64>(0x48));
+                let list = GameForm { address: theirs.get(0x40) };
+                let theirs = if list.address == 0 { Vec::new() } else { conditions(&list, 0) };
+                same_conditions(&ours.conditions, &theirs);
+            }
+            SoundKind::Together(ours) => {
+                let mut ours: Vec<_> = ours.iter().map(|&sound| raw(Some(sound))).collect();
+                ours.sort();
+                let entries = GameForm { address: theirs.get(0x18 + 0x28) };
+                let count = if entries.address == 0 { 0 } else { theirs.get::<u32>(0x18 + 0xc) as usize };
+                let entries = (0..count).map(|entry| entries.get::<[u64; 2]>(entry * 16));
+                let mut theirs: Vec<_> = entries.filter(|entry| entry[1] != 0).map(|entry| entry[0]).collect();
+                theirs.sort();
+                // The original also takes the number 0 for a sound.
+                theirs.retain(|&sound| sound != 0);
+                assert_eq!(ours, theirs);
+            }
+            SoundKind::Automatic(AutomaticSound { shot, rates, .. }) => {
+                assert_eq!(raw(*shot), theirs.get::<u64>(0x18));
+                let ours: Vec<_> =
+                    rates.iter().map(|(rate, file)| (*rate, hash(&in_folder(file, "sound\\")))).collect();
+                let theirs = theirs.array::<[u32; 4]>(0x20);
+                let theirs: Vec<_> = theirs.iter().map(|&[rate, a, b, c]| (rate, [a, b, c])).collect();
+                assert_eq!(ours, theirs);
+            }
+        }
+    };
+    // The kind stays.
+    let texts = [b"CNAM", b"ANAM", b"FNAM", b"CTDA", b"CIS1", b"CIS2"];
+    compare(&texts, &[], false, same_sound);
+    let kind = |name: &str| field(Tag(*b"CNAM"), &crc32(0, name.bytes()).to_le_bytes());
+    let files = kind("BGSStandardSoundDef");
+    // The original refuses to read a sound of another kind.
+    let mut cases = vec![field(Tag(*b"GNAM"), &[1; 4])];
+    // What each kind is without more fields, and with those of another.
+    for name in ["BGSStandardSoundDef", "BGSCompoundSoundDef", "BGSAutoWeaponSoundDef"] {
+        cases.push(kind(name));
+        cases.push([kind(name), field(Tag(*b"SNAM"), &[7; 4]), field(Tag(*b"DNAM"), &[3; 4]), files.clone()].concat());
+        cases.push([field(Tag(*b"GNAM"), &[9; 4]), kind(name), kind("Other")].concat());
+    }
+    // Each bit of the older field.
+    cases.extend((0..32).map(|bit| [files.clone(), field(Tag(*b"FNAM"), &(1_u32 << bit | 3).to_le_bytes())].concat()));
+    // The same sound twice, and none.
+    let part = |number: u8| field(Tag(*b"DNAM"), &[number, 0, 0, 0]);
+    cases.push([kind("BGSCompoundSoundDef"), part(3), part(5), part(3), part(0)].concat());
+    // Rates without a file or a number, and fields that are not between their start and end.
+    let rate = |number: u8| field(Tag(*b"INTV"), &[number, 0, 0, 0]);
+    let [start, end] = [b"ITMS", b"ITME"].map(|tag| field(Tag(*tag), &[]));
+    let file = |name: &[u8]| field(Tag(*b"FNAM"), name);
+    let base = field(Tag(*b"BNAM"), &[6, 0, 0, 0]);
+    cases.push(
+        [
+            [kind("BGSAutoWeaponSoundDef"), file(b"a.wav\0"), rate(1), base.clone()].concat(),
+            [&start[..], &rate(2), &end].concat(),
+            [&start[..], &file(b"b.wav\0"), &end].concat(),
+            [&start[..], &file(b"c.wav\0"), &rate(3), &end, &rate(4), &file(b"d.wav\0")].concat(),
+            [&start[..], &rate(0), &file(b"e.wav\0"), &end].concat(),
+            [&start[..], &rate(5), &field(Tag(*b"BNAM"), &[8, 0, 0, 0]), &file(b"Data\\Sound\\f.wav\0"), &end].concat(),
+        ]
+        .concat(),
+    );
+    for data in &cases {
+        let theirs = game().load_form(Sound::TAG, 131, data);
+        same_sound(&read(131, data, None), &theirs);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn sound_categories_and_outputs_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    compare::<SoundCategory>(&[b"FULL"], &[b"CNAM", b"UNAM", b"SNAM"], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!(shown(&data.title), text(theirs, 0x28));
+        assert_eq!([raw(data.parent), raw(data.slider)], theirs.get::<[u64; 2]>(0x38));
+        assert_eq!(
+            [data.compressed_volume.to_bits(), data.least_speed.to_bits()],
+            [theirs.get::<u32>(0x54), theirs.get(0x5c)]
+        );
+        assert_eq!(data.flags, theirs.get::<u32>(0x60));
+        assert_eq!([data.volume, data.default_slider], theirs.get::<[u16; 2]>(0x72));
+    });
+
+    compare::<SoundOutput>(&[], &[b"FNAM"], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!(data.flags | u32::from(data.reverb) << 24, theirs.get::<u32>(0x40));
+        assert_eq!((data.mode, data.attenuation), (theirs.get(0x44), theirs.get(0x48)));
+        assert_eq!(raw(data.effects), theirs.get::<u64>(0x38));
+        let [distance, speakers] = theirs.get::<[usize; 2]>(0x28).map(|address| GameForm { address });
+        assert_eq!((data.distance.is_none(), data.speakers.is_none()), (distance.address == 0, speakers.address == 0));
+        if let Some(ours) = &data.distance {
+            let numbers = [ours.fade_in, ours.fade_out].map(|two| two.map(f32::to_bits));
+            assert_eq!(numbers, distance.get::<[[u32; 2]; 2]>(8));
+            assert_eq!([ours.fade_in_curve, ours.fade_out_curve], distance.get::<[[u8; 4]; 2]>(0x18));
+        }
+        if let Some(ours) = data.speakers {
+            assert_eq!(ours, speakers.get::<[[u8; 8]; 3]>(0));
+        }
+    });
 }
 
 #[test]

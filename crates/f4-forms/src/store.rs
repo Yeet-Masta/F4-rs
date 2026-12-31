@@ -34,6 +34,7 @@ use crate::{
     relationship::{Association, Relationship},
     setting::{self, GameSettings},
     shader::EffectShader,
+    sound::{Sound, SoundCategory, SoundOutput},
     transform::Transform,
     voice::VoiceType,
 };
@@ -261,6 +262,12 @@ forms! {
     reference_effects: ReferenceEffect;
     /// What people are to each other.
     relationships: Relationship;
+    /// Sounds with a volume of their own.
+    sound_categories: SoundCategory;
+    /// How sounds get to the loudspeakers.
+    sound_outputs: SoundOutput;
+    /// What can be heard.
+    sounds: Sound;
     /// Textures that go together.
     texture_sets: TextureSet;
     /// How menus show objects.
