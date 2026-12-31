@@ -60,7 +60,7 @@ impl Worth {
 }
 
 impl ItemSounds {
-    fn read(&mut self, field: &mut Field<'_>) {
+    pub(crate) fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
             b"YNAM" => self.pick_up = field.link(),
             b"ZNAM" => self.put_down = field.link(),

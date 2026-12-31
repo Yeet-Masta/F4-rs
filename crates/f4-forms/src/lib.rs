@@ -12,6 +12,7 @@ pub mod component;
 pub mod condition;
 pub mod destructible;
 pub mod effect;
+pub mod equipment;
 pub mod explosion;
 pub mod faction;
 pub mod form;

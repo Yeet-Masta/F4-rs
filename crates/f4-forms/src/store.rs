@@ -18,6 +18,7 @@ use crate::{
     combat::{DamageType, EquipSlot},
     component::Component,
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
+    equipment::{Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
     furnishing::{Container, Door, MovableStatic, Static},
@@ -279,6 +280,12 @@ forms! {
     containers: Container;
     /// What physics can move.
     movable_statics: MovableStatic;
+    /// Weapons.
+    weapons: Weapon;
+    /// What people wear.
+    armor: Armor;
+    /// What armor looks like on bodies.
+    armor_models: ArmorModel;
     /// What can be used.
     activators: Activator;
     /// Plants and what else something can be taken from.

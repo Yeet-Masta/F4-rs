@@ -79,12 +79,28 @@ fn hashes(field: &mut Field<'_>, count: u32) -> Vec<PathHash> {
 }
 
 impl SwappedModel {
+    /// Takes what a field says that is about one of several models, whose number is in its tag, such as `MOD2` and `MO2T`.
+    pub(crate) fn read_numbered(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            [b'M', b'O', b'D', _] => self.model.path = Some(field.text()),
+            [b'M', b'O', _, b'T'] => self.model.files = ModelFiles::read(field),
+            [b'M', b'O', _, b'F'] => self.model.flags = field.number().unwrap_or(0),
+            [b'M', b'O', _, b'S'] => self.swap = field.link(),
+            [b'M', b'O', _, b'C'] => self.read_color(field),
+            _ => {}
+        }
+    }
+
+    fn read_color(&mut self, field: &mut Field<'_>) {
+        // The original has the largest number if there is none.
+        self.color = Some(field.number().unwrap_or(0.0)).filter(|&color| color != f32::MAX);
+    }
+
     /// Takes what a field says if it is about the model.
     pub fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
             b"MODS" => self.swap = field.link(),
-            // The original has the largest number if there is none.
-            b"MODC" => self.color = Some(field.number().unwrap_or(0.0)).filter(|&color| color != f32::MAX),
+            b"MODC" => self.read_color(field),
             _ => self.model.read(field),
         }
     }

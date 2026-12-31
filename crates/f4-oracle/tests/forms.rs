@@ -20,6 +20,7 @@ use f4_forms::{
     combat::{DamageType, EquipSlot},
     component::Component,
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
+    equipment::{Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
     furnishing::{Container, Door, MovableStatic, Static},
@@ -176,6 +177,9 @@ fn all_forms_load() {
     check::<Container>(&forms, &last);
     check::<MovableStatic>(&forms, &last);
     check::<Static>(&forms, &last);
+    check::<Weapon>(&forms, &last);
+    check::<Armor>(&forms, &last);
+    check::<ArmorModel>(&forms, &last);
     check::<Activator>(&forms, &last);
     check::<Flora>(&forms, &last);
     check::<Furniture>(&forms, &last);
