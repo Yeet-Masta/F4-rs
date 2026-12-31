@@ -41,6 +41,7 @@ use f4_forms::{
     person::Person,
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
+    race::Race,
     record::Texts,
     relationship::{Association, Relationship},
     shader::EffectShader,
@@ -189,6 +190,7 @@ fn all_forms_load() {
     check::<LeveledCharacter>(&forms, &last);
     check::<LeveledSpell>(&forms, &last);
     check::<Person>(&forms, &last);
+    check::<Race>(&forms, &last);
     check::<Perk>(&forms, &last);
     check::<Ingestible>(&forms, &last);
     check::<Ingredient>(&forms, &last);

@@ -4,14 +4,16 @@ use f4_formats::plugin::Tag;
 
 use crate::{FormType, record::Field};
 
+/// Speeds for left, right, forward, back, pitch, roll and yaw, each when standing, walking, running and sprinting.
+pub type Speeds = [[f32; 4]; 7];
+
 /// How fast an actor moves in some state, such as sneaking.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MovementType {
     /// The name that animations use.
     pub name: String,
-    /// The highest speeds: for left, right, forward, back, pitch, roll and yaw, each when standing, walking,
-    /// running and sprinting.
-    pub speeds: [[f32; 4]; 7],
+    /// The highest speeds.
+    pub speeds: Speeds,
     /// How high above the ground it is.
     pub float_height: f32,
     /// How strongly it turns when it flies.
@@ -25,7 +27,7 @@ impl Default for MovementType {
 }
 
 /// Reads speeds. Older versions have fewer, from which the others follow.
-fn read_speeds(field: &mut Field<'_>) -> [[f32; 4]; 7] {
+pub(crate) fn read_speeds(field: &mut Field<'_>) -> Speeds {
     let mut speeds = [[0.0; 4]; 7];
     if field.version >= 104 {
         speeds.as_flattened_mut().iter_mut().for_each(|speed| field.set(speed));

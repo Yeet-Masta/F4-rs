@@ -92,18 +92,18 @@ address,status,rust_path,note
 0x1402a5b60,ported,f4_forms::person::Tint,
 0x1402a5bd0,todo,,
 0x1402a5be0,todo,,
-0x1402a5c40,todo,,
+0x1402a5c40,ported,f4_forms::race::TintGroup,
 0x1402a5d30,dropped,,nothing in the executable refers to it
 0x1402a5d80,todo,,
-0x1402a5dd0,todo,,
+0x1402a5dd0,ported,f4_forms::race::TintChoice,
 0x1402a5f50,todo,,
 0x1402a5f60,todo,,
 0x1402a5f70,todo,,
 0x1402a5fb0,todo,,
-0x1402a6030,todo,,
+0x1402a6030,ported,f4_forms::race::TintChoice,
 0x1402a6130,todo,,
-0x1402a61f0,todo,,
-0x1402a62b0,todo,,
+0x1402a61f0,ported,f4_forms::race::TintFiles,
+0x1402a62b0,ported,f4_forms::race::TintColor,
 0x1402a63b0,todo,,
 0x1402a63e0,todo,,
 0x1402a6420,todo,,
@@ -113,12 +113,12 @@ address,status,rust_path,note
 0x1402a6570,todo,,
 0x1402a66b0,todo,,
 0x1402a6720,todo,,
-0x1402a6800,todo,,
+0x1402a6800,ported,f4_forms::race::TintFiles,
 0x1402a69f0,todo,,
 0x1402a6a00,todo,,
-0x1402a6ae0,todo,,
+0x1402a6ae0,ported,f4_forms::race::TintFiles,
 0x1402a6bf0,dropped,,nothing in the executable refers to it
-0x1402a6c90,todo,,
+0x1402a6c90,ported,f4_forms::race::TintGroup,
 0x1402a6e00,todo,,
 0x1402a6ec0,dropped,,nothing in the executable refers to it
 0x1402a6f50,todo,,
@@ -173,9 +173,9 @@ address,status,rust_path,note
 0x1402a9800,dropped,,nothing in the executable refers to it
 0x1402a98a0,dropped,,nothing in the executable refers to it
 0x1402a9900,dropped,,nothing in the executable refers to it
-0x1402a9940,todo,,
-0x1402a99d0,todo,,
-0x1402a9a80,todo,,
+0x1402a9940,ported,f4_forms::race::TintFiles,
+0x1402a99d0,ported,f4_forms::race::TintFiles,
+0x1402a9a80,ported,f4_forms::race::TintFiles,
 0x1402a9b20,dropped,,nothing in the executable refers to it
 0x1402a9b60,dropped,,nothing in the executable refers to it
 0x1402a9ba0,dropped,,nothing in the executable refers to it
@@ -18741,7 +18741,7 @@ address,status,rust_path,note
 0x1405b2f30,dropped,,nothing in the executable refers to it
 0x1405b2fa0,todo,,
 0x1405b3000,todo,,
-0x1405b31a0,todo,,
+0x1405b31a0,ported,f4_forms::race::Race,
 0x1405b3240,todo,,
 0x1405b3270,todo,,
 0x1405b36e0,todo,,
@@ -20267,14 +20267,14 @@ address,status,rust_path,note
 0x1405fd0a0,dropped,,nothing in the executable refers to it
 0x1405fd110,dropped,,nothing in the executable refers to it
 0x1405fd170,dropped,,nothing in the executable refers to it
-0x1405fd1b0,todo,,
+0x1405fd1b0,ported,f4_forms::race::RaceNumbers,
 0x1405fde60,todo,,
 0x1405fe110,todo,,
 0x1405fe3f0,dropped,,nothing in the executable refers to it
 0x1405fe450,todo,,
-0x1405fe4c0,todo,,
-0x1405fe910,todo,,
-0x1405febe0,todo,,
+0x1405fe4c0,ported,f4_forms::race::Race,
+0x1405fe910,ported,f4_forms::race::Race,
+0x1405febe0,ported,f4_forms::race::Race,
 0x1406009e0,todo,,
 0x140602910,todo,,
 0x140602950,todo,,
@@ -20285,17 +20285,17 @@ address,status,rust_path,note
 0x1406029d0,todo,,
 0x140602a40,todo,,
 0x140602ac0,todo,,
-0x140602ae0,todo,,
+0x140602ae0,ported,f4_forms::race::Race,
 0x140602bf0,todo,,
 0x140602c50,todo,,
-0x140602d10,todo,,
+0x140602d10,ported,f4_forms::race::Head,
 0x140602eb0,todo,,
 0x1406030a0,todo,,
 0x140603140,todo,,
-0x1406031c0,todo,,
-0x1406032f0,todo,,
-0x140603420,todo,,
-0x1406034d0,todo,,
+0x1406031c0,ported,f4_forms::race::Head,
+0x1406032f0,ported,f4_forms::race::Head,
+0x140603420,ported,f4_forms::race::Head,
+0x1406034d0,ported,f4_forms::race::Head,
 0x140603780,todo,,
 0x1406038c0,todo,,
 0x1406039a0,todo,,
@@ -20327,15 +20327,15 @@ address,status,rust_path,note
 0x140603fd0,todo,,
 0x140603ff0,dropped,,nothing in the executable refers to it
 0x140604020,dropped,,nothing in the executable refers to it
-0x140604040,todo,,
+0x140604040,ported,f4_forms::race::TintGroup,
 0x140604140,todo,,
 0x1406041e0,dropped,,nothing in the executable refers to it
-0x140604280,todo,,
+0x140604280,ported,f4_forms::race::Race,
 0x1406043a0,dropped,,nothing in the executable refers to it
 0x140604490,todo,,
-0x140604520,todo,,
-0x1406047a0,todo,,
-0x140604930,todo,,
+0x140604520,ported,f4_forms::race::ShapeGroup,
+0x1406047a0,ported,f4_forms::race::Head,
+0x140604930,ported,f4_forms::race::Head,
 0x1406049c0,dropped,,nothing in the executable refers to it
 0x140604a50,todo,,
 0x140604a90,todo,,
@@ -20352,10 +20352,10 @@ address,status,rust_path,note
 0x140606480,dropped,,nothing in the executable refers to it
 0x1406064f0,todo,,
 0x140606590,todo,,
-0x140606660,todo,,
+0x140606660,ported,f4_forms::race::Head,
 0x1406066f0,dropped,,nothing in the executable refers to it
 0x140606780,todo,,
-0x140606970,todo,,
+0x140606970,ported,f4_forms::race::Head,
 0x140606a70,dropped,,nothing in the executable refers to it
 0x140606ac0,todo,,
 0x140606ba0,todo,,
@@ -20369,7 +20369,7 @@ address,status,rust_path,note
 0x140607ec0,dropped,,nothing in the executable refers to it
 0x140607ef0,todo,,
 0x140607fb0,dropped,,nothing in the executable refers to it
-0x140607ff0,todo,,
+0x140607ff0,ported,f4_forms::race::Race,
 0x140608160,dropped,,nothing in the executable refers to it
 0x1406081b0,dropped,,nothing in the executable refers to it
 0x1406083e0,todo,,
@@ -20430,7 +20430,7 @@ address,status,rust_path,note
 0x14060a800,dropped,,nothing in the executable refers to it
 0x14060a870,todo,,
 0x14060a8e0,dropped,,nothing in the executable refers to it
-0x14060a970,todo,,
+0x14060a970,ported,f4_forms::race::RaceNumbers,
 0x14060aa80,todo,,
 0x14060ab00,todo,,
 0x14060ab80,todo,,
@@ -20475,8 +20475,8 @@ address,status,rust_path,note
 0x14060c350,dropped,,nothing in the executable refers to it
 0x14060c380,dropped,,nothing in the executable refers to it
 0x14060c420,dropped,,nothing in the executable refers to it
-0x14060c450,todo,,
-0x14060c4c0,todo,,
+0x14060c450,ported,f4_forms::race::Head,
+0x14060c4c0,ported,f4_forms::race::Head,
 0x14060c5b0,dropped,,nothing in the executable refers to it
 0x14060c600,todo,,
 0x14060c630,todo,,
@@ -20671,9 +20671,9 @@ address,status,rust_path,note
 0x140611130,todo,,
 0x1406111c0,todo,,
 0x140611250,todo,,
-0x1406112e0,todo,,
-0x140611520,todo,,
-0x140611790,todo,,
+0x1406112e0,ported,f4_forms::race::Race,
+0x140611520,ported,f4_forms::race::Race,
+0x140611790,ported,f4_forms::race::Head,
 0x140611a00,dropped,,nothing in the executable refers to it
 0x140611a50,dropped,,nothing in the executable refers to it
 0x140611ac0,dropped,,nothing in the executable refers to it

@@ -19,6 +19,7 @@ use crate::{
     part::{NamingRules, Part},
     physics::MaterialType,
     projectile::Projectile,
+    race::Race,
     record::Field,
     sound::Sound,
 };
@@ -565,7 +566,7 @@ pub struct Armor {
     /// How its parts hang together.
     pub constraint_model: Model,
     /// Who can wear it.
-    pub race: Option<Link<Any>>,
+    pub race: Option<Link<Race>>,
     /// The parts of the body that it is on, a bit for each.
     pub body_parts: u32,
     /// The armor that this one is made from.
@@ -644,9 +645,9 @@ impl FormType for Armor {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ArmorModel {
     /// Who it is made for.
-    pub race: Option<Link<Any>>,
+    pub race: Option<Link<Race>>,
     /// Others whom it fits.
-    pub other_races: Vec<Option<Link<Any>>>,
+    pub other_races: Vec<Option<Link<Race>>>,
     /// The parts of the body that it is on, a bit for each.
     pub body_parts: u32,
     /// What it looks like, for men and for women.

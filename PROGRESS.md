@@ -2,16 +2,16 @@
 
 | Milestone | State |
 |---|---|
-| **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
+| **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 74 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 75 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then races, packages, quests and cells.
+**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then packages, quests and cells.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -111,6 +111,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   have. The original counts entries in a byte and forgets all of them at the 256th, and so does the port; real lists have at most 131. Of 16 planted errors, one was missed at first; all are caught now.
 - `NPC_`. The game's own `Load` agrees for 17,476 records, real and changed ones, and for 3,000 made-up people with repeated spells, factions, attacks, sounds and tints. The port also treats broken numbers as the original does.
   The oracle now tells the game that it is loading, so that forms keep the numbers of others. All 20 planted errors are caught.
+- `RACE`. The game's own `Load` agrees for 770 records, real and changed ones, and for 3,000 made-up races with everything in any order and twice. The test takes the place of the game's list of animations and compares what
+  the game wants to put there. Like the original, a race that replaces another one keeps its sliders, hair colors and the files with the body's textures. Of 20 planted errors, one was missed at first; all are caught now.
 
 ## Not tested
 
@@ -129,6 +131,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Effects of magic (`DATA`) from before version 0x4E and the strength of effects (`EFIT`) from before 22, whose numbers mean something else: reported too. An `EFID` without an `EFIT` right after it, or for an effect that does not
   exist: the original then gives the conditions that follow to another effect. What an effect costs, how many effects are hostile, and that an object can have only one effect of one kind (`MagicItem::AddEffect`) are not ported yet.
 - What perks do in the game (the 158 places that ask them), and perks with broken entries: the original refuses the whole perk, the port reports the field and keeps the rest.
+- Races from before version 0x4e, whose parts of the body have numbers instead of forms (`RBPC`): reported. The values that races get without a `PRPS`, which no file leaves out. Fields of tints in an order in which the
+  original would never end are reported too. What the game does with the folders of animations, and the regions of the face that are in files of their own (`ReadFacialBoneRegions`), are not ported yet.
 - People from before version 0x47 (`ACBS`, `DNAM`, `AIDT`), whose numbers have another order, and the fields `NAM0` to `NAM3` and `MWXT` of people: reported. The values that people get without a `PRPS`, which no file leaves out.
   With the game's own faces (`bUseFaceGenPreprocessedHeads`), the original leaves out the tints of most people; the port always keeps them. What people take from their templates (`CopyFromTemplateForms`) is not ported yet.
 - What the game takes from leveled lists (`CalculateCurrentFormList`), and entries that scripts add to them, are not ported yet.

@@ -39,6 +39,7 @@ use crate::{
     person::Person,
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
+    race::Race,
     record::{Field, Origin, Texts},
     relationship::{Association, Relationship},
     setting::{self, GameSettings},
@@ -299,6 +300,8 @@ forms! {
     leveled_spells: LeveledSpell;
     /// People, and everything else that can walk and fight.
     people: Person;
+    /// Races of people, and kinds of creatures.
+    races: Race;
     /// What people are good at.
     perks: Perk;
     /// Food, drinks and drugs.

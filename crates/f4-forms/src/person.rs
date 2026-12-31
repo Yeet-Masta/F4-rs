@@ -18,6 +18,7 @@ use crate::{
     list::FormList,
     material::TextureSet,
     perk::Perk,
+    race::Race,
     record::Field,
     sound::Sound,
     voice::VoiceType,
@@ -33,7 +34,7 @@ pub struct Person {
     /// What players see instead of "Talk" when they look at the person.
     pub activate_text: Option<String>,
     /// The race.
-    pub race: Option<Link<Any>>,
+    pub race: Option<Link<Race>>,
     /// What the person wears as skin, if not that of the race.
     pub skin: Option<Link<Armor>>,
     /// The skin that is shown from far away.
@@ -187,7 +188,7 @@ pub struct Attacks {
     /// The attacks, each with the name of the event of the movements that begins it.
     pub attacks: Vec<(String, Attack)>,
     /// A race whose attacks are used for what is not said here.
-    pub default_race: Option<Link<Any>>,
+    pub default_race: Option<Link<Race>>,
     /// The attack whose name is in the next field.
     next: Option<Attack>,
     /// The place of the attack that the next fields are about.
@@ -623,25 +624,25 @@ impl Person {
     /// Before this version of the editor's format, `ACBS`, `DNAM` and `AIDT` had other orders, which the port does not
     /// read.
     const LEAST: u16 = 0x47;
+}
 
-    /// Takes what a field says if it is about spells.
-    fn read_spells(&mut self, field: &mut Field<'_>) {
-        if field.tag.0 == *b"SPCT" {
-            let count = field.number::<u32>().unwrap_or(0) as usize;
-            // No file has more, and a broken one must not fill the memory.
-            if count > usize::from(u16::MAX) {
-                return field.reject();
-            }
-            if count > 0 {
-                self.spells = vec![None; count];
-            }
-            return;
+/// Takes what a field says if it is about spells.
+pub(crate) fn read_spells(spells: &mut Vec<Option<Link<Any>>>, field: &mut Field<'_>) {
+    if field.tag.0 == *b"SPCT" {
+        let count = field.number::<u32>().unwrap_or(0) as usize;
+        // No file has more, and a broken one must not fill the memory.
+        if count > usize::from(u16::MAX) {
+            return field.reject();
         }
-        let Some(spell) = field.link().filter(|spell| !self.spells.contains(&Some(*spell))) else { return };
-        match self.spells.iter_mut().find(|place| place.is_none()) {
-            Some(place) => *place = Some(spell),
-            None => self.spells.push(Some(spell)),
+        if count > 0 {
+            *spells = vec![None; count];
         }
+        return;
+    }
+    let Some(spell) = field.link().filter(|spell| !spells.contains(&Some(*spell))) else { return };
+    match spells.iter_mut().find(|place| place.is_none()) {
+        Some(place) => *place = Some(spell),
+        None => spells.push(Some(spell)),
     }
 }
 
@@ -707,7 +708,7 @@ impl FormType for Person {
             b"LTPT" => self.templates.legendary = field.link(),
             b"PKID" => self.packages.extend(field.link()),
             b"DPLT" | b"SPOR" | b"OCOR" | b"GWOR" | b"ECOR" | b"FCPL" | b"RCLR" => self.special_packages.read(field),
-            b"SPCT" | b"SPLO" => self.read_spells(field),
+            b"SPCT" | b"SPLO" => read_spells(&mut self.spells, field),
             // How many there are, which the next fields show too.
             b"PRKZ" => field.skip(),
             b"PRKR" => self.perks.push((field.link(), field.number().unwrap_or(0))),

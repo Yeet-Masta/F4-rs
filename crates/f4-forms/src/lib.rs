@@ -37,6 +37,7 @@ pub mod perk;
 pub mod person;
 pub mod physics;
 pub mod projectile;
+pub mod race;
 pub mod record;
 pub mod relationship;
 pub mod script;
