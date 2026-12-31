@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 128 of about 133 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then the objects in cells.
+**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -145,6 +145,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `LAND`, with heights, normals, colors and layers of ground. The game's own `Load` agrees for 60,143 real and changed records and for nine made-up ones, except for heights that are no numbers, which the test leaves out. All real ones load with nothing unread. All 18 planted errors are caught.
 - `NAVM` and `NAVI`, meshes to walk on and the map of all of them. The game's own `Load` agrees for all 12,565 real meshes, for all seven real maps with 12,567 meshes, 7,518 borders and 1,372 ways, and for nine made-up records. All real ones load with nothing unread. Random changes were not tested, because the original reads past the end of such records.
   Of 17 planted errors, two were missed at first. All are caught now.
+- `REFR`, `ACHR`, `PGRE`, `PMIS` and `PHZD`, what is in cells. The game's own `Load` agrees for all 1,780,315 real things, each read over another one, and every sixteenth also for a new form. It also agrees for 118,592 real and changed records of all five types, and for about 45 made-up ones. All real ones load with nothing unread. The comparison leaves out their scripts, which another test compares for other types.
+  Of 34 planted errors, two were missed at first. One is caught now, and the other was in a line that nothing needed. The game takes the weight in `XHTW` for the cost in `XFVC` too, because of a missing `break`. The port keeps that.
 
 ## Not tested
 
@@ -163,6 +165,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - The original loads squares of land when somebody gets near. The port loads all at the start, without the objects in them.
 - What the original does with land whose ground is missing or that has too many layers (`AdjustTextureArrays`). No real land has too many. Whether ground is missing needs all forms.
 - The shapes for collisions in land (`MPCD`) are kept as bytes, for the physics engine.
+- What the original does with objects in cells after it has read them: it looks for what they are linked to, and leaves out what is not there. It never places things whose `NAME` it does not know; the port only has the link.
+- Fields of objects that no real one has: `XACR`, `XCGD`, `XCHG`, `XGLB`, `XHOR`, `XLOD`, `XLRL`, `XLTW`, `XPSC`, `XPSL`, `XPSN`, `XPWR`, `XRTM`, `XSED`, `XTIM`, `XWEM`, and those for cells that the original would also take for objects. The port reports them.
+- `PARW`, `PBAR`, `PBEA`, `PCON` and `PFLA` have a type (`Placed`), but were not compared: the owner has none.
 - What the original does with a mesh to walk on that the map of all meshes does not know (`UpdateNavMeshInfo`), and with meshes that a plugin deletes.
 - What the game does with quests after it has read them, for example finding the forms that aliases name (`InitItemImpl`, `InitItem` of the aliases). The test looks at how an alias is chosen, but the reference of
   a forced one (`ALFR`) is not compared, because the game looks for it at once and the test has none.

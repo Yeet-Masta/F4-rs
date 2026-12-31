@@ -598,7 +598,7 @@ impl Default for TopicChoice {
 }
 
 impl TopicChoice {
-    fn read(field: &mut Field<'_>) -> Self {
+    pub(crate) fn read(field: &mut Field<'_>) -> Self {
         // Three bytes are unused.
         let [is_occasion, ..] = field.number::<u32>().unwrap_or(0).to_le_bytes();
         match is_occasion {

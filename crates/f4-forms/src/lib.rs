@@ -51,6 +51,7 @@ pub mod part;
 pub mod perk;
 pub mod person;
 pub mod physics;
+pub mod placed;
 pub mod projectile;
 pub mod quest;
 pub mod race;

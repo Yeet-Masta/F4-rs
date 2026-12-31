@@ -144,7 +144,7 @@ it, as its scene, entities and assets would replace what is ported here. The own
 - **Room light is completed after loading** (`Fog::complete`): colors of fog that are 0 become those of the nearer or lower fog, and so does the border far away. So black fog cannot be asked for there.
 - **All fields after the start of a stage of destruction belong to it** up to its end (`DSTF`), whatever they are, as in the original. A stage that there is no place for is ignored, and its fields then count for the form.
 - **Wildcards keep the original's mistakes** (`f4_core::wildcard`): a `*` in the middle cannot stand for nothing at the end of the text, and a `?` goes on into the pattern, which follows the text in memory.
-- **Land is not loaded at the start** (`Land`): `Forms` leaves out its 43,784 records with 1,089 points each. The original also only has what is near the player. What shows cells will read them when it needs them. The same goes for meshes to walk on (`Navigation`, 218 MB) and the objects in cells.
+- **Land is not loaded at the start** (`Land`): `Forms` leaves out its 43,784 records with 1,089 points each. The original also only has what is near the player. What shows cells will read them when it needs them. The same goes for meshes to walk on (`Navigation`, 218 MB) and the 1,793,653 objects in cells (`Placed`).
 
 ## Corrections to HANDOFF.md
 

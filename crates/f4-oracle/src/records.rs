@@ -169,20 +169,34 @@ impl Game {
         const DEFAULT_OBJECTS_SIZE: usize = 0xe00;
         /// The constructor of `NavMeshInfoMap`.
         const NAVIGATION_MAP: usize = 0x1_4074_d9b0;
-        const NAVIGATION_MAP_SIZE: usize = 0x108;
+        const NAVIGATION_MAP_SIZE: usize = 0x110;
+        /// The constructors of `Actor`, `GrenadeProjectile`, `MissileProjectile` and `Hazard`.
+        const ACTOR: usize = 0x1_40d6_e9a0;
+        const ACTOR_SIZE: usize = 0x490;
+        const GRENADE: usize = 0x1_40fb_8760;
+        const GRENADE_SIZE: usize = 0x280;
+        const MISSILE: usize = 0x1_40fc_3130;
+        const MISSILE_SIZE: usize = 0x2c0;
+        const HAZARD: usize = 0x1_40fb_b230;
+        const HAZARD_SIZE: usize = 0x150;
         // SAFETY: the signatures are those of the original.
         unsafe {
             let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
-            let only_one = match &tag.0 {
+            let constructor = match &tag.0 {
                 b"DOBJ" => Some((DEFAULT_OBJECTS, DEFAULT_OBJECTS_SIZE)),
                 b"NAVI" => Some((NAVIGATION_MAP, NAVIGATION_MAP_SIZE)),
+                b"ACHR" => Some((ACTOR, ACTOR_SIZE)),
+                b"PGRE" => Some((GRENADE, GRENADE_SIZE)),
+                b"PMIS" => Some((MISSILE, MISSILE_SIZE)),
+                b"PHZD" => Some((HAZARD, HAZARD_SIZE)),
                 _ => None,
             };
-            if let Some((constructor, size)) = only_one {
-                // The game only ever makes one of these, in another way.
-                let address = Box::leak(vec![0_u64; size / 8].into_boxed_slice()).as_mut_ptr().addr();
-                let create = self.function::<unsafe extern "win64" fn(usize) -> usize>(constructor);
-                self.without_numbers(|| create(address));
+            if let Some((constructor, size)) = constructor {
+                // The game makes these in other ways, and only one of the first two.
+                let address = Box::leak(vec![0_u128; size / 16].into_boxed_slice()).as_mut_ptr().addr();
+                // Only that of `Actor` has the second argument: whether the person begins to do something.
+                let create = self.function::<unsafe extern "win64" fn(usize, bool) -> usize>(constructor);
+                self.without_numbers(|| self.with_actor_values(|| create(address, false)));
                 return Some(GameForm { address });
             }
             let create = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM);

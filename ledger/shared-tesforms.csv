@@ -7670,14 +7670,14 @@ address,status,rust_path,note
 0x1403eb380,dropped,,nothing in the executable refers to it
 0x1403eb3b0,dropped,,nothing in the executable refers to it
 0x1403eb410,todo,,
-0x1403eb590,todo,,
+0x1403eb590,ported,f4_forms::placed::Placed,
 0x1403eb770,todo,,
 0x1403eb950,todo,,
 0x1403ebd00,todo,,
 0x1403ebd10,todo,,
 0x1403ebdb0,todo,,
 0x1403ec0c0,todo,,
-0x1403ec620,todo,,
+0x1403ec620,ported,f4_forms::placed::Placed,
 0x1403ed0f0,todo,,
 0x1403ed8e0,todo,,
 0x1403ed9e0,todo,,

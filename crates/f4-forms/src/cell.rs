@@ -57,7 +57,7 @@ pub struct Cell {
     /// The regions that it is in, each once, the last one of the record first.
     pub regions: Vec<Link<Region>>,
     /// Whose it is.
-    pub owner: Option<CellOwner>,
+    pub owner: Option<Ownership>,
     /// The rank that members of the faction that owns it must have.
     pub owner_rank: Option<i32>,
     /// Who or what its locks are for.
@@ -103,9 +103,9 @@ pub struct CellHeights {
     pub steps: Vec<u8>,
 }
 
-/// Whose a cell is.
+/// Whose a cell or an object is.
 #[derive(Clone, Debug, PartialEq)]
-pub struct CellOwner {
+pub struct Ownership {
     /// The person or the faction.
     pub owner: Option<Link<Any>>,
     /// The person as an object in the world.
@@ -249,17 +249,18 @@ impl LandCell {
     }
 }
 
-impl CellOwner {
-    fn read(field: &mut Field<'_>) -> Self {
+impl Ownership {
+    /// Gives nothing for an old record without an owner.
+    pub(crate) fn read(field: &mut Field<'_>) -> Option<Self> {
         const HAS_MORE: u16 = 0x54;
         let owner = field.link();
         if field.version < HAS_MORE {
-            return Self { owner, reference: 0, is_no_crime: false };
+            return owner.is_some().then_some(Self { owner, reference: 0, is_no_crime: false });
         }
         let [mut reference, mut is_no_crime] = [0, 0];
         field.set(&mut reference);
         field.set(&mut is_no_crime);
-        Self { owner, reference, is_no_crime: is_no_crime as u8 != 0 }
+        Some(Self { owner, reference, is_no_crime: is_no_crime as u8 != 0 })
     }
 }
 
@@ -282,6 +283,13 @@ impl CombinedObjects {
     }
 }
 
+/// Reads this many vectors for currents, or gives nothing if they are all near 0.
+pub(crate) fn read_currents(field: &mut Field<'_>, count: u32) -> Option<Vec<Vec4>> {
+    let currents: Vec<_> = (0..count).map_while(|_| field.number().map(Vec4::from_array)).collect();
+    let is_something = |number: f32| number.abs() >= 0.001;
+    currents.iter().flat_map(|current| current.to_array()).any(is_something).then_some(currents)
+}
+
 impl FormType for Cell {
     const TAG: Tag = Tag(*b"CELL");
 
@@ -300,9 +308,7 @@ impl FormType for Cell {
     fn read(&mut self, field: &mut Field<'_>) {
         if let Some(count) = self.next_currents.take() {
             // The original does not look at what this field is called.
-            let currents: Vec<_> = (0..count).map_while(|_| field.number().map(Vec4::from_array)).collect();
-            let is_something = |number: f32| number.abs() >= 0.001;
-            if currents.iter().flat_map(|current| current.to_array()).any(is_something) {
+            if let Some(currents) = read_currents(field, count) {
                 self.currents = currents;
             }
             return;
@@ -356,10 +362,7 @@ impl FormType for Cell {
                     self.regions.reverse();
                 }
             }
-            b"XOWN" => {
-                let owner = CellOwner::read(field);
-                self.owner = Some(owner).filter(|owner| field.version >= 0x54 || owner.owner.is_some());
-            }
+            b"XOWN" => self.owner = Ownership::read(field),
             b"XRNK" => self.owner_rank = field.number().filter(|&rank| rank != -1),
             b"XILL" => self.lock_list = field.link(),
             b"XILW" => {
