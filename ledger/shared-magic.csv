@@ -1,15 +1,15 @@
 address,status,rust_path,note
 0x140069920,todo,,
 0x140069b10,todo,,
-0x140069ca0,todo,,
-0x140069ce0,todo,,
+0x140069ca0,ported,f4_forms::magic::Ingestible,
+0x140069ce0,ported,f4_forms::magic::Ingestible,
 0x140069d10,todo,,
 0x140069dd0,todo,,
 0x140069df0,todo,,
 0x140069e10,todo,,
-0x140069e30,todo,,
+0x140069e30,ported,f4_forms::magic::Ingestible,
 0x14006a180,todo,,
-0x14006a1d0,todo,,
+0x14006a1d0,ported,f4_forms::magic::Ingestible,
 0x14006a330,todo,,
 0x14006a360,dropped,,nothing in the executable refers to it
 0x14006a3e0,dropped,,nothing in the executable refers to it
@@ -196,7 +196,7 @@ address,status,rust_path,note
 0x14006cce0,todo,,
 0x14006cd60,todo,,
 0x14006cda0,todo,,
-0x14006cdd0,todo,,
+0x14006cdd0,ported,f4_forms::magic::AppliedEffect,
 0x14006cea0,todo,,
 0x14006cfc0,todo,,
 0x14006cfe0,todo,,
@@ -243,10 +243,10 @@ address,status,rust_path,note
 0x14006e5a0,dropped,,nothing in the executable refers to it
 0x14006e5e0,todo,,
 0x14006e6d0,todo,,
-0x14006e7f0,todo,,
+0x14006e7f0,ported,f4_forms::magic::MagicEffect,
 0x14006ed90,todo,,
 0x14006f530,todo,,
-0x14006f870,todo,,
+0x14006f870,ported,f4_forms::magic::MagicEffect,
 0x14006f8c0,todo,,
 0x14006f8f0,todo,,
 0x14006f970,todo,,
@@ -286,7 +286,7 @@ address,status,rust_path,note
 0x140070270,dropped,,nothing in the executable refers to it
 0x140070310,dropped,,nothing in the executable refers to it
 0x140070320,dropped,,nothing in the executable refers to it
-0x140070580,todo,,
+0x140070580,ported,f4_forms::magic::MagicEffect,
 0x1400706d0,dropped,,nothing in the executable refers to it
 0x1400706e0,dropped,,nothing in the executable refers to it
 0x140070760,dropped,,nothing in the executable refers to it
@@ -308,7 +308,7 @@ address,status,rust_path,note
 0x140071270,dropped,,nothing in the executable refers to it
 0x140071290,dropped,,nothing in the executable refers to it
 0x1400712c0,dropped,,nothing in the executable refers to it
-0x140071300,todo,,
+0x140071300,ported,f4_forms::magic::MagicEffect,
 0x1400713d0,dropped,,nothing in the executable refers to it
 0x1400713e0,todo,,
 0x140071480,dropped,,nothing in the executable refers to it
@@ -392,7 +392,7 @@ address,status,rust_path,note
 0x1400732f0,todo,,
 0x140073440,todo,,
 0x140073520,dropped,,nothing in the executable refers to it
-0x140073570,todo,,
+0x140073570,ported,f4_forms::magic::Enchantment,
 0x1400735d0,todo,,
 0x1400735e0,todo,,
 0x1400736c0,todo,,
@@ -406,14 +406,14 @@ address,status,rust_path,note
 0x140073ab0,todo,,
 0x140073ca0,todo,,
 0x140073cc0,todo,,
-0x140073d50,todo,,
+0x140073d50,ported,f4_forms::magic::Enchantment,
 0x140073fb0,dropped,,nothing in the executable refers to it
 0x140074030,dropped,,nothing in the executable refers to it
 0x1400740c0,dropped,,nothing in the executable refers to it
 0x1400740e0,todo,,
 0x140074110,dropped,,nothing in the executable refers to it
 0x140074160,todo,,
-0x1400742e0,todo,,
+0x1400742e0,ported,f4_forms::magic::Enchantment,
 0x1400743c0,todo,,
 0x140074440,todo,,
 0x1400744c0,todo,,
@@ -431,7 +431,7 @@ address,status,rust_path,note
 0x140074a50,dropped,,nothing in the executable refers to it
 0x140074a80,todo,,
 0x140074ae0,todo,,
-0x140074af0,todo,,
+0x140074af0,ported,f4_forms::magic::Enchantment,
 0x140074b00,todo,,
 0x140074b10,todo,,
 0x140074b20,todo,,
@@ -459,7 +459,7 @@ address,status,rust_path,note
 0x140075040,dropped,,nothing in the executable refers to it
 0x140075080,todo,,
 0x1400751e0,todo,,
-0x140075330,todo,,
+0x140075330,ported,f4_forms::magic::Ingredient,
 0x140075350,todo,,
 0x140075380,todo,,
 0x1400753a0,todo,,
@@ -479,7 +479,7 @@ address,status,rust_path,note
 0x140075c20,todo,,
 0x140075c40,todo,,
 0x140075c70,todo,,
-0x140075cd0,todo,,
+0x140075cd0,ported,f4_forms::magic::Ingredient,
 0x140075fd0,todo,,
 0x140076000,dropped,,nothing in the executable refers to it
 0x140076010,dropped,,nothing in the executable refers to it
@@ -572,10 +572,10 @@ address,status,rust_path,note
 0x1400779f0,todo,,
 0x140077a00,todo,,
 0x140077a10,todo,,
-0x140077a20,todo,,
+0x140077a20,ported,f4_forms::magic::Magic,
 0x140077cb0,todo,,
 0x140077d70,todo,,
-0x140077e20,todo,,
+0x140077e20,ported,f4_forms::magic::Magic,
 0x140077fe0,dropped,,nothing in the executable refers to it
 0x140078040,todo,,
 0x140078140,todo,,
@@ -794,7 +794,7 @@ address,status,rust_path,note
 0x14007d2c0,dropped,,nothing in the executable refers to it
 0x14007d340,todo,,
 0x14007d490,todo,,
-0x14007d540,todo,,
+0x14007d540,ported,f4_forms::magic::Spell,
 0x14007d5b0,todo,,
 0x14007d5c0,todo,,
 0x14007d680,todo,,
@@ -811,10 +811,10 @@ address,status,rust_path,note
 0x14007dae0,todo,,
 0x14007daf0,todo,,
 0x14007db30,todo,,
-0x14007db50,todo,,
-0x14007dc00,todo,,
+0x14007db50,ported,f4_forms::magic::Spell,
+0x14007dc00,ported,f4_forms::magic::Spell,
 0x14007dc20,todo,,
-0x14007dcb0,todo,,
+0x14007dcb0,ported,f4_forms::magic::Spell,
 0x14007df00,dropped,,nothing in the executable refers to it
 0x14007df10,dropped,,nothing in the executable refers to it
 0x14007df90,dropped,,nothing in the executable refers to it

@@ -32,6 +32,7 @@ use f4_forms::{
     light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
+    magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     material::{MaterialSwap, TextureSet},
     movement::MovementType,
     part::{NamingRules, Part, Recipe},
@@ -178,6 +179,11 @@ fn all_forms_load() {
     check::<Container>(&forms, &last);
     check::<MovableStatic>(&forms, &last);
     check::<Static>(&forms, &last);
+    check::<MagicEffect>(&forms, &last);
+    check::<Spell>(&forms, &last);
+    check::<Enchantment>(&forms, &last);
+    check::<Ingestible>(&forms, &last);
+    check::<Ingredient>(&forms, &last);
     check::<Part>(&forms, &last);
     check::<NamingRules>(&forms, &last);
     check::<Recipe>(&forms, &last);

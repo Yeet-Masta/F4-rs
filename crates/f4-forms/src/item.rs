@@ -53,7 +53,7 @@ pub struct ItemSounds {
 }
 
 impl Worth {
-    fn read(&mut self, field: &mut Field<'_>) {
+    pub(crate) fn read(&mut self, field: &mut Field<'_>) {
         field.set(&mut self.price);
         field.set(&mut self.weight);
     }

@@ -26,6 +26,7 @@ pub mod light;
 pub mod list;
 pub mod load_order;
 pub mod location;
+pub mod magic;
 pub mod material;
 pub mod model;
 pub mod movement;

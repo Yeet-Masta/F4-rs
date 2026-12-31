@@ -30,6 +30,7 @@ use crate::{
     light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::Plugin,
+    magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     material::{MaterialSwap, TextureSet},
     movement::MovementType,
     part::{NamingRules, Part, Recipe},
@@ -281,6 +282,16 @@ forms! {
     containers: Container;
     /// What physics can move.
     movable_statics: MovableStatic;
+    /// Effects of magic.
+    magic_effects: MagicEffect;
+    /// What people cast, or what works on them all the time.
+    spells: Spell;
+    /// The magic of objects.
+    enchantments: Enchantment;
+    /// Food, drinks and drugs.
+    ingestibles: Ingestible;
+    /// What drugs and poisons are made of.
+    ingredients: Ingredient;
     /// Parts of weapons, armor and furniture.
     parts: Part;
     /// Rules for the names of what is made of parts.

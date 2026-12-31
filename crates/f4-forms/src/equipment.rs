@@ -13,6 +13,7 @@ use crate::{
     item::{Item, ItemSounds},
     keyword::{Keyword, Keywords},
     list::FormList,
+    magic::{Enchantment, Spell},
     material::TextureSet,
     model::{Model, ModelFiles, SwappedModel},
     part::{NamingRules, Part},
@@ -38,7 +39,7 @@ pub struct Equipment {
     /// Where it is worn or held. Without it, that is the usual place for weapons.
     pub slot: Option<Link<EquipSlot>>,
     /// The magic that is on it.
-    pub enchantment: Option<Link<Any>>,
+    pub enchantment: Option<Link<Enchantment>>,
     /// How much of the magic there is.
     pub enchantment_amount: u16,
     /// What happens where something hits it while it blocks.
@@ -161,7 +162,7 @@ pub struct Weapon {
     /// How much faster critical hits come.
     pub critical_charge_bonus: f32,
     /// What else a critical hit does.
-    pub critical_effect: Option<Link<Any>>,
+    pub critical_effect: Option<Link<Spell>>,
     /// What happens where it hits.
     pub impacts: Option<Link<ImpactSet>>,
     /// Which bullets people have who are not the player.
