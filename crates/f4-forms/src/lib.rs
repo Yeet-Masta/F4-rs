@@ -29,6 +29,7 @@ pub mod physics;
 pub mod projectile;
 pub mod record;
 pub mod relationship;
+pub mod script;
 pub mod setting;
 pub mod shader;
 pub mod sound;

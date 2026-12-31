@@ -1283,7 +1283,7 @@ address,status,rust_path,note
 0x1401541d0,dropped,,nothing in the executable refers to it
 0x1401541f0,todo,,
 0x140154210,todo,,
-0x140154230,todo,,
+0x140154230,ported,f4_forms::script::Scripts,
 0x1401544d0,todo,,
 0x140154510,todo,,
 0x140154520,ported,f4_forms::form::Form::read,

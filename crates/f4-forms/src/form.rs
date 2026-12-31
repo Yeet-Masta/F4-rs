@@ -14,6 +14,7 @@ use f4_formats::{
 
 use crate::{
     record::{Field, Origin},
+    script::Scripts,
     transform::Transform,
 };
 
@@ -123,6 +124,8 @@ pub struct Form<T> {
     pub bounds: Option<[[i16; 3]; 2]>,
     /// How menus show it.
     pub preview: Option<Link<Transform>>,
+    /// Its scripts.
+    pub scripts: Scripts,
     /// What only this type of form has.
     pub data: T,
 }
@@ -169,6 +172,11 @@ impl<T: FormType> Form<T> {
                 self.bounds = Some(bounds);
             }
             b"PTRN" => self.preview = field.link(),
+            b"VMAD" => {
+                if self.scripts.read(T::TAG, field).is_none() {
+                    field.reject();
+                }
+            }
             _ => {}
         }
     }

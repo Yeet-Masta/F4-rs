@@ -159,6 +159,17 @@ impl<'a> Field<'a> {
         self.origin.texts.and_then(|texts| table(texts).get(id)).unwrap_or_default().to_owned()
     }
 
+    /// Takes the next bytes, or gives nothing if there are not enough.
+    pub fn bytes(&mut self, count: usize) -> Option<&'a [u8]> {
+        self.is_used = true;
+        self.reader.bytes(count).ok()
+    }
+
+    /// Says that the contents are broken.
+    pub(crate) fn reject(&mut self) {
+        self.is_used = false;
+    }
+
     /// Takes the bytes that are left.
     pub fn rest(&mut self) -> &'a [u8] {
         self.is_used = true;
