@@ -12,9 +12,9 @@
 
 ## Next slice
 
-**M4**: draw what `f4 view` counts as missing in a room: surfaces that blend. Then effects on surfaces and those that bend what is behind them, lamps with a cone, a window, and cells outside.
+**M4**: draw what `f4 view` counts as missing in a room: other surfaces that blend, which the game draws with its forward shader (94 material files, such as glass; none in the three rooms). Then effects on surfaces and those that bend what is behind them, lamps with a cone, a window, and cells outside.
 
-Left of the geometry pass: looks that only a mesh has and no material file, land, grass, decals and other surfaces that blend, combined meshes and copies, cube maps, and anything that fades.
+Left of the geometry pass: looks that only a mesh has and no material file, land, grass, combined meshes and copies, cube maps, and anything that fades.
 
 Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
 
@@ -171,6 +171,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   files. That showed three mistakes: texture coordinates, falloff and soft edges were written to the wrong places, colors for palettes were not converted, and two files have an influence of light above 1, which wraps around in the game. On `llvmpipe`, effects in front of a
   glowing wall have the computed colors: two over each other, added, multiplied, solid, with soft edges, and lit by a lamp, but not one behind the wall. Of 16 planted errors, one was missed at first, and the test shows it now.
 - Fog of rooms, from the room or its template. The numbers for shaders were compared before; which bits stand for the template was read in the game's getters.
+- Decals, which are labels, stains, rust and so on: the geometry pass draws them after all else, and mixes them with what they are on. For 20,000 random surfaces, the choice of the shader and what counts as a decal agree with the game's `GetRenderPasses`,
+  and the numbers for shaders agree with its `SetupGeometry`. The alpha of all material files is what the game's reader makes of it. On `llvmpipe`, decals in the plane of a tilted wall have the computed colors: two over each other, solid, multiplied, but not one behind the wall. All of 11 planted errors are caught, one of them only
+  since the test has two over each other. All 1,087 parts that were missing in the three rooms for this reason are drawn now.
 - Rooms: `f4-scene` finds what is in a cell in all plugins, whether it is there when a game starts, where it is, its model with other materials, its lamps, and the light of the room or its template. How things are turned and how large
   they are agrees with the game's `GetOrientation` and `GetScale`, and the direction of a room's light with the game's rotations, for 5,000 random values each. Tests with small plugins and meshes cover the rest.
 - `f4 view <Data folder> <cell> <picture.bmp>`: draws a room of the owner's game, and says what it could not draw. Three rooms were looked at (Vault 111, the Dugout Inn, the Institute's concourse), and they are easy to recognize.
@@ -182,8 +185,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 ## Not tested
 
 - Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
-- The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade or blend, and features that need textures or numbers
+- The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade, and features that need textures or numbers
   which the port does not have yet (see "Next slice"). For a material's hair color and the values of its lower layer there is no place yet. Which samplers and states the game sets was read, not compared.
+- Decals: in which order they are drawn, how much closer they are brought and what they do not write was read, not compared. The game's own decals from shots and blood are something else and not there. The four material files that fade into dots are not drawn.
 - Effects: particles, effects that cover a body, screens of devices, effects on the surface of something else, and those that bend what is behind them are not there yet. In which order they are drawn, how they are mixed (`GetAlphaBlendMode`) and which textures and samplers they get was
   read, not compared. The fog's distances do not depend on how far one can see, as they do in the game where there is no distant land.
 - Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.

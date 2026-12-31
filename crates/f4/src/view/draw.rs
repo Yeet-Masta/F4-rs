@@ -129,9 +129,6 @@ impl<'a> Painter<'a> {
         let (library, name, layout) = (&mut self.library, &part.look.material, part.look.layout);
         let swapped = look.material(name).and_then(|new| library.surface(&new));
         let Some(surface) = swapped.or_else(|| library.surface(name)) else { return };
-        if surface.common.blend.is_some() {
-            return library.note("material that shines through, which is not drawn yet".to_owned());
-        }
         let parts = &surface.parts;
         let color = look.color(name);
         let mut look = Look::new(part.look.features, &surface);
@@ -139,10 +136,19 @@ impl<'a> Painter<'a> {
         look.features.set(Features::SKINNED, part.look.has_bones);
         look.features = look.features.fit_to(layout, part.look.has_bones, parts.specular_color * parts.specular_scale);
         let shape = Shape {
+            blend: look.blend,
+            is_see_through: look.alpha < 1.0,
             has_alpha_test: surface.common.alpha_test,
             has_face_data: part.look.has_face_data,
             ..Shape::default()
         };
+        let technique = Technique::new(look.features, &shape);
+        if look.blend.is_some() && !technique.contains(Technique::BLEND) {
+            return library.note("material that shines through, which is not drawn yet".to_owned());
+        }
+        if technique.contains(Technique::MASK) {
+            return library.note("material that fades into dots, which is not drawn yet".to_owned());
+        }
         let textures = [
             (Slot::Diffuse, &parts.diffuse_texture),
             (Slot::Normal, &parts.normal_texture),
@@ -151,7 +157,7 @@ impl<'a> Painter<'a> {
             (Slot::Palette, &parts.palette_texture),
         ]
         .map(|(slot, file)| (slot, library.surface_texture(slot, &file.0)));
-        let look = SurfaceLook { technique: Technique::new(look.features, &shape), look, textures };
+        let look = SurfaceLook { technique, look, textures };
         self.solid.push(Thing::new(part, place, surface.clone(), look));
     }
 

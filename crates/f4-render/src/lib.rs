@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+mod blend;
 mod camera;
 pub mod effect_pass;
 mod features;

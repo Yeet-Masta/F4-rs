@@ -1,6 +1,7 @@
 //! Which version of the shaders of the geometry pass fits a surface.
 
 use bitflags::bitflags;
+use f4_formats::material::Blend;
 
 use crate::Features;
 
@@ -92,6 +93,10 @@ pub enum Layout {
 pub struct Shape {
     /// How its triangles are stored.
     pub layout: Layout,
+    /// How it mixes with what is behind it, if it does.
+    pub blend: Option<Blend>,
+    /// Whether it is less than solid as a whole.
+    pub is_see_through: bool,
     /// Whether pixels that are not solid enough are left out.
     pub has_alpha_test: bool,
     /// Whether its corners have the data that faces need.
@@ -106,9 +111,17 @@ pub struct Shape {
     pub has_clip_volume: bool,
 }
 
+/// Whether something is drawn on another surface, close to it. The game takes what adds its color for something else, if
+/// it is not blood on a weapon.
+pub fn is_decal(features: Features, blend: Option<Blend>) -> bool {
+    const ONE: u32 = 0;
+    let has_one = blend.is_some_and(|blend| blend.source == ONE || blend.destination == ONE);
+    features.intersects(Features::DECAL | Features::DYNAMIC_DECAL)
+        && (!has_one || features.contains(Features::WEAPON_BLOOD))
+}
+
 impl Technique {
-    /// The technique for a surface that is not in the middle of fading, does not bend what is behind it, and does
-    /// not blend.
+    /// The technique for a surface that does not bend what is behind it. If it mixes with that, it is on another surface.
     pub fn new(features: Features, shape: &Shape) -> Self {
         /// Features that lead to a part of the technique whatever else there is.
         const SIMPLE: [(Features, Technique); 15] = [
@@ -137,7 +150,9 @@ impl Technique {
         let is_distant = features.intersects(Features::DISTANT_LAND | Features::DISTANT_OBJECT);
         let is_cable = features.contains(Features::WIND | Features::PIPBOY_SCREEN);
         let has_own_palette = features.intersects(Features::FACE | Features::SKIN_TINT);
+        let mixes = is_decal(features, shape.blend) && (shape.blend.is_some() || shape.is_see_through);
         let others = [
+            (Self::BLEND, mixes),
             (Self::NORMALS | Self::TANGENTS, !features.contains(Features::MODEL_SPACE_NORMALS)),
             (Self::CLIP_VOLUME, is_distant && shape.has_clip_volume),
             (Self::BONE_TINT, features.contains(Features::SKINNED) && shape.has_bone_tint),
@@ -149,7 +164,7 @@ impl Technique {
             ),
             (Self::GRASS, shape.is_grass && !is_cable),
             (Self::PALETTE, features.contains(Features::PALETTE_COLOR) && !has_own_palette),
-            (Self::MASK, shape.has_effect_mask),
+            (Self::MASK, shape.has_effect_mask || (shape.is_see_through && !mixes)),
             (Self::COMBINED | Self::ALPHA_TEST | Self::EYE, shape.layout == Layout::Combined),
             (Self::COMBINED | Self::INSTANCED, shape.layout == Layout::Instanced),
         ];

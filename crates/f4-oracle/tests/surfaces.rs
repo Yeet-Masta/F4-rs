@@ -3,7 +3,11 @@
 use std::{ffi::c_void, ptr};
 
 use f4_core::maths::Transform;
-use f4_formats::{material::Surface, nif::material::Wetness, shader::Shader};
+use f4_formats::{
+    material::{Blend, Surface},
+    nif::material::Wetness,
+    shader::Shader,
+};
 use f4_oracle::{
     data::check_archived,
     game::{Game, game},
@@ -69,14 +73,14 @@ fn original(
     let emissive = look.emissive;
     let mut property = Memory::new();
     property.set(0, LIGHTING_PROPERTY);
-    property.set(0x28, look.fade);
+    property.set(0x28, look.alpha);
     property.set(0x30, look.features.bits());
     property.set(0x58, material.address());
     property.set(0xb8, &raw const emissive);
     property.set(0xc8, 1.0_f32);
 
     let mut alpha = Memory::new();
-    alpha.set(0x28, u16::from(look.blends));
+    alpha.set(0x28, u16::from(look.blend.is_some()));
     alpha.set(0x2a, look.alpha_threshold);
     let mut geometry = Memory::new();
     geometry.set(0, SHAPE);
@@ -103,7 +107,7 @@ fn original(
 }
 
 /// What the game makes of a material file for a mesh without features.
-fn original_look(game: &mut Game, contents: &[u8], look: Look) -> Look {
+fn original_look(game: &mut Game, contents: &[u8], look: Look, has_alpha: bool) -> Look {
     const LIGHTING: u32 = 8;
     let start = contents.as_ptr() as u64;
     let mut stream = [start, contents.len() as u64, start, 0];
@@ -141,6 +145,7 @@ fn original_look(game: &mut Game, contents: &[u8], look: Look) -> Look {
         features: Features::from_bits_retain(property.get(0x30)),
         uv_offset: material.get(0x0c),
         uv_scale: material.get(0x1c),
+        alpha: material.get::<f32>(0x80).min(if has_alpha { f32::MAX } else { 1.0 }),
         emissive: emissive * property.get::<f32>(0xc8),
         smoothness: material.get(0x88),
         specular_scale: material.get(0x8c),
@@ -165,9 +170,10 @@ fn original_look(game: &mut Game, contents: &[u8], look: Look) -> Look {
 fn material_files_give_the_same_look() {
     check_archived(".bgsm", |_, contents| {
         let surface = Surface::read(&contents).map_err(|error| error.to_string())?;
+        let has_alpha = surface.common.blend.is_some() || surface.common.alpha_test;
         let is_binary = contents.first() != Some(&b'{');
         let ours = Look::new(Features::empty(), &surface);
-        let expected = is_binary.then(|| original_look(&mut game(), &contents, ours.clone()));
+        let expected = is_binary.then(|| original_look(&mut game(), &contents, ours.clone(), has_alpha));
         match expected {
             Some(expected) if format!("{ours:?}") != format!("{expected:?}") => Err(format!("{ours:?}\n{expected:?}")),
             _ => Ok(()),
@@ -191,7 +197,7 @@ prop_compose! {
     fn look()(
         features: u64,
         numbers in prop::array::uniform20(number()),
-        fade in 0.0_f32..1.0,
+        alpha in 0.0_f32..4.0,
         blends: bool,
         alpha_threshold in prop_oneof![Just(4_u8), any::<u8>()],
         kind in 0..3,
@@ -210,8 +216,8 @@ prop_compose! {
             features,
             uv_offset: Vec2::ZERO,
             uv_scale: Vec2::ONE,
-            fade,
-            blends,
+            alpha,
+            blend: blends.then_some(Blend { source: 6, destination: 7 }),
             alpha_threshold,
             emissive: Vec3::new(a, b, c),
             smoothness,

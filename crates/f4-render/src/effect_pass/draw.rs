@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use f4_core::maths::Sphere;
 use f4_formats::{
-    material::{Blend, Tiling},
+    material::Tiling,
     nif::shape::VertexLayout,
     shader::{Shader, ShaderGroup},
     texture as image,
@@ -15,6 +15,7 @@ use super::{
 };
 use crate::{
     FrameBuffer, View,
+    blend::BlendMode,
     geometry_pass::{DEPTH_FORMAT, depth_view, use_world_depths},
     light::{LIGHT_FORMAT, Lights},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
@@ -98,51 +99,6 @@ struct Mode {
     two_sided: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum BlendMode {
-    /// It replaces what is there.
-    Off,
-    Standard,
-    Additive,
-    Multiplied,
-    /// Its color was multiplied with its alpha before.
-    Premultiplied,
-}
-
-impl BlendMode {
-    /// The game knows only these few of all pairs of factors, and takes no other.
-    fn new(look: &Look) -> Self {
-        const ONE: u32 = 0;
-        const ZERO: u32 = 1;
-        const SOURCE_COLOR: u32 = 2;
-        const DESTINATION_COLOR: u32 = 4;
-        const SOURCE_ALPHA: u32 = 6;
-        const ONE_MINUS_SOURCE_ALPHA: u32 = 7;
-        const ONE_MINUS_DESTINATION_ALPHA: u32 = 9;
-        match look.blend.map(|Blend { source, destination }| (source, destination)) {
-            None if look.alpha * look.fade < 1.0 => Self::Standard,
-            Some((SOURCE_ALPHA, ONE_MINUS_SOURCE_ALPHA)) => Self::Standard,
-            Some((SOURCE_ALPHA | ONE, ONE) | (SOURCE_ALPHA, ONE_MINUS_DESTINATION_ALPHA)) => Self::Additive,
-            Some((ZERO, SOURCE_COLOR) | (DESTINATION_COLOR, ZERO)) => Self::Multiplied,
-            Some((ONE, ONE_MINUS_SOURCE_ALPHA)) => Self::Premultiplied,
-            _ => Self::Off,
-        }
-    }
-
-    fn state(self) -> Option<BlendState> {
-        let (src_factor, dst_factor) = match self {
-            Self::Off => return None,
-            Self::Standard => (BlendFactor::SrcAlpha, BlendFactor::OneMinusSrcAlpha),
-            Self::Additive => (BlendFactor::SrcAlpha, BlendFactor::One),
-            Self::Multiplied => (BlendFactor::Dst, BlendFactor::Zero),
-            Self::Premultiplied => (BlendFactor::One, BlendFactor::OneMinusSrcAlpha),
-        };
-        // The picture has no alpha.
-        let component = BlendComponent { src_factor, dst_factor, operation: BlendOperation::Add };
-        Some(BlendState { color: component, alpha: component })
-    }
-}
-
 /// Draws effects.
 pub struct EffectPass<'a> {
     device: Device,
@@ -202,7 +158,7 @@ impl<'a> EffectPass<'a> {
         let shaders = self.shaders(parts)?;
         let is_see_through = look.is_see_through();
         let mode = Mode {
-            blend: BlendMode::new(look),
+            blend: BlendMode::new(look.blend, look.alpha * look.fade),
             tests_depth: look.features.contains(crate::Features::DEPTH_TEST),
             writes_depth: !is_see_through
                 && look.features.contains(crate::Features::DEPTH_TEST | crate::Features::DEPTH_WRITE),

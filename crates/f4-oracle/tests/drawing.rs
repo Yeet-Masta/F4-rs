@@ -26,7 +26,7 @@ use f4_render::{
     Features, Frame, FrameBuffer, View,
     effect_pass::{self, EffectPass},
     frame::{Fog, HairShine},
-    geometry_pass::{GeometryPass, Material, Object, Shape, Slot, Targets, Technique},
+    geometry_pass::{GeometryPass, Material, Object, Shape, Slot, Targets, Technique, is_decal},
     light::{Ambient, Lamp, LightPass, LightTargets, Lights, Sun},
     mesh::{Mesh, Pose},
     surface::Look,
@@ -332,7 +332,8 @@ fn technique_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface
         Some(Part::NiAlphaProperty(alpha)) => alpha.flags,
         _ => 0,
     };
-    let (mut blends, mut has_alpha_test) = (alpha & 1 != 0, alpha >> 9 & 1 != 0);
+    let blend = Blend { source: u32::from(alpha >> 1 & 15), destination: u32::from(alpha >> 5 & 15) };
+    let (mut blend, mut has_alpha_test) = ((alpha & 1 != 0).then_some(blend), alpha >> 9 & 1 != 0);
     let has_bones = geometry.skin.0.is_some();
     let mut features = Features::from_bits_retain(look.shader.flags);
     let mut reflection = look.specular_color * look.specular_scale;
@@ -340,14 +341,16 @@ fn technique_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface
         features = features.with_surface(surface);
         features.set(Features::SKINNED, has_bones);
         reflection = surface.parts.specular_color * surface.parts.specular_scale;
-        (blends, has_alpha_test) = (surface.common.blend.is_some(), surface.common.alpha_test);
+        (blend, has_alpha_test) = (surface.common.blend, surface.common.alpha_test);
     }
-    if blends || features.intersects(Features::REFRACTION | Features::TEMPORARY_REFRACTION) {
+    if (blend.is_some() && !is_decal(features, blend))
+        || features.intersects(Features::REFRACTION | Features::TEMPORARY_REFRACTION)
+    {
         return None;
     }
     let features = features.fit_to(geometry.layout, has_bones, reflection);
     let has_face_data = geometry.layout.offset(VertexPart::Eye).is_some();
-    Some(Technique::new(features, &Shape { has_alpha_test, has_face_data, ..Shape::default() }))
+    Some(Technique::new(features, &Shape { blend, has_alpha_test, has_face_data, ..Shape::default() }))
 }
 
 /// Prepares a mesh with one color and a flat surface.
@@ -778,6 +781,75 @@ fn effects_mix_with_what_is_behind() {
         let ours = from_small(image[SIZE / 2 * SIZE + x as usize]);
         let is_close = (ours - expected).abs().cmple(expected / 32.0 + 0.005).all();
         assert!(is_close, "{ours} and {expected} at {right}");
+    }
+}
+
+/// Puts pictures on a wall that is at an angle, in the same plane, and compares the colors.
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn decals_mix_with_their_wall() {
+    const ALPHA: u8 = 204;
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
+    frame.set(&queue, &frame_of(view_from(&camera)));
+    let turned = Mat3::from_rotation_z(0.6) * Mat3::from_rotation_y(0.4);
+    let place = Transform { rotation: turned, translation: camera.translation + Vec3::X * 100.0, scale: 1.0 };
+
+    let at = |right: f32, back: f32, half: f32| {
+        Mesh::new(&device, &square(Vec3::new(back, 0.0, right), Vec3::Z * half, Vec3::Y * half * 3.0, -Vec3::X))
+    };
+    // From left to right: two mixed ones of which the first is closer, a solid and a multiplied one, and one behind the wall.
+    let meshes = [at(-24.0, -0.1, 5.0), at(-24.0, 0.0, 5.0), at(-8.0, 0.0, 5.0), at(8.0, 0.0, 5.0), at(24.0, 3.0, 5.0)];
+    let wall = at(0.0, 0.0, 70.0);
+    let plain = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
+    let decal = |blend: Option<[u32; 2]>, alpha| Look {
+        features: Features::DECAL,
+        blend: blend.map(|[source, destination]| Blend { source, destination }),
+        alpha,
+        ..plain.clone()
+    };
+    let half = decal(Some([6, 7]), 0.5);
+    let looks = [half.clone(), half, decal(None, 1.0), decal(Some([4, 1]), 1.0), decal(Some([6, 7]), 1.0)];
+    let [r, g, b] = COLORS[0];
+    let color = texture_with_holes(&device, &queue, [[r, g, b, ALPHA]; 4], true);
+    let normals = texture(&device, &queue, [[128, 128, 255]; 4], false);
+    let gloss = texture(&device, &queue, [[100; 3]; 4], false);
+    let textures = &[(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)];
+    // The order in which they are given does not matter.
+    let mut objects = Vec::new();
+    for (mesh, look) in meshes.iter().zip(&looks) {
+        let technique = Technique::new(look.features, &Shape { blend: look.blend, ..Shape::default() });
+        let material = Material { technique, look, textures, tiling: Tiling { u: false, v: false }, two_sided: false };
+        objects.push(pass.prepare(mesh, &material, [Pose::from(&place); 2]).unwrap());
+    }
+    objects.push(prepare(&device, &queue, &mut pass, &wall, &plain, &place));
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    pass.draw(&mut commands, &targets, &objects);
+    let [color, _, environment, material, ..] = pixels(&device, &queue, commands, targets.images.each_ref());
+
+    let linear = |color: [u8; 3]| Vec3::from(color.map(from_srgb));
+    let (new, old) = (linear(COLORS[0]), linear(OTHER_COLOR));
+    let mixed = (0..2).fold(old, |color, _| color.lerp(new, 0.5 * f32::from(ALPHA) / 255.0));
+    let bare = SIZE / 2 * SIZE + 1;
+    for (right, expected) in [(-24.0, mixed), (-8.0, new), (8.0, new * old), (24.0, old), (0.0, old)] {
+        for (up, side) in [(-10.0, -4.0), (0.0, 0.0), (0.0, 4.0), (10.0, 4.0)] {
+            let side = if right == 0.0 { 0.0 } else { side };
+            let point = turned * Vec3::new(0.0, up, right + side) + Vec3::X * 100.0;
+            let [x, y] = [point.z, -point.y].map(|part| ((part / point.x + 0.5) * SIZE as f32) as usize);
+            let pixel = y * SIZE + x;
+            let ours = linear([color[pixel][0], color[pixel][1], color[pixel][2]]);
+            assert!(ours.abs_diff_eq(expected, 0.01), "at {right}, {up}, {side}: {ours} instead of {expected}");
+            if right != -8.0 {
+                let last = |image: &[[u8; 4]], pixel: usize| image[pixel][3];
+                assert_eq!(last(&environment, pixel), last(&environment, bare), "at {right}");
+                assert_eq!(last(&material, pixel), last(&material, bare), "at {right}");
+            }
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 //! Draws things into the images of the geometry pass.
 
-use std::collections::HashMap;
+use std::{array, collections::HashMap};
 
 use f4_formats::{
     material::Tiling,
@@ -13,8 +13,11 @@ use wgpu::*;
 use super::{
     Technique,
     depth::{self, DepthPass},
+    technique::is_decal,
 };
 use crate::{
+    Features,
+    blend::BlendMode,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
     resources::{FrameBuffer, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
@@ -125,12 +128,63 @@ pub struct Material<'a> {
     pub two_sided: bool,
 }
 
+/// What there is to decide about drawing something, besides the technique.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Mode {
+    two_sided: bool,
+    is_decal: bool,
+    /// How its color mixes, and then the rest of what the images have.
+    blend: [BlendMode; 2],
+    /// Whether it changes the last part of what the images have.
+    writes_alpha: bool,
+}
+
+impl Mode {
+    fn new(technique: Technique, look: &Look, two_sided: bool) -> Self {
+        let blend = if look.features.contains(Features::WEAPON_BLOOD) {
+            [BlendMode::Multiplied, BlendMode::Standard]
+        } else if technique.contains(Technique::MASK) && !technique.contains(Technique::LANDSCAPE) {
+            [BlendMode::Off; 2]
+        } else {
+            [BlendMode::new(look.blend, look.alpha); 2]
+        };
+        let is_blended_hair = technique.contains(Technique::HAIR) && look.blend.is_some();
+        Self {
+            two_sided,
+            is_decal: is_decal(look.features, look.blend),
+            blend,
+            writes_alpha: !technique.contains(Technique::BLEND) || is_blended_hair,
+        }
+    }
+
+    fn targets(self) -> [ColorTargetState; 6] {
+        let write_mask = if self.writes_alpha { ColorWrites::ALL } else { ColorWrites::COLOR };
+        let blend = self.blend.map(BlendMode::state);
+        array::from_fn(|image| ColorTargetState {
+            format: TARGET_FORMATS[image],
+            blend: blend[usize::from(image > 0)],
+            write_mask,
+        })
+    }
+
+    /// Brings what is on another surface a little closer, so that it is in front of that one.
+    fn bias(self) -> DepthBiasState {
+        if self.is_decal {
+            DepthBiasState { constant: -3, slope_scale: -0.4, clamp: 0.0 }
+        } else {
+            DepthBiasState::default()
+        }
+    }
+}
+
 /// Something that is ready to be drawn.
 pub struct Object<'a> {
     /// What draws its depth, if that comes first.
     depth: Option<Drawing>,
     drawing: Drawing,
     mesh: &'a Mesh,
+    /// Whether it mixes with what is behind it, so that this must be there first.
+    is_last: bool,
 }
 
 /// Draws solid things.
@@ -138,7 +192,7 @@ pub struct GeometryPass<'a> {
     device: Device,
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
-    pipelines: HashMap<(Technique, u64, bool), Pipeline>,
+    pipelines: HashMap<(Technique, u64, Mode), Pipeline>,
     depth: DepthPass,
     /// What does not change during a frame.
     frame: FrameBuffer,
@@ -184,7 +238,8 @@ impl<'a> GeometryPass<'a> {
     ) -> Result<Object<'mesh>> {
         let &Material { technique, look, .. } = material;
         let [vertex, pixel] = self.shaders(technique)?;
-        let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, material.two_sided)?;
+        let mode = Mode::new(technique, look, material.two_sided);
+        let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
         let sampler = sampler(&self.device, material.tiling);
         let sampler = |slot| if slot == Slot::Palette as u32 { &self.palette_sampler } else { &sampler };
         let textures: Vec<_> = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture)).collect();
@@ -203,12 +258,14 @@ impl<'a> GeometryPass<'a> {
         let of_pixels = vec![(group::GEOMETRY, pixel_geometry(pixel, technique, look, false))];
         let groups = vec![bind(0, of_corners)?, bind(1, of_pixels)?];
         let depth = depth::is_first(technique)
-            .then(|| self.depth.prepare(mesh, (technique, material.two_sided), look, now.place, resources))
+            .then(|| self.depth.prepare(mesh, technique, (mode.two_sided, mode.bias()), look, now.place, resources))
             .transpose()?;
-        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh })
+        let is_last = technique.contains(Technique::BLEND);
+        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh, is_last })
     }
 
-    /// Clears the images and draws all objects: first the depth of most, then what they look like.
+    /// Clears the images and draws all objects: first the depth of most, then what they look like, and at last those that
+    /// mix with what is behind them.
     pub fn draw(&self, commands: &mut CommandEncoder, targets: &Targets, objects: &[Object<'_>]) {
         let views = targets.images.each_ref().map(|image| image.create_view(&TextureViewDescriptor::default()));
         let attachments = views.each_ref().map(|view| {
@@ -239,8 +296,10 @@ impl<'a> GeometryPass<'a> {
         }
         drop(pass);
         let mut pass = begin(&attachments, LoadOp::Load, LoadOp::Load);
-        for Object { drawing, mesh, .. } in objects {
-            drawing.run(&mut pass, mesh);
+        for is_last in [false, true] {
+            for object in objects.iter().filter(|object| object.is_last == is_last) {
+                object.drawing.run(&mut pass, object.mesh);
+            }
         }
     }
 
@@ -252,8 +311,8 @@ impl<'a> GeometryPass<'a> {
         Ok([find(0, technique.vertex_shader())?, find(1, technique.pixel_shader())?])
     }
 
-    fn pipeline(&mut self, layout: VertexLayout, technique: Technique, two_sided: bool) -> Result<Pipeline> {
-        let key = (technique, layout.bits, two_sided);
+    fn pipeline(&mut self, layout: VertexLayout, technique: Technique, mode: Mode) -> Result<Pipeline> {
+        let key = (technique, layout.bits, mode);
         if let Some(pipeline) = self.pipelines.get(&key) {
             return Ok(pipeline.clone());
         }
@@ -262,13 +321,18 @@ impl<'a> GeometryPass<'a> {
         let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
         let depth = DepthStencilState {
             format: DEPTH_FORMAT,
-            depth_write_enabled: Some(!depth::is_first(technique)),
+            depth_write_enabled: Some(!depth::is_first(technique) && !technique.contains(Technique::BLEND)),
             depth_compare: Some(CompareFunction::LessEqual),
             stencil: StencilState::default(),
-            bias: DepthBiasState::default(),
+            bias: mode.bias(),
         };
-        let targets = TARGET_FORMATS.map(Into::into);
-        let state = PipelineState { layout, two_sided, targets: &targets, depth, depth_slot: None };
+        let mut targets = mode.targets();
+        for (register, target) in targets.iter_mut().enumerate() {
+            if !pixel.outputs.iter().any(|output| output.register as usize == register) {
+                target.write_mask = ColorWrites::empty();
+            }
+        }
+        let state = PipelineState { layout, two_sided: mode.two_sided, targets: &targets, depth, depth_slot: None };
         let pipeline = Pipeline::new(&self.device, &vertex, translations, state)?;
         self.pipelines.insert(key, pipeline.clone());
         Ok(pipeline)

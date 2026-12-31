@@ -1,7 +1,11 @@
 //! The numbers that shaders of the geometry pass need for a surface.
 
 use f4_core::maths::Transform;
-use f4_formats::{material::Surface, nif::material::Wetness, shader::Shader};
+use f4_formats::{
+    material::{Blend, Surface},
+    nif::material::Wetness,
+    shader::Shader,
+};
 use glam::{Mat4, Vec2, Vec3, Vec4};
 
 use crate::{
@@ -21,11 +25,10 @@ pub struct Look {
     pub uv_offset: Vec2,
     /// Stretches the texture.
     pub uv_scale: Vec2,
-    /// How much of it is there while it fades in or out, from 0 to 1. This is not the alpha of the material, which
-    /// the geometry pass does not look at.
-    pub fade: f32,
-    /// Whether what is behind it shines through.
-    pub blends: bool,
+    /// How solid it is. The alpha of its texture counts too.
+    pub alpha: f32,
+    /// How it mixes with what is behind it, if it does.
+    pub blend: Option<Blend>,
     /// Pixels that are less solid than this are left out, if the technique tests that.
     pub alpha_threshold: u8,
     /// Color of its own light, with its strength.
@@ -94,8 +97,9 @@ impl Look {
             features,
             uv_offset: common.uv_offset,
             uv_scale: common.uv_scale,
-            fade: 1.0,
-            blends: common.blend.is_some(),
+            // The game limits it only for what can neither blend nor have holes.
+            alpha: if common.blend.is_some() || common.alpha_test { common.alpha } else { common.alpha.min(1.0) },
+            blend: common.blend,
             alpha_threshold: common.alpha_threshold,
             emissive: parts.emissive_color.unwrap_or(Vec3::ZERO) * parts.emissive_scale,
             smoothness: parts.smoothness,
@@ -163,15 +167,15 @@ pub fn pixel_geometry(shader: &Shader, technique: Technique, look: &Look, world_
     let specular_scale = if features.contains(Features::SPECULAR) { look.specular_scale } else { 0.0 };
     constants.set(LIGHTING, &[look.smoothness, specular_scale, look.back_light_power, look.subsurface_rolloff]);
     constants.set(EMISSIVE, &linear(look.emissive).to_array());
-    if look.blends || technique.contains(Technique::ALPHA_TEST) {
+    if look.blend.is_some() || technique.contains(Technique::ALPHA_TEST) {
         constants.set(EMISSIVE, &linear(look.emissive).extend(threshold(look.alpha_threshold)).to_array());
     }
     if technique.contains(Technique::MASK) {
         let pattern = if features.contains(Features::INVERTED_FADE) { -1.0 } else { 1.0 };
-        constants.set(FADING, &[0.0, pattern, look.fade, 0.0]);
+        constants.set(FADING, &[0.0, pattern, look.alpha, 0.0]);
     }
     if technique.contains(Technique::BLEND) {
-        constants.set(BLENDING, &[look.fade, f32::from(look.blends)]);
+        constants.set(BLENDING, &[look.alpha, f32::from(look.blend.is_some())]);
     }
     if technique.contains(Technique::SKIN_TINT) {
         let tint = match look.special {

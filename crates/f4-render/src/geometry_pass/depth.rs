@@ -36,7 +36,7 @@ const OTHERS: Technique = Technique::SKINNED
 /// Whether this pass draws the depth of things with a technique.
 pub fn is_first(technique: Technique) -> bool {
     let is_combined = technique.contains(Technique::COMBINED) && !technique.contains(Technique::INSTANCED);
-    !technique.intersects(OTHERS) && !is_combined
+    !technique.intersects(OTHERS | Technique::BLEND) && !is_combined
 }
 
 /// Makes what draws the depth of things.
@@ -44,7 +44,7 @@ pub struct DepthPass {
     device: Device,
     /// The shaders for things without and with holes.
     programs: [Programs; 2],
-    pipelines: HashMap<(bool, u64, bool), Pipeline>,
+    pipelines: HashMap<(bool, u64, bool, bool), Pipeline>,
 }
 
 struct Programs {
@@ -70,7 +70,8 @@ impl DepthPass {
     pub fn prepare(
         &mut self,
         mesh: &Mesh,
-        (technique, two_sided): (Technique, bool),
+        technique: Technique,
+        (two_sided, bias): (bool, DepthBiasState),
         look: &Look,
         place: &Transform,
         resources: Resources<'_>,
@@ -81,7 +82,7 @@ impl DepthPass {
         const SOLID: f32 = 10_000.0;
         let has_holes = technique.contains(Technique::ALPHA_TEST);
         let layout = mesh.layout;
-        let Pipeline { pipeline, layouts, translations } = self.pipeline(layout, has_holes, two_sided)?;
+        let Pipeline { pipeline, layouts, translations } = self.pipeline(layout, has_holes, (two_sided, bias))?;
         let tiling = Vec4::new(look.uv_offset.x, look.uv_offset.y, look.uv_scale.x, look.uv_scale.y);
         let of_corners = rows(matrix(place)).into_iter().chain([tiling]).flat_map(|row| row.to_array());
         let least = f32::from(look.alpha_threshold) / 255.0 + MORE;
@@ -95,8 +96,13 @@ impl DepthPass {
         Ok(Drawing { pipeline, groups })
     }
 
-    fn pipeline(&mut self, layout: VertexLayout, has_holes: bool, two_sided: bool) -> Result<Pipeline> {
-        let key = (has_holes, layout.bits, two_sided);
+    fn pipeline(
+        &mut self,
+        layout: VertexLayout,
+        has_holes: bool,
+        (two_sided, bias): (bool, DepthBiasState),
+    ) -> Result<Pipeline> {
+        let key = (has_holes, layout.bits, two_sided, bias.is_enabled());
         if let Some(pipeline) = self.pipelines.get(&key) {
             return Ok(pipeline.clone());
         }
@@ -110,7 +116,7 @@ impl DepthPass {
             depth_write_enabled: Some(true),
             depth_compare: Some(CompareFunction::LessEqual),
             stencil: StencilState::default(),
-            bias: DepthBiasState::default(),
+            bias,
         };
         let state = PipelineState { layout, two_sided, targets: &[], depth, depth_slot: None };
         let pipeline = Pipeline::new(&self.device, vertex, translations, state)?;

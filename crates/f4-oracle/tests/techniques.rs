@@ -7,7 +7,7 @@ use std::{
 };
 
 use f4_formats::{
-    material::{Effect, Surface},
+    material::{Blend, Effect, Surface},
     nif::shape::{VertexLayout, VertexPart},
 };
 use f4_oracle::{
@@ -16,7 +16,7 @@ use f4_oracle::{
 };
 use f4_render::{
     Features,
-    geometry_pass::{Layout, Shape, Technique},
+    geometry_pass::{Layout, Shape, Technique, is_decal},
 };
 use glam::Vec3;
 use proptest::prelude::*;
@@ -106,8 +106,8 @@ const SHAPE: u64 = 0x142e16ae8;
 const MERGED_SHAPE: u64 = 0x142e31c58;
 const CLIP_VOLUME: usize = 0x146721d28;
 
-/// The technique that `BSLightingShaderProperty::GetRenderPasses` chooses.
-fn original_technique(game: &Game, features: Features, shape: &Shape) -> Technique {
+/// The technique that `BSLightingShaderProperty::GetRenderPasses` chooses, and when it is drawn.
+fn original_technique(game: &Game, features: Features, shape: &Shape) -> (Technique, u8) {
     const PASSES: usize = 4;
     const PASS_SIZE: usize = 0x58;
 
@@ -123,10 +123,13 @@ fn original_technique(game: &Game, features: Features, shape: &Shape) -> Techniq
         passes.set(number * PASS_SIZE + 0x38, next);
     }
 
-    material.set(0x80, 1.0_f32);
+    material.set(0x80, if shape.is_see_through { 0.5_f32 } else { 1.0 });
     fade_node.set(0x1a0, [1.0_f32, 1.0]);
-    // Testing is one bit of the flags.
-    alpha.set(0x28, u16::from(shape.has_alpha_test) << 9);
+    // Blending and testing are one bit each, and between them are the two factors.
+    // All files of faint things that do not blend have these factors.
+    const NOT_BLENDED: u32 = 6 << 1 | 7 << 5;
+    let blend = shape.blend.map_or(NOT_BLENDED, |blend| 1 | blend.source << 1 | blend.destination << 5);
+    alpha.set(0x28, blend as u16 | u16::from(shape.has_alpha_test) << 9);
     effect.set(0x20, u64::from(shape.has_effect_mask));
 
     property.set(0, if shape.is_grass { GRASS_PROPERTY } else { LIGHTING_PROPERTY });
@@ -141,7 +144,8 @@ fn original_technique(game: &Game, features: Features, shape: &Shape) -> Techniq
     property.set(0x64, 1.0_f32);
 
     geometry.set(0, if shape.layout == Layout::Instanced { MERGED_SHAPE } else { SHAPE });
-    geometry.set(0x130, alpha.address());
+    let has_alpha = shape.blend.is_some() || shape.has_alpha_test;
+    geometry.set(0x130, if has_alpha { alpha.address() } else { 0 });
     geometry.set(0x150, u64::from(shape.has_face_data) << 52);
     geometry.set(0x158, if shape.layout == Layout::Combined { 15_u8 } else { 3 });
 
@@ -152,8 +156,8 @@ fn original_technique(game: &Game, features: Features, shape: &Shape) -> Techniq
         get_passes(&raw mut *property, &raw mut *geometry, 0x18, &raw mut *accumulator);
         game.global::<u64>(CLIP_VOLUME).write(0);
     }
-    let technique = passes.0[0x48 / 8] as u32;
-    Technique::from_bits_retain(technique)
+    let pass = passes.0[0x48 / 8];
+    (Technique::from_bits_retain(pass as u32), (pass >> 32) as u8)
 }
 
 static HAS_BONE_TINT: AtomicBool = AtomicBool::new(false);
@@ -187,15 +191,21 @@ const COLOR_PLACE: u64 = 0xf << 24;
 
 fn shape() -> impl Strategy<Value = Shape> {
     let layout = prop_oneof![Just(Layout::Single), Just(Layout::Instanced), Just(Layout::Combined)];
-    (layout, any::<[bool; 6]>()).prop_map(|(layout, [alpha, face, grass, mask, bones, clip])| Shape {
-        layout,
-        has_alpha_test: alpha,
-        has_face_data: face,
-        is_grass: grass,
-        has_effect_mask: mask,
-        has_bone_tint: bones,
-        has_clip_volume: clip,
-    })
+    let blend = (0_u32..10, 0_u32..10).prop_map(|(source, destination)| Blend { source, destination });
+    let flags = any::<[bool; 7]>();
+    (layout, prop::option::of(blend), flags).prop_map(
+        |(layout, blend, [faint, alpha, face, grass, mask, bones, clip])| Shape {
+            layout,
+            blend,
+            is_see_through: faint,
+            has_alpha_test: alpha,
+            has_face_data: face,
+            is_grass: grass,
+            has_effect_mask: mask,
+            has_bone_tint: bones,
+            has_clip_volume: clip,
+        },
+    )
 }
 
 /// Few features at once, half of them, or nearly all.
@@ -216,7 +226,13 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn techniques_match(features in features(), shape in shape()) {
+    fn techniques_match(features in features(), mut shape in shape()) {
+        const DECAL: u8 = 2;
+        const BLENDED_DECAL: u8 = 3;
+        if !features.intersects(Features::DECAL | Features::DYNAMIC_DECAL) {
+            // Another pass draws the others that blend.
+            shape.blend = None;
+        }
         let mut game = game();
         // SAFETY: the signatures of both.
         unsafe {
@@ -224,7 +240,11 @@ proptest! {
             game.replace(0x1428665f0, no_commands as *const c_void);
             game.replace(0x1427bbad0, keep_passes as *const c_void);
         }
-        prop_assert_eq!(Technique::new(features, &shape), original_technique(&game, features, &shape));
+        let technique = Technique::new(features, &shape);
+        let (expected, order) = original_technique(&game, features, &shape);
+        prop_assert_eq!(technique, expected);
+        prop_assert_eq!(technique.contains(Technique::BLEND), order == BLENDED_DECAL);
+        prop_assert_eq!(is_decal(features, shape.blend), order == DECAL || order == BLENDED_DECAL);
     }
 
     #[test]

@@ -170,6 +170,7 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Shaders can read 256 bones**, as many as a vertex can name, although they say 60. 253 shapes in the owner's game have more than 60, the game sends them all, and graphics cards read them. In WGSL only what is declared may be read.
 - **Factors for the size of bones are not there** (`f4_scene::mesh`): the game uses only those above 0.5, and all 16,449 shapes that have a list of them have zeros. They come back with bodies of different shapes.
 - **No fog is fog with a power of 1** (`frame::Fog::default`): shaders for effects raise the thickness of the fog to its power. With 0 for both, `llvmpipe` got no number, and the whole effect was lost.
+- **What a shader does not write stays as it was**: the game's shaders for mixed decals say nothing about movement. `wgpu` wants to know this beforehand, so the pass turns writing off for such images.
 - **An influence of light above 1 wraps around** (`effect_pass::Look::new`), as the game keeps it in a byte. Two material files have 1.5, which becomes 0.49.
 - **Drawing asks for things in a `Library`** (`f4::view::library`), which reads each file once and remembers what was not there.
 - **`f4 view` writes `.bmp` files**, which need no further crate.

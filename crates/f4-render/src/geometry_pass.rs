@@ -6,4 +6,4 @@ mod technique;
 
 pub(crate) use draw::{DEPTH_FORMAT, depth_view, new_target, use_world_depths};
 pub use draw::{GeometryPass, Material, Object, Slot, TARGET_FORMATS, Targets};
-pub use technique::{Layout, Shape, Technique};
+pub use technique::{Layout, Shape, Technique, is_decal};
