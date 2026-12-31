@@ -1,18 +1,18 @@
 address,status,rust_path,note
 0x141b0de20,dropped,,nothing in the executable refers to it
 0x141b0de50,dropped,,nothing in the executable refers to it
-0x141b0de80,todo,,
-0x141b0dff0,todo,,
-0x141b0e1e0,todo,,
-0x141b0e210,todo,,
-0x141b0e2f0,todo,,
+0x141b0de80,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0dff0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0e1e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0e210,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0e2f0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0e300,dropped,,nothing in the executable refers to it
-0x141b0e330,todo,,
-0x141b0e340,todo,,
-0x141b0e360,todo,,
-0x141b0e3d0,todo,,
+0x141b0e330,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0e340,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0e360,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0e3d0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0e410,dropped,,nothing in the executable refers to it
-0x141b0e470,todo,,
+0x141b0e470,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0e570,dropped,,nothing in the executable refers to it
 0x141b0e5c0,dropped,,nothing in the executable refers to it
 0x141b0e610,dropped,,nothing in the executable refers to it
@@ -20,55 +20,55 @@ address,status,rust_path,note
 0x141b0e6a0,dropped,,nothing in the executable refers to it
 0x141b0e700,dropped,,nothing in the executable refers to it
 0x141b0e7a0,dropped,,nothing in the executable refers to it
-0x141b0e7d0,todo,,
-0x141b0e8e0,todo,,
+0x141b0e7d0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0e8e0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0e8f0,dropped,,nothing in the executable refers to it
 0x141b0e900,dropped,,nothing in the executable refers to it
-0x141b0e930,todo,,
+0x141b0e930,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0e960,dropped,,nothing in the executable refers to it
-0x141b0e9a0,todo,,
-0x141b0ea30,todo,,
-0x141b0eb00,todo,,
-0x141b0ec90,todo,,
-0x141b0ecc0,todo,,
-0x141b0ed40,todo,,
-0x141b0edb0,todo,,
-0x141b0ede0,todo,,
-0x141b0ee10,todo,,
+0x141b0e9a0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0ea30,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0eb00,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0ec90,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0ecc0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0ed40,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0edb0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0ede0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0ee10,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0ef50,dropped,,nothing in the executable refers to it
-0x141b0efd0,todo,,
-0x141b0f230,todo,,
-0x141b0f2e0,todo,,
-0x141b0f450,todo,,
-0x141b0f500,todo,,
-0x141b0f520,todo,,
+0x141b0efd0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0f230,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0f2e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0f450,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0f500,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0f520,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0f540,dropped,,nothing in the executable refers to it
 0x141b0f560,dropped,,nothing in the executable refers to it
 0x141b0f580,dropped,,nothing in the executable refers to it
 0x141b0f5b0,dropped,,nothing in the executable refers to it
 0x141b0f5c0,dropped,,nothing in the executable refers to it
 0x141b0f5d0,dropped,,nothing in the executable refers to it
-0x141b0f600,todo,,
-0x141b0f650,todo,,
+0x141b0f600,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0f650,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0f6a0,dropped,,nothing in the executable refers to it
 0x141b0f700,dropped,,nothing in the executable refers to it
 0x141b0f760,dropped,,nothing in the executable refers to it
 0x141b0f7a0,dropped,,nothing in the executable refers to it
-0x141b0f820,todo,,
+0x141b0f820,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0f830,dropped,,nothing in the executable refers to it
 0x141b0f8a0,dropped,,nothing in the executable refers to it
 0x141b0f8e0,dropped,,nothing in the executable refers to it
-0x141b0f940,todo,,
+0x141b0f940,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b0fa50,dropped,,nothing in the executable refers to it
 0x141b0fab0,dropped,,nothing in the executable refers to it
 0x141b0fb00,dropped,,nothing in the executable refers to it
 0x141b0fb30,dropped,,nothing in the executable refers to it
 0x141b0fb60,dropped,,nothing in the executable refers to it
-0x141b0fb90,todo,,
-0x141b0ff10,todo,,
-0x141b10040,todo,,
-0x141b101f0,todo,,
-0x141b10260,todo,,
+0x141b0fb90,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b0ff10,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b10040,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b101f0,crate,,std
+0x141b10260,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b10450,dropped,,gives out the table; callers use f4_core::crc::crc32
 0x141b10470,ported,f4_core::crc::crc32,
 0x141b10580,ported,f4_core::crc::crc32,
@@ -76,68 +76,68 @@ address,status,rust_path,note
 0x141b10740,ported,f4_core::crc::crc32,
 0x141b107a0,ported,f4_core::crc::crc32,
 0x141b10830,ported,f4_core::crc::crc32,
-0x141b10910,todo,,
-0x141b10930,todo,,
-0x141b109b0,todo,,
-0x141b10a40,todo,,
-0x141b10ab0,todo,,
+0x141b10910,crate,,std
+0x141b10930,crate,,std
+0x141b109b0,crate,,std
+0x141b10a40,crate,,std
+0x141b10ab0,crate,,std
 0x141b10b30,dropped,,nothing in the executable refers to it
-0x141b10ba0,todo,,
-0x141b10bf0,todo,,
-0x141b10c00,todo,,
-0x141b10c30,todo,,
-0x141b10c50,todo,,
-0x141b10ca0,todo,,
-0x141b10d00,todo,,
-0x141b10d10,todo,,
-0x141b10d50,todo,,
-0x141b10d80,todo,,
-0x141b10e10,todo,,
-0x141b10f40,todo,,
-0x141b10fc0,todo,,
-0x141b10fd0,todo,,
-0x141b10ff0,todo,,
-0x141b11070,todo,,
-0x141b111f0,todo,,
-0x141b11250,todo,,
-0x141b11260,todo,,
-0x141b112d0,todo,,
-0x141b11360,todo,,
-0x141b114b0,todo,,
-0x141b114f0,todo,,
-0x141b11510,todo,,
-0x141b115a0,todo,,
-0x141b11720,todo,,
-0x141b11790,todo,,
-0x141b117a0,todo,,
-0x141b117f0,todo,,
-0x141b11850,todo,,
-0x141b11960,todo,,
-0x141b11990,todo,,
-0x141b119a0,todo,,
-0x141b11a60,todo,,
-0x141b11be0,todo,,
-0x141b11c50,todo,,
-0x141b11d20,todo,,
+0x141b10ba0,crate,,std
+0x141b10bf0,crate,,std
+0x141b10c00,crate,,std
+0x141b10c30,crate,,std
+0x141b10c50,crate,,std
+0x141b10ca0,crate,,std
+0x141b10d00,crate,,std
+0x141b10d10,crate,,std
+0x141b10d50,crate,,std
+0x141b10d80,crate,,std
+0x141b10e10,crate,,std
+0x141b10f40,crate,,std
+0x141b10fc0,crate,,std
+0x141b10fd0,crate,,std
+0x141b10ff0,crate,,std
+0x141b11070,crate,,std
+0x141b111f0,crate,,std
+0x141b11250,crate,,std
+0x141b11260,crate,,std
+0x141b112d0,crate,,std
+0x141b11360,crate,,std
+0x141b114b0,crate,,std
+0x141b114f0,crate,,std
+0x141b11510,crate,,std
+0x141b115a0,crate,,std
+0x141b11720,crate,,std
+0x141b11790,crate,,std
+0x141b117a0,crate,,std
+0x141b117f0,crate,,std
+0x141b11850,crate,,std
+0x141b11960,crate,,std
+0x141b11990,crate,,std
+0x141b119a0,crate,,std
+0x141b11a60,crate,,std
+0x141b11be0,crate,,std
+0x141b11c50,crate,,std
+0x141b11d20,crate,,std
 0x141b123b0,dropped,,nothing in the executable refers to it
 0x141b12450,dropped,,nothing in the executable refers to it
 0x141b124a0,dropped,,nothing in the executable refers to it
 0x141b124e0,dropped,,nothing in the executable refers to it
 0x141b12530,dropped,,nothing in the executable refers to it
-0x141b12590,todo,,
+0x141b12590,crate,,std
 0x141b125e0,dropped,,nothing in the executable refers to it
 0x141b12650,dropped,,nothing in the executable refers to it
 0x141b126f0,dropped,,nothing in the executable refers to it
-0x141b12730,todo,,
+0x141b12730,crate,,std
 0x141b12740,dropped,,nothing in the executable refers to it
-0x141b12750,todo,,
-0x141b12790,todo,,
+0x141b12750,crate,,std
+0x141b12790,crate,,std
 0x141b127a0,dropped,,nothing in the executable refers to it
 0x141b127b0,dropped,,nothing in the executable refers to it
 0x141b127c0,dropped,,nothing in the executable refers to it
 0x141b12860,dropped,,nothing in the executable refers to it
 0x141b128b0,dropped,,nothing in the executable refers to it
-0x141b12920,todo,,
+0x141b12920,crate,,std
 0x141b12950,dropped,,nothing in the executable refers to it
 0x141b12980,dropped,,nothing in the executable refers to it
 0x141b12a00,dropped,,nothing in the executable refers to it
@@ -168,12 +168,12 @@ address,status,rust_path,note
 0x141b136f0,crate,,rand_mt
 0x141b13700,crate,,rand_mt
 0x141b13750,crate,,rand_mt
-0x141b13790,todo,,
-0x141b137e0,todo,,
-0x141b13830,todo,,
-0x141b13890,todo,,
-0x141b138a0,todo,,
-0x141b138c0,todo,,
+0x141b13790,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b137e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b13830,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b13890,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b138a0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b138c0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b138d0,todo,,
 0x141b139a0,todo,,
 0x141b13a20,todo,,
@@ -185,52 +185,52 @@ address,status,rust_path,note
 0x141b13c20,ported,f4_core::text::trim_end,
 0x141b13c80,ported,f4_core::text::trim,
 0x141b13cf0,ported,f4_core::text::trim,
-0x141b13d90,todo,,
-0x141b13da0,todo,,
-0x141b13dd0,todo,,
-0x141b13df0,todo,,
-0x141b13f30,todo,,
-0x141b13f70,todo,,
-0x141b14580,todo,,
-0x141b146d0,todo,,
-0x141b146e0,todo,,
-0x141b14700,todo,,
-0x141b14720,todo,,
-0x141b14730,todo,,
-0x141b14740,todo,,
-0x141b14810,todo,,
-0x141b14820,todo,,
-0x141b14840,todo,,
-0x141b14870,todo,,
-0x141b14970,todo,,
+0x141b13d90,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b13da0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b13dd0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b13df0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b13f30,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b13f70,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14580,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b146d0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b146e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14700,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14720,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14730,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14740,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14810,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14820,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14840,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14870,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14970,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b14b50,dropped,,nothing in the executable refers to it
-0x141b14be0,todo,,
-0x141b14c50,todo,,
-0x141b14d90,todo,,
-0x141b14ed0,todo,,
-0x141b15020,todo,,
-0x141b15170,todo,,
-0x141b151e0,todo,,
+0x141b14be0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14c50,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14d90,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b14ed0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b15020,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b15170,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b151e0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b15250,dropped,,nothing in the executable refers to it
-0x141b15260,todo,,
+0x141b15260,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b152e0,dropped,,nothing in the executable refers to it
 0x141b15310,dropped,,nothing in the executable refers to it
-0x141b15370,todo,,
-0x141b15580,todo,,
-0x141b158a0,todo,,
-0x141b158f0,todo,,
+0x141b15370,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b15580,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b158a0,crate,,std
+0x141b158f0,crate,,std
 0x141b15920,dropped,,nothing in the executable refers to it
-0x141b15970,todo,,
-0x141b15980,todo,,
-0x141b159c0,todo,,
-0x141b15a30,todo,,
-0x141b15b20,todo,,
+0x141b15970,crate,,std
+0x141b15980,crate,,std
+0x141b159c0,crate,,std
+0x141b15a30,crate,,std
+0x141b15b20,crate,,std
 0x141b15b70,dropped,,nothing in the executable refers to it
-0x141b15b90,todo,,
-0x141b15ba0,todo,,
-0x141b15bc0,todo,,
-0x141b15bd0,todo,,
-0x141b15be0,todo,,
+0x141b15b90,crate,,std
+0x141b15ba0,crate,,std
+0x141b15bc0,crate,,std
+0x141b15bd0,crate,,std
+0x141b15be0,crate,,std
 0x141b15ca0,todo,,
 0x141b15cd0,todo,,
 0x141b15d70,todo,,
@@ -269,122 +269,122 @@ address,status,rust_path,note
 0x141b164f0,dropped,,nothing in the executable refers to it
 0x141b16520,todo,,
 0x141b165d0,todo,,
-0x141b16750,todo,,
+0x141b16750,crate,,std
 0x141b167b0,todo,,
 0x141b16930,todo,,
-0x141b16950,todo,,
-0x141b16980,todo,,
-0x141b169b0,todo,,
-0x141b16ab0,todo,,
-0x141b16b20,todo,,
+0x141b16950,crate,,std
+0x141b16980,crate,,std
+0x141b169b0,crate,,std
+0x141b16ab0,crate,,std
+0x141b16b20,crate,,std
 0x141b16bb0,dropped,,nothing in the executable refers to it
-0x141b16c20,todo,,
+0x141b16c20,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b16c40,dropped,,nothing in the executable refers to it
-0x141b16ca0,todo,,
-0x141b16ce0,todo,,
+0x141b16ca0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b16ce0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b16d00,dropped,,nothing in the executable refers to it
-0x141b16d40,todo,,
+0x141b16d40,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b16d90,dropped,,nothing in the executable refers to it
-0x141b16de0,todo,,
-0x141b16e60,todo,,
+0x141b16de0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b16e60,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b17010,dropped,,nothing in the executable refers to it
-0x141b17060,todo,,
-0x141b175f0,todo,,
-0x141b17730,todo,,
-0x141b17760,todo,,
-0x141b17870,todo,,
-0x141b178e0,todo,,
-0x141b179b0,todo,,
-0x141b17a50,todo,,
-0x141b17b00,todo,,
-0x141b17b70,todo,,
-0x141b17c00,todo,,
-0x141b17cc0,todo,,
-0x141b17cd0,todo,,
+0x141b17060,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b175f0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17730,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17760,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17870,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b178e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b179b0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17a50,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17b00,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17b70,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17c00,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17cc0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17cd0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b17d30,dropped,,nothing in the executable refers to it
-0x141b17ea0,todo,,
-0x141b17ed0,todo,,
-0x141b17fe0,todo,,
-0x141b180c0,todo,,
-0x141b181b0,todo,,
-0x141b18290,todo,,
-0x141b18380,todo,,
-0x141b18410,todo,,
-0x141b18490,todo,,
+0x141b17ea0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17ed0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b17fe0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b180c0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b181b0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b18290,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b18380,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b18410,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b18490,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b18620,dropped,,nothing in the executable refers to it
-0x141b18670,todo,,
-0x141b187a0,todo,,
-0x141b18980,todo,,
-0x141b18cd0,todo,,
-0x141b18f80,todo,,
+0x141b18670,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b187a0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b18980,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b18cd0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b18f80,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b192e0,dropped,,nothing in the executable refers to it
 0x141b193c0,dropped,,nothing in the executable refers to it
-0x141b19420,todo,,
-0x141b19570,todo,,
-0x141b195c0,todo,,
-0x141b19660,todo,,
+0x141b19420,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b19570,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b195c0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b19660,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b196d0,dropped,,nothing in the executable refers to it
-0x141b197a0,todo,,
-0x141b19970,todo,,
+0x141b197a0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b19970,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b19980,dropped,,nothing in the executable refers to it
-0x141b199d0,todo,,
-0x141b19a20,todo,,
-0x141b19a70,todo,,
-0x141b19af0,todo,,
+0x141b199d0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b19a20,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b19a70,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b19af0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b19b80,dropped,,nothing in the executable refers to it
-0x141b19bf0,todo,,
+0x141b19bf0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b19d40,dropped,,nothing in the executable refers to it
 0x141b19e00,dropped,,nothing in the executable refers to it
-0x141b19e80,todo,,
+0x141b19e80,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1a0f0,todo,,
 0x141b1a1a0,todo,,
-0x141b1a1d0,todo,,
+0x141b1a1d0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1a220,dropped,,nothing in the executable refers to it
 0x141b1a260,dropped,,nothing in the executable refers to it
-0x141b1a2a0,todo,,
-0x141b1a2c0,todo,,
-0x141b1a2e0,todo,,
-0x141b1a300,todo,,
-0x141b1a330,todo,,
+0x141b1a2a0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a2c0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a2e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a300,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a330,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1a340,dropped,,nothing in the executable refers to it
 0x141b1a350,dropped,,nothing in the executable refers to it
-0x141b1a360,todo,,
-0x141b1a400,todo,,
-0x141b1a420,todo,,
-0x141b1a490,todo,,
-0x141b1a4e0,todo,,
+0x141b1a360,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a400,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a420,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a490,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a4e0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1a550,dropped,,nothing in the executable refers to it
 0x141b1a590,dropped,,nothing in the executable refers to it
 0x141b1a5f0,dropped,,nothing in the executable refers to it
-0x141b1a630,todo,,
-0x141b1a710,todo,,
+0x141b1a630,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a710,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1a7a0,dropped,,nothing in the executable refers to it
-0x141b1a820,todo,,
-0x141b1a890,todo,,
-0x141b1a9c0,todo,,
+0x141b1a820,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a890,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1a9c0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1a9e0,dropped,,nothing in the executable refers to it
 0x141b1a9f0,dropped,,nothing in the executable refers to it
 0x141b1aa00,dropped,,nothing in the executable refers to it
-0x141b1aa10,todo,,
+0x141b1aa10,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1aac0,dropped,,nothing in the executable refers to it
-0x141b1ab00,todo,,
-0x141b1ab10,todo,,
-0x141b1ab30,todo,,
-0x141b1ab40,todo,,
-0x141b1ab70,todo,,
-0x141b1ab80,todo,,
-0x141b1aba0,todo,,
-0x141b1abb0,todo,,
-0x141b1ac40,todo,,
-0x141b1aca0,todo,,
-0x141b1acb0,todo,,
-0x141b1ad80,todo,,
+0x141b1ab00,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ab10,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ab30,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ab40,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ab70,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ab80,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1aba0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1abb0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ac40,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1aca0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1acb0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ad80,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1adb0,dropped,,nothing in the executable refers to it
 0x141b1ade0,dropped,,nothing in the executable refers to it
 0x141b1ae30,dropped,,nothing in the executable refers to it
-0x141b1ae60,todo,,
-0x141b1aec0,todo,,
-0x141b1af40,todo,,
+0x141b1ae60,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1aec0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1af40,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1afc0,todo,,
 0x141b1b000,todo,,
 0x141b1b040,dropped,,nothing in the executable refers to it
@@ -401,53 +401,53 @@ address,status,rust_path,note
 0x141b1b550,dropped,,nothing in the executable refers to it
 0x141b1b580,dropped,,nothing in the executable refers to it
 0x141b1b5b0,todo,,
-0x141b1b910,todo,,
-0x141b1b920,todo,,
-0x141b1b940,todo,,
-0x141b1b950,todo,,
-0x141b1b9b0,todo,,
-0x141b1bb40,todo,,
-0x141b1bc20,todo,,
-0x141b1bd00,todo,,
-0x141b1be00,todo,,
-0x141b1be60,todo,,
-0x141b1be80,todo,,
-0x141b1bea0,todo,,
-0x141b1bec0,todo,,
-0x141b1c120,todo,,
-0x141b1c1a0,todo,,
-0x141b1c240,todo,,
-0x141b1c280,todo,,
-0x141b1c370,todo,,
-0x141b1c380,todo,,
-0x141b1c3a0,todo,,
-0x141b1c3f0,todo,,
-0x141b1c400,todo,,
-0x141b1c410,todo,,
-0x141b1c570,todo,,
-0x141b1c590,todo,,
-0x141b1c640,todo,,
-0x141b1c710,todo,,
-0x141b1c7b0,todo,,
+0x141b1b910,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1b920,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1b940,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1b950,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1b9b0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1bb40,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1bc20,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1bd00,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1be00,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1be60,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1be80,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1bea0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1bec0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c120,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c1a0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c240,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c280,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c370,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c380,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c3a0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c3f0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c400,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c410,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c570,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c590,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c640,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c710,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1c7b0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1c8e0,dropped,,nothing in the executable refers to it
-0x141b1c940,todo,,
-0x141b1ca30,todo,,
-0x141b1cd20,todo,,
+0x141b1c940,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ca30,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1cd20,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1ce00,dropped,,nothing in the executable refers to it
 0x141b1ce30,dropped,,nothing in the executable refers to it
 0x141b1ce40,dropped,,nothing in the executable refers to it
 0x141b1ce70,dropped,,nothing in the executable refers to it
-0x141b1ce80,todo,,
-0x141b1cee0,todo,,
-0x141b1cfa0,todo,,
-0x141b1cfb0,todo,,
+0x141b1ce80,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1cee0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1cfa0,crate,,std
+0x141b1cfb0,crate,,std
 0x141b1d030,todo,,
 0x141b1d060,todo,,
 0x141b1d080,todo,,
 0x141b1d0a0,todo,,
 0x141b1d100,dropped,,nothing in the executable refers to it
 0x141b1d150,dropped,,nothing in the executable refers to it
-0x141b1d1a0,todo,,
+0x141b1d1a0,crate,,std
 0x141b1d200,dropped,,nothing in the executable refers to it
 0x141b1d260,dropped,,nothing in the executable refers to it
 0x141b1d2a0,dropped,,nothing in the executable refers to it
@@ -467,66 +467,66 @@ address,status,rust_path,note
 0x141b1db80,todo,,
 0x141b1dd30,todo,,
 0x141b1dd90,todo,,
-0x141b1df80,todo,,
-0x141b1dfa0,todo,,
-0x141b1dfc0,todo,,
-0x141b1dfe0,todo,,
-0x141b1e000,todo,,
-0x141b1e010,todo,,
-0x141b1e060,todo,,
-0x141b1e0b0,todo,,
-0x141b1e0d0,todo,,
-0x141b1e0e0,todo,,
-0x141b1e100,todo,,
-0x141b1e110,todo,,
-0x141b1e1e0,todo,,
-0x141b1e220,todo,,
-0x141b1e230,todo,,
-0x141b1e3b0,todo,,
-0x141b1e3f0,todo,,
-0x141b1e400,todo,,
-0x141b1e410,todo,,
-0x141b1e470,todo,,
-0x141b1e630,todo,,
-0x141b1ee20,todo,,
-0x141b1eeb0,todo,,
-0x141b1eec0,todo,,
-0x141b1eed0,todo,,
-0x141b1eee0,todo,,
-0x141b1eef0,todo,,
-0x141b1efb0,todo,,
-0x141b1f110,todo,,
-0x141b1f270,todo,,
-0x141b1f330,todo,,
+0x141b1df80,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1dfa0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1dfc0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1dfe0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e000,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e010,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e060,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e0b0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e0d0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e0e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e100,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e110,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e1e0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e220,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e230,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e3b0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e3f0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e400,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e410,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e470,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1e630,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ee20,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1eeb0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1eec0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1eed0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1eee0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1eef0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1efb0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f110,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f270,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f330,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1f3e0,dropped,,nothing in the executable refers to it
-0x141b1f400,todo,,
-0x141b1f420,todo,,
-0x141b1f430,todo,,
-0x141b1f5f0,todo,,
-0x141b1f610,todo,,
+0x141b1f400,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f420,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f430,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f5f0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f610,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1f640,dropped,,nothing in the executable refers to it
-0x141b1f650,todo,,
-0x141b1f780,todo,,
-0x141b1f9f0,todo,,
+0x141b1f650,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f780,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1f9f0,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1fa50,dropped,,nothing in the executable refers to it
-0x141b1fa60,todo,,
-0x141b1fa70,todo,,
+0x141b1fa60,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1fa70,dropped,,memory heaps of the game; Rust's allocator does their work
 0x141b1fb10,dropped,,nothing in the executable refers to it
-0x141b1fb20,todo,,
-0x141b1fb90,todo,,
-0x141b1fc00,todo,,
-0x141b1fdf0,todo,,
-0x141b1ffe0,todo,,
-0x141b20130,todo,,
+0x141b1fb20,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1fb90,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1fc00,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1fdf0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b1ffe0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x141b20130,dropped,,memory heaps of the game; Rust's allocator does their work
 0x14296e990,todo,,
 0x14296e9b0,todo,,
 0x142aecd40,generated,,
 0x142aecd60,generated,,
 0x142aecdb0,todo,,
-0x142aecdc0,todo,,
-0x142aece10,todo,,
-0x142aece20,todo,,
-0x142bfd390,todo,,
+0x142aecdc0,crate,,std
+0x142aece10,dropped,,memory heaps of the game; Rust's allocator does their work
+0x142aece20,dropped,,memory heaps of the game; Rust's allocator does their work
+0x142bfd390,dropped,,memory heaps of the game; Rust's allocator does their work
 0x142bfd3a0,todo,,
-0x142bfd3b0,todo,,
-0x142bfd3c0,todo,,
+0x142bfd3b0,dropped,,memory heaps of the game; Rust's allocator does their work
+0x142bfd3c0,dropped,,memory heaps of the game; Rust's allocator does their work

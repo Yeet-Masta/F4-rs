@@ -45,12 +45,12 @@ address,status,rust_path,note
 0x141b6ed00,todo,,
 0x141b6eda0,dropped,,nothing in the executable refers to it
 0x141b6ee80,todo,,
-0x141b6ef50,todo,,
-0x141b6efb0,todo,,
-0x141b6efc0,todo,,
-0x141b6f0e0,todo,,
-0x141b6f110,todo,,
-0x141b6f1e0,todo,,
+0x141b6ef50,ported,f4_formats::archive::path::PathHash::new,
+0x141b6efb0,generated,,
+0x141b6efc0,ported,f4_formats::archive::path::PathHash::new,
+0x141b6f0e0,ported,f4_formats::archive::path::PathHash::new,
+0x141b6f110,ported,f4_formats::archive::path::PathHash::new,
+0x141b6f1e0,ported,f4_formats::archive::path::PathHash::new,
 0x141b6f360,dropped,,nothing in the executable refers to it
 0x141b6f390,todo,,
 0x141b6f3f0,todo,,
@@ -59,12 +59,12 @@ address,status,rust_path,note
 0x141b6f430,todo,,
 0x141b6f440,dropped,,nothing in the executable refers to it
 0x141b6f490,dropped,,nothing in the executable refers to it
-0x141b6f5f0,todo,,
-0x141b6f640,todo,,
-0x141b6f660,todo,,
-0x141b6f680,todo,,
-0x141b6f6a0,todo,,
-0x141b6f6c0,todo,,
+0x141b6f5f0,ported,f4_formats::archive::Archive::open,
+0x141b6f640,ported,f4_formats::archive::Archive::open,
+0x141b6f660,ported,f4_formats::archive::Archive::open,
+0x141b6f680,ported,f4_formats::archive::Archive::open,
+0x141b6f6a0,ported,f4_formats::archive::Archive::open,
+0x141b6f6c0,ported,f4_formats::archive::Archive::open,
 0x141b702e0,dropped,,nothing in the executable refers to it
 0x141b70360,todo,,
 0x141b70390,todo,,
@@ -72,8 +72,8 @@ address,status,rust_path,note
 0x141b70490,todo,,
 0x141b70500,todo,,
 0x141b705c0,todo,,
-0x141b70630,todo,,
-0x141b707a0,todo,,
+0x141b70630,ported,f4_formats::archive::Archive::read,
+0x141b707a0,ported,f4_formats::archive::Archive::read,
 0x141b70840,todo,,
 0x141b708e0,todo,,
 0x141b70900,todo,,
@@ -82,10 +82,10 @@ address,status,rust_path,note
 0x141b709d0,todo,,
 0x141b70c80,todo,,
 0x141b70cb0,todo,,
-0x141b70cc0,todo,,
-0x141b70ed0,todo,,
+0x141b70cc0,ported,f4_formats::archive::Archive::read,
+0x141b70ed0,ported,f4_formats::archive::Archive::read,
 0x141b71040,todo,,
-0x141b710a0,todo,,
+0x141b710a0,ported,f4_formats::archive::Archive::read,
 0x141b71170,todo,,
 0x141b714c0,todo,,
 0x141b714e0,todo,,
@@ -115,8 +115,8 @@ address,status,rust_path,note
 0x141b72000,todo,,
 0x141b720d0,dropped,,nothing in the executable refers to it
 0x141b721a0,todo,,
-0x141b72590,todo,,
-0x141b725f0,todo,,
+0x141b72590,crate,,flate2
+0x141b725f0,crate,,flate2
 0x141b72650,todo,,
 0x141b726e0,dropped,,nothing in the executable refers to it
 0x141b72750,dropped,,nothing in the executable refers to it
@@ -177,7 +177,7 @@ address,status,rust_path,note
 0x141b74b40,dropped,,nothing in the executable refers to it
 0x141b74bc0,dropped,,nothing in the executable refers to it
 0x141b74be0,todo,,
-0x141b74d30,todo,,
+0x141b74d30,ported,f4_formats::archive::Archive::open,
 0x141b74db0,todo,,
 0x141b74e70,dropped,,nothing in the executable refers to it
 0x141b74eb0,dropped,,nothing in the executable refers to it

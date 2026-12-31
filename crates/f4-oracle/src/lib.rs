@@ -10,6 +10,7 @@
 //!   in `units.txt`, and the build script links them to the tests. The linker leaves out C++ functions
 //!   that no test calls, so a test only has to define the globals that its own functions read.
 
+pub mod data;
 pub mod game;
 mod imports;
 pub mod numbers;

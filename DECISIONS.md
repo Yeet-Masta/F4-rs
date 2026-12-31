@@ -85,6 +85,13 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
   data depends on it as far as known; question 4 in PROGRESS.md asks the owner.
 - Reading and writing vectors and matrices in files comes with the formats (M2). A matrix in a mesh file is stored row after row: `Mat3::from_cols_array(…).transpose()`.
 
+- **Archives:** only `.ba2` is read. Version 1 is what the original takes; the owner's folder also has one of version 8, which is the same for textures. The original hashes letters outside ASCII with
+  memory in front of a table, so it cannot find three voice files of its own archives. The port finds them.
+- **Which file wins** (for the crate that will load files, `f4-platform`): archives register in the order of the settings `sResourceStartUpArchiveList`, `sResourceArchiveList`, `sResourceArchiveList2`,
+  `sResourceIndexFileList`, `sResourceArchive2List`, then those of each plugin. After that, loose files of the folders in `sResourceDataDirsFinal` register, or with `bInvalidateOlderFiles` those of
+  `sResourcePrefixList`. What is in no archive is looked for as a loose file. That a later registration replaces an earlier one is still to be tested.
+- **The owner's files** are found through `private/data` (a link will do) or `F4_DATA`. Tests only read them. `ba2` is a second opinion in the tests and never part of a shipped crate.
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.

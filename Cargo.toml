@@ -14,3 +14,7 @@ unsafe_op_in_unsafe_fn = "warn"
 [workspace.lints.clippy]
 too_many_lines = "warn"
 undocumented_unsafe_blocks = "warn"
+
+# Unpacking the game's archives is slow without this.
+[profile.dev.package."*"]
+opt-level = 3
