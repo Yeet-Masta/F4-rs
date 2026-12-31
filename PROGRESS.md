@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 60 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 64 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: parts of weapons and armor (`OMOD`), what they do to an object, naming rules (`INNR`), recipes (`COBJ`), ammunition (`AMMO`), then leveled lists, people, quests and cells.
+**M3**: what parts do to an object and how it is named then, ingestibles, magic and perks, then leveled lists, people, quests and cells.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -101,6 +101,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   one of them only after adding a case.
 - `WEAP`, `ARMO` and `ARMA`. The game's own `Load` agrees for 1,936, 4,084 and 4,260 records, real and changed ones, and for 2,000 made-up weapons of all versions since 0x4E. The comparison of all types now also uses the
   versions right before and after each change of a field's length. Of 23 planted errors, 9 were missed at first; all are caught now but one that changes nothing.
+- `OMOD`, `AMMO`, `INNR` and `COBJ`. The game's own `Load` agrees for 15,956, 742, 680 and 16,608 records, real and changed ones, for all parts written as older versions have them with places in groups, and for made-up
+  naming rules. The labels of attach points are now compared for furniture, weapons and armor too. Of 19 planted errors, 3 were missed at first; all are caught now.
 
 ## Not tested
 
@@ -114,10 +116,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - What the game makes of broken script data: it goes on with whatever comes next. The port keeps what comes before the problem and reports the field.
 - For the seven types of items and the like: the fields `ICON` and `MICO`, which the port reports as unread; books from before version 0x4E in `DATA`; texts of books against the game, which only
   keeps where they are. If a container has more items than it says, the original puts the others in front; the port keeps them in order.
-- Weapons from before version 0x4E, whose numbers have another order: the port reports those fields. The fields `ICON`, `MICO`, `ICO2` and `MIC2` of weapons and armor, also reported. The models with other faces that
+- Weapons from before version 0x4E, parts from before 0x3F and ammunition from before 0x3E, whose numbers have another order: the port reports those fields. The fields `ICON`, `MICO`, `ICO2` and `MIC2` of weapons and armor, also reported. The models with other faces that
   the game looks for next to those of `ARMA` (`_faceBones.nif`). The owner has none of the first two.
-- Furniture whose field `ENAM` asks for more than 65,535 markers: the port rejects it, the original takes all memory. Which labels `APPR` stands for: the original keeps places in a list of its own, so only their
-  count is compared. Labels in templates that are links to other plugins, and what templates do to an object, which comes with weapons.
+- Furniture whose field `ENAM` asks for more than 65,535 markers: the port rejects it, the original takes all memory. The original only keeps labels of the right kind
+  for attach points and the like; the port keeps all, as it does not know their kinds yet when it reads them. Labels in templates that are links to other plugins, and what templates do to an object, which comes with weapons.
 - Meshes of more than 64 KiB against the game, and those of cells as forms (`NAVM`): the game loads them only with their cell, so they wait for cells.
 - The list of all camera paths, which the original keeps while it loads them, is not ported yet. The test takes it out of the game's `Load`.
 - What a class has if its record has no actor values: the original gives it 0 for each skill, the port nothing. All of the owner's classes have them.

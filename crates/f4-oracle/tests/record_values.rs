@@ -23,7 +23,7 @@ use f4_forms::{
     condition::{Comparison, Condition, Conditions, ParametersAre, Subject, Value},
     destructible::Destructible,
     effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect},
-    equipment::{Armor, ArmorModel, Equipment, Shooting, Weapon, WeaponSounds, WeaponStats},
+    equipment::{Ammo, Armor, ArmorModel, Equipment, Shooting, Weapon, WeaponSounds, WeaponStats},
     explosion::{Explosion, Hazard},
     faction::Faction,
     furnishing::{Container, Door, MovableStatic, Static},
@@ -31,7 +31,7 @@ use f4_forms::{
     image::{Focus, ImageLight, ImageModifier, ImageSpace, Keys},
     impact::Impact,
     item::{Book, ContainedItem, Content, Contents, Holotape, ItemSounds, Key, MiscItem, Teaches},
-    keyword::{AttractionRule, Keywords},
+    keyword::{AttractionRule, Keyword, Keywords},
     light::{AmbientLight, GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::{Plugin, Slot},
@@ -40,6 +40,7 @@ use f4_forms::{
     model::{Model, ModelFiles, SwappedModel},
     movement::MovementType,
     navmesh::{self, EdgeKind, Grid, NavMesh, Triangle},
+    part::{NamingRules, Part, Recipe},
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
     record::Origin,
@@ -158,10 +159,13 @@ fn compare<T: FormType>(
             records.push((record.version, fields.flat_map(|part| field(part.tag, part.data)).collect::<Vec<u8>>()));
         },
     );
-    // The port does not read what older books and weapons had.
+    // The port does not read what older ones of these had.
     let least_version = match &T::TAG.0 {
         b"BOOK" => 62,
         b"WEAP" => 0x4e,
+        // Another part of the test has older ones of these.
+        b"OMOD" => 131,
+        b"AMMO" => 62,
         _ => 0,
     };
     // Also the versions right before and after a change.
@@ -1005,6 +1009,8 @@ fn image_modifiers_mean_the_same() {
 thread_local! {
     /// The address of the functions of labels.
     static FUNCTIONS: Cell<usize> = const { Cell::new(0) };
+    /// The kinds and numbers of labels in the order in which the game asked for their places among those of a kind.
+    static PLACES: RefCell<Vec<(i32, u32)>> = const { RefCell::new(Vec::new()) };
     /// Stand-ins for labels, by their numbers. The game finds no forms in threads without them.
     static LABELS: RefCell<Option<BTreeMap<u32, Box<[u8; 0x40]>>>> = const { RefCell::new(None) };
 }
@@ -1025,13 +1031,47 @@ fn make_labels() {
             label.as_ptr()
         })
     }
+    /// Stands in for `BGSKeyword::GetIndexForTypedKeyword`.
+    extern "win64" fn place_of_label(label: *const u8, kind: i32) -> u16 {
+        // SAFETY: the game passes labels, and all forms have their number there.
+        let id = unsafe { label.add(0x14).cast::<u32>().read_unaligned() };
+        PLACES.with_borrow_mut(|places| {
+            let place = places.iter().position(|place| *place == (kind, id)).unwrap_or_else(|| {
+                places.push((kind, id));
+                places.len() - 1
+            });
+            place.try_into().unwrap()
+        })
+    }
     let label = game().load_form(Tag(*b"KYWD"), 131, &[]);
     // SAFETY: all forms begin with the address of their functions, by which the game tells their type.
     FUNCTIONS.set(unsafe { label.get(0) });
     LABELS.set(Some(BTreeMap::new()));
     // SAFETY: the signature is that of the original, which finds nothing without the list of all forms.
     unsafe { game().replace(0x1_4015_2c90, form_of_number as *const c_void) };
+    // SAFETY: the same. There are no lists of labels either.
+    unsafe { game().replace(0x1_4056_8ff0, place_of_label as *const c_void) };
 }
+
+/// Compares a label with the place that the game keeps for it.
+fn same_place(ours: Option<Link<Keyword>>, kind: i32, place: u16) {
+    let id = PLACES.with_borrow(|places| places.get(usize::from(place)).copied());
+    // The game reads these as numbers of the first plugin.
+    assert_eq!(ours.map(|link| (kind, link.id.0 & 0xff_ffff)), id);
+}
+
+/// Compares labels with a `BGSTypedKeywordValueArray` for labels of a kind.
+fn same_places(ours: &[Option<Link<Keyword>>], kind: i32, theirs: &GameForm, offset: usize) {
+    // SAFETY: the places and types are those of the original.
+    unsafe {
+        assert_eq!(ours.len(), theirs.get::<u32>(offset + 8) as usize);
+        let places = GameForm { address: theirs.get(offset) };
+        ours.iter().enumerate().for_each(|(at, &label)| same_place(label, kind, places.get(at * 2)));
+    }
+}
+
+/// The kind of labels of the places for parts.
+const ATTACH_POINT: i32 = 2;
 
 /// Compares labels with the `BGSKeywordForm` at this offset.
 fn same_keywords(ours: &Keywords, theirs: &GameForm, offset: usize) {
@@ -1603,7 +1643,7 @@ fn same_furniture(ours: &Furniture, theirs: &GameForm) {
         // The game has a list for the entries of each marker, but there is never more than one.
         let entries = if ours.entries == 0 { Vec::new() } else { vec![[u32::MAX, ours.entries]] };
         assert_eq!(entries, theirs.array::<[u32; 2]>(0x148));
-        assert_eq!(ours.attach_points.len(), theirs.get::<u32>(0x170) as usize);
+        same_places(&ours.attach_points, ATTACH_POINT, theirs, 0x168);
         assert_eq!((ours.workbench, ours.flags), (theirs.get(0x178), theirs.get(0x17c)));
         assert_eq!(raw(ours.associated), theirs.get::<u64>(0x180));
         for marker in 0..33 {
@@ -1829,7 +1869,7 @@ fn same_equipment(ours: &Equipment, theirs: &GameForm, places: &EquipmentPlaces)
         assert_eq!(ours.enchantment_amount, theirs.get::<u16>(places.enchantment + 0xa));
         assert_eq!([raw(ours.block_impacts), raw(ours.block_material)], theirs.get::<[u64; 2]>(places.block));
         assert_eq!([raw(ours.naming_rules)], theirs.get::<[u64; 1]>(places.naming_rules));
-        assert_eq!(ours.attach_points.len(), theirs.get::<u32>(places.attach_points + 0x10) as usize);
+        same_places(&ours.attach_points, ATTACH_POINT, theirs, places.attach_points + 8);
         let address = theirs.get::<usize>(places.damage_types);
         let damage = if address == 0 { Vec::new() } else { GameForm { address }.array::<[u32; 4]>(0) };
         let damage: Vec<_> = damage.into_iter().map(|[link, _, amount, _]| (link, amount)).collect();
@@ -2052,6 +2092,195 @@ fn armor_means_the_same() {
     let data = [&bones[..], &sex(1), &bones, &old, &sex(0), &bone(b"Leg\0", [6.0; 3]), &models.concat()].concat();
     let theirs = game().load_form(ArmorModel::TAG, 131, &data);
     same_armor_model(&read(131, &data, None), &theirs);
+}
+
+/// Compares a part.
+fn same_part(ours: &Form<Part>, theirs: &GameForm) {
+    const GROUP: usize = 0x1_4004_6ed0;
+    const LOOSE_ITEM: usize = 0x1_402f_1dd0;
+    const ASSOCIATIONS: usize = 0x1_402f_3730;
+    const TYPE: usize = 0x1_4015_37f0;
+
+    let data = &ours.data;
+    assert_eq!(shown(&data.title), text(theirs, 0x28));
+    same_swapped_model(&data.model, theirs, 0x48);
+    same_modifications(&data.modifications, &GameForm { address: theirs.address + 0x88 });
+    same_places(&data.attach_points, ATTACH_POINT, theirs, 0xa0);
+    same_places(&data.fits, 4, theirs, 0xb0);
+    // SAFETY: the places and types are those of the original's classes, and the signatures those of its functions.
+    unsafe {
+        assert_eq!(data.description.is_some(), theirs.get::<u32>(0x30 + 0xc) != 0);
+        same_place(data.attach_point, ATTACH_POINT, theirs.get(0xc0));
+        let target = data.target.unwrap_or(Tag(*b"NONE"));
+        let target = game().function::<unsafe extern "win64" fn(u32) -> u32>(TYPE)(u32::from_le_bytes(target.0));
+        let numbers = [target as u8, data.max_rank, data.more_levels_per_tier, data.priority as u8];
+        assert_eq!(numbers, theirs.get::<[u8; 4]>(0xc2));
+        let flags = u8::from(data.is_optional) | u8::from(data.is_exclusive) << 1;
+        assert_eq!(flags, theirs.get::<u8>(0xc6));
+
+        let find = |address| game().function::<unsafe extern "win64" fn(usize) -> usize>(address)(theirs.address);
+        assert_eq!(raw(data.loose_item), find(LOOSE_ITEM) as u64);
+        let associations = find(ASSOCIATIONS);
+        if associations == 0 {
+            assert!(data.associations.is_empty());
+        } else {
+            same_places(&data.associations, 5, &GameForm { address: associations }, 0);
+        }
+        let labels = LABELS.with_borrow(|labels| {
+            let labels = labels.as_ref().unwrap().iter();
+            labels.map(|(&id, label)| (id, label.as_ptr().addr())).collect::<Vec<_>>()
+        });
+        for &(link, group) in &data.attach_point_groups {
+            let label = labels.iter().find(|(id, _)| *id == link.id.0 & 0xff_ffff).unwrap().1;
+            let find = game().function::<unsafe extern "win64" fn(usize, usize) -> u32>(GROUP);
+            assert_eq!(find(theirs.address + 0x98, label), group);
+        }
+    }
+}
+
+/// Compares the rules for a name.
+fn same_naming_rules(ours: &Form<NamingRules>, theirs: &GameForm) {
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        assert_eq!(ours.data.object_type, theirs.get::<u32>(0x20));
+        for place in 0..10 {
+            let game_rules = GameForm { address: theirs.get(0x28 + place * 0x18) };
+            let count = theirs.get::<u32>(0x28 + place * 0x18 + 0x10) as usize;
+            let rules = ours.data.sets.get(place).map_or(&[][..], |rules| rules);
+            assert_eq!(rules.len(), count);
+            for (at, ours) in rules.iter().enumerate() {
+                let theirs = GameForm { address: game_rules.address + at * 0x38 };
+                assert_eq!(ours.text, text(&theirs, 0));
+                same_keywords(&ours.keywords, &theirs, 8);
+                let property = theirs.get::<u8>(0x2c);
+                assert_eq!(ours.property.map_or(0xff, |rule| rule.property), property);
+                if let Some(rule) = ours.property {
+                    assert_eq!((rule.value.to_bits(), rule.comparison), (theirs.get(0x28), theirs.get(0x2d)));
+                }
+                assert_eq!(ours.order, theirs.get::<u16>(0x2e));
+            }
+        }
+    }
+}
+
+/// Compares a recipe.
+fn same_recipe(ours: &Form<Recipe>, theirs: &GameForm) {
+    const ART: usize = 0x1_402e_7e30;
+
+    let data = &ours.data;
+    // SAFETY: the places and types are those of the original's classes, and the signature that of its function.
+    unsafe {
+        assert_eq!([raw(data.sounds.pick_up), raw(data.sounds.put_down)], theirs.get::<[u64; 2]>(0x28));
+        assert_eq!(data.description.is_some(), theirs.get::<u32>(0x38 + 0xc) != 0);
+        let address = theirs.get::<usize>(0x50);
+        let ingredients = if address == 0 { Vec::new() } else { GameForm { address }.array::<[u32; 4]>(0) };
+        let ingredients: Vec<_> = ingredients.into_iter().map(|[link, _, count, _]| (link, count)).collect();
+        assert_eq!(data.ingredients.iter().map(|(link, n)| (link.id.0, *n)).collect::<Vec<_>>(), ingredients);
+        same_conditions(&data.conditions, &conditions(theirs, 0x58));
+        assert_eq!([raw(data.product), raw(data.workbench)], theirs.get::<[u64; 2]>(0x60));
+        assert_eq!([data.count, data.priority], theirs.get::<[u16; 2]>(0x70));
+        same_places(&data.categories, 9, theirs, 0x78);
+        let art = game().function::<unsafe extern "win64" fn(usize) -> u64>(ART)(theirs.address);
+        assert_eq!(raw(data.art), art);
+    }
+}
+
+/// Compares ammunition.
+fn same_ammo(ours: &Form<Ammo>, theirs: &GameForm) {
+    same_object(ours, theirs);
+    let Ammo { item, description, short_title, projectile, flags, damage, health, casing } = &ours.data;
+    assert_eq!([shown(&item.title), shown(short_title)], [text(theirs, 0x70), text(theirs, 0x178)]);
+    same_swapped_model(&item.model, theirs, 0x78);
+    same_destructible(&item.destructible, theirs, 0xf0);
+    same_keywords(&item.keywords, theirs, 0x130);
+    same_model(casing, theirs, 0x180);
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        assert_eq!((item.worth.price, item.worth.weight.to_bits()), (theirs.get(0xe8), theirs.get(0x158)));
+        assert_eq!([raw(item.sounds.pick_up), raw(item.sounds.put_down)], theirs.get::<[u64; 2]>(0x108));
+        assert_eq!(description.is_some(), theirs.get::<u32>(0x118 + 0xc) != 0);
+        assert_eq!([raw(*projectile)], theirs.get::<[u64; 1]>(0x160));
+        assert_eq!((*health, *flags, damage.to_bits()), (theirs.get(0x168), theirs.get(0x16c), theirs.get(0x170)));
+    }
+}
+
+/// Writes the main field of a part as an older version has it, with other numbers and places in groups.
+fn older_part(data: &[u8], version: u16, random: &mut Random) -> Vec<u8> {
+    let number = |at: usize| u32::from_le_bytes(data[at..at + 4].try_into().unwrap()) as usize;
+    let mut old = data[..14].to_vec();
+    old[8] = random.below(4) as u8;
+    old[9] = random.below(4) as u8;
+    if version >= 0x5a {
+        old.push(random.below(256) as u8);
+    }
+    if version >= 0x6b {
+        old.push(random.below(256) as u8);
+    }
+    let points = number(20);
+    old.extend(&data[16..24 + points * 4]);
+    let groups = 24 + points * 4;
+    let lists = groups + 4 + number(groups) * 8;
+    // Some of the labels, some of them twice, with small numbers or none.
+    let count = random.below(6);
+    old.extend(count.to_le_bytes());
+    for _ in 0..count {
+        old.extend([0x100 + random.below(4), random.below(3)].map(u32::to_le_bytes).concat());
+    }
+    let changes = lists + number(0) * 7;
+    old.extend(&data[lists..changes]);
+    for change in data[changes..].as_chunks::<24>().0 {
+        old.extend(&change[..if version >= 0x58 { 24 } else { 20 }]);
+    }
+    old
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn parts_and_ammo_mean_the_same() {
+    make_labels();
+    let texts = [b"FULL", b"DESC", b"MODL", b"MODT", b"DATA"];
+    compare(&texts, &[b"MODC", b"ANAM", b"PNAM"], false, same_part);
+    let mut random = Random::new(1);
+    let mut groups = 0;
+    each_record(
+        |tag| tag == Part::TAG,
+        |record| {
+            let data = record.data().unwrap();
+            let main = Fields::new(&data).map(Result::unwrap).find(|part| part.tag == Tag(*b"DATA")).unwrap();
+            let version = 0x3f + random.below(131 - 0x3e) as u16;
+            let main = older_part(main.data, version, &mut random);
+            let data = [field(Tag(*b"DATA"), &main), field(Tag(*b"NAM1"), &[random.below(256) as u8])].concat();
+            let ours: Form<Part> = read(version, &data, None);
+            groups += ours.data.attach_point_groups.len();
+            let theirs = game().load_form(Part::TAG, version, &data);
+            same_part(&ours, &theirs);
+        },
+    );
+    println!("{groups} places in groups");
+    let texts = [b"FULL", b"DESC", b"MODL", b"MODT", b"ONAM", b"NAM1", b"NAM2", b"KSIZ"];
+    compare(&texts, &[b"MODC", b"STCP"], false, same_ammo);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn names_and_recipes_mean_the_same() {
+    make_labels();
+    compare(&[b"WNAM", b"KSIZ"], &[], false, same_naming_rules);
+    // Rules without a set, for properties, and in more sets than there is room for.
+    let rule = |place: u8| {
+        let parts = [
+            field(Tag(*b"WNAM"), b"Name\0"),
+            field(Tag(*b"XNAM"), &[1, 2, 3, 4, [place, 0, 0xff][usize::from(place) % 3], 6]),
+        ];
+        let more = [field(Tag(*b"XNAM"), &[7; 5]), field(Tag(*b"YNAM"), &[place, 1])];
+        [parts, more].concat()[..usize::from(place) % 5].concat()
+    };
+    let sets = (0..13).map(|place| [field(Tag(*b"VNAM"), &[1, 0, 0, 0]), rule(place), rule(place + 3)].concat());
+    let sets: Vec<_> = sets.filter(|set| set.windows(4).any(|tag| tag == b"WNAM")).collect();
+    let data = [rule(4), sets.concat(), rule(4)].concat();
+    let theirs = game().load_form(NamingRules::TAG, 131, &data);
+    same_naming_rules(&read(131, &data, None), &theirs);
+    compare(&[b"DESC", b"CTDA", b"CIS1", b"CIS2"], &[], false, same_recipe);
 }
 
 /// The address of a file as the original keeps it.

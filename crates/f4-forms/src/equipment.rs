@@ -10,11 +10,12 @@ use crate::{
     destructible::Destructible,
     effect::ArtObject,
     impact::ImpactSet,
-    item::ItemSounds,
+    item::{Item, ItemSounds},
     keyword::{Keyword, Keywords},
     list::FormList,
     material::TextureSet,
-    model::{Model, SwappedModel},
+    model::{Model, ModelFiles, SwappedModel},
+    part::{NamingRules, Part},
     physics::MaterialType,
     projectile::Projectile,
     record::Field,
@@ -45,7 +46,7 @@ pub struct Equipment {
     /// What it is made of when it blocks, if that is something else than usual.
     pub block_material: Option<Link<MaterialType>>,
     /// How its name is made from those of its parts.
-    pub naming_rules: Option<Link<Any>>,
+    pub naming_rules: Option<Link<NamingRules>>,
     /// Labels of the places where parts can be attached.
     pub attach_points: Vec<Option<Link<Keyword>>>,
     /// Kinds of damage besides the usual one, and how much of each it does or stops. None is there twice.
@@ -83,6 +84,59 @@ impl Equipment {
     }
 }
 
+/// Bullets, cells and the like.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Ammo {
+    /// What it has like other items.
+    pub item: Item,
+    /// What the menu says about it.
+    pub description: Option<String>,
+    /// A shorter name.
+    pub short_title: Option<String>,
+    /// What it shoots.
+    pub projectile: Option<Link<Projectile>>,
+    /// See the constants. What the other bits mean is not known yet.
+    pub flags: u8,
+    /// How much damage it adds.
+    pub damage: f32,
+    /// How much of its energy there is, if it is a cell.
+    pub health: u32,
+    /// What falls out of the weapon.
+    pub casing: Model,
+}
+
+impl Ammo {
+    /// The flag of what is not for the player.
+    pub const IS_NOT_PLAYABLE: u8 = 1 << 1;
+    /// The flag of what looks different the more there is of it.
+    pub const SHOWS_COUNT: u8 = 1 << 2;
+
+    /// Before this version of the editor's format, `DATA` had other numbers, which the port does not read.
+    const LEAST: u16 = 62;
+}
+
+impl FormType for Ammo {
+    const TAG: Tag = Tag(*b"AMMO");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"DATA" if field.version < Self::LEAST => {}
+            b"DESC" => self.description = Some(field.description()),
+            b"ONAM" => self.short_title = Some(field.translated()),
+            b"DNAM" => {
+                self.projectile = field.link();
+                self.flags = field.number::<u32>().unwrap_or(0) as u8;
+                self.damage = field.number().unwrap_or(0.0);
+                self.health = field.number().unwrap_or(0);
+            }
+            b"NAM1" if field.left() != 0 => self.casing.path = Some(field.text()),
+            b"NAM2" if field.left() != 0 => self.casing.files = ModelFiles::read(field),
+            b"NAM1" | b"NAM2" => field.skip(),
+            _ => self.item.read(field),
+        }
+    }
+}
+
 /// A weapon.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Weapon {
@@ -95,7 +149,7 @@ pub struct Weapon {
     /// The weapon that this one is made from.
     pub base: Option<Link<Weapon>>,
     /// A part that it always has.
-    pub built_in_part: Option<Link<Any>>,
+    pub built_in_part: Option<Link<Part>>,
     /// How it fights.
     pub stats: WeaponStats,
     /// Its sounds.
@@ -124,7 +178,7 @@ pub struct Weapon {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WeaponStats {
     /// Its bullets.
-    pub ammo: Option<Link<Any>>,
+    pub ammo: Option<Link<Ammo>>,
     /// How fast its animations are.
     pub speed: f32,
     /// How fast it is loaded.

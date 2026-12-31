@@ -190,3 +190,45 @@ impl<T: FormType> Form<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_formats::plugin::Header;
+
+    use super::*;
+    use crate::{
+        equipment::{Ammo, Weapon},
+        load_order::{Plugin, Slot},
+        part::Part,
+    };
+
+    /// Reads a record with one field, and gives the form and the fields that stay unread.
+    fn read<T: FormType>(version: u16, tag: &[u8; 4], data: &[u8]) -> (Form<T>, Vec<Tag>) {
+        let plugin =
+            Plugin { name: String::new(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
+        let field = [&tag[..], &u16::try_from(data.len()).unwrap().to_le_bytes(), data].concat();
+        let record = Record::new(T::TAG, 0x800, version, &field);
+        Form::<T>::read(&record, Origin { plugin: &plugin, texts: None }, None).unwrap()
+    }
+
+    /// Checks that a field is not read in a version, but in the next one.
+    fn check_first_version<T: FormType + PartialEq + std::fmt::Debug>(version: u16, tag: &[u8; 4], size: usize) {
+        let (form, unread) = read::<T>(version - 1, tag, &[1; 200][..size]);
+        assert_eq!((form.data, unread), (T::default(), vec![Tag(*tag)]));
+        assert_ne!(read::<T>(version, tag, &[1; 200][..size]).0.data, T::default());
+    }
+
+    #[test]
+    fn fields_in_an_unknown_order_are_reported() {
+        check_first_version::<Ammo>(62, b"DATA", 24);
+        check_first_version::<Weapon>(0x4e, b"DNAM", 132);
+        check_first_version::<Part>(0x3f, b"DATA", 28);
+    }
+
+    #[test]
+    fn fields_that_end_too_early_are_reported() {
+        // One change is missing.
+        let data = [&[0, 0, 0, 0, 1, 0, 0, 0][..], &[0; 20]].concat();
+        assert_eq!(read::<Part>(0x83, b"DATA", &data).1, [Tag(*b"DATA")]);
+    }
+}

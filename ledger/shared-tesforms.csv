@@ -791,10 +791,10 @@ address,status,rust_path,note
 0x1402d25a0,dropped,,nothing in the executable refers to it
 0x1402d25f0,dropped,,nothing in the executable refers to it
 0x1402d2640,todo,,
-0x1402d26c0,todo,,
+0x1402d26c0,ported,f4_forms::part::NamingRules,
 0x1402d26d0,todo,,
-0x1402d2770,todo,,
-0x1402d2810,todo,,
+0x1402d2770,ported,f4_forms::part::NamingRules,
+0x1402d2810,ported,f4_forms::part::NamingRules,
 0x1402d2bd0,todo,,
 0x1402d2e30,todo,,
 0x1402d2fc0,dropped,,nothing in the executable refers to it
@@ -1405,12 +1405,12 @@ address,status,rust_path,note
 0x1402e7650,dropped,,nothing in the executable refers to it
 0x1402e7690,todo,,
 0x1402e7720,todo,,
-0x1402e77d0,todo,,
-0x1402e77f0,todo,,
-0x1402e7900,todo,,
+0x1402e77d0,ported,f4_forms::part::Recipe,
+0x1402e77f0,ported,f4_forms::part::Recipe,
+0x1402e7900,ported,f4_forms::part::Recipe,
 0x1402e7c80,todo,,
-0x1402e7e30,todo,,
-0x1402e7eb0,todo,,
+0x1402e7e30,ported,f4_forms::part::Recipe,
+0x1402e7eb0,ported,f4_forms::part::Recipe,
 0x1402e8020,dropped,,nothing in the executable refers to it
 0x1402e8090,dropped,,nothing in the executable refers to it
 0x1402e80e0,todo,,
@@ -1479,7 +1479,7 @@ address,status,rust_path,note
 0x1402ea3c0,todo,,
 0x1402ea3d0,dropped,,nothing in the executable refers to it
 0x1402ea470,dropped,,nothing in the executable refers to it
-0x1402ea4f0,todo,,
+0x1402ea4f0,ported,f4_forms::record::Field::links,
 0x1402ea690,todo,,
 0x1402ea6a0,dropped,,nothing in the executable refers to it
 0x1402ea6b0,dropped,,nothing in the executable refers to it
@@ -1718,21 +1718,21 @@ address,status,rust_path,note
 0x1402f1680,dropped,,nothing in the executable refers to it
 0x1402f16e0,dropped,,nothing in the executable refers to it
 0x1402f1720,todo,,
-0x1402f1740,todo,,
+0x1402f1740,ported,f4_forms::part::Part,
 0x1402f1830,todo,,
 0x1402f1850,todo,,
 0x1402f1920,dropped,,nothing in the executable refers to it
 0x1402f1a10,todo,,
-0x1402f1af0,todo,,
+0x1402f1af0,ported,f4_forms::part::Part,
 0x1402f1b70,todo,,
 0x1402f1ce0,todo,,
-0x1402f1dd0,todo,,
-0x1402f1e50,todo,,
+0x1402f1dd0,ported,f4_forms::part::Part,
+0x1402f1e50,ported,f4_forms::part::Part,
 0x1402f1fb0,dropped,,nothing in the executable refers to it
 0x1402f2030,todo,,
 0x1402f2150,todo,,
-0x1402f2270,todo,,
-0x1402f2290,todo,,
+0x1402f2270,ported,f4_forms::part::Part,
+0x1402f2290,ported,f4_forms::part::Part,
 0x1402f23b0,todo,,
 0x1402f2890,todo,,
 0x1402f2980,todo,,
@@ -1745,8 +1745,8 @@ address,status,rust_path,note
 0x1402f3290,todo,,
 0x1402f3360,todo,,
 0x1402f3570,todo,,
-0x1402f3610,todo,,
-0x1402f3730,todo,,
+0x1402f3610,ported,f4_forms::part::Part,
+0x1402f3730,ported,f4_forms::part::Part,
 0x1402f37b0,todo,,
 0x1402f3990,todo,,
 0x1402f3a10,dropped,,nothing in the executable refers to it
@@ -1837,12 +1837,12 @@ address,status,rust_path,note
 0x1402f6790,todo,,
 0x1402f6810,todo,,
 0x1402f6890,dropped,,nothing in the executable refers to it
-0x1402f69b0,todo,,
+0x1402f69b0,ported,f4_forms::part::Part,
 0x1402f6a70,dropped,,nothing in the executable refers to it
 0x1402f6ac0,dropped,,nothing in the executable refers to it
 0x1402f6b40,dropped,,nothing in the executable refers to it
-0x1402f6bc0,todo,,
-0x1402f6d60,todo,,
+0x1402f6bc0,ported,f4_forms::record::Field::links,
+0x1402f6d60,ported,f4_forms::record::Field::links,
 0x1402f6f00,todo,,
 0x1402f6f10,todo,,
 0x1402f6f20,dropped,,nothing in the executable refers to it
@@ -2464,7 +2464,7 @@ address,status,rust_path,note
 0x14030c640,dropped,,nothing in the executable refers to it
 0x14030c6b0,todo,,
 0x14030c880,todo,,
-0x14030ca10,todo,,
+0x14030ca10,ported,f4_forms::equipment::Ammo,
 0x14030ca60,todo,,
 0x14030cfc0,todo,,
 0x14030d040,todo,,

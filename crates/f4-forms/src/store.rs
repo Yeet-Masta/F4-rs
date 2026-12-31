@@ -18,7 +18,7 @@ use crate::{
     combat::{DamageType, EquipSlot},
     component::Component,
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
-    equipment::{Armor, ArmorModel, Weapon},
+    equipment::{Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
     furnishing::{Container, Door, MovableStatic, Static},
@@ -32,6 +32,7 @@ use crate::{
     load_order::Plugin,
     material::{MaterialSwap, TextureSet},
     movement::MovementType,
+    part::{NamingRules, Part, Recipe},
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
     record::{Field, Origin, Texts},
@@ -280,6 +281,14 @@ forms! {
     containers: Container;
     /// What physics can move.
     movable_statics: MovableStatic;
+    /// Parts of weapons, armor and furniture.
+    parts: Part;
+    /// Rules for the names of what is made of parts.
+    naming_rules: NamingRules;
+    /// How things are made.
+    recipes: Recipe;
+    /// Bullets, cells and the like.
+    ammo: Ammo;
     /// Weapons.
     weapons: Weapon;
     /// What people wear.

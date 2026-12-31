@@ -30,6 +30,7 @@ pub mod material;
 pub mod model;
 pub mod movement;
 pub mod navmesh;
+pub mod part;
 pub mod physics;
 pub mod projectile;
 pub mod record;

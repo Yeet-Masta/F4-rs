@@ -1,6 +1,6 @@
 //! Object templates: ways to put an object together from parts, such as the kinds of a weapon.
 
-use crate::{Any, Link, keyword::Keyword, record::Field};
+use crate::{Any, Link, keyword::Keyword, part::Part, record::Field};
 
 /// One way to put an object together.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -38,7 +38,7 @@ pub struct Modifications {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Attachment {
     /// The part.
-    pub part: Option<Link<Any>>,
+    pub part: Option<Link<Part>>,
     /// Which of the places for such a part it is at.
     pub index: u8,
     /// Whether the object can also be without it.

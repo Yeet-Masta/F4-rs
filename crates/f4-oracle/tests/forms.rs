@@ -20,7 +20,7 @@ use f4_forms::{
     combat::{DamageType, EquipSlot},
     component::Component,
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
-    equipment::{Armor, ArmorModel, Weapon},
+    equipment::{Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
     furnishing::{Container, Door, MovableStatic, Static},
@@ -34,6 +34,7 @@ use f4_forms::{
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
     material::{MaterialSwap, TextureSet},
     movement::MovementType,
+    part::{NamingRules, Part, Recipe},
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
     record::Texts,
@@ -177,6 +178,10 @@ fn all_forms_load() {
     check::<Container>(&forms, &last);
     check::<MovableStatic>(&forms, &last);
     check::<Static>(&forms, &last);
+    check::<Part>(&forms, &last);
+    check::<NamingRules>(&forms, &last);
+    check::<Recipe>(&forms, &last);
+    check::<Ammo>(&forms, &last);
     check::<Weapon>(&forms, &last);
     check::<Armor>(&forms, &last);
     check::<ArmorModel>(&forms, &last);
