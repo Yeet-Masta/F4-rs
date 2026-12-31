@@ -12,6 +12,7 @@ use f4_formats::{
 };
 use f4_forms::{
     FormId, Forms,
+    activator::{Activator, Flora, Furniture, Terminal},
     actor_value::ActorValue,
     camera::{CameraPath, CameraShot},
     class::Class,
@@ -175,6 +176,10 @@ fn all_forms_load() {
     check::<Container>(&forms, &last);
     check::<MovableStatic>(&forms, &last);
     check::<Static>(&forms, &last);
+    check::<Activator>(&forms, &last);
+    check::<Flora>(&forms, &last);
+    check::<Furniture>(&forms, &last);
+    check::<Terminal>(&forms, &last);
     check::<Sound>(&forms, &last);
     check::<SoundCategory>(&forms, &last);
     check::<SoundOutput>(&forms, &last);

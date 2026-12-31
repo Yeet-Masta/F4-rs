@@ -10,6 +10,7 @@ use f4_formats::{
 
 use crate::{
     Form, FormId, FormType, Link,
+    activator::{Activator, Flora, Furniture, Terminal},
     actor_value::ActorValue,
     camera::{CameraPath, CameraShot},
     class::Class,
@@ -278,6 +279,14 @@ forms! {
     containers: Container;
     /// What physics can move.
     movable_statics: MovableStatic;
+    /// What can be used.
+    activators: Activator;
+    /// Plants and what else something can be taken from.
+    flora: Flora;
+    /// What people sit, lie, lean or work at.
+    furniture: Furniture;
+    /// Computer terminals.
+    terminals: Terminal;
     /// What stays where it is.
     statics: Static;
     /// Sounds with a volume of their own.

@@ -1,7 +1,7 @@
 //! Lets the game's own code read records, and compares what it understands with the port.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, HashSet},
     ffi::{CStr, c_void},
     fs, ptr,
@@ -13,6 +13,7 @@ use f4_formats::archive::PathHash;
 use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Record, Tag};
 use f4_forms::{
     Form, FormType, Forms, Link,
+    activator::{Activator, Flora, Furniture, MenuResult, RadioReceiver, Terminal},
     actor_value::ActorValue,
     camera::{CameraPath, CameraShot},
     class::{Class, Properties},
@@ -28,7 +29,7 @@ use f4_forms::{
     global::Global,
     image::{Focus, ImageLight, ImageModifier, ImageSpace, Keys},
     impact::Impact,
-    item::{Book, ContainedItem, Content, Holotape, ItemSounds, Key, MiscItem, Teaches},
+    item::{Book, ContainedItem, Content, Contents, Holotape, ItemSounds, Key, MiscItem, Teaches},
     keyword::{AttractionRule, Keywords},
     light::{AmbientLight, GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
@@ -44,6 +45,7 @@ use f4_forms::{
     relationship::{Association, Relationship},
     shader::{EffectShader, Glow},
     sound::{AutomaticSound, Sound, SoundCategory, SoundKind, SoundOutput},
+    template::{self, Modifications, Operation, Template},
     transform::Transform,
     voice::VoiceType,
 };
@@ -89,7 +91,7 @@ const VERSIONS: [u16; 6] = [20, 45, 70, 90, 100, 131];
 
 /// How long a field is in a version, if that differs. With another length, the original damages the last number or
 /// reads what is behind the field in memory.
-fn size_in_version(record: Tag, field: Tag, version: u16) -> Option<usize> {
+fn size_in_version(record: Tag, field: Tag, version: u16, size: usize) -> Option<usize> {
     let has = |since, size| if version >= since { size } else { 0 };
     match (&record.0, &field.0) {
         (b"MOVT", b"SPED") => Some(match version {
@@ -98,6 +100,9 @@ fn size_in_version(record: Tag, field: Tag, version: u16) -> Option<usize> {
             60..104 => 68,
             _ => 112,
         }),
+        (b"FURN" | b"TERM", b"SNAM") => Some(size / 24 * (20 + has(0x7d, 4))),
+        (b"FURN" | b"TERM", b"WBDT") => Some(if version < 0x4e { 2 } else { 1 }),
+        (b"ACTI", b"RADR") => Some(9 + has(0x5c, 4) + has(0x79, 1)),
         (b"STAT", b"DNAM") => Some(8 + has(107, 8)),
         (b"PROJ", b"DNAM") => Some(89 + has(64, 4)),
         (b"EFSH", b"DNAM") => Some(if version < 106 { 395 } else { 157 }),
@@ -160,7 +165,7 @@ fn compare<T: FormType>(
                     continue;
                 }
                 let mut value = part.data.to_vec();
-                if let Some(size) = size_in_version(T::TAG, part.tag, version) {
+                if let Some(size) = size_in_version(T::TAG, part.tag, version, value.len()) {
                     value.resize(size, 0);
                 }
                 if !text.contains(&part.tag) {
@@ -975,6 +980,8 @@ fn image_modifiers_mean_the_same() {
 }
 
 thread_local! {
+    /// The address of the functions of labels.
+    static FUNCTIONS: Cell<usize> = const { Cell::new(0) };
     /// Stand-ins for labels, by their numbers. The game finds no forms in threads without them.
     static LABELS: RefCell<Option<BTreeMap<u32, Box<[u8; 0x40]>>>> = const { RefCell::new(None) };
 }
@@ -987,6 +994,7 @@ fn make_labels() {
             let Some(labels) = labels.as_mut().filter(|_| number != 0) else { return ptr::null() };
             let label = labels.entry(number).or_insert_with(|| {
                 let mut label = Box::new([0; 0x40]);
+                label[..8].copy_from_slice(&FUNCTIONS.get().to_le_bytes());
                 label[0x14..0x18].copy_from_slice(&number.to_le_bytes());
                 label[0x1a] = 4;
                 label
@@ -994,6 +1002,9 @@ fn make_labels() {
             label.as_ptr()
         })
     }
+    let label = game().load_form(Tag(*b"KYWD"), 131, &[]);
+    // SAFETY: all forms begin with the address of their functions, by which the game tells their type.
+    FUNCTIONS.set(unsafe { label.get(0) });
     LABELS.set(Some(BTreeMap::new()));
     // SAFETY: the signature is that of the original, which finds nothing without the list of all forms.
     unsafe { game().replace(0x1_4015_2c90, form_of_number as *const c_void) };
@@ -1100,6 +1111,34 @@ fn items_mean_the_same() {
     }
 }
 
+/// Compares the contents of something with those at an address of the game.
+fn same_contents(ours: &Contents, address: usize) {
+    let theirs = GameForm { address };
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        let places = GameForm { address: theirs.get(8) };
+        let items = (0..theirs.get::<u32>(0x10) as usize).map(|place| places.get::<usize>(place * 8));
+        let mut items: Vec<_> = items
+            .filter(|&address| address != 0)
+            .map(|address| {
+                let item = GameForm { address };
+                let owner = GameForm { address: item.get(0x10) };
+                let owner = (owner.address != 0).then(|| (owner.get(0), owner.get::<u32>(8), owner.get::<u32>(0x10)));
+                (item.get::<u64>(8), item.get::<i32>(0), owner)
+            })
+            .collect();
+        let owner = |item: &ContainedItem| {
+            item.ownership.map(|owner| (raw(owner.owner), owner.condition, owner.health.to_bits()))
+        };
+        let our_items = ours.items.iter().map(|item| (raw(item.item), item.count, owner(item)));
+        let mut ours: Vec<_> = our_items.collect();
+        // If there are more items than the field before them says, the original puts the others in front.
+        ours.sort();
+        items.sort();
+        assert_eq!(ours, items);
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 #[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
@@ -1107,7 +1146,8 @@ fn furnishings_mean_the_same() {
     make_labels();
     // SAFETY, for all of these: the places and types are those of the original's classes.
     let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA", b"ONAM", b"CNAM"];
-    compare::<Door>(&texts, &[b"BNAM", b"TNAM", b"TNAM", b"MODC"], false, |ours, theirs| unsafe {
+    compare::<Door>(&texts, &[b"BNAM", b"TNAM", b"TNAM", b"MODC", b"STCP"], false, |ours, theirs| unsafe {
+        same_object(ours, theirs);
         let data = &ours.data;
         assert_eq!(shown(&data.title), text(theirs, 0x70));
         same_swapped_model(&data.model, theirs, 0x78);
@@ -1122,27 +1162,9 @@ fn furnishings_mean_the_same() {
     });
 
     let same_container = |ours: &Form<Container>, theirs: &GameForm| unsafe {
+        same_object(ours, theirs);
         let data = &ours.data;
-        let places = GameForm { address: theirs.get(0x70) };
-        let items = (0..theirs.get::<u32>(0x78) as usize).map(|place| places.get::<usize>(place * 8));
-        let mut items: Vec<_> = items
-            .filter(|&address| address != 0)
-            .map(|address| {
-                let item = GameForm { address };
-                let owner = GameForm { address: item.get(0x10) };
-                let owner = (owner.address != 0).then(|| (owner.get(0), owner.get::<u32>(8), owner.get::<u32>(0x10)));
-                (item.get::<u64>(8), item.get::<i32>(0), owner)
-            })
-            .collect();
-        let owner = |item: &ContainedItem| {
-            item.ownership.map(|owner| (raw(owner.owner), owner.condition, owner.health.to_bits()))
-        };
-        let ours = data.contents.items.iter().map(|item| (raw(item.item), item.count, owner(item)));
-        let mut ours: Vec<_> = ours.collect();
-        // If there are more items than the field before them says, the original puts the others in front.
-        ours.sort();
-        items.sort();
-        assert_eq!(ours, items);
+        same_contents(&data.contents, theirs.address + 0x68);
         assert_eq!(shown(&data.title), text(theirs, 0x88));
         same_swapped_model(&data.model, theirs, 0x90);
         assert_eq!((data.weight.to_bits(), data.flags), (theirs.get(0xd8), theirs.get(0x149)));
@@ -1155,7 +1177,7 @@ fn furnishings_mean_the_same() {
         assert_eq!(links, theirs.get::<[u64; 4]>(0x150));
     };
     let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA", b"COCT"];
-    compare(&texts, &[b"MODC"], false, same_container);
+    compare(&texts, &[b"MODC", b"STCP"], false, same_container);
     // Items with owners, of which the owner's containers have none.
     let item = |number: u8| field(Tag(*b"CNTO"), &[number, 0, 0, 0, 5, 0, 0, 0]);
     let owner = |number: u8| field(Tag(*b"COED"), &[number, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0x3f]);
@@ -1164,7 +1186,8 @@ fn furnishings_mean_the_same() {
     same_container(&read(131, &data, None), &theirs);
 
     let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA"];
-    compare::<MovableStatic>(&texts, &[b"MODC"], false, |ours, theirs| unsafe {
+    compare::<MovableStatic>(&texts, &[b"MODC", b"STCP"], false, |ours, theirs| unsafe {
+        same_object(ours, theirs);
         let data = &ours.data;
         same_swapped_model(&data.model, theirs, 0x68);
         same_properties(&data.properties, theirs, 0xb0);
@@ -1360,6 +1383,7 @@ fn register_cells_and_doors() {
 fn statics_and_meshes_mean_the_same() {
     register_cells_and_doors();
     let same_static = |ours: &Form<Static>, theirs: &GameForm| {
+        same_object(ours, theirs);
         let data = &ours.data;
         same_swapped_model(&data.model, theirs, 0x68);
         same_properties(&data.properties, theirs, 0xb0);
@@ -1373,7 +1397,7 @@ fn statics_and_meshes_mean_the_same() {
         }
     };
     let texts = [b"FULL", b"MODL", b"MODT", b"NVNM"];
-    compare(&texts, &[b"MODC", b"FTYP"], false, same_static);
+    compare(&texts, &[b"MODC", b"FTYP", b"STCP"], false, same_static);
     for (version, size) in [(131, 0), (106, 8), (107, 16)] {
         let data = field(Tag(*b"DNAM"), &[1; 16][..size]);
         let data = if size == 0 { &[] } else { &data[..] };
@@ -1424,6 +1448,331 @@ fn statics_and_meshes_mean_the_same() {
     assert!(parts.iter().all(|&count| count > 0));
     let nowhere = NavMesh { place: None, ..NavMesh::default() };
     assert!(check(131, &write_mesh(&nowhere, 15, 131)).is_some());
+}
+
+/// Compares the ways to put an object together.
+fn same_templates(ours: &[Template], theirs: &GameForm) {
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        let game_templates = theirs.array::<usize>(0x38);
+        assert_eq!(ours.len(), game_templates.len());
+        for (ours, address) in ours.iter().zip(game_templates) {
+            let theirs = GameForm { address };
+            assert_eq!(shown(&ours.title), text(&theirs, 8));
+            assert_eq!(ours.parent.unwrap_or(0xffff), theirs.get::<u16>(0x30));
+            let flags = u8::from(ours.is_default) | u8::from(ours.is_title_internal) << 1;
+            let bytes = [ours.levels[0], ours.levels[1], ours.keywords.len() as u8];
+            let bytes = [&bytes[..], &[ours.tier_start_level, ours.levels_per_tier, flags]].concat();
+            assert_eq!(bytes, theirs.get::<[u8; 6]>(0x32));
+            let keywords = GameForm { address: theirs.get(0x28) };
+            for (place, &keyword) in ours.keywords.iter().enumerate() {
+                assert_eq!(raw(keyword), keywords.get::<u64>(place * 8));
+            }
+            same_modifications(&ours.modifications, &GameForm { address: address + 0x10 });
+        }
+    }
+}
+
+/// Compares what a buffer of the game says about parts and changes.
+fn same_modifications(ours: &Modifications, theirs: &GameForm) {
+    // SAFETY: the callers know that such a buffer is there. After its items, it has the size of each of its two lists.
+    let (attachments, changes) = unsafe {
+        let items = GameForm { address: theirs.get(0) };
+        let end = theirs.get::<u32>(8) as usize;
+        let list = |number: u32| {
+            if items.address == 0 {
+                return 0..0;
+            }
+            let mut start = 0;
+            for place in 0..2 {
+                let head: u32 = items.get(end + place * 4);
+                let size = (head & 0xff_ffff) as usize;
+                match head >> 24 {
+                    0xff => break,
+                    id if id == number => return start..start + size,
+                    _ => start += size,
+                }
+            }
+            0..0
+        };
+        let attachments = list(0).step_by(0x10).map(|at| (items.get::<u64>(at), items.get::<[u8; 2]>(at + 8)));
+        let changes = list(1).step_by(0x10);
+        let changes =
+            changes.map(|at| (items.get::<[u32; 2]>(at), items.get::<u32>(at + 8), items.get::<i16>(at + 12)));
+        (attachments.collect::<Vec<_>>(), changes.collect::<Vec<_>>())
+    };
+    let ours_attached = ours.attachments.iter().map(|attachment| {
+        let flags = u8::from(attachment.is_optional) | u8::from(attachment.is_exclusive) << 1;
+        (raw(attachment.part), [attachment.index, flags])
+    });
+    assert_eq!(ours_attached.collect::<Vec<_>>(), attachments);
+    assert_eq!(ours.changes.len(), changes.len());
+    for (ours, (bits, what, step)) in ours.changes.iter().zip(changes) {
+        let (kind, same_value) = match ours.value {
+            template::Value::Int(range) => (0, range.map(|number| number as u32) == bits),
+            template::Value::Float(range) => (1, range.map(f32::to_bits) == bits),
+            template::Value::Bool(flags) => (2, flags == bits.map(|flag| flag != 0)),
+            template::Value::Form(form) => (4, raw(form) == u64::from(bits[0])),
+            template::Value::Enum(choice) => (5, choice == bits[0]),
+            template::Value::Pair(form, number) => (6, [raw(form) as u32, number.to_bits()] == bits),
+            template::Value::Other => (what >> 13, true),
+        };
+        assert!(same_value, "{ours:?} {bits:x?}");
+        let operation = match ours.operation {
+            Operation::Set => 0,
+            Operation::Multiply => 1,
+            Operation::Add => 2,
+            Operation::Other => 3,
+        };
+        assert_eq!((u32::from(ours.property) | operation << 11 | kind << 13, ours.step), (what, step));
+    }
+}
+
+/// Compares what all things have that can be used.
+fn same_activator(ours: &Activator, theirs: &GameForm) {
+    /// Finds the conditions, or nothing if there are none.
+    const CONDITIONS: usize = 0x1_4032_8ad0;
+    const USE_TEXT: usize = 0x1_4032_8ec0;
+    const RADIO: usize = 0x1_4032_93b0;
+
+    assert_eq!(shown(&ours.title), text(theirs, 0x70));
+    same_swapped_model(&ours.model, theirs, 0x78);
+    same_destructible(&ours.destructible, theirs, 0xb8);
+    same_keywords(&ours.keywords, theirs, 0xd0);
+    same_properties(&ours.properties, theirs, 0xf8);
+    // SAFETY: the places and types are those of the original's classes, and the signatures those of its functions.
+    unsafe {
+        assert_eq!([raw(ours.location_type)], theirs.get::<[u64; 1]>(0x108));
+        assert_eq!([raw(ours.terminal)], theirs.get::<[u64; 1]>(0x118));
+        same_mesh(&ours.navmesh, theirs.get(0x120));
+        assert_eq!([raw(ours.loop_sound), raw(ours.use_sound), raw(ours.water)], theirs.get::<[u64; 3]>(0x128));
+        assert_eq!(ours.flags, theirs.get::<u16>(0x140));
+
+        let form = theirs.address;
+        let list = game().function::<unsafe extern "win64" fn(usize) -> usize>(CONDITIONS)(form);
+        let list = if list == 0 { Vec::new() } else { conditions(&GameForm { address: list }, 0) };
+        same_conditions(&ours.conditions, &list);
+
+        let mut found = 0usize;
+        let has_text =
+            game().function::<unsafe extern "win64" fn(usize, *mut usize) -> bool>(USE_TEXT)(form, &mut found);
+        assert_eq!(ours.use_text.is_some(), has_text);
+        assert_eq!(shown(&ours.use_text), text(&GameForm { address: (&raw const found).addr() }, 0));
+
+        let mut radio = [0u32; 6];
+        game().function::<unsafe extern "win64" fn(usize, *mut [u32; 6])>(RADIO)(form, &mut radio);
+        let RadioReceiver { output, frequency, volume, is_on, is_clear } = ours.radio.unwrap_or_default();
+        let flags = [is_on, is_clear].map(u8::from);
+        let [on, clear, ..] = radio[4].to_le_bytes();
+        let numbers = [raw(output) as u32, 0, frequency.to_bits(), volume.to_bits()];
+        assert_eq!((numbers, flags), (*radio.first_chunk().unwrap(), [on != 0, clear != 0].map(u8::from)));
+    }
+}
+
+/// Compares what all furniture has.
+fn same_furniture(ours: &Furniture, theirs: &GameForm) {
+    const CONTAINER: usize = 0x1_4031_5260;
+    const IS_ENABLED: usize = 0x1_4031_5170;
+
+    same_activator(&ours.activator, theirs);
+    // SAFETY: the places and types are those of the original's classes, and the signature that of its function.
+    unsafe {
+        // The game has a list for the entries of each marker, but there is never more than one.
+        let entries = if ours.entries == 0 { Vec::new() } else { vec![[u32::MAX, ours.entries]] };
+        assert_eq!(entries, theirs.array::<[u32; 2]>(0x148));
+        assert_eq!(ours.attach_points.len(), theirs.get::<u32>(0x170) as usize);
+        assert_eq!((ours.workbench, ours.flags), (theirs.get(0x178), theirs.get(0x17c)));
+        assert_eq!(raw(ours.associated), theirs.get::<u64>(0x180));
+        for marker in 0..33 {
+            let enabled =
+                game().function::<unsafe extern "win64" fn(usize, u32) -> bool>(IS_ENABLED)(theirs.address, marker);
+            assert_eq!(ours.is_marker_enabled(marker as usize), enabled);
+        }
+        let markers = ours.markers.iter().map(|marker| {
+            (marker.position.map(f32::to_bits), raw(marker.keyword), marker.heading.to_bits(), marker.entries)
+        });
+        let game_markers = theirs.array::<([u32; 4], u64, u32, u32)>(0x188).into_iter();
+        let game_markers =
+            game_markers.map(|([x, y, z, _], keyword, heading, entries)| ([x, y, z], keyword, heading, entries));
+        assert_eq!(markers.collect::<Vec<_>>(), game_markers.collect::<Vec<_>>());
+        let container = game().function::<unsafe extern "win64" fn(usize) -> usize>(CONTAINER)(theirs.address);
+        if container == 0 {
+            assert!(ours.contents.items.is_empty());
+        } else {
+            same_contents(&ours.contents, container);
+        }
+    }
+}
+
+/// Compares what all forms have that can stand in the world.
+fn same_object<T>(ours: &Form<T>, theirs: &GameForm) {
+    const SOUND_TAGS: usize = 0x1_4005_5080;
+
+    same_templates(&ours.templates, theirs);
+    // SAFETY: the signature is that of the original.
+    let tags = unsafe { game().function::<unsafe extern "win64" fn(usize) -> u64>(SOUND_TAGS)(theirs.address + 0x60) };
+    assert_eq!(raw(ours.sound_tags), tags);
+}
+
+/// Fields of things that can be used in which not every value is allowed.
+const USABLE_TEXTS: [&[u8; 4]; 14] = [
+    b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA", b"ATTX", b"RNAM", b"CTDA", b"CIS1", b"CIS2",
+    b"CITC", b"NVNM",
+];
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn usable_things_mean_the_same() {
+    make_labels();
+    register_cells_and_doors();
+    compare::<Activator>(&USABLE_TEXTS, &[b"MODC", b"STCP"], false, |ours, theirs| {
+        same_object(ours, theirs);
+        same_activator(&ours.data, theirs);
+    });
+    for version in [0x5b, 0x5c, 0x78, 0x79] {
+        let data = field(Tag(*b"RADR"), &[1; 14]);
+        let theirs = game().load_form(Activator::TAG, version, &data);
+        same_activator(&read::<Activator>(version, &data, None).data, &theirs);
+    }
+    compare::<Flora>(&USABLE_TEXTS, &[b"MODC", b"VNAM"], false, |ours, theirs| {
+        same_object(ours, theirs);
+        let data = &ours.data;
+        same_activator(&data.activator, theirs);
+        // SAFETY: the places and types are those of the original's classes.
+        unsafe {
+            assert_eq!([raw(data.harvest_sound), raw(data.product)], theirs.get::<[u64; 2]>(0x150));
+            assert_eq!(data.chances, theirs.get::<[u8; 4]>(0x160));
+        }
+    });
+
+    let same_furniture_form = |ours: &Form<Furniture>, theirs: &GameForm| {
+        same_object(ours, theirs);
+        same_furniture(&ours.data, theirs);
+    };
+    let templates = [b"OBTE", b"OBTS", b"OBTF", b"STOP", b"COCT", b"ENAM"];
+    compare(&[&USABLE_TEXTS[..], &templates].concat(), &[b"MODC", b"FNMK"], false, same_furniture_form);
+
+    // Weapons, armor and people have more templates.
+    let mut templates = Vec::new();
+    each_record(
+        |tag| [Tag(*b"WEAP"), Tag(*b"ARMO"), Tag(*b"NPC_")].contains(&tag),
+        |record| {
+            let data = record.data().unwrap();
+            let fields = Fields::new(&data).map(Result::unwrap).skip_while(|part| part.tag != Tag(*b"OBTE"));
+            let own = [b"OBTE", b"OBTF", b"FULL", b"OBTS"].map(|&tag| Tag(tag));
+            let data: Vec<_> = fields.take_while(|part| own.contains(&part.tag)).collect();
+            if !data.is_empty() {
+                templates.push(data.into_iter().flat_map(|part| field(part.tag, part.data)).collect::<Vec<_>>());
+            }
+        },
+    );
+    let check = |version, data: &[u8]| {
+        let theirs = game().load_form(Furniture::TAG, version, data);
+        same_furniture_form(&read(version, data, None), &theirs);
+    };
+    let end = field(Tag(*b"STOP"), &[]);
+    for (place, data) in templates.iter().enumerate() {
+        let data = [data, &end[..]].concat();
+        check(131, &data);
+        check([0x2f, 0x30, 0x31, 0x3d, 0x3e, 0x57, 0x58, 0x5a, 0x5b][place % 9], &data);
+    }
+    println!("{} objects with templates", templates.len());
+    assert_ne!(templates.len(), 0);
+    // Each kind of change, and numbers that are too large.
+    let mut random = Random::new(1);
+    for kind in 0..64 {
+        let step = [1.234, -2.5, 400.0, 1e9, -1e30, f32::NAN, 21_474_836.0][kind as usize % 7];
+        let change = [kind, kind / 8, random.number(), random.number(), random.number(), step.to_bits()];
+        let head = [0u32, 1].map(u32::to_le_bytes).concat();
+        let rest = [&[3, 1, 9, 2, 7, 0, 1, 1, 5, 0, 0, 0, 4, 6][..], &change.map(u32::to_le_bytes).concat()].concat();
+        let data = [field(Tag(*b"OBTE"), &[1, 0, 0, 0]), field(Tag(*b"OBTS"), &[head, rest].concat()), end.clone()];
+        check(131, &data.concat());
+    }
+    // Fields that no furniture of the owner has.
+    let place: Vec<u8> = [1.5f32, 2.5, 3.5, 4.5].into_iter().flat_map(f32::to_le_bytes).collect();
+    let marker = [&place[..], &[8, 0, 0, 0, 6, 0, 0, 0]].concat();
+    let parts = [
+        field(Tag(*b"KNAM"), &[7, 0, 0, 0]),
+        field(Tag(*b"RNAM"), &place),
+        field(Tag(*b"SNAM"), &marker.repeat(3)),
+        field(Tag(*b"ENAM"), &[1, 0, 0, 0]),
+        field(Tag(*b"ENAM"), &[5, 0, 0, 0]),
+        field(Tag(*b"NAM0"), &[3, 0, 0, 0]),
+        field(Tag(*b"NAM0"), &[0; 4]),
+        field(Tag(*b"FNAM"), &[3, 0]),
+        field(Tag(*b"ENAM"), &[0xff; 4]),
+        field(Tag(*b"FNMK"), &[9, 0, 0, 0]),
+    ];
+    for start in 0..parts.len() {
+        for end in start + 1..=parts.len() {
+            let data = parts[start..end].concat();
+            // Markers of older versions are shorter, which another part of the test has.
+            check(131, &data);
+            if !(start..end).contains(&2) {
+                check(0x24, &data);
+                check(0x25, &data);
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn terminals_mean_the_same() {
+    make_labels();
+    register_cells_and_doors();
+    let same_terminal = |ours: &Form<Terminal>, theirs: &GameForm| {
+        same_object(ours, theirs);
+        let data = &ours.data;
+        same_furniture(&data.furniture, theirs);
+        assert_eq!([shown(&data.header), shown(&data.welcome)], [text(theirs, 0x1d0), text(theirs, 0x1d8)]);
+        // SAFETY: the places and types are those of the original's classes.
+        unsafe {
+            let texts = GameForm { address: theirs.get(0x1a0) };
+            assert_eq!(data.texts.len(), theirs.get::<u32>(0x1b0) as usize);
+            for (place, ours) in data.texts.iter().enumerate() {
+                let theirs = GameForm { address: texts.address + place * 0x10 };
+                assert_eq!(ours.text, text(&theirs, 0));
+                same_conditions(&ours.conditions, &self::conditions(&theirs, 8));
+            }
+            let entries = GameForm { address: theirs.get(0x1b8) };
+            assert_eq!(data.entries.len(), theirs.get::<u32>(0x1c8) as usize);
+            for (place, ours) in data.entries.iter().enumerate() {
+                let theirs = GameForm { address: entries.address + place * 0x28 };
+                assert_eq!([&ours.text, shown(&ours.response)], [text(&theirs, 0), text(&theirs, 8)]);
+                same_conditions(&ours.conditions, &self::conditions(&theirs, 0x18));
+                let (flags, result) = (theirs.get::<u8>(0x22), GameForm { address: theirs.get(0x10) });
+                assert_eq!((ours.id.unwrap_or(0xffff), ours.flags), (theirs.get(0x20), flags & 3));
+                let shown = |offset| if result.address == 0 { String::new() } else { text(&result, offset) };
+                // The lowest of these bits counts.
+                let kind = flags & 0x3c & (flags & 0x3c).wrapping_neg();
+                match &ours.result {
+                    MenuResult::Open(link) => {
+                        assert!([4, 0x20].contains(&kind));
+                        assert_eq!(raw(*link), result.address as u64);
+                    }
+                    MenuResult::Text(text) => assert_eq!((kind, text), (8, &shown(0))),
+                    MenuResult::Image(path) => assert_eq!((kind, path), (0x10, &shown(8))),
+                }
+            }
+        }
+    };
+    let own = [b"NAM0", b"WNAM", b"DESC", b"BTXT", b"BSIZ", b"ISIZ", b"ITXT", b"ANAM", b"UNAM", b"COCT"];
+    compare(&[&USABLE_TEXTS[..], &own].concat(), &[b"MODC"], false, same_terminal);
+    // Kinds of entries that no terminal of the owner has.
+    for flags in 0..0x20 {
+        let result = |tag: &[u8; 4], value: &[u8]| [field(Tag(*b"ANAM"), &[flags]), field(Tag(*tag), value)].concat();
+        let results = [result(b"UNAM", b"Text\0"), result(b"TNAM", &[5, 0, 0, 0]), result(b"VNAM", b"Picture.dds\0")];
+        for result in results.into_iter().chain([field(Tag(*b"ANAM"), &[flags]), Vec::new()]) {
+            let condition = field(Tag(*b"CTDA"), &[0; 32]);
+            let head = [&condition[..], &result, &field(Tag(*b"RNAM"), b"Nothing\0")].concat();
+            let entry = [&field(Tag(*b"ITXT"), b"Entry\0")[..], &result, &condition].concat();
+            let text = [field(Tag(*b"BTXT"), b"Body\0"), condition].concat();
+            let data = [&head[..], &entry, &text, &entry].concat();
+            let theirs = game().load_form(Terminal::TAG, 131, &data);
+            same_terminal(&read(131, &data, None), &theirs);
+        }
+    }
 }
 
 /// The address of a file as the original keeps it.

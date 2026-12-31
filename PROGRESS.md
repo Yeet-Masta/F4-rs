@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 53 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 57 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: `ACTI`, `FLOR`, `TERM`, `FURN`, then object templates (`OBTE`), weapons and armor, then scripts' properties and the records of the other types.
+**M3**: weapons (`WEAP`), armor (`ARMO`, `ARMA`), their parts (`OMOD`) and recipes (`COBJ`), then leveled lists, people, quests and cells.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -96,6 +96,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   in all. All 12 planted errors are caught.
 - Navigation meshes (`NVNM`) and `STAT`. The game's own `Load` agrees for all statics and for changed ones, 94,312 in all, and for 599 meshes of cells, also when they are written as older versions had them. All 12
   planted errors are caught, two of them only after more cases were added. The game keeps the mesh of an object if a later plugin replaces the object without one, and so does the port.
+- `ACTI`, `FLOR`, `FURN` and `TERM`, with the object templates (`OBTE`) and sound tags (`STCP`) that all objects can have. The game's own `Load` agrees for 8,784, 832, 3,132 and 4,296 records, real and changed
+  ones; for the templates of 1,002 weapons, armor pieces and people, also when read as older versions; and for made-up furniture and menu entries that the owner does not have. All 16 planted errors were caught,
+  one of them only after adding a case.
 
 ## Not tested
 
@@ -107,8 +110,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - The original also keeps a set of the numbers of all sounds that can stand in for each other. That is not ported yet.
 - How the scripts of a form are combined with those of the form that it is based on, and with those of the same form in an earlier plugin (`AddBoundInfo`, `GetBoundInfoImpl`). Not ported yet.
 - What the game makes of broken script data: it goes on with whatever comes next. The port keeps what comes before the problem and reports the field.
-- For the seven types of items and the like: the fields `ICON`, `MICO`, `STCP` and `OBTE`, which the port reports as unread; books from before version 0x4E in `DATA`; texts of books against the game, which only
+- For the seven types of items and the like: the fields `ICON` and `MICO`, which the port reports as unread; books from before version 0x4E in `DATA`; texts of books against the game, which only
   keeps where they are. If a container has more items than it says, the original puts the others in front; the port keeps them in order.
+- Furniture whose field `ENAM` asks for more than 65,535 markers: the port rejects it, the original takes all memory. Which labels `APPR` stands for: the original keeps places in a list of its own, so only their
+  count is compared. Labels in templates that are links to other plugins, and what templates do to an object, which comes with weapons.
 - Meshes of more than 64 KiB against the game, and those of cells as forms (`NAVM`): the game loads them only with their cell, so they wait for cells.
 - The list of all camera paths, which the original keeps while it loads them, is not ported yet. The test takes it out of the game's `Load`.
 - What a class has if its record has no actor values: the original gives it 0 for each skill, the port nothing. All of the owner's classes have them.

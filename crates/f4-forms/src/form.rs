@@ -15,6 +15,7 @@ use f4_formats::{
 use crate::{
     record::{Field, Origin},
     script::Scripts,
+    template::{self, Template},
     transform::Transform,
 };
 
@@ -126,6 +127,10 @@ pub struct Form<T> {
     pub preview: Option<Link<Transform>>,
     /// Its scripts.
     pub scripts: Scripts,
+    /// Ways to put it together from parts.
+    pub templates: Vec<Template>,
+    /// Sounds for what its animations say.
+    pub sound_tags: Option<Link<Any>>,
     /// What only this type of form has.
     pub data: T,
 }
@@ -148,12 +153,15 @@ impl<T: FormType> Form<T> {
         let data = old.map_or_else(T::default, |old| old.data.again());
         let mut form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, data, ..Self::default() };
         let mut unread = Vec::new();
+        let mut templates = template::Reader::default();
         for field in Fields::new(&record.data()?) {
             let field = field?;
             let mut field = Field::new(field.tag, field.data, record.version, origin);
-            form.data.read(&mut field);
-            if !field.is_used() {
-                form.read_common(&mut field);
+            if !templates.read(&mut form.templates, &mut field) {
+                form.data.read(&mut field);
+                if !field.is_used() {
+                    form.read_common(&mut field);
+                }
             }
             if !field.is_used() || field.left() > 0 {
                 unread.push(field.tag);
@@ -172,6 +180,7 @@ impl<T: FormType> Form<T> {
                 self.bounds = Some(bounds);
             }
             b"PTRN" => self.preview = field.link(),
+            b"STCP" => self.sound_tags = field.link(),
             b"VMAD" => {
                 if self.scripts.read(T::TAG, field).is_none() {
                     field.reject();

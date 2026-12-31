@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod activator;
 pub mod actor_value;
 pub mod camera;
 pub mod class;
@@ -37,6 +38,7 @@ pub mod setting;
 pub mod shader;
 pub mod sound;
 pub mod store;
+pub mod template;
 pub mod transform;
 pub mod voice;
 

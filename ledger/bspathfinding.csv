@@ -747,8 +747,8 @@ address,status,rust_path,note
 0x1424bc780,todo,,
 0x1424bc840,todo,,
 0x1424bc8e0,todo,,
-0x1424bc9e0,dropped,,nothing in the executable refers to it
-0x1424bca60,todo,,
+0x1424bc9e0,ported,f4_forms::navmesh::NavMesh::read,
+0x1424bca60,ported,f4_forms::navmesh::NavMesh::read,
 0x1424bcae0,todo,,
 0x1424bcb60,todo,,
 0x1424bcca0,todo,,
@@ -870,20 +870,20 @@ address,status,rust_path,note
 0x1424c0220,dropped,,nothing in the executable refers to it
 0x1424c0230,dropped,,nothing in the executable refers to it
 0x1424c0240,todo,,
-0x1424c0440,dropped,,nothing in the executable refers to it
-0x1424c0460,dropped,,nothing in the executable refers to it
-0x1424c0480,dropped,,nothing in the executable refers to it
-0x1424c04a0,dropped,,nothing in the executable refers to it
-0x1424c04c0,dropped,,nothing in the executable refers to it
+0x1424c0440,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c0460,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c0480,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c04a0,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c04c0,ported,f4_forms::navmesh::NavMesh::read,
 0x1424c0520,todo,,
-0x1424c0590,todo,,
-0x1424c0600,todo,,
-0x1424c0670,dropped,,nothing in the executable refers to it
-0x1424c06d0,todo,,
-0x1424c0740,todo,,
+0x1424c0590,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c0600,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c0670,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c06d0,ported,f4_forms::navmesh::NavMesh::read,
+0x1424c0740,ported,f4_forms::navmesh::NavMesh::read,
 0x1424c07f0,dropped,,nothing in the executable refers to it
 0x1424c0860,ported,f4_forms::navmesh::NavMesh::read,
-0x1424c09a0,dropped,,nothing in the executable refers to it
+0x1424c09a0,ported,f4_forms::navmesh::NavMesh::read,
 0x1424c09c0,todo,,
 0x1424c0ad0,todo,,
 0x1424c0ba0,dropped,,nothing in the executable refers to it

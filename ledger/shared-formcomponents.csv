@@ -115,9 +115,9 @@ address,status,rust_path,note
 0x14004a120,todo,,
 0x14004a130,dropped,,nothing in the executable refers to it
 0x14004a1f0,dropped,,nothing in the executable refers to it
-0x14004a280,todo,,
+0x14004a280,ported,f4_forms::template::Attachment,
 0x14004a320,dropped,,nothing in the executable refers to it
-0x14004a400,todo,,
+0x14004a400,ported,f4_forms::template::Modifications,
 0x14004a490,todo,,
 0x14004a580,dropped,,nothing in the executable refers to it
 0x14004a5d0,dropped,,nothing in the executable refers to it
@@ -126,7 +126,7 @@ address,status,rust_path,note
 0x14004a8d0,todo,,
 0x14004b000,dropped,,nothing in the executable refers to it
 0x14004b070,dropped,,nothing in the executable refers to it
-0x14004b120,todo,,
+0x14004b120,ported,f4_forms::template::Modifications,
 0x14004b240,todo,,
 0x14004b390,todo,,
 0x14004b460,dropped,,nothing in the executable refers to it
@@ -202,7 +202,7 @@ address,status,rust_path,note
 0x14004e3f0,todo,,
 0x14004e540,todo,,
 0x14004e630,todo,,
-0x14004e6a0,todo,,
+0x14004e6a0,ported,f4_forms::template::Modifications,
 0x14004e770,dropped,,nothing in the executable refers to it
 0x14004e7f0,dropped,,nothing in the executable refers to it
 0x14004e8d0,dropped,,nothing in the executable refers to it
@@ -233,7 +233,7 @@ address,status,rust_path,note
 0x1400501b0,todo,,
 0x140050470,dropped,,nothing in the executable refers to it
 0x1400504d0,todo,,
-0x140050580,todo,,
+0x140050580,ported,f4_forms::template::Template,
 0x140050720,dropped,,nothing in the executable refers to it
 0x140050810,todo,,
 0x140050950,todo,,
@@ -244,13 +244,13 @@ address,status,rust_path,note
 0x140050bd0,todo,,
 0x140050c00,todo,,
 0x140050c80,todo,,
-0x140050d00,todo,,
+0x140050d00,ported,f4_forms::template::Template,
 0x140050ef0,todo,,
 0x140051060,todo,,
-0x1400510c0,todo,,
+0x1400510c0,ported,f4_forms::template::Template,
 0x140051140,todo,,
 0x140051370,todo,,
-0x140051400,todo,,
+0x140051400,ported,f4_forms::template::Template,
 0x140051600,todo,,
 0x140051700,todo,,
 0x1400517b0,todo,,
@@ -291,7 +291,7 @@ address,status,rust_path,note
 0x1400528f0,dropped,,nothing in the executable refers to it
 0x140052960,todo,,
 0x140052970,dropped,,nothing in the executable refers to it
-0x140052980,todo,,
+0x140052980,ported,f4_forms::template::Template,
 0x140052990,todo,,
 0x1400529a0,todo,,
 0x140052a30,todo,,
@@ -397,12 +397,12 @@ address,status,rust_path,note
 0x140055000,todo,,
 0x140055020,todo,,
 0x140055050,todo,,
-0x140055080,todo,,
+0x140055080,ported,f4_forms::form::Form::read,
 0x140055160,dropped,,nothing in the executable refers to it
-0x1400552f0,todo,,
+0x1400552f0,ported,f4_forms::form::Form::read,
 0x140055420,todo,,
 0x140055430,todo,,
-0x140055440,todo,,
+0x140055440,ported,f4_forms::form::Form::read,
 0x140055530,todo,,
 0x1400557b0,todo,,
 0x1400557c0,todo,,

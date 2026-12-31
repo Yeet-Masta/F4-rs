@@ -2013,7 +2013,7 @@ address,status,rust_path,note
 0x1402fbe50,todo,,
 0x1402fbe60,dropped,,nothing in the executable refers to it
 0x1402fbf80,dropped,,nothing in the executable refers to it
-0x1402fc160,todo,,
+0x1402fc160,ported,f4_forms::template::PropertyChange,
 0x1402fc330,todo,,
 0x1402fc3c0,todo,,
 0x1402fc770,dropped,,nothing in the executable refers to it
@@ -2292,17 +2292,17 @@ address,status,rust_path,note
 0x140306f10,todo,,
 0x140306f60,dropped,,nothing in the executable refers to it
 0x140307080,todo,,
-0x1403070c0,todo,,
+0x1403070c0,ported,f4_forms::activator::MenuResult,
 0x140307100,todo,,
-0x1403071b0,todo,,
-0x1403071f0,todo,,
-0x1403072c0,todo,,
-0x140307300,todo,,
+0x1403071b0,ported,f4_forms::activator::MenuResult,
+0x1403071f0,ported,f4_forms::activator::MenuResult,
+0x1403072c0,ported,f4_forms::activator::MenuResult,
+0x140307300,ported,f4_forms::activator::MenuResult,
 0x140307380,todo,,
 0x140307480,todo,,
-0x140307560,todo,,
-0x140307570,todo,,
-0x140307650,todo,,
+0x140307560,ported,f4_forms::activator::Terminal,
+0x140307570,ported,f4_forms::activator::Terminal,
+0x140307650,ported,f4_forms::activator::Terminal,
 0x140307e40,todo,,
 0x140307f20,todo,,
 0x140308050,todo,,
@@ -2704,7 +2704,7 @@ address,status,rust_path,note
 0x1403135b0,dropped,,nothing in the executable refers to it
 0x140313600,todo,,
 0x1403136e0,todo,,
-0x1403137a0,todo,,
+0x1403137a0,ported,f4_forms::activator::Flora,
 0x1403138a0,todo,,
 0x1403138e0,todo,,
 0x140313900,todo,,
@@ -2742,32 +2742,32 @@ address,status,rust_path,note
 0x140314200,dropped,,nothing in the executable refers to it
 0x140314270,todo,,
 0x1403143b0,todo,,
-0x140314500,todo,,
-0x140314560,todo,,
-0x1403145b0,todo,,
-0x140314640,todo,,
+0x140314500,ported,f4_forms::activator::Furniture,
+0x140314560,ported,f4_forms::activator::Furniture,
+0x1403145b0,ported,f4_forms::activator::Furniture,
+0x140314640,ported,f4_forms::activator::Furniture,
 0x140314fe0,todo,,
 0x1403150f0,todo,,
 0x140315110,todo,,
 0x140315130,todo,,
 0x140315150,todo,,
-0x140315170,todo,,
+0x140315170,ported,f4_forms::activator::Furniture::is_marker_enabled,
 0x1403151a0,dropped,,nothing in the executable refers to it
 0x1403151d0,dropped,,nothing in the executable refers to it
 0x1403151f0,todo,,
-0x140315260,todo,,
+0x140315260,ported,f4_forms::activator::Furniture,
 0x1403152e0,todo,,
 0x140315310,todo,,
 0x140315340,todo,,
 0x140315370,todo,,
 0x1403153a0,dropped,,nothing in the executable refers to it
-0x1403153b0,todo,,
+0x1403153b0,ported,f4_forms::activator::Furniture,
 0x1403153d0,dropped,,nothing in the executable refers to it
 0x1403153e0,todo,,
-0x1403153f0,todo,,
-0x140315420,todo,,
+0x1403153f0,ported,f4_forms::activator::Furniture,
+0x140315420,ported,f4_forms::activator::Furniture,
 0x140315440,dropped,,nothing in the executable refers to it
-0x1403154a0,todo,,
+0x1403154a0,ported,f4_forms::activator::Furniture,
 0x1403155d0,todo,,
 0x140315610,todo,,
 0x140315bb0,todo,,
@@ -2779,7 +2779,7 @@ address,status,rust_path,note
 0x140316910,todo,,
 0x140316970,todo,,
 0x1403169e0,todo,,
-0x140316b40,todo,,
+0x140316b40,ported,f4_forms::activator::Furniture,
 0x140316cc0,todo,,
 0x140316ce0,dropped,,nothing in the executable refers to it
 0x140316d00,dropped,,nothing in the executable refers to it
@@ -3323,29 +3323,29 @@ address,status,rust_path,note
 0x140327940,dropped,,nothing in the executable refers to it
 0x1403279b0,dropped,,nothing in the executable refers to it
 0x140327a10,dropped,,nothing in the executable refers to it
-0x140327a50,todo,,
+0x140327a50,ported,f4_forms::activator::RadioReceiver,
 0x140327b50,todo,,
 0x140327cd0,todo,,
-0x140327e10,todo,,
-0x140327e40,todo,,
-0x1403280d0,todo,,
-0x140328160,todo,,
+0x140327e10,ported,f4_forms::activator::Activator,
+0x140327e40,ported,f4_forms::activator::Activator,
+0x1403280d0,ported,f4_forms::activator::Activator,
+0x140328160,ported,f4_forms::activator::Activator,
 0x140328840,todo,,
 0x140328880,todo,,
 0x140328a80,todo,,
-0x140328ad0,todo,,
+0x140328ad0,ported,f4_forms::activator::Activator,
 0x140328b50,dropped,,nothing in the executable refers to it
 0x140328bd0,todo,,
 0x140328c60,todo,,
 0x140328cc0,todo,,
 0x140328d50,todo,,
-0x140328ec0,todo,,
+0x140328ec0,ported,f4_forms::activator::Activator,
 0x140328f60,todo,,
 0x1403291d0,todo,,
 0x1403292b0,todo,,
 0x140329300,todo,,
 0x140329390,todo,,
-0x1403293b0,todo,,
+0x1403293b0,ported,f4_forms::activator::RadioReceiver,
 0x140329460,dropped,,nothing in the executable refers to it
 0x1403294f0,dropped,,nothing in the executable refers to it
 0x140329590,dropped,,nothing in the executable refers to it

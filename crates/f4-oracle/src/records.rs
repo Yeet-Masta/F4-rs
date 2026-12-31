@@ -4,7 +4,10 @@ use std::{
     ffi::{CStr, c_char, c_void},
     mem::{offset_of, size_of},
     ptr, slice,
-    sync::OnceLock,
+    sync::{
+        OnceLock,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 
 use f4_formats::{plugin::Tag, reader};
@@ -146,7 +149,9 @@ impl Game {
             *form.byte_add(FLAGS).cast::<u32>() |= TEMPORARY;
             GameForm { address: form as usize }
         };
-        self.read_form(&form, tag, version, data);
+        // The game keeps some things in lists by the number of the form.
+        static NEXT: AtomicU32 = AtomicU32::new(0x800);
+        self.read_form(&form, tag, NEXT.fetch_add(1, Ordering::Relaxed), version, data);
         form
     }
 
@@ -165,14 +170,16 @@ impl Game {
             self.function::<Step>(INITIALIZE_COMPONENTS)(form.pointer());
             self.function::<Step>(form.virtual_function(INITIALIZE))(form.pointer());
         });
-        self.read_form(form, tag, version, data);
+        // SAFETY: all forms have their number there.
+        let id = unsafe { form.get(0x14) };
+        self.read_form(form, tag, id, version, data);
     }
 
-    fn read_form(&self, form: &GameForm, tag: Tag, version: u16, data: &[u8]) {
+    fn read_form(&self, form: &GameForm, tag: Tag, id: u32, version: u16, data: &[u8]) {
         /// The place of `Load` in the table of virtual functions.
         const LOAD: usize = 9;
 
-        let head = Head { tag, length: data.len() as u32, flags: 0, id: 0x800, changes: 0, version, other_changes: 0 };
+        let head = Head { tag, length: data.len() as u32, flags: 0, id, changes: 0, version, other_changes: 0 };
         // SAFETY: a header is plain data without gaps.
         let bytes = unsafe { slice::from_raw_parts((&raw const head).cast::<u8>(), size_of::<Head>()) };
         let contents = [bytes, data].concat();
