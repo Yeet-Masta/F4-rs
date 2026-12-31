@@ -127,9 +127,9 @@ address,status,rust_path,note
 0x141b466f0,todo,,
 0x141b46780,dropped,,nothing in the executable refers to it
 0x141b468b0,todo,,
-0x141b46ab0,todo,,
+0x141b46ab0,ported,f4_core::wildcard::matches,
 0x141b46bc0,todo,,
-0x141b46cf0,todo,,
+0x141b46cf0,ported,f4_core::wildcard::matches,
 0x141b46f50,todo,,
 0x141b46fa0,todo,,
 0x141b46fb0,todo,,

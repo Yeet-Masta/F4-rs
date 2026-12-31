@@ -9,3 +9,4 @@ pub mod name;
 pub mod random;
 pub mod settings;
 pub mod text;
+pub mod wildcard;

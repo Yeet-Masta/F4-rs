@@ -5,13 +5,16 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 22 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 33 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: sounds, effects and looks, then scripts' properties and the records of the other types. What is left of `bsresource`, `fileio` and `bssystem` (caches, reading in the background) comes when something needs it.
+**M3**: the rest of effects and looks (`PROJ`, `EFSH`, `LGTM`, `LENS`, `GDRY`, `IMGS`, `IMAD`, `CAMS`, `CPTH`), then sounds (`SNDR`, `SNCT`, `SOPM`), then scripts' properties and the records of the other types.
+
+Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
+fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
@@ -77,8 +80,14 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   different conditions in the owner's plugins, and for every way to join up to five conditions with "and" and "or". This comparison found four mistakes in the port. All of 17 planted errors are caught;
   one was missed until the test also had fields that none of the owner's records have.
 
+- Models, and `ADDN`, `ARTO`, `DEBR`, `EXPL`, `HAZD`, `IPCT`, `IPDS`, `MSWP`, `RFCT`, `SPGD`, `TXST`. All load from the owner's plugins with no field unread. For all but `IPDS`, the game's own `Load` agrees for
+  all records and for changed ones. So do wildcards, and what material swaps make of 151,004 materials. The comparison found that the port did not raise too small settings of rain and snow, among others. Of 15 planted
+  errors, the tests at first missed three; they catch all of them now.
+
 ## Not tested
 
+- `IPDS` and the labels of forms (`Keywords`) against the game: it looks for the other forms while it reads them, and the test has none.
+- `IPCT` records from before version 10, which had the decal in `DATA`. The port does not read that field, and reports it. The owner has none.
 - What a class has if its record has no actor values: the original gives it 0 for each skill, the port nothing. All of the owner's classes have them.
 - `AVIF` records from before version 0x4F, whose names begin with `AV`: the original takes that off. The owner has none.
 - Against the game: what `KYWD`, `LCRT`, `AACT` and `GMST` mean, as the game keeps that outside the form. Resolving links and replacing forms are not compared with the game either.

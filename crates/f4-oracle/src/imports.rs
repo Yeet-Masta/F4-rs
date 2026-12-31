@@ -6,7 +6,7 @@
 use std::{
     arch::naked_asm,
     ffi::{CStr, CString, c_char, c_int, c_void},
-    ptr,
+    ptr, slice,
     sync::Mutex,
 };
 
@@ -18,6 +18,8 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "strcpy_s" => strcpy_s as *const c_void,
         "strcat_s" => strcat_s as *const c_void,
         "strncpy_s" => strncpy_s as *const c_void,
+        "strtok_s" => strtok_s as *const c_void,
+        "_strlwr_s" => strlwr_s as *const c_void,
         "strncpy" => strncpy as *const c_void,
         "_strnicmp" => strnicmp as *const c_void,
         "strtoul" => strtoul as *const c_void,
@@ -290,6 +292,17 @@ unsafe extern "win64" fn strcat_s(to: *mut c_char, room: usize, from: *const c_c
         let used = libc::strlen(to);
         strcpy_s(to.add(used), room - used, from)
     }
+}
+
+unsafe extern "win64" fn strtok_s(text: *mut c_char, ends: *const c_char, rest: *mut *mut c_char) -> *mut c_char {
+    // SAFETY: the game vouches for its arguments.
+    unsafe { libc::strtok_r(text, ends, rest) }
+}
+
+unsafe extern "win64" fn strlwr_s(text: *mut c_char, _room: usize) -> c_int {
+    // SAFETY: the game vouches for its arguments.
+    unsafe { slice::from_raw_parts_mut(text.cast::<u8>(), libc::strlen(text)) }.make_ascii_lowercase();
+    0
 }
 
 /// The rest of the arguments of a function like `printf`: 8 bytes for each.

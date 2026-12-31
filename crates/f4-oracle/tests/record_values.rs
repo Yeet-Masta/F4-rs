@@ -17,12 +17,17 @@ use f4_forms::{
     combat::{DamageType, EquipSlot},
     component::Component,
     condition::{Comparison, Condition, Conditions, ParametersAre, Subject, Value},
+    effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect},
+    explosion::{Explosion, Hazard},
     faction::Faction,
     global::Global,
+    impact::Impact,
     keyword::AttractionRule,
     list::{FormList, Outfit},
     load_order::{Plugin, Slot},
     location::{Location, Place},
+    material::{Decal, MaterialSwap, TextureSet},
+    model::{Model, ModelFiles, SwappedModel},
     movement::MovementType,
     physics::{CollisionLayer, MaterialType},
     record::Origin,
@@ -69,11 +74,32 @@ fn field(tag: Tag, value: &[u8]) -> Vec<u8> {
 /// Versions of the editor's format that some records are read differently for.
 const VERSIONS: [u16; 6] = [20, 45, 70, 90, 100, 131];
 
+/// How long a field is in a version, if that differs. With another length, the original damages the last number or
+/// reads what is behind the field in memory.
+fn size_in_version(record: Tag, field: Tag, version: u16) -> Option<usize> {
+    let has = |since, size| if version >= since { size } else { 0 };
+    match (&record.0, &field.0) {
+        (b"MOVT", b"SPED") => Some(match version {
+            ..28 => 40,
+            28..60 => 44,
+            60..104 => 68,
+            _ => 112,
+        }),
+        (b"EXPL", b"DATA") => Some(56 + has(70, 4) + has(91, 4) + has(97, 4) + has(112, 20)),
+        _ => None,
+    }
+}
+
 /// Lets the game and the port read all records of a type, and changed ones: of other versions, with other
 /// numbers, and with fields that end too early. Each is read for a new form and for one that had another record.
 /// `same` compares the results. `text` names the fields that keep their contents, and `rare`
-/// those of 4 bytes that few or none of the owner's records have.
-fn compare<T: FormType>(text: &[&[u8; 4]], rare: &[&[u8; 4]], can_be_short: bool, same: impl Fn(&Form<T>, &GameForm)) {
+/// short ones that few or none of the owner's records have.
+fn compare<T: FormType>(
+    text: &[&[u8; 4]],
+    rare: &[&[u8; 4]],
+    can_be_short: bool,
+    mut same: impl FnMut(&Form<T>, &GameForm),
+) {
     let text: Vec<_> = text.iter().map(|&&tag| Tag(tag)).chain([Tag(*b"EDID")]).collect();
     let load = |version, data: &[u8]| game().load_form(T::TAG, version, data);
     let mut old = (read::<T>(131, &[], None), load(131, &[]));
@@ -102,17 +128,8 @@ fn compare<T: FormType>(text: &[&[u8; 4]], rare: &[&[u8; 4]], can_be_short: bool
             for part in Fields::new(original) {
                 let part = part.unwrap();
                 let mut value = part.data.to_vec();
-                if part.tag == Tag(*b"SPED") {
-                    // The original damages the last number if the field is longer than its version has it.
-                    value.resize(
-                        match version {
-                            ..28 => 40,
-                            28..60 => 44,
-                            60..104 => 68,
-                            _ => 112,
-                        },
-                        0,
-                    );
+                if let Some(size) = size_in_version(T::TAG, part.tag, version) {
+                    value.resize(size, 0);
                 }
                 if !text.contains(&part.tag) {
                     value.chunks_mut(4).for_each(|part| {
@@ -130,7 +147,13 @@ fn compare<T: FormType>(text: &[&[u8; 4]], rare: &[&[u8; 4]], can_be_short: bool
                 data.extend(field(part.tag, &value));
             }
             for tag in rare {
-                data.extend(field(Tag(**tag), &random.number().to_le_bytes()));
+                // A field that is too long would lose its last byte.
+                let size = match *tag {
+                    b"MODD" => 1,
+                    b"EAMT" => 2,
+                    _ => 4,
+                };
+                data.extend(field(Tag(**tag), &random.number().to_le_bytes()[..size]));
             }
             check(version, &data);
             count += 1;
@@ -356,6 +379,304 @@ fn more_records_mean_the_same() {
         true,
         same_faction,
     );
+}
+
+/// Compares a path with the `BSFixedString` at this offset. If the game had the same text before in other case, it
+/// uses that.
+fn same_path(ours: &Option<String>, theirs: &GameForm, offset: usize) {
+    let theirs = text(theirs, offset);
+    assert!(shown(ours).eq_ignore_ascii_case(&theirs), "{ours:?} {theirs}");
+}
+
+/// Compares a model with the `TESModel` at this offset.
+fn same_model(ours: &Model, theirs: &GameForm, offset: usize) {
+    same_path(&ours.path, theirs, offset + 8);
+    // SAFETY: the places and types are those of `TESModel`.
+    unsafe {
+        assert_eq!(ours.flags, theirs.get::<u8>(offset + 0x2c));
+        let ModelFiles { textures, colors, addons, materials } = &ours.files;
+        let counts = [textures.len() as u32, *colors, addons.len() as u32, materials.len() as u32];
+        assert_eq!(counts.map(|count| count as u8), theirs.get::<[u8; 4]>(offset + 0x28));
+        let [their_textures, their_materials, their_addons] = theirs.get::<[usize; 3]>(offset + 0x10);
+        for (ours, theirs) in [(textures, their_textures), (materials, their_materials)] {
+            for (place, ours) in ours.iter().enumerate() {
+                let theirs = GameForm { address: theirs }.get::<[u32; 3]>(place * 12);
+                assert_eq!([ours.file, ours.extension, ours.folder], theirs);
+            }
+        }
+        for (place, ours) in addons.iter().enumerate() {
+            assert_eq!(*ours, GameForm { address: their_addons }.get::<u32>(place * 4));
+        }
+    }
+}
+
+/// Compares a model with the `BGSModelMaterialSwap` at this offset.
+fn same_swapped_model(ours: &SwappedModel, theirs: &GameForm, offset: usize) {
+    same_model(&ours.model, theirs, offset);
+    let theirs_address = theirs.address;
+    // SAFETY: the places and types are those of `BGSModelMaterialSwap`.
+    let theirs = unsafe { (theirs.get(offset + 0x30), theirs.get(offset + 0x38)) };
+    assert_eq!((raw(ours.swap), ours.color.unwrap_or(f32::MAX).to_bits()), theirs);
+    // Here it is still a number, but the original takes it for an address when it clears the form.
+    // SAFETY: nothing else uses the form now.
+    unsafe { ((theirs_address + offset + 0x30) as *mut usize).write(0) };
+}
+
+/// Compares a decal with the `DecalData` at this address.
+fn same_decal(ours: &Decal, address: usize) {
+    let Decal { width, height, depth, shininess, parallax_scale, parallax_passes, flags, color } = ours;
+    let numbers = [width[0], width[1], height[0], height[1], *depth, *shininess, *parallax_scale];
+    // SAFETY: the callers know that there is one.
+    let (their_numbers, bytes, their_color) = unsafe {
+        let theirs = GameForm { address };
+        (theirs.get::<[u32; 7]>(0), theirs.get::<[u8; 2]>(0x1c), theirs.get::<[u8; 4]>(0x20))
+    };
+    assert_eq!((numbers.map(f32::to_bits), [*parallax_passes, *flags], *color), (their_numbers, bytes, their_color));
+}
+
+/// Numbers that mean nothing count like that for silence.
+fn sound_level(number: u32) -> u32 {
+    if number < 5 { number } else { 2 }
+}
+
+const MODEL: [&[u8; 4]; 2] = [b"MODL", b"MODT"];
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn looks_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    // The original also looks for the textures among those that it shows.
+    extern "win64" fn has_no_textures(_: *const c_void, _: *mut c_void) -> bool {
+        false
+    }
+    // SAFETY: the signature is that of the original.
+    unsafe { game().replace(0x1_41c9_6fb0, has_no_textures as *const c_void) };
+    let textures = [b"TX00", b"TX01", b"TX02", b"TX03", b"TX04", b"TX05", b"TX06", b"TX07", b"MNAM"];
+    compare::<TextureSet>(&textures, &[], true, |ours, theirs| unsafe {
+        let TextureSet { textures, material, decal, is_dull, is_face, has_model_normals } = &ours.data;
+        let ours = [
+            &textures.color,
+            &textures.normal,
+            &textures.glow,
+            &textures.height,
+            &textures.environment,
+            &textures.wrinkles,
+            &textures.inner,
+            &textures.shine,
+        ];
+        for (place, ours) in ours.into_iter().enumerate() {
+            same_path(ours, theirs, 0x88 + 0x10 * place);
+        }
+        same_path(material, theirs, 0x78);
+        let flags = theirs.get::<u16>(0x108);
+        assert_eq!([*is_dull, *is_face, *has_model_normals], [1, 2, 4].map(|flag| flags & flag != 0));
+        let theirs = theirs.get::<usize>(0x100);
+        assert_eq!(decal.is_some(), theirs != 0);
+        decal.iter().for_each(|decal| same_decal(decal, theirs));
+    });
+    let model = [b"MODL", b"MODT", b"KSIZ", b"KWDA"];
+    compare::<ArtObject>(&model, &[b"MODS", b"MODC", b"MODD"], true, |ours, theirs| unsafe {
+        same_swapped_model(&ours.data.model, theirs, 0x88);
+        // Without a field for it, the original has any number.
+        if let Some(kind) = ours.data.kind {
+            let kinds = [ArtKind::Casting, ArtKind::Hit, ArtKind::Enchantment];
+            assert_eq!(kinds.get(theirs.get::<u32>(0xc8) as usize), Some(&kind));
+        }
+    });
+    compare::<AddonNode>(&MODEL, &[b"MODS", b"MODC"], true, |ours, theirs| unsafe {
+        let AddonNode { model, index, sound, light, particle_limit, flags } = &ours.data;
+        same_swapped_model(model, theirs, 0x68);
+        assert_eq!([raw(*sound), raw(*light)], theirs.get::<[u64; 2]>(0xb0));
+        assert_eq!((*index, *particle_limit, *flags), (theirs.get(0xa8), theirs.get(0xc0), theirs.get(0xc2)));
+    });
+    // Where fields are too short for some of these, the original has whatever was in memory.
+    compare::<ReferenceEffect>(&[], &[], false, |ours, theirs| unsafe {
+        let ReferenceEffect { art, shader, faces_target, is_on_camera, turns_with_object } = ours.data;
+        assert_eq!([raw(art), raw(shader)], theirs.get::<[u64; 2]>(0x20));
+        let flags = theirs.get::<u32>(0x30);
+        assert_eq!([faces_target, is_on_camera, turns_with_object], [1, 2, 4].map(|flag| flags & flag != 0));
+    });
+    // For a link that is too short, the original takes the one before it.
+    compare::<Impact>(&MODEL, &[b"NAM3"], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        same_model(&data.model, theirs, 0x20);
+        let direction = theirs.get::<u32>(0x54);
+        assert_eq!(data.direction as u32, if direction < 3 { direction } else { 0 });
+        let numbers = [data.duration, data.angle, data.radius].map(f32::to_bits);
+        assert_eq!(numbers, [0x50, 0x58, 0x5c].map(|at| theirs.get::<u32>(at)));
+        assert_eq!(data.sound_level as u32, sound_level(theirs.get(0x60)));
+        assert_eq!((data.uses_decal_of_textures, data.result), (theirs.get::<u8>(0x64) & 1 != 0, theirs.get(0x65)));
+        let [first, second] = data.sounds;
+        let links = [raw(data.textures), raw(data.other_textures), raw(first), raw(second)];
+        assert_eq!(links, theirs.get::<[u64; 4]>(0x68));
+        assert_eq!([raw(data.explosion), raw(data.hazard)], theirs.get::<[u64; 2]>(0x88));
+        same_decal(&data.decal, theirs.address + 0x98);
+        assert_eq!(data.step_distance.to_bits(), theirs.get::<u32>(0xbc));
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn effects_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let same_hazard = |ours: &Form<Hazard>, theirs: &GameForm| unsafe {
+        let data = &ours.data;
+        assert_eq!(shown(&data.title), text(theirs, 0x70));
+        same_model(&data.model, theirs, 0x78);
+        assert_eq!(raw(data.image_modifier), theirs.get::<u64>(0xb8));
+        let numbers = [data.radius, data.lifetime, data.image_radius, data.interval].map(f32::to_bits);
+        let [radius, lifetime, image_radius, interval] = numbers;
+        let numbers = [data.limit, radius, lifetime, image_radius, interval, data.flags];
+        assert_eq!(numbers, theirs.get::<[u32; 6]>(0xc0));
+        let links = [raw(data.spell), raw(data.light), raw(data.impacts), raw(data.sound)];
+        assert_eq!(links, theirs.get::<[u64; 4]>(0xd8));
+        let numbers = [data.full_radius, data.taper_weight, data.taper_curve].map(f32::to_bits);
+        assert_eq!(numbers, theirs.get::<[u32; 3]>(0xf8));
+    };
+    let empty = game().load_form(Hazard::TAG, 131, &[]);
+    same_hazard(&read(131, &[], None), &empty);
+    compare(&[b"FULL", b"MODL", b"MODT"], &[b"MNAM"], false, same_hazard);
+    compare::<Explosion>(&[b"FULL", b"MODL", b"MODT"], &[b"EITM", b"EAMT", b"MNAM"], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!(shown(&data.title), text(theirs, 0x70));
+        same_model(&data.model, theirs, 0x78);
+        assert_eq!((raw(data.enchantment), data.charge), (theirs.get(0xb0), theirs.get(0xba)));
+        assert_eq!(raw(data.image_modifier), theirs.get::<u64>(0xd0));
+        let [first, second] = data.sounds;
+        let links =
+            [raw(data.light), raw(first), raw(second), raw(data.impacts), raw(data.placed), raw(data.projectile)];
+        assert_eq!(links, theirs.get::<[u64; 6]>(0xd8));
+        assert_eq!(data.throw.direction.map(f32::to_bits), theirs.get::<[u32; 3]>(0x108));
+        assert_eq!((data.throw.spread.to_bits(), data.throw.count), (theirs.get(0x114), theirs.get(0x118)));
+        let radius = [data.inner_radius, data.outer_radius, data.image_radius];
+        let numbers = [data.force, data.damage, radius[0], radius[1], radius[2], data.vertical_offset];
+        assert_eq!(numbers.map(f32::to_bits), theirs.get::<[u32; 6]>(0x11c));
+        assert_eq!([data.flags, data.sound_level as u32], [theirs.get(0x134), sound_level(theirs.get(0x138))]);
+        assert_eq!((data.fade_delay.to_bits(), data.stagger), (theirs.get(0x13c), theirs.get(0x140)));
+    });
+    compare::<Debris>(&[b"DATA", b"MODT"], &[], true, |ours, theirs| unsafe {
+        let theirs = list(theirs, 0x28);
+        assert_eq!(ours.data.pieces.len(), theirs.len());
+        for (ours, theirs) in ours.data.pieces.iter().zip(&theirs) {
+            assert_eq!(ours.model, CStr::from_ptr(theirs.get(0x48)).to_str().unwrap());
+            let ModelFiles { textures, colors, addons, materials } = &ours.files;
+            for (ours, offset) in [(textures, 0), (materials, 0x18)] {
+                let ours: Vec<_> = ours.iter().map(|hash| [hash.file, hash.extension, hash.folder]).collect();
+                assert_eq!(ours, theirs.array::<[u32; 3]>(offset));
+            }
+            assert_eq!((addons, *colors as u8), (&theirs.array::<u32>(0x30), theirs.get(0x50)));
+            assert_eq!((ours.percentage, ours.has_collision), (theirs.get(0x51), theirs.get::<u8>(0x52) & 1 != 0));
+        }
+    });
+    compare::<Precipitation>(&[b"MNAM"], &[], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        same_path(&data.material, theirs, 0x48);
+        let theirs: Vec<_> = theirs.array::<[u32; 2]>(0x20).iter().map(|number| number[0]).collect();
+        let [[width, height], [near, far]] = [data.size, data.middle];
+        let numbers = [data.fall_speed, data.turn_speed, width, height, near, far, data.start_turn];
+        assert_eq!(numbers.map(f32::to_bits), theirs[..7]);
+        assert_eq!((data.pictures, data.is_snow), ([theirs[7], theirs[8]], theirs[9] == 1));
+        assert_eq!([data.box_size, data.density.to_bits()], theirs[10..]);
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn materials_are_swapped_the_same_way() {
+    type Get<R> = unsafe extern "win64" fn(*const c_void, &usize, &mut usize) -> R;
+    const NAME: usize = 0x1_41b4_1d40;
+    const MATERIAL: usize = 0x1_402d_67e0;
+    const COLOR: usize = 0x1_402d_6ad0;
+
+    // Real materials for the patterns, some of which are only like a part of them.
+    let mut materials = HashSet::new();
+    each_record(
+        |tag| tag == MaterialSwap::TAG,
+        |record| {
+            for field in Fields::new(&record.data().unwrap()) {
+                let field = field.unwrap();
+                if matches!(&field.tag.0, b"BNAM" | b"SNAM") && field.data.contains(&b'*') {
+                    let path = String::from_utf8(field.data.to_vec()).unwrap();
+                    materials.extend(["", "02", r"a\*"].map(|any| path.trim_end_matches('\0').replace('*', any)));
+                }
+            }
+        },
+    );
+    let own = [
+        ("a*b*c", "x*y*z"),
+        ("*b", "x*y"),
+        ("a*", "*x*"),
+        ("*b*", "*"),
+        ("a?", "x*"),
+        ("a*b", "x*y*z*w"),
+        ("a[bc]", "none"),
+        ("a", "exact"),
+        ("a**c", "**x"),
+        ("*", "all*"),
+    ];
+    let texts = ["a", "ab", "AC", "abc", "aXbYc", "xab", "xaBcb", "abab", "", "b", "ac"];
+    let own_records: Vec<_> = own
+        .iter()
+        .map(|(from, to)| {
+            let [from, to] = [from, to].map(|text| [text.as_bytes(), &[0]].concat());
+            [field(Tag(*b"BNAM"), &from), field(Tag(*b"SNAM"), &to)].concat()
+        })
+        .collect();
+
+    let mut count = 0;
+    let materials: Vec<_> = materials.iter().map(String::as_str).collect();
+    let mut check = |ours: &MaterialSwap, theirs: &GameForm, materials: &[&str]| {
+        // Locking the game for each material would take most of the time.
+        let game = game();
+        for &material in materials {
+            // Which of some patterns counts depends on memory.
+            let is_like =
+                |from: &str| from.eq_ignore_ascii_case(material) || f4_core::wildcard::matches(material, from);
+            if ours.swaps.iter().filter(|swap| is_like(&swap.from)).count() > 1 && ours.color(material).is_none() {
+                continue;
+            }
+            let form = theirs.address as *const c_void;
+            let text = std::ffi::CString::new(material).unwrap();
+            let (mut name, mut to) = (0, 0);
+            // SAFETY: the signatures are those of the original, for which a text is one pointer.
+            let (is_found, to, color) = unsafe {
+                game.function::<unsafe extern "win64" fn(&mut usize, *const i8)>(NAME)(&mut name, text.as_ptr());
+                let is_found = game.function::<Get<bool>>(MATERIAL)(form, &name, &mut to);
+                let color = game.function::<unsafe extern "win64" fn(*const c_void, &usize) -> f32>(COLOR)(form, &name);
+                (is_found, game.text((&raw const to).addr()), color)
+            };
+            let swapped = ours.material(material);
+            assert_eq!(swapped.is_some(), is_found, "{material} {ours:?}");
+            // If the game had the same text before in other case, it uses that.
+            assert!(swapped.unwrap_or_default().eq_ignore_ascii_case(&to), "{material} {to} {ours:?}");
+            assert_eq!(ours.color(material).unwrap_or(f32::MAX).to_bits(), color.to_bits());
+            count += 1;
+        }
+    };
+    compare::<MaterialSwap>(&[b"BNAM", b"SNAM", b"FNAM"], &[], true, |ours, theirs| {
+        let own: Vec<_> = ours.data.swaps.iter().map(|swap| &*swap.from).collect();
+        check(&ours.data, theirs, &own);
+        if ours.data.swaps.iter().any(|swap| swap.from.contains('*')) {
+            check(&ours.data, theirs, &materials);
+        }
+    });
+    let color = field(Tag(*b"CNAM"), &0.5f32.to_le_bytes());
+    for record in &own_records {
+        // The same material twice, fields in another order, and a pattern after another material.
+        for record in [
+            record.clone(),
+            [&record[..], record].concat(),
+            [&color[..], record].concat(),
+            [&record[..], &color, record].concat(),
+            [&record[..], &color, &own_records[7]].concat(),
+        ] {
+            let theirs = game().load_form(MaterialSwap::TAG, 131, &record);
+            check(&read::<MaterialSwap>(131, &record, None).data, &theirs, &texts);
+        }
+    }
+    println!("{count} materials");
 }
 
 /// Compares properties with those that a pointer at this offset leads to.

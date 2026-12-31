@@ -105,6 +105,9 @@ pub trait FormType: Default {
     ///
     /// The form begins with its default values, and what a field is too short for keeps them.
     fn read(&mut self, field: &mut Field<'_>);
+
+    /// Puts right what the fields of a record left wrong.
+    fn finish(&mut self) {}
 }
 
 /// A form of one type.
@@ -153,6 +156,7 @@ impl<T: FormType> Form<T> {
                 unread.push(field.tag);
             }
         }
+        form.data.finish();
         Ok((form, unread))
     }
 

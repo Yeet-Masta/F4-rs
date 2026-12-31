@@ -15,11 +15,15 @@ use crate::{
     color::ColorForm,
     combat::{DamageType, EquipSlot},
     component::Component,
+    effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
+    explosion::{Explosion, Hazard},
     faction::Faction,
     global::Global,
+    impact::{Impact, ImpactSet},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     list::{FormList, Outfit},
     load_order::Plugin,
+    material::{MaterialSwap, TextureSet},
     movement::MovementType,
     physics::{CollisionLayer, MaterialType},
     record::{Field, Origin, Texts},
@@ -180,6 +184,10 @@ forms! {
     actions: Action;
     /// What actors have a number for.
     actor_values: ActorValue;
+    /// What models can have attached to them.
+    addon_nodes: AddonNode;
+    /// Models for effects.
+    art_objects: ArtObject;
     /// What people can be to each other.
     associations: Association;
     /// How people are drawn to objects.
@@ -194,26 +202,44 @@ forms! {
     components: Component;
     /// Kinds of damage.
     damage_types: DamageType;
+    /// Pieces of what breaks.
+    debris: Debris;
     /// Where actors hold things.
     equip_slots: EquipSlot;
+    /// Explosions.
+    explosions: Explosion;
     /// Groups of actors.
     factions: Faction;
     /// Numbers that scripts and conditions share.
     globals: Global;
+    /// Places that hurt.
+    hazards: Hazard;
+    /// What happens where something hits, for each kind of surface.
+    impact_sets: ImpactSet;
+    /// What happens where something hits one kind of surface.
+    impacts: Impact;
     /// Labels.
     keywords: Keyword;
     /// Lists of forms.
     lists: FormList;
     /// What objects and people are for places.
     location_ref_types: LocationRefType;
+    /// Materials that take the places of others.
+    material_swaps: MaterialSwap;
     /// What surfaces are made of.
     material_types: MaterialType;
     /// How fast actors move.
     movement_types: MovementType;
     /// What people wear.
     outfits: Outfit;
+    /// What falls from the sky.
+    precipitation: Precipitation;
+    /// What can be shown on objects.
+    reference_effects: ReferenceEffect;
     /// What people are to each other.
     relationships: Relationship;
+    /// Textures that go together.
+    texture_sets: TextureSet;
     /// How menus show objects.
     transforms: Transform;
     /// Voices of actors.

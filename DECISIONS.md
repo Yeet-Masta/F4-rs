@@ -135,6 +135,9 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Conditions keep both readings of a parameter**, as a number and as a form's number. Only the function, which comes with the actors, knows which one is meant. For the same reason `has_old_actor_values` is kept:
   before version 0x4E, a parameter that is an actor value has its old number.
 - **NaN equals every number in conditions** (`Comparison::holds`), as in the original, whose compiler left out the check for it.
+- **A material swap with several patterns for one material** takes the first (`MaterialSwap::material`). The original goes through a table whose order comes from the addresses of the names, so it can differ each time.
+- **`FormType::finish`** is for what a class's `Load` does after the last field, such as raising settings of rain and snow that are too small.
+- **Wildcards keep the original's mistakes** (`f4_core::wildcard`): a `*` in the middle cannot stand for nothing at the end of the text, and a `?` goes on into the pattern, which follows the text in memory.
 
 ## Corrections to HANDOFF.md
 

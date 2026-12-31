@@ -66,6 +66,22 @@ impl KeywordKind {
     ];
 }
 
+/// The labels of a form.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Keywords(pub Vec<Link<Keyword>>);
+
+impl Keywords {
+    /// Takes what a field says if it is about labels.
+    pub fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            // How many there are, which the next field shows too.
+            b"KSIZ" => field.skip(),
+            b"KWDA" => self.0 = field.links().into_iter().flatten().collect(),
+            _ => {}
+        }
+    }
+}
+
 impl FormType for Keyword {
     const TAG: Tag = Tag(*b"KYWD");
 

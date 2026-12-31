@@ -651,10 +651,10 @@ address,status,rust_path,note
 0x140187440,dropped,,nothing in the executable refers to it
 0x140187450,dropped,,nothing in the executable refers to it
 0x140187460,dropped,,nothing in the executable refers to it
-0x140187470,dropped,,nothing in the executable refers to it
+0x140187470,ported,f4_forms::material::Decal,
 0x140187480,dropped,,nothing in the executable refers to it
 0x140187490,dropped,,nothing in the executable refers to it
-0x1401874a0,dropped,,nothing in the executable refers to it
+0x1401874a0,ported,f4_forms::material::Decal,
 0x1401874b0,dropped,,nothing in the executable refers to it
 0x1401874c0,dropped,,nothing in the executable refers to it
 0x1401874d0,dropped,,nothing in the executable refers to it
@@ -678,7 +678,7 @@ address,status,rust_path,note
 0x1401875f0,dropped,,nothing in the executable refers to it
 0x140187600,dropped,,nothing in the executable refers to it
 0x140187610,dropped,,nothing in the executable refers to it
-0x140187620,dropped,,nothing in the executable refers to it
+0x140187620,ported,f4_forms::material::Decal,
 0x140187630,dropped,,nothing in the executable refers to it
 0x140187640,dropped,,nothing in the executable refers to it
 0x1401876d0,todo,,
@@ -699,7 +699,7 @@ address,status,rust_path,note
 0x1401877d0,dropped,,nothing in the executable refers to it
 0x1401877e0,todo,,
 0x1401877f0,dropped,,nothing in the executable refers to it
-0x140187800,todo,,
+0x140187800,ported,f4_forms::material::Decal,
 0x140187810,todo,,
 0x140187820,todo,,
 0x140187830,todo,,
@@ -756,7 +756,7 @@ address,status,rust_path,note
 0x140188260,dropped,,nothing in the executable refers to it
 0x140188270,dropped,,nothing in the executable refers to it
 0x140188280,todo,,
-0x1401882b0,dropped,,nothing in the executable refers to it
+0x1401882b0,ported,f4_forms::material::Decal,
 0x1401882c0,dropped,,nothing in the executable refers to it
 0x1401882d0,dropped,,nothing in the executable refers to it
 0x1401882e0,dropped,,nothing in the executable refers to it

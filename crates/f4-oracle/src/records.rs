@@ -182,9 +182,16 @@ impl Game {
             data: &raw const *contents,
             position: bytes.len(),
         };
-        // The form may keep a pointer to the plugin, so that is never freed.
-        // SAFETY: zeros are valid for each of its fields.
-        let plugin = Box::leak(Box::new(unsafe { std::mem::zeroed::<PluginFile>() }));
+        // Forms keep a pointer to the plugin, so that is never freed. It is always the same one, because the game has a
+        // list of all plugins, which it goes through for each record.
+        static PLUGIN: OnceLock<usize> = OnceLock::new();
+        let plugin = *PLUGIN.get_or_init(|| Box::into_raw(Box::<PluginFile>::new_zeroed()).expose_provenance());
+        let plugin = ptr::with_exposed_provenance_mut::<PluginFile>(plugin);
+        // SAFETY: zeros are valid for each of its fields. Nothing else uses it as long as `self` is locked.
+        let plugin = unsafe {
+            plugin.write_bytes(0, 1);
+            &mut *plugin
+        };
         plugin.file = &raw mut file;
         plugin.head = head;
         // SAFETY: the signature is that of the original. `Load` is a virtual function of all forms.

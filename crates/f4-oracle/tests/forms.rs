@@ -17,11 +17,15 @@ use f4_forms::{
     color::ColorForm,
     combat::{DamageType, EquipSlot},
     component::Component,
+    effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
+    explosion::{Explosion, Hazard},
     faction::Faction,
     global::Global,
+    impact::{Impact, ImpactSet},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     list::{FormList, Outfit},
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
+    material::{MaterialSwap, TextureSet},
     movement::MovementType,
     physics::{CollisionLayer, MaterialType},
     record::Texts,
@@ -135,6 +139,17 @@ fn all_forms_load() {
     check::<Faction>(&forms, &last);
     check::<MaterialType>(&forms, &last);
     check::<MovementType>(&forms, &last);
+    check::<AddonNode>(&forms, &last);
+    check::<ArtObject>(&forms, &last);
+    check::<Debris>(&forms, &last);
+    check::<Explosion>(&forms, &last);
+    check::<Hazard>(&forms, &last);
+    check::<Impact>(&forms, &last);
+    check::<ImpactSet>(&forms, &last);
+    check::<MaterialSwap>(&forms, &last);
+    check::<Precipitation>(&forms, &last);
+    check::<ReferenceEffect>(&forms, &last);
+    check::<TextureSet>(&forms, &last);
     for form in &forms.globals {
         let (_, value) = last[&form.id].1.iter().find(|(tag, _)| *tag == Tag(*b"FLTV")).unwrap();
         assert_eq!(form.data.value.to_le_bytes(), value[..], "{form:?}");
