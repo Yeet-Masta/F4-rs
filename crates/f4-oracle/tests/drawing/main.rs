@@ -1,5 +1,7 @@
 //! Draws with the game's own shaders on the processor, with `llvmpipe`.
 
+mod finish;
+
 use std::{
     collections::HashMap,
     pin::pin,

@@ -1,0 +1,294 @@
+//! Finishes a picture: finds how bright it is, lets bright light spread, and makes the colors that a screen shows.
+
+use std::iter::successors;
+
+use f4_formats::shader::{Shader, ShaderGroup};
+use wgpu::*;
+
+use crate::{
+    FrameBuffer,
+    geometry_pass::new_target,
+    light::LIGHT_FORMAT,
+    resources::{Constants, Resources, group},
+    screen_pass::{Area, ScreenPass, begin},
+    shader::{Error, Result},
+};
+
+/// What is done to the light in a picture before a screen shows it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Finish {
+    /// The greatest and the least factor for all light.
+    pub exposure: [f32; 2],
+    /// How bright the picture becomes on average, as far as the factor allows.
+    pub average: f32,
+    /// How dark the dark parts get. Above 1 it counts as 0.02.
+    pub toe: f32,
+    /// How bright light must be to spread.
+    pub bloom_threshold: f32,
+    /// How much of what is above that spreads.
+    pub bloom_scale: f32,
+    /// How strong colors are.
+    pub saturation: f32,
+    /// How bright all is.
+    pub brightness: f32,
+    /// How much light and dark differ.
+    pub contrast: f32,
+    /// How much of the tint there is, and its red, green and blue, all from 0 to 1.
+    pub tint: [f32; 4],
+}
+
+/// What the last image consists of.
+pub const SCREEN_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
+
+/// How many pixels on each side of a pixel light spreads to, in images of a quarter of the size.
+const SPREAD: usize = 7;
+
+/// How much light a pixel gets from each of those in a row around it when light spreads.
+fn spread() -> [f32; 2 * SPREAD + 1] {
+    let weights: [f32; _] = std::array::from_fn(|index| {
+        let distance = (index as f32 - SPREAD as f32) / SPREAD as f32;
+        (-2.0 * distance * distance).exp()
+    });
+    let sum: f32 = weights.iter().sum();
+    weights.map(|weight| weight / sum)
+}
+
+/// The places and weights of samples in a square of 4 by 4 pixels, with this many samples on a side.
+pub fn square(side: usize) -> impl Iterator<Item = [f32; 4]> {
+    const PIXELS: f32 = 4.0;
+    let place = move |index: usize| (index as f32 - (side as f32 - 1.0) * 0.5) * PIXELS / side as f32;
+    (0..side * side).map(move |index| [place(index % side), place(index / side), 1.0 / (side * side) as f32, 0.0])
+}
+
+/// The constants with their numbers for the two shaders that let bright light spread, first up and down and then to the
+/// sides, in images with this size.
+pub fn bloom(size: [u32; 2], finish: &Finish) -> [Vec<(usize, [f32; 4])>; 2] {
+    let around = |first: usize, [right, down]: [f32; 2]| {
+        spread().into_iter().enumerate().map(move |(index, weight)| {
+            let distance = index as f32 - SPREAD as f32;
+            (first + index, [distance * right, distance * down, weight, 0.0])
+        })
+    };
+    let [right, down] = size.map(|size| 1.0 / size as f32);
+    let bright = (0, [finish.bloom_threshold, finish.bloom_scale, 0.0, 0.0]);
+    [[bright].into_iter().chain(around(2, [0.0, down])).collect(), around(1, [right, 0.0]).collect()]
+}
+
+/// The constants for the curve that makes colors from light, in the order in which the shader has them.
+pub fn curve(finish: &Finish) -> [[f32; 4]; 4] {
+    const USUAL_TOE: f32 = 0.02;
+    let Finish { exposure: [most, least], average, toe, saturation, brightness, contrast, tint, .. } = *finish;
+    let [amount, red, green, blue] = tint;
+    let toe = if toe > 1.0 { USUAL_TOE } else { toe };
+    // The last is the part of the image that the game draws into, which is less than all when it is slow.
+    [[most, least, average, toe], [saturation, 0.0, contrast, brightness], [red, green, blue, amount], [1.0; 4]]
+}
+
+/// The size of an image with a quarter of the width and height.
+fn quarter(size: [u32; 2]) -> [u32; 2] {
+    size.map(|pixels| pixels.div_ceil(4).max(1))
+}
+
+/// The sizes of an image each time before it gets smaller, until it has one pixel.
+fn sizes(size: [u32; 2]) -> impl Iterator<Item = [u32; 2]> {
+    successors(Some(size), |&size| Some(quarter(size))).take_while(|&size| size != [1, 1])
+}
+
+/// One of the shaders that make an image from others.
+struct Step<'a> {
+    shader: &'a Shader<'a>,
+    pass: ScreenPass,
+}
+
+/// Where these shaders find an image, and how they read it.
+type Source<'a> = (u32, &'a TextureView, &'a Sampler);
+
+/// Finishes pictures.
+pub struct FinishPass<'a> {
+    device: Device,
+    frame: FrameBuffer,
+    /// Makes an image smaller.
+    shrink: Step<'a>,
+    /// Makes an image without colors smaller, and takes them out before that.
+    gray: Step<'a>,
+    /// Makes an image without colors smaller.
+    shrink_gray: Step<'a>,
+    /// Spreads what is bright up and down.
+    spread_bright: Step<'a>,
+    /// Spreads light to the left and right.
+    spread: Step<'a>,
+    /// Makes colors from light.
+    curve: Step<'a>,
+    /// Exchanges colors.
+    exchange: Step<'a>,
+    /// Reads a pixel as it is.
+    point: Sampler,
+    /// Reads between pixels.
+    smooth: Sampler,
+}
+
+impl<'a> FinishPass<'a> {
+    /// Takes all groups of the game's shaders.
+    pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
+        // The game numbers these groups as it makes their objects.
+        const EXCHANGE: usize = 18;
+        const CURVE: usize = 43;
+        const SHRINK: usize = 46;
+        const SHRINK_GRAY: usize = 47;
+        const GRAY: usize = 48;
+        const SPREAD: usize = 64;
+        const SPREAD_BRIGHT: usize = 81;
+        let step = |group: usize, format| -> Result<_> {
+            let shader = groups.get(group).and_then(|group| group.pixel.first());
+            let missing = || Error::Unsupported(format!("a package without shaders in group {group}"));
+            let shader = shader.ok_or_else(missing)?;
+            Ok(Step { shader, pass: ScreenPass::new(device, shader, &[format], None, Area::Screen)? })
+        };
+        let sampler = |filter| {
+            device.create_sampler(&SamplerDescriptor {
+                mag_filter: filter,
+                min_filter: filter,
+                ..SamplerDescriptor::default()
+            })
+        };
+        Ok(Self {
+            device: device.clone(),
+            frame: frame.clone(),
+            shrink: step(SHRINK, LIGHT_FORMAT)?,
+            gray: step(GRAY, LIGHT_FORMAT)?,
+            shrink_gray: step(SHRINK_GRAY, LIGHT_FORMAT)?,
+            spread_bright: step(SPREAD_BRIGHT, LIGHT_FORMAT)?,
+            spread: step(SPREAD, LIGHT_FORMAT)?,
+            curve: step(CURVE, LIGHT_FORMAT)?,
+            exchange: step(EXCHANGE, SCREEN_FORMAT)?,
+            point: sampler(FilterMode::Nearest),
+            smooth: sampler(FilterMode::Linear),
+        })
+    }
+
+    /// Makes the image that a screen shows, for an eye that is used to this light. `colors` has another color for each
+    /// color, see [`crate::texture::color_table`].
+    pub fn draw(
+        &self,
+        commands: &mut CommandEncoder,
+        image: &Texture,
+        finish: &Finish,
+        colors: &TextureView,
+    ) -> Result<Texture> {
+        let size = [image.width(), image.height()];
+        let light = view(image);
+        let small = self.smaller(commands, &self.shrink, size, (0, &light, &self.smooth), square(2))?;
+        let small_size = quarter(size);
+        let brightness = self.brightness(commands, small_size, &small)?;
+        let bloom = self.bloom(commands, small_size, &small, &brightness, finish)?;
+
+        /// No shader paints over the picture with this in its fourth part.
+        const NO_MASK: u32 = 3;
+        let [width, height] = size;
+        let curved = new_target(&self.device, width, height, LIGHT_FORMAT);
+        let sources = [
+            (0, &bloom, &self.smooth),
+            (1, &light, &self.point),
+            (2, &brightness, &self.point),
+            (NO_MASK, &light, &self.point),
+        ];
+        let constants = curve(finish).into_iter().enumerate();
+        self.run(commands, &self.curve, &view(&curved), constants, &sources)?;
+
+        let shown = new_target(&self.device, width, height, SCREEN_FORMAT);
+        let curved = view(&curved);
+        let tables = [3, 4, 5, 6].map(|slot| (slot, colors, &self.smooth));
+        let sources: Vec<_> = [(0, &curved, &self.point)].into_iter().chain(tables).collect();
+        // The game mixes up to four tables when the weather changes.
+        self.run(commands, &self.exchange, &view(&shown), [(1, [1.0, 0.0, 0.0, 0.0])], &sources)?;
+        Ok(shown)
+    }
+
+    /// How bright an image is on average, as an image with one pixel.
+    fn brightness(&self, commands: &mut CommandEncoder, size: [u32; 2], image: &TextureView) -> Result<TextureView> {
+        let mut average = image.clone();
+        for (index, size) in sizes(size).enumerate() {
+            average = if index == 0 {
+                self.smaller(commands, &self.gray, size, (0, &average, &self.smooth), square(2))?
+            } else {
+                self.smaller(commands, &self.shrink_gray, size, (0, &average, &self.point), square(4))?
+            };
+        }
+        Ok(average)
+    }
+
+    /// The light that spreads from bright places.
+    fn bloom(
+        &self,
+        commands: &mut CommandEncoder,
+        size: [u32; 2],
+        image: &TextureView,
+        brightness: &TextureView,
+        finish: &Finish,
+    ) -> Result<TextureView> {
+        let [up_and_down, to_the_sides] = self::bloom(size, finish);
+        let new = || view(&new_target(&self.device, size[0], size[1], LIGHT_FORMAT));
+        let [half_done, done] = [new(), new()];
+        let sources = [(0, image, &self.point), (1, brightness, &self.point)];
+        self.run(commands, &self.spread_bright, &half_done, up_and_down, &sources)?;
+        self.run(commands, &self.spread, &done, to_the_sides, &[(0, &half_done, &self.point)])?;
+        Ok(done)
+    }
+
+    /// Makes an image with a quarter of the width and height. `size` is that of the source.
+    fn smaller(
+        &self,
+        commands: &mut CommandEncoder,
+        step: &Step<'_>,
+        size: [u32; 2],
+        source: Source<'_>,
+        pixels: impl Iterator<Item = [f32; 4]>,
+    ) -> Result<TextureView> {
+        let [width, height] = quarter(size);
+        let to = view(&new_target(&self.device, width, height, LIGHT_FORMAT));
+        let [right, down] = size.map(|size| 1.0 / size as f32);
+        let whole = [(0, [1.0; 4]), (1, [right, down, 0.0, 0.0])];
+        let constants = whole.into_iter().chain(pixels.enumerate().map(|(index, pixel)| (2 + index, pixel)));
+        self.run(commands, step, &to, constants, &[source])?;
+        Ok(to)
+    }
+
+    fn run(
+        &self,
+        commands: &mut CommandEncoder,
+        step: &Step<'_>,
+        to: &TextureView,
+        constants: impl IntoIterator<Item = (usize, [f32; 4])>,
+        sources: &[Source<'_>],
+    ) -> Result<()> {
+        let mut values = Constants::new(step.shader, group::GEOMETRY);
+        constants.into_iter().for_each(|(constant, numbers)| values.set(constant, &numbers));
+        let textures: Vec<_> = sources.iter().map(|&(slot, image, _)| (slot, image)).collect();
+        let sampler =
+            |slot| sources.iter().find(|&&(place, ..)| place == slot).map_or(&self.point, |&(_, _, sampler)| sampler);
+        let resources = Resources {
+            frame: &self.frame,
+            constants: vec![(group::GEOMETRY, values.values)],
+            textures: &textures,
+            sampler: &sampler,
+        };
+        step.pass.draw(&self.device, &mut begin(commands, &[to], None), None, &resources)
+    }
+}
+
+fn view(image: &Texture) -> TextureView {
+    image.create_view(&TextureViewDescriptor::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn images_keep_their_borders_when_they_get_smaller() {
+        // What is left over gets a pixel of its own.
+        let expected = [[1366, 768], [342, 192], [86, 48], [22, 12], [6, 3], [2, 1]];
+        assert_eq!(sizes([1366, 768]).collect::<Vec<_>>(), expected);
+        assert_eq!(sizes([1, 1]).count(), 0);
+    }
+}

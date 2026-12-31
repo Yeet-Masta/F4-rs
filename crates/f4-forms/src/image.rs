@@ -28,20 +28,20 @@ pub struct ImageSpace {
 pub struct ImageLight {
     /// How fast the eye gets used to light.
     pub adapt_speed: f32,
-    /// How far bright light spreads.
-    pub bloom_radius: f32,
+    /// How dark the dark parts get. The original takes 0.02 for what is above 1.
+    pub toe: f32,
     /// How bright light must be to spread.
     pub bloom_threshold: f32,
     /// How much light spreads.
     pub bloom_scale: f32,
-    /// The least and the greatest brightness that the eye gets used to.
-    pub luminance: [f32; 2],
+    /// The greatest and the least factor for all light, which makes dark places brighter and bright ones darker.
+    pub exposure: [f32; 2],
     /// The factor for the sun.
     pub sunlight_scale: f32,
     /// The factor for the sky.
     pub sky_scale: f32,
-    /// How much the eye gets used to light.
-    pub adapt_strength: f32,
+    /// How bright a place is on average when the eye is used to it, as far as the factor allows.
+    pub average: f32,
 }
 
 /// What is not sharp in the picture.
@@ -65,13 +65,13 @@ impl Default for ImageLight {
     fn default() -> Self {
         Self {
             adapt_speed: 3.0,
-            bloom_radius: 7.0,
+            toe: 7.0,
             bloom_threshold: 0.6,
             bloom_scale: 0.5,
-            luminance: [0.15; 2],
+            exposure: [0.15; 2],
             sunlight_scale: 1.8,
             sky_scale: 1.5,
-            adapt_strength: 3.0,
+            average: 3.0,
         }
     }
 }
@@ -103,16 +103,16 @@ impl FormType for ImageSpace {
             b"HNAM" => {
                 let ImageLight {
                     adapt_speed,
-                    bloom_radius,
+                    toe,
                     bloom_threshold,
                     bloom_scale,
-                    luminance: [darkest, brightest],
+                    exposure: [most, least],
                     sunlight_scale,
                     sky_scale,
-                    adapt_strength,
+                    average,
                 } = &mut self.light;
-                let eye = [adapt_speed, bloom_radius, bloom_threshold, bloom_scale, darkest, brightest];
-                eye.into_iter().chain([sunlight_scale, sky_scale, adapt_strength]).for_each(|value| field.set(value));
+                let eye = [adapt_speed, toe, bloom_threshold, bloom_scale, most, least];
+                eye.into_iter().chain([sunlight_scale, sky_scale, average]).for_each(|value| field.set(value));
             }
             b"CNAM" => self.read_colors(field),
             b"TNAM" => field.set_all(&mut self.tint),
@@ -121,15 +121,15 @@ impl FormType for ImageSpace {
                 let values = [strength, distance, range, mode, vignette_radius, vignette_strength];
                 values.into_iter().for_each(|value| field.set(value));
             }
-            // Old records have all in one field, with one number for both ends of what the eye gets used to.
+            // Old records have all in one field, with one number for both factors.
             b"ENAM" => {
                 let light = &mut self.light;
                 field.set(&mut light.adapt_speed);
-                field.set(&mut light.bloom_radius);
+                field.set(&mut light.toe);
                 field.set(&mut light.bloom_threshold);
                 field.set(&mut light.bloom_scale);
-                field.set(&mut light.luminance[0]);
-                light.luminance[1] = light.luminance[0];
+                field.set(&mut light.exposure[0]);
+                light.exposure[1] = light.exposure[0];
                 field.set(&mut light.sunlight_scale);
                 field.set(&mut light.sky_scale);
                 self.read_colors(field);
@@ -222,16 +222,16 @@ impl ImageModifier {
     pub const VALUES: usize = 21;
     /// The place of [`ImageLight::adapt_speed`].
     pub const ADAPT_SPEED: usize = 0;
-    /// The place of [`ImageLight::bloom_radius`].
-    pub const BLOOM_RADIUS: usize = 1;
+    /// The place of [`ImageLight::toe`].
+    pub const TOE: usize = 1;
     /// The place of [`ImageLight::bloom_threshold`].
     pub const BLOOM_THRESHOLD: usize = 2;
     /// The place of [`ImageLight::bloom_scale`].
     pub const BLOOM_SCALE: usize = 3;
-    /// The place of the first of [`ImageLight::luminance`].
-    pub const LEAST_LUMINANCE: usize = 4;
-    /// The place of the second of [`ImageLight::luminance`].
-    pub const GREATEST_LUMINANCE: usize = 5;
+    /// The place of the first of [`ImageLight::exposure`].
+    pub const GREATEST_EXPOSURE: usize = 4;
+    /// The place of the second of [`ImageLight::exposure`].
+    pub const LEAST_EXPOSURE: usize = 5;
     /// The place of [`ImageLight::sunlight_scale`].
     pub const SUNLIGHT_SCALE: usize = 6;
     /// The place of [`ImageLight::sky_scale`].

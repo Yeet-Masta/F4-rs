@@ -1039,12 +1039,12 @@ fn cameras_and_images_mean_the_same() {
     unsafe { game().replace(0x1_427d_b200, load_no_texture as *const c_void) };
     let same_image = |ours: &Form<ImageSpace>, theirs: &GameForm| unsafe {
         let ImageSpace { light, saturation, brightness, contrast, tint, focus, colors } = &ours.data;
-        let ImageLight { adapt_speed, bloom_radius, bloom_threshold, bloom_scale, .. } = light;
-        let [darkest, brightest] = light.luminance;
+        let ImageLight { adapt_speed, toe, bloom_threshold, bloom_scale, .. } = light;
+        let [most, least] = light.exposure;
         let numbers = [
-            [*adapt_speed, *bloom_radius, *bloom_threshold],
-            [*bloom_scale, darkest, brightest],
-            [light.sunlight_scale, light.sky_scale, light.adapt_strength],
+            [*adapt_speed, *toe, *bloom_threshold],
+            [*bloom_scale, most, least],
+            [light.sunlight_scale, light.sky_scale, light.average],
             [*saturation, *brightness, *contrast],
         ];
         assert_eq!(numbers.map(|three| three.map(f32::to_bits)), theirs.get::<[[u32; 3]; 4]>(0x20));

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod cell;
+pub mod image;
 pub mod light;
 pub mod mesh;
 pub mod model;

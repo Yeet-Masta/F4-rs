@@ -10,11 +10,13 @@ use crate::{
     shader::{Program, Result, Stage, Translation, translate},
 };
 
-/// One triangle that covers the whole screen, as far away as pixels where there is nothing.
+/// One triangle that covers the whole screen, as far away as pixels where there is nothing. It tells where in the picture a
+/// pixel is, from 0 to 1.
 const TRIANGLE: &str = "\
-@vertex fn main(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4<f32> {
+struct Corner { @builtin(position) position: vec4<f32>, @location(1) place: vec4<f32> }
+@vertex fn main(@builtin(vertex_index) corner: u32) -> Corner {
     let place = vec2<f32>(f32(corner << 1u & 2u), f32(corner & 2u));
-    return vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 1.0, 1.0);
+    return Corner(vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 1.0, 1.0), vec4<f32>(place, 0.0, 1.0));
 }";
 
 /// A cube from -1 to 1 as a strip of triangles, which the matrix puts somewhere. What would be too far away is as far away
@@ -48,17 +50,16 @@ pub struct ScreenPass {
 }
 
 impl ScreenPass {
-    /// `depth_slot` is the texture with the depth.
+    /// `depth_slot` is the texture with the depth, if the shader reads it.
     pub fn new(
         device: &Device,
         shader: &Shader,
         targets: &[TextureFormat],
-        depth_slot: u32,
+        depth_slot: Option<u32>,
         area: Area,
     ) -> Result<Self> {
         let translation = translate(&Program::read(shader.code)?, 0)?;
-        let entries =
-            translation.bindings.iter().map(|binding| binding.layout_with_depth(Stage::Pixel, Some(depth_slot)));
+        let entries = translation.bindings.iter().map(|binding| binding.layout_with_depth(Stage::Pixel, depth_slot));
         let entries: Vec<_> = entries.collect();
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
         let place_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {

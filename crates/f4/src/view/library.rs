@@ -15,7 +15,11 @@ use f4_formats::{
     },
 };
 use f4_platform::files::{Files, in_folder};
-use f4_render::{Features, effect_pass, geometry_pass, mesh::Mesh, texture::upload};
+use f4_render::{
+    Features, effect_pass, geometry_pass,
+    mesh::Mesh,
+    texture::{color_table, upload},
+};
 use f4_scene::mesh;
 use wgpu::{Device, Queue, TextureView};
 
@@ -154,6 +158,16 @@ impl<'a> Library<'a> {
     /// A texture of an effect.
     pub fn effect_texture(&mut self, slot: effect_pass::Slot, name: &str) -> TextureView {
         self.texture(name, slot.has_colors(), Substitute::Effect(slot, !name.is_empty()))
+    }
+
+    /// A table that has another color for each color, or one that changes nothing.
+    pub fn color_table(&mut self, name: Option<&str>) -> TextureView {
+        let file = name.filter(|name| !name.is_empty()).and_then(|name| {
+            let path = in_folder(name, r"Textures\");
+            let texture = self.files.read_texture(&path);
+            self.noted(&path, texture.map_err(Into::into))
+        });
+        color_table(&self.device, &self.queue, file.as_ref())
     }
 
     fn texture(&mut self, name: &str, has_colors: bool, substitute: Substitute) -> TextureView {

@@ -17,6 +17,7 @@ use f4_platform::files::Files;
 use f4_render::{
     Features, Frame, FrameBuffer, View, draw_layers,
     effect_pass::{self, EffectPass, Prepared},
+    finish_pass::{Finish, FinishPass},
     forward_pass::{self, ForwardPass},
     frame::{Fog, HairShine},
     geometry_pass::{self, GeometryPass, Shape, Targets, Technique},
@@ -198,8 +199,15 @@ impl<'a> Painter<'a> {
         self.effects.push(Thing::new(part, place, effect.clone(), EffectLook { look, textures }));
     }
 
-    /// Draws everything.
-    pub fn draw(&mut self, view: &View, lights: &Lights, fog: Fog) -> Result<Picture> {
+    /// Draws everything. `colors` is the file with another color for each color, if there is one.
+    pub fn draw(
+        &mut self,
+        view: &View,
+        lights: &Lights,
+        fog: Fog,
+        finish: &Finish,
+        colors: Option<&str>,
+    ) -> Result<Picture> {
         let package = self.library.files.read(r"ShadersFX\Shaders011.fxp").context("cannot read the shaders")?;
         let groups = read_shaders(&package)?;
         let device = self.device.clone();
@@ -209,6 +217,8 @@ impl<'a> Painter<'a> {
         let light_pass = LightPass::new(&device, &groups, &frame)?;
         let mut effect_pass = EffectPass::new(&device, &groups, &frame)?;
         let mut forward_pass = ForwardPass::new(&device, &groups, &frame)?;
+        let finish_pass = FinishPass::new(&device, &groups, &frame)?;
+        let colors = self.library.color_table(colors);
         let [width, height] = Picture::SIZE;
         let targets = Targets::new(&device, width, height);
         let lit = LightTargets::new(&device, width, height);
@@ -251,7 +261,8 @@ impl<'a> Painter<'a> {
         geometry_pass.draw(&mut commands, &targets, &objects);
         light_pass.draw(&mut commands, &targets, &lit, view, lights)?;
         draw_layers(&mut commands, &lit.image, &targets.depth, &layers);
-        self.read_back(commands, &lit.image)
+        let shown = finish_pass.draw(&mut commands, &lit.image, finish, &colors)?;
+        self.read_back(commands, &shown)
     }
 
     fn read_back(&self, mut commands: CommandEncoder, image: &Texture) -> Result<Picture> {
@@ -271,7 +282,7 @@ impl<'a> Painter<'a> {
         self.device.poll(PollType::wait_indefinitely())?;
         let data = buffer.slice(..).get_mapped_range()?;
         let rows = data.chunks_exact(row as usize).map(|pixels| &pixels[..(image.width() * PIXEL) as usize]);
-        let pixels = rows.flat_map(|row| row.as_chunks().0.iter().copied().map(on_screen));
+        let pixels = rows.flat_map(|row| row.as_chunks().0.iter().map(|&[red, green, blue, _]| [red, green, blue]));
         Ok(Picture { pixels: pixels.collect() })
     }
 }
@@ -288,23 +299,6 @@ fn still_frame(view: &View, fog: Fog) -> Frame {
         rain: 0.0,
         fog,
     }
-}
-
-/// The color that a screen shows for a pixel with the format `Rg11b10Ufloat`. What is too bright becomes white.
-fn on_screen(pixel: [u8; 4]) -> [u8; 3] {
-    /// The bits of a number of the format, of which these are behind the binary point.
-    fn number(bits: u32, precision: u32) -> f32 {
-        const LEAST: i32 = -14;
-        let exponent = (bits >> precision & 0x1f) as i32;
-        let fraction = (bits & ((1 << precision) - 1)) as f32 / (1 << precision) as f32;
-        if exponent == 0 { fraction * 2_f32.powi(LEAST) } else { (1.0 + fraction) * 2_f32.powi(exponent - 1 + LEAST) }
-    }
-    let bits = u32::from_le_bytes(pixel);
-    [(bits & 0x7ff, 6), (bits >> 11 & 0x7ff, 6), (bits >> 22, 5)].map(|(bits, precision)| {
-        let light = number(bits, precision).clamp(0.0, 1.0);
-        let shown = if light <= 0.003_130_8 { light * 12.92 } else { light.powf(1.0 / 2.4).mul_add(1.055, -0.055) };
-        (shown * 255.0).round() as u8
-    })
 }
 
 fn wait<T>(work: impl Future<Output = T>) -> T {

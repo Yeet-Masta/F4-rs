@@ -177,7 +177,10 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Drawing asks for things in a `Library`** (`f4::view::library`), which reads each file once and remembers what was not there.
 - **`f4 view` writes `.bmp` files**, which need no further crate.
 - **What is around things is black for now** (`light::LightPass`): the last shader wants pictures of the surroundings as cubes, which come with cells.
-- **The finished image has no upper limit for its colors**, as in the game. Later passes fit it to the screen.
+- **Light has no upper limit** in the images that things are drawn into, as in the game. `FinishPass` makes the colors for a screen from it.
+- **Groups of the shaders for whole pictures have the order in which the game makes their objects** (`FinishPass::new`), which is not that of the numbers that it gives them. The number of constants and textures of each fits.
+- **The weights for light that spreads are computed** (`finish_pass::spread`): the game has them in a table, which is a bell curve with six digits.
+- **Some fields of `IMGS` have names for what shaders do with them**: `exposure` is what the game calls its white point and threshold, `toe` its radius for blur, and `average` how much the eye adapts.
 - **A `Look` is what shaders need to know of a material**, not all that the material file has. The game's class for each kind of material became an enum, `Special`.
 
 ## Corrections to HANDOFF.md

@@ -13,7 +13,7 @@ use f4_core::{
 };
 use f4_forms::form::{Form, FormId};
 use f4_render::{View, light::Lights};
-use f4_scene::{cell, light, mesh, model::Appearance};
+use f4_scene::{cell, image, light, mesh, model::Appearance};
 use glam::{Mat3, Vec3};
 
 use self::{
@@ -29,6 +29,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
     let cell = id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {cell}"))?;
     let Some((sun, ambient)) = light::room(&cell.data, &game.forms) else { bail!("this cell is not a room") };
     let fog = light::fog(&cell.data, &game.forms).context("this cell is not a room")?;
+    let space = image::space(&cell.data, &game.forms).context("the game has no usual look for pictures")?;
     let things = cell::things(game.plugins(), cell.id)?;
     let [x, y, z, heading, pitch] = match from {
         Some(from) => from,
@@ -62,7 +63,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
     }
     let lamps = lights.lamps.len();
     writeln!(out, "{count} things and {lamps} lamps, seen from {x:.0} {y:.0} {z:.0} {heading:.0} {pitch:.0}")?;
-    let drawn = painter.draw(&camera, &lights, fog)?;
+    let drawn = painter.draw(&camera, &lights, fog, &image::finish(space), space.colors.as_deref())?;
     for (problem, count) in painter.problems() {
         writeln!(out, "  {count} x {problem}")?;
     }

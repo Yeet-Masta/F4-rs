@@ -704,7 +704,7 @@ address,status,rust_path,note
 0x141d35a40,todo,,
 0x141d35ac0,todo,,
 0x141d35af0,todo,,
-0x141d35c00,todo,,
+0x141d35c00,ported,f4_render::texture::table_colors,
 0x141d35f40,todo,,
 0x141d36060,todo,,
 0x141d36190,todo,,
@@ -728,7 +728,7 @@ address,status,rust_path,note
 0x141d37190,todo,,
 0x141d37520,todo,,
 0x141d377a0,todo,,
-0x141d37990,todo,,
+0x141d37990,ported,f4_render::texture::plain_colors,
 0x141d37b50,todo,,
 0x141d37d40,dropped,,nothing in the executable refers to it
 0x141d37dd0,dropped,,nothing in the executable refers to it

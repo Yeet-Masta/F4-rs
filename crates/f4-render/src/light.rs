@@ -178,10 +178,10 @@ impl<'a> LightPass<'a> {
         };
         let [sun_shader, lamp_shader] = [find(LIGHTS, SUN)?, find(LIGHTS, LAMP)?];
         let composite_shader = find(COMPOSITES, COMPOSITE)?;
-        let light = |shader, area| ScreenPass::new(device, shader, &[LIGHT_FORMAT; 2], light_slot::DEPTH, area);
+        let light = |shader, area| ScreenPass::new(device, shader, &[LIGHT_FORMAT; 2], Some(light_slot::DEPTH), area);
         let (sun, lamp) = (light(sun_shader, Area::Things)?, light(lamp_shader, Area::Cube)?);
         let composite =
-            ScreenPass::new(device, composite_shader, &[LIGHT_FORMAT], composite_slot::DEPTH, Area::Screen)?;
+            ScreenPass::new(device, composite_shader, &[LIGHT_FORMAT], Some(composite_slot::DEPTH), Area::Screen)?;
         let point = device.create_sampler(&SamplerDescriptor::default());
         let nothing = device.create_texture(&TextureDescriptor {
             label: None,
