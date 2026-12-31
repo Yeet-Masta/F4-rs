@@ -6,8 +6,9 @@ use glam::{Mat4, Vec2, Vec3, Vec4};
 
 use crate::{
     Features,
-    frame::{linear, rows},
+    frame::linear,
     geometry_pass::Technique,
+    resources::{Constants, group},
 };
 
 /// How a surface looks, without its textures.
@@ -115,41 +116,10 @@ impl Look {
     }
 }
 
-/// Constants for one shader. Each shader says itself where it has which, and leaves out what it does not use.
-struct Constants<'a> {
-    places: &'a [u8; 32],
-    values: Vec<f32>,
-}
-
-impl<'a> Constants<'a> {
-    fn new(shader: &'a Shader, buffer: usize) -> Self {
-        Self { places: &shader.constants, values: vec![0.0; usize::from(shader.buffers[buffer]) * 4] }
-    }
-
-    fn set(&mut self, constant: usize, values: &[f32]) {
-        const UNUSED: u8 = 0xff;
-        let place = self.places[constant];
-        if place != UNUSED {
-            let place = usize::from(place);
-            self.values[place..place + values.len()].copy_from_slice(values);
-        }
-    }
-
-    fn set_matrix(&mut self, constant: usize, matrix: Mat4) {
-        self.set(constant, rows(matrix).map(|row| row.to_array()).as_flattened());
-    }
-}
-
-/// Which of a shader's buffers a constant is in.
-mod buffer {
-    pub const MATERIAL: usize = 1;
-    pub const GEOMETRY: usize = 2;
-}
-
 /// The constants of a shader for corners that depend on the material.
 pub fn vertex_material(shader: &Shader, look: &Look) -> Vec<f32> {
     const TEXTURE_TRANSFORM: usize = 5;
-    let mut constants = Constants::new(shader, buffer::MATERIAL);
+    let mut constants = Constants::new(shader, group::MATERIAL);
     constants.set(TEXTURE_TRANSFORM, &[look.uv_offset.x, look.uv_offset.y, look.uv_scale.x, look.uv_scale.y]);
     constants.values
 }
@@ -158,7 +128,7 @@ pub fn vertex_material(shader: &Shader, look: &Look) -> Vec<f32> {
 pub fn vertex_geometry(shader: &Shader, now: &Transform, before: &Transform) -> Vec<f32> {
     const WORLD: usize = 1;
     const PREVIOUS_WORLD: usize = 2;
-    let mut constants = Constants::new(shader, buffer::GEOMETRY);
+    let mut constants = Constants::new(shader, group::GEOMETRY);
     constants.set_matrix(WORLD, matrix(now));
     constants.set_matrix(PREVIOUS_WORLD, matrix(before));
     constants.values
@@ -183,7 +153,7 @@ pub fn pixel_geometry(shader: &Shader, technique: Technique, look: &Look, world_
     const ENVIRONMENT: usize = 20;
 
     let Look { features, wetness: wet, .. } = look;
-    let mut constants = Constants::new(shader, buffer::GEOMETRY);
+    let mut constants = Constants::new(shader, group::GEOMETRY);
     let specular_scale = if features.contains(Features::SPECULAR) { look.specular_scale } else { 0.0 };
     constants.set(LIGHTING, &[look.smoothness, specular_scale, look.back_light_power, look.subsurface_rolloff]);
     constants.set(EMISSIVE, &linear(look.emissive).to_array());

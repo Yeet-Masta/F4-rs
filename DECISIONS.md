@@ -160,6 +160,9 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **What the graphics card must be able to do** is `f4_render::NEEDED`. The image of normals has 16 bits for each value as in the game, which `wgpu` only allows with two features beyond the web's.
 - **Constants are written by their numbers** (`f4_render::surface`): each of the game's shaders has a table that says where in its buffers it has which constant. So one function serves all shaders of a pass.
 - **The images of the geometry pass are those of the game**, with the same formats, so that later passes can use the game's shaders without changes.
+- **One triangle covers the screen** in the passes for light, made in a small shader of our own. The game draws a square with its own; for a picture with the same pixels there is no difference.
+- **What is around things is black for now** (`light::LightPass`): the last shader wants pictures of the surroundings as cubes, which come with cells.
+- **The finished image has no upper limit for its colors**, as in the game. Later passes fit it to the screen.
 - **A `Look` is what shaders need to know of a material**, not all that the material file has. The game's class for each kind of material became an enum, `Special`.
 
 ## Corrections to HANDOFF.md

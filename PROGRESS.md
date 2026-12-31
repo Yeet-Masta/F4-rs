@@ -6,13 +6,13 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4-render` draws single meshes with the game's shaders and materials, still without light |
+| **M4** Window, scene, renderer | Begun: `f4-render` draws single meshes with the game's shaders and materials, lit by the sun without shadows |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: light (the passes `DFLight` and `DFComposite`, with a sun and the light of the surroundings), so that a mesh can be compared with the game by eye. Then a window, `f4-scene` and `f4 view <cell>`.
+**M4**: a window, `f4-scene` and `f4 view <cell>`, so that pictures can be compared with the game by eye. For cells inside, that needs lamps (the point lights of `DFLight`).
 
 Left of the geometry pass: bones, looks that only a mesh has and no material file, land, grass, decals and other surfaces that blend, combined meshes and copies, cube maps, and anything that fades.
 
@@ -162,12 +162,17 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   light from behind and for reflections of the screen. On `llvmpipe`, made-up squares have the computed color, normal, light and movement, cover each other, and are not seen from behind. All 1,135,735 shapes in the owner's
   meshes need 78 combinations of shaders and vertices; 40 of them can be drawn. The others are moved by bones, but for a few that lack what their shader reads. Some real objects, drawn on an Nvidia card, looked right.
   Of 23 planted errors, two were missed. One was in a line for land, which is not drawn yet, so it is gone; the other is in what only matters for values that do not change within a triangle, which no shader of this pass has.
+- Light: the sun without shadows, light from all sides, and the last pass that puts the images together. What the shaders know agrees with the game's `SetupGeometry` of both passes and with its
+  `SetDirectionalAmbientColors` for 5,000 random suns, colors, views and shaders. On `llvmpipe`, a smooth square has the computed light from the front, from behind and where it mirrors the sun, and the finished image is the
+  computed sum. A real object looked right on an Nvidia card. Of 12 planted errors, one was missed: it turns the triangle that covers the screen upside down, which covers the same pixels.
 
 ## Not tested
 
 - Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
 - The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade or blend, effects, and features that need textures or numbers
   which the port does not have yet (see "Next slice"). For a material's hair color and the values of its lower layer there is no place yet. Which samplers and states the game sets was read, not compared.
+- Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Lamps, shadows, lights that come from all
+  sides on their own (`bAmbientLight`), light for characters, reflections of the surroundings, decals, wet surfaces and light in tiles are not there yet.
 - What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.
 - The kind of face in an answer (`TRDA`): the original does not turn its number into one of the load order, so it finds the label only in the first plugin. The port keeps that. All real ones are from there.
 - Scenes with a template: the original takes over phases and actions of it in a later step that is not ported yet (`InitItemImpl`). 548 records of scenes name one. Fields that do not belong into a scene, or an action of an

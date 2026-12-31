@@ -23,20 +23,24 @@ use f4_formats::{
 };
 use f4_oracle::data::{check_archived, path_of};
 use f4_render::{
-    Features, Frame, View,
+    Features, Frame, FrameBuffer, View,
     frame::{Fog, HairShine},
     geometry_pass::{GeometryPass, Material, Mesh, Shape, Slot, Targets, Technique},
+    light::{Ambient, LightPass, LightTargets, Sun},
     surface::Look,
     texture::upload,
 };
 use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
 use wgpu::{
-    Adapter, Backends, BufferDescriptor, BufferUsages, CommandEncoderDescriptor, Device, DeviceDescriptor, DeviceType,
-    Instance, InstanceDescriptor, MapMode, PollType, Queue, TexelCopyBufferInfo, TexelCopyBufferLayout, TextureView,
+    Adapter, Backends, BufferDescriptor, BufferUsages, CommandEncoder, CommandEncoderDescriptor, Device,
+    DeviceDescriptor, DeviceType, Instance, InstanceDescriptor, MapMode, PollType, Queue, TexelCopyBufferInfo,
+    TexelCopyBufferLayout, TextureView,
 };
 
-/// The place of the pass in the package.
+/// The places of the passes in the package.
 const GEOMETRY_PASS: usize = 8;
+const LIGHT: usize = 9;
+const COMPOSITE: usize = 10;
 
 /// Waits for something that `wgpu` has ready at once.
 fn wait<T>(future: impl Future<Output = T>) -> T {
@@ -74,17 +78,14 @@ fn shaders() -> Vec<u8> {
 /// How many pixels a picture has in each direction. A line has 256 bytes, which is the least that can be copied.
 const SIZE: usize = 64;
 
-/// Copies pictures with 4 bytes for each pixel.
-fn pictures(
+/// The pixels of images, once the commands are done.
+fn pixels<const N: usize>(
     device: &Device,
     queue: &Queue,
-    pass: &GeometryPass<'_>,
-    objects: &[f4_render::geometry_pass::Object<'_>],
-) -> [Vec<[u8; 4]>; 6] {
-    let targets = Targets::new(device, SIZE as u32, SIZE as u32);
-    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, objects);
-    let buffers = targets.images.each_ref().map(|image| {
+    mut commands: CommandEncoder,
+    images: [&wgpu::Texture; N],
+) -> [Vec<[u8; 4]>; N] {
+    let buffers = images.map(|image| {
         let buffer = device.create_buffer(&BufferDescriptor {
             label: None,
             size: (SIZE * SIZE * 4) as u64,
@@ -152,6 +153,34 @@ fn texture(device: &Device, queue: &Queue, colors: [[u8; 3]; 4], has_colors: boo
     upload(device, queue, &texture, has_colors)
 }
 
+/// The edges of the picture are half as far from its center as what is there.
+fn view_from(camera: &Transform) -> View {
+    let frustum =
+        Frustum { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 1.0, far: 1000.0, orthographic: false };
+    View::new(camera, &frustum)
+}
+
+/// A dry frame without fog, in which the camera does not move.
+fn frame_of(view: View) -> Frame {
+    Frame {
+        view,
+        steady_projection: view.projection,
+        previous_view: view,
+        first_person_inverse: Mat4::IDENTITY,
+        hair: HairShine::default(),
+        wetness: 0.0,
+        rain: 0.0,
+        fog: Fog::default(),
+    }
+}
+
+/// Numbers without a sign with five bits for the exponent, and six, six and five for the rest.
+fn from_small(pixel: [u8; 4]) -> Vec3 {
+    let bits = u32::from_le_bytes(pixel);
+    let number = |bits: u32, precision: u32| from_half((bits << (10 - precision)) as u16);
+    Vec3::new(number(bits & 0x7ff, 6), number(bits >> 11 & 0x7ff, 6), number(bits >> 22, 5))
+}
+
 /// The brightness that a screen shows for a number of the format sRGB.
 fn from_srgb(value: u8) -> f32 {
     let value = f32::from(value) / 255.0;
@@ -174,27 +203,13 @@ fn squares_look_as_computed() {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
-    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS]);
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &frame);
 
     let turned = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
     let [forward, up, right] = [turned.x_axis, turned.y_axis, turned.z_axis];
     let camera = Transform { rotation: turned, translation: Vec3::new(5000.0, -8000.0, 300.0), scale: 1.0 };
-    let frustum =
-        Frustum { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 1.0, far: 1000.0, orthographic: false };
-    let view = View::new(&camera, &frustum);
-    pass.set_frame(
-        &queue,
-        &Frame {
-            view,
-            steady_projection: view.projection,
-            previous_view: view,
-            first_person_inverse: Mat4::IDENTITY,
-            hair: HairShine::default(),
-            wetness: 0.0,
-            rain: 0.0,
-            fog: Fog::default(),
-        },
-    );
+    frame.set(&queue, &frame_of(view_from(&camera)));
 
     // At a distance of 100, the edges of the picture are 50 from its center.
     let now = Transform {
@@ -242,7 +257,10 @@ fn squares_look_as_computed() {
             pass.prepare(mesh, &material, [&now, &before]).unwrap()
         })
         .collect();
-    let [color, normals, _, _, light, movement] = pictures(&device, &queue, &pass, &objects);
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    pass.draw(&mut commands, &targets, &objects);
+    let [color, normals, _, _, light, movement] = pixels(&device, &queue, commands, targets.images.each_ref());
 
     let at = |x: usize, y: usize| y * SIZE + x;
     // The near square goes from a quarter of the picture to three quarters.
@@ -316,6 +334,97 @@ fn technique_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface
 
 /// Every version of the pass that meshes need, with every layout of vertices that they have there.
 #[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn light_falls_as_computed() {
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &frame);
+    let light_pass = LightPass::new(&device, &groups[LIGHT], &groups[COMPOSITE], &frame).unwrap();
+
+    let rotation = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
+    let [forward, up, right] = [rotation.x_axis, rotation.y_axis, rotation.z_axis];
+    let camera = Transform { rotation, translation: Vec3::new(5000.0, -8000.0, 300.0), scale: 1.0 };
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
+
+    let place = Transform { translation: camera.translation + forward * 100.0, ..Transform::IDENTITY };
+    let normal = (right * 0.3 - up * 0.5 - forward * 0.8).normalize();
+    let mesh = Mesh::new(&device, &square(Vec3::ZERO, right * 25.0, up * 25.0, normal));
+    // Light that also goes to other sides than that of the sun would make this harder to compute.
+    let look = Look {
+        emissive: Vec3::new(0.5, 0.25, 0.75),
+        back_light_power: 0.0,
+        subsurface_rolloff: 0.0,
+        specular_scale: 1.0,
+        smoothness: 1.0,
+        ..Look::new(Features::SPECULAR, &Surface::read(b"{}").unwrap())
+    };
+    let color = texture(&device, &queue, [OTHER_COLOR; 4], true);
+    let normals = texture(&device, &queue, [[128, 128, 255]; 4], false);
+    let gloss = texture(&device, &queue, [[255; 3]; 4], false);
+    let textures = [(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)];
+    let material = Material {
+        technique: Technique::TEXTURE | Technique::NORMALS | Technique::TANGENTS,
+        look: &look,
+        textures: &textures,
+        tiling: Tiling { u: false, v: false },
+        two_sided: false,
+    };
+    let object = pass.prepare(&mesh, &material, [&place, &place]).unwrap();
+
+    let ambient = Ambient {
+        sides: [
+            [Vec3::new(0.1, 0.2, 0.3), Vec3::new(0.7, 0.1, 0.2)],
+            [Vec3::new(0.4, 0.3, 0.2), Vec3::new(0.2, 0.6, 0.3)],
+            [Vec3::new(0.1, 0.1, 0.5), Vec3::new(0.5, 0.4, 0.9)],
+        ],
+    };
+    // The mean, and half of the way from one side to the other for each axis.
+    let mean: Vec3 = ambient.sides.as_flattened().iter().sum::<Vec3>() / 6.0;
+    let sides = ambient.sides.iter().zip(normal.to_array());
+    let from_all_sides = sides.fold(mean, |sum, ([start, end], along)| sum + (end - start) * 0.5 * along).powf(2.2);
+
+    // From the side of the camera, from behind the square, and from where one would see it if this was a mirror.
+    let mirrored = forward - normal * normal.dot(forward) * 2.0;
+    for (direction, is_bright) in [(forward + right * 0.5, false), (right * 0.2 - forward, false), (-mirrored, true)] {
+        let sun = Sun {
+            direction: direction.normalize(),
+            color: Vec3::new(0.9, 0.8, 0.6),
+            strength: 1.5,
+            image_strength: 0.8,
+            glare: 1.0,
+            fog_power: 1.0,
+        };
+        let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+        let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
+        let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        pass.draw(&mut commands, &targets, std::slice::from_ref(&object));
+        light_pass.draw(&mut commands, &targets, &lit, &view, &sun, &ambient).unwrap();
+        let images = [&lit.light, &lit.reflection, &lit.image];
+        let images = pixels(&device, &queue, commands, images)
+            .map(|pixels| pixels.into_iter().map(from_small).collect::<Vec<_>>());
+        let [light, reflection, image] = &images;
+
+        // Large numbers in these images are less precise.
+        let is_close = |ours: Vec3, expected: Vec3| (ours - expected).abs().cmple(expected / 32.0 + 0.005).all();
+        let cosine = normal.dot(-sun.direction).max(0.0);
+        let from_sun = sun.color.powf(2.2) * sun.strength * sun.image_strength * cosine;
+        let middle = SIZE * SIZE / 2 + SIZE / 2;
+        let expected = (from_sun + from_all_sides) / 3.0;
+        assert!(is_close(light[middle], expected), "{} and {expected}", light[middle]);
+        assert_eq!(reflection[middle].min_element() > 1.0, is_bright, "{}", reflection[middle]);
+
+        let color = Vec3::from(OTHER_COLOR.map(from_srgb));
+        let expected = color * (from_sun + from_all_sides) + look.emissive.powf(2.2) + reflection[middle];
+        assert!(is_close(image[middle], expected), "{} and {expected}", image[middle]);
+        // Where there is nothing.
+        assert_eq!([light[0], reflection[0]], [Vec3::ZERO; 2]);
+    }
+}
+
+#[test]
 #[ignore = "needs the game's files"]
 fn every_mesh_has_its_shaders() {
     let materials = Mutex::new(HashMap::new());
@@ -347,7 +456,7 @@ fn every_mesh_has_its_shaders() {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
-    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS]);
+    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &FrameBuffer::new(&device));
     let white = texture(&device, &queue, [[255; 3]; 4], false);
     let textures =
         [Slot::Diffuse, Slot::Normal, Slot::SmoothSpecular, Slot::Glow, Slot::Palette].map(|slot| (slot, &white));

@@ -1,0 +1,119 @@
+//! What shaders get: numbers, textures and how to read these.
+
+use f4_formats::shader::Shader;
+use glam::{Mat4, Vec4};
+use wgpu::{
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindingResource, Buffer, BufferDescriptor,
+    BufferUsages, Device, Queue, Sampler, TextureView,
+    util::{BufferInitDescriptor, DeviceExt},
+};
+
+use crate::{
+    Frame,
+    frame::rows,
+    shader::{BindingKind, Error, Result, Translation},
+};
+
+/// Which of a shader's buffers a constant is in.
+pub mod group {
+    pub const MATERIAL: usize = 1;
+    pub const GEOMETRY: usize = 2;
+}
+
+/// Constants for one shader. Each shader says itself where it has which, and leaves out what it does not use.
+pub struct Constants<'a> {
+    places: &'a [u8; 32],
+    pub values: Vec<f32>,
+}
+
+impl<'a> Constants<'a> {
+    pub fn new(shader: &'a Shader, group: usize) -> Self {
+        Self { places: &shader.constants, values: vec![0.0; usize::from(shader.buffers[group]) * 4] }
+    }
+
+    pub fn set(&mut self, constant: usize, values: &[f32]) {
+        const UNUSED: u8 = 0xff;
+        let place = self.places[constant];
+        if place != UNUSED {
+            let place = usize::from(place);
+            self.values[place..place + values.len()].copy_from_slice(values);
+        }
+    }
+
+    pub fn set_matrix(&mut self, constant: usize, matrix: Mat4) {
+        self.set(constant, rows(matrix).map(|row| row.to_array()).as_flattened());
+    }
+}
+
+/// What does not change during a frame, on the graphics card.
+#[derive(Clone, Debug)]
+pub struct FrameBuffer(Buffer);
+
+impl FrameBuffer {
+    /// A buffer without a frame yet.
+    pub fn new(device: &Device) -> Self {
+        Self(device.create_buffer(&BufferDescriptor {
+            label: None,
+            size: (Frame::SIZE * size_of::<Vec4>()) as u64,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        }))
+    }
+
+    /// Sets the frame for everything that is submitted after this.
+    pub fn set(&self, queue: &Queue, frame: &Frame) {
+        let numbers: Vec<f32> = frame.constants().iter().flat_map(|vector| vector.to_array()).collect();
+        queue.write_buffer(&self.0, 0, &bytes(&numbers));
+    }
+}
+
+/// All that there is for a shader.
+pub struct Resources<'a> {
+    pub frame: &'a FrameBuffer,
+    /// For the technique, the material and the geometry.
+    pub constants: [Vec<f32>; 3],
+    /// Textures with their places.
+    pub textures: &'a [(u32, &'a TextureView)],
+    /// How to read the texture in a place.
+    pub sampler: &'a dyn Fn(u32) -> &'a Sampler,
+}
+
+impl Resources<'_> {
+    /// Gives a shader what it needs of these.
+    pub fn bind(&self, device: &Device, layout: &BindGroupLayout, translation: &Translation) -> Result<BindGroup> {
+        /// The game keeps here what does not change during a frame.
+        const FRAME: u32 = 12;
+        let missing = |what: &str, slot| Error::Unsupported(format!("a surface without {what} {slot}"));
+        let buffers = self
+            .constants
+            .each_ref()
+            .map(|numbers| (!numbers.is_empty()).then(|| buffer(device, &bytes(numbers), BufferUsages::UNIFORM)));
+        let entries = translation.bindings.iter().map(|binding| {
+            let slot = binding.slot;
+            let resource = match binding.kind {
+                BindingKind::Constants(_) if slot == FRAME => self.frame.0.as_entire_binding(),
+                BindingKind::Constants(_) => {
+                    let buffer = buffers.get(slot as usize).and_then(Option::as_ref);
+                    buffer.ok_or_else(|| missing("constants", slot))?.as_entire_binding()
+                }
+                BindingKind::Texture { .. } => {
+                    let texture = self.textures.iter().find(|(place, _)| *place == slot);
+                    BindingResource::TextureView(texture.ok_or_else(|| missing("texture", slot))?.1)
+                }
+                BindingKind::Sampler { .. } => BindingResource::Sampler((self.sampler)(slot)),
+                _ => return Err(missing("buffer", slot)),
+            };
+            Ok(BindGroupEntry { binding: binding.number, resource })
+        });
+        let entries = entries.collect::<Result<Vec<_>>>()?;
+        Ok(device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries: &entries }))
+    }
+}
+
+pub fn buffer(device: &Device, contents: &[u8], usage: BufferUsages) -> Buffer {
+    device.create_buffer_init(&BufferInitDescriptor { label: None, contents, usage })
+}
+
+fn bytes(numbers: &[f32]) -> Vec<u8> {
+    numbers.iter().flat_map(|number| number.to_ne_bytes()).collect()
+}

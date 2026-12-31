@@ -7,6 +7,7 @@ use f4_formats::{material::Surface, nif::material::Wetness, shader::Shader};
 use f4_oracle::{
     data::check_archived,
     game::{Game, game},
+    shading::{Memory, SIZE, constants, is_close, nothing},
 };
 use f4_render::{
     Features,
@@ -18,23 +19,6 @@ use proptest::prelude::*;
 
 /// The table of virtual functions of `BSLightingShaderProperty`.
 const LIGHTING_PROPERTY: usize = 0x1430859f8;
-/// What the buffers contain before. Constants that are not set stay so.
-const NOTHING: f32 = -12345.0;
-/// How many numbers a buffer has.
-const SIZE: usize = 256;
-
-/// Stands for `ID3D11DeviceContext::Map`. The buffer is its own memory here.
-unsafe extern "win64" fn map(_: *mut c_void, buffer: usize, _: u32, _: u32, _: u32, result: *mut usize) -> i32 {
-    // SAFETY: the game passes a place for the address.
-    unsafe { *result = buffer };
-    0
-}
-
-/// Stands for all other functions of the device.
-unsafe extern "win64" fn nothing() -> usize {
-    0
-}
-
 /// Stands for `BSLightingShaderMaterialBase::GetFeature`.
 unsafe extern "win64" fn feature(material: *const Memory) -> u32 {
     // SAFETY: the test keeps the number where the game has nothing of interest.
@@ -42,32 +26,6 @@ unsafe extern "win64" fn feature(material: *const Memory) -> u32 {
 }
 
 const MATERIAL_FEATURE: usize = 0xf0;
-
-/// An object of the game, whose fields are set by their offsets.
-#[repr(align(16))]
-struct Memory([u32; 0x1000]);
-
-impl Memory {
-    fn new() -> Box<Self> {
-        Box::new(Self([0; 0x1000]))
-    }
-
-    fn address(&self) -> usize {
-        ptr::from_ref(self) as usize
-    }
-
-    fn get<T: Copy>(&self, offset: usize) -> T {
-        assert!(offset + size_of::<T>() <= size_of::<Self>(), "outside of the object");
-        // SAFETY: just checked that it is inside. The test only reads numbers, for which all bits are valid.
-        unsafe { ptr::from_ref(self).byte_add(offset).cast::<T>().read_unaligned() }
-    }
-
-    fn set<T>(&mut self, offset: usize, value: T) {
-        assert!(offset + size_of::<T>() <= size_of::<Self>(), "outside of the object");
-        // SAFETY: just checked that it is inside, and nothing else uses the object.
-        unsafe { ptr::from_mut(self).byte_add(offset).cast::<T>().write_unaligned(value) };
-    }
-}
 
 /// The game stores the axes of the turned object one after the other.
 fn set_transform(object: &mut Memory, offset: usize, transform: &Transform) {
@@ -109,24 +67,10 @@ fn original(
     places: &[Transform; 2],
 ) -> [Vec<f32>; 2] {
     const SHAPE: usize = 0x142e16ae8;
-    const VERTEX_SHADER: usize = 0x1467_32e10;
-    const PIXEL_SHADER: usize = 0x1467_32e28;
     const SCENE: usize = 0x1467_21b70;
-    const CONTEXT: usize = 0xb18;
-    const STATE: usize = 0xb20;
 
-    let mut functions = [nothing as *const c_void; 128];
-    functions[14] = map as *const c_void;
-    let device = [functions.as_ptr()];
     let functions_of_material = [nothing as *const c_void; 5].into_iter().chain([feature as *const c_void]);
     let functions_of_material: Vec<_> = functions_of_material.collect();
-
-    let buffers = [(); 2].map(|()| vec![NOTHING; SIZE]);
-    let [mut vertex_shader, mut pixel_shader] = [(); 2].map(|()| Memory::new());
-    vertex_shader.set(0x18 + 2 * 0x18, SIZE as u32 / 4);
-    vertex_shader.set(0x68, shader.constants);
-    pixel_shader.set(0x10 + 2 * 0x18, SIZE as u32 / 4);
-    pixel_shader.set(0x58, shader.constants);
 
     let mut material = material(look);
     material.set(0, functions_of_material.as_ptr());
@@ -153,31 +97,15 @@ fn original(
     let mut pass = Memory::new();
     pass.set(0x10, property.address());
     pass.set(0x18, geometry.address());
-    pass.set(0x48, technique.bits());
-    let mut pass_shader = Memory::new();
-    pass_shader.set(0x118, technique.bits());
-    let [mut state, mut scene] = [(); 2].map(|()| Memory::new());
+    let mut scene = Memory::new();
     scene.set(0x2f8, f32::from(world_is_wet));
-    // The game has a buffer of each size for each stage.
-    state.set(0x11e0 + SIZE / 4 * 8, buffers[0].as_ptr());
-    state.set(0x17a0 + SIZE / 4 * 8, buffers[1].as_ptr());
-
-    // SAFETY: the signature of the function, and the objects have all that it reads. The test holds the game's lock.
-    unsafe {
-        let set_up: unsafe extern "win64" fn(*const Memory, *const Memory) = game.function(0x142863c20);
-        game.thread_local::<*const *const *const c_void>(CONTEXT).write(device.as_ptr());
-        game.thread_local::<*const Memory>(STATE).write(&raw const *state);
-        game.global::<*const Memory>(VERTEX_SHADER).write(&raw const *vertex_shader);
-        game.global::<*const Memory>(PIXEL_SHADER).write(&raw const *pixel_shader);
-        game.global::<*const Memory>(SCENE).write(&raw const *scene);
-        set_up(&raw const *pass_shader, &raw const *pass);
-        for address in [VERTEX_SHADER, PIXEL_SHADER, SCENE] {
-            game.global::<*const Memory>(address).write(ptr::null());
-        }
-        game.thread_local::<*const c_void>(CONTEXT).write(ptr::null());
-        game.thread_local::<*const c_void>(STATE).write(ptr::null());
-    }
-    buffers
+    // SAFETY: the type of the global. The test holds the game's lock.
+    unsafe { game.global::<*const Memory>(SCENE).write(&raw const *scene) };
+    // SAFETY: `BSDFPrePassShader::SetupGeometry`, and the objects have all that it reads.
+    let constants = unsafe { constants(game, 0x142863c20, shader, technique.bits(), &mut pass, Memory::new()) };
+    // SAFETY: as above.
+    unsafe { game.global::<*const Memory>(SCENE).write(ptr::null()) };
+    constants
 }
 
 /// Stands for `BSShaderProperty::SetMaterial`, which keeps equal materials once. The property has a place for it here.
@@ -361,10 +289,7 @@ proptest! {
         for (ours, original) in ours.iter().zip([vertex, pixel]) {
             for (place, (&ours, original)) in ours.iter().zip(original).enumerate() {
                 let constant = shader.constants.iter().rposition(|&start| start != 0xff && usize::from(start) <= place);
-                // We set what is not used to 0.
-                let original = if original == NOTHING { 0.0 } else { original };
-                let is_close = (ours - original).abs() <= original.abs().max(1.0) * 1e-4;
-                prop_assert!(is_close, "{constant:?} at {place}: {ours} and {original}");
+                prop_assert!(is_close(ours, original), "{constant:?} at {place}: {ours} and {original}");
             }
         }
     }

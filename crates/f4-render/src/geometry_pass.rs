@@ -3,5 +3,6 @@
 mod draw;
 mod technique;
 
+pub(crate) use draw::{DEPTH_FORMAT, new_target};
 pub use draw::{GeometryPass, Material, Mesh, Object, Slot, TARGET_FORMATS, Targets};
 pub use technique::{Layout, Shape, Technique};

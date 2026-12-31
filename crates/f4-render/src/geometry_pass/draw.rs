@@ -8,16 +8,12 @@ use f4_formats::{
     nif::shape::{TriShape, VertexLayout, VertexPart},
     shader::{Shader, ShaderGroup},
 };
-use glam::Vec4;
-use wgpu::{
-    util::{BufferInitDescriptor, DeviceExt},
-    *,
-};
+use wgpu::*;
 
 use super::Technique;
 use crate::{
-    Frame,
-    shader::{BindingKind, Error, Program, Result, Stage, SystemValue, Translation, translate},
+    resources::{FrameBuffer, Resources, buffer},
+    shader::{Error, Program, Result, Stage, SystemValue, Translation, translate},
     surface::{Look, pixel_geometry, vertex_geometry, vertex_material},
 };
 
@@ -31,7 +27,7 @@ pub const TARGET_FORMATS: [TextureFormat; 6] = [
     TextureFormat::Rgba8UnormSrgb,
     TextureFormat::Rg16Float,
 ];
-const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth24PlusStencil8;
+pub(crate) const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth24PlusStencil8;
 
 /// The images that the pass draws into.
 pub struct Targets {
@@ -44,21 +40,24 @@ pub struct Targets {
 impl Targets {
     /// Makes images with this many pixels.
     pub fn new(device: &Device, width: u32, height: u32) -> Self {
-        let image = |format| {
-            device.create_texture(&TextureDescriptor {
-                label: None,
-                size: Extent3d { width, height, depth_or_array_layers: 1 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: TextureDimension::D2,
-                format,
-                usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            })
-        };
+        let image = |format| new_target(device, width, height, format);
         Self { images: TARGET_FORMATS.map(image), depth: image(DEPTH_FORMAT) }
     }
+}
+
+/// An image that is drawn into, and read by later passes.
+pub(crate) fn new_target(device: &Device, width: u32, height: u32, format: TextureFormat) -> Texture {
+    device.create_texture(&TextureDescriptor {
+        label: None,
+        size: Extent3d { width, height, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
 }
 
 /// Triangles on the graphics card.
@@ -126,7 +125,7 @@ pub struct GeometryPass<'a> {
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
     pipelines: HashMap<(Technique, u64, bool), Pipeline>,
     /// What does not change during a frame.
-    frame: Buffer,
+    frame: FrameBuffer,
     palette_sampler: Sampler,
 }
 
@@ -140,14 +139,8 @@ struct Pipeline {
 
 impl<'a> GeometryPass<'a> {
     /// The pass with the shaders of the game's package that belong to it.
-    pub fn new(device: &Device, shaders: &'a ShaderGroup<'a>) -> Self {
+    pub fn new(device: &Device, shaders: &'a ShaderGroup<'a>, frame: &FrameBuffer) -> Self {
         let numbered = |shaders: &'a [Shader<'a>]| shaders.iter().map(|shader| (shader.number, shader)).collect();
-        let frame = device.create_buffer(&BufferDescriptor {
-            label: None,
-            size: (Frame::SIZE * size_of::<Vec4>()) as u64,
-            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
         let palette_sampler = device.create_sampler(&SamplerDescriptor {
             mag_filter: FilterMode::Linear,
             min_filter: FilterMode::Linear,
@@ -157,15 +150,9 @@ impl<'a> GeometryPass<'a> {
             device: device.clone(),
             shaders: [numbered(&shaders.vertex), numbered(&shaders.pixel)],
             pipelines: HashMap::new(),
-            frame,
+            frame: frame.clone(),
             palette_sampler,
         }
-    }
-
-    /// Sets what does not change during a frame, for everything that is drawn after this.
-    pub fn set_frame(&self, queue: &Queue, frame: &Frame) {
-        let numbers: Vec<f32> = frame.constants().iter().flat_map(|vector| vector.to_array()).collect();
-        queue.write_buffer(&self.frame, 0, &bytes(&numbers));
     }
 
     /// Prepares an object to be drawn at a place, which was at another one in the last frame.
@@ -182,14 +169,17 @@ impl<'a> GeometryPass<'a> {
         let &Material { technique, look, .. } = material;
         let [vertex, pixel] = self.shaders(technique)?;
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, material.two_sided)?;
-        let vertex_constants = [Vec::new(), vertex_material(vertex, look), vertex_geometry(vertex, now, before)];
-        // The world gets wet only with the weather.
-        let pixel_constants = [Vec::new(), Vec::new(), pixel_geometry(pixel, technique, look, false)];
         let sampler = self.sampler(material.tiling);
-        let group = |stage: usize, constants| {
-            self.bind(&layouts[stage], &translations[stage], constants, material.textures, &sampler)
+        let sampler = |slot| if slot == Slot::Palette as u32 { &self.palette_sampler } else { &sampler };
+        let textures: Vec<_> = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture)).collect();
+        let bind = |stage: usize, constants| {
+            let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
+            resources.bind(&self.device, &layouts[stage], &translations[stage])
         };
-        let groups = [group(0, &vertex_constants)?, group(1, &pixel_constants)?];
+        let of_corners = [Vec::new(), vertex_material(vertex, look), vertex_geometry(vertex, now, before)];
+        // The world gets wet only with the weather.
+        let of_pixels = [Vec::new(), Vec::new(), pixel_geometry(pixel, technique, look, false)];
+        let groups = [bind(0, of_corners)?, bind(1, of_pixels)?];
         Ok(Object { pipeline, groups, mesh })
     }
 
@@ -322,45 +312,6 @@ impl<'a> GeometryPass<'a> {
             ..SamplerDescriptor::default()
         })
     }
-
-    /// Gives a shader all that it needs.
-    fn bind(
-        &self,
-        layout: &BindGroupLayout,
-        translation: &Translation,
-        constants: &[Vec<f32>; 3],
-        textures: &[(Slot, &TextureView)],
-        sampler: &Sampler,
-    ) -> Result<BindGroup> {
-        /// The game keeps here what does not change during a frame.
-        const FRAME: u32 = 12;
-        let missing = |what: &str, slot| Error::Unsupported(format!("a surface without {what} {slot}"));
-        let buffers = constants
-            .each_ref()
-            .map(|numbers| (!numbers.is_empty()).then(|| buffer(&self.device, &bytes(numbers), BufferUsages::UNIFORM)));
-        let entries = translation.bindings.iter().map(|binding| {
-            let slot = binding.slot;
-            let resource = match binding.kind {
-                BindingKind::Constants(_) if slot == FRAME => self.frame.as_entire_binding(),
-                BindingKind::Constants(_) => {
-                    let buffer = buffers.get(slot as usize).and_then(Option::as_ref);
-                    buffer.ok_or_else(|| missing("constants", slot))?.as_entire_binding()
-                }
-                BindingKind::Texture { .. } => {
-                    let texture = textures.iter().find(|(place, _)| *place as u32 == slot);
-                    BindingResource::TextureView(texture.ok_or_else(|| missing("texture", slot))?.1)
-                }
-                BindingKind::Sampler { .. } if slot == Slot::Palette as u32 => {
-                    BindingResource::Sampler(&self.palette_sampler)
-                }
-                BindingKind::Sampler { .. } => BindingResource::Sampler(sampler),
-                _ => return Err(missing("buffer", slot)),
-            };
-            Ok(BindGroupEntry { binding: binding.number, resource })
-        });
-        let entries = entries.collect::<Result<Vec<_>>>()?;
-        Ok(self.device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries: &entries }))
-    }
 }
 
 /// Where in a vertex the shader finds what it wants.
@@ -389,12 +340,4 @@ fn attributes(vertex: &Program, layout: VertexLayout) -> Result<Vec<VertexAttrib
         Ok(VertexAttribute { format, offset, shader_location: input.register })
     });
     attributes.collect()
-}
-
-fn buffer(device: &Device, contents: &[u8], usage: BufferUsages) -> Buffer {
-    device.create_buffer_init(&BufferInitDescriptor { label: None, contents, usage })
-}
-
-fn bytes(numbers: &[f32]) -> Vec<u8> {
-    numbers.iter().flat_map(|number| number.to_ne_bytes()).collect()
 }
