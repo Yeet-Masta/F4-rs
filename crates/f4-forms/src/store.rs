@@ -11,6 +11,7 @@ use f4_formats::{
 use crate::{
     Form, FormId, FormType, Link,
     actor_value::ActorValue,
+    camera::{CameraPath, CameraShot},
     class::Class,
     color::ColorForm,
     combat::{DamageType, EquipSlot},
@@ -19,16 +20,20 @@ use crate::{
     explosion::{Explosion, Hazard},
     faction::Faction,
     global::Global,
+    image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
+    light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::Plugin,
     material::{MaterialSwap, TextureSet},
     movement::MovementType,
     physics::{CollisionLayer, MaterialType},
+    projectile::Projectile,
     record::{Field, Origin, Texts},
     relationship::{Association, Relationship},
     setting::{self, GameSettings},
+    shader::EffectShader,
     transform::Transform,
     voice::VoiceType,
 };
@@ -192,6 +197,10 @@ forms! {
     associations: Association;
     /// How people are drawn to objects.
     attraction_rules: AttractionRule;
+    /// Movements of the camera for occasions.
+    camera_paths: CameraPath;
+    /// Single movements of the camera.
+    camera_shots: CameraShot;
     /// What actors are good at.
     classes: Class;
     /// What objects collide with.
@@ -204,6 +213,8 @@ forms! {
     damage_types: DamageType;
     /// Pieces of what breaks.
     debris: Debris;
+    /// Light and textures on what an effect is on.
+    effect_shaders: EffectShader;
     /// Where actors hold things.
     equip_slots: EquipSlot;
     /// Explosions.
@@ -212,14 +223,24 @@ forms! {
     factions: Faction;
     /// Numbers that scripts and conditions share.
     globals: Global;
+    /// Beams of light in dusty air.
+    god_rays: GodRays;
     /// Places that hurt.
     hazards: Hazard;
+    /// Changes of the whole picture for a time.
+    image_modifiers: ImageModifier;
+    /// How bright and colorful the picture of places is.
+    image_spaces: ImageSpace;
     /// What happens where something hits, for each kind of surface.
     impact_sets: ImpactSet;
     /// What happens where something hits one kind of surface.
     impacts: Impact;
     /// Labels.
     keywords: Keyword;
+    /// Reflections in the lens of the camera.
+    lens_flares: LensFlare;
+    /// Light and fog that rooms share.
+    lighting_templates: LightingTemplate;
     /// Lists of forms.
     lists: FormList;
     /// What objects and people are for places.
@@ -234,6 +255,8 @@ forms! {
     outfits: Outfit;
     /// What falls from the sky.
     precipitation: Precipitation;
+    /// What flies from weapons.
+    projectiles: Projectile;
     /// What can be shown on objects.
     reference_effects: ReferenceEffect;
     /// What people are to each other.

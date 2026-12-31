@@ -51,26 +51,11 @@ impl FormType for Class {
 pub struct Properties(pub Vec<(Link<ActorValue>, f32)>);
 
 impl Properties {
-    /// Before this version of the editor's format, properties are whole numbers.
-    const REAL_NUMBERS: u16 = 0x5e;
-
     /// Reads them up to the end of the field. If a value is there again, the last one counts.
     pub fn read(field: &mut Field<'_>) -> Self {
-        let mut values: Vec<(Link<ActorValue>, f32)> = Vec::new();
-        while field.left() >= 8 {
-            let link = field.link();
-            let value = if field.version < Self::REAL_NUMBERS {
-                let [value, _]: [u16; 2] = field.number().unwrap_or_default();
-                value.into()
-            } else {
-                field.number().unwrap_or(0.0)
-            };
-            let Some(link) = link else { continue };
-            match values.iter_mut().find(|(other, _)| *other == link) {
-                Some((_, old)) => *old = value,
-                None => values.push((link, value)),
-            }
-        }
-        Self(values)
+        // Old versions have whole numbers.
+        let is_whole = field.version < Field::LARGE_NUMBERS;
+        let number = |bits| if is_whole { bits as f32 } else { f32::from_bits(bits) };
+        Self(field.links_with_numbers().into_iter().map(|(link, bits)| (link, number(bits))).collect())
     }
 }

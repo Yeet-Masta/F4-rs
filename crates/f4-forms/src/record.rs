@@ -41,6 +41,13 @@ pub struct Field<'a> {
 }
 
 impl<'a> Field<'a> {
+    /// Since this version of the editor's format, some records have all in `DNAM`, and `DATA` is empty.
+    pub(crate) const NO_OLD_DATA: u16 = 0x3e;
+
+    /// Before this version of the editor's format, numbers that belong to forms have two bytes, and two
+    /// without a use after them.
+    pub const LARGE_NUMBERS: u16 = 0x5e;
+
     pub(crate) fn new(tag: Tag, data: &'a [u8], version: u16, origin: Origin<'a>) -> Self {
         Self { tag, version, origin, reader: Reader::new(data), is_used: false }
     }
@@ -68,6 +75,11 @@ impl<'a> Field<'a> {
         }
     }
 
+    /// Reads numbers into `values`. Those that there are not enough bytes for stay as they are.
+    pub fn set_all<T: Number>(&mut self, values: &mut [T]) {
+        values.iter_mut().for_each(|value| self.set(value));
+    }
+
     /// Reads a byte that says yes or no into `value`, which stays as it is if there is no byte.
     pub fn set_bool(&mut self, value: &mut bool) {
         if let Some(number) = self.number::<u8>() {
@@ -92,6 +104,24 @@ impl<'a> Field<'a> {
     /// Reads the numbers of forms up to the end.
     pub fn links<T>(&mut self) -> Vec<Option<Link<T>>> {
         std::iter::from_fn(|| (self.left() >= 4).then(|| self.link())).collect()
+    }
+
+    /// Reads forms with a number each, up to the end. If a form is there again, the last number counts.
+    pub fn links_with_numbers<T>(&mut self) -> Vec<(Link<T>, u32)> {
+        let mut pairs: Vec<(Link<T>, u32)> = Vec::new();
+        while self.left() >= 8 {
+            let link = self.link();
+            let mut number = self.number().unwrap_or(0);
+            if self.version < Self::LARGE_NUMBERS {
+                number &= 0xFFFF;
+            }
+            let Some(link) = link else { continue };
+            match pairs.iter_mut().find(|(other, _)| *other == link) {
+                Some((_, old)) => *old = number,
+                None => pairs.push((link, number)),
+            }
+        }
+        pairs
     }
 
     /// Reads a number that may be that of a form. Gives it as it is and as the number of a form.

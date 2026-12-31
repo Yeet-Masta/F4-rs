@@ -857,8 +857,8 @@ address,status,rust_path,note
 0x14018b3b0,dropped,,nothing in the executable refers to it
 0x14018b3c0,dropped,,nothing in the executable refers to it
 0x14018b460,todo,,
-0x14018b4c0,todo,,
-0x14018b4f0,todo,,
+0x14018b4c0,ported,f4_forms::light::LightingTemplate,
+0x14018b4f0,ported,f4_forms::light::AmbientLight::read,
 0x14018b510,dropped,,nothing in the executable refers to it
 0x14018b540,dropped,,nothing in the executable refers to it
 0x14018b5e0,dropped,,nothing in the executable refers to it

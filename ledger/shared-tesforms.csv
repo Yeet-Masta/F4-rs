@@ -1629,11 +1629,11 @@ address,status,rust_path,note
 0x1402ef710,todo,,
 0x1402ef720,todo,,
 0x1402ef730,dropped,,nothing in the executable refers to it
-0x1402ef740,dropped,,nothing in the executable refers to it
+0x1402ef740,ported,f4_forms::light::LensFlare,
 0x1402ef7a0,todo,,
-0x1402ef830,todo,,
+0x1402ef830,ported,f4_forms::light::LensFlare::read,
 0x1402efb50,todo,,
-0x1402efbb0,todo,,
+0x1402efbb0,ported,f4_forms::light::LensFlare,
 0x1402efc20,dropped,,nothing in the executable refers to it
 0x1402efcc0,dropped,,nothing in the executable refers to it
 0x1402efce0,dropped,,nothing in the executable refers to it
@@ -1657,11 +1657,11 @@ address,status,rust_path,note
 0x1402f0260,todo,,
 0x1402f0270,dropped,,nothing in the executable refers to it
 0x1402f0290,todo,,
-0x1402f04c0,todo,,
+0x1402f04c0,ported,f4_forms::light::LensSprite,
 0x1402f04f0,todo,,
-0x1402f0520,todo,,
-0x1402f05f0,todo,,
-0x1402f06b0,todo,,
+0x1402f0520,ported,f4_forms::light::LensFlare::read,
+0x1402f05f0,ported,f4_forms::light::LensFlare::read,
+0x1402f06b0,ported,f4_forms::light::LensSprite,
 0x1402f0740,dropped,,nothing in the executable refers to it
 0x1402f0760,todo,,
 0x1402f07f0,todo,,
@@ -1947,13 +1947,13 @@ address,status,rust_path,note
 0x1402f9640,dropped,,nothing in the executable refers to it
 0x1402f96b0,dropped,,nothing in the executable refers to it
 0x1402f9710,dropped,,nothing in the executable refers to it
-0x1402f9850,todo,,
-0x1402f9e20,todo,,
+0x1402f9850,ported,f4_forms::projectile::Projectile::read,
+0x1402f9e20,ported,f4_forms::projectile::Projectile,
 0x1402f9f80,todo,,
-0x1402fa050,todo,,
+0x1402fa050,ported,f4_forms::projectile::Projectile,
 0x1402fa110,todo,,
 0x1402fa6c0,todo,,
-0x1402faa10,todo,,
+0x1402faa10,ported,f4_forms::projectile::Projectile,
 0x1402faa30,todo,,
 0x1402fab60,todo,,
 0x1402faba0,todo,,
@@ -2616,10 +2616,10 @@ address,status,rust_path,note
 0x14030fea0,dropped,,nothing in the executable refers to it
 0x14030fec0,dropped,,nothing in the executable refers to it
 0x14030ff20,dropped,,nothing in the executable refers to it
-0x14030ff80,todo,,
-0x1403110f0,todo,,
+0x14030ff80,ported,f4_forms::shader::EffectShader::read,
+0x1403110f0,ported,f4_forms::shader::EffectShader,
 0x140311170,todo,,
-0x140311200,todo,,
+0x140311200,ported,f4_forms::shader::EffectShader,
 0x140311210,todo,,
 0x140311510,todo,,
 0x140311570,todo,,
@@ -5239,12 +5239,12 @@ address,status,rust_path,note
 0x140373930,dropped,,nothing in the executable refers to it
 0x140373940,dropped,,nothing in the executable refers to it
 0x140373950,dropped,,nothing in the executable refers to it
-0x140373960,todo,,
+0x140373960,ported,f4_forms::light::GodRays,
 0x140373a00,dropped,,nothing in the executable refers to it
-0x140373a30,todo,,
-0x140373c10,todo,,
-0x140373c20,todo,,
-0x140373fc0,todo,,
+0x140373a30,ported,f4_forms::light::GodRays::read,
+0x140373c10,ported,f4_forms::light::GodRays,
+0x140373c20,ported,f4_forms::light::GodRays::read,
+0x140373fc0,ported,f4_forms::light::GodRays::read,
 0x140374040,dropped,,nothing in the executable refers to it
 0x140374070,dropped,,nothing in the executable refers to it
 0x140374120,dropped,,nothing in the executable refers to it
@@ -5252,7 +5252,7 @@ address,status,rust_path,note
 0x140374180,todo,,
 0x1403741f0,todo,,
 0x140374260,todo,,
-0x1403742d0,todo,,
+0x1403742d0,ported,f4_forms::light::GodRays,
 0x140374390,todo,,
 0x1403743e0,todo,,
 0x1403743f0,todo,,
@@ -5352,8 +5352,8 @@ address,status,rust_path,note
 0x140378910,todo,,
 0x1403789a0,todo,,
 0x140378a30,todo,,
-0x140378bb0,dropped,,nothing in the executable refers to it
-0x140378c20,todo,,
+0x140378bb0,ported,f4_forms::light::LightingTemplate,
+0x140378c20,ported,f4_forms::light::LightingTemplate,
 0x140378c40,todo,,
 0x140378c50,todo,,
 0x140378cb0,dropped,,nothing in the executable refers to it
@@ -5412,11 +5412,11 @@ address,status,rust_path,note
 0x1403791b0,dropped,,nothing in the executable refers to it
 0x1403791c0,todo,,
 0x1403791e0,todo,,
-0x1403791f0,todo,,
+0x1403791f0,ported,f4_forms::light::LightingTemplate::read,
 0x1403794c0,todo,,
 0x1403795a0,dropped,,nothing in the executable refers to it
 0x1403795d0,dropped,,nothing in the executable refers to it
-0x140379610,todo,,
+0x140379610,ported,f4_forms::light::LightingTemplate,
 0x1403796a0,dropped,,nothing in the executable refers to it
 0x1403796d0,dropped,,nothing in the executable refers to it
 0x140379700,todo,,
@@ -6218,10 +6218,10 @@ address,status,rust_path,note
 0x140399490,todo,,
 0x1403994a0,dropped,,nothing in the executable refers to it
 0x1403994b0,todo,,
-0x1403995e0,todo,,
+0x1403995e0,ported,f4_forms::image::ImageSpace,
 0x1403996a0,todo,,
-0x140399720,todo,,
-0x140399b20,todo,,
+0x140399720,ported,f4_forms::image::ImageSpace::read,
+0x140399b20,ported,f4_forms::image::ImageSpace,
 0x140399b90,todo,,
 0x140399c00,todo,,
 0x140399c70,todo,,
@@ -6244,17 +6244,17 @@ address,status,rust_path,note
 0x14039a210,todo,,
 0x14039a430,todo,,
 0x14039abc0,todo,,
-0x14039abe0,todo,,
-0x14039b240,todo,,
-0x14039b2b0,todo,,
+0x14039abe0,ported,f4_forms::image::ImageModifier::read,
+0x14039b240,ported,f4_forms::image::ImageModifier,
+0x14039b2b0,ported,f4_forms::image::ImageModifier,
 0x14039b510,todo,,
 0x14039b5b0,todo,,
 0x14039b5d0,todo,,
 0x14039b610,todo,,
 0x14039b630,dropped,,nothing in the executable refers to it
 0x14039b690,todo,,
-0x14039b6f0,todo,,
-0x14039b8f0,todo,,
+0x14039b6f0,ported,f4_forms::image::ImageModifier::read,
+0x14039b8f0,ported,f4_forms::image::ImageModifier::read,
 0x14039bb40,dropped,,nothing in the executable refers to it
 0x14039bb70,dropped,,nothing in the executable refers to it
 0x14039bbf0,dropped,,nothing in the executable refers to it
@@ -11650,7 +11650,7 @@ address,status,rust_path,note
 0x14049f310,dropped,,nothing in the executable refers to it
 0x14049f320,todo,,
 0x14049f370,todo,,
-0x14049f4d0,todo,,
+0x14049f4d0,ported,f4_forms::camera::CameraPath,
 0x14049f4f0,todo,,
 0x14049f5f0,todo,,
 0x14049f810,todo,,
@@ -11742,12 +11742,12 @@ address,status,rust_path,note
 0x1404a2b80,dropped,,nothing in the executable refers to it
 0x1404a2bf0,dropped,,nothing in the executable refers to it
 0x1404a2c50,dropped,,nothing in the executable refers to it
-0x1404a2c90,todo,,
+0x1404a2c90,ported,f4_forms::camera::CameraShot,
 0x1404a2d50,todo,,
-0x1404a2dd0,todo,,
-0x1404a2e20,todo,,
+0x1404a2dd0,ported,f4_forms::camera::CameraShot,
+0x1404a2e20,ported,f4_forms::camera::CameraShot,
 0x1404a2e40,todo,,
-0x1404a2e80,todo,,
+0x1404a2e80,ported,f4_forms::camera::CameraShot::read,
 0x1404a3100,todo,,
 0x1404a34c0,todo,,
 0x1404a3510,todo,,

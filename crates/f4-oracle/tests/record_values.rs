@@ -12,17 +12,21 @@ use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Record, Tag};
 use f4_forms::{
     Form, FormType, Forms, Link,
     actor_value::ActorValue,
+    camera::{CameraPath, CameraShot},
     class::{Class, Properties},
     color::{ColorForm, ColorLook},
     combat::{DamageType, EquipSlot},
     component::Component,
     condition::{Comparison, Condition, Conditions, ParametersAre, Subject, Value},
+    destructible::Destructible,
     effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
     faction::Faction,
     global::Global,
+    image::{Focus, ImageLight, ImageModifier, ImageSpace, Keys},
     impact::Impact,
     keyword::AttractionRule,
+    light::{AmbientLight, GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::{Plugin, Slot},
     location::{Location, Place},
@@ -30,8 +34,10 @@ use f4_forms::{
     model::{Model, ModelFiles, SwappedModel},
     movement::MovementType,
     physics::{CollisionLayer, MaterialType},
+    projectile::Projectile,
     record::Origin,
     relationship::{Association, Relationship},
+    shader::{EffectShader, Glow},
     transform::Transform,
     voice::VoiceType,
 };
@@ -85,6 +91,8 @@ fn size_in_version(record: Tag, field: Tag, version: u16) -> Option<usize> {
             60..104 => 68,
             _ => 112,
         }),
+        (b"PROJ", b"DNAM") => Some(89 + has(64, 4)),
+        (b"EFSH", b"DNAM") => Some(if version < 106 { 395 } else { 157 }),
         (b"EXPL", b"DATA") => Some(56 + has(70, 4) + has(91, 4) + has(97, 4) + has(112, 20)),
         _ => None,
     }
@@ -102,7 +110,9 @@ fn compare<T: FormType>(
 ) {
     let text: Vec<_> = text.iter().map(|&&tag| Tag(tag)).chain([Tag(*b"EDID")]).collect();
     let load = |version, data: &[u8]| game().load_form(T::TAG, version, data);
-    let mut old = (read::<T>(131, &[], None), load(131, &[]));
+    // The original refuses to read a lens without a number of pictures.
+    let least = if T::TAG == LensFlare::TAG { field(Tag(*b"LFSP"), &[0; 4]) } else { Vec::new() };
+    let mut old = (read::<T>(131, &least, None), load(131, &least));
     if can_be_short {
         same(&old.0, &old.1);
     }
@@ -580,6 +590,366 @@ fn effects_mean_the_same() {
         assert_eq!((data.pictures, data.is_snow), ([theirs[7], theirs[8]], theirs[9] == 1));
         assert_eq!([data.box_size, data.density.to_bits()], theirs[10..]);
     });
+}
+
+/// How something breaks. `offset` is that of the part of the form.
+fn same_destructible(ours: &Option<Destructible>, theirs: &GameForm, offset: usize) {
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        let theirs = GameForm { address: theirs.get(offset + 8) };
+        assert_eq!(ours.is_none(), theirs.address == 0);
+        let Some(ours) = ours else { return };
+        assert_eq!((ours.health, ours.stages.len() as u8, ours.flags), (theirs.get(0), theirs.get(4), theirs.get(5)));
+        let pairs = GameForm { address: theirs.get(0x10) };
+        let pairs = if pairs.address == 0 { Vec::new() } else { pairs.array::<[u64; 2]>(0) };
+        let resistances: Vec<_> = ours.resistances.iter().map(|&(link, number)| (raw(Some(link)), number)).collect();
+        assert_eq!(resistances, pairs.iter().map(|&[link, number]| (link, number as u32)).collect::<Vec<_>>());
+        for (place, ours) in ours.stages.iter().enumerate() {
+            let theirs = GameForm { address: GameForm { address: theirs.get(8) }.get(place * 8) };
+            assert_eq!([ours.model_stage, ours.health, ours.flags], theirs.get::<[u8; 3]>(0));
+            assert_eq!((ours.self_damage, raw(ours.explosion)), (theirs.get(4), theirs.get(8)));
+            assert_eq!((raw(ours.debris), ours.debris_count), (theirs.get(0x10), theirs.get(0x18)));
+            assert_eq!(shown(&ours.sequence), text(&theirs, 0x28));
+            let model = theirs.get::<usize>(0x20);
+            assert_eq!(ours.model.is_none(), model == 0);
+            if let Some(ours) = &ours.model {
+                same_swapped_model(ours, &GameForm { address: model }, 0);
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn projectiles_and_shaders_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let same_projectile = |ours: &Form<Projectile>, theirs: &GameForm| unsafe {
+        let data = &ours.data;
+        assert_eq!(shown(&data.title), text(theirs, 0x70));
+        same_model(&data.model, theirs, 0x78);
+        same_destructible(&data.destructible, theirs, 0xb0);
+        same_model(&data.muzzle_model, theirs, 0x150);
+        assert_eq!(data.flags, theirs.get::<u32>(0xc0));
+        assert_eq!([data.gravity, data.speed, data.range].map(f32::to_bits), theirs.get::<[u32; 3]>(0xc4));
+        assert_eq!([raw(data.light), raw(data.muzzle_light)], theirs.get::<[u64; 2]>(0xd0));
+        assert_eq!([data.explosion_distance, data.explosion_time].map(f32::to_bits), theirs.get::<[u32; 2]>(0xe0));
+        assert_eq!([raw(data.explosion), raw(data.sound)], theirs.get::<[u64; 2]>(0xe8));
+        assert_eq!([data.muzzle_time, data.fade_time, data.force].map(f32::to_bits), theirs.get::<[u32; 3]>(0xf8));
+        let links = [raw(data.countdown_sound), raw(data.deactivation_sound), raw(data.weapon)];
+        assert_eq!(links, theirs.get::<[u64; 3]>(0x108));
+        let numbers = [data.spread, data.radius, data.lifetime, data.relaunch_time].map(f32::to_bits);
+        assert_eq!(numbers, theirs.get::<[u32; 4]>(0x120));
+        assert_eq!([raw(data.decal), raw(data.layer), raw(data.vats)], theirs.get::<[u64; 3]>(0x130));
+        assert_eq!(data.tracer_interval, theirs.get::<u8>(0x148));
+        assert_eq!(data.sound_level as u32, sound_level(theirs.get(0x180)));
+    };
+    let empty = game().load_form(Projectile::TAG, 131, &[]);
+    same_projectile(&read(131, &[], None), &empty);
+    let texts = [b"FULL", b"MODL", b"MODT", b"NAM1", b"NAM2", b"DMDL", b"DMDT", b"DSTA"];
+    compare(&texts, &[], false, same_projectile);
+
+    // Too few projectiles break. These are all that breaks in other records, with one more stage that there is no
+    // place for.
+    let mut parts = HashSet::new();
+    let tags = [b"DEST", b"DAMC", b"DSTD", b"DMDL", b"DMDT", b"DMDS", b"DMDC", b"DSTA", b"DSTF"];
+    each_record(
+        |tag| tags_that_break().contains(&tag),
+        |record| {
+            let data = record.data().unwrap();
+            let fields = Fields::new(&data).map(Result::unwrap).filter(|field| tags.contains(&&field.tag.0));
+            parts.insert(fields.flat_map(|part| field(part.tag, part.data)).collect::<Vec<u8>>());
+        },
+    );
+    let mut old = (read(131, &[], None), empty);
+    for part in &parts {
+        let mut more = field(Tag(*b"DSTD"), &[1, 250, 2, 3, 4, 0, 0, 0, 5, 0, 0, 0, 6, 0, 0, 0, 7, 0, 0, 0]);
+        // Fields of the form again, as the stage is not there.
+        more.extend(field(Tag(*b"MODL"), b"Other.nif\0"));
+        more.extend(field(Tag(*b"DAMC"), &[1, 0, 0, 0, 2, 0, 1, 0, 0, 0, 0, 0, 9, 0, 0, 0, 1, 0, 0, 0, 3, 0, 0, 0]));
+        // No other size counts.
+        let wrong = field(Tag(*b"DEST"), &[9; 12]);
+        // The end is not there, so the model is a field of the stage.
+        let open = [&field(Tag(*b"DSTD"), &[0; 20])[..], &field(Tag(*b"MODL"), b"Third.nif\0")].concat();
+        for (version, data) in [
+            (131, part.clone()),
+            (131, [&part[..], &more].concat()),
+            (90, [&part[..], &more].concat()),
+            // The original takes the number of the materials for their address when it removes the model.
+            (131, if part.windows(4).any(|tag| tag == b"DMDS") { part.clone() } else { [&part[..], &wrong].concat() }),
+            (131, [&part[..], &open].concat()),
+        ] {
+            let new = game().load_form(Projectile::TAG, version, &data);
+            same_projectile(&read(version, &data, None), &new);
+            old.0 = read(version, &data, Some(&old.0));
+            game().load_form_again(&old.1, Projectile::TAG, version, &data);
+            same_projectile(&old.0, &old.1);
+        }
+    }
+    println!("{} ways to break", parts.len());
+    assert!(parts.len() > 100);
+
+    compare::<EffectShader>(&[b"MODL", b"MODT", b"ICON", b"NAM7", b"NAM8"], &[], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        same_model(&data.model, theirs, 0x20);
+        for (ours, offset) in [(&data.texture, 0xf8), (&data.holes, 0x108), (&data.palette, 0x118)] {
+            same_path(ours, theirs, offset + 8);
+        }
+        let glow = |glow: &Glow| {
+            let Glow { fade_in, full_time, fade_out, lasting, pulse, pulse_frequency, full } = *glow;
+            ([fade_in, full_time, fade_out, lasting, pulse, pulse_frequency].map(f32::to_bits), full.to_bits())
+        };
+        let [source, operation, destination] = data.blend;
+        assert_eq!([source, operation, data.depth_test], theirs.get::<[u32; 3]>(0x50));
+        assert_eq!(data.fill_colors[0], theirs.get::<[u8; 4]>(0x5c));
+        assert_eq!(glow(&data.fill), (theirs.get(0x60), theirs.get(0xa0)));
+        assert_eq!(data.texture_speed.map(f32::to_bits), theirs.get::<[u32; 2]>(0x78));
+        assert_eq!((data.edge_falloff.to_bits(), data.edge_color), (theirs.get(0x80), theirs.get(0x84)));
+        assert_eq!(glow(&data.edge), (theirs.get(0x88), theirs.get(0xa4)));
+        assert_eq!(destination, theirs.get::<u32>(0xa8));
+        assert_eq!(
+            [data.hole_times, data.hole_sizes].map(|two| two.map(f32::to_bits)),
+            theirs.get::<[[u32; 2]; 2]>(0xac)
+        );
+        assert_eq!(raw(data.sound), theirs.get::<u64>(0xc0));
+        assert_eq!(data.fill_colors[1..], theirs.get::<[[u8; 4]; 2]>(0xc8));
+        assert_eq!(
+            [data.fill_scales, data.fill_times].map(|all| all.map(f32::to_bits)),
+            theirs.get::<[[u32; 3]; 2]>(0xd0)
+        );
+        assert_eq!((data.flags, data.texture_scale.map(f32::to_bits)), (theirs.get(0xe8), theirs.get(0xec)));
+        assert_eq!(data.bone_depth, theirs.get::<u8>(0xf4));
+    });
+}
+
+/// The records that can say how something breaks.
+fn tags_that_break() -> [Tag; 9] {
+    [b"PROJ", b"MSTT", b"DOOR", b"FURN", b"ACTI", b"CONT", b"MISC", b"FLOR", b"TERM"].map(|&tag| Tag(tag))
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn light_means_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let same_ambient = |ours: &AmbientLight, theirs: &GameForm, offset| unsafe {
+        assert_eq!(ours.colors, theirs.get::<[[[u8; 4]; 2]; 3]>(offset));
+        assert_eq!((ours.shine, ours.fresnel.to_bits()), (theirs.get(offset + 0x18), theirs.get(offset + 0x1c)));
+    };
+    compare::<LightingTemplate>(&[], &[b"WGDR"], true, |ours, theirs| unsafe {
+        let LightingTemplate { light, ambient, god_rays } = &ours.data;
+        let fog = &light.fog;
+        let real = |values: [f32; 2]| values.map(f32::to_bits);
+        assert_eq!([light.ambient_color, light.directional_color, fog.colors[0]], theirs.get::<[[u8; 4]; 3]>(0x20));
+        assert_eq!(real(fog.distance), theirs.get::<[u32; 2]>(0x2c));
+        assert_eq!([light.direction, light.height], theirs.get::<[i32; 2]>(0x34));
+        let numbers = [light.directional_fade, light.clip_distance, fog.power].map(f32::to_bits);
+        assert_eq!(numbers, theirs.get::<[u32; 3]>(0x3c));
+        same_ambient(&light.ambient, theirs, 0x48);
+        assert_eq!((fog.colors[1], fog.limit.to_bits()), (theirs.get(0x68), theirs.get(0x6c)));
+        assert_eq!((real(light.light_fade), light.inherited), (theirs.get(0x70), theirs.get(0x78)));
+        assert_eq!((real(fog.border), fog.high_colors), (theirs.get(0x7c), theirs.get(0x84)));
+        assert_eq!((fog.high_density.to_bits(), real(fog.color_scales)), (theirs.get(0x8c), theirs.get(0x90)));
+        assert_eq!((real(fog.high_color_scales), real(fog.far_border)), (theirs.get(0x98), theirs.get(0xa0)));
+        assert_eq!((light.offset, raw(*god_rays)), (theirs.get(0xa8), theirs.get(0xb0)));
+        same_ambient(ambient, theirs, 0xb8);
+    });
+    let same_rays = |ours: &Form<GodRays>, theirs: &GameForm| unsafe {
+        let data = &ours.data;
+        let colors = [data.air, data.back, data.forward].map(|color| color.map(f32::to_bits));
+        assert_eq!((colors, data.intensity.to_bits()), (theirs.get(0x20), theirs.get(0x44)));
+        assert_eq!(data.scatter.map(f32::to_bits), theirs.get::<[u32; 3]>(0x48));
+        assert_eq!([data.back_phase, data.forward_phase].map(f32::to_bits), theirs.get::<[u32; 2]>(0x54));
+    };
+    compare(&[], &[], false, same_rays);
+    // Old records end earlier.
+    for size in [0, 44, 56, 60] {
+        let data = field(Tag(*b"DATA"), &(1..=size).collect::<Vec<u8>>());
+        let theirs = game().load_form(GodRays::TAG, 131, if size == 0 { &[] } else { &data });
+        same_rays(&read(131, if size == 0 { &[] } else { &data }, None), &theirs);
+    }
+    let same_lens = |ours: &Form<LensFlare>, theirs: &GameForm| unsafe {
+        let data = &ours.data;
+        assert_eq!([data.fade_distance, data.color_influence].map(f32::to_bits), theirs.get::<[u32; 2]>(0x20));
+        let sprites = theirs.array::<usize>(0x28);
+        assert_eq!(data.sprites.len(), sprites.len());
+        for (ours, &address) in data.sprites.iter().zip(&sprites) {
+            let theirs = GameForm { address };
+            same_path(&ours.texture, &theirs, 0x58);
+            assert_eq!(ours.tint.map(f32::to_bits), theirs.get::<[u32; 3]>(0x10));
+            let [width, height] = ours.size;
+            let numbers = [width, height, ours.position, ours.angular_fade, ours.opacity].map(f32::to_bits);
+            assert_eq!((numbers, ours.flags), (theirs.get(0x1c), theirs.get(0x30)));
+        }
+    };
+    compare(&[b"FNAM", b"LFSP"], &[], false, same_lens);
+    // No field of a picture must be there.
+    let parts = [field(Tag(*b"DNAM"), b"Name\0"), field(Tag(*b"FNAM"), b"a.dds\0"), field(Tag(*b"LFSD"), &[1; 36])];
+    let start = [field(Tag(*b"DNAM"), &[7; 4]), field(Tag(*b"LFSP"), &[3, 0, 0, 0])].concat();
+    for order in [[0, 1, 2, 0, 1, 2, 0], [1, 2, 1, 2, 1, 2, 9], [0, 2, 0, 1, 1, 2, 9], [2, 2, 0, 9, 9, 9, 9]] {
+        let parts: Vec<_> = order.iter().filter_map(|&part: &usize| parts.get(part)).flatten().copied().collect();
+        let data = [&start[..], &parts].concat();
+        let theirs = game().load_form(LensFlare::TAG, 131, &data);
+        same_lens(&read(131, &data, None), &theirs);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn cameras_and_images_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    compare::<CameraShot>(&[b"MODL", b"MODT", b"CTDA", b"CIS1", b"CIS2"], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        same_model(&data.model, theirs, 0x20);
+        same_conditions(&data.conditions, &conditions(theirs, 0xa0));
+        assert_eq!(raw(data.image_modifier), theirs.get::<u64>(0x58));
+        assert_eq!([data.action, data.location, data.target, data.flags], theirs.get::<[u32; 4]>(0x60));
+        assert_eq!(data.time_factors.map(f32::to_bits), theirs.get::<[u32; 3]>(0x70));
+        assert_eq!(data.time.map(f32::to_bits), theirs.get::<[u32; 2]>(0x7c));
+        let numbers = [data.target_between, data.near_distance, data.location_spring, data.target_spring];
+        assert_eq!(numbers.map(f32::to_bits), theirs.get::<[u32; 4]>(0x84));
+        assert_eq!(data.rotation.map(f32::to_bits), theirs.get::<[u32; 3]>(0x94));
+    });
+
+    // The original also keeps a list of all paths, which is not there without the running game.
+    extern "win64" fn is_in_no_list(_: *const c_void, _: *const c_void) -> i32 {
+        -1
+    }
+    extern "win64" fn add_to_list(_: *mut c_void, _: *mut c_void) {}
+    // SAFETY: the signatures are those of the original.
+    unsafe {
+        game().replace(0x1_401e_21a0, is_in_no_list as *const c_void);
+        game().replace(0x1_404a_1f20, add_to_list as *const c_void);
+    }
+    compare::<CameraPath>(&[b"CTDA", b"CIS1", b"CIS2"], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        same_conditions(&data.conditions, &conditions(theirs, 0x20));
+        let shots: Vec<_> = list(theirs, 0x28).iter().map(|shot| shot.address as u64).collect();
+        assert_eq!(data.shots.iter().map(|&shot| raw(Some(shot))).collect::<Vec<_>>(), shots);
+        assert_eq!((data.flags, [raw(data.parent), raw(data.previous)]), (theirs.get(0x38), theirs.get(0x48)));
+    });
+
+    // The original also loads the texture.
+    extern "win64" fn load_no_texture(_: *mut c_void, _: *const c_void) -> u32 {
+        0
+    }
+    // SAFETY: the signature is that of the original.
+    unsafe { game().replace(0x1_427d_b200, load_no_texture as *const c_void) };
+    let same_image = |ours: &Form<ImageSpace>, theirs: &GameForm| unsafe {
+        let ImageSpace { light, saturation, brightness, contrast, tint, focus, colors } = &ours.data;
+        let ImageLight { adapt_speed, bloom_radius, bloom_threshold, bloom_scale, .. } = light;
+        let [darkest, brightest] = light.luminance;
+        let numbers = [
+            [*adapt_speed, *bloom_radius, *bloom_threshold],
+            [*bloom_scale, darkest, brightest],
+            [light.sunlight_scale, light.sky_scale, light.adapt_strength],
+            [*saturation, *brightness, *contrast],
+        ];
+        assert_eq!(numbers.map(|three| three.map(f32::to_bits)), theirs.get::<[[u32; 3]; 4]>(0x20));
+        assert_eq!(tint.map(f32::to_bits), theirs.get::<[u32; 4]>(0x50));
+        let Focus { strength, distance, range, mode, vignette_radius, vignette_strength } = *focus;
+        // The original leaves the mode as the memory was if the record does not say it.
+        let mode = if mode == 0.0 { theirs.get(0x6c) } else { mode };
+        let numbers = [strength, distance, range, mode, vignette_radius, vignette_strength];
+        assert_eq!(numbers.map(f32::to_bits), theirs.get::<[u32; 6]>(0x60));
+        same_path(colors, theirs, 0x80);
+    };
+    let old: Vec<u8> = (0..56).collect();
+    let old = field(Tag(*b"ENAM"), &old);
+    for data in [&[][..], &old] {
+        let theirs = game().load_form(ImageSpace::TAG, 20, data);
+        same_image(&read(20, data, None), &theirs);
+    }
+    compare(&[b"TX00"], &[], false, same_image);
+}
+
+/// The keys that a form of the game has at `offset`, as numbers. Those of colors have five numbers and are one
+/// number further in.
+unsafe fn keys(theirs: &GameForm, offset: usize, is_color: bool) -> Vec<Vec<u32>> {
+    // SAFETY: the caller has a form with keys there.
+    unsafe {
+        let [keys, size] = if is_color { [0x28, 5] } else { [0x20, 2] };
+        let interpolator = GameForm { address: theirs.get(offset) };
+        if interpolator.address == 0 {
+            return Vec::new();
+        }
+        let data = GameForm { address: interpolator.get(keys) };
+        let first = GameForm { address: data.get(0x18) };
+        let key = |key| (0..size).map(|number| first.get((key * size + number) * 4)).collect();
+        (0..data.get::<u32>(0x10) as usize).map(key).collect()
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn image_modifiers_mean_the_same() {
+    let same = |ours: &Form<ImageModifier>, theirs: &GameForm| {
+        let data = &ours.data;
+        let bits = |ours: &Keys<f32>| ours.iter().map(|(time, value)| vec![time.to_bits(), value.to_bits()]).collect();
+        // SAFETY, for all of these: the places and types are those of the original's classes.
+        unsafe {
+            assert_eq!((data.is_animated, data.duration.to_bits()), (theirs.get::<u8>(0x20) != 0, theirs.get(0x24)));
+            for value in 0..ImageModifier::VALUES {
+                for (ours, place) in [(&data.factors[value], 0), (&data.additions[value], 8)] {
+                    let ours: Vec<_> = bits(ours);
+                    assert_eq!(ours, keys(theirs, 0x120 + 16 * value + place, false), "{value} {place}");
+                }
+            }
+            let (blur, focus) = (&data.radial_blur, &data.focus);
+            for (ours, offset) in [
+                (&data.blur, 0x270),
+                (&data.double_vision, 0x278),
+                (&blur.strength, 0x290),
+                (&blur.ramp_up, 0x298),
+                (&blur.start, 0x2a0),
+                (&blur.ramp_down, 0x2a8),
+                (&blur.down_start, 0x2b0),
+                (&focus.strength, 0x2b8),
+                (&focus.distance, 0x2c0),
+                (&focus.range, 0x2c8),
+                (&focus.vignette_radius, 0x2d0),
+                (&focus.vignette_strength, 0x2d8),
+                (&data.motion_blur, 0x2e0),
+            ] {
+                let ours: Vec<_> = bits(ours);
+                assert_eq!(ours, keys(theirs, offset, false), "{offset:#x}");
+            }
+            for (ours, offset) in [(&data.tint, 0x280), (&data.fade, 0x288)] {
+                let key = |(time, color): &(f32, [f32; 4])| {
+                    [*time].iter().chain(color).map(|number| number.to_bits()).collect::<Vec<_>>()
+                };
+                assert_eq!(ours.iter().map(key).collect::<Vec<_>>(), keys(theirs, offset, true), "{offset:#x}");
+            }
+            assert_eq!(
+                (blur.is_at_target, focus.is_at_target),
+                (theirs.get::<u8>(0xe8) != 0, theirs.get::<u8>(0x100) != 0)
+            );
+            assert_eq!((blur.center.map(f32::to_bits), focus.mode), (theirs.get(0xec), theirs.get(0x101)));
+        }
+    };
+    // The counts of keys stay, as the original trusts them.
+    compare(&[b"DNAM"], &[], false, same);
+
+    // Two keys that change nothing, and others like them.
+    for (is_animated, count, value) in [(1, 1, 1.0), (1, 2, 1.0), (1, 2, 0.0), (0, 1, 1.0), (1, 3, 1.0)] {
+        let start = [[is_animated, 0, 0, 0], [0, 0, 0, 64]];
+        let counts = [[count, 0, 0, 0]; 61];
+        let mut data = field(Tag(*b"DNAM"), [&start[..], &counts].concat().as_flattened());
+        let numbers = |size: usize| {
+            let number = |place| if place % size == 0 { 0.0 } else { value };
+            (0..usize::from(count) * size).flat_map(|place| f32::to_le_bytes(number(place))).collect::<Vec<u8>>()
+        };
+        for tag in [b"\0IAD", b"@IAD", b"BNAM"] {
+            data.extend(field(Tag(*tag), &numbers(2)));
+        }
+        let mut color = numbers(5);
+        color.chunks_mut(20).for_each(|key| key[16..].fill(0));
+        data.extend(field(Tag(*b"TNAM"), &color));
+        let theirs = game().load_form(ImageModifier::TAG, 131, &data);
+        same(&read(131, &data, None), &theirs);
+    }
 }
 
 #[test]

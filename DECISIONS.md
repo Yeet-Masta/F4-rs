@@ -6,6 +6,10 @@ What a later session needs to know and cannot see from the code. Newest last.
 
 None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or Ruffle (M8), renderer (M4), Umbra (M4), audio (M8), Bethesda.net (M10).
 
+**Linux** (the owner, 30 December 2026): the game should run on Linux without Proton in the end. So no code outside `f4-platform`, `f4-render` and `f4-audio` may need Windows, which holds so far: all tests run on
+Linux. For the renderer, try first whether Direct3D 11 through DXVK's native Linux build works with the original's compiled shaders. `wgpu` needs them translated. The owner also asked about Bevy; advice was against
+it, as its scene, entities and assets would replace what is ported here. The owner has not decided; ask before M4.
+
 ## M0, 30 December 2026
 
 - **Crates are created with their first slice.** So far `f4-core` and `f4-oracle` exist. Empty crates would only be scaffolding.
@@ -137,6 +141,8 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **NaN equals every number in conditions** (`Comparison::holds`), as in the original, whose compiler left out the check for it.
 - **A material swap with several patterns for one material** takes the first (`MaterialSwap::material`). The original goes through a table whose order comes from the addresses of the names, so it can differ each time.
 - **`FormType::finish`** is for what a class's `Load` does after the last field, such as raising settings of rain and snow that are too small.
+- **Room light is completed after loading** (`Fog::complete`): colors of fog that are 0 become those of the nearer or lower fog, and so does the border far away. So black fog cannot be asked for there.
+- **All fields after the start of a stage of destruction belong to it** up to its end (`DSTF`), whatever they are, as in the original. A stage that there is no place for is ignored, and its fields then count for the form.
 - **Wildcards keep the original's mistakes** (`f4_core::wildcard`): a `*` in the middle cannot stand for nothing at the end of the text, and a `?` goes on into the pattern, which follows the text in memory.
 
 ## Corrections to HANDOFF.md

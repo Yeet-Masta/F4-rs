@@ -495,21 +495,21 @@ address,status,rust_path,note
 0x140139080,todo,,
 0x140139150,todo,,
 0x140139240,todo,,
-0x140139270,todo,,
+0x140139270,ported,f4_forms::destructible::Destructible,
 0x1401392e0,todo,,
 0x1401393d0,dropped,,nothing in the executable refers to it
 0x140139450,todo,,
 0x140139540,todo,,
-0x140139560,todo,,
+0x140139560,ported,f4_forms::destructible::Destructible,
 0x140139580,todo,,
 0x1401395b0,todo,,
-0x1401395c0,todo,,
-0x1401395d0,todo,,
-0x140139650,todo,,
+0x1401395c0,ported,f4_forms::destructible::Destructible,
+0x1401395d0,ported,f4_forms::destructible::Destructible,
+0x140139650,ported,f4_forms::destructible::Destructible::read,
 0x140139950,todo,,
 0x140139bd0,todo,,
 0x140139e00,todo,,
-0x140139e60,todo,,
+0x140139e60,ported,f4_forms::destructible::Destructible,
 0x140139f90,todo,,
 0x14013a090,dropped,,nothing in the executable refers to it
 0x14013a1a0,todo,,
@@ -545,7 +545,7 @@ address,status,rust_path,note
 0x14013d090,todo,,
 0x14013d180,todo,,
 0x14013d230,todo,,
-0x14013d530,todo,,
+0x14013d530,ported,f4_forms::destructible::Destructible,
 0x14013d5b0,dropped,,nothing in the executable refers to it
 0x14013d600,dropped,,nothing in the executable refers to it
 0x14013d650,todo,,
@@ -571,7 +571,7 @@ address,status,rust_path,note
 0x14013e0c0,dropped,,nothing in the executable refers to it
 0x14013e120,dropped,,nothing in the executable refers to it
 0x14013e190,dropped,,nothing in the executable refers to it
-0x14013e1b0,dropped,,nothing in the executable refers to it
+0x14013e1b0,ported,f4_forms::destructible::Destructible,
 0x14013e220,todo,,
 0x14013e240,dropped,,nothing in the executable refers to it
 0x14013e250,dropped,,nothing in the executable refers to it
@@ -1314,16 +1314,16 @@ address,status,rust_path,note
 0x140154f10,dropped,,nothing in the executable refers to it
 0x140154f60,todo,,
 0x140154fb0,todo,,
-0x140155000,todo,,
+0x140155000,ported,f4_forms::record::Field::links_with_numbers,
 0x140155140,todo,,
 0x140155280,todo,,
 0x1401553b0,todo,,
-0x140155450,todo,,
+0x140155450,ported,f4_forms::record::Field::links_with_numbers,
 0x1401554f0,todo,,
 0x140155510,todo,,
 0x140155560,todo,,
 0x140155580,todo,,
-0x1401556a0,ported,f4_forms::class::Properties::read,
+0x1401556a0,ported,f4_forms::record::Field::links_with_numbers,
 0x1401558d0,todo,,
 0x140155b50,ported,f4_forms::class::Properties::read,
 0x140155bb0,dropped,,nothing in the executable refers to it

@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 33 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 42 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: the rest of effects and looks (`PROJ`, `EFSH`, `LGTM`, `LENS`, `GDRY`, `IMGS`, `IMAD`, `CAMS`, `CPTH`), then sounds (`SNDR`, `SNCT`, `SOPM`), then scripts' properties and the records of the other types.
+**M3**: sounds (`SNDR`, `SNCT`, `SOPM`), then scripts' properties and the records of the other types.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -84,10 +84,17 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   all records and for changed ones. So do wildcards, and what material swaps make of 151,004 materials. The comparison found that the port did not raise too small settings of rain and snow, among others. Of 15 planted
   errors, the tests at first missed three; they catch all of them now.
 
+- What breaks (`destructible`), and `CAMS`, `CPTH`, `EFSH`, `GDRY`, `IMAD`, `IMGS`, `LENS`, `LGTM`, `PROJ`. All load from the owner's plugins with no field unread. The game's own `Load` agrees for all records and
+  for changed ones, 11,138 in all, and for the 205 different ways to break in nine types of records, which were read as projectiles for this. The comparison found that the original fills in colors and a border of
+  fog that are 0, and several values that it gives new forms or keeps in old ones. Of 19 planted errors, the tests at first missed one; they catch all of them now.
+
 ## Not tested
 
 - `IPDS` and the labels of forms (`Keywords`) against the game: it looks for the other forms while it reads them, and the test has none.
 - `IPCT` records from before version 10, which had the decal in `DATA`. The port does not read that field, and reports it. The owner has none.
+- `PROJ` and `EFSH` records from before version 0x3E, which had their numbers in `DATA`. The port does not read that field, and reports it. The owner has none.
+- Image modifiers whose first field has other counts of keys than the fields after it. The original goes by the counts, the port by the sizes. The owner has none.
+- The list of all camera paths, which the original keeps while it loads them, is not ported yet. The test takes it out of the game's `Load`.
 - What a class has if its record has no actor values: the original gives it 0 for each skill, the port nothing. All of the owner's classes have them.
 - `AVIF` records from before version 0x4F, whose names begin with `AV`: the original takes that off. The owner has none.
 - Against the game: what `KYWD`, `LCRT`, `AACT` and `GMST` mean, as the game keeps that outside the form. Resolving links and replacing forms are not compared with the game either.
@@ -103,6 +110,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 2. Bethesda.net: last and off by default, or drop it?
 3. Will this repository become public? It is private now. The decompilation's CC0 licence covers its contributors' work only.
 4. When an object points straight up or down, the original can turn it to a wrong heading while it converts a rotation to angles. The port does it right. Is that fine, or do you want the bug kept?
+5. The renderer, now that Linux without Proton is a goal: Direct3D 11 through DXVK's native build, or `wgpu`? See DECISIONS.md. Needed before M4.
 
 ## Open questions about the C++
 

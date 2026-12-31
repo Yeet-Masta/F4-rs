@@ -13,6 +13,7 @@ use f4_formats::{
 use f4_forms::{
     FormId, Forms,
     actor_value::ActorValue,
+    camera::{CameraPath, CameraShot},
     class::Class,
     color::ColorForm,
     combat::{DamageType, EquipSlot},
@@ -21,15 +22,19 @@ use f4_forms::{
     explosion::{Explosion, Hazard},
     faction::Faction,
     global::Global,
+    image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
+    light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
     material::{MaterialSwap, TextureSet},
     movement::MovementType,
     physics::{CollisionLayer, MaterialType},
+    projectile::Projectile,
     record::Texts,
     relationship::{Association, Relationship},
+    shader::EffectShader,
     store::{Stored, Table},
     transform::Transform,
     voice::VoiceType,
@@ -150,6 +155,15 @@ fn all_forms_load() {
     check::<Precipitation>(&forms, &last);
     check::<ReferenceEffect>(&forms, &last);
     check::<TextureSet>(&forms, &last);
+    check::<CameraPath>(&forms, &last);
+    check::<CameraShot>(&forms, &last);
+    check::<EffectShader>(&forms, &last);
+    check::<GodRays>(&forms, &last);
+    check::<ImageModifier>(&forms, &last);
+    check::<ImageSpace>(&forms, &last);
+    check::<LensFlare>(&forms, &last);
+    check::<LightingTemplate>(&forms, &last);
+    check::<Projectile>(&forms, &last);
     for form in &forms.globals {
         let (_, value) = last[&form.id].1.iter().find(|(tag, _)| *tag == Tag(*b"FLTV")).unwrap();
         assert_eq!(form.data.value.to_le_bytes(), value[..], "{form:?}");
