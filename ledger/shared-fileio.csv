@@ -1591,7 +1591,7 @@ address,status,rust_path,note
 0x14012e8b0,todo,,
 0x14012eaf0,todo,,
 0x14012ed60,todo,,
-0x14012ed70,todo,,
+0x14012ed70,ported,f4_formats::plugin::read,
 0x14012f470,todo,,
 0x14012f4d0,todo,,
 0x14012f530,todo,,
@@ -1623,13 +1623,13 @@ address,status,rust_path,note
 0x1401307d0,todo,,
 0x140130910,todo,,
 0x140130a20,todo,,
-0x140130b90,todo,,
+0x140130b90,ported,f4_formats::plugin::Items::next,
 0x140130bc0,todo,,
 0x140130dd0,todo,,
 0x140130e60,todo,,
-0x140130f00,todo,,
-0x140130f70,todo,,
-0x140131110,todo,,
+0x140130f00,ported,f4_formats::plugin::Fields::next,
+0x140130f70,ported,f4_formats::plugin::Items::next,
+0x140131110,ported,f4_formats::plugin::Items::next,
 0x140131260,dropped,,nothing in the executable refers to it
 0x1401312a0,todo,,
 0x140131310,todo,,
@@ -1637,11 +1637,11 @@ address,status,rust_path,note
 0x1401314a0,todo,,
 0x1401315a0,dropped,,nothing in the executable refers to it
 0x1401315f0,dropped,,nothing in the executable refers to it
-0x1401316e0,todo,,
-0x140131730,todo,,
-0x1401317f0,todo,,
-0x140131a50,todo,,
-0x140131a60,todo,,
+0x1401316e0,ported,f4_formats::plugin::Fields::next,
+0x140131730,ported,f4_formats::plugin::Fields::next,
+0x1401317f0,ported,f4_formats::plugin::Record::data,
+0x140131a50,ported,f4_formats::plugin::Record::data,
+0x140131a60,ported,f4_formats::plugin::Record::data,
 0x140131ae0,dropped,,nothing in the executable refers to it
 0x140131b30,todo,,
 0x140131be0,dropped,,nothing in the executable refers to it
@@ -1670,10 +1670,10 @@ address,status,rust_path,note
 0x1401323a0,dropped,,nothing in the executable refers to it
 0x1401323b0,dropped,,nothing in the executable refers to it
 0x140132430,todo,,
-0x140132490,todo,,
-0x140132500,todo,,
-0x140132740,todo,,
-0x140132830,todo,,
+0x140132490,ported,f4_formats::plugin::Record::data,
+0x140132500,ported,f4_formats::plugin::Record::data,
+0x140132740,ported,f4_formats::plugin::Items::next,
+0x140132830,ported,f4_formats::plugin::Fields::next,
 0x140132930,todo,,
 0x140132b60,todo,,
 0x140132e00,todo,,

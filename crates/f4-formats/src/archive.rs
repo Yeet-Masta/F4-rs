@@ -15,7 +15,7 @@ use flate2::read::ZlibDecoder;
 pub use self::path::PathHash;
 use crate::{
     Error, Result,
-    reader::{Reader, windows_text},
+    reader::{Reader, text},
 };
 
 /// Size of the header at the start of an archive.
@@ -89,7 +89,7 @@ impl Archive {
         let read_entry = match header.bytes(4)? {
             b"GNRL" => read_file_entry,
             b"DX10" => read_texture_entry,
-            kind => return Err(header.invalid(format!("no such kind of archive: {}", windows_text(kind)))),
+            kind => return Err(header.invalid(format!("no such kind of archive: {}", text(kind)))),
         };
         let count: u32 = header.read()?;
         let names_offset: u64 = header.read()?;
@@ -105,7 +105,7 @@ impl Archive {
             let mut names = Reader::new(&names);
             for entry in &mut entries {
                 let length: u16 = names.read()?;
-                let path = windows_text(names.bytes(length.into())?);
+                let path = text(names.bytes(length.into())?);
                 if !path.is_ascii() {
                     // The program that made the archive hashed such names wrongly.
                     entry.hash = PathHash::new(&path);

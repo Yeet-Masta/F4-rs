@@ -6,7 +6,9 @@
 #![forbid(unsafe_code)]
 
 pub mod archive;
+pub mod plugin;
 pub mod reader;
+pub mod strings;
 
 mod error;
 

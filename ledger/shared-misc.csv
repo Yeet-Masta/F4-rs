@@ -1850,7 +1850,7 @@ address,status,rust_path,note
 0x1401b5cf0,dropped,,nothing in the executable refers to it
 0x1401b5d10,dropped,,nothing in the executable refers to it
 0x1401b5d40,dropped,,nothing in the executable refers to it
-0x1401b5db0,todo,,
+0x1401b5db0,ported,f4_formats::strings::StringTable::read,
 0x1401b6270,todo,,
 0x1401b6350,todo,,
 0x1401b6420,todo,,
@@ -1880,7 +1880,7 @@ address,status,rust_path,note
 0x1401b6f00,todo,,
 0x1401b6fa0,todo,,
 0x1401b7040,todo,,
-0x1401b70e0,todo,,
+0x1401b70e0,ported,f4_formats::strings::StringTable::get,
 0x1401b7140,todo,,
 0x1401b71a0,todo,,
 0x1401b7200,todo,,
@@ -1894,8 +1894,8 @@ address,status,rust_path,note
 0x1401b7760,todo,,
 0x1401b7880,todo,,
 0x1401b7940,todo,,
-0x1401b79d0,todo,,
-0x1401b7e70,todo,,
+0x1401b79d0,ported,f4_formats::strings::StringTable::get,
+0x1401b7e70,ported,f4_formats::strings::StringTable::get,
 0x1401b81a0,todo,,
 0x1401b82f0,todo,,
 0x1401b8440,todo,,

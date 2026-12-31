@@ -83,6 +83,14 @@ impl<'a> Reader<'a> {
         Ok(bytes)
     }
 
+    /// Reads the bytes up to the next zero byte, and that byte, which is not part of the result.
+    pub fn until_zero(&mut self) -> Result<&'a [u8]> {
+        let length = self.data[self.position..].iter().position(|&byte| byte == 0);
+        let bytes = self.bytes(length.ok_or_else(|| self.invalid("text without an end"))?)?;
+        self.position += 1;
+        Ok(bytes)
+    }
+
     fn array<const N: usize>(&mut self) -> Result<[u8; N]> {
         let mut array = [0; N];
         array.copy_from_slice(self.bytes(N)?);
@@ -103,14 +111,18 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// Text in the encoding of western Windows, which the game's own files are in.
-pub fn windows_text(bytes: &[u8]) -> Cow<'_, str> {
-    WINDOWS_1252.decode_without_bom_handling(bytes).0
+/// The text in `bytes`, up to the first zero byte.
+///
+/// The game's English text and file names are in the encoding of western Windows, all other languages in
+/// UTF-8. Nothing in a file says which, but no text of the first kind is valid in the second.
+pub fn text(bytes: &[u8]) -> Cow<'_, str> {
+    let bytes = bytes.split(|&byte| byte == 0).next().unwrap_or_default();
+    str::from_utf8(bytes).map_or_else(|_| WINDOWS_1252.decode_without_bom_handling(bytes).0, Cow::Borrowed)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Reader, windows_text};
+    use super::{Reader, text};
     use crate::Error;
 
     #[test]
@@ -133,7 +145,17 @@ mod tests {
     }
 
     #[test]
-    fn text_is_western() {
-        assert_eq!(windows_text(b"Mar\xeda"), "María");
+    fn text_is_western_or_utf_8() {
+        assert_eq!(text(b"Mar\xeda\0rest"), "María");
+        assert_eq!(text("Шлем".as_bytes()), "Шлем");
+        assert_eq!(text(b""), "");
+    }
+
+    #[test]
+    fn reads_until_zero() {
+        let mut reader = Reader::new(b"ab\0c");
+        assert_eq!(reader.until_zero().unwrap(), b"ab");
+        assert_eq!(reader.position(), 3);
+        assert!(reader.until_zero().is_err());
     }
 }
