@@ -7,9 +7,9 @@ use wgpu::*;
 use crate::{
     FrameBuffer, View,
     frame::linear,
-    geometry_pass::{DEPTH_FORMAT, Targets, new_target},
+    geometry_pass::{Targets, new_target, use_world_depths},
     resources::{Constants, Resources, group},
-    screen_pass::ScreenPass,
+    screen_pass::{Area, ScreenPass, begin},
     shader::{Error, Result},
 };
 
@@ -30,11 +30,40 @@ pub struct Sun {
     pub fog_power: f32,
 }
 
+/// A light that shines from one point in all directions.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lamp {
+    /// Where it is in the world.
+    pub position: Vec3,
+    /// How far its light goes.
+    pub radius: f32,
+    /// Its color, as screens show it.
+    pub color: Vec3,
+    /// How strong it is.
+    pub strength: f32,
+    /// How visible it is from the distance of the camera, from 0 to 1.
+    pub fade: f32,
+    /// How its light gets weaker: at a distance, from 0 to 1 at the radius, what is gone is the first number, and the second
+    /// times the distance to the power of the third.
+    pub falloff: [f32; 3],
+}
+
 /// Light that comes from all sides, with colors as screens show them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Ambient {
     /// The colors of the two sides along the x, y and z axes.
     pub sides: [[Vec3; 2]; 3],
+}
+
+/// All light in a scene.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Lights {
+    /// What shines on everything.
+    pub sun: Sun,
+    /// What comes from all sides.
+    pub ambient: Ambient,
+    /// What shines nearby.
+    pub lamps: Vec<Lamp>,
 }
 
 impl Ambient {
@@ -48,20 +77,39 @@ impl Ambient {
 
 /// The constants of a shader for the sun without shadows. The image has this many pixels.
 pub fn sun(shader: &Shader, size: [u32; 2], view: &View, sun: &Sun, ambient: &Ambient) -> Vec<f32> {
-    const PIXEL: usize = 0;
     const DIRECTION: usize = 1;
     const COLOR: usize = 2;
     const AMBIENT: usize = 6;
-    const RESOLUTION: usize = 15;
     let mut constants = Constants::new(shader, group::GEOMETRY);
-    constants.set(PIXEL, &size.map(|size| 1.0 / size as f32));
+    set_image(&mut constants, size);
     constants.set(DIRECTION, &(view.view * -sun.direction.extend(0.0)).to_array());
     let color = linear(sun.color) * sun.strength * sun.image_strength;
     constants.set(COLOR, &color.extend(0.0).to_array());
     constants.set_matrix(AMBIENT, ambient.matrix() * view.view.transpose());
+    constants.values
+}
+
+/// The constants of a shader for a lamp without shadows. The image has this many pixels.
+pub fn lamp(shader: &Shader, size: [u32; 2], view: &View, lamp: &Lamp) -> Vec<f32> {
+    const PLACE: usize = 1;
+    const COLOR: usize = 2;
+    const FALLOFF: usize = 3;
+    let mut constants = Constants::new(shader, group::GEOMETRY);
+    set_image(&mut constants, size);
+    let place = view.view.transform_vector3(lamp.position - view.position);
+    constants.set(PLACE, &place.extend(lamp.radius).to_array());
+    constants.set(COLOR, &(linear(lamp.color) * lamp.fade * lamp.strength).extend(0.0).to_array());
+    constants.set(FALLOFF, &lamp.falloff);
+    constants.values
+}
+
+/// What all shaders for light know about the image.
+fn set_image(constants: &mut Constants<'_>, size: [u32; 2]) {
+    const PIXEL: usize = 0;
+    const RESOLUTION: usize = 15;
+    constants.set(PIXEL, &size.map(|size| 1.0 / size as f32));
     // The game can draw into a part of the image only, when it is slow.
     constants.set(RESOLUTION, &[1.0, 1.0, 0.0, 0.0]);
-    constants.values
 }
 
 /// The constants of a shader that puts all images together.
@@ -99,13 +147,15 @@ impl LightTargets {
     }
 }
 
-/// Lights what the geometry pass has drawn: by the sun without shadows, and from all sides.
+/// Lights what the geometry pass has drawn: by the sun and lamps without shadows, and from all sides.
 pub struct LightPass<'a> {
     device: Device,
     frame: FrameBuffer,
     sun_shader: &'a Shader<'a>,
+    lamp_shader: &'a Shader<'a>,
     composite_shader: &'a Shader<'a>,
     sun: ScreenPass,
+    lamp: ScreenPass,
     composite: ScreenPass,
     /// Reads a pixel as it is.
     point: Sampler,
@@ -122,15 +172,19 @@ impl<'a> LightPass<'a> {
     ) -> Result<Self> {
         /// The whole screen, a light with a direction, and light from all sides with it.
         const SUN: u32 = 0x201 | 1 << 17;
+        const LAMP: u32 = 4;
         /// The whole image at once, with reflections of what is around, without decals.
         const COMPOSITE: u32 = 0x8 | 0x20 | 0x40;
         let find = |group: &'a ShaderGroup<'a>, number| {
             let found = group.pixel.iter().find(|shader| shader.number == number);
             found.ok_or_else(|| Error::Unsupported(format!("a package without the shader {number:#x}")))
         };
-        let (sun_shader, composite_shader) = (find(lights, SUN)?, find(composites, COMPOSITE)?);
-        let sun = ScreenPass::new(device, sun_shader, &[LIGHT_FORMAT; 2], light_slot::DEPTH, Some(DEPTH_FORMAT))?;
-        let composite = ScreenPass::new(device, composite_shader, &[LIGHT_FORMAT], composite_slot::DEPTH, None)?;
+        let [sun_shader, lamp_shader] = [find(lights, SUN)?, find(lights, LAMP)?];
+        let composite_shader = find(composites, COMPOSITE)?;
+        let light = |shader, area| ScreenPass::new(device, shader, &[LIGHT_FORMAT; 2], light_slot::DEPTH, area);
+        let (sun, lamp) = (light(sun_shader, Area::Things)?, light(lamp_shader, Area::Cube)?);
+        let composite =
+            ScreenPass::new(device, composite_shader, &[LIGHT_FORMAT], composite_slot::DEPTH, Area::Screen)?;
         let point = device.create_sampler(&SamplerDescriptor::default());
         let nothing = device.create_texture(&TextureDescriptor {
             label: None,
@@ -149,7 +203,18 @@ impl<'a> LightPass<'a> {
             ..TextureViewDescriptor::default()
         });
         let (device, frame) = (device.clone(), frame.clone());
-        Ok(Self { device, frame, sun_shader, composite_shader, sun, composite, point, no_reflections })
+        Ok(Self {
+            device,
+            frame,
+            sun_shader,
+            lamp_shader,
+            composite_shader,
+            sun,
+            lamp,
+            composite,
+            point,
+            no_reflections,
+        })
     }
 
     /// Draws the light and then the finished image.
@@ -159,9 +224,9 @@ impl<'a> LightPass<'a> {
         drawn: &Targets,
         lit: &LightTargets,
         view: &View,
-        sun: &Sun,
-        ambient: &Ambient,
+        lights: &Lights,
     ) -> Result<()> {
+        let Lights { sun, ambient, lamps } = lights;
         let size = [lit.image.width(), lit.image.height()];
         let [color, normal, surroundings, material, own_light, _] = drawn.images.each_ref().map(view_of);
         let [light, reflection, image] = [&lit.light, &lit.reflection, &lit.image].map(view_of);
@@ -179,8 +244,17 @@ impl<'a> LightPass<'a> {
         ];
         let constants = [Vec::new(), Vec::new(), self::sun(self.sun_shader, size, view, sun, ambient)];
         let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
-        let targets = [&light, &reflection];
-        self.sun.draw(&self.device, commands, &targets, Some(&view_of(&drawn.depth)), &resources)?;
+        let mut pass = begin(commands, &[&light, &reflection], Some(&view_of(&drawn.depth)));
+        use_world_depths(&mut pass, drawn.depth.size());
+        self.sun.draw(&self.device, &mut pass, None, &resources)?;
+        for lamp in lamps {
+            let constants = [Vec::new(), Vec::new(), self::lamp(self.lamp_shader, size, view, lamp)];
+            let place =
+                Mat4::from_translation(lamp.position - view.position) * Mat4::from_scale(Vec3::splat(lamp.radius));
+            let resources = Resources { constants, ..resources };
+            self.lamp.draw(&self.device, &mut pass, Some(view.projection * view.view * place), &resources)?;
+        }
+        drop(pass);
 
         let textures = [
             (composite_slot::COLOR, &color),
@@ -195,7 +269,7 @@ impl<'a> LightPass<'a> {
         ];
         let constants = [Vec::new(), Vec::new(), composite(self.composite_shader, size, view, sun)];
         let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
-        self.composite.draw(&self.device, commands, &[&image], None, &resources)
+        self.composite.draw(&self.device, &mut begin(commands, &[&image], None), None, &resources)
     }
 }
 

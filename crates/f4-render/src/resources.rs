@@ -114,6 +114,6 @@ pub fn buffer(device: &Device, contents: &[u8], usage: BufferUsages) -> Buffer {
     device.create_buffer_init(&BufferInitDescriptor { label: None, contents, usage })
 }
 
-fn bytes(numbers: &[f32]) -> Vec<u8> {
+pub fn bytes(numbers: &[f32]) -> Vec<u8> {
     numbers.iter().flat_map(|number| number.to_ne_bytes()).collect()
 }

@@ -25,8 +25,8 @@ use f4_oracle::data::{check_archived, path_of};
 use f4_render::{
     Features, Frame, FrameBuffer, View,
     frame::{Fog, HairShine},
-    geometry_pass::{GeometryPass, Material, Mesh, Shape, Slot, Targets, Technique},
-    light::{Ambient, LightPass, LightTargets, Sun},
+    geometry_pass::{GeometryPass, Material, Mesh, Object, Shape, Slot, Targets, Technique},
+    light::{Ambient, Lamp, LightPass, LightTargets, Lights, Sun},
     surface::Look,
     texture::upload,
 };
@@ -333,6 +333,83 @@ fn technique_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface
 }
 
 /// Every version of the pass that meshes need, with every layout of vertices that they have there.
+/// Prepares a mesh with one color and a flat surface.
+fn prepare<'a>(
+    device: &Device,
+    queue: &Queue,
+    pass: &mut GeometryPass<'_>,
+    mesh: &'a Mesh,
+    look: &Look,
+    place: &Transform,
+) -> Object<'a> {
+    let color = texture(device, queue, [OTHER_COLOR; 4], true);
+    let normals = texture(device, queue, [[128, 128, 255]; 4], false);
+    let gloss = texture(device, queue, [[255; 3]; 4], false);
+    let textures = [(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)];
+    let material = Material {
+        technique: Technique::TEXTURE | Technique::NORMALS | Technique::TANGENTS,
+        look,
+        textures: &textures,
+        tiling: Tiling { u: false, v: false },
+        two_sided: false,
+    };
+    pass.prepare(mesh, &material, [place, place]).unwrap()
+}
+
+/// How much of a lamp's light gets to a place with this normal.
+fn reach(lamp: &Lamp, place: Vec3, normal: Vec3) -> f32 {
+    let to_lamp = lamp.position - place;
+    let left = 1.0 - (to_lamp.length() / lamp.radius).powi(2);
+    left.max(0.0).powf(2.2) * to_lamp.normalize().dot(normal).max(0.0)
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn lamps_light_all_in_their_reach() {
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &frame);
+    let light_pass = LightPass::new(&device, &groups[LIGHT], &groups[COMPOSITE], &frame).unwrap();
+    let look = Look { smoothness: 1.0, ..Look::new(Features::empty(), &Surface::read(b"{}").unwrap()) };
+    let night =
+        Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
+
+    // From all sides, as each side of the cube around a lamp is something else.
+    for turn in [[0.1, -0.2, 0.5, 0.8], [0.7, 0.3, -0.2, 0.4], [-0.5, 0.6, 0.4, -0.3], [-0.2, -0.8, 0.3, 0.1]] {
+        let rotation = Mat3::from_quat(Quat::from_array(turn).normalize());
+        let [forward, up, right] = [rotation.x_axis, rotation.y_axis, rotation.z_axis];
+        let camera = Transform { rotation, translation: Vec3::new(500.0, -800.0, 300.0), scale: 1.0 };
+        let view = view_from(&camera);
+        frame.set(&queue, &frame_of(view));
+        let place = Transform { translation: camera.translation + forward * 100.0, ..Transform::IDENTITY };
+        let mesh = Mesh::new(&device, &square(Vec3::ZERO, right * 60.0, up * 60.0, -forward));
+        let object = prepare(&device, &queue, &mut pass, &mesh, &look, &place);
+
+        // The second has the camera inside, and reaches further than what one can see.
+        for radius in [40.0, 3000.0] {
+            let position = place.translation - forward * 20.0;
+            let falloff = [0.0, 1.0, 2.0];
+            let lamp = Lamp { position, radius, color: Vec3::ONE, strength: 1.0, fade: 1.0, falloff };
+            let lights = Lights { sun: night, ambient: Ambient::default(), lamps: vec![lamp] };
+            let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+            let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
+            let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+            pass.draw(&mut commands, &targets, std::slice::from_ref(&object));
+            light_pass.draw(&mut commands, &targets, &lit, &view, &lights).unwrap();
+            let [light] = pixels(&device, &queue, commands, [&lit.light]);
+            for (number, &pixel) in light.iter().enumerate() {
+                let [x, y] = [number % SIZE, number / SIZE]
+                    .map(|place| (place as f32 + 0.5 - SIZE as f32 / 2.0) * 100.0 / SIZE as f32);
+                let expected = reach(&lamp, place.translation + right * x - up * y, -forward) / 3.0;
+                let ours = from_small(pixel);
+                assert!(ours.abs_diff_eq(Vec3::splat(expected), 0.01), "{ours} and {expected} at {x}, {y}");
+            }
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs the game's files, and llvmpipe"]
 fn light_falls_as_computed() {
@@ -361,18 +438,7 @@ fn light_falls_as_computed() {
         smoothness: 1.0,
         ..Look::new(Features::SPECULAR, &Surface::read(b"{}").unwrap())
     };
-    let color = texture(&device, &queue, [OTHER_COLOR; 4], true);
-    let normals = texture(&device, &queue, [[128, 128, 255]; 4], false);
-    let gloss = texture(&device, &queue, [[255; 3]; 4], false);
-    let textures = [(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)];
-    let material = Material {
-        technique: Technique::TEXTURE | Technique::NORMALS | Technique::TANGENTS,
-        look: &look,
-        textures: &textures,
-        tiling: Tiling { u: false, v: false },
-        two_sided: false,
-    };
-    let object = pass.prepare(&mesh, &material, [&place, &place]).unwrap();
+    let object = prepare(&device, &queue, &mut pass, &mesh, &look, &place);
 
     let ambient = Ambient {
         sides: [
@@ -386,6 +452,20 @@ fn light_falls_as_computed() {
     let sides = ambient.sides.iter().zip(normal.to_array());
     let from_all_sides = sides.fold(mean, |sum, ([start, end], along)| sum + (end - start) * 0.5 * along).powf(2.2);
 
+    // Above the middle of the square, and one that does not reach it.
+    let lamp = Lamp {
+        position: place.translation + normal * 20.0,
+        radius: 40.0,
+        color: Vec3::new(0.2, 0.5, 0.9),
+        strength: 2.0,
+        fade: 0.75,
+        falloff: [0.0, 1.0, 2.0],
+    };
+    let far_lamp = Lamp { position: place.translation + normal * 45.0, ..lamp };
+    // The pixel is half of its size away from the middle.
+    let pixel = place.translation + (right - up) * (50.0 / SIZE as f32);
+    let from_lamp = lamp.color.powf(2.2) * lamp.strength * lamp.fade * reach(&lamp, pixel, normal);
+
     // From the side of the camera, from behind the square, and from where one would see it if this was a mirror.
     let mirrored = forward - normal * normal.dot(forward) * 2.0;
     for (direction, is_bright) in [(forward + right * 0.5, false), (right * 0.2 - forward, false), (-mirrored, true)] {
@@ -397,11 +477,12 @@ fn light_falls_as_computed() {
             glare: 1.0,
             fog_power: 1.0,
         };
+        let lights = Lights { sun, ambient, lamps: vec![lamp, far_lamp] };
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         pass.draw(&mut commands, &targets, std::slice::from_ref(&object));
-        light_pass.draw(&mut commands, &targets, &lit, &view, &sun, &ambient).unwrap();
+        light_pass.draw(&mut commands, &targets, &lit, &view, &lights).unwrap();
         let images = [&lit.light, &lit.reflection, &lit.image];
         let images = pixels(&device, &queue, commands, images)
             .map(|pixels| pixels.into_iter().map(from_small).collect::<Vec<_>>());
@@ -412,12 +493,12 @@ fn light_falls_as_computed() {
         let cosine = normal.dot(-sun.direction).max(0.0);
         let from_sun = sun.color.powf(2.2) * sun.strength * sun.image_strength * cosine;
         let middle = SIZE * SIZE / 2 + SIZE / 2;
-        let expected = (from_sun + from_all_sides) / 3.0;
+        let expected = (from_sun + from_lamp + from_all_sides) / 3.0;
         assert!(is_close(light[middle], expected), "{} and {expected}", light[middle]);
         assert_eq!(reflection[middle].min_element() > 1.0, is_bright, "{}", reflection[middle]);
 
         let color = Vec3::from(OTHER_COLOR.map(from_srgb));
-        let expected = color * (from_sun + from_all_sides) + look.emissive.powf(2.2) + reflection[middle];
+        let expected = color * (from_sun + from_lamp + from_all_sides) + look.emissive.powf(2.2) + reflection[middle];
         assert!(is_close(image[middle], expected), "{} and {expected}", image[middle]);
         // Where there is nothing.
         assert_eq!([light[0], reflection[0]], [Vec3::ZERO; 2]);

@@ -45,6 +45,12 @@ impl Targets {
     }
 }
 
+/// Sets that what is drawn has the depths of the world. The rest from 0 to 0.01 is for what the player sees of themselves,
+/// which is in front of everything. Later passes tell the two apart by this.
+pub(crate) fn use_world_depths(pass: &mut RenderPass<'_>, size: Extent3d) {
+    pass.set_viewport(0.0, 0.0, size.width as f32, size.height as f32, 0.01, 1.0);
+}
+
 /// An image that is drawn into, and read by later passes.
 pub(crate) fn new_target(device: &Device, width: u32, height: u32, format: TextureFormat) -> Texture {
     device.create_texture(&TextureDescriptor {
@@ -209,6 +215,7 @@ impl<'a> GeometryPass<'a> {
             }),
             ..RenderPassDescriptor::default()
         });
+        use_world_depths(&mut pass, targets.depth.size());
         for Object { pipeline, groups, mesh } in objects {
             pass.set_pipeline(pipeline);
             for (number, group) in groups.iter().enumerate() {
