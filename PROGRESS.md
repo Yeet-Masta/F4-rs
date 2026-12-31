@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 125 of about 133 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 126 of about 133 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then land, navigation and the objects in cells.
+**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then navigation and the objects in cells.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -142,6 +142,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   Of 31 planted errors, eight were missed at first; all are caught now. Real packages showed that a procedure can have fewer inputs than it needs, and the new cases showed two mistakes in what an unfinished list of inputs means.
 - `CELL`, with light, heights, owners, regions, water that flows, and the lists of visible and combined objects. The game's own `Load` agrees for 86,639 real and changed cells: all real ones, and three changes for each eighth. It also agrees for 40 made-up ones. All real ones load with nothing unread, and each is in its world at its place.
   Of 32 planted errors, three were missed at first. Two are caught now, and the third was a line that did nothing, which is gone.
+- `LAND`, with heights, normals, colors and layers of ground. The game's own `Load` agrees for 60,143 real and changed records and for nine made-up ones, except for heights that are no numbers, which the test leaves out. All real ones load with nothing unread. All 18 planted errors are caught.
 
 ## Not tested
 
@@ -158,6 +159,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Fields of cells for things that real cells do not have, such as locks or teleport doors: the original reads all extra fields of placed objects for cells too. They come with those objects. The port reports them until then.
 - The setting `bAllowPluginPreCalcDataWipe`. The port does what the game does with it on, which is the default. If it is off, plugins that are not masters cannot change what the editor found out about visibility.
 - The original loads squares of land when somebody gets near. The port loads all at the start, without the objects in them.
+- What the original does with land whose ground is missing or that has too many layers (`AdjustTextureArrays`). No real land has too many. Whether ground is missing needs all forms.
+- The shapes for collisions in land (`MPCD`) are kept as bytes, for the physics engine.
 - What the game does with quests after it has read them, for example finding the forms that aliases name (`InitItemImpl`, `InitItem` of the aliases). The test looks at how an alias is chosen, but the reference of
   a forced one (`ALFR`) is not compared, because the game looks for it at once and the test has none.
 - Journal texts of quests against the game, which only keeps where they are. The four letters of events are compared as they are in the record: the game turns them into places in lists of events, which the port does not have yet.

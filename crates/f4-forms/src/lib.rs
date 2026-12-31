@@ -31,6 +31,7 @@ pub mod image;
 pub mod impact;
 pub mod item;
 pub mod keyword;
+pub mod land;
 pub mod landscape;
 pub mod leveled;
 pub mod light;

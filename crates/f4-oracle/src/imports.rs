@@ -64,6 +64,7 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "sqrtf" => sqrtf as *const c_void,
         "fmodf" => fmodf as *const c_void,
         "floorf" => floorf as *const c_void,
+        "modff" => modff as *const c_void,
         "ceilf" => ceilf as *const c_void,
         "_isnan" => is_nan as *const c_void,
         "_finite" => is_finite as *const c_void,
@@ -440,4 +441,10 @@ from_std! {
     fmodf(x, y) = x % y;
     floorf(x) = x.floor();
     ceilf(x) = x.ceil();
+}
+
+unsafe extern "win64" fn modff(value: f32, whole: *mut f32) -> f32 {
+    // SAFETY: the game says where it wants the whole number.
+    unsafe { whole.write(value.trunc()) };
+    value.fract()
 }
