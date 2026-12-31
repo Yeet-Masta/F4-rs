@@ -54,6 +54,7 @@ fn same(ours: [f32; 4], original: [f32; 4]) -> bool {
 
 proptest! {
     #[test]
+    #[ignore = "needs the game's executable"]
     fn light_becomes_colors(finish in finish()) {
         const MANAGER: usize = 0x1467_220e8;
         const RATIOS: usize = 0x1438_50cb8;
@@ -80,6 +81,7 @@ proptest! {
     }
 
     #[test]
+    #[ignore = "needs the game's executable"]
     fn bright_light_spreads(finish in finish(), size in [1_u32..2000, 1_u32..2000]) {
         const RADIUS: usize = 0x1467_32e50;
         const THRESHOLD_AND_SCALE: usize = 0x1438_ca588;
@@ -120,6 +122,7 @@ proptest! {
 }
 
 #[test]
+#[ignore = "needs the game's executable"]
 fn images_get_smaller_in_the_same_way() {
     let game = game();
     for (side, address) in [(2, 0x1438_c9640), (4, 0x1438_c9680)] {
@@ -185,6 +188,7 @@ fn made(game: &mut Game, make_it: impl FnOnce(&Game)) -> Vec<[u8; 4]> {
 }
 
 #[test]
+#[ignore = "needs the game's executable"]
 fn colors_stay_without_a_table() {
     // SAFETY: the function has no arguments.
     let original = made(&mut game(), |game| unsafe { game.function::<unsafe extern "win64" fn()>(0x141d_37990)() });
@@ -218,6 +222,7 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(64))]
 
     #[test]
+    #[ignore = "needs the game's executable"]
     fn tables_become_cubes(
         colors in proptest::collection::vec(any::<u8>(), 256 * 16 * 3),
         [width, height] in prop_oneof![Just([256, 16]), Just([16, 256]), Just([128, 32])],
