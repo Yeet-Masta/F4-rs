@@ -1254,7 +1254,7 @@ address,status,rust_path,note
 0x140123da0,dropped,,nothing in the executable refers to it
 0x140123e00,dropped,,nothing in the executable refers to it
 0x140123f00,dropped,,nothing in the executable refers to it
-0x140123f30,todo,,
+0x140123f30,ported,f4_forms::story::StoryBranch,
 0x140123fa0,dropped,,nothing in the executable refers to it
 0x140123fe0,dropped,,nothing in the executable refers to it
 0x140124060,dropped,,nothing in the executable refers to it

@@ -5,6 +5,7 @@
 pub mod acoustics;
 pub mod activator;
 pub mod actor_value;
+pub mod body;
 pub mod camera;
 pub mod class;
 pub mod color;
@@ -22,6 +23,7 @@ pub mod form;
 pub mod furnishing;
 pub mod global;
 pub mod head;
+pub mod idle;
 pub mod image;
 pub mod impact;
 pub mod item;
@@ -53,9 +55,11 @@ pub mod shader;
 pub mod sky;
 pub mod sound;
 pub mod store;
+pub mod story;
 pub mod template;
 pub mod transform;
 pub mod voice;
+pub mod water;
 pub mod zone;
 
 pub use form::{Any, Form, FormId, FormType, Link};

@@ -140,22 +140,38 @@ impl Game {
     /// Links stay as they are in the record, because only a later step looks for the forms. Text counts as not
     /// translated.
     pub fn load_form(&self, tag: Tag, version: u16, data: &[u8]) -> GameForm {
-        const TYPE_OF_TAG: usize = 0x1_4015_37f0;
-        const CREATE_FORM: usize = 0x1_4011_9e10;
-        // SAFETY: the signatures are those of the original.
-        let form = unsafe {
-            let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
-            let create = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM);
-            // New people get some actor values.
-            let form = self.without_numbers(|| self.with_actor_values(|| create(kind)));
-            assert!(!form.is_null(), "the game cannot make a form {tag}");
-            *form.byte_add(FLAGS).cast::<u32>() |= IS_TEMPORARY;
-            GameForm { address: form as usize }
-        };
+        let form = self.create_form(tag).unwrap_or_else(|| panic!("the game cannot make a form {tag}"));
+        // SAFETY: all forms have their flags there.
+        unsafe { *form.pointer().byte_add(FLAGS).cast::<u32>() |= IS_TEMPORARY };
         // The game keeps some things in lists by the number of the form.
         static NEXT: AtomicU32 = AtomicU32::new(0x800);
         self.read_form(&form, tag, NEXT.fetch_add(1, Ordering::Relaxed), version, data);
         form
+    }
+
+    /// Makes an empty form of the type with this tag, or nothing if the game has no such type.
+    pub fn create_form(&self, tag: Tag) -> Option<GameForm> {
+        const TYPE_OF_TAG: usize = 0x1_4015_37f0;
+        const CREATE_FORM: usize = 0x1_4011_9e10;
+        /// The constructor of `BGSDefaultObjectManager`.
+        const DEFAULT_OBJECTS: usize = 0x1_404a_8e80;
+        const DEFAULT_OBJECTS_SIZE: usize = 0xe00;
+        // SAFETY: the signatures are those of the original.
+        unsafe {
+            let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
+            if tag == Tag(*b"DOBJ") {
+                // The game only ever makes one, in another way.
+                let form: &mut [u64; DEFAULT_OBJECTS_SIZE / 8] = Box::leak(Box::new([0; _]));
+                let address = form.as_mut_ptr().addr();
+                let create = self.function::<unsafe extern "win64" fn(usize) -> usize>(DEFAULT_OBJECTS);
+                self.without_numbers(|| create(address));
+                return Some(GameForm { address });
+            }
+            let create = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM);
+            // New people get some actor values.
+            let form = self.without_numbers(|| self.with_actor_values(|| create(kind)));
+            (!form.is_null()).then_some(GameForm { address: form as usize })
+        }
     }
 
     /// Lets the game read another record for the same form, as if a later plugin had it.

@@ -423,7 +423,8 @@ impl Default for Light {
             color: [0; 4],
             flags: 0,
             falloff_exponent: 0.0,
-            field_of_view: 90.0,
+            // The original sets this to 90 at first, but to 0 before it reads a record.
+            field_of_view: 0.0,
             near_distance: 0.001,
             flicker_rate: 0.0,
             flicker_strength: 0.0,

@@ -80,7 +80,7 @@ address,status,rust_path,note
 0x1407f10a0,todo,,
 0x1407f1170,todo,,
 0x1407f12a0,todo,,
-0x1407f13a0,todo,,
+0x1407f13a0,ported,f4_forms::story::StoryBranch,
 0x1407f13b0,todo,,
 0x1407f13e0,todo,,
 0x1407f1400,todo,,
@@ -98,14 +98,14 @@ address,status,rust_path,note
 0x1407f17a0,dropped,,nothing in the executable refers to it
 0x1407f17e0,dropped,,nothing in the executable refers to it
 0x1407f1810,dropped,,nothing in the executable refers to it
-0x1407f1890,todo,,
-0x1407f18c0,todo,,
-0x1407f18d0,todo,,
+0x1407f1890,ported,f4_forms::story::StoryEvent,
+0x1407f18c0,ported,f4_forms::story::StoryEvent,
+0x1407f18d0,ported,f4_forms::story::StoryEvent,
 0x1407f1950,todo,,
 0x1407f19d0,todo,,
 0x1407f1a00,dropped,,nothing in the executable refers to it
 0x1407f1a30,dropped,,nothing in the executable refers to it
-0x1407f1a70,todo,,
+0x1407f1a70,ported,f4_forms::story::StoryEvent,
 0x1407f1af0,dropped,,nothing in the executable refers to it
 0x1407f1b20,dropped,,nothing in the executable refers to it
 0x1407f1b50,dropped,,nothing in the executable refers to it
@@ -119,9 +119,9 @@ address,status,rust_path,note
 0x1407f1d50,todo,,
 0x1407f1d60,todo,,
 0x1407f1d70,dropped,,nothing in the executable refers to it
-0x1407f1d80,todo,,
-0x1407f1db0,todo,,
-0x1407f1e10,todo,,
+0x1407f1d80,ported,f4_forms::story::StoryNode,
+0x1407f1db0,ported,f4_forms::story::StoryNode,
+0x1407f1e10,ported,f4_forms::story::StoryNode,
 0x1407f20b0,todo,,
 0x1407f2240,dropped,,nothing in the executable refers to it
 0x1407f22d0,dropped,,nothing in the executable refers to it
@@ -180,8 +180,8 @@ address,status,rust_path,note
 0x1407f51b0,todo,,
 0x1407f52c0,todo,,
 0x1407f5440,todo,,
-0x1407f5460,todo,,
-0x1407f5550,todo,,
+0x1407f5460,ported,f4_forms::story::StoryQuests,
+0x1407f5550,ported,f4_forms::story::StoryQuests,
 0x1407f59a0,todo,,
 0x1407f5f80,todo,,
 0x1407f5fa0,todo,,
@@ -203,7 +203,7 @@ address,status,rust_path,note
 0x1407f6d80,dropped,,nothing in the executable refers to it
 0x1407f6e10,dropped,,nothing in the executable refers to it
 0x1407f7030,dropped,,nothing in the executable refers to it
-0x1407f7080,todo,,
+0x1407f7080,ported,f4_forms::story::StoryQuests,
 0x1407f7150,dropped,,nothing in the executable refers to it
 0x1407f7210,todo,,
 0x1407f72d0,todo,,

@@ -13,6 +13,7 @@ use crate::{
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
     activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
     actor_value::ActorValue,
+    body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
     class::Class,
     color::ColorForm,
@@ -27,6 +28,7 @@ use crate::{
     furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, PackIn, Static, StaticCollection},
     global::Global,
     head::HeadPart,
+    idle::Idle,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
     item::{Book, Holotape, Key, MiscItem},
@@ -34,7 +36,7 @@ use crate::{
     landscape::{Grass, GroundTexture, Tree},
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, Light, LightingTemplate},
-    list::{DefaultObject, FormList, Outfit, ReferenceGroup},
+    list::{DefaultObject, DefaultObjects, FormList, Outfit, ReferenceGroup},
     load_order::Plugin,
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     material::{CoverMaterial, MaterialSwap, TextureSet},
@@ -53,8 +55,10 @@ use crate::{
     shader::EffectShader,
     sky::Climate,
     sound::{PlacedSound, Sound, SoundCategory, SoundMapping, SoundOutput, SoundTags},
+    story::{StoryBranch, StoryEvent, StoryQuests},
     transform::Transform,
     voice::VoiceType,
+    water::Water,
     zone::EncounterZone,
 };
 
@@ -409,6 +413,20 @@ forms! {
     music_tracks: MusicTrack;
     /// Things that speak.
     talking_activators: TalkingActivator;
+    /// Nodes with other nodes, which decide which quests begin.
+    story_branches: StoryBranch;
+    /// The nodes for events.
+    story_events: StoryEvent;
+    /// Nodes with quests that can begin.
+    story_quests: StoryQuests;
+    /// Animations.
+    idles: Idle;
+    /// Kinds of water.
+    waters: Water;
+    /// The parts of bodies.
+    body_parts: BodyParts;
+    /// The forms that the game's own code needs, in one record.
+    default_object_lists: DefaultObjects;
     /// How sounds get to the loudspeakers.
     sound_outputs: SoundOutput;
     /// What can be heard.

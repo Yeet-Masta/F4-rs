@@ -187,6 +187,31 @@ impl Condition {
     }
 }
 
+/// A list of conditions of which only as many count as the record says there are.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct CountedConditions {
+    /// The conditions.
+    pub list: Conditions,
+    count: u32,
+}
+
+impl CountedConditions {
+    /// Takes what a field says, if it belongs to conditions.
+    pub fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"CITC" => {
+                self.count = field.number().unwrap_or(0);
+                self.list = Conditions::default();
+            }
+            b"CTDA" if self.list.0.len() < self.count as usize => self.list.read(field),
+            // This one does not count, and neither do its texts.
+            b"CTDA" => self.count = 0,
+            b"CIS1" | b"CIS2" if self.count > 0 => self.list.read(field),
+            _ => {}
+        }
+    }
+}
+
 impl Conditions {
     /// Takes what a field says, if it belongs to conditions.
     pub fn read(&mut self, field: &mut Field<'_>) {

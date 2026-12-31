@@ -1,5 +1,7 @@
 //! Lists of forms.
 
+use std::collections::BTreeMap;
+
 use f4_formats::plugin::Tag;
 
 use crate::{Any, FormType, Link, record::Field};
@@ -58,6 +60,36 @@ impl FormType for DefaultObject {
     fn read(&mut self, field: &mut Field<'_>) {
         if field.tag.0 == *b"DATA" {
             self.form = field.link();
+        }
+    }
+}
+
+/// The forms that the game's own code needs, all in one record.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DefaultObjects {
+    /// The forms. The four letters say what each one is for; the game ignores those that it does not know.
+    pub forms: BTreeMap<[u8; 4], Option<Link<Any>>>,
+}
+
+impl FormType for DefaultObjects {
+    const TAG: Tag = Tag(*b"DOBJ");
+
+    fn again(&self) -> Self {
+        self.clone()
+    }
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if field.tag.0 == *b"DNAM" {
+            while field.left() >= 8 {
+                let key = field.number().unwrap_or_default();
+                let form = field.link();
+                if key == [0; 4] {
+                    // For the original, the place then says what it is for.
+                    field.reject();
+                } else {
+                    self.forms.insert(key, form);
+                }
+            }
         }
     }
 }

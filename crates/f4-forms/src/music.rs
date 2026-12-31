@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, condition::Conditions, record::Field};
+use crate::{FormType, Link, condition::CountedConditions, record::Field};
 
 /// Music for places or situations.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,11 +47,9 @@ impl FormType for MusicType {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MusicTrack {
     /// When it can be played.
-    pub conditions: Conditions,
+    pub conditions: CountedConditions,
     /// What it is.
     pub kind: MusicTrackKind,
-    /// How many conditions there are. The original ignores all others.
-    condition_count: u32,
 }
 
 /// What a [`MusicTrack`] is.
@@ -121,14 +119,7 @@ impl FormType for MusicTrack {
             }
             // The original ignores what comes before the kind.
             (_, MusicTrackKind::None) => {}
-            (b"CITC", _) => {
-                self.condition_count = field.number().unwrap_or(0);
-                self.conditions = Conditions::default();
-            }
-            (b"CTDA", _) if self.conditions.0.len() < self.condition_count as usize => self.conditions.read(field),
-            // This one is ignored, and so are its texts.
-            (b"CTDA", _) => self.condition_count = 0,
-            (b"CIS1" | b"CIS2", _) if self.condition_count > 0 => self.conditions.read(field),
+            (b"CITC" | b"CTDA" | b"CIS1" | b"CIS2", _) => self.conditions.read(field),
             (b"ANAM", MusicTrackKind::File(track)) => track.file = Some(field.text()),
             (b"BNAM", MusicTrackKind::File(track)) => track.finale = Some(field.text()),
             (b"FNAM", MusicTrackKind::File(track)) => {

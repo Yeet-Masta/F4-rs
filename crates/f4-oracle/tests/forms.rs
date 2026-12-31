@@ -15,6 +15,7 @@ use f4_forms::{
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
     activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
     actor_value::ActorValue,
+    body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
     class::Class,
     color::ColorForm,
@@ -29,6 +30,7 @@ use f4_forms::{
     furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, PackIn, Static, StaticCollection},
     global::Global,
     head::HeadPart,
+    idle::Idle,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
     item::{Book, Holotape, Key, MiscItem},
@@ -36,7 +38,7 @@ use f4_forms::{
     landscape::{Grass, GroundTexture, Tree},
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, Light, LightingTemplate},
-    list::{DefaultObject, FormList, Outfit, ReferenceGroup},
+    list::{DefaultObject, DefaultObjects, FormList, Outfit, ReferenceGroup},
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
     material::{CoverMaterial, MaterialSwap, TextureSet},
@@ -55,8 +57,10 @@ use f4_forms::{
     sky::Climate,
     sound::{PlacedSound, Sound, SoundCategory, SoundMapping, SoundOutput, SoundTags},
     store::{Stored, Table},
+    story::{StoryBranch, StoryEvent, StoryQuests},
     transform::Transform,
     voice::VoiceType,
+    water::Water,
     zone::EncounterZone,
 };
 use f4_oracle::data;
@@ -133,6 +137,7 @@ fn check_all(forms: &Forms, last: &Last) {
         ($($type:ident)*) => { $(check::<$type>(forms, last);)* };
     }
     check! {
+        StoryBranch StoryEvent StoryQuests Idle Water BodyParts DefaultObjects
         Keyword Action AttractionRule LocationRefType Global FormList Outfit Relationship Transform
         VoiceType ActorValue Association Class CollisionLayer ColorForm Component DamageType
         EquipSlot Faction MaterialType MovementType AddonNode ArtObject Debris Explosion Hazard

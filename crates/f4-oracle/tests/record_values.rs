@@ -16,6 +16,7 @@ use f4_forms::{
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundEffect, SoundSnapshot},
     activator::{Activator, Flora, Furniture, MenuResult, RadioReceiver, TalkingActivator, Terminal},
     actor_value::ActorValue,
+    body::{BodyPart, BodyParts, Breaking, HitReaction},
     camera::{CameraPath, CameraShot, Zoom},
     class::{Class, Properties},
     color::{ColorForm, ColorLook},
@@ -32,6 +33,7 @@ use f4_forms::{
     furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, Placement, Static, StaticCollection},
     global::Global,
     head::HeadPart,
+    idle::Idle,
     image::{Focus, ImageLight, ImageModifier, ImageSpace, Keys},
     impact::Impact,
     item::{Book, ContainedItem, Content, Contents, Holotape, ItemSounds, Key, MiscItem, Teaches},
@@ -39,7 +41,7 @@ use f4_forms::{
     landscape::{Grass, GroundTexture, Tree},
     leveled::{Leveled, LeveledCharacter, LeveledItem, LeveledSpell},
     light::{AmbientLight, GodRays, LensFlare, Light, LightingTemplate},
-    list::{DefaultObject, FormList, Outfit},
+    list::{DefaultObject, DefaultObjects, FormList, Outfit},
     load_order::{Plugin, Slot},
     location::{Location, Place},
     magic::{Enchantment, Ingestible, Ingredient, Magic, MagicEffect, Spell},
@@ -60,9 +62,11 @@ use f4_forms::{
     shader::{EffectShader, Glow},
     sky::Climate,
     sound::{AutomaticSound, PlacedSound, Sound, SoundCategory, SoundKind, SoundMapping, SoundOutput, SoundTags},
+    story::{StoryBranch, StoryEvent, StoryNode, StoryQuests},
     template::{self, Modifications, Operation, Template},
     transform::Transform,
     voice::VoiceType,
+    water::Water,
     zone::EncounterZone,
 };
 use f4_oracle::{data, game::game, records::GameForm};
@@ -139,6 +143,7 @@ fn size_in_version(record: Tag, field: Tag, version: u16, size: usize) -> Option
         (b"SOUN", b"REPT") => Some(8 + has(113, 1)),
         (b"RACE", b"TTEC") => Some(size / 14 * (10 + has(0x6e, 4))),
         (b"STAT", b"DNAM") => Some(8 + has(107, 8)),
+        (b"BPTD", b"BPND") => Some(78 + has(95, 22) + has(100, 1)),
         (b"PROJ", b"DNAM") => Some(89 + has(64, 4)),
         (b"EFSH", b"DNAM") => Some(if version < 106 { 395 } else { 157 }),
         (b"EXPL", b"DATA") => Some(56 + has(70, 4) + has(91, 4) + has(97, 4) + has(112, 20)),
@@ -158,13 +163,7 @@ fn compare<T: FormType>(
 ) {
     let text: Vec<_> = text.iter().map(|&&tag| Tag(tag)).chain([Tag(*b"EDID")]).collect();
     let load = |version, data: &[u8]| game().load_form(T::TAG, version, data);
-    // The original refuses to read a lens without a number of pictures.
-    // Neither does it take an echo without its numbers.
-    let least = match &T::TAG.0 {
-        b"LENS" => field(Tag(*b"LFSP"), &[0; 4]),
-        b"REVB" => field(Tag(*b"DATA"), &[0; 14]),
-        _ => Vec::new(),
-    };
+    let least = least(T::TAG);
     let mut old = (read::<T>(131, &least, None), load(131, &least));
     if can_be_short {
         same(&old.0, &old.1);
@@ -201,7 +200,8 @@ fn compare<T: FormType>(
         b"AMMO" => 62,
         b"MGEF" => 0x4e,
         b"NPC_" => 0x47,
-        b"RACE" => 0x4e,
+        b"RACE" | b"BPTD" => 0x4e,
+        b"WATR" => 120,
         b"SPEL" | b"ENCH" | b"ALCH" | b"INGR" => 22,
         _ => 0,
     };
@@ -266,9 +266,24 @@ fn compare<T: FormType>(
 }
 
 /// Compares a made-up record.
+/// The shortest record that the original reads.
+fn least(tag: Tag) -> Vec<u8> {
+    match &tag.0 {
+        // It refuses to read a lens without a number of pictures and an echo without its numbers.
+        b"LENS" => field(Tag(*b"LFSP"), &[0; 4]),
+        b"REVB" => field(Tag(*b"DATA"), &[0; 14]),
+        _ => Vec::new(),
+    }
+}
+
 fn compare_one<T: FormType>(version: u16, data: &[u8], same: impl Fn(&Form<T>, &GameForm)) {
     let theirs = game().load_form(T::TAG, version, data);
-    same(&read(version, data, None), &theirs);
+    let ours = read(version, data, None);
+    same(&ours, &theirs);
+    // Also what stays if a record without anything replaces it.
+    let least = least(T::TAG);
+    game().load_form_again(&theirs, T::TAG, version, &least);
+    same(&read(version, &least, Some(&ours)), &theirs);
 }
 
 /// A link as the game has it before it looks for the form.
@@ -4392,7 +4407,7 @@ fn same_music_track(ours: &Form<MusicTrack>, theirs: &GameForm) {
         }
         let list = GameForm { address: theirs.get(0x10) };
         let found = if list.address == 0 { Vec::new() } else { conditions(&list, 0) };
-        same_conditions(&ours.conditions, &found);
+        same_conditions(&ours.conditions.list, &found);
         match &ours.kind {
             MusicTrackKind::None => unreachable!(),
             MusicTrackKind::File(MusicFile { file, finale, cues, repeated }) => {
@@ -4557,6 +4572,267 @@ fn loading_screens_and_collections_mean_the_same() {
         same_activator(&ours.data.activator, theirs);
         assert_eq!(raw(ours.data.voice), theirs.get::<u64>(0x150));
     });
+}
+
+fn same_story_node(ours: &StoryNode, theirs: &GameForm) {
+    // SAFETY: the places and types are those of `BGSStoryManagerNodeBase`.
+    unsafe {
+        assert_eq!([raw(ours.parent), raw(ours.previous)], theirs.get::<[u64; 2]>(0x28));
+        assert_eq!([ours.most_quests, ours.flags], theirs.get::<[u32; 2]>(0x38));
+    }
+    same_conditions(&ours.conditions.list, &conditions(theirs, 0x40));
+}
+
+/// What a `BSTHashMap` from quests to numbers at this offset has.
+fn quest_numbers(form: &GameForm, offset: usize) -> BTreeMap<u64, u32> {
+    // SAFETY: the callers know that there is one.
+    unsafe { map_entries(form.address + offset, 0x10) }
+        .iter()
+        // SAFETY: the quest and the number are at the front of each entry.
+        .map(|entry| unsafe { (entry.get(0), entry.get(8)) })
+        .collect()
+}
+
+fn same_story_quests(ours: &Form<StoryQuests>, theirs: &GameForm) {
+    // The game takes the plugin of the form for these, and the test has none.
+    let raw = |quest| raw(quest) & 0xff_ffff;
+    let StoryQuests { node, quests_to_start, hours_until_reset, quests, .. } = &ours.data;
+    same_story_node(node, theirs);
+    // SAFETY: the places and types are those of `BGSStoryManagerQuestNode`.
+    unsafe {
+        let children: Vec<_> = quests.iter().map(|quest| raw(quest.quest)).collect();
+        assert_eq!((children, *quests_to_start), (theirs.array::<u64>(0x48), theirs.get(0xc0)));
+    }
+    let flags = quests.iter().filter_map(|quest| Some((raw(quest.quest), quest.flags?)));
+    assert_eq!(flags.collect::<BTreeMap<_, _>>(), quest_numbers(theirs, 0x60));
+    let hours = quests.iter().map(|quest| (raw(quest.quest), quest.hours_until_reset));
+    let hours = std::iter::once((0, *hours_until_reset)).chain(hours);
+    let hours: BTreeMap<_, _> = hours.filter_map(|(quest, hours)| Some((quest, hours?.to_bits()))).collect();
+    assert_eq!(hours, quest_numbers(theirs, 0x90));
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn story_nodes_and_idles_mean_the_same() {
+    let texts = [b"CTDA", b"CIS1", b"CIS2", b"CITC", b"QNAM"];
+    compare::<StoryBranch>(&texts, &[], false, |ours, theirs| same_story_node(&ours.data.node, theirs));
+    // SAFETY: the event is there.
+    compare::<StoryEvent>(&texts, &[], false, |ours, theirs| unsafe {
+        same_story_node(&ours.data.node, theirs);
+        assert_eq!(u64::from(u32::from_le_bytes(ours.data.event)), theirs.get::<u64>(0x60));
+    });
+    compare::<StoryQuests>(&texts, &[], false, same_story_quests);
+    let mut random = Random::new(1);
+    for _ in 0..3000 {
+        let number = |tag, number: u32| field(Tag(tag), &number.to_le_bytes());
+        let mut data = Vec::new();
+        if random.below(2) == 0 {
+            data.extend(number(*b"MNAM", random.below(5)));
+        }
+        if random.below(2) == 0 {
+            data.extend(number(*b"HNAM", random.below(100)));
+        }
+        let quests = random.below(5);
+        // Fewer than there are: the others are ignored.
+        data.extend(number(*b"QNAM", random.below(quests + 1)));
+        for _ in 0..quests {
+            data.extend(number(*b"NNAM", 1 + random.below(3)));
+            if random.below(2) == 0 {
+                data.extend(number(*b"FNAM", random.below(4)));
+            }
+            if random.below(2) == 0 {
+                data.extend(number(*b"RNAM", random.below(100)));
+            }
+        }
+        compare_one(131, &data, same_story_quests);
+    }
+
+    // The game adds each animation to a list of all, which does not exist here.
+    unsafe extern "win64" fn add_nothing(_: usize, _: usize) {}
+    // SAFETY: this is `TESIdleManager::AddLoadedIdle`, with the same parameters.
+    unsafe { game().replace(0x1_405a_a220, add_nothing as *const c_void) };
+    let same_idle = |ours: &Form<Idle>, theirs: &GameForm| {
+        let ours = &ours.data;
+        same_conditions(&ours.conditions, &conditions(theirs, 0x20));
+        // SAFETY: the places and types are those of `TESIdleForm`.
+        unsafe {
+            assert_eq!((ours.loops, ours.flags), (theirs.get(0x28), theirs.get(0x2a)));
+            assert_eq!(ours.replay_delay, theirs.get::<u16>(0x2c));
+            assert_eq!([raw(ours.parent), raw(ours.previous)], theirs.get::<[u64; 2]>(0x38));
+        }
+        same_path(&ours.behavior, theirs, 0x48);
+        same_path(&ours.event, theirs, 0x50);
+        same_path(&ours.animation, theirs, 0x58);
+    };
+    compare::<Idle>(&[b"CTDA", b"CIS1", b"CIS2", b"DNAM", b"ENAM", b"GNAM"], &[], false, same_idle);
+    for tag in [b"DNAM", b"ENAM", b"GNAM"] {
+        compare_one(131, &[field(Tag(*tag), b"One\0"), field(Tag(*tag), b"\0")].concat(), same_idle);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn water_means_the_same() {
+    // SAFETY: the places and types are those of `TESWaterForm`.
+    let same_water = |ours: &Form<Water>, theirs: &GameForm| unsafe {
+        let ours = &ours.data;
+        assert_eq!(shown(&ours.title), text(theirs, 0x28));
+        for (place, texture) in ours.textures.iter().enumerate() {
+            same_path(texture, theirs, 0x70 + place * 0x10);
+        }
+        assert_eq!([ours.opacity, ours.flags], theirs.get::<[u8; 2]>(0x98));
+        assert_eq!([raw(ours.material), raw(ours.sound)], theirs.get::<[u64; 2]>(0xa0));
+        assert_eq!(ours.weather_waters.map(raw), theirs.get::<[u64; 3]>(0x180));
+        assert_eq!([raw(ours.drink_effect), raw(ours.touch_effect)], theirs.get::<[u64; 2]>(0x1c0));
+        assert_eq!(raw(ours.image_space), theirs.get::<u64>(0x208));
+        let velocities = [ours.velocity, ours.angular_velocity].map(|velocity| velocity.map(f32::to_bits));
+        assert_eq!(velocities, theirs.get::<[[u32; 3]; 2]>(0x210));
+
+        let look = &ours.look;
+        let color = |color: [u8; 4]| f32::from_bits(u32::from_le_bytes(color));
+        let numbers = [
+            &[look.depth, color(look.shallow_color), color(look.deep_color), look.shallow_color_range][..],
+            &[look.deep_color_range, look.shallow_alpha, look.deep_alpha, look.shallow_alpha_range],
+            &[look.deep_alpha_range, color(look.underwater_color), look.underwater_amount, look.underwater_near],
+            &[look.underwater_far, look.wave_strength, look.shallow_wave_falloff, look.deep_wave_falloff],
+            &[look.reflection, look.fresnel, look.surface_effect_falloff, look.displacement_force],
+            &[look.displacement_velocity, look.displacement_falloff, look.displacement_dampener],
+            &[look.displacement_size, color(look.reflection_color), look.sun_specular_power],
+            &[look.sun_specular_strength, look.sun_sparkle_power, look.sun_sparkle_strength, look.light_radius],
+            &[look.light_brightness, look.shininess],
+            &look.wind_directions,
+            &look.wind_speeds,
+            &look.amplitudes,
+            &look.scales,
+            &look.falloffs,
+            &[look.silt_amount, color(look.light_silt_color), color(look.dark_silt_color)],
+        ]
+        .concat();
+        assert_eq!(numbers.iter().map(|number| number.to_bits()).collect::<Vec<_>>(), theirs.get::<[u32; 50]>(0xb0));
+        assert_eq!(look.has_reflections, theirs.get::<u8>(0x178) != 0);
+    };
+    compare::<Water>(&[b"FULL", b"NAM2", b"NAM3", b"NAM4"], &[], false, same_water);
+    for data in [field(Tag(*b"DATA"), &[1; 201]), field(Tag(*b"DATA"), &[1; 2]), field(Tag(*b"TNAM"), &[1; 4])] {
+        compare_one(131, &data, same_water);
+    }
+}
+
+fn same_reaction(ours: &HitReaction, theirs: &GameForm, offset: usize) {
+    same_path(&ours.first_bone, theirs, offset);
+    same_path(&ours.last_bone, theirs, offset + 8);
+    for (place, axis) in ["X", "Y", "Z"].iter().enumerate() {
+        let name = ours.variables.as_ref().map(|start| format!("{start}{axis}Twist"));
+        same_path(&name, theirs, offset + 0x10 + place * 8);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn body_parts_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let same_breaking = |ours: &Breaking, theirs: &GameForm, links: usize, impacts: usize, counts: [usize; 2]| unsafe {
+        let Breaking { debris, debris_count, debris_scale, explosion, impacts: ours_impacts, decal_count } = ours;
+        assert_eq!([raw(*debris), raw(*explosion)], theirs.get::<[u64; 2]>(links));
+        assert_eq!(debris_scale.to_bits(), theirs.get::<u32>(links + 0x10));
+        assert_eq!(raw(*ours_impacts), theirs.get::<u64>(impacts));
+        assert_eq!([*debris_count, *decal_count], counts.map(|place| theirs.get::<u8>(place)));
+    };
+    let same_part = |ours: &BodyPart, theirs: &GameForm| unsafe {
+        same_path(&ours.bone, theirs, 0);
+        same_path(&ours.target, theirs, 8);
+        same_path(&ours.reaction.variables, theirs, 0x10);
+        same_reaction(&ours.reaction, theirs, 0x18);
+        assert_eq!(shown(&ours.title), text(theirs, 0x40));
+        same_path(&ours.gore, theirs, 0x48);
+        same_model(&ours.debris, theirs, 0x50);
+        let links = [raw(ours.torn_blood), raw(ours.blood_material), raw(ours.crippled_blood_material)];
+        assert_eq!(links, theirs.get::<[u64; 3]>(0x128));
+        let textures = [raw(ours.wound_textures), raw(ours.wound_border_textures)];
+        assert_eq!(textures, theirs.get::<[u64; 2]>(0x140));
+
+        let theirs = GameForm { address: theirs.address + 0x80 };
+        let ours = &ours.numbers;
+        assert_eq!(ours.damage.to_bits(), theirs.get::<u32>(0));
+        same_breaking(&ours.exploding, &theirs, 8, 0x70, [0x9c, 0x9f]);
+        same_breaking(&ours.tearing, &theirs, 0x20, 0x68, [0x9a, 0x9d]);
+        same_breaking(&ours.crippling, &theirs, 0x38, 0x78, [0x9b, 0x9e]);
+        let gore = [ours.gore_position, ours.gore_angles].map(|numbers| numbers.map(f32::to_bits));
+        assert_eq!(gore, theirs.get::<[[u32; 3]; 2]>(0x4c));
+        assert_eq!([raw(ours.actor_value), raw(ours.crippled_art)], theirs.get::<[u64; 2]>(0x80));
+        assert_eq!(ours.debris_scale.to_bits(), theirs.get::<u32>(0x90));
+        let small = [ours.flags, ours.kind, ours.health, ours.hit_chance, ours.explosion_chance];
+        assert_eq!((small, ours.nonlethal_tear_chance), (theirs.get(0x94), theirs.get(0x99)));
+        assert_eq!(ours.segment, theirs.get::<u8>(0xa0));
+    };
+    let same_body = |ours: &Form<BodyParts>, theirs: &GameForm| unsafe {
+        let ours = &ours.data;
+        same_model(&ours.skeleton, theirs, 0x20);
+        same_reaction(&ours.reaction, theirs, 0x128);
+        for (kind, address) in theirs.get::<[usize; 26]>(0x58).into_iter().enumerate() {
+            let part = ours.parts.iter().find(|part| usize::from(part.numbers.kind) == kind);
+            assert_eq!(part.is_some(), address != 0, "{kind}");
+            if let Some(part) = part {
+                same_part(part, &GameForm { address });
+            }
+        }
+    };
+    let texts = [b"MODL", b"MODT", b"BPTN", b"BPNN", b"BPNT", b"NAM1", b"NAM4", b"NAM5", b"ENAM", b"FNAM", b"DNAM"];
+    compare::<BodyParts>(&texts, &[], false, same_body);
+    let mut random = Random::new(1);
+    for _ in 0..1000 {
+        let mut data = Vec::new();
+        for _ in 0..random.below(6) {
+            // Some have no name for players.
+            if random.below(2) == 0 {
+                data.extend(field(Tag(*b"BPTN"), &random.below(9).to_le_bytes()));
+            }
+            data.extend(field(Tag(*b"BPNN"), &[b'a' + random.below(9) as u8, 0]));
+            data.extend(field(Tag(*b"BPNT"), &[b'a' + random.below(9) as u8, 0]));
+            let mut numbers = [0; 101];
+            numbers[60] = random.below(8) as u8;
+            numbers[61] = random.below(5) as u8;
+            data.extend(field(Tag(*b"BPND"), &numbers));
+            for tag in [b"NAM1", b"NAM4", b"NAM5", b"ENAM", b"FNAM", b"DNAM"] {
+                let name = [b'a' + random.below(9) as u8, 0];
+                data.extend(field(Tag(*tag), if tag == b"NAM5" { &[] } else { &name }));
+            }
+        }
+        compare_one(131, &data, same_body);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn default_objects_mean_the_same() {
+    /// What each place of the game's list is for.
+    const KEYS: usize = 0x1_436e_bc50;
+    const COUNT: usize = 394;
+
+    drop(game());
+    // SAFETY: the game is there now. It has this many entries, each with four letters.
+    let keys: Vec<[u8; 4]> =
+        (0..COUNT).map(|place| unsafe { GameForm { address: KEYS + place * 0x20 }.get(0xc) }).collect();
+    let same_objects = |ours: &Form<DefaultObjects>, theirs: &GameForm| {
+        // SAFETY: the forms are there, in the same order.
+        let theirs: [u64; COUNT] = unsafe { theirs.get(0x20) };
+        for (key, form) in keys.iter().zip(theirs) {
+            assert_eq!(raw(ours.data.forms.get(key).copied().flatten()), form, "{key:?}");
+        }
+    };
+    compare::<DefaultObjects>(&[b"DNAM"], &[], false, same_objects);
+    let mut random = Random::new(1);
+    for _ in 0..300 {
+        let entries = (0..random.below(300)).flat_map(|_| {
+            // Some that the game does not know, and some that are there twice.
+            let key = match random.below(10) {
+                0 => *b"NONE",
+                _ => keys[random.below(COUNT as u32) as usize],
+            };
+            [key, random.below(1000).to_le_bytes()].concat()
+        });
+        compare_one(131, &field(Tag(*b"DNAM"), &entries.collect::<Vec<_>>()), same_objects);
+    }
 }
 
 /// The items of a `BSSimpleList` at this offset, which are pointers.

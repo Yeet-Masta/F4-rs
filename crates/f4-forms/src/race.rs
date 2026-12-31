@@ -5,6 +5,7 @@ use f4_formats::plugin::Tag;
 use crate::{
     Any, FormType, Link,
     actor_value::ActorValue,
+    body::BodyParts,
     class::Properties,
     color::ColorForm,
     combat::EquipSlot,
@@ -60,7 +61,7 @@ pub struct Race {
     /// The voices of people who have no other. Nothing for those of the whole game.
     pub voices: [Option<Link<VoiceType>>; 2],
     /// What can be shot off, and how likely it is to be hit.
-    pub body_part_data: Option<Link<Any>>,
+    pub body_part_data: Option<Link<BodyParts>>,
     /// Where things can be attached to them.
     pub attach_points: Vec<Option<Link<Keyword>>>,
     /// What impacts on them look like.

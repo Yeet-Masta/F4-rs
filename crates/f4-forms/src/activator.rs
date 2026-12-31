@@ -14,6 +14,7 @@ use crate::{
     record::Field,
     sound::{Sound, SoundOutput},
     voice::VoiceType,
+    water::Water,
 };
 
 /// Something that does something when it is used, such as a switch.
@@ -40,7 +41,7 @@ pub struct Activator {
     /// What is heard when it is used.
     pub use_sound: Option<Link<Sound>>,
     /// The kind of water that it is.
-    pub water: Option<Link<Any>>,
+    pub water: Option<Link<Water>>,
     /// See the constants. The other bits are not known yet.
     pub flags: u16,
     /// The word for using it, if it is not the usual one.
