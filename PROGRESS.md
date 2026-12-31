@@ -12,9 +12,9 @@
 
 ## Next slice
 
-**M4**: draw what `f4 view` counts as missing in a room: surfaces that blend, effects such as glass and light beams, things with bones, and the textures that the game takes when a material names none. Then lamps with a cone, a window, and cells outside.
+**M4**: draw what `f4 view` counts as missing in a room: surfaces that blend, and effects such as glass and light beams. Then lamps with a cone, a window, and cells outside.
 
-Left of the geometry pass: bones, looks that only a mesh has and no material file, land, grass, decals and other surfaces that blend, combined meshes and copies, cube maps, and anything that fades.
+Left of the geometry pass: looks that only a mesh has and no material file, land, grass, decals and other surfaces that blend, combined meshes and copies, cube maps, and anything that fades.
 
 Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
 
@@ -163,6 +163,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   meshes need 78 combinations of shaders and vertices; 40 of them can be drawn. The others are moved by bones, but for a few that lack what their shader reads. Some real objects, drawn on an Nvidia card, looked right.
   Of 23 planted errors, two were missed. One was in a line for land, which is not drawn yet, so it is gone; the other is in what only matters for values that do not change within a triangle, which no shader of this pass has.
 - Depth first: things that stand still are drawn twice as in the game (`DoZPrePass`), first only how far away they are, with holes cut out, then their colors. On both kinds of drivers holes show what is behind them.
+- Bones: meshes stand in the pose of their own file. The matrices of bones agree with the game's `CalculateBoneMatrices` for 5,000 random skeletons, and a square moved by bones looks like one that was moved before. All 78 kinds of surfaces in the
+  1,135,735 shapes of the owner's game have their shaders now, but for 6 whose vertices lack what these read.
+- Materials without a texture, or with one that is not there, get the pixel that the game has for this.
 - Rooms: `f4-scene` finds what is in a cell in all plugins, whether it is there when a game starts, where it is, its model with other materials, its lamps, and the light of the room or its template. How things are turned and how large
   they are agrees with the game's `GetOrientation` and `GetScale`, and the direction of a room's light with the game's rotations, for 5,000 random values each. Tests with small plugins and meshes cover the rest.
 - `f4 view <Data folder> <cell> <picture.bmp>`: draws a room of the owner's game, and says what it could not draw. Three rooms were looked at (Vault 111, the Dugout Inn, the Institute's concourse), and they are easy to recognize.
@@ -176,6 +179,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
 - The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade or blend, effects, and features that need textures or numbers
   which the port does not have yet (see "Next slice"). For a material's hair color and the values of its lower layer there is no place yet. Which samplers and states the game sets was read, not compared.
+- Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.
 - Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared. Things that a later plugin moves to
   another cell show up in both, things that depend on one in another cell are taken for being there, and lamps with a cone or half a sphere shine everywhere. Combined meshes are not used; their parts are drawn one by one.
 - `f4 view` shows colors without the game's last passes, which fit bright ones to the screen, so rooms are darker or brighter than in the game. Where the camera stands follows the game's markers, but not its doors.

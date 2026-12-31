@@ -7,6 +7,7 @@ use glam::{Mat4, Vec2, Vec3, Vec4};
 use crate::{
     Features,
     frame::linear,
+    frame::rows,
     geometry_pass::Technique,
     resources::{Constants, group},
 };
@@ -132,6 +133,11 @@ pub fn vertex_geometry(shader: &Shader, now: &Transform, before: &Transform) -> 
     constants.set_matrix(WORLD, matrix(now));
     constants.set_matrix(PREVIOUS_WORLD, matrix(before));
     constants.values
+}
+
+/// The constants of a shader for corners for where bones have what they move.
+pub fn bone_matrices(bones: &[Transform]) -> Vec<f32> {
+    bones.iter().flat_map(|bone| rows(matrix(bone)).into_iter().take(3)).flat_map(|row| row.to_array()).collect()
 }
 
 pub(crate) fn matrix(transform: &Transform) -> Mat4 {

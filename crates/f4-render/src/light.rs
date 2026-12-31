@@ -239,13 +239,13 @@ impl<'a> LightPass<'a> {
             (light_slot::MATERIAL, &material),
             (light_slot::DEPTH, &depth),
         ];
-        let constants = [Vec::new(), Vec::new(), self::sun(self.sun_shader, size, view, sun, ambient)];
+        let constants = vec![(group::GEOMETRY, self::sun(self.sun_shader, size, view, sun, ambient))];
         let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
         let mut pass = begin(commands, &[&light, &reflection], Some(&view_of(&drawn.depth)));
         use_world_depths(&mut pass, drawn.depth.size());
         self.sun.draw(&self.device, &mut pass, None, &resources)?;
         for lamp in lamps {
-            let constants = [Vec::new(), Vec::new(), self::lamp(self.lamp_shader, size, view, lamp)];
+            let constants = vec![(group::GEOMETRY, self::lamp(self.lamp_shader, size, view, lamp))];
             let place =
                 Mat4::from_translation(lamp.position - view.position) * Mat4::from_scale(Vec3::splat(lamp.radius));
             let resources = Resources { constants, ..resources };
@@ -264,7 +264,7 @@ impl<'a> LightPass<'a> {
             (composite_slot::DEPTH, &depth),
             (composite_slot::REFLECTED, &self.no_reflections),
         ];
-        let constants = [Vec::new(), Vec::new(), composite(self.composite_shader, size, view, sun)];
+        let constants = vec![(group::GEOMETRY, composite(self.composite_shader, size, view, sun))];
         let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
         self.composite.draw(&self.device, &mut begin(commands, &[&image], None), None, &resources)
     }

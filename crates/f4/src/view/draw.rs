@@ -21,7 +21,7 @@ use f4_platform::files::{Files, in_folder};
 use f4_render::{
     Features, Frame, FrameBuffer, View,
     frame::{Fog, HairShine},
-    geometry_pass::{self, GeometryPass, Mesh, Shape, Slot, Targets, Technique},
+    geometry_pass::{self, GeometryPass, Mesh, Pose, Shape, Slot, Targets, Technique},
     light::{LightPass, LightTargets, Lights},
     surface::Look,
     texture::upload,
@@ -49,6 +49,7 @@ pub struct Painter<'a> {
     models: HashMap<String, Option<Model>>,
     materials: HashMap<String, Option<Rc<Surface>>>,
     textures: HashMap<(String, bool), Option<TextureView>>,
+    substitutes: HashMap<Slot, TextureView>,
     things: Vec<Thing>,
     problems: BTreeMap<String, usize>,
 }
@@ -63,6 +64,7 @@ struct Model {
 struct Part {
     mesh: Rc<Mesh>,
     place: Transform,
+    bones: Vec<Transform>,
     look: PartLook,
 }
 
@@ -80,9 +82,10 @@ struct PartLook {
 struct Thing {
     mesh: Rc<Mesh>,
     place: Transform,
+    bones: Vec<Transform>,
     technique: Technique,
     look: Look,
-    textures: Vec<(Slot, TextureView)>,
+    textures: [(Slot, TextureView); 5],
     surface: Rc<Surface>,
 }
 
@@ -106,6 +109,7 @@ impl<'a> Painter<'a> {
             models: HashMap::new(),
             materials: HashMap::new(),
             textures: HashMap::new(),
+            substitutes: HashMap::new(),
             things: Vec::new(),
             problems: BTreeMap::new(),
         })
@@ -144,20 +148,17 @@ impl<'a> Painter<'a> {
         look.features = look.features.fit_to(layout, has_bones, parts.specular_color * parts.specular_scale);
         let shape = Shape { has_alpha_test: surface.common.alpha_test, has_face_data, ..Shape::default() };
         let textures = [
-            (Slot::Diffuse, &parts.diffuse_texture, true),
-            (Slot::Normal, &parts.normal_texture, false),
-            (Slot::SmoothSpecular, &parts.smooth_specular_texture, false),
-            (Slot::Glow, &parts.glow_texture, false),
-            (Slot::Palette, &parts.palette_texture, true),
+            (Slot::Diffuse, &parts.diffuse_texture),
+            (Slot::Normal, &parts.normal_texture),
+            (Slot::SmoothSpecular, &parts.smooth_specular_texture),
+            (Slot::Glow, &parts.glow_texture),
+            (Slot::Palette, &parts.palette_texture),
         ];
-        let textures = textures
-            .into_iter()
-            .filter(|(_, file, _)| !file.0.is_empty())
-            .filter_map(|(slot, file, has_colors)| Some((slot, self.texture(&file.0, has_colors)?)))
-            .collect();
+        let textures = textures.map(|(slot, file)| (slot, self.texture(slot, &file.0)));
         self.things.push(Thing {
             mesh: part.mesh.clone(),
             place: *place * part.place,
+            bones: part.bones.iter().map(|&bone| *place * bone).collect(),
             technique: Technique::new(look.features, &shape),
             look,
             textures,
@@ -183,9 +184,9 @@ impl<'a> Painter<'a> {
         let file = self.noted(&path, file.map_err(Into::into));
         let model = file.map(|file| {
             let mut parts = Vec::new();
-            for mesh::Part { shape, place } in mesh::parts(&file) {
+            for mesh::Part { shape, place, bones } in mesh::parts(&file) {
                 match part_look(&file, shape) {
-                    Ok(look) => parts.push(Part { mesh: Rc::new(Mesh::new(&self.device, shape)), place, look }),
+                    Ok(look) => parts.push(Part { mesh: Rc::new(Mesh::new(&self.device, shape)), place, bones, look }),
                     Err(error) => self.note(error.to_string()),
                 }
             }
@@ -206,7 +207,13 @@ impl<'a> Painter<'a> {
         surface
     }
 
-    fn texture(&mut self, name: &str, has_colors: bool) -> Option<TextureView> {
+    fn texture(&mut self, slot: Slot, name: &str) -> TextureView {
+        let found = if name.is_empty() { None } else { self.texture_file(name, slot.has_colors()) };
+        let substitute = || upload(&self.device, &self.queue, &slot.substitute(), slot.has_colors());
+        found.unwrap_or_else(|| self.substitutes.entry(slot).or_insert_with(substitute).clone())
+    }
+
+    fn texture_file(&mut self, name: &str, has_colors: bool) -> Option<TextureView> {
         let key = (in_folder(name, r"Textures\").to_ascii_lowercase(), has_colors);
         if let Some(known) = self.textures.get(&key) {
             return known.clone();
@@ -230,8 +237,8 @@ impl<'a> Painter<'a> {
 
         let things = std::mem::take(&mut self.things);
         let mut objects = Vec::new();
-        for Thing { mesh, place, technique, look, textures, surface } in &things {
-            let textures: Vec<_> = textures.iter().map(|(slot, texture)| (*slot, texture)).collect();
+        for Thing { mesh, place, bones, technique, look, textures, surface } in &things {
+            let textures = textures.each_ref().map(|(slot, texture)| (*slot, texture));
             let material = geometry_pass::Material {
                 technique: *technique,
                 look,
@@ -239,7 +246,7 @@ impl<'a> Painter<'a> {
                 tiling: surface.common.tiling,
                 two_sided: surface.common.two_sided,
             };
-            match pass.prepare(mesh, &material, [place, place]) {
+            match pass.prepare(mesh, &material, [Pose { place, bones }; 2]) {
                 Ok(object) => objects.push(object),
                 Err(error) => self.note(error.to_string()),
             }

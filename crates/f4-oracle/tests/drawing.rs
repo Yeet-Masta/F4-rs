@@ -25,7 +25,7 @@ use f4_oracle::data::{check_archived, path_of};
 use f4_render::{
     Features, Frame, FrameBuffer, View,
     frame::{Fog, HairShine},
-    geometry_pass::{GeometryPass, Material, Mesh, Object, Shape, Slot, Targets, Technique},
+    geometry_pass::{GeometryPass, Material, Mesh, Object, Pose, Shape, Slot, Targets, Technique},
     light::{Ambient, Lamp, LightPass, LightTargets, Lights, Sun},
     surface::Look,
     texture::upload,
@@ -153,6 +153,22 @@ fn texture_with_holes(device: &Device, queue: &Queue, colors: [[u8; 4]; 4], has_
     upload(device, queue, &texture, has_colors)
 }
 
+/// The same with a bone for the upper corners. Half of what the lower ones do depends on another.
+fn with_bones(mut shape: TriShape, [upper, other]: [u8; 2]) -> TriShape {
+    // 3 times 4 bytes more: four factors with 16 bits and four numbers of bones.
+    const MORE: u64 = 3 + (7 << 28) + (1 << 50);
+    const ONE: u16 = 0x3c00;
+    const HALF: u16 = 0x3800;
+    let size = shape.geometry.layout.size();
+    let corners = shape.vertices.chunks(size).enumerate().flat_map(|(number, corner)| {
+        let factors = if number < 2 { [ONE, 0, 0, 0] } else { [HALF, HALF, 0, 0] };
+        [corner, factors.map(u16::to_le_bytes).as_flattened(), &[upper, other, 0, 0]].concat()
+    });
+    shape.vertices = corners.collect();
+    shape.geometry.layout.bits += MORE;
+    shape
+}
+
 /// The edges of the picture are half as far from its center as what is there.
 fn view_from(camera: &Transform) -> View {
     let frustum =
@@ -254,7 +270,7 @@ fn squares_look_as_computed() {
                 tiling: Tiling { u: false, v: false },
                 two_sided: false,
             };
-            pass.prepare(mesh, &material, [&now, &before]).unwrap()
+            pass.prepare(mesh, &material, [&now, &before].map(Pose::from)).unwrap()
         })
         .collect();
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
@@ -353,7 +369,7 @@ fn prepare<'a>(
         tiling: Tiling { u: false, v: false },
         two_sided: false,
     };
-    pass.prepare(mesh, &material, [place, place]).unwrap()
+    pass.prepare(mesh, &material, [place.into(); 2]).unwrap()
 }
 
 /// How much of a lamp's light gets to a place with this normal.
@@ -392,7 +408,7 @@ fn holes_show_what_is_behind() {
         tiling: Tiling { u: false, v: false },
         two_sided: false,
     };
-    let near = pass.prepare(&near, &material, [&place; 2]).unwrap();
+    let near = pass.prepare(&near, &material, [Pose::from(&place); 2]).unwrap();
     let far = prepare(&device, &queue, &mut pass, &far, &look, &place);
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
@@ -403,6 +419,85 @@ fn holes_show_what_is_behind() {
             assert_eq!(color[y * SIZE + x][..3], expected, "at {x}, {y}");
         }
     }
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn bones_move_corners() {
+    /// More than the shaders say that they can use.
+    const UPPER: u8 = 200;
+    const OTHER: u8 = 3;
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
+    frame.set(&queue, &frame_of(view_from(&camera)));
+    let ahead = Transform { translation: camera.translation + Vec3::X * 100.0, ..camera };
+    let turn = Transform { rotation: Mat3::from_rotation_x(0.3) * Mat3::from_rotation_z(0.2), ..Transform::IDENTITY };
+    let now = ahead * turn;
+    let before = Transform { translation: now.translation + Vec3::new(0.0, 4.0, 2.0), ..now };
+
+    let [upper, other] = [Vec3::new(0.0, 6.0, 8.0), Vec3::new(0.0, -10.0, 4.0)];
+    let shape = square(Vec3::ZERO, Vec3::Z * 20.0, Vec3::Y * 20.0, -Vec3::X);
+    // Where corners are, without bones that move them.
+    let mut moved = shape.clone();
+    let size = shape.geometry.layout.size();
+    for (number, corner) in moved.vertices.chunks_mut(size).enumerate() {
+        let by = if number < 2 { upper } else { (upper + other) / 2.0 };
+        for (bytes, by) in corner.as_chunks_mut().0.iter_mut().zip(by.to_array()) {
+            *bytes = (f32::from_le_bytes(*bytes) + by).to_le_bytes();
+        }
+    }
+    let bones = |place: Transform| {
+        let mut bones = vec![Transform { translation: Vec3::splat(1e6), ..Transform::IDENTITY }; 201];
+        for (number, by) in [(UPPER, upper), (OTHER, other)] {
+            bones[usize::from(number)] = place * Transform { translation: by, ..Transform::IDENTITY };
+        }
+        bones
+    };
+    let [bones_now, bones_before] = [now, before].map(bones);
+    let nowhere = Transform::default();
+    let with_bones = Mesh::new(&device, &with_bones(shape, [UPPER, OTHER]));
+    let moved = Mesh::new(&device, &moved);
+
+    let look = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
+    let color = texture(&device, &queue, COLORS, true);
+    let normals = texture(&device, &queue, [[128, 128, 255]; 4], false);
+    let gloss = texture(&device, &queue, [[255; 3]; 4], false);
+    let mut material = Material {
+        technique: Technique::TEXTURE | Technique::NORMALS | Technique::TANGENTS,
+        look: &look,
+        textures: &[(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)],
+        tiling: Tiling { u: false, v: false },
+        two_sided: false,
+    };
+    let expected = pass.prepare(&moved, &material, [&now, &before].map(Pose::from)).unwrap();
+    material.technique |= Technique::SKINNED;
+    let poses = [&bones_now, &bones_before].map(|bones| Pose { place: &nowhere, bones });
+    let ours = pass.prepare(&with_bones, &material, poses).unwrap();
+    let [expected, ours] = [expected, ours].map(|object| {
+        let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+        let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        pass.draw(&mut commands, &targets, &[object]);
+        pixels(&device, &queue, commands, targets.images.each_ref())
+    });
+    assert_eq!(ours[0], expected[0]);
+    assert!(COLORS.iter().all(|color| ours[0].iter().any(|pixel| pixel[..3] == *color)));
+    let halves = |[a, b, c, d]: [u8; 4]| [[a, b], [c, d]].map(u16::from_le_bytes);
+    for (&ours, &expected) in ours[1].iter().zip(&expected[1]) {
+        for (ours, expected) in halves(ours).into_iter().zip(halves(expected)) {
+            assert!(ours.abs_diff(expected) <= 2, "{ours} and {expected}");
+        }
+    }
+    for (&ours, &expected) in ours[5].iter().zip(&expected[5]) {
+        for (ours, expected) in halves(ours).into_iter().zip(halves(expected)) {
+            let [ours, expected] = [ours, expected].map(from_half);
+            assert!((ours - expected).abs() < 1e-4, "{ours} and {expected}");
+        }
+    }
+    assert!(ours[5].iter().any(|&pixel| halves(pixel).iter().any(|&half| from_half(half).abs() > 0.01)));
 }
 
 #[test]
@@ -589,13 +684,14 @@ fn every_mesh_has_its_shaders() {
         let mesh = Mesh::new(&device, shape);
         let tiling = Tiling { u: true, v: true };
         let material = Material { technique, look: &look, textures: &textures, tiling, two_sided: false };
-        if let Err(error) = pass.prepare(&mesh, &material, [&Transform::IDENTITY; 2]) {
-            // Some meshes lack what their shader reads. Bones are not ported yet.
+        if let Err(error) =
+            pass.prepare(&mesh, &material, [Pose { place: &Transform::IDENTITY, bones: &[Transform::IDENTITY] }; 2])
+        {
+            // Some meshes lack what their shader reads.
             let error = error.to_string();
-            let is_known = error.contains("vertices without") || technique.contains(Technique::SKINNED);
-            assert!(is_known, "{technique:?} with {layout:#x}: {error}");
+            assert!(error.contains("vertices without"), "{technique:?} with {layout:#x}: {error}");
             failed += 1;
         }
     }
-    assert!(used.len() >= 78 && failed <= 38 && shapes >= 1_135_735, "{failed} of {}, {shapes} shapes", used.len());
+    assert!(used.len() >= 78 && failed <= 6 && shapes >= 1_135_735, "{failed} of {}, {shapes} shapes", used.len());
 }

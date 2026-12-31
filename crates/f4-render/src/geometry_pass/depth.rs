@@ -18,7 +18,7 @@ use super::{
 };
 use crate::{
     frame::rows,
-    resources::Resources,
+    resources::{Resources, group},
     shader::{Error, Program, Result, translate},
     surface::{Look, matrix},
 };
@@ -91,7 +91,7 @@ impl DepthPass {
         let constants = [of_corners.collect(), of_pixels];
         let mut groups = Vec::new();
         for ((constants, layout), translation) in constants.into_iter().zip(&layouts).zip(&translations) {
-            let resources = Resources { constants: [Vec::new(), Vec::new(), constants], ..resources };
+            let resources = Resources { constants: vec![(group::GEOMETRY, constants)], ..resources };
             groups.push(resources.bind(&self.device, layout, translation)?);
         }
         Ok(Drawing { pipeline, groups })

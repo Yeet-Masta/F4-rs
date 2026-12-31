@@ -7,6 +7,7 @@ mod program;
 mod wgsl;
 
 pub use program::{Component, Dimension, Program, Signature, Stage, SystemValue};
+pub(crate) use wgsl::BONES;
 pub use wgsl::{Binding, BindingKind, STORAGE_FORMAT, Translation, translate};
 
 /// Why a shader cannot be used.
@@ -113,6 +114,16 @@ mod tests {
         };
         assert!(read(1).unwrap().source.contains("output.position = bitcast<vec4<f32>>(o[0]);"));
         assert!(matches!(read(0), Err(Error::Unsupported(_))));
+    }
+
+    #[test]
+    fn corners_can_name_256_bones() {
+        // dcl_constantbuffer cb10[180]
+        let code = [0x0400_0059, 0x0020_8e46, 10, 180, RETURN];
+        let shader = with_code(1, signature("POSITION", 0), signature("SV_POSITION", 1), &code);
+        let translation = translate(&Program::read(&shader).unwrap(), 0).unwrap();
+        assert_eq!(translation.bindings, [Binding { number: 10, slot: 10, kind: BindingKind::Constants(768) }]);
+        assert!(translation.source.contains("cb10: array<vec4<u32>, 768>"));
     }
 
     #[test]

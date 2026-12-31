@@ -4,19 +4,48 @@ use f4_core::maths::Transform;
 use f4_formats::nif::{Block, Link, Nif, shape::TriShape};
 
 /// Triangles of a mesh with their place in it.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Part<'a> {
     /// The triangles.
     pub shape: &'a TriShape,
     /// Their place.
     pub place: Transform,
+    /// The places that bones give to what they move, instead of the one above. Empty if there are no bones.
+    pub bones: Vec<Transform>,
 }
 
 /// All that one can see of a mesh, without what only editors show.
 pub fn parts(mesh: &Nif) -> Vec<Part<'_>> {
     let mut parts = Vec::new();
-    visit(mesh, &mut |block, place| parts.extend(block.shape().map(|shape| Part { shape, place })));
+    let nodes = places(mesh);
+    visit(mesh, &mut |block, place| {
+        parts.extend(block.shape().map(|shape| Part { shape, place, bones: bones(mesh, shape, &nodes) }));
+    });
     parts
+}
+
+/// The places of all blocks that are placed, even of those that are hidden.
+fn places(mesh: &Nif) -> Vec<Option<Transform>> {
+    let mut places = vec![None; mesh.blocks.len()];
+    let mut left: Vec<_> = mesh.roots.iter().map(|&root| (root, Transform::IDENTITY)).collect();
+    while let Some((link, parent)) = left.pop() {
+        let (Some(number), Some(node)) = (link.0, mesh.get(link).and_then(Block::node)) else { continue };
+        let place = parent * node.placed.transform;
+        if places[number].replace(place).is_none() {
+            left.extend(node.children.iter().map(|&child| (child, place)));
+        }
+    }
+    places
+}
+
+/// Where the bones have what they move of a shape. Those that are not in the mesh do not move it.
+///
+/// The original also has factors for the size of each bone, which no file uses.
+fn bones(mesh: &Nif, shape: &TriShape, places: &[Option<Transform>]) -> Vec<Transform> {
+    let Some(Block::BSSkinInstance(skin)) = mesh.get(shape.geometry.skin) else { return Vec::new() };
+    let Some(Block::BSSkinBoneData(fitted)) = mesh.get(skin.data) else { return Vec::new() };
+    let place = |bone: &Link| bone.0.and_then(|number| *places.get(number)?).unwrap_or_default();
+    skin.bones.iter().zip(&fitted.bones).map(|(bone, fitted)| place(bone) * fitted.transform).collect()
 }
 
 /// Where light comes from in the mesh of a lamp.
@@ -81,8 +110,12 @@ fn visit_from<'a>(
 
 #[cfg(test)]
 mod tests {
+    use f4_core::maths::Sphere;
     use f4_core::name::Name;
-    use f4_formats::nif::object::{IntegerData, Node, Object, Placed, SwitchNode};
+    use f4_formats::nif::{
+        object::{IntegerData, Node, Object, Placed, SwitchNode},
+        shape::{Geometry, Skin, SkinBone, SkinBones, VertexLayout},
+    };
     use glam::Vec3;
 
     use super::*;
@@ -125,6 +158,36 @@ mod tests {
         // Without the bit, names do not matter.
         let marker = ("SomeEditorMarker01", 3.0);
         assert_eq!(seen(&mesh(0)), [root, marker, ("Never", 3.0), switch, chosen, light]);
+    }
+
+    #[test]
+    fn hidden_bones_move_shapes() {
+        let mut mesh = mesh(0x20);
+        let number = mesh.blocks.len();
+        let place = |x: f32| Transform { translation: Vec3::X * x, ..Transform::IDENTITY };
+        let geometry = Geometry {
+            placed: node("Shape", 0, 7.0, &[]).placed,
+            bound: Sphere::default(),
+            skin: Link(Some(number + 1)),
+            shader: Link(None),
+            alpha: Link(None),
+            layout: VertexLayout { bits: 0 },
+        };
+        let shape = TriShape { geometry, vertex_count: 0, vertices: Vec::new(), triangles: Vec::new() };
+        let bones = [Some(1), Some(5), None].map(Link).to_vec();
+        let skin = Skin { skeleton: Link(None), data: Link(Some(number + 2)), bones, scales: Vec::new() };
+        let bones = [1.0, 2.0, 3.0].map(|x| SkinBone { bound: Sphere::default(), transform: place(x) }).to_vec();
+        mesh.blocks.push(Block::BSTriShape(Box::new(shape)));
+        mesh.blocks.push(Block::BSSkinInstance(Box::new(skin)));
+        mesh.blocks.push(Block::BSSkinBoneData(Box::new(SkinBones { bones })));
+        mesh.roots.push(Link(Some(number)));
+
+        let parts = parts(&mesh);
+        let [Part { place, bones, .. }] = &parts[..] else { panic!("{} parts", parts.len()) };
+        assert_eq!(place.translation.x, 7.0);
+        // The first two are in nodes that are not shown. Each node makes twice as large what is in it.
+        let xs: Vec<_> = bones.iter().map(|bone| bone.translation.x).collect();
+        assert_eq!(xs, [3.0 + 4.0, 3.0 + 8.0 * 2.0, 3.0]);
     }
 
     #[test]

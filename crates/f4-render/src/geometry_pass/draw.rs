@@ -7,6 +7,7 @@ use f4_formats::{
     material::Tiling,
     nif::shape::{TriShape, VertexLayout, VertexPart},
     shader::{Shader, ShaderGroup},
+    texture as image,
 };
 use wgpu::*;
 
@@ -15,9 +16,9 @@ use super::{
     depth::{self, DepthPass},
 };
 use crate::{
-    resources::{FrameBuffer, Resources, buffer},
-    shader::{Error, Program, Result, Stage, SystemValue, Translation, translate},
-    surface::{Look, pixel_geometry, vertex_geometry, vertex_material},
+    resources::{FrameBuffer, Resources, buffer, group},
+    shader::{BONES, Error, Program, Result, Stage, SystemValue, Translation, translate},
+    surface::{Look, bone_matrices, pixel_geometry, vertex_geometry, vertex_material},
 };
 
 /// What the images of the pass consist of: color, normal, environment, material, own light, and movement since the
@@ -92,7 +93,7 @@ impl Mesh {
 }
 
 /// What a texture is for. The numbers are those that the pass's shaders have for them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Slot {
     /// Colors.
     Diffuse = 0,
@@ -104,6 +105,27 @@ pub enum Slot {
     Glow = 3,
     /// Colors for the values of the diffuse texture.
     Palette = 5,
+}
+
+impl Slot {
+    /// Whether the texture has colors, which graphics cards must convert.
+    pub fn has_colors(self) -> bool {
+        matches!(self, Self::Diffuse | Self::Palette)
+    }
+
+    /// The one pixel that is there instead if a material names no texture, or one that cannot be read.
+    pub fn substitute(self) -> image::Texture {
+        /// Blue, green, red and how solid it is.
+        const PURPLE: [u8; 4] = [255, 0, 128, 255];
+        const FLAT: [u8; 4] = [255, 128, 128, 255];
+        const WHITE: [u8; 4] = [255; 4];
+        let color = match self {
+            Self::Diffuse | Self::Palette => PURPLE,
+            Self::Normal | Self::Glow => FLAT,
+            Self::SmoothSpecular => WHITE,
+        };
+        image::Texture { width: 1, height: 1, levels: 1, sides: 1, format: image::Format::Bgra8, data: color.to_vec() }
+    }
 }
 
 /// All about the surface of an object.
@@ -118,6 +140,21 @@ pub struct Material<'a> {
     pub tiling: Tiling,
     /// Whether it is seen from behind too.
     pub two_sided: bool,
+}
+
+/// Where an object is.
+#[derive(Clone, Copy, Debug)]
+pub struct Pose<'a> {
+    /// Its place in the world. Bones replace it for what they move.
+    pub place: &'a Transform,
+    /// From the corners of the mesh to the world, for each bone. Empty if nothing in the mesh moves with bones.
+    pub bones: &'a [Transform],
+}
+
+impl<'a> From<&'a Transform> for Pose<'a> {
+    fn from(place: &'a Transform) -> Self {
+        Self { place, bones: &[] }
+    }
 }
 
 /// Something that is ready to be drawn.
@@ -258,7 +295,7 @@ impl<'a> GeometryPass<'a> {
         })
     }
 
-    /// Prepares an object to be drawn at a place, which was at another one in the last frame.
+    /// Prepares an object to be drawn as it is now, and as it was in the last frame.
     ///
     /// # Errors
     ///
@@ -267,7 +304,7 @@ impl<'a> GeometryPass<'a> {
         &mut self,
         mesh: &'mesh Mesh,
         material: &Material<'_>,
-        [now, before]: [&Transform; 2],
+        [now, before]: [Pose<'_>; 2],
     ) -> Result<Object<'mesh>> {
         let &Material { technique, look, .. } = material;
         let [vertex, pixel] = self.shaders(technique)?;
@@ -275,17 +312,22 @@ impl<'a> GeometryPass<'a> {
         let sampler = self.sampler(material.tiling);
         let sampler = |slot| if slot == Slot::Palette as u32 { &self.palette_sampler } else { &sampler };
         let textures: Vec<_> = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture)).collect();
-        let resources =
-            Resources { frame: &self.frame, constants: Default::default(), textures: &textures, sampler: &sampler };
+        let resources = Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler };
         let bind = |stage: usize, constants| {
             Resources { constants, ..resources }.bind(&self.device, &layouts[stage], &translations[stage])
         };
-        let of_corners = [Vec::new(), vertex_material(vertex, look), vertex_geometry(vertex, now, before)];
+        let [bones_before, bones_now] = BONES;
+        let of_corners = vec![
+            (group::MATERIAL, vertex_material(vertex, look)),
+            (group::GEOMETRY, vertex_geometry(vertex, now.place, before.place)),
+            (bones_before, bone_matrices(before.bones)),
+            (bones_now, bone_matrices(now.bones)),
+        ];
         // The world gets wet only with the weather.
-        let of_pixels = [Vec::new(), Vec::new(), pixel_geometry(pixel, technique, look, false)];
+        let of_pixels = vec![(group::GEOMETRY, pixel_geometry(pixel, technique, look, false))];
         let groups = vec![bind(0, of_corners)?, bind(1, of_pixels)?];
         let depth = depth::is_first(technique)
-            .then(|| self.depth.prepare(mesh, (technique, material.two_sided), look, now, resources))
+            .then(|| self.depth.prepare(mesh, (technique, material.two_sided), look, now.place, resources))
             .transpose()?;
         Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh })
     }

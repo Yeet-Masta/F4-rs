@@ -16,8 +16,8 @@ use crate::{
 
 /// Which of a shader's buffers a constant is in.
 pub mod group {
-    pub const MATERIAL: usize = 1;
-    pub const GEOMETRY: usize = 2;
+    pub const MATERIAL: u32 = 1;
+    pub const GEOMETRY: u32 = 2;
 }
 
 /// Constants for one shader. Each shader says itself where it has which, and leaves out what it does not use.
@@ -27,8 +27,8 @@ pub struct Constants<'a> {
 }
 
 impl<'a> Constants<'a> {
-    pub fn new(shader: &'a Shader, group: usize) -> Self {
-        Self { places: &shader.constants, values: vec![0.0; usize::from(shader.buffers[group]) * 4] }
+    pub fn new(shader: &'a Shader, group: u32) -> Self {
+        Self { places: &shader.constants, values: vec![0.0; usize::from(shader.buffers[group as usize]) * 4] }
     }
 
     pub fn set(&mut self, constant: usize, values: &[f32]) {
@@ -70,8 +70,8 @@ impl FrameBuffer {
 /// All that there is for a shader.
 pub struct Resources<'a> {
     pub frame: &'a FrameBuffer,
-    /// For the technique, the material and the geometry.
-    pub constants: [Vec<f32>; 3],
+    /// Constants with the numbers of their buffers.
+    pub constants: Vec<(u32, Vec<f32>)>,
     /// Textures with their places.
     pub textures: &'a [(u32, &'a TextureView)],
     /// How to read the texture in a place.
@@ -84,17 +84,20 @@ impl Resources<'_> {
         /// The game keeps here what does not change during a frame.
         const FRAME: u32 = 12;
         let missing = |what: &str, slot| Error::Unsupported(format!("a surface without {what} {slot}"));
-        let buffers = self
-            .constants
-            .each_ref()
-            .map(|numbers| (!numbers.is_empty()).then(|| buffer(device, &bytes(numbers), BufferUsages::UNIFORM)));
-        let entries = translation.bindings.iter().map(|binding| {
+        let buffers = translation.bindings.iter().map(|binding| {
+            let BindingKind::Constants(size) = binding.kind else { return None };
+            let (_, numbers) = self.constants.iter().find(|(place, _)| *place == binding.slot)?;
+            let mut contents = bytes(numbers);
+            contents.resize(contents.len().max(size as usize * size_of::<Vec4>()), 0);
+            (!numbers.is_empty()).then(|| buffer(device, &contents, BufferUsages::UNIFORM))
+        });
+        let buffers: Vec<_> = buffers.collect();
+        let entries = translation.bindings.iter().zip(&buffers).map(|(binding, buffer)| {
             let slot = binding.slot;
             let resource = match binding.kind {
                 BindingKind::Constants(_) if slot == FRAME => self.frame.0.as_entire_binding(),
                 BindingKind::Constants(_) => {
-                    let buffer = buffers.get(slot as usize).and_then(Option::as_ref);
-                    buffer.ok_or_else(|| missing("constants", slot))?.as_entire_binding()
+                    buffer.as_ref().ok_or_else(|| missing("constants", slot))?.as_entire_binding()
                 }
                 BindingKind::Texture { .. } => {
                     let texture = self.textures.iter().find(|(place, _)| *place == slot);

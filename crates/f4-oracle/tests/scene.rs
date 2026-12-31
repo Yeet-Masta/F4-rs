@@ -1,10 +1,19 @@
 //! Where things in cells are, compared with the game.
 
-use f4_core::maths::Transform;
+use f4_core::{
+    maths::{Sphere, Transform},
+    name::Name,
+};
+use f4_formats::nif::{
+    Block, Link, Nif,
+    object::{Node, Object, Placed},
+    shape::{Geometry, Skin, SkinBone, SkinBones, TriShape, VertexLayout},
+};
 use f4_forms::{light::RoomLight, placed::PlacedObject};
 use f4_oracle::{game::game, shading::Memory};
-use f4_scene::{cell, light};
-use glam::{Mat3, Vec3};
+use f4_render::surface::bone_matrices;
+use f4_scene::{cell, light, mesh};
+use glam::{Mat3, Quat, Vec3};
 use proptest::prelude::*;
 
 /// A matrix with places for four numbers in each row, as the game has them.
@@ -13,6 +22,55 @@ type Stored = [[f32; 4]; 3];
 /// Its rows, which are the columns of ours.
 fn matrix(rows: Stored) -> Mat3 {
     Mat3::from_cols_array_2d(&rows.map(|[x, y, z, _]| [x, y, z]))
+}
+
+/// A place as the game has it: three rows, then where it is and its size.
+fn stored(Transform { rotation, translation, scale }: Transform) -> [[f32; 4]; 4] {
+    let [x, y, z] = [rotation.x_axis, rotation.y_axis, rotation.z_axis].map(|axis| axis.extend(0.0).to_array());
+    [x, y, z, translation.extend(scale).to_array()]
+}
+
+/// A mesh with a shape that these bones move.
+fn mesh_with_bones(bones: &[(Transform, Transform)]) -> Nif {
+    let placed = |transform| Placed {
+        object: Object { name: Name::new(""), extra_data: Vec::new(), controller: Link(None) },
+        flags: 0,
+        transform,
+        collision: Link(None),
+    };
+    let geometry = Geometry {
+        placed: placed(Transform::IDENTITY),
+        bound: Sphere::default(),
+        skin: Link(Some(1)),
+        shader: Link(None),
+        alpha: Link(None),
+        layout: VertexLayout { bits: 0 },
+    };
+    let nodes: Vec<_> = (3..3 + bones.len()).map(|number| Link(Some(number))).collect();
+    let fitted = bones.iter().map(|&(_, transform)| SkinBone { bound: Sphere::default(), transform }).collect();
+    let skin = Skin { skeleton: Link(None), data: Link(Some(2)), bones: nodes.clone(), scales: Vec::new() };
+    let mut blocks = vec![
+        Block::BSTriShape(Box::new(TriShape {
+            geometry,
+            vertex_count: 0,
+            vertices: Vec::new(),
+            triangles: Vec::new(),
+        })),
+        Block::BSSkinInstance(Box::new(skin)),
+        Block::BSSkinBoneData(Box::new(SkinBones { bones: fitted })),
+    ];
+    let node = |&(place, _): &_| Block::NiNode(Box::new(Node { placed: placed(place), children: Vec::new() }));
+    blocks.extend(bones.iter().map(node));
+    Nif { blocks, roots: [vec![Link(Some(0))], nodes].concat() }
+}
+
+fn places(sizes: std::ops::Range<f32>) -> impl Strategy<Value = Transform> {
+    let turn = (-1.0f32..1.0, -1.0f32..1.0, -1.0f32..1.0, 0.1f32..1.0);
+    (turn, prop::array::uniform3(-1e3f32..1e3), sizes).prop_map(|((x, y, z, w), translation, scale)| Transform {
+        rotation: Mat3::from_quat(Quat::from_xyzw(x, y, z, w).normalize()),
+        translation: translation.into(),
+        scale,
+    })
 }
 
 proptest! {
@@ -63,5 +121,41 @@ proptest! {
         let ours = light::direction(&RoomLight { direction, height, ..RoomLight::default() });
         let original = matrix(both).x_axis;
         prop_assert!(ours.abs_diff_eq(original, 1e-5), "{ours} and {original}");
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn bones_have_the_games_matrices(bones in prop::collection::vec((places(0.1..3.0), places(0.5..1.5)), 1..5)) {
+        const FITTED: usize = 0x100;
+        const PLACES: usize = 0x800;
+        const MATRICES: usize = 0xc00;
+        let mut bones = bones;
+        for (_, fitted) in &mut bones {
+            // As in all files.
+            fitted.scale = 1.0;
+        }
+        let mut memory = Memory::new();
+        let start = memory.address();
+        // The object with what bones were fitted to, and what the function gets: where factors for sizes are (nowhere), the
+        // number of the bone, that object, where the matrices are and how many numbers were written.
+        memory.set(0x10, start + FITTED);
+        memory.set(0x40, [start + 0x80, start + 0x88, start, start + 0x90, start + 0x98]);
+        memory.set(0x90, start + MATRICES);
+        for (number, &(place, fitted)) in bones.iter().enumerate() {
+            memory.set(FITTED + number * 0x50 + 0x10, stored(fitted));
+            memory.set(PLACES + number * 0x40, stored(place));
+            memory.set(0x70, start + PLACES + number * 0x40);
+            // SAFETY: the signature of the closure in `CalculateBoneMatrices`, which uses these fields.
+            unsafe {
+                game().function::<unsafe extern "win64" fn(usize, usize) -> u32>(0x1_41d2_cf80)(start + 0x40, start + 0x70);
+            }
+        }
+        let mesh = mesh_with_bones(&bones);
+        let ours = bone_matrices(&mesh::parts(&mesh)[0].bones);
+        prop_assert_eq!(ours.len(), bones.len() * 12);
+        for (number, ours) in ours.into_iter().enumerate() {
+            let original: f32 = memory.get(MATRICES + number * 4);
+            prop_assert!((ours - original).abs() < 2e-3, "{number}: {ours} and {original}");
+        }
     }
 }

@@ -167,6 +167,8 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Groups of shaders are found by their place** in the package (`GeometryPass::new`, `LightPass::new`), as the game reads them one after the other. Those for depth have no name anywhere else; it is checked that they have the shaders that they should.
 - **Lamps that take light away are not there** (`f4_scene::light::lamp`): the original has a flag for them, but none of the 1,065 lamps in the official plugins has it.
 - **Things in cells are read when a cell is drawn** (`f4_scene::cell::things`), not with all other forms. The original also keeps them apart; all at once would need a lot of memory.
+- **Shaders can read 256 bones**, as many as a vertex can name, although they say 60. 253 shapes in the owner's game have more than 60, the game sends them all, and graphics cards read them. In WGSL only what is declared may be read.
+- **Factors for the size of bones are not there** (`f4_scene::mesh`): the game uses only those above 0.5, and all 16,449 shapes that have a list of them have zeros. They come back with bodies of different shapes.
 - **`f4 view` writes `.bmp` files**, which need no further crate.
 - **What is around things is black for now** (`light::LightPass`): the last shader wants pictures of the surroundings as cubes, which come with cells.
 - **The finished image has no upper limit for its colors**, as in the game. Later passes fit it to the screen.

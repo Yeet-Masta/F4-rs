@@ -941,6 +941,12 @@ fn level_of_detail(texture: &str, coordinates: &str, count: usize) -> String {
     )
 }
 
+/// The buffers with the places of bones in the last and in this frame.
+pub(crate) const BONES: [u32; 2] = [9, 10];
+/// Vertices name their bones with a byte, and each bone has three constants. The game's shaders say that they use 60 bones,
+/// but some meshes have more. The game then sends them all, and graphics cards read them.
+const BONE_CONSTANTS: u32 = 256 * 3;
+
 /// Writes what the program needs, and gives a list of it.
 fn declare(program: &Program, info: &Info, text: &mut String) -> Result<Vec<Binding>> {
     let mut bindings = Vec::new();
@@ -952,6 +958,7 @@ fn declare(program: &Program, info: &Info, text: &mut String) -> Result<Vec<Bind
     for declaration in &program.declarations {
         let _ = match declaration {
             Declaration::ConstantBuffer { slot, size } => {
+                let size = if BONES.contains(slot) { &BONE_CONSTANTS } else { size };
                 bind(text, BindingKind::Constants(*size), *slot);
                 writeln!(text, "var<uniform> cb{slot}: array<vec4<u32>, {size}>;")
             }
