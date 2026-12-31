@@ -3,7 +3,7 @@
 use f4_core::{name::Name, wildcard};
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, record::Field};
+use crate::{FormType, model::Model, record::Field};
 
 /// Textures that go together, such as those of a decal.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -270,6 +270,74 @@ impl FormType for MaterialSwap {
             // A folder for the editor.
             b"FNAM" => field.skip(),
             _ => {}
+        }
+    }
+}
+
+/// What covers those parts of objects that look in one direction, such as snow.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CoverMaterial {
+    /// A model that shows it.
+    pub model: Model,
+    /// How fast it ends where parts look elsewhere.
+    pub falloff_scale: f32,
+    /// Where it ends.
+    pub falloff_bias: f32,
+    /// How large the pattern of its border is.
+    pub noise_scale: f32,
+    /// How large its picture is.
+    pub material_scale: f32,
+    /// The direction from which it came.
+    pub direction: [f32; 3],
+    /// How much of the bumps below it can be seen.
+    pub normal_dampener: f32,
+    /// Its color, if it is drawn together with the object.
+    pub color: [f32; 3],
+    /// Whether it is drawn together with the object, if this is not 0.
+    pub single_pass: u32,
+    /// Files with more of what it looks like, in the format of models.
+    pub properties: Vec<Vec<u8>>,
+}
+
+impl Default for CoverMaterial {
+    fn default() -> Self {
+        Self {
+            model: Model::default(),
+            falloff_scale: 0.4,
+            falloff_bias: 0.4,
+            noise_scale: 512.0,
+            material_scale: 512.0,
+            direction: [0.0, 0.0, -1.0],
+            normal_dampener: 1.0,
+            color: [0.0; 3],
+            single_pass: 0,
+            properties: Vec::new(),
+        }
+    }
+}
+
+impl FormType for CoverMaterial {
+    const TAG: Tag = Tag(*b"MATO");
+
+    fn again(&self) -> Self {
+        Self { model: Model::default(), properties: Vec::new(), ..self.clone() }
+    }
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"DATA" => {
+                let first =
+                    [&mut self.falloff_scale, &mut self.falloff_bias, &mut self.noise_scale, &mut self.material_scale];
+                for value in first {
+                    field.set(value);
+                }
+                field.set_all(&mut self.direction);
+                field.set(&mut self.normal_dampener);
+                field.set_all(&mut self.color);
+                field.set(&mut self.single_pass);
+            }
+            b"DNAM" => self.properties.extend(Some(field.rest().to_vec()).filter(|file| !file.is_empty())),
+            _ => self.model.read(field),
         }
     }
 }

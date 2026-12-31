@@ -10,6 +10,7 @@ use f4_formats::{
 
 use crate::{
     Form, FormId, FormType, Link,
+    acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
     activator::{Activator, Flora, Furniture, Terminal},
     actor_value::ActorValue,
     camera::{CameraPath, CameraShot, Zoom},
@@ -18,23 +19,26 @@ use crate::{
     combat::{DamageType, EquipSlot},
     component::Component,
     dialogue::DialogueBranch,
-    effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
-    equipment::{Ammo, Armor, ArmorModel, Weapon},
+    effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect, Spline},
+    equipment::{AimModel, Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
     footstep::{Footstep, FootstepSet},
-    furnishing::{AnimationObject, Container, Door, MovableStatic, Static},
+    furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, Static},
     global::Global,
+    head::HeadPart,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
     item::{Book, Holotape, Key, MiscItem},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
+    landscape::{Grass, GroundTexture, Tree},
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, LightingTemplate},
-    list::{DefaultObject, FormList, Outfit},
+    list::{DefaultObject, FormList, Outfit, ReferenceGroup},
     load_order::Plugin,
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
-    material::{MaterialSwap, TextureSet},
+    material::{CoverMaterial, MaterialSwap, TextureSet},
+    message::Message,
     movement::MovementType,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
@@ -46,6 +50,7 @@ use crate::{
     relationship::{Association, Relationship},
     setting::{self, GameSettings},
     shader::EffectShader,
+    sky::Climate,
     sound::{PlacedSound, Sound, SoundCategory, SoundMapping, SoundOutput, SoundTags},
     transform::Transform,
     voice::VoiceType,
@@ -357,6 +362,36 @@ forms! {
     animation_objects: AnimationObject;
     /// Forms that the game's own code needs.
     default_objects: DefaultObject;
+    /// How precisely one shoots.
+    aim_models: AimModel;
+    /// Wires and the like.
+    splines: Spline;
+    /// How loud sounds are in situations.
+    sound_snapshots: SoundSnapshot;
+    /// Echoes.
+    reverbs: Reverb;
+    /// How places sound.
+    acoustic_spaces: AcousticSpace;
+    /// Changes to sounds.
+    effect_chains: EffectChain;
+    /// Weathers and times of day of worlds.
+    climates: Climate;
+    /// What the ground is made of.
+    ground_textures: GroundTexture;
+    /// Plants that are there many times.
+    grasses: Grass;
+    /// Trees that the wind moves.
+    trees: Tree;
+    /// Groups of references.
+    reference_groups: ReferenceGroup;
+    /// What covers objects, such as snow.
+    cover_materials: CoverMaterial;
+    /// Places where people do something now and then.
+    idle_markers: IdleMarker;
+    /// What heads are made of.
+    head_parts: HeadPart;
+    /// What the game tells players.
+    messages: Message;
     /// How sounds get to the loudspeakers.
     sound_outputs: SoundOutput;
     /// What can be heard.

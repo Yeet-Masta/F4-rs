@@ -5,7 +5,7 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 85 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 100 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
@@ -119,6 +119,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `SOUN`, `KSSM`, `STAG`, `FSTP`, `FSTS`, `DLBR`, `ECZN`, `ZOOM`, `ANIO` and `DFOB`. The game's own `Load` agrees for 11,712 records, real and changed ones, and for a few made-up ones with labels and names that are
   there twice and with versions right before and after a change. Three of 20 planted errors showed that these were missing at first; all 20 are caught now. All real ones load with nothing unread. The quests of `DLBR`
   are not compared: the game looks for the form at once, and the test has none.
+- `AMDL`, `BNDS`, `SCSN`, `REVB`, `ASPC`, `AECH`, `CLMT`, `LTEX`, `GRAS`, `TREE`, `MATO`, `IDLM`, `HDPT` and `MESG`. The game's own `Load` agrees for 17,591 records, real and changed ones, and for 11,000 made-up ones. For
+  `CLMT`, the test gives the game a weather and a global to find. Of 24 planted errors, three were missed at first; a case that was added for one of them showed a wrong default of trees. One showed that code did
+  nothing, which is gone. All real ones load with nothing unread, also `RFGP`, of which the game only reads the name.
 - `IPDS` against the game: it looks for the other forms while it reads them, and the test has none. For labels (`Keywords`) the test has stand-ins.
 - `IPCT` records from before version 10, which had the decal in `DATA`. The port does not read that field, and reports it. The owner has none.
 - `PROJ` and `EFSH` records from before version 0x3E, which had their numbers in `DATA`. The port does not read that field, and reports it. The owner has none.
@@ -136,6 +139,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - What perks do in the game (the 158 places that ask them), and perks with broken entries: the original refuses the whole perk, the port reports the field and keeps the rest.
 - Footsteps (`FSTS`) that count more than there are: the original reads what is before them in memory, the port stops. The default objects that the game has without a file (`BGSDefaultObject`'s constructor) and which
   labels lead to which sounds of weapons (`GetSortedKeywordArray`) are not ported yet.
+- Climates with more than ten weathers, where the original may have those with the same chance in another order. Head parts whose shapes have a number above 2: reported, the original writes behind its form. An echo without
+  numbers (`REVB` without `DATA`), which the original does not take: the port has its default values. What the files in `MATO` say (`LoadPropertiesFromFileData`) is not ported yet.
 - Races from before version 0x4e, whose parts of the body have numbers instead of forms (`RBPC`): reported. The values that races get without a `PRPS`, which no file leaves out. Fields of tints in an order in which the
   original would never end are reported too. What the game does with the folders of animations, and the regions of the face that are in files of their own (`ReadFacialBoneRegions`), are not ported yet.
 - People from before version 0x47 (`ACBS`, `DNAM`, `AIDT`), whose numbers have another order, and the fields `NAM0` to `NAM3` and `MWXT` of people: reported. The values that people get without a `PRPS`, which no file leaves out.

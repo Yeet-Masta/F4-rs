@@ -12,6 +12,7 @@ use crate::{
     equipment::Armor,
     faction::Faction,
     global::Global,
+    head::HeadPart,
     item::Contents,
     keyword::{Keyword, Keywords},
     leveled::LeveledItem,
@@ -254,7 +255,7 @@ pub struct Looks {
     /// How thin, muscular and large the person is.
     pub weight: [f32; 3],
     /// The parts of the head.
-    pub head_parts: Vec<Option<Link<Any>>>,
+    pub head_parts: Vec<Option<Link<HeadPart>>>,
     /// The color of the hair.
     pub hair_color: Option<Link<ColorForm>>,
     /// The color of the beard.

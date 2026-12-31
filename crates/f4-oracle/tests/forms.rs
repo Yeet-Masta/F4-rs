@@ -12,6 +12,7 @@ use f4_formats::{
 };
 use f4_forms::{
     FormId, Forms,
+    acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
     activator::{Activator, Flora, Furniture, Terminal},
     actor_value::ActorValue,
     camera::{CameraPath, CameraShot, Zoom},
@@ -20,23 +21,26 @@ use f4_forms::{
     combat::{DamageType, EquipSlot},
     component::Component,
     dialogue::DialogueBranch,
-    effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
-    equipment::{Ammo, Armor, ArmorModel, Weapon},
+    effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect, Spline},
+    equipment::{AimModel, Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
     faction::Faction,
     footstep::{Footstep, FootstepSet},
-    furnishing::{AnimationObject, Container, Door, MovableStatic, Static},
+    furnishing::{AnimationObject, Container, Door, IdleMarker, MovableStatic, Static},
     global::Global,
+    head::HeadPart,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
     item::{Book, Holotape, Key, MiscItem},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
+    landscape::{Grass, GroundTexture, Tree},
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, LightingTemplate},
-    list::{DefaultObject, FormList, Outfit},
+    list::{DefaultObject, FormList, Outfit, ReferenceGroup},
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
     magic::{Enchantment, Ingestible, Ingredient, MagicEffect, Spell},
-    material::{MaterialSwap, TextureSet},
+    material::{CoverMaterial, MaterialSwap, TextureSet},
+    message::Message,
     movement::MovementType,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
@@ -47,6 +51,7 @@ use f4_forms::{
     record::Texts,
     relationship::{Association, Relationship},
     shader::EffectShader,
+    sky::Climate,
     sound::{PlacedSound, Sound, SoundCategory, SoundMapping, SoundOutput, SoundTags},
     store::{Stored, Table},
     transform::Transform,
@@ -197,6 +202,21 @@ fn check_all(forms: &Forms, last: &Last) {
     check::<Sound>(forms, last);
     check::<SoundCategory>(forms, last);
     check::<SoundOutput>(forms, last);
+    check::<AimModel>(forms, last);
+    check::<Spline>(forms, last);
+    check::<SoundSnapshot>(forms, last);
+    check::<Reverb>(forms, last);
+    check::<AcousticSpace>(forms, last);
+    check::<EffectChain>(forms, last);
+    check::<Climate>(forms, last);
+    check::<GroundTexture>(forms, last);
+    check::<Grass>(forms, last);
+    check::<Tree>(forms, last);
+    check::<ReferenceGroup>(forms, last);
+    check::<CoverMaterial>(forms, last);
+    check::<IdleMarker>(forms, last);
+    check::<HeadPart>(forms, last);
+    check::<Message>(forms, last);
     check::<PlacedSound>(forms, last);
     check::<SoundMapping>(forms, last);
     check::<SoundTags>(forms, last);

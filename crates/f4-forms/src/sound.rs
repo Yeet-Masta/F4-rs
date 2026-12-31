@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, condition::Conditions, keyword::Keyword, record::Field};
+use crate::{FormType, Link, acoustics::EffectChain, condition::Conditions, keyword::Keyword, record::Field};
 
 /// How far others hear something. A setting has the distance for each.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -306,7 +306,7 @@ pub struct SoundOutput {
     /// How loud it is far away.
     pub distance: Option<DistanceCurve>,
     /// What changes it before.
-    pub effects: Option<Link<Any>>,
+    pub effects: Option<Link<EffectChain>>,
 }
 
 /// How loud a sound is far away.

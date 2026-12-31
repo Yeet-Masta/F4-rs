@@ -757,7 +757,7 @@ address,status,rust_path,note
 0x141aebc30,todo,,
 0x141aebcc0,todo,,
 0x141aebd20,todo,,
-0x141aebf40,todo,,
+0x141aebf40,ported,f4_forms::acoustics::SoundEffect,
 0x141aec0a0,dropped,,nothing in the executable refers to it
 0x141aec0f0,todo,,
 0x141aec140,todo,,
@@ -767,7 +767,7 @@ address,status,rust_path,note
 0x141aec2b0,todo,,
 0x141aec330,todo,,
 0x141aec390,todo,,
-0x141aec540,todo,,
+0x141aec540,ported,f4_forms::acoustics::SoundEffect,
 0x141aec680,todo,,
 0x141aec6d0,todo,,
 0x141aec720,todo,,
@@ -776,7 +776,7 @@ address,status,rust_path,note
 0x141aec840,todo,,
 0x141aec8c0,todo,,
 0x141aec920,todo,,
-0x141aecad0,todo,,
+0x141aecad0,ported,f4_forms::acoustics::SoundEffect,
 0x141aecc10,dropped,,nothing in the executable refers to it
 0x141aecc90,todo,,
 0x141aece00,dropped,,nothing in the executable refers to it
@@ -806,9 +806,9 @@ address,status,rust_path,note
 0x141aed820,dropped,,nothing in the executable refers to it
 0x141aed880,dropped,,nothing in the executable refers to it
 0x141aed8d0,dropped,,nothing in the executable refers to it
-0x141aed920,todo,,
-0x141aed980,todo,,
-0x141aed9f0,todo,,
+0x141aed920,ported,f4_forms::acoustics::SoundEffect,
+0x141aed980,ported,f4_forms::acoustics::SoundEffect,
+0x141aed9f0,ported,f4_forms::acoustics::SoundEffect,
 0x141aeda50,todo,,
 0x141aeda70,todo,,
 0x141aeda90,todo,,

@@ -61,3 +61,17 @@ impl FormType for DefaultObject {
         }
     }
 }
+
+/// A group of references, which only has a name for the game. What else its record says is for the editor.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ReferenceGroup;
+
+impl FormType for ReferenceGroup {
+    const TAG: Tag = Tag(*b"RFGP");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if matches!(&field.tag.0, b"RNAM" | b"NNAM" | b"PNAM") {
+            field.skip();
+        }
+    }
+}

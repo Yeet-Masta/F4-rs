@@ -7,9 +7,10 @@ use crate::{
     class::Properties,
     destructible::Destructible,
     item::Contents,
-    keyword::{Keywords, LocationRefType},
+    keyword::{Keyword, Keywords, LocationRefType},
     list::FormList,
-    model::SwappedModel,
+    material::CoverMaterial,
+    model::{Model, SwappedModel},
     navmesh::NavMesh,
     record::Field,
     sound::Sound,
@@ -190,7 +191,7 @@ pub struct Static {
     /// Where one can walk on it.
     pub navmesh: Option<Box<NavMesh>>,
     /// What covers those parts that look upwards, such as snow.
-    pub cover_material: Option<Link<Any>>,
+    pub cover_material: Option<Link<CoverMaterial>>,
     /// How steep a part can be to be covered, in degrees.
     pub cover_angle: f32,
     /// How far leaves move.
@@ -272,6 +273,52 @@ impl FormType for AnimationObject {
             b"BNAM" => {
                 self.unload_event = Some(field.text()).filter(|event| !event.is_empty()).or(self.unload_event.take())
             }
+            _ => self.model.read(field),
+        }
+    }
+}
+
+/// A place where people do something now and then.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct IdleMarker {
+    /// Its labels.
+    pub keywords: Keywords,
+    /// What editors show there.
+    pub model: Model,
+    /// Bits for the order of `animations` and for who can use it.
+    pub flags: u8,
+    /// What people do there.
+    pub animations: Vec<Option<Link<Any>>>,
+    /// How long people wait before they do the next thing, in seconds.
+    pub wait: f32,
+    /// How people there move.
+    pub archetype: Option<Link<Keyword>>,
+    /// How people there do things.
+    pub flavor: Option<Link<Keyword>>,
+}
+
+impl FormType for IdleMarker {
+    const TAG: Tag = Tag(*b"IDLM");
+
+    fn again(&self) -> Self {
+        Self { archetype: self.archetype, flavor: self.flavor, ..Self::default() }
+    }
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"KSIZ" | b"KWDA" => self.keywords.read(field),
+            b"IDLF" => field.set(&mut self.flags),
+            b"IDLC" => {
+                // The original keeps only the lowest byte of a longer number.
+                let count = field.rest().first().copied().unwrap_or(0);
+                self.animations = vec![None; count.into()];
+            }
+            b"IDLA" if field.left() == self.animations.len() * 4 => {
+                self.animations.iter_mut().for_each(|animation| *animation = field.link());
+            }
+            b"IDLT" => field.set(&mut self.wait),
+            b"PNAM" => self.archetype = field.link(),
+            b"QNAM" => self.flavor = field.link(),
             _ => self.model.read(field),
         }
     }

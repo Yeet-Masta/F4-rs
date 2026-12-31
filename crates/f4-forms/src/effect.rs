@@ -5,6 +5,7 @@ use f4_formats::plugin::Tag;
 use crate::{
     Any, FormType, Link,
     keyword::Keywords,
+    material::TextureSet,
     model::{ModelFiles, SwappedModel},
     record::Field,
 };
@@ -258,6 +259,65 @@ impl FormType for Debris {
                 Some(place) => self.pieces[place].files = ModelFiles::read(field),
                 None => field.skip(),
             },
+            _ => {}
+        }
+    }
+}
+
+/// Something long that hangs and can bend, such as a wire.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spline {
+    /// How often its picture is repeated.
+    pub tiles: f32,
+    /// How many parts it has.
+    pub slices: u16,
+    /// Bits for how `tiles` is meant.
+    pub flags: u16,
+    /// Its color.
+    pub color: [f32; 3],
+    /// How much the wind moves it.
+    pub wind_sensibility: f32,
+    /// How much it bends.
+    pub flexibility: f32,
+    /// Its pictures.
+    pub textures: Option<Link<TextureSet>>,
+}
+
+impl Default for Spline {
+    fn default() -> Self {
+        Self {
+            tiles: 1.0,
+            slices: 4,
+            flags: 0,
+            // What the settings `fDefaultSplineColorR` and so on say if no file changes them.
+            color: [0.1; 3],
+            wind_sensibility: 0.0,
+            flexibility: 0.0,
+            textures: None,
+        }
+    }
+}
+
+impl FormType for Spline {
+    const TAG: Tag = Tag(*b"BNDS");
+
+    fn again(&self) -> Self {
+        *self
+    }
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"DNAM" => {
+                field.set(&mut self.tiles);
+                field.set(&mut self.slices);
+                field.set(&mut self.flags);
+                field.set_all(&mut self.color);
+                if field.version >= 131 {
+                    field.set(&mut self.wind_sensibility);
+                    field.set(&mut self.flexibility);
+                }
+            }
+            b"TNAM" => self.textures = field.link(),
             _ => {}
         }
     }

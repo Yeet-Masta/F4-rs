@@ -37,10 +37,6 @@ pub struct FootstepSet {
 impl FormType for FootstepSet {
     const TAG: Tag = Tag(*b"FSTS");
 
-    fn finish(&mut self) {
-        self.counts = [0; 5];
-    }
-
     fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
             b"XCNT" if field.left() == size_of_val(&self.counts) => field.set_all(&mut self.counts),

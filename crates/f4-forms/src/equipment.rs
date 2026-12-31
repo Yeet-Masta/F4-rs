@@ -732,3 +732,92 @@ impl FormType for ArmorModel {
         }
     }
 }
+
+/// How precisely one shoots.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AimModel {
+    /// The least angle by which shots miss, in degrees.
+    pub least_angle: f32,
+    /// The greatest angle by which shots miss, in degrees.
+    pub greatest_angle: f32,
+    /// How much the angle grows with each shot.
+    pub angle_per_shot: f32,
+    /// How much the angle shrinks in a second.
+    pub recovery: f32,
+    /// How long it takes until the angle shrinks, in milliseconds.
+    pub recovery_delay: u32,
+    /// What the angle is multiplied by for somebody who sneaks.
+    pub sneaking: f32,
+    /// How fast the weapon comes back after a shot.
+    pub recoil_spring: f32,
+    /// What `recoil_spring` is multiplied by for somebody who aims.
+    pub recoil_spring_aiming: f32,
+    /// The greatest angle by which a shot moves the weapon, in degrees.
+    pub greatest_recoil: f32,
+    /// The least angle by which a shot moves the weapon, in degrees.
+    pub least_recoil: f32,
+    /// What the recoil is multiplied by for somebody who does not aim.
+    pub recoil_from_hip: f32,
+    /// After how many shots the recoil is greatest.
+    pub runaway_shots: u32,
+    /// How far to the sides the weapon can move, in degrees.
+    pub recoil_arc: f32,
+    /// How far the middle of `recoil_arc` is turned, in degrees.
+    pub recoil_arc_turn: f32,
+    /// What the angle is multiplied by for somebody who aims.
+    pub aiming: f32,
+    /// How calmly one aims.
+    pub stability: f32,
+}
+
+impl Default for AimModel {
+    fn default() -> Self {
+        Self {
+            least_angle: 2.0,
+            greatest_angle: 8.0,
+            angle_per_shot: 0.3,
+            recovery: 2.0,
+            recovery_delay: 60,
+            sneaking: 0.8,
+            recoil_spring: 125.0,
+            recoil_spring_aiming: 1.0,
+            greatest_recoil: 2.0,
+            least_recoil: 0.25,
+            recoil_from_hip: 1.0,
+            runaway_shots: 10,
+            recoil_arc: 60.0,
+            recoil_arc_turn: 0.0,
+            aiming: 0.0,
+            stability: 1.0,
+        }
+    }
+}
+
+impl FormType for AimModel {
+    const TAG: Tag = Tag(*b"AMDL");
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        if field.tag.0 != *b"DNAM" {
+            return;
+        }
+        let angles = [&mut self.least_angle, &mut self.greatest_angle, &mut self.angle_per_shot, &mut self.recovery];
+        for value in angles {
+            field.set(value);
+        }
+        field.set(&mut self.recovery_delay);
+        for value in [
+            &mut self.sneaking,
+            &mut self.recoil_spring,
+            &mut self.recoil_spring_aiming,
+            &mut self.greatest_recoil,
+            &mut self.least_recoil,
+            &mut self.recoil_from_hip,
+        ] {
+            field.set(value);
+        }
+        field.set(&mut self.runaway_shots);
+        for value in [&mut self.recoil_arc, &mut self.recoil_arc_turn, &mut self.aiming, &mut self.stability] {
+            field.set(value);
+        }
+    }
+}

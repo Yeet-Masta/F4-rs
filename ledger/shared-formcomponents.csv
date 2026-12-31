@@ -636,20 +636,20 @@ address,status,rust_path,note
 0x14013fcd0,todo,,
 0x14013fdb0,dropped,,nothing in the executable refers to it
 0x14013fe00,dropped,,nothing in the executable refers to it
-0x14013fe50,todo,,
+0x14013fe50,ported,f4_forms::furnishing::IdleMarker,
 0x14013fe80,todo,,
 0x14013feb0,todo,,
-0x14013fed0,todo,,
+0x14013fed0,ported,f4_forms::furnishing::IdleMarker,
 0x14013ff70,todo,,
 0x1401400c0,todo,,
-0x140140330,todo,,
+0x140140330,ported,f4_forms::furnishing::IdleMarker,
 0x140140520,todo,,
 0x140140530,dropped,,nothing in the executable refers to it
 0x140140550,todo,,
 0x1401406e0,todo,,
 0x1401408a0,todo,,
 0x140140990,todo,,
-0x140140ab0,todo,,
+0x140140ab0,ported,f4_forms::furnishing::IdleMarker,
 0x140140b70,dropped,,nothing in the executable refers to it
 0x140140bf0,dropped,,nothing in the executable refers to it
 0x140140c80,dropped,,nothing in the executable refers to it
