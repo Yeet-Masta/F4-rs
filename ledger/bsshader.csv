@@ -388,7 +388,7 @@ address,status,rust_path,note
 0x1427bdea0,todo,,
 0x1427be080,ported,f4_render::features::Features::with_surface,
 0x1427be450,todo,,
-0x1427be4d0,todo,,
+0x1427be4d0,ported,f4_render::effect_pass::look::Look::new,
 0x1427be690,todo,,
 0x1427be6f0,todo,,
 0x1427bec20,todo,,
@@ -507,7 +507,7 @@ address,status,rust_path,note
 0x1427cbf70,todo,,
 0x1427cbfe0,todo,,
 0x1427cbff0,dropped,,nothing in the executable refers to it
-0x1427cc000,dropped,,nothing in the executable refers to it
+0x1427cc000,ported,f4_render::effect_pass::look::material,
 0x1427cc020,todo,,
 0x1427cc030,todo,,
 0x1427cc040,dropped,,nothing in the executable refers to it
@@ -3707,7 +3707,7 @@ address,status,rust_path,note
 0x142890c10,todo,,
 0x142890d10,todo,,
 0x142890da0,todo,,
-0x142890db0,todo,,
+0x142890db0,ported,f4_render::effect_pass::draw::BlendMode::new,
 0x142890eb0,todo,,
 0x142890f10,todo,,
 0x142890fe0,todo,,
@@ -4759,8 +4759,8 @@ address,status,rust_path,note
 0x1428df470,dropped,,nothing in the executable refers to it
 0x1428df510,dropped,,nothing in the executable refers to it
 0x1428df5b0,todo,,
-0x1428df990,todo,,
-0x1428df9a0,todo,,
+0x1428df990,ported,f4_render::effect_pass::technique::Technique::shaders,
+0x1428df9a0,ported,f4_render::effect_pass::technique::Technique::shaders,
 0x1428df9c0,dropped,,nothing in the executable refers to it
 0x1428df9d0,dropped,,nothing in the executable refers to it
 0x1428dfa00,dropped,,nothing in the executable refers to it

@@ -37,7 +37,7 @@ pub struct HairShine {
 }
 
 /// Colors of the fog and where it begins. There is fog near the ground and high fog.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fog {
     /// Distances at which it begins and at which it hides everything.
     pub range: Vec2,
@@ -94,6 +94,25 @@ impl Frame {
 pub(crate) fn rows(matrix: Mat4) -> [Vec4; 4] {
     let columns = matrix.transpose();
     [columns.x_axis, columns.y_axis, columns.z_axis, columns.w_axis]
+}
+
+impl Default for Fog {
+    /// No fog.
+    fn default() -> Self {
+        Self {
+            range: Vec2::ZERO,
+            near_low: Vec3::ZERO,
+            near_high: Vec3::ZERO,
+            far_low: Vec3::ZERO,
+            far_high: Vec3::ZERO,
+            // Shaders raise 0 to this, which must give 0.
+            power: 1.0,
+            limit: 0.0,
+            high_density: 0.0,
+            near_height: Vec2::ZERO,
+            far_height: Vec2::ZERO,
+        }
+    }
 }
 
 impl Fog {

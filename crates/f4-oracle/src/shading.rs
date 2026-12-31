@@ -2,6 +2,7 @@
 
 use std::{ffi::c_void, ptr};
 
+use f4_core::maths::Transform;
 use f4_formats::shader::Shader;
 
 use crate::game::Game;
@@ -45,6 +46,14 @@ impl Memory {
         unsafe { ptr::from_ref(self).byte_add(offset).cast::<T>().read_unaligned() }
     }
 
+    /// Sets a `NiTransform`, which has the axes of the turned object one after the other.
+    pub fn set_transform(&mut self, offset: usize, transform: &Transform) {
+        let Transform { rotation, translation, scale } = transform;
+        let axes = [rotation.x_axis, rotation.y_axis, rotation.z_axis].map(|axis| axis.extend(0.0));
+        self.set(offset, axes);
+        self.set(offset + 0x30, translation.extend(*scale));
+    }
+
     /// Sets the field at an offset.
     pub fn set<T>(&mut self, offset: usize, value: T) {
         assert!(offset + size_of::<T>() <= size_of::<Self>(), "outside of the object");
@@ -53,24 +62,44 @@ impl Memory {
     }
 }
 
+/// Stands for `BSShaderProperty::SetMaterial`, which keeps equal materials once. The property has a place for it here.
+///
+/// # Safety
+///
+/// The property must have such a place at 0x58.
+pub unsafe extern "win64" fn keep_material(property: *const Memory, material: *const u8, _: bool) {
+    const SIZE_OF_LARGEST: usize = 0xf0;
+    // SAFETY: the test gives the property a place that is large enough, and materials of the game have this size.
+    unsafe { (*property).get::<*mut u8>(0x58).copy_from(material, SIZE_OF_LARGEST) };
+}
+
 /// If one of our numbers is one that the game has written. We set what is not used to 0.
 pub fn is_close(ours: f32, original: f32) -> bool {
     let original = if original == NOTHING { 0.0 } else { original };
     (ours - original).abs() <= original.abs().max(1.0) * 1e-4
 }
 
-/// What the `SetupGeometry` at an address writes for corners and for pixels. This sets
-/// the technique in `pass`, a `BSRenderPass`, and the buffers in `state`, a `RendererShadowState`.
+/// The two groups of constants that the game sets for each thing. The numbers are those of their buffers.
+#[derive(Clone, Copy)]
+pub enum Level {
+    /// Set by `SetupMaterial`.
+    Material = 1,
+    /// Set by `SetupGeometry`.
+    Geometry = 2,
+}
+
+/// What the function at an address writes for corners and for pixels. It gets `object`, which is a material or
+/// a `BSRenderPass`. This sets the buffers in `state`, a `RendererShadowState`.
 ///
 /// # Safety
 ///
-/// The address must be that of such a function, and `pass`, `state` and the globals must have all that it reads.
+/// The address must be that of such a function, and `object`, `state` and the globals must have all that it reads.
 pub unsafe fn constants(
     game: &Game,
-    address: usize,
+    (address, level): (usize, Level),
     shader: &Shader,
     technique: u32,
-    pass: &mut Memory,
+    object: &Memory,
     mut state: Box<Memory>,
 ) -> [Vec<f32>; 2] {
     const VERTEX_SHADER: usize = 0x1467_32e10;
@@ -83,25 +112,28 @@ pub unsafe fn constants(
     let device = [functions.as_ptr()];
     let mut buffers = [(); 2].map(|()| vec![NOTHING; SIZE]);
     let [mut vertex_shader, mut pixel_shader] = [(); 2].map(|()| Memory::new());
-    vertex_shader.set(0x18 + 2 * 0x18, SIZE as u32 / 4);
+    vertex_shader.set(0x18 + level as usize * 0x18, SIZE as u32 / 4);
     vertex_shader.set(0x68, shader.constants);
-    pixel_shader.set(0x10 + 2 * 0x18, SIZE as u32 / 4);
+    pixel_shader.set(0x10 + level as usize * 0x18, SIZE as u32 / 4);
     pixel_shader.set(0x58, shader.constants);
-    let mut pass_shader = Memory::new();
-    pass_shader.set(0x118, technique);
-    pass.set(0x48, technique);
+    let mut this = Memory::new();
+    this.set(0x118, technique);
     // The game has a buffer of each size for each stage.
-    state.set(0x11e0 + SIZE / 4 * 8, buffers[0].as_mut_ptr());
-    state.set(0x17a0 + SIZE / 4 * 8, buffers[1].as_mut_ptr());
+    let [of_vertex, of_pixel] = match level {
+        Level::Material => [0x1190, 0x1700],
+        Level::Geometry => [0x11e0, 0x17a0],
+    };
+    state.set(of_vertex + SIZE / 4 * 8, buffers[0].as_mut_ptr());
+    state.set(of_pixel + SIZE / 4 * 8, buffers[1].as_mut_ptr());
 
-    // SAFETY: the signature of `SetupGeometry`, and the caller has made sure of the rest.
+    // SAFETY: the signature of both functions, and the caller has made sure of the rest.
     unsafe {
         let set_up: unsafe extern "win64" fn(*const Memory, *const Memory) = game.function(address);
         game.thread_local::<*const *const *const c_void>(CONTEXT).write(device.as_ptr());
         game.thread_local::<*const Memory>(STATE).write(&raw const *state);
         game.global::<*const Memory>(VERTEX_SHADER).write(&raw const *vertex_shader);
         game.global::<*const Memory>(PIXEL_SHADER).write(&raw const *pixel_shader);
-        set_up(&raw const *pass_shader, pass);
+        set_up(&raw const *this, object);
         for address in [VERTEX_SHADER, PIXEL_SHADER] {
             game.global::<*const Memory>(address).write(ptr::null());
         }

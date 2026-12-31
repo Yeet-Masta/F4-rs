@@ -13,6 +13,8 @@ pub struct View {
     pub projection: Mat4,
     /// Where the camera is.
     pub position: Vec3,
+    /// How far away the nearest and the farthest things that it sees are.
+    pub depths: [f32; 2],
 }
 
 impl View {
@@ -20,7 +22,12 @@ impl View {
     pub fn new(camera: &Transform, frustum: &Frustum) -> Self {
         let (forward, up, right) = (camera.rotation.x_axis, camera.rotation.y_axis, camera.rotation.z_axis);
         let view = Mat4::from_cols(right.extend(0.0), up.extend(0.0), forward.extend(0.0), Vec4::W).transpose();
-        Self { view, projection: projection(frustum), position: camera.translation }
+        Self {
+            view,
+            projection: projection(frustum),
+            position: camera.translation,
+            depths: [frustum.near, frustum.far],
+        }
     }
 
     /// Both steps at once.

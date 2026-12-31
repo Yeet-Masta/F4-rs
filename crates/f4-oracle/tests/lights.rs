@@ -5,7 +5,7 @@ use std::{ffi::c_void, ptr};
 use f4_formats::shader::Shader;
 use f4_oracle::{
     game::{Game, game},
-    shading::{Memory, SIZE, constants, is_close, nothing},
+    shading::{Level, Memory, SIZE, constants, is_close, nothing},
 };
 use f4_render::{
     View,
@@ -78,10 +78,13 @@ fn original(
         game.global::<f32>(FOG_POWER).write(sun.fog_power);
         let set_ambient: unsafe extern "win64" fn(*const [[Vec3; 2]; 3], *const Vec3, f32) = game.function(0x1427d64e0);
         set_ambient(&raw const ambient.sides, &Vec3::ZERO, 1.0);
-        let [_, lit] = constants(game, 0x1428c0780, shader, 0x20201, &mut pass, state());
-        let [_, composed] = constants(game, 0x1428770a0, shader, 0x68, &mut pass, state());
+        pass.set(0x48, 0x20201_u32);
+        let [_, lit] = constants(game, (0x1428c0780, Level::Geometry), shader, 0x20201, &pass, state());
+        pass.set(0x48, 0x68_u32);
+        let [_, composed] = constants(game, (0x1428770a0, Level::Geometry), shader, 0x68, &pass, state());
         pass.set(0x30, lamps.as_ptr());
-        let [_, lamp_lit] = constants(game, 0x1428c0780, shader, 4, &mut pass, state());
+        pass.set(0x48, 4_u32);
+        let [_, lamp_lit] = constants(game, (0x1428c0780, Level::Geometry), shader, 4, &pass, state());
         for (address, _) in objects {
             game.global::<*const Memory>(address).write(ptr::null());
         }
@@ -100,7 +103,7 @@ fn color() -> impl Strategy<Value = Vec3> {
 prop_compose! {
     fn view()(axis in vector(1.0), w in 0.1_f32..1.0, position in vector(1e5)) -> View {
         let view = Mat4::from_mat3(Mat3::from_quat(Quat::from_vec4(axis.extend(w)).normalize()));
-        View { view, projection: Mat4::IDENTITY, position }
+        View { view, projection: Mat4::IDENTITY, position, depths: [1.0, 100.0] }
     }
 }
 

@@ -12,7 +12,7 @@ use f4_core::{
     name::Name,
 };
 use f4_formats::{
-    material::{Surface, Tiling},
+    material::{Blend, Effect, Surface, Tiling},
     nif::{
         Block as Part, Link, Nif,
         object::{Object as Named, Placed},
@@ -24,9 +24,11 @@ use f4_formats::{
 use f4_oracle::data::{check_archived, path_of};
 use f4_render::{
     Features, Frame, FrameBuffer, View,
+    effect_pass::{self, EffectPass},
     frame::{Fog, HairShine},
-    geometry_pass::{GeometryPass, Material, Mesh, Object, Pose, Shape, Slot, Targets, Technique},
+    geometry_pass::{GeometryPass, Material, Object, Shape, Slot, Targets, Technique},
     light::{Ambient, Lamp, LightPass, LightTargets, Lights, Sun},
+    mesh::{Mesh, Pose},
     surface::Look,
     texture::upload,
 };
@@ -348,7 +350,6 @@ fn technique_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface
     Some(Technique::new(features, &Shape { has_alpha_test, has_face_data, ..Shape::default() }))
 }
 
-/// Every version of the pass that meshes need, with every layout of vertices that they have there.
 /// Prepares a mesh with one color and a flat surface.
 fn prepare<'a>(
     device: &Device,
@@ -642,6 +643,145 @@ fn light_falls_as_computed() {
     }
 }
 
+/// The colors that effects in front of a glowing wall have, by how far to the right they are. All but the last have
+/// one of these looks, some with another way to mix.
+fn mixed(
+    view: &View,
+    emissive: Vec3,
+    texel: [u8; 4],
+    [red, blue, solid, soft, lit]: [&effect_pass::Look; 5],
+    lamp: &Lamp,
+) -> [(i32, Vec3); 7] {
+    let wall = emissive.powf(2.2);
+    let [r, g, b, alpha] = texel;
+    let texel = Vec3::from([r, g, b].map(from_srgb));
+    let color = |look: &effect_pass::Look| (look.color * look.color_scale).powf(2.2) * texel;
+    let alpha = |look: &effect_pass::Look| look.alpha * look.alpha * look.fade * f32::from(alpha) / 255.0;
+    let over = |look: &effect_pass::Look, behind: Vec3| behind.lerp(color(look), alpha(look));
+    // The shader takes the depths of the world for all depths, so that the wall seems further away to it.
+    let [near, far] = view.depths;
+    let depth = 0.01 + 0.99 * (1.0 - (near * far / 100.0 - near) / (far - near));
+    let wall_for_shader = near * far / ((1.0 - depth) * (far - near) + near);
+    let softness = (wall_for_shader - 95.0) / 20.0;
+    let from_lamp = lamp.color.powf(2.2) * lamp.strength * lamp.fade * (1.0_f32 - 0.25).powf(2.2);
+    let influence = f32::from(lit.lighting_influence) / 255.0;
+    let lit_color = color(lit) * Vec3::ONE.lerp(from_lamp, influence);
+    [
+        (-40, over(red, over(blue, wall))),
+        (-24, wall + color(red) * alpha(red)),
+        (-8, wall * Vec3::ONE.lerp(color(red), alpha(red))),
+        (8, color(solid)),
+        (24, wall.lerp(color(soft), alpha(soft) * softness)),
+        (40, wall.lerp(lit_color, alpha(lit))),
+        (0, wall),
+    ]
+}
+
+/// Draws effects in front of a wall that glows, side by side, and compares the colors.
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn effects_mix_with_what_is_behind() {
+    const STANDARD: Option<Blend> = Some(Blend { source: 6, destination: 7 });
+    const ADDITIVE: Option<Blend> = Some(Blend { source: 6, destination: 0 });
+    const MULTIPLIED: Option<Blend> = Some(Blend { source: 4, destination: 1 });
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
+    let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
+    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
+
+    let at = |distance: f32, right: f32| Transform {
+        translation: camera.translation + Vec3::new(distance, 0.0, right * distance / 100.0),
+        ..Transform::IDENTITY
+    };
+    let emissive = Vec3::new(0.8, 0.5, 0.6);
+    let look = Look { emissive, ..Look::new(Features::SPECULAR, &Surface::read(b"{}").unwrap()) };
+    let wall = Mesh::new(&device, &square(Vec3::ZERO, Vec3::Z * 60.0, Vec3::Y * 60.0, -Vec3::X));
+    let wall = prepare(&device, &queue, &mut pass, &wall, &look, &at(100.0, 0.0));
+
+    let effect = |color: [f32; 3], alpha, blend| effect_pass::Look {
+        color: color.into(),
+        alpha,
+        blend,
+        fade: 0.9,
+        color_scale: 0.8,
+        has_texture: true,
+        ..effect_pass::Look::new(Features::DEPTH_TEST | Features::DEPTH_WRITE, &Effect::read(b"{}").unwrap())
+    };
+    let red = effect([0.9, 0.2, 0.1], 0.7, STANDARD);
+    let blue = effect([0.1, 0.3, 0.9], 0.6, STANDARD);
+    let solid = effect_pass::Look { fade: 1.0, ..effect([0.2, 0.9, 0.3], 1.0, None) };
+    let mut soft = effect_pass::Look { soft_depth: 20.0, ..red.clone() };
+    soft.features |= Features::SOFT;
+    let mut lit = effect_pass::Look { lighting_influence: 128, ..effect([0.9, 0.9, 1.0], 0.9, STANDARD) };
+    lit.features |= Features::EFFECT_LIGHTING;
+    // From left to right, and each strip with the nearest first.
+    let effects = [
+        (at(60.0, -40.0), &red),
+        (at(80.0, -40.0), &blue),
+        (at(80.0, -24.0), &effect([0.9, 0.2, 0.1], 0.7, ADDITIVE)),
+        // Behind the wall.
+        (at(110.0, -24.0), &effect([0.9; 3], 1.0, ADDITIVE)),
+        (at(80.0, -8.0), &effect([0.9, 0.2, 0.1], 0.7, MULTIPLIED)),
+        (at(60.0, 8.0), &solid),
+        (at(80.0, 8.0), &blue),
+        (at(95.0, 24.0), &soft),
+        (at(80.0, 40.0), &lit),
+    ];
+
+    let sun = Sun {
+        direction: Vec3::X,
+        color: Vec3::new(0.7, 0.6, 0.5),
+        strength: 0.0,
+        image_strength: 1.0,
+        glare: 0.0,
+        fog_power: 1.0,
+    };
+    // The wall has nothing of this light, as it only reaches the last strip.
+    let place = at(80.0, 40.0).translation - Vec3::X * 5.0;
+    let lamp = Lamp {
+        position: place,
+        radius: 10.0,
+        color: Vec3::new(0.3, 0.9, 0.6),
+        strength: 1.5,
+        fade: 0.8,
+        falloff: [1.0; 3],
+    };
+    let far_lamps = [30.0; 4].map(|distance| Lamp { position: place - Vec3::Y * distance, ..lamp });
+    let lamps = far_lamps.into_iter().chain([lamp]).collect();
+    let lights = Lights { sun, ambient: Ambient::default(), lamps };
+
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    let images = LightTargets::new(&device, SIZE as u32, SIZE as u32);
+    let mesh = Mesh::new(&device, &square(Vec3::ZERO, Vec3::Z * 3.0, Vec3::Y * 10.0, -Vec3::X));
+    let texel = [150, 220, 190, 200];
+    let color = texture_with_holes(&device, &queue, [texel; 4], true);
+    let effects = effects.map(|(place, look)| {
+        let textures = &[(effect_pass::Slot::Base, &color)];
+        let tiling = Tiling { u: false, v: false };
+        let material = effect_pass::Material { look, textures, tiling, two_sided: false };
+        effect_pass.prepare(&mesh, &material, Pose::from(&place), (&view, &lights), &targets.depth).unwrap()
+    });
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
+    light_pass.draw(&mut commands, &targets, &images, &view, &lights).unwrap();
+    effect_pass.draw(&mut commands, &images.image, &targets.depth, &effects);
+    let [image] = pixels(&device, &queue, commands, [&images.image]);
+
+    for (right, expected) in mixed(&view, emissive, texel, [&red, &blue, &solid, &soft, &lit], &lamp) {
+        let x = (right + 50) * SIZE as i32 / 100;
+        let ours = from_small(image[SIZE / 2 * SIZE + x as usize]);
+        let is_close = (ours - expected).abs().cmple(expected / 32.0 + 0.005).all();
+        assert!(is_close, "{ours} and {expected} at {right}");
+    }
+}
+
+/// Every version of the pass that meshes need, with every layout of vertices that they have there.
 #[test]
 #[ignore = "needs the game's files"]
 fn every_mesh_has_its_shaders() {

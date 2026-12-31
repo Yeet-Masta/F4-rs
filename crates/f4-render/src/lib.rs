@@ -3,10 +3,12 @@
 #![forbid(unsafe_code)]
 
 mod camera;
+pub mod effect_pass;
 mod features;
 pub mod frame;
 pub mod geometry_pass;
 pub mod light;
+pub mod mesh;
 mod resources;
 mod screen_pass;
 pub mod shader;

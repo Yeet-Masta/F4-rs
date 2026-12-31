@@ -1,6 +1,7 @@
 //! `f4 view`: draws a cell.
 
 mod draw;
+mod library;
 mod load;
 
 use std::{collections::HashMap, fs, io::Write, path::Path};
@@ -27,6 +28,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
     let id = game.forms.named(Name::new(cell)).or_else(|| u32::from_str_radix(cell, 16).ok().map(FormId));
     let cell = id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {cell}"))?;
     let Some((sun, ambient)) = light::room(&cell.data, &game.forms) else { bail!("this cell is not a room") };
+    let fog = light::fog(&cell.data, &game.forms).context("this cell is not a room")?;
     let things = cell::things(game.plugins(), cell.id)?;
     let [x, y, z, heading, pitch] = match from {
         Some(from) => from,
@@ -60,7 +62,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
     }
     let lamps = lights.lamps.len();
     writeln!(out, "{count} things and {lamps} lamps, seen from {x:.0} {y:.0} {z:.0} {heading:.0} {pitch:.0}")?;
-    let drawn = painter.draw(&camera, &lights)?;
+    let drawn = painter.draw(&camera, &lights, fog)?;
     for (problem, count) in painter.problems() {
         writeln!(out, "  {count} x {problem}")?;
     }

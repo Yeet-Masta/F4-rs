@@ -7,7 +7,7 @@ use wgpu::*;
 use crate::{
     FrameBuffer, View,
     frame::linear,
-    geometry_pass::{Targets, new_target, use_world_depths},
+    geometry_pass::{Targets, depth_view, new_target, use_world_depths},
     resources::{Constants, Resources, group},
     screen_pass::{Area, ScreenPass, begin},
     shader::{Error, Result},
@@ -227,10 +227,7 @@ impl<'a> LightPass<'a> {
         let size = [lit.image.width(), lit.image.height()];
         let [color, normal, surroundings, material, own_light, _] = drawn.images.each_ref().map(view_of);
         let [light, reflection, image] = [&lit.light, &lit.reflection, &lit.image].map(view_of);
-        let depth = drawn.depth.create_view(&TextureViewDescriptor {
-            aspect: TextureAspect::DepthOnly,
-            ..TextureViewDescriptor::default()
-        });
+        let depth = depth_view(&drawn.depth);
         let sampler = |_| &self.point;
 
         let textures = [

@@ -16,6 +16,7 @@ use crate::{
 
 /// Which of a shader's buffers a constant is in.
 pub mod group {
+    pub const TECHNIQUE: u32 = 0;
     pub const MATERIAL: u32 = 1;
     pub const GEOMETRY: u32 = 2;
 }

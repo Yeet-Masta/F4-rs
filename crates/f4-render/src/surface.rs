@@ -202,7 +202,7 @@ pub fn pixel_geometry(shader: &Shader, technique: Technique, look: &Look, world_
 }
 
 /// Shaders keep what is at least this solid. The threshold itself is left out.
-fn threshold(alpha: u8) -> f32 {
+pub(crate) fn threshold(alpha: u8) -> f32 {
     const STEP: f32 = 1.0 / 255.0;
     /// The game raises this one further. Why is not known.
     const SPECIAL: u8 = 4;

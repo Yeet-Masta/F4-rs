@@ -7,7 +7,7 @@ use f4_formats::{material::Surface, nif::material::Wetness, shader::Shader};
 use f4_oracle::{
     data::check_archived,
     game::{Game, game},
-    shading::{Memory, SIZE, constants, is_close, nothing},
+    shading::{Level, Memory, SIZE, constants, is_close, keep_material, nothing},
 };
 use f4_render::{
     Features,
@@ -26,14 +26,6 @@ unsafe extern "win64" fn feature(material: *const Memory) -> u32 {
 }
 
 const MATERIAL_FEATURE: usize = 0xf0;
-
-/// The game stores the axes of the turned object one after the other.
-fn set_transform(object: &mut Memory, offset: usize, transform: &Transform) {
-    let Transform { rotation, translation, scale } = transform;
-    let axes = [rotation.x_axis, rotation.y_axis, rotation.z_axis].map(|axis| axis.extend(0.0));
-    object.set(offset, axes);
-    object.set(offset + 0x30, translation.extend(*scale));
-}
 
 fn material(look: &Look) -> Box<Memory> {
     let mut material = Memory::new();
@@ -88,8 +80,8 @@ fn original(
     alpha.set(0x2a, look.alpha_threshold);
     let mut geometry = Memory::new();
     geometry.set(0, SHAPE);
-    set_transform(&mut geometry, 0x70, &places[0]);
-    set_transform(&mut geometry, 0xc0, &places[1]);
+    geometry.set_transform(0x70, &places[0]);
+    geometry.set_transform(0xc0, &places[1]);
     geometry.set(0x130, alpha.address());
     geometry.set(0x138, property.address());
     geometry.set(0x158, 3_u8);
@@ -97,22 +89,17 @@ fn original(
     let mut pass = Memory::new();
     pass.set(0x10, property.address());
     pass.set(0x18, geometry.address());
+    pass.set(0x48, technique.bits());
     let mut scene = Memory::new();
     scene.set(0x2f8, f32::from(world_is_wet));
     // SAFETY: the type of the global. The test holds the game's lock.
     unsafe { game.global::<*const Memory>(SCENE).write(&raw const *scene) };
     // SAFETY: `BSDFPrePassShader::SetupGeometry`, and the objects have all that it reads.
-    let constants = unsafe { constants(game, 0x142863c20, shader, technique.bits(), &mut pass, Memory::new()) };
+    let constants =
+        unsafe { constants(game, (0x142863c20, Level::Geometry), shader, technique.bits(), &pass, Memory::new()) };
     // SAFETY: as above.
     unsafe { game.global::<*const Memory>(SCENE).write(ptr::null()) };
     constants
-}
-
-/// Stands for `BSShaderProperty::SetMaterial`, which keeps equal materials once. The property has a place for it here.
-unsafe extern "win64" fn keep_material(property: *const Memory, material: *const u8, _: bool) {
-    const SIZE_OF_LARGEST: usize = 0xf0;
-    // SAFETY: the test gives the property a place that is large enough, and materials of the game have this size.
-    unsafe { (*property).get::<*mut u8>(0x58).copy_from(material, SIZE_OF_LARGEST) };
 }
 
 /// What the game makes of a material file for a mesh without features.

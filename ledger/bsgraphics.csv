@@ -216,7 +216,7 @@ address,status,rust_path,note
 0x141d15ce0,todo,,
 0x141d15e00,todo,,
 0x141d15e50,dropped,,nothing in the executable refers to it
-0x141d15e90,ported,f4_render::geometry_pass::draw::attributes,
+0x141d15e90,ported,f4_render::mesh::attributes,
 0x141d16400,todo,,
 0x141d16570,dropped,,nothing in the executable refers to it
 0x141d165c0,dropped,,nothing in the executable refers to it

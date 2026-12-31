@@ -57,20 +57,8 @@ impl ScreenPass {
         area: Area,
     ) -> Result<Self> {
         let translation = translate(&Program::read(shader.code)?, 0)?;
-        let entries = translation.bindings.iter().map(|binding| {
-            let mut entry = binding.layout(Stage::Pixel);
-            // Depth cannot be smoothed.
-            if binding.slot == depth_slot {
-                match &mut entry.ty {
-                    BindingType::Texture { sample_type, .. } => {
-                        *sample_type = TextureSampleType::Float { filterable: false };
-                    }
-                    BindingType::Sampler(kind) => *kind = SamplerBindingType::NonFiltering,
-                    _ => {}
-                }
-            }
-            entry
-        });
+        let entries =
+            translation.bindings.iter().map(|binding| binding.layout_with_depth(Stage::Pixel, Some(depth_slot)));
         let entries: Vec<_> = entries.collect();
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
         let place_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {

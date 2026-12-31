@@ -79,6 +79,21 @@ impl BindingKind {
 pub const STORAGE_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
 impl Binding {
+    /// What `wgpu` wants to know about it if the texture in a slot has the depth of a picture, which cannot be smoothed.
+    pub(crate) fn layout_with_depth(self, stage: Stage, depth_slot: Option<u32>) -> BindGroupLayoutEntry {
+        let mut entry = self.layout(stage);
+        if Some(self.slot) == depth_slot {
+            match &mut entry.ty {
+                BindingType::Texture { sample_type, .. } => {
+                    *sample_type = TextureSampleType::Float { filterable: false };
+                }
+                BindingType::Sampler(kind) => *kind = SamplerBindingType::NonFiltering,
+                _ => {}
+            }
+        }
+        entry
+    }
+
     /// What `wgpu` wants to know about it.
     pub fn layout(self, stage: Stage) -> BindGroupLayoutEntry {
         let buffer = |ty| BindingType::Buffer { ty, has_dynamic_offset: false, min_binding_size: None };

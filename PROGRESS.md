@@ -6,13 +6,13 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4 view` draws a room into a picture with the game's shaders and materials, lit by lamps without shadows. No window and no outside yet |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room into a picture with the game's shaders and materials, with effects and fog, lit by lamps without shadows. No window and no outside yet |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: draw what `f4 view` counts as missing in a room: surfaces that blend, and effects such as glass and light beams. Then lamps with a cone, a window, and cells outside.
+**M4**: draw what `f4 view` counts as missing in a room: surfaces that blend. Then effects on surfaces and those that bend what is behind them, lamps with a cone, a window, and cells outside.
 
 Left of the geometry pass: looks that only a mesh has and no material file, land, grass, decals and other surfaces that blend, combined meshes and copies, cube maps, and anything that fades.
 
@@ -166,6 +166,11 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Bones: meshes stand in the pose of their own file. The matrices of bones agree with the game's `CalculateBoneMatrices` for 5,000 random skeletons, and a square moved by bones looks like one that was moved before. All 78 kinds of surfaces in the
   1,135,735 shapes of the owner's game have their shaders now, but for 6 whose vertices lack what these read.
 - Materials without a texture, or with one that is not there, get the pixel that the game has for this.
+- Effects (`f4_render::effect_pass`): glass, beams of light, mist and glowing parts are drawn into the finished picture, first those that hide what is behind them, then the others from far to near. For 5,000 random effects each, the choice
+  of the shader agrees with the game's `DetermineTechniqueID` and the functions for the shaders' numbers, and what shaders know agrees with its `SetupMaterial` and `SetupGeometry`; so does the look that the game's reader makes of all 698 material
+  files. That showed three mistakes: texture coordinates, falloff and soft edges were written to the wrong places, colors for palettes were not converted, and two files have an influence of light above 1, which wraps around in the game. On `llvmpipe`, effects in front of a
+  glowing wall have the computed colors: two over each other, added, multiplied, solid, with soft edges, and lit by a lamp, but not one behind the wall. Of 16 planted errors, one was missed at first, and the test shows it now.
+- Fog of rooms, from the room or its template. The numbers for shaders were compared before; which bits stand for the template was read in the game's getters.
 - Rooms: `f4-scene` finds what is in a cell in all plugins, whether it is there when a game starts, where it is, its model with other materials, its lamps, and the light of the room or its template. How things are turned and how large
   they are agrees with the game's `GetOrientation` and `GetScale`, and the direction of a room's light with the game's rotations, for 5,000 random values each. Tests with small plugins and meshes cover the rest.
 - `f4 view <Data folder> <cell> <picture.bmp>`: draws a room of the owner's game, and says what it could not draw. Three rooms were looked at (Vault 111, the Dugout Inn, the Institute's concourse), and they are easy to recognize.
@@ -177,8 +182,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 ## Not tested
 
 - Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
-- The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade or blend, effects, and features that need textures or numbers
+- The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade or blend, and features that need textures or numbers
   which the port does not have yet (see "Next slice"). For a material's hair color and the values of its lower layer there is no place yet. Which samplers and states the game sets was read, not compared.
+- Effects: particles, effects that cover a body, screens of devices, effects on the surface of something else, and those that bend what is behind them are not there yet. In which order they are drawn, how they are mixed (`GetAlphaBlendMode`) and which textures and samplers they get was
+  read, not compared. The fog's distances do not depend on how far one can see, as they do in the game where there is no distant land.
 - Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.
 - Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared. Things that a later plugin moves to
   another cell show up in both, things that depend on one in another cell are taken for being there, and lamps with a cone or half a sphere shine everywhere. Combined meshes are not used; their parts are drawn one by one.

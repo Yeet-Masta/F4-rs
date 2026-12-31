@@ -6556,14 +6556,14 @@ address,status,rust_path,note
 0x1403b0390,dropped,,nothing in the executable refers to it
 0x1403b03c0,dropped,,nothing in the executable refers to it
 0x1403b0400,dropped,,nothing in the executable refers to it
-0x1403b0440,todo,,
-0x1403b0540,todo,,
+0x1403b0440,ported,f4_scene::light::fog,
+0x1403b0540,ported,f4_scene::light::fog,
 0x1403b0640,todo,,
 0x1403b0660,todo,,
 0x1403b0680,dropped,,nothing in the executable refers to it
 0x1403b06c0,dropped,,nothing in the executable refers to it
-0x1403b0700,todo,,
-0x1403b0800,todo,,
+0x1403b0700,ported,f4_scene::light::fog,
+0x1403b0800,ported,f4_scene::light::fog,
 0x1403b0b00,todo,,
 0x1403b0b40,todo,,
 0x1403b0b70,todo,,

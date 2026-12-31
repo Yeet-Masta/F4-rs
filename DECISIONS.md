@@ -169,6 +169,9 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Things in cells are read when a cell is drawn** (`f4_scene::cell::things`), not with all other forms. The original also keeps them apart; all at once would need a lot of memory.
 - **Shaders can read 256 bones**, as many as a vertex can name, although they say 60. 253 shapes in the owner's game have more than 60, the game sends them all, and graphics cards read them. In WGSL only what is declared may be read.
 - **Factors for the size of bones are not there** (`f4_scene::mesh`): the game uses only those above 0.5, and all 16,449 shapes that have a list of them have zeros. They come back with bodies of different shapes.
+- **No fog is fog with a power of 1** (`frame::Fog::default`): shaders for effects raise the thickness of the fog to its power. With 0 for both, `llvmpipe` got no number, and the whole effect was lost.
+- **An influence of light above 1 wraps around** (`effect_pass::Look::new`), as the game keeps it in a byte. Two material files have 1.5, which becomes 0.49.
+- **Drawing asks for things in a `Library`** (`f4::view::library`), which reads each file once and remembers what was not there.
 - **`f4 view` writes `.bmp` files**, which need no further crate.
 - **What is around things is black for now** (`light::LightPass`): the last shader wants pictures of the surroundings as cubes, which come with cells.
 - **The finished image has no upper limit for its colors**, as in the game. Later passes fit it to the screen.

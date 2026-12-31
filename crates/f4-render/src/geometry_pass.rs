@@ -4,6 +4,6 @@ mod depth;
 mod draw;
 mod technique;
 
-pub(crate) use draw::{DEPTH_FORMAT, new_target, use_world_depths};
-pub use draw::{GeometryPass, Material, Mesh, Object, Pose, Slot, TARGET_FORMATS, Targets};
+pub(crate) use draw::{DEPTH_FORMAT, depth_view, new_target, use_world_depths};
+pub use draw::{GeometryPass, Material, Object, Slot, TARGET_FORMATS, Targets};
 pub use technique::{Layout, Shape, Technique};
