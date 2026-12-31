@@ -34,6 +34,7 @@ use crate::{
     material::{MaterialSwap, TextureSet},
     movement::MovementType,
     part::{NamingRules, Part, Recipe},
+    perk::Perk,
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
     record::{Field, Origin, Texts},
@@ -288,6 +289,8 @@ forms! {
     spells: Spell;
     /// The magic of objects.
     enchantments: Enchantment;
+    /// What people are good at.
+    perks: Perk;
     /// Food, drinks and drugs.
     ingestibles: Ingestible;
     /// What drugs and poisons are made of.

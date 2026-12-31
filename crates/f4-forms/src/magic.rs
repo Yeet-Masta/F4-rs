@@ -16,6 +16,7 @@ use crate::{
     keyword::Keywords,
     list::FormList,
     model::SwappedModel,
+    perk::Perk,
     projectile::Projectile,
     record::Field,
     shader::EffectShader,
@@ -144,7 +145,7 @@ pub struct MagicEffect {
     /// How the picture changes for the player.
     pub image: Option<Link<ImageModifier>>,
     /// The perk that one has while it works.
-    pub perk: Option<Link<Any>>,
+    pub perk: Option<Link<Perk>>,
     /// How loud casting is for others: 0 loud, 1 normal, 2 silent, 3 very loud, 4 quiet.
     pub loudness: u32,
     /// How much people like to use it who are not the player.
@@ -388,7 +389,7 @@ pub struct Spell {
     /// How far it reaches.
     pub range: f32,
     /// The perk with which it costs half.
-    pub perk: Option<Link<Any>>,
+    pub perk: Option<Link<Perk>>,
 }
 
 impl Default for Spell {
