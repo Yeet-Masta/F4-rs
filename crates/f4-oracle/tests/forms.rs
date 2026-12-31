@@ -7,14 +7,15 @@ use std::{
 
 use f4_core::name::Name;
 use f4_formats::{
-    plugin::{self, Fields, Item, Items, Tag},
+    plugin::{self, Fields, Item, Items, Record, Tag},
     strings::{StringTable, TextEnds},
 };
 use f4_forms::{
-    FormId, Forms,
+    FormId, FormType, Forms,
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
     activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
     actor_value::ActorValue,
+    answer::Answer,
     body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
     class::Class,
@@ -54,6 +55,7 @@ use f4_forms::{
     record::Texts,
     region::Region,
     relationship::{Association, Relationship},
+    scene::Scene,
     shader::EffectShader,
     sky::Climate,
     sound::{PlacedSound, Sound, SoundCategory, SoundMapping, SoundOutput, SoundTags},
@@ -67,7 +69,7 @@ use f4_forms::{
     world_location::WorldLocation,
     zone::EncounterZone,
 };
-use f4_oracle::data;
+use f4_oracle::{data, game::game, records::GameForm};
 use f4_platform::files::{Files, Settings};
 
 /// The plugins of the owner in their order, and the contents of the files.
@@ -142,6 +144,8 @@ fn check_all(forms: &Forms, last: &Last) {
     }
     check! {
         Topic
+        Answer
+        Scene
 
         World
 
@@ -195,4 +199,82 @@ fn all_forms_load() {
         assert!(form.name.is_none_or(|name| forms.named(name).is_some()), "{form:?}");
     }
     println!("{} settings", forms.settings.len());
+}
+
+/// Goes through the topics and their answers with the numbers that they have in the game.
+fn each_answer(items: Items<'_>, plugin: &Plugin, use_record: &mut impl FnMut(FormId, &Record<'_>)) {
+    for item in items {
+        match item.unwrap() {
+            Item::Record(record) if matches!(record.tag, Topic::TAG | Answer::TAG) => {
+                use_record(plugin.form_id(record.id), &record);
+            }
+            Item::Record(_) => {}
+            Item::Group(group) => each_answer(group.items, plugin, use_record),
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn answers_are_in_the_same_order() {
+    /// Where the game has the topic that the next answers belong to.
+    const LAST_TOPIC: usize = 0x1_459d_b480;
+
+    let (order, contents) = plugins();
+    let forms = load(&order, &contents);
+    let mut topics: BTreeMap<FormId, GameForm> = BTreeMap::new();
+    let mut answers: BTreeMap<FormId, GameForm> = BTreeMap::new();
+    // The numbers that the answers have here, because the original counts all as those of the first plugin.
+    let mut numbers = HashMap::new();
+    let mut replaced = 0;
+    for plugin in order.plugins() {
+        let items = plugin::read(&contents[&plugin.name]).unwrap().1;
+        each_answer(items, plugin, &mut |id, record| {
+            if record.tag == Topic::TAG {
+                let topic = topics.entry(id).or_insert_with(|| game().create_form(Topic::TAG).unwrap());
+                // SAFETY: the place and type are those of the original, which never frees topics.
+                unsafe { game().global::<usize>(LAST_TOPIC).write(topic.address) };
+                return;
+            }
+            let data = record.data().unwrap();
+            let previous = Fields::new(&data).map(Result::unwrap).find(|field| field.tag == Tag(*b"PNAM"));
+            let mut number = |id: FormId| {
+                let next = 0x800 + numbers.len() as u32;
+                *numbers.entry(id).or_insert(next)
+            };
+            let place = previous.map_or(Vec::new(), |previous| {
+                let previous = match u32::from_le_bytes(previous.data.try_into().unwrap()) {
+                    0 => 0,
+                    previous => number(plugin.form_id(previous)),
+                };
+                [b"PNAM\x04\0", &previous.to_le_bytes()[..]].concat()
+            });
+            if let Some(answer) = answers.get(&id) {
+                game().load_form_again(answer, Answer::TAG, record.version, &place);
+                replaced += 1;
+            } else {
+                let answer = game().load_form(Answer::TAG, record.version, &place);
+                // SAFETY: all forms have their number there.
+                unsafe { (answer.address as *mut u32).byte_add(0x14).write(number(id)) };
+                answers.insert(id, answer);
+            }
+        });
+    }
+    println!("{} answers of {} topics, {replaced} replaced", answers.len(), topics.len());
+    assert!(replaced > 0);
+
+    for topic in &forms.topics {
+        // SAFETY: the list of answers in `TESTopic`, and the number of each.
+        let theirs: Vec<u32> = unsafe {
+            let theirs = &topics[&topic.id];
+            let list = GameForm { address: theirs.get(0x50) };
+            let answer = |place| GameForm { address: list.get(place * 8) };
+            (0..theirs.get::<u32>(0x60) as usize).map(|place| answer(place).get(0x14)).collect()
+        };
+        let ours: Vec<_> = topic.data.answers.iter().map(|answer| numbers[&answer.id]).collect();
+        assert_eq!(ours, theirs, "{}", topic.id);
+        for &answer in &topic.data.answers {
+            assert_eq!(forms.get(answer).unwrap().data.topic, topic.id.link());
+        }
+    }
 }

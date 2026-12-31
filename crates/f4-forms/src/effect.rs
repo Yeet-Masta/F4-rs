@@ -191,7 +191,7 @@ impl FormType for Precipitation {
         }
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, _: u32) {
         self.pictures = self.pictures.map(|count| count.max(1));
         if self.box_size == 0 {
             self.box_size = 4096;

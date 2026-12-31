@@ -413,7 +413,7 @@ impl FormType for Weather {
         }
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, _: u32) {
         self.hidden_clouds |= !self.found_clouds;
         if self.ambient_count < self.ambient.len() {
             for (axis, side) in [(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1)] {

@@ -119,7 +119,12 @@ impl FormType for MusicTrack {
             }
             // The original ignores what comes before the kind.
             (_, MusicTrackKind::None) => {}
-            (b"CITC" | b"CTDA" | b"CIS1" | b"CIS2", _) => self.conditions.read(field),
+            (b"CITC", _) => {
+                // Unlike others, music starts over with another number of conditions.
+                self.conditions = CountedConditions::default();
+                self.conditions.read(field);
+            }
+            (b"CTDA" | b"CIS1" | b"CIS2", _) => self.conditions.read(field),
             (b"ANAM", MusicTrackKind::File(track)) => track.file = Some(field.text()),
             (b"BNAM", MusicTrackKind::File(track)) => track.finale = Some(field.text()),
             (b"FNAM", MusicTrackKind::File(track)) => {

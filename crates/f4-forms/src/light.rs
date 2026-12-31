@@ -205,7 +205,7 @@ impl FormType for LightingTemplate {
         }
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, _: u32) {
         self.light.fog.complete();
     }
 }

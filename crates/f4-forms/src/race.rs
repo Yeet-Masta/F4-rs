@@ -881,7 +881,7 @@ impl FormType for Race {
         Self { sliders: self.sliders.clone(), bodies, hair_colors, ..Self::default() }
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, _: u32) {
         self.state = State::default();
     }
 

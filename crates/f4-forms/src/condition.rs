@@ -192,21 +192,27 @@ impl Condition {
 pub struct CountedConditions {
     /// The conditions.
     pub list: Conditions,
-    count: u32,
+    /// How many more count.
+    left: u32,
+    /// Whether the last one counts.
+    last_counts: bool,
 }
 
 impl CountedConditions {
     /// Takes what a field says, if it belongs to conditions.
     pub fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
-            b"CITC" => {
-                self.count = field.number().unwrap_or(0);
-                self.list = Conditions::default();
+            // If there is another number, its conditions are added.
+            b"CITC" => self.left = field.number().unwrap_or(0),
+            b"CTDA" => {
+                self.last_counts = self.left > 0;
+                if self.last_counts {
+                    self.left -= 1;
+                    self.list.read(field);
+                }
             }
-            b"CTDA" if self.list.0.len() < self.count as usize => self.list.read(field),
-            // This one does not count, and neither do its texts.
-            b"CTDA" => self.count = 0,
-            b"CIS1" | b"CIS2" if self.count > 0 => self.list.read(field),
+            // The texts of one that does not count do not either.
+            b"CIS1" | b"CIS2" if self.last_counts => self.list.read(field),
             _ => {}
         }
     }

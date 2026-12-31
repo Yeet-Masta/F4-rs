@@ -5,7 +5,7 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 120 of about 133 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 122 of about 133 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
@@ -132,14 +132,21 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   at a place is agrees for 18,000 places. Of 18 planted errors, two were missed at first; all are caught now. All real ones load with nothing unread.
 - The test program may use 6 GB at most (`limit_memory` in `f4-oracle`). With made-up numbers in fields by which the game makes room (`TIFC`, `VNAM` of `INNR`, `ITMC`), it took so much that the system ended other
   programs. The tests leave these three as they are.
+- `INFO` and `SCEN`. The game's own `Load` agrees for 409,856 answers and 19,112 scenes, real and changed ones, and for some made-up ones. With all plugins loaded, the 102,433 answers are in the same order in their
+  46,373 topics; add-ons change 31 of them. Of 44 planted errors, 11 were missed at first; all are caught now. All real ones load with nothing unread.
+- Records can have a second number of conditions (`CITC`). The game adds to the list then, except for music, but the port started over for the nodes of the story manager as well. No real record is like that.
 
 ## Not tested
 
+- What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.
+- The kind of face in an answer (`TRDA`): the original does not turn its number into one of the load order, so it finds the label only in the first plugin. The port keeps that. All real ones are from there.
+- Scenes with a template: the original takes over phases and actions of it in a later step that is not ported yet (`InitItemImpl`). 548 records of scenes name one. Fields that do not belong into a scene, or an action of an
+  unknown kind, end that action or the whole record in the original.
 - The group of old topics whose `DATA` says 0: the original looks it up by the occasion, in a table of 125 that the port does not have yet. 1,103 real records are like that.
 - Fields of worlds behind the first `WLEV` if the second one is missing: the original then skips one. Levels that are longer than they should be: it loses the last one. The owner has neither.
 - The game has no type for `LAYR`, `DLVW`, `NOCM`, `OVIS` and `SCCO`: it cannot make such forms. It does not make one for `NAVI` in the usual way either.
 - Objects and grass of regions (`RDOT`, `RDGS`), which only the editor has: the port reports such fields if they are not empty. The owner has none that are not.
-- Records that change only a part of a world or a quest: they wait for these types.
+- Records that change only a part of a quest: they wait for that type.
 - Locations with people or kinds of references that do not exist: the original leaves them out, the port keeps them. What another plugin takes away by the number of a reference can then be another entry.
 - `IPDS` against the game: it looks for the other forms while it reads them, and the test has none. For labels (`Keywords`) the test has stand-ins.
 - `IPCT` records from before version 10, which had the decal in `DATA`. The port does not read that field, and reports it. The owner has none.

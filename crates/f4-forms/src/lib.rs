@@ -5,6 +5,7 @@
 pub mod acoustics;
 pub mod activator;
 pub mod actor_value;
+pub mod answer;
 pub mod body;
 pub mod camera;
 pub mod class;
@@ -50,6 +51,7 @@ pub mod race;
 pub mod record;
 pub mod region;
 pub mod relationship;
+pub mod scene;
 pub mod script;
 pub mod setting;
 pub mod shader;

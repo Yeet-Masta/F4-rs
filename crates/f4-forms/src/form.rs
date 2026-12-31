@@ -120,7 +120,7 @@ pub trait FormType: Clone + Default {
     }
 
     /// Puts right what the fields of a record left wrong.
-    fn finish(&mut self) {}
+    fn finish(&mut self, _record_flags: u32) {}
 }
 
 /// A form of one type.
@@ -195,7 +195,7 @@ impl<T: FormType> Form<T> {
                 unread.push(field.tag);
             }
         }
-        self.data.finish();
+        self.data.finish(record.flags);
         Ok((self, unread))
     }
 

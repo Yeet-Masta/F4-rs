@@ -2,7 +2,12 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, keyword::Keyword, record::Field};
+use crate::{
+    Any, FormType, Link,
+    answer::{Answer, Place},
+    keyword::Keyword,
+    record::Field,
+};
 
 /// A part of a conversation.
 #[derive(Clone, Debug, PartialEq)]
@@ -60,11 +65,25 @@ pub struct Topic {
     pub priority: u8,
     /// Its place in the journal.
     pub journal_index: u16,
+    /// What can be said about it, in the order in which the game tries them.
+    pub answers: Vec<Link<Answer>>,
 }
 
 impl Topic {
     /// The occasion of topics that only their quest uses.
     pub const CUSTOM: Tag = Tag(*b"CUST");
+
+    /// Adds an answer, which must not be there yet.
+    pub(crate) fn place(&mut self, answer: Link<Answer>, place: Place) {
+        let place = match place {
+            Place::Last => self.answers.len(),
+            Place::First => 0,
+            Place::After(previous) => {
+                self.answers.iter().position(|&other| other == previous).map_or(0, |place| place + 1)
+            }
+        };
+        self.answers.insert(place, answer);
+    }
 }
 
 impl Default for Topic {
@@ -79,6 +98,7 @@ impl Default for Topic {
             occasion_label: None,
             priority: 50,
             journal_index: 0,
+            answers: Vec::new(),
         }
     }
 }

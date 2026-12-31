@@ -205,7 +205,7 @@ impl FormType for Region {
         }
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, _: u32) {
         self.areas.retain(RegionArea::is_valid);
     }
 }

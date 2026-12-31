@@ -10,7 +10,10 @@ use std::{
     },
 };
 
-use f4_formats::{plugin::Tag, reader};
+use f4_formats::{
+    plugin::{Record, Tag},
+    reader,
+};
 
 use crate::game::Game;
 
@@ -140,12 +143,20 @@ impl Game {
     /// Links stay as they are in the record, because only a later step looks for the forms. Text counts as not
     /// translated.
     pub fn load_form(&self, tag: Tag, version: u16, data: &[u8]) -> GameForm {
+        self.load_form_with(tag, 0, version, data)
+    }
+
+    /// The same as [`load_form`](Self::load_form) for a record with these flags.
+    pub fn load_form_with(&self, tag: Tag, flags: u32, version: u16, data: &[u8]) -> GameForm {
         let form = self.create_form(tag).unwrap_or_else(|| panic!("the game cannot make a form {tag}"));
         // SAFETY: all forms have their flags there.
         unsafe { *form.pointer().byte_add(FLAGS).cast::<u32>() |= IS_TEMPORARY };
         // The game keeps some things in lists by the number of the form.
         static NEXT: AtomicU32 = AtomicU32::new(0x800);
-        self.read_form(&form, tag, NEXT.fetch_add(1, Ordering::Relaxed), version, data);
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let mut record = Record::new(tag, id, version, data);
+        record.flags = flags;
+        self.read_form(&form, &record);
         form
     }
 
@@ -196,24 +207,28 @@ impl Game {
         self.without_numbers(|| self.with_actor_values(steps));
         // SAFETY: all forms have their number there.
         let id = unsafe { form.get(0x14) };
-        self.read_form(form, tag, id, version, data);
+        self.read_form(form, &Record::new(tag, id, version, data));
     }
 
-    fn read_form(&self, form: &GameForm, tag: Tag, id: u32, version: u16, data: &[u8]) {
+    fn read_form(&self, form: &GameForm, record: &Record<'_>) {
         /// The place of `Load` in the table of virtual functions.
         const LOAD: usize = 9;
 
         // SAFETY: the signature is that of the original. `Load` is a virtual function of all forms.
-        self.with_record(tag, id, version, data, |plugin| unsafe {
+        self.with_record(record, |plugin| unsafe {
             let load = form.virtual_function(LOAD);
             let load = self.function::<unsafe extern "win64" fn(*mut c_void, *mut c_void) -> bool>(load);
-            assert!(load(form.pointer(), plugin), "the game cannot read this {tag}");
+            let is_read = load(form.pointer(), plugin);
+            // For scenes, it says whether there is another field, so it always says no at the end.
+            assert!(is_read || record.tag == Tag(*b"SCEN"), "the game cannot read this {}", record.tag);
         });
     }
 
     /// Does something with a plugin of the game that is at the start of a record.
-    pub fn with_record(&self, tag: Tag, id: u32, version: u16, data: &[u8], action: impl FnOnce(*mut c_void)) {
-        let head = Head { tag, length: data.len() as u32, flags: 0, id, changes: 0, version, other_changes: 0 };
+    pub fn with_record(&self, record: &Record<'_>, action: impl FnOnce(*mut c_void)) {
+        let &Record { tag, flags, id, version, .. } = record;
+        let data = &*record.data().expect("a record that can be unpacked");
+        let head = Head { tag, length: data.len() as u32, flags, id, changes: 0, version, other_changes: 0 };
         // SAFETY: a header is plain data without gaps.
         let bytes = unsafe { slice::from_raw_parts((&raw const head).cast::<u8>(), size_of::<Head>()) };
         let contents = [bytes, data].concat();

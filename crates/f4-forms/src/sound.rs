@@ -157,7 +157,7 @@ impl FormType for Sound {
         }
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, _: u32) {
         if let SoundKind::Automatic(AutomaticSound { rates, .. }) = &mut self.kind {
             rates.retain(|(rate, file)| *rate > 0 && !file.is_empty());
         }

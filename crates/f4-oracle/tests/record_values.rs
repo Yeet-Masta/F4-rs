@@ -16,6 +16,7 @@ use f4_forms::{
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundEffect, SoundSnapshot},
     activator::{Activator, Flora, Furniture, MenuResult, RadioReceiver, TalkingActivator, Terminal},
     actor_value::ActorValue,
+    answer::{Answer, Response},
     body::{BodyPart, BodyParts, Breaking, HitReaction},
     camera::{CameraPath, CameraShot, Zoom},
     class::{Class, Properties},
@@ -60,6 +61,7 @@ use f4_forms::{
     record::Origin,
     region::{Region, RegionEntry, RegionEntryKind},
     relationship::{Association, Relationship},
+    scene::{Action, ActionKind, Conversation, Line, Phase, Scene, SceneActor},
     shader::{EffectShader, Glow},
     sky::{Climate, ClimateWeather},
     sound::{AutomaticSound, PlacedSound, Sound, SoundCategory, SoundKind, SoundMapping, SoundOutput, SoundTags},
@@ -156,6 +158,9 @@ fn size_in_version(record: Tag, field: Tag, version: u16, size: usize) -> Option
         (b"SOUN", b"REPT") => Some(8 + has(113, 1)),
         (b"RACE", b"TTEC") => Some(size / 14 * (10 + has(0x6e, 4))),
         (b"STAT", b"DNAM") => Some(8 + has(107, 8)),
+        (b"INFO", b"TRDA") => {
+            Some(8 + if version < 0x56 { 8 } else { 4 } + if version < 0x77 { 4 } else { 0 } + has(0x74, 8))
+        }
         (b"WTHR", b"UNAM") => Some(12 + has(130, 12)),
         (b"BPTD", b"BPND") => Some(78 + has(95, 22) + has(100, 1)),
         (b"PROJ", b"DNAM") => Some(89 + has(64, 4)),
@@ -1120,6 +1125,9 @@ fn make_labels() {
     }
     /// Stands in for `BGSKeyword::GetIndexForTypedKeyword`.
     extern "win64" fn place_of_label(label: *const u8, kind: i32) -> u16 {
+        if label.is_null() {
+            return u16::MAX;
+        }
         // SAFETY: the game passes labels, and all forms have their number there.
         let id = unsafe { label.add(0x14).cast::<u32>().read_unaligned() };
         PLACES.with_borrow_mut(|places| {
@@ -4634,6 +4642,15 @@ fn same_story_quests(ours: &Form<StoryQuests>, theirs: &GameForm) {
 fn story_nodes_and_idles_mean_the_same() {
     let texts = [b"CTDA", b"CIS1", b"CIS2", b"CITC", b"QNAM"];
     compare::<StoryBranch>(&texts, &[], false, |ours, theirs| same_story_node(&ours.data.node, theirs));
+    // The number of conditions twice, with one too many behind it.
+    let [count, condition] = [(*b"CITC", 4), (*b"CTDA", 32)].map(|(tag, size)| {
+        let mut value = vec![0; size];
+        value[0] = 1;
+        field(Tag(tag), &value)
+    });
+    let text = field(Tag(*b"CIS1"), b"text\0");
+    let twice = [&count, &condition, &count, &condition, &condition, &text].map(Vec::as_slice).concat();
+    compare_one::<StoryBranch>(131, &twice, |ours, theirs| same_story_node(&ours.data.node, theirs));
     // SAFETY: the event is there.
     compare::<StoryEvent>(&texts, &[], false, |ours, theirs| unsafe {
         same_story_node(&ours.data.node, theirs);
@@ -5234,12 +5251,12 @@ fn load_part<T: FormType>(
     data: &[u8],
 ) -> Form<T> {
     let game = game();
+    let record = Record::new(T::TAG, 0x800, version, data);
     // SAFETY: the signature is that of the original.
-    game.with_record(T::TAG, 0x800, version, data, |plugin| unsafe {
+    game.with_record(&record, |plugin| unsafe {
         let load = game.function::<unsafe extern "win64" fn(usize, *mut c_void) -> bool>(load_partial);
         assert!(load(theirs.address, plugin));
     });
-    let record = Record::new(T::TAG, 0x800, version, data);
     with_origin(|origin| ours.read_part(&record, origin).unwrap().unwrap().0)
 }
 
@@ -5250,7 +5267,7 @@ fn persistent_references(form: &GameForm, data: &[u8]) -> Vec<[u32; 3]> {
     let list = GameForm { address: Box::leak(Box::new([0_u64; 3])).as_mut_ptr().expose_provenance() };
     let game = game();
     // SAFETY: the signature is that of the original, and three zeros are an empty array.
-    game.with_record(WorldLocation::TAG, 0x800, 131, data, |_| unsafe {
+    game.with_record(&Record::new(WorldLocation::TAG, 0x800, 131, data), |_| unsafe {
         game.function::<unsafe extern "win64" fn(usize, usize) -> bool>(LOAD)(form.address, list.address);
     });
     drop(game);
@@ -5478,6 +5495,7 @@ fn same_topic(ours: &Form<Topic>, theirs: &GameForm, quests: &BTreeSet<u32>) {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn topics_mean_the_same() {
+    let _turn = TOPICS.lock();
     let quests = make_quests();
     // With a great number in `TIFC`, the game would take gigabytes of memory for as many infos.
     compare::<Topic>(&[b"FULL", b"SNAM", b"TIFC"], &[b"XIDX"], false, |ours, theirs| same_topic(ours, theirs, &quests));
@@ -5678,6 +5696,298 @@ fn conditions_are_joined_the_same_way() {
             };
             assert_eq!(ours.holds(left, right), theirs, "{left} {ours:?} {right}");
             assert_eq!(ours == Comparison::Always, kind > 5);
+        }
+    }
+}
+
+/// Where the game has the topic that the next answers belong to.
+const LAST_TOPIC: usize = 0x1_459d_b480;
+
+/// For the tests that change it.
+static TOPICS: Mutex<()> = Mutex::new(());
+
+fn same_answer(ours: &Form<Answer>, theirs: &GameForm) {
+    /// Asks the game for something that it does not keep in the form itself.
+    fn ask<T>(form: usize, function: usize) -> T {
+        // SAFETY: the callers give functions of the type of that form, and what these return.
+        unsafe { game().function::<unsafe extern "win64" fn(usize) -> T>(function)(form) }
+    }
+
+    let form = theirs.address;
+    let ours = &ours.data;
+    // SAFETY: the places and types are those of `TESTopicInfo` and `TESResponse`.
+    unsafe {
+        assert_eq!((raw(ours.reset_global), raw(ours.same_as)), theirs.get(0x28));
+        same_conditions(&ours.conditions, &conditions(theirs, 0x38));
+        assert_eq!(ours.subtitle_priority, theirs.get::<u8>(0x42));
+        assert_eq!([ours.flags, ours.reset_time], theirs.get::<[u16; 2]>(0x44));
+        let next = |address: usize| (address != 0).then_some(GameForm { address });
+        let responses: Vec<_> = std::iter::successors(next(theirs.get(0x48)), |form| next(form.get(0x8))).collect();
+        assert_eq!(ours.responses.len(), responses.len());
+        for (ours, theirs) in ours.responses.iter().zip(&responses) {
+            same_response(ours, theirs);
+        }
+        let mut stages = [0u16; 2];
+        let [begin, end] = &mut stages;
+        let read_stages = game().function::<unsafe extern "win64" fn(usize, &mut u16, &mut u16)>(0x1_4062_2ec0);
+        read_stages(form, begin, end);
+        assert_eq!(ours.quest_stages, stages);
+        // The original would look at the group and at the other answer as well.
+        if ours.group.is_none() || ours.prompt.as_ref().is_some_and(|prompt| !prompt.is_empty()) {
+            let prompt = CStr::from_ptr(ask(form, 0x1_4062_1f00));
+            assert_eq!(ours.prompt.as_deref().unwrap_or_default(), f4_formats::reader::text(prompt.to_bytes()));
+        }
+        if ours.flags & Answer::HAS_OUTPUT != 0 {
+            assert_eq!(raw(ours.output), ask::<u64>(form, 0x1_4062_2bf0));
+        }
+        let name: *const c_char = ask(form, 0x1_4062_1620);
+        let name = (!name.is_null()).then(|| f4_formats::reader::text(CStr::from_ptr(name).to_bytes()));
+        assert_eq!(ours.file_name.as_deref(), name.as_deref());
+    }
+    assert_eq!(ours.forced_alias.unwrap_or(u32::MAX), ask::<u32>(form, 0x1_4062_1840));
+    assert_eq!(raw(ours.speaker), ask::<u64>(form, 0x1_4062_21e0));
+    assert_eq!((ours.challenge, ours.greet_distance), (ask(form, 0x1_4062_1a60), ask(form, 0x1_4062_2400)));
+    assert_eq!((raw(ours.scene), ours.scene_phase), (ask::<u64>(form, 0x1_4062_2620), ask(form, 0x1_4062_26d0)));
+    assert_eq!(raw(ours.group), ask::<u64>(form, 0x1_4062_1400));
+
+    fn same_response(ours: &Response, theirs: &GameForm) {
+        let form = theirs.address;
+        assert_eq!(ours.text, text(theirs, 0));
+        // SAFETY: the places and types are those of `TESResponse`.
+        unsafe {
+            assert_eq!(ours.percentage, theirs.get::<u16>(0x10));
+            let [number, shows_emotion]: [u8; 2] = theirs.get(0x12);
+            assert_eq!((ours.number, ours.shows_emotion), (number, shows_emotion != 0));
+            // This number stays as it is in the file.
+            let face = PLACES.with_borrow(|places| places.get(usize::from(theirs.get::<u16>(0x14))).copied());
+            assert_eq!(ours.face.map(|link| (15, link.id.0)), face);
+        }
+        assert_eq!(raw(ours.sound), ask::<u64>(form, 0x1_4061_2ac0));
+        assert_eq!(raw(ours.speaker_idle), ask::<u64>(form, 0x1_4061_2680));
+        assert_eq!(raw(ours.listener_idle), ask::<u64>(form, 0x1_4061_28a0));
+        assert_eq!(raw(ours.camera_path), ask::<u64>(form, 0x1_4061_2d40));
+        assert_eq!(ours.camera_target.unwrap_or(u32::MAX), ask::<u32>(form, 0x1_4061_2f60));
+        assert_eq!(ours.camera_location.unwrap_or(u32::MAX), ask::<u32>(form, 0x1_4061_3180));
+        assert_eq!(ours.stops_with_scene, ask::<bool>(form, 0x1_4061_33a0));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn answers_mean_the_same() {
+    let _turn = TOPICS.lock();
+    make_labels();
+    let topic = game().create_form(Topic::TAG).unwrap();
+    // SAFETY: the place and type are those of the original, which never frees topics.
+    unsafe { game().global::<usize>(LAST_TOPIC).write(topic.address) };
+    let texts = [b"CTDA", b"CIS1", b"CIS2", b"NAM1", b"NAM2", b"NAM3", b"NAM4", b"NAM0", b"RNAM", b"IOVR"];
+    compare::<Answer>(&texts, &[], false, |ours, theirs| {
+        same_answer(ours, theirs);
+        // Another test compares the order. Here, the topic would only become long.
+        // SAFETY: the number of answers in `TESTopic`.
+        unsafe { (topic.address as *mut u32).byte_add(0x60).write(0) };
+    });
+    // No scene takes the part away as well, and that can also come first.
+    for order in [[*b"TSCE", *b"INTV", *b"TSCE"], [*b"INTV", *b"TSCE", *b"INTV"]] {
+        for scene in [0, 7] {
+            let parts = order.iter().zip([5, 3, scene]).map(|(&tag, value)| field(Tag(tag), &u32::to_le_bytes(value)));
+            compare_one(131, &parts.collect::<Vec<_>>().concat(), same_answer);
+        }
+    }
+    // Groups are different.
+    let parts =
+        [[0u16, 0], [0x100, 0], [0x200, 0], [0x4000, 7], [0x6300, 7]].map(|part| part.map(u16::to_le_bytes).concat());
+    for flags in [0, 0x40] {
+        for part in &parts {
+            for global in [0, 7] {
+                let data = [field(Tag(*b"ENAM"), part), field(Tag(*b"MODQ"), &u32::to_le_bytes(global))].concat();
+                let theirs = game().load_form_with(Answer::TAG, flags, 131, &data);
+                let mut record = Record::new(Answer::TAG, 0x800, 131, &data);
+                record.flags = flags;
+                same_answer(&with_origin(|origin| Form::read(&record, origin, None).unwrap().0), &theirs);
+            }
+        }
+    }
+}
+
+fn same_scene(ours: &Form<Scene>, theirs: &GameForm) {
+    /// Where the game keeps what most scenes do not have: a map from scenes to these.
+    const MAX_FOVS: usize = 0x1_4371_46b8;
+    const CAMERA_DISTANCES: usize = 0x1_4371_4658;
+    const KEYWORDS: usize = 0x1_4371_46e8;
+
+    /// Finds the value of a scene in one of these.
+    fn in_map(map: usize, scene: usize) -> Option<GameForm> {
+        let address = game().global::<u8>(map).addr();
+        // SAFETY: the callers give the address of a map of pointers and values of up to 8 bytes.
+        let entries = unsafe { map_entries(address, 0x10) };
+        // SAFETY: each entry begins with the pointer.
+        entries.into_iter().find(|entry| unsafe { entry.get::<usize>(0) } == scene)
+    }
+
+    let form = theirs.address;
+    let ours = &ours.data;
+    // SAFETY: the places and types are those of `BGSScene`.
+    unsafe {
+        assert_eq!((raw(ours.quest), raw(ours.template)), theirs.get(0xa8));
+        assert_eq!(ours.flags, theirs.get::<u32>(0xb8));
+        same_conditions(&ours.conditions, &conditions(theirs, 0xc0));
+        let actors = [0x48, 0x60, 0x78].map(|place| theirs.array::<u32>(place));
+        let ours_of = |part: fn(&SceneActor) -> u32| ours.actors.iter().map(part).collect::<Vec<_>>();
+        assert_eq!(
+            [ours_of(|actor| actor.alias), ours_of(|actor| actor.flags), ours_of(|actor| actor.progression)],
+            actors
+        );
+        let phases = theirs.array::<usize>(0x30);
+        assert_eq!(ours.phases.len(), phases.len());
+        ours.phases.iter().zip(phases).for_each(|(ours, address)| same_phase(ours, &GameForm { address }));
+        let actions = theirs.array::<usize>(0x90);
+        assert_eq!(ours.actions.len(), actions.len());
+        ours.actions.iter().zip(actions).for_each(|(ours, address)| same_action(ours, &GameForm { address }));
+
+        for (ours, map) in [(ours.max_fov, MAX_FOVS), (ours.camera_distance, CAMERA_DISTANCES)] {
+            let theirs = in_map(map, form).map_or(0.0, |entry| entry.get::<f32>(8));
+            assert_eq!(ours.to_bits(), theirs.to_bits());
+        }
+        let distance = game().function::<unsafe extern "win64" fn(usize) -> f32>(0x1_402c_9910)(form);
+        assert_eq!(ours.max_distance.to_bits(), distance.to_bits());
+        match in_map(KEYWORDS, form) {
+            Some(entry) => same_keywords(&ours.keywords, &GameForm { address: entry.get(8) }, 0),
+            None => assert!(ours.keywords.0.is_empty()),
+        }
+        assert_eq!(ours.quest_stages, stages(form, 0x1_4058_cbf0));
+    }
+}
+
+/// Asks the game for two stages with a function of a scene or a phase.
+///
+/// # Safety
+///
+/// The function must be for what is at the address.
+unsafe fn stages(address: usize, function: usize) -> [u16; 2] {
+    let [mut begin, mut end] = [0; 2];
+    // SAFETY: the signature is that of the original.
+    let read = unsafe { game().function::<unsafe extern "win64" fn(usize, &mut u16, &mut u16)>(function) };
+    // SAFETY: the caller vouches for it.
+    unsafe { read(address, &mut begin, &mut end) };
+    [begin, end]
+}
+
+fn same_phase(ours: &Phase, theirs: &GameForm) {
+    same_conditions(&ours.start, &conditions(theirs, 0));
+    same_conditions(&ours.completion, &conditions(theirs, 8));
+    // SAFETY: the places and types are those of `BGSScenePhase`.
+    unsafe {
+        assert_eq!(ours.flags, theirs.get::<u16>(0x10));
+        assert_eq!(ours.quest_stages, stages(theirs.address, 0x1_4059_f1d0));
+    }
+}
+
+fn same_action(ours: &Action, theirs: &GameForm) {
+    /// Compares four lines with the topics and labels at two places.
+    fn same_lines(ours: &[Line; 4], theirs: &GameForm, topics: usize, occasions: usize) {
+        // SAFETY: the callers know that there are four of each.
+        let theirs: [[u64; 4]; 2] = unsafe { [theirs.get(topics), theirs.get(occasions)] };
+        assert_eq!([ours.map(|line| raw(line.topic)), ours.map(|line| raw(line.occasion))], theirs);
+    }
+    fn same_conversation(ours: &Conversation, theirs: &GameForm) {
+        same_lines(&ours.lines, theirs, 0x20, 0x40);
+        // SAFETY: the places and types are those of `BGSSceneActionConversationBase`.
+        unsafe {
+            assert_eq!(raw(ours.output), theirs.get::<u64>(0x60));
+            assert_eq!(ours.head_targets, theirs.array::<u32>(0x68));
+        }
+    }
+
+    // SAFETY: the places and types are those of `BGSSceneAction` and the classes made from it.
+    unsafe {
+        assert_eq!((ours.actor, ours.flags), (theirs.get(0x8), theirs.get(0x10)));
+        assert_eq!([ours.first_phase, ours.last_phase], theirs.get::<[u16; 2]>(0xc));
+        assert_eq!(ours.number, theirs.get::<u32>(0x18) & 0x3fff_ffff);
+        match &ours.kind {
+            ActionKind::Speech(speech) => {
+                assert_eq!((raw(speech.line.topic), raw(speech.line.occasion)), (theirs.get(0x20), theirs.get(0x58)));
+                let times = [speech.max_loop_time, speech.min_loop_time].map(f32::to_bits);
+                assert_eq!(times, theirs.get::<[u32; 2]>(0x28));
+                assert_eq!(speech.head_targets, theirs.array::<u32>(0x30));
+                assert_eq!((raw(speech.face), raw(speech.output)), (theirs.get(0x50), theirs.get(0x60)));
+                for (ours, function) in [(speech.max_fov, 0x1_4059_56d0), (speech.fov_change_rate, 0x1_4059_5620)] {
+                    let theirs = game().function::<unsafe extern "win64" fn(usize) -> f32>(function)(theirs.address);
+                    assert_eq!(ours.to_bits(), theirs.to_bits());
+                }
+            }
+            ActionKind::Packages(packages) => {
+                assert_eq!(raw_all(packages), theirs.array::<u64>(0x28));
+            }
+            ActionKind::Timer(timer) => {
+                let times = [timer.max_seconds, timer.min_seconds].map(f32::to_bits);
+                assert_eq!(times, theirs.get::<[u32; 2]>(0x20));
+                let stage = game().function::<unsafe extern "win64" fn(usize) -> u16>(0x1_4059_cfe0)(theirs.address);
+                assert_eq!(timer.quest_stage, stage);
+            }
+            ActionKind::PlayerChoice { player, target, replies } => {
+                same_conversation(player, theirs);
+                assert_eq!(*target, theirs.get::<u32>(0x90));
+                same_lines(replies, theirs, 0x98, 0xb8);
+            }
+            ActionKind::StartScenes { scenes, greets_after } => {
+                assert_eq!(*greets_after, theirs.get::<bool>(0x42));
+                let theirs = theirs.array::<usize>(0x20);
+                assert_eq!(scenes.len(), theirs.len());
+                for (ours, address) in scenes.iter().zip(theirs) {
+                    let theirs = GameForm { address };
+                    assert_eq!((raw(Some(ours.scene)), ours.first_phase), (theirs.get(0), theirs.get(8)));
+                    same_conditions(&ours.conditions.list, &conditions(&theirs, 0x18));
+                }
+            }
+            ActionKind::Replies(conversation) => same_conversation(conversation, theirs),
+            ActionKind::Radio(radio) => {
+                let ours = [raw(radio.line.topic), raw(radio.sound), raw(radio.output), raw(radio.line.occasion)];
+                assert_eq!(ours, theirs.get::<[u64; 4]>(0x20));
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn scenes_mean_the_same() {
+    make_labels();
+    // The game makes room for as many conditions and labels as `CITC` and `KSIZ` say.
+    let texts = [b"ANAM", b"CITC", b"CTDA", b"CIS1", b"CIS2", b"KSIZ", b"NAM0", b"NNAM", b"SSPN"];
+    compare::<Scene>(&texts, &[], false, same_scene);
+    // Somebody about whom the record says nothing else.
+    compare_one(131, &field(Tag(*b"ALID"), &[3, 0, 0, 0]), same_scene);
+
+    let number = |tag: &[u8; 4], number: u32| field(Tag(*tag), &number.to_le_bytes());
+    // What stays if a record without anything replaces it.
+    let numbers = [b"PNAM", b"TNAM", b"FNAM", b"SCQS"].map(|tag| number(tag, 5));
+    let distances = [b"CRIS", b"CNAM", b"ACTV"].map(|tag| number(tag, f32::to_bits(30.0)));
+    compare_one(131, &[numbers.concat(), distances.concat()].concat(), same_scene);
+
+    // Each kind of action without anything of its own, and with fields that few or no real ones have.
+    for kind in 0..=6u16 {
+        let action = |fields: &[Vec<u8>]| {
+            let begin = [field(Tag(*b"ANAM"), &kind.to_le_bytes()), number(b"ENAM", 2)].concat();
+            [begin, fields.concat(), field(Tag(*b"ANAM"), &[])].concat()
+        };
+        compare_one(131, &action(&[]), same_scene);
+        let targets = |tag: &[u8; 4]| [number(tag, 5), field(Tag(*tag), &[])];
+        match kind {
+            0 => compare_one(131, &action(&targets(b"HTID")), same_scene),
+            3 | 5 => {
+                for version in [0x41, 0x42] {
+                    compare_one(version, &action(&[number(b"DTID", 5)]), same_scene);
+                }
+                compare_one(131, &action(&targets(b"DTID")), same_scene);
+            }
+            4 => {
+                for tag in [b"INTT", b"ACTV"] {
+                    let phase = field(Tag(*tag), &[6, 0]);
+                    compare_one(131, &action(&[number(b"STSC", 5), phase]), same_scene);
+                }
+            }
+            _ => {}
         }
     }
 }

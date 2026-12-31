@@ -238,7 +238,7 @@ impl FormType for BodyParts {
         }
     }
 
-    fn finish(&mut self) {
+    fn finish(&mut self, _: u32) {
         const LAST_KIND: u8 = 25;
         const HAS_SHARED_REACTION: u8 = 6;
 

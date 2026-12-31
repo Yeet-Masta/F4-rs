@@ -13,6 +13,7 @@ use crate::{
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
     activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
     actor_value::ActorValue,
+    answer::Answer,
     body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
     class::Class,
@@ -52,6 +53,7 @@ use crate::{
     record::{Field, Origin, Texts},
     region::Region,
     relationship::{Association, Relationship},
+    scene::Scene,
     setting::{self, GameSettings},
     shader::EffectShader,
     sky::Climate,
@@ -86,6 +88,10 @@ impl<T> Table<T> {
     /// The form with this number.
     pub fn get(&self, id: FormId) -> Option<&Form<T>> {
         self.places.get(&id).map(|&place| &self.forms[place])
+    }
+
+    fn get_mut(&mut self, id: FormId) -> Option<&mut Form<T>> {
+        self.places.get(&id).map(|&place| &mut self.forms[place])
     }
 
     /// All forms.
@@ -441,6 +447,10 @@ forms! {
     worlds: World;
     /// What people can talk about.
     topics: Topic;
+    /// What people say about topics.
+    answers: Answer;
+    /// What people do and say together.
+    scenes: Scene;
     /// How sounds get to the loudspeakers.
     sound_outputs: SoundOutput;
     /// What can be heard.
@@ -459,24 +469,50 @@ impl Forms {
     /// Plugins must be loaded in [their order](crate::load_order::LoadOrder::plugins).
     pub fn load(&mut self, plugin: &Plugin, data: &[u8], texts: Option<&Texts>) -> Result<()> {
         let (_, items) = plugin::read(data)?;
-        self.read_items(items, Origin { plugin, texts })
+        self.read_items(items, Origin { plugin, texts }, None)
     }
 
-    fn read_items(&mut self, items: Items<'_>, origin: Origin<'_>) -> Result<()> {
+    /// Reads all records, which belong to this topic or none.
+    fn read_items(&mut self, items: Items<'_>, origin: Origin<'_>, topic: Option<FormId>) -> Result<()> {
         for item in items {
             match item? {
                 Item::Record(record) if record.flags & Record::IGNORED != 0 => {}
+                Item::Record(record) if record.tag == Answer::TAG => {
+                    let id = origin.plugin.form_id(record.id);
+                    let old_topic = self.answers.get(id).and_then(|old| old.data.topic);
+                    self.read_record(&record, origin)?;
+                    if let Some(topic) = topic {
+                        self.place_answer(id, old_topic, topic);
+                    }
+                }
                 Item::Record(record) => self.read_record(&record, origin)?,
                 Item::Group(group) => {
                     // Those of quests have their dialogue as well.
                     let has_forms = |tag| Self::has_type(tag) || tag == Tag(*b"QUST");
                     if !matches!(group.kind, GroupKind::Type(tag) if !has_forms(tag)) {
-                        self.read_items(group.items, origin)?;
+                        let topic = match group.kind {
+                            GroupKind::Topic(id) => Some(origin.plugin.form_id(id)),
+                            _ => None,
+                        };
+                        self.read_items(group.items, origin, topic)?;
                     }
                 }
             }
         }
         Ok(())
+    }
+
+    /// Puts an answer that was just read where it belongs in its topic, and takes it out of the one that it was in.
+    fn place_answer(&mut self, id: FormId, old_topic: Option<Link<Topic>>, topic: FormId) {
+        let Some(answer) = self.answers.get_mut(id).filter(|answer| !answer.is_deleted()) else { return };
+        answer.data.topic = topic.link();
+        let place = answer.data.place;
+        if let Some(old) = old_topic.and_then(|old| self.topics.get_mut(old.id)) {
+            old.data.answers.retain(|other| other.id != id);
+        }
+        if let Some(topic) = self.topics.get_mut(topic) {
+            topic.data.place(Link::new(id), place);
+        }
     }
 
     fn read_setting(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<()> {
