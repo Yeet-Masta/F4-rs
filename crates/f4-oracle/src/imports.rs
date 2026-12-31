@@ -46,6 +46,7 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "strstr" => strstr as *const c_void,
         "strchr" => strchr as *const c_void,
         "strrchr" => strrchr as *const c_void,
+        "__RTDynamicCast" => crate::cast::dynamic_cast as *const c_void,
         "malloc" => malloc as *const c_void,
         "free" => free as *const c_void,
         "powf" => powf as *const c_void,

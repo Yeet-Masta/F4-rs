@@ -129,6 +129,12 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **A field that is too short leaves the rest of the form's values as they are.** The original fills them with zeros if the record was compressed; no code relies on that yet.
 - **The game reads records in tests** (`f4_oracle::records`): `Game::load_form` makes a form, gives it a file in memory and calls its `Load`. Each type is compared for all records of the owner's plugins, the
   same with other numbers, with fields cut short, and without fields. Cut fields are left out for types where the original then shows what was in memory by chance, such as `RELA`.
+- **Built-in actor values are a table in the source** (`actor_value::BUILT_IN`, 204 rows). The original has them in no data file: `ActorValue::RegisterActorValues` makes them one by one, with the names and
+  flags written out in the C++, as settings are. So this is code, not a table that the owner's copy has. A test compares all rows with the executable.
+- **What another record leaves of a form** is `FormType::again`. The original resets only what a class's `ClearData` and `InitializeData` do, which is nothing for globals, voices and attraction rules.
+- **Conditions keep both readings of a parameter**, as a number and as a form's number. Only the function, which comes with the actors, knows which one is meant. For the same reason `has_old_actor_values` is kept:
+  before version 0x4E, a parameter that is an actor value has its old number.
+- **NaN equals every number in conditions** (`Comparison::holds`), as in the original, whose compiler left out the check for it.
 
 ## Corrections to HANDOFF.md
 

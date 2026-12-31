@@ -1,12 +1,13 @@
 //! Lets the game's own code read records of plugins, to compare what it understands.
 
 use std::{
-    ffi::c_void,
+    ffi::{CStr, c_char, c_void},
     mem::{offset_of, size_of},
     ptr, slice,
+    sync::OnceLock,
 };
 
-use f4_formats::plugin::Tag;
+use f4_formats::{plugin::Tag, reader};
 
 use crate::game::Game;
 
@@ -83,10 +84,21 @@ const _: () = {
 /// A form that the game has read. It is never freed.
 #[derive(Debug)]
 pub struct GameForm {
-    address: usize,
+    /// Where the object is.
+    pub address: usize,
 }
 
 impl GameForm {
+    fn pointer(&self) -> *mut c_void {
+        self.address as *mut c_void
+    }
+
+    /// The address of the function that a class has at this place of its table.
+    fn virtual_function(&self, place: usize) -> usize {
+        // SAFETY: all forms begin with a pointer to such a table, which has more than ten functions.
+        unsafe { *(*self.pointer().cast::<*const usize>()).add(place) }
+    }
+
     /// A part of the object at this offset.
     ///
     /// # Safety
@@ -123,10 +135,42 @@ impl Game {
         const TYPE_OF_TAG: usize = 0x1_4015_37f0;
         const CREATE_FORM: usize = 0x1_4011_9e10;
         const FLAGS: usize = 0x10;
-        /// The place of `Load` in the table of virtual functions.
-        const LOAD: usize = 9;
         /// Keeps the form out of the game's table of all forms.
         const TEMPORARY: u32 = 0x4000;
+
+        // SAFETY: the signatures are those of the original.
+        let form = unsafe {
+            let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
+            let form = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM)(kind);
+            assert!(!form.is_null(), "the game cannot make a form {tag}");
+            *form.byte_add(FLAGS).cast::<u32>() |= TEMPORARY;
+            GameForm { address: form as usize }
+        };
+        self.read_form(&form, tag, version, data);
+        form
+    }
+
+    /// Lets the game read another record for the same form, as if a later plugin had it.
+    pub fn load_form_again(&self, form: &GameForm, tag: Tag, version: u16, data: &[u8]) {
+        const CLEAR_COMPONENTS: usize = 0x1_4015_2250;
+        const INITIALIZE_COMPONENTS: usize = 0x1_4015_2150;
+        const INITIALIZE: usize = 7;
+        const CLEAR: usize = 8;
+
+        type Step = unsafe extern "win64" fn(*mut c_void);
+        // SAFETY: the original calls these four in this order.
+        self.with_actor_values(|| unsafe {
+            self.function::<Step>(CLEAR_COMPONENTS)(form.pointer());
+            self.function::<Step>(form.virtual_function(CLEAR))(form.pointer());
+            self.function::<Step>(INITIALIZE_COMPONENTS)(form.pointer());
+            self.function::<Step>(form.virtual_function(INITIALIZE))(form.pointer());
+        });
+        self.read_form(form, tag, version, data);
+    }
+
+    fn read_form(&self, form: &GameForm, tag: Tag, version: u16, data: &[u8]) {
+        /// The place of `Load` in the table of virtual functions.
+        const LOAD: usize = 9;
 
         let head = Head { tag, length: data.len() as u32, flags: 0, id: 0x800, changes: 0, version, other_changes: 0 };
         // SAFETY: a header is plain data without gaps.
@@ -143,19 +187,67 @@ impl Game {
         let plugin = Box::leak(Box::new(unsafe { std::mem::zeroed::<PluginFile>() }));
         plugin.file = &raw mut file;
         plugin.head = head;
-
-        // SAFETY: the signatures are those of the original. `Load` is a virtual function of all forms.
-        unsafe {
-            let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
-            let form = self.function::<unsafe extern "win64" fn(u32) -> *mut c_void>(CREATE_FORM)(kind);
-            assert!(!form.is_null(), "the game cannot make a form {tag}");
-            *form.byte_add(FLAGS).cast::<u32>() |= TEMPORARY;
-            let load = *(*form.cast::<*const usize>()).add(LOAD);
+        // SAFETY: the signature is that of the original. `Load` is a virtual function of all forms.
+        self.with_actor_values(|| unsafe {
+            let load = form.virtual_function(LOAD);
             let load = self.function::<unsafe extern "win64" fn(*mut c_void, *mut PluginFile) -> bool>(load);
-            assert!(load(form, plugin), "the game cannot read this {tag}");
-            // Neither the file nor its contents live on.
-            plugin.file = ptr::null_mut();
-            GameForm { address: form as usize }
+            assert!(load(form.pointer(), plugin), "the game cannot read this {tag}");
+        });
+        // Neither the file nor its contents live on.
+        plugin.file = ptr::null_mut();
+    }
+
+    /// The actor values that the game itself defines.
+    pub fn actor_values(&self) -> Vec<GameForm> {
+        const MAKE_ACTOR_VALUES: usize = 0x1_4006_b1f0;
+        const BUILT_IN: usize = 0x420;
+        // SAFETY: the signature is that of the original, which ignores its argument.
+        let values = unsafe {
+            let made = self.function::<unsafe extern "win64" fn(usize) -> usize>(MAKE_ACTOR_VALUES)(0);
+            GameForm { address: made }.array::<usize>(BUILT_IN)
+        };
+        values.into_iter().map(|address| GameForm { address }).collect()
+    }
+
+    /// Does something while the game finds its built-in actor values among all forms.
+    ///
+    /// Then there are no other forms, and the game cannot make any.
+    pub fn with_actor_values<R>(&self, action: impl FnOnce() -> R) -> R {
+        /// Where the game keeps the object with all forms, and where that has its list of actor values.
+        const FORMS: usize = 0x1_458c_f080;
+        const SIZE: usize = 0x1020;
+        const ACTOR_VALUES: usize = 0x998;
+        static ALL_FORMS: OnceLock<Vec<usize>> = OnceLock::new();
+
+        let forms = ALL_FORMS.get_or_init(|| {
+            let values: Vec<_> = self.actor_values().iter().map(|value| value.address).collect();
+            // The game only uses its lists, for which zeros mean that there is nothing.
+            let mut forms = vec![0; SIZE / 8];
+            forms[ACTOR_VALUES / 8 + 1] = values.len();
+            forms[ACTOR_VALUES / 8 + 2] = values.len();
+            forms[ACTOR_VALUES / 8] = values.leak().as_ptr().addr();
+            forms
+        });
+        let place = self.global::<usize>(FORMS);
+        // SAFETY: the game has a pointer there, and does not change this object.
+        unsafe { *place = forms.as_ptr().expose_provenance() };
+        let result = action();
+        // SAFETY: as above. Without this object, new forms have no numbers, and the game does not look for one.
+        unsafe { *place = 0 };
+        result
+    }
+
+    /// The text of a `BSFixedString` or a `BGSLocalizedString`.
+    ///
+    /// # Safety
+    ///
+    /// There must be one at this address.
+    pub unsafe fn text(&self, address: usize) -> String {
+        const TEXT: usize = 0x1_401b_2e10;
+        // SAFETY: the caller vouches for it, and both types begin with the same pointer.
+        unsafe {
+            let text = self.function::<unsafe extern "win64" fn(usize) -> *const c_char>(TEXT)(address);
+            if text.is_null() { String::new() } else { reader::text(CStr::from_ptr(text).to_bytes()).into_owned() }
         }
     }
 }

@@ -14,6 +14,11 @@ pub struct VoiceType {
 impl FormType for VoiceType {
     const TAG: Tag = Tag(*b"VTYP");
 
+    // The original resets nothing.
+    fn again(&self) -> Self {
+        self.clone()
+    }
+
     fn read(&mut self, field: &mut Field<'_>) {
         if field.tag.0 == *b"DNAM" {
             field.set(&mut self.flags);

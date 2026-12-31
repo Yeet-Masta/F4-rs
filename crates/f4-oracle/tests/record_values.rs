@@ -1,0 +1,563 @@
+//! Lets the game's own code read records, and compares what it understands with the port.
+
+use std::{
+    collections::{BTreeMap, HashSet},
+    ffi::{CStr, c_void},
+    fs,
+    sync::LazyLock,
+};
+
+use f4_core::{name::Name, random::Random};
+use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Record, Tag};
+use f4_forms::{
+    Form, FormType, Forms, Link,
+    actor_value::ActorValue,
+    class::{Class, Properties},
+    color::{ColorForm, ColorLook},
+    combat::{DamageType, EquipSlot},
+    component::Component,
+    condition::{Comparison, Condition, Conditions, ParametersAre, Subject, Value},
+    faction::Faction,
+    global::Global,
+    keyword::AttractionRule,
+    list::{FormList, Outfit},
+    load_order::{Plugin, Slot},
+    location::{Location, Place},
+    movement::MovementType,
+    physics::{CollisionLayer, MaterialType},
+    record::Origin,
+    relationship::{Association, Relationship},
+    transform::Transform,
+    voice::VoiceType,
+};
+use f4_oracle::{data, game::game, records::GameForm};
+
+/// Reads a record and leaves links as they are in it, as the game does at first.
+fn read<T: FormType>(version: u16, data: &[u8], old: Option<&Form<T>>) -> Form<T> {
+    let plugin = Plugin {
+        name: String::new(),
+        header: plugin::Header::default(),
+        slot: Slot::Normal(0xff),
+        masters: (0..=0xff).map(Slot::Normal).collect(),
+    };
+    Form::read(&Record::new(T::TAG, 0x800, version, data), Origin { plugin: &plugin, texts: None }, old).unwrap().0
+}
+
+/// Gives the records of the owner's plugins to `use_record`, except those in groups of types that are not `wanted`.
+fn each_record(wanted: impl Fn(Tag) -> bool, mut use_record: impl FnMut(&Record<'_>)) {
+    static CONTENTS: LazyLock<Vec<Vec<u8>>> =
+        LazyLock::new(|| data::files("esm").into_iter().map(|path| fs::read(path).unwrap()).collect());
+
+    fn visit(items: Items<'_>, wanted: &impl Fn(Tag) -> bool, use_record: &mut impl FnMut(&Record<'_>)) {
+        for item in items {
+            match item.unwrap() {
+                Item::Record(record) => use_record(&record),
+                Item::Group(group) if matches!(group.kind, GroupKind::Type(tag) if !wanted(tag)) => {}
+                Item::Group(group) => visit(group.items, wanted, use_record),
+            }
+        }
+    }
+    for contents in &*CONTENTS {
+        visit(plugin::read(contents).unwrap().1, &wanted, &mut use_record);
+    }
+}
+
+fn field(tag: Tag, value: &[u8]) -> Vec<u8> {
+    [&tag.0, &(value.len() as u16).to_le_bytes()[..], value].concat()
+}
+
+/// Versions of the editor's format that some records are read differently for.
+const VERSIONS: [u16; 6] = [20, 45, 70, 90, 100, 131];
+
+/// Lets the game and the port read all records of a type, and changed ones: of other versions, with other
+/// numbers, and with fields that end too early. Each is read for a new form and for one that had another record.
+/// `same` compares the results. `text` names the fields that keep their contents, and `rare`
+/// those of 4 bytes that few or none of the owner's records have.
+fn compare<T: FormType>(text: &[&[u8; 4]], rare: &[&[u8; 4]], can_be_short: bool, same: impl Fn(&Form<T>, &GameForm)) {
+    let text: Vec<_> = text.iter().map(|&&tag| Tag(tag)).chain([Tag(*b"EDID")]).collect();
+    let load = |version, data: &[u8]| game().load_form(T::TAG, version, data);
+    let mut old = (read::<T>(131, &[], None), load(131, &[]));
+    if can_be_short {
+        same(&old.0, &old.1);
+    }
+    let mut check = |version, data: &[u8]| {
+        let new = load(version, data);
+        same(&read(version, data, None), &new);
+        old.0 = read(version, data, Some(&old.0));
+        game().load_form_again(&old.1, T::TAG, version, data);
+        same(&old.0, &old.1);
+    };
+
+    let mut random = Random::new(1);
+    let mut count = 0;
+    let mut records = Vec::new();
+    each_record(|tag| tag == T::TAG, |record| records.push((record.version, record.data().unwrap().into_owned())));
+    // More changes for types with few records.
+    let rounds = 1 + 200 / records.len();
+    for (version, original) in &records {
+        check(*version, original);
+        for change in (1..=2 + u32::from(can_be_short)).cycle().take(3 * rounds) {
+            let version = VERSIONS[random.below(VERSIONS.len() as u32) as usize];
+            let mut data = Vec::new();
+            for part in Fields::new(original) {
+                let part = part.unwrap();
+                let mut value = part.data.to_vec();
+                if part.tag == Tag(*b"SPED") {
+                    // The original damages the last number if the field is longer than its version has it.
+                    value.resize(
+                        match version {
+                            ..28 => 40,
+                            28..60 => 44,
+                            60..104 => 68,
+                            _ => 112,
+                        },
+                        0,
+                    );
+                }
+                if !text.contains(&part.tag) {
+                    value.chunks_mut(4).for_each(|part| {
+                        let bits = match random.below(3) {
+                            0 => random.below(20),
+                            1 => random.below(300),
+                            _ => random.number(),
+                        };
+                        part.copy_from_slice(&bits.to_le_bytes()[..part.len()]);
+                    });
+                    if change == 3 {
+                        value.truncate(random.below(value.len() as u32 / 4 + 1) as usize * 4);
+                    }
+                }
+                data.extend(field(part.tag, &value));
+            }
+            for tag in rare {
+                data.extend(field(Tag(**tag), &random.number().to_le_bytes()));
+            }
+            check(version, &data);
+            count += 1;
+        }
+        count += 1;
+    }
+    println!("{} {count}", T::TAG);
+    assert_ne!(count, 0);
+}
+
+/// A link as the game has it before it looks for the form.
+fn raw<T>(link: Option<Link<T>>) -> u64 {
+    link.map_or(0, |link| link.id.0.into())
+}
+
+fn raw_all<T>(links: &[Option<Link<T>>]) -> Vec<u64> {
+    links.iter().copied().map(raw).collect()
+}
+
+/// The text at this offset.
+///
+/// If the game had the same text before in other case, it uses that.
+fn text(form: &GameForm, offset: usize) -> String {
+    // SAFETY: the callers know that there is one.
+    unsafe { game().text(form.address + offset) }
+}
+
+/// The text that the game shows if a form has none is empty.
+fn shown(text: &Option<String>) -> &str {
+    text.as_deref().unwrap_or_default()
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn records_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    compare::<Global>(&[], &[], true, |ours, theirs| unsafe {
+        assert_eq!(ours.data.value.to_bits(), theirs.get::<u32>(0x30), "{ours:?}");
+    });
+    compare::<Transform>(&[], &[], true, |ours, theirs| unsafe {
+        let Transform { position, rotation, scale, zoom: [out, near] } = ours.data;
+        let ours = [position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, scale, out, near];
+        assert_eq!(ours.map(f32::to_bits), theirs.get::<[u32; 9]>(0x20));
+    });
+    // Where the field is too short, the original has whatever was in memory.
+    compare::<Relationship>(&[], &[], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!([raw(data.people[0]), raw(data.people[1]), raw(data.association)], theirs.get::<[u64; 3]>(0x20));
+        assert_eq!(data.level | u32::from(data.is_secret) << 31, theirs.get::<u32>(0x38), "{ours:?}");
+    });
+    compare::<VoiceType>(&[], &[], true, |ours, theirs| unsafe {
+        assert_eq!(ours.data.flags, theirs.get::<u8>(0x20), "{ours:?}");
+    });
+    compare::<AttractionRule>(&[], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!([data.radius, data.min_delay, data.max_delay].map(f32::to_bits), theirs.get::<[u32; 3]>(0x20));
+        assert_eq!([data.needs_sight, data.is_combat_target], theirs.get::<[u8; 2]>(0x2c).map(|value| value != 0));
+    });
+    compare::<FormList>(&[b"FULL"], &[], true, |ours, theirs| unsafe {
+        assert_eq!(raw_all(&ours.data.forms), theirs.array::<u64>(0x20));
+    });
+    compare::<Outfit>(&[], &[], true, |ours, theirs| unsafe {
+        assert_eq!(raw_all(&ours.data.items), theirs.array::<u64>(0x20));
+    });
+}
+
+fn same_actor_value(ours: &ActorValue, theirs: &GameForm) {
+    // SAFETY: the places and types are those of `ActorValueInfo`.
+    unsafe {
+        assert_eq!([shown(&ours.title), shown(&ours.abbreviation)], [0x28, 0x160].map(|at| text(theirs, at)));
+        assert_eq!(ours.flags, theirs.get::<u32>(0x16c));
+        // The original keeps numbers of kinds that do not exist.
+        let kind = theirs.get::<u32>(0x170);
+        assert_eq!(ours.kind as u32, if kind < 10 { kind } else { 8 });
+        assert_eq!([ours.default.to_bits(), ours.order], [theirs.get::<u32>(0x184), theirs.get(0x188)]);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn built_in_actor_values_are_the_same() {
+    const OLD_NUMBER: usize = 0x1_4069_b3a0;
+    let theirs = game().actor_values();
+    let forms = Forms::default();
+    assert_eq!(forms.actor_values.len(), theirs.len());
+    for (ours, theirs) in forms.actor_values.iter().zip(&theirs) {
+        // SAFETY: a form has its number here.
+        assert_eq!(ours.id.0, unsafe { theirs.get::<u32>(0x14) });
+        // SAFETY: an actor value has its name here.
+        let name = unsafe { CStr::from_ptr(theirs.get(0x68)) };
+        assert_eq!(ours.name, Some(Name::new(name.to_str().unwrap())));
+        same_actor_value(&ours.data, theirs);
+    }
+    for number in (0..300).chain([u32::MAX]) {
+        let game = game();
+        let theirs = game.with_actor_values(|| {
+            // SAFETY: the signature is that of the original.
+            unsafe { game.function::<unsafe extern "win64" fn(u32) -> usize>(OLD_NUMBER)(number) }
+        });
+        // SAFETY: as above.
+        let theirs = (theirs != 0).then(|| unsafe { GameForm { address: theirs }.get::<u32>(0x14) });
+        assert_eq!(ActorValue::from_old_number(number).map(|link| link.id.0), theirs, "{number}");
+    }
+}
+
+/// Compares a condition with a `TESConditionItem`.
+fn same_condition(ours: &Condition, theirs: &GameForm) {
+    // SAFETY: the places and types are those of the original.
+    unsafe {
+        let [value, _, reference, subject_data, function, _]: [u32; 6] = theirs.get(0x8);
+        let [flags, subject]: [u8; 2] = theirs.get(0x30);
+        assert_eq!(ours.function, function as u16, "{ours:?}");
+        assert_eq!((raw(ours.reference), ours.subject_data), (reference.into(), subject_data));
+        match ours.value {
+            Value::Number(number) => assert_eq!((number.to_bits(), 0), (value, flags & 4)),
+            Value::Global(link) => assert_eq!((raw(link), 4), (value.into(), flags & 4)),
+        }
+        assert_eq!((ours.or_next, ours.has_flag_16), (flags & 1 != 0, flags & 16 != 0));
+        assert_eq!(ours.parameters_are == ParametersAre::Aliases, flags & 2 != 0);
+        assert_eq!(ours.parameters_are == ParametersAre::PackageData, flags & 10 == 8);
+        assert_eq!(ours.link_keyword.is_some(), subject == 4 && !matches!(subject_data, 0 | u32::MAX));
+        assert_eq!(ours.subject == Subject::Unknown(subject), subject > 10);
+        // The original turns old numbers of actor values into forms for some functions.
+        let first = usize::from(ours.has_old_actor_values);
+        for (index, ours) in ours.parameters.iter().enumerate().skip(first) {
+            let theirs = theirs.get::<u64>(0x20 + 8 * index);
+            match &ours.text {
+                Some(ours) => assert!(ours.eq_ignore_ascii_case(&game().text(theirs as usize)), "{ours}"),
+                // For functions that want text, a number means nothing.
+                None => assert!(theirs == u64::from(ours.number) || theirs == 0, "{ours:?} {theirs:x}"),
+            }
+        }
+    }
+}
+
+/// The conditions of a `TESCondition` at this offset.
+fn conditions(form: &GameForm, offset: usize) -> Vec<GameForm> {
+    // SAFETY: the callers know that there is one, which is a list with the next item first.
+    let next = |address| unsafe { GameForm { address }.get::<usize>(0) };
+    let next = |address| Some(next(address)).filter(|&item| item != 0);
+    std::iter::successors(next(form.address + offset), |&item| next(item)).map(|address| GameForm { address }).collect()
+}
+
+fn same_conditions(ours: &Conditions, theirs: &[GameForm]) {
+    assert_eq!(ours.0.len(), theirs.len());
+    ours.0.iter().zip(theirs).for_each(|(ours, theirs)| same_condition(ours, theirs));
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn more_records_mean_the_same() {
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    compare::<ActorValue>(&[b"FULL", b"ANAM", b"DESC"], &[], true, |ours, theirs| same_actor_value(&ours.data, theirs));
+    compare::<Association>(&[b"MPRT", b"FPRT", b"MCHT", b"FCHT"], &[], true, |ours, theirs| unsafe {
+        let Association { parent_titles: [father, mother], child_titles: [son, daughter], is_family } = &ours.data;
+        assert_eq!([father, mother, son, daughter], [0x20, 0x28, 0x30, 0x38].map(|at| text(theirs, at)).each_ref());
+        assert_eq!(*is_family, theirs.get::<u32>(0x40) & 1 != 0);
+    });
+    compare::<CollisionLayer>(&[b"MNAM", b"DESC", b"INTV", b"CNAM"], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!([data.index, u32::from_le_bytes(data.debug_color), data.flags], theirs.get::<[u32; 3]>(0x38),);
+        assert!(data.name.eq_ignore_ascii_case(&text(theirs, 0x48)));
+        assert_eq!(raw_all(&data.collides_with), theirs.array::<u64>(0x50));
+    });
+    compare::<ColorForm>(&[b"FULL", b"CTDA"], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        let flags = theirs.get::<u32>(0x40);
+        assert_eq!(shown(&data.title), text(theirs, 0x28));
+        assert_eq!(data.is_playable, flags & 1 != 0);
+        let (look, in_palette) = match data.look {
+            ColorLook::Color(bytes) => (u32::from_le_bytes(bytes), false),
+            ColorLook::InPalette(place) => (place.to_bits(), true),
+        };
+        assert_eq!((look, in_palette), (theirs.get(0x30), flags & 2 != 0));
+        same_conditions(&data.conditions, &conditions(theirs, 0x38));
+    });
+    compare::<Component>(&[b"FULL"], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!((shown(&data.title), data.value), (&*text(theirs, 0x70), theirs.get(0x80)));
+        assert_eq!([raw(data.sound), raw(data.scrap), raw(data.scrap_factor)], theirs.get::<[u64; 3]>(0x90));
+    });
+    compare::<DamageType>(&[], &[], true, |ours, theirs| unsafe {
+        // For old records, the original fills the rest of the pointer with the highest bit. It is not used.
+        let links = theirs.get::<[u64; 2]>(0x20).map(|link| link & 0xffff_ffff);
+        assert_eq!([raw(ours.data.resistance), raw(ours.data.spell)], links);
+    });
+    compare::<EquipSlot>(&[], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!(raw_all(&data.parents), theirs.array::<u64>(0x20));
+        assert_eq!(data.uses_all_parents, theirs.get::<u32>(0x38) & 1 != 0);
+        assert_eq!(raw(data.condition), theirs.get::<u64>(0x40));
+    });
+    compare::<MaterialType>(&[b"MNAM", b"ANAM"], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!([raw(data.parent), raw(data.impacts)], theirs.get::<[u64; 2]>(0x50));
+        assert!(data.name.eq_ignore_ascii_case(&text(theirs, 0x60)));
+        assert_eq!(shown(&data.breaking_model), text(theirs, 0x28));
+        assert_eq!(data.color.to_array().map(f32::to_bits), theirs.get::<[u32; 3]>(0x6c));
+        assert_eq!([data.buoyancy.to_bits(), data.flags], theirs.get::<[u32; 2]>(0x78));
+    });
+    compare::<MovementType>(&[b"MNAM"], &[], true, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert!(data.name.eq_ignore_ascii_case(&text(theirs, 0x20)));
+        assert_eq!(data.speeds.map(|speeds| speeds.map(f32::to_bits)), theirs.get::<[[u32; 4]; 7]>(0x28));
+        assert_eq!([data.float_height, data.flight_angle_gain].map(f32::to_bits), theirs.get::<[u32; 2]>(0x98));
+    });
+    // This gives a class the value of a setting and, for each skill, the property 0, before it reads the record.
+    // It needs all forms. Records replace all of that.
+    extern "win64" fn initialize_class(_: *mut c_void) {}
+    // SAFETY: the signature is that of the original.
+    unsafe { game().replace(0x1_405a_3210, initialize_class as *const c_void) };
+    compare::<Class>(&[b"FULL", b"DESC"], &[], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!(shown(&data.title), text(theirs, 0x28));
+        assert_eq!([data.services, data.bleedout.to_bits()], theirs.get::<[u32; 2]>(0x68));
+        same_properties(&data.properties, theirs, 0x60);
+    });
+    compare::<Faction>(
+        &[b"FULL", b"CTDA", b"CITC", b"MNAM", b"FNAM", b"INAM"],
+        &[b"JAIL", b"WAIT", b"STOL", b"PLCN", b"JOUT"],
+        true,
+        same_faction,
+    );
+}
+
+/// Compares properties with those that a pointer at this offset leads to.
+fn same_properties(ours: &Properties, theirs: &GameForm, offset: usize) {
+    // SAFETY: the callers know that there is a pointer to an array, whose items have a form and a value.
+    let theirs = unsafe {
+        let address = theirs.get::<usize>(offset);
+        if address == 0 { Vec::new() } else { GameForm { address }.array::<[u32; 4]>(0) }
+    };
+    let ours: Vec<_> = ours.0.iter().map(|(link, value)| [link.id.0, 0, value.to_bits()]).collect();
+    assert_eq!(ours, theirs.iter().map(|&[link, zero, value, _]| [link, zero, value]).collect::<Vec<_>>());
+}
+
+/// The items of a `BSSimpleList` at this offset, which are pointers.
+fn list(form: &GameForm, offset: usize) -> Vec<GameForm> {
+    let mut items = Vec::new();
+    let mut place = form.address + offset;
+    while place != 0 {
+        // SAFETY: each part of the list has an item and the address of the next part.
+        let [item, next]: [usize; 2] = unsafe { GameForm { address: place }.get(0) };
+        items.extend((item != 0).then_some(GameForm { address: item }));
+        place = next;
+    }
+    items
+}
+
+fn same_faction(ours: &Form<Faction>, theirs: &GameForm) {
+    let Faction { title, flags, reactions, ranks, crime, vendor } = &ours.data;
+    assert_eq!(shown(title), text(theirs, 0x28));
+
+    let their_reactions = list(theirs, 0x38);
+    assert_eq!(reactions.len(), their_reactions.len());
+    for (ours, theirs) in reactions.iter().zip(&their_reactions) {
+        // SAFETY: the places and types are those of `GROUP_REACTION`.
+        let theirs = unsafe { (theirs.get::<u64>(0), theirs.get::<[i32; 2]>(8)) };
+        assert_eq!((raw(ours.to), [ours.reaction, ours.in_fight]), theirs);
+    }
+    let their_ranks = list(theirs, 0xe0);
+    assert_eq!(ranks.len(), their_ranks.len());
+    for (ours, theirs) in ranks.iter().zip(&their_ranks) {
+        let ours = [shown(&ours.titles[0]), shown(&ours.titles[1]), shown(&ours.insignia)];
+        assert_eq!(ours, [0, 8, 0x18].map(|at| text(theirs, at)));
+    }
+
+    // SAFETY: the places and types are those of `TESFaction`.
+    unsafe {
+        assert_eq!(*flags, theirs.get::<u32>(0x58));
+        let links = [crime.jail, crime.waiting_place, crime.stolen_things, crime.prisoners_things].map(raw);
+        assert_eq!(links, theirs.get::<[u64; 4]>(0x60));
+        assert_eq!([raw(crime.group), raw(crime.jail_outfit)], theirs.get::<[u64; 2]>(0x80));
+        let values = &crime.values;
+        assert_eq!([values.arrests, values.attacks_on_sight], theirs.get::<[u8; 2]>(0x90).map(|value| value != 0));
+        let fines = [values.murder, values.assault, values.trespass, values.pickpocket];
+        assert_eq!((fines, values.escape), (theirs.get::<[u16; 4]>(0x92), theirs.get::<u16>(0xa0)));
+        assert_eq!(values.steal_factor.to_bits(), theirs.get::<u32>(0x9c));
+
+        assert_eq!((vendor.hours, vendor.radius), (theirs.get::<[u16; 2]>(0xa8), theirs.get::<u32>(0xac)));
+        let flags = [vendor.buys_stolen, vendor.list_is_exceptions, vendor.buys_owned];
+        assert_eq!(flags, theirs.get::<[u8; 3]>(0xb0).map(|value| value != 0));
+        assert_eq!([raw(vendor.list), raw(vendor.container)], theirs.get::<[u64; 2]>(0xc8));
+        match (&vendor.location, theirs.get::<usize>(0xb8)) {
+            (None, 0) => {}
+            (Some(ours), address) if address != 0 => same_location(ours, &GameForm { address }),
+            (ours, theirs) => panic!("{ours:?} is not {theirs:x}"),
+        }
+        let address = theirs.get::<usize>(0xc0);
+        let conditions = if address == 0 { Vec::new() } else { conditions(&GameForm { address }, 0) };
+        same_conditions(&vendor.conditions, &conditions);
+    }
+}
+
+/// Compares a place with a `PackageLocation`.
+fn same_location(ours: &Location, theirs: &GameForm) {
+    // SAFETY: the places and types are those of the original.
+    let (kind, numbers, object) =
+        unsafe { (theirs.get::<u8>(8), theirs.get::<[u32; 2]>(0xc), theirs.get::<u64>(0x18)) };
+    assert_eq!([ours.radius, ours.collection_index], numbers);
+    let object = object as u32;
+    let (our_kind, our_object) = match ours.place {
+        Place::Reference(link) => (0, raw(link) as u32),
+        Place::Cell(link) => (1, raw(link) as u32),
+        Place::Current => (2, 0),
+        Place::Editor => (3, 0),
+        Place::Object(link) => (4, raw(link) as u32),
+        Place::ObjectType(number) => (5, number),
+        Place::Linked(link) => (6, raw(link) as u32),
+        Place::ReferenceAlias(number) => (8, number),
+        Place::LocationAlias(number) => (9, number),
+        Place::Interrupt(number) => (10, number),
+        Place::PackageData(number) => (11, number.into()),
+        Place::Itself => (12, 0),
+        Place::EditorCell => (13, 0),
+        Place::Collection(number) => (14, number),
+        Place::None => {
+            assert!(!matches!(kind, 0..=6 | 8..=14), "{kind}");
+            return;
+        }
+    };
+    let object = if kind == 11 { object & 0xff } else { object };
+    assert_eq!((our_kind, our_object), (kind, object));
+}
+
+/// All conditions of the owner's plugins, each once, with the version of the record.
+fn all_conditions() -> HashSet<(u16, Vec<u8>)> {
+    let mut found = HashSet::new();
+    // Nothing in cells and worlds has conditions, and these have most of the records.
+    let wanted = |tag: Tag| ![*b"CELL", *b"WRLD"].contains(&tag.0);
+    each_record(wanted, |record| {
+        let data = record.data().unwrap();
+        let mut last: Option<Vec<u8>> = None;
+        for part in Fields::new(&data) {
+            let part = part.unwrap();
+            match &part.tag.0 {
+                b"CTDA" => {
+                    found.extend(last.replace(field(part.tag, part.data)).map(|last| (record.version, last)));
+                }
+                b"CIS1" | b"CIS2" => last.as_mut().unwrap().extend(field(part.tag, part.data)),
+                _ => {}
+            }
+        }
+        found.extend(last.map(|last| (record.version, last)));
+    });
+    found
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn conditions_mean_the_same() {
+    let found = all_conditions();
+    println!("{} conditions", found.len());
+    let mut by_version: BTreeMap<u16, Vec<Vec<u8>>> = BTreeMap::new();
+    found.into_iter().for_each(|(version, data)| by_version.entry(version).or_default().push(data));
+    let mut texts = 0;
+    for (version, conditions_of_version) in by_version {
+        // Many in one record take less time.
+        for data in conditions_of_version.chunks(100) {
+            let record = data.concat();
+            let theirs = conditions(&game().load_form(ColorForm::TAG, version, &record), 0x38);
+            let ours = read::<ColorForm>(version, &record, None).data.conditions;
+            assert_eq!(ours.0.len(), data.len());
+            same_conditions(&ours, &theirs);
+            texts +=
+                ours.0.iter().flat_map(|ours| &ours.parameters).filter(|parameter| parameter.text.is_some()).count();
+        }
+    }
+    println!("{texts} texts");
+    assert_ne!(texts, 0);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn conditions_are_joined_the_same_way() {
+    const HOLD: usize = 0x1_4072_b6b0;
+    const IS_TRUE: usize = 0x1_4072_c530;
+    const COMPARE: usize = 0x1_4072_b050;
+
+    /// Says that a condition is true if its function has an odd number.
+    extern "win64" fn is_true(condition: *const c_void, _: *const c_void) -> bool {
+        let condition = GameForm { address: condition.addr() };
+        // SAFETY: the original passes a condition, which has the number of its function here.
+        unsafe { condition.get::<u16>(0x18) % 2 == 1 }
+    }
+
+    let mut game = game();
+    // SAFETY: the signature is that of the original.
+    unsafe { game.replace(IS_TRUE, is_true as *const c_void) };
+    for count in 0..=5 {
+        for bits in 0..1_u32 << (2 * count) {
+            let mut data = Vec::new();
+            for index in 0..count {
+                let mut condition = [0; 32];
+                condition[0] = (bits >> (2 * index) & 1) as u8;
+                condition[8] = (bits >> (2 * index + 1) & 1) as u8;
+                data.extend(field(Tag(*b"CTDA"), &condition));
+            }
+            let ours = read::<ColorForm>(131, &data, None).data.conditions;
+            let theirs = game.load_form(ColorForm::TAG, 131, &data);
+            // SAFETY: the signature is that of the original. It reads what is asked about, which is all zeros.
+            let theirs = unsafe {
+                game.function::<unsafe extern "win64" fn(usize, *mut u64, *const u64) -> bool>(HOLD)(
+                    theirs.address + 0x38,
+                    [0; 32].as_mut_ptr(),
+                    [0; 2].as_ptr(),
+                )
+            };
+            assert_eq!(ours.hold(|condition| condition.function % 2 == 1), theirs, "{ours:?}");
+        }
+    }
+
+    let numbers = [-1.0, -0.0, 0.0, 1.0, 2.5, f32::INFINITY, f32::NAN];
+    for kind in 0..8_u8 {
+        for (left, right) in numbers.iter().flat_map(|&left| numbers.map(|right| (left, right))) {
+            let mut condition = [0; 32];
+            condition[0] = kind << 5;
+            let ours = read::<ColorForm>(131, &field(Tag(*b"CTDA"), &condition), None).data.conditions;
+            let ours = ours.0[0].comparison;
+            // SAFETY: the signature is that of the original.
+            let theirs = unsafe {
+                game.function::<unsafe extern "win64" fn(i32, f32, f32) -> bool>(COMPARE)(kind.into(), left, right)
+            };
+            assert_eq!(ours.holds(left, right), theirs, "{left} {ours:?} {right}");
+            assert_eq!(ours == Comparison::Always, kind > 5);
+        }
+    }
+}

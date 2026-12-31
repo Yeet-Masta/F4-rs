@@ -455,7 +455,7 @@ address,status,rust_path,note
 0x140cb9eb0,dropped,,nothing in the executable refers to it
 0x140cb9ec0,dropped,,nothing in the executable refers to it
 0x140cb9ed0,dropped,,nothing in the executable refers to it
-0x140cb9ee0,dropped,,nothing in the executable refers to it
+0x140cb9ee0,ported,f4_forms::color::ColorForm,
 0x140cb9ef0,dropped,,nothing in the executable refers to it
 0x140cb9f00,dropped,,nothing in the executable refers to it
 0x140cb9f10,dropped,,nothing in the executable refers to it
@@ -477,7 +477,7 @@ address,status,rust_path,note
 0x140cba020,dropped,,nothing in the executable refers to it
 0x140cba030,dropped,,nothing in the executable refers to it
 0x140cba040,dropped,,nothing in the executable refers to it
-0x140cba050,dropped,,nothing in the executable refers to it
+0x140cba050,ported,f4_forms::color::ColorForm,
 0x140cba060,dropped,,nothing in the executable refers to it
 0x140cba070,dropped,,nothing in the executable refers to it
 0x140cba080,dropped,,nothing in the executable refers to it

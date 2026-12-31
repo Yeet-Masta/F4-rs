@@ -849,7 +849,7 @@ address,status,rust_path,note
 0x14007e8b0,dropped,,nothing in the executable refers to it
 0x14007e8c0,dropped,,nothing in the executable refers to it
 0x14007e8d0,dropped,,nothing in the executable refers to it
-0x14007e8e0,dropped,,nothing in the executable refers to it
+0x14007e8e0,ported,f4_forms::combat::EquipSlot,
 0x14007e8f0,dropped,,nothing in the executable refers to it
 0x14007e900,dropped,,nothing in the executable refers to it
 0x14007e910,dropped,,nothing in the executable refers to it

@@ -2,11 +2,21 @@
 
 #![forbid(unsafe_code)]
 
+pub mod actor_value;
+pub mod class;
+pub mod color;
+pub mod combat;
+pub mod component;
+pub mod condition;
+pub mod faction;
 pub mod form;
 pub mod global;
 pub mod keyword;
 pub mod list;
 pub mod load_order;
+pub mod location;
+pub mod movement;
+pub mod physics;
 pub mod record;
 pub mod relationship;
 pub mod setting;

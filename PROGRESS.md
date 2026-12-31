@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, and 11 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 22 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: actor values, conditions and scripts' properties, which many forms have, then the records of the other types. What is left of `bsresource`, `fileio` and `bssystem` (caches, reading in the background) comes when something needs it.
+**M3**: sounds, effects and looks, then scripts' properties and the records of the other types. What is left of `bsresource`, `fileio` and `bssystem` (caches, reading in the background) comes when something needs it.
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
@@ -72,8 +72,15 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   and are those of the last plugin that has them. For seven of the types the values are equal to what the game's own `Load` makes of the same records and changed ones, 22,633 in all. Of 13 planted
   errors the tests at first missed five; they catch all of them now.
 
+- Actor values, with the 204 that the game itself defines; conditions; and `ASTP`, `CLAS`, `CLFM`, `CMPO`, `COLL`, `DMGT`, `EQUP`, `FACT`, `MATT`, `MOVT`. All load from the owner's plugins with no field
+  unread. The game's own `Load` agrees for all their records and for changed ones, both for a new form and for one that had another record: 12,303 for these types. It agrees too for all 99,139
+  different conditions in the owner's plugins, and for every way to join up to five conditions with "and" and "or". This comparison found four mistakes in the port. All of 17 planted errors are caught;
+  one was missed until the test also had fields that none of the owner's records have.
+
 ## Not tested
 
+- What a class has if its record has no actor values: the original gives it 0 for each skill, the port nothing. All of the owner's classes have them.
+- `AVIF` records from before version 0x4F, whose names begin with `AV`: the original takes that off. The owner has none.
 - Against the game: what `KYWD`, `LCRT`, `AACT` and `GMST` mean, as the game keeps that outside the form. Resolving links and replacing forms are not compared with the game either.
 - Load order and file lookup against a running game, or with the owner's mods: there are none.
 

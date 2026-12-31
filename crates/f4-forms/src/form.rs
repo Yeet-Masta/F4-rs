@@ -25,6 +25,13 @@ use crate::{
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct FormId(pub u32);
 
+impl FormId {
+    /// A link to the form, or nothing for 0.
+    pub fn link<T>(self) -> Option<Link<T>> {
+        (self != Self(0)).then(|| Link::new(self))
+    }
+}
+
 impl fmt::Debug for FormId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt::Display::fmt(self, f)
@@ -89,6 +96,11 @@ pub trait FormType: Default {
     /// What its records are called.
     const TAG: Tag;
 
+    /// What a form begins with when another record replaces it. For most types, nothing is left.
+    fn again(&self) -> Self {
+        Self::default()
+    }
+
     /// Takes what a field of its record says. Fields that it does not know are left alone.
     ///
     /// The form begins with its default values, and what a field is too short for keeps them.
@@ -123,9 +135,12 @@ impl<T> Form<T> {
 }
 
 impl<T: FormType> Form<T> {
-    /// Reads a form from its record. The second value has the fields that nothing knows, or that are too long.
-    pub fn read(record: &Record<'_>, origin: Origin<'_>) -> Result<(Self, Vec<Tag>)> {
-        let mut form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, ..Self::default() };
+    /// Reads a form from its record, which replaces `old`.
+    ///
+    /// The second value has the fields that nothing knows, or that are too long.
+    pub fn read(record: &Record<'_>, origin: Origin<'_>, old: Option<&Self>) -> Result<(Self, Vec<Tag>)> {
+        let data = old.map_or_else(T::default, |old| old.data.again());
+        let mut form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, data, ..Self::default() };
         let mut unread = Vec::new();
         for field in Fields::new(&record.data()?) {
             let field = field?;

@@ -385,7 +385,7 @@ address,status,rust_path,note
 0x140054da0,todo,,
 0x140054db0,todo,,
 0x140054dc0,todo,,
-0x140054e20,todo,,
+0x140054e20,ported,f4_forms::class::Properties::read,
 0x140054e70,todo,,
 0x140054e80,dropped,,nothing in the executable refers to it
 0x140054e90,dropped,,nothing in the executable refers to it
@@ -1323,9 +1323,9 @@ address,status,rust_path,note
 0x140155510,todo,,
 0x140155560,todo,,
 0x140155580,todo,,
-0x1401556a0,todo,,
+0x1401556a0,ported,f4_forms::class::Properties::read,
 0x1401558d0,todo,,
-0x140155b50,todo,,
+0x140155b50,ported,f4_forms::class::Properties::read,
 0x140155bb0,dropped,,nothing in the executable refers to it
 0x140155bc0,dropped,,nothing in the executable refers to it
 0x140155c10,dropped,,nothing in the executable refers to it
@@ -1754,7 +1754,7 @@ address,status,rust_path,note
 0x140165060,dropped,,nothing in the executable refers to it
 0x1401650b0,todo,,
 0x140165120,todo,,
-0x140165180,todo,,
+0x140165180,ported,f4_forms::faction::Faction::read,
 0x140165250,todo,,
 0x140165280,todo,,
 0x1401652c0,todo,,

@@ -126,13 +126,18 @@ pub struct AttractionRule {
 impl FormType for AttractionRule {
     const TAG: Tag = Tag(*b"AORU");
 
+    // The original resets nothing.
+    fn again(&self) -> Self {
+        self.clone()
+    }
+
     fn read(&mut self, field: &mut Field<'_>) {
         let numbers = [&mut self.radius, &mut self.min_delay, &mut self.max_delay];
         match &field.tag.0 {
             b"AOR2" => {
                 numbers.into_iter().for_each(|number| field.set(number));
-                self.needs_sight = field.number::<u8>().is_some_and(|value| value != 0);
-                self.is_combat_target = field.number::<u8>().is_some_and(|value| value != 0);
+                field.set_bool(&mut self.needs_sight);
+                field.set_bool(&mut self.is_combat_target);
                 // Two unused bytes.
                 field.skip();
             }

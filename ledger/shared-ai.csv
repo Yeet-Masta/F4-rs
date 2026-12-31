@@ -1369,26 +1369,26 @@ address,status,rust_path,note
 0x14069b050,todo,,
 0x14069b100,todo,,
 0x14069b1b0,todo,,
-0x14069b220,todo,,
+0x14069b220,ported,f4_forms::actor_value::ActorValue::built_in,
 0x14069b280,todo,,
 0x14069b310,todo,,
-0x14069b3a0,todo,,
+0x14069b3a0,ported,f4_forms::actor_value::ActorValue::from_old_number,
 0x14069b440,todo,,
-0x14069b460,todo,,
+0x14069b460,ported,f4_forms::actor_value::ActorValue::built_in,
 0x14069efc0,todo,,
 0x14069f010,todo,,
-0x14069f050,todo,,
-0x14069f210,todo,,
-0x14069f380,todo,,
+0x14069f050,ported,f4_forms::actor_value::ActorValue::built_in,
+0x14069f210,ported,f4_forms::actor_value::ActorValue::built_in,
+0x14069f380,ported,f4_forms::actor_value::ActorValue,
 0x14069f4b0,todo,,
-0x14069f5e0,todo,,
+0x14069f5e0,ported,f4_forms::actor_value::ActorValue,
 0x14069f5f0,dropped,,nothing in the executable refers to it
 0x14069f620,todo,,
 0x14069f6a0,todo,,
 0x14069f720,todo,,
 0x14069f790,todo,,
-0x14069f7f0,todo,,
-0x14069f810,todo,,
+0x14069f7f0,ported,f4_forms::actor_value::ActorValue,
+0x14069f810,ported,f4_forms::actor_value::ActorValue::read,
 0x14069fc30,todo,,
 0x14069fd40,todo,,
 0x14069ff20,dropped,,nothing in the executable refers to it
@@ -5227,7 +5227,7 @@ address,status,rust_path,note
 0x140726450,dropped,,nothing in the executable refers to it
 0x1407264a0,dropped,,nothing in the executable refers to it
 0x1407264f0,todo,,
-0x140726520,todo,,
+0x140726520,ported,f4_forms::location::Location::read,
 0x1407265f0,todo,,
 0x140726610,todo,,
 0x140726620,todo,,
@@ -5358,9 +5358,9 @@ address,status,rust_path,note
 0x14072a980,todo,,
 0x14072aa00,todo,,
 0x14072aa20,todo,,
-0x14072aa30,todo,,
-0x14072aae0,todo,,
-0x14072ab20,todo,,
+0x14072aa30,ported,f4_forms::condition::Conditions::read,
+0x14072aae0,ported,f4_forms::condition::Conditions::read,
+0x14072ab20,ported,f4_forms::condition::Conditions::read,
 0x14072ac20,todo,,
 0x14072acd0,todo,,
 0x14072ad90,dropped,,nothing in the executable refers to it
@@ -5369,7 +5369,7 @@ address,status,rust_path,note
 0x14072af80,todo,,
 0x14072afe0,todo,,
 0x14072aff0,todo,,
-0x14072b050,todo,,
+0x14072b050,ported,f4_forms::condition::Comparison::holds,
 0x14072b0d0,dropped,,nothing in the executable refers to it
 0x14072b0f0,dropped,,nothing in the executable refers to it
 0x14072b170,todo,,
@@ -5389,7 +5389,7 @@ address,status,rust_path,note
 0x14072b600,dropped,,nothing in the executable refers to it
 0x14072b640,dropped,,nothing in the executable refers to it
 0x14072b680,dropped,,nothing in the executable refers to it
-0x14072b6b0,todo,,
+0x14072b6b0,ported,f4_forms::condition::Conditions::hold,
 0x14072b810,todo,,
 0x14072b9a0,dropped,,nothing in the executable refers to it
 0x14072bac0,dropped,,nothing in the executable refers to it
@@ -5400,8 +5400,8 @@ address,status,rust_path,note
 0x14072bcd0,todo,,
 0x14072bd10,todo,,
 0x14072bd60,todo,,
-0x14072bd70,todo,,
-0x14072bf40,todo,,
+0x14072bd70,ported,f4_forms::condition::Condition::read,
+0x14072bf40,ported,f4_forms::condition::Condition::read,
 0x14072c080,todo,,
 0x14072c0d0,todo,,
 0x14072c140,todo,,

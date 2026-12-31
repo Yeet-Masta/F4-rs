@@ -6,7 +6,7 @@ use f4_formats::{
     strings::StringTable,
 };
 
-use crate::{FormId, Link, load_order::Plugin};
+use crate::{FormId, Link, actor_value::ActorValue, load_order::Plugin};
 
 /// The translated texts of a plugin.
 #[derive(Debug)]
@@ -68,19 +68,36 @@ impl<'a> Field<'a> {
         }
     }
 
+    /// Reads a byte that says yes or no into `value`, which stays as it is if there is no byte.
+    pub fn set_bool(&mut self, value: &mut bool) {
+        if let Some(number) = self.number::<u8>() {
+            *value = number != 0;
+        }
+    }
+
     /// Reads the number of a form. 0 means that there is none.
     pub fn link<T>(&mut self) -> Option<Link<T>> {
-        self.link_or_zero().filter(|link| link.id != FormId(0))
+        self.number_and_form().1.link()
+    }
+
+    /// Reads which actor value something is about.
+    pub fn actor_value(&mut self) -> Option<Link<ActorValue>> {
+        if self.version < ActorValue::FORMS {
+            ActorValue::from_old_number(self.number().unwrap_or(0))
+        } else {
+            self.link()
+        }
     }
 
     /// Reads the numbers of forms up to the end.
     pub fn links<T>(&mut self) -> Vec<Option<Link<T>>> {
-        std::iter::from_fn(|| self.link_or_zero()).map(|link| Some(link).filter(|link| link.id != FormId(0))).collect()
+        std::iter::from_fn(|| (self.left() >= 4).then(|| self.link())).collect()
     }
 
-    fn link_or_zero<T>(&mut self) -> Option<Link<T>> {
-        let id = self.number()?;
-        Some(Link::new(if id == 0 { FormId(0) } else { self.origin.plugin.form_id(id) }))
+    /// Reads a number that may be that of a form. Gives it as it is and as the number of a form.
+    pub fn number_and_form(&mut self) -> (u32, FormId) {
+        let id = self.number().unwrap_or(0);
+        (id, if id == 0 { FormId(0) } else { self.origin.plugin.form_id(id) })
     }
 
     /// Reads text up to the end or the first zero.

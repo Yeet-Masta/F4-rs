@@ -9326,14 +9326,14 @@ address,status,rust_path,note
 0x140deb800,todo,,
 0x140deb810,todo,,
 0x140deb820,todo,,
-0x140deb830,dropped,,nothing in the executable refers to it
+0x140deb830,ported,f4_forms::faction::Faction,
 0x140deb840,dropped,,nothing in the executable refers to it
 0x140deb850,dropped,,nothing in the executable refers to it
 0x140deb870,dropped,,nothing in the executable refers to it
 0x140deb880,dropped,,nothing in the executable refers to it
 0x140deb890,todo,,
 0x140deb8a0,todo,,
-0x140deb8b0,dropped,,nothing in the executable refers to it
+0x140deb8b0,ported,f4_forms::faction::Faction,
 0x140deb8c0,todo,,
 0x140deb8d0,todo,,
 0x140deb8e0,dropped,,nothing in the executable refers to it
@@ -9442,7 +9442,7 @@ address,status,rust_path,note
 0x140df0290,todo,,
 0x140df02a0,dropped,,nothing in the executable refers to it
 0x140df02b0,dropped,,nothing in the executable refers to it
-0x140df02c0,dropped,,nothing in the executable refers to it
+0x140df02c0,ported,f4_forms::faction::Faction,
 0x140df02d0,dropped,,nothing in the executable refers to it
 0x140df02e0,dropped,,nothing in the executable refers to it
 0x140df02f0,dropped,,nothing in the executable refers to it
@@ -9465,7 +9465,7 @@ address,status,rust_path,note
 0x140df0400,todo,,
 0x140df0410,dropped,,nothing in the executable refers to it
 0x140df0420,dropped,,nothing in the executable refers to it
-0x140df0430,dropped,,nothing in the executable refers to it
+0x140df0430,ported,f4_forms::faction::Faction,
 0x140df0440,dropped,,nothing in the executable refers to it
 0x140df0450,dropped,,nothing in the executable refers to it
 0x140df0460,dropped,,nothing in the executable refers to it
@@ -9484,9 +9484,9 @@ address,status,rust_path,note
 0x140df0530,dropped,,nothing in the executable refers to it
 0x140df0540,dropped,,nothing in the executable refers to it
 0x140df0550,dropped,,nothing in the executable refers to it
-0x140df0560,dropped,,nothing in the executable refers to it
-0x140df0570,dropped,,nothing in the executable refers to it
-0x140df0580,dropped,,nothing in the executable refers to it
+0x140df0560,ported,f4_forms::faction::Faction,
+0x140df0570,ported,f4_forms::faction::Faction,
+0x140df0580,ported,f4_forms::faction::Faction,
 0x140df0590,dropped,,nothing in the executable refers to it
 0x140df05b0,dropped,,nothing in the executable refers to it
 0x140df0630,todo,,

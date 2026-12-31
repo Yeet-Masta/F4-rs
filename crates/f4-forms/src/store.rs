@@ -10,12 +10,20 @@ use f4_formats::{
 
 use crate::{
     Form, FormId, FormType, Link,
+    actor_value::ActorValue,
+    class::Class,
+    color::ColorForm,
+    combat::{DamageType, EquipSlot},
+    component::Component,
+    faction::Faction,
     global::Global,
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     list::{FormList, Outfit},
     load_order::Plugin,
+    movement::MovementType,
+    physics::{CollisionLayer, MaterialType},
     record::{Field, Origin, Texts},
-    relationship::Relationship,
+    relationship::{Association, Relationship},
     setting::{self, GameSettings},
     transform::Transform,
     voice::VoiceType,
@@ -110,7 +118,7 @@ pub trait Stored: FormType {
 macro_rules! forms {
     ($($(#[$doc:meta])* $table:ident: $type:ty;)*) => {
         /// All forms of the running game.
-        #[derive(Debug, Default)]
+        #[derive(Debug)]
         pub struct Forms {
             $($(#[$doc])* pub $table: Table<$type>,)*
             /// The settings that plugins change.
@@ -119,6 +127,25 @@ macro_rules! forms {
             pub problems: Vec<Problem>,
             types: HashMap<FormId, Tag>,
             names: HashMap<Name, FormId>,
+        }
+
+        impl Default for Forms {
+            /// Has the forms that the game itself defines.
+            fn default() -> Self {
+                let mut forms = Self {
+                    $($table: Table::default(),)*
+                    settings: GameSettings::default(),
+                    problems: Vec::new(),
+                    types: HashMap::new(),
+                    names: HashMap::new(),
+                };
+                for form in ActorValue::built_in() {
+                    forms.types.insert(form.id, ActorValue::TAG);
+                    forms.names.extend(form.name.map(|name| (name, form.id)));
+                    forms.actor_values.add(form);
+                }
+                forms
+            }
         }
 
         impl Forms {
@@ -151,8 +178,26 @@ macro_rules! forms {
 forms! {
     /// What people do with an object.
     actions: Action;
+    /// What actors have a number for.
+    actor_values: ActorValue;
+    /// What people can be to each other.
+    associations: Association;
     /// How people are drawn to objects.
     attraction_rules: AttractionRule;
+    /// What actors are good at.
+    classes: Class;
+    /// What objects collide with.
+    collision_layers: CollisionLayer;
+    /// Colors that players choose.
+    colors: ColorForm;
+    /// What things are made of.
+    components: Component;
+    /// Kinds of damage.
+    damage_types: DamageType;
+    /// Where actors hold things.
+    equip_slots: EquipSlot;
+    /// Groups of actors.
+    factions: Faction;
     /// Numbers that scripts and conditions share.
     globals: Global;
     /// Labels.
@@ -161,6 +206,10 @@ forms! {
     lists: FormList;
     /// What objects and people are for places.
     location_ref_types: LocationRefType;
+    /// What surfaces are made of.
+    material_types: MaterialType;
+    /// How fast actors move.
+    movement_types: MovementType;
     /// What people wear.
     outfits: Outfit;
     /// What people are to each other.
@@ -207,7 +256,7 @@ impl Forms {
         Ok(())
     }
 
-    fn read_form<T: FormType>(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<Option<Form<T>>> {
+    fn read_form<T: Stored>(&mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<Option<Form<T>>> {
         let id = origin.plugin.form_id(record.id);
         let problem = |kind| Problem { record: record.tag, id, kind };
         let old = self.types.get(&id);
@@ -220,7 +269,7 @@ impl Forms {
             return Ok(None);
         }
 
-        let (form, unread) = Form::read(record, origin)?;
+        let (form, unread) = Form::read(record, origin, T::table(self).get(id))?;
         self.problems.extend(unread.into_iter().map(|tag| problem(ProblemKind::Unread(tag))));
         self.types.insert(id, T::TAG);
         if let Some(name) = form.name {
