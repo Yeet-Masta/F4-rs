@@ -16,7 +16,7 @@ use f4_formats::{
 use f4_platform::files::Files;
 use f4_render::{
     Features, Frame, FrameBuffer, View, draw_layers,
-    effect_pass::{self, EffectPass},
+    effect_pass::{self, EffectPass, Prepared},
     forward_pass::{self, ForwardPass},
     frame::{Fog, HairShine},
     geometry_pass::{self, GeometryPass, Shape, Targets, Technique},
@@ -151,9 +151,6 @@ impl<'a> Painter<'a> {
             ..Shape::default()
         };
         let technique = Technique::new(look.features, &shape);
-        if technique.contains(Technique::MASK) {
-            return library.note("material that fades into dots, which is not drawn yet".to_owned());
-        }
         let textures = [
             (Slot::Diffuse, &parts.diffuse_texture),
             (Slot::Normal, &parts.normal_texture),
@@ -208,7 +205,7 @@ impl<'a> Painter<'a> {
         let device = self.device.clone();
         let frame = FrameBuffer::new(&device);
         frame.set(&self.queue, &still_frame(view, fog));
-        let mut geometry_pass = GeometryPass::new(&device, &groups, &frame)?;
+        let mut geometry_pass = GeometryPass::new(&device, &self.queue, &groups, &frame)?;
         let light_pass = LightPass::new(&device, &groups, &frame)?;
         let mut effect_pass = EffectPass::new(&device, &groups, &frame)?;
         let mut forward_pass = ForwardPass::new(&device, &groups, &frame)?;
@@ -244,7 +241,8 @@ impl<'a> Painter<'a> {
             let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
             let material = effect_pass::Material { look, textures, tiling, two_sided };
             match effect_pass.prepare(&thing.mesh, &material, thing.pose(), (view, lights), &targets.depth) {
-                Ok(layer) => layers.push(layer),
+                Ok(Prepared::OnSurface(object)) => objects.push(object),
+                Ok(Prepared::Over(layer)) => layers.push(layer),
                 Err(error) => self.library.note(error.to_string()),
             }
         }

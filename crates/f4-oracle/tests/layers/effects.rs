@@ -10,7 +10,7 @@ use f4_formats::{
 use f4_oracle::{
     data::check_archived,
     game::{Game, game},
-    shading::{Level, Memory, SIZE, constants, keep_material},
+    shading::{Level, Memory, SIZE, constants, keep_material, nothing},
 };
 use f4_render::{
     Features, View,
@@ -168,9 +168,25 @@ fn material_files_give_the_same_look() {
     });
 }
 
-/// The technique that `BSEffectShaderProperty::DetermineTechniqueID` finds.
-fn original_technique(game: &Game, look: &Look) -> u32 {
-    let mut material = Memory::new();
+/// Stands for `RenderPassArray::Add`. The list has one pass from the start, which this fills.
+unsafe extern "win64" fn add_pass(
+    list: *const *mut Memory,
+    _shader: *const c_void,
+    _property: *const c_void,
+    _geometry: *const c_void,
+    technique: u32,
+) -> *mut Memory {
+    // SAFETY: the game calls this with the list in the property, which has our pass.
+    unsafe {
+        (**list).set(0x48, technique);
+        *list
+    }
+}
+
+/// The technique that `BSEffectShaderProperty::GetRenderPasses` chooses, and when it wants the effect to be drawn.
+fn original_pass(game: &mut Game, look: &Look) -> (u32, u8) {
+    let [mut material, mut property, mut geometry] = [(); 3].map(|()| Memory::new());
+    let [mut fade_node, mut accumulator, scene_node, pass] = [(); 4].map(|()| Memory::new());
     let text = c"a.dds";
     // SAFETY: the signature of the constructor of `BSFixedString`, which is one pointer.
     let name = unsafe {
@@ -178,19 +194,32 @@ fn original_technique(game: &Game, look: &Look) -> u32 {
         game.function::<unsafe extern "win64" fn(&mut usize, *const i8)>(0x141b41d40)(&mut entry, text.as_ptr());
         entry
     };
+    material.set(0x54, look.alpha);
     material.set(0x88, if look.has_texture { name } else { 0 });
     material.set(0x90, if look.has_palette { name } else { 0 });
-    let mut property = Memory::new();
+    fade_node.set(0x1a0, look.fade);
+    accumulator.set(0x558, scene_node.address());
+    property.set(0, EFFECT_PROPERTY);
+    property.set(0x2c, i32::MAX);
     property.set(0x30, look.features.bits());
+    property.set(0x38, pass.address());
+    property.set(0x48, fade_node.address());
     property.set(0x58, material.address());
     let alpha = original_alpha(look);
-    let alpha = if look.blend.is_some() { &raw const *alpha } else { ptr::null() };
-    // SAFETY: the signature of the function, and the objects have all that it reads.
+    geometry.set(0, functions());
+    geometry.set(0x130, if look.blend.is_some() { alpha.address() } else { 0 });
+    geometry.set(0x138, property.address());
+    // SAFETY: the signature, and the objects have all that the function reads. The functions that are replaced
+    // empty a list of passes, add one, and count who uses the lights.
     unsafe {
-        let determine: unsafe extern "win64" fn(*const Memory, *const c_void, *const Memory) -> u32 =
-            game.function(0x1427cb800);
-        determine(&raw const *property, ptr::null(), alpha)
+        game.replace(0x1427bba60, nothing as *const c_void);
+        game.replace(0x1427bbb70, add_pass as *const c_void);
+        game.replace(0x14287d480, nothing as *const c_void);
+        let get_passes: unsafe extern "win64" fn(*mut Memory, *const Memory, u32, *const Memory) -> *const c_void =
+            game.function(0x1427cae10);
+        get_passes(&raw mut *property, &raw const *geometry, 0, &raw const *accumulator);
     }
+    (pass.get(0x48), pass.get(0x4c))
 }
 
 /// The numbers of shaders for all techniques, those that are not here yet too.
@@ -206,7 +235,7 @@ prop_compose! {
         [has_texture, has_palette] in any::<[bool; 2]>(),
         numbers in prop::array::uniform11(0.0_f32..5.0),
         color in color(),
-        [alpha, fade] in prop::array::uniform2(0.0_f32..1.0),
+        [alpha, fade] in prop::array::uniform2(prop_oneof![3 => Just(1.0_f32), 1 => 0.0_f32..1.0]),
         blend in prop::option::of((0_u32..11, 0_u32..11)),
         alpha_threshold in prop::option::of(any::<u8>()),
         lighting_influence: u8,
@@ -256,12 +285,25 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn techniques_match(look in look()) {
-        const DECAL: u32 = Technique::DECAL.bits();
+        const OVER_ALL: u8 = 1;
+        const ON_SURFACE: u8 = 2;
+        const ON_SURFACE_AND_MIXED: u8 = 3;
+        let mut look = look;
+        // Those that bend what is behind them are not here, and neither is what takes a pass of its own.
+        look.features -= Features::REFRACTION | Features::TEMPORARY_REFRACTION;
+        look.features -= Features::INTERFACE_MASK | Features::TINT | Features::GRASS_BILLBOARD;
         let ours = Technique::new(&look);
-        let game = game();
-        // The game adds this part later.
-        prop_assert_eq!(ours.bits() & !DECAL, original_technique(&game, &look));
+        let mut game = game();
+        let (technique, order) = original_pass(&mut game, &look);
+        prop_assert_eq!(ours.bits(), technique);
         prop_assert_eq!(ours.shaders(), original_shaders(&game, ours.bits()));
+        let expected = match look.blend {
+            Some(_) if ours.contains(Technique::DECAL) => ON_SURFACE_AND_MIXED,
+            None if ours.contains(Technique::DECAL) => ON_SURFACE,
+            _ if look.is_see_through() => OVER_ALL,
+            _ => 0,
+        };
+        prop_assert_eq!(order, expected);
     }
 
     #[test]

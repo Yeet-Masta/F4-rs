@@ -22,6 +22,7 @@ use crate::{
     resources::{FrameBuffer, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
     surface::{Look, bone_matrices, pixel_geometry, vertex_geometry, vertex_material},
+    texture::upload,
 };
 
 /// What the images of the pass consist of: color, normal, environment, material, own light, and movement since the
@@ -114,6 +115,29 @@ impl Slot {
     }
 }
 
+/// The place of the pattern for what fades.
+const FADING_SLOT: u32 = 15;
+/// The place of a texture of an effect that leaves out pixels. No effect is there yet, and then shaders do not read it.
+const EFFECT_MASK_SLOT: u32 = 12;
+
+/// Says for a square of 4 by 4 pixels how solid something must be so that it covers each. This is the usual pattern of
+/// an ordered dither, as in the game's `CreateDefaultTextures`.
+fn fading_pattern(device: &Device, queue: &Queue) -> TextureView {
+    const SIZE: u32 = 4;
+    let pixels = (0..SIZE * SIZE).flat_map(|place| {
+        let (x, y) = (place % SIZE, place / SIZE);
+        // Each bit of the place decides about half of what is left.
+        let order = (0..2).fold(0, |order, bit| {
+            let [x, y] = [x, y].map(|part| part >> bit & 1);
+            order * 4 + (x ^ y) * 2 + y
+        });
+        [(order * 17) as u8; 4]
+    });
+    let data = pixels.collect();
+    let pattern = image::Texture { width: SIZE, height: SIZE, levels: 1, sides: 1, format: image::Format::Bgra8, data };
+    upload(device, queue, &pattern, false)
+}
+
 /// All about the surface of an object.
 pub struct Material<'a> {
     /// Which shaders to use.
@@ -127,6 +151,9 @@ pub struct Material<'a> {
     /// Whether it is seen from behind too.
     pub two_sided: bool,
 }
+
+/// Brings what is on another surface a little closer, so that it is in front of that one.
+pub(crate) const DECAL_BIAS: DepthBiasState = DepthBiasState { constant: -3, slope_scale: -0.4, clamp: 0.0 };
 
 /// What there is to decide about drawing something, besides the technique.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -167,24 +194,28 @@ impl Mode {
         })
     }
 
-    /// Brings what is on another surface a little closer, so that it is in front of that one.
     fn bias(self) -> DepthBiasState {
-        if self.is_decal {
-            DepthBiasState { constant: -3, slope_scale: -0.4, clamp: 0.0 }
-        } else {
-            DepthBiasState::default()
-        }
+        if self.is_decal { DECAL_BIAS } else { DepthBiasState::default() }
     }
+}
+
+/// When something is drawn. What is on or behind it must be there first.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Stage {
+    Solid,
+    /// It is on the surface of something else, and hides it.
+    OnSurface,
+    /// It mixes with what is behind it.
+    Mixed,
 }
 
 /// Something that is ready to be drawn.
 pub struct Object<'a> {
     /// What draws its depth, if that comes first.
-    depth: Option<Drawing>,
-    drawing: Drawing,
-    mesh: &'a Mesh,
-    /// Whether it mixes with what is behind it, so that this must be there first.
-    is_last: bool,
+    pub(crate) depth: Option<Drawing>,
+    pub(crate) drawing: Drawing,
+    pub(crate) mesh: &'a Mesh,
+    pub(crate) stage: Stage,
 }
 
 /// Draws solid things.
@@ -197,11 +228,13 @@ pub struct GeometryPass<'a> {
     /// What does not change during a frame.
     frame: FrameBuffer,
     palette_sampler: Sampler,
+    /// Which pixels are left out of what fades.
+    fading: TextureView,
 }
 
 impl<'a> GeometryPass<'a> {
     /// Takes all groups of the game's shaders.
-    pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
+    pub fn new(device: &Device, queue: &Queue, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         const COLORS: usize = 8;
         const DEPTH: usize = 177;
         const DEPTH_WITH_HOLES: usize = 178;
@@ -222,6 +255,7 @@ impl<'a> GeometryPass<'a> {
             pipelines: HashMap::new(),
             frame: frame.clone(),
             palette_sampler,
+            fading: fading_pattern(device, queue),
         })
     }
 
@@ -242,7 +276,9 @@ impl<'a> GeometryPass<'a> {
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
         let sampler = sampler(&self.device, material.tiling);
         let sampler = |slot| if slot == Slot::Palette as u32 { &self.palette_sampler } else { &sampler };
-        let textures: Vec<_> = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture)).collect();
+        let textures = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture));
+        let textures: Vec<_> =
+            textures.chain([FADING_SLOT, EFFECT_MASK_SLOT].map(|slot| (slot, &self.fading))).collect();
         let resources = Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler };
         let bind = |stage: usize, constants| {
             Resources { constants, ..resources }.bind(&self.device, &layouts[stage], &translations[stage])
@@ -260,12 +296,16 @@ impl<'a> GeometryPass<'a> {
         let depth = depth::is_first(technique)
             .then(|| self.depth.prepare(mesh, technique, (mode.two_sided, mode.bias()), look, now.place, resources))
             .transpose()?;
-        let is_last = technique.contains(Technique::BLEND);
-        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh, is_last })
+        let stage = match mode.is_decal {
+            _ if technique.contains(Technique::BLEND) => Stage::Mixed,
+            true => Stage::OnSurface,
+            false => Stage::Solid,
+        };
+        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh, stage })
     }
 
-    /// Clears the images and draws all objects: first the depth of most, then what they look like, and at last those that
-    /// mix with what is behind them.
+    /// Clears the images and draws all objects: first the depth of most, then what they look like, then what is on
+    /// their surfaces, and at last what mixes with what is behind it.
     pub fn draw(&self, commands: &mut CommandEncoder, targets: &Targets, objects: &[Object<'_>]) {
         let views = targets.images.each_ref().map(|image| image.create_view(&TextureViewDescriptor::default()));
         let attachments = views.each_ref().map(|view| {
@@ -296,8 +336,8 @@ impl<'a> GeometryPass<'a> {
         }
         drop(pass);
         let mut pass = begin(&attachments, LoadOp::Load, LoadOp::Load);
-        for is_last in [false, true] {
-            for object in objects.iter().filter(|object| object.is_last == is_last) {
+        for stage in [Stage::Solid, Stage::OnSurface, Stage::Mixed] {
+            for object in objects.iter().filter(|object| object.stage == stage) {
                 object.drawing.run(&mut pass, object.mesh);
             }
         }

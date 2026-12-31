@@ -23,8 +23,8 @@ use f4_formats::{
 };
 use f4_oracle::data::{check_archived, path_of};
 use f4_render::{
-    Features, Frame, FrameBuffer, View, draw_layers,
-    effect_pass::{self, EffectPass},
+    Features, Frame, FrameBuffer, Layer, View, draw_layers,
+    effect_pass::{self, EffectPass, Prepared},
     forward_pass::{self, ForwardPass},
     frame::{Fog, HairShine},
     geometry_pass::{GeometryPass, Material, Object, Shape, Slot, Targets, Technique, is_decal},
@@ -223,7 +223,7 @@ fn squares_look_as_computed() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
 
     let turned = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
     let [forward, up, right] = [turned.x_axis, turned.y_axis, turned.z_axis];
@@ -401,7 +401,7 @@ fn holes_show_what_is_behind() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
     frame.set(&queue, &frame_of(view_from(&camera)));
     let place = Transform { translation: camera.translation + Vec3::X * 100.0, ..camera };
@@ -446,7 +446,7 @@ fn bones_move_corners() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
     frame.set(&queue, &frame_of(view_from(&camera)));
     let ahead = Transform { translation: camera.translation + Vec3::X * 100.0, ..camera };
@@ -522,7 +522,7 @@ fn lamps_light_all_in_their_reach() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let look = Look { smoothness: 1.0, ..Look::new(Features::empty(), &Surface::read(b"{}").unwrap()) };
     let night =
@@ -569,7 +569,7 @@ fn light_falls_as_computed() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
 
     let rotation = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
@@ -702,7 +702,7 @@ fn effects_mix_with_what_is_behind() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
@@ -779,7 +779,7 @@ fn effects_mix_with_what_is_behind() {
         let textures = &[(effect_pass::Slot::Base, &color)];
         let tiling = Tiling { u: false, v: false };
         let material = effect_pass::Material { look, textures, tiling, two_sided: false };
-        effect_pass.prepare(&mesh, &material, Pose::from(&place), (&view, &lights), &targets.depth).unwrap()
+        over(effect_pass.prepare(&mesh, &material, Pose::from(&place), (&view, &lights), &targets.depth))
     });
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
     pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
@@ -796,6 +796,14 @@ fn effects_mix_with_what_is_behind() {
 }
 
 /// Puts pictures on a wall that is at an angle, in the same plane, and compares the colors.
+/// An effect that is on nothing else.
+fn over<'a>(prepared: f4_render::shader::Result<Prepared<'a>>) -> Layer<'a> {
+    match prepared.unwrap() {
+        Prepared::Over(layer) => layer,
+        Prepared::OnSurface(_) => panic!("on a surface"),
+    }
+}
+
 /// What strips of clear surfaces, some with effects, look like in front of a wall. The first number is how far to the
 /// right one is.
 fn lit_and_mixed(
@@ -828,7 +836,7 @@ fn clear_surfaces_are_lit_and_mix() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
     let mut forward_pass = ForwardPass::new(&device, &groups, &frame).unwrap();
@@ -909,7 +917,7 @@ fn clear_surfaces_are_lit_and_mix() {
         let textures = &[(effect_pass::Slot::Base, &color)];
         let material = effect_pass::Material { look: &effect_look, textures, tiling, two_sided: false };
         let pose = at(distance, right);
-        effect_pass.prepare(&mesh, &material, Pose::from(&pose), (&view, &lights), &targets.depth).unwrap()
+        over(effect_pass.prepare(&mesh, &material, Pose::from(&pose), (&view, &lights), &targets.depth))
     };
     // From left to right, and each strip with the nearest first. One is behind the wall.
     let layers = [
@@ -942,7 +950,7 @@ fn decals_mix_with_their_wall() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
     frame.set(&queue, &frame_of(view_from(&camera)));
     let turned = Mat3::from_rotation_z(0.6) * Mat3::from_rotation_y(0.4);
@@ -1004,6 +1012,125 @@ fn decals_mix_with_their_wall() {
 
 /// Every version of the pass that meshes need, with every layout of vertices that they have there.
 #[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn faint_surfaces_leave_out_pixels() {
+    /// How solid something must be so that it covers a pixel, for each square of 4 by 4.
+    const PATTERN: [[u32; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    frame.set(&queue, &frame_of(view_from(&Transform::IDENTITY)));
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
+    let place = Transform { translation: Vec3::X * 100.0, ..Transform::IDENTITY };
+    let plain = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
+    let [wall, near] =
+        [0.0, -5.0].map(|back| Mesh::new(&device, &square(Vec3::X * back, Vec3::Z * 60.0, Vec3::Y * 60.0, -Vec3::X)));
+    let color = texture(&device, &queue, [COLORS[0]; 4], true);
+    let normals = texture(&device, &queue, [[128, 128, 255]; 4], false);
+    let gloss = texture(&device, &queue, [[100; 3]; 4], false);
+    let textures = &[(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)];
+    for (alpha, features) in [(0.3, Features::empty()), (0.7, Features::empty()), (0.3, Features::INVERTED_FADE)] {
+        let look = &Look { alpha, features, ..plain.clone() };
+        let technique = Technique::new(features, &Shape { is_see_through: true, ..Shape::default() });
+        let material = Material { technique, look, textures, tiling: Tiling { u: false, v: false }, two_sided: false };
+        let objects = [
+            pass.prepare(&near, &material, [Pose::from(&place); 2]).unwrap(),
+            prepare(&device, &queue, &mut pass, &wall, &plain, &place),
+        ];
+        let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+        let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        pass.draw(&mut commands, &targets, &objects);
+        let [color, ..] = pixels(&device, &queue, commands, targets.images.each_ref());
+        for (place, &[red, green, blue, _]) in color.iter().enumerate() {
+            let [x, y] = [place % SIZE, place / SIZE];
+            let needed = PATTERN[y % 4][x % 4] as f32 / 15.0;
+            let is_covered = if features.is_empty() { needed <= alpha } else { needed >= 1.0 - alpha };
+            let expected = if is_covered { COLORS[0] } else { OTHER_COLOR };
+            assert_eq!([red, green, blue], expected, "at {x}, {y} with {alpha} and {features:?}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn effects_change_the_color_of_their_wall() {
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
+    let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
+    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
+    let turned = Mat3::from_rotation_z(0.6) * Mat3::from_rotation_y(0.4);
+    let place = Transform { rotation: turned, translation: camera.translation + Vec3::X * 100.0, scale: 1.0 };
+
+    let at = |right: f32, back: f32, half: f32| {
+        Mesh::new(&device, &square(Vec3::new(back, 0.0, right), Vec3::Z * half, Vec3::Y * half * 3.0, -Vec3::X))
+    };
+    let effect = |blend: Option<[u32; 2]>, alpha| effect_pass::Look {
+        color: Vec3::new(0.9, 0.7, 0.4),
+        alpha,
+        blend: blend.map(|[source, destination]| Blend { source, destination }),
+        has_texture: true,
+        features: Features::DECAL | Features::DEPTH_TEST | Features::DEPTH_WRITE,
+        ..effect_pass::Look::new(Features::empty(), &Effect::read(b"{}").unwrap())
+    };
+    // From left to right: mixed, solid, multiplied, and mixed but behind the wall.
+    let effects = [
+        (at(-24.0, 0.0, 5.0), effect(Some([6, 7]), 0.8)),
+        (at(-8.0, 0.0, 5.0), effect(None, 1.0)),
+        (at(8.0, 0.0, 5.0), effect(Some([4, 1]), 1.0)),
+        (at(24.0, 3.0, 5.0), effect(Some([6, 7]), 1.0)),
+    ];
+    let texel = [150, 220, 190, 200];
+    let color = texture_with_holes(&device, &queue, [texel; 4], true);
+    let sun =
+        Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, glare: 0.0, fog_power: 1.0 };
+    let lights = Lights { sun, ambient: Ambient::default(), lamps: Vec::new() };
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    // The order in which they are given does not matter.
+    let mut objects = Vec::new();
+    for (mesh, look) in &effects {
+        let textures = &[(effect_pass::Slot::Base, &color)];
+        let tiling = Tiling { u: false, v: false };
+        let material = effect_pass::Material { look, textures, tiling, two_sided: false };
+        match effect_pass.prepare(mesh, &material, Pose::from(&place), (&view, &lights), &targets.depth).unwrap() {
+            Prepared::OnSurface(object) => objects.push(object),
+            Prepared::Over(_) => panic!("not on a surface"),
+        }
+    }
+    let plain = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
+    let wall = at(0.0, 0.0, 70.0);
+    objects.push(prepare(&device, &queue, &mut pass, &wall, &plain, &place));
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    pass.draw(&mut commands, &targets, &objects);
+    let [color, others @ ..] = pixels(&device, &queue, commands, targets.images.each_ref());
+
+    let linear = |color: [u8; 3]| Vec3::from(color.map(from_srgb));
+    let [r, g, b, alpha] = texel;
+    let (new, old) = (linear([r, g, b]) * Vec3::new(0.9, 0.7, 0.4).powf(2.2), linear(OTHER_COLOR));
+    let alpha = f32::from(alpha) / 255.0;
+    let mixed = old.lerp(new, 0.8 * 0.8 * alpha);
+    let multiplied = old * Vec3::ONE.lerp(new, alpha);
+    let bare = SIZE / 2 * SIZE + 1;
+    for (right, expected) in [(-24.0, mixed), (-8.0, new), (8.0, multiplied), (24.0, old), (0.0, old)] {
+        // Without being brought closer, only some pixels would be in front of the wall.
+        for (up, side) in (-12..=12).flat_map(|up| [-3.0, 0.0, 3.0].map(|side| (up as f32, side))) {
+            let point = turned * Vec3::new(0.0, up, right + side) + Vec3::X * 100.0;
+            let [x, y] = [point.z, -point.y].map(|part| ((part / point.x + 0.5) * SIZE as f32) as usize);
+            let pixel = y * SIZE + x;
+            let [r, g, b, _] = color[pixel];
+            let ours = linear([r, g, b]);
+            assert!(ours.abs_diff_eq(expected, 0.01), "at {right}, {up}, {side}: {ours} instead of {expected}");
+            assert!(others.iter().all(|image| image[pixel] == image[bare]), "at {right}, {up}, {side}");
+        }
+    }
+}
+
+#[test]
 #[ignore = "needs the game's files"]
 fn every_mesh_has_its_shaders() {
     let materials = Mutex::new(HashMap::new());
@@ -1036,7 +1163,7 @@ fn every_mesh_has_its_shaders() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut geometry_pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut geometry_pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let mut forward_pass = ForwardPass::new(&device, &groups, &frame).unwrap();
     let white = texture(&device, &queue, [[255; 3]; 4], false);
     let cube = Texture { width: 1, height: 1, levels: 1, sides: 6, format: Format::Bgra8, data: vec![0; 24] };

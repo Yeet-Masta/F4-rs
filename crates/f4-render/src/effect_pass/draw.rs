@@ -15,7 +15,7 @@ use super::{
 use crate::{
     FrameBuffer, View,
     blend::BlendMode,
-    geometry_pass::{DEPTH_FORMAT, depth_view},
+    geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Object, Stage, TARGET_FORMATS, depth_view},
     layer::{Layer, bound, distance, near_lamps},
     light::{LIGHT_FORMAT, Lights},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
@@ -82,6 +82,14 @@ pub struct Material<'a> {
     pub two_sided: bool,
 }
 
+/// An effect that is ready to be drawn.
+pub enum Prepared<'a> {
+    /// It is on the surface of something else. The geometry pass draws it, and lights fall on both.
+    OnSurface(Object<'a>),
+    /// It is drawn over the finished picture.
+    Over(Layer<'a>),
+}
+
 /// How an effect changes the picture and its depth.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Mode {
@@ -141,11 +149,13 @@ impl<'a> EffectPass<'a> {
         pose: Pose<'_>,
         (view, lights): (&View, &Lights),
         depth: &Texture,
-    ) -> Result<Layer<'mesh>> {
+    ) -> Result<Prepared<'mesh>> {
         let &Material { look, two_sided, .. } = effect;
         let parts = Technique::new(look);
-        if parts.contains(Technique::DECAL) {
-            return Err(Error::Unsupported("an effect on the surface of something else".into()));
+        let is_on_surface = parts.contains(Technique::DECAL);
+        if is_on_surface && parts.contains(Technique::SOFT) {
+            // It needs the depth of what is still being drawn.
+            return Err(Error::Unsupported("an effect with soft edges on the surface of something else".into()));
         }
         let shaders = self.shaders(parts)?;
         let is_see_through = look.is_see_through();
@@ -189,7 +199,13 @@ impl<'a> EffectPass<'a> {
         ];
         let groups = vec![bind(0, of_corners)?, bind(1, of_pixels)?];
         let distance = is_see_through.then(|| distance(view, bound));
-        Ok(Layer { drawing: Drawing { pipeline, groups }, mesh, distance })
+        let drawing = Drawing { pipeline, groups };
+        let stage = if mode.blend == BlendMode::Off { Stage::OnSurface } else { Stage::Mixed };
+        Ok(if is_on_surface {
+            Prepared::OnSurface(Object { depth: None, drawing, mesh, stage })
+        } else {
+            Prepared::Over(Layer { drawing, mesh, distance })
+        })
     }
 
     fn shaders(&self, technique: Technique) -> Result<[&'a Shader<'a>; 2]> {
@@ -210,20 +226,25 @@ impl<'a> EffectPass<'a> {
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
         let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
         let compare = if mode.tests_depth { CompareFunction::LessEqual } else { CompareFunction::Always };
+        let is_on_surface = technique.contains(Technique::DECAL);
+        let target = |(image, &format): (usize, &TextureFormat)| ColorTargetState {
+            format,
+            blend: mode.blend.state(),
+            // Those on surfaces only change the color of these.
+            write_mask: if image == 0 { ColorWrites::ALL } else { ColorWrites::empty() },
+        };
+        let formats: &[_] = if is_on_surface { &TARGET_FORMATS } else { &[LIGHT_FORMAT] };
+        let targets: Vec<_> = formats.iter().enumerate().map(target).collect();
         let state = PipelineState {
             layout,
             two_sided: mode.two_sided,
-            targets: &[ColorTargetState {
-                format: LIGHT_FORMAT,
-                blend: mode.blend.state(),
-                write_mask: ColorWrites::ALL,
-            }],
+            targets: &targets,
             depth: DepthStencilState {
                 format: DEPTH_FORMAT,
                 depth_write_enabled: Some(mode.writes_depth),
                 depth_compare: Some(compare),
                 stencil: StencilState::default(),
-                bias: DepthBiasState::default(),
+                bias: if is_on_surface { DECAL_BIAS } else { DepthBiasState::default() },
             },
             depth_slot: Some(DEPTH_SLOT),
         };
