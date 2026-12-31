@@ -19,7 +19,7 @@ use crate::{
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
     faction::Faction,
-    furnishing::{Container, Door, MovableStatic},
+    furnishing::{Container, Door, MovableStatic, Static},
     global::Global,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
@@ -278,6 +278,8 @@ forms! {
     containers: Container;
     /// What physics can move.
     movable_statics: MovableStatic;
+    /// What stays where it is.
+    statics: Static;
     /// Sounds with a volume of their own.
     sound_categories: SoundCategory;
     /// How sounds get to the loudspeakers.

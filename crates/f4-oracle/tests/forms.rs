@@ -21,7 +21,7 @@ use f4_forms::{
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
     faction::Faction,
-    furnishing::{Container, Door, MovableStatic},
+    furnishing::{Container, Door, MovableStatic, Static},
     global::Global,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
@@ -174,6 +174,7 @@ fn all_forms_load() {
     check::<Door>(&forms, &last);
     check::<Container>(&forms, &last);
     check::<MovableStatic>(&forms, &last);
+    check::<Static>(&forms, &last);
     check::<Sound>(&forms, &last);
     check::<SoundCategory>(&forms, &last);
     check::<SoundOutput>(&forms, &last);

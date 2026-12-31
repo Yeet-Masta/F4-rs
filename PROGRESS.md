@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 52 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 53 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: navigation meshes in objects (`NVNM`) and `STAT`, `ACTI`, `FURN`, `TERM`, then object templates (`OBTE`), weapons and armor, then scripts' properties and the records of the other types.
+**M3**: `ACTI`, `FLOR`, `TERM`, `FURN`, then object templates (`OBTE`), weapons and armor, then scripts' properties and the records of the other types.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -94,6 +94,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   ones. All 12 planted errors are caught.
 - Items, doors, containers and movable statics: `BOOK`, `CONT`, `DOOR`, `KEYM`, `MISC`, `MSTT`, `NOTE`. All load with no field unread, and the game's own `Load` agrees for all records and for changed ones, 25,636
   in all. All 12 planted errors are caught.
+- Navigation meshes (`NVNM`) and `STAT`. The game's own `Load` agrees for all statics and for changed ones, 94,312 in all, and for 599 meshes of cells, also when they are written as older versions had them. All 12
+  planted errors are caught, two of them only after more cases were added. The game keeps the mesh of an object if a later plugin replaces the object without one, and so does the port.
 
 ## Not tested
 
@@ -107,6 +109,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - What the game makes of broken script data: it goes on with whatever comes next. The port keeps what comes before the problem and reports the field.
 - For the seven types of items and the like: the fields `ICON`, `MICO`, `STCP` and `OBTE`, which the port reports as unread; books from before version 0x4E in `DATA`; texts of books against the game, which only
   keeps where they are. If a container has more items than it says, the original puts the others in front; the port keeps them in order.
+- Meshes of more than 64 KiB against the game, and those of cells as forms (`NAVM`): the game loads them only with their cell, so they wait for cells.
 - The list of all camera paths, which the original keeps while it loads them, is not ported yet. The test takes it out of the game's `Load`.
 - What a class has if its record has no actor values: the original gives it 0 for each skill, the port nothing. All of the owner's classes have them.
 - `AVIF` records from before version 0x4F, whose names begin with `AV`: the original takes that off. The owner has none.

@@ -5,7 +5,7 @@ use std::{
     collections::{BTreeMap, HashSet},
     ffi::{CStr, c_void},
     fs, ptr,
-    sync::LazyLock,
+    sync::{LazyLock, Once},
 };
 
 use f4_core::{crc::crc32, name::Name, random::Random};
@@ -24,7 +24,7 @@ use f4_forms::{
     effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
     faction::Faction,
-    furnishing::{Container, Door, MovableStatic},
+    furnishing::{Container, Door, MovableStatic, Static},
     global::Global,
     image::{Focus, ImageLight, ImageModifier, ImageSpace, Keys},
     impact::Impact,
@@ -37,6 +37,7 @@ use f4_forms::{
     material::{Decal, MaterialSwap, TextureSet},
     model::{Model, ModelFiles, SwappedModel},
     movement::MovementType,
+    navmesh::{self, EdgeKind, Grid, NavMesh, Triangle},
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
     record::Origin,
@@ -97,6 +98,7 @@ fn size_in_version(record: Tag, field: Tag, version: u16) -> Option<usize> {
             60..104 => 68,
             _ => 112,
         }),
+        (b"STAT", b"DNAM") => Some(8 + has(107, 8)),
         (b"PROJ", b"DNAM") => Some(89 + has(64, 4)),
         (b"EFSH", b"DNAM") => Some(if version < 106 { 395 } else { 157 }),
         (b"EXPL", b"DATA") => Some(56 + has(70, 4) + has(91, 4) + has(97, 4) + has(112, 20)),
@@ -153,6 +155,10 @@ fn compare<T: FormType>(
             let mut data = Vec::new();
             for part in Fields::new(original) {
                 let part = part.unwrap();
+                // Another part of the test has old meshes.
+                if part.tag == Tag(*b"NVNM") && version < 0x80 {
+                    continue;
+                }
                 let mut value = part.data.to_vec();
                 if let Some(size) = size_in_version(T::TAG, part.tag, version) {
                     value.resize(size, 0);
@@ -1166,6 +1172,258 @@ fn furnishings_mean_the_same() {
         same_keywords(&data.keywords, theirs, 0xf8);
         assert_eq!((raw(data.sound), data.flags), (theirs.get(0x118), theirs.get(0x120)));
     });
+}
+
+/// Compares a mesh with the one that is at an address of the game.
+fn same_mesh(ours: &Option<Box<NavMesh>>, address: usize) {
+    let Some(ours) = ours else { return assert_eq!(address, 0) };
+    let theirs = GameForm { address };
+    // The game puts the plugin's number in front at once, and here that is the first plugin.
+    let number = |link| raw::<f4_forms::Any>(link) as u32 & 0xff_ffff;
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        let place = theirs.get::<usize>(0x208);
+        let place = (place != 0).then(|| GameForm { address: place }.get::<[u32; 2]>(0x10));
+        let our_place = ours.place.map(|place| match place {
+            navmesh::Place::World { world, x, y } => [number(Some(world)), (x as u32) << 16 | u32::from(y as u16)],
+            navmesh::Place::Cell(cell) => [0, number(cell)],
+        });
+        assert_eq!(our_place, place);
+        let bits = |numbers: &[f32]| numbers.iter().map(|number| number.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(ours.vertices.as_flattened()), theirs.array::<[u32; 3]>(0x38).as_flattened());
+
+        /// A triangle as the original keeps it, with the last bytes that it does not use.
+        type GameTriangle = ([[u16; 3]; 2], u32, u32, [u8; 4]);
+        let triangles = ours.triangles.iter().map(|triangle| {
+            let Triangle { vertices, neighbors, height, flags, traversal } = *triangle;
+            ([vertices, neighbors], height.to_bits(), flags, traversal)
+        });
+        let game_triangles = theirs.array::<GameTriangle>(0x50).into_iter();
+        assert!(triangles.eq(game_triangles.map(|(places, height, flags, rest)| (places, height, flags, rest[0]))));
+
+        let links = ours.links.iter().map(|link| {
+            let kind = match link.kind {
+                EdgeKind::Portal => 0,
+                EdgeKind::LedgeUp => 1,
+                EdgeKind::LedgeDown => 2,
+                EdgeKind::SwitchedPortal => 3,
+                EdgeKind::Other(other) => other,
+            };
+            (kind, number(link.mesh), link.triangle, link.edge.unwrap_or(3))
+        });
+        let game_links = theirs.array::<(u32, u32, u16, [u8; 2])>(0x68).into_iter();
+        assert!(links.eq(game_links.map(|(kind, mesh, triangle, rest)| (kind, mesh, triangle, rest[0]))));
+
+        let doors = ours.doors.iter().map(|door| (door.triangle, number(door.door)));
+        let game_doors = theirs.array::<(usize, u16, [u8; 6])>(0x80).into_iter().map(|(door, triangle, _)| {
+            (triangle, if door == 0 { 0 } else { GameForm { address: door }.get::<u32>(0x10) })
+        });
+        assert!(doors.eq(game_doors));
+
+        let covers = ours.covers.iter().map(|cover| (cover.vertices, cover.data));
+        assert!(covers.eq(theirs.array::<([u16; 2], u32)>(0xb0)));
+        let (entries, room) = (GameForm { address: theirs.get(0xc8 + 0x28) }, theirs.get::<u32>(0xc8 + 0xc) as usize);
+        let places = (0..if entries.address == 0 { 0 } else { room }).filter_map(|place| {
+            let is_used = entries.get::<usize>(place * 0x10 + 8) != 0;
+            is_used.then(|| entries.get::<(u16, u16)>(place * 0x10))
+        });
+        assert_eq!(ours.cover_places, places.collect());
+
+        let waypoints = ours.waypoints.iter().map(|point| (bits(&point.position), point.triangle, point.flags));
+        let game_waypoints = theirs.array::<([u32; 3], u16, u16, u32)>(0x218).into_iter();
+        assert!(waypoints.eq(game_waypoints.map(|(position, triangle, _, flags)| (
+            position.to_vec(),
+            triangle,
+            flags
+        ))));
+
+        let Grid { size, square, min, max, triangles } = &ours.grid;
+        assert_eq!(*size, theirs.get::<u32>(0xf8));
+        assert_eq!(bits(&[&square[..], min, max].concat()), theirs.get::<[u32; 8]>(0xfc));
+        let squares = GameForm { address: theirs.get(0x120) };
+        assert_eq!(triangles.len(), (size * size) as usize);
+        for (place, triangles) in triangles.iter().enumerate() {
+            assert_eq!(*triangles, squares.array::<u16>(place * 0x18));
+        }
+    }
+}
+
+/// Writes a mesh as versions of the editor did. `version` is that of meshes, `record` that of the format.
+fn write_mesh(mesh: &NavMesh, version: u32, record: u16) -> Vec<u8> {
+    /// Adds how many there are, and all of them.
+    fn list<T>(data: &mut Vec<u8>, items: &[T], mut write: impl FnMut(&mut Vec<u8>, &T)) {
+        data.extend((items.len() as u32).to_le_bytes());
+        items.iter().for_each(|item| write(data, item));
+    }
+    let mut data = Vec::new();
+    let to = &mut data;
+    to.extend(version.to_le_bytes());
+    match mesh.place {
+        None => to.extend(0u32.to_le_bytes()),
+        Some(place) => {
+            to.extend(0xa5e9_a03cu32.to_le_bytes());
+            match place {
+                navmesh::Place::World { world, x, y } => {
+                    to.extend((raw(Some(world)) as u32).to_le_bytes());
+                    to.extend((y as u16).to_le_bytes());
+                    to.extend((x as u16).to_le_bytes());
+                }
+                navmesh::Place::Cell(cell) => {
+                    to.extend(0u32.to_le_bytes());
+                    to.extend((raw(cell) as u32).to_le_bytes());
+                }
+            }
+        }
+    }
+    list(to, &mesh.vertices, |to, vertex| {
+        vertex.iter().for_each(|side| to.extend(side.to_bits().to_le_bytes()));
+    });
+    list(to, &mesh.triangles, |to, triangle| {
+        triangle.vertices.iter().chain(&triangle.neighbors).for_each(|&place| to.extend(place.to_le_bytes()));
+        if record >= 0x3a {
+            to.extend(triangle.height.to_bits().to_le_bytes());
+            to.push(triangle.traversal);
+        }
+        to.extend(triangle.flags.to_le_bytes());
+    });
+    list(to, &mesh.links, |to, link| {
+        to.extend(2u32.to_le_bytes());
+        to.extend((raw(link.mesh) as u32).to_le_bytes());
+        to.extend(link.triangle.to_le_bytes());
+        if record >= 0x80 {
+            to.push(link.edge.unwrap_or(3));
+        }
+    });
+    list(to, &mesh.doors, |to, door| {
+        to.extend(door.triangle.to_le_bytes());
+        to.extend((0xe48b_73f3u32 * u32::from(door.door.is_some())).to_le_bytes());
+        if let Some(door) = door.door {
+            to.extend((raw(Some(door)) as u32).to_le_bytes());
+        }
+    });
+    if version >= 13 {
+        list(to, &mesh.covers, |to, cover| {
+            cover.vertices.iter().for_each(|&place| to.extend(place.to_le_bytes()));
+            to.extend(cover.data.to_le_bytes());
+        });
+        list(to, &mesh.cover_places.iter().collect::<Vec<_>>(), |to, (key, value)| {
+            to.extend(key.to_le_bytes());
+            to.extend(value.to_le_bytes());
+        });
+    } else {
+        list(to, &[1u16, 2, 3], |to, &place| to.extend(place.to_le_bytes()));
+    }
+    if version >= 14 {
+        list(to, &mesh.waypoints, |to, point| {
+            point.position.iter().for_each(|side| to.extend(side.to_bits().to_le_bytes()));
+            to.extend(point.triangle.to_le_bytes());
+            to.extend(point.flags.to_le_bytes());
+        });
+    }
+    to.extend(mesh.grid.size.to_le_bytes());
+    for side in [&mesh.grid.square[..], &mesh.grid.min, &mesh.grid.max].concat() {
+        to.extend(side.to_bits().to_le_bytes());
+    }
+    for square in &mesh.grid.triangles {
+        list(to, square, |to, &place| to.extend(place.to_le_bytes()));
+    }
+    data
+}
+
+/// Tells the game how to make the cells and doors of meshes, as it does when it starts.
+fn register_cells_and_doors() {
+    static IS_DONE: Once = Once::new();
+    IS_DONE.call_once(|| {
+        /// Stands in for `atexit`: the game never ends here.
+        extern "win64" fn at_exit(_: *const c_void) -> i32 {
+            0
+        }
+        /// Stands in for `TESDataHandler::GetNextID`, which asks the current game for a number that is free.
+        extern "win64" fn next_id(_: *const c_void) -> u32 {
+            0xff00_0000
+        }
+        let mut game = game();
+        // SAFETY: the signatures are those of the original.
+        unsafe {
+            game.replace(0x1_4293_6bcc, at_exit as *const c_void);
+            game.replace(0x1_4011_5740, next_id as *const c_void);
+        }
+        for address in [0x1_42a6_54c0, 0x1_42a6_56f0] {
+            // SAFETY: the signature is that of the original, which runs them once.
+            unsafe { game.function::<unsafe extern "win64" fn()>(address)() };
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn statics_and_meshes_mean_the_same() {
+    register_cells_and_doors();
+    let same_static = |ours: &Form<Static>, theirs: &GameForm| {
+        let data = &ours.data;
+        same_swapped_model(&data.model, theirs, 0x68);
+        same_properties(&data.properties, theirs, 0xb0);
+        // SAFETY: the places and types are those of the original's classes.
+        unsafe {
+            assert_eq!(raw(data.location_type), theirs.get::<u64>(0xc0));
+            same_mesh(&data.navmesh, theirs.get(0xc8));
+            assert_eq!(raw(data.cover_material), theirs.get::<u64>(0xd0));
+            let numbers = [data.cover_angle, data.leaf_amplitude, data.leaf_frequency].map(f32::to_bits);
+            assert_eq!(numbers, theirs.get::<[u32; 3]>(0xd8));
+        }
+    };
+    let texts = [b"FULL", b"MODL", b"MODT", b"NVNM"];
+    compare(&texts, &[b"MODC", b"FTYP"], false, same_static);
+    for (version, size) in [(131, 0), (106, 8), (107, 16)] {
+        let data = field(Tag(*b"DNAM"), &[1; 16][..size]);
+        let data = if size == 0 { &[] } else { &data[..] };
+        let theirs = game().load_form(Static::TAG, version, data);
+        same_static(&read(version, data, None), &theirs);
+    }
+
+    // Meshes of cells have more in them than those of objects.
+    let mut place = 0;
+    let mut meshes = Vec::new();
+    each_record(
+        |tag| [Tag(*b"CELL"), Tag(*b"WRLD")].contains(&tag),
+        |record| {
+            place += u32::from(record.tag == Tag(*b"NAVM"));
+            if record.tag == Tag(*b"NAVM") && place.is_multiple_of(20) {
+                let data = record.data().unwrap();
+                let mut fields = Fields::new(&data).map(Result::unwrap);
+                let mesh = fields.find(|part| part.tag == Tag(*b"NVNM"));
+                // Longer ones would need another field that says so.
+                meshes.extend(mesh.filter(|mesh| mesh.data.len() < 0x1_0000).map(|mesh| mesh.data.to_vec()));
+            }
+        },
+    );
+    let check = |version, mesh: &[u8]| {
+        let data = field(Tag(*b"NVNM"), mesh);
+        let ours = read(version, &data, None);
+        let theirs = game().load_form(Static::TAG, version, &data);
+        same_static(&ours, &theirs);
+        ours.data.navmesh
+    };
+    let mut parts = [0; 6];
+    for (place, data) in meshes.iter().enumerate() {
+        let mut mesh = check(131, data).unwrap();
+        let counts = [&mesh.links.len(), &mesh.doors.len(), &mesh.covers.len(), &mesh.cover_places.len()];
+        for (all, count) in parts.iter_mut().zip(counts.into_iter().chain([&mesh.waypoints.len(), &1])) {
+            *all += count;
+        }
+        if mesh.triangles.len() < 200 {
+            // Other flags, some of which have another place in old versions.
+            for (number, triangle) in mesh.triangles.iter_mut().enumerate() {
+                triangle.flags ^= (number as u32) << 4 | (number as u32) << 12;
+            }
+            let (version, record) = (12 + place as u32 % 4, [0x30, 0x39, 0x3a, 0x7f, 0x80][place % 5]);
+            assert!(check(record, &write_mesh(&mesh, version, record)).is_some());
+        }
+    }
+    println!("{} meshes with {parts:?}", meshes.len());
+    assert!(parts.iter().all(|&count| count > 0));
+    let nowhere = NavMesh { place: None, ..NavMesh::default() };
+    assert!(check(131, &write_mesh(&nowhere, 15, 131)).is_some());
 }
 
 /// The address of a file as the original keeps it.

@@ -10,6 +10,7 @@ use crate::{
     keyword::{Keywords, LocationRefType},
     list::FormList,
     model::SwappedModel,
+    navmesh::NavMesh,
     record::Field,
     sound::Sound,
 };
@@ -170,6 +171,85 @@ impl FormType for MovableStatic {
             b"KSIZ" | b"KWDA" => self.keywords.read(field),
             b"PRPS" => self.properties = Properties::read(field),
             b"SNAM" => self.sound = field.link(),
+            _ => self.model.read(field),
+        }
+    }
+}
+
+/// Something that stays where it is, such as a wall or a tree.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Static {
+    /// The name that players see.
+    pub title: Option<String>,
+    /// What it looks like.
+    pub model: SwappedModel,
+    /// Its actor values.
+    pub properties: Properties,
+    /// What it is for the place where it stands.
+    pub location_type: Option<Link<LocationRefType>>,
+    /// Where one can walk on it.
+    pub navmesh: Option<Box<NavMesh>>,
+    /// What covers those parts that look upwards, such as snow.
+    pub cover_material: Option<Link<Any>>,
+    /// How steep a part can be to be covered, in degrees.
+    pub cover_angle: f32,
+    /// How far leaves move.
+    pub leaf_amplitude: f32,
+    /// How fast leaves move.
+    pub leaf_frequency: f32,
+}
+
+impl Default for Static {
+    fn default() -> Self {
+        Self {
+            title: None,
+            model: SwappedModel::default(),
+            properties: Properties::default(),
+            location_type: None,
+            navmesh: None,
+            cover_material: None,
+            cover_angle: 90.0,
+            leaf_amplitude: 1.0,
+            leaf_frequency: 1.0,
+        }
+    }
+}
+
+impl Static {
+    /// The first version of the editor's format that says how leaves move.
+    const HAS_LEAVES: u16 = 107;
+}
+
+impl FormType for Static {
+    const TAG: Tag = Tag(*b"STAT");
+
+    fn again(&self) -> Self {
+        Self {
+            navmesh: self.navmesh.clone(),
+            cover_material: self.cover_material,
+            cover_angle: self.cover_angle,
+            leaf_amplitude: self.leaf_amplitude,
+            leaf_frequency: self.leaf_frequency,
+            ..Self::default()
+        }
+    }
+
+    fn read(&mut self, field: &mut Field<'_>) {
+        match &field.tag.0 {
+            b"FULL" => self.title = Some(field.translated()),
+            b"PRPS" => self.properties = Properties::read(field),
+            b"FTYP" => self.location_type = field.link(),
+            b"NVNM" => self.navmesh = NavMesh::read(field),
+            b"DNAM" => {
+                field.set(&mut self.cover_angle);
+                self.cover_material = field.link();
+                if field.version >= Self::HAS_LEAVES {
+                    field.set(&mut self.leaf_amplitude);
+                    field.set(&mut self.leaf_frequency);
+                }
+            }
+            // Models for far away, which the game does not read.
+            b"MNAM" => field.skip(),
             _ => self.model.read(field),
         }
     }

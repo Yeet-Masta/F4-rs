@@ -561,7 +561,7 @@ address,status,rust_path,note
 0x1424ac4e0,todo,,
 0x1424ac560,todo,,
 0x1424ac700,dropped,,nothing in the executable refers to it
-0x1424ac770,todo,,
+0x1424ac770,ported,f4_forms::navmesh::NavMesh::read,
 0x1424ac7e0,todo,,
 0x1424aca20,todo,,
 0x1424acde0,todo,,
@@ -612,7 +612,7 @@ address,status,rust_path,note
 0x1424af7b0,todo,,
 0x1424af7d0,todo,,
 0x1424af810,todo,,
-0x1424af9c0,todo,,
+0x1424af9c0,ported,f4_forms::navmesh::NavMesh::read,
 0x1424afd40,todo,,
 0x1424afdf0,todo,,
 0x1424aff70,todo,,
@@ -882,7 +882,7 @@ address,status,rust_path,note
 0x1424c06d0,todo,,
 0x1424c0740,todo,,
 0x1424c07f0,dropped,,nothing in the executable refers to it
-0x1424c0860,todo,,
+0x1424c0860,ported,f4_forms::navmesh::NavMesh::read,
 0x1424c09a0,dropped,,nothing in the executable refers to it
 0x1424c09c0,todo,,
 0x1424c0ad0,todo,,
@@ -2093,7 +2093,7 @@ address,status,rust_path,note
 0x1424f9d90,todo,,
 0x1424f9e70,todo,,
 0x1424f9e90,todo,,
-0x1424f9ee0,todo,,
+0x1424f9ee0,ported,f4_forms::navmesh::NavMesh::read,
 0x1424f9f30,todo,,
 0x1424f9f60,todo,,
 0x1424fa040,todo,,
@@ -2543,7 +2543,7 @@ address,status,rust_path,note
 0x14250c920,todo,,
 0x14250c970,todo,,
 0x14250caf0,todo,,
-0x14250cc30,todo,,
+0x14250cc30,ported,f4_forms::navmesh::Grid,
 0x14250ce80,todo,,
 0x14250cfd0,todo,,
 0x14250d080,todo,,
@@ -2599,14 +2599,14 @@ address,status,rust_path,note
 0x14250fb30,todo,,
 0x14250fbc0,dropped,,nothing in the executable refers to it
 0x14250fc20,todo,,
-0x14250fcd0,todo,,
+0x14250fcd0,ported,f4_forms::navmesh::Triangle,
 0x14250fde0,dropped,,nothing in the executable refers to it
 0x14250ff60,todo,,
-0x14250ffb0,todo,,
+0x14250ffb0,ported,f4_forms::navmesh::EdgeLink,
 0x142510020,todo,,
 0x142510040,todo,,
 0x142510070,todo,,
-0x1425100e0,todo,,
+0x1425100e0,ported,f4_forms::navmesh::NavMesh::read,
 0x142510120,todo,,
 0x142510130,dropped,,nothing in the executable refers to it
 0x142510150,todo,,
@@ -4360,9 +4360,9 @@ address,status,rust_path,note
 0x14255aee0,dropped,,nothing in the executable refers to it
 0x14255af50,dropped,,nothing in the executable refers to it
 0x14255afc0,todo,,
-0x14255b010,todo,,
+0x14255b010,ported,f4_forms::navmesh::NavMesh::read,
 0x14255b060,todo,,
-0x14255b0a0,todo,,
+0x14255b0a0,ported,f4_forms::navmesh::EdgeLink,
 0x14255b0f0,todo,,
 0x14255b100,todo,,
 0x14255b140,todo,,

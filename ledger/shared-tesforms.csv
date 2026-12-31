@@ -1878,7 +1878,7 @@ address,status,rust_path,note
 0x1402f78b0,dropped,,nothing in the executable refers to it
 0x1402f78f0,todo,,
 0x1402f7930,dropped,,nothing in the executable refers to it
-0x1402f7940,todo,,
+0x1402f7940,ported,f4_forms::navmesh::NavMesh::read,
 0x1402f7a90,todo,,
 0x1402f7b50,todo,,
 0x1402f7bf0,todo,,
@@ -4115,7 +4115,7 @@ address,status,rust_path,note
 0x140345ea0,todo,,
 0x140345fc0,todo,,
 0x140346110,todo,,
-0x140346230,todo,,
+0x140346230,ported,f4_forms::furnishing::Static,
 0x140346350,todo,,
 0x140346420,todo,,
 0x1403464c0,todo,,
