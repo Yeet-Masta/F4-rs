@@ -19,14 +19,13 @@ use f4_render::{
     effect_pass::{self, EffectPass, Prepared},
     finish_pass::{Finish, FinishPass},
     forward_pass::{self, ForwardPass},
-    frame::{Fog, HairShine},
+    frame::Fog,
     geometry_pass::{self, GeometryPass, Shape, Targets, Technique},
     light::{LightPass, LightTargets, Lights},
     mesh::{Mesh, Pose},
     surface::Look,
 };
 use f4_scene::model::Appearance;
-use glam::Mat4;
 use wgpu::*;
 
 use super::library::{Library, Model, Part};
@@ -212,7 +211,7 @@ impl<'a> Painter<'a> {
         let groups = read_shaders(&package)?;
         let (device, view) = (self.device.clone(), &self.camera);
         let frame = FrameBuffer::new(&device);
-        frame.set(&self.queue, &still_frame(view, fog));
+        frame.set(&self.queue, &Frame::still(view, fog));
         let mut geometry_pass = GeometryPass::new(&device, &self.queue, &groups, &frame)?;
         let mut light_pass = LightPass::new(&device, &groups, &frame)?;
         let mut effect_pass = EffectPass::new(&device, &groups, &frame)?;
@@ -223,7 +222,7 @@ impl<'a> Painter<'a> {
         let targets = Targets::new(&device, width, height);
         let lit = LightTargets::new(&device, width, height);
 
-        let mut objects = Vec::new();
+        let (mut objects, mut casters) = (Vec::new(), Vec::new());
         for thing in &self.solid {
             let SurfaceLook { technique, look, textures } = &thing.look;
             let Common { tiling, two_sided, .. } = thing.material.common;
@@ -231,6 +230,11 @@ impl<'a> Painter<'a> {
             let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided };
             match geometry_pass.prepare(&thing.mesh, &material, [thing.pose(); 2]) {
                 Ok(object) => objects.push(object),
+                Err(error) => self.library.note(error.to_string()),
+            }
+            let has_holes = thing.material.common.alpha_test;
+            match light_pass.shadows.prepare(&thing.mesh, &material, has_holes, thing.pose()) {
+                Ok(caster) => casters.extend(caster),
                 Err(error) => self.library.note(error.to_string()),
             }
         }
@@ -259,7 +263,7 @@ impl<'a> Painter<'a> {
 
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         geometry_pass.draw(&mut commands, &targets, &objects);
-        light_pass.draw(&mut commands, &targets, &lit, view, lights)?;
+        light_pass.draw(&mut commands, &targets, &lit, view, lights, &casters)?;
         draw_layers(&mut commands, &lit.image, &targets.depth, &layers);
         let shown = finish_pass.draw(&mut commands, &lit.image, finish, &colors)?;
         self.read_back(commands, &shown)
@@ -284,20 +288,6 @@ impl<'a> Painter<'a> {
         let rows = data.chunks_exact(row as usize).map(|pixels| &pixels[..(image.width() * PIXEL) as usize]);
         let pixels = rows.flat_map(|row| row.as_chunks().0.iter().map(|&[red, green, blue, _]| [red, green, blue]));
         Ok(Picture { pixels: pixels.collect() })
-    }
-}
-
-/// The frame of a camera that does not move, in dry weather.
-fn still_frame(view: &View, fog: Fog) -> Frame {
-    Frame {
-        view: *view,
-        steady_projection: view.projection,
-        previous_view: *view,
-        first_person_inverse: Mat4::IDENTITY,
-        hair: HairShine::default(),
-        wetness: 0.0,
-        rain: 0.0,
-        fog,
     }
 }
 

@@ -4,7 +4,7 @@ use f4_formats::shader::Shader;
 use glam::{Mat4, Vec4};
 use wgpu::{
     BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindingResource, Buffer, BufferDescriptor,
-    BufferUsages, Device, Queue, Sampler, TextureView,
+    BufferUsages, CommandEncoder, Device, Queue, Sampler, TextureView,
     util::{BufferInitDescriptor, DeviceExt},
 };
 
@@ -63,9 +63,19 @@ impl FrameBuffer {
 
     /// Sets the frame for everything that is submitted after this.
     pub fn set(&self, queue: &Queue, frame: &Frame) {
-        let numbers: Vec<f32> = frame.constants().iter().flat_map(|vector| vector.to_array()).collect();
-        queue.write_buffer(&self.0, 0, &bytes(&numbers));
+        queue.write_buffer(&self.0, 0, &frame_bytes(frame));
     }
+
+    /// Sets the frame for the commands that come after this.
+    pub(crate) fn set_later(&self, device: &Device, commands: &mut CommandEncoder, frame: &Frame) {
+        let contents = frame_bytes(frame);
+        let new = buffer(device, &contents, BufferUsages::COPY_SRC);
+        commands.copy_buffer_to_buffer(&new, 0, &self.0, 0, contents.len() as u64);
+    }
+}
+
+fn frame_bytes(frame: &Frame) -> Vec<u8> {
+    bytes(frame.constants().iter().map(|vector| vector.to_array()).collect::<Vec<_>>().as_flattened())
 }
 
 /// All that there is for a shader.

@@ -63,6 +63,20 @@ pub struct Fog {
 }
 
 impl Frame {
+    /// The frame of a camera that does not move, in dry weather.
+    pub fn still(view: &View, fog: Fog) -> Self {
+        Self {
+            view: *view,
+            steady_projection: view.projection,
+            previous_view: *view,
+            first_person_inverse: Mat4::IDENTITY,
+            hair: HairShine::default(),
+            wetness: 0.0,
+            rain: 0.0,
+            fog,
+        }
+    }
+
     /// How many vectors the buffer has.
     pub const SIZE: usize = 47;
 

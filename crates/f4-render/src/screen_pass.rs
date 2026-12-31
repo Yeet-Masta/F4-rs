@@ -249,12 +249,26 @@ pub fn begin<'a>(
     targets: &[&TextureView],
     depth: Option<&TextureView>,
 ) -> RenderPass<'a> {
+    start(commands, targets, depth, LoadOp::Clear(Color::TRANSPARENT))
+}
+
+/// As `begin`, but adds to what is in the images.
+pub fn resume<'a>(commands: &'a mut CommandEncoder, targets: &[&TextureView], depth: &TextureView) -> RenderPass<'a> {
+    start(commands, targets, Some(depth), LoadOp::Load)
+}
+
+fn start<'a>(
+    commands: &'a mut CommandEncoder,
+    targets: &[&TextureView],
+    depth: Option<&TextureView>,
+    load: LoadOp<Color>,
+) -> RenderPass<'a> {
     let attachments = targets.iter().map(|view| {
         Some(RenderPassColorAttachment {
             view,
             depth_slice: None,
             resolve_target: None,
-            ops: Operations { load: LoadOp::Clear(Color::TRANSPARENT), store: StoreOp::Store },
+            ops: Operations { load, store: StoreOp::Store },
         })
     });
     let attachments: Vec<_> = attachments.collect();

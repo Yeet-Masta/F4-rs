@@ -2,6 +2,7 @@
 
 mod finish;
 mod lamps;
+mod shadows;
 
 use std::{
     collections::HashMap,
@@ -33,6 +34,7 @@ use f4_render::{
     geometry_pass::{GeometryPass, Material, Object, Shape, Slot, Targets, Technique, is_decal},
     light::{Ambient, Lamp, LightPass, LightTargets, Lights, Sun},
     mesh::{Mesh, Pose},
+    shadow_pass::ShadowPass,
     surface::Look,
     texture::upload,
 };
@@ -176,10 +178,11 @@ fn with_bones(mut shape: TriShape, [upper, other]: [u8; 2]) -> TriShape {
 }
 
 /// The edges of the picture are half as far from its center as what is there.
+const FRUSTUM: Frustum =
+    Frustum { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 1.0, far: 1000.0, orthographic: false };
+
 fn view_from(camera: &Transform) -> View {
-    let frustum =
-        Frustum { left: -0.5, right: 0.5, top: 0.5, bottom: -0.5, near: 1.0, far: 1000.0, orthographic: false };
-    View::new(camera, &frustum)
+    View::new(camera, &FRUSTUM)
 }
 
 /// A dry frame without fog, in which the camera does not move.
@@ -330,7 +333,8 @@ fn material_name(path: &str) -> String {
 /// Which pass draws a mesh.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Pass {
-    Solid(Technique),
+    /// With what decides about its shadow, and whether it has holes.
+    Solid(Technique, Features, bool),
     /// One can see through it.
     Clear(Features),
 }
@@ -364,7 +368,14 @@ fn pass_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface>) ->
         return Some(Pass::Clear(features));
     }
     let has_face_data = geometry.layout.offset(VertexPart::Eye).is_some();
-    Some(Pass::Solid(Technique::new(features, &Shape { blend, has_alpha_test, has_face_data, ..Shape::default() })))
+    let technique = Technique::new(features, &Shape { blend, has_alpha_test, has_face_data, ..Shape::default() });
+    let for_shadows = Features::CAST_SHADOWS
+        | Features::DECAL
+        | Features::DYNAMIC_DECAL
+        | Features::SKINNED
+        | Features::VERTEX_COLORS
+        | Features::MODEL_SPACE_NORMALS;
+    Some(Pass::Solid(technique, features & for_shadows, has_alpha_test))
 }
 
 /// Prepares a mesh with one color and a flat surface.
@@ -558,7 +569,7 @@ fn lamps_light_all_in_their_reach() {
             let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
             let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
             pass.draw(&mut commands, &targets, std::slice::from_ref(&object));
-            light_pass.draw(&mut commands, &targets, &lit, &view, &lights).unwrap();
+            light_pass.draw(&mut commands, &targets, &lit, &view, &lights, &[]).unwrap();
             let [light] = pixels(&device, &queue, commands, [&lit.light]);
             for (number, &pixel) in light.iter().enumerate() {
                 let [x, y] = [number % SIZE, number / SIZE]
@@ -644,7 +655,7 @@ fn light_falls_as_computed() {
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         pass.draw(&mut commands, &targets, std::slice::from_ref(&object));
-        light_pass.draw(&mut commands, &targets, &lit, &view, &lights).unwrap();
+        light_pass.draw(&mut commands, &targets, &lit, &view, &lights, &[]).unwrap();
         let images = [&lit.light, &lit.reflection, &lit.image];
         let images = pixels(&device, &queue, commands, images)
             .map(|pixels| pixels.into_iter().map(from_small).collect::<Vec<_>>());
@@ -794,7 +805,7 @@ fn effects_mix_with_what_is_behind() {
     });
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
     pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
-    light_pass.draw(&mut commands, &targets, &images, &view, &lights).unwrap();
+    light_pass.draw(&mut commands, &targets, &images, &view, &lights, &[]).unwrap();
     draw_layers(&mut commands, &images.image, &targets.depth, &effects);
     let [image] = pixels(&device, &queue, commands, [&images.image]);
 
@@ -941,7 +952,7 @@ fn clear_surfaces_are_lit_and_mix() {
     ];
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
     pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
-    light_pass.draw(&mut commands, &targets, &images, &view, &dark).unwrap();
+    light_pass.draw(&mut commands, &targets, &images, &view, &dark, &[]).unwrap();
     draw_layers(&mut commands, &images.image, &targets.depth, &layers);
     let [image] = pixels(&device, &queue, commands, [&images.image]);
 
@@ -1176,6 +1187,7 @@ fn every_mesh_has_its_shaders() {
     let frame = FrameBuffer::new(&device);
     let mut geometry_pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let mut forward_pass = ForwardPass::new(&device, &groups, &frame).unwrap();
+    let mut shadow_pass = ShadowPass::new(&device, &groups).unwrap();
     let white = texture(&device, &queue, [[255; 3]; 4], false);
     let cube = Texture { width: 1, height: 1, levels: 1, sides: 6, format: Format::Bgra8, data: vec![0; 24] };
     let environment = &upload(&device, &queue, &cube, true);
@@ -1188,13 +1200,17 @@ fn every_mesh_has_its_shaders() {
     let sun =
         Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, glare: 0.0, fog_power: 1.0 };
     let lights = lights_of(sun, Vec::new());
-    let [mut failed, mut clear] = [0; 2];
+    let [mut failed, mut clear, mut shadows] = [0; 3];
     for (&(pass, layout), shape) in &used {
         let mesh = Mesh::new(&device, shape);
         let result = match pass {
-            Pass::Solid(technique) => {
-                let material = Material { technique, look: &look, textures, tiling, two_sided };
-                geometry_pass.prepare(&mesh, &material, [pose; 2]).map(|_| ())
+            Pass::Solid(technique, features, has_holes) => {
+                let look = &Look { features, ..look.clone() };
+                let material = Material { technique, look, textures, tiling, two_sided };
+                let caster = shadow_pass.prepare(&mesh, &material, has_holes, pose);
+                geometry_pass.prepare(&mesh, &material, [pose; 2]).and(caster).map(|caster| {
+                    shadows += usize::from(caster.is_some());
+                })
             }
             Pass::Clear(features) => {
                 clear += 1;
@@ -1210,6 +1226,9 @@ fn every_mesh_has_its_shaders() {
             failed += 1;
         }
     }
-    let numbers = (used.len(), clear, shapes);
-    assert!(numbers.0 >= 141 && clear >= 21 && failed <= 6 && shapes >= 1_179_913, "{failed} of {numbers:?}");
+    let numbers = (used.len(), clear, shadows, shapes);
+    assert!(
+        numbers.0 >= 212 && clear >= 21 && failed <= 6 && shadows >= 71 && shapes >= 1_179_913,
+        "{failed} of {numbers:?}"
+    );
 }

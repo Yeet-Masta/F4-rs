@@ -9,9 +9,11 @@ use crate::{
     frame::linear,
     geometry_pass::{Targets, depth_view, new_target, use_world_depths},
     resources::{Constants, Resources, group},
-    screen_pass::{Area, ScreenPass, begin},
+    screen_pass::{Area, ScreenPass, begin, resume},
     shader::{Error, Result},
+    shadow_pass::{Caster, ShadowPass},
 };
+pub(crate) use lamps::CONE_WIDTH;
 use lamps::LampPass;
 pub use lamps::{Lamp, LampFeatures, LampShape, lamp};
 
@@ -130,7 +132,7 @@ fn find<'a>(shaders: &'a [Shader<'a>], number: u32) -> Result<&'a Shader<'a>> {
     found.ok_or_else(|| Error::Unsupported(format!("a package without the shader {number:#x}")))
 }
 
-/// Lights what the geometry pass has drawn: by the sun and lamps without shadows, and from all sides.
+/// Lights what the geometry pass has drawn: by the sun without shadows, by lamps, and from all sides.
 pub struct LightPass<'a> {
     device: Device,
     frame: FrameBuffer,
@@ -138,6 +140,8 @@ pub struct LightPass<'a> {
     composite_shader: &'a Shader<'a>,
     sun: ScreenPass,
     lamps: LampPass<'a>,
+    /// Prepares what throws shadows.
+    pub shadows: ShadowPass<'a>,
     composite: ScreenPass,
     /// Reads a pixel as it is.
     point: Sampler,
@@ -174,12 +178,12 @@ impl<'a> LightPass<'a> {
             dimension: Some(TextureViewDimension::CubeArray),
             ..TextureViewDescriptor::default()
         });
-        let lamps = LampPass::new(device, groups);
+        let (lamps, shadows) = (LampPass::new(device, groups), ShadowPass::new(device, groups)?);
         let (device, frame) = (device.clone(), frame.clone());
-        Ok(Self { device, frame, sun_shader, composite_shader, sun, lamps, composite, point, no_reflections })
+        Ok(Self { device, frame, sun_shader, composite_shader, sun, lamps, shadows, composite, point, no_reflections })
     }
 
-    /// Draws the light and then the finished image.
+    /// Draws the light and then the finished image. `casters` throw the shadows of lamps.
     pub fn draw(
         &mut self,
         commands: &mut CommandEncoder,
@@ -187,6 +191,7 @@ impl<'a> LightPass<'a> {
         lit: &LightTargets,
         view: &View,
         lights: &Lights,
+        casters: &[Caster<'_>],
     ) -> Result<()> {
         let Lights { sun, ambient, lamps, masks } = lights;
         let size = [lit.image.width(), lit.image.height()];
@@ -203,13 +208,23 @@ impl<'a> LightPass<'a> {
         ];
         let constants = vec![(group::GEOMETRY, self::sun(self.sun_shader, size, view, sun, ambient))];
         let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
-        let mut pass = begin(commands, &[&light, &reflection], Some(&view_of(&drawn.depth)));
+        let stencil = view_of(&drawn.depth);
+        let mut pass = begin(commands, &[&light, &reflection], Some(&stencil));
         use_world_depths(&mut pass, drawn.depth.size());
         self.sun.draw(&self.device, &mut pass, None, &resources)?;
-        for lamp in lamps {
+        for lamp in lamps.iter().filter(|lamp| lamp.shadow.is_none()) {
             self.lamps.draw(&self.device, &mut pass, &resources, (size, view), (lamp, masks))?;
         }
         drop(pass);
+        // All lamps use the same images for their shadows, one after the other.
+        let textures = [&textures[..], &[(light_slot::SHADOW, &self.shadows.image)]].concat();
+        let resources = Resources { constants: Vec::new(), textures: &textures, ..resources };
+        for lamp in lamps.iter().filter(|lamp| lamp.shadow.is_some() && lamp.is_near(view.position)) {
+            self.shadows.draw(&self.device, commands, lamp, view.position, casters);
+            let mut pass = resume(commands, &[&light, &reflection], &stencil);
+            use_world_depths(&mut pass, drawn.depth.size());
+            self.lamps.draw(&self.device, &mut pass, &resources, (size, view), (lamp, masks))?;
+        }
 
         let textures = [
             (composite_slot::COLOR, &color),
@@ -234,6 +249,7 @@ mod light_slot {
     pub const NORMAL: u32 = 1;
     pub const MATERIAL: u32 = 2;
     pub const DEPTH: u32 = 3;
+    pub const SHADOW: u32 = 5;
     /// The picture in front of a lamp.
     pub const MASK: u32 = 7;
 }

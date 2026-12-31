@@ -184,6 +184,8 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Groups of the shaders for whole pictures have the order in which the game makes their objects** (`FinishPass::new`), which is not that of the numbers that it gives them. The number of constants and textures of each fits.
 - **The weights for light that spreads are computed** (`finish_pass::spread`): the game has them in a table, which is a bell curve with six digits.
 - **Some fields of `IMGS` have names for what shaders do with them**: `exposure` is what the game calls its white point and threshold, `toe` its radius for blur, and `average` how much the eye adapts.
+- **Shadows have the values of a game without settings files** (`shadow_pass`, `Lamp::shader`): images with 2,048 pixels on each side, lamps with shadows up to 3,000 units away, and the smoothest edges. Settings can change them once there is a window.
+- **Cones that never fade are off** (`Lamp::is_near`), as in the game: its `BSShadowFrustumLight::UpdateCamerasI` takes them for ones that are too far away. This looks like a mistake there, as those that shine around do the opposite.
 - **A `Look` is what shaders need to know of a material**, not all that the material file has. The game's class for each kind of material became an enum, `Special`.
 
 ## Corrections to HANDOFF.md

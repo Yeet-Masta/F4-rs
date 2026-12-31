@@ -3056,7 +3056,7 @@ address,status,rust_path,note
 0x14285c460,todo,,
 0x14285c4d0,todo,,
 0x14285c570,ported,f4_render::light::lamps::Lamp::mask_place,
-0x14285c740,todo,,
+0x14285c740,ported,f4_render::light::lamps::Lamp::mask_place,
 0x14285cb80,todo,,
 0x14285cd80,todo,,
 0x14285d000,ported,f4_render::light::lamps::Lamp::mask_place,
@@ -4397,7 +4397,7 @@ address,status,rust_path,note
 0x1428c9390,todo,,
 0x1428c9460,todo,,
 0x1428c9580,todo,,
-0x1428c9800,todo,,
+0x1428c9800,ported,f4_render::shadow_pass::ShadowPass::draw,
 0x1428c9a90,todo,,
 0x1428c9aa0,todo,,
 0x1428c9ab0,todo,,
@@ -4641,7 +4641,7 @@ address,status,rust_path,note
 0x1428dad50,todo,,
 0x1428dadd0,todo,,
 0x1428db460,todo,,
-0x1428db720,todo,,
+0x1428db720,ported,f4_render::shadow_pass::ShadowPass::draw,
 0x1428db7d0,dropped,,nothing in the executable refers to it
 0x1428db860,dropped,,nothing in the executable refers to it
 0x1428db880,todo,,

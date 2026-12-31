@@ -62,7 +62,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
             let mesh = look.and_then(|look| painter.mesh(look.path));
             let source = mesh.map_or(place, |mesh| mesh::lamp_place(&mesh).in_world(&place, &camera));
             let area = light::lamp_box(&thing.data, &game.forms, &others);
-            let Some(found) = light::lamp(&lamp.data, &thing.data, &source, area) else { continue };
+            let Some(found) = light::lamp(&lamp.data, &thing.data, thing.flags, &source, area) else { continue };
             let mask = lamp.data.gobo.as_deref().and_then(|name| painter.mask(name));
             let mask = mask.map(|mask| {
                 lights.masks.push(mask);

@@ -6,13 +6,13 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4 view` draws a room into a picture with the game's shaders and materials, with effects and fog, lit by lamps without shadows, and with the brightness and colors that the room's record asks for. No window and no outside yet |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room into a picture with the game's shaders and materials, with effects and fog, lit by lamps with their shadows, and with the brightness and colors that the room's record asks for. No window and no outside yet |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), shadows, water (76 rooms), a window, and cells outside.
+**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), water (76 rooms), a window, and cells outside with the sun's shadows.
 
 Left of the geometry pass: looks that only a mesh has and no material file, land, grass, combined meshes and copies, and cube maps.
 
@@ -185,13 +185,17 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Rooms: `f4-scene` finds what is in a cell in all plugins, whether it is there when a game starts, where it is, its model with other materials, its lamps, and the light of the room or its template. How things are turned and how large
   they are agrees with the game's `GetOrientation` and `GetScale`, and the direction of a room's light with the game's rotations, for 5,000 random values each. Tests with small plugins and meshes cover the rest.
 - `f4 view <Data folder> <cell> <picture.bmp>`: draws a room of the owner's game, and says what it could not draw. Three rooms were looked at (Vault 111, the Dugout Inn, the Institute's concourse), and they are easy to recognize.
-- Light: the sun and lamps without shadows, light from all sides, and the last pass that puts the images together. What the shaders know agrees with the game's `SetupGeometry` of both passes and with its
+- Light: the sun without shadows and lamps, light from all sides, and the last pass that puts the images together. What the shaders know agrees with the game's `SetupGeometry` of both passes and with its
   `SetDirectionalAmbientColors` for 5,000 random suns, lamps, colors, views and shaders. On `llvmpipe`, a smooth square has the computed light from the front, from behind and where it mirrors the sun, with that of a lamp above it but not of one too far away, and the finished image is the
   computed sum. Each pixel in the reach of a lamp has the computed light, from four sides and with the camera in its reach. That showed that the world was drawn with wrong depths: it has those from 0.01 to 1, what players see
   of themselves has the others. A real object looked right on an Nvidia card. Of 22 planted errors, one is missed: it turns the triangle that covers the screen upside down, which covers the same pixels.
 - Lamps with a cone, half a ball or a box that somebody placed, with pictures in front of them, and with what they make shine: what the shaders know, the picture's matrix and the volume agree with the game's `SetupGeometry` and `UpdateGoboProjection`
   for 5,000 random lamps. On `llvmpipe`, each pixel of a wall has the computed light for 15 lamps. Of 29 planted errors, one was missed at first (marks that one lamp leaves for the next), and the test shows it now. In the owner's rooms, 3,177 of 49,571 lamps
   are cones, 2,561 have a box, 13 are half balls, and 5,133 have a picture. Before, no lamp made anything shine, although 32,172 of them should. In ten rooms that were looked at, the straight edges are gone, and metal shines.
+- Shadows of lamps with a cone, half a ball or a whole one, with holes and bones in what throws them (`shadow_pass`): what the shaders know agrees with the game's `SetupGeometry` and `ComputeProjection` for 5,000 random lamps. On `llvmpipe`,
+  each pixel of a wall is dark where the line from the lamp goes through one of 24 squares, and else has the computed light, for 22 pairs of lamps and squares near the camera, and again far away, where the images for shadows are smaller. That showed that holes
+  threw shadows too, as these shaders have another number for where pictures are. All 71 ways in which the owner's meshes throw shadows and all 25 kinds of lamps have their shaders. All 20 planted errors were found. In ten rooms that were looked at, most changes are small;
+  in Vault 81, a railing has its shadow on the wall.
 - Parts that turn to the camera, such as the glow around lamps (6,253 parts in 333 of the owner's rooms): all six ways to turn agree with the game's `NiBillboardNode::RotateToCamera` for 5,000 random places and cameras. Of 12 planted errors,
   none was missed. In three of ten rooms, lamps that had no glow have one now. No material file of anything in the rooms asks to bend what is behind it, so that can wait.
 - Finished pictures: how bright a picture is on average, light that spreads from bright places, the curve that makes colors from light, and the tables that exchange colors, with the game's shaders. The numbers for the curve and for spreading agree with the game's
@@ -214,7 +218,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Finished pictures: in which order the passes run and how they read images was read, not compared. The eye is always used to the light, as nothing moves yet. What makes the picture fade, blur or change for a while (`IMAD`), smooth edges, dark corners (ambient occlusion) and blur of
   what is far away are not there. Rooms where one sees the sky take their look from the weather in the game, here from their own record.
 - Where the camera of `f4 view` stands follows the game's markers, but not its doors.
-- Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Clear surfaces and effects take each lamp for a ball without a picture. What `NO_RIM` changes is not tested. Shadows, lights that come from all
+- Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Clear surfaces and effects take each lamp for a ball without a picture. What `NO_RIM` changes is not tested. For shadows of lamps, how the size of their images and the distance where they end follow from the lamp's place, their depth's bias and what throws them were read, not compared; they do not move with plants in the wind, and lamps do not fade in with their models. Shadows of the sun, lights that come from all
   sides on their own (`bAmbientLight`), light for characters, reflections of the surroundings, decals, wet surfaces and light in tiles are not there yet.
 - What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.
 - The kind of face in an answer (`TRDA`): the original does not turn its number into one of the load order, so it finds the label only in the first plugin. The port keeps that. All real ones are from there.

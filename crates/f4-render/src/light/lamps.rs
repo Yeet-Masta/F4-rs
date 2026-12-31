@@ -15,6 +15,7 @@ use crate::{
     resources::{Constants, Resources, group},
     screen_pass::{Area, Marker, ScreenPass},
     shader::Result,
+    shadow_pass::{self, Shadow},
 };
 
 /// A light that shines from one point.
@@ -43,6 +44,8 @@ pub struct Lamp {
     pub features: LampFeatures,
     /// The number of the picture in front of it, among those of all lights.
     pub mask: Option<usize>,
+    /// What there is to know about its shadows, if it has any.
+    pub shadow: Option<Shadow>,
 }
 
 impl Default for Lamp {
@@ -60,6 +63,7 @@ impl Default for Lamp {
             shape: LampShape::Ball,
             features: LampFeatures::empty(),
             mask: None,
+            shadow: None,
         }
     }
 }
@@ -105,18 +109,32 @@ bitflags! {
     }
 }
 
+/// The game's cones have flat sides, which are outside of the round one with this factor.
+pub(crate) const CONE_WIDTH: f32 = 1.22077 * std::f32::consts::SQRT_2;
+
 /// The angles between the axis and the side of a cone that the game allows.
 fn half_angle(angle: f32) -> f32 {
     (angle * 0.5).clamp(1_f32.to_radians(), 160_f32.to_radians())
 }
 
 impl Lamp {
-    /// The number of the shader for it without shadows.
+    /// The number of the shader for it.
     fn shader(&self) -> u32 {
         const CONE: u32 = 0x400;
         const NO_CONE: u32 = 4;
         const MASK: u32 = 0x1000;
-        let shape = if matches!(self.shape, LampShape::Cone { .. }) { CONE } else { NO_CONE };
+        /// The best of the four ways to smooth the edges of shadows, which is what the game has without other settings.
+        const SMOOTH: u32 = 0x20_0000;
+        const SHADOW_IN_CONE: u32 = SMOOTH | 0x20;
+        const SHADOW_IN_HALF: u32 = SMOOTH | 0x10;
+        const SHADOW_AROUND: u32 = SMOOTH | 8;
+        let shape = match (self.shadow, self.shape) {
+            (None, LampShape::Cone { .. }) => CONE,
+            (None, _) => NO_CONE,
+            (Some(_), LampShape::Cone { .. }) => SHADOW_IN_CONE,
+            (Some(_), LampShape::HalfBall) => SHADOW_IN_HALF,
+            (Some(_), LampShape::Ball | LampShape::Box { .. }) => SHADOW_AROUND,
+        };
         shape | self.features.bits() | if self.mask.is_some() { MASK } else { 0 }
     }
 
@@ -139,9 +157,7 @@ impl Lamp {
                 at(middle, rotation) * scale * Mat4::from_scale(half_size)
             }
             LampShape::Cone { angle, .. } => {
-                /// The game's cones have flat sides, which are outside of the round one with this factor.
-                const LARGER: f32 = 1.22077 * std::f32::consts::SQRT_2;
-                let width = half_angle(angle).tan().abs() * LARGER;
+                let width = half_angle(angle).tan().abs() * CONE_WIDTH;
                 // At the lamp, it is as wide as one unit away from it. The fourth number makes it wider with x.
                 let end = 1.0 / self.radius;
                 let widen =
@@ -151,16 +167,28 @@ impl Lamp {
         }
     }
 
-    /// From places that a camera sees to those in the picture in front of the lamp.
-    fn mask_place(&self, view: &View) -> Mat4 {
-        let frustum = match self.shape {
+    /// What the lamp would see, if it were a camera.
+    pub(crate) fn frustum(&self) -> Frustum {
+        match self.shape {
             LampShape::Cone { angle, .. } => {
                 let side = half_angle(angle).tan();
                 let (left, bottom, far) = (-side, -side, self.radius);
-                Frustum { left, right: side, top: side, bottom, near: 1.0, far, orthographic: false }
+                let near = self.shadow.map_or(1.0, |shadow| shadow.near);
+                Frustum { left, right: side, top: side, bottom, near, far, orthographic: false }
             }
             _ => Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 0.0, far: 1.0, orthographic: true },
-        };
+        }
+    }
+
+    /// From places that a camera sees to those in the picture in front of the lamp, or in the image for its shadows.
+    fn mask_place(&self, view: &View) -> Mat4 {
+        let mut frustum = self.frustum();
+        if self.shadow.is_some() && !frustum.orthographic {
+            // Its shadows are in the lower left corner of a larger image.
+            let larger = shadow_pass::SIZE as f32 / self.shadow_size(view.position) as f32;
+            frustum.right = frustum.left + (frustum.right - frustum.left) * larger;
+            frustum.top = frustum.bottom + (frustum.top - frustum.bottom) * larger;
+        }
         // Pictures begin at the top.
         let frustum = Frustum { top: frustum.bottom, bottom: frustum.top, ..frustum };
         let place = Transform { rotation: self.rotation, ..Transform::IDENTITY };
@@ -169,14 +197,18 @@ impl Lamp {
     }
 }
 
-/// The constants of a shader for a lamp without shadows. The image has this many pixels.
+/// The constants of a shader for a lamp. The image has this many pixels.
 pub fn lamp(shader: &Shader, size: [u32; 2], view: &View, lamp: &Lamp) -> Vec<f32> {
     const PLACE: usize = 1;
     const COLOR: usize = 2;
     const FALLOFF: usize = 3;
     const DIRECTION: usize = 5;
     const MASK: usize = 9;
+    const BIAS: usize = 10;
+    const REACH: usize = 12;
     const POWER: usize = 13;
+    const BIAS_STEP: f32 = 0.000_25;
+    const ENDLESS: f32 = 1e8;
     let mut constants = Constants::new(shader, group::GEOMETRY);
     set_image(&mut constants, size);
     let place = view.view.transform_vector3(lamp.position - view.position);
@@ -188,8 +220,21 @@ pub fn lamp(shader: &Shader, size: [u32; 2], view: &View, lamp: &Lamp) -> Vec<f3
         constants.set(DIRECTION, &direction.extend((angle * 0.5).cos()).to_array());
         constants.set(POWER, &[power]);
     }
-    if lamp.mask.is_some() {
+    if lamp.mask.is_some() || lamp.shadow.is_some() {
         constants.set_matrix(MASK, lamp.mask_place(view));
+    }
+    if let Some(shadow) = lamp.shadow {
+        let whole = shadow_pass::SIZE as f32;
+        let part = lamp.shadow_size(view.position) as f32 / whole;
+        // How much nearer than its shadow a thing can be, and how far apart the places are that are mixed.
+        constants.set(BIAS, &[shadow.bias * BIAS_STEP, 0.0, part / whole, part / whole]);
+        constants.set(REACH, &[if shadow.never_fades { ENDLESS } else { shadow_pass::DISTANCE.powi(2) }]);
+        // Where the used part of the image is: its middle and half its size for cones, and else what is left beside it.
+        let part = match lamp.shape {
+            LampShape::Cone { power, .. } => [power, part * 0.5, part * 0.5],
+            _ => [0.0, 0.5 - part * 0.5, part],
+        };
+        constants.set(POWER, &part);
     }
     constants.values
 }
@@ -204,6 +249,8 @@ pub(super) struct LampPass<'a> {
     point: Sampler,
     /// For pictures in front of lamps.
     smooth: Sampler,
+    /// For shadows: how much of what is around a place is farther away than something.
+    compare: Sampler,
 }
 
 impl<'a> LampPass<'a> {
@@ -218,6 +265,8 @@ impl<'a> LampPass<'a> {
             passes: HashMap::new(),
             marker: Marker::new(device, &[LIGHT_FORMAT; 2]),
             point: device.create_sampler(&SamplerDescriptor::default()),
+            compare: device
+                .create_sampler(&SamplerDescriptor { compare: Some(CompareFunction::Less), ..smooth.clone() }),
             smooth: device.create_sampler(&smooth),
         }
     }
@@ -242,7 +291,11 @@ impl<'a> LampPass<'a> {
         };
         let mask = lamp.mask.and_then(|number| masks.get(number)).map(|mask| (light_slot::MASK, mask));
         let textures: Vec<_> = drawn.textures.iter().copied().chain(mask).collect();
-        let sampler = |slot| if slot == light_slot::MASK { &self.smooth } else { &self.point };
+        let sampler = |slot| match slot {
+            light_slot::MASK => &self.smooth,
+            light_slot::SHADOW => &self.compare,
+            _ => &self.point,
+        };
         let constants = vec![(group::GEOMETRY, self::lamp(shader, size, view, lamp))];
         let resources = Resources { frame: drawn.frame, constants, textures: &textures, sampler: &sampler };
         let reach = view.combined() * lamp.reach(view.position);

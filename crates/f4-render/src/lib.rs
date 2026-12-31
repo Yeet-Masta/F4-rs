@@ -16,6 +16,7 @@ pub mod mesh;
 mod resources;
 mod screen_pass;
 pub mod shader;
+pub mod shadow_pass;
 pub mod surface;
 pub mod texture;
 

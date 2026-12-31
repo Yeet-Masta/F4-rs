@@ -1,8 +1,15 @@
 //! Lamps with other shapes than a ball, with pictures in front of them, and what else they do.
 
+use std::{collections::HashMap, fs, time::SystemTime};
+
 use f4_core::maths::Transform;
-use f4_formats::material::Surface;
-use f4_formats::shader::read_shaders;
+use f4_formats::{material::Surface, plugin, shader::read_shaders};
+use f4_forms::{
+    Forms,
+    load_order::{Found, LoadOrder},
+    placed::PlacedObject,
+};
+use f4_oracle::data;
 use f4_render::{
     Features, FrameBuffer,
     geometry_pass::{GeometryPass, Targets},
@@ -19,7 +26,7 @@ use super::{SIZE, frame_of, from_small, pixels, prepare, processor, shaders, squ
 const PICTURE: [[u8; 3]; 4] = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
 
 /// How much of a lamp's light goes to a place, without what is in front of it, and how far inside of its shape this is.
-fn part(lamp: &Lamp, place: Vec3) -> (f32, f32) {
+pub(super) fn part(lamp: &Lamp, place: Vec3) -> (f32, f32) {
     let from_lamp = lamp.rotation.transpose() * (place - lamp.position);
     let [gone, more, power] = lamp.falloff;
     let distance = (from_lamp.length() / lamp.radius).min(1.0);
@@ -32,8 +39,15 @@ fn part(lamp: &Lamp, place: Vec3) -> (f32, f32) {
             (left, (half_size * lamp.scale - from_middle.abs()).min_element())
         }
         LampShape::Cone { angle, power } => {
-            let away = (1.0 - from_lamp.normalize().x) / (1.0 - (angle / 2.0).cos());
-            (left * (1.0 - away).max(0.0).powf(power), (lamp.radius * lamp.scale - from_lamp.x).min(from_lamp.x))
+            let half = angle / 2.0;
+            // With shadows it is the way from the middle of what the lamp sees, else the angle.
+            let away = if lamp.shadow.is_some() {
+                from_lamp.y.hypot(from_lamp.z) / from_lamp.x / half.tan()
+            } else {
+                (1.0 - from_lamp.normalize().x) / (1.0 - half.cos())
+            };
+            let fade = if lamp.shadow.is_some() { 1.0 - away.powf(power) } else { (1.0 - away).max(0.0).powf(power) };
+            (left * fade.max(0.0), (lamp.radius * lamp.scale - from_lamp.x).min(from_lamp.x))
         }
     }
 }
@@ -142,7 +156,7 @@ fn lamps_light_what_is_in_their_shape() {
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         pass.draw(&mut commands, &targets, std::slice::from_ref(object));
-        light_pass.draw(&mut commands, &targets, &lit, &view, &lights).unwrap();
+        light_pass.draw(&mut commands, &targets, &lit, &view, &lights, &[]).unwrap();
         let [light, reflection] = pixels(&device, &queue, commands, [&lit.light, &lit.reflection]);
         let mut counts = [0; 2];
         for (number, &pixel) in light.iter().enumerate() {
@@ -168,4 +182,48 @@ fn lamps_light_what_is_in_their_shape() {
         assert_eq!(shines, lamp.features.contains(LampFeatures::SHINE), "{lamp:?}");
         assert!(counts.into_iter().all(|count| count > SIZE * SIZE / 20), "{counts:?} with {lamp:?}");
     }
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn every_lamp_has_its_shader() {
+    let mut contents = HashMap::new();
+    let found = data::files("esm").into_iter().map(|path| {
+        let data = fs::read(&path).unwrap();
+        let (header, _) = plugin::read(&data).unwrap();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        contents.insert(name.clone(), data);
+        Found { name, written: SystemTime::UNIX_EPOCH, header }
+    });
+    let order = LoadOrder::new(found.collect(), &[], "").unwrap();
+    let mut forms = Forms::default();
+    for plugin in order.plugins() {
+        forms.load(plugin, &contents[&plugin.name], None).unwrap();
+    }
+
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
+    let masks = vec![texture(&device, &queue, PICTURE, false)];
+    let night =
+        Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
+    let mut kinds = HashMap::new();
+    let mut with_shadows = 0;
+    for form in &forms.lights {
+        let thing = PlacedObject::default();
+        let Some(lamp) = f4_scene::light::lamp(&form.data, &thing, 0, &Transform::IDENTITY, None) else { continue };
+        let lamp = Lamp { mask: form.data.gobo.as_ref().map(|_| 0), ..lamp };
+        with_shadows += usize::from(lamp.shadow.is_some());
+        let shape = std::mem::discriminant(&lamp.shape);
+        kinds.insert((shape, lamp.features.bits(), lamp.mask.is_some(), lamp.shadow.is_some()), lamp);
+    }
+    let count = kinds.len();
+    let lights = Lights { sun: night, ambient: Ambient::default(), lamps: kinds.into_values().collect(), masks };
+    let targets = Targets::new(&device, 1, 1);
+    let lit = LightTargets::new(&device, 1, 1);
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    light_pass.draw(&mut commands, &targets, &lit, &view_from(&Transform::IDENTITY), &lights, &[]).unwrap();
+    assert!(count >= 25 && with_shadows >= 209);
 }

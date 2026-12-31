@@ -16,6 +16,7 @@ use f4_forms::{
 use f4_render::{
     frame::Fog,
     light::{Ambient, Lamp, LampFeatures, LampShape, Sun},
+    shadow_pass::Shadow,
 };
 use glam::{Vec2, Vec3};
 
@@ -34,7 +35,13 @@ pub fn lamp_box<'a>(
 /// `area` a thing that it does not shine out of.
 ///
 /// This has no `mask` yet, as `light` only has the name of its file.
-pub fn lamp(light: &Light, thing: &PlacedObject, place: &Transform, area: Option<&PlacedObject>) -> Option<Lamp> {
+pub fn lamp(
+    light: &Light,
+    thing: &PlacedObject,
+    flags: u32,
+    place: &Transform,
+    area: Option<&PlacedObject>,
+) -> Option<Lamp> {
     const STARTS_OFF: u32 = 0x20;
     /// With a shadow, and without one.
     const CONE: u32 = 0x400 | 0x4000;
@@ -44,6 +51,10 @@ pub fn lamp(light: &Light, thing: &PlacedObject, place: &Transform, area: Option
     const ONLY_DISTANCE: u32 = 0x1_0000;
     const IGNORE_ROUGHNESS: u32 = 0x4_0000;
     const NO_RIM: u32 = 0x8_0000;
+    /// In a cone, in half of all directions, and in all.
+    const SHADOW: u32 = 0x400 | 0x800 | 0x1000;
+    /// Bit of the record of what somebody has placed.
+    const NEVER_FADES: u32 = 0x1_0000;
     const LEAST_RADIUS: f32 = 0.1;
     let has = |flag| light.flags & flag != 0;
     if has(STARTS_OFF) {
@@ -63,6 +74,11 @@ pub fn lamp(light: &Light, thing: &PlacedObject, place: &Transform, area: Option
     } else {
         LampShape::Ball
     };
+    let shadow = has(SHADOW).then(|| Shadow {
+        near: changes.map(|changes| changes.near_clip).filter(|&near| near != 0.0).unwrap_or(light.near_distance),
+        bias: changes.map_or(1.0, |changes| changes.shadow_bias),
+        never_fades: flags & NEVER_FADES != 0,
+    });
     let mut features = LampFeatures::empty();
     features.set(LampFeatures::ONLY_DISTANCE, has(ONLY_DISTANCE));
     features.set(LampFeatures::SHINE, !has(DULL) && !has(ONLY_DISTANCE));
@@ -81,6 +97,7 @@ pub fn lamp(light: &Light, thing: &PlacedObject, place: &Transform, area: Option
         shape,
         features,
         mask: None,
+        shadow,
     })
 }
 
@@ -196,6 +213,7 @@ mod tests {
             attenuation_scalar: 0.2,
             attenuation_exponent: 3.0,
             field_of_view: 90.0,
+            near_distance: 6.0,
             ..Light::default()
         };
         let place = Transform { translation: Vec3::ONE, ..Transform::IDENTITY };
@@ -210,21 +228,37 @@ mod tests {
             features: LampFeatures::SHINE,
             ..Lamp::default()
         };
-        assert_eq!(lamp(&light, &thing, &place, None), Some(expected));
+        assert_eq!(lamp(&light, &thing, 0, &place, None), Some(expected));
         thing.radius = Some(-30.0);
-        thing.light = Some(Box::new(LightChanges { fade: -0.5, field_of_view: 60.0, ..LightChanges::default() }));
+        thing.light = Some(Box::new(LightChanges {
+            fade: -0.5,
+            field_of_view: 60.0,
+            shadow_bias: 0.5,
+            ..LightChanges::default()
+        }));
         let changed = Lamp { radius: 70.0, strength: 1.0, ..expected };
-        assert_eq!(lamp(&light, &thing, &place, None), Some(changed));
+        assert_eq!(lamp(&light, &thing, 0, &place, None), Some(changed));
 
         let mut area = PlacedObject::default();
         (area.position, area.angle) = (Vec3::X, Vec3::Z * FRAC_PI_2);
-        let kind = |flags| lamp(&Light { flags, ..light.clone() }, &thing, &place, Some(&area));
+        let kind = |flags| lamp(&Light { flags, ..light.clone() }, &thing, 0, &place, Some(&area));
         assert_eq!(kind(0), Some(changed));
         assert_eq!(kind(0x20), None);
         let cone = LampShape::Cone { angle: 150_f32.to_radians(), power: 1.0 };
-        for (flags, shape) in [(0x400, cone), (0x4000, cone), (0x800, LampShape::HalfBall)] {
-            assert_eq!(kind(flags), Some(Lamp { shape, ..changed }), "{flags:#x}");
+        let shadow = Some(Shadow { near: 6.0, bias: 0.5, never_fades: false });
+        let ball = LampShape::Ball;
+        for (flags, shape, shadow) in
+            [(0x400, cone, shadow), (0x4000, cone, None), (0x800, LampShape::HalfBall, shadow), (0x1000, ball, shadow)]
+        {
+            assert_eq!(kind(flags), Some(Lamp { shape, shadow, ..changed }), "{flags:#x}");
         }
+        let with_shadow = Light { flags: 0x1000, ..light.clone() };
+        let shadow = |thing, flags| lamp(&with_shadow, thing, flags, &place, None).unwrap().shadow.unwrap();
+        assert_eq!(shadow(&thing, 0x1_0000), Shadow { near: 6.0, bias: 0.5, never_fades: true });
+        let mut nearer = thing.clone();
+        nearer.light.as_mut().unwrap().near_clip = 9.0;
+        assert_eq!(shadow(&nearer, 0), Shadow { near: 9.0, bias: 0.5, never_fades: false });
+        assert_eq!(shadow(&PlacedObject::default(), 0), Shadow { near: 6.0, bias: 1.0, never_fades: false });
         let none = LampFeatures::empty();
         for (flags, features) in [
             (0x8000, none),
@@ -235,21 +269,21 @@ mod tests {
             assert_eq!(kind(flags), Some(Lamp { features, ..changed }), "{flags:#x}");
         }
         assert_eq!(
-            lamp(&Light { flags: 0x400, falloff_exponent: 2.5, ..light.clone() }, &thing, &place, None)
+            lamp(&Light { flags: 0x400, falloff_exponent: 2.5, ..light.clone() }, &thing, 0, &place, None)
                 .map(|lamp| lamp.shape),
             Some(LampShape::Cone { angle: 150_f32.to_radians(), power: 2.5 })
         );
 
         area.shape = Some(Box::new(Shape { kind: ShapeKind::Box, size: Vec3::new(1.0, 2.0, 3.0), color: Vec4::ZERO }));
         let Some(LampShape::Box { middle, half_size, rotation }) =
-            lamp(&light, &thing, &place, Some(&area)).map(|lamp| lamp.shape)
+            lamp(&light, &thing, 0, &place, Some(&area)).map(|lamp| lamp.shape)
         else {
             panic!("a box")
         };
         assert_eq!((middle, half_size), (Vec3::X, Vec3::new(1.0, 2.0, 3.0)));
         assert!(rotation.x_axis.abs_diff_eq(-Vec3::Y, 1e-6), "{rotation}");
         thing.radius = Some(-100.0);
-        assert_eq!(lamp(&light, &thing, &place, None).unwrap().radius, 0.1);
+        assert_eq!(lamp(&light, &thing, 0, &place, None).unwrap().radius, 0.1);
     }
 
     #[test]
