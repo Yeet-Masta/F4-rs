@@ -19,9 +19,11 @@ use crate::{
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
     faction::Faction,
+    furnishing::{Container, Door, MovableStatic},
     global::Global,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
+    item::{Book, Holotape, Key, MiscItem},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
@@ -262,6 +264,20 @@ forms! {
     reference_effects: ReferenceEffect;
     /// What people are to each other.
     relationships: Relationship;
+    /// Items without a use of their own.
+    misc_items: MiscItem;
+    /// Keys.
+    keys: Key;
+    /// What can be read.
+    books: Book;
+    /// Holotapes.
+    holotapes: Holotape;
+    /// Doors.
+    doors: Door;
+    /// What has items in it.
+    containers: Container;
+    /// What physics can move.
+    movable_statics: MovableStatic;
     /// Sounds with a volume of their own.
     sound_categories: SoundCategory;
     /// How sounds get to the loudspeakers.

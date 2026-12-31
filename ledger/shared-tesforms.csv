@@ -1689,7 +1689,7 @@ address,status,rust_path,note
 0x1402f0ba0,dropped,,nothing in the executable refers to it
 0x1402f0c20,todo,,
 0x1402f0ce0,todo,,
-0x1402f0d80,todo,,
+0x1402f0d80,ported,f4_forms::furnishing::MovableStatic,
 0x1402f0da0,todo,,
 0x1402f1160,todo,,
 0x1402f11c0,todo,,
@@ -2865,7 +2865,7 @@ address,status,rust_path,note
 0x140319550,dropped,,nothing in the executable refers to it
 0x140319590,dropped,,nothing in the executable refers to it
 0x1403195d0,dropped,,nothing in the executable refers to it
-0x140319620,todo,,
+0x140319620,ported,f4_forms::item::Contents::read,
 0x1403196c0,todo,,
 0x140319720,todo,,
 0x1403197c0,dropped,,nothing in the executable refers to it
@@ -3732,10 +3732,10 @@ address,status,rust_path,note
 0x140335cd0,dropped,,nothing in the executable refers to it
 0x140335d20,todo,,
 0x140335d50,todo,,
-0x140335d80,todo,,
+0x140335d80,ported,f4_forms::item::Book,
 0x140335e80,todo,,
 0x140336050,todo,,
-0x1403361e0,todo,,
+0x1403361e0,ported,f4_forms::item::Book,
 0x140336210,todo,,
 0x140336220,todo,,
 0x140336790,todo,,
@@ -3799,7 +3799,7 @@ address,status,rust_path,note
 0x140338160,dropped,,nothing in the executable refers to it
 0x140338180,dropped,,nothing in the executable refers to it
 0x1403381a0,dropped,,nothing in the executable refers to it
-0x1403381c0,dropped,,nothing in the executable refers to it
+0x1403381c0,ported,f4_forms::item::Book,
 0x140338240,dropped,,nothing in the executable refers to it
 0x140338270,todo,,
 0x140338570,todo,,
@@ -3876,7 +3876,7 @@ address,status,rust_path,note
 0x14033ae40,dropped,,nothing in the executable refers to it
 0x14033ae70,todo,,
 0x14033afc0,todo,,
-0x14033b110,todo,,
+0x14033b110,ported,f4_forms::furnishing::Door,
 0x14033b140,todo,,
 0x14033b250,todo,,
 0x14033b720,todo,,
@@ -17031,10 +17031,10 @@ address,status,rust_path,note
 0x14056e2e0,dropped,,nothing in the executable refers to it
 0x14056e330,todo,,
 0x14056e440,todo,,
-0x14056e540,todo,,
+0x14056e540,ported,f4_forms::item::Holotape,
 0x14056e560,todo,,
 0x14056e9b0,todo,,
-0x14056e9c0,todo,,
+0x14056e9c0,ported,f4_forms::item::Holotape,
 0x14056ea70,todo,,
 0x14056ea90,todo,,
 0x14056eb10,todo,,

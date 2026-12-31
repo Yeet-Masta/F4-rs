@@ -1095,7 +1095,7 @@ address,status,rust_path,note
 0x14014e700,todo,,
 0x14014e890,todo,,
 0x14014e9d0,todo,,
-0x14014eba0,todo,,
+0x14014eba0,ported,f4_forms::item::Contents::read,
 0x14014ed70,todo,,
 0x14014ee70,todo,,
 0x14014eff0,todo,,

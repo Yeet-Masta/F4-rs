@@ -1,9 +1,10 @@
 //! Lets the game's own code read records, and compares what it understands with the port.
 
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, HashSet},
     ffi::{CStr, c_void},
-    fs,
+    fs, ptr,
     sync::LazyLock,
 };
 
@@ -23,10 +24,12 @@ use f4_forms::{
     effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
     faction::Faction,
+    furnishing::{Container, Door, MovableStatic},
     global::Global,
     image::{Focus, ImageLight, ImageModifier, ImageSpace, Keys},
     impact::Impact,
-    keyword::AttractionRule,
+    item::{Book, ContainedItem, Content, Holotape, ItemSounds, Key, MiscItem, Teaches},
+    keyword::{AttractionRule, Keywords},
     light::{AmbientLight, GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::{Plugin, Slot},
@@ -130,13 +133,23 @@ fn compare<T: FormType>(
     let mut random = Random::new(1);
     let mut count = 0;
     let mut records = Vec::new();
-    each_record(|tag| tag == T::TAG, |record| records.push((record.version, record.data().unwrap().into_owned())));
+    each_record(
+        |tag| tag == T::TAG,
+        |record| {
+            // Another test compares the scripts, which need a machine to run them.
+            let data = record.data().unwrap();
+            let fields = Fields::new(&data).map(Result::unwrap).filter(|field| field.tag != Tag(*b"VMAD"));
+            records.push((record.version, fields.flat_map(|part| field(part.tag, part.data)).collect::<Vec<u8>>()));
+        },
+    );
+    // The port does not read what older books had.
+    let least_version = if T::TAG == Book::TAG { 62 } else { 0 };
     // More changes for types with few records.
     let rounds = 1 + 200 / records.len();
     for (version, original) in &records {
         check(*version, original);
         for change in (1..=2 + u32::from(can_be_short)).cycle().take(3 * rounds) {
-            let version = VERSIONS[random.below(VERSIONS.len() as u32) as usize];
+            let version = VERSIONS[random.below(VERSIONS.len() as u32) as usize].max(least_version);
             let mut data = Vec::new();
             for part in Fields::new(original) {
                 let part = part.unwrap();
@@ -953,6 +966,206 @@ fn image_modifiers_mean_the_same() {
         let theirs = game().load_form(ImageModifier::TAG, 131, &data);
         same(&read(131, &data, None), &theirs);
     }
+}
+
+thread_local! {
+    /// Stand-ins for labels, by their numbers. The game finds no forms in threads without them.
+    static LABELS: RefCell<Option<BTreeMap<u32, Box<[u8; 0x40]>>>> = const { RefCell::new(None) };
+}
+
+/// Lets the game find a label for each number in this thread, because it looks for them when it reads a record.
+fn make_labels() {
+    /// Stands in for `TESForm::GetFormByNumericID`.
+    extern "win64" fn form_of_number(number: u32) -> *const u8 {
+        LABELS.with_borrow_mut(|labels| {
+            let Some(labels) = labels.as_mut().filter(|_| number != 0) else { return ptr::null() };
+            let label = labels.entry(number).or_insert_with(|| {
+                let mut label = Box::new([0; 0x40]);
+                label[0x14..0x18].copy_from_slice(&number.to_le_bytes());
+                label[0x1a] = 4;
+                label
+            });
+            label.as_ptr()
+        })
+    }
+    LABELS.set(Some(BTreeMap::new()));
+    // SAFETY: the signature is that of the original, which finds nothing without the list of all forms.
+    unsafe { game().replace(0x1_4015_2c90, form_of_number as *const c_void) };
+}
+
+/// Compares labels with the `BGSKeywordForm` at this offset.
+fn same_keywords(ours: &Keywords, theirs: &GameForm, offset: usize) {
+    // SAFETY: the places and types are those of the original.
+    let theirs: Vec<u32> = unsafe {
+        let count = theirs.get::<u32>(offset + 0x18) as usize;
+        let keywords = GameForm { address: theirs.get(offset + 0x10) };
+        (0..count).map(|place| GameForm { address: keywords.get(place * 8) }.get(0x14)).collect()
+    };
+    // The game reads these as numbers of the first plugin.
+    assert_eq!(ours.0.iter().map(|link| link.id.0 & 0xff_ffff).collect::<Vec<_>>(), theirs);
+}
+
+/// Compares an item with an object that has its last parts from `rest` on.
+fn same_item(ours: &f4_forms::item::Item, theirs: &GameForm, rest: usize) {
+    // SAFETY: the places and types are those of `TESObjectMISC` and `TESObjectBOOK`.
+    unsafe {
+        assert_eq!(shown(&ours.title), text(theirs, 0x70));
+        same_swapped_model(&ours.model, theirs, 0x78);
+        assert_eq!((ours.worth.price, ours.worth.weight.to_bits()), (theirs.get(0xd0), theirs.get(0xe0)));
+        same_destructible(&ours.destructible, theirs, rest);
+        let ItemSounds { pick_up, put_down } = ours.sounds;
+        assert_eq!([raw(pick_up), raw(put_down)], theirs.get::<[u64; 2]>(rest + 0x30));
+        same_keywords(&ours.keywords, theirs, rest + 0x40);
+        assert_eq!(raw(ours.found_message), theirs.get::<u64>(rest + 0x68));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn items_mean_the_same() {
+    make_labels();
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let same_misc = |ours: &MiscItem, theirs: &GameForm| unsafe {
+        same_item(&ours.item, theirs, 0xe8);
+        let components = GameForm { address: theirs.get(0x158) };
+        let components = if components.address == 0 { Vec::new() } else { components.array::<[u64; 2]>(0) };
+        let our_components: Vec<_> = ours.components.iter().map(|&(link, n)| [raw(Some(link)), n.into()]).collect();
+        assert_eq!(our_components, components.iter().map(|&[link, n]| [link, n as u32 as u64]).collect::<Vec<_>>());
+        let order = GameForm { address: theirs.get(0x160) };
+        assert_eq!(ours.component_order.is_empty(), order.address == 0);
+        for (place, ours) in ours.component_order.iter().enumerate() {
+            assert_eq!(*ours, order.get::<u8>(place));
+        }
+    };
+    let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA"];
+    compare::<MiscItem>(&texts, &[b"MODC"], false, |ours, theirs| same_misc(&ours.data, theirs));
+    compare::<Key>(&texts, &[b"FIMD"], false, |ours, theirs| same_misc(&ours.data.0, theirs));
+
+    let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DESC", b"CNAM"];
+    compare::<Book>(&texts, &[b"MODC"], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        same_item(&data.item, theirs, 0x100);
+        // The game keeps where a description is in the file, not the text.
+        let (kind, link) = match data.teaches {
+            Teaches::Nothing => (0, 0),
+            Teaches::Spell(link) => (4, raw(link)),
+            Teaches::Value(link) => (1, raw(link)),
+            Teaches::Perk(link) => (16, raw(link)),
+        };
+        assert_eq!((data.flags, link), (theirs.get(0x170), theirs.get(0x178)));
+        assert_eq!(data.flags & kind, kind);
+        assert_eq!(data.text_offset, theirs.get::<[u32; 2]>(0x180));
+        assert_eq!(raw(data.menu_model), theirs.get::<u64>(0x188));
+    });
+
+    let texts = [b"FULL", b"MODL", b"MODT", b"PNAM", b"DNAM"];
+    let same_holotape = |ours: &Form<Holotape>, theirs: &GameForm| unsafe {
+        let data = &ours.data;
+        assert_eq!((data.worth.weight.to_bits(), data.worth.price), (theirs.get(0x70), theirs.get(0x80)));
+        same_model(&data.model, theirs, 0x88);
+        assert_eq!(shown(&data.title), text(theirs, 0xc0));
+        let ItemSounds { pick_up, put_down } = data.sounds;
+        assert_eq!([raw(pick_up), raw(put_down)], theirs.get::<[u64; 2]>(0xe0));
+        // The game reads the last two as numbers of the first plugin.
+        let (kind, link, file) = match &data.content {
+            Content::Sound(sound) => (0, raw(*sound), ""),
+            Content::Scene(scene) => (1, raw(*scene) & 0xff_ffff, ""),
+            Content::Program(file) => (2, 0, &**file),
+            Content::Terminal(terminal) => (3, raw(*terminal) & 0xff_ffff, ""),
+            Content::Unknown(kind) => (*kind, 0, ""),
+        };
+        assert_eq!((kind, link), (theirs.get(0x100), theirs.get(0xf8)));
+        assert!(file.eq_ignore_ascii_case(&text(theirs, 0xf0)), "{file}");
+    };
+    compare::<Holotape>(&texts, &[], false, same_holotape);
+    // Each kind with a number and a file.
+    for kind in 0..6 {
+        let data = [
+            field(Tag(*b"DATA"), &[1; 8]),
+            field(Tag(*b"DNAM"), &[kind]),
+            field(Tag(*b"SNAM"), &[9, 9, 9, 0]),
+            field(Tag(*b"PNAM"), b"Game.swf\0"),
+        ];
+        for data in [&data[..], &data[1..], &data[2..]].map(<[_]>::concat) {
+            let theirs = game().load_form(Holotape::TAG, 131, &data);
+            same_holotape(&read(131, &data, None), &theirs);
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn furnishings_mean_the_same() {
+    make_labels();
+    // SAFETY, for all of these: the places and types are those of the original's classes.
+    let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA", b"ONAM", b"CNAM"];
+    compare::<Door>(&texts, &[b"BNAM", b"TNAM", b"TNAM", b"MODC"], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        assert_eq!(shown(&data.title), text(theirs, 0x70));
+        same_swapped_model(&data.model, theirs, 0x78);
+        same_destructible(&data.destructible, theirs, 0xb8);
+        same_keywords(&data.keywords, theirs, 0xd0);
+        assert_eq!(raw(data.terminal), theirs.get::<u64>(0xf8));
+        assert_eq!([shown(&data.open_text), shown(&data.close_text)], [text(theirs, 0x108), text(theirs, 0x110)]);
+        let sounds = [raw(data.open_sound), raw(data.close_sound), raw(data.loop_sound)];
+        assert_eq!(sounds, theirs.get::<[u64; 3]>(0x118));
+        assert_eq!(data.flags, theirs.get::<u8>(0x130));
+        assert_eq!(raw_all(&data.destinations), theirs.array::<u64>(0x138));
+    });
+
+    let same_container = |ours: &Form<Container>, theirs: &GameForm| unsafe {
+        let data = &ours.data;
+        let places = GameForm { address: theirs.get(0x70) };
+        let items = (0..theirs.get::<u32>(0x78) as usize).map(|place| places.get::<usize>(place * 8));
+        let mut items: Vec<_> = items
+            .filter(|&address| address != 0)
+            .map(|address| {
+                let item = GameForm { address };
+                let owner = GameForm { address: item.get(0x10) };
+                let owner = (owner.address != 0).then(|| (owner.get(0), owner.get::<u32>(8), owner.get::<u32>(0x10)));
+                (item.get::<u64>(8), item.get::<i32>(0), owner)
+            })
+            .collect();
+        let owner = |item: &ContainedItem| {
+            item.ownership.map(|owner| (raw(owner.owner), owner.condition, owner.health.to_bits()))
+        };
+        let ours = data.contents.items.iter().map(|item| (raw(item.item), item.count, owner(item)));
+        let mut ours: Vec<_> = ours.collect();
+        // If there are more items than the field before them says, the original puts the others in front.
+        ours.sort();
+        items.sort();
+        assert_eq!(ours, items);
+        assert_eq!(shown(&data.title), text(theirs, 0x88));
+        same_swapped_model(&data.model, theirs, 0x90);
+        assert_eq!((data.weight.to_bits(), data.flags), (theirs.get(0xd8), theirs.get(0x149)));
+        same_destructible(&data.destructible, theirs, 0xe0);
+        same_keywords(&data.keywords, theirs, 0xf8);
+        assert_eq!(raw(data.location_type), theirs.get::<u64>(0x120));
+        same_properties(&data.properties, theirs, 0x130);
+        assert_eq!(raw(data.terminal), theirs.get::<u64>(0x140));
+        let links = [raw(data.open_sound), raw(data.close_sound), raw(data.take_all_sound), raw(data.only)];
+        assert_eq!(links, theirs.get::<[u64; 4]>(0x150));
+    };
+    let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA", b"COCT"];
+    compare(&texts, &[b"MODC"], false, same_container);
+    // Items with owners, of which the owner's containers have none.
+    let item = |number: u8| field(Tag(*b"CNTO"), &[number, 0, 0, 0, 5, 0, 0, 0]);
+    let owner = |number: u8| field(Tag(*b"COED"), &[number, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0x3f]);
+    let data = [owner(1), item(2), owner(3), owner(4), item(5), item(6), owner(7)].concat();
+    let theirs = game().load_form(Container::TAG, 131, &data);
+    same_container(&read(131, &data, None), &theirs);
+
+    let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA"];
+    compare::<MovableStatic>(&texts, &[b"MODC"], false, |ours, theirs| unsafe {
+        let data = &ours.data;
+        same_swapped_model(&data.model, theirs, 0x68);
+        same_properties(&data.properties, theirs, 0xb0);
+        same_destructible(&data.destructible, theirs, 0xe8);
+        same_keywords(&data.keywords, theirs, 0xf8);
+        assert_eq!((raw(data.sound), data.flags), (theirs.get(0x118), theirs.get(0x120)));
+    });
 }
 
 /// The address of a file as the original keeps it.

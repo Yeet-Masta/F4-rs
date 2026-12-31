@@ -21,9 +21,11 @@ use f4_forms::{
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect},
     explosion::{Explosion, Hazard},
     faction::Faction,
+    furnishing::{Container, Door, MovableStatic},
     global::Global,
     image::{ImageModifier, ImageSpace},
     impact::{Impact, ImpactSet},
+    item::{Book, Holotape, Key, MiscItem},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
     light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
@@ -165,6 +167,13 @@ fn all_forms_load() {
     check::<LensFlare>(&forms, &last);
     check::<LightingTemplate>(&forms, &last);
     check::<Projectile>(&forms, &last);
+    check::<MiscItem>(&forms, &last);
+    check::<Key>(&forms, &last);
+    check::<Book>(&forms, &last);
+    check::<Holotape>(&forms, &last);
+    check::<Door>(&forms, &last);
+    check::<Container>(&forms, &last);
+    check::<MovableStatic>(&forms, &last);
     check::<Sound>(&forms, &last);
     check::<SoundCategory>(&forms, &last);
     check::<SoundOutput>(&forms, &last);
