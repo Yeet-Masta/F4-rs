@@ -27,6 +27,7 @@ use crate::{
     impact::{Impact, ImpactSet},
     item::{Book, Holotape, Key, MiscItem},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
+    leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::Plugin,
@@ -289,6 +290,12 @@ forms! {
     spells: Spell;
     /// The magic of objects.
     enchantments: Enchantment;
+    /// Items of which some are taken.
+    leveled_items: LeveledItem;
+    /// People or creatures of which one appears.
+    leveled_characters: LeveledCharacter;
+    /// Spells of which some are taken.
+    leveled_spells: LeveledSpell;
     /// What people are good at.
     perks: Perk;
     /// Food, drinks and drugs.

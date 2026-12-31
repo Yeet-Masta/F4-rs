@@ -22,6 +22,7 @@ pub mod image;
 pub mod impact;
 pub mod item;
 pub mod keyword;
+pub mod leveled;
 pub mod light;
 pub mod list;
 pub mod load_order;

@@ -29,6 +29,7 @@ use f4_forms::{
     impact::{Impact, ImpactSet},
     item::{Book, Holotape, Key, MiscItem},
     keyword::{Action, AttractionRule, Keyword, LocationRefType},
+    leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     light::{GodRays, LensFlare, LightingTemplate},
     list::{FormList, Outfit},
     load_order::{ADD_ONS, Found, LoadOrder, Plugin},
@@ -183,6 +184,9 @@ fn all_forms_load() {
     check::<MagicEffect>(&forms, &last);
     check::<Spell>(&forms, &last);
     check::<Enchantment>(&forms, &last);
+    check::<LeveledItem>(&forms, &last);
+    check::<LeveledCharacter>(&forms, &last);
+    check::<LeveledSpell>(&forms, &last);
     check::<Perk>(&forms, &last);
     check::<Ingestible>(&forms, &last);
     check::<Ingredient>(&forms, &last);

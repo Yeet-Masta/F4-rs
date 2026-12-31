@@ -338,6 +338,14 @@ pub struct Ownership {
 }
 
 impl Ownership {
+    /// Reads `COED`.
+    pub(crate) fn read(field: &mut Field<'_>) -> Self {
+        let (owner, condition) = (field.link(), field.number().unwrap_or(0));
+        Self { owner, condition, health: field.number().unwrap_or(0.0) }
+    }
+}
+
+impl Ownership {
     /// [`Ownership::condition`] for an owner that is a person.
     pub fn global(&self) -> Option<Link<Global>> {
         FormId(self.condition).link()
@@ -362,8 +370,7 @@ impl Contents {
             }
             b"COED" => match self.items.last_mut() {
                 Some(item) if self.is_open => {
-                    let (owner, condition) = (field.link(), field.number().unwrap_or(0));
-                    item.ownership = Some(Ownership { owner, condition, health: field.number().unwrap_or(0.0) });
+                    item.ownership = Some(Ownership::read(field));
                     self.is_open = false;
                 }
                 _ => field.skip(),

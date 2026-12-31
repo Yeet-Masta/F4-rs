@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 70 of about 130 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 73 of about 130 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: what parts do to an object and how it is named then, what magic costs, then leveled lists, people, quests and cells.
+**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then people, quests and cells.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -107,6 +107,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   several sounds for one event, and more than 255 effects. All 20 planted errors are caught.
 - `PERK`, with all kinds of entries. The game's own `Load` agrees for 2,624 records, real and changed ones, and for 4,000 made-up perks of six versions with up to eleven entries, whose order it also checks. All 20 planted
   errors are caught.
+- `LVLI`, `LVLN` and `LVSP`. The game's own `Load` agrees for 11,084 lists of items and 1,500 of people, real and changed ones, and for 2,000 made-up ones of five versions, also read as lists of spells, which the owner does not
+  have. The original counts entries in a byte and forgets all of them at the 256th, and so does the port; real lists have at most 131. Of 16 planted errors, one was missed at first; all are caught now.
 
 ## Not tested
 
@@ -125,6 +127,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Effects of magic (`DATA`) from before version 0x4E and the strength of effects (`EFIT`) from before 22, whose numbers mean something else: reported too. An `EFID` without an `EFIT` right after it, or for an effect that does not
   exist: the original then gives the conditions that follow to another effect. What an effect costs, how many effects are hostile, and that an object can have only one effect of one kind (`MagicItem::AddEffect`) are not ported yet.
 - What perks do in the game (the 158 places that ask them), and perks with broken entries: the original refuses the whole perk, the port reports the field and keeps the rest.
+- What the game takes from leveled lists (`CalculateCurrentFormList`), and entries that scripts add to them, are not ported yet.
 - Furniture whose field `ENAM` asks for more than 65,535 markers: the port rejects it, the original takes all memory. The original only keeps labels of the right kind
   for attach points and the like; the port keeps all, as it does not know their kinds yet when it reads them. Labels in templates that are links to other plugins, and what templates do to an object, which comes with weapons.
 - Meshes of more than 64 KiB against the game, and those of cells as forms (`NAVM`): the game loads them only with their cell, so they wait for cells.

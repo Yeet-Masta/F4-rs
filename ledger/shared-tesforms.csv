@@ -3001,9 +3001,9 @@ address,status,rust_path,note
 0x14031b760,todo,,
 0x14031b7d0,dropped,,nothing in the executable refers to it
 0x14031b830,dropped,,nothing in the executable refers to it
-0x14031b8a0,todo,,
+0x14031b8a0,ported,f4_forms::leveled::LeveledCharacter,
 0x14031b920,dropped,,nothing in the executable refers to it
-0x14031b980,todo,,
+0x14031b980,ported,f4_forms::leveled::LeveledCharacter,
 0x14031be90,todo,,
 0x14031bec0,todo,,
 0x14031bed0,todo,,
@@ -3024,7 +3024,7 @@ address,status,rust_path,note
 0x14031c320,todo,,
 0x14031c390,todo,,
 0x14031c400,todo,,
-0x14031c4a0,todo,,
+0x14031c4a0,ported,f4_forms::leveled::Leveled,
 0x14031c590,todo,,
 0x14031c5e0,todo,,
 0x14031c5f0,todo,,
@@ -3037,10 +3037,10 @@ address,status,rust_path,note
 0x14031c720,dropped,,nothing in the executable refers to it
 0x14031c770,todo,,
 0x14031c7f0,todo,,
-0x14031c800,todo,,
+0x14031c800,ported,f4_forms::leveled::LeveledItem,
 0x14031c8b0,todo,,
-0x14031c8e0,todo,,
-0x14031cdf0,todo,,
+0x14031c8e0,ported,f4_forms::leveled::LeveledItem,
+0x14031cdf0,ported,f4_forms::leveled::LeveledItem,
 0x14031ce40,todo,,
 0x14031ce80,todo,,
 0x14031cec0,todo,,
@@ -3092,7 +3092,7 @@ address,status,rust_path,note
 0x14031e1d0,dropped,,nothing in the executable refers to it
 0x14031e250,dropped,,nothing in the executable refers to it
 0x14031e2b0,dropped,,nothing in the executable refers to it
-0x14031e300,todo,,
+0x14031e300,ported,f4_forms::leveled::LeveledSpell,
 0x14031e770,dropped,,nothing in the executable refers to it
 0x14031e7d0,todo,,
 0x14031eb20,todo,,
