@@ -203,6 +203,16 @@ impl Game {
         /// The place of `Load` in the table of virtual functions.
         const LOAD: usize = 9;
 
+        // SAFETY: the signature is that of the original. `Load` is a virtual function of all forms.
+        self.with_record(tag, id, version, data, |plugin| unsafe {
+            let load = form.virtual_function(LOAD);
+            let load = self.function::<unsafe extern "win64" fn(*mut c_void, *mut c_void) -> bool>(load);
+            assert!(load(form.pointer(), plugin), "the game cannot read this {tag}");
+        });
+    }
+
+    /// Does something with a plugin of the game that is at the start of a record.
+    pub fn with_record(&self, tag: Tag, id: u32, version: u16, data: &[u8], action: impl FnOnce(*mut c_void)) {
         let head = Head { tag, length: data.len() as u32, flags: 0, id, changes: 0, version, other_changes: 0 };
         // SAFETY: a header is plain data without gaps.
         let bytes = unsafe { slice::from_raw_parts((&raw const head).cast::<u8>(), size_of::<Head>()) };
@@ -230,12 +240,7 @@ impl Game {
         let is_loading = self.thread_variable(IS_LOADING);
         // SAFETY: a byte that is the thread's own.
         unsafe { is_loading.write(1) };
-        // SAFETY: the signature is that of the original. `Load` is a virtual function of all forms.
-        self.with_actor_values(|| unsafe {
-            let load = form.virtual_function(LOAD);
-            let load = self.function::<unsafe extern "win64" fn(*mut c_void, *mut PluginFile) -> bool>(load);
-            assert!(load(form.pointer(), plugin), "the game cannot read this {tag}");
-        });
+        self.with_actor_values(|| action((&raw mut *plugin).cast()));
         // SAFETY: as above.
         unsafe { is_loading.write(0) };
         // Neither the file nor its contents live on.
@@ -274,6 +279,10 @@ impl Game {
         const FORMS: usize = 0x1_458c_f080;
         const SIZE: usize = 0x1020;
         const ACTOR_VALUES: usize = 0x998;
+        /// Where it has what reads the parts of regions, the constructor of that, and its size.
+        const REGION_MANAGER: usize = 0x1018;
+        const CREATE_REGION_MANAGER: usize = 0x1_4028_e030;
+        const REGION_MANAGER_SIZE: usize = 0x10;
         static ALL_FORMS: OnceLock<Vec<usize>> = OnceLock::new();
 
         let forms = ALL_FORMS.get_or_init(|| {
@@ -283,6 +292,10 @@ impl Game {
             forms[ACTOR_VALUES / 8 + 1] = values.len();
             forms[ACTOR_VALUES / 8 + 2] = values.len();
             forms[ACTOR_VALUES / 8] = values.leak().as_ptr().addr();
+            let manager = vec![0_u64; REGION_MANAGER_SIZE / 8].leak().as_mut_ptr().expose_provenance();
+            // SAFETY: the signature is that of the constructor, which fills the object.
+            unsafe { self.function::<unsafe extern "win64" fn(usize) -> usize>(CREATE_REGION_MANAGER)(manager) };
+            forms[REGION_MANAGER / 8] = manager;
             forms
         });
         let place = self.global::<usize>(FORMS);

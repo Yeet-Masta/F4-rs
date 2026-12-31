@@ -5,7 +5,7 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 115 of about 133 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 118 of about 133 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
@@ -113,9 +113,6 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   The oracle now tells the game that it is loading, so that forms keep the numbers of others. All 20 planted errors are caught.
 - `RACE`. The game's own `Load` agrees for 770 records, real and changed ones, and for 3,000 made-up races with everything in any order and twice. The test takes the place of the game's list of animations and compares what
   the game wants to put there. Like the original, a race that replaces another one keeps its sliders, hair colors and the files with the body's textures. Of 20 planted errors, one was missed at first; all are caught now.
-
-## Not tested
-
 - `SOUN`, `KSSM`, `STAG`, `FSTP`, `FSTS`, `DLBR`, `ECZN`, `ZOOM`, `ANIO` and `DFOB`. The game's own `Load` agrees for 11,712 records, real and changed ones, and for a few made-up ones with labels and names that are
   there twice and with versions right before and after a change. Three of 20 planted errors showed that these were missing at first; all 20 are caught now. All real ones load with nothing unread. The quests of `DLBR`
   are not compared: the game looks for the form at once, and the test has none.
@@ -127,7 +124,17 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   only reads the name. The test now resets forms as the game does with those of files; before, some kept too much.
 - `SMBN`, `SMQN`, `SMEN`, `IDLE`, `WATR`, `BPTD` and `DOBJ`. The game's own `Load` agrees for 19,932 records, real and changed ones, and for 4,300 made-up ones. All comparisons with made-up records now also replace each
   one with an empty record, which showed that lights without numbers had a wrong angle. Of 19 planted errors, one was missed at first; all are caught now. All real ones load with nothing unread.
+- `WTHR`, `REGN` and `LCTN`. The game's own `Load` agrees for 3,824 records, real and changed ones, and for the made-up ones of each type. For regions, those have borders that cross or touch, which the game
+  leaves out. For locations, the test gives the game people, kinds of references, worlds and references to find, compares the maps that all locations share, and also what the game finds as persistent references
+  after other plugins changed them. Records that change only a part of a form (`LoadPartial`) work for locations, of which the add-ons have 14. Of 28 planted errors, one was missed at first; all are caught now.
+  All real ones load with nothing unread.
+
+## Not tested
+
 - The game has no type for `LAYR`, `DLVW`, `NOCM`, `OVIS` and `SCCO`: it cannot make such forms. It does not make one for `NAVI` in the usual way either.
+- Objects and grass of regions (`RDOT`, `RDGS`), which only the editor has: the port reports such fields if they are not empty. The owner has none that are not.
+- Records that change only a part of a world or a quest: they wait for these types.
+- Locations with people or kinds of references that do not exist: the original leaves them out, the port keeps them. What another plugin takes away by the number of a reference can then be another entry.
 - `IPDS` against the game: it looks for the other forms while it reads them, and the test has none. For labels (`Keywords`) the test has stand-ins.
 - `IPCT` records from before version 10, which had the decal in `DATA`. The port does not read that field, and reports it. The owner has none.
 - `PROJ` and `EFSH` records from before version 0x3E, which had their numbers in `DATA`. The port does not read that field, and reports it. The owner has none.

@@ -5528,11 +5528,11 @@ address,status,rust_path,note
 0x14037d4d0,todo,,
 0x14037d500,todo,,
 0x14037d530,todo,,
-0x14037d750,todo,,
+0x14037d750,ported,f4_forms::world_location::WorldLocation,
 0x14037d8e0,todo,,
-0x14037db70,todo,,
-0x14037dbc0,todo,,
-0x14037eb00,todo,,
+0x14037db70,ported,f4_forms::world_location::WorldLocation,
+0x14037dbc0,ported,f4_forms::world_location::WorldLocation,
+0x14037eb00,ported,f4_forms::world_location::WorldLocation,
 0x14037eb30,todo,,
 0x14037eff0,todo,,
 0x14037f080,todo,,
@@ -5542,7 +5542,7 @@ address,status,rust_path,note
 0x14037f2a0,todo,,
 0x14037f360,dropped,,nothing in the executable refers to it
 0x14037f3b0,todo,,
-0x14037f3d0,todo,,
+0x14037f3d0,ported,f4_forms::world_location::WorldLocation,
 0x14037f750,todo,,
 0x14037f800,todo,,
 0x14037f900,todo,,
@@ -5658,8 +5658,8 @@ address,status,rust_path,note
 0x1403859d0,dropped,,nothing in the executable refers to it
 0x140385a40,dropped,,nothing in the executable refers to it
 0x140385ab0,dropped,,nothing in the executable refers to it
-0x140385ba0,todo,,
-0x140385d30,todo,,
+0x140385ba0,ported,f4_forms::world_location::WorldLocation,
+0x140385d30,ported,f4_forms::world_location::WorldLocation,
 0x140385f40,todo,,
 0x140385fc0,todo,,
 0x140386040,dropped,,nothing in the executable refers to it
@@ -5694,7 +5694,7 @@ address,status,rust_path,note
 0x140387430,dropped,,nothing in the executable refers to it
 0x140387930,dropped,,nothing in the executable refers to it
 0x140387960,dropped,,nothing in the executable refers to it
-0x140387aa0,todo,,
+0x140387aa0,ported,f4_forms::world_location::WorldLocation,
 0x140387ae0,todo,,
 0x140387bb0,dropped,,nothing in the executable refers to it
 0x140387bf0,dropped,,nothing in the executable refers to it
@@ -11217,17 +11217,17 @@ address,status,rust_path,note
 0x14048ba10,dropped,,nothing in the executable refers to it
 0x14048bd70,dropped,,nothing in the executable refers to it
 0x14048be80,todo,,
-0x14048bf70,todo,,
+0x14048bf70,ported,f4_forms::weather::Weather,
 0x14048c060,todo,,
-0x14048c090,todo,,
+0x14048c090,ported,f4_forms::weather::Weather,
 0x14048c170,todo,,
 0x14048c220,todo,,
 0x14048c280,dropped,,nothing in the executable refers to it
 0x14048c2b0,todo,,
-0x14048c2f0,todo,,
+0x14048c2f0,ported,f4_forms::weather::Weather,
 0x14048d330,todo,,
-0x14048d700,todo,,
-0x14048d960,todo,,
+0x14048d700,ported,f4_forms::weather::Weather,
+0x14048d960,ported,f4_forms::weather::Weather,
 0x14048d9f0,todo,,
 0x14048dde0,todo,,
 0x14048dec0,dropped,,nothing in the executable refers to it
@@ -11236,11 +11236,11 @@ address,status,rust_path,note
 0x14048dff0,todo,,
 0x14048e020,dropped,,nothing in the executable refers to it
 0x14048e070,todo,,
-0x14048e170,todo,,
+0x14048e170,ported,f4_forms::weather::Weather,
 0x14048e270,todo,,
 0x14048e350,dropped,,nothing in the executable refers to it
-0x14048e3f0,todo,,
-0x14048e470,todo,,
+0x14048e3f0,ported,f4_forms::weather::Weather,
+0x14048e470,ported,f4_forms::weather::Weather,
 0x14048e5b0,todo,,
 0x14048e690,dropped,,nothing in the executable refers to it
 0x14048e6e0,todo,,

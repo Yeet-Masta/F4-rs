@@ -50,6 +50,7 @@ use crate::{
     projectile::Projectile,
     race::Race,
     record::{Field, Origin, Texts},
+    region::Region,
     relationship::{Association, Relationship},
     setting::{self, GameSettings},
     shader::EffectShader,
@@ -59,6 +60,8 @@ use crate::{
     transform::Transform,
     voice::VoiceType,
     water::Water,
+    weather::Weather,
+    world_location::WorldLocation,
     zone::EncounterZone,
 };
 
@@ -427,6 +430,12 @@ forms! {
     body_parts: BodyParts;
     /// The forms that the game's own code needs, in one record.
     default_object_lists: DefaultObjects;
+    /// Kinds of weather.
+    weathers: Weather;
+    /// Parts of worlds with their own weather and sounds.
+    regions: Region;
+    /// Parts of the world such as towns and houses.
+    locations: WorldLocation;
     /// How sounds get to the loudspeakers.
     sound_outputs: SoundOutput;
     /// What can be heard.
@@ -481,7 +490,8 @@ impl Forms {
         let id = origin.plugin.form_id(record.id);
         let problem = |kind| Problem { record: record.tag, id, kind };
         let old = self.types.get(&id);
-        if record.flags & PARTIAL != 0 {
+        let is_part = record.flags & PARTIAL != 0;
+        if is_part && old.is_none() {
             self.problems.push(problem(ProblemKind::NoWhole));
             return Ok(None);
         }
@@ -490,7 +500,17 @@ impl Forms {
             return Ok(None);
         }
 
-        let (form, unread) = Form::read(record, origin, T::table(self).get(id))?;
+        let old = T::table(self).get(id);
+        let result = if is_part {
+            old.and_then(|old| old.read_part(record, origin))
+        } else {
+            Some(Form::read(record, origin, old))
+        };
+        let Some(result) = result else {
+            self.problems.push(problem(ProblemKind::NoWhole));
+            return Ok(None);
+        };
+        let (form, unread) = result?;
         self.problems.extend(unread.into_iter().map(|tag| problem(ProblemKind::Unread(tag))));
         self.types.insert(id, T::TAG);
         if let Some(name) = form.name {

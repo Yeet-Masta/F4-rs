@@ -27,7 +27,7 @@ use f4_oracle::{
 };
 
 /// Stands for a type of form of which only the scripts matter.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Holder<const TAG: u32>;
 
 impl<const TAG: u32> FormType for Holder<TAG> {

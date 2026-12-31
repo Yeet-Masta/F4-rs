@@ -56,17 +56,20 @@ use f4_forms::{
     person::{Attacks, Looks, Person, TintLook},
     physics::{CollisionLayer, MaterialType},
     projectile::Projectile,
-    race::{AnimationSet, Animations, BodyShapes, Head, Race, RaceNumbers, Region, TintChoice, TintFiles},
+    race::{AnimationSet, Animations, BodyShapes, FaceRegion, Head, Race, RaceNumbers, TintChoice, TintFiles},
     record::Origin,
+    region::{Region, RegionEntry, RegionEntryKind},
     relationship::{Association, Relationship},
     shader::{EffectShader, Glow},
-    sky::Climate,
+    sky::{Climate, ClimateWeather},
     sound::{AutomaticSound, PlacedSound, Sound, SoundCategory, SoundKind, SoundMapping, SoundOutput, SoundTags},
     story::{StoryBranch, StoryEvent, StoryNode, StoryQuests},
     template::{self, Modifications, Operation, Template},
     transform::Transform,
     voice::VoiceType,
     water::Water,
+    weather::{CloudLayer, Weather, WeatherNumbers},
+    world_location::{UnloadedReference, WorldLocation},
     zone::EncounterZone,
 };
 use f4_oracle::{data, game::game, records::GameForm};
@@ -74,13 +77,18 @@ use f4_platform::files::in_folder;
 
 /// Reads a record and leaves links as they are in it, as the game does at first.
 fn read<T: FormType>(version: u16, data: &[u8], old: Option<&Form<T>>) -> Form<T> {
+    with_origin(|origin| Form::read(&Record::new(T::TAG, 0x800, version, data), origin, old).unwrap().0)
+}
+
+/// Does something as if a record were in a plugin with the greatest number of others before it.
+fn with_origin<R>(action: impl FnOnce(Origin<'_>) -> R) -> R {
     let plugin = Plugin {
         name: String::new(),
         header: plugin::Header::default(),
         slot: Slot::Normal(0xff),
         masters: (0..=0xff).map(Slot::Normal).collect(),
     };
-    Form::read(&Record::new(T::TAG, 0x800, version, data), Origin { plugin: &plugin, texts: None }, old).unwrap().0
+    action(Origin { plugin: &plugin, texts: None })
 }
 
 /// Gives the records of the owner's plugins to `use_record`, except those in groups of types that are not `wanted`.
@@ -143,6 +151,7 @@ fn size_in_version(record: Tag, field: Tag, version: u16, size: usize) -> Option
         (b"SOUN", b"REPT") => Some(8 + has(113, 1)),
         (b"RACE", b"TTEC") => Some(size / 14 * (10 + has(0x6e, 4))),
         (b"STAT", b"DNAM") => Some(8 + has(107, 8)),
+        (b"WTHR", b"UNAM") => Some(12 + has(130, 12)),
         (b"BPTD", b"BPND") => Some(78 + has(95, 22) + has(100, 1)),
         (b"PROJ", b"DNAM") => Some(89 + has(64, 4)),
         (b"EFSH", b"DNAM") => Some(if version < 106 { 395 } else { 157 }),
@@ -1073,10 +1082,8 @@ thread_local! {
     static WEATHER_AND_GLOBAL: Cell<Option<[usize; 2]>> = const { Cell::new(None) };
     /// Stand-ins for labels, by their numbers. The game finds no forms in threads without them.
     static LABELS: RefCell<Option<BTreeMap<u32, Box<[u8; 0x1b0]>>>> = const { RefCell::new(None) };
-    /// The numbers for which the game gets effects of magic instead of labels.
-    static EFFECTS: RefCell<BTreeSet<u32>> = const { RefCell::new(BTreeSet::new()) };
-    /// An effect of magic without contents.
-    static EFFECT: Cell<[u8; 0x1b0]> = const { Cell::new([0; 0x1b0]) };
+    /// The numbers for which the game gets copies of other forms instead of labels.
+    static OTHERS: RefCell<BTreeMap<u32, GameForm>> = const { RefCell::new(BTreeMap::new()) };
 }
 
 /// Lets the game find a label for each number in this thread, because it looks for them when it reads a record.
@@ -1093,8 +1100,9 @@ fn make_labels() {
             let Some(labels) = labels.as_mut().filter(|_| number != 0) else { return ptr::null() };
             let label = labels.entry(number).or_insert_with(|| {
                 let mut label = Box::new([0; 0x1b0]);
-                if EFFECTS.with_borrow(|effects| effects.contains(&number)) {
-                    *label = EFFECT.get();
+                if let Some(address) = OTHERS.with_borrow(|others| others.get(&number).map(|other| other.address)) {
+                    // SAFETY: the forms there have at least this size.
+                    *label = unsafe { GameForm { address }.get(0) };
                 } else {
                     label[..8].copy_from_slice(&FUNCTIONS.get().to_le_bytes());
                     label[0x1a] = 4;
@@ -2367,8 +2375,6 @@ fn names_and_recipes_mean_the_same() {
 fn make_effects() {
     make_labels();
     let effect = game().load_form(MagicEffect::TAG, 131, &[]);
-    // SAFETY: the form has this size.
-    EFFECT.set(unsafe { effect.get(0) });
     let types = [MagicEffect::TAG, Spell::TAG, Enchantment::TAG, Ingestible::TAG, Ingredient::TAG];
     each_record(
         |tag| types.contains(&tag),
@@ -2377,7 +2383,8 @@ fn make_effects() {
             let fields = Fields::new(&data).map(Result::unwrap);
             let effects = fields.filter(|part| [Tag(*b"EFID"), Tag(*b"ESCE")].contains(&part.tag));
             let numbers = effects.map(|part| u32::from_le_bytes(part.data.try_into().unwrap()) & 0xff_ffff);
-            EFFECTS.with_borrow_mut(|effects| effects.extend(numbers));
+            let numbers = numbers.map(|number| (number, GameForm { address: effect.address }));
+            OTHERS.with_borrow_mut(|others| others.extend(numbers));
         },
     );
 }
@@ -2547,7 +2554,7 @@ fn magic_means_the_same() {
     compare(&MAGIC_TEXTS, &[b"ETYP", b"MODC", b"MODS", b"STCP"], false, same_ingredient);
 
     // Sounds for the same event, some of them missing, and several effects that end.
-    let effects = EFFECTS.with_borrow(|effects| effects.iter().copied().collect::<Vec<_>>());
+    let effects = OTHERS.with_borrow(|effects| effects.keys().copied().collect::<Vec<_>>());
     let mut random = Random::new(1);
     for round in 0..200 {
         let sounds = (0..round % 7).flat_map(|_| [random.below(3), random.below(3)]).flat_map(u32::to_le_bytes);
@@ -3570,7 +3577,7 @@ fn same_head(ours: &Head, address: usize) {
         }
         let regions = list(0x40).into_iter().map(|address| GameForm { address: address as usize });
         let regions: Vec<_> =
-            regions.map(|region| Region { id: region.get(0x88), title: text(&region, 0x28) }).collect();
+            regions.map(|region| FaceRegion { id: region.get(0x88), title: text(&region, 0x28) }).collect();
         assert_eq!(ours.regions, regions);
     }
 }
@@ -4125,16 +4132,20 @@ fn same_climate(ours: &Form<Climate>, theirs: &GameForm) {
     same_path(&ours.sun, theirs, 0x68);
     same_path(&ours.sun_glare, theirs, 0x78);
     let ([rise, risen], [set, gone]) = (ours.sunrise, ours.sunset);
+    // SAFETY: the places and types are those of `TESClimate`.
+    unsafe { assert_eq!([rise, risen, set, gone, ours.volatility, ours.moons], theirs.get::<[u8; 6]>(0x80)) };
+    same_weathers(&ours.weathers, theirs, 0x50);
+}
+
+fn same_weathers(ours: &[ClimateWeather], theirs: &GameForm, offset: usize) {
     let is = |id: u32, kind: u32| id & 0xff_ff00 == WEATHERS + kind * 0x100;
     // The port keeps those that do not exist.
-    let weathers = ours.weathers.iter().filter(|weather| is(weather.weather.id.0, 0));
+    let weathers = ours.iter().filter(|weather| is(weather.weather.id.0, 0));
     let weathers: Vec<_> = weathers.map(|ours| (ours.chance, is(raw(ours.chance_from) as u32, 1))).collect();
-    // SAFETY: the places and types are those of `TESClimate` and `WeatherEntry`.
-    unsafe {
-        assert_eq!([rise, risen, set, gone, ours.volatility, ours.moons], theirs.get::<[u8; 6]>(0x80));
-        let theirs = list(theirs, 0x50).into_iter().map(|theirs| (theirs.get(8), theirs.get::<u64>(0x10) != 0));
-        assert_eq!(weathers, theirs.collect::<Vec<_>>());
-    }
+    // SAFETY: the places and types are those of `WeatherEntry`.
+    let theirs =
+        list(theirs, offset).into_iter().map(|theirs| unsafe { (theirs.get(8), theirs.get::<u64>(0x10) != 0) });
+    assert_eq!(weathers, theirs.collect::<Vec<_>>());
 }
 
 #[test]
@@ -4832,6 +4843,462 @@ fn default_objects_mean_the_same() {
             [key, random.below(1000).to_le_bytes()].concat()
         });
         compare_one(131, &field(Tag(*b"DNAM"), &entries.collect::<Vec<_>>()), same_objects);
+    }
+}
+
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn same_weather(ours: &Form<Weather>, theirs: &GameForm) {
+    // SAFETY, for all of these: the places and types are those of `TESWeather`.
+    let same = |ours: &[f32], offset: usize| {
+        let theirs: Vec<u32> = (0..ours.len()).map(|place| unsafe { theirs.get(offset + place * 4) }).collect();
+        assert_eq!(ours.iter().map(|number| number.to_bits()).collect::<Vec<_>>(), theirs, "at {offset:x}");
+    };
+    let ours = &ours.data;
+    assert_eq!(ours.clouds.len(), 32);
+    for (place, CloudLayer { texture, speed, colors, alphas }) in ours.clouds.iter().enumerate() {
+        same_path(texture, theirs, 0x30 + place * 0x10);
+        unsafe {
+            assert_eq!(*speed, [theirs.get::<u8>(0x248 + place), theirs.get::<u8>(0x228 + place)]);
+            assert_eq!(*colors, theirs.get::<[[u8; 4]; 8]>(0x268 + place * 0x20));
+        }
+        same(alphas, 0x668 + place * 0x20);
+    }
+    let WeatherNumbers { wind_speed, old_cloud_speed: [first, second], transition, .. } = ours.numbers;
+    let WeatherNumbers { sun_glare, sun_damage, precipitation, thunder, thunder_frequency, .. } = ours.numbers;
+    let WeatherNumbers { flags, lightning, effect, wind_direction, wind_direction_range, .. } = ours.numbers;
+    unsafe {
+        assert_eq!((ours.hidden_clouds, ours.cloud_count), (theirs.get(0xa68), theirs.get(0xdf0)));
+        let numbers = [wind_speed, first, second, transition, sun_glare, sun_damage];
+        assert_eq!((numbers, precipitation, thunder), (theirs.get(0xa6c), theirs.get(0xa72), theirs.get(0xa74)));
+        assert_eq!(([thunder_frequency, flags], lightning), (theirs.get(0xa76), theirs.get(0xa78)));
+        let wind = [wind_direction, wind_direction_range, ours.numbers.wind_turbulence];
+        assert_eq!((effect, wind), (theirs.get(0xa7b), theirs.get(0xa7d)));
+        assert_eq!(ours.colors, theirs.get::<[[[u8; 4]; 8]; 19]>(0xac8));
+    }
+    let [day, night] = &ours.fog;
+    let fog = [&day.distance[..], &night.distance, &[day.power, night.power, day.limit, night.limit], &day.border];
+    let more_fog = [&night.border[..], &[day.high_density, night.high_density], &day.far_border, &night.far_border];
+    same(&[fog.concat(), more_fog.concat()].concat(), 0xa80);
+    same(ours.fog_color_scales.as_flattened(), 0xd28);
+    same(&[ours.volatility, ours.visibility], 0xfb0);
+    for (place, spell) in ours.spells.iter().enumerate() {
+        let theirs = unsafe { (theirs.get(0xda8 + place * 0x10), theirs.get(0xdb0 + place * 0x10)) };
+        assert_eq!((raw(spell.spell), spell.threshold.to_bits()), theirs);
+    }
+    for (place, light) in ours.ambient.iter().enumerate() {
+        let mut colors = [[0; 4]; 7];
+        colors[..6].copy_from_slice(light.colors.as_flattened());
+        colors[6] = light.shine;
+        assert_eq!(colors, unsafe { theirs.get::<[[u8; 4]; 7]>(0xe78 + place * 0x20) }, "light {place}");
+        same(&[light.fresnel], 0xe94 + place * 0x20);
+    }
+    same_model(&ours.aurora, theirs, 0xf78);
+    unsafe {
+        assert_eq!(ours.image_spaces.map(raw), theirs.get::<[u64; 8]>(0xdf8));
+        assert_eq!(ours.god_rays.map(raw), theirs.get::<[u64; 8]>(0xe38));
+        assert_eq!(raw(ours.sun_flare), theirs.get::<u64>(0xfa8));
+        assert_eq!([raw(ours.precipitation), raw(ours.effect)], theirs.get::<[u64; 2]>(0xfb8));
+        assert_eq!(raw_all(&ours.sky_objects), theirs.array::<u64>(0xdd8));
+        let sounds: Vec<(u64, u32)> = list(theirs, 0xdc8).iter().map(|sound| (sound.get(0), sound.get(8))).collect();
+        assert_eq!(ours.sounds.iter().map(|sound| (raw(sound.sound), sound.kind)).collect::<Vec<_>>(), sounds);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn weather_means_the_same() {
+    let mut texts: Vec<[u8; 4]> = (b'0'..b'P').map(|layer| [layer, b'0', b'T', b'X']).collect();
+    texts.extend([*b"MODL", *b"MODT"]);
+    let texts: Vec<_> = texts.iter().collect();
+    compare::<Weather>(&texts, &[], false, same_weather);
+    let mut random = Random::new(1);
+    let fields: [(&[u8; 4], &[usize]); 22] = [
+        (b"NAM0", &[272, 544, 608]),
+        (b"NAM1", &[4]),
+        (b"NAM2", &[32]),
+        (b"NAM3", &[32]),
+        (b"NAM4", &[128]),
+        (b"FNAM", &[32, 56, 72]),
+        (b"DATA", &[17, 19, 20]),
+        (b"DALC", &[32]),
+        (b"ONAM", &[4, 32]),
+        (b"QNAM", &[32]),
+        (b"RNAM", &[32]),
+        (b"PNAM", &[512, 1024]),
+        (b"JNAM", &[512, 1024]),
+        (b"IMSP", &[16, 32]),
+        (b"WGDR", &[32]),
+        (b"SNAM", &[8]),
+        (b"TNAM", &[4]),
+        (b"UNAM", &[24]),
+        (b"ANAM", &[1]),
+        (b"BNAM", &[1]),
+        (b"00TX", &[1]),
+        (b"ENAM", &[1]),
+    ];
+    for _ in 0..2000 {
+        let mut data = Vec::new();
+        for _ in 0..random.below(9) {
+            let (tag, sizes) = fields[random.below(fields.len() as u32) as usize];
+            let size = sizes[random.below(sizes.len() as u32) as usize];
+            let mut value: Vec<u8> = (0..size).map(|_| random.below(256) as u8).collect();
+            if size == 1 {
+                value = vec![b'a' + random.below(26) as u8, 0];
+            }
+            if tag == b"JNAM" {
+                // No processor says which one of two broken numbers their sum is.
+                value.chunks_mut(4).for_each(|number| number[3] &= 0x3f);
+            }
+            data.extend(field(Tag(*tag), &value));
+        }
+        let version = if random.below(2) == 0 { 129 } else { 131 };
+        compare_one(version, &data, same_weather);
+    }
+}
+
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn same_region(ours: &Form<Region>, theirs: &GameForm) {
+    /// The functions that say whether an entry is of a kind, from 3 on.
+    const IS_KIND: [usize; 5] = [0x1_4028_e260, 0x1_4028_e2a0, 0x1_4028_e2e0, 0x1_4028_e320, 0x1_4028_e360];
+
+    let ours = &ours.data;
+    // SAFETY, for all of these: the places and types are those of `TESRegion` and its parts, and the signature that of
+    // the functions.
+    unsafe {
+        assert_eq!(raw(ours.world), theirs.get::<u64>(0x30));
+        let numbers = [ours.distance_change, ours.occlusion_accuracy].map(f32::to_bits);
+        assert_eq!(numbers, theirs.get::<[u32; 2]>(0x4c));
+    }
+
+    let areas = list(&GameForm { address: unsafe { theirs.get(0x28) } }, 0);
+    let areas = areas.iter().map(|area| unsafe {
+        let mut corners: Vec<[u32; 2]> = list(area, 0).iter().map(|corner| corner.get(0)).collect();
+        corners.reverse();
+        (corners, area.get::<u32>(0x2c))
+    });
+    let bits = |corner: &[f32; 2]| corner.map(f32::to_bits);
+    let ours_areas = ours.areas.iter().map(|area| (area.corners.iter().map(bits).collect(), area.fade_distance));
+    assert_eq!(ours_areas.collect::<Vec<_>>(), areas.collect::<Vec<_>>());
+
+    let mut entries = list(&GameForm { address: unsafe { theirs.get(0x20) } }, 0);
+    entries.reverse();
+    assert_eq!(ours.entries.len(), entries.len());
+    for (RegionEntry { is_override, priority, kind }, theirs) in ours.entries.iter().zip(&entries) {
+        unsafe { assert_eq!((*is_override, *priority), (theirs.get::<u8>(8) != 0, theirs.get(0xa))) };
+        let is_kind = |kind: usize| unsafe {
+            game().function::<unsafe extern "win64" fn(usize, usize) -> usize>(IS_KIND[kind - 3])(0, theirs.address)
+                != 0
+        };
+        match kind {
+            RegionEntryKind::Weather(weathers) => {
+                assert!(is_kind(3));
+                same_weathers(weathers, theirs, 0x10);
+            }
+            RegionEntryKind::Map(name) => {
+                assert!(is_kind(4));
+                assert_eq!(*name, text(theirs, 0x10));
+            }
+            RegionEntryKind::Landscape(shadow) => {
+                assert!(is_kind(5));
+                same_path(&Some(shadow.clone()), &GameForm { address: unsafe { theirs.get(0x10) } }, 8);
+            }
+            RegionEntryKind::Grass => assert!(is_kind(6)),
+            RegionEntryKind::Sound { music, sounds } => unsafe {
+                assert!(is_kind(7));
+                assert_eq!(raw(*music), theirs.get::<u64>(0x10));
+                let ours = sounds.iter().map(|sound| (raw(sound.sound), [sound.flags, sound.chance.to_bits()]));
+                let theirs = theirs.array::<usize>(0x18).into_iter().map(|address| GameForm { address });
+                let theirs = theirs.map(|sound| (sound.get(0), sound.get(8)));
+                assert_eq!(ours.collect::<Vec<_>>(), theirs.collect::<Vec<_>>());
+            },
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn regions_mean_the_same() {
+    make_weathers();
+    compare::<Region>(&[b"RDMP", b"RDAT", b"RPLD"], &[], false, same_region);
+    let mut random = Random::new(1);
+    for _ in 0..4000 {
+        let mut data = Vec::new();
+        for _ in 0..random.below(3) {
+            data.extend(field(Tag(*b"RPLI"), &random.below(9).to_le_bytes()));
+            // Few places, so that borders often cross or touch.
+            let corners = (0..random.below(7) * 2).map(|_| random.below(12) as f32 * 0.7);
+            data.extend(field(Tag(*b"RPLD"), &corners.flat_map(f32::to_le_bytes).collect::<Vec<_>>()));
+        }
+        for _ in 0..random.below(4) {
+            let kind = 2 + random.below(6);
+            let head = [kind as u8, 0, 0, 0, random.below(3) as u8, random.below(120) as u8, 1, 2];
+            data.extend(field(Tag(*b"RDAT"), &head));
+            for _ in 0..random.below(3) {
+                let number = random.below(500);
+                let weather = [WEATHERS + random.below(300), random.below(4), WEATHERS + 256 + random.below(300)];
+                data.extend(match random.below(4) {
+                    0 => field(Tag(*b"RDMO"), &number.to_le_bytes()),
+                    1 => field(Tag(*b"RDSA"), &[number, 1, 2, 3, number, 4].map(u32::to_le_bytes).concat()),
+                    2 => field(Tag(*b"RDWT"), &weather.map(u32::to_le_bytes).concat()),
+                    _ => field(Tag(*b"ICON"), b"Ground.dds\0"),
+                });
+            }
+        }
+        for tag in [b"WNAM", b"RLDM", b"ANAM", b"RCLR"] {
+            if random.below(2) == 0 {
+                data.extend(field(Tag(*tag), &random.below(100).to_le_bytes()));
+            }
+        }
+        compare_one(131, &data, same_region);
+    }
+}
+
+/// Lets the game find people, kinds of references, worlds and references for the numbers that locations have for them,
+/// and gives the numbers of each of these.
+fn make_parts_of_locations() -> [BTreeSet<u32>; 4] {
+    /// Stands in for `TESObjectREFR::GetHandle`, which counts who uses the reference.
+    extern "win64" fn handle_of(reference: *const u8, handle: *mut u32) -> *mut u32 {
+        // SAFETY: the game passes a reference and the place for a number.
+        unsafe { handle.write(reference.add(0x14).cast::<u32>().read_unaligned()) };
+        handle
+    }
+
+    make_labels();
+    // SAFETY: the signature is that of the original.
+    unsafe { game().replace(0x1_4041_1410, handle_of as *const c_void) };
+    // Those of the records, and some for made-up ones.
+    let mut numbers = [1100, 1110, 1120, 1130].map(|first| (first..first + 10).collect::<BTreeSet<u32>>());
+    each_record(
+        |tag| tag == WorldLocation::TAG,
+        |record| {
+            let data = record.data().unwrap();
+            for part in Fields::new(&data).map(Result::unwrap) {
+                let (kind, size, offset) = match &part.tag.0 {
+                    b"ACUN" | b"LCUN" => (0, 12, 0),
+                    b"ACSR" | b"LCSR" => (1, 16, 0),
+                    b"ACEC" | b"LCEC" | b"RCEC" => (2, part.data.len(), 0),
+                    b"ACEP" | b"LCEP" => (3, 12, 4),
+                    _ => continue,
+                };
+                let links = part.data.chunks_exact(size).map(|entry| &entry[offset..offset + 4]);
+                numbers[kind].extend(links.map(|link| u32::from_le_bytes(link.try_into().unwrap()) & 0xff_ffff));
+            }
+        },
+    );
+    for (tag, numbers) in [b"NPC_", b"LCRT", b"WRLD", b"REFR"].into_iter().zip(&numbers) {
+        let form = game().create_form(Tag(*tag)).unwrap();
+        let forms = numbers.iter().map(|&number| (number, GameForm { address: form.address }));
+        OTHERS.with_borrow_mut(|others| others.extend(forms));
+    }
+    numbers
+}
+
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn same_world_location(ours: &Form<WorldLocation>, theirs: &GameForm, numbers: &[BTreeSet<u32>; 4]) {
+    /// The maps of all locations for objects that are not there at first, and for those that come with others.
+    const DISABLED: usize = 0x1_436e_8d10;
+    const ENABLE_PARENTS: usize = 0x1_436e_8cb0;
+    /// The place of a reference that has none.
+    const NO_CELL: u32 = 0x7fff_7fff;
+
+    let ours = &ours.data;
+    // The game counts plugins, of which there is only one here. The port keeps those that do not exist.
+    let number = |link: Option<Link<f4_forms::Any>>| raw(link) as u32 & 0xff_ffff;
+    let [people, kinds, worlds, references] = numbers;
+    let cell = |[x, y]: [i16; 2]| u32::from(x as u16) << 16 | u32::from(y as u16);
+    let unloaded = |it: &UnloadedReference| {
+        // That is what the game has if there is none.
+        assert_ne!(it.cell.map(cell), Some(NO_CELL));
+        [number(it.reference), number(it.parent), it.cell.map_or(NO_CELL, cell)]
+    };
+    // SAFETY, for all of these: the places and types are those of `BGSLocation` and its parts.
+    unsafe {
+        assert_eq!(shown(&ours.title), text(theirs, 0x28));
+        // A made-up number can be that of something else.
+        let mut keywords = ours.keywords.clone();
+        keywords.0.retain(|link| numbers.iter().all(|numbers| !numbers.contains(&(link.id.0 & 0xff_ffff))));
+        same_keywords(&keywords, theirs, 0x30);
+        let links = [raw(ours.parent), raw(ours.crime_faction), raw(ours.music)];
+        assert_eq!(links, theirs.get::<[u64; 3]>(0x50));
+        let numbers = [raw(ours.marker) as u32, ours.radius.to_bits(), ours.actor_fade.to_bits()];
+        assert_eq!(numbers, theirs.get::<[u32; 3]>(0x70));
+        assert_eq!(raw(ours.horse_marker) as u32, theirs.get::<u32>(0x7c));
+
+        let id = |address: usize| GameForm { address }.get::<u32>(0x14);
+        let ours_references = ours.special_references.iter().filter(|it| kinds.contains(&(it.kind.id.0 & 0xff_ffff)));
+        let ours_references = ours_references.map(|it| (it.kind.id.0 & 0xff_ffff, unloaded(&it.reference)));
+        let theirs_references = theirs.array::<[usize; 3]>(0x80);
+        let theirs_references = theirs_references.iter().map(|it| {
+            let entry = GameForm { address: it.as_ptr().addr() };
+            (id(it[0]), entry.get::<[u32; 3]>(8))
+        });
+        assert_eq!(ours_references.collect::<Vec<_>>(), theirs_references.collect::<Vec<_>>());
+
+        let ours_people = ours.people.iter().filter(|it| people.contains(&(it.person.id.0 & 0xff_ffff)));
+        let ours_people = ours_people.map(|it| (it.person.id.0 & 0xff_ffff, number(it.reference), raw(it.home)));
+        let theirs_people = theirs.array::<[usize; 3]>(0x98).into_iter();
+        let theirs_people = theirs_people.map(|[who, reference, home]| (id(who), reference as u32, home as u64));
+        assert_eq!(ours_people.collect::<Vec<_>>(), theirs_people.collect::<Vec<_>>());
+    }
+
+    let mut belonging = BTreeMap::new();
+    for change in &ours.cells {
+        let world = number(change.world);
+        if worlds.contains(&world) {
+            belonging.extend(change.cells.iter().map(|&place| ((world, cell(place)), change.do_belong)));
+        }
+    }
+    let changed: BTreeSet<_> = belonging.keys().map(|(world, _)| *world).collect();
+    for world in changed {
+        let address = LABELS.with_borrow(|labels| labels.as_ref().unwrap()[&world].as_ptr().addr());
+        let theirs_cells: BTreeMap<u32, usize> =
+            unsafe { map_entries(address + 0x118, 0x10).iter().map(|entry| (entry.get(0), entry.get(8))).collect() };
+        for (&(_, place), &do_belong) in belonging.range((world, 0)..=(world, u32::MAX)) {
+            assert_eq!(theirs_cells.get(&place), do_belong.then_some(&theirs.address));
+        }
+    }
+
+    if !ours.disabled.is_empty() {
+        let disabled: BTreeMap<u32, bool> =
+            unsafe { map_entries(DISABLED, 8).iter().map(|entry| (entry.get(0), entry.get::<u8>(4) != 0)).collect() };
+        assert!(ours.disabled.iter().all(|link| disabled[&(link.id.0 & 0xff_ffff)]));
+    }
+    let mut parents: BTreeMap<_, _> = BTreeMap::new();
+    for it in &ours.enable_parents {
+        if references.contains(&number(it.parent)) {
+            parents.insert(number(it.reference), (number(it.parent), it.flags));
+        }
+    }
+    if !parents.is_empty() {
+        let theirs: BTreeMap<u32, (u32, u8)> = unsafe {
+            let entries = map_entries(ENABLE_PARENTS, 0x10);
+            entries.iter().map(|entry| (entry.get(0), (entry.get(4), entry.get(8)))).collect()
+        };
+        assert!(parents.iter().all(|(reference, parent)| theirs[reference] == *parent));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn locations_mean_the_same() {
+    let numbers = make_parts_of_locations();
+    let same = |ours: &Form<WorldLocation>, theirs: &GameForm| same_world_location(ours, theirs, &numbers);
+    compare::<WorldLocation>(&[b"FULL", b"KSIZ"], &[b"FNAM", b"NAM0"], false, same);
+
+    let mut random = Random::new(1);
+    let mut parts = (read(131, &[], None), game().load_form(WorldLocation::TAG, 131, &[]));
+    let tags = [b"ACUN", b"LCUN", b"RCUN", b"ACSR", b"LCSR", b"RCSR", b"ACEC", b"RCEC", b"LCID", b"LCEP", b"ACPR"];
+    for _ in 0..3000 {
+        let mut data = Vec::new();
+        for _ in 0..random.below(9) {
+            let tag = tags[random.below(tags.len() as u32) as usize];
+            // Few numbers, so that they are often there again.
+            let value = (0..random.below(5)).flat_map(|_| {
+                let mut number = |first: u32| first + random.below(9);
+                match tag {
+                    b"ACUN" | b"LCUN" => vec![number(1098), number(0), number(0)],
+                    b"RCUN" => vec![number(1098)],
+                    b"ACSR" | b"LCSR" => vec![number(1110), number(1), number(0), number(0)],
+                    b"RCSR" | b"LCID" => vec![number(1)],
+                    b"ACEC" | b"RCEC" => vec![number(1118)],
+                    b"LCEP" => vec![number(1), number(1128), number(0)],
+                    _ => vec![number(1), number(1), number(1)],
+                }
+            });
+            data.extend(field(Tag(*tag), &value.flat_map(u32::to_le_bytes).collect::<Vec<_>>()));
+        }
+        compare_one(131, &data, same);
+        if random.below(9) == 0 {
+            parts = (read(131, &data, None), game().load_form(WorldLocation::TAG, 131, &data));
+        }
+        let number = random.below(1000).to_le_bytes();
+        data.extend(field(Tag(*[b"PNAM", b"RNAM", b"MNAM"][random.below(3) as usize]), &number));
+        parts.0 = load_part(&parts.0, &parts.1, 131, &data);
+        same(&parts.0, &parts.1);
+    }
+}
+
+/// Changes a part of a location in the port and in the game.
+fn load_part(ours: &Form<WorldLocation>, theirs: &GameForm, version: u16, data: &[u8]) -> Form<WorldLocation> {
+    const LOAD_PARTIAL: usize = 0x1_4037_eb00;
+
+    let game = game();
+    // SAFETY: the signature is that of the original.
+    game.with_record(WorldLocation::TAG, 0x800, version, data, |plugin| unsafe {
+        let load = game.function::<unsafe extern "win64" fn(usize, *mut c_void) -> bool>(LOAD_PARTIAL);
+        assert!(load(theirs.address, plugin));
+    });
+    let record = Record::new(WorldLocation::TAG, 0x800, version, data);
+    with_origin(|origin| ours.read_part(&record, origin).unwrap().unwrap().0)
+}
+
+/// Gives what the game finds in the first plugin and what other plugins changed.
+fn persistent_references(form: &GameForm, data: &[u8]) -> Vec<[u32; 3]> {
+    const LOAD: usize = 0x1_4037_f3d0;
+
+    let list = GameForm { address: Box::leak(Box::new([0_u64; 3])).as_mut_ptr().expose_provenance() };
+    let game = game();
+    // SAFETY: the signature is that of the original, and three zeros are an empty array.
+    game.with_record(WorldLocation::TAG, 0x800, 131, data, |_| unsafe {
+        game.function::<unsafe extern "win64" fn(usize, usize) -> bool>(LOAD)(form.address, list.address);
+    });
+    drop(game);
+    // SAFETY: the type is that of `UnloadedRefData`.
+    unsafe { list.array(0) }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn locations_have_the_same_references() {
+    /// Stands in for `TESFile::GetThreadSafeFile`, which opens the plugin again.
+    extern "win64" fn same_plugin(plugin: *const u8, _: u32) -> *const u8 {
+        plugin
+    }
+    /// Stands in for `TESFile::FindForm`. The test has the plugin at the record.
+    extern "win64" fn is_there(_: *const u8, _: *const u8) -> bool {
+        true
+    }
+
+    make_labels();
+    // SAFETY: the signatures are those of the originals.
+    unsafe {
+        game().replace(0x1_4013_22b0, same_plugin as *const c_void);
+        game().replace(0x1_4013_0a20, is_there as *const c_void);
+    }
+    let same = |ours: &Form<WorldLocation>, theirs: Vec<[u32; 3]>| {
+        let number = |link: Option<Link<f4_forms::Any>>| raw(link) as u32 & 0xff_ffff;
+        let ours = ours.data.persistent_references().map(|it| {
+            let [x, y] = it.cell.unwrap_or([i16::MAX; 2]).map(|number| u32::from(number as u16));
+            [number(it.reference), number(it.parent), x << 16 | y]
+        });
+        // The game has empty places for those that another plugin took away.
+        let theirs = theirs.into_iter().filter(|entry| entry[0] != 0);
+        assert_eq!(ours.collect::<Vec<_>>(), theirs.collect::<Vec<_>>());
+    };
+    each_record(
+        |tag| tag == WorldLocation::TAG,
+        |record| {
+            let data = record.data().unwrap();
+            let theirs = game().load_form(WorldLocation::TAG, 131, &data);
+            same(&read(131, &data, None), persistent_references(&theirs, &data));
+        },
+    );
+
+    let mut random = Random::new(1);
+    for _ in 0..2000 {
+        let mut entries = |tag, size| {
+            let numbers = (0..random.below(9) * size).map(|_| 1 + random.below(12));
+            field(Tag(tag), &numbers.collect::<Vec<_>>().into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>())
+        };
+        let first = entries(*b"LCPR", 3);
+        let mut ours = read::<WorldLocation>(131, &first, None);
+        let theirs = game().load_form(WorldLocation::TAG, 131, &first);
+        for _ in 0..2 {
+            let other = [entries(*b"LCPR", 3), entries(*b"ACPR", 3), entries(*b"RCPR", 1)].concat();
+            ours = read(131, &other, Some(&ours));
+            game().load_form_again(&theirs, WorldLocation::TAG, 131, &other);
+            same(&ours, persistent_references(&theirs, &first));
+        }
     }
 }
 

@@ -52,6 +52,7 @@ use f4_forms::{
     projectile::Projectile,
     race::Race,
     record::Texts,
+    region::Region,
     relationship::{Association, Relationship},
     shader::EffectShader,
     sky::Climate,
@@ -61,6 +62,8 @@ use f4_forms::{
     transform::Transform,
     voice::VoiceType,
     water::Water,
+    weather::Weather,
+    world_location::WorldLocation,
     zone::EncounterZone,
 };
 use f4_oracle::data;
@@ -137,6 +140,11 @@ fn check_all(forms: &Forms, last: &Last) {
         ($($type:ident)*) => { $(check::<$type>(forms, last);)* };
     }
     check! {
+
+        WorldLocation
+
+        Region
+        Weather
         StoryBranch StoryEvent StoryQuests Idle Water BodyParts DefaultObjects
         Keyword Action AttractionRule LocationRefType Global FormList Outfit Relationship Transform
         VoiceType ActorValue Association Class CollisionLayer ColorForm Component DamageType

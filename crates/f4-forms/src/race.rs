@@ -212,7 +212,7 @@ pub struct Head {
     /// Groups of changes of the face.
     pub shapes: Vec<ShapeGroup>,
     /// Parts of the face whose bones can be moved.
-    pub regions: Vec<Region>,
+    pub regions: Vec<FaceRegion>,
     /// How much larger the neck of somebody large is.
     pub neck_scales: [f32; 3],
     /// Where the pictures are that say where the face has wrinkles.
@@ -320,7 +320,7 @@ pub struct ShapeChoice {
 
 /// A part of the face whose bones can be moved.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Region {
+pub struct FaceRegion {
     /// The number that people with changes there have.
     pub id: u32,
     /// The name.
@@ -808,7 +808,7 @@ impl Race {
                 let place = find(0).or_else(|| find(1)).unwrap_or((sex, self.heads[sex].regions.len()));
                 let regions = &mut self.heads[place.0].regions;
                 if place.1 == regions.len() {
-                    regions.push(Region { id, title: String::new() });
+                    regions.push(FaceRegion { id, title: String::new() });
                 }
                 self.state.region = Some(place);
             }

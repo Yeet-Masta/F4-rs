@@ -48,6 +48,7 @@ pub mod physics;
 pub mod projectile;
 pub mod race;
 pub mod record;
+pub mod region;
 pub mod relationship;
 pub mod script;
 pub mod setting;
@@ -60,6 +61,8 @@ pub mod template;
 pub mod transform;
 pub mod voice;
 pub mod water;
+pub mod weather;
+pub mod world_location;
 pub mod zone;
 
 pub use form::{Any, Form, FormId, FormType, Link};

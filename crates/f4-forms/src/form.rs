@@ -95,13 +95,18 @@ impl<T> fmt::Debug for Link<T> {
 }
 
 /// A type of form.
-pub trait FormType: Default {
+pub trait FormType: Clone + Default {
     /// What its records are called.
     const TAG: Tag;
 
     /// What a form begins with when another record replaces it. For most types, nothing is left.
     fn again(&self) -> Self {
         Self::default()
+    }
+
+    /// What a form begins with when a record changes a part of it, or nothing if the type has no such records.
+    fn part(&self) -> Option<Self> {
+        None
     }
 
     /// Takes what a field of its record says. Fields that it does not know are left alone.
@@ -152,24 +157,36 @@ impl<T: FormType> Form<T> {
     /// The second value has the fields that nothing knows, or that are too long.
     pub fn read(record: &Record<'_>, origin: Origin<'_>, old: Option<&Self>) -> Result<(Self, Vec<Tag>)> {
         let data = old.map_or_else(T::default, |old| old.data.again());
-        let mut form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, data, ..Self::default() };
+        let form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, data, ..Self::default() };
+        form.read_fields(record, origin)
+    }
+
+    /// Reads a record that only changes a part of a form, or gives nothing if the type has no such records.
+    ///
+    /// The second value is that of [`read`](Self::read).
+    pub fn read_part(&self, record: &Record<'_>, origin: Origin<'_>) -> Option<Result<(Self, Vec<Tag>)>> {
+        let data = self.data.part()?;
+        Some(Self { data, ..self.clone() }.read_fields(record, origin))
+    }
+
+    fn read_fields(mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<(Self, Vec<Tag>)> {
         let mut unread = Vec::new();
         let mut templates = template::Reader::default();
         for field in Fields::new(&record.data()?) {
             let field = field?;
             let mut field = Field::new(field.tag, field.data, record.version, origin);
-            if !templates.read(&mut form.templates, &mut field) {
-                form.data.read(&mut field);
+            if !templates.read(&mut self.templates, &mut field) {
+                self.data.read(&mut field);
                 if !field.is_used() {
-                    form.read_common(&mut field);
+                    self.read_common(&mut field);
                 }
             }
             if !field.is_used() || field.left() > 0 {
                 unread.push(field.tag);
             }
         }
-        form.data.finish();
-        Ok((form, unread))
+        self.data.finish();
+        Ok((self, unread))
     }
 
     fn read_common(&mut self, field: &mut Field<'_>) {
