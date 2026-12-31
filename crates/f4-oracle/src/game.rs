@@ -33,7 +33,7 @@ const INITIALIZERS: std::ops::Range<usize> = 0x1_42c1_8680..0x1_42c4_8850;
 
 /// Functions of the game that tests do without: those for memory, which need Windows and a running
 /// game, and `_onexit`, because the game never ends properly here.
-const REPLACED: [(usize, *const c_void); 8] = [
+const REPLACED: [(usize, *const c_void); 10] = [
     (0x1_4293_6b1c, imports::same_pointer as *const c_void),
     (0x1_41b0_efd0, imports::allocate as *const c_void),
     (0x1_41b0_f230, imports::reallocate as *const c_void),
@@ -42,6 +42,8 @@ const REPLACED: [(usize, *const c_void); 8] = [
     (0x1_41b0_e470, imports::scrap_heap as *const c_void),
     (0x1_41b1_3f70, imports::allocate_scrap as *const c_void),
     (0x1_41b1_4580, imports::deallocate as *const c_void),
+    (0x1_41b3_d6c0, imports::malloc as *const c_void),
+    (0x1_41b3_d920, imports::free as *const c_void),
 ];
 
 /// The loaded game. There is one per process, and one test at a time has it.

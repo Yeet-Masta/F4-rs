@@ -77,6 +77,14 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Bulk rule: the 465 constructors and 465 destructors of default objects are `generated`.** They were found by the function they call. Default objects are forms that the code asks for by name;
   like settings, they are to be declared where they are used, once forms exist (M3).
 
+- **`f4_core::maths` holds the game's conventions, `glam` the rest.** The game stores a rotation as three columns with a gap behind each, which is `glam`'s `Mat3A`; the decompiled C++ calls them rows.
+  Angles turn clockwise, unlike in `glam`: use `rotation::from_angles`. The game's quaternion from angles is that function with order `Zyx` and the sign of y turned around; its callers pass 0 or `-y`.
+- **Exact where the game approximates:** its `atan2` (off by up to 0.00002), reciprocal square roots (0.5 %; for quaternions up to 1.2 %) and tables of sines (512 steps) become the ordinary functions. The
+  exception is `rotation::blend`, the game's fast `slerp`: every animation uses it and it differs from the exact one by up to 1°, so it is ported as it is.
+- **Not the original's bug:** when the middle angle is exactly a quarter turn, the game's `ToEulerAngles…` give the angles of another rotation, except for `Xzy`. `to_angles` gives the right ones. No
+  data depends on it as far as known; question 4 in PROGRESS.md asks the owner.
+- Reading and writing vectors and matrices in files comes with the formats (M2). A matrix in a mesh file is stored row after row: `Mat3::from_cols_array(…).transpose()`.
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.

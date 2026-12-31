@@ -198,6 +198,7 @@ dependencies = [
 name = "f4-core"
 version = "0.0.0"
 dependencies = [
+ "glam",
  "rand_mt",
 ]
 
@@ -206,6 +207,7 @@ name = "f4-oracle"
 version = "0.0.0"
 dependencies = [
  "f4-core",
+ "glam",
  "libc",
  "object",
  "proptest",
@@ -240,6 +242,12 @@ dependencies = [
  "r-efi",
  "rand_core",
 ]
+
+[[package]]
+name = "glam"
+version = "0.34.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b93da4f759d49f7398a60c73c09a2a417115ca8056950037a3a7a8fa236ae73c"
 
 [[package]]
 name = "hashbrown"

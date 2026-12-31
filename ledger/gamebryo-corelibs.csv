@@ -210,45 +210,45 @@ address,status,rust_path,note
 0x141b418a0,todo,,
 0x141b41980,todo,,
 0x141b419a0,todo,,
-0x141b8f6d0,todo,,
-0x141b8f780,todo,,
-0x141b8f7d0,todo,,
-0x141b8f880,todo,,
+0x141b8f6d0,ported,f4_core::maths::is_position,
+0x141b8f780,ported,f4_core::maths::heading,
+0x141b8f7d0,ported,f4_core::maths::raw_heading,
+0x141b8f880,ported,f4_core::maths::transform::Transform::point,
 0x141b8f960,todo,,
 0x141b8f9f0,todo,,
-0x141b8fa80,todo,,
+0x141b8fa80,dropped,,table of square roots or sines; Rust computes them
 0x141b8fd30,dropped,,nothing in the executable refers to it
 0x141b8fd60,dropped,,nothing in the executable refers to it
 0x141b8fd90,dropped,,nothing in the executable refers to it
-0x141b8fdd0,todo,,
-0x141b8fe30,todo,,
-0x141b8fea0,todo,,
-0x141b8ff80,todo,,
+0x141b8fdd0,ported,f4_core::maths::transform::Transform::default,
+0x141b8fe30,generated,,
+0x141b8fea0,ported,f4_core::maths::transform::Transform::is_identity,
+0x141b8ff80,ported,f4_core::maths::transform::Transform::point,
 0x141b90070,todo,,
 0x141b900c0,todo,,
 0x141b90110,dropped,,nothing in the executable refers to it
-0x141b90350,todo,,
-0x141b906a0,todo,,
-0x141b907b0,todo,,
+0x141b90350,ported,f4_core::maths::rotation::to_axis,
+0x141b906a0,ported,f4_core::maths::rotation::to_angles,
+0x141b907b0,ported,f4_core::maths::rotation::to_angles,
 0x141b908b0,dropped,,nothing in the executable refers to it
 0x141b909b0,dropped,,nothing in the executable refers to it
-0x141b90ac0,todo,,
+0x141b90ac0,ported,f4_core::maths::rotation::to_angles,
 0x141b90bc0,dropped,,nothing in the executable refers to it
 0x141b90cb0,dropped,,nothing in the executable refers to it
-0x141b90da0,todo,,
+0x141b90da0,ported,f4_core::maths::rotation::from_angles,
 0x141b91080,dropped,,nothing in the executable refers to it
 0x141b91340,dropped,,nothing in the executable refers to it
 0x141b91600,dropped,,nothing in the executable refers to it
-0x141b918e0,todo,,
-0x141b91df0,todo,,
-0x141b92030,todo,,
-0x141b923e0,todo,,
+0x141b918e0,ported,f4_core::maths::rotation::from_angles,
+0x141b91df0,crate,,glam
+0x141b92030,crate,,glam
+0x141b923e0,crate,,glam
 0x141b92470,dropped,,nothing in the executable refers to it
 0x141b924c0,dropped,,nothing in the executable refers to it
-0x141b92600,todo,,
+0x141b92600,crate,,glam
 0x141b92610,todo,,
-0x141b926f0,todo,,
-0x141b92840,todo,,
+0x141b926f0,ported,f4_core::maths::rotation::to_angles,
+0x141b92840,ported,f4_core::maths::rotation::from_angles,
 0x141b92b00,todo,,
 0x141b92bf0,todo,,
 0x141b92c90,dropped,,nothing in the executable refers to it
@@ -762,27 +762,27 @@ address,status,rust_path,note
 0x141ba87c0,todo,,
 0x141ba8830,todo,,
 0x141ba8890,todo,,
-0x141ba88a0,todo,,
-0x141ba8930,todo,,
-0x141ba8a70,todo,,
-0x141ba8aa0,todo,,
-0x141ba8b20,todo,,
-0x141ba8b70,todo,,
-0x141ba8bc0,todo,,
-0x141ba8c10,todo,,
+0x141ba88a0,dropped,,table of square roots or sines; Rust computes them
+0x141ba8930,crate,,std: f32::atan2
+0x141ba8a70,generated,,
+0x141ba8aa0,generated,,
+0x141ba8b20,crate,,glam
+0x141ba8b70,crate,,glam
+0x141ba8bc0,crate,,glam
+0x141ba8c10,ported,f4_core::maths::rotation::blend,
 0x141ba8dd0,dropped,,nothing in the executable refers to it
-0x141ba8e50,todo,,
-0x141ba8e90,todo,,
-0x141ba8f50,todo,,
-0x141ba9200,todo,,
-0x141ba9290,todo,,
-0x141ba9370,todo,,
-0x141ba94c0,todo,,
+0x141ba8e50,crate,,glam
+0x141ba8e90,ported,f4_core::maths::rotation::logarithm,
+0x141ba8f50,ported,f4_core::maths::rotation::handle,
+0x141ba9200,ported,f4_core::maths::rotation::curve,
+0x141ba9290,crate,,glam
+0x141ba9370,ported,f4_core::maths::rotation::from_angles,
+0x141ba94c0,crate,,glam
 0x141ba9660,todo,,
 0x141ba96e0,todo,,
 0x141ba9790,todo,,
-0x141ba98e0,todo,,
-0x141ba9920,todo,,
+0x141ba98e0,crate,,glam
+0x141ba9920,crate,,glam
 0x141ba9980,todo,,
 0x141ba9a10,todo,,
 0x141ba9aa0,dropped,,nothing in the executable refers to it
@@ -826,10 +826,10 @@ address,status,rust_path,note
 0x141baac30,todo,,
 0x141baac40,dropped,,nothing in the executable refers to it
 0x141baac50,dropped,,nothing in the executable refers to it
-0x141baac60,todo,,
-0x141baaca0,todo,,
-0x141baacc0,todo,,
-0x141baad10,todo,,
+0x141baac60,generated,,
+0x141baaca0,generated,,
+0x141baacc0,ported,f4_core::maths::shapes::Plane::at,
+0x141baad10,ported,f4_core::maths::shapes::Plane::through,
 0x141baae50,todo,,
 0x141baaea0,todo,,
 0x141baaee0,todo,,
@@ -856,8 +856,8 @@ address,status,rust_path,note
 0x141bab450,dropped,,nothing in the executable refers to it
 0x141bab480,dropped,,nothing in the executable refers to it
 0x141bab4b0,dropped,,nothing in the executable refers to it
-0x141bab550,todo,,
-0x141bab570,todo,,
+0x141bab550,ported,f4_core::maths::shapes::Frustum::planes,
+0x141bab570,ported,f4_core::maths::shapes::Frustum::planes,
 0x141babb70,todo,,
 0x141babc40,todo,,
 0x141babd50,todo,,
@@ -887,8 +887,8 @@ address,status,rust_path,note
 0x141bae180,dropped,,nothing in the executable refers to it
 0x141bae190,todo,,
 0x141bae1f0,todo,,
-0x141bae200,todo,,
-0x141bae220,todo,,
+0x141bae200,generated,,
+0x141bae220,generated,,
 0x141bae260,todo,,
 0x141bae5f0,todo,,
 0x141bae650,todo,,
@@ -923,7 +923,7 @@ address,status,rust_path,note
 0x141bafde0,todo,,
 0x141bb0040,todo,,
 0x141bb02e0,todo,,
-0x141bb03b0,todo,,
+0x141bb03b0,generated,,
 0x141bb03f0,todo,,
 0x141bb0430,dropped,,nothing in the executable refers to it
 0x141bb0440,dropped,,nothing in the executable refers to it
@@ -1003,12 +1003,12 @@ address,status,rust_path,note
 0x141bb1940,dropped,,nothing in the executable refers to it
 0x141bb1960,dropped,,nothing in the executable refers to it
 0x141bb1990,todo,,
-0x141bb19a0,todo,,
-0x141bb1a90,todo,,
+0x141bb19a0,ported,f4_core::maths::shapes::Sphere::transformed,
+0x141bb1a90,ported,f4_core::maths::shapes::Sphere::around,
 0x141bb1e80,dropped,,nothing in the executable refers to it
 0x141bb1f80,dropped,,nothing in the executable refers to it
-0x141bb2000,todo,,
-0x141bb2160,todo,,
+0x141bb2000,ported,f4_core::maths::shapes::Sphere::meets,
+0x141bb2160,ported,f4_core::maths::shapes::Sphere::contact,
 0x141bb2520,todo,,
 0x141bb2570,todo,,
 0x141bb25f0,todo,,
@@ -1550,19 +1550,19 @@ address,status,rust_path,note
 0x141bc5500,todo,,
 0x141bc5510,todo,,
 0x141bc5520,todo,,
-0x141bc5530,todo,,
-0x141bc5550,todo,,
+0x141bc5530,dropped,,table of square roots or sines; Rust computes them
+0x141bc5550,dropped,,table of square roots or sines; Rust computes them
 0x141bc5580,todo,,
 0x141bc5950,dropped,,nothing in the executable refers to it
-0x141bc5ab0,todo,,
+0x141bc5ab0,crate,,glam
 0x141bc5c60,dropped,,nothing in the executable refers to it
 0x141bc5ea0,todo,,
 0x141bc5ee0,todo,,
 0x141bc6310,todo,,
 0x141bc66a0,todo,,
 0x141bc6720,todo,,
-0x141bc67a0,todo,,
-0x141bc68c0,todo,,
+0x141bc67a0,ported,f4_core::maths::shapes::Sphere::merge,
+0x141bc68c0,crate,,glam
 0x141bc69b0,todo,,
 0x141bc69c0,todo,,
 0x141bc6a80,todo,,
@@ -6340,9 +6340,9 @@ address,status,rust_path,note
 0x142aee890,generated,,
 0x142aee8b0,generated,,
 0x142aee8d0,generated,,
-0x142aee8f0,todo,,
+0x142aee8f0,generated,,
 0x142aee930,todo,,
-0x142aee970,todo,,
+0x142aee970,generated,,
 0x142aee9a0,todo,,
 0x142aee9c0,todo,,
 0x142aee9d0,todo,,

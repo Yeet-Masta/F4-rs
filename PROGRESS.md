@@ -9,9 +9,13 @@
 
 ## Next slice
 
-**M1: `src/gamebryo/corelibs/nimain`**: vectors, matrices and transforms, with `glam`.
+**M2: `f4-formats`**, archives first: `src/bsresource`.
 
-Still `todo` in `src/shared/formulas`: what needs weapons, actors, followers or perks (M7).
+Still `todo` from M1's folders, because they need types of later milestones:
+
+- `src/shared/formulas`: what takes weapons, actors, followers or perks (M7).
+- `src/gamebryo/corelibs/nimain`: reading and writing files (M2), scene objects (M4), `NiQuatTransform` in `nianimation` (M6), and boxes fitted to points (`EigenSolveSymmetric`), whose users are not
+  looked at yet.
 
 ## Done
 
@@ -33,6 +37,8 @@ Still `todo` in `src/shared/formulas`: what needs weapons, actors, followers or 
 - `settings`: `settings!` declares groups of them. Names, types and defaults are checked against the game where a group is used.
 - `formulas`: all of `src/shared/formulas` that depends on numbers and settings only: combat, movement, locks, experience, difficulty, trade, stealing, persuasion, detection, daily routines,
   derived values, effects and spells. Each is equal to the game, bit for bit, for 10,000 random inputs and settings, and for 100,000 in release mode (`PROPTEST_CASES=100000`).
+- `maths`: headings, rotations from and to angles, transforms, planes, spheres and what a camera sees. Equal to the game bit for bit, or within a tolerance that the test states where `glam` uses another
+  method, for 200,000 random inputs each in release mode. The tests caught 36 of 39 planted errors; the other 3 change results by rounding at most.
 
 Each of these tests failed for at least one planted error, the formulas for 70 of 71. The one that passed (`>=` for `>` in `Barter::price`) only matters when both results are the same price.
 
@@ -47,6 +53,7 @@ Each of these tests failed for at least one planted error, the formulas for 70 o
 1. Havok: is porting what the game uses, behind a `Physics` trait, fine? Needed before M6.
 2. Bethesda.net: last and off by default, or drop it?
 3. Will this repository become public? It is private now. The decompilation's CC0 licence covers its contributors' work only.
+4. When an object points straight up or down, the original can turn it to a wrong heading while it converts a rotation to angles. The port does it right. Is that fine, or do you want the bug kept?
 
 ## Open questions about the C++
 

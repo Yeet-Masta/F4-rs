@@ -187,7 +187,7 @@ address,status,rust_path,note
 0x140007920,dropped,,nothing in the executable refers to it
 0x140007940,dropped,,nothing in the executable refers to it
 0x140007950,dropped,,nothing in the executable refers to it
-0x140007970,todo,,
+0x140007970,generated,,
 0x140007980,dropped,,nothing in the executable refers to it
 0x140007990,todo,,
 0x1400079b0,dropped,,nothing in the executable refers to it
@@ -1154,7 +1154,7 @@ address,status,rust_path,note
 0x1400266c0,todo,,
 0x140026870,todo,,
 0x1400268e0,todo,,
-0x1400269b0,todo,,
+0x1400269b0,ported,f4_core::maths::direction,
 0x140026a20,todo,,
 0x140026a70,dropped,,nothing in the executable refers to it
 0x140026a90,dropped,,nothing in the executable refers to it
@@ -3964,7 +3964,7 @@ address,status,rust_path,note
 0x1406f1d20,dropped,,nothing in the executable refers to it
 0x1406f1da0,dropped,,nothing in the executable refers to it
 0x1406f1de0,todo,,
-0x1406f1e50,todo,,
+0x1406f1e50,crate,,glam
 0x1406f1e80,todo,,
 0x1406f1f20,todo,,
 0x1406f1f40,todo,,

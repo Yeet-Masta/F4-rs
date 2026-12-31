@@ -972,7 +972,7 @@ address,status,rust_path,note
 0x14010d8c0,todo,,
 0x14010d930,dropped,,nothing in the executable refers to it
 0x14010d950,dropped,,nothing in the executable refers to it
-0x14010d960,todo,,
+0x14010d960,ported,f4_core::maths::direction,
 0x14010d9d0,todo,,
 0x14010db70,todo,,
 0x14010dd10,dropped,,nothing in the executable refers to it

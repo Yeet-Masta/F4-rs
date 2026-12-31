@@ -729,7 +729,7 @@ address,status,rust_path,note
 0x1401879e0,dropped,,nothing in the executable refers to it
 0x1401879f0,todo,,
 0x140187a00,todo,,
-0x140187f70,todo,,
+0x140187f70,ported,f4_core::maths::rotation::from_axis,
 0x140187fe0,dropped,,nothing in the executable refers to it
 0x140188010,dropped,,nothing in the executable refers to it
 0x140188040,dropped,,nothing in the executable refers to it
@@ -1333,7 +1333,7 @@ address,status,rust_path,note
 0x1401a26a0,dropped,,nothing in the executable refers to it
 0x1401a26e0,dropped,,nothing in the executable refers to it
 0x1401a2720,todo,,
-0x1401a27b0,todo,,
+0x1401a27b0,crate,,glam
 0x1401a2b70,todo,,
 0x1401a2bd0,dropped,,nothing in the executable refers to it
 0x1401a2c90,dropped,,nothing in the executable refers to it
@@ -2526,7 +2526,7 @@ address,status,rust_path,note
 0x1401d1ec0,todo,,
 0x1401d1ee0,dropped,,nothing in the executable refers to it
 0x1401d1f00,todo,,
-0x1401d1f10,todo,,
+0x1401d1f10,ported,f4_core::maths::shapes::Sphere::side_of,
 0x1401d1f60,dropped,,nothing in the executable refers to it
 0x1401d1f80,dropped,,nothing in the executable refers to it
 0x1401d1fe0,dropped,,nothing in the executable refers to it
@@ -2996,7 +2996,7 @@ address,status,rust_path,note
 0x1401e4680,todo,,
 0x1401e4760,dropped,,nothing in the executable refers to it
 0x1401e47b0,todo,,
-0x1401e48b0,todo,,
+0x1401e48b0,crate,,glam
 0x1401e4940,dropped,,nothing in the executable refers to it
 0x1401e4970,dropped,,nothing in the executable refers to it
 0x1401e4ab0,todo,,
@@ -4589,7 +4589,7 @@ address,status,rust_path,note
 0x140244750,dropped,,nothing in the executable refers to it
 0x1402447c0,dropped,,nothing in the executable refers to it
 0x140244800,dropped,,nothing in the executable refers to it
-0x140244840,todo,,
+0x140244840,ported,f4_core::maths::inverse,
 0x140244a00,dropped,,nothing in the executable refers to it
 0x140244a50,dropped,,nothing in the executable refers to it
 0x140244aa0,todo,,

@@ -659,7 +659,7 @@ address,status,rust_path,note
 0x1408065a0,dropped,,nothing in the executable refers to it
 0x140806670,dropped,,nothing in the executable refers to it
 0x140806710,todo,,
-0x1408067e0,todo,,
+0x1408067e0,crate,,glam
 0x1408069c0,dropped,,nothing in the executable refers to it
 0x1408069f0,dropped,,nothing in the executable refers to it
 0x140806a20,dropped,,nothing in the executable refers to it

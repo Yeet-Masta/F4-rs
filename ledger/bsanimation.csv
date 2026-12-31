@@ -538,7 +538,7 @@ address,status,rust_path,note
 0x141616f80,dropped,,nothing in the executable refers to it
 0x141616fd0,dropped,,nothing in the executable refers to it
 0x141617050,todo,,
-0x141617170,todo,,
+0x141617170,crate,,glam
 0x1416171a0,dropped,,nothing in the executable refers to it
 0x1416171b0,dropped,,nothing in the executable refers to it
 0x1416171c0,dropped,,nothing in the executable refers to it

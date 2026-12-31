@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 f4-core = { path = "../f4-core" }
+glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
 libc = "0.2.192"
 object = { version = "0.41.1", default-features = false, features = ["read_core", "pe", "std"] }
 proptest = "1.12.0"

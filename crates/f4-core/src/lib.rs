@@ -4,6 +4,7 @@
 
 pub mod crc;
 pub mod formulas;
+pub mod maths;
 pub mod name;
 pub mod random;
 pub mod settings;

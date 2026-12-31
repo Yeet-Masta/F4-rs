@@ -61,6 +61,8 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "fmodf" => fmodf as *const c_void,
         "floorf" => floorf as *const c_void,
         "ceilf" => ceilf as *const c_void,
+        "_isnan" => is_nan as *const c_void,
+        "_finite" => is_finite as *const c_void,
         // The constructor of `std::locale::id`: gives the object, which is zero already.
         "DecodePointer" | "EncodePointer" | "??0id@locale@std@@QEAA@_K@Z" => same_pointer as *const c_void,
         "ResetEvent"
@@ -217,7 +219,7 @@ pub unsafe extern "win64" fn allocated_size(_: *mut c_void, block: *mut c_void) 
 /// Passes calls of the game on to the C library, which differs only in how arguments are passed.
 macro_rules! from_libc {
     ($($name:ident($($argument:ident: $type:ty),*) -> $result:ty = $function:path;)*) => {$(
-        unsafe extern "win64" fn $name($($argument: $type),*) -> $result {
+        pub unsafe extern "win64" fn $name($($argument: $type),*) -> $result {
             // SAFETY: the game vouches for its arguments.
             unsafe { $function($($argument),*) }
         }
@@ -394,6 +396,14 @@ macro_rules! from_std {
     ($($name:ident($($argument:ident),*) = $value:expr;)*) => {$(
         extern "win64" fn $name($($argument: f32),*) -> f32 { $value }
     )*};
+}
+
+extern "win64" fn is_nan(number: f64) -> i32 {
+    number.is_nan().into()
+}
+
+extern "win64" fn is_finite(number: f64) -> i32 {
+    number.is_finite().into()
 }
 
 from_std! {

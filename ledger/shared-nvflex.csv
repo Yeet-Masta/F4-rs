@@ -866,9 +866,9 @@ address,status,rust_path,note
 0x14027f180,dropped,,nothing in the executable refers to it
 0x14027f1f0,dropped,,nothing in the executable refers to it
 0x14027f230,dropped,,nothing in the executable refers to it
-0x14027f2b0,todo,,
+0x14027f2b0,ported,f4_core::maths::rotation::from_axis,
 0x14027f3f0,todo,,
-0x14027f400,todo,,
+0x14027f400,crate,,glam
 0x14027f540,todo,,
 0x14027f690,todo,,
 0x14027f7d0,todo,,

@@ -9638,7 +9638,7 @@ address,status,rust_path,note
 0x140df3ff0,dropped,,nothing in the executable refers to it
 0x140df4000,todo,,
 0x140df4010,todo,,
-0x140df4090,todo,,
+0x140df4090,ported,f4_core::maths::direction,
 0x140df4140,dropped,,nothing in the executable refers to it
 0x140df4150,todo,,
 0x140df42f0,todo,,

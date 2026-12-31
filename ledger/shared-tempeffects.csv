@@ -534,7 +534,7 @@ address,status,rust_path,note
 0x1402bf2d0,dropped,,nothing in the executable refers to it
 0x1402bf2e0,dropped,,nothing in the executable refers to it
 0x1402bf340,dropped,,nothing in the executable refers to it
-0x1402bf370,todo,,
+0x1402bf370,ported,f4_core::maths::transform::Transform::inverse_of_stretched,
 0x1402bf470,dropped,,nothing in the executable refers to it
 0x1402bf4e0,todo,,
 0x1402bf560,todo,,
