@@ -721,7 +721,7 @@ address,status,rust_path,note
 0x1407cae60,dropped,,nothing in the executable refers to it
 0x1407cae90,dropped,,nothing in the executable refers to it
 0x1407caec0,todo,,
-0x1407caf30,todo,,
+0x1407caf30,ported,f4_formats::terrain::DistantTerrain::read,
 0x1407cb050,dropped,,nothing in the executable refers to it
 0x1407cb120,dropped,,nothing in the executable refers to it
 0x1407cb140,todo,,

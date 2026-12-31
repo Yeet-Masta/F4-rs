@@ -300,6 +300,7 @@ dependencies = [
  "f4-core",
  "flate2",
  "glam",
+ "serde",
  "serde_json",
  "thiserror 2.0.27",
 ]
@@ -316,6 +317,7 @@ dependencies = [
  "libc",
  "object",
  "proptest",
+ "walkdir",
 ]
 
 [[package]]

@@ -1343,10 +1343,10 @@ address,status,rust_path,note
 0x141b00920,todo,,
 0x141b00b00,dropped,,nothing in the executable refers to it
 0x141b00b70,dropped,,nothing in the executable refers to it
-0x141b031a0,todo,,
+0x141b031a0,ported,f4_formats::sound::Sound::read,
 0x141b032f0,todo,,
 0x141b03300,todo,,
-0x141b03500,todo,,
+0x141b03500,ported,f4_formats::sound::Sound::read,
 0x141b037f0,todo,,
 0x141b03880,todo,,
 0x141b038a0,todo,,

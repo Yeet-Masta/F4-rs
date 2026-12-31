@@ -29,10 +29,10 @@ address,status,rust_path,note
 0x141c83410,todo,,
 0x141c83580,dropped,,nothing in the executable refers to it
 0x141c83660,todo,,
-0x141c83970,todo,,
+0x141c83970,ported,f4_formats::combined::SharedShapes::open,
 0x141c83bc0,todo,,
 0x141c83c60,todo,,
-0x141c83d00,todo,,
+0x141c83d00,ported,f4_formats::combined::SharedShapes::open,
 0x141c84180,dropped,,nothing in the executable refers to it
 0x141c84200,todo,,
 0x141c84380,todo,,
@@ -86,7 +86,7 @@ address,status,rust_path,note
 0x141c86ba0,dropped,,nothing in the executable refers to it
 0x141c86c00,todo,,
 0x141c86c40,dropped,,nothing in the executable refers to it
-0x141c86c80,todo,,
+0x141c86c80,ported,f4_formats::combined::SharedShapes::open,
 0x141c86e70,todo,,
 0x141c86ee0,dropped,,nothing in the executable refers to it
 0x141c86f40,dropped,,nothing in the executable refers to it
@@ -184,7 +184,7 @@ address,status,rust_path,note
 0x141c8a340,todo,,
 0x141c8a350,todo,,
 0x141c8a3c0,todo,,
-0x141c8a400,todo,,
+0x141c8a400,ported,f4_formats::combined::SharedShapes::read,
 0x141c8a730,todo,,
 0x141c8a750,todo,,
 0x141c8a7b0,todo,,

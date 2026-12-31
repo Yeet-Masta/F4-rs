@@ -6,13 +6,19 @@
 #![forbid(unsafe_code)]
 
 pub mod archive;
+pub mod body;
+pub mod combined;
+pub mod face;
 pub mod material;
 pub mod nif;
 pub mod plugin;
 pub mod reader;
 pub mod script;
+pub mod sound;
 pub mod strings;
+pub mod terrain;
 pub mod texture;
+pub mod voice;
 
 mod error;
 

@@ -113,7 +113,7 @@ address,status,rust_path,note
 0x142934ae0,dropped,,nothing in the executable refers to it
 0x142934b40,dropped,,nothing in the executable refers to it
 0x142934ba0,todo,,
-0x142934c40,todo,,
+0x142934c40,ported,f4_formats::face::FaceShape::read,
 0x142935730,todo,,
 0x1429359e0,dropped,,nothing in the executable refers to it
 0x142935a00,dropped,,nothing in the executable refers to it

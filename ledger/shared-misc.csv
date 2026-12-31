@@ -2636,14 +2636,14 @@ address,status,rust_path,note
 0x1401d5260,todo,,
 0x1401d5480,todo,,
 0x1401d55b0,dropped,,nothing in the executable refers to it
-0x1401d5600,todo,,
+0x1401d5600,ported,f4_formats::voice::Lips::read,
 0x1401d5ab0,dropped,,nothing in the executable refers to it
 0x1401d5b80,todo,,
 0x1401d5ba0,todo,,
 0x1401d6300,todo,,
-0x1401d6480,todo,,
+0x1401d6480,ported,f4_formats::voice::Lips::read,
 0x1401d66f0,todo,,
-0x1401d6810,todo,,
+0x1401d6810,ported,f4_formats::voice::unpack,
 0x1401d68e0,todo,,
 0x1401d6a10,dropped,,nothing in the executable refers to it
 0x1401d6a50,todo,,

@@ -103,6 +103,10 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Materials** (`f4_formats::material`): binary version 2, and JSON, which five of the game's effects still are. Values that are missing in JSON are the original's.
 - **Textures** (`f4_formats::texture`): an own reader for `.dds` in place of the crate `ddsfile`, as archives have no such header and both must come out the same. Pixels without alpha get one, because
   graphics cards do not take 24 bits.
+- **Small formats**: `.tri` files with parts that no file of the game has (rectangles, labels, expressions that list vertices), lip movement before version 1, and emotions of version 1 are refused.
+  The original reads them. The reader of sounds skips the byte that makes an odd part even; the original does not, but no file of the game has anything behind such a part.
+- **Files that wait**: Havok's `.hkx` (M6, after the owner's choice), `.uvd` (M4, with Umbra), `.swf` and `.gfx` (M8, with the menus), `.lst` (M4, trees in the distance; both are empty) and
+  `AnimTextData` (M6, as only the animation system knows what the lines mean). The test `no_kind_of_file_is_forgotten` lists every kind.
 - **`f4`** is the program. So far it only has `f4 inspect <file> [<path in the archive>]`.
 - **Bulk rule: 144 functions that turn link numbers into pointers (`…LinkObject`) of these classes are `ported` as `Nif::get`.** Of 60 random ones none did anything else.
 - **Bulk rule: 233 functions of `bscore`'s memory heaps are `dropped`, and 70 of its locks, arrays and threads are `crate std`.** Of the heaps, 60 random ones were read.

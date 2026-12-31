@@ -6504,7 +6504,7 @@ address,status,rust_path,note
 0x1409c2390,todo,,
 0x1409c24c0,todo,,
 0x1409c2550,todo,,
-0x1409c25f0,todo,,
+0x1409c25f0,ported,f4_formats::face::read_emotions,
 0x1409c27e0,todo,,
 0x1409c28e0,dropped,,nothing in the executable refers to it
 0x1409c2a40,todo,,

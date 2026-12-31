@@ -10,12 +10,18 @@ use std::{
 use anyhow::{Context, Result};
 use f4_formats::{
     archive::Archive,
+    body::{self, SegmentBones},
+    combined::{SharedShapes, read_cell_needs},
+    face::FaceShape,
     material::{Effect, Surface},
     nif::Nif,
     plugin::{self, Item, Items, Tag},
     script::{Access, Function, Script},
+    sound::{Coding, Sound},
     strings::{StringTable, TextEnds},
+    terrain::DistantTerrain,
     texture::Texture,
+    voice::Voice,
 };
 
 /// Shows a file on disk.
@@ -47,6 +53,14 @@ fn contents(out: &mut impl Write, path: &str, data: &[u8]) -> Result<()> {
     match extension(path).as_str() {
         "esm" | "esp" | "esl" => records(out, data),
         "nif" | "btr" | "bto" => mesh(out, &Nif::read(data)?),
+        "csg" => shared_shapes(out, path),
+        "cdx" => cell_needs(out, data),
+        "fuz" => voice(out, &Voice::read(data)?),
+        "wav" | "xwm" => sound(out, &Sound::read(data)?),
+        "tri" => face(out, &FaceShape::read(data)?),
+        "ssf" => Ok(writeln!(out, "{:#?}", SegmentBones::read(data)?)?),
+        "sclp" => Ok(writeln!(out, "{:#?}", body::read_bone_scales(data)?)?),
+        "lod" => Ok(writeln!(out, "{:#?}", DistantTerrain::read(data)?)?),
         "pex" => script(out, &Script::read(data)?),
         "bgsm" => Ok(writeln!(out, "{:#?}", Surface::read(data)?)?),
         "bgem" => Ok(writeln!(out, "{:#?}", Effect::read(data)?)?),
@@ -164,5 +178,53 @@ fn texture(out: &mut impl Write, texture: &Texture) -> Result<()> {
 
 fn strings(out: &mut impl Write, table: &StringTable) -> Result<()> {
     writeln!(out, "{} texts, {} bytes that no text uses", table.len(), table.unused())?;
+    Ok(())
+}
+
+fn shared_shapes(out: &mut impl Write, path: &str) -> Result<()> {
+    for shape in SharedShapes::open(path)?.shapes() {
+        writeln!(out, "{:>10} {} vertices, {} triangles", shape.offset, shape.vertices, shape.indices / 3)?;
+    }
+    Ok(())
+}
+
+fn cell_needs(out: &mut impl Write, data: &[u8]) -> Result<()> {
+    for (cell, need) in read_cell_needs(data)? {
+        writeln!(out, "{cell:x?} {need:x?}")?;
+    }
+    Ok(())
+}
+
+fn voice(out: &mut impl Write, voice: &Voice) -> Result<()> {
+    match &voice.lips {
+        Some(lips) => {
+            let gestures = if lips.gestures { "with gestures" } else { "without gestures" };
+            let frames = lips.frames().len();
+            writeln!(out, "{frames} frames from {} of {} mouth shapes, {gestures}", lips.start, lips.mouth_shapes)?;
+        }
+        None => writeln!(out, "no lip movement")?,
+    }
+    sound(out, &Sound::read(voice.sound)?)
+}
+
+fn sound(out: &mut impl Write, sound: &Sound) -> Result<()> {
+    let coding = match &sound.coding {
+        Coding::Plain(bits) => format!("{bits} bits"),
+        Coding::Packed(packets) => format!("{} packets", packets.len()),
+    };
+    let Sound { channels, rate, repeat, marks, data, .. } = sound;
+    writeln!(
+        out,
+        "{channels} channels, {rate} Hz, {coding}, {} bytes, repeats {repeat:?}, marks {marks:?}",
+        data.len()
+    )?;
+    Ok(())
+}
+
+fn face(out: &mut impl Write, face: &FaceShape) -> Result<()> {
+    writeln!(out, "{} vertices, {} triangles", face.vertices.len(), face.triangles.len())?;
+    for morph in &face.morphs {
+        writeln!(out, "  {}", morph.name)?;
+    }
     Ok(())
 }

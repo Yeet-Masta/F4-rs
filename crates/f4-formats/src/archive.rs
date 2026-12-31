@@ -125,7 +125,12 @@ impl Archive {
 
     /// Looks for a file. Case and the kind of slash do not matter.
     pub fn find(&self, path: &str) -> Option<&Entry> {
-        self.by_hash.get(&PathHash::new(path)).map(|&index| &self.entries[index])
+        self.find_hash(PathHash::new(path))
+    }
+
+    /// Looks for a file by the hash of its path.
+    pub fn find_hash(&self, hash: PathHash) -> Option<&Entry> {
+        self.by_hash.get(&hash).map(|&index| &self.entries[index])
     }
 
     /// The contents of a file. For a texture, those are its mip levels, the largest first.
@@ -250,7 +255,7 @@ fn read_array<const N: usize>(input: &mut impl Read) -> Result<[u8; N]> {
 }
 
 /// Reads a part of a file without moving its position, so that threads can share the file.
-fn read_at(file: &File, offset: u64, size: usize) -> Result<Vec<u8>> {
+pub(crate) fn read_at(file: &File, offset: u64, size: usize) -> Result<Vec<u8>> {
     // A broken size must not reserve more memory than the file can fill.
     let left = file.metadata()?.len().saturating_sub(offset);
     if size as u64 > left {

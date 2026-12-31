@@ -11,7 +11,8 @@ use anyhow::{Result, bail};
 const USAGE: &str = "\
 usage: f4 inspect <file> [<path in it>]
 
-  Shows what is in an archive, plugin, mesh, script, material, texture or string table.
+  Shows what is in an archive, plugin, mesh, script, material, texture, string table or voice file,
+  and in smaller files that belong to them.
   With an archive and a path, shows that file of the archive.";
 
 fn main() -> Result<()> {

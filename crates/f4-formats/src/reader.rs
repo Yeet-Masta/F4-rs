@@ -14,7 +14,7 @@ pub struct Reader<'a> {
 }
 
 /// A number that a [`Reader`] can read.
-pub trait Number: Copy + Default {
+pub trait Number: Copy {
     /// Reads one.
     fn read(reader: &mut Reader) -> Result<Self>;
 }
@@ -30,10 +30,7 @@ macro_rules! numbers {
 }
 numbers!(u8 u16 u32 u64 i8 i16 i32 i64 f32);
 
-impl<T: Number, const N: usize> Number for [T; N]
-where
-    Self: Default,
-{
+impl<T: Number + Default, const N: usize> Number for [T; N] {
     fn read(reader: &mut Reader) -> Result<Self> {
         let mut numbers = [T::default(); N];
         for number in &mut numbers {

@@ -10,7 +10,7 @@
 
 ## Next slice
 
-**M2: `f4-formats`**: the other files of the game: combined shapes (`.cdx`, `.csg`), voices (`.fuz`), visibility (`.uvd`), faces (`.tri`), animation text data, Havok files (`.hkx`).
+**M2 to M3**: what is left of `bsresource`, `fileio` and `bssystem` that files need, then `f4-forms`: the records of each type of form.
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
@@ -54,6 +54,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `script`: 10,271 compiled scripts. The arguments of all 47 operations are equal to the table in the game.
 - `material`: 9,028 materials, five of them JSON.
 - `texture`: 41,595 textures have exactly the bytes that their size and format call for.
+- `combined`: 69,869 shapes in six `.csg` files, without a gap between them. All 1,755,163 uses of them in meshes agree on vertices, triangles and layout. 2,328,992 entries of `.cdx`
+  files: every shape exists; 90 other files that they name are not in the archives.
+- `voice`, `sound`: 158,065 spoken lines and 12,364 sounds. Nothing decodes the packed samples yet.
+- `face`, `body`, `terrain`: 79 face shapes, 301 emotions, 714 lists of segments, 68 of bone scales, 6 of distant terrain.
 - `f4 inspect` shows what is in any of these files.
 
 ## Not tested

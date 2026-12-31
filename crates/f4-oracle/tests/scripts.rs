@@ -1,19 +1,29 @@
 //! Compiled scripts of the owner's `Data` folder, and the operations against the game.
 
+use std::fs;
+
 use f4_formats::script::{Operation, Script};
 use f4_oracle::{
-    data::check_archived,
+    data::{check_archived, folder},
     game::{game, text},
 };
+use walkdir::WalkDir;
 
 #[test]
 #[ignore = "needs the game's files"]
 fn every_script_can_be_read() {
-    let count = check_archived(".pex", |_, contents| {
-        let script = Script::read(&contents).map_err(|error| error.to_string())?;
+    let check = |contents: &[u8]| {
+        let script = Script::read(contents).map_err(|error| error.to_string())?;
         if script.objects.len() == 1 { Ok(()) } else { Err(format!("{} classes", script.objects.len())) }
-    });
+    };
+    let count = check_archived(".pex", |_, contents| check(&contents));
     assert!(count >= 10_271, "only {count} scripts");
+
+    // Some also lie in the folder itself.
+    let loose = WalkDir::new(folder().join("Scripts")).follow_links(true).into_iter().filter_map(Result::ok);
+    for script in loose.filter(|file| file.path().extension().is_some_and(|found| found == "pex")) {
+        check(&fs::read(script.path()).unwrap()).unwrap_or_else(|error| panic!("{}: {error}", script.path().display()));
+    }
 }
 
 #[test]
