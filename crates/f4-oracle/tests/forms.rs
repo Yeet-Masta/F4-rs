@@ -47,6 +47,7 @@ use f4_forms::{
     message::{LoadingScreen, Message},
     movement::MovementType,
     music::{MusicTrack, MusicType},
+    navigation::NavigationMap,
     package::Package,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
@@ -152,7 +153,7 @@ fn check_all(forms: &Forms, last: &Last) {
         Quest
         Package
 
-        World Cell
+        World Cell NavigationMap
 
         WorldLocation
 

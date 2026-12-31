@@ -45,6 +45,7 @@ use crate::{
     message::{LoadingScreen, Message},
     movement::MovementType,
     music::{MusicTrack, MusicType},
+    navigation::NavigationMap,
     package::Package,
     part::{NamingRules, Part, Recipe},
     perk::Perk,
@@ -448,6 +449,8 @@ forms! {
     locations: WorldLocation;
     /// Worlds.
     worlds: World;
+    /// What there is to know about all meshes to walk on, in one form.
+    navigation_maps: NavigationMap;
     /// Rooms and squares of land.
     cells: Cell;
     /// What people can talk about.

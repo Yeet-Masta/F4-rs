@@ -167,14 +167,21 @@ impl Game {
         /// The constructor of `BGSDefaultObjectManager`.
         const DEFAULT_OBJECTS: usize = 0x1_404a_8e80;
         const DEFAULT_OBJECTS_SIZE: usize = 0xe00;
+        /// The constructor of `NavMeshInfoMap`.
+        const NAVIGATION_MAP: usize = 0x1_4074_d9b0;
+        const NAVIGATION_MAP_SIZE: usize = 0x108;
         // SAFETY: the signatures are those of the original.
         unsafe {
             let kind = self.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag);
-            if tag == Tag(*b"DOBJ") {
-                // The game only ever makes one, in another way.
-                let form: &mut [u64; DEFAULT_OBJECTS_SIZE / 8] = Box::leak(Box::new([0; _]));
-                let address = form.as_mut_ptr().addr();
-                let create = self.function::<unsafe extern "win64" fn(usize) -> usize>(DEFAULT_OBJECTS);
+            let only_one = match &tag.0 {
+                b"DOBJ" => Some((DEFAULT_OBJECTS, DEFAULT_OBJECTS_SIZE)),
+                b"NAVI" => Some((NAVIGATION_MAP, NAVIGATION_MAP_SIZE)),
+                _ => None,
+            };
+            if let Some((constructor, size)) = only_one {
+                // The game only ever makes one of these, in another way.
+                let address = Box::leak(vec![0_u64; size / 8].into_boxed_slice()).as_mut_ptr().addr();
+                let create = self.function::<unsafe extern "win64" fn(usize) -> usize>(constructor);
                 self.without_numbers(|| create(address));
                 return Some(GameForm { address });
             }

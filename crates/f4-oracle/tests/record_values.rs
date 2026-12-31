@@ -58,6 +58,7 @@ use f4_forms::{
     model::{Model, ModelFiles, SwappedModel},
     movement::MovementType,
     music::{MusicFile, MusicTrack, MusicTrackKind, MusicType},
+    navigation::{MeshInfo, Navigation, NavigationMap},
     navmesh::{self, EdgeKind, Grid, NavMesh, Triangle},
     package::{
         FlagChanges, InputValue, Package, PackageEvent, PackagePlace, PackageTarget, PlaceChoice, Procedure,
@@ -184,6 +185,25 @@ fn size_in_version(record: Tag, field: Tag, version: u16, size: usize) -> Option
     }
 }
 
+/// The first version of a record that the port reads all of.
+fn least_version(tag: Tag) -> u16 {
+    match &tag.0 {
+        b"BOOK" => 62,
+        b"WEAP" => 0x4e,
+        // Another part of the test has older ones of these.
+        b"OMOD" => 131,
+        // Older ones have other numbers in `PKDT`.
+        b"PACK" => 0x15,
+        b"AMMO" => 62,
+        b"MGEF" => 0x4e,
+        b"NPC_" => 0x47,
+        b"RACE" | b"BPTD" => 0x4e,
+        b"WATR" => 120,
+        b"SPEL" | b"ENCH" | b"ALCH" | b"INGR" => 22,
+        _ => 0,
+    }
+}
+
 /// Lets the game and the port read all records of a type, and changed ones: of other versions, with other
 /// numbers, and with fields that end too early. Each is read for a new form and for one that had another record.
 /// `same` compares the results. `text` names the fields that keep their contents, and `rare`
@@ -213,7 +233,11 @@ fn compare<T: FormType>(
     let mut count = 0;
     let mut records = Vec::new();
     each_record(
-        |tag| tag == T::TAG || tag == Tag(*b"QUST") || (tag == World::TAG && [Cell::TAG, Land::TAG].contains(&T::TAG)),
+        |tag| {
+            tag == T::TAG
+                || tag == Tag(*b"QUST")
+                || (tag == World::TAG && [Cell::TAG, Land::TAG, Navigation::TAG].contains(&T::TAG))
+        },
         |record| {
             if record.tag != T::TAG {
                 return;
@@ -224,22 +248,7 @@ fn compare<T: FormType>(
             records.push((record.version, fields.flat_map(|part| field(part.tag, part.data)).collect::<Vec<u8>>()));
         },
     );
-    // The port does not read what older ones of these had.
-    let least_version = match &T::TAG.0 {
-        b"BOOK" => 62,
-        b"WEAP" => 0x4e,
-        // Another part of the test has older ones of these.
-        b"OMOD" => 131,
-        // Older ones have other numbers in `PKDT`.
-        b"PACK" => 0x15,
-        b"AMMO" => 62,
-        b"MGEF" => 0x4e,
-        b"NPC_" => 0x47,
-        b"RACE" | b"BPTD" => 0x4e,
-        b"WATR" => 120,
-        b"SPEL" | b"ENCH" | b"ALCH" | b"INGR" => 22,
-        _ => 0,
-    };
+    let least_version = least_version(T::TAG);
     // Also the versions right before and after a change.
     let mut versions = VERSIONS.to_vec();
     let tags: BTreeSet<_> =
@@ -1391,6 +1400,19 @@ fn furnishings_mean_the_same() {
     });
 }
 
+/// Compares the place of a mesh with a `BSPathingCell`.
+fn same_mesh_place(ours: Option<navmesh::Place>, address: usize) {
+    // The game puts the plugin's number in front at once, and here that is the first plugin.
+    let number = |link| raw::<f4_forms::Any>(link) as u32 & 0xff_ffff;
+    let ours = ours.map(|place| match place {
+        navmesh::Place::World { world, x, y } => [number(Some(world)), (x as u32) << 16 | u32::from(y as u16)],
+        navmesh::Place::Cell(cell) => [0, number(cell)],
+    });
+    // SAFETY: the place and type are those of the original's class.
+    let theirs = (address != 0).then(|| unsafe { GameForm { address }.get::<[u32; 2]>(0x10) });
+    assert_eq!(ours, theirs);
+}
+
 /// Compares a mesh with the one that is at an address of the game.
 fn same_mesh(ours: &Option<Box<NavMesh>>, address: usize) {
     let Some(ours) = ours else { return assert_eq!(address, 0) };
@@ -1399,13 +1421,7 @@ fn same_mesh(ours: &Option<Box<NavMesh>>, address: usize) {
     let number = |link| raw::<f4_forms::Any>(link) as u32 & 0xff_ffff;
     // SAFETY: the places and types are those of the original's classes.
     unsafe {
-        let place = theirs.get::<usize>(0x208);
-        let place = (place != 0).then(|| GameForm { address: place }.get::<[u32; 2]>(0x10));
-        let our_place = ours.place.map(|place| match place {
-            navmesh::Place::World { world, x, y } => [number(Some(world)), (x as u32) << 16 | u32::from(y as u16)],
-            navmesh::Place::Cell(cell) => [0, number(cell)],
-        });
-        assert_eq!(our_place, place);
+        same_mesh_place(ours.place, theirs.get(0x208));
         let bits = |numbers: &[f32]| numbers.iter().map(|number| number.to_bits()).collect::<Vec<_>>();
         assert_eq!(bits(ours.vertices.as_flattened()), theirs.array::<[u32; 3]>(0x38).as_flattened());
 
@@ -7137,4 +7153,174 @@ fn land_means_the_same() {
     // Random heights would not be numbers.
     let texts = [b"ATXT", b"BTXT", b"MPCD", b"VHGT"];
     compare::<Land>(&texts, &[], false, same_land);
+}
+
+fn same_navigation(ours: &Form<Navigation>, theirs: &GameForm) {
+    const CUTS: usize = 0x28 + 0x138;
+    // Without a field for the mesh, the game leaves parts of it unset.
+    if ours.data.mesh.is_some() {
+        same_mesh(&ours.data.mesh, theirs.address);
+    }
+    let ours = ours.data.cuts.iter().map(|(object, triangles)| (object.id.0 & 0xff_ffff, triangles.clone()));
+    // SAFETY: the places and types are those of the original's classes.
+    let theirs = unsafe {
+        let entries = map_entries(theirs.address + CUTS, 0x10);
+        let cuts = entries.iter().map(|cut| (cut.get(0), GameForm { address: cut.get(8) }.array::<u16>(0)));
+        cuts.collect::<BTreeMap<u32, _>>()
+    };
+    assert_eq!(ours.collect::<BTreeMap<_, _>>(), theirs);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn navigation_means_the_same() {
+    extern "win64" fn no_map(_: *mut c_void) -> usize {
+        0
+    }
+    // SAFETY: the signature is that of the original. Without the map of all meshes, each stands for itself.
+    unsafe { game().replace(0x1_400f_de70, no_map as *const c_void) };
+    let cuts = |cuts: &[(u32, &[u16])]| {
+        let cuts = cuts.iter().map(|(object, triangles)| {
+            let triangles: Vec<_> = triangles.iter().flat_map(|triangle| triangle.to_le_bytes()).collect();
+            [&object.to_le_bytes()[..], &(triangles.len() as u16 / 2).to_le_bytes(), &triangles].concat()
+        });
+        field(Tag(*b"MNAM"), &cuts.collect::<Vec<_>>().concat())
+    };
+    // An object without triangles, one that comes twice, and a second list.
+    let twice = cuts(&[(5, &[1, 2, 3]), (6, &[]), (5, &[4]), (7, &[9; 300])]);
+    for data in [twice.clone(), [twice.clone(), cuts(&[(8, &[1])])].concat(), [twice, cuts(&[])].concat()] {
+        compare_one(131, &data, same_navigation);
+    }
+    let mut count = 0;
+    each_record(
+        |tag| [Cell::TAG, World::TAG].contains(&tag),
+        |record| {
+            if record.tag == Navigation::TAG {
+                let (ours, unread) = with_origin(|origin| Form::<Navigation>::read(record, origin, None).unwrap());
+                assert_eq!(unread, []);
+                count += 1;
+                // The game leaves out deleted ones. Another test has meshes such as these in many versions.
+                if !ours.is_deleted() {
+                    compare_one(record.version, &record.data().unwrap(), same_navigation);
+                }
+            }
+        },
+    );
+    println!("{count} meshes");
+    assert_ne!(count, 0);
+}
+
+fn same_navigation_map(ours: &Form<NavigationMap>, theirs: &GameForm) {
+    let data = &ours.data;
+    let number = |link: Option<Link<Navigation>>| link.map_or(0, |link| link.id.0 & 0xff_ffff);
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        assert_eq!(data.is_old, theirs.get::<u8>(0x78) != 0);
+        let entries = map_entries(theirs.address + 0x98, 0x10);
+        assert_eq!(data.meshes.len(), entries.len());
+        let theirs_by_number: BTreeMap<u32, usize> = entries.iter().map(|entry| (entry.get(0), entry.get(8))).collect();
+        for (&mesh, ours) in &data.meshes {
+            let theirs = GameForm { address: theirs_by_number[&number(Some(mesh))] };
+            assert_eq!(theirs.get::<u32>(0), number(Some(mesh)));
+            same_mesh_info(ours, &theirs);
+        }
+        // The original's lists have the infos and not the numbers, and no list for ways that cannot be used.
+        let id = |info: usize| GameForm { address: info }.get::<u32>(0);
+        let paths = data.paths.iter().map(|path| path.iter().map(|&mesh| number(Some(mesh))).collect::<Vec<_>>());
+        let game_paths = theirs.array::<usize>(0x30).into_iter().map(|path| {
+            let path = if path == 0 { Vec::new() } else { GameForm { address: path }.array(0) };
+            path.into_iter().map(id).collect::<Vec<_>>()
+        });
+        assert!(paths.eq(game_paths));
+        let places: BTreeMap<u32, u32> =
+            data.path_places.iter().map(|(&mesh, &place)| (number(Some(mesh)), place)).collect();
+        let game_places = map_entries(theirs.address + 0x48, 0x10);
+        // The original also has a number for no mesh.
+        let game_places = game_places.iter().filter(|entry| entry.get::<usize>(0) != 0);
+        assert_eq!(places, game_places.map(|entry| (id(entry.get(0)), entry.get(8))).collect());
+    }
+}
+
+/// Compares with a `NavMeshInfo`.
+fn same_mesh_info(ours: &MeshInfo, theirs: &GameForm) {
+    let real = |numbers: [f32; 3]| numbers.map(f32::to_bits);
+    // SAFETY: the places and types are those of the original's classes.
+    unsafe {
+        assert_eq!((real(ours.position), ours.preferred.to_bits()), (theirs.get(4), theirs.get(0x3c)));
+        assert_eq!(ours.flags, theirs.get::<u8>(0x5a));
+        let (doors, beside) = (GameForm { address: theirs.get(0x10) }, GameForm { address: theirs.get(0x18) });
+        let [door_count, beside_count] = theirs.get::<[u16; 2]>(0x38).map(usize::from);
+        let numbers = ours.neighbors.iter().chain(&ours.preferred_neighbors);
+        let numbers = numbers.map(|link| link.map_or(0, |link| link.id.0 & 0xff_ffff));
+        assert!(numbers.eq((0..beside_count).map(|place| beside.get::<u32>(place * 4))));
+        assert_eq!(ours.neighbors.len(), usize::from(theirs.get::<u16>(0x58)));
+        let numbers = ours.doors.iter().map(|link| link.map_or(0, |link| link.id.0 & 0xff_ffff));
+        assert!(numbers.eq((0..door_count).map(|place| {
+            let door = doors.get::<usize>(place * 8);
+            if door == 0 { 0 } else { GameForm { address: door }.get::<u32>(0x10) }
+        })));
+        same_mesh_place(ours.place, theirs.get(0x50));
+        let border = GameForm { address: theirs.get(0x48) };
+        assert_eq!(ours.border.is_some(), border.address != 0);
+        if let Some(ours) = &ours.border {
+            assert_eq!(ours.corners.map(real), border.get::<[[u32; 3]; 2]>(0));
+            let [triangles, vertices] = border.get::<[u8; 2]>(0x28).map(usize::from);
+            let list = |address, count| {
+                let list = GameForm { address };
+                (0..count).map(|place| list.get::<[u8; 3]>(place * 3)).collect::<Vec<_>>()
+            };
+            assert_eq!(ours.triangles, list(border.get(0x18), triangles));
+            assert_eq!(ours.vertices, list(border.get(0x20), vertices));
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn navigation_maps_mean_the_same() {
+    let part = |tag: &[u8; 4], numbers: &[u32]| {
+        field(Tag(*tag), &numbers.iter().flat_map(|number| number.to_le_bytes()).collect::<Vec<_>>())
+    };
+    // One mesh with no cell, neighbors 7 and 8, and 9 as a preferred one, with and without a border.
+    let info = |mesh: u32, border: &[u8]| {
+        let numbers = [mesh, 0x123, 0, 0, 0, 0, 2, 7, 8, 1, 9, 0].map(u32::to_le_bytes);
+        field(Tag(*b"NVMI"), &[numbers.as_flattened(), border, &[0; 4]].concat())
+    };
+    let border = |size: f32, count: u32| {
+        let corners = [-size, 0.0, 1.0, size, 0.5, 1.0].map(f32::to_le_bytes);
+        let triangles: Vec<_> = (0..count as u16 * 3).flat_map(|place| place.wrapping_mul(90).to_le_bytes()).collect();
+        let vertices = (0..count * 3).flat_map(|place| (place as f32 / 7.0 - 2.0).to_le_bytes());
+        let count = count.to_le_bytes();
+        [&[1], corners.as_flattened(), &count, &triangles, &count, &vertices.collect::<Vec<_>>()].concat()
+    };
+    let nothing = [0];
+    let two = [info(5, &nothing), info(6, &border(100.0, 9))].concat();
+    let cases = [
+        [part(b"NVER", &[4]), part(b"NVER", &[15]), two.clone()].concat(),
+        [part(b"NVER", &[5]), info(5, &border(0.3, 300)), info(5, &nothing)].concat(),
+        [info(5, &nothing), info(5, &border(3.0, 255))].concat(),
+        info(5, &border(3.0, 300)),
+        // Ways with a mesh that nobody knows, and other ways that replace them.
+        [two.clone(), part(b"NVPP", &[2, 3, 5, 77, 6, 0, 2, 6, 1, 77, 2])].concat(),
+        [two, part(b"NVPP", &[1, 1, 5, 1, 5, 0]), part(b"NVPP", &[1, 2, 6, 6, 1, 6, 3])].concat(),
+    ];
+    for data in cases {
+        compare_one(131, &data, same_navigation_map);
+    }
+    let mut counts = [0; 3];
+    each_record(
+        |tag| tag == NavigationMap::TAG,
+        |record| {
+            let data = record.data().unwrap();
+            compare_one(record.version, &data, same_navigation_map);
+            let ours = read::<NavigationMap>(record.version, &data, None).data;
+            let borders = ours.meshes.values().filter(|info| info.border.is_some()).count();
+            counts
+                .iter_mut()
+                .zip([ours.meshes.len(), borders, ours.paths.len()])
+                .for_each(|(all, count)| *all += count);
+        },
+    );
+    println!("{counts:?} meshes, borders and ways");
+    assert!(counts.iter().all(|&count| count > 0));
 }

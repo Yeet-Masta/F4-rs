@@ -44,6 +44,7 @@ pub mod message;
 pub mod model;
 pub mod movement;
 pub mod music;
+pub mod navigation;
 pub mod navmesh;
 pub mod package;
 pub mod part;

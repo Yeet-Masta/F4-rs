@@ -224,9 +224,7 @@ impl NavMesh {
             links: list(field, EdgeLink::read)?,
             doors: list(field, |field| {
                 let triangle = field.number()?;
-                // The type of the object that holds the number of the door.
-                let door = if field.number::<u32>()? == 0 { None } else { read_link(field)? };
-                Some(DoorTriangle { triangle, door })
+                Some(DoorTriangle { triangle, door: read_door(field)? })
             })?,
             ..Self::default()
         };
@@ -256,7 +254,7 @@ impl NavMesh {
 impl Place {
     /// Gives nothing if there are not enough bytes.
     #[expect(clippy::option_option, reason = "a mesh can say that it is nowhere")]
-    fn read(field: &mut Field<'_>) -> Option<Option<Self>> {
+    pub(crate) fn read(field: &mut Field<'_>) -> Option<Option<Self>> {
         // The type of the object that holds the rest.
         if field.number::<u32>()? == 0 {
             return Some(None);
@@ -271,13 +269,20 @@ impl Place {
     }
 }
 
+/// Reads a door. Gives nothing if there are not enough bytes.
+#[expect(clippy::option_option, reason = "a door can be missing")]
+pub(crate) fn read_door(field: &mut Field<'_>) -> Option<Option<Link<Any>>> {
+    // The type of the object that holds the number of the door.
+    if field.number::<u32>()? == 0 { Some(None) } else { read_link(field) }
+}
+
 /// Reads the number of a form. Gives nothing if there are not enough bytes.
 #[expect(clippy::option_option, reason = "0 says that there is no form")]
-fn read_link<T>(field: &mut Field<'_>) -> Option<Option<Link<T>>> {
+pub(crate) fn read_link<T>(field: &mut Field<'_>) -> Option<Option<Link<T>>> {
     (field.left() >= size_of::<u32>()).then(|| field.link())
 }
 
 /// Reads how many there are, and then all of them.
-fn list<T>(field: &mut Field<'_>, mut read: impl FnMut(&mut Field<'_>) -> Option<T>) -> Option<Vec<T>> {
+pub(crate) fn list<T>(field: &mut Field<'_>, mut read: impl FnMut(&mut Field<'_>) -> Option<T>) -> Option<Vec<T>> {
     (0..field.number::<u32>()?).map(|_| read(field)).collect()
 }

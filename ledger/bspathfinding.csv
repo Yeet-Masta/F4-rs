@@ -2565,7 +2565,7 @@ address,status,rust_path,note
 0x14250e200,todo,,
 0x14250e270,todo,,
 0x14250e300,todo,,
-0x14250e3a0,todo,,
+0x14250e3a0,ported,f4_forms::navigation::MeshInfo,
 0x14250e890,todo,,
 0x14250ed10,dropped,,nothing in the executable refers to it
 0x14250edb0,todo,,
@@ -2611,7 +2611,7 @@ address,status,rust_path,note
 0x142510130,dropped,,nothing in the executable refers to it
 0x142510150,todo,,
 0x142510190,todo,,
-0x142510220,todo,,
+0x142510220,ported,f4_forms::navigation::Border,
 0x142510490,todo,,
 0x1425105e0,dropped,,nothing in the executable refers to it
 0x1425106e0,todo,,
@@ -2621,7 +2621,7 @@ address,status,rust_path,note
 0x142510de0,todo,,
 0x142510e30,todo,,
 0x142510ea0,todo,,
-0x142510f30,todo,,
+0x142510f30,ported,f4_forms::navigation::Border,
 0x142511180,todo,,
 0x1425113c0,todo,,
 0x142511500,dropped,,nothing in the executable refers to it
@@ -2701,7 +2701,7 @@ address,status,rust_path,note
 0x142515570,todo,,
 0x142515600,todo,,
 0x142515750,todo,,
-0x1425157c0,todo,,
+0x1425157c0,ported,f4_forms::navigation::NavigationMap,
 0x1425158c0,todo,,
 0x142515b20,todo,,
 0x142515e90,todo,,
@@ -2745,10 +2745,10 @@ address,status,rust_path,note
 0x1425178d0,dropped,,nothing in the executable refers to it
 0x1425178e0,dropped,,nothing in the executable refers to it
 0x1425178f0,dropped,,nothing in the executable refers to it
-0x142517900,todo,,
+0x142517900,ported,f4_forms::navigation::NavigationMap,
 0x142517a20,dropped,,nothing in the executable refers to it
-0x142517a90,todo,,
-0x142517b30,todo,,
+0x142517a90,ported,f4_forms::navigation::NavigationMap,
+0x142517b30,ported,f4_forms::navigation::NavigationMap,
 0x142517da0,todo,,
 0x142517eb0,dropped,,nothing in the executable refers to it
 0x142517ef0,dropped,,nothing in the executable refers to it
