@@ -14,6 +14,15 @@
 
 **M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), water (76 rooms), a window, the sky, and the sun's shadows.
 
+Begun with the sun's shadows: only read so far, nothing is written. What the original does:
+
+- Shader `0x1220202` for pixels (group 9): `0x202` a sun with shadows, `0x20000` light from all sides, `0x1000000` a mix where two images meet, `0x200000` the smoothing (`uiShadowFilter` 3). Now `LightPass` uses `0x20201`. It wants the images as
+  layers of one depth texture, at place 5, with a sampler that compares.
+- Two images with 2,048 pixels on each side (`iDirShadowSplits`). The first ends 800 from the camera, the last at `fDirShadowDistance` (3,000) or where the camera sees no farther. They share 100 (`fBlendSplitDirShadow`).
+- `BSShadowDirectionalLight::UpdateCamerasI` (0x1428cacc0) places their cameras 15,000 before the camera against the light, from 150 to 150 behind the farthest corner of the part that is seen, and rounds places and edges to whole pixels.
+- `BSDFLightShader::SetupGeometry` (0x1428c0780) sets the constants: 7 limits, 8 where images meet, 9 three rows for each image, 10 only the size of a pixel (with `0x1000000`, no bias), 12 the square of the distance.
+- Still to read: which things throw these shadows (`AccumulateFromLists`, 0x1428ca7d0), the bias while drawing them, and whether land does (its flag for it is off).
+
 Left of the geometry pass: looks that only a mesh has and no material file, distant land, grass, combined meshes and copies, and cube maps.
 
 Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
