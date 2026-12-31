@@ -1,0 +1,324 @@
+use f4_core::name::Name;
+use glam::{Mat3, Quat, Vec2, Vec3, Vec4};
+
+use super::{Link, animation::*, material::*, object::*, particles::*, shape::*};
+use crate::{
+    Result,
+    reader::{Number, Reader, text},
+};
+
+/// The bytes of one block, and the names that blocks refer to by number.
+pub(super) struct Input<'a> {
+    reader: Reader<'a>,
+    names: &'a [Name],
+    /// How many blocks there are to link to.
+    blocks: usize,
+}
+
+/// Something that a block is made of.
+pub(super) trait Read: Sized {
+    fn read(input: &mut Input) -> Result<Self>;
+}
+
+/// Text that is stored in the block itself, unlike most names.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Text(pub Box<str>);
+
+/// Declares structs that are stored as their fields in order.
+macro_rules! parts {
+    ($($(#[$about:meta])* pub struct $name:ident { $($(#[$field_about:meta])* pub $field:ident: $type:ty,)* })*) => {$(
+        $(#[$about])*
+        #[derive(Clone, Debug)]
+        pub struct $name { $($(#[$field_about])* pub $field: $type,)* }
+
+        impl $crate::nif::block::Read for $name {
+            fn read(input: &mut $crate::nif::block::Input) -> $crate::Result<Self> {
+                Ok(Self { $($field: input.read()?,)* })
+            }
+        }
+    )*};
+}
+pub(super) use parts;
+
+macro_rules! blocks {
+    ($($name:ident $(= $stored:literal)?: $type:ty,)*) => {
+        /// A block of a file, named as in the file.
+        #[derive(Clone, Debug)]
+        pub enum Block {
+            $(
+                #[doc = concat!("See [`", stringify!($type), "`].")]
+                $name(Box<$type>),
+            )*
+        }
+
+        impl Block {
+            pub(super) fn read(kind: &[u8], input: &mut Input) -> Result<Self> {
+                $(
+                    if kind == blocks!(@ $name $($stored)?).as_bytes() {
+                        return Ok(Self::$name(Box::new(input.read()?)));
+                    }
+                )*
+                Err(input.reader.invalid("no such type of block"))
+            }
+        }
+    };
+    (@ $name:ident) => { stringify!($name) };
+    (@ $name:ident $stored:literal) => { $stored };
+}
+
+blocks! {
+    // Scene objects.
+    NiNode: Node,
+    BSLeafAnimNode: Node,
+    BSTreeNode: TreeNode,
+    BSValueNode: ValueNode,
+    BSOrderedNode: OrderedNode,
+    BSMultiBoundNode: BoundedNode,
+    BSBlastNode: RangeNode,
+    BSDamageStage: RangeNode,
+    BSMasterParticleSystem: MasterParticleSystem,
+    NiBillboardNode: BillboardNode,
+    NiSwitchNode: SwitchNode,
+    NiCamera: Camera,
+    NiPointLight: PointLight,
+    BSMultiBound: MultiBound,
+    BSMultiBoundAABB: AlignedBox,
+    BSMultiBoundOBB: OrientedBox,
+    // What hangs on a scene object.
+    NiExtraData: ExtraData,
+    NiStringExtraData: TextData,
+    NiStringsExtraData: TextListData,
+    NiIntegerExtraData: IntegerData,
+    BSXFlags: IntegerData,
+    NiBinaryExtraData: BinaryData,
+    NiTextKeyExtraData: TextKeys,
+    BSBound: Bounds,
+    BSBoneLODExtraData: BoneLevels,
+    BSEyeCenterExtraData: FloatsData,
+    BSBehaviorGraphExtraData: BehaviorGraph,
+    BSConnectPointParents = "BSConnectPoint::Parents": ConnectPoints,
+    BSConnectPointChildren = "BSConnectPoint::Children": ConnectNames,
+    BSFurnitureMarkerNode: FurnitureMarkers,
+    BSClothExtraData: HavokSystem,
+    BhkPhysicsSystem = "bhkPhysicsSystem": HavokSystem,
+    BhkRagdollSystem = "bhkRagdollSystem": HavokSystem,
+    BhkNPCollisionObject = "bhkNPCollisionObject": Collision,
+    // Shapes.
+    BSTriShape: TriShape,
+    BSMeshLODTriShape: LevelsTriShape,
+    BSSubIndexTriShape: SegmentedTriShape,
+    BSPositionData: PositionData,
+    BSPackedCombinedSharedGeomDataExtra: CombinedShapes,
+    BSSkinInstance = "BSSkin::Instance": Skin,
+    BSSkinBoneData = "BSSkin::BoneData": SkinBones,
+    // How shapes look.
+    NiAlphaProperty: Alpha,
+    BSLightingShaderProperty: LightingShader,
+    BSEffectShaderProperty: EffectShader,
+    BSSkyShaderProperty: SkyShader,
+    BSWaterShaderProperty: WaterShader,
+    BSShaderTextureSet: TextureSet,
+    // Animation.
+    NiControllerManager: ControllerManager,
+    NiControllerSequence: Sequence,
+    NiDefaultAVObjectPalette: ObjectNames,
+    NiMultiTargetTransformController: MultiTargetController,
+    NiTransformController: InterpolatedController,
+    NiVisController: InterpolatedController,
+    NiLightDimmerController: InterpolatedController,
+    NiLightRadiusController: InterpolatedController,
+    NiLightColorController: LightColorController,
+    BSFrustumFOVController: InterpolatedController,
+    BSNiAlphaPropertyTestRefController: InterpolatedController,
+    BSEffectShaderPropertyFloatController: ShaderController,
+    BSEffectShaderPropertyColorController: ShaderController,
+    BSLightingShaderPropertyFloatController: ShaderController,
+    BSLightingShaderPropertyColorController: ShaderController,
+    BSLightingShaderPropertyUShortController: ShaderController,
+    BSLagBoneController: LagController,
+    BSProceduralLightningController: LightningController,
+    NiTransformInterpolator: TransformInterpolator,
+    NiFloatInterpolator: ValueInterpolator<f32>,
+    NiPoint3Interpolator: ValueInterpolator<Vec3>,
+    NiBoolInterpolator: ValueInterpolator<u8>,
+    NiBoolTimelineInterpolator: ValueInterpolator<u8>,
+    NiPathInterpolator: PathInterpolator,
+    NiBlendFloatInterpolator: BlendInterpolator<f32>,
+    NiBlendPoint3Interpolator: BlendInterpolator<Vec3>,
+    NiBlendBoolInterpolator: BlendInterpolator<u8>,
+    NiTransformData: TransformKeys,
+    NiFloatData: Keys<f32>,
+    NiPosData: Keys<Vec3>,
+    NiBoolData: Keys<u8>,
+    // Particles.
+    NiParticleSystem: ParticleSystem,
+    NiPSysData: ParticleData,
+    NiPSysUpdateCtlr: Controller,
+    NiPSysEmitterCtlr: EmitterController,
+    BSPSysMultiTargetEmitterCtlr: MultiEmitterController,
+    NiPSysModifierActiveCtlr: ModifierController,
+    NiPSysEmitterSpeedCtlr: ModifierController,
+    NiPSysEmitterDeclinationCtlr: ModifierController,
+    NiPSysEmitterDeclinationVarCtlr: ModifierController,
+    NiPSysEmitterPlanarAngleCtlr: ModifierController,
+    NiPSysEmitterInitialRadiusCtlr: ModifierController,
+    NiPSysEmitterLifeSpanCtlr: ModifierController,
+    NiPSysGravityStrengthCtlr: ModifierController,
+    NiPSysInitialRotSpeedCtlr: ModifierController,
+    NiPSysInitialRotSpeedVarCtlr: ModifierController,
+    NiPSysBoxEmitter: BoxEmitter,
+    NiPSysSphereEmitter: SphereEmitter,
+    NiPSysCylinderEmitter: CylinderEmitter,
+    NiPSysMeshEmitter: MeshEmitter,
+    NiPSysPositionModifier: Modifier,
+    NiPSysAgeDeathModifier: AgeModifier,
+    NiPSysSpawnModifier: SpawnModifier,
+    NiPSysBoundUpdateModifier: BoundUpdateModifier,
+    NiPSysDragModifier: DragModifier,
+    NiPSysGravityModifier: GravityModifier,
+    NiPSysRotationModifier: RotationModifier,
+    NiPSysBombModifier: BombModifier,
+    NiPSysColliderManager: CollisionModifier,
+    NiPSysPlanarCollider: PlanarCollider,
+    NiPSysSphericalCollider: SphericalCollider,
+    BSPSysLODModifier: DistanceModifier,
+    BSPSysSimpleColorModifier: ColorModifier,
+    BSPSysScaleModifier: ScaleModifier,
+    BSPSysSubTexModifier: FrameModifier,
+    BSPSysInheritVelocityModifier: InheritVelocityModifier,
+    BSPSysRecycleBoundModifier: RecycleModifier,
+    BSWindModifier: StrengthModifier,
+    BSParentVelocityModifier: StrengthModifier,
+}
+
+impl<'a> Input<'a> {
+    pub(super) fn new(data: &'a [u8], names: &'a [Name], blocks: usize) -> Self {
+        Self { reader: Reader::new(data), names, blocks }
+    }
+
+    pub(super) fn read<T: Read>(&mut self) -> Result<T> {
+        T::read(self)
+    }
+
+    /// Reads the last thing in the input.
+    pub(super) fn read_last<T: Read>(mut self) -> Result<T> {
+        let last = self.read()?;
+        self.finish()?;
+        Ok(last)
+    }
+
+    /// Reads `count` things.
+    pub(super) fn list<T: Read>(&mut self, count: impl Into<u64>) -> Result<Vec<T>> {
+        let mut list = Vec::new();
+        for _ in 0..count.into() {
+            list.push(self.read()?);
+        }
+        Ok(list)
+    }
+
+    /// Reads a list with its length in 16 bits in front. Usually it has 32.
+    pub(super) fn short_list<T: Read>(&mut self) -> Result<Vec<T>> {
+        let count: u16 = self.read()?;
+        self.list(count)
+    }
+
+    pub(super) fn bytes(&mut self, count: usize) -> Result<&'a [u8]> {
+        self.reader.bytes(count)
+    }
+
+    pub(super) fn invalid(&self, problem: impl Into<String>) -> crate::Error {
+        self.reader.invalid(problem)
+    }
+
+    pub(super) fn finish(self) -> Result<()> {
+        self.reader.finish()
+    }
+}
+
+macro_rules! numbers {
+    ($($type:ty)*) => {$(
+        impl Read for $type {
+            fn read(input: &mut Input) -> Result<Self> {
+                Number::read(&mut input.reader)
+            }
+        }
+    )*};
+}
+numbers!(u8 u16 u32 u64 i32 f32);
+
+impl Read for bool {
+    fn read(input: &mut Input) -> Result<Self> {
+        Ok(input.read::<u8>()? != 0)
+    }
+}
+
+impl<T: Read, const N: usize> Read for [T; N] {
+    fn read(input: &mut Input) -> Result<Self> {
+        let list = input.list(N as u64)?;
+        list.try_into().map_err(|_| input.invalid("a list of the wrong length"))
+    }
+}
+
+impl<T: Read> Read for Vec<T> {
+    fn read(input: &mut Input) -> Result<Self> {
+        let count: u32 = input.read()?;
+        input.list(count)
+    }
+}
+
+impl Read for Link {
+    fn read(input: &mut Input) -> Result<Self> {
+        let index: i32 = input.read()?;
+        match usize::try_from(index) {
+            Ok(index) if index >= input.blocks => Err(input.invalid(format!("there is no block {index}"))),
+            index => Ok(Self(index.ok())),
+        }
+    }
+}
+
+impl Read for Name {
+    fn read(input: &mut Input) -> Result<Self> {
+        let index: i32 = input.read()?;
+        let Ok(index) = usize::try_from(index) else { return Ok(Self::new("")) };
+        input.names.get(index).copied().ok_or_else(|| input.invalid(format!("there is no name {index}")))
+    }
+}
+
+impl Read for Text {
+    fn read(input: &mut Input) -> Result<Self> {
+        let length: u32 = input.read()?;
+        Ok(Self(text(input.bytes(length as usize)?).into()))
+    }
+}
+
+impl Read for Vec2 {
+    fn read(input: &mut Input) -> Result<Self> {
+        input.read().map(Self::from_array)
+    }
+}
+
+impl Read for Vec3 {
+    fn read(input: &mut Input) -> Result<Self> {
+        input.read().map(Self::from_array)
+    }
+}
+
+impl Read for Vec4 {
+    fn read(input: &mut Input) -> Result<Self> {
+        input.read().map(Self::from_array)
+    }
+}
+
+impl Read for Quat {
+    fn read(input: &mut Input) -> Result<Self> {
+        let [w, x, y, z] = input.read()?;
+        Ok(Self::from_xyzw(x, y, z, w))
+    }
+}
+
+impl Read for Mat3 {
+    fn read(input: &mut Input) -> Result<Self> {
+        // A file has them row after row.
+        Ok(Self::from_cols_array(&input.read()?).transpose())
+    }
+}

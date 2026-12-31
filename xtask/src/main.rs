@@ -26,6 +26,7 @@ usage: cargo xtask <command>
   ledger [--add-missing]            check the ledger and print progress
   mark <status> <rust_path or note> <address>...
                                     record in the ledger what became of functions
+  mark -                            the same for many: lines with tabs between the three
   tidy                              find leftovers of decompilation in shipped crates";
 
 fn main() -> Result<()> {
@@ -48,7 +49,10 @@ fn run(out: &mut impl Write) -> Result<()> {
         ["oracle", ref sources @ ..] => oracle::run(sources),
         ["ledger"] => ledger::check(out),
         ["ledger", "--add-missing"] => ledger::add_missing(),
-        ["mark", status, text, ref addresses @ ..] => ledger::mark(status, text, addresses),
+        ["mark", "-"] => ledger::mark(&io::read_to_string(io::stdin())?),
+        ["mark", status, text, ref addresses @ ..] => {
+            ledger::mark(&format!("{status}\t{text}\t{}", addresses.join(" ")))
+        }
         ["tidy"] => tidy::run(),
         _ => bail!("{USAGE}"),
     }

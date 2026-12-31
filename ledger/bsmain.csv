@@ -896,8 +896,8 @@ address,status,rust_path,note
 0x141caa490,dropped,,nothing in the executable refers to it
 0x141caa510,todo,,
 0x141caa600,dropped,,nothing in the executable refers to it
-0x141caa670,todo,,
-0x141caa6a0,todo,,
+0x141caa670,ported,f4_formats::nif::object::MultiBound,
+0x141caa6a0,ported,f4_formats::nif::Nif::get,
 0x141caa700,todo,,
 0x141caa750,todo,,
 0x141caa790,todo,,
@@ -950,8 +950,8 @@ address,status,rust_path,note
 0x141cab910,dropped,,nothing in the executable refers to it
 0x141cab970,todo,,
 0x141caba20,todo,,
-0x141caba70,todo,,
-0x141cabab0,todo,,
+0x141caba70,ported,f4_formats::nif::object::AlignedBox,
+0x141cabab0,ported,f4_formats::nif::Nif::get,
 0x141cabac0,todo,,
 0x141cabae0,todo,,
 0x141cabb20,todo,,
@@ -973,8 +973,8 @@ address,status,rust_path,note
 0x141cac980,dropped,,nothing in the executable refers to it
 0x141cac9c0,todo,,
 0x141caca50,todo,,
-0x141cacaf0,todo,,
-0x141cacb30,todo,,
+0x141cacaf0,ported,f4_formats::nif::object::OrientedBox,
+0x141cacb30,ported,f4_formats::nif::Nif::get,
 0x141cacb40,todo,,
 0x141cacb60,todo,,
 0x141cacba0,todo,,
@@ -992,8 +992,8 @@ address,status,rust_path,note
 0x141cadbd0,todo,,
 0x141cadd00,todo,,
 0x141cadd10,dropped,,nothing in the executable refers to it
-0x141cadd20,todo,,
-0x141cadd30,todo,,
+0x141cadd20,ported,f4_formats::nif::object::IntegerData,
+0x141cadd30,ported,f4_formats::nif::Nif::get,
 0x141cadd40,todo,,
 0x141cadd60,todo,,
 0x141cadd70,todo,,
@@ -1010,7 +1010,7 @@ address,status,rust_path,note
 0x141cadff0,todo,,
 0x141cae0b0,todo,,
 0x141cae130,todo,,
-0x141cae1b0,todo,,
+0x141cae1b0,ported,f4_formats::nif::Nif::get,
 0x141cae1c0,todo,,
 0x141cae1e0,todo,,
 0x141cae260,todo,,
@@ -1029,7 +1029,7 @@ address,status,rust_path,note
 0x141cae8c0,dropped,,nothing in the executable refers to it
 0x141cae940,dropped,,nothing in the executable refers to it
 0x141cae960,dropped,,nothing in the executable refers to it
-0x141cae980,dropped,,nothing in the executable refers to it
+0x141cae980,ported,f4_formats::nif::object::ValueNode,
 0x141cae9b0,dropped,,nothing in the executable refers to it
 0x141cae9f0,dropped,,nothing in the executable refers to it
 0x141caea40,todo,,
@@ -1298,8 +1298,8 @@ address,status,rust_path,note
 0x141cbb820,todo,,
 0x141cbb870,todo,,
 0x141cbb910,dropped,,nothing in the executable refers to it
-0x141cbb940,todo,,
-0x141cbb990,todo,,
+0x141cbb940,ported,f4_formats::nif::particles::StrengthModifier,
+0x141cbb990,ported,f4_formats::nif::Nif::get,
 0x141cbb9a0,todo,,
 0x141cbb9b0,todo,,
 0x141cbba00,todo,,
@@ -1431,8 +1431,8 @@ address,status,rust_path,note
 0x141cc0320,dropped,,nothing in the executable refers to it
 0x141cc0330,dropped,,nothing in the executable refers to it
 0x141cc0340,todo,,
-0x141cc03e0,todo,,
-0x141cc03f0,todo,,
+0x141cc03e0,ported,f4_formats::nif::object::RangeNode,
+0x141cc03f0,ported,f4_formats::nif::Nif::get,
 0x141cc0400,todo,,
 0x141cc0420,todo,,
 0x141cc0430,todo,,
@@ -1453,8 +1453,8 @@ address,status,rust_path,note
 0x141cc0730,todo,,
 0x141cc0790,todo,,
 0x141cc07a0,todo,,
-0x141cc0840,todo,,
-0x141cc0850,todo,,
+0x141cc0840,ported,f4_formats::nif::object::RangeNode,
+0x141cc0850,ported,f4_formats::nif::Nif::get,
 0x141cc0860,todo,,
 0x141cc0880,todo,,
 0x141cc0890,todo,,
@@ -1529,8 +1529,8 @@ address,status,rust_path,note
 0x141cc2930,todo,,
 0x141cc2a00,dropped,,nothing in the executable refers to it
 0x141cc2a50,todo,,
-0x141cc2bb0,todo,,
-0x141cc2bc0,todo,,
+0x141cc2bb0,ported,f4_formats::nif::object::MultiBound,
+0x141cc2bc0,ported,f4_formats::nif::Nif::get,
 0x141cc2bd0,todo,,
 0x141cc2bf0,todo,,
 0x141cc2c00,todo,,
@@ -1622,8 +1622,8 @@ address,status,rust_path,note
 0x141cc67d0,dropped,,nothing in the executable refers to it
 0x141cc6850,todo,,
 0x141cc6860,todo,,
-0x141cc6980,todo,,
-0x141cc6af0,todo,,
+0x141cc6980,ported,f4_formats::nif::object::FurnitureMarkers,
+0x141cc6af0,ported,f4_formats::nif::Nif::get,
 0x141cc6b00,todo,,
 0x141cc6b10,todo,,
 0x141cc6be0,todo,,
@@ -1715,8 +1715,8 @@ address,status,rust_path,note
 0x141ccb530,dropped,,nothing in the executable refers to it
 0x141ccb550,todo,,
 0x141ccb560,dropped,,nothing in the executable refers to it
-0x141ccb570,todo,,
-0x141ccb5c0,todo,,
+0x141ccb570,ported,f4_formats::nif::object::BehaviorGraph,
+0x141ccb5c0,ported,f4_formats::nif::Nif::get,
 0x141ccb5d0,todo,,
 0x141ccb620,todo,,
 0x141ccb670,todo,,
@@ -1921,8 +1921,8 @@ address,status,rust_path,note
 0x141cd4b60,todo,,
 0x141cd4b70,todo,,
 0x141cd4c90,dropped,,nothing in the executable refers to it
-0x141cd4cf0,todo,,
-0x141cd4dc0,todo,,
+0x141cd4cf0,ported,f4_formats::nif::shape::SegmentedTriShape,
+0x141cd4dc0,ported,f4_formats::nif::Nif::get,
 0x141cd4df0,todo,,
 0x141cd4e00,todo,,
 0x141cd4e40,todo,,
@@ -2004,8 +2004,8 @@ address,status,rust_path,note
 0x141cd7600,dropped,,nothing in the executable refers to it
 0x141cd76e0,todo,,
 0x141cd76f0,dropped,,nothing in the executable refers to it
-0x141cd7740,todo,,
-0x141cd7780,todo,,
+0x141cd7740,ported,f4_formats::nif::object::Bounds,
+0x141cd7780,ported,f4_formats::nif::Nif::get,
 0x141cd7790,todo,,
 0x141cd77b0,todo,,
 0x141cd77f0,todo,,
@@ -2045,8 +2045,8 @@ address,status,rust_path,note
 0x141cd8420,dropped,,nothing in the executable refers to it
 0x141cd8430,todo,,
 0x141cd84e0,todo,,
-0x141cd8560,todo,,
-0x141cd85c0,todo,,
+0x141cd8560,ported,f4_formats::nif::object::BoundedNode,
+0x141cd85c0,ported,f4_formats::nif::Nif::get,
 0x141cd8620,todo,,
 0x141cd8670,todo,,
 0x141cd86d0,todo,,
@@ -2282,7 +2282,7 @@ address,status,rust_path,note
 0x141ce50f0,todo,,
 0x141ce51e0,dropped,,nothing in the executable refers to it
 0x141ce5220,todo,,
-0x141ce52a0,todo,,
+0x141ce52a0,ported,f4_formats::nif::Nif::get,
 0x141ce52b0,todo,,
 0x141ce52d0,todo,,
 0x141ce5340,todo,,
@@ -2538,8 +2538,8 @@ address,status,rust_path,note
 0x141cf50a0,dropped,,nothing in the executable refers to it
 0x141cf5110,todo,,
 0x141cf51d0,todo,,
-0x141cf52d0,todo,,
-0x141cf5340,todo,,
+0x141cf52d0,ported,f4_formats::nif::animation::LightningController,
+0x141cf5340,ported,f4_formats::nif::Nif::get,
 0x141cf53e0,todo,,
 0x141cf5480,todo,,
 0x141cf5510,todo,,
@@ -2633,8 +2633,8 @@ address,status,rust_path,note
 0x141cf8c60,dropped,,nothing in the executable refers to it
 0x141cf8cc0,todo,,
 0x141cf8cd0,dropped,,nothing in the executable refers to it
-0x141cf8d50,todo,,
-0x141cf8e40,todo,,
+0x141cf8d50,ported,f4_formats::nif::object::BoneLevels,
+0x141cf8e40,ported,f4_formats::nif::Nif::get,
 0x141cf8e50,todo,,
 0x141cf8ed0,todo,,
 0x141cf8f80,todo,,
@@ -2675,8 +2675,8 @@ address,status,rust_path,note
 0x141cf9c60,dropped,,nothing in the executable refers to it
 0x141cf9cb0,todo,,
 0x141cf9d80,dropped,,nothing in the executable refers to it
-0x141cf9dc0,todo,,
-0x141cf9e20,todo,,
+0x141cf9dc0,ported,f4_formats::nif::object::MasterParticleSystem,
+0x141cf9e20,ported,f4_formats::nif::Nif::get,
 0x141cf9ea0,todo,,
 0x141cf9f20,todo,,
 0x141cf9fd0,todo,,
@@ -2741,8 +2741,8 @@ address,status,rust_path,note
 0x141cfbdc0,todo,,
 0x141cfbeb0,todo,,
 0x141cfbf40,dropped,,nothing in the executable refers to it
-0x141cfbf70,todo,,
-0x141cfbfc0,todo,,
+0x141cfbf70,ported,f4_formats::nif::particles::StrengthModifier,
+0x141cfbfc0,ported,f4_formats::nif::Nif::get,
 0x141cfbfd0,todo,,
 0x141cfbfe0,todo,,
 0x141cfc030,todo,,
@@ -2834,8 +2834,8 @@ address,status,rust_path,note
 0x141cfda10,todo,,
 0x141cfda20,todo,,
 0x141cfdb20,dropped,,nothing in the executable refers to it
-0x141cfdb70,todo,,
-0x141cfdc80,todo,,
+0x141cfdb70,ported,f4_formats::nif::particles::FrameModifier,
+0x141cfdc80,ported,f4_formats::nif::Nif::get,
 0x141cfdc90,todo,,
 0x141cfdca0,todo,,
 0x141cfddb0,todo,,
@@ -2848,8 +2848,8 @@ address,status,rust_path,note
 0x141cfe180,todo,,
 0x141cfe190,todo,,
 0x141cfe280,todo,,
-0x141cfe2e0,todo,,
-0x141cfe380,todo,,
+0x141cfe2e0,ported,f4_formats::nif::particles::ScaleModifier,
+0x141cfe380,ported,f4_formats::nif::Nif::get,
 0x141cfe390,todo,,
 0x141cfe3a0,todo,,
 0x141cfe3e0,todo,,
@@ -2866,8 +2866,8 @@ address,status,rust_path,note
 0x141cfe830,dropped,,nothing in the executable refers to it
 0x141cfe850,todo,,
 0x141cfe910,todo,,
-0x141cfe9e0,todo,,
-0x141cfead0,todo,,
+0x141cfe9e0,ported,f4_formats::nif::animation::LagController,
+0x141cfead0,ported,f4_formats::nif::Nif::get,
 0x141cfeb00,todo,,
 0x141cfeb10,todo,,
 0x141cfeba0,todo,,

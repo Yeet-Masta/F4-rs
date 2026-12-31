@@ -91,6 +91,15 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
   `sResourceIndexFileList`, `sResourceArchive2List`, then those of each plugin. After that, loose files of the folders in `sResourceDataDirsFinal` register, or with `bInvalidateOlderFiles` those of
   `sResourcePrefixList`. What is in no archive is looked for as a loose file. That a later registration replaces an earlier one is still to be tested.
 - **The owner's files** are found through `private/data` (a link will do) or `F4_DATA`. Tests only read them. `ba2` is a second opinion in the tests and never part of a shipped crate.
+- **Files are read with `f4_formats::reader::Reader`**, not `binrw` as HANDOFF.md suggests. It lends bytes without copying them and reports bytes that nothing read, which is how the tests find
+  a wrong layout.
+- **Text in files is UTF-8 if it is valid UTF-8, and Windows-1252 otherwise.** The original keeps the bytes and leaves it to the font.
+- **`Fallout4.esm` says it has 80,196 more records than it has.** The number is only for the editor.
+- **Meshes** (`f4_formats::nif`): `Block` has the class names of the files, and classes that store the same share a type. Two of the owner's files are of newer versions; the original refuses them too.
+  Classes that the original could read but no file of the game has are not there yet, and their rows stay `todo`. So do the functions that save meshes: the original uses them for one console
+  command and to copy animation keys in memory.
+- **Bulk rule: 144 functions that turn link numbers into pointers (`…LinkObject`) of these classes are `ported` as `Nif::get`.** Of 60 random ones none did anything else.
+- **Bulk rule: 233 functions of `bscore`'s memory heaps are `dropped`, and 70 of its locks, arrays and threads are `crate std`.** Of the heaps, 60 random ones were read.
 
 ## Corrections to HANDOFF.md
 

@@ -209,7 +209,7 @@ address,status,rust_path,note
 0x1407b2290,dropped,,nothing in the executable refers to it
 0x1407b22b0,dropped,,nothing in the executable refers to it
 0x1407b22d0,dropped,,nothing in the executable refers to it
-0x1407b22f0,dropped,,nothing in the executable refers to it
+0x1407b22f0,ported,f4_formats::nif::shape::TriShape,
 0x1407b2310,todo,,
 0x1407b2400,todo,,
 0x1407b2540,todo,,

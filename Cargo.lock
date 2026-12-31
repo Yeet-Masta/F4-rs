@@ -291,6 +291,7 @@ dependencies = [
  "encoding_rs",
  "f4-core",
  "flate2",
+ "glam",
  "thiserror 2.0.27",
 ]
 

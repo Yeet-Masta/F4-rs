@@ -1,7 +1,7 @@
 //! `cargo xtask ledger`: what became of each C++ function.
 
 use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
+    collections::{BTreeMap, HashMap},
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
@@ -116,33 +116,45 @@ pub fn add_missing() -> Result<()> {
     Ok(())
 }
 
-/// Records what became of the functions at `addresses`. `text` is the `rust_path` of what is ported or
-/// generated, and otherwise the note.
-pub fn mark(status: &str, text: &str, addresses: &[&str]) -> Result<()> {
-    let status: Status =
-        Status::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(status))?;
-    let (rust_path, note) = match status {
-        Status::Ported | Status::Generated => (text.to_owned(), String::new()),
-        _ => (String::new(), text.to_owned()),
-    };
+/// Records what became of functions. Each line of `marks` has a status, a text and addresses, with tabs
+/// between the three. The text is the `rust_path` of what is ported or generated, and otherwise the note.
+pub fn mark(marks: &str) -> Result<()> {
     let functions = functions()?;
     let mut paths = RustPaths::default();
-    let mut by_file: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    for address in addresses {
-        let file = functions.get(*address).with_context(|| format!("{address} is not a function of the source"))?;
-        by_file.entry(file).or_default().insert(address);
-        let row = Row { address: (*address).to_owned(), status, rust_path: rust_path.clone(), note: note.clone() };
-        check_row(&row, &functions, &mut paths)?;
-    }
-    let mut ledger = read()?;
-    for (file, addresses) in by_file {
-        let rows = ledger.get_mut(file).with_context(|| format!("there is no ledger/{file}.csv"))?;
-        for row in rows.iter_mut().filter(|row| addresses.contains(row.address.as_str())) {
-            (row.status, row.rust_path, row.note) = (status, rust_path.clone(), note.clone());
+    let mut new = BTreeMap::new();
+    for line in marks.lines().filter(|line| !line.is_empty()) {
+        let [status, text, addresses] = line.splitn(3, '\t').collect::<Vec<_>>()[..] else {
+            bail!("not three columns: {line}")
+        };
+        let status = Status::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(status))?;
+        let (rust_path, note) = match status {
+            Status::Ported | Status::Generated => (text, ""),
+            _ => ("", text),
+        };
+        for address in addresses.split_whitespace() {
+            let row =
+                Row { address: address.to_owned(), status, rust_path: rust_path.to_owned(), note: note.to_owned() };
+            check_row(&row, &functions, &mut paths)?;
+            new.insert(address, row);
         }
-        write(file, rows)?;
     }
-    println!("marked {} functions as {status}", addresses.len());
+    let count = new.len();
+    for (file, mut rows) in read()? {
+        let mut changed = false;
+        for row in &mut rows {
+            if let Some(new) = new.remove(row.address.as_str()) {
+                *row = new;
+                changed = true;
+            }
+        }
+        if changed {
+            write(&file, &rows)?;
+        }
+    }
+    if let Some(address) = new.keys().next() {
+        bail!("{address} is not in the ledger");
+    }
+    println!("marked {count} functions");
     Ok(())
 }
 
@@ -297,6 +309,13 @@ fn collect(prefix: &str, items: &[Item], names: &mut Vec<String>) {
                         _ => continue,
                     };
                     names.push(format!("{prefix}{}::{member}", of.ident));
+                }
+                continue;
+            }
+            // Some macros take ordinary items and add to them.
+            Item::Macro(item) => {
+                if let Ok(inner) = item.mac.parse_body::<syn::File>() {
+                    collect(prefix, &inner.items, names);
                 }
                 continue;
             }

@@ -3,13 +3,14 @@
 | Milestone | State |
 |---|---|
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
-| **M1** `f4-core` | In progress: checksum, random numbers, names, text, settings |
+| **M1** `f4-core` | Done but for what needs types of later milestones, see below |
+| **M2** `f4-formats` | In progress: archives, plugins, string tables, meshes |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M2: `f4-formats`**, archives first: `src/bsresource`.
+**M2: `f4-formats`**: scripts (`src/bsscript`, `CompiledScriptLoader`), textures and materials, `f4 inspect`, then the other files in the archives.
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
@@ -42,10 +43,19 @@ Still `todo` from M1's folders, because they need types of later milestones:
 
 Each of these tests failed for at least one planted error, the formulas for 70 of 71. The one that passed (`>=` for `>` in `Barter::price`) only matters when both results are the same price.
 
+### M2
+
+Tests read every such file of the owner's game, and nothing in them is left unread.
+
+- `archive`: 504,015 files in all archives unpack to their size. Hashes of paths are equal to the game's for 100,000 random paths, and `ba2` agrees on every 40th file.
+- `plugin` and `strings`: 7 plugins with about 2.19 million records, and 225 string tables in 11 languages.
+- `nif`: 235,115 meshes. Each block uses exactly its size, and links, triangles and bones refer to something that is there. The test caught 6 of 7 planted errors; the seventh changes only
+  what no file has, and a unit test covers it.
+
 ## Not tested
 
 - CI on GitHub. The same commands pass here with Clang 21.1.8.
-- The game's `Data` folder: nothing reads them yet.
+- What the numbers in a mesh mean: names of fields come from the original's code, and nothing draws them yet.
 - Functions that need `msvcr110.dll` for their maths: see DECISIONS.md, M1.
 
 ## Questions for the owner

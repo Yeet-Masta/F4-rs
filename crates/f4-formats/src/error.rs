@@ -32,6 +32,16 @@ pub enum Error {
         /// What is wrong.
         problem: String,
     },
+    /// A block of a mesh could not be read.
+    #[error("block {index}, {kind}: {error}")]
+    Block {
+        /// Which block.
+        index: usize,
+        /// Its type.
+        kind: Box<str>,
+        /// What went wrong in it.
+        error: Box<Self>,
+    },
 }
 
 /// The result of reading a file.
