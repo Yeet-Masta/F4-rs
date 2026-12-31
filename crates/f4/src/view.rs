@@ -3,15 +3,19 @@
 mod draw;
 mod library;
 mod load;
+mod scene;
 
 use std::{collections::HashMap, fs, io::Write, path::Path};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use f4_core::{
     maths::{Frustum, Transform},
     name::Name,
 };
-use f4_forms::form::{Form, FormId};
+use f4_forms::{
+    form::{Form, FormId},
+    placed::PlacedObject,
+};
 use f4_render::{
     View,
     light::{Lamp, Lights},
@@ -22,33 +26,55 @@ use glam::{Mat3, Vec3};
 use self::{
     draw::{Painter, Picture},
     load::Game,
+    scene::Scene,
 };
 
-/// Draws a room into a `.bmp` file. `from` has the place of the camera and then, in degrees, where it looks:
-/// clockwise from north, and down.
-pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from: Option<[f32; 5]>) -> Result<()> {
+/// Draws a cell into a `.bmp` file. `from` has the place of the camera and then, in degrees, where it looks: clockwise
+/// from north, and down.
+pub fn cell(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from: Option<[f32; 5]>) -> Result<()> {
     let game = Game::load(data)?;
     let id = game.forms.named(Name::new(cell)).or_else(|| u32::from_str_radix(cell, 16).ok().map(FormId));
     let cell = id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {cell}"))?;
-    let Some((sun, ambient)) = light::room(&cell.data, &game.forms) else { bail!("this cell is not a room") };
-    let fog = light::fog(&cell.data, &game.forms).context("this cell is not a room")?;
-    let space = image::space(&cell.data, &game.forms).context("the game has no usual look for pictures")?;
-    let things = cell::things(game.plugins(), cell.id)?;
+    let scene = if cell.data.is_room() { Scene::room(&game, cell)? } else { Scene::outside(&game, cell)? };
     let [x, y, z, heading, pitch] = match from {
         Some(from) => from,
         None => {
             /// How far the eyes of a person are above the ground, about.
             const EYES: Vec3 = Vec3::new(0.0, 0.0, 120.0);
-            let (place, angle) = cell::start(&things).context("the cell is empty")?;
+            let (place, angle) = scene.start.context("the cell is empty")?;
             let Vec3 { x, y, z } = place + EYES;
             [x, y, z, angle.z.to_degrees(), 0.0]
         }
     };
 
     let camera = camera(Vec3::new(x, y, z), heading.to_radians(), pitch.to_radians());
-
     let mut painter = Painter::new(&game.files, camera)?;
-    let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
+    let mut lights = Lights { sun: scene.sun, ambient: scene.ambient, lamps: Vec::new(), masks: Vec::new() };
+    let count = add_things(&game, &scene.things, &camera, &mut painter, &mut lights);
+    for land in &scene.lands {
+        for ground in &land.grounds {
+            painter.add_land(&game.forms, ground, &land.place);
+        }
+    }
+    let lamps = lights.lamps.len();
+    writeln!(out, "{count} things and {lamps} lamps, seen from {x:.0} {y:.0} {z:.0} {heading:.0} {pitch:.0}")?;
+    let space = scene.image_space;
+    let drawn = painter.draw(&lights, scene.fog, &image::finish(space), space.colors.as_deref())?;
+    for (problem, count) in painter.problems() {
+        writeln!(out, "  {count} x {problem}")?;
+    }
+    fs::write(picture, bitmap(&drawn))?;
+    Ok(())
+}
+
+/// Adds things with their lamps, and says how many of them there are to see.
+fn add_things(
+    game: &Game,
+    things: &[Form<PlacedObject>],
+    camera: &View,
+    painter: &mut Painter<'_>,
+    lights: &mut Lights,
+) -> usize {
     let others: HashMap<FormId, &Form<_>> = things.iter().map(|thing| (thing.id, thing)).collect();
     let mut count = 0;
     for thing in things.iter().filter(|thing| cell::is_there(thing, &others)) {
@@ -60,7 +86,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
         }
         if let Some(lamp) = thing.data.base.and_then(|base| game.forms.lights.get(base.id)) {
             let mesh = look.and_then(|look| painter.mesh(look.path));
-            let source = mesh.map_or(place, |mesh| mesh::lamp_place(&mesh).in_world(&place, &camera));
+            let source = mesh.map_or(place, |mesh| mesh::lamp_place(&mesh).in_world(&place, camera));
             let area = light::lamp_box(&thing.data, &game.forms, &others);
             let Some(found) = light::lamp(&lamp.data, &thing.data, thing.flags, &source, area) else { continue };
             let mask = lamp.data.gobo.as_deref().and_then(|name| painter.mask(name));
@@ -71,14 +97,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
             lights.lamps.push(Lamp { mask, ..found });
         }
     }
-    let lamps = lights.lamps.len();
-    writeln!(out, "{count} things and {lamps} lamps, seen from {x:.0} {y:.0} {z:.0} {heading:.0} {pitch:.0}")?;
-    let drawn = painter.draw(&lights, fog, &image::finish(space), space.colors.as_deref())?;
-    for (problem, count) in painter.problems() {
-        writeln!(out, "  {count} x {problem}")?;
-    }
-    fs::write(picture, bitmap(&drawn))?;
-    Ok(())
+    count
 }
 
 fn camera(place: Vec3, heading: f32, pitch: f32) -> View {

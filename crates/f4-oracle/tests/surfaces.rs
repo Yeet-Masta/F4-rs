@@ -49,6 +49,25 @@ fn material(look: &Look) -> Box<Memory> {
             material.set(0xc0, tint);
             material.set(MATERIAL_FEATURE, 5);
         }
+        Special::Land(grounds) => {
+            let numbers = |wet: Wetness| {
+                [
+                    wet.specular_scale,
+                    wet.specular_power,
+                    wet.specular_min,
+                    wet.environment_scale,
+                    wet.fresnel_power,
+                    wet.metalness,
+                ]
+            };
+            // The game has each number for all sorts of ground, and then the next one.
+            for (ground, wet) in grounds.into_iter().enumerate() {
+                for (place, number) in numbers(wet).into_iter().enumerate() {
+                    material.set(0xc4 + place * 12 + ground * 4, number);
+                }
+            }
+            material.set(0x10c, 3);
+        }
     }
     material
 }
@@ -106,6 +125,61 @@ fn original(
     constants
 }
 
+/// A look when it is wet, from the numbers in their order.
+fn wetness(
+    [specular_scale, specular_power, specular_min, environment_scale, fresnel_power, metalness]: [f32; 6],
+) -> Wetness {
+    Wetness { specular_scale, specular_power, specular_min, environment_scale, fresnel_power, metalness }
+}
+
+/// What the game makes of land with these sorts of ground.
+fn original_land(game: &mut Game, grounds: &[[f32; 6]; 4]) -> Look {
+    const FLAGS: [(u32, bool); 4] = [(14, true), (9, false), (46, false), (0, true)];
+    let [mut property, material] = [(); 2].map(|()| Memory::new());
+    let functions = [nothing as *const c_void; 0x40];
+    let mut textures = Memory::new();
+    textures.set(0, functions.as_ptr());
+    let own_light = Vec3::ZERO;
+    // SAFETY: the signatures of `InitINISettings`, the two constructors, `SetFlag` and `SetLandscapeTextureSet`. The
+    // blocks are larger than the objects.
+    unsafe {
+        game.replace(0x1427bc560, nothing as *const c_void);
+        game.function::<unsafe extern "win64" fn()>(0x14282a430)();
+        game.function::<unsafe extern "win64" fn(*const Memory)>(0x142829c20)(&raw const *material);
+        game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1427cc880)(&raw mut *property);
+        let set_flag: unsafe extern "win64" fn(*mut Memory, u32, bool) = game.function(0x1427bc3e0);
+        for (flag, is_on) in FLAGS {
+            set_flag(&raw mut *property, flag, is_on);
+        }
+        property.set(0x58, material.address());
+        let set_textures: unsafe extern "win64" fn(*mut Memory, u32, *mut Memory, *const Memory) =
+            game.function(0x1427ccf60);
+        for (place, &ground) in grounds.iter().enumerate() {
+            let mut data = Memory::new();
+            data.set(0x3c, ground);
+            set_textures(&raw mut *property, place as u32, &raw mut *textures, &raw const *data);
+        }
+    }
+    let of_ground =
+        |ground: usize| wetness([0, 1, 2, 3, 4, 5].map(|number| material.get(0xc4 + number * 12 + ground * 4)));
+    Look {
+        features: Features::from_bits_retain(property.get(0x30)),
+        uv_offset: material.get(0x0c),
+        uv_scale: material.get(0x1c),
+        alpha: property.get::<f32>(0x28) * material.get::<f32>(0x80),
+        blend: None,
+        alpha_threshold: 0,
+        emissive: own_light,
+        smoothness: material.get(0x88),
+        specular_scale: material.get(0x8c),
+        back_light_power: material.get(0xb4),
+        subsurface_rolloff: material.get(0xac),
+        wetness: wetness(material.get(0x94)),
+        special: Special::Land([0, 1, 2].map(of_ground)),
+        palette_scale: material.get(0xb8),
+    }
+}
+
 /// What the game makes of a material file for a mesh without features.
 fn original_look(game: &mut Game, contents: &[u8], look: Look, has_alpha: bool) -> Look {
     const LIGHTING: u32 = 8;
@@ -139,8 +213,8 @@ fn original_look(game: &mut Game, contents: &[u8], look: Look, has_alpha: bool) 
             Special::Environment(Environment { scale: material.get(0xd0), screen_space, wet_screen_space })
         }
         Special::Skin(_) => Special::Skin(material.get(0xc0)),
+        Special::Land(_) => unreachable!("no material file is for land"),
     };
-    let [scale, power, min, environment_scale, fresnel_power, metalness] = material.get(0x94);
     Look {
         features: Features::from_bits_retain(property.get(0x30)),
         uv_offset: material.get(0x0c),
@@ -151,14 +225,7 @@ fn original_look(game: &mut Game, contents: &[u8], look: Look, has_alpha: bool) 
         specular_scale: material.get(0x8c),
         back_light_power: material.get(0xb4),
         subsurface_rolloff: material.get(0xac),
-        wetness: Wetness {
-            specular_scale: scale,
-            specular_power: power,
-            specular_min: min,
-            environment_scale,
-            fresnel_power,
-            metalness,
-        },
+        wetness: wetness(material.get(0x94)),
         special,
         palette_scale: material.get(0xb8),
         ..look
@@ -196,11 +263,12 @@ prop_compose! {
 prop_compose! {
     fn look()(
         features: u64,
-        numbers in prop::array::uniform20(number()),
+        numbers in prop::array::uniform20(number()).boxed(),
         alpha in 0.0_f32..4.0,
         blends: bool,
         alpha_threshold in prop_oneof![Just(4_u8), any::<u8>()],
-        kind in 0..3,
+        grounds in prop::array::uniform3(prop::array::uniform6(number())).boxed(),
+        kind in 0..4,
         [screen_space, wet_screen_space] in any::<[bool; 2]>(),
     ) -> Look {
         let [smoothness, specular_scale, back_light_power, subsurface_rolloff, palette_scale, scale, ..] = numbers;
@@ -209,7 +277,8 @@ prop_compose! {
         let special = match kind {
             0 => Special::Nothing,
             1 => Special::Environment(Environment { scale, screen_space, wet_screen_space }),
-            _ => Special::Skin(Vec4::new(j, k, l, m)),
+            2 => Special::Skin(Vec4::new(j, k, l, m)),
+            _ => Special::Land(grounds.map(wetness)),
         };
         features.set(Features::ENVIRONMENT, matches!(special, Special::Environment(_)));
         Look {
@@ -224,14 +293,7 @@ prop_compose! {
             specular_scale,
             back_light_power,
             subsurface_rolloff,
-            wetness: Wetness {
-                specular_scale: d,
-                specular_power: e,
-                specular_min: f,
-                environment_scale: g,
-                fresnel_power: h,
-                metalness: i,
-            },
+            wetness: wetness([d, e, f, g, h, i]),
             special,
             palette_scale,
         }
@@ -274,9 +336,25 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
+    fn land_looks_the_same(grounds in prop::array::uniform4(prop::array::uniform6(prop_oneof![Just(-1.0_f32), number()]))) {
+        let ours = Look::land(grounds.map(wetness));
+        let original = original_land(&mut game(), &grounds);
+        prop_assert_eq!(format!("{ours:?}"), format!("{original:?}"));
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
     fn constants_match(
-        shader in shader(), technique in technique(), look in look(), places in prop::array::uniform2(place()), world_is_wet in any::<bool>(),
+        shader in shader(), mut technique in technique(), look in look(), places in prop::array::uniform2(place()), world_is_wet in any::<bool>(),
     ) {
+        let is_land = matches!(look.special, Special::Land(_));
+        technique.set(Technique::LANDSCAPE, is_land);
+        // Land never fades.
+        technique.set(Technique::MASK, technique.contains(Technique::MASK) && !is_land);
+        // The game sets the numbers of the other sorts of ground only for shaders that have those of the lowest, as all
+        // of its own do: see the test `drawing`.
+        const LOWEST_GROUND: usize = 8;
+        prop_assume!(!is_land || shader.constants[LOWEST_GROUND] != 0xff);
         let [vertex, pixel] = original(&game(), &shader, technique, &look, world_is_wet, &places);
         let ours = [vertex_geometry(&shader, &places[0], &places[1]), pixel_geometry(&shader, technique, &look, world_is_wet)];
         for (ours, original) in ours.iter().zip([vertex, pixel]) {

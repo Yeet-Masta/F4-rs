@@ -186,6 +186,8 @@ impl Default for WorldMap {
 impl World {
     /// The flag of a world that is all loaded at once.
     pub const IS_SMALL: u8 = 1 << 0;
+    /// The flag of a world whose land is never shown.
+    pub const HAS_NO_LAND: u8 = 1 << 4;
 
     /// Whether it takes something from its parent.
     pub fn uses_parent(&self, what: FromParent) -> bool {

@@ -9,6 +9,7 @@ use f4_formats::{
 };
 use f4_forms::{
     form::{Form, FormId, FormType},
+    land::Land,
     load_order::Plugin,
     placed::PlacedObject,
     record::Origin,
@@ -22,47 +23,66 @@ pub fn things<'a>(
     plugins: impl IntoIterator<Item = (&'a Plugin, &'a [u8])>,
     cell: FormId,
 ) -> Result<Vec<Form<PlacedObject>>> {
-    let mut things = Things { cell, found: Vec::new(), places: HashMap::new() };
+    let mut things = Things::default();
     for (plugin, data) in plugins {
-        things.read(plugin::read(data)?.1, plugin)?;
+        each_record(plugin::read(data)?.1, plugin, cell, &mut |record| {
+            if record.tag == PlacedObject::TAG { things.add(record, plugin) } else { Ok(()) }
+        })?;
     }
     Ok(things.found)
 }
 
-struct Things {
+/// Reads the land of a cell outside from plugins with their contents, in their order.
+pub fn land<'a>(plugins: impl IntoIterator<Item = (&'a Plugin, &'a [u8])>, cell: FormId) -> Result<Option<Form<Land>>> {
+    let mut land = None;
+    for (plugin, data) in plugins {
+        each_record(plugin::read(data)?.1, plugin, cell, &mut |record| {
+            if record.tag == Land::TAG {
+                land = Some(Form::read(record, Origin { plugin, texts: None }, land.as_ref())?.0);
+            }
+            Ok(())
+        })?;
+    }
+    Ok(land)
+}
+
+/// Gives all records of a cell in a plugin to `use_record`.
+fn each_record(
+    items: Items<'_>,
+    plugin: &Plugin,
     cell: FormId,
+    use_record: &mut impl FnMut(&Record<'_>) -> Result<()>,
+) -> Result<()> {
+    for item in items {
+        match item? {
+            Item::Group(group) => {
+                let may_have_it = match group.kind {
+                    GroupKind::Type(tag) => matches!(&tag.0, b"CELL" | b"WRLD"),
+                    GroupKind::Topic(_) | GroupKind::Quest(_) => false,
+                    GroupKind::Cell(id) | GroupKind::CellPersistent(id) | GroupKind::CellTemporary(id) => {
+                        plugin.form_id(id) == cell
+                    }
+                    _ => true,
+                };
+                if may_have_it {
+                    each_record(group.items, plugin, cell, use_record)?;
+                }
+            }
+            Item::Record(record) if record.flags & Record::IGNORED == 0 => use_record(&record)?,
+            Item::Record(_) => {}
+        }
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct Things {
     found: Vec<Form<PlacedObject>>,
     /// Where which thing is in `found`.
     places: HashMap<FormId, usize>,
 }
 
 impl Things {
-    fn read(&mut self, items: Items<'_>, plugin: &Plugin) -> Result<()> {
-        for item in items {
-            match item? {
-                Item::Group(group) => {
-                    let may_have_it = match group.kind {
-                        GroupKind::Type(tag) => matches!(&tag.0, b"CELL" | b"WRLD"),
-                        GroupKind::Topic(_) | GroupKind::Quest(_) => false,
-                        GroupKind::Cell(id) | GroupKind::CellPersistent(id) | GroupKind::CellTemporary(id) => {
-                            plugin.form_id(id) == self.cell
-                        }
-                        _ => true,
-                    };
-                    if may_have_it {
-                        self.read(group.items, plugin)?;
-                    }
-                }
-                Item::Record(record) => {
-                    if record.tag == PlacedObject::TAG && record.flags & Record::IGNORED == 0 {
-                        self.add(&record, plugin)?;
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-
     fn add(&mut self, record: &Record<'_>, plugin: &Plugin) -> Result<()> {
         let place = self.places.get(&plugin.form_id(record.id)).copied();
         let origin = Origin { plugin, texts: None };

@@ -187,6 +187,12 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Shadows have the values of a game without settings files** (`shadow_pass`, `Lamp::shader`): images with 2,048 pixels on each side, lamps with shadows up to 3,000 units away, and the smoothest edges. Settings can change them once there is a window.
 - **Cones that never fade are off** (`Lamp::is_near`), as in the game: its `BSShadowFrustumLight::UpdateCamerasI` takes them for ones that are too far away. This looks like a mistake there, as those that shine around do the opposite.
 - **A `Look` is what shaders need to know of a material**, not all that the material file has. The game's class for each kind of material became an enum, `Special`.
+- **`half` makes numbers with 16 bits** (`f4_scene::land`): MIT or Apache-2.0, kept up to date, and `naga` has it anyway. Rust's own `f16` is not finished.
+- **Land has its own kind of look**, `Special::Land`, and its own slots for textures. Whoever draws it adds the features that follow from its corners (`Features::fit_to`), as the game does while it draws.
+- **Land has no mix with what is far away**: the game uses other shaders for that (`DISTANT_LAND_BLEND`) if the world has textures for land far away. They come with distant land.
+- **The size of ground is fixed**: the game has a setting for it (`fLandTextureTilingMult`), which nobody needs to change.
+- **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes with the window. `f4 view` shows noon in the first weather of the climate.
+- **The sun is all there in the moment in which it starts to appear** (`Sky::visible_sun`), as in the game, whose comparisons leave out this moment.
 
 ## Corrections to HANDOFF.md
 

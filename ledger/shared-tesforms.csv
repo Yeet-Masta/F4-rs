@@ -6355,12 +6355,12 @@ address,status,rust_path,note
 0x1403a5f70,dropped,,nothing in the executable refers to it
 0x1403a5f80,dropped,,nothing in the executable refers to it
 0x1403a5fd0,todo,,
-0x1403a60e0,todo,,
+0x1403a60e0,ported,f4_scene::land::corners,
 0x1403a61a0,dropped,,nothing in the executable refers to it
 0x1403a61c0,todo,,
 0x1403a61f0,ported,f4_forms::land::Land,
 0x1403a63a0,todo,,
-0x1403a67a0,todo,,
+0x1403a67a0,ported,f4_scene::land::mix,
 0x1403a6a60,todo,,
 0x1403a6d30,todo,,
 0x1403a6d40,todo,,
@@ -6370,7 +6370,7 @@ address,status,rust_path,note
 0x1403a7000,dropped,,nothing in the executable refers to it
 0x1403a7060,dropped,,nothing in the executable refers to it
 0x1403a70e0,todo,,
-0x1403a7190,todo,,
+0x1403a7190,ported,f4_scene::land::Ground::triangles,
 0x1403a7850,todo,,
 0x1403a7ad0,todo,,
 0x1403a7be0,todo,,
@@ -6381,8 +6381,8 @@ address,status,rust_path,note
 0x1403a8010,todo,,
 0x1403a8020,todo,,
 0x1403a8030,todo,,
-0x1403a8040,todo,,
-0x1403a9110,todo,,
+0x1403a8040,ported,f4_scene::land::corners,
+0x1403a9110,ported,f4_scene::land::mix,
 0x1403a9200,todo,,
 0x1403a9250,ported,f4_forms::land::Heights,
 0x1403a93a0,todo,,
@@ -6672,7 +6672,7 @@ address,status,rust_path,note
 0x1403b5780,todo,,
 0x1403b57a0,dropped,,nothing in the executable refers to it
 0x1403b57c0,dropped,,nothing in the executable refers to it
-0x1403b5840,todo,,
+0x1403b5840,ported,f4::view::scene::land_of,
 0x1403b58e0,todo,,
 0x1403b5990,todo,,
 0x1403b5b00,todo,,
@@ -11334,7 +11334,7 @@ address,status,rust_path,note
 0x140493240,dropped,,nothing in the executable refers to it
 0x1404932b0,todo,,
 0x1404932d0,dropped,,nothing in the executable refers to it
-0x1404932f0,todo,,
+0x1404932f0,ported,f4_forms::world::World::HAS_NO_LAND,
 0x140493310,dropped,,nothing in the executable refers to it
 0x140493330,todo,,
 0x140493350,dropped,,nothing in the executable refers to it

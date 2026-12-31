@@ -120,9 +120,9 @@ impl<'a> ForwardPass<'a> {
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
 
         let tiled = sampler(&self.device, material.tiling);
-        let is_own = |slot| material.textures.iter().any(|&(own, _)| place(own) == slot);
+        let is_own = |slot| material.textures.iter().any(|&(own, _)| place(own) == Some(slot));
         let sampler = |slot| if is_own(slot) { &tiled } else { &self.clamped };
-        let textures = material.textures.iter().map(|&(slot, texture)| (place(slot), texture));
+        let textures = material.textures.iter().filter_map(|&(slot, texture)| Some((place(slot)?, texture)));
         let others = [(ENVIRONMENT, material.environment), (SHADOWS, &self.shadows)];
         let textures: Vec<_> = textures.chain(others).collect();
         let resources = Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler };
@@ -187,13 +187,14 @@ impl<'a> ForwardPass<'a> {
     }
 }
 
-/// The number that shaders of this pass have for a texture.
-fn place(slot: Slot) -> u32 {
+/// The number that shaders of this pass have for a texture. It does not draw land.
+fn place(slot: Slot) -> Option<u32> {
     match slot {
-        Slot::Diffuse => 0,
-        Slot::Normal => 1,
-        Slot::SmoothSpecular => 2,
-        Slot::Glow => 6,
-        Slot::Palette => 15,
+        Slot::Diffuse => Some(0),
+        Slot::Normal => Some(1),
+        Slot::SmoothSpecular => Some(2),
+        Slot::Glow => Some(6),
+        Slot::Palette => Some(15),
+        Slot::GroundDiffuse(_) | Slot::GroundNormal(_) | Slot::GroundSmoothSpecular(_) => None,
     }
 }

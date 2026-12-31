@@ -1,6 +1,7 @@
 //! Puts the meshes of a cell on the graphics card and draws them.
 
 use std::{
+    array,
     pin::pin,
     rc::Rc,
     task::{Poll, Waker},
@@ -9,9 +10,13 @@ use std::{
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
 use f4_formats::{
-    material::{Common, Effect, Surface},
-    nif::{Nif, shape::VertexPart},
+    material::{Common, Effect, Surface, Tiling},
+    nif::{Nif, material::Wetness, shape::VertexPart},
     shader::read_shaders,
+};
+use f4_forms::{
+    Forms,
+    material::{TextureSet, Textures},
 };
 use f4_platform::files::Files;
 use f4_render::{
@@ -25,7 +30,8 @@ use f4_render::{
     mesh::{Mesh, Pose},
     surface::Look,
 };
-use f4_scene::model::Appearance;
+use f4_scene::{land::Ground, model::Appearance};
+use glam::Vec3;
 use wgpu::*;
 
 use super::library::{Library, Model, Part};
@@ -50,6 +56,16 @@ pub struct Painter<'a> {
     solid: Vec<Thing<Rc<Surface>, SurfaceLook>>,
     clear: Vec<Thing<Rc<Surface>, ClearLook>>,
     effects: Vec<Thing<Rc<Effect>, EffectLook>>,
+    lands: Vec<Land>,
+}
+
+/// The land of a quarter of a cell.
+struct Land {
+    mesh: Mesh,
+    place: Transform,
+    look: Look,
+    technique: Technique,
+    textures: Vec<(geometry_pass::Slot, TextureView)>,
 }
 
 /// Triangles with their place and look.
@@ -76,6 +92,31 @@ struct ClearLook {
 struct EffectLook {
     look: effect_pass::Look,
     textures: [(effect_pass::Slot, TextureView); 5],
+}
+
+/// How a sort of ground looks.
+#[derive(Clone)]
+struct GroundLook {
+    /// The files for colors, for where it faces, and for how it shines.
+    textures: [String; 3],
+    wetness: Wetness,
+}
+
+impl GroundLook {
+    const NO_CHANGE: Wetness = Wetness {
+        specular_scale: -1.0,
+        specular_power: -1.0,
+        specular_min: -1.0,
+        environment_scale: -1.0,
+        fresnel_power: -1.0,
+        metalness: -1.0,
+    };
+
+    /// What is there if nothing says how the ground looks.
+    fn usual() -> Self {
+        let textures = ["d", "n", "s"].map(|part| format!(r"Landscape\Ground\CommonwealthDefault01_{part}.dds"));
+        Self { textures, wetness: Self::NO_CHANGE }
+    }
 }
 
 impl<M, L> Thing<M, L> {
@@ -108,7 +149,16 @@ impl<'a> Painter<'a> {
             ..DeviceDescriptor::default()
         }))?;
         let library = Library::new(files, device.clone(), queue.clone());
-        Ok(Self { camera, library, device, queue, solid: Vec::new(), clear: Vec::new(), effects: Vec::new() })
+        Ok(Self {
+            camera,
+            library,
+            device,
+            queue,
+            solid: Vec::new(),
+            clear: Vec::new(),
+            effects: Vec::new(),
+            lands: Vec::new(),
+        })
     }
 
     /// What could not be drawn as it should be, and how often.
@@ -205,6 +255,40 @@ impl<'a> Painter<'a> {
         self.effects.push(Thing::new(part, place, &self.camera, effect.clone(), EffectLook { look, textures }));
     }
 
+    /// Adds the land of a quarter of a cell.
+    pub fn add_land(&mut self, forms: &Forms, ground: &Ground, place: &Transform) {
+        use geometry_pass::Slot;
+        let usual = GroundLook::usual();
+        let looks: [GroundLook; Ground::GROUNDS] = array::from_fn(|number| {
+            let set = ground.textures.get(number).copied().flatten().and_then(|set| forms.get(set));
+            set.map_or_else(|| usual.clone(), |set| self.ground_look(&set.data))
+        });
+        let mut look = Look::land(looks.each_ref().map(|look| look.wetness));
+        look.features = look.features.fit_to(Ground::LAYOUT, false, Vec3::ONE);
+        let textures = looks.iter().zip(0..).flat_map(|(look, number)| {
+            let slots = [Slot::GroundDiffuse(number), Slot::GroundNormal(number), Slot::GroundSmoothSpecular(number)];
+            slots.into_iter().zip(&look.textures)
+        });
+        let textures = textures.map(|(slot, name)| (slot, self.library.surface_texture(slot, name))).collect();
+        let triangles = Ground::triangles();
+        let mesh = Mesh::from_corners(&self.device, &ground.corners, &triangles, Ground::LAYOUT, ground.bound);
+        let technique = Technique::new(look.features, &Shape::default());
+        self.lands.push(Land { mesh, place: *place, look, technique, textures });
+    }
+
+    /// How a sort of ground looks. A material file replaces the textures of the record.
+    fn ground_look(&mut self, set: &TextureSet) -> GroundLook {
+        if let Some(surface) = set.material.as_deref().and_then(|name| self.library.surface(name)) {
+            let parts = &surface.parts;
+            let files = [&parts.diffuse_texture, &parts.normal_texture, &parts.smooth_specular_texture];
+            let wetness = Look::new(Features::empty(), &surface).wetness;
+            return GroundLook { textures: files.map(|file| file.0.to_string()), wetness };
+        }
+        let Textures { color, normal, shine, .. } = &set.textures;
+        let textures = [color, normal, shine].map(|name| name.clone().unwrap_or_default());
+        GroundLook { textures, wetness: GroundLook::NO_CHANGE }
+    }
+
     /// Draws everything. `colors` is the file with another color for each color, if there is one.
     pub fn draw(&mut self, lights: &Lights, fog: Fog, finish: &Finish, colors: Option<&str>) -> Result<Picture> {
         let package = self.library.files.read(r"ShadersFX\Shaders011.fxp").context("cannot read the shaders")?;
@@ -235,6 +319,15 @@ impl<'a> Painter<'a> {
             let has_holes = thing.material.common.alpha_test;
             match light_pass.shadows.prepare(&thing.mesh, &material, has_holes, thing.pose()) {
                 Ok(caster) => casters.extend(caster),
+                Err(error) => self.library.note(error.to_string()),
+            }
+        }
+        for Land { mesh, place, look, technique, textures } in &self.lands {
+            let textures = &textures.iter().map(|(slot, texture)| (*slot, texture)).collect::<Vec<_>>();
+            let tiling = Tiling { u: true, v: true };
+            let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided: false };
+            match geometry_pass.prepare(mesh, &material, [place.into(); 2]) {
+                Ok(object) => objects.push(object),
                 Err(error) => self.library.note(error.to_string()),
             }
         }

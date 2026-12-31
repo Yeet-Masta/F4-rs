@@ -79,25 +79,45 @@ pub(crate) fn new_target(device: &Device, width: u32, height: u32, format: Textu
     })
 }
 
-/// What a texture is for. The numbers are those that the pass's shaders have for them.
+/// What a texture is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Slot {
     /// Colors.
-    Diffuse = 0,
+    Diffuse,
     /// Where the surface faces.
-    Normal = 1,
+    Normal,
     /// Strength of reflections and smoothness.
-    SmoothSpecular = 2,
+    SmoothSpecular,
     /// Its own light.
-    Glow = 3,
+    Glow,
     /// Colors for the values of the diffuse texture.
-    Palette = 5,
+    Palette,
+    /// Colors of one of up to four sorts of ground. The first one is below the others.
+    GroundDiffuse(u8),
+    /// Where that sort of ground faces.
+    GroundNormal(u8),
+    /// Strength of its reflections and smoothness.
+    GroundSmoothSpecular(u8),
 }
 
 impl Slot {
+    /// The number that the pass's shaders have for it.
+    fn number(self) -> u32 {
+        match self {
+            Self::Diffuse => 0,
+            Self::Normal => 1,
+            Self::SmoothSpecular => 2,
+            Self::Glow => 3,
+            Self::Palette => 5,
+            Self::GroundDiffuse(ground) => ground.into(),
+            Self::GroundNormal(ground) => 4 + u32::from(ground),
+            Self::GroundSmoothSpecular(ground) => 8 + u32::from(ground),
+        }
+    }
+
     /// Whether the texture has colors, which graphics cards must convert.
     pub fn has_colors(self) -> bool {
-        matches!(self, Self::Diffuse | Self::Palette)
+        matches!(self, Self::Diffuse | Self::Palette | Self::GroundDiffuse(_))
     }
 
     /// The one pixel that is there instead if a material names no texture, or one that cannot be read.
@@ -107,9 +127,9 @@ impl Slot {
         const FLAT: [u8; 4] = [255, 128, 128, 255];
         const WHITE: [u8; 4] = [255; 4];
         let color = match self {
-            Self::Diffuse | Self::Palette => PURPLE,
-            Self::Normal | Self::Glow => FLAT,
-            Self::SmoothSpecular => WHITE,
+            Self::Diffuse | Self::Palette | Self::GroundDiffuse(_) => PURPLE,
+            Self::Normal | Self::Glow | Self::GroundNormal(_) => FLAT,
+            Self::SmoothSpecular | Self::GroundSmoothSpecular(_) => WHITE,
         };
         image::Texture { width: 1, height: 1, levels: 1, sides: 1, format: image::Format::Bgra8, data: color.to_vec() }
     }
@@ -275,8 +295,10 @@ impl<'a> GeometryPass<'a> {
         let mode = Mode::new(technique, look, material.two_sided);
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
         let sampler = sampler(&self.device, material.tiling);
-        let sampler = |slot| if slot == Slot::Palette as u32 { &self.palette_sampler } else { &sampler };
-        let textures = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture));
+        let has_palette = material.textures.iter().any(|(slot, _)| *slot == Slot::Palette);
+        let is_palette = |slot| has_palette && slot == Slot::Palette.number();
+        let sampler = |slot| if is_palette(slot) { &self.palette_sampler } else { &sampler };
+        let textures = material.textures.iter().map(|&(slot, texture)| (slot.number(), texture));
         let textures: Vec<_> =
             textures.chain([FADING_SLOT, EFFECT_MASK_SLOT].map(|slot| (slot, &self.fading))).collect();
         let resources = Resources { frame: &self.frame, constants: Vec::new(), textures: &textures, sampler: &sampler };

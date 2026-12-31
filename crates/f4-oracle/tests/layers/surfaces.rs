@@ -88,7 +88,8 @@ fn original(
     let functions_of_material = [itself as *const c_void; 16];
     material.set(0, functions_of_material.as_ptr());
     match look.special {
-        Special::Nothing => {}
+        // Clear surfaces are never land.
+        Special::Nothing | Special::Land(_) => {}
         Special::Environment(environment) => material.set(0xd0, environment.scale),
         Special::Skin(tint) => material.set(0xc0, tint),
     }

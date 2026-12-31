@@ -59,6 +59,8 @@ pub enum Special {
     Environment(Environment),
     /// It is skin with this color, and how strong that is.
     Skin(Vec4),
+    /// It is land, and its other sorts of ground look like this when they are wet.
+    Land([Wetness; 3]),
 }
 
 /// How a surface reflects its environment.
@@ -121,6 +123,44 @@ impl Look {
     }
 }
 
+impl Look {
+    /// How land looks. `grounds` are its sorts of ground when they are wet, the lowest first. -1 is for the game's usual
+    /// numbers.
+    pub fn land(grounds: [Wetness; 4]) -> Self {
+        let [wetness, others @ ..] = grounds.map(|ground| {
+            let or = |number, usual| if number == -1.0 { usual } else { number };
+            Wetness {
+                specular_scale: or(ground.specular_scale, 0.5),
+                specular_power: or(ground.specular_power, 2.75),
+                specular_min: or(ground.specular_min, 0.3),
+                environment_scale: or(ground.environment_scale, 1.5),
+                fresnel_power: or(ground.fresnel_power, 0.65),
+                metalness: or(ground.metalness, 0.35),
+            }
+        });
+        Self {
+            features: Features::LANDSCAPE
+                | Features::SPECULAR
+                | Features::OWN_LIGHT
+                | Features::DEPTH_TEST
+                | Features::DEPTH_WRITE,
+            uv_offset: Vec2::ZERO,
+            uv_scale: Vec2::ONE,
+            alpha: 1.0,
+            blend: None,
+            alpha_threshold: 0,
+            emissive: Vec3::ZERO,
+            smoothness: 1.0,
+            specular_scale: 1.0,
+            back_light_power: 0.0,
+            subsurface_rolloff: 0.0,
+            wetness,
+            special: Special::Land(others),
+            palette_scale: 1.0,
+        }
+    }
+}
+
 /// The constants of a shader for corners that depend on the material.
 pub fn vertex_material(shader: &Shader, look: &Look) -> Vec<f32> {
     const TEXTURE_TRANSFORM: usize = 5;
@@ -159,6 +199,8 @@ pub fn pixel_geometry(shader: &Shader, technique: Technique, look: &Look, world_
     const WET_LIGHTING: usize = 7;
     const WETNESS: usize = 8;
     const WET_ENVIRONMENT: usize = 9;
+    /// For all sorts of ground but the lowest.
+    const WET_GROUND: [usize; 3] = [10, 11, 12];
     const FADING: usize = 17;
     const ENVIRONMENT: usize = 20;
 
@@ -186,8 +228,16 @@ pub fn pixel_geometry(shader: &Shader, technique: Technique, look: &Look, world_
     } else if technique.contains(Technique::PALETTE) {
         constants.set(TINT, &[look.palette_scale]);
     }
-    constants.set(WET_LIGHTING, &[wet.specular_power, wet.specular_scale]);
-    constants.set(WETNESS, &[wet.specular_scale, wet.specular_power, wet.specular_min, wet.metalness]);
+    let shine = |wet: &Wetness| [wet.specular_scale, wet.specular_power, wet.specular_min, wet.metalness];
+    constants.set(WETNESS, &shine(wet));
+    if let Special::Land(grounds) = &look.special {
+        constants.set(WET_LIGHTING, &[-1.0; 2]);
+        for (ground, wet) in WET_GROUND.into_iter().zip(grounds) {
+            constants.set(ground, &shine(wet));
+        }
+    } else {
+        constants.set(WET_LIGHTING, &[wet.specular_power, wet.specular_scale]);
+    }
     if let Special::Environment(environment) = look.special {
         // These take the place of the first two.
         let screen_space = [environment.screen_space, environment.wet_screen_space];

@@ -3,7 +3,7 @@
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::{
     material::Tiling,
-    nif::shape::{TriShape, VertexLayout, VertexPart},
+    nif::shape::{Geometry, TriShape, VertexLayout, VertexPart},
 };
 use wgpu::*;
 
@@ -25,14 +25,26 @@ pub struct Mesh {
 impl Mesh {
     /// Puts triangles on the graphics card.
     pub fn new(device: &Device, shape: &TriShape) -> Self {
-        let indices = shape.triangles.as_flattened();
+        let Geometry { layout, bound, .. } = shape.geometry;
+        Self::from_corners(device, &shape.vertices, &shape.triangles, layout, bound)
+    }
+
+    /// Puts triangles on the graphics card that are not from a file. `bound` is a sphere around them.
+    pub fn from_corners(
+        device: &Device,
+        corners: &[u8],
+        triangles: &[[u16; 3]],
+        layout: VertexLayout,
+        bound: Sphere,
+    ) -> Self {
+        let indices = triangles.as_flattened();
         let index_bytes: Vec<u8> = indices.iter().flat_map(|index| index.to_ne_bytes()).collect();
         Self {
-            vertices: buffer(device, &shape.vertices, BufferUsages::VERTEX),
+            vertices: buffer(device, corners, BufferUsages::VERTEX),
             indices: buffer(device, &index_bytes, BufferUsages::INDEX),
             index_count: indices.len() as u32,
-            layout: shape.geometry.layout,
-            bound: shape.geometry.bound,
+            layout,
+            bound,
         }
     }
 }

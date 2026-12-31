@@ -58,10 +58,10 @@ address,status,rust_path,note
 0x140648980,todo,,
 0x140648a30,todo,,
 0x140648a40,dropped,,nothing in the executable refers to it
-0x140648a50,todo,,
-0x140648aa0,todo,,
-0x140648af0,todo,,
-0x140648b40,todo,,
+0x140648a50,ported,f4_scene::sky::Twilight::new,
+0x140648aa0,ported,f4_scene::sky::Twilight::new,
+0x140648af0,ported,f4_scene::sky::Twilight::new,
+0x140648b40,ported,f4_scene::sky::Twilight::new,
 0x140648b90,dropped,,nothing in the executable refers to it
 0x140648bb0,dropped,,nothing in the executable refers to it
 0x140648bc0,dropped,,nothing in the executable refers to it
@@ -205,7 +205,7 @@ address,status,rust_path,note
 0x140655f60,todo,,
 0x140656270,todo,,
 0x140656300,todo,,
-0x140656340,todo,,
+0x140656340,ported,f4_scene::sky::Sky::times,
 0x140656550,dropped,,nothing in the executable refers to it
 0x1406565d0,dropped,,nothing in the executable refers to it
 0x140656660,todo,,
@@ -251,21 +251,21 @@ address,status,rust_path,note
 0x140657730,todo,,
 0x1406577b0,dropped,,nothing in the executable refers to it
 0x140657800,todo,,
-0x140657890,todo,,
-0x140657ad0,todo,,
+0x140657890,ported,f4_scene::sky::from_lab,
+0x140657ad0,ported,f4_scene::sky::to_lab,
 0x140657d60,todo,,
 0x140657df0,dropped,,nothing in the executable refers to it
 0x140657e40,dropped,,nothing in the executable refers to it
 0x140657ec0,todo,,
 0x140657f90,dropped,,nothing in the executable refers to it
 0x140657ff0,todo,,
-0x140658090,todo,,
+0x140658090,ported,f4_scene::sky::Sky::twilights,
 0x140658130,dropped,,nothing in the executable refers to it
 0x140658140,dropped,,nothing in the executable refers to it
 0x140658150,dropped,,nothing in the executable refers to it
 0x140658160,dropped,,nothing in the executable refers to it
 0x140658180,todo,,
-0x140658210,todo,,
+0x140658210,ported,f4_scene::sky::Sky::twilights,
 0x1406582b0,dropped,,nothing in the executable refers to it
 0x140658300,dropped,,nothing in the executable refers to it
 0x140658310,dropped,,nothing in the executable refers to it

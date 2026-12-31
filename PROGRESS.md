@@ -6,15 +6,15 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4 view` draws a room into a picture with the game's shaders and materials, with effects and fog, lit by lamps with their shadows, and with the brightness and colors that the room's record asks for. No window and no outside yet |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at noon with its land, into a picture with the game's shaders and materials, with effects and fog, lit by lamps with their shadows, and with the brightness and colors that the records ask for. No window, no sky and no shadows of the sun yet |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), water (76 rooms), a window, and cells outside with the sun's shadows.
+**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), water (76 rooms), a window, the sky, and the sun's shadows.
 
-Left of the geometry pass: looks that only a mesh has and no material file, land, grass, combined meshes and copies, and cube maps.
+Left of the geometry pass: looks that only a mesh has and no material file, distant land, grass, combined meshes and copies, and cube maps.
 
 Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
 
@@ -201,6 +201,11 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Finished pictures: how bright a picture is on average, light that spreads from bright places, the curve that makes colors from light, and the tables that exchange colors, with the game's shaders. The numbers for the curve and for spreading agree with the game's
   `UpdateParams` of both for random looks and sizes (256 each), and the tables with its `Create3DTextureFrom2D` and `InitImagespaceLUT`. On `llvmpipe`, each pixel of a picture has the color that the test computes on its own from the light. Of 21 planted errors, four were missed at first.
   Two of them change nothing; for the other two, the picture of the test became less regular. Ten rooms were looked at: dark ones stay dark, and bright ones do not glare any more.
+- Land: the triangles, corners and sorts of ground of a cell agree byte for byte with the game's `CreateGeometry` and `InitSDM` for 300 random lands and for all 43,784 in the owner's files. Its look agrees with what `SetLandscapeTextureSet`
+  makes of random sorts of ground, and its numbers for shaders with `SetupGeometry`. On `llvmpipe`, four stripes with up to four sorts of ground have the computed mix of colors, directions and shine.
+- Light outside: the direction and color of the sun, how visible its glare is, the light from all sides and all numbers of the fog agree with the game's `Sun::Update`, `UpdateColors` and `UpdateFog` for 5,000 random weathers, climates and hours. Of 18 planted errors in both, one was missed at first: the random
+  climates had too few sunsets close to midnight.
+  Five places outside were looked at: Sanctuary, Lake Quannapowitt, Finch Farm, Bunker Hill and Lynn Woods.
 
 ## Not tested
 
@@ -215,6 +220,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.
 - Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared, as were which shape, picture and features a lamp gets from its record. Things that a later plugin moves to
   another cell show up in both, things that depend on one in another cell are taken for being there. Combined meshes are not used; their parts are drawn one by one.
+- Outside: no picture was compared with the game itself. Which cells around one are there (two in each direction), which weather there is at first, that things of the whole world are there if they stand in these cells, that a world can take its land and climate
+  from another, and that hidden quarters are left out was read, not compared. The look of the picture at dawn and dusk is that of the nearer time, where the game mixes two. A change of the weather, wind, rain, clouds, the sky itself, distant land, trees and buildings far away, grass, water and
+  shadows of the sun are not there. What is around things is black, so shiny things are darker than they should be.
 - Finished pictures: in which order the passes run and how they read images was read, not compared. The eye is always used to the light, as nothing moves yet. What makes the picture fade, blur or change for a while (`IMAD`), smooth edges, dark corners (ambient occlusion) and blur of
   what is far away are not there. Rooms where one sees the sky take their look from the weather in the game, here from their own record.
 - Where the camera of `f4 view` stands follows the game's markers, but not its doors.

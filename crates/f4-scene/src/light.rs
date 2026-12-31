@@ -147,7 +147,7 @@ pub fn room(cell: &Cell, forms: &Forms) -> Option<(Sun, Ambient)> {
         strength: 1.0,
         image_strength: 1.0,
         glare: 0.0,
-        fog_power: 1.0,
+        fog_power: FOG_POWER,
     };
     Some((sun, Ambient { sides: ambient.colors.map(|sides| sides.map(color)) }))
 }
@@ -186,7 +186,11 @@ pub fn direction(light: &RoomLight) -> Vec3 {
     rotation::from_angles(AngleOrder::Zyx, Vec3::new(0.0, height, direction)).x_axis
 }
 
-fn color([red, green, blue, _]: Color) -> Vec3 {
+/// How fast the color of the sun gets weaker in fog away from it.
+pub(crate) const FOG_POWER: f32 = 8.0;
+
+/// A color of a record.
+pub(crate) fn color([red, green, blue, _]: Color) -> Vec3 {
     Vec3::new(red.into(), green.into(), blue.into()) / 255.0
 }
 

@@ -13,3 +13,4 @@ f4-formats = { path = "../f4-formats" }
 f4-forms = { path = "../f4-forms" }
 f4-render = { path = "../f4-render" }
 glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
+half = { version = "2.7", default-features = false }

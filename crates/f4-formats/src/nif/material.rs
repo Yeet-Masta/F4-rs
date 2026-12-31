@@ -70,6 +70,7 @@ parts! {
     }
 
     /// The look of a wet surface, in place of the dry one. -1 means no change.
+    #[derive(Copy, PartialEq)]
     pub struct Wetness {
         /// Strength of reflections.
         pub specular_scale: f32,
