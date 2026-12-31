@@ -24,7 +24,7 @@ use f4_forms::{
     component::Component,
     condition::{Comparison, Condition, Conditions, ParametersAre, Subject, Value},
     destructible::Destructible,
-    dialogue::DialogueBranch,
+    dialogue::{DialogueBranch, Topic},
     effect::{AddonNode, ArtKind, ArtObject, Debris, Precipitation, ReferenceEffect, Spline},
     equipment::{AimModel, Ammo, Armor, ArmorModel, Equipment, Shooting, Weapon, WeaponSounds, WeaponStats},
     explosion::{Explosion, Hazard},
@@ -69,6 +69,7 @@ use f4_forms::{
     voice::VoiceType,
     water::Water,
     weather::{CloudLayer, Weather, WeatherNumbers},
+    world::{CellLevels, LargeReference, World},
     world_location::{UnloadedReference, WorldLocation},
     zone::EncounterZone,
 };
@@ -111,7 +112,11 @@ fn each_record(wanted: impl Fn(Tag) -> bool, mut use_record: impl FnMut(&Record<
 }
 
 fn field(tag: Tag, value: &[u8]) -> Vec<u8> {
-    [&tag.0, &(value.len() as u16).to_le_bytes()[..], value].concat()
+    let Ok(size) = u16::try_from(value.len()) else {
+        // Another field in front has the size.
+        return [b"XXXX\x04\0", &(value.len() as u32).to_le_bytes()[..], &tag.0, &[0; 2], value].concat();
+    };
+    [&tag.0, &size.to_le_bytes()[..], value].concat()
 }
 
 /// Versions of the editor's format that some records are read differently for.
@@ -2353,7 +2358,8 @@ fn parts_and_ammo_mean_the_same() {
 #[ignore = "needs the game's executable and files"]
 fn names_and_recipes_mean_the_same() {
     make_labels();
-    compare(&[b"WNAM", b"KSIZ"], &[], false, same_naming_rules);
+    // The game makes room for as many rules as `VNAM` says, however many that are.
+    compare(&[b"WNAM", b"KSIZ", b"VNAM"], &[], false, same_naming_rules);
     // Rules without a set, for properties, and in more sets than there is room for.
     let rule = |place: u8| {
         let parts = [
@@ -3233,7 +3239,8 @@ fn sounds_mean_the_same() {
         }
     };
     // The kind stays.
-    let texts = [b"CNAM", b"ANAM", b"FNAM", b"CTDA", b"CIS1", b"CIS2"];
+    // The game makes room for as many events as `ITMC` says, however many that are.
+    let texts = [b"CNAM", b"ANAM", b"FNAM", b"CTDA", b"CIS1", b"CIS2", b"ITMC"];
     compare(&texts, &[], false, same_sound);
     let kind = |name: &str| field(Tag(*b"CNAM"), &crc32(0, name.bytes()).to_le_bytes());
     let files = kind("BGSStandardSoundDef");
@@ -5213,22 +5220,26 @@ fn locations_mean_the_same() {
         }
         let number = random.below(1000).to_le_bytes();
         data.extend(field(Tag(*[b"PNAM", b"RNAM", b"MNAM"][random.below(3) as usize]), &number));
-        parts.0 = load_part(&parts.0, &parts.1, 131, &data);
+        parts.0 = load_part(&parts.0, &parts.1, 0x1_4037_eb00, 131, &data);
         same(&parts.0, &parts.1);
     }
 }
 
-/// Changes a part of a location in the port and in the game.
-fn load_part(ours: &Form<WorldLocation>, theirs: &GameForm, version: u16, data: &[u8]) -> Form<WorldLocation> {
-    const LOAD_PARTIAL: usize = 0x1_4037_eb00;
-
+/// Changes a part of a form in the port, and in the game with the `LoadPartial` at this address.
+fn load_part<T: FormType>(
+    ours: &Form<T>,
+    theirs: &GameForm,
+    load_partial: usize,
+    version: u16,
+    data: &[u8],
+) -> Form<T> {
     let game = game();
     // SAFETY: the signature is that of the original.
-    game.with_record(WorldLocation::TAG, 0x800, version, data, |plugin| unsafe {
-        let load = game.function::<unsafe extern "win64" fn(usize, *mut c_void) -> bool>(LOAD_PARTIAL);
+    game.with_record(T::TAG, 0x800, version, data, |plugin| unsafe {
+        let load = game.function::<unsafe extern "win64" fn(usize, *mut c_void) -> bool>(load_partial);
         assert!(load(theirs.address, plugin));
     });
-    let record = Record::new(WorldLocation::TAG, 0x800, version, data);
+    let record = Record::new(T::TAG, 0x800, version, data);
     with_origin(|origin| ours.read_part(&record, origin).unwrap().unwrap().0)
 }
 
@@ -5299,6 +5310,182 @@ fn locations_have_the_same_references() {
             game().load_form_again(&theirs, WorldLocation::TAG, 131, &other);
             same(&ours, persistent_references(&theirs, &first));
         }
+    }
+}
+
+#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]
+fn same_world(ours: &Form<World>, theirs: &GameForm) {
+    let ours = &ours.data;
+    let number = |[x, y]: [i16; 2]| u32::from(x as u16) << 16 | u32::from(y as u16);
+    assert_eq!(shown(&ours.title), text(theirs, 0x28));
+    same_path(&ours.map_image, theirs, 0x38);
+    same_path(&ours.tree_shadows, theirs, 0x240);
+    same_path(&ours.water_environment, theirs, 0x250);
+    // SAFETY, for all of these: the places and types are those of `TESWorldSpace` and its parts.
+    unsafe {
+        assert_eq!(raw(ours.climate), theirs.get::<u64>(0x80));
+        assert_eq!((ours.flags, ours.parent_uses), (theirs.get(0x88), theirs.get(0x8a)));
+        assert_eq!(ours.center, theirs.get::<[i16; 2]>(0x8e));
+        let links = [raw(ours.parent), raw(ours.lighting), raw(ours.water), raw(ours.far_water)];
+        assert_eq!(links, theirs.get::<[u64; 4]>(0x188));
+        assert_eq!(ours.far_water_height.to_bits(), theirs.get::<u32>(0x1a8));
+        let map = &ours.map;
+        assert_eq!(map.size, theirs.get::<[u32; 2]>(0x1ac));
+        assert_eq!([map.north_west, map.south_east], theirs.get::<[[i16; 2]; 2]>(0x1b4));
+        let numbers = [map.scale, map.offset.x, map.offset.y, map.offset.z].map(f32::to_bits);
+        assert_eq!(numbers, theirs.get::<[u32; 4]>(0x1bc));
+        assert_eq!(raw(ours.music), theirs.get::<u64>(0x1d0));
+        assert_eq!(ours.bounds.map(|place| place.map(f32::to_bits)), theirs.get::<[[u32; 2]; 2]>(0x1d8));
+        let numbers = [ours.land_height, ours.water_height, ours.distance_change].map(f32::to_bits);
+        assert_eq!(numbers, theirs.get::<[u32; 3]>(0x218));
+        assert_eq!([raw(ours.encounter_zone), raw(ours.location)], theirs.get::<[u64; 2]>(0x228));
+
+        let theirs_references = map_entries(theirs.address + 0x258, 0x10).into_iter().map(|entry| {
+            let references = GameForm { address: entry.get(8) }.array::<[u32; 2]>(0);
+            (entry.get::<u32>(0), references)
+        });
+        let ours_references = ours.large_references.iter().map(|(&cell, references)| {
+            let entry = |it: &LargeReference| [raw(it.reference) as u32 & 0xff_ffff, number(it.cell)];
+            (number(cell), references.iter().map(entry).collect::<Vec<_>>())
+        });
+        assert_eq!(ours_references.collect::<BTreeMap<_, _>>(), theirs_references.collect::<BTreeMap<_, _>>());
+
+        let address: usize = theirs.get(0x2c0);
+        assert_eq!(ours.levels.is_some(), address != 0);
+        if let Some(CellLevels { first, size, levels }) = &ours.levels {
+            assert_eq!((*first, *size), theirs.get::<([i8; 2], [u8; 2])>(0x2bc));
+            let theirs = GameForm { address };
+            assert!(levels.iter().enumerate().all(|(place, level)| theirs.get::<u8>(place) == *level));
+        }
+        assert_eq!(ours.max_heights.is_some(), theirs.get::<usize>(0x2c8) != 0);
+    }
+}
+
+/// Compares how high the game says that the highest thing at a place is.
+fn same_height(ours: &Form<World>, theirs: &GameForm, place: [f32; 2]) {
+    const HEIGHT_AT: usize = 0x1_4049_7320;
+
+    let mut height = f32::NAN;
+    // SAFETY: the signature is that of the original. A world without cells looks at its own heights only.
+    let is_there = unsafe {
+        let height_at =
+            game().function::<unsafe extern "win64" fn(usize, *const [f32; 3], *mut f32) -> bool>(HEIGHT_AT);
+        height_at(theirs.address, &[place[0], place[1], 0.0], &mut height)
+    };
+    let found = ours.data.max_heights.as_ref().and_then(|heights| heights.at(place));
+    // It also says that there is a height for cells that it does not know, but gives none.
+    assert_eq!(found, Some(height).filter(|height| is_there && !height.is_nan()), "{place:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn worlds_mean_the_same() {
+    // The setting `bDisableLargeRefs`, with which the game forgets the large references of a world. It is on by default.
+    // SAFETY: a byte that only worlds use.
+    unsafe { game().global::<u8>(0x1_436e_b258).write(0) };
+    compare::<World>(&[b"FULL", b"RNAM", b"ICON", b"XWEM", b"WLEV", b"MHDT"], &[b"XEZN", b"LTMP"], false, same_world);
+
+    // With a parent or none, but without what it takes from that.
+    for parent in [0, 7] {
+        compare_one(131, &field(Tag(*b"WNAM"), &u32::to_le_bytes(parent)), same_world);
+    }
+    let mut random = Random::new(1);
+    for _ in 0..2000 {
+        let mut data = Vec::new();
+        for _ in 0..random.below(6) {
+            // Few cells and objects, so that they are often there again.
+            let count = random.below(5);
+            let mut value = vec![random.below(3), count];
+            value.extend((0..(count + random.below(2)) * 2).map(|_| random.below(4)));
+            data.extend(field(Tag(*b"RNAM"), &value.into_iter().flat_map(u32::to_le_bytes).collect::<Vec<_>>()));
+            let place = [random.below(9), random.below(9)].map(|place| place as f32 - 4.0);
+            let tag = [b"NAM0", b"NAM9"][random.below(2) as usize];
+            data.extend(field(Tag(*tag), &place.map(f32::to_le_bytes).concat()));
+            let [width, height] = [random.below(4), random.below(4)];
+            let first = [random.below(9) as i16 - 4, random.below(9) as i16 - 4];
+            let last = [first[0] + width as i16, first[1] + height as i16];
+            let mut value = [first[0], first[1], last[0], last[1]].map(i16::to_le_bytes).concat();
+            value.extend((0..(width + 1) * (height + 1) * 4).map(|_| random.below(256) as u8));
+            data.extend(field(Tag(*b"MHDT"), &value));
+            data.extend(field(Tag(*b"WLEV"), &[first[0] as u8, 2, width as u8, height as u8]));
+            let count = (width * height).saturating_sub(random.below(3) / 2);
+            data.extend(field(Tag(*b"WLEV"), &(0..count).map(|_| random.below(256) as u8).collect::<Vec<_>>()));
+        }
+        compare_one(131, &data, same_world);
+
+        let (mut ours, theirs) = (read::<World>(131, &data, None), game().load_form(World::TAG, 131, &data));
+        for _ in 0..9 {
+            same_height(&ours, &theirs, [0, 1].map(|_| (random.below(80_000) as f32 - 40_000.0) * 0.7));
+        }
+        // A part of another record.
+        let mut data = field(Tag(*b"WNAM"), &[1, 0, 0, 0]);
+        for tag in [b"NAM0", b"NAM9"] {
+            let place = [random.below(20), random.below(20)].map(|place| place as f32 - 10.0);
+            data.extend(field(Tag(*tag), &place.map(f32::to_le_bytes).concat()));
+        }
+        ours = load_part(&ours, &theirs, 0x1_4049_1780, 131, &data);
+        same_world(&ours, &theirs);
+    }
+}
+
+/// Lets the game find a quest for the numbers that topics have for theirs, and gives these numbers.
+fn make_quests() -> BTreeSet<u32> {
+    make_labels();
+    let mut numbers = BTreeSet::new();
+    each_record(
+        |tag| tag == Topic::TAG || tag == Tag(*b"QUST"),
+        |record| {
+            if record.tag == Topic::TAG {
+                let data = record.data().unwrap();
+                let quests = Fields::new(&data).map(Result::unwrap).filter(|part| part.tag == Tag(*b"QNAM"));
+                numbers.extend(quests.map(|part| u32::from_le_bytes(part.data.try_into().unwrap()) & 0xff_ffff));
+            }
+        },
+    );
+    let quest = game().create_form(Tag(*b"QUST")).unwrap();
+    let quests = numbers.iter().map(|&number| (number, GameForm { address: quest.address }));
+    OTHERS.with_borrow_mut(|others| others.extend(quests));
+    numbers
+}
+
+fn same_topic(ours: &Form<Topic>, theirs: &GameForm, quests: &BTreeSet<u32>) {
+    /// Where the game says for each occasion what group it is in, and what letters it has. Each entry has 40 bytes.
+    const OCCASIONS: usize = 0x1_4371_6438;
+    const OCCASION_COUNT: usize = 125;
+
+    let ours = &ours.data;
+    assert_eq!(shown(&ours.title), text(theirs, 0x28));
+    // SAFETY: the places and types are those of `TESTopic` and `TopicSubtypeData`.
+    unsafe {
+        let occasions = game().global::<[u32; 10]>(OCCASIONS);
+        let occasion: usize = theirs.get::<u16>(0x32).into();
+        let place = (0..OCCASION_COUNT).find(|&place| (*occasions.add(place))[1].to_le_bytes() == ours.occasion.0);
+        // Without an occasion, the number of the field `DATA` stays. All records of the game have one.
+        if ours.occasion != Topic::CUSTOM {
+            assert_eq!(place.unwrap_or(0), occasion);
+        }
+        let numbers = u32::from(ours.priority) << 24 | u32::from(ours.journal_index);
+        assert_eq!((ours.flags, numbers), (theirs.get(0x30), theirs.get(0x34)));
+        assert_eq!(raw(ours.branch), theirs.get::<u64>(0x38));
+        // The port keeps a quest that does not exist.
+        let quest = Some(raw(ours.quest) as u32 & 0xff_ffff).filter(|quest| quests.contains(quest));
+        let address: usize = theirs.get(0x40);
+        assert_eq!(quest, (address != 0).then(|| GameForm { address }.get(0x14)));
+        assert_eq!(raw(ours.occasion_label), theirs.get::<u64>(0x48));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn topics_mean_the_same() {
+    let quests = make_quests();
+    // With a great number in `TIFC`, the game would take gigabytes of memory for as many infos.
+    compare::<Topic>(&[b"FULL", b"SNAM", b"TIFC"], &[b"XIDX"], false, |ours, theirs| same_topic(ours, theirs, &quests));
+    // All real ones have a priority.
+    compare_one(131, &[], |ours, theirs| same_topic(ours, theirs, &quests));
+    for priority in [f32::NAN, -5.0, 0.0, 0.9, 1.0, 1.9, 99.9, 100.0, 100.1, 254.0, 300.0] {
+        let data = field(Tag(*b"PNAM"), &priority.to_le_bytes());
+        compare_one(131, &data, |ours, theirs| same_topic(ours, theirs, &quests));
     }
 }
 

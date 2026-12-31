@@ -65,6 +65,17 @@ pub fn game() -> MutexGuard<'static, Game> {
     game
 }
 
+/// Limits the memory of the test program. For a made-up record, the game may want to have much more than there is, and
+/// the system would then end other programs as well.
+fn limit_memory() {
+    const MOST: libc::rlim_t = 6 << 30;
+
+    let limit = libc::rlimit { rlim_cur: MOST, rlim_max: MOST };
+    // SAFETY: the pointer is valid.
+    let result = unsafe { libc::setrlimit(libc::RLIMIT_DATA, &limit) };
+    assert_eq!(result, 0, "the memory cannot be limited");
+}
+
 fn executable() -> PathBuf {
     env::var_os("F4_EXE").map_or_else(
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../private/kit/game/Fallout4.exe"),
@@ -103,6 +114,7 @@ impl Game {
             // SAFETY: the replacements have the signatures of the originals.
             unsafe { replace(address, function) };
         }
+        limit_memory();
         report_crashes();
         Self { thread_block: thread_block() }
     }

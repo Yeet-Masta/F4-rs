@@ -161,7 +161,7 @@ impl UnloadedReference {
 }
 
 /// Reads the place of a cell, which is y before x in records.
-fn read_cell(field: &mut Field<'_>) -> [i16; 2] {
+pub(crate) fn read_cell(field: &mut Field<'_>) -> [i16; 2] {
     let [y, x] = [field.number().unwrap_or(0), field.number().unwrap_or(0)];
     [x, y]
 }

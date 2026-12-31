@@ -21,7 +21,7 @@ use f4_forms::{
     color::ColorForm,
     combat::{CombatStyle, DamageType, EquipSlot},
     component::Component,
-    dialogue::DialogueBranch,
+    dialogue::{DialogueBranch, Topic},
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect, Spline},
     equipment::{AimModel, Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
@@ -63,6 +63,7 @@ use f4_forms::{
     voice::VoiceType,
     water::Water,
     weather::Weather,
+    world::World,
     world_location::WorldLocation,
     zone::EncounterZone,
 };
@@ -140,6 +141,9 @@ fn check_all(forms: &Forms, last: &Last) {
         ($($type:ident)*) => { $(check::<$type>(forms, last);)* };
     }
     check! {
+        Topic
+
+        World
 
         WorldLocation
 

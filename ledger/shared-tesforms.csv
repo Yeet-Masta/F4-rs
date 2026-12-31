@@ -5268,7 +5268,7 @@ address,status,rust_path,note
 0x1403745c0,dropped,,nothing in the executable refers to it
 0x140374600,todo,,
 0x140374640,todo,,
-0x140374670,todo,,
+0x140374670,ported,f4_forms::world::World,
 0x1403749a0,todo,,
 0x140374be0,todo,,
 0x140374cc0,todo,,
@@ -11297,15 +11297,15 @@ address,status,rust_path,note
 0x1404901b0,dropped,,nothing in the executable refers to it
 0x140490220,dropped,,nothing in the executable refers to it
 0x140490280,dropped,,nothing in the executable refers to it
-0x1404902c0,todo,,
+0x1404902c0,ported,f4_forms::world::World,
 0x140490540,todo,,
-0x140490800,todo,,
+0x140490800,ported,f4_forms::world::World,
 0x140490910,todo,,
 0x140490a90,todo,,
 0x140490ab0,todo,,
 0x140490b10,todo,,
-0x140490d50,todo,,
-0x140491780,todo,,
+0x140490d50,ported,f4_forms::world::World,
+0x140491780,ported,f4_forms::world::World,
 0x140491910,todo,,
 0x140491ef0,todo,,
 0x140492160,todo,,
@@ -11346,14 +11346,14 @@ address,status,rust_path,note
 0x140493440,dropped,,nothing in the executable refers to it
 0x140493450,todo,,
 0x140493490,todo,,
-0x1404935a0,todo,,
+0x1404935a0,ported,f4_forms::world::World,
 0x1404935e0,todo,,
 0x1404935f0,dropped,,nothing in the executable refers to it
 0x140493610,todo,,
 0x140493650,todo,,
 0x140493690,todo,,
 0x1404936d0,todo,,
-0x1404937f0,todo,,
+0x1404937f0,ported,f4_forms::world::World,
 0x140493890,todo,,
 0x140493910,todo,,
 0x140493960,dropped,,nothing in the executable refers to it
@@ -11407,7 +11407,7 @@ address,status,rust_path,note
 0x140497150,todo,,
 0x1404972a0,todo,,
 0x140497300,todo,,
-0x140497320,todo,,
+0x140497320,ported,f4_forms::world::World,
 0x1404974f0,todo,,
 0x1404976f0,todo,,
 0x140497a70,dropped,,nothing in the executable refers to it
@@ -20851,15 +20851,15 @@ address,status,rust_path,note
 0x1406188b0,dropped,,nothing in the executable refers to it
 0x140618920,dropped,,nothing in the executable refers to it
 0x140618980,dropped,,nothing in the executable refers to it
-0x1406189c0,todo,,
+0x1406189c0,ported,f4_forms::dialogue::Topic,
 0x140618a50,todo,,
-0x140618cc0,todo,,
+0x140618cc0,ported,f4_forms::dialogue::Topic,
 0x1406191d0,todo,,
 0x140619430,todo,,
 0x140619490,todo,,
 0x140619560,todo,,
 0x1406195b0,todo,,
-0x1406195e0,todo,,
+0x1406195e0,ported,f4_forms::dialogue::Topic,
 0x140619620,todo,,
 0x140619640,dropped,,nothing in the executable refers to it
 0x1406196f0,dropped,,nothing in the executable refers to it

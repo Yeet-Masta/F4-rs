@@ -19,7 +19,7 @@ use crate::{
     color::ColorForm,
     combat::{CombatStyle, DamageType, EquipSlot},
     component::Component,
-    dialogue::DialogueBranch,
+    dialogue::{DialogueBranch, Topic},
     effect::{AddonNode, ArtObject, Debris, Precipitation, ReferenceEffect, Spline},
     equipment::{AimModel, Ammo, Armor, ArmorModel, Weapon},
     explosion::{Explosion, Hazard},
@@ -61,6 +61,7 @@ use crate::{
     voice::VoiceType,
     water::Water,
     weather::Weather,
+    world::World,
     world_location::WorldLocation,
     zone::EncounterZone,
 };
@@ -436,6 +437,10 @@ forms! {
     regions: Region;
     /// Parts of the world such as towns and houses.
     locations: WorldLocation;
+    /// Worlds.
+    worlds: World;
+    /// What people can talk about.
+    topics: Topic;
     /// How sounds get to the loudspeakers.
     sound_outputs: SoundOutput;
     /// What can be heard.

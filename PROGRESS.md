@@ -5,7 +5,7 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 118 of about 133 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 120 of about 133 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
@@ -128,9 +128,15 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   leaves out. For locations, the test gives the game people, kinds of references, worlds and references to find, compares the maps that all locations share, and also what the game finds as persistent references
   after other plugins changed them. Records that change only a part of a form (`LoadPartial`) work for locations, of which the add-ons have 14. Of 28 planted errors, one was missed at first; all are caught now.
   All real ones load with nothing unread.
+- `WRLD` and `DIAL`. The game's own `Load` agrees for 186,374 records, real and changed ones, and for 2,014 made-up ones, also for records that change only a part of a world. How high the game says that the highest thing
+  at a place is agrees for 18,000 places. Of 18 planted errors, two were missed at first; all are caught now. All real ones load with nothing unread.
+- The test program may use 6 GB at most (`limit_memory` in `f4-oracle`). With made-up numbers in fields by which the game makes room (`TIFC`, `VNAM` of `INNR`, `ITMC`), it took so much that the system ended other
+  programs. The tests leave these three as they are.
 
 ## Not tested
 
+- The group of old topics whose `DATA` says 0: the original looks it up by the occasion, in a table of 125 that the port does not have yet. 1,103 real records are like that.
+- Fields of worlds behind the first `WLEV` if the second one is missing: the original then skips one. Levels that are longer than they should be: it loses the last one. The owner has neither.
 - The game has no type for `LAYR`, `DLVW`, `NOCM`, `OVIS` and `SCCO`: it cannot make such forms. It does not make one for `NAVI` in the usual way either.
 - Objects and grass of regions (`RDOT`, `RDGS`), which only the editor has: the port reports such fields if they are not empty. The owner has none that are not.
 - Records that change only a part of a world or a quest: they wait for these types.

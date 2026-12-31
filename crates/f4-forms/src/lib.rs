@@ -62,6 +62,7 @@ pub mod transform;
 pub mod voice;
 pub mod water;
 pub mod weather;
+pub mod world;
 pub mod world_location;
 pub mod zone;
 

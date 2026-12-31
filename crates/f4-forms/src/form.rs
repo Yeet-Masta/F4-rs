@@ -114,6 +114,11 @@ pub trait FormType: Clone + Default {
     /// The form begins with its default values, and what a field is too short for keeps them.
     fn read(&mut self, field: &mut Field<'_>);
 
+    /// Takes what a field of a record says that only changes a part.
+    fn read_part(&mut self, field: &mut Field<'_>) {
+        self.read(field);
+    }
+
     /// Puts right what the fields of a record left wrong.
     fn finish(&mut self) {}
 }
@@ -158,7 +163,7 @@ impl<T: FormType> Form<T> {
     pub fn read(record: &Record<'_>, origin: Origin<'_>, old: Option<&Self>) -> Result<(Self, Vec<Tag>)> {
         let data = old.map_or_else(T::default, |old| old.data.again());
         let form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, data, ..Self::default() };
-        form.read_fields(record, origin)
+        form.read_fields(record, origin, T::read)
     }
 
     /// Reads a record that only changes a part of a form, or gives nothing if the type has no such records.
@@ -166,17 +171,22 @@ impl<T: FormType> Form<T> {
     /// The second value is that of [`read`](Self::read).
     pub fn read_part(&self, record: &Record<'_>, origin: Origin<'_>) -> Option<Result<(Self, Vec<Tag>)>> {
         let data = self.data.part()?;
-        Some(Self { data, ..self.clone() }.read_fields(record, origin))
+        Some(Self { data, ..self.clone() }.read_fields(record, origin, T::read_part))
     }
 
-    fn read_fields(mut self, record: &Record<'_>, origin: Origin<'_>) -> Result<(Self, Vec<Tag>)> {
+    fn read_fields(
+        mut self,
+        record: &Record<'_>,
+        origin: Origin<'_>,
+        read: impl Fn(&mut T, &mut Field<'_>),
+    ) -> Result<(Self, Vec<Tag>)> {
         let mut unread = Vec::new();
         let mut templates = template::Reader::default();
         for field in Fields::new(&record.data()?) {
             let field = field?;
             let mut field = Field::new(field.tag, field.data, record.version, origin);
             if !templates.read(&mut self.templates, &mut field) {
-                self.data.read(&mut field);
+                read(&mut self.data, &mut field);
                 if !field.is_used() {
                     self.read_common(&mut field);
                 }
