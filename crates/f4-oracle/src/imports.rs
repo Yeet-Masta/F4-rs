@@ -38,6 +38,7 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "memset" => memset as *const c_void,
         "memcmp" => memcmp as *const c_void,
         "tolower" => tolower as *const c_void,
+        "towlower" => towlower as *const c_void,
         "toupper" => toupper as *const c_void,
         "strcmp" => strcmp as *const c_void,
         "strncmp" => strncmp as *const c_void,
@@ -385,6 +386,10 @@ unsafe extern "win64" fn performance_frequency(value: *mut i64) -> c_int {
 
 /// Letters outside ASCII stay as they are in the "C" locale. The game passes signed characters.
 extern "win64" fn tolower(letter: c_int) -> c_int {
+    if (b'A'.into()..=b'Z'.into()).contains(&letter) { letter + 32 } else { letter }
+}
+
+extern "win64" fn towlower(letter: u16) -> u16 {
     if (b'A'.into()..=b'Z'.into()).contains(&letter) { letter + 32 } else { letter }
 }
 

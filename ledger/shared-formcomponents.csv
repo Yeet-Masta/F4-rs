@@ -1299,7 +1299,7 @@ address,status,rust_path,note
 0x1401547d0,dropped,,nothing in the executable refers to it
 0x1401547e0,todo,,
 0x140154800,todo,,
-0x1401549f0,todo,,
+0x1401549f0,ported,f4_forms::load_order::Plugin::form_id,
 0x140154a50,todo,,
 0x140154b40,todo,,
 0x140154b60,todo,,

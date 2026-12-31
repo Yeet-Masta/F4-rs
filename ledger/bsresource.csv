@@ -103,8 +103,8 @@ address,status,rust_path,note
 0x141b716d0,todo,,
 0x141b71700,todo,,
 0x141b71750,todo,,
-0x141b717a0,todo,,
-0x141b718c0,dropped,,nothing in the executable refers to it
+0x141b717a0,ported,f4_platform::files::Files::add_loose,
+0x141b718c0,ported,f4_platform::files::Files::add_loose,
 0x141b719d0,todo,,
 0x141b71b00,todo,,
 0x141b71d90,todo,,
@@ -224,8 +224,8 @@ address,status,rust_path,note
 0x141b76680,dropped,,nothing in the executable refers to it
 0x141b766e0,dropped,,nothing in the executable refers to it
 0x141b76740,dropped,,nothing in the executable refers to it
-0x141b767f0,todo,,
-0x141b768f0,todo,,
+0x141b767f0,ported,f4_platform::files::Files::add_archive,
+0x141b768f0,ported,f4_platform::files::Files::add_archive,
 0x141b76d90,dropped,,nothing in the executable refers to it
 0x141b76dd0,dropped,,nothing in the executable refers to it
 0x141b76e10,dropped,,nothing in the executable refers to it
@@ -343,7 +343,7 @@ address,status,rust_path,note
 0x141b7cb40,dropped,,nothing in the executable refers to it
 0x141b7ccb0,todo,,
 0x141b7ccf0,todo,,
-0x141b7cd40,todo,,
+0x141b7cd40,ported,f4_platform::files::in_folder,
 0x141b7ce50,todo,,
 0x141b7ce90,todo,,
 0x141b7cee0,todo,,
@@ -363,7 +363,7 @@ address,status,rust_path,note
 0x141b7d450,todo,,
 0x141b7d4b0,todo,,
 0x141b7d520,todo,,
-0x141b7d650,todo,,
+0x141b7d650,ported,f4_platform::files::Files::exists,
 0x141b7d750,todo,,
 0x141b7d8a0,todo,,
 0x141b7d900,todo,,
@@ -372,7 +372,7 @@ address,status,rust_path,note
 0x141b7da00,todo,,
 0x141b7da30,todo,,
 0x141b7da50,todo,,
-0x141b7da70,todo,,
+0x141b7da70,ported,f4_platform::files::Files::add_loose,
 0x141b7db30,todo,,
 0x141b7db60,todo,,
 0x141b7db80,dropped,,nothing in the executable refers to it
@@ -386,7 +386,7 @@ address,status,rust_path,note
 0x141b7ded0,dropped,,nothing in the executable refers to it
 0x141b7df20,dropped,,nothing in the executable refers to it
 0x141b7df80,dropped,,nothing in the executable refers to it
-0x141b7dfd0,todo,,
+0x141b7dfd0,ported,f4_platform::files::Files::add_loose,
 0x141b7e0d0,todo,,
 0x141b7e1e0,dropped,,nothing in the executable refers to it
 0x141b7e230,dropped,,nothing in the executable refers to it
@@ -412,7 +412,7 @@ address,status,rust_path,note
 0x141b7ef40,todo,,
 0x141b7f030,todo,,
 0x141b7f0f0,todo,,
-0x141b7f1b0,todo,,
+0x141b7f1b0,ported,f4_platform::files::Files::loose,
 0x141b7f2a0,todo,,
 0x141b7f360,dropped,,nothing in the executable refers to it
 0x141b7f400,dropped,,nothing in the executable refers to it
@@ -427,7 +427,7 @@ address,status,rust_path,note
 0x141b7f910,todo,,
 0x141b7f9c0,dropped,,nothing in the executable refers to it
 0x141b7fa20,todo,,
-0x141b7fb70,todo,,
+0x141b7fb70,ported,f4_platform::files::items,
 0x141b7fcc0,todo,,
 0x141b7fe20,todo,,
 0x141b7fe60,dropped,,nothing in the executable refers to it

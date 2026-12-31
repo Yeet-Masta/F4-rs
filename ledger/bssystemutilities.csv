@@ -9,8 +9,8 @@ address,status,rust_path,note
 0x14292bb30,todo,,
 0x14292bb60,todo,,
 0x14292bbe0,todo,,
-0x14292bc20,todo,,
-0x14292bca0,todo,,
+0x14292bc20,ported,f4_platform::files::Files::archives_of_add_on,
+0x14292bca0,ported,f4_forms::load_order::ADD_ONS,
 0x14292bcd0,todo,,
 0x14292bd50,todo,,
 0x14292be40,todo,,
@@ -93,8 +93,8 @@ address,status,rust_path,note
 0x14292ca40,todo,,
 0x14292caa0,dropped,,nothing in the executable refers to it
 0x14292caf0,todo,,
-0x14292cb10,todo,,
-0x14292ccc0,todo,,
+0x14292cb10,ported,f4_platform::files::Files::archives_of_add_on,
+0x14292ccc0,ported,f4_platform::files::Files::archives_of_add_on,
 0x14292ce40,dropped,,nothing in the executable refers to it
 0x14292ceb0,todo,,
 0x14292cf20,todo,,

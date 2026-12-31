@@ -111,6 +111,17 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Bulk rule: 144 functions that turn link numbers into pointers (`…LinkObject`) of these classes are `ported` as `Nif::get`.** Of 60 random ones none did anything else.
 - **Bulk rule: 233 functions of `bscore`'s memory heaps are `dropped`, and 70 of its locks, arrays and threads are `crate std`.** Of the heaps, 60 random ones were read.
 
+## M3
+
+- **Load order** (`f4_forms::load_order`): official add-ons in the game's fixed order, then the plugins of `Fallout4.ccc`, then masters, then the rest; within the last two first those of
+  `Plugins.txt`, then others by the time of their last change. Masters then move in front of masters that build on them; other plugins stay where they are, even before one that they need.
+- **What the original does not survive is an error**: plugins that build on each other in a circle (it never ends), and more than 254 plugins or 4096 small ones (it gives numbers twice).
+- **Number 0 in a plugin becomes the plugin's own number 0**, as in the original. Code that reads a link must check for 0 first.
+- **File lookup** (`f4_platform::files`): all archives and the loose files of the folders in the settings share one index, and what is added later wins. Loose textures always win. A file that is not in
+  the index is still looked for in `Data`, so new loose files work without `bInvalidateOlderFiles`; only replacing archived ones needs it. Voices of add-ons are added last and so win over loose ones.
+- **Names of loose files are compared without case** on every system, by searching the folder if the exact name is not there.
+- **`in_folder` keeps a bug**: a path that begins with the folder's first letter but not with the folder is not searched for it, and `meshes/` with a slash does not count as `Meshes\`.
+
 ## Corrections to HANDOFF.md
 
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.

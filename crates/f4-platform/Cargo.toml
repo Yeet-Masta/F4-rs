@@ -1,0 +1,11 @@
+[package]
+name = "f4-platform"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+f4-formats = { path = "../f4-formats" }

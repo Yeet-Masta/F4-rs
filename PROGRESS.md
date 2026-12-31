@@ -4,13 +4,14 @@
 |---|---|
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
-| **M2** `f4-formats` | In progress: archives, plugins, string tables, meshes, scripts, materials, textures, `f4 inspect` |
+| **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
+| **M3** `f4-forms` | Begun: load order. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M2 to M3**: what is left of `bsresource`, `fileio` and `bssystem` that files need, then `f4-forms`: the records of each type of form.
+**M3**: what all forms share, then the records of each type of form. What is left of `bsresource`, `fileio` and `bssystem` (caches, reading in the background) comes when something needs it.
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
@@ -60,7 +61,16 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `face`, `body`, `terrain`: 79 face shapes, 301 emotions, 714 lists of segments, 68 of bone scales, 6 of distant terrain.
 - `f4 inspect` shows what is in any of these files.
 
+### M3, begun
+
+- `load_order`: sorting by masters and the conversion of form numbers are equal to the game's for random plugins. The owner's seven load in the expected order. The rest of the order (times of files,
+  `Plugins.txt`, `Fallout4.ccc`) follows the original's code and has unit tests only. The tests caught 6 of 6 planted errors.
+- `files`: 502,020 files of the owner's archives are found; for 1,880 that add-ons replace, the contents are the last add-on's. Which copy wins, and loose files, are tested with small made-up archives.
+  Tests caught 7 of 7 planted errors.
+
 ## Not tested
+
+- Load order and file lookup against a running game, or with the owner's mods: there are none.
 
 - CI on GitHub. The same commands pass here with Clang 21.1.8.
 - What the numbers in a mesh mean: names of fields come from the original's code, and nothing draws them yet.

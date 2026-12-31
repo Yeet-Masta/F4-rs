@@ -1162,7 +1162,7 @@ address,status,rust_path,note
 0x141cb3e50,todo,,
 0x141cb3ed0,todo,,
 0x141cb3f90,todo,,
-0x141cb4060,todo,,
+0x141cb4060,ported,f4_platform::files::Files::add_archive,
 0x141cb40f0,dropped,,nothing in the executable refers to it
 0x141cb4150,todo,,
 0x141cb4380,todo,,
@@ -1228,8 +1228,8 @@ address,status,rust_path,note
 0x141cb8480,dropped,,nothing in the executable refers to it
 0x141cb84d0,todo,,
 0x141cb8520,todo,,
-0x141cb85a0,todo,,
-0x141cb8ce0,todo,,
+0x141cb85a0,ported,f4_platform::files::Files::add_archive,
+0x141cb8ce0,ported,f4_platform::files::Files::add_archive,
 0x141cb8ff0,todo,,
 0x141cb9070,todo,,
 0x141cb9170,todo,,
