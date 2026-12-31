@@ -12,7 +12,7 @@
 
 ## Next slice
 
-**M4**: draw what `f4 view` counts as missing in a room: other surfaces that blend, which the game draws with its forward shader (94 material files, such as glass; none in the three rooms). Then effects on surfaces and those that bend what is behind them, lamps with a cone, a window, and cells outside.
+**M4**: draw what `f4 view` counts as missing in a room: effects on surfaces and those that bend what is behind them, and materials that fade into dots. Then lamps with a cone, shadows, a window, and cells outside.
 
 Left of the geometry pass: looks that only a mesh has and no material file, land, grass, combined meshes and copies, cube maps, and anything that fades.
 
@@ -174,6 +174,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Decals, which are labels, stains, rust and so on: the geometry pass draws them after all else, and mixes them with what they are on. For 20,000 random surfaces, the choice of the shader and what counts as a decal agree with the game's `GetRenderPasses`,
   and the numbers for shaders agree with its `SetupGeometry`. The alpha of all material files is what the game's reader makes of it. On `llvmpipe`, decals in the plane of a tilted wall have the computed colors: two over each other, solid, multiplied, but not one behind the wall. All of 11 planted errors are caught, one of them only
   since the test has two over each other. All 1,087 parts that were missing in the three rooms for this reason are drawn now.
+- Surfaces that one can see through and that are on nothing else, such as the glass of spectacles: `f4_render::forward_pass` draws them over the finished picture, sorted together with effects, and their shader computes their light. For 5,000 random surfaces each, the
+  choice of the shader agrees with the game's `GetRenderPasses_Forward` and the functions for the shaders' numbers, and what shaders know agrees with its `SetupMaterial` and `SetupGeometry`. On `llvmpipe`, they have the computed colors in front of a glowing wall: over
+  and under an effect, lit by the sun, and by a lamp that only reaches their edge, but not one behind the wall. All 21 kinds of such surfaces in the owner's meshes have shaders that work. Of 16 planted errors, one was missed at first, and the test shows it now.
+  `f4 view` draws them in five rooms that have some. In vaults, they are the game's invisible stand-ins (`VltNULLforSWAP`), which rightly change nothing in four pictures; in Hubris Comics, the lenses of a pair of glasses are there.
 - Rooms: `f4-scene` finds what is in a cell in all plugins, whether it is there when a game starts, where it is, its model with other materials, its lamps, and the light of the room or its template. How things are turned and how large
   they are agrees with the game's `GetOrientation` and `GetScale`, and the direction of a room's light with the game's rotations, for 5,000 random values each. Tests with small plugins and meshes cover the rest.
 - `f4 view <Data folder> <cell> <picture.bmp>`: draws a room of the owner's game, and says what it could not draw. Three rooms were looked at (Vault 111, the Dugout Inn, the Institute's concourse), and they are easy to recognize.
@@ -188,6 +192,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade, and features that need textures or numbers
   which the port does not have yet (see "Next slice"). For a material's hair color and the values of its lower layer there is no place yet. Which samplers and states the game sets was read, not compared.
 - Decals: in which order they are drawn, how much closer they are brought and what they do not write was read, not compared. The game's own decals from shots and blood are something else and not there. The four material files that fade into dots are not drawn.
+- Surfaces that one can see through: that they are sorted together with effects, their blending and their samplers were read, not compared. Their shine is only tested as numbers for shaders. Shadows on them, hair, plants that move with the wind and screens are not
+  drawn in this pass. Of the game's functions, `GetRenderPasses_Forward`, `SetupMaterial` and `SetupGeometry` stay `todo` in the ledger, as parts of them are missing.
 - Effects: particles, effects that cover a body, screens of devices, effects on the surface of something else, and those that bend what is behind them are not there yet. In which order they are drawn, how they are mixed (`GetAlphaBlendMode`) and which textures and samplers they get was
   read, not compared. The fog's distances do not depend on how far one can see, as they do in the game where there is no distant land.
 - Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.

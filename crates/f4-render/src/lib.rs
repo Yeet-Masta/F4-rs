@@ -6,8 +6,10 @@ mod blend;
 mod camera;
 pub mod effect_pass;
 mod features;
+pub mod forward_pass;
 pub mod frame;
 pub mod geometry_pass;
+mod layer;
 pub mod light;
 pub mod mesh;
 mod resources;
@@ -19,6 +21,7 @@ pub mod texture;
 pub use camera::View;
 pub use features::Features;
 pub use frame::Frame;
+pub use layer::{Layer, draw_layers};
 pub use resources::FrameBuffer;
 
 /// What a graphics card must be able to do.

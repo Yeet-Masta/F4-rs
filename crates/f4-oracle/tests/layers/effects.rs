@@ -1,4 +1,4 @@
-//! What shaders of effects know about them, and which of them the game takes, compared with the game.
+//! Effects.
 
 use std::{ffi::c_void, ptr};
 
@@ -10,15 +10,17 @@ use f4_formats::{
 use f4_oracle::{
     data::check_archived,
     game::{Game, game},
-    shading::{Level, Memory, SIZE, constants, is_close, keep_material, nothing},
+    shading::{Level, Memory, SIZE, constants, keep_material},
 };
 use f4_render::{
     Features, View,
     effect_pass::{Look, Technique, material, pixel_geometry, vertex_geometry},
-    light::{Ambient, Lamp, Lights, Sun},
+    light::Lights,
 };
-use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 use proptest::prelude::*;
+
+use crate::scene::{check_all, color, functions, original_lights, original_state, scene};
 
 /// The table of virtual functions of `BSEffectShaderProperty`.
 const EFFECT_PROPERTY: usize = 0x1430_857c8;
@@ -63,37 +65,20 @@ fn original(
     const SET_UP_MATERIAL: usize = 0x142885b20;
     const SET_UP_GEOMETRY: usize = 0x142886600;
 
-    let state = || {
-        let mut state = Memory::new();
-        state.set(0x1b70 + 0x6b0, view.position);
-        // The game keeps the matrix of the camera turned around.
-        state.set(0x1b70 + 0x7a0, view.projection * view.view);
-        state
-    };
-    let functions = [nothing as *const c_void; 80];
+    let state = || original_state(view);
     let alpha = original_alpha(look);
     let [mut property, mut geometry, mut pass, mut image_space, mut accumulator] = [(); 5].map(|()| Memory::new());
     property.set(0x28, look.alpha * look.fade);
     property.set(0x30, look.features.bits());
-    geometry.set(0, functions.as_ptr());
+    geometry.set(0, functions());
     geometry.set_transform(0x70, place);
     geometry.set(0x130, alpha.address());
     geometry.set(0x140, usize::from(technique.contains(Technique::SKINNED)));
     accumulator.set(0x570, view.position);
     image_space.set(0x98, lights.sun.image_strength);
 
-    let mut sun = Memory::new();
-    sun.set(0x144, lights.sun.strength);
-    sun.set(0x17c, lights.sun.color);
-    let lamps: Vec<_> = lights.lamps.iter().map(|lamp| (lamp.fade, original_lamp(lamp))).collect();
-    let scene_lights = [(1.0, sun)].into_iter().chain(lamps).map(|(fade, light)| {
-        let mut scene_light = Memory::new();
-        scene_light.set(0x10, fade);
-        scene_light.set(0xb8, light.address());
-        (scene_light, light)
-    });
-    let scene_lights: Vec<_> = scene_lights.collect();
-    let addresses: Vec<_> = scene_lights.iter().map(|(scene_light, _)| scene_light.address()).collect();
+    let scene_lights = original_lights(lights);
+    let addresses: Vec<_> = scene_lights.iter().map(|[scene_light, _]| scene_light.address()).collect();
     pass.set(0x10, property.address());
     pass.set(0x18, geometry.address());
     pass.set(0x30, addresses.as_ptr());
@@ -120,15 +105,6 @@ fn original(
         }
         [of_material, of_geometry]
     }
-}
-
-fn original_lamp(lamp: &Lamp) -> Box<Memory> {
-    let mut light = Memory::new();
-    light.set(0xa0, lamp.position.extend(1.0));
-    light.set(0x12c, lamp.color);
-    light.set(0x138, [lamp.radius; 3]);
-    light.set(0x144, lamp.strength);
-    light
 }
 
 /// What the game makes of a material file for a mesh without features.
@@ -224,32 +200,6 @@ fn original_shaders(game: &Game, technique: u32) -> [u32; 2] {
         .map(|address| unsafe { game.function::<unsafe extern "win64" fn(u32) -> u32>(address)(technique) })
 }
 
-fn vector(range: f32) -> impl Strategy<Value = Vec3> {
-    prop::array::uniform3(-range..range).prop_map(Vec3::from)
-}
-
-fn color() -> impl Strategy<Value = Vec3> {
-    prop::array::uniform3(0.0_f32..1.0).prop_map(Vec3::from)
-}
-
-fn turned() -> impl Strategy<Value = Mat3> {
-    (vector(1.0), 0.1_f32..1.0).prop_map(|(axis, w)| Mat3::from_quat(Quat::from_vec4(axis.extend(w)).normalize()))
-}
-
-prop_compose! {
-    /// A place near the camera. Further away, the numbers are less precise than what the test allows.
-    fn place()(rotation in turned(), translation in vector(100.0), scale in 0.2_f32..5.0) -> Transform {
-        Transform { rotation, translation, scale }
-    }
-}
-
-prop_compose! {
-    fn view()(rotation in turned(), position in vector(100.0), near in 1.0_f32..20.0, far in 1e2_f32..1e4) -> View {
-        let projection = Mat4::from_cols_array_2d(&[[1.5, 0., 0., 0.], [0., 2., 0., 0.], [0., 0., 1., 1.], [0., 0., -near, 0.]]);
-        View { view: Mat4::from_mat3(rotation), projection, position, depths: [near, far] }
-    }
-}
-
 prop_compose! {
     fn look()(
         features: u64,
@@ -278,24 +228,6 @@ prop_compose! {
             lighting_influence,
             soft_depth: soft_depth + 0.1,
             environment_scale,
-        }
-    }
-}
-
-prop_compose! {
-    /// Up to six lamps, of which effects only take the first four.
-    fn lights()(
-        color in color(),
-        [strength, image_strength] in prop::array::uniform2(0.0_f32..5.0),
-        lamps in prop::collection::vec((vector(100.0), color(), prop::array::uniform3(0.1_f32..5.0)), 0..6),
-    ) -> Lights {
-        let lamps = lamps.into_iter().map(|(position, color, [radius, strength, fade])| {
-            Lamp { position, radius: radius * 100.0, color, strength, fade, falloff: [1.0; 3] }
-        });
-        Lights {
-            sun: Sun { direction: Vec3::X, color, strength, image_strength, glare: 0.0, fog_power: 1.0 },
-            ambient: Ambient { sides: [[Vec3::ZERO; 2]; 3] },
-            lamps: lamps.collect(),
         }
     }
 }
@@ -335,13 +267,10 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn constants_match(
-        shader in shader(), look in look(), place in place(), view in view(), lights in lights(),
+        shader in shader(), look in look(), (place, view, lights) in scene(),
     ) {
         // The game sets more for a screen than constants.
         let technique = Technique::new(&look) - Technique::SCREEN - Technique::EYE_REFLECTION;
-        let place = Transform { translation: view.position + place.translation, ..place };
-        let lamps = lights.lamps.iter().map(|lamp| Lamp { position: view.position + lamp.position, ..*lamp }).collect();
-        let lights = Lights { lamps, ..lights };
         let originals = original(&game(), &shader, technique, &look, &place, &view, &lights);
         let ours = [
             material([&shader; 2], technique, &look, &view),
@@ -350,11 +279,6 @@ proptest! {
                 pixel_geometry(&shader, technique, &look, &place, &view, &lights),
             ],
         ];
-        for (kind, (ours, original)) in ours.iter().flatten().zip(originals.iter().flatten()).enumerate() {
-            for (place, (&ours, &original)) in ours.iter().zip(original).enumerate() {
-                let constant = shader.constants.iter().rposition(|&start| start != 0xff && usize::from(start) <= place);
-                prop_assert!(is_close(ours, original), "kind {kind}, {constant:?} at {place}: {ours} and {original}");
-            }
-        }
+        check_all(&shader, &ours, &originals)?;
     }
 }

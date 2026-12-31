@@ -23,8 +23,9 @@ use f4_formats::{
 };
 use f4_oracle::data::{check_archived, path_of};
 use f4_render::{
-    Features, Frame, FrameBuffer, View,
+    Features, Frame, FrameBuffer, View, draw_layers,
     effect_pass::{self, EffectPass},
+    forward_pass::{self, ForwardPass},
     frame::{Fog, HairShine},
     geometry_pass::{GeometryPass, Material, Object, Shape, Slot, Targets, Technique, is_decal},
     light::{Ambient, Lamp, LightPass, LightTargets, Lights, Sun},
@@ -128,7 +129,7 @@ fn square(center: Vec3, right: Vec3, up: Vec3, normal: Vec3) -> TriShape {
                 transform: Transform::IDENTITY,
                 collision: Link(None),
             },
-            bound: Sphere::default(),
+            bound: Sphere { center, radius: (right + up).length() },
             skin: Link(None),
             shader: Link(None),
             alpha: Link(None),
@@ -323,8 +324,16 @@ fn material_name(path: &str) -> String {
     path.rsplit_once("materials\\").map_or(path.clone(), |(_, name)| name.into())
 }
 
-/// The technique of a shape in a mesh, or `None` if another pass draws it.
-fn technique_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface>) -> Option<Technique> {
+/// Which pass draws a mesh.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Pass {
+    Solid(Technique),
+    /// One can see through it.
+    Clear(Features),
+}
+
+/// Which pass draws a shape in a mesh, or `None` if it is none of these.
+fn pass_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface>) -> Option<Pass> {
     let geometry = &shape.geometry;
     let Some(Part::BSLightingShaderProperty(shader)) = nif.get(geometry.shader) else { return None };
     let look = &shader.surface;
@@ -343,14 +352,16 @@ fn technique_of(nif: &Nif, shape: &TriShape, materials: &HashMap<String, Surface
         reflection = surface.parts.specular_color * surface.parts.specular_scale;
         (blend, has_alpha_test) = (surface.common.blend, surface.common.alpha_test);
     }
-    if (blend.is_some() && !is_decal(features, blend))
-        || features.intersects(Features::REFRACTION | Features::TEMPORARY_REFRACTION)
-    {
+    if features.intersects(Features::REFRACTION | Features::TEMPORARY_REFRACTION) {
         return None;
     }
+    let is_clear = blend.is_some() && !is_decal(features, blend);
     let features = features.fit_to(geometry.layout, has_bones, reflection);
+    if is_clear {
+        return Some(Pass::Clear(features));
+    }
     let has_face_data = geometry.layout.offset(VertexPart::Eye).is_some();
-    Some(Technique::new(features, &Shape { blend, has_alpha_test, has_face_data, ..Shape::default() }))
+    Some(Pass::Solid(Technique::new(features, &Shape { blend, has_alpha_test, has_face_data, ..Shape::default() })))
 }
 
 /// Prepares a mesh with one color and a flat surface.
@@ -773,7 +784,7 @@ fn effects_mix_with_what_is_behind() {
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
     pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
     light_pass.draw(&mut commands, &targets, &images, &view, &lights).unwrap();
-    effect_pass.draw(&mut commands, &images.image, &targets.depth, &effects);
+    draw_layers(&mut commands, &images.image, &targets.depth, &effects);
     let [image] = pixels(&device, &queue, commands, [&images.image]);
 
     for (right, expected) in mixed(&view, emissive, texel, [&red, &blue, &solid, &soft, &lit], &lamp) {
@@ -785,6 +796,144 @@ fn effects_mix_with_what_is_behind() {
 }
 
 /// Puts pictures on a wall that is at an angle, in the same plane, and compares the colors.
+/// What strips of clear surfaces, some with effects, look like in front of a wall. The first number is how far to the
+/// right one is.
+fn lit_and_mixed(
+    emissive: Vec3,
+    [red, green, blue, alpha]: [u8; 4],
+    (clear, effect): (&Look, &effect_pass::Look),
+    (sun, lamp): (&Sun, &Lamp),
+) -> [(i32, Vec3); 4] {
+    let wall = emissive.powf(2.2);
+    let texel = Vec3::from([red, green, blue].map(from_srgb));
+    let from_sun = sun.color.powf(2.2) * sun.strength * sun.image_strength;
+    // The shader takes the square of what is left at this distance.
+    let from_lamp = lamp.color.powf(2.2) * lamp.strength * lamp.fade * (1.0 - (5.0_f32 / 8.0).powi(2)).powf(4.4);
+    let over_clear = |behind: Vec3, light| behind.lerp(texel * (light + clear.emissive.powf(2.2)), clear.alpha);
+    let alpha = effect.alpha * effect.alpha * f32::from(alpha) / 255.0;
+    let over_effect = |behind: Vec3| behind.lerp(effect.color.powf(2.2) * texel, alpha);
+    [
+        (-33, over_clear(over_effect(wall), from_sun)),
+        (-11, over_effect(over_clear(wall, from_sun))),
+        (11, wall),
+        (33, over_clear(wall, from_sun + from_lamp)),
+    ]
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn clear_surfaces_are_lit_and_mix() {
+    const STANDARD: Option<Blend> = Some(Blend { source: 6, destination: 7 });
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
+    let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
+    let mut forward_pass = ForwardPass::new(&device, &groups, &frame).unwrap();
+    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
+
+    // All are twice as large as their meshes, and upside down.
+    let at = |distance: f32, right: f32| Transform {
+        rotation: Mat3::from_diagonal(Vec3::new(1.0, -1.0, -1.0)),
+        translation: camera.translation + Vec3::new(distance, 0.0, right * distance / 100.0),
+        scale: 2.0,
+    };
+    let surface = Surface::read(b"{}").unwrap();
+    let emissive = Vec3::new(0.8, 0.5, 0.6);
+    let look = Look { emissive, ..Look::new(Features::SPECULAR, &surface) };
+    let wall_mesh = Mesh::new(&device, &square(Vec3::ZERO, Vec3::Z * 30.0, Vec3::Y * 30.0, -Vec3::X));
+    let wall = prepare(&device, &queue, &mut pass, &wall_mesh, &look, &at(100.0, 0.0));
+
+    let sun = Sun {
+        direction: Vec3::X,
+        color: Vec3::new(0.7, 0.6, 0.5),
+        strength: 0.6,
+        image_strength: 1.2,
+        glare: 0.0,
+        fog_power: 1.0,
+    };
+    // Only the last strip is near a lamp, which only reaches its edge.
+    let mut last = at(80.0, 33.0);
+    let place = last.translation - Vec3::X * 5.0;
+    last.translation.y += 18.5;
+    let lamp = Lamp {
+        position: place,
+        radius: 8.0,
+        color: Vec3::new(0.3, 0.9, 0.6),
+        strength: 1.5,
+        fade: 0.8,
+        falloff: [1.0; 3],
+    };
+    // They do not reach it, and are more than what the shader has room for.
+    let far_lamps = [40.0; 7].map(|distance| Lamp { position: place + Vec3::Z * distance, ..lamp });
+    let lights = Lights { sun, ambient: Ambient::default(), lamps: far_lamps.into_iter().chain([lamp]).collect() };
+    let dark = Lights { sun: Sun { strength: 0.0, ..sun }, ambient: Ambient::default(), lamps: Vec::new() };
+
+    let clear_look = Look {
+        alpha: 0.6,
+        blend: STANDARD,
+        emissive: Vec3::new(0.2, 0.3, 0.5),
+        back_light_power: 0.0,
+        subsurface_rolloff: 0.0,
+        // Without shine, whose brightness depends on much more.
+        features: Features::DEPTH_TEST,
+        ..Look::new(Features::empty(), &surface)
+    };
+    let effect_look = effect_pass::Look {
+        color: Vec3::new(0.9, 0.2, 0.1),
+        alpha: 0.7,
+        blend: STANDARD,
+        has_texture: true,
+        ..effect_pass::Look::new(Features::DEPTH_TEST, &Effect::read(b"{}").unwrap())
+    };
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    let images = LightTargets::new(&device, SIZE as u32, SIZE as u32);
+    let mesh = Mesh::new(&device, &square(Vec3::ZERO, Vec3::Z * 3.0, Vec3::Y * 10.0, -Vec3::X));
+    let texel = [150, 220, 190, 200];
+    let color = texture_with_holes(&device, &queue, [texel; 4], true);
+    let normals = texture(&device, &queue, [[128, 128, 255]; 4], false);
+    let gloss = texture(&device, &queue, [[255; 3]; 4], false);
+    let cube = Texture { width: 1, height: 1, levels: 1, sides: 6, format: Format::Bgra8, data: vec![0; 24] };
+    let environment = &upload(&device, &queue, &cube, true);
+    let tiling = Tiling { u: false, v: false };
+    let mut clear = |place: Transform| {
+        let textures = &[(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)];
+        let material = forward_pass::Material { look: &clear_look, textures, environment, tiling, two_sided: false };
+        forward_pass.prepare(&mesh, &material, Pose::from(&place), (&view, &lights)).unwrap()
+    };
+    let mut effect = |distance, right| {
+        let textures = &[(effect_pass::Slot::Base, &color)];
+        let material = effect_pass::Material { look: &effect_look, textures, tiling, two_sided: false };
+        let pose = at(distance, right);
+        effect_pass.prepare(&mesh, &material, Pose::from(&pose), (&view, &lights), &targets.depth).unwrap()
+    };
+    // From left to right, and each strip with the nearest first. One is behind the wall.
+    let layers = [
+        clear(at(60.0, -33.0)),
+        effect(80.0, -33.0),
+        effect(60.0, -11.0),
+        clear(at(80.0, -11.0)),
+        clear(at(110.0, 11.0)),
+        clear(last),
+    ];
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
+    light_pass.draw(&mut commands, &targets, &images, &view, &dark).unwrap();
+    draw_layers(&mut commands, &images.image, &targets.depth, &layers);
+    let [image] = pixels(&device, &queue, commands, [&images.image]);
+
+    for (right, expected) in lit_and_mixed(emissive, texel, (&clear_look, &effect_look), (&sun, &lamp)) {
+        let x = (right + 50) * SIZE as i32 / 100;
+        let ours = from_small(image[SIZE / 2 * SIZE + x as usize]);
+        let is_close = (ours - expected).abs().cmple(expected / 32.0 + 0.005).all();
+        assert!(is_close, "{ours} and {expected} at {right}");
+    }
+}
+
 #[test]
 #[ignore = "needs the game's files, and llvmpipe"]
 fn decals_mix_with_their_wall() {
@@ -869,9 +1018,9 @@ fn every_mesh_has_its_shaders() {
         // Another test looks at the meshes that cannot be read.
         let Ok(nif) = Nif::read(&contents) else { return Ok(()) };
         for shape in nif.blocks.iter().filter_map(Part::shape) {
-            let Some(technique) = technique_of(&nif, shape, &materials) else { continue };
+            let Some(pass) = pass_of(&nif, shape, &materials) else { continue };
             let mut used = used.lock().unwrap();
-            let key = (technique, shape.geometry.layout.bits);
+            let key = (pass, shape.geometry.layout.bits);
             used.0.entry(key).or_insert_with(|| TriShape {
                 vertices: vec![0; 256],
                 triangles: vec![[0; 3]],
@@ -886,24 +1035,43 @@ fn every_mesh_has_its_shaders() {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
-    let mut pass = GeometryPass::new(&device, &groups, &FrameBuffer::new(&device)).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut geometry_pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let mut forward_pass = ForwardPass::new(&device, &groups, &frame).unwrap();
     let white = texture(&device, &queue, [[255; 3]; 4], false);
+    let cube = Texture { width: 1, height: 1, levels: 1, sides: 6, format: Format::Bgra8, data: vec![0; 24] };
+    let environment = &upload(&device, &queue, &cube, true);
     let textures =
-        [Slot::Diffuse, Slot::Normal, Slot::SmoothSpecular, Slot::Glow, Slot::Palette].map(|slot| (slot, &white));
+        &[Slot::Diffuse, Slot::Normal, Slot::SmoothSpecular, Slot::Glow, Slot::Palette].map(|slot| (slot, &white));
     let look = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
-    let mut failed = 0;
-    for (&(technique, layout), shape) in &used {
+    let (tiling, two_sided) = (Tiling { u: true, v: true }, false);
+    let pose = Pose { place: &Transform::IDENTITY, bones: &[Transform::IDENTITY] };
+    let view = view_from(&Transform::IDENTITY);
+    let sun =
+        Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, glare: 0.0, fog_power: 1.0 };
+    let lights = Lights { sun, ambient: Ambient::default(), lamps: Vec::new() };
+    let [mut failed, mut clear] = [0; 2];
+    for (&(pass, layout), shape) in &used {
         let mesh = Mesh::new(&device, shape);
-        let tiling = Tiling { u: true, v: true };
-        let material = Material { technique, look: &look, textures: &textures, tiling, two_sided: false };
-        if let Err(error) =
-            pass.prepare(&mesh, &material, [Pose { place: &Transform::IDENTITY, bones: &[Transform::IDENTITY] }; 2])
-        {
+        let result = match pass {
+            Pass::Solid(technique) => {
+                let material = Material { technique, look: &look, textures, tiling, two_sided };
+                geometry_pass.prepare(&mesh, &material, [pose; 2]).map(|_| ())
+            }
+            Pass::Clear(features) => {
+                clear += 1;
+                let look = &Look { features, ..look.clone() };
+                let material = forward_pass::Material { look, textures, environment, tiling, two_sided };
+                forward_pass.prepare(&mesh, &material, pose, (&view, &lights)).map(|_| ())
+            }
+        };
+        if let Err(error) = result {
             // Some meshes lack what their shader reads.
             let error = error.to_string();
-            assert!(error.contains("vertices without"), "{technique:?} with {layout:#x}: {error}");
+            assert!(error.contains("vertices without"), "{pass:?} with {layout:#x}: {error}");
             failed += 1;
         }
     }
-    assert!(used.len() >= 78 && failed <= 6 && shapes >= 1_135_735, "{failed} of {}, {shapes} shapes", used.len());
+    let numbers = (used.len(), clear, shapes);
+    assert!(numbers.0 >= 141 && clear >= 21 && failed <= 6 && shapes >= 1_179_913, "{failed} of {numbers:?}");
 }

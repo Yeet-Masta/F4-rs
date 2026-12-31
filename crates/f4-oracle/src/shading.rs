@@ -117,7 +117,8 @@ pub unsafe fn constants(
     pixel_shader.set(0x10 + level as usize * 0x18, SIZE as u32 / 4);
     pixel_shader.set(0x58, shader.constants);
     let mut this = Memory::new();
-    this.set(0x118, technique);
+    // Shaders keep it in one of these places.
+    this.set(0x118, [technique; 2]);
     // The game has a buffer of each size for each stage.
     let [of_vertex, of_pixel] = match level {
         Level::Material => [0x1190, 0x1700],

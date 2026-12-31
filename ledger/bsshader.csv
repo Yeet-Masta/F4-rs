@@ -3985,14 +3985,14 @@ address,status,rust_path,note
 0x14289e6d0,dropped,,nothing in the executable refers to it
 0x14289e6e0,todo,,
 0x14289e6f0,todo,,
-0x14289e900,todo,,
-0x14289ea10,todo,,
+0x14289e900,ported,f4_render::forward_pass::look::vertex_geometry,
+0x14289ea10,ported,f4_render::forward_pass::look::vertex_geometry,
 0x14289eaf0,todo,,
 0x14289f360,todo,,
 0x14289f550,todo,,
-0x14289f860,todo,,
+0x14289f860,ported,f4_render::forward_pass::look::vertex_geometry,
 0x14289fa10,todo,,
-0x14289fb40,todo,,
+0x14289fb40,ported,f4_render::forward_pass::look::pixel_geometry,
 0x14289fc20,todo,,
 0x14289fd50,todo,,
 0x14289fe40,todo,,
@@ -4135,10 +4135,10 @@ address,status,rust_path,note
 0x1428bd5a0,dropped,,nothing in the executable refers to it
 0x1428bd730,todo,,
 0x1428bd7f0,dropped,,nothing in the executable refers to it
-0x1428bda90,todo,,
+0x1428bda90,ported,f4_render::forward_pass::technique::Technique::shaders,
 0x1428bdaa0,dropped,,nothing in the executable refers to it
 0x1428bdab0,dropped,,nothing in the executable refers to it
-0x1428bdac0,todo,,
+0x1428bdac0,ported,f4_render::forward_pass::technique::Technique::shaders,
 0x1428bdae0,dropped,,nothing in the executable refers to it
 0x1428bdaf0,todo,,
 0x1428bdd40,todo,,

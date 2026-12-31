@@ -9,7 +9,7 @@ use glam::Vec3;
 
 bitflags! {
     /// What a surface has and does. Meshes store these as one number.
-    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
     pub struct Features: u64 {
         /// It reflects lights.
         const SPECULAR = 1 << 0;

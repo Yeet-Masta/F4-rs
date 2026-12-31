@@ -15,8 +15,9 @@ use f4_formats::{
 };
 use f4_platform::files::Files;
 use f4_render::{
-    Features, Frame, FrameBuffer, View,
+    Features, Frame, FrameBuffer, View, draw_layers,
     effect_pass::{self, EffectPass},
+    forward_pass::{self, ForwardPass},
     frame::{Fog, HairShine},
     geometry_pass::{self, GeometryPass, Shape, Targets, Technique},
     light::{LightPass, LightTargets, Lights},
@@ -46,6 +47,7 @@ pub struct Painter<'a> {
     device: Device,
     queue: Queue,
     solid: Vec<Thing<Rc<Surface>, SurfaceLook>>,
+    clear: Vec<Thing<Rc<Surface>, ClearLook>>,
     effects: Vec<Thing<Rc<Effect>, EffectLook>>,
 }
 
@@ -62,6 +64,12 @@ struct SurfaceLook {
     technique: Technique,
     look: Look,
     textures: [(geometry_pass::Slot, TextureView); 5],
+}
+
+struct ClearLook {
+    look: Look,
+    textures: [(geometry_pass::Slot, TextureView); 5],
+    environment: TextureView,
 }
 
 struct EffectLook {
@@ -99,7 +107,7 @@ impl<'a> Painter<'a> {
             ..DeviceDescriptor::default()
         }))?;
         let library = Library::new(files, device.clone(), queue.clone());
-        Ok(Self { library, device, queue, solid: Vec::new(), effects: Vec::new() })
+        Ok(Self { library, device, queue, solid: Vec::new(), clear: Vec::new(), effects: Vec::new() })
     }
 
     /// What could not be drawn as it should be, and how often.
@@ -143,9 +151,6 @@ impl<'a> Painter<'a> {
             ..Shape::default()
         };
         let technique = Technique::new(look.features, &shape);
-        if look.blend.is_some() && !technique.contains(Technique::BLEND) {
-            return library.note("material that shines through, which is not drawn yet".to_owned());
-        }
         if technique.contains(Technique::MASK) {
             return library.note("material that fades into dots, which is not drawn yet".to_owned());
         }
@@ -157,6 +162,16 @@ impl<'a> Painter<'a> {
             (Slot::Palette, &parts.palette_texture),
         ]
         .map(|(slot, file)| (slot, library.surface_texture(slot, &file.0)));
+        if look.blend.is_some() && !technique.contains(Technique::BLEND) {
+            let environment = &parts.environment_texture.0;
+            let environment = library.effect_texture(effect_pass::Slot::Environment, environment);
+            return self.clear.push(Thing::new(
+                part,
+                place,
+                surface.clone(),
+                ClearLook { look, textures, environment },
+            ));
+        }
         let look = SurfaceLook { technique, look, textures };
         self.solid.push(Thing::new(part, place, surface.clone(), look));
     }
@@ -196,6 +211,7 @@ impl<'a> Painter<'a> {
         let mut geometry_pass = GeometryPass::new(&device, &groups, &frame)?;
         let light_pass = LightPass::new(&device, &groups, &frame)?;
         let mut effect_pass = EffectPass::new(&device, &groups, &frame)?;
+        let mut forward_pass = ForwardPass::new(&device, &groups, &frame)?;
         let [width, height] = Picture::SIZE;
         let targets = Targets::new(&device, width, height);
         let lit = LightTargets::new(&device, width, height);
@@ -211,14 +227,24 @@ impl<'a> Painter<'a> {
                 Err(error) => self.library.note(error.to_string()),
             }
         }
-        let mut effects = Vec::new();
+        let mut layers = Vec::new();
+        for thing in &self.clear {
+            let ClearLook { look, textures, environment } = &thing.look;
+            let Common { tiling, two_sided, .. } = thing.material.common;
+            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
+            let material = forward_pass::Material { look, textures, environment, tiling, two_sided };
+            match forward_pass.prepare(&thing.mesh, &material, thing.pose(), (view, lights)) {
+                Ok(layer) => layers.push(layer),
+                Err(error) => self.library.note(error.to_string()),
+            }
+        }
         for thing in &self.effects {
             let EffectLook { look, textures } = &thing.look;
             let Common { tiling, two_sided, .. } = thing.material.common;
             let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
             let material = effect_pass::Material { look, textures, tiling, two_sided };
             match effect_pass.prepare(&thing.mesh, &material, thing.pose(), (view, lights), &targets.depth) {
-                Ok(effect) => effects.push(effect),
+                Ok(layer) => layers.push(layer),
                 Err(error) => self.library.note(error.to_string()),
             }
         }
@@ -226,7 +252,7 @@ impl<'a> Painter<'a> {
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         geometry_pass.draw(&mut commands, &targets, &objects);
         light_pass.draw(&mut commands, &targets, &lit, view, lights)?;
-        effect_pass.draw(&mut commands, &lit.image, &targets.depth, &effects);
+        draw_layers(&mut commands, &lit.image, &targets.depth, &layers);
         self.read_back(commands, &lit.image)
     }
 

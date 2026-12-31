@@ -9,7 +9,7 @@ use super::Technique;
 use crate::{
     Features, View,
     frame::linear,
-    light::{Lamp, Lights},
+    light::Lights,
     resources::{Constants, group},
     surface::{matrix, threshold},
 };
@@ -211,9 +211,4 @@ pub fn pixel_geometry(
         constants.set(BEAM_SCALE, &beams);
     }
     constants.values
-}
-
-/// Whether a lamp reaches a ball.
-pub(super) fn reaches(lamp: &Lamp, center: Vec3, radius: f32) -> bool {
-    lamp.position.distance(center) < lamp.radius + radius
 }

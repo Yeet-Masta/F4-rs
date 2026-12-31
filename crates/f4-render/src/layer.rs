@@ -1,0 +1,65 @@
+//! What is drawn over the finished picture.
+
+use f4_core::maths::Sphere;
+use wgpu::*;
+
+use crate::{
+    View,
+    geometry_pass::use_world_depths,
+    light::Lamp,
+    mesh::{Drawing, Mesh, Pose},
+};
+
+/// Something that is ready to be drawn over the finished picture: an effect, or a surface that one can see through.
+pub struct Layer<'a> {
+    pub(crate) drawing: Drawing,
+    pub(crate) mesh: &'a Mesh,
+    /// How far away it is, if what is behind it must be drawn before.
+    pub(crate) distance: Option<f32>,
+}
+
+/// Draws layers into a picture: first those that hide what is behind them, then the others from far to near.
+pub fn draw_layers(commands: &mut CommandEncoder, image: &Texture, depth: &Texture, layers: &[Layer<'_>]) {
+    let image = image.create_view(&TextureViewDescriptor::default());
+    let whole_depth = depth.create_view(&TextureViewDescriptor::default());
+    let (mut see_through, solid): (Vec<_>, Vec<_>) = layers.iter().partition(|layer| layer.distance.is_some());
+    see_through.sort_by(|a, b| b.distance.partial_cmp(&a.distance).unwrap_or(std::cmp::Ordering::Equal));
+    for (layers, depth_ops) in
+        [(solid, Some(Operations { load: LoadOp::Load, store: StoreOp::Store })), (see_through, None)]
+    {
+        let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
+            color_attachments: &[Some(RenderPassColorAttachment {
+                view: &image,
+                depth_slice: None,
+                resolve_target: None,
+                ops: Operations { load: LoadOp::Load, store: StoreOp::Store },
+            })],
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view: &whole_depth,
+                depth_ops,
+                stencil_ops: None,
+            }),
+            ..RenderPassDescriptor::default()
+        });
+        use_world_depths(&mut pass, depth.size());
+        for layer in layers {
+            layer.drawing.run(&mut pass, layer.mesh);
+        }
+    }
+}
+
+/// The sphere around a mesh in the world.
+pub(crate) fn bound(mesh: &Mesh, pose: Pose<'_>) -> Sphere {
+    Sphere { center: pose.place.point(mesh.bound.center), radius: mesh.bound.radius * pose.place.scale }
+}
+
+/// How far ahead of the camera something is.
+pub(crate) fn distance(view: &View, bound: Sphere) -> f32 {
+    view.view.row(2).truncate().dot(bound.center - view.position)
+}
+
+/// The lamps that reach something.
+pub(crate) fn near_lamps(lamps: &[Lamp], bound: Sphere) -> Vec<Lamp> {
+    let reaches = |lamp: &&Lamp| lamp.position.distance(bound.center) < lamp.radius + bound.radius;
+    lamps.iter().filter(reaches).copied().collect()
+}

@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 
-use f4_core::maths::Sphere;
 use f4_formats::{
     material::Tiling,
     nif::shape::VertexLayout,
@@ -11,12 +10,13 @@ use wgpu::*;
 
 use super::{
     Look, Technique,
-    look::{material, pixel_geometry, reaches, technique, vertex_geometry},
+    look::{material, pixel_geometry, technique, vertex_geometry},
 };
 use crate::{
     FrameBuffer, View,
     blend::BlendMode,
-    geometry_pass::{DEPTH_FORMAT, depth_view, use_world_depths},
+    geometry_pass::{DEPTH_FORMAT, depth_view},
+    layer::{Layer, bound, distance, near_lamps},
     light::{LIGHT_FORMAT, Lights},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
     resources::{Resources, group},
@@ -82,14 +82,6 @@ pub struct Material<'a> {
     pub two_sided: bool,
 }
 
-/// An effect that is ready to be drawn.
-pub struct Effect<'a> {
-    drawing: Drawing,
-    mesh: &'a Mesh,
-    /// How far away it is, if what is behind it must be drawn before.
-    distance: Option<f32>,
-}
-
 /// How an effect changes the picture and its depth.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct Mode {
@@ -99,7 +91,7 @@ struct Mode {
     two_sided: bool,
 }
 
-/// Draws effects.
+/// Prepares effects.
 pub struct EffectPass<'a> {
     device: Device,
     /// The game's shaders, by their numbers.
@@ -149,7 +141,7 @@ impl<'a> EffectPass<'a> {
         pose: Pose<'_>,
         (view, lights): (&View, &Lights),
         depth: &Texture,
-    ) -> Result<Effect<'mesh>> {
+    ) -> Result<Layer<'mesh>> {
         let &Material { look, two_sided, .. } = effect;
         let parts = Technique::new(look);
         if parts.contains(Technique::DECAL) {
@@ -180,10 +172,8 @@ impl<'a> EffectPass<'a> {
             Resources { constants, ..resources }.bind(&self.device, &layouts[stage], &translations[stage])
         };
 
-        let bound =
-            Sphere { center: pose.place.point(mesh.bound.center), radius: mesh.bound.radius * pose.place.scale };
-        let lamps = lights.lamps.iter().filter(|lamp| reaches(lamp, bound.center, bound.radius)).copied().collect();
-        let near = Lights { lamps, ..*lights };
+        let bound = bound(mesh, pose);
+        let near = Lights { lamps: near_lamps(&lights.lamps, bound), ..*lights };
         let [vertex, pixel] = shaders;
         let [corner_material, pixel_material] = material(shaders, parts, look, view);
         let [_, bones_now] = BONES;
@@ -198,39 +188,8 @@ impl<'a> EffectPass<'a> {
             (group::GEOMETRY, pixel_geometry(pixel, parts, look, pose.place, view, &near)),
         ];
         let groups = vec![bind(0, of_corners)?, bind(1, of_pixels)?];
-        let ahead = view.view.row(2).truncate();
-        let distance = is_see_through.then(|| ahead.dot(bound.center - view.position));
-        Ok(Effect { drawing: Drawing { pipeline, groups }, mesh, distance })
-    }
-
-    /// Draws effects into a picture: first those that hide what is behind them, then the others from far to near.
-    pub fn draw(&self, commands: &mut CommandEncoder, image: &Texture, depth: &Texture, effects: &[Effect<'_>]) {
-        let image = image.create_view(&TextureViewDescriptor::default());
-        let whole_depth = depth.create_view(&TextureViewDescriptor::default());
-        let (mut see_through, solid): (Vec<_>, Vec<_>) = effects.iter().partition(|effect| effect.distance.is_some());
-        see_through.sort_by(|a, b| b.distance.partial_cmp(&a.distance).unwrap_or(std::cmp::Ordering::Equal));
-        for (effects, depth_ops) in
-            [(solid, Some(Operations { load: LoadOp::Load, store: StoreOp::Store })), (see_through, None)]
-        {
-            let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
-                color_attachments: &[Some(RenderPassColorAttachment {
-                    view: &image,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: Operations { load: LoadOp::Load, store: StoreOp::Store },
-                })],
-                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                    view: &whole_depth,
-                    depth_ops,
-                    stencil_ops: None,
-                }),
-                ..RenderPassDescriptor::default()
-            });
-            use_world_depths(&mut pass, depth.size());
-            for effect in effects {
-                effect.drawing.run(&mut pass, effect.mesh);
-            }
-        }
+        let distance = is_see_through.then(|| distance(view, bound));
+        Ok(Layer { drawing: Drawing { pipeline, groups }, mesh, distance })
     }
 
     fn shaders(&self, technique: Technique) -> Result<[&'a Shader<'a>; 2]> {
