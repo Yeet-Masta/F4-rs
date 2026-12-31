@@ -9,6 +9,7 @@ pub mod alias;
 pub mod answer;
 pub mod body;
 pub mod camera;
+pub mod cell;
 pub mod class;
 pub mod color;
 pub mod combat;

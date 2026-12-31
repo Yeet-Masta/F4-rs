@@ -6512,11 +6512,11 @@ address,status,rust_path,note
 0x1403acae0,todo,,
 0x1403acb00,dropped,,nothing in the executable refers to it
 0x1403acb40,todo,,
-0x1403acbd0,todo,,
+0x1403acbd0,ported,f4_forms::cell::Cell,
 0x1403acd40,todo,,
-0x1403ad000,todo,,
+0x1403ad000,ported,f4_forms::cell::Cell,
 0x1403ad0d0,todo,,
-0x1403ad0e0,todo,,
+0x1403ad0e0,ported,f4_forms::cell::Cell,
 0x1403add10,todo,,
 0x1403add60,todo,,
 0x1403ae440,todo,,
@@ -6530,7 +6530,7 @@ address,status,rust_path,note
 0x1403af060,todo,,
 0x1403af3f0,todo,,
 0x1403af440,todo,,
-0x1403af4a0,todo,,
+0x1403af4a0,ported,f4_forms::cell::Cell,
 0x1403af4b0,todo,,
 0x1403af4d0,todo,,
 0x1403af540,todo,,
@@ -6541,11 +6541,11 @@ address,status,rust_path,note
 0x1403af940,todo,,
 0x1403afa20,todo,,
 0x1403afb80,todo,,
-0x1403afeb0,todo,,
-0x1403afed0,todo,,
+0x1403afeb0,ported,f4_forms::cell::CellKind,
+0x1403afed0,ported,f4_forms::cell::CellKind,
 0x1403afef0,dropped,,nothing in the executable refers to it
 0x1403aff10,dropped,,nothing in the executable refers to it
-0x1403aff30,todo,,
+0x1403aff30,ported,f4_forms::cell::Cell,
 0x1403b00d0,todo,,
 0x1403b01c0,todo,,
 0x1403b0270,todo,,
@@ -11366,7 +11366,7 @@ address,status,rust_path,note
 0x140493df0,todo,,
 0x140493e80,dropped,,nothing in the executable refers to it
 0x140493f10,dropped,,nothing in the executable refers to it
-0x140493f20,todo,,
+0x140493f20,ported,f4_forms::world::World,
 0x1404940f0,todo,,
 0x140494260,todo,,
 0x140494320,dropped,,nothing in the executable refers to it

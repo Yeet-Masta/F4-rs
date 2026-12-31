@@ -16,6 +16,7 @@ use crate::{
     answer::Answer,
     body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
+    cell::Cell,
     class::Class,
     color::ColorForm,
     combat::{CombatStyle, DamageType, EquipSlot},
@@ -447,6 +448,8 @@ forms! {
     locations: WorldLocation;
     /// Worlds.
     worlds: World;
+    /// Rooms and squares of land.
+    cells: Cell;
     /// What people can talk about.
     topics: Topic;
     /// Stories.
@@ -469,17 +472,25 @@ forms! {
     voices: VoiceType;
 }
 
+/// What the records of a group belong to.
+#[derive(Clone, Copy)]
+enum Owner {
+    None,
+    Topic(FormId),
+    World(FormId),
+}
+
 impl Forms {
     /// Adds the forms of a plugin, and replaces those of earlier ones that it changes.
     ///
     /// Plugins must be loaded in [their order](crate::load_order::LoadOrder::plugins).
     pub fn load(&mut self, plugin: &Plugin, data: &[u8], texts: Option<&Texts>) -> Result<()> {
         let (_, items) = plugin::read(data)?;
-        self.read_items(items, Origin { plugin, texts }, None)
+        self.read_items(items, Origin { plugin, texts }, Owner::None)
     }
 
-    /// Reads all records, which belong to this topic or none.
-    fn read_items(&mut self, items: Items<'_>, origin: Origin<'_>, topic: Option<FormId>) -> Result<()> {
+    /// Reads all records, which belong to this owner.
+    fn read_items(&mut self, items: Items<'_>, origin: Origin<'_>, owner: Owner) -> Result<()> {
         for item in items {
             match item? {
                 Item::Record(record) if record.flags & Record::IGNORED != 0 => {}
@@ -487,20 +498,29 @@ impl Forms {
                     let id = origin.plugin.form_id(record.id);
                     let old_topic = self.answers.get(id).and_then(|old| old.data.topic);
                     self.read_record(&record, origin)?;
-                    if let Some(topic) = topic {
+                    if let Owner::Topic(topic) = owner {
                         self.place_answer(id, old_topic, topic);
                     }
                 }
-                Item::Record(record) => self.read_record(&record, origin)?,
+                Item::Record(record) => {
+                    self.read_record(&record, origin)?;
+                    if let Owner::World(world) = owner
+                        && record.tag == Cell::TAG
+                    {
+                        self.place_cell(origin.plugin.form_id(record.id), world);
+                    }
+                }
                 Item::Group(group) => {
                     // Those of quests have their dialogue as well.
                     let has_forms = |tag| Self::has_type(tag) || tag == Tag(*b"QUST");
                     if !matches!(group.kind, GroupKind::Type(tag) if !has_forms(tag)) {
-                        let topic = match group.kind {
-                            GroupKind::Topic(id) => Some(origin.plugin.form_id(id)),
-                            _ => None,
+                        let owner = match group.kind {
+                            GroupKind::Topic(id) => Owner::Topic(origin.plugin.form_id(id)),
+                            GroupKind::World(id) => Owner::World(origin.plugin.form_id(id)),
+                            GroupKind::ExteriorBlock { .. } | GroupKind::ExteriorSubBlock { .. } => owner,
+                            _ => Owner::None,
                         };
-                        self.read_items(group.items, origin, topic)?;
+                        self.read_items(group.items, origin, owner)?;
                     }
                 }
             }
@@ -518,6 +538,22 @@ impl Forms {
         }
         if let Some(topic) = self.topics.get_mut(topic) {
             topic.data.place(Link::new(id), place);
+        }
+    }
+
+    /// Puts a cell that was just read where it belongs in its world.
+    ///
+    /// The first cell stays if another has the same place.
+    fn place_cell(&mut self, id: FormId, world: FormId) {
+        let Some(cell) = self.cells.get_mut(id).filter(|cell| !cell.is_deleted()) else { return };
+        cell.data.world = world.link();
+        let is_persistent = cell.flags & Cell::IS_PERSISTENT != 0;
+        let (Some(position), Some(world)) = (cell.data.position(), self.worlds.get_mut(world)) else { return };
+        if is_persistent {
+            world.data.persistent_cell.get_or_insert(Link::new(id));
+        } else {
+            // The original only keeps so much of the numbers.
+            world.data.cells.entry(position.map(|number| number as i16)).or_insert(Link::new(id));
         }
     }
 
@@ -584,7 +620,7 @@ impl Forms {
 
 #[cfg(test)]
 mod tests {
-    use std::time::SystemTime;
+    use std::{slice, time::SystemTime};
 
     use f4_core::settings::settings;
     use f4_formats::plugin::Header;
@@ -665,6 +701,34 @@ mod tests {
             items.iter().map(|form| form.map(|form| form.id.0)).collect::<Vec<_>>(),
             [Some(0x801), Some(0x14), None]
         );
+    }
+
+    #[test]
+    fn worlds_keep_their_cells() {
+        const CELLS_OF_WORLD: u32 = 1;
+        let cell = |id, flags, position: [i32; 2]| {
+            let position = [position[0], position[1], 0].map(i32::to_le_bytes);
+            record("CELL", id, flags, &[("DATA", &[0; 2]), ("XCLC", position.as_flattened())])
+        };
+        let cells = [
+            cell(0x801, 0, [-3, 0x1_0002]),
+            cell(0x802, Cell::IS_PERSISTENT, [0, 0]),
+            cell(0x803, 0, [-3, 2]),
+            cell(0x804, 0, [0, 0]),
+        ]
+        .concat();
+        let head = [cells.len() as u32 + 24, 0x800, CELLS_OF_WORLD, 0, 0].map(u32::to_le_bytes);
+        let group = [b"GRUP", head.as_flattened(), &cells].concat();
+        let world = record("WRLD", 0x800, 0, &[]);
+        // The second plugin changes the world and none of its cells.
+        for second in [&[][..], slice::from_ref(&world)] {
+            let forms = load(&[world.clone(), group.clone()], second);
+            let world = &forms.worlds.get(FormId(0x800)).unwrap().data;
+            let cells: Vec<_> = world.cells.iter().map(|(&position, cell)| (position, cell.id.0)).collect();
+            assert_eq!(cells, [([-3, 2], 0x801), ([0, 0], 0x804)]);
+            assert_eq!(world.persistent_cell.map(|cell| cell.id.0), Some(0x802));
+            assert!(forms.cells.iter().all(|cell| cell.data.world.map(|world| world.id.0) == Some(0x800)));
+        }
     }
 
     #[test]

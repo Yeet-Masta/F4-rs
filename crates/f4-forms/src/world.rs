@@ -7,6 +7,7 @@ use glam::Vec3;
 
 use crate::{
     Any, FormType, Link,
+    cell::Cell,
     light::LightingTemplate,
     music::MusicType,
     record::Field,
@@ -71,6 +72,10 @@ pub struct World {
     pub levels: Option<CellLevels>,
     /// How high the highest things in its cells are.
     pub max_heights: Option<MaxHeights>,
+    /// Its cells by their places, to the east and to the north.
+    pub cells: BTreeMap<[i16; 2], Link<Cell>>,
+    /// The cell with the objects that are always there.
+    pub persistent_cell: Option<Link<Cell>>,
     /// Whether the next field has the levels themselves.
     has_levels_next: bool,
 }
@@ -165,6 +170,8 @@ impl Default for World {
             large_references: BTreeMap::new(),
             levels: None,
             max_heights: None,
+            cells: BTreeMap::new(),
+            persistent_cell: None,
             has_levels_next: false,
         }
     }
@@ -281,6 +288,8 @@ impl FormType for World {
             bounds: self.bounds,
             center: self.center,
             large_references: self.large_references.clone(),
+            cells: self.cells.clone(),
+            persistent_cell: self.persistent_cell,
             ..Self::default()
         }
     }

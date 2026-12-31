@@ -44,7 +44,7 @@ pub struct RoomLight {
     pub light_fade: [f32; 2],
     /// What a room takes from its template, one bit each.
     pub inherited: u32,
-    /// How the room is turned against the sky, in degrees.
+    /// Where the game notes the place of a room in its plugin. No known record has it.
     pub offset: u32,
 }
 
@@ -136,7 +136,7 @@ impl Default for Fog {
 
 impl Fog {
     /// Gives colors and a border that are 0 the values of others.
-    fn complete(&mut self) {
+    pub(crate) fn complete(&mut self) {
         let or = |color: Color, other| if color == [0; 4] { other } else { color };
         let [near, far] = self.colors;
         let far = or(far, near);

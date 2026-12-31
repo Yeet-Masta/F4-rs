@@ -5,13 +5,13 @@
 | **M0** Repository, tools, ledger, first slice | Done. The first run of CI on GitHub built and tested everything, but refused two licenses, which `deny.toml` allows now |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
-| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 124 of about 133 types of records. File lookup (`f4-platform`) is there too |
+| **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and 125 of about 133 types of records. File lookup (`f4-platform`) is there too |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then cells and what is in them.
+**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then land, navigation and the objects in cells.
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -140,6 +140,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Records can have a second number of conditions (`CITC`). The game adds to the list then, except for music, but the port started over for the nodes of the story manager as well. No real record is like that.
 - `PACK`, with inputs, steps and the 37 procedures. The game's own `Load` agrees for 19,560 real and changed packages and for 132 made-up ones. All real ones load with nothing unread.
   Of 31 planted errors, eight were missed at first; all are caught now. Real packages showed that a procedure can have fewer inputs than it needs, and the new cases showed two mistakes in what an unfinished list of inputs means.
+- `CELL`, with light, heights, owners, regions, water that flows, and the lists of visible and combined objects. The game's own `Load` agrees for 86,639 real and changed cells: all real ones, and three changes for each eighth. It also agrees for 40 made-up ones. All real ones load with nothing unread, and each is in its world at its place.
+  Of 32 planted errors, three were missed at first. Two are caught now, and the third was a line that did nothing, which is gone.
 
 ## Not tested
 
@@ -153,6 +155,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Objects and grass of regions (`RDOT`, `RDGS`), which only the editor has: the port reports such fields if they are not empty. The owner has none that are not.
 - Packages of older kinds, which had a place, a target or numbers in fields such as `PLDT`, `PTDT` or `PKE2` of their own, and records from before version 0x15. The port reports those fields. The owner has none. The original would
   crash with topics in `TNAM` and `TPIC`, because it takes their numbers for places in memory.
+- Fields of cells for things that real cells do not have, such as locks or teleport doors: the original reads all extra fields of placed objects for cells too. They come with those objects. The port reports them until then.
+- The setting `bAllowPluginPreCalcDataWipe`. The port does what the game does with it on, which is the default. If it is off, plugins that are not masters cannot change what the editor found out about visibility.
+- The original loads squares of land when somebody gets near. The port loads all at the start, without the objects in them.
 - What the game does with quests after it has read them, for example finding the forms that aliases name (`InitItemImpl`, `InitItem` of the aliases). The test looks at how an alias is chosen, but the reference of
   a forced one (`ALFR`) is not compared, because the game looks for it at once and the test has none.
 - Journal texts of quests against the game, which only keeps where they are. The four letters of events are compared as they are in the record: the game turns them into places in lists of events, which the port does not have yet.

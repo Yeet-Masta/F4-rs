@@ -11,13 +11,14 @@ use f4_formats::{
     strings::{StringTable, TextEnds},
 };
 use f4_forms::{
-    FormId, FormType, Forms,
+    Form, FormId, FormType, Forms,
     acoustics::{AcousticSpace, EffectChain, Reverb, SoundSnapshot},
     activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
     actor_value::ActorValue,
     answer::Answer,
     body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
+    cell::Cell,
     class::Class,
     color::ColorForm,
     combat::{CombatStyle, DamageType, EquipSlot},
@@ -151,7 +152,7 @@ fn check_all(forms: &Forms, last: &Last) {
         Quest
         Package
 
-        World
+        World Cell
 
         WorldLocation
 
@@ -281,4 +282,34 @@ fn answers_are_in_the_same_order() {
             assert_eq!(forms.get(answer).unwrap().data.topic, topic.id.link());
         }
     }
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn cells_are_in_their_worlds() {
+    let (order, contents) = plugins();
+    let forms = load(&order, &contents);
+    let (mut rooms, mut lands, mut always) = (0, 0, 0);
+    for cell in &forms.cells {
+        let world = cell.data.world.map(|world| forms.get(world).unwrap());
+        let Some(position) = cell.data.position() else {
+            assert!(world.is_none());
+            rooms += 1;
+            continue;
+        };
+        let world = world.unwrap();
+        let link = if cell.flags & Cell::IS_PERSISTENT == 0 {
+            lands += 1;
+            world.data.cells.get(&position.map(|number| number as i16))
+        } else {
+            always += 1;
+            world.data.persistent_cell.as_ref()
+        };
+        assert_eq!(link.map(|link| link.id), Some(cell.id));
+    }
+    println!("{rooms} rooms, {lands} squares of land, {always} for what is always there");
+    let in_worlds = |world: &Form<World>| (world.data.cells.len(), usize::from(world.data.persistent_cell.is_some()));
+    let count = forms.worlds.iter().map(in_worlds).fold((0, 0), |sum, world| (sum.0 + world.0, sum.1 + world.1));
+    assert_eq!(count, (lands, always));
+    assert!(rooms > 0 && lands > 0 && always > 0);
 }

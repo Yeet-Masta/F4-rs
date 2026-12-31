@@ -1,6 +1,7 @@
 //! What all forms share.
 
 use std::{
+    cmp::Ordering,
     fmt,
     hash::{Hash, Hasher},
     marker::PhantomData,
@@ -81,6 +82,18 @@ impl<T> PartialEq for Link<T> {
 }
 
 impl<T> Eq for Link<T> {}
+
+impl<T> Ord for Link<T> {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.id.cmp(&other.id)
+    }
+}
+
+impl<T> PartialOrd for Link<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
 
 impl<T> Hash for Link<T> {
     fn hash<H: Hasher>(&self, state: &mut H) {
