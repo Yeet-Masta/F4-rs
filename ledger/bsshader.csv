@@ -394,18 +394,18 @@ address,status,rust_path,note
 0x1427bec20,todo,,
 0x1427bef50,dropped,,nothing in the executable refers to it
 0x1427befb0,dropped,,nothing in the executable refers to it
-0x1427bf030,todo,,
+0x1427bf030,ported,f4_formats::material::Surface::read,
 0x1427c0720,todo,,
-0x1427c1fc0,todo,,
-0x1427c2080,todo,,
+0x1427c1fc0,ported,f4_formats::material::json,
+0x1427c2080,ported,f4_formats::material::Surface::read,
 0x1427c43c0,todo,,
 0x1427c4470,todo,,
 0x1427c4490,todo,,
 0x1427c4550,todo,,
 0x1427c4750,todo,,
 0x1427c4800,todo,,
-0x1427c4da0,todo,,
-0x1427c4e00,todo,,
+0x1427c4da0,ported,f4_formats::material::Field,
+0x1427c4e00,ported,f4_formats::material::Field,
 0x1427c4fc0,dropped,,nothing in the executable refers to it
 0x1427c5990,dropped,,nothing in the executable refers to it
 0x1427c62b0,dropped,,nothing in the executable refers to it
@@ -413,7 +413,7 @@ address,status,rust_path,note
 0x1427c7e70,dropped,,nothing in the executable refers to it
 0x1427c8390,dropped,,nothing in the executable refers to it
 0x1427c88e0,dropped,,nothing in the executable refers to it
-0x1427c9620,todo,,
+0x1427c9620,ported,f4_formats::material::Field,
 0x1427c9700,todo,,
 0x1427c9780,todo,,
 0x1427c97c0,dropped,,nothing in the executable refers to it
@@ -424,13 +424,13 @@ address,status,rust_path,note
 0x1427c9950,todo,,
 0x1427c99a0,dropped,,nothing in the executable refers to it
 0x1427c99c0,todo,,
-0x1427c99f0,todo,,
-0x1427c9a70,dropped,,nothing in the executable refers to it
-0x1427c9ac0,dropped,,nothing in the executable refers to it
+0x1427c99f0,ported,f4_formats::material::Field,
+0x1427c9a70,ported,f4_formats::material::Field,
+0x1427c9ac0,ported,f4_formats::material::Field,
 0x1427c9b10,dropped,,nothing in the executable refers to it
-0x1427c9b20,dropped,,nothing in the executable refers to it
-0x1427c9ba0,dropped,,nothing in the executable refers to it
-0x1427c9be0,dropped,,nothing in the executable refers to it
+0x1427c9b20,ported,f4_formats::material::Field,
+0x1427c9ba0,ported,f4_formats::material::Field,
+0x1427c9be0,ported,f4_formats::material::Field,
 0x1427c9c20,todo,,
 0x1427c9ce0,dropped,,nothing in the executable refers to it
 0x1427c9d00,dropped,,nothing in the executable refers to it
@@ -438,7 +438,7 @@ address,status,rust_path,note
 0x1427c9d40,dropped,,nothing in the executable refers to it
 0x1427c9d60,dropped,,nothing in the executable refers to it
 0x1427c9d80,dropped,,nothing in the executable refers to it
-0x1427c9dd0,todo,,
+0x1427c9dd0,ported,f4_formats::material::Field,
 0x1427c9e60,todo,,
 0x1427c9f70,todo,,
 0x1427c9ff0,todo,,

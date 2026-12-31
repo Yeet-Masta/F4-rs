@@ -4,13 +4,13 @@
 |---|---|
 | **M0** Repository, tools, ledger, first slice | Done locally. CI has not run on GitHub yet: nothing was pushed |
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
-| **M2** `f4-formats` | In progress: archives, plugins, string tables, meshes |
+| **M2** `f4-formats` | In progress: archives, plugins, string tables, meshes, scripts, materials, textures, `f4 inspect` |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M2: `f4-formats`**: scripts (`src/bsscript`, `CompiledScriptLoader`), textures and materials, `f4 inspect`, then the other files in the archives.
+**M2: `f4-formats`**: the other files of the game: combined shapes (`.cdx`, `.csg`), voices (`.fuz`), visibility (`.uvd`), faces (`.tri`), animation text data, Havok files (`.hkx`).
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
@@ -51,6 +51,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `plugin` and `strings`: 7 plugins with about 2.19 million records, and 225 string tables in 11 languages.
 - `nif`: 235,115 meshes. Each block uses exactly its size, and links, triangles and bones refer to something that is there. The test caught 6 of 7 planted errors; the seventh changes only
   what no file has, and a unit test covers it.
+- `script`: 10,271 compiled scripts. The arguments of all 47 operations are equal to the table in the game.
+- `material`: 9,028 materials, five of them JSON.
+- `texture`: 41,595 textures have exactly the bytes that their size and format call for.
+- `f4 inspect` shows what is in any of these files.
 
 ## Not tested
 

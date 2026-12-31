@@ -98,6 +98,12 @@ None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or 
 - **Meshes** (`f4_formats::nif`): `Block` has the class names of the files, and classes that store the same share a type. Two of the owner's files are of newer versions; the original refuses them too.
   Classes that the original could read but no file of the game has are not there yet, and their rows stay `todo`. So do the functions that save meshes: the original uses them for one console
   command and to copy animation keys in memory.
+- **Scripts** (`f4_formats::script`): only version 3.9, which all of the game's files and the released compiler have. The original also reads 3.0 to 3.8. Arguments of instructions are checked as in the
+  original. What it checks beyond that (two members of the same name, functions that do not fit their state) comes with the script machine (M8).
+- **Materials** (`f4_formats::material`): binary version 2, and JSON, which five of the game's effects still are. Values that are missing in JSON are the original's.
+- **Textures** (`f4_formats::texture`): an own reader for `.dds` in place of the crate `ddsfile`, as archives have no such header and both must come out the same. Pixels without alpha get one, because
+  graphics cards do not take 24 bits.
+- **`f4`** is the program. So far it only has `f4 inspect <file> [<path in the archive>]`.
 - **Bulk rule: 144 functions that turn link numbers into pointers (`…LinkObject`) of these classes are `ported` as `Nif::get`.** Of 60 random ones none did anything else.
 - **Bulk rule: 233 functions of `bscore`'s memory heaps are `dropped`, and 70 of its locks, arrays and threads are `crate std`.** Of the heaps, 60 random ones were read.
 

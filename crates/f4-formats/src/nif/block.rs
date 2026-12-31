@@ -60,6 +60,13 @@ macro_rules! blocks {
                 )*
                 Err(input.reader.invalid("no such type of block"))
             }
+
+            /// The name of its class, as in the file.
+            pub fn kind(&self) -> &'static str {
+                match self {
+                    $(Self::$name(_) => blocks!(@ $name $($stored)?),)*
+                }
+            }
         }
     };
     (@ $name:ident) => { stringify!($name) };
@@ -189,6 +196,44 @@ blocks! {
     BSPSysRecycleBoundModifier: RecycleModifier,
     BSWindModifier: StrengthModifier,
     BSParentVelocityModifier: StrengthModifier,
+}
+
+impl Block {
+    /// The place in the scene, if it has one.
+    pub fn placed(&self) -> Option<&Placed> {
+        match self {
+            Self::NiCamera(camera) => Some(&camera.placed),
+            Self::NiPointLight(light) => Some(&light.placed),
+            Self::NiParticleSystem(system) => Some(&system.geometry.placed),
+            _ => self.node().map(|node| &node.placed).or_else(|| Some(&self.shape()?.geometry.placed)),
+        }
+    }
+
+    /// The children, if it can have any.
+    pub fn node(&self) -> Option<&Node> {
+        match self {
+            Self::NiNode(node) | Self::BSLeafAnimNode(node) => Some(node),
+            Self::BSTreeNode(tree) => Some(&tree.node),
+            Self::BSValueNode(value) => Some(&value.node),
+            Self::BSOrderedNode(ordered) => Some(&ordered.node),
+            Self::BSMultiBoundNode(bounded) => Some(&bounded.node),
+            Self::BSBlastNode(range) | Self::BSDamageStage(range) => Some(&range.node),
+            Self::BSMasterParticleSystem(master) => Some(&master.node),
+            Self::NiBillboardNode(billboard) => Some(&billboard.node),
+            Self::NiSwitchNode(switch) => Some(&switch.node),
+            _ => None,
+        }
+    }
+
+    /// The triangles, if it has any.
+    pub fn shape(&self) -> Option<&TriShape> {
+        match self {
+            Self::BSTriShape(shape) => Some(shape),
+            Self::BSMeshLODTriShape(levels) => Some(&levels.shape),
+            Self::BSSubIndexTriShape(segmented) => Some(&segmented.shape),
+            _ => None,
+        }
+    }
 }
 
 impl<'a> Input<'a> {
