@@ -4,11 +4,12 @@ What a later session needs to know and cannot see from the code. Newest last.
 
 ## Defaults from HANDOFF.md, section 4
 
-None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or Ruffle (M8), renderer (M4), Umbra (M4), audio (M8), Bethesda.net (M10).
+None has been reached yet. Tell the owner when one is: Havok (M6), Scaleform or Ruffle (M8), Umbra (M4), audio (M8), Bethesda.net (M10).
 
 **Linux** (the owner, 30 December 2026): the game should run on Linux without Proton in the end. So no code outside `f4-platform`, `f4-render` and `f4-audio` may need Windows, which holds so far: all tests run on
-Linux. For the renderer, try first whether Direct3D 11 through DXVK's native Linux build works with the original's compiled shaders. `wgpu` needs them translated. The owner also asked about Bevy; advice was against
-it, as its scene, entities and assets would replace what is ported here. The owner has not decided; ask before M4.
+Linux. The owner also asked about Bevy; advice was against it, as its scene, entities and assets would replace what is ported here.
+
+**Renderer** (the owner, 31 December 2026): `wgpu`, not Direct3D 11. The game's shaders are translated for it, see M4.
 
 ## M0, 30 December 2026
 
@@ -145,6 +146,17 @@ it, as its scene, entities and assets would replace what is ported here. The own
 - **All fields after the start of a stage of destruction belong to it** up to its end (`DSTF`), whatever they are, as in the original. A stage that there is no place for is ignored, and its fields then count for the form.
 - **Wildcards keep the original's mistakes** (`f4_core::wildcard`): a `*` in the middle cannot stand for nothing at the end of the text, and a `?` goes on into the pattern, which follows the text in memory.
 - **Land is not loaded at the start** (`Land`): `Forms` leaves out its 43,784 records with 1,089 points each. The original also only has what is near the player. What shows cells will read them when it needs them. The same goes for meshes to walk on (`Navigation`, 218 MB) and the 1,793,653 objects in cells (`Placed`).
+
+## M4
+
+- **The game's shaders are translated when the program runs** (`f4_render::shader`), from the owner's own copy: `Shaders011.fxp` has them only compiled, as `DXBC` for shader model 5. The result is WGSL and never goes
+  into the repository. The SPIR-V of a ready translator would have been the other way, but `wgpu` only takes that unchecked and for Vulkan alone.
+- **Registers are whole numbers**, as `DXBC` has no types: each operation reads the bits as what it needs. So nothing is lost when a shader moves bits around.
+- **Shaders that divide triangles are left out**: `wgpu` has no such stages. That is 69 pairs, and 8 shaders for corners that only go before them. What they draw must be drawn without them.
+- **`min`, `max` and `saturate` of what is no number**: Direct3D takes the other number, WGSL does not promise it. Functions that make sure of it changed no result, but made the shaders slow to compile, so there are none.
+- **Level of detail** (`lod`, four shaders): WGSL cannot ask for it, so it is computed with the formula of Vulkan's specification.
+- **Tests compare with `vkd3d-shader`**, the translator in Proton, which runs with `wine`. Both translations run on `llvmpipe`, so a shader that never ends cannot stop the screen. `wgpu` counts the bindings of a group
+  from 0 on when it makes a pipeline for Vulkan; ready SPIR-V must use those numbers.
 
 ## Corrections to HANDOFF.md
 

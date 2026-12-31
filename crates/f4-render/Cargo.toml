@@ -1,0 +1,13 @@
+[package]
+name = "f4-render"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+f4-formats = { path = "../f4-formats" }
+thiserror = "2.0.27"
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "vulkan", "wgsl"] }

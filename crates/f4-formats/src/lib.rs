@@ -14,6 +14,7 @@ pub mod nif;
 pub mod plugin;
 pub mod reader;
 pub mod script;
+pub mod shader;
 pub mod sound;
 pub mod strings;
 pub mod terrain;

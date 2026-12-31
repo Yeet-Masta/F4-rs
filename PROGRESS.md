@@ -6,12 +6,15 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
+| **M4** Window, scene, renderer | Begun: the game's shaders run on `wgpu`. Nothing is drawn yet |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
+**M4**: a window, then `f4-render` draws a mesh with its material and the game's shaders, then `f4-scene` and `f4 view <cell>`.
+
+Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
@@ -147,9 +150,15 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   Of 17 planted errors, two were missed at first. All are caught now.
 - `REFR`, `ACHR`, `PGRE`, `PMIS` and `PHZD`, what is in cells. The game's own `Load` agrees for all 1,780,315 real things, each read over another one, and every sixteenth also for a new form. It also agrees for 118,592 real and changed records of all five types, and for about 45 made-up ones. All real ones load with nothing unread. The comparison leaves out their scripts, which another test compares for other types.
   Of 34 planted errors, two were missed at first. One is caught now, and the other was in a line that nothing needed. The game takes the weight in `XHTW` for the cost in `XFVC` too, because of a missing `break`. The port keeps that.
+- The game's shaders. The package with all 3,932 can be read. All 2,013 different ones for corners, pixels and computing are translated and pass `naga`'s checks, but for eight that only go to a stage that divides triangles.
+  1,989 of them ran with two sets of made-up data on `llvmpipe`, translated here and by `vkd3d-shader`. With positive numbers all results are the same but for the last digits. With negative numbers 49 differ, all of them
+  where a logarithm or a root gives no number; on an Nvidia card those 49 are the same too, and so are the four with the level of detail, which `llvmpipe` estimates in its own way. 57 made-up shaders that try each
+  operation with awkward numbers also agree.
+  Of 31 planted errors, four were missed at first. Three are caught now; the fourth is in what a shader for corners gives to the next stage, see below.
 
 ## Not tested
 
+- Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
 - What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.
 - The kind of face in an answer (`TRDA`): the original does not turn its number into one of the load order, so it finds the label only in the first plugin. The port keeps that. All real ones are from there.
 - Scenes with a template: the original takes over phases and actions of it in a later step that is not ported yet (`InitItemImpl`). 548 records of scenes name one. Fields that do not belong into a scene, or an action of an
@@ -221,7 +230,6 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 2. Bethesda.net: last and off by default, or drop it?
 3. Will this repository become public? It is private now. The decompilation's CC0 licence covers its contributors' work only.
 4. When an object points straight up or down, the original can turn it to a wrong heading while it converts a rotation to angles. The port does it right. Is that fine, or do you want the bug kept?
-5. The renderer, now that Linux without Proton is a goal: Direct3D 11 through DXVK's native build, or `wgpu`? See DECISIONS.md. Needed before M4.
 
 ## Open questions about the C++
 
