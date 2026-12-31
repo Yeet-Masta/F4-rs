@@ -1,0 +1,15 @@
+[package]
+name = "f4-scene"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+f4-core = { path = "../f4-core" }
+f4-formats = { path = "../f4-formats" }
+f4-forms = { path = "../f4-forms" }
+f4-render = { path = "../f4-render" }
+glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }

@@ -1,5 +1,6 @@
 //! The first pass over all solid things. It stores color, normals and so on of what is seen; light is computed later.
 
+mod depth;
 mod draw;
 mod technique;
 

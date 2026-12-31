@@ -360,7 +360,14 @@ name = "f4"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "f4-core",
  "f4-formats",
+ "f4-forms",
+ "f4-platform",
+ "f4-render",
+ "f4-scene",
+ "glam",
+ "wgpu",
 ]
 
 [[package]]
@@ -405,6 +412,7 @@ dependencies = [
  "f4-forms",
  "f4-platform",
  "f4-render",
+ "f4-scene",
  "glam",
  "libc",
  "naga",
@@ -431,6 +439,17 @@ dependencies = [
  "glam",
  "thiserror 2.0.27",
  "wgpu",
+]
+
+[[package]]
+name = "f4-scene"
+version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "f4-forms",
+ "f4-render",
+ "glam",
 ]
 
 [[package]]

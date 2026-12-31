@@ -16,6 +16,7 @@ proptest = "1.12.0"
 f4-forms = { path = "../f4-forms" }
 f4-platform = { path = "../f4-platform" }
 f4-render = { path = "../f4-render" }
+f4-scene = { path = "../f4-scene" }
 ba2 = "3.0.1"
 encoding_rs = "0.8.44"
 naga = { version = "31.0.1", features = ["wgsl-in"] }

@@ -10,7 +10,10 @@ use f4_formats::{
 };
 use wgpu::*;
 
-use super::Technique;
+use super::{
+    Technique,
+    depth::{self, DepthPass},
+};
 use crate::{
     resources::{FrameBuffer, Resources, buffer},
     shader::{Error, Program, Result, Stage, SystemValue, Translation, translate},
@@ -71,7 +74,7 @@ pub struct Mesh {
     vertices: Buffer,
     indices: Buffer,
     index_count: u32,
-    layout: VertexLayout,
+    pub(super) layout: VertexLayout,
 }
 
 impl Mesh {
@@ -119,9 +122,28 @@ pub struct Material<'a> {
 
 /// Something that is ready to be drawn.
 pub struct Object<'a> {
-    pipeline: RenderPipeline,
-    groups: [BindGroup; 2],
+    /// What draws its depth, if that comes first.
+    depth: Option<Drawing>,
+    drawing: Drawing,
     mesh: &'a Mesh,
+}
+
+/// How to draw a mesh.
+pub(super) struct Drawing {
+    pub pipeline: RenderPipeline,
+    pub groups: Vec<BindGroup>,
+}
+
+impl Drawing {
+    fn run(&self, pass: &mut RenderPass<'_>, mesh: &Mesh) {
+        pass.set_pipeline(&self.pipeline);
+        for (number, group) in self.groups.iter().enumerate() {
+            pass.set_bind_group(number as u32, group, &[]);
+        }
+        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+        pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint16);
+        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+    }
 }
 
 /// Draws solid things.
@@ -130,35 +152,110 @@ pub struct GeometryPass<'a> {
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
     pipelines: HashMap<(Technique, u64, bool), Pipeline>,
+    depth: DepthPass,
     /// What does not change during a frame.
     frame: FrameBuffer,
     palette_sampler: Sampler,
 }
 
 #[derive(Clone)]
-struct Pipeline {
-    pipeline: RenderPipeline,
-    layouts: [BindGroupLayout; 2],
-    /// The shaders for corners and pixels.
-    translations: [Translation; 2],
+pub(super) struct Pipeline {
+    pub pipeline: RenderPipeline,
+    pub layouts: Vec<BindGroupLayout>,
+    /// The shaders for corners and, if there is one, for pixels.
+    pub translations: Vec<Translation>,
+}
+
+impl Pipeline {
+    /// Runs translated shaders, of which `vertex` is the one for corners before it was translated.
+    pub fn new(
+        device: &Device,
+        vertex: &Program,
+        translations: Vec<Translation>,
+        layout: VertexLayout,
+        two_sided: bool,
+        targets: &[TextureFormat],
+        depth: DepthStencilState,
+    ) -> Result<Self> {
+        let modules: Vec<_> = translations
+            .iter()
+            .map(|translation| {
+                let source = ShaderSource::Wgsl(translation.source.as_str().into());
+                device.create_shader_module(ShaderModuleDescriptor { label: None, source })
+            })
+            .collect();
+        let layouts: Vec<_> = translations
+            .iter()
+            .zip([Stage::Vertex, Stage::Pixel])
+            .map(|(translation, stage)| {
+                let entries: Vec<_> = translation.bindings.iter().map(|binding| binding.layout(stage)).collect();
+                device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries })
+            })
+            .collect();
+        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            bind_group_layouts: &layouts.iter().map(Some).collect::<Vec<_>>(),
+            ..PipelineLayoutDescriptor::default()
+        });
+        let attributes = attributes(vertex, layout)?;
+        let buffer = VertexBufferLayout {
+            array_stride: layout.size() as u64,
+            step_mode: VertexStepMode::Vertex,
+            attributes: &attributes,
+        };
+        let targets: Vec<_> = targets.iter().map(|&format| Some(format.into())).collect();
+        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: None,
+            layout: Some(&pipeline_layout),
+            vertex: VertexState {
+                module: &modules[0],
+                entry_point: None,
+                compilation_options: PipelineCompilationOptions::default(),
+                buffers: &[Some(buffer)],
+            },
+            fragment: modules.get(1).map(|module| FragmentState {
+                module,
+                entry_point: None,
+                compilation_options: PipelineCompilationOptions::default(),
+                targets: &targets,
+            }),
+            primitive: PrimitiveState {
+                front_face: FrontFace::Ccw,
+                cull_mode: (!two_sided).then_some(Face::Back),
+                ..PrimitiveState::default()
+            },
+            depth_stencil: Some(depth),
+            multisample: MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        Ok(Self { pipeline, layouts, translations })
+    }
 }
 
 impl<'a> GeometryPass<'a> {
-    /// The pass with the shaders of the game's package that belong to it.
-    pub fn new(device: &Device, shaders: &'a ShaderGroup<'a>, frame: &FrameBuffer) -> Self {
+    /// Takes all groups of the game's shaders.
+    pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
+        const COLORS: usize = 8;
+        const DEPTH: usize = 177;
+        const DEPTH_WITH_HOLES: usize = 178;
+        let group = |number| {
+            groups.get(number).ok_or_else(|| Error::Unsupported(format!("a package without the group {number}")))
+        };
+        let shaders = group(COLORS)?;
         let numbered = |shaders: &'a [Shader<'a>]| shaders.iter().map(|shader| (shader.number, shader)).collect();
         let palette_sampler = device.create_sampler(&SamplerDescriptor {
             mag_filter: FilterMode::Linear,
             min_filter: FilterMode::Linear,
             ..SamplerDescriptor::default()
         });
-        Self {
+        Ok(Self {
             device: device.clone(),
+            depth: DepthPass::new(device, [group(DEPTH)?, group(DEPTH_WITH_HOLES)?])?,
             shaders: [numbered(&shaders.vertex), numbered(&shaders.pixel)],
             pipelines: HashMap::new(),
             frame: frame.clone(),
             palette_sampler,
-        }
+        })
     }
 
     /// Prepares an object to be drawn at a place, which was at another one in the last frame.
@@ -178,24 +275,23 @@ impl<'a> GeometryPass<'a> {
         let sampler = self.sampler(material.tiling);
         let sampler = |slot| if slot == Slot::Palette as u32 { &self.palette_sampler } else { &sampler };
         let textures: Vec<_> = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture)).collect();
+        let resources =
+            Resources { frame: &self.frame, constants: Default::default(), textures: &textures, sampler: &sampler };
         let bind = |stage: usize, constants| {
-            let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
-            resources.bind(&self.device, &layouts[stage], &translations[stage])
+            Resources { constants, ..resources }.bind(&self.device, &layouts[stage], &translations[stage])
         };
         let of_corners = [Vec::new(), vertex_material(vertex, look), vertex_geometry(vertex, now, before)];
         // The world gets wet only with the weather.
         let of_pixels = [Vec::new(), Vec::new(), pixel_geometry(pixel, technique, look, false)];
-        let groups = [bind(0, of_corners)?, bind(1, of_pixels)?];
-        Ok(Object { pipeline, groups, mesh })
+        let groups = vec![bind(0, of_corners)?, bind(1, of_pixels)?];
+        let depth = depth::is_first(technique)
+            .then(|| self.depth.prepare(mesh, (technique, material.two_sided), look, now, resources))
+            .transpose()?;
+        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh })
     }
 
-    /// Clears the images and draws all objects.
-    pub fn draw<'mesh>(
-        &self,
-        commands: &mut CommandEncoder,
-        targets: &Targets,
-        objects: impl IntoIterator<Item = &'mesh Object<'mesh>>,
-    ) {
+    /// Clears the images and draws all objects: first the depth of most, then what they look like.
+    pub fn draw(&self, commands: &mut CommandEncoder, targets: &Targets, objects: &[Object<'_>]) {
         let views = targets.images.each_ref().map(|image| image.create_view(&TextureViewDescriptor::default()));
         let attachments = views.each_ref().map(|view| {
             Some(RenderPassColorAttachment {
@@ -206,24 +302,27 @@ impl<'a> GeometryPass<'a> {
             })
         });
         let depth = targets.depth.create_view(&TextureViewDescriptor::default());
-        let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
-            color_attachments: &attachments,
-            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                view: &depth,
-                depth_ops: Some(Operations { load: LoadOp::Clear(1.0), store: StoreOp::Store }),
-                stencil_ops: Some(Operations { load: LoadOp::Clear(0), store: StoreOp::Store }),
-            }),
-            ..RenderPassDescriptor::default()
-        });
-        use_world_depths(&mut pass, targets.depth.size());
-        for Object { pipeline, groups, mesh } in objects {
-            pass.set_pipeline(pipeline);
-            for (number, group) in groups.iter().enumerate() {
-                pass.set_bind_group(number as u32, group, &[]);
-            }
-            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-            pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint16);
-            pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+        let mut begin = |color_attachments: &[_], depth_load, stencil_load| {
+            let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
+                color_attachments,
+                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                    view: &depth,
+                    depth_ops: Some(Operations { load: depth_load, store: StoreOp::Store }),
+                    stencil_ops: Some(Operations { load: stencil_load, store: StoreOp::Store }),
+                }),
+                ..RenderPassDescriptor::default()
+            });
+            use_world_depths(&mut pass, targets.depth.size());
+            pass.forget_lifetime()
+        };
+        let mut pass = begin(&[], LoadOp::Clear(1.0), LoadOp::Clear(0));
+        for (drawing, mesh) in objects.iter().filter_map(|object| Some((object.depth.as_ref()?, object.mesh))) {
+            drawing.run(&mut pass, mesh);
+        }
+        drop(pass);
+        let mut pass = begin(&attachments, LoadOp::Load, LoadOp::Load);
+        for Object { drawing, mesh, .. } in objects {
+            drawing.run(&mut pass, mesh);
         }
     }
 
@@ -242,68 +341,17 @@ impl<'a> GeometryPass<'a> {
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
-        let attributes = attributes(&vertex, layout)?;
-        let translations = [translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
-        let pipeline = self.create_pipeline(&translations, layout, &attributes, two_sided);
+        let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
+        let depth = DepthStencilState {
+            format: DEPTH_FORMAT,
+            depth_write_enabled: Some(!depth::is_first(technique)),
+            depth_compare: Some(CompareFunction::LessEqual),
+            stencil: StencilState::default(),
+            bias: DepthBiasState::default(),
+        };
+        let pipeline = Pipeline::new(&self.device, &vertex, translations, layout, two_sided, &TARGET_FORMATS, depth)?;
         self.pipelines.insert(key, pipeline.clone());
         Ok(pipeline)
-    }
-
-    fn create_pipeline(
-        &self,
-        translations: &[Translation; 2],
-        layout: VertexLayout,
-        attributes: &[VertexAttribute],
-        two_sided: bool,
-    ) -> Pipeline {
-        let device = &self.device;
-        let modules = translations.each_ref().map(|translation| {
-            let source = ShaderSource::Wgsl(translation.source.as_str().into());
-            device.create_shader_module(ShaderModuleDescriptor { label: None, source })
-        });
-        let group = |translation: &Translation, stage| {
-            let entries: Vec<_> = translation.bindings.iter().map(|binding| binding.layout(stage)).collect();
-            device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries })
-        };
-        let layouts = [group(&translations[0], Stage::Vertex), group(&translations[1], Stage::Pixel)];
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            bind_group_layouts: &layouts.each_ref().map(Some),
-            ..PipelineLayoutDescriptor::default()
-        });
-        let buffer =
-            VertexBufferLayout { array_stride: layout.size() as u64, step_mode: VertexStepMode::Vertex, attributes };
-        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: None,
-            layout: Some(&pipeline_layout),
-            vertex: VertexState {
-                module: &modules[0],
-                entry_point: None,
-                compilation_options: PipelineCompilationOptions::default(),
-                buffers: &[Some(buffer)],
-            },
-            fragment: Some(FragmentState {
-                module: &modules[1],
-                entry_point: None,
-                compilation_options: PipelineCompilationOptions::default(),
-                targets: &TARGET_FORMATS.map(|format| Some(format.into())),
-            }),
-            primitive: PrimitiveState {
-                front_face: FrontFace::Ccw,
-                cull_mode: (!two_sided).then_some(Face::Back),
-                ..PrimitiveState::default()
-            },
-            depth_stencil: Some(DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(CompareFunction::LessEqual),
-                stencil: StencilState::default(),
-                bias: DepthBiasState::default(),
-            }),
-            multisample: MultisampleState::default(),
-            multiview_mask: None,
-            cache: None,
-        });
-        Pipeline { pipeline, layouts, translations: translations.clone() }
     }
 
     /// Reads textures at an angle well.
@@ -343,7 +391,9 @@ fn attributes(vertex: &Program, layout: VertexLayout) -> Result<Vec<VertexAttrib
             (name, index) => return Err(Error::Unsupported(format!("vertices with {name}{index}"))),
         };
         let missing = || Error::Unsupported(format!("vertices without {part:?}"));
-        let offset = (layout.offset(part).ok_or_else(missing)? + start) as u64;
+        // The game's layouts have colors at the start then, and constants tell shaders to ignore them.
+        let absent = (part == VertexPart::Color).then_some(0);
+        let offset = (layout.offset(part).or(absent).ok_or_else(missing)? + start) as u64;
         Ok(VertexAttribute { format, offset, shader_location: input.register })
     });
     attributes.collect()

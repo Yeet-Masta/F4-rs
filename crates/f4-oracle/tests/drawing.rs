@@ -37,11 +37,6 @@ use wgpu::{
     TexelCopyBufferLayout, TextureView,
 };
 
-/// The places of the passes in the package.
-const GEOMETRY_PASS: usize = 8;
-const LIGHT: usize = 9;
-const COMPOSITE: usize = 10;
-
 /// Waits for something that `wgpu` has ready at once.
 fn wait<T>(future: impl Future<Output = T>) -> T {
     let mut future = pin!(future);
@@ -145,9 +140,14 @@ fn square(center: Vec3, right: Vec3, up: Vec3, normal: Vec3) -> TriShape {
 
 /// A texture of 4 by 4 pixels, with a color for each quarter: the upper two, then the lower two.
 fn texture(device: &Device, queue: &Queue, colors: [[u8; 3]; 4], has_colors: bool) -> TextureView {
+    texture_with_holes(device, queue, colors.map(|[red, green, blue]| [red, green, blue, 255]), has_colors)
+}
+
+/// The same with how solid each color is.
+fn texture_with_holes(device: &Device, queue: &Queue, colors: [[u8; 4]; 4], has_colors: bool) -> TextureView {
     let pixels = (0..16).flat_map(|pixel| {
-        let [red, green, blue] = colors[pixel / 8 * 2 + pixel % 4 / 2];
-        [blue, green, red, 255]
+        let [red, green, blue, alpha] = colors[pixel / 8 * 2 + pixel % 4 / 2];
+        [blue, green, red, alpha]
     });
     let texture = Texture { width: 4, height: 4, levels: 1, sides: 1, format: Format::Bgra8, data: pixels.collect() };
     upload(device, queue, &texture, has_colors)
@@ -204,7 +204,7 @@ fn squares_look_as_computed() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &frame);
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
 
     let turned = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
     let [forward, up, right] = [turned.x_axis, turned.y_axis, turned.z_axis];
@@ -364,14 +364,56 @@ fn reach(lamp: &Lamp, place: Vec3, normal: Vec3) -> f32 {
 }
 
 #[test]
+#[ignore = "needs the game's files"]
+fn holes_show_what_is_behind() {
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let frame = FrameBuffer::new(&device);
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
+    frame.set(&queue, &frame_of(view_from(&camera)));
+    let place = Transform { translation: camera.translation + Vec3::X * 100.0, ..camera };
+
+    // The near one is drawn first and covers the middle. Its right half is a hole: less solid than 0.5.
+    let [near, far] = [(0.0, 25.0), (10.0, 40.0)]
+        .map(|(distance, half)| square(Vec3::X * distance, Vec3::Z * half, Vec3::Y * half, -Vec3::X))
+        .map(|shape| Mesh::new(&device, &shape));
+    let look = Look { alpha_threshold: 128, ..Look::new(Features::empty(), &Surface::read(b"{}").unwrap()) };
+    let [r, g, b] = COLORS[0];
+    let solid = [r, g, b, 140];
+    let color = texture_with_holes(&device, &queue, [solid, [r, g, b, 120], solid, [r, g, b, 120]], true);
+    let normals = texture(&device, &queue, [[128, 128, 255]; 4], false);
+    let gloss = texture(&device, &queue, [[255; 3]; 4], false);
+    let material = Material {
+        technique: Technique::TEXTURE | Technique::NORMALS | Technique::TANGENTS | Technique::ALPHA_TEST,
+        look: &look,
+        textures: &[(Slot::Diffuse, &color), (Slot::Normal, &normals), (Slot::SmoothSpecular, &gloss)],
+        tiling: Tiling { u: false, v: false },
+        two_sided: false,
+    };
+    let near = pass.prepare(&near, &material, [&place; 2]).unwrap();
+    let far = prepare(&device, &queue, &mut pass, &far, &look, &place);
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    pass.draw(&mut commands, &targets, &[near, far]);
+    let [color, ..] = pixels(&device, &queue, commands, targets.images.each_ref());
+    for (x, expected) in [(18, COLORS[0]), (24, COLORS[0]), (40, OTHER_COLOR), (46, OTHER_COLOR), (1, [0; 3])] {
+        for y in [20, 32, 44] {
+            assert_eq!(color[y * SIZE + x][..3], expected, "at {x}, {y}");
+        }
+    }
+}
+
+#[test]
 #[ignore = "needs the game's files, and llvmpipe"]
 fn lamps_light_all_in_their_reach() {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &frame);
-    let light_pass = LightPass::new(&device, &groups[LIGHT], &groups[COMPOSITE], &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let look = Look { smoothness: 1.0, ..Look::new(Features::empty(), &Surface::read(b"{}").unwrap()) };
     let night =
         Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
@@ -417,8 +459,8 @@ fn light_falls_as_computed() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &frame);
-    let light_pass = LightPass::new(&device, &groups[LIGHT], &groups[COMPOSITE], &frame).unwrap();
+    let mut pass = GeometryPass::new(&device, &groups, &frame).unwrap();
+    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
 
     let rotation = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
     let [forward, up, right] = [rotation.x_axis, rotation.y_axis, rotation.z_axis];
@@ -537,7 +579,7 @@ fn every_mesh_has_its_shaders() {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
-    let mut pass = GeometryPass::new(&device, &groups[GEOMETRY_PASS], &FrameBuffer::new(&device));
+    let mut pass = GeometryPass::new(&device, &groups, &FrameBuffer::new(&device)).unwrap();
     let white = texture(&device, &queue, [[255; 3]; 4], false);
     let textures =
         [Slot::Diffuse, Slot::Normal, Slot::SmoothSpecular, Slot::Glow, Slot::Palette].map(|slot| (slot, &white));

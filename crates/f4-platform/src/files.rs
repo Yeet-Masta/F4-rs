@@ -10,6 +10,7 @@ use std::{
 use f4_formats::{
     Result,
     archive::{Archive, PathHash},
+    texture::Texture,
 };
 
 /// The settings in the section `Archive` of `Fallout4.ini` that say where files are.
@@ -165,6 +166,19 @@ impl Files {
             Some(Place::Loose(path)) => Ok(fs::read(path)?),
             None => Ok(fs::read(self.loose(path).ok_or_else(missing)?)?),
         }
+    }
+
+    /// Reads a texture, from an archive for textures or a `.dds` file.
+    pub fn read_texture(&self, path: &str) -> Result<Texture> {
+        let hash = PathHash::new(path);
+        if let Some(Place::Archive(index)) = self.index.get(&hash)
+            && let archive = &self.archives[*index]
+            && let Some(entry) = archive.find_hash(hash)
+            && let Some(about) = &entry.texture
+        {
+            return Texture::from_archive(about, archive.read(entry)?);
+        }
+        Texture::read(&self.read(path)?)
     }
 
     /// Where a file or folder is in the `Data` folder. The letters of its name may differ in case.

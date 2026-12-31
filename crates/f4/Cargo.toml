@@ -9,4 +9,11 @@ workspace = true
 
 [dependencies]
 anyhow = "1.0.105"
+f4-core = { path = "../f4-core" }
 f4-formats = { path = "../f4-formats" }
+f4-forms = { path = "../f4-forms" }
+f4-platform = { path = "../f4-platform" }
+f4-render = { path = "../f4-render" }
+f4-scene = { path = "../f4-scene" }
+glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
+wgpu = { version = "31.0.1", default-features = false, features = ["std", "vulkan", "wgsl"] }

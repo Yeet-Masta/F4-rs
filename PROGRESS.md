@@ -6,13 +6,13 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4-render` draws single meshes with the game's shaders and materials, lit by the sun and lamps without shadows |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room into a picture with the game's shaders and materials, lit by lamps without shadows. No window and no outside yet |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: a window, `f4-scene` and `f4 view <cell>`, so that pictures can be compared with the game by eye. For cells inside, lamps have to be made from their records as `TESObjectLIGH::GenDynamic` does.
+**M4**: draw what `f4 view` counts as missing in a room: surfaces that blend, effects such as glass and light beams, things with bones, and the textures that the game takes when a material names none. Then lamps with a cone, a window, and cells outside.
 
 Left of the geometry pass: bones, looks that only a mesh has and no material file, land, grass, decals and other surfaces that blend, combined meshes and copies, cube maps, and anything that fades.
 
@@ -162,6 +162,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   light from behind and for reflections of the screen. On `llvmpipe`, made-up squares have the computed color, normal, light and movement, cover each other, and are not seen from behind. All 1,135,735 shapes in the owner's
   meshes need 78 combinations of shaders and vertices; 40 of them can be drawn. The others are moved by bones, but for a few that lack what their shader reads. Some real objects, drawn on an Nvidia card, looked right.
   Of 23 planted errors, two were missed. One was in a line for land, which is not drawn yet, so it is gone; the other is in what only matters for values that do not change within a triangle, which no shader of this pass has.
+- Depth first: things that stand still are drawn twice as in the game (`DoZPrePass`), first only how far away they are, with holes cut out, then their colors. On both kinds of drivers holes show what is behind them.
+- Rooms: `f4-scene` finds what is in a cell in all plugins, whether it is there when a game starts, where it is, its model with other materials, its lamps, and the light of the room or its template. How things are turned and how large
+  they are agrees with the game's `GetOrientation` and `GetScale`, and the direction of a room's light with the game's rotations, for 5,000 random values each. Tests with small plugins and meshes cover the rest.
+- `f4 view <Data folder> <cell> <picture.bmp>`: draws a room of the owner's game, and says what it could not draw. Three rooms were looked at (Vault 111, the Dugout Inn, the Institute's concourse), and they are easy to recognize.
 - Light: the sun and lamps without shadows, light from all sides, and the last pass that puts the images together. What the shaders know agrees with the game's `SetupGeometry` of both passes and with its
   `SetDirectionalAmbientColors` for 5,000 random suns, lamps, colors, views and shaders. On `llvmpipe`, a smooth square has the computed light from the front, from behind and where it mirrors the sun, with that of a lamp above it but not of one too far away, and the finished image is the
   computed sum. Each pixel in the reach of a lamp has the computed light, from four sides and with the camera in its reach. That showed that the world was drawn with wrong depths: it has those from 0.01 to 1, what players see
@@ -172,6 +176,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
 - The geometry pass: pictures of the game itself were not compared yet. Fog, wetness and hair are only tested as numbers for shaders. The test leaves out surfaces that fade or blend, effects, and features that need textures or numbers
   which the port does not have yet (see "Next slice"). For a material's hair color and the values of its lower layer there is no place yet. Which samplers and states the game sets was read, not compared.
+- Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared. Things that a later plugin moves to
+  another cell show up in both, things that depend on one in another cell are taken for being there, and lamps with a cone or half a sphere shine everywhere. Combined meshes are not used; their parts are drawn one by one.
+- `f4 view` shows colors without the game's last passes, which fit bright ones to the screen, so rooms are darker or brighter than in the game. Where the camera stands follows the game's markers, but not its doors.
 - Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Shadows, lamps with another shape than a ball, with a picture or that shine, lights that come from all
   sides on their own (`bAmbientLight`), light for characters, reflections of the surroundings, decals, wet surfaces and light in tiles are not there yet.
 - What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.

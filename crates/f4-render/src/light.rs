@@ -163,24 +163,21 @@ pub struct LightPass<'a> {
 }
 
 impl<'a> LightPass<'a> {
-    /// Takes the groups `DFLight` and `DFComposite` of the game's shaders.
-    pub fn new(
-        device: &Device,
-        lights: &'a ShaderGroup<'a>,
-        composites: &'a ShaderGroup<'a>,
-        frame: &FrameBuffer,
-    ) -> Result<Self> {
+    /// Takes all groups of the game's shaders.
+    pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
+        const LIGHTS: usize = 9;
+        const COMPOSITES: usize = 10;
         /// The whole screen, a light with a direction, and light from all sides with it.
         const SUN: u32 = 0x201 | 1 << 17;
         const LAMP: u32 = 4;
         /// The whole image at once, with reflections of what is around, without decals.
         const COMPOSITE: u32 = 0x8 | 0x20 | 0x40;
-        let find = |group: &'a ShaderGroup<'a>, number| {
-            let found = group.pixel.iter().find(|shader| shader.number == number);
+        let find = |group: usize, number| {
+            let found = groups.get(group).and_then(|group| group.pixel.iter().find(|shader| shader.number == number));
             found.ok_or_else(|| Error::Unsupported(format!("a package without the shader {number:#x}")))
         };
-        let [sun_shader, lamp_shader] = [find(lights, SUN)?, find(lights, LAMP)?];
-        let composite_shader = find(composites, COMPOSITE)?;
+        let [sun_shader, lamp_shader] = [find(LIGHTS, SUN)?, find(LIGHTS, LAMP)?];
+        let composite_shader = find(COMPOSITES, COMPOSITE)?;
         let light = |shader, area| ScreenPass::new(device, shader, &[LIGHT_FORMAT; 2], light_slot::DEPTH, area);
         let (sun, lamp) = (light(sun_shader, Area::Things)?, light(lamp_shader, Area::Cube)?);
         let composite =

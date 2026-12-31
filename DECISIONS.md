@@ -163,6 +163,11 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **One triangle covers the screen** in the passes for light, made in a small shader of our own. The game draws a square with its own; for a picture with the same pixels there is no difference.
 - **A cube around each lamp** instead of the game's ball: the shader for lamps gives nothing beyond the radius, so only the number of pixels differs. The game's lamps that mark their volume in the stencil first do the same work
   in two steps, which this leaves out.
+- **Light skips pixels where there is nothing**: the passes for light compare with "greater", where the game has "greater or equal" and a depth just below the farthest one. Graphics cards rounded that one up, and then the sun fell on empty pixels, which have no direction.
+- **Groups of shaders are found by their place** in the package (`GeometryPass::new`, `LightPass::new`), as the game reads them one after the other. Those for depth have no name anywhere else; it is checked that they have the shaders that they should.
+- **Lamps that take light away are not there** (`f4_scene::light::lamp`): the original has a flag for them, but none of the 1,065 lamps in the official plugins has it.
+- **Things in cells are read when a cell is drawn** (`f4_scene::cell::things`), not with all other forms. The original also keeps them apart; all at once would need a lot of memory.
+- **`f4 view` writes `.bmp` files**, which need no further crate.
 - **What is around things is black for now** (`light::LightPass`): the last shader wants pictures of the surroundings as cubes, which come with cells.
 - **The finished image has no upper limit for its colors**, as in the game. Later passes fit it to the screen.
 - **A `Look` is what shaders need to know of a material**, not all that the material file has. The game's class for each kind of material became an enum, `Special`.

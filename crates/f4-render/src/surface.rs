@@ -134,7 +134,7 @@ pub fn vertex_geometry(shader: &Shader, now: &Transform, before: &Transform) -> 
     constants.values
 }
 
-fn matrix(transform: &Transform) -> Mat4 {
+pub(crate) fn matrix(transform: &Transform) -> Mat4 {
     let turned = transform.rotation * transform.scale;
     let [x, y, z] = [turned.x_axis, turned.y_axis, turned.z_axis].map(|axis| axis.extend(0.0));
     Mat4::from_cols(x, y, z, transform.translation.extend(1.0))

@@ -10,15 +10,15 @@ use crate::{
     shader::{Program, Result, Stage, Translation, translate},
 };
 
-/// One triangle that covers the whole screen, as far away as something can be without being the sky.
+/// One triangle that covers the whole screen, as far away as pixels where there is nothing.
 const TRIANGLE: &str = "\
 @vertex fn main(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4<f32> {
     let place = vec2<f32>(f32(corner << 1u & 2u), f32(corner & 2u));
-    return vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.99999988, 1.0);
+    return vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 1.0, 1.0);
 }";
 
 /// A cube from -1 to 1 as a strip of triangles, which the matrix puts somewhere. What would be too far away is as far away
-/// as something can be.
+/// as pixels where there is nothing.
 const CUBE: &str = "\
 @group(0) @binding(0) var<uniform> place: mat4x4<f32>;
 @vertex fn main(@builtin(vertex_index) corner: u32) -> @builtin(position) vec4<f32> {
@@ -126,7 +126,8 @@ impl ScreenPass {
             depth_stencil: (area != Area::Screen).then(|| DepthStencilState {
                 format: DEPTH_FORMAT,
                 depth_write_enabled: Some(false),
-                depth_compare: Some(CompareFunction::GreaterEqual),
+                // Not where there is nothing.
+                depth_compare: Some(CompareFunction::Greater),
                 stencil: StencilState::default(),
                 bias: DepthBiasState::default(),
             }),

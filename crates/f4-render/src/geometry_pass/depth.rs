@@ -1,0 +1,126 @@
+//! Draws only how far away things are, before their colors.
+//!
+//! Shaders of the geometry pass test the depth before they leave out pixels, so holes would hide what is behind them.
+
+use std::collections::HashMap;
+
+use f4_core::maths::Transform;
+use f4_formats::{
+    nif::shape::{VertexLayout, VertexPart},
+    shader::ShaderGroup,
+};
+use glam::Vec4;
+use wgpu::*;
+
+use super::{
+    Technique,
+    draw::{DEPTH_FORMAT, Drawing, Mesh, Pipeline},
+};
+use crate::{
+    frame::rows,
+    resources::Resources,
+    shader::{Error, Program, Result, translate},
+    surface::{Look, matrix},
+};
+
+/// Things that write their depth themselves. All others are in this pass.
+const OTHERS: Technique = Technique::SKINNED
+    .union(Technique::LANDSCAPE)
+    .union(Technique::GRASS)
+    .union(Technique::DISTANT_LAND)
+    .union(Technique::WIND)
+    .union(Technique::DISPLACED)
+    .union(Technique::MEAT_CUFF)
+    .union(Technique::MASK)
+    .union(Technique::DISTANT_LAND_BLEND)
+    .union(Technique::CLIP_VOLUME);
+
+/// Whether this pass draws the depth of things with a technique.
+pub fn is_first(technique: Technique) -> bool {
+    let is_combined = technique.contains(Technique::COMBINED) && !technique.contains(Technique::INSTANCED);
+    !technique.intersects(OTHERS) && !is_combined
+}
+
+/// Makes what draws the depth of things.
+pub struct DepthPass {
+    device: Device,
+    /// The shaders for things without and with holes.
+    programs: [Programs; 2],
+    pipelines: HashMap<(bool, u64, bool), Pipeline>,
+}
+
+struct Programs {
+    vertex: Program,
+    pixel: Option<Program>,
+}
+
+impl DepthPass {
+    /// Takes the groups of the game's shaders for things without and with holes.
+    pub fn new(device: &Device, groups: [&ShaderGroup<'_>; 2]) -> Result<Self> {
+        let programs = |group: &ShaderGroup<'_>, has_pixels: bool| match (&group.vertex[..], &group.pixel[..]) {
+            ([vertex], pixels) if pixels.len() == usize::from(has_pixels) => {
+                let pixel = pixels.first().map(|pixel| Program::read(pixel.code)).transpose()?;
+                Ok(Programs { vertex: Program::read(vertex.code)?, pixel })
+            }
+            _ => Err(Error::Unsupported("a package without shaders for depth".into())),
+        };
+        let programs = [programs(groups[0], false)?, programs(groups[1], true)?];
+        Ok(Self { device: device.clone(), programs, pipelines: HashMap::new() })
+    }
+
+    /// Prepares the depth of a mesh at a place. `resources` has what its other shaders need.
+    pub fn prepare(
+        &mut self,
+        mesh: &Mesh,
+        (technique, two_sided): (Technique, bool),
+        look: &Look,
+        place: &Transform,
+        resources: Resources<'_>,
+    ) -> Result<Drawing> {
+        /// What the game adds to the least alpha of 255.
+        const MORE: f32 = 0.003_921_529;
+        /// Makes corners without colors solid.
+        const SOLID: f32 = 10_000.0;
+        let has_holes = technique.contains(Technique::ALPHA_TEST);
+        let layout = mesh.layout;
+        let Pipeline { pipeline, layouts, translations } = self.pipeline(layout, has_holes, two_sided)?;
+        let tiling = Vec4::new(look.uv_offset.x, look.uv_offset.y, look.uv_scale.x, look.uv_scale.y);
+        let of_corners = rows(matrix(place)).into_iter().chain([tiling]).flat_map(|row| row.to_array());
+        let least = f32::from(look.alpha_threshold) / 255.0 + MORE;
+        let of_pixels = vec![least, if has_colors(layout) { 0.0 } else { SOLID }, 0.0, 0.0];
+        let constants = [of_corners.collect(), of_pixels];
+        let mut groups = Vec::new();
+        for ((constants, layout), translation) in constants.into_iter().zip(&layouts).zip(&translations) {
+            let resources = Resources { constants: [Vec::new(), Vec::new(), constants], ..resources };
+            groups.push(resources.bind(&self.device, layout, translation)?);
+        }
+        Ok(Drawing { pipeline, groups })
+    }
+
+    fn pipeline(&mut self, layout: VertexLayout, has_holes: bool, two_sided: bool) -> Result<Pipeline> {
+        let key = (has_holes, layout.bits, two_sided);
+        if let Some(pipeline) = self.pipelines.get(&key) {
+            return Ok(pipeline.clone());
+        }
+        let Programs { vertex, pixel } = &self.programs[usize::from(has_holes)];
+        let mut translations = vec![translate(vertex, pixel.as_ref().map_or(0, Program::flat_inputs))?];
+        if let Some(pixel) = pixel {
+            translations.push(translate(pixel, 0)?);
+        }
+        let state = DepthStencilState {
+            format: DEPTH_FORMAT,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(CompareFunction::LessEqual),
+            stencil: StencilState::default(),
+            bias: DepthBiasState::default(),
+        };
+        let pipeline = Pipeline::new(&self.device, vertex, translations, layout, two_sided, &[], state)?;
+        self.pipelines.insert(key, pipeline.clone());
+        Ok(pipeline)
+    }
+}
+
+/// Whether corners have colors. The game takes colors that are the first part of a vertex for missing.
+fn has_colors(layout: VertexLayout) -> bool {
+    layout.offset(VertexPart::Color).is_some_and(|offset| offset != 0)
+}
