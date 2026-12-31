@@ -1,1 +1,117 @@
 # F4-rs
+
+A Rust rewrite of the Fallout 4 (PC, version 1.10.163) decompilation in [`f4_decomp`](https://github.com/Yeet-Masta/f4_decomp).
+
+The goal is a program that runs the game without any C++ being compiled or linked. The Rust is written to read as if a person designed it: the behaviour of the original is carried over, but not its decompiled shape.
+
+> This is an unofficial fan project. It is not affiliated with or endorsed by Bethesda Game Studios or ZeniMax. Fallout is a trademark of its owners.
+
+## Status
+
+| Milestone | State |
+|---|---|
+| **M0** Repository, tools, ledger, first slice | Done |
+| **M1** `f4-core`: CRC, random numbers, names, text, settings, formulas, maths | Done, except what needs types from later milestones |
+| **M2** `f4-formats`: archives, plugins, strings, meshes, scripts, materials, textures, sounds | Done, except formats that wait for later milestones |
+| **M3** `f4-forms`: records, load order, file lookup | Begun |
+| **M4**–**M10** Rendering, scripts, animation and physics, world and AI, UI and audio, gameplay and saves | Not started |
+
+Each slice is checked against the original. Where the original is available, the tests call the game's own code or compare with the decompiled C++; otherwise they compare with known values. Planted errors are used to confirm that the tests catch mistakes.
+
+The full plan, the rules and the reasons behind design choices are in [`HANDOFF.md`](HANDOFF.md), [`PROGRESS.md`](PROGRESS.md) and [`DECISIONS.md`](DECISIONS.md).
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `crates/f4-core` | Rules and arithmetic that need no engine state: CRC, random numbers, names, text, maths, settings and the game's formulas. No `unsafe` code. |
+| `crates/f4-formats` | Readers for the game's files: `.ba2` archives, plugins (`.esp`, `.esm`, `.esl`), string tables, `.nif` meshes, compiled scripts, materials, `.dds` textures, sounds, voice files and face data. No `unsafe` code. |
+| `crates/f4-forms` | Game records (forms) built on `f4-core` and `f4-formats`: load order, the store of all forms, conditions and record types. |
+| `crates/f4-platform` | Finding files: which archive or loose file wins. |
+| `crates/f4` | The `f4` command-line program. Currently `f4 inspect`, which shows what is in a file or archive. |
+| `crates/f4-oracle` | Tests that compare the Rust with the original. Never a dependency of a shipped crate. |
+| `xtask` | Project tools, run with `cargo xtask`. |
+| `ledger/` | One CSV file per folder of the original's source, with the status of every function. |
+| `reference/f4_decomp` | Git submodule: the decompiled C++, used as read-only reference. |
+
+## Requirements
+
+- The nightly Rust toolchain pinned in [`rust-toolchain.toml`](rust-toolchain.toml). `rustup` installs it automatically.
+- Clang 21 (`clang-21`) to build the C++ that some tests compare against. Ubuntu 26.04 has it in its repositories.
+- For the tests that use the game itself: a copy of the owner's Fallout 4 files. See below.
+
+## Getting started
+
+Clone with the submodule:
+
+```bash
+git clone --recurse-submodules https://github.com/Yeet-Masta/F4-rs.git
+cd F4-rs
+```
+
+If you cloned without it:
+
+```bash
+git submodule update --init --recursive
+```
+
+Run the checks:
+
+```bash
+cargo fmt --all --check
+cargo xtask tidy
+cargo xtask ledger
+cargo xtask oracle          # builds the C++ used by the tests
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo test --locked --release
+```
+
+Inspect a file from the game:
+
+```bash
+cargo run --release -p f4 -- inspect <file>
+cargo run --release -p f4 -- inspect <archive.ba2> <path inside the archive>
+```
+
+## Tools
+
+`cargo xtask <command>`:
+
+| Command | What it does |
+|---|---|
+| `where <address or name> [--all]` | Everything the decompilation knows about one address |
+| `class <name> [--all]` | All definitions of a C++ class, merged by offset |
+| `oracle [<source file>...]` | Builds C++ objects for the tests; without files, those the tests need |
+| `ledger [--add-missing]` | Checks the ledger and prints progress per subsystem |
+| `mark <status> <rust_path or note> <address>...` | Records what became of functions in the ledger |
+| `tidy` | Finds leftovers of decompilation in the shipped crates |
+
+`cargo peek <address> <kind>` prints values from the running game's memory, for example `cargo peek 0x143844420 f32`.
+
+## Tests that use the owner's game
+
+Some tests need the original game. They are marked `#[ignore]` and are not run by CI.
+
+- They read the executable from `private/kit/game/Fallout4.exe`, or from the path in the `F4_EXE` environment variable.
+- They read game data from `private/data`, or from the folder in `F4_DATA`. Tests only read these files.
+- Run them with:
+
+  ```bash
+  cargo test -- --include-ignored
+  ```
+
+`private/` is git-ignored. Nothing from the game is stored in this repository.
+
+## Rules for contributors
+
+- **No game content in the repository.** Do not commit or share the game's executable, assets, saves, anything extracted from them in bulk, or a build that contains game code. Keep such files in the git-ignored `private/` folder.
+- **No bulk tables from the game.** Settings and constants the code needs are declared where they are used. Bulk data is loaded at run time from the owner's own copy.
+- **No copy protection work.** Never touch a real game folder or real saves; use a copy.
+- **No decompilation traces in shipped code.** No addresses, offsets, `unk_` or `field_` names, or padding. Where a function came from is recorded in the ledger.
+- **Every public item has a doc comment.** Comments explain game behaviour, not syntax.
+- **Check the work against the original.** Each change needs a test that compares with the original, and that was seen to fail when the code was broken. Say what was not tested.
+
+## Licence
+
+No licence has been chosen yet. Until one is added, all rights are reserved by the author.
