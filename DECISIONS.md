@@ -73,6 +73,7 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Formulas that take an actor, a weapon or a list of followers wait** as `todo` until these types exist, unless the actor only gives them numbers.
 - **The C++ is not always exact**, so check constants against the game: it divides by 100 where the game multiplies by 0.01 (`perception`), and has a fixed 0.5 where the game reads
   `fBuildableScrapCountMultBase` (`items`). The tests found the first and reading the machine code the second.
+- **Limits of random numbers in tests are exact binary numbers**, such as 0.125 instead of 0.1. With others, `proptest` rounds beyond the limit, and then a check of its own fails about once in ten million numbers, only in debug builds.
 - **Tests of formulas use finite numbers only.** The original's compiler sorted undefined numbers into either branch of a comparison as it liked. Undefined results are compared.
 - **`iMaxPlayerRunes` stays `todo`:** the game gives the bits of that whole number to perks as if they were a float. See what perks do with it when they are ported.
 - `GetArrowWeaponSpeedMult` works out one factor once, from the settings at that time; `Bow` does so for each call.
@@ -161,8 +162,10 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Constants are written by their numbers** (`f4_render::surface`): each of the game's shaders has a table that says where in its buffers it has which constant. So one function serves all shaders of a pass.
 - **The images of the geometry pass are those of the game**, with the same formats, so that later passes can use the game's shaders without changes.
 - **One triangle covers the screen** in the passes for light, made in a small shader of our own. The game draws a square with its own; for a picture with the same pixels there is no difference.
-- **A cube around each lamp** instead of the game's ball: the shader for lamps gives nothing beyond the radius, so only the number of pixels differs. The game's lamps that mark their volume in the stencil first do the same work
-  in two steps, which this leaves out.
+- **A lamp only lights what is inside its volume** (`Lamp::reach`), which is a cube that a matrix changes: for half a ball it is half of it, and for a cone its far end is wider. All of them are first marked in the stencil, while the game leaves that out for
+  balls. The game's volumes are rounder, but shaders give no light between them and ours. There are two exceptions. One is a cone with more than half of all directions (two lamps in all rooms of the owner's game). The other is a ball with light left at its radius, which no lamp
+  there has; the game would also light what is before it. An older version left the volumes out, and lamps with a cone, many of which do not get weaker at all until they end, lit cubes with straight edges.
+- **A picture in front of a lamp** is a number in `Lights::masks`, so that lamps are plain numbers that tests can make up.
 - **Light skips pixels where there is nothing**: the passes for light compare with "greater", where the game has "greater or equal" and a depth just below the farthest one. Graphics cards rounded that one up, and then the sun fell on empty pixels, which have no direction.
 - **Groups of shaders are found by their place** in the package (`GeometryPass::new`, `LightPass::new`), as the game reads them one after the other. Those for depth have no name anywhere else; it is checked that they have the shaders that they should.
 - **Lamps that take light away are not there** (`f4_scene::light::lamp`): the original has a flag for them, but none of the 1,065 lamps in the official plugins has it.

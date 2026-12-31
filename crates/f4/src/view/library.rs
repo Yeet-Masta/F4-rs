@@ -160,6 +160,11 @@ impl<'a> Library<'a> {
         self.texture(name, slot.has_colors(), Substitute::Effect(slot, !name.is_empty()))
     }
 
+    /// The picture in front of a lamp, if there is one.
+    pub fn mask(&mut self, name: &str) -> Option<TextureView> {
+        if name.is_empty() { None } else { self.texture_file(name, false) }
+    }
+
     /// A table that has another color for each color, or one that changes nothing.
     pub fn color_table(&mut self, name: Option<&str>) -> TextureView {
         let file = name.filter(|name| !name.is_empty()).and_then(|name| {

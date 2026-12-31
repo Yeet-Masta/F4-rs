@@ -12,6 +12,10 @@ use crate::{
     screen_pass::{Area, ScreenPass, begin},
     shader::{Error, Result},
 };
+use lamps::LampPass;
+pub use lamps::{Lamp, LampFeatures, LampShape, lamp};
+
+mod lamps;
 
 /// A light that is so far away that it comes from the same direction everywhere.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -30,24 +34,6 @@ pub struct Sun {
     pub fog_power: f32,
 }
 
-/// A light that shines from one point in all directions.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Lamp {
-    /// Where it is in the world.
-    pub position: Vec3,
-    /// How far its light goes.
-    pub radius: f32,
-    /// Its color, as screens show it.
-    pub color: Vec3,
-    /// How strong it is.
-    pub strength: f32,
-    /// How visible it is from the distance of the camera, from 0 to 1.
-    pub fade: f32,
-    /// How its light gets weaker: at a distance, from 0 to 1 at the radius, what is gone is the first number, and the second
-    /// times the distance to the power of the third.
-    pub falloff: [f32; 3],
-}
-
 /// Light that comes from all sides, with colors as screens show them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Ambient {
@@ -64,6 +50,8 @@ pub struct Lights {
     pub ambient: Ambient,
     /// What shines nearby.
     pub lamps: Vec<Lamp>,
+    /// The pictures in front of lamps.
+    pub masks: Vec<TextureView>,
 }
 
 impl Ambient {
@@ -86,20 +74,6 @@ pub fn sun(shader: &Shader, size: [u32; 2], view: &View, sun: &Sun, ambient: &Am
     let color = linear(sun.color) * sun.strength * sun.image_strength;
     constants.set(COLOR, &color.extend(0.0).to_array());
     constants.set_matrix(AMBIENT, ambient.matrix() * view.view.transpose());
-    constants.values
-}
-
-/// The constants of a shader for a lamp without shadows. The image has this many pixels.
-pub fn lamp(shader: &Shader, size: [u32; 2], view: &View, lamp: &Lamp) -> Vec<f32> {
-    const PLACE: usize = 1;
-    const COLOR: usize = 2;
-    const FALLOFF: usize = 3;
-    let mut constants = Constants::new(shader, group::GEOMETRY);
-    set_image(&mut constants, size);
-    let place = view.view.transform_vector3(lamp.position - view.position);
-    constants.set(PLACE, &place.extend(lamp.radius).to_array());
-    constants.set(COLOR, &(linear(lamp.color) * lamp.fade * lamp.strength).extend(0.0).to_array());
-    constants.set(FALLOFF, &lamp.falloff);
     constants.values
 }
 
@@ -147,15 +121,23 @@ impl LightTargets {
     }
 }
 
+/// The place of the shaders for light among all groups.
+const LIGHTS: usize = 9;
+
+/// The shader with a number.
+fn find<'a>(shaders: &'a [Shader<'a>], number: u32) -> Result<&'a Shader<'a>> {
+    let found = shaders.iter().find(|shader| shader.number == number);
+    found.ok_or_else(|| Error::Unsupported(format!("a package without the shader {number:#x}")))
+}
+
 /// Lights what the geometry pass has drawn: by the sun and lamps without shadows, and from all sides.
 pub struct LightPass<'a> {
     device: Device,
     frame: FrameBuffer,
     sun_shader: &'a Shader<'a>,
-    lamp_shader: &'a Shader<'a>,
     composite_shader: &'a Shader<'a>,
     sun: ScreenPass,
-    lamp: ScreenPass,
+    lamps: LampPass<'a>,
     composite: ScreenPass,
     /// Reads a pixel as it is.
     point: Sampler,
@@ -165,21 +147,14 @@ pub struct LightPass<'a> {
 impl<'a> LightPass<'a> {
     /// Takes all groups of the game's shaders.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
-        const LIGHTS: usize = 9;
         const COMPOSITES: usize = 10;
         /// The whole screen, a light with a direction, and light from all sides with it.
         const SUN: u32 = 0x201 | 1 << 17;
-        const LAMP: u32 = 4;
         /// The whole image at once, with reflections of what is around, without decals.
         const COMPOSITE: u32 = 0x8 | 0x20 | 0x40;
-        let find = |group: usize, number| {
-            let found = groups.get(group).and_then(|group| group.pixel.iter().find(|shader| shader.number == number));
-            found.ok_or_else(|| Error::Unsupported(format!("a package without the shader {number:#x}")))
-        };
-        let [sun_shader, lamp_shader] = [find(LIGHTS, SUN)?, find(LIGHTS, LAMP)?];
-        let composite_shader = find(COMPOSITES, COMPOSITE)?;
-        let light = |shader, area| ScreenPass::new(device, shader, &[LIGHT_FORMAT; 2], Some(light_slot::DEPTH), area);
-        let (sun, lamp) = (light(sun_shader, Area::Things)?, light(lamp_shader, Area::Cube)?);
+        let pixel = |group: usize| groups.get(group).map_or(&[][..], |group| &group.pixel);
+        let (sun_shader, composite_shader) = (find(pixel(LIGHTS), SUN)?, find(pixel(COMPOSITES), COMPOSITE)?);
+        let sun = ScreenPass::new(device, sun_shader, &[LIGHT_FORMAT; 2], Some(light_slot::DEPTH), Area::Things)?;
         let composite =
             ScreenPass::new(device, composite_shader, &[LIGHT_FORMAT], Some(composite_slot::DEPTH), Area::Screen)?;
         let point = device.create_sampler(&SamplerDescriptor::default());
@@ -199,31 +174,21 @@ impl<'a> LightPass<'a> {
             dimension: Some(TextureViewDimension::CubeArray),
             ..TextureViewDescriptor::default()
         });
+        let lamps = LampPass::new(device, groups);
         let (device, frame) = (device.clone(), frame.clone());
-        Ok(Self {
-            device,
-            frame,
-            sun_shader,
-            lamp_shader,
-            composite_shader,
-            sun,
-            lamp,
-            composite,
-            point,
-            no_reflections,
-        })
+        Ok(Self { device, frame, sun_shader, composite_shader, sun, lamps, composite, point, no_reflections })
     }
 
     /// Draws the light and then the finished image.
     pub fn draw(
-        &self,
+        &mut self,
         commands: &mut CommandEncoder,
         drawn: &Targets,
         lit: &LightTargets,
         view: &View,
         lights: &Lights,
     ) -> Result<()> {
-        let Lights { sun, ambient, lamps } = lights;
+        let Lights { sun, ambient, lamps, masks } = lights;
         let size = [lit.image.width(), lit.image.height()];
         let [color, normal, surroundings, material, own_light, _] = drawn.images.each_ref().map(view_of);
         let [light, reflection, image] = [&lit.light, &lit.reflection, &lit.image].map(view_of);
@@ -242,11 +207,7 @@ impl<'a> LightPass<'a> {
         use_world_depths(&mut pass, drawn.depth.size());
         self.sun.draw(&self.device, &mut pass, None, &resources)?;
         for lamp in lamps {
-            let constants = vec![(group::GEOMETRY, self::lamp(self.lamp_shader, size, view, lamp))];
-            let place =
-                Mat4::from_translation(lamp.position - view.position) * Mat4::from_scale(Vec3::splat(lamp.radius));
-            let resources = Resources { constants, ..resources };
-            self.lamp.draw(&self.device, &mut pass, Some(view.projection * view.view * place), &resources)?;
+            self.lamps.draw(&self.device, &mut pass, &resources, (size, view), (lamp, masks))?;
         }
         drop(pass);
 
@@ -273,6 +234,8 @@ mod light_slot {
     pub const NORMAL: u32 = 1;
     pub const MATERIAL: u32 = 2;
     pub const DEPTH: u32 = 3;
+    /// The picture in front of a lamp.
+    pub const MASK: u32 = 7;
 }
 
 /// Where the last shader finds which image.

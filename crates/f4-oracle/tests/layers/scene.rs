@@ -79,12 +79,12 @@ pub fn color() -> impl Strategy<Value = Vec3> {
 }
 
 pub fn turned() -> impl Strategy<Value = Mat3> {
-    (vector(1.0), 0.1_f32..1.0).prop_map(|(axis, w)| Mat3::from_quat(Quat::from_vec4(axis.extend(w)).normalize()))
+    (vector(1.0), 0.125_f32..1.0).prop_map(|(axis, w)| Mat3::from_quat(Quat::from_vec4(axis.extend(w)).normalize()))
 }
 
 prop_compose! {
     /// A place near the camera. Further away, the numbers are less precise than what the test allows.
-    pub fn place()(rotation in turned(), translation in vector(100.0), scale in 0.2_f32..5.0) -> Transform {
+    pub fn place()(rotation in turned(), translation in vector(100.0), scale in 0.25_f32..5.0) -> Transform {
         Transform { rotation, translation, scale }
     }
 }
@@ -102,15 +102,16 @@ prop_compose! {
         color in color(),
         [strength, image_strength] in prop::array::uniform2(0.0_f32..5.0),
         direction in vector(1.0),
-        lamps in prop::collection::vec((vector(100.0), color(), prop::array::uniform3(0.1_f32..5.0)), 0..9),
+        lamps in prop::collection::vec((vector(100.0), color(), prop::array::uniform3(0.125_f32..5.0)), 0..9),
     ) -> Lights {
         let lamps = lamps.into_iter().map(|(position, color, [radius, strength, fade])| {
-            Lamp { position, radius: radius * 100.0, color, strength, fade, falloff: [1.0; 3] }
+            Lamp { position, radius: radius * 100.0, color, strength, fade, falloff: [1.0; 3], ..Lamp::default() }
         });
         Lights {
             sun: Sun { direction: direction.normalize_or(Vec3::X), color, strength, image_strength, glare: 0.0, fog_power: 1.0 },
             ambient: Ambient { sides: [[Vec3::ZERO; 2]; 3] },
             lamps: lamps.collect(),
+            masks: Vec::new(),
         }
     }
 }

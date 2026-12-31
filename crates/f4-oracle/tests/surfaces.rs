@@ -186,7 +186,7 @@ fn number() -> impl Strategy<Value = f32> {
 }
 
 prop_compose! {
-    fn place()(axis in prop::array::uniform3(-1.0_f32..1.0), w in 0.1_f32..1.0, offset in prop::array::uniform3(-1e5_f32..1e5), scale in 0.1_f32..5.0)
+    fn place()(axis in prop::array::uniform3(-1.0_f32..1.0), w in 0.125_f32..1.0, offset in prop::array::uniform3(-1e5_f32..1e5), scale in 0.125_f32..5.0)
         -> Transform {
         let rotation = Mat3::from_quat(Quat::from_vec4(Vec3::from(axis).extend(w)).normalize());
         Transform { rotation, translation: offset.into(), scale }

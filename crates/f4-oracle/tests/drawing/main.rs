@@ -1,6 +1,7 @@
 //! Draws with the game's own shaders on the processor, with `llvmpipe`.
 
 mod finish;
+mod lamps;
 
 use std::{
     collections::HashMap,
@@ -389,6 +390,11 @@ fn prepare<'a>(
     pass.prepare(mesh, &material, [place.into(); 2]).unwrap()
 }
 
+/// The sun and lamps, without light from all sides and pictures.
+fn lights_of(sun: Sun, lamps: Vec<Lamp>) -> Lights {
+    Lights { sun, ambient: Ambient::default(), lamps, masks: Vec::new() }
+}
+
 /// How much of a lamp's light gets to a place with this normal.
 fn reach(lamp: &Lamp, place: Vec3, normal: Vec3) -> f32 {
     let to_lamp = lamp.position - place;
@@ -525,7 +531,7 @@ fn lamps_light_all_in_their_reach() {
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
-    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
+    let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let look = Look { smoothness: 1.0, ..Look::new(Features::empty(), &Surface::read(b"{}").unwrap()) };
     let night =
         Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
@@ -545,8 +551,9 @@ fn lamps_light_all_in_their_reach() {
         for radius in [40.0, 3000.0] {
             let position = place.translation - forward * 20.0;
             let falloff = [0.0, 1.0, 2.0];
-            let lamp = Lamp { position, radius, color: Vec3::ONE, strength: 1.0, fade: 1.0, falloff };
-            let lights = Lights { sun: night, ambient: Ambient::default(), lamps: vec![lamp] };
+            let lamp =
+                Lamp { position, radius, color: Vec3::ONE, strength: 1.0, fade: 1.0, falloff, ..Lamp::default() };
+            let lights = lights_of(night, vec![lamp]);
             let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
             let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
             let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
@@ -572,7 +579,7 @@ fn light_falls_as_computed() {
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
-    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
+    let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
 
     let rotation = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
     let [forward, up, right] = [rotation.x_axis, rotation.y_axis, rotation.z_axis];
@@ -614,6 +621,7 @@ fn light_falls_as_computed() {
         strength: 2.0,
         fade: 0.75,
         falloff: [0.0, 1.0, 2.0],
+        ..Lamp::default()
     };
     let far_lamp = Lamp { position: place.translation + normal * 45.0, ..lamp };
     // The pixel is half of its size away from the middle.
@@ -631,7 +639,7 @@ fn light_falls_as_computed() {
             glare: 1.0,
             fog_power: 1.0,
         };
-        let lights = Lights { sun, ambient, lamps: vec![lamp, far_lamp] };
+        let lights = Lights { sun, ambient, lamps: vec![lamp, far_lamp], masks: Vec::new() };
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
@@ -705,7 +713,7 @@ fn effects_mix_with_what_is_behind() {
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
-    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
+    let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
     let view = view_from(&camera);
@@ -767,10 +775,11 @@ fn effects_mix_with_what_is_behind() {
         strength: 1.5,
         fade: 0.8,
         falloff: [1.0; 3],
+        ..Lamp::default()
     };
     let far_lamps = [30.0; 4].map(|distance| Lamp { position: place - Vec3::Y * distance, ..lamp });
     let lamps = far_lamps.into_iter().chain([lamp]).collect();
-    let lights = Lights { sun, ambient: Ambient::default(), lamps };
+    let lights = lights_of(sun, lamps);
 
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let images = LightTargets::new(&device, SIZE as u32, SIZE as u32);
@@ -839,7 +848,7 @@ fn clear_surfaces_are_lit_and_mix() {
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
-    let light_pass = LightPass::new(&device, &groups, &frame).unwrap();
+    let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
     let mut forward_pass = ForwardPass::new(&device, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
@@ -874,14 +883,14 @@ fn clear_surfaces_are_lit_and_mix() {
         position: place,
         radius: 8.0,
         color: Vec3::new(0.3, 0.9, 0.6),
-        strength: 1.5,
-        fade: 0.8,
+        strength: 1.2,
         falloff: [1.0; 3],
+        ..Lamp::default()
     };
     // They do not reach it, and are more than what the shader has room for.
     let far_lamps = [40.0; 7].map(|distance| Lamp { position: place + Vec3::Z * distance, ..lamp });
-    let lights = Lights { sun, ambient: Ambient::default(), lamps: far_lamps.into_iter().chain([lamp]).collect() };
-    let dark = Lights { sun: Sun { strength: 0.0, ..sun }, ambient: Ambient::default(), lamps: Vec::new() };
+    let lights = lights_of(sun, far_lamps.into_iter().chain([lamp]).collect());
+    let dark = lights_of(Sun { strength: 0.0, ..sun }, Vec::new());
 
     let clear_look = Look {
         alpha: 0.6,
@@ -1091,7 +1100,7 @@ fn effects_change_the_color_of_their_wall() {
     let color = texture_with_holes(&device, &queue, [texel; 4], true);
     let sun =
         Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, glare: 0.0, fog_power: 1.0 };
-    let lights = Lights { sun, ambient: Ambient::default(), lamps: Vec::new() };
+    let lights = lights_of(sun, Vec::new());
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     // The order in which they are given does not matter.
     let mut objects = Vec::new();
@@ -1178,7 +1187,7 @@ fn every_mesh_has_its_shaders() {
     let view = view_from(&Transform::IDENTITY);
     let sun =
         Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, glare: 0.0, fog_power: 1.0 };
-    let lights = Lights { sun, ambient: Ambient::default(), lamps: Vec::new() };
+    let lights = lights_of(sun, Vec::new());
     let [mut failed, mut clear] = [0; 2];
     for (&(pass, layout), shape) in &used {
         let mesh = Mesh::new(&device, shape);

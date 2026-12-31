@@ -183,7 +183,7 @@ impl<'a> EffectPass<'a> {
         };
 
         let bound = bound(mesh, pose);
-        let near = Lights { lamps: near_lamps(&lights.lamps, bound), ..*lights };
+        let near = Lights { lamps: near_lamps(&lights.lamps, bound), masks: Vec::new(), ..*lights };
         let [vertex, pixel] = shaders;
         let [corner_material, pixel_material] = material(shaders, parts, look, view);
         let [_, bones_now] = BONES;

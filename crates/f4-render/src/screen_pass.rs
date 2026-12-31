@@ -36,8 +36,126 @@ pub enum Area {
     Screen,
     /// Those where there is something. The pass adds to what is there.
     Things,
-    /// Those where something is in front of the far sides of a cube. The pass adds to what is there.
-    Cube,
+    /// Those that a [`Marker`] has marked for a cube. The pass takes the marks away and adds to what is there.
+    Marked,
+}
+
+impl Area {
+    fn depth_stencil(self) -> Option<DepthStencilState> {
+        let stencil = match self {
+            Self::Screen => return None,
+            Self::Things => StencilState::default(),
+            Self::Marked => {
+                let (compare, pass_op) = (CompareFunction::NotEqual, StencilOperation::Zero);
+                let back = StencilFaceState { compare, pass_op, ..StencilFaceState::IGNORE };
+                StencilState { front: StencilFaceState::IGNORE, back, read_mask: !0, write_mask: !0 }
+            }
+        };
+        Some(DepthStencilState { stencil, ..IN_FRONT })
+    }
+}
+
+/// Lets pixels pass where something is in front of what is drawn, but not where there is nothing.
+const IN_FRONT: DepthStencilState = DepthStencilState {
+    format: DEPTH_FORMAT,
+    depth_write_enabled: Some(false),
+    depth_compare: Some(CompareFunction::Greater),
+    stencil: StencilState {
+        front: StencilFaceState::IGNORE,
+        back: StencilFaceState::IGNORE,
+        read_mask: 0,
+        write_mask: 0,
+    },
+    bias: DepthBiasState { constant: 0, slope_scale: 0.0, clamp: 0.0 },
+};
+
+/// How shaders get the place of a cube.
+fn place_layout(device: &Device) -> BindGroupLayout {
+    let ty = BufferBindingType::Uniform;
+    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+        label: None,
+        entries: &[BindGroupLayoutEntry {
+            binding: 0,
+            visibility: ShaderStages::VERTEX,
+            ty: BindingType::Buffer { ty, has_dynamic_offset: false, min_binding_size: None },
+            count: None,
+        }],
+    })
+}
+
+/// Draws a cube that the matrix puts somewhere in the picture.
+fn draw_cube(device: &Device, pass: &mut RenderPass<'_>, layout: &BindGroupLayout, place: Mat4) {
+    let place = buffer(device, &bytes(&place.to_cols_array()), BufferUsages::UNIFORM);
+    let entries = &[BindGroupEntry { binding: 0, resource: place.as_entire_binding() }];
+    pass.set_bind_group(0, &device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries }), &[]);
+    pass.draw(0..14, 0..1);
+}
+
+const STRIP: PrimitiveState = PrimitiveState {
+    topology: PrimitiveTopology::TriangleStrip,
+    strip_index_format: None,
+    front_face: FrontFace::Ccw,
+    cull_mode: None,
+    unclipped_depth: false,
+    polygon_mode: PolygonMode::Fill,
+    conservative: false,
+};
+
+fn module(device: &Device, source: &str) -> ShaderModule {
+    device.create_shader_module(ShaderModuleDescriptor { label: None, source: ShaderSource::Wgsl(source.into()) })
+}
+
+/// Marks the pixels that are inside a cube, for [`Area::Marked`].
+///
+/// Each side that is behind what one sees turns the mark over. So it stays where only the far sides are behind it.
+pub struct Marker {
+    pipeline: RenderPipeline,
+    layout: BindGroupLayout,
+}
+
+impl Marker {
+    /// `targets` are the images of the pass, which stay as they are.
+    pub fn new(device: &Device, targets: &[TextureFormat]) -> Self {
+        let layout = place_layout(device);
+        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            bind_group_layouts: &[Some(&layout)],
+            ..PipelineLayoutDescriptor::default()
+        });
+        let targets: Vec<_> = targets
+            .iter()
+            .map(|&format| Some(ColorTargetState { format, blend: None, write_mask: ColorWrites::empty() }))
+            .collect();
+        let turn_over = StencilFaceState { pass_op: StencilOperation::Invert, ..StencilFaceState::IGNORE };
+        let stencil = StencilState { front: turn_over, back: turn_over, read_mask: !0, write_mask: !0 };
+        let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: None,
+            layout: Some(&pipeline_layout),
+            vertex: VertexState {
+                module: &module(device, CUBE),
+                entry_point: None,
+                compilation_options: PipelineCompilationOptions::default(),
+                buffers: &[],
+            },
+            fragment: Some(FragmentState {
+                module: &module(device, "@fragment fn main() {}"),
+                entry_point: None,
+                compilation_options: PipelineCompilationOptions::default(),
+                targets: &targets,
+            }),
+            primitive: STRIP,
+            depth_stencil: Some(DepthStencilState { stencil, ..IN_FRONT }),
+            multisample: MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        Self { pipeline, layout }
+    }
+
+    /// Marks what is inside a cube.
+    pub fn draw(&self, device: &Device, pass: &mut RenderPass<'_>, cube: Mat4) {
+        pass.set_pipeline(&self.pipeline);
+        draw_cube(device, pass, &self.layout, cube);
+    }
 }
 
 /// Runs a shader for pixels.
@@ -62,27 +180,14 @@ impl ScreenPass {
         let entries = translation.bindings.iter().map(|binding| binding.layout_with_depth(Stage::Pixel, depth_slot));
         let entries: Vec<_> = entries.collect();
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
-        let place_layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-            label: None,
-            entries: &[BindGroupLayoutEntry {
-                binding: 0,
-                visibility: ShaderStages::VERTEX,
-                ty: BindingType::Buffer {
-                    ty: BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
-                count: None,
-            }],
-        });
+        let is_cube = area == Area::Marked;
+        let place_layout = place_layout(device);
         let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            bind_group_layouts: &[(area == Area::Cube).then_some(&place_layout), Some(&layout)],
+            bind_group_layouts: &[is_cube.then_some(&place_layout), Some(&layout)],
             ..PipelineLayoutDescriptor::default()
         });
-        let [vertex, pixel] = [if area == Area::Cube { CUBE } else { TRIANGLE }, &translation.source].map(|source| {
-            let source = ShaderSource::Wgsl(source.into());
-            device.create_shader_module(ShaderModuleDescriptor { label: None, source })
-        });
+        let vertex = module(device, if is_cube { CUBE } else { TRIANGLE });
+        let pixel = module(device, &translation.source);
         let add = BlendComponent { src_factor: BlendFactor::One, dst_factor: BlendFactor::One, ..Default::default() };
         let blend = (area != Area::Screen).then_some(BlendState { color: add, alpha: add });
         let targets: Vec<_> = targets
@@ -104,22 +209,12 @@ impl ScreenPass {
                 compilation_options: PipelineCompilationOptions::default(),
                 targets: &targets,
             }),
-            primitive: match area {
-                Area::Cube => PrimitiveState {
-                    topology: PrimitiveTopology::TriangleStrip,
-                    cull_mode: Some(Face::Front),
-                    ..PrimitiveState::default()
-                },
-                _ => PrimitiveState::default(),
+            primitive: if is_cube {
+                PrimitiveState { cull_mode: Some(Face::Front), ..STRIP }
+            } else {
+                PrimitiveState::default()
             },
-            depth_stencil: (area != Area::Screen).then(|| DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: Some(false),
-                // Not where there is nothing.
-                depth_compare: Some(CompareFunction::Greater),
-                stencil: StencilState::default(),
-                bias: DepthBiasState::default(),
-            }),
+            depth_stencil: area.depth_stencil(),
             multisample: MultisampleState::default(),
             multiview_mask: None,
             cache: None,
@@ -139,15 +234,7 @@ impl ScreenPass {
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(1, &group, &[]);
         if let Some(place) = cube {
-            let place = buffer(device, &bytes(&place.to_cols_array()), BufferUsages::UNIFORM);
-            let entries = &[BindGroupEntry { binding: 0, resource: place.as_entire_binding() }];
-            let layout = &self.place_layout;
-            pass.set_bind_group(
-                0,
-                &device.create_bind_group(&BindGroupDescriptor { label: None, layout, entries }),
-                &[],
-            );
-            pass.draw(0..14, 0..1);
+            draw_cube(device, pass, &self.place_layout, place);
         } else {
             pass.draw(0..3, 0..1);
         }
@@ -155,7 +242,8 @@ impl ScreenPass {
     }
 }
 
-/// Starts to draw into images that are black at first. Without depth, a pass can only draw to the whole screen.
+/// Starts to draw into images that are black at first. Without depth, a pass can only draw to the whole screen. The depth
+/// stays as it is, but not what is stored with it.
 pub fn begin<'a>(
     commands: &'a mut CommandEncoder,
     targets: &[&TextureView],
@@ -175,7 +263,7 @@ pub fn begin<'a>(
         depth_stencil_attachment: depth.map(|view| RenderPassDepthStencilAttachment {
             view,
             depth_ops: None,
-            stencil_ops: None,
+            stencil_ops: Some(Operations { load: LoadOp::Clear(0), store: StoreOp::Discard }),
         }),
         ..RenderPassDescriptor::default()
     })

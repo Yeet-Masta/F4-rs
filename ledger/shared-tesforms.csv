@@ -10937,7 +10937,7 @@ address,status,rust_path,note
 0x14047e5f0,todo,,
 0x14047e610,todo,,
 0x14047e770,dropped,,nothing in the executable refers to it
-0x14047e870,todo,,
+0x14047e870,ported,f4_scene::light::lamp,
 0x14047e920,todo,,
 0x14047e9e0,dropped,,nothing in the executable refers to it
 0x14047ea70,todo,,

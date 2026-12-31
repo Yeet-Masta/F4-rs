@@ -12,7 +12,10 @@ use f4_core::{
     name::Name,
 };
 use f4_forms::form::{Form, FormId};
-use f4_render::{View, light::Lights};
+use f4_render::{
+    View,
+    light::{Lamp, Lights},
+};
 use f4_scene::{cell, image, light, mesh, model::Appearance};
 use glam::{Mat3, Vec3};
 
@@ -45,7 +48,7 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
     let camera = camera(Vec3::new(x, y, z), heading.to_radians(), pitch.to_radians());
 
     let mut painter = Painter::new(&game.files)?;
-    let mut lights = Lights { sun, ambient, lamps: Vec::new() };
+    let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
     let others: HashMap<FormId, &Form<_>> = things.iter().map(|thing| (thing.id, thing)).collect();
     let mut count = 0;
     for thing in things.iter().filter(|thing| cell::is_there(thing, &others)) {
@@ -58,7 +61,14 @@ pub fn room(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
         if let Some(lamp) = thing.data.base.and_then(|base| game.forms.lights.get(base.id)) {
             let mesh = look.and_then(|look| painter.mesh(look.path));
             let source = mesh.map_or(Transform::IDENTITY, |mesh| mesh::lamp_place(&mesh));
-            lights.lamps.extend(light::lamp(&lamp.data, &thing.data, &(place * source)));
+            let area = light::lamp_box(&thing.data, &game.forms, &others);
+            let Some(found) = light::lamp(&lamp.data, &thing.data, &(place * source), area) else { continue };
+            let mask = lamp.data.gobo.as_deref().and_then(|name| painter.mask(name));
+            let mask = mask.map(|mask| {
+                lights.masks.push(mask);
+                lights.masks.len() - 1
+            });
+            lights.lamps.push(Lamp { mask, ..found });
         }
     }
     let lamps = lights.lamps.len();

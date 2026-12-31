@@ -121,6 +121,11 @@ impl<'a> Painter<'a> {
         self.library.model(path).map(|model| model.file)
     }
 
+    /// The picture in front of a lamp.
+    pub fn mask(&mut self, name: &str) -> Option<TextureView> {
+        self.library.mask(name)
+    }
+
     /// Adds what a thing looks like.
     pub fn add(&mut self, look: &Appearance<'_>, place: &Transform) {
         let Some(Model { parts, .. }) = self.library.model(look.path) else { return };
@@ -214,7 +219,7 @@ impl<'a> Painter<'a> {
         let frame = FrameBuffer::new(&device);
         frame.set(&self.queue, &still_frame(view, fog));
         let mut geometry_pass = GeometryPass::new(&device, &self.queue, &groups, &frame)?;
-        let light_pass = LightPass::new(&device, &groups, &frame)?;
+        let mut light_pass = LightPass::new(&device, &groups, &frame)?;
         let mut effect_pass = EffectPass::new(&device, &groups, &frame)?;
         let mut forward_pass = ForwardPass::new(&device, &groups, &frame)?;
         let finish_pass = FinishPass::new(&device, &groups, &frame)?;

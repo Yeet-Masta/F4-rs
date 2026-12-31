@@ -1,35 +1,86 @@
 //! The light in a cell.
 
-use f4_core::maths::{AngleOrder, Transform, rotation};
+use std::collections::HashMap;
+
+use f4_core::{
+    maths::{AngleOrder, Transform, rotation},
+    name::Name,
+};
 use f4_forms::{
     Forms,
     cell::{Cell, CellKind},
+    form::{Form, FormId},
     light::{Color, Light, LightingTemplate, RoomLight},
     placed::PlacedObject,
 };
 use f4_render::{
     frame::Fog,
-    light::{Ambient, Lamp, Sun},
+    light::{Ambient, Lamp, LampFeatures, LampShape, Sun},
 };
 use glam::{Vec2, Vec3};
 
-/// The light of a lamp that somebody has placed, or nothing if it is off. `place` is where its light comes from.
+/// The box that a lamp only shines in, if it is linked to one. `others` are the things in its cell.
+pub fn lamp_box<'a>(
+    thing: &PlacedObject,
+    forms: &Forms,
+    others: &HashMap<FormId, &'a Form<PlacedObject>>,
+) -> Option<&'a PlacedObject> {
+    let link = forms.default_objects.get(forms.named(Name::new("LightBoxLink_DO"))?)?.data.form?;
+    let linked = thing.linked.iter().find(|linked| linked.keyword.is_some_and(|keyword| keyword.id == link.id))?;
+    others.get(&linked.object?.id).map(|form| &form.data)
+}
+
+/// The light of a lamp that somebody has placed, or nothing if it is off. `place` is where its light comes from, and
+/// `area` a thing that it does not shine out of.
 ///
-/// All lamps shine in all directions here, also those that the original gives a cone or half a sphere.
-pub fn lamp(light: &Light, thing: &PlacedObject, place: &Transform) -> Option<Lamp> {
+/// This has no `mask` yet, as `light` only has the name of its file.
+pub fn lamp(light: &Light, thing: &PlacedObject, place: &Transform, area: Option<&PlacedObject>) -> Option<Lamp> {
     const STARTS_OFF: u32 = 0x20;
+    /// With a shadow, and without one.
+    const CONE: u32 = 0x400 | 0x4000;
+    const HALF_BALL: u32 = 0x800;
+    /// Things do not reflect it.
+    const DULL: u32 = 0x8000;
+    const ONLY_DISTANCE: u32 = 0x1_0000;
+    const IGNORE_ROUGHNESS: u32 = 0x4_0000;
+    const NO_RIM: u32 = 0x8_0000;
     const LEAST_RADIUS: f32 = 0.1;
-    if light.flags & STARTS_OFF != 0 {
+    let has = |flag| light.flags & flag != 0;
+    if has(STARTS_OFF) {
         return None;
     }
+    let changes = thing.light.as_deref();
+    let shape = if has(HALF_BALL) {
+        LampShape::HalfBall
+    } else if has(CONE) {
+        LampShape::Cone {
+            angle: (light.field_of_view + changes.map_or(0.0, |changes| changes.field_of_view)).to_radians(),
+            power: light.falloff_exponent.max(1.0),
+        }
+    } else if let Some((area, shape)) = area.and_then(|area| Some((area, area.shape.as_ref()?))) {
+        let rotation = rotation::from_angles(AngleOrder::Zxy, area.angle);
+        LampShape::Box { middle: area.position, half_size: shape.size, rotation }
+    } else {
+        LampShape::Ball
+    };
+    let mut features = LampFeatures::empty();
+    features.set(LampFeatures::ONLY_DISTANCE, has(ONLY_DISTANCE));
+    features.set(LampFeatures::SHINE, !has(DULL) && !has(ONLY_DISTANCE));
+    features.set(LampFeatures::IGNORE_ROUGHNESS, has(IGNORE_ROUGHNESS));
+    features.set(LampFeatures::NO_RIM, has(NO_RIM));
     let radius = light.radius as f32 + thing.radius.unwrap_or(0.0);
     Some(Lamp {
         position: place.translation,
+        rotation: place.rotation,
+        scale: place.scale,
         radius: if radius > 0.0 { radius } else { LEAST_RADIUS },
         color: color(light.color),
-        strength: light.fade + thing.light.as_ref().map_or(0.0, |changes| changes.fade),
+        strength: light.fade + changes.map_or(0.0, |changes| changes.fade),
         fade: 1.0,
         falloff: [light.attenuation_constant, light.attenuation_scalar, light.attenuation_exponent],
+        shape,
+        features,
+        mask: None,
     })
 }
 
@@ -124,10 +175,13 @@ fn color([red, green, blue, _]: Color) -> Vec3 {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
     use f4_forms::{
         form::{FormId, Link},
-        placed::LightChanges,
+        placed::{LightChanges, LinkedObject, Shape, ShapeKind},
     };
+    use glam::Vec4;
 
     use super::*;
     use crate::testing::{forms, record};
@@ -141,6 +195,7 @@ mod tests {
             attenuation_constant: 0.1,
             attenuation_scalar: 0.2,
             attenuation_exponent: 3.0,
+            field_of_view: 90.0,
             ..Light::default()
         };
         let place = Transform { translation: Vec3::ONE, ..Transform::IDENTITY };
@@ -152,14 +207,71 @@ mod tests {
             strength: 1.5,
             fade: 1.0,
             falloff: [0.1, 0.2, 3.0],
+            features: LampFeatures::SHINE,
+            ..Lamp::default()
         };
-        assert_eq!(lamp(&light, &thing, &place), Some(expected));
+        assert_eq!(lamp(&light, &thing, &place, None), Some(expected));
         thing.radius = Some(-30.0);
-        thing.light = Some(Box::new(LightChanges { fade: -0.5, ..LightChanges::default() }));
-        assert_eq!(lamp(&light, &thing, &place), Some(Lamp { radius: 70.0, strength: 1.0, ..expected }));
+        thing.light = Some(Box::new(LightChanges { fade: -0.5, field_of_view: 60.0, ..LightChanges::default() }));
+        let changed = Lamp { radius: 70.0, strength: 1.0, ..expected };
+        assert_eq!(lamp(&light, &thing, &place, None), Some(changed));
+
+        let mut area = PlacedObject::default();
+        (area.position, area.angle) = (Vec3::X, Vec3::Z * FRAC_PI_2);
+        let kind = |flags| lamp(&Light { flags, ..light.clone() }, &thing, &place, Some(&area));
+        assert_eq!(kind(0), Some(changed));
+        assert_eq!(kind(0x20), None);
+        let cone = LampShape::Cone { angle: 150_f32.to_radians(), power: 1.0 };
+        for (flags, shape) in [(0x400, cone), (0x4000, cone), (0x800, LampShape::HalfBall)] {
+            assert_eq!(kind(flags), Some(Lamp { shape, ..changed }), "{flags:#x}");
+        }
+        let none = LampFeatures::empty();
+        for (flags, features) in [
+            (0x8000, none),
+            (0x1_0000, LampFeatures::ONLY_DISTANCE),
+            (0x4_0000, LampFeatures::SHINE | LampFeatures::IGNORE_ROUGHNESS),
+            (0x8_8000, LampFeatures::NO_RIM),
+        ] {
+            assert_eq!(kind(flags), Some(Lamp { features, ..changed }), "{flags:#x}");
+        }
+        assert_eq!(
+            lamp(&Light { flags: 0x400, falloff_exponent: 2.5, ..light.clone() }, &thing, &place, None)
+                .map(|lamp| lamp.shape),
+            Some(LampShape::Cone { angle: 150_f32.to_radians(), power: 2.5 })
+        );
+
+        area.shape = Some(Box::new(Shape { kind: ShapeKind::Box, size: Vec3::new(1.0, 2.0, 3.0), color: Vec4::ZERO }));
+        let Some(LampShape::Box { middle, half_size, rotation }) =
+            lamp(&light, &thing, &place, Some(&area)).map(|lamp| lamp.shape)
+        else {
+            panic!("a box")
+        };
+        assert_eq!((middle, half_size), (Vec3::X, Vec3::new(1.0, 2.0, 3.0)));
+        assert!(rotation.x_axis.abs_diff_eq(-Vec3::Y, 1e-6), "{rotation}");
         thing.radius = Some(-100.0);
-        assert_eq!(lamp(&light, &thing, &place).unwrap().radius, 0.1);
-        assert_eq!(lamp(&Light { flags: 0x20, ..light }, &thing, &place), None);
+        assert_eq!(lamp(&light, &thing, &place, None).unwrap().radius, 0.1);
+    }
+
+    #[test]
+    fn lamps_find_their_box() {
+        const KEYWORD: u32 = 0x900;
+        let forms =
+            forms(&[record("DFOB", 0x901, 0, &[("EDID", b"LightBoxLink_DO\0"), ("DATA", &KEYWORD.to_le_bytes())])]);
+        let area = Form { id: FormId(0x10), ..Form::default() };
+        let others = HashMap::from([(area.id, &area)]);
+        let link = |keyword: u32, object: u32| LinkedObject {
+            keyword: Some(Link::new(FormId(keyword))),
+            object: Some(Link::new(FormId(object))),
+        };
+        let found = |linked| {
+            let mut thing = PlacedObject::default();
+            thing.linked = linked;
+            lamp_box(&thing, &forms, &others).is_some()
+        };
+        assert!(found(vec![link(0x902, 0x11), link(KEYWORD, 0x10)]));
+        assert!(!found(vec![link(0x902, 0x10)]));
+        assert!(!found(vec![link(KEYWORD, 0x11)]));
+        assert!(!found(Vec::new()));
     }
 
     #[test]

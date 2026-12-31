@@ -12,7 +12,7 @@
 
 ## Next slice
 
-**M4**: lamps with a cone and other shapes, as the light of some lamps now ends in straight edges. Then what `f4 view` still counts as missing in a room (effects that bend what is behind them, and water), shadows, a window, and cells outside.
+**M4**: what `f4 view` still counts as missing in a room (effects that bend what is behind them, and water), shadows, a window, and cells outside.
 
 Left of the geometry pass: looks that only a mesh has and no material file, land, grass, combined meshes and copies, and cube maps.
 
@@ -189,6 +189,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   `SetDirectionalAmbientColors` for 5,000 random suns, lamps, colors, views and shaders. On `llvmpipe`, a smooth square has the computed light from the front, from behind and where it mirrors the sun, with that of a lamp above it but not of one too far away, and the finished image is the
   computed sum. Each pixel in the reach of a lamp has the computed light, from four sides and with the camera in its reach. That showed that the world was drawn with wrong depths: it has those from 0.01 to 1, what players see
   of themselves has the others. A real object looked right on an Nvidia card. Of 22 planted errors, one is missed: it turns the triangle that covers the screen upside down, which covers the same pixels.
+- Lamps with a cone, half a ball or a box that somebody placed, with pictures in front of them, and with what they make shine: what the shaders know, the picture's matrix and the volume agree with the game's `SetupGeometry` and `UpdateGoboProjection`
+  for 5,000 random lamps. On `llvmpipe`, each pixel of a wall has the computed light for 15 lamps. Of 29 planted errors, one was missed at first (marks that one lamp leaves for the next), and the test shows it now. In the owner's rooms, 3,177 of 49,571 lamps
+  are cones, 2,561 have a box, 13 are half balls, and 5,133 have a picture. Before, no lamp made anything shine, although 32,172 of them should. In ten rooms that were looked at, the straight edges are gone, and metal shines.
 - Finished pictures: how bright a picture is on average, light that spreads from bright places, the curve that makes colors from light, and the tables that exchange colors, with the game's shaders. The numbers for the curve and for spreading agree with the game's
   `UpdateParams` of both for random looks and sizes (256 each), and the tables with its `Create3DTextureFrom2D` and `InitImagespaceLUT`. On `llvmpipe`, each pixel of a picture has the color that the test computes on its own from the light. Of 21 planted errors, four were missed at first.
   Two of them change nothing; for the other two, the picture of the test became less regular. Ten rooms were looked at: dark ones stay dark, and bright ones do not glare any more.
@@ -204,12 +207,12 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Effects: particles, effects that cover a body, screens of devices, effects with soft edges on the surface of something else, and those that bend what is behind them are not there yet. In which order they are drawn, how they are mixed (`GetAlphaBlendMode`) and which textures and samplers they get was
   read, not compared. The fog's distances do not depend on how far one can see, as they do in the game where there is no distant land.
 - Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.
-- Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared. Things that a later plugin moves to
-  another cell show up in both, things that depend on one in another cell are taken for being there, and lamps with a cone or half a sphere shine everywhere. Combined meshes are not used; their parts are drawn one by one.
+- Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared, as were which shape, picture and features a lamp gets from its record. Things that a later plugin moves to
+  another cell show up in both, things that depend on one in another cell are taken for being there. Combined meshes are not used; their parts are drawn one by one.
 - Finished pictures: in which order the passes run and how they read images was read, not compared. The eye is always used to the light, as nothing moves yet. What makes the picture fade, blur or change for a while (`IMAD`), smooth edges, dark corners (ambient occlusion) and blur of
   what is far away are not there. Rooms where one sees the sky take their look from the weather in the game, here from their own record.
 - Where the camera of `f4 view` stands follows the game's markers, but not its doors.
-- Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Shadows, lamps with another shape than a ball, with a picture or that shine, lights that come from all
+- Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Clear surfaces and effects take each lamp for a ball without a picture. What `NO_RIM` changes is not tested. Shadows, lights that come from all
   sides on their own (`bAmbientLight`), light for characters, reflections of the surroundings, decals, wet surfaces and light in tiles are not there yet.
 - What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.
 - The kind of face in an answer (`TRDA`): the original does not turn its number into one of the load order, so it finds the label only in the first plugin. The port keeps that. All real ones are from there.

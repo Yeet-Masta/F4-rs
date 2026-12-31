@@ -240,7 +240,7 @@ proptest! {
         let others = Features::MENU_SCREEN | Features::PIPBOY_SCREEN;
         let technique = Technique::new(look.features - others);
         // With more than six lamps, the game sets six, but tells the shader of all.
-        let first = Lights { lamps: lights.lamps.iter().take(6).copied().collect(), ..lights };
+        let first = Lights { lamps: lights.lamps.iter().take(6).copied().collect(), ..lights.clone() };
         let originals = original(&game(), &shader, technique, &look, (&place, &view, &first));
         let ours = [
             [vertex_material(&shader, &look), pixel_material(&shader, technique, &look)],

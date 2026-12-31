@@ -20,14 +20,14 @@ fn vector(size: f32) -> impl Strategy<Value = Vec3> {
 }
 
 fn rotation() -> impl Strategy<Value = Mat3> {
-    (vector(1.0), 0.1_f32..1.0).prop_map(|(axis, w)| Mat3::from_quat(Quat::from_vec4(axis.extend(w)).normalize()))
+    (vector(1.0), 0.125_f32..1.0).prop_map(|(axis, w)| Mat3::from_quat(Quat::from_vec4(axis.extend(w)).normalize()))
 }
 
 prop_compose! {
     fn view()(
         rotation in rotation(),
         translation in vector(1e5),
-        (left, right, top, bottom) in (-2.0_f32..-0.1, 0.1_f32..2.0, 0.1_f32..2.0, -2.0_f32..-0.1),
+        (left, right, top, bottom) in (-2.0_f32..-0.125, 0.125_f32..2.0, 0.125_f32..2.0, -2.0_f32..-0.125),
         (near, far) in (1.0_f32..30.0, 1e3_f32..4e5),
         orthographic: bool,
     ) -> (Transform, Frustum) {

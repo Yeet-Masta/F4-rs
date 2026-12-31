@@ -131,7 +131,7 @@ impl<'a> ForwardPass<'a> {
         };
 
         let bound = bound(mesh, pose);
-        let near = Lights { lamps: near_lamps(&lights.lamps, bound), ..*lights };
+        let near = Lights { lamps: near_lamps(&lights.lamps, bound), masks: Vec::new(), ..*lights };
         let [_, bones_now] = BONES;
         let of_corners = vec![
             (group::MATERIAL, vertex_material(vertex, look)),

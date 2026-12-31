@@ -65,7 +65,7 @@ fn mesh_with_bones(bones: &[(Transform, Transform)]) -> Nif {
 }
 
 fn places(sizes: std::ops::Range<f32>) -> impl Strategy<Value = Transform> {
-    let turn = (-1.0f32..1.0, -1.0f32..1.0, -1.0f32..1.0, 0.1f32..1.0);
+    let turn = (-1.0f32..1.0, -1.0f32..1.0, -1.0f32..1.0, 0.125f32..1.0);
     (turn, prop::array::uniform3(-1e3f32..1e3), sizes).prop_map(|((x, y, z, w), translation, scale)| Transform {
         rotation: Mat3::from_quat(Quat::from_xyzw(x, y, z, w).normalize()),
         translation: translation.into(),
@@ -125,7 +125,7 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn bones_have_the_games_matrices(bones in prop::collection::vec((places(0.1..3.0), places(0.5..1.5)), 1..5)) {
+    fn bones_have_the_games_matrices(bones in prop::collection::vec((places(0.125..3.0), places(0.5..1.5)), 1..5)) {
         const FITTED: usize = 0x100;
         const PLACES: usize = 0x800;
         const MATRICES: usize = 0xc00;
