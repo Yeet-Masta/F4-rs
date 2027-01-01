@@ -27,6 +27,7 @@ use super::{
     card::{Card, Picture},
     clouds::{Cloud, Clouds},
     draw::{ClearLook, EffectLook, Land, SurfaceLook, Thing, Things},
+    far::{Count, Far},
     library::Library,
     scene::Moment,
 };
@@ -36,6 +37,8 @@ pub struct Canvas<'a> {
     device: Device,
     queue: Queue,
     frame: FrameBuffer,
+    /// How much of what is far away and of grass was in the last picture.
+    pub count: Count,
     geometry: GeometryPass<'a>,
     light: LightPass<'a>,
     effect: EffectPass<'a>,
@@ -94,6 +97,7 @@ impl<'a> Canvas<'a> {
             finish: FinishPass::new(device, groups, frame)?,
             targets: Targets::new(device, width, height),
             lit,
+            count: Count::default(),
             device: device.clone(),
             queue: queue.clone(),
             frame: frame.clone(),
@@ -192,12 +196,21 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// Lets what is far away go on by a picture that took so many seconds. Without a number, this waits until all is there.
+    pub fn go_on(&mut self, library: &mut Library<'_>, far: &mut Far<'a>, view: &View, passed: Option<f32>) {
+        match passed {
+            Some(passed) => far.go_on(&mut self.geometry, library, view, passed),
+            None => far.settle(&mut self.geometry, library, view),
+        }
+    }
+
     /// Draws a picture. `ready` is what [`prepare`](Self::prepare) has made of the same things.
     pub fn draw(
         &mut self,
         library: &mut Library<'_>,
         things: &Things<'_>,
         ready: &Ready<'_>,
+        far: Option<&mut Far<'a>>,
         shot: &Shot<'_>,
     ) -> Result<(CommandEncoder, Texture)> {
         let &Shot { view, lights, moment, seconds, passed, clouds, colors } = shot;
@@ -210,14 +223,26 @@ impl<'a> Canvas<'a> {
         let mut layers = self.prepare_layers(library, things, (view, lights), &mut turning);
         self.prepare_particles(library, &squares, (view, lights), (&mut layers, &mut turning));
         let outside = (moment.outside.as_ref(), seconds);
-        let waters = things.waters.iter().filter_map(|water| {
+        let (mut far_objects, mut far_waters) = (Vec::new(), Vec::new());
+        self.count = Count::default();
+        if let Some(far) = far {
+            let wind = (moment.gusts, seconds);
+            let far = far.objects(&mut self.geometry, library, view, wind);
+            (far_objects, far_waters, self.count) = far;
+        }
+        let waters = things.waters.iter().chain(far_waters).filter_map(|water| {
             library.drawn(water.prepare(&mut self.water, (view, lights), outside, &self.targets)).flatten()
         });
         let waters: Vec<Water<'_>> = waters.collect();
 
         let mut commands = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
         let (targets, lit) = (&self.targets, &self.lit);
-        self.geometry.draw(&mut commands, targets, view, ready.objects.iter().chain(&turning.objects));
+        self.geometry.draw(
+            &mut commands,
+            targets,
+            view,
+            ready.objects.iter().chain(&turning.objects).chain(&far_objects),
+        );
         let casters = ready.casters.iter().chain(&turning.casters);
         self.light.draw(&mut commands, targets, lit, view, lights, casters)?;
         let (clear, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);

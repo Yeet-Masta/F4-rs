@@ -24,6 +24,7 @@ use super::{
     card::Card,
     clouds::Clouds,
     draw::Things,
+    far::Far,
     library::Library,
     scene::Scene,
     viewpoint::Viewpoint,
@@ -35,6 +36,7 @@ pub struct Walk<'a> {
     canvas: Canvas<'a>,
     library: &'a mut Library<'a>,
     things: (&'a Things<'a>, &'a Ready<'a>),
+    far: Option<Far<'a>>,
     clouds: Clouds,
     scene: &'a Scene<'a>,
     lights: Lights,
@@ -147,6 +149,7 @@ impl<'a> Walk<'a> {
         canvas: Canvas<'a>,
         library: &'a mut Library<'a>,
         things: (&'a Things<'a>, &'a Ready<'a>),
+        far: Option<Far<'a>>,
         start: Start<'a>,
     ) -> Self {
         let Start { scene, clouds, lights, viewpoint, clock } = start;
@@ -155,6 +158,7 @@ impl<'a> Walk<'a> {
             canvas,
             library,
             things,
+            far,
             clouds,
             scene,
             lights,
@@ -220,7 +224,11 @@ impl<'a> Walk<'a> {
             clouds: &self.clouds,
             colors: &colors,
         };
-        let (commands, picture) = self.canvas.draw(self.library, self.things.0, self.things.1, &shot)?;
+        if let Some(far) = &mut self.far {
+            self.canvas.go_on(self.library, far, &view, Some(passed));
+        }
+        let (commands, picture) =
+            self.canvas.draw(self.library, self.things.0, self.things.1, self.far.as_mut(), &shot)?;
         let cost = begin.elapsed();
         self.costs.count += 1;
         self.costs.all += cost;

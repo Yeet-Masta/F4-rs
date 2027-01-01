@@ -123,7 +123,7 @@ impl<'a> Library<'a> {
     }
 
     /// Takes what could be read and notes what could not.
-    fn noted<T>(&mut self, path: &str, result: Result<T>) -> Option<T> {
+    pub fn noted<T>(&mut self, path: &str, result: Result<T>) -> Option<T> {
         result.map_err(|error| self.note(format!("{path}: {error}"))).ok()
     }
 

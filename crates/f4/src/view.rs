@@ -4,6 +4,7 @@ mod canvas;
 mod card;
 mod clouds;
 mod draw;
+mod far;
 mod library;
 mod load;
 mod scene;
@@ -12,7 +13,7 @@ mod viewpoint;
 mod waters;
 mod window;
 
-use std::{collections::HashMap, fs, io::Write, path::Path};
+use std::{collections::HashMap, fs, io::Write, path::Path, thread};
 
 use anyhow::{Context, Result};
 use f4_core::name::Name;
@@ -34,6 +35,7 @@ use self::{
     card::Card,
     clouds::Clouds,
     draw::{Painter, Things},
+    far::Far,
     library::Library,
     load::Game,
     scene::{Moment, Scene},
@@ -97,8 +99,15 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let (seconds, passed) = (0.0, 0.0);
     let shot =
         Shot { view: &view, lights: &lights, moment: &moment, seconds, passed, clouds: &clouds, colors: &colors };
-    let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
+    let (commands, drawn) = thread::scope(|scope| {
+        let mut far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
+        if let Some(far) = &mut far {
+            canvas.go_on(&mut library, far, &view, None);
+        }
+        canvas.draw(&mut library, &things, &ready, far.as_mut(), &shot)
+    })?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
+    writeln!(out, "far away and grass: {:?}", canvas.count)?;
     library.report(out)?;
     fs::write(file, drawn.bitmap()).with_context(|| format!("cannot write {}", file.display()))
 }
@@ -119,10 +128,13 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     out.flush()?;
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
-    let start = Start { scene: &scene, clouds, lights, viewpoint, clock };
-    let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
-    events.run_app(&mut walk)?;
-    walk.finish(out)
+    thread::scope(|scope| {
+        let far = scene.outside.as_ref().map(|outside| Far::new(scope, &game, outside, &card, &mut library));
+        let start = Start { scene: &scene, clouds, lights, viewpoint, clock };
+        let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), far, start);
+        events.run_app(&mut walk)?;
+        walk.finish(out)
+    })
 }
 
 /// How many times faster days go by in a new game.

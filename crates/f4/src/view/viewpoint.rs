@@ -25,7 +25,8 @@ impl Viewpoint {
         /// Half the width of the picture at a distance of 1.
         const HALF: f32 = 0.839_1;
         const NEAR: f32 = 5.0;
-        const FAR: f32 = 50_000.0;
+        /// Everything of a world that there are blocks for.
+        const FAR: f32 = 353_840.0;
         let [forward, right] = self.ways();
         let rotation = Mat3::from_cols(forward, right.cross(forward), right);
         let top = HALF * height as f32 / width as f32;
