@@ -573,9 +573,9 @@ unsafe extern "win64" fn all_loaded(_: usize, table: usize) -> bool {
     let loaded = shared().loaded.clone();
     let functor = &raw const table;
     for mesh in &loaded {
+        let form = mesh - MESH;
         // SAFETY: the signature is that of the original, which gets a pointer to a functor with a pointer to the table,
         // and a smart pointer to the form that the mesh is in.
-        let form = mesh - MESH;
         unsafe {
             let add: unsafe extern "win64" fn(*const *const usize, *const usize) -> u32 = std::mem::transmute(ADD);
             add(&functor, &form);

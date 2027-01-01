@@ -23,10 +23,9 @@ impl Corners<'_> {
         let is_beside_narrow_edge = self.starts_at_narrow_edge();
         for hazard in search.hazards {
             let kind = Kind::Obstacle { is_blocked: hazard.kind == HazardKind::Blocked };
-            let is_covered = self.obstacles().any(|(_, other)| {
-                let Sphere { center, radius } = other.circle;
-                other.kind == kind && radius.max(hazard.radius) >= reach(center, radius, hazard.position, hazard.radius)
-            });
+            let sphere = Sphere { center: hazard.position, radius: hazard.radius };
+            let is_covered =
+                self.obstacles().any(|(_, other)| other.kind == kind && is_one_inside(&other.circle, &sphere));
             if is_covered {
                 continue;
             }
@@ -186,9 +185,9 @@ impl Corners<'_> {
     }
 }
 
-/// How far two spheres reach together, if one of them is around the other.
-fn reach(center: Vec3, radius: f32, other: Vec3, other_radius: f32) -> f32 {
-    radius.min(other_radius) + (other - center).length()
+/// Whether the smaller one of two spheres is completely inside the other.
+fn is_one_inside(first: &Sphere, second: &Sphere) -> bool {
+    first.radius.max(second.radius) >= first.radius.min(second.radius) + (second.center - first.center).length()
 }
 
 /// Whether a sphere is around some place of a segment.

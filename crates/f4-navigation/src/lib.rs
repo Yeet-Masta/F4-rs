@@ -1,7 +1,13 @@
 //! How actors find their way: the navmesh and the search for paths in it.
 //!
-//! [`Meshes`] has the meshes that are loaded. [`Meshes::triangle_below`] says where somebody stands on one of them,
-//! [`Search::triangles`] which triangles lead to a goal, and [`Search::line`] how to walk through these.
+//! [`PathBuilder::build`] makes a [`Path`] for a [`Request`]. It puts these together, which also work alone:
+//!
+//! - [`Map`] knows all meshes, also those that are not loaded. [`Map::stand`] says on which one somebody is, and
+//!   [`MapSearch::route`] over which meshes and through which doors a way leads.
+//! - [`Meshes`] has the meshes that are loaded. [`Meshes::triangle_below`] says where somebody stands on one of them,
+//!   [`Search::triangles`] which triangles lead to a goal, and [`Search::line`] how to walk through these.
+//!
+//! What the meshes do not say, such as who can open which door, comes from [`Surroundings`].
 
 #![forbid(unsafe_code)]
 
