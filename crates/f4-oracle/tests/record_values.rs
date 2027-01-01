@@ -45,7 +45,7 @@ use f4_forms::{
     impact::Impact,
     item::{Book, ContainedItem, Content, Contents, Holotape, ItemSounds, Key, MiscItem, Teaches},
     keyword::{AttractionRule, Keyword, Keywords},
-    land::{Heights, Land, Quarter},
+    land::{Land, Quarter},
     landscape::{Grass, GroundTexture, Tree},
     leveled::{Leveled, LeveledCharacter, LeveledItem, LeveledSpell},
     light::{AmbientLight, GodRays, LensFlare, Light, LightingTemplate, RoomLight},
@@ -7116,6 +7116,30 @@ thread_local! {
     static SHAPES: cell::Cell<usize> = const { cell::Cell::new(0) };
 }
 
+/// The middle between the lowest and the highest point for the game, which overlooks points that are higher than all
+/// others if they are lower than those before them, such as the first one.
+fn original_base(points: &[f32]) -> f32 {
+    let [mut lowest, mut highest] = [f32::MAX, f32::MIN];
+    for &point in points {
+        if point < lowest {
+            lowest = point;
+        } else if point > highest {
+            highest = point;
+        }
+    }
+    (highest + lowest) * 0.5
+}
+
+#[test]
+fn the_first_point_of_land_can_be_the_highest() {
+    let mut changes = vec![0; Land::POINTS];
+    (changes[0], changes[1], changes[Land::WIDTH]) = (5, -1_i8 as u8, -1_i8 as u8);
+    let heights = [&[0; 4][..], &changes].concat();
+    let data = [number_field(b"DATA", &[1]), field(Tag(*b"VHGT"), &heights)].concat();
+    let heights = read::<Land>(131, &data, None).data.heights.unwrap();
+    assert_eq!((heights.points[0], heights.base, original_base(&heights.points)), (40.0, 36.0, 32.0));
+}
+
 /// Compares land, and lets the game forget the details, which are large.
 fn same_land(ours: &Form<Land>, theirs: &GameForm) {
     const CLEAR: usize = 0x1_4039_cfc0;
@@ -7134,7 +7158,7 @@ fn same_land(ours: &Form<Land>, theirs: &GameForm) {
         let normals = details.get::<[[[i8; 3]; POINTS]; 4]>(0x55ec);
         // Without heights, this is what the game says if there is no world.
         const LOWEST: f32 = -2048.0;
-        let base = data.heights.as_ref().map_or(0.0, |heights| heights.base);
+        let base = data.heights.as_ref().map_or(0.0, |heights| original_base(&heights.points));
         for (number, quarter) in data.quarters.iter().enumerate() {
             let points: [usize; POINTS] = array::from_fn(|point| Land::point(number, point));
             let ours = points.map(|place| data.heights.as_ref().map_or(LOWEST, |heights| heights.points[place] - base));
@@ -7160,7 +7184,7 @@ fn same_land(ours: &Form<Land>, theirs: &GameForm) {
                 same(texture, details.get(0x63e0 + (number * Quarter::LAYERS + place) * 8));
             }
         }
-        if let Some(Heights { base, .. }) = &data.heights {
+        if data.heights.is_some() {
             assert_eq!(base.to_bits(), details.get::<u32>(0x6568));
         }
         game().function::<unsafe extern "win64" fn(usize)>(CLEAR)(theirs.address);

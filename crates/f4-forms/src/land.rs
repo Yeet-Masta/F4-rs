@@ -110,12 +110,8 @@ impl Heights {
                     first = height;
                 }
                 let point = height.trunc() * STEP;
-                // The original does not look whether the first point is the highest one.
-                if point < lowest {
-                    lowest = point;
-                } else if point > highest {
-                    highest = point;
-                }
+                lowest = lowest.min(point);
+                highest = highest.max(point);
                 points.push(point);
             }
         }

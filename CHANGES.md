@@ -18,6 +18,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Leveled lists with more than 255 entries | Forgets all entries at the 256th, and goes on with the rest | Keeps them all | Loot and enemies of mods with such lists. The longest in the game has 131 | `leveled_lists_can_be_long` in `crates/f4-oracle/tests/record_values.rs` |
 | The order of the components of an item, if the file says more places than there are components | Writes 0 over the last one | Leaves out those that are too many | Nobody, as far as known | `too_many_places_of_components_do_no_harm` in `crates/f4-oracle/tests/record_values.rs` |
 | Land with a layer of ground behind a missing one | Draws that layer with the amounts of another one | Draws it with its own | Land of mods with such gaps. The game has none | `missing_layers_do_not_matter` in `crates/f4-scene/src/land.rs` |
+| Where the middle of land is, if its first point is the highest one | Overlooks that point | Takes the real middle | Nobody: heights count from there. Land that only falls had none, and lost all its heights | `the_first_point_of_land_can_be_the_highest` in `crates/f4-oracle/tests/record_values.rs` |
 
 ## Found, and not changed yet
 
