@@ -2,17 +2,37 @@
 //! the same order.
 
 use std::{
+    borrow::Cow,
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
     ffi::c_void,
+    fs::{self, File},
+    io,
+    ops::Range,
+    sync::{Arc, Mutex, OnceLock},
+    time::Duration,
 };
 
 use f4_core::random::Random;
-use f4_formats::plugin::Tag;
-use f4_forms::{Form, FormId, Link, world::World};
-use f4_oracle::game::{Game, game};
-use f4_world::cells::{CellSettings, Nearby, Place, Step};
-use glam::Vec2;
+use f4_formats::plugin::{self, GroupKind, Item, Items, Record, Tag};
+use f4_forms::{
+    Form, FormId, Forms, Link,
+    load_order::{Found, LoadOrder, Plugin},
+    world::World,
+};
+use f4_oracle::{
+    data,
+    game::{Game, game},
+};
+use f4_save::ReferenceChanges;
+use f4_world::{
+    ReferenceKey, References,
+    cells::{
+        self, CellRecords, CellSettings, Cells, Change, Clock, Moved, Nearby, Place, PlacedThing, PluginData,
+        ResetHours, Step, square_at,
+    },
+};
+use glam::{Vec2, Vec3};
 
 /// An object of the game.
 type Object = usize;
@@ -630,5 +650,349 @@ fn other_settings_have_the_same_cells() {
         settings.kept_rooms = 1 + random.below(5);
         settings.kept_squares = random.below(150);
         compare(settings, seed, 1000);
+    }
+}
+
+/// What is in the owner's plugins.
+struct Plugins {
+    forms: Forms,
+    records: Arc<CellRecords>,
+    order: LoadOrder,
+    contents: BTreeMap<String, Vec<u8>>,
+}
+
+fn plugins() -> &'static Plugins {
+    /// The game and its add-ons. Others on the same computer would change the numbers.
+    const NAMES: [&str; 7] = [
+        "Fallout4.esm",
+        "DLCRobot.esm",
+        "DLCworkshop01.esm",
+        "DLCCoast.esm",
+        "DLCworkshop02.esm",
+        "DLCworkshop03.esm",
+        "DLCNukaWorld.esm",
+    ];
+    static PLUGINS: OnceLock<Plugins> = OnceLock::new();
+    PLUGINS.get_or_init(|| {
+        let paths = data::files("esm").into_iter().filter(|path| {
+            path.file_name().is_some_and(|name| NAMES.iter().any(|known| name.eq_ignore_ascii_case(known)))
+        });
+        let mut contents = BTreeMap::new();
+        let found: Vec<_> = paths
+            .map(|path| {
+                let data = fs::read(&path).unwrap();
+                let name = path.file_name().unwrap().to_string_lossy().into_owned();
+                let header = plugin::read(&data).unwrap().0;
+                contents.insert(name.clone(), data);
+                Found { name, written: path.metadata().unwrap().modified().unwrap(), header }
+            })
+            .collect();
+        let order = LoadOrder::new(found, &[], "").unwrap();
+        let mut forms = Forms::default();
+        for plugin in order.plugins() {
+            forms.load(plugin, &contents[&plugin.name], None).unwrap();
+        }
+        let mut records = CellRecords::default();
+        for plugin in order.plugins() {
+            let data = &contents[&plugin.name];
+            let file = File::open(data::folder().join(&plugin.name)).unwrap();
+            records.add(plugin, data, Box::new(Mutex::new(file)), &forms).unwrap();
+        }
+        Plugins { forms, records: Arc::new(records), order, contents }
+    })
+}
+
+/// Where a plugin puts things: the cell or the world of their group, and whether they are always there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Group {
+    cell: FormId,
+    is_always_there: bool,
+}
+
+/// Finds the last record of everything that is in cells, and gives the group of those that are not deleted.
+fn find_things(items: Items<'_>, plugin: &Plugin, group: Option<Group>, found: &mut BTreeMap<FormId, Option<Group>>) {
+    for item in items {
+        match item.unwrap() {
+            Item::Record(record) => {
+                let is_thing = matches!(&record.tag.0, b"REFR" | b"ACHR" | b"PGRE" | b"PMIS" | b"PHZD");
+                if is_thing && record.flags & Record::IGNORED == 0 {
+                    let group = group.filter(|_| record.flags & Record::DELETED == 0);
+                    found.insert(plugin.form_id(record.id), group);
+                }
+            }
+            Item::Group(inner) => {
+                let group = match inner.kind {
+                    GroupKind::CellPersistent(id) => Some(Group { cell: plugin.form_id(id), is_always_there: true }),
+                    GroupKind::CellTemporary(id) => Some(Group { cell: plugin.form_id(id), is_always_there: false }),
+                    _ => group,
+                };
+                find_things(inner.items, plugin, group, found);
+            }
+        }
+    }
+}
+
+/// Our cells with the owner's plugins, and what came and went.
+struct Walk {
+    cells: Cells,
+    references: References,
+    /// The references that are in cells which are loaded now.
+    there: BTreeMap<ReferenceKey, FormId>,
+    /// Everything that was there at some time.
+    seen: BTreeSet<FormId>,
+    hours: u32,
+}
+
+impl Walk {
+    fn new() -> Self {
+        Self::with(Arc::clone(&plugins().records))
+    }
+
+    fn with(records: Arc<CellRecords>) -> Self {
+        let Plugins { forms, .. } = plugins();
+        let mut cells = Cells::new(CellSettings::default(), ResetHours::default());
+        let mut references = References::default();
+        cells.start(records, &mut references, forms);
+        Self { cells, references, there: BTreeMap::new(), seen: BTreeSet::new(), hours: 1 }
+    }
+
+    /// Does something with the cells, and checks that nothing comes twice or goes without having come.
+    fn go(&mut self, go_on: impl FnOnce(&mut Cells, &mut cells::Game<'_>) -> Vec<Change>) -> Vec<Change> {
+        let clock = Clock { hours: self.hours, is_cleared: &|_| false };
+        let mut game = cells::Game { references: &mut self.references, forms: &plugins().forms, clock };
+        let changes = go_on(&mut self.cells, &mut game);
+        for change in &changes {
+            match change {
+                Change::Loaded { came, .. } => {
+                    for &key in came {
+                        // It can be gone again already.
+                        if let Some(reference) = self.references.get(key) {
+                            self.seen.insert(reference.id());
+                            assert_eq!(self.there.insert(key, reference.id()), None);
+                        }
+                    }
+                }
+                Change::Unloaded { gone, .. } => {
+                    for key in gone {
+                        self.there.remove(key).expect("something that came before");
+                        assert_eq!(self.references.get(*key), None);
+                    }
+                }
+                Change::Attached(_) | Change::Detached(_) => {}
+            }
+        }
+        changes
+    }
+}
+
+const COMMONWEALTH: FormId = FormId(0x3c);
+
+/// A way over all squares of a world that plugins put something into, row by row.
+fn way(world: Link<World>) -> Vec<Vec2> {
+    /// How many rows are in the grid, and how many steps a cell is long.
+    const ROWS: usize = 5;
+    const STEPS: i32 = 3;
+    let squares: Vec<[i16; 2]> = plugins().records.places().filter_map(|place| place.square_in(world)).collect();
+    let [west, south] = [0, 1].map(|axis| squares.iter().map(|at| i32::from(at[axis])).min().unwrap());
+    let [east, north] = [0, 1].map(|axis| squares.iter().map(|at| i32::from(at[axis])).max().unwrap());
+    let mut way = Vec::new();
+    for (number, row) in (south + 2..north + 3).step_by(ROWS).enumerate() {
+        let line = (west * STEPS..=east * STEPS).map(|x| (x as f32 + 0.5) / STEPS as f32);
+        let mut line: Vec<Vec2> = line.map(|x| Vec2::new(x, row as f32 + 0.5) * CELL).collect();
+        if number % 2 == 1 {
+            line.reverse();
+        }
+        way.extend(line);
+    }
+    way
+}
+
+/// The things of a world by their number: whether they are always there, and where the others are.
+fn things_of(world: Link<World>) -> BTreeMap<FormId, Option<Place>> {
+    let Plugins { forms, order, contents, .. } = plugins();
+    let mut groups = BTreeMap::new();
+    for plugin in order.plugins() {
+        find_things(plugin::read(&contents[&plugin.name]).unwrap().1, plugin, None, &mut groups);
+    }
+    let things = groups.into_iter().filter_map(|(id, group)| {
+        const IS_PERSISTENT: u32 = 0x400;
+        let Group { cell, is_always_there } = group?;
+        let cell = forms.cells.get(cell)?;
+        let at = cell.data.position().filter(|_| cell.data.world == Some(world))?;
+        let is_always_there = is_always_there || cell.flags & IS_PERSISTENT != 0;
+        Some((id, (!is_always_there).then(|| Place::Square(world, at.map(|place| place as i16)))))
+    });
+    things.collect()
+}
+
+/// What a change to a reference was, to look for it later.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Expected {
+    At { place: Place, position: Vec3, is_disabled: bool },
+    Nowhere,
+}
+
+impl Walk {
+    /// Lets something happen to a reference that is there, and gives what has to be true from then on.
+    fn change(&mut self, key: ReferenceKey, random: &mut Random) -> Expected {
+        let reference = self.references.get_mut(key).unwrap();
+        match random.below(3) {
+            0 => {
+                self.cells.delete(key, &mut self.references);
+                self.there.remove(&key);
+                return Expected::Nowhere;
+            }
+            1 => reference.set_disabled(!reference.is_disabled()),
+            _ => {
+                // Mostly to another cell, also to one that is not loaded.
+                let way = [(); 2].map(|()| random.between(-4.0, 4.0) * CELL);
+                reference.position += Vec2::from(way).extend(0.0);
+                reference.changes |= ReferenceChanges::MOVED;
+            }
+        }
+        let (position, is_disabled) = (reference.position, reference.is_disabled());
+        let clock = Clock { hours: self.hours, is_cleared: &|_| false };
+        let mut game = cells::Game { references: &mut self.references, forms: &plugins().forms, clock };
+        let Some(Place::Square(world, _)) = self.cells.place(key) else { panic!("{key:?} is in no world") };
+        let place = Place::Square(world, square_at(position.truncate()));
+        match self.cells.follow(key, &mut game) {
+            Moved::Stays if self.cells.place(key) == Some(place) => {}
+            Moved::Gone if self.references.get(key).is_none() => drop(self.there.remove(&key)),
+            moved => panic!("{key:?} {moved:?} {position} {:?}", self.cells.place(key)),
+        }
+        Expected::At { place, position, is_disabled }
+    }
+
+    /// Everything that is in the world or remembered, and how often.
+    fn count(&self) -> BTreeMap<FormId, usize> {
+        let mut counts = BTreeMap::new();
+        let ids = self.references.iter().map(|(_, reference)| reference.id());
+        for id in ids.chain(self.cells.kept().map(|kept| kept.reference.id())) {
+            *counts.entry(id).or_default() += 1;
+        }
+        counts
+    }
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn nothing_is_lost_on_a_way_through_the_commonwealth() {
+    const ONE_IN: usize = 500;
+    let link = Link::new(COMMONWEALTH);
+    let world = plugins().forms.worlds.get(COMMONWEALTH).unwrap();
+    let things = things_of(link);
+    let always_there: BTreeSet<_> = things.iter().filter(|(_, place)| place.is_none()).map(|(&id, _)| id).collect();
+    let mut walk = Walk::new();
+    let all_from_start = walk.count();
+    assert!(always_there.iter().all(|id| all_from_start.contains_key(id)));
+    assert!(things.iter().all(|(id, place)| place.is_none() || !all_from_start.contains_key(id)));
+
+    let random = &mut Random::new(1);
+    let mut changed = BTreeMap::new();
+    let way = way(link);
+    let mut number = 0;
+    for (step, &position) in way.iter().enumerate() {
+        let changes = walk.go(|cells, game| match step {
+            0 => cells.enter_world(world, position, game),
+            _ => cells.update(position, game),
+        });
+        for change in changes {
+            let Change::Loaded { place, came, .. } = change else { continue };
+            for key in came {
+                let Some(id) = walk.references.get(key).map(|reference| reference.id()) else { continue };
+                if !changed.contains_key(&id) {
+                    assert_eq!(things.get(&id), Some(&Some(place)), "{id}");
+                }
+                number += 1;
+                if number % ONE_IN == 0 {
+                    changed.insert(id, walk.change(key, random));
+                }
+            }
+        }
+    }
+    let temporary = things.iter().filter(|(_, place)| place.is_some()).map(|(&id, _)| id);
+    let missed: Vec<_> = temporary.filter(|id| !walk.seen.contains(id)).collect();
+    assert!(missed.is_empty(), "{} never came, such as {:?}", missed.len(), &missed[..missed.len().min(9)]);
+
+    // Leaves, until nothing of it is kept.
+    for room in 0x1000..0x1004 {
+        walk.go(|cells, game| cells.enter_room(Link::new(FormId(room)), game));
+        (0..100).for_each(|_| drop(walk.go(|cells, game| cells.update(Vec2::ZERO, game))));
+    }
+    let world_of_robots = plugins().forms.worlds.iter().find(|world| world.id != COMMONWEALTH).unwrap();
+    walk.go(|cells, game| cells.enter_world(world_of_robots, Vec2::ZERO, game));
+    walk.go(|cells, game| cells.enter_room(Link::new(FormId(0x1000)), game));
+    let counts = walk.count();
+    assert!(counts.values().all(|&count| count == 1));
+    for kept in walk.cells.kept().filter(|kept| !changed.contains_key(&kept.reference.id())) {
+        // What is only there with something else can begin otherwise than its own record says.
+        let has_parent = match kept.origin.as_ref().map(|origin| &*origin.thing) {
+            Some(PlacedThing::Object(record)) => record.data.enable_parent.is_some(),
+            Some(PlacedThing::Person(record)) => record.data.enable_parent.is_some(),
+            _ => false,
+        };
+        let is_expected = kept.reference.changes == ReferenceChanges::FORM_FLAGS && has_parent;
+        assert!(is_expected, "{kept:?}");
+    }
+    let is_gone = |id: &FormId| walk.references.key(*id).is_none();
+    assert!(things.iter().all(|(id, place)| place.is_none() != is_gone(id)), "only the room is left");
+    assert!(changed.keys().all(|id| counts.contains_key(id)), "all that is different is remembered");
+
+    // What is different is still so after coming back.
+    for (&id, &expected) in changed.iter().step_by(changed.len().div_ceil(150)) {
+        let Expected::At { place: place @ Place::Square(_, at), position, is_disabled } = expected else {
+            assert!(walk.cells.kept().any(|kept| kept.reference.id() == id && kept.is_deleted()));
+            continue;
+        };
+        let middle = (Vec2::from(at.map(f32::from)) + 0.5) * CELL;
+        walk.go(|cells, game| cells.enter_world(world, middle, game));
+        let key = walk.references.key(id).unwrap();
+        let reference = walk.references.get(key).unwrap();
+        assert_eq!((reference.position, reference.is_disabled()), (position, is_disabled));
+        assert_eq!(walk.cells.place(key), Some(place));
+        assert!(walk.cells.contents(place).contains(&key));
+    }
+    assert!(walk.cells.problems.is_empty(), "{:?}", walk.cells.problems);
+    println!("{} things, {} always there, {} changed", things.len(), always_there.len(), changed.len());
+    assert!(things.len() > 600_000 && changed.len() > 1000);
+}
+
+/// A plugin that takes its time.
+struct Slow {
+    data: &'static [u8],
+    random: Mutex<Random>,
+}
+
+impl PluginData for Slow {
+    fn part(&self, part: Range<usize>) -> io::Result<Cow<'_, [u8]>> {
+        let time = self.random.lock().unwrap().below(3000);
+        std::thread::sleep(Duration::from_micros(time.into()));
+        Ok(self.data[part].into())
+    }
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn slow_files_change_nothing() {
+    let Plugins { forms, order, contents, .. } = plugins();
+    let world = forms.worlds.get(COMMONWEALTH).unwrap();
+    let way = way(Link::new(COMMONWEALTH));
+    let walk = |walk: &mut Walk| -> Vec<Vec<Change>> {
+        let part = &way[way.len() / 2..][..250];
+        let first = walk.go(|cells, game| cells.enter_world(world, part[0], game));
+        let others = part.iter().map(|&position| walk.go(|cells, game| cells.update(position, game)));
+        std::iter::once(first).chain(others).collect()
+    };
+    let expected = walk(&mut Walk::new());
+    for seed in 0..2 {
+        let mut records = CellRecords::default();
+        for plugin in order.plugins() {
+            let data = contents[&plugin.name].as_slice();
+            let slow = Slow { data, random: Mutex::new(Random::new(seed)) };
+            records.add(plugin, data, Box::new(slow), forms).unwrap();
+        }
+        let mut slow = Walk::with(Arc::new(records));
+        let changes = walk(&mut slow);
+        assert!(changes == expected, "seed {seed}");
     }
 }

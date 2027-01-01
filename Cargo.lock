@@ -684,6 +684,7 @@ dependencies = [
  "f4-formats",
  "f4-forms",
  "f4-render",
+ "f4-world",
  "glam",
  "half",
 ]
