@@ -32,10 +32,10 @@ impl CollisionSounds {
         self.sound_of(&forms.get(impact)?.data, speed)
     }
 
-    /// The loud sound needs the other one too, and there is none at all if only the loud one is missing.
+    /// Impacts without a loud sound always have the soft one.
     fn sound_of(&self, impact: &Impact, speed: f32) -> Option<Link<Any>> {
         let [soft, loud] = impact.sounds;
-        if soft.is_some() && speed >= self.loud_speed { loud } else { soft }
+        if speed >= self.loud_speed { loud.or(soft) } else { soft }
     }
 }
 
@@ -144,7 +144,7 @@ mod tests {
         let [soft, loud] = [1, 2].map(|id| Some(Link::new(FormId(id))));
         let sound = |sounds, speed| CollisionSounds::default().sound_of(&Impact { sounds, ..Impact::default() }, speed);
         assert_eq!([sound([soft, loud], 199.0), sound([soft, loud], 200.0)], [soft, loud]);
-        assert_eq!([sound([soft, None], 200.0), sound([None, loud], 200.0)], [None, None]);
+        assert_eq!([sound([soft, None], 200.0), sound([None, loud], 199.0)], [soft, None]);
     }
 
     #[test]

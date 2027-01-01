@@ -123,10 +123,15 @@ settings! {
 }
 
 impl StepEffects {
+    /// How far from the player the effect of a step can be.
+    pub fn most_distance_of(&self, impact: &Impact) -> f32 {
+        if impact.step_distance > 0.0 { impact.step_distance } else { self.most_distance }
+    }
+
     /// Whether the effect of a step this far from the player is shown. Nobody sees that of their own feet through their
     /// own eyes.
     pub fn is_shown(&self, impact: &Impact, distance: f32, is_through_own_eyes: bool) -> bool {
-        let most = if impact.step_distance > 0.0 { impact.step_distance } else { self.most_distance };
+        let most = self.most_distance_of(impact);
         let has_model = impact.model.path.as_deref().is_some_and(|path| !path.is_empty());
         has_model && !is_through_own_eyes && distance * distance <= most * most
     }

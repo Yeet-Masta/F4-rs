@@ -4,6 +4,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod cell;
+pub mod decals;
 pub mod facing;
 pub mod image;
 pub mod land;
