@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use super::{
     Assembly,
-    change::{Addition, Additions, Block, Change, Number, Numbers, Tuned, numbers, whole_values},
+    change::{Addition, Additions, Block, Change, NO_COLOR, Number, Numbers, Tuned, numbers, whole_values},
 };
 use crate::{
     Any, Form, Forms, Link,
@@ -265,7 +265,7 @@ impl<'a> MadeWeapon<'a> {
             77 => change.apply_to_amounts(&mut self.damage_types, &original.damage_types, forms),
             80 => replace(&mut self.shooting.get_or_insert_default().projectile, change.link(forms)),
             82 => replace(&mut self.stats.stagger, change.choice()),
-            88 => self.additions.apply(Addition::Color, change, forms),
+            88 => self.additions.apply(Addition::Color { original: NO_COLOR }, change, forms),
             89 => self.additions.apply(Addition::MaterialSwap, change, forms),
             91 => replace(fast_equip, change.link(forms)),
             94 => change.apply_to_amounts(&mut self.actor_values, &original.actor_values, forms),
@@ -342,7 +342,7 @@ impl Described for MadeWeapon<'_> {
     fn property(&self, property: u8) -> Option<f32> {
         let property = property.into();
         if property == 88 {
-            return Some(self.additions.color.unwrap_or(f32::MAX));
+            return Some(self.additions.color.unwrap_or(NO_COLOR));
         }
         let number = if let Some(flag) = flag_of(property) {
             Some(Number::Whole((self.stats.flags & flag != 0).into()))

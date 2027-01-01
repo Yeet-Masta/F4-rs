@@ -4,7 +4,7 @@ use f4_core::random::Random;
 
 use super::{
     Assembly,
-    change::{Addition, Additions, Change, numbers},
+    change::{Addition, Additions, Change, NumberMut},
 };
 use crate::{
     Form, FormId, Link,
@@ -28,23 +28,22 @@ pub struct MadePerson<'a> {
     pub contents: Vec<FormId>,
 }
 
-numbers!(MadePerson<'_> {
-    2 => (experience),
-});
-
 impl<'a> MadePerson<'a> {
     /// Applies what the parts change. The dice choose what the person gets from leveled lists.
+    ///
+    /// Parts cannot multiply a number of a person: for this, unlike for weapons, the original takes 0 as what it was.
     pub fn new(form: &'a Form<Person>, assembly: &Assembly, draw: &Draw<'a>, random: &mut Random) -> Self {
-        let original = Self::without_parts(form, draw);
-        let mut made = original.clone();
+        let mut made = Self::without_parts(form, draw);
         for change in assembly.changes(form.into(), draw.forms) {
             match change.property {
                 0 => made.additions.apply(Addition::Keyword, &change, draw.forms),
                 1 => made.change_contents(&change, draw, random),
                 3 => made.additions.apply(Addition::Enchantment, &change, draw.forms),
-                4 => made.additions.apply(Addition::Color, &change, draw.forms),
+                4 => made.additions.apply(Addition::Color { original: 0.0 }, &change, draw.forms),
                 5 => made.additions.apply(Addition::MaterialSwap, &change, draw.forms),
-                _ => change.apply_to_one_of(&mut made, &original),
+                2 => change.apply_to(NumberMut::from(&mut made.experience), 0.0),
+                // The editor has no more.
+                _ => {}
             }
         }
         made
