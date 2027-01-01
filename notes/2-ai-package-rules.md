@@ -12,7 +12,7 @@ No new dependency from outside. `f4-ai` uses `bitflags`, which the workspace has
 | `rules::kind` | The 45 kinds of packages, which of them interrupt others, and which of 52 actions an older one leads to |
 | `rules::objects` | The 29 kinds of objects that packages are about, such as any bed or any food |
 | `rules::attacks` | The attacks of a person together with those of a race, the strongest one, and which events begin one |
-| `rules::causes` | Who is to blame for something, by a number that saves have |
+| `rules::causes` | Who is to blame for something, by a number that saves have. `Causes` is the part `ActorCauses` of a save |
 | `conditions` | Whom a condition is about, what its function gets, and whether it is true |
 
 **The functions for conditions are not here.** Whoever has the world implements `conditions::Surroundings`, which answers 13 questions. For each function it says what its parameters are (`signature`), and asks it (`ask`).
@@ -35,7 +35,7 @@ Where the game asks the world, functions of the test answer. They make the answe
 | `older_packages_lead_to_the_same_actions`, `actions_want_the_same_targets` | Each kind with 98 aims, and each action with each kind of target |
 | `objects_are_of_the_same_kinds` | 400 records of each of 26 types (all with `F4_ALL_OBJECTS`), and changed ones |
 | `people_have_the_same_attacks`, `events_begin_the_same_attacks` | The 101 races with attacks, each together with 12 others |
-| `causes_have_the_same_numbers_and_go_into_saves_alike` | Numbers, what is found and forgotten, and the bytes in a save |
+| `causes_have_the_same_numbers_and_go_into_saves_alike` | 78 causes: their numbers, what is found and forgotten, and all bytes of their part of a save, written and read |
 | `conditions_of_plugins_are_asked_the_same` | 14,736 different conditions of the owner's plugins: whom they are about, both parameters, and the result |
 | `functions_are_asked_the_same` | 28,740 made-up ones: each of the 479 functions 60 times, with each subject and each meaning of the parameters |
 | `several_conditions_are_joined_the_same_way` | 4,000 lists of up to four, also with one function left out |
@@ -45,7 +45,7 @@ The comparison found one mistake in the port: to explore with a link to a person
 
 ### Planted errors
 
-62 different ones, one at a time, in all files of the two modules. 56 were found by the tests against the game. The other six:
+65 different ones, one at a time, in all files of the two modules. 59 were found by the tests against the game. The other six:
 
 - **3 showed gaps, which the tests try now**: hours below -1, a global that is missing, and the number of an input above 255 for the subject.
 - **1 is found by a test without the game**: which speed has which number. The game's functions only copy that number.
@@ -59,6 +59,7 @@ The comparison found one mistake in the port: to explore with a link to a person
 - **Quest, event and package come with the question** and not from a variable of the thread. The event itself stays with whoever implements `Surroundings`, because it belongs to the story manager.
 - **Old packages are described by `Parts` and `Aim`**, as `f4_forms::package::Package` has no place or target of its own. Slice 5 makes them.
 - **Causes have the actor's form number**, as saves do, and not their key. Nothing counts who uses a cause: whoever cleans up calls `Causes::retain`.
+- **The next number of a cause is the one in the save.** The original then counts on by one for each cause that it loads, so that it leaves some numbers out. Nobody can see that.
 - **`Moment` and `Weekday` stand in `schedule`** until the game's calendar is ported. They can move to `f4-core` then.
 
 ## Bugs of the original that are kept
@@ -79,7 +80,7 @@ Both are "feel", so changing them needs the owner's word. **None of the owner's 
 
 ## Ledger
 
-127 of the 215 rows are closed: 81 `ported`, 40 `generated`, 6 `dropped`. The lines for `cargo xtask mark -` are at the end.
+131 of the 215 rows are closed: 85 `ported`, 40 `generated`, 6 `dropped`. The lines for `cargo xtask mark -` are at the end.
 
 **84 rows belong elsewhere.** They are still `todo`. Nothing was ported of them here, and the map in `notes/2-ai-map.md` should have these numbers in "Left":
 
@@ -91,11 +92,9 @@ Both are "feel", so changing them needs the owner's word. **None of the owner's 
 | 30, talk | 244 | 248 | What is said when a package begins, ends or changes |
 | 19, equipment | 229 | 231 | `GetObjectbyPackObjTypeFunctor` 0x14071eb10 and a walk over slots 0x1406a5190 |
 | 17, what an animation triggers | 212 | 213 | `BGSAttackData::GetAttackClipData` 0x1406a3cd0 |
-| 4, this one | 215 | 4 | The list of causes in a save, see below |
+| 4, this one | 215 | 0 | |
 
 `Errand` can use `Manner` for its flags and `Kind`, `Parts` and `Action` for older packages.
-
-**Four rows wait for pull request 23**: the list of causes in a save (0x1406998c0, 0x14069a0e0, 0x14069a1b0, 0x14069a420) has its length as a number of variable size, which `f4_save` gets there. A cause by itself can be written and read. What is left is `Saved` for `Causes`: the next number (4 bytes), the count, and the causes.
 
 ## Not tested
 
@@ -113,9 +112,8 @@ Both are "feel", so changing them needs the owner's word. **None of the owner's 
 
 ## Slices that should follow
 
-1. `Saved` for `Causes`, as soon as pull request 23 is merged.
-2. Slice 24 (which package now), once the tree of procedures is there: it has the rules and the conditions now.
-3. The functions for conditions, by topic and with the slices that know the answers. 479 are there, and the owner's plugins use 293 of them.
+1. Slice 24 (which package now), once the tree of procedures is there: it has the rules and the conditions now.
+2. The functions for conditions, by topic and with the slices that know the answers. 479 are there, and the owner's plugins use 293 of them.
 
 ## Marks
 
@@ -163,6 +161,9 @@ ported	f4_ai::packages::rules::causes::Causes::retain crates/f4-oracle/tests/pac
 ported	f4_ai::packages::rules::causes::Causes::retain untested: nothing counts who uses a cause; whoever cleans up asks	0x140699cc0
 ported	f4_ai::packages::rules::causes::Cause::save crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike	0x140699f60
 ported	f4_world::references::References::key untested: an actor is there if their number is found	0x140699c30
+ported	f4_ai::packages::rules::causes::Causes::save crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike	0x14069a0e0
+ported	f4_ai::packages::rules::causes::Causes::load crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike	0x14069a1b0 0x1406998c0
+ported	f4_ai::packages::rules::causes::Causes::revert crates/f4-oracle/tests/package_rules.rs::causes_have_the_same_numbers_and_go_into_saves_alike	0x14069a420
 generated	f4_forms::package::PackageEvent	0x140725150 0x140725340 0x140725310
 ported	f4_forms::package::PackageEvent untested: a link stays a number until somebody looks the form up	0x140725270
 generated	f4_forms::person::Person	0x1407253a0 0x1407253c0 0x140725950 0x140725c90 0x140726340 0x140726010

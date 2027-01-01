@@ -143,6 +143,13 @@ fn is_edge(sky: &Sky<'_>) -> bool {
     is_gone(0.0) && is_gone(-0.01) != is_gone(0.01)
 }
 
+/// Whether it is the very moment at which one day ends and the next begins without a night between them. The game divides
+/// 0 by 0 then, and the sun is right above.
+fn is_between_days(sky: &Sky<'_>) -> bool {
+    let has_sun = |later| Sky { hour: sky.hour + later, ..*sky }.sun().direction != Vec3::ZERO;
+    !has_sun(0.0) && has_sun(0.01)
+}
+
 /// Any hour, in steps that some of the edges of twilights are on.
 fn hour() -> impl Strategy<Value = f32> {
     (0_u16..=24 * 24).prop_map(|part| f32::from(part) / 24.0)
@@ -171,7 +178,8 @@ proptest! {
         // Its rows are the columns of ours, and the first one is where the light goes.
         let rows: [[f32; 4]; 3] = light.get(DIRECTION);
         let direction = Vec3::from(rows[0].first_chunk::<3>().copied().unwrap());
-        prop_assert!(is_close(sun.direction, direction), "{} {direction} {rows:?}", sun.direction);
+        let is_same = is_close(sun.direction, direction) || is_between_days(&sky) && direction == Vec3::NEG_Z;
+        prop_assert!(is_same, "{} {direction} {rows:?}", sun.direction);
         let colors: [Vec3; SkyColor::COUNT] = theirs.get(COLORS);
         prop_assert!(is_close(sun.color, colors[SkyColor::Sunlight as usize]), "{} {colors:?}", sun.color);
         for which in [SkyColor::SkyUpper, SkyColor::Horizon] {

@@ -16,7 +16,7 @@ use f4_ai::{
     conditions::{Argument, OtherForms, ParameterKind, Question, Scope, Signature, Surroundings, halves},
     packages::rules::{
         Circumstances, attacks, can_run,
-        causes::{Cause, CauseId, Causes},
+        causes::{CauseId, Causes},
         check_everyday, everyday,
         flags::{Behavior, Flags, Manner, Speed},
         kind::{Action, Aim, Kind, Parts},
@@ -43,7 +43,7 @@ use f4_oracle::{
     game::{Game, game},
     records::GameForm,
 };
-use f4_save::{FormNumbers, Writer};
+use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
 use f4_world::{ActorKey, Reference, ReferenceKey, References};
 
 /// The newest version of the editor's format.
@@ -240,6 +240,22 @@ unsafe extern "win64" fn save_form(buffer: *mut u8, form: usize, _: u32) {
     }
 }
 
+/// Stands for `BGSLoadGameBuffer::LoadFormID` for an actor, which has a test of its own.
+unsafe extern "win64" fn load_actor(buffer: usize, handle: *mut u32) -> bool {
+    /// Where the buffer has its data, and how much of it was read.
+    const DATA: usize = 0x8;
+    const PLACE: usize = 0x24;
+    // SAFETY: the buffer of the test has both, and the game passes room for a handle.
+    unsafe {
+        let it = GameForm { address: buffer };
+        let (data, place): (usize, u32) = (it.get(DATA), it.get(PLACE));
+        let code: [u8; 3] = GameForm { address: data }.get(place as usize);
+        write(buffer, PLACE, place + 3);
+        *handle = Reader::new(&code, &FormNumbers::default(), 68).form().unwrap().0;
+    }
+    true
+}
+
 /// Stands for all functions for conditions.
 unsafe extern "win64" fn answer(about: *const [usize; 2], first: usize, second: usize, result: *mut f32) -> bool {
     // SAFETY: the game passes what the function is asked about, which begins with the subject and the target.
@@ -260,7 +276,7 @@ unsafe extern "win64" fn was_done_today(_: usize, _: usize) -> bool {
 ///
 /// Other functions stand there for the rest of the process, so all tests here take the game from this one.
 fn made_up_world() -> MutexGuard<'static, Game> {
-    const REPLACED: [(usize, *const c_void); 15] = [
+    const REPLACED: [(usize, *const c_void); 16] = [
         (0x1_4000_ac90, find_by_handle as *const c_void),
         (0x1_4000_ab60, find_by_handle as *const c_void),
         (0x1_4002_3740, find_by_handle as *const c_void),
@@ -276,6 +292,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
         (0x1_4008_be50, was_done_today as *const c_void),
         (0x1_40d0_9aa0, save_form as *const c_void),
         (0x1_40d8_9690, handle_of as *const c_void),
+        (0x1_4001_de60, load_actor as *const c_void),
     ];
     static ONCE: Once = Once::new();
 
@@ -1268,23 +1285,29 @@ fn events_begin_the_same_attacks() {
 #[test]
 #[ignore = "needs the game's executable"]
 fn causes_have_the_same_numbers_and_go_into_saves_alike() {
+    /// What writes saves, of which zeros mean that it does.
+    const SAVE_MANAGER: usize = 0x1_45a7_35c8;
     /// `pSaveLoadGame`, and where it says that causes without a number are not in the list any more.
     const SAVE: usize = 0x1_45a7_3360;
     const STATE: usize = 0x360;
     /// Where an actor is.
     const POSITION: usize = 0xd0;
+    /// The list of all causes.
+    const LIST: usize = 0x1_45a0_1388;
     let game = made_up_world();
     let save = object(1);
-    // SAFETY: the game has a pointer there, and reads that one number of it here.
+    // SAFETY: the game has pointers there, and reads one number of each here.
     unsafe {
         write(save, STATE, 1_u32 << 1);
         *game.global::<usize>(SAVE) = save;
+        *game.global::<usize>(SAVE_MANAGER) = Box::leak(Box::new([0_u64; 0x92])).as_mut_ptr().expose_provenance();
     }
 
     let mut random = Random::new(3);
     let mut ours = Causes::default();
     let mut theirs = Vec::new();
-    for number in [5, 8, 10, 0, 11, 13, 16] {
+    // So many that their count does not fit into one byte of a save. Nobody has a number that 7 divides, but for 0.
+    for number in (0..90).filter(|&number| present(number) == number) {
         let position = if number == 0 { [0.0; 3] } else { [(); 3].map(|()| random.between(-1e5, 1e5)) };
         let id = ours.add(FormId(number), position);
         // SAFETY: the signatures of the game's `new` and of the constructor of `ActorCause` with an actor.
@@ -1301,25 +1324,42 @@ fn causes_have_the_same_numbers_and_go_into_saves_alike() {
         assert_eq!((id, position), (CauseId(their_id), their_position));
         theirs.push(cause);
     }
+    let count = theirs.len();
 
+    let data = vec![0_u8; 0x1000];
+    let mut buffer = [0_u64; 8];
+    buffer[1] = data.as_ptr().expose_provenance() as u64;
+    buffer[2] = data.len() as u64;
+    // SAFETY: the signature of `ActorCause::SaveActorCausesList`. The buffer has its data, the room, and how much is
+    // used.
+    unsafe { game.function::<unsafe extern "win64" fn(*mut u64)>(0x1_4069_a0e0)(buffer.as_mut_ptr()) };
+    let mut numbers = FormNumbers::default();
+    let mut writer = Writer::new(&mut numbers);
+    ours.save(Part::ActorCauses, &mut writer);
+    let written = writer.finish();
+    assert_eq!(written, data[..(buffer[2] >> 32) as usize]);
+
+    // Both forget everything and take it back from the save.
+    ours.revert();
+    let mut reader = Reader::new(&written, &numbers, 68);
+    ours.load(Part::ActorCauses, &mut reader).unwrap();
+    reader.finish().unwrap();
+    let mut buffer = [0_u64; 8];
+    buffer[1] = written.as_ptr().expose_provenance() as u64;
+    // SAFETY: the signatures of `ActorCause::RevertActorCausesList` and `LoadActorCausesList`. Then the list has as
+    // many causes as before.
+    let theirs: Vec<_> = unsafe {
+        game.function::<unsafe extern "win64" fn()>(0x1_4069_a420)();
+        game.function::<unsafe extern "win64" fn(*mut u64)>(0x1_4069_a1b0)(buffer.as_mut_ptr());
+        GameForm { address: LIST }.array::<usize>(0).into_iter().map(|address| GameForm { address }).collect()
+    };
+    assert_eq!((theirs.len(), buffer[4] >> 32), (count, written.len() as u64));
     for (index, cause) in theirs.iter().enumerate() {
         let id = CauseId(index as i32);
-        let data = vec![0_u8; 0x100];
-        let mut buffer = [0_u64; 8];
-        buffer[1] = data.as_ptr().expose_provenance() as u64;
-        buffer[2] = data.len() as u64;
-        // SAFETY: the signature of `ActorCause::SaveGame`. The buffer has its data, the room, and how much is used.
-        unsafe {
-            let save = game.function::<unsafe extern "win64" fn(usize, *mut u64)>(0x1_4069_9f60);
-            save(cause.address, buffer.as_mut_ptr());
-        }
-        let mut numbers = FormNumbers::default();
-        let mut writer = Writer::new(&mut numbers);
-        ours.get(id).unwrap().save(&mut writer);
-        let written = writer.finish();
-        assert_eq!(written, data[..(buffer[2] >> 32) as usize]);
-        let mut reader = f4_save::Reader::new(&written, &numbers, 68);
-        assert_eq!(Cause::load(&mut reader).unwrap(), *ours.get(id).unwrap());
+        let ours = ours.get(id).unwrap();
+        // SAFETY: the actor, the place and the number are there.
+        let expected = unsafe { (FormId(cause.get(0)), cause.get::<[f32; 3]>(4), CauseId(cause.get(0x10))) };
+        assert_eq!((ours.actor, ours.origin, ours.id()), expected);
     }
 
     let is_used = |index: usize| index % 3 != 1;
@@ -1330,7 +1370,7 @@ fn causes_have_the_same_numbers_and_go_into_saves_alike() {
     ours.retain(|CauseId(id)| is_used(id as usize));
     // SAFETY: the signature of `ActorCause::InitLoadActorCausesList`, which does not use its argument.
     unsafe { game.function::<unsafe extern "win64" fn(usize)>(0x1_4069_a290)(0) };
-    for id in -2..9 {
+    for id in -2..count as i32 + 2 {
         // SAFETY: the signature of `ActorCause::GetActorCauseByID`.
         let found = unsafe { game.function::<unsafe extern "win64" fn(i32) -> usize>(0x1_4069_9d50)(id) };
         assert_eq!(ours.get(CauseId(id)).is_some(), found != 0, "{id}");
