@@ -116,9 +116,7 @@ impl<E: Surroundings> Execution<'_, E> {
             if let Failure::Problem(problem) = failure {
                 self.complain(problem);
             }
-            if let Some(object) = entered {
-                self.leave(object);
-            }
+            self.leave(entered);
             self.stack.returned = Variable::None;
             self.attempt_give_up(moment)
         })
@@ -133,9 +131,7 @@ impl<E: Surroundings> Execution<'_, E> {
         let receiver = self.check_receiver(called)?;
         let previous = self.stack.object();
         if receiver != previous {
-            if let Some(previous) = previous {
-                self.leave(previous);
-            }
+            self.leave(previous);
             if let Some(receiver) = receiver {
                 if !self.enter(receiver) {
                     self.put_off(Errand::Call, moment);
@@ -148,14 +144,14 @@ impl<E: Surroundings> Execution<'_, E> {
         let found = self.find(called)?;
         if moment == Moment::Turn && !self.is_immediate(&found.function) {
             self.queue(Errand::Call);
-            self.leave_again(*entered);
+            self.leave(*entered);
             return Ok(Attempt::Waiting);
         }
         let mut arguments = self.arguments_for(&found.function, arguments);
         self.check(&found.function, &mut arguments)?;
         if !self.push(found, arguments) {
             self.suspend(State::Memory, Errand::Call);
-            self.leave_again(*entered);
+            self.leave(*entered);
             return Ok(Attempt::Waiting);
         }
         self.stack.request = None;
@@ -201,8 +197,7 @@ impl<E: Surroundings> Execution<'_, E> {
     /// Ends the innermost function and goes back to the one that called it. Returns whether that goes on at once. If not,
     /// it gets its turn later, or the stack is finished.
     pub fn attempt_return(&mut self, moment: Moment) -> bool {
-        let mut frames = self.stack.frames.iter().rev().map(Frame::object);
-        let (from, to) = (frames.next().flatten(), frames.next().flatten());
+        let [from, to] = self.stack.last_objects();
         self.go_back(from, to, Errand::Return, moment) && {
             self.pop();
             self.go_on(moment)
@@ -221,9 +216,7 @@ impl<E: Surroundings> Execution<'_, E> {
         if from == to {
             return true;
         }
-        if let Some(from) = from {
-            self.leave(from);
-        }
+        self.leave(from);
         let is_in = to.is_none_or(|to| self.enter(to));
         if !is_in {
             self.put_off(errand, moment);
@@ -259,9 +252,8 @@ impl<E: Surroundings> Execution<'_, E> {
     pub fn end_latent(&mut self, result: Variable) {
         self.stack.state = State::Running;
         self.stack.returned = result;
-        let objects = self.stack.frames.iter().rev().map(Frame::object);
-        if let [Some(inner), Some(outer)] = objects.take(2).collect::<Vec<_>>()[..]
-            && inner == outer
+        let [inner, outer] = self.stack.last_objects();
+        if inner == outer
             && let Some(frame) = self.stack.frames.last_mut()
         {
             // The stack left the object when it began to wait, and has to get in again.
@@ -276,17 +268,10 @@ impl<E: Surroundings> Execution<'_, E> {
         *object.inside.get_or_insert(self.id) == self.id
     }
 
-    /// Leaves an object, if the stack is in it.
-    fn leave(&mut self, object: ObjectId) {
-        if let Some(object) = self.machine.heap.objects.get_mut(object) {
+    /// Leaves an object, if there is one and the stack is in it.
+    fn leave(&mut self, object: Option<ObjectId>) {
+        if let Some(object) = object.and_then(|object| self.machine.heap.objects.get_mut(object)) {
             object.inside.take_if(|inside| *inside == self.id);
-        }
-    }
-
-    /// Leaves the object that the stack got into for a call that has to wait.
-    fn leave_again(&mut self, entered: Option<ObjectId>) {
-        if let Some(object) = entered {
-            self.leave(object);
         }
     }
 
@@ -487,9 +472,7 @@ impl<E: Surroundings> Execution<'_, E> {
         let outcome = native.call(&mut Call::new(self.id, &mut complaints), self.engine, target, arguments);
         if is_latent {
             self.stack.state = State::Latent;
-            if let Some(object) = object {
-                self.leave(object);
-            }
+            self.leave(object);
         }
         for complaint in complaints {
             self.report(complaint.severity, Problem::Native(complaint.text));

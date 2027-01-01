@@ -132,6 +132,12 @@ impl Stack {
     pub fn object(&self) -> Option<ObjectId> {
         self.frames.last().and_then(Frame::object)
     }
+
+    /// The objects of the innermost function and of the one that called it.
+    pub fn last_objects(&self) -> [Option<ObjectId>; 2] {
+        let mut objects = self.frames.iter().rev().map(Frame::object);
+        [(); 2].map(|()| objects.next().flatten())
+    }
 }
 
 /// What comes after a step.

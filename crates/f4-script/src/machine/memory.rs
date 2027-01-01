@@ -6,17 +6,17 @@
 use crate::time::Limits;
 
 /// How many bytes the original needs for a function that runs, besides its variables.
-const FRAME: u32 = 0x40;
+const FRAME: usize = 0x40;
 /// How many bytes it needs for a variable.
-const VARIABLE: u32 = 0x10;
+const VARIABLE: usize = 0x10;
 
 /// The memory for all stacks.
 #[derive(Debug)]
 pub(super) struct Memory {
-    smallest_page: u32,
-    largest_page: u32,
-    most: u32,
-    used: u32,
+    smallest_page: usize,
+    largest_page: usize,
+    most: usize,
+    used: usize,
     /// Whether the last function that needed some had to take less, or more than there is.
     pub is_out: bool,
     /// Lets functions have more than there is.
@@ -27,26 +27,26 @@ pub(super) struct Memory {
 #[derive(Debug, Default)]
 pub(super) struct Pages {
     /// The size of each.
-    sizes: Vec<u32>,
+    sizes: Vec<usize>,
     /// How many bytes of the last one are free.
-    free: u32,
+    free: usize,
 }
 
 /// What a stack had before a function began.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Mark {
     pages: usize,
-    free: u32,
+    free: usize,
 }
 
 impl Memory {
     /// What is out of range becomes the nearest that the original allows.
     pub fn new(limits: &Limits) -> Self {
-        let page = |size: i32| size.clamp(0x40, 0x2000).unsigned_abs();
+        let page = |size: i32| size.clamp(0x40, 0x2000).unsigned_abs() as usize;
         Self {
             smallest_page: page(limits.smallest_page),
             largest_page: page(limits.largest_page),
-            most: limits.memory.clamp(0x1_2c00, 0x10_0000).unsigned_abs(),
+            most: limits.memory.clamp(0x1_2c00, 0x10_0000).unsigned_abs() as usize,
             used: 0,
             is_out: false,
             is_unlimited: false,
@@ -58,8 +58,6 @@ impl Memory {
     /// The result says what to give [back](Self::release) at the end of the function.
     pub fn reserve(&mut self, pages: &mut Pages, variables: usize) -> Option<Mark> {
         let mark = Mark { pages: pages.sizes.len(), free: pages.free };
-        // So many that they do not fit into the number would not fit into the memory either.
-        let variables = u32::try_from(variables).ok()?;
         let is_reserved = self.reserve_frame(pages, variables) && self.reserve_variables(pages, variables);
         if !is_reserved {
             self.release(pages, mark);
@@ -69,14 +67,14 @@ impl Memory {
 
     /// Takes back what a stack got since then.
     pub fn release(&mut self, pages: &mut Pages, mark: Mark) {
-        self.used -= pages.sizes.drain(mark.pages..).sum::<u32>();
+        self.used -= pages.sizes.drain(mark.pages..).sum::<usize>();
         pages.free = mark.free;
     }
 
     /// Makes room for what each function needs, in one piece.
-    fn reserve_frame(&mut self, pages: &mut Pages, variables: u32) -> bool {
+    fn reserve_frame(&mut self, pages: &mut Pages, variables: usize) -> bool {
         if pages.free < FRAME {
-            let Some(size) = self.page(variables.saturating_mul(VARIABLE).saturating_add(FRAME)) else { return false };
+            let Some(size) = self.page(variables * VARIABLE + FRAME) else { return false };
             pages.sizes.push(size);
             pages.free = size;
             if size < FRAME {
@@ -88,7 +86,7 @@ impl Memory {
     }
 
     /// Makes room for variables, which can be in several pages.
-    fn reserve_variables(&mut self, pages: &mut Pages, variables: u32) -> bool {
+    fn reserve_variables(&mut self, pages: &mut Pages, variables: usize) -> bool {
         let mut left = variables;
         loop {
             let fitting = left.min(pages.free / VARIABLE);
@@ -97,7 +95,7 @@ impl Memory {
             if left == 0 {
                 return true;
             }
-            let Some(size) = self.page(left.saturating_mul(VARIABLE)) else { return false };
+            let Some(size) = self.page(left * VARIABLE) else { return false };
             pages.sizes.push(size);
             pages.free = size;
             if size < VARIABLE {
@@ -107,7 +105,7 @@ impl Memory {
     }
 
     /// The size of a new page. If there is no room for what is wanted, it is smaller.
-    fn page(&mut self, wanted: u32) -> Option<u32> {
+    fn page(&mut self, wanted: usize) -> Option<usize> {
         let left = self.most.checked_sub(self.used);
         let wanted = wanted.max(self.smallest_page);
         self.is_out = left.is_none_or(|left| wanted > left);
