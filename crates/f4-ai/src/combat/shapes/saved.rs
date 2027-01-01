@@ -31,9 +31,6 @@ const SWEEPS: [&str; 3] = ["", "Swept ", "Swept2x "];
 /// Stands where no shape is.
 const NO_SHAPE: u32 = u32::MAX;
 
-/// What is swept is no part of its [group](Group) itself, and has no number of its own there.
-const INSIDE: [u8; 2] = [0; 2];
-
 /// Flags of a shape.
 const IS_FORBIDDEN: u8 = 1;
 const IS_MOVING: u8 = 2;
@@ -72,18 +69,18 @@ impl Kind {
         crc32(0, SWEEPS[sweeps].bytes().chain(self.name().bytes()))
     }
 
-    /// The number of a shape while the game runs, which saves have for what is inside of a swept shape.
-    fn number_in_memory(self, sweeps: usize) -> u8 {
-        let numbers = match self {
-            Self::Point => [0, 11, 14],
-            Self::Ball => [1, 3, 15],
-            Self::Capsule => [2, 9, 16],
-            Self::Cone => [4, 5, 17],
-            Self::AlignedBox => [6, 12, 18],
-            Self::Box => [7, 10, 19],
-            Self::HalfSpace => [8, 13, 20],
-        };
-        numbers[sweeps]
+    /// The number that a shape has while the game runs: on its own, and swept once. Saves have it only for what is inside
+    /// of a swept shape.
+    fn numbers_in_memory(self) -> [u8; 2] {
+        match self {
+            Self::Point => [0, 11],
+            Self::Ball => [1, 3],
+            Self::Capsule => [2, 9],
+            Self::Cone => [4, 5],
+            Self::AlignedBox => [6, 12],
+            Self::Box => [7, 10],
+            Self::HalfSpace => [8, 13],
+        }
     }
 
     /// Where its data has to begin and end: at a multiple of this.
@@ -159,9 +156,9 @@ impl Member {
         writer.bytes(id.to_le_bytes());
         writer.bytes([flags]);
 
-        let mut memory = Memory::default();
+        // The game leaves out the beginning, as that is what was just written.
+        let mut memory = Memory(vec![0; Memory::HEAD]);
         memory.shape(&solid, sweep);
-        // Its own beginning is what was just written.
         writer.bytes(&memory.0[Memory::HEAD..]);
     }
 
@@ -189,7 +186,6 @@ impl Member {
 }
 
 /// A shape as the game has it in memory.
-#[derive(Default)]
 struct Memory(Vec<u8>);
 
 impl Memory {
@@ -204,19 +200,25 @@ impl Memory {
         self.0.extend(numbers.into().into_iter().flat_map(f32::to_le_bytes));
     }
 
+    /// Writes what follows the beginning of a shape.
     fn shape(&mut self, solid: &Solid, sweep: Sweep) {
         let kind = Kind::of(solid);
+        let [alone, swept] = kind.numbers_in_memory();
         self.align(kind);
-        self.0.extend(INSIDE);
-        self.0.extend([kind.number_in_memory(sweep.count()), 0]);
-        if let Some((before, path)) = sweep.split_last() {
-            self.shape(solid, before);
-            self.numbers(path);
-        } else {
-            self.align(kind);
-            self.solid(solid);
+        match sweep {
+            Sweep::None => self.solid(solid),
+            Sweep::Once(path) => self.swept(solid, Sweep::None, alone, path),
+            Sweep::Twice(first, path) => self.swept(solid, Sweep::Once(first), swept, path),
         }
         self.align(kind);
+    }
+
+    /// Writes a shape that is swept along one more line.
+    fn swept(&mut self, solid: &Solid, before: Sweep, number: u8, path: Vec3) {
+        // What is inside is in no group and does not move by itself.
+        self.0.extend([0, 0, number, 0]);
+        self.shape(solid, before);
+        self.numbers(path);
     }
 
     fn solid(&mut self, solid: &Solid) {

@@ -132,10 +132,10 @@ impl Corners {
             let (opposite, ..) = faces.into_iter().find(|(_, one, other)| one.cross(*other).dot(-a) > 0.0)?;
             self.remove(opposite);
         }
-        Some(if self.count == 3 { self.from_triangle() } else { self.from_line() })
+        Some(if self.count == 3 { self.search_from_triangle() } else { self.search_from_line() })
     }
 
-    fn from_triangle(&mut self) -> Vec3 {
+    fn search_from_triangle(&mut self) -> Vec3 {
         let [c, b, a, _] = self.points;
         let (to_b, to_c, to_origin) = (b - a, c - a, -a);
         let normal = to_b.cross(to_c);
@@ -153,10 +153,10 @@ impl Corners {
             };
         }
         self.remove(0);
-        self.from_line()
+        self.search_from_line()
     }
 
-    fn from_line(&mut self) -> Vec3 {
+    fn search_from_line(&mut self) -> Vec3 {
         let [b, a, ..] = self.points;
         let (to_b, to_origin) = (b - a, -a);
         if to_b.dot(to_origin) > 0.0 {

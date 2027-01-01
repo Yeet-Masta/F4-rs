@@ -74,7 +74,7 @@ impl OrientedBox {
     /// The game has an error here: the new size is right, but the middle goes away from the point instead of towards it,
     /// and along the axes of the world instead of those of the box. So the ball may still be partly outside.
     pub fn grow(&mut self, point: Vec3, radius: f32) {
-        let local = self.to_local(point - self.center);
+        let local = self.local(point - self.center);
         let min = (-self.half_size).min(local - radius);
         let max = self.half_size.max(local + radius);
         self.center -= (max + min) * 0.5;
@@ -83,19 +83,19 @@ impl OrientedBox {
 
     /// Whether a point is in it or on its surface.
     pub fn contains(&self, point: Vec3) -> bool {
-        self.around_itself().contains(self.to_local(point - self.center))
+        self.around_itself().contains(self.local(point - self.center))
     }
 
     /// The squared distance of a point from it, which is 0 inside.
     pub fn distance_squared_to(&self, point: Vec3) -> f32 {
-        self.around_itself().distance_squared_to(self.to_local(point - self.center))
+        self.around_itself().distance_squared_to(self.local(point - self.center))
     }
 
     /// The part of a line that is in it, out of the part that counts.
     pub(super) fn part_of(&self, line: &Segment, part: Part) -> Option<Part> {
         let local = Segment {
-            start: self.to_local(line.start - self.center),
-            vector: self.to_local(line.vector),
+            start: self.local(line.start - self.center),
+            vector: self.local(line.vector),
             length_squared: line.length_squared,
         };
         self.around_itself().part_of(&local, part)
@@ -107,7 +107,7 @@ impl OrientedBox {
     }
 
     /// A vector of the world along the axes of the box.
-    fn to_local(&self, vector: Vec3) -> Vec3 {
+    fn local(&self, vector: Vec3) -> Vec3 {
         Vec3::from_array(self.axes.map(|axis| axis.dot(vector)))
     }
 }

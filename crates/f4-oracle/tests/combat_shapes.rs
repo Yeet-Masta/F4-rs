@@ -309,6 +309,10 @@ proptest! {
         if segment.vector() != Vec3::ZERO {
             prop_assert_eq!(ours(line.through_ball(&ball)), theirs(0x1_408c_76b0, Solid::Ball(ball)));
         }
+        let touching = Segment::along(ball.center + Vec3::new(-50.0, 0.0, ball.radius), Vec3::X * 100.0);
+        let original = Memory::new(&game, &Solid::Ball(ball).into());
+        let theirs_touching = part(&game, 0x1_408c_76b0, &touching, ptr::from_ref(&original).cast());
+        prop_assert_eq!(ours(Line(touching).through_ball(&ball)), theirs_touching);
         prop_assert_eq!(ours(segment.map_through_ball(&ball)), theirs(0x1_408c_82c0, Solid::Ball(ball)));
         let Solid::AlignedBox(solid) = scene.solid(4) else { unreachable!() };
         prop_assert_eq!(ours(segment.through_aligned_box(&solid)), theirs(0x1_4091_d2b0, Solid::AlignedBox(solid)));
@@ -319,6 +323,43 @@ proptest! {
         let Solid::HalfSpace(solid) = scene.solid(6) else { unreachable!() };
         prop_assert_eq!(ours(segment.through_half_space(&solid)), theirs(0x1_408c_7fb0, Solid::HalfSpace(solid)));
         prop_assert_eq!(ours(line.through_half_space(&solid)), theirs(0x1_408c_7f00, Solid::HalfSpace(solid)));
+    }
+
+    /// Functions that the game uses outside of its tables.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn capsules_and_lines_by_themselves(seed: u32) {
+        type Overlaps = unsafe extern "win64" fn(*const c_void, *const Memory) -> bool;
+        type Distance = unsafe extern "win64" fn(*const Memory, *const Memory) -> f32;
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let segment = Segment::between(scene.point(), scene.point());
+        let (Solid::Ball(sphere), Solid::Box(solid)) = (scene.solid(1), scene.solid(5)) else { unreachable!() };
+        let ball = Solid::Ball(sphere);
+        let (one, other) = (scene.solid(2), scene.solid(2));
+        let memory = |solid: Solid| Memory::new(&game, &solid.into());
+        let (ball_in_memory, box_in_memory) = (memory(ball), memory(Solid::Box(solid)));
+        let (one_in_memory, other_in_memory) = (memory(one), memory(other));
+        let line = line_in_memory(&segment);
+        let capsule = ptr::from_ref(&one_in_memory).cast();
+        // SAFETY: `CheckIntersection` for a line and a ball or box, and for a capsule and a ball or capsule. Then
+        // `CalculateDistance` for a capsule and a ball.
+        let (line_and_ball, line_and_box, capsule_and_ball, capsules, distance) = unsafe {
+            (
+                game.function::<Overlaps>(0x1_408c_4fe0)(line.as_ptr().cast(), &ball_in_memory),
+                game.function::<Overlaps>(0x1_408c_51a0)(line.as_ptr().cast(), &box_in_memory),
+                game.function::<Overlaps>(0x1_408c_5360)(capsule, &ball_in_memory),
+                game.function::<Overlaps>(0x1_408c_53a0)(capsule, &other_in_memory),
+                game.function::<Distance>(0x1_408c_59c0)(&one_in_memory, &ball_in_memory),
+            )
+        };
+        let one = Shape::from(one);
+        prop_assert_eq!(segment.through_ball(&sphere).is_some(), line_and_ball);
+        prop_assert_eq!(segment.through_box(&solid).is_some(), line_and_box);
+        prop_assert_eq!(one.overlaps(&ball.into()), capsule_and_ball);
+        prop_assert_eq!(one.overlaps(&other.into()), capsules);
+        prop_assert_eq!(bits([one.distance(&ball.into())]), bits([distance]));
     }
 
     #[test]

@@ -30,7 +30,7 @@ pub enum Sweep {
 
 impl Sweep {
     /// The last line, and what comes before it.
-    pub(super) fn split_last(self) -> Option<(Self, Vec3)> {
+    fn split_last(self) -> Option<(Self, Vec3)> {
         match self {
             Self::None => None,
             Self::Once(path) => Some((Self::None, path)),
