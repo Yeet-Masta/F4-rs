@@ -54,6 +54,8 @@ pub struct Action {
 }
 
 /// A kind of menu, which can be opened by its name.
+///
+/// The game's own are known from the start. Mods register more while the game runs, with names from their scripts.
 pub struct MenuKind<E> {
     /// The name of the file with the movie, without folder and ending.
     pub movie: Cow<'static, str>,
@@ -69,7 +71,22 @@ pub struct MenuKind<E> {
     pub open: Open<E>,
 }
 
-/// Makes the game's half of a menu.
+impl<E> MenuKind<E> {
+    /// Describes a menu, in the order of the fields.
+    pub fn new<F: Into<Cow<'static, str>>>(
+        movie: impl Into<Cow<'static, str>>,
+        root: impl Into<Cow<'static, str>>,
+        depth: Depth,
+        features: Features,
+        functions: impl IntoIterator<Item = F>,
+        open: impl Fn(&mut E) -> Box<dyn Menu<E>> + Send + Sync + 'static,
+    ) -> Self {
+        let functions = functions.into_iter().map(Into::into).collect();
+        Self { movie: movie.into(), root: root.into(), depth, features, functions, open: Box::new(open) }
+    }
+}
+
+/// Makes the game's half of a menu. It can keep what the menu was registered with.
 pub type Open<E> = Box<dyn Fn(&mut E) -> Box<dyn Menu<E>> + Send + Sync>;
 
 impl<E> fmt::Debug for MenuKind<E> {
@@ -152,7 +169,7 @@ bitflags! {
     }
 }
 
-/// A function that movies can call, and that belongs to no menu of the game.
+/// A function that movies can call, and that belongs to no menu of the game. It can keep values of its own.
 pub type Function<E> = Box<dyn Fn(&mut E, &mut dyn Movie, &[Value]) -> Value + Send + Sync>;
 
 /// A function that somebody added to movies.
@@ -179,6 +196,12 @@ pub struct Menus<E> {
     kinds: HashMap<Name, MenuKind<E>>,
     for_all: Vec<AddedFunction<E>>,
 }
+
+/// Jobs that run side by side can look at it.
+const _: () = {
+    const fn can_be_shared<T: Send + Sync>() {}
+    can_be_shared::<Menus<()>>();
+};
 
 impl<E> Default for Menus<E> {
     fn default() -> Self {
@@ -303,18 +326,10 @@ mod tests {
 
     #[test]
     fn a_movie_reaches_the_menu_and_what_was_added() {
-        // Names that are only known while the game runs, as those of a mod.
-        let of_mod = |what: &str| format!("Lock{what}");
-        let name = Name::new(&of_mod("Menu"));
+        let name = Name::new("LockMenu");
         let mut menus = Menus::default();
-        let kind = MenuKind {
-            movie: of_mod("Menu").into(),
-            root: "root.Menu_mc".into(),
-            depth: Depth::Standard,
-            features: Features::PAUSES | Features::SHOWS_CURSOR,
-            functions: vec!["pick".into()],
-            open: Box::new(|_| Box::new(Lock)),
-        };
+        let features = Features::PAUSES | Features::SHOWS_CURSOR;
+        let kind = MenuKind::new("LockMenu", "root.Menu_mc", Depth::Standard, features, ["pick"], |_| Box::new(Lock));
         menus.add(name, kind);
         for factor in [1, 10] {
             menus.add_function(AddedFunction {
@@ -333,6 +348,52 @@ mod tests {
         // The second function with the name took the place of the first.
         assert_eq!(movie.answers, [Value::Bool(true), Value::Integer(10), Value::Undefined]);
         assert_eq!(engine, [7]);
+    }
+
+    /// A menu of a mod, which answers its one function with what it was registered with.
+    struct OfMod {
+        function: String,
+        answer: i32,
+    }
+
+    impl Menu<Engine> for OfMod {
+        fn call(&mut self, function: &str, _: &[Value], _: &mut dyn Movie, _: &mut Engine) -> Value {
+            if function == self.function { Value::Integer(self.answer) } else { Value::Undefined }
+        }
+    }
+
+    #[test]
+    fn a_mod_registers_menus_while_the_game_runs() {
+        let mut menus = Menus::default();
+        // What a script gives: the names of a menu, and a value to keep. The second map takes the place of the first.
+        for (menu, answer) in [("Radio", 3), ("Map", 4), ("Map", 5)] {
+            let function = format!("open{menu}");
+            let open = {
+                let function = function.clone();
+                move |_: &mut Engine| Box::new(OfMod { function: function.clone(), answer }) as Box<dyn Menu<Engine>>
+            };
+            let (movie, root) = (format!("Mod/{menu}"), format!("root.{menu}_mc"));
+            let kind = MenuKind::new(movie, root, Depth::Standard, Features::empty(), [function], open);
+            menus.add(Name::new(&format!("{menu}Menu")), kind);
+        }
+
+        let mut engine = Engine::new();
+        for (name, movie, root, function, answer) in [
+            ("RadioMenu", "Mod/Radio", "root.Radio_mc", "openRadio", 3),
+            ("MapMenu", "Mod/Map", "root.Map_mc", "openMap", 5),
+        ] {
+            let name = Name::new(name);
+            let kind = menus.get(name).unwrap();
+            assert_eq!((&*kind.movie, &*kind.root), (movie, root));
+
+            // Each time it is opened, there is a new one.
+            for _ in 0..2 {
+                let mut menu = (kind.open)(&mut engine);
+                let mut script = Script { calls: vec![(function, vec![]), ("other", vec![])], ..Script::default() };
+                script.advance(0.1, &mut Game { menu: &mut *menu, menus: &menus, name, engine: &mut engine });
+                assert_eq!(script.answers, [Value::Integer(answer), Value::Undefined]);
+            }
+        }
     }
 
     #[test]

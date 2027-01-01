@@ -199,13 +199,16 @@ mod tests {
 
     #[test]
     fn a_form_that_is_gone_keeps_its_place() {
-        let mut numbers = FormNumbers::new([0, 0x0100_0800].map(FormId).to_vec());
-        let mut reader = Reader::new(&[0, 0, 0, 0, 0, 1, 0, 0, 2], &numbers, 15);
-        assert_eq!([(); 3].map(|()| reader.form().unwrap()), [0, 0, 0x0100_0800].map(FormId));
+        let of_file = [0, 0x0100_0800, 0, 0, 0x0200_0800].map(FormId);
+        let mut numbers = FormNumbers::new(of_file.to_vec());
+        let mut reader = Reader::new(&[0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 4, 0, 0, 5], &numbers, 15);
+        assert_eq!([(); 5].map(|()| reader.form().unwrap()), [0, 0, 0x0100_0800, 0, 0x0200_0800].map(FormId));
+        reader.finish().unwrap();
 
         let mut writer = Writer::new(&mut numbers);
-        [0, 0x0100_0800, 0x0100_0801].into_iter().for_each(|form| writer.form(FormId(form)));
-        assert_eq!(writer.finish(), [0, 0, 0, 0, 0, 2, 0, 0, 3]);
+        [0, 0x0200_0800, 0x0100_0800, 0x0100_0801].into_iter().for_each(|form| writer.form(FormId(form)));
+        assert_eq!(writer.finish(), [0, 0, 0, 0, 0, 5, 0, 0, 2, 0, 0, 6]);
+        assert_eq!(numbers.numbers(), [0, 0x0100_0800, 0, 0, 0x0200_0800, 0x0100_0801].map(FormId));
     }
 
     #[test]

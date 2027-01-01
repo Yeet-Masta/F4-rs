@@ -46,7 +46,8 @@ Nothing is ported: no ledger rows and no `mark` commands.
 
 ### Menus (`f4_ui`)
 - **Only names cross**: paths, members and functions. What is missing is `Undefined`, as movies of mods may have less.
-- **What describes a menu can be made while the game runs** (`Cow`, closures), as mods register theirs then.
+- **Mods can register menus while the game runs**, as the functions of F4SE for scripts do. They call `Menus::add` with a `MenuKind`, whose texts are known from the start or made at run time (`Cow`). `open`, and the function of an `AddedFunction`, are closures that keep what they were registered with. They are `Send + Sync`, so that `Menus` is too.
+- **`MenuKind::new` takes plain text and a plain closure**, so that the game's own menus stay short to write.
 - **A movie calls back while it runs** and waits for the answer (`Calls`), which the original's menus rely on.
 - **`Movie` need not be `Send`**: Ruffle's player is probably bound to a thread. So menus are one job.
 - `Object` counts who holds it, and the player looks at that. So nobody has to release anything by hand.
@@ -54,6 +55,7 @@ Nothing is ported: no ledger rows and no `mark` commands.
 ### Saves (`f4_save`)
 - **Forms are read-only; `Changed` is what differs.** `changes()` is the set of bits that the file has, and `revert` takes the record again.
 - **The numbers of `Part` and the bits of `…Changes` are those of files.** Bits without a name are kept.
+- **The list of form numbers counts from 1** (`FormNumbers`), as place 0 always means no form. `numbers()` is what the file has, so without place 0. A 0 in the list of a file, such as for a plugin that is gone, takes a place and is read as no form, but "no form" is always written as place 0. If a number is in the list twice, its last place is written, as in the original.
 - `FormNumbers`, `Reader` and `Writer` really work, as the traits cannot be written without them. V1a can build on them.
 
 ## For the next tasks
