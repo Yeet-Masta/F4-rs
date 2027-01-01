@@ -31,12 +31,12 @@ What the original uses: `overlaps` is asked by threats, areas and the search for
 | Test | What it compares | Tried at most |
 |---|---|---:|
 | `all_pairs_of_shapes` | Distance and overlap of all 441 pairs, through the game's own tables | 14,000 scenes: 6.2 million pairs |
-| `swept_capsules_without_a_width` | The one formula that random radii hide | 5,000 |
+| `swept_capsules_without_a_width` | The one formula that random radii hide | 150,000 |
 | `lines_through_solids`, `lines_and_points`, `capsules_and_lines_by_themselves` | 20 functions for lines and capsules | 250,000 each |
 | `balls_that_move`, `where_shapes_are`, `groups` | When two balls touch; where a shape is, and moving it; groups with forbidden shapes | 250,000 each |
 | `groups_in_saves` | The bytes that the game writes, and both programs reading those of the other | 250,000 |
 | `a_box_that_grows`, `the_capsule_around_an_actor` | With all states of weapon and seat, and other settings | 150,000 each |
-| `shapes_in_motion`, `shapes_that_join_a_group`, `clusters_of_fighters` | What moves hardly or not at all; what the game adds to a group; up to 13 fighters, with the game's own factors for those who were together before | 5,000, 2,000 and 3,000 |
+| `shapes_in_motion`, `shapes_that_join_a_group`, `clusters_of_fighters` | What moves hardly or not at all; what the game adds to a group; up to 13 fighters, with the game's own factors for those who were together before | 150,000 each |
 | `a_box_around_places` | Within 2 millionths of the size | 150,000 |
 
 Half of the scenes have round numbers only, so that shapes touch, lie in each other, are at the same place or have no size. A quarter lies 210,000 units from the middle of the world.
