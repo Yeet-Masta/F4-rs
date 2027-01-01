@@ -188,6 +188,8 @@ impl World {
     pub const IS_SMALL: u8 = 1 << 0;
     /// The flag of a world whose land is never shown.
     pub const HAS_NO_LAND: u8 = 1 << 4;
+    /// The flag of a world without a sky.
+    pub const HAS_NO_SKY: u8 = 1 << 5;
 
     /// Whether it takes something from its parent.
     pub fn uses_parent(&self, what: FromParent) -> bool {

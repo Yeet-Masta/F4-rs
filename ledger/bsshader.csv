@@ -4430,11 +4430,11 @@ address,status,rust_path,note
 0x1428ca1b0,todo,,
 0x1428ca600,todo,,
 0x1428ca700,todo,,
-0x1428ca710,todo,,
+0x1428ca710,ported,f4_render::shadow_pass::ShadowPass::draw_sun,
 0x1428ca780,todo,,
 0x1428ca790,todo,,
 0x1428ca7d0,todo,,
-0x1428cacc0,todo,,
+0x1428cacc0,ported,f4_render::light::sun_shadows::SunPart::new,
 0x1428ccda0,todo,,
 0x1428cd090,dropped,,nothing in the executable refers to it
 0x1428cd120,dropped,,nothing in the executable refers to it

@@ -16,6 +16,8 @@ use f4_render::{
 use glam::{Mat3, Mat4, Quat, Vec3};
 use proptest::prelude::*;
 
+mod sun;
+
 /// What the passes for the sun and for a lamp set for pixels, what the final pass sets, and what is set for the corners of
 /// a lamp's volume.
 fn original(
@@ -231,7 +233,7 @@ prop_compose! {
         color in color(),
         [strength, image_strength, glare, fog_power] in prop::array::uniform4(0.0_f32..5.0),
     ) -> Sun {
-        Sun { direction: direction.normalize_or(Vec3::X), color, strength, image_strength, glare, fog_power }
+        Sun { direction: direction.normalize_or(Vec3::X), color, strength, image_strength, glare, fog_power, has_shadows: false }
     }
 }
 

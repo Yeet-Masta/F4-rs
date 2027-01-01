@@ -1,4 +1,4 @@
-//! Shadows of lamps: images of how far away things are from a lamp. What is farther away than that gets no light.
+//! Shadows: images of how far away things are from a lamp or the sun. What is farther away than that gets no light.
 //!
 //! Lamps that shine in all directions have two images, one for each half of what is around them.
 
@@ -17,7 +17,7 @@ use crate::{
     frame::Fog,
     geometry_pass::{Material, Slot},
     layer::bound,
-    light::{CONE_WIDTH, Lamp, LampShape},
+    light::{CONE_WIDTH, Lamp, LampShape, SunPart},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
     resources::{Constants, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
@@ -100,10 +100,10 @@ impl Lamp {
 /// How the places of things become places in an image.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Projection {
-    /// As with any camera.
     Flat,
-    /// Half of what is around the camera, in a circle.
     Half,
+    /// Flat, and what is in front of the camera counts as being right at it.
+    Sun,
 }
 
 /// The number of the shaders for something. `None` if it throws no shadow.
@@ -133,8 +133,8 @@ fn technique(look: &Look, has_holes: bool) -> Option<u32> {
 
 /// Something that throws shadows, ready to be drawn.
 pub struct Caster<'a> {
-    flat: Drawing,
-    half: Drawing,
+    /// One for each [`Projection`].
+    drawings: [Drawing; 3],
     mesh: &'a Mesh,
     bound: Sphere,
 }
@@ -197,8 +197,8 @@ impl<'a> ShadowPass<'a> {
     ) -> Result<Option<Caster<'mesh>>> {
         let Some(technique) = technique(material.look, has_holes) else { return Ok(None) };
         let mut draw = |projection| self.drawing((technique, projection), mesh, material, pose);
-        let (flat, half) = (draw(Projection::Flat)?, draw(Projection::Half)?);
-        Ok(Some(Caster { flat, half, mesh, bound: bound(mesh, pose) }))
+        let drawings = [draw(Projection::Flat)?, draw(Projection::Half)?, draw(Projection::Sun)?];
+        Ok(Some(Caster { drawings, mesh, bound: bound(mesh, pose) }))
     }
 
     fn drawing(
@@ -257,7 +257,13 @@ impl<'a> ShadowPass<'a> {
         const HAS_PIXELS: u32 = HALF | 0x80;
         /// What does not matter for pixels: bones and tangents.
         const ONLY_FOR_CORNERS: u32 = 0x14;
-        let number = technique | if projection == Projection::Half { HALF } else { 0 };
+        const SUN: u32 = 0x8000;
+        let projection = match projection {
+            Projection::Flat => 0,
+            Projection::Half => HALF,
+            Projection::Sun => SUN,
+        };
+        let number = technique | projection;
         let find = |shaders: &'a [Shader<'a>], number| {
             let shader = shaders.iter().find(|shader| shader.number == number);
             shader.ok_or_else(|| Error::Unsupported(format!("a shadow without the shader {number:#x}")))
@@ -301,26 +307,51 @@ impl<'a> ShadowPass<'a> {
         casters: &[Caster<'_>],
     ) {
         let Sphere { center, radius } = lamp.sphere(1.0);
-        let near: Vec<_> = casters
-            .iter()
-            .filter(|caster| caster.bound.center.distance(center) < caster.bound.radius + radius)
-            .collect();
-        let size = lamp.shadow_size(from);
-        for (view, layer) in lamp.cameras().into_iter().zip(&self.layers) {
-            self.frame.set_later(device, commands, &Frame::still(&view, Fog::default()));
-            let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
-                depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
-                    view: layer,
-                    depth_ops: Some(Operations { load: LoadOp::Clear(1.0), store: StoreOp::Store }),
-                    stencil_ops: None,
-                }),
-                ..RenderPassDescriptor::default()
-            });
-            pass.set_viewport(0.0, (SIZE - size) as f32, size as f32, size as f32, 0.0, 1.0);
-            for caster in &near {
-                let drawing = if matches!(lamp.shape, LampShape::Cone { .. }) { &caster.flat } else { &caster.half };
-                drawing.run(&mut pass, caster.mesh);
-            }
+        let near = |caster: &&Caster<'_>| caster.bound.center.distance(center) < caster.bound.radius + radius;
+        let near: Vec<_> = casters.iter().filter(near).collect();
+        let size = [lamp.shadow_size(from); 2];
+        let is_cone = matches!(lamp.shape, LampShape::Cone { .. });
+        let projection = if is_cone { Projection::Flat } else { Projection::Half };
+        for (view, layer) in lamp.cameras().iter().zip(&self.layers) {
+            self.draw_image(device, commands, (layer, size), (view, projection), &near);
+        }
+    }
+
+    /// Draws the images for the sun, in place of those of the last lamp.
+    pub(crate) fn draw_sun(
+        &self,
+        device: &Device,
+        commands: &mut CommandEncoder,
+        parts: &[SunPart; 2],
+        casters: &[Caster<'_>],
+    ) {
+        for (part, layer) in parts.iter().zip(&self.layers) {
+            let inside = casters.iter().filter(|caster| part.sees(&caster.bound)).collect::<Vec<_>>();
+            self.draw_image(device, commands, (layer, part.size), (&part.camera(), Projection::Sun), &inside);
+        }
+    }
+
+    /// Draws one image, of which only the lower left corner is used.
+    fn draw_image(
+        &self,
+        device: &Device,
+        commands: &mut CommandEncoder,
+        (layer, [width, height]): (&TextureView, [u32; 2]),
+        (view, projection): (&View, Projection),
+        casters: &[&Caster<'_>],
+    ) {
+        self.frame.set_later(device, commands, &Frame::still(view, Fog::default()));
+        let mut pass = commands.begin_render_pass(&RenderPassDescriptor {
+            depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                view: layer,
+                depth_ops: Some(Operations { load: LoadOp::Clear(1.0), store: StoreOp::Store }),
+                stencil_ops: None,
+            }),
+            ..RenderPassDescriptor::default()
+        });
+        pass.set_viewport(0.0, SIZE as f32 - height as f32, width as f32, height as f32, 0.0, 1.0);
+        for caster in casters {
+            caster.drawings[projection as usize].run(&mut pass, caster.mesh);
         }
     }
 }

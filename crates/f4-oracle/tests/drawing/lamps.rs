@@ -13,14 +13,14 @@ use f4_oracle::data;
 use f4_render::{
     Features, FrameBuffer,
     geometry_pass::{GeometryPass, Targets},
-    light::{Ambient, Lamp, LampFeatures, LampShape, LightPass, LightTargets, Lights, Sun},
+    light::{Ambient, Lamp, LampFeatures, LampShape, LightPass, LightTargets, Lights},
     mesh::Mesh,
     surface::Look,
 };
 use glam::{Mat3, Quat, Vec2, Vec3};
 use wgpu::CommandEncoderDescriptor;
 
-use super::{SIZE, frame_of, from_small, pixels, prepare, processor, shaders, square, texture, view_from};
+use super::{NIGHT, SIZE, frame_of, from_small, pixels, prepare, processor, shaders, square, texture, view_from};
 
 /// The colors of the picture in front of lamps, from its upper left corner on.
 const PICTURE: [[u8; 3]; 4] = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
@@ -88,8 +88,6 @@ fn lamps_light_what_is_in_their_shape() {
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
-    let night =
-        Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
     let picture = texture(&device, &queue, PICTURE, false);
 
     let camera = Transform {
@@ -151,7 +149,7 @@ fn lamps_light_what_is_in_their_shape() {
     for lamp in lamps {
         let object = if lamp.features.contains(LampFeatures::IGNORE_ROUGHNESS) { &rough } else { &smooth };
         let masks = vec![picture.clone()];
-        let lights = Lights { sun: night, ambient: Ambient::default(), lamps: vec![dark, lamp], masks };
+        let lights = Lights { sun: NIGHT, ambient: Ambient::default(), lamps: vec![dark, lamp], masks };
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
@@ -207,8 +205,6 @@ fn every_lamp_has_its_shader() {
     let frame = FrameBuffer::new(&device);
     let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let masks = vec![texture(&device, &queue, PICTURE, false)];
-    let night =
-        Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
     let mut kinds = HashMap::new();
     let mut with_shadows = 0;
     for form in &forms.lights {
@@ -220,7 +216,7 @@ fn every_lamp_has_its_shader() {
         kinds.insert((shape, lamp.features.bits(), lamp.mask.is_some(), lamp.shadow.is_some()), lamp);
     }
     let count = kinds.len();
-    let lights = Lights { sun: night, ambient: Ambient::default(), lamps: kinds.into_values().collect(), masks };
+    let lights = Lights { sun: NIGHT, ambient: Ambient::default(), lamps: kinds.into_values().collect(), masks };
     let targets = Targets::new(&device, 1, 1);
     let lit = LightTargets::new(&device, 1, 1);
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());

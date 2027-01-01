@@ -1,4 +1,4 @@
-//! Shadows of lamps, compared with lines from the lamp to each place.
+//! Shadows, compared with lines from the lamp or the sun to each place.
 
 use f4_core::maths::{Frustum, Transform};
 use f4_formats::{
@@ -8,7 +8,7 @@ use f4_formats::{
 use f4_render::{
     Features, FrameBuffer, View,
     geometry_pass::{GeometryPass, Material, Slot, Targets, Technique},
-    light::{Ambient, Lamp, LampShape, LightPass, LightTargets, Lights, Sun},
+    light::{Lamp, LampShape, LightPass, LightTargets, Lights, Sun},
     mesh::{Mesh, Pose},
     shadow_pass::{Shadow, ShadowPass},
     surface::Look,
@@ -17,8 +17,8 @@ use glam::{Mat3, Quat, Vec3};
 use wgpu::CommandEncoderDescriptor;
 
 use super::{
-    FRUSTUM, SIZE, frame_of, from_small, lamps::part, pixels, prepare, processor, shaders, square, texture_with_holes,
-    with_bones,
+    FRUSTUM, NIGHT, SIZE, frame_of, from_small, lamps::part, lights_of, pixels, prepare, processor, shaders, square,
+    texture_with_holes, with_bones,
 };
 
 /// Half the size of one of the squares that throw shadows.
@@ -140,25 +140,78 @@ impl Scene {
         tests
     }
 
-    /// Compares each pixel of the wall with its computed light.
+    fn view(&self) -> View {
+        View::new(&self.camera, &Frustum { near: self.unit, far: 1000.0 * self.unit, ..FRUSTUM })
+    }
+
+    fn sun(&self) -> Sun {
+        let &Self { forward, up, right, .. } = self;
+        Sun {
+            direction: (forward + right * 0.4 - up * 0.3).normalize(),
+            color: Vec3::new(1.0, 0.5, 0.8),
+            strength: 2.0,
+            image_strength: 1.0,
+            has_shadows: true,
+            ..NIGHT
+        }
+    }
+
+    /// The place on the wall that each pixel shows, and how far right and up it is.
+    fn places(&self) -> impl Iterator<Item = (Vec3, [f32; 2])> {
+        let &Self { up, right, wall, .. } = self;
+        (0..SIZE * SIZE).map(move |number| {
+            let [x, y] = [number % SIZE, number / SIZE]
+                .map(|place| (place as f32 + 0.5 - SIZE as f32 / 2.0) * 100.0 / SIZE as f32);
+            (wall + right * x - up * y, [x, -y])
+        })
+    }
+
+    /// How far inside of what throws shadows a line from the wall goes through it.
+    fn in_shadow(&self, kind: Kind, at: Vec3, line: Vec3) -> f32 {
+        let &Self { unit, forward, up, right, middle, .. } = self;
+        let crossing = at + line * (middle - at).dot(forward) / line.dot(forward) - middle;
+        inside(kind, [right, up].map(|side| crossing.dot(side) / (unit * unit)))
+    }
+
+    /// Compares each pixel of the wall with the light that the sun should give it.
+    fn check_sun(&self, light: &[[u8; 4]], sun: &Sun, kind: Kind) {
+        /// How far from the camera shadows end.
+        const END: f32 = 3000.0;
+        let pixel = sun.parts(&self.view()).map(|part| (part.frustum.right - part.frustum.left) / part.size[0] as f32);
+        // Edges of shadows are soft there.
+        let softness = pixel[usize::from(self.unit > 8.0)] * 4.0 / self.unit;
+        let full = sun.color.powf(2.2) * sun.strength * sun.direction.dot(self.forward / self.unit) / 3.0;
+        let mut counts = [0; 2];
+        for ((at, place), &pixel) in self.places().zip(light) {
+            let in_shadow = self.in_shadow(kind, at, sun.direction);
+            if in_shadow.abs() < softness {
+                continue;
+            }
+            let end = (at.distance(self.camera.translation) / END).min(1.0).powi(16);
+            let part = if in_shadow > 0.0 { end } else { 1.0 };
+            let (ours, expected) = (from_small(pixel), full * part);
+            assert!(
+                (ours - expected).abs().max_element() < 0.01 + expected.max_element() / 32.0,
+                "{ours} and {expected} at {place:?} of {} with {kind:?}",
+                self.unit
+            );
+            counts[usize::from(in_shadow < 0.0)] += 1;
+        }
+        let throws = !matches!(kind, Kind::FromBehind | Kind::Without | Kind::Decal | Kind::Clear);
+        assert_eq!(counts[0] > 10, throws, "{counts:?} with {kind:?}");
+        assert!(counts[1] > 50, "{counts:?} with {kind:?}");
+    }
+
+    /// Compares each pixel of the wall with the light that a lamp should give it.
     fn check(&self, light: &[[u8; 4]], lamp: &Lamp, kind: Kind) {
-        let &Self { unit, forward, up, right, wall, middle, .. } = self;
+        let &Self { unit, forward, .. } = self;
         let throws = lamp.shadow.is_some_and(|shadow| shadow.near < 10.0 * unit);
         let is_round = !matches!(lamp.shape, LampShape::Cone { .. });
         let mut counts = [0; 2];
-        for (number, &pixel) in light.iter().enumerate() {
-            let [x, y] = [number % SIZE, number / SIZE]
-                .map(|place| (place as f32 + 0.5 - SIZE as f32 / 2.0) * 100.0 / SIZE as f32);
-            let at = wall + right * x - up * y;
+        for ((at, place), &pixel) in self.places().zip(light) {
             let (part, in_shape) = part(lamp, at);
-            // From the lamp to the wall, where the line goes through the plane of the squares.
             let line = at - lamp.position;
-            let crossing = lamp.position + line * (middle - lamp.position).dot(forward) / line.dot(forward) - middle;
-            let in_shadow = if throws {
-                inside(kind, [right, up].map(|side| crossing.dot(side) / (unit * unit)))
-            } else {
-                f32::MIN
-            };
+            let in_shadow = if throws { self.in_shadow(kind, at, line) } else { f32::MIN };
             // Nothing throws shadows where the two halves meet.
             let is_seam = is_round && (lamp.rotation.x_axis.dot(line)).abs() < 1.5 * unit;
             if in_shape.abs() < 0.05 * unit || in_shadow.abs() < 0.2 || is_seam {
@@ -170,7 +223,7 @@ impl Scene {
             let ours = from_small(pixel);
             assert!(
                 (ours - expected).abs().max_element() < 0.01 + expected / 32.0,
-                "{ours} and {expected} at {x}, {y} with {kind:?} and {lamp:?}"
+                "{ours} and {expected} at {place:?} with {kind:?} and {lamp:?}"
             );
             if part > 0.05 && in_shape > 0.0 {
                 counts[usize::from(is_lit)] += 1;
@@ -194,7 +247,7 @@ fn look(kind: Kind, plain: &Surface) -> Look {
 #[test]
 #[ignore = "needs the game's files, and llvmpipe"]
 fn lamps_throw_shadows() {
-    throw_shadows(&Scene::new(1.0), 70.0);
+    throw_shadows_of_lamps(&Scene::new(1.0), 70.0);
 }
 
 #[test]
@@ -203,23 +256,69 @@ fn far_lamps_use_smaller_images() {
     let scene = Scene::new(20.0);
     let (lamp, _) = scene.tests(40.0)[0];
     assert!((500..1500).contains(&lamp.shadow_size(scene.camera.translation)));
-    throw_shadows(&scene, 40.0);
+    throw_shadows_of_lamps(&scene, 40.0);
 }
 
-fn throw_shadows(scene: &Scene, radius: f32) {
-    let &Scene { unit, camera, forward, up, right, .. } = scene;
+fn throw_shadows_of_lamps(scene: &Scene, radius: f32) {
+    let tests = scene.tests(radius);
+    let lights = tests.iter().map(|&(lamp, kind)| {
+        // The images for its shadows must not change those of the next one.
+        let dark = Lamp { strength: 0.0, position: scene.middle - scene.forward, ..lamp };
+        (lights_of(NIGHT, vec![dark, lamp]), kind)
+    });
+    let images = throw_shadows(scene, lights);
+    for (light, (lamp, kind)) in images.iter().zip(tests) {
+        scene.check(light, &lamp, kind);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn the_sun_throws_shadows() {
+    let kinds = [
+        Kind::Solid,
+        Kind::WithHoles,
+        Kind::WithBones,
+        Kind::FromBehind,
+        Kind::FromBehindWithTwoSides,
+        Kind::Without,
+        Kind::Decal,
+        Kind::Clear,
+    ];
+    throw_shadows_of_sun(&Scene::new(7.0), &kinds);
+    // Where both images mix, in the second one, where shadows begin to end, and where there are none.
+    for unit in [8.5, 20.0, 28.0, 35.0] {
+        throw_shadows_of_sun(&Scene::new(unit), &[Kind::Solid]);
+    }
+    // Nearer to the sun than the camera for the image.
+    let mut scene = Scene::new(20.0);
+    scene.middle = scene.wall - scene.sun().direction * 18_000.0;
+    throw_shadows_of_sun(&scene, &[Kind::Solid]);
+}
+
+fn throw_shadows_of_sun(scene: &Scene, kinds: &[Kind]) {
+    let sun = scene.sun();
+    // A lamp after it needs the same images.
+    let dark = Lamp { strength: 0.0, ..scene.tests(70.0)[1].0 };
+    let images = throw_shadows(scene, kinds.iter().map(|&kind| (lights_of(sun, vec![dark]), kind)));
+    for (light, &kind) in images.iter().zip(kinds) {
+        scene.check_sun(light, &sun, kind);
+    }
+}
+
+/// Draws the scene with each of the lights and with things of this kind. Returns the light on the wall.
+fn throw_shadows(scene: &Scene, tests: impl Iterator<Item = (Lights, Kind)>) -> Vec<Vec<[u8; 4]>> {
+    let &Scene { forward, up, right, .. } = scene;
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
-    let night =
-        Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
-    let view = View::new(&camera, &Frustum { near: unit, far: 1000.0 * unit, ..FRUSTUM });
+    let view = scene.view();
     frame.set(&queue, &frame_of(view));
     let place = Transform { translation: scene.wall, ..Transform::IDENTITY };
-    let front = -forward / unit;
+    let front = -forward / scene.unit;
     let wall = Mesh::new(&device, &square(Vec3::ZERO, right * 60.0, up * 60.0, front));
     let plain = Surface::read(b"{}").unwrap();
     let wall = prepare(&device, &queue, &mut pass, &wall, &Look::new(Features::empty(), &plain), &place);
@@ -251,17 +350,15 @@ fn throw_shadows(scene: &Scene, radius: f32) {
         casters.collect::<Vec<_>>()
     };
 
-    for (lamp, kind) in scene.tests(radius) {
-        // The images for its shadows must not change those of the next one.
-        let dark = Lamp { strength: 0.0, position: scene.middle - forward, ..lamp };
+    let draw = |(lights, kind): (Lights, Kind)| {
         let casters = casters(kind, &mut light_pass.shadows);
-        let lights = Lights { sun: night, ambient: Ambient::default(), lamps: vec![dark, lamp], masks: Vec::new() };
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
         light_pass.draw(&mut commands, &targets, &lit, &view, &lights, &casters).unwrap();
         let [light] = pixels(&device, &queue, commands, [&lit.light]);
-        scene.check(&light, &lamp, kind);
-    }
+        light
+    };
+    tests.map(draw).collect()
 }

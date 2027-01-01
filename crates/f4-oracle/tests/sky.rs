@@ -120,8 +120,9 @@ prop_compose! {
 fn climate() -> impl Strategy<Value = Climate> {
     /// The end of the day, in 10 minutes.
     const MIDNIGHT: u8 = 24 * 6;
-    // The sun rises and sets in this order.
-    (0_u8..50, 1_u8..20, 1_u8..14, prop_oneof![Just(0), 0_u8..60]).prop_map(|(begin, rising, setting, left)| {
+    let any = (0_u8..50, 1_u8..20, 1_u8..14, prop_oneof![Just(0), 0_u8..60]);
+    // Without any time between two days, and others. The sun rises and sets in this order.
+    prop_oneof![9 => any, 1 => Just((8, 3, 5, 0))].prop_map(|(begin, rising, setting, left)| {
         let sunrise = [begin, begin + rising];
         let sunset = [MIDNIGHT - left - setting, MIDNIGHT - left];
         Climate { sunrise, sunset, ..Climate::default() }

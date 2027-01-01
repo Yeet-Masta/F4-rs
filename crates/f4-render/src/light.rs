@@ -1,23 +1,26 @@
 //! Computes how much light falls on what the geometry pass has drawn, and what one sees then.
 
+use f4_core::maths::Frustum;
 use f4_formats::shader::{Shader, ShaderGroup};
 use glam::{Mat4, Vec3};
 use wgpu::*;
 
 use crate::{
     FrameBuffer, View,
-    frame::linear,
+    frame::{linear, rows},
     geometry_pass::{Targets, depth_view, new_target, use_world_depths},
     resources::{Constants, Resources, group},
     screen_pass::{Area, ScreenPass, begin, resume},
     shader::{Error, Result},
-    shadow_pass::{Caster, ShadowPass},
+    shadow_pass::{self, Caster, ShadowPass},
 };
 pub(crate) use lamps::CONE_WIDTH;
 use lamps::LampPass;
 pub use lamps::{Lamp, LampFeatures, LampShape, lamp};
+pub use sun_shadows::SunPart;
 
 mod lamps;
+mod sun_shadows;
 
 /// A light that is so far away that it comes from the same direction everywhere.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,6 +37,8 @@ pub struct Sun {
     pub glare: f32,
     /// How fast its color gets weaker in fog away from it.
     pub fog_power: f32,
+    /// Whether things throw shadows.
+    pub has_shadows: bool,
 }
 
 /// Light that comes from all sides, with colors as screens show them.
@@ -65,7 +70,7 @@ impl Ambient {
     }
 }
 
-/// The constants of a shader for the sun without shadows. The image has this many pixels.
+/// The constants of a shader for the sun. The image has this many pixels.
 pub fn sun(shader: &Shader, size: [u32; 2], view: &View, sun: &Sun, ambient: &Ambient) -> Vec<f32> {
     const DIRECTION: usize = 1;
     const COLOR: usize = 2;
@@ -76,7 +81,34 @@ pub fn sun(shader: &Shader, size: [u32; 2], view: &View, sun: &Sun, ambient: &Am
     let color = linear(sun.color) * sun.strength * sun.image_strength;
     constants.set(COLOR, &color.extend(0.0).to_array());
     constants.set_matrix(AMBIENT, ambient.matrix() * view.view.transpose());
+    if sun.has_shadows {
+        set_shadows(&mut constants, view, &sun.parts(view));
+    }
     constants.values
+}
+
+/// What a shader for the sun knows about the images for its shadows.
+fn set_shadows(constants: &mut Constants<'_>, view: &View, parts: &[SunPart; 2]) {
+    const CHANGE: usize = 8;
+    const PLACES: usize = 9;
+    const PIXEL: usize = 10;
+    const SEEN: usize = 11;
+    const REACH: usize = 12;
+    const PIXEL_SIZE: f32 = 1.0 / shadow_pass::SIZE as f32;
+    let [near, far] = view.depths;
+    let depth = |distance: f32| (distance * far - far * near) / (far - near) / distance;
+    constants.set(CHANGE, &[depth(sun_shadows::FIRST_END), depth(sun_shadows::FIRST_END + sun_shadows::OVERLAP)]);
+    let places = parts.map(|part| {
+        let [x, y, z, _] = rows(part.lookup(view)).map(|row| row.to_array());
+        [x, y, z]
+    });
+    constants.set(PLACES, places.as_flattened().as_flattened());
+    constants.set(PIXEL, &[0.0, 0.0, PIXEL_SIZE, PIXEL_SIZE]);
+    let seen = parts.map(|SunPart { frustum: Frustum { left, right, top, bottom, near, far, .. }, .. }| {
+        [right - left, top - bottom, near, far]
+    });
+    constants.set(SEEN, seen.as_flattened());
+    constants.set(REACH, &[sun_shadows::DISTANCE.powi(2)]);
 }
 
 /// What all shaders for light know about the image.
@@ -132,13 +164,13 @@ fn find<'a>(shaders: &'a [Shader<'a>], number: u32) -> Result<&'a Shader<'a>> {
     found.ok_or_else(|| Error::Unsupported(format!("a package without the shader {number:#x}")))
 }
 
-/// Lights what the geometry pass has drawn: by the sun without shadows, by lamps, and from all sides.
+/// Lights what the geometry pass has drawn: by the sun, by lamps, and from all sides.
 pub struct LightPass<'a> {
     device: Device,
     frame: FrameBuffer,
-    sun_shader: &'a Shader<'a>,
+    /// The sun without shadows, and with them.
+    suns: [(&'a Shader<'a>, ScreenPass); 2],
     composite_shader: &'a Shader<'a>,
-    sun: ScreenPass,
     lamps: LampPass<'a>,
     /// Prepares what throws shadows.
     pub shadows: ShadowPass<'a>,
@@ -154,11 +186,18 @@ impl<'a> LightPass<'a> {
         const COMPOSITES: usize = 10;
         /// The whole screen, a light with a direction, and light from all sides with it.
         const SUN: u32 = 0x201 | 1 << 17;
+        /// The same with shadows, whose two images mix where they meet, and with their smoothest edges.
+        const SUN_WITH_SHADOWS: u32 = 0x202 | 1 << 17 | 1 << 24 | 1 << 21;
         /// The whole image at once, with reflections of what is around, without decals.
         const COMPOSITE: u32 = 0x8 | 0x20 | 0x40;
         let pixel = |group: usize| groups.get(group).map_or(&[][..], |group| &group.pixel);
-        let (sun_shader, composite_shader) = (find(pixel(LIGHTS), SUN)?, find(pixel(COMPOSITES), COMPOSITE)?);
-        let sun = ScreenPass::new(device, sun_shader, &[LIGHT_FORMAT; 2], Some(light_slot::DEPTH), Area::Things)?;
+        let sun = |number| {
+            let shader = find(pixel(LIGHTS), number)?;
+            let pass = ScreenPass::new(device, shader, &[LIGHT_FORMAT; 2], Some(light_slot::DEPTH), Area::Things)?;
+            Ok::<_, Error>((shader, pass))
+        };
+        let suns = [sun(SUN)?, sun(SUN_WITH_SHADOWS)?];
+        let composite_shader = find(pixel(COMPOSITES), COMPOSITE)?;
         let composite =
             ScreenPass::new(device, composite_shader, &[LIGHT_FORMAT], Some(composite_slot::DEPTH), Area::Screen)?;
         let point = device.create_sampler(&SamplerDescriptor::default());
@@ -180,10 +219,10 @@ impl<'a> LightPass<'a> {
         });
         let (lamps, shadows) = (LampPass::new(device, groups), ShadowPass::new(device, groups)?);
         let (device, frame) = (device.clone(), frame.clone());
-        Ok(Self { device, frame, sun_shader, composite_shader, sun, lamps, shadows, composite, point, no_reflections })
+        Ok(Self { device, frame, suns, composite_shader, lamps, shadows, composite, point, no_reflections })
     }
 
-    /// Draws the light and then the finished image. `casters` throw the shadows of lamps.
+    /// Draws the light and then the finished image. `casters` throw shadows.
     pub fn draw(
         &mut self,
         commands: &mut CommandEncoder,
@@ -199,6 +238,9 @@ impl<'a> LightPass<'a> {
         let [light, reflection, image] = [&lit.light, &lit.reflection, &lit.image].map(view_of);
         let depth = depth_view(&drawn.depth);
         let sampler = |_| &self.point;
+        if sun.has_shadows {
+            self.shadows.draw_sun(&self.device, commands, &sun.parts(view), casters);
+        }
 
         let textures = [
             (light_slot::COLOR, &color),
@@ -206,19 +248,23 @@ impl<'a> LightPass<'a> {
             (light_slot::MATERIAL, &material),
             (light_slot::DEPTH, &depth),
         ];
-        let constants = vec![(group::GEOMETRY, self::sun(self.sun_shader, size, view, sun, ambient))];
-        let resources = Resources { frame: &self.frame, constants, textures: &textures, sampler: &sampler };
+        let with_shadows = [&textures[..], &[(light_slot::SHADOW, &self.shadows.image)]].concat();
+        let (sun_shader, sun_pass) = &self.suns[usize::from(sun.has_shadows)];
+        let constants = vec![(group::GEOMETRY, self::sun(sun_shader, size, view, sun, ambient))];
+        let compare = self.lamps.compare.clone();
+        let sampler_of_light = |slot| if slot == light_slot::SHADOW { &compare } else { &self.point };
+        let of_sun = Resources { frame: &self.frame, constants, textures: &with_shadows, sampler: &sampler_of_light };
+        let resources = Resources { constants: Vec::new(), textures: &textures, sampler: &sampler, ..of_sun };
         let stencil = view_of(&drawn.depth);
         let mut pass = begin(commands, &[&light, &reflection], Some(&stencil));
         use_world_depths(&mut pass, drawn.depth.size());
-        self.sun.draw(&self.device, &mut pass, None, &resources)?;
+        sun_pass.draw(&self.device, &mut pass, None, &of_sun)?;
         for lamp in lamps.iter().filter(|lamp| lamp.shadow.is_none()) {
             self.lamps.draw(&self.device, &mut pass, &resources, (size, view), (lamp, masks))?;
         }
         drop(pass);
         // All lamps use the same images for their shadows, one after the other.
-        let textures = [&textures[..], &[(light_slot::SHADOW, &self.shadows.image)]].concat();
-        let resources = Resources { constants: Vec::new(), textures: &textures, ..resources };
+        let resources = Resources { constants: Vec::new(), textures: &with_shadows, ..resources };
         for lamp in lamps.iter().filter(|lamp| lamp.shadow.is_some() && lamp.is_near(view.position)) {
             self.shadows.draw(&self.device, commands, lamp, view.position, casters);
             let mut pass = resume(commands, &[&light, &reflection], &stencil);

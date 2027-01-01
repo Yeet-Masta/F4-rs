@@ -402,6 +402,17 @@ fn prepare<'a>(
     pass.prepare(mesh, &material, [place.into(); 2]).unwrap()
 }
 
+/// A sun without light.
+const NIGHT: Sun = Sun {
+    direction: Vec3::X,
+    color: Vec3::ZERO,
+    strength: 0.0,
+    image_strength: 0.0,
+    glare: 0.0,
+    fog_power: 1.0,
+    has_shadows: false,
+};
+
 /// The sun and lamps, without light from all sides and pictures.
 fn lights_of(sun: Sun, lamps: Vec<Lamp>) -> Lights {
     Lights { sun, ambient: Ambient::default(), lamps, masks: Vec::new() }
@@ -545,8 +556,6 @@ fn lamps_light_all_in_their_reach() {
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let look = Look { smoothness: 1.0, ..Look::new(Features::empty(), &Surface::read(b"{}").unwrap()) };
-    let night =
-        Sun { direction: Vec3::X, color: Vec3::ZERO, strength: 0.0, image_strength: 0.0, glare: 0.0, fog_power: 1.0 };
 
     // From all sides, as each side of the cube around a lamp is something else.
     for turn in [[0.1, -0.2, 0.5, 0.8], [0.7, 0.3, -0.2, 0.4], [-0.5, 0.6, 0.4, -0.3], [-0.2, -0.8, 0.3, 0.1]] {
@@ -565,7 +574,7 @@ fn lamps_light_all_in_their_reach() {
             let falloff = [0.0, 1.0, 2.0];
             let lamp =
                 Lamp { position, radius, color: Vec3::ONE, strength: 1.0, fade: 1.0, falloff, ..Lamp::default() };
-            let lights = lights_of(night, vec![lamp]);
+            let lights = lights_of(NIGHT, vec![lamp]);
             let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
             let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
             let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
@@ -650,6 +659,7 @@ fn light_falls_as_computed() {
             image_strength: 0.8,
             glare: 1.0,
             fog_power: 1.0,
+            has_shadows: false,
         };
         let lights = Lights { sun, ambient, lamps: vec![lamp, far_lamp], masks: Vec::new() };
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
@@ -770,14 +780,7 @@ fn effects_mix_with_what_is_behind() {
         (at(80.0, 40.0), &lit),
     ];
 
-    let sun = Sun {
-        direction: Vec3::X,
-        color: Vec3::new(0.7, 0.6, 0.5),
-        strength: 0.0,
-        image_strength: 1.0,
-        glare: 0.0,
-        fog_power: 1.0,
-    };
+    let sun = Sun { direction: Vec3::X, color: Vec3::new(0.7, 0.6, 0.5), strength: 0.0, image_strength: 1.0, ..NIGHT };
     // The wall has nothing of this light, as it only reaches the last strip.
     let place = at(80.0, 40.0).translation - Vec3::X * 5.0;
     let lamp = Lamp {
@@ -879,14 +882,7 @@ fn clear_surfaces_are_lit_and_mix() {
     let wall_mesh = Mesh::new(&device, &square(Vec3::ZERO, Vec3::Z * 30.0, Vec3::Y * 30.0, -Vec3::X));
     let wall = prepare(&device, &queue, &mut pass, &wall_mesh, &look, &at(100.0, 0.0));
 
-    let sun = Sun {
-        direction: Vec3::X,
-        color: Vec3::new(0.7, 0.6, 0.5),
-        strength: 0.6,
-        image_strength: 1.2,
-        glare: 0.0,
-        fog_power: 1.0,
-    };
+    let sun = Sun { direction: Vec3::X, color: Vec3::new(0.7, 0.6, 0.5), strength: 0.6, image_strength: 1.2, ..NIGHT };
     // Only the last strip is near a lamp, which only reaches its edge.
     let mut last = at(80.0, 33.0);
     let place = last.translation - Vec3::X * 5.0;
@@ -1110,8 +1106,7 @@ fn effects_change_the_color_of_their_wall() {
     ];
     let texel = [150, 220, 190, 200];
     let color = texture_with_holes(&device, &queue, [texel; 4], true);
-    let sun =
-        Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, glare: 0.0, fog_power: 1.0 };
+    let sun = Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, ..NIGHT };
     let lights = lights_of(sun, Vec::new());
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     // The order in which they are given does not matter.
@@ -1198,8 +1193,7 @@ fn every_mesh_has_its_shaders() {
     let (tiling, two_sided) = (Tiling { u: true, v: true }, false);
     let pose = Pose { place: &Transform::IDENTITY, bones: &[Transform::IDENTITY] };
     let view = view_from(&Transform::IDENTITY);
-    let sun =
-        Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, glare: 0.0, fog_power: 1.0 };
+    let sun = Sun { direction: Vec3::X, color: Vec3::ONE, strength: 1.0, image_strength: 1.0, ..NIGHT };
     let lights = lights_of(sun, Vec::new());
     let [mut failed, mut clear, mut shadows] = [0; 3];
     for (&(pass, layout), shape) in &used {

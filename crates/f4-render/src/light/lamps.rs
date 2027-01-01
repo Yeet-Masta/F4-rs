@@ -250,7 +250,7 @@ pub(super) struct LampPass<'a> {
     /// For pictures in front of lamps.
     smooth: Sampler,
     /// For shadows: how much of what is around a place is farther away than something.
-    compare: Sampler,
+    pub compare: Sampler,
 }
 
 impl<'a> LampPass<'a> {

@@ -6,22 +6,13 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at noon with its land, into a picture with the game's shaders and materials, with effects and fog, lit by lamps with their shadows, and with the brightness and colors that the records ask for. No window, no sky and no shadows of the sun yet |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at noon with its land, into a picture with the game's shaders and materials, with effects and fog, lit by the sun and lamps with their shadows, and with the brightness and colors that the records ask for. No window and no sky yet |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), water (76 rooms), a window, the sky, and the sun's shadows.
-
-Begun with the sun's shadows: only read so far, nothing is written. What the original does:
-
-- Shader `0x1220202` for pixels (group 9): `0x202` a sun with shadows, `0x20000` light from all sides, `0x1000000` a mix where two images meet, `0x200000` the smoothing (`uiShadowFilter` 3). Now `LightPass` uses `0x20201`. It wants the images as
-  layers of one depth texture, at place 5, with a sampler that compares.
-- Two images with 2,048 pixels on each side (`iDirShadowSplits`). The first ends 800 from the camera, the last at `fDirShadowDistance` (3,000) or where the camera sees no farther. They share 100 (`fBlendSplitDirShadow`).
-- `BSShadowDirectionalLight::UpdateCamerasI` (0x1428cacc0) places their cameras 15,000 before the camera against the light, from 150 to 150 behind the farthest corner of the part that is seen, and rounds places and edges to whole pixels.
-- `BSDFLightShader::SetupGeometry` (0x1428c0780) sets the constants: 7 limits, 8 where images meet, 9 three rows for each image, 10 only the size of a pixel (with `0x1000000`, no bias), 12 the square of the distance.
-- Still to read: which things throw these shadows (`AccumulateFromLists`, 0x1428ca7d0), the bias while drawing them, and whether land does (its flag for it is off).
+**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), water (76 rooms), a window, and the sky.
 
 Left of the geometry pass: looks that only a mesh has and no material file, distant land, grass, combined meshes and copies, and cube maps.
 
@@ -213,8 +204,12 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Land: the triangles, corners and sorts of ground of a cell agree byte for byte with the game's `CreateGeometry` and `InitSDM` for 300 random lands and for all 43,784 in the owner's files. Its look agrees with what `SetLandscapeTextureSet`
   makes of random sorts of ground, and its numbers for shaders with `SetupGeometry`. On `llvmpipe`, four stripes with up to four sorts of ground have the computed mix of colors, directions and shine.
 - Light outside: the direction and color of the sun, how visible its glare is, the light from all sides and all numbers of the fog agree with the game's `Sun::Update`, `UpdateColors` and `UpdateFog` for 5,000 random weathers, climates and hours. Of 18 planted errors in both, one was missed at first: the random
-  climates had too few sunsets close to midnight.
+  climates had too few sunsets close to midnight. Another, rarer case was wrong until a later run met it: if day and twilight last 24 hours, the sun has no direction before sunrise.
   Five places outside were looked at: Sanctuary, Lake Quannapowitt, Finch Farm, Bunker Hill and Lynn Woods.
+- Shadows of the sun: where the two images are, which pixels of them are used, and what the shader knows about them agree with the game's `UpdateCamerasI`, `ComputeProjection` and `SetupGeometry` for 2,000 random cameras and suns. In less than 1 of
+  100 images, all is one pixel next to it, as the last digits decide how places are rounded. On `llvmpipe`, each pixel of a wall is dark where the line to the sun goes through one of 24 squares, and else has the computed light: in the first image, where both mix, in the second one, where shadows
+  end, and for squares so far up that they are behind the image's camera. At first, shadows moved with the camera, as places in the images were taken for going from -1 to 1. Of 17 planted errors, two were missed at first: no square was far enough up, and too few random cameras had
+  small pixels. Sanctuary was looked at from three heights, and three other places.
 
 ## Not tested
 
@@ -230,12 +225,12 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared, as were which shape, picture and features a lamp gets from its record. Things that a later plugin moves to
   another cell show up in both, things that depend on one in another cell are taken for being there. Combined meshes are not used; their parts are drawn one by one.
 - Outside: no picture was compared with the game itself. Which cells around one are there (two in each direction), which weather there is at first, that things of the whole world are there if they stand in these cells, that a world can take its land and climate
-  from another, and that hidden quarters are left out was read, not compared. The look of the picture at dawn and dusk is that of the nearer time, where the game mixes two. A change of the weather, wind, rain, clouds, the sky itself, distant land, trees and buildings far away, grass, water and
-  shadows of the sun are not there. What is around things is black, so shiny things are darker than they should be.
+  from another, and that hidden quarters are left out was read, not compared. The look of the picture at dawn and dusk is that of the nearer time, where the game mixes two. A change of the weather, wind, rain, clouds, the sky itself, distant land, trees and buildings far away, grass, and water
+  are not there. What is around things is black, so shiny things are darker than they should be.
 - Finished pictures: in which order the passes run and how they read images was read, not compared. The eye is always used to the light, as nothing moves yet. What makes the picture fade, blur or change for a while (`IMAD`), smooth edges, dark corners (ambient occlusion) and blur of
   what is far away are not there. Rooms where one sees the sky take their look from the weather in the game, here from their own record.
 - Where the camera of `f4 view` stands follows the game's markers, but not its doors.
-- Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Clear surfaces and effects take each lamp for a ball without a picture. What `NO_RIM` changes is not tested. For shadows of lamps, how the size of their images and the distance where they end follow from the lamp's place, their depth's bias and what throws them were read, not compared; they do not move with plants in the wind, and lamps do not fade in with their models. Shadows of the sun, lights that come from all
+- Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Clear surfaces and effects take each lamp for a ball without a picture. What `NO_RIM` changes is not tested. For shadows of lamps, how the size of their images and the distance where they end follow from the lamp's place, their depth's bias and what throws them were read, not compared; they do not move with plants in the wind, and lamps do not fade in with their models. For shadows of the sun, what throws them, their depth's bias, and in which rooms and worlds they are was read, not compared. Those of things above or below what the camera sees are found in another way than in the game, which could leave out others. The game also moves them only a few times while the sun goes on, and draws the player and others near the camera sharper; neither is there yet. Lights that come from all
   sides on their own (`bAmbientLight`), light for characters, reflections of the surroundings, decals, wet surfaces and light in tiles are not there yet.
 - What older answers had (`DATA`, `TRDT`): the port does not read it. The owner has none.
 - The kind of face in an answer (`TRDA`): the original does not turn its number into one of the load order, so it finds the label only in the first plugin. The port keeps that. All real ones are from there.

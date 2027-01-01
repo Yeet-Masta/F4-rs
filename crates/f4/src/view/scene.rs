@@ -88,7 +88,8 @@ impl<'a> Scene<'a> {
             things.extend(cell::things(game.plugins(), persistent.id)?.into_iter().filter(is_near));
         }
         let image_space = sky.image_space(&game.forms).context("the game has no usual look for pictures")?;
-        Ok(Self { things, lands, sun: sky.sun(), ambient: sky.ambient(), fog: sky.fog(), image_space, start })
+        let sun = Sun { has_shadows: world.data.flags & World::HAS_NO_SKY == 0, ..sky.sun() };
+        Ok(Self { things, lands, sun, ambient: sky.ambient(), fog: sky.fog(), image_space, start })
     }
 }
 

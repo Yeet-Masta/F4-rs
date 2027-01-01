@@ -190,6 +190,10 @@ impl Cell {
     pub const IS_ROOM: u16 = 1;
     /// It has water. All squares of land do.
     pub const HAS_WATER: u16 = 2;
+    /// A room where one sees the sky.
+    pub const SHOWS_SKY: u16 = 1 << 8;
+    /// In such a room, the sun throws shadows.
+    pub const HAS_SUN_SHADOWS: u16 = 1 << 11;
     /// Bit in the flags of the record of the one cell in each world whose objects are always there.
     pub const IS_PERSISTENT: u32 = 0x400;
     /// Bits that records do not say: one is only for games that are saved, and the other stays as it was.

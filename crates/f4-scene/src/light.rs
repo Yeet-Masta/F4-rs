@@ -139,6 +139,7 @@ impl<'a> RoomSource<'a> {
 
 /// The light that is everywhere in a room, or nothing if the cell is not a room.
 pub fn room(cell: &Cell, forms: &Forms) -> Option<(Sun, Ambient)> {
+    const SUN_WITH_SHADOWS: u16 = Cell::SHOWS_SKY | Cell::HAS_SUN_SHADOWS;
     let source = RoomSource::new(cell, forms)?;
     let ambient = source.template(inherited::AMBIENT).map_or(&source.own.ambient, |template| &template.ambient);
     let sun = Sun {
@@ -148,6 +149,7 @@ pub fn room(cell: &Cell, forms: &Forms) -> Option<(Sun, Ambient)> {
         image_strength: 1.0,
         glare: 0.0,
         fog_power: FOG_POWER,
+        has_shadows: cell.flags & SUN_WITH_SHADOWS == SUN_WITH_SHADOWS,
     };
     Some((sun, Ambient { sides: ambient.colors.map(|sides| sides.map(color)) }))
 }

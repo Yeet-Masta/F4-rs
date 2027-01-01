@@ -114,13 +114,15 @@ impl<'a> Sky<'a> {
 
     /// The light of the sun, or of the moon at night.
     pub fn sun(&self) -> Sun {
+        let direction = self.direction();
         Sun {
-            direction: self.direction(),
+            direction,
             color: self.color(SkyColor::Sunlight),
             strength: 1.0,
             image_strength: 1.0,
             glare: self.visible_sun(),
             fog_power: FOG_POWER,
+            has_shadows: direction != Vec3::ZERO,
         }
     }
 
@@ -146,7 +148,7 @@ impl<'a> Sky<'a> {
         }
     }
 
-    /// Where the light of the sun goes.
+    /// Where the light of the sun goes. As in the original, this is 0 before sunrise if day and twilight last 24 hours.
     fn direction(&self) -> Vec3 {
         /// How far in the east and in the north the sun is at most.
         const EXTREME: [f32; 2] = [400.0, 25.0];
@@ -164,7 +166,7 @@ impl<'a> Sky<'a> {
         };
         let [east, north] = EXTREME;
         let to_sun = Vec3::new(place * east, north, east - (place * east).abs()).normalize();
-        -to_sun.with_z(to_sun.z.max(LEAST_HEIGHT.to_radians())).normalize()
+        -to_sun.with_z(to_sun.z.max(LEAST_HEIGHT.to_radians())).normalize_or_zero()
     }
 
     /// The light from all sides.

@@ -108,7 +108,7 @@ prop_compose! {
             Lamp { position, radius: radius * 100.0, color, strength, fade, falloff: [1.0; 3], ..Lamp::default() }
         });
         Lights {
-            sun: Sun { direction: direction.normalize_or(Vec3::X), color, strength, image_strength, glare: 0.0, fog_power: 1.0 },
+            sun: Sun { direction: direction.normalize_or(Vec3::X), color, strength, image_strength, glare: 0.0, fog_power: 1.0, has_shadows: false },
             ambient: Ambient { sides: [[Vec3::ZERO; 2]; 3] },
             lamps: lamps.collect(),
             masks: Vec::new(),
