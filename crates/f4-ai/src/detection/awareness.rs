@@ -18,6 +18,13 @@ settings! {
     }
 }
 
+impl Memory {
+    /// Seconds for which somebody who was made to notice a target does so, if nothing else was said.
+    pub fn forced(&self) -> f32 {
+        self.forced
+    }
+}
+
 /// What drew the observer's attention.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Cause {
@@ -132,8 +139,8 @@ impl Awareness {
 
     /// Makes the observer know where the target is: they get high levels that no look replaces for some seconds.
     ///
-    /// `torso` is where the middle of the target's body is. With `in_sight` the target also counts as seen.
-    pub fn force(&mut self, target: Vec3, torso: Vec3, in_sight: bool, seconds: f32, clock: Clock) {
+    /// `head` is where the head of the target is. With `in_sight` the target also counts as seen.
+    pub fn force(&mut self, target: Vec3, head: Vec3, in_sight: bool, seconds: f32, clock: Clock) {
         const LEVEL: i16 = 100;
 
         let look = Look {
@@ -141,9 +148,9 @@ impl Awareness {
             cause: Cause::Target,
             in_sight: self.in_sight || in_sight,
             unobstructed: self.unobstructed || in_sight,
-            visible_part: Some(BodyPart::Torso),
+            visible_part: Some(BodyPart::Head),
             target,
-            visible_place: torso,
+            visible_place: head,
             noticed_place: target,
         };
         self.learn(&look, clock);

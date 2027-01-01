@@ -417,9 +417,9 @@ impl<L: Copy + PartialEq> Detection<L> {
     }
 
     /// Makes the observer know where the target is for some seconds, whatever they see. See [`Awareness::force`].
-    pub fn force(&mut self, key: KnowledgeKey, target: Vec3, torso: Vec3, in_sight: bool, seconds: f32, clock: Clock) {
+    pub fn force(&mut self, key: KnowledgeKey, target: Vec3, head: Vec3, in_sight: bool, seconds: f32, clock: Clock) {
         if let Some(knowledge) = self.knowledge.get_mut(key) {
-            knowledge.awareness.get_or_insert_default().force(target, torso, in_sight, seconds, clock);
+            knowledge.awareness.get_or_insert_default().force(target, head, in_sight, seconds, clock);
             self.report(key);
         }
     }
