@@ -308,7 +308,8 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 1. Havok: is porting what the game uses, behind a `Physics` trait, fine? Needed before M6.2. M6.1 will list what the owner's files use, which shows the size.
 2. Bethesda.net: last and off by default, or drop it?
 3. Will this repository become public? It is private now. The decompilation's CC0 licence covers its contributors' work only.
-4. When an object points straight up or down, the original can turn it to a wrong heading while it converts a rotation to angles. The port does it right. Is that fine, or do you want the bug kept?
+4. Answered on 31 December 2026: the right angles for objects that point straight up or down stay. See `CHANGES.md`.
+5. May the influence of light in two materials be 1.5, as their files say, instead of 0.49? See `CHANGES.md`.
 
 ## Open questions about the C++
 

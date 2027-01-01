@@ -88,7 +88,7 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Exact where the game approximates:** its `atan2` (off by up to 0.00002), reciprocal square roots (0.5 %; for quaternions up to 1.2 %) and tables of sines (512 steps) become the ordinary functions. The
   exception is `rotation::blend`, the game's fast `slerp`: every animation uses it and it differs from the exact one by up to 1°, so it is ported as it is.
 - **Not the original's bug:** when the middle angle is exactly a quarter turn, the game's `ToEulerAngles…` give the angles of another rotation, except for `Xzy`. `to_angles` gives the right ones. No
-  data depends on it as far as known; question 4 in PROGRESS.md asks the owner.
+  data depends on it as far as known; the owner agreed (`CHANGES.md`).
 - Reading and writing vectors and matrices in files comes with the formats (M2). A matrix in a mesh file is stored row after row: `Mat3::from_cols_array(…).transpose()`.
 
 - **Archives:** only `.ba2` is read. Version 1 is what the original takes; the owner's folder also has one of version 8, which is the same for textures. The original hashes letters outside ASCII with
@@ -205,6 +205,11 @@ A reader pointed out that the C++ is not portable and that calls into the execut
 - **M6 and M8 are split into steps.** The first of each brings the engine into `f4-oracle` and ports nothing.
 - **Audio is no longer planned with XAudio2**, and Bink's DLL no longer as the way to videos: neither fits a Linux program without Proton.
 - The code of the trial is in `private/tools/engines`: `trial.rs` and a patch for `imports.rs`. It is a sketch, not to be taken over as it is.
+
+## Differences from the original, 31 December 2026
+
+The owner does not want an exact copy: fixes and a faster program are welcome. HANDOFF.md, section 3, has the rules, and `CHANGES.md` lists the differences; older ones that are only in this file move there when somebody touches them. Porting still comes first, so that the
+comparison with the game goes on catching mistakes.
 
 ## Corrections to HANDOFF.md
 
