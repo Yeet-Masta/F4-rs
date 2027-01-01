@@ -17,7 +17,7 @@ pub trait Person {
     fn reconsider_combat(&mut self);
 
     /// Whether they are in a fight that they take part in.
-    fn is_fighting(&self) -> bool;
+    fn is_fighting(&mut self) -> bool;
 
     /// Whether they have a weapon in their hands.
     fn has_weapon_drawn(&self) -> bool;
