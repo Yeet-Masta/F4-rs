@@ -281,7 +281,6 @@ mod stand_ins {
     }
 
     /// Takes a path without a drive apart. The name has to have an extension.
-    #[expect(clippy::too_many_arguments, reason = "the function of Microsoft has them")]
     pub unsafe extern "win64" fn split_path(
         path: *const u8,
         _drive: *mut u8,

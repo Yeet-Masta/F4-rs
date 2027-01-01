@@ -203,13 +203,13 @@ fn run_script(game: &Game, name: &str, value: &Value) -> Vec<String> {
     unsafe {
         match value {
             Value::Bool(value) => {
-                game.function::<Set<bool>>(0x1_4145_1f60)(&raw const machine, 0, 0, &raw const name, *value)
+                game.function::<Set<bool>>(0x1_4145_1f60)(&raw const machine, 0, 0, &raw const name, *value);
             }
             Value::Float(value) => {
-                game.function::<Set<f32>>(0x1_4145_20a0)(&raw const machine, 0, 0, &raw const name, *value)
+                game.function::<Set<f32>>(0x1_4145_20a0)(&raw const machine, 0, 0, &raw const name, *value);
             }
             Value::Integer(value) => {
-                game.function::<Set<i32>>(0x1_4145_21e0)(&raw const machine, 0, 0, &raw const name, *value)
+                game.function::<Set<i32>>(0x1_4145_21e0)(&raw const machine, 0, 0, &raw const name, *value);
             }
             Value::Text(value) => {
                 let value = fixed_text(value);
