@@ -238,6 +238,7 @@ impl<'a> People<'a> {
         // The original forgets these, and only has the first two again if the traits are from a template.
         (new.bounds, new.sound_tags) = (None, None);
         new.data.activate_text = None;
+        take_sounds(&mut new.data, &person.data);
         self.take_parts(&mut new, Some(chosen));
         new
     }
@@ -408,19 +409,23 @@ fn take_traits(new: &mut Person, old: &Person, id: FormId) {
 fn take_sounds(new: &mut Person, old: &Person) {
     new.sounds.clone_from(&old.sounds);
     new.sounds_of = old.sounds_of;
-    take_flags(new, old, PersonStats::HAS_OWN_SOUNDS);
+    // Some people have the flag without sounds. Then it does not come with them.
+    new.stats.flags &= !PersonStats::HAS_OWN_SOUNDS;
+    if new.sounds.is_some() {
+        new.stats.flags |= PersonStats::HAS_OWN_SOUNDS;
+    }
 }
 
 /// The attacks that a person has from a template, which may be those of its race.
 fn attacks(person: &Person, template: Option<&Form<Person>>) -> Attacks {
-    let mut attacks = template.map(|template| template.data.attacks.clone()).unwrap_or_default();
-    if let Some(template) = template
-        && attacks == Attacks::default()
-        && template.data.race != person.race
-    {
-        attacks.default_race = template.data.race;
+    let Some(template) = template.map(|template| &template.data) else { return Attacks::default() };
+    let mut attacks = template.attacks.clone();
+    if attacks == Attacks::default() {
+        attacks.default_race = template.race;
     }
-    attacks
+    // Those of the own race are there anyway.
+    let are_own = attacks.attacks.is_empty() && attacks.default_race == person.race;
+    if are_own { Attacks::default() } else { attacks }
 }
 
 #[cfg(test)]

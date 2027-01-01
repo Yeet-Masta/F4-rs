@@ -108,6 +108,8 @@ fn is_template(link: Link<Any>) -> bool {
 /// Compares a person who has all from the templates.
 fn same_complete_person(ours: &Form<Person>, theirs: &GameForm, game_forms: &GameForms) {
     let mut ours = ours.clone();
+    // The game notes here who is complete, which is undone below for the time of the comparison.
+    ours.data.stats.from_templates &= !PersonStats::IS_COMPLETE;
     let templates = &mut ours.data.templates;
     // The original forgets links to what does not exist.
     for link in [&mut templates.base, &mut templates.legendary].into_iter().chain(templates.parts.iter_mut().flatten())

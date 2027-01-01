@@ -37,7 +37,7 @@ pub struct Numbered {
     pub data: Vec<u8>,
 }
 
-/// The last record of each form that the owner's plugins have, and some made-up leveled lists.
+/// The last record of each form that the owner's plugins have, and some made-up leveled lists and people.
 ///
 /// All forms have new numbers, as if they were in the first plugin. The game takes all numbers as such.
 pub fn records() -> &'static [Numbered] {
@@ -56,6 +56,7 @@ pub fn records() -> &'static [Numbered] {
         }
         all.resolve();
         all.make_up_lists();
+        all.make_up_people();
         all.records
     });
     &RECORDS
@@ -177,6 +178,52 @@ impl All {
         }
     }
 
+    /// Adds people who take other parts from other templates than the owner's do, some of which are missing.
+    fn make_up_people(&mut self) {
+        const COUNT: usize = 600;
+        /// Not the flag of own sounds, which needs them.
+        const FLAGS: u32 = !(1 << 8);
+
+        let mut random = Random::new(2);
+        let all_of = |tag: Tag| self.records.iter().filter(move |record| record.tag == tag);
+        let originals: Vec<_> = all_of(Person::TAG).map(|record| (record.version, record.data.clone())).collect();
+        let lists: Vec<_> = all_of(LeveledCharacter::TAG).map(|record| record.id).collect();
+        // Only earlier ones are templates, so that none is its own.
+        let mut people: Vec<_> = all_of(Person::TAG).map(|record| record.id).collect();
+        for _ in 0..COUNT {
+            let (version, data) = &originals[random.below(originals.len() as u32) as usize];
+            let flags = random.number() & FLAGS;
+            let from_templates = random.number() as u16;
+            let data = change(data, b"ACBS", |stats| {
+                let old = u32::from_le_bytes(stats[..4].try_into().unwrap()) & !FLAGS;
+                stats[..4].copy_from_slice(&(flags | old).to_le_bytes());
+                stats[14..16].copy_from_slice(&from_templates.to_le_bytes());
+            });
+            let weapons = random.below(5) as u8;
+            let data = change(&data, b"DNAM", |stats| stats[6] = weapons);
+            let mut template = || match random.below(5) {
+                0 => 0,
+                1 => lists[random.below(lists.len() as u32) as usize],
+                // Often one of those that are made up.
+                2 => people[people.len() - 1 - random.below(200) as usize],
+                3 => people[random.below(people.len() as u32) as usize],
+                _ => MISSING,
+            };
+            let (base, parts) = (template(), [(); 13].map(|()| template()));
+            let data = [
+                data,
+                number_field(b"TPLT", &[base]),
+                number_field(b"TPTA", &parts),
+                number_field(b"GNAM", &[random.below(9)]),
+                number_field(b"NAM8", &[random.below(5)]),
+            ];
+            let id = BUILT_IN + 1 + self.records.len() as u32;
+            people.push(id);
+            let data = data.concat();
+            self.records.push(Numbered { tag: Person::TAG, id, flags: 0, version: *version, data });
+        }
+    }
+
     /// Adds leveled lists with all that the original can do, also what the owner's lists do not have.
     fn make_up_lists(&mut self) {
         const COUNT: usize = 600;
@@ -221,6 +268,8 @@ impl All {
                     0 | 1 if place > 0 => first + random.below(place),
                     2 => any(&mut random, &weapons),
                     3 => any(&mut random, &people),
+                    // So few that some are there twice.
+                    4 => any(&mut random, &weapons[..3]),
                     _ => any(&mut random, &one_of_each),
                 };
                 let level = random.below(5) * random.below(12);
@@ -237,6 +286,18 @@ impl All {
             self.records.push(Numbered { tag, id: first + place, flags: 0, version: 131, data });
         }
     }
+}
+
+/// Changes a part of a field that has this tag.
+fn change(data: &[u8], tag: &[u8; 4], change: impl Fn(&mut [u8])) -> Vec<u8> {
+    let changed = Fields::new(data).map(Result::unwrap).flat_map(|part| {
+        let mut value = part.data.to_vec();
+        if part.tag == Tag(*tag) {
+            change(&mut value);
+        }
+        field(part.tag, &value)
+    });
+    changed.collect()
 }
 
 /// The addresses of forms in the game, by their numbers in [`records`].
