@@ -1,7 +1,10 @@
 //! Bodies and joints in the collision of the owner's meshes, against those that the game makes of it.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use f4_core::{maths::Transform, random::Random};
-use f4_oracle::game::game;
+use f4_formats::nif::{Block, Nif};
+use f4_oracle::{data, game::game};
 use f4_physics::{
     Body, METER, Motion, System,
     body::{Joint, Limit},
@@ -14,6 +17,27 @@ use super::{
     original::{Collision, World},
     shapes::each_collision,
 };
+
+/// Mods and add-ons can have more.
+#[test]
+#[ignore = "needs the game's files"]
+fn the_collision_of_every_mesh_can_be_read() {
+    const IN_THE_BASE_GAME: usize = 179_892;
+    let count = AtomicUsize::new(0);
+    data::check_archived(".nif", |_, contents| {
+        // Some are of newer versions, which the game does not read either.
+        let Ok(mesh) = Nif::read(&contents) else { return Ok(()) };
+        for block in &mesh.blocks {
+            if let Block::BhkPhysicsSystem(found) | Block::BhkRagdollSystem(found) = block {
+                collision::system(&found.data).map_err(|error| error.to_string())?;
+                count.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        Ok(())
+    });
+    let count = count.into_inner();
+    assert!(count >= IN_THE_BASE_GAME, "only {count} were read");
+}
 
 /// Where a body of a system is in the world, in meters.
 fn place_of(body: &Body, system: &Transform) -> Transform {
@@ -36,12 +60,12 @@ fn bodies_are_where_and_as_heavy_as_in_the_game() {
     assert!((game.havok().scale() * METER - 1.0).abs() < 1e-6, "the game has other meters");
     let mut random = Random::new(1);
     let [mut fixed, mut moved, mut dynamic] = [0; 3];
-    each_collision(31, 0, |path, data| {
+    each_collision(31, 0, |path, contents| {
         let place =
             Transform { rotation: any_rotation(&mut random), translation: any_vector(&mut random) * 50.0, scale: 1.0 };
-        let system = collision::system(data).unwrap();
+        let system = collision::system(contents).unwrap();
         let mut world = World::new(&game);
-        world.add(Collision::load(&game, data), &place);
+        world.add(Collision::load(&game, contents), &place);
         for (index, body) in system.bodies.iter().enumerate() {
             let (ours, theirs) = (place_of(body, &place), world.place(index));
             assert!(ours.translation.abs_diff_eq(theirs.translation, 1e-3), "{path}: {ours:?} and {theirs:?}");
@@ -103,8 +127,8 @@ fn gap(system: &System, joint: &Joint) -> f32 {
 #[ignore = "needs the game's files"]
 fn joints_hold_what_they_are_made_for() {
     let [mut joints, mut together, mut swapped_together, mut angles, mut within] = [0; 5];
-    each_collision(4, 0, |_, data| {
-        let system = collision::system(data).unwrap();
+    each_collision(4, 0, |_, contents| {
+        let system = collision::system(contents).unwrap();
         let held = system.joints.iter().filter(|joint| joint.length.is_none() && joint.bodies.1.is_some());
         for joint in held {
             joints += 1;

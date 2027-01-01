@@ -171,6 +171,7 @@ mod tests {
         assert!(!layers.collide(limb(part::HEAD), limb(part::BODY)));
         // Links of a chain collide with all but their neighbors.
         let link = |part| Filter { is_linked: true, ..limb(part) };
+        assert!(layers.collide(link(1), link(1)));
         assert!(
             layers.collide(link(1), link(3)) && !layers.collide(link(1), link(2)) && !layers.collide(link(2), link(1))
         );

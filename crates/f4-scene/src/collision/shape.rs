@@ -89,7 +89,7 @@ impl<'a> Surfaces<'a> {
     }
 }
 
-/// The surface of a shape that has only one.
+/// The surface of a shape that has only one. There is room for 64 bits, and a hash has 32.
 fn surface(shape: Fields) -> Result<Surface> {
     Ok(Surface { number: shape.number("userData")? as u32, filter: None })
 }
@@ -203,6 +203,10 @@ fn parts<'a>(shape: Fields<'a>, surfaces: &mut Surfaces<'a>) -> Result<Vec<Part>
         }
         let place = Transform { scale: size.x, ..instance.place("transform")? };
         let inner = instance.link("shape")?;
+        if inner.0.is_a("hknpCompoundShape") {
+            // No file has this, and a broken one could go on without an end.
+            return Err(invalid(&inner.0, "a compound in another one"));
+        }
         let (shape, own) = if let Some(known) = known.get(&inner.0.place()) {
             Clone::clone(known)
         } else {

@@ -312,9 +312,12 @@ fn each_mesh<'a>(game: &'a Game, every: usize, seed: u32, mut ask: impl FnMut(&B
     let mut random = Random::new(seed);
     game.havok();
     original::set_layers(game, &layers());
+    let mut count = 0;
     each_collision(every, seed as usize, |path, data| {
+        count += 1;
         ask(&Both::new(game, path, data, &mut random), &mut random);
     });
+    println!("{count} meshes with collision were asked");
 }
 
 /// Calls `each` for the collision data of a sample of the meshes of the base game.

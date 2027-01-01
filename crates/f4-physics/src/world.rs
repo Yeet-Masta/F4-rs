@@ -31,6 +31,12 @@ pub struct World {
     tree: Tree<BodyKey>,
 }
 
+/// Many threads ask at once.
+const _: () = {
+    const fn is_shared<T: Send + Sync>() {}
+    is_shared::<World>();
+};
+
 /// A body at its place.
 #[derive(Debug)]
 struct Placed {

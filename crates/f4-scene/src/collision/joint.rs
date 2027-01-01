@@ -27,7 +27,13 @@ pub fn read(joint: Fields, bodies: usize) -> Result<Joint> {
     };
     let (first, second) = (body("bodyA")?, body("bodyB")?);
     let first = first.ok_or_else(|| invalid(&joint.0, "it holds no body"))?;
-    Ok(Joint { bodies: (first, second), ..kind(joint.link("constraintData")?)? })
+    let data = joint.link("constraintData")?;
+    let (data, strength) = if data.0.class_name() == "hknpBreakableConstraintData" {
+        (data.link("constraintData")?, Some(data.real("threshold")? * METER))
+    } else {
+        (data, None)
+    };
+    Ok(Joint { bodies: (first, second), strength, ..kind(data)? })
 }
 
 /// A joint that holds everything.
@@ -46,15 +52,10 @@ fn fixed(frames: [Pose; 2]) -> Joint {
     }
 }
 
-/// Reads all about a joint but for its bodies.
+/// Reads all about a joint but for its bodies and whether it breaks.
 fn kind(data: Fields) -> Result<Joint> {
-    let class = data.0.class_name();
-    if class == "hknpBreakableConstraintData" {
-        let inner = kind(data.link("constraintData")?)?;
-        return Ok(Joint { strength: Some(data.real("threshold")? * METER), ..inner });
-    }
     let atoms = data.link("atoms")?;
-    Ok(match class {
+    Ok(match data.0.class_name() {
         "hkpFixedConstraintData" => fixed(frames(atoms)?),
         "hkpBallAndSocketConstraintData" => Joint { turn: [Limit::Free; 3], ..fixed(pivots(atoms)?) },
         "hkpHingeConstraintData" => {
