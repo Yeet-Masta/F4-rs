@@ -167,4 +167,18 @@ mod tests {
         assert!(memory.reserve(&mut pages, 1).is_none());
         assert_eq!((memory.used, pages.count(), pages.free), (153_536, 1, 0));
     }
+
+    #[test]
+    fn what_has_no_limit_can_take_more_than_there_is() {
+        let mut memory = Memory::new(&Limits::default());
+        let mut pages = Pages::default();
+        memory.is_unlimited = true;
+        memory.reserve(&mut pages, 10_000).unwrap();
+        assert_eq!((memory.used, memory.is_out), (160_064, true));
+        // With the limit again, there is less than nothing left. The original takes that for a lot, so that functions
+        // still get some pages.
+        memory.is_unlimited = false;
+        memory.reserve(&mut pages, 28).unwrap();
+        assert_eq!((pages.sizes.as_slice(), memory.is_out), (&[160_064, 512][..], true));
+    }
 }

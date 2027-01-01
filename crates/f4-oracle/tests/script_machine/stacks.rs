@@ -29,6 +29,8 @@ fn worker() -> Class {
         ("int Hello(string who, int number)", "int n, int r", HELLO),
         ("int Own(string who, int number)", "int r, int n", OWN),
         ("int Hold(string who, int number)", "int i, int r, bool b", HOLD),
+        ("int Fetch(string who, int number)", "int[] found, int r", FETCH),
+        ("int[] Make(int number)", "int[] made", "ArrayCreate made 3\nArraySet made 2 number\nReturn made"),
         ("int Fail(string who, int number)", "int r", FAIL),
         ("int DeepWait(string who, int number)", "int r, int n, bool b", DEEP_WAIT),
         ("int Poke(string who, int number)", "int r", "CallMethod Touch other r who number\nReturn r"),
@@ -111,6 +113,13 @@ const HOLD: &str = r#"
     JumpIf b -3
     Return i
 "#;
+/// Gets an array that nobody else has, also if it has to wait for its own object meanwhile.
+const FETCH: &str = r#"
+    CallMethod Make other found number
+    ArrayGet r found 2
+    CallStatic Game Tell r who r
+    Return r
+"#;
 /// Calls what does not work, in between of what does.
 const FAIL: &str = r#"
     CallMethod Hello self r who number
@@ -185,8 +194,8 @@ fn stacks_take_turns() {
     }
     assert_eq!(ended.iter().map(|(number, _)| *number).collect::<Vec<_>>(), [2, 1, 0]);
     // 20 numbers need more than 100 steps, so everybody has told of one before the first tells of another. Giving each
-    // of them something took the first three numbers of stacks.
-    assert_eq!(events[..4], ["3: Tell ann 20", "4: Tell ben 20", "5: Tell cat 20", "3: Tell ann 40"]);
+    // of them something took the first four numbers of stacks.
+    assert_eq!(events[..4], ["4: Tell ann 20", "5: Tell ben 20", "6: Tell cat 20", "4: Tell ann 40"]);
 }
 
 /// Everything at once, many times: functions begin and waits end at any time, and the time that there is often ends in the
@@ -195,9 +204,9 @@ fn stacks_take_turns() {
 #[ignore = "needs the game's executable"]
 fn any_frames_do_the_same() {
     const ROUNDS: u32 = 300;
-    const FUNCTIONS: [&str; 15] = [
+    const FUNCTIONS: [&str; 16] = [
         "Count", "Ask", "Wait", "WaitNow", "Refuse", "Visit", "Visit", "Hello", "Own", "Late", "Endless", "Poke",
-        "Fail", "Fail", "Hold",
+        "Fail", "Fail", "Hold", "Fetch",
     ];
     /// The parts of these are no whole milliseconds, as the two machines round them differently.
     const BUDGETS: [f32; 5] = [0.0, 0.5, 3.0, 11.0, 41.0];
@@ -380,7 +389,7 @@ fn crowds_hurry() {
     for count in [90, 180, 400] {
         for budget in [3.0, 41.0] {
             let (mut both, workers) = workers(&mut game, 2);
-            both.start(1000, "Worker", Some(workers[1]), "Hold", &arguments(0, 300));
+            both.start(1000, "Worker", Some(workers[1]), "Hold", &arguments(0, 3000));
             for number in 0..count {
                 both.start(number, "Worker", Some(workers[0]), "Poke", &arguments(1, number as i32));
             }
@@ -559,11 +568,12 @@ fn waits_that_nobody_has() {
     let (mut both, workers) = workers(&mut game, 1);
     both.start(0, "Worker", Some(workers[0]), "Wait", &arguments(0, 1));
     // It is there, but does not wait.
-    both.end_wait(1, Argument::Integer(1));
+    let stack = 2;
+    both.end_wait(stack, Argument::Integer(1));
     both.frame(PLENTY, PLENTY);
     both.frame(PLENTY, PLENTY);
-    assert_eq!(waiting(), [1]);
-    both.end_wait(1, Argument::Integer(1));
+    assert_eq!(waiting(), [stack]);
+    both.end_wait(stack, Argument::Integer(1));
     both.end_wait(7, Argument::None);
 }
 
