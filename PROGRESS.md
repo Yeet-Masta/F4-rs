@@ -14,6 +14,24 @@
 
 **M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms).
 
+How they are born and move is done (`f4_scene::particles`, see "Done"). Nothing draws them yet. What is left, in this order:
+
+1. **Draw them** in `f4 view` and `f4 walk`.
+   - Corners: `PackDynamicParticleData` 0x141d24ad0. Four for each particle, the farthest particle first (0x141bd3270), and triangles 0, 1, 2 and 0, 2, 3 (0x141d18450), at most 1,024 particles at once. A corner has its place relative to the middle of the bound, the number of the frame, a color, and the
+     part of its life that is over. Particles fade with the distance: `ComputeParticleDistanceFadeSettings` 0x141bb7110.
+   - Shaders: `BSEffectShader` with the bits 1 << 7 for particles and 1 << 3 if there are frames and a texture (0x1427cb800). The rectangles of the frames are in constant buffer 11, where bones are otherwise. They always belong to the pass that is sorted by distance. The corners of the texture
+     are (0, 1), (1, 1), (1, 0) and (0, 0).
+   - Code to extend: `crates/f4-render/src/effect_pass/`, `mesh.rs` (`Mesh::from_corners`) and `layer.rs`, `crates/f4/src/view/`, and the test `crates/f4-oracle/tests/layers/effects.rs`.
+   - `System::new` takes one system of a mesh, `update` lets time go on, `particles` and `bound` give what to draw. For a single picture, let some seconds pass first in steps of about 1/30 s. The wind comes from the sky, and is 0 inside.
+2. **Fix three mistakes of the original**, each in a commit of its own with a test and a row in `CHANGES.md`. They are ported as they are:
+   - How many particles are born mixes the factor for the distance of now and of the last time (`Counter::count`). So an emitter stops for a while if one walks away, and makes too many if one comes nearer.
+   - In `PackDynamicParticleData`, the axes of one particle stay for the next, so that one that flies straight at the camera makes later ones disappear.
+   - Particles fly into a round collider and bounce off its far side (`Shape::hit`). Two meshes of the test have one.
+3. Not ported yet: particles that take over the speed of their mesh (`BSPSysInheritVelocityModifier`, 0x141c5cbb0; needs things that move), and a first angle that depends on the camera (flag 2 of `aspect_flags`, in 0x141c786b0; the lightning of radiation storms has it).
+   Of the 374 systems in the meshes that are placed, 242 wait for an animation to turn them on (`NiBlend*Interpolator`), which comes with M6.
+
+Notes on the functions of the original, the list of meshes with particles and the script that runs the test are in `private/tools/particles`.
+
 Left of the geometry pass: looks that only a mesh has and no material file, distant land, grass, combined meshes and copies, and cube maps.
 
 Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
@@ -223,6 +241,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   and with two and one that does not shine on water; what waves bend comes from the computed place, but not from things in front of the water. All 14 planted errors were found. Sanctuary's river and two rooms were looked at.
 - Land: the game gives the first normal of a quarter a length of 1 once for each of its points, which can move its last digit. The port did so once, which a run with made-up land noticed by chance. It now does the same, and a test has such normals.
 - The brightness of the sun: until now it was without the factor that the record for the look of the whole image has (`IMGS`), in rooms and outside.
+- Particles (`f4_scene::particles`): how they are born, age, move, turn, change their color, size and frame, are pulled, slowed down, blown away and bounce off things. The game itself loads each mesh of the owner's files that has particles (`f4_oracle::scenes`) and runs it beside the port for 7 seconds with the same
+  random numbers, once without wind near the camera and once with wind far away. In all 361 systems that could be compared, both have the same number of particles at each of 220 times, and at least nine of ten are in the same place with the same look; the others bounce or swirl, which makes the last digits grow.
+  That showed two wrong guesses: wind changes the speed and not the place, and at most 15 particles are born at once. All 9 planted errors were found.
 
 ## Not tested
 
@@ -232,6 +253,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Decals: in which order they are drawn, how much closer they are brought and what they do not write was read, not compared. The game's own decals from shots and blood are something else and not there.
 - Surfaces that one can see through: that they are sorted together with effects, their blending and their samplers were read, not compared. Their shine is only tested as numbers for shaders. Shadows on them, hair, plants that move with the wind and screens are not
   drawn in this pass. Of the game's functions, `GetRenderPasses_Forward`, `SetupMaterial` and `SetupGeometry` stay `todo` in the ledger, as parts of them are missing.
+- Particles: 196 meshes were not compared, as the test does not know how to let the game load their root or one of the steps. Nor were systems whose name is there twice, or that do what is not ported. Nothing draws particles yet.
 - Effects: particles, effects that cover a body, screens of devices, effects with soft edges on the surface of something else, and those that bend what is behind them are not there yet. In which order they are drawn, how they are mixed (`GetAlphaBlendMode`) and which textures and samplers they get was
   read, not compared. The fog's distances do not depend on how far one can see, as they do in the game where there is no distant land.
 - Bones: nothing moves yet, so only the pose of the file is drawn, and nothing gets bones from a skeleton in another file as people do. Which texture stands in for which was read, not compared.

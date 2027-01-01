@@ -1306,7 +1306,7 @@ address,status,rust_path,note
 0x141cbba50,todo,,
 0x141cbbad0,dropped,,nothing in the executable refers to it
 0x141cbbb10,todo,,
-0x141cbbba0,todo,,
+0x141cbbba0,ported,f4_scene::particles::change::Change::apply,
 0x141cbbc30,todo,,
 0x141cbbc40,dropped,,nothing in the executable refers to it
 0x141cbbc50,todo,,
@@ -2841,7 +2841,7 @@ address,status,rust_path,note
 0x141cfddb0,todo,,
 0x141cfde40,todo,,
 0x141cfdef0,todo,,
-0x141cfdfa0,todo,,
+0x141cfdfa0,ported,f4_scene::particles::change::Change::apply,
 0x141cfe0d0,todo,,
 0x141cfe100,todo,,
 0x141cfe120,todo,,
@@ -2856,7 +2856,7 @@ address,status,rust_path,note
 0x141cfe420,todo,,
 0x141cfe4e0,dropped,,nothing in the executable refers to it
 0x141cfe540,dropped,,nothing in the executable refers to it
-0x141cfe5b0,todo,,
+0x141cfe5b0,ported,f4_scene::particles::change::Change::apply,
 0x141cfe650,todo,,
 0x141cfe680,todo,,
 0x141cfe6d0,dropped,,nothing in the executable refers to it
@@ -3038,7 +3038,7 @@ address,status,rust_path,note
 0x141d08ef0,todo,,
 0x141d094b0,todo,,
 0x141d094f0,todo,,
-0x141d09570,todo,,
+0x141d09570,ported,f4_scene::particles::change::Change::apply,
 0x141d09600,todo,,
 0x141d096d0,todo,,
 0x141d09750,todo,,

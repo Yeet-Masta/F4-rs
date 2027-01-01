@@ -57,7 +57,7 @@ impl Place {
 /// All that one can see of a mesh, without what only editors show.
 pub fn parts(mesh: &Nif) -> Vec<Part<'_>> {
     let mut parts = Vec::new();
-    let nodes = places(mesh);
+    let nodes = places(mesh, &Transform::IDENTITY);
     visit(mesh, &mut |block, place| {
         parts.extend(block.shape().map(|shape| Part {
             shape,
@@ -68,15 +68,16 @@ pub fn parts(mesh: &Nif) -> Vec<Part<'_>> {
     parts
 }
 
-/// The places of all blocks that are placed, even of those that are hidden.
-fn places(mesh: &Nif) -> Vec<Option<Transform>> {
+/// The places of all blocks that are placed, even of those that are hidden, if the mesh is at this one.
+pub(crate) fn places(mesh: &Nif, place: &Transform) -> Vec<Option<Transform>> {
     let mut places = vec![None; mesh.blocks.len()];
-    let mut left: Vec<_> = mesh.roots.iter().map(|&root| (root, Transform::IDENTITY)).collect();
+    let mut left: Vec<_> = mesh.roots.iter().map(|&root| (root, *place)).collect();
     while let Some((link, parent)) = left.pop() {
-        let (Some(number), Some(node)) = (link.0, mesh.get(link).and_then(Block::node)) else { continue };
-        let place = parent * node.placed.transform;
+        let (Some(number), Some(block)) = (link.0, mesh.get(link)) else { continue };
+        let Some(placed) = block.placed() else { continue };
+        let place = parent * placed.transform;
         if places[number].replace(place).is_none() {
-            left.extend(node.children.iter().map(|&child| (child, place)));
+            left.extend(block.node().iter().flat_map(|node| &node.children).map(|&child| (child, place)));
         }
     }
     places

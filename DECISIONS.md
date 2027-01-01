@@ -200,6 +200,9 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **What does not turn to the camera is prepared once** (`Canvas::prepare`): the game keeps the camera in a buffer that all shaders share, so nothing else of a thing depends on it.
 - **Each thing with bones is drawn even if the camera does not see it**, because bones can move its corners anywhere. The game keeps a sphere for each bone; that comes with animations.
 - **Water outside is one square for each cell** (`f4_scene::water::SQUARE`), as in the original, and is left out if all land of the cell is higher.
+- **Particles are a list of their own, without nodes** (`f4_scene::particles`): a system is built from its mesh and a place, and keeps where its emitters and forces are. Once things move, it must be told where they are now.
+- **Left out of the particles on purpose**: the factor that lowers how many there are if there are very many in the whole world (`fGlobalEmissionScaleS`), starting anew when time goes back, particles that are born from others that die (no file has them), and that the original looks at only some particles at a time for their bound.
+- **The game loads whole meshes for tests** (`f4_oracle::scenes`): blocks that are not wanted are marked as ones that it may skip. It needs a stand-in for what gives triangles to the graphics card, and fails if a wanted class has no loader, although its message names another one.
 
 ## Plan for M6 and M8, 31 December 2026
 

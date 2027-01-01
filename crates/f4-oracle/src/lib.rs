@@ -20,6 +20,7 @@ pub mod game;
 mod imports;
 pub mod numbers;
 pub mod records;
+pub mod scenes;
 pub mod settings;
 pub mod shading;
 pub mod stand_ins;

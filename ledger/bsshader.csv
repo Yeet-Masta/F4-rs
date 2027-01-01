@@ -4348,7 +4348,7 @@ address,status,rust_path,note
 0x1428c6ef0,todo,,
 0x1428c6fb0,todo,,
 0x1428c7080,dropped,,nothing in the executable refers to it
-0x1428c7180,todo,,
+0x1428c7180,ported,f4_scene::particles::change::Change::apply,
 0x1428c7460,todo,,
 0x1428c74d0,dropped,,nothing in the executable refers to it
 0x1428c7520,todo,,
@@ -4366,7 +4366,7 @@ address,status,rust_path,note
 0x1428c7dd0,todo,,
 0x1428c7e40,todo,,
 0x1428c7f00,dropped,,nothing in the executable refers to it
-0x1428c7f90,todo,,
+0x1428c7f90,ported,f4_scene::particles::Cloud::turn,
 0x1428c8040,dropped,,nothing in the executable refers to it
 0x1428c8090,todo,,
 0x1428c80b0,todo,,

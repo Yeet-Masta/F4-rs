@@ -234,6 +234,69 @@ impl Block {
             _ => None,
         }
     }
+
+    /// What all controllers have, if it is one.
+    pub fn controller(&self) -> Option<&Controller> {
+        Some(match self {
+            Self::NiPSysUpdateCtlr(controller) => controller,
+            Self::NiControllerManager(manager) => &manager.controller,
+            Self::NiMultiTargetTransformController(targets) => &targets.controller,
+            Self::NiTransformController(controller)
+            | Self::NiVisController(controller)
+            | Self::NiLightDimmerController(controller)
+            | Self::NiLightRadiusController(controller)
+            | Self::BSFrustumFOVController(controller)
+            | Self::BSNiAlphaPropertyTestRefController(controller) => &controller.controller,
+            Self::NiLightColorController(light) => &light.controller.controller,
+            Self::BSEffectShaderPropertyFloatController(shader)
+            | Self::BSEffectShaderPropertyColorController(shader)
+            | Self::BSLightingShaderPropertyFloatController(shader)
+            | Self::BSLightingShaderPropertyColorController(shader)
+            | Self::BSLightingShaderPropertyUShortController(shader) => &shader.controller.controller,
+            Self::BSLagBoneController(lag) => &lag.controller,
+            Self::BSProceduralLightningController(lightning) => &lightning.controller,
+            Self::NiPSysEmitterCtlr(emitter) => &emitter.controller.controller.controller,
+            Self::BSPSysMultiTargetEmitterCtlr(emitter) => &emitter.controller.controller.controller.controller,
+            Self::NiPSysModifierActiveCtlr(modifier)
+            | Self::NiPSysEmitterSpeedCtlr(modifier)
+            | Self::NiPSysEmitterDeclinationCtlr(modifier)
+            | Self::NiPSysEmitterDeclinationVarCtlr(modifier)
+            | Self::NiPSysEmitterPlanarAngleCtlr(modifier)
+            | Self::NiPSysEmitterInitialRadiusCtlr(modifier)
+            | Self::NiPSysEmitterLifeSpanCtlr(modifier)
+            | Self::NiPSysGravityStrengthCtlr(modifier)
+            | Self::NiPSysInitialRotSpeedCtlr(modifier)
+            | Self::NiPSysInitialRotSpeedVarCtlr(modifier) => &modifier.controller.controller,
+            _ => return None,
+        })
+    }
+
+    /// What all modifiers of particles have, if it is one.
+    pub fn modifier(&self) -> Option<&Modifier> {
+        Some(match self {
+            Self::NiPSysBoxEmitter(emitter) => &emitter.emitter.modifier,
+            Self::NiPSysSphereEmitter(emitter) => &emitter.emitter.modifier,
+            Self::NiPSysCylinderEmitter(emitter) => &emitter.emitter.modifier,
+            Self::NiPSysMeshEmitter(emitter) => &emitter.emitter.modifier,
+            Self::NiPSysPositionModifier(modifier) => modifier,
+            Self::NiPSysAgeDeathModifier(age) => &age.modifier,
+            Self::NiPSysSpawnModifier(spawn) => &spawn.modifier,
+            Self::NiPSysBoundUpdateModifier(bound) => &bound.modifier,
+            Self::NiPSysDragModifier(drag) => &drag.modifier,
+            Self::NiPSysGravityModifier(gravity) => &gravity.modifier,
+            Self::NiPSysRotationModifier(rotation) => &rotation.modifier,
+            Self::NiPSysBombModifier(bomb) => &bomb.modifier,
+            Self::NiPSysColliderManager(collision) => &collision.modifier,
+            Self::BSPSysLODModifier(distance) => &distance.modifier,
+            Self::BSPSysSimpleColorModifier(color) => &color.modifier,
+            Self::BSPSysScaleModifier(scale) => &scale.modifier,
+            Self::BSPSysSubTexModifier(frame) => &frame.modifier,
+            Self::BSPSysInheritVelocityModifier(inherit) => &inherit.modifier,
+            Self::BSPSysRecycleBoundModifier(recycle) => &recycle.modifier,
+            Self::BSWindModifier(strength) | Self::BSParentVelocityModifier(strength) => &strength.modifier,
+            _ => return None,
+        })
+    }
 }
 
 impl<'a> Input<'a> {
