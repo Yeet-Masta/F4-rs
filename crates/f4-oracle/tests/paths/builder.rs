@@ -287,6 +287,7 @@ fn paths_are_the_same() {
             continue;
         }
         let mut both = Both::with_infos(game, maps.infos);
+        both.deleted = if random.below(4) == 0 { 10 } else { 0 };
         both.load_around(seed, 6);
         if both.places.is_empty() {
             continue;

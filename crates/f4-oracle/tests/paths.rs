@@ -187,6 +187,28 @@ fn set_up_map(game: &mut Game) {
     unsafe { *game.global::<usize>(MAP) = std::ptr::from_ref(*STAND_IN).expose_provenance() };
 }
 
+/// Marks some triangles as deleted, which is all that the editor does with them, in a mesh and in the record with it.
+fn delete_triangles(mesh: &mut NavMesh, data: &mut [u8], percent: u32, random: &mut Random) {
+    /// The size of a triangle in the file, and where that has its flags.
+    const SIZE: usize = 21;
+    const FLAGS: usize = 17;
+    const DELETED: u8 = 1 << 5;
+    let start = data.as_ptr().addr();
+    let mesh_data =
+        plugin::Fields::new(data).map(Result::unwrap).find(|field| field.tag == plugin::Tag(*b"NVNM")).unwrap().data;
+    // Before the triangles are the version, the place, both counts, and the corners.
+    let place = if mesh.place.is_some() { 12 } else { 4 };
+    let triangles = mesh_data.as_ptr().addr() - start + 4 + place + 4 + 12 * mesh.vertices.len() + 4;
+    for (number, triangle) in mesh.triangles.iter_mut().enumerate().skip(1) {
+        if random.below(100) < percent {
+            let flags = &mut data[triangles + number * SIZE + FLAGS];
+            assert_eq!(*flags, triangle.flags as u8);
+            *flags |= DELETED;
+            triangle.flags |= u32::from(DELETED);
+        }
+    }
+}
+
 /// Meshes that are loaded here and in the game.
 struct Both {
     game: MutexGuard<'static, Game>,
@@ -197,6 +219,8 @@ struct Both {
     /// The meshes, and where the game has each.
     places: Vec<(MeshKey, usize)>,
     by_place: HashMap<usize, MeshKey>,
+    /// How many percent of the triangles are deleted before meshes are loaded. The files have none that are.
+    deleted: u32,
 }
 
 impl Both {
@@ -214,7 +238,15 @@ impl Both {
     fn with(game: MutexGuard<'static, Game>, infos: Option<&'static BTreeMap<u32, usize>>) -> Self {
         let settings = game.settings(0);
         INFOS.lock().unwrap_or_else(PoisonError::into_inner).clear();
-        Self { game, infos, meshes: Meshes::default(), settings, places: Vec::new(), by_place: HashMap::new() }
+        Self {
+            game,
+            infos,
+            meshes: Meshes::default(),
+            settings,
+            places: Vec::new(),
+            by_place: HashMap::new(),
+            deleted: 0,
+        }
     }
 
     /// Loads a mesh and some of those to which it leads.
@@ -253,6 +285,11 @@ impl Both {
         for &door in &doors {
             triangles[door].traversal |= Surface::CLOSED_DOOR.bits();
         }
+        let mut data = record.data().unwrap().into_owned();
+        if self.deleted > 0 {
+            let mesh = Arc::get_mut(&mut mesh).unwrap();
+            delete_triangles(mesh, &mut data, self.deleted, &mut Random::new(number));
+        }
         let key = self.meshes.insert(Link::new(FormId(number)), mesh).unwrap();
         let mut list = Vec::new();
         for &triangle in &doors {
@@ -262,7 +299,7 @@ impl Both {
                 list.push([door(number), triangle]);
             }
         }
-        let GameForm { address } = self.game.load_form(Navigation::TAG, record.version, &record.data().unwrap());
+        let GameForm { address } = self.game.load_form(Navigation::TAG, record.version, &data);
         let place = address + MESH;
         // If there is no map, a description with the number and the mesh is enough.
         let new_info = || {
@@ -776,6 +813,23 @@ fn meshes_with_the_same_last_digits_are_mixed_up_in_the_same_way() {
     assert!(counts.routes_to_other_meshes > 100, "{counts:?}");
 }
 
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn deleted_triangles_are_used_in_the_same_way() {
+    let mut counts = Counts::default();
+    for seed in some_places(120) {
+        let mut random = Random::new(seed);
+        let mut both = Both::new(game());
+        both.deleted = 1 + random.below(20);
+        both.load_around(seed, 4);
+        if !both.places.is_empty() {
+            counts.compare(&both, 30, &mut random);
+        }
+    }
+    println!("{counts:?}");
+    assert!(counts.lines > 100 && counts.lines_without_way > 10, "{counts:?}");
+}
+
 /// A triangle and how far its room is.
 type Below = Option<(u16, f32)>;
 /// A triangle, and whether the position is on it.
@@ -840,6 +894,7 @@ fn triangles_below_are_the_same() {
     let (mut below, mut beside, mut nothing) = (0, 0, 0);
     for &seed in records().keys().step_by(40) {
         let mut both = Both::new(game());
+        both.deleted = if random.below(3) == 0 { 30 } else { 0 };
         both.load_around(seed, 1);
         let Some(&(key, place)) = both.places.first() else { continue };
         for _ in 0..60 {

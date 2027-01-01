@@ -144,6 +144,7 @@ fn people_are_on_the_same_meshes() {
         let mut game = game();
         let maps = Maps::new(&mut game);
         let mut both = Both::with_infos(game, maps.infos);
+        both.deleted = if random.below(4) == 0 { 30 } else { 0 };
         let Some(info) = maps.map.info(Link::new(FormId(seed))) else { continue };
         let (place, center) = (info.place.unwrap(), Vec3::from_array(info.position));
         let presence = [Presence::Away, Presence::Loaded, Presence::Attached][random.below(3) as usize];
