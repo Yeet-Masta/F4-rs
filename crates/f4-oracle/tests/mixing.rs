@@ -669,12 +669,12 @@ fn categories_have_the_same_volumes_and_speeds() {
                 // SAFETY: as above.
                 unsafe { set_fade(this, index, attenuation) };
                 if random.below(8) == 0 {
-                    categories.pause(link, scope, true, Duration::ZERO);
+                    categories.pause(link, scope, Duration::ZERO);
                     // SAFETY: as above.
                     unsafe { set_paused(this, true, scope == Scope::Alone) };
                 }
                 if random.below(8) == 0 {
-                    categories.mute(link, scope, true, Duration::ZERO);
+                    categories.mute(link, scope, Duration::ZERO);
                     // SAFETY: as above.
                     unsafe { set_muted(this, true, scope == Scope::Alone) };
                 }
@@ -878,6 +878,7 @@ unsafe extern "win64" fn x3d_audio(
 /// The game's own sound, with stand-ins for everything of Windows that it uses.
 struct GameSound {
     object: Box<[u64; 0x60]>,
+    #[expect(clippy::vec_box, reason = "the game has their addresses, so they must not move")]
     _parts: Vec<Box<[u64; 0x80]>>,
 }
 
@@ -885,9 +886,9 @@ impl GameSound {
     /// Lets the game construct a sound with one or two channels, and everything around it that it asks for its volume.
     fn new(game: &Game, mask: u32, speakers: usize, channels: usize) -> Self {
         type Construct = unsafe extern "win64" fn(*mut u64) -> *mut u64;
-        let mut parts: Vec<Box<[u64; 0x80]>> = Vec::new();
+        let mut parts = Vec::new();
         let mut part = || {
-            parts.push(Box::new([0; 0x80]));
+            parts.push(Box::new([0_u64; 0x80]));
             parts.last_mut().unwrap().as_mut_ptr()
         };
         let (manager, platform, listener, graph, source, voice, matrix, default) =
@@ -941,7 +942,7 @@ impl GameSound {
     fn call(&mut self, game: &Game, address: usize, argument: usize) {
         // SAFETY: the callers pass methods of sounds. One without an argument does not look at it.
         unsafe {
-            game.function::<unsafe extern "win64" fn(*mut u64, usize)>(address)(self.object.as_mut_ptr(), argument)
+            game.function::<unsafe extern "win64" fn(*mut u64, usize)>(address)(self.object.as_mut_ptr(), argument);
         };
     }
 }

@@ -159,6 +159,7 @@ mod tests {
     /// What `F3DAudioCalculate` of `FAudio` 24.02 gives, whose authors measured the library of Windows. It is the same
     /// for 200,000 other places as well, up to 0.000003.
     #[test]
+    #[expect(clippy::approx_constant, reason = "a measured volume is near a constant by chance")]
     fn more_loudspeakers_get_what_they_get_from_faudio() {
         let ahead = Vec3::new(300.0, 400.0, 50.0);
         let close = Vec3::new(-20.0, -10.0, 0.0);

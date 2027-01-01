@@ -29,6 +29,9 @@ pub enum Error {
     /// The sound decodes to something that is not a number.
     #[error("the sound has samples that are not numbers")]
     NotFinite,
+    /// No sound can be played with so few or so many samples in a second.
+    #[error("the sound has {0} samples in a second")]
+    Rate(u32),
     /// The system does not play sounds.
     #[error("no sound can be played")]
     Output(#[source] Box<dyn std::error::Error + Send + Sync>),

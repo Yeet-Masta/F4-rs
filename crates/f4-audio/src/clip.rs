@@ -1,6 +1,9 @@
 //! Sounds that are ready to be played.
 
-use std::{ops::Range, sync::Arc};
+use std::{
+    ops::{Range, RangeInclusive},
+    sync::Arc,
+};
 
 use f4_formats::sound::{Coding, Sound};
 
@@ -34,15 +37,19 @@ impl Clip {
     /// Packed sounds that are longer than this are decoded while they play, in seconds.
     ///
     /// This is about 4 MB of decoded stereo. The rest is music and a few long noises and lines.
-    const SHORT: u32 = 10;
+    const SHORT: u64 = 10;
 
-    /// Prepares a sound. A short one is decoded at once, and a long packed one while it plays.
+    /// How many samples in a second `XAudio2` takes.
+    const RATES: RangeInclusive<u32> = 1000..=200_000;
+
+    /// Prepares a sound. A short one is decoded at once, which can take a tenth of a second, and a long packed one while
+    /// it plays.
     ///
     /// # Errors
     ///
-    /// As for [`Samples::decode`]. Broken packets of a long sound are only found while it plays, and end it.
+    /// As for [`Samples::decode`] and [`Self::from_samples`]. Broken packets of a long sound are only found while it plays, and end it.
     pub fn new(sound: &Sound<'_>) -> Result<Arc<Self>> {
-        let is_long = stated_length(sound) > (Self::SHORT * sound.rate) as usize;
+        let is_long = stated_length(sound) as u64 > Self::SHORT * u64::from(sound.rate);
         if is_long && matches!(sound.coding, Coding::Packed(_)) { Self::packed(sound) } else { Self::decoded(sound) }
     }
 
@@ -57,8 +64,10 @@ impl Clip {
     ///
     /// # Errors
     ///
-    /// [`Error::Channels`] if there are more than two channels.
+    /// - [`Error::Channels`] if there are more than two channels.
+    /// - [`Error::Rate`] if there are less than 1,000 samples in a second or more than 200,000.
     pub fn from_samples(samples: Samples, marks: Vec<usize>) -> Result<Arc<Self>> {
+        check_rate(samples.rate())?;
         let channels = match samples.channels().len() {
             count @ 1..=2 => count,
             count => return Err(Error::Channels(count as u16)),
@@ -75,6 +84,7 @@ impl Clip {
 
     /// Keeps a sound packed.
     fn packed(sound: &Sound<'_>) -> Result<Arc<Self>> {
+        check_rate(sound.rate)?;
         let length = packed::length(sound)?;
         let &Sound { channels, rate, bytes_per_second, block, .. } = sound;
         let header = Sound {
@@ -143,6 +153,10 @@ impl Clip {
     }
 }
 
+fn check_rate(rate: u32) -> Result<()> {
+    if Clip::RATES.contains(&rate) { Ok(()) } else { Err(Error::Rate(rate)) }
+}
+
 /// A place in a [`Clip`] from which samples are read.
 #[derive(Debug)]
 pub(crate) struct Tape {
@@ -160,6 +174,7 @@ struct Stream {
     start: usize,
 }
 
+// The decoder cannot show what is in it.
 impl std::fmt::Debug for Stream {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Stream").field("start", &self.start).finish_non_exhaustive()
@@ -329,6 +344,23 @@ mod tests {
         assert!(tape.is_at_end());
         let mut once = Tape::new(counting(&[]), false);
         assert_eq!(read(&mut once, 99).len(), 10);
+    }
+
+    #[test]
+    fn a_rate_without_sense_is_an_error() {
+        for rate in [0, 999, 200_001, u32::MAX] {
+            let sound = Sound {
+                coding: Coding::Plain(16),
+                channels: 1,
+                rate,
+                bytes_per_second: 0,
+                block: 2,
+                repeat: None,
+                marks: Vec::new(),
+                data: &[0; 4],
+            };
+            assert!(matches!(Clip::new(&sound), Err(Error::Rate(found)) if found == rate));
+        }
     }
 
     #[test]

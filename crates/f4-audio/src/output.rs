@@ -54,16 +54,14 @@ mod system {
         stream: Option<PlaybackStream>,
     }
 
-    impl From<ClientError> for Error {
-        fn from(error: ClientError) -> Self {
-            Self::Output(Box::new(error))
-        }
+    fn refused(error: ClientError) -> Error {
+        Error::Output(Box::new(error))
     }
 
     impl System {
         pub fn open() -> Result<Self> {
-            let client = Client::from_env(c"Fallout 4")?;
-            let sink = block_on(client.sink_info_by_name(DEFAULT_SINK.to_owned()))?;
+            let client = Client::from_env(c"Fallout 4").map_err(refused)?;
+            let sink = block_on(client.sink_info_by_name(DEFAULT_SINK.to_owned())).map_err(refused)?;
             // The server puts stereo on loudspeakers that we do not know.
             let speakers = Speakers::with_count(sink.channel_map.num_channels().into()).unwrap_or_default();
             Ok(Self { client, speakers, stream: None })
@@ -104,7 +102,8 @@ mod system {
                 }
                 places.len() * SAMPLE_SIZE
             };
-            let stream = block_on(self.client.create_playback_stream(parameters, fill.as_playback_source()))?;
+            let stream =
+                block_on(self.client.create_playback_stream(parameters, fill.as_playback_source())).map_err(refused)?;
             self.stream = Some(stream);
             Ok(())
         }
@@ -143,10 +142,8 @@ mod system {
         stream: Option<Stream>,
     }
 
-    impl From<cpal::Error> for Error {
-        fn from(error: cpal::Error) -> Self {
-            Self::Output(Box::new(error))
-        }
+    fn refused(error: cpal::Error) -> Error {
+        Error::Output(Box::new(error))
     }
 
     impl System {
@@ -154,7 +151,7 @@ mod system {
             let device = cpal::default_host()
                 .default_output_device()
                 .ok_or_else(|| Error::Output("there is no device for sounds".into()))?;
-            let channels = device.default_output_config()?.channels();
+            let channels = device.default_output_config().map_err(refused)?.channels();
             Ok(Self { device, speakers: Speakers::with_count(channels.into()).unwrap_or_default(), stream: None })
         }
     }
@@ -171,14 +168,11 @@ mod system {
                 sample_rate: RATE,
                 buffer_size: BufferSize::Default,
             };
-            let stream = self.device.build_output_stream(
-                config,
-                move |samples: &mut [f32], _| source(samples),
-                // If the device is gone, nobody asks for samples any more.
-                |_| {},
-                None,
-            )?;
-            stream.play()?;
+            let fill = move |samples: &mut [f32], _: &_| source(samples);
+            // If the device is gone, nobody asks for samples any more.
+            let ignore = |_| {};
+            let stream = self.device.build_output_stream(config, fill, ignore, None).map_err(refused)?;
+            stream.play().map_err(refused)?;
             self.stream = Some(stream);
             Ok(())
         }

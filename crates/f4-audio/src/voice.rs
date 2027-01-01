@@ -145,6 +145,12 @@ impl Voice {
         for effect in &mut self.effects {
             effect.apply(&mut frames);
         }
+        // Numbers of a broken effect must not get into the echo, which would keep them for ever.
+        for sample in frames.as_flattened_mut() {
+            if !sample.is_finite() {
+                *sample = 0.0;
+            }
+        }
         let from = self.loudness.replace(to).unwrap_or(to);
 
         if from.echo > 0.0 || to.echo > 0.0 {

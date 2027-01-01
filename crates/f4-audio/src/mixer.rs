@@ -11,7 +11,7 @@ use crate::{
     category::Categories,
     clip::Clip,
     effect::Frame,
-    playing::{Playing, Start, Surrounding, Surroundings},
+    playing::{Moment, Playing, Start, Surroundings},
     reverb::Reverb,
     space::Listener,
     speakers::Speakers,
@@ -60,6 +60,12 @@ pub struct Mixer {
     errors: Vec<Error>,
 }
 
+const _: () = {
+    const fn is_send<T: Send>() {}
+    // The thread that asks for samples can own it.
+    is_send::<Mixer>();
+};
+
 impl Mixer {
     /// How many sounds can be heard at once if nobody changes [`Self::limit`].
     pub const USUAL_LIMIT: usize = 128;
@@ -89,7 +95,7 @@ impl Mixer {
 
     /// Begins a sound. It is heard with the next samples that are made.
     pub fn play(&mut self, clip: Arc<Clip>, start: Start) -> SoundKey {
-        let playing = Playing::new(clip, start, &self.surrounding());
+        let playing = Playing::new(clip, start, &self.moment());
         self.sounds.insert(playing)
     }
 
@@ -105,7 +111,7 @@ impl Mixer {
 
     /// How a sound is heard now. One that gives way to others is heard as if it did not.
     pub fn heard(&self, key: SoundKey) -> Option<Heard> {
-        self.sounds.get(key).map(|sound| sound.heard(&self.surrounding()))
+        self.sounds.get(key).map(|sound| sound.heard(&self.moment()))
     }
 
     /// How many sounds are not over yet.
@@ -157,8 +163,8 @@ impl Mixer {
         }
     }
 
-    fn surrounding(&self) -> Surrounding<'_> {
-        Surrounding {
+    fn moment(&self) -> Moment<'_> {
+        Moment {
             speakers: self.speakers,
             listener: &self.listener,
             categories: &self.categories,
@@ -206,7 +212,7 @@ impl Mixer {
     /// Adds the next samples of all sounds that are heard, and lets the others go on.
     fn add_sounds(&mut self, wet: &mut [Vec<Frame>; 2]) {
         let Self { sounds, block, errors, .. } = self;
-        let surrounding = Surrounding {
+        let moment = Moment {
             speakers: self.speakers,
             listener: &self.listener,
             categories: &self.categories,
@@ -215,8 +221,8 @@ impl Mixer {
 
         let mut audible = Vec::new();
         for (key, sound) in &mut *sounds {
-            if sound.advance(BLOCK_TIME, &surrounding) {
-                audible.push((key, sound.heard(&surrounding)));
+            if sound.advance(BLOCK_TIME, &moment) {
+                audible.push((key, sound.heard(&moment)));
             }
         }
         let mut order: Vec<_> = audible.iter().filter(|(_, heard)| !heard.loudness.is_silent()).collect();
@@ -460,7 +466,7 @@ mod tests {
         let mut mixer = Mixer::new(Speakers::Stereo, Categories::new([(category, &record)]));
         let key = mixer.play(steady(0.5, 100), Start { category: Some(category), ..REPEATING });
         assert!(is_close(after(&mut mixer, 1), [0.25; 2]));
-        mixer.categories.pause(category, Scope::WithParts, true, Duration::ZERO);
+        mixer.categories.pause(category, Scope::WithParts, Duration::ZERO);
         assert_eq!(after(&mut mixer, 2), [0.0; 2]);
         mixer.sound_mut(key).unwrap().set_category(None, Duration::ZERO);
         assert!(is_close(after(&mut mixer, 2), [0.5; 2]));
@@ -532,6 +538,40 @@ mod tests {
         // A tenth of the speed of sound.
         let step = mixer.heard(key).unwrap().step;
         assert!((step - 1.1).abs() < 1e-5, "{step}");
+    }
+
+    #[test]
+    fn numbers_without_sense_are_silent_and_do_no_harm() {
+        let output = SoundOutput {
+            flags: SoundOutput::DEPENDS_ON_DISTANCE | SoundOutput::HAS_DOPPLER,
+            reverb: 100,
+            distance: Some(DistanceCurve {
+                fade_in: [0.0; 2],
+                fade_out: [0.0, 1000.0],
+                fade_in_curve: [0; 4],
+                fade_out_curve: [75, 50, 25, 0],
+            }),
+            ..SoundOutput::default()
+        };
+        let mut broken = acoustics::EffectChain::default();
+        broken.effects = vec![acoustics::SoundEffect::Filter { frequency: f32::NAN, sharpness: 0.0, mode: 1 }];
+        let mut mixer = mixer();
+        mixer.set_echo(Surroundings::Around, &acoustics::Reverb::default(), Duration::ZERO);
+        for (effects, place, speed) in [
+            (None, Vec3::NAN, 1.0),
+            (None, Vec3::INFINITY, 1.0),
+            (Some(&broken), Vec3::X, 1.0),
+            (Some(&broken), Vec3::X, f32::NAN),
+        ] {
+            let route = Some(Arc::new(Route::new(&output, effects)));
+            mixer.play(steady(0.5, 100), Start { route, place: Some(Place::Point(place)), speed, ..REPEATING });
+        }
+        assert_eq!(after(&mut mixer, 20), [0.0; 2]);
+        mixer.play(steady(0.5, 100), REPEATING);
+        assert!(is_close(after(&mut mixer, 2), [0.5; 2]));
+        // Nor does a listener who looks nowhere.
+        mixer.listen_from(Vec3::ZERO, Vec3::NAN, Vec3::NAN);
+        assert!(after(&mut mixer, 2).iter().all(|sample| sample.is_finite()));
     }
 
     #[test]

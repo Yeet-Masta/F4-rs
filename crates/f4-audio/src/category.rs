@@ -6,7 +6,7 @@ use f4_forms::{Link, acoustics::SoundSnapshot, sound::SoundCategory};
 
 use crate::{
     fade::{AttenuationFade, between},
-    loudness::{MAX_ATTENUATION, SILENCE},
+    loudness::MAX_ATTENUATION,
 };
 
 /// How much quieter a category is that nobody is to hear, in hundredths of a decibel.
@@ -14,7 +14,7 @@ pub const MUTED: u16 = 4000;
 
 /// Why a category is quieter. Each reason has a fade of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Reason {
+enum Reason {
     /// Something wants it to be, such as a conversation.
     Quiet,
     /// It stands still, or is about to.
@@ -164,14 +164,24 @@ impl Categories {
         self.fade(category, scope, Reason::Quiet, attenuation, duration);
     }
 
-    /// Lets its sounds fade out and stand still, or go on and fade in.
-    pub fn pause(&mut self, category: Link<SoundCategory>, scope: Scope, is_paused: bool, duration: Duration) {
-        self.fade(category, scope, Reason::Paused, if is_paused { MUTED } else { 0 }, duration);
+    /// Lets its sounds fade out and then stand still.
+    pub fn pause(&mut self, category: Link<SoundCategory>, scope: Scope, duration: Duration) {
+        self.fade(category, scope, Reason::Paused, MUTED, duration);
     }
 
-    /// Lets its sounds fade out while they go on, or fade in again.
-    pub fn mute(&mut self, category: Link<SoundCategory>, scope: Scope, is_muted: bool, duration: Duration) {
-        self.fade(category, scope, Reason::Muted, if is_muted { MUTED } else { 0 }, duration);
+    /// Lets its sounds go on and fade in.
+    pub fn resume(&mut self, category: Link<SoundCategory>, scope: Scope, duration: Duration) {
+        self.fade(category, scope, Reason::Paused, 0, duration);
+    }
+
+    /// Lets its sounds fade out. They go on without being heard.
+    pub fn mute(&mut self, category: Link<SoundCategory>, scope: Scope, duration: Duration) {
+        self.fade(category, scope, Reason::Muted, MUTED, duration);
+    }
+
+    /// Lets its sounds fade in again.
+    pub fn unmute(&mut self, category: Link<SoundCategory>, scope: Scope, duration: Duration) {
+        self.fade(category, scope, Reason::Muted, 0, duration);
     }
 
     fn fade(
@@ -252,11 +262,6 @@ impl Categories {
                 }
             }
         }
-    }
-
-    /// Whether a sound of this category can be heard at all.
-    pub fn is_audible(&self, category: Link<SoundCategory>) -> bool {
-        self.volume(category) > SILENCE && self.attenuation(category) < MAX_ATTENUATION
     }
 }
 
@@ -353,13 +358,13 @@ mod tests {
     fn a_pause_begins_when_all_is_quiet_and_ends_at_once() {
         let [master, effects, steps] = links();
         let mut categories = categories();
-        categories.pause(effects, Scope::WithParts, true, ms(100));
+        categories.pause(effects, Scope::WithParts, ms(100));
         categories.advance(ms(50));
         assert_eq!((categories.attenuation(steps), categories.is_paused(steps)), (MUTED / 2, false));
         categories.advance(ms(50));
         assert_eq!((categories.attenuation(steps), categories.is_paused(steps)), (MUTED, true));
         assert!(!categories.is_paused(master));
-        categories.pause(effects, Scope::WithParts, false, ms(100));
+        categories.resume(effects, Scope::WithParts, ms(100));
         assert_eq!((categories.attenuation(steps), categories.is_paused(steps)), (MUTED, false));
         categories.advance(ms(100));
         assert_eq!(categories.attenuation(steps), 0);
@@ -369,10 +374,12 @@ mod tests {
     fn what_is_for_one_category_alone_leaves_its_parts() {
         let [master, effects, steps] = links();
         let mut categories = categories();
-        categories.mute(effects, Scope::Alone, true, ms(0));
+        categories.mute(effects, Scope::Alone, ms(0));
         assert_eq!([effects, steps].map(|category| categories.attenuation(category)), [MUTED, 0]);
         categories.fade_to(master, Scope::WithParts, 600, ms(0));
         assert_eq!([effects, steps].map(|category| categories.attenuation(category)), [MUTED, 600]);
+        categories.unmute(effects, Scope::Alone, ms(0));
+        assert_eq!([effects, steps].map(|category| categories.attenuation(category)), [600, 600]);
     }
 
     #[test]

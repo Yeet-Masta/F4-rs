@@ -18,7 +18,7 @@ use crate::{
     falloff::Falloff,
     loudness::{SILENCE, attenuation_of, total},
     space::{Listener, Place, brightness, directions, doppler},
-    speakers::Speakers,
+    speakers::{Matrix, Speakers},
     voice::{Heard, Loudness, Voice},
 };
 
@@ -155,8 +155,7 @@ pub struct Playing {
     /// How much quieter it is because it fades in or out.
     faded: u16,
     fade: Option<(AttenuationFade, Option<Then>)>,
-    /// The way from the category that it had before.
-    category_change: Option<(Option<Link<SoundCategory>>, Duration, Duration)>,
+    category_change: Option<CategoryChange>,
     /// How fast it is because of its category.
     category_speed: f32,
     velocity: Vec3,
@@ -164,20 +163,44 @@ pub struct Playing {
     resting: Duration,
 }
 
-/// What surrounds all sounds.
-pub(crate) struct Surrounding<'a> {
+/// The way from the category that a sound had before.
+#[derive(Clone, Copy, Debug)]
+struct CategoryChange {
+    before: Option<Link<SoundCategory>>,
+    duration: Duration,
+    elapsed: Duration,
+}
+
+/// What is the same for all sounds at one moment.
+pub(crate) struct Moment<'a> {
     pub speakers: Speakers,
     pub listener: &'a Listener,
     pub categories: &'a Categories,
     pub speed_of_sound: f32,
 }
 
+/// What the way from a sound to the listener does to it.
+struct Way {
+    direct: Matrix,
+    echo: f32,
+    brightness: f32,
+    attenuation: [u16; 2],
+    doppler: f32,
+}
+
+impl Default for Way {
+    /// Nothing is heard, and nothing else changes.
+    fn default() -> Self {
+        Self { direct: Matrix::default(), echo: 0.0, brightness: 1.0, attenuation: [0; 2], doppler: 1.0 }
+    }
+}
+
 impl Playing {
-    pub(crate) fn new(clip: Arc<Clip>, start: Start, surrounding: &Surrounding<'_>) -> Self {
+    pub(crate) fn new(clip: Arc<Clip>, start: Start, moment: &Moment<'_>) -> Self {
         let delay = match (&start.route, start.place) {
             (Some(route), Some(place)) if route.has(SoundOutput::IS_DELAYED) => {
-                let distance = place.heard_from(surrounding.listener).distance(surrounding.listener.position);
-                Duration::try_from_secs_f32(distance / surrounding.speed_of_sound).unwrap_or_default()
+                let distance = place.heard_from(moment.listener).distance(moment.listener.position);
+                Duration::try_from_secs_f32(distance / moment.speed_of_sound).unwrap_or_default()
             }
             _ => Duration::ZERO,
         };
@@ -198,7 +221,7 @@ impl Playing {
             start,
         };
         playing.prepare_effects();
-        playing.follow_category(surrounding.categories);
+        playing.follow_category(moment.categories);
         playing
     }
 
@@ -229,13 +252,15 @@ impl Playing {
 
     /// Ends it as its [`Repeat`] says. One that does not repeat any more, or has not begun, ends at once.
     pub fn finish(&mut self) {
-        match self.start.repeat {
-            Repeat::JumpToEnding | Repeat::PlayToEnding
-                if self.has_begun && !self.is_paused && self.voice.tape().repeats() =>
-            {
-                self.voice.stop_repeating(self.start.repeat == Repeat::JumpToEnding);
-            }
-            _ => self.stop(),
+        let at_once = match self.start.repeat {
+            Repeat::Never | Repeat::Plain => return self.stop(),
+            Repeat::JumpToEnding => true,
+            Repeat::PlayToEnding => false,
+        };
+        if self.has_begun && !self.is_paused && self.voice.tape().repeats() {
+            self.voice.stop_repeating(at_once);
+        } else {
+            self.stop();
         }
     }
 
@@ -322,7 +347,8 @@ impl Playing {
     /// Puts it into another category. Until the time is over, it is between the fades of both.
     pub fn set_category(&mut self, category: Option<Link<SoundCategory>>, duration: Duration) {
         if category != self.start.category {
-            self.category_change = Some((self.start.category, duration, Duration::ZERO));
+            let before = self.start.category;
+            self.category_change = Some(CategoryChange { before, duration, elapsed: Duration::ZERO });
             self.start.category = category;
         }
     }
@@ -334,9 +360,12 @@ impl Playing {
 
     /// Changes how it gets to the loudspeakers.
     pub fn set_route(&mut self, route: Option<Arc<Route>>) {
-        let effects = |route: &Option<Arc<Route>>| route.as_ref().map(|route| route.effects.clone());
-        let is_same = effects(&route) == effects(&self.start.route);
+        let is_same = match (&route, &self.start.route) {
+            (Some(new), Some(old)) => new.effects == old.effects,
+            (new, old) => new.is_none() && old.is_none(),
+        };
         self.start.route = route;
+        // The same effects go on, with the echoes that they have.
         if !is_same {
             self.prepare_effects();
         }
@@ -367,16 +396,16 @@ impl Playing {
     }
 
     /// Lets time go by. Gives whether it is heard during that time if it has not ended.
-    pub(crate) fn advance(&mut self, time: Duration, surrounding: &Surrounding<'_>) -> bool {
+    pub(crate) fn advance(&mut self, time: Duration, moment: &Moment<'_>) -> bool {
         self.resting += time;
-        if self.is_still(surrounding.categories) {
+        if self.is_still(moment.categories) {
             return !self.voice.is_silent();
         }
         if !self.delay.is_zero() {
             self.delay = self.delay.saturating_sub(time);
             return false;
         }
-        self.follow_category(surrounding.categories);
+        self.follow_category(moment.categories);
         self.has_begun = true;
         if let Some(fade) = &mut self.volume_fade {
             fade.advance(time);
@@ -395,9 +424,9 @@ impl Playing {
                 self.fade = None;
             }
         }
-        if let Some((_, duration, elapsed)) = &mut self.category_change {
-            *elapsed += time;
-            if elapsed >= duration {
+        if let Some(change) = &mut self.category_change {
+            change.elapsed += time;
+            if change.elapsed >= change.duration {
                 self.category_change = None;
             }
         }
@@ -419,56 +448,73 @@ impl Playing {
     }
 
     /// How it is heard now.
-    pub(crate) fn heard(&self, surrounding: &Surrounding<'_>) -> Heard {
-        let &Surrounding { speakers, listener, categories, speed_of_sound } = surrounding;
+    pub(crate) fn heard(&self, moment: &Moment<'_>) -> Heard {
         let clip = self.voice.tape().clip();
         let (channels, rate) = (clip.channels(), clip.rate());
-        let mut heard =
-            Heard { loudness: Loudness { direct: speakers.usual(channels), echo: 0.0 }, brightness: 1.0, step: 0.0 };
-        let mut doppler_factor = 1.0;
-        let mut attenuations = vec![self.start.attenuation, self.faded, self.category_attenuation(categories)];
+        let Way { direct, echo, brightness, attenuation, doppler } = match &self.start.route {
+            Some(route) => self.way(route, moment),
+            None => Way { direct: moment.speakers.usual(channels), ..Way::default() },
+        };
 
-        if let Some(route) = &self.start.route {
-            attenuations.push(route.output.attenuation);
-            heard.loudness.echo = f32::from(route.output.reverb) * 0.01;
-            if !route.has_direction() {
-                heard.loudness.direct = speakers.chosen(channels, &route.output);
-            }
-            if let (Some(falloff), Some(place)) = (&route.falloff, self.start.place) {
-                let point = place.heard_from(listener);
-                let distance = point.distance(listener.position);
-                let volume = if distance < falloff.reach() { falloff.volume_at(distance) } else { 0.0 };
-                if route.has_direction() {
-                    let levels = directions(speakers, listener, point).map(|level| level * volume);
-                    heard.loudness.direct[..channels].fill(levels);
-                    let share = (distance / falloff.reach()).min(1.0);
-                    heard.loudness.echo *= 1.0 - share;
-                    heard.brightness = brightness(share);
-                    if route.has(SoundOutput::HAS_DOPPLER) {
-                        doppler_factor = doppler(listener, point, self.velocity, speed_of_sound);
-                    }
-                } else {
-                    attenuations.push(attenuation_of(volume));
-                }
-            }
-        }
-
-        let category = self.start.category.map_or(1.0, |category| categories.volume(category));
-        let volume = total(self.start.volume * category, attenuations);
+        let category = self.start.category.map_or(1.0, |category| moment.categories.volume(category));
+        let category_attenuation = self.category_attenuation(moment.categories);
+        let volume = total(
+            self.start.volume * category,
+            [self.start.attenuation, self.faded, category_attenuation].into_iter().chain(attenuation),
+        );
         // The quietest that there is means nothing at all.
-        let volume = if self.is_stopped || self.is_still(categories) || volume <= SILENCE { 0.0 } else { volume };
-        heard.loudness.direct.as_flattened_mut().iter_mut().for_each(|level| *level *= volume);
-        heard.loudness.echo *= volume;
-        let speed = (self.category_speed * self.start.speed * doppler_factor).clamp(LIMITS[0], LIMITS[1]);
-        heard.step = f64::from(rate) / f64::from(RATE) * f64::from(speed);
-        heard
+        let is_silent = self.is_stopped || self.is_still(moment.categories) || volume <= SILENCE;
+        let volume = if is_silent { 0.0 } else { volume };
+        // A place that is no number is heard from nowhere.
+        let scaled = |level: f32| if level.is_finite() { level * volume } else { 0.0 };
+        let speed = self.category_speed * self.start.speed * doppler;
+        let speed = if speed.is_nan() { LIMITS[0] } else { speed.clamp(LIMITS[0], LIMITS[1]) };
+        Heard {
+            loudness: Loudness { direct: direct.map(|channel| channel.map(scaled)), echo: scaled(echo) },
+            brightness,
+            step: f64::from(rate) / f64::from(RATE) * f64::from(speed),
+        }
+    }
+
+    /// What its route and its place do to it.
+    fn way(&self, route: &Route, moment: &Moment<'_>) -> Way {
+        const PERCENT: f32 = 0.01;
+        let &Moment { speakers, listener, speed_of_sound, .. } = moment;
+        let channels = self.voice.tape().clip().channels();
+        let mut way = Way {
+            direct: if route.has_direction() {
+                speakers.usual(channels)
+            } else {
+                speakers.chosen(channels, &route.output)
+            },
+            echo: f32::from(route.output.reverb) * PERCENT,
+            attenuation: [route.output.attenuation, 0],
+            ..Way::default()
+        };
+        let (Some(falloff), Some(place)) = (&route.falloff, self.start.place) else { return way };
+
+        let point = place.heard_from(listener);
+        let distance = point.distance(listener.position);
+        let volume = if distance < falloff.reach() { falloff.volume_at(distance) } else { 0.0 };
+        if !route.has_direction() {
+            way.attenuation[1] = attenuation_of(volume);
+            return way;
+        }
+        let share = (distance / falloff.reach()).min(1.0);
+        way.direct[..channels].fill(directions(speakers, listener, point).map(|level| level * volume));
+        way.echo *= 1.0 - share;
+        way.brightness = brightness(share);
+        if route.has(SoundOutput::HAS_DOPPLER) {
+            way.doppler = doppler(listener, point, self.velocity, speed_of_sound);
+        }
+        way
     }
 
     fn category_attenuation(&self, categories: &Categories) -> u16 {
         let of = |category: Option<_>| category.map_or(0, |category| categories.attenuation(category));
         let now = of(self.start.category);
         match self.category_change {
-            Some((before, duration, elapsed)) => {
+            Some(CategoryChange { before, duration, elapsed }) => {
                 between(of(before).into(), now.into(), elapsed.div_duration_f32(duration)) as u16
             }
             None => now,
