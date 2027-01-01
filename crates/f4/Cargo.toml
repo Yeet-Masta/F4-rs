@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 anyhow.workspace = true
+f4-animation.workspace = true
 f4-audio.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true

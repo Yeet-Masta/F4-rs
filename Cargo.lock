@@ -519,6 +519,7 @@ name = "f4"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "f4-animation",
  "f4-audio",
  "f4-core",
  "f4-formats",
