@@ -6,3 +6,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+f4-core.workspace = true
+f4-forms.workspace = true
+thiserror.workspace = true

@@ -570,6 +570,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-game"
+version = "0.0.0"
+dependencies = [
+ "f4-gameplay",
+ "f4-physics",
+ "f4-script",
+ "f4-ui",
+]
+
+[[package]]
+name = "f4-gameplay"
+version = "0.0.0"
+dependencies = [
+ "f4-forms",
+ "f4-physics",
+ "f4-script",
+ "f4-world",
+]
+
+[[package]]
 name = "f4-navigation"
 version = "0.0.0"
 
@@ -597,6 +617,11 @@ dependencies = [
 [[package]]
 name = "f4-physics"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "glam",
+ "slotmap",
+]
 
 [[package]]
 name = "f4-platform"
@@ -620,6 +645,11 @@ dependencies = [
 [[package]]
 name = "f4-save"
 version = "0.0.0"
+dependencies = [
+ "bitflags 2.13.3",
+ "f4-formats",
+ "f4-forms",
+]
 
 [[package]]
 name = "f4-scene"
@@ -636,10 +666,31 @@ dependencies = [
 [[package]]
 name = "f4-script"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-forms",
+ "thiserror 2.0.27",
+]
 
 [[package]]
 name = "f4-ui"
 version = "0.0.0"
+dependencies = [
+ "bitflags 2.13.3",
+ "f4-core",
+ "f4-world",
+]
+
+[[package]]
+name = "f4-world"
+version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-forms",
+ "f4-save",
+ "slotmap",
+ "thiserror 2.0.27",
+]
 
 [[package]]
 name = "fastrand"
@@ -1893,6 +1944,15 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "slotmap"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bdd58c3c93c3d278ca835519292445cb4b0d4dc59ccfdf7ceadaab3f8aeb4038"
+dependencies = [
+ "version_check",
+]
 
 [[package]]
 name = "smallvec"

@@ -11,9 +11,15 @@ publish = false
 f4-core = { path = "crates/f4-core" }
 f4-formats = { path = "crates/f4-formats" }
 f4-forms = { path = "crates/f4-forms" }
+f4-gameplay = { path = "crates/f4-gameplay" }
+f4-physics = { path = "crates/f4-physics" }
 f4-platform = { path = "crates/f4-platform" }
 f4-render = { path = "crates/f4-render" }
+f4-save = { path = "crates/f4-save" }
 f4-scene = { path = "crates/f4-scene" }
+f4-script = { path = "crates/f4-script" }
+f4-ui = { path = "crates/f4-ui" }
+f4-world = { path = "crates/f4-world" }
 
 anyhow = "1.0.105"
 ba2 = "3.0.1"
@@ -32,6 +38,7 @@ rayon = "1.12.0"
 regex = "1.13.2"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.158", default-features = false, features = ["std"] }
+slotmap = "1.1.1"
 syn = { version = "3.0.14", default-features = false, features = ["full", "parsing"] }
 thiserror = "2.0.27"
 walkdir = "3.1.1"

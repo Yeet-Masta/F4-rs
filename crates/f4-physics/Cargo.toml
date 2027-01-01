@@ -6,3 +6,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+f4-core.workspace = true
+glam.workspace = true
+slotmap.workspace = true
