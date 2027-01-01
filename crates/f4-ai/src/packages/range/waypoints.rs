@@ -87,7 +87,7 @@ pub trait Surroundings {
 }
 
 /// What decides to which waypoint somebody goes.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct Scene {
     /// What the settings say.
     pub scoring: Scoring,
@@ -136,7 +136,7 @@ fn is_same(one: &Waypoint, other: &Waypoint) -> bool {
 }
 
 impl Known {
-    /// Forgets where somebody goes, as they do something else now.
+    /// Makes somebody look for a waypoint again at once, as they do something else now.
     pub fn stop(&mut self) {
         self.looked_at = f32::MIN;
     }
@@ -158,6 +158,7 @@ impl Known {
         let &Scene { scoring, leader, follower, now, frame } = scene;
         let soon = leader.position + leader.velocity * (frame * scoring.foresight);
         if (soon - follower.position).length_squared() >= 4.0 * scoring.reach * scoring.reach {
+            self.stop();
             return Choice::Nowhere;
         }
         self.avoided.retain(|(_, since)| now - since < AVOIDS);
@@ -176,7 +177,10 @@ impl Known {
         let best = self.best(scene, waypoints, world);
         let before = std::mem::replace(&mut self.current, best);
         match (best, before) {
-            (None, _) => Choice::Nowhere,
+            (None, _) => {
+                self.stop();
+                Choice::Nowhere
+            }
             (Some(best), Some(before)) if is_same(&best, &before) && follower.way != Way::Other => {
                 // It stays exactly where it was.
                 self.current = Some(before);

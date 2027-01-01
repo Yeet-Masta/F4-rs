@@ -81,7 +81,7 @@ pub struct Follower {
 }
 
 /// What decides where somebody goes.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug)]
 pub struct Scene {
     /// What their package says.
     pub inputs: Inputs,
