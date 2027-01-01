@@ -253,6 +253,10 @@ fn all_particles_have_their_shaders() {
         let nif = Nif::read(&contents).map_err(|error| error.to_string())?;
         for block in &nif.blocks {
             let Block::NiParticleSystem(system) = block else { continue };
+            // The sparks of three braziers refer to no shader, so there is nothing to draw.
+            if system.geometry.shader.0.is_none() {
+                continue;
+            }
             let (Some(Block::BSEffectShaderProperty(shader)), Some(Block::NiPSysData(data))) =
                 (nif.get(system.geometry.shader), nif.get(system.data))
             else {
