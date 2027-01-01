@@ -67,38 +67,83 @@ pub(crate) enum Callee {
     Set { property: Name, receiver: Operand },
 }
 
+/// What makes a value of others.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Calculation {
+    Integers { arithmetic: Arithmetic, left: Operand, right: Operand },
+    Remainder { left: Operand, right: Operand },
+    Numbers { arithmetic: Arithmetic, left: Operand, right: Operand },
+    Not(Operand),
+    NegateInteger(Operand),
+    NegateNumber(Operand),
+    Compare { comparison: Comparison, left: Operand, right: Operand },
+    JoinTexts { left: Operand, right: Operand },
+}
+
+/// Looks for a value in an array, or for an item whose member has it.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Search {
+    pub array: Place,
+    pub to: Place,
+    pub member: Option<Operand>,
+    pub value: Operand,
+    pub start: Operand,
+    pub backwards: bool,
+}
+
+/// Something that is done with an array.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum ArrayStep {
+    /// The type of `to` says what the array is of.
+    Create {
+        to: Place,
+        length: Operand,
+    },
+    Length {
+        to: Place,
+        array: Operand,
+    },
+    Get {
+        to: Place,
+        array: Place,
+        index: Operand,
+    },
+    Set {
+        array: Place,
+        index: Operand,
+        value: Operand,
+    },
+    Find(Search),
+    Add {
+        array: Place,
+        value: Operand,
+        count: Operand,
+    },
+    Insert {
+        array: Place,
+        value: Operand,
+        index: Operand,
+    },
+    RemoveLast {
+        array: Place,
+    },
+    Remove {
+        array: Place,
+        index: Operand,
+        count: Operand,
+    },
+    Clear {
+        array: Place,
+    },
+}
+
 /// One step of a function. Results go to the variable `to`.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Step {
     Nothing,
-    Integers {
-        arithmetic: Arithmetic,
+    Calculate {
         to: Place,
-        left: Operand,
-        right: Operand,
-    },
-    Remainder {
-        to: Place,
-        left: Operand,
-        right: Operand,
-    },
-    Numbers {
-        arithmetic: Arithmetic,
-        to: Place,
-        left: Operand,
-        right: Operand,
-    },
-    Not {
-        to: Place,
-        value: Operand,
-    },
-    NegateInteger {
-        to: Place,
-        value: Operand,
-    },
-    NegateNumber {
-        to: Place,
-        value: Operand,
+        calculation: Calculation,
     },
     Assign {
         to: Place,
@@ -109,11 +154,10 @@ pub(crate) enum Step {
         to: Place,
         value: Operand,
     },
-    Compare {
-        comparison: Comparison,
+    Is {
         to: Place,
-        left: Operand,
-        right: Operand,
+        value: Operand,
+        kind: Name,
     },
     Jump {
         target: usize,
@@ -129,65 +173,7 @@ pub(crate) enum Step {
         arguments: Box<[Operand]>,
     },
     Return(Operand),
-    JoinTexts {
-        to: Place,
-        left: Operand,
-        right: Operand,
-    },
-    Is {
-        to: Place,
-        value: Operand,
-        kind: Name,
-    },
-    /// The type of `to` says what the array is of.
-    ArrayCreate {
-        to: Place,
-        length: Operand,
-    },
-    ArrayLength {
-        to: Place,
-        array: Operand,
-    },
-    ArrayGet {
-        to: Place,
-        array: Place,
-        index: Operand,
-    },
-    ArraySet {
-        array: Place,
-        index: Operand,
-        value: Operand,
-    },
-    /// Looks for a value, or for an item whose member has it.
-    ArrayFind {
-        array: Place,
-        to: Place,
-        member: Option<Operand>,
-        value: Operand,
-        start: Operand,
-        backwards: bool,
-    },
-    ArrayAdd {
-        array: Place,
-        value: Operand,
-        count: Operand,
-    },
-    ArrayInsert {
-        array: Place,
-        value: Operand,
-        index: Operand,
-    },
-    ArrayRemoveLast {
-        array: Place,
-    },
-    ArrayRemove {
-        array: Place,
-        index: Operand,
-        count: Operand,
-    },
-    ArrayClear {
-        array: Place,
-    },
+    Array(ArrayStep),
     /// The type of `to` says which struct.
     StructCreate {
         to: Place,
@@ -272,14 +258,16 @@ impl<F: FnMut(Name) -> Place> Arguments<'_, F> {
             O::SubtractInts => self.integers(Arithmetic::Subtract),
             O::MultiplyInts => self.integers(Arithmetic::Multiply),
             O::DivideInts => self.integers(Arithmetic::Divide),
-            O::Remainder => Step::Remainder { to: self.place(), left: self.operand(), right: self.operand() },
+            O::Remainder => {
+                self.calculate(|this| Calculation::Remainder { left: this.operand(), right: this.operand() })
+            }
             O::AddFloats => self.numbers(Arithmetic::Add),
             O::SubtractFloats => self.numbers(Arithmetic::Subtract),
             O::MultiplyFloats => self.numbers(Arithmetic::Multiply),
             O::DivideFloats => self.numbers(Arithmetic::Divide),
-            O::Not => Step::Not { to: self.place(), value: self.operand() },
-            O::NegateInt => Step::NegateInteger { to: self.place(), value: self.operand() },
-            O::NegateFloat => Step::NegateNumber { to: self.place(), value: self.operand() },
+            O::Not => self.calculate(|this| Calculation::Not(this.operand())),
+            O::NegateInt => self.calculate(|this| Calculation::NegateInteger(this.operand())),
+            O::NegateFloat => self.calculate(|this| Calculation::NegateNumber(this.operand())),
             O::Assign => Step::Assign { to: self.place(), value: self.operand() },
             O::Cast => Step::Cast { to: self.place(), value: self.operand() },
             O::Equal => self.compare(Comparison::Equal),
@@ -294,48 +282,63 @@ impl<F: FnMut(Name) -> Place> Arguments<'_, F> {
             }
             O::CallMethod | O::CallParent | O::CallStatic | O::GetProperty | O::SetProperty => self.call(operation),
             O::Return => Step::Return(self.operand()),
-            O::JoinTexts => Step::JoinTexts { to: self.place(), left: self.operand(), right: self.operand() },
+            O::JoinTexts => {
+                self.calculate(|this| Calculation::JoinTexts { left: this.operand(), right: this.operand() })
+            }
             O::Is => Step::Is { to: self.place(), value: self.operand(), kind: self.name() },
-            O::ArrayCreate => Step::ArrayCreate { to: self.place(), length: self.operand() },
-            O::ArrayLength => Step::ArrayLength { to: self.place(), array: self.operand() },
-            O::ArrayGet => Step::ArrayGet { to: self.place(), array: self.place(), index: self.operand() },
-            O::ArraySet => Step::ArraySet { array: self.place(), index: self.operand(), value: self.operand() },
+            O::ArrayCreate => Step::Array(ArrayStep::Create { to: self.place(), length: self.operand() }),
+            O::ArrayLength => Step::Array(ArrayStep::Length { to: self.place(), array: self.operand() }),
+            O::ArrayGet => Step::Array(ArrayStep::Get { to: self.place(), array: self.place(), index: self.operand() }),
+            O::ArraySet => {
+                Step::Array(ArrayStep::Set { array: self.place(), index: self.operand(), value: self.operand() })
+            }
             O::ArrayFind => self.find(false, false),
             O::ArrayFindLast => self.find(false, true),
             O::ArrayFindStruct => self.find(true, false),
             O::ArrayFindLastStruct => self.find(true, true),
-            O::ArrayAdd => Step::ArrayAdd { array: self.place(), value: self.operand(), count: self.operand() },
-            O::ArrayInsert => Step::ArrayInsert { array: self.place(), value: self.operand(), index: self.operand() },
-            O::ArrayRemoveLast => Step::ArrayRemoveLast { array: self.place() },
-            O::ArrayRemove => Step::ArrayRemove { array: self.place(), index: self.operand(), count: self.operand() },
-            O::ArrayClear => Step::ArrayClear { array: self.place() },
+            O::ArrayAdd => {
+                Step::Array(ArrayStep::Add { array: self.place(), value: self.operand(), count: self.operand() })
+            }
+            O::ArrayInsert => {
+                Step::Array(ArrayStep::Insert { array: self.place(), value: self.operand(), index: self.operand() })
+            }
+            O::ArrayRemoveLast => Step::Array(ArrayStep::RemoveLast { array: self.place() }),
+            O::ArrayRemove => {
+                Step::Array(ArrayStep::Remove { array: self.place(), index: self.operand(), count: self.operand() })
+            }
+            O::ArrayClear => Step::Array(ArrayStep::Clear { array: self.place() }),
             O::StructCreate => Step::StructCreate { to: self.place() },
             O::StructGet => Step::StructGet { to: self.place(), from: self.place(), member: self.name() },
             O::StructSet => Step::StructSet { to: self.place(), member: self.name(), value: self.operand() },
         }
     }
 
+    /// The variable for the result comes before everything else.
+    fn calculate(&mut self, calculation: impl FnOnce(&mut Self) -> Calculation) -> Step {
+        Step::Calculate { to: self.place(), calculation: calculation(self) }
+    }
+
     fn integers(&mut self, arithmetic: Arithmetic) -> Step {
-        Step::Integers { arithmetic, to: self.place(), left: self.operand(), right: self.operand() }
+        self.calculate(|this| Calculation::Integers { arithmetic, left: this.operand(), right: this.operand() })
     }
 
     fn numbers(&mut self, arithmetic: Arithmetic) -> Step {
-        Step::Numbers { arithmetic, to: self.place(), left: self.operand(), right: self.operand() }
+        self.calculate(|this| Calculation::Numbers { arithmetic, left: this.operand(), right: this.operand() })
     }
 
     fn compare(&mut self, comparison: Comparison) -> Step {
-        Step::Compare { comparison, to: self.place(), left: self.operand(), right: self.operand() }
+        self.calculate(|this| Calculation::Compare { comparison, left: this.operand(), right: this.operand() })
     }
 
     fn find(&mut self, in_member: bool, backwards: bool) -> Step {
-        Step::ArrayFind {
+        Step::Array(ArrayStep::Find(Search {
             array: self.place(),
             to: self.place(),
             member: in_member.then(|| self.operand()),
             value: self.operand(),
             start: self.operand(),
             backwards,
-        }
+        }))
     }
 
     fn call(&mut self, operation: Operation) -> Step {

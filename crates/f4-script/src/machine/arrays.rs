@@ -1,14 +1,12 @@
 //! Steps with arrays.
 
-use f4_core::name::Name;
-
 use super::{
     Execution,
     variables::{Goal, Misfit},
 };
 use crate::{
     Surroundings,
-    class::{Element, Operand, Place, Step, Type},
+    class::{ArrayStep, Element, Operand, Place, Search, Type},
     heap::{Array, ArrayId, Location, Variable},
     report::{ArrayProblem, Problem, StructProblem},
 };
@@ -21,20 +19,19 @@ struct Wanted {
 }
 
 impl<E: Surroundings> Execution<'_, E> {
-    pub(super) fn use_array(&mut self, step: &Step) {
+    pub(super) fn use_array(&mut self, step: &ArrayStep) {
         // Nothing means that the log already has what was wrong, or that there was nothing to do.
         let _done = match *step {
-            Step::ArrayCreate { to, ref length } => self.create_array(to, length),
-            Step::ArrayLength { to, ref array } => self.array_length(to, array),
-            Step::ArrayGet { to, array, ref index } => self.get_item(to, array, index),
-            Step::ArraySet { array, ref index, ref value } => self.set_item(array, index, value),
-            Step::ArrayFind { .. } => self.find_item(step),
-            Step::ArrayAdd { array, ref value, ref count } => self.add_items(array, value, count),
-            Step::ArrayInsert { array, ref value, ref index } => self.insert_item(array, value, index),
-            Step::ArrayRemoveLast { array } => self.remove_last_item(array),
-            Step::ArrayRemove { array, ref index, ref count } => self.remove_items(array, index, count),
-            Step::ArrayClear { array } => self.clear_array(array),
-            _ => None,
+            ArrayStep::Create { to, ref length } => self.create_array(to, length),
+            ArrayStep::Length { to, ref array } => self.array_length(to, array),
+            ArrayStep::Get { to, array, ref index } => self.get_item(to, array, index),
+            ArrayStep::Set { array, ref index, ref value } => self.set_item(array, index, value),
+            ArrayStep::Find(ref search) => self.find_item(search),
+            ArrayStep::Add { array, ref value, ref count } => self.add_items(array, value, count),
+            ArrayStep::Insert { array, ref value, ref index } => self.insert_item(array, value, index),
+            ArrayStep::RemoveLast { array } => self.remove_last_item(array),
+            ArrayStep::Remove { array, ref index, ref count } => self.remove_items(array, index, count),
+            ArrayStep::Clear { array } => self.clear_array(array),
         };
     }
 
@@ -134,8 +131,8 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     /// Looks for an item that is equal to a value, or that has a member which is.
-    fn find_item(&mut self, step: &Step) -> Option<()> {
-        let &Step::ArrayFind { array, to, ref member, ref value, ref start, backwards } = step else { return None };
+    fn find_item(&mut self, search: &Search) -> Option<()> {
+        let &Search { array, to, ref member, ref value, ref start, backwards } = search;
         let member = match member {
             Some(member) => Some(self.value(member)?),
             None => None,
@@ -147,14 +144,14 @@ impl<E: Surroundings> Execution<'_, E> {
         }
         let start = self.integer(&start, ArrayProblem::StartType)?;
         let source = self.source(array)?;
-        let (wanted, array) = self.search(&source, member, value)?;
+        let (wanted, array) = self.check_search(&source, member, value)?;
         let found = array.and_then(|array| self.search_array(array, &wanted, start, backwards));
         self.assign(to, Variable::Integer(found.and_then(|index| i32::try_from(index).ok()).unwrap_or(-1)));
         Some(())
     }
 
     /// Checks whether an array can be searched for a value.
-    fn search(
+    fn check_search(
         &mut self,
         source: &Variable,
         member: Option<Variable>,
@@ -168,7 +165,7 @@ impl<E: Surroundings> Execution<'_, E> {
             let members = &self.machine.classes.structure(id).members;
             let found = members.iter().enumerate().find(|(_, member)| member.name.eq_ignore_ascii_case(&name));
             let Some((index, member)) = found else {
-                self.complain(StructProblem::NoSearchedMember(Name::new(&name)));
+                self.complain(StructProblem::NoSearchedMember(name));
                 return None;
             };
             (member.kind, Some(index), StructProblem::SearchedType.into())

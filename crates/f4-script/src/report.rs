@@ -302,7 +302,7 @@ impl ArrayProblem {
 }
 
 /// What can go wrong with a struct.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum StructProblem {
     /// The variable for a new struct is none for structs.
     #[error("Cannot create a struct into a non-struct variable")]
@@ -332,7 +332,7 @@ pub enum StructProblem {
     NotSearched,
     /// The items have no member with this name.
     #[error("Struct does not have a variable with the name {0} and so it cannot be searched for")]
-    NoSearchedMember(Name),
+    NoSearchedMember(Arc<str>),
     /// No member can be equal to this.
     #[error("Type of variable to find doesn't match struct variable type")]
     SearchedType,

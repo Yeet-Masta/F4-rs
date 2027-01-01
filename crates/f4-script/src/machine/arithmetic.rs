@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use super::{Execution, Machine, cast::ALMOST_ZERO};
 use crate::{
     Surroundings,
-    class::{Arithmetic, Comparison, Operand, Step},
+    class::{Arithmetic, Calculation, Comparison, Operand, Place},
     heap::Variable,
     report::Problem,
 };
@@ -13,17 +13,16 @@ use crate::{
 impl<E: Surroundings> Execution<'_, E> {
     /// Does a step that works with values alone. If something is wrong with them, the variable for the result stays as it
     /// was.
-    pub(super) fn calculate(&mut self, step: &Step) {
-        let (to, result) = match *step {
-            Step::Integers { arithmetic, to, ref left, ref right } => (to, self.integers(arithmetic, left, right)),
-            Step::Numbers { arithmetic, to, ref left, ref right } => (to, self.numbers(arithmetic, left, right)),
-            Step::Remainder { to, ref left, ref right } => (to, self.remainder(left, right)),
-            Step::Not { to, ref value } => (to, self.not(value)),
-            Step::NegateInteger { to, ref value } => (to, self.negate_integer(value)),
-            Step::NegateNumber { to, ref value } => (to, self.negate_number(value)),
-            Step::Compare { comparison, to, ref left, ref right } => (to, self.compare(comparison, left, right)),
-            Step::JoinTexts { to, ref left, ref right } => (to, self.join(left, right)),
-            _ => return,
+    pub(super) fn calculate(&mut self, to: Place, calculation: &Calculation) {
+        let result = match *calculation {
+            Calculation::Integers { arithmetic, ref left, ref right } => self.integers(arithmetic, left, right),
+            Calculation::Numbers { arithmetic, ref left, ref right } => self.numbers(arithmetic, left, right),
+            Calculation::Remainder { ref left, ref right } => self.remainder(left, right),
+            Calculation::Not(ref value) => self.not(value),
+            Calculation::NegateInteger(ref value) => self.negate_integer(value),
+            Calculation::NegateNumber(ref value) => self.negate_number(value),
+            Calculation::Compare { comparison, ref left, ref right } => self.compare(comparison, left, right),
+            Calculation::JoinTexts { ref left, ref right } => self.join(left, right),
         };
         match result {
             Ok(Some(result)) => self.assign(to, result),

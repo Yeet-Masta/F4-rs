@@ -369,24 +369,8 @@ impl<'a, E: Surroundings> Execution<'a, E> {
                 let is = value.is_some_and(|value| self.is_type(&value, kind));
                 self.assign(to, Variable::Bool(is));
             }
-            Step::Integers { .. }
-            | Step::Remainder { .. }
-            | Step::Numbers { .. }
-            | Step::Not { .. }
-            | Step::NegateInteger { .. }
-            | Step::NegateNumber { .. }
-            | Step::Compare { .. }
-            | Step::JoinTexts { .. } => self.calculate(step),
-            Step::ArrayCreate { .. }
-            | Step::ArrayLength { .. }
-            | Step::ArrayGet { .. }
-            | Step::ArraySet { .. }
-            | Step::ArrayFind { .. }
-            | Step::ArrayAdd { .. }
-            | Step::ArrayInsert { .. }
-            | Step::ArrayRemoveLast { .. }
-            | Step::ArrayRemove { .. }
-            | Step::ArrayClear { .. } => self.use_array(step),
+            Step::Calculate { to, ref calculation } => self.calculate(to, calculation),
+            Step::Array(ref step) => self.use_array(step),
             Step::StructCreate { to } => self.create_struct(to),
             Step::StructGet { to, from, member } => self.get_member(to, from, member),
             Step::StructSet { to, member, ref value } => self.set_member(to, member, value),

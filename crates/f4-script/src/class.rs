@@ -11,7 +11,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use f4_core::name::Name;
 
-pub(crate) use self::code::{Arithmetic, Callee, Comparison, Operand, Place, Step};
+pub(crate) use self::code::{Arithmetic, ArrayStep, Calculation, Callee, Comparison, Operand, Place, Search, Step};
 pub use self::problem::LinkProblem;
 
 /// The class that all others extend.
