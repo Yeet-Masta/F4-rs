@@ -34,9 +34,10 @@ use f4_forms::{
 use f4_oracle::{
     data,
     game::{Game, game},
-    numbers::{number, same},
+    numbers::{many_cases, number, same},
     records::GameForm,
 };
+use f4_save::ReferenceChanges;
 use f4_world::{
     ActorKey, Reference, ReferenceKey, References,
     cell::Cells,
@@ -166,6 +167,14 @@ extern "win64" fn cell_at_point(_: Object, _: f32, _: f32, _: Object, _: bool) -
     CELL_AT_POINT.load(Ordering::Relaxed)
 }
 
+/// The locations of which something is loaded now and was not before.
+static LOADED: Mutex<Vec<FormId>> = Mutex::new(Vec::new());
+
+/// Stands in for what loads the objects of a location that are always there, and wakes up its quests.
+extern "win64" fn location_is_loaded(location: Object) {
+    lock(&LOADED).push(FormId(read(location, NUMBER)));
+}
+
 /// Stands in for functions that tell others of something, and for a list of events that is not there.
 extern "win64" fn nothing() -> usize {
     0
@@ -187,7 +196,7 @@ fn alone() -> MutexGuard<'static, Game> {
         0x1_4082_fd30,
         // Of two that were linked.
         0x1_4038_a9f0,
-        // What has to stay loaded, and what does not any more.
+        // What has to stay loaded with a location, and what does not any more.
         0x1_4018_bf80,
         0x1_4018_c160,
         // The land of a world as it is seen from far away.
@@ -210,6 +219,7 @@ fn alone() -> MutexGuard<'static, Game> {
         game.replace(0x1_4040_ec60, respawns as *const c_void);
         game.replace(0x1_405d_bd90, is_reserved as *const c_void);
         game.replace(0x1_4011_3420, cell_at_point as *const c_void);
+        game.replace(0x1_4037_f800, location_is_loaded as *const c_void);
         for address in NOT_NEEDED {
             game.replace(address, nothing as *const c_void);
         }
@@ -522,6 +532,23 @@ fn same_places(game: &Game, owned: &Owned, random: &mut Random) -> Counts {
         }
         let found = call!(game, 0x1_4037_f0b0, fn(Object, Object) -> Object, theirs, 0);
         assert_eq!(id(locations::nearest_with(link, None, forms)), id_of(found));
+        for _ in 0..10 {
+            let other = forms.locations.iter().nth(random.below(forms.locations.len() as u32) as usize).unwrap();
+            let keyword = (random.below(3) > 0).then(|| keywords[random.below(keywords.len() as u32) as usize]);
+            let has_parent = call!(
+                game,
+                0x1_413a_a9c0,
+                fn(usize, u32, Object, Object, Object) -> bool,
+                0,
+                0,
+                theirs,
+                owned.theirs[&other.id.0],
+                owned.object(keyword)
+            );
+            let ours = locations::have_common_parent([link, Link::new(other.id)], keyword, forms);
+            assert_eq!(ours, has_parent, "{} {} {keyword:?}", location.id, other.id);
+            *counts.entry("common parents").or_default() += usize::from(ours);
+        }
         *counts.entry("parents").or_default() += usize::from(parent.is_some());
         *counts.entry("areas of locations").or_default() += usize::from(zone != 0);
     }
@@ -567,7 +594,7 @@ fn places_of_plugins_are_the_same() {
         forms.cells.len(),
         forms.worlds.len()
     );
-    assert!(counts.len() == 6 && counts.values().all(|&count| count > 100));
+    assert!(counts.len() == 7 && counts.values().all(|&count| count > 100));
     assert!(locations::bosses(forms).is_some_and(|bosses| !bosses.forms.is_empty()));
 }
 
@@ -812,7 +839,7 @@ fn made_up_places(game: &Game, random: &mut Random) -> Owned {
 
 /// Settings of a test whose cases make forms, which the game never frees.
 fn few_cases() -> ProptestConfig {
-    ProptestConfig { cases: 200, ..ProptestConfig::default() }
+    ProptestConfig { cases: 200, failure_persistence: None, ..ProptestConfig::default() }
 }
 
 /// What a zone or another thing depends on in both, apart from places.
@@ -910,6 +937,23 @@ fn same_references(game: &Game, owned: &Owned, seed: u32, count: usize, random: 
         let first = atlas.first_location_of(key, start.truncate(), &references, forms);
         assert_eq!(id_of(call!(game, 0x1_4040_f080, fn(Object) -> Object, theirs)), id(first), "{number}");
 
+        // Another location, and whether the reference is in it now or was at first.
+        let other = Link::new(forms.locations.iter().nth(pick(forms.locations.len())).unwrap().id);
+        for (is_first, location) in [(false, location), (true, first)] {
+            let is_within = location.is_some_and(|location| locations::is_within(location, other, forms));
+            let found = call!(
+                game,
+                0x1_4037_fd10,
+                fn(Object, Object, bool) -> bool,
+                owned.object(Some(other)),
+                theirs,
+                is_first
+            );
+            assert_eq!(found, is_within, "{number}");
+        }
+        let faction = location.and_then(|location| locations::crime_faction(location, forms));
+        assert_eq!(id_of(call!(game, 0x1_4038_0ee0, fn(Object) -> Object, theirs)), id(faction), "{number}");
+
         let around = atlas.around(key, &references, &states, forms);
         let owner = references.owner(key, around, forms).map(|owner| match owner {
             Who::Base(link) => link.id,
@@ -981,7 +1025,7 @@ fn made_up_places_are_the_same() {
     });
     let counts = lock(&counts);
     println!("{counts:?}");
-    assert!(counts.len() == 11 && counts.values().all(|&count| count > 100));
+    assert!(counts.len() == 12 && counts.values().all(|&count| count > 100));
 }
 
 /// Compares what regions say about random points, many of them near their borders.
@@ -1116,6 +1160,9 @@ fn noted_about(ids: impl Fn(u32) -> bool) -> BTreeMap<u32, u32> {
     noted
 }
 
+/// Where the game has the globals that change when everything comes back.
+const MULTIPLIERS: [usize; 2] = [0x1_459d_6ca8, 0x1_459d_6ce0];
+
 /// Locations with special objects, as the game and the port have them, and what happened to them.
 struct Playing<'g> {
     game: &'g Game,
@@ -1131,8 +1178,13 @@ struct Playing<'g> {
     objects: Vec<FormId>,
     /// What the game made, in the world.
     made: Vec<ReferenceKey>,
+    /// The locations of cells that are loaded.
+    loaded: Vec<Link<WorldLocation>>,
     now: u32,
 }
+
+/// Where a location has how many of its cells are loaded.
+const CELLS_LOADED: usize = 0x108;
 
 impl<'g> Playing<'g> {
     /// How many numbers of forms one of these takes.
@@ -1141,9 +1193,8 @@ impl<'g> Playing<'g> {
     fn new(game: &'g Game, seed: u32, random: &mut Random) -> Self {
         /// The game keeps what became of objects by their numbers, so each case has others.
         static NEXT: AtomicU32 = AtomicU32::new(0x1000);
-        /// Where the game has its list of bosses, and the globals that change when everything comes back.
+        /// Where the game has its list of bosses.
         const BOSSES: usize = 0x1_459d_6520;
-        const MULTIPLIERS: [usize; 2] = [0x1_459d_6ca8, 0x1_459d_6ce0];
 
         let first = NEXT.fetch_add(Self::NUMBERS, Ordering::Relaxed);
         let objects: Vec<_> = (0..6).map(|place| FormId(first + place)).collect();
@@ -1207,7 +1258,21 @@ impl<'g> Playing<'g> {
         }
         lock(&NOTED).clear();
         let (places, cells) = (Places::default(), Cells::default());
-        Self { game, owned, places, cells, references, respawn, levels, squares, bosses, objects, made, now: 100 }
+        Self {
+            game,
+            owned,
+            places,
+            cells,
+            references,
+            respawn,
+            levels,
+            squares,
+            bosses,
+            objects,
+            made,
+            loaded: Vec::new(),
+            now: 100,
+        }
     }
 
     /// Three locations, areas and rooms of theirs.
@@ -1277,7 +1342,7 @@ impl<'g> Playing<'g> {
         let (atlas, forms) = (&self.owned.atlas, &self.owned.forms);
         let Places { zones, locations, fates, links } = &mut self.places;
         let set_fate = |kind: u32| call!(game, 0x1_4038_0cd0, fn(u32, u32, bool), object.0, kind, yes);
-        match random.below(21) {
+        match random.below(23) {
             0 | 1 => {
                 set_fate(0);
                 fates.set_dead(object, yes, atlas, &self.references);
@@ -1375,6 +1440,24 @@ impl<'g> Playing<'g> {
                 let list: Object = read(find_form(room.id.0), 0x48);
                 call!(game, 0x1_4008_f9c0, fn(Object, u32), list, self.now);
                 self.cells.get_or_add(room).left_at = self.now;
+            }
+            21 | 22 if yes || self.loaded.is_empty() => {
+                lock(&LOADED).clear();
+                call!(game, 0x1_4037_f750, fn(Object), place);
+                let new = locations.load_cell(location, forms);
+                assert_eq!(new.iter().map(|location| location.id).collect::<Vec<_>>(), *lock(&LOADED));
+                self.loaded.push(location);
+            }
+            21 | 22 => {
+                let location = self.loaded.swap_remove(random.below(self.loaded.len() as u32) as usize);
+                let is_loaded = |place| read::<u32>(find_form(Self::location(place).id.0), CELLS_LOADED) > 0;
+                let before: Vec<_> = (0..3).filter(|&place| is_loaded(place)).collect();
+                with_all_forms(game, self.owned.all_forms, || {
+                    call!(game, 0x1_4037_f900, fn(Object), find_form(location.id.0));
+                });
+                let gone = before.into_iter().filter(|&place| !is_loaded(place)).map(Self::location);
+                let ours: BTreeSet<_> = locations.unload_cell(location, forms).into_iter().collect();
+                assert_eq!(ours, gone.collect());
             }
             _ => {
                 with_all_forms(game, self.owned.all_forms, || call!(game, 0x1_4037_f1b0, fn(Object), place));
@@ -1477,6 +1560,8 @@ impl<'g> Playing<'g> {
         let is_cleared = [ours.is_cleared(), ours.was_ever_cleared()].map(u8::from);
         assert_eq!(read::<[u8; 2]>(theirs, ALL_CLEARED), is_cleared);
         note("cleared", is_cleared[0].into());
+        assert_eq!(read::<u32>(theirs, CELLS_LOADED) > 0, ours.is_loaded());
+        note("loaded", usize::from(ours.is_loaded()));
         for keyword in [0, 1, 2].map(Self::keyword) {
             let value = call!(game, 0x1_4037_fd70, fn(Object, Object) -> f32, theirs, find_form(keyword.id.0));
             assert!(same(ours.value(keyword), value));
@@ -1533,13 +1618,21 @@ impl<'g> Playing<'g> {
                 assert_eq!(count(false), (ours.all - ours.dead, ours.all));
             }
         }
-        for other in (0..3).map(Self::location) {
-            for keyword in [0, 1].map(Self::keyword) {
-                let (other, key) = (other, find_form(keyword.id.0));
+        for keyword in [0, 1].map(Self::keyword) {
+            let links = &self.places.links;
+            let key = find_form(keyword.id.0);
+            for other in (0..3).map(Self::location) {
+                let other_location = find_form(other.id.0);
                 let are_linked =
-                    call!(game, 0x1_4038_1530, fn(Object, Object, Object) -> bool, theirs, find_form(other.id.0), key);
-                assert_eq!(self.places.links.are_linked(location, other, keyword), are_linked);
+                    call!(game, 0x1_4038_1530, fn(Object, Object, Object) -> bool, theirs, other_location, key);
+                assert_eq!(links.are_linked(location, other, keyword), are_linked);
             }
+            let found = zeros(0x20);
+            call!(game, 0x1_4038_1630, fn(Object, Object, Object), theirs, key, found);
+            // SAFETY: a list of locations, with its heap in front.
+            let found = unsafe { GameForm { address: found }.array::<Object>(8) };
+            let found: BTreeSet<_> = found.into_iter().filter_map(id_of).collect();
+            assert_eq!(links.reachable(location, keyword).into_iter().map(|it| it.id).collect::<BTreeSet<_>>(), found);
         }
     }
 }
@@ -1573,4 +1666,152 @@ fn places_change_the_same() {
     let counts = lock(&counts);
     println!("{counts:?}");
     assert!(counts.len() == 10 && counts.values().all(|&count| count > 100));
+}
+
+/// What the game told the player, with the name of the place if they knew it already.
+static SEEN: Mutex<Vec<Arrival>> = Mutex::new(Vec::new());
+
+extern "win64" fn show_name(_: *const u8) {
+    lock(&SEEN).push(Arrival::Known);
+}
+
+extern "win64" fn show_discovery(_: Object, _: Object) {
+    lock(&SEEN).push(Arrival::Discovered);
+}
+
+/// Everything that belongs to each other when somebody walks past places on the map.
+#[test]
+#[ignore = "needs the game's executable"]
+fn places_are_found_the_same() {
+    /// Where the game keeps the player, and the base of all places on the map.
+    const PLAYER: usize = 0x1_45aa_4388;
+    const MARKER: usize = 0x1_459d_6f30;
+    /// Where references have their cell, their position and their list.
+    const CELL: usize = 0xb8;
+    const POSITION: usize = 0xd0;
+    const EXTRA: usize = 0x100;
+    /// The places near the player, and which one is next.
+    const NEAR: usize = 0x738;
+    const NEXT: usize = 0xa54;
+    const IS_PERSISTENT: u16 = 1 << 6;
+    /// The clock, perks, experience, and who else wants to know of it.
+    const NOT_NEEDED: [usize; 5] = [0x1_41b1_58f0, 0x1_4056_0d00, 0x1_40db_90f0, 0x1_40ec_3aa0, 0x1_40ee_b8f0];
+
+    let mut game = alone();
+    // SAFETY: the signatures are those of the originals, and nothing else in this program calls them.
+    unsafe {
+        NOT_NEEDED.into_iter().for_each(|address| game.replace(address, nothing as *const c_void));
+        game.replace(0x1_40ae_2ac0, show_name as *const c_void);
+        game.replace(0x1_40ae_24f0, show_discovery as *const c_void);
+    }
+    let random = &mut Random::new(1);
+    let places = made_up_places(&game, random);
+    let square = Link::new(FormId(SQUARES.0));
+    let base = game.create_form(Tag(*b"STAT")).unwrap().address;
+    set_global(&game, MARKER, base);
+    // SAFETY: the game has a pointer there.
+    let player = unsafe { *game.global::<Object>(PLAYER) };
+    write(player, CELL, places.object::<Cell>(Some(square)));
+
+    let mut counts = [0; 3];
+    for seed in 0..2000 {
+        let settings: Discovery = game.settings(seed % 3);
+        let mut references = References::default();
+        let id = FormId(0x0080_0000 + seed);
+        let theirs = make(&game, PlacedObject::TAG, id);
+        write(theirs, 0x18, read::<u16>(theirs, 0x18) | IS_PERSISTENT);
+        write(theirs, BASE, base);
+        write(theirs, CELL, places.object::<Cell>(Some(square)));
+        let mut ours = Reference::object(id);
+        ours.cell = Some(square);
+        ours.position = Vec3::new(random.between(-900.0, 900.0), random.between(-900.0, 900.0), 3.0);
+        write(theirs, POSITION, ours.position.to_array());
+        let is_disabled = random.below(6) == 0;
+        ours.set_disabled(is_disabled);
+        write(theirs, FLAGS, if is_disabled { Reference::DISABLED } else { 0 });
+        let key = references.add(ours).unwrap();
+
+        let extra: Object = read(theirs, EXTRA);
+        let flags = random.below(8) as u8;
+        let marker = zeros(0x18);
+        call!(game, 0x1_400d_e7f0, fn(Object, Object) -> Object, marker, 0);
+        write(marker, 0x10, flags);
+        call!(game, 0x1_4008_6500, fn(Object, Object) -> Object, extra, marker);
+        references.extra.map_markers.insert(key, MapMarker { flags });
+        if random.below(3) > 0 {
+            let radius = [0.0, 0.0005, 0.002, 400.0, 1200.0, -700.0][random.below(6) as usize];
+            call!(game, 0x1_4009_2110, fn(Object, f32), extra, radius);
+            references.extra.radii.insert(key, radius);
+        }
+        let mut handle = 0_u32;
+        call!(game, 0x1_4041_1410, fn(Object, &mut u32) -> Object, theirs, &mut handle);
+        write(player, NEAR, (&raw const handle).expose_provenance());
+        write(player, NEAR + 0x10, 1_u32);
+        references.get_mut(key).unwrap().changes = ReferenceChanges::empty();
+        for _ in 0..2 {
+            let place = Vec3::new(random.between(-900.0, 900.0), random.between(-900.0, 900.0), 0.0);
+            write(player, POSITION, place.to_array());
+            write(player, NEXT, 0_u32);
+            lock(&SEEN).clear();
+            lock(&NOTED).clear();
+            call!(game, 0x1_40eb_df00, fn(Object), player);
+            let arrival = references.arrive_at(key, place, &settings);
+            assert_eq!(lock(&SEEN).as_slice(), arrival.as_slice(), "{place}");
+            assert_eq!(references.extra.map_markers[key].flags, read::<u8>(marker, 0x10));
+            let noted = noted_about(|other| other == id.0).get(&id.0).copied().unwrap_or(0);
+            assert_eq!(references.get(key).unwrap().changes.bits(), noted);
+            references.get_mut(key).unwrap().changes = ReferenceChanges::empty();
+            counts[match arrival {
+                None => 0,
+                Some(Arrival::Known) => 1,
+                Some(Arrival::Discovered) => 2,
+            }] += 1;
+        }
+    }
+    println!("{counts:?}");
+    assert!(counts.iter().all(|&count| count > 100));
+}
+
+proptest! {
+    #![proptest_config(many_cases())]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn areas_get_the_same_level(seed: u32, player: u16, least: u8, flags in 0_u8..16, highest: i8) {
+        static ZONE: OnceLock<Object> = OnceLock::new();
+        let game = alone();
+        let zone = *ZONE.get_or_init(|| game.create_form(EncounterZone::TAG).unwrap().address);
+        write(zone, 0x31, [least, flags, highest as u8]);
+        PLAYER_LEVEL.store(player, Ordering::Relaxed);
+        let levels: ZoneLevels = game.settings(seed);
+        let record = EncounterZone { least_level: least, flags, highest_level: highest, ..EncounterZone::default() };
+        prop_assert_eq!(levels.level(&record, player), call!(game, 0x1_4037_2d70, fn(Object) -> u16, zone));
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn everything_comes_back_after_the_same_time(
+        seed: u32,
+        last_seen in prop_oneof![Just(0), Just(1), Just(NEVER - 1), Just(NEVER), 0_u32..3000, any::<u32>()],
+        later in prop_oneof![0_u32..400, any::<u32>()],
+        is_cleared: bool,
+        multiplier in prop::option::of((number(), number())),
+    ) {
+        static GLOBALS: OnceLock<[Object; 2]> = OnceLock::new();
+        let game = alone();
+        let globals = *GLOBALS.get_or_init(|| [zeros(0x40), zeros(0x40)]);
+        let respawn = Respawn {
+            hours: game.settings(seed),
+            multiplier: multiplier.map(|(usual, _)| usual),
+            cleared_multiplier: multiplier.map(|(_, cleared)| cleared),
+        };
+        let values = [respawn.multiplier, respawn.cleared_multiplier];
+        for ((place, global), value) in MULTIPLIERS.into_iter().zip(globals).zip(values) {
+            write(global, 0x30, value.unwrap_or(0.0));
+            set_global(&game, place, if value.is_some() { global } else { 0 });
+        }
+        let now = last_seen.wrapping_add(later);
+        let theirs = call!(game, 0x1_403b_c4e0, fn(u32, u32, bool) -> bool, now, last_seen, is_cleared);
+        prop_assert_eq!(respawn.is_due(now, last_seen, is_cleared), theirs);
+    }
 }
