@@ -15,11 +15,11 @@ Nothing was ported, and there is no new dependency. `game-interface` had 9,763 o
 What matters most for the plan:
 
 - **Menus reach the rest of the game by name only.** The movie calls functions of `BGSCodeObj`, and the game sets variables and calls functions of the movie. All of these names must stay, as mods replace movies. They are texts in the executable: section 1 says where they are for each menu.
-- **The HUD does not ask the game each frame.** Its parts ask for a value once and are told when it changes. Some 130 types of events work like this, all with the same code. In Rust that is one generic type, and `hud-frame` (slice 9) writes it.
+- **What the HUD finds out and what it draws are apart.** Models (`…Model::UpdateHUDModel`) look at the game and tell a value when it has changed. The parts that draw ask for a value once, when they are made, and then wait to be told. Some 130 types of events work like this, all with the same code. In Rust that is one generic type, and `hud-frame` (slice 9) writes it.
 - **The Pip-Boy is a tree of named values** that eleven parts fill. The movie and the app for the phone both read it. So the parts can be ported and proven without a movie.
 - **The list of items with the item's card is the piece that most others wait for** (slice 15): barter, the small list at a container, Pip-Boy, workbenches and settlements use it.
 - **Rules belong into `f4-gameplay`, menus into `f4-ui`.** Trade, crafting, settlements, perks and dialogue have tasks of their own already (`2-crafting`, `2-settlements`, `2-progress`, `2-dialogue`). The slices here take the rules from there.
-- **The names of functions are the real ones, and so are files and lines.** The owner's program database has both for nearly every function. That is why the same source line could be used as evidence.
+- **The names of functions are the real ones, and so are files and lines.** The owner's program database has the name of every open function here, and the line of four out of five. That is why the same source line could be used as evidence.
 
 
 ## 1. Groups
