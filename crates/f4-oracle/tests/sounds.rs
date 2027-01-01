@@ -2,6 +2,7 @@
 
 use std::{
     collections::BTreeMap,
+    env,
     io::{Read, Write},
     process::{Command, Stdio},
     sync::atomic::{AtomicUsize, Ordering},
@@ -91,11 +92,21 @@ fn with_ffmpeg(file: &[u8]) -> Vec<f32> {
     output.as_chunks().0.iter().map(|&bytes| f32::from_le_bytes(bytes)).collect()
 }
 
+/// Whether a sound is among those that are decoded: one of 50, or all if `F4_ALL_SOUNDS` is set. There are more than
+/// 170 hours of sound, which take many minutes.
+fn is_chosen(path: &str) -> bool {
+    const ONE_OF: u32 = 50;
+    env::var_os("F4_ALL_SOUNDS").is_some() || path.bytes().map(u32::from).sum::<u32>().is_multiple_of(ONE_OF)
+}
+
 #[test]
-#[ignore = "needs the game's files, and half an hour for the 173 hours of sound in them"]
+#[ignore = "needs the game's files"]
 fn every_sound_has_the_length_that_its_file_says() {
     for (extension, least) in [(".wav", 1_900), (".xwm", 6_900), (".fuz", 158_065)] {
         let count = check_archived(extension, |entry, contents| {
+            if !is_chosen(path_of(entry)) {
+                return Ok(());
+            }
             let sound = Sound::read(sound_in(path_of(entry), &contents)?).map_err(|error| error.to_string())?;
             let samples = Samples::decode(&sound).map_err(|error| format!("{error:?}"))?;
             let lengths: Vec<_> = samples.channels().iter().map(Vec::len).collect();

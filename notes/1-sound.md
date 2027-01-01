@@ -49,6 +49,7 @@ Facts for later slices:
 `crates/f4-oracle/tests/sounds.rs`, ignored, as it needs the game's files (profiles `sound base`):
 
 - `every_sound_has_the_length_that_its_file_says`: all 166,959 files (158,065 voices, 6,947 `.xwm`, 1,947 `.wav`; 173 hours) decode to exactly the length that the seek table or the size says, in every channel. That took 130 minutes of processor time. The code was only put into smaller functions after that run, and the next test checks the length again with the final code.
+  So that checks stay fast, only one of 50 files is decoded unless `F4_ALL_SOUNDS` is set.
 - `samples_are_equal_to_those_of_ffmpeg`: 3,254 sounds of all 17 kinds (up to 500 of each, or all there are), every sample of every channel within **0.00001**, where the loudest is 1. Steps of 16 bits are three times as large. `ffmpeg` 6.1.1 runs as a program, and only in this test.
   It never decodes the last frame of a file, so the test puts a packet of silence behind it. In one file it forgets a frame in the middle as well, and that one is compared up to there.
 - `broken_sounds_are_errors_or_noise_but_never_stop_the_program`: four changed bytes each in sounds of every kind.
