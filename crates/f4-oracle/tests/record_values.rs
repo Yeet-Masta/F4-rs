@@ -5934,6 +5934,9 @@ fn answers_mean_the_same() {
 fn faces_of_answers_can_be_of_any_plugin() {
     let _turn = TOPICS.lock();
     make_labels();
+    let topic = game().create_form(Topic::TAG).unwrap();
+    // SAFETY: the place and type are those of the original, which never frees topics.
+    unsafe { game().global::<usize>(LAST_TOPIC).write(topic.address) };
     // The plugin is the sixth one and builds on the first. This face is its own.
     let data = field(Tag(*b"TRDA"), &[&0x0100_0007_u32.to_le_bytes()[..], &[0; 16]].concat());
     let theirs = game().load_form(Answer::TAG, 131, &data);

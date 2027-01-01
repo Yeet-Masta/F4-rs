@@ -139,15 +139,23 @@ fn shader_with_shadows() -> Shader<'static> {
     Shader { number: SHADER, input: 0, constants, buffers: [0, 0, (SIZE / 4) as u8, 0], code: &[] }
 }
 
-/// How much two images differ in where they are, and in how wide they are, in pixels.
+/// How much two images differ in where they and their edges are, in pixels.
 fn distance(ours: &SunPart, theirs: &SunPart) -> f32 {
     let pixel = (theirs.frustum.right - theirs.frustum.left) / theirs.size[0] as f32;
     let edges = |part: &SunPart| {
         let Frustum { left, right, top, bottom, .. } = part.frustum;
-        [left, right, top, bottom].into_iter().chain(part.size.map(|size| size as f32 * pixel))
+        [left, right, top, bottom]
     };
-    let edges = edges(ours).zip(edges(theirs)).map(|(ours, theirs)| (ours - theirs).abs());
+    let edges = edges(ours).into_iter().zip(edges(theirs)).map(|(ours, theirs)| (ours - theirs).abs());
     edges.chain([(ours.place.translation - theirs.place.translation).abs().max_element()]).fold(0.0, f32::max) / pixel
+}
+
+/// By how many steps the sizes of two images differ. They are cut to whole units and then to whole pixels, so a step is
+/// the larger of both.
+fn growth(ours: &SunPart, theirs: &SunPart) -> f32 {
+    let pixel = (theirs.frustum.right - theirs.frustum.left) / theirs.size[0] as f32;
+    let [width, height] = [0, 1].map(|side| ours.size[side].abs_diff(theirs.size[side]));
+    width.max(height) as f32 * pixel / pixel.max(1.0)
 }
 
 #[test]
@@ -174,10 +182,14 @@ fn shadows_of_the_sun_are_the_same() {
             let distance = distance(ours, theirs);
             // All is moved to whole pixels. Next to an edge, the last digits decide about which one it is.
             prop_assert!(distance < 2.1, "{ours:?} {theirs:?}");
-            is_same &= distance < 0.1;
+            // The same goes for sizes.
+            let growth = growth(ours, theirs);
+            prop_assert!(growth < 2.1, "{ours:?} {theirs:?}");
+            let is_next = distance >= 0.1 || growth >= 0.01;
+            is_same &= !is_next;
             let is_small = (theirs.frustum.right - theirs.frustum.left) < theirs.size[0] as f32 * 0.75;
             let mut all = counts.get();
-            all[usize::from(is_small)][usize::from(distance >= 0.1)] += 1;
+            all[usize::from(is_small)][usize::from(is_next)] += 1;
             counts.set(all);
         }
         prop_assume!(is_same);
