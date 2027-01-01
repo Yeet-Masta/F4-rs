@@ -18,6 +18,7 @@ pub fn finish(space: &ImageSpace) -> Finish {
     Finish {
         exposure: light.exposure,
         average: light.average,
+        adapt_speed: light.adapt_speed,
         toe: light.toe,
         bloom_threshold: light.bloom_threshold,
         bloom_scale: light.bloom_scale,

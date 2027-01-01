@@ -16,7 +16,7 @@ use crate::{
     FrameBuffer, View,
     blend::BlendMode,
     geometry_pass::{DECAL_BIAS, DEPTH_FORMAT, Object, Stage, TARGET_FORMATS, depth_view},
-    layer::{Layer, bound, distance, near_lamps},
+    layer::{Layer, bound, distance, near_lamps, seen_bound},
     light::{LIGHT_FORMAT, Lights},
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
     resources::{Resources, group},
@@ -202,7 +202,7 @@ impl<'a> EffectPass<'a> {
         let drawing = Drawing { pipeline, groups };
         let stage = if mode.blend == BlendMode::Off { Stage::OnSurface } else { Stage::Mixed };
         Ok(if is_on_surface {
-            Prepared::OnSurface(Object { depth: None, drawing, mesh, stage })
+            Prepared::OnSurface(Object { depth: None, drawing, mesh, stage, bound: seen_bound(mesh, pose) })
         } else {
             Prepared::Over(Layer { drawing, mesh, distance })
         })

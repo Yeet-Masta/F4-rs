@@ -2,6 +2,7 @@
 
 use std::{array, collections::HashMap};
 
+use f4_core::maths::Sphere;
 use f4_formats::{
     material::Tiling,
     nif::shape::VertexLayout,
@@ -16,8 +17,10 @@ use super::{
     technique::is_decal,
 };
 use crate::{
-    Features,
+    Features, View,
     blend::BlendMode,
+    camera::sees,
+    layer::seen_bound,
     mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
     resources::{FrameBuffer, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
@@ -236,6 +239,8 @@ pub struct Object<'a> {
     pub(crate) drawing: Drawing,
     pub(crate) mesh: &'a Mesh,
     pub(crate) stage: Stage,
+    /// The sphere around it.
+    pub(crate) bound: Sphere,
 }
 
 /// Draws solid things.
@@ -323,12 +328,20 @@ impl<'a> GeometryPass<'a> {
             true => Stage::OnSurface,
             false => Stage::Solid,
         };
-        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh, stage })
+        Ok(Object { depth, drawing: Drawing { pipeline, groups }, mesh, stage, bound: seen_bound(mesh, now) })
     }
 
-    /// Clears the images and draws all objects: first the depth of most, then what they look like, then what is on
-    /// their surfaces, and at last what mixes with what is behind it.
-    pub fn draw(&self, commands: &mut CommandEncoder, targets: &Targets, objects: &[Object<'_>]) {
+    /// Clears the images and draws all objects that the camera sees: first the depth of most, then what they look like,
+    /// then what is on their surfaces, and at last what mixes with what is behind it.
+    pub fn draw<'mesh>(
+        &self,
+        commands: &mut CommandEncoder,
+        targets: &Targets,
+        view: &View,
+        objects: impl IntoIterator<Item = &'mesh Object<'mesh>>,
+    ) {
+        let planes = view.planes();
+        let objects: Vec<_> = objects.into_iter().filter(|object| sees(&planes, object.bound)).collect();
         let views = targets.images.each_ref().map(|image| image.create_view(&TextureViewDescriptor::default()));
         let attachments = views.each_ref().map(|view| {
             Some(RenderPassColorAttachment {

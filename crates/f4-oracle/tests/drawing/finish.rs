@@ -109,10 +109,11 @@ fn finished_pictures_look_as_computed() {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
-    let pass = FinishPass::new(&device, &groups, &FrameBuffer::new(&device)).unwrap();
+    let new_pass = || FinishPass::new(&device, &groups, &FrameBuffer::new(&device)).unwrap();
     let dim = Finish {
         exposure: [8.0, 0.5],
         average: 0.25,
+        adapt_speed: 3.0,
         toe: 0.01,
         bloom_threshold: 1.0,
         bloom_scale: 4.0,
@@ -145,7 +146,7 @@ fn finished_pictures_look_as_computed() {
     for (finish, table) in [(dim, None), (too_dark, None), (too_bright, None), (dim, Some(&exchange))] {
         let colors = color_table(&device, &queue, table);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-        let shown = pass.draw(&mut commands, &image, &finish, &colors).unwrap();
+        let shown = new_pass().draw(&mut commands, &image, (&finish, 0.0), &colors).unwrap();
         let [shown] = pixels(&device, &queue, commands, [&shown]);
 
         let expected = Finish { toe: if finish.toe > 1.0 { 0.02 } else { finish.toe }, ..finish };
@@ -158,5 +159,43 @@ fn finished_pictures_look_as_computed() {
             let difference = (ours.min(Vec3::ONE) - shown).abs().max_element();
             assert!(difference < 0.015, "{finish:?}: {}, {}: {ours} is not {shown}", index % SIZE, index / SIZE);
         }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn eyes_get_used_to_light() {
+    /// The part of the way that the eye gets in a tenth of a second.
+    const PART: f32 = 0.271;
+    let (device, queue) = processor();
+    let package = shaders();
+    let groups = read_shaders(&package).unwrap();
+    let finish = Finish {
+        exposure: [100.0, 0.01],
+        average: 0.25,
+        adapt_speed: 10.0,
+        toe: 0.01,
+        bloom_threshold: 100.0,
+        bloom_scale: 0.0,
+        saturation: 1.0,
+        brightness: 1.0,
+        contrast: 1.0,
+        tint: [0.0; 4],
+    };
+    let colors = color_table(&device, &queue, None);
+    let mut pass = FinishPass::new(&device, &groups, &FrameBuffer::new(&device)).unwrap();
+    // The middle of the pictures is as bright as the rest.
+    let [dark, bright] = [0.1, 0.4].map(|light| (light, image(&device, &queue, &[Vec3::splat(light); SIZE * SIZE])));
+    let mut used_to = dark.0;
+    for ((light, image), seconds, part) in
+        [(&dark, 0.0, 0.0), (&bright, 0.0, 0.0), (&bright, 0.1, PART), (&bright, 0.1, PART), (&dark, 100.0, 1.0)]
+    {
+        let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        let shown = pass.draw(&mut commands, image, (&finish, seconds), &colors).unwrap();
+        let [shown] = pixels(&device, &queue, commands, [&shown]);
+        used_to += (light - used_to) * part;
+        let ours = color(Vec3::splat(*light), used_to, &finish).min(Vec3::ONE).x;
+        let shown = f32::from(shown[SIZE * SIZE / 2][0]) / 255.0;
+        assert!((ours - shown).abs() < 0.01, "{light} after {seconds}: {ours} is not {shown}");
     }
 }

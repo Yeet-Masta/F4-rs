@@ -45,7 +45,7 @@ fn draw_wall(
     let targets = Targets::new(device, SIZE as u32, SIZE as u32);
     let images = LightTargets::new(device, SIZE as u32, SIZE as u32);
     let lights = lights_of(Sun { image_strength: 1.0, ..NIGHT }, Vec::new());
-    pass.draw(commands, &targets, std::slice::from_ref(&wall));
+    pass.draw(commands, &targets, view, std::slice::from_ref(&wall));
     light_pass.draw(commands, &targets, &images, view, &lights, &[]).unwrap();
     (targets, images)
 }

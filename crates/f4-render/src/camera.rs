@@ -1,4 +1,4 @@
-use f4_core::maths::{Frustum, Transform};
+use f4_core::maths::{Frustum, Plane, Side, Sphere, Transform};
 use glam::{Mat4, Vec3, Vec4};
 
 /// What a camera does to the places of things.
@@ -34,6 +34,22 @@ impl View {
     pub fn combined(&self) -> Mat4 {
         self.projection * self.view
     }
+
+    /// The planes around what the camera sees, with their fronts inside.
+    pub(crate) fn planes(&self) -> [Plane; 6] {
+        let combined = self.combined();
+        let [x, y, depth, size] = [0, 1, 2, 3].map(|row| combined.row(row));
+        [size + x, size - x, size + y, size - y, depth, size - depth].map(|plane| {
+            let normal = plane.truncate();
+            let scale = normal.length_recip();
+            Plane::at(normal * scale, self.position - normal * scale * (plane.w * scale))
+        })
+    }
+}
+
+/// Whether nothing of a sphere is behind one of the planes around what a camera sees.
+pub(crate) fn sees(planes: &[Plane; 6], sphere: Sphere) -> bool {
+    planes.iter().all(|plane| sphere.side_of(plane) != Side::Back)
 }
 
 fn projection(frustum: &Frustum) -> Mat4 {
@@ -49,5 +65,41 @@ fn projection(frustum: &Frustum) -> Mat4 {
     } else {
         let z = Vec4::new(shift[0], shift[1], far * depth, 1.0);
         Mat4::from_cols(x, y, z, Vec4::new(0.0, 0.0, -(near * far * depth), 0.0))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::{Mat3, Vec3};
+
+    use super::*;
+
+    const PLACE: Vec3 = Vec3::new(-85_800.0, 82_200.0, 7_500.0);
+
+    /// Whether a camera at a place in the world sees a sphere. It looks to the east, and sees 100 to each side and 50 up
+    /// and down at a distance of 100.
+    fn is_seen([ahead, left, up]: [f32; 3], radius: f32) -> bool {
+        let rotation = Mat3::from_cols(Vec3::X, Vec3::Z, Vec3::NEG_Y);
+        let frustum =
+            Frustum { left: -1.0, right: 1.0, top: 0.5, bottom: -0.5, near: 5.0, far: 500.0, orthographic: false };
+        let view = View::new(&Transform { rotation, translation: PLACE, scale: 1.0 }, &frustum);
+        sees(&view.planes(), Sphere { center: PLACE + Vec3::new(ahead, left, up), radius })
+    }
+
+    #[test]
+    fn cameras_see_what_reaches_into_their_view() {
+        assert!(is_seen([100.0, 0.0, 0.0], 0.1));
+        // A plane at the side is less far away than the edge of the view at the same distance.
+        for [left, up, away] in [[1.0, 0.0, 50.0], [-1.0, 0.0, 50.0], [0.0, 1.0, 100.0], [0.0, -1.0, 100.0]] {
+            let place = [100.0, left * 150.0, up * 150.0];
+            let distance = away / if up == 0.0 { 2.0_f32 } else { 1.25 }.sqrt();
+            assert!(is_seen(place, distance + 0.1), "{place:?}");
+            assert!(!is_seen(place, distance - 0.1), "{place:?}");
+        }
+        for (ahead, away) in [(-20.0, 25.0), (520.0, 20.0)] {
+            assert!(is_seen([ahead, 0.0, 0.0], away + 0.1), "{ahead}");
+            assert!(!is_seen([ahead, 0.0, 0.0], away - 0.1), "{ahead}");
+        }
+        assert!(is_seen([-900.0, 0.0, 0.0], f32::INFINITY));
     }
 }

@@ -71,13 +71,16 @@ impl<'a> Sky<'a> {
         Mat3::from_rotation_z(-((self.hour / DAY + days as f32) % TURN * TAU / TURN))
     }
 
+    /// The texture of a layer of clouds, if this weather has it.
+    pub fn cloud_texture(&self, layer: usize) -> Option<&'a str> {
+        let texture = self.weather.clouds.get(layer)?.texture.as_deref()?;
+        (self.weather.hidden_clouds >> layer & 1 == 0).then_some(texture)
+    }
+
     /// The texture and the look of a layer of clouds, if this weather has it. Clouds move as long as the game runs.
     pub fn clouds(&self, layer: usize, seconds: f32, strength: f32) -> Option<(&'a str, Look)> {
         const SPEED: f32 = 0.1;
-        let texture = self.weather.clouds.get(layer)?.texture.as_deref()?;
-        if self.weather.hidden_clouds >> layer & 1 != 0 {
-            return None;
-        }
+        let texture = self.cloud_texture(layer)?;
         // Layers after the last one of the weather look like the first. The game has colors for weathers without any
         // layer, but there are none.
         let source = if layer < self.weather.cloud_count as usize { layer } else { 0 };

@@ -191,9 +191,14 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Land has its own kind of look**, `Special::Land`, and its own slots for textures. Whoever draws it adds the features that follow from its corners (`Features::fit_to`), as the game does while it draws.
 - **Land has no mix with what is far away**: the game uses other shaders for that (`DISTANT_LAND_BLEND`) if the world has textures for land far away. They come with distant land.
 - **The size of ground is fixed**: the game has a setting for it (`fLandTextureTilingMult`), which nobody needs to change.
-- **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes with the window. `f4 view` shows the first weather of the climate, at noon if nobody asks for another hour.
+- **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes later. `f4 view` shows the first weather of the climate, at noon if nobody asks for another hour.
 - **The sun is all there in the moment in which it starts to appear** (`Sky::visible_sun`), as in the game, whose comparisons leave out this moment.
-- **Pixels of the sun are counted in an image** (`SkyPass::draw_visible_sun`): the game asks the graphics card how many there are. `wgpu` only promises to tell whether there are any, so they are drawn into an image of their own, which the processor reads. With a window, the count of the frame before may do.
+- **Pixels of the sun are counted in an image** (`SkyPass::draw_visible_sun`): the game asks the graphics card how many there are. `wgpu` only promises to tell whether there are any, so they are drawn into an image of their own, which the processor reads. That costs less than 2 ms of each picture with a window, so the count of the frame before is not needed yet.
+- **Windows and input come from `winit`** 0.30: Apache-2.0, kept up to date, and what most programs with `wgpu` use. It brings 72 packages on Linux and 14 on Windows, all with licences that `deny.toml` allows. It looks for Wayland and X11 when the program starts, so neither must be there to
+  build it. Version 0.31 is not finished. Gamepads are not part of it; `gilrs` stays the likely crate for them.
+- **The window is in the program for now** (`view/window.rs`): it has no code for one system only. `f4-platform` gets it when the game itself needs one.
+- **What does not turn to the camera is prepared once** (`Canvas::prepare`): the game keeps the camera in a buffer that all shaders share, so nothing else of a thing depends on it.
+- **Each thing with bones is drawn even if the camera does not see it**, because bones can move its corners anywhere. The game keeps a sphere for each bone; that comes with animations.
 - **Water outside is one square for each cell** (`f4_scene::water::SQUARE`), as in the original, and is left out if all land of the cell is higher.
 
 ## Plan for M6 and M8, 31 December 2026

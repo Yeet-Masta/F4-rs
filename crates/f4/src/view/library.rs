@@ -2,6 +2,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
+    io::{self, Write},
     rc::Rc,
 };
 
@@ -18,6 +19,7 @@ use f4_platform::files::{Files, in_folder};
 use f4_render::{
     Features, effect_pass, geometry_pass,
     mesh::Mesh,
+    shader,
     texture::{color_table, upload},
     water_pass::WaterFlags,
 };
@@ -34,6 +36,7 @@ pub struct Library<'a> {
     effects: HashMap<String, Option<Rc<Effect>>>,
     textures: HashMap<(String, bool), Option<TextureView>>,
     substitutes: HashMap<Substitute, TextureView>,
+    color_tables: HashMap<String, TextureView>,
     problems: BTreeMap<String, usize>,
 }
 
@@ -95,18 +98,24 @@ impl<'a> Library<'a> {
             effects: HashMap::new(),
             textures: HashMap::new(),
             substitutes: HashMap::new(),
+            color_tables: HashMap::new(),
             problems: BTreeMap::new(),
         }
     }
 
-    /// What could not be drawn as it should be, and how often.
-    pub fn problems(&self) -> impl Iterator<Item = (&str, usize)> {
-        self.problems.iter().map(|(problem, &count)| (&problem[..], count))
+    /// Writes what could not be drawn as it should be, and how often.
+    pub fn report(&self, out: &mut impl Write) -> io::Result<()> {
+        self.problems.iter().try_for_each(|(problem, count)| writeln!(out, "  {count} x {problem}"))
     }
 
     /// Remembers what could not be drawn.
     pub fn note(&mut self, problem: String) {
         *self.problems.entry(problem).or_default() += 1;
+    }
+
+    /// Takes what could be made ready and notes what could not.
+    pub fn drawn<T>(&mut self, result: shader::Result<T>) -> Option<T> {
+        result.map_err(|error| self.note(error.to_string())).ok()
     }
 
     /// Takes what could be read and notes what could not.
@@ -199,12 +208,17 @@ impl<'a> Library<'a> {
 
     /// A table that has another color for each color, or one that changes nothing.
     pub fn color_table(&mut self, name: Option<&str>) -> TextureView {
-        let file = name.filter(|name| !name.is_empty()).and_then(|name| {
-            let path = in_folder(name, r"Textures\");
+        let name = name.unwrap_or_default();
+        if let Some(known) = self.color_tables.get(name) {
+            return known.clone();
+        }
+        let file = (!name.is_empty()).then(|| in_folder(name, r"Textures\")).and_then(|path| {
             let texture = self.files.read_texture(&path);
             self.noted(&path, texture.map_err(Into::into))
         });
-        color_table(&self.device, &self.queue, file.as_ref())
+        let table = color_table(&self.device, &self.queue, file.as_ref());
+        self.color_tables.insert(name.to_owned(), table.clone());
+        table
     }
 
     fn texture(&mut self, name: &str, has_colors: bool, substitute: Substitute) -> TextureView {

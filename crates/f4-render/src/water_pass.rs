@@ -278,6 +278,21 @@ pub struct WaterPass<'a> {
     behind: Texture,
 }
 
+/// An image that another one can be copied into.
+fn copy_target(device: &Device, image: &Texture) -> Texture {
+    device.create_texture(&TextureDescriptor {
+        label: None,
+        size: image.size(),
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: image.format(),
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
+}
+
 impl<'a> WaterPass<'a> {
     /// The most lamps that water reflects.
     pub const LAMPS: usize = 6;
@@ -310,18 +325,13 @@ impl<'a> WaterPass<'a> {
             repeated: sampler(AddressMode::Repeat, FilterMode::Linear, 16),
             clamped: sampler(AddressMode::ClampToEdge, FilterMode::Linear, 1),
             sharp: sampler(AddressMode::ClampToEdge, FilterMode::Nearest, 1),
-            behind: device.create_texture(&TextureDescriptor {
-                label: None,
-                size: image.size(),
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: TextureDimension::D2,
-                format: image.format(),
-                usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            }),
+            behind: copy_target(device, image),
         })
+    }
+
+    /// Changes the size to that of another image that water will be drawn into.
+    pub fn resize(&mut self, image: &Texture) {
+        self.behind = copy_target(&self.device, image);
     }
 
     /// Prepares water to be drawn. `targets` are the images with what is under it.
@@ -365,6 +375,9 @@ impl<'a> WaterPass<'a> {
 
     /// Draws the surface of water over what is in `image`, and what it reflects of lamps.
     pub fn draw_surface(&self, commands: &mut CommandEncoder, image: &Texture, depth: &Texture, waters: &[Water<'_>]) {
+        if waters.is_empty() {
+            return;
+        }
         commands.copy_texture_to_texture(image.as_image_copy(), self.behind.as_image_copy(), image.size());
         draw_layers(commands, image, depth, waters.iter().map(|water| &water.surface));
         draw_layers(commands, image, depth, waters.iter().filter_map(|water| water.shine.as_ref()));

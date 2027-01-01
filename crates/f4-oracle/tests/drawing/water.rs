@@ -72,7 +72,7 @@ fn draw(normal: Vec3, lamps: Vec<Lamp>) -> [Vec<[u8; 4]>; 2] {
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let images = LightTargets::new(&device, SIZE as u32, SIZE as u32);
     let lights = lights_of(Sun { image_strength: 1.0, ..NIGHT }, Vec::new());
-    pass.draw(&mut commands, &targets, &solid);
+    pass.draw(&mut commands, &targets, &view, &solid);
     light_pass.draw(&mut commands, &targets, &images, &view, &lights, &[]).unwrap();
 
     let waves =

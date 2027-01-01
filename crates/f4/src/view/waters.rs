@@ -7,35 +7,32 @@ use f4_forms::water::Water;
 use f4_render::{
     View, effect_pass,
     geometry_pass::Targets,
+    is_seen,
     light::Lights,
-    mesh::Mesh,
+    mesh::{Mesh, Pose},
     shader,
-    water_pass::{self, Look, Material, WaterFlags, WaterPass},
+    water_pass::{self, Material, WaterFlags, WaterPass},
 };
 use f4_scene::water::{Outside, look};
 use wgpu::TextureView;
 
-use super::library::{Library, WaterPart};
+use super::{
+    draw::Placed,
+    library::{Library, WaterPart},
+};
 
-/// Water with its place and look.
-pub struct WaterThing {
+/// Water with its place and textures.
+pub struct WaterThing<'a> {
     mesh: Rc<Mesh>,
-    place: Transform,
+    place: Placed,
     flags: WaterFlags,
-    look: Look,
+    water: &'a Water,
     waves: [TextureView; 3],
-    is_in_room: bool,
 }
 
-impl WaterThing {
+impl<'a> WaterThing<'a> {
     /// All water in a mesh file.
-    pub fn all(
-        library: &mut Library<'_>,
-        path: &str,
-        (place, camera): (&Transform, &View),
-        water: Option<&Water>,
-        outside: Option<&Outside<'_>>,
-    ) -> Vec<Self> {
+    pub fn all(library: &mut Library<'_>, path: &str, place: &Transform, water: Option<&'a Water>) -> Vec<Self> {
         let Some(model) = library.model(path).filter(|model| !model.waters.is_empty()) else { return Vec::new() };
         let Some(water) = water else {
             library.note("water that no record describes".to_owned());
@@ -47,24 +44,30 @@ impl WaterThing {
             .map(|name| library.effect_texture(effect_pass::Slot::Normal, name.as_deref().unwrap_or_default()));
         let part = |part: &WaterPart| Self {
             mesh: part.mesh.clone(),
-            place: part.place.in_world(place, camera),
+            place: Placed { mesh: *place, part: part.place.clone() },
             flags: part.flags,
-            look: look(water, outside, 0.0),
+            water,
             waves: waves.clone(),
-            is_in_room: outside.is_none(),
         };
         model.waters.iter().map(part).collect()
     }
 
-    /// Makes it ready to be drawn.
+    /// Makes it ready to be drawn, if the camera sees it. It is in a room if there is nothing `outside` of it. Its
+    /// waves have moved for so many seconds.
     pub fn prepare(
         &self,
         pass: &mut WaterPass<'_>,
-        scene: (&View, &Lights),
+        (view, lights): (&View, &Lights),
+        (outside, seconds): (Option<&Outside<'_>>, f32),
         targets: &Targets,
-    ) -> shader::Result<water_pass::Water<'_>> {
-        let Self { mesh, place, flags, look, waves, is_in_room } = self;
-        let material = Material { look, flags: *flags, is_in_room: *is_in_room, waves: waves.each_ref() };
-        pass.prepare(mesh, &material, place, scene, targets)
+    ) -> shader::Result<Option<water_pass::Water<'_>>> {
+        let place = self.place.seen_from(view);
+        if !is_seen(view, &self.mesh, Pose { place: &place, bones: &[] }) {
+            return Ok(None);
+        }
+        let look = &look(self.water, outside, seconds);
+        let material =
+            Material { look, flags: self.flags, is_in_room: outside.is_none(), waves: self.waves.each_ref() };
+        pass.prepare(&self.mesh, &material, &place, (view, lights), targets).map(Some)
     }
 }

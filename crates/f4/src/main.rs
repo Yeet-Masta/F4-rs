@@ -9,6 +9,8 @@ use std::io::{self, BufWriter, ErrorKind, Write};
 
 use anyhow::{Result, bail};
 
+use self::view::Wish;
+
 const USAGE: &str = "\
 usage: f4 inspect <file> [<path in it>]
 
@@ -20,7 +22,13 @@ usage: f4 inspect <file> [<path in it>]
 
   Draws a cell of the game, by its name or number. The camera stands where visitors do, or at a
   place and looks in a direction in degrees: clockwise from north, and down. Outside, it is noon
-  or another hour.";
+  or another hour.
+
+       f4 walk <Data folder> <cell> [<x> <y> <z> <heading> <pitch> [<hour>]]
+
+  Opens a window in the same place. One moves with W, A, S and D, up and down with E and Q, and
+  faster with Shift. A click on the window lets the mouse turn the view, until Escape. T makes
+  time go faster, and one more Escape ends the program.";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -29,9 +37,10 @@ fn main() -> Result<()> {
         ["inspect", file] => inspect::file(&mut out, file.as_ref()),
         ["inspect", archive, path] => inspect::archived(&mut out, archive.as_ref(), path),
         ["view", data, cell, picture, ref from @ ..] if matches!(from.len(), 0 | 5 | 6) => {
-            let from: Vec<f32> = from.iter().map(|number| number.parse()).collect::<Result<_, _>>()?;
-            let hour = from.get(5).copied();
-            view::cell(&mut out, data.as_ref(), cell, picture.as_ref(), from.first_chunk().copied(), hour)
+            view::picture(&mut out, &wish(data, cell, from)?, picture.as_ref())
+        }
+        ["walk", data, cell, ref from @ ..] if matches!(from.len(), 0 | 5 | 6) => {
+            view::walk(&mut out, &wish(data, cell, from)?)
         }
         _ => bail!("{USAGE}"),
     };
@@ -40,4 +49,10 @@ fn main() -> Result<()> {
         Err(error) if error.downcast_ref::<io::Error>().is_some_and(|e| e.kind() == ErrorKind::BrokenPipe) => Ok(()),
         result => result,
     }
+}
+
+/// What one wants to see from a place and at an hour, if there are numbers for these.
+fn wish<'a>(data: &'a str, cell: &'a str, from: &[&str]) -> Result<Wish<'a>> {
+    let from: Vec<f32> = from.iter().map(|number| number.parse()).collect::<Result<_, _>>()?;
+    Ok(Wish { data: data.as_ref(), cell, from: from.first_chunk().copied(), hour: from.get(5).copied() })
 }

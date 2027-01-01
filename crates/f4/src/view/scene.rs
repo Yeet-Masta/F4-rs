@@ -3,12 +3,15 @@
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
 use f4_forms::{
+    Forms,
     cell::{Cell, CellKind},
     form::{Form, Link},
     image::ImageSpace,
     landscape::GroundTexture,
     placed::PlacedObject,
+    sky::Climate,
     water::Water,
+    weather::Weather,
     world::{FromParent, World},
 };
 use f4_render::{
@@ -26,22 +29,36 @@ use glam::Vec3;
 
 use super::load::Game;
 
-/// What there is to draw, and the light of all of it.
+/// What there is to draw.
 pub struct Scene<'a> {
     pub things: Vec<Form<PlacedObject>>,
     pub lands: Vec<LandAround>,
-    pub sun: Sun,
-    /// Only outside. Rooms where one sees the sky do not have it yet.
-    pub sky: Option<Sky<'a>>,
-    /// What water outside takes its colors from.
-    pub outside: Option<Outside<'a>>,
     /// The water on the land of cells.
     pub waters: Vec<(Transform, &'a Water)>,
+    /// Where visitors stand, and their angles.
+    pub start: Option<(Vec3, Vec3)>,
+    light: Light<'a>,
+}
+
+/// Where the light comes from.
+enum Light<'a> {
+    /// A room, where it does not change.
+    Room(Box<Moment<'a>>),
+    /// A world with its weather and its usual water.
+    World { forms: &'a Forms, world: &'a World, climate: &'a Climate, weather: &'a Weather, water: &'a Water },
+}
+
+/// The light at an hour, and how the picture looks then.
+#[derive(Clone, Copy)]
+pub struct Moment<'a> {
+    pub sun: Sun,
     pub ambient: Ambient,
     pub fog: Fog,
     pub image_space: &'a ImageSpace,
-    /// Where visitors stand, and their angles.
-    pub start: Option<(Vec3, Vec3)>,
+    /// The sky, if one sees it. Rooms where one does do not have it yet.
+    pub sky: Option<Sky<'a>>,
+    /// What water outside takes its colors from.
+    pub outside: Option<Outside<'a>>,
 }
 
 /// The land of a cell.
@@ -53,8 +70,13 @@ pub struct LandAround {
 }
 
 impl<'a> Scene<'a> {
+    /// A room, or a cell outside with what is around it.
+    pub fn new(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
+        if cell.data.is_room() { Self::room(game, cell) } else { Self::outside(game, cell) }
+    }
+
     /// A room.
-    pub fn room(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
+    fn room(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
         const NO_LIGHT: &str = "this room has no light of its own";
         let (sun, ambient) = light::room(&cell.data, &game.forms).context(NO_LIGHT)?;
         let fog = light::fog(&cell.data, &game.forms).context(NO_LIGHT)?;
@@ -62,22 +84,12 @@ impl<'a> Scene<'a> {
         let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
         let things = cell::things(game.plugins(), cell.id)?;
         let start = cell::start(&things);
-        Ok(Self {
-            things,
-            lands: Vec::new(),
-            sun,
-            sky: None,
-            outside: None,
-            waters: Vec::new(),
-            ambient,
-            fog,
-            image_space,
-            start,
-        })
+        let light = Light::Room(Box::new(Moment { sun, ambient, fog, image_space, sky: None, outside: None }));
+        Ok(Self { things, lands: Vec::new(), waters: Vec::new(), start, light })
     }
 
     /// A cell outside with the ones around it, in the likeliest weather.
-    pub fn outside(game: &'a Game, cell: &Form<Cell>, hour: f32) -> Result<Self> {
+    fn outside(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
         /// How many cells the game loads around the one where the player is, in each direction.
         const AROUND: i32 = 2;
         let [x, y] = cell.data.position().context("this cell has no place")?;
@@ -86,7 +98,6 @@ impl<'a> Scene<'a> {
         let climate = climate.and_then(|climate| game.forms.get(climate)).context("this world has no climate")?;
         let weather = climate.data.weathers.first().and_then(|weather| game.forms.get(weather.weather));
         let weather = weather.context("this climate has no weather")?;
-        let sky = Sky { weather: &weather.data, climate: &climate.data, hour };
 
         let usual = from(game, &world.data, FromParent::Water).water.and_then(|water| game.forms.get(water));
         let usual = usual.map(|form| &form.data).or_else(|| water::usual(&game.forms));
@@ -118,21 +129,34 @@ impl<'a> Scene<'a> {
             };
             things.extend(cell::things(game.plugins(), persistent.id)?.into_iter().filter(is_near));
         }
-        let image_space = sky.image_space(&game.forms).context("the game has no usual look for pictures")?;
-        let has_sky = world.data.flags & World::HAS_NO_SKY == 0;
+        let light = Light::World {
+            forms: &game.forms,
+            world: &world.data,
+            climate: &climate.data,
+            weather: &weather.data,
+            water: usual,
+        };
+        Ok(Self { things, lands, waters, start, light })
+    }
+
+    /// The light at an hour of the day.
+    pub fn moment(&self, hour: f32) -> Result<Moment<'a>> {
+        let (forms, world, water, sky) = match self.light {
+            Light::Room(ref moment) => return Ok(**moment),
+            Light::World { forms, world, climate, weather, water } => {
+                (forms, world, water, Sky { weather, climate, hour })
+            }
+        };
+        let image_space = sky.image_space(forms).context("the game has no usual look for pictures")?;
+        let has_sky = world.flags & World::HAS_NO_SKY == 0;
         let image_strength = image_space.light.sunlight_scale;
-        let sun = Sun { has_shadows: has_sky, image_strength, ..sky.sun() };
-        Ok(Self {
-            things,
-            lands,
-            sun,
-            sky: has_sky.then_some(sky),
-            outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual }),
-            waters,
+        Ok(Moment {
+            sun: Sun { has_shadows: has_sky, image_strength, ..sky.sun() },
             ambient: sky.ambient(),
             fog: sky.fog(),
             image_space,
-            start,
+            sky: has_sky.then_some(sky),
+            outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual: water }),
         })
     }
 }

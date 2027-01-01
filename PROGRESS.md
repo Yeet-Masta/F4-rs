@@ -6,13 +6,13 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at any hour with its land, water and sky, into a picture with the game's shaders and materials, with effects and fog, lit by the sun and lamps with their shadows, and with the brightness and colors that the records ask for. No window yet |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at any hour with its land, water and sky, into a picture with the game's shaders and materials, with effects and fog, lit by the sun and lamps with their shadows, and with the brightness and colors that the records ask for. `f4 walk` shows the same in a window on Linux, where one moves around and time goes on |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), and a window.
+**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms).
 
 Left of the geometry pass: looks that only a mesh has and no material file, distant land, grass, combined meshes and copies, and cube maps.
 
@@ -185,6 +185,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Rooms: `f4-scene` finds what is in a cell in all plugins, whether it is there when a game starts, where it is, its model with other materials, its lamps, and the light of the room or its template. How things are turned and how large
   they are agrees with the game's `GetOrientation` and `GetScale`, and the direction of a room's light with the game's rotations, for 5,000 random values each. Tests with small plugins and meshes cover the rest.
 - `f4 view <Data folder> <cell> <picture.bmp>`: draws a room of the owner's game, and says what it could not draw. Three rooms were looked at (Vault 111, the Dugout Inn, the Institute's concourse), and they are easy to recognize.
+- `f4 walk <Data folder> <cell>`: a window in which one moves through a cell (`view/window.rs`). It ran in a desktop without a screen of its own (`kwin_wayland --virtual`), with Wayland and with X11, and there did what it should for made-up keys and
+  a made-up mouse: walking, looking around, time that goes on until the evening, and the two ways out. Passes, images and all that does not turn to the camera stay from one picture to the next, and what the camera does not see is left out. A picture of Sanctuary took 1.2 s before, and
+  takes 8 to 10 ms now with its 10,900 things on an Nvidia RTX 3080, with the wait for the graphics card; four pictures of `f4 view` have the same bytes as before.
+- Eyes that get used to light: how fast agrees with the game's `ImageSpaceEffectHDR::UpdateParams` for random speeds and times, and on `llvmpipe` the game's shader for it gives the computed brightness after each step. All 11 errors planted for this, the window's clock, the camera's way and what it sees were found.
 - Light: the sun without shadows and lamps, light from all sides, and the last pass that puts the images together. What the shaders know agrees with the game's `SetupGeometry` of both passes and with its
   `SetDirectionalAmbientColors` for 5,000 random suns, lamps, colors, views and shaders. On `llvmpipe`, a smooth square has the computed light from the front, from behind and where it mirrors the sun, with that of a lamp above it but not of one too far away, and the finished image is the
   computed sum. Each pixel in the reach of a lamp has the computed light, from four sides and with the camera in its reach. That showed that the world was drawn with wrong depths: it has those from 0.01 to 1, what players see
@@ -236,13 +240,14 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Outside: no picture was compared with the game itself. Which cells around one are there (two in each direction), which weather there is at first, that things of the whole world are there if they stand in these cells, that a world can take its land and climate
   from another, and that hidden quarters are left out was read, not compared. The look of the picture at dawn and dusk is that of the nearer time, where the game mixes two. A change of the weather, wind, rain, distant land, trees and buildings far away, and grass
   are not there. What is around things is black, so shiny things are darker than they should be.
-- Finished pictures: in which order the passes run and how they read images was read, not compared. The eye is always used to the light, as nothing moves yet. What makes the picture fade, blur or change for a while (`IMAD`), smooth edges, dark corners (ambient occlusion) and blur of
+- Finished pictures: in which order the passes run and how they read images was read, not compared. What makes the picture fade, blur or change for a while (`IMAD`), smooth edges, dark corners (ambient occlusion) and blur of
   what is far away are not there. Rooms where one sees the sky take their look from the weather in the game, here from their own record.
 - Water: no picture was compared with the game itself. Which water a cell, a world and a placed thing have, how high it is, in which cells it is drawn, which lamps are its first six, which images and samplers it gets, and that it is drawn after the sky and before what is clear was read, not compared.
-  Missing are reflections of the picture itself, which the original has unless its settings say otherwise, rings and waves around what moves in it, the look from under water, and water in rooms where one sees the sky. Waves stand still, as no time goes on. So the game's functions for water stay `todo`
+  Missing are reflections of the picture itself, which the original has unless its settings say otherwise, rings and waves around what moves in it, the look from under water, and water in rooms where one sees the sky. So the game's functions for water stay `todo`
   in the ledger.
 - Sky: no picture was compared with the game itself. In the evening, the glare makes the whole picture orange: its shader leaves out how clear its texture is, so this follows from the code, but it may look different in the game. The game compares the number of pixels of the sun with 1,500 whatever the size of the picture,
-  and takes up to a fourth of a second to get there. That the glare is drawn after the sky and before what is clear was read, not compared. Moons, the flares of a lens, and the sky in rooms where one sees it are not there, and clouds and stars stand still, as no time goes on.
+  and takes up to a fourth of a second to get there. That the glare is drawn after the sky and before what is clear was read, not compared. Moons, the flares of a lens, and the sky in rooms where one sees it are not there. In `f4 walk`, no day ends for the stars, and the weather stays the same.
+- Windows: `f4 walk` ran on Linux only, and nobody has used it with a real mouse and keyboard yet. It shows the cells around its start and loads no others when one leaves them. How fast it is on other graphics cards was not measured.
 - Where the camera of `f4 view` stands follows the game's markers, but not its doors.
 - Light: which images and states the game sets was read, not compared. Rough surfaces, light from behind and through things only ran in the game's shaders, without computed results. Clear surfaces and effects take each lamp for a ball without a picture. What `NO_RIM` changes is not tested. For shadows of lamps, how the size of their images and the distance where they end follow from the lamp's place, their depth's bias and what throws them were read, not compared; they do not move with plants in the wind, and lamps do not fade in with their models. For shadows of the sun, what throws them, their depth's bias, and in which rooms and worlds they are was read, not compared. Those of things above or below what the camera sees are found in another way than in the game, which could leave out others. The game also moves them only a few times while the sun goes on, and draws the player and others near the camera sharper; neither is there yet. Lights that come from all
   sides on their own (`bAmbientLight`), light for characters, reflections of the surroundings, decals, wet surfaces and light in tiles are not there yet.

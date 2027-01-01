@@ -223,15 +223,16 @@ impl<'a> LightPass<'a> {
     }
 
     /// Draws the light and then the finished image. `casters` throw shadows.
-    pub fn draw(
+    pub fn draw<'mesh>(
         &mut self,
         commands: &mut CommandEncoder,
         drawn: &Targets,
         lit: &LightTargets,
         view: &View,
         lights: &Lights,
-        casters: &[Caster<'_>],
+        casters: impl IntoIterator<Item = &'mesh Caster<'mesh>>,
     ) -> Result<()> {
+        let casters: Vec<_> = casters.into_iter().collect();
         let Lights { sun, ambient, lamps, masks } = lights;
         let size = [lit.image.width(), lit.image.height()];
         let [color, normal, surroundings, material, own_light, _] = drawn.images.each_ref().map(view_of);
@@ -239,7 +240,7 @@ impl<'a> LightPass<'a> {
         let depth = depth_view(&drawn.depth);
         let sampler = |_| &self.point;
         if sun.has_shadows {
-            self.shadows.draw_sun(&self.device, commands, &sun.parts(view), casters);
+            self.shadows.draw_sun(&self.device, commands, &sun.parts(view), &casters);
         }
 
         let textures = [
@@ -266,7 +267,7 @@ impl<'a> LightPass<'a> {
         // All lamps use the same images for their shadows, one after the other.
         let resources = Resources { constants: Vec::new(), textures: &with_shadows, ..resources };
         for lamp in lamps.iter().filter(|lamp| lamp.shadow.is_some() && lamp.is_near(view.position)) {
-            self.shadows.draw(&self.device, commands, lamp, view.position, casters);
+            self.shadows.draw(&self.device, commands, lamp, view.position, &casters);
             let mut pass = resume(commands, &[&light, &reflection], &stencil);
             use_world_depths(&mut pass, drawn.depth.size());
             self.lamps.draw(&self.device, &mut pass, &resources, (size, view), (lamp, masks))?;

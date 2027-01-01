@@ -5,6 +5,7 @@ use wgpu::*;
 
 use crate::{
     View,
+    camera::sees,
     geometry_pass::use_world_depths,
     light::Lamp,
     mesh::{Drawing, Mesh, Pose},
@@ -58,6 +59,17 @@ pub fn draw_layers<'a>(
             layer.drawing.run(&mut pass, layer.mesh);
         }
     }
+}
+
+/// Whether a camera could see something of a mesh.
+pub fn is_seen(view: &View, mesh: &Mesh, pose: Pose<'_>) -> bool {
+    sees(&view.planes(), seen_bound(mesh, pose))
+}
+
+/// The sphere around what a camera may see of a mesh in the world. Bones can move corners anywhere.
+pub(crate) fn seen_bound(mesh: &Mesh, pose: Pose<'_>) -> Sphere {
+    let bound = bound(mesh, pose);
+    if pose.bones.is_empty() { bound } else { Sphere { radius: f32::INFINITY, ..bound } }
 }
 
 /// The sphere around a mesh in the world.

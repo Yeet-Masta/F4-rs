@@ -17,3 +17,4 @@ f4-render = { path = "../f4-render" }
 f4-scene = { path = "../f4-scene" }
 glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
 wgpu = { version = "31.0.1", default-features = false, features = ["std", "vulkan", "wgsl"] }
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen", "x11"] }

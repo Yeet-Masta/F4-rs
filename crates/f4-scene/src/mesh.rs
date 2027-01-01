@@ -38,6 +38,11 @@ impl Place {
         turned * self.rest
     }
 
+    /// Whether it turns to the camera.
+    pub fn turns(&self) -> bool {
+        !self.turning.is_empty()
+    }
+
     /// Where it is if nothing turns to the camera.
     pub fn in_mesh(&self) -> Transform {
         self.turning.iter().fold(Transform::IDENTITY, |above, &(place, _)| above * place) * self.rest

@@ -115,7 +115,8 @@ fn sorts_of_ground_mix() {
         scale: 1.0,
     };
     let frustum = Frustum { far: 1e4, ..FRUSTUM };
-    frame.set(&queue, &frame_of(View::new(&camera, &frustum)));
+    let view = View::new(&camera, &frustum);
+    frame.set(&queue, &frame_of(view));
 
     let dry = Wetness {
         specular_scale: -1.0,
@@ -145,7 +146,7 @@ fn sorts_of_ground_mix() {
     let object = pass.prepare(&mesh, &material, [Pose::from(&place); 2]).unwrap();
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, &[object]);
+    pass.draw(&mut commands, &targets, &view, &[object]);
     let [color, normals, _, shine, ..] = pixels(&device, &queue, commands, targets.images.each_ref());
 
     check([&color, &normals, &shine]);

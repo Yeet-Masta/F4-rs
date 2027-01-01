@@ -153,7 +153,7 @@ fn lamps_light_what_is_in_their_shape() {
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-        pass.draw(&mut commands, &targets, std::slice::from_ref(object));
+        pass.draw(&mut commands, &targets, &view, std::slice::from_ref(object));
         light_pass.draw(&mut commands, &targets, &lit, &view, &lights, &[]).unwrap();
         let [light, reflection] = pixels(&device, &queue, commands, [&lit.light, &lit.reflection]);
         let mut counts = [0; 2];

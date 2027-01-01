@@ -1,19 +1,11 @@
-//! Puts the meshes of a cell on the graphics card and draws them.
+//! Collects the meshes of a cell, with what they look like.
 
-use std::{
-    array,
-    mem::replace,
-    pin::pin,
-    rc::Rc,
-    task::{Poll, Waker},
-};
+use std::{array, rc::Rc};
 
-use anyhow::{Context, Result};
 use f4_core::maths::Transform;
 use f4_formats::{
-    material::{Common, Effect, Surface, Tiling},
+    material::{Effect, Surface},
     nif::{Nif, material::Wetness, shape::VertexPart},
-    shader::read_shaders,
 };
 use f4_forms::{
     Forms,
@@ -22,86 +14,101 @@ use f4_forms::{
 };
 use f4_platform::files::Files;
 use f4_render::{
-    Features, Frame, FrameBuffer, Layer, View, draw_layers,
-    effect_pass::{self, EffectPass, Prepared},
-    finish_pass::{Finish, FinishPass},
-    forward_pass::{self, ForwardPass},
-    frame::Fog,
-    geometry_pass::{self, GeometryPass, Shape, Targets, Technique},
-    light::{LightPass, LightTargets, Lights},
+    Features, View, effect_pass,
+    geometry_pass::{self, Shape, Technique},
     mesh::{Mesh, Pose},
-    sky_pass::{SkyPass, glare_size},
     surface::Look,
-    water_pass::WaterPass,
 };
-use f4_scene::{land::Ground, model::Appearance, sky::Sky, water::Outside};
+use f4_scene::{land::Ground, mesh, model::Appearance, sky::Sky};
 use glam::Vec3;
-use wgpu::*;
+use wgpu::{Device, TextureView};
 
 use super::{
+    card::Card,
     library::{Library, Model, Part},
-    sky::{Glare, SkyThings},
+    sky::SkyParts,
     waters::WaterThing,
 };
 
-/// A finished picture.
-pub struct Picture {
-    /// Its pixels from the top left in rows, with red, green and blue as screens show them.
-    pub pixels: Vec<[u8; 3]>,
-}
-
-impl Picture {
-    /// Its width and height.
-    pub const SIZE: [u32; 2] = [1280, 720];
-}
-
 /// Collects what there is to draw.
 pub struct Painter<'a> {
-    camera: View,
-    library: Library<'a>,
+    pub library: Library<'a>,
     device: Device,
-    queue: Queue,
-    solid: Vec<Thing<Rc<Surface>, SurfaceLook>>,
-    clear: Vec<Thing<Rc<Surface>, ClearLook>>,
-    effects: Vec<Thing<Rc<Effect>, EffectLook>>,
-    lands: Vec<Land>,
-    sky: Option<SkyThings>,
-    waters: Vec<WaterThing>,
+    things: Things<'a>,
+}
+
+/// What there is to draw.
+#[derive(Default)]
+pub struct Things<'a> {
+    pub solid: Vec<Thing<Surface, SurfaceLook>>,
+    pub clear: Vec<Thing<Surface, ClearLook>>,
+    pub effects: Vec<Thing<Effect, EffectLook>>,
+    pub lands: Vec<Land>,
+    pub sky: Option<SkyParts>,
+    pub waters: Vec<WaterThing<'a>>,
 }
 
 /// The land of a quarter of a cell.
-struct Land {
-    mesh: Mesh,
-    place: Transform,
-    look: Look,
-    technique: Technique,
-    textures: Vec<(geometry_pass::Slot, TextureView)>,
+pub struct Land {
+    pub mesh: Mesh,
+    pub place: Transform,
+    pub look: Look,
+    pub technique: Technique,
+    pub textures: Vec<(geometry_pass::Slot, TextureView)>,
 }
 
 /// Triangles with their place and look.
-struct Thing<M, L> {
-    mesh: Rc<Mesh>,
-    place: Transform,
-    bones: Vec<Transform>,
-    material: M,
-    look: L,
+pub struct Thing<M, L> {
+    pub mesh: Rc<Mesh>,
+    pub place: Placed,
+    pub bones: Vec<Transform>,
+    pub material: Rc<M>,
+    pub look: L,
 }
 
-struct SurfaceLook {
-    technique: Technique,
-    look: Look,
-    textures: [(geometry_pass::Slot, TextureView); 5],
+/// Where a part of a mesh is, which can turn to the camera.
+pub struct Placed {
+    /// The mesh in the world.
+    pub mesh: Transform,
+    /// The part in the mesh.
+    pub part: mesh::Place,
 }
 
-struct ClearLook {
-    look: Look,
-    textures: [(geometry_pass::Slot, TextureView); 5],
-    environment: TextureView,
+impl Placed {
+    /// Whether it turns to the camera.
+    pub fn turns(&self) -> bool {
+        self.part.turns()
+    }
+
+    /// Where it is if nothing turns to the camera.
+    pub fn in_world(&self) -> Transform {
+        self.mesh * self.part.in_mesh()
+    }
+
+    /// Where it is for a camera.
+    pub fn seen_from(&self, camera: &View) -> Transform {
+        self.part.in_world(&self.mesh, camera)
+    }
 }
 
-struct EffectLook {
-    look: effect_pass::Look,
-    textures: [(effect_pass::Slot, TextureView); 5],
+/// How something looks, with its textures.
+pub struct SurfaceLook {
+    pub technique: Technique,
+    pub look: Look,
+    pub textures: [(geometry_pass::Slot, TextureView); 5],
+}
+
+/// How something looks, with its textures.
+pub struct ClearLook {
+    pub look: Look,
+    pub textures: [(geometry_pass::Slot, TextureView); 5],
+    pub environment: TextureView,
+}
+
+/// How something looks, with its textures.
+pub struct EffectLook {
+    pub look: effect_pass::Look,
+    pub textures: [(effect_pass::Slot, TextureView); 5],
 }
 
 /// How a sort of ground looks.
@@ -130,52 +137,32 @@ impl GroundLook {
 }
 
 impl<M, L> Thing<M, L> {
-    fn new(part: &Part, place: &Transform, camera: &View, material: M, look: L) -> Self {
+    fn new(part: &Part, place: &Transform, material: Rc<M>, look: L) -> Self {
         Self {
             mesh: part.mesh.clone(),
-            place: part.place.in_world(place, camera),
+            place: Placed { mesh: *place, part: part.place.clone() },
             bones: part.bones.iter().map(|&bone| *place * bone).collect(),
             material,
             look,
         }
     }
 
-    fn pose(&self) -> Pose<'_> {
-        Pose { place: &self.place, bones: &self.bones }
+    /// The pose with the place where it is for a camera.
+    pub fn pose<'a>(&'a self, place: &'a Transform) -> Pose<'a> {
+        Pose { place, bones: &self.bones }
     }
 }
 
 impl<'a> Painter<'a> {
-    /// Uses the first graphics card, or the processor if there is none.
-    pub fn new(files: &'a Files, camera: View) -> Result<Self> {
-        let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
-        let adapters = wait(instance.enumerate_adapters(Backends::VULKAN));
-        let is_card = |adapter: &&Adapter| adapter.get_info().device_type != DeviceType::Cpu;
-        let adapter =
-            adapters.iter().find(is_card).or(adapters.first()).context("there is no graphics card with Vulkan")?;
-        let (device, queue) = wait(adapter.request_device(&DeviceDescriptor {
-            required_features: f4_render::NEEDED,
-            required_limits: adapter.limits(),
-            ..DeviceDescriptor::default()
-        }))?;
-        let library = Library::new(files, device.clone(), queue.clone());
-        Ok(Self {
-            camera,
-            library,
-            device,
-            queue,
-            solid: Vec::new(),
-            clear: Vec::new(),
-            effects: Vec::new(),
-            lands: Vec::new(),
-            sky: None,
-            waters: Vec::new(),
-        })
+    /// Nothing yet.
+    pub fn new(files: &'a Files, card: &Card) -> Self {
+        let library = Library::new(files, card.device.clone(), card.queue.clone());
+        Self { library, device: card.device.clone(), things: Things::default() }
     }
 
-    /// What could not be drawn as it should be, and how often.
-    pub fn problems(&self) -> impl Iterator<Item = (&str, usize)> {
-        self.library.problems()
+    /// What was collected.
+    pub fn finish(self) -> (Library<'a>, Things<'a>) {
+        (self.library, self.things)
     }
 
     /// A mesh file, if it can be read.
@@ -230,16 +217,15 @@ impl<'a> Painter<'a> {
         if look.blend.is_some() && !technique.contains(Technique::BLEND) {
             let environment = &parts.environment_texture.0;
             let environment = library.effect_texture(effect_pass::Slot::Environment, environment);
-            return self.clear.push(Thing::new(
+            return self.things.clear.push(Thing::new(
                 part,
                 place,
-                &self.camera,
                 surface.clone(),
                 ClearLook { look, textures, environment },
             ));
         }
         let look = SurfaceLook { technique, look, textures };
-        self.solid.push(Thing::new(part, place, &self.camera, surface.clone(), look));
+        self.things.solid.push(Thing::new(part, place, surface.clone(), look));
     }
 
     fn add_effect(&mut self, part: &Part, look: &Appearance<'_>, place: &Transform) {
@@ -264,7 +250,7 @@ impl<'a> Painter<'a> {
             (Slot::EnvironmentMask, &parts.environment_mask_texture),
         ]
         .map(|(slot, file)| (slot, library.effect_texture(slot, &file.0)));
-        self.effects.push(Thing::new(part, place, &self.camera, effect.clone(), EffectLook { look, textures }));
+        self.things.effects.push(Thing::new(part, place, effect.clone(), EffectLook { look, textures }));
     }
 
     /// Adds the land of a quarter of a cell.
@@ -285,17 +271,17 @@ impl<'a> Painter<'a> {
         let triangles = Ground::triangles();
         let mesh = Mesh::from_corners(&self.device, &ground.corners, &triangles, Ground::LAYOUT, ground.bound);
         let technique = Technique::new(look.features, &Shape::default());
-        self.lands.push(Land { mesh, place: *place, look, technique, textures });
+        self.things.lands.push(Land { mesh, place: *place, look, technique, textures });
     }
 
-    /// Adds the water of a mesh file, if it has any. It is in a room if there is nothing outside of it.
-    pub fn add_water(&mut self, path: &str, place: &Transform, water: Option<&Water>, outside: Option<&Outside<'_>>) {
-        self.waters.extend(WaterThing::all(&mut self.library, path, (place, &self.camera), water, outside));
+    /// Adds the water of a mesh file, if it has any.
+    pub fn add_water(&mut self, path: &str, place: &Transform, water: Option<&'a Water>) {
+        self.things.waters.extend(WaterThing::all(&mut self.library, path, place, water));
     }
 
-    /// Adds the sky. `strength` is a factor for how bright it is.
-    pub fn add_sky(&mut self, sky: &Sky<'_>, strength: f32) {
-        self.sky = Some(SkyThings::new(&mut self.library, &self.device, sky, strength, &self.camera));
+    /// Adds the sky.
+    pub fn add_sky(&mut self, sky: &Sky<'_>) {
+        self.things.sky = Some(SkyParts::new(&mut self.library, &self.device, sky));
     }
 
     /// How a sort of ground looks. A material file replaces the textures of the record.
@@ -309,135 +295,5 @@ impl<'a> Painter<'a> {
         let Textures { color, normal, shine, .. } = &set.textures;
         let textures = [color, normal, shine].map(|name| name.clone().unwrap_or_default());
         GroundLook { textures, wetness: GroundLook::NO_CHANGE }
-    }
-
-    /// Draws everything. `colors` is the file with another color for each color, if there is one.
-    pub fn draw(&mut self, lights: &Lights, fog: Fog, finish: &Finish, colors: Option<&str>) -> Result<Picture> {
-        let package = self.library.files.read(r"ShadersFX\Shaders011.fxp").context("cannot read the shaders")?;
-        let groups = read_shaders(&package)?;
-        let (device, view) = (self.device.clone(), &self.camera);
-        let frame = FrameBuffer::new(&device);
-        frame.set(&self.queue, &Frame::still(view, fog));
-        let mut geometry_pass = GeometryPass::new(&device, &self.queue, &groups, &frame)?;
-        let mut light_pass = LightPass::new(&device, &groups, &frame)?;
-        let mut effect_pass = EffectPass::new(&device, &groups, &frame)?;
-        let mut forward_pass = ForwardPass::new(&device, &groups, &frame)?;
-        let finish_pass = FinishPass::new(&device, &groups, &frame)?;
-        let colors = self.library.color_table(colors);
-        let [width, height] = Picture::SIZE;
-        let targets = Targets::new(&device, width, height);
-        let lit = LightTargets::new(&device, width, height);
-        let mut water_pass = WaterPass::new(&device, &groups, &frame, &lit.image)?;
-
-        let (mut objects, mut casters) = (Vec::new(), Vec::new());
-        for thing in &self.solid {
-            let SurfaceLook { technique, look, textures } = &thing.look;
-            let Common { tiling, two_sided, .. } = thing.material.common;
-            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
-            let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided };
-            match geometry_pass.prepare(&thing.mesh, &material, [thing.pose(); 2]) {
-                Ok(object) => objects.push(object),
-                Err(error) => self.library.note(error.to_string()),
-            }
-            let has_holes = thing.material.common.alpha_test;
-            match light_pass.shadows.prepare(&thing.mesh, &material, has_holes, thing.pose()) {
-                Ok(caster) => casters.extend(caster),
-                Err(error) => self.library.note(error.to_string()),
-            }
-        }
-        for Land { mesh, place, look, technique, textures } in &self.lands {
-            let textures = &textures.iter().map(|(slot, texture)| (*slot, texture)).collect::<Vec<_>>();
-            let tiling = Tiling { u: true, v: true };
-            let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided: false };
-            match geometry_pass.prepare(mesh, &material, [place.into(); 2]) {
-                Ok(object) => objects.push(object),
-                Err(error) => self.library.note(error.to_string()),
-            }
-        }
-        let mut layers = Vec::new();
-        for thing in &self.clear {
-            let ClearLook { look, textures, environment } = &thing.look;
-            let Common { tiling, two_sided, .. } = thing.material.common;
-            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
-            let material = forward_pass::Material { look, textures, environment, tiling, two_sided };
-            match forward_pass.prepare(&thing.mesh, &material, thing.pose(), (view, lights)) {
-                Ok(layer) => layers.push(layer),
-                Err(error) => self.library.note(error.to_string()),
-            }
-        }
-        for thing in &self.effects {
-            let EffectLook { look, textures } = &thing.look;
-            let Common { tiling, two_sided, .. } = thing.material.common;
-            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
-            let material = effect_pass::Material { look, textures, tiling, two_sided };
-            match effect_pass.prepare(&thing.mesh, &material, thing.pose(), (view, lights), &targets.depth) {
-                Ok(Prepared::OnSurface(object)) => objects.push(object),
-                Ok(Prepared::Over(layer)) => layers.push(layer),
-                Err(error) => self.library.note(error.to_string()),
-            }
-        }
-        let mut waters = Vec::new();
-        for water in &self.waters {
-            match water.prepare(&mut water_pass, (view, lights), &targets) {
-                Ok(water) => waters.push(water),
-                Err(error) => self.library.note(error.to_string()),
-            }
-        }
-
-        let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-        geometry_pass.draw(&mut commands, &targets, &objects);
-        light_pass.draw(&mut commands, &targets, &lit, view, lights, &casters)?;
-        let (clear, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);
-        water_pass.draw_below(&mut commands, &lit.image, &targets, &waters);
-        draw_layers(&mut commands, &lit.image, &targets.depth, &solid);
-        if let Some(sky) = &self.sky {
-            let mut pass = SkyPass::new(&device, &self.queue, &groups, &frame)?;
-            let mut layers = sky.prepare(&mut pass, view)?;
-            if let Some(Glare { sun, glare }) = &sky.glare {
-                let image = pass.draw_visible_sun(&mut commands, &sun.mesh, &sun.place, view, &targets.depth)?;
-                let done = replace(&mut commands, device.create_command_encoder(&CommandEncoderDescriptor::default()));
-                let seen = self.read_back(done, &image)?.pixels.iter().filter(|&&pixel| pixel == [0; 3]).count();
-                let size = glare_size(seen);
-                if size > 0.0 {
-                    layers.push(glare.prepare(&mut pass, size, view)?);
-                }
-            }
-            draw_layers(&mut commands, &lit.image, &targets.depth, &layers);
-        }
-        water_pass.draw_surface(&mut commands, &lit.image, &targets.depth, &waters);
-        draw_layers(&mut commands, &lit.image, &targets.depth, &clear);
-        let shown = finish_pass.draw(&mut commands, &lit.image, finish, &colors)?;
-        self.read_back(commands, &shown)
-    }
-
-    fn read_back(&self, mut commands: CommandEncoder, image: &Texture) -> Result<Picture> {
-        const PIXEL: u32 = 4;
-        let row = (image.width() * PIXEL).next_multiple_of(COPY_BYTES_PER_ROW_ALIGNMENT);
-        let buffer = self.device.create_buffer(&BufferDescriptor {
-            label: None,
-            size: u64::from(row * image.height()),
-            usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let layout = TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: None };
-        let to = TexelCopyBufferInfo { buffer: &buffer, layout };
-        commands.copy_texture_to_buffer(image.as_image_copy(), to, image.size());
-        self.queue.submit([commands.finish()]);
-        buffer.slice(..).map_async(MapMode::Read, |_| {});
-        self.device.poll(PollType::wait_indefinitely())?;
-        let data = buffer.slice(..).get_mapped_range()?;
-        let rows = data.chunks_exact(row as usize).map(|pixels| &pixels[..(image.width() * PIXEL) as usize]);
-        let pixels = rows.flat_map(|row| row.as_chunks().0.iter().map(|&[red, green, blue, _]| [red, green, blue]));
-        Ok(Picture { pixels: pixels.collect() })
-    }
-}
-
-fn wait<T>(work: impl Future<Output = T>) -> T {
-    let mut work = pin!(work);
-    loop {
-        if let Poll::Ready(result) = work.as_mut().poll(&mut std::task::Context::from_waker(Waker::noop())) {
-            return result;
-        }
-        std::thread::yield_now();
     }
 }

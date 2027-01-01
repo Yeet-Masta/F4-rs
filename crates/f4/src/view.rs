@@ -1,91 +1,174 @@
-//! `f4 view`: draws a cell.
+//! `f4 view` and `f4 walk`: draw a cell.
 
+mod canvas;
+mod card;
 mod draw;
 mod library;
 mod load;
 mod scene;
 mod sky;
+mod viewpoint;
 mod waters;
+mod window;
 
 use std::{collections::HashMap, fs, io::Write, path::Path};
 
 use anyhow::{Context, Result};
-use f4_core::{
-    maths::{Frustum, Transform},
-    name::Name,
+use f4_core::name::Name;
+use f4_formats::shader::read_shaders;
+use f4_forms::{
+    cell::Cell,
+    form::{Form, FormId},
 };
-use f4_forms::form::{Form, FormId};
 use f4_render::{
     View,
     light::{Lamp, Lights},
 };
-use f4_scene::{cell, image, light, mesh, model::Appearance, water};
-use glam::{Mat3, Vec3};
+use f4_scene::{cell, light, mesh, model::Appearance, water};
+use wgpu::InstanceDescriptor;
+use winit::event_loop::EventLoop;
 
 use self::{
-    draw::{Painter, Picture},
+    canvas::{Canvas, Shot},
+    card::Card,
+    draw::{Painter, Things},
+    library::Library,
     load::Game,
-    scene::Scene,
+    scene::{Moment, Scene},
+    viewpoint::Viewpoint,
+    window::{Clock, Start, Walk},
 };
 
-/// Draws a cell into a `.bmp` file. `from` has the place of the camera and then, in degrees, where it looks: clockwise
-/// from north, and down. `hour` counts from midnight and is noon if it is not there.
-pub fn cell(
-    out: &mut impl Write,
-    data: &Path,
-    cell: &str,
-    picture: &Path,
-    from: Option<[f32; 5]>,
-    hour: Option<f32>,
-) -> Result<()> {
-    const NOON: f32 = 12.0;
-    let game = Game::load(data)?;
-    let id = game.forms.named(Name::new(cell)).or_else(|| u32::from_str_radix(cell, 16).ok().map(FormId));
-    let cell = id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {cell}"))?;
-    let scene = if cell.data.is_room() {
-        Scene::room(&game, cell)?
-    } else {
-        Scene::outside(&game, cell, hour.unwrap_or(NOON))?
-    };
-    let [x, y, z, heading, pitch] = match from {
-        Some(from) => from,
-        None => {
-            /// How far the eyes of a person are above the ground, about.
-            const EYES: Vec3 = Vec3::new(0.0, 0.0, 120.0);
-            let (place, angle) = scene.start.context("the cell is empty")?;
-            let Vec3 { x, y, z } = place + EYES;
-            [x, y, z, angle.z.to_degrees(), 0.0]
-        }
-    };
+/// The hour if nobody asks for another one.
+const NOON: f32 = 12.0;
 
-    let camera = camera(Vec3::new(x, y, z), heading.to_radians(), pitch.to_radians());
-    let mut painter = Painter::new(&game.files, camera)?;
-    let mut lights = Lights { sun: scene.sun, ambient: scene.ambient, lamps: Vec::new(), masks: Vec::new() };
-    let count = add_things(&game, &scene, &camera, &mut painter, &mut lights);
+/// What one wants to see.
+pub struct Wish<'a> {
+    /// The `Data` folder of the game.
+    pub data: &'a Path,
+    /// The name or number of a cell.
+    pub cell: &'a str,
+    /// The place of the camera and then, in degrees, where it looks: clockwise from north, and down. Else it is where
+    /// visitors stand.
+    pub from: Option<[f32; 5]>,
+    /// Hours since midnight, or else noon. Only what is outside changes with it.
+    pub hour: Option<f32>,
+}
+
+impl Wish<'_> {
+    fn cell<'a>(&self, game: &'a Game) -> Result<&'a Form<Cell>> {
+        let id = game.forms.named(Name::new(self.cell)).or_else(|| u32::from_str_radix(self.cell, 16).ok().map(FormId));
+        id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {}", self.cell))
+    }
+
+    fn viewpoint(&self, scene: &Scene<'_>) -> Result<Viewpoint> {
+        /// How far the eyes of a person are above the ground, about.
+        const HEIGHT: f32 = 120.0;
+        if let Some([x, y, z, heading, pitch]) = self.from {
+            return Ok(Viewpoint { place: [x, y, z].into(), heading: heading.to_radians(), pitch: pitch.to_radians() });
+        }
+        let (mut place, angle) = scene.start.context("the cell is empty")?;
+        place.z += HEIGHT;
+        Ok(Viewpoint { place, heading: angle.z, pitch: 0.0 })
+    }
+}
+
+/// Draws a cell into a `.bmp` file.
+pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()> {
+    const SIZE: [u32; 2] = [1280, 720];
+    let game = Game::load(wish.data)?;
+    let scene = Scene::new(&game, wish.cell(&game)?)?;
+    let viewpoint = wish.viewpoint(&scene)?;
+    writeln!(out, "seen from {viewpoint}")?;
+    let view = viewpoint.camera(SIZE);
+    let card = Card::new(InstanceDescriptor::new_without_display_handle())?;
+    let moment = scene.moment(wish.hour.unwrap_or(NOON))?;
+    let (mut library, things, mut lights) = collect(out, &game, &scene, &card, &view)?;
+    (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
+
+    let package = shaders(&library)?;
+    let groups = read_shaders(&package)?;
+    let mut canvas = Canvas::new(&card, &groups, SIZE)?;
+    let ready = canvas.prepare(&mut library, &things);
+    let colors = library.color_table(moment.image_space.colors.as_deref());
+    let shot = Shot { view: &view, lights: &lights, moment: &moment, seconds: 0.0, passed: 0.0, colors: &colors };
+    let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
+    let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
+    library.report(out)?;
+    fs::write(file, drawn.bitmap())?;
+    Ok(())
+}
+
+/// Opens a window in which one moves through a cell, while time goes on.
+pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
+    let game = Game::load(wish.data)?;
+    let scene = Scene::new(&game, wish.cell(&game)?)?;
+    let viewpoint = wish.viewpoint(&scene)?;
+    let events = EventLoop::new()?;
+    let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
+    let (mut library, things, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
+    let package = shaders(&library)?;
+    let groups = read_shaders(&package)?;
+    let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
+    let ready = canvas.prepare(&mut library, &things);
+    library.report(out)?;
+    out.flush()?;
+    let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
+    let start = Start { scene: &scene, lights, viewpoint, clock };
+    let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
+    events.run_app(&mut walk)?;
+    walk.finish(out)
+}
+
+/// How many times faster days go by in a new game.
+fn time_scale(game: &Game) -> f32 {
+    /// As the game has it.
+    const USUAL: f32 = 20.0;
+    let global = game.forms.named(Name::new("TimeScale")).and_then(|id| game.forms.globals.get(id));
+    global.map_or(USUAL, |global| global.data.value)
+}
+
+/// The shaders of the game.
+fn shaders(library: &Library<'_>) -> Result<Vec<u8>> {
+    library.files.read(r"ShadersFX\Shaders011.fxp").context("cannot read the shaders")
+}
+
+/// Everything that there is in a cell, and its lamps. They face the camera if they turn to one.
+fn collect<'a>(
+    out: &mut impl Write,
+    game: &'a Game,
+    scene: &Scene<'a>,
+    card: &Card,
+    camera: &View,
+) -> Result<(Library<'a>, Things<'a>, Lights)> {
+    let mut painter = Painter::new(&game.files, card);
+    let Moment { sun, ambient, sky, .. } = scene.moment(NOON)?;
+    let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
+    let count = add_things(game, scene, camera, &mut painter, &mut lights);
     for (place, water) in &scene.waters {
-        painter.add_water(water::SQUARE, place, Some(water), scene.outside.as_ref());
+        painter.add_water(water::SQUARE, place, Some(water));
     }
     for land in &scene.lands {
         for ground in &land.grounds {
             painter.add_land(&game.forms, ground, &land.place);
         }
     }
-    let lamps = lights.lamps.len();
-    writeln!(out, "{count} things and {lamps} lamps, seen from {x:.0} {y:.0} {z:.0} {heading:.0} {pitch:.0}")?;
-    let space = scene.image_space;
-    if let Some(sky) = &scene.sky {
-        painter.add_sky(sky, space.light.sky_scale);
+    if let Some(sky) = sky {
+        painter.add_sky(&sky);
     }
-    let drawn = painter.draw(&lights, scene.fog, &image::finish(space), space.colors.as_deref())?;
-    for (problem, count) in painter.problems() {
-        writeln!(out, "  {count} x {problem}")?;
-    }
-    fs::write(picture, bitmap(&drawn))?;
-    Ok(())
+    writeln!(out, "{count} things and {} lamps", lights.lamps.len())?;
+    let (library, things) = painter.finish();
+    Ok((library, things, lights))
 }
 
 /// Adds things with their lamps, and says how many of them there are to see.
-fn add_things(game: &Game, scene: &Scene<'_>, camera: &View, painter: &mut Painter<'_>, lights: &mut Lights) -> usize {
+fn add_things<'a>(
+    game: &'a Game,
+    scene: &Scene<'_>,
+    camera: &View,
+    painter: &mut Painter<'a>,
+    lights: &mut Lights,
+) -> usize {
     let things = &scene.things;
     let others: HashMap<FormId, &Form<_>> = things.iter().map(|thing| (thing.id, thing)).collect();
     let mut count = 0;
@@ -96,7 +179,7 @@ fn add_things(game: &Game, scene: &Scene<'_>, camera: &View, painter: &mut Paint
             painter.add(look, &place);
             let water = thing.data.base.and_then(|base| game.forms.activators.get(base.id)?.data.water);
             let water = water.and_then(|water| game.forms.get(water)).map(|water| &water.data);
-            painter.add_water(look.path, &place, water, scene.outside.as_ref());
+            painter.add_water(look.path, &place, water);
             count += 1;
         }
         if let Some(lamp) = thing.data.base.and_then(|base| game.forms.lights.get(base.id)) {
@@ -113,71 +196,4 @@ fn add_things(game: &Game, scene: &Scene<'_>, camera: &View, painter: &mut Paint
         }
     }
     count
-}
-
-fn camera(place: Vec3, heading: f32, pitch: f32) -> View {
-    /// Half the width of the picture at a distance of 1, and the same for its height: 80 degrees from side to side.
-    const HALF: [f32; 2] = [0.839_1, 0.839_1 * Picture::SIZE[1] as f32 / Picture::SIZE[0] as f32];
-    const NEAR: f32 = 5.0;
-    const FAR: f32 = 50_000.0;
-    let forward = Vec3::new(heading.sin() * pitch.cos(), heading.cos() * pitch.cos(), -pitch.sin());
-    let right = Vec3::new(heading.cos(), -heading.sin(), 0.0);
-    let rotation = Mat3::from_cols(forward, right.cross(forward), right);
-    let [right, top] = HALF;
-    View::new(
-        &Transform { rotation, translation: place, scale: 1.0 },
-        &Frustum { left: -right, right, top, bottom: -top, near: NEAR, far: FAR, orthographic: false },
-    )
-}
-
-/// The contents of a `.bmp` file with 24 bits for each pixel.
-fn bitmap(picture: &Picture) -> Vec<u8> {
-    const HEAD: u32 = 54;
-    const INFO: u32 = 40;
-    const PLANES_AND_BITS: u32 = 24 << 16 | 1;
-    let [width, height] = Picture::SIZE;
-    let row = (width * 3).next_multiple_of(4);
-    let numbers = [HEAD + row * height, 0, HEAD, INFO, width, height, PLANES_AND_BITS, 0, row * height, 0, 0, 0, 0];
-    let mut file = b"BM".to_vec();
-    file.extend(numbers.iter().flat_map(|number| number.to_le_bytes()));
-    // The lowest row comes first.
-    for pixels in picture.pixels.chunks_exact(width as usize).rev() {
-        let start = file.len();
-        file.extend(pixels.iter().flat_map(|&[red, green, blue]| [blue, green, red]));
-        file.resize(start + row as usize, 0);
-    }
-    file
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn camera_looks_where_it_should() {
-        let place = Vec3::new(100.0, 200.0, 300.0);
-        let seen = |heading: f32, pitch: f32, direction: Vec3| {
-            let view = camera(place, heading.to_radians(), pitch.to_radians());
-            let point = view.combined() * (direction * 50.0).extend(1.0);
-            assert!(point.w > 0.0, "it is behind the camera");
-            [point.x / point.w, point.y / point.w].map(|value| (value * 1000.0).round() / 1000.0 + 0.0)
-        };
-        assert_eq!(seen(0.0, 0.0, Vec3::Y), [0.0; 2]);
-        assert_eq!(seen(90.0, 0.0, Vec3::X), [0.0; 2]);
-        assert_eq!(seen(0.0, 90.0, -Vec3::Z), [0.0; 2]);
-        // What is east is on the right when one looks north, and what is above is above.
-        let [x, y] = seen(0.0, 0.0, Vec3::new(0.2, 1.0, 0.1));
-        assert!(x > 0.0 && y > 0.0, "{x} {y}");
-    }
-
-    #[test]
-    fn bitmaps_have_their_rows_from_below() {
-        let [width, height] = Picture::SIZE;
-        let mut picture = Picture { pixels: vec![[0; 3]; (width * height) as usize] };
-        picture.pixels[0] = [1, 2, 3];
-        let file = bitmap(&picture);
-        assert_eq!(file.len(), 54 + (width * height * 3) as usize);
-        assert_eq!(file[2..6], (file.len() as u32).to_le_bytes());
-        assert_eq!(file[file.len() - width as usize * 3..][..4], [3, 2, 1, 0]);
-    }
 }

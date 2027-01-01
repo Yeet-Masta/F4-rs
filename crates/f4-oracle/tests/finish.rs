@@ -8,7 +8,7 @@ use f4_oracle::{
     shading::{Memory, is_close, nothing},
 };
 use f4_render::{
-    finish_pass::{Finish, bloom, curve, square},
+    finish_pass::{Finish, adaptation, bloom, curve, square},
     texture::{plain_colors, table_colors},
 };
 use proptest::prelude::*;
@@ -40,11 +40,23 @@ fn constants<const N: usize>(game: &Game, address: usize, mut this: Box<Memory>)
 fn finish() -> impl Strategy<Value = Finish> {
     let number = || 0.0_f32..5.0;
     let part = || 0.0_f32..1.0;
-    let light = ([number(), number()], number(), prop_oneof![part(), Just(1.0), number()], part(), number());
+    let light =
+        ([number(), number()], (number(), 0.0_f32..100.0), prop_oneof![part(), Just(1.0), number()], part(), number());
     let colors = (number(), number(), number(), [part(), part(), part(), part()]);
     (light, colors).prop_map(|(light, (saturation, brightness, contrast, tint))| {
-        let (exposure, average, toe, bloom_threshold, bloom_scale) = light;
-        Finish { exposure, average, toe, bloom_threshold, bloom_scale, saturation, brightness, contrast, tint }
+        let (exposure, (average, adapt_speed), toe, bloom_threshold, bloom_scale) = light;
+        Finish {
+            exposure,
+            average,
+            adapt_speed,
+            toe,
+            bloom_threshold,
+            bloom_scale,
+            saturation,
+            brightness,
+            contrast,
+            tint,
+        }
     })
 }
 
@@ -55,28 +67,33 @@ fn same(ours: [f32; 4], original: [f32; 4]) -> bool {
 proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
-    fn light_becomes_colors(finish in finish()) {
+    fn light_becomes_colors(finish in finish(), seconds in 0.0_f32..0.5) {
         const MANAGER: usize = 0x1467_220e8;
         const RATIOS: usize = 0x1438_50cb8;
+        const PASSED: usize = 0x1467_21b9c;
         let game = game();
         let mut manager = Memory::new();
+        manager.set(0x80, finish.adapt_speed);
         manager.set(0x84, finish.toe);
         manager.set(0x90, finish.exposure);
         manager.set(0xa0, finish.average);
         manager.set(0xa4, [finish.saturation, finish.brightness, finish.contrast]);
         manager.set(0xb0, finish.tint);
-        // SAFETY: the function reads these two, and the game's lock is held.
+        // SAFETY: the function reads these three, and the game's lock is held.
         unsafe {
             game.global::<usize>(MANAGER).write(manager.address());
             game.global::<[f32; 2]>(RATIOS).write([1.0; 2]);
+            game.global::<f32>(PASSED).write(seconds);
         }
-        let [_, _, original, faded, ..]: [_; 9] = constants(&game, 0x1428_69a60, Memory::new());
+        let [_, _, original, faded, .., adapted]: [_; 9] = constants(&game, 0x1428_69a60, Memory::new());
         // SAFETY: as above.
         unsafe { game.global::<usize>(MANAGER).write(0) };
         for (index, ours) in curve(&finish).into_iter().enumerate() {
             prop_assert!(same(ours, original[index]), "{index}: {ours:?} is not {:?}", original[index]);
         }
         prop_assert_eq!(original[4], [UNSET; 4]);
+        let ours = adaptation(&finish, seconds);
+        prop_assert!(same([0.0, 0.0, ours, ours], adapted[1]), "{ours} is not {:?}", adapted[1]);
         prop_assert_eq!(faded, [[UNSET; 4]; 32], "this is for pictures that fade");
     }
 

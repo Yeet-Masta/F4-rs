@@ -304,11 +304,11 @@ impl<'a> ShadowPass<'a> {
         commands: &mut CommandEncoder,
         lamp: &Lamp,
         from: Vec3,
-        casters: &[Caster<'_>],
+        casters: &[&Caster<'_>],
     ) {
         let Sphere { center, radius } = lamp.sphere(1.0);
         let near = |caster: &&Caster<'_>| caster.bound.center.distance(center) < caster.bound.radius + radius;
-        let near: Vec<_> = casters.iter().filter(near).collect();
+        let near: Vec<_> = casters.iter().copied().filter(near).collect();
         let size = [lamp.shadow_size(from); 2];
         let is_cone = matches!(lamp.shape, LampShape::Cone { .. });
         let projection = if is_cone { Projection::Flat } else { Projection::Half };
@@ -323,10 +323,10 @@ impl<'a> ShadowPass<'a> {
         device: &Device,
         commands: &mut CommandEncoder,
         parts: &[SunPart; 2],
-        casters: &[Caster<'_>],
+        casters: &[&Caster<'_>],
     ) {
         for (part, layer) in parts.iter().zip(&self.layers) {
-            let inside = casters.iter().filter(|caster| part.sees(&caster.bound)).collect::<Vec<_>>();
+            let inside = casters.iter().copied().filter(|caster| part.sees(&caster.bound)).collect::<Vec<_>>();
             self.draw_image(device, commands, (layer, part.size), (&part.camera(), Projection::Sun), &inside);
         }
     }

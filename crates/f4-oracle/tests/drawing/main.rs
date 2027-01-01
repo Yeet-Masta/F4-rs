@@ -237,7 +237,8 @@ fn squares_look_as_computed() {
     let turned = Mat3::from_quat(Quat::from_xyzw(0.1, -0.2, 0.5, 0.8).normalize());
     let [forward, up, right] = [turned.x_axis, turned.y_axis, turned.z_axis];
     let camera = Transform { rotation: turned, translation: Vec3::new(5000.0, -8000.0, 300.0), scale: 1.0 };
-    frame.set(&queue, &frame_of(view_from(&camera)));
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
 
     // At a distance of 100, the edges of the picture are 50 from its center.
     let now = Transform {
@@ -287,7 +288,7 @@ fn squares_look_as_computed() {
         .collect();
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, &objects);
+    pass.draw(&mut commands, &targets, &view, &objects);
     let [color, normals, _, _, light, movement] = pixels(&device, &queue, commands, targets.images.each_ref());
 
     let at = |x: usize, y: usize| y * SIZE + x;
@@ -436,7 +437,8 @@ fn holes_show_what_is_behind() {
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
-    frame.set(&queue, &frame_of(view_from(&camera)));
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
     let place = Transform { translation: camera.translation + Vec3::X * 100.0, ..camera };
 
     // The near one is drawn first and covers the middle. Its right half is a hole: less solid than 0.5.
@@ -460,7 +462,7 @@ fn holes_show_what_is_behind() {
     let far = prepare(&device, &queue, &mut pass, &far, &look, &place);
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, &[near, far]);
+    pass.draw(&mut commands, &targets, &view, &[near, far]);
     let [color, ..] = pixels(&device, &queue, commands, targets.images.each_ref());
     for (x, expected) in [(18, COLORS[0]), (24, COLORS[0]), (40, OTHER_COLOR), (46, OTHER_COLOR), (1, [0; 3])] {
         for y in [20, 32, 44] {
@@ -481,7 +483,8 @@ fn bones_move_corners() {
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
-    frame.set(&queue, &frame_of(view_from(&camera)));
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
     let ahead = Transform { translation: camera.translation + Vec3::X * 100.0, ..camera };
     let turn = Transform { rotation: Mat3::from_rotation_x(0.3) * Mat3::from_rotation_z(0.2), ..Transform::IDENTITY };
     let now = ahead * turn;
@@ -528,7 +531,7 @@ fn bones_move_corners() {
     let [expected, ours] = [expected, ours].map(|object| {
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-        pass.draw(&mut commands, &targets, &[object]);
+        pass.draw(&mut commands, &targets, &view, &[object]);
         pixels(&device, &queue, commands, targets.images.each_ref())
     });
     assert_eq!(ours[0], expected[0]);
@@ -580,7 +583,7 @@ fn lamps_light_all_in_their_reach() {
             let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
             let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
             let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-            pass.draw(&mut commands, &targets, std::slice::from_ref(&object));
+            pass.draw(&mut commands, &targets, &view, std::slice::from_ref(&object));
             light_pass.draw(&mut commands, &targets, &lit, &view, &lights, &[]).unwrap();
             let [light] = pixels(&device, &queue, commands, [&lit.light]);
             for (number, &pixel) in light.iter().enumerate() {
@@ -667,7 +670,7 @@ fn light_falls_as_computed() {
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let lit = LightTargets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-        pass.draw(&mut commands, &targets, std::slice::from_ref(&object));
+        pass.draw(&mut commands, &targets, &view, std::slice::from_ref(&object));
         light_pass.draw(&mut commands, &targets, &lit, &view, &lights, &[]).unwrap();
         let images = [&lit.light, &lit.reflection, &lit.image];
         let images = pixels(&device, &queue, commands, images)
@@ -810,7 +813,7 @@ fn effects_mix_with_what_is_behind() {
         over(effect_pass.prepare(&mesh, &material, Pose::from(&place), (&view, &lights), &targets.depth))
     });
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
+    pass.draw(&mut commands, &targets, &view, std::slice::from_ref(&wall));
     light_pass.draw(&mut commands, &targets, &images, &view, &lights, &[]).unwrap();
     draw_layers(&mut commands, &images.image, &targets.depth, &effects);
     let [image] = pixels(&device, &queue, commands, [&images.image]);
@@ -950,7 +953,7 @@ fn clear_surfaces_are_lit_and_mix() {
         clear(last),
     ];
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, std::slice::from_ref(&wall));
+    pass.draw(&mut commands, &targets, &view, std::slice::from_ref(&wall));
     light_pass.draw(&mut commands, &targets, &images, &view, &dark, &[]).unwrap();
     draw_layers(&mut commands, &images.image, &targets.depth, &layers);
     let [image] = pixels(&device, &queue, commands, [&images.image]);
@@ -973,7 +976,8 @@ fn decals_mix_with_their_wall() {
     let frame = FrameBuffer::new(&device);
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
-    frame.set(&queue, &frame_of(view_from(&camera)));
+    let view = view_from(&camera);
+    frame.set(&queue, &frame_of(view));
     let turned = Mat3::from_rotation_z(0.6) * Mat3::from_rotation_y(0.4);
     let place = Transform { rotation: turned, translation: camera.translation + Vec3::X * 100.0, scale: 1.0 };
 
@@ -1007,7 +1011,7 @@ fn decals_mix_with_their_wall() {
     objects.push(prepare(&device, &queue, &mut pass, &wall, &plain, &place));
     let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, &objects);
+    pass.draw(&mut commands, &targets, &view, &objects);
     let [color, _, environment, material, ..] = pixels(&device, &queue, commands, targets.images.each_ref());
 
     let linear = |color: [u8; 3]| Vec3::from(color.map(from_srgb));
@@ -1041,7 +1045,8 @@ fn faint_surfaces_leave_out_pixels() {
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
     let frame = FrameBuffer::new(&device);
-    frame.set(&queue, &frame_of(view_from(&Transform::IDENTITY)));
+    let view = view_from(&Transform::IDENTITY);
+    frame.set(&queue, &frame_of(view));
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let place = Transform { translation: Vec3::X * 100.0, ..Transform::IDENTITY };
     let plain = Look::new(Features::empty(), &Surface::read(b"{}").unwrap());
@@ -1061,7 +1066,7 @@ fn faint_surfaces_leave_out_pixels() {
         ];
         let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-        pass.draw(&mut commands, &targets, &objects);
+        pass.draw(&mut commands, &targets, &view, &objects);
         let [color, ..] = pixels(&device, &queue, commands, targets.images.each_ref());
         for (place, &[red, green, blue, _]) in color.iter().enumerate() {
             let [x, y] = [place % SIZE, place / SIZE];
@@ -1126,7 +1131,7 @@ fn effects_change_the_color_of_their_wall() {
     let wall = at(0.0, 0.0, 70.0);
     objects.push(prepare(&device, &queue, &mut pass, &wall, &plain, &place));
     let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, &objects);
+    pass.draw(&mut commands, &targets, &view, &objects);
     let [color, others @ ..] = pixels(&device, &queue, commands, targets.images.each_ref());
 
     let linear = |color: [u8; 3]| Vec3::from(color.map(from_srgb));

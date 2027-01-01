@@ -21,6 +21,8 @@ pub struct Finish {
     pub exposure: [f32; 2],
     /// How bright the picture becomes on average, as far as the factor allows.
     pub average: f32,
+    /// How much of the way to another brightness the eye gets in a 30th of a second, in percent.
+    pub adapt_speed: f32,
     /// How dark the dark parts get. Above 1 it counts as 0.02.
     pub toe: f32,
     /// How bright light must be to spread.
@@ -84,6 +86,11 @@ pub fn curve(finish: &Finish) -> [[f32; 4]; 4] {
     [[most, least, average, toe], [saturation, 0.0, contrast, brightness], [red, green, blue, amount], [1.0; 4]]
 }
 
+/// How much of the way to another brightness the eye gets in so many seconds, from 0 to 1.
+pub fn adaptation(finish: &Finish, seconds: f32) -> f32 {
+    1.0 - (1.0 - finish.adapt_speed * 0.01).powf(seconds * 30.0)
+}
+
 /// The size of an image with a quarter of the width and height.
 fn quarter(size: [u32; 2]) -> [u32; 2] {
     size.map(|pixels| pixels.div_ceil(4).max(1))
@@ -113,6 +120,8 @@ pub struct FinishPass<'a> {
     gray: Step<'a>,
     /// Makes an image without colors smaller.
     shrink_gray: Step<'a>,
+    /// Does the same for the last time, and mixes the result with what the eye is used to.
+    adapt: Step<'a>,
     /// Spreads what is bright up and down.
     spread_bright: Step<'a>,
     /// Spreads light to the left and right.
@@ -125,6 +134,8 @@ pub struct FinishPass<'a> {
     point: Sampler,
     /// Reads between pixels.
     smooth: Sampler,
+    /// The brightness that the eye is used to, as an image with one pixel. It has seen nothing yet if there is none.
+    used_to: Option<TextureView>,
 }
 
 impl<'a> FinishPass<'a> {
@@ -136,6 +147,7 @@ impl<'a> FinishPass<'a> {
         const SHRINK: usize = 46;
         const SHRINK_GRAY: usize = 47;
         const GRAY: usize = 48;
+        const ADAPT: usize = 51;
         const SPREAD: usize = 64;
         const SPREAD_BRIGHT: usize = 81;
         let step = |group: usize, format| -> Result<_> {
@@ -157,29 +169,32 @@ impl<'a> FinishPass<'a> {
             shrink: step(SHRINK, LIGHT_FORMAT)?,
             gray: step(GRAY, LIGHT_FORMAT)?,
             shrink_gray: step(SHRINK_GRAY, LIGHT_FORMAT)?,
+            adapt: step(ADAPT, LIGHT_FORMAT)?,
             spread_bright: step(SPREAD_BRIGHT, LIGHT_FORMAT)?,
             spread: step(SPREAD, LIGHT_FORMAT)?,
             curve: step(CURVE, LIGHT_FORMAT)?,
             exchange: step(EXCHANGE, SCREEN_FORMAT)?,
             point: sampler(FilterMode::Nearest),
             smooth: sampler(FilterMode::Linear),
+            used_to: None,
         })
     }
 
-    /// Makes the image that a screen shows, for an eye that is used to this light. `colors` has another color for each
-    /// color, see [`crate::texture::color_table`].
+    /// Makes the image that a screen shows, so many seconds after the last one. The eye is used to the light in the
+    /// first one. `colors` has another color for each color, see [`crate::texture::color_table`].
     pub fn draw(
-        &self,
+        &mut self,
         commands: &mut CommandEncoder,
         image: &Texture,
-        finish: &Finish,
+        (finish, seconds): (&Finish, f32),
         colors: &TextureView,
     ) -> Result<Texture> {
         let size = [image.width(), image.height()];
         let light = view(image);
         let small = self.smaller(commands, &self.shrink, size, (0, &light, &self.smooth), square(2))?;
         let small_size = quarter(size);
-        let brightness = self.brightness(commands, small_size, &small)?;
+        let brightness = self.brightness(commands, small_size, &small, adaptation(finish, seconds))?;
+        self.used_to = Some(brightness.clone());
         let bloom = self.bloom(commands, small_size, &small, &brightness, finish)?;
 
         /// No shader paints over the picture with this in its fourth part.
@@ -204,14 +219,29 @@ impl<'a> FinishPass<'a> {
         Ok(shown)
     }
 
-    /// How bright an image is on average, as an image with one pixel.
-    fn brightness(&self, commands: &mut CommandEncoder, size: [u32; 2], image: &TextureView) -> Result<TextureView> {
+    /// How bright an image is on average for the eye, as an image with one pixel. It gets used to a part of the change.
+    fn brightness(
+        &self,
+        commands: &mut CommandEncoder,
+        size: [u32; 2],
+        image: &TextureView,
+        part: f32,
+    ) -> Result<TextureView> {
         let mut average = image.clone();
         for (index, size) in sizes(size).enumerate() {
-            average = if index == 0 {
-                self.smaller(commands, &self.gray, size, (0, &average, &self.smooth), square(2))?
-            } else {
-                self.smaller(commands, &self.shrink_gray, size, (0, &average, &self.point), square(4))?
+            let source = (0, &average, if index == 0 { &self.smooth } else { &self.point });
+            average = match &self.used_to {
+                Some(used_to) if quarter(size) == [1; 2] => {
+                    let to = view(&new_target(&self.device, 1, 1, LIGHT_FORMAT));
+                    let [right, down] = size.map(|size| 1.0 / size as f32);
+                    let first = [(1, [0.0, 0.0, part, part]), (2, [right, down, 0.0, 0.0])];
+                    let pixels = square(4).enumerate().map(|(index, pixel)| (3 + index, pixel));
+                    let sources = [(0, &average, &self.smooth), (1, used_to, &self.point)];
+                    self.run(commands, &self.adapt, &to, first.into_iter().chain(pixels), &sources)?;
+                    to
+                }
+                _ if index == 0 => self.smaller(commands, &self.gray, size, source, square(2))?,
+                _ => self.smaller(commands, &self.shrink_gray, size, source, square(4))?,
             };
         }
         Ok(average)
