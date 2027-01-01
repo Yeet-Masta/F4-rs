@@ -1,7 +1,7 @@
 address,status,rust_path,note
 0x1400462d0,dropped,,nothing in the executable refers to it
-0x140046330,todo,,
-0x140046610,ported,f4_forms::load_order::LoadOrder::new,
+0x140046330,ported,f4_forms::load_order::library::Library::to_text,crates/f4-oracle/tests/load_order.rs::the_file_is_written_as_in_the_game
+0x140046610,ported,f4_forms::load_order::LoadOrder::new,crates/f4-oracle/tests/load_order.rs::the_order_matches
 0x1400467d0,dropped,,nothing in the executable refers to it
 0x140046830,todo,,
 0x140046880,dropped,,nothing in the executable refers to it
@@ -1039,7 +1039,7 @@ address,status,rust_path,note
 0x140116c20,ported,f4_forms::load_order::LoadOrder::new,
 0x1401170b0,todo,,
 0x140117d00,todo,,
-0x140117d80,ported,f4_forms::load_order::LoadOrder::new,
+0x140117d80,ported,f4_forms::load_order::LoadOrder::new,crates/f4-oracle/tests/load_order.rs::the_order_matches
 0x1401186f0,todo,,
 0x140118750,todo,,
 0x1401189d0,todo,,

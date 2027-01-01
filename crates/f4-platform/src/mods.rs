@@ -168,11 +168,11 @@ mod tests {
 
     #[test]
     fn manifests_have_lengths_in_front_of_paths() {
-        let data = b"\x0a\0Data/a.esp\0\0\x0e\0Data\\sub\\B.ESM\x0a\0Data/a.ba2\x05\0c.esl\x0a\0Data/d.es";
+        let data = b"\x0a\0Data/a.esp\0\0\x0e\0Data\\sub\\B.ESM\x0a\0Data/a.ba2\x05\0c.esl\x0e\0Data/sub\\d.esl\x0a\0Data/e.es";
         let manifest = Manifest::read(data);
-        assert_eq!(manifest.files, ["Data/a.esp", "", "Data\\sub\\B.ESM", "Data/a.ba2", "c.esl"]);
-        // A plugin outside of any folder is none for the original.
-        assert_eq!(manifest.plugins().collect::<Vec<_>>(), ["a.esp", "B.ESM"]);
+        assert_eq!(manifest.files, ["Data/a.esp", "", "Data\\sub\\B.ESM", "Data/a.ba2", "c.esl", "Data/sub\\d.esl"]);
+        // For the original, a plugin outside of any folder is none, and `\` counts only in a path without `/`.
+        assert_eq!(manifest.plugins().collect::<Vec<_>>(), ["a.esp", "B.ESM", "sub\\d.esl"]);
         assert_eq!(Manifest::read(b"\x01"), Manifest::default());
     }
 
