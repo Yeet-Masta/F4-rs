@@ -4,6 +4,7 @@ mod blows;
 mod choice;
 mod forms;
 mod marks;
+mod skin;
 mod sounds;
 mod steps;
 

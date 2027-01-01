@@ -51,11 +51,23 @@ unsafe extern "win64" fn prepare_thing(_: usize, _: usize, number: *mut u16) {
     unsafe { *number = 3 };
 }
 
+/// A `BGSTextureSet` of the game whose textures are all there. It is never freed.
+pub fn with_textures(game: &mut Game) -> usize {
+    // SAFETY: no arguments are used.
+    unsafe { replace_all(game, &[(0x1_41c9_6040, has_texture as *const c_void)]) };
+    let functions: &mut [usize; 64] = Box::leak(Box::new([0; 64]));
+    functions[0x148 / 8] = texture_path as *const () as usize;
+    let textures = Box::leak(Memory::new());
+    // The textures are its second base.
+    textures.set(0x68, functions.as_ptr());
+    textures.address()
+}
+
 /// The game's `BGSDecalManager`, with a player at the origin.
 struct Theirs<'a> {
     game: &'a Game,
     manager: Box<Memory>,
-    textures: Box<Memory>,
+    textures: usize,
     _functions: Box<[usize; 64]>,
     _player: Box<Memory>,
 }
@@ -67,8 +79,8 @@ impl<'a> Theirs<'a> {
     const LASTING: usize = 0x21d8;
 
     fn new(game: &'a mut Game) -> Self {
-        let functions: [(usize, *const c_void); 6] = [
-            (0x1_41c9_6040, has_texture as _),
+        let textures = with_textures(game);
+        let functions: [(usize, *const c_void); 5] = [
             (0x1_4280_fa80, nothing as _),
             (0x1_40f0_d920, let_leave as _),
             (0x1_4018_2c10, prepare_thing as _),
@@ -77,11 +89,8 @@ impl<'a> Theirs<'a> {
         ];
         // SAFETY: the signatures are the same, or arguments and results are not used.
         unsafe { replace_all(game, &functions) };
-        let [manager, mut textures, mut player] = [(); 3].map(|()| Memory::new());
-        let mut functions = Box::new([0usize; 64]);
-        functions[0x148 / 8] = texture_path as *const () as usize;
-        // The textures are the second base of a `BGSTextureSet`.
-        textures.set(0x68, functions.as_ptr());
+        let [manager, mut player] = [(); 2].map(|()| Memory::new());
+        let functions = Box::new([0usize; 64]);
         player.set(0, functions.as_ptr());
         // SAFETY: the signature of the constructor, and the places of the two objects.
         unsafe {
@@ -121,7 +130,7 @@ impl<'a> Theirs<'a> {
         let pointers = (&raw mut *data).cast::<u8>();
         // SAFETY: these are fields of the data. The game counts the users of the thing.
         unsafe {
-            pointers.add(0x78).cast::<usize>().write_unaligned(self.textures.address());
+            pointers.add(0x78).cast::<usize>().write_unaligned(self.textures);
             pointers.add(0x68).cast::<usize>().write_unaligned(on.map_or(0, Memory::address));
             pointers.add(0xe0).write(on.is_some().into());
             pointers.add(0xcd).write(lasts.into());
