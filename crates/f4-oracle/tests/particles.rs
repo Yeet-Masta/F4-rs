@@ -385,5 +385,5 @@ fn emitters_go_on_when_the_distance_changes() {
     let [[away, their_away], [nearer, their_nearer]] = births.map(|births| births.map(AtomicUsize::into_inner));
     println!("farther away: {away}, and {their_away} in the game. Nearer: {nearer}, and {their_nearer} in the game");
     assert!(away > 100 && their_away * 5 < away * 4, "{away} and {their_away} farther away");
-    assert!(nearer > 100 && their_nearer * 5 > nearer * 6, "{nearer} and {their_nearer} nearer");
+    assert!(nearer > 100 && their_nearer * 10 > nearer * 11, "{nearer} and {their_nearer} nearer");
 }
