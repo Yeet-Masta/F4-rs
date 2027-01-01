@@ -233,10 +233,11 @@ impl Parts {
             return Some(if self.has_radius { Action::Wander } else { Action::Travel });
         };
         Some(match aim {
-            Aim::Reference(None) => Action::Acquire,
+            // As in the original, a link counts only for an escort.
+            Aim::Linked(_) | Aim::Unclear => return None,
             _ if aim.is_person() => Action::FindPerson,
             Aim::Reference(Some(base)) if is_used_in_place(base) || base.0 == *b"CONT" => Action::FindAndActivate,
-            Aim::Reference(Some(_)) => Action::Acquire,
+            Aim::Reference(_) => Action::Acquire,
             Aim::Object(object) if is_used_in_place(object) => Action::FindAndActivate,
             Aim::Kind(
                 ObjectKind::Activator
@@ -247,8 +248,6 @@ impl Parts {
                 | ObjectKind::Chair,
             ) => Action::FindAndActivate,
             Aim::Object(_) | Aim::Kind(_) => Action::AcquireAny,
-            // As in the original, a link counts only for an escort.
-            Aim::Linked(_) | Aim::Unclear => return None,
         })
     }
 }

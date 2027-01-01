@@ -332,7 +332,11 @@ fn read<T: FormType>(version: u16, data: &[u8]) -> T {
 }
 
 fn field(tag: &[u8; 4], value: &[u8]) -> Vec<u8> {
-    [tag, &(value.len() as u16).to_le_bytes()[..], value].concat()
+    let Ok(size) = u16::try_from(value.len()) else {
+        // Another field in front has the size.
+        return [b"XXXX\x04\0", &(value.len() as u32).to_le_bytes()[..], tag, &[0; 2], value].concat();
+    };
+    [tag, &size.to_le_bytes()[..], value].concat()
 }
 
 /// A package as the game reads it, with these numbers. It has neither inputs nor steps.
@@ -452,7 +456,7 @@ fn packages_of_the_game_run_at_the_same_hours() {
     println!("{} schedules", schedules.len());
     let mut sometimes = 0;
     for (schedule, version, data) in schedules.values() {
-        let data = without(data, &[b"CTDA", b"CIS1", b"CIS2"]);
+        let data = without(data, &[b"CTDA", b"CIS1", b"CIS2", SCRIPTS]);
         let theirs = load_package(&game, *version, &data);
         // SAFETY: the flags are there. Here only the time counts.
         unsafe { write(theirs.address, 0x20, 0_u32) };
@@ -461,6 +465,9 @@ fn packages_of_the_game_run_at_the_same_hours() {
     }
     assert!(sometimes > 50, "only {sometimes} schedules do not always fit");
 }
+
+/// The scripts of a record. The game would hand them to its script machine, which does not run here.
+const SCRIPTS: &[u8; 4] = b"VMAD";
 
 /// The fields of a record but for some.
 fn without(data: &[u8], left_out: &[&[u8; 4]]) -> Vec<u8> {
@@ -788,4 +795,275 @@ fn flags_have_the_bits_of_the_game() {
     let offers =
         unsafe { game.function::<unsafe extern "win64" fn(*const u8) -> bool>(0x1_40de_b7a0)(package.as_ptr()) };
     assert!(offers && Flags::OFFERS_SERVICES.bits() == 1);
+}
+
+/// Frees a part of a package that is not the game's.
+unsafe extern "win64" fn free_nothing(_: usize, _: u32) {}
+
+/// What the game takes for an aim of an older package: the kind of the target, and what is in it.
+fn aim_in_game(aim: Aim, types: &BTreeMap<Tag, u8>) -> (u8, u64, Option<u8>) {
+    /// The number of the made-up reference.
+    const THERE: u64 = 2;
+    let base = |tag: Option<Tag>| tag.map(|tag| types[&tag]);
+    match aim {
+        Aim::Reference(Some(tag)) => (0, THERE, base(Some(tag))),
+        // A handle of something that is gone.
+        Aim::Reference(None) => (0, 7, None),
+        Aim::Object(tag) => (1, 0, base(Some(tag))),
+        Aim::Kind(kind) => {
+            let number = (0..).find(|&number| ObjectKind::from_number(number) == Some(kind)).unwrap();
+            (2, number.into(), None)
+        }
+        Aim::Linked(tag) => (3, 0, base(tag)),
+        Aim::Unclear => (4, 1, None),
+    }
+}
+
+/// The types of forms that the game has numbers for.
+fn types_of_game(game: &Game) -> BTreeMap<Tag, u8> {
+    const TYPE_OF_TAG: usize = 0x1_4015_37f0;
+    let tags = [
+        b"ACTI", b"ARMO", b"BOOK", b"CONT", b"DOOR", b"LIGH", b"MISC", b"STAT", b"SCOL", b"MSTT", b"TREE", b"FLOR",
+        b"FURN", b"WEAP", b"AMMO", b"NPC_", b"KEYM", b"ALCH", b"IDLM", b"NOTE", b"TERM", b"PROJ",
+    ];
+    // SAFETY: the signature is that of the original.
+    let number = |tag| unsafe { game.function::<unsafe extern "win64" fn(Tag) -> u32>(TYPE_OF_TAG)(tag) };
+    tags.into_iter().map(|&tag| (Tag(tag), number(Tag(tag)) as u8)).collect()
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn older_packages_lead_to_the_same_actions() {
+    /// What the game makes a package that lacks something.
+    const TRAVEL: i8 = 6;
+    let game = made_up_world();
+    let types = types_of_game(&game);
+    let of_types = |aim: fn(Tag) -> Aim| types.keys().map(move |&tag| aim(tag));
+    let aims: Vec<_> = [Aim::Reference(None), Aim::Linked(None), Aim::Unclear]
+        .into_iter()
+        .chain(of_types(|tag| Aim::Reference(Some(tag))))
+        .chain(of_types(Aim::Object))
+        .chain(of_types(|tag| Aim::Linked(Some(tag))))
+        .chain(ObjectKind::ALL.map(Aim::Kind))
+        .map(Some)
+        .chain([None])
+        .collect();
+    let mut seen = HashSet::new();
+    for number in 0..45 {
+        let kind = Kind::from_number(number).unwrap();
+        for &aim in &aims {
+            for (has_radius, has_second_place) in [(false, false), (true, false), (false, true)] {
+                let parts = Parts { aim, has_radius, has_second_place };
+                let ours = kind.action(&parts);
+                let theirs = game.load_form(PACKAGE, VERSION, &package_data(0, 18, 0, &ANY_TIME));
+                let [mut place, mut second_place, mut data]: [Fake; 3] = [[0; 0x92]; 3];
+                let (reference, base) = (object(2), object(1000));
+                place[1] = if has_radius { 10 << 32 } else { 0 };
+                // A link counts as a second place.
+                second_place[1] = if has_second_place { 6 } else { 2 };
+                // It begins with its table of functions, of which the first one frees it.
+                let functions = [(free_nothing as *const c_void).expose_provenance()];
+                data[0] = (&raw const functions).expose_provenance() as u64;
+                data[1] = (&raw const second_place).expose_provenance() as u64;
+                // SAFETY: the places are those of the original's types.
+                let action: i32 = unsafe {
+                    write(theirs.address, 0x24, number);
+                    write(theirs.address, 0xc0, -1);
+                    write(theirs.address, 0x30, 0_usize);
+                    write(reference, BASE, base);
+                    if let Some(aim) = aim {
+                        let (kind, value, base_type) = aim_in_game(aim, &types);
+                        let value = if let Aim::Object(_) = aim { base as u64 } else { value };
+                        // From the game's own `new`, as it frees the target of a package that lacks something.
+                        let target = game.function::<unsafe extern "win64" fn(usize) -> usize>(0x1_4000_30d0)(0x18);
+                        write(target, 0, [kind.into(), value, 0]);
+                        write(base, TYPE, base_type.unwrap_or(0));
+                        write(theirs.address, 0x40, target);
+                    }
+                    write(theirs.address, 0x38, (&raw const place).expose_provenance());
+                    write(theirs.address, 0x30, (&raw const data).expose_provenance());
+                    let linked = if matches!(aim, Some(Aim::Linked(Some(_)))) { reference } else { 0 };
+                    // `TESPackage::CalculateProcedureType`
+                    game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4071_c830)(theirs.address, linked);
+                    theirs.get(0xc0)
+                };
+                // SAFETY: the kind is there.
+                let their_kind: i8 = unsafe { theirs.get(0x24) };
+                if their_kind == number {
+                    assert_eq!(ours.map(Action::number), Some(action), "{kind:?} {parts:?}");
+                } else {
+                    assert_eq!((ours, their_kind, action), (None, TRAVEL, 0), "{kind:?} {parts:?}");
+                }
+                seen.insert(ours.map(Action::number));
+            }
+        }
+        // SAFETY: the signature of `TESPackage::IsInterruptPackage`, which looks at the kind alone.
+        let is_interruption = unsafe {
+            let form = game.load_form(PACKAGE, VERSION, &package_data(0, 18, 0, &ANY_TIME));
+            write(form.address, 0x24, number);
+            game.function::<unsafe extern "win64" fn(usize) -> bool>(0x1_4071_c7d0)(form.address)
+        };
+        assert_eq!(kind.is_interruption(), is_interruption, "{kind:?}");
+    }
+    println!("{} actions", seen.len());
+    assert!(seen.len() > 40);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn actions_want_the_same_targets() {
+    let game = made_up_world();
+    let link = Some(Link::new(FormId(0x800)));
+    let whos = [
+        TargetChoice::Reference(link),
+        TargetChoice::Object(link),
+        TargetChoice::Kind(3),
+        TargetChoice::Linked(link),
+        TargetChoice::Alias(1),
+        TargetChoice::Interrupt(1),
+        TargetChoice::Myself,
+        TargetChoice::Keyword(link),
+        TargetChoice::Aliases(1),
+    ];
+    for (number, &action) in (0_i32..).zip(Action::ALL) {
+        assert_eq!(Action::from_number(number), Some(action));
+        let mut package: Fake = [0; 0x92];
+        let address = (&raw mut package).expose_provenance();
+        // SAFETY: the signature of `TESPackage::GetShouldReserveTarget`. What people do is there.
+        let reserves = unsafe {
+            write(address, 0xc0, number);
+            game.function::<unsafe extern "win64" fn(usize) -> bool>(0x1_4071_d660)(address)
+        };
+        assert_eq!(action.reserves_target(), reserves, "{action:?}");
+
+        // `TESPackage::GetInitialTargetCount`
+        // SAFETY: its signature, and the place of the target.
+        let count = |target: usize| unsafe {
+            write(address, 0x40, target);
+            game.function::<unsafe extern "win64" fn(usize) -> i32>(0x1_4071_c730)(address)
+        };
+        assert_eq!(action.targets(None), count(0));
+        for (kind, who) in (0..).zip(whos) {
+            for value in [i32::MIN, -1, 0, 1, 7, i32::MAX] {
+                let theirs = [kind, 0, u64::from(value as u32)];
+                let expected = count((&raw const theirs).expose_provenance());
+                assert_eq!(action.targets(Some(&PackageTarget { who, value })), expected, "{action:?} {who:?} {value}");
+            }
+        }
+    }
+}
+
+/// A plugin with these records, in groups of their own.
+fn plugin_of(records: &BTreeMap<Tag, Vec<(u32, u32, u16, Vec<u8>)>>) -> Vec<u8> {
+    let record = |tag: Tag, id: u32, flags: u32, version: u16, data: &[u8]| {
+        let head = [data.len() as u32, flags, id, 0].map(u32::to_le_bytes).concat();
+        [&tag.0[..], &head, &version.to_le_bytes(), &[0; 2], data].concat()
+    };
+    let mut plugin = record(Tag(*b"TES4"), 0, 1, VERSION, &field(b"HEDR", &[0; 12]));
+    for (&tag, records) in records {
+        let records = records.iter().map(|(id, flags, version, data)| record(tag, *id, *flags, *version, data));
+        let records = records.collect::<Vec<_>>().concat();
+        plugin.extend(b"GRUP");
+        plugin.extend((records.len() as u32 + 24).to_le_bytes());
+        plugin.extend(tag.0);
+        plugin.extend([0; 12]);
+        plugin.extend(records);
+    }
+    plugin
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn objects_are_of_the_same_kinds() {
+    /// How many records of a type are compared, unless all are.
+    const MOST: usize = 400;
+    /// The flags of a record that say how it is stored, and that it is gone. The others stay.
+    const ABOUT_RECORD: u32 = 1 << 18 | 1 << 14 | 1 << 5;
+    let most = if std::env::var_os("F4_ALL_OBJECTS").is_some() { usize::MAX } else { MOST };
+    let wanted = [
+        b"ACTI", b"ARMO", b"BOOK", b"CONT", b"DOOR", b"INGR", b"LIGH", b"MISC", b"STAT", b"SCOL", b"MSTT", b"TREE",
+        b"FLOR", b"FURN", b"WEAP", b"AMMO", b"NPC_", b"KEYM", b"ALCH", b"IDLM", b"NOTE", b"TERM", b"SPEL", b"ENCH",
+        b"COBJ", b"PROJ",
+    ];
+    // All are in one plugin with new numbers, as only the record itself counts.
+    let (mut records, mut next) = (BTreeMap::new(), 0x800);
+    for tag in wanted.map(|&tag| Tag(tag)) {
+        let mut found: Vec<(u32, u32, u16, Vec<u8>)> = Vec::new();
+        each_record(tag, |record| {
+            let data = without(&record.data().unwrap(), &[SCRIPTS, b"NVNM"]);
+            found.push((0, record.flags & !ABOUT_RECORD, record.version, data));
+        });
+        let step = found.len().div_ceil(most).max(1);
+        let mut found: Vec<_> = found.into_iter().step_by(step).collect();
+        // What no or few real ones have: looked at, poisoned food, and spells for everybody.
+        let changed: Vec<_> = found.iter().take(40).enumerate().map(|(index, it)| changed(index, tag, it)).collect();
+        found.extend(changed);
+        for record in &mut found {
+            (record.0, next) = (next, next + 1);
+        }
+        records.insert(tag, found);
+    }
+    let contents = plugin_of(&records);
+    let plugin = Plugin {
+        name: "Made up.esm".to_owned(),
+        header: plugin::read(&contents).unwrap().0,
+        slot: Slot::Normal(0),
+        masters: Vec::new(),
+    };
+    let mut forms = Forms::default();
+    forms.load(&plugin, &contents, None).unwrap();
+
+    let game = made_up_world();
+    let mut seen = BTreeMap::<_, usize>::new();
+    for (&tag, records) in &records {
+        for (id, flags, version, data) in records {
+            let theirs = game.load_form_with(tag, *flags, *version, data);
+            // SAFETY: the signatures of `TESPackage::FormMatchesPackageObjectType` and `GetObjectTypeFromForm`.
+            let (is_of_kind, best) = unsafe {
+                // The record's own flags are not taken over by that function.
+                let own: u32 = theirs.get(0x10);
+                write(theirs.address, 0x10, own | flags);
+                let is_of_kind: unsafe extern "win64" fn(usize, u32) -> bool = game.function(0x1_4071_e0c0);
+                let best: unsafe extern "win64" fn(usize) -> u32 = game.function(0x1_4071_e420);
+                (move |kind| is_of_kind(theirs.address, kind), best(theirs.address))
+            };
+            assert_eq!(ObjectKind::of(&forms, FormId(*id)), ObjectKind::from_number(best), "{tag} {id:x}");
+            for number in 0..31 {
+                let kind = ObjectKind::from_number(number);
+                let ours = kind.is_some_and(|kind| kind.has(&forms, FormId(*id)));
+                assert_eq!(ours, is_of_kind(number), "{tag} {id:x} {kind:?}");
+                if ours {
+                    *seen.entry(format!("{:?}", kind.unwrap())).or_default() += 1;
+                }
+            }
+        }
+    }
+    println!("{seen:?}");
+    // There are no shouts, and nothing is "no weapon".
+    assert_eq!(seen.len(), ObjectKind::ALL.len() - 2);
+}
+
+/// A record with another value where that matters for what kind of object it is.
+fn changed(index: usize, tag: Tag, record: &(u32, u32, u16, Vec<u8>)) -> (u32, u32, u16, Vec<u8>) {
+    let (id, mut flags, version, data) = record.clone();
+    let mut changed = Vec::new();
+    for part in Fields::new(&data).map(Result::unwrap) {
+        let mut value = part.data.to_vec();
+        match (&tag.0, &part.tag.0) {
+            (b"ALCH" | b"INGR", b"ENIT") => {
+                value[4..8].copy_from_slice(&[0_u32, 1 << 1, 1 << 17, 1 << 17 | 1 << 1][index % 4].to_le_bytes());
+            }
+            (b"SPEL", b"SPIT") => value[20..24].copy_from_slice(&(index as u32 % 5).to_le_bytes()),
+            (b"WEAP", b"DNAM") => {}
+            (b"FURN" | b"TERM", b"MNAM") => {
+                value[..4].copy_from_slice(&((index as u32 % 4) << 30).to_le_bytes());
+            }
+            _ => {}
+        }
+        changed.extend(field(&part.tag.0, &value));
+    }
+    if matches!(&tag.0, b"ACTI" | b"STAT") {
+        flags ^= 1 << 10;
+    }
+    (id, flags, version, changed)
 }
