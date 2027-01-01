@@ -131,7 +131,7 @@ impl Lightning {
                     continue;
                 }
                 *next = now + PAUSE;
-                if dice.number().is_multiple_of(odds) && volume != 0.0 {
+                if dice.below(u32::MAX).is_multiple_of(odds) && volume != 0.0 {
                     strikes.push(Strike { sound, volume, spell: weathers[0].and_then(|now| hit(now, volume)) });
                     self.last = Some(now);
                 }

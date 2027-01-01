@@ -1,5 +1,7 @@
 //! The sky and the light outside, compared with the game.
 
+mod course;
+mod records;
 mod seen;
 
 use std::ffi::c_void;

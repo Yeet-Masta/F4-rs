@@ -74,7 +74,7 @@ impl Wind {
         self.turbulence = mix(|weather| weather.numbers.wind_turbulence);
         let direction = part(weather.numbers.wind_direction) * 360.0;
         let range = part(weather.numbers.wind_direction_range) * 180.0;
-        if course.is_new() || self.chosen_from != [direction, range] {
+        if course.is_new || self.chosen_from != [direction, range] {
             self.chosen_from = [direction, range];
             let angle = (direction + deviation(direction, range * 0.5, dice)).to_radians();
             self.angle = if angle >= TAU {

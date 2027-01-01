@@ -62,7 +62,7 @@ impl WeatherChances<'_> {
         if total == 0 {
             return None;
         }
-        let mut left = dice.number() % total;
+        let mut left = dice.below(u32::MAX) % total;
         for entry in self.weathers {
             let chance = self.chance(entry);
             if left < chance {

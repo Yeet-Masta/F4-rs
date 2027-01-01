@@ -90,13 +90,13 @@ pub struct Course {
     /// The region whose weather one sees from the room that the player is in.
     pub room_region: Option<Link<Region>>,
     /// Whether the weather that there is has to give way to another one.
-    chooses_again: bool,
+    pub chooses_again: bool,
     /// Whether the next change takes no time.
-    changes_at_once: bool,
+    pub changes_at_once: bool,
     /// Whether the weather was set from outside since the last step.
-    was_set: bool,
-    /// Whether there is another weather than before the last step.
-    is_new: bool,
+    pub was_set: bool,
+    /// Whether another weather began with the last step.
+    pub is_new: bool,
 }
 
 impl Course {
@@ -164,11 +164,6 @@ impl Course {
     /// Lets the next change take no time, as after a journey.
     pub fn change_at_once(&mut self) {
         self.changes_at_once = true;
-    }
-
-    /// Whether another weather began with the last step.
-    pub fn is_new(&self) -> bool {
-        self.is_new
     }
 
     /// Without any weather, as in a new game.
