@@ -3762,7 +3762,7 @@ address,status,rust_path,note
 0x140337620,dropped,,only functions and tables that nothing uses refer to it
 0x1403376b0,dropped,,nothing in the executable refers to it
 0x140337700,dropped,,nothing in the executable refers to it
-0x140337750,todo,,
+0x140337750,merged,,0x14032a270
 0x1403377d0,todo,,
 0x1403378b0,dropped,,nothing in the executable refers to it
 0x140337920,dropped,,only functions and tables that nothing uses refer to it
@@ -4132,7 +4132,7 @@ address,status,rust_path,note
 0x140346b30,dropped,,only functions and tables that nothing uses refer to it
 0x140346bb0,dropped,,nothing in the executable refers to it
 0x140346bd0,dropped,,only functions and tables that nothing uses refer to it
-0x140346c00,todo,,
+0x140346c00,merged,,0x14032a270
 0x140346c80,dropped,,nothing in the executable refers to it
 0x140346cb0,dropped,,nothing in the executable refers to it
 0x140346d10,dropped,,nothing in the executable refers to it
@@ -4543,7 +4543,7 @@ address,status,rust_path,note
 0x140356380,todo,,
 0x140356420,merged,,0x140318200
 0x1403564d0,todo,,
-0x140356620,todo,,
+0x140356620,merged,,0x14032a270
 0x140356700,dropped,,only functions and tables that nothing uses refer to it
 0x140356780,dropped,,only functions and tables that nothing uses refer to it
 0x140356800,dropped,,only functions and tables that nothing uses refer to it
@@ -16359,7 +16359,7 @@ address,status,rust_path,note
 0x1405590c0,dropped,,only functions and tables that nothing uses refer to it
 0x1405591b0,dropped,,only functions and tables that nothing uses refer to it
 0x140559230,merged,,0x1406a5190
-0x140559300,todo,,
+0x140559300,merged,,0x14038dc10
 0x140559430,dropped,,nothing in the executable refers to it
 0x140559460,dropped,,nothing in the executable refers to it
 0x1405594b0,dropped,,nothing in the executable refers to it
@@ -16497,7 +16497,7 @@ address,status,rust_path,note
 0x14055dc60,dropped,,only functions and tables that nothing uses refer to it
 0x14055dcc0,todo,,
 0x14055de00,dropped,,nothing in the executable refers to it
-0x14055de80,todo,,
+0x14055de80,merged,,0x14032a270
 0x14055df00,ported,f4_forms::body::BodyPartNumbers,
 0x14055df80,merged,,0x140053bf0
 0x14055e040,merged,,0x140053bf0
@@ -18474,7 +18474,7 @@ address,status,rust_path,note
 0x1405a6910,merged,,0x140047c70
 0x1405a69e0,dropped,,nothing in the executable refers to it
 0x1405a6a30,dropped,,nothing in the executable refers to it
-0x1405a6ad0,todo,,
+0x1405a6ad0,merged,,0x14032a270
 0x1405a6ba0,dropped,,only functions and tables that nothing uses refer to it
 0x1405a6c20,generated,,
 0x1405a6ce0,generated,,
@@ -19040,7 +19040,7 @@ address,status,rust_path,note
 0x1405c8360,todo,,
 0x1405c8520,dropped,,only functions and tables that nothing uses refer to it
 0x1405c85a0,ported,f4_forms::person::BoneShape,
-0x1405c8620,todo,,
+0x1405c8620,merged,,0x14032a270
 0x1405c86a0,merged,,0x14033a870
 0x1405c8760,dropped,,only functions and tables that nothing uses refer to it
 0x1405c87e0,dropped,,only functions and tables that nothing uses refer to it
