@@ -88,7 +88,8 @@ pub fn saves() -> Script {
     ];
     // Somebody presses any key, and the game lets the menu go on.
     steps.extend([Step::Game(Action::call(menu, "SetToMenu", vec![])), Step::Frames(5)]);
-    // Down to the third entry, as none is selected at first, and into the list of saves. The details come after a fifth of a second.
+    // None is selected at first, so that it takes three steps down to the third entry, LOAD. Then comes the list of
+    // saves, and after a fifth of a second the details of the first one.
     steps.extend([DOWN, DOWN, DOWN, ENTER].into_iter().flat_map(press_key));
     steps.extend([Step::Frames(15), Step::Look]);
     steps.extend(press_key(DOWN));
