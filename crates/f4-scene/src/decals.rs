@@ -2,10 +2,11 @@
 //!
 //! On walls and the ground, a decal is a box. Whoever draws it puts its picture on all surfaces in the box. Such decals
 //! are in [`marks`], which also says how many there can be and which goes first. What bones move gets triangles of its
-//! own instead, cut out of its mesh: see [`skin`].
+//! own instead, cut out of its mesh: see [`skin`]. Blood that sprays is in [`spray`].
 
 pub mod marks;
 pub mod skin;
+pub mod spray;
 
 use f4_core::{
     maths::{self, Transform},
@@ -23,8 +24,6 @@ use glam::{Mat3, Vec3};
 pub struct Decal {
     /// The middle of it, on the surface.
     pub place: Vec3,
-    /// Where triangles face away from that get it on skin.
-    pub into: Vec3,
     /// How it is turned: its picture is in the plane of x and y, and z points into the surface.
     pub rotation: Mat3,
     /// Its width and height, and how far the box goes through the surface, half to each side.
@@ -73,7 +72,6 @@ impl Decal {
         let is_whole = look.flags & material::Decal::IS_WHOLE != 0;
         Self {
             place: hit.place,
-            into: hit.normal,
             rotation: facing(-hit.normal) * Mat3::from_rotation_z(turn),
             size: Vec3::new(width, height, look.depth),
             quarter: (!is_whole).then(|| Quarter::any(random)),
@@ -129,13 +127,8 @@ mod tests {
 
     #[test]
     fn decals_move_with_what_they_are_on() {
-        let decal = Decal {
-            place: Vec3::new(10.0, 2.0, 0.0),
-            into: Vec3::X,
-            rotation: facing(Vec3::X),
-            size: Vec3::ONE,
-            quarter: None,
-        };
+        let decal =
+            Decal { place: Vec3::new(10.0, 2.0, 0.0), rotation: facing(Vec3::X), size: Vec3::ONE, quarter: None };
         // A box that is turned by a quarter and twice as large.
         let rotation = Mat3::from_rotation_z(std::f32::consts::FRAC_PI_2);
         let thing = Transform { rotation, translation: Vec3::new(10.0, 0.0, 0.0), scale: 2.0 };

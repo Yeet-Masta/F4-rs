@@ -72,7 +72,7 @@ impl<K> Default for Marks<K> {
     }
 }
 
-impl<K> Marks<K> {
+impl<K: PartialEq> Marks<K> {
     /// Adds a decal at a `place` in the world, unless it is left out. `room` is how close decals of this impact can be.
     pub fn add(
         &mut self,
@@ -121,7 +121,7 @@ impl<K> Marks<K> {
         limits.is_on
             && place.distance(player) <= limits.distance
             && self.added_in_frame < limits.most_per_frame as u32
-            && !(room > 0.0 && self.marks.iter().any(|(_, other)| is_too_close(mark, place, other, room)))
+            && !(room > 0.0 && self.marks.iter().any(|(_, other)| is_too_close(mark, other, room)))
     }
 
     /// Goes on with the time and lets old decals fade. Each frame begins with this.
@@ -163,14 +163,40 @@ impl<K> Marks<K> {
     }
 }
 
-/// Whether a new decal is too close to another. Large ones need more room.
-fn is_too_close<K>(new: &Mark<K>, place: Vec3, other: &Mark<K>, room: f32) -> bool {
+/// Whether a new decal is too close to another on the same thing, or on what does not move. Large ones need more room.
+fn is_too_close<K: PartialEq>(new: &Mark<K>, other: &Mark<K>, room: f32) -> bool {
     let sizes = new.decal.size.truncate().max_element() + other.decal.size.truncate().max_element();
-    new.on.is_some() == other.on.is_some() && place.distance_squared(other.decal.place) <= sizes * sizes / room
+    new.on == other.on && new.decal.place.distance_squared(other.decal.place) <= sizes * sizes / room
 }
 
 /// Whether the box of a decal touches a sphere. Beside its corners, some that only come close count too.
 fn touches(decal: &Decal, sphere: &Sphere) -> bool {
     let middle = decal.rotation.transpose() * (sphere.center - decal.place);
     middle.abs().cmple(decal.size / 2.0 + sphere.radius).all()
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Mat3;
+
+    use super::*;
+
+    #[test]
+    fn decals_on_things_that_move_keep_their_distance() {
+        let mark = |x: f32, on| {
+            let decal = Decal { place: Vec3::X * x, rotation: Mat3::IDENTITY, size: Vec3::splat(4.0), quarter: None };
+            Mark { decal, impact: Link::new(FormId(1)), cell: None, on }
+        };
+        let mut marks = Marks::default();
+        let mut add = |x, on, world: Vec3| {
+            marks.add(mark(x, on), world, 16.0, Vec3::ZERO, Need::Optional, &Limits::default()).is_some()
+        };
+        // The same place on a thing that has moved in between. The original compares that place with one in the world,
+        // and has two decals on top of each other.
+        assert!(add(1.0, Some('a'), Vec3::X * 100.0));
+        assert!(!add(1.0, Some('a'), Vec3::X * 200.0));
+        assert!(!add(3.0, Some('a'), Vec3::X * 200.0) && add(3.1, Some('a'), Vec3::X * 200.0));
+        // On another thing, and on the ground.
+        assert!(add(1.0, Some('b'), Vec3::X * 100.0) && add(1.0, None, Vec3::X));
+    }
 }

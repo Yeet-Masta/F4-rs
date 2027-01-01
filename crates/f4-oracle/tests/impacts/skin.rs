@@ -23,7 +23,7 @@ use f4_scene::decals::{
     Decal, Quarter, facing,
     skin::{Cut, Pose, shown_triangles},
 };
-use glam::{Mat3, Vec2, Vec3, Vec4};
+use glam::{Mat3, Quat, Vec2, Vec3, Vec4};
 use half::f16;
 
 use crate::{marks::with_textures, replace_all};
@@ -179,33 +179,36 @@ fn any_decal(pose: Pose<'_>, shown: &[Range<u32>], random: &mut Random) -> Optio
     let turn = Mat3::from_rotation_z(random.angle());
     Some(Decal {
         place,
-        into: if random.below(5) == 0 { -into } else { into },
         rotation: facing(into) * turn,
         size: Vec3::new(random.between(2.0, 60.0), random.between(2.0, 60.0), 32.0),
         quarter: [None, Some(Quarter::ALL[random.below(4) as usize])][random.below(2) as usize],
     })
 }
 
-/// Lets the game cut a decal out of a shape. The second number is the random angle by which it turns it.
-fn their_cut(game: &Game, shape: usize, decal: &Decal, textures: usize) -> (Option<Given>, f32) {
+/// Lets the game cut a decal out of a shape.
+///
+/// It lays the picture on with the rotation the wrong way around, and turns it once more by a random angle. So it gets
+/// the other way around what ours gets, and no angle.
+fn their_cut(game: &Game, shape: usize, decal: &Decal, textures: usize) -> Option<Given> {
     let mut data = Memory::new();
     // SAFETY: the signature of the constructor.
     unsafe { game.function::<unsafe extern "win64" fn(usize)>(0x1_4018_5a20)(data.address()) };
-    let rotation = Transform { rotation: decal.rotation, translation: decal.place, scale: 0.0 };
+    let rotation = Transform { rotation: decal.rotation.transpose(), translation: decal.place, scale: 0.0 };
     data.set_transform(0, &rotation);
-    data.set(0x40, decal.into);
+    data.set(0x40, decal.rotation.z_axis);
     data.set(0x8c, decal.size);
     data.set(0x78, textures);
     data.set(0xcc, decal.quarter.map_or(0xff, |quarter| quarter as u8));
-    let effect: &Memory = Box::leak(Memory::new());
+    let effect: &mut Memory = Box::leak(Memory::new());
     *GIVEN.lock().unwrap() = None;
     // SAFETY: the signatures of the constructor of `BSTempEffectGeometryDecal` and of `DecalProjection`.
     unsafe {
         let create: unsafe extern "win64" fn(*const Memory, usize, f32, usize) = game.function(0x1_4073_0720);
         create(effect, data.address(), 30.0, shape);
+        effect.set(0xc4, 0.0f32);
         game.function::<unsafe extern "win64" fn(*const Memory)>(0x1_4073_0de0)(effect);
     }
-    (GIVEN.lock().unwrap().take(), effect.get(0xc4))
+    GIVEN.lock().unwrap().take()
 }
 
 /// Numbers of the triangles that the game has taken. Each has the same corners as one of the mesh, in the same order.
@@ -283,25 +286,25 @@ fn compare_mesh(game: &Game, mesh: &Nif, contents: Vec<u8>, textures: usize, ran
         count.shapes += 1;
         for _ in 0..4 {
             let Some(decal) = any_decal(pose, &shown, random) else { break };
-            let (theirs, turn) = their_cut(game, shape, &decal, textures);
-            let cut = Cut::new(&decal, turn, pose, &shown).unwrap_or_default();
+            let theirs = their_cut(game, shape, &decal, textures);
+            let cut = Cut::new(&decal, pose, &shown).unwrap_or_default();
             let theirs = theirs.unwrap_or_default();
             count.decals += 1;
-            same_cut(&cut, &theirs, ours, &shown, count, |number| is_on_edge(number, &decal, turn, pose));
+            same_cut(&cut, &theirs, ours, &shown, count, |number| is_on_edge(number, &decal, pose));
         }
     }
 }
 
 /// Whether a triangle is so close to one of the limits of a decal that the last bits of a number decide.
-fn is_on_edge(number: u32, decal: &Decal, turn: f32, pose: Pose<'_>) -> bool {
+fn is_on_edge(number: u32, decal: &Decal, pose: Pose<'_>) -> bool {
     // One that is a bit larger, smaller, moved or turned does not agree about it.
-    let has = |decal: &Decal| Cut::new(decal, turn, pose, &[number..number + 1]).is_some();
+    let has = |decal: &Decal| Cut::new(decal, pose, &[number..number + 1]).is_some();
     let steps = [-1.0, 1.0].into_iter().flat_map(|sign| [Vec3::X, Vec3::Y, Vec3::Z].map(|axis| axis * sign * 1e-3));
     let mut others = steps.flat_map(|step| {
         [
             Decal { place: decal.place + step, ..*decal },
             Decal { size: decal.size * (1.0 + step.element_sum()), ..*decal },
-            Decal { into: decal.into + step, ..*decal },
+            Decal { rotation: Mat3::from_quat(Quat::from_scaled_axis(step)) * decal.rotation, ..*decal },
         ]
     });
     others.any(|other| has(&other) != has(decal))

@@ -8,7 +8,7 @@ use std::ops::Range;
 use f4_core::settings::settings;
 use f4_formats::nif::shape::TriShape;
 use f4_forms::{Link, impact::Impact};
-use glam::{Mat3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 
 use super::{Decal, Quarter};
 
@@ -68,17 +68,18 @@ struct Seen {
 impl Cut {
     /// Cuts a decal out of the triangles in `shown`, or gives nothing if it touches none.
     ///
-    /// On skin, decals are only half as wide as on walls, and as high as they are wide. `turn` is a random angle by
-    /// which they are turned once more. Numbers of triangles or corners that the mesh does not have are left out.
-    pub fn new(decal: &Decal, turn: f32, pose: Pose<'_>, shown: &[Range<u32>]) -> Option<Self> {
-        let seen = Projection::new(decal, turn).corners(pose);
+    /// On skin, decals are only half as wide as on walls, and as high as they are wide. Numbers of triangles or corners
+    /// that the mesh does not have are left out.
+    pub fn new(decal: &Decal, pose: Pose<'_>, shown: &[Range<u32>]) -> Option<Self> {
+        let into = decal.rotation.z_axis;
+        let seen = see(decal, pose);
         let mut cut = Self::default();
         let mut new_numbers = vec![None; seen.len()];
         for number in shown.iter().cloned().flatten() {
             let Some(triangle) = pose.triangles.get(number as usize) else { break };
             let numbers = triangle.map(usize::from);
             let [Some(a), Some(b), Some(c)] = numbers.map(|number| pose.corners.get(number)) else { continue };
-            let faces_decal = (b - a).cross(c - a).dot(decal.into) < 0.0;
+            let faces_decal = (b - a).cross(c - a).dot(into) < 0.0;
             if !faces_decal || !is_in_picture(numbers.map(|number| seen[number])) {
                 continue;
             }
@@ -95,31 +96,21 @@ impl Cut {
     }
 }
 
-/// How a decal is laid on skin.
-struct Projection {
-    place: Vec3,
-    /// From the world to the plane of the picture.
-    to_picture: Mat3,
-    into: Vec3,
-}
-
-impl Projection {
-    fn new(decal: &Decal, turn: f32) -> Self {
-        let scale = 2.0 / decal.size.x;
-        let to_picture = Mat3::from_diagonal(Vec3::new(scale, scale, 1.0)) * Mat3::from_rotation_z(turn);
-        Self { place: decal.place, to_picture: to_picture * decal.rotation, into: decal.into }
-    }
-
-    fn corners(&self, pose: Pose<'_>) -> Vec<Seen> {
-        /// As the cosine of the angle between the decal and the surface.
-        const EDGE: f32 = 0.05;
-        let normals = pose.normals.iter().map(Some).chain(std::iter::repeat(None));
-        let see = |(&corner, normal): (&Vec3, Option<&Vec3>)| Seen {
-            picture: (self.to_picture * (corner - self.place)).truncate() + 0.5,
-            is_edge_on: normal.is_some_and(|normal| normal.dot(self.into).abs() <= EDGE),
-        };
-        pose.corners.iter().zip(normals).map(see).collect()
-    }
+/// Lays a decal on the corners of a mesh.
+fn see(decal: &Decal, pose: Pose<'_>) -> Vec<Seen> {
+    /// As the cosine of the angle between the decal and the surface.
+    const EDGE: f32 = 0.05;
+    let [right, down, into] = [decal.rotation.x_axis, decal.rotation.y_axis, decal.rotation.z_axis];
+    let scale = 2.0 / decal.size.x;
+    let normals = pose.normals.iter().map(Some).chain(std::iter::repeat(None));
+    let see = |(&corner, normal): (&Vec3, Option<&Vec3>)| {
+        let from_middle = corner - decal.place;
+        Seen {
+            picture: Vec2::new(from_middle.dot(right), from_middle.dot(down)) * scale + 0.5,
+            is_edge_on: normal.is_some_and(|normal| normal.dot(into).abs() <= EDGE),
+        }
+    };
+    pose.corners.iter().zip(normals).map(see).collect()
 }
 
 /// Whether a triangle can have a part in the picture. It is fast rather than exact, and lets some through that have none.
@@ -232,5 +223,66 @@ impl<K: PartialEq> SkinMarks<K> {
     /// Takes away the decals on a mesh.
     pub fn remove_from(&mut self, mesh: &K) {
         self.marks.retain(|(mark, _)| mark.on != *mesh);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+    use crate::decals::facing;
+
+    /// A wall that faces west, as two triangles of 8 by 8, with its corners counted from below on the south side. The
+    /// third triangle is the back of the wall.
+    const CORNERS: [Vec3; 4] =
+        [Vec3::new(5.0, 0.0, 0.0), Vec3::new(5.0, 8.0, 0.0), Vec3::new(5.0, 8.0, 8.0), Vec3::new(5.0, 0.0, 8.0)];
+    const TRIANGLES: [[u16; 3]; 3] = [[0, 2, 1], [0, 3, 2], [0, 1, 2]];
+    const WALL: Pose<'_> = Pose { corners: &CORNERS, normals: &[], triangles: &TRIANGLES };
+
+    fn decal(size: f32) -> Decal {
+        Decal { place: Vec3::new(5.0, 4.0, 4.0), rotation: facing(Vec3::X), size: Vec3::splat(size), quarter: None }
+    }
+
+    #[test]
+    fn pictures_are_not_skewed() {
+        // Half of 16 is as wide as the wall, so each corner of the wall is a corner of the picture. The original turns
+        // the decal the wrong way around, which is a skewed picture unless it lies flat.
+        let cut = Cut::new(&decal(16.0), WALL, &[0..3]).unwrap();
+        assert_eq!(cut.sources, [0, 1]);
+        let mut places: Vec<_> = cut.corners.iter().map(|(_, place)| place.to_array()).collect();
+        places.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        assert_eq!(places, [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]]);
+
+        let quarter = Decal { quarter: Some(Quarter::BottomRight), ..decal(16.0) };
+        let cut = Cut::new(&quarter, WALL, &[0..3]).unwrap();
+        assert!(cut.corners.iter().all(|(_, place)| place.cmpge(Vec2::splat(0.5)).all()));
+    }
+
+    #[test]
+    fn decals_beside_a_mesh_are_not_there() {
+        let beside = Decal { place: Vec3::new(5.0, 40.0, 4.0), ..decal(16.0) };
+        assert_eq!(Cut::new(&beside, WALL, &[0..3]), None);
+        // Hidden triangles, and some that there are not.
+        assert_eq!(Cut::new(&decal(16.0), WALL, &[2..9]), None);
+    }
+
+    #[test]
+    fn the_oldest_decal_fades_first() {
+        let limits = SkinLimits { most: 2, ..SkinLimits::default() };
+        let mark = |on| SkinMark { on, impact: Link::new(FormId(1)), cut: Cut::default() };
+        let mut marks = SkinMarks::default();
+        let seen = |marks: &SkinMarks<u32>| marks.iter().map(|(mark, seen)| (mark.on, seen)).collect::<Vec<_>>();
+        (0..3).for_each(|on| marks.add(mark(on), &limits));
+        marks.update(0.25, &limits);
+        assert_eq!(seen(&marks), [(0, 0.75), (1, 1.0), (2, 1.0)]);
+        marks.update(1.0, &limits);
+        assert_eq!(seen(&marks), [(1, 1.0), (2, 1.0)]);
+        // After half a minute, they fade by themselves.
+        marks.update(29.0, &limits);
+        marks.update(0.5, &limits);
+        assert_eq!(seen(&marks), [(1, 0.5), (2, 0.5)]);
+        marks.remove_from(&1);
+        assert_eq!(seen(&marks), [(2, 0.5)]);
     }
 }

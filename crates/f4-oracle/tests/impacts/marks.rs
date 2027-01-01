@@ -208,9 +208,11 @@ fn run(game: &mut Game, limits: &Limits, seed: u32) {
         let size = Vec3::new(range(20.0).abs() + 1.0, range(20.0).abs() + 1.0, 32.0);
         let room = [0.0, 1.0, 16.0][random.below(3) as usize];
         let on = (random.below(5) == 0).then(|| random.below(3) as usize);
+        // What the game does with the room on things that move is not what it means to do.
+        let room = if on.is_some() { 0.0 } else { room };
         let need = if random.below(3) == 0 { Need::Required } else { Need::Optional };
         let lasts = random.below(40) == 0 && need == Need::Required;
-        let world = Decal { place, into: direction, rotation: facing(direction), size, quarter: None };
+        let world = Decal { place, rotation: facing(direction), size, quarter: None };
         let decal = on.map_or(world, |on| world.on(&things[on].0));
         let impact = Link::new(FormId(step));
 
@@ -301,7 +303,7 @@ fn decals_near_a_thing_match() {
         let (place, direction, center) = (vector(60.0), vector(1.0), vector(60.0));
         let size = vector(60.0).abs();
         let radius = vector(50.0).x.abs();
-        let decal = Decal { place, into: direction, rotation: facing(direction), size, quarter: None };
+        let decal = Decal { place, rotation: facing(direction), size, quarter: None };
         inner.set_transform(0x70, &Transform { rotation: decal.rotation, translation: place, scale: size.x });
         inner.set(0xb0, size);
         effect.set(0, functions.as_ptr());

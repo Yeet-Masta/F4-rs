@@ -225,7 +225,8 @@ fn check(impact: &Impact, both: &Both, world: &World, hit: Hit, random: &mut Ran
     assert_eq!(world.field::<usize>(0x78), both.their(impact.textures));
     assert_eq!(world.field::<usize>(0x80), both.their(impact.other_textures));
     assert!(ours.place.distance(world.field(0x30)) < 1e-3);
-    assert_eq!(ours.into, world.field::<Vec3>(0x40));
+    // For skin, the game takes the triangles that face this way, which are those on the far side of a body.
+    assert!(ours.rotation.z_axis.distance(-world.field::<Vec3>(0x40)) < 1e-6);
     let size: Vec3 = world.field(0x8c);
     assert_eq!(ours.size, size);
     // The game has a faster but less exact sine.

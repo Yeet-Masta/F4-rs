@@ -6,6 +6,7 @@ mod forms;
 mod marks;
 mod skin;
 mod sounds;
+mod spray;
 mod steps;
 
 use std::ffi::c_void;
