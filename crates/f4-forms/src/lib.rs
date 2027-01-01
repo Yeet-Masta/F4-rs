@@ -41,6 +41,8 @@ pub mod light;
 pub mod list;
 pub mod load_order;
 pub mod location;
+#[cfg(test)]
+mod made_up;
 pub mod magic;
 pub mod material;
 pub mod message;

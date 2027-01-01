@@ -583,3 +583,195 @@ fn is_object(tag: Tag) -> bool {
             | b"WEAP"
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        equipment::Weapon,
+        item::MiscItem,
+        made_up::{forms, numbers, record},
+    };
+
+    const LIST: u32 = 0x800;
+    const OTHER: u32 = 0x801;
+    const SCREW: u32 = 0x900;
+    const GEAR: u32 = 0x901;
+    const PISTOL: u32 = 0x902;
+    const GLOBAL: u32 = 0x903;
+    const KEYWORD: u32 = 0x904;
+    const MISSING: u32 = 0x999;
+
+    /// A list with a flag and the most that it gives, whose entries have a level, a form and a number.
+    fn list(id: u32, flags: u8, most: u8, entries: &[(u32, u32, u32)]) -> Vec<u8> {
+        let mut fields = vec![(b"LVLF", vec![flags]), (b"LVLM", vec![most])];
+        fields.extend(entries.iter().map(|&(level, form, count)| (b"LVLO", numbers(&[level, form, count]))));
+        record(LeveledItem::TAG, id, &fields)
+    }
+
+    fn with_items(lists: &[Vec<u8>]) -> Forms {
+        let items = [
+            record(MiscItem::TAG, SCREW, &[]),
+            record(MiscItem::TAG, GEAR, &[]),
+            record(Weapon::TAG, PISTOL, &[(b"LNAM", numbers(&[OTHER]))]),
+            record(Global::TAG, GLOBAL, &[]),
+            record(Keyword::TAG, KEYWORD, &[]),
+        ];
+        forms(&[items.concat(), lists.concat()])
+    }
+
+    fn draw<'a>(forms: &'a Forms, levels: Levels) -> Draw<'a> {
+        Draw {
+            forms,
+            globals: &|_| Some(100.0),
+            settings: DrawSettings::default(),
+            special_keyword: None,
+            player_level: 50,
+            is_limited_to_player: true,
+            levels,
+        }
+    }
+
+    /// What one of 50 seeds or more gives, as forms and their numbers.
+    fn results(forms: &Forms, levels: Levels, level: u16, count: u16) -> Vec<Vec<(u32, i32)>> {
+        let mut all: Vec<_> = (1..=50)
+            .map(|seed| {
+                let taken = draw(forms, levels).take(FormId(LIST), level, count, &mut Random::new(seed));
+                taken.iter().map(|taken| (taken.form.0, taken.count)).collect::<Vec<_>>()
+            })
+            .collect();
+        all.sort();
+        all.dedup();
+        all
+    }
+
+    #[test]
+    fn levels_decide_what_can_be_taken() {
+        let entries = [(1, SCREW, 1), (5, GEAR, 1), (5, GEAR, 2), (10, PISTOL, 1)];
+        let forms = with_items(&[list(LIST, 0, 0, &entries)]);
+        let [low, middle, high] = [vec![(SCREW, 1)], vec![(GEAR, 1)], vec![(PISTOL, 1)]];
+        let middle = [middle, vec![(GEAR, 2)]];
+        assert_eq!(results(&forms, Levels::OfList, 4, 1), std::slice::from_ref(&low));
+        assert_eq!(results(&forms, Levels::OfList, 9, 1), middle);
+        assert_eq!(results(&forms, Levels::AllBelow, 9, 1), [&[low][..], &middle].concat());
+        assert_eq!(results(&forms, Levels::NextAbove, 2, 1), middle);
+        assert_eq!(results(&forms, Levels::NextAbove, 9, 1), std::slice::from_ref(&high));
+        // There is none above.
+        assert_eq!(results(&forms, Levels::NextAbove, 11, 1), [high]);
+    }
+
+    #[test]
+    fn the_level_of_the_player_is_a_limit() {
+        let forms = with_items(&[list(LIST, 0, 0, &[(50, SCREW, 1), (51, GEAR, 1)])]);
+        assert_eq!(results(&forms, Levels::OfList, 99, 1), [[(SCREW, 1)]]);
+        let unlimited = Draw { is_limited_to_player: false, ..draw(&forms, Levels::OfList) };
+        let taken = unlimited.take(FormId(LIST), 99, 1, &mut Random::new(1));
+        assert_eq!((taken[0].form, taken[0].conditions.level), (FormId(GEAR), 99));
+    }
+
+    #[test]
+    fn counts_multiply() {
+        let inner = list(OTHER, 0, 0, &[(1, SCREW, 2)]);
+        for flags in [0, Leveled::FOR_EACH, Leveled::ALL] {
+            let forms = with_items(&[inner.clone(), list(LIST, flags, 0, &[(1, OTHER, 3)])]);
+            assert_eq!(results(&forms, Levels::OfList, 1, 4), [[(SCREW, 24)]]);
+            assert_eq!(results(&forms, Levels::OfList, 1, 0), [[]]);
+        }
+    }
+
+    #[test]
+    fn a_limit_ends_a_list_that_gives_all() {
+        let entries = [(1, SCREW, 1), (1, SCREW, 5), (1, MISSING, 1), (2, KEYWORD, 1), (3, GEAR, 1), (4, PISTOL, 1)];
+        for (most, count) in [(0, 3), (1, 1), (2, 2), (3, 3), (4, 3)] {
+            let forms = with_items(&[list(LIST, Leveled::ALL, most, &entries)]);
+            // The same form twice is one thing. Without a limit, all of it is there.
+            let expected = [(SCREW, if most == 1 { 1 } else { 6 }), (GEAR, 1), (PISTOL, 1)];
+            assert_eq!(results(&forms, Levels::OfList, 9, 1), [&expected[..count]]);
+        }
+    }
+
+    #[test]
+    fn weapons_come_with_ammunition() {
+        let ammo = list(OTHER, 0, 0, &[(1, SCREW, 7)]);
+        let forms = with_items(&[ammo, list(LIST, 0, 0, &[(1, PISTOL, 2)])]);
+        assert_eq!(results(&forms, Levels::OfList, 1, 1), [[(PISTOL, 2), (SCREW, 14)]]);
+    }
+
+    #[test]
+    fn lists_in_a_circle_end() {
+        let lists = [(LIST, OTHER), (OTHER, LIST)];
+        let lists = lists.map(|(id, other)| list(id, Leveled::ALL, 0, &[(1, SCREW, 1), (1, other, 1)]));
+        assert_eq!(results(&with_items(&lists), Levels::OfList, 1, 1), [[(SCREW, 2)]]);
+    }
+
+    #[test]
+    fn a_full_list_with_a_limit_ends() {
+        let entries = vec![(1, SCREW, 1); 255];
+        let forms = with_items(&[list(LIST, Leveled::ALL, 1, &entries)]);
+        assert_eq!(results(&forms, Levels::OfList, 1, 1), [[(SCREW, 1)]]);
+    }
+
+    #[test]
+    fn special_loot_has_another_level() {
+        let fields = [
+            (b"LVSG", numbers(&[GLOBAL])),
+            (b"LLKC", numbers(&[KEYWORD, 30])),
+            (b"LVLO", numbers(&[1, SCREW, 1])),
+            (b"ONAM", b"Loot\0".to_vec()),
+        ];
+        let forms = with_items(&[record(LeveledItem::TAG, LIST, &fields)]);
+        let level_at = |rarity| {
+            let settings = DrawSettings { special_rarity: rarity, special_keyword_chance: 0, ..Default::default() };
+            let draw = Draw { settings, ..draw(&forms, Levels::OfList) };
+            let [taken] = &draw.take(FormId(LIST), 20, 1, &mut Random::new(1))[..] else { panic!("one thing") };
+            assert!(taken.conditions.is_special);
+            assert_eq!(
+                (taken.title, &*taken.conditions.keywords),
+                (Some("Loot"), &[(Link::new(FormId(KEYWORD)), 30)][..])
+            );
+            taken.conditions.level
+        };
+        // The player has level 50: from 50 / 2 + 20 / 2 to 50 + 20 * 1.5.
+        assert_eq!((level_at(1e9), level_at(0.0)), (35, 80));
+    }
+
+    #[test]
+    fn keywords_have_a_chance_without_a_list() {
+        let (forms, settings) = (with_items(&[]), DrawSettings::default());
+        let [keyword, missing] = [KEYWORD, MISSING].map(|id| Link::new(FormId(id)));
+        let mut conditions = Conditions::default();
+        assert_eq!(conditions.chance_of(keyword, &forms, &settings), 50);
+        assert_eq!(conditions.chance_of(missing, &forms, &settings), 0);
+        conditions.add(keyword, 7);
+        conditions.add(keyword, 8);
+        assert_eq!(conditions.chance_of(keyword, &forms, &settings), 7);
+    }
+
+    #[test]
+    fn harder_people_have_higher_levels() {
+        let challenge = |level, difficulty| {
+            let Challenge { level, levels } = Challenge::new(level, difficulty, &ChallengeSettings::default());
+            (level, levels)
+        };
+        assert_eq!(challenge(30, None), (30, Levels::OfList));
+        assert_eq!(challenge(30, Some(0)), (7, Levels::AllBelow));
+        assert_eq!(challenge(30, Some(1)), (15, Levels::Highest));
+        assert_eq!(challenge(30, Some(2)), (22, Levels::Highest));
+        assert_eq!(challenge(30, Some(3)), (30, Levels::NextAbove));
+        assert_eq!(challenge(1, Some(0)), (1, Levels::AllBelow));
+    }
+
+    #[test]
+    fn choices_are_next_to_each_other() {
+        let find = |levels: &[i32], lowest, highest| {
+            Choices::find(levels.iter().copied(), lowest, highest, false).map(|found| (found.first, found.count))
+        };
+        assert_eq!(find(&[1, 2, 2, 3], 2, 2), Some((1, 2)));
+        assert_eq!(find(&[1, 2, 2, 3], -1, 3), Some((0, 4)));
+        // Nothing is in the range, so the next ones below count.
+        assert_eq!(find(&[1, 2, 2, 9], 5, 8), Some((1, 2)));
+        assert_eq!(find(&[0, 0, 4], -1, 9), Some((2, 1)));
+        assert_eq!(find(&[0, 0], -1, 9), None);
+        assert_eq!(find(&[5], 1, 1), None);
+    }
+}

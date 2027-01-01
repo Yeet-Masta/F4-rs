@@ -416,3 +416,173 @@ fn attacks(person: &Person, template: Option<&Form<Person>>) -> Attacks {
     }
     attacks
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        FormType,
+        draw::{DrawSettings, Levels},
+        item::MiscItem,
+        made_up::{forms, numbers, record},
+        race::Race,
+    };
+
+    const LIST: u32 = 0x800;
+    const ITEMS: [u32; 2] = [0x900, 0x901];
+
+    /// A person with a level, templates and bits for the parts that come from them.
+    fn person(id: u32, level: u16, flags: u32, parts: &[Part], base: u32, others: &[(Part, u32)]) -> Vec<u8> {
+        let bits = parts.iter().map(|part| part.bit()).sum::<u16>();
+        let stats = [numbers(&[flags, u32::from(level) << 16, 0]), vec![35, 0], bits.to_le_bytes().into(), vec![0; 4]];
+        let mut links = [0; Part::COUNT];
+        others.iter().for_each(|&(part, id)| links[part as usize] = id);
+        let fields = [(b"ACBS", stats.concat()), (b"TPLT", numbers(&[base])), (b"TPTA", numbers(&links))];
+        let items = ITEMS.map(|item| (b"CNTO", numbers(&[item, level.into()])));
+        record(Person::TAG, id, &[&fields[..], &items].concat())
+    }
+
+    fn with_list(people: &[Vec<u8>], entries: &[u32]) -> Forms {
+        let entries: Vec<_> = entries.iter().map(|&id| (b"LVLO", numbers(&[1, id, 1]))).collect();
+        let items = ITEMS.map(|id| record(MiscItem::TAG, id, &[])).concat();
+        forms(&[items, people.concat(), record(LeveledCharacter::TAG, LIST, &entries)])
+    }
+
+    fn level(people: &People<'_>, id: u32) -> u16 {
+        people.get(FormId(id)).unwrap().data.stats.level
+    }
+
+    #[test]
+    fn parts_come_from_templates_of_templates() {
+        let forms = with_list(
+            &[
+                person(1, 10, 0, &[Part::Stats, Part::Contents], 2, &[]),
+                person(2, 20, PersonStats::DEPENDS_ON_PLAYER | 2, &[Part::Stats], 3, &[(Part::Stats, 4)]),
+                person(3, 30, 0, &[], 0, &[]),
+                person(4, 40, PersonStats::DEPENDS_ON_PLAYER | 2, &[], 0, &[]),
+            ],
+            &[],
+        );
+        let people = People::new(&forms);
+        assert_eq!([1, 2, 3, 4].map(|id| level(&people, id)), [40, 40, 30, 40]);
+        let first = &people.get(FormId(1)).unwrap().data;
+        // Only the flags of the part come with it, and the level of the player asks for automatic stats.
+        assert_eq!(first.stats.flags, PersonStats::DEPENDS_ON_PLAYER | PersonStats::HAS_AUTOMATIC_STATS);
+        let items: Vec<_> = first.contents.items.iter().map(|item| (item.item.unwrap().id.0, item.count)).collect();
+        assert_eq!(items, [(ITEMS[1], 20), (ITEMS[0], 20)]);
+    }
+
+    #[test]
+    fn a_missing_template_is_the_one_before_or_nobody() {
+        let parts = [Part::Contents, Part::Stats];
+        let forms = with_list(
+            &[
+                person(1, 10, 0, &parts, 0, &[(Part::Contents, 3)]),
+                person(2, 10, 0, &parts, 0, &[(Part::Stats, LIST)]),
+                person(3, 30, 0, &[], 0, &[]),
+            ],
+            &[3],
+        );
+        let people = People::new(&forms);
+        assert_eq!([1, 2].map(|id| level(&people, id)), [30, 1]);
+        let second = &people.get(FormId(2)).unwrap().data;
+        assert!(second.contents.items.is_empty());
+        assert_eq!(second.properties.0.last(), Some(&(Link::new(FormId(730)), 100.0)));
+    }
+
+    #[test]
+    fn templates_in_a_circle_end() {
+        let forms =
+            with_list(&[person(1, 10, 0, &[Part::Stats], 2, &[]), person(2, 20, 0, &[Part::Stats], 1, &[])], &[]);
+        let people = People::new(&forms);
+        assert_eq!([1, 2].map(|id| level(&people, id)), [10, 10]);
+    }
+
+    #[test]
+    fn attacks_can_be_those_of_another_race() {
+        let races = [0x700, 0x701];
+        let with_race = |id, race, parts: &[Part], base| {
+            let person = person(id, 1, 0, parts, base, &[]);
+            let fields = &person[24..];
+            let race = [&b"RNAM"[..], &[4, 0], &numbers(&[race])].concat();
+            let size = (fields.len() + race.len()) as u32;
+            [&person[..4], &numbers(&[size]), &person[8..24], fields, &race].concat()
+        };
+        let forms = forms(&[
+            races.map(|id| record(Race::TAG, id, &[])).concat(),
+            with_race(1, races[0], &[Part::Attacks], 3),
+            with_race(2, races[0], &[Part::Attacks, Part::Traits], 3),
+            with_race(3, races[1], &[], 0),
+        ]);
+        let people = People::new(&forms);
+        let race_of = |id| people.get(FormId(id)).unwrap().data.attacks.default_race.map(|race| race.id.0);
+        assert_eq!([1, 2].map(race_of), [Some(races[1]), None]);
+    }
+
+    #[test]
+    fn a_list_gives_the_same_person_for_all_parts() {
+        let parts = [Part::Traits, Part::Stats, Part::Factions, Part::Contents];
+        let people = |flags| {
+            let choosing = person(1, 10, flags, &parts, LIST, &[(Part::Factions, 5)]);
+            let others = [2, 3, 4, 5].map(|id| person(id, 20 + id as u16, 0, &[], 0, &[]));
+            with_list(&[vec![choosing], others.to_vec()].concat(), &[2, 3, 4])
+        };
+        let different = |flags| {
+            let forms = people(flags);
+            let people = People::new(&forms);
+            let draw = Draw {
+                forms: &forms,
+                globals: &|_| None,
+                settings: DrawSettings::default(),
+                special_keyword: None,
+                player_level: 1,
+                is_limited_to_player: false,
+                levels: Levels::OfList,
+            };
+            let original = people.get(FormId(1)).unwrap();
+            let mut different = 0;
+            for seed in 1..=50 {
+                let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
+                let chosen = people.choose(&original.data, choice, &mut Random::new(seed)).unwrap();
+                let of = |part| chosen.people[part as usize];
+                assert_eq!([of(Part::Factions), of(Part::Keywords)], [Some(FormId(5)), None]);
+                let appeared = people.appear(original, &chosen);
+                assert_eq!(u32::from(appeared.data.stats.level), 20 + of(Part::Stats).unwrap().0);
+                assert_eq!(appeared.data.looks.face_of.map(|face| face.id), of(Part::Traits));
+                different += u32::from(of(Part::Traits) != of(Part::Stats));
+            }
+            different
+        };
+        assert_eq!(different(0), 0);
+        assert_ne!(different(PersonStats::CHOOSES_FOR_EACH_PART), 0);
+    }
+
+    #[test]
+    fn only_people_with_lists_choose() {
+        let forms = with_list(
+            &[
+                person(1, 10, 0, &[Part::Stats], 2, &[]),
+                person(2, 20, 0, &[Part::Stats], LIST, &[]),
+                person(3, 30, 0, &[], LIST, &[]),
+            ],
+            &[3],
+        );
+        let people = People::new(&forms);
+        let draw = Draw {
+            forms: &forms,
+            globals: &|_| None,
+            settings: DrawSettings::default(),
+            special_keyword: None,
+            player_level: 1,
+            is_limited_to_player: false,
+            levels: Levels::OfList,
+        };
+        let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
+        let chosen = [1, 2, 3].map(|id| {
+            let person = &people.get(FormId(id)).unwrap().data;
+            people.choose(person, choice, &mut Random::new(1)).map(|chosen| chosen.people[Part::Stats as usize])
+        });
+        // The first one knows the list of the template.
+        assert_eq!(chosen, [Some(Some(FormId(3))), Some(Some(FormId(3))), None]);
+    }
+}
