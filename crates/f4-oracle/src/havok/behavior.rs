@@ -4,6 +4,9 @@
 //! with its skeleton, graph and animations, and the [`Character`] can be asked what it does. All of this is the code that
 //! moves people in the game, `BShkbAnimationGraph`. It lacks three things here: a scene, whose bones would be moved, a
 //! physics world, and somebody to whom the graph belongs. Parts of graphs that ask for the last one get no answer.
+//!
+//! The game keeps one spelling of each name for everything, the one that it met first. So names of events and animations
+//! can be in another case than in the file, depending on what was loaded before.
 
 mod files;
 mod object;
@@ -39,7 +42,7 @@ pub struct Character<'a> {
     game: &'a Game,
     graph: Box<Memory>,
     /// Stands for the bones of a scene. The game does as many as there are here, and then skips each, as it leads nowhere.
-    _scene: Vec<[usize; 2]>,
+    scene: Vec<[usize; 2]>,
     /// What came out of the graph since the last step.
     events: Vec<Event>,
 }
@@ -134,19 +137,22 @@ impl<'a> Name<'a> {
             game.function::<unsafe extern "win64" fn(*mut Self, *const c_char)>(0x1_41b4_1d40)(
                 &raw mut name,
                 text.as_ptr(),
-            )
+            );
         };
         name
     }
 
-    /// The text of a name that the game has.
+    /// The text of a name that the game has. It is empty if there is none.
     ///
     /// # Safety
     ///
     /// There must be one at the address.
     unsafe fn read(game: &Game, name: *const Self) -> String {
         // SAFETY: the signature of `QString`, and the caller vouches for the name.
-        unsafe { text(game.function::<unsafe extern "win64" fn(*const Self) -> *const u8>(0x1_41b4_1fe0)(name)) }
+        unsafe {
+            let chars = game.function::<unsafe extern "win64" fn(*const Self) -> *const u8>(0x1_41b4_1fe0)(name);
+            if chars.is_null() { String::new() } else { text(chars) }
+        }
     }
 }
 
@@ -168,6 +174,20 @@ unsafe extern "win64" fn complete_task(_manager: *const c_void, task: *mut c_voi
         task.byte_add(STATE).cast::<u32>().write(IS_DONE);
     }
     true
+}
+
+/// `vprintf`, by which Havok tells what it does not like in a graph. It goes to where errors go.
+///
+/// # Safety
+///
+/// As for the function of the C runtime.
+unsafe extern "win64" fn report(format: *const c_char, arguments: *const u64) -> i32 {
+    let mut message = [0; 1024];
+    // SAFETY: the caller vouches for its arguments. One byte stays free, so that the text ends.
+    let length = unsafe { print(message.as_mut_ptr(), message.len() - 1, format, std::ptr::null(), arguments) };
+    // SAFETY: the text ends within the message.
+    eprintln!("{}", unsafe { text(message.as_ptr().cast()) });
+    length
 }
 
 /// `_vsnprintf_l`, which is `_vsnprintf` with the rules of a language, for which there are always those of C here.
@@ -209,6 +229,7 @@ impl Game {
         const PARSE: usize = 0x1_42c1_7b60;
         const PARSE_INTEGER: usize = 0x1_42c1_7970;
         const PRINT: usize = 0x1_42c1_7b48;
+        const REPORT: usize = 0x1_42c1_7ac0;
         /// What the game starts for graphs, in its order: events for everybody, the list of files with what tells others
         /// about changes in it, the store for what it loads for graphs, and what graphs share.
         const SYSTEMS: [usize; 8] = [
@@ -221,13 +242,13 @@ impl Game {
             0x1_414a_69f0, // BShkbHkxDB
             0x1_4080_2eb0, // AnimationSystemUtils
         ];
-        /// What gives graphs answers about the one they belong to. The rest of what the game starts together with these is
-        /// for actors and needs more of it.
-        const INTERFACES: [usize; 7] = [
+        /// What gives graphs answers about the one they belong to. `BSPassByTargetTriggerModifierInterface` is not among
+        /// them, as it cannot do without one: graphs then take it that they have not passed their target. The rest of what
+        /// the game starts together with these is for actors and needs more of it.
+        const INTERFACES: [usize; 6] = [
             0x1_40f9_94f0, // BSDirectAtModifierInterface
             0x1_40f9_94c0, // BSAlignBoneModifierInterface
             0x1_40f9_9520, // BSLookAtModifierInterface
-            0x1_40f9_9550, // BSPassByTargetTriggerModifierInterface
             0x1_40f9_9580, // BSRagdollContactListenerModifierInterface
             0x1_40f9_9490, // AnimationFileManagerSingleton
             0x1_40f9_95b0, // BSRagdollDriverInterface
@@ -243,6 +264,7 @@ impl Game {
             *self.global(PARSE) = imports::find("strtod").expect("other tests use it too");
             *self.global(PARSE_INTEGER) = files::read_number as *const c_void;
             *self.global(PRINT) = print as *const c_void;
+            *self.global(REPORT) = report as *const c_void;
             for start in SYSTEMS.into_iter().chain(INTERFACES) {
                 self.function::<unsafe extern "win64" fn()>(start)();
             }
@@ -280,7 +302,7 @@ impl<'a> Behaviors<'a> {
             call(0x1_4161_b790, [graph.address(), NOBODY, 0, 0]);
             ask(0x1_4161_ede0, [graph.address(), project.as_ptr().expose_provenance(), 0, 0]) as u8 != 0
         };
-        let mut character = Character { game: self.game, graph, _scene: Vec::new(), events: Vec::new() };
+        let mut character = Character { game: self.game, graph, scene: Vec::new(), events: Vec::new() };
         if !is_loaded {
             return None;
         }
@@ -313,8 +335,8 @@ impl Character<'_> {
     fn stand_in_for_scene(&mut self) {
         // SAFETY: a skeleton has such a list.
         let bones = unsafe { self.skeleton().list::<[usize; 2]>("bones") }.len();
-        self._scene = vec![[0; 2]; bones];
-        self.graph.set(place::SCENE, self._scene.as_ptr());
+        self.scene = vec![[0; 2]; bones];
+        self.graph.set(place::SCENE, self.scene.as_ptr());
         self.graph.set(place::SCENE_LENGTH, u32::try_from(bones).expect("skeletons are small"));
     }
 
@@ -477,9 +499,9 @@ impl Character<'_> {
         let game = self.game;
         let name = Name::new(game, graph);
         // They stay as long as the process, as the game only copies the names in them.
-        let [paths, others] = [(); 2].map(|()| &*Box::leak(Memory::new()));
+        let [paths, others] = [(); 2].map(|()| Box::into_raw(Memory::new()).cast_const());
         let mut handle = 0_u64;
-        let priority = 1;
+        let priority = 1; // the second highest, as nothing else is waiting
         // SAFETY: the signatures of the constructor of a `BSTObjectArena`, of `Add` for one with names, and of
         // `InitializeSubGraph` and `IsSubGraphLoaded` of `BSBehaviorGraphSwapSingleton`.
         let response = unsafe {

@@ -79,16 +79,6 @@ impl<'a> Object<'a> {
         unsafe { self.place::<T>(member).read() }
     }
 
-    /// The object that a member leads to.
-    ///
-    /// # Safety
-    ///
-    /// The member must be the address of an object of Havok.
-    pub unsafe fn link(self, member: &str) -> Option<Self> {
-        // SAFETY: the caller vouches for it. What an object refers to lives at least as long.
-        unsafe { Self::at(self.game, self.get(member)) }
-    }
-
     /// Text, which is empty if there is none.
     ///
     /// # Safety
@@ -115,7 +105,7 @@ impl<'a> Object<'a> {
     ///
     /// The member must be a `hkArray` with addresses of objects.
     pub unsafe fn links(self, member: &str) -> Vec<Self> {
-        // SAFETY: as for `link`.
+        // SAFETY: the caller vouches for it. What an object refers to lives at least as long.
         unsafe { self.list(member).into_iter().filter_map(|address| Self::at(self.game, address)).collect() }
     }
 

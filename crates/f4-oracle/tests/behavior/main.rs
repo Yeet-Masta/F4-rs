@@ -1,74 +1,49 @@
-//! Prototype 2.
+//! The game's own behavior graphs, run by tests: what M6.5 compares its port with.
 
-use f4_oracle::game::game;
+mod controls;
+mod coverage;
+mod files;
+mod people;
 
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn proto() {
-    let game = &mut *game();
-    let b = game.behaviors();
-    let p = std::env::var("P").unwrap_or(r"GenericBehaviors\OpenClose\OpenClose.hkx".into());
-    let Some(mut g) = b.character(&p) else {
-        eprintln!("REFUSED");
-        return;
-    };
-    if std::env::var("SUB").is_ok() {
-        let a = r"Actors\Character\Animations";
-        eprintln!(
-            "{:?}",
-            g.add_graph(
-                r"Actors\Character\Behaviors\MTBehavior.hkx",
-                &[&format!(r"{a}\MT\Confident"), &format!(r"{a}\MT\Neutral"), a]
-            )
-        );
-        eprintln!(
-            "{:?}",
-            g.add_graph(
-                r"Actors\Character\Behaviors\WeaponBehavior.hkx",
-                &[&format!(r"{a}\Weapon\MachineGun"), &format!(r"{a}\Paired"), a]
-            )
-        );
+use f4_oracle::havok::{Behaviors, Bone, Character, Clip, Event, State};
+
+/// The time that the tests let pass at once.
+const STEP: f32 = 1.0 / 30.0;
+
+/// Everything that one can ask a graph after a step.
+#[derive(Debug, PartialEq)]
+struct Answer {
+    events: Vec<Event>,
+    states: Vec<State>,
+    clips: Vec<Clip>,
+    pose: Vec<Bone>,
+}
+
+/// Lets time pass once, and asks for everything.
+fn watch(character: &mut Character) -> Answer {
+    let events = character.step(STEP);
+    Answer { events, states: character.states(), clips: character.clips(), pose: character.pose() }
+}
+
+/// The state that a state machine is in, if it is active.
+fn state_of<'a>(states: &'a [State], machine: &str) -> Option<&'a State> {
+    states.iter().find(|state| state.machine == machine)
+}
+
+/// An animation that plays, by what the graph calls it. The game keeps one spelling of each name, whichever it met first.
+fn playing<'a>(clips: &'a [Clip], name: &str) -> Option<&'a Clip> {
+    clips.iter().find(|clip| clip.name.eq_ignore_ascii_case(name))
+}
+
+/// A graph that is added to a character: its file, and the folders of its animations.
+type Added<'a> = (&'a str, &'a [&'a str]);
+
+/// A character with added graphs, all of which the game must have.
+fn load<'a>(behaviors: Behaviors<'a>, project: &str, graphs: &[Added]) -> Character<'a> {
+    let character = behaviors.character(project);
+    let mut character = character.unwrap_or_else(|| panic!("the game refuses {project}"));
+    for (graph, folders) in graphs {
+        assert!(character.add_graph(graph, folders).is_some(), "the game cannot add {graph} to {project}");
     }
-    let show = |g: &f4_oracle::havok::Character| {
-        eprintln!(
-            "  states {:?}",
-            g.states()
-                .iter()
-                .map(|s| format!("{}={}:{} {:.2} t{}", s.machine, s.id, s.name, s.time, s.transitions))
-                .collect::<Vec<_>>()
-        );
-        eprintln!(
-            "  clips {:?}",
-            g.clips()
-                .iter()
-                .map(|s| format!(
-                    "{}={} x{} w{} m{} @{}",
-                    s.name, s.animation, s.speed, s.weight, s.motion_weight, s.time
-                ))
-                .collect::<Vec<_>>()
-        );
-    };
-    for _ in 0..3 {
-        eprintln!("{:?}", g.step(1.0 / 30.0));
-        show(&g);
-    }
-    for e in std::env::var("E").unwrap_or_default().split(',').filter(|e| !e.is_empty()) {
-        if let Some((n, v)) = e.split_once('=') {
-            eprintln!(
-                "{n}: {:?} set {}",
-                g.real(n),
-                if let Ok(i) = v.parse() { g.set_integer(n, i) } else { g.set_real(n, v.parse().unwrap()) }
-            );
-            continue;
-        }
-        eprintln!("SEND {e} {}", g.send(e));
-        for _ in 0..3 {
-            eprintln!("{:?}", g.step(1.0 / 30.0));
-            show(&g);
-        }
-    }
-    let pose = g.pose();
-    eprintln!("{} {:?}", pose.len(), &pose[..pose.len().min(3)]);
-    eprintln!("{:?}", g.classes());
-    eprintln!("DONE {} events", g.events().len());
+    character
 }
