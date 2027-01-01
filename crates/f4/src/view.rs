@@ -5,6 +5,7 @@ mod library;
 mod load;
 mod scene;
 mod sky;
+mod waters;
 
 use std::{collections::HashMap, fs, io::Write, path::Path};
 
@@ -13,15 +14,12 @@ use f4_core::{
     maths::{Frustum, Transform},
     name::Name,
 };
-use f4_forms::{
-    form::{Form, FormId},
-    placed::PlacedObject,
-};
+use f4_forms::form::{Form, FormId};
 use f4_render::{
     View,
     light::{Lamp, Lights},
 };
-use f4_scene::{cell, image, light, mesh, model::Appearance};
+use f4_scene::{cell, image, light, mesh, model::Appearance, water};
 use glam::{Mat3, Vec3};
 
 use self::{
@@ -63,7 +61,10 @@ pub fn cell(
     let camera = camera(Vec3::new(x, y, z), heading.to_radians(), pitch.to_radians());
     let mut painter = Painter::new(&game.files, camera)?;
     let mut lights = Lights { sun: scene.sun, ambient: scene.ambient, lamps: Vec::new(), masks: Vec::new() };
-    let count = add_things(&game, &scene.things, &camera, &mut painter, &mut lights);
+    let count = add_things(&game, &scene, &camera, &mut painter, &mut lights);
+    for (place, water) in &scene.waters {
+        painter.add_water(water::SQUARE, place, Some(water), scene.outside.as_ref());
+    }
     for land in &scene.lands {
         for ground in &land.grounds {
             painter.add_land(&game.forms, ground, &land.place);
@@ -84,13 +85,8 @@ pub fn cell(
 }
 
 /// Adds things with their lamps, and says how many of them there are to see.
-fn add_things(
-    game: &Game,
-    things: &[Form<PlacedObject>],
-    camera: &View,
-    painter: &mut Painter<'_>,
-    lights: &mut Lights,
-) -> usize {
+fn add_things(game: &Game, scene: &Scene<'_>, camera: &View, painter: &mut Painter<'_>, lights: &mut Lights) -> usize {
+    let things = &scene.things;
     let others: HashMap<FormId, &Form<_>> = things.iter().map(|thing| (thing.id, thing)).collect();
     let mut count = 0;
     for thing in things.iter().filter(|thing| cell::is_there(thing, &others)) {
@@ -98,6 +94,9 @@ fn add_things(
         let look = Appearance::of(&thing.data, &game.forms);
         if let Some(look) = &look {
             painter.add(look, &place);
+            let water = thing.data.base.and_then(|base| game.forms.activators.get(base.id)?.data.water);
+            let water = water.and_then(|water| game.forms.get(water)).map(|water| &water.data);
+            painter.add_water(look.path, &place, water, scene.outside.as_ref());
             count += 1;
         }
         if let Some(lamp) = thing.data.base.and_then(|base| game.forms.lights.get(base.id)) {

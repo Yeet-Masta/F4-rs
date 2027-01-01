@@ -12,9 +12,16 @@ pub const NOTHING: f32 = -12345.0;
 /// How many numbers a buffer has.
 pub const SIZE: usize = 256;
 
-/// Stands for `ID3D11DeviceContext::Map`. The buffer is its own memory here.
-unsafe extern "win64" fn map(_: *mut c_void, buffer: usize, _: u32, _: u32, _: u32, result: *mut usize) -> i32 {
-    // SAFETY: the game passes a place for the address.
+/// The number of `ID3D11DeviceContext::Map` among the functions of a device.
+pub const MAP: usize = 14;
+
+/// Stands for `ID3D11DeviceContext::Map`, the function with the number [`MAP`]. The buffer is its own memory here.
+///
+/// # Safety
+///
+/// `result` must be a place for an address.
+pub unsafe extern "win64" fn map(_: *mut c_void, buffer: usize, _: u32, _: u32, _: u32, result: *mut usize) -> i32 {
+    // SAFETY: the caller vouches for it.
     unsafe { *result = buffer };
     0
 }
@@ -108,7 +115,7 @@ pub unsafe fn constants(
     const STATE: usize = 0xb20;
 
     let mut functions = [nothing as *const c_void; 128];
-    functions[14] = map as *const c_void;
+    functions[MAP] = map as *const c_void;
     let device = [functions.as_ptr()];
     let mut buffers = [(); 2].map(|()| vec![NOTHING; SIZE]);
     let [mut vertex_shader, mut pixel_shader] = [(); 2].map(|()| Memory::new());

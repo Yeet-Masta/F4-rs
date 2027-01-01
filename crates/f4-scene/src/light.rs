@@ -55,6 +55,8 @@ pub fn lamp(
     const SHADOW: u32 = 0x400 | 0x800 | 0x1000;
     /// Bit of the record of what somebody has placed.
     const NEVER_FADES: u32 = 0x1_0000;
+    /// Bit of the record of what somebody has placed.
+    const NOT_ON_WATER: u32 = 0x100;
     const LEAST_RADIUS: f32 = 0.1;
     let has = |flag| light.flags & flag != 0;
     if has(STARTS_OFF) {
@@ -96,6 +98,7 @@ pub fn lamp(
         falloff: [light.attenuation_constant, light.attenuation_scalar, light.attenuation_exponent],
         shape,
         features,
+        shines_on_water: flags & NOT_ON_WATER == 0,
         mask: None,
         shadow,
     })
@@ -244,6 +247,9 @@ mod tests {
         }));
         let changed = Lamp { radius: 70.0, strength: 1.0, ..expected };
         assert_eq!(lamp(&light, &thing, 0, &place, None), Some(changed));
+
+        let dry = Lamp { shines_on_water: false, ..changed };
+        assert_eq!(lamp(&light, &thing, 0x100, &place, None), Some(dry));
 
         let mut area = PlacedObject::default();
         (area.position, area.angle) = (Vec3::X, Vec3::Z * FRAC_PI_2);

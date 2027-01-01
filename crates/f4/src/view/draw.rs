@@ -18,6 +18,7 @@ use f4_formats::{
 use f4_forms::{
     Forms,
     material::{TextureSet, Textures},
+    water::Water,
 };
 use f4_platform::files::Files;
 use f4_render::{
@@ -31,14 +32,16 @@ use f4_render::{
     mesh::{Mesh, Pose},
     sky_pass::{SkyPass, glare_size},
     surface::Look,
+    water_pass::WaterPass,
 };
-use f4_scene::{land::Ground, model::Appearance, sky::Sky};
+use f4_scene::{land::Ground, model::Appearance, sky::Sky, water::Outside};
 use glam::Vec3;
 use wgpu::*;
 
 use super::{
     library::{Library, Model, Part},
     sky::{Glare, SkyThings},
+    waters::WaterThing,
 };
 
 /// A finished picture.
@@ -63,6 +66,7 @@ pub struct Painter<'a> {
     effects: Vec<Thing<Rc<Effect>, EffectLook>>,
     lands: Vec<Land>,
     sky: Option<SkyThings>,
+    waters: Vec<WaterThing>,
 }
 
 /// The land of a quarter of a cell.
@@ -165,6 +169,7 @@ impl<'a> Painter<'a> {
             effects: Vec::new(),
             lands: Vec::new(),
             sky: None,
+            waters: Vec::new(),
         })
     }
 
@@ -283,6 +288,11 @@ impl<'a> Painter<'a> {
         self.lands.push(Land { mesh, place: *place, look, technique, textures });
     }
 
+    /// Adds the water of a mesh file, if it has any. It is in a room if there is nothing outside of it.
+    pub fn add_water(&mut self, path: &str, place: &Transform, water: Option<&Water>, outside: Option<&Outside<'_>>) {
+        self.waters.extend(WaterThing::all(&mut self.library, path, (place, &self.camera), water, outside));
+    }
+
     /// Adds the sky. `strength` is a factor for how bright it is.
     pub fn add_sky(&mut self, sky: &Sky<'_>, strength: f32) {
         self.sky = Some(SkyThings::new(&mut self.library, &self.device, sky, strength, &self.camera));
@@ -317,6 +327,7 @@ impl<'a> Painter<'a> {
         let [width, height] = Picture::SIZE;
         let targets = Targets::new(&device, width, height);
         let lit = LightTargets::new(&device, width, height);
+        let mut water_pass = WaterPass::new(&device, &groups, &frame, &lit.image)?;
 
         let (mut objects, mut casters) = (Vec::new(), Vec::new());
         for thing in &self.solid {
@@ -365,11 +376,19 @@ impl<'a> Painter<'a> {
                 Err(error) => self.library.note(error.to_string()),
             }
         }
+        let mut waters = Vec::new();
+        for water in &self.waters {
+            match water.prepare(&mut water_pass, (view, lights), &targets) {
+                Ok(water) => waters.push(water),
+                Err(error) => self.library.note(error.to_string()),
+            }
+        }
 
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         geometry_pass.draw(&mut commands, &targets, &objects);
         light_pass.draw(&mut commands, &targets, &lit, view, lights, &casters)?;
         let (clear, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);
+        water_pass.draw_below(&mut commands, &lit.image, &targets, &waters);
         draw_layers(&mut commands, &lit.image, &targets.depth, &solid);
         if let Some(sky) = &self.sky {
             let mut pass = SkyPass::new(&device, &self.queue, &groups, &frame)?;
@@ -385,6 +404,7 @@ impl<'a> Painter<'a> {
             }
             draw_layers(&mut commands, &lit.image, &targets.depth, &layers);
         }
+        water_pass.draw_surface(&mut commands, &lit.image, &targets.depth, &waters);
         draw_layers(&mut commands, &lit.image, &targets.depth, &clear);
         let shown = finish_pass.draw(&mut commands, &lit.image, finish, &colors)?;
         self.read_back(commands, &shown)

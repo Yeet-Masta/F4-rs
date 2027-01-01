@@ -194,6 +194,7 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes with the window. `f4 view` shows the first weather of the climate, at noon if nobody asks for another hour.
 - **The sun is all there in the moment in which it starts to appear** (`Sky::visible_sun`), as in the game, whose comparisons leave out this moment.
 - **Pixels of the sun are counted in an image** (`SkyPass::draw_visible_sun`): the game asks the graphics card how many there are. `wgpu` only promises to tell whether there are any, so they are drawn into an image of their own, which the processor reads. With a window, the count of the frame before may do.
+- **Water outside is one square for each cell** (`f4_scene::water::SQUARE`), as in the original, and is left out if all land of the cell is higher.
 
 ## Plan for M6 and M8, 31 December 2026
 

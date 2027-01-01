@@ -154,7 +154,7 @@ fn slope(range: Vec2) -> Vec2 {
 }
 
 /// A color as shaders compute with it, from one as screens show it.
-pub(crate) fn linear(color: Vec3) -> Vec3 {
+pub fn linear(color: Vec3) -> Vec3 {
     const GAMMA: f32 = 2.2;
     color.powf(GAMMA)
 }

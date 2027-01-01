@@ -6,13 +6,13 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at any hour with its land and sky, into a picture with the game's shaders and materials, with effects and fog, lit by the sun and lamps with their shadows, and with the brightness and colors that the records ask for. No window yet |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at any hour with its land, water and sky, into a picture with the game's shaders and materials, with effects and fog, lit by the sun and lamps with their shadows, and with the brightness and colors that the records ask for. No window yet |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
 ## Next slice
 
-**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), water (76 rooms), and a window.
+**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms), and a window.
 
 Left of the geometry pass: looks that only a mesh has and no material file, distant land, grass, combined meshes and copies, and cube maps.
 
@@ -213,6 +213,10 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Sky: the three colors of the sky itself, the sun and its place, the strength of the glare, the colors, alpha and movement of 16 layers of clouds, and the stars and how they are turned agree with the game's `Update` of each for 5,000 random weathers, climates, hours and days. What the shaders know agrees with
   `BSSkyShader::SetupGeometry` for 5,000 random things in the sky, and which shader, depth test and mix each gets with `GetRenderPasses` and `SetupTechnique`. On `llvmpipe`, all have the computed color over the sky, a wall hides all but the glare, and as many pixels of the sun are counted as there are, with and without
   the wall over half of it. All 14 planted errors were found. Sanctuary was looked at around noon, in the evening and at night.
+- Water, in rooms and outside (`water_pass`, `f4_scene::water`): the game marks what is under it, gives that the water's color, draws the surface with what it reflects, and adds what it reflects of up to six lamps. What the shaders know about 2,000 random records agrees with what the
+  game's `SetupMaterial` writes for a material that its own form has filled, with waves that its own function has moved. So do places and lamps with its `SetupGeometry`, sun and picture with its `SetupTechnique`, and which shaders, depth test and mix each step gets with that and `GetRenderPasses`. The
+  comparison found three wrong guesses: the surface does not write its depth, what is under it gets its color in a step of its own, and waves of rivers follow the mesh by another bit than I had read. On `llvmpipe`, still water over a floor and over nothing has the computed colors without lamps, with one
+  and with two and one that does not shine on water; what waves bend comes from the computed place, but not from things in front of the water. All 14 planted errors were found. Sanctuary's river and two rooms were looked at.
 - Land: the game gives the first normal of a quarter a length of 1 once for each of its points, which can move its last digit. The port did so once, which a run with made-up land noticed by chance. It now does the same, and a test has such normals.
 - The brightness of the sun: until now it was without the factor that the record for the look of the whole image has (`IMGS`), in rooms and outside.
 
@@ -230,10 +234,13 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Rooms: no picture was compared with the game itself. The radius and strength of placed lamps, which parts of a mesh are hidden, what depends on other things, and which colors a room takes from its template were read, not compared, as were which shape, picture and features a lamp gets from its record. Things that a later plugin moves to
   another cell show up in both, things that depend on one in another cell are taken for being there. Combined meshes are not used; their parts are drawn one by one.
 - Outside: no picture was compared with the game itself. Which cells around one are there (two in each direction), which weather there is at first, that things of the whole world are there if they stand in these cells, that a world can take its land and climate
-  from another, and that hidden quarters are left out was read, not compared. The look of the picture at dawn and dusk is that of the nearer time, where the game mixes two. A change of the weather, wind, rain, distant land, trees and buildings far away, grass, and water
+  from another, and that hidden quarters are left out was read, not compared. The look of the picture at dawn and dusk is that of the nearer time, where the game mixes two. A change of the weather, wind, rain, distant land, trees and buildings far away, and grass
   are not there. What is around things is black, so shiny things are darker than they should be.
 - Finished pictures: in which order the passes run and how they read images was read, not compared. The eye is always used to the light, as nothing moves yet. What makes the picture fade, blur or change for a while (`IMAD`), smooth edges, dark corners (ambient occlusion) and blur of
   what is far away are not there. Rooms where one sees the sky take their look from the weather in the game, here from their own record.
+- Water: no picture was compared with the game itself. Which water a cell, a world and a placed thing have, how high it is, in which cells it is drawn, which lamps are its first six, which images and samplers it gets, and that it is drawn after the sky and before what is clear was read, not compared.
+  Missing are reflections of the picture itself, which the original has unless its settings say otherwise, rings and waves around what moves in it, the look from under water, and water in rooms where one sees the sky. Waves stand still, as no time goes on. So the game's functions for water stay `todo`
+  in the ledger.
 - Sky: no picture was compared with the game itself. In the evening, the glare makes the whole picture orange: its shader leaves out how clear its texture is, so this follows from the code, but it may look different in the game. The game compares the number of pixels of the sun with 1,500 whatever the size of the picture,
   and takes up to a fourth of a second to get there. That the glare is drawn after the sky and before what is clear was read, not compared. Moons, the flares of a lens, and the sky in rooms where one sees it are not there, and clouds and stars stand still, as no time goes on.
 - Where the camera of `f4 view` stands follows the game's markers, but not its doors.

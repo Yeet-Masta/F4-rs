@@ -253,7 +253,7 @@ prop_compose! {
         let radius = 10.0 + radius * 500.0;
         let features = LampFeatures::empty();
         let shadow = shadow.map(|(near, bias, never_fades)| Shadow { near, bias, never_fades });
-        Lamp { position, rotation, scale, radius, color, strength, fade, falloff, shape, features, mask, shadow }
+        Lamp { position, rotation, scale, radius, color, strength, fade, falloff, shape, features, mask, shadow, ..Lamp::default() }
     }
 }
 

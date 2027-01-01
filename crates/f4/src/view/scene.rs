@@ -8,6 +8,7 @@ use f4_forms::{
     image::ImageSpace,
     landscape::GroundTexture,
     placed::PlacedObject,
+    water::Water,
     world::{FromParent, World},
 };
 use f4_render::{
@@ -19,6 +20,7 @@ use f4_scene::{
     land::{self, Ground},
     light,
     sky::Sky,
+    water::{self, Outside},
 };
 use glam::Vec3;
 
@@ -31,6 +33,10 @@ pub struct Scene<'a> {
     pub sun: Sun,
     /// Only outside. Rooms where one sees the sky do not have it yet.
     pub sky: Option<Sky<'a>>,
+    /// What water outside takes its colors from.
+    pub outside: Option<Outside<'a>>,
+    /// The water on the land of cells.
+    pub waters: Vec<(Transform, &'a Water)>,
     pub ambient: Ambient,
     pub fog: Fog,
     pub image_space: &'a ImageSpace,
@@ -42,6 +48,8 @@ pub struct Scene<'a> {
 pub struct LandAround {
     pub place: Transform,
     pub grounds: Vec<Ground>,
+    /// The height of its lowest point.
+    pub lowest: f32,
 }
 
 impl<'a> Scene<'a> {
@@ -54,7 +62,18 @@ impl<'a> Scene<'a> {
         let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
         let things = cell::things(game.plugins(), cell.id)?;
         let start = cell::start(&things);
-        Ok(Self { things, lands: Vec::new(), sun, sky: None, ambient, fog, image_space, start })
+        Ok(Self {
+            things,
+            lands: Vec::new(),
+            sun,
+            sky: None,
+            outside: None,
+            waters: Vec::new(),
+            ambient,
+            fog,
+            image_space,
+            start,
+        })
     }
 
     /// A cell outside with the ones around it, in the likeliest weather.
@@ -69,7 +88,12 @@ impl<'a> Scene<'a> {
         let weather = weather.context("this climate has no weather")?;
         let sky = Sky { weather: &weather.data, climate: &climate.data, hour };
 
-        let (mut things, mut lands) = (Vec::new(), Vec::new());
+        let usual = from(game, &world.data, FromParent::Water).water.and_then(|water| game.forms.get(water));
+        let usual = usual.map(|form| &form.data).or_else(|| water::usual(&game.forms));
+        let usual = usual.context("the game has no usual water")?;
+        let of_land = from(game, &world.data, FromParent::Land);
+
+        let (mut things, mut lands, mut waters) = (Vec::new(), Vec::new(), Vec::new());
         let mut start = None;
         for place in (x - AROUND..=x + AROUND).flat_map(|x| (y - AROUND..=y + AROUND).map(move |y| [x, y])) {
             let near = place.map(i16::try_from);
@@ -80,7 +104,12 @@ impl<'a> Scene<'a> {
                 start = cell::start(&found);
             }
             things.extend(found);
-            lands.extend(land_of(game, &world.data, near)?);
+            let Some(land) = land_of(game, &world.data, near)? else { continue };
+            if let Some(place) = water::place(&near.data, land.lowest, of_land.water_height) {
+                let own = near.data.water.and_then(|water| game.forms.get(water));
+                waters.push((place, own.map_or(usual, |form| &form.data)));
+            }
+            lands.push(land);
         }
         if let Some(persistent) = world.data.persistent_cell {
             let is_near = |thing: &Form<PlacedObject>| {
@@ -98,6 +127,8 @@ impl<'a> Scene<'a> {
             lands,
             sun,
             sky: has_sky.then_some(sky),
+            outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual }),
+            waters,
             ambient: sky.ambient(),
             fog: sky.fog(),
             image_space,
@@ -130,5 +161,6 @@ fn land_of(game: &Game, world: &World, cell: &Form<Cell>) -> Result<Option<LandA
     Ok(Some(LandAround {
         place: land::place(own.position, &land.data),
         grounds: grounds.map(|(_, ground)| ground).collect(),
+        lowest: land::lowest(&land.data, from.land_height),
     }))
 }

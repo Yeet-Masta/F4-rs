@@ -26,10 +26,15 @@ impl Layer<'_> {
 }
 
 /// Draws layers into a picture: first those that hide what is behind them, then the others from far to near.
-pub fn draw_layers(commands: &mut CommandEncoder, image: &Texture, depth: &Texture, layers: &[Layer<'_>]) {
+pub fn draw_layers<'a>(
+    commands: &mut CommandEncoder,
+    image: &Texture,
+    depth: &Texture,
+    layers: impl IntoIterator<Item = &'a Layer<'a>>,
+) {
     let image = image.create_view(&TextureViewDescriptor::default());
     let whole_depth = depth.create_view(&TextureViewDescriptor::default());
-    let (mut see_through, solid): (Vec<_>, Vec<_>) = layers.iter().partition(|layer| layer.is_see_through());
+    let (mut see_through, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(|layer| layer.is_see_through());
     see_through.sort_by(|a, b| b.distance.partial_cmp(&a.distance).unwrap_or(std::cmp::Ordering::Equal));
     for (layers, depth_ops) in
         [(solid, Some(Operations { load: LoadOp::Load, store: StoreOp::Store })), (see_through, None)]

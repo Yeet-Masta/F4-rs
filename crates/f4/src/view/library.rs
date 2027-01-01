@@ -19,6 +19,7 @@ use f4_render::{
     Features, effect_pass, geometry_pass,
     mesh::Mesh,
     texture::{color_table, upload},
+    water_pass::WaterFlags,
 };
 use f4_scene::mesh;
 use wgpu::{Device, Queue, TextureView};
@@ -48,8 +49,17 @@ enum Substitute {
 pub struct Model {
     /// The file itself.
     pub file: Rc<Nif>,
-    /// What it shows.
+    /// What it shows, without its water.
     pub parts: Rc<[Part]>,
+    /// The water in it.
+    pub waters: Rc<[WaterPart]>,
+}
+
+/// Water in a mesh file, which a record says more about.
+pub struct WaterPart {
+    pub mesh: Rc<Mesh>,
+    pub place: mesh::Place,
+    pub flags: WaterFlags,
 }
 
 /// Triangles of a mesh file.
@@ -113,14 +123,19 @@ impl<'a> Library<'a> {
         let file = self.files.read(&path).and_then(|data| Nif::read(&data));
         let file = self.noted(&path, file.map_err(Into::into));
         let model = file.map(|file| {
-            let mut parts = Vec::new();
+            let (mut parts, mut waters) = (Vec::new(), Vec::new());
             for mesh::Part { shape, place, bones } in mesh::parts(&file) {
+                if let Some(Block::BSWaterShaderProperty(look)) = file.get(shape.geometry.shader) {
+                    let flags = WaterFlags::from_bits_retain(look.water_flags);
+                    waters.push(WaterPart { mesh: Rc::new(Mesh::new(&self.device, shape)), place, flags });
+                    continue;
+                }
                 match part_look(&file, shape) {
                     Ok(look) => parts.push(Part { mesh: Rc::new(Mesh::new(&self.device, shape)), place, bones, look }),
                     Err(error) => self.note(error.to_string()),
                 }
             }
-            Model { file: Rc::new(file), parts: parts.into() }
+            Model { file: Rc::new(file), parts: parts.into(), waters: waters.into() }
         });
         self.models.insert(path, model.clone());
         model

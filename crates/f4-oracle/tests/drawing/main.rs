@@ -5,6 +5,7 @@ mod lamps;
 mod land;
 mod shadows;
 mod sky;
+mod water;
 
 use std::{
     collections::HashMap,

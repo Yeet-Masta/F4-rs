@@ -59,6 +59,11 @@ pub fn place(cell: [i32; 2], land: &Land) -> Transform {
     Transform { translation: Vec3::new(x, y, height), ..Transform::IDENTITY }
 }
 
+/// The height of its lowest point. `height` is how high it is if it does not say so itself.
+pub fn lowest(land: &Land, height: f32) -> f32 {
+    land.heights.as_ref().map_or(height, |heights| heights.points.iter().copied().fold(f32::INFINITY, f32::min))
+}
+
 /// The quarters of a land. `height` is how high it is if it does not say so itself, and `textures` gives the look of a
 /// sort of ground.
 pub fn grounds(
@@ -198,9 +203,17 @@ fn packed(number: f32) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use f4_forms::form::FormId;
+    use f4_forms::{form::FormId, land::Heights};
 
     use super::*;
+
+    #[test]
+    fn land_has_a_lowest_point() {
+        let mut land = Land::default();
+        assert_eq!(lowest(&land, 2.0), 2.0);
+        land.heights = Some(Heights { points: vec![5.0, -3.0, 9.0], base: 7.0 });
+        assert_eq!(lowest(&land, 2.0), -3.0);
+    }
 
     #[test]
     fn same_ground_is_there_once() {

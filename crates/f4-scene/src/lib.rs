@@ -12,3 +12,4 @@ pub mod model;
 pub mod sky;
 #[cfg(test)]
 mod testing;
+pub mod water;

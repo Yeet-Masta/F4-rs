@@ -9,6 +9,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Angles of an object that points straight up or down | Gives the angles of another rotation, in all orders but `Xzy` | Gives the right ones | Objects at exactly a quarter turn. No data is known to depend on it | `angles_of_rotations` in `crates/f4-oracle/tests/maths.rs` |
 | Archived files with letters outside ASCII in their names | Cannot find three voice files of its own archives | Finds them | Three lines of speech are heard | `every_archive_is_used_up_and_finds_its_files` in `crates/f4-oracle/tests/archives.rs` |
 | `atan2`, reciprocal square roots and sines | Approximations and tables: off by up to 0.00002, 1.2 % and one of 512 steps | The ordinary functions. `rotation::blend` stays approximate, as every animation uses it | Nobody, as far as known | `crates/f4-oracle/tests/maths.rs`, each with its tolerance |
+| What throws shadows of the sun from above or below what the camera sees | Is chosen with its own volumes around the camera's view | Is all that is between the sun and what the camera sees | Shadows of far things could be there that the original leaves out. None is known | `the_sun_throws_shadows` in `crates/f4-oracle/tests/drawing/shadows.rs` |
+| Lamps that do not shine on water, if they are among its first six | Leaves what was in the buffer before in their place, so the water may reflect another lamp | They have no light there | Water near such lamps could lose a reflection that was never meant | `places_and_lamps_match` in `crates/f4-oracle/tests/layers/water.rs`, `still_water_looks_as_computed` in `crates/f4-oracle/tests/drawing/water.rs` |
 
 ## Found, and not changed yet
 

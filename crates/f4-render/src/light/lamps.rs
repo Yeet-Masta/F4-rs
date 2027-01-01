@@ -42,6 +42,8 @@ pub struct Lamp {
     pub shape: LampShape,
     /// What else it does.
     pub features: LampFeatures,
+    /// Whether water reflects it.
+    pub shines_on_water: bool,
     /// The number of the picture in front of it, among those of all lights.
     pub mask: Option<usize>,
     /// What there is to know about its shadows, if it has any.
@@ -62,6 +64,7 @@ impl Default for Lamp {
             falloff: [0.0, 1.0, 1.0],
             shape: LampShape::Ball,
             features: LampFeatures::empty(),
+            shines_on_water: true,
             mask: None,
             shadow: None,
         }
