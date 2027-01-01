@@ -373,3 +373,118 @@ impl Curve {
         Weights { first: self.points + (span - degree) * size, count: degree + 1, weights }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use f4_formats::reader::Reader;
+    use glam::{Quat, Vec3};
+
+    use super::{Counts, Layout, Moment, Spline, VectorTrack};
+
+    const LAYOUT: Layout = Layout { frames_in_block: 4, header: 8, blocks: vec![], numbers: vec![] };
+
+    /// One block for five frames, with a track for a bone and one for a number.
+    fn block() -> Vec<u8> {
+        /// Three points in a straight line each, at the frames 0, 2 and 4.
+        const KNOTS: [u8; 8] = [2, 0, 1, 0, 0, 2, 4, 4];
+        [
+            // Translations of 16 bits, rotations in 5 bytes. X moves and y is fixed, and so on. The number is fixed.
+            &[0b0100_0101, 0b0001_0010, 0b1111_0000, 0, 0b0000_0011, 0xaa, 0xaa, 0xaa][..],
+            &KNOTS,
+            &10_f32.to_le_bytes(),
+            &20_f32.to_le_bytes(),
+            &5_f32.to_le_bytes(),
+            &[0, 0, 0xff, 0xff, 0, 0, 0xaa, 0xaa],
+            &KNOTS,
+            // No rotation, half a turn about x, and none again.
+            &[0xff, 0xf7, 0x7f, 0xff, 0x37],
+            &[0xff, 0xf7, 0x7f, 0xff, 0x07],
+            &[0xff, 0xf7, 0x7f, 0xff, 0x37],
+            &[0xaa],
+            &1.5_f32.to_le_bytes(),
+        ]
+        .concat()
+    }
+
+    fn read(data: &[u8], frames: usize, blocks: Vec<usize>) -> f4_formats::Result<Spline> {
+        let layout = Layout { numbers: vec![60; blocks.len()], blocks, ..LAYOUT };
+        Spline::new(data.into(), &layout, Counts { frames, transforms: 1, numbers: 1 })
+    }
+
+    #[test]
+    fn placements_follow_their_curves() {
+        let data = block();
+        assert_eq!(data.len(), 64);
+        let animation = read(&data, 5, vec![0]).unwrap();
+        for (frame, part, x) in [(0, 0.0, 10.0), (1, 0.0, 15.0), (2, 0.0, 20.0), (3, 0.5, 12.5), (3, 1.0, 10.0)] {
+            let [place] = *animation.transforms(Moment { frame, part }) else { panic!("one track") };
+            assert_eq!((place.translation, place.scale), (Vec3::new(x, 5.0, 0.0), Vec3::ONE), "{frame} and {part}");
+            // The rotation goes along with x. Between two points it is shorter than 1.
+            let turned = (x - 10.0) / 10.0;
+            assert!(place.rotation.abs_diff_eq(Quat::from_xyzw(turned, 0.0, 0.0, 1.0 - turned), 1e-6), "{place:?}");
+        }
+        assert_eq!(animation.numbers(Moment { frame: 2, part: 0.5 }), [1.5]);
+    }
+
+    #[test]
+    fn a_block_ends_where_the_next_begins() {
+        let mut second = block();
+        second[16..20].copy_from_slice(&0_f32.to_le_bytes());
+        let data = [block(), second].concat();
+        let animation = read(&data, 9, vec![0, 64]).unwrap();
+        let x = |frame, part| animation.transforms(Moment { frame, part })[0].translation.x;
+        assert_eq!([x(3, 0.5), x(4, 0.0), x(6, 0.0), x(7, 1.0)], [12.5, 0.0, 20.0, 0.0]);
+        // Nine frames do not fit into one block.
+        assert!(read(&data, 9, vec![0]).is_err());
+        assert!(read(&data, 5, vec![64]).is_ok());
+        assert!(read(&data, 5, vec![usize::MAX]).is_err());
+    }
+
+    #[test]
+    fn curves_of_degree_3_are_smooth() {
+        // With four points, this is a curve of Bézier. In the middle its points count 1, 3, 3 and 1 parts of 8.
+        let knots = [3, 0, 3, 0, 0, 0, 0, 4, 4, 4, 4, 0xaa];
+        let data = [&knots[..], &0_f32.to_le_bytes(), &8_f32.to_le_bytes(), &[0, 255, 0, 255]].concat();
+        let track = VectorTrack::read(&mut Reader::new(&data), 0, 0b0100_0000, 1.0).unwrap();
+        assert!(track.at(&data, 2.0).abs_diff_eq(Vec3::new(1.0, 1.0, 4.0), 1e-6));
+        assert!(track.at(&data, 1.0).abs_diff_eq(Vec3::new(1.0, 1.0, 8.0 * (27.0 + 1.0) / 64.0), 1e-6));
+        assert!(track.at(&data, 4.0).abs_diff_eq(Vec3::new(1.0, 1.0, 8.0), 1e-6));
+    }
+
+    #[test]
+    fn unusable_curves_are_errors() {
+        let error = |change: &dyn Fn(&mut Vec<u8>)| {
+            let mut data = block();
+            change(&mut data);
+            read(&data, 5, vec![0]).unwrap_err().to_string()
+        };
+        assert!(error(&|data| data[10] = 4).contains("knots"), "a degree of 4");
+        assert!(error(&|data| data[13] = 9).contains("knots"), "not in order");
+        assert!(error(&|data| data[14] = 2).contains("knots"), "no time before the last knot");
+        assert!(error(&|data| data[0] |= 3).contains("precision"));
+        assert!(error(&|data| data[0] = 0b0001_1101).contains("packing"));
+        assert!(error(&|data| data[1] = 0b0001_0001).contains("fixed and move"));
+        assert!(error(&|data| data.truncate(50)).contains("left"));
+    }
+
+    #[test]
+    fn broken_blocks_never_panic() {
+        let mut random = Random::new(1);
+        let mut sampled = 0;
+        for _ in 0..20_000 {
+            let mut data = block();
+            for _ in 0..=random.below(3) {
+                let place = random.below(64) as usize;
+                data[place] = random.number() as u8;
+            }
+            let Ok(animation) = read(&data, 5, vec![0]) else { continue };
+            sampled += 1;
+            for (frame, part) in [(0, 0.0), (1, 0.7), (3, 1.0)] {
+                animation.transforms(Moment { frame, part });
+                animation.numbers(Moment { frame, part });
+            }
+        }
+        assert!(sampled > 1_000, "only {sampled} could be read");
+    }
+}

@@ -144,8 +144,10 @@ mod tests {
     use super::Packing;
 
     fn assert_near(packing: Packing, bytes: &[u8], parts: [f32; 4]) {
+        /// What rounding leaves of a root that should be 0.
+        const TOLERANCE: f32 = 3e-4;
         let rotation = packing.unpack(bytes);
-        assert!(rotation.abs_diff_eq(Quat::from_array(parts), 1e-6), "{packing:?}: {rotation:?}, not {parts:?}");
+        assert!(rotation.abs_diff_eq(Quat::from_array(parts), TOLERANCE), "{packing:?}: {rotation:?}, not {parts:?}");
     }
 
     #[test]
@@ -160,7 +162,7 @@ mod tests {
         assert_near(Packing::Three15, &[0xff, 0xbf, 0xff, 0x3f, 0xfe, 0x7f], [0.0, HALF, 0.0, HALF]);
         assert_near(Packing::Three15, &[0xff, 0x3f, 0xff, 0xbf, 0xfe, 0xff], [0.0, 0.0, -HALF, HALF]);
         assert_near(Packing::Three7, &[0x3f, 0xbf, 0x3f], [0.0, 0.0, 1.0, 0.0]);
-        assert_near(Packing::Three7, &[0xff, 0x3f, 0xbf], [0.0, -1.0, 0.0, 0.0]);
+        assert_near(Packing::Three7, &[0xbf, 0x3f, 0xbf], [0.0, -1.0, 0.0, 0.0]);
     }
 
     #[test]

@@ -20,8 +20,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use f4_animation::{Animation, Contents, Cut, Layer, Placement, Pose, Skeleton, animation::packed::Packing};
-use f4_core::{maths::Transform, random::Random};
+use f4_animation::{Animation, Contents, Cut, Layer, Placement, Pose, Skeleton, Slot, animation::packed::Packing};
+use f4_core::{maths::Transform, name::Name, random::Random};
 use f4_formats::{
     hkx::Packfile,
     nif::{Block, Nif},
@@ -155,9 +155,6 @@ fn packed_rotations_are_the_same() {
     for (packing, address) in UNPACKERS {
         for _ in 0..200_000 {
             let mut bytes = random_rotation(&mut random, packing);
-            if packing == Packing::Four4 && bytes == [0x77; 2] {
-                continue; // The game divides 0 by 0.
-            }
             let ours = packing.unpack(&bytes).to_array();
             let mut theirs = Vec4::ZERO;
             bytes.resize(16, 0);
@@ -189,7 +186,12 @@ fn random_rotation(random: &mut Random, packing: Packing) -> Vec<u8> {
     if packing == Packing::Whole {
         return any_rotation(random).to_array().into_iter().flat_map(f32::to_le_bytes).collect();
     }
-    (0..packing.size()).map(|_| random.number() as u8).collect()
+    let mut bytes: Vec<_> = (0..packing.size()).map(|_| random.number() as u8).collect();
+    if packing == Packing::Four4 && bytes == [0x77; 2] {
+        // For four zeros, the game divides 0 by 0.
+        bytes[0] = 0;
+    }
+    bytes
 }
 
 fn any_vector(random: &mut Random) -> Vec3 {
@@ -576,6 +578,40 @@ fn tracks_move_the_same_bones() {
     assert_eq!(layers, [15_098, 941, 108]);
 }
 
+/// The few animations that change numbers beside the bones.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn tracks_change_the_same_numbers() {
+    let game = game();
+    let havok = game.havok();
+    let mut with_slots = vec![];
+    skeletons(havok, |_, skeleton, _| {
+        if !skeleton.slots.is_empty() {
+            with_slots.push(skeleton.clone());
+        }
+    });
+    assert_eq!(with_slots.len(), 2);
+    // One without any, and one with a number that no track changes.
+    with_slots[0].slots.clear();
+    let other = Slot { name: Name::new("other"), rest: 7.0 };
+    with_slots[1].slots.push(other);
+
+    let mut animations = 0;
+    each_animation(havok, |path, ours, theirs| {
+        let time = ours.duration() / 3.0;
+        let tracks = ours.numbers(time);
+        if tracks.is_empty() {
+            return;
+        }
+        animations += 1;
+        for skeleton in &with_slots {
+            let rest: Vec<_> = skeleton.slots.iter().map(|slot| slot.rest).collect();
+            assert_eq!(ours.slots(time, skeleton), theirs.slots(&tracks, &rest), "{path}");
+        }
+    });
+    assert_eq!(animations, 4);
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn poses_are_mixed_the_same_way() {
@@ -616,7 +652,7 @@ fn scenes_get_the_same_transforms() {
         let mut pose = any_pose(&mut random, 50);
         for bone in &mut pose.bones {
             // As between two keys, where rotations are not as long as 1.
-            bone.rotation = bone.rotation * random.between(0.9, 1.1);
+            bone.rotation *= random.between(0.9, 1.1);
         }
         let theirs = game.havok().in_scene(&pose.bones);
         for (ours, theirs) in pose.transforms().zip(theirs) {

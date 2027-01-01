@@ -133,3 +133,52 @@ fn axes(bits: &[u8; 8], source: impl Fn(u16) -> Option<Source<f32>>) -> Option<[
     let axis = |bytes| source(u16::from_le_bytes(bytes));
     Some([axis([x0, x1])?, axis([y0, y1])?, axis([z0, z1])?])
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use glam::{Quat, Vec3};
+
+    use super::{Frames, Lossless, Moment, Source, Track, axes};
+
+    #[test]
+    fn sixteen_bits_say_where_a_number_comes_from() {
+        let moving = Frames::new(vec![1.0, 2.0, 3.0, 4.0], 2);
+        let value = |bits| moving.source(bits, &[7.0, 8.0], 0.5).map(|source| moving.get(1, source));
+        // The lowest two bits are the kind, the others the place.
+        assert_eq!(value(0b100), Some(0.5));
+        assert_eq!(value(0b101), Some(8.0));
+        assert_eq!(value(0b110), Some(4.0));
+        // There are only two fixed numbers, and two in each frame.
+        assert_eq!(value(0b1001), None);
+        assert_eq!(value(0b1010), None);
+        let fixed = |bits| Some(Source::Fixed(f32::from(bits)));
+        let parts = axes(&[1, 0, 2, 0, 0, 1, 9, 9], fixed).unwrap().map(|axis| moving.get(0, axis));
+        assert_eq!(parts, [1.0, 2.0, 256.0]);
+    }
+
+    #[test]
+    fn placements_are_between_two_frames() {
+        let animation = Lossless {
+            frames: 2,
+            tracks: [Track {
+                translation: [Source::Moving(1), Source::Fixed(5.0), Source::Fixed(0.0)],
+                rotation: Source::Moving(0),
+                scale: [Source::Fixed(1.0); 3],
+            }]
+            .into(),
+            translations: Frames::new(vec![9.0, 10.0, 9.0, 20.0], 2),
+            rotations: Frames::new(vec![Quat::IDENTITY, Quat::from_rotation_z(FRAC_PI_2)], 2),
+            scales: Frames::new(vec![], 2),
+            numbers: Frames::new(vec![1.0, 3.0], 2),
+        };
+        let moment = Moment { frame: 0, part: 0.5 };
+        let [place] = *animation.transforms(moment) else { panic!("one track") };
+        assert_eq!(place.translation, Vec3::new(15.0, 5.0, 0.0));
+        assert!(place.rotation.abs_diff_eq(Quat::from_rotation_z(FRAC_PI_2 / 2.0), 1e-6));
+        assert_eq!(animation.numbers(moment), [2.0]);
+        // Nothing comes after the last frame.
+        assert_eq!(animation.numbers(Moment { frame: 1, part: 0.0 }), [3.0]);
+    }
+}

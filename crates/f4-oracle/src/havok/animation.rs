@@ -5,7 +5,7 @@
 //! The game lets the processor take numbers that are almost 0 for 0, which is not done here. It changes nothing that is
 //! larger than the smallest ordinary number.
 
-use std::{ffi::c_void, marker::PhantomData, ptr};
+use std::{ffi::c_void, ptr};
 
 use f4_animation::{Cut, Layer, Placement};
 use f4_core::maths::Transform;
@@ -27,7 +27,7 @@ pub struct AnimationFile<'a> {
 /// A `hkaAnimationBinding` with its animation.
 #[derive(Clone, Copy)]
 pub struct GameAnimation<'a> {
-    game: PhantomData<&'a Game>,
+    game: &'a Game,
     binding: *const c_void,
     animation: *const c_void,
 }
@@ -313,7 +313,7 @@ impl<'a> AnimationFile<'a> {
             .iter()
             .map(|&binding| {
                 // SAFETY: a binding has a link to its animation there.
-                GameAnimation { game: PhantomData, binding, animation: unsafe { field(binding, ANIMATION) } }
+                GameAnimation { game: self.game, binding, animation: unsafe { field(binding, ANIMATION) } }
             })
             .collect()
     }
@@ -356,6 +356,20 @@ impl GameAnimation<'_> {
         const BONES: usize = 0x20;
         // SAFETY: a binding has a list of them there, which nothing changes.
         unsafe { (*self.binding.byte_add(BONES).cast::<Array<i16>>()).items() }
+    }
+
+    /// The numbers of a skeleton after the tracks of numbers have changed some of them, with
+    /// `hkbClipGeneratorUtils::generateWeightedFloatSlots`.
+    pub fn slots(&self, tracks: &[f32], rest: &[f32]) -> Vec<f32> {
+        let [mut tracks, mut slots] = [tracks.to_vec(), rest.to_vec()];
+        let [track_count, slot_count] = [&tracks, &slots].map(|list| i32::try_from(list.len()).expect("few numbers"));
+        // SAFETY: the signature of the function. It gets as many numbers as it is told.
+        unsafe {
+            let put: unsafe extern "win64" fn(i32, *mut f32, i32, *const c_void, f32, *mut f32) =
+                self.game.function(0x1_419a_cdf0);
+            put(track_count, tracks.as_mut_ptr(), slot_count, self.binding, 1.0, slots.as_mut_ptr());
+        }
+        slots
     }
 
     /// What moves the whole actor, a `hkaDefaultAnimatedReferenceFrame`.
