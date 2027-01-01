@@ -1,7 +1,7 @@
 //! Finds the game and what the player has chosen, and loads it.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs::{self, File},
     io::Read,
     path::{Path, PathBuf},
@@ -270,7 +270,8 @@ fn read_header(path: &Path) -> Result<Header> {
 
 /// Chooses the plugins to load, and leaves out those that cannot be loaded and what builds on them.
 ///
-/// The original loads nothing at all if one of them needs a plugin that in turn needs one that is not there.
+/// The original loads nothing at all if one of them needs a plugin that in turn needs one that is not there, or if all
+/// that are chosen are for a newer version of the game.
 fn put_in_order(
     mut found: Vec<Found>,
     creations: &[&str],
@@ -279,9 +280,17 @@ fn put_in_order(
     problems: &mut Problems,
 ) -> Result<LoadOrder> {
     let mut left_out = Vec::new();
+    let has_main = |order: &LoadOrder| order.plugins().iter().any(|plugin| plugin.name.eq_ignore_ascii_case(MAIN));
+    let with_main = format!("{chosen}\n*{MAIN}\n");
+    let mut wanted = chosen;
     let order = loop {
-        let (plugin, reason) = match LoadOrder::new(found.clone(), creations, chosen) {
-            Ok(order) => break order,
+        let (plugin, reason) = match LoadOrder::new(found.clone(), creations, wanted) {
+            Ok(order) if has_main(&order) => break order,
+            Ok(_) if wanted == with_main => bail!("{}: it cannot be loaded", data.join(MAIN).display()),
+            Ok(_) => {
+                wanted = &with_main;
+                continue;
+            }
             Err(LoadOrderError::MissingMaster { plugin, master }) => {
                 let reason = format!("it needs {master}, which is not there or cannot be loaded");
                 (plugin, reason)
@@ -293,14 +302,12 @@ fn put_in_order(
         problems.add(format!("{}: {reason}", data.join(&plugin).display()));
         left_out.push(plugin);
     };
-    if !order.plugins().iter().any(|plugin| plugin.name.eq_ignore_ascii_case(MAIN)) {
-        bail!("{}: it cannot be loaded", data.join(MAIN).display());
-    }
     let is_known = |name: &str| {
         let loaded = order.plugins().iter().map(|plugin| &plugin.name);
         loaded.chain(&left_out).any(|known| known.eq_ignore_ascii_case(name))
     };
-    for name in turned_on(chosen).filter(|name| !is_known(name)) {
+    let mut seen = HashSet::new();
+    for name in turned_on(chosen).filter(|name| !is_known(name) && seen.insert(name.to_ascii_lowercase())) {
         let reason = match found.iter().find(|plugin| plugin.name.eq_ignore_ascii_case(name)) {
             None => "Plugins.txt turns it on, but it is not there or cannot be read".to_owned(),
             Some(plugin) => {
@@ -434,6 +441,15 @@ mod tests {
             assert!(problems.iter().any(|problem| problem.starts_with(&start)), "{start} is not in {problems:#?}");
         }
         assert_eq!(problems.len(), expected.len(), "{problems:#?}");
+    }
+
+    #[test]
+    fn the_main_plugin_is_always_loaded() {
+        let folder = Folder::new("main");
+        folder.plugin(MAIN, 0, 1.0, &[]);
+        folder.plugin("new.esp", 1, 1.1, &[MAIN]);
+        folder.write("player/Plugins.txt", "*new.esp\n");
+        assert_eq!(folder.find().0, [MAIN]);
     }
 
     #[test]

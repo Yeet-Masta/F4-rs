@@ -140,10 +140,13 @@ impl Files {
         if settings.prefer_loose && folders.is_empty() {
             self.add_loose("")?;
         }
-        for folder in items(folders) {
-            // What is behind the last backslash does not count: `STRINGS` without one is the whole folder.
+        // What is behind the last backslash does not count. So `STRINGS` without one is the whole folder, and so is
+        // nothing between two commas.
+        let (last, others) = folders.rsplit_once(',').map_or((&**folders, None), |(others, last)| (last, Some(others)));
+        let last = Some(last).filter(|last| !last.trim().is_empty());
+        for folder in others.iter().flat_map(|others| others.split(',')).chain(last) {
             let end = folder.rfind(['\\', '/']).map_or(0, |end| end + 1);
-            self.add_loose(&folder[..end])?;
+            self.add_loose(folder[..end].trim_start())?;
         }
         self.finds_all_loose = settings.prefer_loose;
         Ok(())
@@ -515,7 +518,7 @@ pub(crate) mod tests {
         assert_eq!(few.read("STRINGS/a.TXT").unwrap(), b"a");
         // As in the original, this one is seen, but not read.
         assert!(few.exists(r"meshes\chair\b.nif") && is_missing(few.read(r"meshes\chair\b.nif")));
-        for (folders, count) in [(r"MESHES\, GONE\", 1), (r"MESHES\CHAIR\ ,STRINGS\", 2), ("MESHES", 3), ("", 3)] {
+        for (folders, count) in [(r"MESHES\, GONE\", 1), (r"MESHES\CHAIR\ ,STRINGS\", 2), ("MESHES", 3), (r"GONE\,,", 3), ("", 3)] {
             let all = files(true, folders);
             assert_eq!(all.index.len(), count, "{folders}");
             assert_eq!(all.read(r"meshes\chair\b.nif").unwrap(), b"b");

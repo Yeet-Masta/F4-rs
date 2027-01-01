@@ -131,7 +131,7 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
 /// Loads the game, and writes what was left out.
 fn load(out: &mut impl Write, options: &Options) -> Result<Game> {
     let game = Game::load(options)?;
-    game.installed.problems.iter().try_for_each(|problem| writeln!(out, "left out: {problem}"))?;
+    game.installed.problems.iter().try_for_each(|problem| writeln!(out, "problem: {problem}"))?;
     Ok(game)
 }
 
