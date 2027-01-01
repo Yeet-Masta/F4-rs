@@ -6,7 +6,7 @@ use f4_forms::Link;
 use glam::{Vec3, Vec3Swizzles};
 
 use super::{Allowance, Found, Gap, Job, PathBuilder, Request, Stop};
-use crate::{EdgeAt, Footing, Goal, Location, MeshKey, PathPoint, Route, Search, map::CELL_WIDTH};
+use crate::{EdgeAt, Footing, Goal, Location, MeshKey, PathPoint, Reach, Route, Search, map::CELL_WIDTH};
 
 /// How close a place is to where the path should end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,9 +27,26 @@ impl Job<'_> {
         let start = self.first_place(first);
         let goal = self.last_place(last, is_incomplete);
         let (start, goal) = (start?, goal?);
-        self.try_to_cross(start, goal, stops)?;
+        let found = self.try_to_cross(start, goal, stops);
+        if found == Err(Gap::NoWay) {
+            self.look_ahead(first, last);
+        }
+        found?;
         self.finish_stretch(last);
         if is_incomplete || self.path.points.len() < 2 { Err(Gap::EndsEarly) } else { Ok(()) }
+    }
+
+    /// Looks from one stop toward another one that is close, if a large walker found no way between them.
+    ///
+    /// Where it cannot see the other one, the original looks for a way over the ground beside the meshes, which needs the
+    /// world around it. Without one, all that is left of this is that the triangle of the first stop is known.
+    fn look_ahead(&mut self, first: usize, last: usize) {
+        const CLOSE: f32 = 512.0;
+        let builder = self.builder;
+        let way = self.path.stops[first].position - self.path.stops[last].position;
+        if builder.walker.is_large(builder.settings) && way.xy().length() < CLOSE {
+            builder.find_mesh(&mut self.path.stops[first], &Reach::USUAL);
+        }
     }
 
     fn search<'a>(&'a self, allowed: Option<&'a HashSet<MeshKey>>, narrow: &'a [EdgeAt]) -> Search<'a> {

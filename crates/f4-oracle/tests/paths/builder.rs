@@ -197,6 +197,8 @@ fn compare(both: &Both, ours: &Path, theirs: &GamePath) -> Result<(), String> {
 /// What was compared.
 #[derive(Debug, Default)]
 struct Counts {
+    /// The mesh around which paths are compared.
+    seed: u32,
     /// Whether the settings are others than usual.
     has_settings: bool,
     places: usize,
@@ -282,6 +284,7 @@ fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walke
 impl Counts {
     /// Compares paths between the meshes around one of them, of which so many are loaded.
     fn compare_around(&mut self, seed: u32, meshes: usize, requests: usize) {
+        self.seed = seed;
         let mut random = Random::new(seed);
         let mut game = game();
         let maps = Maps::new(&mut game);
@@ -338,7 +341,12 @@ impl Counts {
             let points: Vec<_> = points
                 .map(|(ours, theirs)| format!("{} {} | {:?}", ours.position, ours.tangent, theirs.tangent))
                 .collect();
-            panic!("{difference}\nfor {request:?}\n{walker:?}\n{:?}\n{}", ours.stops, points.join("\n"));
+            panic!(
+                "{difference}\naround {:08X} for {request:?}\n{walker:?}\n{:?}\n{}",
+                self.seed,
+                ours.stops,
+                points.join("\n")
+            );
         }
         self.compared += 1;
         match ours.outcome {
