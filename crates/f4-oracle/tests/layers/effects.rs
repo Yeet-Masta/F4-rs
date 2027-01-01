@@ -662,25 +662,62 @@ proptest! {
     fn corners_of_particles_match(
         sprites in sprites(), flying in flying(), (place, view, _) in scene(), middle in vector(50.0),
     ) {
-        const SIZE_OF_CORNER: usize = 20;
-        const TEXTURE: [[f32; 2]; 4] = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
+        let order = by_depth(&flying, view.view.row(2).truncate());
+        prop_assume!(order.is_some());
+        let order = order.unwrap();
+
+        let game = game();
+        let corners = |flying: &[Sprite]| original_corners(&game, &sprites, flying, (&place, middle), &view);
         let ours = sprites.corners(&flying, middle, &place, &view);
-        let originals = original_corners(&game(), &sprites, &flying, (&place, middle), &view);
-        prop_assert_eq!(ours.len(), originals.len() * SIZE_OF_CORNER);
-        for (number, (bytes, original)) in ours.chunks(SIZE_OF_CORNER).zip(originals).enumerate() {
-            let (place, color, age) = corner(bytes);
-            let (original_place, original_color, original_age) = original;
-            // Numbers with 16 bits have 11 of them for the digits.
-            let is_close = (place - original_place).abs().cmple(original_place.abs() / 512.0 + 0.01).all();
-            prop_assert!(is_close, "corner {number}: {place} and {original_place}");
-            prop_assert_eq!(place.w, original_place.w);
-            let is_same_color = color.iter().zip(original_color).all(|(&ours, original)| ours.abs_diff(original) <= 1);
-            prop_assert!(is_same_color, "corner {number}: {color:?} and {original_color:?}");
-            prop_assert!((age - original_age).abs() < 1e-5, "corner {number}: {age} and {original_age}");
-            let texture = [16, 18].map(|place| from_half(u16::from_le_bytes([bytes[place], bytes[place + 1]])));
-            prop_assert_eq!(texture, TEXTURE[number % 4]);
+        prop_assert_eq!(ours.len(), order.len() * 4 * SIZE_OF_CORNER);
+        // Alone, no particle can be changed by another.
+        for (ours, sprite) in ours.chunks(4 * SIZE_OF_CORNER).zip(&order) {
+            compare_corners(ours, &corners(&[*sprite]))?;
         }
+
+        // Together, they are as the game has them, but for its mistake.
+        let mut mistaken = Vec::new();
+        let mut are_hidden = false;
+        for sprite in &order {
+            // All corners of these are in the middle.
+            let size = if are_hidden { 0.0 } else { sprite.size };
+            mistaken.extend(sprites.corners(&[Sprite { size, ..*sprite }], middle, &place, &view));
+            // It has no direction on the picture, and the game takes that of the one before for the next.
+            are_hidden |= sprites.orientation == Orientation::AlongFlight && sprite.velocity == Vec3::ZERO;
+        }
+        compare_corners(&mistaken, &corners(&flying))?;
     }
+}
+
+/// Particles in the order of how far they are in a direction, the farthest first. Nothing if two are about as far.
+fn by_depth(flying: &[Sprite], direction: Vec3) -> Option<Vec<Sprite>> {
+    const LEAST: f32 = 0.001;
+    let depth = |sprite: &Sprite| direction.dot(sprite.position);
+    let mut order = flying.to_vec();
+    order.sort_by(|a, b| depth(b).total_cmp(&depth(a)));
+    order.is_sorted_by(|a, b| depth(a) - depth(b) > LEAST).then_some(order)
+}
+
+const SIZE_OF_CORNER: usize = 20;
+
+/// Compares corners of ours with those of the game.
+fn compare_corners(ours: &[u8], originals: &[Corner]) -> Result<(), TestCaseError> {
+    const TEXTURE: [[f32; 2]; 4] = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
+    prop_assert_eq!(ours.len(), originals.len() * SIZE_OF_CORNER);
+    for (number, (bytes, original)) in ours.chunks(SIZE_OF_CORNER).zip(originals).enumerate() {
+        let (place, color, age) = corner(bytes);
+        let &(original_place, original_color, original_age) = original;
+        // Numbers with 16 bits have 11 of them for the digits.
+        let is_close = (place - original_place).abs().cmple(original_place.abs() / 512.0 + 0.01).all();
+        prop_assert!(is_close, "corner {number}: {place} and {original_place}");
+        prop_assert_eq!(place.w, original_place.w);
+        let is_same_color = color.iter().zip(original_color).all(|(&ours, original)| ours.abs_diff(original) <= 1);
+        prop_assert!(is_same_color, "corner {number}: {color:?} and {original_color:?}");
+        prop_assert!((age - original_age).abs() < 1e-5, "corner {number}: {age} and {original_age}");
+        let texture = [16, 18].map(|place| from_half(u16::from_le_bytes([bytes[place], bytes[place + 1]])));
+        prop_assert_eq!(texture, TEXTURE[number % 4]);
+    }
+    Ok(())
 }
 
 /// Lets the effects of a mesh not say how much lights change their color.
