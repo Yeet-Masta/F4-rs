@@ -2,6 +2,10 @@
 
 > Use `Cow<'a, T>` for conditional ownership
 
+## In This Repository
+
+The usual case is text of files: `text` in `crates/f4-formats/src/reader.rs` borrows UTF-8 and allocates only for Windows-1252.
+
 ## Why It Matters
 
 `Cow` (Clone-on-Write) lets you avoid allocations when you *might* need to own data but usually don't. It holds either a borrowed reference or an owned value, cloning only when mutation is needed.

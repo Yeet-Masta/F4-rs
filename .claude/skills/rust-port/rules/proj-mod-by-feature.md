@@ -125,6 +125,5 @@ src/
 
 ## See Also
 
-- [proj-flat-small](./proj-flat-small.md) - Keep small projects flat
 - [proj-pub-use-reexport](./proj-pub-use-reexport.md) - Clean public API
 - [proj-lib-main-split](./proj-lib-main-split.md) - Lib/main separation

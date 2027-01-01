@@ -126,5 +126,4 @@ fn test_handoff() {
 ## See Also
 
 - [own-mutex-interior](own-mutex-interior.md) - prefer `Mutex<T>` when lock-free isn't required
-- [test-loom-concurrency](test-loom-concurrency.md) - exhaustively test concurrent code with loom
 - [conc-scoped-threads](conc-scoped-threads.md) - safely share stack data across threads

@@ -71,10 +71,8 @@ fn demo() {
 - Blanket impls live in the crate that owns the **trait** (not the type), satisfying the orphan rule.
 - A blanket impl prevents any specific impl for a type it already covers — that overlap is a coherence error (E0119), because specialization is not stable. Use a newtype when you need a per-type override.
 - Adding a public blanket impl to an existing trait is a **breaking change** (major semver bump), because it can overlap with impls downstream crates already wrote. Include it in the first release of the trait to avoid this.
-- Pair blanket impls with sealed traits (`api-sealed-trait`) when you want the blanket behaviour but need to prevent external implementations.
 
 ## See Also
 
 - [api-extension-trait](api-extension-trait.md) - add methods to foreign types via extension traits
-- [api-sealed-trait](api-sealed-trait.md) - prevent external implementations of a trait
 - [trait-coherence-newtype](trait-coherence-newtype.md) - use a newtype to implement a foreign trait on a foreign type

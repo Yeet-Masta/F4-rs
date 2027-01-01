@@ -2,6 +2,10 @@
 
 > Use `tracing` for structured, span-aware diagnostics instead of `println!` or bare `log`
 
+## In This Repository
+
+`tracing` is the chosen crate, but not a dependency yet, and shipped libraries print nothing. What is wrong with data goes back to the caller as a value, as `Forms::problems` and `Call::complain` do, so that tests can look at it. Whoever first needs a log adds `tracing`.
+
 ## Why It Matters
 
 `println!` and `eprintln!` have no concept of log levels, targets, or structured data — they cannot be silenced, filtered, or parsed by observability pipelines. The `log` facade improves this but emits only flat strings and has no notion of spans. `tracing` records both *events* (point-in-time observations) and *spans* (contextual scopes that automatically follow execution across `.await` points and threads), with structured key-value fields, level filtering, and target routing. It is also interoperable with the `log` ecosystem via `tracing`'s `log` feature flag.
@@ -51,4 +55,3 @@ fn main() {
 ## See Also
 
 - [obs-structured-fields](obs-structured-fields.md) - record key-value fields, not interpolated strings
-- [obs-instrument-spans](obs-instrument-spans.md) - attach context to async tasks with spans

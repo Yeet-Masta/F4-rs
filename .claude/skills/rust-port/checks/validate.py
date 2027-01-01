@@ -6,7 +6,9 @@ Checks (no Rust toolchain needed):
   - has a `> ` one-line summary near the top
   - has `## Why It Matters` and `## See Also`
   - every `](other.md)` link resolves to an existing rule file
-  - SKILL.md links exactly the set of files in rules/ (no broken links, no orphans)
+  - references/rule-index.md links exactly the set of files in rules/ (no broken links, no orphans)
+  - links between SKILL.md, references/ and rules/ resolve, and rule ids in backticks exist
+  - paths of the repository in backticks (`crates/...`, `xtask/...`) exist, so that examples do not go stale
 
 Exits non-zero (and prints every problem) if anything fails.
 """
@@ -16,6 +18,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 RULES = ROOT / "rules"
 SKILL = ROOT / "SKILL.md"
+INDEX = ROOT / "references" / "rule-index.md"
+REPO = ROOT.parents[2]
 
 errors = []
 def err(msg): errors.append(msg)
@@ -40,15 +44,29 @@ for p in rule_files:
         if tgt not in rule_names:
             err(f"{p.name}: broken link -> {tgt}")
 
-# SKILL.md index parity
-skill = SKILL.read_text(encoding="utf-8")
-linked = set(re.findall(r'rules/([a-z0-9-]+\.md)', skill))
-for tgt in sorted(linked):
-    if tgt not in rule_names:
-        err(f"SKILL.md: links missing file rules/{tgt}")
-for name in sorted(rule_names):
-    if name not in linked:
-        err(f"SKILL.md: rule rules/{name} is not listed in the index")
+# index parity
+index = INDEX.read_text(encoding="utf-8")
+linked = set(re.findall(r'rules/([a-z0-9-]+\.md)', index))
+for tgt in sorted(linked - rule_names):
+    err(f"{INDEX.name}: links missing file rules/{tgt}")
+for name in sorted(rule_names - linked):
+    err(f"{INDEX.name}: rule rules/{name} is not listed")
+
+# links, rule ids and paths of the repository in our own text
+prefixes = {n.split("-", 1)[0] for n in rule_names}
+guides = [SKILL, *sorted((ROOT / "references").glob("*.md"))]
+for p in guides + rule_files:
+    text = p.read_text(encoding="utf-8")
+    for tgt in re.findall(r'\]\((?!https?:|#)([^)#\s]+\.md)(?:#[^)]*)?\)', text):
+        if not (p.parent / tgt).exists():
+            err(f"{p.name}: broken link -> {tgt}")
+    for path in re.findall(r'`((?:crates|xtask)/[\w./-]+)`', text):
+        if not (REPO / path).exists():
+            err(f"{p.name}: no such path in the repository: {path}")
+    if p in guides and p != INDEX:
+        for rid in re.findall(r'`([a-z]+(?:-[a-z0-9]+)+)`', text):
+            if rid.split("-", 1)[0] in prefixes and f"{rid}.md" not in rule_names:
+                err(f"{p.name}: no such rule: {rid}")
 
 if errors:
     print(f"VALIDATION FAILED ({len(errors)} problem(s)):\n")
