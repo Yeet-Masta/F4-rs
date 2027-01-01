@@ -6,6 +6,7 @@
 pub mod cell;
 pub mod collision;
 pub mod facing;
+pub mod grass;
 pub mod image;
 pub mod land;
 pub mod light;
