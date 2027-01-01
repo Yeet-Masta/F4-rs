@@ -14,20 +14,22 @@ use f4_oracle::{data, game::Game};
 use f4_script::{Event, Given, Handle, Time, Value, add_scripts};
 
 use super::{
-    both::{Both, Twin},
+    both::{Both, Twin, files_by_name},
     deeds::{self, OURS, THEIRS},
     forms,
-    original::{self, Object, Variable, functions, get, make_text, memory},
+    original::{self, Files, Object, Variable, functions, get, make_text, memory},
 };
 
 /// The classes of the game with their numbers in the original. The lowest byte of a handle has a bit for each.
-pub const KINDS: [(u32, &str); 6] = [
+pub const KINDS: [(u32, &str); 8] = [
     (0, "Form"),
     (0x40, "ObjectReference"),
     (0x41, "Actor"),
     (0x50, "Quest"),
     (0xa0, "Alias"),
     (0xa1, "ReferenceAlias"),
+    (0xa3, "ActiveMagicEffect"),
+    (0x4f, "TopicInfo"),
 ];
 
 /// The bits of some kinds of things.
@@ -206,8 +208,18 @@ impl<'a> World<'a> {
     /// New machines without things. `files` are the scripts besides `ScriptObject`, which is that of the game.
     pub fn new(game: &'a mut Game, files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Self {
         let base = ("ScriptObject".to_owned(), base_script());
-        let mut both = Both::new(game, files.into_iter().chain([base]), &[]);
+        let mut both = Both::with_files(game, files_by_name(files.into_iter().chain([base])), &[]);
         both.add_deeds();
+        Self::around(both)
+    }
+
+    /// New machines without things and without functions of the made-up game, which find these scripts.
+    pub fn with_files(game: &'a mut Game, files: Files) -> Self {
+        Self::around(Both::with_files(game, files, &[]))
+    }
+
+    /// Gives the machines things.
+    fn around(mut both: Both<'a>) -> Self {
         both.world.kinds = KINDS.iter().map(|(_, name)| Name::new(name)).collect();
         for (number, name) in KINDS {
             both.original.register(number, name);
@@ -243,6 +255,10 @@ impl<'a> World<'a> {
             *((machine + SCRIPTS) as *mut usize) = policy;
         }
         both.original.add_listening();
+        // The game has all of its classes from the start, and looks for events only in those that it has.
+        for (_, name) in KINDS {
+            both.link(name).ok();
+        }
         // They name classes that are not there.
         both.machine.link(&mut both.world, Name::new("ScriptObject"));
         both.machine.take_log();

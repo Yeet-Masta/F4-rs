@@ -461,6 +461,14 @@ impl<'a> Both<'a> {
                 *text = format!("{start} in state \"{other}\" does not match signature in state \"{one}\"");
             }
         }
+        for text in our_forms.iter_mut().chain(&mut their_forms) {
+            // The first member of a struct that cannot be used ends it, and that is another one in the original each time.
+            if text.contains("struct variable of property")
+                && let Some((start, _)) = text.split_once(" cannot be ")
+            {
+                *text = start.to_owned();
+            }
+        }
         our_forms.sort();
         their_forms.sort();
         if our_forms != their_forms {
