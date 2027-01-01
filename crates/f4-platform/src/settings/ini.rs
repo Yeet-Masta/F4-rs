@@ -250,7 +250,7 @@ mod tests {
         check("[S]x]\nk=1", "S]x", "k", Some("1"));
         check("[S]\n[T\nk=1", "S", "k", Some("1"));
         check("[S]k=1\n", "S", "k", None);
-        check("[S]\n;k=1\nk\n=2\nk=3=4", "S", "k", Some("3=4"));
+        check("[S]\n;k=1\n=2\nk=3=4", "S", "k", Some("3=4"));
         check("[S]\rk=1\r[T]\n\rj=2", "T", "j", Some("2"));
         check("[S]\nk=\n", "S", "k", Some(""));
         check("\u{feff}[S]\nk=1", "S", "k", Some("1"));

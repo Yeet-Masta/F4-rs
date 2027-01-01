@@ -27,11 +27,12 @@ pub fn float(text: &str) -> Option<f32> {
     if !text[sign..end].bytes().any(|letter| letter.is_ascii_digit()) {
         return None;
     }
-    if !text[end..].starts_with(['e', 'E']) {
-        return text[..end].parse().ok();
-    }
-    let power = end + 1 + usize::from(text[end + 1..].starts_with(['+', '-']));
-    text[..digits(power)].parse().ok()
+    // What looks like a power of ten, but has no number, does not belong to it.
+    let power = text[end..].strip_prefix(['e', 'E']).and_then(|power| {
+        let digits = digits(text.len() - power.strip_prefix(['+', '-']).unwrap_or(power).len());
+        text[..digits].ends_with(|letter: char| letter.is_ascii_digit()).then_some(digits)
+    });
+    text[..power.unwrap_or(end)].parse().ok()
 }
 
 /// What is left of a number when a file does not have it: the game then reads it from a text with 6 decimals.
@@ -89,7 +90,7 @@ mod tests {
         }
     }
 
-    /// The results are those of Wine 9.0.
+    /// The results are those of Wine 9.0, but for `1e` and `1e+`, where it finds no number. Linux finds 1.
     #[test]
     fn reads_floats() {
         for (text, number) in [
@@ -101,7 +102,8 @@ mod tests {
             ("1e-50", Some(0.0)),
             ("1e99", Some(f32::INFINITY)),
             ("0x10", Some(0.0)),
-            ("1e", None),
+            ("1e", Some(1.0)),
+            ("1e+x", Some(1.0)),
             (".", None),
             ("-", None),
             ("", None),
