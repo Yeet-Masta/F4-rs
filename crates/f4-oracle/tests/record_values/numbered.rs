@@ -22,7 +22,7 @@ use f4_forms::{
 };
 use f4_oracle::{data, game::Game, records::GameForm};
 
-use crate::{field, number_field, with_origin};
+use crate::{field, number_field, real_field, with_origin};
 
 /// The types of leveled lists.
 pub const LISTS: [Tag; 3] = [LeveledItem::TAG, LeveledCharacter::TAG, LeveledSpell::TAG];
@@ -242,6 +242,17 @@ impl All {
         };
         let [weapons, people, globals] = [Tag(*b"WEAP"), Person::TAG, Global::TAG].map(all_of);
         let keywords = all_of(Keyword::TAG);
+        // Mods can write any number into a global.
+        let odd_values = [-1.0, 7.9, 100.0, 300.0, 3e9, 1e30, f32::INFINITY, f32::NAN];
+        let odd_globals: Vec<_> = odd_values
+            .into_iter()
+            .map(|value| {
+                let id = BUILT_IN + 1 + self.records.len() as u32;
+                let data = real_field(b"FLTV", &[value]);
+                self.records.push(Numbered { tag: Global::TAG, id, flags: 0, version: 131, data });
+                id
+            })
+            .collect();
         let any = |random: &mut Random, ids: &[u32]| ids[random.below(ids.len() as u32) as usize];
         let first = BUILT_IN + 1 + self.records.len() as u32;
         for place in 0..COUNT as u32 {
@@ -251,7 +262,8 @@ impl All {
             data.extend(field(Tag(*b"LVLF"), &[random.below(8) as u8]));
             for tag in [b"LVLG", b"LVSG"] {
                 if random.below(4) == 0 {
-                    data.extend(number_field(tag, &[any(&mut random, &globals)]));
+                    let globals = if random.below(2) == 0 { &globals } else { &odd_globals };
+                    data.extend(number_field(tag, &[any(&mut random, globals)]));
                 }
             }
             if random.below(3) == 0 {

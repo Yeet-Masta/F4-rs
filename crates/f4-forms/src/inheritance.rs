@@ -90,34 +90,6 @@ impl PersonPart {
     }
 }
 
-/// The flags that come with [`PersonPart::Basics`]. What the last three mean is not known yet.
-const BASIC_FLAGS: u32 = PersonStats::IS_ESSENTIAL
-    | PersonStats::RESPAWNS
-    | PersonStats::IS_NOT_ON_STEALTH_METER
-    | PersonStats::IS_PROTECTED
-    | 1 << 13
-    | 1 << 20
-    | 1 << 23;
-/// The flags that come with [`PersonPart::Traits`].
-const TRAIT_FLAGS: u32 = PersonStats::IS_FEMALE | PersonStats::HAS_OPPOSITE_ANIMATIONS;
-/// The flags that come with [`PersonPart::Stats`].
-const STAT_FLAGS: u32 =
-    PersonStats::DEPENDS_ON_PLAYER | PersonStats::HAS_AUTOMATIC_STATS | PersonStats::HAS_OWN_BLEEDOUT;
-
-/// The actor values of a person about whom no file says anything.
-const EMPTY_PROPERTIES: [(&str, f32); 10] = [
-    ("Strength", 0.0),
-    ("Perception", 0.0),
-    ("Endurance", 0.0),
-    ("Charisma", 0.0),
-    ("Intelligence", 0.0),
-    ("Agility", 0.0),
-    ("Luck", 0.0),
-    ("Health", 0.0),
-    ("ActionPoints", 0.0),
-    ("SpeedMult", 100.0),
-];
-
 /// The templates that were chosen for somebody who appears, for each [`PersonPart`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Chosen {
@@ -128,7 +100,7 @@ pub struct Chosen {
 }
 
 /// How templates for somebody are chosen.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Choice<'a, 'f> {
     /// What the dice depend on. The level of the player is no limit here.
     pub draw: &'a Draw<'f>,
@@ -141,6 +113,7 @@ pub struct Choice<'a, 'f> {
 }
 
 /// A template of a person.
+#[derive(Debug)]
 enum Source<'a> {
     Person(&'a Form<Person>),
     List(Link<LeveledCharacter>),
@@ -162,6 +135,20 @@ impl<'a> People<'a> {
     /// Who is a template of his own, by way of others, takes what they had before. The original would never end.
     /// Health and action points that follow from class and level are not calculated anew.
     pub fn new(forms: &'a Forms) -> Self {
+        /// The actor values of a person about whom no file says anything.
+        const EMPTY_PROPERTIES: [(&str, f32); 10] = [
+            ("Strength", 0.0),
+            ("Perception", 0.0),
+            ("Endurance", 0.0),
+            ("Charisma", 0.0),
+            ("Intelligence", 0.0),
+            ("Agility", 0.0),
+            ("Luck", 0.0),
+            ("Health", 0.0),
+            ("ActionPoints", 0.0),
+            ("SpeedMult", 100.0),
+        ];
+
         let mut nobody = Form::<Person>::default();
         let values = EMPTY_PROPERTIES.into_iter().filter_map(|(name, value)| {
             let id = forms.named(Name::new(name))?;
@@ -326,6 +313,18 @@ impl<'a> People<'a> {
 
 /// Takes all that belongs to a part, but for attacks.
 fn take_part(person: &mut Form<Person>, part: PersonPart, template: &Form<Person>) {
+    /// The flags that come with [`PersonPart::Basics`]. What the last three mean is not known yet.
+    const BASIC_FLAGS: u32 = PersonStats::IS_ESSENTIAL
+        | PersonStats::RESPAWNS
+        | PersonStats::IS_NOT_ON_STEALTH_METER
+        | PersonStats::IS_PROTECTED
+        | 1 << 13
+        | 1 << 20
+        | 1 << 23;
+    /// The flags that come with [`PersonPart::Stats`].
+    const STAT_FLAGS: u32 =
+        PersonStats::DEPENDS_ON_PLAYER | PersonStats::HAS_AUTOMATIC_STATS | PersonStats::HAS_OWN_BLEEDOUT;
+
     let (new, old) = (&mut person.data, &template.data);
     match part {
         PersonPart::Contents => {
@@ -388,6 +387,9 @@ fn take_flags(new: &mut Person, old: &Person, flags: u32) {
 }
 
 fn take_traits(new: &mut Person, old: &Person, id: FormId) {
+    /// The flags that come with [`PersonPart::Traits`].
+    const TRAIT_FLAGS: u32 = PersonStats::IS_FEMALE | PersonStats::HAS_OPPOSITE_ANIMATIONS;
+
     new.death_items = old.death_items;
     new.voice = old.voice;
     take_flags(new, old, TRAIT_FLAGS);

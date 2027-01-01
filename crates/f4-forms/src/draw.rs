@@ -1,5 +1,7 @@
 //! Taking things from leveled lists by chance.
 
+use std::fmt;
+
 use f4_core::{random::Random, settings::settings};
 use f4_formats::plugin::Tag;
 
@@ -95,7 +97,7 @@ impl Challenge {
             Some(_) => (1.0, Levels::Highest),
         };
         // The original only keeps the lowest bytes.
-        let level = (f32::from(place_level) * factor).floor() as i64 as u16;
+        let level = lowest_bytes((f32::from(place_level) * factor).floor()) as u16;
         Self { level: level.max(1), levels }
     }
 }
@@ -145,6 +147,20 @@ pub struct Draw<'a> {
     pub levels: Levels,
 }
 
+// A function cannot be shown, so this cannot be derived.
+impl fmt::Debug for Draw<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { forms: _, globals: _, settings, special_keyword, player_level, is_limited_to_player, levels } = self;
+        f.debug_struct("Draw")
+            .field("settings", settings)
+            .field("special_keyword", special_keyword)
+            .field("player_level", player_level)
+            .field("is_limited_to_player", is_limited_to_player)
+            .field("levels", levels)
+            .finish_non_exhaustive()
+    }
+}
+
 impl DrawSettings {
     /// The level of special loot, where the wanted one is `level`.
     fn special_level(&self, player_level: u16, level: i32, random: &mut Random) -> i32 {
@@ -184,6 +200,12 @@ impl Conditions {
     }
 }
 
+/// The lowest bytes of a whole number with 64 bits. Like in the original, they are 0 if the number does not fit.
+fn lowest_bytes(number: f32) -> u32 {
+    const LIMIT: f32 = (1_u64 << 63) as f32;
+    if number.abs() < LIMIT { number as i64 as u32 } else { 0 }
+}
+
 /// Belongs to nobody and is whole.
 const NOBODYS: Ownership = Ownership { owner: None, condition: 0, health: 1.0 };
 
@@ -210,7 +232,7 @@ impl Taken<'_> {
 }
 
 /// A leveled list of any type.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct List<'a> {
     id: FormId,
     leveled: &'a Leveled,
@@ -222,6 +244,7 @@ struct List<'a> {
 }
 
 /// An entry that the dice chose.
+#[derive(Debug)]
 struct Pick {
     form: FormId,
     count: u16,
@@ -279,7 +302,7 @@ impl<'a> Draw<'a> {
     fn chance_of_none(&self, list: &Leveled) -> u32 {
         let of_global = list.global_chance_of_none.and_then(self.globals);
         // The original only keeps the lowest byte.
-        of_global.map_or(list.chance_of_none, |chance| chance as i64 as u8).into()
+        of_global.map_or(list.chance_of_none, |chance| lowest_bytes(chance) as u8).into()
     }
 
     /// Whose an entry is, without links to what does not exist.
@@ -303,7 +326,7 @@ impl<'a> Draw<'a> {
 }
 
 /// What is wanted of a list.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Wanted<'a> {
     level: u16,
     count: u16,
@@ -312,6 +335,7 @@ struct Wanted<'a> {
 }
 
 /// The state while something is taken from a list and from those in it.
+#[derive(Debug)]
 struct Drawing<'d, 'a> {
     draw: &'d Draw<'a>,
     random: &'d mut Random,
@@ -452,7 +476,7 @@ impl<'a> Drawing<'_, 'a> {
         let roll = self.random.below(100);
         let chance = list.special_global.and_then(draw.globals)?;
         // A negative chance is a very large one in the original.
-        if roll >= chance as i64 as u32 {
+        if roll >= lowest_bytes(chance) {
             return None;
         }
         let special = draw.settings.special_level(draw.player_level, level, self.random);
@@ -761,6 +785,12 @@ mod tests {
         assert_eq!(challenge(30, Some(2)), (22, Levels::Highest));
         assert_eq!(challenge(30, Some(3)), (30, Levels::NextAbove));
         assert_eq!(challenge(1, Some(0)), (1, Levels::AllBelow));
+    }
+
+    #[test]
+    fn numbers_that_do_not_fit_are_0() {
+        let numbers = [2.9, -1.0, 300.0, 4_294_967_296.0 * 2.0 + 1024.0, 1e30, -1e30, f32::INFINITY, f32::NAN];
+        assert_eq!(numbers.map(lowest_bytes), [2, u32::MAX, 300, 1024, 0, 0, 0, 0]);
     }
 
     #[test]

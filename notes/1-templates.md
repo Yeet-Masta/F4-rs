@@ -23,9 +23,9 @@ Tests are in `crates/f4-oracle/tests/record_values/`: `draws.rs` and `templates.
 
 What varies with the seed: the settings, the level of the player and whether it is a limit, which levels can be taken, how often, how hard somebody was placed, and whether there is a person to fall back on.
 
-16 tests in `f4-forms` show the same without the game, with values worked out by hand.
+17 tests in `f4-forms` show the same without the game, with values worked out by hand.
 
-**Planted errors:** 39, each switched on alone. 37 were caught by the tests against the game. The other two change nothing: entries of level 0 are never taken in any way, and a level of 0 becomes 1 twice. At first, 6 more were missed, as the
+**Planted errors:** 39, each switched on alone. 37 were caught by the tests against the game. The other two change nothing: entries of level 0 are never taken in any way, and a level of 0 becomes 1 twice. At first, 7 more were missed, as the
 owner's people agree with their templates in those fields; the made-up people and some more alike items came from that, and they showed two mistakes in the port (attacks that come back to the own race by way of another one, and the flag for own sounds without sounds).
 
 ## Decisions
