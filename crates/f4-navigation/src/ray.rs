@@ -5,6 +5,7 @@ use glam::{Vec2, Vec3};
 
 use crate::{
     angle::{self, Arc, Side},
+    doors::Doorkeeper,
     meshes::{EdgeAt, Location, Meshes},
     plane,
     walker::{Moves, Surface, Walker},
@@ -95,6 +96,7 @@ fn exit(corners: [Vec3; 3], start: Vec3, goal: Vec3) -> Option<(usize, Vec3)> {
 pub(crate) struct Ground<'a> {
     pub(crate) meshes: &'a Meshes,
     pub(crate) walker: &'a Walker,
+    pub(crate) doorkeeper: Doorkeeper<'a>,
 }
 
 impl Ground<'_> {
@@ -104,7 +106,7 @@ impl Ground<'_> {
         crossing.kind != Some(EdgeKind::LedgeUp)
             && self.walker.moves.can_be_on(surface)
             && (self.walker.moves.contains(Moves::WALK) || !is_ground)
-            && self.walker.can_pass_doors(surface)
+            && self.doorkeeper.toll(crossing.to.at).is_some()
     }
 
     /// Goes straight to a position, if that is possible.

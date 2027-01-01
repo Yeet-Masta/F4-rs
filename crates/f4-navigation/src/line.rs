@@ -76,7 +76,7 @@ impl Search<'_> {
     /// If a mesh of the route is no longer loaded.
     pub fn line(&self, route: &Route, start: Vec3, goal: Goal) -> Line {
         let mut line = Line::default();
-        let ground = Ground { meshes: self.meshes, walker: self.walker };
+        let ground = Ground { meshes: self.meshes, walker: self.walker, doorkeeper: self.doorkeeper() };
         for (number, part) in self.split(route, start, goal.place.position).into_iter().enumerate() {
             let corners = Corners::new(self, &ground, &part, goal.height_difference);
             let (legs, is_complete) = corners.find();

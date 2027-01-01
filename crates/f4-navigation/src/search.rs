@@ -7,8 +7,10 @@ use f4_forms::navmesh::EdgeKind;
 use glam::{Vec3, Vec3Swizzles};
 
 use crate::{
+    doors::Doorkeeper,
     meshes::{EdgeAt, Location, MeshKey, Meshes, TriangleAt},
     open::{Found, Node, Open, Step},
+    surroundings::Surroundings,
     walker::{Moves, PathSettings, Preference, Surface, Walker},
 };
 
@@ -29,6 +31,8 @@ pub struct Search<'a> {
     pub area: Option<Sphere>,
     /// Edges that are avoided, such as those that [`Line::narrow`](crate::Line::narrow) had in an earlier try.
     pub narrow: &'a [EdgeAt],
+    /// Says which closed doors the walker can open, if it [asks](crate::ClosedDoors::IfAllowed) for that.
+    pub surroundings: Option<&'a dyn Surroundings>,
 }
 
 /// A way through triangles.
@@ -56,7 +60,13 @@ fn number(meshes: &Meshes, at: TriangleAt) -> u32 {
 impl<'a> Search<'a> {
     /// A search through all loaded meshes.
     pub fn new(meshes: &'a Meshes, settings: &'a PathSettings, walker: &'a Walker) -> Self {
-        Self { meshes, settings, walker, preference: Preference::Seek, allowed: None, area: None, narrow: &[] }
+        let preference = Preference::Seek;
+        Self { meshes, settings, walker, preference, allowed: None, area: None, narrow: &[], surroundings: None }
+    }
+
+    pub(crate) fn doorkeeper(&self) -> Doorkeeper<'a> {
+        let Self { meshes, settings, walker, surroundings, .. } = *self;
+        Doorkeeper { meshes, settings, walker, surroundings }
     }
 
     /// Finds the triangles that lead from one of some starts to a goal.
@@ -99,11 +109,12 @@ impl<'a> Search<'a> {
             if !self.can_go(edge, place) {
                 continue;
             }
+            let Some(toll) = self.doorkeeper().toll(at) else { continue };
             steps.push(Step {
                 key: number(self.meshes, at),
                 place,
                 link: edge,
-                cost: self.cost(from, edge, place) + cost,
+                cost: self.cost(from, edge, place, toll) + cost,
                 rest: (place.position - goal).length() * self.settings.preferred,
             });
         }
@@ -122,17 +133,11 @@ impl<'a> Search<'a> {
         let needed = if surface.contains(Surface::WATER) { IN_WATER } else { Moves::WALK };
         let is_wide = !surface.contains(Surface::NOT_FOR_LARGE) || !walker.is_large(settings);
         let is_ground = !surface.contains(Surface::FLOATING_ONLY) || walker.moves.contains(Moves::FLOAT);
-        is_allowed
-            && is_inside
-            && is_open
-            && walker.moves.intersects(needed)
-            && is_wide
-            && is_ground
-            && walker.can_pass_doors(surface)
+        is_allowed && is_inside && is_open && walker.moves.intersects(needed) && is_wide && is_ground
     }
 
-    /// What it costs to go through an edge to the triangle behind it.
-    fn cost(&self, from: Location, edge: EdgeAt, to: Location) -> f32 {
+    /// What it costs to go through an edge to the triangle behind it, where the walker has to pay a toll for doors.
+    fn cost(&self, from: Location, edge: EdgeAt, to: Location, toll: f32) -> f32 {
         let Self { meshes, settings, walker, .. } = *self;
         let (surface, before) = (meshes.surface(to.at), meshes.surface(from.at));
         let mut cost = (to.position - from.position).xy().length();
@@ -152,6 +157,7 @@ impl<'a> Search<'a> {
         if walker.moves.contains(Moves::WALK) && walker.moves.intersects(IN_WATER) {
             count(Surface::WATER, settings.water, settings.water_crossing);
         }
+        cost += toll;
         if self.narrow.contains(&edge) {
             cost *= settings.narrow;
         }

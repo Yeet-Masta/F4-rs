@@ -3,6 +3,8 @@
 use bitflags::bitflags;
 use f4_core::settings::settings;
 
+use crate::surroundings::Passage;
+
 bitflags! {
     /// What a triangle is like to walk on.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,9 +54,11 @@ impl Moves {
 pub enum ClosedDoors {
     /// It finds another way.
     Avoid,
-    /// It opens them.
+    /// It opens them, whatever their locks say.
     #[default]
     Open,
+    /// It opens those for which [`Surroundings::passage`](crate::Surroundings::passage) lets it.
+    IfAllowed,
 }
 
 /// Who wants to go somewhere.
@@ -74,10 +78,6 @@ impl Walker {
     /// Whether it takes only ways for large actors.
     pub(crate) fn is_large(&self, settings: &PathSettings) -> bool {
         self.moves.contains(Moves::LARGE) || self.radius >= settings.large_radius
-    }
-
-    pub(crate) fn can_pass_doors(&self, surface: Surface) -> bool {
-        self.closed_doors == ClosedDoors::Open || !surface.contains(Surface::CLOSED_DOOR)
     }
 }
 
@@ -127,5 +127,20 @@ settings! {
         step_height: f32 = Ini("fSmoothingStepHeight:Pathfinding", 25.0),
         /// How far the line can be from the ground, as part of the actor's height.
         ground_distance: f32 = Ini("fMaxDistanceFromNavmeshMult:Pathfinding", 0.25),
+        /// What it costs to go through a door that is only the [last resort](Passage::LastResort).
+        last_resort: f32 = Ini("fMinimalUsePathingCost:Pathfinding", 409_600.0),
+        /// What it costs to go to another place through a door that is [expensive](crate::Gateway::is_expensive).
+        expensive_door: f32 = Ini("fExpensiveDoorCost:Pathfinding", 30_000.0),
+    }
+}
+
+impl PathSettings {
+    /// What it costs to open a door, if that is possible.
+    pub(crate) fn toll(&self, passage: Passage) -> Option<f32> {
+        match passage {
+            Passage::Open => Some(1.0),
+            Passage::LastResort => Some(self.last_resort),
+            Passage::Locked => None,
+        }
     }
 }
