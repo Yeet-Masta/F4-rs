@@ -12,7 +12,10 @@ use std::{
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use f4_formats::save::{ChangedForm, FormData, GlobalData, Kind, Save};
+use f4_formats::{
+    plugin::Tag,
+    save::{ChangedForm, FormData, GlobalData, Kind, Save},
+};
 use f4_forms::FormId;
 use f4_oracle::{
     game::{self, Game, game},
@@ -158,10 +161,18 @@ unsafe extern "win64" fn is_loaded(_: *const c_void) -> bool {
     true
 }
 
-/// Stands for `BGSSaveLoadGame::GetConvertedFormID`, as if the same plugins were loaded as in the save.
-unsafe extern "win64" fn same_form(_: *const c_void, form: u32) -> u32 {
-    form
+/// Stands for `TESFile::AdjustFormIDFileIndex`, as if each plugin had the same place as in the save.
+unsafe extern "win64" fn stay(_: *const c_void, _: *mut u32) {}
+
+/// Stands for `BGSSaveLoadFile::Write`.
+unsafe extern "win64" fn write(file: *mut Vec<u8>, from: *const u8, size: u64) -> u64 {
+    // SAFETY: the test gives the game a vector to write into, and the game gives as much as it says.
+    unsafe { (*file).extend_from_slice(slice::from_raw_parts(from, size as usize)) };
+    size
 }
+
+/// Stands for `SaveGameWarning`, which writes into a log.
+unsafe extern "win64" fn ignore_warning(_: *const c_char) {}
 
 /// Stands for the overload of `BGSSaveLoadGlobalData::LoadGlobalData` that gives contents to who they are for.
 unsafe extern "win64" fn take_part(kind: u32, buffer: *const Memory) -> bool {
@@ -226,7 +237,9 @@ impl Loader {
             game.replace(0x1_4015_2eb0, find_race as *const c_void);
             game.replace(0x1_4011_5390, find_plugin as *const c_void);
             game.replace(0x1_4013_0540, is_loaded as *const c_void);
-            game.replace(0x1_40cd_e410, same_form as *const c_void);
+            game.replace(0x1_4013_1fa0, stay as *const c_void);
+            game.replace(0x1_40cd_a410, write as *const c_void);
+            game.replace(0x1_40cd_9da0, ignore_warning as *const c_void);
             game.replace(0x1_40ce_4c90, take_part as *const c_void);
             game.replace(0x1_41b2_12f0, take_input_layers as *const c_void);
             game.replace(0x1_4137_3c50, take_scripts as *const c_void);
@@ -247,6 +260,17 @@ impl Loader {
         unsafe { self.game.function::<unsafe extern "win64" fn(usize, *mut File<'_>)>(address)(object, file) };
     }
 
+    /// Says which plugins of a save are there, and which small ones. The game must not change the lists afterwards, so
+    /// it is not to read a list of plugins.
+    fn set_plugins(&mut self, plugins: &[bool], small_plugins: &[bool]) {
+        for (offset, list) in [(0, plugins), (0x18, small_plugins)] {
+            // Nothing looks into the plugins, only whether there is one.
+            let list: Vec<usize> = list.iter().map(|&is_there| is_there.into()).collect();
+            self.save.set(offset + 0x10, list.len() as u32);
+            self.save.set(offset, list.leak().as_ptr());
+        }
+    }
+
     /// Lets the game read which forms a save has in its list, or which worlds.
     fn load_numbers(&self, offset: usize, file: &mut File<'_>) {
         // SAFETY: `BGSSaveLoadFormIDMap::Load`, for one of the two that the save has.
@@ -259,6 +283,19 @@ impl Loader {
         unsafe { self.game.function::<unsafe extern "win64" fn(*const u8) -> u32>(0x1_40cf_f490)(code.as_ptr()) }
     }
 
+    /// Which form the game reads from the contents of a save.
+    fn read_form(&self, code: [u8; 3]) -> u32 {
+        let mut buffer = Memory::new();
+        buffer.set(8, code.as_ptr());
+        let mut form = 0;
+        // SAFETY: `BGSLoadGameBuffer::LoadFormID`, for a buffer with three bytes at its beginning.
+        unsafe {
+            type ReadForm = unsafe extern "win64" fn(*const Memory, *mut u32) -> bool;
+            self.game.function::<ReadForm>(0x1_40d0_6bc0)(&raw const *buffer, &raw mut form);
+        }
+        form
+    }
+
     /// The three bytes that the game writes for a form.
     fn encode(&self, form: u32) -> [u8; 3] {
         let mut code = [0; 3];
@@ -269,15 +306,18 @@ impl Loader {
 
     /// The name of the type of record that the game has for the lower bits of the byte with the kind.
     fn kind(&self, number: u8) -> Option<String> {
+        // SAFETY: `BGSSaveLoadFormInfo::GetFormType`, which reads one byte.
+        let form = unsafe { self.game.function::<unsafe extern "win64" fn(*const u8) -> u32>(0x1_40cf_f550)(&number) };
+        (form != 0).then(|| self.type_name(form))
+    }
+
+    /// What the game calls a type of form, by the number that it has for it while it runs.
+    fn type_name(&self, form: u32) -> String {
         /// `formEnumString`, whose entries have the name in second place.
         const NAMES: usize = 0x1_436d_67d8 - 8;
 
-        // SAFETY: `BGSSaveLoadFormInfo::GetFormType`, and a table with an entry for each type that it gives.
-        unsafe {
-            let index = self.game.function::<unsafe extern "win64" fn(*const u8) -> u32>(0x1_40cf_f550)(&number);
-            let entry = self.game.global::<[*const u8; 3]>(NAMES).add(index as usize).read();
-            (index != 0).then(|| game::text(entry[1]))
-        }
+        // SAFETY: the table has an entry for each type, with text that ends with a zero byte.
+        unsafe { game::text(self.game.global::<[*const u8; 3]>(NAMES).add(form as usize).read()[1]) }
     }
 
     /// Lets the game read `count` global data.
@@ -374,7 +414,7 @@ impl FormBuffer {
 #[test]
 #[ignore = "needs the game's executable and saves"]
 fn the_game_reads_the_same_contents() {
-    let loader = Loader::new();
+    let mut loader = Loader::new();
     let buffer = FormBuffer::new();
     for data in saves() {
         let save = Save::read(&data).unwrap();
@@ -382,6 +422,7 @@ fn the_game_reads_the_same_contents() {
         let size_of_history = 8 + save.history.iter().map(|note| 2 + note.len()).sum::<usize>();
         let numbers = size_of_numbers(&save.form_numbers) + size_of_numbers(&save.world_numbers);
         let mut file = File { data: &data, position: data.len() - size_of_history - numbers };
+        loader.set_plugins(&vec![true; save.plugins.len()], &vec![true; save.small_plugins.len()]);
         loader.load_numbers(Loader::FORMS, &mut file);
         loader.load_numbers(Loader::WORLDS, &mut file);
         check_history(&loader, &mut file, &save);
@@ -443,9 +484,10 @@ fn three_bytes_stand_for_the_same_form_as_in_the_game() {
     const DIRECT: [u32; 9] =
         [0, 0x40_0000, 0x40_0014, 0x7f_ffff, 0x80_0000, 0x80_0801, 0xbf_ffff, 0xc0_0000, 0xff_ffff];
 
-    let loader = Loader::new();
+    let mut loader = Loader::new();
     for data in saves() {
         let save = Save::read(&data).unwrap();
+        loader.set_plugins(&vec![true; save.plugins.len()], &vec![true; save.small_plugins.len()]);
         let mut list: Vec<u8> = (save.form_numbers.len() as u32).to_le_bytes().to_vec();
         list.extend(save.form_numbers.iter().flat_map(|number| number.to_le_bytes()));
         loader.load_numbers(Loader::FORMS, &mut File { data: &list, position: 0 });
@@ -455,7 +497,7 @@ fn three_bytes_stand_for_the_same_form_as_in_the_game() {
         for code in DIRECT.into_iter().chain(places) {
             let [_, code @ ..] = code.to_be_bytes();
             let form = Reader::new(&code, &numbers, save.layout).form().unwrap();
-            assert_eq!(form.0, loader.decode(code), "{code:02x?}");
+            assert_eq!([form.0; 2], [loader.decode(code), loader.read_form(code)], "{code:02x?}");
 
             // Numbers of the first plugin and of the game from 0x400000 on are the one thing that differs on purpose.
             let mut writer = Writer::new(&mut numbers);
@@ -477,6 +519,44 @@ fn kinds_have_the_numbers_of_the_game() {
     for number in 0..0x40 {
         assert_eq!(Kind::from_number(number).map(|kind| kind.to_string()), loader.kind(number), "{number}");
     }
+
+    /// How many types of forms the game has, also those that no save has.
+    const TYPES: u32 = 159;
+    /// What the game writes for a kind that it does not know.
+    const UNKNOWN: u8 = 0xff;
+    for form in 0..TYPES {
+        let mut byte = 0;
+        // SAFETY: `BGSSaveLoadFormInfo::SetFormType`, which changes one byte.
+        unsafe { loader.game.function::<unsafe extern "win64" fn(*mut u8, u32)>(0x1_40cf_f580)(&raw mut byte, form) };
+        let tag = Tag(loader.type_name(form).as_bytes().try_into().unwrap());
+        assert_eq!(Kind::from_tag(tag).map_or(UNKNOWN, Kind::number), byte, "{tag}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_forgets_forms_of_plugins_that_are_gone() {
+    // The second of three plugins is gone, and the first of two small ones.
+    let mut loader = Loader::new();
+    loader.set_plugins(&[true, false, true], &[false, true]);
+    let before = [0x0100_0800, 0x0200_0800, 0xfe00_0800, 0xfe00_1800, 0x0200_0801, 0x0300_0800, 0xfe00_2800];
+    let after = [0, 0x0200_0800, 0, 0xfe00_1800, 0x0200_0801, 0, 0];
+    let list = |numbers: &[u32]| -> Vec<u8> {
+        [numbers.len() as u32].iter().chain(numbers).flat_map(|number| number.to_le_bytes()).collect()
+    };
+    loader.load_numbers(Loader::FORMS, &mut File { data: &list(&before), position: 0 });
+
+    let mut written = Vec::new();
+    // SAFETY: `BGSSaveLoadFormIDMap::Save`, whose file is the vector, as `write` takes it.
+    unsafe {
+        type SaveNumbers = unsafe extern "win64" fn(usize, *mut Vec<u8>);
+        let save: SaveNumbers = loader.game.function(0x1_40cd_b3e0);
+        save(loader.save.address() + Loader::FORMS, &raw mut written);
+    }
+    assert_eq!(written, list(&after));
+    // So the other forms keep their places, and what the save had about these names no form any more.
+    assert_eq!(loader.encode(0x0200_0801), [0, 0, 5]);
+    assert_eq!(loader.decode([0, 0, 1]), 0);
 }
 
 #[test]
