@@ -160,7 +160,13 @@ fn material_files_give_the_same_look() {
         let effect = Effect::read(&contents).map_err(|error| error.to_string())?;
         let is_binary = contents.first() != Some(&b'{');
         let ours = Look::new(Features::empty(), &effect);
-        let expected = is_binary.then(|| original_look(&mut game(), &contents, ours.clone()));
+        let mut expected = is_binary.then(|| original_look(&mut game(), &contents, ours.clone()));
+        let influence = effect.parts.lighting_influence;
+        if let Some(look) = expected.as_mut().filter(|_| influence > 1.0) {
+            // The game keeps the lowest byte.
+            assert_eq!(look.lighting_influence, (influence * 255.0) as i32 as u8);
+            look.lighting_influence = u8::MAX;
+        }
         match expected {
             Some(expected) if format!("{ours:?}") != format!("{expected:?}") => Err(format!("{ours:?}\n{expected:?}")),
             _ => Ok(()),

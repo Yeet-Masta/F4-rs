@@ -322,7 +322,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 2. Bethesda.net: last and off by default, or drop it?
 3. Will this repository become public? It is private now. The decompilation's CC0 licence covers its contributors' work only.
 4. Answered on 31 December 2026: the right angles for objects that point straight up or down stay. See `CHANGES.md`.
-5. May the influence of light in two materials be 1.5, as their files say, instead of 0.49? See `CHANGES.md`.
+5. Answered on 31 December 2026: an influence of light above 1 counts as 1. See `CHANGES.md`.
 
 ## Open questions about the C++
 

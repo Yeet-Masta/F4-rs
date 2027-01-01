@@ -174,7 +174,7 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Factors for the size of bones are not there** (`f4_scene::mesh`): the game uses only those above 0.5, and all 16,449 shapes that have a list of them have zeros. They come back with bodies of different shapes.
 - **No fog is fog with a power of 1** (`frame::Fog::default`): shaders for effects raise the thickness of the fog to its power. With 0 for both, `llvmpipe` got no number, and the whole effect was lost.
 - **What a shader does not write stays as it was**: the game's shaders for mixed decals say nothing about movement. `wgpu` wants to know this beforehand, so the pass turns writing off for such images.
-- **An influence of light above 1 wraps around** (`effect_pass::Look::new`), as the game keeps it in a byte. Two material files have 1.5, which becomes 0.49.
+- **An influence of light above 1 counts as 1** (`effect_pass::Look::new`). The game keeps it in a byte, in which the 1.5 of two material files becomes 0.49.
 - **At most six lamps for a surface that one can see through** (`forward_pass::pixel_geometry`): the game gives the shader six lamps, but tells it how many there are in all. With more, its shader would read numbers that belong to something else. The port says six then.
 - **The color of shine is not set in the forward pass**: the game sets it (place 25), but none of its shaders for these surfaces has a place for it.
 - **Drawing asks for things in a `Library`** (`f4::view::library`), which reads each file once and remembers what was not there.

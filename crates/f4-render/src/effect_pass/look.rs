@@ -53,8 +53,8 @@ impl Look {
     /// The look of an effect whose mesh has these features and gets this material.
     pub fn new(features: Features, effect: &Effect) -> Self {
         let Effect { common, parts } = effect;
-        // Two files have 1.5 here, which is less than 1 for the game.
-        let lighting_influence = (parts.lighting_influence * 255.0) as i32 as u8;
+        // Two files have 1.5 here. All is the most.
+        let lighting_influence = (parts.lighting_influence * 255.0) as u8;
         let mut features = features.with_effect(effect);
         // Nothing would change then.
         if lighting_influence == 0 {
@@ -211,4 +211,19 @@ pub fn pixel_geometry(
         constants.set(BEAM_SCALE, &beams);
     }
     constants.values
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lights_change_all_of_a_color_at_most() {
+        // The original has 126 for the third and 128 for the last one.
+        for (influence, expected) in [(0.0, 0), (0.5, 127), (1.5, 255), (-0.5, 0)] {
+            let mut effect = Effect::read(b"{}").unwrap();
+            effect.parts.lighting_influence = influence;
+            assert_eq!(Look::new(Features::empty(), &effect).lighting_influence, expected, "{influence}");
+        }
+    }
 }
