@@ -106,8 +106,7 @@ fn the_same_answers_are_found_on_occasions() {
     const ROUNDS: u32 = 700;
     /// The default objects with the labels for hellos and idle moments.
     const SPECIAL_LABELS: [usize; 2] = [0x1_459d_b010, 0x1_459d_b048];
-    /// Where an actor has what it does, and where that has the only quest that it talks about.
-    const PROCESS: usize = 0x418;
+    /// Where an actor has the only quest that it talks about.
     const ONLY_QUEST: usize = 0x610;
     const WITH_DIALOGUE: u16 = 0x8000;
     type WithForm = unsafe extern "win64" fn(usize, usize);
@@ -136,10 +135,6 @@ fn the_same_answers_are_found_on_occasions() {
             unsafe { *stage.game.global::<usize>(place) = address };
         }
         let labels = Labels { hello: Some(special[0]), idle: Some(special[1]) };
-        let process = GameForm { address: vec![0_usize; 0x100].leak().as_ptr().expose_provenance() };
-        // SAFETY: the place and type are those of `Actor`.
-        unsafe { put(&stage.references[0], PROCESS, process.address) };
-
         let mut found = BTreeMap::new();
         let mut memory = Memory::default();
         let mut now = Date { year: 2287, month: 9, day: 23, hour: 7.5 };
@@ -188,7 +183,7 @@ fn the_same_answers_are_found_on_occasions() {
                 }
                 let only = (speaker == Some(0) && chance(seed, 5) % 4 == 0).then(|| running[0]);
                 // SAFETY: the place and type are those of `AIProcess`.
-                unsafe { put(&process, ONLY_QUEST, only.map_or(0, |quest| quests[&quest.id].address)) };
+                unsafe { put(&stage.process, ONLY_QUEST, only.map_or(0, |quest| quests[&quest.id].address)) };
 
                 stage.seed(seed);
                 let talk = world.talk;
@@ -210,8 +205,7 @@ fn the_same_answers_are_found_on_occasions() {
                 *found.entry(letters).or_insert(0) += 1;
                 if letters == Tag(*b"RUMO") && round % 3 == 0 {
                     memory.add_rumor(ours);
-                    // SAFETY: the signature is that of `PlayerCharacter::AddRumorInfo`.
-                    unsafe { stage.game.function::<WithForm>(0x1_40eb_89a0)(stage.player.address, theirs) };
+                    stage.add_rumor(theirs);
                 }
                 if chance(seed, 1) % 4 != 0 {
                     memory.finish(forms, ours, now);

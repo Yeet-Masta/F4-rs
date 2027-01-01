@@ -282,6 +282,8 @@ pub struct Stage {
     pub references: [GameForm; 3],
     /// The object of the player.
     pub player: GameForm,
+    /// What the first of the references does.
+    pub process: GameForm,
     /// A cell, which is loaded or not.
     pub cell: GameForm,
     /// What the game has for menus, and for talking to the player.
@@ -315,8 +317,10 @@ static STAGE: Mutex<()> = Mutex::new(());
 pub fn with_stage(action: impl FnOnce(&mut Stage)) {
     /// Another map of the game of the same kind.
     const OTHER_MAP: usize = 0x1_4371_7a70;
+    /// Where an actor has what it does.
+    const PROCESS: usize = 0x418;
     const SIZE_OF_PLAYER: usize = 0x1000;
-    const SIZE_OF_OTHERS: usize = 0x400;
+    const SIZE_OF_OTHERS: usize = 0x800;
 
     extern "win64" fn something() -> usize {
         0x10
@@ -340,16 +344,18 @@ pub fn with_stage(action: impl FnOnce(&mut Stage)) {
         *game.global::<usize>(PLAYER) = player.address;
         *game.global::<usize>(PLAYER_REFERENCE) = player.address;
     }
-    let [cell, menus, conversation] = [(); 3].map(|()| empty(SIZE_OF_OTHERS));
+    let [process, cell, menus, conversation] = [(); 4].map(|()| empty(SIZE_OF_OTHERS));
     // SAFETY: the game has pointers there. The player has a table with functions, all of which say that there is
     // something: what scene the player is in does not matter here.
     unsafe {
+        put(&references[0], PROCESS, process.address);
         *game.global::<usize>(MENUS) = menus.address;
         *game.global::<usize>(CONVERSATION) = conversation.address;
         let functions = vec![something as *const c_void as usize; 0x200].leak();
         put(&player, 0, functions.as_ptr().expose_provenance());
     }
-    let mut stage = Stage { game, game_forms: GameForms::default(), references, player, cell, menus, conversation };
+    let mut stage =
+        Stage { game, game_forms: GameForms::default(), references, player, process, cell, menus, conversation };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| action(&mut stage)));
     KNOWN.take();
     // SAFETY: as above. Other tests do not know of this player.
@@ -502,6 +508,34 @@ impl Stage {
         world.talk.speaker = Some(key);
     }
 
+    /// Says which two references have a handle, which is their place and one more.
+    pub fn set_pair(&self, pair: [usize; 2]) {
+        KNOWN.with_borrow_mut(|known| known.talkers = pair);
+    }
+
+    /// Lets the player remember a rumor.
+    pub fn add_rumor(&self, answer: usize) {
+        // SAFETY: the signature is that of `PlayerCharacter::AddRumorInfo`.
+        unsafe {
+            let add = self.game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40eb_89a0);
+            add(self.player.address, answer);
+        }
+    }
+
+    /// Says which topic the next answers go to that the game reads.
+    pub fn set_waiting_room(&self, topic: &GameForm) {
+        /// Where the game has the topic that the next answers belong to.
+        const LAST_TOPIC: usize = 0x1_459d_b480;
+        // SAFETY: the place and type are those of the original, which never frees topics.
+        unsafe { self.game.global::<usize>(LAST_TOPIC).write(topic.address) };
+    }
+
+    /// Takes all answers out of a topic, which would only become long.
+    pub fn forget_waiting(&self, topic: &GameForm) {
+        // SAFETY: the number of answers in `TESTopic`.
+        unsafe { put(topic, 0x60, 0_u32) };
+    }
+
     /// The addresses of who talks.
     pub fn talkers(&self) -> [usize; 2] {
         KNOWN.with_borrow(|known| known.talkers)
@@ -552,13 +586,10 @@ impl Stage {
 
     /// Lets the game read a topic with its answers, and links them.
     pub fn load_topic(&mut self, plugins: &Plugins, world: &mut World, topic: &Form<Topic>) -> GameForm {
-        /// Where the game has the topic that the next answers belong to.
-        const LAST_TOPIC: usize = 0x1_459d_b480;
         /// Places of a topic.
         const BRANCH: usize = 0x38;
         const QUEST: usize = 0x40;
         const LABEL: usize = 0x48;
-        const ANSWER_COUNT: usize = 0x60;
         /// Places of an answer.
         const GLOBAL: usize = 0x28;
         const PLACE: usize = 0x40;
@@ -579,17 +610,16 @@ impl Stage {
             }
         }
         let waiting_room = game.create_form(Topic::TAG).unwrap();
-        // SAFETY: the place and type are those of the original, which never frees topics.
-        unsafe { game.global::<usize>(LAST_TOPIC).write(waiting_room.address) };
+        self.set_waiting_room(&waiting_room);
         for &answer in &topic.data.answers {
             let raw = &plugins.records[&answer.id];
             let ours = plugins.forms.get(answer).unwrap();
             let answer_form = self.game_forms.load(game, raw, answer.id, &raw.data);
+            self.forget_waiting(&waiting_room);
             world.number(&ours.data.conditions, answer_form.address + CONDITIONS);
             // SAFETY: the places and types are those of `TESTopic` and `TESTopicInfo`, and the signature that of
             // `TESTopic::InsertInfo`.
             unsafe {
-                put(&waiting_room, ANSWER_COUNT, 0_u32);
                 put(&answer_form, PLACE, u16::MAX);
                 let global = self.game_forms.address(game, ours.data.reset_global);
                 if let Some(link) = ours.data.reset_global {

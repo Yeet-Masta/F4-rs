@@ -5,6 +5,8 @@
 
 #[path = "talking/choices.rs"]
 mod choices;
+#[path = "talking/lines.rs"]
+mod lines;
 #[path = "talking/scenes.rs"]
 mod scenes;
 #[path = "talking/stage.rs"]
