@@ -79,12 +79,12 @@ impl Segment {
     /// The point of the line that is nearest to another.
     pub fn nearest_to(&self, point: Vec3) -> Vec3 {
         let along = self.vector.dot(point - self.start);
-        if along >= self.length_squared && along > 0.0 {
-            self.end()
-        } else if along > 0.0 {
-            self.start + self.vector * (along / self.length_squared)
-        } else {
+        if along <= 0.0 {
             self.start
+        } else if along >= self.length_squared {
+            self.end()
+        } else {
+            self.start + self.vector * (along / self.length_squared)
         }
     }
 
@@ -92,12 +92,12 @@ impl Segment {
     pub fn distance_squared_to(&self, point: Vec3) -> f32 {
         let offset = point - self.start;
         let along = self.vector.dot(offset);
-        if along >= self.length_squared && along > 0.0 {
-            (self.end() - point).length_squared()
-        } else if along > 0.0 {
-            (offset.length_squared() - along * along / self.length_squared).max(0.0)
-        } else {
+        if along <= 0.0 {
             offset.length_squared()
+        } else if along >= self.length_squared {
+            (self.end() - point).length_squared()
+        } else {
+            (offset.length_squared() - along * along / self.length_squared).max(0.0)
         }
     }
 
@@ -212,12 +212,12 @@ impl Segment {
         let (vector, offset) = (self.vector.xy(), (point - self.start).xy());
         let along = vector.dot(offset);
         let length_squared = vector.length_squared();
-        if along >= length_squared && along > 0.0 {
-            (self.end() - point).xy().length_squared()
-        } else if along > 0.0 {
-            (offset.length_squared() - along * along / length_squared).max(0.0)
-        } else {
+        if along <= 0.0 {
             offset.length_squared()
+        } else if along >= length_squared {
+            (self.end() - point).xy().length_squared()
+        } else {
+            (offset.length_squared() - along * along / length_squared).max(0.0)
         }
     }
 
@@ -226,12 +226,12 @@ impl Segment {
         let vector = self.vector.xy();
         let along = vector.dot((point - self.start).xy());
         let length_squared = vector.length_squared();
-        if along >= length_squared && along > 0.0 {
-            1.0
-        } else if along > 0.0 {
-            along / length_squared
-        } else {
+        if along <= 0.0 {
             0.0
+        } else if along >= length_squared {
+            1.0
+        } else {
+            along / length_squared
         }
     }
 

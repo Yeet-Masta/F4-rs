@@ -134,7 +134,7 @@ fn save_count(count: usize, writer: &mut Writer<'_>) {
     }
 }
 
-/// Reads what [`save_count`] wrote. The length 3 is not used, and the game takes it for no members.
+/// Reads what [`save_count`] wrote. The game never writes the length 3.
 fn load_count(reader: &mut Reader<'_>) -> Result<u32> {
     let first: u8 = reader.read()?;
     let mut bytes = [first, 0, 0, 0];
@@ -142,7 +142,7 @@ fn load_count(reader: &mut Reader<'_>) -> Result<u32> {
         0 => {}
         1 => bytes[1] = reader.read()?,
         2 => bytes[1..].copy_from_slice(reader.bytes(3)?),
-        _ => return Ok(0),
+        _ => return Err(reader::Reader::new(&[first]).invalid("no count is this long")),
     }
     Ok(u32::from_le_bytes(bytes) >> 2)
 }
@@ -173,8 +173,8 @@ impl Member {
         if saved == NO_SHAPE {
             return Ok(None);
         }
-        let shapes = Kind::ALL.into_iter().flat_map(|kind| (0..SWEEPS.len()).map(move |sweeps| (kind, sweeps)));
-        let Some((kind, sweeps)) = shapes.into_iter().find(|(kind, sweeps)| kind.saved_number(*sweeps) == saved) else {
+        let mut shapes = Kind::ALL.into_iter().flat_map(|kind| (0..SWEEPS.len()).map(move |sweeps| (kind, sweeps)));
+        let Some((kind, sweeps)) = shapes.find(|(kind, sweeps)| kind.saved_number(*sweeps) == saved) else {
             return Err(number.invalid(format!("no kind of shape has the number {saved:08x}")));
         };
         let id = reader.read()?;
@@ -380,7 +380,7 @@ mod tests {
     #[test]
     fn broken_data_is_an_error() {
         let forms = FormNumbers::default();
-        for broken in [&[][..], &[1], &[4], &[4, 1, 2, 3, 4], &[4, 0x12, 0xc2, 0x97, 0xe3, 0, 0, 0, 0]] {
+        for broken in [&[][..], &[1], &[3], &[4], &[4, 1, 2, 3, 4], &[4, 0x12, 0xc2, 0x97, 0xe3, 0, 0, 0, 0]] {
             assert!(Group::load(&mut Reader::new(broken, &forms, 0)).is_err(), "{broken:?}");
         }
     }

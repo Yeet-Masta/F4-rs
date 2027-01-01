@@ -69,7 +69,9 @@ Half of the scenes have round numbers only, so that shapes touch, lie in each ot
 - **A half space ends after 10,240 units** in the search, as in the original. Swept half spaces and large distances depend on it.
 - **`Member` is also what single shapes are saved as**, with the number 0. Areas and clusters of fighters save theirs so.
 - A kind of shape that is not known is an error when loading. The original takes it for a point and then reads the wrong bytes.
+- **Of the flags of a shape, two are known**, and they are the only ones that the functions of this file read or write. Others would be lost when a save is loaded and written again.
 - `f4_save::Reader` cannot make an error of its own (`invalid`), as `f4_formats::reader::Reader` can. So the position in that error counts from the beginning of the shape. Worth adding there.
+- `crates/f4-ai/src/lib.rs` has no `#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]`, which the skill asks of each crate that ships. It is shared with other tasks, so it was left alone. This slice has none of the three.
 
 ## Rows for CHANGES.md
 
@@ -79,7 +81,7 @@ Fixed or different:
 |---|---|---|---|---|
 | A line that only just touches a ball | Rounding can make the end of the part inside undefined (NaN), and its beginning 0 | The part is one point | Nobody, as far as known: it is very rare | `lines_through_solids` in `crates/f4-oracle/tests/combat_shapes.rs` |
 | The box around no places | Divides by 0, and the box is nowhere | It is around the middle of the world | Nobody, as far as known | `a_box_around_places`, same file |
-| A save with a kind of shape that is not known | Takes it for a point, and reads on at the wrong place | Is an error | Broken saves only | `broken_data_is_an_error` in `crates/f4-ai/src/combat/shapes/saved.rs` |
+| A save with a kind of shape that is not known, or a count of a length that is not used | Takes the first for a point and the second for 0, and reads on at the wrong place | Is an error | Broken saves only | `broken_data_is_an_error` in `crates/f4-ai/src/combat/shapes/saved.rs` |
 
 Found and **kept**, as they belong to how fighters decide:
 
