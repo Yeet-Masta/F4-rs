@@ -8,5 +8,6 @@
 
 pub mod controls;
 pub mod engine;
+pub mod magic;
 
 pub use engine::Engine;
