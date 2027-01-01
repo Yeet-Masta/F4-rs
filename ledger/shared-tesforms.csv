@@ -13829,8 +13829,8 @@ address,status,rust_path,note
 0x1404f0770,todo,,
 0x1404f0910,todo,,
 0x1404f09f0,todo,,
-0x1404f0bb0,todo,,
-0x1404f0bc0,todo,,
+0x1404f0bb0,dropped,,a command of the console that does nothing in the released game
+0x1404f0bc0,dropped,,a command of the console that does nothing in the released game
 0x1404f0bd0,todo,,
 0x1404f0c40,todo,,
 0x1404f0c60,todo,,
@@ -13855,7 +13855,7 @@ address,status,rust_path,note
 0x1404f2830,todo,,
 0x1404f2910,todo,,
 0x1404f2b90,todo,,
-0x1404f2ca0,todo,,
+0x1404f2ca0,dropped,,a command of the console that does nothing in the released game
 0x1404f2cb0,todo,,
 0x1404f2cf0,todo,,
 0x1404f2d30,todo,,
@@ -13884,7 +13884,7 @@ address,status,rust_path,note
 0x1404f3f60,todo,,
 0x1404f3fa0,todo,,
 0x1404f41a0,todo,,
-0x1404f4210,todo,,
+0x1404f4210,dropped,,a command of the console that does nothing in the released game
 0x1404f4220,todo,,
 0x1404f44c0,todo,,
 0x1404f4540,todo,,
@@ -13909,7 +13909,7 @@ address,status,rust_path,note
 0x1404f5530,todo,,
 0x1404f5590,todo,,
 0x1404f55f0,todo,,
-0x1404f56c0,todo,,
+0x1404f56c0,dropped,,a command of the console that does nothing in the released game
 0x1404f56d0,todo,,
 0x1404f6250,todo,,
 0x1404f62e0,todo,,
@@ -14149,19 +14149,19 @@ address,status,rust_path,note
 0x1405000f0,todo,,
 0x140500180,todo,,
 0x1405002d0,todo,,
-0x1405003d0,todo,,
+0x1405003d0,dropped,,a command of the console that does nothing in the released game
 0x1405003e0,todo,,
-0x140500480,todo,,
+0x140500480,dropped,,a command of the console that does nothing in the released game
 0x140500490,todo,,
-0x140500540,todo,,
+0x140500540,dropped,,a command of the console that does nothing in the released game
 0x140500550,todo,,
 0x140500680,todo,,
 0x1405006c0,todo,,
 0x140500700,todo,,
 0x140500740,todo,,
-0x140500780,todo,,
-0x140500790,todo,,
-0x1405007a0,todo,,
+0x140500780,dropped,,a command of the console that does nothing in the released game
+0x140500790,dropped,,a command of the console that does nothing in the released game
+0x1405007a0,dropped,,a command of the console that does nothing in the released game
 0x1405007b0,todo,,
 0x140500880,todo,,
 0x1405008c0,todo,,
@@ -14178,7 +14178,7 @@ address,status,rust_path,note
 0x1405013e0,todo,,
 0x1405014a0,todo,,
 0x1405014c0,todo,,
-0x140501500,todo,,
+0x140501500,dropped,,a command of the console that does nothing in the released game
 0x140501510,todo,,
 0x140501680,todo,,
 0x140501730,todo,,
@@ -14219,8 +14219,8 @@ address,status,rust_path,note
 0x140502a70,todo,,
 0x140502b80,todo,,
 0x140502c00,todo,,
-0x140502d80,todo,,
-0x140502d90,todo,,
+0x140502d80,dropped,,a command of the console that does nothing in the released game
+0x140502d90,dropped,,a command of the console that does nothing in the released game
 0x140502da0,todo,,
 0x140502de0,todo,,
 0x140502e60,todo,,
@@ -14243,12 +14243,12 @@ address,status,rust_path,note
 0x140503790,todo,,
 0x140503820,todo,,
 0x1405038b0,todo,,
-0x1405038f0,todo,,
+0x1405038f0,dropped,,a command of the console that does nothing in the released game
 0x140503900,todo,,
 0x140503990,todo,,
 0x140503a20,todo,,
 0x140503ab0,todo,,
-0x140503b10,todo,,
+0x140503b10,dropped,,a command of the console that does nothing in the released game
 0x140503b20,todo,,
 0x140503ba0,todo,,
 0x140503cd0,todo,,
@@ -14260,8 +14260,8 @@ address,status,rust_path,note
 0x1405041f0,todo,,
 0x1405044e0,todo,,
 0x140504590,todo,,
-0x140504640,todo,,
-0x140504650,todo,,
+0x140504640,dropped,,a command of the console that does nothing in the released game
+0x140504650,dropped,,a command of the console that does nothing in the released game
 0x140504660,todo,,
 0x1405046e0,todo,,
 0x140504760,todo,,
@@ -14295,7 +14295,7 @@ address,status,rust_path,note
 0x140505840,todo,,
 0x1405058b0,todo,,
 0x140505930,todo,,
-0x1405059c0,todo,,
+0x1405059c0,dropped,,a command of the console that does nothing in the released game
 0x1405059d0,todo,,
 0x140505a30,todo,,
 0x140505a90,todo,,
@@ -14307,7 +14307,7 @@ address,status,rust_path,note
 0x140505ec0,todo,,
 0x140505f40,todo,,
 0x140505fe0,todo,,
-0x140506010,todo,,
+0x140506010,dropped,,a command of the console that does nothing in the released game
 0x140506020,todo,,
 0x1405061b0,todo,,
 0x1405061e0,todo,,
@@ -14327,15 +14327,15 @@ address,status,rust_path,note
 0x140506af0,todo,,
 0x140506b80,todo,,
 0x140506bf0,todo,,
-0x140506c70,todo,,
+0x140506c70,dropped,,a command of the console that does nothing in the released game
 0x140506c80,todo,,
 0x140506ce0,todo,,
 0x140506dd0,todo,,
 0x140506f10,todo,,
 0x140506fb0,todo,,
-0x140507010,todo,,
+0x140507010,dropped,,a command of the console that does nothing in the released game
 0x140507020,todo,,
-0x140507080,todo,,
+0x140507080,dropped,,a command of the console that does nothing in the released game
 0x140507090,todo,,
 0x1405070b0,todo,,
 0x140507150,todo,,
@@ -14362,7 +14362,7 @@ address,status,rust_path,note
 0x140507ec0,todo,,
 0x140507f60,todo,,
 0x140507ff0,todo,,
-0x140508090,todo,,
+0x140508090,dropped,,a command of the console that does nothing in the released game
 0x1405080a0,todo,,
 0x140508220,todo,,
 0x1405082f0,todo,,
@@ -14379,7 +14379,7 @@ address,status,rust_path,note
 0x1405088b0,todo,,
 0x140508950,todo,,
 0x140508990,todo,,
-0x1405089d0,todo,,
+0x1405089d0,dropped,,a command of the console that does nothing in the released game
 0x1405089e0,todo,,
 0x140508a20,todo,,
 0x140508aa0,todo,,
@@ -14404,8 +14404,8 @@ address,status,rust_path,note
 0x140509ca0,todo,,
 0x140509ce0,todo,,
 0x140509d80,todo,,
-0x140509f50,todo,,
-0x140509f60,todo,,
+0x140509f50,dropped,,a command of the console that does nothing in the released game
+0x140509f60,dropped,,a command of the console that does nothing in the released game
 0x140509f70,todo,,
 0x14050a180,todo,,
 0x14050a2c0,todo,,
@@ -14560,8 +14560,8 @@ address,status,rust_path,note
 0x14050fc60,todo,,
 0x14050fce0,todo,,
 0x14050fdc0,todo,,
-0x14050fe40,todo,,
-0x14050fe50,todo,,
+0x14050fe40,dropped,,a command of the console that does nothing in the released game
+0x14050fe50,dropped,,a command of the console that does nothing in the released game
 0x14050fe60,todo,,
 0x14050ffa0,todo,,
 0x140510040,todo,,
@@ -14755,40 +14755,40 @@ address,status,rust_path,note
 0x140517730,dropped,,nothing in the executable refers to it
 0x1405179d0,dropped,,only functions and tables that nothing uses refer to it
 0x140517a40,dropped,,nothing in the executable refers to it
-0x140517a90,todo,,
-0x140517aa0,todo,,
+0x140517a90,dropped,,a command of the console that does nothing in the released game
+0x140517aa0,dropped,,a command of the console that does nothing in the released game
 0x140517ab0,todo,,
-0x140517b70,todo,,
-0x140517b80,todo,,
-0x140517b90,todo,,
-0x140517ba0,todo,,
+0x140517b70,dropped,,a command of the console that does nothing in the released game
+0x140517b80,dropped,,a command of the console that does nothing in the released game
+0x140517b90,dropped,,a command of the console that does nothing in the released game
+0x140517ba0,dropped,,a command of the console that does nothing in the released game
 0x140517bb0,todo,,
 0x140517c70,todo,,
-0x140517cc0,todo,,
+0x140517cc0,dropped,,a command of the console that does nothing in the released game
 0x140517cd0,todo,,
 0x140517d00,todo,,
 0x140517d60,todo,,
 0x140517dc0,todo,,
-0x140517e20,todo,,
+0x140517e20,dropped,,a command of the console that does nothing in the released game
 0x140517e30,todo,,
-0x140517ec0,todo,,
-0x140517ed0,todo,,
-0x140517ee0,todo,,
+0x140517ec0,dropped,,a command of the console that does nothing in the released game
+0x140517ed0,dropped,,a command of the console that does nothing in the released game
+0x140517ee0,dropped,,a command of the console that does nothing in the released game
 0x140517ef0,todo,,
 0x140517f60,todo,,
 0x140517ff0,todo,,
-0x140518080,todo,,
+0x140518080,dropped,,a command of the console that does nothing in the released game
 0x140518090,todo,,
 0x140518170,todo,,
 0x140518200,todo,,
-0x140518280,todo,,
-0x140518290,todo,,
-0x1405182a0,todo,,
-0x1405182b0,todo,,
-0x1405182c0,todo,,
+0x140518280,dropped,,a command of the console that does nothing in the released game
+0x140518290,dropped,,a command of the console that does nothing in the released game
+0x1405182a0,dropped,,a command of the console that does nothing in the released game
+0x1405182b0,dropped,,a command of the console that does nothing in the released game
+0x1405182c0,dropped,,a command of the console that does nothing in the released game
 0x1405182d0,todo,,
-0x1405182f0,todo,,
-0x140518300,todo,,
+0x1405182f0,dropped,,a command of the console that does nothing in the released game
+0x140518300,dropped,,a command of the console that does nothing in the released game
 0x140518310,todo,,
 0x1405186b0,todo,,
 0x140518e10,todo,,
@@ -14803,13 +14803,13 @@ address,status,rust_path,note
 0x14051a5c0,todo,,
 0x14051a830,todo,,
 0x14051a9e0,todo,,
-0x14051afd0,todo,,
-0x14051afe0,todo,,
-0x14051aff0,todo,,
-0x14051b000,todo,,
+0x14051afd0,dropped,,a command of the console that does nothing in the released game
+0x14051afe0,dropped,,a command of the console that does nothing in the released game
+0x14051aff0,dropped,,a command of the console that does nothing in the released game
+0x14051b000,dropped,,a command of the console that does nothing in the released game
 0x14051b010,todo,,
-0x14051b0b0,todo,,
-0x14051b0c0,todo,,
+0x14051b0b0,dropped,,a command of the console that does nothing in the released game
+0x14051b0c0,dropped,,a command of the console that does nothing in the released game
 0x14051b0d0,todo,,
 0x14051b130,todo,,
 0x14051b190,todo,,
@@ -14825,10 +14825,10 @@ address,status,rust_path,note
 0x14051b7b0,todo,,
 0x14051b9c0,todo,,
 0x14051bb40,todo,,
-0x14051c3e0,todo,,
-0x14051c3f0,todo,,
+0x14051c3e0,dropped,,a command of the console that does nothing in the released game
+0x14051c3f0,dropped,,a command of the console that does nothing in the released game
 0x14051c400,todo,,
-0x14051c4b0,todo,,
+0x14051c4b0,dropped,,a command of the console that does nothing in the released game
 0x14051c4c0,todo,,
 0x14051c6f0,todo,,
 0x14051c9b0,todo,,
@@ -14837,17 +14837,17 @@ address,status,rust_path,note
 0x14051cce0,todo,,
 0x14051d020,todo,,
 0x14051d0c0,todo,,
-0x14051d140,todo,,
-0x14051d150,todo,,
+0x14051d140,dropped,,a command of the console that does nothing in the released game
+0x14051d150,dropped,,a command of the console that does nothing in the released game
 0x14051d160,todo,,
 0x14051d240,todo,,
-0x14051d3a0,todo,,
+0x14051d3a0,dropped,,a command of the console that does nothing in the released game
 0x14051d3b0,todo,,
 0x14051d400,todo,,
 0x14051d480,todo,,
-0x14051d4f0,todo,,
+0x14051d4f0,dropped,,a command of the console that does nothing in the released game
 0x14051d500,todo,,
-0x14051da70,todo,,
+0x14051da70,dropped,,a command of the console that does nothing in the released game
 0x14051da80,todo,,
 0x14051dba0,todo,,
 0x14051dd40,todo,,
@@ -14863,44 +14863,44 @@ address,status,rust_path,note
 0x14051e3e0,todo,,
 0x14051e470,todo,,
 0x14051e6e0,todo,,
-0x14051e740,todo,,
-0x14051e750,todo,,
-0x14051e760,todo,,
+0x14051e740,dropped,,a command of the console that does nothing in the released game
+0x14051e750,dropped,,a command of the console that does nothing in the released game
+0x14051e760,dropped,,a command of the console that does nothing in the released game
 0x14051e770,todo,,
 0x14051e790,todo,,
 0x14051e8f0,todo,,
 0x14051ea30,todo,,
-0x14051eb60,todo,,
+0x14051eb60,dropped,,a command of the console that does nothing in the released game
 0x14051eb70,todo,,
 0x14051eba0,todo,,
 0x14051ebf0,todo,,
 0x14051ec20,dropped,,nothing in the executable refers to it
 0x14051ec50,todo,,
 0x14051f4b0,todo,,
-0x14051f5d0,todo,,
-0x14051f5e0,todo,,
-0x14051f5f0,todo,,
-0x14051f600,todo,,
+0x14051f5d0,dropped,,a command of the console that does nothing in the released game
+0x14051f5e0,dropped,,a command of the console that does nothing in the released game
+0x14051f5f0,dropped,,a command of the console that does nothing in the released game
+0x14051f600,dropped,,a command of the console that does nothing in the released game
 0x14051f610,todo,,
 0x14051f680,todo,,
-0x14051f6a0,todo,,
-0x14051f6b0,todo,,
+0x14051f6a0,dropped,,a command of the console that does nothing in the released game
+0x14051f6b0,dropped,,a command of the console that does nothing in the released game
 0x14051f6c0,todo,,
-0x14051f9d0,todo,,
-0x14051f9e0,todo,,
-0x14051f9f0,todo,,
+0x14051f9d0,dropped,,a command of the console that does nothing in the released game
+0x14051f9e0,dropped,,a command of the console that does nothing in the released game
+0x14051f9f0,dropped,,a command of the console that does nothing in the released game
 0x14051fa00,todo,,
 0x14051fb20,todo,,
 0x14051fb50,todo,,
 0x14051fb80,todo,,
-0x14051fc50,todo,,
-0x14051fc60,todo,,
+0x14051fc50,dropped,,a command of the console that does nothing in the released game
+0x14051fc60,dropped,,a command of the console that does nothing in the released game
 0x14051fc70,todo,,
 0x14051fca0,todo,,
 0x14051fdb0,todo,,
 0x14051ff60,todo,,
 0x140520060,todo,,
-0x1405200b0,todo,,
+0x1405200b0,dropped,,a command of the console that does nothing in the released game
 0x1405200c0,todo,,
 0x140520150,todo,,
 0x140520230,todo,,
@@ -14910,18 +14910,18 @@ address,status,rust_path,note
 0x140520550,todo,,
 0x140520570,todo,,
 0x1405206d0,todo,,
-0x1405207b0,todo,,
-0x1405207c0,todo,,
-0x1405207d0,todo,,
+0x1405207b0,dropped,,a command of the console that does nothing in the released game
+0x1405207c0,dropped,,a command of the console that does nothing in the released game
+0x1405207d0,dropped,,a command of the console that does nothing in the released game
 0x1405207e0,todo,,
 0x140520880,todo,,
-0x140520930,todo,,
+0x140520930,dropped,,a command of the console that does nothing in the released game
 0x140520940,todo,,
 0x140520cb0,todo,,
-0x140520e10,todo,,
+0x140520e10,dropped,,a command of the console that does nothing in the released game
 0x140520e20,todo,,
 0x140520e40,todo,,
-0x1405211e0,todo,,
+0x1405211e0,dropped,,a command of the console that does nothing in the released game
 0x1405211f0,todo,,
 0x140521410,todo,,
 0x140521830,todo,,
@@ -14935,15 +14935,15 @@ address,status,rust_path,note
 0x140522350,todo,,
 0x140522420,todo,,
 0x140522490,todo,,
-0x140522600,todo,,
+0x140522600,dropped,,a command of the console that does nothing in the released game
 0x140522610,todo,,
 0x1405227a0,todo,,
 0x140522ad0,todo,,
 0x140522be0,todo,,
 0x140522cf0,todo,,
 0x140522d40,todo,,
-0x140522e70,todo,,
-0x140522e80,todo,,
+0x140522e70,dropped,,a command of the console that does nothing in the released game
+0x140522e80,dropped,,a command of the console that does nothing in the released game
 0x140522e90,todo,,
 0x140523030,todo,,
 0x140523090,todo,,
@@ -14951,22 +14951,22 @@ address,status,rust_path,note
 0x140523b80,todo,,
 0x140523c40,todo,,
 0x140524370,todo,,
-0x1405245b0,todo,,
-0x1405245c0,todo,,
+0x1405245b0,dropped,,a command of the console that does nothing in the released game
+0x1405245c0,dropped,,a command of the console that does nothing in the released game
 0x1405245d0,todo,,
-0x1405247b0,todo,,
-0x1405247c0,todo,,
-0x1405247d0,todo,,
-0x1405247e0,todo,,
+0x1405247b0,dropped,,a command of the console that does nothing in the released game
+0x1405247c0,dropped,,a command of the console that does nothing in the released game
+0x1405247d0,dropped,,a command of the console that does nothing in the released game
+0x1405247e0,dropped,,a command of the console that does nothing in the released game
 0x1405247f0,todo,,
 0x140524850,todo,,
 0x1405248f0,todo,,
 0x1405249a0,todo,,
 0x140524a80,todo,,
 0x140524bc0,todo,,
-0x140524d40,todo,,
-0x140524d50,todo,,
-0x140524d60,todo,,
+0x140524d40,dropped,,a command of the console that does nothing in the released game
+0x140524d50,dropped,,a command of the console that does nothing in the released game
+0x140524d60,dropped,,a command of the console that does nothing in the released game
 0x140524d70,todo,,
 0x140524f10,todo,,
 0x140524f30,todo,,
@@ -14977,58 +14977,58 @@ address,status,rust_path,note
 0x1405255a0,todo,,
 0x1405255e0,todo,,
 0x140525670,todo,,
-0x1405256f0,todo,,
-0x140525700,todo,,
+0x1405256f0,dropped,,a command of the console that does nothing in the released game
+0x140525700,dropped,,a command of the console that does nothing in the released game
 0x140525710,todo,,
 0x1405257d0,todo,,
 0x140525830,todo,,
-0x140525850,todo,,
-0x140525860,todo,,
-0x140525870,todo,,
+0x140525850,dropped,,a command of the console that does nothing in the released game
+0x140525860,dropped,,a command of the console that does nothing in the released game
+0x140525870,dropped,,a command of the console that does nothing in the released game
 0x140525880,todo,,
 0x1405258f0,todo,,
 0x140525980,todo,,
 0x140525a40,todo,,
-0x140525ab0,todo,,
-0x140525ac0,todo,,
+0x140525ab0,dropped,,a command of the console that does nothing in the released game
+0x140525ac0,dropped,,a command of the console that does nothing in the released game
 0x140525ad0,todo,,
 0x140525b30,todo,,
-0x140525b50,todo,,
-0x140525b60,todo,,
-0x140525b70,todo,,
+0x140525b50,dropped,,a command of the console that does nothing in the released game
+0x140525b60,dropped,,a command of the console that does nothing in the released game
+0x140525b70,dropped,,a command of the console that does nothing in the released game
 0x140525b80,todo,,
 0x140525ce0,todo,,
 0x140525d70,todo,,
 0x140525e10,todo,,
 0x140525fe0,todo,,
 0x140526080,todo,,
-0x140526260,todo,,
-0x140526270,todo,,
+0x140526260,dropped,,a command of the console that does nothing in the released game
+0x140526270,dropped,,a command of the console that does nothing in the released game
 0x140526280,todo,,
 0x1405262e0,todo,,
-0x140526370,todo,,
+0x140526370,dropped,,a command of the console that does nothing in the released game
 0x140526380,todo,,
 0x1405263a0,todo,,
 0x140526430,todo,,
-0x1405265b0,todo,,
+0x1405265b0,dropped,,a command of the console that does nothing in the released game
 0x1405265c0,todo,,
 0x140526630,todo,,
-0x140526680,todo,,
-0x140526690,todo,,
-0x1405266a0,todo,,
-0x1405266b0,todo,,
+0x140526680,dropped,,a command of the console that does nothing in the released game
+0x140526690,dropped,,a command of the console that does nothing in the released game
+0x1405266a0,dropped,,a command of the console that does nothing in the released game
+0x1405266b0,dropped,,a command of the console that does nothing in the released game
 0x1405266c0,todo,,
 0x1405269a0,todo,,
 0x140526a10,todo,,
 0x140526a80,todo,,
 0x140526b00,todo,,
-0x140526b80,todo,,
-0x140526b90,todo,,
+0x140526b80,dropped,,a command of the console that does nothing in the released game
+0x140526b90,dropped,,a command of the console that does nothing in the released game
 0x140526ba0,todo,,
 0x140526c00,todo,,
 0x140526ca0,todo,,
 0x140526d70,todo,,
-0x140527020,todo,,
+0x140527020,dropped,,a command of the console that does nothing in the released game
 0x140527030,todo,,
 0x1405270e0,todo,,
 0x140527190,todo,,
@@ -15040,36 +15040,36 @@ address,status,rust_path,note
 0x140527620,todo,,
 0x140527710,todo,,
 0x1405278d0,todo,,
-0x1405278e0,todo,,
-0x1405278f0,todo,,
-0x140527900,todo,,
-0x140527910,todo,,
-0x140527920,todo,,
-0x140527930,todo,,
-0x140527940,todo,,
-0x140527950,todo,,
-0x140527960,todo,,
+0x1405278e0,dropped,,a command of the console that does nothing in the released game
+0x1405278f0,dropped,,a command of the console that does nothing in the released game
+0x140527900,dropped,,a command of the console that does nothing in the released game
+0x140527910,dropped,,a command of the console that does nothing in the released game
+0x140527920,dropped,,a command of the console that does nothing in the released game
+0x140527930,dropped,,a command of the console that does nothing in the released game
+0x140527940,dropped,,a command of the console that does nothing in the released game
+0x140527950,dropped,,a command of the console that does nothing in the released game
+0x140527960,dropped,,a command of the console that does nothing in the released game
 0x140527970,todo,,
 0x1405279f0,todo,,
 0x140527a20,todo,,
-0x140527a50,todo,,
-0x140527a60,todo,,
-0x140527a70,todo,,
-0x140527a80,todo,,
-0x140527a90,todo,,
-0x140527aa0,todo,,
-0x140527ab0,todo,,
+0x140527a50,dropped,,a command of the console that does nothing in the released game
+0x140527a60,dropped,,a command of the console that does nothing in the released game
+0x140527a70,dropped,,a command of the console that does nothing in the released game
+0x140527a80,dropped,,a command of the console that does nothing in the released game
+0x140527a90,dropped,,a command of the console that does nothing in the released game
+0x140527aa0,dropped,,a command of the console that does nothing in the released game
+0x140527ab0,dropped,,a command of the console that does nothing in the released game
 0x140527ac0,todo,,
 0x140527bb0,todo,,
-0x140527e60,todo,,
-0x140527e70,todo,,
-0x140527e80,todo,,
+0x140527e60,dropped,,a command of the console that does nothing in the released game
+0x140527e70,dropped,,a command of the console that does nothing in the released game
+0x140527e80,dropped,,a command of the console that does nothing in the released game
 0x140527e90,todo,,
 0x140527fe0,todo,,
 0x140528130,todo,,
 0x1405281a0,todo,,
-0x140528200,todo,,
-0x140528210,todo,,
+0x140528200,dropped,,a command of the console that does nothing in the released game
+0x140528210,dropped,,a command of the console that does nothing in the released game
 0x140528220,todo,,
 0x140528520,todo,,
 0x1405288f0,todo,,
@@ -15078,29 +15078,29 @@ address,status,rust_path,note
 0x140529090,todo,,
 0x140529230,todo,,
 0x140529240,todo,,
-0x140529250,todo,,
-0x140529260,todo,,
+0x140529250,dropped,,a command of the console that does nothing in the released game
+0x140529260,dropped,,a command of the console that does nothing in the released game
 0x140529270,todo,,
 0x140529290,todo,,
 0x1405292b0,todo,,
 0x1405292d0,todo,,
 0x1405292f0,todo,,
 0x1405294c0,todo,,
-0x140529690,todo,,
+0x140529690,dropped,,a command of the console that does nothing in the released game
 0x1405296a0,todo,,
-0x1405296c0,todo,,
-0x1405296d0,todo,,
-0x1405296e0,todo,,
+0x1405296c0,dropped,,a command of the console that does nothing in the released game
+0x1405296d0,dropped,,a command of the console that does nothing in the released game
+0x1405296e0,dropped,,a command of the console that does nothing in the released game
 0x1405296f0,todo,,
 0x140529700,todo,,
 0x140529770,todo,,
 0x1405297d0,todo,,
 0x140529960,todo,,
-0x1405299c0,todo,,
-0x1405299d0,todo,,
-0x1405299e0,todo,,
-0x1405299f0,todo,,
-0x140529a00,todo,,
+0x1405299c0,dropped,,a command of the console that does nothing in the released game
+0x1405299d0,dropped,,a command of the console that does nothing in the released game
+0x1405299e0,dropped,,a command of the console that does nothing in the released game
+0x1405299f0,dropped,,a command of the console that does nothing in the released game
+0x140529a00,dropped,,a command of the console that does nothing in the released game
 0x140529a10,todo,,
 0x140529c20,todo,,
 0x140529e20,todo,,
@@ -15113,7 +15113,7 @@ address,status,rust_path,note
 0x14052a520,todo,,
 0x14052a630,todo,,
 0x14052a780,todo,,
-0x14052a960,todo,,
+0x14052a960,dropped,,a command of the console that does nothing in the released game
 0x14052a970,todo,,
 0x14052aa80,todo,,
 0x14052ab00,todo,,
@@ -15122,7 +15122,7 @@ address,status,rust_path,note
 0x14052adf0,todo,,
 0x14052af90,todo,,
 0x14052aff0,todo,,
-0x14052b140,todo,,
+0x14052b140,dropped,,a command of the console that does nothing in the released game
 0x14052b150,todo,,
 0x14052b180,todo,,
 0x14052b5f0,todo,,
@@ -15133,59 +15133,59 @@ address,status,rust_path,note
 0x14052b850,todo,,
 0x14052b890,todo,,
 0x14052b9a0,todo,,
-0x14052bb40,todo,,
-0x14052bb50,todo,,
-0x14052bb60,todo,,
-0x14052bb70,todo,,
-0x14052bb80,todo,,
+0x14052bb40,dropped,,a command of the console that does nothing in the released game
+0x14052bb50,dropped,,a command of the console that does nothing in the released game
+0x14052bb60,dropped,,a command of the console that does nothing in the released game
+0x14052bb70,dropped,,a command of the console that does nothing in the released game
+0x14052bb80,dropped,,a command of the console that does nothing in the released game
 0x14052bb90,todo,,
-0x14052bc60,todo,,
+0x14052bc60,dropped,,a command of the console that does nothing in the released game
 0x14052bc70,todo,,
 0x14052bd00,todo,,
-0x14052bda0,todo,,
-0x14052bdb0,todo,,
-0x14052bdc0,todo,,
-0x14052bdd0,todo,,
+0x14052bda0,dropped,,a command of the console that does nothing in the released game
+0x14052bdb0,dropped,,a command of the console that does nothing in the released game
+0x14052bdc0,dropped,,a command of the console that does nothing in the released game
+0x14052bdd0,dropped,,a command of the console that does nothing in the released game
 0x14052bde0,todo,,
 0x14052c020,todo,,
 0x14052c0b0,todo,,
 0x14052c190,todo,,
 0x14052c270,todo,,
-0x14052c580,todo,,
-0x14052c590,todo,,
-0x14052c5a0,todo,,
+0x14052c580,dropped,,a command of the console that does nothing in the released game
+0x14052c590,dropped,,a command of the console that does nothing in the released game
+0x14052c5a0,dropped,,a command of the console that does nothing in the released game
 0x14052c5b0,todo,,
 0x14052c650,todo,,
 0x14052c7d0,todo,,
 0x14052c8a0,todo,,
 0x14052c950,todo,,
-0x14052c960,todo,,
+0x14052c960,dropped,,a command of the console that does nothing in the released game
 0x14052c970,todo,,
 0x14052ca10,todo,,
 0x14052caa0,todo,,
-0x14052cab0,todo,,
+0x14052cab0,dropped,,a command of the console that does nothing in the released game
 0x14052cac0,todo,,
 0x14052cb50,todo,,
 0x14052ccb0,todo,,
 0x14052ccf0,todo,,
 0x14052ce50,todo,,
 0x14052cf10,todo,,
-0x14052cfd0,todo,,
-0x14052cfe0,todo,,
+0x14052cfd0,dropped,,a command of the console that does nothing in the released game
+0x14052cfe0,dropped,,a command of the console that does nothing in the released game
 0x14052cff0,todo,,
 0x14052d040,todo,,
 0x14052d090,todo,,
 0x14052d0e0,todo,,
-0x14052d150,todo,,
+0x14052d150,dropped,,a command of the console that does nothing in the released game
 0x14052d160,todo,,
 0x14052d1b0,todo,,
 0x14052d260,todo,,
 0x14052d3f0,todo,,
 0x14052d590,todo,,
-0x14052d5b0,todo,,
+0x14052d5b0,dropped,,a command of the console that does nothing in the released game
 0x14052d5c0,todo,,
-0x14052d6a0,todo,,
-0x14052d6b0,todo,,
+0x14052d6a0,dropped,,a command of the console that does nothing in the released game
+0x14052d6b0,dropped,,a command of the console that does nothing in the released game
 0x14052d6c0,todo,,
 0x14052d870,todo,,
 0x14052da00,todo,,
@@ -15194,8 +15194,8 @@ address,status,rust_path,note
 0x14052de00,todo,,
 0x14052df90,todo,,
 0x14052e0f0,todo,,
-0x14052e150,todo,,
-0x14052e160,todo,,
+0x14052e150,dropped,,a command of the console that does nothing in the released game
+0x14052e160,dropped,,a command of the console that does nothing in the released game
 0x14052e170,todo,,
 0x14052e260,todo,,
 0x14052e350,todo,,
@@ -15204,47 +15204,47 @@ address,status,rust_path,note
 0x14052e710,todo,,
 0x14052e8b0,todo,,
 0x14052e990,todo,,
-0x14052eb60,todo,,
-0x14052eb70,todo,,
-0x14052eb80,todo,,
+0x14052eb60,dropped,,a command of the console that does nothing in the released game
+0x14052eb70,dropped,,a command of the console that does nothing in the released game
+0x14052eb80,dropped,,a command of the console that does nothing in the released game
 0x14052eb90,todo,,
 0x14052ebb0,todo,,
 0x14052ebd0,todo,,
 0x14052ec50,todo,,
 0x14052ee50,todo,,
-0x14052f060,todo,,
-0x14052f070,todo,,
-0x14052f080,todo,,
-0x14052f090,todo,,
+0x14052f060,dropped,,a command of the console that does nothing in the released game
+0x14052f070,dropped,,a command of the console that does nothing in the released game
+0x14052f080,dropped,,a command of the console that does nothing in the released game
+0x14052f090,dropped,,a command of the console that does nothing in the released game
 0x14052f0a0,todo,,
 0x14052f590,todo,,
 0x14052f710,todo,,
-0x14052f840,todo,,
-0x14052f850,todo,,
-0x14052f860,todo,,
-0x14052f870,todo,,
+0x14052f840,dropped,,a command of the console that does nothing in the released game
+0x14052f850,dropped,,a command of the console that does nothing in the released game
+0x14052f860,dropped,,a command of the console that does nothing in the released game
+0x14052f870,dropped,,a command of the console that does nothing in the released game
 0x14052f880,todo,,
 0x14052f8d0,todo,,
 0x14052f950,todo,,
 0x14052f960,todo,,
 0x14052f980,todo,,
-0x14052f9a0,todo,,
+0x14052f9a0,dropped,,a command of the console that does nothing in the released game
 0x14052f9b0,todo,,
-0x14052f9d0,todo,,
-0x14052f9e0,todo,,
-0x14052f9f0,todo,,
-0x14052fa00,todo,,
-0x14052fa10,todo,,
-0x14052fa20,todo,,
-0x14052fa30,todo,,
-0x14052fa40,todo,,
-0x14052fa50,todo,,
-0x14052fa60,todo,,
-0x14052fa70,todo,,
-0x14052fa80,todo,,
-0x14052fa90,todo,,
-0x14052faa0,todo,,
-0x14052fab0,todo,,
+0x14052f9d0,dropped,,a command of the console that does nothing in the released game
+0x14052f9e0,dropped,,a command of the console that does nothing in the released game
+0x14052f9f0,dropped,,a command of the console that does nothing in the released game
+0x14052fa00,dropped,,a command of the console that does nothing in the released game
+0x14052fa10,dropped,,a command of the console that does nothing in the released game
+0x14052fa20,dropped,,a command of the console that does nothing in the released game
+0x14052fa30,dropped,,a command of the console that does nothing in the released game
+0x14052fa40,dropped,,a command of the console that does nothing in the released game
+0x14052fa50,dropped,,a command of the console that does nothing in the released game
+0x14052fa60,dropped,,a command of the console that does nothing in the released game
+0x14052fa70,dropped,,a command of the console that does nothing in the released game
+0x14052fa80,dropped,,a command of the console that does nothing in the released game
+0x14052fa90,dropped,,a command of the console that does nothing in the released game
+0x14052faa0,dropped,,a command of the console that does nothing in the released game
+0x14052fab0,dropped,,a command of the console that does nothing in the released game
 0x14052fac0,todo,,
 0x140530b70,todo,,
 0x1405319e0,todo,,
@@ -15257,7 +15257,7 @@ address,status,rust_path,note
 0x140532840,todo,,
 0x140532870,todo,,
 0x1405328a0,todo,,
-0x140532930,todo,,
+0x140532930,dropped,,a command of the console that does nothing in the released game
 0x140532940,dropped,,nothing in the executable refers to it
 0x140532970,dropped,,only functions and tables that nothing uses refer to it
 0x1405329e0,dropped,,nothing in the executable refers to it
