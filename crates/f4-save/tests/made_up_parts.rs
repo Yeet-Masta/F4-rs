@@ -101,7 +101,7 @@ fn a_part_of_the_game_comes_back() {
     let mut again = Writer::new(&mut numbers);
     loaded.save(Part::Weather, &mut again);
     assert_eq!(again.finish(), data);
-    assert_eq!(data, [&[0, 0, 0][..], &13.5f32.to_le_bytes()].concat());
+    assert_eq!(data, [&[0, 0, 1][..], &13.5f32.to_le_bytes()].concat());
 }
 
 #[test]

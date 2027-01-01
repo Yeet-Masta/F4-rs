@@ -2,7 +2,7 @@
 //!
 //! `E` is the part of the game that menus work on, as in the functions for scripts.
 
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap, fmt};
 
 use bitflags::bitflags;
 use f4_core::name::Name;
@@ -54,20 +54,34 @@ pub struct Action {
 }
 
 /// A kind of menu, which can be opened by its name.
-#[derive(Debug)]
 pub struct MenuKind<E> {
     /// The name of the file with the movie, without folder and ending.
-    pub movie: &'static str,
+    pub movie: Cow<'static, str>,
     /// The path to what the menu is in the movie. `BGSCodeObj` is there.
-    pub root: &'static str,
+    pub root: Cow<'static, str>,
     /// Which menus it is above of.
     pub depth: Depth,
     /// What it does to the game while it is open.
     pub features: Features,
     /// The functions of `BGSCodeObj` that the menu answers.
-    pub functions: &'static [&'static str],
+    pub functions: Vec<Cow<'static, str>>,
     /// Makes the game's half.
-    pub open: fn(&mut E) -> Box<dyn Menu<E>>,
+    pub open: Open<E>,
+}
+
+/// Makes the game's half of a menu.
+pub type Open<E> = Box<dyn Fn(&mut E) -> Box<dyn Menu<E>> + Send + Sync>;
+
+impl<E> fmt::Debug for MenuKind<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MenuKind")
+            .field("movie", &self.movie)
+            .field("root", &self.root)
+            .field("depth", &self.depth)
+            .field("features", &self.features)
+            .field("functions", &self.functions)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Which menus are above others, the lowest first.
@@ -139,10 +153,9 @@ bitflags! {
 }
 
 /// A function that movies can call, and that belongs to no menu of the game.
-pub type Function<E> = fn(&mut E, &mut dyn Movie, &[Value]) -> Value;
+pub type Function<E> = Box<dyn Fn(&mut E, &mut dyn Movie, &[Value]) -> Value + Send + Sync>;
 
 /// A function that somebody added to movies.
-#[derive(Debug)]
 pub struct AddedFunction<E> {
     /// The path to the object that has it, from the root of the movie. Objects that are missing are made.
     pub object: Box<str>,
@@ -150,6 +163,12 @@ pub struct AddedFunction<E> {
     pub name: Box<str>,
     /// What it does.
     pub function: Function<E>,
+}
+
+impl<E> fmt::Debug for AddedFunction<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AddedFunction").field("object", &self.object).field("name", &self.name).finish_non_exhaustive()
+    }
 }
 
 /// All menus that can be opened, and what was added to their movies.
@@ -224,7 +243,7 @@ mod tests {
 
     impl Calls for Game<'_> {
         fn call(&mut self, movie: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
-            if self.menus.get(self.name).is_some_and(|kind| kind.functions.contains(&function)) {
+            if self.menus.get(self.name).is_some_and(|kind| kind.functions.iter().any(|name| name == function)) {
                 return self.menu.call(function, arguments, movie, self.engine);
             }
             let added = self.menus.added_functions().iter().find(|added| *added.name == *function);
@@ -284,21 +303,25 @@ mod tests {
 
     #[test]
     fn a_movie_reaches_the_menu_and_what_was_added() {
-        let name = Name::new("LockMenu");
+        // Names that are only known while the game runs, as those of a mod.
+        let of_mod = |what: &str| format!("Lock{what}");
+        let name = Name::new(&of_mod("Menu"));
         let mut menus = Menus::default();
         let kind = MenuKind {
-            movie: "LockMenu",
-            root: "root.Menu_mc",
+            movie: of_mod("Menu").into(),
+            root: "root.Menu_mc".into(),
             depth: Depth::Standard,
             features: Features::PAUSES | Features::SHOWS_CURSOR,
-            functions: &["pick"],
-            open: |_| Box::new(Lock),
+            functions: vec!["pick".into()],
+            open: Box::new(|_| Box::new(Lock)),
         };
         menus.add(name, kind);
-        for function in
-            [(|_, _, _| Value::Null) as super::Function<Engine>, |engine, _, _| Value::Integer(engine.len() as i32)]
-        {
-            menus.add_function(AddedFunction { object: "root.mod".into(), name: "count".into(), function });
+        for factor in [1, 10] {
+            menus.add_function(AddedFunction {
+                object: "root.mod".into(),
+                name: "count".into(),
+                function: Box::new(move |engine: &mut Engine, _, _| Value::Integer(engine.len() as i32 * factor)),
+            });
         }
 
         let mut engine = Engine::new();
@@ -308,7 +331,7 @@ mod tests {
         movie.advance(0.1, &mut Game { menu: &mut *menu, menus: &menus, name, engine: &mut engine });
 
         // The second function with the name took the place of the first.
-        assert_eq!(movie.answers, [Value::Bool(true), Value::Integer(1), Value::Undefined]);
+        assert_eq!(movie.answers, [Value::Bool(true), Value::Integer(10), Value::Undefined]);
         assert_eq!(engine, [7]);
     }
 

@@ -10,7 +10,8 @@ use f4_forms::FormId;
 
 /// The numbers of forms that a save names, each once.
 ///
-/// Three bytes stand for a form in a save. Their two highest bits say what the others are.
+/// Three bytes stand for a form in a save. Their two highest bits say what the others are. Places in this list count
+/// from 1, as place 0 always means no form.
 #[derive(Clone, Debug, Default)]
 pub struct FormNumbers {
     numbers: Vec<FormId>,
@@ -23,13 +24,15 @@ const CREATED: u32 = 0xff;
 const OF_FIRST_PLUGIN: u32 = 0x40_0000;
 /// For a form that the game made: the rest is its number.
 const OF_GAME: u32 = 0x80_0000;
+/// The place in the list that no number has.
+const NO_FORM: u32 = 0;
 /// What is left for a number, or for a place in the list.
 const REST: u32 = 0x3f_ffff;
 
 impl FormNumbers {
-    /// The list that a file has.
+    /// The list that a file has. A 0 in it takes a place, such as that of a form whose plugin is gone.
     pub fn new(numbers: Vec<FormId>) -> Self {
-        let places = (0..).zip(&numbers).map(|(place, &number)| (number, place)).collect();
+        let places = (1..).zip(&numbers).map(|(place, &number)| (number, place)).collect();
         Self { numbers, places }
     }
 
@@ -41,12 +44,13 @@ impl FormNumbers {
     fn encode(&mut self, form: FormId) -> u32 {
         let (plugin, rest) = (form.0 >> 24, form.0 & 0xff_ffff);
         match plugin {
-            0 if rest != 0 && rest <= REST => OF_FIRST_PLUGIN | rest,
+            0 if rest == 0 => NO_FORM,
+            0 if rest <= REST => OF_FIRST_PLUGIN | rest,
             CREATED if rest <= REST => OF_GAME | rest,
             _ => *self.places.entry(form).or_insert_with(|| {
                 self.numbers.push(form);
                 // Never more than there are numbers of forms.
-                (self.numbers.len() - 1) as u32
+                self.numbers.len() as u32
             }),
         }
     }
@@ -57,8 +61,10 @@ impl FormNumbers {
             Some(FormId(rest))
         } else if code & OF_GAME != 0 {
             Some(FormId(CREATED << 24 | rest))
+        } else if rest == NO_FORM {
+            Some(FormId(0))
         } else {
-            self.numbers.get(rest as usize).copied()
+            self.numbers.get(rest as usize - 1).copied()
         }
     }
 }
@@ -160,27 +166,50 @@ mod tests {
 
     use super::{FormNumbers, Reader, Writer};
 
-    #[test]
-    fn three_bytes_stand_for_a_form() {
-        let forms = [0x14, 0xff00_0801, 0x0100_0800, 0, 0x0100_0800, 0x40_0000].map(FormId);
+    /// Writes forms and reads them again, and gives their bytes and the list.
+    fn write(forms: &[u32]) -> (Vec<[u8; 3]>, Vec<FormId>) {
         let mut numbers = FormNumbers::default();
         let mut writer = Writer::new(&mut numbers);
-        forms.iter().for_each(|&form| writer.form(form));
+        forms.iter().for_each(|&form| writer.form(FormId(form)));
         let data = writer.finish();
 
-        let of_game = [0x80, 0x08, 0x01];
-        // The last one does not fit into 22 bits, so it is in the list although it is of the first plugin.
-        assert_eq!(data.as_chunks().0, [[0x40, 0, 0x14], of_game, [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 2]]);
-        assert_eq!(numbers.numbers(), [0x0100_0800, 0, 0x40_0000].map(FormId));
-
-        let numbers = FormNumbers::new(numbers.numbers().to_vec());
+        let list = numbers.numbers().to_vec();
+        let numbers = FormNumbers::new(list.clone());
         let mut reader = Reader::new(&data, &numbers, 15);
-        assert_eq!([(); 6].map(|()| reader.form().unwrap()), forms);
+        for &form in forms {
+            assert_eq!(reader.form().unwrap(), FormId(form));
+        }
         reader.finish().unwrap();
+        (data.as_chunks().0.to_vec(), list)
+    }
+
+    #[test]
+    fn three_bytes_stand_for_a_form() {
+        let (data, list) = write(&[0x14, 0xff00_0801, 0x0100_0800, 0, 0x0200_0800, 0x0100_0800]);
+        assert_eq!(data, [[0x40, 0, 0x14], [0x80, 0x08, 0x01], [0, 0, 1], [0, 0, 0], [0, 0, 2], [0, 0, 1]]);
+        assert_eq!(list, [0x0100_0800, 0x0200_0800].map(FormId));
+    }
+
+    #[test]
+    fn what_does_not_fit_into_22_bits_is_in_the_list() {
+        let (data, list) = write(&[0x003f_ffff, 0xff3f_ffff, 0x0040_0000, 0xff40_0000]);
+        assert_eq!(data, [[0x7f, 0xff, 0xff], [0xbf, 0xff, 0xff], [0, 0, 1], [0, 0, 2]]);
+        assert_eq!(list, [0x0040_0000, 0xff40_0000].map(FormId));
+    }
+
+    #[test]
+    fn a_form_that_is_gone_keeps_its_place() {
+        let mut numbers = FormNumbers::new([0, 0x0100_0800].map(FormId).to_vec());
+        let mut reader = Reader::new(&[0, 0, 0, 0, 0, 1, 0, 0, 2], &numbers, 15);
+        assert_eq!([(); 3].map(|()| reader.form().unwrap()), [0, 0, 0x0100_0800].map(FormId));
+
+        let mut writer = Writer::new(&mut numbers);
+        [0, 0x0100_0800, 0x0100_0801].into_iter().for_each(|form| writer.form(FormId(form)));
+        assert_eq!(writer.finish(), [0, 0, 0, 0, 0, 2, 0, 0, 3]);
     }
 
     #[test]
     fn a_place_outside_of_the_list_is_an_error() {
-        assert!(Reader::new(&[0, 0, 1], &FormNumbers::new(vec![FormId(0x0100_0800)]), 15).form().is_err());
+        assert!(Reader::new(&[0, 0, 2], &FormNumbers::new(vec![FormId(0x0100_0800)]), 15).form().is_err());
     }
 }

@@ -46,6 +46,7 @@ Nothing is ported: no ledger rows and no `mark` commands.
 
 ### Menus (`f4_ui`)
 - **Only names cross**: paths, members and functions. What is missing is `Undefined`, as movies of mods may have less.
+- **What describes a menu can be made while the game runs** (`Cow`, closures), as mods register theirs then.
 - **A movie calls back while it runs** and waits for the answer (`Calls`), which the original's menus rely on.
 - **`Movie` need not be `Send`**: Ruffle's player is probably bound to a thread. So menus are one job.
 - `Object` counts who holds it, and the player looks at that. So nobody has to release anything by hand.
@@ -73,7 +74,7 @@ Nothing is ported: no ledger rows and no `mark` commands.
 
 ## Row for CHANGES.md
 
-- Forms with a number from 0x400000 on, of the first plugin or made by the game, go into the list of numbers of a save. The original (`BGSNumericIDIndex::SetNumericID`) drops a bit of it and finds another form after loading. Test: `f4_save::buffer::tests::three_bytes_stand_for_a_form`. Not compared with the game; V1a can.
+- Forms with a number from 0x400000 on, of the first plugin or made by the game, go into the list of numbers of a save. The original (`BGSNumericIDIndex::SetNumericID`) drops a bit of it and finds another form after loading. Test: `f4_save::buffer::tests::what_does_not_fit_into_22_bits_is_in_the_list`. Not compared with the game; V1a can.
 
 ## Not tested
 
