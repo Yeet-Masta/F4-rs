@@ -54,11 +54,7 @@ impl Motion {
             let index = (position as usize).min(last);
             self.samples[index].lerp(self.samples[last.min(index + 1)], position - index as f32)
         };
-        Placement {
-            translation: sample.xyz(),
-            rotation: Quat::from_axis_angle(self.up, sample.w),
-            scale: Vec3::ONE,
-        }
+        Placement { translation: sample.xyz(), rotation: Quat::from_axis_angle(self.up, sample.w), scale: Vec3::ONE }
     }
 
     /// How the actor moves from one time to another, seen from where it is at the first.
@@ -76,7 +72,9 @@ impl Motion {
         let start = self.at(inside(from));
         let mut goal = self.at(inside(to));
         if loops != 0 {
-            let cycle = self.at(cut.start).inverse() * self.at(end);
+            // The original takes it that a motion starts at the origin, unless something is cut off there. Few do not.
+            let end = self.at(end);
+            let cycle = if cut.start == 0.0 { end } else { self.at(cut.start).inverse() * end };
             // The original does not add up turns if the animation ends just as it starts again. Actors would turn
             // differently without this.
             let keeps_rotation = loops > 0 && cycle.rotation.abs_diff_eq(goal.rotation, SAME);

@@ -216,6 +216,9 @@ impl VectorTrack {
         if axes == 0 {
             return Ok(Self { axes: [Axis::Fixed(rest); 3], curve: None });
         }
+        if axes & axes >> 4 & 0b111 != 0 {
+            return Err(reader.invalid("an axis cannot be fixed and move"));
+        }
         let precision = match precision {
             0 => Precision::Bits8,
             1 => Precision::Bits16,
