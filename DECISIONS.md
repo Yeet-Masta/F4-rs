@@ -250,7 +250,8 @@ comparison with the game goes on catching mistakes.
 
 - **Havok is ported**, as far as the owner's files and the game use it, behind a `Physics` trait.
 - **The menus stay Flash, and a player runs them:** Ruffle with Scaleform's extensions, or a port, by what the experiment shows (M8.1, three sessions at most). Menus written in Rust with only the art of the `.swf` files were considered. The owner refused them, because mods with Flash menus of their own have to work. So the experiment counts such mods as much as the game's own menus.
-- **Mods have to work**, and after the port also those that need F4SE, as far as that can be done: HANDOFF.md, section 7, M11.
+- **Mods have to work**, and after the port also those that need F4SE, with its plugins: HANDOFF.md, section 7, M11. Running the original's code for plugins was considered, as it would answer every call at once. It was left out: that code would work on its own copy of
+  the game's state, which the Rust program does not keep.
 - **Bethesda.net is dropped.** What the rest of the game asks of it (which add-ons are there, whether one is signed in) needs an answer where it is asked.
 - **This repository stays public.**
 - **Crates may come before their first slice**, unlike in M0: agents that work at once would otherwise all change `Cargo.toml` and `Cargo.lock`.
