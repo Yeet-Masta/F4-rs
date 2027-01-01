@@ -21,7 +21,7 @@ No new dependency. Nothing is ported, and no ledger row is changed.
 
 All answers are plain data that can be compared, so our own graph can be asked the same.
 
-- **Things**: a door (`GenericBehaviors\OpenClose`) and 273 other graphs.
+- **Things**: a door (`GenericBehaviors\OpenClose`) and 269 other projects outside the folders of actors and critters.
 - **Creatures**: a brahmin stands, and starts to walk. A crow flies.
 - **People with a weapon**: a raider stands, walks, draws an automatic rifle and fires it, with the event `WeaponFire`.
 
@@ -87,7 +87,7 @@ Missed, and why:
 | E: modifiers that turn bones: looking, aiming, twisting, hands and feet | 16 | 74 | 401 |
 | F: what needs a ragdoll. Better with M6.6 | 7 | 37 | 450 |
 
-This order is a proposal. After A, 132 of the 274 graphs of things work, which are doors, switches and effects. After B a creature walks. After C, D and most of E a person walks and shoots. All graphs of things are done after E. Numbers of functions are those of `notes/1-hkx.md`.
+This order is a proposal. After A, 132 of the 274 graph files outside `actors` have all that they need; these are doors, switches and effects. The graphs of a brahmin need classes of C, D, E and F too, and those of a raider as well. After B it can be tried to let a creature walk with the rest left out, and after D a person, but whether the result is then the same was not tried: the counts come from the classes in the files. All graphs of things are done after E. Numbers of functions are those of `notes/1-hkx.md`.
 
 | Class | `.hkx` files | Ran in | Step |
 |---|---:|---:|---|
