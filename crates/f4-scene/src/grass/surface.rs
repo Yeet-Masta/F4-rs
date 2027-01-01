@@ -23,17 +23,14 @@ pub(super) struct Spot {
     pub color: Vec3,
 }
 
-/// The corners of the triangle that a place is in.
+/// A half of a square between four points, by the corner that is not on the cut.
 ///
 /// Every other square is cut from its south-west to its north-east corner, and the others the other way.
+#[derive(Clone, Copy, Debug)]
 enum Triangle {
-    /// Below the cut to the north-east: its south-east half.
     SouthEast,
-    /// Above it.
     NorthWest,
-    /// Below the cut to the north-west: its south-west half.
     SouthWest,
-    /// Above it.
     NorthEast,
 }
 
@@ -101,8 +98,8 @@ fn flat(point: usize) -> Vec2 {
 
 /// Which corner of a triangle is nearest to a place.
 fn nearest(place: Vec2, in_quarter: Vec2, corner: Vec2, corners: [usize; 3]) -> usize {
-    // Close to a point of the land, the original takes its number from the place. North and east of the middle of the
-    // world, that is the point to the south-west.
+    // Less than one unit from a point, the original works out which one it is from the place. In the south and west of the
+    // world, that is not the nearest one but the one before it, unless the place is exactly there.
     if (place.trunc() % STEP).cmpeq(Vec2::ZERO).all() {
         let [column, row] = (in_quarter.trunc() / STEP).to_array().map(|place| place as usize);
         return row * Quarter::WIDTH + column;
@@ -147,5 +144,57 @@ impl Triangle {
             Self::SouthWest | Self::NorthWest => south.cross(north),
             Self::SouthEast | Self::NorthEast => north.cross(south),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::land::Heights;
+
+    use super::*;
+
+    /// Land that rises by 2 to the east and by 1 to the north.
+    fn slope() -> Land {
+        let point = |point: usize| {
+            let [row, column] = [point / Land::WIDTH, point % Land::WIDTH].map(|place| place as f32);
+            (2.0 * column + row) * STEP
+        };
+        let mut land = Land::default();
+        land.heights = Some(Heights { points: (0..Land::POINTS).map(point).collect(), base: 0.0 });
+        land.colors = Some((0..Land::POINTS).map(|point| [0, 51, (point / Land::WIDTH) as u8]).collect());
+        land
+    }
+
+    fn site(land: &Land) -> Site<'_> {
+        Site { cell: [-1, 2], land, height: 0.0, water: f32::MIN, hidden_quarters: 0 }
+    }
+
+    #[test]
+    fn a_slope_is_even() {
+        let land = slope();
+        let corner = Vec2::new(-4096.0, 8192.0);
+        // Both halves of both kinds of squares, in different quarters, and the far corner.
+        for place in [[30.0, 10.0], [10.0, 30.0], [138.0, 10.0], [250.0, 120.0], [2100.0, 3000.0], [4096.0, 4096.0]] {
+            let spot = spot(&site(&land), corner + Vec2::from(place)).expect("inside of the cell");
+            assert_eq!(spot.height, 2.0 * place[0] + place[1], "{place:?}");
+            assert!(spot.normal.abs_diff_eq(Vec3::new(-2.0, -1.0, 1.0) / 6.0_f32.sqrt(), 1e-6), "{place:?}: {spot:?}");
+        }
+    }
+
+    #[test]
+    fn colors_are_those_of_the_nearest_point() {
+        let land = slope();
+        let row = |north: f32| spot(&site(&land), Vec2::new(-4000.0, 8192.0 + north)).map(|spot| spot.color * 255.0);
+        for (north, expected) in [(0.0, 0.0), (60.0, 0.0), (70.0, 1.0), (2100.0, 16.0), (4096.0, 32.0)] {
+            assert!(row(north).is_some_and(|color| color.abs_diff_eq(Vec3::new(0.0, 51.0, expected), 1e-4)), "{north}");
+        }
+    }
+
+    #[test]
+    fn there_is_nothing_outside_of_the_cell() {
+        let land = Land::default();
+        for place in [[-4097.0, 8200.0], [1.0, 8200.0], [-10.0, 8191.0], [-10.0, 12289.0]] {
+            assert_eq!(spot(&site(&land), Vec2::from(place)), None);
+        }
     }
 }

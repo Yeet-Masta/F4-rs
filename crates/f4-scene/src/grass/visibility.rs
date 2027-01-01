@@ -51,3 +51,28 @@ impl Visibility {
         is_near(from) && !is_near(to)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grass_fades_before_land_ends() {
+        let usual = Visibility::default();
+        assert!(usual.shows_grass());
+        assert_eq!(usual.fade(), 3500.0..4500.0);
+        assert_eq!(Visibility { loaded_cells: 1, ..usual }.fade(), 3500.0..4096.0);
+        assert_eq!(Visibility { loaded_cells: 1, fade_start: 7000.0, ..usual }.fade(), 4096.0..4096.0);
+        assert!(!Visibility { fade_start: 1000.0, ..usual }.shows_grass());
+    }
+
+    #[test]
+    fn cells_behind_the_player_lose_their_grass() {
+        let usual = Visibility::default();
+        let loses = |cell| usual.is_left_behind(cell, [0, 0], [1, 0]);
+        assert!(loses([-2, 0]) && loses([-2, 2]));
+        assert!(!loses([-1, 0]) && !loses([3, 0]));
+        // It had none to lose.
+        assert!(!loses([-3, 0]) && !loses([-2, 3]));
+    }
+}

@@ -190,3 +190,74 @@ where
     growths.retain(|growth| !growth.patches.is_empty());
     growths
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{cell::LandCell, form::FormId};
+
+    use super::*;
+
+    fn grass(id: u32, density: u8) -> Form<Grass> {
+        let data = Grass { density, slopes: [0, 90], water: 8, position_range: 100.0, ..Grass::default() };
+        Form { id: FormId(id), data, ..Form::default() }
+    }
+
+    /// Lets these sorts grow on all of a cell whose north-east quarter is hidden.
+    fn on_flat_land<'a>(sorts: &'a [Form<Grass>], planting: &Planting) -> Vec<Growth<'a>> {
+        let mut land = Land::default();
+        land.quarters.iter_mut().for_each(|quarter| quarter.texture = FormId(1).link());
+        let site = Site { cell: [-13, 1], land: &land, height: 64.0, water: f32::MIN, hidden_quarters: 0b1000 };
+        grow(&site, planting, |_| sorts, &mut Random::new(1))
+    }
+
+    #[test]
+    fn places_count_from_the_same_point_for_many_cells() {
+        let origins = [[11, -11], [12, -12], [-13, 25]].map(origin);
+        assert_eq!(origins, [[0.0, 0.0], [49152.0, -49152.0], [-49152.0, 98304.0]].map(Vec2::from));
+    }
+
+    #[test]
+    fn dense_grass_grows_everywhere() {
+        let sorts = [grass(5, 100), grass(6, 0)];
+        let growths = on_flat_land(&sorts, &Planting::default());
+        let [growth] = &growths[..] else { panic!("{} sorts", growths.len()) };
+        assert_eq!((growth.grass.id, growth.patches.len()), (FormId(5), 3));
+        for patch in &growth.patches {
+            // 8 by 8 beds with 2 by 2 plants.
+            assert_eq!(patch.plants.len(), 256);
+            assert!(patch.plants.iter().all(|plant| plant.place[2] == f16::from_f32(64.0)));
+            assert_eq!((patch.middle.z, patch.half_size.z), (64.0, 30.0));
+        }
+        // The south-east quarter begins at the middle of the cell, which is at 12 * 4096 west of the middle of the world.
+        let places = growth.patches[1].plants.iter().map(|plant| plant.place[0].to_f32());
+        assert!(places.into_iter().all(|east| (-2048.0..=0.0).contains(&east)));
+    }
+
+    #[test]
+    fn settings_limit_grass() {
+        let sorts = [1, 2, 3, 4].map(|id| grass(id, 100));
+        let usual = Planting::default();
+        let count = |planting: Planting| on_flat_land(&sorts, &planting).len();
+        assert_eq!(count(usual), 3);
+        assert_eq!(count(Planting { sorts_after_first: -1, ..usual }), 0);
+        assert_eq!(count(Planting { is_on: false, ..usual }), 0);
+        assert_eq!(count(Planting { least_distance: 300, ..usual }), 0);
+    }
+
+    #[test]
+    fn cells_know_their_water() {
+        let land = Land::default();
+        let mut world = World::default();
+        (world.land_height, world.water_height) = (-3.0, 7.0);
+        let water = |flags, water_height| {
+            let mut cell = Cell::default();
+            (cell.flags, cell.water_height) = (flags, water_height);
+            cell.kind = Some(CellKind::Land(LandCell::default()));
+            Site::new(&cell, &land, &world).map(|site| (site.height, site.water))
+        };
+        assert_eq!(water(Cell::HAS_WATER, 5.0), Some((-3.0, 5.0)));
+        assert_eq!(water(Cell::HAS_WATER, f32::MAX), Some((-3.0, 7.0)));
+        assert_eq!(water(0, 5.0), Some((-3.0, f32::MIN)));
+        assert!(Site::new(&Cell::default(), &land, &world).is_none());
+    }
+}

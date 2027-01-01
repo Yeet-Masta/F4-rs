@@ -119,13 +119,13 @@ impl Bed {
         covers
     }
 
-    /// The plants of a sort. Nothing says that they belong together, so they are as many as `random` leaves.
+    /// The plants of a sort. `random` decides which places stay empty.
     pub fn plants(self, site: &Site<'_>, planting: &Planting, cover: &Cover<'_>, random: &mut Random) -> Vec<Plant> {
         let grass = &cover.grass.data;
-        let rows = rows(planting, grass);
         if cover.density == [0.0; Self::POINTS] {
             return Vec::new();
         }
+        let rows = rows(planting, grass);
         let share = 1.0 / rows as f32;
         let half_step = share * Self::SIZE * 0.5;
         let (corner, origin) = (self.corner(site.cell), origin(site.cell));
@@ -213,7 +213,7 @@ fn is_at_right_height(grass: &Grass, height: f32, water: f32) -> bool {
     let distance = f32::from(grass.water_distance);
     let (low, high) = (water - distance, distance + water);
     match grass.water {
-        // The original also lets it grow below the water, down to that distance.
+        // This lets it grow below the water too, down to that distance.
         0 => height >= low,
         1 => (water..=high).contains(&height),
         2 => height <= low,
@@ -269,5 +269,42 @@ fn beside(vector: Vec3) -> Vec3 {
         Vec3::new(-z, 0.0, x)
     } else {
         Vec3::new(-y, x, 0.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn beds_cover_a_quarter() {
+        let corners: Vec<_> = Bed::all(3).map(|bed| bed.corner([1, -1])).collect();
+        assert_eq!(corners.len(), 64);
+        assert_eq!(corners[..2], [[6144.0, -2048.0], [6144.0, -1792.0]].map(Vec2::from));
+        assert_eq!(corners[63], Vec2::new(7936.0, -256.0));
+        let first = Bed { quarter: 0, middle: 18 };
+        assert_eq!(first.points(), [0, 1, 2, 17, 18, 19, 34, 35, 36]);
+    }
+
+    #[test]
+    fn rows_are_not_closer_than_allowed() {
+        let rows = |position_range, least_distance| {
+            let grass = Grass { position_range, ..Grass::default() };
+            rows(&Planting { least_distance, ..Planting::default() }, &grass)
+        };
+        assert_eq!([rows(100.0, 20), rows(64.0, 20), rows(1.0, 20), rows(300.0, 20)], [2, 4, 12, 0]);
+        assert_eq!([rows(0.0, 20), rows(f32::NAN, 20), rows(64.0, 0), rows(64.0, -5)], [0; 4]);
+    }
+
+    #[test]
+    fn water_keeps_grass_away() {
+        // The water is at 100, and the distance is 10.
+        let heights = [89.0, 90.0, 95.0, 100.0, 105.0, 110.0, 111.0];
+        let expected = ["-xxxxxx", "---xxx-", "xx-----", "-xxx---", "xx---xx", "-xxxxx-", "xxxxxxx"];
+        for (water, expected) in (0..).zip(expected) {
+            let grass = Grass { water_distance: 10, water, ..Grass::default() };
+            let grows = heights.map(|height| if is_at_right_height(&grass, height, 100.0) { 'x' } else { '-' });
+            assert_eq!(grows.iter().collect::<String>(), expected, "{water}");
+        }
     }
 }
