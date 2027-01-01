@@ -283,6 +283,9 @@ const PLAYER_REFERENCE: usize = 0x1_459d_6fd0;
 const RESTING: usize = 0x828;
 const END_OF_MAP: usize = 0x10;
 
+/// Where references count how often they are used. Those of the tests are never given up.
+const USES: usize = 0x28;
+
 /// Only one test at a time has a stage.
 static STAGE: Mutex<()> = Mutex::new(());
 
@@ -297,8 +300,8 @@ pub fn with_stage(action: impl FnOnce(&mut Stage)) {
     replace_questions(&mut game);
     let references = [*b"ACHR", *b"REFR", *b"ACHR"].map(|tag| {
         let form = game.create_form(Tag(tag)).unwrap();
-        // SAFETY: references count there how often they are used, and this one is never given up.
-        unsafe { put(&form, 0x28, 0x100_u32) };
+        // SAFETY: references have this.
+        unsafe { put(&form, USES, 0x100_u32) };
         form
     });
     let player = GameForm { address: vec![0_u64; SIZE_OF_PLAYER / 8].leak().as_ptr().expose_provenance() };
@@ -306,6 +309,7 @@ pub fn with_stage(action: impl FnOnce(&mut Stage)) {
     unsafe {
         let end = GameForm { address: OTHER_MAP }.get::<usize>(END_OF_MAP);
         put(&player, RESTING + END_OF_MAP, end);
+        put(&player, USES, 0x100_u32);
         *game.global::<usize>(PLAYER) = player.address;
     }
     let mut stage = Stage { game, game_forms: GameForms::default(), references, player };
@@ -358,8 +362,8 @@ fn replace_questions(game: &mut Game) {
             handle => known.talkers[handle as usize - 1],
         });
         if *out != 0 {
-            // SAFETY: references count there how often they are used.
-            unsafe { *((*out + 0x28) as *mut u32) += 1 };
+            // SAFETY: references have this.
+            unsafe { *((*out + USES) as *mut u32) += 1 };
         }
         *out != 0
     }

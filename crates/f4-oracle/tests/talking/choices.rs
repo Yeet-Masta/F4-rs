@@ -3,10 +3,12 @@
 use std::collections::BTreeMap;
 
 use f4_core::random::Random;
-use f4_forms::{Link, dialogue::Topic};
-use f4_gameplay::dialogue::{Chooser, Date, Memory, Topics};
+use f4_formats::plugin::Tag;
+use f4_forms::{FormId, Link, dialogue::Topic, keyword::Keyword, quest::Quest};
+use f4_gameplay::dialogue::{Chooser, Date, Labels, Memory, Occasion, Quests, Topics};
+use f4_oracle::records::GameForm;
 
-use crate::stage::{World, chance, is_running, later, link_of, plugins, put, value_of, with_stage};
+use crate::stage::{Stage, World, chance, is_running, later, link_of, plugins, put, value_of, with_stage};
 
 /// Quests have their flags there, and the one for running.
 const QUEST_FLAGS: usize = 0xf4;
@@ -85,4 +87,165 @@ fn the_same_answers_are_given() {
         println!("{given} answers, {groups} of them in groups, {by_dice} times with dice");
         assert!(given > 100_000 && groups > 10_000 && by_dice > 10_000);
     });
+}
+
+/// Where the game's object for running quests has its lists: all of these, those with hellos and those with greetings.
+const LISTS: [usize; 3] = [0x58, 0xa0, 0xb8];
+
+/// An occasion as the game has it: two numbers, and the label.
+#[derive(Clone, Copy, Debug)]
+struct GameOccasion {
+    kind: u32,
+    number: u32,
+    label: usize,
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_answers_are_found_on_occasions() {
+    const ROUNDS: u32 = 700;
+    /// The default objects with the labels for hellos and idle moments.
+    const SPECIAL_LABELS: [usize; 2] = [0x1_459d_b010, 0x1_459d_b048];
+    /// Where an actor has what it does, and where that has the only quest that it talks about.
+    const PROCESS: usize = 0x418;
+    const ONLY_QUEST: usize = 0x610;
+    const WITH_DIALOGUE: u16 = 0x8000;
+    type WithForm = unsafe extern "win64" fn(usize, usize);
+    type Search = unsafe extern "win64" fn(usize, u32, u32, usize, usize, usize, usize, usize) -> usize;
+
+    let plugins = plugins();
+    let forms = &plugins.forms;
+    let topics = Topics::new(forms);
+    with_stage(|stage| {
+        let mut world = World::new();
+        let quests: BTreeMap<_, _> =
+            forms.quests.iter().map(|quest| (quest.id, stage.load_quest(&plugins, &mut world, quest))).collect();
+        // Which quests have something for each occasion.
+        let mut occasions: BTreeMap<(Tag, Option<Link<Keyword>>), Vec<Link<Quest>>> = BTreeMap::new();
+        for topic in forms.topics.iter().filter(|topic| topic.data.occasion != Tag(*b"SCEN")) {
+            stage.load_topic(&plugins, &mut world, topic);
+            stage.know_forms_of(&topic.data.answers);
+            let quests = occasions.entry((topic.data.occasion, topic.data.occasion_label)).or_default();
+            quests.extend(topic.data.quest.filter(|quest| !quests.contains(quest)));
+        }
+        let all_quests: Vec<_> = forms.quests.iter().map(|quest| Link::<Quest>::new(quest.id)).collect();
+        let special = [1, 2].map(|id| Link::<Keyword>::new(FormId(id)));
+        for (place, label) in SPECIAL_LABELS.into_iter().zip(special) {
+            let address = stage.game_forms.address(&stage.game, Some(label));
+            // SAFETY: the game has pointers there.
+            unsafe { *stage.game.global::<usize>(place) = address };
+        }
+        let labels = Labels { hello: Some(special[0]), idle: Some(special[1]) };
+        let process = GameForm { address: vec![0_usize; 0x100].leak().as_ptr().expose_provenance() };
+        // SAFETY: the place and type are those of `Actor`.
+        unsafe { put(&stage.references[0], PROCESS, process.address) };
+
+        let mut found = BTreeMap::new();
+        let mut memory = Memory::default();
+        let mut now = Date { year: 2287, month: 9, day: 23, hour: 7.5 };
+        for (place, (&(letters, label), with_topics)) in occasions.iter().enumerate() {
+            let mut occasion = label.map_or(Occasion::Known(letters), |label| labels.occasion(label));
+            for round in 0..ROUNDS {
+                let seed = place as u32 * ROUNDS + round;
+                let mut dice = Random::new(seed);
+                let mut in_game = game_occasion(stage, letters, label);
+                // A label can stand for an occasion that the game knows.
+                if letters == Tag(*b"HELO") || letters == Tag(*b"IDLE") {
+                    let special = special[usize::from(letters == Tag(*b"IDLE"))];
+                    if chance(seed, 3) % 2 == 0 {
+                        occasion = labels.occasion(special);
+                        in_game.label = stage.game_forms.address(&stage.game, Some(special));
+                    }
+                }
+                let speaker = [Some(0), Some(0), Some(1), None][chance(seed, 4) as usize % 4];
+                world.begin(seed);
+                stage.set_talkers(&mut world, speaker);
+                stage.set_date(now);
+
+                // A few quests with something to say, and some others.
+                let mut running: Vec<Link<Quest>> = Vec::new();
+                for number in 0..5 {
+                    let from = if number < 4 { with_topics } else { &all_quests };
+                    let quest = from[chance(seed, 10 + number) as usize % from.len()];
+                    if !running.contains(&quest) {
+                        running.push(quest);
+                    }
+                }
+                let teller = GameForm { address: vec![0_usize; 0x40].leak().as_ptr().expose_provenance() };
+                for quest in &running {
+                    let form = &quests[&quest.id];
+                    let is_running = if is_running(seed, quest.id) { IS_RUNNING } else { 0 };
+                    // SAFETY: the places and types are those of the original. The signatures are those of
+                    // `BSTArray::AddUnique` for quests, and `BGSStoryTeller::AddQuestToTopicArrays`.
+                    unsafe {
+                        let flags = form.get::<u16>(QUEST_FLAGS) & !IS_RUNNING;
+                        put(form, QUEST_FLAGS, flags | is_running);
+                        let add = stage.game.function::<unsafe extern "win64" fn(usize, &usize)>(0x1_407f_ba40);
+                        add(teller.address + LISTS[0], &form.address);
+                        stage.game.function::<WithForm>(0x1_407f_ad00)(teller.address, form.address);
+                        assert!(flags & WITH_DIALOGUE != 0 || !with_topics.contains(quest) || label.is_some());
+                    }
+                }
+                let only = (speaker == Some(0) && chance(seed, 5) % 4 == 0).then(|| running[0]);
+                // SAFETY: the place and type are those of `AIProcess`.
+                unsafe { put(&process, ONLY_QUEST, only.map_or(0, |quest| quests[&quest.id].address)) };
+
+                stage.seed(seed);
+                let talk = world.talk;
+                let mut chooser =
+                    Chooser { forms, topics: &topics, memory: &mut memory, dice: &mut dice, circumstances: &mut world };
+                let asked = only.map_or(Quests::Running(&running), Quests::Only);
+                let ours = chooser.answer_on(occasion, asked, talk);
+                let [speaker, listener] = stage.talkers();
+                let GameOccasion { kind, number, label } = in_game;
+                // SAFETY: the signature is that of `BGSStoryTeller::GetRunningQuestTopicInfo`.
+                let theirs = unsafe {
+                    let search = stage.game.function::<Search>(0x1_407f_a8e0);
+                    search(teller.address, kind, number, speaker, listener, 0, 0, label)
+                };
+                assert_eq!(ours, link_of(theirs), "{occasion:?}, round {round}, {running:?}");
+                world.check_asked();
+                stage.check_dice(&mut dice);
+                let Some(ours) = ours else { continue };
+                *found.entry(letters).or_insert(0) += 1;
+                if letters == Tag(*b"RUMO") && round % 3 == 0 {
+                    memory.add_rumor(ours);
+                    // SAFETY: the signature is that of `PlayerCharacter::AddRumorInfo`.
+                    unsafe { stage.game.function::<WithForm>(0x1_40eb_89a0)(stage.player.address, theirs) };
+                }
+                if chance(seed, 1) % 4 != 0 {
+                    memory.finish(forms, ours, now);
+                    // SAFETY: the signature is that of `TESTopicInfo::SetAllSaidTrackingData`.
+                    unsafe { stage.game.function::<unsafe extern "win64" fn(usize)>(0x1_4062_3580)(theirs) };
+                }
+                now = later(now, [0.01, 0.5, 3.0, 9.0, 30.0][chance(seed, 2) as usize % 5]);
+                stage.set_date(now);
+                memory.wake(forms, now, |global| value_of(forms, global));
+                // SAFETY: the signature is that of `PlayerCharacter::UpdateTopicInfoSayOnce`.
+                unsafe {
+                    stage.game.function::<unsafe extern "win64" fn(usize)>(0x1_40eb_82a0)(stage.player.address);
+                }
+            }
+        }
+        for place in SPECIAL_LABELS {
+            // SAFETY: as above. Other tests have no such labels.
+            unsafe { *stage.game.global::<usize>(place) = 0 };
+        }
+        println!("{} occasions, {} answers: {found:?}", occasions.len(), found.values().sum::<u32>());
+        assert!(found.len() > 50);
+    });
+}
+
+/// Looks up an occasion in the game's own table.
+fn game_occasion(stage: &mut Stage, letters: Tag, label: Option<Link<Keyword>>) -> GameOccasion {
+    /// Each entry has 40 bytes: its kind, its letters, and something else.
+    const TABLE: usize = 0x1_4371_6438;
+    const COUNT: usize = 125;
+
+    let entry = |place: usize| GameForm { address: TABLE + 40 * place };
+    // SAFETY: the place and types are those of `TopicSubtypeData`.
+    let number = (0..COUNT).find(|&place| unsafe { entry(place).get::<[u8; 4]>(4) } == letters.0).unwrap();
+    // SAFETY: as above.
+    let kind = unsafe { entry(number).get(0) };
+    GameOccasion { kind, number: number as u32, label: stage.game_forms.address(&stage.game, label) }
 }
