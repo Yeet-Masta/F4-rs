@@ -38,13 +38,16 @@ impl SavedPlugins {
     /// The number that a form of the save has today, or nothing if its plugin is gone.
     ///
     /// Forms that the game made keep their numbers.
+    ///
+    /// If a small plugin became an ordinary one, the original leaves its old place among the small ones in the number
+    /// and finds no form, unless it was the first of them. Here the form is found.
     pub fn convert(&self, saved: FormId) -> Option<FormId> {
-        let slot = match saved.0 >> 24 {
+        let (slot, number) = match saved.0 >> 24 {
             CREATED => return Some(saved),
-            SMALL => self.small_plugins.get((saved.0 >> 12 & 0xfff) as usize),
-            plugin => self.plugins.get(plugin as usize),
+            SMALL => (self.small_plugins.get((saved.0 >> 12 & 0xfff) as usize), saved.0 & 0xfff),
+            plugin => (self.plugins.get(plugin as usize), saved.0 & 0xff_ffff),
         };
-        Some((*slot?)?.form_id(saved.0))
+        Some((*slot?)?.form_id(number))
     }
 
     /// Converts the list of forms of a save, or its list of worlds.
@@ -96,6 +99,14 @@ mod tests {
         assert_eq!(convert(0xfe00_1fff), Some(0xfe00_1fff));
         assert_eq!(convert(0xfe00_2800), None, "a small plugin that the save does not have");
         assert_eq!(convert(0xff00_0801), Some(0xff00_0801));
+    }
+
+    #[test]
+    fn forms_are_found_if_their_plugin_became_small_or_ordinary() {
+        let today = load_order(&["Fallout4.esm", "Ordinary.esm", "New.esl", "Small.esl"]);
+        let saved = SavedPlugins::new(&[b"Fallout4.esm", b"Small.esl"], &[b"A.esl", b"B.esl", b"Ordinary.esm"], &today);
+        assert_eq!(saved.convert(FormId(0xfe00_2801)), Some(FormId(0x0100_0801)));
+        assert_eq!(saved.convert(FormId(0x0100_0801)), Some(FormId(0xfe00_1801)));
     }
 
     #[test]

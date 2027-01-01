@@ -274,6 +274,8 @@ fn forms_move_with_their_plugins_as_in_the_game() {
     /// What a save could have: plugins that are where they were, moved, gone, small now, and ordinary now.
     const PLUGINS: [&[u8]; 6] = [b"Fallout4.esm", b"A.esm", b"Gone.esm", b"b.ESM", b"IsSmall.esl", b"A.esm"];
     const SMALL_PLUGINS: [&[u8]; 4] = [b"Gone.esl", b"New.esl", b"WasSmall.esm", b"IsSmall.esl"];
+    /// The highest digits of the forms of the plugin that is ordinary now.
+    const WAS_SMALL: u32 = 0xfe002;
 
     let found = TODAY.iter().map(|&name| Found {
         name: name.to_owned(),
@@ -297,7 +299,7 @@ fn forms_move_with_their_plugins_as_in_the_game() {
         loader.save.set(offset, list.leak().as_ptr());
     }
 
-    let (mut found, mut gone) = (0, 0);
+    let (mut found, mut gone, mut repaired) = (0, 0, 0);
     let high = (0..8).map(|plugin| plugin << 24).chain((0..6).map(|plugin| 0xfe00_0000 | plugin << 12));
     for form in high.flat_map(|high| [0, 1, 0x14, 0x7ff, 0x800, 0xfff].map(|low| high | low)).chain([
         0x01ab_cdef,
@@ -310,10 +312,18 @@ fn forms_move_with_their_plugins_as_in_the_game() {
             convert(&raw const *loader.save, form)
         };
         let ours = saved.convert(FormId(form)).unwrap_or_default();
+        if form >> 12 == WAS_SMALL {
+            // The original keeps the place that the plugin had among the small ones, and so misses the form.
+            assert_eq!(theirs, ours.0 | (WAS_SMALL & 0xfff) << 12, "{form:#010x}");
+            assert_eq!(ours.0 & 0xff_ffff, form & 0xfff);
+            repaired += 1;
+            continue;
+        }
         assert_eq!(ours, FormId(theirs), "{form:#010x}");
         *if theirs == 0 { &mut gone } else { &mut found } += 1;
     }
     assert!(found > 20 && gone > 20, "{found} forms are there and {gone} are gone");
+    assert_eq!(repaired, 6);
 }
 
 #[test]
