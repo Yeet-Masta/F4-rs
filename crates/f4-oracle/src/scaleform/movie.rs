@@ -134,6 +134,7 @@ impl<'a> Movie<'a> {
         {
             let mut stage = stage();
             stage.messages.clear();
+            stage.pictures.clear();
             stage.requests.clear();
         }
         // SAFETY: the numbers that the executable has for this, and the game only calculates with them.
@@ -158,6 +159,7 @@ impl<'a> Movie<'a> {
     pub(super) fn open_menu(scaleform: &'a mut Scaleform, menu: &Menu, opening: &Opening) -> Result<Self, NotOpened> {
         let names = scaleform.functions(menu);
         let mut movie = Self::create(scaleform, menu.movie)?;
+        stage().pictures.clone_from(&opening.pictures);
         for answers in &opening.answers {
             movie.answer(answers);
         }
@@ -221,8 +223,11 @@ impl<'a> Movie<'a> {
         for child in root.children() {
             tell(&child);
         }
-        let event = ["F4SE::Initialized".into(), true.into(), false.into()];
-        root.call_with("dispatchEvent", &[self.player.new_object(Some("flash.events.Event"), &event)]);
+        let event = Data::New {
+            class: "flash.events.Event".to_owned(),
+            arguments: vec!["F4SE::Initialized".into(), true.into(), false.into()],
+        };
+        root.call("dispatchEvent", &[event]);
         self.check_answers();
     }
 

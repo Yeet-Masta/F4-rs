@@ -23,12 +23,14 @@
 mod functions;
 mod menus;
 mod movie;
+mod pictures;
+pub mod scripts;
 mod text_file;
 mod value;
 
 use std::{
     cell::Cell,
-    ffi::{c_char, c_void},
+    ffi::{c_char, c_int, c_void},
     fs, mem,
     path::{Path, PathBuf},
     ptr,
@@ -45,7 +47,7 @@ use crate::{
     data,
     game::{Game, text},
     imports,
-    player::{Message, Opening, Script, Seen},
+    player::{Message, Opening, Picture, Script, Seen},
 };
 
 /// Where movies and the files that they load are looked for.
@@ -73,16 +75,20 @@ pub struct Scaleform<'a> {
 /// What the functions have that Scaleform calls on its own. It gives them nothing to find it by.
 struct Stage {
     files: Option<Arc<Files>>,
+    /// The pictures of the game that the movie can load.
+    pictures: Vec<Picture>,
     requests: Vec<Request>,
     messages: Vec<Message>,
 }
 
 fn stage() -> MutexGuard<'static, Stage> {
-    static STAGE: Mutex<Stage> = Mutex::new(Stage { files: None, requests: Vec::new(), messages: Vec::new() });
+    static STAGE: Mutex<Stage> = Mutex::new(Stage::EMPTY);
     STAGE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Stage {
+    const EMPTY: Self = Self { files: None, pictures: Vec::new(), requests: Vec::new(), messages: Vec::new() };
+
     /// Reads a file, and writes down that it was asked for.
     fn find(&mut self, path: &str) -> Option<Vec<u8>> {
         let contents = self.files.as_ref()?.read(path);
@@ -163,9 +169,10 @@ impl<T: Copy> Drop for Lent<T> {
     }
 }
 
-/// Lets Scaleform read files from `files` for as long as this exists.
+/// Lets Scaleform read files from `files`, and load pictures, for as long as this exists.
 struct OpenFiles {
     _opener: Lent<OpenFile>,
+    _pictures: Lent<pictures::Load>,
 }
 
 impl OpenFiles {
@@ -173,10 +180,18 @@ impl OpenFiles {
         /// Where the table of `BSScaleformFileOpener` has `OpenFileEx`. Only one function at a time can be replaced with
         /// [`Game::with_replaced`], and Scaleform's start needs that for another.
         const OPENER: usize = 0x1_42eb_9728;
+        /// Where the table of `ImageCreator` has `LoadProtocolImage`. The game puts its own loader in place of it when
+        /// the renderer starts, which does not happen here.
+        const PICTURES: usize = 0x1_42ee_9168;
 
-        *stage() = Stage { files: Some(files), requests: Vec::new(), messages: Vec::new() };
-        // SAFETY: the signature of `OpenFileEx`.
-        Self { _opener: unsafe { Lent::new(game.global::<OpenFile>(OPENER), open_file) } }
+        *stage() = Stage { files: Some(files), ..Stage::EMPTY };
+        // SAFETY: the signatures of both functions.
+        unsafe {
+            Self {
+                _opener: Lent::new(game.global(OPENER), open_file as OpenFile),
+                _pictures: Lent::new(game.global(PICTURES), pictures::load as pictures::Load),
+            }
+        }
     }
 }
 
@@ -205,9 +220,13 @@ impl Game {
 fn start(game: &mut Game) -> &'static Started {
     const START: usize = 0x1_40d4_d7f0;
     const OPEN_TEXT_FILE: usize = 0x1_41b7_ec90;
+    const PRINT_TEXT: usize = 0x1_42c1_7c98;
     static STARTED: OnceLock<Started> = OnceLock::new();
 
     STARTED.get_or_init(|| {
+        // SAFETY: the slot is that of `_vsnprintf_s`, which has this signature, among the functions that the executable
+        // takes from others.
+        unsafe { game.global::<PrintText>(PRINT_TEXT).write(print_text) };
         let functions = MENUS.iter().map(|menu| function_names(game, menu)).collect();
         // SAFETY: the signature of `BSResource::TGetOrCreateStream`.
         unsafe {
@@ -223,6 +242,32 @@ fn start(game: &mut Game) -> &'static Started {
         }
         Started { functions }
     })
+}
+
+/// `_vsnprintf_s`
+type PrintText = unsafe extern "win64" fn(*mut c_char, usize, most: usize, *const c_char, imports::Arguments) -> c_int;
+
+/// The function that Scaleform writes numbers into text with: as much of it as fits, and not more than `most` letters.
+///
+/// # Safety
+///
+/// Only for the game, which gives a place with so much room, a format, and what the format needs.
+unsafe extern "win64" fn print_text(
+    to: *mut c_char,
+    room: usize,
+    most: usize,
+    format: *const c_char,
+    arguments: imports::Arguments,
+) -> c_int {
+    // SAFETY: the caller vouches for them.
+    let text = unsafe { imports::formatted(format, arguments) };
+    let length = text.len().min(room - 1).min(most);
+    // SAFETY: there is room for so much, and for the zero byte after it.
+    unsafe {
+        to.cast::<u8>().copy_from_nonoverlapping(text.as_ptr(), length);
+        to.add(length).write(0);
+    }
+    if length < text.len() { -1 } else { length as c_int }
 }
 
 /// The names of the functions that a menu of the game offers to its movie.

@@ -156,7 +156,7 @@ impl<'a> Player<'a> {
     }
 
     /// An object of a class, or of `Object` if none is named.
-    pub fn new_object(self, class: Option<&str>, arguments: &[Data]) -> Value<'a> {
+    fn new_object(self, class: Option<&str>, arguments: &[Data]) -> Value<'a> {
         type Make = unsafe extern "win64" fn(*mut c_void, *mut Raw, *const c_char, *const Raw, u32);
 
         let class = class.map(zero_terminated);
@@ -230,6 +230,7 @@ impl<'a> Player<'a> {
                 object
             }
             Data::GameFunction(name) => self.game_function(name),
+            Data::New { class, arguments } => self.new_object(Some(class), arguments),
             Data::Shown(_) | Data::Function | Data::TooDeep => panic!("{data:?} cannot be given to a movie"),
         }
     }

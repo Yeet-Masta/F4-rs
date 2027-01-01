@@ -33,6 +33,13 @@ pub enum Data {
     /// A function of the game to give to a movie, which then can call it by this name. Reading it back gives
     /// [`Self::Function`].
     GameFunction(String),
+    /// A new object of a class of the movie, to give to it. Reading it back gives [`Self::Object`].
+    New {
+        /// The name of the class, with its package if it has one.
+        class: String,
+        /// What the class needs to make one.
+        arguments: Vec<Data>,
+    },
     /// An object so deep within others that it was not looked at. Objects can contain each other.
     TooDeep,
 }
@@ -248,6 +255,17 @@ pub struct Opening {
     pub extender: Option<Data>,
     /// What the game answers.
     pub answers: Vec<Answers>,
+    /// Pictures of the game that the movie can load as `img://` and their name.
+    pub pictures: Vec<Picture>,
+}
+
+/// A picture that the game has and lends to a movie, such as a map. Players here draw nothing, so that it is blank.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Picture {
+    /// The name that the movie asks for.
+    pub name: String,
+    /// Width and height in pixels.
+    pub size: [u32; 2],
 }
 
 /// A conversation with a menu.
