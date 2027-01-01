@@ -4,6 +4,7 @@ use std::f32::consts::TAU;
 
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
+use f4_formats::visibility::VisibilityMap;
 use f4_forms::{
     Forms,
     cell::{Cell, CellKind},
@@ -17,6 +18,7 @@ use f4_forms::{
     world::{FromParent, World},
 };
 use f4_render::{
+    View,
     frame::Fog,
     light::{Ambient, Sun},
 };
@@ -25,6 +27,7 @@ use f4_scene::{
     land::{self, Ground},
     light,
     sky::Sky,
+    visibility::{self, RoomMap, Sight},
     water::{self, Outside},
 };
 use glam::{Vec2, Vec3};
@@ -39,6 +42,8 @@ pub struct Scene<'a> {
     pub waters: Vec<(Transform, &'a Water)>,
     /// Where visitors stand, and their angles.
     pub start: Option<(Vec3, Vec3)>,
+    /// What walls hide in a room, if the editor found that out and nothing has changed since.
+    pub map: Option<RoomMap>,
     light: Light<'a>,
 }
 
@@ -87,6 +92,7 @@ impl<'a> Scene<'a> {
         let image_space = image::space(&cell.data, &game.forms).context("the game has no usual look for pictures")?;
         let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
         let things = cell::things(game.plugins(), cell.id)?;
+        let map = room_map(game, cell, &things)?;
         let start = cell::start(&things);
         let light = Light::Room(Box::new(Moment {
             sun,
@@ -97,7 +103,7 @@ impl<'a> Scene<'a> {
             sky: None,
             outside: None,
         }));
-        Ok(Self { things, lands: Vec::new(), waters: Vec::new(), start, light })
+        Ok(Self { things, lands: Vec::new(), waters: Vec::new(), start, map, light })
     }
 
     /// A cell outside with the ones around it, in the likeliest weather.
@@ -148,7 +154,12 @@ impl<'a> Scene<'a> {
             weather: &weather.data,
             water: usual,
         };
-        Ok(Self { things, lands, waters, start, light })
+        Ok(Self { things, lands, waters, start, map: None, light })
+    }
+
+    /// What walls hide from a camera, if it is known.
+    pub fn sight(&self, view: &View) -> Option<Sight<'_>> {
+        self.map.as_ref()?.seen_from(view)
     }
 
     /// The light at an hour of the day.
@@ -172,6 +183,14 @@ impl<'a> Scene<'a> {
             outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual: water }),
         })
     }
+}
+
+/// The map of what walls hide in a room, if there is one that fits it.
+fn room_map(game: &Game, cell: &Form<Cell>, things: &[Form<PlacedObject>]) -> Result<Option<RoomMap>> {
+    let file = visibility::file(game.plugins(), cell)?.filter(|file| game.files.exists(file));
+    let Some(file) = file else { return Ok(None) };
+    let map = VisibilityMap::read(&game.files.read(&file)?).with_context(|| format!("cannot read {file}"))?;
+    Ok(RoomMap::new(map, game.plugins(), cell, things, &game.forms)?)
 }
 
 /// The wind of a weather: how far it blows in a second, and where to.

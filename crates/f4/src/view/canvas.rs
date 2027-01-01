@@ -20,13 +20,14 @@ use f4_render::{
     sky_pass::{SkyPass, glare_size},
     water_pass::{Water, WaterPass},
 };
-use f4_scene::image;
+use f4_scene::{image, visibility::Sight};
 use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, TextureView};
 
 use super::{
     card::{Card, Picture},
     clouds::{Cloud, Clouds},
     draw::{ClearLook, EffectLook, Land, SurfaceLook, Thing, Things},
+    hidden::{Hidden, LeftOut},
     library::Library,
     scene::Moment,
 };
@@ -36,6 +37,8 @@ pub struct Canvas<'a> {
     device: Device,
     queue: Queue,
     frame: FrameBuffer,
+    /// How much of the last picture walls have hidden.
+    pub left_out: LeftOut,
     geometry: GeometryPass<'a>,
     light: LightPass<'a>,
     effect: EffectPass<'a>,
@@ -50,6 +53,9 @@ pub struct Canvas<'a> {
 /// Things that are ready to be drawn.
 #[derive(Default)]
 pub struct Ready<'a> {
+    /// What walls can hide, with the things that it belongs to.
+    solid: Vec<(&'a Thing<Surface, SurfaceLook>, Object<'a>)>,
+    /// What else there is to draw.
     objects: Vec<Object<'a>>,
     casters: Vec<Caster<'a>>,
 }
@@ -66,6 +72,8 @@ fn add_effect<'a>(effect: Option<Prepared<'a>>, layers: &mut Vec<Layer<'a>>, rea
 /// A picture to draw.
 pub struct Shot<'a> {
     pub view: &'a View,
+    /// What walls hide, if it is known.
+    pub sight: Option<&'a Sight<'a>>,
     pub lights: &'a Lights,
     pub moment: &'a Moment<'a>,
     /// How long waves and clouds have moved.
@@ -94,6 +102,7 @@ impl<'a> Canvas<'a> {
             finish: FinishPass::new(device, groups, frame)?,
             targets: Targets::new(device, width, height),
             lit,
+            left_out: LeftOut::default(),
             device: device.clone(),
             queue: queue.clone(),
             frame: frame.clone(),
@@ -134,7 +143,8 @@ impl<'a> Canvas<'a> {
         let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
         let material = geometry_pass::Material { technique: *technique, look, textures, tiling, two_sided };
         let pose = thing.pose(place);
-        ready.objects.extend(library.drawn(self.geometry.prepare(&thing.mesh, &material, [pose; 2])));
+        let object = library.drawn(self.geometry.prepare(&thing.mesh, &material, [pose; 2]));
+        ready.solid.extend(object.map(|object| (thing, object)));
         let caster = self.light.shadows.prepare(&thing.mesh, &material, alpha_test, pose);
         ready.casters.extend(library.drawn(caster).flatten());
     }
@@ -145,12 +155,15 @@ impl<'a> Canvas<'a> {
         library: &mut Library<'_>,
         things: &'t Things<'_>,
         seen: (&View, &Lights),
-        ready: &mut Ready<'t>,
+        (ready, hidden): (&mut Ready<'t>, &mut Hidden<'_>),
     ) -> Vec<Layer<'t>> {
         let mut layers = Vec::new();
         for thing in &things.clear {
             let place = thing.place.seen_from(seen.0);
             if !is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
+                continue;
+            }
+            if !hidden.shows(thing, &place) {
                 continue;
             }
             let ClearLook { look, textures, environment } = &thing.look;
@@ -162,6 +175,9 @@ impl<'a> Canvas<'a> {
         for thing in &things.effects {
             let place = thing.place.seen_from(seen.0);
             if !is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
+                continue;
+            }
+            if !hidden.shows(thing, &place) {
                 continue;
             }
             let EffectLook { look, textures } = &thing.look;
@@ -200,26 +216,33 @@ impl<'a> Canvas<'a> {
         ready: &Ready<'_>,
         shot: &Shot<'_>,
     ) -> Result<(CommandEncoder, Texture)> {
-        let &Shot { view, lights, moment, seconds, passed, clouds, colors } = shot;
+        let &Shot { view, sight, lights, moment, seconds, passed, clouds, colors } = shot;
+        let mut hidden = Hidden::new(view, sight);
         self.frame.set(&self.queue, &Frame::still(view, moment.fog));
         let mut turning = Ready::default();
         for thing in things.solid.iter().filter(|thing| thing.place.turns()) {
             self.add_solid(library, thing, &thing.place.seen_from(view), &mut turning);
         }
-        let squares = clouds.seen_from(view, &self.device);
-        let mut layers = self.prepare_layers(library, things, (view, lights), &mut turning);
+        let mut squares = clouds.seen_from(view, &self.device);
+        squares.retain(|(cloud, _)| hidden.shows_cloud(cloud));
+        let mut layers = self.prepare_layers(library, things, (view, lights), (&mut turning, &mut hidden));
         self.prepare_particles(library, &squares, (view, lights), (&mut layers, &mut turning));
         let outside = (moment.outside.as_ref(), seconds);
-        let waters = things.waters.iter().filter_map(|water| {
+        let waters = things.waters.iter().filter(|water| hidden.shows_water(water.bounds(view).as_ref()));
+        let waters = waters.filter_map(|water| {
             library.drawn(water.prepare(&mut self.water, (view, lights), outside, &self.targets)).flatten()
         });
         let waters: Vec<Water<'_>> = waters.collect();
 
         let mut commands = self.device.create_command_encoder(&CommandEncoderDescriptor::default());
         let (targets, lit) = (&self.targets, &self.lit);
-        self.geometry.draw(&mut commands, targets, view, ready.objects.iter().chain(&turning.objects));
+        let solid = ready.solid.iter().chain(&turning.solid);
+        let solid = solid.filter(|(thing, _)| hidden.shows(thing, &thing.place.seen_from(view)));
+        let objects = solid.map(|(_, object)| object).chain(&ready.objects).chain(&turning.objects);
+        self.geometry.draw(&mut commands, targets, view, objects);
         let casters = ready.casters.iter().chain(&turning.casters);
-        self.light.draw(&mut commands, targets, lit, view, lights, casters)?;
+        self.light.draw(&mut commands, targets, lit, view, &hidden.lights(lights), casters)?;
+        self.left_out = hidden.left_out;
         let (clear, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);
         self.water.draw_below(&mut commands, &lit.image, targets, &waters);
         draw_layers(&mut commands, &lit.image, &targets.depth, &solid);

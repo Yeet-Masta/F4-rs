@@ -211,8 +211,10 @@ impl<'a> Walk<'a> {
         let view = self.viewpoint.camera([screen.config.width, screen.config.height]);
         let colors = self.library.color_table(moment.image_space.colors.as_deref());
         self.clouds.go_on(passed, view.position, moment.wind);
+        let sight = self.scene.sight(&view);
         let shot = Shot {
             view: &view,
+            sight: sight.as_ref(),
             lights: &self.lights,
             moment: &moment,
             seconds: self.clock.seconds,

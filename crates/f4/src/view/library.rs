@@ -14,6 +14,7 @@ use f4_formats::{
         Block, Link, Nif,
         shape::{TriShape, VertexLayout, VertexPart},
     },
+    visibility::Bounds,
 };
 use f4_platform::files::{Files, in_folder};
 use f4_render::{
@@ -23,7 +24,7 @@ use f4_render::{
     texture::{color_table, upload},
     water_pass::WaterFlags,
 };
-use f4_scene::mesh;
+use f4_scene::{mesh, visibility};
 use wgpu::{Device, Queue, TextureView};
 
 use super::clouds;
@@ -65,6 +66,8 @@ pub struct Model {
 /// Water in a mesh file, which a record says more about.
 pub struct WaterPart {
     pub mesh: Rc<Mesh>,
+    /// The box around it, if it has corners.
+    pub bounds: Option<Bounds>,
     pub place: mesh::Place,
     pub flags: WaterFlags,
 }
@@ -72,6 +75,8 @@ pub struct WaterPart {
 /// Triangles of a mesh file.
 pub struct Part {
     pub mesh: Rc<Mesh>,
+    /// The box around it, if it has corners and no bones move them.
+    pub bounds: Option<Bounds>,
     pub place: mesh::Place,
     pub bones: Vec<Transform>,
     pub look: PartLook,
@@ -138,13 +143,17 @@ impl<'a> Library<'a> {
         let model = file.map(|file| {
             let (mut parts, mut waters) = (Vec::new(), Vec::new());
             for mesh::Part { shape, place, bones } in mesh::parts(&file) {
+                let bounds = visibility::bounds(shape).filter(|_| bones.is_empty());
                 if let Some(Block::BSWaterShaderProperty(look)) = file.get(shape.geometry.shader) {
                     let flags = WaterFlags::from_bits_retain(look.water_flags);
-                    waters.push(WaterPart { mesh: Rc::new(Mesh::new(&self.device, shape)), place, flags });
+                    waters.push(WaterPart { mesh: Rc::new(Mesh::new(&self.device, shape)), bounds, place, flags });
                     continue;
                 }
                 match part_look(&file, shape) {
-                    Ok(look) => parts.push(Part { mesh: Rc::new(Mesh::new(&self.device, shape)), place, bones, look }),
+                    Ok(look) => {
+                        let mesh = Rc::new(Mesh::new(&self.device, shape));
+                        parts.push(Part { mesh, bounds, place, bones, look });
+                    }
                     Err(error) => self.note(error.to_string()),
                 }
             }

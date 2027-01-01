@@ -14,4 +14,5 @@ pub mod particles;
 pub mod sky;
 #[cfg(test)]
 mod testing;
+pub mod visibility;
 pub mod water;

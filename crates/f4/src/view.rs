@@ -4,6 +4,7 @@ mod canvas;
 mod card;
 mod clouds;
 mod draw;
+mod hidden;
 mod library;
 mod load;
 mod scene;
@@ -95,8 +96,17 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let ready = canvas.prepare(&mut library, &things);
     let colors = library.color_table(moment.image_space.colors.as_deref());
     let (seconds, passed) = (0.0, 0.0);
-    let shot =
-        Shot { view: &view, lights: &lights, moment: &moment, seconds, passed, clouds: &clouds, colors: &colors };
+    let sight = scene.sight(&view);
+    let shot = Shot {
+        view: &view,
+        sight: sight.as_ref(),
+        lights: &lights,
+        moment: &moment,
+        seconds,
+        passed,
+        clouds: &clouds,
+        colors: &colors,
+    };
     let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
     library.report(out)?;
@@ -181,7 +191,7 @@ fn add_things<'a>(
         let place = cell::place(&thing.data);
         let look = Appearance::of(&thing.data, &game.forms);
         if let Some(look) = &look {
-            painter.add(look, &place);
+            painter.add(look, thing.id, &place);
             let water = thing.data.base.and_then(|base| game.forms.activators.get(base.id)?.data.water);
             let water = water.and_then(|water| game.forms.get(water)).map(|water| &water.data);
             painter.add_water(look.path, &place, water);
