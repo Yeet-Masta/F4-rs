@@ -3,7 +3,7 @@
 use std::{cmp::Reverse, collections::HashSet, sync::Arc, time::Duration};
 
 use f4_forms::acoustics;
-use glam::{Vec3, Vec3Swizzles};
+use glam::Vec3;
 use slotmap::{SlotMap, new_key_type};
 
 use crate::{
@@ -124,8 +124,7 @@ impl Mixer {
         let velocity = if self.resting.is_zero() {
             self.listener.velocity
         } else {
-            // The original takes the way north for the way up, and the other way round.
-            ((position - self.listener.position) / self.resting.as_secs_f32()).xzy()
+            (position - self.listener.position) / self.resting.as_secs_f32()
         };
         self.listener = Listener { position, front, top, velocity };
         self.resting = Duration::ZERO;
@@ -509,6 +508,30 @@ mod tests {
         assert!((time.as_secs_f64() - 0.7).abs() < 1e-3, "{time:?}");
         after(&mut mixer, 16);
         assert_eq!(mixer.count(), 0);
+    }
+
+    /// The original takes the way north for the way up: there, one who runs north hears this as if it stood still.
+    #[test]
+    fn a_sound_is_higher_for_one_who_runs_towards_it() {
+        let output = SoundOutput {
+            flags: SoundOutput::DEPENDS_ON_DISTANCE | SoundOutput::HAS_DOPPLER,
+            distance: Some(DistanceCurve {
+                fade_in: [0.0; 2],
+                fade_out: [4000.0, 5000.0],
+                fade_in_curve: [0; 4],
+                fade_out_curve: [75, 50, 25, 0],
+            }),
+            ..SoundOutput::default()
+        };
+        let mut mixer = mixer();
+        let place = Some(Place::Point(Vec3::new(0.0, 1000.0, 0.0)));
+        let start = Start { route: Some(Arc::new(Route::new(&output, None))), place, ..REPEATING };
+        let key = mixer.play(steady(0.5, 100), start);
+        after(&mut mixer, 10);
+        mixer.listen_from(Vec3::new(0.0, 100.0, 0.0), Vec3::Y, Vec3::Z);
+        // A tenth of the speed of sound.
+        let step = mixer.heard(key).unwrap().step;
+        assert!((step - 1.1).abs() < 1e-5, "{step}");
     }
 
     #[test]

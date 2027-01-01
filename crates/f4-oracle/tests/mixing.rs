@@ -837,7 +837,8 @@ unsafe extern "win64" fn x3d_audio(
         position: turned(ears.position),
         front: turned(ears.front),
         top: turned(ears.top),
-        velocity: turned(ears.velocity),
+        // The game has north and up the wrong way round here. That is repaired in ours, so it is repaired here too.
+        velocity: Vec3::from_array(ears.velocity),
     };
     let (inner_radius, channel_radius, others) = (emitter.inner_radius, emitter.channel_radius, emitter.other_curves);
     assert_eq!((inner_radius, channel_radius), (f4_audio::space::NEAR, 0.0));
