@@ -11,7 +11,7 @@ use f4_forms::{
 };
 use f4_world::{
     Scale,
-    item::{GivenName, Item, NameSource},
+    item::Item,
     ownership::Ownership,
 };
 
@@ -177,20 +177,12 @@ impl Particulars {
             && ours.poison == theirs.poison
             && ours.enchantment == theirs.enchantment
             && ours.is_not_to_wear == theirs.is_not_to_wear
-            && has_same_name(ours.name.as_ref(), theirs.name.as_ref())
+            && ours.name == theirs.name
             && self.part_rank == other.part_rank
             && match (&self.assembly, &other.assembly) {
                 (Some(ours), Some(theirs)) => has_same_parts(ours, theirs, comparison, forms),
                 (ours, theirs) => ours.is_none() && theirs.is_none(),
             }
-    }
-}
-
-/// Whether two names of their own are the same. The case of what somebody wrote does not matter.
-fn has_same_name(ours: Option<&GivenName>, theirs: Option<&GivenName>) -> bool {
-    match (ours.map(|name| &name.source), theirs.map(|name| &name.source)) {
-        (Some(NameSource::Written(ours)), Some(NameSource::Written(theirs))) => ours.eq_ignore_ascii_case(theirs),
-        _ => ours == theirs,
     }
 }
 
@@ -201,13 +193,17 @@ fn has_same_name(ours: Option<&GivenName>, theirs: Option<&GivenName>) -> bool {
 fn has_same_parts(ours: &Assembly, theirs: &Assembly, comparison: Comparison, forms: &Forms) -> bool {
     /// The flag of the record of a part that only stands for others.
     const IS_COLLECTION: u32 = 1 << 7;
-    let is_real = |attached: &&Attached| {
-        forms.get(attached.part).is_some_and(|part: &Form<Part>| part.flags & IS_COLLECTION == 0)
-    };
+    let is_real =
+        |attached: &&Attached| forms.get(attached.part).is_some_and(|part: &Form<Part>| part.flags & IS_COLLECTION == 0);
     let parts = |assembly: &'_ Assembly| assembly.parts.iter().filter(is_real).count();
+    let has_all_of = |some: &Assembly, others: &Assembly| {
+        let mut others = others.parts.iter().filter(is_real).filter(|part| !part.is_disabled);
+        others.all(|part| some.parts.contains(part))
+    };
     (comparison == Comparison::InMenus || ours.template == theirs.template)
         && parts(ours) == parts(theirs)
-        && theirs.parts.iter().filter(is_real).filter(|part| !part.is_disabled).all(|part| ours.parts.contains(part))
+        && has_all_of(ours, theirs)
+        && has_all_of(theirs, ours)
 }
 
 impl Stack {

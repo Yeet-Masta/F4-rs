@@ -72,9 +72,9 @@ impl Held {
         self.stacks.iter().fold(0, |count, stack| count.saturating_add(stack.count))
     }
 
-    /// How many are worn or held.
-    pub fn worn_count(&self) -> u32 {
-        self.stacks.iter().filter(|stack| stack.is_worn()).fold(0, |count, stack| count.saturating_add(stack.count))
+    /// How many slots they are in, also if it is the same one for several stacks.
+    pub fn used_slots(&self) -> u32 {
+        self.stacks.iter().map(|stack| stack.marks.intersection(Marks::WORN).bits().count_ones()).sum()
     }
 
     /// The key for using them at once, or -1 for a favorite without one. The first stack that has one counts.
@@ -152,7 +152,7 @@ impl Inventory {
 
     /// Puts things into the first stack that they fit to, or behind it as a new one.
     ///
-    /// A new stack becomes a favorite if one is that looks the same.
+    /// A new stack becomes a favorite, with the same key, if one is that looks the same.
     pub fn add(&mut self, object: FormId, new: Stack, forms: &Forms) -> Grown {
         let after = new.count;
         let Some(held) = self.get_mut(object) else {
@@ -165,8 +165,9 @@ impl Inventory {
             return Grown { before, after: stack.count };
         }
         let mut new = new;
-        if let Some(alike) = held.stacks.iter().find(|stack| stack.particulars.looks_like(&new.particulars, forms)) {
-            new.particulars.item.favorite_key = alike.particulars.item.favorite_key;
+        let alike = held.stacks.iter().filter(|stack| stack.particulars.looks_like(&new.particulars, forms));
+        if let Some(key) = alike.into_iter().find_map(|stack| stack.particulars.item.favorite_key) {
+            new.particulars.item.favorite_key = Some(key);
         }
         held.stacks.push(new);
         Grown { before: 0, after }
@@ -257,12 +258,12 @@ impl Inventory {
         }
     }
 
-    /// Notes whether what is worn of a kind cannot be taken off.
+    /// Notes whether what is worn of a kind cannot be taken off. If there are several in the stack, only one of them
+    /// changes, and is a stack of its own then.
     pub fn set_fixed(&mut self, object: FormId, is_fixed: bool, forms: &Forms) {
         let Some(held) = self.get_mut(object) else { return };
-        if let Some(worn) = held.stacks.iter_mut().find(|stack| stack.is_worn()) {
-            worn.marks.set(Marks::IS_FIXED, is_fixed);
-            stack::join(&mut held.stacks, forms);
+        if let Some(worn) = held.stacks.iter().position(Stack::is_worn) {
+            held.change_one(worn, forms, |stack| stack.marks.set(Marks::IS_FIXED, is_fixed));
         }
     }
 
@@ -288,7 +289,10 @@ impl Inventory {
         let Some(held) = self.get_mut(object) else { return };
         let stacks = match stack {
             None => &mut held.stacks[..],
-            Some(place) => held.stacks.get_mut(place..=place).unwrap_or_default(),
+            Some(place) => match held.stacks.get_mut(place..=place) {
+                Some(stack) => stack,
+                None => return,
+            },
         };
         for stack in stacks {
             stack.particulars.item.favorite_key = key;
@@ -320,8 +324,7 @@ impl Inventory {
     /// Notes for how many more seconds the torch burns that somebody holds.
     pub fn set_torch_time(&mut self, seconds: f32, forms: &Forms) {
         if let Some(torch) = self.torch_mut(forms) {
-            torch.stacks[0].particulars.item.time_left = Some(seconds);
-            stack::join(&mut torch.stacks, forms);
+            torch.change_one(0, forms, |stack| stack.particulars.item.time_left = Some(seconds));
         }
     }
 
@@ -329,11 +332,13 @@ impl Inventory {
     /// left, or nothing if there is no torch that burns down.
     pub fn change_torch_time(&mut self, seconds: f32, forms: &Forms) -> Option<f32> {
         let torch = self.torch_mut(forms)?;
-        let time_left = torch.stacks.iter_mut().find_map(|stack| stack.particulars.item.time_left.as_mut())?;
-        *time_left = positive(*time_left + seconds);
-        let time_left = *time_left;
-        stack::join(&mut torch.stacks, forms);
-        Some(time_left)
+        let burns_down = |stack: &Stack| stack.particulars.item.time_left.is_some();
+        let place = torch.stacks.iter().position(burns_down)?;
+        torch.change_one(place, forms, |stack| {
+            let time_left = stack.particulars.item.time_left.get_or_insert(0.0);
+            *time_left = positive(*time_left + seconds);
+            *time_left
+        })
     }
 }
 
