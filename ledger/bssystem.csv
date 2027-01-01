@@ -495,23 +495,23 @@ address,status,rust_path,note
 0x141b56c00,todo,,
 0x141b56ce0,todo,,
 0x141b56d10,dropped,,nothing in the executable refers to it
-0x141b56d40,todo,,
+0x141b56d40,crate,,flate2
 0x141b58420,dropped,,nothing in the executable refers to it
-0x141b586a0,todo,,
+0x141b586a0,crate,,flate2
 0x141b58700,dropped,,nothing in the executable refers to it
-0x141b58730,todo,,
-0x141b58820,todo,,
+0x141b58730,crate,,flate2
+0x141b58820,crate,,flate2
 0x141b58830,dropped,,nothing in the executable refers to it
 0x141b58890,dropped,,nothing in the executable refers to it
-0x141b588f0,todo,,
-0x141b58920,todo,,
-0x141b589f0,todo,,
+0x141b588f0,crate,,flate2
+0x141b58920,crate,,flate2
+0x141b589f0,crate,,flate2
 0x141b58a70,dropped,,nothing in the executable refers to it
 0x141b58b60,dropped,,nothing in the executable refers to it
 0x141b58cd0,dropped,,nothing in the executable refers to it
 0x141b58d00,dropped,,nothing in the executable refers to it
 0x141b58d30,dropped,,nothing that the game calls leads to it
-0x141b58da0,todo,,
+0x141b58da0,crate,,flate2
 0x141b58ea0,generated,,
 0x141b58f10,generated,,
 0x141b58f80,todo,,
@@ -753,31 +753,31 @@ address,status,rust_path,note
 0x141b63cf0,dropped,,nothing in the executable refers to it
 0x141b63d90,dropped,,nothing in the executable refers to it
 0x141b63de0,dropped,,nothing in the executable refers to it
-0x141b63e30,todo,,
-0x141b640e0,todo,,
-0x141b64550,todo,,
-0x141b64ae0,todo,,
+0x141b63e30,crate,,flate2
+0x141b640e0,crate,,flate2
+0x141b64550,crate,,flate2
+0x141b64ae0,crate,,flate2
 0x141b65410,dropped,,nothing in the executable refers to it
 0x141b65520,dropped,,nothing in the executable refers to it
-0x141b657d0,todo,,
-0x141b658b0,todo,,
-0x141b65b40,todo,,
+0x141b657d0,crate,,flate2
+0x141b658b0,crate,,flate2
+0x141b65b40,crate,,flate2
 0x141b65b80,dropped,,nothing in the executable refers to it
 0x141b65c90,dropped,,nothing in the executable refers to it
 0x141b65cd0,dropped,,nothing in the executable refers to it
-0x141b65db0,todo,,
-0x141b65de0,todo,,
+0x141b65db0,crate,,flate2
+0x141b65de0,crate,,flate2
 0x141b65eb0,dropped,,nothing in the executable refers to it
 0x141b660e0,dropped,,nothing in the executable refers to it
 0x141b66110,dropped,,nothing in the executable refers to it
-0x141b66150,todo,,
-0x141b66380,todo,,
-0x141b66740,todo,,
-0x141b66990,todo,,
-0x141b66a10,todo,,
-0x141b66ac0,todo,,
+0x141b66150,crate,,flate2
+0x141b66380,crate,,flate2
+0x141b66740,crate,,flate2
+0x141b66990,crate,,flate2
+0x141b66a10,crate,,flate2
+0x141b66ac0,crate,,flate2
 0x141b66c70,dropped,,nothing in the executable refers to it
-0x141b66ca0,todo,,
+0x141b66ca0,crate,,flate2
 0x141b66d40,todo,,
 0x141b66da0,todo,,
 0x141b66dc0,dropped,,nothing in the executable refers to it
@@ -825,25 +825,25 @@ address,status,rust_path,note
 0x141b67cc0,dropped,,nothing that the game calls leads to it
 0x141b67ea0,dropped,,nothing that the game calls leads to it
 0x141b67ee0,dropped,,nothing in the executable refers to it
-0x141b67f40,todo,,
+0x141b67f40,crate,,flate2
 0x141b68220,dropped,,nothing in the executable refers to it
 0x141b68230,dropped,,nothing in the executable refers to it
 0x141b68240,dropped,,nothing in the executable refers to it
-0x141b68310,todo,,
+0x141b68310,crate,,flate2
 0x141b68320,dropped,,nothing in the executable refers to it
 0x141b686b0,dropped,,nothing in the executable refers to it
 0x141b686d0,dropped,,nothing that the game calls leads to it
-0x141b68870,todo,,
+0x141b68870,crate,,flate2
 0x141b68b70,dropped,,nothing in the executable refers to it
 0x141b68b80,dropped,,nothing in the executable refers to it
 0x141b68bc0,dropped,,nothing in the executable refers to it
 0x141b68be0,dropped,,nothing in the executable refers to it
-0x141b68c00,todo,,
-0x141b68c10,todo,,
+0x141b68c00,crate,,flate2
+0x141b68c10,crate,,flate2
 0x141b68c20,dropped,,nothing in the executable refers to it
 0x141b68c30,dropped,,nothing in the executable refers to it
-0x141b68c40,todo,,
-0x141b690a0,todo,,
+0x141b68c40,crate,,flate2
+0x141b690a0,crate,,flate2
 0x141b69580,dropped,,nothing that the game calls leads to it
 0x141b696a0,todo,,
 0x141b69800,todo,,
@@ -856,27 +856,27 @@ address,status,rust_path,note
 0x141b69b40,dropped,,nothing that the game calls leads to it
 0x141b69d40,dropped,,nothing that the game calls leads to it
 0x141b69d80,todo,,
-0x141b69e60,todo,,
-0x141b69f80,todo,,
-0x141b69f90,todo,,
-0x141b6a210,todo,,
-0x141b6a280,todo,,
+0x141b69e60,crate,,flate2
+0x141b69f80,crate,,flate2
+0x141b69f90,crate,,flate2
+0x141b6a210,crate,,flate2
+0x141b6a280,crate,,flate2
 0x141b6a320,dropped,,nothing in the executable refers to it
-0x141b6a3c0,todo,,
+0x141b6a3c0,crate,,flate2
 0x141b6a450,dropped,,nothing in the executable refers to it
 0x141b6a470,dropped,,nothing in the executable refers to it
-0x141b6a4d0,todo,,
-0x141b6a5a0,todo,,
-0x141b6a880,todo,,
-0x141b6aca0,todo,,
-0x141b6ad90,todo,,
-0x141b6ae10,todo,,
+0x141b6a4d0,crate,,flate2
+0x141b6a5a0,crate,,flate2
+0x141b6a880,crate,,flate2
+0x141b6aca0,crate,,flate2
+0x141b6ad90,crate,,flate2
+0x141b6ae10,crate,,flate2
 0x141b6b030,dropped,,nothing in the executable refers to it
-0x141b6b0d0,todo,,
-0x141b6b150,todo,,
-0x141b6b240,todo,,
-0x141b6b330,todo,,
-0x141b6b5a0,todo,,
+0x141b6b0d0,crate,,flate2
+0x141b6b150,crate,,flate2
+0x141b6b240,crate,,flate2
+0x141b6b330,crate,,flate2
+0x141b6b5a0,crate,,flate2
 0x141b6bb00,dropped,,nothing in the executable refers to it
 0x141b6bb10,todo,,
 0x141b6bc90,todo,,

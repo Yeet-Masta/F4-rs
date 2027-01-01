@@ -58,10 +58,10 @@ address,status,rust_path,note
 0x140d0c8b0,dropped,,nothing in the executable refers to it
 0x140d0c910,dropped,,nothing in the executable refers to it
 0x140d0c9a0,dropped,,nothing in the executable refers to it
-0x140d0ca90,generated,,
-0x140d0cae0,todo,,
-0x140d0cb30,todo,,
-0x140d0cb90,todo,,
+0x140d0ca90,crate,,std
+0x140d0cae0,crate,,std
+0x140d0cb30,crate,,std
+0x140d0cb90,crate,,std
 0x140d0cba0,dropped,,nothing in the executable refers to it
 0x1410225c0,dropped,,nothing in the executable refers to it
 0x141022610,dropped,,nothing in the executable refers to it
@@ -158,11 +158,11 @@ address,status,rust_path,note
 0x142a9de00,generated,,
 0x142a9de10,dropped,,nothing in the executable refers to it
 0x142a9de20,dropped,,nothing in the executable refers to it
-0x142a9de30,generated,,
+0x142a9de30,crate,,std
 0x142a9de40,dropped,,nothing in the executable refers to it
-0x142a9de50,generated,,
-0x142a9de60,todo,,
-0x142a9de70,merged,,0x142a9de60
+0x142a9de50,crate,,std
+0x142a9de60,crate,,std
+0x142a9de70,crate,,std
 0x142a9de80,generated,,
 0x142a9dea0,generated,,
 0x142a9dec0,generated,,
@@ -238,9 +238,9 @@ address,status,rust_path,note
 0x142bd8be0,generated,,
 0x142bd8bf0,dropped,,nothing in the executable refers to it
 0x142bd8c00,dropped,,nothing in the executable refers to it
-0x142bd8c10,generated,,
+0x142bd8c10,crate,,std
 0x142bd8c20,dropped,,nothing in the executable refers to it
-0x142bd8c30,generated,,
+0x142bd8c30,crate,,std
 0x142bea180,dropped,,nothing in the executable refers to it
 0x142bea1e0,generated,,
 0x142bea1f0,dropped,,nothing in the executable refers to it

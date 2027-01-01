@@ -1,11 +1,11 @@
 address,status,rust_path,note
-0x1425e6d10,dropped,,nothing in the executable refers to it
-0x1425e6d40,dropped,,only what is dropped calls it
+0x1425e6d10,todo,,
+0x1425e6d40,todo,,
 0x1425e6d70,dropped,,nothing in the executable refers to it
-0x1425e6db0,dropped,,only what is dropped calls it
+0x1425e6db0,todo,,
 0x1425e6dc0,dropped,,nothing in the executable refers to it
 0x1425e6dd0,dropped,,nothing in the executable refers to it
-0x1425e6de0,dropped,,only what is dropped calls it
+0x1425e6de0,todo,,
 0x1425e6df0,dropped,,nothing in the executable refers to it
 0x1425e6e00,dropped,,nothing in the executable refers to it
 0x1425e6e10,dropped,,nothing in the executable refers to it
@@ -18,30 +18,30 @@ address,status,rust_path,note
 0x1425e72e0,dropped,,nothing in the executable refers to it
 0x1425e7360,dropped,,nothing in the executable refers to it
 0x1425e73f0,dropped,,nothing in the executable refers to it
-0x1425e74a0,dropped,,only what is dropped calls it
+0x1425e74a0,todo,,
 0x1425e7550,dropped,,nothing in the executable refers to it
 0x1425fb910,todo,,
 0x1425fb920,dropped,,nothing in the executable refers to it
 0x1425fb960,todo,,
 0x1425fb9a0,todo,,
 0x1425fba00,todo,,
-0x1425fba10,dropped,,only what is dropped calls it
-0x1425fbac0,dropped,,only what is dropped calls it
+0x1425fba10,todo,,
+0x1425fbac0,todo,,
 0x1425fbae0,todo,,
 0x1426426e0,todo,,
-0x14264aed0,dropped,,only what is dropped calls it
-0x14264af00,dropped,,only what is dropped calls it
+0x14264aed0,todo,,
+0x14264af00,todo,,
 0x14264af60,todo,,
 0x14264b2a0,todo,,
-0x14264b560,dropped,,only what is dropped calls it
+0x14264b560,todo,,
 0x14264b600,dropped,,nothing in the executable refers to it
 0x14264b670,todo,,
 0x14264b700,todo,,
 0x14264b790,todo,,
 0x14264b820,todo,,
 0x14264b830,todo,,
-0x142699350,dropped,,only what is dropped calls it
+0x142699350,todo,,
 0x142699360,dropped,,nothing in the executable refers to it
 0x142699440,dropped,,nothing in the executable refers to it
-0x142699520,dropped,,only what is dropped calls it
-0x1426995a0,dropped,,only what is dropped calls it
+0x142699520,todo,,
+0x1426995a0,todo,,

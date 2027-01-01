@@ -9,8 +9,8 @@ address,status,rust_path,note
 0x142926b30,dropped,,nothing that the game calls leads to it
 0x142926bb0,dropped,,nothing in the executable refers to it
 0x142926cf0,dropped,,nothing that the game calls leads to it
-0x142926d80,todo,,
-0x142926de0,todo,,
+0x142926d80,dropped,,"measures time for a monitor on another computer, which nothing connects to"
+0x142926de0,dropped,,"measures time for a monitor on another computer, which nothing connects to"
 0x142926e60,dropped,,nothing in the executable refers to it
 0x142926eb0,dropped,,nothing in the executable refers to it
 0x142926f70,dropped,,nothing in the executable refers to it
