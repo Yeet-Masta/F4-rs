@@ -8,6 +8,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
+use f4_audio::stated_length;
 use f4_formats::{
     archive::Archive,
     body::{self, SegmentBones},
@@ -356,9 +357,11 @@ fn sound(out: &mut impl Write, sound: &Sound) -> Result<()> {
         Coding::Packed(packets) => format!("{} packets", packets.len()),
     };
     let Sound { channels, rate, repeat, marks, data, .. } = sound;
+    let length = stated_length(sound);
+    let seconds = length as f64 / f64::from(*rate);
     writeln!(
         out,
-        "{channels} channels, {rate} Hz, {coding}, {} bytes, repeats {repeat:?}, marks {marks:?}",
+        "{channels} channels, {rate} Hz, {length} samples ({seconds:.2} s), {coding}, {} bytes, repeats {repeat:?}, marks {marks:?}",
         data.len()
     )?;
     Ok(())
