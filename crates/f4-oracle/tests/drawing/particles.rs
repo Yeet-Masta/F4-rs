@@ -100,9 +100,14 @@ fn look() -> Look {
     look.with_sprites(sprites)
 }
 
-#[test]
-#[ignore = "needs the game's files, and llvmpipe"]
-fn particles_look_as_computed() {
+/// Draws systems of particles in front of a wall that glows, and gives the picture. The camera looks along its x axis,
+/// and the wall is at a distance of 100.
+fn draw<const N: usize>(
+    camera: &Transform,
+    wall_color: Vec3,
+    (system, systems): (&Transform, [(&Look, Vec<&Placed>); N]),
+    lamp: Lamp,
+) -> Vec<[u8; 4]> {
     let (device, queue) = processor();
     let package = shaders();
     let groups = read_shaders(&package).unwrap();
@@ -110,11 +115,9 @@ fn particles_look_as_computed() {
     let mut pass = GeometryPass::new(&device, &queue, &groups, &frame).unwrap();
     let mut light_pass = LightPass::new(&device, &groups, &frame).unwrap();
     let mut effect_pass = EffectPass::new(&device, &groups, &frame).unwrap();
-    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
-    let view = view_from(&camera);
+    let view = view_from(camera);
     frame.set(&queue, &frame_of(view));
 
-    let wall_color = Vec3::new(0.8, 0.5, 0.6);
     let glowing = surface::Look {
         emissive: wall_color,
         ..surface::Look::new(Features::SPECULAR, &Surface::read(b"{}").unwrap())
@@ -122,6 +125,37 @@ fn particles_look_as_computed() {
     let wall = Mesh::new(&device, &square(Vec3::ZERO, Vec3::Z * 60.0, Vec3::Y * 60.0, -Vec3::X));
     let wall_place = Transform { translation: camera.translation + Vec3::X * 100.0, ..Transform::IDENTITY };
     let wall = prepare(&device, &queue, &mut pass, &wall, &glowing, &wall_place);
+
+    let lights = lights_of(NIGHT, vec![lamp]);
+
+    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
+    let images = LightTargets::new(&device, SIZE as u32, SIZE as u32);
+    let quarters = COLORS.map(|[red, green, blue]| [red, green, blue, TEXTURE_ALPHA]);
+    let color = texture_with_holes(&device, &queue, quarters, true);
+    let squares = systems.map(|(look, placed)| {
+        let sprites: Vec<_> = placed.iter().map(|placed| placed.sprite(camera.translation, system)).collect();
+        // Any middle will do.
+        let bound = Sphere { center: Vec3::new(20.0, 10.0, -5.0), radius: 100.0 };
+        (look, look.sprites.as_ref().unwrap().squares(&device, &sprites, bound, system, &view))
+    });
+    let layers = squares.each_ref().map(|(look, Squares { mesh, place })| {
+        let textures = &[(Slot::Base, &color)];
+        let material = Material { look, textures, tiling: Tiling { u: true, v: true }, two_sided: false };
+        over(effect_pass.prepare(mesh, &material, place.into(), (&view, &lights), &targets.depth))
+    });
+    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+    pass.draw(&mut commands, &targets, &view, std::slice::from_ref(&wall));
+    light_pass.draw(&mut commands, &targets, &images, &view, &lights, &[]).unwrap();
+    draw_layers(&mut commands, &images.image, &targets.depth, &layers);
+    let [image] = pixels(&device, &queue, commands, [&images.image]);
+    image
+}
+
+#[test]
+#[ignore = "needs the game's files, and llvmpipe"]
+fn particles_look_as_computed() {
+    let camera = Transform { translation: Vec3::new(700.0, 800.0, 900.0), ..Transform::IDENTITY };
+    let wall_color = Vec3::new(0.8, 0.5, 0.6);
     let system = Transform {
         rotation: Mat3::from_rotation_x(ANGLE),
         translation: camera.translation + Vec3::new(40.0, -7.0, 20.0),
@@ -158,28 +192,7 @@ fn particles_look_as_computed() {
         ..Lamp::default()
     };
     let from_lamp = lamp.color.powf(2.2) * lamp.strength * lamp.fade * (1.0_f32 - 0.25).powf(2.2);
-    let lights = lights_of(NIGHT, vec![lamp]);
-
-    let targets = Targets::new(&device, SIZE as u32, SIZE as u32);
-    let images = LightTargets::new(&device, SIZE as u32, SIZE as u32);
-    let quarters = COLORS.map(|[red, green, blue]| [red, green, blue, TEXTURE_ALPHA]);
-    let color = texture_with_holes(&device, &queue, quarters, true);
-    let squares = systems.map(|(look, placed)| {
-        let sprites: Vec<_> = placed.iter().map(|placed| placed.sprite(camera.translation, &system)).collect();
-        // Any middle will do.
-        let bound = Sphere { center: Vec3::new(20.0, 10.0, -5.0), radius: 100.0 };
-        (look, look.sprites.as_ref().unwrap().squares(&device, &sprites, bound, &system, &view))
-    });
-    let layers = squares.each_ref().map(|(look, Squares { mesh, place })| {
-        let textures = &[(Slot::Base, &color)];
-        let material = Material { look, textures, tiling: Tiling { u: true, v: true }, two_sided: false };
-        over(effect_pass.prepare(mesh, &material, place.into(), (&view, &lights), &targets.depth))
-    });
-    let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
-    pass.draw(&mut commands, &targets, &view, std::slice::from_ref(&wall));
-    light_pass.draw(&mut commands, &targets, &images, &view, &lights, &[]).unwrap();
-    draw_layers(&mut commands, &images.image, &targets.depth, &layers);
-    let [image] = pixels(&device, &queue, commands, [&images.image]);
+    let image = draw(&camera, wall_color, (&system, systems), lamp);
 
     let wall = wall_color.powf(2.2);
     let at = |[right, up]: [f32; 2]| {
