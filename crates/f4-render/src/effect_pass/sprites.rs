@@ -1,5 +1,7 @@
 //! Particles as squares that face the camera.
 
+use std::rc::Rc;
+
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::nif::{
     particles::{ParticleData, ParticleSystem},
@@ -118,10 +120,10 @@ impl Axes {
     }
 }
 
-/// Particles on the graphics card, as one camera sees them.
+/// What one camera sees of something that is different in each picture, such as particles as squares.
 pub struct Squares {
-    /// Their triangles.
-    pub mesh: Mesh,
+    /// Its triangles.
+    pub mesh: Rc<Mesh>,
     /// Where the mesh is in the world.
     pub place: Transform,
 }
@@ -188,7 +190,7 @@ impl Sprites {
         let around_middle = Sphere { center: Vec3::ZERO, ..bound };
         let middle = Transform { translation: bound.center, ..Transform::IDENTITY };
         Squares {
-            mesh: Mesh::from_corners(device, &corners, &triangles, Self::LAYOUT, around_middle),
+            mesh: Rc::new(Mesh::from_corners(device, &corners, &triangles, Self::LAYOUT, around_middle)),
             place: *place * middle,
         }
     }

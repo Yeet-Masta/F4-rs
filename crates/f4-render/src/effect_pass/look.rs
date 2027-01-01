@@ -1,7 +1,10 @@
 use f4_core::maths::Transform;
 use f4_formats::{
     material::{Blend, Effect, Falloff},
-    nif::material::{Alpha, EffectShader},
+    nif::{
+        material::{Alpha, EffectShader},
+        shape::{VertexLayout, VertexPart},
+    },
     shader::Shader,
 };
 use glam::{Vec2, Vec3};
@@ -118,6 +121,16 @@ impl Look {
             environment_scale: shader.environment_scale,
             sprites: None,
         }
+    }
+
+    /// The same for a shape whose vertices have this layout.
+    #[must_use]
+    pub fn with_layout(mut self, layout: VertexLayout, has_bones: bool) -> Self {
+        // The game takes colors that are the first part of a vertex for missing.
+        let has_colors = layout.offset(VertexPart::Color).is_some_and(|offset| offset != 0);
+        self.features.set(Features::VERTEX_COLORS, has_colors);
+        self.features.set(Features::SKINNED, has_bones);
+        self
     }
 
     /// The same for particles.

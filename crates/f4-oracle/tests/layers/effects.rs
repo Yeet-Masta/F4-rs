@@ -533,34 +533,57 @@ fn with_copied_materials<R>(game: &mut Game, run: impl FnOnce(&Game) -> R) -> R 
     }
 }
 
-/// Where a particle system is in the game's memory, from the list of the node that it is in.
+/// Where something that is drawn is in the game's memory, from the list of the node that it is in.
 ///
 /// # Safety
 ///
-/// It must be a `NiParticleSystem` that is in a node.
+/// It must be a `BSGeometry` with a look that is in a node.
 unsafe fn address_in_parent(system: SceneObject<'_>) -> usize {
+    /// The place of the look, of which each has its own.
+    const LOOK: usize = 0x138;
     // SAFETY: an object in a node refers to it, and the node has a list of what is in it. All objects start with the
     // address of their functions, and those with the same ones are of the same class.
     unsafe {
         let parent = system.at(0x28);
         let (children, count) = (parent.get::<*const *const usize>(0x128), parent.get::<u16>(0x132));
         let is_it = |child: &*const usize| {
-            !child.is_null()
-                && **child == system.get::<usize>(0)
-                && *child.byte_add(PARTICLES) == system.get::<usize>(PARTICLES)
+            !child.is_null() && **child == system.get::<usize>(0) && *child.byte_add(LOOK) == system.get::<usize>(LOOK)
         };
         (0..usize::from(count)).map(|index| *children.add(index)).find(is_it).expect("in its parent") as usize
     }
 }
 
-/// What the game has made of the look of a particle system of a mesh, and the technique that it chooses for it.
-fn original_particles(game: &Game, system: SceneObject<'_>, look: &Look) -> (Look, u32) {
-    // SAFETY: a `NiParticleSystem` has its alpha, its shader and its particles at these places, which refer to what the
-    // rest of this reads, and the two functions have these signatures.
+/// What the particles of a system of the game have in common.
+fn original_sprites(system: SceneObject<'_>) -> Sprites {
+    // SAFETY: a `NiParticleSystem` has its particles there, and all of these numbers.
     unsafe {
-        let (alpha, property, data) = (system.at(0x130), system.at(0x138), system.at(PARTICLES));
-        let [alpha_address, property_address] = [0x130, 0x138].map(|place| system.get::<usize>(place));
-        let address = address_in_parent(system);
+        let data = system.at(PARTICLES);
+        let frames = data.get::<*const Vec4>(0x68);
+        let frames = (0..data.get::<u32>(0x78) as usize).map(|index| frames.add(index).read_unaligned());
+        let (aspect_flags, has_angles) = (data.get::<u16>(0x8c), data.get::<usize>(0x58) != 0);
+        let [far_end, far_start, near_start, near_end] = system.get::<[u16; 4]>(0x168).map(f32::from);
+        Sprites {
+            frames: frames.collect(),
+            aspect: data.get(0x7c),
+            stretch: (aspect_flags >> 8 & 1 != 0).then(|| Stretch { aspect: data.get(0x80), speeds: data.get(0x84) }),
+            orientation: match (has_angles, aspect_flags & 1 != 0) {
+                (true, _) => Orientation::Turned,
+                (_, true) => Orientation::AlongFlight,
+                _ => Orientation::Upright,
+            },
+            fade: DistanceFade { far_end, far_start, near_start, near_end },
+        }
+    }
+}
+
+/// What the game has made of the look of an effect of a mesh, and the technique that it chooses for it.
+fn original_effect(game: &Game, effect: SceneObject<'_>, sprites: Option<Sprites>) -> (Look, u32) {
+    // SAFETY: a `BSGeometry` has its alpha and its shader at these places, which refer to what the rest of this reads,
+    // and the two functions have these signatures.
+    unsafe {
+        let (alpha, property) = (effect.at(0x130), effect.at(0x138));
+        let [alpha_address, property_address] = [0x130, 0x138].map(|place| effect.get::<usize>(place));
+        let address = address_in_parent(effect);
         let set_up: unsafe extern "win64" fn(usize, usize) -> bool = game.function(0x1_427c_ab60);
         set_up(property_address, address);
         let determine: unsafe extern "win64" fn(usize, usize, usize) -> u32 = game.function(0x1_427c_b800);
@@ -573,21 +596,6 @@ fn original_particles(game: &Game, system: SceneObject<'_>, look: &Look) -> (Loo
         let [start, stop, start_alpha, stop_alpha] = material.get(0x38);
         let length: unsafe extern "win64" fn(usize) -> u32 = game.function(0x1_41b4_2170);
         let has_name = |place| length(property.get::<usize>(0x58) + place) != 0;
-        let frames = data.get::<*const Vec4>(0x68);
-        let frames = (0..data.get::<u32>(0x78) as usize).map(|index| frames.add(index).read_unaligned());
-        let (aspect_flags, has_angles) = (data.get::<u16>(0x8c), data.get::<usize>(0x58) != 0);
-        let [far_end, far_start, near_start, near_end] = system.get::<[u16; 4]>(0x168).map(f32::from);
-        let sprites = Sprites {
-            frames: frames.collect(),
-            aspect: data.get(0x7c),
-            stretch: (aspect_flags >> 8 & 1 != 0).then(|| Stretch { aspect: data.get(0x80), speeds: data.get(0x84) }),
-            orientation: match (has_angles, aspect_flags & 1 != 0) {
-                (true, _) => Orientation::Turned,
-                (_, true) => Orientation::AlongFlight,
-                _ => Orientation::Upright,
-            },
-            fade: DistanceFade { far_end, far_start, near_start, near_end },
-        };
         let found = Look {
             features: Features::from_bits_retain(property.get(0x30)),
             has_texture: has_name(0x88),
@@ -598,14 +606,14 @@ fn original_particles(game: &Game, system: SceneObject<'_>, look: &Look) -> (Loo
             color: material.get(0x48),
             color_scale: material.get(0x84),
             alpha: material.get(0x54),
-            fade: look.fade,
+            fade: 1.0,
             blend: (flags & 1 != 0).then_some(blend),
             alpha_threshold: (flags >> 9 & 1 != 0).then_some(threshold),
             falloff: Falloff { start, stop, start_alpha, stop_alpha },
             lighting_influence: material.get(0xb5),
             soft_depth: material.get(0x80),
             environment_scale: material.get(0xb0),
-            sprites: Some(sprites),
+            sprites,
         };
         (found, technique)
     }
@@ -751,6 +759,9 @@ fn leave_out_influence(mesh: &Nif, contents: &mut [u8]) {
         let Block::BSEffectShaderProperty(shader) = block else { continue };
         // The number follows the name of the texture and what is past its edges.
         let name = shader.texture.0.as_bytes();
+        if name.is_empty() {
+            continue;
+        }
         let before = [name, &[shader.texture_clamp, shader.lighting_influence]].concat();
         if let Some(start) = contents.windows(before.len()).position(|bytes| bytes == before) {
             contents[start + name.len() + 1] = 0;
@@ -760,35 +771,37 @@ fn leave_out_influence(mesh: &Nif, contents: &mut [u8]) {
 
 #[test]
 #[ignore = "needs the game's executable and files"]
-fn particles_of_meshes_have_the_same_look() {
-    const CLASS: &[u8] = b"NiParticleSystem";
-    let count = AtomicUsize::new(0);
+fn effects_of_meshes_have_the_same_look() {
+    let [shapes, particles] = [(); 2].map(|()| AtomicUsize::new(0));
     check_archived(".nif", |_, contents| {
-        if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
+        if !contents.windows(EFFECT_LOOK.len()).any(|bytes| bytes == EFFECT_LOOK.as_bytes()) {
             return Ok(());
         }
-        let mut mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+        // Another test looks at the meshes that cannot be read.
+        let Ok(mut mesh) = Nif::read(&contents) else { return Ok(()) };
         // No real mesh leaves this out, so half of them get it here.
         let mut contents = contents;
         if contents.len() % 2 == 0 {
             leave_out_influence(&mesh, &mut contents);
             mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
         }
-        let is_loadable = |block: &Block| is_needed(block.kind()) || block.modifier().is_none();
-        let is_node = mesh.get(mesh.roots[0]).is_some_and(|root| root.kind() == "NiNode");
-        if !is_node || !mesh.blocks.iter().all(is_loadable) {
+        if !can_be_loaded(&mesh) {
             return Ok(());
         }
         let compare = |game: &Game| {
             register_effect_look(game, &contents);
-            let root = game.load_scene(contents.clone(), is_needed);
-            let theirs: Vec<_> = root.all().into_iter().filter(|object| object.is("NiParticleSystem")).collect();
+            let all = game.load_scene(contents.clone(), is_needed_for_changes).all();
             for block in &mesh.blocks {
-                let Block::NiParticleSystem(system) = block else { continue };
-                let name = &*system.geometry.placed.object.name;
-                let same_name: Vec<_> = theirs.iter().filter(|system| system.name() == name).collect();
-                let (&[&theirs], Some(Block::BSEffectShaderProperty(shader)), Some(Block::NiPSysData(data))) =
-                    (&same_name[..], mesh.get(system.geometry.shader), mesh.get(system.data))
+                let (geometry, count) = match block {
+                    Block::NiParticleSystem(system) => (&system.geometry, &particles),
+                    Block::BSTriShape(shape) if shape.geometry.skin.0.is_none() => (&shape.geometry, &shapes),
+                    _ => continue,
+                };
+                let name = &*geometry.placed.object.name;
+                let is_it = |effect: &&SceneObject| effect.name() == name && effect.is(block.kind());
+                let same_name: Vec<_> = all.iter().filter(is_it).collect();
+                let (&[&theirs], Some(Block::BSEffectShaderProperty(shader))) =
+                    (&same_name[..], mesh.get(geometry.shader))
                 else {
                     continue;
                 };
@@ -796,12 +809,19 @@ fn particles_of_meshes_have_the_same_look() {
                 if !shader.shader.object.name.is_empty() {
                     continue;
                 }
-                let alpha = match mesh.get(system.geometry.alpha) {
+                let alpha = match mesh.get(geometry.alpha) {
                     Some(Block::NiAlphaProperty(alpha)) => Some(&**alpha),
                     _ => None,
                 };
-                let ours = Look::of_mesh(shader, alpha).with_sprites(Sprites::new(system, data));
-                let (expected, technique) = original_particles(game, theirs, &ours);
+                let ours = Look::of_mesh(shader, alpha);
+                let (ours, sprites) = match block {
+                    Block::NiParticleSystem(system) => {
+                        let Some(Block::NiPSysData(data)) = mesh.get(system.data) else { continue };
+                        (ours.with_sprites(Sprites::new(system, data)), Some(original_sprites(theirs)))
+                    }
+                    _ => (ours.with_layout(geometry.layout, false), None),
+                };
+                let (expected, technique) = original_effect(game, theirs, sprites);
                 // The game adds the part for surfaces later.
                 let parts = Technique::new(&ours) - Technique::DECAL;
                 if ours != expected || parts.bits() != technique {
@@ -813,9 +833,15 @@ fn particles_of_meshes_have_the_same_look() {
         };
         with_copied_materials(&mut game(), compare)
     });
-    let count = count.into_inner();
-    println!("{count} systems");
-    assert!(count > 500, "only {count} systems");
+    let [shapes, particles] = [shapes, particles].map(AtomicUsize::into_inner);
+    println!("{shapes} shapes and {particles} systems of particles");
+    assert!(shapes > 2000 && particles > 500, "only {shapes} shapes and {particles} systems");
+}
+
+/// Whether the game can load a mesh here: its root has to be simple, and no step of its particles may be missing.
+fn can_be_loaded(mesh: &Nif) -> bool {
+    let is_loadable = |block: &Block| is_needed(block.kind()) || block.modifier().is_none();
+    mesh.get(mesh.roots[0]).is_some_and(|root| root.kind() == "NiNode") && mesh.blocks.iter().all(is_loadable)
 }
 
 /// The classes that the game has to load to change looks.
@@ -888,12 +914,11 @@ fn tighten(mesh: &Nif, contents: &mut [u8]) -> bool {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn looks_change_as_in_the_game() {
-    const CLASS: &[u8] = b"BSEffectShaderProperty";
     /// Which of two places the next picture takes the places of textures from. Shaders read the other meanwhile.
     const NEXT_PLACES: usize = 0x1_4672_1cc8;
     let [shapes, particles, tightened] = [(); 3].map(|()| AtomicUsize::new(0));
     check_archived(".nif", |_, contents| {
-        if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
+        if !contents.windows(EFFECT_LOOK.len()).any(|bytes| bytes == EFFECT_LOOK.as_bytes()) {
             return Ok(());
         }
         let mut contents = contents;
@@ -914,9 +939,7 @@ fn looks_change_as_in_the_game() {
             (!changes.is_empty()).then(|| (&geometry.placed.object.name, Look::of_mesh(shader, None), changes, count))
         });
         let changing: Vec<_> = changing.collect();
-        let is_loadable = |block: &Block| is_needed(block.kind()) || block.modifier().is_none();
-        let is_node = mesh.get(mesh.roots[0]).is_some_and(|root| root.kind() == "NiNode");
-        if changing.is_empty() || !is_node || !mesh.blocks.iter().all(is_loadable) {
+        if changing.is_empty() || !can_be_loaded(&mesh) {
             return Ok(());
         }
         let compare = |game: &Game| {
