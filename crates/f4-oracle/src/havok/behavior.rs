@@ -253,8 +253,9 @@ impl Game {
             0x1_40f9_9490, // AnimationFileManagerSingleton
             0x1_40f9_95b0, // BSRagdollDriverInterface
         ];
-        /// `AnimationVariableIDNames`, and how many of them there are.
-        const VARIABLE_NAMES: [usize; 2] = [0x1_45ad_67b0, 0x24];
+        /// `AnimationVariableIDNames`, the variables that the game itself asks for, and how many of them there are.
+        const VARIABLES: usize = 0x1_45ad_67b0;
+        const VARIABLE_COUNT: u32 = 0x24;
 
         // SAFETY: these are the addresses of imports, and the stand-ins have the same signatures. The first one leaves out
         // the last argument, the rules of a language. The others are functions without arguments, a function that
@@ -268,10 +269,7 @@ impl Game {
             for start in SYSTEMS.into_iter().chain(INTERFACES) {
                 self.function::<unsafe extern "win64" fn()>(start)();
             }
-            self.function::<unsafe extern "win64" fn(usize, u32)>(0x1_4172_1220)(
-                VARIABLE_NAMES[0],
-                VARIABLE_NAMES[1] as u32,
-            );
+            self.function::<unsafe extern "win64" fn(usize, u32)>(0x1_4172_1220)(VARIABLES, VARIABLE_COUNT);
             files::register(self);
             let event = Memory::new();
             self.function::<unsafe extern "win64" fn(*const Memory)>(0x1_4012_2360)(&raw const *event);
@@ -537,14 +535,19 @@ impl Character<'_> {
         (response == IS_LOADED).then_some(!handle)
     }
 
+    fn behavior(&self) -> Object<'_> {
+        // SAFETY: a character that was loaded has a `hkbBehaviorGraph` here.
+        let graph = unsafe { Object::at(self.game, self.graph.get(place::BEHAVIOR)) };
+        graph.expect("the game refuses characters without a graph")
+    }
+
     /// The parts of the graph that are active, in the order in which the game updates them.
     fn active(&self) -> Vec<Object<'_>> {
         const NODE: usize = 0x8;
         // SAFETY: a graph that runs has a list of `hkbNodeInfo`, each of which has a node here. Nothing changes them
         // meanwhile.
         unsafe {
-            let Some(graph) = Object::at(self.game, self.graph.get(place::BEHAVIOR)) else { return Vec::new() };
-            let active = graph.get::<*const super::Array<*const u8>>("activeNodes");
+            let active = self.behavior().get::<*const super::Array<*const u8>>("activeNodes");
             let Some(active) = active.as_ref() else { return Vec::new() };
             let nodes = active.items().iter().map(|node| node.add(NODE).cast::<*const u8>().read());
             nodes.filter_map(|node| Object::at(self.game, node)).collect()
@@ -559,9 +562,10 @@ impl Character<'_> {
         active.map(|node| Node { class: node.class().name, name: unsafe { node.text("name") } }).collect()
     }
 
-    /// The names of the classes of all active nodes, and of what belongs to them: effects, conditions, lists and so on.
+    /// The names of the classes of the graph and its active nodes, and of what belongs to them: effects, conditions, lists
+    /// and so on.
     pub fn classes(&self) -> HashSet<&'static str> {
-        self.active().into_iter().flat_map(Object::parts).collect()
+        self.active().into_iter().chain([self.behavior()]).flat_map(Object::parts).collect()
     }
 
     /// The states of all active state machines, in the order in which the game updates them.
@@ -666,8 +670,9 @@ impl Character<'_> {
             let names = skeleton.list::<[*const u8; 2]>("bones").into_iter().map(|[name, _]| owned_text(name));
             let tracks = self.graph.get::<*const *const u8>(place::POSE).read();
             let header = tracks.add(HEADERS + TRACK * 0x10).cast::<Header>().read();
-            let places = tracks.add(header.offset as usize).cast::<Place>();
-            let length = usize::try_from(header.length).expect("tracks have no negative length");
+            let [offset, length] = [header.offset, header.length]
+                .map(|number| usize::try_from(number).expect("no track begins or ends before the first"));
+            let places = tracks.add(offset).cast::<Place>();
             names
                 .take(length)
                 .enumerate()

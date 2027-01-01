@@ -1,6 +1,6 @@
 //! Every project of the owner runs, and together they reach all kinds of parts that graphs have.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use f4_formats::hkx::Packfile;
 use f4_oracle::{
@@ -76,31 +76,19 @@ const ADDED: [(&str, Added); 5] = [
     ),
 ];
 
-/// In how many graphs parts of each class were active.
-#[derive(Debug, Default)]
-struct Reached(BTreeMap<&'static str, usize>);
-
-impl Reached {
-    fn add(&mut self, classes: impl IntoIterator<Item = &'static str>) {
-        for class in classes {
-            *self.0.entry(class).or_default() += 1;
-        }
-    }
-
-    /// Sends every event that a graph knows, and lets some time pass after each.
-    fn run(&mut self, mut character: Character) {
+/// Sends every event that a graph knows, and lets some time pass after each. Gives the classes that were active meanwhile.
+fn send_everything(mut character: Character) -> HashSet<&'static str> {
+    character.step(STEP);
+    let mut classes = character.classes();
+    // Those with `g_` lead into graphs that were added, which know more of the others.
+    let (entrances, others): (Vec<_>, Vec<_>) =
+        character.events().into_iter().partition(|event| event.starts_with("g_"));
+    for event in entrances.into_iter().chain(others) {
+        character.send(&event);
         character.step(STEP);
-        let mut classes = character.classes();
-        // Those with `g_` lead into graphs that were added, which know more of the others.
-        let (entrances, others): (Vec<_>, Vec<_>) =
-            character.events().into_iter().partition(|event| event.starts_with("g_"));
-        for event in entrances.into_iter().chain(others) {
-            character.send(&event);
-            character.step(STEP);
-            classes.extend(character.classes());
-        }
-        self.add(classes);
+        classes.extend(character.classes());
     }
+    classes
 }
 
 /// The classes of behavior of the objects in files.
@@ -125,13 +113,16 @@ fn every_project_runs_and_every_class_is_reached() {
     let game = &mut *game();
     let behaviors = game.behaviors();
     let projects = projects(behaviors);
-    let mut reached = Reached::default();
+    // In how many graphs each class was active.
+    let mut reached = BTreeMap::<_, usize>::new();
+    let mut count = |classes: HashSet<_>| classes.into_iter().for_each(|class| *reached.entry(class).or_default() += 1);
     let mut refused = vec![];
     for project in &projects {
         if let Some(character) = behaviors.character(project) {
-            reached.run(character);
+            let mut classes = send_everything(character);
             // The game has read these to load the project.
-            reached.add(classes_in(behaviors, [(*project).to_owned(), character_of(behaviors, project)]));
+            classes.extend(classes_in(behaviors, [(*project).to_owned(), character_of(behaviors, project)]));
+            count(classes);
         } else {
             refused.push(*project);
         }
@@ -140,13 +131,13 @@ fn every_project_runs_and_every_class_is_reached() {
     assert_eq!(refused, BROKEN);
 
     for (project, added) in ADDED {
-        reached.run(load(behaviors, project, &[added]));
+        count(send_everything(load(behaviors, project, &[added])));
     }
     println!("{reached:#?}");
     let files = behaviors.files().into_iter().filter(|path| path.ends_with(".hkx") && !path.contains(r"\animations\"));
     let classes = classes_in(behaviors, files.map(|path| path.strip_prefix(r"meshes\").unwrap().to_owned()));
     assert_eq!(classes.len(), 82);
     // When the game loads a graph, it puts a listener on the state instead of this one, and its only child in its place.
-    let left: Vec<_> = classes.into_iter().filter(|class| !reached.0.contains_key(class)).collect();
+    let left: Vec<_> = classes.into_iter().filter(|class| !reached.contains_key(class)).collect();
     assert_eq!(left, ["BSiStateTaggingGenerator"]);
 }

@@ -89,6 +89,9 @@ fn a_raider_walks_and_fires() {
     assert_eq!(playing(&answer.clips, "WalkForward").unwrap().weight, 1.0);
     assert!(playing(&answer.clips, "PoseA_Idle1").is_none());
     assert_ne!(answer.pose, standing);
+    // The one for the camera has all of its bones to itself, but moves nobody.
+    let camera = playing(&answer.clips, "Camera_WalkForward").unwrap();
+    assert!(camera.weight > 0.5 && camera.motion_weight == 0.0, "{camera:?}");
 
     assert!(raider.send(ENTER_WEAPON));
     let answer = watch(&mut raider);
@@ -104,6 +107,7 @@ fn a_raider_walks_and_fires() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn a_walk_begins_again_after_its_length() {
+    /// The game adds up the steps, each of which is rounded.
     const TOLERANCE: f32 = 1e-4;
 
     let game = &mut *game();
@@ -127,15 +131,17 @@ fn a_walk_begins_again_after_its_length() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn a_brahmin_starts_to_walk_smoothly() {
+    /// The game adds up the steps, each of which is rounded.
     const TOLERANCE: f32 = 1e-5;
     const SMOOTH: i32 = 0;
+    const MOVEMENT: &str = "IdleLocomotionStateMachine";
 
     let game = &mut *game();
     let behaviors = game.behaviors();
     let data = contents(behaviors, BRAHMIN_ON_FOOT.0);
     let file = Packfile::read(&data).unwrap();
     let mut machines = file.objects().filter(|object| object.class_name() == "hkbStateMachine");
-    let machine = machines.find(|machine| text(*machine, "name") == "IdleLocomotionStateMachine").unwrap();
+    let machine = machines.find(|machine| text(*machine, "name") == MOVEMENT).unwrap();
     let standing = state(machine, integer(machine, "startStateId"));
     let mut transitions = objects(link(standing, "transitions").unwrap(), "transitions");
     let moves = transitions
@@ -157,6 +163,10 @@ fn a_brahmin_starts_to_walk_smoothly() {
         let (walk, idle) = (weight("WalkForward"), weight("Idle"));
         assert!((walk - expected).abs() < TOLERANCE, "step {step}: {walk} instead of {expected}");
         assert!((walk + idle - 1.0).abs() < TOLERANCE, "step {step}: {walk} and {idle}");
+
+        let state = state_of(&answer.states, MOVEMENT).unwrap();
+        assert!((state.time - step as f32 * STEP).abs() < TOLERANCE, "step {step}: {state:?}");
+        assert_eq!(state.transitions, usize::from(passed < 1.0), "step {step}: {state:?}");
     }
 }
 
@@ -197,6 +207,7 @@ fn two_runs_answer_the_same() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn variables_change_how_a_raider_moves() {
+    /// The game divides by distances on the line in another order, which changes the last bits.
     const TOLERANCE: f32 = 1e-6;
     const PACES: &str = "MTLocomotionBlend_SM";
 

@@ -8,7 +8,7 @@ use std::{
     ffi::{CString, c_char, c_void},
     path::Path,
     ptr,
-    sync::{Arc, LazyLock, OnceLock},
+    sync::{LazyLock, OnceLock},
 };
 
 use f4_formats::archive::Archive;
@@ -84,7 +84,7 @@ struct Stream {
     /// How many use it, above the lowest 12 bits.
     flags: u32,
     position: usize,
-    contents: Arc<[u8]>,
+    contents: Vec<u8>,
 }
 
 /// One user in [`Stream::flags`].
@@ -92,7 +92,7 @@ const ONE_USER: u32 = 0x1000;
 
 impl Stream {
     /// A stream with one user, which the game deletes after the last one.
-    fn new(functions: &'static [usize; STREAM_FUNCTIONS], contents: Arc<[u8]>) -> *mut Self {
+    fn new(functions: &'static [usize; STREAM_FUNCTIONS], contents: Vec<u8>) -> *mut Self {
         let size = u32::try_from(contents.len()).expect("files of this kind are small");
         Box::into_raw(Box::new(Self { functions, size, flags: ONE_USER, position: 0, contents }))
     }
@@ -125,16 +125,6 @@ unsafe extern "win64" fn open(stream: *mut Stream) -> u32 {
 
 extern "win64" fn close(_: *mut Stream) {}
 
-/// Makes another stream with the same contents.
-///
-/// # Safety
-///
-/// Only for the game, with one of these streams and a place for the address of another.
-unsafe extern "win64" fn copy(stream: *const Stream, result: *mut *mut Stream) {
-    // SAFETY: the caller vouches for it. The place is empty.
-    unsafe { *result = Stream::new((*stream).functions, Arc::clone(&(*stream).contents)) };
-}
-
 /// Reads the next bytes, or as many as are left.
 ///
 /// # Safety
@@ -149,28 +139,6 @@ unsafe extern "win64" fn read_next(stream: *mut Stream, to: *mut u8, count: u64,
         ptr::copy_nonoverlapping(left.as_ptr(), to, count);
         stream.position += count;
         *done = count as u64;
-    }
-    DONE
-}
-
-/// Goes to a position, counted from the start, from here or from the end.
-///
-/// # Safety
-///
-/// Only for the game, with one of these streams and a place for the new position.
-unsafe extern "win64" fn seek(stream: *mut Stream, distance: i64, from: u32, result: *mut u64) -> u32 {
-    // SAFETY: the caller vouches for it.
-    unsafe {
-        let stream = &mut *stream;
-        let start = match from {
-            0 => 0,
-            1 => stream.position,
-            2 => stream.contents.len(),
-            _ => stop(format_args!("the game wants to go to a position from {from}")),
-        };
-        let position = start.saturating_add_signed(distance as isize);
-        stream.position = position.min(stream.contents.len());
-        *result = stream.position as u64;
     }
     DONE
 }
@@ -210,14 +178,14 @@ unsafe extern "win64" fn create_stream(
     let functions = STREAM.get().expect("the functions are there before the game asks for files");
     // SAFETY: the caller vouches for the places, which are empty.
     unsafe {
-        *result = Stream::new(functions, contents.into());
+        *result = Stream::new(functions, contents);
         *location = object;
     }
     DONE
 }
 
 extern "win64" fn unexpected() {
-    stop(format_args!("the game wants something from the place of its files that only reads them"));
+    stop(format_args!("the game wants more of a file for a graph than to read it from start to end"));
 }
 
 /// Lets the game know all files that behavior graphs need.
@@ -234,14 +202,20 @@ pub unsafe fn register(game: &Game) {
     const LOOKS_FOR_FILES: usize = 0x1_4384_767d;
 
     STREAM.get_or_init(|| {
+        const DELETE: usize = 0;
+        const OPEN: usize = 1;
+        const CLOSE: usize = 2;
+        const COPY: usize = 5;
+        const READ: usize = 6;
+        const SEEK: usize = 9;
         // SAFETY: a table of this many functions in the image.
         let mut functions = unsafe { *game.global::<[usize; STREAM_FUNCTIONS]>(EMPTY_STREAM) };
-        functions[0] = delete as *const () as usize;
-        functions[1] = open as *const () as usize;
-        functions[2] = close as *const () as usize;
-        functions[5] = copy as *const () as usize;
-        functions[6] = read_next as *const () as usize;
-        functions[9] = seek as *const () as usize;
+        functions[DELETE] = delete as *const () as usize;
+        functions[OPEN] = open as *const () as usize;
+        functions[CLOSE] = close as *const () as usize;
+        functions[COPY] = unexpected as *const () as usize;
+        functions[READ] = read_next as *const () as usize;
+        functions[SEEK] = unexpected as *const () as usize;
         functions
     });
     let location = LOCATION.as_ptr().cast::<c_void>();
