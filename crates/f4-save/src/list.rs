@@ -21,6 +21,17 @@ bitflags! {
 
         const _ = !0;
     }
+
+    /// What can change about rules for naming things. The sources are saved whatever the bits are.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct NamingRulesChanges: u32 {
+        /// The flags of the form. Unlike for other kinds, nothing is saved for it.
+        const FORM_FLAGS = 1;
+        /// The game put them together from others.
+        const SOURCES = 1 << 31;
+
+        const _ = !0;
+    }
 }
 
 changed! {

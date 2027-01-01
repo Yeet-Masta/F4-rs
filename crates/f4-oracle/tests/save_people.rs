@@ -18,23 +18,38 @@ use f4_formats::{
 };
 use f4_forms::FormId;
 use f4_oracle::{
-    game::{Game, game},
+    game::{self, Game, game},
     records::GameForm,
     shading::Memory,
 };
 use f4_save::{
-    BaseActorChanges, ChangedForm, FormNumbers, LongList, Part, PartContents, Reader, Text, Writer,
+    BaseActorChanges, ChangedForm, FormNumbers, LongList, ObjectChanges, Part, PartContents, Reader, ReferenceChanges,
+    Text, Writer,
     base_actor::{
         Behavior, Body, ChangedBaseActor, Configuration, Face, FaceColors, FaceRegion, FactionRank, Morph, Spells, Tint,
     },
-    location::Cleared,
+    cell::{CellChanges, Deaths, Left, LoadedCells, Outdoors},
+    faction::{FactionChanges, RelationshipChanges},
+    form::{ClassChanges, LineChanges, NoteChanges, PackageChanges},
+    item::{
+        BookChanges, CreatedMagic, CreatedMagicItem, IngredientChanges, ItemChanges, MagicEffect,
+        TalkingActivatorChanges,
+    },
+    list::{ListChanges, NamingRulesChanges},
+    location::{Cleared, EncounterZoneChanges, LocationChanges},
+    people::{PairedAnimation, PairedAnimations, Participant},
+    player::{Statistic, Statistics},
     projectile::{Arrow, ChangedProjectile, Cone, Danger, Flight, FlightKind},
     quest::{
         AliasName, AliasReference, Aliases, ChangedQuest, CreatedForAlias, FilledAlias, GlobalValue, LocationAlias,
-        Objective, ObjectiveState, Stage, StoryDetail, StoryEvent, StoryEvents, TextSet, Texts,
+        Objective, ObjectiveState, QuestChanges, QuestNodeChanges, Stage, StoryDetail, StoryEvent, StoryEvents,
+        StoryTeller, TextSet, Texts, WaitingStage, WaitingStages,
     },
-    reference::FormFlags,
-    scene::{Action, ActionKind, ChangedScene, Dialogue, Phase, RadioAction, SceneProgress, StartScene, Timer},
+    reference::{Block, FormFlags},
+    scene::{
+        Action, ActionKind, ChangedScene, Dialogue, Phase, RadioAction, SceneChanges, SceneProgress, StartScene, Timer,
+    },
+    sky::{Controller, EffectController, Sky, Weather, WeatherEffect},
 };
 use proptest::{
     prelude::Rng,
@@ -121,16 +136,29 @@ impl Loader {
         /// Where a `BGSSaveLoadGame` has the version of the layout.
         const LAYOUT: usize = 0x364;
 
-        /// What the game does with the rest of the running game once it has read something. There is no such rest here.
-        const AFTERWARDS: [usize; 2] = [
+        /// What the game does with the rest of the running game, which is not there.
+        const ELSEWHERE: [usize; 9] = [
             // `TESActorBase::Reset3DForLoadedActors`: loads the models of actors again.
             0x1_405a_2b90,
             // `TESQuest::StartUp`.
             0x1_405d_9b50,
+            // `TESQuest::LoadAllChildDataForAllQuests`: reads dialogue from the plugins.
+            0x1_405d_dde0,
+            // `Calendar::SetRawDaysPassed`.
+            0x1_40d1_e520,
+            // `VATS::SetMagicTimeSlowdown`.
+            0x1_40fe_39f0,
+            // Both for `TESAudio`: puts changes of categories in the order of their priorities, which only their forms
+            // have, and lets the first one begin.
+            0x1_40c9_c830,
+            0x1_40c9_1460,
+            // The favorites listen to what opens a container, and to what the player carries.
+            0x1_40a8_c1c0,
+            0x1_40c1_b360,
         ];
 
         let mut game = game();
-        for function in AFTERWARDS {
+        for function in ELSEWHERE {
             // SAFETY: none of them gives something back, and a function may leave its arguments alone.
             unsafe { game.replace(function, nothing as *const c_void) };
         }
@@ -388,18 +416,18 @@ fn is_projectile(kind: Kind) -> bool {
     matches!(&kind.tag().0, b"PMIS" | b"PGRE" | b"PBEA" | b"PFLA" | b"PBAR" | b"PCON" | b"PARW")
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn the_game_reads_what_we_write() {
-    let loader = Loader::new();
-    let form_flags = Some(FormFlags { record: 0, game: 5 });
-    let mut number = 0u32;
-    // No two numbers are the same, so none can take the place of another.
-    let mut next = || {
-        number += 1;
-        number
-    };
+/// Flags of a form that it takes over.
+const FORM_FLAGS: Option<FormFlags> = Some(FormFlags { record: 0, game: 5 });
 
+/// Gives a new number each time, so that no value can take the place of another one.
+fn counter() -> impl FnMut() -> u32 {
+    let mut numbers = 1..;
+    move || numbers.next().unwrap()
+}
+
+/// A scene with every kind of action.
+fn some_scene() -> ChangedForm {
+    let mut next = counter();
     let kinds = [
         ActionKind::Dialogue(Dialogue { loop_timer: 1.5, input_layer: u32::MAX }),
         ActionKind::Packages(next()),
@@ -420,8 +448,8 @@ fn the_game_reads_what_we_write() {
         is_active: index % 2 == 0,
         is_done: index % 3 == 0,
     });
-    let scene = ChangedForm::Scene(Box::new(ChangedScene {
-        form_flags: form_flags.clone(),
+    ChangedForm::Scene(Box::new(ChangedScene {
+        form_flags: FORM_FLAGS,
         progress: SceneProgress {
             phase: 1,
             actions: LongList(actions.collect()),
@@ -434,16 +462,20 @@ fn the_game_reads_what_we_write() {
             target: FormId(next()),
             stays_turned: true,
         },
-    }));
+    }))
+}
 
+/// A quest with everything that can change about one.
+fn some_quest(loader: &Loader) -> ChangedForm {
+    let mut next = counter();
     let (kind, details) = loader.event_kinds().into_iter().max_by_key(|(_, details)| details.len()).unwrap();
     let event = StoryEvent {
         number: next(),
         kind,
         details: LongList(details.into_iter().map(|kind| detail(kind, next())).collect()),
     };
-    let quest = ChangedForm::Quest(Box::new(ChangedQuest {
-        form_flags: form_flags.clone(),
+    ChangedForm::Quest(Box::new(ChangedQuest {
+        form_flags: FORM_FLAGS,
         flags: Some(0x68f3),
         delay: Some(5.5),
         stages: Some(vec![Stage { number: 10, is_done: true }, Stage { number: 20, is_done: false }]),
@@ -480,10 +512,14 @@ fn the_game_reads_what_we_write() {
             }],
         }),
         ran: Some(true),
-    }));
+    }))
+}
 
-    let person = ChangedForm::BaseActor(Box::new(ChangedBaseActor {
-        form_flags: form_flags.clone(),
+/// A person with everything that can change about one.
+fn some_person() -> ChangedForm {
+    let mut next = counter();
+    ChangedForm::BaseActor(Box::new(ChangedBaseActor {
+        form_flags: FORM_FLAGS,
         configuration: Some(Configuration {
             flags: 0x30,
             experience_offset: -2,
@@ -540,8 +576,14 @@ fn the_game_reads_what_we_write() {
         body: Some(Body { regions: LongList(vec![0.25, 0.5, 0.75]), weight: [0.2, 0.3, 0.5] }),
         outfit: Some(FormId(next())),
         sleep_outfit: Some(FormId(next())),
-    }));
+    }))
+}
 
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_reads_what_we_write() {
+    let loader = Loader::new();
+    let (scene, quest, person) = (some_scene(), some_quest(&loader), some_person());
     let without_race = !BaseActorChanges::RACE.bits();
     for (tag, changes, ours) in [(b"SCEN", !0, scene), (b"QUST", !0, quest), (b"NPC_", without_race, person)] {
         let mut numbers = FormNumbers::default();
@@ -949,4 +991,457 @@ fn events_have_the_details_of_their_kind() {
         }
     }
     assert!(values > 5, "only {values} numbers were compared");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn changes_have_the_bits_of_the_game() {
+    /// All bits of these types that have a name.
+    macro_rules! named {
+        ($($type:ty),*) => { 0 $(| <$type>::all().iter_names().map(|(_, bit)| bit.bits()).fold(0, |all, bit| all | bit))* };
+    }
+
+    let loader = Loader::new();
+    for kind in (2..).map_while(Kind::from_number).filter(|&kind| !is_projectile(kind)) {
+        // Those that the game uses, but has no name for.
+        let (ours, nameless) = match &kind.tag().0 {
+            b"PHZD" => (named!(ReferenceChanges, ObjectChanges), ObjectChanges::TELEPORT.bits()),
+            b"CELL" => (named!(CellChanges), 0),
+            b"INFO" => (named!(LineChanges), LineChanges::MARKED.bits()),
+            b"QUST" => (named!(QuestChanges), 0),
+            b"NPC_" => (named!(BaseActorChanges), 0),
+            b"TACT" => (named!(ItemChanges, TalkingActivatorChanges), 0),
+            b"BOOK" => (named!(ItemChanges, BookChanges), 0),
+            b"INGR" => (named!(IngredientChanges), 0),
+            b"NOTE" => (named!(NoteChanges), 0),
+            b"ECZN" => (named!(EncounterZoneChanges), 0),
+            b"CLAS" => (named!(ClassChanges), 0),
+            b"FACT" => (named!(FactionChanges), FactionChanges::RESTOCKED.bits()),
+            b"PACK" => (named!(PackageChanges), 0),
+            b"SMQN" => (named!(QuestNodeChanges), 0),
+            b"SCEN" => (named!(SceneChanges), 0),
+            b"LCTN" => {
+                (named!(LocationChanges), (LocationChanges::REFERENCES | LocationChanges::SPECIAL_REFERENCES).bits())
+            }
+            b"RELA" => (named!(RelationshipChanges), 0),
+            b"FLST" | b"LVLN" | b"LVLI" | b"LVSP" => (named!(ListChanges), 0),
+            b"INNR" => (named!(NamingRulesChanges), 0),
+            _ => (named!(ItemChanges), 0),
+        };
+        // SAFETY: every form has its type there.
+        let number: u8 = unsafe { loader.form(kind).get(0x1a) };
+        let theirs = (0..32).map(|bit| 1 << bit).filter(|&bit| {
+            // SAFETY: `BGSChangeFlags::GetFlagName`, which gives a text of its own.
+            let name = unsafe {
+                type FlagName = unsafe extern "win64" fn(u32, u32, bool) -> *const u8;
+                game::text(loader.game.function::<FlagName>(0x1_40cd_6a60)(bit, number.into(), true))
+            };
+            name != "Bad Flag Name"
+        });
+        assert_eq!(ours & !nameless, theirs.sum::<u32>(), "{kind}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn cells_are_where_the_game_finds_them() {
+    /// The type of cells, by the number that the game has for it while it runs.
+    const CELL: u32 = 0x3f;
+
+    let (loader, numbers) = (Loader::new(), no_forms());
+    let id = FormId(0x0100_0800);
+    // No two are the same, and the coordinates are below 0.
+    let data = [0x0201u16.to_le_bytes(), [0xfe, 0xf5], [0xfc, 0xfb], [0x0a, 0x0b], [0x0c, 0x0d]].concat();
+    let mut kinds = BTreeSet::new();
+    for bits in 0..8 {
+        let changes = bits << 28;
+        let (kind, size) = place_size(&loader, CELL, id, changes);
+        kinds.insert(kind);
+        let read = ChangedForm::read(
+            Kind::from_tag(Tag(*b"CELL")).unwrap(),
+            id,
+            changes,
+            Reader::new(&data[..size], &numbers, LATEST),
+        );
+        let ChangedForm::Cell(ours) = read.unwrap() else { panic!("no cell") };
+        let Some(left) = ours.left else {
+            assert_eq!(kind, 0, "{changes:#x}");
+            continue;
+        };
+        let mut theirs = Memory::new();
+        // SAFETY: `BGSSaveLoadInitialData::LoadInitialDataStruct`, which fills a `CellInitialData`.
+        unsafe {
+            type LoadPlace = unsafe extern "win64" fn(*const u8, u32, *mut Memory) -> u32;
+            loader.game.function::<LoadPlace>(0x1_40ce_adf0)(data.as_ptr(), kind, &raw mut *theirs);
+        }
+        let (cell, time) = match left {
+            Left::Outdoors(Outdoors { cell, time, .. }) => (cell.map(i32::from), time),
+            Left::OutdoorsFar(Outdoors { cell, time, .. }) => (cell.map(i32::from), time),
+            Left::Indoors { time } => ([0; 2], time),
+        };
+        assert_eq!((theirs.get::<[i32; 2]>(4), theirs.get::<u32>(0xc)), (cell, time), "{changes:#x}");
+    }
+    assert_eq!(kinds.into_iter().collect::<Vec<_>>(), [0, 1, 2, 3]);
+}
+
+/// An object that the game reads a part of a save into.
+#[derive(Clone, Copy, Debug)]
+enum Object {
+    /// None, as the function keeps what it reads in global variables.
+    None,
+    /// One that is all 0.
+    Empty,
+    /// One that is all 0 but for this number at an offset.
+    With(usize, usize),
+    /// One that is all 0 but for a pointer to another one of these, at this offset.
+    WithEmpty(usize),
+    /// One that this constructor makes.
+    Made(usize),
+}
+
+/// The functions that read a part, in their order, each with its object.
+fn functions(part: Part) -> Option<(usize, &'static [(usize, Object)])> {
+    use Object::{Empty, Made, None as Global, With, WithEmpty};
+    /// Says that a short list has its items, here one, in the object itself.
+    const IN_ITSELF: usize = 1 << 31 | 1;
+    /// The virtual functions of a `SkyEffectController`.
+    const SKY_EFFECTS: usize = 0x1_42cb_fbb8;
+
+    let functions: &[_] = match part {
+        Part::Statistics => &[(0x1_40d5_58e0, Global)],
+        Part::Globals => &[(0x1_40ce_64e0, Global)],
+        Part::CreatedObjects => &[(0x1_40d1_4030, Made(0x1_40d1_39b0))],
+        // Its grid of loaded cells has no side.
+        Part::Cells => &[(0x1_400f_c5f0, WithEmpty(0x18))],
+        // `BGSSynchronizedAnimationInstance::LoadGame` for the first animation.
+        Part::PairedAnimations => &[(0x1_4080_d310, Made(0x1_4080_bf60))],
+        Part::ScreenEffects => &[(0x1_40ce_6a90, Global)],
+        Part::Weather => &[(0x1_4065_4d70, With(0x430, SKY_EFFECTS))],
+        // The music of scripts, that of the cell, changes of categories, and acoustic spaces.
+        Part::Audio => &[
+            (0x1_40c8_f200, With(0x10, IN_ITSELF)),
+            (0x1_40e9_0190, Empty),
+            (0x1_40c9_0730, Global),
+            (0x1_40d1_2630, Global),
+        ],
+        Part::SkyCells => &[(0x1_4049_6c20, Global)],
+        Part::StoryTeller => &[(0x1_407f_a000, Made(0x1_407f_8980))],
+        Part::UnloadedForms => &[(0x1_4015_3200, Global)],
+        // Messages that explain the controls, favorites, and holotapes.
+        Part::Interface => &[(0x1_4127_6f40, Empty), (0x1_4127_0af0, Made(0x1_4126_f2c0)), (0x1_40b8_2070, Empty)],
+        Part::ActorCauses => &[(0x1_4069_a1b0, Global)],
+        Part::Locations => &[(0x1_4038_1ae0, Global)],
+        Part::Quests => &[(0x1_405d_9520, Global)],
+        Part::StoryEvents => &[(0x1_407e_d790, Empty)],
+        Part::Ingredients => &[(0x1_4007_5800, Global)],
+        Part::Dialogue => &[(0x1_40ca_4510, Empty)],
+        Part::SceneFillers => &[(0x1_4002_a290, Empty)],
+        Part::Formations => &[(0x1_4001_a930, Made(0x1_40d4_5360))],
+        Part::AnimationObjects => &[(0x1_40f8_e0f0, Made(0x1_40f8_cc10))],
+        Part::Radio => &[(0x1_40cc_0ed0, Global)],
+        Part::Vats => &[(0x1_40fe_5ce0, Empty)],
+        Part::SpokenLines => &[(0x1_4062_39a0, Global)],
+        Part::Explosions => &[(0x1_40fa_a620, Empty)],
+        // Their functions need the running game: the player, a file to read from, and buttons.
+        Part::PlayerLocation | Part::InputLayers | Part::PlayerControls | Part::MainLoop => return None,
+        // They are kept as bytes.
+        Part::Processes | Part::Combat | Part::TemporaryEffects | Part::Scripts | Part::AnimationObjectPoses => {
+            return None;
+        }
+    };
+    // What another function reads in front of them: a yes or no, a form, and the number of animations.
+    let start = match part {
+        Part::Interface => 1,
+        Part::Audio => 3,
+        Part::PairedAnimations => 4,
+        _ => 0,
+    };
+    Some((start, functions))
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_reads_the_same_parts() {
+    let (loader, numbers) = (Loader::new(), no_forms());
+    let mut random = TestRng::deterministic_rng(RngAlgorithm::ChaCha);
+    let mut lengths = BTreeMap::<Part, BTreeSet<usize>>::new();
+    for part in Part::ALL {
+        // Of animations that belong together, only the first is read.
+        if functions(part).is_none() || part == Part::PairedAnimations {
+            continue;
+        }
+        for round in 0..60 {
+            let data = made_up(&mut random, round);
+            let read = |data: &[u8]| PartContents::read(part, Reader::new(data, &numbers, LATEST));
+            let Some((ours, size)) = read_start(&data, read) else { continue };
+            compare_loaded_part(&loader, &data, &ours, size);
+            lengths.entry(part).or_default().insert(size);
+        }
+    }
+    println!("{} parts with these lengths: {lengths:?}", lengths.len());
+    assert_eq!(lengths.len(), 24, "not every part was compared");
+}
+
+/// Lets the game read `data` as a part, and compares what it has then with `ours`.
+fn compare_loaded_part(loader: &Loader, data: &[u8], ours: &PartContents, size: usize) {
+    type Read = unsafe extern "win64" fn(*mut Memory);
+    type ReadInto = unsafe extern "win64" fn(usize, *mut Memory);
+
+    let (start, functions) = functions(ours.part()).unwrap();
+    let mut buffer = LoadBuffer::new(loader, data, 0, 0);
+    buffer.memory.set(LoadBuffer::POSITION, start as u32);
+    let mut objects = Vec::new();
+    for &(function, object) in functions {
+        let memory = Box::leak(Memory::new());
+        if let Object::With(offset, number) = object {
+            memory.set(offset, number);
+        }
+        if let Object::WithEmpty(offset) = object {
+            memory.set(offset, Box::leak(Memory::new()).address());
+        }
+        let address = memory.address();
+        let buffer = &raw mut *buffer.memory;
+        // SAFETY: the constructors fill an object that is large enough. The functions have the object in front of the
+        // buffer, if they have one.
+        unsafe {
+            if let Object::Made(construct) = object {
+                loader.game.function::<unsafe extern "win64" fn(usize)>(construct)(address);
+            }
+            loader.game.with_actor_values(|| match object {
+                Object::None => loader.game.function::<Read>(function)(buffer),
+                Object::Empty | Object::With(..) | Object::WithEmpty(_) | Object::Made(_) => {
+                    loader.game.function::<ReadInto>(function)(address, buffer);
+                }
+            });
+        }
+        objects.push(GameForm { address });
+    }
+    assert_eq!(buffer.position(), size, "{ours:?}");
+    compare_part(loader, &objects[0], ours);
+}
+
+/// Compares what the game has now with what we read, for parts that go into an object.
+fn compare_part(loader: &Loader, theirs: &GameForm, ours: &PartContents) {
+    match ours {
+        PartContents::Weather(ours) => {
+            let sky = &ours.sky;
+            same(theirs, 0x358, &[sky.hour, sky.last_update, sky.transition].map(f32::to_bits));
+            same(theirs, 0x390, &sky.acceleration_start.to_bits());
+            same(theirs, 0x394, &sky.flags);
+            same(theirs, 0x304, &sky.water_fog.map(f32::to_bits));
+            same(theirs, 0x348, &[sky.fog_height, sky.fog_power].map(f32::to_bits));
+            same(theirs, 0x36c, &sky.mode);
+            for (offset, ours) in [(0x420, &ours.effect), (0x428, &ours.last_effect)] {
+                // SAFETY: a pointer to the effect, if there is one.
+                let effect = GameForm { address: unsafe { theirs.get(offset) } };
+                assert_eq!(effect.address != 0, ours.is_some());
+                if let Some(ours) = ours {
+                    same(&effect, 0x10, &ours.lifetime.to_bits());
+                    same(&effect, 0x20, &ours.age.to_bits());
+                    same(&effect, 0x28, &ours.number);
+                    same(&effect, 0xd0, &ours.flags);
+                }
+            }
+        }
+        PartContents::Dialogue(ours) => {
+            same(theirs, 0x28, &[ours.look_timer, ours.no_menu_timer].map(f32::to_bits));
+            same(theirs, 0x3c, &ours.center.map(f32::to_bits));
+            same(theirs, 0x48, &ours.people);
+            same_answers(theirs, 0x4c, [ours.is_open, ours.must_close, ours.can_skip, ours.is_closing, ours.is_slow]);
+            same_answers(theirs, 0x52, [ours.stays_open]);
+            same_answers(theirs, 0x56, [ours.is_camera_ready]);
+        }
+        PartContents::Interface(ours) => {
+            // SAFETY: a list of messages of this size.
+            let help = unsafe { theirs.array::<[u8; 0x40]>(0x20) };
+            assert_eq!(help.len(), ours.help.len());
+            for (theirs, ours) in help.iter().zip(&ours.help) {
+                let theirs = GameForm { address: theirs.as_ptr().addr() };
+                same_text(loader, &theirs, 0x8, Some(&ours.event));
+                same_text(loader, &theirs, 0x10, Some(&ours.text));
+                same_text(loader, &theirs, 0x18, Some(&ours.context));
+                same(&theirs, 0x20, &[ours.duration, ours.interval, ours.elapsed].map(f32::to_bits));
+                same(&theirs, 0x2c, &ours.showings_left);
+                same(&theirs, 0x34, &ours.group);
+                same_answers(&theirs, 0x38, [ours.is_active, ours.tells_scripts]);
+            }
+            same(theirs, 0x38, &ours.current_help);
+            same(theirs, 0x3c, &ours.help_group);
+        }
+        PartContents::AnimationObjects(ours) => same(theirs, 0x28, &ours.input_layer),
+        PartContents::Explosions(ours) => {
+            // SAFETY: a list of a handle and a time each.
+            let references = unsafe { theirs.array::<[u32; 2]>(0x28) };
+            let times: Vec<_> = references.iter().map(|&[_, timer]| timer).collect();
+            assert_eq!(times, ours.references.iter().map(|reference| reference.timer.to_bits()).collect::<Vec<_>>());
+        }
+        _ => {}
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_reads_parts_that_we_write() {
+    let loader = Loader::new();
+    let controller = || Controller { target: FormId(1), shader: FormId(2), art: FormId(3), facing: FormId(4) };
+    let effect = |controller| {
+        Some(Box::new(WeatherEffect {
+            lifetime: 1.5,
+            age: 2.5,
+            is_begun: true,
+            number: 77,
+            is_finished: false,
+            target: FormId(5),
+            controller,
+            art: FormId(6),
+            animation: Block { layout: LATEST, contents: vec![1, 2, 3] },
+            flags: 8,
+        }))
+    };
+    let sky = Sky {
+        climate: FormId(1),
+        weather: FormId(2),
+        last_weather: FormId(3),
+        default_weather: FormId(4),
+        forced_weather: FormId(5),
+        region: FormId(6),
+        hour: 7.0,
+        last_update: 8.0,
+        transition: 0.9,
+        flags: 10,
+        acceleration_start: 0.11,
+        water_fog: [0.12, 0.13, 0.14],
+        fog_height: 15.0,
+        fog_power: 16.0,
+        mode: 3,
+    };
+    let event = |number| {
+        let (kind, details) = loader.event_kinds().swap_remove(number as usize);
+        let details = (1..).zip(details).map(|(value, kind)| detail(kind, value)).collect();
+        StoryEvent { number, kind, details: LongList(details) }
+    };
+    let magic = |count| {
+        let effect = MagicEffect { effect: FormId(0), magnitude: 1.0, duration: 2, area: 3, cost: 4.0 };
+        // The game makes things only from effects that are there, so these have none.
+        vec![CreatedMagicItem { form: FormId(0), uses: 5, effects: vec![effect] }; count]
+    };
+    let parts = [
+        PartContents::Weather(Box::new(Weather {
+            sky: sky.clone(),
+            effect: effect(EffectController::Own(controller())),
+            last_effect: effect(EffectController::Elsewhere),
+        })),
+        PartContents::Weather(Box::new(Weather {
+            sky,
+            effect: None,
+            last_effect: effect(EffectController::Camera { turns: true, controller: controller() }),
+        })),
+        PartContents::StoryTeller(Box::new(StoryTeller {
+            urgent: LongList(vec![event(1)]),
+            waiting: LongList(vec![event(2), event(3)]),
+            starting: LongList(vec![FormId(1)]),
+            running: LongList(vec![FormId(2), FormId(3)]),
+            stopping: LongList(vec![FormId(4); 3]),
+            stages: vec![WaitingStages { quest: FormId(5), stages: vec![WaitingStage { stage: 10, item: 1 }; 2] }],
+            is_begun: true,
+        })),
+        PartContents::CreatedObjects(CreatedMagic {
+            weapon_enchantments: magic(1),
+            armor_enchantments: magic(2),
+            potions: magic(1),
+            poisons: magic(1),
+        }),
+        PartContents::Cells(LoadedCells {
+            deaths: vec![Deaths { base: FormId(1), count: 300 }; 2],
+            side: 3,
+            created: (10..19).map(FormId).collect(),
+            waiting: vec![FormId(2); 3],
+        }),
+        PartContents::PairedAnimations(PairedAnimations {
+            animations: LongList(vec![PairedAnimation {
+                time_offset: 1.5,
+                present: 2,
+                participants: [(1, true, 7), (2, false, 8)]
+                    .into_iter()
+                    .map(|(number, changed_camera, state)| {
+                        let event = Text(Box::from(&b"PairedStart"[..]));
+                        (Participant { reference: FormId(number), event, changed_camera }, state)
+                    })
+                    .collect(),
+            }]),
+        }),
+        PartContents::Statistics(Statistics {
+            statistics: LongList(vec![Statistic { name: Text(Box::from(&b"Nothing"[..])), group: 1, value: -2 }; 3]),
+        }),
+    ];
+    for ours in parts {
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        ours.write(&mut writer);
+        let data = writer.finish();
+        compare_loaded_part(&loader, &data, &ours, data.len());
+        assert_eq!(PartContents::read(ours.part(), Reader::new(&data, &numbers, LATEST)).unwrap(), ours);
+    }
+}
+
+#[test]
+#[ignore = "needs saves of the game"]
+fn what_saves_say_makes_sense() {
+    /// The side of a cell, in game units.
+    const CELL: f32 = 4096.0;
+
+    let (mut outdoors, mut events) = (0, 0);
+    for data in saves() {
+        let save = Save::read(&data).unwrap();
+        let numbers = form_numbers(&save);
+        let mut highest = 0;
+        for form in &save.changed_forms {
+            let id = Reader::new(&form.form, &numbers, form.layout).form().unwrap();
+            if id.0 >> 24 == 0xff {
+                highest = highest.max(id.0 & 0xff_ffff);
+            }
+            let contents = form.unpack().unwrap();
+            let reader = Reader::new(&contents, &numbers, form.layout);
+            match ChangedForm::read(form.kind, id, form.changes, reader).unwrap() {
+                ChangedForm::Quest(quest) => {
+                    if let Some(event) = quest.aliases.and_then(|aliases| aliases.event) {
+                        assert!(event.kind.iter().all(u8::is_ascii_uppercase), "{:?} is no kind", event.kind);
+                        events += 1;
+                    }
+                }
+                ChangedForm::Cell(cell) => match cell.left {
+                    Some(Left::Outdoors(Outdoors { world, .. })) => {
+                        assert!((1..=save.world_numbers.len()).contains(&world.into()), "world {world}");
+                    }
+                    Some(Left::OutdoorsFar(_) | Left::Indoors { .. }) | None => {}
+                },
+                _ => {}
+            }
+        }
+        for part in save.first.iter().chain(&save.second) {
+            let kind = Part::from_number(part.number).unwrap();
+            match PartContents::read(kind, Reader::new(part.contents, &numbers, save.layout)).unwrap() {
+                PartContents::PlayerLocation(player) => {
+                    assert!(player.next_form & 0xff_ffff > highest, "{:#x} is taken", player.next_form);
+                    if player.world == player.location {
+                        let [x, y, _] = player.position;
+                        // The game loads other cells only some way behind the border.
+                        for (middle, place) in player.middle.into_iter().zip([x, y]) {
+                            let cell = (place / CELL).floor() as i32;
+                            assert!((cell - middle).abs() <= 1, "in cell {cell}, but around {middle}");
+                        }
+                        outdoors += 1;
+                    }
+                }
+                PartContents::Weather(weather) => assert!((0.0..24.0).contains(&weather.sky.hour)),
+                PartContents::Cells(cells) => assert_eq!(cells.created.len(), (cells.side * cells.side) as usize),
+                PartContents::Radio(radio) => {
+                    assert!(radio.frequencies.iter().all(|frequency| (1.0..200.0).contains(frequency)));
+                }
+                _ => {}
+            }
+        }
+    }
+    println!("the player is outdoors in {outdoors} saves; {events} quests know what started them");
+    assert!(outdoors > 0 && events > 0);
 }

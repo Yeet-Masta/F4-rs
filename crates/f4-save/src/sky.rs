@@ -73,7 +73,7 @@ fields! {
         pub script_music: Vec<FormId>,
         /// The music of the cell.
         pub cell_music: FormId,
-        /// Changes of how loud whole categories of sounds are.
+        /// Changes of how loud whole categories of sounds are. Only the one with the highest priority has an effect.
         pub snapshots: LongList<Snapshot>,
         /// References that the player is inside of, and that change how everything sounds.
         pub acoustic_spaces: Vec<FormId>,
@@ -83,8 +83,8 @@ fields! {
     pub struct Snapshot {
         /// Its record.
         pub snapshot: FormId,
-        /// Which one wins: that with the highest number.
-        pub priority: u32,
+        /// How long it takes to come into effect, in seconds.
+        pub transition: f32,
     }
 
     /// A model that is shown for the weather. Times are in seconds.
