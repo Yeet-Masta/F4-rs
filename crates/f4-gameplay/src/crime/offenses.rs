@@ -20,7 +20,8 @@ pub struct Offense {
     pub is_searching: bool,
     /// Crimes of the player against them, or that they own something of. The last one comes first.
     pub suffered: Vec<CrimeKey>,
-    /// They are known as a thief. The next day on which they steal something, it is forgotten.
+    /// They stole something before, so that owners do not only warn them any more. The first theft on another day
+    /// of the month ends it.
     pub is_thief: bool,
     /// The day on which they stole something.
     pub stole_on: Option<Date>,
@@ -32,6 +33,15 @@ pub struct Offense {
     pub is_forgiven: bool,
     /// They noticed a hand in their pocket, but do not mind.
     pub noticed_pickpocket: bool,
+}
+
+impl Offense {
+    /// Remembers a crime against them.
+    pub fn suffer(&mut self, crime: CrimeKey) {
+        if !self.suffered.contains(&crime) {
+            self.suffered.insert(0, crime);
+        }
+    }
 }
 
 /// What the game remembers about all people.

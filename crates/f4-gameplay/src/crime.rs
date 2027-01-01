@@ -3,6 +3,7 @@
 //! [`Law`] has all that the game remembers about crimes. What it needs to know about people comes through [`People`],
 //! and what others have to do about a crime goes out as a list of [`Consequence`]s.
 
+pub mod alarm;
 pub mod bounties;
 pub mod fines;
 pub mod grudges;
@@ -11,6 +12,7 @@ pub mod list;
 pub mod offenses;
 pub mod people;
 pub mod persuasion;
+pub mod reaction;
 
 use f4_forms::{Any, Link, faction::Faction};
 use f4_world::{ActorKey, ReferenceKey, ownership::Who};

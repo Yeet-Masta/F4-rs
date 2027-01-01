@@ -38,13 +38,7 @@ settings! {
 
 impl Bribes {
     /// What somebody wants, in caps. `perks` is what the player's perks make of it.
-    pub fn price(
-        &self,
-        player_level: u16,
-        other_level: u16,
-        morality: f32,
-        perks: impl FnOnce(f32) -> f32,
-    ) -> u32 {
+    pub fn price(&self, player_level: u16, other_level: u16, morality: f32, perks: impl FnOnce(f32) -> f32) -> u32 {
         const TOO_LARGE: f32 = 9_223_372_036_854_775_808.0;
         let level = f32::from(other_level) * self.other_level_factor + f32::from(player_level);
         let greed = morality * self.morality_factor + 1.0;
@@ -57,13 +51,7 @@ impl Bribes {
 
 impl Threats {
     /// Whether the player can intimidate somebody. `perks` is what the player's perks make of their level.
-    pub fn work(
-        &self,
-        player_level: u16,
-        other_level: u16,
-        confidence: u8,
-        perks: impl FnOnce(f32) -> f32,
-    ) -> bool {
+    pub fn work(&self, player_level: u16, other_level: u16, confidence: u8, perks: impl FnOnce(f32) -> f32) -> bool {
         let factor = match confidence {
             0 => self.cowardly_factor,
             1 => self.cautious_factor,

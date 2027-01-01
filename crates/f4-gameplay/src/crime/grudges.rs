@@ -73,13 +73,7 @@ impl Grudges {
 
     /// Whether the player refuses to come with the guards of a faction. They go on with it as long as they
     /// fight against any guard.
-    pub fn is_resisted(
-        &self,
-        faction: Link<Faction>,
-        fights_guard: bool,
-        now: Now,
-        patience: &Patience,
-    ) -> bool {
+    pub fn is_resisted(&self, faction: Link<Faction>, fights_guard: bool, now: Now, patience: &Patience) -> bool {
         let Some(resisted_at) = self.of(faction).resisted_at else { return false };
         fights_guard || self.is_enemy(faction, now, patience) && now.seconds - resisted_at < patience.resisting
     }

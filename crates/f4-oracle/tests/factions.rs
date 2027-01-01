@@ -3,13 +3,20 @@
 //! The game constructs the people, the player and its lists itself, and its own functions fill them. What it would ask
 //! the rest of the world about, such as who sees whom, comes from stand-ins that both sides ask.
 
+#[path = "factions/player.rs"]
+mod player;
 #[path = "factions/town.rs"]
 mod town;
 
+use std::{ffi::c_void, sync::Mutex};
+
 use f4_core::random::Random;
-use f4_gameplay::factions::{
-    Attitude,
-    relationships::{Favors, Level, Values},
+use f4_gameplay::{
+    crime::Bounties,
+    factions::{
+        Attitude,
+        relationships::{Favors, Level, Values},
+    },
 };
 use proptest::prelude::*;
 
@@ -104,6 +111,102 @@ proptest! {
         prop_assert_eq!(found.map_or(0, |found| found.value), value);
         let ours = found.map(|found| found.factions.map(|faction| town.game_faction(faction)));
         prop_assert_eq!(ours.unwrap_or_default(), factions);
+    }
+}
+
+/// What the game told others about bounties: the new and the old one.
+static TOLD: Mutex<Vec<[u32; 2]>> = Mutex::new(Vec::new());
+
+/// Stands in for what tells others about a bounty.
+extern "win64" fn bounty_changed(_: usize, event: &(usize, [u32; 2])) {
+    TOLD.lock().unwrap().push(event.1);
+}
+
+proptest! {
+    #![proptest_config(few_cases())]
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn the_player_owes_the_same(seed: u32) {
+        let mut town = town();
+        let random = &mut Random::new(seed);
+        let player = player::player(&mut town);
+        // SAFETY: the signature is that of the original.
+        unsafe { town.game.replace(0x1_40ee_4ff0, bounty_changed as *const c_void) };
+        let factions = [(); 2].map(|()| town::any_faction(random));
+        let mut ours = Bounties::default();
+        for faction in factions {
+            let faction = town.game_faction(faction);
+            for is_violent in [false, true] {
+                // The game still knows what the player owed in an earlier case.
+                call!(town.game, 0x1_40eb_3e00, fn(usize, usize, bool, u32), player, faction, is_violent, 0);
+                // Numbers wrap around, so once is not enough.
+                for caps in [i32::MIN; 2] {
+                    call!(town.game, 0x1_40eb_4060, fn(usize, usize, bool, i32), player, faction, is_violent, caps);
+                }
+            }
+            call!(town.game, 0x1_40eb_48f0, fn(usize, usize, u32), player, faction, 0);
+            call!(town.game, 0x1_40eb_4a60, fn(usize, usize, u32), player, faction, 0);
+        }
+        for _ in 0..10 {
+            let faction = factions[random.below(2) as usize];
+            let theirs = town.game_faction(faction);
+            let is_violent = random.below(2) == 0;
+            let caps = match random.below(8) {
+                0 => random.below(u32::MAX) as i32,
+                _ => random.integer_between(-1000, 2000),
+            };
+            TOLD.lock().unwrap().clear();
+            let change = match random.below(6) {
+                0 => {
+                    let caps = caps as u32;
+                    call!(town.game, 0x1_40eb_3e00, fn(usize, usize, bool, u32), player, theirs, is_violent, caps);
+                    Some(ours.set(faction, is_violent, caps))
+                }
+                1 => {
+                    call!(
+                        town.game, 0x1_40eb_3fd0, fn(usize, usize, bool, i32) -> u32,
+                        player, theirs, is_violent, caps
+                    );
+                    Some(ours.add(faction, is_violent, caps))
+                }
+                2 => {
+                    call!(town.game, 0x1_40eb_4060, fn(usize, usize, bool, i32), player, theirs, is_violent, caps);
+                    Some(ours.take_back(faction, is_violent, caps))
+                }
+                3 => {
+                    call!(town.game, 0x1_40eb_4bd0, fn(usize, usize), player, theirs);
+                    Some(ours.clear(faction))
+                }
+                4 => {
+                    call!(town.game, 0x1_40eb_4a10, fn(usize, usize, u32), player, theirs, caps as u32);
+                    let stolen = &mut ours.stolen_mut(faction).unnoticed;
+                    *stolen = stolen.wrapping_add(caps as u32);
+                    None
+                }
+                _ => {
+                    call!(town.game, 0x1_40eb_4b80, fn(usize, usize, u32), player, theirs, caps as u32);
+                    let stolen = &mut ours.stolen_mut(faction).noticed;
+                    *stolen = stolen.wrapping_add(caps as u32);
+                    None
+                }
+            };
+            let change = change.map(|change| [change.after, change.before]);
+            prop_assert_eq!(change.as_slice(), &TOLD.lock().unwrap()[..]);
+            let ask = |address: usize| {
+                // SAFETY: all of these take the player and a faction, and give a number.
+                unsafe { town.game.function::<unsafe extern "win64" fn(usize, usize) -> u32>(address)(player, theirs) }
+            };
+            let (bounty, stolen) = (ours.bounty(faction), ours.stolen(faction));
+            prop_assert_eq!(bounty.total(), ask(0x1_40eb_4250));
+            prop_assert_eq!(bounty.violent, ask(0x1_40eb_4350));
+            prop_assert_eq!(bounty.other, ask(0x1_40eb_4410));
+            prop_assert_eq!(bounty.ever(), ask(0x1_40eb_44f0));
+            prop_assert_eq!(bounty.violent_ever, ask(0x1_40eb_45e0));
+            prop_assert_eq!(bounty.other_ever, ask(0x1_40eb_46c0));
+            prop_assert_eq!(stolen.unnoticed, ask(0x1_40eb_4780));
+            prop_assert_eq!(stolen.noticed, ask(0x1_40eb_4830));
+        }
     }
 }
 

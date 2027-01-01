@@ -133,8 +133,16 @@ extern "win64" fn list_form(_: Object, _: Object) -> bool {
     true
 }
 
+/// Where the game keeps the lists of who is near, and of crimes.
+pub const PROCESS_LISTS: usize = 0x1_458c_ee98;
+
+/// Memory for an object of the game, full of zeros. Nobody frees it.
+pub fn zeroed(size: usize) -> Object {
+    Box::leak(vec![0_u128; size.div_ceil(16)].into_boxed_slice()).as_mut_ptr().expose_provenance()
+}
+
 /// Where the game keeps the player, twice.
-const PLAYER: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
+pub const PLAYER: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
 
 fn start(game: &mut Game) {
     // SAFETY: the signatures are those of the originals, and all tests of this program want the same.
@@ -147,6 +155,11 @@ fn start(game: &mut Game) {
     }
     // The game holds on to references by places in a table, which it only prepares when it starts.
     call!(game, 0x1_40d4_d320, fn());
+    // The lists of who is near, and of crimes.
+    let lists = zeroed(0x220);
+    call!(game, 0x1_40f0_2e70, fn(Object) -> Object, lists);
+    // SAFETY: where the game has a pointer to them.
+    unsafe { *game.global::<Object>(PROCESS_LISTS) = lists };
     let mut known = HashMap::new();
     for Original { tag, id, version, data } in originals() {
         if [Faction::TAG, FormList::TAG].contains(tag) {

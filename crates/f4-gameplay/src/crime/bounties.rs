@@ -31,11 +31,7 @@ impl Bounty {
     }
 
     fn part(&mut self, is_violent: bool) -> (&mut u32, &mut u32) {
-        if is_violent {
-            (&mut self.violent, &mut self.violent_ever)
-        } else {
-            (&mut self.other, &mut self.other_ever)
-        }
+        if is_violent { (&mut self.violent, &mut self.violent_ever) } else { (&mut self.other, &mut self.other_ever) }
     }
 
     fn sum(&self) -> u32 {

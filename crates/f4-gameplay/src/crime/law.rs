@@ -43,6 +43,10 @@ settings! {
         time_to_silence: f32 = Game("fKillWitnessesTimerSetting", 30.0),
         /// Days after which crimes are forgotten.
         days_remembered: i32 = Game("iAINumberDaysToStayAngryforCrime", 1),
+        /// How much easier each unit of its weight makes it to notice a theft.
+        weight_factor: f32 = Game("fObjectWeightPickupDetectionMult", 1.0),
+        /// Seconds after which an owner is tired of warning.
+        warning_time: f32 = Game("fWarningTimer", 5.0),
         /// What a stolen horse is worth, in caps.
         horse_value: i32 = Game("iCrimeGoldStealHorse", 25),
     }
@@ -124,6 +128,13 @@ pub enum Consequence {
         /// Because of what.
         crime: CrimeKey,
     },
+    /// Somebody says something about a friend who was killed.
+    MournFriend {
+        /// Who.
+        who: ActorKey,
+        /// The friend.
+        victim: ReferenceKey,
+    },
     /// An owner tells a thief to give something back.
     Warn {
         /// The owner.
@@ -165,6 +176,8 @@ pub enum Message {
     WitnessesKilled(u32, Option<Link<Faction>>),
     /// The owner saw the theft and fights (`sStealAttack`).
     CaughtStealing,
+    /// The owner saw the theft and wants the thing back (`sStealTakeBack`).
+    AskedToGiveBack,
 }
 
 /// What happened, for quests and statistics.
@@ -226,8 +239,10 @@ pub struct Law {
     pub identity: Option<ActorKey>,
     /// How many crimes the player committed, by kind. For thefts, it is the number of stolen things.
     pub committed: [u32; CrimeKind::ALL.len()],
-    /// How often an owner has only warned the player.
-    pub steal_warnings: i32,
+    /// How often owners only warned the player about thefts.
+    pub theft_warnings: Warnings,
+    /// How often people only warned the player about a hand in their pocket.
+    pub pickpocket_warnings: Warnings,
     /// The last violent crime that somebody saw, until the player gives up.
     pub last_violence: Option<CrimeKey>,
     /// What others have to do now. Whoever does it takes it out.
@@ -244,10 +259,28 @@ impl Default for Law {
             is_enforced: true,
             identity: None,
             committed: [0; CrimeKind::ALL.len()],
-            steal_warnings: 0,
+            theft_warnings: Warnings::default(),
+            pickpocket_warnings: Warnings::default(),
             last_violence: None,
             consequences: Vec::new(),
         }
+    }
+}
+
+/// Warnings that the player got.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Warnings {
+    /// How many.
+    pub count: i32,
+    /// Seconds until they are forgotten, from the first one.
+    pub seconds_left: Option<f32>,
+}
+
+impl Warnings {
+    /// One more.
+    pub fn add(&mut self, tolerance: &Tolerance) {
+        self.count = self.count.wrapping_add(1);
+        self.seconds_left.get_or_insert(tolerance.warning_time);
     }
 }
 
@@ -278,14 +311,13 @@ impl Law {
         if condition.is_guard {
             let Tolerance { attack_for_violence, attack_for_others, .. } = rules.tolerance;
             let bounty = self.bounties.bounty(faction?);
-            let is_wanted =
-                exceeds(bounty.violent, attack_for_violence) || exceeds(bounty.other, attack_for_others);
+            let is_wanted = exceeds(bounty.violent, attack_for_violence) || exceeds(bounty.other, attack_for_others);
             return is_wanted.then_some(Anger::Bounty);
         }
         if faction.is_some_and(|faction| self.grudges.is_enemy(faction, now, &rules.patience)) {
             return Some(Anger::Faction);
         }
-        if condition.is_warning {
+        if condition.warns_of.is_some() {
             return None;
         }
         let mut stolen = 0_i32;
@@ -303,13 +335,7 @@ impl Law {
     /// What somebody does about somebody else if there is a fight.
     ///
     /// `is_lenient` leaves out what the player did to them and to the faction that hears of it.
-    pub fn attitude(
-        &self,
-        who: ActorKey,
-        whom: ActorKey,
-        is_lenient: bool,
-        scene: Scene<'_, impl People>,
-    ) -> Attitude {
+    pub fn attitude(&self, who: ActorKey, whom: ActorKey, is_lenient: bool, scene: Scene<'_, impl People>) -> Attitude {
         let Scene { people, forms, rules, relationships, now } = scene;
         let player = people.player();
         let whom = if whom == player { self.identity.unwrap_or(whom) } else { whom };
@@ -317,11 +343,7 @@ impl Law {
         if whom != player {
             let liking = rules.values.value(relationships.level([member.person, other.person]));
             let is_pretended = self.identity == Some(who) && whom == who;
-            return if is_pretended {
-                Attitude::Ally
-            } else {
-                member.attitude(&other, liking, &rules.values, forms)
-            };
+            return if is_pretended { Attitude::Ally } else { member.attitude(&other, liking, &rules.values, forms) };
         }
         let crime_faction = member.crime_faction();
         let is_enemy = |faction| self.grudges.is_enemy(faction, now, &rules.patience);
@@ -392,13 +414,7 @@ impl Law {
     ///
     /// `resists` says whether the player refuses to come with guards, and `is_in_jail` whether they are there or on
     /// their way.
-    pub fn arrests(
-        &mut self,
-        guard: ActorKey,
-        resists: bool,
-        is_in_jail: bool,
-        scene: Scene<'_, impl People>,
-    ) -> bool {
+    pub fn arrests(&mut self, guard: ActorKey, resists: bool, is_in_jail: bool, scene: Scene<'_, impl People>) -> bool {
         let Scene { people, rules, now, .. } = scene;
         let player = people.player();
         let (condition, criminal) = (people.condition(guard), people.condition(player));
