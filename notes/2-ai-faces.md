@@ -81,7 +81,7 @@ Found and kept, as it changes how people look and the owner has not been asked:
 | 16 (`actor-graph`) | 6 | `0x1409c5010 0x140dc49c0 0x140e660b0 0x140e6aaf0 0x140e785d0 0x140e785f0` |
 | 61 (`vats`): faces when V.A.T.S. ends | 1 | `0x1409dd800` |
 | Scripts: `ChangeAnimFaceArchetype` | 1 | `0x140db93b0` |
-| 2 (`actor-values`) or records: whether somebody is a child | 1 | `0x140da7660` |
+| 2 (`values`) or records: whether somebody is a child | 1 | `0x140da7660` |
 
 Marked with `cargo xtask mark -`, from two lists with a line for each function. The ledger has their contents.
 
