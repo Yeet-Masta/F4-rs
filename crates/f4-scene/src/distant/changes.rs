@@ -1,5 +1,7 @@
 //! Which blocks of land or buildings there are, and how others take their place.
 
+use std::mem;
+
 use super::{Block, Crossfade, FileState, Kind, ShownBlock, Square, Squares, Surroundings};
 
 /// All blocks of one kind.
@@ -88,7 +90,7 @@ impl Layer {
             return;
         }
         let is_divided = !squares.has_blocks(square) || self.should_divide(square, surroundings);
-        if !is_divided && !matches!(self.states[square], State::Shown(_)) {
+        if !is_divided && !self.states[square].is_shown() {
             self.ask_for(square, surroundings);
         }
         if let State::Shown(shown) = &mut self.states[square] {
@@ -103,7 +105,7 @@ impl Layer {
 
     /// Makes the changes whose files are loaded, and forgets those that do not fit any more.
     pub(super) fn finish(&mut self, surroundings: &Surroundings<'_>) {
-        for change in std::mem::take(&mut self.changes) {
+        for change in mem::take(&mut self.changes) {
             if !self.fits(change, surroundings.squares) {
                 continue;
             }
@@ -176,7 +178,7 @@ impl Layer {
         if self.changes.iter().any(is_coming) {
             return;
         }
-        let shown = squares.parents(square).find(|&parent| matches!(self.states[parent], State::Shown(_)));
+        let shown = squares.parents(square).find(|&parent| self.states[parent].is_shown());
         match (self.states[square], shown) {
             (State::Divided, _) => self.plan(ChangeKind::Join, square),
             (State::Empty, Some(parent)) => self.divide(parent, surroundings),
@@ -232,11 +234,10 @@ impl Layer {
         match change.kind {
             ChangeKind::First => {
                 let parent = squares.parent(change.square);
-                let is_covered = parent.is_some_and(|parent| matches!(self.states[parent], State::Shown(_)));
-                let is_there = matches!(self.states[change.square], State::Shown(_));
-                !is_there && !is_covered && is_empty_inside()
+                let is_covered = parent.is_some_and(|parent| self.states[parent].is_shown());
+                !self.states[change.square].is_shown() && !is_covered && is_empty_inside()
             }
-            ChangeKind::Divide => matches!(self.states[change.square], State::Shown(_)) && is_empty_inside(),
+            ChangeKind::Divide => self.states[change.square].is_shown() && is_empty_inside(),
             ChangeKind::Join => self.states[change.square] == State::Divided,
         }
     }
@@ -299,6 +300,11 @@ impl Layer {
 }
 
 impl State {
+    fn is_shown(self) -> bool {
+        matches!(self, Self::Shown(_))
+    }
+
+    /// Goes on by one step.
     fn fade(&mut self, step: f32) {
         let Self::Shown(shown) = self else { return };
         match shown.fading {
@@ -320,7 +326,10 @@ impl State {
 
     /// What a square shows when its block is gone.
     fn after(fading: Fading) -> Self {
-        if fading == Fading::Dividing { Self::Divided } else { Self::Empty }
+        match fading {
+            Fading::Dividing => Self::Divided,
+            Fading::Appearing | Fading::Leaving => Self::Empty,
+        }
     }
 }
 

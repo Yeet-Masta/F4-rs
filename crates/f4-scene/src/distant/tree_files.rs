@@ -11,7 +11,7 @@ use glam::{Vec2, Vec3};
 /// How a sort of tree looks far away: two upright pictures that cross each other.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TreeLook {
-    /// A number that the original reads and does not use. Blocks count the looks in the file instead.
+    /// A number that nothing was found to use. Blocks count the looks in the file instead.
     pub number: u32,
     /// Width and height, in game units.
     pub size: Vec2,

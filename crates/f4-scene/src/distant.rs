@@ -10,7 +10,7 @@
 //!
 //! - **Land**: whatever is inside of [`LoadedCells::bounds`].
 //! - **Water and buildings**: the smallest blocks have a group of triangles for each of their cells, in the order of
-//!   [`Square::cells`]. The others never reach into loaded cells.
+//!   [`Square::cells`]. Larger ones are divided where cells are loaded.
 //! - **Trees**: each has the number of its reference.
 //!
 //! Blocks of land have their south-western corner at 0, those of buildings are where they belong in the world.
@@ -69,7 +69,7 @@ settings! {
 pub enum Kind {
     /// The ground, with water.
     Land,
-    /// Buildings, rocks and whatever else is large. In the Commonwealth also the trees.
+    /// Buildings, rocks and whatever else is large.
     Objects,
     /// Trees as pictures. No world of the game has any, but the original can show them.
     Trees,
@@ -186,11 +186,6 @@ struct Surroundings<'a> {
 }
 
 impl Square {
-    /// Whether a place is in it or on its border.
-    pub fn contains(self, place: Vec2) -> bool {
-        self.distance_squared(place) == 0.0
-    }
-
     /// Its cells in the order in which the meshes of the smallest blocks have them: from south to north, and then the
     /// next ones to the east.
     pub fn cells(self) -> impl Iterator<Item = [i32; 2]> {
@@ -392,6 +387,8 @@ impl Distant {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::{BTreeSet, HashSet};
+
     use super::*;
 
     const WORLD: DistantTerrain = DistantTerrain { west: 0, south: 0, size: 64, smallest: 4, largest: 32 };
@@ -443,6 +440,40 @@ mod tests {
             before = now;
         }
         assert_eq!(before, 0.0);
+    }
+
+    #[test]
+    fn it_lists_all_files_that_it_needs() {
+        let mut distant = distant();
+        let mut loaded = HashSet::new();
+        for cells_east in [2.0, 60.0, 2.0] {
+            for _ in 0..300 {
+                distant.update(&view(cells_east), 0.05, |block| {
+                    if loaded.contains(&block) { FileState::Ready } else { FileState::Waiting }
+                });
+                // Nothing else is ever loaded, and the rest is forgotten.
+                loaded = distant.wanted().collect();
+            }
+            let sizes = |kind| {
+                let sizes = distant.blocks().filter(|shown| shown.block.kind == kind);
+                sizes.map(|shown| shown.block.square.size).collect::<BTreeSet<_>>()
+            };
+            // The other half of the world begins 28 or 30 cells away.
+            assert_eq!(sizes(Kind::Land), [4, 8, 16, 32].into(), "at {cells_east}");
+            assert_eq!(sizes(Kind::Objects), [4, 8, 16, 32].into(), "at {cells_east}");
+            assert_eq!(sizes(Kind::Trees), [4].into(), "at {cells_east}");
+        }
+    }
+
+    #[test]
+    fn worlds_with_other_sizes_are_refused() {
+        let with = |size, smallest, largest| {
+            let world = DistantTerrain { size, smallest, largest, ..WORLD };
+            Distant::new(&world, Distances::default(), Crossfade::default()).is_some()
+        };
+        assert!(with(512, 4, 32) && with(4, 4, 4));
+        assert!(!with(1024, 4, 32) && !with(0, 4, 32) && !with(64, 2, 32) && !with(64, 4, 64));
+        assert!(!with(16, 4, 32) && !with(64, 32, 16) && !with(65, 4, 32));
     }
 
     #[test]
