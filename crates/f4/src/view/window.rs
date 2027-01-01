@@ -22,6 +22,7 @@ use winit::{
 use super::{
     canvas::{Canvas, Ready, Shot},
     card::Card,
+    clouds::Clouds,
     draw::Things,
     library::Library,
     scene::Scene,
@@ -34,6 +35,7 @@ pub struct Walk<'a> {
     canvas: Canvas<'a>,
     library: &'a mut Library<'a>,
     things: (&'a Things<'a>, &'a Ready<'a>),
+    clouds: Clouds,
     scene: &'a Scene<'a>,
     lights: Lights,
     viewpoint: Viewpoint,
@@ -50,6 +52,7 @@ pub struct Walk<'a> {
 /// What a walk starts with.
 pub struct Start<'a> {
     pub scene: &'a Scene<'a>,
+    pub clouds: Clouds,
     pub lights: Lights,
     pub viewpoint: Viewpoint,
     pub clock: Clock,
@@ -146,12 +149,13 @@ impl<'a> Walk<'a> {
         things: (&'a Things<'a>, &'a Ready<'a>),
         start: Start<'a>,
     ) -> Self {
-        let Start { scene, lights, viewpoint, clock } = start;
+        let Start { scene, clouds, lights, viewpoint, clock } = start;
         Self {
             card,
             canvas,
             library,
             things,
+            clouds,
             scene,
             lights,
             viewpoint,
@@ -206,8 +210,16 @@ impl<'a> Walk<'a> {
         (self.lights.sun, self.lights.ambient) = (moment.sun, moment.ambient);
         let view = self.viewpoint.camera([screen.config.width, screen.config.height]);
         let colors = self.library.color_table(moment.image_space.colors.as_deref());
-        let seconds = self.clock.seconds;
-        let shot = Shot { view: &view, lights: &self.lights, moment: &moment, seconds, passed, colors: &colors };
+        self.clouds.go_on(passed, view.position, moment.wind);
+        let shot = Shot {
+            view: &view,
+            lights: &self.lights,
+            moment: &moment,
+            seconds: self.clock.seconds,
+            passed,
+            clouds: &self.clouds,
+            colors: &colors,
+        };
         let (commands, picture) = self.canvas.draw(self.library, self.things.0, self.things.1, &shot)?;
         let cost = begin.elapsed();
         self.costs.count += 1;
