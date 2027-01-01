@@ -107,7 +107,7 @@ Three rules were used for many rows at once in `shared-extradata`:
 
 ## Ledger
 
-368 rows, by `cargo xtask mark -`. 1,480 of `shared-extradata` are still `todo`, mostly kinds that belong to other parts of the game. The `ported` ones, with tabs between the columns:
+368 rows, by `cargo xtask mark -`. 1,473 of `shared-extradata` are still `todo`, mostly kinds that belong to other parts of the game. The `ported` ones, with tabs between the columns:
 
 ```text
 ported	f4_world::lock::Lock::level_at crates/f4-oracle/tests/extra_data.rs::locks_are_as_hard	0x1400b7db0
