@@ -64,9 +64,8 @@ PLANTED
 |---|---|---|---|---|
 | Cells that are not read in time | The grid moves up to 0.2 cells later, and the order depends on the disk | The grid moves at the same place, and the frame waits | Players with slow disks: a short halt instead of things that appear late | `slow_files_change_nothing` |
 | Squares that were asked for when one goes to another world | Arrive afterwards, and take the place of others | Are forgotten | Nobody | none: not compared |
-| Something that was carried to another cell, which is then reset | Gets the coordinates of its first place, but stays in the cell where it is | Goes back to its own cell | Who leaves things in cells that reset | `a_room_is_reset_after_three_days` in `crates/f4-world/src/cells/tests.rs` |
 
-The last row is a decision about "feel" that the owner has not agreed to yet. The original's way was read in the C++ and not run. To have it, `Cells::forget_changes` would have to keep the cell.
+Found and not changed, as it is a matter of how the game plays: something that was carried to another cell gets the coordinates of its first place when that cell is reset, but stays in the cell (`HandleExpiredReferences`, read and not run). So it can be anywhere in it, also in a wall. Better would be to send it back to its own cell. Test: `a_room_is_reset_after_three_days` in `crates/f4-world/src/cells/tests.rs`.
 
 ## Not tested
 
@@ -83,7 +82,7 @@ Left `todo` in the ledger, although a part is here:
 
 - **Cells read for a door that is a transition**, such as an elevator (`PreloadWorld`, `PreloadInterior`, `PreloadedExtCellA`, `TransitionCellA`). So all functions that also look into these lists stay open: `IsExteriorBuffered`, `FreeExteriorBuffer`, `AllCellsInGridLoaded`, `ClearOldestBufferedExterior`, `AddToInteriorBuffer`, `FreeInteriorBuffer`, `RemoveCellFromExteriorBuffer`.
 - **The cell of the sky** (`GetSkyCell`): what flies there is in the squares for now.
-- `bPreemptivelyUnloadCells` also forgets more around rooms with over 1,000 references (`iLargeIntRefCount`), `bProgressiveCellAttach` and `bProgressiveCellDetach` spread one cell over several frames, and `bOnlyQueueCellsWhenRefsLoaded` waits for models. All are off in the game.
+- `bPreemptivelyUnloadCells` also forgets more around rooms with over 1,000 references (`iLargeIntRefCount`), `bProgressiveCellAttach` and `bProgressiveCellDetach` spread one cell over several frames, and `bOnlyQueueCellsWhenRefsLoaded` waits for models. All of these are off if no file says otherwise.
 - Reset: destroyed things, ash piles, hazards, projectiles, and things from leveled lists. Things with a quest or an alias should stay when a script resets a cell at once.
 - Land and meshes to walk on of a cell. `CellRecords` skips them.
 - `UpdateCurrentGridCell`, `HandleQueuedLoadedAreaShift`, `LoadInterior`, `LeaveInterior`, `SetWorldSpace`, `InitGridCells`, `GridArrayLoad`, `PerformQueuedCellAttachDetach`, `MoveRefToNewSpace`, `LoadTempDataFromFile`, `UnLoadAllTempData`: what they do for drawing, physics, people and sound.
@@ -126,7 +125,7 @@ ported	f4_world::cells::grid::LoadedCells::touch crates/f4-oracle/tests/distant.
 ported	f4_world::cells::nearby::Nearby::enter_world crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells	0x140492f70
 ```
 
-The five functions of arrays and the access to a place of the grid were read one by one, as were the six constructors and destructors.
+The four functions of arrays and the access to a place of the grid were read one by one, as were the six constructors and destructors.
 
 ## Slices that should follow
 

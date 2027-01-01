@@ -309,11 +309,8 @@ impl Cells {
         let zones = std::mem::take(&mut self.zones);
         let hours = self.reset_hours;
         let rule = (left != 0).then(|| Rule::new(&zones, &hours, game.forms, game.clock, zone, left));
-        if let Some(rule) = &rule {
-            self.forget_changes(place, rule, game);
-        }
+        let mut came = rule.as_ref().map(|rule| self.forget_changes(place, rule, game)).unwrap_or_default();
 
-        let mut came = Vec::new();
         let things = self.reading.take(place, &self.records).unwrap_or_else(|problem| {
             self.problems.push((place, problem));
             Vec::new()
@@ -370,8 +367,10 @@ impl Cells {
         Change::Unloaded { place, gone }
     }
 
-    /// Forgets what is remembered about things of a cell that is reset.
-    fn forget_changes(&mut self, place: Place, rule: &Rule<'_>, game: &mut Game<'_>) {
+    /// Forgets what is remembered about things of a cell that is reset. Gives those of other cells that are in the world
+    /// now.
+    fn forget_changes(&mut self, place: Place, rule: &Rule<'_>, game: &mut Game<'_>) -> Vec<ReferenceKey> {
+        let mut came = Vec::new();
         for id in self.kept_in.get(&place).cloned().unwrap_or_default() {
             let Some(kept) = self.kept.get_mut(&id) else { continue };
             if rule.is_at_once && kept.origin.is_none() {
@@ -390,16 +389,20 @@ impl Cells {
                 kept.reset(kind);
                 continue;
             }
-            // If it was carried here, its own cell brings it back, or has to get it now.
-            let origin = self.forget(id).and_then(|kept| kept.origin);
-            if let Some(origin) = origin.filter(|origin| origin.place != place && self.loaded.contains(&origin.place)) {
-                let cell = self.cell_of(origin.place, game.forms);
-                if let Ok(key) = place_as_read(&origin.thing, game.references, cell, game.forms) {
-                    self.add_to(origin.place, key);
-                    self.origins.insert(key, origin);
-                }
+            let Some(origin) = self.forget(id).and_then(|kept| kept.origin) else { continue };
+            // What the plugins have in this cell comes with it in a moment. Something that was carried here from
+            // another one gets its first place again, but the original leaves it in this cell.
+            if origin.place != place
+                && let Ok(key) = place_as_read(&origin.thing, game.references, None, game.forms)
+                && let Some(reference) = game.references.get_mut(key)
+            {
+                reference.changes |= ReferenceChanges::CELL;
+                self.origins.insert(key, origin);
+                self.add_to(place, key);
+                came.push(key);
             }
         }
+        came
     }
 
     /// Finds what is reset in a cell that is loaded now, and resets what stayed in the world while it was not.

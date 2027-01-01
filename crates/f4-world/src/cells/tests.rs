@@ -302,6 +302,7 @@ fn a_room_is_reset_after_three_days() {
         let place = Place::Room(Link::new(ROOM));
         assert_eq!(world.go(|cells, game| cells.move_to(made, place, game)), Moved::Stays);
         let item = world.key(0xc02);
+        world.references.get_mut(item).unwrap().position = Vec3::X;
         assert_eq!(world.go(|cells, game| cells.move_to(item, carried, game)), Moved::Stays);
         world.go_away();
         assert!(!world.is_there(0xc02), "the room that it is in was forgotten as well");
@@ -319,11 +320,12 @@ fn a_room_is_reset_after_three_days() {
         assert_eq!(reset.people, [world.key(0xc04)]);
         assert_eq!(reset.references.contains(&world.key(0xff00_0001)), false);
 
-        // The reset of the other room brings the item back to where it belongs, which is loaded.
+        // The other room leaves the item where it was put, but a reset gives it the coordinates of its first place.
         world.enter(FormId(0xb00));
-        assert_eq!(world.is_there(0xc02), true);
-        let place = if is_reset { Place::Room(Link::new(ROOM)) } else { carried };
-        assert_eq!(world.cells.place(world.key(0xc02)), Some(place));
+        let item = world.key(0xc02);
+        assert_eq!(world.cells.place(item), Some(carried));
+        let position = if is_reset { Vec3::new(2.0, 2.0, 0.0) } else { Vec3::X };
+        assert_eq!(world.references.get(item).unwrap().position, position);
     }
 }
 
