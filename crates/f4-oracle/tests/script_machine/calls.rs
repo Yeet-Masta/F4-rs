@@ -195,6 +195,40 @@ fn functions_come_from_states_and_parents() {
     both.call("Child", Some(object), "All", &[]);
 }
 
+/// A state without functions does not count, so objects begin in that of a parent or in none.
+#[test]
+#[ignore = "needs the game's executable"]
+fn objects_begin_in_a_state() {
+    let place = || Function::new("string Where()", "", "Return ::State");
+    let class = |name, parent, start_state, other: Option<(&'static str, Vec<Function>)>| Class {
+        name,
+        parent,
+        start_state,
+        states: [("", vec![place()])].into_iter().chain(other).collect(),
+        ..Class::default()
+    };
+    let mut game = game();
+    let classes = [
+        class("Plain", "", "", None),
+        class("Nowhere", "", "Gone", None),
+        class("Empty", "", "Idle", Some(("Idle", vec![]))),
+        class("Full", "", "Busy", Some(("Busy", vec![place()]))),
+        class("PlainChild", "Full", "", None),
+        class("NowhereChild", "Full", "Gone", None),
+        class("EmptyChild", "Full", "Idle", Some(("Idle", vec![]))),
+        class("FullChild", "Full", "Idle", Some(("Idle", vec![place()]))),
+        class("SameChild", "Full", "Busy", None),
+    ];
+    let names = classes.each_ref().map(|class| class.name);
+    let mut both = Both::new(&mut game, files(classes), &[]);
+    let states = names.map(|name| {
+        let object = both.object(name, Some(0x800));
+        text(&both.call(name, Some(object), "Where", &[]).result).to_owned()
+    });
+    // The comparison makes all letters small.
+    assert_eq!(states, ["", "", "", "busy", "busy", "busy", "busy", "idle", "busy"]);
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn calls_that_do_not_work_say_so() {

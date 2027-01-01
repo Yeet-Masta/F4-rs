@@ -77,12 +77,22 @@ What scripts do is locked. Each of these has a test against the game.
 
 ## Tests
 
-`crates/f4-oracle/tests/script_machine/` has 23 tests that need the executable; those in `owned.rs` need the archives too. Run them with `cargo test --workspace --test script_machine -- --include-ignored`. `crates/f4-script` has 15 of its own that CI runs, besides the 5 that were there.
+`crates/f4-oracle/tests/script_machine/` has 24 tests that need the executable; those in `owned.rs` need the archives too. Run them with `cargo test --workspace --test script_machine -- --include-ignored`. `crates/f4-script` has 15 of its own that CI runs, besides the 5 that were there.
 
 - `compiled.rs` writes scripts in the format of the compiler from a short text, so that the game and the port read the same bytes.
 - `original.rs` starts the game's machine, with stand-ins for what the game would give it. It needs `_strtoi64`, which `imports.rs` of `f4-oracle` does not have. That file is not part of this task, so the test puts it in place itself. It should move there.
 
-PLANTED
+**Planted errors:** 34, one at a time, in linking and in all files of the machine. 26 were found at once. 8 were not, and each got a test that finds it now:
+
+| Planted | Found now by |
+|---|---|
+| An empty array stays one in a cast | `empty_arrays_become_none` |
+| A script whose variables never change counts for a class of the game that it only extends | `casts_find_other_scripts_on_the_thing` |
+| A `Var` without anything is not found in an array | `arrays_change` |
+| A call of the parent's function begins at the class of the object | `functions_come_from_states_and_parents` |
+| The log names the class that has a function, and not the one of the object | `functions_come_from_states_and_parents` |
+| Two limits of text in brackets are one off | `long_text_is_cut_off` |
+| A state without functions counts as the one that objects begin in | `objects_begin_in_a_state` |
 
 ## Ledger
 
