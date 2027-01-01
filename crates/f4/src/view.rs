@@ -79,7 +79,9 @@ fn find(game: &Game, form: &str) -> Option<FormId> {
 
 impl Wish<'_> {
     fn cell<'a>(&self, game: &'a Game) -> Result<&'a Form<Cell>> {
-        find(game, self.cell).and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {}", self.cell))
+        find(game, self.cell)
+            .and_then(|id| game.forms.cells.get(id))
+            .with_context(|| format!("there is no cell {}", self.cell))
     }
 
     fn viewpoint(&self, scene: &Scene<'_>) -> Result<Viewpoint> {

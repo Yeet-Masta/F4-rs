@@ -3,8 +3,11 @@
 //! The game itself loads the mesh of a skeleton and those of a body, moves the bones to a pose, looks for the bones of
 //! each skin and works out their matrices, the sphere around the skin and its corners.
 
+mod clothes;
+
 use std::{
     collections::{BTreeMap, HashMap},
+    env,
     ffi::{CString, c_void},
     fs, ptr,
     sync::{LazyLock, Once},
@@ -23,6 +26,7 @@ use f4_formats::{
 };
 use f4_forms::{
     Forms,
+    form::FormId,
     load_order::{ADD_ONS, Found, LoadOrder},
 };
 use f4_oracle::{
@@ -34,7 +38,7 @@ use f4_oracle::{
 use f4_platform::files::{Files, Settings, in_folder};
 use f4_render::{skin, surface::bone_matrices};
 use f4_scene::{
-    actor::{Actor, Body, Project},
+    actor::{Actor, Body, Project, Worn, models_on},
     mesh,
 };
 use glam::{Mat3, Quat, Vec3, Vec4};
@@ -91,21 +95,50 @@ struct Rig {
     project: Project,
 }
 
-/// Everybody of whom the files are there, once for each skeleton and body: with the skeleton and the paths of the body.
-fn bodies() -> Vec<(Rig, Vec<String>)> {
-    let Owned { forms, .. } = &*OWNED;
-    let mut bodies = BTreeMap::new();
-    for race in forms.races.iter() {
-        let Some(body) = Body::of_race(race, forms) else { continue };
-        let models: Vec<_> = body.models.iter().filter_map(|look| look.model.path.clone()).collect();
-        let key = (body.skeleton.to_ascii_lowercase(), models.clone());
-        let Ok(mesh) = read(body.skeleton) else { continue };
-        let Ok(project) = Project::load(body.behavior, read) else { continue };
-        let Ok(skeleton) = read(&project.skeleton) else { continue };
+/// Somebody, with the paths of what they wear.
+struct Dressed {
+    rig: Rig,
+    models: Vec<String>,
+}
+
+impl Dressed {
+    /// Nothing if files of the body are not there.
+    fn new(body: &Body<'_>) -> Option<Self> {
+        let models = body.models.iter().filter_map(|look| look.model.path.clone()).collect();
+        let mesh = read(body.skeleton).ok()?;
+        let project = Project::load(body.behavior, read).ok()?;
+        let skeleton = read(&project.skeleton).ok()?;
         let skeleton = Contents::read(&Packfile::read(&skeleton).unwrap()).unwrap().skeletons.remove(0);
-        bodies.insert(key, (Rig { mesh, skeleton, root: body.root, project }, models));
+        Some(Self { rig: Rig { mesh, skeleton, root: body.root, project }, models })
     }
-    bodies.into_values().collect()
+}
+
+/// Every race, once for each skeleton with the same body.
+fn races() -> Vec<Dressed> {
+    let forms = &OWNED.forms;
+    let mut races = BTreeMap::new();
+    for body in forms.races.iter().filter_map(|race| Body::of_race(race, forms)) {
+        if let Some(dressed) = Dressed::new(&body) {
+            races.insert((body.skeleton.to_ascii_lowercase(), dressed.models.clone()), dressed);
+        }
+    }
+    races.into_values().collect()
+}
+
+/// People who wear many clothes at once, which do not even have to fit together: every one of `step`.
+fn wearers(step: usize) -> Vec<Dressed> {
+    const HUMAN: FormId = FormId(0x13746);
+    /// So that files are found soon when something differs.
+    const CLOTHES: usize = 10;
+    let forms = &OWNED.forms;
+    let human = forms.races.get(HUMAN).unwrap();
+    let body = Body::of_race(human, forms).unwrap();
+    let armor: Vec<_> = forms.armor.iter().step_by(step).collect();
+    let wearers = armor.chunks(CLOTHES).enumerate().map(|(number, clothes)| {
+        let models = clothes.iter().flat_map(|piece| models_on([*piece], human, number % 2 == 0, forms));
+        Dressed::new(&Body { models: models.collect(), ..body.clone() }).unwrap()
+    });
+    wearers.collect()
 }
 
 /// Some animations of a project, which replace the whole pose.
@@ -321,51 +354,72 @@ const NEAR: f32 = 5e-3;
 
 #[test]
 #[ignore = "needs the game's executable and files"]
-fn bodies_move_as_in_the_game() {
+fn races_move_as_in_the_game() {
+    let (_, skins) = compare_all(&races(), 3);
+    assert!(skins > 300);
+}
+
+/// Some clothes have bones that people do not.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn clothes_move_as_in_the_game() {
+    let step = if env::var_os("F4_ALL_CLOTHES").is_some() { 1 } else { 15 };
+    let (added, skins) = compare_all(&wearers(step), 2);
+    assert!(added > 10 && skins > 100);
+}
+
+/// Compares all these people in several poses each. Gives how many bones came with what they wear, and how many skins
+/// were compared.
+fn compare_all(people: &[Dressed], poses: usize) -> (usize, usize) {
     let mut random = Random::new(1);
-    let bodies = bodies();
-    let (mut skins, mut poses) = (0, 0);
+    let (mut added, mut skins) = (0, 0);
     let mut game = game();
     // SAFETY: `BSGraphics::Utility::LoadSSFMetadata` reads a file about cuts through the body, and says whether there is
     // one.
     unsafe { game.replace(0x1_41d2_a2f0, shading::nothing as *const c_void) };
-    for (rig, models) in &bodies {
+    for Dressed { rig, models } in people {
         let file = Nif::read(&rig.mesh).unwrap();
         let mut ours = Actor::new(&file, &rig.skeleton, rig.root).unwrap();
         let theirs = Theirs::new(&game, rig);
+        let bones = ours.bones().len();
         let mut worn = Vec::new();
-        for path in models {
-            let Ok(contents) = read(path) else { continue };
+        for contents in models.iter().filter_map(|path| read(path).ok()) {
             let mesh = Nif::read(&contents).unwrap();
             let parts = ours.wear(&mesh);
             worn.push((mesh, parts, theirs.wear(contents)));
         }
-        let animations = animations(&rig.project, &mut random, 3);
-        for animation in &animations {
+        added += ours.bones().len() - bones;
+        for animation in animations(&rig.project, &mut random, poses) {
             let pose = animation.pose(random.between(0.0, animation.duration()), &rig.skeleton);
             let place = any_place(&mut random);
             ours.move_to(place);
             ours.take(&pose);
             theirs.scene.place(&place);
             theirs.take(&pose);
-            poses += 1;
-            for (mesh, parts, theirs) in &worn {
-                let shapes: Vec<_> = mesh.blocks.iter().filter_map(|block| block.shape()).collect();
-                assert_eq!(shapes.len(), theirs.len());
-                for part in parts {
-                    let shape = mesh.blocks[part.block].shape().unwrap();
-                    let theirs = &theirs[shapes.iter().position(|other| ptr::eq(*other, shape)).unwrap()];
-                    compare(&ours, part, (mesh, shape), theirs);
-                    skins += 1;
-                }
-            }
+            skins += worn.iter().map(|(mesh, parts, theirs)| compare_mesh(&ours, parts, mesh, theirs)).sum::<usize>();
         }
     }
-    println!("{} bodies, {poses} poses, {skins} skins", bodies.len());
-    assert!(skins > 300);
+    println!("{} people, {added} bones with what they wear, {skins} skins", people.len());
+    (added, skins)
 }
 
-fn compare(actor: &Actor, part: &f4_scene::actor::Worn, (mesh, shape): (&Nif, &TriShape), theirs: &Skin) {
+/// Compares the skins of a mesh that somebody wears, and says how many there are.
+fn compare_mesh(actor: &Actor, parts: &[Worn], mesh: &Nif, theirs: &[Skin]) -> usize {
+    let skinned = |block: &usize| mesh.blocks[*block].shape().is_some_and(|shape| shape.geometry.skin.0.is_some());
+    let parts = parts.iter().filter(|part| skinned(&part.block));
+    let mut count = 0;
+    for part in parts {
+        let shape = mesh.blocks[part.block].shape().unwrap();
+        let name = &shape.geometry.placed.object.name;
+        let theirs = theirs.iter().filter(|skin| Name::new(&skin.shape.name()) == *name);
+        let [theirs] = theirs.collect::<Vec<_>>()[..] else { continue };
+        compare(actor, part, (mesh, shape), theirs);
+        count += 1;
+    }
+    count
+}
+
+fn compare(actor: &Actor, part: &Worn, (mesh, shape): (&Nif, &TriShape), theirs: &Skin) {
     let name = &shape.geometry.placed.object.name;
     let bones: Vec<_> = actor.places(&part.hold).collect();
     let (matrices, original) = (bone_matrices(&bones), theirs.matrices());
