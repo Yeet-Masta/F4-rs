@@ -115,3 +115,44 @@ impl<W> LostLimbs<W> {
         1_u16.checked_shl(limb.0.into()).unwrap_or(0)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+
+    use super::{LostLimbs, Outfit};
+    use crate::limbs::Limb;
+
+    #[test]
+    fn outfits_are_kept_if_they_change() {
+        let mut lost = LostLimbs::default();
+        let mut add = |limb, is_burst, worn| lost.add(Limb(limb), is_burst, Name::new("Arm"), 1.5, worn);
+        add(6, false, Some(vec!["coat"]));
+        add(8, false, Some(vec!["coat"]));
+        add(1, true, Some(vec!["hat"]));
+        add(10, false, Some(vec!["boots"]));
+        // It is off already.
+        add(6, true, None);
+        let outfits: Vec<_> = lost.limbs.iter().map(|limb| (limb.limb.0, &limb.outfit)).collect();
+        let (coat, boots) = (Outfit::Worn(vec!["coat"]), Outfit::Worn(vec!["boots"]));
+        assert_eq!(outfits, [(6, &coat), (8, &Outfit::Same), (1, &Outfit::Same), (10, &boots)]);
+        assert_eq!(lost.known, 1 << 6 | 1 << 8 | 1 << 1 | 1 << 10);
+        assert!(!lost.has_burst());
+    }
+
+    #[test]
+    fn a_new_model_has_to_lose_limbs_again() {
+        let mut lost = LostLimbs::<()>::default();
+        for limb in [Limb::TORSO, Limb(13), Limb(20)] {
+            lost.add(limb, limb == Limb::TORSO, Name::new("Bone"), 0.0, None);
+            lost.set_shown(limb);
+        }
+        assert!(lost.has_burst());
+        // The last one has no bit, so nobody knows.
+        assert!(lost.not_shown().map(|lost| lost.limb).eq([Limb(20)]));
+        lost.shown = 0;
+        assert_eq!(lost.not_shown().count(), 3);
+        lost.set_removed(Limb(13), true);
+        assert!(lost.get(Limb(13)).unwrap().is_removed && !lost.get(Limb(20)).unwrap().is_removed);
+    }
+}

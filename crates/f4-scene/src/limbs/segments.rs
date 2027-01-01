@@ -223,3 +223,102 @@ impl Segment {
         }
     }
 }
+
+#[cfg(test)]
+pub(super) mod tests {
+    use f4_formats::nif::shape::{Segment, SegmentUse, Segments};
+
+    use super::{ShownSegments, Slot};
+
+    /// Segments whose parts follow each other, each with its slot, how many triangles it has, and where it can be cut.
+    pub fn segments(parts: &[&[(u32, u32, &[f32])]]) -> Segments {
+        let (mut segments, mut tops, mut uses) = (Vec::new(), Vec::new(), Vec::new());
+        let mut first = 0;
+        for parts in parts {
+            let top = segments.len() as u32;
+            let triangles = parts.iter().map(|part| part.1).sum();
+            tops.push(top);
+            segments.push(Segment { start: first * 3, triangles, parent: u32::MAX, parts: parts.len() as u32 });
+            uses.push(SegmentUse { slot: 0, bone: u32::MAX, cuts: Vec::new() });
+            for &(slot, triangles, cuts) in *parts {
+                segments.push(Segment { start: first * 3, triangles, parent: top, parts: 0 });
+                uses.push(SegmentUse { slot, bone: 0, cuts: cuts.to_vec() });
+                first += triangles;
+            }
+        }
+        Segments { triangles: first, segments, tops, uses, file: "Body.ssf".into() }
+    }
+
+    /// A head with an end for the neck, and a body with an end for the neck and a wound.
+    pub fn body() -> ShownSegments {
+        let head: &[(u32, u32, &[f32])] = &[(30, 10, &[]), (100, 2, &[])];
+        let trunk: &[(u32, u32, &[f32])] = &[(33, 20, &[]), (101, 3, &[]), (102, 4, &[])];
+        ShownSegments::new(&segments(&[head, trunk]), 39)
+    }
+
+    #[test]
+    fn hidden_parts_leave_gaps() {
+        let mut body = body();
+        assert_eq!(body.ranges(), [0..39]);
+        body.hide_part(1, 0);
+        assert_eq!(body.ranges(), [0..12, 32..39]);
+        assert_eq!([body.is_shown(0), body.is_shown(1)], [true, false]);
+        body.hide(0);
+        assert_eq!(body.ranges(), [32..39]);
+        body.show_part(0, 1);
+        assert_eq!(body.ranges(), [10..12, 32..39]);
+        assert!(!body.is_shown(0));
+        // With its last part, the segment is complete.
+        body.show_part(0, 0);
+        assert!(body.is_shown(0));
+        body.show_all();
+        assert_eq!(body.ranges(), [0..39]);
+    }
+
+    #[test]
+    fn a_segment_can_have_more_than_its_parts() {
+        let mut file = segments(&[&[(30, 4, &[]), (31, 4, &[])]]);
+        file.segments[0].triangles = 10;
+        let mut shown = ShownSegments::new(&file, 10);
+        assert_eq!(shown.ranges(), [0..10]);
+        shown.hide_part(0, 0);
+        assert_eq!(shown.ranges(), [4..8]);
+    }
+
+    #[test]
+    fn wrong_segments_do_no_harm() {
+        let mut file = segments(&[&[(30, 4, &[])], &[(31, 4, &[])]]);
+        // The mesh has 6 triangles, the last segment has more parts than there are, and one is not there.
+        file.segments[2].parts = 7;
+        file.segments[3].start = u32::MAX;
+        file.tops.push(99);
+        let mut shown = ShownSegments::new(&file, 6);
+        assert_eq!((shown.len(), shown.ranges()), (2, vec![0..6]));
+        assert!(shown.triangles_of_part(1, 0).is_empty());
+        shown.hide(5);
+        shown.hide_part(0, 5);
+        shown.show_part(5, 5);
+        assert_eq!(shown.ranges(), [0..6]);
+        assert!(!shown.has_triangles(5) && !shown.is_part_shown(0, 5));
+    }
+
+    #[test]
+    fn segments_without_parts() {
+        let mut file = segments(&[&[], &[]]);
+        file.segments[0].triangles = 3;
+        (file.segments[1].start, file.segments[1].triangles) = (9, 2);
+        (file.tops, file.uses) = (Vec::new(), Vec::new());
+        let mut shown = ShownSegments::new(&file, 5);
+        assert_eq!((shown.len(), shown.ranges()), (2, vec![0..5]));
+        shown.hide(0);
+        assert_eq!(shown.ranges(), [3..5]);
+    }
+
+    #[test]
+    fn slots_have_places() {
+        assert_eq!([29, 30, 61, 62, 100].map(|slot| Slot(slot).place()), [None, Some(0), Some(31), None, None]);
+        assert_eq!([99, 100, 101, 102, 103].map(|slot| Slot(slot).is_gore()), [false, true, true, true, false]);
+        // The Pip-Boy is number 60 in plugins.
+        assert_eq!((Slot::worn_at(30), Slot::with_pip_boy_at(30)), (Slot(60), Slot(160)));
+    }
+}

@@ -12,7 +12,7 @@ use f4_core::{formulas::hits::LimbFate, random::Random};
 use f4_forms::body::{BodyPart, BodyParts};
 use f4_oracle::{game::Game, shading::Memory};
 use f4_scene::limbs::{
-    Limb,
+    Ability, Limb, can_come_off,
     fate::{Breaking, Hit, Odds, Victim},
     limb_of,
 };
@@ -281,4 +281,36 @@ fn hit_all_bodies(game: &Game) {
     let [all, severed, burst, without_body] = counts;
     println!("{} bodies, {all} limbs: {severed} come off, {burst} burst, {without_body} without a body", bodies.len());
     assert!(counts.iter().all(|&count| count > 1000), "{counts:?}");
+}
+
+/// Whether the game has put a limb on its list.
+static IS_LISTED: AtomicUsize = AtomicUsize::new(0);
+
+/// Stands for `DismemberStateRing::TryPush`.
+extern "win64" fn list(_: usize, _: usize) -> bool {
+    IS_LISTED.store(1, Relaxed);
+    true
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_limbs_can_come_off() {
+    /// What the game keeps about a limb that is to come off: its kind, and whether it comes off as it is in the mesh.
+    const KIND: usize = 0x8c;
+    const COMES_OFF_WHOLE: usize = 0x9d;
+    let mut game = ready();
+    // SAFETY: ours reads no arguments, and nobody uses the result.
+    unsafe { game.replace(0x1_402a_fc70, list as *const c_void) };
+    for (kind, comes_off_whole) in (0..26).flat_map(|kind| [(kind, false), (kind, true)]) {
+        let mut part = BodyPart::default();
+        part.numbers.kind = kind;
+        part.numbers.flags = if comes_off_whole { Ability::ComeOffWhole as u8 } else { 0 };
+        let mut limb = Memory::new();
+        limb.set(KIND, u32::from(kind));
+        limb.set(COMES_OFF_WHOLE, comes_off_whole);
+        IS_LISTED.store(0, Relaxed);
+        // SAFETY: the signature of `BGSDismembermentManager::QueueDismemberment`.
+        unsafe { game.function::<unsafe extern "win64" fn(usize, *const Memory)>(0x1_402a_db30)(0, &raw const *limb) };
+        assert_eq!(can_come_off(&part), IS_LISTED.load(Relaxed) != 0, "{kind}, {comes_off_whole}");
+    }
 }

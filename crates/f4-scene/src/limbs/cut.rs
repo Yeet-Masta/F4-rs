@@ -184,3 +184,92 @@ impl Shape<'_> {
 fn number_in_file(segment: usize, part: usize) -> u32 {
     (segment as u32 & 0xff) << 16 | (part as u32 & 0xff) << 8
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use f4_core::{maths::Transform, name::Name};
+    use f4_formats::body::SegmentBones;
+    use f4_forms::body::BodyPartNumbers;
+    use glam::{Mat3, Vec3};
+
+    use super::{Cut, Flesh, Piece, Shape, Side, find, pieces, sides, wanted_offset};
+    use crate::limbs::{
+        segments::{ShownSegments, tests::segments},
+        tests::part,
+    };
+
+    /// An arm: shoulder, upper arm, elbow, forearm and hand.
+    fn arm() -> ShownSegments {
+        let parts: &[(u32, u32, &[f32])] =
+            &[(1, 5, &[]), (2, 6, &[4.0, 8.0]), (3, 2, &[]), (4, 7, &[3.0]), (5, 9, &[])];
+        ShownSegments::new(&segments(&[parts]), 29)
+    }
+
+    fn bones() -> SegmentBones {
+        let others = [(0x100, Name::new("UpperArm")), (0x300, Name::new("ForeArm"))].into();
+        SegmentBones { base: Name::new(SegmentBones::DISABLED), others }
+    }
+
+    #[test]
+    fn a_cut_is_where_the_shape_allows() {
+        let (arm, bones) = (arm(), bones());
+        let skin = Shape { segments: &arm, bones: Some(&bones) };
+        let bare = Shape { bones: None, ..skin };
+        let [upper, fore, head] = ["UpperArm", "ForeArm", "Head"].map(Name::new);
+        assert_eq!([5.0, 6.5, -3.0].map(|wanted| skin.closest_cut(0, upper, wanted)), [4.0, 8.0, 4.0].map(Some));
+        assert_eq!(skin.closest_cut(0, head, 5.0), None);
+        assert_eq!(bare.closest_cut(0, upper, 5.0), None);
+        // The first bone that can be cut is, and shapes that cannot be cut do not matter.
+        assert_eq!(find(&[skin, bare], 0, [head, fore, upper], 9.0), Some(Cut { bone: fore, offset: 3.0 }));
+        assert_eq!(find(&[bare], 0, [head, fore, upper], 9.0), None);
+    }
+
+    #[test]
+    fn parts_go_to_their_sides() {
+        let (arm, bones) = (arm(), bones());
+        let skin = Shape { segments: &arm, bones: Some(&bones) };
+        let expected = [
+            (0..5, Side::Body),
+            (5..11, Side::Body),
+            (11..13, Side::Body),
+            (13..20, Side::Divided),
+            (20..29, Side::Limb),
+        ];
+        assert_eq!(sides(&skin, 0, Name::new("ForeArm")), expected);
+        assert!(sides(&skin, 0, Name::new("Head")).iter().all(|(_, side)| *side == Side::Sorted));
+    }
+
+    #[test]
+    fn planes_turn_with_the_bone() {
+        let bone = Transform {
+            rotation: Mat3::from_rotation_z(FRAC_PI_2),
+            translation: Vec3::new(10.0, 0.0, 0.0),
+            scale: 2.0,
+        };
+        let plane = |offset| Cut { bone: Name::new("Arm"), offset }.plane(&bone);
+        assert!(plane(3.0).place.abs_diff_eq(Vec3::new(10.0, 6.0, 0.0), 1e-5));
+        assert!(plane(3.0).to_body.abs_diff_eq(Vec3::NEG_Y, 1e-5));
+        assert_eq!(plane(-3.0).place, bone.translation);
+    }
+
+    #[test]
+    fn body_parts_limit_cuts() {
+        let limits = |least, most| BodyPartNumbers { gore_position: [least, most, 0.0], ..BodyPartNumbers::default() };
+        assert_eq!([1.0, 5.0, 9.0].map(|hit| wanted_offset(&limits(2.0, 6.0), hit)), [2.0, 5.0, 6.0]);
+        assert_eq!(wanted_offset(&limits(2.0, 0.0), 1.0), 1.0);
+
+        let mut arm = part(6, &[]);
+        assert_eq!(Flesh::of(&arm), Flesh { radius: 3.0, tessellation: 16.0 });
+        (arm.numbers.gore_position[2], arm.numbers.gore_angles[2]) = (5.0, 99.0);
+        assert_eq!(Flesh::of(&arm), Flesh { radius: 5.0, tessellation: 32.0 });
+    }
+
+    #[test]
+    fn what_bursts_leaves_only_the_body() {
+        assert_eq!(pieces(false, false).count(), 5);
+        assert!(pieces(true, false).eq([Piece::BodyEnd, Piece::BodyCuff]));
+        assert!(pieces(false, true).eq([Piece::Limb, Piece::LimbEnd, Piece::LimbCuff]));
+    }
+}

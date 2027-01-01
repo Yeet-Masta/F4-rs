@@ -91,3 +91,65 @@ fn hide_other_ends(shape: &mut ShownSegments, segment: usize, shown: Slot) {
 fn numbered(shape: &ShownSegments, segment: usize) -> Vec<(usize, Slot)> {
     shape.slots(segment).enumerate().collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{burst, heal, sever, show_gore, show_only};
+    use crate::limbs::{
+        Limb,
+        segments::{Slot, tests::body},
+    };
+
+    const HEAD: usize = 0;
+    const TRUNK: usize = 1;
+
+    /// A body on which no gore is shown.
+    fn whole() -> crate::limbs::segments::ShownSegments {
+        let mut body = body();
+        body.hide_part(HEAD, 1);
+        body.hide_part(TRUNK, 1);
+        body.hide_part(TRUNK, 2);
+        body
+    }
+
+    #[test]
+    fn a_head_comes_off() {
+        let mut body = whole();
+        assert_eq!(body.ranges(), [0..10, 12..32]);
+        let head = sever(&mut body, HEAD);
+        // The end of the neck is part of the head's segment here, so the trunk shows none.
+        assert_eq!(body.ranges(), [12..32]);
+        assert_eq!(head.ranges(), [0..12]);
+    }
+
+    #[test]
+    fn a_trunk_shows_where_it_ends() {
+        let mut body = whole();
+        show_gore(&mut body, TRUNK, Slot::WOUND);
+        assert_eq!(body.ranges(), [0..10, 12..32, 35..39]);
+        // An end replaces the wound.
+        show_gore(&mut body, TRUNK, Slot::BODY_CAP);
+        assert_eq!(body.ranges(), [0..10, 12..35]);
+        show_gore(&mut body, TRUNK, Slot::WOUND);
+        heal(&mut body, TRUNK);
+        assert_eq!(body.ranges(), [0..10, 12..35]);
+        // A limb that came off does not show ends of the body.
+        show_gore(&mut body, HEAD, Slot::LIMB_CAP);
+        assert_eq!(body.ranges(), [0..32]);
+    }
+
+    #[test]
+    fn only_the_trunk_takes_everything_with_it() {
+        let mut body = whole();
+        assert!(burst(&mut body, TRUNK, Limb::HEAD));
+        assert_eq!(body.ranges(), [0..10, 32..35]);
+        assert!(!burst(&mut body, TRUNK, Limb::TORSO));
+    }
+
+    #[test]
+    fn only_the_neck_stays() {
+        let mut body = body();
+        show_only(&mut body, TRUNK, Slot::BODY_CAP);
+        assert_eq!(body.ranges(), [0..12, 32..35]);
+    }
+}

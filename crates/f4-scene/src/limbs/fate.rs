@@ -223,3 +223,79 @@ impl BloodyMess {
 fn rolls_below(chance: i32, random: &mut Random) -> bool {
     random.below(100) < chance.cast_unsigned()
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::{
+        formulas::hits::{Dismemberment, LimbFate},
+        random::Random,
+    };
+    use f4_forms::body::BodyPart;
+
+    use super::{BloodyMess, Breaking, Hit, Odds, Victim};
+    use crate::limbs::{Ability, Limb, tests::part};
+
+    struct Body(Vec<BodyPart>);
+
+    impl Victim for Body {
+        fn parts(&self) -> &[BodyPart] {
+            &self.0
+        }
+
+        fn is_crippled(&self, _: &BodyPart) -> bool {
+            false
+        }
+
+        fn is_lost(&self, limb: Limb) -> bool {
+            limb == Limb(8)
+        }
+
+        fn is_coming_off(&self, limb: Limb) -> bool {
+            limb == Limb(9)
+        }
+
+        fn has_breakable_armor(&self) -> bool {
+            false
+        }
+    }
+
+    const HIT: Hit<'_> = Hit {
+        limb: Some(Limb(6)),
+        weapon_insists: None,
+        is_bloody_mess: false,
+        is_explosion: false,
+        reached: None,
+        must_sever: false,
+        must_burst: false,
+    };
+
+    fn broken(hit: Hit<'_>, chance: i32) -> Vec<(u8, LimbFate)> {
+        let usual = Dismemberment { explode_chance: 0, sever_chance: chance };
+        let bloody_mess = BloodyMess { sound_limb_bursts: chance, comes_off: 0, ..BloodyMess::default() };
+        let parts = [0, 1, 6, 8, 9].map(|kind| part(kind, &[Ability::Sever, Ability::Burst])).to_vec();
+        let fate = |Breaking { bursts, .. }| if bursts { LimbFate::Exploded } else { LimbFate::Severed };
+        let body = Body(parts);
+        let broken = Odds { usual, bloody_mess }.broken_limbs(&body, &hit, &mut Random::new(1));
+        broken.iter().map(|broken| (broken.part.numbers.kind, fate(broken.how))).collect()
+    }
+
+    #[test]
+    fn hits_break_what_they_hit() {
+        assert_eq!(broken(HIT, 100), [(6, LimbFate::Severed)]);
+        assert_eq!(broken(HIT, 0), []);
+        assert_eq!(broken(Hit { is_bloody_mess: true, ..HIT }, 100), [(6, LimbFate::Exploded)]);
+        assert_eq!(broken(Hit { must_burst: true, ..HIT }, 0), [(6, LimbFate::Exploded)]);
+        // One is off, the other about to be, and the last is not there.
+        for limb in [8, 9, 10] {
+            assert_eq!(broken(Hit { limb: Some(Limb(limb)), ..HIT }, 100), []);
+        }
+        assert_eq!(broken(Hit { limb: None, ..HIT }, 100), []);
+    }
+
+    #[test]
+    fn explosions_break_what_they_reach() {
+        let reached = [0, 1, 8, 6].map(Limb);
+        let hit = Hit { is_explosion: true, reached: Some(&reached), ..HIT };
+        assert_eq!(broken(hit, 0), [(1, LimbFate::Severed), (6, LimbFate::Severed)]);
+    }
+}

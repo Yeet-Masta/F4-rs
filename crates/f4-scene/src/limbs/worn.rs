@@ -58,3 +58,51 @@ fn set_shown(shape: &mut ShownSegments, segment: usize, part: usize, is_shown: b
         shape.hide_part(segment, part);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Outfit;
+    use crate::limbs::segments::{
+        ShownSegments,
+        tests::{body, segments},
+    };
+
+    const NAKED: Outfit<'_> = Outfit { models: [None; 32], pip_boy: None, has_pip_boy: false, first_person: None };
+    /// Places for hair and for the body.
+    const HAIR: u32 = 0;
+    const BODY: u32 = 3;
+
+    fn dressed(outfit: &Outfit<'_>, place: u32, lost: Option<usize>) -> Vec<std::ops::Range<usize>> {
+        let mut shape = body();
+        outfit.dress(&mut shape, place, |segment| lost == Some(segment));
+        shape.ranges()
+    }
+
+    #[test]
+    fn skin_shows_where_it_is_worn() {
+        assert_eq!(dressed(&NAKED, BODY, None), [12..32]);
+        assert_eq!(dressed(&NAKED, HAIR, None), [0..10]);
+        assert_eq!(dressed(&NAKED, BODY, Some(1)), []);
+        // A suit with a hood is one model at two places.
+        let mut suit = NAKED;
+        suit.models[HAIR as usize] = Some(r"Clothes\Suit.nif");
+        suit.models[BODY as usize] = Some(r"clothes\suit.nif");
+        assert_eq!(dressed(&suit, BODY, None), [0..10, 12..32]);
+        // One does not see the own hair.
+        let first_person = Outfit { first_person: Some(1 << BODY), ..suit };
+        assert_eq!(dressed(&first_person, BODY, None), [12..32]);
+    }
+
+    #[test]
+    fn a_pip_boy_has_its_own_hole() {
+        const PIP_BOY: u32 = 30;
+        let arm = ShownSegments::new(&segments(&[&[(33, 5, &[]), (60, 2, &[]), (160, 3, &[])]]), 10);
+        let shown = |has_pip_boy| {
+            let mut arm = arm.clone();
+            Outfit { pip_boy: Some(PIP_BOY), has_pip_boy, ..NAKED }.dress(&mut arm, BODY, |_| false);
+            arm.ranges()
+        };
+        assert_eq!(shown(false), [0..7]);
+        assert_eq!(shown(true), [0..5, 7..10]);
+    }
+}

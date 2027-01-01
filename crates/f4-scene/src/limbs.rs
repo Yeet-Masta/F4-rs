@@ -3,8 +3,9 @@
 //! A mesh that can lose limbs has its triangles in segments, one for each limb. [`segments`] keeps which of them are
 //! shown, [`worn`] hides the skin under clothes, and [`swap`] and [`cut`] are the two ways in which limbs come off:
 //!
-//! - Parts of creatures and robots come off as they are in the mesh. The limb is a copy that shows only its segment.
-//! - The limbs of people are cut anywhere between two joints, which divides triangles.
+//! - Heads and the limbs of insects and synths come off as they are in the mesh. The limb is a copy of the shape that
+//!   shows only its segment.
+//! - Arms and legs of people and of most animals are cut anywhere between two joints, which divides triangles.
 //!
 //! [`fate`] says which limbs a deadly hit breaks, [`lost`] what an actor lost, and [`wound`] what flies around.
 
@@ -64,8 +65,37 @@ pub fn comes_off_whole(part: &BodyPart) -> bool {
     Ability::ComeOffWhole.is_of(part) || limb_of(part) == Limb::TORSO
 }
 
-/// Whether the armor of a race breaks piece by piece before its limbs do, as that of robots and synths.
+/// Whether a body part can be taken off a body at all. Nothing happens to the others, even if they break.
+///
+/// The original can only cut the first 16 kinds.
+pub fn can_come_off(part: &BodyPart) -> bool {
+    const MOST_THAT_ARE_CUT: u8 = 15;
+    part.numbers.kind <= MOST_THAT_ARE_CUT || Ability::ComeOffWhole.is_of(part)
+}
+
+/// Whether the armor of a race breaks piece by piece before its limbs do, as that of robots.
 pub fn has_breakable_armor(race: &Race) -> bool {
     const BREAKABLE_ARMOR: u32 = 1 << 12;
     race.numbers.more_flags & BREAKABLE_ARMOR != 0
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::body::{BodyPart, BodyPartNumbers};
+
+    use super::{Ability, can_come_off, comes_off_whole};
+
+    /// A body part of a kind that can do some things.
+    pub(super) fn part(kind: u8, abilities: &[Ability]) -> BodyPart {
+        let flags = abilities.iter().fold(0, |flags, &ability| flags | ability as u8);
+        BodyPart { numbers: BodyPartNumbers { kind, flags, ..BodyPartNumbers::default() }, ..BodyPart::default() }
+    }
+
+    #[test]
+    fn some_parts_stay_on() {
+        assert_eq!([0, 15, 16, 25].map(|kind| can_come_off(&part(kind, &[]))), [true, true, false, false]);
+        assert!(can_come_off(&part(16, &[Ability::ComeOffWhole])));
+        // The trunk is never cut.
+        assert_eq!([0, 1].map(|kind| comes_off_whole(&part(kind, &[]))), [true, false]);
+    }
 }
