@@ -71,7 +71,18 @@ impl<'a> Effect<'a> {
         } else {
             data.resistance
         };
-        Some(Self { base, applied, skill: find(data.skill), value: find(data.value), resistance: find(resistance) })
+        let fixed_value = || {
+            let nature = Nature::of(data.archetype?);
+            forms.get(Link::new(nature.fixed_value?))
+        };
+        Some(Self {
+            base,
+            applied,
+            skill: find(data.skill),
+            value: find(data.value).or_else(fixed_value),
+            second_value: find(data.second_value),
+            resistance: find(resistance),
+        })
     }
 
     /// How it works.
