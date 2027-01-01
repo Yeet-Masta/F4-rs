@@ -38,10 +38,10 @@ impl<'a> MadePerson<'a> {
             match change.property {
                 0 => made.additions.apply(Addition::Keyword, &change, draw.forms),
                 1 => made.change_contents(&change, draw, random),
+                2 => change.apply_to(NumberMut::from(&mut made.experience), 0.0),
                 3 => made.additions.apply(Addition::Enchantment, &change, draw.forms),
                 4 => made.additions.apply(Addition::Color { original: 0.0 }, &change, draw.forms),
                 5 => made.additions.apply(Addition::MaterialSwap, &change, draw.forms),
-                2 => change.apply_to(NumberMut::from(&mut made.experience), 0.0),
                 // The editor has no more.
                 _ => {}
             }

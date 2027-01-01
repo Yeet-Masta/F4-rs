@@ -216,3 +216,286 @@ impl Assembly {
         groups.iter().filter(|(_, other)| *other == group).map(|(label, _)| *label).collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::borrow::Cow;
+
+    use f4_core::random::Random;
+
+    use super::*;
+    use crate::{
+        draw::{Conditions, Draw, DrawSettings, Levels},
+        equipment::AimModel,
+        made_up::{forms, numbers, record},
+    };
+
+    const WEAPON: u32 = 0x800;
+    const AIM: u32 = 0x801;
+    /// Labels of places for parts.
+    const GRIP: u32 = 0x810;
+    const SIGHT: u32 = 0x811;
+    const MUZZLE: u32 = 0x812;
+    /// Other labels.
+    const HEAVY: u32 = 0x820;
+    const LIGHT: u32 = 0x821;
+    const PARTS: [u32; 4] = [0x900, 0x901, 0x902, 0x903];
+
+    /// The numbers of the properties of weapons that are changed here.
+    const DAMAGE: u32 = 28;
+    const LABEL: u32 = 31;
+    const LEAST_ANGLE: u32 = 33;
+    const SET: u32 = 0;
+    const MULTIPLY: u32 = 1;
+    const ADD: u32 = 2;
+
+    fn whole(property: u32, operation: u32, value: i32, step: f32) -> [u32; 6] {
+        [0, operation, property, value.cast_unsigned(), 0, step.to_bits()]
+    }
+
+    fn float(property: u32, operation: u32, value: f32) -> [u32; 6] {
+        [1, operation, property, value.to_bits(), 0, 0]
+    }
+
+    fn label(operation: u32, label: u32) -> [u32; 6] {
+        [4, operation, LABEL, label, 0, 0]
+    }
+
+    /// A part, with everything that is not said as it is for most.
+    #[derive(Default)]
+    struct MadeUp<'a> {
+        point: u32,
+        points: &'a [u32],
+        /// The number of the group of each place.
+        groups: &'a [(u32, u32)],
+        /// Parts that come with it, and their least levels.
+        children: &'a [(u32, u8)],
+        is_exclusive: bool,
+        changes: &'a [[u32; 6]],
+        priority: i8,
+    }
+
+    /// Parts and changes as the files have them. Parts are not optional.
+    fn contents(parts: &[(u32, u8)], changes: &[[u32; 6]]) -> Vec<u8> {
+        let parts = parts.iter().flat_map(|(part, index)| [&part.to_le_bytes()[..], &[*index, 0, 0]].concat());
+        parts.chain(numbers(changes.as_flattened())).collect()
+    }
+
+    fn part(id: u32, part: &MadeUp<'_>) -> Vec<u8> {
+        let list = |list: &[u32]| numbers(&[&[list.len() as u32], list].concat());
+        let groups: Vec<_> = part.groups.iter().flat_map(|&(label, group)| [label, group]).collect();
+        let data = [
+            numbers(&[part.children.len() as u32, part.changes.len() as u32]),
+            vec![0, part.is_exclusive.into()],
+            b"NONE\0\0".to_vec(),
+            numbers(&[part.point]),
+            list(part.points),
+            numbers(&[&[part.groups.len() as u32], &groups[..]].concat()),
+            contents(part.children, part.changes),
+        ];
+        record(Part::TAG, id, &[(b"DATA", data.concat()), (b"NAM1", vec![part.priority.cast_unsigned()])])
+    }
+
+    /// A template with a parent.
+    fn template(parent: u16, parts: &[(u32, u8)], changes: &[[u32; 6]]) -> (&'static [u8; 4], Vec<u8>) {
+        let counts = numbers(&[parts.len() as u32, changes.len() as u32, 0]);
+        let rest = [&parent.to_le_bytes()[..], &[0, 0, 0, 0]].concat();
+        (b"OBTS", [counts, rest, contents(parts, changes)].concat())
+    }
+
+    /// A weapon with a damage of 20, a place for a grip and a label, and the parts for it.
+    fn with_weapon(parts: &[Vec<u8>], templates: &[(&'static [u8; 4], Vec<u8>)]) -> Forms {
+        let mut stats = vec![0; 132];
+        stats[67..69].copy_from_slice(&20_u16.to_le_bytes());
+        let mut fields = vec![(b"OBTE", numbers(&[templates.len() as u32]))];
+        fields.extend(templates.iter().cloned());
+        fields.extend([
+            (b"DNAM", stats),
+            (b"APPR", numbers(&[GRIP])),
+            (b"KWDA", numbers(&[HEAVY])),
+            (b"WAMD", numbers(&[AIM])),
+        ]);
+        let places = [GRIP, SIGHT, MUZZLE].map(|id| record(Keyword::TAG, id, &[(b"TNAM", numbers(&[2]))]));
+        let labels = [HEAVY, LIGHT].map(|id| record(Keyword::TAG, id, &[]));
+        let aim = record(AimModel::TAG, AIM, &[(b"DNAM", numbers(&[4.0_f32.to_bits()]))]);
+        forms(&[places.concat(), labels.concat(), aim, parts.concat(), record(Weapon::TAG, WEAPON, &fields)])
+    }
+
+    fn weapon(forms: &Forms) -> &Form<Weapon> {
+        forms.weapons.get(FormId(WEAPON)).unwrap()
+    }
+
+    fn attached(part: u32, rank: u8) -> Attached {
+        Attached { part: Link::new(FormId(part)), index: 0, rank, is_disabled: false }
+    }
+
+    /// An assembly with all these parts, which have the rank 1.
+    fn with(parts: &[u32]) -> Assembly {
+        Assembly { template: None, parts: parts.iter().map(|&part| attached(part, 1)).collect() }
+    }
+
+    fn parts_of(assembly: &Assembly) -> Vec<u32> {
+        assembly.parts.iter().map(|attached| attached.part.id.0).collect()
+    }
+
+    /// Chooses the parts of the first template.
+    fn assemble(forms: &Forms, level: u32, seed: u32) -> Assembly {
+        let draw = Draw {
+            forms,
+            globals: &|_| None,
+            settings: DrawSettings::default(),
+            special_keyword: None,
+            player_level: 1,
+            is_limited_to_player: false,
+            levels: Levels::OfList,
+        };
+        let assembler = Assembler { draw: &draw, settings: PartSettings::default() };
+        let conditions = Conditions { level, ..Conditions::default() };
+        assembler.assemble(weapon(forms).into(), 0, conditions, &mut Random::new(seed))
+    }
+
+    #[test]
+    fn changes_are_applied_by_priority_and_then_by_kind() {
+        let first = [whole(DAMAGE, ADD, 5, 0.0), float(DAMAGE, MULTIPLY, 0.5)];
+        let parts = [
+            part(PARTS[0], &MadeUp { changes: &first, ..MadeUp::default() }),
+            part(PARTS[1], &MadeUp { changes: &[float(DAMAGE, MULTIPLY, 0.25)], ..MadeUp::default() }),
+            part(PARTS[2], &MadeUp { changes: &[whole(DAMAGE, SET, 100, 0.0)], priority: 1, ..MadeUp::default() }),
+            part(PARTS[3], &MadeUp { changes: &[whole(DAMAGE, SET, 50, 0.0)], ..MadeUp::default() }),
+        ];
+        let forms = with_weapon(&parts, &[]);
+        let damage = |parts: &[u32]| MadeWeapon::new(weapon(&forms), &with(parts), &forms).stats.damage;
+        assert_eq!(damage(&[]), 20);
+        // Each is multiplied by what the form has: 20 + 10 + 5 and 20 + 10 + 5 + 5.
+        assert_eq!(damage(&PARTS[..1]), 35);
+        assert_eq!(damage(&PARTS[..2]), 40);
+        // What sets comes first, even if its part comes last: 50 + 10 + 5.
+        assert_eq!(damage(&[PARTS[0], PARTS[3]]), 65);
+        assert_eq!(damage(&[PARTS[2], PARTS[0], PARTS[3]]), 100);
+    }
+
+    #[test]
+    fn better_parts_change_more() {
+        let changes = [whole(DAMAGE, ADD, 10, 1.25)];
+        let forms = with_weapon(&[part(PARTS[0], &MadeUp { changes: &changes, ..MadeUp::default() })], &[]);
+        let damage = |rank, is_disabled| {
+            let parts = vec![Attached { is_disabled, ..attached(PARTS[0], rank) }];
+            MadeWeapon::new(weapon(&forms), &Assembly { template: None, parts }, &forms).stats.damage
+        };
+        // 1.25 for each rank above the first one, without what is behind the point.
+        assert_eq!([0, 1, 2, 3, 5].map(|rank| damage(rank, false)), [30, 30, 31, 32, 35]);
+        assert_eq!(damage(5, true), 20);
+    }
+
+    #[test]
+    fn labels_are_those_of_the_form_until_one_is_added() {
+        let parts = [
+            part(PARTS[0], &MadeUp { changes: &[label(MULTIPLY, HEAVY)], ..MadeUp::default() }),
+            part(PARTS[1], &MadeUp { changes: &[label(ADD, LIGHT)], priority: -1, ..MadeUp::default() }),
+            part(PARTS[2], &MadeUp { changes: &[label(MULTIPLY, LIGHT)], priority: 1, ..MadeUp::default() }),
+        ];
+        let forms = with_weapon(&parts, &[]);
+        let labels = |parts: &[u32]| {
+            let weapon = MadeWeapon::new(weapon(&forms), &with(parts), &forms);
+            weapon.additions.keywords.as_slice().iter().map(|label| label.id.0).collect::<Vec<_>>()
+        };
+        assert_eq!(labels(&[PARTS[0]]), [HEAVY]);
+        assert_eq!(labels(&[PARTS[1]]), [HEAVY, LIGHT]);
+        assert_eq!(labels(&[PARTS[0], PARTS[1]]), [LIGHT]);
+        // When the last one goes, that of the form is back.
+        assert_eq!(labels(&PARTS[..3]), [HEAVY]);
+    }
+
+    #[test]
+    fn what_no_part_changes_is_shared() {
+        let changes = [float(LEAST_ANGLE, ADD, 1.5)];
+        let forms = with_weapon(&[part(PARTS[0], &MadeUp { changes: &changes, ..MadeUp::default() })], &[]);
+        let form = weapon(&forms);
+        let usual = MadeWeapon::new(form, &Assembly::default(), &forms);
+        assert!(std::ptr::eq(usual.additions.keywords.as_slice(), &raw const *form.data.equipment.keywords.0));
+        assert!(matches!(usual.damage_types, Cow::Borrowed(_)));
+        assert!(matches!(usual.aim, Some(Tuned::Form(aim)) if aim.id == FormId(AIM)));
+        let tuned = MadeWeapon::new(form, &with(&PARTS[..1]), &forms);
+        let Some(Tuned::Own(aim)) = tuned.aim else { panic!("{:?}", tuned.aim) };
+        assert_eq!(aim, AimModel { least_angle: 5.5, ..AimModel::default() });
+    }
+
+    #[test]
+    fn a_part_replaces_another_one_and_what_was_on_it() {
+        let parts = [
+            part(PARTS[0], &MadeUp { point: GRIP, points: &[SIGHT], ..MadeUp::default() }),
+            part(PARTS[1], &MadeUp { point: GRIP, ..MadeUp::default() }),
+            part(PARTS[2], &MadeUp { point: SIGHT, ..MadeUp::default() }),
+        ];
+        let forms = with_weapon(&parts, &[]);
+        let object = Buildable::from(weapon(&forms));
+        let sight = &forms.parts.get(FormId(PARTS[2])).unwrap().data;
+        let mut assembly = Assembly::default();
+        assert!(!assembly.can_have(sight, object, &[], &forms));
+        assert!(!assembly.attach(attached(PARTS[2], 1), object, &forms));
+        assert!(assembly.attach(attached(PARTS[0], 1), object, &forms));
+        assert!(assembly.can_have(sight, object, &[], &forms));
+        assert!(assembly.attach(attached(PARTS[2], 1), object, &forms));
+        assert_eq!(parts_of(&assembly), [PARTS[0], PARTS[2]]);
+        assert!(assembly.attach(attached(PARTS[1], 1), object, &forms));
+        assert_eq!(parts_of(&assembly), [PARTS[1]]);
+    }
+
+    #[test]
+    fn of_places_in_a_group_only_one_is_used() {
+        let groups = [(SIGHT, 1), (MUZZLE, 1)];
+        let base = MadeUp { point: GRIP, points: &[SIGHT, MUZZLE], groups: &groups, ..MadeUp::default() };
+        let parts = [
+            part(PARTS[0], &base),
+            part(PARTS[1], &MadeUp { point: SIGHT, ..MadeUp::default() }),
+            part(PARTS[2], &MadeUp { point: MUZZLE, ..MadeUp::default() }),
+        ];
+        let forms = with_weapon(&parts, &[]);
+        let mut assembly = with(&PARTS[..3]);
+        assert_eq!(assembly.remove_loose(weapon(&forms).into(), &forms), 1);
+        assert_eq!(parts_of(&assembly), PARTS[..2]);
+    }
+
+    #[test]
+    fn one_part_of_a_collection_is_chosen_up_to_the_level() {
+        let choices = [(PARTS[1], 1), (PARTS[2], 10), (PARTS[3], 20)];
+        let choice = MadeUp { point: GRIP, ..MadeUp::default() };
+        let mut parts: Vec<_> = PARTS[1..].iter().map(|&id| part(id, &choice)).collect();
+        parts.push(part(PARTS[0], &MadeUp { children: &choices, is_exclusive: true, ..MadeUp::default() }));
+        let forms = with_weapon(&parts, &[template(u16::MAX, &[(PARTS[0], 0)], &[])]);
+        let all_at = |level| {
+            let mut chosen: Vec<_> = (1..60).map(|seed| parts_of(&assemble(&forms, level, seed))).collect();
+            chosen.sort();
+            chosen.dedup();
+            chosen
+        };
+        assert_eq!(all_at(5), [[PARTS[0], PARTS[1]]]);
+        assert_eq!(all_at(10), [[PARTS[0], PARTS[1]], [PARTS[0], PARTS[2]]]);
+        assert_eq!(all_at(99).len(), 3);
+    }
+
+    #[test]
+    fn parts_get_better_with_the_level() {
+        let forms = with_weapon(
+            &[part(PARTS[0], &MadeUp { point: GRIP, ..MadeUp::default() })],
+            &[template(u16::MAX, &[(PARTS[0], 0)], &[])],
+        );
+        let best_at = |level| (1..200).map(|seed| assemble(&forms, level, seed).parts[0].rank).max();
+        // There is another rank every five levels, up to the fourth.
+        assert_eq!([1, 4, 5, 9, 10, 15, 60].map(best_at), [1, 1, 2, 2, 3, 4, 4].map(Some));
+    }
+
+    #[test]
+    fn parts_and_templates_in_a_circle_end() {
+        let parts = [
+            part(PARTS[0], &MadeUp { children: &[(PARTS[1], 0)], ..MadeUp::default() }),
+            part(PARTS[1], &MadeUp { children: &[(PARTS[0], 0), (PARTS[0], 0)], ..MadeUp::default() }),
+        ];
+        let add = [whole(DAMAGE, ADD, 1, 0.0)];
+        let forms = with_weapon(&parts, &[template(1, &[(PARTS[0], 0)], &add), template(0, &[], &add)]);
+        let assembly = assemble(&forms, 1, 1);
+        assert_eq!(assembly, Assembly { template: Some(0), parts: Vec::new() });
+        // What both templates change counts once.
+        assert_eq!(MadeWeapon::new(weapon(&forms), &assembly, &forms).stats.damage, 22);
+    }
+}

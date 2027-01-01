@@ -858,7 +858,7 @@ fn objects_get_the_same_parts() {
     /// Where objects have the addresses of their templates.
     const TEMPLATES: usize = 0x38;
     /// How many settings are tried.
-    const GROUPS: u32 = 6;
+    const GROUPS: u32 = 40;
 
     type Create = unsafe extern "win64" fn(usize, usize, usize, bool) -> bool;
 
@@ -912,6 +912,8 @@ fn objects_get_the_same_parts() {
                         counts[0] += ours.parts.len();
                         counts[1] += 1;
                     } else {
+                        // Nothing is the same as conditions that say nothing.
+                        let none = Conditions::default();
                         let given = (seed % 5 != 0).then_some(&conditions);
                         let wanted = if seed % 7 == 0 { Wanted::Default } else { Wanted::Fitting };
                         // Never freed, as the game keeps what it adds there.
@@ -928,7 +930,7 @@ fn objects_get_the_same_parts() {
                             let get = game.function::<unsafe extern "win64" fn(usize, u8) -> usize>(GET_BY_TYPE);
                             assembly_at(&GameForm { address: get(list, PARTS) }, loaded)
                         };
-                        let ours = assembler.choose(object, given, wanted, &mut random);
+                        let ours = assembler.choose(object, given.unwrap_or(&none), wanted, &mut random);
                         assert_eq!(ours.as_ref(), Some(&theirs));
                         counts[2] += 1;
                         if let Some(person) = forms.people.get(id) {
@@ -1043,6 +1045,8 @@ fn parts_fit_and_change_the_same() {
     const COMPONENT: usize = 0x1_4015_4b60;
     const ATTACH_POINTS: u32 = u32::from_be_bytes(*b"APPA");
     const STEPS: u32 = 7;
+    /// How often each object is tried.
+    const ROUNDS: usize = 10;
 
     with_forms(|loaded, game, set_level| {
         let forms = &loaded.forms;
@@ -1054,7 +1058,8 @@ fn parts_fit_and_change_the_same() {
         let objects = objects(loaded);
         let mut counts = [0; 4];
         let mut seed = 0;
-        for &(id, object, address) in objects.iter().filter(|(_, object, _)| !object.attach_points.is_empty()) {
+        let with_places: Vec<_> = objects.iter().filter(|(_, object, _)| !object.attach_points.is_empty()).collect();
+        for &&(id, object, address) in with_places.iter().cycle().take(with_places.len() * ROUNDS) {
             seed += 1;
             let mut random = Random::new(seed);
             let player_level = (seed % 70) as u16;

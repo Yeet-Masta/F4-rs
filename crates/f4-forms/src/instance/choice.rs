@@ -4,7 +4,7 @@ use f4_core::{random::Random, settings::settings};
 
 use super::{Assembly, Attached, Buildable, is_collection, labels, point_of, points};
 use crate::{
-    Form, FormId, Link,
+    Form, Link,
     draw::{Conditions, Draw},
     keyword::{Keyword, KeywordKind},
     part::Part,
@@ -54,48 +54,42 @@ impl Assembler<'_> {
     pub fn choose(
         &self,
         object: Buildable<'_>,
-        conditions: Option<&Conditions>,
+        conditions: &Conditions,
         wanted: Wanted,
         random: &mut Random,
     ) -> Option<Assembly> {
         let template = self.template(object, conditions, wanted, random)?;
-        Some(self.assemble(object, template, conditions.cloned().unwrap_or_default(), random))
+        Some(self.assemble(object, template, conditions.clone(), random))
     }
 
     /// Chooses a template for an object, and gives its place among those of the form.
     fn template(
         &self,
         object: Buildable<'_>,
-        conditions: Option<&Conditions>,
+        conditions: &Conditions,
         wanted: Wanted,
         random: &mut Random,
     ) -> Option<u16> {
-        let templates = (0_u16..).zip(object.templates);
         if object.templates.is_empty() {
             return None;
         }
-        let (default, others): (Vec<_>, Vec<_>) = templates.partition(|(_, template)| template.is_default);
-        let [default, others] = [default, others].map(|all| all.into_iter().map(|(place, _)| place));
-        let fitting: Vec<u16> = match wanted {
-            Wanted::Default => Vec::new(),
-            Wanted::Fitting => others.filter(|&place| self.fits(object, place, conditions)).collect(),
-        };
-        let choices = if fitting.is_empty() { default.collect() } else { fitting };
+        let templates = (0..=u16::MAX).zip(object.templates);
+        let (default, mut fitting): (Vec<_>, Vec<_>) = templates.partition(|(_, template)| template.is_default);
+        fitting.retain(|(place, _)| wanted == Wanted::Fitting && self.fits(object, *place, conditions));
+        let choices = if fitting.is_empty() { default } else { fitting };
         let choice = random.below(choices.len() as u32);
-        Some(choices.get(choice as usize).copied().unwrap_or(0))
+        Some(choices.get(choice as usize).map_or(0, |(place, _)| *place))
     }
 
     /// Whether the conditions allow a template.
-    fn fits(&self, object: Buildable<'_>, template: u16, conditions: Option<&Conditions>) -> bool {
-        let none = Conditions::default();
-        let labels: Vec<_> =
-            object.lineage(template).flat_map(|template| template.keywords.iter().flatten().copied()).collect();
-        let Conditions { level, keywords, .. } = conditions.unwrap_or(&none);
+    fn fits(&self, object: Buildable<'_>, template: u16, conditions: &Conditions) -> bool {
+        let mut labels = object.lineage(template).flat_map(|template| template.keywords.iter().flatten());
+        let has = |label| object.lineage(template).any(|template| template.keywords.contains(&Some(label)));
         // The original only keeps the lowest byte.
-        let level = *level as u8;
+        let level = conditions.level as u8;
         let [least, highest] = levels(object, template);
-        labels.iter().all(|&label| !self.is_ruled_out(label, conditions.unwrap_or(&none)))
-            && keywords.iter().all(|(keyword, chance)| *chance < SURE || labels.contains(keyword))
+        labels.all(|&label| !self.is_ruled_out(label, conditions))
+            && conditions.keywords.iter().all(|&(label, chance)| chance < SURE || has(label))
             && (level == 0 || (level >= least && (highest == 0 || level <= highest)))
     }
 
@@ -109,7 +103,7 @@ impl Assembler<'_> {
             && conditions.chance_of(label, forms, settings) == 0
     }
 
-    /// Chooses the parts for a template.
+    /// Chooses the parts for a template. If parts come with each other without an end, there are none.
     pub fn assemble(
         &self,
         object: Buildable<'_>,
@@ -135,11 +129,12 @@ impl Assembler<'_> {
             found: Vec::new(),
             points: Vec::new(),
             used: Vec::new(),
-            open: Vec::new(),
+            depth: 0,
         };
         collecting.add_points(object.attach_points);
-        for attachment in object.lineage(template).flat_map(|template| &template.modifications.attachments) {
-            collecting.collect(attachment, None, None);
+        let mut attachments = object.lineage(template).flat_map(|template| &template.modifications.attachments);
+        if attachments.try_for_each(|attachment| collecting.collect(attachment, None, None)).is_err() {
+            collecting.found.clear();
         }
         collecting.remove_loose();
         let found = collecting.found;
@@ -233,9 +228,13 @@ struct Collecting<'c, 'a> {
     points: Vec<Link<Keyword>>,
     /// The labels and indexes of the places that are taken.
     used: Vec<(Link<Keyword>, u8)>,
-    /// The collections that it is in the middle of.
-    open: Vec<FormId>,
+    /// How many parts it is in the middle of, each of which comes with the next one.
+    depth: usize,
 }
+
+/// Parts come with parts without an end, where the original crashes.
+#[derive(Debug)]
+struct Endless;
 
 impl<'a> Collecting<'_, 'a> {
     fn add_points(&mut self, labels: &[Option<Link<Keyword>>]) {
@@ -249,19 +248,23 @@ impl<'a> Collecting<'_, 'a> {
     /// Adds a part and those that come with it, unless its place is taken.
     ///
     /// `parent` is the label of the place of the part that it comes with. `index` replaces that of the attachment.
-    fn collect(&mut self, attachment: &Attachment, parent: Option<Link<Keyword>>, index: Option<u8>) {
+    fn collect(
+        &mut self,
+        attachment: &Attachment,
+        parent: Option<Link<Keyword>>,
+        index: Option<u8>,
+    ) -> Result<(), Endless> {
+        /// How deep parts can be in each other. Some come with themselves and end by chance, so this is not checked.
+        const DEEPEST: usize = 200;
+
         let forms = self.assembler.draw.forms;
-        let Some(part) = attachment.part.and_then(|part| forms.get(part)) else { return };
-        // The original never ends if a part comes with itself.
-        if self.open.contains(&part.id) {
-            return;
-        }
+        let Some(part) = attachment.part.and_then(|part| forms.get(part)) else { return Ok(()) };
         let point = point_of(&part.data, forms);
         let index = index.unwrap_or(attachment.index);
         if let Some(point) = point {
             let is_used = self.used.contains(&(point, index));
             if is_used && parent != Some(point) {
-                return;
+                return Ok(());
             }
             if !is_used && !is_collection(part) {
                 self.used.push((point, index));
@@ -270,22 +273,28 @@ impl<'a> Collecting<'_, 'a> {
         self.found.push(Found { part, index, is_exclusive: attachment.is_exclusive });
         self.add_points(&part.data.attach_points);
 
-        self.open.push(part.id);
         let children = &part.data.modifications.attachments;
+        // Without any, no die is thrown either.
         if children.is_empty() {
-            // Then no die is thrown either.
-        } else if attachment.is_exclusive || part.data.is_exclusive {
+            return Ok(());
+        }
+        if self.depth == DEEPEST {
+            return Err(Endless);
+        }
+        self.depth += 1;
+        if attachment.is_exclusive || part.data.is_exclusive {
             if let Some(child) = self.pick(attachment, part, children) {
-                self.collect(child, point, Some(index));
+                self.collect(child, point, Some(index))?;
             }
         } else {
             for child in children {
                 if self.is_allowed(child) {
-                    self.collect(child, point, None);
+                    self.collect(child, point, None)?;
                 }
             }
         }
-        self.open.pop();
+        self.depth -= 1;
+        Ok(())
     }
 
     /// Whether the level is high enough for a part of a collection, whose least level is its index.
