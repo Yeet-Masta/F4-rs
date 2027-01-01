@@ -9,12 +9,15 @@ use std::{
     collections::HashMap,
     ffi::{CStr, CString, c_char, c_void},
     ptr,
+    rc::Rc,
 };
 
 use f4_core::name::Name;
 use f4_formats::reader;
 use f4_oracle::game::Game;
 use f4_script::{Handle, Value};
+
+use super::deeds::{DEEDS, THEIRS};
 
 /// What `BSScript::Variable` is: the type, and a value or where it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,11 +58,17 @@ struct Store {
 
 const _: () = assert!(size_of::<Variable>() == 0x10 && size_of::<Array>() == 0x20);
 
+/// The files of the classes, by name in small letters.
+pub type Files = Rc<HashMap<String, Vec<u8>>>;
+
 thread_local! {
-    /// The files of the classes, by name in small letters.
-    static FILES: RefCell<HashMap<String, Vec<u8>>> = RefCell::default();
+    static FILES: RefCell<Files> = RefCell::default();
     /// What the log was told, with how bad it is.
     static LOG: RefCell<Vec<(u32, String)>> = RefCell::default();
+    /// The stacks that are finished, by the number that they got, and what came out.
+    static ENDED: RefCell<Vec<(u32, Variable)>> = RefCell::default();
+    /// What the next function is given.
+    static ARGUMENTS: RefCell<Vec<Variable>> = RefCell::default();
 }
 
 /// Places of the game's functions that the stand-ins need.
@@ -112,6 +121,76 @@ extern "win64" fn yes() -> usize {
     1
 }
 
+/// How many ticks of the clock are a millisecond.
+const TICKS: f32 = 1e4;
+
+/// Stands in for `BSPrecisionTimer::GetTimer`.
+extern "win64" fn time() -> i64 {
+    THEIRS.with_borrow_mut(|diary| diary.look_at_clock() as i64) * TICKS as i64
+}
+
+/// Stands in for the function of a `NF_util::NativeFunctionBase` that gets the arguments and calls the game.
+extern "win64" fn act(
+    function: usize,
+    receiver: *const Variable,
+    _machine: usize,
+    stack: u32,
+    result: *mut Variable,
+    frame: usize,
+) -> bool {
+    /// `Stack::GetPageForFrame` and `Stack::GetStackFrameVariable`.
+    const PAGE: usize = 0x1_4270_4000;
+    const ARGUMENT: usize = 0x1_4270_4060;
+    const INTEGER: usize = 3;
+    const BOOL: usize = 5;
+
+    let of: usize = get(frame, 0);
+    let page = call!(PAGE, of, frame => u32);
+    let [who, number] = [0, 1].map(|index| get::<Variable>(call!(ARGUMENT, of, frame, index, page => usize), 0));
+    let deed = &DEEDS[get::<usize>(function, NUMBER)];
+    // SAFETY: the game passes the object that the function is called on.
+    if deed.is_method && get::<u64>(unsafe { (*receiver).value }, 0x20) == Handle::NONE {
+        // As in the original, where the thing of the game is looked up here.
+        return false;
+    }
+    let given =
+        THEIRS.with_borrow_mut(|diary| diary.act(deed.name, stack, &text(&raw const who.value), number.value as i32));
+    let result_of = |kind, value| Variable { kind, value };
+    // SAFETY: the game has an empty variable there.
+    unsafe {
+        *result = match given {
+            Some(_) if deed.is_latent => result_of(BOOL, 1),
+            Some(number) => result_of(INTEGER, number as u32 as usize),
+            None => result_of(BOOL, 0),
+        };
+    }
+    true
+}
+
+/// Where a function for scripts has its number among [`DEEDS`], behind all that the original has.
+const NUMBER: usize = 0x58;
+
+/// Stands in for the `std::function` that puts arguments into an empty array.
+extern "win64" fn give_arguments(_: usize, array: *mut Array) -> bool {
+    let arguments = ARGUMENTS.take();
+    // SAFETY: the game frees the items with `free` of the C library, as its own functions for memory are replaced. Plain
+    // values need nothing else.
+    unsafe {
+        let items = libc::calloc(arguments.len().max(1), size_of::<Variable>()).cast::<Variable>();
+        ptr::copy_nonoverlapping(arguments.as_ptr(), items, arguments.len());
+        (*array).items = items;
+        (*array).capacity = arguments.len();
+        (*array).count = arguments.len() as u32;
+    }
+    true
+}
+
+/// Stands in for the function of an `IStackCallbackFunctor` that gets the result.
+extern "win64" fn end(callback: usize, result: *const Variable) {
+    // SAFETY: the game passes what the function returned.
+    ENDED.with_borrow_mut(|ended| ended.push((get(callback, 0x18), unsafe { *result })));
+}
+
 /// Stands in for `ErrorLogger::PostErrorImpl`.
 extern "win64" fn log(_: usize, message: usize, severity: u32) {
     let mut told = 0_usize;
@@ -125,14 +204,6 @@ extern "win64" fn log(_: usize, message: usize, severity: u32) {
 extern "win64" fn is_type(_: usize, kind: u32, handle: u64) -> bool {
     const BASE: u32 = u32::MAX;
     handle != Handle::NONE && (kind == BASE || kind < 8 && handle & 1 << kind != 0)
-}
-
-/// # Safety
-///
-/// As for `_strtoi64` of Microsoft's library.
-unsafe extern "win64" fn to_integer(text: *const c_char, end: *mut *mut c_char, base: i32) -> i64 {
-    // SAFETY: that of Linux has the same arguments.
-    unsafe { libc::strtoll(text, end, base) }
 }
 
 /// Stands in for `IObjectHandlePolicy::EmptyHandle`.
@@ -215,6 +286,7 @@ fn fake(named: &[(usize, *const c_void)]) -> usize {
 /// The machine.
 pub struct Original<'a> {
     machine: usize,
+    keeper: usize,
     _game: &'a mut Game,
 }
 
@@ -224,31 +296,54 @@ pub struct Object(pub usize);
 
 impl<'a> Original<'a> {
     /// A new machine that finds these files by the names of their classes.
-    pub fn new(game: &'a mut Game, files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Self {
+    pub fn new(game: &'a mut Game, files: Files) -> Self {
         /// The value of `iMaxStackDepth:Papyrus` and the others that the game begins with.
-        const MEMORY: [usize; 4] = [0x80, 0x200, 0x12c00, 100];
+        const MEMORY: [usize; 4] = [0x80, 0x200, 0x25800, 100];
         /// `BSPrecisionTimer::fFrequencyMS`, which the game sets when it starts.
         const TICKS_PER_MILLISECOND: usize = 0x1_4384_5850;
         // SAFETY: a number in the image. The budget that the machine gets only has to be more than it needs.
-        unsafe { *game.global::<f32>(TICKS_PER_MILLISECOND) = 1e4 };
-        /// Where the game keeps the address of `_strtoi64`, which no other test needs.
-        const TO_INTEGER: usize = 0x1_42c1_7d78;
-        // SAFETY: a place for the address of a function, and one that does the same.
-        unsafe { *game.global::<*const c_void>(TO_INTEGER) = to_integer as _ };
-        FILES.set(files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect());
+        unsafe { *game.global::<f32>(TICKS_PER_MILLISECOND) = TICKS };
+        FILES.set(files);
         LOG.take();
+        THEIRS.take();
+        ENDED.take();
+        /// `BSPrecisionTimer::GetTimer`.
+        const GET_TIME: usize = 0x1_41b1_58f0;
+        // SAFETY: it has the same signature. Time stands still in all other tests of this program.
+        unsafe { game.replace(GET_TIME, time as _) };
 
-        let logger = memory(0xa0);
+        // The part of a `GameVM` that looks after the machine. It has the log and the memory for stacks in it.
+        let keeper = memory(0x87b0);
+        let logger = keeper + 0x130;
         call!(0x1_4270_a160, logger, c"Papyrus".as_ptr() => usize);
         // SAFETY: the first field is the table of the virtual functions.
         unsafe { *(logger as *mut usize) = functions(&[(1, log as _)]).expose_provenance() };
-        let pages = memory(0x40);
+        let pages = keeper + 0xc8;
         call!(0x1_4271_d270, pages, MEMORY[0], MEMORY[1], MEMORY[2], MEMORY[3] => usize);
-        let handles =
-            fake(&[(1, is_type as _), (3, yes as _), (4, yes as _), (6, no_handle as _), (15, name_handle as _)]);
+        let handles = fake(&[
+            (1, is_type as _),
+            (3, yes as _),
+            (4, yes as _),
+            (6, no_handle as _),
+            // The game's own `GameScript::HandlePolicy::ShouldAttemptToCleanHandle`.
+            (5, 0x1_412e_2310_usize as _),
+            (15, name_handle as _),
+        ]);
         let others = fake(&[]);
         let machine = memory(0xc080);
         call!(0x1_4273_0b50, machine, logger, pages, handles, fake(&[]), others, others, 0, others => usize);
+
+        /// Where the machine tells how many stacks there are, and where the keeper hears it.
+        const NUMBERS: usize = 0x28;
+        const EAR: usize = 0x10;
+        /// `GameVM::ProcessEvent`.
+        const HEAR: usize = 0x1_4137_3570;
+        // SAFETY: fields of a `GameVM`: the machine, and the table of the base class that hears events.
+        unsafe {
+            *((keeper + 0xb0) as *mut usize) = machine;
+            *((keeper + EAR) as *mut usize) = functions(&[(1, HEAR as _)]).expose_provenance();
+        }
+        call!(0x1_4276_8a70, machine + NUMBERS, keeper + EAR => usize);
 
         let store = Box::leak(Box::new(Store {
             functions: functions(&[
@@ -272,7 +367,7 @@ impl<'a> Original<'a> {
         call!(0x1_4271_d990, loader, logger, 1, 0 => usize);
         call!(0x1_4271_db30, loader, &raw const store => usize);
         call!(0x1_4273_16d0, machine, loader => usize);
-        Self { machine, _game: game }
+        Self { machine, keeper, _game: game }
     }
 
     /// Says that a class is one of the game, whose handles have the bit `number`.
@@ -312,8 +407,121 @@ impl<'a> Original<'a> {
         call!(get::<usize>(functions, 0x18), interface, &raw const object.0, handle, 0 => usize);
     }
 
+    /// Takes an object off its thing.
+    pub fn unbind(&self, object: Object) {
+        let interface = self.machine + OBJECTS;
+        let functions: usize = get(interface, 0);
+        call!(get::<usize>(functions, 0x40), interface, &raw const object.0 => usize);
+    }
+
+    /// Forgets that the test has an object. It can be gone after the next update.
+    pub fn let_go(&self, object: Object) {
+        const COUNT: usize = 0x28;
+        // SAFETY: the object has counted the test since it was made, and is on a thing or in a variable too.
+        unsafe { *((object.0 + COUNT) as *mut u32) -= 1 };
+    }
+
+    /// Whether a thing has a script of a class.
+    pub fn has_script(&self, handle: u64, class: &str) -> bool {
+        let (class, mut found) = (CString::new(class).unwrap(), 0_usize);
+        let has_script =
+            call!(0x1_4273_4060, self.machine, handle, class.as_ptr(), true, &raw mut found, false => bool);
+        if has_script {
+            self.let_go(Object(found));
+        }
+        has_script
+    }
+
     /// Runs a function of an object, or a global one of a class.
     pub fn call(&self, class: &str, object: Option<Object>, function: &str, arguments: &[Variable]) -> Variable {
+        let query = self.query(class, object, function, arguments);
+        let stack = self.stack(0);
+        call!(0x1_4273_e810, self.machine, stack, &raw const query, false => u32);
+        self.finish(stack)
+    }
+
+    /// Lets the machine call a function in the next update. The result gets this number.
+    pub fn start(&self, number: u32, class: &str, object: Option<Object>, function: &str, arguments: &[Variable]) {
+        let callback = fake(&[(5, end as _)]);
+        // SAFETY: the third field of a made-up object. The second one counts who has it.
+        unsafe { *((callback + 0x18) as *mut u32) = number };
+        /// `DispatchMethodCallImpl` and `DispatchStaticCall`.
+        const METHOD: usize = 0x1_4274_3640;
+        const GLOBAL: usize = 0x1_4273_6470;
+        /// Where a `std::function` has the address of what it calls, and the place of the call in its table.
+        const TARGET: usize = 3;
+        const CALL: usize = 2;
+
+        ARGUMENTS.set(arguments.to_vec());
+        let mut arguments = [0_usize; 8];
+        arguments[TARGET] = fake(&[(CALL, give_arguments as _)]);
+        let [class, function] = [class, function].map(make_text);
+        let (function, arguments, callback) = (&raw const function, &raw const arguments, &raw const callback);
+        let has_begun = match object {
+            Some(Object(object)) => {
+                call!(METHOD, self.machine, &raw const object, function, arguments, callback, false => bool)
+            }
+            None => call!(GLOBAL, self.machine, &raw const class, function, arguments, callback => bool),
+        };
+        assert!(has_begun, "{:?}", self.log());
+    }
+
+    /// What was finished since the last time.
+    pub fn ended(&self) -> Vec<(u32, Value)> {
+        ENDED.take().into_iter().map(|(number, result)| (number, self.value(&result))).collect()
+    }
+
+    /// Ends the wait of a stack.
+    pub fn end_wait(&self, stack: u32, result: &Variable) {
+        call!(0x1_4273_6f10, self.machine, stack, &raw const *result => usize);
+    }
+
+    /// A new stack.
+    fn stack(&self, callback: usize) -> usize {
+        let (nobody, mut stack) = (0_usize, 0_usize);
+        call!(0x1_4274_2070, self.machine, 0, &raw const callback, &raw const nobody, &raw mut stack => usize);
+        stack
+    }
+
+    /// Adds the functions of the made-up game.
+    pub fn add_deeds(&self) {
+        /// The table of a native function in the original. The last two are its own, and are abstract here.
+        const FUNCTIONS: usize = 0x1_42db_38d8;
+        const COUNT: usize = 21;
+        /// The type of the result, the types of the parameters, and the two flags.
+        const RETURNS: usize = 0x28;
+        const PARAMETERS: usize = 0x30;
+        const IS_IMMEDIATE: usize = 0x41;
+        const IS_LATENT: usize = 0x42;
+        const TEXT: usize = 2;
+        const INTEGER: usize = 3;
+
+        let mut named: Vec<_> =
+            (1..COUNT).map(|place| (place, get::<*const c_void>(FUNCTIONS, place * size_of::<usize>()))).collect();
+        named.extend([(COUNT, yes as *const c_void), (COUNT + 1, act as _)]);
+        let table = functions(&named).expose_provenance();
+        for (number, deed) in DEEDS.iter().enumerate() {
+            let class = if deed.is_method { c"Pawn" } else { c"Game" };
+            let name = CString::new(deed.name).unwrap();
+            let function = memory(0x60);
+            call!(0x1_4270_da50, function, name.as_ptr(), class.as_ptr(), !deed.is_method, 2 => usize);
+            let parameters: usize = get(function, PARAMETERS);
+            // SAFETY: fields of the function that was just made, and the types of its two parameters.
+            unsafe {
+                *(function as *mut usize) = table;
+                *((function + RETURNS) as *mut usize) = INTEGER;
+                *((parameters + 0x8) as *mut usize) = TEXT;
+                *((parameters + 0x18) as *mut usize) = INTEGER;
+                *((function + IS_IMMEDIATE) as *mut bool) = deed.is_immediate;
+                *((function + IS_LATENT) as *mut bool) = deed.is_latent;
+                *((function + NUMBER) as *mut usize) = number;
+            }
+            assert!(call!(0x1_4273_38a0, self.machine, function => bool), "{} is not taken", deed.name);
+        }
+    }
+
+    /// What a call needs, a `RawFuncCallQuery`.
+    fn query(&self, class: &str, object: Option<Object>, function: &str, arguments: &[Variable]) -> usize {
         const METHOD: u32 = 0;
         const GLOBAL: u32 = 1;
         let kind = self.class(class).unwrap_or_else(|| panic!("{class} is not linked: {:?}", self.log()));
@@ -327,7 +535,9 @@ impl<'a> Original<'a> {
             0x1_4275_a6f0, query, call, &raw const kind, &raw const name, &raw const target, &raw const arguments
             => usize
         );
-        self.run(query)
+        // SAFETY: the second field counts who has it. This one always does.
+        unsafe { *((query + 8) as *mut u32) += 1 };
+        query
     }
 
     /// Changes a property of an object as the game does it. Returns whether that is possible.
@@ -360,21 +570,18 @@ impl<'a> Original<'a> {
         items.count
     }
 
-    /// Runs what a `RawFuncCallQuery` says to its end, and gives the result.
-    fn run(&self, query: usize) -> Variable {
+    /// Runs a stack to its end, and gives the result.
+    fn finish(&self, stack: usize) -> Variable {
         /// How often the machine may put something off before the script counts as endless.
         const ROUNDS: u32 = 1000;
         const STATE: usize = 0x68;
         const FINISHED: u32 = 1;
 
-        let (none, mut stack) = (0_usize, 0_usize);
-        call!(0x1_4274_2070, self.machine, 0, &raw const none, &raw const none, &raw mut stack => usize);
-        call!(0x1_4273_e810, self.machine, stack, &raw const query, false => u32);
         for _ in 0..ROUNDS {
             if get::<u32>(stack, STATE) == FINISHED {
                 break;
             }
-            self.update();
+            self.settle_once();
         }
         assert_eq!(get::<u32>(stack, STATE), FINISHED, "the script did not end: {:?}", self.log());
         get(stack, 0x70)
@@ -384,21 +591,52 @@ impl<'a> Original<'a> {
     fn settle(&self) {
         /// A call is put off once, and so is its return.
         const ENOUGH: usize = 4;
-        (0..ENOUGH).for_each(|_| self.update());
+        (0..ENOUGH).for_each(|_| self.settle_once());
     }
 
-    /// Lets functions run, and then begins and ends the calls that the machine has put off.
-    fn update(&self) {
+    fn settle_once(&self) {
         /// How many milliseconds the machine may use.
         const BUDGET: f32 = 1e6;
-        /// `UpdateTasklets` and `Update`.
-        const UPDATES: [usize; 2] = [0x1_4273_1ec0, 0x1_4273_17c0];
-        for address in UPDATES {
-            // SAFETY: both have this signature.
-            unsafe {
-                let update: unsafe extern "win64" fn(usize, f32) = std::mem::transmute(address);
-                update(self.machine, BUDGET);
-            }
+        self.run_scripts(BUDGET);
+        self.update(BUDGET);
+    }
+
+    /// `UpdateTasklets`: lets functions run.
+    pub fn run_scripts(&self, milliseconds: f32) {
+        self.spend(0x1_4273_1ec0, milliseconds);
+    }
+
+    /// `Update`: begins and ends the calls that the machine has put off.
+    pub fn update(&self, milliseconds: f32) {
+        // `GameVM::Update` remembers whether there was memory enough, before it updates the machine.
+        const NO_MEMORY: u32 = 8;
+        // SAFETY: a field of the keeper.
+        unsafe {
+            let problems = (self.keeper + 0x87a0) as *mut u32;
+            *problems = *problems & !NO_MEMORY | if get(self.keeper, 0xe1) { NO_MEMORY } else { 0 };
+        }
+        self.spend(0x1_4273_17c0, milliseconds);
+    }
+
+    /// `GameVM::HandleOverflows`: looks at whether there are too many stacks. `now` is in milliseconds.
+    pub fn watch(&self, now: u32) {
+        // SAFETY: the keeper's time with that in menus.
+        unsafe { *((self.keeper + 0x610) as *mut u32) = now };
+        call!(0x1_4137_76c0, self.keeper => usize);
+    }
+
+    /// Writes into the log what all stacks do.
+    pub fn describe_stacks(&self) {
+        /// Where the machine has its base class `IVMDebugInterface`.
+        const DEBUG: usize = 0x20;
+        call!(0x1_4273_cc00, self.machine + DEBUG => usize);
+    }
+
+    fn spend(&self, address: usize, milliseconds: f32) {
+        // SAFETY: both have this signature.
+        unsafe {
+            let update: unsafe extern "win64" fn(usize, f32) = std::mem::transmute(address);
+            update(self.machine, milliseconds);
         }
     }
 
