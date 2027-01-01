@@ -1,5 +1,7 @@
 //! Lets the game find its way on the meshes of its own plugin, and compares that with the port.
 
+#[path = "paths/builder.rs"]
+mod builder;
 #[path = "paths/map.rs"]
 mod map;
 #[path = "paths/world.rs"]
@@ -23,8 +25,8 @@ use f4_forms::{
     record::Origin,
 };
 use f4_navigation::{
-    ClosedDoors, Closest, EdgeAt, Goal, Line, Location, MeshKey, Meshes, Moves, PathPoint, PathSettings, Preference,
-    Reach, Route, Search, Surface, Walker,
+    ClosedDoors, Closest, EdgeAt, Footing, Goal, Line, Location, MeshKey, Meshes, Moves, PathPoint, PathSettings,
+    Preference, Reach, Route, Search, Surface, Walker,
 };
 use f4_oracle::{
     data,
@@ -222,6 +224,9 @@ impl Both {
         {
             let Some(record) = records().get(&number) else { continue };
             let Some(mesh) = read(record) else { continue };
+            if self.infos.is_some_and(|infos| !infos.contains_key(&number)) {
+                continue;
+            }
             let links = mesh.links.iter().filter_map(|link| Some(link.mesh?.id.0));
             waiting.extend(links.filter(|&link| seen.insert(link)));
             self.load(record, number, mesh);
@@ -581,17 +586,24 @@ fn same_route(both: &Both, ours: &Route, is_complete: bool, [triangles, edges]: 
         && same_edges(both, &ours.edges, &edges.read::<GameEdge>())
 }
 
+fn same_footing(both: &Both, ours: &PathPoint, theirs: &GamePoint) -> bool {
+    match ours.footing {
+        Footing::Triangle(at) => both.info(at.mesh()) == theirs.info && at.triangle() == theirs.triangle,
+        Footing::Mesh(mesh) => both.infos.unwrap()[&mesh.id.0] == theirs.info && theirs.triangle == u16::MAX,
+        Footing::Unknown => theirs.info == 0 && theirs.triangle == u16::MAX,
+    }
+}
+
 /// Whether two lines are the same to the last bit.
 fn same_line(both: &Both, ours: &Line, theirs: &GameLine, narrow_before: usize) -> bool {
     /// A flag of places in the original.
     const IN_WATER: u8 = 0x10;
     let is_same = |(ours, theirs): (&PathPoint, &GamePoint)| {
-        both.info(ours.at.mesh()) == theirs.info
-            && ours.at.triangle() == theirs.triangle
+        same_footing(both, ours, theirs)
             && bits(ours.position) == bits(theirs.position)
             && bits(ours.tangent) == bits(theirs.tangent)
             && ours.is_in_water == (theirs.flags[1] & IN_WATER != 0)
-            && ours.is_jump == (theirs.action != 0)
+            && ours.action.is_some() == (theirs.action != 0)
     };
     ours.is_complete == theirs.is_complete
         && ours.points.len() == theirs.points.len()
@@ -663,7 +675,7 @@ impl Counts {
         self.lines += 1;
         self.lines_without_way += usize::from(!line.is_complete);
         self.lines_in_water += usize::from(line.points.iter().any(|point| point.is_in_water));
-        self.jumps += line.points.iter().filter(|point| point.is_jump).count();
+        self.jumps += line.points.iter().filter(|point| point.action.is_some()).count();
         line.narrow
     }
 }

@@ -3,7 +3,7 @@
 use f4_core::maths::{self, Sphere};
 use glam::{Vec2, Vec3};
 
-use super::{Legs, PathPoint};
+use super::{Footing, Legs, PathPoint};
 use crate::{
     angle::{self, Arc, Side},
     meshes::{Location, Meshes},
@@ -56,7 +56,7 @@ impl Search<'_> {
         let (Some((_, first)), Some((_, last))) = (legs.first(), legs.last()) else { return Vec::new() };
         let point = |place: Location, tangent| {
             let Location { at, position } = place;
-            let point = PathPoint { at, position, tangent, is_in_water: false, is_jump: false };
+            let point = PathPoint::new(Footing::Triangle(at), position, tangent);
             plane.map_or(point, |plane| plane.lift(point))
         };
         let mut points = vec![point(first.exit, Vec3::ZERO)];
@@ -76,7 +76,7 @@ impl Search<'_> {
             // These are on the ground already, or far enough above it.
             points.extend(self.points_of_leg(leg.exit, leg.entry, plane).into_iter().map(|(place, tangent)| {
                 let Location { at, position } = place;
-                PathPoint { at, position, tangent, is_in_water: false, is_jump: false }
+                PathPoint::new(Footing::Triangle(at), position, tangent)
             }));
             before = leg;
         }
@@ -85,7 +85,7 @@ impl Search<'_> {
     }
 
     /// Points where a straight piece of the way would be too far from the ground.
-    fn points_of_leg(&self, start: Location, end: Location, plane: Option<Plane>) -> Vec<(Location, Vec3)> {
+    pub(super) fn points_of_leg(&self, start: Location, end: Location, plane: Option<Plane>) -> Vec<(Location, Vec3)> {
         let meshes = self.meshes;
         let walker = self.walker;
         let mut places = vec![start];

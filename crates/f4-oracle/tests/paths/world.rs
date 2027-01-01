@@ -20,7 +20,7 @@ use f4_navigation::{Gateway, Map, Passage, Presence, Surroundings};
 use f4_oracle::{data, game::Game, records::GameForm};
 use glam::Vec3;
 
-use crate::{MAP, PATHING, PLUGIN, room};
+use crate::{MAP, MESH, PATHING, PLUGIN, room};
 
 /// A cell as the game's `PathingCell` has it: a world and the place in it, or 0 and a cell inside.
 pub type Cell = [u32; 2];
@@ -189,6 +189,10 @@ struct Shared {
     lists: HashMap<Cell, usize>,
     /// A `PathingDoor` for each door that a function gave.
     doors: HashMap<u32, usize>,
+    /// The descriptions of all meshes.
+    infos: BTreeMap<u32, usize>,
+    /// The loaded meshes.
+    loaded: Vec<usize>,
 }
 
 static SHARED: LazyLock<Mutex<Shared>> = LazyLock::new(Mutex::default);
@@ -337,6 +341,33 @@ unsafe extern "win64" fn is_loaded(cell: usize) -> bool {
     shared().world.presence.get(&unsafe { cell_at(cell) }).is_some_and(|&presence| presence != Presence::Away)
 }
 
+/// Stands in for `qsort` of Microsoft's library. Equal items keep their order, which the original does not promise.
+unsafe extern "win64" fn sort(
+    items: *mut u8,
+    count: usize,
+    size: usize,
+    compare: unsafe extern "win64" fn(*const u8, *const u8) -> i32,
+) {
+    if count == 0 {
+        return;
+    }
+    // SAFETY: the game gives this many items of this size, and a function that compares two of them.
+    unsafe {
+        let items = std::slice::from_raw_parts_mut(items, count * size);
+        let mut sorted: Vec<Vec<u128>> = Vec::new();
+        for item in items.chunks_exact(size) {
+            // The items have to be aligned as they were.
+            let mut copy = vec![0_u128; size.div_ceil(16)];
+            copy.as_mut_ptr().cast::<u8>().copy_from(item.as_ptr(), size);
+            sorted.push(copy);
+        }
+        sorted.sort_by(|a, b| compare(a.as_ptr().cast(), b.as_ptr().cast()).cmp(&0));
+        for (item, copy) in items.chunks_exact_mut(size).zip(&sorted) {
+            item.as_mut_ptr().copy_from(copy.as_ptr().cast(), size);
+        }
+    }
+}
+
 /// Tells the game how to make cells and doors, as it does when it starts, and replaces what would look for the forms.
 fn prepare(game: &mut Game) {
     extern "win64" fn at_exit(_: *const c_void) -> i32 {
@@ -346,6 +377,8 @@ fn prepare(game: &mut Game) {
     extern "win64" fn no_map(_: *mut c_void) -> usize {
         0
     }
+    /// Where the game has the address of `qsort`.
+    const SORT: usize = 0x1_42c1_7a90;
     static IS_DONE: Once = Once::new();
     IS_DONE.call_once(|| {
         let replaced = [
@@ -357,12 +390,14 @@ fn prepare(game: &mut Game) {
             (0x1_4077_8630, other_door as *const c_void),
             (0x1_4077_6730, is_attached as *const c_void),
             (0x1_4077_6760, is_loaded as *const c_void),
+            (0x1_4255_5720, no_way as *const c_void),
         ];
         // SAFETY: the signatures are those of the original. It runs the last two once when it starts.
         unsafe {
             for (address, function) in replaced {
                 game.replace(address, function);
             }
+            *game.global::<usize>(SORT) = sort as *const () as usize;
             for address in [0x1_42a6_54c0, 0x1_42a6_56f0] {
                 game.function::<unsafe extern "win64" fn()>(address)();
             }
@@ -417,14 +452,163 @@ impl Maps {
     }
 }
 
+/// Stands in for `Pathing::GetExteriorCellWidth`.
+unsafe extern "win64" fn cell_width(_: usize) -> f32 {
+    4096.0
+}
+
+/// Stands in for `Pathing::GetPathingCell`, which finds the cell around a position in the same space.
+unsafe extern "win64" fn find_cell(
+    _: usize,
+    position: *const [f32; 3],
+    hint: *const usize,
+    result: *mut usize,
+) -> bool {
+    let shared = shared();
+    // SAFETY: the game gives a position, a smart pointer to a cell, and room for another one.
+    unsafe {
+        let [world, place] = cell_at(*hint);
+        let position = Vec3::from(*position);
+        let cell = match world {
+            0 => [world, place],
+            world => cell_of(place_at(Place::World { world: Link::new(FormId(world)), x: 0, y: 0 }, position)),
+        };
+        // Cells without a mesh are made up.
+        let cell = shared.cells.get(&cell).copied().unwrap_or_default();
+        if cell != 0 {
+            *std::ptr::with_exposed_provenance_mut::<u32>(cell + 8) += 1;
+        }
+        result.write(cell);
+        cell != 0
+    }
+}
+
+/// Stands in for `Pathing::GetWaterHeight`.
+unsafe extern "win64" fn water_height(_: usize, spot: *const GameSpot) -> f32 {
+    // SAFETY: the game gives a place.
+    let spot = unsafe { *spot };
+    shared().world.water_height(spot.position.into(), Place::Cell(None))
+}
+
+/// Stands in for `Pathing::FindPotentialNavmeshesForLocation`, which would ask the cells. It gives the meshes of the
+/// nine cells around a place, if the cell is close enough, and after them their neighbors, as far as they are close.
+unsafe extern "win64" fn meshes_near(_: usize, spot: *const GameSpot, distance: f32, arena: usize) -> bool {
+    /// `BSTObjectArena::Reserve`, which gives room for one more.
+    const RESERVE: usize = 0x1_4077_5990;
+    const SIDE: f32 = 4096.0;
+    let shared = shared();
+    // SAFETY: the game gives a place with a cell. Descriptions have the numbers of their neighbors, their mesh and their
+    // cell at these places, and a mesh the corners of its box.
+    let found = unsafe {
+        let GameSpot { position, cell, .. } = *spot;
+        let [world, place] = cell_at(cell);
+        let is_near = |min: [f32; 2], max: [f32; 2]| {
+            (0..2).all(|axis| max[axis] > position[axis] - distance && min[axis] < position[axis] + distance)
+        };
+        let mut cells = vec![[world, place]];
+        if world != 0 {
+            let [x, y] = [(place >> 16) as i16, place as i16];
+            let around = (x - 1..=x + 1).flat_map(|x| (y - 1..=y + 1).map(move |y| [x, y]));
+            let corner = |place: [i16; 2]| place.map(|side| f32::from(side) * SIDE);
+            let around = around.filter(|&place| is_near(corner(place), corner(place).map(|side| side + SIDE)));
+            cells = around.map(|[x, y]| [world, (x as u32) << 16 | u32::from(y as u16)]).collect();
+        }
+        let in_cells = cells.iter().filter_map(|cell| shared.lists.get(cell));
+        let in_cells = in_cells.flat_map(|&list| GameForm { address: list }.array::<usize>(0));
+        let mesh = |info: usize| GameForm { address: info }.get::<usize>(0x40);
+        let mut found: Vec<usize> = in_cells.filter(|&info| mesh(info) != 0).collect();
+        let mut number = 0;
+        while let Some(&info) = found.get(number) {
+            number += 1;
+            let info = GameForm { address: info };
+            let neighbors = GameForm { address: info.get(0x18) };
+            for neighbor in 0..usize::from(info.get::<u16>(0x3a)) {
+                let Some(&other) = shared.infos.get(&neighbors.get(neighbor * 4)) else { continue };
+                if mesh(other) == 0 || found.contains(&other) {
+                    continue;
+                }
+                let box_of = GameForm { address: mesh(other) };
+                let [other_world, other_place] = cell_at(GameForm { address: other }.get(0x50));
+                let is_same_space = other_world == world && (world != 0 || other_place == place);
+                let [min, max]: [[f32; 3]; 2] = box_of.get(0x104);
+                if is_same_space && is_near([min[0], min[1]], [max[0], max[1]]) {
+                    found.push(other);
+                }
+            }
+        }
+        found.into_iter().map(mesh).collect::<Vec<_>>()
+    };
+    for &mesh in &found {
+        // SAFETY: the signature is that of the original. A mesh counts its users at 8.
+        unsafe {
+            let reserve: unsafe extern "win64" fn(usize) -> *mut usize = std::mem::transmute(RESERVE);
+            reserve(arena).write(mesh);
+            *std::ptr::with_exposed_provenance_mut::<u32>(mesh + 8) += 1;
+        }
+    }
+    !found.is_empty()
+}
+
+/// Stands in for `Pathing::GetPotentialNavMeshInfoForLocation`.
+unsafe extern "win64" fn meshes_in(_: usize, cell: usize) -> usize {
+    // SAFETY: the game gives a cell.
+    shared().lists.get(&unsafe { cell_at(cell) }).copied().unwrap_or_default()
+}
+
+/// Stands in for `Pathing::GetAllLoadedNavmeshes`, which puts all into a table.
+unsafe extern "win64" fn all_loaded(_: usize, table: usize) -> bool {
+    /// The function that puts one into the table, if it has not been deleted.
+    const ADD: usize = 0x1_4077_3c70;
+    let loaded = shared().loaded.clone();
+    let functor = &raw const table;
+    for mesh in &loaded {
+        // SAFETY: the signature is that of the original, which gets a pointer to a functor with a pointer to the table,
+        // and a smart pointer to the form that the mesh is in.
+        let form = mesh - MESH;
+        unsafe {
+            let add: unsafe extern "win64" fn(*const *const usize, *const usize) -> u32 = std::mem::transmute(ADD);
+            add(&functor, &form);
+        }
+    }
+    true
+}
+
+/// Stands in for `BSPathingSearchRayCast::BuildPath`, which looks for a way beside the meshes: there is none.
+unsafe extern "win64" fn no_way(_: usize, _: usize, _: usize) -> u32 {
+    const FAILED: u32 = 2;
+    FAILED
+}
+
+/// Tells the functions that are replaced which meshes are loaded.
+pub fn show_meshes(loaded: Vec<usize>) {
+    shared().loaded = loaded;
+}
+
 /// Gives the game a `BSPathing`, which has the filter for triangles that it uses if nobody gives another one.
 pub fn set_up_pathing(game: &Game) -> usize {
     static PLACE: LazyLock<usize> = LazyLock::new(|| Box::leak(room(0x100)).as_mut_ptr().expose_provenance());
+    /// What `BSPathing` and `BSPathingCellManager` leave to the game.
+    static FUNCTIONS: LazyLock<[usize; 2]> = LazyLock::new(|| {
+        let pathing = vec![0, meshes_in as *const () as usize, all_loaded as *const () as usize].leak();
+        let mut cells = vec![0; 10];
+        cells[0] = cell_width as *const () as usize;
+        cells[1] = find_cell as *const () as usize;
+        cells[3] = meshes_near as *const () as usize;
+        cells[9] = water_height as *const () as usize;
+        let cells = vec![cells.leak().as_ptr().expose_provenance()].leak();
+        [pathing.as_ptr().expose_provenance(), cells.as_ptr().expose_provenance()]
+    });
     const CREATE: usize = 0x1_4248_c7a0;
-    // SAFETY: the signature and the size are those of the original. It puts itself into the variable.
+    /// Where the game has its only `BSPathingCellManager`.
+    const CELLS: usize = 0x1_45a0_60e0;
+    let [functions, cells] = *FUNCTIONS;
+    // SAFETY: the signature and the size are those of the original. It puts itself into the variable, and begins with its
+    // functions.
     unsafe {
         game.function::<unsafe extern "win64" fn(usize) -> usize>(CREATE)(*PLACE);
+        *game.global::<usize>(*PLACE) = functions;
         *game.global::<usize>(PATHING) = *PLACE;
+        *game.global::<usize>(CELLS) = cells;
     }
     *PLACE
 }
@@ -461,6 +645,7 @@ fn share_cells(map: &Map, infos: &BTreeMap<u32, usize>) {
     /// Where a description has its `PathingCell`.
     const CELL: usize = 0x50;
     let mut shared = shared();
+    shared.infos.clone_from(infos);
     for (&mesh, info) in &contents().map.meshes {
         let Some(place) = info.place else { continue };
         let Some(&description) = infos.get(&mesh.id.0) else { continue };

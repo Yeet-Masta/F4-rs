@@ -276,39 +276,8 @@ impl<'a> Corners<'a> {
         [is_start, is_goal]: [bool; 2],
         skipped: Option<Side>,
     ) -> Option<(Location, f32)> {
-        /// The walker can be a little narrower than it is.
-        const TIGHT: f32 = 0.95;
-        let Self { search, ground, .. } = *self;
-        let (walker, settings) = (search.walker, search.settings);
-        let result = ground.walk_with_cost(start, goal, settings.preferred_in_line)?;
-        let way = goal - start.position;
-        let (length, direction) = (way.length(), f4_core::maths::direction(way));
-        let mut step = walker.radius * TIGHT;
-        let reach = if walker.radius > length { length * TIGHT } else { step };
-        let forward = direction * reach * 0.5;
-        let left = plane::left_of(direction);
-        let mut count = 1;
-        // Without a width to look for, the original would never be done.
-        if walker.is_large(settings) && settings.obstacle_width > 0.0 {
-            let steps = (step / settings.obstacle_width).ceil();
-            step /= steps;
-            count = steps as u32;
-        }
-        let mut offset = 0.0;
-        for _ in 0..count {
-            offset += step;
-            for (side, to_side) in [(Side::Left, left), (Side::Right, -left)] {
-                if skipped == Some(side) {
-                    continue;
-                }
-                let beside = to_side * offset;
-                let first = if is_start { beside + forward } else { beside };
-                let last = if is_goal { beside - forward } else { beside };
-                let place = ground.walk(start, first + start.position)?;
-                ground.walk(place, last + goal)?;
-            }
-        }
-        Some(result)
+        let result = self.ground.walk_with_cost(start, goal, self.search.settings.preferred_in_line)?;
+        self.ground.has_room_beside(start, goal, [is_start, is_goal], skipped).then_some(result)
     }
 
     /// Whether the walker fits around a corner, with the side that is closer to it and with the other one.

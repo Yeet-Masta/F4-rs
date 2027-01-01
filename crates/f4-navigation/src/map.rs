@@ -13,7 +13,12 @@ use f4_forms::{
 use glam::Vec3;
 
 pub use self::route::{MapRoute, MapSearch};
-use crate::{border, locate::Reach, meshes::Meshes, surroundings::Presence};
+use crate::{
+    border,
+    locate::Reach,
+    meshes::{MeshKey, Meshes},
+    surroundings::Presence,
+};
 
 /// A cell, in a form that can be looked up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -38,6 +43,20 @@ pub(crate) fn is_same_space(first: Place, second: Place) -> bool {
         (Place::World { world: first, .. }, Place::World { world: second, .. }) => first == second,
         (Place::Cell(first), Place::Cell(second)) => first == second,
         (Place::World { .. }, Place::Cell(_)) | (Place::Cell(_), Place::World { .. }) => false,
+    }
+}
+
+/// The width of a cell outside.
+pub(crate) const CELL_WIDTH: f32 = 4096.0;
+
+/// The place around a position that is in the same space as another place.
+pub(crate) fn place_around(position: Vec3, space: Place) -> Place {
+    match space {
+        Place::World { world, .. } => {
+            let [x, y] = [position.x, position.y].map(|side| (side / CELL_WIDTH).floor() as i16);
+            Place::World { world, x, y }
+        }
+        Place::Cell(_) => space,
     }
 }
 
@@ -217,6 +236,42 @@ impl Map {
             waiting.extend(neighbors.map(|(mesh, ..)| mesh).filter(|mesh| all.contains(mesh) && seen.insert(*mesh)));
         }
         seen.len() == all.len()
+    }
+
+    /// The loaded meshes that come close to a position: those of the cells around it, and their neighbors.
+    pub(crate) fn meshes_near(&self, meshes: &Meshes, position: Vec3, place: Place, distance: f32) -> Vec<MeshKey> {
+        let [min, max] = [position - distance, position + distance];
+        let overlap = |axis: usize, from: f32, to: f32| to > min[axis] && from < max[axis];
+        let places = match place {
+            Place::Cell(_) => vec![place],
+            Place::World { world, x, y } => {
+                let cells = (-1..=1).flat_map(|east| (-1..=1).map(move |north| (east, north)));
+                let cells = cells.map(|(east, north)| [x.wrapping_add(east), y.wrapping_add(north)]);
+                let corner = |place: i16| f32::from(place) * CELL_WIDTH;
+                let is_near = |place: &[i16; 2]| {
+                    (0..2).all(|axis| overlap(axis, corner(place[axis]), corner(place[axis]) + CELL_WIDTH))
+                };
+                cells.filter(is_near).map(|[x, y]| Place::World { world, x, y }).collect()
+            }
+        };
+        let in_cells = places.into_iter().flat_map(|place| self.meshes_in(place));
+        let mut found: Vec<_> = in_cells.filter_map(|&mesh| Some((meshes.key(mesh)?, mesh))).collect();
+        let mut number = 0;
+        while let Some(&(_, mesh)) = found.get(number) {
+            number += 1;
+            let Some(info) = self.info(mesh) else { continue };
+            for (mesh, info, _) in self.neighbors(info) {
+                let Some(key) = meshes.key(mesh).filter(|&key| found.iter().all(|&(other, _)| other != key)) else {
+                    continue;
+                };
+                let grid = &meshes.mesh(key).grid;
+                let is_near = (0..2).all(|axis| overlap(axis, grid.min[axis], grid.max[axis]));
+                if is_near && info.place.is_some_and(|other| is_same_space(other, place)) {
+                    found.push((key, mesh));
+                }
+            }
+        }
+        found.into_iter().map(|(key, _)| key).collect()
     }
 
     /// The meshes that one gets to from a mesh along roads, up to some distance from a position. It comes first itself.

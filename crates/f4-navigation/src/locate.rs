@@ -111,6 +111,23 @@ impl Meshes {
             .map(|(triangle, distance)| (TriangleAt { mesh: key, triangle }, distance))
     }
 
+    /// The triangle at a position close to another triangle: this one, or else another one of the same mesh.
+    pub(crate) fn triangle_at_or_around(&self, hint: TriangleAt, position: Vec3) -> Option<TriangleAt> {
+        /// How far below the ground somebody can be and still count as on the first triangle.
+        const BELOW: f32 = 64.0;
+        let distance = distance_from_room(self.mesh(hint.mesh), hint.triangle, position, &Reach::USUAL);
+        if distance.is_some_and(|distance| (-BELOW..=0.0).contains(&distance)) {
+            return Some(hint);
+        }
+        self.triangle_exactly_below(hint.mesh, position)
+    }
+
+    /// The triangle below a position that is neither under the ground nor over the room above it.
+    pub(crate) fn triangle_exactly_below(&self, key: MeshKey, position: Vec3) -> Option<TriangleAt> {
+        let below = self.triangle_below(key, position, &Reach::USUAL);
+        below.filter(|&(_, distance)| distance == 0.0).map(|(at, _)| at)
+    }
+
     /// The triangle that somebody stands on, or else one of those nearby.
     ///
     /// It looks in the same square of the grid only. Outside of the grid, or if that square is empty, it is the triangle

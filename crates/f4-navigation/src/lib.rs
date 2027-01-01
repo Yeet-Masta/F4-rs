@@ -8,27 +8,32 @@
 mod angle;
 mod border;
 mod circle;
+mod curves;
 mod doors;
 mod line;
 mod locate;
 mod map;
 mod meshes;
 mod open;
+mod path;
 mod plane;
 mod queue;
 mod ray;
 mod search;
+mod spline;
 mod surroundings;
 #[cfg(test)]
 mod test_floor;
 mod walker;
 
 pub use self::{
-    line::{Goal, Line, PathPoint},
+    line::{Action, Footing, Goal, Line, PathPoint},
     locate::{Closest, Reach},
     map::{Map, MapRoute, MapSearch, Stand},
     meshes::{BrokenMesh, EdgeAt, Location, MeshKey, Meshes, TriangleAt},
+    path::{Allowance, Destination, Facing, Outcome, Path, PathBuilder, Request, Start, Stop},
     search::{Route, Search},
+    spline::Spline,
     surroundings::{Gateway, Passage, Presence, Surroundings},
     walker::{ClosedDoors, Moves, PathSettings, Preference, Surface, Walker},
 };

@@ -7,8 +7,10 @@ mod corners;
 mod points;
 mod room;
 mod split;
+mod straight;
 
 use f4_core::maths::Sphere;
+use f4_forms::{Any, Link, navigation::Navigation};
 use glam::Vec3;
 
 use self::{
@@ -17,7 +19,6 @@ use self::{
 };
 use crate::{
     meshes::{EdgeAt, Location, TriangleAt},
-    ray::Ground,
     search::{Route, Search},
     walker::Surface,
 };
@@ -44,16 +45,52 @@ impl Goal {
 /// A point of a [`Line`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PathPoint {
-    /// The triangle there. Points in water can be far above it.
-    pub at: TriangleAt,
+    /// What is below it. Points in water can be far above that.
+    pub footing: Footing,
     /// The place in the world.
     pub position: Vec3,
     /// The direction and strength with which a curve goes through it. Zero if it does not say.
     pub tangent: Vec3,
     /// Whether the walker swims, or floats, there.
     pub is_in_water: bool,
-    /// Whether the walker jumps down a ledge from there.
-    pub is_jump: bool,
+    /// What the walker has to do there to go on.
+    pub action: Option<Action>,
+    /// Whether it is the place behind the part of the way that is loaded.
+    pub is_not_loaded: bool,
+}
+
+impl PathPoint {
+    pub(crate) fn new(footing: Footing, position: Vec3, tangent: Vec3) -> Self {
+        Self { footing, position, tangent, is_in_water: false, action: None, is_not_loaded: false }
+    }
+
+    /// The place on a mesh, if the triangle is known.
+    pub(crate) fn location(&self) -> Option<Location> {
+        match self.footing {
+            Footing::Triangle(at) => Some(Location { at, position: self.position }),
+            Footing::Mesh(_) | Footing::Unknown => None,
+        }
+    }
+}
+
+/// What is below a point of a path, as far as it is known.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Footing {
+    /// This triangle.
+    Triangle(TriangleAt),
+    /// This mesh, which can be one that is not loaded.
+    Mesh(Link<Navigation>),
+    /// The point is beside the meshes.
+    Unknown,
+}
+
+/// What a walker does at a point of its way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// It jumps down a ledge.
+    Jump,
+    /// It goes through a door that leads to another place.
+    Door(Link<Any>),
 }
 
 /// A way to walk.
@@ -76,7 +113,7 @@ impl Search<'_> {
     /// If a mesh of the route is no longer loaded.
     pub fn line(&self, route: &Route, start: Vec3, goal: Goal) -> Line {
         let mut line = Line::default();
-        let ground = Ground { meshes: self.meshes, walker: self.walker, doorkeeper: self.doorkeeper() };
+        let ground = self.ground();
         for (number, part) in self.split(route, start, goal.place.position).into_iter().enumerate() {
             let corners = Corners::new(self, &ground, &part, goal.height_difference);
             let (legs, is_complete) = corners.find();
@@ -87,14 +124,14 @@ impl Search<'_> {
             let mut points = self.points(&legs, part.water_plane(self));
             if points.len() >= 2 {
                 if is_complete && let Some(last) = points.last_mut() {
-                    last.is_jump = part.ends_with_jump;
+                    last.action = part.ends_with_jump.then_some(Action::Jump);
                 }
                 line.points.append(&mut points);
             } else if number > 0
                 && let Some(last) = line.points.last_mut()
             {
                 // There is nothing to jump to.
-                last.is_jump = false;
+                last.action = None;
             }
             if !is_complete {
                 break;

@@ -127,6 +127,12 @@ settings! {
         step_height: f32 = Ini("fSmoothingStepHeight:Pathfinding", 25.0),
         /// How far the line can be from the ground, as part of the actor's height.
         ground_distance: f32 = Ini("fMaxDistanceFromNavmeshMult:Pathfinding", 0.25),
+        /// Whether a straight way is tried before a search.
+        straight_first: bool = Ini("bUseStraightLineCheckFirst:Pathfinding", true),
+        /// A way over at most so many meshes can use those along roads around its ends, too.
+        short_way: u32 = Ini("uiSmallNavmeshInfoPathSC:Pathfinding", 3),
+        /// How far an edge can be from a goal beside the meshes.
+        closest_edges: f32 = Ini("fFindClosestEdgesRadius:BSPathing", 512.0),
         /// What it costs to go through a door that is only the [last resort](Passage::LastResort).
         last_resort: f32 = Ini("fMinimalUsePathingCost:Pathfinding", 409_600.0),
         /// What it costs to go to another place through a door that is [expensive](crate::Gateway::is_expensive).
