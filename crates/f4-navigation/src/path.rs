@@ -241,11 +241,14 @@ impl Job<'_> {
         // Other starts count as in water, or not, where this one does.
         let reach = builder.reach_in_water(start.position, place);
         builder.find_mesh(&mut start, &reach);
+        // If none of the starts is on a mesh, the way begins on the last one that was close to any of them.
+        let mut from = start.mesh;
         while !builder.is_on_triangle(&start)
             && let Some(other) = self.starts.pop()
         {
             start = Stop::at(other.position, other.place);
             builder.find_mesh(&mut start, &reach);
+            from = start.mesh.or(from);
             heading = other.heading.or(heading);
         }
         self.start = Start { position: start.position, place: start.place, heading };
@@ -257,7 +260,7 @@ impl Job<'_> {
         let reach = builder.reach_in_water(self.goal.position, self.goal.place);
         self.goal.position = goal.position;
         builder.find_mesh(&mut goal, &reach);
-        let (Some(from), Some(to)) = (start.mesh, goal.mesh) else { return false };
+        let (Some(from), Some(to)) = (from, goal.mesh) else { return false };
         for end in [&mut start, &mut goal] {
             builder.find_mesh(end, &Reach::USUAL);
         }

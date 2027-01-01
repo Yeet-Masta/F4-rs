@@ -1,6 +1,9 @@
 //! Whole paths, from a request to curves.
 
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 use f4_core::{maths::Sphere, random::Random};
 use f4_forms::{Link, form::FormId, navigation::Navigation};
@@ -148,7 +151,7 @@ fn compare(both: &Both, ours: &Path, theirs: &GamePath) -> Result<(), String> {
         (false, false) => Outcome::Nowhere,
     };
     if ours.stops.len() != theirs.stops.len() {
-        return Err(format!("{} stops and not {}", ours.stops.len(), theirs.stops.len()));
+        return Err(format!("{} stops and not {}: {:?}", ours.stops.len(), theirs.stops.len(), theirs.stops));
     }
     for (number, (ours, theirs)) in ours.stops.iter().zip(&theirs.stops).enumerate() {
         let mesh = (theirs.spot.mesh != 0).then(|| Link::<Navigation>::new(FormId(Maps::id(theirs.spot.mesh))));
@@ -188,10 +191,20 @@ fn compare(both: &Both, ours: &Path, theirs: &GamePath) -> Result<(), String> {
     Ok(())
 }
 
+/// The numbers of some meshes to begin with. `F4_PATHS=3/40` takes the third of each 40.
+fn some_places() -> Vec<u32> {
+    const USUAL: &str = "1/400";
+    let part = std::env::var("F4_PATHS").unwrap_or_else(|_| USUAL.to_owned());
+    let (number, of) = part.split_once('/').unwrap();
+    let (number, of): (usize, usize) = (number.parse().unwrap(), of.parse().unwrap());
+    records().keys().copied().skip(number - 1).step_by(of).collect()
+}
+
 /// What was compared.
 #[derive(Debug, Default)]
 struct Counts {
     places: usize,
+    compared: usize,
     complete: usize,
     incomplete: usize,
     nowhere: usize,
@@ -199,6 +212,7 @@ struct Counts {
     not_loaded_to_the_end: usize,
     gaps: usize,
     points: usize,
+    without_start: usize,
 }
 
 fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walker) {
@@ -267,9 +281,10 @@ fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walke
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn paths_are_the_same() {
-    let (mut random, mut counts) = (Random::new(8), Counts::default());
+    let mut counts = Counts::default();
     let mut times = [Duration::ZERO; 2];
-    for &seed in records().keys().step_by(40) {
+    for seed in some_places() {
+        let mut random = Random::new(seed);
         let mut game = game();
         let maps = Maps::new(&mut game);
         if maps.map.info(Link::new(FormId(seed))).is_none() {
@@ -298,12 +313,17 @@ fn paths_are_the_same() {
                 settings: &both.settings,
                 walker: &walker,
             };
-            let before = std::time::Instant::now();
+            let before = Instant::now();
             let ours = builder.build(&request);
             times[0] += before.elapsed();
+            if ours.stops.first().is_some_and(|start| start.mesh.is_none()) {
+                // The original looks for the edges of a mesh that it does not have, and crashes.
+                counts.without_start += 1;
+                continue;
+            }
             show_meshes(both.places.iter().map(|&(_, place)| place).collect());
             let memory = game_request(&both, &request, &walker);
-            let before = std::time::Instant::now();
+            let before = Instant::now();
             let theirs = game_path(&both, &memory);
             times[1] += before.elapsed();
             if let Err(difference) = compare(&both, &ours, &theirs) {
@@ -313,6 +333,7 @@ fn paths_are_the_same() {
                 let points: Vec<_> = points.collect();
                 panic!("{difference}\nfor {request:?}\n{walker:?}\n{:?}\n{}", ours.stops, points.join("\n"));
             }
+            counts.compared += 1;
             match ours.outcome {
                 Outcome::Complete => counts.complete += 1,
                 Outcome::Incomplete => counts.incomplete += 1,
@@ -326,4 +347,7 @@ fn paths_are_the_same() {
         }
     }
     println!("{counts:?} in {times:?}");
+    let Counts { complete, incomplete, nowhere, with_doors, not_loaded_to_the_end, gaps, .. } = counts;
+    let seen = [complete, incomplete, nowhere, with_doors, not_loaded_to_the_end, gaps];
+    assert!(counts.compared > 300 && seen.iter().all(|&count| count > 0), "{counts:?}");
 }
