@@ -1,0 +1,15 @@
+#!/bin/sh
+# Stops a push to the public repository that has binary files in any of its commits, even if a later one
+# removes them. Turn it on once per clone: git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+while read -r _ commit _ _; do
+    # A branch that is being deleted has only zeros.
+    case $commit in *[!0]*) ;; *) continue ;; esac
+    changes=$(git log -m --no-renames --numstat --format= "$commit" --not --remotes) || exit 1
+    binary=$(printf '%s\n' "$changes" | grep "^-")
+    if [ -n "$binary" ]; then
+        printf "These commits have binary files, which may be the game's:\n%s\n" "$binary" >&2
+        exit 1
+    fi
+done
+exec cargo xtask tidy

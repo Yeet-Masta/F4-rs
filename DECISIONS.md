@@ -236,3 +236,12 @@ comparison with the game goes on catching mistakes.
 - **`unwrap`, `expect` and `panic!` are reported in crates of the program**, but not in tests (`err-no-unwrap-prod`). Public functions say when they fail (`doc-errors-section`).
 - **The release build stays as Cargo has it.** One picture of Sanctuary took 6.5 to 7.9 seconds with and without link-time optimization, and building took 20 seconds, 31 with `thin` and 54 with `fat` (`opt-lto-release` says to measure first). The files are 20 and 28 percent smaller with it.
 - **`redundant_closure_for_method_calls` is off**: for functions of types with a lifetime, what it wants does not compile.
+
+## Rules for work in parallel (1 January 2027)
+
+- **Pull requests only** (the owner): several agents work at once, and the main agent checks and merges. `main` is protected on GitHub: it takes pull requests only, with both jobs of CI green and up to date with `main`.
+- **Only text files** in this repository, as it is public and agents have the game's files beside it. `xtask tidy` checks that, and `.githooks/pre-push` also looks at each commit that is pushed. Tests make the binary files they need.
+- **`ported` names its test** in the ledger's note. The 1,791 rows from before do not. `xtask ledger` lets no more than these go without, and the number in `xtask/src/ledger.rs` may only fall. It checks that the
+  named function exists, not that it tests the right thing: that is for whoever reviews.
+- **No Steam** (the owner): its library is C++, and none is to be linked. The 48 functions of `bssteam` that were `todo` are `dropped`. What the game asked Steam for and now needs another way: which add-ons are
+  there (look for their files, as the game also does), and the language and the player's name, which should come with the settings. Achievements and Steam's overlay are gone.

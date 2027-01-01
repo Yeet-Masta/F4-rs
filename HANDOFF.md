@@ -27,8 +27,8 @@ Two goals carry equal weight:
 
 ```text
 Read HANDOFF.md, then PROGRESS.md. Use the rust-port skill.
-Take the next open slice in PROGRESS.md and finish it: read the C++, write clean Rust,
-prove it against the C++, update the ledger and PROGRESS.md, commit.
+Take the slice that your brief names, or without a brief the next open one in PROGRESS.md, and finish it: read the C++, write clean Rust,
+prove it against the C++, update the ledger and the records (section 8), and open a pull request.
 Stop when the slice meets every point under "Done means". Report what you ran and what you did not test.
 ```
 
@@ -37,15 +37,17 @@ Stop when the slice meets every point under "Done means". Report what you ran an
 ## 1. Rules
 
 **The game's content**
-- Never commit, upload or share the game's executable, assets, saves, anything extracted in bulk from them, or a built image that contains game code.
-  Keep them in a git-ignored `private/`.
+- This repository is public. Never commit, upload or share the game's executable, assets, saves, anything extracted in bulk from them, or a built image that contains game code.
+  Keep them in a git-ignored `private/`. Only the owner can allow another private place for them, and never a public one.
 - A single named constant or setting that the C++ already spells out is fine to write in Rust. Bulk tables are not: load them at run time from the
   owner's own copy.
 - Do not remove or work around copy protection. Never touch the owner's real game folder or saves; work on a copy.
 
 **The source**
 - Treat `f4_decomp` as read-only reference. The Rust project is a separate repository with `f4_decomp` as a submodule at `reference/f4_decomp`.
-- Commit per slice on a branch. Push or open pull requests only when the owner asks.
+- Commit per slice on a branch, and deliver it as one pull request to `main`. Nobody pushes to `main`: GitHub refuses it.
+- Whoever made a pull request does not merge it. The main agent, or the owner, checks it and merges it if CI is green and everything in it is good.
+- Turn on the hook once per clone: `git config core.hooksPath .githooks`. It stops a push with binary files, which could be the game's.
 
 **Honesty**
 - Report what you measured, and say what was not tested. "Compiles" is not "works".
@@ -254,13 +256,13 @@ Behaviour was not tested. Confirm that a crate matches the C++ before relying on
 | DDS headers | `ddsfile` 0.6 |
 | Text encodings | `encoding_rs` 0.8 |
 | Flags, errors, logging | `bitflags` 2, `thiserror` 2, `tracing` 0.1 |
-| Steam | `steamworks` 0.13. Compiled bindings to Valve's library |
+| Steam (`src/bssteam`, 57 functions) | **Drop** (the owner, 1 January 2027): it would link Valve's C++ library. See `DECISIONS.md` |
 | Direct3D 11 and DXGI | `wgpu` 31 |
 | Win32 windows and XInput | Not chosen yet; must work on Linux. `winit` and `gilrs` are the likely ones |
 | WinHTTP (Bethesda.net) | `ureq` 3.6 with `native-tls`. Its default TLS brings in `aws-lc-sys`, which is C and failed to cross-build |
 | Bink, NvFlex, God Rays DLLs | Run without them. They are Windows libraries; for videos see "Big choices" |
 
-All of the crates marked "builds" plus the engine ones above came to 144 packages for Windows, counting indirect ones. The only one that wraps C or C++ code is `steamworks-sys`.
+All of the crates marked "builds" plus the engine ones above came to 144 packages for Windows, counting indirect ones. The only one that wraps C or C++ code was `steamworks-sys`, which is not used any more.
 
 ### Tested and rejected
 
@@ -466,7 +468,7 @@ Nightly is the project's compiler, but each `#![feature]` still needs a reason a
 | `f4-ai` | Processes, packages, combat, movement | `game/ai`, `shared/ai` |
 | `f4-gameplay` | Magic, quests, dialogue, inventory, script bindings | `game/magic`, `game/dialogue`, `game/script` |
 | `f4-ui` | Menus, HUD, Pip-Boy, Flash player | `game/interface`, `bsmenu`, `Scaleform` |
-| `f4-audio`, `f4-platform` | Sound; window, input, files, Steam | `bsaudio`, `bsmusic`; `bssystem`, `bsdevices`, `bsplatform`, `bssteam` |
+| `f4-audio`, `f4-platform` | Sound; window, input, files | `bsaudio`, `bsmusic`; `bssystem`, `bsdevices`, `bsplatform` |
 | `f4-save` | Save and load of the running game | `game/savegame` |
 | `f4-game` | The executable and main loop | `game/misc` |
 | `f4-oracle` | Tests against the C++. Never a dependency of a shipped crate | |
@@ -481,7 +483,7 @@ One row per C++ function: `address,status,rust_path,note`. It answers "is all of
 | Status | Meaning |
 |---|---|
 | `todo` | Not looked at |
-| `ported` | Behaviour is in `rust_path` |
+| `ported` | Behaviour is in `rust_path`; the note names the test that proves it, or says `untested:` and why |
 | `merged` | A copy of another function; note gives that address |
 | `generated` | Destructor, start-up code or template member that Rust makes by itself |
 | `crate` | Replaced by the crate in the note |
@@ -497,7 +499,7 @@ order) are `ported`, not `generated`.
 - `cargo xtask class <name>`: all definitions of a class, merged by offset, with conflicts shown.
 - `cargo xtask oracle <file>...`: builds C++ objects as in section 5 into `private/`, one per file, cached.
 - `cargo xtask ledger`: checks that each of the 269,826 addresses has exactly one row and each `rust_path` exists; prints progress per subsystem.
-- `cargo xtask tidy`: fails on leftovers of decompilation in shipped crates (addresses such as `0x14…`, `ns_`, `unk_`, `field_<hex>`, `FUN_`, `lambda_<hex>`, `real_<hex>`).
+- `cargo xtask tidy`: fails on files that are not text or larger than 1 MB (but for the ledger), and on leftovers of decompilation in shipped crates (addresses such as `0x14…`, `ns_`, `unk_`, `field_<hex>`, `FUN_`, `lambda_<hex>`, `real_<hex>`).
 
 CI runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, tests in debug and release, `xtask tidy`, `xtask ledger` and `cargo deny check`.
 Turn on `missing_docs` and `clippy::too_many_lines`. Run Miri on crates with `unsafe`. CI must pass without game files; tests that need them are `#[ignore]`d with a reason.
@@ -567,16 +569,22 @@ A slice is one original file or one tight group of classes, small enough to fini
 5. **Design the types and public functions first**, from that description and not from the C++ signatures.
 6. **Write the oracle test**, then the code, until it passes. Break it once on purpose.
 7. **Read it again without the C++ open.** Could someone who has never seen the decompilation follow it? If not, fix names and structure now.
-8. **Record.** Ledger rows, `PROGRESS.md`, and `DECISIONS.md` for anything a later session needs to know. Commit.
+8. **Record.** Ledger rows with their proof, `PROGRESS.md`, and `DECISIONS.md` for anything a later session needs to know. Commit.
+
+**If several agents work at once**, the brief names the slice and the paths that it owns, and the agent edits nothing else. It does not touch `PROGRESS.md`, `DECISIONS.md`, `CHANGES.md` or this file, but writes what
+belongs there into `notes/<slice>.md`, with the `mark` commands it ran. The main agent moves that into the four files and deletes the note.
 
 ### Done means
 
-- [ ] Every function of the slice has a ledger row that is not `todo`.
-- [ ] A test compares it with an oracle, and was seen to fail when the code was broken. If no oracle was possible, `PROGRESS.md` says so.
+- [ ] Every function of the slice has a ledger row that is not `todo`, and each `ported` one names its test.
+- [ ] A test compares it with an oracle, and was seen to fail when the code was broken. If no oracle was possible, `PROGRESS.md` and the ledger say so.
 - [ ] `cargo fmt --check`, clippy, tests in debug and release, `xtask tidy` and `xtask ledger` pass.
 - [ ] Public items are documented; there is no unexplained number, flag or `unsafe`.
 - [ ] What behaves differently from the original on purpose has a row in `CHANGES.md`.
 - [ ] `PROGRESS.md` names the next slice and lists what was not tested.
+- [ ] The pull request says what was run and what was not tested, and CI is green.
+
+With several agents at once, `notes/<slice>.md` takes the place of `PROGRESS.md` and `CHANGES.md` in this list.
 
 ### When stuck
 

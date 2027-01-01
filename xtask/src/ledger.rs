@@ -28,7 +28,7 @@ pub struct Row {
 pub enum Status {
     /// Not looked at.
     Todo,
-    /// Behaviour is in `rust_path`.
+    /// Behaviour is in `rust_path`; the note names the test that proves it.
     Ported,
     /// A copy of the function whose address is the note.
     Merged,
@@ -52,6 +52,12 @@ impl std::fmt::Display for Status {
         })
     }
 }
+
+/// Rows that were `ported` before the ledger asked for a proof. Lower this when some get one; never raise it.
+const WITHOUT_PROOF: usize = 1791;
+
+/// How the note of a `ported` row starts if no test was possible. The reason follows.
+const UNTESTED: &str = "untested: ";
 
 /// All rows by the name of their file.
 type Ledger = BTreeMap<String, Vec<Row>>;
@@ -117,7 +123,8 @@ pub fn add_missing() -> Result<()> {
 }
 
 /// Records what became of functions. Each line of `marks` has a status, a text and addresses, with tabs
-/// between the three. The text is the `rust_path` of what is ported or generated, and otherwise the note.
+/// between the three. The text is the `rust_path` of what is generated, the `rust_path`, a space and the proof
+/// of what is ported, and otherwise the note.
 pub fn mark(marks: &str) -> Result<()> {
     let functions = functions()?;
     let mut paths = RustPaths::default();
@@ -128,7 +135,10 @@ pub fn mark(marks: &str) -> Result<()> {
         };
         let status = Status::deserialize(serde::de::value::StrDeserializer::<serde::de::value::Error>::new(status))?;
         let (rust_path, note) = match status {
-            Status::Ported | Status::Generated => (text, ""),
+            Status::Ported => {
+                text.split_once(' ').context("the rust_path must be followed by a space and the proof")?
+            }
+            Status::Generated => (text, ""),
             _ => ("", text),
         };
         for address in addresses.split_whitespace() {
@@ -191,6 +201,11 @@ pub fn check(out: &mut impl Write) -> Result<()> {
             }
         }
     }
+    let without_proof =
+        ledger.values().flatten().filter(|row| row.status == Status::Ported && row.note.is_empty()).count();
+    if without_proof > WITHOUT_PROOF {
+        problems.push(format!("{without_proof} ported functions name no test; only the {WITHOUT_PROOF} old ones may"));
+    }
     let missing = functions.keys().filter(|address| !seen.contains_key(address.as_str())).count();
     if missing > 0 {
         problems.push(format!("{missing} functions have no row; `cargo xtask ledger --add-missing` adds them"));
@@ -208,13 +223,39 @@ pub fn check(out: &mut impl Write) -> Result<()> {
 
 fn check_row(row: &Row, functions: &HashMap<String, String>, paths: &mut RustPaths) -> Result<()> {
     match row.status {
-        Status::Ported => paths.check(&row.rust_path)?,
+        Status::Ported => {
+            paths.check(&row.rust_path)?;
+            // `check` counts the old rows that have none.
+            if !row.note.is_empty() {
+                check_proof(&row.note)?;
+            }
+        }
         Status::Merged if !functions.contains_key(&row.note) => {
             bail!("the note must be the address of the function it is a copy of");
         }
         Status::Crate | Status::Dropped if row.note.is_empty() => bail!("the note must say what replaced it, or why"),
         _ if !row.rust_path.is_empty() => paths.check(&row.rust_path)?,
         _ => {}
+    }
+    Ok(())
+}
+
+/// Checks that `proof` names a test, such as `crates/f4-oracle/tests/maths.rs::angles_of_rotations`, or says
+/// `untested:` and why.
+fn check_proof(proof: &str) -> Result<()> {
+    if let Some(reason) = proof.strip_prefix(UNTESTED) {
+        if reason.trim().is_empty() {
+            bail!("`{UNTESTED}` needs a reason");
+        }
+        return Ok(());
+    }
+    let (file, test) = proof
+        .split_once("::")
+        .filter(|(file, _)| file.starts_with("crates/"))
+        .with_context(|| format!("the proof must be `crates/<file>.rs::<test>` or `{UNTESTED}<why>`, not `{proof}`"))?;
+    let text = fs::read_to_string(crate::root().join(file)).with_context(|| format!("proof {proof}"))?;
+    if !text.contains(&format!("fn {test}(")) {
+        bail!("{file} has no test {test}");
     }
     Ok(())
 }
@@ -322,5 +363,27 @@ fn collect(prefix: &str, items: &[Item], names: &mut Vec<String>) {
             _ => continue,
         };
         names.push(format!("{prefix}{name}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_proof_is_a_test_or_a_reason() {
+        for proof in ["crates/f4-oracle/tests/maths.rs::angles_of_rotations", "untested: needs a graphics card"] {
+            check_proof(proof).unwrap();
+        }
+        for proof in [
+            "",
+            "untested: ",
+            "angles_of_rotations",
+            "crates/f4-oracle/tests/maths.rs",
+            "crates/f4-oracle/tests/maths.rs::no_such_test",
+            "crates/no_such_file.rs::angles_of_rotations",
+        ] {
+            assert!(check_proof(proof).is_err(), "{proof}");
+        }
     }
 }
