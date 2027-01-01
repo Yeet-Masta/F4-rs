@@ -67,7 +67,8 @@ fn place_at_edge(meshes: &Meshes, edge: EdgeAt, part: f32, radius: f32) -> Optio
     }
     let direction = maths::direction(along);
     let [first, second, third] = meshes.corners(edge.at);
-    let normal = maths::direction((second - first).cross(third - first));
+    let normal = (second - first).cross(third - first);
+    let normal = if normal == Vec3::ZERO { normal } else { normal / normal.length() };
     let inward = normal.cross(direction);
     let middle = meshes.center(edge.at);
     parts_of_edge(part, radius / length).into_iter().find_map(|part| {

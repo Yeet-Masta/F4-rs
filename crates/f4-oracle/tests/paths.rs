@@ -335,7 +335,7 @@ impl Wish {
         let starts = std::iter::once(start).chain(others).collect();
         let allowed = (random.below(8) == 0).then(|| (0..3).map(|_| both.any_mesh(random)).collect());
         let radius = start.position.distance(place.position);
-        let area = (random.below(8) == 0).then(|| Sphere { center: start.position, radius });
+        let area = (random.below(8) == 0).then_some(Sphere { center: start.position, radius });
         let preference = if random.below(4) == 0 { Preference::Avoid } else { Preference::Seek };
         Self { walker, preference, allowed, area, starts, goal: Goal { place, height_difference: 180.0 } }
     }
@@ -657,13 +657,13 @@ fn settings_change_ways_in_the_same_way() {
     assert!(counts.lines > 300, "{counts:?}");
 }
 
+/// A triangle and how far its room is.
+type Below = Option<(u16, f32)>;
+/// A triangle, and whether the position is on it.
+type Nearest = Option<(u16, bool)>;
+
 /// What the game's `FindTriangleForLocation` and `FindClosestTriangleForLocation` find, with any of its two filters.
-fn game_locations(
-    game: &Game,
-    mesh: usize,
-    position: Vec3,
-    reach: &Reach,
-) -> (Option<(u16, f32)>, Option<(u16, bool)>) {
+fn game_locations(game: &Game, mesh: usize, position: Vec3, reach: &Reach) -> (Below, Nearest) {
     const BELOW: usize = 0x1_424b_2700;
     const CLOSEST: usize = 0x1_424b_28d0;
     const TRAVERSABLE: usize = 0x1_4302_dec0;
@@ -694,14 +694,21 @@ fn game_locations(
     };
     let position = <[f32; 3]>::from(position);
     let (mut distance, mut closest, mut is_on) = (0.0_f32, NO_TRIANGLE, false);
-    type Below = unsafe extern "win64" fn(usize, *const [f32; 3], *const Filter, *mut f32) -> u16;
-    type Nearest =
+    type FindBelow = unsafe extern "win64" fn(usize, *const [f32; 3], *const Filter, *mut f32) -> u16;
+    type FindNearest =
         unsafe extern "win64" fn(usize, *const [f32; 3], *const Filter, *mut u16, *mut bool, *mut f32) -> bool;
     // SAFETY: the signatures are those of the original.
     let (below, is_found) = unsafe {
         (
-            game.function::<Below>(BELOW)(mesh, &position, &filter, &mut distance),
-            game.function::<Nearest>(CLOSEST)(mesh, &position, &filter, &mut closest, &mut is_on, std::ptr::null_mut()),
+            game.function::<FindBelow>(BELOW)(mesh, &position, &filter, &mut distance),
+            game.function::<FindNearest>(CLOSEST)(
+                mesh,
+                &position,
+                &filter,
+                &mut closest,
+                &mut is_on,
+                std::ptr::null_mut(),
+            ),
         )
     };
     ((below != NO_TRIANGLE).then_some((below, distance)), is_found.then_some((closest, is_on)))
