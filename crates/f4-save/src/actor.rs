@@ -51,7 +51,8 @@ pub enum OnlyActor {
         /// The rest.
         unread: Vec<u8>,
     },
-    /// They do not think, but are on their way. That is not known yet, and neither is anything behind it.
+    /// They do not think, but something still controls how they move. That is not known yet, and neither is anything
+    /// behind it.
     Moving {
         /// How they are.
         condition: Box<Condition>,

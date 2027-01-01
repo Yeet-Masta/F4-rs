@@ -131,7 +131,7 @@ extras! {
     /// The key that it has among the favorites, or -1.
     0x49 Favorite(i8) if ITEM,
     /// To what it is linked.
-    0x50 Links(Vec<Link>) if LINKS,
+    0x50 Links(Vec<LinkedReference>) if LINKS,
     /// When it activates its children, in seconds.
     0x53 ChildrenTimer(f32) if ACTIVATED_CHILDREN,
     /// Whether one can talk to it.
@@ -254,7 +254,7 @@ fields! {
         /// The reference of that person, if only that one owns it.
         pub reference: FormId,
         /// Whether it is no crime to take it.
-        pub is_no_crime: bool,
+        pub is_free_to_take: bool,
     }
 
     /// A lock.
@@ -344,7 +344,7 @@ fields! {
     }
 
     /// A link to another reference.
-    pub struct Link {
+    pub struct LinkedReference {
         /// What the link means.
         pub keyword: FormId,
         /// The other one.
