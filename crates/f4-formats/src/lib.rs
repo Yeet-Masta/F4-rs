@@ -10,6 +10,7 @@ pub mod archive;
 pub mod body;
 pub mod combined;
 pub mod face;
+pub mod hkx;
 pub mod material;
 pub mod nif;
 pub mod plugin;
