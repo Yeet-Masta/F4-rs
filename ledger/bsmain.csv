@@ -1551,12 +1551,12 @@ address,status,rust_path,note
 0x141cc31d0,todo,,
 0x141cc3270,todo,,
 0x141cc3380,todo,,
-0x141cc33c0,todo,,
-0x141cc3430,todo,,
+0x141cc33c0,dropped,,plants are collected in a Vec
+0x141cc3430,ported,f4_scene::grass::grow,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_in_real_cells
 0x141cc34a0,todo,,
-0x141cc3650,todo,,
+0x141cc3650,dropped,,plants are collected in a Vec
 0x141cc3670,todo,,
-0x141cc3820,todo,,
+0x141cc3820,ported,f4_scene::grass::Patch::new,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_in_real_cells
 0x141cc3bc0,todo,,
 0x141cc3d80,todo,,
 0x141cc3f00,todo,,

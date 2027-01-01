@@ -1896,7 +1896,7 @@ address,status,rust_path,note
 0x142824d70,todo,,
 0x142824d80,dropped,,nothing in the executable refers to it
 0x142824e00,dropped,,nothing in the executable refers to it
-0x142825230,todo,,
+0x142825230,dropped,,the record itself is passed on
 0x142825260,dropped,,nothing in the executable refers to it
 0x142825470,dropped,,nothing in the executable refers to it
 0x142825480,dropped,,nothing in the executable refers to it
