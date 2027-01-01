@@ -89,6 +89,8 @@ cargo xtask mark dropped "the registry of Windows; its one setting says where th
 cargo xtask mark dropped "does nothing on a PC" 0x140046d60 0x140046d80 0x140046d90
 ```
 
+Main marked 0x140021580, 0x1400215d0, 0x140021730 and 0x1400219a0 as made by the compiler in the meantime. Its marks stay, so 11 rows are `ported` and 25 `dropped` here.
+
 ## Slices that should follow
 
 1. Use it in `f4`: `Folders::find`, `prepare`, `read`, `add_plugins` with `Plugins.txt`, then `archives()` for `Files::add_all`, and the load order from the same `Plugins.txt`.
