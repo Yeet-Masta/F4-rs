@@ -217,17 +217,28 @@ proptest! {
     }
 }
 
-/// Checks that both sides remember the same.
+/// The first thing that is not the same on both sides.
+fn difference<T: PartialEq>([ours, theirs]: [Vec<T>; 2]) -> Option<(Option<T>, Option<T>)> {
+    let (mut ours, mut theirs) = (ours.into_iter(), theirs.into_iter());
+    loop {
+        match (ours.next(), theirs.next()) {
+            (None, None) => return None,
+            (here, there) if here != there => return Some((here, there)),
+            _ => {}
+        }
+    }
+}
+
+/// Checks that the same happened on both sides, and that both remember the same.
 macro_rules! same_memories {
     ($stage:expr) => {
         let (here, there) = ($stage.events_here(), $stage.events_there());
         prop_assert_eq!(here, there, "what happened");
-        let [ours, theirs] = $stage.memories();
-        prop_assert_eq!(ours, theirs, "crimes");
-        let [ours, theirs] = $stage.feelings();
-        prop_assert_eq!(ours, theirs, "people");
-        let [ours, theirs] = $stage.accounts();
-        prop_assert_eq!(ours, theirs, "factions");
+        prop_assert_eq!(difference($stage.memories()), None, "crimes");
+        prop_assert_eq!(difference($stage.feelings()), None, "people");
+        prop_assert_eq!(difference($stage.accounts()), None, "factions");
+        let [ours, theirs] = $stage.last_violence();
+        prop_assert_eq!(ours, theirs, "the last violence");
         let [ours, theirs] = $stage.committed();
         prop_assert_eq!(ours, theirs, "counts");
     };
@@ -379,8 +390,9 @@ fn wait(stage: &mut Stage, random: &mut Random) {
         (now.day, now.date.day) = (now.day + 1, now.date.day % 30 + 1);
     }
     stage.set_time(now.seconds, now.day, now.date);
-    let tried_to_yield = random.below(4) == 0;
-    stage.act(|law, scene| law.update(tried_to_yield, scene));
+    stage.law.tried_to_yield |= random.below(4) == 0;
+    let tried_to_yield = stage.law.tried_to_yield;
+    stage.act(|law, scene| law.update(scene));
     stage.act_there(|game, people| {
         /// The bit that says that the player gave up.
         const TRIED_TO_YIELD: u8 = 1 << 2;
@@ -388,6 +400,23 @@ fn wait(stage: &mut Stage, random: &mut Random) {
         town::write(people[0], 0xdff, if tried_to_yield { flags | TRIED_TO_YIELD } else { flags });
         call!(game, 0x1_40f0_b2a0, fn(usize), stage.lists_there());
     });
+}
+
+/// Lets somebody leave the world, or forgets what somebody did, on both sides.
+fn leave(stage: &mut Stage, random: &mut Random) {
+    let who = random.below(stage.keys.len() as u32) as usize;
+    let key = stage.keys[who];
+    if random.below(2) == 0 {
+        stage.act(|law, scene| law.forget_reference(key.into(), scene.people));
+        stage.act_there(|game, people| {
+            call!(game, 0x1_40f0_7bb0, fn(usize, usize), stage.lists_there(), people[who]);
+        });
+    } else {
+        stage.act(|law, scene| law.acquit(key, scene.people));
+        stage.act_there(|game, people| {
+            call!(game, 0x1_40f0_abf0, fn(usize, usize), stage.lists_there(), people[who]);
+        });
+    }
 }
 
 /// A test of many scenes, in which some of these things happen one after the other.
@@ -418,6 +447,8 @@ scenes!(thieves_are_treated_alike: steal);
 scenes!(trespassers_are_treated_alike: trespass);
 scenes!(witnesses_react_alike: attack, murder, steal, pick_pocket, react, react, react, react);
 scenes!(crimes_are_forgotten_alike: attack, murder, steal, pick_pocket, wait, wait, react);
+
+scenes!(people_who_leave_are_forgotten_alike: attack, murder, steal, pick_pocket, leave);
 
 #[test]
 #[ignore = "needs the game's executable"]

@@ -653,6 +653,7 @@ impl Law {
             self.resist(faction, scene);
         }
         self.last_violence = Some(key);
+        self.tried_to_yield = false;
     }
 
     fn call_for_help(&mut self, who: ActorKey, key: CrimeKey) {

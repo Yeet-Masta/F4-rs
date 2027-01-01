@@ -52,6 +52,7 @@ pub enum Event {
     Murdered,
     StoleHorse,
     WellKnown,
+    CalmedDown,
 }
 
 /// What the stand-ins answer, and what the game said.
@@ -70,6 +71,7 @@ struct Answers {
     owner: Object,
     faction_of_place: Object,
     events: Vec<Event>,
+    lost_crimes: usize,
 }
 
 static ANSWERS: Mutex<Option<Answers>> = Mutex::new(None);
@@ -282,6 +284,37 @@ extern "win64" fn trespassed(event: Object, _: Object, who: Object, _: Object, _
     event
 }
 
+/// Called when a crime is about to be forgotten.
+///
+/// The original leaves it in the list of an owner who is neither its victim nor knows of it, where it would be read
+/// after its memory has another use. Here it is taken out, as in ours. [`Stage::lost_crimes`] counts these.
+extern "win64" fn calm_down(_: Object, visitor: &Object) {
+    let crime = *visitor;
+    let game = |address: usize| ptr::with_exposed_provenance::<()>(address);
+    // SAFETY: the signatures are those of the originals, which find the list of somebody's crimes and take one out.
+    let (list_of, take_out) = unsafe {
+        (
+            mem::transmute::<*const (), unsafe extern "win64" fn(Object) -> Object>(game(0x1_4008_b7d0)),
+            mem::transmute::<*const (), unsafe extern "win64" fn(Object, &Object, usize, usize)>(game(0x1_40e6_d710)),
+        )
+    };
+    let people = with(|answers| answers.people.clone());
+    // SAFETY: the crime has an array of handles there.
+    let witnesses: Vec<u32> = unsafe { GameForm { address: crime }.array(0x28) };
+    for who in people {
+        let handle: u32 = read(who, HANDLE_COPY);
+        // SAFETY: the game's own people and lists.
+        let list = unsafe { list_of(read(who, 0x100)) };
+        if items(list).contains(&crime) {
+            let is_lost = !witnesses.contains(&handle) && read::<u32>(crime, 8) != handle;
+            with(|answers| answers.lost_crimes += usize::from(is_lost));
+            // SAFETY: as above.
+            unsafe { take_out(list, &crime, 0, 0) };
+        }
+    }
+    tell(|_| Event::CalmedDown);
+}
+
 extern "win64" fn well_known() {
     tell(|_| Event::WellKnown);
 }
@@ -299,7 +332,7 @@ const STATE: usize = 0x130;
 const PROCESS: usize = 0x300;
 
 fn replace_all(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 35] = [
+    let stand_ins: [(usize, *const c_void); 36] = [
         (0x1_40da_a580, detection as *const c_void),
         (0x1_40d9_06e0, would_attack as *const c_void),
         (0x1_40d9_0cc0, would_help as *const c_void),
@@ -335,6 +368,7 @@ fn replace_all(game: &mut Game) {
         (0x1_407e_6380, attacked as *const c_void),
         (0x1_407e_62e0, killed as *const c_void),
         (0x1_407e_7b80, trespassed as *const c_void),
+        (0x1_40f5_1a80, calm_down as *const c_void),
         (0x1_407e_7c20, well_known as *const c_void),
     ];
     for (address, stand_in) in stand_ins {
@@ -443,6 +477,7 @@ impl Stage {
                 owner: 0,
                 faction_of_place: game_faction(of_place),
                 events: Vec::new(),
+                lost_crimes: 0,
             };
         });
         for (place, &address) in people.iter().enumerate() {
@@ -568,6 +603,7 @@ impl Stage {
                 Event::Said { who: self.place(who), line: FRIEND_DIES, target: self.place_of(victim), partner: None }
             }
             Consequence::Alarm { who, .. } => Event::Alarmed(self.place(who)),
+            Consequence::CalmDown(_) => Event::CalmedDown,
             Consequence::CallForHelp { who, .. } => Event::CalledForHelp(self.place(who)),
             Consequence::Warn { who, owner, .. } => Event::Warned(
                 self.place(who),
@@ -603,6 +639,11 @@ impl Stage {
     pub fn set_owner(&mut self, owner: Option<FormId>, address: Object) {
         with(|answers| answers.owner = address);
         self.town.owner = owner.map(|owner| Who::Base(Link::new(owner)));
+    }
+
+    /// How many crimes the game would have left in a list after they were gone.
+    pub fn lost_crimes(&self) -> usize {
+        with(|answers| answers.lost_crimes)
     }
 
     /// Kills somebody, without that anybody is to blame.
@@ -771,6 +812,15 @@ impl Stage {
             ]
         });
         [ours.collect(), theirs.collect()]
+    }
+
+    /// The number of the last violent crime of the player that somebody saw, and whether they gave up since.
+    pub fn last_violence(&self) -> [(Option<u32>, bool); 2] {
+        let ours = self.law.last_violence.and_then(|key| self.law.crimes.get(key)).map(|crime| crime.number);
+        let player = self.address(0);
+        let theirs: Object = read(player, 0xcf8);
+        let theirs = (theirs != 0).then(|| read(theirs, 0x48));
+        [(ours, self.law.tried_to_yield), (theirs, read::<u8>(player, 0xdff) & 1 << 2 != 0)]
     }
 
     /// How many crimes of each kind the player committed, as both count them.

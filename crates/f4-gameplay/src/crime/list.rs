@@ -49,10 +49,21 @@ impl Crimes {
     }
 
     /// Forgets a crime, and gives what it was.
-    pub fn remove(&mut self, key: CrimeKey) -> Option<Crime> {
-        let crime = self.crimes.remove(key)?;
-        self.listed[crime.kind as usize].retain(|&other| other != key);
-        Some(crime)
+    pub(super) fn remove(&mut self, key: CrimeKey) -> Option<Crime> {
+        self.unlist(key);
+        self.crimes.remove(key)
+    }
+
+    /// Takes a crime out of the list. It is not forgotten.
+    pub(super) fn unlist(&mut self, key: CrimeKey) {
+        for list in &mut self.listed {
+            list.retain(|&other| other != key);
+        }
+    }
+
+    /// Whether a crime is in the list.
+    pub fn is_listed(&self, key: CrimeKey) -> bool {
+        self.listed.iter().any(|list| list.contains(&key))
     }
 
     /// The listed crimes of a kind. Saves name one by its place in here.
@@ -93,25 +104,11 @@ impl Crimes {
         others.any(|(_, crime)| crime.faction == Some(faction))
     }
 
-    /// Forgets all listed crimes that a faction wants a fine for.
-    pub fn forget_faction(&mut self, faction: Link<Faction>) {
-        let crimes: Vec<_> =
-            self.listed().filter(|(_, crime)| crime.faction == Some(faction)).map(|(key, _)| key).collect();
-        for key in crimes {
-            self.remove(key);
-        }
-    }
-
-    /// Forgets what somebody did, suffered or saw who is not in the world any more, or something that was stolen.
-    pub fn forget_reference(&mut self, reference: ReferenceKey) {
-        let is_it = |actor: ActorKey| ReferenceKey::from(actor) == reference;
-        let crimes: Vec<_> = self.listed().map(|(key, _)| key).collect();
-        for key in crimes {
-            let Some(crime) = self.crimes.get_mut(key) else { continue };
-            if crime.criminal.is_some_and(is_it) || crime.target == Some(reference) {
-                self.remove(key);
-            } else {
-                crime.witnesses.retain(|&witness| !is_it(witness));
+    /// Lets nobody think any more that somebody knows of a listed crime.
+    pub(super) fn forget_witness(&mut self, who: ReferenceKey) {
+        for key in self.listed.iter().flatten() {
+            if let Some(crime) = self.crimes.get_mut(*key) {
+                crime.witnesses.retain(|&witness| ReferenceKey::from(witness) != who);
             }
         }
     }

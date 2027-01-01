@@ -121,6 +121,8 @@ pub enum Consequence {
         /// Because of what.
         crime: CrimeKey,
     },
+    /// Whoever is alarmed because of a crime stops, as it is forgotten.
+    CalmDown(CrimeKey),
     /// Somebody calls for help, which others hear.
     CallForHelp {
         /// Who.
@@ -245,6 +247,8 @@ pub struct Law {
     pub pickpocket_warnings: Warnings,
     /// The last violent crime that somebody saw, until the player gives up.
     pub last_violence: Option<CrimeKey>,
+    /// Whether the player gave up since the last violent crime.
+    pub tried_to_yield: bool,
     /// What others have to do now. Whoever does it takes it out.
     pub consequences: Vec<Consequence>,
 }
@@ -262,6 +266,7 @@ impl Default for Law {
             theft_warnings: Warnings::default(),
             pickpocket_warnings: Warnings::default(),
             last_violence: None,
+            tried_to_yield: false,
             consequences: Vec::new(),
         }
     }
@@ -439,12 +444,9 @@ impl Law {
         self.grudges.of_mut(faction).enemy_since = Some(now.hours());
     }
 
-    /// Lets a faction make peace with the player. Its crimes are forgotten only if `forgets` says so.
-    pub fn make_peace(&mut self, faction: Link<Faction>, forgets: bool) {
+    /// Lets a faction make peace with the player. The crimes that it remembers stay.
+    pub fn make_peace(&mut self, faction: Link<Faction>) {
         self.grudges.of_mut(faction).enemy_since = None;
-        if forgets {
-            self.forget_faction(faction);
-        }
     }
 
     /// The player refuses to come with the guards of a faction. Those who notice the player fight.
@@ -537,10 +539,11 @@ impl Law {
 
     /// Forgets what is over: crimes without witnesses or after some time, and the anger of factions. To be called once
     /// a second.
-    pub fn update(&mut self, tried_to_yield: bool, scene: Scene<'_, impl People>) {
+    pub fn update(&mut self, scene: Scene<'_, impl People>) {
         let Scene { people, rules, now, .. } = scene;
         for faction in self.grudges.calmed(now, &rules.patience) {
-            self.make_peace(faction, true);
+            self.make_peace(faction);
+            self.forget_all(people, |crime| crime.faction == Some(faction));
         }
         let (mut forgiven, mut last_faction) = (0_u32, None);
         for kind in CrimeKind::ALL {
@@ -550,16 +553,17 @@ impl Law {
                 if !self.crimes.get(key).is_some_and(|crime| crime.is_settled) {
                     continue;
                 }
-                if self.is_over(key, tried_to_yield, scene) {
-                    let Some(crime) = self.forget(key) else { continue };
+                if self.is_over(key, scene) {
+                    let Some(crime) = self.crimes.get(key).cloned() else { continue };
                     if let Some(faction) = crime.faction {
                         self.forgive(&crime, faction, people);
                         last_faction = Some(faction);
                         if !crime.witnesses.is_empty() || kind == CrimeKind::Attack {
                             forgiven = forgiven.wrapping_add(crime.fine);
                         }
-                        self.make_peace(faction, false);
+                        self.make_peace(faction);
                     }
+                    self.forget(key, people);
                     // Others are looked at again, as in the original.
                     place = 0;
                     continue;
@@ -581,7 +585,7 @@ impl Law {
     fn forgive(&mut self, crime: &Crime, faction: Link<Faction>, people: &impl People) {
         if crime.criminal == Some(people.player()) {
             let fine = (crime.fine as i32).wrapping_neg();
-            let change = self.bounties.add(faction, crime.kind.is_violent(), fine);
+            let change = self.bounties.take_back(faction, crime.kind.is_violent(), fine);
             self.consequences.push(Consequence::Bounty(change));
         }
         if let Some(victim) = crime.target.and_then(|target| people.as_actor(target)) {
@@ -590,17 +594,17 @@ impl Law {
     }
 
     /// Whether a crime can be forgotten.
-    fn is_over(&mut self, key: CrimeKey, tried_to_yield: bool, scene: Scene<'_, impl People>) -> bool {
+    fn is_over(&mut self, key: CrimeKey, scene: Scene<'_, impl People>) -> bool {
         /// Seconds in which nothing is forgotten.
         const LEAST: f32 = 1.0;
         let Scene { people, rules, now, .. } = scene;
-        let is_last = self.last_violence == Some(key);
+        let is_last = self.tried_to_yield && self.last_violence == Some(key);
         let Some(crime) = self.crimes.get_mut(key) else { return false };
         let elapsed = now.seconds - crime.time;
         if elapsed <= LEAST {
             return false;
         }
-        if is_last && tried_to_yield {
+        if is_last {
             crime.is_known_for_good = true;
             return false;
         }
@@ -620,43 +624,68 @@ impl Law {
         crime.witnesses.iter().all(cannot_tell)
     }
 
-    /// Forgets a crime, also in everybody who knows of it.
-    pub fn forget(&mut self, key: CrimeKey) -> Option<Crime> {
+    /// Forgets a crime. Its victim is not angry any more, and neither is the faction that wanted the fine, unless there
+    /// is another attack or murder that it remembers. What the player owes stays.
+    pub fn forget(&mut self, key: CrimeKey, people: &impl People) -> Option<Crime> {
         for offense in self.offenses.iter_mut() {
             offense.suffered.retain(|&other| other != key);
             offense.reacts_to = offense.reacts_to.filter(|&other| other != key);
         }
-        self.last_violence = self.last_violence.filter(|&other| other != key);
-        self.crimes.remove(key)
+        let crime = self.crimes.remove(key)?;
+        self.consequences.push(Consequence::CalmDown(key));
+        if let Some(faction) = crime.faction.filter(|&faction| !self.crimes.has_other_violence(faction, key)) {
+            self.make_peace(faction);
+            self.grudges.of_mut(faction).resisted_at = None;
+        }
+        if let Some(victim) = crime.target.and_then(|target| people.as_actor(target)) {
+            self.offenses.change(victim, |offense| offense.is_angry_at_player = false);
+        }
+        if self.last_violence == Some(key) {
+            self.last_violence = None;
+            self.tried_to_yield = false;
+        }
+        Some(crime)
     }
 
-    fn forget_faction(&mut self, faction: Link<Faction>) {
-        let crimes: Vec<_> = self.crimes.listed().filter(|(_, crime)| crime.faction == Some(faction)).collect();
-        let crimes: Vec<_> = crimes.into_iter().map(|(key, _)| key).collect();
-        for key in crimes {
-            self.forget(key);
+    /// Forgets some of the listed crimes.
+    fn forget_all(&mut self, people: &impl People, is_meant: impl Fn(&Crime) -> bool) {
+        let crimes = self.crimes.listed().filter(|(_, crime)| is_meant(crime)).map(|(key, _)| key);
+        for key in crimes.collect::<Vec<_>>() {
+            self.forget(key, people);
         }
     }
 
-    /// Forgets all listed crimes of somebody. Their victims are not angry any more.
-    pub fn forget_criminal(&mut self, criminal: ActorKey, people: &impl People) {
-        let crimes: Vec<_> = self.crimes.listed().filter(|(_, crime)| crime.criminal == Some(criminal)).collect();
-        let crimes: Vec<_> = crimes.into_iter().map(|(key, _)| key).collect();
-        for key in crimes {
-            let Some(faction) = self.crimes.get(key).map(|crime| crime.faction) else { continue };
+    /// Forgets what somebody did, suffered or saw who is not in the world any more, or something that was stolen.
+    pub fn forget_reference(&mut self, reference: ReferenceKey, people: &impl People) {
+        let is_it = |who: ActorKey| ReferenceKey::from(who) == reference;
+        self.forget_all(people, |crime| crime.criminal.is_some_and(is_it) || crime.target == Some(reference));
+        self.crimes.forget_witness(reference);
+        if let Some(who) = people.as_actor(reference) {
+            let is_listed = |&key: &CrimeKey| self.crimes.is_listed(key);
+            let reacts_to = self.offenses.get(who).and_then(|offense| offense.reacts_to);
+            let other = reacts_to.filter(|key| !is_listed(key));
+            self.offenses.change(who, |offense| offense.reacts_to = other);
+        }
+    }
+
+    /// Nobody asks any more what somebody did. Witnesses still know it, and react to it.
+    pub fn acquit(&mut self, criminal: ActorKey, people: &impl People) {
+        let crimes = self.crimes.listed().filter(|(_, crime)| crime.criminal == Some(criminal));
+        let crimes: Vec<_> = crimes.map(|(key, crime)| (key, crime.faction, crime.target)).collect();
+        for (key, faction, target) in crimes {
             if let Some(faction) = faction.filter(|&faction| !self.crimes.has_other_violence(faction, key)) {
-                self.make_peace(faction, false);
+                self.make_peace(faction);
             }
-            let crime = self.forget(key);
-            if let Some(victim) = crime.and_then(|crime| people.as_actor(crime.target?)) {
+            if let Some(victim) = target.and_then(|target| people.as_actor(target)) {
                 self.offenses.change(victim, |offense| offense.is_angry_at_player = false);
             }
+            self.crimes.unlist(key);
         }
     }
 
     /// Lets a faction and its guards be content after the player paid or was in jail.
     pub fn settle(&mut self, faction: Link<Faction>, player: ActorKey) {
-        self.make_peace(faction, false);
+        self.make_peace(faction);
         let change = self.bounties.clear(faction);
         self.consequences.push(Consequence::Bounty(change));
         self.offenses.change(player, |offense| offense.is_forgiven = false);
