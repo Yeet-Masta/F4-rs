@@ -78,7 +78,7 @@ impl Views {
             animated: ThirdPerson::new(&settings.third_person, View::Animated),
             seated: Seated::new(&settings.third_person),
             mounted: Mounted::new(&settings.third_person),
-            bleedout: Bleedout::default(),
+            bleedout: Bleedout::new(&settings.third_person),
             vanity: Vanity::default(),
             menu: Menu::default(),
             free: Free::default(),
@@ -93,6 +93,7 @@ impl Views {
             View::ThirdPerson => Some(&self.third_person),
             View::Seated => Some(&self.seated.body),
             View::Mounted => Some(&self.mounted.body),
+            View::Bleedout => Some(&self.bleedout.body),
             View::FirstPerson
             | View::Vanity
             | View::Vats
@@ -101,7 +102,6 @@ impl Views {
             | View::Transition
             | View::Menu
             | View::Animated
-            | View::Bleedout
             | View::Dialogue => None,
         }
     }
@@ -112,6 +112,7 @@ impl Views {
             View::ThirdPerson => Some(&mut self.third_person),
             View::Seated => Some(&mut self.seated.body),
             View::Mounted => Some(&mut self.mounted.body),
+            View::Bleedout => Some(&mut self.bleedout.body),
             View::FirstPerson
             | View::Vanity
             | View::Vats
@@ -120,7 +121,6 @@ impl Views {
             | View::Transition
             | View::Menu
             | View::Animated
-            | View::Bleedout
             | View::Dialogue => None,
         }
     }
@@ -128,11 +128,12 @@ impl Views {
     /// What all views from behind do before each frame, also those that are not seen.
     pub fn prepare(&mut self, moment: &mut Moment<'_>, is_free: bool) {
         let (zoom, distance) = (self.third_person.zoom, self.third_person.pitch_distance);
-        for body in [&mut self.seated.body, &mut self.mounted.body] {
+        for body in [&mut self.seated.body, &mut self.mounted.body, &mut self.bleedout.body] {
             (body.zoom, body.pitch_distance) = (zoom, distance);
         }
         self.third_person.set_free(moment, is_free, moment.view == View::ThirdPerson);
         self.seated.body.set_free(moment, false, false);
+        self.bleedout.body.set_free(moment, is_free, moment.view == View::Bleedout);
         if moment.view == View::Transition {
             self.third_person.stand_still(moment);
             moment.body_shift = self.third_person.body_shift();

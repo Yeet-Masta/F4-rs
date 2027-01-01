@@ -65,7 +65,8 @@ pub struct Arms {
     pub control: Option<Control>,
     /// How much of the pitch the animation of the arms has now, in degrees: its variable `PitchOffset`.
     pub pitch_offset: f32,
-    /// How the weapon in hand moves the camera (`ZOOM`), as seen by the camera. Nothing without a weapon that is drawn.
+    /// How the weapon in hand moves the camera while one looks through its sights (`ZOOM`), as seen by the camera.
+    /// Nothing without a weapon that is drawn, and zero if it has no such sights.
     pub weapon_offset: Option<Vec3>,
     /// The sights of the weapon in hand, if it has a weapon.
     pub sights: Option<Sights>,
@@ -119,7 +120,7 @@ pub struct FirstPerson {
     /// Whether an animation alone moves the camera.
     pub(super) is_led: bool,
     /// Whether the arms have to take over all of the pitch.
-    pub leads_pitch: bool,
+    pub(super) leads_pitch: bool,
     is_at_rest: bool,
     was_aiming: bool,
     /// Whether the button that switches the view went down here.
@@ -173,7 +174,7 @@ impl FirstPerson {
     /// How far the weapon moves the camera.
     pub fn weapon_offset(&self, vats_height: Option<f32>, arms: &Arms) -> Vec3 {
         let Some(offset) = arms.weapon_offset else { return Vec3::ZERO };
-        let mut offset = arms.camera.rotation * offset * -self.arms_part[0];
+        let mut offset = arms.camera.rotation * offset * -self.sights;
         offset.z += vats_height.unwrap_or(0.0);
         offset
     }
@@ -191,7 +192,7 @@ impl FirstPerson {
     }
 
     pub(super) fn update(&mut self, moment: &mut Moment<'_>, arms: Option<&Arms>) -> Eye {
-        moment.update_looking(arms);
+        moment.update_looking(arms.filter(|_| self.is_led));
         let seconds = moment.frame.seconds;
         self.sit(moment);
         if let (Some(arms), false) = (arms, moment.frame.is_vats_on) {

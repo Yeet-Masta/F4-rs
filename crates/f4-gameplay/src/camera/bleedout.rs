@@ -3,7 +3,11 @@
 use f4_core::{random::Random, settings::settings};
 use glam::{Mat3, Quat, Vec3};
 
-use super::{Eye, Moment, turned};
+use super::{
+    Eye, Moment, View,
+    third_person::{ThirdPerson, ThirdPersonSettings},
+    turned,
+};
 
 settings! {
     /// The view of somebody who is down.
@@ -14,14 +18,21 @@ settings! {
 }
 
 /// The view of somebody who is down, from far above and a random side.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Bleedout {
+    /// Where one looks, which this view does not show.
+    pub body: ThirdPerson,
     rotation: Mat3,
     position: Vec3,
     heading: f32,
 }
 
 impl Bleedout {
+    pub fn new(settings: &ThirdPersonSettings) -> Self {
+        let body = ThirdPerson::new(settings, View::Bleedout);
+        Self { body, rotation: Mat3::IDENTITY, position: Vec3::ZERO, heading: 0.0 }
+    }
+
     pub fn begin(&mut self, random: &mut Random) {
         self.rotation = Mat3::IDENTITY;
         let number = random.below(u32::MAX) as f32;

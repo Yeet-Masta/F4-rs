@@ -67,24 +67,22 @@ impl ThirdPerson {
         let camera = self.eye.position;
         let distance = (camera - from).length();
         let way = direction(camera - from);
-        let mut hits = [None; RAYS];
+        let mut hits = Vec::with_capacity(RAYS);
+        let mut directions = [self.search.hit_direction; RAYS];
         if (self.search.way - way).length() > 0.01 {
             self.search.way = way;
-            let mut directions = [self.search.hit_direction; RAYS];
             for direction in &mut directions[1..] {
                 // The range for the heading is not centered in the original either.
                 let yaw = moment.random.between(moment.followed.body_heading - 0.3, moment.followed.body_heading + 3.7);
                 let pitch = moment.random.between(moment.followed.pitch - 0.2, moment.followed.pitch + 0.2);
                 *direction = Vec3::new(yaw.sin() * pitch.cos(), yaw.cos() * pitch.cos(), pitch.sin());
             }
-            for (hit, direction) in hits.iter_mut().zip(directions) {
-                let end = from + direction * (distance + BEYOND);
-                *hit = moment.walls.ray(from, end).map(|point| (point, direction));
-            }
+            hits.extend(directions.iter().filter_map(|&way| moment.walls.ray(from, from + way * (distance + BEYOND))));
         }
         let allowed = |hit| distance_for(hit, from, camera, way, distance);
         let mut closest = allowed(self.search.hit);
-        for (hit, direction) in hits.into_iter().flatten() {
+        // If a ray hits nothing, the original takes the directions of the wrong rays for the hits of those after it.
+        for (hit, direction) in hits.into_iter().zip(directions) {
             let allowed = allowed(hit);
             if allowed < closest {
                 closest = allowed;
@@ -107,7 +105,7 @@ impl ThirdPerson {
     /// Where to look for walls from if the camera looks at a target beside the one followed: a part of the way to
     /// it. Gives also how far a wall moved that place.
     fn start_beside(moment: &Moment<'_>, head: Vec3, target: Vec3) -> (Vec3, Vec3) {
-        const RADIUS: f32 = 8.0;
+        const RADIUS: f32 = 16.0;
 
         let part = if moment.followed.is_in_power_armor { 0.3 } else { 0.5 };
         let wanted = (head - target) * part + target;

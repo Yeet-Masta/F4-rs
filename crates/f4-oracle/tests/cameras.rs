@@ -9,6 +9,7 @@
 
 use std::{
     ffi::c_void,
+    ptr,
     sync::{
         Mutex, MutexGuard, PoisonError,
         atomic::{AtomicUsize, Ordering},
@@ -24,12 +25,12 @@ use f4_gameplay::camera::{
     Camera, CameraSettings, Effect, Followed, Frame, Surroundings, View,
     bones::{Bones, Control, Target},
     changes::Seat,
-    first_person::{Arms, Doing, Sights},
+    first_person::{Arms, Doing, FirstPersonSettings, Sights},
     free::FreeInput,
     menu::Direction,
     mounted::Mount,
     shake::{Blow, Movement},
-    third_person::Drawn,
+    third_person::{Drawn, ThirdPersonSettings},
     walls::{Sweep, Visibility, Walls},
 };
 use f4_oracle::{
@@ -131,8 +132,6 @@ struct Stage {
     effects: Vec<Told>,
     riding: bool,
     steered: bool,
-    in_furniture: bool,
-    occupies: bool,
     sit_state: u32,
     walks_freely: bool,
     uses_arms: bool,
@@ -143,6 +142,7 @@ struct Stage {
     arms_pitch: f32,
     weapon: usize,
     middle: usize,
+    seat: Option<Seat>,
 }
 
 /// An effect in the words of the test, as the two sides say them differently.
@@ -326,6 +326,15 @@ mod stand_ins {
     pub extern "win64" fn never() -> bool {
         false
     }
+    pub extern "win64" fn is_workbench() -> bool {
+        stage(|stage| stage.seat == Some(Seat::Workbench))
+    }
+    pub extern "win64" fn is_for_first_person() -> bool {
+        stage(|stage| matches!(stage.seat, Some(Seat::FirstPerson { .. })))
+    }
+    pub extern "win64" fn is_for_third_person() -> bool {
+        stage(|stage| stage.seat == Some(Seat::ThirdPerson))
+    }
     pub extern "win64" fn can_change_view() -> bool {
         stage(|stage| stage.can_change_view)
     }
@@ -420,7 +429,7 @@ fn functions(own: &[(usize, *const c_void)]) -> usize {
 }
 
 /// What the game calls that is not about cameras.
-const REPLACED: [(usize, *const c_void); 57] = [
+const REPLACED: [(usize, *const c_void); 67] = [
     (0x1_4002_3870, stand_ins::resolve as *const c_void),
     (0x1_4002_3740, stand_ins::resolve as *const c_void),
     (0x1_4000_ac90, stand_ins::resolve as *const c_void),
@@ -465,6 +474,16 @@ const REPLACED: [(usize, *const c_void); 57] = [
     (0x1_4081_d410, stand_ins::set_pitch_offset as *const c_void),
     (0x1_40df_fd00, stand_ins::weapon as *const c_void),
     (0x1_4006_b2a0, stand_ins::defaults as *const c_void),
+    (0x1_4008_0710, stand_ins::is_riding as *const c_void),
+    (0x1_41b1_0930, nothing as *const c_void),
+    (0x1_41b1_0bf0, nothing as *const c_void),
+    (0x1_4047_c9a0, has_keyword as *const c_void),
+    (0x1_4031_51f0, stand_ins::is_workbench as *const c_void),
+    (0x1_4031_52e0, stand_ins::is_for_first_person as *const c_void),
+    (0x1_4031_5310, stand_ins::is_for_third_person as *const c_void),
+    (0x1_4124_e5e0, nothing as *const c_void),
+    (0x1_4124_e660, nothing as *const c_void),
+    (0x1_4204_2160, stand_ins::never as *const c_void),
     (0x1_4008_a430, nothing as *const c_void),
     (0x1_40eb_0eb0, nothing as *const c_void),
     (0x1_40e3_7930, nothing as *const c_void),
@@ -473,7 +492,7 @@ const REPLACED: [(usize, *const c_void); 57] = [
     (0x1_41ac_9a70, nothing as *const c_void),
     (0x1_41ac_a530, nothing as *const c_void),
     (0x1_41ac_8040, nothing as *const c_void),
-    (0x1_41ac_80d0, nothing as *const c_void),
+    (0x1_41ac_8110, nothing as *const c_void),
     (0x1_4082_db80, nothing as *const c_void),
     (0x1_40b9_7fe0, nothing as *const c_void),
     (0x1_41b2_0890, nothing as *const c_void),
@@ -493,6 +512,7 @@ mod place {
     pub const REAL_SECONDS: usize = 0x1_45b5_b6d4;
     pub const CLOCK: usize = 0x1_45b5_b6d8;
     pub const SPECIAL_SEAT: usize = 0x1_45a0_1530;
+    pub const MAIN: usize = 0x1_45aa_4278;
     pub const WORLD_ROOT: usize = 0x1_45aa_4358;
 }
 
@@ -521,6 +541,10 @@ struct Now {
     can_change_view: bool,
     is_vats_on: bool,
     riding: Option<Mount>,
+    is_knocked_down: bool,
+    holds_pitch: bool,
+    seat: Option<Seat>,
+    free: FreeInput,
     doing: Doing,
     uses_gamepad: bool,
     /// Whether the one followed sits, by the number of the game.
@@ -571,6 +595,10 @@ impl Now {
             can_change_view: true,
             is_vats_on: false,
             riding: None,
+            is_knocked_down: false,
+            holds_pitch: false,
+            seat: None,
+            free: FreeInput::default(),
             doing: Doing { walks_freely: true, may_look: true, ..Doing::default() },
             uses_gamepad: false,
             sit_state: 0,
@@ -596,6 +624,8 @@ struct Both<'a> {
     /// animation, the camera of the arms, and the middle of the body.
     nodes: [&'static mut Memory; 8],
     now: Now,
+    /// The functions that changed the view, for the message of a failure.
+    changes: Vec<usize>,
 }
 
 const BASE: usize = 0;
@@ -620,9 +650,9 @@ fn prepared() -> MutexGuard<'static, Game> {
 }
 
 /// Settings that are not the defaults, except for `seed` 0, but have the same signs or are 0. With others, there is no
-/// number that the results could be.
+/// number that the results could be. Nor are there any with which the camera is farther from its goal in each frame.
 fn made_up_settings(game: &Game, seed: u32) -> CameraSettings {
-    fn group<T: Settings>(game: &Game, seed: u32) -> T {
+    fn group<T: Settings>(game: &Game, seed: u32, is_stable: impl Fn(&T) -> bool) -> T {
         let signs = |group: &mut T| {
             let mut signs = Vec::new();
             group.visit(&mut |_, _, value| {
@@ -638,25 +668,27 @@ fn made_up_settings(game: &Game, seed: u32) -> CameraSettings {
         for attempt in 0.. {
             let mut group: T = game.settings(seed.wrapping_mul(1 << 20) + if seed == 0 { 0 } else { attempt });
             let signs = signs(&mut group);
-            if usual.iter().zip(signs).all(|(usual, sign)| usual.is_none() || sign.is_none() || *usual == sign) {
+            if usual.iter().zip(signs).all(|(usual, sign)| usual.is_none() || sign.is_none() || *usual == sign)
+                && is_stable(&group)
+            {
                 return group;
             }
         }
         unreachable!("there are enough seeds")
     }
     CameraSettings {
-        widths: group(game, seed),
-        first_person: group(game, seed),
-        third_person: group(game, seed),
-        walls: group(game, seed),
-        shake: group(game, seed),
-        seated: group(game, seed),
-        mounted: group(game, seed),
-        bleedout: group(game, seed),
-        vanity: group(game, seed),
-        menu: group(game, seed),
-        free: group(game, seed),
-        changes: group(game, seed),
+        widths: group(game, seed, |_| true),
+        first_person: group(game, seed, |it: &FirstPersonSettings| it.step_rest <= 1.0 && it.side_rest <= 1.0),
+        third_person: group(game, seed, |it: &ThirdPersonSettings| it.recovery <= 1.0),
+        walls: group(game, seed, |_| true),
+        shake: group(game, seed, |_| true),
+        seated: group(game, seed, |_| true),
+        mounted: group(game, seed, |_| true),
+        bleedout: group(game, seed, |_| true),
+        vanity: group(game, seed, |_| true),
+        menu: group(game, seed, |_| true),
+        free: group(game, seed, |_| true),
+        changes: group(game, seed, |_| true),
     }
 }
 
@@ -703,6 +735,7 @@ impl<'a> Both<'a> {
             *game.global(place::PLAYER_HANDLE) = PLAYER;
             *game.global(place::CONTROLS) = controls.address();
             *game.global(place::VATS) = vats.address();
+            *game.global(place::MAIN) = kept(Memory::new()).address();
             *game.global(place::SHAKE) = shake.address();
             for address in place::INPUT {
                 *game.global(address) = kept(Memory::new()).address();
@@ -733,6 +766,7 @@ impl<'a> Both<'a> {
             root,
             nodes,
             now: Now::quiet(),
+            changes: Vec::new(),
         };
         both.show();
         both.with_ours(|ours, settings, around| ours.revert(settings, around));
@@ -765,6 +799,9 @@ impl<'a> Both<'a> {
             memory.set(STATE, state);
             memory.set(0x300, processes[index].address());
             memory.set(0x318, movement.address());
+            memory.set(0x100, movement.address());
+            memory.set(0xe0, movement.address());
+            memory.set(0x418, kept(Memory::new()).address());
             memory.set(own::HANDLE, index as u32);
             memory
         })
@@ -772,6 +809,12 @@ impl<'a> Both<'a> {
 
     /// Gives the game what is around the camera now.
     fn show(&mut self) {
+        // Rounding can decide whether the camera looks for walls at all, and then only one side takes random numbers.
+        self.random = self.game.random(self.now.clock as u32);
+        for person in &mut self.now.people {
+            person.is_in_furniture &= self.now.sit_state != 0;
+            person.is_getting_into_furniture = person.is_in_furniture && ![3, 7].contains(&self.now.sit_state);
+        }
         let now = self.now.clone();
         for (index, person) in now.people.iter().enumerate() {
             let memory = &mut self.people[index + 1];
@@ -785,17 +828,15 @@ impl<'a> Both<'a> {
             memory.set(own::POWER_ARMOR, u32::from(person.is_in_power_armor));
             memory.set(own::SPEED, person.desired_speed);
             memory.set(own::BODY, self.nodes[BASE].address());
-            memory.set(0x130, if person.is_bleeding_out { 8u32 << 17 } else { 0 });
-            memory.set(
-                0x134,
-                if now.is_aiming { 6u32 << 14 } else { 0 }
-                    | if now.drawn == Drawn::Nothing && now.arms.is_none_or(|arms| arms.weapon_offset.is_none()) {
-                        0
-                    } else {
-                        3 << 1
-                    },
-            );
+            let knocked_down = u32::from(now.is_knocked_down) << 21;
+            memory.set(0x130, if person.is_bleeding_out { 8u32 << 17 } else { 0 } | knocked_down);
+            let aims = if now.is_aiming { 6u32 << 14 } else { 0 };
+            let is_drawn = now.drawn != Drawn::Nothing || now.arms.is_some_and(|arms| arms.weapon_offset.is_some());
+            let drawn = if is_drawn { 3 << 1 } else { 0 };
+            let sits = if now.seat == Some(Seat::FirstPerson { is_used: true }) { 2 << 18 } else { 0 };
+            memory.set(0x134, aims | drawn | sits);
         }
+        self.people[PLAYER as usize].set(0xe01, u8::from(now.holds_pitch) << 5);
         let followed = self.followed();
         let furniture = if followed.is_in_furniture { FURNITURE } else { 0 };
         let places: [(usize, Option<Transform>); 7] = [
@@ -812,6 +853,17 @@ impl<'a> Both<'a> {
                 self.nodes[index].set_transform(offset, &transform.unwrap_or(Transform::IDENTITY));
             }
         }
+        // What the race of the mount says about the camera. The original has no mount without a race.
+        let race = self.people[MOUNT as usize].get::<*mut Memory>(0x418);
+        let camera = now.riding.and_then(|mount| mount.camera).unwrap_or_default();
+        // SAFETY: the race was made for this person.
+        unsafe { (*race).set(0x1f4, camera) };
+        let flying = self.state(3);
+        let FreeInput { movement, rise, lift, runs } = now.free;
+        flying.set(0x3c, [rise, 0.0]);
+        flying.set(0x54, i16::from(lift));
+        flying.set(0x56, runs);
+        self.controls.set(0x44, movement);
         let control = |control: Option<Control>| {
             let Control { picture, strength, width } = control.unwrap_or_default();
             Vec3::new(f32::from(picture), strength, width)
@@ -861,6 +913,7 @@ impl<'a> Both<'a> {
             stage.riding = now.riding.is_some();
             stage.steered = now.riding.is_some_and(|mount| mount.is_steered);
             stage.sit_state = now.sit_state;
+            stage.seat = now.seat;
             stage.walks_freely = now.doing.walks_freely;
             stage.uses_arms = now.doing.uses_arms;
             stage.may_look = now.doing.may_look;
@@ -875,19 +928,37 @@ impl<'a> Both<'a> {
         let addresses = self.weapon.each_ref().map(|memory| memory.address());
         let [weapon, zoom, _, _] = &mut self.weapon;
         let sights = arms.and_then(|arms| arms.sights);
-        let offset = arms.and_then(|arms| arms.weapon_offset);
+        let offset = arms.and_then(|arms| arms.weapon_offset).filter(|&offset| offset != Vec3::ZERO);
         let factor = sights.and_then(|sights| sights.zoom);
         weapon.set(0x228, if offset.is_some() || factor.is_some() { addresses[1] } else { 0 });
         weapon.set(0x230, if sights.is_some() { addresses[3] } else { 0 });
         zoom.set(0x20, factor.unwrap_or(1.0));
         zoom.set(0x2c, offset.unwrap_or(Vec3::ZERO));
         self.weapon[3].set(0x20, sights.map_or(0.0, |sights| sights.seconds));
-        stage(|stage| stage.weapon = if sights.is_some() || offset.is_some() { addresses[0] } else { 0 });
+        self.weapon[0].set(0x2cf, if self.now.drawn == Drawn::Gun { 9u8 } else { 1 });
+        stage(|stage| stage.weapon = if sights.is_some() { addresses[0] } else { 0 });
     }
 
     /// The one whom the camera follows.
     fn followed(&self) -> Followed {
         self.now.people[usize::from(self.ours.follows_mount())]
+    }
+
+    /// The numbers of the views that the game comes back to.
+    fn returns(&self) -> Vec<u32> {
+        let count = self.theirs.get::<u32>(0xd8);
+        (0..count as usize)
+            .map(|index| {
+                let state = if self.theirs.get::<i32>(0x68) < 0 {
+                    self.theirs.get::<*const Memory>(0x70 + index * 8)
+                } else {
+                    // SAFETY: the list has its items there if there are too many for the camera itself.
+                    unsafe { *self.theirs.get::<*const *const Memory>(0x70).add(index) }
+                };
+                // SAFETY: the game keeps the views in the list, and each has its number here.
+                unsafe { (*state).get(0x20) }
+            })
+            .collect()
     }
 
     /// The game's state of a view, by its number.
@@ -898,6 +969,15 @@ impl<'a> Both<'a> {
 
     /// Calls something of our camera with all that is around it.
     fn with_ours<R>(&mut self, action: impl FnOnce(&mut Camera, &CameraSettings, &mut Surroundings<'_>) -> R) -> R {
+        self.with_ours_for(usize::from(self.ours.follows_mount()), action)
+    }
+
+    /// The same for the person at an index, whom the camera is about to follow.
+    fn with_ours_for<R>(
+        &mut self,
+        index: usize,
+        action: impl FnOnce(&mut Camera, &CameraSettings, &mut Surroundings<'_>) -> R,
+    ) -> R {
         let now = &self.now;
         let pair = |time| Movement { start: shaken(0.25), now: shaken(time) };
         let frame = Frame {
@@ -905,8 +985,9 @@ impl<'a> Both<'a> {
             real_seconds: now.real_seconds,
             player_time: now.player_time,
             clock: now.clock,
+            holds_pitch: now.holds_pitch,
             look: now.look,
-            free: FreeInput::default(),
+            free: now.free,
             uses_gamepad: now.uses_gamepad,
             is_toggle_held: now.is_toggle_held,
             is_vanity_allowed: now.is_vanity_allowed,
@@ -914,7 +995,7 @@ impl<'a> Both<'a> {
             is_vats_on: now.is_vats_on,
             is_aiming: now.is_aiming,
             drawn: now.drawn,
-            is_player_knocked_down: false,
+            is_player_knocked_down: now.is_knocked_down,
             player_position: now.people[0].position,
             doing: now.doing,
             arms: now.arms.as_ref(),
@@ -933,7 +1014,6 @@ impl<'a> Both<'a> {
             talking: [None; 2],
             shaking: Some(pair(now.shake_time)),
         };
-        let index = usize::from(self.ours.follows_mount());
         let mut followed = now.people[index];
         let mut world = now.world.clone();
         world.visibility = stage(|stage| stage.world.visibility);
@@ -960,7 +1040,14 @@ impl<'a> Both<'a> {
         ours: impl FnOnce(&mut Camera, &CameraSettings, &mut Surroundings<'_>),
     ) {
         self.show();
-        self.with_ours(ours);
+        // These change whom the camera follows, and then look at them.
+        let index = match address {
+            change::MOUNT | change::START_VANITY | change::TO_THIRD if self.now.riding.is_some() => 1,
+            change::DISMOUNT | change::STOP_VANITY | change::TO_FIRST => 0,
+            _ => usize::from(self.ours.follows_mount()),
+        };
+        self.changes.push(address);
+        self.with_ours_for(index, ours);
         // SAFETY: the functions that the tests name take the camera and at most two numbers or pointers.
         unsafe {
             let function: unsafe extern "win64" fn(*mut Memory, usize, usize) = self.game.function(address);
@@ -987,8 +1074,15 @@ impl<'a> Both<'a> {
         if view != self.ours.view() as u32 {
             wrong.push(format!("the view is {:?} here, {view} in the game", self.ours.view()));
         }
+        let returns = self.returns();
+        if !returns.iter().copied().eq(self.ours.returns().iter().map(|&view| view as u32)) {
+            wrong.push(format!("it comes back to {:?} here, {returns:?} in the game", self.ours.returns()));
+        }
         let place: Vec3 = self.root.get(0x60);
-        if !(place - eye.position).abs().cmple(Vec3::splat(tolerance * 100.0)).all() {
+        // Made-up settings can bring it very far away.
+        let size = (place - self.now.people[0].position).length().max(100.0);
+        let is_near = (place - eye.position).abs().cmple(Vec3::splat(tolerance * size)).all();
+        if !is_near && !(place.is_nan() && eye.position.is_nan()) {
             wrong.push(format!("the eye is at {} here, {place} in the game", eye.position));
         }
         let turn = rotation(self.root, 0x30);
@@ -1018,7 +1112,7 @@ impl<'a> Both<'a> {
         }
         let shift = self.ours.third_person().body_shift();
         let theirs: Vec3 = self.state(8).get(0x90);
-        compare("how far the body is moved", (shift - theirs).length(), 0.0, tolerance * 100.0);
+        compare("how far the body is moved", (shift - theirs).length(), 0.0, tolerance * size);
 
         let ours: Vec<_> = self.effects.iter().copied().map(told).collect();
         let theirs = stage(|stage| std::mem::take(&mut stage.effects));
@@ -1114,21 +1208,501 @@ fn compare(seeds: u32, frames: u32, tolerance: f32, mut act: impl FnMut(&mut Bot
             walk.step(&mut both.now);
             act(&mut both, &mut walk, frame);
             if let Err(wrong) = both.frame(tolerance) {
-                panic!("seed {seed}, frame {frame}, {:?}:\n{wrong}", both.ours.view());
+                let state = both.state(8);
+                let f = |o: usize| state.get::<f32>(o);
+                let v = |o: usize| state.get::<Vec3>(o);
+                eprintln!(
+                    "theirs: turn {:?} pos {} before {} goal {} shoulder {} way {} side {} hit {} {} free {} {} zoomgoal {} zoom {} yawgoal {} yaw {} height {} saved {} pitchdist {} freeway {} blend {} searchdist {} searchyaw {} flags {:x?} cam percent {} visible {}",
+                    state.get::<[f32; 4]>(0x28),
+                    v(0x48),
+                    v(0x54),
+                    v(0x60),
+                    v(0x6c),
+                    v(0x84),
+                    v(0x9c),
+                    v(0xa8),
+                    v(0xb4),
+                    f(0xc0),
+                    f(0xc4),
+                    f(0xe8),
+                    f(0xec),
+                    f(0xf0),
+                    f(0xf4),
+                    f(0xf8),
+                    f(0xfc),
+                    f(0x100),
+                    f(0x114),
+                    f(0x118),
+                    f(0x120),
+                    f(0x124),
+                    state.get::<[u8; 9]>(0x128),
+                    both.theirs.get::<f32>(0x180),
+                    both.theirs.get::<f32>(0x184)
+                );
+                eprintln!("ours: {:?}", both.ours.third_person());
+                eprintln!("walls: {:?}", both.now.world.planes);
+                let now = &both.now;
+                let whom = both.followed();
+                let does = format!(
+                    "toggle {} aims {} vats {} change {} vanity {} drawn {:?} riding {:?} sits {} look {} sec {} arms {:?} {whom:?}",
+                    now.is_toggle_held,
+                    now.is_aiming,
+                    now.is_vats_on,
+                    now.can_change_view,
+                    now.is_vanity_allowed,
+                    now.drawn,
+                    now.riding,
+                    now.sit_state,
+                    now.look,
+                    now.seconds,
+                    now.arms
+                );
+                panic!(
+                    "seed {seed}, frame {frame}, {:?}:\n{wrong}\nlast changes {:x?}\n{does}",
+                    both.ours.view(),
+                    &both.changes[both.changes.len().saturating_sub(4)..]
+                );
             }
         }
     }
 }
 
-const FORCE_THIRD: usize = 0x1_4124_a520;
-const FORCE_FIRST: usize = 0x1_4124_a230;
+/// Functions of the game's `PlayerCamera` that change the view.
+mod change {
+    pub const TO_THIRD: usize = 0x1_4124_a520;
+    pub const TO_FIRST: usize = 0x1_4124_a230;
+    pub const START_VANITY: usize = 0x1_4124_e6d0;
+    pub const STOP_VANITY: usize = 0x1_4124_e740;
+    pub const OPEN_MENU: usize = 0x1_4124_b5e0;
+    pub const SIT: usize = 0x1_4124_b180;
+    pub const GET_UP: usize = 0x1_4124_b320;
+    pub const MOUNT: usize = 0x1_4124_b7a0;
+    pub const START_BLEEDOUT: usize = 0x1_4124_bad0;
+    pub const STOP_BLEEDOUT: usize = 0x1_4124_bb50;
+    pub const FREE: usize = 0x1_4124_ae60;
+    pub const LEAD: usize = 0x1_4124_d550;
+    pub const LEAD_ARMS: usize = 0x1_4124_d5a0;
+    pub const SIGHTS: usize = 0x1_4124_b030;
+    pub const DISMOUNT: usize = 0x1_4124_b860;
+    pub const STOP_ANIMATION: usize = 0x1_4124_beb0;
+    pub const HOLD: usize = 0x1_4124_d4f0;
+    pub const LEVEL: usize = 0x1_4124_d5c0;
+}
+
+impl Both<'_> {
+    fn show_third_person(&mut self) {
+        self.both(change::TO_THIRD, [0; 2], |ours, settings, around| ours.show_third_person(settings, around, false));
+    }
+
+    /// Shakes both, as far away from the camera as the blow says.
+    fn shake(&mut self, blow: Blow) {
+        self.ours.shake(&self.settings.shake, blow);
+        let [root, child] = [(); 2].map(|()| kept(Memory::new()));
+        root.set(0x128, ptr::from_ref(Box::leak(Box::new(child.address()))).addr());
+        root.set(0x132, 1u16);
+        // SAFETY: the signature of `ShakeCamera`, which looks for the camera in the first child of the world's root.
+        unsafe {
+            *self.game.global(place::WORLD_ROOT) = root.address();
+            let shake: unsafe extern "win64" fn(f32, &Vec3, f32, f32) = self.game.function(0x1_4082_dbe0);
+            shake(blow.strength, &(Vec3::X * blow.distance), blow.seconds, blow.reach);
+        }
+    }
+
+    fn show_first_person(&mut self) {
+        self.both(change::TO_FIRST, [0; 2], Camera::show_first_person);
+    }
+}
+
+impl Walk {
+    /// Puts some walls around the player, and somebody near them.
+    fn build(&mut self, now: &mut Now) {
+        let middle = now.people[0].position + Vec3::Z * 100.0;
+        let count = self.random.below(4) as usize;
+        now.world.planes = (0..count)
+            .map(|_| {
+                let normal = (self.vector(1.0) + Vec3::X * 0.01).normalize();
+                (normal, middle.dot(normal) - self.random.between(20.0, 200.0))
+            })
+            .collect();
+        now.world.stranger = middle + self.vector(150.0);
+    }
+
+    /// Lets the player do other things now and then.
+    fn act(&mut self, now: &mut Now) {
+        if self.chance(3) {
+            now.is_toggle_held = !now.is_toggle_held;
+        }
+        if self.chance(3) {
+            now.is_aiming = !now.is_aiming;
+        }
+        if self.chance(1) {
+            now.is_vats_on = !now.is_vats_on;
+            now.player_time = if now.is_vats_on { 0.3 } else { 1.0 };
+        }
+        if self.chance(2) {
+            now.can_change_view = !now.can_change_view;
+        }
+        if self.chance(2) {
+            now.is_vanity_allowed = !now.is_vanity_allowed;
+        }
+        let [player, mount] = &mut now.people;
+        for person in [player, mount] {
+            for flag in [&mut person.is_screen_space, &mut person.is_in_power_armor, &mut person.is_bleeding_out] {
+                if self.chance(1) {
+                    *flag = !*flag;
+                }
+            }
+            if self.chance(1) {
+                person.pivots_to_face_camera = !person.pivots_to_face_camera;
+            }
+            if self.chance(5) {
+                person.slope = self.random.between(-0.3, 0.3);
+            }
+        }
+    }
+
+    /// Moves the bones of somebody who is followed.
+    fn animate(&mut self, now: &mut Now) {
+        // The bone for the camera looks along another axis.
+        let forward = Mat3::from_rotation_x(std::f32::consts::FRAC_PI_2);
+        now.head = Some(Transform {
+            rotation: forward * self.rotation(0.05),
+            translation: Vec3::new(3.0, 5.0, 118.0) + self.vector(2.0),
+            scale: 1.0,
+        });
+        if self.chance(2) {
+            now.target = now.target.is_none().then_some(Transform::IDENTITY);
+        }
+        if let Some(target) = &mut now.target {
+            target.translation = Vec3::new(25.0, 2.0, 112.0) + self.vector(1.0);
+        }
+        now.control = Some(Control { picture: 3, strength: 0.25, width: self.random.between(-5.0, 5.0) });
+    }
+}
+
+impl Walk {
+    /// Moves the arms of somebody who looks around with them. Their camera is about at the height of the eyes.
+    fn animate_arms(&mut self, now: &mut Now) {
+        if self.chance(3) {
+            now.is_aiming = !now.is_aiming;
+        }
+        if self.chance(2) {
+            now.doing.uses_arms = !now.doing.uses_arms;
+        }
+        if self.chance(2) {
+            now.doing.walks_freely = !now.doing.walks_freely;
+        }
+        if self.chance(1) {
+            now.uses_gamepad = !now.uses_gamepad;
+        }
+        if self.chance(1) {
+            now.is_vats_on = !now.is_vats_on;
+        }
+        if self.chance(2) {
+            now.doing.may_look = !now.doing.may_look;
+        }
+        if self.chance(1) {
+            now.sit_state = if now.sit_state == 3 { 0 } else { 3 };
+            now.doing.is_seated = now.sit_state == 3;
+        }
+        let before = now.arms;
+        let sights = if self.chance(3) {
+            self.chance(70).then(|| Sights {
+                zoom: self.chance(60).then(|| self.random.between(1.1, 4.0)),
+                seconds: if self.chance(20) { 0.0 } else { self.random.between(0.1, 0.5) },
+            })
+        } else {
+            before.and_then(|arms| arms.sights)
+        };
+        // What is drawn is a weapon.
+        let sights = sights.or((now.drawn != Drawn::Nothing).then_some(Sights { zoom: None, seconds: 0.25 }));
+        now.arms = Some(Arms {
+            camera: Transform {
+                rotation: Mat3::from_euler(
+                    EulerRot::ZXY,
+                    self.random.between(-3.0, 3.0),
+                    self.random.between(-1.2, 1.2),
+                    self.random.between(-0.05, 0.05),
+                ),
+                translation: Vec3::Z * 115.0 + self.vector(3.0),
+                scale: 1.0,
+            },
+            control: self.chance(50).then(|| Control {
+                picture: 2,
+                strength: 0.5,
+                width: self.random.between(-9.0, 9.0),
+            }),
+            pitch_offset: self.random.between(-60.0, 60.0),
+            weapon_offset: sights
+                .filter(|_| now.drawn != Drawn::Nothing)
+                .map(|sights| if sights.zoom.is_some() { Vec3::new(0.5, -2.0, 1.0) } else { Vec3::ZERO }),
+            sights,
+        });
+    }
+}
 
 #[test]
 #[ignore = "needs the game's executable"]
-fn from_behind_without_bones() {
+fn out_of_ones_own_eyes() {
+    compare(100, 300, 1e-4, |both, walk, _| {
+        both.now.drawn = Drawn::Gun;
+        walk.animate_arms(&mut both.now);
+        shake(both, walk);
+        both.now.holds_pitch ^= walk.chance(2);
+        if walk.chance(3) {
+            let is_led = walk.chance(50);
+            both.both(change::LEAD, [usize::from(is_led), 0], |ours, _, _| ours.lead_first_person(is_led));
+        }
+        if walk.chance(3) {
+            let is_led = walk.chance(50);
+            both.both(change::LEAD_ARMS, [usize::from(is_led), 0], |ours, _, _| ours.lead_arms(is_led));
+        }
+    });
+}
+
+/// Goes from view to view at random, with all that the game does then.
+#[test]
+#[ignore = "needs the game's executable"]
+fn from_one_view_to_another() {
+    let mut seen = [0; 13];
+    compare(200, 400, 1e-3, |both, walk, frame| {
+        if frame % 40 == 0 {
+            walk.build(&mut both.now);
+        }
+        walk.animate(&mut both.now);
+        let draws = walk.chance(3);
+        if draws {
+            both.now.drawn = [Drawn::Nothing, Drawn::Gun, Drawn::Other][walk.random.below(3) as usize];
+        }
+        walk.animate_arms(&mut both.now);
+        if draws {
+            let (riding, drawn) = (both.now.riding, both.now.drawn);
+            both.both(change::HOLD, [usize::from(drawn != Drawn::Nothing), 0], |ours, settings, _| {
+                ours.hold(settings, riding, drawn);
+            });
+        }
+        walk.act(&mut both.now);
+        both.now.can_change_view = true;
+        both.now.middle = Some(both.now.people[0].position + Vec3::Z * 40.0);
+        both.now.free = FreeInput {
+            movement: walk.vector(1.0).truncate(),
+            rise: walk.random.between(-1.0, 1.0),
+            lift: walk.random.integer_between(-1, 1) as i8,
+            runs: walk.chance(50),
+        };
+        shake(both, walk);
+        if walk.chance(12) {
+            go_elsewhere(both, walk);
+        }
+        if walk.chance(3) {
+            let looking = walk.chance(80).then(|| both.followed().looking());
+            both.both(change::LEVEL, [usize::from(looking.is_some()), 0], |ours, _, _| ours.look_level(looking));
+        }
+        seen[both.ours.view() as usize] += 1;
+    });
+    // V.A.T.S., dialogues and the way of the original to have iron sights are not among them.
+    for view in [0, 1, 3, 5, 6, 7, 8, 9, 11] {
+        assert!(seen[view] > 500, "{:?} was seen in {} frames", View::ALL[view], seen[view]);
+    }
+}
+
+/// Changes the view in one of the ways that fit to what goes on.
+fn go_elsewhere(both: &mut Both<'_>, walk: &mut Walk) {
+    match (both.ours.view(), walk.random.below(9)) {
+        (View::Vanity, _) => both.both(change::STOP_VANITY, [0; 2], Camera::stop_vanity),
+        (View::Free, _) => both.both(change::FREE, [0; 2], Camera::toggle_free),
+        (View::Menu, choice @ 0..6) => {
+            let (number, direction) = [
+                (0, Direction::None),
+                (1, Direction::Up),
+                (2, Direction::Left),
+                (3, Direction::Right),
+                (4, Direction::Down),
+                (5, Direction::Sky),
+            ][choice as usize];
+            let state = both.state(6);
+            both.ours.choose_in_menu(&both.settings, direction);
+            // SAFETY: the signature of `TweenMenuCameraState::SetCameraPosition`.
+            unsafe { both.game.function::<unsafe extern "win64" fn(*mut Memory, i32)>(0x1_4125_5fc0)(state, number) };
+        }
+        (View::Menu, _) => {
+            both.ours.close_menu();
+            // SAFETY: the signature of `TweenMenuCameraState::ZoomInAndCloseCamera`.
+            unsafe { both.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_4125_60f0)(both.state(6)) };
+        }
+        (View::Bleedout, choice) => {
+            let at_once = choice < 3;
+            both.both(change::STOP_BLEEDOUT, [usize::from(at_once), 0], |ours, settings, around| {
+                ours.stop_bleedout(settings, around, at_once);
+            });
+        }
+        (View::Transition, _) => {}
+        (View::Animated, _) => both.both(change::STOP_ANIMATION, [0; 2], Camera::stop_animation),
+        (View::Mounted, 0..3) => {
+            both.now.is_knocked_down = walk.chance(30);
+            both.both(change::DISMOUNT, [0; 2], Camera::dismount);
+            both.now.is_knocked_down = false;
+            both.now.riding = None;
+        }
+        (View::Seated, 0..5) => get_up(both, walk.chance(20)),
+        (_, 0) => both.show_third_person(),
+        (_, 1) => both.show_first_person(),
+        (_, 2) if both.ours.allows_vanity() => both.both(change::START_VANITY, [0; 2], Camera::start_vanity),
+        (_, 3) => both.both(change::OPEN_MENU, [0; 2], Camera::open_menu),
+        (_, 4) => both.both(change::FREE, [0; 2], Camera::toggle_free),
+        (_, 5) => both.both(change::START_BLEEDOUT, [0; 2], Camera::start_bleedout),
+        (_, 6) if both.now.riding.is_none() => {
+            let seats =
+                [Seat::Chair, Seat::ThirdPerson, Seat::FirstPerson { is_used: walk.chance(50) }, Seat::Workbench];
+            let seat = seats[walk.random.below(4) as usize];
+            both.now.seat = Some(seat);
+            let furniture = both.people[FURNITURE as usize].address();
+            both.both(change::SIT, [furniture, 0], |ours, settings, around| ours.sit_down(settings, around, seat));
+            let is_there = walk.chance(50);
+            both.now.people.iter_mut().for_each(|person| person.is_in_furniture = true);
+            (both.now.sit_state, both.now.doing.is_seated) = if is_there { (3, true) } else { (1, false) };
+        }
+        (_, 7) => start_animation(both, walk.chance(60)),
+        (_, 8) => get_up(both, false),
+        _ => {}
+    }
+}
+
+fn get_up(both: &mut Both<'_>, goes_on: bool) {
+    let seat = both.now.seat.filter(|_| both.followed().is_in_furniture && both.now.sit_state != 0);
+    both.both(change::GET_UP, [usize::from(goes_on), 0], |ours, settings, around| {
+        ours.get_up(settings, around, seat, goes_on);
+    });
+    both.now.seat = None;
+    both.now.people.iter_mut().for_each(|person| person.is_in_furniture = false);
+    (both.now.sit_state, both.now.doing.is_seated) = (0, false);
+}
+
+/// An animation begins to move the camera, alone or not.
+fn start_animation(both: &mut Both<'_>, alone: bool) {
+    both.now.bone = Some(Transform { translation: Vec3::new(2.0, 30.0, 90.0), ..Transform::IDENTITY });
+    both.show();
+    both.with_ours(|ours, settings, around| ours.start_animation(settings, around, alone));
+    let bone = both.nodes[BONE].address();
+    // The game looks for the bone by its name, and the stand-in knows only one.
+    let before = stage(|stage| std::mem::replace(&mut stage.target, bone));
+    let name = 0usize;
+    // SAFETY: the signature of `PlayerCamera::StartAnimatedMode`. Nothing looks into the name.
+    unsafe {
+        let start: unsafe extern "win64" fn(*mut Memory, &usize, bool) = both.game.function(0x1_4124_bc70);
+        start(&raw mut *both.theirs, &name, !alone);
+    }
+    stage(|stage| stage.target = before);
+}
+
+/// Rides from view to view.
+#[test]
+#[ignore = "needs the game's executable"]
+fn on_a_mount() {
+    let mut is_steered = true;
+    let mut seen = 0;
+    compare(100, 400, 1e-3, |both, walk, frame| {
+        if frame % 60 == 0 {
+            walk.build(&mut both.now);
+        }
+        walk.animate(&mut both.now);
+        walk.act(&mut both.now);
+        shake(both, walk);
+        is_steered ^= walk.chance(3);
+        if let Some(mount) = &mut both.now.riding {
+            // One that stands still does not go anywhere.
+            mount.is_steered = is_steered && both.now.people[1].desired_speed != 0.0;
+            mount.heading = both.now.people[1].heading;
+        }
+        both.now.middle = Some(both.now.people[1].position + Vec3::Z * 40.0);
+        both.now.can_change_view = true;
+        if both.now.riding.is_some() && walk.chance(5) {
+            go_elsewhere(both, walk);
+        }
+        if both.ours.view() == View::Mounted {
+            seen += 1;
+        }
+        if frame % 100 == 20 && both.now.riding.is_none() {
+            both.now.riding = Some(Mount {
+                heading: both.now.people[1].heading,
+                is_steered: false,
+                camera: Some(Vec3::new(10.0, -200.0, 30.0)),
+            });
+            both.show();
+            let mount = both.people[MOUNT as usize].address();
+            both.both(change::MOUNT, [ptr::from_ref(&mount).addr(), 0], Camera::mount);
+        } else if frame % 100 == 90 && both.ours.view() == View::Mounted {
+            both.both(change::DISMOUNT, [0; 2], Camera::dismount);
+            both.now.riding = None;
+        }
+    });
+    assert!(seen > 5000, "{seen} frames on a mount");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn from_behind() {
     compare(40, 300, 1e-4, |both, _, frame| {
         if frame == 3 {
-            both.both(FORCE_THIRD, [0; 2], |ours, settings, around| ours.show_third_person(settings, around, false));
+            both.show_third_person();
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn from_behind_with_all_that_one_does() {
+    compare(60, 300, 1e-4, |both, walk, frame| {
+        if frame == 3 {
+            both.show_third_person();
+        }
+        walk.act(&mut both.now);
+    });
+}
+
+/// Shakes the camera now and then.
+fn shake(both: &mut Both<'_>, walk: &mut Walk) {
+    if walk.chance(3) {
+        both.shake(Blow {
+            strength: walk.random.between(-0.2, 3.0),
+            distance: walk.random.between(0.0, 6000.0),
+            seconds: if walk.chance(50) { 0.0 } else { walk.random.between(0.1, 2.0) },
+            reach: if walk.chance(50) { 1.0 } else { walk.random.between(0.5, 2.0) },
+        });
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn from_behind_between_walls() {
+    compare(60, 300, 1e-4, |both, walk, frame| {
+        if frame == 3 {
+            both.show_third_person();
+        }
+        if frame % 40 == 0 {
+            walk.build(&mut both.now);
+        }
+        if frame > 150 {
+            walk.act(&mut both.now);
+            shake(both, walk);
+        }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn from_behind_by_bones() {
+    compare(100, 300, 2e-4, |both, walk, frame| {
+        if frame == 3 {
+            both.show_third_person();
+        }
+        if frame % 40 == 0 {
+            walk.build(&mut both.now);
+        }
+        walk.animate(&mut both.now);
+        if frame > 100 {
+            walk.act(&mut both.now);
+            shake(both, walk);
         }
     });
 }

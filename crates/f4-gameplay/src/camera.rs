@@ -252,6 +252,9 @@ pub struct Frame<'a> {
     pub player_time: f32,
     /// A clock in milliseconds that runs with the time of the game.
     pub clock: u64,
+    /// Whether the player does not look where an animation turns their own eyes. That is so while the animation lets go
+    /// of them.
+    pub holds_pitch: bool,
     /// How mouse or stick are moved: to the right, and up.
     pub look: Vec2,
     /// For the free camera.
@@ -380,10 +383,13 @@ impl Moment<'_> {
         }
     }
 
-    /// Lets the one followed look where their own eyes look, or back to straight ahead if the game asks for it.
-    fn update_looking(&mut self, arms: Option<&Arms>) {
-        if let (View::FirstPerson, Some(arms)) = (self.view, arms) {
-            self.followed.look_to(FirstPerson::pitch_of(arms));
+    /// Lets the one followed look where an animation has turned their own eyes, or back to straight ahead if the game
+    /// asks for it.
+    fn update_looking(&mut self, leading_arms: Option<&Arms>) {
+        if let Some(arms) = leading_arms {
+            if !self.frame.holds_pitch {
+                self.followed.look_to(FirstPerson::pitch_of(arms));
+            }
         } else if let Some(level) = self.level {
             level.time += self.frame.seconds * self.frame.player_time;
             let whole = self.settings.changes.level_time;
@@ -458,6 +464,11 @@ impl Camera {
         self.view
     }
 
+    /// The views that it comes back to, the next one last. After them comes the first person.
+    pub fn returns(&self) -> &[View] {
+        &self.returns
+    }
+
     /// Where it was after the last frame, and how it was turned.
     pub fn eye(&self) -> Eye {
         self.eye
@@ -471,6 +482,11 @@ impl Camera {
     /// Whether it follows what the player rides, and not the player.
     pub fn follows_mount(&self) -> bool {
         self.follows_mount
+    }
+
+    /// Whether the view around the player may begin.
+    pub fn allows_vanity(&self) -> bool {
+        self.allows_vanity
     }
 
     /// The view out of the player's own eyes.
@@ -519,6 +535,16 @@ impl Camera {
     /// How much it shakes.
     pub fn shaking(&self) -> Shake {
         self.shake
+    }
+
+    /// Lets animations alone move the camera in the first person, or stops that.
+    pub fn lead_first_person(&mut self, is_led: bool) {
+        self.views.first_person.is_led = is_led;
+    }
+
+    /// Lets the arms take over all of the pitch in the first person, or stops that.
+    pub fn lead_arms(&mut self, is_led: bool) {
+        self.views.first_person.leads_pitch = is_led;
     }
 
     /// Makes the one followed look straight ahead, slowly, from how far they look down now. Nothing stops that.

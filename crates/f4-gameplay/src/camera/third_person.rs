@@ -359,7 +359,7 @@ impl ThirdPerson {
     pub(super) fn look_around(&mut self, moment: &Moment<'_>) {
         let settings = &moment.settings.third_person;
         let input = moment.frame.look;
-        if moment.frame.is_vanity_allowed {
+        if moment.frame.is_toggle_held {
             let step = settings.stick_zoom_speed * input.y;
             self.zoom_goal -= if settings.inverts_y { -step } else { step };
             self.zoom_goal = limited(self.zoom_goal, settings.least_zoom, 1.0);

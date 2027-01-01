@@ -1,6 +1,11 @@
 //! Going from one view to another.
 //!
 //! Most views are put on top of the one before, and the camera comes back to that when they end.
+//!
+//! Some changes are also about whom the camera follows, as [`Camera::follows_mount`] says afterwards: it follows what
+//! the player rides from [`Camera::show_third_person`], [`Camera::start_vanity`] and [`Camera::mount`] on, and the
+//! player from [`Camera::show_first_person`], [`Camera::stop_vanity`] and [`Camera::dismount`] on. These functions need
+//! the new one as [`Surroundings::followed`].
 
 use glam::{Quat, Vec2, Vec3};
 
@@ -16,12 +21,14 @@ use super::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Seat {
     /// A chair, a bed and the like.
-    Chair {
-        /// Whether it is only used in the first person.
-        is_first_person: bool,
-        /// Whether it is only used in the third person.
-        is_third_person: bool,
+    Chair,
+    /// The same, but it is only used in the first person.
+    FirstPerson {
+        /// Whether the player already sits in it.
+        is_used: bool,
     },
+    /// The same, but it is only used in the third person.
+    ThirdPerson,
     /// A workbench.
     Workbench,
 }
@@ -49,8 +56,8 @@ impl Camera {
             View::Sights => true,
             View::Vanity => {
                 views.vanity.yaw = moment.followed.heading;
-                moment.effects.push(Effect::Vanity(true));
-                false
+                moment.effects.extend([Effect::ShowArms(false), Effect::Vanity(true)]);
+                return;
             }
             View::Bleedout => {
                 views.bleedout.begin(moment.random);
@@ -265,13 +272,29 @@ impl Camera {
         }
     }
 
+    /// Where the camera is for a view that begins there: without the shaking, and in the first person without coming
+    /// after the player softly.
+    fn eye_to_leave(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>) -> Eye {
+        let view = self.view;
+        let (views, mut moment) = self.parts(settings, around);
+        let Eye { position, turn } = views.eye(&mut moment, view);
+        let stands = !moment.frame.doing.is_seated && !moment.followed.is_in_furniture;
+        let position = if view == View::FirstPerson && stands {
+            position + moment.frame.player_position
+        } else {
+            moment.last_eye.position
+        };
+        Eye { position, turn }
+    }
+
     /// Flies away from where the camera is, or comes back.
     pub fn toggle_free(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>) {
         if self.view == View::Free {
             return self.come_back(settings, around);
         }
-        self.views.free.take_over(self.eye);
+        let eye = self.eye_to_leave(settings, around);
         self.push(settings, around, View::Free);
+        self.views.free.take_over(eye);
     }
 
     /// Opens the menu with the four directions.
@@ -280,10 +303,10 @@ impl Camera {
             return;
         }
         self.allows_vanity = false;
-        if self.view == View::ThirdPerson {
-            self.views.third_person.keeps_free = true;
+        if let Some(body) = self.views.body_mut(self.view) {
+            body.keeps_free = true;
         }
-        let start = self.eye.turn;
+        let start = self.eye_to_leave(settings, around).turn;
         self.push(settings, around, View::Menu);
         self.views.menu.start = start;
     }
@@ -321,16 +344,16 @@ impl Camera {
                 self.views.seated.stays_for_next = true;
                 self.allows_vanity = false;
             }
-            Seat::Chair { is_first_person, is_third_person } => {
-                if is_first_person {
-                    if !around.followed.is_getting_into_furniture {
-                        self.push(settings, around, View::FirstPerson);
-                    }
-                } else {
-                    around.effects.push(Effect::ShowArms(false));
-                    self.views.seated.stays_for_next = is_third_person;
-                    self.push(settings, around, View::Seated);
+            Seat::FirstPerson { is_used } => {
+                if !is_used {
+                    self.push(settings, around, View::FirstPerson);
                 }
+                self.views.seated.sit_on(&settings.seated, false);
+            }
+            Seat::Chair | Seat::ThirdPerson => {
+                around.effects.push(Effect::ShowArms(false));
+                self.views.seated.stays_for_next = seat == Seat::ThirdPerson;
+                self.push(settings, around, View::Seated);
                 self.views.seated.sit_on(&settings.seated, false);
             }
         }
