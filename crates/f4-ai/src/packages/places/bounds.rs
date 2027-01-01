@@ -14,13 +14,16 @@ pub(super) struct Bounds {
 impl Bounds {
     /// Half of the thickness that lines have.
     const LINE: f32 = 8.0;
+    /// Half of the thickness that planes have.
+    const PLANE: f32 = 1.0;
 
     pub(super) fn new(shape: &Shape) -> Self {
         let size = shape.size.abs();
+        // Only a plane can have a side below 0, and then nothing is in it.
         let half = match shape.kind {
             ShapeKind::Box | ShapeKind::Ellipsoid => size,
             ShapeKind::Sphere => Vec3::splat(size.x),
-            ShapeKind::Plane => size.with_y(0.0),
+            ShapeKind::Plane => shape.size.with_y(Self::PLANE),
             ShapeKind::Line => Vec3::new(size.x, Self::LINE, Self::LINE),
         };
         Self { half, is_ball: matches!(shape.kind, ShapeKind::Sphere | ShapeKind::Ellipsoid) }

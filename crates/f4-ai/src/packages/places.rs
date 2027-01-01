@@ -275,11 +275,14 @@ impl<W: Surroundings> Finder<'_, W> {
     }
 
     /// Whether a reference is near another one.
+    ///
+    /// What the first one is decides how near is near enough, and not what it has to come to, as in the original. So for
+    /// people it makes no difference whether they come to a marker, to furniture or to anything else.
     pub(super) fn is_near(&self, reference: ReferenceKey, middle: ReferenceKey, radius: f32) -> bool {
         let (Some(other), Some(middle)) = (self.world.presence(reference), self.world.presence(middle)) else {
             return false;
         };
-        let least = match middle.kind {
+        let least = match other.kind {
             Kind::Marker | Kind::HeadingMarker => self.nearness.marker,
             Kind::Furniture => self.nearness.furniture,
             Kind::IdleMarker | Kind::Actor | Kind::Object => self.nearness.least,

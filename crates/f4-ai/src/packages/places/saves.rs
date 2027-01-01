@@ -135,10 +135,10 @@ pub fn load_place(old: &PackagePlace, reader: &mut Reader<'_>) -> Result<Package
 
 /// What saves call the four kinds of an [`Area`].
 mod names {
-    pub(super) const AROUND: &str = "BGSAIWorldLocationRefRadius";
-    pub(super) const FIXED: &str = "BGSAIWorldLocationPointRadius";
-    pub(super) const CELL: &str = "BGSAIWorldLocationInteriorCell";
-    pub(super) const TRIGGER: &str = "BGSAIWorldLocationPrimitive";
+    pub(super) const AROUND: &str = "LocRef";
+    pub(super) const FIXED: &str = "LocPt";
+    pub(super) const CELL: &str = "LocCell";
+    pub(super) const TRIGGER: &str = "Prim";
 }
 
 impl Area {

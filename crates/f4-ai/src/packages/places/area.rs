@@ -307,14 +307,13 @@ impl Area {
         }
     }
 
-    /// What the original calls "prefer soft pathing" and gives to the search for a way. It is so for cells, markers, and
-    /// what would have been too small.
+    /// What the original calls "prefer soft pathing" and gives to the search for a way. It is so for cells, triggers and
+    /// markers, and for what would have been too small.
     pub fn prefers_soft_path(&self) -> bool {
         match self {
             Self::Around(around) => around.prefers_soft_path,
             Self::Fixed(fixed) => fixed.prefers_soft_path,
-            Self::Cell { .. } => true,
-            Self::Trigger(_) => false,
+            Self::Cell { .. } | Self::Trigger(_) => true,
         }
     }
 
