@@ -255,3 +255,10 @@ comparison with the game goes on catching mistakes.
 - **Bethesda.net is dropped.** What the rest of the game asks of it (which add-ons are there, whether one is signed in) needs an answer where it is asked.
 - **This repository stays public.**
 - **Crates may come before their first slice**, unlike in M0: agents that work at once would otherwise all change `Cargo.toml` and `Cargo.lock`.
+
+## Tests of records and new crates (1 January 2027)
+
+- **The tests of records are a file per type** (`crates/f4-oracle/tests/record_values/`), so that two agents that work on two types do not need the same one. Three tables had a row for each type with something special: how long a field is in a version, the
+  first version that the port reads all of, and the shortest record that the original reads. Each module has its own rows now, in `SPECIAL`, and `main.rs` asks all of them. A new module needs a `mod` line and a line in the list; without the second the compiler warns.
+- **A test that wants the size of a field asks `crate::size_in_version`**, not the table of its own module: the field may belong to another type.
+- **Seven crates without code** wait for their first slice: f4-script, f4-animation, f4-physics, f4-navigation, f4-ui, f4-audio and f4-save. None is in `[workspace.dependencies]`, as Cargo reports entries that nothing uses. Whoever first depends on one adds its line.
