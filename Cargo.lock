@@ -535,11 +535,12 @@ dependencies = [
 name = "f4-ai"
 version = "0.0.0"
 dependencies = [
- "bitflags 2.13.3",
+ "f4-core",
  "f4-formats",
  "f4-forms",
  "f4-save",
  "f4-world",
+ "glam",
 ]
 
 [[package]]

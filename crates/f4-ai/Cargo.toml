@@ -13,3 +13,11 @@ f4-world.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+f4-core.workspace = true
+f4-formats.workspace = true
+f4-forms.workspace = true
+f4-save.workspace = true
+f4-world.workspace = true
+glam.workspace = true
