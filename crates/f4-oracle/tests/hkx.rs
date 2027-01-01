@@ -20,7 +20,8 @@ use f4_oracle::{
 /// Meshes of a later version, which the game cannot read either.
 const TOO_NEW: [&str; 2] = [r"Meshes\Actors\Mirelurk\LS_Mirelurk.nif", r"Meshes\Interface\Objects\Screen.nif"];
 
-/// Classes of the tool that made the cloth. Some files for hair still have its objects, which the game cannot read either.
+/// Classes of the tool that made the cloth. Some files for hair and clothes still have its
+/// objects, which the game cannot read either.
 const OF_TOOLS: &str = "hcl";
 
 /// What was found in files.
