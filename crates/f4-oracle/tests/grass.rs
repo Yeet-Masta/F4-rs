@@ -613,7 +613,7 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
-    fn grass_is_seen_from_as_far_away(seed: u32) {
+    fn grass_is_seen_from_as_far_away(seed: u32, loaded_cells in 0_u32..8) {
         /// `BGSGrassManager::UpdateGrassRadius` and `SetEnabled`, and what they set.
         const UPDATE: usize = 0x140191d60;
         const ENABLE: usize = 0x140191d20;
@@ -621,8 +621,13 @@ proptest! {
         const IS_ENABLED: usize = 0x80;
         /// Where grass begins to fade for shaders, and how far that goes.
         const FADE: usize = 0x146722d88;
+        /// Where the game has `uGridsToLoad`.
+        const LOADED_CELLS: usize = 0x1436d9b50;
         let game = game();
-        let visibility: Visibility = game.settings(seed);
+        // More cells than usual are never the limit.
+        let visibility = Visibility { loaded_cells, ..game.settings(seed) };
+        // SAFETY: the value of the setting.
+        unsafe { *game.global::<u32>(LOADED_CELLS) = loaded_cells };
         let mut manager = Memory::new();
         // SAFETY: the signatures of the functions, which only write to the manager and to shaders' numbers.
         let [start, range] = unsafe {
