@@ -523,17 +523,46 @@ Each ends with something that runs. Sizes are functions with hand-written logic,
 | **M8** | `f4-ui`, `f4-audio`, in the steps below | Main menu, HUD, Pip-Boy and sound; videos if a decoder is found | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
 | **M9** | `f4-gameplay`, `f4-save` | Start a new game, finish the first quests, load a save made by the original | `script` 5,079, `magic` 931, `savegame` 507 |
 | **M10** | Everything still `todo`, performance | No `todo` left in the ledger; long play sessions without a crash; frame time better than the original in the same places, with the numbers written down | |
-| **M11** | Mod support beyond the game's own, see below | Mods that need F4SE's script functions work, and the first well-known F4SE plugins have a replacement | |
+| **M11** | F4SE and its plugins, in the steps below | Mods that need F4SE work, and each well-known plugin works, has a replacement, or is listed with the reason | |
 
 M2 can be split between people or agents by format, and M5 does not need M4. Do not port Havok (M6.2 on) before the owner has confirmed the default; M6.0 and M6.1 port nothing and give the facts for that choice.
 
-### M11: F4SE and its kind
+### M11: F4SE and its plugins
 
-The owner wants it once the port is done (1 January 2027). Until then it only has to stay possible.
+The owner wants mods that need F4SE to work once the port is done, also those with plugins (1 January 2027). A plugin is a Windows DLL made for the original program: it calls functions at fixed addresses, reads objects where
+the original keeps their fields, and writes jumps into the original's code. So it needs something that looks like the original program. Three things that exist make that possible:
 
-- **Script functions that F4SE adds** can be written in Rust like the game's own, with the same names and arguments. So can what it adds to menus, and the file that it keeps beside each save. Mods that need no more than that should then work as they are.
-- **Plugins of F4SE are Windows DLLs that change the original program at fixed addresses.** They cannot work here, as that program is gone. Those that many mods need get a replacement in Rust, one by one. New ones need an interface of our own.
-- **What this asks of the code now:** the table of native script functions, the events that scripts can receive and the functions that menus can call take entries from outside the crate that defines them. Nothing else is built for it before M11.
+- `f4_oracle::game` already loads Windows code into a process on Linux and calls it.
+- The types in the PDB give the place of every field of every class.
+- The ledger says which Rust function took over from which address. **With that, it is the table that plugins need**, one more reason to keep it right.
+
+None of this has been tried with a plugin yet. The plan, in this order:
+
+| Step | Build | Go on when |
+|---|---|---|
+| **M11.0** | A survey, without running anything: a tool that reads plugins and lists which functions, data and hooks of the original they use, by way of the Address Library too. Run it over the plugins that mods need most | The list shows how many functions carry how many plugins, and what cannot work |
+| **M11.1** | F4SE itself in Rust: its script functions, what it adds to menus, the file beside each save, and its interfaces for plugins (messages, tasks, script functions, saves) | Mods that need F4SE, but no plugin of their own, work |
+| **M11.2** | The host for plugins, in a crate of its own, as below | A plugin that only adds script functions works unchanged |
+| **M11.3** | Functions, objects and hooks in the order of the survey | Each well-known plugin works, has a replacement, or is listed with the reason |
+| **M11.4** | An interface for new plugins in Rust, which names things and not addresses | |
+
+**How the host works**
+
+- **The original as data.** The owner's `Fallout4.exe` is mapped to its usual address, but its code cannot run. Plugins find the strings, constants and type tables that they look for, and the program still never runs the original.
+- **Calls.** A call into the original's code faults, and the host looks the address up: a small adapter calls the Rust function. If there is none, the message names the plugin and the function, and that plugin is turned off.
+- **Objects.** A plugin sees a copy of an object in the original's layout, at an address that belongs to the object's key for good. The copy is filled when it is first touched, and what the plugin changed is taken over when its call ends.
+  Only the classes and fields on the survey's list need this.
+- **Hooks.** What a plugin writes into the original's code is compared after it has loaded. A jump at the start of a function replaces that function. A changed call inside a function is a hook on that call, and a changed entry of a vtable one on that
+  method: where the survey finds such hooks, the Rust code gets a named point that the host can attach to.
+- **Windows functions** that plugins import come from the system on Windows. On Linux, stand-ins take their place, as in the oracle, or Wine's libraries if there are too many.
+
+**What will not work this way:** instructions changed in the middle of a function, which have to be looked at one by one; whatever reaches into Direct3D 11, as the program draws with `wgpu`; and plugins for other versions of the game than 1.10.163.
+Many plugins only repair or speed up the original engine. These are recognized and reported as not needed, and what they repair is a list of things to get right here.
+
+**What this asks of the code until then**, and no more than this:
+
+- `ported` rows name the function that really took over, and not just its module.
+- The table of native script functions, the events that scripts can receive and the functions that menus can call take entries from outside the crate that defines them.
 
 ### M6 in steps
 
