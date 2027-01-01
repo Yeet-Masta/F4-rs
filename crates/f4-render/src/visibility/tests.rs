@@ -7,7 +7,7 @@ use f4_formats::visibility::{
 };
 use glam::{Mat3, Vec3};
 
-use super::{VisibilitySettings, Visible};
+use super::{VisibilitySettings, Visible, eye::Eye, mask::Rectangle};
 use crate::View;
 
 const SIZE: Vec3 = Vec3::new(200.0, 100.0, 100.0);
@@ -175,11 +175,25 @@ fn a_leeway_shows_what_one_would_see_from_beside_the_camera() {
 fn objects_are_shown_from_some_distances_only() {
     let mut map = rooms(hole(), &[(AHEAD, false)]);
     // The camera is 160 before it.
-    for (near, far, is_shown) in [(0.0, 150.0, false), (0.0, 170.0, true), (150.0, 170.0, true), (170.0, 200.0, false)]
+    for (near, far, is_shown) in [(0.0, 159.0, false), (0.0, 161.0, true), (159.0, 161.0, true), (161.0, 200.0, false)]
     {
         map.objects[0].distances =
             Some(ShownDistances { bounds: AHEAD, near_squared: near * near, far_squared: far * far });
         let seen = Visible::new(&map, &view(CAMERA), &VisibilitySettings::default(), |_| true).unwrap();
         assert_eq!(seen.objects, [is_shown], "{near} to {far}");
     }
+}
+
+#[test]
+fn tiles_count_from_the_camera_on() {
+    let eye = Eye::new(&view(CAMERA), &Rectangle::WHOLE);
+    // Relative to the camera, whose view begins at 1.
+    let before_the_view = bounds([0.2, -0.1, -0.1], [0.8, 0.1, 0.1]);
+    assert!(eye.sees_tile(&before_the_view) && !eye.sees(&before_the_view, 0.0));
+    let in_view = bounds([5.0, -0.1, -0.1], [6.0, 0.1, 0.1]);
+    assert!(eye.sees_tile(&in_view) && eye.sees(&in_view, 0.0));
+    let behind = bounds([-6.0, -0.1, -0.1], [-5.0, 0.1, 0.1]);
+    assert!(!eye.sees_tile(&behind) && !eye.sees(&behind, 0.0));
+    let beside = bounds([5.0, 7.0, -0.1], [6.0, 8.0, 0.1]);
+    assert!(!eye.sees_tile(&beside) && !eye.sees(&beside, 0.0));
 }
