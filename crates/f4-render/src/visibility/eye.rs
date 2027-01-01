@@ -31,6 +31,13 @@ pub(super) struct Eye {
     is_mirrored: bool,
 }
 
+/// Whether any of a box is in front of a plane.
+fn is_before(plane: &Vec4, bounds: &Bounds) -> bool {
+    let normal = plane.truncate();
+    let foremost = Vec3::select(normal.cmpgt(Vec3::ZERO), bounds.high, bounds.low);
+    normal.dot(foremost) + plane.w >= 0.0
+}
+
 /// The box around the corners of a window of the picture at these depths.
 fn around(inverse: &Mat4, [xs, ys]: [[f32; 2]; 2], depths: &[f32]) -> Bounds {
     let mut around = Bounds { low: Vec3::INFINITY, high: Vec3::NEG_INFINITY };
@@ -102,19 +109,18 @@ impl Eye {
         Bounds { low: bounds.low - self.position - margin, high: bounds.high - self.position + margin }
     }
 
-    /// Whether a box reaches in front of each side of what it sees. A large box beside the view can do that too.
-    pub(super) fn may_see(&self, bounds: &Bounds) -> bool {
-        self.planes.iter().all(|plane| {
-            let normal = plane.truncate();
-            let foremost = Vec3::select(normal.cmpgt(Vec3::ZERO), bounds.high, bounds.low);
-            normal.dot(foremost) + plane.w >= 0.0
-        })
+    /// Whether a tile may be in view. The space between the camera and where the view begins counts too, as one looks
+    /// through the openings there.
+    pub(super) fn sees_tile(&self, bounds: &Bounds) -> bool {
+        let [near, others @ ..] = &self.planes;
+        is_before(&near.with_w(0.0), bounds) && others.iter().all(|plane| is_before(plane, bounds))
     }
 
-    /// The same, but without most of the large boxes beside the view. With leeway, the game does not look for them.
+    /// Whether something in a box may be in view. With leeway, the game does without the box around the view, which catches
+    /// large boxes beside it.
     pub(super) fn sees(&self, bounds: &Bounds, leeway: f32) -> bool {
         let is_reached = bounds.low.cmple(self.reach.high).all() && bounds.high.cmpge(self.reach.low).all();
-        (is_reached || leeway != 0.0) && self.may_see(bounds)
+        (is_reached || leeway != 0.0) && self.planes.iter().all(|plane| is_before(plane, bounds))
     }
 
     fn corners(&self, bounds: &Bounds) -> Corners {
@@ -171,42 +177,6 @@ impl Eye {
         (any != 0).then_some(seen)
     }
 
-    /// The part of a box between the sides of the view. It can be larger than that, but never smaller.
-    fn part_in_view(&self, bounds: &Bounds) -> Bounds {
-        /// The game's threshold for a corner that is out of view.
-        const OUTSIDE: f32 = -0.001;
-        /// The game divides with the processor's estimate here too, which is off by up to 1.5 / 4096.
-        const ERROR: f32 = 2.0 / 4096.0;
-
-        let [_, _, sides @ ..] = &self.planes;
-        let corners = Corners::places(bounds);
-        let distances = corners.map(|corner| {
-            let distances = sides.map(|plane| plane.dot(corner.extend(1.0)));
-            (distances, distances.iter().all(|&distance| distance >= OUTSIDE - self.margin_in_picture))
-        });
-        let mut part = Bounds { low: Vec3::INFINITY, high: Vec3::NEG_INFINITY };
-        let mut include = |place: Vec3| {
-            part = Bounds { low: part.low.min(place), high: part.high.max(place) };
-        };
-        for (number, &corner) in corners.iter().enumerate() {
-            let (here, is_inside) = distances[number];
-            if is_inside {
-                include(corner);
-                continue;
-            }
-            // Where the three edges from here come into the view.
-            for other in [1, 2, 4].map(|axis| number ^ axis) {
-                let there = distances[other].0;
-                let crossings = here.iter().zip(&there).filter(|&(&here, &there)| here <= 0.0 && there > 0.0);
-                let reach = crossings.map(|(here, there)| there / (there - here)).fold(1.0, f32::min);
-                if reach < 1.0 {
-                    include(corners[other].lerp(corner, (reach * (1.0 + ERROR)).min(1.0)));
-                }
-            }
-        }
-        if part.low.cmple(part.high).all() { part } else { *bounds }
-    }
-
     /// The depth of the farthest corner of a box. It can be more than that, but never less.
     pub(super) fn farthest(&self, bounds: &Bounds) -> f32 {
         // One sees at least as far as to where the view begins, also in a cell that ends before it.
@@ -220,11 +190,10 @@ impl Eye {
     /// The pixels around what is in view of a box, and the depth of its nearest corner. If that is not before the camera,
     /// it is 0.
     pub(super) fn nearest(&self, bounds: &Bounds) -> (Option<Rectangle>, f32) {
-        let part = self.part_in_view(bounds);
-        let corner = Vec3::select(self.forward().cmpgt(Vec3::ZERO), part.low, part.high);
+        let corner = Vec3::select(self.forward().cmpgt(Vec3::ZERO), bounds.low, bounds.high);
         let [_, _, z, w] = (self.matrix * corner.extend(1.0)).to_array();
         let margin = self.margin_in_picture;
-        (self.rectangle(&part), if z <= margin { 0.0 } else { (z - margin) / (w + margin) })
+        (self.rectangle(bounds), if z <= margin { 0.0 } else { (z - margin) / (w + margin) })
     }
 
     fn forward(&self) -> Vec3 {

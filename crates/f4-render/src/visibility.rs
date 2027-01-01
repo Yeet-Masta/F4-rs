@@ -178,7 +178,7 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
         // Just at the limit, the game could choose either, so both count then.
         let (mut may_split, mut may_stop) = (true, false);
         if let Some(tile) = tile.filter(|_| !is_here) {
-            if !self.eye.may_see(&self.eye.relative(&bounds, tile.margin + self.settings.leeway)) {
+            if !self.eye.sees_tile(&self.eye.relative(&bounds, tile.margin + self.settings.leeway)) {
                 return;
             }
             let distance = self.eye.position.distance(self.eye.position.clamp(bounds.low, bounds.high));
