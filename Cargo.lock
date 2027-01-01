@@ -629,6 +629,7 @@ dependencies = [
 name = "f4-platform"
 version = "0.0.0"
 dependencies = [
+ "encoding_rs",
  "f4-formats",
 ]
 
