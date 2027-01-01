@@ -132,7 +132,7 @@ extern "win64" fn time() -> i64 {
 /// Stands in for the function of a `NF_util::NativeFunctionBase` that gets the arguments and calls the game.
 extern "win64" fn act(
     function: usize,
-    _self: usize,
+    receiver: *const Variable,
     _machine: usize,
     stack: u32,
     result: *mut Variable,
@@ -148,6 +148,11 @@ extern "win64" fn act(
     let page = call!(PAGE, of, frame => u32);
     let [who, number] = [0, 1].map(|index| get::<Variable>(call!(ARGUMENT, of, frame, index, page => usize), 0));
     let deed = &DEEDS[get::<usize>(function, NUMBER)];
+    // SAFETY: the game passes the object that the function is called on.
+    if deed.is_method && get::<u64>(unsafe { (*receiver).value }, 0x20) == Handle::NONE {
+        // As in the original, where the thing of the game is looked up here.
+        return false;
+    }
     let given = THEIRS.with_borrow_mut(|diary| {
         diary.act(deed.name, stack, &text(&raw const who.value), number.value as i32)
     });
@@ -316,8 +321,15 @@ impl<'a> Original<'a> {
         unsafe { *(logger as *mut usize) = functions(&[(1, log as _)]).expose_provenance() };
         let pages = keeper + 0xc8;
         call!(0x1_4271_d270, pages, MEMORY[0], MEMORY[1], MEMORY[2], MEMORY[3] => usize);
-        let handles =
-            fake(&[(1, is_type as _), (3, yes as _), (4, yes as _), (6, no_handle as _), (15, name_handle as _)]);
+        let handles = fake(&[
+            (1, is_type as _),
+            (3, yes as _),
+            (4, yes as _),
+            (6, no_handle as _),
+            // The game's own `GameScript::HandlePolicy::ShouldAttemptToCleanHandle`.
+            (5, 0x1_412e_2310_usize as _),
+            (15, name_handle as _),
+        ]);
         let others = fake(&[]);
         let machine = memory(0xc080);
         call!(0x1_4273_0b50, machine, logger, pages, handles, fake(&[]), others, others, 0, others => usize);
@@ -394,6 +406,31 @@ impl<'a> Original<'a> {
         let interface = self.machine + OBJECTS;
         let functions: usize = get(interface, 0);
         call!(get::<usize>(functions, 0x18), interface, &raw const object.0, handle, 0 => usize);
+    }
+
+    /// Takes an object off its thing.
+    pub fn unbind(&self, object: Object) {
+        let interface = self.machine + OBJECTS;
+        let functions: usize = get(interface, 0);
+        call!(get::<usize>(functions, 0x40), interface, &raw const object.0 => usize);
+    }
+
+    /// Forgets that the test has an object. It can be gone after the next update.
+    pub fn let_go(&self, object: Object) {
+        const COUNT: usize = 0x28;
+        // SAFETY: the object has counted the test since it was made, and is on a thing or in a variable too.
+        unsafe { *((object.0 + COUNT) as *mut u32) -= 1 };
+    }
+
+    /// Whether a thing has a script of a class.
+    pub fn has_script(&self, handle: u64, class: &str) -> bool {
+        let (class, mut found) = (CString::new(class).unwrap(), 0_usize);
+        let has_script =
+            call!(0x1_4273_4060, self.machine, handle, class.as_ptr(), true, &raw mut found, false => bool);
+        if has_script {
+            self.let_go(Object(found));
+        }
+        has_script
     }
 
     /// Runs a function of an object, or a global one of a class.

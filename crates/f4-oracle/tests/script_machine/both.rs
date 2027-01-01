@@ -126,6 +126,26 @@ impl<'a> Both<'a> {
         [&OURS, &THEIRS].into_iter().for_each(|diary| diary.with_borrow_mut(|diary| diary.tick = milliseconds));
     }
 
+    /// Takes an object off its thing.
+    pub fn unbind(&mut self, object: Twin) {
+        self.original.unbind(object.theirs);
+        self.machine.unbind(object.ours);
+    }
+
+    /// Forgets an object, so that both machines may free it.
+    pub fn let_go(&self, object: Twin) {
+        self.original.let_go(object.theirs);
+    }
+
+    /// Whether a form has a script of a class.
+    pub fn has_script(&self, form: u32, class: &str) -> bool {
+        let handle = Handle::Form(f4_forms::FormId(form));
+        let objects = self.machine.objects_on(handle);
+        let ours = objects.iter().any(|&object| self.machine.class_of(object) == Some(Name::new(class)));
+        assert_eq!(ours, self.original.has_script(handle.bits(), class), "{class} on {form:x}");
+        ours
+    }
+
     /// Ends the wait of a stack.
     pub fn end_wait(&mut self, stack: u32, result: Argument) {
         for diary in [&OURS, &THEIRS] {

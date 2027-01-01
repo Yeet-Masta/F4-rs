@@ -202,6 +202,16 @@ impl Machine {
         }
     }
 
+    /// Takes all objects off a thing that is gone.
+    pub fn unbind_all(&mut self, handle: Handle) {
+        for object in self.attached.remove(&handle).unwrap_or_default() {
+            if let Some(object) = self.heap.objects.get_mut(object) {
+                object.handle = None;
+                object.is_dropped = true;
+            }
+        }
+    }
+
     /// Removes an object from those on a thing. The last one takes its place, as in the original.
     fn detach(&mut self, object: ObjectId, handle: Handle) {
         let Entry::Occupied(mut objects) = self.attached.entry(handle) else { return };

@@ -28,6 +28,9 @@ fn worker() -> Class {
         ("int Visit(string who, int number)", "int r", VISIT),
         ("int Hello(string who, int number)", "int n, int r", HELLO),
         ("int Own(string who, int number)", "int r, int n", OWN),
+        ("int Poke(string who, int number)", "int r", "CallMethod Touch other r who number\nReturn r"),
+        ("int Ring(string who, int number)", "int r", "CallMethod Touch friend r who number\nReturn r"),
+        ("int Forget(string who, int number)", "", "Assign friend None\nReturn number"),
         ("int Deep(string who, int number)", "int r, int n, bool b", DEEP),
         ("int Endless(string who, int number)", "int n", "CallStatic Game Spend n who number\nJump -1"),
         ("int Late(string who, int number)", "int n", "CallStatic Game SpendLate n who number\nJump -1"),
@@ -35,8 +38,9 @@ fn worker() -> Class {
     Class {
         name: "Worker",
         parent: "Pawn",
-        variables: vec![("other", "Worker", ""), ("visits", "int", "0")],
+        variables: vec![("other", "Worker", ""), ("friend", "Pawn", ""), ("visits", "int", "0")],
         properties: vec![
+            Property { name: "Friend", kind: "Pawn", access: Access::Variable("friend", true, true) },
             Property { name: "Other", kind: "Worker", access: Access::Variable("other", true, true) },
             Property { name: "Visits", kind: "int", access: Access::Variable("visits", true, true) },
         ],
@@ -323,6 +327,101 @@ fn too_many_stacks() {
             assert!(told[0].1.1.contains(&format!("Count of {problem} stacks")), "{told:?}");
         }
     }
+}
+
+/// Those that wait for others get no less than they need while there are too many of them. Then those that came when the
+/// line was full are served in their order.
+#[test]
+#[ignore = "needs the game's executable"]
+fn crowds_hurry() {
+    let mut game = game();
+    for count in [90, 180, 400] {
+        for budget in [3.0, 41.0] {
+            let (mut both, workers) = workers(&mut game, 2);
+            both.start(1000, "Worker", Some(workers[1]), "Count", &arguments(0, 300));
+            for number in 0..count {
+                both.start(number, "Worker", Some(workers[0]), "Poke", &arguments(1, number as i32));
+            }
+            let mut ended = Vec::new();
+            for frame in 1..3000 {
+                ended.extend(both.frame(PLENTY / 1e6, budget).ended);
+                both.watch(frame);
+                if ended.len() as u32 > count {
+                    break;
+                }
+            }
+            assert_eq!(ended.len() as u32, count + 1);
+        }
+    }
+}
+
+/// Things that the game made lose scripts of its own classes as soon as no variable has them.
+#[test]
+#[ignore = "needs the game's executable"]
+fn unneeded_objects_go_away() {
+    const MADE: u32 = 0xff00_0801;
+    let mut game = game();
+    let (mut both, workers) = workers(&mut game, 1);
+    let worker = workers[0];
+    let forms = [(MADE, "Pawn", false), (MADE + 2, "Worker", true), (0x0100_0801, "Pawn", true)];
+    for (form, class, _) in forms {
+        let object = both.object(class, Some(form));
+        both.let_go(object);
+        assert!(both.has_script(form, class));
+    }
+    both.frame(PLENTY, PLENTY);
+    for (form, class, stays) in forms {
+        assert_eq!(both.has_script(form, class), stays, "{class} on {form:x}");
+    }
+
+    // A variable keeps it.
+    let friend = both.object("Pawn", Some(MADE));
+    both.give(worker, "Friend", friend);
+    both.let_go(friend);
+    both.frame(PLENTY, PLENTY);
+    assert!(both.has_script(MADE, "Pawn"));
+    both.start(0, "Worker", Some(worker), "Forget", &arguments(0, 0));
+    finish(&mut both, 1, PLENTY, PLENTY);
+    both.frame(PLENTY, PLENTY);
+    assert!(!both.has_script(MADE, "Pawn"));
+
+    // So does a stack that waits in one of its functions.
+    let friend = both.object("Pawn", Some(MADE));
+    both.start(0, "Pawn", Some(friend), "Stay", &arguments(0, 1));
+    both.let_go(friend);
+    both.frame(PLENTY, PLENTY);
+    both.frame(PLENTY, PLENTY);
+    assert!(both.has_script(MADE, "Pawn"));
+    both.end_wait(waiting()[0], Argument::Integer(1));
+    both.frame(PLENTY, PLENTY);
+    assert!(!both.has_script(MADE, "Pawn"));
+}
+
+/// An object that is taken off its thing goes on as long as a variable has it.
+#[test]
+#[ignore = "needs the game's executable"]
+fn dropped_objects_stay_while_they_are_used() {
+    const FRIEND: u32 = 0x0100_0801;
+    let mut game = game();
+    let (mut both, workers) = workers(&mut game, 1);
+    let friend = both.object("Pawn", Some(FRIEND));
+    both.give(workers[0], "Friend", friend);
+    both.unbind(friend);
+    both.let_go(friend);
+    assert!(!both.has_script(FRIEND, "Pawn"));
+    // Its thing is gone, so functions of the game cannot be called on it.
+    both.start(0, "Worker", Some(workers[0]), "Ring", &arguments(0, 1));
+    let mut log = Vec::new();
+    for _ in 0..4 {
+        log.extend(both.frame(PLENTY, PLENTY).log);
+    }
+    assert!(log[0].contains("no native object bound"), "{log:?}");
+    assert!(both.machine.class_of(friend.ours).is_some());
+
+    both.start(1, "Worker", Some(workers[0]), "Forget", &arguments(0, 1));
+    finish(&mut both, 1, PLENTY, PLENTY);
+    both.frame(PLENTY, PLENTY);
+    assert!(both.machine.class_of(friend.ours).is_none());
 }
 
 /// As [`stacks_can_block_each_other`], but now somebody looks after the machine.

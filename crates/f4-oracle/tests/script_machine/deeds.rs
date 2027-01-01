@@ -54,6 +54,7 @@ impl Diary {
         match name {
             "Wait" | "WaitNow" | "Stay" => self.waiting.push(stack),
             "Spend" | "SpendLate" => self.now += number.unsigned_abs() as u64,
+            "Touch" => self.now += 1,
             "Refuse" => return None,
             _ => {}
         }
