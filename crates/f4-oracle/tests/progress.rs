@@ -165,7 +165,7 @@ extern "win64" fn apply_perk(_queue: usize, actor: usize, perk: usize, old: u8, 
     const APPLY: usize = 0x1_4057_1090;
     // SAFETY: the signature of `BGSPerk::ApplyPerk`.
     unsafe {
-        std::mem::transmute::<usize, unsafe extern "win64" fn(usize, usize, u8, u8)>(APPLY)(perk, actor, old, new)
+        std::mem::transmute::<usize, unsafe extern "win64" fn(usize, usize, u8, u8)>(APPLY)(perk, actor, old, new);
     };
 }
 
@@ -252,8 +252,8 @@ extern "win64" fn recipe_value(_recipe: usize, _instance: usize) -> u32 {
     shared().recipe_value
 }
 
-extern "win64" fn abbreviation(value: usize) -> *const u8 {
-    shared().abbreviations.get(&id_of(value)).map_or(b"\0".as_ptr(), |name| name.as_ptr())
+extern "win64" fn abbreviation(value: usize) -> *const c_char {
+    shared().abbreviations.get(&id_of(value)).map_or(c"".as_ptr(), |name| name.as_ptr().cast())
 }
 
 /// Turns a number of a plugin into that of the running game.
