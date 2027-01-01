@@ -165,15 +165,6 @@ impl<'a> List<'a> {
     }
 }
 
-impl<'a> IntoIterator for List<'a> {
-    type Item = Value<'a>;
-    type IntoIter = Box<dyn Iterator<Item = Value<'a>> + 'a>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        Box::new(self.iter())
-    }
-}
-
 impl fmt::Debug for List<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
         formatter.debug_list().entries(self.iter()).finish()

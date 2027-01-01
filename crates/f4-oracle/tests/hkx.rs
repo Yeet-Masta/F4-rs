@@ -114,7 +114,7 @@ fn every_part_of_a_mesh_can_be_read() {
         havok_data(&mesh).try_for_each(|data| read(data, is_own.then_some(&found)))
     });
     let Found { files, objects, classes, unknown } = found.into_inner().unwrap();
-    assert_eq!((files, objects, classes.len(), unknown.len()), (0, 0, 0, 0));
+    assert_eq!((files, objects, classes.len(), unknown.len()), (278_098, 1_930_959, 51, 0));
 }
 
 /// A `hkClass`, the game's own description of a class.
