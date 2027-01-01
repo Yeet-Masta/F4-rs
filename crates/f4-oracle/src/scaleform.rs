@@ -27,6 +27,7 @@ use crate::{
     data,
     game::{Game, text},
     imports,
+    player::Message,
 };
 
 /// Archives in which movies and the files that they load are looked for.
@@ -53,7 +54,7 @@ pub struct Scaleform<'a> {
 struct Stage {
     files: Option<Arc<Files>>,
     requests: Vec<Request>,
-    messages: Vec<String>,
+    messages: Vec<Message>,
 }
 
 fn stage() -> MutexGuard<'static, Stage> {
@@ -218,7 +219,7 @@ struct Log {
 #[repr(C)]
 struct LogTable {
     destroy: extern "win64" fn(),
-    write: unsafe extern "win64" fn(*const Log, u32, *const c_char, imports::Arguments),
+    write: unsafe extern "win64" fn(*const Log, *const u32, *const c_char, imports::Arguments),
 }
 
 /// Makes Scaleform write its messages into the [`Stage`]. The game throws them away.
@@ -237,13 +238,22 @@ fn listen(game: &Game) {
 /// Only for the game, which gives a format and what it needs.
 unsafe extern "win64" fn write_message(
     _: *const Log,
-    _kind: u32,
+    kind: *const u32,
     format: *const c_char,
     arguments: imports::Arguments,
 ) {
+    /// What `trace` writes.
+    const TRACE: u32 = 0x1000;
+    /// An error that no script caught.
+    const ERROR: u32 = 0x34000;
+
     // SAFETY: the caller vouches for them.
-    let message = unsafe { imports::formatted(format, arguments) };
-    stage().messages.push(message.trim_end().to_owned());
+    let (kind, text) = unsafe { (*kind, imports::formatted(format, arguments).trim_end().to_owned()) };
+    stage().messages.push(match kind {
+        TRACE => Message::Trace(text),
+        ERROR => Message::Error(text),
+        _ => Message::Player(text),
+    });
 }
 
 /// The `GFx::Loader` of the game.
@@ -322,7 +332,7 @@ unsafe fn method<F: Copy>(object: *mut c_void, place: usize) -> F {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NotOpened {
     /// What it had to say about it.
-    pub messages: Vec<String>,
+    pub messages: Vec<Message>,
 }
 
 impl Scaleform<'_> {

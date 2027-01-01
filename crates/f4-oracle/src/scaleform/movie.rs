@@ -12,7 +12,7 @@ use super::{
     Lent, Menu, NotOpened, Request, Scale, Scaleform, loader, method, stage,
     value::{Player, Raw, Value},
 };
-use crate::player::{Call, Data, Input, Shown};
+use crate::player::{Call, Data, Input, Message, Shown};
 
 /// Width and height of the screen in pixels: as large as most menus are, so that places are the same in both.
 pub const SCREEN: [u32; 2] = [1280, 720];
@@ -293,6 +293,14 @@ impl<'a> Movie<'a> {
         Some(self.player.variable(path)?.data())
     }
 
+    /// Sets a variable by its path, as the game does to fill its menus. Returns whether there is an object that has it now.
+    pub fn set_variable(&mut self, path: &str, data: &Data) -> bool {
+        path.rsplit_once('.').is_some_and(|(object, name)| {
+            let object = self.player.variable(object);
+            object.is_some_and(|object| object.set_member(name, &self.player.value(data)))
+        })
+    }
+
     /// Calls a function of the movie by its path, such as `root1.Menu_mc.SetPlatform`. Gives nothing if there is none, or
     /// if it ended with an error.
     pub fn call(&mut self, path: &str, arguments: &[Data]) -> Option<Data> {
@@ -311,7 +319,7 @@ impl<'a> Movie<'a> {
     }
 
     /// What Scaleform had to say since this was last asked: errors of scripts, and what they write with `trace`.
-    pub fn take_messages(&mut self) -> Vec<String> {
+    pub fn take_messages(&mut self) -> Vec<Message> {
         mem::take(&mut stage().messages)
     }
 
@@ -352,7 +360,7 @@ struct Event {
 union EventContent {
     mouse: MouseEvent,
     key: KeyEvent,
-    letter: u32,
+    letter: LetterEvent,
 }
 
 #[derive(Clone, Copy)]
@@ -374,6 +382,13 @@ struct KeyEvent {
     keyboard: u8,
 }
 
+#[derive(Clone, Copy)]
+#[repr(C)]
+struct LetterEvent {
+    letter: u32,
+    keyboard: u8,
+}
+
 impl From<Input> for Event {
     fn from(input: Input) -> Self {
         let mouse = |kind, x, y, lines| {
@@ -391,7 +406,10 @@ impl From<Input> for Event {
             Input::MouseWheel { x, y, lines } => mouse(4, x, y, lines.into()),
             Input::KeyDown(number) => key(5, number),
             Input::KeyUp(number) => key(6, number),
-            Input::Letter(letter) => Self { kind: 29, modifiers: 0, content: EventContent { letter: letter.into() } },
+            Input::Letter(letter) => {
+                let letter = LetterEvent { letter: letter.into(), keyboard: 0 };
+                Self { kind: 29, modifiers: 0, content: EventContent { letter } }
+            }
         }
     }
 }

@@ -48,7 +48,8 @@ const HOLOTAPE_FUNCTIONS: Option<usize> = Some(0x1_40b8_2720);
 
 /// All menus that open a movie which is in the archives, as their constructors say it.
 ///
-/// The menus for cooking, robots and power armor open the same movie in the same way as the one for weapons.
+/// The menus for cooking, robots and power armor open the same movie in the same way as the one for weapons. Holotapes
+/// can have any movie, so that there is one for each game that somebody can play on the Pip-Boy.
 pub const MENUS: [Menu; 48] = [
     menu("BarterMenu", r"Interface\BarterMenu.swf", FILTERED, Scale::NoBorder, CONTAINER_FUNCTIONS),
     menu("BookMenu", r"Interface\Book.swf", ROOT, Scale::ExactFit, Some(0x1_4125_8550)),
@@ -86,7 +87,7 @@ pub const MENUS: [Menu; 48] = [
     menu("MultiActivateMenu", r"Interface\MultiActivateMenu.swf", MENU, Scale::ShowAll, Some(0x1_40b7_ba10)),
     menu("PauseMenu", r"Interface\MainMenu.swf", MENU, Scale::ShowAll, Some(0x1_40b7_f630)),
     menu("PipboyMenu", r"Interface\PipboyMenu.swf", MENU, Scale::ShowAll, Some(0x1_40b9_3d30)),
-    menu("PipboyOpeningSequenceMenu", r"Interface\pipboybootsequence.swf", ROOT, Scale::ShowAll, Some(0x1_40b3_35f0)),
+    menu("PipboyOpeningSequenceMenu", r"Interface\pipboybootsequence.swf", ROOT, Scale::None, Some(0x1_40b3_35f0)),
     menu("PlayBinkMenu", r"Interface\PlayBinkMenu.swf", MENU, Scale::ShowAll, None),
     menu("PowerArmorHUDMenu", r"Interface\PowerArmorHUDMenu.swf", ROOT, Scale::ExactFit, None),
     menu("PromptMenu", r"Interface\PromptMenu.swf", ROOT, Scale::ExactFit, Some(0x1_40ba_91d0)),

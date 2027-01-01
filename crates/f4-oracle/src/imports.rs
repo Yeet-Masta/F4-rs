@@ -786,4 +786,47 @@ mod tests {
         assert_eq!(b"az{A".map(|letter| towupper(letter.into())), [0x41, 0x5a, 0x7b, 0x41]);
         assert_eq!(towupper(0xe9), 0xe9);
     }
+
+    /// A text as the game has it, with a zero at the end.
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain([0]).collect()
+    }
+
+    #[test]
+    fn wide_text_is_compared_without_case() {
+        let compare = |left: &str, right: &str| {
+            let (left, right) = (wide(left), wide(right));
+            // SAFETY: both end with a zero.
+            unsafe { wcsicmp(left.as_ptr(), right.as_ptr()) }.signum()
+        };
+        assert_eq!(compare("$Accept", "$ACCEPT"), 0);
+        assert_eq!(compare("$accept", "$ACCEPTED"), -1);
+        assert_eq!(compare("$b", "$A"), 1);
+        // `_` lies between the capital and the small letters, which are what is compared.
+        assert_eq!(compare("_", "A"), -1);
+    }
+
+    #[test]
+    fn wide_text_is_added_if_there_is_room() {
+        let mut text = wide("pip");
+        text.resize(7, 0);
+        // SAFETY: the text has room for 7 letters, with the zero.
+        let result = unsafe { wcscat_s(text.as_mut_ptr(), 7, wide("boy").as_ptr()) };
+        assert_eq!((result, &*text), (0, &*wide("pipboy")));
+    }
+
+    /// The first numbers of Microsoft's `rand` are well known.
+    #[test]
+    fn random_numbers_are_those_of_microsofts_library() {
+        srand(1);
+        assert_eq!([rand(), rand(), rand()], [41, 18467, 6334]);
+    }
+
+    #[test]
+    fn formatted_text_is_as_long_as_it_has_to_be() {
+        let arguments = [7u64, c"frame".as_ptr() as u64];
+        // SAFETY: the format asks for a number and a text, which are there.
+        let text = unsafe { formatted(c"%d of '%s'".as_ptr(), arguments.as_ptr()) };
+        assert_eq!(text, "7 of 'frame'");
+    }
 }

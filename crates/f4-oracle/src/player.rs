@@ -75,6 +75,17 @@ pub struct Call {
     pub arguments: Vec<Data>,
 }
 
+/// Something that is written down while a movie runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Message {
+    /// What a script writes with `trace`.
+    Trace(String),
+    /// An error that ended a script, as no part of it was ready for it.
+    Error(String),
+    /// What the player itself has to say about the movie.
+    Player(String),
+}
+
 /// What somebody does with mouse and keyboard. Places are in pixels of the screen.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Input {
