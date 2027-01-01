@@ -7,6 +7,7 @@
 //! ActionScript of our own (`actionscript`), which is put into each movie before Ruffle gets it.
 
 mod additions;
+pub mod both;
 pub mod compare;
 mod ear;
 mod files;
@@ -15,6 +16,7 @@ mod game;
 mod keys;
 pub mod mods;
 mod movie;
+mod texts;
 mod values;
 
 pub use movie::Movie;

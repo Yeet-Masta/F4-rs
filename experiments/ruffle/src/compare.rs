@@ -1,8 +1,10 @@
 //! Tells where two players differ.
 
+use std::fmt;
+
 use f4_oracle::player::{Call, Data, Shown};
 
-/// Both round the widths of letters and words, but not in the same way: the sums differ by half a pixel.
+/// In pixels. Flash rounds the widths of texts to whole ones, and Scaleform to 20ths.
 const PLACE: f64 = 0.6;
 /// The same for sizes, which Scaleform gets back out of a matrix with 32 bits.
 const SCALE: f64 = 1e-3;
@@ -10,32 +12,115 @@ const ANGLE: f64 = 0.1;
 /// Flash keeps transparency in 256 steps.
 const ALPHA: f64 = 1.0 / 256.0 + 1e-6;
 
-/// What differs between two trees, a line for each thing: its path, and the game's value before Ruffle's.
-pub fn shown(game: &Shown, ruffle: &Shown) -> Vec<String> {
+/// Something that the two players show differently.
+#[derive(Clone, Debug)]
+pub struct Difference {
+    /// The names on the way to it, from the stage.
+    pub path: String,
+    /// What is different, by the name that scripts have for it.
+    pub what: &'static str,
+    /// What the game's player has.
+    pub game: String,
+    /// What Ruffle has.
+    pub ruffle: String,
+    /// How far apart they are, if they are numbers.
+    pub distance: f64,
+}
+
+/// Why a [`Difference`] is no surprise.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Reason {
+    /// Both measure letters a little differently. What is arranged by the width of texts moves by a few pixels.
+    Letters,
+    /// A text field that grows with its text is two pixels higher in Flash, and so is the area for the mouse around it.
+    HeightOfText,
+    /// A clip that a script has made starts one or two frames later in Flash.
+    LateStart,
+    /// Text at the bottom of its field, `TextFieldEx.setVerticalAlign`. In Ruffle, it stays at the top.
+    BottomOfField,
+    /// Text that begins with `<` is no text for Scaleform, but a tag.
+    Tag,
+    /// Scaleform ends lines with a carriage return, also if a script has used a line feed.
+    EndOfLine,
+}
+
+impl Difference {
+    /// The reason, if it is one that we know.
+    pub fn reason(&self) -> Option<Reason> {
+        /// A bar of buttons adds up the widths of up to eight texts, each with a pixel at most.
+        const LETTERS: f64 = 8.0;
+        const WIDTH: f64 = 3.0;
+        const HEIGHT: f64 = 2.01;
+        /// In frames.
+        const LATE: f64 = 2.0;
+        /// How much a clip fades in so many frames.
+        const FADED: f64 = 0.1;
+
+        let is_hit_area = self.path.ends_with(".Sprite");
+        match self.what {
+            "y" if self.path.contains(".RolloverWidget_mc.") => Some(Reason::BottomOfField),
+            "y" if self.path.ends_with(".windowEventMc.descriptionTxt") => Some(Reason::BottomOfField),
+            "scaleY" if is_hit_area && self.distance <= HEIGHT => Some(Reason::HeightOfText),
+            "x" | "y" if self.distance <= LETTERS => Some(Reason::Letters),
+            // These are made of one pixel, so that their scale is their width.
+            "scaleX" if is_hit_area && self.distance <= WIDTH => Some(Reason::Letters),
+            "scaleX" | "scaleY" if self.path.ends_with("Border_mc") || self.path.ends_with("bg_mc") => {
+                (self.distance <= 0.1).then_some(Reason::Letters)
+            }
+            "scaleX"
+                if self.path.contains("BorderRight_mc")
+                    || self.path.contains("BracketTopRight_mc")
+                    || self.path.ends_with("HorizontalLine_mc") =>
+            {
+                (self.distance <= 0.5).then_some(Reason::Letters)
+            }
+            "frame" if self.distance <= LATE => Some(Reason::LateStart),
+            "alpha" if self.distance <= FADED => Some(Reason::LateStart),
+            "text" if self.ruffle.starts_with("Some(\"<") => Some(Reason::Tag),
+            "text" if self.game == self.ruffle.replace("\\n", "\\r") => Some(Reason::EndOfLine),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for Difference {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { path, what, game, ruffle, .. } = self;
+        write!(formatter, "{path} {what}: {game} {ruffle}")
+    }
+}
+
+/// What differs between two trees.
+pub fn shown(game: &Shown, ruffle: &Shown) -> Vec<Difference> {
     let mut differences = Vec::new();
     compare(game, ruffle, "stage", &mut differences);
     differences
 }
 
-fn compare(game: &Shown, ruffle: &Shown, path: &str, differences: &mut Vec<String>) {
-    let mut differ = |what: &str, game: &dyn std::fmt::Debug, ruffle: &dyn std::fmt::Debug| {
-        differences.push(format!("{path} {what}: {game:?} {ruffle:?}"));
+fn compare(game: &Shown, ruffle: &Shown, path: &str, differences: &mut Vec<Difference>) {
+    let mut differ = |what, game: &dyn fmt::Debug, ruffle: &dyn fmt::Debug, distance| {
+        let (game, ruffle) = (format!("{game:?}"), format!("{ruffle:?}"));
+        differences.push(Difference { path: path.to_owned(), what, game, ruffle, distance });
     };
     if !is_made_up(&game.name) && game.name != ruffle.name && path != "stage" {
-        differ("name", &game.name, &ruffle.name);
+        differ("name", &game.name, &ruffle.name, f64::NAN);
     }
-    if game.class != ruffle.class {
-        differ("class", &game.class, &ruffle.class);
+    // Scaleform does not name shapes that change their form in any other way than other shapes.
+    if game.class != ruffle.class && !(game.class == "Shape" && ruffle.class == "MorphShape") {
+        differ("class", &game.class, &ruffle.class, f64::NAN);
     }
     if game.is_visible != ruffle.is_visible {
-        differ("visible", &game.is_visible, &ruffle.is_visible);
+        differ("visible", &game.is_visible, &ruffle.is_visible, f64::NAN);
     }
     if game.text != ruffle.text {
-        differ("text", &game.text, &ruffle.text);
+        differ("text", &game.text, &ruffle.text, f64::NAN);
     }
     // A clip that a script has made is in its first frame for Scaleform, and in none for Flash.
-    if game.frame != ruffle.frame.map(|frame| frame.max(1)) {
-        differ("frame", &game.frame, &ruffle.frame);
+    let frames = [game.frame, ruffle.frame.map(|frame| frame.max(1))];
+    match frames {
+        [Some(game), Some(ruffle)] if game != ruffle => differ("frame", &game, &ruffle, game.abs_diff(ruffle).into()),
+        [Some(_), None] | [None, Some(_)] => differ("frame", &game.frame, &ruffle.frame, f64::NAN),
+        _ => {}
     }
     let [g, r] = [game.place, ruffle.place];
     for (what, game, ruffle, tolerance) in [
@@ -46,14 +131,14 @@ fn compare(game: &Shown, ruffle: &Shown, path: &str, differences: &mut Vec<Strin
         ("rotation", g.rotation, r.rotation, ANGLE),
         ("alpha", g.alpha, r.alpha, ALPHA),
     ] {
-        // Written so that what is not a number differs.
-        if !((game - ruffle).abs() <= tolerance) {
-            differ(what, &game, &ruffle);
+        let distance = (game - ruffle).abs();
+        if distance > tolerance || distance.is_nan() {
+            differ(what, &game, &ruffle, distance);
         }
     }
     if game.children.len() != ruffle.children.len() {
         let names = |shown: &Shown| shown.children.iter().map(|child| child.name.clone()).collect::<Vec<_>>();
-        differ("children", &names(game), &names(ruffle));
+        differ("children", &names(game), &names(ruffle), f64::NAN);
         return;
     }
     for (game, ruffle) in game.children.iter().zip(&ruffle.children) {

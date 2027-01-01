@@ -3,6 +3,7 @@ package scaleform.gfx {
     import flash.display.InteractiveObject;
     import flash.display.Stage;
     import flash.events.Event;
+    import flash.external.ExternalInterface;
     import flash.geom.Point;
     import flash.geom.Rectangle;
 
@@ -14,13 +15,13 @@ package scaleform.gfx {
         public static const EDGEAA_DISABLE:uint = 3;
 
         public static var enabled:Boolean = false;
-        public static var noInvisibleAdvance:Boolean = false;
         public static var isGFxPlayer:Boolean = true;
         /** A function that is called with everything that comes onto the screen. */
         public static var CLIK_addedToStageCallback:Function;
         public static var gfxProcessSound:Function;
 
         private static var screen:Stage;
+        private static var isInvisibleStopped:Boolean = false;
 
         /** Called by the program, and not by movies. */
         public static function begin(stage:Stage):void {
@@ -32,6 +33,16 @@ package scaleform.gfx {
             if (CLIK_addedToStageCallback != null) {
                 CLIK_addedToStageCallback(event.target);
             }
+        }
+
+        /** Whether clips that cannot be seen stop. */
+        public static function get noInvisibleAdvance():Boolean {
+            return isInvisibleStopped;
+        }
+
+        public static function set noInvisibleAdvance(isStopped:Boolean):void {
+            isInvisibleStopped = isStopped;
+            ExternalInterface.call("setNoInvisibleAdvance", isStopped);
         }
 
         public static function get isScaleform():Boolean {

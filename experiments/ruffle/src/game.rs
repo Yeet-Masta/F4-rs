@@ -14,6 +14,7 @@ use ruffle_core::{
 
 use crate::{
     ear::Heard,
+    texts::Texts,
     values::{decoded, encoded},
 };
 
@@ -25,6 +26,10 @@ pub struct Game {
     pub calls: Rc<RefCell<Vec<Call>>>,
     pub answers: Rc<RefCell<BTreeMap<String, Data>>>,
     pub heard: Heard,
+    /// What texts that begin with `$` stand for.
+    pub texts: Rc<Texts>,
+    /// Whether clips that cannot be seen stop. Some movies want this.
+    pub is_invisible_stopped: Rc<Cell<bool>>,
 }
 
 impl ExternalInterfaceProvider for Game {
@@ -34,6 +39,12 @@ impl ExternalInterfaceProvider for Game {
                 let arguments = arguments.iter().map(decoded).collect();
                 self.calls.borrow_mut().push(Call { name: name.clone(), arguments });
                 encoded(self.answers.borrow().get(name).unwrap_or(&Data::Nothing))
+            }
+            ("translate", [Value::String(key)]) => Value::String(self.texts.translated(key)),
+            ("noInvisibleAdvance", []) => Value::Bool(self.is_invisible_stopped.get()),
+            ("setNoInvisibleAdvance", [Value::Bool(is_stopped)]) => {
+                self.is_invisible_stopped.set(*is_stopped);
+                Value::Null
             }
             ("error", [Value::String(text)]) => {
                 self.heard.push(Message::Error(text.clone()));

@@ -114,7 +114,6 @@ checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 [[package]]
 name = "asc"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "anyhow",
 ]
@@ -229,7 +228,6 @@ dependencies = [
 [[package]]
 name = "build_playerglobal"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "asc",
  "clap",
@@ -238,7 +236,7 @@ dependencies = [
  "quote",
  "rascal",
  "regex",
- "swf 0.5.0 (git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215)",
+ "swf 0.5.0",
  "walkdir",
 ]
 
@@ -814,7 +812,6 @@ dependencies = [
 [[package]]
 name = "flv-rs"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "bitflags",
  "thiserror",
@@ -1453,7 +1450,6 @@ dependencies = [
 [[package]]
 name = "naga-agal"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "bitflags",
  "naga",
@@ -1588,7 +1584,6 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 [[package]]
 name = "pixel_bender"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "byteorder",
  "num-derive",
@@ -1810,6 +1805,7 @@ dependencies = [
  "asc",
  "async-channel",
  "chrono",
+ "f4-formats",
  "f4-oracle",
  "ruffle_core",
  "tempfile",
@@ -1820,7 +1816,6 @@ dependencies = [
 [[package]]
 name = "ruffle_common"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "fnv",
  "gc-arena",
@@ -1828,7 +1823,7 @@ dependencies = [
  "quick-xml",
  "ruffle_macros",
  "ruffle_wstr",
- "swf 0.5.0 (git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215)",
+ "swf 0.5.0",
  "thiserror",
  "tracing",
  "url",
@@ -1837,7 +1832,6 @@ dependencies = [
 [[package]]
 name = "ruffle_core"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "async-channel",
  "bitflags",
@@ -1882,7 +1876,7 @@ dependencies = [
  "serde_json",
  "slotmap",
  "smallvec",
- "swf 0.5.0 (git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215)",
+ "swf 0.5.0",
  "thiserror",
  "tracing",
  "ttf-parser",
@@ -1895,7 +1889,6 @@ dependencies = [
 [[package]]
 name = "ruffle_macros"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1905,7 +1898,6 @@ dependencies = [
 [[package]]
 name = "ruffle_render"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "byteorder",
  "enum-map",
@@ -1923,7 +1915,7 @@ dependencies = [
  "png",
  "ruffle_wstr",
  "smallvec",
- "swf 0.5.0 (git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215)",
+ "swf 0.5.0",
  "thiserror",
  "tracing",
  "zune-jpeg",
@@ -1932,18 +1924,16 @@ dependencies = [
 [[package]]
 name = "ruffle_video"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 dependencies = [
  "ruffle_render",
  "slotmap",
- "swf 0.5.0 (git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215)",
+ "swf 0.5.0",
  "thiserror",
 ]
 
 [[package]]
 name = "ruffle_wstr"
 version = "0.8.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
 
 [[package]]
 name = "rustc-hash"
@@ -2159,8 +2149,6 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 [[package]]
 name = "swf"
 version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "367c65633c5f7e54042493c363bd0b36391acf69334599157c3071cb9cc56174"
 dependencies = [
  "bitflags",
  "bitter",
@@ -2177,7 +2165,8 @@ dependencies = [
 [[package]]
 name = "swf"
 version = "0.5.0"
-source = "git+https://github.com/ruffle-rs/ruffle?rev=895b360e8c99da5d37d2021acc2bf8afb9ef8215#895b360e8c99da5d37d2021acc2bf8afb9ef8215"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "367c65633c5f7e54042493c363bd0b36391acf69334599157c3071cb9cc56174"
 dependencies = [
  "bitflags",
  "bitter",

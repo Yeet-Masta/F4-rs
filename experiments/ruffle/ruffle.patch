@@ -1,0 +1,197 @@
+diff --git a/core/src/avm2/activation.rs b/core/src/avm2/activation.rs
+index 89816247..ab9055f2 100644
+--- a/core/src/avm2/activation.rs
++++ b/core/src/avm2/activation.rs
+@@ -199,7 +199,7 @@ impl<'a, 'gc> Activation<'a, 'gc> {
+     /// this Activation's stack frame.
+     ///
+     /// This method will:
+-    ///  - Ensure that there aren't too many arguments
++    ///  - Leave out arguments beyond the last parameter, as Scaleform does
+     ///  - Ensure that all arguments are of the correct type
+     ///  - Ensure that all required parameters have been provided
+     ///  - Subtitute default parameters for parameters that are missing
+@@ -209,11 +209,6 @@ impl<'a, 'gc> Activation<'a, 'gc> {
+         signature: &[ResolvedParamConfig<'gc>],
+         user_arguments: FunctionArgs<'_, 'gc>,
+     ) -> Result<(), Error<'gc>> {
+-        if user_arguments.len() > signature.len() && !method.is_variadic() && !method.is_unchecked()
+-        {
+-            return Err(make_error_1063(self, method, user_arguments.len()));
+-        }
+-
+         // Statically verify all non-variadic, provided parameters.
+         for (i, param_config) in signature.iter().enumerate().take(user_arguments.len()) {
+             let arg = user_arguments.get_at(i);
+diff --git a/core/src/avm2/globals/flash/display/display_object.rs b/core/src/avm2/globals/flash/display/display_object.rs
+index 5820dff6..682d9ebb 100644
+--- a/core/src/avm2/globals/flash/display/display_object.rs
++++ b/core/src/avm2/globals/flash/display/display_object.rs
+@@ -84,6 +84,10 @@ pub fn set_alpha<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let new_alpha = args.get_f64(0);
++        // Scaleform ignores what is not a number.
++        if new_alpha.is_nan() {
++            return Ok(Value::Undefined);
++        }
+         dobj.set_alpha(new_alpha);
+     }
+ 
+@@ -234,6 +238,10 @@ pub fn set_scale_y<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let new_scale = args.get_f64(0);
++        // Scaleform ignores what is not a number.
++        if new_scale.is_nan() {
++            return Ok(Value::Undefined);
++        }
+         dobj.set_scale_y(Percent::from_unit(new_scale));
+     }
+ 
+@@ -298,6 +306,10 @@ pub fn set_scale_x<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let new_scale = args.get_f64(0);
++        // Scaleform ignores what is not a number.
++        if new_scale.is_nan() {
++            return Ok(Value::Undefined);
++        }
+         dobj.set_scale_x(Percent::from_unit(new_scale));
+     }
+ 
+@@ -385,6 +397,10 @@ pub fn set_x<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let x = args.get_f64(0);
++        // Scaleform ignores what is not a number.
++        if x.is_nan() {
++            return Ok(Value::Undefined);
++        }
+         dobj.set_x(Twips::from_pixels(x));
+     }
+ 
+@@ -416,6 +432,10 @@ pub fn set_y<'gc>(
+ 
+     if let Some(dobj) = this.as_display_object() {
+         let y = args.get_f64(0);
++        // Scaleform ignores what is not a number.
++        if y.is_nan() {
++            return Ok(Value::Undefined);
++        }
+         dobj.set_y(Twips::from_pixels(y));
+     }
+ 
+@@ -549,7 +569,11 @@ pub fn set_rotation<'gc>(
+     let this = this.as_object().unwrap();
+ 
+     if let Some(dobj) = this.as_display_object() {
+-        dobj.set_rotation(Degrees::from(args.get_f64(0)));
++        let rotation = args.get_f64(0);
++        // Scaleform ignores what is not a number.
++        if !rotation.is_nan() {
++            dobj.set_rotation(Degrees::from(rotation));
++        }
+     }
+ 
+     Ok(Value::Undefined)
+diff --git a/core/src/display_object/edit_text.rs b/core/src/display_object/edit_text.rs
+index 9d05971c..9c7894bb 100644
+--- a/core/src/display_object/edit_text.rs
++++ b/core/src/display_object/edit_text.rs
+@@ -22,6 +22,7 @@ use crate::events::{
+     ClipEvent, ClipEventResult, ImeCursorArea, ImeEvent, ImeNotification, ImePurpose,
+     PlayerNotification, TextControlCode,
+ };
++use crate::external::{ExternalInterface, Value as ExternalValue};
+ use crate::font::{FontLike, FontType, TextRenderSettings};
+ use crate::html;
+ use crate::html::StyleSheet;
+@@ -467,9 +468,25 @@ impl<'gc> EditText<'gc> {
+                 .replace(FormatSpans::from_text(text.into(), default_format));
+         }
+ 
++        self.translate(context);
+         self.relayout(context);
+     }
+ 
++    /// Lets the program replace text that begins with `$`, as Scaleform does.
++    fn translate(self, context: &mut UpdateContext<'gc>) {
++        let text = self.text().to_string();
++        if !text.starts_with('$') {
++            return;
++        }
++        let answer = ExternalInterface::call_method(context, "translate", &[text.into()]);
++        if let ExternalValue::String(translation) = answer {
++            let format = self.0.text_spans.borrow().get_text_format(0, 1);
++            let spans = FormatSpans::from_text(WString::from_utf8(&translation), format);
++            self.0.text_spans.replace(spans);
++            self.0.original_html_text.replace(None);
++        }
++    }
++
+     pub fn html_text(self) -> WString {
+         if self.is_effectively_html() {
+             if let Some(html) = self.0.original_html_text.borrow().clone() {
+@@ -498,6 +515,7 @@ impl<'gc> EditText<'gc> {
+ 
+         if self.is_effectively_html() {
+             self.0.parse_html(text);
++            self.translate(context);
+             self.relayout(context);
+         } else {
+             self.set_text(text, context);
+@@ -2584,6 +2602,8 @@ impl<'gc> TDisplayObject<'gc> for EditText<'gc> {
+         _run_frame: bool,
+     ) {
+         self.set_default_instance_name(context);
++        self.translate(context);
++        self.relayout(context);
+ 
+         if !self.movie().is_action_script_3() {
+             self.construct_as_avm1_object(context);
+@@ -3167,7 +3187,8 @@ impl<'gc> TInteractiveObject<'gc> for EditText<'gc> {
+     }
+ 
+     fn is_focusable_by_mouse(self, _context: &mut UpdateContext<'gc>) -> bool {
+-        self.movie().is_action_script_3() || self.is_editable() || self.is_selectable()
++        // Scaleform does not give the focus to text that one can only read.
++        self.is_editable() || (!self.movie().is_action_script_3() && self.is_selectable())
+     }
+ 
+     fn is_highlightable(self, _context: &mut UpdateContext<'gc>) -> bool {
+diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
+index 67217c98..7b7e98c7 100644
+--- a/core/src/display_object/movie_clip.rs
++++ b/core/src/display_object/movie_clip.rs
+@@ -32,6 +32,7 @@ use crate::display_object::{
+ };
+ use crate::drawing::Drawing;
+ use crate::events::{ButtonKeyCode, ClipEvent, ClipEventResult};
++use crate::external::{ExternalInterface, Value as ExternalValue};
+ use crate::font::{Font, FontType};
+ use crate::frame_lifecycle::{FramePhase, run_inner_goto_frame};
+ use crate::library::MovieLibrary;
+@@ -826,6 +827,12 @@ impl<'gc> MovieClip<'gc> {
+         Ok(())
+     }
+ 
++    /// Whether clips that cannot be seen stop, as Scaleform's `Extensions.noInvisibleAdvance` says.
++    fn stays_behind(self, context: &mut UpdateContext<'gc>) -> bool {
++        let answer = ExternalInterface::call_method(context, "noInvisibleAdvance", &[]);
++        answer == ExternalValue::Bool(true)
++    }
++
+     pub fn playing(self) -> bool {
+         self.0.playing()
+     }
+@@ -2554,6 +2561,9 @@ impl<'gc> TDisplayObject<'gc> for MovieClip<'gc> {
+     }
+ 
+     fn enter_frame(self, context: &mut UpdateContext<'gc>) {
++        if !self.visible() && self.stays_behind(context) {
++            return;
++        }
+         let skip_frame = self.base().should_skip_next_enter_frame();
+         //Child removals from looping gotos appear to resolve in reverse order.
+         for child in self.iter_render_list().rev() {

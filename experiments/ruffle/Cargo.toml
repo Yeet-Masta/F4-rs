@@ -1,4 +1,4 @@
-# A workspace of its own, so that the 300 packages of Ruffle weigh on no other build.
+# A workspace of its own, so that the 300 packages of Ruffle weigh on no other build. `get-ruffle.sh` has to run first.
 [workspace]
 
 [package]
@@ -8,11 +8,12 @@ edition = "2024"
 publish = false
 
 [dependencies]
-asc = { git = "https://github.com/ruffle-rs/ruffle", rev = "895b360e8c99da5d37d2021acc2bf8afb9ef8215" }
+asc = { path = "../../private/ruffle/tools/asc" }
+f4-formats = { path = "../../crates/f4-formats" }
 f4-oracle = { path = "../../crates/f4-oracle" }
 async-channel = "2.5.0"
 chrono = { version = "0.4.44", default-features = false }
-ruffle_core = { git = "https://github.com/ruffle-rs/ruffle", rev = "895b360e8c99da5d37d2021acc2bf8afb9ef8215" }
+ruffle_core = { path = "../../private/ruffle/core" }
 tempfile = "3.27.0"
 tracing = "0.1.43"
 url = "2.5.9"

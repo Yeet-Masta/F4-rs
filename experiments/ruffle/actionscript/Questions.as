@@ -22,6 +22,9 @@ package {
         /** How many objects within each other are looked at. */
         private static const DEEPEST:int = 5;
 
+        /** Stands for a child that the player does not give out. */
+        private static const MISSING:Array = ["(missing)", "", false, [0, 0, 0, 0, 0, 0], null, -1, []];
+
         /** All answers and questions end when this is lost, as the player does not keep what is not shown. */
         private static var asked:Questions;
 
@@ -182,7 +185,8 @@ package {
             for (var name:String in object) {
                 members.push([name, encode(object[name], depth)]);
             }
-            for each (var declared:XML in describeType(object).variable) {
+            var description:XML = describeType(object);
+            for each (var declared:XML in description.variable + description.accessor.(@access != "writeonly")) {
                 members.push([String(declared.@name), encode(object[declared.@name], depth)]);
             }
             return members;
@@ -218,9 +222,8 @@ package {
             if (container != null) {
                 for (var index:int = 0; index < container.numChildren; index++) {
                     var child:DisplayObject = container.getChildAt(index);
-                    if (child != null) {
-                        children.push(look(child));
-                    }
+                    // Flash gives nothing for some things, and our list has to show that.
+                    children.push(child == null ? MISSING : look(child));
                 }
             }
             var clip:MovieClip = thing as MovieClip;

@@ -20,11 +20,12 @@ use ruffle_core::{
 };
 
 use crate::{
-    additions::added_to,
+    additions::with_questions,
     files::{Archives, address},
     fonts::give_fonts,
     game::Game,
     keys::key,
+    texts::Texts,
     values::{encoded, optional, shown},
 };
 
@@ -52,14 +53,14 @@ impl Movie {
         const MOST_ATTEMPTS: u32 = 10;
 
         let contents = files.read(path).ok_or_else(|| format!("{path} is not there"))?;
-        let contents = added_to(&contents).map_err(|error| error.to_string())?;
+        let contents = with_questions(&contents).map_err(|error| error.to_string())?;
         let url = address(path);
         let data =
             SwfMovieData::from_data(&contents, url.to_string(), None, None).map_err(|error| error.to_string())?;
 
         let executor = NullExecutor::new();
         let requests = Rc::new(RefCell::new(vec![Request { path: path.to_owned(), is_found: true }]));
-        let game = Game::default();
+        let game = Game { texts: Rc::new(Texts::read(files)), ..Game::default() };
         let scale = match scale {
             Scale::None => StageScaleMode::NoScale,
             Scale::ShowAll => StageScaleMode::ShowAll,
@@ -71,9 +72,9 @@ impl Movie {
             .with_log(game.heard.clone())
             .with_navigator(Archives::new(Arc::clone(files), url, Rc::clone(&requests), &executor))
             .with_external_interface(Box::new(game.clone()))
-            .with_locale(DeterministicLocaleBackend::new(DateTime::<FixedOffset>::default()))
+            .with_locale(DeterministicLocaleBackend::new(date()))
             .with_timer_clock(TimerClock::Ticks)
-            .with_tick_mode(TickMode::ConstantRate)
+            .with_tick_mode(TickMode::Scheduling)
             .with_load_behavior(LoadBehavior::Blocking)
             .with_scale_mode(scale, false)
             .with_viewport_dimensions(SCREEN[0], SCREEN[1], 1.0)
@@ -219,6 +220,12 @@ impl Movie {
         };
         self.with_player(|player| player.handle_event(event));
     }
+}
+
+/// A day that is always the same, as random numbers begin with it. They never change if that is the year 1970.
+fn date() -> DateTime<FixedOffset> {
+    const SECONDS: i64 = 1_000_000_000;
+    DateTime::from_timestamp(SECONDS, 0).expect("the year 2001 is no problem").fixed_offset()
 }
 
 fn lock(player: &Mutex<Player>) -> MutexGuard<'_, Player> {
