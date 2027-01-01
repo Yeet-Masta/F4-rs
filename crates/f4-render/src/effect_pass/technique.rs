@@ -13,12 +13,16 @@ bitflags! {
         const SKINNED = 1 << 1;
         /// It has a texture.
         const TEXTURE = 1 << 2;
+        /// Its texture has frames, of which each particle shows one.
+        const FRAMES = 1 << 3;
         /// How solid it is depends on the angle.
         const FALLOFF = 1 << 4;
         /// It adds its color to what is behind it.
         const ADDITIVE = 1 << 5;
         /// It multiplies what is behind it.
         const MULTIPLIED = 1 << 6;
+        /// It is made of particles.
+        const PARTICLES = 1 << 7;
         /// Lights fall on it.
         const LIGHTING = 1 << 10;
         /// Its texture is projected.
@@ -39,6 +43,8 @@ bitflags! {
         const SCREEN = 1 << 20;
         /// Its color depends on the angle.
         const COLOR_FALLOFF = 1 << 21;
+        /// It is made of particles that reflect light, and textures say where they do and where they face.
+        const REFLECTING_PARTICLES = 1 << 22;
         /// It needs to know where its surface faces.
         const NORMALS = 1 << 23;
         /// It reflects like an eye.
@@ -49,7 +55,7 @@ bitflags! {
 }
 
 impl Technique {
-    /// Finds what an effect needs. Particles are not here yet, which need more.
+    /// Finds what an effect needs.
     pub fn new(look: &Look) -> Self {
         const ONE: u32 = 0;
         const SOURCE_COLOR: u32 = 2;
@@ -62,16 +68,22 @@ impl Technique {
         let multiplies =
             factors.is_some_and(|(source, destination)| source == DESTINATION_COLOR || destination == SOURCE_COLOR);
         let is_screen = has(Features::PIPBOY_SCREEN) && !has(Features::WIND) || has(Features::MENU_SCREEN);
-        let depends_on_angle =
-            [Features::FALLOFF, Features::COLOR_FALLOFF, Features::PROJECTED_TEXTURE, Features::ENVIRONMENT];
+        let is_particles = look.sprites.is_some();
+        let has_frames = look.sprites.as_ref().is_some_and(|sprites| !sprites.frames.is_empty());
+        // Particles always face the camera.
+        let [falloff, color_falloff] =
+            [Features::FALLOFF, Features::COLOR_FALLOFF].map(|falloff| !is_particles && has(falloff));
+        let needs_normals = falloff || color_falloff || has(Features::PROJECTED_TEXTURE) || has(Features::ENVIRONMENT);
         let mut technique = Self::empty();
         for (part, is_on) in [
             (Self::VERTEX_COLORS, has(Features::VERTEX_COLORS)),
             (Self::SKINNED, has(Features::SKINNED)),
             (Self::TEXTURE, look.has_texture),
-            (Self::FALLOFF, has(Features::FALLOFF)),
+            (Self::FRAMES, has_frames && look.has_texture),
+            (Self::FALLOFF, falloff),
             (Self::ADDITIVE, factors.is_some_and(|(_, destination)| destination == ONE)),
             (Self::MULTIPLIED, multiplies && !by_alpha),
+            (Self::PARTICLES, is_particles),
             (Self::LIGHTING, has(Features::EFFECT_LIGHTING)),
             (Self::PROJECTED_TEXTURE, has(Features::PROJECTED_TEXTURE)),
             (Self::SOFT, has(Features::SOFT)),
@@ -81,8 +93,9 @@ impl Technique {
             (Self::BILLBOARD, has(Features::GRASS_BILLBOARD)),
             (Self::ENVIRONMENT, has(Features::ENVIRONMENT)),
             (Self::SCREEN, is_screen),
-            (Self::COLOR_FALLOFF, has(Features::COLOR_FALLOFF)),
-            (Self::NORMALS, depends_on_angle.into_iter().any(has)),
+            (Self::COLOR_FALLOFF, color_falloff),
+            (Self::REFLECTING_PARTICLES, is_particles && look.has_reflection_textures),
+            (Self::NORMALS, needs_normals),
             (Self::EYE_REFLECTION, has(Features::EYE_REFLECTION)),
             (Self::DECAL, has(Features::DECAL) || has(Features::DYNAMIC_DECAL)),
         ] {
