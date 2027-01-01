@@ -534,6 +534,15 @@ dependencies = [
 [[package]]
 name = "f4-ai"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "f4-forms",
+ "f4-save",
+ "f4-world",
+ "glam",
+ "slotmap",
+]
 
 [[package]]
 name = "f4-animation"
@@ -617,6 +626,7 @@ version = "0.0.0"
 dependencies = [
  "ba2",
  "encoding_rs",
+ "f4-ai",
  "f4-audio",
  "f4-core",
  "f4-formats",
@@ -627,12 +637,14 @@ dependencies = [
  "f4-save",
  "f4-scene",
  "f4-script",
+ "f4-world",
  "flate2",
  "glam",
  "libc",
  "naga",
  "object",
  "proptest",
+ "slotmap",
  "walkdir",
  "wgpu",
 ]
