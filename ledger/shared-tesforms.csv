@@ -6612,9 +6612,9 @@ address,status,rust_path,note
 0x1403b2140,todo,,
 0x1403b30f0,todo,,
 0x1403b3110,todo,,
-0x1403b3220,todo,,
-0x1403b3290,todo,,
-0x1403b32a0,todo,,
+0x1403b3220,ported,f4_world::ownership::References::owner,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
+0x1403b3290,ported,f4_world::ownership::References::owner_global,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
+0x1403b32a0,ported,f4_world::ownership::References::owner_rank,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
 0x1403b32c0,todo,,
 0x1403b32d0,todo,,
 0x1403b33d0,todo,,
@@ -7682,7 +7682,7 @@ address,status,rust_path,note
 0x1403ed8e0,todo,,
 0x1403ed9e0,todo,,
 0x1403edab0,todo,,
-0x1403edba0,todo,,
+0x1403edba0,ported,f4_world::lock::References::set_locked,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
 0x1403edd20,todo,,
 0x1403edd80,todo,,
 0x1403edee0,todo,,
@@ -10948,11 +10948,11 @@ address,status,rust_path,note
 0x14047ed20,todo,,
 0x14047ed60,todo,,
 0x14047ed80,todo,,
-0x14047eda0,todo,,
-0x14047eed0,todo,,
-0x14047efb0,todo,,
+0x14047eda0,ported,f4_world::ownership::References::owner,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
+0x14047eed0,ported,f4_world::ownership::References::owner_global,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
+0x14047efb0,ported,f4_world::ownership::References::owner_rank,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
 0x14047f0b0,todo,,
-0x14047f0e0,todo,,
+0x14047f0e0,ported,f4_world::ownership::References::set_owner,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
 0x14047f1a0,dropped,,nothing in the executable refers to it
 0x14047f260,todo,,
 0x14047f320,dropped,,nothing in the executable refers to it
@@ -10971,19 +10971,19 @@ address,status,rust_path,note
 0x14047fb20,todo,,
 0x14047fbc0,todo,,
 0x14047fc20,todo,,
-0x14047fc40,todo,,
-0x14047fc80,todo,,
+0x14047fc40,ported,f4_world::door::References::exit,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
+0x14047fc80,ported,f4_world::door::References::exit,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
 0x14047fcc0,todo,,
 0x14047fce0,dropped,,nothing in the executable refers to it
 0x14047fd20,todo,,
-0x14047fdc0,todo,,
-0x14047fee0,todo,,
+0x14047fdc0,ported,f4_world::lock::References::remove_lock,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
+0x14047fee0,ported,f4_world::lock::References::lock,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
 0x14047ff90,todo,,
 0x14047ffb0,todo,,
-0x14047ffe0,todo,,
-0x140480020,todo,,
+0x14047ffe0,ported,f4_world::lock::References::set_locked,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
+0x140480020,ported,f4_world::lock::References::set_locked,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
 0x140480060,todo,,
-0x140480070,todo,,
+0x140480070,ported,f4_world::lock::References::lock_holder,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
 0x140480130,todo,,
 0x1404801c0,todo,,
 0x1404801f0,todo,,
@@ -11026,7 +11026,7 @@ address,status,rust_path,note
 0x140481b40,dropped,,nothing in the executable refers to it
 0x140481c40,todo,,
 0x140481c60,dropped,,nothing in the executable refers to it
-0x140481c80,todo,,
+0x140481c80,ported,f4_world::enabling::References::lowest_in_circle,crates/f4-oracle/tests/extra_data.rs::references_come_and_go_with_the_same_ones
 0x140482070,todo,,
 0x140482090,todo,,
 0x140482260,todo,,
@@ -11106,8 +11106,8 @@ address,status,rust_path,note
 0x1404864b0,dropped,,nothing in the executable refers to it
 0x140486510,dropped,,only functions and tables that nothing uses refer to it
 0x1404865a0,dropped,,only functions and tables that nothing uses refer to it
-0x140486670,todo,,
-0x140486730,todo,,
+0x140486670,ported,f4_world::door::References::other_door,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
+0x140486730,ported,f4_world::door::References::exit,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
 0x1404867c0,generated,,
 0x140486810,generated,,
 0x140486970,todo,,
@@ -16022,7 +16022,7 @@ address,status,rust_path,note
 0x140550340,dropped,,nothing in the executable refers to it
 0x140550350,todo,,
 0x1405503a0,todo,,
-0x140550400,todo,,
+0x140550400,ported,f4_platform::settings::SettingsFiles::read,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x1405504b0,generated,,
 0x140550620,dropped,,only functions and tables that nothing uses refer to it
 0x1405506b0,todo,,
@@ -16070,7 +16070,7 @@ address,status,rust_path,note
 0x1405517b0,dropped,,nothing in the executable refers to it
 0x1405517e0,todo,,
 0x140551910,todo,,
-0x140551a40,todo,,
+0x140551a40,ported,f4_platform::settings::SettingsFiles::save,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140551aa4,todo,,
 0x140551ab8,todo,,
 0x140551ad0,todo,,
