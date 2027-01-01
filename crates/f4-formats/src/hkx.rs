@@ -142,7 +142,8 @@ impl<'a> Packfile<'a> {
     /// Where the object ends whose place this is, if its class does not say so.
     fn end_of(&self, place: usize) -> usize {
         let next = self.entries.partition_point(|entry| entry.place <= place);
-        self.entries.get(next).map_or(self.data.len(), |entry| entry.place)
+        // Places come from the file, so the next one can be anywhere.
+        self.entries.get(next).map_or(self.data.len(), |entry| entry.place.min(self.data.len()))
     }
 
     /// Finds bytes that no member of any object accounts for, and that do not merely fill up space.
@@ -443,6 +444,17 @@ mod tests {
             parts.far[0][1] = 0x88;
         };
         assert!(with(&beyond).contains("goes on after"));
+        let overlapping = |parts: &mut Parts| {
+            parts.objects[1][0] = 8;
+            parts.far[0][1] = 8;
+        };
+        assert!(with(&overlapping).contains("goes on after"));
+        let both_outside = |parts: &mut Parts| {
+            parts.objects[1][0] = 0x1000;
+            parts.objects.push([0x2000, 1]);
+            parts.far[0][1] = 0x1000;
+        };
+        assert!(with(&both_outside).contains("goes on after"));
         assert!(with(&|parts| parts.objects[0][0] = 8).contains("the root is no object"));
     }
 
