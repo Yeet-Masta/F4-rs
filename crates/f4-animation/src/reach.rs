@@ -10,8 +10,20 @@ mod limb;
 mod moving;
 pub(crate) mod turn;
 
+use glam::Vec3;
+
 pub use self::{
     gaze::{Gaze, Look, Range},
     limb::{Goal, Limb, Strength},
     moving::{Children, MovingPose},
 };
+use crate::pose::{Placement, turned};
+
+impl Placement {
+    /// Where a point of this is in the space around it.
+    ///
+    /// Its size counts, although it does not for what hangs from it, see [`Placement`]. The original has both.
+    pub fn point(&self, point: Vec3) -> Vec3 {
+        self.translation + turned(self.rotation, self.scale * point)
+    }
+}

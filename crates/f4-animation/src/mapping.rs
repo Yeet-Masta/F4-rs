@@ -1,7 +1,6 @@
 //! Poses that go from one skeleton to another: from that of a person to the simpler one of its ragdoll, and back.
 
 use f4_formats::{Result, hkx::Object, hkx::Value};
-use glam::Vec3;
 
 use crate::{
     members::Members,
@@ -155,13 +154,6 @@ impl Chain {
     }
 }
 
-impl Placement {
-    /// Where a point in the space of this is in the space around it. Its size does not count, see [`Placement`].
-    pub fn point(&self, point: Vec3) -> Vec3 {
-        self.translation + turned(self.rotation, point)
-    }
-}
-
 impl Pose {
     /// Puts a bone beside its parent as it is in another pose. This one is in the space of the model.
     fn hang(&mut self, bone: usize, local: &Self, skeleton: &Skeleton) {
@@ -176,7 +168,11 @@ impl Pose {
         // Parents come first.
         for (index, bone) in skeleton.bones().iter().enumerate().filter(|(_, bone)| bone.is_position_locked) {
             let place = local.bones[index].translation;
-            self.bones[index].translation = bone.parent.map_or(place, |parent| self.bones[parent].point(place));
+            let hung = |parent: usize| {
+                let parent = self.bones[parent];
+                parent.translation + turned(parent.rotation, place)
+            };
+            self.bones[index].translation = bone.parent.map_or(place, hung);
         }
     }
 }

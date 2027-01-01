@@ -155,6 +155,17 @@ impl<'a> MovingPose<'a> {
     }
 }
 
+impl Pose {
+    /// The bones of a model in the space around it, if the model is at `place`: in the world, for example.
+    ///
+    /// With [`Placement::inverse`] this leads back from the world to the model, and [`MovingPose::from_model`] from
+    /// there to the parents of the bones.
+    #[must_use]
+    pub fn at(&self, place: &Placement) -> Self {
+        Self { bones: self.bones.iter().map(|&bone| *place * bone).collect() }
+    }
+}
+
 impl Skeleton {
     /// All bones that hang from one, directly or not, in the order of the skeleton. None for a bone that there is not.
     pub fn descendants(&self, bone: usize) -> Vec<usize> {
