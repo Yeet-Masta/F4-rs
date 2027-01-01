@@ -17,7 +17,7 @@ use super::{
     change::{Axis, Change, Decay, Symmetry},
     clock::{Clock, Schedule},
     collide::{Collider, Shape},
-    emit::{Choice, Counter, Share, Source, Surface, Triangle},
+    emit::{Choice, Counter, Source, Surface, Triangle},
 };
 use crate::mesh::places;
 
@@ -87,7 +87,7 @@ impl Builder<'_> {
             origins,
             steps,
             last: None,
-            share: Share { now: 1.0, before: 1.0 },
+            share: 1.0,
             size: 1.0,
         };
         Some(System { controllers, longest_gap, cloud })
