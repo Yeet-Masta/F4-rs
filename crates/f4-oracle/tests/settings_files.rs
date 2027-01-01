@@ -98,14 +98,8 @@ fn all_settings(game: &Game) -> &'static [Setting] {
 }
 
 /// The numbers among the game's settings, as a group of ours.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 struct Numbers(Vec<(Setting, u32)>);
-
-impl Default for Numbers {
-    fn default() -> Self {
-        Self(Vec::new())
-    }
-}
 
 impl Settings for Numbers {
     fn visit(&mut self, visit: &mut dyn FnMut(Source, &'static str, Value<'_>)) {
@@ -169,7 +163,7 @@ fn look_up(file: &[u8], section: &[u8], name: &[u8]) -> Option<Vec<u8>> {
             && found.trim_ascii().eq_ignore_ascii_case(name)
         {
             let value = value.trim_ascii();
-            let quoted = value.len() > 1 && [b'"', b'\''].contains(&value[0]) && value.first() == value.last();
+            let quoted = value.len() > 1 && b"\"'".contains(&value[0]) && value.first() == value.last();
             return Some(if quoted { &value[1..value.len() - 1] } else { value }.to_vec());
         }
     }
@@ -587,7 +581,6 @@ proptest! {
         let mut game = game();
         link(&game);
         let all = all_settings(&game);
-        prop_assert!(all.len() > 2000);
         let random = &mut Random::new(seed);
         let some = some_settings(random, all);
 
@@ -656,7 +649,7 @@ fn every_name_is_there_once() {
     let game = game();
     let all = all_settings(&game);
     let names: HashSet<_> = all.iter().map(|setting| (setting.source, setting.name.to_ascii_lowercase())).collect();
-    assert_eq!(names.len(), all.len());
+    assert_eq!((names.len(), all.len()), (2348, 2348));
     let names = [FIRST, SECOND].map(|address| {
         // SAFETY: both are settings.
         unsafe { text(*game.global(address + 16)) }

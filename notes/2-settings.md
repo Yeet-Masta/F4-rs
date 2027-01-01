@@ -37,7 +37,7 @@ Nobody calls it yet: `f4` still uses `files::Settings::default()`. `crates/f4` w
 
 `crates/f4-oracle/tests/settings_files.rs`:
 
-- **C1:** the game's own `Main::PickIniFile`, and the part of `Main::StartUp` that reads settings, run with eight made-up files and `Plugins.txt`. All 2,348 settings that it reads are the same here. Then its own collection writes the preferences, and our file gives the same values. The test plays Windows (13 functions, in the test itself, so `imports.rs` is unchanged).
+- **C1:** the game's own `Main::PickIniFile`, and the part of `Main::StartUp` that reads settings, run with eight made-up files and `Plugins.txt`. All 2,348 settings that it reads are the same here. Then its own collection writes the preferences, and our file gives the same values. The test plays Windows (11 functions, in the test itself, so `imports.rs` is unchanged).
 - **Wine 9.0** answers 4,800 questions about 400 files with its own functions, and agrees with the part that plays Windows and with `IniFile`. It reads what we write, and we read what it writes.
 - 23 tests in `f4-platform` need nothing.
 
