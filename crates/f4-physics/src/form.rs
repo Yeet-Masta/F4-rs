@@ -134,7 +134,9 @@ impl Form {
                 let index = index - mesh.triangles.len() as u32;
                 (index, Piece { solid: Some(index), ..piece })
             }
-            _ => (index, Piece { part: piece.part.or(Some(index)), ..piece }),
+            Shape::Compound(_) => (index, Piece { part: piece.part.or(Some(index)), ..piece }),
+            // These have nothing in their trees.
+            Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } | Shape::Heights(_) => return,
         };
         let (Some(part), Some(form)) = (solids(&self.shape).get(index as usize), self.parts.get(index as usize)) else {
             return;

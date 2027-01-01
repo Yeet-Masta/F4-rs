@@ -143,7 +143,9 @@ impl Question for Line {
             Shape::Sphere { center, radius } => cast::ball(*self, *center, *radius),
             Shape::Capsule { ends, radius } => cast::capsule(*self, *ends, *radius),
             Shape::Convex { sides, radius, .. } if !sides.is_empty() => cast::sides(*self, sides, *radius),
-            _ => cast::points(*self, hull.points, hull.radius),
+            Shape::Convex { .. } | Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => {
+                cast::points(*self, hull.points, hull.radius)
+            }
         };
         met.map(|met| self.answer(met))
     }

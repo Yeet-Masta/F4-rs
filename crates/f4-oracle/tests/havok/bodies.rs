@@ -33,7 +33,7 @@ fn bodies_are_where_and_as_heavy_as_in_the_game() {
     const ROUNDING: f32 = 1.0 / 128.0;
 
     let game = game();
-    game.havok();
+    assert!((game.havok().scale() * METER - 1.0).abs() < 1e-6, "the game has other meters");
     let mut random = Random::new(1);
     let [mut fixed, mut moved, mut dynamic] = [0; 3];
     each_collision(31, 0, |path, data| {
