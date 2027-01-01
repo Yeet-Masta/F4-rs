@@ -217,9 +217,10 @@ impl World {
         assert_eq!(ours.0.len(), theirs.len());
         KNOWN.with_borrow_mut(|known| {
             for (ours, theirs) in ours.0.iter().zip(theirs) {
-                let number = self.numbers.len() as u32;
+                // The game can use the same ones in two places.
+                let next = known.conditions.len() as u32;
+                let number = *known.conditions.entry(theirs).or_insert(next);
                 self.numbers.insert(ptr::from_ref(ours), number);
-                known.conditions.insert(theirs, number);
             }
         });
     }
@@ -240,20 +241,27 @@ impl World {
     }
 }
 
-impl Circumstances for World {
-    fn is_true(&mut self, condition: &Condition, talk: Talk, _: Option<Link<Quest>>) -> bool {
-        assert_eq!(talk, self.talk);
+impl World {
+    /// Notes that a condition was asked for, and answers it.
+    pub fn ask(&mut self, condition: &Condition) -> bool {
         let number = self.numbers[&ptr::from_ref(condition)];
         self.asked.push(number);
         is_true(self.seed, number)
+    }
+}
+
+impl Circumstances for World {
+    fn is_true(&mut self, condition: &Condition, talk: Talk, _: Option<Link<Quest>>) -> bool {
+        assert_eq!(talk, self.talk);
+        self.ask(condition)
     }
 
     fn is_running(&self, quest: Link<Quest>) -> bool {
         is_running(self.seed, quest.id)
     }
 
-    fn is_player(&self, somebody: ReferenceKey) -> bool {
-        somebody == self.player
+    fn player(&self) -> Option<ReferenceKey> {
+        Some(self.player)
     }
 
     fn is_activated(&self, _: ReferenceKey) -> bool {
@@ -274,6 +282,11 @@ pub struct Stage {
     pub references: [GameForm; 3],
     /// The object of the player.
     pub player: GameForm,
+    /// A cell, which is loaded or not.
+    pub cell: GameForm,
+    /// What the game has for menus, and for talking to the player.
+    menus: GameForm,
+    conversation: GameForm,
 }
 
 /// Where the game has the player, and the player as a reference.
@@ -286,6 +299,15 @@ const END_OF_MAP: usize = 0x10;
 /// Where references count how often they are used. Those of the tests are never given up.
 const USES: usize = 0x28;
 
+/// Where the game has what it knows of menus and of talking to the player.
+const MENUS: usize = 0x1_458d_0898;
+const CONVERSATION: usize = 0x1_458c_eb30;
+
+/// An object of the game without anything in it. It is never freed.
+fn empty(size: usize) -> GameForm {
+    GameForm { address: vec![0_u64; size / 8].leak().as_ptr().expose_provenance() }
+}
+
 /// Only one test at a time has a stage.
 static STAGE: Mutex<()> = Mutex::new(());
 
@@ -294,6 +316,11 @@ pub fn with_stage(action: impl FnOnce(&mut Stage)) {
     /// Another map of the game of the same kind.
     const OTHER_MAP: usize = 0x1_4371_7a70;
     const SIZE_OF_PLAYER: usize = 0x1000;
+    const SIZE_OF_OTHERS: usize = 0x400;
+
+    extern "win64" fn something() -> usize {
+        0x10
+    }
 
     let _turn = STAGE.lock().unwrap_or_else(PoisonError::into_inner);
     let mut game = game();
@@ -304,21 +331,33 @@ pub fn with_stage(action: impl FnOnce(&mut Stage)) {
         unsafe { put(&form, USES, 0x100_u32) };
         form
     });
-    let player = GameForm { address: vec![0_u64; SIZE_OF_PLAYER / 8].leak().as_ptr().expose_provenance() };
+    let player = empty(SIZE_OF_PLAYER);
     // SAFETY: the places and types are those of the original. An empty map has zeros, and something for its end.
     unsafe {
         let end = GameForm { address: OTHER_MAP }.get::<usize>(END_OF_MAP);
         put(&player, RESTING + END_OF_MAP, end);
         put(&player, USES, 0x100_u32);
         *game.global::<usize>(PLAYER) = player.address;
+        *game.global::<usize>(PLAYER_REFERENCE) = player.address;
     }
-    let mut stage = Stage { game, game_forms: GameForms::default(), references, player };
+    let [cell, menus, conversation] = [(); 3].map(|()| empty(SIZE_OF_OTHERS));
+    // SAFETY: the game has pointers there. The player has a table with functions, all of which say that there is
+    // something: what scene the player is in does not matter here.
+    unsafe {
+        *game.global::<usize>(MENUS) = menus.address;
+        *game.global::<usize>(CONVERSATION) = conversation.address;
+        let functions = vec![something as *const c_void as usize; 0x200].leak();
+        put(&player, 0, functions.as_ptr().expose_provenance());
+    }
+    let mut stage = Stage { game, game_forms: GameForms::default(), references, player, cell, menus, conversation };
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| action(&mut stage)));
     KNOWN.take();
     // SAFETY: as above. Other tests do not know of this player.
     unsafe {
         *stage.game.global::<usize>(PLAYER) = 0;
         *stage.game.global::<usize>(PLAYER_REFERENCE) = 0;
+        *stage.game.global::<usize>(MENUS) = 0;
+        *stage.game.global::<usize>(CONVERSATION) = 0;
     }
     if let Err(reason) = result {
         std::panic::resume_unwind(reason);
@@ -382,6 +421,58 @@ fn replace_questions(game: &mut Game) {
 }
 
 impl Stage {
+    /// Does something while the game calls other functions than its own.
+    ///
+    /// The signatures have to be those of the originals.
+    pub fn with_all_replaced(&mut self, all: &[(usize, *const c_void)], action: impl FnOnce(&mut Self)) {
+        /// How many bytes at most change at the start of a function.
+        const CHANGED: usize = 16;
+
+        /// Puts the starts of the functions back, also after a panic.
+        struct Originals(Vec<(usize, [u8; CHANGED])>);
+        impl Drop for Originals {
+            fn drop(&mut self) {
+                for (address, start) in self.0.iter().rev() {
+                    // SAFETY: this is what was there. The stage has the game.
+                    unsafe { (*address as *mut [u8; CHANGED]).write(*start) };
+                }
+            }
+        }
+
+        let mut originals = Originals(Vec::new());
+        for &(address, function) in all {
+            // SAFETY: the code of the game can be read and written, and the callers vouch for the signatures.
+            unsafe {
+                originals.0.push((address, (address as *const [u8; CHANGED]).read()));
+                self.game.replace(address, function);
+            }
+        }
+        action(self);
+    }
+
+    /// Says whether the menu for talking to the player is open.
+    pub fn set_menu(&self, is_open: bool) {
+        // SAFETY: the place and type are those of `MenuTopicManager`.
+        unsafe { put(&self.conversation, 0x4c, is_open) };
+    }
+
+    /// Says how many menus are open that stop the game.
+    pub fn set_menu_count(&self, count: u32) {
+        // SAFETY: the place and type are those of `UI`.
+        unsafe { put(&self.menus, 0x1e0, count) };
+    }
+
+    /// Says whether the cell of all references is out of reach.
+    pub fn set_cell(&self, is_out_of_reach: bool) {
+        // SAFETY: the place and type are those of `TESObjectCELL`. 8 stands for one where things happen.
+        unsafe { put(&self.cell, 0x44, if is_out_of_reach { 0_u8 } else { 8 }) };
+    }
+
+    /// Lets the game find a form by its number.
+    pub fn know_form(&self, id: FormId, form: &GameForm) {
+        KNOWN.with_borrow_mut(|known| known.forms.insert(id.0, form.address));
+    }
+
     /// Lets the game find these answers by their numbers.
     pub fn know_forms_of(&self, answers: &[Link<Answer>]) {
         let forms = answers.iter().map(|answer| (answer.id.0, self.game_forms.0[&answer.id]));
@@ -405,8 +496,6 @@ impl Stage {
     /// Says who talks. Without a place in `references`, it is the player.
     pub fn set_talkers(&mut self, world: &mut World, speaker: Option<usize>) {
         let speaker_of_game = speaker.map_or(self.player.address, |place| self.references[place].address);
-        // SAFETY: a pointer is there. The player is only compared with it.
-        unsafe { *self.game.global::<usize>(PLAYER_REFERENCE) = self.player.address };
         KNOWN.with_borrow_mut(|known| known.talkers = [speaker_of_game, self.references[2].address]);
         world.speaker_is_actor = speaker == Some(0);
         let key = if speaker.is_none() { world.player } else { somebody() };

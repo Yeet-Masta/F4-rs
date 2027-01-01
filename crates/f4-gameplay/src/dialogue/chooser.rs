@@ -280,7 +280,7 @@ impl<C: Circumstances> Chooser<'_, C> {
     }
 
     fn is_player_speaking(&self, talk: Talk) -> bool {
-        talk.speaker.is_some_and(|speaker| self.circumstances.is_player(speaker))
+        talk.speaker.is_some() && talk.speaker == self.circumstances.player()
     }
 
     fn topic_of(&self, answer: Link<Answer>) -> Option<&Form<Topic>> {

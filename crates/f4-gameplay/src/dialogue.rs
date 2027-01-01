@@ -43,8 +43,8 @@ pub trait Circumstances {
     /// Whether a quest runs: it has begun, and is neither about to stop nor to be set up again.
     fn is_running(&self, quest: Link<Quest>) -> bool;
 
-    /// Whether somebody is the player.
-    fn is_player(&self, somebody: ReferenceKey) -> bool;
+    /// The player.
+    fn player(&self) -> Option<ReferenceKey>;
 
     /// Whether the player has just spoken to somebody, which some answers need. Things that are not actors, such as an
     /// intercom, count as if the player had.
