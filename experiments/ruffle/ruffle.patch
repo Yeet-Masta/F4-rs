@@ -161,7 +161,7 @@ index 9d05971c..9c7894bb 100644
  
      fn is_highlightable(self, _context: &mut UpdateContext<'gc>) -> bool {
 diff --git a/core/src/display_object/movie_clip.rs b/core/src/display_object/movie_clip.rs
-index 67217c98..7b7e98c7 100644
+index 67217c98..4c29b4af 100644
 --- a/core/src/display_object/movie_clip.rs
 +++ b/core/src/display_object/movie_clip.rs
 @@ -32,6 +32,7 @@ use crate::display_object::{
@@ -195,3 +195,23 @@ index 67217c98..7b7e98c7 100644
          let skip_frame = self.base().should_skip_next_enter_frame();
          //Child removals from looping gotos appear to resolve in reverse order.
          for child in self.iter_render_list().rev() {
+@@ -4216,7 +4226,8 @@ impl<'gc, 'a> MovieClipShared<'gc> {
+             return Ok(());
+         }
+ 
+-        let cur_frame = self.preload_progress.cur_preload_frame.get() - 1;
++        // A movie that others import from is at frame 0, and never runs.
++        let cur_frame = self.preload_progress.cur_preload_frame.get().wrapping_sub(1);
+         let abc = match tag_code {
+             TagCode::DoAbc | TagCode::DoAbc2 => self.swf_data.resize_to_reader(reader),
+             _ => unreachable!(),
+@@ -4233,7 +4244,8 @@ impl<'gc, 'a> MovieClipShared<'gc> {
+ 
+     #[inline]
+     fn preload_symbol_class(&self, reader: &mut SwfStream<'a>) -> Result<(), Error> {
+-        let cur_frame = self.preload_progress.cur_preload_frame.get() - 1;
++        // A movie that others import from is at frame 0, and never runs.
++        let cur_frame = self.preload_progress.cur_preload_frame.get().wrapping_sub(1);
+         let mut shared = self.cell.borrow_mut();
+         let eager_tags = shared.eager_tags.entry(cur_frame).or_default();
+         let num_symbols = reader.read_u16()?;

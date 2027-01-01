@@ -1,6 +1,10 @@
 //! Finds the menus of mods, and makes them readable for both players.
 
-use std::{env, fs, io, path::PathBuf, sync::Arc};
+use std::{
+    env, fs, io,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use f4_formats::archive::PathHash;
 use f4_oracle::scaleform::Files;
@@ -69,7 +73,7 @@ impl Mods {
 /// # Errors
 ///
 /// If the file cannot be written.
-pub fn write_archive(path: &std::path::Path, files: &[(&str, &[u8])]) -> io::Result<()> {
+fn write_archive(path: &Path, files: &[(&str, &[u8])]) -> io::Result<()> {
     const HEADER: usize = 24;
     const ENTRY: usize = 36;
     /// How much of an entry comes before the part that says where the file is.

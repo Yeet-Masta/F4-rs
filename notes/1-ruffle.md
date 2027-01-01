@@ -4,7 +4,7 @@ Dependencies: none for the workspace. The experiment is a workspace of its own i
 
 ## Recommendation
 
-**Use Ruffle, and do not port Scaleform.** All 46 menus that the game itself can open do the same in Ruffle as in the game's own player, and so do the two mods. Ruffle needs small changes for this: 58 lines so far, in four files. A port would be 18,532 functions.
+**Use Ruffle, and do not port Scaleform.** All 46 menus that the game itself can open do the same in Ruffle as in the game's own player, and so do the two mods. Ruffle needs small changes for this: 62 lines so far, in four files. A port would be 18,532 functions.
 
 "The same" means what scripts do: what is shown where, which functions of the game are called with what, which files are loaded, which errors happen. **Pictures were not compared**, and neither were the pages of the Pip-Boy with things in them. Nothing that we saw speaks against them, but they are what the next session has to settle.
 
@@ -20,13 +20,14 @@ Each menu was opened in both players as the game does it, ran for a second, and 
 
 | Result | Menus |
 |---|---|
-| Work in Ruffle as it is (18) | ButtonBarMenu, Console, CursorMenu, DialogueMenu, FaderMenu (both), FavoritesMenu, LoadingMenu, MultiActivateMenu, PipboyOpeningSequenceMenu, PlayBinkMenu, PowerArmorHUDMenu, PromptMenu, VignetteMenu. With more errors in the log, but the same on the screen: MessageBoxMenu. Apart from a caret or an icon that fades: LooksMenu, StreamingInstallMenu, TerminalMenu |
-| Need translated texts (22) | BarterMenu, BookMenu, ContainerMenu, CreationClubMenu, CreditsMenu, ExamineConfirmMenu, ExamineMenu, LevelUpMenu, LockpickingMenu, MainMenu, PauseMenu, PipboyMenu, ScopeMenu, SitWaitMenu, SleepWaitMenu, SPECIALMenu, TerminalMenuButtons, VATSMenu, VertibirdMenu, WorkshopMenu, Workshop_CaravanMenu, and the game RedMenace |
-| Need numbers that are none to be ignored | HUDMenu |
-| Need hidden clips to stop | The games Automatron, AtomicCommand, Grognak, PipFall, ZetaInvaders |
-| Do not work in the game either | SafeZoneMenu, TutorialMenu: ActionScript 2 |
+| The same in Ruffle as it is (14) | ButtonBarMenu, Console, CursorMenu, DialogueMenu, FaderMenu (both), FavoritesMenu, LoadingMenu, MultiActivateMenu, PipboyOpeningSequenceMenu, PlayBinkMenu, PowerArmorHUDMenu, PromptMenu, VignetteMenu |
+| Work with translated texts (24) | BarterMenu, BookMenu, ContainerMenu, CreationClubMenu, CreditsMenu, ExamineConfirmMenu, ExamineMenu, LevelUpMenu, LockpickingMenu, LooksMenu, MainMenu, PauseMenu, PipboyMenu, ScopeMenu, SitWaitMenu, SleepWaitMenu, SPECIALMenu, StreamingInstallMenu, TerminalMenu, TerminalMenuButtons, VATSMenu, VertibirdMenu, WorkshopMenu, Workshop_CaravanMenu. Without them, they run but show `$CANCEL` and the like, and arrange themselves by that |
+| Works if numbers that are none are ignored (1) | HUDMenu. Otherwise two of its meters vanish until the game sets them |
+| Work if hidden clips stop (6) | HolotapeMenu with Automatron, AtomicCommand, Grognak, PipFall, RedMenace and ZetaInvaders |
+| Works if functions may have surplus arguments (1) | MessageBoxMenu. Otherwise one of its functions fails in every frame |
+| Do not work in the game either (2) | SafeZoneMenu, TutorialMenu: ActionScript 2 |
 
-BarterMenu and ContainerMenu also need the change of focus: without it, a click on plain text makes their script call itself without end, and Ruffle crashes. MessageBoxMenu, LevelUpMenu and StreamingInstallMenu need surplus arguments to be allowed: StreamingInstallMenu asks the game for nothing otherwise.
+BarterMenu and ContainerMenu also need the change of focus: without it, a click on plain text makes their script call itself without end, and Ruffle crashes. LevelUpMenu and StreamingInstallMenu need surplus arguments too: StreamingInstallMenu asks the game for nothing otherwise.
 
 **All movies:** of the 349 in the archives, 344 run in both players. After a second, 303 of them are the same in Ruffle as it is, and 335 with our changes. The other nine:
 
@@ -67,17 +68,18 @@ Of the five that do not run in both, four do not run in the game. `TextEntry.gfx
 | Fonts | The movies of `FontConfig.txt`, whose fonts Ruffle takes under the names that menus use, such as `$MAIN_Font` |
 | The event `render` | `Player::render_no_draw` after each frame. Most menus arrange themselves only then |
 
-**In Ruffle** (`experiments/ruffle/ruffle.patch`, 58 lines added and 8 removed):
+**In Ruffle** (`experiments/ruffle/ruffle.patch`, 62 lines added and 10 removed):
 
 | What Scaleform does | Lines |
 |---|---:|
-| Translates text that begins with `$` when it is set | 24 |
+| Translates text that begins with `$` when it is set | 20 |
 | Ignores a place, scale, turn or transparency that is not a number. Flash takes it, and the meters of the HUD vanish | 25 |
 | Stops clips that are hidden, if the movie asks for it | 10 |
-| Lets functions have more arguments than they take | 2 |
-| Does not give the focus to text that one can only read, when it is clicked | 3 |
+| Lets functions have more arguments than they take | 1, and 6 removed |
+| Does not give the focus to text that one can only read, when it is clicked | 2 |
+| (A mistake of Ruffle: a counter goes below zero if a movie imports from one with scripts, as all menus do for their fonts. This stops a debug build) | 4 |
 
-These could not stay outside: the first would need a look at every text in every frame, and the others change what the machine for scripts does.
+The first five could not stay outside: translation would need a look at every text in every frame, and the others change what the machine for scripts does.
 
 **Still different, and not changed yet:**
 
@@ -114,7 +116,7 @@ Ruffle takes three times as long. Of the 16.7 ms that a frame has at 60 a second
 
 ## Proof
 
-10 tests in `experiments/ruffle/tests/players`, all ignored as they need the game's files, and two of them the mods. They compare with the game's own player and not with values of ours:
+12 tests in `experiments/ruffle/tests/players`, all ignored as they need the game's files, and two of them the mods. They compare with the game's own player and not with values of ours:
 
 | Test | What is the same |
 |---|---|
@@ -125,13 +127,23 @@ Ruffle takes three times as long. Of the 16.7 ms that a frame has at 60 a second
 | `the_hud_shows_what_the_game_tells_it` | Meters, ammunition and subtitles that are set from outside |
 | `texts_are_translated`, `what_flash_does_not_allow_is_no_error` | The changes in Ruffle one by one |
 | `movies_do_the_same` | One of eight movies, or all 349 with `F4_ALL_MOVIES` |
+| `credits_roll_with_their_fonts`, `letters_are_added_to_a_story` | Text that is put together from pieces of HTML |
 | `mods_in_the_hud_do_the_same`, `the_hud_without_changes_refuses_the_mod` | See "Mods" |
 
 Differences whose reason is known are let through by `Difference::reason` in `compare.rs`, each with its limit: widths of texts, heights of text fields, clips that start late, text at the bottom of its field, and ends of lines. Everything else fails.
 
-PLANTED
+9 more tests need no files: they check the comparison itself, the translations, and the values on their way.
+
+**Planted errors.** With Ruffle as it is, 9 of the 10 tests that there were then fail, and only the one for the console passes. 13 errors were planted in the experiment: no fonts, no event `render`, the safe edge turned, no functions of the game, the wheel turned, hidden clips that go on, the rest of a `$$` text lost, half as many frames, the screen turned, calls without arguments, Enter as Escape, HTML added as Flash does it, and a file of the mod that is not found. 12 of them made a test fail at once.
+The one for HTML was missed. The test that I wrote for it also found a mistake of mine: line breaks were lost. Both are repaired.
+
+**The game's player needed two things** to be compared: a clock that goes on, as it stands still in tests, and `_vsnprintf_s`, without which the process ends when a movie is loaded in the first frame.
 
 **To run them:** `experiments/ruffle/get-ruffle.sh` gets Ruffle into `private/ruffle` and changes it, and then `F4_MODS=<folder> cargo test --release -- --include-ignored` there. CI does not build the experiment. `cargo run --release --example menus`, `movies` and `speed` show the numbers above.
+
+**Run:** `cargo fmt --check` and clippy with `-D warnings` for the experiment and the workspace's format; the 12 tests and the 9 small ones in debug (28 seconds for the 12 in one process, on 4 cores) and release, in one process and each alone; `movies_do_the_same` over all 349 movies; `xtask tidy` and `xtask ledger`. Profiles: exe, base, dlc. Nothing of the workspace was changed, so that its own tests were left to CI.
+
+**Checked against the skill rust-port:** `test-`, `unsafe-`, `num-`, `err-`, `api-`, `name-`, `doc-`, `lint-`, `proj-` and `anti-`. Repaired: missing documentation of public fields, a function that was public for no reason, tests without files beside the code, and dependencies built without optimization in debug. Left aside: `err-custom-type` and `err-no-unwrap-prod`, as the experiment is only for tests and its errors are only printed; `api-avoid-statics` for the clock, as the game's function for it has no arguments; `test-integration-dir`, as tests in `f4-oracle` would bring Ruffle into every build; and the rule that only `f4-oracle` has `unsafe`, see "Decisions".
 
 ## Not tested
 

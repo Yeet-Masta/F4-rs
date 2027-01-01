@@ -35,3 +35,7 @@ url = "2.5.9"
 # only moves that. Cargo takes no patch from the same address, hence the second slash.
 [patch."https://github.com/ruffle-rs/rust-flash-lso"]
 flash-lso = { git = "https://github.com//ruffle-rs/rust-flash-lso", rev = "8d76d894eb9e6998a403d6326e3e92c42272587a" }
+
+# Both players are slow without this.
+[profile.dev.package."*"]
+opt-level = 3
