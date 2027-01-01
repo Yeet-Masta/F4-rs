@@ -139,20 +139,10 @@ impl<'a> Sky<'a> {
         Twilight { begin: sunrise - Self::APPEARING * 0.5, end: sunset + Self::APPEARING * 0.5 }
     }
 
-    /// How much of the sun is there to see, from 0 to 1. As in the original, it is all there in the very moment in which
-    /// it starts to appear, and in the one in which it is gone.
+    /// How much of the sun is there to see, from 0 to 1.
     fn visible_sun(&self) -> f32 {
         let Twilight { begin, end } = self.sun_time();
-        let is_between = |begin, end| Twilight { begin, end }.contains(self.hour);
-        if self.hour < begin || self.hour > end {
-            0.0
-        } else if is_between(begin, begin + Self::APPEARING) {
-            (self.hour - begin) / Self::APPEARING
-        } else if is_between(end - Self::APPEARING, end) {
-            (end - self.hour) / Self::APPEARING
-        } else {
-            1.0
-        }
+        ((self.hour - begin).min(end - self.hour) / Self::APPEARING).clamp(0.0, 1.0)
     }
 
     /// Where the light of the sun goes. As in the original, this is 0 before sunrise if day and twilight last 24 hours.
@@ -263,6 +253,15 @@ mod tests {
         let [day, night] = [RED, BLUE].map(|color| color.to_le_bytes());
         weather.colors[SkyColor::Sunlight as usize] = [day, day, day, night, day, day, day, day];
         (climate, weather)
+    }
+
+    #[test]
+    fn the_sun_appears_slowly() {
+        let (climate, weather) = climate_and_weather();
+        // The original has 1 for the first and the last one.
+        for (hour, expected) in [(5.0, 0.0), (6.0, 0.5), (12.0, 1.0), (18.5, 0.25), (19.0, 0.0)] {
+            assert_eq!(Sky { weather: &weather, climate: &climate, hour }.sun().glare, expected, "{hour}");
+        }
     }
 
     #[test]

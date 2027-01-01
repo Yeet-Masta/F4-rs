@@ -192,7 +192,7 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Land has no mix with what is far away**: the game uses other shaders for that (`DISTANT_LAND_BLEND`) if the world has textures for land far away. They come with distant land.
 - **The size of ground is fixed**: the game has a setting for it (`fLandTextureTilingMult`), which nobody needs to change.
 - **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes later. `f4 view` shows the first weather of the climate, at noon if nobody asks for another hour.
-- **The sun is all there in the moment in which it starts to appear** (`Sky::visible_sun`), as in the game, whose comparisons leave out this moment.
+- **The sun is not there yet in the moment in which it starts to appear** (`Sky::visible_sun`). In the game all of it is, as its comparisons leave out this moment.
 - **Pixels of the sun are counted in an image** (`SkyPass::draw_visible_sun`): the game asks the graphics card how many there are. `wgpu` only promises to tell whether there are any, so they are drawn into an image of their own, which the processor reads. That costs less than 2 ms of each picture with a window, so the count of the frame before is not needed yet.
 - **Windows and input come from `winit`** 0.30: Apache-2.0, kept up to date, and what most programs with `wgpu` use. It brings 72 packages on Linux and 14 on Windows, all with licences that `deny.toml` allows. It looks for Wayland and X11 when the program starts, so neither must be there to
   build it. Version 0.31 is not finished. Gamepads are not part of it; `gilrs` stays the likely crate for them.

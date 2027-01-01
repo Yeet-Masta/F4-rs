@@ -137,6 +137,12 @@ fn climate() -> impl Strategy<Value = Climate> {
     })
 }
 
+/// Whether it is the very moment in which the sun starts to appear or is gone. For the game, all of it is there then.
+fn is_edge(sky: &Sky<'_>) -> bool {
+    let is_gone = |later| Sky { hour: sky.hour + later, ..*sky }.sun().glare == 0.0;
+    is_gone(0.0) && is_gone(-0.01) != is_gone(0.01)
+}
+
 /// Any hour, in steps that some of the edges of twilights are on.
 fn hour() -> impl Strategy<Value = f32> {
     (0_u16..=24 * 24).prop_map(|part| f32::from(part) / 24.0)
@@ -160,7 +166,8 @@ proptest! {
         let is_close = |ours: Vec3, theirs: Vec3| ours.abs_diff_eq(theirs, 1e-4);
 
         let sun = sky.sun();
-        prop_assert!((sun.glare - glare).abs() < 1e-5, "{} {glare}", sun.glare);
+        let is_same = (sun.glare - glare).abs() < 1e-5 || is_edge(&sky) && glare == 1.0;
+        prop_assert!(is_same, "{} {glare}", sun.glare);
         // Its rows are the columns of ours, and the first one is where the light goes.
         let rows: [[f32; 4]; 3] = light.get(DIRECTION);
         let direction = Vec3::from(rows[0].first_chunk::<3>().copied().unwrap());

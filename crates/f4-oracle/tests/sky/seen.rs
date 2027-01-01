@@ -152,7 +152,7 @@ proptest! {
             prop_assert!(is_close(ours, theirs), "{ours} {theirs}");
         }
         for (ours, theirs) in [sky.disc(1.0), sky.glare()].into_iter().zip(theirs.sun) {
-            prop_assert!(is_same(ours, theirs), "{ours:?} {theirs}");
+            prop_assert!(is_same(ours, theirs) || super::is_edge(&sky), "{ours:?} {theirs}");
         }
         // Without any night, neither place is a number when the sun is gone.
         if theirs.sun_place.is_finite() {
