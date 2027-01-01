@@ -90,7 +90,8 @@ mod tests {
         }
     }
 
-    /// The results are those of Wine 9.0, but for `1e` and `1e+`, where it finds no number. Linux finds 1.
+    /// The results are those of the library that the game uses, `MSVCR110.dll`. In `1e` and `1e+x`, others find no number:
+    /// that of Wine, and newer ones of Linux.
     #[test]
     fn reads_floats() {
         for (text, number) in [

@@ -170,6 +170,14 @@ fn look_up(file: &[u8], section: &[u8], name: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
+/// A text without a power of ten that has no number. In `1e`, the game's library finds 1, and newer ones of Linux nothing.
+fn without_empty_power(text: &[u8]) -> &[u8] {
+    let Some(end) = text.iter().position(|letter| letter.eq_ignore_ascii_case(&b'e')) else { return text };
+    let power = &text[end + 1..];
+    let power = power.strip_prefix(b"-").or(power.strip_prefix(b"+")).unwrap_or(power);
+    if power.first().is_some_and(u8::is_ascii_digit) { text } else { &text[..end] }
+}
+
 /// The number in a text, as `GetPrivateProfileInt` gives it.
 fn whole_number(text: &[u8]) -> u32 {
     let text = String::from_utf8_lossy(text);
@@ -274,7 +282,11 @@ mod stand_ins {
                 *a.cast::<f32>() = if bytes(from).contains(&b'-') { -0.0 } else { 0.0 };
                 return 1;
             }
-            if number.first().is_some_and(u8::is_ascii_alphabetic) { 0 } else { libc::sscanf(from, format, a) }
+            if number.first().is_some_and(u8::is_ascii_alphabetic) {
+                return 0;
+            }
+            let text = CString::new(without_empty_power(bytes(from))).unwrap();
+            libc::sscanf(text.as_ptr(), format, a)
         }
     }
 
@@ -720,7 +732,8 @@ fn build_program(folder: &Path) {
     let linker = sysroot.join("lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld");
     // The program needs no library of C, but Rust asks for one.
     fs::write(folder.join("msvcrt.lib"), "!<arch>\n").unwrap();
-    let built = Command::new("rustc")
+    // The folder is outside of the repository, where `rustc` can be another version.
+    let built = Command::new(sysroot.join("bin/rustc"))
         .args(["--edition=2024", "--target=x86_64-pc-windows-msvc", "-O", "-Cpanic=abort", "-Clinker-flavor=lld-link"])
         .arg(format!("-Clinker={}", linker.display()))
         .args(["-Clink-arg=/libpath:.", "-Clink-arg=/entry:start", "-Clink-arg=/subsystem:console", "-oask.exe"])

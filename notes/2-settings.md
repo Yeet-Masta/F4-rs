@@ -39,6 +39,7 @@ Nobody calls it yet: `f4` still uses `files::Settings::default()`. `crates/f4` w
 
 - **C1:** the game's own `Main::PickIniFile`, and the part of `Main::StartUp` that reads settings, run with eight made-up files and `Plugins.txt`. All 2,348 settings that it reads are the same here. Then its own collection writes the preferences, and our file gives the same values. The test plays Windows (11 functions, in the test itself, so `imports.rs` is unchanged).
 - **Wine 9.0** answers 4,800 questions about 400 files with its own functions, and agrees with the part that plays Windows and with `IniFile`. It reads what we write, and we read what it writes.
+- **Microsoft's `sscanf`:** the `MSVCR110.dll` of Visual Studio 2012, which the game uses, was asked about 20 texts with a small program in Wine. It finds 1 in `1e`, `1e+` and `1e+x`, as we do. Wine's own library and glibc 2.43 find no number there, and glibc of the cloud machines finds 1. So the stand-in for `sscanf` in the test cuts such a power of ten off first.
 - 23 tests in `f4-platform` need nothing.
 
 By hand, not as a test: built for `x86_64-pc-windows-gnu`, `Folders::find`, `prepare` and `read` work in Wine, which is how a prefix of Proton looks from inside.
@@ -51,7 +52,6 @@ By hand, not as a test: built for `x86_64-pc-windows-gnu`, `Folders::find`, `pre
 ## Not tested
 
 - **Windows itself.** Wine is the witness for what Microsoft's documentation leaves open: `0x` and the like, quotes, which of two sections counts.
-- **`1e` and `1e+`:** Wine's C library finds no number. Linux finds 1, and as far as we know Microsoft's does, which the game brings along. We take 1. Nobody will have it in a file.
 - A line with a name but no `=` above one with both: Wine then finds no value, and we find the second. `GetPrivateProfileInt` of Wine reads only 29 letters, and we read all.
 - Settings of the owner: no file of a player was there to read. `Fallout4_Default.ini` is not among the private files either.
 - A prefix whose documents were moved in Wine's registry, and prefixes of Heroic or Lutris without `WINEPREFIX`.
