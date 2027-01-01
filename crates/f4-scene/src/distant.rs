@@ -334,6 +334,11 @@ impl Distant {
 
     /// Looks at all buildings, as other cells are loaded now. The real ones must not stand beside them for long.
     pub fn cells_changed(&mut self, view: &View<'_>, files: impl Fn(Block) -> FileState) {
+        if self.next.is_none() {
+            self.next = Some(0);
+            self.look_at(Squares::WORLD, view, &files);
+            return;
+        }
         let (_, objects, _, surroundings) = self.parts(view, &files);
         objects.update(Squares::WORLD, &surroundings);
     }

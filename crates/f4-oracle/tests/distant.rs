@@ -191,7 +191,7 @@ unsafe extern "win64" fn detach(block: *mut u8) {
 /// any more.
 unsafe extern "win64" fn start_fade(node: *mut Node, fading: u32) {
     const ACTIVE: *const usize = 0x145a54488 as *const usize;
-    const FADES: *const bool = 0x143749948 as *const bool;
+    const FADES: *const bool = Original::FADES as *const bool;
     const OBJECTS: u32 = 2;
     // SAFETY: the game passes one of its nodes, has a manager, and these are the types of the setting, of `UnloadData`
     // and of `AddFadeNode`.
@@ -291,7 +291,9 @@ enum Event {
 
 impl<'a> Original<'a> {
     const ROOT: usize = 0x10;
+    /// The values of `uGridsToLoad` and `bEnableCrossfading`.
     const GRIDS: usize = 0x1436d9b50;
+    const FADES: usize = 0x143749948;
 
     fn prepare(game: &mut Game) {
         const REPLACED: [(usize, *const c_void); 29] = [
@@ -506,6 +508,79 @@ struct Way {
     has_sight: bool,
 }
 
+/// Somebody who walks, runs or flies around in a world, and sometimes travels.
+struct Traveller {
+    /// The corner of the world and the length of its sides.
+    world: (Vec2, f32),
+    position: Vec2,
+    goal: Vec2,
+    /// In game units for a frame.
+    speed: f32,
+    /// In a room with a view of the world.
+    is_in_room: bool,
+}
+
+impl Traveller {
+    fn new(terrain: DistantTerrain, random: &mut Random) -> Self {
+        let corner = Vec2::new(terrain.west.into(), terrain.south.into()) * CELL;
+        let world = (corner, terrain.size as f32 * CELL);
+        let position = Self::anywhere(world, random);
+        Self { world, position, goal: position, speed: 0.0, is_in_room: false }
+    }
+
+    /// Also a little outside of the world.
+    fn anywhere((corner, size): (Vec2, f32), random: &mut Random) -> Vec2 {
+        corner + Vec2::new(random.between(-0.05, 1.05), random.between(-0.05, 1.05)) * size
+    }
+
+    fn go_on(&mut self, random: &mut Random) -> Event {
+        let before = self.cell();
+        let mut event = Event::Nothing;
+        if self.position.distance(self.goal) <= self.speed {
+            self.position = self.goal;
+            self.goal = self.position.lerp(Self::anywhere(self.world, random), random.unit() * 0.3);
+            self.speed = random.between(50.0, 3000.0);
+            if random.below(8) == 0 {
+                self.position = Self::anywhere(self.world, random);
+                self.is_in_room = random.below(4) == 0;
+                event = Event::Journey;
+            }
+        }
+        self.position += (self.goal - self.position).clamp_length_max(self.speed);
+        if event == Event::Nothing && self.cell() != before { Event::CellsChanged } else { event }
+    }
+
+    fn cell(&self) -> [i32; 2] {
+        self.position.to_array().map(|place| (place / CELL).floor() as i32)
+    }
+}
+
+/// What cells know about visible squares, made up when somebody comes near.
+struct Sights {
+    cells: HashMap<[i32; 2], Option<Vec<u8>>>,
+    /// Bytes for each cell, or `None` if none of them knows anything.
+    size: Option<usize>,
+}
+
+impl Sights {
+    fn new(way: &Way) -> Self {
+        let counts = (0..).map(|level| 4_usize.pow(level));
+        let squares: usize = counts.take_while(|count| count * 16 <= way.terrain.size.pow(2) as usize).sum();
+        Self { cells: HashMap::new(), size: way.has_sight.then_some(squares.div_ceil(32) * 4) }
+    }
+
+    /// Of a cell and those around it, which is the one in the middle.
+    fn around(&mut self, [x, y]: [i32; 2], random: &mut Random) -> [Option<Vec<u8>>; 9] {
+        [0, 1, 2, 3, 4, 5, 6, 7, 8].map(|place| {
+            let known = self.cells.entry([x + place / 3 - 1, y + place % 3 - 1]).or_insert_with(|| {
+                let size = self.size.filter(|_| random.below(40) != 0)?;
+                Some((0..size).map(|_| random.number() as u8).collect())
+            });
+            known.clone()
+        })
+    }
+}
+
 /// Goes a random way on both sides, and compares in each frame.
 fn compare(way: &Way, seed: u32) {
     let mut game = game();
@@ -513,12 +588,12 @@ fn compare(way: &Way, seed: u32) {
     let random = &mut Random::new(seed);
     let distances: Distances = game.settings(way.settings);
     let crossfade = Crossfade { is_on: random.below(4) != 0, ..game.settings(0) };
-    // SAFETY: the value of `bEnableCrossfading`.
-    unsafe { game.global::<bool>(0x143749948).write(crossfade.is_on) };
-    let fades = crossfade.is_on;
     let grids = [3, 5, 5, 7][random.below(4) as usize];
-    // SAFETY: the value of `uGridsToLoad`.
-    unsafe { game.global::<i32>(Original::GRIDS).write(grids) };
+    // SAFETY: the values of `bEnableCrossfading` and `uGridsToLoad`.
+    unsafe {
+        game.global::<bool>(Original::FADES).write(crossfade.is_on);
+        game.global::<i32>(Original::GRIDS).write(grids);
+    }
     TERRAIN.set(way.terrain);
     CELLS.take();
     FILES.set(Files {
@@ -529,51 +604,16 @@ fn compare(way: &Way, seed: u32) {
     let mut original = Original::new(&game, of_world);
     original.regions.set(0x5c, of_region);
     let mut ours = Distant::new(&way.terrain, distances, crossfade).unwrap();
-    let mut sights: HashMap<[i32; 2], Option<Vec<u8>>> = HashMap::new();
-    let squares = (0..).map(|level| 4_u32.pow(level)).take_while(|count| *count <= way.terrain.size.pow(2) / 16);
-    let squares = squares.sum::<u32>() as usize;
-
-    let [west, south, size] = [way.terrain.west.into(), way.terrain.south.into(), way.terrain.size as f32 * CELL];
-    let corner = Vec2::new(west, south) * CELL;
-    // Also a little outside of the world.
-    let anywhere =
-        |random: &mut Random| corner + Vec2::new(random.between(-0.05, 1.05), random.between(-0.05, 1.05)) * size;
-    let mut position = anywhere(random);
-    let mut goal = position;
-    let mut speed = 0.0;
-    let mut last_cell = None;
-    let mut is_room = false;
+    let mut sights = Sights::new(way);
+    let mut traveller = Traveller::new(way.terrain, random);
     for frame in 0..way.frames {
-        let mut event = Event::Nothing;
-        if position.distance(goal) <= speed {
-            position = goal;
-            goal = position + (anywhere(random) - position) * random.unit() * 0.3;
-            speed = random.between(50.0, 3000.0);
-            if random.below(8) == 0 {
-                position = anywhere(random);
-                is_room = random.below(4) == 0;
-                event = Event::Journey;
-            }
-        }
-        position += (goal - position).clamp_length_max(speed);
-        let cell = position.to_array().map(|place| (place / CELL).floor() as i32);
-        if last_cell.replace(cell) != Some(cell) && event == Event::Nothing && frame != 0 {
-            event = Event::CellsChanged;
-        }
-        let mut sight_of = |cell: [i32; 2]| {
-            let known = sights.entry(cell).or_insert_with(|| {
-                let is_known = way.has_sight && random.below(40) != 0;
-                is_known.then(|| (0..squares.div_ceil(32) * 4).map(|_| random.number() as u8).collect())
-            });
-            known.clone()
-        };
-        let around =
-            [0, 1, 2, 3, 4, 5, 6, 7, 8].map(|place| sight_of([cell[0] + place / 3 - 1, cell[1] + place % 3 - 1]));
-        let highest = (random.below(50) == 0).then_some(1000.0);
+        let event = traveller.go_on(random);
+        let (position, cell, is_room) = (traveller.position, traveller.cell(), traveller.is_in_room);
+        let around = sights.around(cell, random);
+        // One sees everything from 2048 above the highest thing.
+        HIGHEST.set((random.below(50) == 0).then_some(1000.0));
         let height = if random.below(2) == 0 { 3049.0 } else { 3047.0 };
-        let is_high = highest.is_some() && height > 3048.0;
-        HIGHEST.set(highest);
-        let sight = if is_room || is_high {
+        let sight = if is_room || HIGHEST.get().is_some() && height > 3048.0 {
             Sight::Everything
         } else {
             Sight::FromCells { here: around[4].as_deref(), around: around.each_ref().map(Option::as_deref) }
@@ -588,9 +628,7 @@ fn compare(way: &Way, seed: u32) {
         }
         // Only a frame of its own takes time here, as the game lets blocks fade whenever it looks at them.
         let seconds = if event == Event::Nothing { random.between(0.0, 0.12) } else { 0.0 };
-        original.surroundings.set(0x48, cell);
-        original.surroundings.set(0x58, if is_room { original.surroundings.address() } else { 0 });
-        original.enter(cell, &around);
+        original.enter(cell, &around, is_room);
         original.update([position.x, position.y, height], event, seconds);
         let files = |block| FILES.with_borrow(|files| files.state(block));
         match event {
@@ -601,7 +639,7 @@ fn compare(way: &Way, seed: u32) {
 
         let mut blocks: Vec<_> = ours.blocks().collect();
         blocks.sort_by_key(|shown| shown.block);
-        let theirs = original.blocks(fades);
+        let theirs = original.blocks(crossfade.is_on);
         if blocks != theirs {
             let missing: Vec<_> = theirs.iter().filter(|shown| !blocks.contains(shown)).collect();
             let wrong: Vec<_> = blocks.iter().filter(|shown| !theirs.contains(shown)).collect();
@@ -620,7 +658,7 @@ fn compare(way: &Way, seed: u32) {
 
 impl Original<'_> {
     /// Puts the player into a cell, where `around` is what the nine cells around it know.
-    fn enter(&mut self, cell: [i32; 2], around: &[Option<Vec<u8>>; 9]) {
+    fn enter(&mut self, cell: [i32; 2], around: &[Option<Vec<u8>>; 9], is_room: bool) {
         const VERSION: u16 = 131;
         const WORLD: usize = 0xc8;
         let key = |cell: [i32; 2]| (cell[0] as u32) << 16 | u32::from(cell[1] as u16);
@@ -640,6 +678,9 @@ impl Original<'_> {
             });
         }
         self.player.set(0xb8, find_cell(0, key(cell)));
+        self.surroundings.set(0x48, cell);
+        // For a room, `TES` has any address here.
+        self.surroundings.set(0x58, if is_room { self.surroundings.address() } else { 0 });
     }
 }
 
