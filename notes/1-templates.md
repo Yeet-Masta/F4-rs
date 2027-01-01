@@ -16,14 +16,14 @@ Tests are in `crates/f4-oracle/tests/record_values/`: `draws.rs` and `templates.
 
 | Test | Compared | Time in release |
 |---|---|---|
-| `leveled_lists_give_the_same` | All 3,143 leveled lists of the owner and 600 made-up ones, each at 20 levels with 100 seeds: 7,486,000 draws. Forms, names, numbers, owners and conditions, and that as many dice were thrown | 47 s |
+| `leveled_lists_give_the_same` | All 3,143 leveled lists of the owner and 600 made-up ones, each at 20 levels with 100 seeds: 7,486,000 draws. Also globals with odd numbers, such as NaN. Forms, names, numbers, owners and conditions, and that as many dice were thrown | 42 s |
 | `people_take_the_same_from_templates` | All fields of the owner's 4,363 people and of 600 made-up ones, after all took from their templates | 1 s |
-| `the_same_templates_are_chosen` | For all people with lists as templates, 20 levels with 100 seeds: 3,760,000 choices, 40,480 of them legendary. People whose templates and flags are the same are compared once | 25 s |
-| `people_appear_the_same` | All fields of 14,502 people who appear with templates that were chosen | 2 s |
+| `the_same_templates_are_chosen` | For all people with lists as templates, 20 levels with 100 seeds: 3,760,000 choices, 40,480 of them legendary. People whose templates and flags are the same are compared once | 24 s |
+| `people_appear_the_same` | All fields of 14,547 people who appear with templates that were chosen | 1 s |
 
 What varies with the seed: the settings, the level of the player and whether it is a limit, which levels can be taken, how often, how hard somebody was placed, and whether there is a person to fall back on.
 
-17 tests in `f4-forms` show the same without the game, with values worked out by hand.
+18 tests in `f4-forms` show the same without the game, with values worked out by hand.
 
 **Planted errors:** 39, each switched on alone. 37 were caught by the tests against the game. The other two change nothing: entries of level 0 are never taken in any way, and a level of 0 becomes 1 twice. At first, 7 more were missed, as the
 owner's people agree with their templates in those fields; the made-up people and some more alike items came from that, and they showed two mistakes in the port (attacks that come back to the own race by way of another one, and the flag for own sounds without sounds).
