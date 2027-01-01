@@ -45,12 +45,32 @@ pub enum Request {
 pub struct Event {
     /// What it happened to.
     pub target: Handle,
-    /// Tells only the script of this class, which asked for it. Otherwise all scripts on the target are told.
+    /// Tells only the script of this class, which asked for it. Otherwise all scripts on the target are told, and those
+    /// who listen to it from elsewhere.
     pub class: Option<Name>,
     /// The name of the event, such as `OnActivate`.
     pub name: Name,
     /// What the event says.
     pub arguments: Vec<Value>,
+    /// Other things whose scripts are told after that, in this order.
+    pub also: Vec<Related>,
+}
+
+/// Something that gets the events of something else, without having asked for it: an alias that a reference fills, or an
+/// effect of magic that works on somebody.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Related {
+    /// Whose scripts are told.
+    pub target: Handle,
+    /// Whether the event also says what it happened to, before everything else. Aliases for many references need that.
+    pub names_sender: bool,
+}
+
+impl Event {
+    /// An event for all scripts on one thing.
+    pub fn new(target: Handle, name: Name, arguments: Vec<Value>) -> Self {
+        Self { target, class: None, name, arguments, also: Vec::new() }
+    }
 }
 
 /// A function that the game wants to run, such as what belongs to a stage of a quest.

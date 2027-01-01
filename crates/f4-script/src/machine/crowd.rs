@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use super::{
     Machine,
+    calls::Arguments,
     calls::Called,
     memory::Memory,
     stack::{Errand, Request, State},
@@ -161,12 +162,16 @@ impl Machine {
                 (_, None) => "<unknown object>".into(),
             };
             lines.push(format!("\t\t{target}.{class}.{}() - (requested call)", called.name()));
-            let values = arguments.iter().enumerate();
-            lines.extend(
-                values.map(|(index, value)| {
-                    format!("\t\t\t[param {index}]: {}", logged_text_of_value(surroundings, value))
-                }),
-            );
+            let values: Vec<_> = match arguments {
+                Arguments::Inside(variables) => {
+                    variables.iter().map(|variable| self.logged_text_of(surroundings, variable)).collect()
+                }
+                Arguments::Outside(values) => {
+                    values.iter().map(|value| logged_text_of_value(surroundings, value)).collect()
+                }
+            };
+            let values = values.iter().enumerate();
+            lines.extend(values.map(|(index, value)| format!("\t\t\t[param {index}]: {value}")));
         }
         Some(lines.join("\n"))
     }

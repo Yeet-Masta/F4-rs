@@ -10,7 +10,7 @@ use f4_core::name::Name;
 
 use super::{
     Execution,
-    stack::{Asker, Errand, Frame, State},
+    stack::{Asker, Errand, Frame, Purpose, State},
 };
 use crate::{
     Call, Finished, Surroundings, Value, ValueType,
@@ -77,7 +77,8 @@ pub(super) enum Attempt {
 }
 
 /// What the arguments of a call are before the function is known.
-enum Arguments {
+#[derive(Clone, Debug)]
+pub(super) enum Arguments {
     /// Of a script.
     Inside(Vec<Variable>),
     /// Of the game.
@@ -130,6 +131,11 @@ impl<E: Surroundings> Execution<'_, E> {
         }
         let receiver = self.check_receiver(called)?;
         let previous = self.stack.object();
+        if !self.is_open(receiver) {
+            self.leave(previous);
+            self.put_off(Errand::Call, moment);
+            return Ok(Attempt::Waiting);
+        }
         if receiver != previous {
             self.leave(previous);
             if let Some(receiver) = receiver {
@@ -198,10 +204,17 @@ impl<E: Surroundings> Execution<'_, E> {
     /// it gets its turn later, or the stack is finished.
     pub fn attempt_return(&mut self, moment: Moment) -> bool {
         let [from, to] = self.stack.last_objects();
-        self.go_back(from, to, Errand::Return, moment) && {
-            self.pop();
-            self.go_on(moment)
+        if !self.go_back(from, to, Errand::Return, moment) {
+            return false;
         }
+        self.pop();
+        let goes_on = self.go_on(moment);
+        if self.stack.state == State::Finished
+            && let Some(object) = from
+        {
+            self.machine.end_step(object, self.stack.purpose);
+        }
+        goes_on
     }
 
     /// Goes back to the innermost function, as what it called never began.
@@ -213,6 +226,10 @@ impl<E: Surroundings> Execution<'_, E> {
 
     /// Leaves one object and gets into another. Returns whether that worked. If not, it is tried again.
     fn go_back(&mut self, from: Option<ObjectId>, to: Option<ObjectId>, errand: Errand, moment: Moment) -> bool {
+        if !self.is_open(to) {
+            self.put_off(errand, moment);
+            return false;
+        }
         if from == to {
             return true;
         }
@@ -262,9 +279,19 @@ impl<E: Surroundings> Execution<'_, E> {
         self.attempt_return(Moment::Update);
     }
 
-    /// Gets into an object, unless another stack is in it.
+    /// Whether the stack does not have to wait until the `OnInit` of an object is over. Those that belong to the
+    /// beginning of any object never do.
+    fn is_open(&self, object: Option<ObjectId>) -> bool {
+        let object = object.and_then(|object| self.machine.heap.objects.get(object));
+        self.stack.purpose != Purpose::Ordinary || object.is_none_or(|object| object.is_ready)
+    }
+
+    /// Gets into an object, unless another stack is in it or it is about to begin anew.
     fn enter(&mut self, object: ObjectId) -> bool {
         let Some(object) = self.machine.heap.objects.get_mut(object) else { return true };
+        if object.awaits_reset {
+            return false;
+        }
         *object.inside.get_or_insert(self.id) == self.id
     }
 
@@ -297,7 +324,7 @@ impl<E: Surroundings> Execution<'_, E> {
     /// What is to be called, and with what. Returns nothing if that is not clear.
     fn wanted(&mut self) -> Option<(Called, Arguments)> {
         if let Some(request) = &self.stack.request {
-            return Some((request.called, Arguments::Outside(request.arguments.clone())));
+            return Some((request.called, request.arguments.clone()));
         }
         let frame = self.stack.frames.last()?;
         let function = Arc::clone(&frame.function);
@@ -451,7 +478,9 @@ impl<E: Surroundings> Execution<'_, E> {
     fn is_immediate(&self, function: &Function) -> bool {
         match function.body {
             Body::Script(_) | Body::Get(_) | Body::Set(_) => true,
-            Body::Native => self.native_for(function).is_some_and(Native::is_immediate),
+            Body::Native => {
+                self.own_function(function).is_some() || self.native_for(function).is_some_and(Native::is_immediate)
+            }
         }
     }
 
@@ -461,6 +490,12 @@ impl<E: Surroundings> Execution<'_, E> {
         let name = function.name;
         let Some(frame) = self.stack.frames.last() else { return Err(CallProblem::Unknown.into()) };
         let (object, first) = (frame.object(), frame.first);
+        if let (Some(own), Some(object)) = (self.own_function(function), object) {
+            let arguments = self.stack.variables[first..].to_vec();
+            if let Some(result) = self.call_own(own, object, &arguments) {
+                return Ok(Some(result));
+            }
+        }
         let target = object.and_then(|object| self.machine.heap.objects.get(object)?.handle);
         let arguments = self.stack.variables[first..].iter().map(|argument| self.machine.value_of(argument)).collect();
         let Some(native) = self.native_for(function) else {

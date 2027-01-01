@@ -18,4 +18,10 @@ pub trait Surroundings {
     /// Whether something is a `class`, such as an actor an `ObjectReference`. Nothing means that this is no class of the
     /// game, but one of a script. Then only the scripts that are on the thing count.
     fn is_kind(&self, handle: Handle, class: Name) -> Option<bool>;
+
+    /// The class of the game that says most about a thing, such as `Actor`. Nobody can listen to the events of a thing
+    /// whose class is not known.
+    fn kind(&self, _handle: Handle) -> Option<Name> {
+        None
+    }
 }
