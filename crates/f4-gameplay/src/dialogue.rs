@@ -12,6 +12,8 @@ mod chooser;
 mod flags;
 mod line;
 mod memory;
+#[cfg(test)]
+pub(crate) mod tests;
 mod topics;
 
 use f4_forms::{Link, condition::Condition, quest::Quest};

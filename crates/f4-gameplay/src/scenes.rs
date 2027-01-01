@@ -11,6 +11,8 @@
 mod performance;
 mod plan;
 mod speaks;
+#[cfg(test)]
+mod tests;
 
 use f4_forms::{Link, quest::Quest, scene::Action, scene::Scene};
 use f4_world::ReferenceKey;
