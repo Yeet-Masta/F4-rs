@@ -1,0 +1,1134 @@
+//! `f4_gameplay::camera` against the game.
+//!
+//! The game makes its own `PlayerCamera` with all of its views, and runs `PlayerCamera::UpdateCamera` for hundreds of
+//! frames. Everything around it is made up: who is followed, what they do, where their bones are, and the walls. Both
+//! sides get the same.
+//!
+//! Rotations come from `glam`, which the game's own approximations differ from in the last digits. What is fed back
+//! from frame to frame keeps that from growing, except where somebody looks straight up or down.
+
+use std::{
+    ffi::c_void,
+    sync::{
+        Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
+
+use f4_core::{
+    maths::Transform,
+    random::Random,
+    settings::{Settings, Value},
+};
+use f4_gameplay::camera::{
+    Camera, CameraSettings, Effect, Followed, Frame, Surroundings, View,
+    bones::{Bones, Control, Target},
+    changes::Seat,
+    first_person::{Arms, Doing, Sights},
+    free::FreeInput,
+    menu::Direction,
+    mounted::Mount,
+    shake::{Blow, Movement},
+    third_person::Drawn,
+    walls::{Sweep, Visibility, Walls},
+};
+use f4_oracle::{
+    game::{Game, game},
+    shading::{Memory, nothing},
+};
+use f4_world::ReferenceKey;
+use glam::{EulerRot, Mat3, Quat, Vec2, Vec3};
+use slotmap::{Key, KeyData};
+
+/// Handles of references, as the game's stand-ins know them.
+const PLAYER: u32 = 1;
+const MOUNT: u32 = 2;
+const STRANGER: u32 = 3;
+const FURNITURE: u32 = 4;
+
+/// Made-up walls and people, for both sides.
+#[derive(Clone, Debug, Default)]
+struct World {
+    /// Planes that one cannot go through from their front: a direction and the distance from the origin.
+    planes: Vec<(Vec3, f32)>,
+    /// Somebody who stands near the camera's way.
+    stranger: Vec3,
+    /// Where the body of the one followed is.
+    body: Vec3,
+    /// How well the player, the mount and the stranger can be seen.
+    visibility: [u8; 4],
+}
+
+impl World {
+    fn stop(&self, from: Vec3, to: Vec3, radius: f32) -> Option<Vec3> {
+        let way = to - from;
+        let part = self
+            .planes
+            .iter()
+            .filter_map(|&(normal, distance)| {
+                let (start, end) = (from.dot(normal) - distance - radius, to.dot(normal) - distance - radius);
+                (start >= 0.0 && end < 0.0).then(|| start / (start - end))
+            })
+            .reduce(f32::min)?;
+        Some(from + way * part)
+    }
+
+    fn person(&self, place: Vec3) -> Option<u32> {
+        ((place - self.stranger).length() < 60.0).then_some(STRANGER)
+    }
+
+    fn touches(&self, center: Vec3, radius: f32) -> bool {
+        let Vec3 { x, y, z } = center - self.body;
+        x.hypot(y) < radius + 30.0 && (0.0..140.0).contains(&z)
+    }
+}
+
+fn key(handle: u32) -> ReferenceKey {
+    KeyData::from_ffi(u64::from(handle) | 1 << 32).into()
+}
+
+fn handle(key: ReferenceKey) -> u32 {
+    key.data().as_ffi() as u32
+}
+
+/// The same walls for the Rust.
+struct Same(World);
+
+impl Walls for Same {
+    fn sweep(&self, from: Vec3, to: Vec3, radius: f32) -> Sweep {
+        let stop = self.0.stop(from, to, radius);
+        Sweep { stop, person: self.0.person(stop.unwrap_or(to)).map(key) }
+    }
+
+    fn ray(&self, from: Vec3, to: Vec3) -> Option<Vec3> {
+        self.0.stop(from, to, 0.0)
+    }
+
+    fn touches_followed(&self, center: Vec3, radius: f32) -> bool {
+        self.0.touches(center, radius)
+    }
+
+    fn visibility(&self, person: ReferenceKey) -> Visibility {
+        match self.0.visibility[handle(person) as usize] {
+            0 => Visibility::Visible,
+            2 => Visibility::Hidden,
+            _ => Visibility::Changing,
+        }
+    }
+}
+
+/// What the game's stand-ins answer with, and what they were told.
+#[derive(Debug, Default)]
+struct Stage {
+    world: World,
+    people: [usize; 5],
+    /// The node `CamTarget`, or 0.
+    target: usize,
+    /// The bone that an animation moves the camera with, or 0.
+    bone: usize,
+    can_change_view: bool,
+    player_time: f32,
+    effects: Vec<Told>,
+    riding: bool,
+    steered: bool,
+    in_furniture: bool,
+    occupies: bool,
+    sit_state: u32,
+    walks_freely: bool,
+    uses_arms: bool,
+    may_look: bool,
+    uses_gamepad: bool,
+    under_control: bool,
+    pitch_offset: f32,
+    arms_pitch: f32,
+    weapon: usize,
+    middle: usize,
+}
+
+/// An effect in the words of the test, as the two sides say them differently.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Told {
+    Arms(bool),
+    FadeOut(u32),
+    FadeIn(u32),
+    Picture(u16, f32),
+    Turn(f32),
+    Vanity(bool),
+    Bleedout(bool),
+}
+
+static STAGE: Mutex<Option<Stage>> = Mutex::new(None);
+
+fn stage<R>(action: impl FnOnce(&mut Stage) -> R) -> R {
+    action(STAGE.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert_default())
+}
+
+/// Places in the stand-ins of people where tests keep their own numbers, behind all that the game has there.
+mod own {
+    pub const HANDLE: usize = 0x3000;
+    pub const HEADING: usize = 0x3004;
+    pub const EYES: usize = 0x3008;
+    pub const SCREEN_SPACE: usize = 0x300c;
+    pub const PIVOTS: usize = 0x3010;
+    pub const POWER_ARMOR: usize = 0x3014;
+    pub const SPEED: usize = 0x3018;
+    pub const SLOPE: usize = 0x301c;
+    pub const BODY: usize = 0x3020;
+}
+
+/// Places that the game knows.
+const ANGLES: usize = 0xc0;
+const POSITION: usize = 0xd0;
+const REFERENCES: usize = 0x28;
+const STATE: usize = 0x128;
+
+mod stand_ins {
+    use super::*;
+
+    pub unsafe extern "win64" fn resolve(handle: *const u32, out: *mut *const Memory) -> bool {
+        // SAFETY: the game passes a handle and a place for a pointer.
+        unsafe {
+            let person = stage(|stage| stage.people[*handle as usize]) as *mut Memory;
+            *out = person;
+            let Some(person) = person.as_mut() else { return false };
+            person.set(REFERENCES, person.get::<i32>(REFERENCES) + 1);
+        }
+        true
+    }
+
+    pub extern "win64" fn body(person: &Memory) -> usize {
+        person.get(own::BODY)
+    }
+    pub extern "win64" fn heading(person: &Memory) -> f32 {
+        person.get(own::HEADING)
+    }
+    pub extern "win64" fn pivots(person: &Memory) -> bool {
+        person.get::<u32>(own::PIVOTS) != 0
+    }
+    pub extern "win64" fn eyes(person: &Memory) -> f32 {
+        person.get(own::EYES)
+    }
+    pub extern "win64" fn screen_space(person: &Memory) -> bool {
+        person.get::<u32>(own::SCREEN_SPACE) != 0
+    }
+    pub extern "win64" fn power_armor(person: &Memory) -> bool {
+        person.get::<u32>(own::POWER_ARMOR) != 0
+    }
+    pub extern "win64" fn speed(person: &Memory) -> f32 {
+        person.get(own::SPEED)
+    }
+    pub extern "win64" fn height(_: &Memory) -> f32 {
+        128.0
+    }
+    pub extern "win64" fn looking(person: &Memory) -> f32 {
+        person.get::<f32>(own::SLOPE) + person.get::<f32>(ANGLES)
+    }
+    pub extern "win64" fn look_to(person: &mut Memory, angle: f32) {
+        person.set(ANGLES, if angle > LOOKING[1] { LOOKING[1] } else { angle.max(LOOKING[0]) });
+    }
+    pub extern "win64" fn turn_by(person: &mut Memory, angle: f32) {
+        person.set(own::HEADING, person.get::<f32>(own::HEADING) + angle);
+    }
+    pub extern "win64" fn turn_to(person: &mut Memory, angle: f32) {
+        person.set(own::HEADING, angle);
+        person.set(ANGLES + 8, angle);
+        stage(|stage| stage.effects.push(Told::Turn(angle)));
+    }
+    pub extern "win64" fn handle_of(person: &Memory, out: &mut u32) -> *const u32 {
+        *out = person.get(own::HANDLE);
+        out
+    }
+    pub extern "win64" fn is_riding(_: &Memory) -> bool {
+        stage(|stage| stage.riding)
+    }
+    pub extern "win64" fn mount_handle(_: &Memory, out: &mut u32) -> *const u32 {
+        *out = stage(|stage| if stage.riding { MOUNT } else { 0 });
+        out
+    }
+    pub unsafe extern "win64" fn mount(_: &Memory, out: *mut *const Memory) -> bool {
+        // SAFETY: the game passes a place for a pointer.
+        stage(|stage| stage.riding) && unsafe { resolve(&MOUNT, out) }
+    }
+    pub extern "win64" fn is_steered(_: &Memory) -> bool {
+        stage(|stage| stage.steered)
+    }
+    pub extern "win64" fn sit_state(_: usize) -> u32 {
+        stage(|stage| stage.sit_state)
+    }
+    pub extern "win64" fn physics_world(_: usize) -> usize {
+        1
+    }
+    pub unsafe extern "win64" fn sweep(
+        _: usize,
+        from: &Vec3,
+        to: &mut Vec3,
+        person: *mut *const Memory,
+        radius: f32,
+    ) -> bool {
+        stage(|stage| {
+            let stop = stage.world.stop(*from, *to, radius);
+            let found = stage.world.person(stop.unwrap_or(*to)).map_or(0, |handle| stage.people[handle as usize]);
+            // SAFETY: the game passes a place for a pointer.
+            unsafe { *person = found as *const Memory };
+            *to = stop.unwrap_or(*to);
+            stop.is_some()
+        })
+    }
+    pub extern "win64" fn ray(_: usize, from: &Vec3, to: &mut Vec3) -> bool {
+        let stop = stage(|stage| stage.world.stop(*from, *to, 0.0));
+        *to = stop.unwrap_or(*to);
+        stop.is_some()
+    }
+    /// `CameraCaster::KeepOutOfCharacter`: the one followed is not where they are, but moved by the camera's view from
+    /// behind. Its radius is in meters.
+    pub extern "win64" fn touches(person: &Memory, point: &Vec3, radius: f32, _: f32) -> bool {
+        let camera = CAMERA.load(Ordering::Relaxed) as *const Memory;
+        let body = person.get::<*const Memory>(own::BODY);
+        // SAFETY: the camera has its view from behind here, and that has the shift here. The body is a node.
+        let shift = unsafe {
+            let shift = (*(*camera).get::<*const Memory>(0xe0 + 8 * 8)).get::<Vec3>(0x90);
+            rotation(&*body, 0x30) * shift
+        };
+        stage(|stage| stage.world.touches(*point - shift, radius * METER))
+    }
+    pub extern "win64" fn fade_in(person: &Memory) {
+        fade(person, 0, Told::FadeIn);
+    }
+    pub extern "win64" fn fade_out(person: &Memory) {
+        fade(person, 2, Told::FadeOut);
+    }
+    /// Lets somebody be seen or not, at once, and where the game looks for it.
+    fn fade(person: &Memory, visibility: u8, effect: fn(u32) -> Told) {
+        let handle = person.get(own::HANDLE);
+        // SAFETY: each person has a process, and that has a part for those who are near.
+        unsafe { (*(*person.get::<*const Memory>(0x300)).get::<*mut Memory>(0x10)).set(0x220, u32::from(visibility)) };
+        stage(|stage| {
+            stage.world.visibility[handle as usize] = visibility;
+            stage.effects.push(effect(handle));
+        });
+    }
+    pub extern "win64" fn create_handle(out: &mut u32, person: &Memory) -> *const u32 {
+        *out = person.get(own::HANDLE);
+        out
+    }
+    pub extern "win64" fn show_arms(_: usize, shows: bool) {
+        stage(|stage| stage.effects.push(Told::Arms(shows)));
+    }
+    pub extern "win64" fn picture(_: usize, number: u16, strength: f32) {
+        stage(|stage| stage.effects.push(Told::Picture(number, strength)));
+    }
+    pub extern "win64" fn vanity(begins: bool) {
+        stage(|stage| stage.effects.push(Told::Vanity(begins)));
+    }
+    pub extern "win64" fn time_slowdown(_: usize, world: f32, _: f32) {
+        stage(|stage| stage.effects.push(Told::Bleedout(world != 0.0)));
+    }
+    pub extern "win64" fn never() -> bool {
+        false
+    }
+    pub extern "win64" fn can_change_view() -> bool {
+        stage(|stage| stage.can_change_view)
+    }
+    pub extern "win64" fn player_time() -> f32 {
+        stage(|stage| stage.player_time)
+    }
+    pub extern "win64" fn target(_: usize, _: usize, _: bool, _: bool) -> usize {
+        stage(|stage| stage.target)
+    }
+    pub extern "win64" fn middle() -> usize {
+        stage(|stage| stage.middle)
+    }
+    pub extern "win64" fn uses_arms() -> bool {
+        stage(|stage| stage.uses_arms)
+    }
+    pub extern "win64" fn walks_freely() -> bool {
+        stage(|stage| stage.walks_freely)
+    }
+    pub extern "win64" fn is_controlled() -> bool {
+        stage(|stage| stage.under_control)
+    }
+    pub extern "win64" fn may_look() -> bool {
+        stage(|stage| stage.may_look)
+    }
+    pub extern "win64" fn uses_gamepad() -> bool {
+        stage(|stage| stage.uses_gamepad)
+    }
+    pub extern "win64" fn pitch_offset(_: usize, _: usize, out: &mut f32) -> bool {
+        *out = stage(|stage| stage.pitch_offset);
+        true
+    }
+    pub extern "win64" fn set_pitch_offset(_: usize, _: usize, value: f32) -> bool {
+        stage(|stage| stage.arms_pitch = value);
+        true
+    }
+    pub extern "win64" fn weapon(_: usize, out: &mut [usize; 2], _: u32) -> *const [usize; 2] {
+        *out = [stage(|stage| stage.weapon), 0];
+        out
+    }
+    pub extern "win64" fn defaults() -> *const Memory {
+        EMPTY.0.as_ptr().cast()
+    }
+    /// Updates the node that shakes: its animation turns it by its time.
+    pub unsafe extern "win64" fn update_shaking(node: &mut Memory, time: &f32, _: u32) {
+        node.set_transform(0x30, &Transform { rotation: shaken(*time), ..Transform::IDENTITY });
+    }
+
+    /// An object whose references can be counted.
+    #[repr(C, align(16))]
+    pub struct Counted(pub [u32; 0x40]);
+    // SAFETY: only the game's code on one thread at a time changes it.
+    unsafe impl Sync for Counted {}
+    pub static COUNTED: Counted = Counted([0x100; 0x40]);
+    pub static EMPTY: Counted = Counted([0; 0x40]);
+}
+
+/// Where the game's camera is, for a stand-in.
+static CAMERA: AtomicUsize = AtomicUsize::new(0);
+
+/// How many units a meter has.
+const METER: f32 = 69.991_25;
+
+/// How far people can look up and down here.
+const LOOKING: [f32; 2] = [-1.3, 1.2];
+
+fn rotation(memory: &Memory, offset: usize) -> Mat3 {
+    let [x, y, z]: [[f32; 4]; 3] = memory.get(offset);
+    Mat3::from_cols_array_2d(&[x, y, z].map(|[x, y, z, _]| [x, y, z]))
+}
+
+/// How the camera is turned by the animation that shakes it, at a time.
+fn shaken(time: f32) -> Mat3 {
+    Mat3::from_euler(EulerRot::XYZ, (time * 9.0).sin() * 0.1, (time * 7.0).cos() * 0.05, (time * 5.0).sin() * 0.08)
+}
+
+/// Objects of the game that stay as long as the test runs.
+fn kept(memory: Box<Memory>) -> &'static mut Memory {
+    Box::leak(memory)
+}
+
+/// A table of virtual functions of which most must not be called.
+fn functions(own: &[(usize, *const c_void)]) -> usize {
+    extern "win64" fn unexpected() {
+        eprintln!("the game called a virtual function that its stand-in does not have");
+        std::process::abort();
+    }
+    let mut functions = [unexpected as *const c_void; 0x140];
+    for &(offset, function) in own {
+        functions[offset / 8] = function;
+    }
+    Box::leak(Box::new(functions)).as_ptr().addr()
+}
+
+/// What the game calls that is not about cameras.
+const REPLACED: [(usize, *const c_void); 57] = [
+    (0x1_4002_3870, stand_ins::resolve as *const c_void),
+    (0x1_4002_3740, stand_ins::resolve as *const c_void),
+    (0x1_4000_ac90, stand_ins::resolve as *const c_void),
+    (0x1_4002_29c0, stand_ins::create_handle as *const c_void),
+    (0x1_40d8_96e0, stand_ins::eyes as *const c_void),
+    (0x1_40db_0240, stand_ins::screen_space as *const c_void),
+    (0x1_409c_c980, stand_ins::power_armor as *const c_void),
+    (0x1_40db_8820, stand_ins::speed as *const c_void),
+    (0x1_40d8_66a0, stand_ins::height as *const c_void),
+    (0x1_40d9_8240, stand_ins::looking as *const c_void),
+    (0x1_40d9_82c0, stand_ins::look_to as *const c_void),
+    (0x1_40d7_2200, stand_ins::turn_by as *const c_void),
+    (0x1_4040_bf90, stand_ins::turn_to as *const c_void),
+    (0x1_4041_1410, stand_ins::handle_of as *const c_void),
+    (0x1_4002_4370, stand_ins::is_riding as *const c_void),
+    (0x1_40e0_f130, stand_ins::mount_handle as *const c_void),
+    (0x1_40e0_f2c0, stand_ins::mount as *const c_void),
+    (0x1_40db_4f00, stand_ins::is_steered as *const c_void),
+    (0x1_403b_49a0, stand_ins::physics_world as *const c_void),
+    (0x1_4082_3130, stand_ins::sweep as *const c_void),
+    (0x1_4082_2d90, stand_ins::ray as *const c_void),
+    (0x1_4082_3860, stand_ins::touches as *const c_void),
+    (0x1_40d9_6fc0, stand_ins::fade_in as *const c_void),
+    (0x1_40d9_6ff0, stand_ins::fade_out as *const c_void),
+    (0x1_40ea_0cc0, stand_ins::show_arms as *const c_void),
+    (0x1_40e9_ea70, stand_ins::picture as *const c_void),
+    (0x1_40ae_2180, stand_ins::vanity as *const c_void),
+    (0x1_40fe_39f0, stand_ins::time_slowdown as *const c_void),
+    (0x1_40ea_3060, stand_ins::never as *const c_void),
+    (0x1_40f4_2a90, stand_ins::can_change_view as *const c_void),
+    (0x1_40fe_3ab0, stand_ins::player_time as *const c_void),
+    (0x1_41c9_3980, stand_ins::target as *const c_void),
+    (0x1_40ca_5ac0, stand_ins::middle as *const c_void),
+    (0x1_40e0_0a20, stand_ins::uses_arms as *const c_void),
+    (0x1_40db_86a0, stand_ins::uses_arms as *const c_void),
+    (0x1_40e1_3750, stand_ins::uses_arms as *const c_void),
+    (0x1_40f2_8da0, stand_ins::walks_freely as *const c_void),
+    (0x1_40d7_2ae0, stand_ins::never as *const c_void),
+    (0x1_40ea_d9f0, stand_ins::is_controlled as *const c_void),
+    (0x1_41b2_0ce0, stand_ins::may_look as *const c_void),
+    (0x1_41b2_bf40, stand_ins::uses_gamepad as *const c_void),
+    (0x1_4081_d410, stand_ins::set_pitch_offset as *const c_void),
+    (0x1_40df_fd00, stand_ins::weapon as *const c_void),
+    (0x1_4006_b2a0, stand_ins::defaults as *const c_void),
+    (0x1_4008_a430, nothing as *const c_void),
+    (0x1_40eb_0eb0, nothing as *const c_void),
+    (0x1_40e3_7930, nothing as *const c_void),
+    (0x1_40ae_1ff0, nothing as *const c_void),
+    (0x1_40ae_2030, nothing as *const c_void),
+    (0x1_41ac_9a70, nothing as *const c_void),
+    (0x1_41ac_a530, nothing as *const c_void),
+    (0x1_41ac_8040, nothing as *const c_void),
+    (0x1_41ac_80d0, nothing as *const c_void),
+    (0x1_4082_db80, nothing as *const c_void),
+    (0x1_40b9_7fe0, nothing as *const c_void),
+    (0x1_41b2_0890, nothing as *const c_void),
+    (0x1_41b2_0930, nothing as *const c_void),
+];
+
+/// Where the game has the single objects that its cameras ask.
+mod place {
+    pub const PLAYER: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
+    pub const PLAYER_HANDLE: usize = 0x1_45aa_4390;
+    pub const CONTROLS: usize = 0x1_459d_a218;
+    pub const VATS: usize = 0x1_458e_2a30;
+    pub const INPUT: [usize; 4] = [0x1_45a5_9238, 0x1_458d_0780, 0x1_45a5_f668, 0x1_458d_0898];
+    pub const SHAKE: usize = 0x1_45a5_89e0;
+    pub const SHAKE_TIME: usize = 0x1_458d_08b4;
+    pub const SECONDS: usize = 0x1_45b5_b6d0;
+    pub const REAL_SECONDS: usize = 0x1_45b5_b6d4;
+    pub const CLOCK: usize = 0x1_45b5_b6d8;
+    pub const SPECIAL_SEAT: usize = 0x1_45a0_1530;
+    pub const WORLD_ROOT: usize = 0x1_45aa_4358;
+}
+
+/// Everything about one frame, as both sides need it.
+#[derive(Clone, Debug)]
+struct Now {
+    seconds: f32,
+    real_seconds: f32,
+    player_time: f32,
+    clock: u64,
+    /// The time of the animation that shakes the camera.
+    shake_time: f32,
+    look: Vec2,
+    /// The player and what they ride.
+    people: [Followed; 2],
+    arms: Option<Arms>,
+    head: Option<Transform>,
+    target: Option<Transform>,
+    control: Option<Control>,
+    bone: Option<Transform>,
+    middle: Option<Vec3>,
+    drawn: Drawn,
+    is_aiming: bool,
+    is_toggle_held: bool,
+    is_vanity_allowed: bool,
+    can_change_view: bool,
+    is_vats_on: bool,
+    riding: Option<Mount>,
+    doing: Doing,
+    uses_gamepad: bool,
+    /// Whether the one followed sits, by the number of the game.
+    sit_state: u32,
+    world: World,
+}
+
+impl Now {
+    fn quiet() -> Self {
+        let person = Followed {
+            is_player: true,
+            position: Vec3::ZERO,
+            root: Some(Transform::IDENTITY),
+            heading: 0.0,
+            body_heading: 0.0,
+            pitch: 0.0,
+            pitch_limits: LOOKING,
+            slope: 0.0,
+            eye_height: 120.0,
+            head_without_body: None,
+            pivots_to_face_camera: false,
+            is_screen_space: false,
+            desired_speed: 0.0,
+            is_bleeding_out: false,
+            is_in_power_armor: false,
+            is_in_furniture: false,
+            is_getting_into_furniture: false,
+            has_special_seat: false,
+        };
+        Self {
+            seconds: 1.0 / 60.0,
+            real_seconds: 1.0 / 60.0,
+            player_time: 1.0,
+            clock: 1000,
+            shake_time: 0.5,
+            look: Vec2::ZERO,
+            people: [person, Followed { is_player: false, ..person }],
+            arms: None,
+            head: None,
+            target: None,
+            control: None,
+            bone: None,
+            middle: None,
+            drawn: Drawn::Nothing,
+            is_aiming: false,
+            is_toggle_held: false,
+            is_vanity_allowed: true,
+            can_change_view: true,
+            is_vats_on: false,
+            riding: None,
+            doing: Doing { walks_freely: true, may_look: true, ..Doing::default() },
+            uses_gamepad: false,
+            sit_state: 0,
+            world: World::default(),
+        }
+    }
+}
+
+/// The game's camera and ours, with the same around them.
+struct Both<'a> {
+    game: &'a Game,
+    settings: CameraSettings,
+    ours: Camera,
+    random: Random,
+    effects: Vec<Effect>,
+    theirs: &'static mut Memory,
+    people: [&'static mut Memory; 5],
+    controls: &'static mut Memory,
+    vats: &'static mut Memory,
+    weapon: [&'static mut Memory; 4],
+    root: &'static mut Memory,
+    /// Nodes for bones: the base of the target, its parent, the target, the head, the control, the bone of an
+    /// animation, the camera of the arms, and the middle of the body.
+    nodes: [&'static mut Memory; 8],
+    now: Now,
+}
+
+const BASE: usize = 0;
+const PARENT: usize = 1;
+const TARGET: usize = 2;
+const HEAD: usize = 3;
+const CONTROL: usize = 4;
+const BONE: usize = 5;
+const ARMS: usize = 6;
+const MIDDLE: usize = 7;
+
+fn prepared() -> MutexGuard<'static, Game> {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    let mut game = game();
+    ONCE.call_once(|| {
+        for (address, function) in REPLACED {
+            // SAFETY: the stand-ins have the signatures of the originals, or take no arguments and give nothing.
+            unsafe { game.replace(address, function) };
+        }
+    });
+    game
+}
+
+/// Settings that are not the defaults, except for `seed` 0, but have the same signs or are 0. With others, there is no
+/// number that the results could be.
+fn made_up_settings(game: &Game, seed: u32) -> CameraSettings {
+    fn group<T: Settings>(game: &Game, seed: u32) -> T {
+        let signs = |group: &mut T| {
+            let mut signs = Vec::new();
+            group.visit(&mut |_, _, value| {
+                signs.push(match value {
+                    Value::Float(&mut value) if value != 0.0 => Some(value > 0.0),
+                    Value::Integer(&mut value) if value != 0 => Some(value > 0),
+                    _ => None,
+                });
+            });
+            signs
+        };
+        let usual = signs(&mut T::default());
+        for attempt in 0.. {
+            let mut group: T = game.settings(seed.wrapping_mul(1 << 20) + if seed == 0 { 0 } else { attempt });
+            let signs = signs(&mut group);
+            if usual.iter().zip(signs).all(|(usual, sign)| usual.is_none() || sign.is_none() || *usual == sign) {
+                return group;
+            }
+        }
+        unreachable!("there are enough seeds")
+    }
+    CameraSettings {
+        widths: group(game, seed),
+        first_person: group(game, seed),
+        third_person: group(game, seed),
+        walls: group(game, seed),
+        shake: group(game, seed),
+        seated: group(game, seed),
+        mounted: group(game, seed),
+        bleedout: group(game, seed),
+        vanity: group(game, seed),
+        menu: group(game, seed),
+        free: group(game, seed),
+        changes: group(game, seed),
+    }
+}
+
+/// Whether a reference has the keyword for where faces are made.
+extern "win64" fn has_keyword() -> bool {
+    true
+}
+
+impl<'a> Both<'a> {
+    fn new(game: &'a Game, seed: u32) -> Self {
+        *STAGE.lock().unwrap_or_else(PoisonError::into_inner) = Some(Stage::default());
+        let settings = made_up_settings(game, seed);
+        // SAFETY: what the game computes from a setting when it starts, which was just changed.
+        unsafe { game.function::<unsafe extern "win64" fn()>(0x1_42ac_3f70)() };
+        let processes = [(); 5].map(|()| {
+            let process = kept(Memory::new());
+            process.set(8, [(); 2].map(|()| kept(Memory::new()).address()));
+            process
+        });
+        let people = Self::people(&processes);
+        stage(|stage| stage.people = std::array::from_fn(|index| if index == 0 { 0 } else { people[index].address() }));
+        let [controls, vats, theirs, shake, shaking, timer] = [(); 6].map(|()| kept(Memory::new()));
+        shaking.set(0, functions(&[(0x180, stand_ins::update_shaking as *const c_void)]));
+        shaking.set(8, 0x100);
+        timer.set(0x1c, 0.25f32);
+        shaking.set(0x18, timer.address());
+        shake.set(0x10, shaking.address());
+        let [root, nodes @ ..] = [(); 9].map(|()| {
+            let node = kept(Memory::new());
+            // SAFETY: the signature of the constructor of `NiNode`, which is smaller than its place.
+            unsafe { game.function::<unsafe extern "win64" fn(*mut Memory, u32)>(0x1_41b9_8920)(node, 4) };
+            node.set(8, 0x100);
+            node
+        });
+        let weapon = [(); 4].map(|()| kept(Memory::new()));
+        // SAFETY: the signature of `NiNode::AttachChild`, and the addresses of the game's single objects.
+        unsafe {
+            let attach: unsafe extern "win64" fn(*const Memory, *const Memory, bool) = game.function(0x1_41b9_8a10);
+            attach(&*nodes[BASE], &*nodes[PARENT], false);
+            attach(&*nodes[PARENT], &*nodes[TARGET], false);
+            for address in place::PLAYER {
+                *game.global(address) = people[PLAYER as usize].address();
+            }
+            *game.global(place::PLAYER_HANDLE) = PLAYER;
+            *game.global(place::CONTROLS) = controls.address();
+            *game.global(place::VATS) = vats.address();
+            *game.global(place::SHAKE) = shake.address();
+            for address in place::INPUT {
+                *game.global(address) = kept(Memory::new()).address();
+            }
+            game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_4124_8a50)(theirs);
+            CAMERA.store(theirs.address(), Ordering::Relaxed);
+            // No body for physics, and the player to follow.
+            theirs.set(0x148, 0x7fff_ffffu32);
+            theirs.set(0x64, PLAYER);
+            let now = Now::quiet();
+            *game.global(place::SECONDS) = now.seconds;
+            game.function::<unsafe extern "win64" fn(*mut Memory, *const Memory)>(0x1_4124_8ee0)(theirs, root);
+            theirs.set(0x30, true);
+            let set_shake: unsafe extern "win64" fn(f32, f32) = game.function(0x1_4082_e050);
+            set_shake(0.0, 0.0);
+        }
+        let mut both = Self {
+            game,
+            ours: Camera::new(&settings),
+            settings,
+            random: game.random(seed),
+            effects: Vec::new(),
+            theirs,
+            people,
+            controls,
+            vats,
+            weapon,
+            root,
+            nodes,
+            now: Now::quiet(),
+        };
+        both.show();
+        both.with_ours(|ours, settings, around| ours.revert(settings, around));
+        both.forget_effects();
+        both
+    }
+
+    /// People with nothing but what cameras ask.
+    fn people(processes: &[&'static mut Memory; 5]) -> [&'static mut Memory; 5] {
+        let state = functions(&[(0x120, stand_ins::sit_state as *const c_void)]);
+        let holder = functions(&[(0x98, stand_ins::pitch_offset as *const c_void)]);
+        let keywords = functions(&[(0x8, has_keyword as *const c_void)]);
+        let person = functions(&[
+            (0x458, stand_ins::body as *const c_void),
+            (0x460, stand_ins::body as *const c_void),
+            (0x638, stand_ins::heading as *const c_void),
+            (0x8a8, stand_ins::pivots as *const c_void),
+            (0x2e0, nothing as *const c_void),
+        ]);
+        let movement = kept(Memory::new());
+        movement.set(8, 0x100);
+        std::array::from_fn(|index| {
+            let memory = kept(Memory::new());
+            memory.set(0, person);
+            memory.set(0x1a, 0x41u8);
+            memory.set(REFERENCES, 0x100);
+            memory.set(0x48, holder);
+            memory.set(0x50, keywords);
+            memory.set(0xb8, 1usize);
+            memory.set(STATE, state);
+            memory.set(0x300, processes[index].address());
+            memory.set(0x318, movement.address());
+            memory.set(own::HANDLE, index as u32);
+            memory
+        })
+    }
+
+    /// Gives the game what is around the camera now.
+    fn show(&mut self) {
+        let now = self.now.clone();
+        for (index, person) in now.people.iter().enumerate() {
+            let memory = &mut self.people[index + 1];
+            memory.set(ANGLES, [person.pitch, 0.0, person.body_heading]);
+            memory.set(POSITION, person.position);
+            memory.set(own::HEADING, person.heading);
+            memory.set(own::SLOPE, person.slope);
+            memory.set(own::EYES, person.eye_height);
+            memory.set(own::SCREEN_SPACE, u32::from(person.is_screen_space));
+            memory.set(own::PIVOTS, u32::from(person.pivots_to_face_camera));
+            memory.set(own::POWER_ARMOR, u32::from(person.is_in_power_armor));
+            memory.set(own::SPEED, person.desired_speed);
+            memory.set(own::BODY, self.nodes[BASE].address());
+            memory.set(0x130, if person.is_bleeding_out { 8u32 << 17 } else { 0 });
+            memory.set(
+                0x134,
+                if now.is_aiming { 6u32 << 14 } else { 0 }
+                    | if now.drawn == Drawn::Nothing && now.arms.is_none_or(|arms| arms.weapon_offset.is_none()) {
+                        0
+                    } else {
+                        3 << 1
+                    },
+            );
+        }
+        let followed = self.followed();
+        let furniture = if followed.is_in_furniture { FURNITURE } else { 0 };
+        let places: [(usize, Option<Transform>); 7] = [
+            (BASE, followed.root),
+            (PARENT, Some(Transform::IDENTITY)),
+            (TARGET, now.target),
+            (HEAD, now.head),
+            (BONE, now.bone),
+            (ARMS, now.arms.map(|arms| arms.camera)),
+            (MIDDLE, now.middle.map(|translation| Transform { translation, ..Transform::IDENTITY })),
+        ];
+        for (index, transform) in places {
+            for offset in [0x30, 0x70] {
+                self.nodes[index].set_transform(offset, &transform.unwrap_or(Transform::IDENTITY));
+            }
+        }
+        let control = |control: Option<Control>| {
+            let Control { picture, strength, width } = control.unwrap_or_default();
+            Vec3::new(f32::from(picture), strength, width)
+        };
+        let is_first = self.ours.view() == View::FirstPerson;
+        let shown = if is_first { now.arms.and_then(|arms| arms.control) } else { now.control };
+        self.nodes[CONTROL].set(0x60, control(shown));
+        let nodes = self.nodes.each_ref().map(|node| node.address());
+        let address = |index: usize, is_there: bool| if is_there { nodes[index] } else { 0 };
+        for view in 7..=12 {
+            let state = self.state(view);
+            state.set(0xd0, address(HEAD, now.head.is_some()));
+            state.set(0xd8, address(CONTROL, now.control.is_some()));
+        }
+        let arms = self.state(0);
+        arms.set(0x50, address(ARMS, now.arms.is_some()));
+        arms.set(0x58, address(CONTROL, now.arms.is_some_and(|arms| arms.control.is_some())));
+        self.state(4).set(0x28, address(ARMS, now.arms.is_some()));
+        self.show_weapon(now.arms);
+        self.controls.set(0x4c, now.look);
+        self.controls.set(0x8a, now.is_toggle_held);
+        self.controls.set(0x8b, now.is_vanity_allowed);
+        self.vats.set(0x40, u32::from(now.is_vats_on));
+        // SAFETY: numbers of the game's clocks, and a pointer that is only compared with null.
+        unsafe {
+            *self.game.global(place::SECONDS) = now.seconds;
+            *self.game.global(place::REAL_SECONDS) = now.real_seconds;
+            *self.game.global(place::CLOCK) = now.clock;
+            *self.game.global(place::SHAKE_TIME) = now.shake_time;
+            *self.game.global(place::SPECIAL_SEAT) = usize::from(followed.has_special_seat);
+        }
+        for person in [PLAYER, MOUNT] {
+            let process = self.people[person as usize].get::<*mut Memory>(0x300);
+            // SAFETY: the process was made for this person.
+            unsafe { (*process).get::<*mut Memory>(8).as_mut() }.into_iter().for_each(|process| {
+                process.set(0x3a4, [furniture; 2]);
+            });
+        }
+        let arms = now.arms;
+        stage(|stage| {
+            let visibility = stage.world.visibility;
+            stage.world = World { visibility, ..now.world.clone() };
+            stage.target = address(TARGET, now.target.is_some());
+            stage.middle = address(MIDDLE, now.middle.is_some());
+            stage.can_change_view = now.can_change_view;
+            stage.player_time = now.player_time;
+            stage.riding = now.riding.is_some();
+            stage.steered = now.riding.is_some_and(|mount| mount.is_steered);
+            stage.sit_state = now.sit_state;
+            stage.walks_freely = now.doing.walks_freely;
+            stage.uses_arms = now.doing.uses_arms;
+            stage.may_look = now.doing.may_look;
+            stage.under_control = now.doing.is_seated && now.sit_state != 3;
+            stage.uses_gamepad = now.uses_gamepad;
+            stage.pitch_offset = arms.map_or(0.0, |arms| arms.pitch_offset);
+        });
+    }
+
+    /// The weapon in the player's hands, with its sights and how it moves the camera.
+    fn show_weapon(&mut self, arms: Option<Arms>) {
+        let addresses = self.weapon.each_ref().map(|memory| memory.address());
+        let [weapon, zoom, _, _] = &mut self.weapon;
+        let sights = arms.and_then(|arms| arms.sights);
+        let offset = arms.and_then(|arms| arms.weapon_offset);
+        let factor = sights.and_then(|sights| sights.zoom);
+        weapon.set(0x228, if offset.is_some() || factor.is_some() { addresses[1] } else { 0 });
+        weapon.set(0x230, if sights.is_some() { addresses[3] } else { 0 });
+        zoom.set(0x20, factor.unwrap_or(1.0));
+        zoom.set(0x2c, offset.unwrap_or(Vec3::ZERO));
+        self.weapon[3].set(0x20, sights.map_or(0.0, |sights| sights.seconds));
+        stage(|stage| stage.weapon = if sights.is_some() || offset.is_some() { addresses[0] } else { 0 });
+    }
+
+    /// The one whom the camera follows.
+    fn followed(&self) -> Followed {
+        self.now.people[usize::from(self.ours.follows_mount())]
+    }
+
+    /// The game's state of a view, by its number.
+    fn state(&self, view: usize) -> &'static mut Memory {
+        // SAFETY: the game has made its views here, and only this thread uses them.
+        unsafe { &mut *self.theirs.get::<*mut Memory>(0xe0 + view * 8) }
+    }
+
+    /// Calls something of our camera with all that is around it.
+    fn with_ours<R>(&mut self, action: impl FnOnce(&mut Camera, &CameraSettings, &mut Surroundings<'_>) -> R) -> R {
+        let now = &self.now;
+        let pair = |time| Movement { start: shaken(0.25), now: shaken(time) };
+        let frame = Frame {
+            seconds: now.seconds,
+            real_seconds: now.real_seconds,
+            player_time: now.player_time,
+            clock: now.clock,
+            look: now.look,
+            free: FreeInput::default(),
+            uses_gamepad: now.uses_gamepad,
+            is_toggle_held: now.is_toggle_held,
+            is_vanity_allowed: now.is_vanity_allowed,
+            can_change_view: now.can_change_view,
+            is_vats_on: now.is_vats_on,
+            is_aiming: now.is_aiming,
+            drawn: now.drawn,
+            is_player_knocked_down: false,
+            player_position: now.people[0].position,
+            doing: now.doing,
+            arms: now.arms.as_ref(),
+            bones: Bones {
+                camera: now.head,
+                target: now
+                    .target
+                    .map(|place| Target { place, base: self.followed().root.unwrap_or(Transform::IDENTITY) }),
+                control: now.control,
+                animated: now.bone,
+            },
+            middle: now.middle,
+            riding: now.riding,
+            player: key(PLAYER),
+            mount: now.riding.map(|_| key(MOUNT)),
+            talking: [None; 2],
+            shaking: Some(pair(now.shake_time)),
+        };
+        let index = usize::from(self.ours.follows_mount());
+        let mut followed = now.people[index];
+        let mut world = now.world.clone();
+        world.visibility = stage(|stage| stage.world.visibility);
+        let result = action(
+            &mut self.ours,
+            &self.settings,
+            &mut Surroundings {
+                frame: &frame,
+                followed: &mut followed,
+                walls: &Same(world),
+                random: &mut self.random,
+                effects: &mut self.effects,
+            },
+        );
+        self.now.people[index] = followed;
+        result
+    }
+
+    /// Lets both sides do something between two frames. `address` is a function of the game's `PlayerCamera`.
+    fn both(
+        &mut self,
+        address: usize,
+        arguments: [usize; 2],
+        ours: impl FnOnce(&mut Camera, &CameraSettings, &mut Surroundings<'_>),
+    ) {
+        self.show();
+        self.with_ours(ours);
+        // SAFETY: the functions that the tests name take the camera and at most two numbers or pointers.
+        unsafe {
+            let function: unsafe extern "win64" fn(*mut Memory, usize, usize) = self.game.function(address);
+            function(&raw mut *self.theirs, arguments[0], arguments[1]);
+        }
+    }
+
+    fn forget_effects(&mut self) {
+        self.effects.clear();
+        stage(|stage| stage.effects.clear());
+    }
+
+    /// Lets a frame pass on both sides, and compares all that can be seen of it.
+    fn frame(&mut self, tolerance: f32) -> Result<(), String> {
+        self.show();
+        let eye = self.with_ours(|ours, settings, around| ours.update(settings, around));
+        // SAFETY: the signature of `PlayerCamera::UpdateCamera`.
+        unsafe { self.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_4124_9690)(&raw mut *self.theirs) };
+
+        let current = self.theirs.get::<*const Memory>(0x28);
+        // SAFETY: the game always has a view.
+        let view = unsafe { (*current).get::<u32>(0x20) };
+        let mut wrong = Vec::new();
+        if view != self.ours.view() as u32 {
+            wrong.push(format!("the view is {:?} here, {view} in the game", self.ours.view()));
+        }
+        let place: Vec3 = self.root.get(0x60);
+        if !(place - eye.position).abs().cmple(Vec3::splat(tolerance * 100.0)).all() {
+            wrong.push(format!("the eye is at {} here, {place} in the game", eye.position));
+        }
+        let turn = rotation(self.root, 0x30);
+        if !turn.abs_diff_eq(Mat3::from_quat(eye.turn), tolerance) {
+            wrong.push(format!("it is turned by {} here, {turn} in the game", Mat3::from_quat(eye.turn)));
+        }
+        let mut compare = |what: &str, ours: f32, theirs: f32, tolerance: f32| {
+            if (ours - theirs).abs() > tolerance || ours.is_nan() != theirs.is_nan() {
+                wrong.push(format!("{what} is {ours} here, {theirs} in the game"));
+            }
+        };
+        let width = |address| {
+            // SAFETY: the signature of both functions for the width.
+            unsafe { self.game.function::<unsafe extern "win64" fn(*const Memory) -> f32>(address)(&*self.theirs) }
+        };
+        compare("the width of the arms", self.ours.fov.of_first_person(), width(0x1_4124_d230), 1e-3);
+        compare(
+            "the width of the world",
+            self.ours.fov.world + self.ours.fov.adjustment,
+            self.theirs.get::<f32>(0x168) + self.theirs.get::<f32>(0x170),
+            1e-3,
+        );
+        compare("the heading of the camera", self.ours.heading(), self.theirs.get(0x194), 1e-4);
+        for (person, memory) in self.now.people.iter().zip(&self.people[1..]) {
+            compare("how far somebody looks down", person.pitch, memory.get(ANGLES), 1e-4);
+            compare("a heading", person.heading, memory.get(own::HEADING), 1e-4);
+        }
+        let shift = self.ours.third_person().body_shift();
+        let theirs: Vec3 = self.state(8).get(0x90);
+        compare("how far the body is moved", (shift - theirs).length(), 0.0, tolerance * 100.0);
+
+        let ours: Vec<_> = self.effects.iter().copied().map(told).collect();
+        let theirs = stage(|stage| std::mem::take(&mut stage.effects));
+        self.effects.clear();
+        let same = |a: &Told, b: &Told| match (*a, *b) {
+            (Told::Turn(a), Told::Turn(b)) => (a - b).abs() < 1e-3,
+            (a, b) => a == b,
+        };
+        if ours.len() != theirs.len() || !ours.iter().zip(&theirs).all(|(a, b)| same(a, b)) {
+            wrong.push(format!("the effects are {ours:?} here, {theirs:?} in the game"));
+        }
+        // The clock goes on, and the two stay together even if rounding would part them over the frames.
+        self.now.clock += (self.now.seconds * 1000.0) as u64;
+        self.now.shake_time += self.now.seconds;
+        if wrong.is_empty() { Ok(()) } else { Err(wrong.join("\n")) }
+    }
+}
+
+fn told(effect: Effect) -> Told {
+    match effect {
+        Effect::ShowArms(shows) => Told::Arms(shows),
+        Effect::FadeOut(person) => Told::FadeOut(handle(person)),
+        Effect::FadeIn(person) => Told::FadeIn(handle(person)),
+        Effect::Picture { number, strength } => Told::Picture(number, strength),
+        Effect::TurnPlayer(heading) => Told::Turn(heading),
+        Effect::Vanity(begins) => Told::Vanity(begins),
+        Effect::Bleedout(begins) => Told::Bleedout(begins),
+    }
+}
+
+/// Somebody who walks, looks around and does things at random.
+struct Walk {
+    random: Random,
+    velocity: Vec3,
+}
+
+impl Walk {
+    fn new(seed: u32) -> Self {
+        Self { random: Random::new(seed ^ 0x5eed), velocity: Vec3::ZERO }
+    }
+
+    fn chance(&mut self, percent: u32) -> bool {
+        self.random.below(100) < percent
+    }
+
+    fn vector(&mut self, size: f32) -> Vec3 {
+        Vec3::from_array([(); 3].map(|()| self.random.between(-size, size)))
+    }
+
+    /// A rotation that is no more than a quarter turn about each axis.
+    fn rotation(&mut self, size: f32) -> Mat3 {
+        let Vec3 { x, y, z } = self.vector(size);
+        Mat3::from_euler(EulerRot::XYZ, x, y, z)
+    }
+
+    /// Changes what goes on, as from one frame to the next.
+    fn step(&mut self, now: &mut Now) {
+        now.seconds = self.random.between(0.005, 0.04);
+        now.real_seconds = now.seconds * if self.chance(50) { 1.0 } else { 1.5 };
+        if self.chance(3) {
+            self.velocity = self.vector(400.0) * Vec3::new(1.0, 1.0, 0.2);
+        }
+        if self.chance(3) {
+            self.velocity = Vec3::ZERO;
+        }
+        if self.chance(10) {
+            now.look = if self.chance(50) { Vec2::ZERO } else { self.vector(2.0).truncate() };
+        }
+        let step = self.velocity * now.seconds;
+        let turning = self.random.between(-0.05, 0.05);
+        for person in &mut now.people {
+            person.position += step;
+            person.root = Some(Transform {
+                rotation: Mat3::from_rotation_z(-person.heading),
+                translation: person.position,
+                scale: 1.0,
+            });
+            person.heading = (person.heading + turning).rem_euclid(std::f32::consts::TAU);
+            person.body_heading = person.heading;
+            person.desired_speed = self.velocity.length();
+        }
+        now.world.body = now.people[0].position;
+    }
+}
+
+/// Runs made-up players for some frames, each with other settings, and says where the two sides differ.
+fn compare(seeds: u32, frames: u32, tolerance: f32, mut act: impl FnMut(&mut Both<'_>, &mut Walk, u32)) {
+    let game = prepared();
+    for seed in 0..seeds {
+        let mut both = Both::new(&game, seed);
+        let mut walk = Walk::new(seed);
+        for frame in 0..frames {
+            walk.step(&mut both.now);
+            act(&mut both, &mut walk, frame);
+            if let Err(wrong) = both.frame(tolerance) {
+                panic!("seed {seed}, frame {frame}, {:?}:\n{wrong}", both.ours.view());
+            }
+        }
+    }
+}
+
+const FORCE_THIRD: usize = 0x1_4124_a520;
+const FORCE_FIRST: usize = 0x1_4124_a230;
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn from_behind_without_bones() {
+    compare(40, 300, 1e-4, |both, _, frame| {
+        if frame == 3 {
+            both.both(FORCE_THIRD, [0; 2], |ours, settings, around| ours.show_third_person(settings, around, false));
+        }
+    });
+}

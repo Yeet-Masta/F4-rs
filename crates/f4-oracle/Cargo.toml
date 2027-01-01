@@ -15,6 +15,7 @@ proptest.workspace = true
 [dev-dependencies]
 f4-audio.workspace = true
 f4-forms.workspace = true
+f4-gameplay.workspace = true
 f4-navigation.workspace = true
 f4-platform.workspace = true
 f4-render.workspace = true
@@ -25,6 +26,8 @@ ba2.workspace = true
 encoding_rs.workspace = true
 flate2.workspace = true
 naga.workspace = true
+f4-world.workspace = true
+slotmap.workspace = true
 walkdir.workspace = true
 wgpu.workspace = true
 
