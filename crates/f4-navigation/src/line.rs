@@ -4,6 +4,7 @@
 //! It is cut in parts where the walker jumps from a ledge or gets in or out of water.
 
 mod corners;
+mod obstacles;
 mod points;
 mod room;
 mod split;

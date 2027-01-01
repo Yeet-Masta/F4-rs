@@ -20,24 +20,31 @@ const ESTIMATE: f32 = 0.1;
 
 /// What a place that the way can go around, or to, is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     /// A corner of the route's edges, on this side of it.
     Corner(Side),
     Start,
     Goal,
     /// Helps somebody who starts at a wall to get along it.
     BesideStart,
-    /// Helps somebody who starts at a wall to get away from it.
+    /// Helps somebody who starts at a wall to get away from it, or one who starts inside an obstacle.
     OutOfStart,
     /// Helps somebody whose goal is at a wall to get there along it.
     BesideGoal,
-    /// Helps somebody whose goal is at a wall to get there from where there is room.
+    /// Helps somebody whose goal is at a wall to get there from where there is room, or one whose goal is inside an
+    /// obstacle.
     IntoGoal,
+    /// A place to avoid, or a thing in the way. Nobody goes through one that is blocked.
+    Obstacle {
+        is_blocked: bool,
+    },
 }
 
-struct Corner {
-    kind: Kind,
-    circle: Sphere,
+pub(super) struct Corner {
+    pub(super) kind: Kind,
+    pub(super) circle: Sphere,
+    /// The obstacle that this place leads out of, or into.
+    pub(super) around: Option<usize>,
 }
 
 /// A straight piece of the way from one corner to the next.
@@ -55,14 +62,14 @@ pub(super) struct Leg {
 
 /// The places that a way through a part of a route can go around.
 pub(super) struct Corners<'a> {
-    search: &'a Search<'a>,
+    pub(super) search: &'a Search<'a>,
     ground: &'a Ground<'a>,
-    part: &'a Part,
+    pub(super) part: &'a Part,
     height_difference: f32,
     /// The place on the ground at which the way begins.
     start: Location,
     /// First the start, then the goal, and then all others.
-    corners: Vec<Corner>,
+    pub(super) corners: Vec<Corner>,
 }
 
 const START: usize = 0;
@@ -70,16 +77,17 @@ const GOAL: usize = 1;
 
 impl<'a> Corners<'a> {
     pub(super) fn new(search: &'a Search<'a>, ground: &'a Ground<'a>, part: &'a Part, height_difference: f32) -> Self {
-        let point = |kind, center| Corner { kind, circle: Sphere { center, radius: 0.0 } };
+        let point = |kind, center| Corner { kind, circle: Sphere { center, radius: 0.0 }, around: None };
         let corners = vec![point(Kind::Start, part.start.position), point(Kind::Goal, part.end.position)];
         let start = on_ground(search.meshes, part.start);
         let mut all = Self { search, ground, part, height_difference, start, corners };
         let radius = search.walker.radius;
         let [left, right] = sides(search.meshes, &part.edges);
         for (side, centers) in [(Side::Left, left), (Side::Right, right)] {
-            let corner = |center| Corner { kind: Kind::Corner(side), circle: Sphere { center, radius } };
+            let corner = |center| Corner { kind: Kind::Corner(side), circle: Sphere { center, radius }, around: None };
             all.corners.extend(centers.into_iter().map(corner));
         }
+        all.add_obstacles();
         all.add_helpers(part.start, [Kind::OutOfStart, Kind::BesideStart]);
         all.add_helpers(part.end, [Kind::IntoGoal, Kind::BesideGoal]);
         all
@@ -104,23 +112,23 @@ impl<'a> Corners<'a> {
             self.corners.extend((1..=PLACES).map(|number| {
                 let distance = f32::from(number) * body.radius * STEP;
                 let center = body.center + angle::along(direction, distance);
-                Corner { kind: away, circle: Sphere { center, radius: SMALL } }
+                Corner { kind: away, circle: Sphere { center, radius: SMALL }, around: None }
             }));
         }
         let from_wall = place.position - closest;
         let past = plane::left_of(from_wall) * body.radius * PAST;
         self.corners.extend([closest + past, closest - past].map(|center| {
             let center = center + from_wall * DISTANCE;
-            Corner { kind: beside, circle: Sphere { center, radius: body.radius } }
+            Corner { kind: beside, circle: Sphere { center, radius: body.radius }, around: None }
         }));
     }
 
-    /// Edges of the route through which the walker does not fit.
+    /// Edges of the route through which the walker does not fit, or which are in a place that is blocked.
     pub(super) fn narrow_edges(&self) -> impl Iterator<Item = EdgeAt> {
         let width = self.search.walker.radius * 2.0;
         self.part.edges.iter().copied().filter(move |&edge| {
             let [start, end] = self.search.meshes.ends(edge);
-            (start - end).length_squared() < width * width
+            (start - end).length_squared() < width * width || self.is_in_obstacle(edge)
         })
     }
 
@@ -157,10 +165,12 @@ impl<'a> Corners<'a> {
         let from = self.corners[corner].kind;
         let first_side = if from == Kind::Corner(Side::Left) { Side::Left } else { Side::Right };
         let rank = |place: usize| match self.corners[place].kind {
+            _ if self.corners[place].around.is_some() => Some(6),
             Kind::Goal => Some(0),
             Kind::Corner(side) => Some(if side == first_side { 1 } else { 2 }),
             Kind::OutOfStart | Kind::BesideStart => (from == Kind::Start).then_some(3),
-            Kind::IntoGoal | Kind::BesideGoal => Some(4),
+            Kind::Obstacle { .. } => Some(4),
+            Kind::IntoGoal | Kind::BesideGoal => Some(5),
             Kind::Start => None,
         };
         let places = (0..self.corners.len()).filter(|&place| place != corner);
@@ -205,7 +215,7 @@ impl<'a> Corners<'a> {
                     entry_angle: tangent.entry,
                     side: tangent.side,
                 };
-                self.check(node, leg, to)
+                self.check(node, leg, next)
             })
             .collect()
     }
@@ -235,8 +245,8 @@ impl<'a> Corners<'a> {
 
     /// Whether the walker fits through an arc around a corner and the straight piece after it. Adds the places and the
     /// cost.
-    fn check(&self, node: &Node<usize, Leg>, mut leg: Leg, to: &Corner) -> Option<(Leg, f32)> {
-        let from = &self.corners[node.place];
+    fn check(&self, node: &Node<usize, Leg>, mut leg: Leg, next: usize) -> Option<(Leg, f32)> {
+        let (from, to) = (&self.corners[node.place], &self.corners[next]);
         let arc = node.before.as_ref().map(|(_, before)| {
             (before.entry, Arc { start: before.entry_angle, end: leg.exit_angle, turn: before.side })
         });
@@ -265,7 +275,8 @@ impl<'a> Corners<'a> {
             }
             cost += arc.length() * radius;
         }
-        Some((leg, cost + length))
+        let detour = self.detour([node.place, next], [leg.exit.position, leg.entry.position])?;
+        Some((leg, cost + (length + detour)))
     }
 
     /// Goes straight, if there is room to both sides. Those who start or end there need less in front and behind.

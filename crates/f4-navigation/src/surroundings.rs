@@ -2,7 +2,8 @@
 
 use std::fmt::Debug;
 
-use f4_forms::{Any, Link, navmesh::Place};
+use f4_core::maths::Sphere;
+use f4_forms::{Any, Link, navigation::Navigation, navmesh::Place};
 use glam::Vec3;
 
 /// How much of a cell there is at the moment.
@@ -54,6 +55,10 @@ pub trait Surroundings: Debug + Sync {
 
     /// Whether the actor can open a door.
     fn passage(&self, door: Link<Any>) -> Passage;
+
+    /// What stands on a mesh and is in the way, such as furniture that was built there. One can walk through the edge of
+    /// it, if there is no better way.
+    fn obstacles(&self, mesh: Link<Navigation>) -> Vec<Sphere>;
 
     /// How high the water is at a position in a cell.
     fn water_height(&self, position: Vec3, place: Place) -> f32;

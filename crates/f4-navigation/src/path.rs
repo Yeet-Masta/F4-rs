@@ -19,7 +19,7 @@ use glam::Vec3;
 pub use self::stops::Stop;
 use self::stops::Stretch;
 use crate::{
-    Action, Footing, Goal, Map, MapSearch, Meshes, PathPoint, Preference, Reach, Surroundings, curves,
+    Action, Footing, Goal, Hazard, Map, MapSearch, Meshes, PathPoint, Preference, Reach, Surroundings, curves,
     map::is_same_space,
     walker::{PathSettings, Walker},
 };
@@ -99,6 +99,8 @@ pub struct Request {
     pub preference: Preference,
     /// If given, the way goes only through triangles whose middle is in here.
     pub area: Option<Sphere>,
+    /// Places to stay away from.
+    pub hazards: Vec<Hazard>,
     /// How often to try at most, from 1 to 5.
     pub tries: u16,
     /// What is allowed if there is no perfect path.
@@ -114,6 +116,7 @@ impl Request {
             goal,
             preference: Preference::default(),
             area: None,
+            hazards: Vec::new(),
             tries: 5,
             allowance: Allowance::INCOMPLETE,
         }

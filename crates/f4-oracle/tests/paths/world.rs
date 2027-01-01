@@ -7,12 +7,13 @@ use std::{
     sync::{LazyLock, Mutex, MutexGuard, Once, PoisonError},
 };
 
+use f4_core::maths::Sphere;
 use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Tag};
 use f4_forms::{
     Any, Form, FormType, Link,
     form::FormId,
     load_order::{Plugin, Slot},
-    navigation::NavigationMap,
+    navigation::{Navigation, NavigationMap},
     navmesh::Place,
     record::Origin,
 };
@@ -113,10 +114,12 @@ fn chance(number: u32, what: u32) -> u32 {
 }
 
 /// What surrounds the meshes of the plugin. Locks and so on are made up.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct World {
     /// The cells that are there.
     pub presence: HashMap<Cell, Presence>,
+    /// What stands on each mesh.
+    pub things: HashMap<u32, Vec<Sphere>>,
 }
 
 /// The cell around a position in the same space.
@@ -155,6 +158,10 @@ impl Surroundings for World {
             10..20 => Passage::LastResort,
             _ => Passage::Open,
         }
+    }
+
+    fn obstacles(&self, mesh: Link<Navigation>) -> Vec<Sphere> {
+        self.things.get(&mesh.id.0).cloned().unwrap_or_default()
     }
 
     fn water_height(&self, _: Vec3, _: Place) -> f32 {
@@ -442,8 +449,9 @@ impl Maps {
 
     /// Lets these cells be there in both programs.
     pub fn show(&self, presence: HashMap<Cell, Presence>) -> World {
-        shared().world = World { presence: presence.clone() };
-        World { presence }
+        let world = World { presence, ..World::default() };
+        shared().world = world.clone();
+        world
     }
 
     pub fn id(info: usize) -> u32 {
@@ -579,6 +587,33 @@ unsafe extern "win64" fn no_way(_: usize, _: usize, _: usize) -> u32 {
     FAILED
 }
 
+/// Stands in for `StaticAvoidNodeManager::GetStaticAvoidNodes`. The list that it gets has room for 32.
+unsafe extern "win64" fn things_on(_: usize, info: usize, list: usize) {
+    const MOST: usize = 32;
+    let shared = shared();
+    let things = shared.world.things.get(&Maps::id(info));
+    let things: Vec<_> = things
+        .into_iter()
+        .flatten()
+        .map(|thing| [thing.center.x, thing.center.y, thing.center.z, thing.radius, 0.0])
+        .collect();
+    assert!(things.len() <= MOST);
+    // SAFETY: the game gives an empty `BSTArray`, which has the address of its memory at 8 and its size at 0x18.
+    unsafe {
+        let memory: usize = GameForm { address: list }.get(8);
+        std::ptr::with_exposed_provenance_mut::<[f32; 5]>(memory)
+            .copy_from_nonoverlapping(things.as_ptr(), things.len());
+        *std::ptr::with_exposed_provenance_mut::<u32>(list + 0x18) = things.len() as u32;
+    }
+}
+
+/// Puts things on meshes. Gives the world that knows of them.
+pub fn show_things(things: HashMap<u32, Vec<Sphere>>) -> World {
+    let mut shared = shared();
+    shared.world.things = things;
+    shared.world.clone()
+}
+
 /// Tells the functions that are replaced which meshes are loaded.
 pub fn show_meshes(loaded: Vec<usize>) {
     shared().loaded = loaded;
@@ -588,7 +623,7 @@ pub fn show_meshes(loaded: Vec<usize>) {
 pub fn set_up_pathing(game: &Game) -> usize {
     static PLACE: LazyLock<usize> = LazyLock::new(|| Box::leak(room(0x100)).as_mut_ptr().expose_provenance());
     /// What `BSPathing` and `BSPathingCellManager` leave to the game.
-    static FUNCTIONS: LazyLock<[usize; 2]> = LazyLock::new(|| {
+    static FUNCTIONS: LazyLock<[usize; 3]> = LazyLock::new(|| {
         let pathing = vec![0, meshes_in as *const () as usize, all_loaded as *const () as usize].leak();
         let mut cells = vec![0; 10];
         cells[0] = cell_width as *const () as usize;
@@ -596,12 +631,16 @@ pub fn set_up_pathing(game: &Game) -> usize {
         cells[3] = meshes_near as *const () as usize;
         cells[9] = water_height as *const () as usize;
         let cells = vec![cells.leak().as_ptr().expose_provenance()].leak();
-        [pathing.as_ptr().expose_provenance(), cells.as_ptr().expose_provenance()]
+        let things = vec![0, 0, 0, things_on as *const () as usize].leak();
+        let things = vec![things.as_ptr().expose_provenance()].leak();
+        [pathing.as_ptr(), cells.as_ptr(), things.as_ptr()].map(|place| place.expose_provenance())
     });
     const CREATE: usize = 0x1_4248_c7a0;
     /// Where the game has its only `BSPathingCellManager`.
     const CELLS: usize = 0x1_45a0_60e0;
-    let [functions, cells] = *FUNCTIONS;
+    /// Where it has the `IStaticAvoidNodeManager`.
+    const THINGS: usize = 0x1_459d_75b8;
+    let [functions, cells, things] = *FUNCTIONS;
     // SAFETY: the signature and the size are those of the original. It puts itself into the variable, and begins with its
     // functions.
     unsafe {
@@ -609,6 +648,7 @@ pub fn set_up_pathing(game: &Game) -> usize {
         *game.global::<usize>(*PLACE) = functions;
         *game.global::<usize>(PATHING) = *PLACE;
         *game.global::<usize>(CELLS) = cells;
+        *game.global::<usize>(THINGS) = things;
     }
     *PLACE
 }

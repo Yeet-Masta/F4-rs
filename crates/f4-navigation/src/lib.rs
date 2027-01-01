@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod angle;
+mod avoid;
 mod border;
 mod circle;
 mod curves;
@@ -27,6 +28,7 @@ mod test_floor;
 mod walker;
 
 pub use self::{
+    avoid::{Hazard, HazardKind},
     line::{Action, Footing, Goal, Line, PathPoint},
     locate::{Closest, Reach},
     map::{Map, MapRoute, MapSearch, Stand},

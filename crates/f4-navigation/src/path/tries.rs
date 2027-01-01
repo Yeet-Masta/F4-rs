@@ -34,8 +34,18 @@ impl Job<'_> {
 
     fn search<'a>(&'a self, allowed: Option<&'a HashSet<MeshKey>>, narrow: &'a [EdgeAt]) -> Search<'a> {
         let PathBuilder { meshes, settings, surroundings, walker, .. } = self.builder;
-        let Request { preference, area, .. } = *self.request;
-        Search { meshes, settings, walker, preference, allowed, area, narrow, surroundings: Some(surroundings) }
+        let Request { preference, area, ref hazards, .. } = *self.request;
+        Search {
+            meshes,
+            settings,
+            walker,
+            preference,
+            allowed,
+            area,
+            narrow,
+            hazards,
+            surroundings: Some(surroundings),
+        }
     }
 
     /// Goes straight if that is possible, or else searches. What was too narrow once is avoided at the next try.
@@ -43,6 +53,7 @@ impl Job<'_> {
         const MOST_TRIES: u16 = 5;
         let (builder, request) = (self.builder, self.request);
         if builder.settings.straight_first
+            && request.hazards.is_empty()
             && request.goal.facing.is_none()
             && let Some(points) = self.search(None, &[]).straight(start, goal)
         {

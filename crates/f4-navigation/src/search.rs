@@ -7,6 +7,7 @@ use f4_forms::navmesh::EdgeKind;
 use glam::{Vec3, Vec3Swizzles};
 
 use crate::{
+    avoid::{self, Hazard},
     doors::Doorkeeper,
     meshes::{EdgeAt, Location, MeshKey, Meshes, TriangleAt},
     open::{Found, Node, Open, Step},
@@ -31,7 +32,10 @@ pub struct Search<'a> {
     pub area: Option<Sphere>,
     /// Edges that are avoided, such as those that [`Line::narrow`](crate::Line::narrow) had in an earlier try.
     pub narrow: &'a [EdgeAt],
-    /// Says which closed doors the walker can open, if it [asks](crate::ClosedDoors::IfAllowed) for that.
+    /// Places to stay away from.
+    pub hazards: &'a [Hazard],
+    /// Says what stands on the meshes, and which closed doors the walker can open, if it
+    /// [asks](crate::ClosedDoors::IfAllowed) for that.
     pub surroundings: Option<&'a dyn Surroundings>,
 }
 
@@ -61,7 +65,8 @@ impl<'a> Search<'a> {
     /// A search through all loaded meshes.
     pub fn new(meshes: &'a Meshes, settings: &'a PathSettings, walker: &'a Walker) -> Self {
         let preference = Preference::Seek;
-        Self { meshes, settings, walker, preference, allowed: None, area: None, narrow: &[], surroundings: None }
+        let (narrow, hazards): (&[_], &[_]) = (&[], &[]);
+        Self { meshes, settings, walker, preference, allowed: None, area: None, narrow, hazards, surroundings: None }
     }
 
     pub(crate) fn doorkeeper(&self) -> Doorkeeper<'a> {
@@ -160,6 +165,9 @@ impl<'a> Search<'a> {
         cost += toll;
         if self.narrow.contains(&edge) {
             cost *= settings.narrow;
+        }
+        if !self.hazards.is_empty() {
+            cost *= avoid::cost_at(self.hazards, to.position) + 1.0;
         }
         let [start, end] = meshes.ends(edge).map(|end| end.xy());
         let shortness = (1.0 - (start - end).length() / settings.longest_edge).clamp(0.0, 1.0);

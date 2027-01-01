@@ -15,8 +15,10 @@ use f4_oracle::{game::game, records::GameForm};
 use glam::Vec3;
 
 use crate::{
-    Both, GamePoint, bits, records, room, same_footing,
-    world::{GameSpot, Maps, cell_of, locks, place_at, show_meshes, spot},
+    Both, GamePoint, bits,
+    hazards::{self, any_hazards, any_things},
+    room, same_footing, some_places,
+    world::{GameSpot, Maps, cell_of, locks, place_at, show_meshes, show_things, spot},
 };
 
 /// `BSPathingStart`.
@@ -93,6 +95,7 @@ fn game_request(both: &Both, request: &Request, walker: &Walker) -> Box<[u128]> 
         place.add(0x58).cast::<GameSpot>().write(goal_spot);
         place.add(0x88).cast::<[f32; 2]>().write([goal.height_difference, goal.radius]);
         place.add(0x90).cast::<f32>().write(if goal.is_halt { 0.0 } else { 1.0 });
+        place.add(hazards::PLACE).cast::<usize>().write(hazards::list(&request.hazards));
         place.add(0xa0).cast::<[f32; 3]>().write(area.center.into());
         place.add(0xac).cast::<f32>().write(area.radius);
         place.add(0xb8).cast::<[u16; 2]>().write([request.tries, allowed | avoids | 1 << 3]);
@@ -191,15 +194,6 @@ fn compare(both: &Both, ours: &Path, theirs: &GamePath) -> Result<(), String> {
     Ok(())
 }
 
-/// The numbers of some meshes to begin with. `F4_PATHS=3/40` takes the third of each 40.
-fn some_places() -> Vec<u32> {
-    const USUAL: &str = "1/400";
-    let part = std::env::var("F4_PATHS").unwrap_or_else(|_| USUAL.to_owned());
-    let (number, of) = part.split_once('/').unwrap();
-    let (number, of): (usize, usize) = (number.parse().unwrap(), of.parse().unwrap());
-    records().keys().copied().skip(number - 1).step_by(of).collect()
-}
-
 /// What was compared.
 #[derive(Debug, Default)]
 struct Counts {
@@ -267,7 +261,9 @@ fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walke
     };
     let area =
         (random.below(10) == 0).then(|| Sphere { center: first.position, radius: random.between(500.0, 5000.0) });
+    let hazards = if random.below(4) == 0 { any_hazards([first.position, goal.position], random) } else { Vec::new() };
     let request = Request {
+        hazards,
         other_starts,
         preference: if random.below(4) == 0 { Preference::Avoid } else { Preference::Seek },
         area,
@@ -283,7 +279,7 @@ fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walke
 fn paths_are_the_same() {
     let mut counts = Counts::default();
     let mut times = [Duration::ZERO; 2];
-    for seed in some_places() {
+    for seed in some_places(400) {
         let mut random = Random::new(seed);
         let mut game = game();
         let maps = Maps::new(&mut game);
@@ -303,7 +299,10 @@ fn paths_are_the_same() {
                 Some((cell_of(place), presence))
             })
             .collect();
-        let world = maps.show(presence);
+        let mut world = maps.show(presence);
+        if random.below(4) == 0 {
+            world = show_things(any_things(&both, &mut random));
+        }
         for _ in 0..30 {
             let (request, walker) = any_request(&both, &maps, &mut random);
             let builder = PathBuilder {

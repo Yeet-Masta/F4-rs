@@ -2,6 +2,8 @@
 
 #[path = "paths/builder.rs"]
 mod builder;
+#[path = "paths/hazards.rs"]
+mod hazards;
 #[path = "paths/map.rs"]
 mod map;
 #[path = "paths/world.rs"]
@@ -25,8 +27,8 @@ use f4_forms::{
     record::Origin,
 };
 use f4_navigation::{
-    ClosedDoors, Closest, EdgeAt, Footing, Goal, Line, Location, MeshKey, Meshes, Moves, PathPoint, PathSettings,
-    Preference, Reach, Route, Search, Surface, Walker,
+    ClosedDoors, Closest, EdgeAt, Footing, Goal, Hazard, Line, Location, MeshKey, Meshes, Moves, PathPoint,
+    PathSettings, Preference, Reach, Route, Search, Surface, Walker,
 };
 use f4_oracle::{
     data,
@@ -354,6 +356,15 @@ fn room(size: usize) -> Box<[u128]> {
     vec![0; size.div_ceil(16)].into_boxed_slice()
 }
 
+/// The numbers of some meshes to begin with: one of this many. `F4_PATHS=3/40` takes the third of each 40 instead, so
+/// that several programs can share the work.
+fn some_places(usual: usize) -> Vec<u32> {
+    let part = std::env::var("F4_PATHS").unwrap_or_else(|_| format!("1/{usual}"));
+    let (number, of) = part.split_once('/').unwrap();
+    let (number, of): (usize, usize) = (number.parse().unwrap(), of.parse().unwrap());
+    records().keys().copied().skip(number - 1).step_by(of).collect()
+}
+
 /// A list that the game can make longer.
 fn game_list(game: &Game, edges: &[GameEdge]) -> List {
     /// `BSTArray<BSFastNavmeshEdgeHandle, BSScrapArrayAllocator>::Add`.
@@ -375,6 +386,7 @@ struct Wish {
     area: Option<Sphere>,
     starts: Vec<Location>,
     goal: Goal,
+    hazards: Vec<Hazard>,
 }
 
 impl Wish {
@@ -409,6 +421,7 @@ impl Wish {
             area,
             starts,
             goal: Goal { place, height_difference: 180.0 },
+            hazards: Vec::new(),
         }
     }
 
@@ -418,6 +431,7 @@ impl Wish {
             allowed: self.allowed.as_ref(),
             area: self.area,
             narrow,
+            hazards: &self.hazards,
             surroundings: Some(&self.world),
             ..Search::new(&both.meshes, &both.settings, &self.walker)
         }
@@ -441,6 +455,7 @@ impl Wish {
         unsafe {
             game.function::<unsafe extern "win64" fn(*mut u8) -> *mut u8>(CREATE)(place);
             place.add(0x88).cast::<f32>().write(self.goal.height_difference);
+            place.add(hazards::PLACE).cast::<usize>().write(hazards::list(&self.hazards));
             place.add(0xa0).cast::<[f32; 3]>().write(area.center.into());
             place.add(0xac).cast::<f32>().write(area.radius);
             if self.preference == Preference::Avoid {
@@ -614,6 +629,8 @@ fn same_line(both: &Both, ours: &Line, theirs: &GameLine, narrow_before: usize) 
 /// What was compared.
 #[derive(Debug, Default)]
 struct Counts {
+    /// Whether there are places to avoid.
+    has_hazards: bool,
     meshes: usize,
     routes: usize,
     routes_without_way: usize,
@@ -633,7 +650,10 @@ impl Counts {
         const MOST_EDGES_OF_SOME: usize = 60;
         self.meshes += 1;
         for _ in 0..pairs {
-            let wish = Wish::any(both, random);
+            let mut wish = Wish::any(both, random);
+            if self.has_hazards {
+                wish.add_hazards(both, random);
+            }
             let most = if random.below(80) == 0 { MOST_EDGES_OF_SOME } else { MOST_EDGES };
             let request = wish.request(&both.game);
             let narrow = self.compare_one(both, &wish, &request, &[], most);
