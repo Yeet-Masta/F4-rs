@@ -1112,8 +1112,8 @@ address,status,rust_path,note
 0x141af6570,todo,,
 0x141af69c0,todo,,
 0x141af6b90,todo,,
-0x141af6cd0,todo,,
-0x141af6d40,todo,,
+0x141af6cd0,ported,f4_audio::samples::Samples::repeat,crates/f4-audio/src/samples.rs::points_for_repeating_leave_out_their_end_and_have_to_fit
+0x141af6d40,ported,f4_audio::samples::stated_length,crates/f4-oracle/tests/sounds.rs::every_sound_has_the_length_that_its_file_says
 0x141af6da0,todo,,
 0x141af6dd0,todo,,
 0x141af6e40,todo,,
