@@ -1,6 +1,7 @@
 //! Effects.
 
 use std::{
+    collections::HashSet,
     ffi::c_void,
     ptr,
     sync::{
@@ -664,6 +665,10 @@ proptest! {
     ) {
         const SIZE_OF_CORNER: usize = 20;
         const TEXTURE: [[f32; 2]; 4] = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
+        // The game sorts with `QuickSort`, which puts particles that are equally far away into any order.
+        let forward = view.view.row(2).truncate();
+        let depths: HashSet<_> = flying.iter().map(|sprite| forward.dot(sprite.position).to_bits()).collect();
+        prop_assume!(depths.len() == flying.len());
         let ours = sprites.corners(&flying, middle, &place, &view);
         let originals = original_corners(&game(), &sprites, &flying, (&place, middle), &view);
         prop_assert_eq!(ours.len(), originals.len() * SIZE_OF_CORNER);
