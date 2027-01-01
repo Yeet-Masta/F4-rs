@@ -5,7 +5,7 @@ use std::{f32::consts::FRAC_PI_2, sync::Arc};
 use f4_core::maths::Transform;
 use f4_physics::{
     Body, Bounds, Filter, Hit, Layers, METER, Material, Motion, Near, Pose, Ray, Shape, Sought, Sweep, System, World,
-    body::{Damping, Mass},
+    body::{Damping, Mass, TopSpeed},
     shape::{Mesh, Part, Triangle},
 };
 use glam::{Mat3, Quat, Vec3};
@@ -18,6 +18,7 @@ fn body(shape: Shape, surfaces: &[u32]) -> Body {
         motion: Motion::Fixed,
         mass: Mass::default(),
         damping: Damping::default(),
+        top_speed: TopSpeed::default(),
         filter: Filter::default(),
         is_trigger: false,
     }

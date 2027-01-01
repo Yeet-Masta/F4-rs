@@ -4,7 +4,10 @@ use std::sync::Arc;
 
 use glam::{Quat, Vec3};
 
-use crate::shape::{Bounds, Material, Shape};
+use crate::{
+    METER,
+    shape::{Bounds, Material, Shape},
+};
 
 /// Where something is and how it is turned.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -50,6 +53,8 @@ pub struct Body {
     pub mass: Mass,
     /// Which part of its speed it loses each second by itself.
     pub damping: Damping,
+    /// How fast it can be.
+    pub top_speed: TopSpeed,
     /// What it collides with.
     pub filter: Filter,
     /// Whether it only notices what comes into it, and stops nothing. Whole layers can be like that, too.
@@ -90,6 +95,22 @@ pub struct Damping {
     pub angular: f32,
 }
 
+/// How fast a body can be, whatever pushes it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TopSpeed {
+    /// The longest way in a second.
+    pub linear: f32,
+    /// The largest angle in a second.
+    pub angular: f32,
+}
+
+impl Default for TopSpeed {
+    /// What most bodies have.
+    fn default() -> Self {
+        Self { linear: 104.4 * METER, angular: 31.57 }
+    }
+}
+
 /// What a body collides with.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Filter {
@@ -124,9 +145,10 @@ pub struct Joint {
     pub length: Option<(f32, f32)>,
     /// How hard limits of angles push back, from 0 to 1 for at once.
     pub stiffness: f32,
-    /// How hard it rubs against being turned, as the highest torque. 0 for not at all.
+    /// How hard it rubs against being turned, as the highest torque, or against sliding, as the highest force. 0 for
+    /// not at all.
     pub friction: f32,
-    /// What can turn it by itself. It does nothing before somebody [drives](crate::Physics::drive) it.
+    /// What can move it by itself. It does nothing before somebody [drives](crate::Physics::drive) it.
     pub motor: Option<Motor>,
     /// How hard one must pull to break it. Most cannot break.
     pub strength: Option<f32>,
@@ -141,10 +163,10 @@ pub struct Lean {
     pub angles: (f32, f32),
 }
 
-/// How hard a [`Joint`] can turn itself to where it should be.
+/// How hard a [`Joint`] can move itself to where it should be.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Motor {
-    /// The lowest and the highest torque.
+    /// The lowest and the highest torque, or force for a joint that slides.
     pub torque: (f32, f32),
     /// Which part of the way that is left it goes in a step.
     pub stiffness: f32,

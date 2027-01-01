@@ -7,7 +7,7 @@ use f4_core::maths::Transform;
 use f4_physics::{
     Body, BodyKey, BodyState, Bounds, Change, Character, CharacterKey, CharacterState, Drive, Event, Filter, Hit,
     Material, Motion, Near, Physics, Pose, Ray, Shape, Sought, Steering, Sweep, System, SystemKey, Velocity,
-    body::{Damping, Mass},
+    body::{Damping, Mass, TopSpeed},
     event::Impact,
 };
 use glam::{Quat, Vec3};
@@ -174,6 +174,7 @@ fn system(shape: Shape, motion: Motion, height: f32, surface: u32) -> System {
         motion,
         mass: Mass { kilograms: 2.0, ..Mass::default() },
         damping: Damping::default(),
+        top_speed: TopSpeed::default(),
         filter: Filter::default(),
         is_trigger: false,
     };
