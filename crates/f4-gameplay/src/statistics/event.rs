@@ -79,7 +79,7 @@ pub enum Event<'a> {
     SpeechSucceeded,
     /// They found a bobblehead.
     BobbleheadCollected,
-    /// They killed somebody who slept, with the perk for it.
+    /// They killed somebody in their sleep.
     SandmanKill,
     /// They were killed by a mini nuke.
     KilledByFatman,
@@ -113,7 +113,7 @@ pub enum Event<'a> {
     },
     /// They knocked a weapon out of somebody's hands.
     Disarmed,
-    /// A ricochet hit somebody, by the perk for it.
+    /// A ricochet hit somebody.
     Ricochet,
     /// The mysterious stranger came.
     MysteriousStranger,
@@ -395,7 +395,7 @@ fn can_backstab(weapon: WeaponKind) -> bool {
 impl Statistics {
     /// Counts something that the player did. Scripts that wait for one of the numbers hear of it through `requests`.
     ///
-    /// What is not here is counted by scripts of the game, which call `Game.IncrementStat`.
+    /// What is not here only scripts can raise, by `Game.IncrementStat`.
     pub fn count(&mut self, event: Event<'_>, labels: &Labels, requests: &mut Vec<Request>) {
         let mut add = |stat, amount| self.change(stat, amount, requests);
         match event {

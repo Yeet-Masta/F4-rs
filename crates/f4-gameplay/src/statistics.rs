@@ -2,8 +2,7 @@
 //!
 //! - [`Stat`] has all that the game itself counts.
 //! - [`Event`] is what the player can do, and [`Statistics::count`] says what raises which number.
-//! - Scripts can [watch](Statistics::watch) a number until it is large enough. Achievements of the game are made that
-//!   way, by scripts of its quests.
+//! - Scripts can [watch](Statistics::watch) a number until it is large enough.
 //! - [`script`] has the functions for scripts.
 //!
 //! Besides those of [`Stat`], there can be numbers with any name: the best score of each game on a holotape.

@@ -1046,23 +1046,59 @@ fn play(step: &Step, original: &mut Original, ours: &mut Statistics, saved: &mut
     told_by(requests)
 }
 
+/// Lets both do the same from the start of a game, and compares them after each step. Gives all that scripts were told.
+fn compare(steps: &[Step]) -> Told {
+    let mut original = Original::new();
+    let (mut ours, mut saved) = (Statistics::default(), Vec::new());
+    let scripts: Vec<_> = (0..SCRIPTS).map(|script| original.script(script)).collect();
+    let number = |address| scripts.iter().position(|&script| script == address).unwrap();
+    let mut all = Vec::new();
+    for step in steps {
+        let told_by_us = play(step, &mut original, &mut ours, &mut saved);
+        let told: Told = told().drain(..).map(|(script, stat, value)| (number(script), stat, value)).collect();
+        assert_eq!(told_by_us, told, "told after {step:?}");
+        assert_eq!(our_numbers(&ours), original.numbers(), "numbers after {step:?}");
+        all.extend(told);
+    }
+    all
+}
+
 /// Any series of events gives the same numbers after each step, and scripts hear the same in the same order.
 #[test]
 #[ignore = "needs the game's executable"]
 fn the_same_deeds_give_the_same_numbers() {
     let config = ProptestConfig { cases: 400, failure_persistence: None, ..ProptestConfig::default() };
     proptest!(config, |(steps in vec(step(), 1..120))| {
-        let mut original = Original::new();
-        let (mut ours, mut saved) = (Statistics::default(), Vec::new());
-        for step in &steps {
-            let told_by_us = play(step, &mut original, &mut ours, &mut saved);
-            let scripts: Vec<_> = (0..SCRIPTS).map(|script| original.script(script)).collect();
-            let number = |address| scripts.iter().position(|&script| script == address).unwrap();
-            let told: Told = told().drain(..).map(|(script, stat, value)| (number(script), stat, value)).collect();
-            prop_assert_eq!(told_by_us, told, "told after {:?}", step);
-            prop_assert_eq!(our_numbers(&ours), original.numbers(), "numbers after {:?}", step);
-        }
+        compare(&steps);
     });
+}
+
+/// Loading tells nobody that a number is large enough now, and adding nothing does not either. Anything else does.
+#[test]
+#[ignore = "needs the game's executable"]
+fn adding_nothing_tells_nobody() {
+    let change = |amount| Step::Change("Caps Found".to_owned(), amount);
+    let watch = Step::Watch(0, "Caps Found".to_owned(), 5);
+    let told = compare(&[change(9), Step::Save, change(-9), watch, Step::Load, change(0)]);
+    assert_eq!(told, []);
+
+    let watch = Step::Watch(0, "Caps Found".to_owned(), 5);
+    let told = compare(&[change(9), Step::Save, change(-9), watch, Step::Load, change(0), change(-1)]);
+    assert_eq!(told, [(0, "Caps Found".to_owned(), 8)]);
+}
+
+/// Who stops waiting leaves a gap that the last one takes, which changes who hears first.
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_last_takes_the_place_of_who_waits_no_longer() {
+    let stat = || "Murders".to_owned();
+    for everything in [false, true] {
+        let mut steps: Vec<_> = (0..SCRIPTS).map(|script| Step::Watch(script, stat(), 1)).collect();
+        steps.push(Step::Unwatch(1, (!everything).then(stat)));
+        steps.push(Step::Change(stat(), 1));
+        // Each who is told leaves a gap as well.
+        assert_eq!(compare(&steps).iter().map(|&(script, ..)| script).collect::<Vec<_>>(), [0, 3, 2, 4]);
+    }
 }
 
 /// Names, groups and titles are those of the game.
