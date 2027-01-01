@@ -269,7 +269,10 @@ impl Network {
                 let other_thing = things.thing(other).filter(Thing::is_receiver);
                 !near.contains(&other) && other_thing.is_some_and(|other| !thing.reaches(&other))
             };
-            for &other in without_wire.iter().filter(|other| is_too_far(**other)) {
+            let mut lost: Vec<_> = without_wire.iter().copied().filter(|&other| is_too_far(other)).collect();
+            // The original takes them as they are in memory, which is any order.
+            lost.sort_unstable();
+            for other in lost {
                 changes.push(self.disconnect(id, other, None, things, limits));
             }
             let new: Vec<_> = near.iter().copied().filter(|other| !without_wire.contains(other)).collect();
@@ -303,7 +306,9 @@ impl Network {
             self.grids[place].turn_off(id);
         }
         if let Some(source) = source {
-            self.disconnect(id, source, None, things, limits);
+            // The power does not flow anew here. What the thing leaves behind can have none until something else changes.
+            self.take_apart(place, id, Line { to: source, wire: None }, things);
+            self.grids.retain(|grid| !grid.is_empty());
             if let Some(change) = self.connect_receiver(id, settlement, things, limits) {
                 return change;
             }

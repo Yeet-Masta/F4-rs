@@ -1,6 +1,10 @@
 //! Lines, grids, and what has power.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
+    panic::{self, AssertUnwindSafe},
+    sync::atomic::{AtomicU32, Ordering},
+};
 
 use f4_core::random::Random;
 use f4_forms::{FormId, Link, placed::PowerLink};
@@ -10,8 +14,8 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use crate::original::{
-    Object, POSITION, Value, World, actor_value, alone, array, call, extra, id_of, known, known_form, make_thing, read,
-    room, value, wire_base, with_broken_things, world, write,
+    Object, POSITION, Value, World, actor_value, alone, array, call, extra, id_of, known, known_form, make_thing,
+    make_things, prepare_thing, read, room, value, wire_base, with_broken_things, world, write,
 };
 
 /// The things of a settlement, here and in the game.
@@ -127,9 +131,15 @@ impl<'g> Settlement<'g> {
     }
 
     fn add(&mut self, thing: Thing, random: &mut Random) {
+        let theirs = make_things(self.game, 1)[0];
+        self.add_as(theirs, thing, random);
+    }
+
+    /// Adds a thing for which the game has a reference already.
+    fn add_as(&mut self, theirs: Object, thing: Thing, random: &mut Random) {
         let place = self.theirs.len();
         let base = if thing.is_switch { world().switch } else { self.plain_base };
-        let theirs = make_thing(self.game, Self::id(place), base);
+        prepare_thing(theirs, Self::id(place), base);
         self.theirs.push(theirs);
         self.things.push(thing);
         // The game must take the base value of these, so the current one is another.
@@ -434,6 +444,43 @@ fn settlements() -> ProptestConfig {
     ProptestConfig { cases, failure_persistence: None, ..config }
 }
 
+/// How often the game got the same settlement at other places in memory.
+static TRIES_AGAIN: AtomicU32 = AtomicU32::new(0);
+
+/// Compares a settlement, and if it is different, the same one again at other places in memory.
+///
+/// If gates wait for each other, the game asks them in the order of their addresses, and the first one can get another
+/// answer than the second. So the game itself has several results for such a settlement. Here the order is that of the
+/// grid, which gives one of them.
+fn compare_at_any_place(game: &mut Game, seed: u32, count: usize, any_thing: fn(&mut Random) -> Thing) {
+    const MOST_TRIES: usize = 40;
+    const STEPS: usize = 40;
+    let has_several_gates = {
+        let random = &mut Random::new(seed);
+        // `compare` makes the same things, but for one random number after each.
+        let things = (0..count).map(|_| {
+            let thing = any_thing(random);
+            random.below(2);
+            thing
+        });
+        things.filter(|thing| thing.gate.is_some()).count() > 1
+    };
+    for place in 0..MOST_TRIES {
+        room(0x30 * place * (place % 7));
+        let is_last = place + 1 == MOST_TRIES || !has_several_gates;
+        let mut compare = || with_broken_things(game, |game| compare(game, seed, count, STEPS, any_thing));
+        if is_last {
+            return compare();
+        }
+        if panic::catch_unwind(AssertUnwindSafe(compare)).is_ok() {
+            return;
+        }
+        TRIES_AGAIN.fetch_add(u32::from(place == 0), Ordering::Relaxed);
+        let mut world = world();
+        *world = World { switch: world.switch, ..World::default() };
+    }
+}
+
 proptest! {
     #![proptest_config(settlements())]
 
@@ -441,6 +488,113 @@ proptest! {
     #[ignore = "needs the game's executable"]
     fn grids_have_the_same_lines_and_power(seed: u32, count in 2_usize..14) {
         let mut game = alone();
-        with_broken_things(&mut game, |game| compare(game, seed, count, 40, any_thing));
+        compare_at_any_place(&mut game, seed, count, any_thing);
+        let most = 2 + settlements().cases / 100;
+        prop_assert!(TRIES_AGAIN.load(Ordering::Relaxed) < most, "the order of gates hardly ever matters");
     }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn power_without_wires_reaches_the_same_things(seed: u32, count in 2_usize..10) {
+        let mut game = alone();
+        with_broken_things(&mut game, |game| compare_without_wires(game, seed, count));
+    }
+}
+
+/// Things that give power without wires, and things that take it.
+fn radiator_or_receiver(random: &mut Random) -> Thing {
+    let mut thing = Thing {
+        position: Vec3::new(random.between(-200.0, 200.0), random.between(-200.0, 200.0), 0.0),
+        size: random.below(3) as f32 * 20.0,
+        required: random.below(3) as f32,
+        ..Thing::default()
+    };
+    if random.below(2) == 0 {
+        thing.uses_power = true;
+    } else {
+        thing.radius = random.between(50.0, 250.0);
+        thing.takes_wires = random.below(2) == 0;
+        thing.generated = random.below(2) as f32 * 5.0;
+    }
+    thing
+}
+
+/// Adds and moves things that have to do with power without wires.
+fn compare_without_wires(game: &Game, seed: u32, count: usize) {
+    let random = &mut Random::new(seed);
+    let mut settlement = Settlement::new(game, 0);
+    let mut ids = Vec::new();
+    // The game keeps some lists in the order of addresses, and here it is that of numbers.
+    for (place, theirs) in make_things(game, count).into_iter().enumerate() {
+        settlement.add_as(theirs, radiator_or_receiver(random), random);
+        ids.push(Settlement::id(place));
+    }
+    for _ in 0..30 {
+        let [place, other] = [(); 2].map(|()| random.below(count as u32) as usize);
+        let (id, theirs) = (ids[place], settlement.theirs[place]);
+        // The world of physics may find more or less than what is near enough by the numbers.
+        let receivers = |place: &usize| settlement.things[*place].is_receiver() && *place != other;
+        let mut near: Vec<_> = (0..count).filter(receivers).filter(|_| random.below(2) == 0).collect();
+        if settlement.things[place].radius <= 0.0 {
+            near.clear();
+        }
+        world().near.insert(theirs, near.iter().map(|&place| settlement.theirs[place]).collect());
+        let near: Vec<_> = near.into_iter().map(Settlement::id).collect();
+        let changes = match random.below(4) {
+            0 => {
+                call!(game, 0x1_401f_6890, fn(Object, Object), settlement.extra, theirs);
+                settlement.change(|network, things, limits| {
+                    let mut changes: Vec<_> = network.connect_receiver(id, &ids, things, limits).into_iter().collect();
+                    changes.extend(network.connect_radiator(id, &near, things, limits));
+                    changes
+                })
+            }
+            1 if settlement.has_line(place, other) => continue,
+            1 if place != other && settlement.things[place].takes_wires && settlement.things[other].takes_wires => {
+                let wire = settlement.add_wire([(place, 0), (other, 0)]);
+                vec![settlement.connect(place, other, Some(wire))]
+            }
+            _ => {
+                let to = Vec3::new(random.between(-200.0, 200.0), random.between(-200.0, 200.0), 0.0);
+                settlement.things[place].position = to;
+                write(theirs, POSITION, to.to_array());
+                call!(game, 0x1_4020_1b10, fn(Object, Object), theirs, settlement.extra);
+                settlement.change(|network, things, limits| network.move_thing(id, &near, &ids, things, limits))
+            }
+        };
+        settlement.assert_same();
+        settlement.assert_told(&changes);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_forgets_a_second_line_at_one_end_only() {
+    let mut game = alone();
+    with_broken_things(&mut game, |game| {
+        let mut settlement = Settlement::new(game, 0);
+        let random = &mut Random::new(1);
+        for _ in 0..4 {
+            settlement.add(Thing { generated: 1.0, takes_wires: true, ..Thing::default() }, random);
+        }
+        let mut wires = Vec::new();
+        for (a, b) in [(0, 1), (1, 2), (2, 3), (1, 2)] {
+            let wire = settlement.add_wire([(a, 0), (b, 0)]);
+            settlement.connect(a, b, Some(wire));
+            wires.push(wire);
+        }
+        settlement.assert_same();
+        let [a, b] = [settlement.theirs[1], settlement.theirs[2]];
+        let wire = world().forms[&wires[1].0];
+        call!(game, 0x1_401f_7440, fn(Object, Object, Object, Object, bool), settlement.extra, a, b, wire, true);
+        let [a, b] = [1, 2].map(Settlement::id);
+        settlement.change(|network, things, limits| network.disconnect(a, b, Some(wires[1]), things, limits));
+        // The grid falls apart in both, although there still is a wire.
+        let theirs = settlement.their_grids();
+        assert_eq!([theirs.len(), settlement.ours.grids().len()], [2, 2]);
+        let rest = (b.0, a.0, wires[3].0);
+        assert!(theirs[1].lines().contains(&rest));
+        assert!(!lines_of(&settlement.ours.grids()[1]).contains(&rest));
+        // Taking away that line would crash the game.
+    });
 }

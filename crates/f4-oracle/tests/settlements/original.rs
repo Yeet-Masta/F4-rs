@@ -237,13 +237,26 @@ fn change_functions(object: Object, place: usize, functions: &[(usize, *const c_
     write(object, place, table.leak().as_ptr().expose_provenance());
 }
 
+/// Makes references without anything, in the order of their addresses.
+pub fn make_things(game: &Game, count: usize) -> Vec<Object> {
+    let mut things: Vec<_> = (0..count).map(|_| game.create_form(PlacedObject::TAG).unwrap().address).collect();
+    things.sort_unstable();
+    things
+}
+
 /// Makes a reference to `base` with this number.
 pub fn make_thing(game: &Game, id: FormId, base: Object) -> Object {
+    let thing = make_things(game, 1)[0];
+    prepare_thing(thing, id, base);
+    thing
+}
+
+/// Makes a new reference one to `base` with this number.
+pub fn prepare_thing(thing: Object, id: FormId, base: Object) {
     /// It is ready for use.
     const IS_INITIALIZED: u32 = 1 << 3;
     /// The game never moves it between those that are there for now and for good.
     const IS_PERSISTENT: u16 = 1 << 6;
-    let thing = game.create_form(PlacedObject::TAG).unwrap().address;
     write(thing, 0x10, IS_INITIALIZED);
     write(thing, ID, id.0);
     write(thing, 0x18, read::<u16>(thing, 0x18) | IS_PERSISTENT);
@@ -253,7 +266,6 @@ pub fn make_thing(game: &Game, id: FormId, base: Object) -> Object {
     change_functions(thing, KEYWORDS, &[(1, has_keyword as _)]);
     change_functions(thing, ANIMATIONS, &[(1, notify as _)]);
     world().forms.insert(id.0, thing);
-    thing
 }
 
 /// Makes the base of wires.
