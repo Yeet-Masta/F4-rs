@@ -25,7 +25,7 @@ What varies with the seed: the settings, the level of the player and whether it 
 
 18 tests in `f4-forms` show the same without the game, with values worked out by hand.
 
-**Planted errors:** 39, each switched on alone. 37 were caught by the tests against the game. The other two change nothing: entries of level 0 are never taken in any way, and a level of 0 becomes 1 twice. At first, 7 more were missed, as the
+**Planted errors:** 40, each on its own. 38 were caught by the tests against the game. The other two change nothing: entries of level 0 are never taken in any way, and a level of 0 becomes 1 twice. At first, 7 more were missed, as the
 owner's people agree with their templates in those fields; the made-up people and some more alike items came from that, and they showed two mistakes in the port (attacks that come back to the own race by way of another one, and the flag for own sounds without sounds).
 
 ## Decisions
