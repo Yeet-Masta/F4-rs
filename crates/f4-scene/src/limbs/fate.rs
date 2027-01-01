@@ -70,8 +70,8 @@ pub trait Victim {
     /// Whether a limb is about to come off.
     fn is_coming_off(&self, limb: Limb) -> bool;
 
-    /// Whether armor comes off in pieces before the limbs do, as for robots. Then only limbs that come off as they are
-    /// in the mesh break. It is bit 12 of [`RaceNumbers::flags`](f4_forms::race::RaceNumbers::flags).
+    /// Whether armor breaks before the limbs do ([`has_breakable_armor`](super::has_breakable_armor)). Then only limbs
+    /// that come off as they are in the mesh break.
     fn has_breakable_armor(&self) -> bool;
 }
 

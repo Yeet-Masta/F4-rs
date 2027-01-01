@@ -140,13 +140,18 @@ pub fn name_in_game(game: &Game, name: &str) -> usize {
     let name = CString::new(name).unwrap();
     let mut entry = 0;
     // SAFETY: the signature of the constructor of `BSFixedString`, which is one pointer.
-    unsafe { game.function::<unsafe extern "win64" fn(&mut usize, *const i8)>(0x1_41b4_1d40)(&mut entry, name.as_ptr()) };
+    unsafe {
+        game.function::<unsafe extern "win64" fn(&mut usize, *const i8)>(0x1_41b4_1d40)(&mut entry, name.as_ptr())
+    };
     entry
 }
 
 /// The shapes with segments of a mesh in the order of the scene, as the file has them and as the game does, and the game
 /// itself. Nothing if the game needs classes for it that it does not know in a test.
-pub fn load<'a>(mesh: &'a Nif, file: &[u8]) -> Option<(MutexGuard<'static, Game>, Vec<(&'a SegmentedTriShape, Shape)>)> {
+pub fn load<'a>(
+    mesh: &'a Nif,
+    file: &[u8],
+) -> Option<(MutexGuard<'static, Game>, Vec<(&'a SegmentedTriShape, Shape)>)> {
     /// What the game can load here.
     const KNOWN: [&str; 2] = ["NiNode", "BSSubIndexTriShape"];
     static REGISTERED: Once = Once::new();
@@ -174,7 +179,8 @@ pub fn load<'a>(mesh: &'a Nif, file: &[u8]) -> Option<(MutexGuard<'static, Game>
     find(&game, root, &mut theirs);
     let (names, expected): (Vec<_>, Vec<_>) =
         (ours.iter().map(|shape| &*shape.shape.geometry.placed.object.name).collect(), scene.all());
-    let expected: Vec<_> = expected.iter().filter(|object| object.is("BSSubIndexTriShape")).map(|it| it.name()).collect();
+    let expected: Vec<_> =
+        expected.iter().filter(|object| object.is("BSSubIndexTriShape")).map(|it| it.name()).collect();
     assert!(names.iter().zip(&expected).all(|(a, b)| a.eq_ignore_ascii_case(b)), "{names:?} are {expected:?}");
     assert_eq!(theirs.len(), ours.len(), "other shapes than in the file");
     Some((game, ours.into_iter().zip(theirs).collect()))
@@ -236,11 +242,9 @@ pub fn shown(shape: &SegmentedTriShape) -> ShownSegments {
 static ARCHIVES: LazyLock<Vec<Archive>> =
     LazyLock::new(|| archives().into_iter().map(|(_, archive)| archive).collect());
 
-/// Calls `check` with the meshes that can have segments for limbs, or with one of `step` of them. `F4_ALL_LIMBS` checks
-/// all of them.
-pub fn each_mesh(step: usize, check: impl Fn(&Nif, &[u8]) -> Result<(), String> + Sync) {
-    let step = if std::env::var_os("F4_ALL_LIMBS").is_some() { 1 } else { step };
-    let files: Vec<_> = find_files(".nif").step_by(step).collect();
+/// Calls `check` with the meshes that can have segments for limbs, and their files.
+pub fn each_mesh(check: impl Fn(&Nif, &[u8]) -> Result<(), String> + Sync) {
+    let files: Vec<_> = find_files(".nif").collect();
     each(&files, |(archive, entry)| {
         let contents = archive.read(entry).map_err(|error| error.to_string())?;
         // Two meshes are of versions that the original does not read either.

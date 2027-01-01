@@ -67,7 +67,7 @@ fn limbs_come_off_the_same() {
     // SAFETY: the signature of `NiObject::Clone`.
     unsafe { ready().replace(0x1_41b9_4be0, copy as *const c_void) };
     let (severed, burst) = (AtomicUsize::new(0), AtomicUsize::new(0));
-    each_mesh(1, |mesh, file| {
+    each_mesh(|mesh, file| {
         let Some((game, pairs)) = load(mesh, file) else { return Ok(()) };
         drop(game);
         let Some((game, copies)) = load(mesh, file) else { return Ok(()) };

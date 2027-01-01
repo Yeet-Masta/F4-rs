@@ -28,9 +28,9 @@ pub enum Event {
 /// To which end of a cut blood belongs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum End {
-    /// To that of the body. It sprays against the direction of the bone.
+    /// To that of the body. Blood sprays along the bone, to where the limb was.
     Body,
-    /// To that of the limb.
+    /// To that of the limb. Blood sprays back along the bone, to where the body was.
     Limb,
 }
 
@@ -69,7 +69,7 @@ pub fn cuff_textures(race: &Race, part: Option<&BodyPart>) -> Option<Link<Textur
 /// What blood counts as where it hits something.
 ///
 /// Parts can bleed otherwise while they are crippled. That counts as soon as their condition is not above
-/// `iPartialCrippleAV` (30) for races with armor that comes off in pieces, and only at 0 for others.
+/// `iPartialCrippleAV` (30) if the race [`has_breakable_armor`](super::has_breakable_armor), and only at 0 for others.
 pub fn blood_material(race: &Race, part: Option<&BodyPart>, is_crippled: bool) -> Option<Link<MaterialType>> {
     let crippled = part.filter(|part| is_crippled && Ability::BleedOtherwise.is_of(part));
     let crippled = crippled.and_then(|part| part.crippled_blood_material);
@@ -84,8 +84,8 @@ pub fn place_on_bone(bone: &Transform, offset: f32) -> Transform {
 /// How blood that sprays out of a cut is turned. Particles fly along their z axis.
 pub fn spray_rotation(bone: Mat3, end: End) -> Mat3 {
     let angle = match end {
-        End::Body => -FRAC_PI_2,
-        End::Limb => FRAC_PI_2,
+        End::Body => FRAC_PI_2,
+        End::Limb => -FRAC_PI_2,
     };
     bone * Mat3::from_rotation_y(angle)
 }

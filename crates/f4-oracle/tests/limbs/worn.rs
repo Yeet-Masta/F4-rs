@@ -146,7 +146,7 @@ fn the_same_is_covered() {
         }
     }
     let (changed, forgotten) = (AtomicUsize::new(0), AtomicUsize::new(0));
-    each_mesh(2, |mesh, file| {
+    each_mesh(|mesh, file| {
         let Some((game, pairs)) = load(mesh, file) else { return Ok(()) };
         for (number, (file, theirs)) in pairs.into_iter().enumerate() {
             let mut random = Random::new(number as u32);
@@ -157,12 +157,13 @@ fn the_same_is_covered() {
                 let before = ours.ranges();
                 outfit.dress(&mut ours, place, |segment| lost >> segment & 1 != 0);
                 dress_in_game(&game, &outfit, theirs, place, lost);
-                let drawn_again = theirs.ranges(&game);
-                // The original does not show everything again that it once hid. Ours is as if it were a new shape.
+                forgotten.fetch_add(usize::from(ours.ranges() != theirs.ranges(&game)), Relaxed);
+                // The original does not always show again what it once hid, so this compares new shapes.
+                ours.show_all();
                 theirs.show_all(&game);
+                outfit.dress(&mut ours, place, |segment| lost >> segment & 1 != 0);
                 dress_in_game(&game, &outfit, theirs, place, lost);
                 same(&game, &ours, theirs).map_err(|error| format!("{outfit:?} at {place}, {lost:#x}: {error}"))?;
-                forgotten.fetch_add(usize::from(ours.ranges() != drawn_again), Relaxed);
                 changed.fetch_add(usize::from(ours.ranges() != before), Relaxed);
             }
         }

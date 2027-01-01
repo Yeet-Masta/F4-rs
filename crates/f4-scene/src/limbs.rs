@@ -16,7 +16,7 @@ pub mod swap;
 pub mod worn;
 pub mod wound;
 
-use f4_forms::body::BodyPart;
+use f4_forms::{body::BodyPart, race::Race};
 
 /// A kind of body part, as [`BodyPartNumbers::kind`](f4_forms::body::BodyPartNumbers::kind) has it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -62,4 +62,10 @@ pub fn limb_of(part: &BodyPart) -> Limb {
 /// Whether a body part comes off as it is in the mesh. The trunk always does.
 pub fn comes_off_whole(part: &BodyPart) -> bool {
     Ability::ComeOffWhole.is_of(part) || limb_of(part) == Limb::TORSO
+}
+
+/// Whether the armor of a race breaks piece by piece before its limbs do, as that of robots and synths.
+pub fn has_breakable_armor(race: &Race) -> bool {
+    const BREAKABLE_ARMOR: u32 = 1 << 12;
+    race.numbers.more_flags & BREAKABLE_ARMOR != 0
 }

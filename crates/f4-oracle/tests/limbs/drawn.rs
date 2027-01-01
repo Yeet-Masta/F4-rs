@@ -1,8 +1,6 @@
 //! Which triangles of a body are drawn.
 
-use std::{
-    sync::atomic::{AtomicUsize, Ordering},
-};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use f4_core::random::Random;
 use f4_oracle::game::Game;
@@ -89,7 +87,7 @@ impl Step {
 fn the_same_triangles_are_drawn() {
     const STEPS: usize = 30;
     let (shapes, hidden) = (AtomicUsize::new(0), AtomicUsize::new(0));
-    each_mesh(4, |mesh, file| {
+    each_mesh(|mesh, file| {
         let Some((game, pairs)) = load(mesh, file) else { return Ok(()) };
         for (number, (file, theirs)) in pairs.into_iter().enumerate() {
             let mut ours = shown(file);
