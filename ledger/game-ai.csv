@@ -16023,8 +16023,8 @@ address,status,rust_path,note
 0x140f435a0,todo,,
 0x140f43620,todo,,
 0x140f437a0,todo,,
-0x140f437d0,todo,,
-0x140f437f0,todo,,
+0x140f437d0,ported,f4_gameplay::controls::Looking::set_drift,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
+0x140f437f0,ported,f4_gameplay::controls::Looking::turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x140f43bf0,todo,,
 0x140f43c10,todo,,
 0x140f43c40,todo,,
@@ -16051,8 +16051,8 @@ address,status,rust_path,note
 0x140f45d10,todo,,
 0x140f45db0,dropped,,nothing in the executable refers to it
 0x140f45de0,dropped,,nothing in the executable refers to it
-0x140f45e90,todo,,
-0x140f46000,todo,,
+0x140f45e90,ported,f4_gameplay::controls::snap_to_axis,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
+0x140f46000,ported,f4_gameplay::controls::Looking::turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x140f461b0,dropped,,nothing in the executable refers to it
 0x140f46200,todo,,
 0x140f46280,todo,,
@@ -16190,7 +16190,7 @@ address,status,rust_path,note
 0x140f4b4f0,merged,,0x1409e4380
 0x140f4b7f0,merged,,0x1409e4380
 0x140f4baf0,todo,,
-0x140f4bc80,todo,,
+0x140f4bc80,ported,f4_gameplay::controls::Looking::count_time_at_edge,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x140f4bcf0,todo,,
 0x140f4bd00,todo,,
 0x140f4bdd0,dropped,,nothing in the executable refers to it

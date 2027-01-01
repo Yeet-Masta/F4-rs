@@ -1073,7 +1073,7 @@ address,status,rust_path,note
 0x1424cb6d0,todo,,
 0x1424cb710,todo,,
 0x1424cb760,todo,,
-0x1424cb7b0,todo,,
+0x1424cb7b0,ported,f4_gameplay::controls::fastest_turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x1424cb880,todo,,
 0x1424cba60,todo,,
 0x1424cbac0,todo,,
@@ -1729,8 +1729,8 @@ address,status,rust_path,note
 0x1424eb0e0,todo,,
 0x1424eb130,todo,,
 0x1424eb190,dropped,,nothing in the executable refers to it
-0x1424eb210,todo,,
-0x1424eb280,todo,,
+0x1424eb210,ported,f4_gameplay::controls::fastest_turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
+0x1424eb280,ported,f4_gameplay::controls::fastest_turn,crates/f4-oracle/tests/turning.rs::hands_turn_the_view_alike
 0x1424eb320,todo,,
 0x1424eb330,todo,,
 0x1424eb3e0,todo,,

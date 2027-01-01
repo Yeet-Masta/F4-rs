@@ -206,6 +206,10 @@ impl<'a> Original<'a> {
         fastest
     }
 
+    fn set_drift(&self, drift: Vec2) {
+        call!(self.game, 0x1_40f4_37d0, (Address, f32, f32), self.controls, drift.x, drift.y);
+    }
+
     /// Lets the game handle a frame. Gives how fast the player turns to the right and up, and how strongly.
     fn turn(&self, hand: Hand, situation: &Situation) -> [Vec2; 2] {
         let data = Self::DATA;
@@ -326,6 +330,10 @@ impl Choices {
         Body { speeds, speed, is_sprinting: self.one_in(5), ..Body::default() }
     }
 
+    fn drift(&mut self) -> Vec2 {
+        Vec2::new(self.between(-1.0, 1.0), self.between(-1.0, 1.0))
+    }
+
     fn seconds(&mut self) -> f32 {
         match self.0.below(16) {
             0 => 0.0,
@@ -372,6 +380,11 @@ proptest! {
             if choices.one_in(10) {
                 sights = choices.one_in(2).then(|| choices.between(10.0, 120.0));
                 steepest = if choices.one_in(2) { 90.0 } else { choices.between(0.0, 90.0) };
+            }
+            if choices.one_in(10) {
+                let drift = if choices.one_in(2) { Vec2::ZERO } else { choices.drift() };
+                looking.set_drift(drift);
+                original.set_drift(drift);
             }
             let is_riding = choices.one_in(3);
             BODY.set(Body { is_on_mount: is_riding, has_gamepad: matches!(hand, Hand::Stick(_)), ..body });
@@ -420,5 +433,191 @@ proptest! {
         let theirs = original.face(Vec2::new(right, up), steepest);
         assert_alike!(facing.heading, theirs.heading);
         assert_alike!(facing.pitch, theirs.pitch);
+    }
+}
+
+/// Numbers of keys, compared with the names that the game has for them.
+mod keys {
+    use f4_platform::input::{
+        buttons::{Button, Names},
+        hardware::keys::key_of,
+        tables::{Layout, Tables},
+    };
+    use winit::keyboard::KeyCode::{self, *};
+
+    /// Keys that write something else in other countries.
+    const SIGNS: [KeyCode; 21] = [
+        Backquote,
+        Digit1,
+        Digit2,
+        Digit3,
+        Digit4,
+        Digit5,
+        Digit6,
+        Digit7,
+        Digit8,
+        Digit9,
+        Digit0,
+        Minus,
+        Equal,
+        BracketLeft,
+        BracketRight,
+        Backslash,
+        Semicolon,
+        Quote,
+        Comma,
+        Period,
+        Slash,
+    ];
+
+    /// All others that the game could know.
+    const OTHERS: [KeyCode; 95] = [
+        KeyA,
+        KeyB,
+        KeyC,
+        KeyD,
+        KeyE,
+        KeyF,
+        KeyG,
+        KeyH,
+        KeyI,
+        KeyJ,
+        KeyK,
+        KeyL,
+        KeyM,
+        KeyN,
+        KeyO,
+        KeyP,
+        KeyQ,
+        KeyR,
+        KeyS,
+        KeyT,
+        KeyU,
+        KeyV,
+        KeyW,
+        KeyX,
+        KeyY,
+        KeyZ,
+        Backspace,
+        Tab,
+        Enter,
+        Pause,
+        CapsLock,
+        Escape,
+        Space,
+        PageUp,
+        PageDown,
+        End,
+        Home,
+        ArrowLeft,
+        ArrowUp,
+        ArrowRight,
+        ArrowDown,
+        PrintScreen,
+        Insert,
+        Delete,
+        SuperLeft,
+        SuperRight,
+        ContextMenu,
+        Numpad0,
+        Numpad1,
+        Numpad2,
+        Numpad3,
+        Numpad4,
+        Numpad5,
+        Numpad6,
+        Numpad7,
+        Numpad8,
+        Numpad9,
+        NumpadMultiply,
+        NumpadAdd,
+        NumpadSubtract,
+        NumpadDecimal,
+        NumpadDivide,
+        F1,
+        F2,
+        F3,
+        F4,
+        F5,
+        F6,
+        F7,
+        F8,
+        F9,
+        F10,
+        F11,
+        F12,
+        F13,
+        F14,
+        F15,
+        NumLock,
+        ScrollLock,
+        ShiftLeft,
+        ShiftRight,
+        ControlLeft,
+        ControlRight,
+        AltLeft,
+        AltRight,
+        IntlBackslash,
+        F16,
+        F17,
+        F18,
+        F19,
+        F20,
+        F21,
+        F22,
+        F23,
+        F24,
+    ];
+
+    /// The game's names for keys, on American keyboards and those of other countries.
+    fn with_tables(check: impl FnOnce(&Tables)) {
+        let program =
+            std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../private/kit/game/Fallout4.exe")).unwrap();
+        check(&Tables::find(&program).unwrap());
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn every_key_that_the_game_names_can_be_pressed() {
+        with_tables(|tables| {
+            let names = Names::parse(&tables.keyboard).unwrap();
+            let missing: Vec<_> = (0..256)
+                .map(Button)
+                .filter(|&button| !SIGNS.iter().chain(&OTHERS).any(|&position| key_of(position, None) == Some(button)))
+                .filter_map(|button| names.name(button))
+                .collect();
+            assert_eq!(missing, [""; 0]);
+            // A key with one character as its name writes that.
+            for &position in SIGNS.iter().chain(&OTHERS[..26]) {
+                let button = key_of(position, None).unwrap();
+                let name = names.name(button).unwrap();
+                let character = name.chars().next().unwrap().to_ascii_lowercase();
+                assert_eq!(name.chars().count(), 1, "{position:?} is {name}");
+                assert_eq!(key_of(position, Some(character)), Some(button), "{position:?} writes {character}");
+            }
+        });
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn keys_of_other_countries_have_the_numbers_that_the_game_names() {
+        with_tables(|tables| {
+            for layout in [Layout::German, Layout::French, Layout::Italian, Layout::Spanish] {
+                for line in tables.other_keys(layout).lines() {
+                    let (name, number) = line.split_once("\t0x").unwrap();
+                    let character = name.chars().next().unwrap().to_lowercase().next().unwrap();
+                    let button = Button(i32::from_str_radix(number.trim(), 16).unwrap());
+                    // Nobody types these without Shift or Alt, and the game has them as names all the same. The last one has
+                    // a key in Mexico, but Windows gives that the number 0xDC.
+                    if let (Layout::German, ']') | (Layout::French, '?' | '%' | '§') | (Layout::Spanish, '|') =
+                        (layout, character)
+                    {
+                        continue;
+                    }
+                    let can_be = SIGNS.iter().any(|&position| key_of(position, Some(character)) == Some(button));
+                    assert!(can_be, "no key that writes {character} is {button:?} on a {layout:?} keyboard");
+                }
+            }
+        });
     }
 }

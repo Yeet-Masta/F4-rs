@@ -639,6 +639,7 @@ dependencies = [
  "proptest",
  "walkdir",
  "wgpu",
+ "winit",
 ]
 
 [[package]]

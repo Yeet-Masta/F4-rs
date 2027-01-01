@@ -1,6 +1,6 @@
 //! Gamepads of all makes, read and shaken with `gilrs`.
 
-use std::{error::Error, fmt};
+use std::fmt;
 
 use gilrs::{
     Axis, EventType, GamepadId, Gilrs, GilrsBuilder,
@@ -28,16 +28,9 @@ struct Motors {
 }
 
 /// Why no gamepad can be used.
-#[derive(Debug)]
-pub struct Unavailable(gilrs::Error);
-
-impl fmt::Display for Unavailable {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "gamepads cannot be used: {}", self.0)
-    }
-}
-
-impl Error for Unavailable {}
+#[derive(Debug, thiserror::Error)]
+#[error("gamepads cannot be used: {0}")]
+pub struct Unavailable(Box<gilrs::Error>);
 
 impl fmt::Debug for Gamepads {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -53,7 +46,10 @@ impl Gamepads {
     /// If the system does not let programs use any.
     pub fn open() -> Result<Self, Unavailable> {
         // The game takes off dead zones itself.
-        let all = GilrsBuilder::new().with_default_filters(false).build().map_err(Unavailable)?;
+        let all = GilrsBuilder::new()
+            .with_default_filters(false)
+            .build()
+            .map_err(|problem| Unavailable(Box::new(problem)))?;
         Ok(Self { all, used: None, motors: None })
     }
 

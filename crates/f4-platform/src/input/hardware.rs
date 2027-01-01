@@ -104,12 +104,13 @@ impl Devices {
     /// Takes in what happened to a device itself, which is how far the mouse was moved. Leave it out while the mouse
     /// moves a pointer and not the view.
     pub fn device_event(&mut self, event: &DeviceEvent) {
-        if let (true, &DeviceEvent::MouseMotion { delta: (right, down) }) = (self.is_in_front, event) {
+        if let &DeviceEvent::MouseMotion { delta: (right, down) } = event {
             self.moved = [self.moved[0] + right, self.moved[1] + down];
         }
     }
 
-    /// A window that goes to the back does not hear when keys go up. So it forgets everything.
+    /// A window that goes to the back does not hear when keys go up, so it forgets everything. It does so again when it
+    /// comes to the front: what happened in the meantime was not meant for it.
     fn bring_to_front(&mut self, is_in_front: bool) {
         let lets_go = self.lets_go || !is_in_front;
         *self = Self { is_in_front, lets_go, gamepads: self.gamepads.take(), ..Self::default() };
@@ -122,7 +123,7 @@ impl Devices {
         if is_synthetic && is_down {
             return;
         }
-        if is_down && self.is_in_front {
+        if is_down {
             self.typed.extend(event.text.iter().flat_map(|text| text.chars()));
         }
         if let (PhysicalKey::Code(position), false) = (event.physical_key, event.repeat) {
@@ -169,9 +170,6 @@ impl Devices {
 
     fn change(&mut self, device: Device, button: Button, is_down: bool) {
         let change = Change { device, button, is_down };
-        if !self.is_in_front {
-            return;
-        }
         // Whoever presses a key faster than there are frames would otherwise fill the list. Going up and down again
         // cancel each other out if the game still has to hear about what was before.
         let mut waiting = self.changes.iter().enumerate().rev().filter(|(_, other)| other.is_of_same_button(&change));
@@ -191,9 +189,7 @@ impl Devices {
             MouseScrollDelta::LineDelta(_, up) => f64::from(up),
             MouseScrollDelta::PixelDelta(distance) => distance.y / PIXELS,
         };
-        if self.is_in_front {
-            self.wheel = self.wheel.saturating_add((steps * STEP) as i16);
-        }
+        self.wheel = self.wheel.saturating_add((steps * STEP) as i16);
     }
 
     /// Tells the game of the changes. Of each button it hears only the first one, and of the others in the next frames:
@@ -410,6 +406,13 @@ mod tests {
         assert_eq!(desk.buttons(), [(ENTER, true, 0.5)]);
         desk.key(KeyCode::NumpadEnter, false);
         assert_eq!(desk.buttons(), [(ENTER, false, 0.5)]);
+
+        for is_down in [true, false] {
+            desk.key(KeyCode::Enter, is_down);
+            desk.key(KeyCode::NumpadEnter, is_down);
+        }
+        assert_eq!(desk.buttons(), [(ENTER, true, 0.0)]);
+        assert_eq!(desk.buttons(), [(ENTER, false, 0.0)]);
     }
 
     #[test]

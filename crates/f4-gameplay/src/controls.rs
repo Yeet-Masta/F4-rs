@@ -103,21 +103,29 @@ pub struct Looking {
     at_edge: f32,
     /// Follows the fastest turn. There is none before a stick is used.
     limit: Option<Spring>,
+    drift: Vec2,
 }
 
 impl Looking {
+    /// Lets the view turn without the player, until the next call. This much is added to what the hand does in each
+    /// frame, to the right and up: steps of the mouse, or parts of the way of a stick. Menus do so when the pointer is
+    /// at the edge of the picture.
+    pub fn set_drift(&mut self, drift: Vec2) {
+        self.drift = drift;
+    }
+
     /// How fast the view turns because of what the player did.
     pub fn turn(&mut self, hand: Hand, situation: &Situation, settings: &Settings) -> Turn {
         let (part, strength) = match hand {
             Hand::Mouse([right, down]) => {
                 self.at_edge = 0.0;
-                let moved = upright(Vec2::new(right as f32, -(down as f32)), settings);
+                let moved = upright(Vec2::new(right as f32, -(down as f32)) + self.drift, settings);
                 (settings.mouse(moved, situation), settings.mouse_strength(moved))
             }
             Hand::Stick(position) => {
                 let position = Vec2::from(position);
                 self.count_time_at_edge(position, situation.seconds);
-                let position = snap_to_axis(upright(position, settings), settings.snap);
+                let position = snap_to_axis(upright(position + self.drift, settings), settings.snap);
                 let part = settings.stick(position, self.at_edge) * self.ease(situation, settings);
                 (part, Vec2::new(limit(position.x), limit(position.y)))
             }
@@ -327,5 +335,75 @@ fn between(value: f32, lowest: f32, highest: f32) -> f32 {
         lowest
     } else {
         value
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::PI;
+
+    use super::*;
+
+    fn standing(seconds: f32) -> Situation {
+        Situation { seconds, fastest: Vec2::splat(PI), is_riding: false, sights: None }
+    }
+
+    #[test]
+    fn the_mouse_turns_as_far_at_any_speed_of_pictures() {
+        let settings = Settings::default();
+        for seconds in [0.004, 0.02, 0.1] {
+            let turn = Looking::default().turn(Hand::Mouse([10, 0]), &standing(seconds), &settings);
+            // 10 steps, times 0.03 and 0.021, of half a turn in a second.
+            assert!((turn.speed.x * seconds - 10.0 * 0.03 * 0.021 * PI).abs() < 1e-7, "{turn:?}");
+            assert_eq!(turn.strength, Vec2::new(0.5, 0.0));
+        }
+        assert_eq!(Looking::default().turn(Hand::Mouse([10, 0]), &standing(0.0), &settings).speed, Vec2::ZERO);
+    }
+
+    #[test]
+    fn a_stick_at_its_edge_accelerates() {
+        let settings = Settings::default();
+        let mut looking = Looking::default();
+        let mut speed = || looking.turn(Hand::Stick([1.0, 0.0]), &standing(0.1), &settings).speed.x;
+        let first = speed();
+        let speeds: Vec<f32> = (0..20).map(|_| speed()).collect();
+        assert!(first < speeds[0] && speeds[0] < speeds[5]);
+        // After 1.1 seconds it has reached 3 times the speed, of which the first frame already had a part.
+        let without = PI * 0.66672 * (0.115141 - 0.382666 + 2.02865 - 0.754499);
+        assert!((speeds[19] - 3.0 * without).abs() < 1e-3, "{} for {without}", speeds[19]);
+        assert_eq!(speeds[19], speeds[12]);
+    }
+
+    #[test]
+    fn a_stick_close_to_an_axis_is_on_it() {
+        assert_eq!(snap_to_axis(Vec2::new(0.9, 0.1), 0.15).y, 0.0);
+        assert!(snap_to_axis(Vec2::new(0.7, 0.7), 0.15).y > 0.6);
+        // A setting of 1 would leave nothing of the stick, so that it does not count.
+        assert_eq!(snap_to_axis(Vec2::new(0.9, 0.1), 1.0), Vec2::new(0.9, 0.1));
+    }
+
+    #[test]
+    fn nobody_looks_behind_themselves_from_below() {
+        let settings = Settings::default();
+        let mut facing = Facing { heading: 0.1, pitch: 0.0 };
+        facing.turn(Vec2::new(-0.2, 9.0), 90.0, &settings);
+        assert!((facing.heading - (TAU - 0.1)).abs() < 1e-5, "{facing:?}");
+        assert_eq!(facing.pitch, -(80_f32.to_radians()));
+        facing.turn(Vec2::new(0.0, -9.0), 45.0, &settings);
+        assert_eq!(facing.pitch, 45_f32.to_radians());
+    }
+
+    #[test]
+    fn who_runs_turns_differently() {
+        let mut speeds = [[0.0; 4]; 7];
+        speeds[2] = [0.0, 100.0, 300.0, 600.0];
+        speeds[4] = [8.0, 4.0, 2.0, 1.0];
+        speeds[6] = [16.0, 8.0, 4.0, 2.0];
+        let fastest = |speed, is_sprinting| fastest_turn(&speeds, speed, is_sprinting).to_array();
+        assert_eq!(fastest(0.0, false), [16.0, 8.0]);
+        assert_eq!(fastest(50.0, false), [8.0, 4.0]);
+        assert_eq!(fastest(200.0, false), [6.0, 3.0], "between walking and running");
+        assert_eq!(fastest(900.0, false), [4.0, 2.0]);
+        assert_eq!(fastest(0.0, true), [2.0, 1.0]);
     }
 }
