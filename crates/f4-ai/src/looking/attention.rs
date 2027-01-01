@@ -109,8 +109,12 @@ impl Attention {
         if let Some(target) = self.targets[reason as usize].take() {
             self.targets[Reason::Default as usize] = Some(target);
         }
-        let has_default = self.target_for(Reason::Default).is_some();
-        if has_default && matches!(reason, Reason::Dialogue | Reason::Procedure) {
+        let keeps = match reason {
+            Reason::Dialogue => true,
+            Reason::Procedure => self.target_for(Reason::Default).is_some(),
+            Reason::Default | Reason::Action | Reason::Combat | Reason::Script => false,
+        };
+        if keeps {
             self.keep = settings.keep_time;
         }
         self.follow(viewer)
