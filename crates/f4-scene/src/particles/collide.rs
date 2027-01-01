@@ -179,22 +179,26 @@ mod tests {
     }
 
     #[test]
-    fn particles_do_not_sink_into_a_ball() {
+    fn particles_at_a_ball_do_not_get_in() {
         let center = Vec3::new(3000.0, -700.0, 50.0);
-        let ball = Collider { shape: Shape::Sphere { center, radius: 30.0 }, bounce: 0.3, removes: false };
-        // Right above the middle, so that it comes back again and again.
-        let start = center + Vec3::Z * 40.0;
-        let mut particles = vec![Particle { position: start, ..Particle::default() }];
-        const STEP: f32 = 1.0 / 30.0;
-        for step in 1..200_u16 {
-            let (last, now) = (f32::from(step - 1) * STEP, f32::from(step) * STEP);
-            // It falls.
-            particles[0].velocity.z -= 300.0 * STEP;
-            Collider::bounce_all(std::slice::from_ref(&ball), &mut particles, &Moment { now, last, wind: Vec3::ZERO });
-            let particle = &mut particles[0];
-            particle.position += particle.velocity * (now - particle.last_update);
-            let distance = particle.position.distance(center);
-            assert!(distance >= 30.0, "{distance} in step {step}");
+        let ball = Collider { shape: Shape::Sphere { center, radius: 30.0 }, bounce: 1.0, removes: false };
+        for number in 0..100_u16 {
+            let direction = Vec3::new(f32::from(number) - 50.0, 20.0, 10.0).normalize();
+            let fall = Particle { velocity: direction * -10.0, ..Particle::default() };
+            let mut particles = vec![Particle { position: center + direction * 31.0, ..fall.clone() }];
+            for step in 0..3_u16 {
+                // It is pushed back each time, right after it has hit the ball.
+                particles[0].velocity = fall.velocity;
+                let (last, now) = (f32::from(step), f32::from(step + 1));
+                Collider::bounce_all(
+                    std::slice::from_ref(&ball),
+                    &mut particles,
+                    &Moment { now, last, wind: Vec3::ZERO },
+                );
+                let Particle { position, velocity, .. } = &particles[0];
+                assert!(velocity.dot(direction) > 0.0, "{number} gets in in step {step}");
+                assert!((position.distance(center) - 30.0).abs() < 0.01, "{position} in step {step}");
+            }
         }
     }
 }

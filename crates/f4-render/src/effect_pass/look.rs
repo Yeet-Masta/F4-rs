@@ -291,4 +291,16 @@ mod tests {
             assert_eq!(Look::new(Features::empty(), &effect).lighting_influence, expected, "{influence}");
         }
     }
+
+    #[test]
+    fn colors_at_the_start_of_a_vertex_are_none() {
+        const COLOR: u32 = VertexPart::Color as u32;
+        const HAS_COLOR: u64 = 1 << (44 + COLOR);
+        let has_colors = |bits| {
+            let look = Look::new(Features::VERTEX_COLORS, &Effect::read(b"{}").unwrap());
+            look.with_layout(VertexLayout { bits }, false).features.contains(Features::VERTEX_COLORS)
+        };
+        let at_word = |word: u64| HAS_COLOR | word << (4 + COLOR * 4);
+        assert_eq!([0, at_word(0), at_word(2)].map(has_colors), [false, false, true]);
+    }
 }
