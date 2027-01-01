@@ -364,10 +364,10 @@ address,status,rust_path,note
 0x14007e920,todo,,
 0x14007e940,todo,,
 0x14007e950,ported,f4_forms::item::Contents::read,
-0x14007e9c0,todo,,
-0x14007ea90,todo,,
-0x14007eac0,todo,,
-0x14007eaf0,todo,,
+0x14007e9c0,ported,f4_forms::draw::Draw::ownership,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
+0x14007ea90,ported,f4_forms::draw::Taken::is_same,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
+0x14007eac0,ported,f4_forms::draw::add,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
+0x14007eaf0,ported,f4_forms::draw::Taken::is_same,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14007eb10,todo,,
 0x14007eb30,dropped,,nothing in the executable refers to it
 0x14007eb40,dropped,,nothing in the executable refers to it
@@ -708,7 +708,7 @@ address,status,rust_path,note
 0x14008f460,todo,,
 0x14008f490,todo,,
 0x14008f5c0,todo,,
-0x14008f5d0,todo,,
+0x14008f5d0,ported,f4_forms::draw::Challenge::new,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x14008f630,dropped,,nothing in the executable refers to it
 0x14008f660,ported,f4_forms::placed::Placed,
 0x14008f740,todo,,
@@ -2100,8 +2100,8 @@ address,status,rust_path,note
 0x1400bc290,todo,,
 0x1400bc320,todo,,
 0x1400bc350,todo,,
-0x1400bc380,todo,,
-0x1400bc3b0,todo,,
+0x1400bc380,ported,f4_forms::draw::Challenge::new,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
+0x1400bc3b0,ported,f4_forms::draw::Challenge::new,crates/f4-oracle/tests/record_values/templates.rs::the_same_templates_are_chosen
 0x1400bc3e0,todo,,
 0x1400bc3f0,todo,,
 0x1400bc460,todo,,
