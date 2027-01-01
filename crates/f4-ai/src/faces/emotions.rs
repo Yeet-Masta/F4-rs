@@ -442,3 +442,68 @@ fn eased(part: f32) -> f32 {
     let done = fifth_power(part);
     done / (fifth_power(1.0 - part) + done)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn emotion(name: &str, strength: f32, next: &[(u32, u32, [f32; 3])]) -> Emotion {
+        let changes = next.iter().map(|&(to, kind, [a, b, c])| EmotionChange {
+            to,
+            kind,
+            values: [1.0, a, b, c].map(f32::to_bits),
+        });
+        Emotion { name: name.into(), expressions: [strength; EXPRESSIONS], next: changes.collect() }
+    }
+
+    fn feels(emotions: &[Emotion], name: &str) -> (Emotions, Feeling, Random) {
+        let (emotions, mut feeling, mut random) =
+            (Emotions::new(emotions).unwrap(), Feeling::default(), Random::new(1));
+        feeling.change_to(Name::new(name), 0.0, &emotions, &mut random).unwrap();
+        feeling.update(&mut [0.0; EXPRESSIONS], 1.0, &emotions, &mut random);
+        assert_eq!(feeling.emotion(&emotions), Some(Name::new(name)));
+        (emotions, feeling, random)
+    }
+
+    #[test]
+    fn a_blend_is_half_done_after_half_of_its_time() {
+        let (emotions, mut feeling, mut random) =
+            feels(&[emotion("calm", 0.0, &[]), emotion("glad", 1.0, &[])], "calm");
+        let mut face = [0.0; EXPRESSIONS];
+        feeling.change_to(Name::new("Glad"), 2.0, &emotions, &mut random).unwrap();
+        feeling.update(&mut face, 1.0, &emotions, &mut random);
+        assert_eq!(face, [0.5; EXPRESSIONS]);
+        assert_eq!(feeling.emotion(&emotions), Some(Name::new("calm")));
+        feeling.update(&mut face, 1.0, &emotions, &mut random);
+        assert_eq!(face, [1.0; EXPRESSIONS]);
+        assert_eq!(feeling.emotion(&emotions), Some(Name::new("glad")));
+    }
+
+    #[test]
+    fn a_face_changes_by_itself() {
+        let hold = (1, 2, [0.5, 0.0, 0.0]);
+        let (emotions, mut feeling, mut random) =
+            feels(&[emotion("calm", 0.0, &[hold]), emotion("glad", 1.0, &[])], "calm");
+        let mut face = [0.0; EXPRESSIONS];
+        feeling.update(&mut face, 0.1, &emotions, &mut random);
+        assert_eq!(face, [1.0; EXPRESSIONS]);
+        // What the face shows for a while is not what somebody feels.
+        assert_eq!(feeling.emotion(&emotions), Some(Name::new("calm")));
+    }
+
+    #[test]
+    fn unknown_emotions_change_nothing() {
+        let (emotions, mut feeling, mut random) = feels(&[emotion("calm", 0.0, &[])], "calm");
+        assert_eq!(feeling.change_to(Name::new("glad"), 1.0, &emotions, &mut random), None);
+        assert_eq!(feeling.prepare_to_speak(Name::new("calm"), 1.0, &emotions, &mut random), None);
+    }
+
+    #[test]
+    fn a_table_that_does_not_fit_is_refused() {
+        let error = |change| Emotions::new(&[emotion("calm", 0.0, &[change])]).unwrap_err();
+        let calm = Name::new("calm");
+        assert_eq!(error((1, 0, [1.0, 0.0, 0.0])), BadEmotions::Missing { emotion: calm, index: 1 });
+        assert_eq!(error((0, 7, [0.0, 0.0, 0.0])), BadEmotions::NoTime(calm));
+        assert_eq!(error((0, 8, [0.0, 0.0, 0.0])), BadEmotions::Kind { emotion: calm, kind: 8 });
+    }
+}

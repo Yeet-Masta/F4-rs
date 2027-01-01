@@ -330,3 +330,55 @@ fn one_of(count: u32, first: f32, last: f32, random: &mut Random) -> f32 {
     // Adding up gives the same last digits as the original's list.
     iter::successors(Some(first), |value| Some(value + step)).take(index as usize + 1).last().unwrap_or(first)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Somebody upright who looks north, at a target.
+    fn view(target: Vec3) -> EyeView {
+        let head = Mat3::from_cols(Vec3::Z, Vec3::Y, Vec3::NEG_X);
+        EyeView { middle: Vec3::ZERO, origin: Vec3::ZERO, head, target: Some(target) }
+    }
+
+    #[test]
+    fn eyes_go_to_the_target() {
+        let (settings, mut random) = (EyeSettings::default(), Random::new(1));
+        let mut eyes = Eyes::new(Vec2::ZERO);
+        // The sine of the angle to the east is 0.6, and a quarter of it is how far the texture moves.
+        let step = eyes.update(view(Vec3::new(3.0, 4.0, 0.0)), 0.05, &settings, &mut random).unwrap();
+        assert!((eyes.offset().x - 0.1).abs() < 1e-6, "no farther than 2 in a second");
+        assert!(step.blinks);
+        let step = eyes.update(view(Vec3::new(3.0, 4.0, 0.0)), 0.05, &settings, &mut random).unwrap();
+        assert!((eyes.offset().x - 0.15).abs() < 1e-6);
+        assert!(!step.blinks);
+    }
+
+    #[test]
+    fn eyes_dart_away_and_come_back() {
+        let (settings, mut random) = (EyeSettings::default(), Random::new(1));
+        let mut eyes = Eyes::new(Vec2::ZERO);
+        let glances: Vec<_> = (0..200)
+            .map(|_| {
+                eyes.update(view(Vec3::Y * 100.0), 0.1, &settings, &mut random);
+                eyes.glance
+            })
+            .collect();
+        for glance in [Glance::OnTarget, Glance::Resting, Glance::Darting, Glance::Returning] {
+            assert!(glances.contains(&glance), "{glance:?}");
+        }
+    }
+
+    #[test]
+    fn eyes_let_go_of_what_is_far_aside() {
+        let (settings, mut random) = (EyeSettings::default(), Random::new(1));
+        let mut eyes = Eyes::new(Vec2::ZERO);
+        eyes.let_go_at_sides(true);
+        eyes.update(view(Vec3::X), 1.0, &settings, &mut random);
+        assert_eq!(eyes.offset(), Vec2::ZERO);
+        eyes.let_go_at_sides(false);
+        eyes.update(view(Vec3::X), 1.0, &settings, &mut random);
+        // No farther than 45 degrees.
+        assert!((eyes.offset().x - 0.25 * 0.5f32.sqrt()).abs() < 1e-6);
+    }
+}

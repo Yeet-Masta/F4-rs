@@ -345,3 +345,88 @@ fn by_sex(name: &str, is_female: bool) -> impl Iterator<Item = Name> {
     let own = is_female.then(|| Name::new(&format!("Female{name}")));
     own.into_iter().chain([Name::new(name)])
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_formats::face::Emotion;
+
+    use super::*;
+
+    const LEFT_LID: usize = 18;
+
+    fn neutral() -> Emotions {
+        let neutral = Emotion { name: Face::NEUTRAL.into(), expressions: [0.0; EXPRESSIONS], next: Vec::new() };
+        Emotions::new(&[neutral]).unwrap()
+    }
+
+    fn live(face: &mut Face, seconds: f32, speech: Speech, emotions: &Emotions, random: &mut Random) -> bool {
+        let (settings, blinking) = Default::default();
+        face.update(
+            FaceFrame { seconds, blinks: true, speech, emotions, settings: &settings, blinking: &blinking },
+            random,
+        )
+    }
+
+    #[test]
+    fn eyes_blink_after_some_seconds() {
+        let (emotions, mut random) = (neutral(), Random::new(1));
+        let mut face = Face::new(&emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut random);
+        let Blink::Waiting(delay) = face.blink() else { panic!("the face has just begun") };
+        assert!((4.0..10.0).contains(&delay));
+        live(&mut face, delay, Speech::Silence, &emotions, &mut random);
+        assert_eq!(face.blink(), Blink::Closing(0.2));
+        assert!(live(&mut face, 0.1, Speech::Silence, &emotions, &mut random));
+        assert!((face.shown()[LEFT_LID] - 0.5).abs() < 1e-6);
+        live(&mut face, 0.2, Speech::Silence, &emotions, &mut random);
+        assert_eq!(face.shown()[LEFT_LID], 1.0);
+        live(&mut face, 0.2, Speech::Silence, &emotions, &mut random);
+        assert_eq!(face.shown()[LEFT_LID], 0.0);
+        assert!(matches!(face.blink(), Blink::Waiting(_)));
+    }
+
+    #[test]
+    fn closed_eyes_stay_closed_until_they_are_opened() {
+        let (emotions, mut random) = (neutral(), Random::new(1));
+        let mut face = Face::new(&emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut random);
+        face.close_eyes(true);
+        for _ in 0..100 {
+            live(&mut face, 0.5, Speech::Silence, &emotions, &mut random);
+            assert_eq!(face.shown()[LEFT_LID], 1.0);
+        }
+        face.open_eyes();
+        live(&mut face, 0.1, Speech::Silence, &emotions, &mut random);
+        assert_eq!(face.shown()[LEFT_LID], 0.0);
+    }
+
+    #[test]
+    fn what_was_said_fades() {
+        let (emotions, mut random) = (neutral(), Random::new(1));
+        let settings = FaceSettings::default();
+        let mut face = Face::new(&emotions, &settings, &BlinkSettings::default(), &mut random);
+        face.begin_line(&emotions, &settings, &mut random);
+        live(&mut face, 0.1, Speech::Line(&[0.75; EXPRESSIONS]), &emotions, &mut random);
+        assert_eq!(face.shown()[0], 0.75);
+        face.finish_line(&emotions, &settings, &mut random);
+        // By 5 in a second.
+        live(&mut face, 0.1, Speech::Silence, &emotions, &mut random);
+        assert_eq!(face.shown()[0], 0.25);
+        live(&mut face, 0.1, Speech::Silence, &emotions, &mut random);
+        assert_eq!(face.shown()[0], 0.0);
+    }
+
+    #[test]
+    fn an_emotion_of_the_moment_ends_once() {
+        let (emotions, mut random) = (neutral(), Random::new(1));
+        let mut face = Face::new(&emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut random);
+        face.return_in(1.0);
+        assert_eq!([0.5, 0.5, 0.5].map(|seconds| face.returns_now(seconds)), [false, true, false]);
+    }
+
+    #[test]
+    fn women_have_emotions_of_their_own() {
+        let tried: Vec<_> =
+            archetype_emotions(Some("AnimFaceArchetypeAngry"), true).map(|name| name.to_string()).collect();
+        let angry = ["FemaleAnimFaceArchetypeAngry", "AnimFaceArchetypeAngry"];
+        assert_eq!(tried, [angry[0], angry[1], "FemaleAnimFaceArchetypeNeutral", "AnimFaceArchetypeNeutral"]);
+    }
+}

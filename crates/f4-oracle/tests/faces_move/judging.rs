@@ -2,7 +2,9 @@
 
 use std::{ffi::c_void, sync::atomic::Ordering};
 
-use f4_ai::looking::{Candidate, HeadTracking, Interest, Observer, Person, Sight, best_target};
+use f4_ai::looking::{
+    Candidate, FirstPersonPlace, HeadTracking, Interest, Observer, Parts, Person, Sight, best_target,
+};
 use f4_core::formulas::BodySize;
 use f4_oracle::{
     assert_same,
@@ -14,7 +16,7 @@ use proptest::{collection::vec, prelude::*, sample::select};
 use crate::{
     Object,
     attention::{HANDLE, REFERENCES, SIZE, USERS, find, nothing},
-    set_global,
+    game_name, name_at, set_global,
 };
 
 /// What stand-ins answer about a reference. It lies in the reference, where the game does not look in these tests.
@@ -340,5 +342,94 @@ proptest! {
         let candidates = all.iter().enumerate().filter(|(_, (can_turn, _))| *can_turn);
         prop_assert_eq!(best_target(candidates.map(|(index, (_, interest))| (index, worth(*interest)))), best);
         prop_assert_eq!(scene.process.get::<usize>(0), scene.observer.address());
+    }
+}
+
+/// The names that the stand-ins below give to parts of a body, in the order of the game's numbers, which begin with 1.
+const PART_NAMES: [&str; 3] = ["test torso", "test head", "test eye"];
+
+/// Stands in for `BGSBodyPartData::GetBodyPart`. Here the data is a list of parts of 16 bytes: the name of the part, and
+/// the name of the point to aim at.
+extern "win64" fn body_part(data: usize, part: usize) -> usize {
+    data + (part - 1) * 16
+}
+
+/// Stands in for the function that finds a part of a model by its name. Here the model is a list of parts.
+extern "win64" fn model_part(model: *const usize, name: *const usize) -> usize {
+    // SAFETY: the game gives the name of one of the parts above, and the model of the test.
+    unsafe {
+        let name = name_at(name);
+        let index = PART_NAMES.iter().position(|part| *name == **part).unwrap();
+        model.add(index).read()
+    }
+}
+
+/// Stands in for the function that gives the place of the camera, which here lies in the camera.
+extern "win64" fn camera_place(camera: *const Vec3, place: *mut Vec3) -> bool {
+    // SAFETY: the camera of the test, and the place for the result.
+    unsafe { *place = *camera };
+    true
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(2_000))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn the_same_point_is_looked_at(
+        seed: u32,
+        parts in prop::array::uniform3(prop::option::of(prop::array::uniform3(-500.0f32..500.0))),
+        position in prop::array::uniform3(-500.0f32..500.0),
+        height in 0.0f32..200.0,
+        camera in prop::array::uniform3(-500.0f32..500.0),
+        is_first_person: bool,
+    ) {
+        const HEIGHT: usize = answer::DISTANCE;
+        const MODEL: usize = answer::HAS_MODEL;
+
+        let mut game = game();
+        let settings: FirstPersonPlace = game.settings(seed);
+        let scene = Scene::new(&mut game, 1);
+        // SAFETY: the signatures of the originals, as far as the stand-ins use them.
+        unsafe {
+            game.replace(0x14055f600, body_part as *const c_void);
+            game.replace(0x141c93980, model_part as *const c_void);
+            game.replace(0x140d866a0, of_first::<f32, HEIGHT, 0> as *const c_void);
+            game.replace(0x141249d70, camera_place as *const c_void);
+        }
+        let parts = parts.map(|part| part.map(Vec3::from));
+        let nodes = parts.map(|part| {
+            let node = Object::new(0x180);
+            node.set(0xa0, part.unwrap_or_default());
+            node
+        });
+        let model = Object::new(0x20);
+        for (index, (part, node)) in parts.iter().zip(&nodes).enumerate() {
+            model.set(8 * index, if part.is_some() { node.address() } else { 0 });
+        }
+        let data = Object::new(0x40);
+        data.set(0, PART_NAMES.map(|name| [game_name(&game, name); 2]));
+        set_global(&game, 0x1459da300, data.address());
+        scene.set_player(&game, None);
+        scene.observer.set(0xd0, position);
+        scene.observer.set(HEIGHT, height);
+        scene.observer.set(MODEL, model.address());
+        scene.observer.set(PROCESS, 0usize);
+        let camera_object = Object::new(0x10);
+        camera_object.set(0, camera);
+        set_global(&game, 0x1458ceb28, camera_object.address());
+
+        let [torso, head, eyes] = parts;
+        let parts = Parts { eyes, head, torso, position: position.into(), height };
+        // The function for the player asks first whether they are in third person, which `nothing` denies.
+        let (address, ours) = if is_first_person {
+            (0x140eb5c30, settings.of(camera.into()))
+        } else {
+            (0x140d97fe0, parts.looked_at())
+        };
+        let mut original = Vec3::ZERO;
+        // SAFETY: the signature of `GetLookingAtLocation`.
+        unsafe { game.function::<unsafe extern "win64" fn(usize, &mut Vec3)>(address)(scene.observer.address(), &mut original) };
+        prop_assert_eq!(ours, original);
     }
 }

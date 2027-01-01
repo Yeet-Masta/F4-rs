@@ -225,3 +225,64 @@ impl HeadDelay {
         self.waiting = None;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use slotmap::SlotMap;
+
+    use super::*;
+
+    fn two_targets() -> [ReferenceKey; 2] {
+        let mut references = SlotMap::with_key();
+        [references.insert(()), references.insert(())]
+    }
+
+    #[test]
+    fn the_last_reason_counts_most() {
+        let [friend, door] = two_targets();
+        let mut attention = Attention::default();
+        assert!(attention.look_at(Reason::Procedure, door, Viewer::Anybody));
+        assert!(!attention.look_at(Reason::Dialogue, friend, Viewer::Anybody));
+        assert_eq!((attention.target(), attention.reason()), (Some(door), Some(Reason::Procedure)));
+        assert!(attention.end(Reason::Procedure, Viewer::Anybody));
+        assert_eq!(attention.target(), Some(friend));
+        assert!(attention.forget_missing(Viewer::Anybody, |key| key != friend));
+        assert_eq!(attention.target(), None);
+    }
+
+    #[test]
+    fn who_was_spoken_to_is_looked_at_a_little_longer() {
+        let [friend, _] = two_targets();
+        let mut attention = Attention::default();
+        attention.look_at(Reason::Dialogue, friend, Viewer::Anybody);
+        assert!(!attention.end_slowly(Reason::Dialogue, Viewer::Anybody, &LookSettings::default()));
+        assert_eq!(attention.target_for(Reason::Default), Some(friend));
+        attention.pass_time(5.0);
+        assert!(!attention.can_choose_default());
+        attention.pass_time(0.1);
+        assert!(attention.can_choose_default());
+    }
+
+    #[test]
+    fn in_first_person_only_the_partner_counts() {
+        let [friend, door] = two_targets();
+        let viewer = Viewer::FirstPerson { talks_to: Some(friend) };
+        let mut attention = Attention::default();
+        assert!(!attention.look_at(Reason::Default, door, viewer));
+        assert!(attention.look_at(Reason::Dialogue, friend, viewer));
+        assert_eq!(attention.followed(), Some(friend));
+    }
+
+    #[test]
+    fn the_head_follows_later() {
+        let mut head = HeadDelay::default();
+        head.start(&LookSettings::default());
+        head.turn_to(Vec3::X, true);
+        assert_eq!(head.place(), None);
+        head.update(0.5, true);
+        head.turn_to(Vec3::Y, true);
+        assert_eq!(head.place(), Some(Vec3::Y));
+        head.stop();
+        assert_eq!(head.place(), None);
+    }
+}

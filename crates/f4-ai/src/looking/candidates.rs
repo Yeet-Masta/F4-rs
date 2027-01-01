@@ -208,3 +208,57 @@ pub fn best_target<K>(candidates: impl IntoIterator<Item = (K, f32)>) -> Option<
     );
     best.0
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const OBSERVER: Observer = Observer {
+        position: Vec3::ZERO,
+        heading: 0.0,
+        size: BodySize::Medium,
+        is_dog: false,
+        is_player: false,
+        is_moving: false,
+        rests: false,
+        talks_with_player: false,
+        from_player: None,
+    };
+
+    fn at(position: Vec3) -> Candidate {
+        Candidate {
+            position,
+            distance_squared: position.length_squared(),
+            is_visible: true,
+            is_used: false,
+            is_target: false,
+            is_followed: false,
+            actor: None,
+        }
+    }
+
+    #[test]
+    fn heads_turn_only_so_far() {
+        let settings = HeadTracking::default();
+        let behind = at(Vec3::new(10.0, -200.0, 0.0));
+        assert!(settings.can_look_at(&OBSERVER, &at(Vec3::X * 200.0)));
+        assert!(!settings.can_look_at(&OBSERVER, &behind));
+        assert!(settings.can_look_at(&OBSERVER, &Candidate { is_target: true, ..behind }));
+        assert!(!settings.can_look_at(&OBSERVER, &at(Vec3::X * 401.0)));
+        assert!(!settings.can_look_at(&OBSERVER, &at(Vec3::X * 99.0)), "too close");
+        assert!(!settings.can_look_at(&Observer { is_moving: true, ..OBSERVER }, &at(Vec3::Y * 300.0)));
+    }
+
+    #[test]
+    fn who_is_near_and_in_view_is_worth_most() {
+        let settings = HeadTracking::default();
+        let person = Interest { distance: 500.0, is_actor: true, in_view: true, is_dead: false, is_own_target: false };
+        assert_eq!(settings.worth(false, person), 1.0);
+        assert_eq!(settings.worth(true, person), 0.5);
+        assert_eq!(settings.worth(false, Interest { is_dead: true, ..person }), 0.5);
+        assert_eq!(settings.worth(false, Interest { is_own_target: true, ..person }), 2.0);
+        assert_eq!(settings.worth(false, Interest { is_actor: false, ..person }), 2.0);
+        assert_eq!(best_target([("a", 1.0), ("b", 2.0), ("c", 2.0)]), Some("b"));
+        assert_eq!(best_target([("far", -1.0)]), None);
+    }
+}
