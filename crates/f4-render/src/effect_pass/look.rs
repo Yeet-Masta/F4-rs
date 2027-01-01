@@ -1,11 +1,12 @@
 use f4_core::maths::Transform;
 use f4_formats::{
     material::{Blend, Effect, Falloff},
+    nif::material::{Alpha, EffectShader},
     shader::Shader,
 };
 use glam::{Vec2, Vec3};
 
-use super::Technique;
+use super::{Sprites, Technique};
 use crate::{
     Features, View,
     frame::linear,
@@ -23,6 +24,8 @@ pub struct Look {
     pub has_texture: bool,
     /// Whether it has a palette.
     pub has_palette: bool,
+    /// Whether it has textures for where it reflects and for where it faces.
+    pub has_reflection_textures: bool,
     /// Moves the texture.
     pub uv_offset: Vec2,
     /// Stretches the texture.
@@ -47,6 +50,8 @@ pub struct Look {
     pub soft_depth: f32,
     /// Strength of its reflections.
     pub environment_scale: f32,
+    /// What its particles have in common, if it is made of some.
+    pub sprites: Option<Sprites>,
 }
 
 impl Look {
@@ -64,6 +69,7 @@ impl Look {
             features,
             has_texture: !parts.base_texture.0.is_empty(),
             has_palette: !parts.palette_texture.0.is_empty(),
+            has_reflection_textures: !parts.environment_mask_texture.0.is_empty() && !parts.normal_texture.0.is_empty(),
             uv_offset: common.uv_offset,
             uv_scale: common.uv_scale,
             color: parts.color,
@@ -76,13 +82,59 @@ impl Look {
             lighting_influence,
             soft_depth: parts.soft_depth,
             environment_scale: if common.refraction { common.refraction_power } else { common.environment_scale },
+            sprites: None,
         }
+    }
+
+    /// The look of an effect that has no material file, but only what its mesh says.
+    pub fn of_mesh(shader: &EffectShader, alpha: Option<&Alpha>) -> Self {
+        const BLENDS: u16 = 1 << 0;
+        const HAS_THRESHOLD: u16 = 1 << 9;
+        /// Factors for mixing have four bits each.
+        const FACTOR: u32 = 0xf;
+        let [start, stop, start_alpha, stop_alpha] = shader.falloff.to_array();
+        let flag = |alpha: &&Alpha, flag| alpha.flags & flag != 0;
+        let factor = |alpha: &Alpha, place: u32| u32::from(alpha.flags) >> place & FACTOR;
+        Self {
+            features: Features::from_bits_retain(shader.shader.flags),
+            has_texture: !shader.texture.0.is_empty(),
+            has_palette: !shader.palette_texture.0.is_empty(),
+            has_reflection_textures: !shader.environment_mask_texture.0.is_empty()
+                && !shader.normal_texture.0.is_empty(),
+            uv_offset: shader.shader.uv_offset,
+            uv_scale: shader.shader.uv_scale,
+            color: shader.color.truncate(),
+            color_scale: shader.color_scale,
+            alpha: shader.color.w,
+            fade: 1.0,
+            blend: alpha
+                .filter(|alpha| flag(alpha, BLENDS))
+                .map(|alpha| Blend { source: factor(alpha, 1), destination: factor(alpha, 5) }),
+            alpha_threshold: alpha.filter(|alpha| flag(alpha, HAS_THRESHOLD)).map(|alpha| alpha.threshold),
+            falloff: Falloff { start, stop, start_alpha, stop_alpha },
+            // Unlike in material files, 0 stands for the usual.
+            lighting_influence: if shader.lighting_influence == 0 { u8::MAX } else { shader.lighting_influence },
+            soft_depth: shader.soft_falloff_depth,
+            environment_scale: shader.environment_scale,
+            sprites: None,
+        }
+    }
+
+    /// The same for particles.
+    #[must_use]
+    pub fn with_sprites(self, sprites: Sprites) -> Self {
+        // Each has a color of its own, and none reflects an environment.
+        let features = (self.features | Features::VERTEX_COLORS) - Features::ENVIRONMENT;
+        Self { features, sprites: Some(sprites), ..self }
     }
 
     /// Whether it must be drawn after all that is behind it.
     pub fn is_see_through(&self) -> bool {
         let depends_on_angle = Features::FALLOFF | Features::COLOR_FALLOFF;
-        self.blend.is_some() || self.alpha * self.fade < 1.0 || self.features.intersects(depends_on_angle)
+        self.sprites.is_some()
+            || self.blend.is_some()
+            || self.alpha * self.fade < 1.0
+            || self.features.intersects(depends_on_angle)
     }
 }
 
@@ -128,7 +180,7 @@ pub fn material([vertex, pixel]: [&Shader; 2], technique: Technique, look: &Look
         let Falloff { start, stop, start_alpha, stop_alpha } = look.falloff;
         of_corners.set(FALLOFF, &[start, stop, start_alpha, stop_alpha]);
     }
-    if technique.contains(Technique::ENVIRONMENT) {
+    if technique.intersects(Technique::ENVIRONMENT | Technique::REFLECTING_PARTICLES) {
         of_pixels.set(ENVIRONMENT, &[look.environment_scale]);
     }
     [of_corners.values, of_pixels.values]

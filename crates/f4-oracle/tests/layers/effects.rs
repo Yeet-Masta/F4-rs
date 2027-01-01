@@ -1,27 +1,42 @@
 //! Effects.
 
-use std::{ffi::c_void, ptr};
+use std::{
+    ffi::c_void,
+    ptr,
+    sync::{
+        Once,
+        atomic::{AtomicUsize, Ordering},
+    },
+};
 
 use f4_core::maths::Transform;
 use f4_formats::{
     material::{Blend, Effect, Falloff},
+    nif::{Block, Nif},
     shader::Shader,
 };
 use f4_oracle::{
     data::check_archived,
     game::{Game, game},
+    scenes::SceneObject,
     shading::{Level, Memory, SIZE, constants, keep_material, nothing},
 };
 use f4_render::{
     Features, View,
-    effect_pass::{Look, Technique, material, pixel_geometry, vertex_geometry},
+    effect_pass::{
+        DistanceFade, Look, Orientation, Sprite, Sprites, Stretch, Technique, material, pixel_geometry, vertex_geometry,
+    },
     light::Lights,
 };
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec4};
 use proptest::prelude::*;
 
-use crate::scene::{check_all, color, functions, original_lights, original_state, scene};
+use crate::scene::{check_all, color, functions, original_lights, original_state, scene, vector};
 
+/// Where a `BSGeometry` has the middle of the sphere around it, in its own space.
+const MIDDLE: usize = 0x120;
+/// Where a `NiParticles` has its particles.
+const PARTICLES: usize = 0x160;
 /// The table of virtual functions of `BSEffectShaderProperty`.
 const EFFECT_PROPERTY: usize = 0x1430_857c8;
 
@@ -54,7 +69,7 @@ fn original(
     shader: &Shader,
     technique: Technique,
     look: &Look,
-    place: &Transform,
+    (place, middle): (&Transform, Vec3),
     view: &View,
     lights: &Lights,
 ) -> [[Vec<f32>; 2]; 2] {
@@ -65,13 +80,26 @@ fn original(
     const SET_UP_MATERIAL: usize = 0x142885b20;
     const SET_UP_GEOMETRY: usize = 0x142886600;
 
-    let state = || original_state(view);
+    // The game has a buffer for each number of frames.
+    let frames = look.sprites.as_ref().map_or(&[][..], |sprites| &sprites.frames);
+    let mut frames_for_shader = vec![Vec4::NAN; frames.len()];
+    let buffer = frames_for_shader.as_mut_ptr();
+    let state = || {
+        let mut state = original_state(view);
+        state.set(8 + frames.len() * 8, buffer);
+        state
+    };
+    let mut particles = Memory::new();
+    particles.set(0x68, frames.as_ptr());
+    particles.set(0x78, frames.len() as u32);
     let alpha = original_alpha(look);
     let [mut property, mut geometry, mut pass, mut image_space, mut accumulator] = [(); 5].map(|()| Memory::new());
     property.set(0x28, look.alpha * look.fade);
     property.set(0x30, look.features.bits());
     geometry.set(0, functions());
     geometry.set_transform(0x70, place);
+    geometry.set(MIDDLE, middle);
+    geometry.set(PARTICLES, particles.address());
     geometry.set(0x130, alpha.address());
     geometry.set(0x140, usize::from(technique.contains(Technique::SKINNED)));
     accumulator.set(0x570, view.position);
@@ -92,7 +120,7 @@ fn original(
     material.set(0x68, environment.address());
 
     // SAFETY: the types of the globals, and both functions read nothing that is not set. The test holds the game's lock.
-    unsafe {
+    let constants = unsafe {
         game.global::<[f32; 2]>(DEPTHS).write(view.depths);
         game.global::<Vec3>(LIGHT_OFFSET).write(Vec3::ZERO);
         game.global::<*const Memory>(EYE).write(&raw const *accumulator);
@@ -104,7 +132,11 @@ fn original(
             game.global::<*const Memory>(address).write(ptr::null());
         }
         [of_material, of_geometry]
+    };
+    if technique.contains(Technique::FRAMES) {
+        assert_eq!(frames_for_shader, frames);
     }
+    constants
 }
 
 /// What the game makes of a material file for a mesh without features.
@@ -190,6 +222,19 @@ unsafe extern "win64" fn add_pass(
     }
 }
 
+/// The object itself, for functions that ask whether it is of a class.
+extern "win64" fn itself(object: usize) -> usize {
+    object
+}
+
+/// The virtual functions of particles that have none here. They only say that they are particles.
+fn functions_of_particles() -> [*const c_void; 80] {
+    const IS_PARTICLES: usize = 17;
+    let mut functions = [nothing as *const c_void; 80];
+    functions[IS_PARTICLES] = itself as *const c_void;
+    functions
+}
+
 /// The technique that `BSEffectShaderProperty::GetRenderPasses` chooses, and when it wants the effect to be drawn.
 fn original_pass(game: &mut Game, look: &Look) -> (u32, u8) {
     let [mut material, mut property, mut geometry] = [(); 3].map(|()| Memory::new());
@@ -204,6 +249,8 @@ fn original_pass(game: &mut Game, look: &Look) -> (u32, u8) {
     material.set(0x54, look.alpha);
     material.set(0x88, if look.has_texture { name } else { 0 });
     material.set(0x90, if look.has_palette { name } else { 0 });
+    material.set(0xa0, if look.has_reflection_textures { name } else { 0 });
+    material.set(0xa8, if look.has_reflection_textures { name } else { 0 });
     fade_node.set(0x1a0, look.fade);
     accumulator.set(0x558, scene_node.address());
     property.set(0, EFFECT_PROPERTY);
@@ -213,7 +260,12 @@ fn original_pass(game: &mut Game, look: &Look) -> (u32, u8) {
     property.set(0x48, fade_node.address());
     property.set(0x58, material.address());
     let alpha = original_alpha(look);
-    geometry.set(0, functions());
+    let (mut particles, of_particles) = (Memory::new(), functions_of_particles());
+    if let Some(sprites) = &look.sprites {
+        particles.set(0x78, sprites.frames.len() as u32);
+        geometry.set(PARTICLES, particles.address());
+    }
+    geometry.set(0, if look.sprites.is_some() { of_particles.as_ptr().cast() } else { functions() });
     geometry.set(0x130, if look.blend.is_some() { alpha.address() } else { 0 });
     geometry.set(0x138, property.address());
     // SAFETY: the signature, and the objects have all that the function reads. The functions that are replaced
@@ -237,9 +289,28 @@ fn original_shaders(game: &Game, technique: u32) -> [u32; 2] {
 }
 
 prop_compose! {
+    fn sprites()(
+        frames in prop::collection::vec(prop::array::uniform4(0.0_f32..1.0).prop_map(Vec4::from), 0..4),
+        aspect in 0.25_f32..4.0,
+        stretch in prop::option::of((0.25_f32..4.0, 0.0_f32..20.0, 1.0_f32..40.0)),
+        orientation in prop::sample::select(vec![Orientation::Upright, Orientation::Turned, Orientation::AlongFlight]),
+        distances in prop::array::uniform4(0_u16..100),
+    ) -> Sprites {
+        let stretch = stretch.map(|(aspect, slow, more)| Stretch { aspect, speeds: [slow, slow + more] });
+        // Near ones from 0 to 200 and far ones from 1 to 300, each in both orders. Some do not fade at all.
+        let [near_end, near, far_start, far] = distances.map(f32::from);
+        let far_start = if far_start < 30.0 { 0.0 } else { far_start + 50.0 };
+        let fade =
+            DistanceFade { far_end: far_start + far + 1.0, far_start, near_start: near_end + near, near_end };
+        Sprites { frames, aspect, stretch, orientation, fade }
+    }
+}
+
+prop_compose! {
     fn look()(
         features: u64,
-        [has_texture, has_palette] in any::<[bool; 2]>(),
+        [has_texture, has_palette, has_reflection_textures] in any::<[bool; 3]>(),
+        sprites in prop::option::of(sprites()),
         numbers in prop::array::uniform11(0.0_f32..5.0),
         color in color(),
         [alpha, fade] in prop::array::uniform2(prop_oneof![3 => Just(1.0_f32), 1 => 0.0_f32..1.0]),
@@ -248,10 +319,11 @@ prop_compose! {
         lighting_influence: u8,
     ) -> Look {
         let [a, b, c, d, color_scale, start, stop, start_alpha, stop_alpha, soft_depth, environment_scale] = numbers;
-        Look {
+        let look = Look {
             features: Features::from_bits_retain(features),
             has_texture,
             has_palette,
+            has_reflection_textures,
             uv_offset: Vec2::new(a, b),
             uv_scale: Vec2::new(c, d),
             color,
@@ -264,7 +336,256 @@ prop_compose! {
             lighting_influence,
             soft_depth: soft_depth + 0.1,
             environment_scale,
+            sprites: None,
+        };
+        match sprites {
+            Some(sprites) => look.with_sprites(sprites),
+            None => look,
         }
+    }
+}
+
+/// Particles that are near a camera at `view.position`, with some that do not move.
+fn flying() -> impl Strategy<Value = Vec<Sprite>> {
+    let velocity = prop_oneof![7 => vector(20.0), 1 => Just(Vec3::ZERO)];
+    let size = (0.125_f32..10.0, -7.0_f32..7.0, any::<u8>(), 0.0_f32..1.0);
+    let sprite = (vector(50.0), velocity, prop::array::uniform4(0.0_f32..1.0), size);
+    let sprite = sprite.prop_map(|(position, velocity, color, (size, angle, frame, part_of_life))| Sprite {
+        position,
+        velocity,
+        color: color.into(),
+        size,
+        angle,
+        frame,
+        part_of_life,
+    });
+    prop::collection::vec(sprite, 1..20)
+}
+
+/// A corner of a particle: the position with the number of the frame, the color, and the part of its life that is over.
+type Corner = (Vec4, [u8; 4], f32);
+
+fn corner(bytes: &[u8]) -> Corner {
+    let (numbers, rest) = bytes.split_at(8);
+    let numbers = numbers.as_chunks().0.iter().map(|&bytes| from_half(u16::from_le_bytes(bytes)));
+    let (color, age) = (rest[..4].try_into().unwrap(), rest[4..8].try_into().unwrap());
+    (Vec4::from_slice(&numbers.collect::<Vec<_>>()), color, f32::from_le_bytes(age))
+}
+
+fn from_half(bits: u16) -> f32 {
+    let sign = if bits >> 15 == 0 { 1.0 } else { -1.0 };
+    let (exponent, fraction) = (i32::from(bits >> 10 & 0x1f), f32::from(bits & 0x3ff) / 1024.0);
+    let value = if exponent == 0 { fraction / 16384.0 } else { (1.0 + fraction) * 2.0_f32.powi(exponent - 15) };
+    sign * value
+}
+
+/// Made-up particles as the game has them, in lists of their own.
+struct Flying {
+    positions: Vec<Vec3>,
+    colors: Vec<Vec4>,
+    radii: Vec<f32>,
+    sizes: Vec<f32>,
+    angles: Vec<f32>,
+    frames: Vec<u8>,
+    /// The velocity, the age, the life span, and three numbers that do not matter here.
+    lives: Vec<[f32; 8]>,
+}
+
+impl Flying {
+    fn new(sprites: &[Sprite]) -> Self {
+        const RADIUS: f32 = 0.5;
+        const LIFE_SPAN: f32 = 4.0;
+        let life = |&Sprite { velocity: Vec3 { x, y, z }, part_of_life, .. }: &Sprite| {
+            [x, y, z, part_of_life * LIFE_SPAN, LIFE_SPAN, 0.0, 0.0, 0.0]
+        };
+        Self {
+            positions: sprites.iter().map(|sprite| sprite.position).collect(),
+            colors: sprites.iter().map(|sprite| sprite.color).collect(),
+            radii: vec![RADIUS; sprites.len()],
+            sizes: sprites.iter().map(|sprite| sprite.size / RADIUS).collect(),
+            angles: sprites.iter().map(|sprite| sprite.angle).collect(),
+            frames: sprites.iter().map(|sprite| sprite.frame).collect(),
+            lives: sprites.iter().map(life).collect(),
+        }
+    }
+
+    /// A `NiPSysData`. It refers to these lists.
+    fn original(&self, sprites: &Sprites) -> Box<Memory> {
+        let mut data = Memory::new();
+        data.set(0x38, self.positions.as_ptr());
+        data.set(0x40, self.colors.as_ptr());
+        data.set(0x48, self.radii.as_ptr());
+        data.set(0x50, self.sizes.as_ptr());
+        if sprites.orientation == Orientation::Turned {
+            data.set(0x58, self.angles.as_ptr());
+        }
+        data.set(0x70, self.frames.as_ptr());
+        data.set(0x7c, sprites.aspect);
+        let along_flight = u16::from(sprites.orientation == Orientation::AlongFlight);
+        if let Some(Stretch { aspect, speeds }) = sprites.stretch {
+            data.set(0x80, aspect);
+            data.set(0x84, speeds);
+        }
+        data.set(0x8c, along_flight | u16::from(sprites.stretch.is_some()) << 8);
+        data.set(0x90, self.lives.as_ptr());
+        data
+    }
+}
+
+/// What `BSGraphics::Utility::PackDynamicParticleData` writes: four corners for each particle.
+fn original_corners(
+    game: &Game,
+    sprites: &Sprites,
+    flying: &[Sprite],
+    (place, middle): (&Transform, Vec3),
+    view: &View,
+) -> Vec<Corner> {
+    const PACK: usize = 0x1_41d2_4ad0;
+    const STATE: usize = 0xb20;
+    const SIZE_OF_CORNER: usize = 16;
+    let lists = Flying::new(flying);
+    let data = lists.original(sprites);
+    let mut particles = Memory::new();
+    particles.set_transform(0x70, place);
+    particles.set(MIDDLE, middle);
+    particles.set(PARTICLES, data.address());
+    let DistanceFade { far_end, far_start, near_start, near_end } = sprites.fade;
+    particles.set(0x168, [far_end, far_start, near_start, near_end].map(|distance| distance as u16));
+    let mut state = original_state(view);
+    let [right, up, forward] = [0, 1, 2].map(|row| view.view.row(row));
+    state.set(0x1b70 + 0x6f0, [up, right, forward]);
+    let mut corners = vec![0; flying.len() * 4 * SIZE_OF_CORNER];
+    // SAFETY: the signature, and all objects have what the function reads. It writes four corners for each particle.
+    unsafe {
+        game.thread_local::<*const Memory>(STATE).write(&raw const *state);
+        let pack: unsafe extern "win64" fn(u32, *const Memory, *mut u8) = game.function(PACK);
+        pack(flying.len() as u32, &raw const *particles, corners.as_mut_ptr());
+        game.thread_local::<*const Memory>(STATE).write(ptr::null());
+    }
+    corners.chunks(SIZE_OF_CORNER).map(corner).collect()
+}
+
+/// The classes that the game has to load to know how particles look. It loads no system without all of its modifiers.
+fn is_needed(class: &str) -> bool {
+    const OTHERS: [&str; 8] = [
+        "NiNode",
+        "NiParticleSystem",
+        "BSWindModifier",
+        "BSPSysInheritVelocityModifier",
+        "BSPSysLODModifier",
+        "BSPSysScaleModifier",
+        "BSPSysSimpleColorModifier",
+        "BSPSysSubTexModifier",
+    ];
+    class.starts_with("NiPSys") || OTHERS.contains(&class) || ["NiAlphaProperty", EFFECT_LOOK].contains(&class)
+}
+
+/// The class for the look of effects.
+const EFFECT_LOOK: &str = "BSEffectShaderProperty";
+
+/// Lets the game know the class for the look of effects. `mesh` is any that it can load without.
+fn register_effect_look(game: &Game, mesh: &[u8]) {
+    static READY: Once = Once::new();
+    READY.call_once(|| {
+        // This prepares the list of classes.
+        game.load_scene(mesh.to_vec(), |class| is_needed(class) && class != EFFECT_LOOK);
+        // SAFETY: the signature of `NiStream::RegisterLoader`, and the address of what makes an object of the class.
+        unsafe {
+            let register: unsafe extern "win64" fn(*const i8, usize) = game.function(0x1_41bb_a390);
+            register(c"BSEffectShaderProperty".as_ptr(), 0x1_427c_a9e0);
+        }
+    });
+}
+
+/// Stands for `BSShaderProperty::SetMaterial`, which would look for an equal one that is known. Each gets a copy here.
+unsafe extern "win64" fn copy_material(property: *mut Memory, material: *const u8, _: bool) {
+    const SIZE_OF_MATERIAL: usize = 0xb8;
+    const MATERIAL: usize = 0x58;
+    let mut copy = ptr::null_mut();
+    if !material.is_null() {
+        copy = Box::into_raw(Memory::new()).cast::<u8>();
+        // SAFETY: the game only has materials of effects here, which have this size, and there is room for them.
+        unsafe { copy.copy_from(material, SIZE_OF_MATERIAL) };
+    }
+    // SAFETY: every property of this kind has its material there.
+    unsafe { property.byte_add(MATERIAL).cast::<*mut u8>().write_unaligned(copy) };
+}
+
+/// Where a particle system is in the game's memory, from the list of the node that it is in.
+///
+/// # Safety
+///
+/// It must be a `NiParticleSystem` that is in a node.
+unsafe fn address_in_parent(system: SceneObject<'_>) -> usize {
+    // SAFETY: an object in a node refers to it, and the node has a list of what is in it. All objects start with the
+    // address of their functions, and those with the same ones are of the same class.
+    unsafe {
+        let parent = system.at(0x28);
+        let (children, count) = (parent.get::<*const *const usize>(0x128), parent.get::<u16>(0x132));
+        let is_it = |child: &*const usize| {
+            !child.is_null()
+                && **child == system.get::<usize>(0)
+                && *child.byte_add(PARTICLES) == system.get::<usize>(PARTICLES)
+        };
+        (0..usize::from(count)).map(|index| *children.add(index)).find(is_it).expect("in its parent") as usize
+    }
+}
+
+/// What the game has made of the look of a particle system of a mesh, and the technique that it chooses for it.
+fn original_particles(game: &Game, system: SceneObject<'_>, look: &Look) -> (Look, u32) {
+    // SAFETY: a `NiParticleSystem` has its alpha, its shader and its particles at these places, which refer to what the
+    // rest of this reads, and the two functions have these signatures.
+    unsafe {
+        let (alpha, property, data) = (system.at(0x130), system.at(0x138), system.at(PARTICLES));
+        let [alpha_address, property_address] = [0x130, 0x138].map(|place| system.get::<usize>(place));
+        let address = address_in_parent(system);
+        let set_up: unsafe extern "win64" fn(usize, usize) -> bool = game.function(0x1_427c_ab60);
+        set_up(property_address, address);
+        let determine: unsafe extern "win64" fn(usize, usize, usize) -> u32 = game.function(0x1_427c_b800);
+        let technique = determine(property_address, address, alpha_address);
+
+        let (flags, threshold) =
+            if alpha_address == 0 { (0, 0) } else { (alpha.get::<u16>(0x28), alpha.get::<u8>(0x2a)) };
+        let blend = Blend { source: u32::from(flags >> 1 & 15), destination: u32::from(flags >> 5 & 15) };
+        let material = property.at(0x58);
+        let [start, stop, start_alpha, stop_alpha] = material.get(0x38);
+        let length: unsafe extern "win64" fn(usize) -> u32 = game.function(0x1_41b4_2170);
+        let has_name = |place| length(property.get::<usize>(0x58) + place) != 0;
+        let frames = data.get::<*const Vec4>(0x68);
+        let frames = (0..data.get::<u32>(0x78) as usize).map(|index| frames.add(index).read_unaligned());
+        let (aspect_flags, has_angles) = (data.get::<u16>(0x8c), data.get::<usize>(0x58) != 0);
+        let [far_end, far_start, near_start, near_end] = system.get::<[u16; 4]>(0x168).map(f32::from);
+        let sprites = Sprites {
+            frames: frames.collect(),
+            aspect: data.get(0x7c),
+            stretch: (aspect_flags >> 8 & 1 != 0).then(|| Stretch { aspect: data.get(0x80), speeds: data.get(0x84) }),
+            orientation: match (has_angles, aspect_flags & 1 != 0) {
+                (true, _) => Orientation::Turned,
+                (_, true) => Orientation::AlongFlight,
+                _ => Orientation::Upright,
+            },
+            fade: DistanceFade { far_end, far_start, near_start, near_end },
+        };
+        let found = Look {
+            features: Features::from_bits_retain(property.get(0x30)),
+            has_texture: has_name(0x88),
+            has_palette: has_name(0x90),
+            has_reflection_textures: has_name(0xa0) && has_name(0xa8),
+            uv_offset: material.get(0x0c),
+            uv_scale: material.get(0x1c),
+            color: material.get(0x48),
+            color_scale: material.get(0x84),
+            alpha: material.get(0x54),
+            fade: look.fade,
+            blend: (flags & 1 != 0).then_some(blend),
+            alpha_threshold: (flags >> 9 & 1 != 0).then_some(threshold),
+            falloff: Falloff { start, stop, start_alpha, stop_alpha },
+            lighting_influence: material.get(0xb5),
+            soft_depth: material.get(0x80),
+            environment_scale: material.get(0xb0),
+            sprites: Some(sprites),
+        };
+        (found, technique)
     }
 }
 
@@ -316,11 +637,16 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn constants_match(
-        shader in shader(), look in look(), (place, view, lights) in scene(),
+        shader in shader(), look in look(), (place, view, lights) in scene(), middle in vector(50.0),
     ) {
         // The game sets more for a screen than constants.
         let technique = Technique::new(&look) - Technique::SCREEN - Technique::EYE_REFLECTION;
-        let originals = original(&game(), &shader, technique, &look, &place, &view, &lights);
+        // No bones move particles.
+        let technique = if look.sprites.is_some() { technique - Technique::SKINNED } else { technique };
+        let originals = original(&game(), &shader, technique, &look, (&place, middle), &view, &lights);
+        // Corners of particles are relative to the middle.
+        let to_middle = Transform { translation: middle, ..Transform::IDENTITY };
+        let place = if look.sprites.is_some() { place * to_middle } else { place };
         let ours = [
             material([&shader; 2], technique, &look, &view),
             [
@@ -330,4 +656,94 @@ proptest! {
         ];
         check_all(&shader, &ours, &originals)?;
     }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn corners_of_particles_match(
+        sprites in sprites(), flying in flying(), (place, view, _) in scene(), middle in vector(50.0),
+    ) {
+        const SIZE_OF_CORNER: usize = 20;
+        const TEXTURE: [[f32; 2]; 4] = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]];
+        let ours = sprites.corners(&flying, middle, &place, &view);
+        let originals = original_corners(&game(), &sprites, &flying, (&place, middle), &view);
+        prop_assert_eq!(ours.len(), originals.len() * SIZE_OF_CORNER);
+        for (number, (bytes, original)) in ours.chunks(SIZE_OF_CORNER).zip(originals).enumerate() {
+            let (place, color, age) = corner(bytes);
+            let (original_place, original_color, original_age) = original;
+            // Numbers with 16 bits have 11 of them for the digits.
+            let is_close = (place - original_place).abs().cmple(original_place.abs() / 512.0 + 0.01).all();
+            prop_assert!(is_close, "corner {number}: {place} and {original_place}");
+            prop_assert_eq!(place.w, original_place.w);
+            let is_same_color = color.iter().zip(original_color).all(|(&ours, original)| ours.abs_diff(original) <= 1);
+            prop_assert!(is_same_color, "corner {number}: {color:?} and {original_color:?}");
+            prop_assert!((age - original_age).abs() < 1e-5, "corner {number}: {age} and {original_age}");
+            let texture = [16, 18].map(|place| from_half(u16::from_le_bytes([bytes[place], bytes[place + 1]])));
+            prop_assert_eq!(texture, TEXTURE[number % 4]);
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn particles_of_meshes_have_the_same_look() {
+    const SET_MATERIAL: usize = 0x1_427b_c560;
+    /// The functions of `BSEffectShaderMaterial` that load its textures and that free it, which a copy must outlive.
+    const LEFT_OUT: [usize; 2] = [0x1_4288_4cc0, 0x1_4288_5350];
+    const CLASS: &[u8] = b"NiParticleSystem";
+    let count = AtomicUsize::new(0);
+    check_archived(".nif", |_, contents| {
+        if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
+            return Ok(());
+        }
+        let mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+        let is_loadable = |block: &Block| is_needed(block.kind()) || block.modifier().is_none();
+        let is_node = mesh.get(mesh.roots[0]).is_some_and(|root| root.kind() == "NiNode");
+        if !is_node || !mesh.blocks.iter().all(is_loadable) {
+            return Ok(());
+        }
+        let compare = |game: &Game| {
+            register_effect_look(game, &contents);
+            let root = game.load_scene(contents.clone(), is_needed);
+            let theirs: Vec<_> = root.all().into_iter().filter(|object| object.is("NiParticleSystem")).collect();
+            for block in &mesh.blocks {
+                let Block::NiParticleSystem(system) = block else { continue };
+                let name = &*system.geometry.placed.object.name;
+                let same_name: Vec<_> = theirs.iter().filter(|system| system.name() == name).collect();
+                let (&[&theirs], Some(Block::BSEffectShaderProperty(shader)), Some(Block::NiPSysData(data))) =
+                    (&same_name[..], mesh.get(system.geometry.shader), mesh.get(system.data))
+                else {
+                    continue;
+                };
+                // The game takes the look from its file then.
+                if !shader.shader.object.name.is_empty() {
+                    continue;
+                }
+                let alpha = match mesh.get(system.geometry.alpha) {
+                    Some(Block::NiAlphaProperty(alpha)) => Some(&**alpha),
+                    _ => None,
+                };
+                let ours = Look::of_mesh(shader, alpha).with_sprites(Sprites::new(system, data));
+                let (expected, technique) = original_particles(game, theirs, &ours);
+                // The game adds the part for surfaces later.
+                let parts = Technique::new(&ours) - Technique::DECAL;
+                if ours != expected || parts.bits() != technique {
+                    return Err(format!("{name}: {ours:?}\n{expected:?} with {technique:#x}"));
+                }
+                count.fetch_add(1, Ordering::Relaxed);
+            }
+            Ok(())
+        };
+        let mut game = game();
+        // SAFETY: the signatures of what is replaced. Nobody looks at the results of the two that do nothing, and no
+        // other test needs them. Others need `SetMaterial`.
+        unsafe {
+            for address in LEFT_OUT {
+                game.replace(address, nothing as *const c_void);
+            }
+            game.with_replaced(SET_MATERIAL, copy_material as *const c_void, compare)
+        }
+    });
+    let count = count.into_inner();
+    println!("{count} systems");
+    assert!(count > 500, "only {count} systems");
 }
