@@ -31,7 +31,7 @@ pub enum Data {
     /// A function, as it is read from a movie.
     Function,
     /// A function of the game to give to a movie, which then can call it by this name. Reading it back gives
-    /// [`Self::Function`].
+    /// [`Self::Object`], as functions of scripts are objects too.
     GameFunction(String),
     /// A new object of a class of the movie, to give to it. Reading it back gives [`Self::Object`].
     New {
@@ -251,7 +251,7 @@ pub struct Answers {
 pub struct Opening {
     /// What somebody plays with.
     pub controls: Controls,
-    /// The object that a script extender puts at the root of each movie, if there is one.
+    /// The object that the script extender F4SE puts at the root of each movie, if it is there.
     pub extender: Option<Data>,
     /// What the game answers.
     pub answers: Vec<Answers>,
@@ -268,7 +268,7 @@ pub struct Picture {
     pub size: [u32; 2],
 }
 
-/// A conversation with a menu.
+/// A conversation with a menu, on a screen of 1280 x 720 pixels.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Script {
     /// The name of the menu.

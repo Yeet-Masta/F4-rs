@@ -18,7 +18,8 @@
 //! });
 //! ```
 //!
-//! Nothing is drawn, and nothing of the game is behind the movies: a function that a movie calls is only written down.
+//! Nothing is drawn, and nothing of the game is behind the movies: a function that a movie calls is written down, and
+//! answered as the test says. [`scripts`] has made-up games for some menus.
 
 mod functions;
 mod menus;

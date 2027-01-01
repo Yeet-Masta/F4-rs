@@ -5,7 +5,7 @@ use std::{env, fs, process};
 use f4_oracle::{
     game::game,
     player::{Answers, Call, Controls, Data, Input, Opening, Stick},
-    scaleform::{Files, Movie},
+    scaleform::{Files, Movie, scripts},
 };
 
 use super::{ARCHIVES, files, menu, run};
@@ -44,33 +44,20 @@ fn loose_files_count_before_those_of_archives() {
     assert_ne!(class(loose), "HUDMenu");
 }
 
-/// What F4SE 0.6.23 puts at the root of each movie, with a plugin that has one function.
+/// The script extender with a plugin that has one function.
 fn extender() -> Data {
-    let function = |name: &str| Data::GameFunction(format!("f4se.{name}"));
-    let functions = [
-        "GetMembers",
-        "AllowTextInput",
-        "SendExternalEvent",
-        "CallFunctionNoWait",
-        "CallGlobalFunctionNoWait",
-        "GetDirectoryListing",
-        "MountImage",
-        "UnmountImage",
-    ];
-    let mut members: Vec<_> = functions.iter().map(|name| ((*name).to_owned(), function(name))).collect();
-    let version = [("major", 0.0), ("minor", 6.0), ("beta", 23.0), ("releaseIdx", 25.0)];
-    members.push(("version".to_owned(), Data::from(version.map(|(name, number)| (name, number.into())))));
-    let plugin = Data::from([("Greet", function("plugins.Example.Greet"))]);
-    members.push(("plugins".to_owned(), Data::from([("Example", plugin)])));
-    Data::Object(members)
+    scripts::f4se(Data::from([("Example", Data::from([("Greet", Data::GameFunction(GREET.to_owned()))]))]))
 }
+
+/// The name under which the game notes calls to the function of the plugin.
+const GREET: &str = "f4se.plugins.Example.Greet";
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn menus_can_use_what_the_script_extender_adds() {
     let opening = Opening {
         extender: Some(extender()),
-        answers: vec![Answers::always("f4se.plugins.Example.Greet", Data::from("hello"))],
+        answers: vec![Answers::always(GREET, Data::from("hello"))],
         ..Opening::default()
     };
     game().with_scaleform(files(), |scaleform| {
@@ -83,7 +70,7 @@ fn menus_can_use_what_the_script_extender_adds() {
             assert_eq!(movie.call("root1.f4se.plugins.Example.Greet", &[]), Some("hello".into()));
             let calls = [
                 Call { name: "f4se.SendExternalEvent".to_owned(), arguments: arguments.to_vec() },
-                Call { name: "f4se.plugins.Example.Greet".to_owned(), arguments: vec![] },
+                Call { name: GREET.to_owned(), arguments: vec![] },
             ];
             assert_eq!(movie.take_calls(), calls, "{name}");
         }

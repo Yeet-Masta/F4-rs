@@ -20,6 +20,28 @@ use crate::player::{Action, Data, Input, Step, Target};
 /// The key Enter.
 const ENTER: u32 = 13;
 
+/// What the script extender F4SE puts at the root of each movie as `f4se`, in version 0.6.23, the last one for the version
+/// of the game that the tests use. `plugins` has an object for each of its plugins that adds something to menus.
+///
+/// The names and numbers are from its source, `f4se/Hooks_Scaleform.cpp`. Calls are noted as `f4se.` and the name.
+pub fn f4se(plugins: Data) -> Data {
+    const FUNCTIONS: [&str; 8] = [
+        "GetMembers",
+        "AllowTextInput",
+        "SendExternalEvent",
+        "CallFunctionNoWait",
+        "CallGlobalFunctionNoWait",
+        "GetDirectoryListing",
+        "MountImage",
+        "UnmountImage",
+    ];
+    let functions = FUNCTIONS.iter().map(|name| ((*name).to_owned(), Data::GameFunction(format!("f4se.{name}"))));
+    let version =
+        Data::from([("major", 0.0.into()), ("minor", 6.0.into()), ("beta", 23.0.into()), ("releaseIdx", 25.0.into())]);
+    let others = [("version".to_owned(), version), ("plugins".to_owned(), plugins)];
+    Data::Object(functions.chain(others).collect())
+}
+
 /// Puts an item into a list at a place. The game keeps its lists of items like this.
 fn insert(list: Target, index: usize, item: Data) -> Action {
     Action::call(list, "splice", vec![whole(index), whole(0), item])

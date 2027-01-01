@@ -4,7 +4,7 @@ use std::panic::{self, AssertUnwindSafe};
 
 use f4_oracle::{
     game::game,
-    player::{Action, Answer, Answers, Call, Controls, Data, Message, Script, Seen, Shown, Target},
+    player::{Action, Answer, Answers, Call, Controls, Data, Message, Opening, Script, Seen, Shown, Target},
     scaleform::{
         Scaleform,
         scripts::{self, PAGES},
@@ -232,6 +232,7 @@ fn a_container_shows_its_things_and_lets_somebody_take_them() {
     let [looks] = play([&scripts::container()]);
     let [before, after] = &looks[..] else { panic!("{} looks", looks.len()) };
     assert_eq!(texts(part(before, "FilterHolder_mc.Menu_mc.ContainerInventory_mc.ContainerListHeader")), ["TOOLBOX"]);
+    assert!(texts(part(before, "FilterHolder_mc.Menu_mc.ButtonHintBar_mc")).contains(&"SORT (WT)"));
     assert_eq!(inside(before), ["Wrench (2)", "Duct Tape (3)", "Stimpak"]);
     assert_eq!((carried(before), weight(before)), (vec!["10mm Pistol".to_owned()], vec!["45/210".to_owned()]));
 
@@ -294,6 +295,19 @@ fn answers_follow_each_other_and_the_last_one_stays() {
             movie.call("root1.AnimHolder_mc.Menu_mc.BGSCodeObj.executeCommand", &[]).expect("the function is there")
         });
         assert_eq!(results, [1.0, 2.0, 3.0, 3.0, 3.0].map(Data::Number));
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_level_menu_shows_the_level_that_the_game_writes_into_its_object() {
+    let experience = [("level", 7.0.into()), ("currXP", 30.0.into()), ("maxXP", 120.0.into())];
+    let fill = vec![Action::set(Target::argument(0), experience)];
+    let opening = Opening { answers: vec![Answers::always("GetXPInfo", fill)], ..Opening::default() };
+    game().with_scaleform(files(), |scaleform| {
+        let movie = scaleform.open_menu_with(menu("LevelUpMenu"), &opening).unwrap();
+        let text = movie.variable("root1.Menu_mc.XPMeterHolder_mc.textField.text");
+        assert_eq!(text, Some("LEVEL 7".into()));
     });
 }
 
