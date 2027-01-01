@@ -2,6 +2,10 @@
 
 > Use `criterion` for benchmarking
 
+## In This Repository
+
+No crate has benchmarks yet, and `criterion` is not a dependency. For one question, time the real thing with a release build (`f4 view` of a busy place, or reading all plugins) several times, and write the numbers before and after into the commit. Add `criterion` only for something that is measured again and again.
+
 ## Why It Matters
 
 Criterion provides statistically rigorous benchmarking with warmup, multiple iterations, outlier detection, and comparison between runs. It's far more reliable than simple timing with `Instant::now()`.

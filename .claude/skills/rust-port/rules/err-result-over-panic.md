@@ -2,6 +2,10 @@
 
 > Return `Result<T, E>` for recoverable errors; panic only for bugs and unrecoverable state
 
+## In This Repository
+
+Mods break every assumption about data. A crash, an endless loop or a read beyond the end in the original becomes an error, or what makes sense, without asking anybody. Say so in the test.
+
 ## Why It Matters
 
 Panics unwind the stack and crash the thread (or program). They're unrecoverable from the caller's perspective. `Result<T, E>` gives callers the ability to decide how to handle errors—retry, fallback, propagate, or log. Libraries should almost never panic; applications should minimize panics to truly unrecoverable situations.

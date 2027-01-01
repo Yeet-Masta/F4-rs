@@ -2,6 +2,10 @@
 
 > Use `ArrayVec<T, N>` for fixed-capacity collections that never heap-allocate
 
+## In This Repository
+
+Not a dependency yet. A plain array with a count, or an array of `Option`, is usually enough for the original's fixed limits.
+
 ## Why It Matters
 
 `ArrayVec` from the `arrayvec` crate provides Vec-like API with a compile-time maximum capacity, storing all elements inline on the stack. Unlike `SmallVec` which can spill to heap, `ArrayVec` guarantees no heap allocation—if you exceed capacity, it returns an error or panics. This is ideal for embedded systems, real-time code, or when you have a hard upper bound.

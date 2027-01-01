@@ -2,6 +2,10 @@
 
 > Use workspace dependency inheritance for consistent versions across crates
 
+## In This Repository
+
+Add a version once, in `[workspace.dependencies]` of the root `Cargo.toml`, and only together with its first user: Cargo reports entries that nothing uses. A new dependency also needs a licence that `deny.toml` allows, no C or C++ in what ships, a look at `cargo tree`, and a line in the pull request.
+
 ## Why It Matters
 
 Multi-crate workspaces often have dependency version drift—different crates using different versions of the same dependency. Workspace dependency inheritance (Rust 1.64+) lets you declare dependencies once in the workspace `Cargo.toml` and inherit them in member crates, ensuring consistency.
@@ -93,8 +97,6 @@ Cargo's `unused_workspace_dependencies` lint (warn by default since Rust 1.100) 
 ## See Also
 
 - [proj-lib-main-split](./proj-lib-main-split.md) - Workspace structure
-- [api-serde-optional](./api-serde-optional.md) - Optional dependencies
 - [lint-workspace-lints](./lint-workspace-lints.md) - Workspace lints
 - [lint-cargo-lints](./lint-cargo-lints.md) - Find unused dependencies
 - [proj-dependency-cooldown](./proj-dependency-cooldown.md) - Delay brand-new versions
-- [macro-pin-impl-crate](macro-pin-impl-crate.md) - Pin companion proc-macro crates

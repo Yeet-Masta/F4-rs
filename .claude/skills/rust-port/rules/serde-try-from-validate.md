@@ -111,4 +111,3 @@ fn main() {
 
 - [api-parse-dont-validate](api-parse-dont-validate.md) - parse into validated types at boundaries
 - [type-newtype-validated](type-newtype-validated.md) - newtypes for validated data
-- [serde-custom-with](serde-custom-with.md) - customize field (de)serialization with with modules

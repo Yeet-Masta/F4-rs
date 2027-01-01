@@ -69,4 +69,3 @@ A field-level `#[serde(rename = "...")]` always wins over the container-level `r
 ## See Also
 
 - [serde-default-compat](serde-default-compat.md) - add default values for backward-compatible fields
-- [api-serde-optional](api-serde-optional.md) - gate serde behind a feature flag in libraries

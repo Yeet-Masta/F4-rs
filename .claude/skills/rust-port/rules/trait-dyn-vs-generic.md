@@ -2,6 +2,10 @@
 
 > Default to generics and `impl Trait`; use `dyn Trait` only for mixed types, runtime choice, or plug-ins
 
+## In This Repository
+
+Closed sets of the original's classes (forms, AI procedures, script values, materials) are enums. `dyn` is for boundaries with one implementation at a time (`Box<dyn Physics>`), where a type parameter would spread through every signature, and for what mods add.
+
 ## Why It Matters
 
 Generic bounds and `impl Trait` monomorphize at compile time: each concrete type gets its own specialised copy that the compiler can inline and optimise, but every distinct type adds to binary size. `dyn Trait` stores a fat pointer (data + vtable) and dispatches at runtime, producing a single code path — necessary when you must store heterogeneous values or return erased types, at the cost of one pointer indirection per call. Choosing the wrong option either leaves performance on the table or prevents heterogeneous collections entirely. Default to generics for hot, simple code; reach for `dyn` when you need flexibility, heap storage, or cross-crate plug-ins.

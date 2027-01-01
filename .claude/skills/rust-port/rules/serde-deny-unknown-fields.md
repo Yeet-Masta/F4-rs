@@ -2,6 +2,10 @@
 
 > Reject unexpected keys with `#[serde(deny_unknown_fields)]`
 
+## In This Repository
+
+For JSON of our own tools, yes. Not for files that mods make: accept what the original accepts, and let a test over the owner's files show fields that nothing reads.
+
 ## Why It Matters
 
 By default, serde silently discards any key in the input that doesn't match a struct field. For user-facing config files and strict API contracts this is dangerous: a typo like `"timout_secs"` passes validation without error, and the intended field is simply never set. `#[serde(deny_unknown_fields)]` turns unrecognized keys into hard errors, surfacing mistakes immediately.

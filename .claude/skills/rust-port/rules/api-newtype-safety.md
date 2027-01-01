@@ -2,6 +2,10 @@
 
 > Use newtypes to prevent mixing semantically different values
 
+## In This Repository
+
+Units are where ports go wrong: the game's units against Havok's meters, degrees against radians, hours against seconds. A newtype is worth it where both meet in one place. Otherwise say the unit in the doc comment, as "in game units" and "in degrees" do all over `f4-forms`.
+
 ## Why It Matters
 
 Raw primitives like `u64` or `String` carry no semantic meaning. A function taking `(u64, u64)` can easily be called with arguments swapped. Newtypes wrap primitives in distinct types, making the compiler catch mistakes at compile time rather than runtime.
@@ -202,4 +206,3 @@ struct X(i32);  // Just use i32
 - [type-newtype-ids](./type-newtype-ids.md) - Newtype pattern for IDs
 - [api-parse-dont-validate](./api-parse-dont-validate.md) - Type-driven validation
 - [own-copy-small](./own-copy-small.md) - Making newtypes Copy
-- [api-dont-leak-types](api-dont-leak-types.md) - Keep third-party types out of public APIs
