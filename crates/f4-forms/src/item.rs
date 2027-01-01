@@ -108,12 +108,7 @@ impl FormType for MiscItem {
             b"CVPA" => self.components = field.links_with_numbers(),
             b"CDIX" => {
                 let order = field.rest();
-                self.component_order = order.to_vec();
-                self.component_order.truncate(self.components.len());
-                // If there are too many, the original damages the last one.
-                if let Some(last) = self.component_order.last_mut().filter(|_| order.len() > self.components.len()) {
-                    *last = 0;
-                }
+                self.component_order = order[..order.len().min(self.components.len())].to_vec();
             }
             _ => self.item.read(field),
         }

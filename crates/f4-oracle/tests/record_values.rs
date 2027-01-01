@@ -1281,8 +1281,11 @@ fn items_mean_the_same() {
         assert_eq!(our_components, components.iter().map(|&[link, n]| [link, n as u32 as u64]).collect::<Vec<_>>());
         let order = GameForm { address: theirs.get(0x160) };
         assert_eq!(ours.component_order.is_empty(), order.address == 0);
-        for (place, ours) in ours.component_order.iter().enumerate() {
-            assert_eq!(*ours, order.get::<u8>(place));
+        for (place, &our_place) in ours.component_order.iter().enumerate() {
+            // The game writes 0 over the last one if there are more of them than components.
+            let is_last = place + 1 == ours.components.len();
+            let theirs = order.get::<u8>(place);
+            assert!(our_place == theirs || is_last && theirs == 0, "{place}: {our_place} {theirs}");
         }
     };
     let texts = [b"FULL", b"MODL", b"MODT", b"KSIZ", b"DMDL", b"DMDT", b"DSTA"];
@@ -2934,6 +2937,17 @@ fn any_leveled(random: &mut Random) -> Vec<u8> {
     let globals = [Tag(*b"LVSG"), Tag(*b"LVLG")].map(|tag| (tag, random.below(3)));
     data.extend(globals.into_iter().filter(|(_, id)| *id != 0).flat_map(|(tag, id)| field(tag, &id.to_le_bytes())));
     data
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn too_many_places_of_components_do_no_harm() {
+    make_labels();
+    let data = [number_field(b"CVPA", &[1, 5, 2, 5]), field(Tag(*b"CDIX"), &[7, 8, 9])].concat();
+    let theirs = game().load_form(MiscItem::TAG, 131, &data);
+    // SAFETY: the places and types are those of the original's class.
+    let order = unsafe { GameForm { address: theirs.get(0x160) }.get::<[u8; 2]>(0) };
+    assert_eq!((order, read::<MiscItem>(131, &data, None).data.component_order), ([7, 0], vec![7, 8]));
 }
 
 #[test]
