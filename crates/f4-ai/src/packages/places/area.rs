@@ -262,7 +262,7 @@ impl Area {
     pub fn outer_radius(&self, world: &impl Surroundings) -> f32 {
         match self {
             Self::Trigger(trigger) => trigger.shape(world).map_or(0.0, |(_, bounds)| bounds.outer_radius()),
-            _ => self.radius(world),
+            Self::Around(_) | Self::Fixed(_) | Self::Cell { .. } => self.radius(world),
         }
     }
 
@@ -270,7 +270,7 @@ impl Area {
     pub fn height(&self, world: &impl Surroundings) -> f32 {
         match self {
             Self::Trigger(trigger) => trigger.shape(world).map_or(0.0, |(_, bounds)| bounds.height()),
-            _ => self.radius(world),
+            Self::Around(_) | Self::Fixed(_) | Self::Cell { .. } => self.radius(world),
         }
     }
 

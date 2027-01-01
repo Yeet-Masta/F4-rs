@@ -227,7 +227,20 @@ impl<W: Surroundings> Finder<'_, W> {
         let space = match place.at {
             PlaceChoice::Cell(cell) => self.world.space(Link::new(cell?.id))?,
             PlaceChoice::StartCell => self.origin()?.1,
-            _ => return None,
+            PlaceChoice::Reference(_)
+            | PlaceChoice::Here
+            | PlaceChoice::Start
+            | PlaceChoice::Object(_)
+            | PlaceChoice::Kind(_)
+            | PlaceChoice::Linked(_)
+            | PlaceChoice::First
+            | PlaceChoice::Alias(_)
+            | PlaceChoice::PlaceAlias(_)
+            | PlaceChoice::Interrupt(_)
+            | PlaceChoice::Input(_)
+            | PlaceChoice::Myself
+            | PlaceChoice::Aliases(_)
+            | PlaceChoice::Nowhere => return None,
         };
         match space {
             Space::Room(cell) => Some(cell),
