@@ -1,11 +1,12 @@
 //! From a key to what it means in the game: devices, the control map, what is allowed, and shaking gamepads.
 //!
-//! There is no window and no device here. Whoever has them implements [`Hardware`].
+//! [`Hardware`] stands for the devices. [`hardware::Devices`] are those of a window.
 
 pub mod buttons;
 pub mod controls;
 pub mod event;
 pub mod gamepad;
+pub mod hardware;
 pub mod keyboard;
 pub mod layers;
 pub mod mouse;
