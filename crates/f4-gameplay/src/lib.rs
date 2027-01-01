@@ -7,6 +7,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod engine;
+pub mod magic;
 pub mod statistics;
 
 pub use engine::Engine;

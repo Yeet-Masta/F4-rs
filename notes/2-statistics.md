@@ -90,7 +90,7 @@ Found and not fixed, as it changes what saves or scripts see. The owner decides:
 
 ## Planted errors
 
-28, one at a time, in all files of the module. 26 were found at once. The other two got a test each, and are found now:
+29, one at a time, in all files of the module. 27 were found at once. The other two got a test each, and are found now:
 
 | Planted | Found now by |
 |---|---|
