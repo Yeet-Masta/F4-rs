@@ -92,3 +92,23 @@ fn items(value: &Value) -> &[Value] {
     let Value::List(items) = value else { panic!("{value:?} is not a list") };
     items
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values_come_back_as_they_were() {
+        let object = Data::Object(vec![("a".to_owned(), Data::NotANumber), ("b".to_owned(), Data::List(vec![]))]);
+        let list = vec![Data::Nothing, Data::Null, Data::Bool(true), Data::Number(-2.5), "text".into(), object];
+        let data = Data::List(list);
+        assert_eq!(decoded(&encoded(&data)), data);
+    }
+
+    #[test]
+    fn nothing_and_no_value_are_told_apart() {
+        let value = |kind: &str| Value::List(vec![Value::String(kind.to_owned())]);
+        assert_eq!(optional(&Value::List(vec![value("nothing")])), Some(Data::Nothing));
+        assert_eq!(optional(&Value::List(vec![])), None);
+    }
+}

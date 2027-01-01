@@ -7,6 +7,19 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+allow_attributes = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+return_self_not_must_use = "warn"
+semicolon_if_nothing_returned = "warn"
+too_many_lines = "warn"
+undocumented_unsafe_blocks = "warn"
+
 [dependencies]
 asc = { path = "../../private/ruffle/tools/asc" }
 f4-formats = { path = "../../crates/f4-formats" }

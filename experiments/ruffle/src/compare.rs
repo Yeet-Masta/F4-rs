@@ -189,3 +189,60 @@ pub fn same(left: &Data, right: &Data) -> bool {
         _ => left == right,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_oracle::player::Place;
+
+    use super::*;
+
+    fn thing(name: &str, x: f64, children: Vec<Shown>) -> Shown {
+        let place = Place { x, y: 0.0, scale_x: 1.0, scale_y: 1.0, rotation: 0.0, alpha: 1.0 };
+        let (name, class) = (name.to_owned(), "MovieClip".to_owned());
+        Shown { name, class, is_visible: true, place, text: None, frame: Some(1), children }
+    }
+
+    fn lines(game: &Shown, ruffle: &Shown) -> Vec<String> {
+        shown(game, ruffle).iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn names_that_players_make_up_are_not_compared() {
+        let ours = thing("root1", 0.0, vec![thing("instance7", 1.0, vec![])]);
+        let theirs = thing("root1", 0.0, vec![thing("instance12", 1.0, vec![])]);
+        assert_eq!(lines(&theirs, &ours), Vec::<String>::new());
+        let named = thing("root1", 0.0, vec![thing("List_mc", 1.0, vec![])]);
+        assert_eq!(lines(&named, &ours), [r#"stage.List_mc name: "List_mc" "instance7""#]);
+    }
+
+    #[test]
+    fn numbers_that_are_none_differ_from_all_others() {
+        let [game, ruffle] = [3.0, f64::NAN].map(|x| thing("root1", x, vec![]));
+        let differences = shown(&game, &ruffle);
+        assert_eq!(differences.iter().map(|difference| difference.what).collect::<Vec<_>>(), ["x"]);
+        assert_eq!(differences[0].reason(), None);
+    }
+
+    #[test]
+    fn small_distances_have_a_reason_and_large_ones_do_not() {
+        let at = |x| thing("root1", x, vec![]);
+        assert!(shown(&at(0.0), &at(0.5)).is_empty());
+        assert_eq!(shown(&at(0.0), &at(2.0))[0].reason(), Some(Reason::Letters));
+        assert_eq!(shown(&at(0.0), &at(9.0))[0].reason(), None);
+    }
+
+    #[test]
+    fn a_missing_child_is_told_once() {
+        let game = thing("root1", 0.0, vec![thing("a", 0.0, vec![]), thing("b", 0.0, vec![])]);
+        let ruffle = thing("root1", 0.0, vec![thing("b", 0.0, vec![])]);
+        assert_eq!(lines(&game, &ruffle), [r#"stage children: ["a", "b"] ["b"]"#]);
+    }
+
+    #[test]
+    fn calls_are_matched_in_any_order_and_only_once() {
+        let call = |name: &str, number: f64| Call { name: name.to_owned(), arguments: vec![Data::Number(number)] };
+        let game = [call("a", 1.0), call("b", 2.0), call("a", 1.0)];
+        let ruffle = [call("b", 2.0), call("a", 1.0), call("c", 3.0)];
+        assert_eq!(calls(&game, &ruffle), [vec![&call("a", 1.0)], vec![&call("c", 3.0)]]);
+    }
+}

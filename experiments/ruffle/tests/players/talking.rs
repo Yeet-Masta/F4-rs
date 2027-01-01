@@ -213,6 +213,57 @@ fn the_hud_shows_what_the_game_tells_it() {
     });
 }
 
+/// The menu puts each line together from pieces with their own fonts.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn credits_roll_with_their_fonts() {
+    let files = Files::open(&GAME);
+    with_scaleform(&files, |scaleform| {
+        let mut both = Both::open_menu(scaleform, &files, menu("CreditsMenu")).unwrap();
+        for line in ["<font size='30'>A heading</font>", "", "Somebody", "Somebody else, with a longer name", "The end"]
+        {
+            assert_eq!(both.call("root1.Menu_mc.appendCredits", &[line.into()]), [const { Some(Data::Nothing) }; 2]);
+        }
+        let mut words = 0;
+        for _ in 0..4 {
+            both.run(FRAMES);
+            assert_eq!(surprises(&mut both), Vec::<String>::new());
+            words += all_texts(&both.ruffle.shown()).len();
+        }
+        assert!(words > 4, "no credits are shown");
+        assert_eq!(lone_calls(&mut both), [const { Vec::<String>::new() }; 2]);
+    });
+}
+
+/// Something with a name, wherever it is.
+fn named<'a>(shown: &'a Shown, name: &str) -> Option<&'a Shown> {
+    if shown.name == name { Some(shown) } else { shown.children.iter().find_map(|child| named(child, name)) }
+}
+
+/// Grognak tells its story letter by letter, each of them added as HTML.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn letters_are_added_to_a_story() {
+    let files = Files::open(&GAME);
+    with_scaleform(&files, |scaleform| {
+        let mut both = Both::open_menu(scaleform, &files, menu("HolotapeMenu (Grognak)")).unwrap();
+        both.run(5 * FRAMES);
+        let mut longest = 0;
+        for _ in 0..12 {
+            for is_pressed in [true, false] {
+                both.call("root1.ProcessUserEvent", &["Accept".into(), Data::Bool(is_pressed)]);
+                both.run(FRAMES / 3);
+            }
+            let [game, ruffle] = [both.game.shown().unwrap(), both.ruffle.shown()].map(|shown| {
+                named(&shown, "windowEventMc").and_then(|window| named(window, "descriptionTxt")?.text.clone())
+            });
+            assert_eq!(game, ruffle);
+            longest = longest.max(game.map_or(0, |story| story.len()));
+        }
+        assert!(longest > 10, "the story has not begun");
+    });
+}
+
 /// Texts that begin with `$` are keys of the game's translations.
 #[test]
 #[ignore = "needs the game's executable and files"]

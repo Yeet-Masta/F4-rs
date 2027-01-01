@@ -16,6 +16,7 @@ const HUD: &str = r"Interface\HUDMenu.swf";
 
 /// The files of the game and of two mods with menus.
 pub struct Mods {
+    /// Those of the mods count before those of the game.
     pub files: Arc<Files>,
     /// Holds what is a loose file for the game, as archives are all that [`Files`] reads.
     _loose: TempDir,
@@ -102,4 +103,23 @@ pub fn write_archive(path: &std::path::Path, files: &[(&str, &[u8])]) -> io::Res
         archive.extend(name.as_bytes());
     }
     fs::write(path, archive)
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_formats::archive::Archive;
+
+    use super::*;
+
+    #[test]
+    fn a_written_archive_can_be_read() {
+        let folder = TempDir::new().unwrap();
+        let path = folder.path().join("loose.ba2");
+        write_archive(&path, &[(r"Interface\One.swf", b"first"), (r"Interface\Two.swf", b"and second")]).unwrap();
+        let archive = Archive::open(&path).unwrap();
+        for (name, contents) in [("interface/one.SWF", &b"first"[..]), (r"Interface\Two.swf", b"and second")] {
+            let entry = archive.find(name).unwrap();
+            assert_eq!(archive.read(entry).unwrap(), contents, "{name}");
+        }
+    }
 }

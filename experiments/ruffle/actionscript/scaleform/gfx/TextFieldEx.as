@@ -41,10 +41,6 @@ package scaleform.gfx {
             added.htmlText = html;
             var start:int = field.length;
             var text:String = added.text;
-            // Flash ends each paragraph, also the last one.
-            if (text.charAt(text.length - 1) == "\r" && html.charAt(html.length - 1) != ">") {
-                text = text.substr(0, text.length - 1);
-            }
             field.appendText(text);
             for (var index:int = 0; index < text.length; index++) {
                 field.setTextFormat(added.getTextFormat(index, index + 1), start + index, start + index + 1);

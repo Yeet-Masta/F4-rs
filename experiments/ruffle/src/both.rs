@@ -25,7 +25,9 @@ const FRAME: f32 = 1.0 / 30.0;
 
 /// A movie in the game's own player and in Ruffle.
 pub struct Both<'a> {
+    /// In the game's own player.
     pub game: scaleform::Movie<'a>,
+    /// In Ruffle.
     pub ruffle: Movie,
 }
 
