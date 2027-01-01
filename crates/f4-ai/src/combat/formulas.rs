@@ -71,9 +71,9 @@ pub fn stretch_bent(value: f32, from: [f32; 3], onto: [f32; 3]) -> f32 {
     stretch(value, [from[half], from[half + 1]], [onto[half], onto[half + 1]])
 }
 
-/// What a `lean` from -1 to 1 chooses among three numbers, the second of which stands for 0.
-pub fn lean(lean: f32, [low, middle, high]: [f32; 3]) -> f32 {
-    if lean > 0.0 { mix(middle, high, lean) } else { mix(low, middle, lean + 1.0) }
+/// What a number `by` from -1 to 1 chooses among three numbers, the second of which stands for 0.
+pub fn lean(by: f32, [low, middle, high]: [f32; 3]) -> f32 {
+    if by > 0.0 { mix(middle, high, by) } else { mix(low, middle, by + 1.0) }
 }
 
 #[cfg(test)]

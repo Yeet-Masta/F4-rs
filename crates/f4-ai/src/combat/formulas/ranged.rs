@@ -173,8 +173,8 @@ impl Strafing {
         self.aim_cone.to_radians()
     }
 
-    /// How likely they do it. Those who cannot aim to the side ([`can_aim_sideways`]) have to be able to move sideways.
-    /// `is_aimed_at` is whether they are in the target's [`aim_cone`](Self::aim_cone).
+    /// How likely they do it. `can_strafe` is whether they can move sideways, or at least aim sideways
+    /// ([`can_aim_sideways`]), and `is_aimed_at` whether they are in the target's [`aim_cone`](Self::aim_cone).
     pub fn chance(&self, style: &FarMovement, can_strafe: bool, is_aimed_at: bool) -> f32 {
         if !can_strafe {
             return 0.0;

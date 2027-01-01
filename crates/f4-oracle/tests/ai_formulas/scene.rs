@@ -72,13 +72,18 @@ impl Dice {
 
     /// The square of a distance, often a short one.
     fn squared(&mut self) -> f32 {
-        let distance = if self.chance(0.9) { self.0.between(0.0, 5_000.0) } else { self.number() };
+        let distance = if self.chance(0.9) { self.near_limits(&[256.0, 1_024.0], 5_000.0) } else { self.number() };
         distance * distance
+    }
+
+    /// One of the `limits` that the game's own settings have, or a number up to `most`.
+    fn near_limits(&mut self, limits: &[f32], most: f32) -> f32 {
+        if self.chance(0.15) { limits[self.below(limits.len() as u32) as usize] } else { self.0.between(0.0, most) }
     }
 
     /// A time of a few seconds, or any.
     fn time(&mut self) -> f32 {
-        if self.chance(0.8) { self.0.between(0.0, 12.0) } else { self.number() }
+        if self.chance(0.8) { self.near_limits(&[1.0, 5.0, 10.0], 12.0) } else { self.number() }
     }
 
     /// A combat style with any numbers.
@@ -221,7 +226,7 @@ impl Person {
             model_ground_size: dice.number(),
             model_height: dice.number(),
             extents: dice.number(),
-            reach: if dice.chance(0.5) { dice.number() } else { dice.0.between(0.0, 5_000.0) },
+            reach: if dice.chance(0.5) { dice.number() } else { dice.near_limits(&[1_024.0], 5_000.0) },
             damage_per_second: dice.number(),
             health: dice.number(),
             loss: dice.part(),
@@ -230,7 +235,7 @@ impl Person {
             distance_to_point_squared: dice.squared(),
             aim_angles: dice.chance(0.8).then(|| [dice.0.between(1.0, 2.5), dice.0.between(1.0, 2.5)]),
             soon: [dice.number(), dice.number(), dice.number()],
-            speed: dice.0.between(0.0, 400.0),
+            speed: dice.near_limits(&[32.0, 100.0, 250.0], 400.0),
             crippled: dice.below(4),
             bullets: [dice.below(300), dice.below(4)],
             is_helpless: dice.chance(0.3),
@@ -280,13 +285,14 @@ pub struct Fight {
 
 impl Fight {
     fn new(dice: &mut Dice) -> Self {
-        let now = dice.0.between(0.0, 1_000.0);
+        // A whole number, so that differences of times are exact.
+        let now = dice.below(1_000) as f32;
         Self {
             now,
             attacked_others: now - dice.time(),
             was_attacked: now - dice.time(),
-            was_helpless: now - dice.0.between(0.0, 2.5),
-            was_disarmed: now - dice.0.between(0.0, 60.0),
+            was_helpless: now - dice.near_limits(&[1.0], 2.5),
+            was_disarmed: now - dice.near_limits(&[30.0], 60.0),
             visibility: dice.part(),
             members: dice.below(5),
             unreachable_distance: if dice.chance(0.5) { 0.0 } else { dice.0.between(0.0, 3_000.0) },

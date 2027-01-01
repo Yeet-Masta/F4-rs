@@ -46,7 +46,7 @@ pub enum MeleeTarget {
     Helpless,
     /// It is about to hit.
     Swinging,
-    /// It uses magic, which cannot be blocked.
+    /// It uses magic.
     UsingMagic,
     /// None of these.
     Ready,
@@ -184,7 +184,7 @@ settings! {
 pub struct Striker {
     /// How far the blows reach.
     pub reach: f32,
-    /// Whether the enemy uses magic, which cannot be blocked.
+    /// Whether the enemy uses magic. Then it does not count how much one protects oneself.
     pub uses_magic: bool,
 }
 

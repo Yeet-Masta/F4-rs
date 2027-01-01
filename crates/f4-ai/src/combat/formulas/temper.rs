@@ -53,7 +53,7 @@ pub struct SharedTarget {
 }
 
 settings! {
-    /// How those hold back who attack the player together, so that not all come at once.
+    /// How those hold back who attack the player together.
     pub struct Restraint {
         /// The least part that is left of how much somebody attacks.
         min: f32 = Game("fCombatGroupOffensiveMultMin", 0.0),

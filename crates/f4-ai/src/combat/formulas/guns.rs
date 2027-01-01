@@ -30,7 +30,7 @@ pub struct Gun {
     pub loads_each_shot: bool,
     /// How many projectiles a shot has.
     pub projectiles: u8,
-    /// Whether the projectile is one that is moved in each frame, as those of flamethrowers.
+    /// Whether the projectile is one that is moved in each frame. Nobody shoots bursts with it.
     pub is_continuous: bool,
     /// The inner radius of the explosion of the projectile, or 0.
     pub explosion_radius: f32,
@@ -66,7 +66,7 @@ impl Gun {
 /// How somebody holds a gun.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hold {
-    /// Sitting or lying, where it does not move.
+    /// Sitting or lying, where recoil does not count.
     Rested,
     /// Aiming through the sights.
     Sighted,

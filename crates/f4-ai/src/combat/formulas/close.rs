@@ -43,8 +43,8 @@ pub struct Approach {
 }
 
 impl Advance {
-    /// How near to the target they go. The careful stay away only as long as that protects them: not if one of the
-    /// two reaches farther than the other and the distance together, and not if nobody attacks them.
+    /// How near to the target they go. The careful stay farther away, but not if nobody attacks them any more, and not
+    /// if the target or they themselves reach farther than the other and the least distance together.
     pub fn range(&self, temper: &Temper, approach: Approach) -> Range {
         let Approach { target_is_helpless, target_reach, own_reach, since_attacked } = approach;
         let defensive =
@@ -242,7 +242,7 @@ impl Charging {
         mix(self.min_distance, self.max_distance, style.charge_distance)
     }
 
-    /// At which distance a charge ends, for two with these `widths`, seen as squares that touch with their corners.
+    /// At which distance a charge ends, for two with these `widths`.
     pub fn relent_distance(&self, widths: [f32; 2]) -> f32 {
         (widths[0] + widths[1]) * SQRT_2 + self.room
     }

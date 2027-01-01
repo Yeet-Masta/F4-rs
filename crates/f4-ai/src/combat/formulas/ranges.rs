@@ -84,8 +84,7 @@ impl OptimalRange {
         Range { min: min.min(max), max }
     }
 
-    /// Where somebody goes who is not there yet: a bit inside of [`Self::acceptable`], so that small movements do not
-    /// matter.
+    /// Where somebody goes who is not there yet: a part of [`Self::acceptable`], with a margin at both ends.
     pub fn wanted(&self, temper: &Temper, reach: &Reach, target_height: f32) -> Range {
         let acceptable = self.acceptable(temper, reach, target_height);
         let width = acceptable.max - acceptable.min;
