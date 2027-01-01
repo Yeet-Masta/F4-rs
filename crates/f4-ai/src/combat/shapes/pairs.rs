@@ -1,0 +1,235 @@
+//! Two shapes: how far apart they are, and whether they overlap.
+
+use f4_core::maths::Sphere;
+use glam::Vec3;
+
+use super::{Capsule, Solid, search};
+
+/// A solid together with what it covers on its way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shape {
+    /// The solid where it begins.
+    pub solid: Solid,
+    /// The way that it goes.
+    pub sweep: Sweep,
+    /// Whether the last sweep is a movement in time. Two shapes that move both do so at the same time, and meet only if
+    /// they are at one place at once. Otherwise all places on the way count.
+    pub is_moving: bool,
+}
+
+/// The lines along which a solid is swept.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sweep {
+    /// It stays where it is.
+    None,
+    /// Along one line.
+    Once(Vec3),
+    /// What was swept along the first line is swept along the second.
+    Twice(Vec3, Vec3),
+}
+
+impl Sweep {
+    /// The last line, and what comes before it.
+    pub(super) fn split_last(self) -> Option<(Self, Vec3)> {
+        match self {
+            Self::None => None,
+            Self::Once(path) => Some((Self::None, path)),
+            Self::Twice(first, path) => Some((Self::Once(first), path)),
+        }
+    }
+
+    /// The last line.
+    fn last_mut(&mut self) -> Option<&mut Vec3> {
+        match self {
+            Self::None => None,
+            Self::Once(path) | Self::Twice(_, path) => Some(path),
+        }
+    }
+}
+
+impl From<Solid> for Shape {
+    fn from(solid: Solid) -> Self {
+        Self { solid, sweep: Sweep::None, is_moving: false }
+    }
+}
+
+impl Shape {
+    /// What a solid covers along a line.
+    pub fn swept(solid: Solid, path: Vec3) -> Self {
+        Self { solid, sweep: Sweep::Once(path), is_moving: false }
+    }
+
+    /// A solid that moves as far as `path` in the time that counts.
+    pub fn moving(solid: Solid, path: Vec3) -> Self {
+        Self { is_moving: true, ..Self::swept(solid, path) }
+    }
+
+    /// The distance between two shapes, which is 0 if they overlap.
+    pub fn distance(&self, other: &Self) -> f32 {
+        let (one, other) = simplest(*self, *other);
+        if let Some(height) = height_above_half_space(&one, &other) {
+            return height.max(0.0);
+        }
+        match known_distance_squared(&one, &other) {
+            Some((squared, reach)) if squared > reach * reach => squared.sqrt() - reach,
+            Some(_) => 0.0,
+            None => search::distance(farthest_apart(&one, &other)),
+        }
+    }
+
+    /// Whether two shapes have a point in common.
+    pub fn overlaps(&self, other: &Self) -> bool {
+        let (one, other) = simplest(*self, *other);
+        if let Some(height) = height_above_half_space(&one, &other) {
+            return height <= 0.0;
+        }
+        if let Some(is_inside) = is_point_inside(&one, &other) {
+            return is_inside;
+        }
+        match known_distance_squared(&one, &other) {
+            Some((squared, reach)) => squared <= reach * reach,
+            None => search::is_overlapping(farthest_apart(&one, &other)),
+        }
+    }
+
+    /// The solid, if it is not swept.
+    fn still(&self) -> Option<&Solid> {
+        matches!(self.sweep, Sweep::None).then_some(&self.solid)
+    }
+
+    /// Its farthest point in a direction.
+    fn farthest(&self, towards: Vec3) -> Vec3 {
+        let further = |point: Vec3, path: Vec3| if path.dot(towards) > 0.0 { point + path } else { point };
+        let point = self.solid.farthest(towards);
+        match self.sweep {
+            Sweep::None => point,
+            Sweep::Once(path) => further(point, path),
+            Sweep::Twice(first, path) => further(further(point, first), path),
+        }
+    }
+}
+
+/// The farthest point in a direction of all differences between the points of two shapes.
+fn farthest_apart(one: &Shape, other: &Shape) -> impl Fn(Vec3) -> Vec3 {
+    |towards| one.farthest(towards) - other.farthest(-towards)
+}
+
+/// Two shapes that are as far apart as these, but swept less.
+fn simplest(mut one: Shape, mut other: Shape) -> (Shape, Shape) {
+    // Of two that move at once, one stands still as seen from it.
+    if one.is_moving
+        && other.is_moving
+        && let (Some(path), Some((before, other_path))) = (one.sweep.last_mut(), other.sweep.split_last())
+    {
+        *path -= other_path;
+        other.sweep = before;
+    }
+    // Instead of the shape, the ball moves, in the other direction.
+    if let (Some((before, path)), Solid::Ball(ball), Sweep::None) = (one.sweep.split_last(), other.solid, other.sweep) {
+        one.sweep = before;
+        other = Solid::Capsule(Capsule::of_ball(&ball, -path)).into();
+    } else if let (Solid::Ball(ball), Sweep::None, Some((before, path))) =
+        (one.solid, one.sweep, other.sweep.split_last())
+    {
+        one = Solid::Capsule(Capsule::of_ball(&ball, -path)).into();
+        other.sweep = before;
+    }
+    (ball_as_capsule(one), ball_as_capsule(other))
+}
+
+/// What a ball covers along one line is a capsule.
+fn ball_as_capsule(shape: Shape) -> Shape {
+    match shape {
+        Shape { solid: Solid::Ball(ball), sweep: Sweep::Once(path), .. } => {
+            Solid::Capsule(Capsule::of_ball(&ball, path)).into()
+        }
+        _ => shape,
+    }
+}
+
+/// How high a point or ball is above a half space, if this is such a pair.
+fn height_above_half_space(one: &Shape, other: &Shape) -> Option<f32> {
+    match (one.still()?, other.still()?) {
+        (Solid::HalfSpace(solid), Solid::Point(point)) | (Solid::Point(point), Solid::HalfSpace(solid)) => {
+            Some(solid.plane.distance_to(*point))
+        }
+        (Solid::HalfSpace(solid), Solid::Ball(ball)) | (Solid::Ball(ball), Solid::HalfSpace(solid)) => {
+            Some(solid.plane.distance_to(ball.center) - ball.radius)
+        }
+        _ => None,
+    }
+}
+
+/// Whether a point is inside a solid that can tell it without a distance, if this is such a pair.
+fn is_point_inside(one: &Shape, other: &Shape) -> Option<bool> {
+    let ((Solid::Point(point), solid) | (solid, Solid::Point(point))) = (one.still()?, other.still()?) else {
+        return None;
+    };
+    match solid {
+        Solid::Cone(cone) => Some(cone.contains(*point)),
+        Solid::AlignedBox(solid) => Some(solid.contains(*point)),
+        Solid::Box(solid) => Some(solid.contains(*point)),
+        Solid::Point(_) | Solid::Ball(_) | Solid::Capsule(_) | Solid::HalfSpace(_) => None,
+    }
+}
+
+/// For pairs that need no search: the squared distance between what is in the middle of both, and how far away from that
+/// their surfaces are, added up.
+fn known_distance_squared(one: &Shape, other: &Shape) -> Option<(f32, f32)> {
+    if let (Solid::Capsule(one_capsule), Solid::Capsule(other_capsule)) = (&one.solid, &other.solid) {
+        let (line, other_line) = (&one_capsule.segment, &other_capsule.segment);
+        let squared = match (one.sweep, other.sweep) {
+            (Sweep::None, Sweep::None) => line.distance_squared_between(other_line),
+            (Sweep::Once(path), Sweep::None) => line.swept_distance_squared(path, other_line),
+            (Sweep::None, Sweep::Once(path)) => other_line.swept_distance_squared(path, line),
+            _ => return None,
+        };
+        return Some((squared, one_capsule.radius + other_capsule.radius));
+    }
+    match (one.still()?, other.still()?) {
+        // Two points go through the search like solids with a size.
+        (Solid::Point(_), Solid::Point(_)) => None,
+        (Solid::Ball(ball), solid) | (solid, Solid::Ball(ball)) => {
+            let (squared, reach) = distance_squared_to_point(solid, ball.center)?;
+            Some((squared, reach + ball.radius))
+        }
+        (Solid::Point(point), solid) | (solid, Solid::Point(point)) => distance_squared_to_point(solid, *point),
+        (Solid::AlignedBox(one), Solid::AlignedBox(other)) => Some((one.distance_squared_between(other), 0.0)),
+        _ => None,
+    }
+}
+
+/// As [`known_distance_squared`], for a solid and a point.
+fn distance_squared_to_point(solid: &Solid, point: Vec3) -> Option<(f32, f32)> {
+    match solid {
+        Solid::Point(other) => Some(((point - other).length_squared(), 0.0)),
+        Solid::Ball(ball) => Some(((point - ball.center).length_squared(), ball.radius)),
+        Solid::Capsule(capsule) => Some((capsule.segment.distance_squared_to(point), capsule.radius)),
+        Solid::Cone(cone) => Some((cone.distance_squared_to(point), 0.0)),
+        Solid::AlignedBox(solid) => Some((solid.distance_squared_to(point), 0.0)),
+        Solid::Box(solid) => Some((solid.distance_squared_to(point), 0.0)),
+        Solid::HalfSpace(_) => None,
+    }
+}
+
+/// When two balls first touch that move at the same time, each along its path: 0 if they do at the start, 1 at the end.
+pub fn first_touch(one: &Sphere, path: Vec3, other: &Sphere, other_path: Vec3) -> Option<f32> {
+    /// Below this, the squared way counts as none.
+    const STANDING: f32 = 0.0001;
+
+    let reach = one.radius + other.radius;
+    let offset = other.center - one.center;
+    let movement = other_path - path;
+    let gap = offset.length_squared() - reach * reach;
+    if gap < 0.0 {
+        return Some(0.0);
+    }
+    let way_squared = movement.length_squared();
+    let approach = movement.dot(offset);
+    let root = approach * approach - way_squared * gap;
+    if way_squared <= STANDING || approach >= 0.0 || root < 0.0 {
+        return None;
+    }
+    let time = (-approach - root.sqrt()) / way_squared;
+    (0.0..=1.0).contains(&time).then_some(time)
+}

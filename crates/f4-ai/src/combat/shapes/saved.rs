@@ -1,0 +1,321 @@
+//! Shapes in a save.
+//!
+//! The game writes its memory as it is, so there are gaps in between, and the kind of a shape stands there again for what
+//! is inside of it. The game does not look at either when it loads, nor does this.
+
+use f4_core::{crc::crc32, maths::Plane, maths::Sphere};
+use f4_formats::{
+    Result,
+    reader::{self, Number},
+};
+use f4_save::{Reader, Writer};
+use glam::Vec3;
+
+use super::{AlignedBox, Capsule, Cone, Group, HalfSpace, Member, OrientedBox, Segment, Shape, Solid, Sweep};
+
+/// The kinds of solids.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    Point,
+    Ball,
+    Capsule,
+    Cone,
+    AlignedBox,
+    Box,
+    HalfSpace,
+}
+
+/// How often a solid is swept, and how the names of such shapes begin.
+const SWEEPS: [&str; 3] = ["", "Swept ", "Swept2x "];
+
+/// Stands where no shape is.
+const NO_SHAPE: u32 = u32::MAX;
+
+/// What is swept is no part of its [group](Group) itself, and has no number of its own there.
+const INSIDE: [u8; 2] = [0; 2];
+
+/// Flags of a shape.
+const IS_FORBIDDEN: u8 = 1;
+const IS_MOVING: u8 = 2;
+
+impl Kind {
+    const ALL: [Self; 7] =
+        [Self::Point, Self::Ball, Self::Capsule, Self::Cone, Self::AlignedBox, Self::Box, Self::HalfSpace];
+
+    fn of(solid: &Solid) -> Self {
+        match solid {
+            Solid::Point(_) => Self::Point,
+            Solid::Ball(_) => Self::Ball,
+            Solid::Capsule(_) => Self::Capsule,
+            Solid::Cone(_) => Self::Cone,
+            Solid::AlignedBox(_) => Self::AlignedBox,
+            Solid::Box(_) => Self::Box,
+            Solid::HalfSpace(_) => Self::HalfSpace,
+        }
+    }
+
+    /// The name that the game gives it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Point => "Point",
+            Self::Ball => "Sphere",
+            Self::Capsule => "Capsule",
+            Self::Cone => "Cone",
+            Self::AlignedBox => "AABB",
+            Self::Box => "Box",
+            Self::HalfSpace => "HalfSpace",
+        }
+    }
+
+    /// The number of a shape in a save, which is the checksum of its name.
+    fn saved_number(self, sweeps: usize) -> u32 {
+        crc32(0, SWEEPS[sweeps].bytes().chain(self.name().bytes()))
+    }
+
+    /// The number of a shape while the game runs, which saves have for what is inside of a swept shape.
+    fn number_in_memory(self, sweeps: usize) -> u8 {
+        const NUMBERS: [[u8; 3]; 7] = [[0; 3]; 7];
+        NUMBERS[self as usize][sweeps]
+    }
+
+    /// Where its data has to begin and end: at a multiple of this.
+    fn alignment(self) -> usize {
+        match self {
+            Self::Box => 16,
+            Self::Point | Self::Ball | Self::Capsule | Self::Cone | Self::AlignedBox | Self::HalfSpace => 4,
+        }
+    }
+}
+
+impl Sweep {
+    fn count(self) -> usize {
+        match self {
+            Self::None => 0,
+            Self::Once(_) => 1,
+            Self::Twice(..) => 2,
+        }
+    }
+}
+
+impl Group {
+    /// Writes all members.
+    pub fn save(&self, writer: &mut Writer<'_>) {
+        save_count(self.members.len(), writer);
+        for member in &self.members {
+            member.save(writer);
+        }
+    }
+
+    /// Reads what [`Self::save`] wrote.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data, or it has a shape that is not known.
+    pub fn load(reader: &mut Reader<'_>) -> Result<Self> {
+        let mut members = Vec::new();
+        for _ in 0..load_count(reader)? {
+            members.extend(Member::load(reader)?);
+        }
+        Ok(Self { members })
+    }
+}
+
+/// The lowest two bits of a count say how long it is: 0 for one byte, 1 for two and 2 for four.
+fn save_count(count: usize, writer: &mut Writer<'_>) {
+    match count << 2 {
+        short @ 0..=0xff => writer.bytes([short as u8]),
+        middle @ 0x100..=0xffff => writer.bytes((middle as u16 | 1).to_le_bytes()),
+        long => writer.bytes((long as u32 | 2).to_le_bytes()),
+    }
+}
+
+/// Reads what [`save_count`] wrote. The length 3 is not used, and the game takes it for no members.
+fn load_count(reader: &mut Reader<'_>) -> Result<u32> {
+    let first: u8 = reader.read()?;
+    let mut bytes = [first, 0, 0, 0];
+    match first & 3 {
+        0 => {}
+        1 => bytes[1] = reader.read()?,
+        2 => bytes[1..].copy_from_slice(reader.bytes(3)?),
+        _ => return Ok(0),
+    }
+    Ok(u32::from_le_bytes(bytes) >> 2)
+}
+
+impl Member {
+    /// Writes the shape with its number. A shape that is in no group is written like this too, with the number 0.
+    pub fn save(&self, writer: &mut Writer<'_>) {
+        let Self { id, shape: Shape { solid, sweep, is_moving }, is_forbidden } = *self;
+        let flags = if is_forbidden { IS_FORBIDDEN } else { 0 } | if is_moving { IS_MOVING } else { 0 };
+        writer.bytes(Kind::of(&solid).saved_number(sweep.count()).to_le_bytes());
+        writer.bytes(id.to_le_bytes());
+        writer.bytes([flags]);
+
+        let mut memory = Memory::default();
+        memory.shape(&solid, sweep);
+        // Its own beginning is what was just written.
+        writer.bytes(&memory.0[Memory::HEAD..]);
+    }
+
+    /// Reads what [`Self::save`] wrote. Where the game had no shape, there is none here either.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data, or the shape is not known.
+    pub fn load(reader: &mut Reader<'_>) -> Result<Option<Self>> {
+        let mut number = reader::Reader::new(reader.bytes(size_of::<u32>())?);
+        let saved: u32 = number.read()?;
+        if saved == NO_SHAPE {
+            return Ok(None);
+        }
+        let shapes = Kind::ALL.into_iter().flat_map(|kind| (0..SWEEPS.len()).map(move |sweeps| (kind, sweeps)));
+        let Some((kind, sweeps)) = shapes.into_iter().find(|(kind, sweeps)| kind.saved_number(*sweeps) == saved) else {
+            return Err(number.invalid(format!("no kind of shape has the number {saved:08x}")));
+        };
+        let id = reader.read()?;
+        let flags: u8 = reader.read()?;
+        let (solid, sweep) = Fields { reader, position: Memory::HEAD }.shape(kind, sweeps)?;
+        let shape = Shape { solid, sweep, is_moving: flags & IS_MOVING != 0 };
+        Ok(Some(Self { id, shape, is_forbidden: flags & IS_FORBIDDEN != 0 }))
+    }
+}
+
+/// A shape as the game has it in memory.
+#[derive(Default)]
+struct Memory(Vec<u8>);
+
+impl Memory {
+    /// Each shape begins with its number in a group, its kind and its flags.
+    const HEAD: usize = 4;
+
+    fn align(&mut self, kind: Kind) {
+        self.0.resize(self.0.len().next_multiple_of(kind.alignment()), 0);
+    }
+
+    fn numbers<const N: usize>(&mut self, numbers: impl Into<[f32; N]>) {
+        self.0.extend(numbers.into().into_iter().flat_map(f32::to_le_bytes));
+    }
+
+    fn shape(&mut self, solid: &Solid, sweep: Sweep) {
+        let kind = Kind::of(solid);
+        self.align(kind);
+        self.0.extend(INSIDE);
+        self.0.extend([kind.number_in_memory(sweep.count()), 0]);
+        if let Some((before, path)) = sweep.split_last() {
+            self.shape(solid, before);
+            self.numbers(path);
+        } else {
+            self.align(kind);
+            self.solid(solid);
+        }
+        self.align(kind);
+    }
+
+    fn solid(&mut self, solid: &Solid) {
+        match solid {
+            Solid::Point(point) => self.numbers(*point),
+            Solid::Ball(ball) => {
+                self.numbers(ball.center);
+                self.numbers([ball.radius]);
+            }
+            Solid::Capsule(capsule) => {
+                self.segment(&capsule.segment);
+                self.numbers([capsule.radius]);
+            }
+            Solid::Cone(cone) => {
+                self.segment(&cone.segment);
+                self.numbers([cone.start_radius, cone.end_radius]);
+            }
+            Solid::AlignedBox(solid) => {
+                self.numbers(solid.min);
+                self.numbers(solid.max);
+            }
+            Solid::Box(solid) => {
+                for axis in solid.axes {
+                    self.numbers(axis.extend(0.0));
+                }
+                self.numbers(solid.center);
+                self.numbers(solid.half_size);
+            }
+            Solid::HalfSpace(solid) => {
+                self.numbers(solid.plane.normal.extend(solid.plane.distance));
+                self.numbers(solid.point);
+            }
+        }
+    }
+
+    fn segment(&mut self, segment: &Segment) {
+        self.numbers(segment.start);
+        self.numbers(segment.vector);
+        self.numbers([segment.length_squared]);
+    }
+}
+
+/// Reads what [`Memory`] has, from `position` on.
+struct Fields<'r, 'a> {
+    reader: &'r mut Reader<'a>,
+    position: usize,
+}
+
+impl Fields<'_, '_> {
+    fn skip(&mut self, count: usize) -> Result<()> {
+        self.position += count;
+        self.reader.bytes(count).map(drop)
+    }
+
+    fn align(&mut self, kind: Kind) -> Result<()> {
+        self.skip(self.position.next_multiple_of(kind.alignment()) - self.position)
+    }
+
+    fn read<T: Number>(&mut self) -> Result<T> {
+        self.position += size_of::<T>();
+        self.reader.read()
+    }
+
+    fn vector(&mut self) -> Result<Vec3> {
+        self.read().map(Vec3::from_array)
+    }
+
+    /// Reads a shape, whose own beginning was read before.
+    fn shape(&mut self, kind: Kind, sweeps: usize) -> Result<(Solid, Sweep)> {
+        self.align(kind)?;
+        let shape = if sweeps == 0 {
+            (self.solid(kind)?, Sweep::None)
+        } else {
+            self.skip(Memory::HEAD)?;
+            let (solid, before) = self.shape(kind, sweeps - 1)?;
+            let path = self.vector()?;
+            (solid, if let Sweep::Once(first) = before { Sweep::Twice(first, path) } else { Sweep::Once(path) })
+        };
+        self.align(kind)?;
+        Ok(shape)
+    }
+
+    fn solid(&mut self, kind: Kind) -> Result<Solid> {
+        Ok(match kind {
+            Kind::Point => Solid::Point(self.vector()?),
+            Kind::Ball => Solid::Ball(Sphere { center: self.vector()?, radius: self.read()? }),
+            Kind::Capsule => Solid::Capsule(Capsule { segment: self.segment()?, radius: self.read()? }),
+            Kind::Cone => {
+                Solid::Cone(Cone { segment: self.segment()?, start_radius: self.read()?, end_radius: self.read()? })
+            }
+            Kind::AlignedBox => Solid::AlignedBox(AlignedBox { min: self.vector()?, max: self.vector()? }),
+            Kind::Box => {
+                let mut axes = [Vec3::ZERO; 3];
+                for axis in &mut axes {
+                    *axis = self.vector()?;
+                    self.skip(size_of::<f32>())?;
+                }
+                Solid::Box(OrientedBox { axes, center: self.vector()?, half_size: self.vector()? })
+            }
+            Kind::HalfSpace => {
+                let plane = Plane { normal: self.vector()?, distance: self.read()? };
+                Solid::HalfSpace(HalfSpace { plane, point: self.vector()? })
+            }
+        })
+    }
+
+    fn segment(&mut self) -> Result<Segment> {
+        Ok(Segment { start: self.vector()?, vector: self.vector()?, length_squared: self.read()? })
+    }
+}
