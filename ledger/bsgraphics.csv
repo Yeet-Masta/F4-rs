@@ -230,7 +230,7 @@ address,status,rust_path,note
 0x141d17be0,todo,,
 0x141d17e10,todo,,
 0x141d18040,todo,,
-0x141d18450,todo,,
+0x141d18450,ported,f4_render::effect_pass::sprites::Sprites::squares,crates/f4-oracle/tests/drawing/particles.rs::particles_look_as_computed
 0x141d18740,todo,,
 0x141d189b0,todo,,
 0x141d18b20,todo,,
@@ -439,7 +439,7 @@ address,status,rust_path,note
 0x141d239f0,todo,,
 0x141d23a20,todo,,
 0x141d23c10,todo,,
-0x141d24ad0,todo,,
+0x141d24ad0,ported,f4_render::effect_pass::sprites::Sprites::corners,crates/f4-oracle/tests/layers/effects.rs::corners_of_particles_match
 0x141d26960,todo,,
 0x141d26d40,todo,,
 0x141d27060,todo,,
@@ -513,7 +513,7 @@ address,status,rust_path,note
 0x141d2f1e0,dropped,,nothing in the executable refers to it
 0x141d2f2a0,todo,,
 0x141d2f3c0,todo,,
-0x141d2f3e0,todo,,
+0x141d2f3e0,generated,,
 0x141d2f560,dropped,,nothing in the executable refers to it
 0x141d2f580,todo,,
 0x141d2f720,todo,,

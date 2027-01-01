@@ -4,8 +4,12 @@ use std::{array, rc::Rc};
 
 use f4_core::maths::Transform;
 use f4_formats::{
-    material::{Effect, Surface},
-    nif::{Block, Link, Nif, material::Wetness, shape::VertexPart},
+    material::{Effect, Surface, Tiling},
+    nif::{
+        Block, Link, Nif,
+        material::{Alpha, EffectShader, Wetness},
+        shape::VertexPart,
+    },
 };
 use f4_forms::{
     Forms,
@@ -30,6 +34,12 @@ use super::{
     library::{Library, MATERIALS, Model, Part},
     sky::SkyParts,
     waters::WaterThing,
+};
+
+/// What the textures of particles are for.
+const PARTICLE_SLOTS: [effect_pass::Slot; 5] = {
+    use effect_pass::Slot;
+    [Slot::Base, Slot::Normal, Slot::Palette, Slot::Environment, Slot::EnvironmentMask]
 };
 
 /// What an effect has that bends what is behind it.
@@ -143,6 +153,36 @@ impl GroundLook {
     }
 }
 
+/// How particles look, the files for the [`PARTICLE_SLOTS`], and what is past the edges of their texture. Most have no
+/// material file, and their mesh says it all.
+fn look_of_particles<'a>(
+    shader: &'a EffectShader,
+    alpha: Option<&Alpha>,
+    effect: Option<&'a Effect>,
+) -> (effect_pass::Look, [&'a str; 5], Tiling) {
+    let Some(effect) = effect else {
+        let files = [
+            &shader.texture,
+            &shader.normal_texture,
+            &shader.palette_texture,
+            &shader.environment_texture,
+            &shader.environment_mask_texture,
+        ];
+        let look = effect_pass::Look::of_mesh(shader, alpha);
+        return (look, files.map(|file| &*file.0), clouds::tiling(shader.texture_clamp));
+    };
+    let parts = &effect.parts;
+    let files = [
+        &parts.base_texture,
+        &parts.normal_texture,
+        &parts.palette_texture,
+        &parts.environment_texture,
+        &parts.environment_mask_texture,
+    ];
+    let look = effect_pass::Look::new(Features::from_bits_retain(shader.shader.flags), effect);
+    (look, files.map(|file| &*file.0), effect.common.tiling)
+}
+
 impl<M, L> Thing<M, L> {
     fn new(part: &Part, place: &Transform, material: Rc<M>, look: L) -> Self {
         Self {
@@ -199,7 +239,6 @@ impl<'a> Painter<'a> {
 
     /// Adds the particles of a system in a mesh, if it runs by itself.
     fn add_particles(&mut self, file: &Nif, link: Link, look: &Appearance<'_>, place: &Transform) {
-        use effect_pass::Slot;
         let (library, Some(system)) = (&mut self.library, System::new(file, link, place)) else { return };
         let Some(Block::NiParticleSystem(block)) = file.get(link) else { return };
         let (Some(Block::NiPSysData(data)), Some(Block::BSEffectShaderProperty(shader))) =
@@ -210,39 +249,18 @@ impl<'a> Painter<'a> {
         let name = in_folder(&shader.shader.object.name, MATERIALS)[MATERIALS.len()..].to_owned();
         let swapped = look.material(&name).and_then(|new| library.effect(&new));
         let effect = swapped.or_else(|| (!name.is_empty()).then(|| library.effect(&name)).flatten());
-        let (look, files, tiling) = match &effect {
-            Some(effect) => {
-                let parts = &effect.parts;
-                let look = effect_pass::Look::new(Features::from_bits_retain(shader.shader.flags), effect);
-                let files = [
-                    &parts.base_texture.0,
-                    &parts.normal_texture.0,
-                    &parts.palette_texture.0,
-                    &parts.environment_texture.0,
-                    &parts.environment_mask_texture.0,
-                ];
-                (look, files, effect.common.tiling)
-            }
-            None => {
-                let alpha = match file.get(block.geometry.alpha) {
-                    Some(Block::NiAlphaProperty(alpha)) => Some(&**alpha),
-                    _ => None,
-                };
-                let files = [
-                    &shader.texture.0,
-                    &shader.normal_texture.0,
-                    &shader.palette_texture.0,
-                    &shader.environment_texture.0,
-                    &shader.environment_mask_texture.0,
-                ];
-                (effect_pass::Look::of_mesh(shader, alpha), files, clouds::tiling(shader.texture_clamp))
-            }
+        let alpha = match file.get(block.geometry.alpha) {
+            Some(Block::NiAlphaProperty(alpha)) => Some(&**alpha),
+            _ => None,
         };
+        let (look, files, tiling) = look_of_particles(shader, alpha, effect.as_deref());
         if look.features.intersects(BENDS) {
             return library.note(BENDS_BACKGROUND.to_owned());
         }
-        let slots = [Slot::Base, Slot::Normal, Slot::Palette, Slot::Environment, Slot::EnvironmentMask];
-        let textures = array::from_fn(|index| (slots[index], library.effect_texture(slots[index], files[index])));
+        let textures = array::from_fn(|index| {
+            let (slot, file) = (PARTICLE_SLOTS[index], files[index]);
+            (slot, library.effect_texture(slot, file))
+        });
         self.clouds.add(Cloud {
             system,
             origin: place.translation,

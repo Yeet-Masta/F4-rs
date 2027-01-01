@@ -683,6 +683,19 @@ proptest! {
     }
 }
 
+/// Lets the effects of a mesh not say how much lights change their color.
+fn leave_out_influence(mesh: &Nif, contents: &mut [u8]) {
+    for block in &mesh.blocks {
+        let Block::BSEffectShaderProperty(shader) = block else { continue };
+        // The number follows the name of the texture and what is past its edges.
+        let name = shader.texture.0.as_bytes();
+        let before = [name, &[shader.texture_clamp, shader.lighting_influence]].concat();
+        if let Some(start) = contents.windows(before.len()).position(|bytes| bytes == before) {
+            contents[start + name.len() + 1] = 0;
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn particles_of_meshes_have_the_same_look() {
@@ -695,7 +708,13 @@ fn particles_of_meshes_have_the_same_look() {
         if !contents.windows(CLASS.len()).any(|bytes| bytes == CLASS) {
             return Ok(());
         }
-        let mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+        let mut mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+        // No real mesh leaves this out, so half of them get it here.
+        let mut contents = contents;
+        if contents.len() % 2 == 0 {
+            leave_out_influence(&mesh, &mut contents);
+            mesh = Nif::read(&contents).map_err(|error| error.to_string())?;
+        }
         let is_loadable = |block: &Block| is_needed(block.kind()) || block.modifier().is_none();
         let is_node = mesh.get(mesh.roots[0]).is_some_and(|root| root.kind() == "NiNode");
         if !is_node || !mesh.blocks.iter().all(is_loadable) {
