@@ -59,19 +59,11 @@ pub struct Follower {
     pub position: Vec3,
     /// How high their eyes are above the ground.
     pub eyes: f32,
-    /// What became of their way to the last waypoint.
-    pub way: Way,
-}
-
-/// What became of the way to a waypoint.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Way {
-    /// They look for none, or are on it.
-    Open,
-    /// There is none.
-    Failed,
-    /// They do not go to a waypoint, but somewhere else.
-    Other,
+    /// Whether they are on their way to a waypoint, or have arrived there.
+    pub is_on_way: bool,
+    /// Whether there was no way to where they wanted to go last. If that was no waypoint, the last one is avoided
+    /// nevertheless, as in the original.
+    pub has_failed: bool,
 }
 
 /// What can be seen and walked between two places.
@@ -162,7 +154,7 @@ impl Known {
             return Choice::Nowhere;
         }
         self.avoided.retain(|(_, since)| now - since < AVOIDS);
-        if let Some(current) = self.current.filter(|_| follower.way == Way::Failed)
+        if let Some(current) = self.current.filter(|_| follower.has_failed)
             && !self.is_avoided(&current)
         {
             self.avoided.push((current, now));
@@ -170,7 +162,7 @@ impl Known {
 
         let waited = now - self.looked_at;
         let is_restless = leader.velocity.length_squared() > MOVES && waited > scoring.patience;
-        if self.current.is_some() && follower.way != Way::Other && !is_restless && waited < LONGEST {
+        if self.current.is_some() && follower.is_on_way && !is_restless && waited < LONGEST {
             return Choice::Same;
         }
         self.looked_at = now;
@@ -181,7 +173,7 @@ impl Known {
                 self.stop();
                 Choice::Nowhere
             }
-            (Some(best), Some(before)) if is_same(&best, &before) && follower.way != Way::Other => {
+            (Some(best), Some(before)) if is_same(&best, &before) && follower.is_on_way => {
                 // It stays exactly where it was.
                 self.current = Some(before);
                 Choice::Same

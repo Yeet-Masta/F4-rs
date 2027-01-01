@@ -1,8 +1,10 @@
-//! `f4_ai`'s way through the steps of a package against the game's.
+//! `f4_ai`'s way through the steps of a package, and some procedures, against the game's.
 //!
 //! The game loads packages, and goes through their steps with its own functions. Only what a step asks the world, and
 //! what procedures do, is answered by functions here. The answers follow from a seed and from what happened before in
 //! the frame, so both sides get the same ones as long as they ask the same.
+
+mod range;
 
 use std::{
     cell::RefCell,
@@ -346,12 +348,6 @@ unsafe extern "win64" fn draw_weapon(_: usize, draws: bool) {
     with_world(|world| world.events.push(Event::Request(Request::PutWeaponAway)));
 }
 
-/// Stands for `GetSmartPointer`, which finds what a handle means.
-unsafe extern "win64" fn find_nobody(_: *const u32, found: *mut usize) {
-    // SAFETY: the game passes room for a pointer.
-    unsafe { *found = 0 };
-}
-
 /// Stands for `Actor::GetActorHandle`.
 unsafe extern "win64" fn handle_of(_: usize, handle: *mut u32) -> *mut u32 {
     // SAFETY: the game passes room for a handle.
@@ -395,7 +391,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
         (0x1_40e2_b950, reconsider_combat as *const c_void),
         (0x1_40df_f2b0, is_fighting as *const c_void),
         (0x1_40e3_bc40, take_speed as *const c_void),
-        (0x1_4002_3740, find_nobody as *const c_void),
+        (0x1_4002_3740, range::find_actor as *const c_void),
         (0x1_40d8_9690, handle_of as *const c_void),
         (0x1_40d5_ea30, add_follower as *const c_void),
         (0x1_40da_6f10, follows_player as *const c_void),
@@ -409,6 +405,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
             // SAFETY: the functions here have the signatures of those that they replace.
             unsafe { game.replace(address, function) };
         }
+        range::prepare(&mut game);
         // SAFETY: the game has the handle of the player and that object there, and the signature is that of the original.
         unsafe {
             *game.global::<u32>(PLAYER_HANDLE) = PLAYER;

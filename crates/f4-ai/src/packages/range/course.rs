@@ -174,9 +174,10 @@ impl Course {
         }
     }
 
-    /// Notes that there is no ground at the place for a stroll. So they go ahead of the leader again.
-    pub fn give_up_spot(&mut self) {
-        self.pastime = Pastime::Ahead;
+    /// Makes somebody go ahead of the leader again. They do so after they went to a waypoint, and if there is no ground at
+    /// the place for a stroll.
+    pub fn go_ahead(&mut self) {
+        (self.pastime, self.needs_straight_way) = (Pastime::Ahead, false);
     }
 
     /// Goes on with what somebody does, and tells whether they stroll somewhere else now.

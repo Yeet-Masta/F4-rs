@@ -1,6 +1,6 @@
 //! Who walks where if several people range around the same leader.
 //!
-//! They walk in rows of one or two behind the leader, the highest group first. Who says nothing for two seconds is out.
+//! They walk in rows of one or two behind the leader, the lowest group first. Who says nothing for two seconds is out.
 
 use f4_formats::Result;
 use f4_forms::FormId;
@@ -192,8 +192,8 @@ impl Leader {
             }
             return;
         }
-        // Groups below zero and people who are in none count as the highest.
-        sort_down(&mut self.followers, &|key| find(infos, key).map_or(u32::MAX, |at| infos[at].1.group as u32));
+        // Who is in no group comes last.
+        sort_up(&mut self.followers, &|key| find(infos, key).map_or(u32::MAX, |at| infos[at].1.group as u32));
 
         let mut behind = 0.0;
         let mut rest = self.followers.iter().copied();
@@ -215,24 +215,24 @@ impl Leader {
     }
 }
 
-/// Sorts from the highest rank to the lowest.
+/// Sorts from the lowest rank to the highest.
 ///
 /// This is how the original sorts. It decides who is first of those with the same rank, and so who walks on which side.
-fn sort_down(followers: &mut [ActorKey], rank: &impl Fn(ActorKey) -> u32) {
+fn sort_up(followers: &mut [ActorKey], rank: &impl Fn(ActorKey) -> u32) {
     let Some(mut high) = followers.len().checked_sub(1).filter(|&last| last > 0) else { return };
     let pivot = rank(followers[0]);
     let mut low = 0;
     while low < high {
-        while low < high && rank(followers[high]) <= pivot {
+        while low < high && rank(followers[high]) > pivot {
             high -= 1;
         }
-        while low < high && rank(followers[low]) >= pivot {
+        while low < high && rank(followers[low]) <= pivot {
             low += 1;
         }
         followers.swap(low, high);
     }
     followers.swap(0, high);
     let (before, after) = followers.split_at_mut(high);
-    sort_down(before, rank);
-    sort_down(&mut after[1..], rank);
+    sort_up(before, rank);
+    sort_up(&mut after[1..], rank);
 }
