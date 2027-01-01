@@ -147,11 +147,11 @@ fn for_ffmpeg(sound: &Sound, unpacked: &[u32]) -> (Vec<u8>, usize) {
 }
 
 /// Finds the largest difference between our samples and those of `ffmpeg`, which has all channels in turn.
-fn largest_difference(samples: &Samples, expected: &[f32]) -> (f32, usize) {
-    let channels = samples.channels().len();
-    let differences = samples.channels().iter().enumerate().flat_map(|(number, channel)| {
-        let expected = expected.iter().skip(number).step_by(channels);
-        channel.iter().zip(expected).enumerate().map(|(index, (one, other))| ((one - other).abs(), index))
+fn largest_difference(ours: &Samples, theirs: &[f32]) -> (f32, usize) {
+    let channels = ours.channels().len();
+    let differences = ours.channels().iter().enumerate().flat_map(|(number, channel)| {
+        let theirs = theirs.iter().skip(number).step_by(channels);
+        channel.iter().zip(theirs).enumerate().map(|(index, (ours, theirs))| ((ours - theirs).abs(), index))
     });
     differences.max_by(|(one, _), (other, _)| one.total_cmp(other)).unwrap_or_default()
 }
@@ -165,23 +165,26 @@ fn samples_are_equal_to_those_of_ffmpeg() {
     let cut = AtomicUsize::new(0);
     let counts = sample(500, |file| {
         let sound = Sound::read(file).map_err(|error| error.to_string())?;
-        let samples = Samples::decode(&sound).map_err(|error| format!("{error:?}"))?;
-        let (expected, length) = match &sound.coding {
-            Coding::Plain(_) => (with_ffmpeg(file), samples.len()),
+        let ours = Samples::decode(&sound).map_err(|error| format!("{error:?}"))?;
+        if ours.len() != stated_length(&sound) {
+            return Err(format!("{} samples, not {}", ours.len(), stated_length(&sound)));
+        }
+        let (theirs, length) = match &sound.coding {
+            Coding::Plain(_) => (with_ffmpeg(file), ours.len()),
             Coding::Packed(unpacked) => {
                 let (file, length) = for_ffmpeg(&sound, unpacked);
                 (with_ffmpeg(&file), length)
             }
         };
-        let expected = expected
-            .get(..length * samples.channels().len())
-            .ok_or_else(|| format!("{length} samples, but ffmpeg has {} in all channels", expected.len()))?;
-        if length < samples.len() {
+        let theirs = theirs
+            .get(..length * ours.channels().len())
+            .ok_or_else(|| format!("{length} samples, but ffmpeg has {} in all channels", theirs.len()))?;
+        if length < ours.len() {
             cut.fetch_add(1, Ordering::Relaxed);
         }
-        match largest_difference(&samples, expected) {
+        match largest_difference(&ours, theirs) {
             (difference, index) if difference > TOLERANCE => {
-                Err(format!("{difference:e} at sample {index} of {}", samples.len()))
+                Err(format!("{difference:e} at sample {index} of {}", ours.len()))
             }
             _ => Ok(()),
         }

@@ -10,7 +10,7 @@ use oxideav_wma::{
     packet::PacketAssembler,
     stream_config::StreamConfig,
     vendor_decode::BlockSynth,
-    vendor_frame::FrameParser,
+    vendor_frame::{FrameParser, ParsedBlock},
 };
 
 use crate::{Error, Result};
@@ -60,10 +60,7 @@ pub(crate) fn decode(sound: &Sound) -> Result<Vec<Vec<f32>>> {
         for _ in 0..packet.header.frame_count {
             let mut frame = parser.parse_frame(&mut reader).map_err(|error| broken(index, error.into()))?;
             for block in &mut frame.blocks {
-                block.total_gain += u32::from(GAIN_SHIFT);
-                for gain in block.channels.iter_mut().flat_map(|channel| &mut channel.noise_gains) {
-                    *gain += i32::from(GAIN_SHIFT);
-                }
+                raise_gains(block);
                 append(synth.block(block));
                 overlap = block.next_size.map_or(block.block_size, |next| next.min(block.block_size));
             }
@@ -71,17 +68,31 @@ pub(crate) fn decode(sound: &Sound) -> Result<Vec<Vec<f32>>> {
     }
     append(synth.flush());
 
-    // Half a frame of silence comes from the decoder, and one and a half are left from packing.
-    let start = 2 * usize::from(config.frame_length);
     for channel in &mut channels {
-        // The second half of the last overlap would need the block that does not come.
-        channel.truncate(channel.len().saturating_sub(usize::from(overlap / 2)));
-        channel.drain(..start.min(channel.len()));
+        trim(channel, config.frame_length, overlap);
         if !channel.iter().all(|sample| sample.is_finite()) {
             return Err(Error::NotFinite);
         }
     }
     Ok(channels)
+}
+
+/// Leaves out what is not part of the sound at the start and the end of a channel.
+fn trim(channel: &mut Vec<f32>, frame: u16, overlap: u16) {
+    // Half a frame of silence comes from the decoder, and one and a half are left from packing.
+    let start = 2 * usize::from(frame);
+    // The second half of the last overlap would need the block that does not come.
+    let end = channel.len().saturating_sub(usize::from(overlap / 2));
+    channel.truncate(end);
+    channel.drain(..start.min(end));
+}
+
+/// Makes a block louder by [`GAIN_SHIFT`].
+fn raise_gains(block: &mut ParsedBlock) {
+    block.total_gain += u32::from(GAIN_SHIFT);
+    for gain in block.channels.iter_mut().flat_map(|channel| &mut channel.noise_gains) {
+        *gain += i32::from(GAIN_SHIFT);
+    }
 }
 
 /// Works out from the header how the bits are arranged.
