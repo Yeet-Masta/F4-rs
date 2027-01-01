@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod crime;
 pub mod engine;
 pub mod factions;
 

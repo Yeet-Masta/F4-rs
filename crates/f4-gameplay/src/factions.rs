@@ -230,6 +230,11 @@ impl Member<'_> {
         self.change(faction).or_else(|| rank_in(self.ranks, faction))
     }
 
+    /// Whether their base says that they are in a faction.
+    pub fn is_in_by_base(&self, faction: Link<Faction>) -> bool {
+        rank_in(self.ranks, faction).is_some_and(|rank| rank > LEFT)
+    }
+
     /// The player's rank in a faction. What their base says does not count for factions with a certain flag, whose
     /// purpose is not known.
     pub fn rank_of_player(&self, faction: Link<Faction>, forms: &Forms) -> Option<i8> {
