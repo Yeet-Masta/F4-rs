@@ -2,6 +2,10 @@
 
 > Use `with_capacity()` when size is known
 
+## In This Repository
+
+A count from a file is not a known size. A broken one reserves gigabytes, so limit it by what the data can fill: `Vec::with_capacity(count.min(reader.left()))`. `Reader::list` in `crates/f4-formats/src/reader.rs` does this already.
+
 ## Why It Matters
 
 When you know (or can estimate) the final size of a collection, pre-allocating avoids multiple reallocations as it grows. Each reallocation copies all existing elements, so avoiding them can dramatically improve performance.

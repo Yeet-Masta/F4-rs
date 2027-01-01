@@ -2,6 +2,10 @@
 
 > Use a faster hasher (`ahash` / `FxHashMap`) when DoS resistance is not needed
 
+## In This Repository
+
+All maps use the standard hasher so far. Change one only if a profile names it. A faster hasher must not make an order visible that differs from run to run, or one that code begins to rely on.
+
 ## Why It Matters
 
 Rust's default `HashMap` uses SipHash-1-3, which is DoS-resistant (hash flooding attacks on external input are not viable) but roughly 2–4× slower than non-cryptographic hashers on typical integer and short-string keys. For internal maps keyed by compiler-generated IDs, integer handles, or other trusted data, switching to a faster hasher can meaningfully reduce CPU time in hot map-heavy code. The wrong choice here is a security bug, not just a performance one — never use a non-DoS-resistant hasher for maps keyed by untrusted external input (user-supplied strings, network data, file paths from untrusted sources).

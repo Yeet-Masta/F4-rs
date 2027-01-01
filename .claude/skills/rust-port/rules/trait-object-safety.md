@@ -108,4 +108,3 @@ See the Rust Reference section "Dyn compatibility" at doc.rust-lang.org/referenc
 ## See Also
 
 - [trait-dyn-vs-generic](trait-dyn-vs-generic.md) - choose between static and dynamic dispatch deliberately
-- [api-sealed-trait](api-sealed-trait.md) - prevent external implementations of a trait

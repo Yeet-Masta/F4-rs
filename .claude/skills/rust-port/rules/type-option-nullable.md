@@ -2,6 +2,10 @@
 
 > Use `Option<T>` for values that might not exist
 
+## In This Repository
+
+Number 0 in a file mostly means that there is no form. `FormId::link` and `Field::link` turn it into `None` in one place; do not compare with 0 elsewhere. A marker value becomes `None` where it is read, if nothing can tell the difference: `crates/f4-forms/src/model.rs` does so for a color of `f32::MAX`.
+
 ## Why It Matters
 
 `Option<T>` explicitly represents "value or nothing" in the type system. Unlike null pointers or sentinel values, you can't accidentally use a missing value—the compiler forces you to handle the `None` case. This eliminates null pointer exceptions at compile time.

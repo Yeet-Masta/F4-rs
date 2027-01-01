@@ -15,6 +15,7 @@ pub mod material;
 pub mod nif;
 pub mod plugin;
 pub mod reader;
+pub mod save;
 pub mod script;
 pub mod shader;
 pub mod sound;

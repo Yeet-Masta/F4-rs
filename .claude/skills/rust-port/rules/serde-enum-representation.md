@@ -81,5 +81,4 @@ enum Value {
 ## See Also
 
 - [type-enum-states](type-enum-states.md) - use enums for mutually exclusive states
-- [api-non-exhaustive](api-non-exhaustive.md) - use `#[non_exhaustive]` for future-proof enums
 - [serde-flatten](serde-flatten.md) - inline nested struct fields into parent

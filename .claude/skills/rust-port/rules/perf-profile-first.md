@@ -2,6 +2,10 @@
 
 > Profile under a realistic workload, then optimize only the measured hot spot
 
+## In This Repository
+
+Write the numbers before and after into the commit, and keep the simple version in the tests as the reference for the fast one. Game files and the test process need memory: keep heavy runs below 10 GB, and do not run several at once.
+
 ## Why It Matters
 
 Intuition about performance is often wrong. The code you think is slow frequently isn't, while actual bottlenecks hide in unexpected places. Profiling shows you exactly where time is spent, preventing wasted effort on optimizations that don't matter.
@@ -128,7 +132,5 @@ The Rust Performance Book: "The biggest performance improvements often come from
 
 ## See Also
 
-- [opt-lto-release](opt-lto-release.md) - Enable LTO for release builds
 - [test-criterion-bench](test-criterion-bench.md) - Use criterion for benchmarking
 - [opt-inline-small](opt-inline-small.md) - Inline guidelines
-- [mem-global-allocator](mem-global-allocator.md) - Benchmark an alternative global allocator
