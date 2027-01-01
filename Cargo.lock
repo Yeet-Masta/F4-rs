@@ -632,6 +632,7 @@ dependencies = [
  "encoding_rs",
  "f4-core",
  "f4-formats",
+ "thiserror 2.0.27",
 ]
 
 [[package]]

@@ -11,6 +11,9 @@
 //! section: `iSize W:Display` is the line `iSize W=` below `[Display]`. Without a colon, the section is `MAIN`.
 //! The first letter of the name tells the type: `b`, `i`, `u`, `f`, `s` for text, `c` for a whole number of 8 bits,
 //! and `r` and `a` for colors.
+//!
+//! The original has 14 pairs of settings with the same name. It reads only the one that it made first, so the other is
+//! a constant and not for a group. `fMaxDistanceMoved:Pathfinding` is such a pair: 5, which files can change, and 50.
 
 use std::{
     borrow::Cow,
@@ -39,6 +42,18 @@ const DEFAULT: &str = "Fallout4_Default.ini";
 /// The longest text that the game takes from a file. The rest is cut off.
 const LONGEST_TEXT: usize = 1023;
 
+/// Why a file with settings could not be used.
+#[derive(Debug, thiserror::Error)]
+#[error("{}: {source}", path.display())]
+pub struct FileError {
+    /// The file, or the folder for it.
+    pub path: PathBuf,
+    /// What the system said.
+    pub source: io::Error,
+}
+
+type Result<T, E = FileError> = std::result::Result<T, E>;
+
 /// A color of a setting: red, green, blue and how opaque it is.
 pub type Color = [u8; 4];
 
@@ -60,7 +75,7 @@ impl SettingsFiles {
     /// # Errors
     ///
     /// If a file is there and cannot be read.
-    pub fn read(folder: impl Into<PathBuf>) -> io::Result<Self> {
+    pub fn read(folder: impl Into<PathBuf>) -> Result<Self> {
         let folder = folder.into();
         Ok(Self {
             main: read_file(&folder, MAIN)?,
@@ -78,7 +93,7 @@ impl SettingsFiles {
     /// # Errors
     ///
     /// If a file is there and cannot be read.
-    pub fn add_plugins(&mut self, data: &Path, chosen: &str) -> io::Result<()> {
+    pub fn add_plugins(&mut self, data: &Path, chosen: &str) -> Result<()> {
         let mut added: Vec<&str> = Vec::new();
         for plugin in chosen.lines().filter_map(|line| line.strip_prefix('*')) {
             if added.iter().any(|name| name.eq_ignore_ascii_case(plugin)) {
@@ -171,7 +186,7 @@ impl SettingsFiles {
     /// # Errors
     ///
     /// If the file cannot be read or written, for example because the player has protected it.
-    pub fn save(&mut self, mut group: impl Settings) -> io::Result<()> {
+    pub fn save(&mut self, mut group: impl Settings) -> Result<()> {
         let before = read_file(&self.folder, PREFERENCES)?;
         let mut file = before.clone();
         group.visit(&mut |source, name, value| {
@@ -255,42 +270,44 @@ fn without_extension(plugin: &str) -> Option<&str> {
 /// # Errors
 ///
 /// If something cannot be made or read.
-pub fn prepare(game: &Path, folder: &Path) -> io::Result<()> {
-    fs::create_dir_all(folder).map_err(|error| about(folder, &error))?;
+pub fn prepare(game: &Path, folder: &Path) -> Result<()> {
+    fs::create_dir_all(folder).map_err(about(folder))?;
     if find_file(folder, MAIN).is_none()
         && let Some(default) = find_file(game, DEFAULT)
     {
-        fs::copy(&default, folder.join(MAIN)).map_err(|error| about(&default, &error))?;
+        fs::copy(&default, folder.join(MAIN)).map_err(about(&default))?;
     }
     Ok(())
 }
 
 /// A file without settings if there is none with this name.
-fn read_file(folder: &Path, name: &str) -> io::Result<IniFile> {
+fn read_file(folder: &Path, name: &str) -> Result<IniFile> {
     let Some(path) = find_file(folder, name) else { return Ok(IniFile::default()) };
-    fs::read(&path).map(|data| IniFile::new(&data)).map_err(|error| about(&path, &error))
+    fs::read(&path).map(|data| IniFile::new(&data)).map_err(about(&path))
 }
 
 /// Writes a file so that either the old or the new one is there, whatever happens in between.
-fn write_file(folder: &Path, name: &str, file: &IniFile) -> io::Result<()> {
-    let write = |path: &Path| {
-        // Links stay links: programs that manage mods use them.
-        let path = if path.exists() { path.canonicalize()? } else { path.to_path_buf() };
-        if path.metadata().is_ok_and(|about| about.permissions().readonly()) {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is protected"));
-        }
-        let new = path.with_extension("ini.new");
-        fs::write(&new, file.to_bytes())?;
-        fs::rename(&new, &path)
-    };
-    fs::create_dir_all(folder).map_err(|error| about(folder, &error))?;
+fn write_file(folder: &Path, name: &str, file: &IniFile) -> Result<()> {
+    fs::create_dir_all(folder).map_err(about(folder))?;
     let path = find_file(folder, name).unwrap_or_else(|| folder.join(name));
-    write(&path).map_err(|error| about(&path, &error))
+    replace_file(&path, &file.to_bytes()).map_err(about(&path))
 }
 
-/// An error that says which file it is about.
-fn about(path: &Path, error: &io::Error) -> io::Error {
-    io::Error::new(error.kind(), format!("{}: {error}", path.display()))
+fn replace_file(path: &Path, data: &[u8]) -> io::Result<()> {
+    // Links stay links: programs that manage mods use them.
+    let path = if path.exists() { path.canonicalize()? } else { path.to_path_buf() };
+    // A file can be replaced even if nobody may write into it. Players protect theirs so that the game keeps off.
+    if path.metadata().is_ok_and(|file| file.permissions().readonly()) {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is protected"));
+    }
+    let new = path.with_extension("ini.new");
+    fs::write(&new, data)?;
+    fs::rename(&new, &path)
+}
+
+/// Adds to an error which file it is about.
+fn about(path: &Path) -> impl FnOnce(io::Error) -> FileError {
+    |source| FileError { path: path.to_path_buf(), source }
 }
 
 #[cfg(test)]
@@ -413,6 +430,18 @@ mod tests {
         assert_eq!(fs::read_dir(&folder.0).unwrap().count(), 1);
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn links_stay_links() {
+        let (folder, mut settings) = read(&[("real/prefs", "[Test]\n"), ("player/x", "")]);
+        settings.folder = folder.0.join("player");
+        let link = settings.folder.join("Fallout4Prefs.ini");
+        std::os::unix::fs::symlink("../real/prefs", &link).unwrap();
+        settings.save(Group::default()).unwrap();
+        assert!(link.is_symlink());
+        assert!(fs::read_to_string(folder.0.join("real/prefs")).unwrap().contains("iQuality=7"));
+    }
+
     #[test]
     fn protected_files_stay() {
         let (folder, mut settings) = read(&[("Fallout4Prefs.ini", "[Test]\n")]);
@@ -421,7 +450,7 @@ mod tests {
         permissions.set_readonly(true);
         fs::set_permissions(&path, permissions).unwrap();
         let error = settings.save(Group::default()).unwrap_err();
-        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(error.source.kind(), io::ErrorKind::PermissionDenied);
         assert!(error.to_string().contains("Fallout4Prefs.ini"));
         assert_eq!(fs::read_to_string(&path).unwrap(), "[Test]\n");
     }

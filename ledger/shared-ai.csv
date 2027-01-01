@@ -909,7 +909,7 @@ address,status,rust_path,note
 0x14001fd60,dropped,,nothing in the executable refers to it
 0x14001fd70,todo,,
 0x14001fe60,todo,,
-0x1400200d0,todo,,
+0x1400200d0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x1400201a0,dropped,,nothing in the executable refers to it
 0x1400201e0,dropped,,nothing in the executable refers to it
 0x140020220,dropped,,nothing in the executable refers to it
@@ -947,17 +947,17 @@ address,status,rust_path,note
 0x140021470,dropped,,nothing in the executable refers to it
 0x1400214c0,dropped,,nothing in the executable refers to it
 0x140021510,dropped,,nothing in the executable refers to it
-0x140021580,todo,,
-0x1400215d0,todo,,
+0x140021580,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
+0x1400215d0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140021630,todo,,
 0x1400216b0,todo,,
-0x140021730,todo,,
+0x140021730,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x1400217b0,todo,,
 0x140021810,todo,,
 0x140021870,dropped,,nothing in the executable refers to it
 0x1400218d0,todo,,
 0x140021950,todo,,
-0x1400219a0,todo,,
+0x1400219a0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140021a00,todo,,
 0x140021a50,dropped,,nothing in the executable refers to it
 0x140021ae0,todo,,
@@ -968,7 +968,7 @@ address,status,rust_path,note
 0x140021c40,dropped,,nothing in the executable refers to it
 0x140021ca0,todo,,
 0x140021d30,dropped,,nothing in the executable refers to it
-0x140021d90,todo,,
+0x140021d90,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140021ea0,todo,,
 0x140022110,dropped,,nothing in the executable refers to it
 0x1400221b0,dropped,,nothing in the executable refers to it
@@ -984,7 +984,7 @@ address,status,rust_path,note
 0x140022640,todo,,
 0x1400227d0,todo,,
 0x140022830,dropped,,nothing in the executable refers to it
-0x140022890,todo,,
+0x140022890,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x1400228a0,dropped,,nothing in the executable refers to it
 0x1400228b0,dropped,,nothing in the executable refers to it
 0x1400228e0,dropped,,nothing in the executable refers to it
@@ -1060,7 +1060,7 @@ address,status,rust_path,note
 0x140023f90,todo,,
 0x140023fe0,dropped,,nothing in the executable refers to it
 0x1400240b0,todo,,
-0x140024120,todo,,
+0x140024120,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x1400241b0,dropped,,nothing in the executable refers to it
 0x140024230,todo,,
 0x1400242c0,dropped,,nothing in the executable refers to it
@@ -1074,7 +1074,7 @@ address,status,rust_path,note
 0x140024650,todo,,
 0x1400246f0,todo,,
 0x1400247e0,todo,,
-0x140024890,todo,,
+0x140024890,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x1400248a0,dropped,,nothing in the executable refers to it
 0x1400248b0,dropped,,nothing in the executable refers to it
 0x1400248c0,dropped,,nothing in the executable refers to it
@@ -1115,10 +1115,10 @@ address,status,rust_path,note
 0x140024db0,dropped,,nothing in the executable refers to it
 0x140024dc0,dropped,,nothing in the executable refers to it
 0x140024de0,todo,,
-0x140024ee0,todo,,
-0x140024ef0,todo,,
+0x140024ee0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
+0x140024ef0,ported,f4_platform::settings::SettingsFiles::apply,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140024fa0,todo,,
-0x140025020,todo,,
+0x140025020,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140025030,todo,,
 0x140025040,todo,,
 0x1400251f0,todo,,
@@ -1127,7 +1127,7 @@ address,status,rust_path,note
 0x140025610,todo,,
 0x140025670,dropped,,nothing in the executable refers to it
 0x1400256d0,dropped,,nothing in the executable refers to it
-0x1400256f0,todo,,
+0x1400256f0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140025720,todo,,
 0x140025760,todo,,
 0x140025830,dropped,,nothing in the executable refers to it
@@ -1162,8 +1162,8 @@ address,status,rust_path,note
 0x140026ac0,todo,,
 0x140026c80,dropped,,nothing in the executable refers to it
 0x140026ca0,todo,,
-0x140026d20,todo,,
-0x140026d30,todo,,
+0x140026d20,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
+0x140026d30,ported,f4_platform::settings::SettingsFiles::save,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140026da0,todo,,
 0x140026ed0,todo,,
 0x140026ee0,dropped,,nothing in the executable refers to it

@@ -16022,7 +16022,7 @@ address,status,rust_path,note
 0x140550340,dropped,,nothing in the executable refers to it
 0x140550350,todo,,
 0x1405503a0,todo,,
-0x140550400,todo,,
+0x140550400,ported,f4_platform::settings::SettingsFiles::read,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x1405504b0,todo,,
 0x140550620,todo,,
 0x1405506b0,todo,,
@@ -16070,7 +16070,7 @@ address,status,rust_path,note
 0x1405517b0,dropped,,nothing in the executable refers to it
 0x1405517e0,todo,,
 0x140551910,todo,,
-0x140551a40,todo,,
+0x140551a40,ported,f4_platform::settings::SettingsFiles::save,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140551aa4,todo,,
 0x140551ab8,todo,,
 0x140551ad0,todo,,
