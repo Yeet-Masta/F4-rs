@@ -11,7 +11,7 @@ use f4_core::maths::Transform;
 use f4_formats::{
     material::{Effect, Surface},
     nif::{
-        Block, Nif,
+        Block, Link, Nif,
         shape::{TriShape, VertexLayout, VertexPart},
     },
 };
@@ -25,6 +25,8 @@ use f4_render::{
 };
 use f4_scene::mesh;
 use wgpu::{Device, Queue, TextureView};
+
+use super::clouds;
 
 /// Files and what became of them.
 pub struct Library<'a> {
@@ -56,6 +58,8 @@ pub struct Model {
     pub parts: Rc<[Part]>,
     /// The water in it.
     pub waters: Rc<[WaterPart]>,
+    /// The particle systems in it.
+    pub systems: Rc<[Link]>,
 }
 
 /// Water in a mesh file, which a record says more about.
@@ -144,7 +148,8 @@ impl<'a> Library<'a> {
                     Err(error) => self.note(error.to_string()),
                 }
             }
-            Model { file: Rc::new(file), parts: parts.into(), waters: waters.into() }
+            let systems = clouds::systems(&file).into();
+            Model { file: Rc::new(file), parts: parts.into(), waters: waters.into(), systems }
         });
         self.models.insert(path, model.clone());
         model
@@ -250,7 +255,8 @@ impl<'a> Library<'a> {
     }
 }
 
-const MATERIALS: &str = r"Materials\";
+/// The folder of material files.
+pub const MATERIALS: &str = r"Materials\";
 
 fn part_look(file: &Nif, shape: &TriShape) -> Result<PartLook> {
     let geometry = &shape.geometry;
