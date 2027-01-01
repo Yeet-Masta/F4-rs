@@ -24,9 +24,11 @@
 pub mod buffer;
 pub mod change;
 pub mod part;
+pub mod plugins;
 
 pub use self::{
     buffer::{FormNumbers, Reader, Writer},
     change::{ActorChanges, Changed, ObjectChanges, ReferenceChanges},
     part::{Group, Part, Saved},
+    plugins::SavedPlugins,
 };

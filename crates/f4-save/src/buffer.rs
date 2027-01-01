@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use f4_formats::{
-    Result,
+    Error, Result,
     reader::{self, Number},
 };
 use f4_forms::FormId;
@@ -28,6 +28,9 @@ const OF_GAME: u32 = 0x80_0000;
 const NO_FORM: u32 = 0;
 /// What is left for a number, or for a place in the list.
 const REST: u32 = 0x3f_ffff;
+
+/// The highest number that has room in one of variable size.
+const HIGHEST_COUNT: u32 = 0x3fff_ffff;
 
 impl FormNumbers {
     /// The list that a file has. A 0 in it takes a place, such as that of a form whose plugin is gone.
@@ -93,6 +96,25 @@ impl<'a> Writer<'a> {
         self.bytes(code);
     }
 
+    /// Writes a number of variable size: one, two or four bytes, whose two lowest bits say how many.
+    ///
+    /// Two bits are missing for higher numbers than 2^30 - 1, which nothing in a save comes near. They are written as
+    /// that.
+    pub fn count(&mut self, count: u32) {
+        match count {
+            0..0x40 => self.bytes([(count << 2) as u8]),
+            0x40..0x4000 => self.bytes(((count << 2) as u16 | 1).to_le_bytes()),
+            _ => self.bytes((count.min(HIGHEST_COUNT) << 2 | 2).to_le_bytes()),
+        }
+    }
+
+    /// Writes text as it is, with its length in front. Only the first 65,535 bytes have room.
+    pub fn text(&mut self, text: &[u8]) {
+        let length = u16::try_from(text.len()).unwrap_or(u16::MAX);
+        self.bytes(length.to_le_bytes());
+        self.bytes(&text[..length.into()]);
+    }
+
     /// What was written.
     pub fn finish(self) -> Vec<u8> {
         self.data
@@ -148,6 +170,45 @@ impl<'a> Reader<'a> {
         let [high, middle, low] = self.read()?;
         let code = u32::from_be_bytes([0, high, middle, low]);
         self.forms.decode(code).ok_or_else(|| self.data.invalid(format!("no form has place {code}")))
+    }
+
+    /// Reads a number of variable size, as [`Writer::count`] writes it.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data left, or the size is one that the game never writes.
+    pub fn count(&mut self) -> Result<u32> {
+        let [first] = self.read()?;
+        let number = match first & 3 {
+            0 => u32::from(first),
+            1 => u32::from(u16::from_le_bytes([first, self.read()?])),
+            2 => {
+                let [second, third, fourth] = self.read()?;
+                u32::from_le_bytes([first, second, third, fourth])
+            }
+            _ => return Err(self.data.invalid("a number of a size that does not exist")),
+        };
+        Ok(number >> 2)
+    }
+
+    /// Reads text with its length in front. Nothing says which encoding it has.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data left.
+    pub fn text(&mut self) -> Result<&'a [u8]> {
+        let length: u16 = self.read()?;
+        self.bytes(length.into())
+    }
+
+    /// How many bytes are left.
+    pub fn left(&self) -> usize {
+        self.data.left()
+    }
+
+    /// An error at the current place.
+    pub(crate) fn invalid(&self, problem: impl Into<String>) -> Error {
+        self.data.invalid(problem)
     }
 
     /// Checks that everything was read.
@@ -215,6 +276,53 @@ mod tests {
     fn of_two_bits_the_one_for_the_first_plugin_counts() {
         let numbers = FormNumbers::default();
         assert_eq!(Reader::new(&[0xc0, 8, 1], &numbers, 68).form().unwrap(), FormId(0x801));
+    }
+
+    #[test]
+    fn a_number_takes_as_many_bytes_as_it_needs() {
+        let numbers = [
+            (0, &[0][..]),
+            (0x3f, &[0xfc]),
+            (0x40, &[0x01, 0x01]),
+            (0x3fff, &[0xfd, 0xff]),
+            (0x4000, &[0x02, 0x00, 0x01, 0x00]),
+            (0x3fff_ffff, &[0xfe, 0xff, 0xff, 0xff]),
+        ];
+        let mut forms = FormNumbers::default();
+        for (number, bytes) in numbers {
+            let mut writer = Writer::new(&mut forms);
+            writer.count(number);
+            assert_eq!(writer.finish(), bytes, "{number:#x}");
+
+            let mut reader = Reader::new(bytes, &forms, 68);
+            assert_eq!(reader.count().unwrap(), number);
+            reader.finish().unwrap();
+        }
+
+        let mut writer = Writer::new(&mut forms);
+        writer.count(0x4000_0000);
+        assert_eq!(writer.finish(), [0xfe, 0xff, 0xff, 0xff]);
+    }
+
+    #[test]
+    fn a_number_that_is_cut_off_is_an_error() {
+        let forms = FormNumbers::default();
+        for data in [&[][..], &[0x01], &[0x02, 0, 0], &[0x03, 0, 0, 0]] {
+            assert!(Reader::new(data, &forms, 68).count().is_err(), "{data:?}");
+        }
+    }
+
+    #[test]
+    fn text_has_its_length_in_front() {
+        let mut forms = FormNumbers::default();
+        let mut writer = Writer::new(&mut forms);
+        writer.text(b"Codsworth");
+        writer.text(&[b'a'; 0x1_0000]);
+        let data = writer.finish();
+        assert_eq!(data[..11], *b"\x09\0Codsworth");
+        assert_eq!(data[11..14], *b"\xff\xffa");
+        assert_eq!(data.len(), 13 + 0xffff);
+        assert_eq!(Reader::new(&data, &forms, 68).text().unwrap(), b"Codsworth");
     }
 
     #[test]
