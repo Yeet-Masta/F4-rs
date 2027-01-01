@@ -105,8 +105,10 @@ pub fn sides(line: Line, sides: &[Plane], radius: f32) -> Option<Point> {
 }
 
 /// Where a line comes near to what is between some points. One that starts there has met it at once.
+///
+/// As in the original, up to 1 mm more than the radius is near enough.
 pub fn points(line: Line, points: &[Vec3], radius: f32) -> Option<Point> {
-    const TOUCH: Touch = Touch { depth: 0.0, tolerance: 1e-4 * METER };
+    const TOUCH: Touch = Touch { depth: 0.0, tolerance: 1e-3 * METER };
 
     let ray = Hull { points: &[line.from], radius: 0.0 };
     let met = distance::meeting(Hull { points, radius }, ray, line.way, 1.0, TOUCH)?;
@@ -115,12 +117,9 @@ pub fn points(line: Line, points: &[Vec3], radius: f32) -> Option<Point> {
 
 /// Where a line goes through a triangle, from any side.
 ///
-/// It also meets what is just beyond the edges, so that none slips through between two triangles. How far that is grows
-/// with the distance from the start of the line to the first corner: 0.0002 units for each unit.
+/// It also meets what is up to 0.2 mm beyond the edges, so that none slips through between two triangles.
 pub fn triangle(line: Line, [a, b, c]: [Vec3; 3]) -> Option<Point> {
-    const BEYOND: f32 = 2e-4;
-    /// Added for lines that start at the corner.
-    const LEAST: f32 = f32::EPSILON * METER;
+    const BEYOND: f32 = 2e-4 * METER;
 
     let (ab, bc, ca) = (b - a, c - b, a - c);
     let normal = ab.cross(ca);
@@ -134,7 +133,8 @@ pub fn triangle(line: Line, [a, b, c]: [Vec3; 3]) -> Option<Point> {
     let double = line.from + line.from;
     let passes = |edge: Vec3, ends: Vec3| edge.cross(line.way).dot(double - ends);
     let passes = Vec3::new(passes(ab, a + b), passes(bc, b + c), passes(ca, c + a));
-    let beyond = 2.0 * (BEYOND * (line.from - a).length() + LEAST) * line.way.length();
+    // Rounding is worse for corners that are far away.
+    let beyond = 2.0 * (BEYOND + (line.from - a).length() * f32::EPSILON) * line.way.length();
     let beyond = Vec3::new(ab.length(), bc.length(), ca.length()) * beyond;
     let is_met = passes.cmple(beyond).all() || passes.cmpge(-beyond).all();
     let normal = if start < 0.0 { -normal } else { normal };
@@ -207,9 +207,8 @@ mod tests {
         for corners in [corners, turned] {
             assert_met(triangle(down(0.25, 0.25), corners), 0.5, Vec3::Z);
             assert_met(triangle(line([0.25, 0.25, -1.0], [0.25, 0.25, 1.0]), corners), 0.5, -Vec3::Z);
-            // Just beyond an edge, for a line that starts one unit away.
-            assert!(triangle(down(0.25, -1.9e-4), corners).is_some());
-            assert_eq!(triangle(down(0.25, -2.5e-4), corners), None);
+            assert!(triangle(down(0.25, -1.9e-4 * METER), corners).is_some());
+            assert_eq!(triangle(down(0.25, -2.1e-4 * METER), corners), None);
             assert_eq!(triangle(line([0.25, 0.25, 1.0], [0.25, 0.25, 0.5]), corners), None);
             assert_eq!(triangle(line([0.0, 0.0, 1.0], [1.0, 0.0, 1.0]), corners), None);
         }
