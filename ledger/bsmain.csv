@@ -39,14 +39,14 @@ address,status,rust_path,note
 0x141c843e0,todo,,
 0x141c84460,dropped,,nothing in the executable refers to it
 0x141c84520,dropped,,nothing in the executable refers to it
-0x141c84540,todo,,
-0x141c845a0,todo,,
-0x141c84930,todo,,
+0x141c84540,merged,,0x140032b70
+0x141c845a0,merged,,0x14066ccf0
+0x141c84930,merged,,0x14066d410
 0x141c84ce0,todo,,
 0x141c84d70,todo,,
 0x141c84dd0,dropped,,nothing in the executable refers to it
 0x141c84e30,dropped,,nothing in the executable refers to it
-0x141c84e90,todo,,
+0x141c84e90,generated,,
 0x141c84f80,todo,,
 0x141c850f0,todo,,
 0x141c85330,dropped,,nothing in the executable refers to it
@@ -56,14 +56,14 @@ address,status,rust_path,note
 0x141c85510,dropped,,nothing in the executable refers to it
 0x141c85560,todo,,
 0x141c85940,todo,,
-0x141c85a70,todo,,
-0x141c85b20,todo,,
+0x141c85a70,generated,,
+0x141c85b20,merged,,0x14002c680
 0x141c85b80,dropped,,nothing in the executable refers to it
 0x141c85be0,todo,,
 0x141c85ce0,todo,,
-0x141c85dc0,todo,,
+0x141c85dc0,merged,,0x14067c4a0
 0x141c85fc0,todo,,
-0x141c860c0,todo,,
+0x141c860c0,generated,,
 0x141c860e0,todo,,
 0x141c861b0,dropped,,nothing in the executable refers to it
 0x141c86220,dropped,,nothing in the executable refers to it
@@ -104,9 +104,9 @@ address,status,rust_path,note
 0x141c87370,dropped,,nothing in the executable refers to it
 0x141c873b0,dropped,,nothing in the executable refers to it
 0x141c87400,todo,,
-0x141c874b0,todo,,
+0x141c874b0,generated,,
 0x141c87560,todo,,
-0x141c87660,todo,,
+0x141c87660,merged,,0x140670000
 0x141c877e0,dropped,,nothing in the executable refers to it
 0x141c87810,todo,,
 0x141c878d0,dropped,,nothing in the executable refers to it
@@ -124,43 +124,43 @@ address,status,rust_path,note
 0x141c87f60,dropped,,nothing in the executable refers to it
 0x141c881b0,todo,,
 0x141c881d0,dropped,,nothing in the executable refers to it
-0x141c88268,todo,,
-0x141c88274,todo,,
-0x141c88280,todo,,
-0x141c88310,todo,,
-0x141c88370,todo,,
+0x141c88268,generated,,
+0x141c88274,generated,,
+0x141c88280,generated,,
+0x141c88310,generated,,
+0x141c88370,generated,,
 0x141c883d0,dropped,,nothing in the executable refers to it
-0x141c88430,todo,,
+0x141c88430,generated,,
 0x141c88490,dropped,,nothing in the executable refers to it
 0x141c88520,dropped,,nothing in the executable refers to it
-0x141c88580,todo,,
-0x141c88610,todo,,
-0x141c88700,todo,,
-0x141c887b0,todo,,
+0x141c88580,generated,,
+0x141c88610,generated,,
+0x141c88700,merged,,0x1406719d0
+0x141c887b0,merged,,0x140671b30
 0x141c88830,dropped,,nothing in the executable refers to it
 0x141c888c0,dropped,,nothing in the executable refers to it
 0x141c88940,todo,,
 0x141c88a50,dropped,,nothing in the executable refers to it
-0x141c88ab0,todo,,
+0x141c88ab0,merged,,0x140671f50
 0x141c88b60,dropped,,nothing in the executable refers to it
 0x141c88b90,dropped,,nothing in the executable refers to it
 0x141c88c00,dropped,,nothing in the executable refers to it
-0x141c88c40,todo,,
-0x141c88c80,todo,,
+0x141c88c40,generated,,
+0x141c88c80,generated,,
 0x141c88ce0,todo,,
 0x141c89100,dropped,,nothing in the executable refers to it
 0x141c89180,dropped,,nothing in the executable refers to it
-0x141c891e0,todo,,
+0x141c891e0,merged,,0x1406724f0
 0x141c891f0,dropped,,nothing in the executable refers to it
 0x141c89220,todo,,
-0x141c89300,todo,,
-0x141c89430,todo,,
+0x141c89300,generated,,
+0x141c89430,generated,,
 0x141c89580,dropped,,nothing in the executable refers to it
-0x141c895c0,todo,,
-0x141c89680,todo,,
-0x141c89710,todo,,
-0x141c897a0,todo,,
-0x141c89820,todo,,
+0x141c895c0,merged,,0x1406729d0
+0x141c89680,generated,,
+0x141c89710,generated,,
+0x141c897a0,generated,,
+0x141c89820,merged,,0x140672e10
 0x141c898a0,todo,,
 0x141c89930,dropped,,nothing in the executable refers to it
 0x141c89990,dropped,,nothing in the executable refers to it
@@ -172,20 +172,20 @@ address,status,rust_path,note
 0x141c8a040,todo,,
 0x141c8a0f0,dropped,,nothing in the executable refers to it
 0x141c8a150,todo,,
-0x141c8a200,todo,,
+0x141c8a200,merged,,0x14067df10
 0x141c8a210,todo,,
 0x141c8a220,todo,,
-0x141c8a230,todo,,
-0x141c8a250,todo,,
+0x141c8a230,merged,,0x14067df20
+0x141c8a250,merged,,0x14067df40
 0x141c8a2f0,todo,,
-0x141c8a300,todo,,
-0x141c8a310,todo,,
-0x141c8a320,todo,,
+0x141c8a300,merged,,0x1406737c0
+0x141c8a310,merged,,0x1406737e0
+0x141c8a320,merged,,0x14067dfe0
 0x141c8a340,todo,,
 0x141c8a350,todo,,
 0x141c8a3c0,todo,,
 0x141c8a400,ported,f4_formats::combined::SharedShapes::read,
-0x141c8a730,todo,,
+0x141c8a730,merged,,0x14067e000
 0x141c8a750,todo,,
 0x141c8a7b0,todo,,
 0x141c8a7c0,todo,,
@@ -193,11 +193,11 @@ address,status,rust_path,note
 0x141c8a8c0,todo,,
 0x141c8a940,todo,,
 0x141c8a970,dropped,,nothing in the executable refers to it
-0x141c8a990,todo,,
+0x141c8a990,merged,,0x14067e050
 0x141c8a9e0,dropped,,nothing in the executable refers to it
 0x141c8aa10,todo,,
 0x141c8aa50,dropped,,nothing in the executable refers to it
-0x141c8aa80,todo,,
+0x141c8aa80,merged,,0x140673d30
 0x141c8abd0,dropped,,nothing in the executable refers to it
 0x141c8ac00,todo,,
 0x141c8ac30,dropped,,nothing in the executable refers to it
@@ -206,14 +206,14 @@ address,status,rust_path,note
 0x141c8ae00,dropped,,nothing in the executable refers to it
 0x141c8ae30,dropped,,nothing in the executable refers to it
 0x141c8aeb0,dropped,,nothing in the executable refers to it
-0x141c8af60,todo,,
-0x141c8b030,todo,,
+0x141c8af60,generated,,
+0x141c8b030,generated,,
 0x141c8b080,dropped,,nothing in the executable refers to it
 0x141c8b0b0,todo,,
-0x141c8b150,todo,,
-0x141c8b160,todo,,
+0x141c8b150,merged,,0x1406744b0
+0x141c8b160,merged,,0x14160d3c0
 0x141c8b460,todo,,
-0x141c8b4f0,todo,,
+0x141c8b4f0,merged,,0x14067e280
 0x141c8b500,dropped,,nothing in the executable refers to it
 0x141c8b510,dropped,,nothing in the executable refers to it
 0x141c8b520,dropped,,nothing in the executable refers to it
@@ -224,40 +224,40 @@ address,status,rust_path,note
 0x141c8baa0,todo,,
 0x141c8bad0,todo,,
 0x141c8bd40,todo,,
-0x141c8be60,todo,,
-0x141c8c020,todo,,
+0x141c8be60,merged,,0x14002f160
+0x141c8c020,generated,,
 0x141c8c080,dropped,,nothing in the executable refers to it
 0x141c8c100,dropped,,nothing in the executable refers to it
-0x141c8c180,todo,,
+0x141c8c180,merged,,0x140675dd0
 0x141c8c400,todo,,
 0x141c8c510,todo,,
 0x141c8c5d0,dropped,,nothing in the executable refers to it
 0x141c8c640,todo,,
-0x141c8ca30,todo,,
+0x141c8ca30,generated,,
 0x141c8cac0,dropped,,nothing in the executable refers to it
 0x141c8cb50,todo,,
-0x141c8cc10,todo,,
+0x141c8cc10,merged,,0x140677610
 0x141c8cd40,todo,,
-0x141c8ce40,todo,,
+0x141c8ce40,merged,,0x140677870
 0x141c8cf00,dropped,,nothing in the executable refers to it
-0x141c8cf60,todo,,
-0x141c8d010,todo,,
-0x141c8d0e0,todo,,
+0x141c8cf60,generated,,
+0x141c8d010,generated,,
+0x141c8d0e0,generated,,
 0x141c8d180,dropped,,nothing in the executable refers to it
 0x141c8d220,todo,,
 0x141c8d2b0,todo,,
-0x141c8d3a0,todo,,
-0x141c8d5a0,todo,,
+0x141c8d3a0,merged,,0x14002fb40
+0x141c8d5a0,merged,,0x140677e70
 0x141c8d5b0,dropped,,nothing in the executable refers to it
-0x141c8d5d0,todo,,
+0x141c8d5d0,generated,,
 0x141c8d600,todo,,
 0x141c8d660,todo,,
 0x141c8d6b0,todo,,
-0x141c8d6f0,todo,,
+0x141c8d6f0,generated,,
 0x141c8d700,todo,,
 0x141c8dbf0,todo,,
 0x141c8dc20,todo,,
-0x141c8dc60,todo,,
+0x141c8dc60,generated,,
 0x141c8dc80,todo,,
 0x141c8dca0,todo,,
 0x141c8dd00,todo,,
@@ -268,7 +268,7 @@ address,status,rust_path,note
 0x141c8e250,todo,,
 0x141c8e310,todo,,
 0x141c8e3f0,todo,,
-0x141c8e4a0,todo,,
+0x141c8e4a0,generated,,
 0x141c8e510,todo,,
 0x141c8ea70,todo,,
 0x141c8eb20,todo,,
@@ -279,22 +279,22 @@ address,status,rust_path,note
 0x141c8ebd0,todo,,
 0x141c8ecd0,dropped,,nothing in the executable refers to it
 0x141c8ed40,dropped,,nothing in the executable refers to it
-0x141c8ed90,todo,,
+0x141c8ed90,merged,,0x14002bd40
 0x141c8ee00,dropped,,nothing in the executable refers to it
 0x141c8eeb0,dropped,,nothing in the executable refers to it
-0x141c8eed0,todo,,
+0x141c8eed0,merged,,0x140032b70
 0x141c8ef50,dropped,,nothing in the executable refers to it
 0x141c8ef90,dropped,,nothing in the executable refers to it
-0x141c8efd0,todo,,
+0x141c8efd0,merged,,0x14066d410
 0x141c8f390,todo,,
 0x141c8f420,todo,,
-0x141c8f4b0,todo,,
-0x141c8f560,todo,,
-0x141c8f610,todo,,
+0x141c8f4b0,merged,,0x14066de20
+0x141c8f560,merged,,0x14066de20
+0x141c8f610,merged,,0x14066df80
 0x141c8f700,todo,,
-0x141c8f7d0,todo,,
+0x141c8f7d0,merged,,0x141c85be0
 0x141c8f8d0,todo,,
-0x141c8fa40,todo,,
+0x141c8fa40,merged,,0x14067c4a0
 0x141c8fc70,dropped,,nothing in the executable refers to it
 0x141c8fcd0,todo,,
 0x141c8fd40,todo,,
@@ -308,24 +308,24 @@ address,status,rust_path,note
 0x141c90360,dropped,,nothing in the executable refers to it
 0x141c90380,dropped,,nothing in the executable refers to it
 0x141c90470,todo,,
-0x141c90520,todo,,
+0x141c90520,generated,,
 0x141c90580,todo,,
-0x141c908c0,todo,,
-0x141c90970,todo,,
+0x141c908c0,merged,,0x140671770
+0x141c90970,merged,,0x140671820
 0x141c909f0,dropped,,nothing in the executable refers to it
 0x141c90aa0,dropped,,nothing in the executable refers to it
 0x141c90b20,dropped,,nothing in the executable refers to it
 0x141c90ba0,dropped,,nothing in the executable refers to it
 0x141c90c10,dropped,,nothing in the executable refers to it
 0x141c90c50,dropped,,nothing in the executable refers to it
-0x141c90cb0,todo,,
+0x141c90cb0,merged,,0x1406724f0
 0x141c90cc0,todo,,
-0x141c90d00,todo,,
+0x141c90d00,merged,,0x1406729d0
 0x141c90dd0,dropped,,nothing in the executable refers to it
 0x141c90e60,dropped,,nothing in the executable refers to it
 0x141c90ed0,todo,,
-0x141c90f40,todo,,
-0x141c90f50,todo,,
+0x141c90f40,merged,,0x1406737c0
+0x141c90f50,merged,,0x1406737e0
 0x141c90f60,todo,,
 0x141c91020,todo,,
 0x141c91050,dropped,,nothing in the executable refers to it
@@ -334,18 +334,18 @@ address,status,rust_path,note
 0x141c910e0,dropped,,nothing in the executable refers to it
 0x141c91120,todo,,
 0x141c91380,dropped,,nothing in the executable refers to it
-0x141c913f0,todo,,
+0x141c913f0,merged,,0x1406762d0
 0x141c91440,dropped,,nothing in the executable refers to it
 0x141c91490,dropped,,nothing in the executable refers to it
 0x141c91520,dropped,,nothing in the executable refers to it
 0x141c91590,todo,,
 0x141c91980,todo,,
-0x141c91a40,todo,,
-0x141c91bc0,todo,,
+0x141c91a40,merged,,0x140677610
+0x141c91bc0,merged,,0x140677e70
 0x141c91bd0,todo,,
 0x141c91d60,todo,,
 0x141c91e10,todo,,
-0x141c91ef0,todo,,
+0x141c91ef0,generated,,
 0x141c91f50,todo,,
 0x141c920e0,todo,,
 0x141c92180,ported,f4_core::settings::Value,
@@ -421,7 +421,7 @@ address,status,rust_path,note
 0x141c95c20,todo,,
 0x141c95c70,todo,,
 0x141c95d10,todo,,
-0x141c95d50,todo,,
+0x141c95d50,generated,,
 0x141c95d60,todo,,
 0x141c95e90,todo,,
 0x141c96040,todo,,
@@ -444,7 +444,7 @@ address,status,rust_path,note
 0x141c97940,dropped,,nothing in the executable refers to it
 0x141c979c0,todo,,
 0x141c97a50,todo,,
-0x141c97ac0,todo,,
+0x141c97ac0,generated,,
 0x141c97b30,todo,,
 0x141c97ef0,todo,,
 0x141c98170,todo,,
@@ -458,16 +458,16 @@ address,status,rust_path,note
 0x141c985f0,dropped,,nothing in the executable refers to it
 0x141c98680,dropped,,nothing in the executable refers to it
 0x141c98740,dropped,,nothing in the executable refers to it
-0x141c98760,todo,,
+0x141c98760,merged,,0x140032b70
 0x141c987b0,dropped,,nothing in the executable refers to it
-0x141c987d0,todo,,
+0x141c987d0,merged,,0x14066d410
 0x141c98b80,todo,,
-0x141c98c00,todo,,
-0x141c98cb0,todo,,
+0x141c98c00,merged,,0x14066de20
+0x141c98cb0,merged,,0x141c8f700
 0x141c98d80,todo,,
 0x141c98e70,todo,,
-0x141c99050,todo,,
-0x141c99170,todo,,
+0x141c99050,merged,,0x14067c4a0
+0x141c99170,merged,,0x141c85ce0
 0x141c99280,dropped,,nothing in the executable refers to it
 0x141c992d0,dropped,,nothing in the executable refers to it
 0x141c99370,dropped,,nothing in the executable refers to it
@@ -476,7 +476,7 @@ address,status,rust_path,note
 0x141c99470,todo,,
 0x141c99550,dropped,,nothing in the executable refers to it
 0x141c995c0,dropped,,nothing in the executable refers to it
-0x141c995e0,todo,,
+0x141c995e0,merged,,0x1414a9620
 0x141c997c0,dropped,,nothing in the executable refers to it
 0x141c99800,dropped,,nothing in the executable refers to it
 0x141c99860,todo,,
@@ -492,40 +492,40 @@ address,status,rust_path,note
 0x141c99d10,dropped,,nothing in the executable refers to it
 0x141c99d80,dropped,,nothing in the executable refers to it
 0x141c99da0,dropped,,nothing in the executable refers to it
-0x141c99ec0,todo,,
-0x141c99f50,todo,,
-0x141c99fb0,todo,,
-0x141c9a000,todo,,
-0x141c9a050,todo,,
-0x141c9a100,todo,,
-0x141c9a440,todo,,
-0x141c9a4f0,todo,,
+0x141c99ec0,generated,,
+0x141c99f50,generated,,
+0x141c99fb0,generated,,
+0x141c9a000,generated,,
+0x141c9a050,generated,,
+0x141c9a100,merged,,0x141c90580
+0x141c9a440,merged,,0x140671770
+0x141c9a4f0,merged,,0x140671820
 0x141c9a570,dropped,,nothing in the executable refers to it
 0x141c9a620,dropped,,nothing in the executable refers to it
 0x141c9a6a0,dropped,,nothing in the executable refers to it
 0x141c9a720,todo,,
-0x141c9a820,todo,,
+0x141c9a820,merged,,0x140671f50
 0x141c9a8d0,dropped,,nothing in the executable refers to it
 0x141c9a920,dropped,,nothing in the executable refers to it
 0x141c9a990,dropped,,nothing in the executable refers to it
 0x141c9a9e0,dropped,,nothing in the executable refers to it
 0x141c9aa50,dropped,,nothing in the executable refers to it
-0x141c9aaa0,todo,,
+0x141c9aaa0,merged,,0x1406724f0
 0x141c9aab0,todo,,
-0x141c9aaf0,todo,,
+0x141c9aaf0,merged,,0x1406729d0
 0x141c9abc0,dropped,,nothing in the executable refers to it
 0x141c9ac50,dropped,,nothing in the executable refers to it
 0x141c9ac80,dropped,,nothing in the executable refers to it
-0x141c9acf0,todo,,
+0x141c9acf0,merged,,0x1414abf00
 0x141c9ae00,dropped,,nothing in the executable refers to it
 0x141c9ae30,dropped,,nothing in the executable refers to it
 0x141c9ae90,todo,,
-0x141c9aef0,todo,,
-0x141c9b010,todo,,
-0x141c9b020,todo,,
-0x141c9b030,todo,,
+0x141c9aef0,merged,,0x140673570
+0x141c9b010,merged,,0x1406737c0
+0x141c9b020,merged,,0x1406737e0
+0x141c9b030,merged,,0x14067dfe0
 0x141c9b050,todo,,
-0x141c9b100,todo,,
+0x141c9b100,merged,,0x1414ac4b0
 0x141c9b130,todo,,
 0x141c9b1e0,todo,,
 0x141c9b1f0,dropped,,nothing in the executable refers to it
@@ -533,7 +533,7 @@ address,status,rust_path,note
 0x141c9b230,dropped,,nothing in the executable refers to it
 0x141c9b270,dropped,,nothing in the executable refers to it
 0x141c9b2a0,dropped,,nothing in the executable refers to it
-0x141c9b2e0,todo,,
+0x141c9b2e0,merged,,0x14067e280
 0x141c9b2f0,dropped,,nothing in the executable refers to it
 0x141c9b360,dropped,,nothing in the executable refers to it
 0x141c9b3c0,todo,,
@@ -541,26 +541,26 @@ address,status,rust_path,note
 0x141c9b4f0,todo,,
 0x141c9b6d0,todo,,
 0x141c9b7c0,todo,,
-0x141c9b9e0,todo,,
+0x141c9b9e0,merged,,0x1414acea0
 0x141c9bc00,todo,,
 0x141c9bd30,dropped,,nothing in the executable refers to it
-0x141c9bda0,todo,,
+0x141c9bda0,merged,,0x1406762d0
 0x141c9bdf0,dropped,,nothing in the executable refers to it
 0x141c9be40,dropped,,nothing in the executable refers to it
 0x141c9be90,dropped,,nothing in the executable refers to it
-0x141c9bf20,todo,,
+0x141c9bf20,merged,,0x140676650
 0x141c9c020,dropped,,nothing in the executable refers to it
 0x141c9c050,dropped,,nothing in the executable refers to it
 0x141c9c0c0,todo,,
-0x141c9c1e0,todo,,
-0x141c9c270,todo,,
-0x141c9c660,todo,,
-0x141c9c720,todo,,
+0x141c9c1e0,merged,,0x140676a70
+0x141c9c270,merged,,0x1414adb70
+0x141c9c660,merged,,0x1414adff0
+0x141c9c720,merged,,0x140677610
 0x141c9c890,todo,,
 0x141c9c8a0,dropped,,nothing in the executable refers to it
 0x141c9c8b0,dropped,,nothing in the executable refers to it
 0x141c9c8c0,dropped,,nothing in the executable refers to it
-0x141c9c8e0,todo,,
+0x141c9c8e0,merged,,0x140677e70
 0x141c9c8f0,dropped,,nothing in the executable refers to it
 0x141c9c950,todo,,
 0x141c9cb60,todo,,
@@ -579,19 +579,19 @@ address,status,rust_path,note
 0x141c9d7c0,todo,,
 0x141c9d7d0,todo,,
 0x141c9d800,todo,,
-0x141c9d840,todo,,
+0x141c9d840,generated,,
 0x141c9d850,dropped,,nothing in the executable refers to it
 0x141c9d860,dropped,,nothing in the executable refers to it
 0x141c9d8e0,dropped,,nothing in the executable refers to it
 0x141c9d950,dropped,,nothing in the executable refers to it
-0x141c9d970,todo,,
+0x141c9d970,merged,,0x140032b70
 0x141c9d9c0,dropped,,nothing in the executable refers to it
-0x141c9d9e0,todo,,
-0x141c9da50,todo,,
-0x141c9dde0,todo,,
-0x141c9e190,todo,,
-0x141c9e280,todo,,
-0x141c9e3a0,todo,,
+0x141c9d9e0,merged,,0x140032b70
+0x141c9da50,merged,,0x14066ccf0
+0x141c9dde0,merged,,0x14066d410
+0x141c9e190,merged,,0x14066e1d0
+0x141c9e280,merged,,0x14067c4a0
+0x141c9e3a0,merged,,0x141c85ce0
 0x141c9e550,dropped,,nothing in the executable refers to it
 0x141c9e5a0,dropped,,nothing in the executable refers to it
 0x141c9e5d0,dropped,,nothing in the executable refers to it
@@ -610,7 +610,7 @@ address,status,rust_path,note
 0x141c9ecb0,dropped,,nothing in the executable refers to it
 0x141c9ed40,dropped,,nothing in the executable refers to it
 0x141c9ed90,dropped,,nothing in the executable refers to it
-0x141c9edb0,todo,,
+0x141c9edb0,merged,,0x140670000
 0x141c9ef00,dropped,,nothing in the executable refers to it
 0x141c9ef30,todo,,
 0x141c9eff0,dropped,,nothing in the executable refers to it
@@ -618,84 +618,84 @@ address,status,rust_path,note
 0x141c9f0a0,dropped,,nothing in the executable refers to it
 0x141c9f0e0,todo,,
 0x141c9f140,todo,,
-0x141c9f300,todo,,
-0x141c9f390,todo,,
+0x141c9f300,generated,,
+0x141c9f390,generated,,
 0x141c9f3f0,dropped,,nothing in the executable refers to it
 0x141c9f450,todo,,
-0x141c9f500,todo,,
-0x141c9f5c0,todo,,
-0x141c9f670,todo,,
+0x141c9f500,generated,,
+0x141c9f5c0,merged,,0x140671770
+0x141c9f670,merged,,0x140671820
 0x141c9f6f0,todo,,
 0x141c9f7a0,todo,,
-0x141c9f820,todo,,
-0x141c9f8d0,todo,,
+0x141c9f820,merged,,0x1406719d0
+0x141c9f8d0,merged,,0x140671b30
 0x141c9f950,dropped,,nothing in the executable refers to it
 0x141c9f9e0,todo,,
 0x141c9fa60,todo,,
-0x141c9fb60,todo,,
+0x141c9fb60,merged,,0x140671f50
 0x141c9fc10,dropped,,nothing in the executable refers to it
 0x141c9fc80,dropped,,nothing in the executable refers to it
 0x141c9fcd0,dropped,,nothing in the executable refers to it
 0x141c9fd40,dropped,,nothing in the executable refers to it
 0x141c9fdb0,dropped,,nothing in the executable refers to it
 0x141c9fe00,dropped,,nothing in the executable refers to it
-0x141c9fe50,todo,,
+0x141c9fe50,merged,,0x1406724f0
 0x141c9fe60,todo,,
-0x141c9ff30,todo,,
+0x141c9ff30,generated,,
 0x141ca0080,dropped,,nothing in the executable refers to it
-0x141ca00c0,todo,,
-0x141ca01a0,todo,,
-0x141ca0240,todo,,
+0x141ca00c0,merged,,0x1406729d0
+0x141ca01a0,generated,,
+0x141ca0240,merged,,0x140672e10
 0x141ca02c0,dropped,,nothing in the executable refers to it
 0x141ca02f0,dropped,,nothing in the executable refers to it
 0x141ca0400,dropped,,nothing in the executable refers to it
-0x141ca0430,todo,,
+0x141ca0430,merged,,0x140673570
 0x141ca0550,todo,,
-0x141ca05f0,todo,,
-0x141ca0600,todo,,
-0x141ca0620,todo,,
-0x141ca06c0,todo,,
-0x141ca06d0,todo,,
-0x141ca06e0,todo,,
-0x141ca0700,todo,,
+0x141ca05f0,merged,,0x14067df10
+0x141ca0600,merged,,0x14067df20
+0x141ca0620,merged,,0x14067df40
+0x141ca06c0,merged,,0x1406737c0
+0x141ca06d0,merged,,0x1406737e0
+0x141ca06e0,merged,,0x14067dfe0
+0x141ca0700,merged,,0x14067e000
 0x141ca0720,todo,,
 0x141ca0810,todo,,
 0x141ca0840,dropped,,nothing in the executable refers to it
 0x141ca0860,dropped,,nothing in the executable refers to it
 0x141ca0890,todo,,
-0x141ca08e0,todo,,
+0x141ca08e0,merged,,0x140673d30
 0x141ca09a0,dropped,,nothing in the executable refers to it
 0x141ca09d0,dropped,,nothing in the executable refers to it
 0x141ca0a00,dropped,,nothing in the executable refers to it
 0x141ca0a30,dropped,,nothing in the executable refers to it
-0x141ca0a70,todo,,
-0x141ca0a80,todo,,
+0x141ca0a70,merged,,0x1406744b0
+0x141ca0a80,merged,,0x14067e280
 0x141ca0a90,dropped,,nothing in the executable refers to it
 0x141ca0aa0,dropped,,nothing in the executable refers to it
 0x141ca0ab0,todo,,
-0x141ca0c60,todo,,
+0x141ca0c60,merged,,0x140674a90
 0x141ca0d40,todo,,
 0x141ca0f30,todo,,
-0x141ca10d0,todo,,
+0x141ca10d0,merged,,0x140675660
 0x141ca11e0,todo,,
 0x141ca12b0,dropped,,nothing in the executable refers to it
-0x141ca1330,todo,,
-0x141ca15b0,todo,,
+0x141ca1330,merged,,0x140675dd0
+0x141ca15b0,merged,,0x1406762d0
 0x141ca1600,todo,,
 0x141ca1650,dropped,,nothing in the executable refers to it
-0x141ca16a0,todo,,
+0x141ca16a0,merged,,0x140676650
 0x141ca17a0,dropped,,nothing in the executable refers to it
 0x141ca17d0,todo,,
-0x141ca18d0,todo,,
+0x141ca18d0,merged,,0x140676a70
 0x141ca1960,todo,,
-0x141ca1d50,todo,,
+0x141ca1d50,generated,,
 0x141ca1de0,todo,,
-0x141ca1ea0,todo,,
-0x141ca1fd0,todo,,
+0x141ca1ea0,merged,,0x140677610
+0x141ca1fd0,merged,,0x140677870
 0x141ca20d0,dropped,,nothing in the executable refers to it
-0x141ca21a0,todo,,
+0x141ca21a0,merged,,0x140677e70
 0x141ca21b0,todo,,
-0x141ca2200,todo,,
+0x141ca2200,generated,,
 0x141ca2240,todo,,
 0x141ca2280,todo,,
 0x141ca2380,todo,,
@@ -751,15 +751,15 @@ address,status,rust_path,note
 0x141ca4ce0,todo,,
 0x141ca4d30,todo,,
 0x141ca4d50,todo,,
-0x141ca4d80,todo,,
+0x141ca4d80,generated,,
 0x141ca4da0,dropped,,nothing in the executable refers to it
 0x141ca4db0,dropped,,nothing in the executable refers to it
 0x141ca4e50,todo,,
 0x141ca4f30,todo,,
 0x141ca5080,dropped,,nothing in the executable refers to it
 0x141ca5110,dropped,,nothing in the executable refers to it
-0x141ca5130,todo,,
-0x141ca5160,todo,,
+0x141ca5130,merged,,0x140032b70
+0x141ca5160,generated,,
 0x141ca52b0,dropped,,nothing in the executable refers to it
 0x141ca5300,todo,,
 0x141ca5350,dropped,,nothing in the executable refers to it
@@ -768,13 +768,13 @@ address,status,rust_path,note
 0x141ca5450,dropped,,nothing in the executable refers to it
 0x141ca54b0,dropped,,nothing in the executable refers to it
 0x141ca5510,dropped,,nothing in the executable refers to it
-0x141ca5570,todo,,
-0x141ca55e0,todo,,
-0x141ca5720,todo,,
-0x141ca5860,todo,,
-0x141ca59b0,todo,,
-0x141ca5b00,todo,,
-0x141ca5b70,todo,,
+0x141ca5570,generated,,
+0x141ca55e0,generated,,
+0x141ca5720,generated,,
+0x141ca5860,generated,,
+0x141ca59b0,generated,,
+0x141ca5b00,generated,,
+0x141ca5b70,generated,,
 0x141ca5be0,dropped,,nothing in the executable refers to it
 0x141ca5bf0,dropped,,nothing in the executable refers to it
 0x141ca5c10,dropped,,nothing in the executable refers to it
@@ -785,17 +785,17 @@ address,status,rust_path,note
 0x141ca5e10,dropped,,nothing in the executable refers to it
 0x141ca5e30,todo,,
 0x141ca5ea0,dropped,,nothing in the executable refers to it
-0x141ca5ee0,todo,,
-0x141ca5f20,todo,,
-0x141ca5fc0,todo,,
-0x141ca6060,todo,,
+0x141ca5ee0,generated,,
+0x141ca5f20,generated,,
+0x141ca5fc0,generated,,
+0x141ca6060,generated,,
 0x141ca6110,dropped,,nothing in the executable refers to it
 0x141ca6140,dropped,,nothing in the executable refers to it
-0x141ca6280,todo,,
+0x141ca6280,generated,,
 0x141ca62f0,dropped,,nothing in the executable refers to it
-0x141ca6340,todo,,
-0x141ca63a0,todo,,
-0x141ca6410,todo,,
+0x141ca6340,generated,,
+0x141ca63a0,generated,,
+0x141ca6410,generated,,
 0x141ca6460,todo,,
 0x141ca64d0,dropped,,nothing in the executable refers to it
 0x141ca6530,dropped,,nothing in the executable refers to it
@@ -803,23 +803,23 @@ address,status,rust_path,note
 0x141ca65d0,dropped,,nothing in the executable refers to it
 0x141ca6610,dropped,,nothing in the executable refers to it
 0x141ca6660,dropped,,nothing in the executable refers to it
-0x141ca6690,todo,,
+0x141ca6690,generated,,
 0x141ca66c0,dropped,,nothing in the executable refers to it
 0x141ca66f0,dropped,,nothing in the executable refers to it
 0x141ca67d0,todo,,
 0x141ca6910,dropped,,nothing in the executable refers to it
 0x141ca6940,dropped,,nothing in the executable refers to it
-0x141ca6970,todo,,
-0x141ca6a30,todo,,
-0x141ca6d30,todo,,
-0x141ca70e0,todo,,
+0x141ca6970,generated,,
+0x141ca6a30,merged,,0x14160d3c0
+0x141ca6d30,merged,,0x14160d3c0
+0x141ca70e0,generated,,
 0x141ca7280,dropped,,nothing in the executable refers to it
 0x141ca72e0,dropped,,nothing in the executable refers to it
 0x141ca74a0,todo,,
-0x141ca79d0,todo,,
+0x141ca79d0,generated,,
 0x141ca7a90,dropped,,nothing in the executable refers to it
 0x141ca7bd0,todo,,
-0x141ca7c70,todo,,
+0x141ca7c70,generated,,
 0x141ca7d00,todo,,
 0x141ca7d20,todo,,
 0x141ca7d40,todo,,
@@ -843,13 +843,13 @@ address,status,rust_path,note
 0x141ca8330,dropped,,nothing in the executable refers to it
 0x141ca8360,todo,,
 0x141ca8410,dropped,,nothing in the executable refers to it
-0x141ca8470,todo,,
-0x141ca84d0,todo,,
-0x141ca8540,todo,,
+0x141ca8470,generated,,
+0x141ca84d0,generated,,
+0x141ca8540,generated,,
 0x141ca85d0,dropped,,nothing in the executable refers to it
 0x141ca8620,dropped,,nothing in the executable refers to it
-0x141ca8660,todo,,
-0x141ca86f0,todo,,
+0x141ca8660,generated,,
+0x141ca86f0,generated,,
 0x141ca87c0,dropped,,nothing in the executable refers to it
 0x141ca8810,dropped,,nothing in the executable refers to it
 0x141ca8880,todo,,
@@ -868,7 +868,7 @@ address,status,rust_path,note
 0x141ca8c00,dropped,,nothing in the executable refers to it
 0x141ca8c60,todo,,
 0x141ca8cd0,todo,,
-0x141ca8d30,todo,,
+0x141ca8d30,generated,,
 0x141ca8de0,todo,,
 0x141ca8e10,dropped,,nothing in the executable refers to it
 0x141ca8e50,todo,,
@@ -885,7 +885,7 @@ address,status,rust_path,note
 0x141ca9780,todo,,
 0x141ca97f0,todo,,
 0x141ca9900,todo,,
-0x141ca9a00,todo,,
+0x141ca9a00,generated,,
 0x141ca9a90,todo,,
 0x141ca9b40,todo,,
 0x141ca9c00,todo,,
@@ -900,24 +900,24 @@ address,status,rust_path,note
 0x141caa6a0,ported,f4_formats::nif::Nif::get,
 0x141caa700,todo,,
 0x141caa750,todo,,
-0x141caa790,todo,,
+0x141caa790,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141caa7e0,todo,,
 0x141caa870,todo,,
-0x141caa8c0,todo,,
+0x141caa8c0,generated,,
 0x141caa930,todo,,
-0x141caa950,todo,,
+0x141caa950,generated,,
 0x141caa960,dropped,,nothing in the executable refers to it
 0x141caa970,dropped,,nothing in the executable refers to it
 0x141caa990,dropped,,nothing in the executable refers to it
-0x141caa9a0,todo,,
-0x141caaa00,todo,,
+0x141caa9a0,generated,,
+0x141caaa00,generated,,
 0x141caaa10,dropped,,nothing in the executable refers to it
 0x141caaa20,todo,,
 0x141caaa30,todo,,
 0x141caaa40,todo,,
 0x141caaa50,todo,,
 0x141caaa60,todo,,
-0x141caaa70,todo,,
+0x141caaa70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141caaa80,todo,,
 0x141caab20,todo,,
 0x141caacd0,todo,,
@@ -929,24 +929,24 @@ address,status,rust_path,note
 0x141caafe0,todo,,
 0x141cab070,todo,,
 0x141cab220,todo,,
-0x141cab230,todo,,
+0x141cab230,generated,,
 0x141cab2e0,dropped,,nothing in the executable refers to it
-0x141cab350,todo,,
-0x141cab3b0,todo,,
-0x141cab420,todo,,
-0x141cab480,todo,,
-0x141cab4f0,todo,,
+0x141cab350,merged,,0x141bdad10
+0x141cab3b0,merged,,0x141bdad10
+0x141cab420,generated,,
+0x141cab480,generated,,
+0x141cab4f0,generated,,
 0x141cab580,dropped,,nothing in the executable refers to it
 0x141cab5e0,dropped,,nothing in the executable refers to it
 0x141cab610,dropped,,nothing in the executable refers to it
-0x141cab6a0,todo,,
+0x141cab6a0,generated,,
 0x141cab6b0,dropped,,nothing in the executable refers to it
 0x141cab6c0,dropped,,nothing in the executable refers to it
 0x141cab6d0,dropped,,nothing in the executable refers to it
-0x141cab720,todo,,
-0x141cab780,todo,,
+0x141cab720,generated,,
+0x141cab780,generated,,
 0x141cab7f0,dropped,,nothing in the executable refers to it
-0x141cab840,todo,,
+0x141cab840,generated,,
 0x141cab910,dropped,,nothing in the executable refers to it
 0x141cab970,todo,,
 0x141caba20,todo,,
@@ -954,7 +954,7 @@ address,status,rust_path,note
 0x141cabab0,ported,f4_formats::nif::Nif::get,
 0x141cabac0,todo,,
 0x141cabae0,todo,,
-0x141cabb20,todo,,
+0x141cabb20,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cabbb0,dropped,,nothing in the executable refers to it
 0x141cabc10,todo,,
 0x141cabc90,todo,,
@@ -969,7 +969,7 @@ address,status,rust_path,note
 0x141cac550,todo,,
 0x141cac700,todo,,
 0x141cac760,todo,,
-0x141cac900,todo,,
+0x141cac900,generated,,
 0x141cac980,dropped,,nothing in the executable refers to it
 0x141cac9c0,todo,,
 0x141caca50,todo,,
@@ -977,7 +977,7 @@ address,status,rust_path,note
 0x141cacb30,ported,f4_formats::nif::Nif::get,
 0x141cacb40,todo,,
 0x141cacb60,todo,,
-0x141cacba0,todo,,
+0x141cacba0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cacbe0,dropped,,nothing in the executable refers to it
 0x141cacc50,todo,,
 0x141cacc80,todo,,
@@ -989,23 +989,23 @@ address,status,rust_path,note
 0x141cad790,todo,,
 0x141cad880,todo,,
 0x141cada30,todo,,
-0x141cadbd0,todo,,
+0x141cadbd0,generated,,
 0x141cadd00,todo,,
 0x141cadd10,dropped,,nothing in the executable refers to it
 0x141cadd20,ported,f4_formats::nif::object::IntegerData,
 0x141cadd30,ported,f4_formats::nif::Nif::get,
 0x141cadd40,todo,,
 0x141cadd60,todo,,
-0x141cadd70,todo,,
+0x141cadd70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cadd80,todo,,
 0x141cade40,todo,,
 0x141cade80,todo,,
 0x141cadef0,todo,,
 0x141cadf10,dropped,,nothing in the executable refers to it
-0x141cadf30,todo,,
+0x141cadf30,generated,,
 0x141cadf40,dropped,,nothing in the executable refers to it
-0x141cadf70,todo,,
-0x141cadfd0,todo,,
+0x141cadf70,generated,,
+0x141cadfd0,generated,,
 0x141cadfe0,todo,,
 0x141cadff0,todo,,
 0x141cae0b0,todo,,
@@ -1013,42 +1013,42 @@ address,status,rust_path,note
 0x141cae1b0,ported,f4_formats::nif::Nif::get,
 0x141cae1c0,todo,,
 0x141cae1e0,todo,,
-0x141cae260,todo,,
-0x141cae2c0,todo,,
+0x141cae260,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cae2c0,generated,,
 0x141cae350,dropped,,nothing in the executable refers to it
 0x141cae3a0,dropped,,nothing in the executable refers to it
 0x141cae440,todo,,
 0x141cae4e0,todo,,
 0x141cae580,todo,,
 0x141cae5c0,todo,,
-0x141cae700,todo,,
+0x141cae700,generated,,
 0x141cae720,dropped,,nothing in the executable refers to it
 0x141cae780,dropped,,nothing in the executable refers to it
 0x141cae810,dropped,,nothing in the executable refers to it
-0x141cae860,todo,,
+0x141cae860,merged,,0x14002bd40
 0x141cae8c0,dropped,,nothing in the executable refers to it
 0x141cae940,dropped,,nothing in the executable refers to it
 0x141cae960,dropped,,nothing in the executable refers to it
 0x141cae980,ported,f4_formats::nif::object::ValueNode,
 0x141cae9b0,dropped,,nothing in the executable refers to it
 0x141cae9f0,dropped,,nothing in the executable refers to it
-0x141caea40,todo,,
-0x141caeaf0,todo,,
+0x141caea40,generated,,
+0x141caeaf0,generated,,
 0x141caeb00,dropped,,nothing in the executable refers to it
 0x141caeb20,dropped,,nothing in the executable refers to it
 0x141caeb30,todo,,
 0x141caeb50,dropped,,nothing in the executable refers to it
-0x141caeb80,todo,,
+0x141caeb80,generated,,
 0x141caeb90,todo,,
 0x141caebc0,todo,,
 0x141caebe0,dropped,,nothing in the executable refers to it
-0x141caec10,todo,,
+0x141caec10,generated,,
 0x141caec20,todo,,
 0x141caec60,todo,,
 0x141caec70,dropped,,nothing in the executable refers to it
 0x141caec80,dropped,,nothing in the executable refers to it
 0x141caece0,todo,,
-0x141caed10,todo,,
+0x141caed10,generated,,
 0x141caed30,todo,,
 0x141caed50,todo,,
 0x141caedf0,todo,,
@@ -1089,30 +1089,30 @@ address,status,rust_path,note
 0x141cb04d0,todo,,
 0x141cb0590,dropped,,nothing in the executable refers to it
 0x141cb0620,dropped,,nothing in the executable refers to it
-0x141cb0640,todo,,
+0x141cb0640,merged,,0x140032b70
 0x141cb0670,dropped,,nothing in the executable refers to it
 0x141cb06d0,todo,,
 0x141cb0790,todo,,
 0x141cb09d0,todo,,
 0x141cb0aa0,todo,,
-0x141cb0ba0,todo,,
+0x141cb0ba0,merged,,0x141cb09d0
 0x141cb0c70,dropped,,nothing in the executable refers to it
 0x141cb0c90,todo,,
-0x141cb0d60,todo,,
-0x141cb0dd0,todo,,
-0x141cb0f10,todo,,
-0x141cb1060,todo,,
-0x141cb11a0,todo,,
+0x141cb0d60,generated,,
+0x141cb0dd0,generated,,
+0x141cb0f10,generated,,
+0x141cb1060,generated,,
+0x141cb11a0,generated,,
 0x141cb12f0,todo,,
-0x141cb13e0,todo,,
-0x141cb1530,todo,,
-0x141cb1660,todo,,
-0x141cb17b0,todo,,
-0x141cb18e0,todo,,
-0x141cb1950,todo,,
-0x141cb19f0,todo,,
-0x141cb1a60,todo,,
-0x141cb1b00,todo,,
+0x141cb13e0,generated,,
+0x141cb1530,generated,,
+0x141cb1660,generated,,
+0x141cb17b0,generated,,
+0x141cb18e0,generated,,
+0x141cb1950,generated,,
+0x141cb19f0,generated,,
+0x141cb1a60,generated,,
+0x141cb1b00,generated,,
 0x141cb1ca0,dropped,,nothing in the executable refers to it
 0x141cb1d80,dropped,,nothing in the executable refers to it
 0x141cb1df0,dropped,,nothing in the executable refers to it
@@ -1147,19 +1147,19 @@ address,status,rust_path,note
 0x141cb36f0,dropped,,nothing in the executable refers to it
 0x141cb3770,todo,,
 0x141cb39f0,dropped,,nothing in the executable refers to it
-0x141cb3a64,todo,,
-0x141cb3a70,todo,,
-0x141cb3a7c,todo,,
+0x141cb3a64,generated,,
+0x141cb3a70,generated,,
+0x141cb3a7c,generated,,
 0x141cb3a90,todo,,
 0x141cb3b40,dropped,,nothing in the executable refers to it
 0x141cb3bd0,dropped,,nothing in the executable refers to it
-0x141cb3c30,todo,,
-0x141cb3c90,todo,,
-0x141cb3ce0,todo,,
-0x141cb3d30,todo,,
+0x141cb3c30,generated,,
+0x141cb3c90,generated,,
+0x141cb3ce0,generated,,
+0x141cb3d30,generated,,
 0x141cb3da0,dropped,,nothing in the executable refers to it
-0x141cb3e00,todo,,
-0x141cb3e50,todo,,
+0x141cb3e00,generated,,
+0x141cb3e50,generated,,
 0x141cb3ed0,todo,,
 0x141cb3f90,todo,,
 0x141cb4060,ported,f4_platform::files::Files::add_archive,
@@ -1173,14 +1173,14 @@ address,status,rust_path,note
 0x141cb4b00,todo,,
 0x141cb4b10,todo,,
 0x141cb4c90,todo,,
-0x141cb4d30,todo,,
+0x141cb4d30,generated,,
 0x141cb4e90,dropped,,nothing in the executable refers to it
 0x141cb4f00,dropped,,nothing in the executable refers to it
 0x141cb4f40,dropped,,nothing in the executable refers to it
 0x141cb4f80,dropped,,nothing in the executable refers to it
 0x141cb5000,dropped,,nothing in the executable refers to it
 0x141cb5030,todo,,
-0x141cb53f0,todo,,
+0x141cb53f0,merged,,0x141c898a0
 0x141cb5480,dropped,,nothing in the executable refers to it
 0x141cb54e0,dropped,,nothing in the executable refers to it
 0x141cb5540,todo,,
@@ -1221,9 +1221,9 @@ address,status,rust_path,note
 0x141cb7c50,todo,,
 0x141cb8040,todo,,
 0x141cb8090,dropped,,nothing in the executable refers to it
-0x141cb80c0,todo,,
-0x141cb8160,todo,,
-0x141cb8210,todo,,
+0x141cb80c0,merged,,0x141c8b0b0
+0x141cb8160,generated,,
+0x141cb8210,generated,,
 0x141cb82d0,todo,,
 0x141cb8480,dropped,,nothing in the executable refers to it
 0x141cb84d0,todo,,
@@ -1232,8 +1232,8 @@ address,status,rust_path,note
 0x141cb8ce0,ported,f4_platform::files::Files::add_archive,
 0x141cb8ff0,todo,,
 0x141cb9070,todo,,
-0x141cb9170,todo,,
-0x141cb9310,todo,,
+0x141cb9170,generated,,
+0x141cb9310,generated,,
 0x141cb9510,dropped,,nothing in the executable refers to it
 0x141cb9540,todo,,
 0x141cb9660,dropped,,nothing in the executable refers to it
@@ -1241,13 +1241,13 @@ address,status,rust_path,note
 0x141cb98b0,todo,,
 0x141cb99e0,todo,,
 0x141cb9b80,todo,,
-0x141cb9c60,todo,,
+0x141cb9c60,generated,,
 0x141cb9d00,todo,,
 0x141cb9d30,todo,,
 0x141cb9db0,todo,,
 0x141cb9ee0,todo,,
 0x141cba000,todo,,
-0x141cba020,todo,,
+0x141cba020,generated,,
 0x141cba0d0,todo,,
 0x141cba0e0,dropped,,nothing in the executable refers to it
 0x141cba0f0,todo,,
@@ -1273,7 +1273,7 @@ address,status,rust_path,note
 0x141cba250,dropped,,nothing in the executable refers to it
 0x141cba260,dropped,,nothing in the executable refers to it
 0x141cba270,dropped,,nothing in the executable refers to it
-0x141cba280,todo,,
+0x141cba280,generated,,
 0x141cba290,dropped,,nothing in the executable refers to it
 0x141cba2a0,dropped,,nothing in the executable refers to it
 0x141cba2b0,todo,,
@@ -1302,15 +1302,15 @@ address,status,rust_path,note
 0x141cbb990,ported,f4_formats::nif::Nif::get,
 0x141cbb9a0,todo,,
 0x141cbb9b0,todo,,
-0x141cbba00,todo,,
+0x141cbba00,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cbba50,todo,,
 0x141cbbad0,dropped,,nothing in the executable refers to it
 0x141cbbb10,todo,,
 0x141cbbba0,ported,f4_scene::particles::change::Change::apply,
-0x141cbbc30,todo,,
+0x141cbbc30,generated,,
 0x141cbbc40,dropped,,nothing in the executable refers to it
-0x141cbbc50,todo,,
-0x141cbbcb0,todo,,
+0x141cbbc50,generated,,
+0x141cbbcb0,generated,,
 0x141cbbcc0,dropped,,nothing in the executable refers to it
 0x141cbbcd0,dropped,,nothing in the executable refers to it
 0x141cbbce0,todo,,
@@ -1347,45 +1347,45 @@ address,status,rust_path,note
 0x141cbd210,todo,,
 0x141cbd230,todo,,
 0x141cbd340,todo,,
-0x141cbd4d0,todo,,
+0x141cbd4d0,generated,,
 0x141cbd540,dropped,,nothing in the executable refers to it
 0x141cbd560,dropped,,nothing in the executable refers to it
-0x141cbd5a0,todo,,
+0x141cbd5a0,generated,,
 0x141cbd6b0,dropped,,nothing in the executable refers to it
 0x141cbd700,dropped,,nothing in the executable refers to it
 0x141cbd750,dropped,,nothing in the executable refers to it
 0x141cbd7a0,dropped,,nothing in the executable refers to it
 0x141cbd7f0,dropped,,nothing in the executable refers to it
 0x141cbd840,dropped,,nothing in the executable refers to it
-0x141cbd8b0,todo,,
-0x141cbd910,todo,,
+0x141cbd8b0,merged,,0x14002c680
+0x141cbd910,merged,,0x14002c680
 0x141cbd970,dropped,,nothing in the executable refers to it
 0x141cbd9d0,dropped,,nothing in the executable refers to it
-0x141cbda30,todo,,
+0x141cbda30,merged,,0x140038640
 0x141cbdaf0,todo,,
-0x141cbdbb0,todo,,
+0x141cbdbb0,generated,,
 0x141cbdd20,dropped,,nothing in the executable refers to it
 0x141cbddc0,dropped,,nothing in the executable refers to it
-0x141cbdf20,todo,,
-0x141cbdfe0,todo,,
+0x141cbdf20,generated,,
+0x141cbdfe0,generated,,
 0x141cbe190,dropped,,nothing in the executable refers to it
 0x141cbe1b0,dropped,,nothing in the executable refers to it
 0x141cbe200,dropped,,nothing in the executable refers to it
-0x141cbe270,todo,,
-0x141cbe2d0,todo,,
+0x141cbe270,generated,,
+0x141cbe2d0,generated,,
 0x141cbe330,dropped,,nothing in the executable refers to it
 0x141cbe3a0,dropped,,nothing in the executable refers to it
 0x141cbe3e0,dropped,,nothing in the executable refers to it
-0x141cbe430,todo,,
+0x141cbe430,generated,,
 0x141cbe4d0,dropped,,nothing in the executable refers to it
-0x141cbe520,todo,,
+0x141cbe520,generated,,
 0x141cbe580,dropped,,nothing in the executable refers to it
-0x141cbe5e0,todo,,
-0x141cbe680,todo,,
-0x141cbe6e0,todo,,
-0x141cbe770,todo,,
+0x141cbe5e0,generated,,
+0x141cbe680,generated,,
+0x141cbe6e0,generated,,
+0x141cbe770,generated,,
 0x141cbe7a0,dropped,,nothing in the executable refers to it
-0x141cbe7d0,todo,,
+0x141cbe7d0,generated,,
 0x141cbe7e0,dropped,,nothing in the executable refers to it
 0x141cbe7f0,dropped,,nothing in the executable refers to it
 0x141cbe800,dropped,,nothing in the executable refers to it
@@ -1393,15 +1393,15 @@ address,status,rust_path,note
 0x141cbe820,dropped,,nothing in the executable refers to it
 0x141cbe830,dropped,,nothing in the executable refers to it
 0x141cbe840,dropped,,nothing in the executable refers to it
-0x141cbe850,todo,,
+0x141cbe850,generated,,
 0x141cbe960,dropped,,nothing in the executable refers to it
 0x141cbe9c0,dropped,,nothing in the executable refers to it
 0x141cbe9f0,dropped,,nothing in the executable refers to it
-0x141cbea50,todo,,
-0x141cbeaf0,todo,,
+0x141cbea50,generated,,
+0x141cbeaf0,generated,,
 0x141cbeb90,dropped,,nothing in the executable refers to it
-0x141cbebe0,todo,,
-0x141cbed30,todo,,
+0x141cbebe0,generated,,
+0x141cbed30,generated,,
 0x141cbee40,todo,,
 0x141cbee50,todo,,
 0x141cbeef0,todo,,
@@ -1409,9 +1409,9 @@ address,status,rust_path,note
 0x141cbf140,todo,,
 0x141cbf290,todo,,
 0x141cbfb00,todo,,
-0x141cbfb10,todo,,
+0x141cbfb10,generated,,
 0x141cbfb70,todo,,
-0x141cbfca0,todo,,
+0x141cbfca0,generated,,
 0x141cbfcb0,todo,,
 0x141cbfcc0,todo,,
 0x141cbfd90,todo,,
@@ -1419,14 +1419,14 @@ address,status,rust_path,note
 0x141cbfe90,todo,,
 0x141cbfea0,todo,,
 0x141cbfec0,todo,,
-0x141cbff70,todo,,
+0x141cbff70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cbffe0,dropped,,nothing in the executable refers to it
 0x141cc0060,todo,,
 0x141cc00a0,dropped,,nothing in the executable refers to it
 0x141cc00e0,todo,,
 0x141cc0190,todo,,
-0x141cc02a0,todo,,
-0x141cc0300,todo,,
+0x141cc02a0,generated,,
+0x141cc0300,generated,,
 0x141cc0310,dropped,,nothing in the executable refers to it
 0x141cc0320,dropped,,nothing in the executable refers to it
 0x141cc0330,dropped,,nothing in the executable refers to it
@@ -1435,58 +1435,58 @@ address,status,rust_path,note
 0x141cc03f0,ported,f4_formats::nif::Nif::get,
 0x141cc0400,todo,,
 0x141cc0420,todo,,
-0x141cc0430,todo,,
-0x141cc0440,todo,,
-0x141cc04b0,todo,,
+0x141cc0430,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cc0440,generated,,
+0x141cc04b0,generated,,
 0x141cc04c0,dropped,,nothing in the executable refers to it
-0x141cc0500,todo,,
-0x141cc0560,todo,,
+0x141cc0500,generated,,
+0x141cc0560,generated,,
 0x141cc0570,todo,,
 0x141cc0610,todo,,
 0x141cc0620,todo,,
 0x141cc0630,todo,,
 0x141cc0650,todo,,
-0x141cc0660,todo,,
-0x141cc0670,todo,,
-0x141cc06e0,todo,,
+0x141cc0660,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cc0670,generated,,
+0x141cc06e0,generated,,
 0x141cc06f0,dropped,,nothing in the executable refers to it
-0x141cc0730,todo,,
-0x141cc0790,todo,,
+0x141cc0730,generated,,
+0x141cc0790,generated,,
 0x141cc07a0,todo,,
 0x141cc0840,ported,f4_formats::nif::object::RangeNode,
 0x141cc0850,ported,f4_formats::nif::Nif::get,
 0x141cc0860,todo,,
 0x141cc0880,todo,,
-0x141cc0890,todo,,
-0x141cc08a0,todo,,
+0x141cc0890,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cc08a0,generated,,
 0x141cc0910,todo,,
 0x141cc0930,todo,,
 0x141cc0950,todo,,
-0x141cc0970,todo,,
+0x141cc0970,generated,,
 0x141cc0980,dropped,,nothing in the executable refers to it
-0x141cc09c0,todo,,
-0x141cc0a20,todo,,
-0x141cc0a30,todo,,
+0x141cc09c0,generated,,
+0x141cc0a20,generated,,
+0x141cc0a30,generated,,
 0x141cc0a90,todo,,
-0x141cc0af0,todo,,
+0x141cc0af0,generated,,
 0x141cc0b10,todo,,
 0x141cc0b20,todo,,
 0x141cc0b30,todo,,
 0x141cc0c10,todo,,
 0x141cc0cd0,todo,,
 0x141cc0d50,dropped,,nothing in the executable refers to it
-0x141cc0dc0,todo,,
+0x141cc0dc0,generated,,
 0x141cc0f30,dropped,,nothing in the executable refers to it
 0x141cc0fc0,dropped,,nothing in the executable refers to it
 0x141cc0ff0,dropped,,nothing in the executable refers to it
 0x141cc1040,dropped,,nothing in the executable refers to it
-0x141cc10c0,todo,,
+0x141cc10c0,generated,,
 0x141cc1120,dropped,,nothing in the executable refers to it
-0x141cc1180,todo,,
-0x141cc1220,todo,,
-0x141cc12f0,todo,,
-0x141cc1410,todo,,
-0x141cc1560,todo,,
+0x141cc1180,generated,,
+0x141cc1220,generated,,
+0x141cc12f0,generated,,
+0x141cc1410,generated,,
+0x141cc1560,generated,,
 0x141cc1620,todo,,
 0x141cc1630,dropped,,nothing in the executable refers to it
 0x141cc1640,dropped,,nothing in the executable refers to it
@@ -1496,7 +1496,7 @@ address,status,rust_path,note
 0x141cc1840,todo,,
 0x141cc1850,todo,,
 0x141cc1860,todo,,
-0x141cc1870,todo,,
+0x141cc1870,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cc1880,todo,,
 0x141cc1920,dropped,,nothing in the executable refers to it
 0x141cc1a40,todo,,
@@ -1510,30 +1510,30 @@ address,status,rust_path,note
 0x141cc1f60,todo,,
 0x141cc1fc0,todo,,
 0x141cc2070,todo,,
-0x141cc22c0,todo,,
+0x141cc22c0,generated,,
 0x141cc22d0,dropped,,nothing in the executable refers to it
 0x141cc2320,dropped,,nothing in the executable refers to it
 0x141cc2380,dropped,,nothing in the executable refers to it
 0x141cc23f0,dropped,,nothing in the executable refers to it
-0x141cc2430,todo,,
-0x141cc24a0,todo,,
-0x141cc2510,todo,,
-0x141cc2590,todo,,
+0x141cc2430,generated,,
+0x141cc24a0,generated,,
+0x141cc2510,generated,,
+0x141cc2590,generated,,
 0x141cc25f0,dropped,,nothing in the executable refers to it
-0x141cc2650,todo,,
-0x141cc27d0,todo,,
-0x141cc27e0,todo,,
+0x141cc2650,generated,,
+0x141cc27d0,generated,,
+0x141cc27e0,generated,,
 0x141cc27f0,dropped,,nothing in the executable refers to it
 0x141cc2800,dropped,,nothing in the executable refers to it
-0x141cc2860,todo,,
+0x141cc2860,generated,,
 0x141cc2930,todo,,
 0x141cc2a00,dropped,,nothing in the executable refers to it
-0x141cc2a50,todo,,
+0x141cc2a50,generated,,
 0x141cc2bb0,ported,f4_formats::nif::object::MultiBound,
 0x141cc2bc0,ported,f4_formats::nif::Nif::get,
 0x141cc2bd0,todo,,
 0x141cc2bf0,todo,,
-0x141cc2c00,todo,,
+0x141cc2c00,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cc2c10,todo,,
 0x141cc2c20,todo,,
 0x141cc2c50,todo,,
@@ -1541,8 +1541,8 @@ address,status,rust_path,note
 0x141cc2c90,todo,,
 0x141cc2ca0,todo,,
 0x141cc2cb0,todo,,
-0x141cc2df0,todo,,
-0x141cc2e70,todo,,
+0x141cc2df0,generated,,
+0x141cc2e70,generated,,
 0x141cc2e80,dropped,,nothing in the executable refers to it
 0x141cc2e90,todo,,
 0x141cc2f80,dropped,,nothing in the executable refers to it
@@ -1568,7 +1568,7 @@ address,status,rust_path,note
 0x141cc4a00,todo,,
 0x141cc4bd0,todo,,
 0x141cc4d30,todo,,
-0x141cc4e90,todo,,
+0x141cc4e90,generated,,
 0x141cc4f80,dropped,,nothing in the executable refers to it
 0x141cc4fd0,dropped,,nothing in the executable refers to it
 0x141cc5020,dropped,,nothing in the executable refers to it
@@ -1580,17 +1580,17 @@ address,status,rust_path,note
 0x141cc53d0,dropped,,nothing in the executable refers to it
 0x141cc5410,dropped,,nothing in the executable refers to it
 0x141cc5460,dropped,,nothing in the executable refers to it
-0x141cc54d0,todo,,
-0x141cc5530,todo,,
+0x141cc54d0,generated,,
+0x141cc5530,generated,,
 0x141cc5590,todo,,
 0x141cc5610,dropped,,nothing in the executable refers to it
 0x141cc5670,dropped,,nothing in the executable refers to it
 0x141cc56b0,dropped,,nothing in the executable refers to it
 0x141cc56f0,dropped,,nothing in the executable refers to it
 0x141cc5720,dropped,,nothing in the executable refers to it
-0x141cc5760,todo,,
-0x141cc5770,todo,,
-0x141cc5780,todo,,
+0x141cc5760,generated,,
+0x141cc5770,generated,,
+0x141cc5780,generated,,
 0x141cc5790,dropped,,nothing in the executable refers to it
 0x141cc57d0,dropped,,nothing in the executable refers to it
 0x141cc5820,dropped,,nothing in the executable refers to it
@@ -1613,8 +1613,8 @@ address,status,rust_path,note
 0x141cc6390,dropped,,nothing in the executable refers to it
 0x141cc63f0,todo,,
 0x141cc6490,todo,,
-0x141cc6530,todo,,
-0x141cc6590,todo,,
+0x141cc6530,generated,,
+0x141cc6590,generated,,
 0x141cc6620,todo,,
 0x141cc6690,todo,,
 0x141cc66d0,dropped,,nothing in the executable refers to it
@@ -1626,17 +1626,17 @@ address,status,rust_path,note
 0x141cc6af0,ported,f4_formats::nif::Nif::get,
 0x141cc6b00,todo,,
 0x141cc6b10,todo,,
-0x141cc6be0,todo,,
+0x141cc6be0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cc6bf0,todo,,
 0x141cc6d00,todo,,
 0x141cc6d80,dropped,,nothing in the executable refers to it
 0x141cc6dc0,dropped,,nothing in the executable refers to it
 0x141cc6f50,dropped,,nothing in the executable refers to it
 0x141cc6fa0,dropped,,nothing in the executable refers to it
-0x141cc7040,todo,,
-0x141cc70e0,todo,,
+0x141cc7040,generated,,
+0x141cc70e0,generated,,
 0x141cc7160,dropped,,nothing in the executable refers to it
-0x141cc71a0,todo,,
+0x141cc71a0,generated,,
 0x141cc71b0,dropped,,nothing in the executable refers to it
 0x141cc71c0,todo,,
 0x141cc71d0,dropped,,nothing in the executable refers to it
@@ -1648,7 +1648,7 @@ address,status,rust_path,note
 0x141cc73b0,todo,,
 0x141cc73c0,todo,,
 0x141cc73e0,todo,,
-0x141cc7430,todo,,
+0x141cc7430,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cc74b0,dropped,,nothing in the executable refers to it
 0x141cc7520,todo,,
 0x141cc7550,todo,,
@@ -1660,7 +1660,7 @@ address,status,rust_path,note
 0x141cc78e0,todo,,
 0x141cc7910,todo,,
 0x141cc7960,todo,,
-0x141cc7a60,todo,,
+0x141cc7a60,generated,,
 0x141cc7af0,todo,,
 0x141cc7b90,dropped,,nothing in the executable refers to it
 0x141cc7bd0,todo,,
@@ -1677,7 +1677,7 @@ address,status,rust_path,note
 0x141cc9880,todo,,
 0x141cc98f0,dropped,,nothing in the executable refers to it
 0x141cc9930,todo,,
-0x141cc99f0,todo,,
+0x141cc99f0,generated,,
 0x141cc9a00,dropped,,nothing in the executable refers to it
 0x141cc9a10,todo,,
 0x141cc9ab0,todo,,
@@ -1699,18 +1699,18 @@ address,status,rust_path,note
 0x141ccaf40,todo,,
 0x141ccaf80,todo,,
 0x141ccaf90,todo,,
-0x141ccafa0,todo,,
-0x141ccb000,todo,,
+0x141ccafa0,generated,,
+0x141ccb000,generated,,
 0x141ccb010,dropped,,nothing in the executable refers to it
 0x141ccb030,dropped,,nothing in the executable refers to it
 0x141ccb040,todo,,
 0x141ccb110,todo,,
-0x141ccb180,todo,,
+0x141ccb180,generated,,
 0x141ccb200,todo,,
 0x141ccb2e0,todo,,
 0x141ccb450,dropped,,nothing in the executable refers to it
-0x141ccb4b0,todo,,
-0x141ccb510,todo,,
+0x141ccb4b0,generated,,
+0x141ccb510,generated,,
 0x141ccb520,dropped,,nothing in the executable refers to it
 0x141ccb530,dropped,,nothing in the executable refers to it
 0x141ccb550,todo,,
@@ -1719,20 +1719,20 @@ address,status,rust_path,note
 0x141ccb5c0,ported,f4_formats::nif::Nif::get,
 0x141ccb5d0,todo,,
 0x141ccb620,todo,,
-0x141ccb670,todo,,
+0x141ccb670,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141ccb680,todo,,
 0x141ccb730,dropped,,nothing in the executable refers to it
-0x141ccb780,todo,,
+0x141ccb780,generated,,
 0x141ccb790,dropped,,nothing in the executable refers to it
-0x141ccb7c0,todo,,
-0x141ccb830,todo,,
+0x141ccb7c0,generated,,
+0x141ccb830,generated,,
 0x141ccb840,todo,,
 0x141ccb850,todo,,
 0x141ccb860,todo,,
 0x141ccb880,todo,,
 0x141ccb8a0,todo,,
 0x141ccb8c0,todo,,
-0x141ccb900,todo,,
+0x141ccb900,generated,,
 0x141ccb910,dropped,,nothing in the executable refers to it
 0x141ccb940,todo,,
 0x141ccbbf0,todo,,
@@ -1775,23 +1775,23 @@ address,status,rust_path,note
 0x141ccea20,todo,,
 0x141cceab0,todo,,
 0x141ccebf0,todo,,
-0x141ccefb0,todo,,
+0x141ccefb0,merged,,0x141ccebf0
 0x141ccf370,todo,,
 0x141ccf510,dropped,,nothing in the executable refers to it
 0x141ccf5c0,dropped,,nothing in the executable refers to it
-0x141ccf630,todo,,
-0x141ccf6f0,todo,,
+0x141ccf630,merged,,0x140038640
+0x141ccf6f0,generated,,
 0x141ccf860,dropped,,nothing in the executable refers to it
 0x141ccf8f0,dropped,,nothing in the executable refers to it
 0x141ccf950,dropped,,nothing in the executable refers to it
 0x141ccfbe0,todo,,
 0x141ccfd40,dropped,,nothing in the executable refers to it
 0x141ccfe70,dropped,,nothing in the executable refers to it
-0x141ccfeb0,todo,,
+0x141ccfeb0,generated,,
 0x141ccff30,dropped,,nothing in the executable refers to it
-0x141ccffe0,todo,,
-0x141cd0180,todo,,
-0x141cd0210,todo,,
+0x141ccffe0,generated,,
+0x141cd0180,generated,,
+0x141cd0210,generated,,
 0x141cd0230,dropped,,nothing in the executable refers to it
 0x141cd0250,dropped,,nothing in the executable refers to it
 0x141cd0290,dropped,,nothing in the executable refers to it
@@ -1799,10 +1799,10 @@ address,status,rust_path,note
 0x141cd0550,todo,,
 0x141cd05f0,dropped,,nothing in the executable refers to it
 0x141cd0650,dropped,,nothing in the executable refers to it
-0x141cd06c0,todo,,
+0x141cd06c0,generated,,
 0x141cd0730,dropped,,nothing in the executable refers to it
 0x141cd07b0,todo,,
-0x141cd0840,todo,,
+0x141cd0840,generated,,
 0x141cd0880,todo,,
 0x141cd0920,todo,,
 0x141cd09e0,dropped,,nothing in the executable refers to it
@@ -1820,7 +1820,7 @@ address,status,rust_path,note
 0x141cd14e0,dropped,,nothing in the executable refers to it
 0x141cd1550,dropped,,nothing in the executable refers to it
 0x141cd15c0,dropped,,nothing in the executable refers to it
-0x141cd1640,todo,,
+0x141cd1640,generated,,
 0x141cd16c0,dropped,,nothing in the executable refers to it
 0x141cd1710,todo,,
 0x141cd1920,dropped,,nothing in the executable refers to it
@@ -1831,15 +1831,15 @@ address,status,rust_path,note
 0x141cd1b70,todo,,
 0x141cd1c10,dropped,,nothing in the executable refers to it
 0x141cd1c30,dropped,,nothing in the executable refers to it
-0x141cd1c60,todo,,
+0x141cd1c60,generated,,
 0x141cd1d80,todo,,
 0x141cd2540,dropped,,nothing in the executable refers to it
-0x141cd25a0,todo,,
-0x141cd2660,todo,,
-0x141cd26c0,todo,,
+0x141cd25a0,generated,,
+0x141cd2660,generated,,
+0x141cd26c0,generated,,
 0x141cd26d0,dropped,,nothing in the executable refers to it
 0x141cd26f0,dropped,,nothing in the executable refers to it
-0x141cd2710,todo,,
+0x141cd2710,generated,,
 0x141cd2720,dropped,,nothing in the executable refers to it
 0x141cd2750,todo,,
 0x141cd27b0,todo,,
@@ -1854,7 +1854,7 @@ address,status,rust_path,note
 0x141cd2a60,dropped,,nothing in the executable refers to it
 0x141cd2a90,dropped,,nothing in the executable refers to it
 0x141cd2ac0,dropped,,nothing in the executable refers to it
-0x141cd2af0,todo,,
+0x141cd2af0,generated,,
 0x141cd2b00,dropped,,nothing in the executable refers to it
 0x141cd2b10,dropped,,nothing in the executable refers to it
 0x141cd2b20,dropped,,nothing in the executable refers to it
@@ -1895,12 +1895,12 @@ address,status,rust_path,note
 0x141cd2d50,dropped,,nothing in the executable refers to it
 0x141cd2d60,dropped,,nothing in the executable refers to it
 0x141cd2d80,dropped,,nothing in the executable refers to it
-0x141cd2d90,todo,,
+0x141cd2d90,generated,,
 0x141cd2ec0,dropped,,nothing in the executable refers to it
 0x141cd2f40,todo,,
 0x141cd2fd0,todo,,
-0x141cd3080,todo,,
-0x141cd31d0,todo,,
+0x141cd3080,generated,,
+0x141cd31d0,generated,,
 0x141cd3300,todo,,
 0x141cd3420,dropped,,nothing in the executable refers to it
 0x141cd3490,dropped,,nothing in the executable refers to it
@@ -1915,17 +1915,17 @@ address,status,rust_path,note
 0x141cd4700,todo,,
 0x141cd4710,todo,,
 0x141cd4740,todo,,
-0x141cd4a20,todo,,
+0x141cd4a20,generated,,
 0x141cd4a40,todo,,
-0x141cd4b00,todo,,
-0x141cd4b60,todo,,
+0x141cd4b00,generated,,
+0x141cd4b60,generated,,
 0x141cd4b70,todo,,
 0x141cd4c90,dropped,,nothing in the executable refers to it
 0x141cd4cf0,ported,f4_formats::nif::shape::SegmentedTriShape,
 0x141cd4dc0,ported,f4_formats::nif::Nif::get,
 0x141cd4df0,todo,,
 0x141cd4e00,todo,,
-0x141cd4e40,todo,,
+0x141cd4e40,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cd4e50,todo,,
 0x141cd4f20,todo,,
 0x141cd4fd0,dropped,,nothing in the executable refers to it
@@ -1936,17 +1936,17 @@ address,status,rust_path,note
 0x141cd52d0,todo,,
 0x141cd5340,dropped,,nothing in the executable refers to it
 0x141cd53a0,todo,,
-0x141cd5440,todo,,
+0x141cd5440,generated,,
 0x141cd5450,todo,,
 0x141cd54e0,todo,,
 0x141cd5620,dropped,,nothing in the executable refers to it
 0x141cd5670,dropped,,nothing in the executable refers to it
-0x141cd56b0,todo,,
+0x141cd56b0,generated,,
 0x141cd5730,todo,,
 0x141cd57e0,todo,,
 0x141cd5860,todo,,
-0x141cd5870,todo,,
-0x141cd5880,todo,,
+0x141cd5870,generated,,
+0x141cd5880,generated,,
 0x141cd5890,todo,,
 0x141cd58a0,todo,,
 0x141cd58b0,dropped,,nothing in the executable refers to it
@@ -1978,12 +1978,12 @@ address,status,rust_path,note
 0x141cd6830,todo,,
 0x141cd6950,todo,,
 0x141cd6ab0,dropped,,nothing in the executable refers to it
-0x141cd6ae0,todo,,
+0x141cd6ae0,merged,,0x14067bc20
 0x141cd6b70,dropped,,nothing in the executable refers to it
-0x141cd6bc0,todo,,
+0x141cd6bc0,merged,,0x14002bd40
 0x141cd6c20,todo,,
 0x141cd6d20,todo,,
-0x141cd6db0,todo,,
+0x141cd6db0,merged,,0x14162eaf0
 0x141cd6e90,dropped,,nothing in the executable refers to it
 0x141cd6f10,todo,,
 0x141cd6fc0,dropped,,nothing in the executable refers to it
@@ -1997,7 +1997,7 @@ address,status,rust_path,note
 0x141cd7430,dropped,,nothing in the executable refers to it
 0x141cd7470,dropped,,nothing in the executable refers to it
 0x141cd74a0,todo,,
-0x141cd7520,todo,,
+0x141cd7520,generated,,
 0x141cd7530,dropped,,nothing in the executable refers to it
 0x141cd7540,dropped,,nothing in the executable refers to it
 0x141cd75a0,dropped,,nothing in the executable refers to it
@@ -2008,13 +2008,13 @@ address,status,rust_path,note
 0x141cd7780,ported,f4_formats::nif::Nif::get,
 0x141cd7790,todo,,
 0x141cd77b0,todo,,
-0x141cd77f0,todo,,
+0x141cd77f0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cd7880,todo,,
 0x141cd7920,todo,,
-0x141cd79a0,todo,,
+0x141cd79a0,generated,,
 0x141cd79b0,todo,,
-0x141cd7a40,todo,,
-0x141cd7ac0,todo,,
+0x141cd7a40,generated,,
+0x141cd7ac0,generated,,
 0x141cd7ad0,todo,,
 0x141cd7ae0,dropped,,nothing in the executable refers to it
 0x141cd7b00,dropped,,nothing in the executable refers to it
@@ -2024,8 +2024,8 @@ address,status,rust_path,note
 0x141cd7cf0,todo,,
 0x141cd7d00,todo,,
 0x141cd7d10,todo,,
-0x141cd7d20,todo,,
-0x141cd7d30,todo,,
+0x141cd7d20,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cd7d30,generated,,
 0x141cd7e00,dropped,,nothing in the executable refers to it
 0x141cd7e40,todo,,
 0x141cd7f40,todo,,
@@ -2036,8 +2036,8 @@ address,status,rust_path,note
 0x141cd81f0,todo,,
 0x141cd8220,todo,,
 0x141cd82f0,dropped,,nothing in the executable refers to it
-0x141cd8370,todo,,
-0x141cd83d0,todo,,
+0x141cd8370,generated,,
+0x141cd83d0,generated,,
 0x141cd83e0,todo,,
 0x141cd83f0,todo,,
 0x141cd8400,dropped,,nothing in the executable refers to it
@@ -2049,11 +2049,11 @@ address,status,rust_path,note
 0x141cd85c0,ported,f4_formats::nif::Nif::get,
 0x141cd8620,todo,,
 0x141cd8670,todo,,
-0x141cd86d0,todo,,
-0x141cd8710,todo,,
+0x141cd86d0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cd8710,generated,,
 0x141cd8790,todo,,
 0x141cd87d0,dropped,,nothing in the executable refers to it
-0x141cd8810,todo,,
+0x141cd8810,generated,,
 0x141cd8880,todo,,
 0x141cd8890,todo,,
 0x141cd8a20,todo,,
@@ -2064,13 +2064,13 @@ address,status,rust_path,note
 0x141cd8dc0,todo,,
 0x141cd8de0,todo,,
 0x141cd8e00,todo,,
-0x141cd8e20,todo,,
+0x141cd8e20,generated,,
 0x141cd8e30,todo,,
 0x141cd8e50,dropped,,nothing in the executable refers to it
 0x141cd8e70,dropped,,nothing in the executable refers to it
 0x141cd8ea0,dropped,,nothing in the executable refers to it
-0x141cd8ee0,todo,,
-0x141cd8fa0,todo,,
+0x141cd8ee0,generated,,
+0x141cd8fa0,generated,,
 0x141cd8fb0,dropped,,nothing in the executable refers to it
 0x141cd8fc0,todo,,
 0x141cd90d0,todo,,
@@ -2094,9 +2094,9 @@ address,status,rust_path,note
 0x141cdc9d0,dropped,,nothing in the executable refers to it
 0x141cdca70,dropped,,nothing in the executable refers to it
 0x141cdcb00,dropped,,nothing in the executable refers to it
-0x141cdcb20,todo,,
-0x141cdcb90,todo,,
-0x141cdcf20,todo,,
+0x141cdcb20,merged,,0x140032b70
+0x141cdcb90,generated,,
+0x141cdcf20,generated,,
 0x141cdcfa0,dropped,,nothing in the executable refers to it
 0x141cdd000,dropped,,nothing in the executable refers to it
 0x141cdd040,dropped,,nothing in the executable refers to it
@@ -2117,13 +2117,13 @@ address,status,rust_path,note
 0x141cdd180,dropped,,nothing in the executable refers to it
 0x141cdd1c0,dropped,,nothing in the executable refers to it
 0x141cdd200,dropped,,nothing in the executable refers to it
-0x141cdd270,todo,,
+0x141cdd270,generated,,
 0x141cdd430,todo,,
 0x141cdd4f0,todo,,
 0x141cdd500,todo,,
 0x141cdd510,todo,,
 0x141cdd520,todo,,
-0x141cdd530,todo,,
+0x141cdd530,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cdd680,dropped,,nothing in the executable refers to it
 0x141cdd710,dropped,,nothing in the executable refers to it
 0x141cdd760,todo,,
@@ -2134,17 +2134,17 @@ address,status,rust_path,note
 0x141cdd910,todo,,
 0x141cdd9c0,todo,,
 0x141cdda60,dropped,,nothing in the executable refers to it
-0x141cdda90,todo,,
+0x141cdda90,generated,,
 0x141cddba0,todo,,
 0x141cddc40,dropped,,nothing in the executable refers to it
-0x141cddcb0,todo,,
+0x141cddcb0,merged,,0x14162eaf0
 0x141cdde70,todo,,
 0x141cddf30,todo,,
-0x141cde010,todo,,
-0x141cde0e0,todo,,
+0x141cde010,generated,,
+0x141cde0e0,generated,,
 0x141cde0f0,dropped,,nothing in the executable refers to it
-0x141cde100,todo,,
-0x141cde170,todo,,
+0x141cde100,generated,,
+0x141cde170,generated,,
 0x141cde210,dropped,,nothing in the executable refers to it
 0x141cde260,dropped,,nothing in the executable refers to it
 0x141cde280,dropped,,nothing in the executable refers to it
@@ -2154,9 +2154,9 @@ address,status,rust_path,note
 0x141cde7b0,todo,,
 0x141cde7f0,todo,,
 0x141cde800,todo,,
-0x141cde9b0,todo,,
+0x141cde9b0,generated,,
 0x141cdea10,dropped,,nothing in the executable refers to it
-0x141cdea70,todo,,
+0x141cdea70,generated,,
 0x141cdea80,dropped,,nothing in the executable refers to it
 0x141cdee90,dropped,,nothing in the executable refers to it
 0x141cdef00,dropped,,nothing in the executable refers to it
@@ -2182,15 +2182,15 @@ address,status,rust_path,note
 0x141ce0b60,todo,,
 0x141ce0cd0,dropped,,nothing in the executable refers to it
 0x141ce0d60,dropped,,nothing in the executable refers to it
-0x141ce0d80,todo,,
-0x141ce0db0,todo,,
+0x141ce0d80,merged,,0x140032b70
+0x141ce0db0,generated,,
 0x141ce0e90,dropped,,nothing in the executable refers to it
 0x141ce0f00,todo,,
 0x141ce1060,dropped,,nothing in the executable refers to it
 0x141ce1100,dropped,,nothing in the executable refers to it
 0x141ce1150,dropped,,nothing in the executable refers to it
 0x141ce1190,dropped,,nothing in the executable refers to it
-0x141ce11e0,todo,,
+0x141ce11e0,generated,,
 0x141ce1250,dropped,,nothing in the executable refers to it
 0x141ce1290,todo,,
 0x141ce1330,todo,,
@@ -2198,27 +2198,27 @@ address,status,rust_path,note
 0x141ce13e0,dropped,,nothing in the executable refers to it
 0x141ce1410,dropped,,nothing in the executable refers to it
 0x141ce1450,dropped,,nothing in the executable refers to it
-0x141ce1500,todo,,
-0x141ce1570,todo,,
-0x141ce15e0,todo,,
+0x141ce1500,generated,,
+0x141ce1570,generated,,
+0x141ce15e0,generated,,
 0x141ce1640,todo,,
 0x141ce16f0,dropped,,nothing in the executable refers to it
 0x141ce1760,todo,,
 0x141ce17d0,dropped,,nothing in the executable refers to it
-0x141ce1830,todo,,
-0x141ce18d0,todo,,
+0x141ce1830,generated,,
+0x141ce18d0,generated,,
 0x141ce1930,todo,,
-0x141ce19e0,todo,,
-0x141ce19f0,todo,,
+0x141ce19e0,generated,,
+0x141ce19f0,generated,,
 0x141ce1a00,dropped,,nothing in the executable refers to it
-0x141ce1a90,todo,,
+0x141ce1a90,generated,,
 0x141ce1c00,dropped,,nothing in the executable refers to it
 0x141ce1c60,dropped,,nothing in the executable refers to it
 0x141ce1c90,dropped,,nothing in the executable refers to it
-0x141ce1d00,todo,,
-0x141ce1e60,todo,,
+0x141ce1d00,generated,,
+0x141ce1e60,generated,,
 0x141ce1f20,todo,,
-0x141ce1f70,todo,,
+0x141ce1f70,generated,,
 0x141ce1fb0,todo,,
 0x141ce2000,todo,,
 0x141ce2050,todo,,
@@ -2262,40 +2262,40 @@ address,status,rust_path,note
 0x141ce4630,dropped,,nothing in the executable refers to it
 0x141ce4850,dropped,,nothing in the executable refers to it
 0x141ce4890,dropped,,nothing in the executable refers to it
-0x141ce4970,todo,,
-0x141ce49d0,todo,,
-0x141ce4a30,todo,,
-0x141ce4a90,todo,,
-0x141ce4af0,todo,,
-0x141ce4b50,todo,,
-0x141ce4bb0,todo,,
-0x141ce4c10,todo,,
-0x141ce4c70,todo,,
-0x141ce4cd0,todo,,
-0x141ce4d30,todo,,
-0x141ce4d90,todo,,
+0x141ce4970,generated,,
+0x141ce49d0,generated,,
+0x141ce4a30,generated,,
+0x141ce4a90,generated,,
+0x141ce4af0,generated,,
+0x141ce4b50,generated,,
+0x141ce4bb0,generated,,
+0x141ce4c10,generated,,
+0x141ce4c70,generated,,
+0x141ce4cd0,generated,,
+0x141ce4d30,generated,,
+0x141ce4d90,generated,,
 0x141ce4df0,dropped,,nothing in the executable refers to it
 0x141ce4e10,dropped,,nothing in the executable refers to it
 0x141ce4e70,todo,,
 0x141ce4f00,todo,,
-0x141ce5000,todo,,
+0x141ce5000,generated,,
 0x141ce50f0,todo,,
 0x141ce51e0,dropped,,nothing in the executable refers to it
 0x141ce5220,todo,,
 0x141ce52a0,ported,f4_formats::nif::Nif::get,
 0x141ce52b0,todo,,
 0x141ce52d0,todo,,
-0x141ce5340,todo,,
-0x141ce53a0,todo,,
+0x141ce5340,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141ce53a0,generated,,
 0x141ce5460,dropped,,nothing in the executable refers to it
 0x141ce54b0,dropped,,nothing in the executable refers to it
 0x141ce5500,todo,,
 0x141ce5610,todo,,
 0x141ce5800,todo,,
 0x141ce5840,todo,,
-0x141ce5af0,todo,,
-0x141ce5b00,todo,,
-0x141ce5ba0,todo,,
+0x141ce5af0,generated,,
+0x141ce5b00,generated,,
+0x141ce5ba0,generated,,
 0x141ce5bb0,dropped,,nothing in the executable refers to it
 0x141ce5bc0,dropped,,nothing in the executable refers to it
 0x141ce5bd0,todo,,
@@ -2315,22 +2315,22 @@ address,status,rust_path,note
 0x141ce6590,dropped,,nothing in the executable refers to it
 0x141ce65f0,todo,,
 0x141ce68c0,todo,,
-0x141ce6920,todo,,
+0x141ce6920,generated,,
 0x141ce69a0,todo,,
 0x141ce6b00,todo,,
 0x141ce6d20,todo,,
 0x141ce70e0,dropped,,nothing in the executable refers to it
 0x141ce71b0,dropped,,nothing in the executable refers to it
 0x141ce7240,dropped,,nothing in the executable refers to it
-0x141ce7260,todo,,
+0x141ce7260,merged,,0x140032b70
 0x141ce7290,dropped,,nothing in the executable refers to it
-0x141ce72b0,todo,,
+0x141ce72b0,generated,,
 0x141ce73a0,todo,,
 0x141ce7480,todo,,
-0x141ce7580,todo,,
+0x141ce7580,generated,,
 0x141ce7690,todo,,
-0x141ce7770,todo,,
-0x141ce7860,todo,,
+0x141ce7770,merged,,0x140033510
+0x141ce7860,merged,,0x140034520
 0x141ce7900,dropped,,nothing in the executable refers to it
 0x141ce7970,dropped,,nothing in the executable refers to it
 0x141ce79e0,dropped,,nothing in the executable refers to it
@@ -2344,17 +2344,17 @@ address,status,rust_path,note
 0x141ce8470,dropped,,nothing in the executable refers to it
 0x141ce84a0,dropped,,nothing in the executable refers to it
 0x141ce84e0,dropped,,nothing in the executable refers to it
-0x141ce8520,todo,,
+0x141ce8520,generated,,
 0x141ce8640,todo,,
-0x141ce87c0,todo,,
+0x141ce87c0,generated,,
 0x141ce8b20,dropped,,nothing in the executable refers to it
 0x141ce8b90,dropped,,nothing in the executable refers to it
 0x141ce8be0,dropped,,nothing in the executable refers to it
-0x141ce8c30,todo,,
+0x141ce8c30,generated,,
 0x141ce8c90,dropped,,nothing in the executable refers to it
-0x141ce8cf0,todo,,
-0x141ce8d50,todo,,
-0x141ce8db0,todo,,
+0x141ce8cf0,generated,,
+0x141ce8d50,generated,,
+0x141ce8db0,generated,,
 0x141ce8e20,dropped,,nothing in the executable refers to it
 0x141ce8e80,dropped,,nothing in the executable refers to it
 0x141ce8ee0,dropped,,nothing in the executable refers to it
@@ -2372,10 +2372,10 @@ address,status,rust_path,note
 0x141ce9da0,dropped,,nothing in the executable refers to it
 0x141ce9dd0,dropped,,nothing in the executable refers to it
 0x141ce9e00,dropped,,nothing in the executable refers to it
-0x141ce9e30,todo,,
+0x141ce9e30,generated,,
 0x141ce9ef0,todo,,
-0x141cea0b0,todo,,
-0x141cea130,todo,,
+0x141cea0b0,merged,,0x141c898a0
+0x141cea130,merged,,0x141c898a0
 0x141cea1b0,todo,,
 0x141cea220,dropped,,nothing in the executable refers to it
 0x141cea290,todo,,
@@ -2392,7 +2392,7 @@ address,status,rust_path,note
 0x141ceb3e0,todo,,
 0x141ceb6e0,todo,,
 0x141ceb9e0,todo,,
-0x141cebad0,todo,,
+0x141cebad0,generated,,
 0x141cebb20,todo,,
 0x141cebcc0,todo,,
 0x141cebdf0,todo,,
@@ -2402,7 +2402,7 @@ address,status,rust_path,note
 0x141cec5d0,dropped,,nothing in the executable refers to it
 0x141cec600,dropped,,nothing in the executable refers to it
 0x141cec630,dropped,,nothing in the executable refers to it
-0x141cec670,todo,,
+0x141cec670,generated,,
 0x141cec6b0,todo,,
 0x141cec810,todo,,
 0x141cec9c0,todo,,
@@ -2433,7 +2433,7 @@ address,status,rust_path,note
 0x141cedfe0,todo,,
 0x141cee100,todo,,
 0x141cee240,dropped,,nothing in the executable refers to it
-0x141cee2e0,todo,,
+0x141cee2e0,generated,,
 0x141cee430,todo,,
 0x141cee4b0,todo,,
 0x141cee590,todo,,
@@ -2456,7 +2456,7 @@ address,status,rust_path,note
 0x141cf0400,todo,,
 0x141cf04d0,todo,,
 0x141cf06f0,todo,,
-0x141cf08a0,todo,,
+0x141cf08a0,generated,,
 0x141cf0930,todo,,
 0x141cf0a50,todo,,
 0x141cf0b40,dropped,,nothing in the executable refers to it
@@ -2492,18 +2492,18 @@ address,status,rust_path,note
 0x141cf2f10,dropped,,nothing in the executable refers to it
 0x141cf2f70,todo,,
 0x141cf3170,dropped,,nothing in the executable refers to it
-0x141cf31a0,todo,,
+0x141cf31a0,generated,,
 0x141cf31e0,todo,,
-0x141cf3250,todo,,
-0x141cf3260,todo,,
+0x141cf3250,generated,,
+0x141cf3260,generated,,
 0x141cf3270,dropped,,nothing in the executable refers to it
 0x141cf3290,dropped,,nothing in the executable refers to it
 0x141cf32a0,dropped,,nothing in the executable refers to it
 0x141cf32c0,dropped,,nothing in the executable refers to it
 0x141cf3310,dropped,,nothing in the executable refers to it
 0x141cf3320,dropped,,nothing in the executable refers to it
-0x141cf3330,todo,,
-0x141cf33c0,todo,,
+0x141cf3330,generated,,
+0x141cf33c0,generated,,
 0x141cf34e0,todo,,
 0x141cf37d0,todo,,
 0x141cf37e0,dropped,,nothing in the executable refers to it
@@ -2527,9 +2527,9 @@ address,status,rust_path,note
 0x141cf4c40,todo,,
 0x141cf4d30,dropped,,nothing in the executable refers to it
 0x141cf4d80,dropped,,nothing in the executable refers to it
-0x141cf4dd0,todo,,
+0x141cf4dd0,generated,,
 0x141cf4e00,dropped,,nothing in the executable refers to it
-0x141cf4e80,todo,,
+0x141cf4e80,generated,,
 0x141cf4ee0,dropped,,nothing in the executable refers to it
 0x141cf4f40,dropped,,nothing in the executable refers to it
 0x141cf4f80,dropped,,nothing in the executable refers to it
@@ -2542,8 +2542,8 @@ address,status,rust_path,note
 0x141cf5340,ported,f4_formats::nif::Nif::get,
 0x141cf53e0,todo,,
 0x141cf5480,todo,,
-0x141cf5510,todo,,
-0x141cf5670,todo,,
+0x141cf5510,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cf5670,generated,,
 0x141cf5700,todo,,
 0x141cf5830,todo,,
 0x141cf5950,todo,,
@@ -2570,10 +2570,10 @@ address,status,rust_path,note
 0x141cf64c0,todo,,
 0x141cf6510,todo,,
 0x141cf65f0,dropped,,nothing in the executable refers to it
-0x141cf6660,todo,,
+0x141cf6660,generated,,
 0x141cf6680,dropped,,nothing in the executable refers to it
 0x141cf6710,dropped,,nothing in the executable refers to it
-0x141cf6730,todo,,
+0x141cf6730,merged,,0x140032b70
 0x141cf6760,dropped,,nothing in the executable refers to it
 0x141cf6780,dropped,,nothing in the executable refers to it
 0x141cf67c0,dropped,,nothing in the executable refers to it
@@ -2582,18 +2582,18 @@ address,status,rust_path,note
 0x141cf6a20,dropped,,nothing in the executable refers to it
 0x141cf6ab0,dropped,,nothing in the executable refers to it
 0x141cf6af0,dropped,,nothing in the executable refers to it
-0x141cf6b50,todo,,
+0x141cf6b50,generated,,
 0x141cf6c40,todo,,
 0x141cf6cc0,dropped,,nothing in the executable refers to it
 0x141cf6d20,dropped,,nothing in the executable refers to it
-0x141cf6d60,todo,,
+0x141cf6d60,generated,,
 0x141cf6da0,dropped,,nothing in the executable refers to it
-0x141cf6e60,todo,,
-0x141cf6ec0,todo,,
-0x141cf6f20,todo,,
+0x141cf6e60,generated,,
+0x141cf6ec0,generated,,
+0x141cf6f20,generated,,
 0x141cf6f90,dropped,,nothing in the executable refers to it
 0x141cf6fc0,dropped,,nothing in the executable refers to it
-0x141cf7030,todo,,
+0x141cf7030,generated,,
 0x141cf7040,todo,,
 0x141cf7080,dropped,,nothing in the executable refers to it
 0x141cf7090,todo,,
@@ -2601,7 +2601,7 @@ address,status,rust_path,note
 0x141cf7130,todo,,
 0x141cf71a0,dropped,,nothing in the executable refers to it
 0x141cf71d0,dropped,,nothing in the executable refers to it
-0x141cf7200,todo,,
+0x141cf7200,merged,,0x14160d3c0
 0x141cf7500,todo,,
 0x141cf7710,todo,,
 0x141cf7800,todo,,
@@ -2619,9 +2619,9 @@ address,status,rust_path,note
 0x141cf7ed0,todo,,
 0x141cf7f90,todo,,
 0x141cf8220,todo,,
-0x141cf82f0,todo,,
+0x141cf82f0,generated,,
 0x141cf8440,todo,,
-0x141cf86e0,todo,,
+0x141cf86e0,merged,,0x141cf8440
 0x141cf8980,dropped,,nothing in the executable refers to it
 0x141cf8a00,todo,,
 0x141cf8a80,dropped,,nothing in the executable refers to it
@@ -2637,13 +2637,13 @@ address,status,rust_path,note
 0x141cf8e40,ported,f4_formats::nif::Nif::get,
 0x141cf8e50,todo,,
 0x141cf8ed0,todo,,
-0x141cf8f80,todo,,
+0x141cf8f80,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cf8f90,todo,,
 0x141cf9070,dropped,,nothing in the executable refers to it
 0x141cf90d0,dropped,,nothing in the executable refers to it
 0x141cf9110,dropped,,nothing in the executable refers to it
-0x141cf9230,todo,,
-0x141cf9240,todo,,
+0x141cf9230,generated,,
+0x141cf9240,generated,,
 0x141cf92a0,dropped,,nothing in the executable refers to it
 0x141cf9320,dropped,,nothing in the executable refers to it
 0x141cf93c0,dropped,,nothing in the executable refers to it
@@ -2652,19 +2652,19 @@ address,status,rust_path,note
 0x141cf94d0,dropped,,nothing in the executable refers to it
 0x141cf9500,dropped,,nothing in the executable refers to it
 0x141cf9520,todo,,
-0x141cf9550,todo,,
+0x141cf9550,generated,,
 0x141cf95f0,dropped,,nothing in the executable refers to it
-0x141cf9690,todo,,
+0x141cf9690,generated,,
 0x141cf9700,dropped,,nothing in the executable refers to it
-0x141cf9760,todo,,
+0x141cf9760,generated,,
 0x141cf97d0,todo,,
-0x141cf9830,todo,,
-0x141cf9870,todo,,
-0x141cf9880,todo,,
+0x141cf9830,generated,,
+0x141cf9870,generated,,
+0x141cf9880,generated,,
 0x141cf9910,dropped,,nothing in the executable refers to it
 0x141cf9950,todo,,
 0x141cf9960,dropped,,nothing in the executable refers to it
-0x141cf9980,todo,,
+0x141cf9980,generated,,
 0x141cf9ab0,todo,,
 0x141cf9ad0,todo,,
 0x141cf9ba0,dropped,,nothing in the executable refers to it
@@ -2679,10 +2679,10 @@ address,status,rust_path,note
 0x141cf9e20,ported,f4_formats::nif::Nif::get,
 0x141cf9ea0,todo,,
 0x141cf9f20,todo,,
-0x141cf9fd0,todo,,
-0x141cf9fe0,todo,,
+0x141cf9fd0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cf9fe0,generated,,
 0x141cfa070,todo,,
-0x141cfa100,todo,,
+0x141cfa100,generated,,
 0x141cfa180,todo,,
 0x141cfa270,todo,,
 0x141cfa320,todo,,
@@ -2697,64 +2697,64 @@ address,status,rust_path,note
 0x141cfa970,dropped,,nothing in the executable refers to it
 0x141cfa9d0,todo,,
 0x141cfaa20,todo,,
-0x141cfab10,todo,,
+0x141cfab10,generated,,
 0x141cfab20,todo,,
-0x141cfac30,todo,,
+0x141cfac30,merged,,0x140033510
 0x141cfacc0,todo,,
-0x141cfae20,todo,,
-0x141cfaea0,todo,,
+0x141cfae20,merged,,0x140034520
+0x141cfaea0,merged,,0x14162eaf0
 0x141cfaf80,dropped,,nothing in the executable refers to it
-0x141cfb010,todo,,
+0x141cfb010,generated,,
 0x141cfb0a0,todo,,
 0x141cfb120,todo,,
-0x141cfb200,todo,,
+0x141cfb200,generated,,
 0x141cfb260,dropped,,nothing in the executable refers to it
 0x141cfb2c0,dropped,,nothing in the executable refers to it
 0x141cfb300,dropped,,nothing in the executable refers to it
-0x141cfb370,todo,,
+0x141cfb370,generated,,
 0x141cfb380,dropped,,nothing in the executable refers to it
 0x141cfb390,dropped,,nothing in the executable refers to it
-0x141cfb3a0,todo,,
+0x141cfb3a0,generated,,
 0x141cfb480,dropped,,nothing in the executable refers to it
 0x141cfb4f0,dropped,,nothing in the executable refers to it
-0x141cfb5c0,todo,,
+0x141cfb5c0,generated,,
 0x141cfb6d0,todo,,
 0x141cfb720,todo,,
 0x141cfb730,todo,,
 0x141cfb740,todo,,
-0x141cfb780,todo,,
-0x141cfb7e0,todo,,
+0x141cfb780,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cfb7e0,generated,,
 0x141cfb850,todo,,
 0x141cfb920,todo,,
 0x141cfb950,todo,,
 0x141cfb9e0,todo,,
 0x141cfb9f0,todo,,
-0x141cfba90,todo,,
+0x141cfba90,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cfbaa0,todo,,
 0x141cfbb30,todo,,
-0x141cfbc30,todo,,
-0x141cfbc40,todo,,
+0x141cfbc30,generated,,
+0x141cfbc40,generated,,
 0x141cfbc50,dropped,,nothing in the executable refers to it
 0x141cfbc80,dropped,,nothing in the executable refers to it
 0x141cfbd00,dropped,,nothing in the executable refers to it
 0x141cfbd70,dropped,,nothing in the executable refers to it
-0x141cfbdc0,todo,,
+0x141cfbdc0,generated,,
 0x141cfbeb0,todo,,
 0x141cfbf40,dropped,,nothing in the executable refers to it
 0x141cfbf70,ported,f4_formats::nif::particles::StrengthModifier,
 0x141cfbfc0,ported,f4_formats::nif::Nif::get,
 0x141cfbfd0,todo,,
 0x141cfbfe0,todo,,
-0x141cfc030,todo,,
+0x141cfc030,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cfc080,dropped,,nothing in the executable refers to it
 0x141cfc0e0,todo,,
 0x141cfc170,dropped,,nothing in the executable refers to it
 0x141cfc210,todo,,
 0x141cfc470,todo,,
 0x141cfc510,todo,,
-0x141cfc540,todo,,
-0x141cfc5a0,todo,,
-0x141cfc600,todo,,
+0x141cfc540,generated,,
+0x141cfc5a0,generated,,
+0x141cfc600,generated,,
 0x141cfc610,dropped,,nothing in the executable refers to it
 0x141cfc620,dropped,,nothing in the executable refers to it
 0x141cfc660,dropped,,nothing in the executable refers to it
@@ -2769,12 +2769,12 @@ address,status,rust_path,note
 0x141cfca10,todo,,
 0x141cfca20,todo,,
 0x141cfca30,todo,,
-0x141cfca70,todo,,
+0x141cfca70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cfca80,todo,,
 0x141cfcb50,dropped,,nothing in the executable refers to it
-0x141cfcbe0,todo,,
-0x141cfcc60,todo,,
-0x141cfccc0,todo,,
+0x141cfcbe0,generated,,
+0x141cfcc60,generated,,
+0x141cfccc0,generated,,
 0x141cfccd0,dropped,,nothing in the executable refers to it
 0x141cfccf0,dropped,,nothing in the executable refers to it
 0x141cfcd00,todo,,
@@ -2783,15 +2783,15 @@ address,status,rust_path,note
 0x141cfcd30,todo,,
 0x141cfcd40,todo,,
 0x141cfcd60,todo,,
-0x141cfcd70,todo,,
+0x141cfcd70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cfcd80,todo,,
 0x141cfce50,dropped,,nothing in the executable refers to it
 0x141cfce90,dropped,,nothing in the executable refers to it
 0x141cfced0,dropped,,nothing in the executable refers to it
 0x141cfcf10,todo,,
-0x141cfcfb0,todo,,
-0x141cfcfc0,todo,,
-0x141cfd040,todo,,
+0x141cfcfb0,generated,,
+0x141cfcfc0,generated,,
+0x141cfd040,generated,,
 0x141cfd050,dropped,,nothing in the executable refers to it
 0x141cfd060,todo,,
 0x141cfd120,dropped,,nothing in the executable refers to it
@@ -2799,7 +2799,7 @@ address,status,rust_path,note
 0x141cfd1d0,todo,,
 0x141cfd1e0,todo,,
 0x141cfd200,todo,,
-0x141cfd260,todo,,
+0x141cfd260,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cfd2f0,dropped,,nothing in the executable refers to it
 0x141cfd360,dropped,,nothing in the executable refers to it
 0x141cfd390,todo,,
@@ -2808,9 +2808,9 @@ address,status,rust_path,note
 0x141cfd3d0,todo,,
 0x141cfd3e0,todo,,
 0x141cfd3f0,todo,,
-0x141cfd400,todo,,
-0x141cfd490,todo,,
-0x141cfd4f0,todo,,
+0x141cfd400,generated,,
+0x141cfd490,generated,,
+0x141cfd4f0,generated,,
 0x141cfd500,todo,,
 0x141cfd510,dropped,,nothing in the executable refers to it
 0x141cfd520,dropped,,nothing in the executable refers to it
@@ -2823,46 +2823,46 @@ address,status,rust_path,note
 0x141cfd6c0,todo,,
 0x141cfd6d0,todo,,
 0x141cfd6e0,todo,,
-0x141cfd730,todo,,
-0x141cfd780,todo,,
+0x141cfd730,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cfd780,generated,,
 0x141cfd830,todo,,
 0x141cfd8b0,todo,,
 0x141cfd950,todo,,
 0x141cfd970,dropped,,nothing in the executable refers to it
-0x141cfd9a0,todo,,
-0x141cfd9b0,todo,,
-0x141cfda10,todo,,
+0x141cfd9a0,generated,,
+0x141cfd9b0,generated,,
+0x141cfda10,generated,,
 0x141cfda20,todo,,
 0x141cfdb20,dropped,,nothing in the executable refers to it
 0x141cfdb70,ported,f4_formats::nif::particles::FrameModifier,
 0x141cfdc80,ported,f4_formats::nif::Nif::get,
 0x141cfdc90,todo,,
 0x141cfdca0,todo,,
-0x141cfddb0,todo,,
-0x141cfde40,todo,,
+0x141cfddb0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cfde40,generated,,
 0x141cfdef0,todo,,
 0x141cfdfa0,ported,f4_scene::particles::change::Change::apply,
 0x141cfe0d0,todo,,
-0x141cfe100,todo,,
-0x141cfe120,todo,,
-0x141cfe180,todo,,
+0x141cfe100,generated,,
+0x141cfe120,generated,,
+0x141cfe180,generated,,
 0x141cfe190,todo,,
 0x141cfe280,todo,,
 0x141cfe2e0,ported,f4_formats::nif::particles::ScaleModifier,
 0x141cfe380,ported,f4_formats::nif::Nif::get,
 0x141cfe390,todo,,
 0x141cfe3a0,todo,,
-0x141cfe3e0,todo,,
-0x141cfe420,todo,,
+0x141cfe3e0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cfe420,generated,,
 0x141cfe4e0,dropped,,nothing in the executable refers to it
 0x141cfe540,dropped,,nothing in the executable refers to it
 0x141cfe5b0,ported,f4_scene::particles::change::Change::apply,
 0x141cfe650,todo,,
-0x141cfe680,todo,,
+0x141cfe680,generated,,
 0x141cfe6d0,dropped,,nothing in the executable refers to it
 0x141cfe710,dropped,,nothing in the executable refers to it
-0x141cfe770,todo,,
-0x141cfe820,todo,,
+0x141cfe770,generated,,
+0x141cfe820,generated,,
 0x141cfe830,dropped,,nothing in the executable refers to it
 0x141cfe850,todo,,
 0x141cfe910,todo,,
@@ -2870,16 +2870,16 @@ address,status,rust_path,note
 0x141cfead0,ported,f4_formats::nif::Nif::get,
 0x141cfeb00,todo,,
 0x141cfeb10,todo,,
-0x141cfeba0,todo,,
-0x141cfec00,todo,,
+0x141cfeba0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cfec00,generated,,
 0x141cfec90,todo,,
 0x141cfed40,todo,,
 0x141cff2f0,todo,,
 0x141cff340,todo,,
 0x141cff370,todo,,
-0x141cff440,todo,,
-0x141cff460,todo,,
-0x141cff4d0,todo,,
+0x141cff440,generated,,
+0x141cff460,generated,,
+0x141cff4d0,generated,,
 0x141cff4e0,dropped,,nothing in the executable refers to it
 0x141cff4f0,dropped,,nothing in the executable refers to it
 0x141cff500,dropped,,nothing in the executable refers to it
@@ -2895,12 +2895,12 @@ address,status,rust_path,note
 0x141cff620,todo,,
 0x141cff630,todo,,
 0x141cff640,todo,,
-0x141cff680,todo,,
+0x141cff680,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141cff710,todo,,
-0x141cff810,todo,,
+0x141cff810,generated,,
 0x141cff820,dropped,,nothing in the executable refers to it
-0x141cff890,todo,,
-0x141cff8f0,todo,,
+0x141cff890,generated,,
+0x141cff8f0,generated,,
 0x141cff900,dropped,,nothing in the executable refers to it
 0x141cff910,dropped,,nothing in the executable refers to it
 0x141cff960,todo,,
@@ -2910,8 +2910,8 @@ address,status,rust_path,note
 0x141cffd30,todo,,
 0x141cffd90,todo,,
 0x141cffda0,todo,,
-0x141cffdb0,todo,,
-0x141cffdc0,todo,,
+0x141cffdb0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141cffdc0,generated,,
 0x141cffe50,todo,,
 0x141cfff30,todo,,
 0x141d00310,todo,,
@@ -2924,10 +2924,10 @@ address,status,rust_path,note
 0x141d00d40,todo,,
 0x141d00f60,dropped,,nothing in the executable refers to it
 0x141d00fd0,todo,,
-0x141d01030,todo,,
+0x141d01030,generated,,
 0x141d01050,dropped,,nothing in the executable refers to it
 0x141d010e0,todo,,
-0x141d01100,todo,,
+0x141d01100,merged,,0x140032b70
 0x141d01160,todo,,
 0x141d012a0,todo,,
 0x141d01420,dropped,,nothing in the executable refers to it
@@ -2935,48 +2935,48 @@ address,status,rust_path,note
 0x141d014a0,dropped,,nothing in the executable refers to it
 0x141d014f0,dropped,,nothing in the executable refers to it
 0x141d01550,todo,,
-0x141d017b0,todo,,
-0x141d017f0,todo,,
-0x141d01850,todo,,
-0x141d018d0,todo,,
+0x141d017b0,generated,,
+0x141d017f0,generated,,
+0x141d01850,generated,,
+0x141d018d0,generated,,
 0x141d01960,dropped,,nothing in the executable refers to it
 0x141d019e0,dropped,,nothing in the executable refers to it
 0x141d01a50,dropped,,nothing in the executable refers to it
 0x141d01a90,dropped,,nothing in the executable refers to it
 0x141d01ad0,todo,,
-0x141d01d40,todo,,
-0x141d01d50,todo,,
-0x141d01d60,todo,,
-0x141d01d70,todo,,
-0x141d01d80,todo,,
+0x141d01d40,generated,,
+0x141d01d50,generated,,
+0x141d01d60,generated,,
+0x141d01d70,generated,,
+0x141d01d80,generated,,
 0x141d01d90,dropped,,nothing in the executable refers to it
 0x141d01da0,dropped,,nothing in the executable refers to it
 0x141d01db0,dropped,,nothing in the executable refers to it
-0x141d01dc0,todo,,
+0x141d01dc0,generated,,
 0x141d01e20,dropped,,nothing in the executable refers to it
 0x141d01ea0,dropped,,nothing in the executable refers to it
 0x141d01f00,dropped,,nothing in the executable refers to it
 0x141d01f70,dropped,,nothing in the executable refers to it
 0x141d01fb0,dropped,,nothing in the executable refers to it
-0x141d01ff0,todo,,
+0x141d01ff0,generated,,
 0x141d02060,dropped,,nothing in the executable refers to it
 0x141d02090,dropped,,nothing in the executable refers to it
 0x141d020c0,todo,,
 0x141d02170,dropped,,nothing in the executable refers to it
 0x141d02180,dropped,,nothing in the executable refers to it
-0x141d02210,todo,,
+0x141d02210,generated,,
 0x141d02220,dropped,,nothing in the executable refers to it
-0x141d02260,todo,,
-0x141d022a0,todo,,
+0x141d02260,generated,,
+0x141d022a0,generated,,
 0x141d02330,todo,,
 0x141d02340,dropped,,nothing in the executable refers to it
 0x141d02350,dropped,,nothing in the executable refers to it
 0x141d023c0,dropped,,nothing in the executable refers to it
-0x141d02420,todo,,
-0x141d024a0,todo,,
+0x141d02420,generated,,
+0x141d024a0,generated,,
 0x141d025e0,dropped,,nothing in the executable refers to it
 0x141d026c0,dropped,,nothing in the executable refers to it
-0x141d02700,todo,,
+0x141d02700,generated,,
 0x141d027a0,todo,,
 0x141d027f0,todo,,
 0x141d028d0,todo,,
@@ -2984,28 +2984,28 @@ address,status,rust_path,note
 0x141d02b50,todo,,
 0x141d02b60,todo,,
 0x141d02b70,todo,,
-0x141d02c30,todo,,
-0x141d02c40,todo,,
-0x141d02d00,todo,,
+0x141d02c30,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
+0x141d02c40,generated,,
+0x141d02d00,generated,,
 0x141d02d10,todo,,
 0x141d02d30,dropped,,nothing in the executable refers to it
 0x141d02d50,dropped,,nothing in the executable refers to it
 0x141d02d80,dropped,,nothing in the executable refers to it
-0x141d02db0,todo,,
-0x141d02e10,todo,,
+0x141d02db0,generated,,
+0x141d02e10,generated,,
 0x141d02e20,todo,,
-0x141d02f40,todo,,
+0x141d02f40,generated,,
 0x141d03010,todo,,
 0x141d03100,todo,,
 0x141d03200,todo,,
 0x141d03310,todo,,
 0x141d03510,todo,,
-0x141d03630,todo,,
+0x141d03630,generated,,
 0x141d03700,todo,,
 0x141d03800,dropped,,nothing in the executable refers to it
 0x141d038b0,todo,,
 0x141d039a0,todo,,
-0x141d03be0,todo,,
+0x141d03be0,generated,,
 0x141d03c00,todo,,
 0x141d03c10,todo,,
 0x141d04270,todo,,
@@ -3033,21 +3033,21 @@ address,status,rust_path,note
 0x141d08c60,dropped,,nothing in the executable refers to it
 0x141d08cd0,dropped,,nothing in the executable refers to it
 0x141d08d40,dropped,,nothing in the executable refers to it
-0x141d08d80,todo,,
-0x141d08e10,todo,,
+0x141d08d80,generated,,
+0x141d08e10,generated,,
 0x141d08ef0,todo,,
 0x141d094b0,todo,,
-0x141d094f0,todo,,
+0x141d094f0,generated,,
 0x141d09570,ported,f4_scene::particles::change::Change::apply,
 0x141d09600,todo,,
 0x141d096d0,todo,,
-0x141d09750,todo,,
-0x142977150,todo,,
+0x141d09750,generated,,
+0x142977150,generated,,
 0x142977190,todo,,
 0x1429771a0,todo,,
 0x1429771b0,todo,,
 0x1429771c0,todo,,
-0x142977250,todo,,
+0x142977250,generated,,
 0x1429772b0,todo,,
 0x142977510,todo,,
 0x1429775c0,todo,,
@@ -3058,10 +3058,10 @@ address,status,rust_path,note
 0x142977870,todo,,
 0x1429778e0,todo,,
 0x142977950,todo,,
-0x142977a40,todo,,
-0x142977ae0,todo,,
+0x142977a40,generated,,
+0x142977ae0,generated,,
 0x142977af0,dropped,,nothing in the executable refers to it
-0x142977b10,todo,,
+0x142977b10,generated,,
 0x142977c50,todo,,
 0x142977df0,todo,,
 0x142977e80,todo,,
@@ -3070,7 +3070,7 @@ address,status,rust_path,note
 0x142978040,dropped,,nothing in the executable refers to it
 0x1429780b0,dropped,,nothing in the executable refers to it
 0x1429781a0,dropped,,nothing in the executable refers to it
-0x142978200,todo,,
+0x142978200,generated,,
 0x142978260,dropped,,nothing in the executable refers to it
 0x1429782c0,dropped,,nothing in the executable refers to it
 0x142978300,dropped,,nothing in the executable refers to it
@@ -3079,7 +3079,7 @@ address,status,rust_path,note
 0x142af4260,todo,,
 0x142af4280,dropped,,nothing in the executable refers to it
 0x142af4290,dropped,,nothing in the executable refers to it
-0x142af42a0,todo,,
+0x142af42a0,generated,,
 0x142af42d0,todo,,
 0x142af42f0,todo,,
 0x142af4310,generated,f4_core::settings::Settings,
@@ -3091,67 +3091,67 @@ address,status,rust_path,note
 0x142af44c0,generated,f4_core::settings::Settings,
 0x142af4520,generated,f4_core::settings::Settings,
 0x142af4580,generated,f4_core::settings::Settings,
-0x142af45e0,todo,,
-0x142af4600,todo,,
-0x142af4620,todo,,
-0x142af4640,todo,,
-0x142af4660,todo,,
-0x142af4690,todo,,
+0x142af45e0,generated,,
+0x142af4600,generated,,
+0x142af4620,generated,,
+0x142af4640,generated,,
+0x142af4660,generated,,
+0x142af4690,generated,,
 0x142af46b0,dropped,,nothing in the executable refers to it
-0x142af46c0,todo,,
+0x142af46c0,generated,,
 0x142af46e0,dropped,,nothing in the executable refers to it
 0x142af46f0,todo,,
 0x142af4710,todo,,
 0x142af4730,todo,,
 0x142af4750,todo,,
 0x142af4770,todo,,
-0x142af47b0,todo,,
+0x142af47b0,generated,,
 0x142af47d0,todo,,
-0x142af47e0,todo,,
+0x142af47e0,generated,,
 0x142af47f0,todo,,
-0x142af4840,todo,,
-0x142af4860,todo,,
-0x142af4880,todo,,
-0x142af48a0,todo,,
-0x142af48c0,todo,,
-0x142af48e0,todo,,
-0x142af48f0,todo,,
-0x142af4920,todo,,
-0x142af4940,todo,,
-0x142af4960,todo,,
-0x142af4980,todo,,
+0x142af4840,generated,,
+0x142af4860,generated,,
+0x142af4880,generated,,
+0x142af48a0,generated,,
+0x142af48c0,generated,,
+0x142af48e0,generated,,
+0x142af48f0,generated,,
+0x142af4920,generated,,
+0x142af4940,generated,,
+0x142af4960,generated,,
+0x142af4980,generated,,
 0x142af4990,todo,,
-0x142af49f0,todo,,
-0x142af4a10,todo,,
-0x142af4a40,todo,,
-0x142af4a60,todo,,
-0x142af4aa0,todo,,
-0x142af4ac0,todo,,
-0x142af4ae0,todo,,
+0x142af49f0,generated,,
+0x142af4a10,generated,,
+0x142af4a40,generated,,
+0x142af4a60,generated,,
+0x142af4aa0,generated,,
+0x142af4ac0,generated,,
+0x142af4ae0,generated,,
 0x142af4b00,generated,f4_core::settings::Settings,
 0x142af4b60,generated,f4_core::settings::Settings,
-0x142af4bd0,todo,,
-0x142af4bf0,todo,,
-0x142af4c10,todo,,
-0x142af4c40,todo,,
-0x142af4c60,todo,,
+0x142af4bd0,generated,,
+0x142af4bf0,generated,,
+0x142af4c10,generated,,
+0x142af4c40,generated,,
+0x142af4c60,generated,,
 0x142af4c80,generated,f4_core::settings::Settings,
-0x142af4ce0,todo,,
-0x142af4d00,todo,,
+0x142af4ce0,generated,,
+0x142af4d00,generated,,
 0x142af4d20,dropped,,nothing in the executable refers to it
-0x142af4d30,todo,,
-0x142af4d50,todo,,
-0x142af4d60,todo,,
+0x142af4d30,generated,,
+0x142af4d50,generated,,
+0x142af4d60,generated,,
 0x142af4d70,todo,,
-0x142af4d80,todo,,
-0x142af4db0,todo,,
-0x142af4dd0,todo,,
-0x142af4df0,todo,,
+0x142af4d80,generated,,
+0x142af4db0,generated,,
+0x142af4dd0,generated,,
+0x142af4df0,generated,,
 0x142af4e10,dropped,,nothing in the executable refers to it
 0x142af4e20,generated,f4_core::settings::Settings,
 0x142af4e90,generated,f4_core::settings::Settings,
-0x142af4f00,todo,,
-0x142af4f30,todo,,
+0x142af4f00,generated,,
+0x142af4f30,generated,,
 0x142af4f50,generated,f4_core::settings::Settings,
 0x142af4fc0,generated,f4_core::settings::Settings,
 0x142af5030,generated,f4_core::settings::Settings,
@@ -3159,51 +3159,51 @@ address,status,rust_path,note
 0x142af5110,generated,f4_core::settings::Settings,
 0x142af5180,generated,f4_core::settings::Settings,
 0x142af51f0,generated,f4_core::settings::Settings,
-0x142af5260,todo,,
+0x142af5260,generated,,
 0x142af5280,generated,f4_core::settings::Settings,
 0x142af52e0,generated,f4_core::settings::Settings,
 0x142af5340,generated,f4_core::settings::Settings,
 0x142af53a0,generated,f4_core::settings::Settings,
 0x142af5410,generated,,
 0x142af5430,generated,,
-0x142af5450,todo,,
+0x142af5450,generated,,
 0x142af5470,dropped,,nothing in the executable refers to it
 0x142af5480,todo,,
-0x142af54c0,todo,,
+0x142af54c0,generated,,
 0x142af54d0,dropped,,nothing in the executable refers to it
-0x142af54e0,todo,,
-0x142af5500,todo,,
-0x142af5530,todo,,
-0x142af57d0,todo,,
-0x142af57f0,todo,,
-0x142af5820,todo,,
-0x142af5840,todo,,
-0x142af5860,todo,,
-0x142af5880,todo,,
-0x142af58a0,todo,,
-0x142af58c0,todo,,
-0x142af58f0,todo,,
-0x142af5910,todo,,
-0x142af5940,todo,,
-0x142af5960,todo,,
-0x142af5980,todo,,
-0x142af59a0,todo,,
-0x142af59c0,todo,,
-0x142af59e0,todo,,
-0x142af5a00,todo,,
-0x142af5a30,todo,,
+0x142af54e0,generated,,
+0x142af5500,generated,,
+0x142af5530,generated,,
+0x142af57d0,generated,,
+0x142af57f0,generated,,
+0x142af5820,generated,,
+0x142af5840,generated,,
+0x142af5860,generated,,
+0x142af5880,generated,,
+0x142af58a0,generated,,
+0x142af58c0,generated,,
+0x142af58f0,generated,,
+0x142af5910,generated,,
+0x142af5940,generated,,
+0x142af5960,generated,,
+0x142af5980,generated,,
+0x142af59a0,generated,,
+0x142af59c0,generated,,
+0x142af59e0,generated,,
+0x142af5a00,generated,,
+0x142af5a30,generated,,
 0x142af5a50,dropped,,nothing in the executable refers to it
-0x142af5a60,todo,,
-0x142af5a80,todo,,
+0x142af5a60,generated,,
+0x142af5a80,generated,,
 0x142af5aa0,generated,,
 0x142af5ac0,generated,,
 0x142af5ae0,generated,,
-0x142b51550,todo,,
-0x142b51570,todo,,
+0x142b51550,generated,,
+0x142b51570,generated,,
 0x142bfe2d0,dropped,,nothing in the executable refers to it
 0x142bfe2e0,dropped,,nothing in the executable refers to it
 0x142bfe2f0,dropped,,nothing in the executable refers to it
-0x142bfe300,todo,,
+0x142bfe300,generated,,
 0x142bfe310,generated,f4_core::settings::Settings,
 0x142bfe350,todo,,
 0x142bfe390,dropped,,nothing in the executable refers to it
@@ -3212,29 +3212,29 @@ address,status,rust_path,note
 0x142bfe420,generated,f4_core::settings::Settings,
 0x142bfe460,generated,f4_core::settings::Settings,
 0x142bfe4a0,generated,f4_core::settings::Settings,
-0x142bfe4e0,todo,,
+0x142bfe4e0,generated,,
 0x142bfe4f0,dropped,,nothing in the executable refers to it
 0x142bfe500,dropped,,nothing in the executable refers to it
-0x142bfe510,todo,,
-0x142bfe520,todo,,
-0x142bfe530,todo,,
-0x142bfe540,todo,,
-0x142bfe560,todo,,
-0x142bfe570,todo,,
-0x142bfe5d0,todo,,
-0x142bfe5e0,todo,,
+0x142bfe510,generated,,
+0x142bfe520,generated,,
+0x142bfe530,generated,,
+0x142bfe540,merged,,0x142bfdfb0
+0x142bfe560,generated,,
+0x142bfe570,generated,,
+0x142bfe5d0,generated,,
+0x142bfe5e0,generated,,
 0x142bfe620,generated,f4_core::settings::Settings,
 0x142bfe660,generated,f4_core::settings::Settings,
-0x142bfe6a0,todo,,
+0x142bfe6a0,generated,,
 0x142bfe6b0,generated,f4_core::settings::Settings,
 0x142bfe6f0,dropped,,nothing in the executable refers to it
-0x142bfe700,todo,,
-0x142bfe720,todo,,
-0x142bfe730,todo,,
+0x142bfe700,generated,,
+0x142bfe720,generated,,
+0x142bfe730,generated,,
 0x142bfe740,dropped,,nothing in the executable refers to it
 0x142bfe750,generated,f4_core::settings::Settings,
 0x142bfe790,generated,f4_core::settings::Settings,
-0x142bfe7d0,todo,,
+0x142bfe7d0,generated,,
 0x142bfe7e0,generated,f4_core::settings::Settings,
 0x142bfe820,generated,f4_core::settings::Settings,
 0x142bfe860,generated,f4_core::settings::Settings,
@@ -3247,13 +3247,13 @@ address,status,rust_path,note
 0x142bfea20,generated,f4_core::settings::Settings,
 0x142bfea60,generated,f4_core::settings::Settings,
 0x142bfeab0,dropped,,nothing in the executable refers to it
-0x142bfeac0,todo,,
-0x142bfebb0,todo,,
+0x142bfeac0,generated,,
+0x142bfebb0,generated,,
 0x142bfebc0,todo,,
 0x142bfebd0,dropped,,nothing in the executable refers to it
-0x142bfebe0,todo,,
-0x142bfec20,todo,,
-0x142bfec30,todo,,
-0x142bfec40,todo,,
-0x142bfec50,todo,,
+0x142bfebe0,generated,,
+0x142bfec20,generated,,
+0x142bfec30,generated,,
+0x142bfec40,generated,,
+0x142bfec50,generated,,
 0x142bfec60,dropped,,nothing in the executable refers to it
