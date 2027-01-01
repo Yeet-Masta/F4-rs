@@ -1,6 +1,6 @@
 //! Writes saves.
 
-use super::{ChangedForm, FormData, GlobalData, Header, MAGIC, Picture, Places, SMALL_PLUGINS, Save};
+use super::{ChangedForm, Contents, Header, MAGIC, Part, Picture, Places, SMALL_PLUGINS, Save};
 use crate::{Error, Result};
 
 impl Save<'_> {
@@ -24,15 +24,15 @@ impl Save<'_> {
         let table = file.len();
         file.resize(table + Places::SIZE, 0);
         let first = place(&file)?;
-        write_global_data(&mut file, &self.first)?;
+        write_parts(&mut file, &self.first)?;
         let second = place(&file)?;
-        write_global_data(&mut file, &self.second)?;
+        write_parts(&mut file, &self.second)?;
         let changed_forms = place(&file)?;
         for form in &self.changed_forms {
             write_changed_form(&mut file, form)?;
         }
         let third = place(&file)?;
-        write_global_data(&mut file, &self.third)?;
+        write_parts(&mut file, &self.third)?;
         let form_numbers = place(&file)?;
         write_numbers(&mut file, &self.form_numbers)?;
         write_numbers(&mut file, &self.world_numbers)?;
@@ -124,19 +124,19 @@ fn write_header(file: &mut Vec<u8>, header: &Header<'_>, picture: &Picture<'_>) 
     Ok(())
 }
 
-fn write_global_data(file: &mut Vec<u8>, list: &[GlobalData<'_>]) -> Result<()> {
+fn write_parts(file: &mut Vec<u8>, list: &[Part<'_>]) -> Result<()> {
     for part in list {
-        file.extend(part.kind.to_le_bytes());
-        write_count(file, part.data.len())?;
-        file.extend(part.data);
+        file.extend(part.number.to_le_bytes());
+        write_count(file, part.contents.len())?;
+        file.extend(part.contents);
     }
     Ok(())
 }
 
 fn write_changed_form(file: &mut Vec<u8>, form: &ChangedForm<'_>) -> Result<()> {
-    let (bytes, unpacked) = match form.data {
-        FormData::Plain(bytes) => (bytes, 0),
-        FormData::Packed { bytes, size } => (bytes, size.get()),
+    let (bytes, unpacked) = match form.contents {
+        Contents::Plain(bytes) => (bytes, 0),
+        Contents::Packed { bytes, size } => (bytes, size.get()),
     };
     let sizes = [count(file, bytes.len())?, unpacked];
     let largest = sizes[0].max(sizes[1]);

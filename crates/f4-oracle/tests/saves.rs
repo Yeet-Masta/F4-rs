@@ -14,7 +14,7 @@ use std::{
 
 use f4_formats::{
     plugin::Tag,
-    save::{ChangedForm, FormData, GlobalData, Kind, Save},
+    save::{self, ChangedForm, Contents, Kind, Save},
 };
 use f4_forms::FormId;
 use f4_oracle::{
@@ -56,8 +56,8 @@ fn saves_are_read_and_written_again() {
         versions.push(save.game_version.to_vec());
         small_plugins = small_plugins.max(save.small_plugins.len());
         for form in &save.changed_forms {
-            form.contents().unwrap();
-            compressed += usize::from(matches!(form.data, FormData::Packed { .. }));
+            form.unpack().unwrap();
+            compressed += usize::from(matches!(form.contents, Contents::Packed { .. }));
         }
         println!("{} changed forms, {} numbers of forms", save.changed_forms.len(), save.form_numbers.len());
     }
@@ -76,7 +76,7 @@ fn what_saves_have_is_known_to_the_crate_for_them() {
         let groups = [(Group::First, &save.first), (Group::Second, &save.second), (Group::Third, &save.third)];
         let parts: Vec<_> = groups
             .into_iter()
-            .flat_map(|(group, list)| list.iter().map(move |part| (group, part.kind)))
+            .flat_map(|(group, list)| list.iter().map(move |part| (group, part.number)))
             .map(|(group, number)| {
                 let part = Part::from_number(number).unwrap_or_else(|| panic!("part {number} is not known"));
                 assert_eq!(part.group(), group, "{part:?}");
@@ -105,7 +105,7 @@ struct Given {
     races: Vec<Vec<u8>>,
     /// File names of plugins.
     plugins: Vec<Vec<u8>>,
-    /// The numbers of global data, with the contents if they are read into memory first.
+    /// The numbers of parts, with the contents if they are read into memory first.
     parts: Vec<(u32, Option<Vec<u8>>)>,
 }
 
@@ -320,7 +320,7 @@ impl Loader {
         unsafe { game::text(self.game.global::<[*const u8; 3]>(NAMES).add(form as usize).read()[1]) }
     }
 
-    /// Lets the game read `count` global data.
+    /// Lets the game read `count` parts.
     fn load_parts(&self, count: usize, file: &mut File<'_>) -> Vec<(u32, Option<Vec<u8>>)> {
         // SAFETY: the overload of `BGSSaveLoadGlobalData::LoadGlobalData` that takes a file and a count.
         unsafe {
@@ -330,10 +330,12 @@ impl Loader {
     }
 }
 
-/// What the game should give away for a list of global data.
-fn expected_parts(list: &[GlobalData<'_>]) -> Vec<(u32, Option<Vec<u8>>)> {
+/// What the game should give away for a list of parts.
+fn expected_parts(list: &[save::Part<'_>]) -> Vec<(u32, Option<Vec<u8>>)> {
     let reads_the_file = [Part::InputLayers.number(), Part::Scripts.number()];
-    list.iter().map(|part| (part.kind, (!reads_the_file.contains(&part.kind)).then(|| part.data.to_vec()))).collect()
+    list.iter()
+        .map(|part| (part.number, (!reads_the_file.contains(&part.number)).then(|| part.contents.to_vec())))
+        .collect()
 }
 
 #[test]
@@ -407,7 +409,7 @@ impl FormBuffer {
         assert_eq!(about(0x18), form.changes);
         assert_eq!(kind & 0x3f, form.kind.number());
         assert_eq!(layout, form.layout);
-        assert!(contents == *form.contents().unwrap(), "other contents of {:02x?}", form.form);
+        assert!(contents == *form.unpack().unwrap(), "other contents of {:02x?}", form.form);
     }
 }
 
@@ -448,14 +450,14 @@ fn size_of_numbers(numbers: &[u32]) -> usize {
     4 + 4 * numbers.len()
 }
 
-fn size_of_part(part: &GlobalData<'_>) -> usize {
-    8 + part.data.len()
+fn size_of_part(part: &save::Part<'_>) -> usize {
+    8 + part.contents.len()
 }
 
 fn size_of_form(form: &ChangedForm<'_>) -> usize {
-    let (bytes, size) = match form.data {
-        FormData::Plain(bytes) => (bytes, bytes.len()),
-        FormData::Packed { bytes, size } => (bytes, size.get() as usize),
+    let (bytes, size) = match form.contents {
+        Contents::Plain(bytes) => (bytes, bytes.len()),
+        Contents::Packed { bytes, size } => (bytes, size.get() as usize),
     };
     let width = match size {
         0..=0xff => 1,

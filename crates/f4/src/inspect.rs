@@ -17,7 +17,7 @@ use f4_formats::{
     nif::Nif,
     plugin::{self, Item, Items, Tag},
     reader::text,
-    save::{GlobalData, Header, Save},
+    save::{Header, Part, Save},
     script::{Access, Function, Script},
     sound::{Coding, Sound},
     strings::{StringTable, TextEnds},
@@ -132,9 +132,9 @@ fn save(out: &mut impl Write, save: &Save<'_>) -> Result<()> {
     }
 
     for (what, list) in [("first", &save.first), ("second", &save.second), ("third", &save.third)] {
-        writeln!(out, "\nglobal data of the {what} group")?;
-        for GlobalData { kind, data } in list {
-            writeln!(out, "{kind:>9} with {} bytes", data.len())?;
+        writeln!(out, "\n{what} group of parts")?;
+        for Part { number, contents } in list {
+            writeln!(out, "{number:>9} with {} bytes", contents.len())?;
         }
     }
 
@@ -142,7 +142,7 @@ fn save(out: &mut impl Write, save: &Save<'_>) -> Result<()> {
     for form in &save.changed_forms {
         let (count, size) = kinds.entry(form.kind.tag()).or_default();
         *count += 1;
-        *size += form.contents()?.len();
+        *size += form.unpack()?.len();
     }
     writeln!(out, "\n{} changed forms", save.changed_forms.len())?;
     for (kind, (count, size)) in kinds {

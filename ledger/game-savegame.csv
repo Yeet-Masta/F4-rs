@@ -309,7 +309,7 @@ address,status,rust_path,note
 0x140ce4510,todo,,
 0x140ce4660,todo,,
 0x140ce4a80,todo,,
-0x140ce4b20,ported,f4_formats::save::read_global_data,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
+0x140ce4b20,ported,f4_formats::save::read_parts,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
 0x140ce4c90,todo,,
 0x140ce50b0,dropped,,nothing in the executable refers to it
 0x140ce5130,todo,,
@@ -818,7 +818,7 @@ address,status,rust_path,note
 0x140cff580,ported,f4_formats::save::kind::Kind::from_tag,crates/f4-oracle/tests/saves.rs::kinds_have_the_numbers_of_the_game
 0x140cff5f0,ported,f4_formats::save::kind::Kind::from_tag,crates/f4-oracle/tests/saves.rs::kinds_have_the_numbers_of_the_game
 0x140cff640,todo,,
-0x140cff7a0,ported,f4_formats::save::ChangedForm::contents,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
+0x140cff7a0,ported,f4_formats::save::ChangedForm::unpack,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
 0x140cff900,todo,,
 0x140cffa60,dropped,,nothing in the executable refers to it
 0x140cffae0,todo,,
@@ -957,7 +957,7 @@ address,status,rust_path,note
 0x140d06470,todo,,
 0x140d064c0,todo,,
 0x140d06520,todo,,
-0x140d06530,ported,f4_formats::save::ChangedForm::contents,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
+0x140d06530,ported,f4_formats::save::ChangedForm::unpack,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
 0x140d066e0,dropped,,nothing in the executable refers to it
 0x140d06760,dropped,,nothing in the executable refers to it
 0x140d067f0,dropped,,nothing in the executable refers to it

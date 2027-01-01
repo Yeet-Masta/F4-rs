@@ -5,7 +5,7 @@ No new dependency from outside. `f4-oracle` has `f4-save` among its dependencies
 ## Result
 
 - **`f4_formats::save::Save`** reads a whole `.fos` file and writes it again: header, picture, plugins with the small ones, global data in its three groups, changed forms, the numbers of forms and of worlds, and the history.
-  What is inside of global data and of a changed form stays bytes. `ChangedForm::contents` unpacks them.
+  What is inside of global data and of a changed form stays bytes. `ChangedForm::unpack` gives them uncompressed.
 - **`f4 inspect <save>`** shows the header, the plugins, the global data, and the changed forms by kind.
 - **`f4_save` was compared with the game.** One thing did not fit and is repaired, see below.
 
@@ -73,7 +73,7 @@ The other 32 kinds do not occur. Of the global data, the scripts (1001) are by f
 
 - **`Save` borrows from the file** and copies nothing but the lists. Whoever saves builds the contents first and then a `Save` that borrows them.
 - **Text is bytes.** The file does not say its encoding, and a save has to come out as it went in.
-- **The kind of a changed form is the tag of its record**, the kind of global data a plain number: `f4_save::Part` is above this crate.
+- **The kind of a changed form is the tag of its record**, a part of global data has a plain number: `f4_save::Part` is above this crate.
 - **What the original never writes is an error**: a table of places that does not fit the lists, a number above 0 in its unused part, and a kind or width without a meaning. The game would use some places, ignore others, and skip forms of an unknown kind. A tool that edits saves could only notice if it writes a wrong table.
 - **Headers from 11 to 15**, as in the original. Layouts before 68 have no small plugins. No real save of such an age was there to try.
 
@@ -103,10 +103,10 @@ ported	f4_formats::save::text crates/f4-oracle/tests/saves.rs::the_game_reads_th
 ported	f4_formats::save::text crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again	0x140cda100
 ported	f4_formats::save::block crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_header_and_plugins	0x140d06a10 0x140d06a60
 ported	f4_formats::save::Picture::size crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_header_and_plugins	0x140cdacc0
-ported	f4_formats::save::read_global_data crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents	0x140ce4b20
+ported	f4_formats::save::read_parts crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents	0x140ce4b20
 ported	f4_formats::save::read_changed_form crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents	0x140d06370 0x140cd9ef0
 ported	f4_formats::save::read_changed_form crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again	0x140d0aa30
-ported	f4_formats::save::ChangedForm::contents crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents	0x140d06530 0x140cff7a0
+ported	f4_formats::save::ChangedForm::unpack crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents	0x140d06530 0x140cff7a0
 ported	f4_formats::save::read_history crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents	0x140ce9e10
 ported	f4_formats::save::kind::Kind::from_number crates/f4-oracle/tests/saves.rs::kinds_have_the_numbers_of_the_game	0x140cff550
 ported	f4_formats::save::kind::Kind::from_tag crates/f4-oracle/tests/saves.rs::kinds_have_the_numbers_of_the_game	0x140cff580 0x140cff5f0

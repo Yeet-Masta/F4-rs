@@ -1,6 +1,6 @@
 //! Saves (`.fos`): what one sees of a save in the menu, and what changed since the plugins were read.
 //!
-//! What is inside of [`GlobalData`] and of a [`ChangedForm`] stays bytes here. How many bytes a part of them has can
+//! What is inside of [`Part`] and of a [`ChangedForm`] stays bytes here. How many bytes a part of them has can
 //! depend on the forms of the plugins, which this crate does not know.
 
 mod kind;
@@ -31,7 +31,7 @@ pub struct Save<'a> {
     pub header: Header<'a>,
     /// What the player saw.
     pub picture: Picture<'a>,
-    /// Version of the layout of [global data](GlobalData). Forms have [one of their own](ChangedForm::layout).
+    /// Version of the layout of [parts](Part). Forms have [one of their own](ChangedForm::layout).
     pub layout: u8,
     /// Version of the game that saved, such as `1.10.163.0`.
     pub game_version: &'a [u8],
@@ -42,11 +42,11 @@ pub struct Save<'a> {
     /// are an index into these. Layouts before 68 have none.
     pub small_plugins: Vec<&'a [u8]>,
     /// What is loaded before forms.
-    pub first: Vec<GlobalData<'a>>,
+    pub first: Vec<Part<'a>>,
     /// What is loaded after forms went back to their records, and before they change.
-    pub second: Vec<GlobalData<'a>>,
+    pub second: Vec<Part<'a>>,
     /// What is loaded after everything else.
-    pub third: Vec<GlobalData<'a>>,
+    pub third: Vec<Part<'a>>,
     /// What changed about forms.
     pub changed_forms: Vec<ChangedForm<'a>>,
     /// The numbers of the forms that the save names by their place in this list. The first has place 1.
@@ -97,13 +97,21 @@ pub struct Picture<'a> {
     pub pixels: &'a [u8],
 }
 
+impl Picture<'_> {
+    /// How many bytes the pixels take.
+    fn size(width: u32, height: u32) -> Option<usize> {
+        const BYTES_PER_PIXEL: usize = 4;
+        (width as usize).checked_mul(height as usize)?.checked_mul(BYTES_PER_PIXEL)
+    }
+}
+
 /// A part of the game's state that belongs to no form.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct GlobalData<'a> {
+pub struct Part<'a> {
     /// Says what it is.
-    pub kind: u32,
-    /// Its contents.
-    pub data: &'a [u8],
+    pub number: u32,
+    /// What is in it.
+    pub contents: &'a [u8],
 }
 
 /// What changed about a form.
@@ -122,12 +130,12 @@ pub struct ChangedForm<'a> {
     /// that it could not load.
     pub layout: u8,
     /// The contents, which may be compressed.
-    pub data: FormData<'a>,
+    pub contents: Contents<'a>,
 }
 
 /// The contents of a [`ChangedForm`] as the file has them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FormData<'a> {
+pub enum Contents<'a> {
     /// As they are.
     Plain(&'a [u8]),
     /// Compressed with zlib.
@@ -174,14 +182,14 @@ impl<'a> Save<'a> {
         let (plugins, small_plugins) = read_plugins(block(&mut reader)?, layout)?;
         let places = read_places(&mut reader)?;
 
-        expect_place(&reader, "global data of the first group", places.first)?;
-        let first = read_global_data(&mut reader, places.first_count)?;
-        expect_place(&reader, "global data of the second group", places.second)?;
-        let second = read_global_data(&mut reader, places.second_count)?;
+        expect_place(&reader, "first group of parts", places.first)?;
+        let first = read_parts(&mut reader, places.first_count)?;
+        expect_place(&reader, "second group of parts", places.second)?;
+        let second = read_parts(&mut reader, places.second_count)?;
         expect_place(&reader, "changed forms", places.changed_forms)?;
         let changed_forms = list(&mut reader, places.changed_form_count, read_changed_form)?;
-        expect_place(&reader, "global data of the third group", places.third)?;
-        let third = read_global_data(&mut reader, places.third_count)?;
+        expect_place(&reader, "third group of parts", places.third)?;
+        let third = read_parts(&mut reader, places.third_count)?;
         expect_place(&reader, "numbers of forms", places.form_numbers)?;
         let form_numbers = read_numbers(&mut reader)?;
         let world_numbers = read_numbers(&mut reader)?;
@@ -213,10 +221,10 @@ impl<'a> ChangedForm<'a> {
     /// # Errors
     ///
     /// If they were compressed and cannot be unpacked, or have another size than they should.
-    pub fn contents(&self) -> Result<Cow<'a, [u8]>> {
-        let (bytes, size) = match self.data {
-            FormData::Plain(bytes) => return Ok(Cow::Borrowed(bytes)),
-            FormData::Packed { bytes, size } => (bytes, size.get()),
+    pub fn unpack(&self) -> Result<Cow<'a, [u8]>> {
+        let (bytes, size) = match self.contents {
+            Contents::Plain(bytes) => return Ok(Cow::Borrowed(bytes)),
+            Contents::Packed { bytes, size } => (bytes, size.get()),
         };
         // A broken size must not reserve more memory than the data can fill. One more byte shows if there are too many.
         let mut contents = Vec::new();
@@ -256,14 +264,6 @@ fn read_header<'a>(reader: &mut Reader<'a>) -> Result<(Header<'a>, Picture<'a>)>
 
     let size = Picture::size(width, height).ok_or_else(|| reader.invalid("the picture is too large"))?;
     Ok((header, Picture { width, height, pixels: reader.bytes(size)? }))
-}
-
-impl Picture<'_> {
-    /// How many bytes the pixels take.
-    fn size(width: u32, height: u32) -> Option<usize> {
-        const BYTES_PER_PIXEL: usize = 4;
-        (width as usize).checked_mul(height as usize)?.checked_mul(BYTES_PER_PIXEL)
-    }
 }
 
 /// The names of the plugins, and of the small ones.
@@ -307,10 +307,10 @@ fn expect_place(reader: &Reader<'_>, what: &str, place: u32) -> Result<()> {
     }
 }
 
-fn read_global_data<'a>(reader: &mut Reader<'a>, count: u32) -> Result<Vec<GlobalData<'a>>> {
+fn read_parts<'a>(reader: &mut Reader<'a>, count: u32) -> Result<Vec<Part<'a>>> {
     list(reader, count, |reader| {
-        let [kind, size]: [u32; 2] = reader.read()?;
-        Ok(GlobalData { kind, data: reader.bytes(size as usize)? })
+        let [number, size]: [u32; 2] = reader.read()?;
+        Ok(Part { number, contents: reader.bytes(size as usize)? })
     })
 }
 
@@ -328,8 +328,8 @@ fn read_changed_form<'a>(reader: &mut Reader<'a>) -> Result<ChangedForm<'a>> {
         _ => return Err(reader.invalid("a changed form whose size has an unknown width")),
     };
     let bytes = reader.bytes(size as usize)?;
-    let data = NonZero::new(unpacked).map_or(FormData::Plain(bytes), |size| FormData::Packed { bytes, size });
-    Ok(ChangedForm { form, changes, kind, layout, data })
+    let contents = NonZero::new(unpacked).map_or(Contents::Plain(bytes), |size| Contents::Packed { bytes, size });
+    Ok(ChangedForm { form, changes, kind, layout, contents })
 }
 
 fn read_numbers(reader: &mut Reader<'_>) -> Result<Vec<u32>> {
@@ -367,7 +367,7 @@ fn block<'a>(reader: &mut Reader<'a>) -> Result<Reader<'a>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ChangedForm, FormData, GlobalData, Kind, Save};
+    use super::{ChangedForm, Contents, Kind, Part, Save};
     use crate::{Error, plugin::Tag};
 
     /// Where the table of places of [`small_save`] is.
@@ -426,9 +426,9 @@ mod tests {
         assert_eq!((save.picture.width, save.picture.height, save.picture.pixels), (1, 1, &[10, 11, 12, 255][..]));
         assert_eq!((save.layout, save.game_version), (68, &b"1.10.163.0"[..]));
         assert_eq!((save.plugins, save.small_plugins), (vec![&b"A.esm"[..], b"B.esm"], vec![&b"C.esl"[..]]));
-        assert_eq!(save.first, [GlobalData { kind: 3, data: &[8, 9] }]);
-        assert_eq!(save.second, [GlobalData { kind: 100, data: &[] }]);
-        assert_eq!(save.third, [GlobalData { kind: 1001, data: &[7] }]);
+        assert_eq!(save.first, [Part { number: 3, contents: &[8, 9] }]);
+        assert_eq!(save.second, [Part { number: 100, contents: &[] }]);
+        assert_eq!(save.third, [Part { number: 1001, contents: &[7] }]);
         assert_eq!((save.form_numbers, save.world_numbers), (vec![0, 0x0100_0800], vec![0x3c]));
         assert_eq!(save.history, [b"hi"]);
     }
@@ -442,16 +442,16 @@ mod tests {
             changes: 0x8000_0001,
             kind: kind(b"ACHR"),
             layout: 68,
-            data: FormData::Plain(b"abc"),
+            contents: Contents::Plain(b"abc"),
         };
         assert_eq!(actor, expected);
-        assert_eq!(actor.contents().unwrap(), &b"abc"[..]);
+        assert_eq!(actor.unpack().unwrap(), &b"abc"[..]);
 
         assert_eq!((quest.form, quest.changes, quest.kind, quest.layout), ([0, 0, 2], 2, kind(b"QUST"), 61));
-        assert!(matches!(quest.data, FormData::Packed { size, .. } if size.get() == 300));
-        assert_eq!(quest.contents().unwrap(), &[b'a'; 300][..]);
+        assert!(matches!(quest.contents, Contents::Packed { size, .. } if size.get() == 300));
+        assert_eq!(quest.unpack().unwrap(), &[b'a'; 300][..]);
 
-        assert_eq!((rules.form, rules.kind, rules.data), ([0x80, 8, 1], kind(b"INNR"), FormData::Plain(&[])));
+        assert_eq!((rules.form, rules.kind, rules.contents), ([0x80, 8, 1], kind(b"INNR"), Contents::Plain(&[])));
     }
 
     #[test]
@@ -518,7 +518,7 @@ mod tests {
             let contents = vec![1; size];
             let mut save = Save::read(&data).unwrap();
             save.changed_forms.truncate(1);
-            save.changed_forms[0].data = FormData::Plain(&contents);
+            save.changed_forms[0].contents = Contents::Plain(&contents);
             let written = save.write().unwrap();
             assert_eq!(written[0xfa..][..expected.len()], *expected, "{size}");
             assert_eq!(Save::read(&written).unwrap(), save, "{size}");
@@ -529,13 +529,13 @@ mod tests {
     fn contents_of_another_size_are_an_error() {
         let data = small_save();
         let mut form = Save::read(&data).unwrap().changed_forms[1];
-        let FormData::Packed { bytes, .. } = form.data else { panic!("the quest is compressed") };
+        let Contents::Packed { bytes, .. } = form.contents else { panic!("the quest is compressed") };
         for size in [1, 299, 301, u32::MAX] {
-            form.data = FormData::Packed { bytes, size: size.try_into().unwrap() };
-            assert!(form.contents().is_err(), "{size}");
+            form.contents = Contents::Packed { bytes, size: size.try_into().unwrap() };
+            assert!(form.unpack().is_err(), "{size}");
         }
-        form.data = FormData::Packed { bytes: &bytes[..5], size: 300.try_into().unwrap() };
-        assert!(form.contents().is_err());
+        form.contents = Contents::Packed { bytes: &bytes[..5], size: 300.try_into().unwrap() };
+        assert!(form.unpack().is_err());
     }
 
     #[test]
