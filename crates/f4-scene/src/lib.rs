@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod actor;
 pub mod cell;
 pub mod facing;
 pub mod grass;

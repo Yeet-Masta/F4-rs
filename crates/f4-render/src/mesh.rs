@@ -3,7 +3,7 @@
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::{
     material::Tiling,
-    nif::shape::{Geometry, TriShape, VertexLayout, VertexPart},
+    nif::shape::{Geometry, SkinBones, TriShape, VertexLayout, VertexPart},
 };
 use wgpu::*;
 
@@ -20,6 +20,8 @@ pub struct Mesh {
     pub(crate) layout: VertexLayout,
     /// The sphere around it.
     pub(crate) bound: Sphere,
+    /// The spheres around what each bone moves, where these are before the bones move them. Empty if that is not known.
+    pub(crate) bone_bounds: Box<[Sphere]>,
 }
 
 impl Mesh {
@@ -45,7 +47,15 @@ impl Mesh {
             index_count: indices.len() as u32,
             layout,
             bound,
+            bone_bounds: Box::default(),
         }
+    }
+
+    /// Lets it know what each of its bones moves. Without that, a mesh with bones can be anywhere.
+    #[must_use]
+    pub fn with_bones(self, fitted: &SkinBones) -> Self {
+        let bounds = fitted.bones.iter().map(|bone| bone.bound.transformed(&bone.transform.inverse()));
+        Self { bone_bounds: bounds.collect(), ..self }
     }
 }
 

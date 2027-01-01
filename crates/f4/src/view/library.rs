@@ -71,6 +71,8 @@ pub struct WaterPart {
 
 /// Triangles of a mesh file.
 pub struct Part {
+    /// Which block of the file it is.
+    pub block: usize,
     pub mesh: Rc<Mesh>,
     pub place: mesh::Place,
     pub bones: Vec<Transform>,
@@ -137,14 +139,21 @@ impl<'a> Library<'a> {
         let file = self.noted(&path, file.map_err(Into::into));
         let model = file.map(|file| {
             let (mut parts, mut waters) = (Vec::new(), Vec::new());
-            for mesh::Part { shape, place, bones } in mesh::parts(&file) {
+            for mesh::Part { block, shape, place, bones } in mesh::parts(&file) {
                 if let Some(Block::BSWaterShaderProperty(look)) = file.get(shape.geometry.shader) {
                     let flags = WaterFlags::from_bits_retain(look.water_flags);
                     waters.push(WaterPart { mesh: Rc::new(Mesh::new(&self.device, shape)), place, flags });
                     continue;
                 }
                 match part_look(&file, shape) {
-                    Ok(look) => parts.push(Part { mesh: Rc::new(Mesh::new(&self.device, shape)), place, bones, look }),
+                    Ok(look) => {
+                        let mesh = Mesh::new(&self.device, shape);
+                        let mesh = Rc::new(match mesh::fitted_bones(&file, shape) {
+                            Some(fitted) => mesh.with_bones(fitted),
+                            None => mesh,
+                        });
+                        parts.push(Part { block, mesh, place, bones, look });
+                    }
                     Err(error) => self.note(error.to_string()),
                 }
             }

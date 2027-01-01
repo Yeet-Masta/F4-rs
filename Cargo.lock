@@ -689,6 +689,8 @@ dependencies = [
 name = "f4-scene"
 version = "0.0.0"
 dependencies = [
+ "bitflags 2.13.3",
+ "f4-animation",
  "f4-core",
  "f4-formats",
  "f4-forms",
