@@ -206,6 +206,12 @@ impl<'a> Reader<'a> {
         self.data.left()
     }
 
+    /// Reads all that is left.
+    pub fn rest(&mut self) -> &'a [u8] {
+        // There are always as many bytes left as that.
+        self.data.bytes(self.data.left()).unwrap_or_default()
+    }
+
     /// An error at the current place.
     pub(crate) fn invalid(&self, problem: impl Into<String>) -> Error {
         self.data.invalid(problem)
