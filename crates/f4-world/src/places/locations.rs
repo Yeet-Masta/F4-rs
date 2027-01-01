@@ -201,6 +201,8 @@ impl LocationState {
     }
 
     /// The objects with a role that are there and not dead, and that no quest `reserved`.
+    ///
+    /// Scripts and conditions ask whether there is one. Where the original counts them, it counts all with the role.
     pub fn available<'a, F: Fn(ActorKey) -> bool>(
         &'a self,
         location: &'a WorldLocation,
@@ -233,11 +235,10 @@ impl LocationState {
         &self.persistent
     }
 
-    /// Takes the roles of an object that the game made.
-    fn forget_special(&mut self, object: FormId) {
-        let before = self.special.len();
-        self.special.retain(|&(_, other)| other != object);
-        if self.special.len() != before {
+    /// Takes a role of an object that the game made.
+    fn forget_role(&mut self, object: FormId) {
+        if let Some(place) = self.special.iter().position(|&(_, other)| other == object) {
+            self.special.swap_remove(place);
             self.changes |= LocationChanges::SPECIAL;
         }
     }
@@ -322,24 +323,28 @@ impl Locations {
         location: Link<WorldLocation>,
         references: &mut References,
     ) {
-        self.take_roles(key, references);
+        self.take_role(key, references);
         let Some((object, role)) = made_by_game(key, references) else { return };
         if !role.kinds.contains(&kind) {
             role.kinds.push(kind);
         }
         role.location = Some(location);
         let state = self.get_or_add(location);
-        state.special.push((kind, object));
+        if !state.special.contains(&(kind, object)) {
+            state.special.push((kind, object));
+        }
         state.changes |= LocationChanges::SPECIAL;
     }
 
-    /// Takes the roles of an object that the game made from the location that it belongs to. The object itself still
-    /// says that it has them, as in the original.
-    pub fn take_roles(&mut self, key: ReferenceKey, references: &References) {
+    /// Takes the role of an object that the game made from the location that it belongs to. The object itself still says
+    /// that it has it, as in the original.
+    ///
+    /// If it [moved](Self::keep_loaded) in between, it can have more than one there. The original only takes the first.
+    pub fn take_role(&mut self, key: ReferenceKey, references: &References) {
         let Some(object) = references.get(key).map(Reference::id).filter(|&id| is_made_by_game(id)) else { return };
         let location = references.extra.roles.get(key).and_then(|role| role.location);
         if let Some(state) = location.and_then(|location| self.states.get_mut(&location)) {
-            state.forget_special(object);
+            state.forget_role(object);
         }
     }
 
