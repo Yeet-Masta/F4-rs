@@ -16,7 +16,7 @@ use f4_formats::{
     nif::{
         Block, Nif,
         material::{Feature, LightingShader},
-        shape::{TriShape, VertexPart},
+        shape::{SegmentedTriShape, Segments, TriShape, VertexPart},
     },
     plugin,
     shader::read_shaders,
@@ -34,7 +34,7 @@ use f4_platform::files::{Files, Settings};
 use f4_render::shader::{BindingKind, Dimension, Program, Stage, translate};
 use f4_scene::head::{
     BoneChange, FinishedHead, HeadMaker, HeadSettings, Piece, RegionBone, Source, apply_change, face_owner, finished,
-    parts,
+    hide_covered, parts,
     tints::{Layer, Mixing, Paint, Point, Sample, body_tint},
 };
 use glam::{Mat3, Quat, Vec2, Vec3};
@@ -533,6 +533,151 @@ fn shapes_of_faces_change_as_in_the_game() {
         Ok(())
     });
     assert!(*checked.lock().unwrap() >= 1000, "only {} changes", checked.lock().unwrap());
+}
+
+/// A shape of the game that can only hide, and that has the groups of triangles of a mesh.
+struct GameShape {
+    shape: Box<Memory>,
+    groups: Box<Memory>,
+    /// What the two above lead to.
+    _others: [Box<Memory>; 5],
+}
+
+impl GameShape {
+    const IS_HIDDEN: usize = 0x108;
+    const GROUPS: usize = 0x200;
+    const SIZE_OF_GROUP: usize = 20;
+
+    fn new(segments: Option<&Segments>) -> Self {
+        unsafe extern "win64" fn itself(shape: usize) -> usize {
+            shape
+        }
+        unsafe extern "win64" fn groups(shape: *const Memory) -> usize {
+            // SAFETY: the game has the address from the test, which keeps the shape.
+            unsafe { (*shape).get(GameShape::GROUPS) }
+        }
+        unsafe extern "win64" fn hide(shape: *mut Memory, is_hidden: bool) {
+            // SAFETY: as above.
+            unsafe { (*shape).set(GameShape::IS_HIDDEN, u32::from(is_hidden)) };
+        }
+        let [mut shape, mut groups_there, mut functions, mut shared, mut list, mut tops, mut uses] =
+            std::array::from_fn(|_| Memory::new());
+        // `IsGeometry`, `SetAppCulled` and `GetSegmentData`.
+        functions.set(0x40, itself as *const () as usize);
+        functions.set(0x168, hide as *const () as usize);
+        functions.set(0x1d8, groups as *const () as usize);
+        shape.set(0, functions.address());
+        if let Some(segments) = segments.filter(|segments| !segments.tops.is_empty()) {
+            for (place, (segment, of)) in segments.segments.iter().zip(&segments.uses).enumerate() {
+                let numbers = [segment.start, segment.triangles, segment.parent, segment.parts];
+                list.set(place * Self::SIZE_OF_GROUP, numbers);
+                uses.set(place * 40, of.slot);
+            }
+            segments.tops.iter().enumerate().for_each(|(place, top)| tops.set(place * 4, *top));
+            shared.set(0x18, [tops.address(), uses.address()]);
+            groups_there.set(0x10, [shared.address(), list.address()]);
+            groups_there.set(0x2c, segments.tops.len() as u32);
+            groups_there.set(0x38, u32::MAX);
+            shape.set(Self::GROUPS, groups_there.address());
+        }
+        Self { shape, groups: groups_there, _others: [functions, shared, list, tops, uses] }
+    }
+
+    /// Lets the game hide or show what something on a place of the body covers.
+    fn hide_or_show(&self, place: i32, is_covered: bool) {
+        // SAFETY: the signature of `HideShowHair`, which calls the functions above and counts in the groups.
+        unsafe {
+            let hide: unsafe extern "win64" fn(usize, u32, bool) = game().function(0x1_405a_e640);
+            hide(self.shape.address(), place as u32, is_covered);
+        }
+    }
+
+    fn is_hidden(&self) -> bool {
+        self.shape.get::<u32>(Self::IS_HIDDEN) != 0
+    }
+
+    /// Whether one sees a group that is a part of another one.
+    fn shows(&self, top: u32, part: u32) -> bool {
+        // SAFETY: the signature of `BSGeometrySegmentData::GetSegmentEnabled`, which only reads.
+        unsafe {
+            let is_shown: unsafe extern "win64" fn(usize, u32, u32) -> bool = game().function(0x1_41b9_d650);
+            is_shown(self.groups.address(), top, part)
+        }
+    }
+}
+
+/// The triangles of a shape that the game still draws.
+fn triangles_left(shape: &GameShape, segmented: &SegmentedTriShape) -> Vec<[u16; 3]> {
+    let Segments { segments, tops, .. } = &segmented.segments;
+    let parts = tops.iter().zip(0..).flat_map(|(&first, top)| {
+        (0..segments[first as usize].parts).map(move |part| (top, part, (first + 1 + part) as usize))
+    });
+    let hidden: Vec<_> = parts.filter(|&(top, part, _)| !shape.shows(top, part)).map(|(.., number)| number).collect();
+    let is_left = |number: usize| {
+        !hidden.iter().any(|&group| {
+            let start = segments[group].start as usize / 3;
+            (start..start + segments[group].triangles as usize).contains(&number)
+        })
+    };
+    let triangles = segmented.shape.triangles.iter().enumerate();
+    triangles.filter(|(number, _)| is_left(*number)).map(|(_, triangle)| *triangle).collect()
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn hats_hide_the_same_hair() {
+    const HAIR: u32 = 3;
+    const BEARD: u32 = 4;
+    const HIDDEN: u32 = 1;
+    let Owned { forms, files, .. } = owned();
+    let human = forms.named(Name::new("HumanRace")).and_then(|race| forms.races.get(race)).unwrap();
+    let RaceNumbers { hair, beard, .. } = human.data.numbers;
+    let mut person = Person::default();
+    person.race = Some(Link::new(human.id));
+    let (mut with_groups, mut whole) = (0, 0);
+    for part in &forms.head_parts {
+        let places = match part.data.kind {
+            HAIR => vec![hair, hair + 1],
+            BEARD => vec![beard],
+            _ => continue,
+        };
+        let Some(path) = &part.data.model.model.path else { continue };
+        // The archives of add-ons can be missing.
+        let Ok(contents) = files.read(&format!(r"Meshes\{path}")) else { continue };
+        let mut before = Nif::read(&contents).unwrap();
+        for block in &mut before.blocks {
+            match block {
+                Block::BSSubIndexTriShape(segmented) => {
+                    segmented.shape.geometry.placed.object.name = part.name.unwrap();
+                }
+                Block::BSTriShape(shape) => shape.geometry.placed.object.name = part.name.unwrap(),
+                _ => {}
+            }
+        }
+        person.looks.head_parts = vec![Some(Link::new(part.id))];
+        for covered in 0..1_u32 << places.len() {
+            let covers = places.iter().enumerate().map(|(number, place)| (*place, covered >> number & 1 != 0));
+            let covers: Vec<_> = covers.collect();
+            let bits = covers.iter().filter(|(_, is_covered)| *is_covered).map(|(place, _)| 1_u32 << place).sum();
+            let mut ours = before.clone();
+            hide_covered(&mut ours, &person, forms, bits);
+            for (ours, before) in ours.blocks.iter().zip(&before.blocks) {
+                let (Some(ours), Some(shape)) = (ours.shape(), before.shape()) else { continue };
+                let segmented = match before {
+                    Block::BSSubIndexTriShape(segmented) => Some(segmented),
+                    _ => None,
+                };
+                let theirs = GameShape::new(segmented.map(|segmented| &segmented.segments));
+                covers.iter().for_each(|&(place, is_covered)| theirs.hide_or_show(place, is_covered));
+                let left = segmented.map_or(shape.triangles.clone(), |segmented| triangles_left(&theirs, segmented));
+                assert_eq!(ours.geometry.placed.flags & HIDDEN != 0, theirs.is_hidden(), "{path} with {covered:b}");
+                assert!(left == ours.triangles, "{path} with {covered:b}: {}, {}", left.len(), ours.triangles.len());
+                with_groups += usize::from(left.len() < shape.triangles.len());
+                whole += usize::from(theirs.is_hidden());
+            }
+        }
+    }
+    assert!(with_groups > 100 && whole > 0, "{with_groups} and {whole}");
 }
 
 /// Waits for something that `wgpu` has ready at once.
