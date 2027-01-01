@@ -9,7 +9,7 @@ use std::sync::Arc;
 use f4_core::name::Name;
 
 use super::{
-    Execution,
+    Execution, Machine,
     stack::{Asker, Errand, Frame, Purpose, State},
 };
 use crate::{
@@ -106,6 +106,35 @@ impl From<CallProblem> for Failure {
     }
 }
 
+impl Machine {
+    /// What the game gives a function, as its parameters take it.
+    pub(super) fn arguments_for(
+        &mut self,
+        engine: &mut impl Surroundings,
+        function: &Function,
+        values: Vec<Value>,
+    ) -> Vec<Variable> {
+        let types = function.parameters.iter().map(|&(_, kind)| kind).chain(std::iter::repeat(Type::None));
+        values.into_iter().zip(types).map(|(value, kind)| self.argument_from(engine, value, kind)).collect()
+    }
+
+    /// Turns a value from outside into an argument of a type. What does not fit keeps its own type, so that the check of
+    /// the arguments finds it.
+    fn argument_from(&mut self, engine: &mut impl Surroundings, value: Value, kind: Type) -> Variable {
+        let plain = match &value {
+            Value::Text(text) => Variable::Text(Arc::clone(text)),
+            &Value::Integer(number) => Variable::Integer(number),
+            &Value::Number(number) => Variable::Number(number),
+            &Value::Bool(yes) => Variable::Bool(yes),
+            // The check of the arguments decides what it means.
+            Value::None => return Variable::None,
+            // Nothing takes `Any` of these but what would have taken the value.
+            Value::Object { .. } | Value::Struct { .. } | Value::List(_) => Variable::Any(None),
+        };
+        self.variable_from(engine, value, kind).unwrap_or(plain)
+    }
+}
+
 impl<E: Surroundings> Execution<'_, E> {
     /// Calls what the game asked for, or what the step of the innermost function says. Whatever goes wrong, the caller
     /// goes on with nothing in the place of the result.
@@ -153,7 +182,10 @@ impl<E: Surroundings> Execution<'_, E> {
             self.leave(*entered);
             return Ok(Attempt::Waiting);
         }
-        let mut arguments = self.arguments_for(&found.function, arguments);
+        let mut arguments = match arguments {
+            Arguments::Inside(variables) => variables,
+            Arguments::Outside(values) => self.machine.arguments_for(self.engine, &found.function, values),
+        };
         self.check(&found.function, &mut arguments)?;
         if !self.push(found, arguments) {
             self.suspend(State::Memory, Errand::Call);
@@ -286,11 +318,11 @@ impl<E: Surroundings> Execution<'_, E> {
         self.stack.purpose != Purpose::Ordinary || object.is_none_or(|object| object.is_ready)
     }
 
-    /// Gets into an object, unless another stack is in it or it is about to begin anew.
+    /// Gets into an object, unless another stack is in it or it is about to begin anew. Who is in it stays there.
     fn enter(&mut self, object: ObjectId) -> bool {
         let Some(object) = self.machine.heap.objects.get_mut(object) else { return true };
         if object.awaits_reset {
-            return false;
+            return object.inside == Some(self.id);
         }
         *object.inside.get_or_insert(self.id) == self.id
     }
@@ -361,15 +393,6 @@ impl<E: Surroundings> Execution<'_, E> {
             Some(Variable::Object(_, object)) => object,
             _ => None,
         }
-    }
-
-    fn arguments_for(&mut self, function: &Function, arguments: Arguments) -> Vec<Variable> {
-        let values = match arguments {
-            Arguments::Inside(variables) => return variables,
-            Arguments::Outside(values) => values,
-        };
-        let types = function.parameters.iter().map(|&(_, kind)| kind).chain(std::iter::repeat(Type::None));
-        values.into_iter().zip(types).map(|(value, kind)| self.argument_from(value, kind)).collect()
     }
 
     fn property_variable(&mut self, object: ObjectId, place: usize) -> Option<&mut Variable> {
@@ -534,22 +557,6 @@ impl<E: Surroundings> Execution<'_, E> {
             return Ok(None);
         }
         Err(Failure::Reported)
-    }
-
-    /// Turns a value from outside into an argument of a type. What does not fit keeps its own type, so that the check of
-    /// the arguments finds it.
-    fn argument_from(&mut self, value: Value, kind: Type) -> Variable {
-        let plain = match &value {
-            Value::Text(text) => Variable::Text(Arc::clone(text)),
-            &Value::Integer(number) => Variable::Integer(number),
-            &Value::Number(number) => Variable::Number(number),
-            &Value::Bool(yes) => Variable::Bool(yes),
-            // The check of the arguments decides what it means.
-            Value::None => return Variable::None,
-            // Nothing takes `Any` of these but what would have taken the value.
-            Value::Object { .. } | Value::Struct { .. } | Value::List(_) => Variable::Any(None),
-        };
-        self.machine.variable_from(self.engine, value, kind).unwrap_or(plain)
     }
 }
 

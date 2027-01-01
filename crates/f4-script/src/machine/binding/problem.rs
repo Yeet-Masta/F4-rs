@@ -91,9 +91,11 @@ impl BindProblem {
     /// How bad it is.
     pub fn severity(&self) -> Severity {
         match self {
-            Self::Skipped { skip: Skip::BrokenObject, .. } => Severity::Error,
-            Self::WrongKind { .. } | Self::NoProperty { .. } | Self::Value { .. } | Self::Skipped { .. } => {
-                Severity::Warning
+            Self::NoProperty { .. }
+            | Self::Value { refusal: Refusal::NoMember { .. }, .. }
+            | Self::Skipped { skip: Skip::ReadOnly, .. } => Severity::Warning,
+            Self::WrongKind { .. } | Self::Value { .. } | Self::Skipped { skip: Skip::BrokenObject, .. } => {
+                Severity::Error
             }
         }
     }
@@ -103,12 +105,12 @@ impl BindProblem {
         match *self {
             Self::WrongKind { class, target } => {
                 let target = describe(Some(target));
-                format!("Unable to bind script {class} to {target} because their base types do not match")
+                format!("error: Unable to bind script {class} to {target} because their base types do not match")
             }
             Self::NoProperty { property, class, target } => {
                 let target = describe(target);
                 format!(
-                    "Property {property} on script {class} attached to {target} cannot be initialized because the script \
+                    "warning: Property {property} on script {class} attached to {target} cannot be initialized because the script \
                      no longer contains that property"
                 )
             }
@@ -118,23 +120,24 @@ impl BindProblem {
                     Place::Item => "Element of array in property",
                     Place::Member => "Struct variable of property",
                 };
+                // The original says twice that the last one is a warning.
                 let start = format!("{place} {property} on script {class} attached to {}", describe(target));
                 match refusal {
                     Refusal::Type => {
-                        format!("{start} cannot be initialized because the value is the incorrect type")
+                        format!("error: {start} cannot be initialized because the value is the incorrect type")
                     }
                     Refusal::Object(object) => {
                         let object = describe(Some(object));
-                        format!("{start} cannot be bound because {object} is not the right type")
+                        format!("error: {start} cannot be bound because {object} is not the right type")
                     }
                     Refusal::BrokenObject(class) => {
-                        format!("{start} cannot be bound because an object of type {class} could not be created")
+                        format!("error: {start} cannot be bound because an object of type {class} could not be created")
                     }
                     Refusal::Struct(name) => {
-                        format!("{start} cannot be bound because a struct of type {name} could not be created")
+                        format!("error: {start} cannot be bound because a struct of type {name} could not be created")
                     }
                     Refusal::NoMember { member, structure } => format!(
-                        "warning: {start} has a value for variable {member} on struct {structure}, but the struct no \
+                        "warning: warning: {start} has a value for variable {member} on struct {structure}, but the struct no \
                          longer contains that variable. Skipping."
                     ),
                 }

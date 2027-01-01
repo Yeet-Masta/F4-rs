@@ -28,7 +28,7 @@ pub use self::{
     class::LinkProblem,
     handle::Handle,
     heap::ObjectId,
-    machine::{Deaf, Given, Machine, PropertyError},
+    machine::{Deaf, Given, Machine, PropertyError, add_scripts},
     native::{Call, Native, Natives, Waiting},
     report::Report,
     request::{Event, Finished, Related, Request, Run, StackId, Ticket},

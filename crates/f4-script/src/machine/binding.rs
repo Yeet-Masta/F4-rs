@@ -12,7 +12,7 @@ use f4_core::name::Name;
 
 use self::merge::Start;
 pub use self::{
-    merge::Given,
+    merge::{Given, add_scripts},
     problem::{BindProblem, Place, Refusal, Skip},
 };
 use super::{
@@ -89,21 +89,27 @@ impl Machine {
                 continue;
             }
             object.awaits_reset = true;
-            let start = starts.iter().position(|start| start.class == class.name);
-            self.nursery.resets.push((id, start.map(|index| starts.swap_remove(index))));
+            let start = take_start(&mut starts, class.name);
+            self.nursery.resets.push((id, start));
         }
     }
 
     /// Gives one thing all that belongs to another, such as an item that somebody drops: its scripts, and who listens to
     /// it. The scripts that were there before go away.
-    pub fn move_scripts(&mut self, from: Handle, to: Handle) {
+    ///
+    /// `given` is what forms say about the new thing. Only scripts that still wait to begin anew get something of it.
+    pub fn move_scripts(&mut self, from: Handle, to: Handle, given: Given<'_>) {
         if from == to {
             return;
         }
         self.unbind_all(to);
+        let mut starts = given.merged();
         for object in self.attached.remove(&from).unwrap_or_default() {
             if let Some(found) = self.heap.objects.get_mut(object) {
                 found.handle = Some(to);
+                if let Some((_, start)) = self.nursery.resets.iter_mut().find(|(other, _)| *other == object) {
+                    *start = take_start(&mut starts, self.classes.class(found.class).name);
+                }
             }
             self.attached.entry(to).or_default().push(object);
         }
@@ -225,12 +231,18 @@ impl Machine {
         let Some(object) = self.heap.objects.get_mut(id) else { return };
         (object.variables, object.state) = (variables, state);
         (object.unset_properties, object.is_ready, object.awaits_reset) = (0, false, false);
-        // What is on nothing any more has no form that says what its properties are.
+        // What is on nothing has no form that says what its properties are.
         match start.filter(|_| object.handle.is_some()) {
             Some(start) => self.fill(surroundings, id, start),
             None => self.begin_init(id),
         }
     }
+}
+
+/// What the script of a class begins with. No two scripts on a thing have the same class.
+fn take_start(starts: &mut Vec<Start>, class: Name) -> Option<Start> {
+    let index = starts.iter().position(|start| start.class == class)?;
+    Some(starts.swap_remove(index))
 }
 
 /// Whether the log says that a script cannot be on a thing. On all others, such as the form of an item that only its

@@ -101,7 +101,7 @@ pub fn make_text(text: &str) -> usize {
 }
 
 /// The text of a `BSFixedString`.
-fn text(place: *const usize) -> String {
+pub fn text(place: *const usize) -> String {
     let text = call!(TEXT, place => *const c_char);
     // SAFETY: the game gives text that ends with a zero, or nothing.
     if text.is_null() { String::new() } else { reader::text(unsafe { CStr::from_ptr(text) }.to_bytes()).into_owned() }
@@ -266,12 +266,12 @@ unsafe extern "win64" fn store_name(store: *const Store) -> *const usize {
 }
 
 /// Memory with zeros that stays until the process ends, as the game keeps what it was given.
-fn memory(size: usize) -> usize {
+pub fn memory(size: usize) -> usize {
     Box::leak(vec![0_u128; size.div_ceil(16)].into_boxed_slice()).as_mut_ptr().expose_provenance()
 }
 
 /// A table of virtual functions. Those that are not named do nothing.
-fn functions(named: &[(usize, *const c_void)]) -> *const [*const c_void; 24] {
+pub fn functions(named: &[(usize, *const c_void)]) -> *const [*const c_void; 24] {
     let mut functions = Box::new([nothing as *const c_void; 24]);
     for &(place, function) in named {
         functions[place] = function;
@@ -285,8 +285,8 @@ fn fake(named: &[(usize, *const c_void)]) -> usize {
 
 /// The machine.
 pub struct Original<'a> {
-    machine: usize,
-    keeper: usize,
+    pub machine: usize,
+    pub keeper: usize,
     _game: &'a mut Game,
 }
 

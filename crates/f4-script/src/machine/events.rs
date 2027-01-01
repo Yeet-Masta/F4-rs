@@ -7,6 +7,8 @@
 mod functions;
 mod listeners;
 
+use std::sync::Arc;
+
 use f4_core::name::Name;
 
 pub(super) use self::listeners::Listeners;
@@ -67,7 +69,7 @@ impl Machine {
         if let Some(class) = class {
             let class = self.find_class(surroundings, class);
             if let Some(object) = class.and_then(|class| self.own_script(target, class)) {
-                self.dispatch(object, name, Arguments::Outside(arguments));
+                self.dispatch(surroundings, object, name, Arguments::Outside(arguments));
             }
             return;
         }
@@ -90,7 +92,7 @@ impl Machine {
     ) {
         for object in self.objects_on(target).to_vec() {
             if self.is_wanted(object, wants) {
-                self.dispatch(object, name, Arguments::Outside(arguments.to_vec()));
+                self.dispatch(surroundings, object, name, Arguments::Outside(arguments.to_vec()));
             }
         }
         let listeners = self.listeners.to_events(target, name).to_vec();
@@ -104,7 +106,7 @@ impl Machine {
         for object in listeners {
             if self.is_wanted(object, wants) {
                 let arguments = std::iter::once(&source).chain(arguments).cloned().collect();
-                self.dispatch(object, function, Arguments::Outside(arguments));
+                self.dispatch(surroundings, object, function, Arguments::Outside(arguments));
             }
         }
     }
@@ -123,13 +125,20 @@ impl Machine {
         (surroundings.is_kind(handle, class) == Some(true)).then_some(Value::Object { handle, class })
     }
 
-    /// Lets an object run its function for an event, if it has one that does something.
-    pub(super) fn dispatch(&mut self, id: ObjectId, name: Name, arguments: Arguments) {
+    /// Lets an object run its function for an event, if it has one that does something. What the event says is found now:
+    /// an object in it stays the same one, whatever happens before the function begins.
+    fn dispatch(&mut self, surroundings: &mut impl Surroundings, id: ObjectId, name: Name, arguments: Arguments) {
         let Some(object) = self.heap.objects.get(id) else { return };
         let Some((_, function)) = self.classes.method(object.class, object.state, name) else { return };
-        if !does_nothing(function) {
-            self.start(Called::Method { object: Some(id), name }, arguments, Purpose::Ordinary);
+        if does_nothing(function) {
+            return;
         }
+        let function = Arc::clone(function);
+        let variables = match arguments {
+            Arguments::Inside(variables) => variables,
+            Arguments::Outside(values) => self.arguments_for(surroundings, &function, values),
+        };
+        self.start(Called::Method { object: Some(id), name }, Arguments::Inside(variables), Purpose::Ordinary);
     }
 
     /// The class that a kind of thing has an event from: the first one of the family that knows it. The functions of
@@ -218,7 +227,7 @@ impl Machine {
             let Some(sender) = &sender else { continue };
             let items = self.heap.arrays.insert(Array { element: Element::Any, items: arguments.to_vec() });
             let arguments = vec![Variable::clone(sender), Variable::Array(Element::Any, Some(items))];
-            self.dispatch(listener, function, Arguments::Inside(arguments));
+            self.dispatch(surroundings, listener, function, Arguments::Inside(arguments));
         }
     }
 

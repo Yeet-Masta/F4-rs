@@ -21,6 +21,21 @@ pub(super) struct Start {
     pub properties: Vec<Property>,
 }
 
+/// Adds what a later plugin says about the scripts of a form to what is `known` of it. Scripts of the same name take the
+/// place of the earlier ones with all their properties, and nothing ever takes one away.
+///
+/// A person whose scripts come from a template gets those of the template in the same way. `has_base` says whether it is
+/// a form that is made from another one, as references are: what such a one only repeats does not count.
+pub fn add_scripts(known: &mut Vec<Script>, later: &[Script], has_base: bool) {
+    let without = if has_base { Change::Inherited } else { Change::Removed };
+    for script in later.iter().filter(|script| script.change != without) {
+        match known.iter_mut().find(|old| old.name == script.name) {
+            Some(old) => old.clone_from(script),
+            None => known.push(script.clone()),
+        }
+    }
+}
+
 impl Given<'_> {
     /// The scripts that the thing has in the end: its own, and then those of its base that it has not changed.
     ///
@@ -43,7 +58,7 @@ impl Given<'_> {
                 Change::Inherited | Change::Removed => {}
             }
         }
-        starts.extend(unchanged.map(Start::new));
+        starts.extend(unchanged.map(Start::inherited));
         starts
     }
 }
@@ -53,13 +68,15 @@ impl Start {
         Self { class: script.name, properties: script.properties.clone() }
     }
 
+    /// A script that the base has. Whatever its properties are there, they count as values here.
+    fn inherited(script: &Script) -> Self {
+        let inherit = |property: &Property| Property { change: Change::Inherited, ..property.clone() };
+        Self { class: script.name, properties: script.properties.iter().map(inherit).collect() }
+    }
+
     /// The script of a reference, with what it does not change of the same script on its base.
     fn changed(base: Option<&Script>, own: &Script) -> Self {
-        let mut properties = Vec::new();
-        if let Some(base) = base {
-            // Whatever they are there, they count as values here.
-            properties.extend(base.properties.iter().map(|one| Property { change: Change::Inherited, ..one.clone() }));
-        }
+        let mut properties = base.map(Self::inherited).map_or_else(Vec::new, |base| base.properties);
         for property in own.properties.iter().filter(|property| property.change != Change::Inherited) {
             match properties.iter_mut().find(|other| other.name == property.name) {
                 Some(other) => *other = property.clone(),

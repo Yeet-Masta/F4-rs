@@ -40,13 +40,13 @@ use self::{
     stack::{Errand, Execution, Stack},
 };
 pub use self::{
-    binding::{BindProblem, Given, Place, Refusal, Skip},
+    binding::{BindProblem, Given, Place, Refusal, Skip, add_scripts},
     events::Deaf,
 };
 use crate::{
     Finished, Handle, StackId, Value,
     class::{ClassId, Classes, Property, Type},
-    heap::{Heap, ObjectId},
+    heap::{Heap, ObjectId, Variable},
     report::Report,
     surroundings::Surroundings,
     time::Limits,
@@ -209,12 +209,16 @@ impl Machine {
         }
     }
 
-    /// Takes all objects off a thing that is gone.
+    /// Takes all objects off a thing that is gone. They forget all other objects, arrays and structs. What still runs in
+    /// one goes on, and it goes on saying what it was on.
     pub fn unbind_all(&mut self, handle: Handle) {
         for object in self.attached.remove(&handle).unwrap_or_default() {
-            if let Some(object) = self.heap.objects.get_mut(object) {
-                object.handle = None;
-                object.is_dropped = true;
+            let Some(object) = self.heap.objects.get_mut(object) else { continue };
+            object.is_dropped = true;
+            for variable in &mut object.variables {
+                if let Variable::Object(..) | Variable::Struct(..) | Variable::Array(..) = variable {
+                    *variable = Variable::empty(variable.kind());
+                }
             }
         }
     }

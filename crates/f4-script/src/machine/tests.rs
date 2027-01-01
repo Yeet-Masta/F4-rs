@@ -250,7 +250,7 @@ fn what_is_gone_has_no_scripts() {
     for _ in 0..4 {
         frame(&mut machine, &mut kitchen);
     }
-    assert_eq!((machine.class_of(cook), machine.handle(cook)), (Some(name("Cook")), None));
+    assert_eq!((machine.class_of(cook), machine.handle(cook)), (Some(name("Cook")), Some(COOK)));
     machine.resume(&natives(), &mut kitchen, StackId(0), Value::Integer(3));
     for _ in 0..2 {
         frame(&mut machine, &mut kitchen);
