@@ -17,14 +17,14 @@ use crate::{Object, set_global};
 /// How many things there are to look at.
 const THINGS: usize = 5;
 /// Where a stand-in for a reference has its handle.
-const HANDLE: usize = 0x200;
+pub const HANDLE: usize = 0x200;
 /// Where a reference counts who uses it.
-const USERS: usize = 0x28;
+pub const USERS: usize = 0x28;
 /// Behind what the game looks at in a reference.
-const SIZE: usize = 0x480;
+pub const SIZE: usize = 0x480;
 
 /// The address of the first of the references, which lie behind each other. The handle of each is its number, from 1.
-static REFERENCES: AtomicUsize = AtomicUsize::new(0);
+pub static REFERENCES: AtomicUsize = AtomicUsize::new(0);
 
 /// Stands in for the function that gives the handle of a reference.
 extern "win64" fn handle_of(handle: *mut u32, reference: *const u8) -> *mut u32 {
@@ -35,7 +35,7 @@ extern "win64" fn handle_of(handle: *mut u32, reference: *const u8) -> *mut u32 
 
 /// Stands in for the two functions that find the reference for a handle. They count who uses it, which the game takes
 /// back afterwards.
-extern "win64" fn find(handle: *const u32, found: *mut usize) -> bool {
+pub extern "win64" fn find(handle: *const u32, found: *mut usize) -> bool {
     // SAFETY: the game gives a handle, and a place for the reference.
     unsafe {
         let handle = *handle as usize;
@@ -47,7 +47,7 @@ extern "win64" fn find(handle: *const u32, found: *mut usize) -> bool {
     }
 }
 
-extern "win64" fn nothing() -> usize {
+pub extern "win64" fn nothing() -> usize {
     0
 }
 

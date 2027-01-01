@@ -2,7 +2,7 @@
 
 use std::f32::consts::{PI, TAU};
 
-use f4_core::{formulas::BodySize, maths::raw_heading, settings::settings};
+use f4_core::{formulas::BodySize, maths::heading, settings::settings};
 use glam::Vec3;
 
 settings! {
@@ -146,7 +146,7 @@ impl HeadTracking {
         if candidate.distance_squared > reach * reach || is_too_close {
             return false;
         }
-        let Some(heading) = raw_heading(candidate.position - observer.position) else { return false };
+        let Some(heading) = heading(candidate.position - observer.position) else { return false };
         let turn = heading - observer.heading;
         let turn = if turn > PI { turn - TAU } else { turn };
         let turn = if turn < -PI { turn + TAU } else { turn };
