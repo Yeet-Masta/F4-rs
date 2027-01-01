@@ -5540,21 +5540,28 @@ fn make_quests() -> BTreeSet<u32> {
     numbers
 }
 
-fn same_topic(ours: &Form<Topic>, theirs: &GameForm, quests: &BTreeSet<u32>) {
+/// The letters of all occasions.
+static OCCASIONS: LazyLock<[[u8; 4]; 125]> = LazyLock::new(|| {
     /// Where the game says for each occasion what group it is in, and what letters it has. Each entry has 40 bytes.
-    const OCCASIONS: usize = 0x1_4371_6438;
-    const OCCASION_COUNT: usize = 125;
+    const PLACE: usize = 0x1_4371_6438;
+    let occasions = game().global::<[u32; 10]>(PLACE);
+    // SAFETY: the place and type are those of `TopicSubtypeData`.
+    array::from_fn(|place| unsafe { occasions.add(place).read() }[1].to_le_bytes())
+});
 
+/// The number of the occasion with these letters. The one behind the last stands for none.
+fn occasion(letters: [u8; 4]) -> u32 {
+    OCCASIONS.iter().position(|other| *other == letters).unwrap_or(OCCASIONS.len()) as u32
+}
+
+fn same_topic(ours: &Form<Topic>, theirs: &GameForm, quests: &BTreeSet<u32>) {
     let ours = &ours.data;
     assert_eq!(shown(&ours.title), text(theirs, 0x28));
-    // SAFETY: the places and types are those of `TESTopic` and `TopicSubtypeData`.
+    // SAFETY: the places and types are those of `TESTopic`.
     unsafe {
-        let occasions = game().global::<[u32; 10]>(OCCASIONS);
-        let occasion: usize = theirs.get::<u16>(0x32).into();
-        let place = (0..OCCASION_COUNT).find(|&place| (*occasions.add(place))[1].to_le_bytes() == ours.occasion.0);
         // Without an occasion, the number of the field `DATA` stays. All records of the game have one.
         if ours.occasion != Topic::CUSTOM {
-            assert_eq!(place.unwrap_or(0), occasion);
+            assert_eq!(occasion(ours.occasion.0), u32::from(theirs.get::<u16>(0x32)));
         }
         let numbers = u32::from(ours.priority) << 24 | u32::from(ours.journal_index);
         assert_eq!((ours.flags, numbers), (theirs.get(0x30), theirs.get(0x34)));
@@ -6488,17 +6495,33 @@ fn same_package(ours: &Form<Package>, theirs: &GameForm) {
     }
 }
 
-/// Lets the game keep the letters of an occasion instead of looking for it.
+/// Lets the game keep the letters of an occasion instead of looking for it, in this thread.
 fn keep_letters_of_occasions() {
     /// `TESTopic_GetDialogueSubtypeFrom4CC`.
     const OCCASION: usize = 0x1_4061_95b0;
+    static REPLACED: Once = Once::new();
+    thread_local! {
+        static KEEPS_LETTERS: cell::Cell<bool> = const { cell::Cell::new(false) };
+    }
     /// Small numbers would be those of occasions, one of which stands for none.
-    extern "win64" fn occasion(letters: u32) -> u32 {
-        !letters
+    extern "win64" fn stand_in(letters: u32) -> u32 {
+        if KEEPS_LETTERS.get() { !letters } else { occasion(letters.to_le_bytes()) }
     }
 
-    // SAFETY: the signature is that of the original.
-    unsafe { game().replace(OCCASION, occasion as *const c_void) };
+    KEEPS_LETTERS.set(true);
+    REPLACED.call_once(|| {
+        // The stand-in must not be the first to need them, as the game is in use then.
+        let occasions = LazyLock::force(&OCCASIONS);
+        let mut game = game();
+        // SAFETY: the signature is that of the original.
+        unsafe {
+            let original = game.function::<unsafe extern "win64" fn(u32) -> u32>(OCCASION);
+            for &letters in occasions.iter().chain([b"none"]) {
+                assert_eq!(original(u32::from_le_bytes(letters)), occasion(letters));
+            }
+            game.replace(OCCASION, stand_in as *const c_void);
+        }
+    });
 }
 
 fn same_topic_choice(ours: &TopicChoice, theirs: [u32; 2]) {
