@@ -57,6 +57,9 @@ pub struct World {
     globals: HashMap<String, usize>,
 }
 
+/// Where forms have their number.
+const ID: usize = 0x14;
+
 /// What the game finds while it reads a plugin.
 #[derive(Default)]
 struct Lookup {
@@ -111,6 +114,13 @@ unsafe extern "win64" fn form_by_name(name: *const c_char) -> usize {
     // SAFETY: the game passes text that ends with a zero.
     let name = unsafe { CStr::from_ptr(name) }.to_string_lossy().to_ascii_lowercase();
     lookup().globals.get(&name).copied().unwrap_or(0)
+}
+
+/// Stands in for `TESDataHandler::AddFormToDataHandler`, which gets the effect that the game itself makes.
+extern "win64" fn add_form(_handler: usize, form: usize) {
+    // SAFETY: the game passes a form, which has its number there.
+    let id = unsafe { GameForm { address: form }.get(ID) };
+    lookup().forms.insert(FormId(id), form);
 }
 
 /// The address of the function at this offset of an object's table.
@@ -240,13 +250,14 @@ fn load_into_game(
 ) -> (BTreeMap<FormId, usize>, HashMap<String, usize>) {
     /// Where the table of a form has the function that looks for what it refers to.
     const INITIALIZE: usize = 0xb0;
-    const ID: usize = 0x14;
+    const MAKE_EFFECTS: usize = 0x1_4007_2bc0;
 
     // SAFETY: the signatures are those of the original. Tests of this program never need the original ones.
     unsafe {
         game.replace(0x1_4015_49f0, number_in_game as *const c_void);
         game.replace(0x1_4015_2c90, form_by_number as *const c_void);
         game.replace(0x1_4015_2eb0, form_by_name as *const c_void);
+        game.replace(0x1_4010_e850, add_form as *const c_void);
     }
     // SAFETY: all forms have their number there.
     let id = |form: &GameForm| FormId(unsafe { form.get(ID) });
@@ -255,9 +266,12 @@ fn load_into_game(
     // SAFETY: all forms begin with the address of their functions.
     let functions = unsafe { label.get(0) };
     *lookup() = Lookup { forms: built_in, functions, ..Lookup::default() };
+    // SAFETY: the signature of `EffectSettingCollection::CreateDefaultEffects`.
+    unsafe { game.function::<unsafe extern "win64" fn()>(MAKE_EFFECTS)() };
     for tag in TYPES {
         for (&id, (plugin, record)) in records.iter().filter(|(_, (_, record))| record.tag == tag) {
-            if lookup().forms.contains_key(&id) {
+            let existing = lookup().forms.get(&id).copied();
+            if tag == ActorValue::TAG && existing.is_some() {
                 // The game's own actor values stay as they are. Nothing that matters here differs.
                 let unchanged = Forms::default();
                 let [before, after] = [&unchanged, ours].map(|forms| &forms.actor_values.get(id).unwrap().data);
@@ -267,7 +281,13 @@ fn load_into_game(
             lookup().plugin = Some((*plugin).clone());
             let description = ours.magic_effects.get(id).and_then(|effect| effect.data.description.as_deref());
             let data = fields_for_game(&record.data().unwrap(), description.filter(|_| has_texts));
-            let form = game.load_form_with(tag, record.flags & !Record::COMPRESSED, record.version, &data);
+            let form = match existing.map(|address| GameForm { address }) {
+                Some(form) => {
+                    game.load_form_again(&form, tag, record.version, &data);
+                    form
+                }
+                None => game.load_form_with(tag, record.flags & !Record::COMPRESSED, record.version, &data),
+            };
             // SAFETY: all forms have their number there, and the function is that of the form's class.
             unsafe {
                 ((form.address + ID) as *mut u32).write(id.0);

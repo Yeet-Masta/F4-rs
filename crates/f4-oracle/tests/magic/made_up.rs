@@ -11,6 +11,8 @@ const DAMAGE_TYPES: u32 = 0x1400;
 const PROJECTILES: u32 = 0x1500;
 const EFFECTS: u32 = 0x2000;
 const ITEMS: u32 = 0x4000;
+/// The effect that the game itself makes. Plugins have a record for it too.
+const USAGE_MONITOR: u32 = 0x14b;
 
 /// How many effects there are, and how many of each kind of magic.
 const COUNT: u32 = 500;
@@ -158,13 +160,24 @@ fn effect(random: &mut Random, place: u32) -> Vec<u8> {
     record(b"MGEF", EFFECTS + place, &fields)
 }
 
+fn usage_monitor() -> Vec<u8> {
+    let mut data = [0; 38];
+    // The flag of an effect whose changes are undone when it ends.
+    data[0] = 2;
+    record(b"MGEF", USAGE_MONITOR, &[text(b"DNAM", "Used <mag>"), field(b"DATA", &numbers(&data))])
+}
+
 /// What all kinds of magic have.
 fn magic(random: &mut Random) -> Vec<Vec<u8>> {
     let mut fields = keywords(random);
     // Few effects, so that magic with just one kind of them is there too.
     for _ in 0..random.below(6) {
-        // The last one does not exist.
-        let effect = if random.below(50) == 0 { EFFECTS + COUNT } else { EFFECTS + random.below(COUNT) };
+        let effect = match random.below(50) {
+            // It does not exist.
+            0 => EFFECTS + COUNT,
+            1..5 => USAGE_MONITOR,
+            _ => EFFECTS + random.below(COUNT),
+        };
         fields.push(field(b"EFID", &numbers(&[effect])));
         fields.push(field(b"EFIT", &numbers(&[strength(random), whole(random), whole(random)])));
     }
@@ -229,6 +242,7 @@ pub fn plugin() -> Vec<u8> {
         group(b"GLOB", globals.into_iter().enumerate().map(global)),
         group(b"DMGT", damage_types),
         group(b"PROJ", [record(b"PROJ", PROJECTILES, &[])]),
+        group(b"MGEF", [usage_monitor()]),
         magic.concat(),
     ]
     .concat()

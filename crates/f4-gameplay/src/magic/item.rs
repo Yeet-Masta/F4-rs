@@ -1,5 +1,7 @@
 //! Magic as a whole: a spell, an enchantment, a meal.
 
+use std::mem;
+
 use bitflags::bitflags;
 use f4_forms::{
     Form, Forms, Link,
@@ -137,10 +139,15 @@ pub struct MagicItem<'a> {
 }
 
 impl<'a> MagicItem<'a> {
-    /// Joins a record with its effects. As in the game, effects that do not exist are left out.
+    /// Joins a record with its effects. As in the game, effects that do not exist are left out, and so is a second one
+    /// that [adds up what somebody took](Effect::is_usage_monitor).
     pub fn new(source: impl Into<Source<'a>>, forms: &'a Forms) -> Self {
         let source = source.into();
-        let effects = source.magic().effects.iter().filter_map(|applied| Effect::new(applied, forms)).collect();
+        let mut has_usage_monitor = false;
+        let mut is_kept =
+            |effect: &Effect<'_>| !effect.is_usage_monitor() || !mem::replace(&mut has_usage_monitor, true);
+        let effects = source.magic().effects.iter().filter_map(|applied| Effect::new(applied, forms));
+        let effects = effects.filter(|effect| is_kept(effect)).collect();
         let resistance = if source.is_poison() { value::POISON } else { value::MAGIC };
         Self { source, effects, resistance: forms.get(Link::new(resistance)) }
     }

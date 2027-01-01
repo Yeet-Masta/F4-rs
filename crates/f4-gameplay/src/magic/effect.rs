@@ -2,7 +2,7 @@
 
 use bitflags::bitflags;
 use f4_forms::{
-    Form, Forms, Link,
+    Form, FormId, Forms, Link,
     actor_value::ActorValue,
     combat::DamageType,
     condition::Condition,
@@ -84,6 +84,12 @@ impl<'a> Effect<'a> {
             second_value: find(data.second_value),
             resistance: find(resistance),
         })
+    }
+
+    /// Whether it only adds up how much somebody took. The game itself defines this effect.
+    pub fn is_usage_monitor(&self) -> bool {
+        const USAGE_MONITOR: FormId = FormId(0x14b);
+        self.base.id == USAGE_MONITOR
     }
 
     /// How it works, as far as the flags are known.

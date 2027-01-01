@@ -25,12 +25,10 @@ pub(super) mod value {
 
 /// The settings for a resistance for which it matters how strong the attack is. Others are in percent.
 fn by_strength(resistance: &Form<ActorValue>, settings: &Resistances) -> Option<Resistance> {
-    /// The flag of an actor value that is in percent.
-    const IN_PERCENT: u32 = 1 << 24;
-
-    if resistance.data.flags & IN_PERCENT != 0 || resistance.data.kind != ActorValueKind::Resistance {
+    if resistance.data.kind != ActorValueKind::Resistance {
         return None;
     }
+    // None of these has the flag for a resistance in percent, and plugins cannot give it to them.
     match resistance.id {
         value::DAMAGE => Some(settings.physical),
         value::FIRE => Some(settings.fire),
