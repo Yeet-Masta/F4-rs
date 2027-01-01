@@ -70,3 +70,32 @@ fn lost(entry: &PerkEntry) -> Option<Consequence<'_>> {
         PerkEffect::Change(change) => Some(Consequence::End(change)),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{
+        FormId, Link,
+        perk::{Perk, PerkEffect, PerkEntry},
+    };
+
+    use super::{Consequence, consequences, consequences_of_losing};
+
+    #[test]
+    fn a_rank_ends_what_the_one_before_began() {
+        let quest = Link::new(FormId(1));
+        let [first, second] = [2, 3].map(|id| Link::new(FormId(id)));
+        let entry = |rank, effect| PerkEntry { rank, priority: 0, effect };
+        let entries = vec![
+            entry(0, PerkEffect::Ability(Some(first))),
+            entry(0, PerkEffect::Quest(Some(quest), 10)),
+            entry(1, PerkEffect::Ability(Some(second))),
+        ];
+        let mut perk = Perk::default();
+        perk.entries = entries;
+        let all = |old, new| consequences(&perk, old, new).collect::<Vec<_>>();
+        assert_eq!(all(0, 1), [Consequence::AddAbility(first), Consequence::SetStage(quest, 10)]);
+        assert_eq!(all(1, 2), [Consequence::RemoveAbility(first), Consequence::AddAbility(second)]);
+        let lost = [first, second].map(Consequence::RemoveAbility);
+        assert_eq!(consequences_of_losing(&perk).collect::<Vec<_>>(), lost);
+    }
+}

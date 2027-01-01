@@ -473,10 +473,17 @@ mod made_up {
         choices[random.below(choices.len() as u32) as usize]
     }
 
-    fn condition(random: &mut Random, perks: u32) -> Vec<u8> {
+    /// Conditions of a perk. Some ask for the sex again and again, of which the original sees only the last in one place.
+    fn conditions(random: &mut Random, perks: u32) -> Vec<u8> {
+        let only_sex = random.below(6) == 0;
+        let functions: &[u32] = if only_sex { &[70] } else { &[277, 277, 277, 494, 494, 70, 448] };
+        (0..random.below(4)).flat_map(|_| condition(random, perks, functions)).collect()
+    }
+
+    fn condition(random: &mut Random, perks: u32, functions: &[u32]) -> Vec<u8> {
         /// Compares with a global variable.
         const GLOBAL: u32 = 4;
-        let function = one_of(random, &[277, 277, 277, 494, 494, 70, 448]);
+        let function = one_of(random, functions);
         let parameter = match function {
             70 => random.below(3),
             448 => PERKS + random.below(perks),
@@ -542,7 +549,7 @@ mod made_up {
         let count = next.len() as u32;
         let mut perks = Vec::new();
         for (place, next) in next.iter().enumerate() {
-            let conditions: Vec<u8> = (0..random.below(4)).flat_map(|_| condition(random, count)).collect();
+            let conditions = conditions(random, count);
             let level = one_of(random, &[0, 0, 1, 5, 5, 20, 50, 127, 128, 255]);
             let [is_playable, is_hidden] = [random.below(8) != 0, random.below(8) == 0].map(u8::from);
             let data = [0, level, random.below(5) as u8, is_playable, is_hidden];
@@ -989,7 +996,14 @@ fn random_deed(random: &mut Random) -> Deed {
         3 => Deed::Building(random.below(3000) as i32 - 200),
         _ => {
             let bench = [Bench::Mods, Bench::Cooking, Bench::Robots][random.below(3) as usize];
-            Deed::Making(bench, if random.below(4) == 0 { u32::MAX - random.below(9) } else { random.below(2000) })
+            Deed::Making(
+                bench,
+                match random.below(4) {
+                    0 => u32::MAX - random.below(9),
+                    1 => random.below(3),
+                    _ => random.below(2000),
+                },
+            )
         }
     }
 }
@@ -1071,7 +1085,14 @@ fn deeds_and_choices_lead_to_the_same_player() {
                     }
                     2 => {
                         // Points as they are, as scripts and quests give them.
-                        let points = random.between(-100.0, 9000.0);
+                        let points = if random.below(4) == 0 {
+                            // Exactly as many as are missing.
+                            let level = u32::from(players.ours.progress.level);
+                            players.set_experience(levels.points(level + 1) - 64.0);
+                            64.0
+                        } else {
+                            random.between(-100.0, 9000.0)
+                        };
                         let waits = random.below(2) == 1;
                         // SAFETY: a byte of the player whose second bit this is, and the signature of `RewardExperience`.
                         unsafe {

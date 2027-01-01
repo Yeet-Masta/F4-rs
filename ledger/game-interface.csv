@@ -7947,7 +7947,7 @@ address,status,rust_path,note
 0x140b19c00,todo,,
 0x140b19c40,todo,,
 0x140b19c80,todo,,
-0x140b1a6f0,todo,,
+0x140b1a6f0,ported,f4_gameplay::progress::experience::Crafting::points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140b1a7b0,todo,,
 0x140b1a970,todo,,
 0x140b1aa50,todo,,
@@ -8494,11 +8494,11 @@ address,status,rust_path,note
 0x140b398d0,todo,,
 0x140b39970,todo,,
 0x140b39ae0,dropped,,nothing in the executable refers to it
-0x140b39b20,todo,,
+0x140b39b20,ported,f4_gameplay::progress::chart::PerkChart::new,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x140b39c00,todo,,
 0x140b39f00,todo,,
-0x140b3a440,todo,,
-0x140b3a570,todo,,
+0x140b3a440,ported,f4_gameplay::progress::chart::PerkChart::new,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
+0x140b3a570,ported,f4_gameplay::progress::reminder::Reminder::advance,crates/f4-oracle/tests/progress.rs::players_are_reminded_at_the_same_time
 0x140b3a600,todo,,
 0x140b3a610,todo,,
 0x140b3a6c0,todo,,
@@ -12838,7 +12838,7 @@ address,status,rust_path,note
 0x140c331c0,todo,,
 0x140c332f0,dropped,,nothing in the executable refers to it
 0x140c33340,dropped,,nothing in the executable refers to it
-0x140c33390,todo,,
+0x140c33390,ported,f4_gameplay::progress::chain::Chain::of,crates/f4-oracle/tests/progress.rs::chains_have_the_same_ranks
 0x140c33450,todo,,
 0x140c334d0,todo,,
 0x140c33620,todo,,
@@ -15500,9 +15500,9 @@ address,status,rust_path,note
 0x1412c1220,todo,,
 0x1412c1230,todo,,
 0x1412c13d0,todo,,
-0x1412c14a0,todo,,
+0x1412c14a0,ported,f4_gameplay::progress::attribute::Attribute::value,crates/f4-oracle/tests/progress.rs::attributes_are_those_of_the_game
 0x1412c14c0,dropped,,nothing in the executable refers to it
-0x1412c1500,todo,,
+0x1412c1500,ported,f4_gameplay::progress::attribute::Attribute::of,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x1412c1530,todo,,
 0x1412c1680,todo,,
 0x1412c1780,todo,,

@@ -3379,7 +3379,7 @@ address,status,rust_path,note
 0x1401fc2e0,todo,,
 0x1401fc320,todo,,
 0x1401fc360,todo,,
-0x1401fc400,todo,,
+0x1401fc400,ported,f4_gameplay::progress::experience::WorkshopBuilding::points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x1401fc4b0,dropped,,nothing in the executable refers to it
 0x1401fc4e0,todo,,
 0x1401fc580,todo,,

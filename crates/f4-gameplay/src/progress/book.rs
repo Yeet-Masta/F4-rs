@@ -86,3 +86,31 @@ fn existing<L, T: FormType>(link: Option<Link<L>>, forms: &Forms) -> Option<Link
     let id = link?.id;
     (forms.type_of(id) == Some(T::TAG)).then(|| Link::new(id))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{
+        FormId, Forms, Link,
+        item::{Book, Teaches},
+    };
+
+    use super::{Lesson, Reading};
+    use crate::progress::Attribute;
+
+    #[test]
+    fn a_book_teaches_only_once() {
+        let value = Attribute::Luck.value();
+        let book = Book { teaches: Teaches::Value(Some(value)), ..Book::default() };
+        let forms = Forms::default();
+        let reading = Reading::new(&book, Book::TEACHES_VALUE, &forms);
+        assert_eq!(reading, Some(Reading { lesson: Lesson::Value(value), flags: Book::HAS_BEEN_READ }));
+        assert_eq!(Reading::new(&book, Book::HAS_BEEN_READ, &forms), None);
+    }
+
+    #[test]
+    fn a_book_about_something_that_is_not_there_teaches_nothing() {
+        let book = Book { teaches: Teaches::Perk(Some(Link::new(FormId(5)))), ..Book::default() };
+        let reading = Reading::new(&book, Book::TEACHES_PERK, &Forms::default());
+        assert_eq!(reading.map(|reading| reading.lesson), Some(Lesson::Nothing));
+    }
+}

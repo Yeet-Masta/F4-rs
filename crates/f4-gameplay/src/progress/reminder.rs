@@ -43,3 +43,20 @@ impl Reminder {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Reminder, ReminderPause};
+
+    #[test]
+    fn it_reminds_again_and_again_until_it_is_stopped() {
+        let pause = ReminderPause { milliseconds: 2500 };
+        let mut reminder = Reminder::default();
+        assert!(!reminder.advance(10.0, &pause));
+        reminder.start(&pause);
+        let seconds = [1.0, 1.0, 0.5, 2.0, 9.0];
+        assert_eq!(seconds.map(|seconds| reminder.advance(seconds, &pause)), [false, false, true, false, true]);
+        reminder.stop();
+        assert!(!reminder.advance(10.0, &pause));
+    }
+}

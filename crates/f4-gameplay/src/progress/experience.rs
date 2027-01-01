@@ -187,3 +187,30 @@ impl Earnings {
         (points > 0.0).then(|| perks(self.rewards.earned(points, intelligence)))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::formulas::{difficulty::Difficulty, locks::LockLevel};
+
+    use super::{Bench, Deed, Earnings};
+
+    #[test]
+    fn deeds_are_worth_what_the_settings_say() {
+        let earnings = Earnings::default();
+        let points = |deed| earnings.points(deed);
+        assert_eq!(points(Deed::Kill { worth: 20, difficulty: Difficulty::Easy, by_player: true }), 15.0);
+        assert_eq!(points(Deed::Lock(LockLevel::Hard)), 50.0);
+        // The factors for easy and very hard games, times 10.
+        assert_eq!([None, Some(LockLevel::VeryHard)].map(|level| points(Deed::Terminal(level))), [7.5, 20.0]);
+        assert_eq!([7, -7, 1000].map(|value| points(Deed::Building(value))), [3.0, 0.0, 200.0]);
+        assert_eq!([0, 1, 7, 1000].map(|value| points(Deed::Making(Bench::Cooking, value))), [0.0, 1.0, 3.0, 200.0]);
+    }
+
+    #[test]
+    fn perks_see_what_intelligence_made_of_a_reward() {
+        let earnings = Earnings::default();
+        // 0.5 and 0.1 for each point of intelligence.
+        assert_eq!(earnings.earned(10.0, 10.0, |points| points + 1.0), Some(16.0));
+        assert_eq!(earnings.earned(0.0, 10.0, |points| points + 1.0), None);
+    }
+}

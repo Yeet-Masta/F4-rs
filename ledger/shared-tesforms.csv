@@ -3745,7 +3745,7 @@ address,status,rust_path,note
 0x140336a80,todo,,
 0x140336b00,todo,,
 0x140336e00,todo,,
-0x140336eb0,todo,,
+0x140336eb0,ported,f4_gameplay::progress::book::Reading::new,crates/f4-oracle/tests/progress.rs::books_teach_the_same
 0x140337140,todo,,
 0x1403371b0,todo,,
 0x140337210,todo,,
@@ -3806,7 +3806,7 @@ address,status,rust_path,note
 0x140338720,todo,,
 0x140338780,todo,,
 0x1403387d0,todo,,
-0x140338830,todo,,
+0x140338830,ported,f4_gameplay::progress::book::Reading::new,crates/f4-oracle/tests/progress.rs::books_teach_the_same
 0x140338870,todo,,
 0x140338910,todo,,
 0x140338960,dropped,,nothing in the executable refers to it
@@ -17078,12 +17078,12 @@ address,status,rust_path,note
 0x14056f5d0,dropped,,nothing in the executable refers to it
 0x14056f600,todo,,
 0x14056f690,ported,f4_forms::perk::PerkEntry,
-0x14056f7b0,todo,,
-0x14056f830,todo,,
+0x14056f7b0,ported,f4_gameplay::progress::rank::gained,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
+0x14056f830,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x14056f8b0,todo,,
 0x14056f940,ported,f4_forms::perk::PerkEntry,
-0x14056f9f0,todo,,
-0x14056fa50,todo,,
+0x14056f9f0,ported,f4_gameplay::progress::rank::gained,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
+0x14056fa50,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x14056fae0,dropped,,nothing in the executable refers to it
 0x14056fb10,todo,,
 0x14056fe60,ported,f4_forms::perk::PerkChange,
@@ -17093,29 +17093,29 @@ address,status,rust_path,note
 0x140570250,todo,,
 0x140570270,todo,,
 0x140570280,todo,,
-0x140570300,todo,,
+0x140570300,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x140570360,todo,,
 0x1405703d0,dropped,,nothing in the executable refers to it
 0x1405703f0,todo,,
 0x1405704c0,todo,,
 0x140570580,todo,,
 0x1405705a0,todo,,
-0x140570610,todo,,
+0x140570610,ported,f4_gameplay::progress::chain::circle,crates/f4-oracle/tests/progress.rs::chains_have_the_same_ranks
 0x1405706b0,ported,f4_forms::perk::Perk,
 0x1405706e0,ported,f4_forms::perk::Perk,
 0x1405707c0,todo,,
 0x140570900,ported,f4_forms::perk::Perk,
 0x140570d60,ported,f4_forms::perk::Perk,
 0x140570e60,dropped,,nothing in the executable refers to it
-0x140570ea0,todo,,
-0x140570ef0,todo,,
+0x140570ea0,ported,f4_gameplay::progress::chart::is_playable,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
+0x140570ef0,ported,f4_gameplay::progress::chart::is_for_sex,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x140570fa0,ported,f4_forms::perk::PerkEntry::order,
 0x140571050,todo,,
-0x140571090,todo,,
-0x140571190,todo,,
-0x1405711f0,todo,,
-0x140571290,todo,,
-0x140571690,todo,,
+0x140571090,ported,f4_gameplay::progress::rank::consequences,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
+0x140571190,ported,f4_gameplay::progress::rank::consequences_of_losing,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
+0x1405711f0,ported,f4_gameplay::progress::rank::consequences_of_loading,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
+0x140571290,ported,f4_gameplay::progress::requirements::Requirements::line,crates/f4-oracle/tests/progress.rs::requirements_read_the_same
+0x140571690,ported,f4_gameplay::progress::chart::place,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x140571740,todo,,
 0x140571770,todo,,
 0x1405717f0,todo,,

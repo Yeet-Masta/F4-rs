@@ -77,3 +77,18 @@ fn abbreviation(value: Link<ActorValue>, forms: &Forms) -> Option<&str> {
 fn shaded(text: &str, is_met: bool) -> String {
     if is_met { text.to_owned() } else { format!("<font color='#888888'>{text}</font>") }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{NeededValue, Requirements, Words};
+
+    #[test]
+    fn what_is_missing_is_gray() {
+        let words = Words { requirements: "Needs: ", level: "Level" };
+        let line = |level, value| Requirements { level, value }.line(words);
+        let luck = NeededValue { name: "LCK", amount: 3, is_met: false };
+        assert_eq!(line(None, None), "");
+        assert_eq!(line(Some((7, true)), None), "Needs: Level 7\n");
+        assert_eq!(line(Some((7, true)), Some(luck)), "Needs: Level 7, <font color='#888888'>LCK 3</font>\n");
+    }
+}

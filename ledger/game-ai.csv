@@ -8163,7 +8163,7 @@ address,status,rust_path,note
 0x140db8ed0,todo,,
 0x140db9040,todo,,
 0x140db9060,todo,,
-0x140db90f0,todo,,
+0x140db90f0,ported,f4_gameplay::progress::experience::Earnings::earned,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140db91f0,todo,,
 0x140db9230,dropped,,nothing in the executable refers to it
 0x140db9270,todo,,
@@ -12658,7 +12658,7 @@ address,status,rust_path,note
 0x140e9e7a0,todo,,
 0x140e9e910,todo,,
 0x140e9ea70,todo,,
-0x140e9eb70,todo,,
+0x140e9eb70,ported,f4_gameplay::progress::chart::Progress::take_perk,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140e9ec40,todo,,
 0x140e9eca0,todo,,
 0x140e9f180,todo,,
@@ -12693,15 +12693,15 @@ address,status,rust_path,note
 0x140ea1810,todo,,
 0x140ea1890,todo,,
 0x140ea18a0,todo,,
-0x140ea18b0,todo,,
-0x140ea1910,todo,,
-0x140ea19d0,todo,,
+0x140ea18b0,ported,f4_gameplay::progress::level::Progress::span,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
+0x140ea1910,ported,f4_gameplay::progress::level::LevelSpan::share,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
+0x140ea19d0,ported,f4_gameplay::progress::level::Progress::span,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140ea1a10,dropped,,nothing in the executable refers to it
-0x140ea1a70,todo,,
+0x140ea1a70,ported,f4_gameplay::progress::level::Progress::rise,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ea1b30,todo,,
 0x140ea1b80,todo,,
-0x140ea1ca0,todo,,
-0x140ea1d60,todo,,
+0x140ea1ca0,ported,f4_gameplay::progress::level::Progress::rise,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
+0x140ea1d60,ported,f4_gameplay::progress::level::Progress::experience_for,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ea1ed0,todo,,
 0x140ea2000,todo,,
 0x140ea2040,todo,,
@@ -12766,7 +12766,7 @@ address,status,rust_path,note
 0x140ea9650,todo,,
 0x140eab920,todo,,
 0x140eabaa0,todo,,
-0x140eabf20,todo,,
+0x140eabf20,ported,f4_gameplay::progress::level::Progress::missing_experience,crates/f4-oracle/tests/progress.rs::levels_are_done_in_the_same_parts
 0x140eabfe0,todo,,
 0x140eacd10,dropped,,nothing in the executable refers to it
 0x140eacde0,todo,,
@@ -12792,14 +12792,14 @@ address,status,rust_path,note
 0x140eb03a0,todo,,
 0x140eb03d0,todo,,
 0x140eb0450,todo,,
-0x140eb06b0,todo,,
-0x140eb06e0,todo,,
-0x140eb07c0,todo,,
+0x140eb06b0,ported,f4_gameplay::progress::difficulty::chosen_difficulty,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb06e0,ported,f4_gameplay::progress::difficulty::DifficultyChange::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb07c0,ported,f4_gameplay::progress::difficulty::chosen_difficulty,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb07f0,todo,,
 0x140eb0800,todo,,
-0x140eb0810,todo,,
-0x140eb0920,todo,,
-0x140eb0a20,todo,,
+0x140eb0810,ported,f4_gameplay::progress::difficulty::DifficultyChange::for_new_game,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb0920,ported,f4_gameplay::progress::difficulty::LoadedDifficulty::new,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
+0x140eb0a20,ported,f4_gameplay::progress::difficulty::survival_flag,crates/f4-oracle/tests/progress.rs::difficulties_change_the_same
 0x140eb0ab0,todo,,
 0x140eb0b60,todo,,
 0x140eb0c20,todo,,
@@ -12924,7 +12924,7 @@ address,status,rust_path,note
 0x140eb8aa0,todo,,
 0x140eb8ac0,todo,,
 0x140eb8b40,todo,,
-0x140eb8ba0,todo,,
+0x140eb8ba0,ported,f4_gameplay::progress::level::Progress::set_perk_points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140eb8c00,todo,,
 0x140eb8c20,todo,,
 0x140eb8c50,todo,,
@@ -13029,7 +13029,7 @@ address,status,rust_path,note
 0x140ec1e10,todo,,
 0x140ec1e50,todo,,
 0x140ec1e70,todo,,
-0x140ec1f40,todo,,
+0x140ec1f40,ported,f4_gameplay::progress::level::Progress::experience_changed,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140ec2130,todo,,
 0x140ec2180,todo,,
 0x140ec21d0,todo,,

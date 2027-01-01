@@ -79,3 +79,28 @@ impl LoadedDifficulty {
         difficulty as i32 + 1
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::formulas::difficulty::Difficulty;
+
+    use super::{LoadedDifficulty, chosen_difficulty};
+
+    #[test]
+    fn numbers_beyond_the_ends_count_as_the_ends() {
+        assert_eq!([-3, 2, 9].map(|number| chosen_difficulty(number, true) as i32), [0, 2, 6]);
+        assert_eq!(chosen_difficulty(6, false), Difficulty::Survival);
+    }
+
+    #[test]
+    fn a_save_wins_over_the_setting() {
+        let load = |saved, setting| {
+            let loaded = LoadedDifficulty::new(saved, setting, true);
+            (loaded.difficulty, loaded.was_lowered)
+        };
+        assert_eq!(load(2, 4), (Difficulty::Easy, false));
+        assert_eq!(load(0, 3), (Difficulty::Hard, false));
+        // An old save never was in the new survival.
+        assert_eq!(load(0, 6), (Difficulty::VeryHard, true));
+    }
+}
