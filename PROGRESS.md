@@ -6,7 +6,12 @@
 | **M1** `f4-core` | Done but for what needs types of later milestones, see below |
 | **M2** `f4-formats` | Done but for formats that wait for later milestones, see `DECISIONS.md` |
 | **M3** `f4-forms` | Begun: load order, the store of all forms, conditions, and all 133 types of records that the owner's files have and the game can read. File lookup (`f4-platform`) is there too |
-| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at any hour with its land, water and sky, into a picture with the game's shaders and materials, with effects and fog, lit by the sun and lamps with their shadows, and with the brightness and colors that the records ask for. `f4 walk` shows the same in a window on Linux, where one moves around and time goes on |
+| **M4** Window, scene, renderer | Begun: `f4 view` draws a room, or a place outside at any hour with its land, water and sky, into a picture with the game's shaders and materials, with effects and fog, lit by the sun and lamps with their shadows, and with the brightness and colors that the records ask for. `f4 walk` shows the same in a window on Linux, where one moves around and time goes on. Smoke, steam and dust are drawn. What a room's walls hide can be asked, and the viewer does not ask yet |
+| **M5** Scripts | Begun: scripts are linked, and the machine runs functions on one stack, as in the game. Several stacks, time and the game's own functions are missing |
+| **M6** Animation and physics | Begun: Havok's files are read, and its worlds run in tests |
+| **M7** Actors | Begun: what leveled lists give and people take from templates, and ways on navigation meshes |
+| **M8** Menus and sound | Begun: the game's own player of menus answers in tests, and all sounds are decoded |
+| **M9** Saves | Begun: whole saves are read, and written with the same bytes |
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
@@ -14,19 +19,15 @@
 
 Since 1 January 2027, several agents build different parts at once, each in a pull request of its own. What they share came first: the tests of records are a file per type, all crates exist, and the boundaries between the parts are types and traits that compile (the end of `DECISIONS.md`).
 
+Each slice leaves a note in `notes/` with what it found, decided and did not test. Notes that later slices still build on stay there as they are: those whose names begin with `1-`. "Done" below says in short what they are about.
+
 ## Next slice
 
-**M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms).
+Slices are given out in parallel, so there is no single next one. This is what is known to be left.
 
-How they are born and move is done (`f4_scene::particles`, see "Done"). Nothing draws them yet. What is left, in this order:
+Particles are drawn (`notes/1-particles-draw.md`). Left of them:
 
-1. **Draw them** in `f4 view` and `f4 walk`.
-   - Corners: `PackDynamicParticleData` 0x141d24ad0. Four for each particle, the farthest particle first (0x141bd3270), and triangles 0, 1, 2 and 0, 2, 3 (0x141d18450), at most 1,024 particles at once. A corner has its place relative to the middle of the bound, the number of the frame, a color, and the
-     part of its life that is over. Particles fade with the distance: `ComputeParticleDistanceFadeSettings` 0x141bb7110.
-   - Shaders: `BSEffectShader` with the bits 1 << 7 for particles and 1 << 3 if there are frames and a texture (0x1427cb800). The rectangles of the frames are in constant buffer 11, where bones are otherwise. They always belong to the pass that is sorted by distance. The corners of the texture
-     are (0, 1), (1, 1), (1, 0) and (0, 0).
-   - Code to extend: `crates/f4-render/src/effect_pass/`, `mesh.rs` (`Mesh::from_corners`) and `layer.rs`, `crates/f4/src/view/`, and the test `crates/f4-oracle/tests/layers/effects.rs`.
-   - `System::new` takes one system of a mesh, `update` lets time go on, `particles` and `bound` give what to draw. For a single picture, let some seconds pass first in steps of about 1/30 s. The wind comes from the sky, and is 0 inside.
+1. Looks that change with time, and looks of other effects that only a mesh has.
 2. **Fix three mistakes of the original**, each in a commit of its own with a test and a row in `CHANGES.md`. They are ported as they are:
    - How many particles are born mixes the factor for the distance of now and of the last time (`Counter::count`). So an emitter stops for a while if one walks away, and makes too many if one comes nearer.
    - In `PackDynamicParticleData`, the axes of one particle stay for the next, so that one that flies straight at the camera makes later ones disappear.
@@ -36,9 +37,9 @@ How they are born and move is done (`f4_scene::particles`, see "Done"). Nothing 
 
 Notes on the functions of the original, the list of meshes with particles and the script that runs the test are in `private/tools/particles`.
 
-Left of the geometry pass: looks that only a mesh has and no material file, distant land, grass, combined meshes and copies, and cube maps.
+Left of the geometry pass: distant land, grass, combined meshes and copies, and cube maps.
 
-Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
+Left of **M3**: what parts do to an object and how it is named then, what magic costs, then what the game does with objects after it has read them (`InitItem`).
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
 fields that records have (`cs.py`) and planted errors (`plantf.sh`). They run from the root of this repository.
@@ -248,6 +249,20 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Particles (`f4_scene::particles`): how they are born, age, move, turn, change their color, size and frame, are pulled, slowed down, blown away and bounce off things. The game itself loads each mesh of the owner's files that has particles (`f4_oracle::scenes`) and runs it beside the port for 7 seconds with the same
   random numbers, once without wind near the camera and once with wind far away. In all 361 systems that could be compared, both have the same number of particles at each of 220 times, and at least nine of ten are in the same place with the same look; the others bounce or swirl, which makes the last digits grow.
   That showed two wrong guesses: wind changes the speed and not the place, and at most 15 particles are born at once. All 9 planted errors were found.
+
+### Wave 1 of 1 January 2027
+
+Each has a note of the same name in `notes/`, with the tests, the planted errors and what was not tested.
+
+- **Saves** (`1-saves`): `f4_formats::save` reads a whole `.fos` file and writes the same bytes again, for all four saves of the owner. The game's own functions find the same in them. `f4 inspect` shows them.
+- **Havok's files** (`1-hkx`): `f4_formats::hkx` reads 17,510 `.hkx` files and 278,098 blocks in meshes without an unread byte, and the game's own reader says the same. No damaged file makes it panic: 45.7 million were tried.
+- **Particles drawn** (`1-particles-draw`): smoke, steam and dust in `f4 view` and `f4 walk`, with the game's shaders. Corners, looks and the numbers for shaders agree with the game.
+- **Visibility** (`1-umbra`): `f4_formats::visibility` reads all 1,422 `.uvd` files, and `f4_render::visibility` says what a camera can see. The game never saw anything that we do not.
+- **Scripts** (`1-vm`): `f4-script` links all 10,271 scripts of the owner and runs their functions. 54,026 calls gave what the game's own machine gives.
+- **Ways** (`1-paths`): `f4-navigation` finds the same triangles and the same lines as the game, to the last bit.
+- **Leveled lists and templates** (`1-templates`): `f4_forms::draw` and `f4_forms::inheritance`, with the same dice as the game: 7.5 million draws and 3.8 million choices.
+- **Sounds** (`1-sound`): `f4-audio` decodes all 166,959 sounds of the owner. They agree with `ffmpeg` to 0.00001.
+- **Menus in tests** (`1-scaleform-start`): the game's own player opens 345 of 349 movies, and is asked what they show and call.
 
 ### M6, before porting
 
