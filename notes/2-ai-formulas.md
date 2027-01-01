@@ -31,7 +31,7 @@ All formulas are methods of the settings that they use (333 `GMST` settings). Th
 
 The game's formulas run as they are. What they ask about an actor (width, reach, whether somebody blocks, and so on: 42 functions) is answered by the scene. So **these 42 functions are not ported and not tested here**; whoever calls the formulas has to fill in the values. The fields of `Answers` in `scene.rs` and the calls in the tests show which value comes from which function.
 
-**Planted errors:** 182 in two batches, each on its own, chosen at random among 497 changes of an operator, a number, a setting or a value, plus one by hand. At first 7 were missed, all at the exact limit of a comparison. The scenes now also have such limits, and find three of them (speed, rate of fire, loss of health).
+**Planted errors:** 181, each on its own: 180 in two batches, chosen at random among 497 changes of an operator, a number, a setting or a value, and one by hand. At first 7 were missed, all at the exact limit of a comparison. The scenes now also have such limits, and find three of them (speed, rate of fire, loss of health).
 Three others change nothing: a factor of 1 to any power is 1, a mix of two equal numbers is that number, and a distance of 0 is less than any range. **One is still missed**: `>=` for `>` where `Advance::range` compares the two reaches. There the machine code was read: it is `>`.
 
 ## Decisions
