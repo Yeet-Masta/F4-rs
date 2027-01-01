@@ -60,21 +60,69 @@ fn compare_made_up(compare: Compare, settings: u32, seed: u32) -> TestCaseResult
     compare(&game, &scene, settings)
 }
 
-macro_rules! topics {
-    ($($topic:ident),*) => {
-        proptest! {
-            #![proptest_config(many_cases())]
-            $(
-                #[test]
-                #[ignore = "needs the game's executable"]
-                fn $topic(settings in settings(), seed: u32) {
-                    compare_made_up($topic::compare, settings, seed)?;
-                }
-            )*
-        }
-    };
+proptest! {
+    #![proptest_config(many_cases())]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn temper_is_the_same(settings in settings(), seed: u32) {
+        compare_made_up(temper::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn moving_close_to_the_enemy(settings in settings(), seed: u32) {
+        compare_made_up(close::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn fighting_from_cover(settings in settings(), seed: u32) {
+        compare_made_up(cover::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn fighting_in_the_air(settings in settings(), seed: u32) {
+        compare_made_up(flight::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn casting_and_healing(settings in settings(), seed: u32) {
+        compare_made_up(casting::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn blows_and_blocking(settings in settings(), seed: u32) {
+        compare_made_up(melee::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn moving_while_shooting(settings in settings(), seed: u32) {
+        compare_made_up(ranged::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn distances_from_the_target(settings in settings(), seed: u32) {
+        compare_made_up(ranges::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn shooting_with_guns(settings in settings(), seed: u32) {
+        compare_made_up(guns::compare, settings, seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn getting_out_of_the_way(settings in settings(), seed: u32) {
+        compare_made_up(threats::compare, settings, seed)?;
+    }
 }
-topics!(temper, close, cover, flight, casting, melee, ranged, ranges, guns, threats);
 
 /// The combat styles in the owner's plugins.
 fn owners_styles() -> Vec<CombatStyle> {
