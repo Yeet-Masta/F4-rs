@@ -241,6 +241,20 @@ proptest! {
     }
 }
 
+/// The game gives the first normal a length of 1 again and again, which moves its last digits.
+#[test]
+#[ignore = "needs the game's executable"]
+fn first_normals_are_the_same() {
+    prepare(&mut game());
+    let mut land = Land::default();
+    for x in -12..=12 {
+        for y in -12..=12 {
+            land.normals = Some(vec![[x * 10 + 4, y * 10 + 2, 81]; Land::POINTS]);
+            assert_eq!(compare(&land, 0.0, |_| None), Ok(()), "{x} {y}");
+        }
+    }
+}
+
 /// Gives all land and sorts of ground of a plugin to `add_land` and `add_ground`.
 fn visit(items: Items<'_>, plugin: &Plugin, lands: &mut Vec<Land>, sorts: &mut HashMap<FormId, GroundTexture>) {
     let origin = Origin { plugin, texts: None };

@@ -134,8 +134,8 @@ fn corners(land: &Land, quarter: usize, height: f32, amounts: &[Amounts]) -> (Ve
     let mut corners = Vec::with_capacity(Quarter::POINTS * Ground::LAYOUT.size());
     for point in 0..Quarter::POINTS {
         let normal = Vec3::from(normals[point].map(|part| f32::from(part) * (1.0 / 127.0)));
-        // The original gives only the first one a length of 1.
-        let normal = if point == 0 { unit(normal) } else { normal };
+        // The original gives only the first one a length of 1, but once for each point.
+        let normal = if point == 0 { (0..Quarter::POINTS).fold(normal, |normal, _| unit(normal)) } else { normal };
         let tangent = normal * -normal.dot(tangents[point]) + tangents[point];
         let other_tangent = unit(normal.cross(tangent));
         let tangent = unit(tangent);

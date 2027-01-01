@@ -213,6 +213,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - Sky: the three colors of the sky itself, the sun and its place, the strength of the glare, the colors, alpha and movement of 16 layers of clouds, and the stars and how they are turned agree with the game's `Update` of each for 5,000 random weathers, climates, hours and days. What the shaders know agrees with
   `BSSkyShader::SetupGeometry` for 5,000 random things in the sky, and which shader, depth test and mix each gets with `GetRenderPasses` and `SetupTechnique`. On `llvmpipe`, all have the computed color over the sky, a wall hides all but the glare, and as many pixels of the sun are counted as there are, with and without
   the wall over half of it. All 14 planted errors were found. Sanctuary was looked at around noon, in the evening and at night.
+- Land: the game gives the first normal of a quarter a length of 1 once for each of its points, which can move its last digit. The port did so once, which a run with made-up land noticed by chance. It now does the same, and a test has such normals.
 - The brightness of the sun: until now it was without the factor that the record for the look of the whole image has (`IMGS`), in rooms and outside.
 
 ## Not tested
