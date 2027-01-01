@@ -253,7 +253,7 @@ fn same_looks_of_placed<const TAG: u32>(data: &Placed<TAG>, list: usize) {
 }
 
 /// Stands in for what lets the game read placed things in this test.
-fn prepare_for_placed() {
+pub fn prepare_for_placed() {
     /// What the game's casts did before.
     static CAST: OnceLock<usize> = OnceLock::new();
     type Cast = unsafe extern "win64" fn(*mut c_void, i32, *const c_void, *const c_void, i32) -> *mut c_void;
