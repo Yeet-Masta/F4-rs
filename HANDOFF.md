@@ -523,8 +523,17 @@ Each ends with something that runs. Sizes are functions with hand-written logic,
 | **M8** | `f4-ui`, `f4-audio`, in the steps below | Main menu, HUD, Pip-Boy and sound; videos if a decoder is found | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
 | **M9** | `f4-gameplay`, `f4-save` | Start a new game, finish the first quests, load a save made by the original | `script` 5,079, `magic` 931, `savegame` 507 |
 | **M10** | Everything still `todo`, performance | No `todo` left in the ledger; long play sessions without a crash; frame time better than the original in the same places, with the numbers written down | |
+| **M11** | Mod support beyond the game's own, see below | Mods that need F4SE's script functions work, and the first well-known F4SE plugins have a replacement | |
 
 M2 can be split between people or agents by format, and M5 does not need M4. Do not port Havok (M6.2 on) before the owner has confirmed the default; M6.0 and M6.1 port nothing and give the facts for that choice.
+
+### M11: F4SE and its kind
+
+The owner wants it once the port is done (1 January 2027). Until then it only has to stay possible.
+
+- **Script functions that F4SE adds** can be written in Rust like the game's own, with the same names and arguments. So can what it adds to menus, and the file that it keeps beside each save. Mods that need no more than that should then work as they are.
+- **Plugins of F4SE are Windows DLLs that change the original program at fixed addresses.** They cannot work here, as that program is gone. Those that many mods need get a replacement in Rust, one by one. New ones need an interface of our own.
+- **What this asks of the code now:** the table of native script functions, the events that scripts can receive and the functions that menus can call take entries from outside the crate that defines them. Nothing else is built for it before M11.
 
 ### M6 in steps
 
