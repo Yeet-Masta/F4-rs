@@ -3,9 +3,12 @@
 use std::collections::BTreeMap;
 
 use f4_core::{maths::Transform, random::Random};
-use f4_formats::nif::{
-    Nif,
-    shape::{TriShape, VertexPart},
+use f4_formats::{
+    archive::Archive,
+    nif::{
+        Nif,
+        shape::{TriShape, VertexPart},
+    },
 };
 use f4_oracle::{
     data,
@@ -164,18 +167,21 @@ fn allowed(kind: Kind) -> (f64, u32) {
     }
 }
 
+/// Every kind of shape, against the triangles that the game makes of it.
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn rays_hit_the_triangles_of_shapes() {
     /// How many of the meshes are left out for each that is used.
     const EVERY: usize = 101;
+    /// Only these, so that the sample is the same whatever else is installed.
+    const ARCHIVES: [&str; 2] = ["Fallout4 - Meshes.ba2", "Fallout4 - MeshesExtra.ba2"];
 
     let game = game();
     let havok = game.havok();
     let mut random = Random::new(4);
     let mut found = BTreeMap::<Kind, Found>::new();
-    let archives = data::archives();
-    let entries = archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
+    let archives = ARCHIVES.map(|name| Archive::open(data::folder().join(name)).unwrap());
+    let entries = archives.iter().flat_map(|archive| archive.entries().iter().map(move |entry| (archive, entry)));
     let meshes = entries.filter(|(_, entry)| data::path_of(entry).to_ascii_lowercase().ends_with(".nif"));
     for (archive, entry) in meshes.step_by(EVERY) {
         let path = data::path_of(entry);

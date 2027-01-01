@@ -119,8 +119,7 @@ fn original_look(game: &mut Game, contents: &[u8], look: Look) -> Look {
     property.set(0xb8, &raw mut emissive);
     // SAFETY: the signatures of the constructor, `LoadBinary`, `SetupShaderFlags`, `SetupDataEffectMaterial`, and the
     // destructor. The blocks are larger than the objects, and the stream holds the whole file.
-    unsafe {
-        game.replace(0x1427bc560, keep_material as *const c_void);
+    let make = |game: &Game| unsafe {
         let new: unsafe extern "win64" fn(*mut Memory) = game.function(0x1427bd630);
         let load: unsafe extern "win64" fn(*mut Memory, *mut [u64; 4], u32) = game.function(0x1427bf030);
         let set_flags: unsafe extern "win64" fn(*mut Memory, *mut Memory, *mut c_void, bool, bool) =
@@ -132,7 +131,9 @@ fn original_look(game: &mut Game, contents: &[u8], look: Look) -> Look {
         set_flags(&raw mut *data, &raw mut *property, ptr::null_mut(), false, false);
         set_values(&raw mut *data, &raw mut *property);
         drop(&raw mut *data);
-    }
+    };
+    // SAFETY: both have the signature of `BSShaderProperty::SetMaterial`. Other tests need the game's own.
+    unsafe { game.with_replaced(0x1427bc560, keep_material as *const c_void, make) };
     let lighting_influence = material.get(0xb5);
     let mut features = Features::from_bits_retain(property.get(0x30));
     // `BSEffectShaderProperty` does this later.

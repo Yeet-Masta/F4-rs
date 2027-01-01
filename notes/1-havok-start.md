@@ -64,10 +64,10 @@ All of the ordinary C and Windows functions of the sketch are in `imports.rs`, w
 - Shapes and systems stay in memory until the process ends. How much a test needs that loads all meshes was not measured.
 - The meshes of the add-ons.
 
-## Found beside the task, not repaired
+## Repaired beside the task, as the review asked
 
-The test program `layers` can crash when its 11 tests share a process: `sky::constants_match` then makes a `BSSkyShaderProperty`, whose constructor reads a null pointer, most likely the global at 0x146723120. It depends on what ran before.
-In release it crashed in every run, on `main` without this branch too; in debug it passed once. Each test alone passes. Its files are not of this task.
+The test program `layers` crashed when its 11 tests shared a process. The test of effect materials replaced the game's `BSShaderProperty::SetMaterial` for good, and the constructor of `BSSkyShaderProperty` then called the stand-in without a material.
+`Game::with_replaced` is new: it puts the game's function back when its action ends, also after a panic. That test uses it now, and `layers` passes in 12 random orders. `Game::replace` still lasts as long as the process, as many tests of records need that.
 
 ## Slices that should follow
 
