@@ -64,6 +64,11 @@ All of the ordinary C and Windows functions of the sketch are in `imports.rs`, w
 - Shapes and systems stay in memory until the process ends. How much a test needs that loads all meshes was not measured.
 - The meshes of the add-ons.
 
+## Found beside the task, not repaired
+
+The test program `layers` can crash when its 11 tests share a process: `sky::constants_match` then makes a `BSSkyShaderProperty`, whose constructor reads a null pointer, most likely the global at 0x146723120. It depends on what ran before.
+In release it crashed in every run, on `main` without this branch too; in debug it passed once. Each test alone passes. Its files are not of this task.
+
 ## Slices that should follow
 
 1. H0b: an `.hkx` file, a sampled animation and a behaviour graph.
