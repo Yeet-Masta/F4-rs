@@ -247,7 +247,7 @@ address,status,rust_path,note
 0x14006ed90,todo,,
 0x14006f530,todo,,
 0x14006f870,ported,f4_forms::magic::MagicEffect,
-0x14006f8c0,ported,f4_gameplay::magic::effect::Effect::subtracts,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
+0x14006f8c0,ported,f4_gameplay::magic::effect::Effect::lowers,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x14006f8f0,todo,,
 0x14006f970,todo,,
 0x14006fad0,ported,f4_gameplay::magic::effect::Effect::new,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same

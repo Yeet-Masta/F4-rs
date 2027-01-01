@@ -143,9 +143,9 @@ impl<'a> Effect<'a> {
             || works_with_keywords && self.base.data.associated.is_some_and(|form| form.id == keyword.id)
     }
 
-    /// Whether what it changes counts against the one that it works on, for an actor value that is better if it is high,
-    /// or for one such as radiation that is better if it is low.
-    pub fn subtracts(&self, value: &ActorValue) -> bool {
+    /// Whether it lowers this actor value. Detrimental effects lower most of them. Of those that damage raises, such as
+    /// radiation, the other effects do.
+    pub fn lowers(&self, value: &ActorValue) -> bool {
         /// The flag of an actor value that damage makes higher.
         const DAMAGE_RAISES_IT: u32 = 1 << 26;
         self.flags().contains(EffectFlags::DETRIMENTAL) != (value.flags & DAMAGE_RAISES_IT != 0)

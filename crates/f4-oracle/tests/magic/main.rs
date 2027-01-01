@@ -385,8 +385,8 @@ fn same_effect(game: &Game, world: &World, EffectPair { ours, theirs }: EffectPa
             assert_eq!(ours.has_keyword(Link::new(keyword.id)), theirs, "{about} {}", keyword.id);
         }
         if let Some(value) = ours.value {
-            let subtracts: unsafe extern "win64" fn(usize, usize) -> bool = game.function(0x1_4006_f8c0);
-            assert_eq!(ours.subtracts(&value.data), subtracts(base, world.theirs(value)), "{about}");
+            let lowers: unsafe extern "win64" fn(usize, usize) -> bool = game.function(0x1_4006_f8c0);
+            assert_eq!(ours.lowers(&value.data), lowers(base, world.theirs(value)), "{about}");
         }
     }
 }
