@@ -1,7 +1,7 @@
 //! Trees for lost targets, things on the ground, and the way back.
 
 use super::{
-    Given::{Asked, Count, Number},
+    Given::{Asked, Count, Nothing, Number},
     Outline, act, always, asked, await_event, below, both, choose, claim, context, idle, if_so, link, more_than, not,
     only_if, parallel, repeat, repeat_after_pause, search_place, sequence, tell, try_each, until, valued, watch, with,
     yes,
@@ -82,7 +82,7 @@ pub(super) fn search() -> Outline {
                                             idle("Looking", asked("fCombatSearchLookTime")),
                                         ],
                                     ),
-                                    tell("!Clear Cover Location", "ContextSearch::SetCoverLocation"),
+                                    tell("!Clear Cover Location", with("ContextSearch::SetCoverLocation", [Nothing])),
                                 ],
                             ),
                             until("!Find Search Location", not(yes("ContextSearch::CheckForNewSearchLocation"))),

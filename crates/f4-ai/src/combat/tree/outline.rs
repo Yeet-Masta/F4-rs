@@ -104,6 +104,8 @@ pub enum Given {
     Count(u32),
     /// Yes or no.
     Flag(bool),
+    /// That there is none, such as no place.
+    Nothing,
     /// The name of something that the fighter remembers.
     Key(&'static str),
     /// The answer to a question at the moment when the task begins.
