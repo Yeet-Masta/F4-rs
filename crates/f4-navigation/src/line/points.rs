@@ -1,7 +1,7 @@
 //! The points along straight pieces and arcs.
 
 use f4_core::maths::{self, Sphere};
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::{Legs, PathPoint};
 use crate::{
@@ -144,21 +144,15 @@ fn distance_from_line(point: Vec3, start: Vec3, end: Vec3) -> f32 {
 }
 
 /// The points of an arc, each with its angle.
-fn points_of_arc(
-    meshes: &Meshes,
-    arc: &Arc,
-    circle: &Sphere,
-    start: Location,
-    end: Location,
-) -> Vec<(glam::Vec2, Location)> {
+fn points_of_arc(meshes: &Meshes, arc: &Arc, circle: &Sphere, start: Location, end: Location) -> Vec<(Vec2, Location)> {
     let walk = |start, arc: &Arc| {
         let straight = |start, goal| ray::cast(meshes, start, goal, |_| true);
         ray::walk_arc(start, circle.center, circle.radius, arc, straight)
     };
     let length = arc.length();
     let turn = |angle: f32| match arc.turn {
-        Side::Left => glam::Vec2::from_angle(angle),
-        Side::Right => glam::Vec2::from_angle(-angle),
+        Side::Left => Vec2::from_angle(angle),
+        Side::Right => Vec2::from_angle(-angle),
     };
     if !(length > SHORT_ARC && circle.radius > SMALL_CIRCLE || length > LONG_ARC) {
         let middle = angle::sum(arc.start, turn(length * 0.5));

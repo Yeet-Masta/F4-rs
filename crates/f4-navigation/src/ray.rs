@@ -1,10 +1,10 @@
 //! Walking straight ahead on a mesh.
 
 use f4_forms::navmesh::EdgeKind;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use crate::{
-    angle::{self, Arc},
+    angle::{self, Arc, Side},
     meshes::{EdgeAt, Location, Meshes},
     plane,
     walker::{Moves, Surface, Walker},
@@ -157,9 +157,9 @@ pub(crate) fn walk_arc(
     const STEP: f32 = 15.0 * (std::f32::consts::PI / 180.0);
     /// How many of them are a full circle.
     const MOST: usize = 24;
-    let step = glam::Vec2::from_angle(match arc.turn {
-        angle::Side::Left => STEP,
-        angle::Side::Right => -STEP,
+    let step = Vec2::from_angle(match arc.turn {
+        Side::Left => STEP,
+        Side::Right => -STEP,
     });
     let (mut place, mut angle) = (start, angle::sum(arc.start, step));
     let mut count = 0;

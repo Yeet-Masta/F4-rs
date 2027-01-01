@@ -114,11 +114,23 @@ fn room_at_edge(meshes: &Meshes, start: Location, along: Vec3, inward: Vec3, rad
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_floor::{Floor, at};
 
     #[test]
     fn parts_go_to_both_ends_in_turn() {
         assert_eq!(parts_of_edge(0.25, 0.25), [0.25, 0.0, 0.5, 0.75, 1.0]);
         assert_eq!(parts_of_edge(0.5, 2.0), [0.5]);
         assert_eq!(parts_of_edge(0.5, 0.0), [0.5]);
+    }
+
+    #[test]
+    fn room_to_both_sides_is_one_and_a_half_times_as_deep_as_the_radius() {
+        // To the left, the floor is only 100 deep.
+        let mut meshes = Meshes::default();
+        let mesh = Floor::new(3, 2).with_squares(|x, y| (x, y) != (0, 1)).add(&mut meshes, 0x800);
+        let start = at(&meshes, mesh, 150.0, 0.0);
+        let center = |radius| room_at_edge(&meshes, start, Vec3::X, Vec3::Y, radius).map(|place| place.position);
+        assert_eq!(center(66.0), Some(Vec3::new(150.0, 66.0, 0.0)));
+        assert_eq!(center(70.0), None);
     }
 }

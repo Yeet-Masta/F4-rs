@@ -7,7 +7,7 @@ use crate::{
     angle::{self, Arc, Side},
     circle::{self, Overlap},
     locate::around,
-    meshes::{EdgeAt, Location, Meshes, NO_TRIANGLE, is_deleted},
+    meshes::{EdgeAt, Location, Meshes, NO_TRIANGLE, TriangleAt, is_deleted},
     plane,
     walker::Moves,
 };
@@ -22,7 +22,7 @@ pub(super) fn open_edges(meshes: &Meshes, place: Location, radius: f32, moves: M
     let mesh = meshes.mesh(place.at.mesh);
     let mut edges: Vec<(f32, EdgeAt, Vec3)> = Vec::new();
     for triangle in around(&mesh.grid, place.position, radius * DIAGONAL) {
-        let at = crate::meshes::TriangleAt { triangle, ..place.at };
+        let at = TriangleAt { triangle, ..place.at };
         if is_deleted(meshes.triangle(at)) {
             continue;
         }

@@ -164,10 +164,13 @@ impl<'a> Search<'a> {
 
 #[cfg(test)]
 mod tests {
-    use f4_core::settings::Settings;
+    use f4_core::settings::{Settings, Value};
 
     use super::*;
-    use crate::test_floor::{Floor, at};
+    use crate::{
+        Goal,
+        test_floor::{Floor, at},
+    };
 
     /// The squares that a route goes through, each once.
     fn squares(route: &Route, width: u16) -> Vec<(u16, u16)> {
@@ -260,7 +263,7 @@ mod tests {
         for value in [0.0, -1.0, f32::NAN, f32::INFINITY] {
             let mut settings = settings();
             settings.visit(&mut |_, _, setting| {
-                if let f4_core::settings::Value::Float(setting) = setting {
+                if let Value::Float(setting) = setting {
                     *setting = value;
                 }
             });
@@ -269,11 +272,11 @@ mod tests {
                 let search = Search::new(&meshes, &settings, &walker);
                 let route = search.triangles(&[start], goal);
                 assert!(!route.is_complete);
-                search.line(&route, start.position, crate::Goal::new(goal));
+                search.line(&route, start.position, Goal::new(goal));
                 let nowhere = Location { position: Vec3::splat(value), ..start };
                 for (start, goal) in [(nowhere, start), (start, nowhere)] {
                     let route = search.triangles(&[start], Location { at: goal.at, ..goal });
-                    search.line(&route, start.position, crate::Goal::new(goal));
+                    search.line(&route, start.position, Goal::new(goal));
                 }
             }
         }

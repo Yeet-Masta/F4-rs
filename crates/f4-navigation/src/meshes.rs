@@ -299,4 +299,16 @@ mod tests {
         let other_side = EdgeAt { at: TriangleAt { mesh, triangle: 3 }, edge: 2 };
         assert_eq!((meshes.other_side(inner), meshes.other_side(other_side)), (Some(other_side), Some(inner)));
     }
+
+    #[test]
+    fn places_in_the_list_of_links_are_not_triangles() {
+        // Triangle 2 has link 3 at one edge, and triangle 3 at the next.
+        let mut mesh = Floor::new(2, 1).with_exit_to(0x900).into_mesh();
+        mesh.links = vec![mesh.links[0]; 4];
+        mesh.triangles[2].neighbors[1] = 3;
+        let mut meshes = Meshes::default();
+        let mesh = meshes.insert(Link::new(FormId(0x800)), Arc::new(mesh)).unwrap();
+        let edge = |triangle, edge| EdgeAt { at: TriangleAt { mesh, triangle }, edge };
+        assert_eq!(meshes.other_side(edge(3, 0)), Some(edge(2, 2)));
+    }
 }
