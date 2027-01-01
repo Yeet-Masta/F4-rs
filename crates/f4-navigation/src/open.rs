@@ -96,7 +96,7 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
         }
     }
 
-    /// Notes what a place costs, and takes it out of the queue, unless a way to it is known that is as cheap.
+    /// Notes what a place costs, unless a way to it is known that is as cheap.
     fn improve(&mut self, Step { key, place, link, cost, rest }: Step<K, P, L>) -> Option<(usize, L)> {
         let node = match self.by_key.entry(key) {
             Entry::Occupied(entry) => {
@@ -106,7 +106,6 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
                 if !is_better {
                     return None;
                 }
-                self.queue.remove(node);
                 self.nodes[node].cost = cost;
                 node
             }
@@ -118,7 +117,7 @@ impl<K: Eq + Hash, P: Copy, L: Copy> Open<K, P, L> {
         Some((node, link))
     }
 
-    /// Lets a node follow another one.
+    /// Lets a node follow another one, and gives it a new place in the queue.
     fn follow(&mut self, node: usize, before: usize, link: L) {
         self.nodes[node].before = Some((before, link));
         let estimate = self.nodes[node].rest + self.nodes[node].cost;

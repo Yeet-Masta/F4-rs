@@ -6,7 +6,7 @@ use glam::{Vec2, Vec3, Vec3Swizzles};
 pub(crate) fn height_over([a, b, c]: [Vec3; 3], position: Vec3) -> Option<f32> {
     let [first, second, third] = weights([a, b, c], position, 0.0)?;
     let is_inside = first >= 0.0 && second >= 0.0 && third >= 0.0;
-    is_inside.then_some(position.z - (second * b.z + first * a.z + third * c.z))
+    is_inside.then_some(position.z - (first * a.z + second * b.z + third * c.z))
 }
 
 /// How high a triangle is at a position, which can also lie beside it. Those that stand upright have no such height.

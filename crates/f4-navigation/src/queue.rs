@@ -88,13 +88,6 @@ impl Queue {
         self.next += 1;
     }
 
-    /// Takes a node out, if it is there.
-    pub(crate) fn remove(&mut self, node: usize) {
-        if let Some(entry) = self.current.get_mut(node) {
-            *entry = None;
-        }
-    }
-
     pub(crate) fn pop(&mut self) -> Option<usize> {
         while let Some(Entry { node, number, .. }) = self.heap.pop() {
             if self.current[node] == Some(number) {
@@ -117,11 +110,9 @@ mod tests {
             queue.push(node, estimate);
         }
         queue.push(4, 2.5);
-        queue.remove(2);
-        queue.remove(17);
         queue.push_late(5, 0.1);
         queue.push_late(6, 0.0);
         let order: Vec<_> = std::iter::from_fn(|| queue.pop()).collect();
-        assert_eq!(order, [3, 1, 4, 0, 6, 5]);
+        assert_eq!(order, [3, 1, 2, 4, 0, 6, 5]);
     }
 }
