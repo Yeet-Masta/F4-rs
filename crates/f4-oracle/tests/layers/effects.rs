@@ -662,23 +662,26 @@ proptest! {
     fn corners_of_particles_match(
         sprites in sprites(), flying in flying(), (place, view, _) in scene(), middle in vector(50.0),
     ) {
-        let order = by_depth(&flying, view.view.row(2).truncate());
-        prop_assume!(order.is_some());
-        let order = order.unwrap();
+        let forward = view.view.row(2).truncate();
+        // The game compares places in the space of the particles with a direction in the world.
+        let order = by_depth(&flying, place.rotation.transpose() * forward);
+        let order_of_game = by_depth(&flying, forward);
+        prop_assume!(order.is_some() && order_of_game.is_some());
+        let (order, order_of_game) = (order.unwrap(), order_of_game.unwrap());
 
         let game = game();
         let corners = |flying: &[Sprite]| original_corners(&game, &sprites, flying, (&place, middle), &view);
         let ours = sprites.corners(&flying, middle, &place, &view);
         prop_assert_eq!(ours.len(), order.len() * 4 * SIZE_OF_CORNER);
-        // Alone, no particle can be changed by another.
+        // Alone, no particle can be in a wrong order or changed by another.
         for (ours, sprite) in ours.chunks(4 * SIZE_OF_CORNER).zip(&order) {
             compare_corners(ours, &corners(&[*sprite]))?;
         }
 
-        // Together, they are as the game has them, but for its mistake.
+        // Together, they are as the game has them, but for its two mistakes.
         let mut mistaken = Vec::new();
         let mut are_hidden = false;
-        for sprite in &order {
+        for sprite in &order_of_game {
             // All corners of these are in the middle.
             let size = if are_hidden { 0.0 } else { sprite.size };
             mistaken.extend(sprites.corners(&[Sprite { size, ..*sprite }], middle, &place, &view));

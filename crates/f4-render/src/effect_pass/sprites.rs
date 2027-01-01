@@ -201,8 +201,7 @@ impl Sprites {
         let [right, up, forward] = [0, 1, 2].map(|row| view.view.row(row).truncate());
         let to_space = place.rotation.transpose();
         let axes = Axes { right: to_space * right, up: to_space * up };
-        // The original does not turn this into the space of the particles, so that they can be in a wrong order if their
-        // system is turned.
+        let forward = to_space * forward;
         let depth = |sprite: &Sprite| forward.dot(sprite.position);
         let mut order: Vec<_> = sprites.iter().collect();
         order.sort_by(|a, b| depth(b).total_cmp(&depth(a)));
@@ -257,7 +256,9 @@ impl Sprites {
 
 #[cfg(test)]
 mod tests {
-    use glam::Mat4;
+    use std::f32::consts::FRAC_PI_2;
+
+    use glam::{Mat3, Mat4};
 
     use super::*;
 
@@ -323,6 +324,17 @@ mod tests {
         assert_eq!(corners.len(), Sprites::MOST * 4 * size);
         let depth = |corner: usize| f16::from_le_bytes([corners[corner * size], corners[corner * size + 1]]).to_f32();
         assert_eq!([depth(0), depth(4), depth(Sprites::MOST * 4 - 1)], [1025.0, 1024.0, 2.0]);
+    }
+
+    #[test]
+    fn the_farthest_particle_of_a_turned_system_comes_first() {
+        // What is to the right in the system is far away in the world.
+        let turned = Transform { rotation: Mat3::from_rotation_y(FRAC_PI_2), ..Transform::IDENTITY };
+        let at = |position| Sprite { position, ..sprite(0.0) };
+        let (near, far) = (at(Vec3::new(3.0, 0.0, 10.0)), at(Vec3::new(1.0, 0.0, 20.0)));
+        let drawn = |all: &[Sprite]| sprites().corners(all, Vec3::ZERO, &turned, &VIEW);
+        // The original goes by their places in the system, and has the near one first.
+        assert_eq!(drawn(&[near, far]), [drawn(&[far]), drawn(&[near])].concat());
     }
 
     #[test]
