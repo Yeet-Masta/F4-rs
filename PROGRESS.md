@@ -249,6 +249,14 @@ Tests read every such file of the owner's game, and nothing in them is left unre
   random numbers, once without wind near the camera and once with wind far away. In all 361 systems that could be compared, both have the same number of particles at each of 220 times, and at least nine of ten are in the same place with the same look; the others bounce or swirl, which makes the last digits grow.
   That showed two wrong guesses: wind changes the speed and not the place, and at most 15 particles are born at once. All 9 planted errors were found.
 
+### M6, before porting
+
+- The game's own Havok runs in tests: worlds, bodies, the owner's shapes, rays and single steps. 12 tests compare it with what is worked out by hand and with the meshes that one sees. Nothing is ported yet.
+
+### Without Bethesda.net
+
+- Its 4,673 functions are dropped, and `DECISIONS.md` lists what the game asked of it, with an answer for each. Mods on the disk do not depend on it.
+
 ## Not tested
 
 - Shaders: what a shader for corners gets from a mesh and gives to the next stage (the place, and the distance from a plane that cuts off what is behind it, in 15 shaders), and 24 shaders for pixels that only write depth or leave pixels out. They are translated and checked by `naga`, but not compared.
