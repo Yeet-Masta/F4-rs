@@ -1,9 +1,12 @@
-//! The light outside.
+//! The light outside, and the sky it comes from.
+
+mod seen;
 
 use f4_forms::{
     Forms,
     form::FormId,
     image::ImageSpace,
+    light::Color,
     sky::Climate,
     weather::{SkyColor, Times, Weather},
 };
@@ -100,8 +103,12 @@ impl<'a> Sky<'a> {
     /// A color of the sky.
     pub fn color(&self, which: SkyColor) -> Vec3 {
         let colors = &self.weather.colors[which as usize];
-        let mixed = self.mix(|time| to_lab(color(colors[time])));
-        from_lab(mixed).clamp(Vec3::ZERO, Vec3::ONE)
+        self.mixed_color(colors)
+    }
+
+    /// The color that lies between those of two times as eyes see it.
+    fn mixed_color(&self, colors: &Times<Color>) -> Vec3 {
+        from_lab(self.mix(|time| to_lab(color(colors[time])))).clamp(Vec3::ZERO, Vec3::ONE)
     }
 
     fn mix(&self, value: impl Fn(usize) -> Vec3) -> Vec3 {
@@ -150,22 +157,9 @@ impl<'a> Sky<'a> {
 
     /// Where the light of the sun goes. As in the original, this is 0 before sunrise if day and twilight last 24 hours.
     fn direction(&self) -> Vec3 {
-        /// How far in the east and in the north the sun is at most.
-        const EXTREME: [f32; 2] = [400.0, 25.0];
         /// How far it is up at least.
         const LEAST_HEIGHT: f32 = 30.0;
-        const DAY: f32 = 24.0;
-        let day = self.sun_time();
-        let length = day.end - day.begin;
-        // From 1 to -1, and back in the night.
-        let place = if day.contains(self.hour) {
-            1.0 - (self.hour - day.begin) / length * 2.0
-        } else {
-            let since_sunset = if self.hour >= day.end { self.hour - day.end } else { DAY - day.end + self.hour };
-            since_sunset / (DAY - length) * 2.0 - 1.0
-        };
-        let [east, north] = EXTREME;
-        let to_sun = Vec3::new(place * east, north, east - (place * east).abs()).normalize();
+        let to_sun = self.sun_place().normalize();
         -to_sun.with_z(to_sun.z.max(LEAST_HEIGHT.to_radians())).normalize_or_zero()
     }
 

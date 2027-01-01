@@ -4,6 +4,7 @@ mod draw;
 mod library;
 mod load;
 mod scene;
+mod sky;
 
 use std::{collections::HashMap, fs, io::Write, path::Path};
 
@@ -30,12 +31,24 @@ use self::{
 };
 
 /// Draws a cell into a `.bmp` file. `from` has the place of the camera and then, in degrees, where it looks: clockwise
-/// from north, and down.
-pub fn cell(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from: Option<[f32; 5]>) -> Result<()> {
+/// from north, and down. `hour` counts from midnight and is noon if it is not there.
+pub fn cell(
+    out: &mut impl Write,
+    data: &Path,
+    cell: &str,
+    picture: &Path,
+    from: Option<[f32; 5]>,
+    hour: Option<f32>,
+) -> Result<()> {
+    const NOON: f32 = 12.0;
     let game = Game::load(data)?;
     let id = game.forms.named(Name::new(cell)).or_else(|| u32::from_str_radix(cell, 16).ok().map(FormId));
     let cell = id.and_then(|id| game.forms.cells.get(id)).with_context(|| format!("there is no cell {cell}"))?;
-    let scene = if cell.data.is_room() { Scene::room(&game, cell)? } else { Scene::outside(&game, cell)? };
+    let scene = if cell.data.is_room() {
+        Scene::room(&game, cell)?
+    } else {
+        Scene::outside(&game, cell, hour.unwrap_or(NOON))?
+    };
     let [x, y, z, heading, pitch] = match from {
         Some(from) => from,
         None => {
@@ -59,6 +72,9 @@ pub fn cell(out: &mut impl Write, data: &Path, cell: &str, picture: &Path, from:
     let lamps = lights.lamps.len();
     writeln!(out, "{count} things and {lamps} lamps, seen from {x:.0} {y:.0} {z:.0} {heading:.0} {pitch:.0}")?;
     let space = scene.image_space;
+    if let Some(sky) = &scene.sky {
+        painter.add_sky(sky, space.light.sky_scale);
+    }
     let drawn = painter.draw(&lights, scene.fog, &image::finish(space), space.colors.as_deref())?;
     for (problem, count) in painter.problems() {
         writeln!(out, "  {count} x {problem}")?;

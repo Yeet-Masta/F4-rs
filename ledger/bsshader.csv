@@ -2183,7 +2183,7 @@ address,status,rust_path,note
 0x14282eb30,todo,,
 0x14282eb50,todo,,
 0x14282eb80,dropped,,nothing in the executable refers to it
-0x14282ebb0,todo,,
+0x14282ebb0,ported,f4_render::sky_pass::SkyPass::draw_visible_sun,
 0x14282ed50,todo,,
 0x14282ee40,todo,,
 0x14282eeb0,todo,,
@@ -2197,7 +2197,7 @@ address,status,rust_path,note
 0x14282f1c0,todo,,
 0x14282f1e0,todo,,
 0x14282f200,todo,,
-0x14282f240,todo,,
+0x14282f240,ported,f4_render::sky_pass::glare_size,
 0x14282f2e0,todo,,
 0x14282f480,todo,,
 0x14282f550,dropped,,nothing in the executable refers to it

@@ -31,7 +31,7 @@ pub struct Sun {
     pub color: Vec3,
     /// How strong it is.
     pub strength: f32,
-    /// A factor for its strength from the look of the whole image (`IMAD`).
+    /// A factor for its strength from the look of the whole image (`IMGS`).
     pub image_strength: f32,
     /// How visible the glare is that it makes in a lens.
     pub glare: f32,

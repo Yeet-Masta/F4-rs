@@ -16,10 +16,11 @@ usage: f4 inspect <file> [<path in it>]
   and in smaller files that belong to them.
   With an archive and a path, shows that file of the archive.
 
-       f4 view <Data folder> <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch>]
+       f4 view <Data folder> <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]]
 
-  Draws a cell of the game, by its name or number. Outside, it is noon. The camera stands where
-  visitors do, or at a place and looks in a direction in degrees: clockwise from north, and down.";
+  Draws a cell of the game, by its name or number. The camera stands where visitors do, or at a
+  place and looks in a direction in degrees: clockwise from north, and down. Outside, it is noon
+  or another hour.";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -27,9 +28,10 @@ fn main() -> Result<()> {
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["inspect", file] => inspect::file(&mut out, file.as_ref()),
         ["inspect", archive, path] => inspect::archived(&mut out, archive.as_ref(), path),
-        ["view", data, cell, picture, ref from @ ..] if matches!(from.len(), 0 | 5) => {
+        ["view", data, cell, picture, ref from @ ..] if matches!(from.len(), 0 | 5 | 6) => {
             let from: Vec<f32> = from.iter().map(|number| number.parse()).collect::<Result<_, _>>()?;
-            view::cell(&mut out, data.as_ref(), cell, picture.as_ref(), from.try_into().ok())
+            let hour = from.get(5).copied();
+            view::cell(&mut out, data.as_ref(), cell, picture.as_ref(), from.first_chunk().copied(), hour)
         }
         _ => bail!("{USAGE}"),
     };

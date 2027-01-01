@@ -2,6 +2,7 @@
 
 use std::{
     array,
+    mem::replace,
     pin::pin,
     rc::Rc,
     task::{Poll, Waker},
@@ -20,7 +21,7 @@ use f4_forms::{
 };
 use f4_platform::files::Files;
 use f4_render::{
-    Features, Frame, FrameBuffer, View, draw_layers,
+    Features, Frame, FrameBuffer, Layer, View, draw_layers,
     effect_pass::{self, EffectPass, Prepared},
     finish_pass::{Finish, FinishPass},
     forward_pass::{self, ForwardPass},
@@ -28,13 +29,17 @@ use f4_render::{
     geometry_pass::{self, GeometryPass, Shape, Targets, Technique},
     light::{LightPass, LightTargets, Lights},
     mesh::{Mesh, Pose},
+    sky_pass::{SkyPass, glare_size},
     surface::Look,
 };
-use f4_scene::{land::Ground, model::Appearance};
+use f4_scene::{land::Ground, model::Appearance, sky::Sky};
 use glam::Vec3;
 use wgpu::*;
 
-use super::library::{Library, Model, Part};
+use super::{
+    library::{Library, Model, Part},
+    sky::{Glare, SkyThings},
+};
 
 /// A finished picture.
 pub struct Picture {
@@ -57,6 +62,7 @@ pub struct Painter<'a> {
     clear: Vec<Thing<Rc<Surface>, ClearLook>>,
     effects: Vec<Thing<Rc<Effect>, EffectLook>>,
     lands: Vec<Land>,
+    sky: Option<SkyThings>,
 }
 
 /// The land of a quarter of a cell.
@@ -158,6 +164,7 @@ impl<'a> Painter<'a> {
             clear: Vec::new(),
             effects: Vec::new(),
             lands: Vec::new(),
+            sky: None,
         })
     }
 
@@ -276,6 +283,11 @@ impl<'a> Painter<'a> {
         self.lands.push(Land { mesh, place: *place, look, technique, textures });
     }
 
+    /// Adds the sky. `strength` is a factor for how bright it is.
+    pub fn add_sky(&mut self, sky: &Sky<'_>, strength: f32) {
+        self.sky = Some(SkyThings::new(&mut self.library, &self.device, sky, strength, &self.camera));
+    }
+
     /// How a sort of ground looks. A material file replaces the textures of the record.
     fn ground_look(&mut self, set: &TextureSet) -> GroundLook {
         if let Some(surface) = set.material.as_deref().and_then(|name| self.library.surface(name)) {
@@ -357,7 +369,23 @@ impl<'a> Painter<'a> {
         let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
         geometry_pass.draw(&mut commands, &targets, &objects);
         light_pass.draw(&mut commands, &targets, &lit, view, lights, &casters)?;
-        draw_layers(&mut commands, &lit.image, &targets.depth, &layers);
+        let (clear, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(Layer::is_see_through);
+        draw_layers(&mut commands, &lit.image, &targets.depth, &solid);
+        if let Some(sky) = &self.sky {
+            let mut pass = SkyPass::new(&device, &self.queue, &groups, &frame)?;
+            let mut layers = sky.prepare(&mut pass, view)?;
+            if let Some(Glare { sun, glare }) = &sky.glare {
+                let image = pass.draw_visible_sun(&mut commands, &sun.mesh, &sun.place, view, &targets.depth)?;
+                let done = replace(&mut commands, device.create_command_encoder(&CommandEncoderDescriptor::default()));
+                let seen = self.read_back(done, &image)?.pixels.iter().filter(|&&pixel| pixel == [0; 3]).count();
+                let size = glare_size(seen);
+                if size > 0.0 {
+                    layers.push(glare.prepare(&mut pass, size, view)?);
+                }
+            }
+            draw_layers(&mut commands, &lit.image, &targets.depth, &layers);
+        }
+        draw_layers(&mut commands, &lit.image, &targets.depth, &clear);
         let shown = finish_pass.draw(&mut commands, &lit.image, finish, &colors)?;
         self.read_back(commands, &shown)
     }

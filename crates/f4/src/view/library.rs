@@ -165,6 +165,23 @@ impl<'a> Library<'a> {
         if name.is_empty() { None } else { self.texture_file(name, false) }
     }
 
+    /// What a mesh file for the sky shows: triangles with their places and the files of their textures.
+    pub fn sky(&mut self, path: &str) -> Vec<(Rc<Mesh>, Transform, String)> {
+        let path = in_folder(path, r"Meshes\");
+        let file = self.files.read(&path).and_then(|data| Nif::read(&data));
+        let Some(file) = self.noted(&path, file.map_err(Into::into)) else { return Vec::new() };
+        let parts = mesh::parts(&file).into_iter().filter_map(|mesh::Part { shape, place, .. }| {
+            let Some(Block::BSSkyShaderProperty(look)) = file.get(shape.geometry.shader) else { return None };
+            Some((Rc::new(Mesh::new(&self.device, shape)), place.in_mesh(), look.texture.0.to_string()))
+        });
+        parts.collect()
+    }
+
+    /// The texture of something in the sky, if it can be read.
+    pub fn sky_texture(&mut self, name: &str) -> Option<TextureView> {
+        if name.is_empty() { None } else { self.texture_file(name, true) }
+    }
+
     /// A table that has another color for each color, or one that changes nothing.
     pub fn color_table(&mut self, name: Option<&str>) -> TextureView {
         let file = name.filter(|name| !name.is_empty()).and_then(|name| {

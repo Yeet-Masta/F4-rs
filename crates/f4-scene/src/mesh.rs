@@ -38,6 +38,11 @@ impl Place {
         turned * self.rest
     }
 
+    /// Where it is if nothing turns to the camera.
+    pub fn in_mesh(&self) -> Transform {
+        self.turning.iter().fold(Transform::IDENTITY, |above, &(place, _)| above * place) * self.rest
+    }
+
     /// The place of something in this.
     fn of(&self, inner: Transform) -> Self {
         Self { rest: self.rest * inner, ..self.clone() }

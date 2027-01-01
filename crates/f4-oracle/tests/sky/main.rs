@@ -1,4 +1,6 @@
-//! The light outside, compared with the game.
+//! The sky and the light outside, compared with the game.
+
+mod seen;
 
 use std::ffi::c_void;
 
@@ -22,8 +24,8 @@ const AMBIENT: usize = 0x3b8;
 /// The direction of the light in a `NiDirectionalLight`.
 const DIRECTION: usize = 0x30;
 
-/// The game's sky and the light of its sun at an hour.
-fn original(game: &mut Game, sky: &Sky<'_>) -> [Box<Memory>; 2] {
+/// The game's sky at an hour. It reads the climate and the weather, which come with it.
+fn original_sky(sky: &Sky<'_>) -> [Box<Memory>; 3] {
     const MODE: usize = 0x36c;
     const OUTSIDE: u32 = 3;
     const HOUR: usize = 0x358;
@@ -32,8 +34,6 @@ fn original(game: &mut Game, sky: &Sky<'_>) -> [Box<Memory>; 2] {
     const FLAGS: usize = 0x394;
     /// The times of the climate are new.
     const NEW_TIMES: u32 = 0x7e00;
-    /// Whether there is a world far away. The fog would end where the camera sees no farther without one.
-    const HAS_FAR_WORLD: usize = 0x1437497f1;
     let Sky { weather, climate, hour } = *sky;
     let mut original_climate = Memory::new();
     original_climate.set(0x80, [climate.sunrise, climate.sunset]);
@@ -51,6 +51,20 @@ fn original(game: &mut Game, sky: &Sky<'_>) -> [Box<Memory>; 2] {
     for (time, ambient) in weather.ambient.iter().enumerate() {
         original_weather.set(0xe78 + time * 0x20, ambient.colors);
     }
+    let mut object = Memory::new();
+    object.set(0x40, original_climate.address());
+    object.set(0x48, original_weather.address());
+    object.set(HOUR, hour);
+    object.set(CHANGE, 1.0_f32);
+    object.set(MODE, OUTSIDE);
+    object.set(FLAGS, NEW_TIMES);
+    [object, original_climate, original_weather]
+}
+
+/// The game's sky and the light of its sun at an hour.
+fn original(game: &mut Game, sky: &Sky<'_>) -> [Box<Memory>; 2] {
+    /// Whether there is a world far away. The fog would end where the camera sees no farther without one.
+    const HAS_FAR_WORLD: usize = 0x1437497f1;
     let functions = [nothing as *const c_void; 0x60];
     let [mut node, mut light, mut sun] = [(); 3].map(|()| Memory::new());
     for object in [&mut node, &mut light, &mut sun] {
@@ -60,13 +74,7 @@ fn original(game: &mut Game, sky: &Sky<'_>) -> [Box<Memory>; 2] {
         sun.set(place, node.address());
     }
     sun.set(0x38, [light.address(); 2]);
-    let mut object = Memory::new();
-    object.set(0x40, original_climate.address());
-    object.set(0x48, original_weather.address());
-    object.set(HOUR, hour);
-    object.set(CHANGE, 1.0_f32);
-    object.set(MODE, OUTSIDE);
-    object.set(FLAGS, NEW_TIMES);
+    let [mut object, _climate, _weather] = original_sky(sky);
     object.set(0x80, sun.address());
     // SAFETY: the signatures of `UpdateColors`, `UpdateFog` and `Sun::Update`. The objects have all that they read.
     unsafe {

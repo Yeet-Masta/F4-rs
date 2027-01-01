@@ -191,8 +191,9 @@ Linux. The owner also asked about Bevy; advice was against it, as its scene, ent
 - **Land has its own kind of look**, `Special::Land`, and its own slots for textures. Whoever draws it adds the features that follow from its corners (`Features::fit_to`), as the game does while it draws.
 - **Land has no mix with what is far away**: the game uses other shaders for that (`DISTANT_LAND_BLEND`) if the world has textures for land far away. They come with distant land.
 - **The size of ground is fixed**: the game has a setting for it (`fLandTextureTilingMult`), which nobody needs to change.
-- **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes with the window. `f4 view` shows noon in the first weather of the climate.
+- **A `Sky` has one weather**: the change from one to the next needs time to go on, so it comes with the window. `f4 view` shows the first weather of the climate, at noon if nobody asks for another hour.
 - **The sun is all there in the moment in which it starts to appear** (`Sky::visible_sun`), as in the game, whose comparisons leave out this moment.
+- **Pixels of the sun are counted in an image** (`SkyPass::draw_visible_sun`): the game asks the graphics card how many there are. `wgpu` only promises to tell whether there are any, so they are drawn into an image of their own, which the processor reads. With a window, the count of the frame before may do.
 
 ## Plan for M6 and M8, 31 December 2026
 

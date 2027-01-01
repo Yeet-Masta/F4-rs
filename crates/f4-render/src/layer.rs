@@ -18,11 +18,18 @@ pub struct Layer<'a> {
     pub(crate) distance: Option<f32>,
 }
 
+impl Layer<'_> {
+    /// Whether what is behind it must be drawn before.
+    pub fn is_see_through(&self) -> bool {
+        self.distance.is_some()
+    }
+}
+
 /// Draws layers into a picture: first those that hide what is behind them, then the others from far to near.
 pub fn draw_layers(commands: &mut CommandEncoder, image: &Texture, depth: &Texture, layers: &[Layer<'_>]) {
     let image = image.create_view(&TextureViewDescriptor::default());
     let whole_depth = depth.create_view(&TextureViewDescriptor::default());
-    let (mut see_through, solid): (Vec<_>, Vec<_>) = layers.iter().partition(|layer| layer.distance.is_some());
+    let (mut see_through, solid): (Vec<_>, Vec<_>) = layers.iter().partition(|layer| layer.is_see_through());
     see_through.sort_by(|a, b| b.distance.partial_cmp(&a.distance).unwrap_or(std::cmp::Ordering::Equal));
     for (layers, depth_ops) in
         [(solid, Some(Operations { load: LoadOp::Load, store: StoreOp::Store })), (see_through, None)]

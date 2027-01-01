@@ -3,4 +3,5 @@
 
 mod effects;
 mod scene;
+mod sky;
 mod surfaces;

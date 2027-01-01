@@ -29,6 +29,8 @@ pub struct Scene<'a> {
     pub things: Vec<Form<PlacedObject>>,
     pub lands: Vec<LandAround>,
     pub sun: Sun,
+    /// Only outside. Rooms where one sees the sky do not have it yet.
+    pub sky: Option<Sky<'a>>,
     pub ambient: Ambient,
     pub fog: Fog,
     pub image_space: &'a ImageSpace,
@@ -49,14 +51,14 @@ impl<'a> Scene<'a> {
         let (sun, ambient) = light::room(&cell.data, &game.forms).context(NO_LIGHT)?;
         let fog = light::fog(&cell.data, &game.forms).context(NO_LIGHT)?;
         let image_space = image::space(&cell.data, &game.forms).context("the game has no usual look for pictures")?;
+        let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
         let things = cell::things(game.plugins(), cell.id)?;
         let start = cell::start(&things);
-        Ok(Self { things, lands: Vec::new(), sun, ambient, fog, image_space, start })
+        Ok(Self { things, lands: Vec::new(), sun, sky: None, ambient, fog, image_space, start })
     }
 
-    /// A cell outside at noon with the ones around it, in the likeliest weather.
-    pub fn outside(game: &'a Game, cell: &Form<Cell>) -> Result<Self> {
-        const NOON: f32 = 12.0;
+    /// A cell outside with the ones around it, in the likeliest weather.
+    pub fn outside(game: &'a Game, cell: &Form<Cell>, hour: f32) -> Result<Self> {
         /// How many cells the game loads around the one where the player is, in each direction.
         const AROUND: i32 = 2;
         let [x, y] = cell.data.position().context("this cell has no place")?;
@@ -65,7 +67,7 @@ impl<'a> Scene<'a> {
         let climate = climate.and_then(|climate| game.forms.get(climate)).context("this world has no climate")?;
         let weather = climate.data.weathers.first().and_then(|weather| game.forms.get(weather.weather));
         let weather = weather.context("this climate has no weather")?;
-        let sky = Sky { weather: &weather.data, climate: &climate.data, hour: NOON };
+        let sky = Sky { weather: &weather.data, climate: &climate.data, hour };
 
         let (mut things, mut lands) = (Vec::new(), Vec::new());
         let mut start = None;
@@ -88,8 +90,19 @@ impl<'a> Scene<'a> {
             things.extend(cell::things(game.plugins(), persistent.id)?.into_iter().filter(is_near));
         }
         let image_space = sky.image_space(&game.forms).context("the game has no usual look for pictures")?;
-        let sun = Sun { has_shadows: world.data.flags & World::HAS_NO_SKY == 0, ..sky.sun() };
-        Ok(Self { things, lands, sun, ambient: sky.ambient(), fog: sky.fog(), image_space, start })
+        let has_sky = world.data.flags & World::HAS_NO_SKY == 0;
+        let image_strength = image_space.light.sunlight_scale;
+        let sun = Sun { has_shadows: has_sky, image_strength, ..sky.sun() };
+        Ok(Self {
+            things,
+            lands,
+            sun,
+            sky: has_sky.then_some(sky),
+            ambient: sky.ambient(),
+            fog: sky.fog(),
+            image_space,
+            start,
+        })
     }
 }
 
