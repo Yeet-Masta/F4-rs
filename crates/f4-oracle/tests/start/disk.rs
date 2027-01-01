@@ -53,21 +53,38 @@ struct About {
 struct Disk {
     /// By path in capital letters.
     files: BTreeMap<String, Entry>,
+    /// Those that end in `.ini`, by the same path.
+    settings: BTreeMap<String, IniFile>,
     /// The open files, by path, and how much of each was read.
     open: Vec<(String, usize)>,
     /// What is still to be given, the next one last.
     searches: Vec<Vec<About>>,
+    /// What the game has written into files with settings: file, section, name and value.
+    written: Vec<[String; 4]>,
 }
 
 fn disk() -> MutexGuard<'static, Disk> {
-    static DISK: Mutex<Disk> = Mutex::new(Disk { files: BTreeMap::new(), open: Vec::new(), searches: Vec::new() });
+    static DISK: Mutex<Disk> = Mutex::new(Disk {
+        files: BTreeMap::new(),
+        settings: BTreeMap::new(),
+        open: Vec::new(),
+        searches: Vec::new(),
+        written: Vec::new(),
+    });
     DISK.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Gives the game these files in place of those that it had.
 pub fn insert(files: &[Entry]) {
-    let files = files.iter().map(|file| (key(&file.path), file.clone())).collect();
-    *disk() = Disk { files, ..Disk::default() };
+    let files: BTreeMap<_, _> = files.iter().map(|file| (key(&file.path), file.clone())).collect();
+    let settings = files.iter().filter(|(path, _)| path.ends_with(".INI"));
+    let settings = settings.map(|(path, file)| (path.clone(), IniFile::new(&file.data))).collect();
+    *disk() = Disk { files, settings, ..Disk::default() };
+}
+
+/// What the game has written into files with settings since [`insert`]: file, section, name and value.
+pub fn take_written() -> Vec<[String; 4]> {
+    std::mem::take(&mut disk().written)
 }
 
 /// A path in the folder of the game as [`Disk`] has it.
@@ -318,9 +335,7 @@ mod stand_ins {
     /// What a file says, by our own reader, which the test `settings_files` compares with Windows.
     unsafe fn look_up(section: *const u8, name: *const u8, file: *const u8) -> Option<String> {
         let [section, name, file] = [section, name, file].map(|part| unsafe { text(part) });
-        let disk = disk();
-        let file = IniFile::new(&disk.files.get(&key(&file))?.data);
-        file.get(&section, &name).map(Into::into)
+        disk().settings.get(&key(&file))?.get(&section, &name).map(Into::into)
     }
 
     pub unsafe extern "win64" fn setting_text(
@@ -337,6 +352,29 @@ mod stand_ins {
         }
     }
 
+    pub unsafe extern "win64" fn write_setting(
+        section: *const u8,
+        name: *const u8,
+        value: *const u8,
+        file: *const u8,
+    ) -> c_int {
+        let [section, name, value, file] = [section, name, value, file].map(|part| unsafe { text(part) });
+        disk().written.push([key(&file), section, name, value]);
+        1
+    }
+
+    /// Reads one number, or several whole ones.
+    pub unsafe extern "win64" fn scan(
+        from: *const c_char,
+        format: *const c_char,
+        first: *mut c_void,
+        second: *mut c_void,
+        third: *mut c_void,
+        fourth: *mut c_void,
+    ) -> c_int {
+        unsafe { libc::sscanf(from, format, first, second, third, fourth) }
+    }
+
     pub unsafe extern "win64" fn setting_number(
         section: *const u8,
         name: *const u8,
@@ -351,7 +389,7 @@ mod stand_ins {
 
 /// Gives the game our stand-ins, by the places in its table of imports.
 pub fn link(game: &Game) {
-    let functions: [(usize, *const c_void); 21] = [
+    let functions: [(usize, *const c_void); 23] = [
         (0x1_42c1_73b8, stand_ins::open as _),
         (0x1_42c1_73d8, stand_ins::read as _),
         (0x1_42c1_73b0, stand_ins::size as _),
@@ -373,6 +411,8 @@ pub fn link(game: &Game) {
         (0x1_42c1_8008, stand_ins::close as _),
         (0x1_42c1_7308, stand_ins::setting_text as _),
         (0x1_42c1_7310, stand_ins::setting_number as _),
+        (0x1_42c1_7190, stand_ins::write_setting as _),
+        (0x1_42c1_79e0, stand_ins::scan as _),
     ];
     for (place, function) in functions {
         // SAFETY: the place holds a pointer to a function with this signature.
@@ -393,7 +433,7 @@ impl Folder {
         folder
     }
 
-    fn write(&self, Entry { path, data, second }: &Entry) {
+    pub fn write(&self, Entry { path, data, second }: &Entry) {
         let (folders, name) = path.rsplit_once('\\').unwrap_or(("", path));
         // Names that only differ in case are the same folder on Windows.
         let folder = folders.split('\\').filter(|name| !name.is_empty()).fold(self.0.clone(), |folder, name| {

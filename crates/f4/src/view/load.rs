@@ -43,7 +43,7 @@ pub struct Options {
 
 settings! {
     /// What the game starts with.
-    struct AtStart {
+    pub struct AtStart {
         /// Whether the archives of official add-ons come before those of mods. The add-ons are loaded in any case.
         add_ons_first: bool = Ini("bAutoloadDLC:General", true),
     }

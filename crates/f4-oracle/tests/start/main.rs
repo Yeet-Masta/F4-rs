@@ -22,6 +22,7 @@ use self::{
     load::{Installed, Options},
 };
 
+mod console;
 mod disk;
 #[expect(dead_code, reason = "the program uses the rest")]
 #[path = "../../../f4/src/view/load.rs"]
