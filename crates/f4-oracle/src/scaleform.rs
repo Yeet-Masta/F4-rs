@@ -4,6 +4,20 @@
 //! opens movies from the archives, and a [`Movie`] is asked what it shows, which functions of the game it calls, and
 //! what it does when somebody uses mouse and keyboard. The answers are those of [`crate::player`].
 //!
+//! ```no_run
+//! use f4_oracle::{
+//!     game::game,
+//!     scaleform::{Files, MENUS},
+//! };
+//!
+//! let files = Files::open(&["Fallout4 - Interface.ba2"]);
+//! game().with_scaleform(files, |scaleform| {
+//!     let mut movie = scaleform.open_menu(&MENUS[0]).expect("the menu can be opened");
+//!     movie.advance(1.0 / 30.0);
+//!     println!("{:?} {:?}", movie.take_calls(), movie.shown());
+//! });
+//! ```
+//!
 //! Nothing is drawn, and nothing of the game is behind the movies: a function that a movie calls is only written down.
 
 mod menus;

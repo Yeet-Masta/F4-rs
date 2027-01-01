@@ -26,8 +26,6 @@ pub struct Movie<'a> {
     player: Player<'a>,
     /// The functions of the game that it can call.
     functions: NonNull<Functions<'a>>,
-    /// The object that the game talks to.
-    menu: Option<Value<'a>>,
     /// Gives `Math.random` its state back at the end, so that each movie gets the same numbers.
     _random: Lent<RandomState>,
 }
@@ -200,7 +198,7 @@ impl<'a> Movie<'a> {
             calls: RefCell::default(),
             answers: RefCell::default(),
         }));
-        let mut movie = Self { player, functions: functions.into(), menu: None, _random: random };
+        let mut movie = Self { player, functions: functions.into(), _random: random };
         // SAFETY: the signature of `Movie::SetViewScaleMode`.
         unsafe {
             let set: unsafe extern "win64" fn(*mut c_void, Scale) = method(player.movie, place::SET_SCALE);
@@ -212,25 +210,26 @@ impl<'a> Movie<'a> {
 
     /// Does what the game does in `BSScaleformManager::LoadMovie` and `SWFToCodeFunctionHandler::RegisterCodeObject`.
     pub(super) fn open_menu(scaleform: &'a mut Scaleform, menu: &Menu) -> Result<Self, NotOpened> {
+        /// The other numbers are those of gamepads.
+        const MOUSE_AND_KEYBOARD: Data = Data::Number(0.0);
+
         let names = scaleform.functions(menu);
-        let mut movie = Self::open(scaleform, menu.movie, menu.scale)?;
-        if let Some(object) = menu.object.and_then(|path| movie.player.variable(path)) {
-            if let Some(functions) = object.member("BGSCodeObj") {
-                for name in names {
-                    movie.offer_to(&functions, name);
-                }
-                object.call("onCodeObjCreate", &[]);
+        let movie = Self::open(scaleform, menu.movie, menu.scale)?;
+        let Some(object) = menu.object.and_then(|path| movie.player.variable(path)) else {
+            movie.fit_to_screen();
+            return Ok(movie);
+        };
+        if let Some(functions) = object.member("BGSCodeObj").filter(Value::is_object) {
+            for name in names {
+                movie.offer_to(&functions, name);
             }
-            /// The other numbers are those of gamepads.
-            const MOUSE_AND_KEYBOARD: Data = Data::Number(0.0);
-            object.call("SetPlatform", &[MOUSE_AND_KEYBOARD, Data::Bool(false)]);
-            movie.menu = Some(object);
+            object.call("onCodeObjCreate", &[]);
         }
+        object.call("SetPlatform", &[MOUSE_AND_KEYBOARD, Data::Bool(false)]);
         movie.fit_to_screen();
-        if let Some(object) = &movie.menu {
-            let [left, top, ..] = movie.safe_part().map(|edge| f64::from(edge).into());
-            object.call("SetSafeRect", &[left, top]);
-        }
+        let [left, top, ..] = movie.safe_part().map(|edge| f64::from(edge).into());
+        object.call("SetSafeRect", &[left, top]);
+        drop(object);
         Ok(movie)
     }
 
@@ -241,9 +240,8 @@ impl<'a> Movie<'a> {
 
     /// Gives an object of the script a function that calls the game.
     fn offer_to(&self, object: &Value, name: &str) {
-        let mut names = self.functions().names.borrow_mut();
-        let number = names.len();
-        names.push(name.to_owned());
+        let number = self.functions().names.borrow().len();
+        self.functions().names.borrow_mut().push(name.to_owned());
         // SAFETY: `Functions` has the functions of a handler, and is freed after the movie.
         let function = unsafe { self.player.function(self.functions.as_ptr().cast(), number) };
         object.set_member(name, &function);
@@ -349,7 +347,6 @@ impl<'a> Movie<'a> {
 
 impl Drop for Movie<'_> {
     fn drop(&mut self) {
-        self.menu = None;
         // SAFETY: the signature of `Movie::Release`. Nothing uses the movie after this.
         unsafe { self.player.game.function::<unsafe extern "win64" fn(*mut c_void)>(0x1_4210_7210)(self.player.movie) };
         // If a function of a script is still there, it has to stay.

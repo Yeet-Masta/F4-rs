@@ -212,7 +212,7 @@ impl<'a> Value<'a> {
     }
 
     /// Whether it has variables and functions of its own.
-    fn is_object(&self) -> bool {
+    pub fn is_object(&self) -> bool {
         matches!(self.kind(), kind::OBJECT | kind::LIST | kind::SHOWN)
     }
 
