@@ -318,7 +318,7 @@ fn a_room_is_reset_after_three_days() {
         let containers = if is_reset { vec![world.key(0xc00), world.key(0xc01)] } else { Vec::new() };
         assert_eq!(reset.containers, containers);
         assert_eq!(reset.people, [world.key(0xc04)]);
-        assert_eq!(reset.references.contains(&world.key(0xff00_0001)), false);
+        assert!(!reset.references.contains(&world.key(0xff00_0001)));
 
         // The other room leaves the item where it was put, but a reset gives it the coordinates of its first place.
         world.enter(FormId(0xb00));
