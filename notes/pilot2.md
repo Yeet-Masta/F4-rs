@@ -9,10 +9,11 @@ What works in a cloud session of the environment `F4`, measured on 1 January 202
 | Submodule | 794 MB of files, 612 MB in `.git/modules` | 79 s, beside the downloads |
 | `assets.py fetch` of `exe`, `plugins`, `base` | Works, hashes right; 57 GB free afterwards | 2 s, 27 s, 42 s for 0.07, 0.52, 0.93 GB: 19 to 33 MB/s |
 | `meshes`, 3.37 GB | Works, hashes right; 53 GB free afterwards | 77 s, 44 MB/s, beside the compiler |
+| More profiles, for the failed tests | `dlc` and `sound`, 8.8 GB; then all textures, 18.9 GB, with three fetches side by side. With everything but `pdb` and `saves`, and one release build, 26 GB are free | 257 s, 34 MB/s; 276 s, 68 MB/s |
 | `cargo xtask oracle` | Works: 174 of 174 functions | 4 s |
 | Build of all tests, release, empty target | Works; whole machine 3.5 GB at most | 170 s, beside other work; `-p f4-oracle` alone then builds 45 s more (problem 4) |
 | **Does the executable map to 0x140000000 and run?** | **Yes.** `game` passes: the executable is mapped to its address and constructs its globals with its own code. The kernel refuses nothing | 0.1 s |
-| All tests of the release build, each in a process of its own, 4 at a time | 234 processes: 350 tests passed, 16 failed, none reached the limit of 10 minutes. 15 of the 16 lack files, 1 lacks wine and Proton. Table below | 111 s; whole machine 3.1 GB at most |
+| All tests of the release build, each in a process of its own, 4 at a time | 234 processes: 350 tests passed, 16 failed, none reached the limit of 10 minutes. 15 of the 16 lack files, 1 lacks wine and Proton. With all files, those 15 pass too. Tables below | 111 s; whole machine 3.1 GB at most |
 | Documentation tests, release | 6 passed | 1 s after the build |
 | Drawing tests on llvmpipe | They run and agree. `drawing`: 23 of 24 pass, also with llvmpipe as the only driver; the last passes with `dlc`. `layers` 11, `lights` 2, `sky` 2: all pass, without a graphics device. `shader_results` fails, as it needs wine and Proton | 32 s the slowest |
 | `src.py 0x141d24ad0` | Runs, but prints only the name of the source file, not the function (problem 3) | 0.8 s |
@@ -85,8 +86,8 @@ Found by fetching more and running only the failed tests again, with and without
 | `forms` (3), `small_files` (3), `materials`, `meshes`, `files`, `combined_meshes_find_their_shapes`, `every_mesh_has_its_shaders` | `dlc` | Yes, pass without `sound` |
 | `every_voice_can_be_read` | `sound` | Yes, passes without `dlc` |
 | `every_sound_can_be_read` | `dlc` and `sound` | Yes, fails without either |
-| `every_texture_can_be_read` | all ten texture profiles, 18.9 GB | Not yet |
-| `cells_need_what_there_is` | `dlc` and the textures | Not yet |
+| `every_texture_can_be_read` | all ten texture profiles, 18.9 GB | Yes, passes with all of them |
+| `cells_need_what_there_is` | `dlc` and the textures | Yes, fails with `dlc` alone and passes with both |
 | `shaders_compute_the_same` | wine and Proton | No |
 
 A brief that reads all files needs `exe plugins base meshes dlc`, 8.5 GB. `sound` is for `faces` only, and the textures for two tests only.
