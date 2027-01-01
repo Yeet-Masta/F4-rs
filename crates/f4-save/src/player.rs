@@ -46,9 +46,9 @@ fields! {
     pub struct InputLayer {
         /// Its number.
         pub number: u32,
-        /// Has a bit for each group of controls that it allows, such as movement. Which is which is not known yet.
+        /// Has a bit for each group of controls that it allows, such as movement. `f4_platform` knows them as `Actions`.
         pub controls: u32,
-        /// Has a bit for everything else that it allows, such as fast travel. Which is which is not known yet.
+        /// Has a bit for everything else that it allows, such as fast travel. `f4_platform` knows them as `Features`.
         pub others: u32,
         /// What its maker called it, to find mistakes.
         pub name: Text,

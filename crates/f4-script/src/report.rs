@@ -1,10 +1,10 @@
 //! The log of scripts: what was wrong while they were linked and while they ran.
 
-use std::{fmt::Write, sync::Arc};
+use std::sync::Arc;
 
 use f4_core::name::Name;
 
-use crate::{Handle, LinkProblem, class::Comparison, native::Severity};
+use crate::{Handle, LinkProblem, StackId, class::Comparison, native::Severity};
 
 /// An entry of the log.
 #[derive(Clone, Debug, PartialEq)]
@@ -20,6 +20,31 @@ pub enum Report {
         /// The functions that were running, the innermost first.
         calls: Vec<Running>,
     },
+    /// The game ended the wait of a stack that is not there any more.
+    Gone(StackId),
+    /// There is still a stack with the next number, so it gets the one after that.
+    Used(StackId),
+    /// There are too many stacks. What each of them does comes after this.
+    Crowd(CrowdProblem),
+    /// What a stack does, in several lines.
+    Stack(String),
+}
+
+/// Why there are too many stacks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum CrowdProblem {
+    /// There are more than 200.
+    #[error("Count of running stacks is over our warning threshold, dumping stacks:")]
+    Running,
+    /// More than 100 wait for others.
+    #[error("Count of suspended stacks is over our warning threshold, dumping stacks:")]
+    Suspended,
+    /// Both of these.
+    #[error("Count of running and suspended stacks is over our warning threshold, dumping stacks:")]
+    Both,
+    /// Functions cannot be called, as others need all the memory.
+    #[error("Out of stack memory, dumping stacks:")]
+    Memory,
 }
 
 /// A function that was running.
@@ -48,6 +73,14 @@ impl Report {
     pub fn text(&self, describe: impl Fn(Option<Handle>) -> String) -> String {
         let (severity, problem, calls) = match self {
             Self::Link(problem) => return problem.to_string(),
+            Self::Gone(stack) => {
+                return format!(
+                    "error: Received a latent return for stack {stack}, but stack is no longer running - ignoring."
+                );
+            }
+            Self::Used(stack) => return format!("warning: stack id {stack} already used - checking next one"),
+            Self::Crowd(problem) => return problem.to_string(),
+            Self::Stack(text) => return text.clone(),
             Self::Run { severity, problem, calls } => (severity, problem, calls),
         };
         let severity = match severity {
@@ -64,15 +97,21 @@ impl Report {
             text += "\n\t<empty stack>";
         }
         for call in calls {
-            let target =
-                call.target.map_or_else(|| "<unknown self>".into(), |target| format!("[{}]", describe(target.0)));
-            let state = if call.state.is_empty() { String::new() } else { format!("{}.", call.state) };
-            let line = call.line.map_or_else(|| "?".into(), |line| line.to_string());
-            let Running { class, function, source, .. } = call;
-            // Writing into a `String` cannot fail.
-            let _ = write!(text, "\n\t{target}.{class}.{state}{function}() - \"{source}\" Line {line}");
+            text += "\n\t";
+            text += &call.text(&describe);
         }
         text
+    }
+}
+
+impl Running {
+    /// The line of the log for this function.
+    pub(crate) fn text(&self, describe: impl Fn(Option<Handle>) -> String) -> String {
+        let Self { target, class, state, function, source, line } = self;
+        let target = target.map_or_else(|| "<unknown self>".into(), |target| format!("[{}]", describe(target.0)));
+        let state = if state.is_empty() { String::new() } else { format!("{state}.") };
+        let line = line.map_or_else(|| "?".into(), |line| line.to_string());
+        format!("{target}.{class}.{state}{function}() - \"{source}\" Line {line}")
     }
 }
 
@@ -154,6 +193,9 @@ pub enum Problem {
     /// A function of the game has something to say.
     #[error("{0}")]
     Native(String),
+    /// The game ended a wait, but the stack does not wait for the game.
+    #[error("Received a latent return for stack {0}, but stack is not waiting on a latent - ignoring.")]
+    NotLatent(StackId),
     /// The game does not have a function that a script declares.
     #[error("Unbound native function \"{0}\" called")]
     Unbound(Name),

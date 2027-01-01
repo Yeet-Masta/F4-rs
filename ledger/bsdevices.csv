@@ -1,66 +1,66 @@
 address,status,rust_path,note
-0x141b20510,todo,,
-0x141b20890,todo,,
-0x141b208e0,todo,,
-0x141b20930,todo,,
-0x141b20980,todo,,
-0x141b209d0,todo,,
-0x141b20a20,todo,,
-0x141b20a70,todo,,
-0x141b20ae0,todo,,
-0x141b20b70,todo,,
-0x141b20c40,todo,,
-0x141b20ce0,todo,,
-0x141b20d70,todo,,
-0x141b20e00,todo,,
-0x141b20e80,todo,,
-0x141b20f00,todo,,
-0x141b20f60,todo,,
-0x141b20fc0,todo,,
-0x141b21020,todo,,
-0x141b212f0,todo,,
-0x141b217d0,todo,,
-0x141b21a30,todo,,
-0x141b21cd0,todo,,
-0x141b21d20,todo,,
-0x141b21d70,todo,,
-0x141b21e00,todo,,
-0x141b21ea0,todo,,
-0x141b21f20,todo,,
-0x141b21fc0,todo,,
-0x141b22040,todo,,
-0x141b220b0,todo,,
-0x141b22180,todo,,
-0x141b222a0,todo,,
-0x141b22310,ported,f4_save::player::InputLayer,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x141b20510,ported,f4_platform::input::layers::Layers::default,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20890,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b208e0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b20930,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b20980,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b209d0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b20a20,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b20a70,ported,f4_platform::input::layers::Layers::allocate,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20ae0,ported,f4_platform::input::layers::Layers::is_held,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20b70,dropped,,whoever wants to hold a layer that is held asks Layers::is_held and calls Layers::hold
+0x141b20c40,ported,f4_platform::input::layers::Layers::hold,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20ce0,ported,f4_platform::input::layers::Layers::allow_actions,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20d70,ported,f4_platform::input::layers::Layers::allow_features,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20e00,ported,f4_platform::input::layers::Layers::force,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20e80,ported,f4_platform::input::layers::Layers::force,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20f00,ported,f4_platform::input::layers::Layers::force,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b20f60,dropped,,sets the field Layers::is_locked
+0x141b20fc0,dropped,,sets the field Layers::is_locked
+0x141b21020,ported,f4_platform::input::layers::Layers::save,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b212f0,ported,f4_platform::input::layers::Layers::load,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b217d0,ported,f4_platform::input::layers::Layers::revert,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b21a30,ported,f4_platform::input::layers::Layers::held,untested: what it lists is compared one by one in layers_forbid_the_same
+0x141b21cd0,ported,f4_platform::input::layers::Actions::names,"untested: lists the names of several flags, each of which is compared"
+0x141b21d20,ported,f4_platform::input::layers::Features::names,"untested: lists the names of several flags, each of which is compared"
+0x141b21d70,ported,f4_platform::input::layers::Layers::release,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b21e00,ported,f4_platform::input::layers::Layers::allowed_by,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b21ea0,ported,f4_platform::input::layers::Layers::set_actions,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b21f20,ported,f4_platform::input::layers::Layers::allowed_by,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b21fc0,ported,f4_platform::input::layers::Layers::set_features,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b22040,ported,f4_platform::input::layers::Layers::reset,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b220b0,ported,f4_platform::input::layers::Layers::held,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b22180,ported,f4_platform::input::layers::Layers::allocate,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b222a0,ported,f4_platform::input::layers::Layers::combination,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b22310,ported,f4_platform::input::layers::Layers::save,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b223f0,dropped,,nothing in the executable refers to it
-0x141b22460,todo,,
+0x141b22460,ported,f4_platform::input::layers::Layers::release,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b224b0,dropped,,nothing in the executable refers to it
 0x141b22530,dropped,,nothing in the executable refers to it
-0x141b225a0,todo,,
-0x141b22690,todo,,
-0x141b227a0,todo,,
+0x141b225a0,ported,f4_platform::input::layers::Layers::hold,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b22690,ported,f4_platform::input::layers::Features::names,crates/f4-oracle/tests/input.rs::flags_have_the_same_names
+0x141b227a0,ported,f4_platform::input::layers::Layers::release,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b22960,dropped,,nothing in the executable refers to it
-0x141b22a20,todo,,
-0x141b22ae0,todo,,
+0x141b22a20,ported,f4_platform::input::layers::Actions::names,"untested: lists the names of several flags, each of which is compared"
+0x141b22ae0,ported,f4_platform::input::layers::Features::names,"untested: lists the names of several flags, each of which is compared"
 0x141b22c10,dropped,,nothing in the executable refers to it
 0x141b22c60,dropped,,nothing in the executable refers to it
 0x141b22cb0,dropped,,nothing in the executable refers to it
 0x141b22d00,dropped,,nothing in the executable refers to it
 0x141b22d50,dropped,,nothing in the executable refers to it
 0x141b22da0,dropped,,nothing in the executable refers to it
-0x141b22df0,todo,,
+0x141b22df0,ported,f4_platform::input::layers::Layers::allocate,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b22f50,dropped,,nothing in the executable refers to it
 0x141b22fb0,dropped,,nothing in the executable refers to it
-0x141b23010,todo,,
+0x141b23010,dropped,,changes are a list that the next stage reads; nobody is called
 0x141b23070,dropped,,nothing in the executable refers to it
 0x141b230d0,dropped,,nothing in the executable refers to it
 0x141b23130,dropped,,nothing in the executable refers to it
-0x141b23190,todo,,
-0x141b232e0,todo,,
-0x141b23440,todo,,
-0x141b235b0,todo,,
-0x141b236e0,todo,,
+0x141b23190,ported,f4_platform::input::layers::Layers::reset,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b232e0,ported,f4_platform::input::layers::Layers::set_actions,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b23440,ported,f4_platform::input::layers::Layers::combine,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b235b0,ported,f4_platform::input::layers::Layers::release,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b236e0,ported,f4_platform::input::layers::Layers::set_features,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
 0x141b23850,dropped,,nothing in the executable refers to it
 0x141b23870,dropped,,nothing in the executable refers to it
 0x141b23890,dropped,,nothing in the executable refers to it
@@ -72,8 +72,8 @@ address,status,rust_path,note
 0x141b23b00,dropped,,nothing in the executable refers to it
 0x141b23bc0,dropped,,nothing in the executable refers to it
 0x141b23c00,dropped,,nothing in the executable refers to it
-0x141b23eb0,todo,,
-0x141b23f20,todo,,
+0x141b23eb0,ported,f4_platform::input::layers::Layers::allocate,crates/f4-oracle/tests/input.rs::layers_forbid_the_same
+0x141b23f20,generated,,
 0x141b23f70,dropped,,nothing in the executable refers to it
 0x141b23fd0,dropped,,nothing in the executable refers to it
 0x141b24030,dropped,,nothing in the executable refers to it
@@ -84,39 +84,39 @@ address,status,rust_path,note
 0x141b24210,dropped,,nothing in the executable refers to it
 0x141b24250,dropped,,nothing in the executable refers to it
 0x141b24290,dropped,,nothing in the executable refers to it
-0x141b24310,todo,,
+0x141b24310,generated,,
 0x141b243b0,dropped,,nothing in the executable refers to it
 0x141b24440,dropped,,nothing in the executable refers to it
 0x141b24470,dropped,,nothing in the executable refers to it
 0x141b244a0,dropped,,nothing in the executable refers to it
-0x141b244d0,todo,,
-0x141b247d0,todo,,
-0x141b24ad0,todo,,
-0x141b24e10,todo,,
-0x141b24fc0,todo,,
-0x141b25170,todo,,
-0x141b25320,todo,,
-0x141b25380,todo,,
-0x141b253e0,todo,,
-0x141b25440,todo,,
-0x141b254f0,todo,,
-0x141b25670,todo,,
-0x141b25770,todo,,
-0x141b25910,todo,,
-0x141b25ab0,todo,,
-0x141b25df0,todo,,
-0x141b25e20,todo,,
-0x141b25e40,todo,,
-0x141b25e60,todo,,
-0x141b25f50,todo,,
-0x141b26070,todo,,
-0x141b261c0,todo,,
-0x141b26390,todo,,
-0x141b26490,todo,,
-0x141b264a0,todo,,
-0x141b268c0,todo,,
+0x141b244d0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b247d0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b24ad0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b24e10,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b24fc0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b25170,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b25320,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b25380,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b253e0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b25440,generated,,
+0x141b254f0,generated,,
+0x141b25670,generated,,
+0x141b25770,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b25910,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b25ab0,dropped,,changes are a list that the next stage reads; nobody is called
+0x141b25df0,ported,f4_platform::input::rumble::Rumble::pause,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b25e20,ported,f4_platform::input::rumble::Rumble::resume,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b25e40,ported,f4_platform::input::rumble::Rumble::default,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b25e60,generated,,
+0x141b25f50,ported,f4_platform::input::rumble::Rumble::start,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b26070,ported,f4_platform::input::rumble::Rumble::shake,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b261c0,ported,f4_platform::input::rumble::Rumble::shake_in_pattern,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b26390,ported,f4_platform::input::rumble::Rumble::change,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b26490,dropped,,sets the field Rumble::is_on
+0x141b264a0,ported,f4_platform::input::rumble::Rumble::update,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b268c0,dropped,,one call of Hardware::shake without strength
 0x141b268f0,dropped,,nothing in the executable refers to it
-0x141b26a10,todo,,
+0x141b26a10,ported,f4_platform::input::rumble::Patterned::intensity,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
 0x141b26c50,dropped,,nothing in the executable refers to it
 0x141b26e00,dropped,,nothing in the executable refers to it
 0x141b26e20,dropped,,nothing in the executable refers to it
@@ -131,11 +131,11 @@ address,status,rust_path,note
 0x141b272a0,dropped,,nothing in the executable refers to it
 0x141b272e0,dropped,,nothing in the executable refers to it
 0x141b27320,dropped,,nothing in the executable refers to it
-0x141b27350,todo,,
+0x141b27350,generated,,
 0x141b27380,dropped,,nothing in the executable refers to it
-0x141b273b0,todo,,
-0x141b273c0,todo,,
-0x141b273d0,todo,,
+0x141b273b0,generated,,
+0x141b273c0,generated,,
+0x141b273d0,generated,,
 0x141b273e0,dropped,,nothing in the executable refers to it
 0x141b273f0,dropped,,nothing in the executable refers to it
 0x141b27420,dropped,,nothing in the executable refers to it
@@ -144,74 +144,74 @@ address,status,rust_path,note
 0x141b27510,dropped,,nothing in the executable refers to it
 0x141b27570,dropped,,nothing in the executable refers to it
 0x141b27620,dropped,,nothing in the executable refers to it
-0x141b27770,todo,,
-0x141b27830,todo,,
-0x141b27960,todo,,
-0x141b27a00,todo,,
-0x141b27d50,todo,,
-0x141b27e60,todo,,
-0x141b28080,todo,,
-0x141b282b0,todo,,
-0x141b282d0,todo,,
-0x141b285a0,todo,,
-0x141b28690,todo,,
-0x141b287b0,todo,,
-0x141b287d0,todo,,
-0x141b28970,todo,,
-0x141b289a0,todo,,
-0x141b28b90,todo,,
-0x141b28e60,todo,,
-0x141b28f50,todo,,
-0x141b29370,todo,,
-0x141b29a90,todo,,
+0x141b27770,ported,f4_platform::input::layers::Actions::names,crates/f4-oracle/tests/input.rs::flags_have_the_same_names
+0x141b27830,ported,f4_platform::input::controls::Controls::parse,crates/f4-oracle/tests/input.rs::every_key_means_the_same_in_every_context
+0x141b27960,generated,,
+0x141b27a00,dropped,,"every gamepad reports the buttons of an Xbox controller, see gamepad::State"
+0x141b27d50,ported,f4_platform::input::controls::Controls::remap,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b27e60,ported,f4_platform::input::controls::Controls::custom,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b28080,ported,f4_platform::input::controls::Controls::apply_custom,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b282b0,ported,f4_platform::input::controls::Controls::reset,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b282d0,ported,f4_platform::input::controls::Controls::meaning,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b285a0,ported,f4_platform::input::controls::Controls::push,crates/f4-oracle/tests/input.rs::the_same_contexts_count
+0x141b28690,ported,f4_platform::input::controls::Controls::pop,crates/f4-oracle/tests/input.rs::the_same_contexts_count
+0x141b287b0,dropped,,"calls Controls::push or Controls::pop, which callers do themselves"
+0x141b287d0,ported,f4_platform::input::controls::Controls::is_defined,crates/f4-oracle/tests/input.rs::the_same_contexts_count
+0x141b28970,ported,f4_platform::input::controls::Controls::begin_text,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b289a0,ported,f4_platform::input::controls::Controls::button,crates/f4-oracle/tests/input.rs::labels_are_the_same
+0x141b28b90,ported,f4_platform::input::controls::resolve,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
+0x141b28e60,generated,,
+0x141b28f50,ported,f4_platform::input::controls::read_line,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
+0x141b29370,ported,f4_platform::input::controls::read_line,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
+0x141b29a90,ported,f4_platform::input::controls::Controls::is_allowed,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
 0x141b29b90,dropped,,nothing in the executable refers to it
 0x141b29c30,dropped,,nothing in the executable refers to it
-0x141b29d00,todo,,
-0x141b29e90,todo,,
-0x141b2a170,todo,,
-0x141b2a180,todo,,
-0x141b2a190,todo,,
-0x141b2a1c0,todo,,
-0x141b2a1d0,todo,,
-0x141b2a730,todo,,
-0x141b2a820,todo,,
-0x141b2a8b0,todo,,
-0x141b2a920,todo,,
+0x141b29d00,ported,f4_platform::input::controls::Controls::apply_custom,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b29e90,ported,f4_platform::input::controls::Controls::exchange,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b2a170,dropped,,compares one field
+0x141b2a180,dropped,,compares one field
+0x141b2a190,ported,f4_platform::input::controls::find,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
+0x141b2a1c0,dropped,,empty
+0x141b2a1d0,ported,f4_platform::input::controls::Controls::parse,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
+0x141b2a730,ported,f4_platform::input::controls::sort,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b2a820,ported,f4_platform::input::controls::sort,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b2a8b0,generated,,
+0x141b2a920,generated,,
 0x141b2a9d0,dropped,,nothing in the executable refers to it
 0x141b2aa40,dropped,,nothing in the executable refers to it
-0x141b2aab0,todo,,
-0x141b2ab50,todo,,
-0x141b2ac00,todo,,
-0x141b2ac80,todo,,
+0x141b2aab0,ported,f4_platform::input::controls::find,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
+0x141b2ab50,ported,f4_platform::input::controls::find,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
+0x141b2ac00,ported,f4_platform::input::controls::sort,crates/f4-oracle/tests/input.rs::players_change_their_controls_alike
+0x141b2ac80,ported,f4_platform::input::controls::find,crates/f4-oracle/tests/input.rs::made_up_maps_are_read_alike
 0x141b2ad40,dropped,,nothing in the executable refers to it
 0x141b2ad80,dropped,,nothing in the executable refers to it
 0x141b2ada0,dropped,,nothing in the executable refers to it
 0x141b2adc0,dropped,,nothing in the executable refers to it
-0x141b2ae70,todo,,
+0x141b2ae70,generated,,
 0x141b2aec0,dropped,,nothing in the executable refers to it
 0x141b2af10,dropped,,nothing in the executable refers to it
 0x141b2af30,dropped,,nothing in the executable refers to it
 0x141b2af80,dropped,,nothing in the executable refers to it
-0x141b2afb0,todo,,
-0x141b2b020,todo,,
+0x141b2afb0,generated,,
+0x141b2b020,generated,,
 0x141b2b090,dropped,,nothing in the executable refers to it
-0x141b2b140,todo,,
+0x141b2b140,generated,,
 0x141b2b1e0,dropped,,nothing in the executable refers to it
 0x141b2b210,dropped,,nothing in the executable refers to it
 0x141b2b300,dropped,,nothing in the executable refers to it
 0x141b2b360,dropped,,nothing in the executable refers to it
 0x141b2b3d0,dropped,,nothing in the executable refers to it
-0x141b2b430,todo,,
-0x141b2b4f0,todo,,
+0x141b2b430,generated,,
+0x141b2b4f0,generated,,
 0x141b2b550,dropped,,nothing in the executable refers to it
 0x141b2b590,dropped,,nothing in the executable refers to it
-0x141b2b5d0,todo,,
-0x141b2b650,todo,,
+0x141b2b5d0,generated,,
+0x141b2b650,generated,,
 0x141b2b6c0,dropped,,nothing in the executable refers to it
-0x141b2b6f0,todo,,
-0x141b2b740,todo,,
+0x141b2b6f0,generated,,
+0x141b2b740,generated,,
 0x141b2b7b0,dropped,,nothing in the executable refers to it
-0x141b2b870,todo,,
+0x141b2b870,generated,,
 0x141b2b8e0,dropped,,nothing in the executable refers to it
 0x141b2b920,dropped,,nothing in the executable refers to it
 0x141b2b960,dropped,,nothing in the executable refers to it
@@ -221,100 +221,100 @@ address,status,rust_path,note
 0x141b2bb30,dropped,,nothing in the executable refers to it
 0x141b2bb70,dropped,,nothing in the executable refers to it
 0x141b2bc70,dropped,,nothing in the executable refers to it
-0x141b2bd10,todo,,
-0x141b2bdb0,todo,,
-0x141b2be30,todo,,
-0x141b2bea0,todo,,
-0x141b2bee0,todo,,
-0x141b2bf00,todo,,
-0x141b2bf40,todo,,
-0x141b2bf70,todo,,
+0x141b2bd10,ported,f4_platform::input::Input::new,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2bdb0,generated,,
+0x141b2be30,ported,f4_platform::input::Input::poll,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2bea0,ported,f4_platform::input::buttons::Names::name,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2bee0,ported,f4_platform::input::buttons::Names::button,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2bf00,ported,f4_platform::input::buttons::Names::menu_key,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2bf40,ported,f4_platform::input::gamepad::Gamepad::is_connected,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2bf70,ported,f4_platform::input::gamepad::Gamepad::is_connected,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
 0x141b2bfa0,dropped,,nothing in the executable refers to it
-0x141b2bfd0,todo,,
+0x141b2bfd0,dropped,,gives out a field
 0x141b2bfe0,dropped,,nothing in the executable refers to it
-0x141b2bff0,todo,,
-0x141b2c000,todo,,
-0x141b2c010,todo,,
-0x141b2c020,todo,,
-0x141b2c060,todo,,
-0x141b2c080,todo,,
-0x141b2c180,todo,,
+0x141b2bff0,dropped,,gives out a field
+0x141b2c000,dropped,,gives out a field
+0x141b2c010,dropped,,gives out a field
+0x141b2c020,ported,f4_platform::input::Input::clear,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2c060,dropped,,"the setting takes effect when its owner changes it, so nothing waits to be taken over"
+0x141b2c080,ported,f4_platform::input::gamepad::Light::color,crates/f4-oracle/tests/input.rs::gamepads_shake_and_shine_alike
+0x141b2c180,dropped,,the devices are fields of Input
 0x141b2c220,dropped,,nothing in the executable refers to it
-0x141b2c360,todo,,
+0x141b2c360,dropped,,"events are values in a list for each frame, not objects from a pool"
 0x141b2c850,dropped,,nothing in the executable refers to it
 0x141b2c8d0,dropped,,nothing in the executable refers to it
 0x141b2c910,dropped,,nothing in the executable refers to it
 0x141b2c950,dropped,,nothing in the executable refers to it
-0x141b2c9f0,todo,,
+0x141b2c9f0,dropped,,"events are values in a list for each frame, not objects from a pool"
 0x141b2cb40,dropped,,nothing in the executable refers to it
-0x141b2cb80,todo,,
+0x141b2cb80,generated,,
 0x141b2cbb0,dropped,,nothing in the executable refers to it
 0x141b2cbe0,dropped,,nothing in the executable refers to it
 0x141b2cc10,dropped,,nothing in the executable refers to it
-0x141b2cc70,todo,,
-0x141b2ccc0,todo,,
-0x141b2cd30,todo,,
-0x141b2cd80,todo,,
-0x141b2cdf0,todo,,
-0x141b2ce60,todo,,
+0x141b2cc70,generated,,
+0x141b2ccc0,generated,,
+0x141b2cd30,generated,,
+0x141b2cd80,generated,,
+0x141b2cdf0,generated,,
+0x141b2ce60,generated,,
 0x141b2cf00,dropped,,nothing in the executable refers to it
 0x141b2cf30,dropped,,nothing in the executable refers to it
 0x141b2cf60,dropped,,nothing in the executable refers to it
 0x141b2cf90,dropped,,nothing in the executable refers to it
-0x141b2cfe0,todo,,
-0x141b2d050,todo,,
-0x141b2d0e0,todo,,
-0x141b2d160,todo,,
-0x141b2d1e0,todo,,
+0x141b2cfe0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d050,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d0e0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d160,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d1e0,dropped,,"events are values in a list for each frame, not objects from a pool"
 0x141b2d2b0,dropped,,nothing in the executable refers to it
-0x141b2d300,todo,,
-0x141b2d3a0,todo,,
-0x141b2d3f0,todo,,
-0x141b2d490,todo,,
-0x141b2d4e0,todo,,
-0x141b2d560,todo,,
-0x141b2d5e0,todo,,
-0x141b2d690,todo,,
+0x141b2d300,dropped,,"everybody reads the list of a frame, so that nobody has to remember the last event"
+0x141b2d3a0,dropped,,"everybody reads the list of a frame, so that nobody has to remember the last event"
+0x141b2d3f0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d490,ported,f4_platform::input::keyboard::Keyboard::type_character,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2d4e0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d560,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d5e0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d690,ported,f4_platform::input::gamepad::Gamepad::poll,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
 0x141b2d700,dropped,,nothing in the executable refers to it
-0x141b2d790,todo,,
-0x141b2d810,todo,,
-0x141b2d8b0,todo,,
-0x141b2d9b0,todo,,
-0x141b2dac0,todo,,
-0x141b2dbc0,todo,,
-0x141b2dcd0,todo,,
-0x141b2ddd0,todo,,
-0x141b2ded0,todo,,
-0x141b2e020,todo,,
-0x141b2e160,todo,,
+0x141b2d790,dropped,,"everybody reads the list of a frame, so that nobody has to remember the last event"
+0x141b2d810,ported,f4_platform::input::Input::event,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2d8b0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2d9b0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2dac0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2dbc0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2dcd0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2ddd0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2ded0,dropped,,"events are values in a list for each frame, not objects from a pool"
+0x141b2e020,ported,f4_platform::input::gamepad::Pointing::follow,crates/f4-oracle/tests/input.rs::sticks_point_to_the_same_side
+0x141b2e160,ported,f4_platform::input::gamepad::Pointing::follow,crates/f4-oracle/tests/input.rs::sticks_point_to_the_same_side
 0x141b2e1e0,dropped,,nothing in the executable refers to it
-0x141b2e200,todo,,
-0x141b2e330,todo,,
-0x141b2e360,todo,,
-0x141b2e390,todo,,
-0x141b2e400,todo,,
+0x141b2e200,ported,f4_platform::input::gamepad::Gamepad::new,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2e330,dropped,,sets the field Pointing::repeat
+0x141b2e360,ported,f4_platform::input::gamepad::Repeat::from,crates/f4-oracle/tests/input.rs::menus_change_how_fast_a_stick_repeats
+0x141b2e390,ported,f4_platform::input::gamepad::stick,crates/f4-oracle/tests/input.rs::sticks_and_triggers_give_the_same_numbers
+0x141b2e400,ported,f4_platform::input::gamepad::stick,crates/f4-oracle/tests/input.rs::sticks_and_triggers_give_the_same_numbers
 0x141b2e4d0,dropped,,nothing in the executable refers to it
-0x141b2e560,todo,,
-0x141b2e5a0,todo,,
+0x141b2e560,ported,f4_platform::input::gamepad::trigger,crates/f4-oracle/tests/input.rs::sticks_and_triggers_give_the_same_numbers
+0x141b2e5a0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b2e5d0,dropped,,nothing in the executable refers to it
-0x141b2e600,todo,,
-0x141b2e6c0,todo,,
-0x141b2e9f0,todo,,
-0x141b2eab0,todo,,
+0x141b2e600,generated,,
+0x141b2e6c0,generated,,
+0x141b2e9f0,generated,,
+0x141b2eab0,generated,,
 0x141b2ebf0,dropped,,nothing in the executable refers to it
 0x141b2ec20,dropped,,nothing in the executable refers to it
 0x141b2ec70,dropped,,nothing in the executable refers to it
 0x141b2ecc0,dropped,,nothing in the executable refers to it
-0x141b2ed20,todo,,
-0x141b2eda0,todo,,
+0x141b2ed20,generated,,
+0x141b2eda0,generated,,
 0x141b2ee20,dropped,,nothing in the executable refers to it
 0x141b2ee60,dropped,,nothing in the executable refers to it
-0x141b2eec0,todo,,
-0x141b2eed0,todo,,
-0x141b2eef0,todo,,
-0x141b2ef00,todo,,
-0x141b2ef10,todo,,
-0x141b2ef20,todo,,
+0x141b2eec0,dropped,,empty
+0x141b2eed0,ported,f4_platform::input::gamepad::Gamepad::is_connected,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2eef0,dropped,,only says true
+0x141b2ef00,dropped,,empty
+0x141b2ef10,generated,,
+0x141b2ef20,generated,,
 0x141b2ef30,dropped,,nothing in the executable refers to it
 0x141b2ef40,dropped,,nothing in the executable refers to it
 0x141b2ef50,dropped,,nothing in the executable refers to it
@@ -325,212 +325,212 @@ address,status,rust_path,note
 0x141b2efa0,dropped,,nothing in the executable refers to it
 0x141b2efb0,dropped,,nothing in the executable refers to it
 0x141b2efc0,dropped,,nothing in the executable refers to it
-0x141b2efd0,todo,,
-0x141b2efe0,todo,,
+0x141b2efd0,dropped,,empty
+0x141b2efe0,dropped,,empty
 0x141b2eff0,dropped,,nothing in the executable refers to it
-0x141b2f000,todo,,
-0x141b2f010,todo,,
-0x141b2f130,todo,,
-0x141b2f140,todo,,
-0x141b2f180,todo,,
-0x141b2f360,todo,,
-0x141b2f370,todo,,
-0x141b2f380,todo,,
-0x141b2f4d0,todo,,
-0x141b2f4e0,todo,,
-0x141b2f500,todo,,
-0x141b2f5a0,todo,,
+0x141b2f000,dropped,,only clears a device that is new
+0x141b2f010,ported,f4_platform::input::keyboard::Keyboard::poll,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2f130,dropped,,empty
+0x141b2f140,ported,f4_platform::input::keyboard::Keyboard::clear,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2f180,ported,f4_platform::input::keyboard::key_of_windows,crates/f4-oracle/tests/input.rs::windows_means_the_same_key
+0x141b2f360,ported,f4_platform::input::keyboard::Keyboard::type_character,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2f370,dropped,,only clears a device that is new
+0x141b2f380,ported,f4_platform::input::mouse::Mouse::poll,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2f4d0,dropped,,empty
+0x141b2f4e0,ported,f4_platform::input::mouse::Mouse::clear,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2f500,ported,f4_platform::input::mouse::Mouse::set,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b2f5a0,ported,f4_platform::input::mouse::Mouse::point_at,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
 0x141b2f5c0,dropped,,nothing in the executable refers to it
-0x141b2f5e0,todo,,
+0x141b2f5e0,dropped,,the devices are fields of Input
 0x141b2f790,dropped,,nothing in the executable refers to it
 0x141b2f7c0,dropped,,nothing in the executable refers to it
-0x141b2f7f0,todo,,
+0x141b2f7f0,generated,,
 0x141b2f820,dropped,,nothing in the executable refers to it
 0x141b2f850,dropped,,nothing in the executable refers to it
 0x141b2f880,dropped,,nothing in the executable refers to it
-0x141b2f8b0,todo,,
-0x141b2f930,todo,,
-0x141b2f9b0,todo,,
-0x141b2fa50,todo,,
-0x141b2fae0,todo,,
-0x141b2fb80,todo,,
+0x141b2f8b0,generated,,
+0x141b2f930,generated,,
+0x141b2f9b0,ported,f4_platform::input::buttons::Names::name,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2fa50,ported,f4_platform::input::buttons::Names::button,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2fae0,ported,f4_platform::input::buttons::Names::menu_key,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2fb80,ported,f4_platform::input::buttons::Names::parse,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
 0x141b2fc90,dropped,,nothing in the executable refers to it
-0x141b2fcf0,todo,,
-0x141b2ffb0,todo,,
-0x141b300c0,todo,,
-0x141b30200,todo,,
+0x141b2fcf0,ported,f4_platform::input::buttons::Names::parse,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b2ffb0,generated,,
+0x141b300c0,ported,f4_platform::input::keyboard::hold,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b30200,ported,f4_platform::input::keyboard::hold,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
 0x141b30340,dropped,,nothing in the executable refers to it
 0x141b303b0,dropped,,nothing in the executable refers to it
-0x141b30420,todo,,
-0x141b30520,todo,,
-0x141b30690,todo,,
+0x141b30420,generated,,
+0x141b30520,generated,,
+0x141b30690,generated,,
 0x141b30800,dropped,,nothing in the executable refers to it
 0x141b30890,dropped,,nothing in the executable refers to it
 0x141b30930,dropped,,nothing in the executable refers to it
 0x141b30980,dropped,,nothing in the executable refers to it
 0x141b309c0,dropped,,nothing in the executable refers to it
 0x141b30a10,dropped,,nothing in the executable refers to it
-0x141b30a60,todo,,
+0x141b30a60,generated,,
 0x141b30ac0,dropped,,nothing in the executable refers to it
 0x141b30b10,dropped,,nothing in the executable refers to it
-0x141b30bb0,todo,,
+0x141b30bb0,generated,,
 0x141b30c10,dropped,,nothing in the executable refers to it
 0x141b30c70,dropped,,nothing in the executable refers to it
-0x141b30cd0,todo,,
-0x141b30d60,todo,,
-0x141b30e00,todo,,
-0x141b30e60,todo,,
-0x141b30fa0,todo,,
-0x141b310b0,todo,,
-0x141b311e0,todo,,
-0x141b31330,todo,,
-0x141b31480,todo,,
-0x141b31510,todo,,
-0x141b31600,todo,,
-0x141b31740,todo,,
-0x141b31910,todo,,
-0x141b31990,todo,,
+0x141b30cd0,generated,,
+0x141b30d60,generated,,
+0x141b30e00,generated,,
+0x141b30e60,generated,,
+0x141b30fa0,generated,,
+0x141b310b0,generated,,
+0x141b311e0,generated,,
+0x141b31330,generated,,
+0x141b31480,generated,,
+0x141b31510,generated,,
+0x141b31600,ported,f4_platform::input::Input::new,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b31740,ported,f4_platform::input::buttons::Names::rename,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b31910,generated,,
+0x141b31990,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
 0x141b319c0,dropped,,nothing in the executable refers to it
-0x141b31a00,todo,,
-0x141b31a10,todo,,
-0x141b31a20,todo,,
-0x141b31a30,todo,,
-0x141b31a40,todo,,
-0x141b31a50,todo,,
-0x141b31a60,todo,,
+0x141b31a00,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
+0x141b31a10,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
+0x141b31a20,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
+0x141b31a30,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
+0x141b31a40,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
+0x141b31a50,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
+0x141b31a60,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
 0x141b31a70,dropped,,nothing in the executable refers to it
-0x141b31aa0,todo,,
-0x141b31b20,todo,,
+0x141b31aa0,generated,,
+0x141b31b20,generated,,
 0x141b31b60,dropped,,nothing in the executable refers to it
-0x141b31bc0,todo,,
-0x141b31bf0,todo,,
-0x141b31c90,todo,,
-0x141b31cb0,todo,,
-0x141b31cd0,todo,,
-0x141b31cf0,todo,,
-0x141b31f20,todo,,
-0x141b31f40,todo,,
-0x141b31f60,todo,,
-0x141b31f80,todo,,
+0x141b31bc0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b31bf0,ported,f4_platform::input::gamepad::Gamepad::poll,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b31c90,dropped,,"passes a call on to the kind of gamepad, of which there is one here"
+0x141b31cb0,ported,f4_platform::input::gamepad::Gamepad::clear,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b31cd0,dropped,,"passes a call on to the kind of gamepad, of which there is one here"
+0x141b31cf0,ported,f4_platform::input::gamepad::Gamepad::poll,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b31f20,dropped,,"passes a call on to the kind of gamepad, of which there is one here"
+0x141b31f40,dropped,,"passes a call on to the kind of gamepad, of which there is one here"
+0x141b31f60,dropped,,"passes a call on to the kind of gamepad, of which there is one here"
+0x141b31f80,dropped,,"passes a call on to the kind of gamepad, of which there is one here"
 0x141b31fa0,dropped,,nothing in the executable refers to it
 0x141b31fd0,dropped,,nothing in the executable refers to it
 0x141b32000,dropped,,nothing in the executable refers to it
 0x141b32030,dropped,,nothing in the executable refers to it
 0x141b32060,dropped,,nothing in the executable refers to it
 0x141b32090,dropped,,nothing in the executable refers to it
-0x141b320c0,todo,,
-0x141b32140,todo,,
-0x141b321c0,todo,,
-0x141b32260,todo,,
-0x141b322e0,todo,,
-0x141b322f0,todo,,
-0x141b32300,todo,,
+0x141b320c0,generated,,
+0x141b32140,generated,,
+0x141b321c0,generated,,
+0x141b32260,generated,,
+0x141b322e0,dropped,,empty
+0x141b322f0,dropped,,empty
+0x141b32300,dropped,,empty
 0x141b32310,dropped,,nothing in the executable refers to it
 0x141b32320,dropped,,nothing in the executable refers to it
 0x141b32330,dropped,,nothing in the executable refers to it
-0x141b32340,todo,,
-0x141b32350,todo,,
-0x141b32360,todo,,
-0x141b323e0,todo,,
-0x141b32460,todo,,
-0x141b32490,todo,,
-0x141b32510,todo,,
-0x141b32580,todo,,
-0x141b32900,todo,,
-0x141b32910,todo,,
-0x141b32960,todo,,
+0x141b32340,dropped,,empty
+0x141b32350,dropped,,empty
+0x141b32360,ported,f4_platform::input::Input::new,crates/f4-oracle/tests/input.rs::the_tables_are_those_that_the_game_uses
+0x141b323e0,generated,,
+0x141b32460,dropped,,"the keyboard on the screen of a console, which does nothing on a computer"
+0x141b32490,generated,,
+0x141b32510,ported,f4_platform::input::gamepad::Gamepad::new,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b32580,ported,f4_platform::input::gamepad::Gamepad::poll,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b32900,dropped,,empty
+0x141b32910,ported,f4_platform::input::gamepad::Gamepad::clear,crates/f4-oracle/tests/input.rs::the_same_presses_make_the_same_events
+0x141b32960,dropped,,hands the strength to Windows; Hardware::shake stands for it
 0x141b32990,dropped,,nothing in the executable refers to it
-0x141b329e0,todo,,
-0x141b32a20,todo,,
-0x141b32a30,todo,,
+0x141b329e0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b32a20,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b32a30,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b32aa0,dropped,,nothing in the executable refers to it
-0x141b32bf0,todo,,
+0x141b32bf0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b32c90,dropped,,nothing in the executable refers to it
-0x141b32d20,todo,,
-0x141b32db0,todo,,
-0x141b33130,todo,,
-0x141b33380,todo,,
+0x141b32d20,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b32db0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33130,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33380,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b333f0,dropped,,nothing in the executable refers to it
 0x141b33480,dropped,,nothing in the executable refers to it
-0x141b33530,todo,,
+0x141b33530,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b335f0,dropped,,nothing in the executable refers to it
 0x141b336b0,dropped,,nothing in the executable refers to it
-0x141b33760,todo,,
+0x141b33760,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b33810,dropped,,nothing in the executable refers to it
-0x141b33830,todo,,
-0x141b33890,todo,,
-0x141b33c40,todo,,
-0x141b33c60,todo,,
-0x141b33ca0,todo,,
-0x141b33d10,todo,,
-0x141b33d50,todo,,
-0x141b33d60,todo,,
+0x141b33830,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33890,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33c40,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33c60,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33ca0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33d10,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33d50,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b33d60,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b33e40,dropped,,nothing in the executable refers to it
 0x141b33f30,dropped,,nothing in the executable refers to it
-0x141b34020,todo,,
-0x141b34090,todo,,
+0x141b34020,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34090,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b341c0,dropped,,nothing in the executable refers to it
 0x141b34260,dropped,,nothing in the executable refers to it
-0x141b34340,todo,,
+0x141b34340,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b34490,dropped,,nothing in the executable refers to it
-0x141b346a0,todo,,
-0x141b34740,todo,,
-0x141b34750,todo,,
-0x141b34770,todo,,
-0x141b34910,todo,,
-0x141b34a90,todo,,
-0x141b34ac0,todo,,
-0x141b34b50,todo,,
-0x141b34db0,todo,,
-0x141b34e10,todo,,
-0x141b34e60,todo,,
-0x141b34f10,todo,,
-0x141b34fa0,todo,,
-0x141b34ff0,todo,,
-0x141b35040,todo,,
-0x141b35060,todo,,
-0x141b35120,todo,,
-0x141b351c0,todo,,
+0x141b346a0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34740,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34750,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34770,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34910,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34a90,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34ac0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34b50,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34db0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34e10,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34e60,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34f10,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34fa0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b34ff0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35040,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35060,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35120,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b351c0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b35280,dropped,,nothing in the executable refers to it
 0x141b352b0,dropped,,nothing in the executable refers to it
-0x141b35350,todo,,
-0x141b353e0,todo,,
-0x141b35480,todo,,
-0x141b354b0,todo,,
+0x141b35350,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b353e0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35480,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b354b0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b354e0,dropped,,nothing in the executable refers to it
-0x141b35540,todo,,
+0x141b35540,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b35570,dropped,,nothing in the executable refers to it
-0x141b355a0,todo,,
+0x141b355a0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b355e0,dropped,,nothing in the executable refers to it
 0x141b35640,dropped,,nothing in the executable refers to it
-0x141b35680,todo,,
-0x141b35700,todo,,
+0x141b35680,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35700,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b35750,dropped,,nothing in the executable refers to it
-0x141b35790,todo,,
-0x141b357c0,todo,,
-0x141b357e0,todo,,
-0x141b35810,todo,,
-0x141b35830,todo,,
-0x141b35870,todo,,
-0x141b358a0,todo,,
-0x141b35900,todo,,
-0x141b359d0,todo,,
-0x141b35a00,todo,,
-0x141b35a10,todo,,
-0x141b35a20,todo,,
+0x141b35790,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b357c0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b357e0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35810,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35830,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35870,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b358a0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35900,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b359d0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35a00,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35a10,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35a20,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b35a30,dropped,,nothing in the executable refers to it
 0x141b35a60,dropped,,nothing in the executable refers to it
-0x141b35a90,todo,,
-0x141b35c30,todo,,
+0x141b35a90,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b35c30,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b35ff0,dropped,,nothing in the executable refers to it
-0x141b36010,todo,,
+0x141b36010,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b36080,dropped,,nothing in the executable refers to it
-0x141b360d0,todo,,
-0x141b36110,todo,,
-0x141b36180,todo,,
-0x141b36450,todo,,
-0x141b36770,todo,,
-0x141b367f0,todo,,
+0x141b360d0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b36110,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b36180,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b36450,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b36770,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b367f0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b368a0,dropped,,nothing in the executable refers to it
 0x141b368e0,dropped,,nothing in the executable refers to it
 0x141b36920,dropped,,nothing in the executable refers to it
@@ -542,23 +542,23 @@ address,status,rust_path,note
 0x141b36b40,dropped,,nothing in the executable refers to it
 0x141b36bc0,dropped,,nothing in the executable refers to it
 0x141b36bf0,dropped,,nothing in the executable refers to it
-0x141b36c90,todo,,
-0x141b36cd0,todo,,
+0x141b36c90,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b36cd0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b36e50,dropped,,nothing in the executable refers to it
 0x141b36e70,dropped,,nothing in the executable refers to it
 0x141b36ef0,dropped,,nothing in the executable refers to it
 0x141b36f10,dropped,,nothing in the executable refers to it
-0x141b36f70,todo,,
-0x141b36fe0,todo,,
-0x141b37040,todo,,
-0x141b370c0,todo,,
-0x141b37210,todo,,
-0x141b37320,todo,,
-0x141b37450,todo,,
-0x141b37540,todo,,
+0x141b36f70,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b36fe0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37040,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b370c0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37210,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37320,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37450,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37540,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b375a0,dropped,,nothing in the executable refers to it
 0x141b375d0,dropped,,nothing in the executable refers to it
-0x141b375f0,todo,,
+0x141b375f0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b37600,dropped,,nothing in the executable refers to it
 0x141b37610,dropped,,nothing in the executable refers to it
 0x141b37620,dropped,,nothing in the executable refers to it
@@ -566,35 +566,35 @@ address,status,rust_path,note
 0x141b37640,dropped,,nothing in the executable refers to it
 0x141b37650,dropped,,nothing in the executable refers to it
 0x141b37660,dropped,,nothing in the executable refers to it
-0x141b37670,todo,,
+0x141b37670,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b376d0,dropped,,nothing in the executable refers to it
-0x141b376f0,todo,,
+0x141b376f0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b37760,dropped,,nothing in the executable refers to it
 0x141b37780,dropped,,nothing in the executable refers to it
-0x141b377a0,todo,,
-0x141b378e0,todo,,
-0x141b379c0,todo,,
-0x141b37a10,todo,,
-0x141b37a90,todo,,
-0x141b37c90,todo,,
+0x141b377a0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b378e0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b379c0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37a10,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37a90,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b37c90,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
 0x141b37ca0,dropped,,nothing in the executable refers to it
-0x141b37e50,todo,,
-0x141b38080,todo,,
-0x141b38280,todo,,
-0x141b384c0,todo,,
-0x141b38620,todo,,
-0x141b388b0,todo,,
-0x141b38a20,todo,,
-0x142aed060,todo,,
-0x142aed090,todo,,
-0x142aed0c0,todo,,
-0x142aed0f0,todo,,
-0x142aed100,todo,,
-0x142aed130,todo,,
-0x142aed160,todo,,
+0x141b37e50,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b38080,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b38280,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b384c0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b38620,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b388b0,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x141b38a20,dropped,,library for the gamepads of a PlayStation; whoever implements Hardware reads every gamepad
+0x142aed060,generated,,
+0x142aed090,generated,,
+0x142aed0c0,generated,,
+0x142aed0f0,generated,,
+0x142aed100,generated,,
+0x142aed130,generated,,
+0x142aed160,generated,,
 0x142aed190,generated,f4_core::settings::Settings,
 0x142aed200,generated,f4_core::settings::Settings,
-0x142aed270,todo,,
+0x142aed270,generated,,
 0x142aed280,generated,f4_core::settings::Settings,
 0x142aed2e0,generated,f4_core::settings::Settings,
 0x142aed340,generated,f4_core::settings::Settings,
@@ -607,8 +607,8 @@ address,status,rust_path,note
 0x142aed5e0,generated,f4_core::settings::Settings,
 0x142aed640,generated,f4_core::settings::Settings,
 0x142aed6a0,generated,f4_core::settings::Settings,
-0x142aed700,todo,,
-0x142aed730,todo,,
+0x142aed700,generated,,
+0x142aed730,generated,,
 0x142aed760,generated,f4_core::settings::Settings,
 0x142aed7d0,generated,f4_core::settings::Settings,
 0x142aed840,generated,f4_core::settings::Settings,
@@ -619,16 +619,16 @@ address,status,rust_path,note
 0x142aeda70,generated,f4_core::settings::Settings,
 0x142aedae0,generated,f4_core::settings::Settings,
 0x142aedb40,generated,f4_core::settings::Settings,
-0x142bfd410,todo,,
-0x142bfd420,todo,,
-0x142bfd480,todo,,
-0x142bfd4e0,todo,,
-0x142bfd540,todo,,
-0x142bfd5a0,todo,,
-0x142bfd600,todo,,
+0x142bfd410,generated,,
+0x142bfd420,generated,,
+0x142bfd480,generated,,
+0x142bfd4e0,generated,,
+0x142bfd540,generated,,
+0x142bfd5a0,generated,,
+0x142bfd600,generated,,
 0x142bfd660,generated,f4_core::settings::Settings,
 0x142bfd6a0,generated,f4_core::settings::Settings,
-0x142bfd6e0,todo,,
+0x142bfd6e0,generated,,
 0x142bfd6f0,generated,f4_core::settings::Settings,
 0x142bfd730,generated,f4_core::settings::Settings,
 0x142bfd770,generated,f4_core::settings::Settings,
@@ -641,8 +641,8 @@ address,status,rust_path,note
 0x142bfd930,generated,f4_core::settings::Settings,
 0x142bfd970,generated,f4_core::settings::Settings,
 0x142bfd9b0,generated,f4_core::settings::Settings,
-0x142bfd9f0,todo,,
-0x142bfda00,todo,,
+0x142bfd9f0,generated,,
+0x142bfda00,generated,,
 0x142bfda10,generated,f4_core::settings::Settings,
 0x142bfda50,generated,f4_core::settings::Settings,
 0x142bfda90,generated,f4_core::settings::Settings,

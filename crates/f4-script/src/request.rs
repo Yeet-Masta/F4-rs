@@ -3,6 +3,8 @@
 //! Every part of the game adds to one list of [`Request`]s, and the machine takes them in that order when its turn
 //! comes in the frame. So no script ever runs in the middle of something else.
 
+use std::fmt;
+
 use f4_core::name::Name;
 
 use crate::{Handle, Value};
@@ -12,6 +14,12 @@ use crate::{Handle, Value};
 /// Saves have these numbers, so somebody who waits can be found again after loading.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct StackId(pub u32);
+
+impl fmt::Display for StackId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
 
 /// Something that the game asks of scripts.
 #[derive(Clone, Debug, PartialEq)]
