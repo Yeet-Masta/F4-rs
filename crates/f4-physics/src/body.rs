@@ -52,6 +52,8 @@ pub struct Body {
     pub damping: Damping,
     /// What it collides with.
     pub filter: Filter,
+    /// Whether it only notices what comes into it, and stops nothing. Whole layers can be like that, too.
+    pub is_trigger: bool,
 }
 
 /// What can move a body.
@@ -91,7 +93,7 @@ pub struct Damping {
 /// What a body collides with.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Filter {
-    /// The number of its [layer](crate::query::Layers).
+    /// The number of its [layer](crate::Layers).
     pub layer: u8,
     /// Which part of a body with limbs it is. Neighbors do not collide.
     pub part: u8,
@@ -104,6 +106,8 @@ pub struct Filter {
 }
 
 /// Something that holds two bodies together.
+///
+/// Where it turns, the first body has the frame that angles are measured in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Joint {
     /// The places of both in [`System::bodies`]. Without the second one, the first is held to the world.
@@ -114,8 +118,42 @@ pub struct Joint {
     pub slide: [Limit; 3],
     /// How far it can turn around each axis of its frame.
     pub turn: [Limit; 3],
+    /// How far axes of the two frames can lean away from each other, as in a shoulder.
+    pub lean: [Option<Lean>; 2],
+    /// How far apart the places of the joint are kept, as by a spring, instead of together.
+    pub length: Option<(f32, f32)>,
+    /// How hard limits of angles push back, from 0 to 1 for at once.
+    pub stiffness: f32,
+    /// How hard it rubs against being turned, as the highest torque. 0 for not at all.
+    pub friction: f32,
+    /// What can turn it by itself. It does nothing before somebody [drives](crate::Physics::drive) it.
+    pub motor: Option<Motor>,
     /// How hard one must pull to break it. Most cannot break.
     pub strength: Option<f32>,
+}
+
+/// How far an axis of one frame of a [`Joint`] can lean away from an axis of the other one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lean {
+    /// The axes of the first and the second frame, from 0 to 2.
+    pub axes: [u8; 2],
+    /// The smallest and the largest angle between them, in radians.
+    pub angles: (f32, f32),
+}
+
+/// How hard a [`Joint`] can turn itself to where it should be.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Motor {
+    /// The lowest and the highest torque.
+    pub torque: (f32, f32),
+    /// Which part of the way that is left it goes in a step.
+    pub stiffness: f32,
+    /// Which part of the speed that is wrong it takes away in a step.
+    pub damping: f32,
+    /// How fast it goes for each unit of the way that is left.
+    pub speed_by_distance: f32,
+    /// How fast it always goes at least.
+    pub least_speed: f32,
 }
 
 /// How far a [`Joint`] lets go.

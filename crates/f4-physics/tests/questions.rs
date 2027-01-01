@@ -1,0 +1,212 @@
+//! Questions to a [`World`] of bodies whose answers can be worked out by hand.
+
+use std::{f32::consts::FRAC_PI_2, sync::Arc};
+
+use f4_core::maths::Transform;
+use f4_physics::{
+    Body, Bounds, Filter, Hit, Layers, METER, Material, Motion, Near, Pose, Ray, Shape, Sought, Sweep, System, World,
+    body::{Damping, Mass},
+    shape::{Mesh, Part, Triangle},
+};
+use glam::{Mat3, Quat, Vec3};
+
+fn body(shape: Shape, surfaces: &[u32]) -> Body {
+    Body {
+        shape: Arc::new(shape),
+        materials: surfaces.iter().map(|&surface| Material { surface, ..Material::default() }).collect(),
+        pose: Pose::default(),
+        motion: Motion::Fixed,
+        mass: Mass::default(),
+        damping: Damping::default(),
+        filter: Filter::default(),
+        is_trigger: false,
+    }
+}
+
+fn system(body: Body) -> System {
+    System { bodies: vec![body], joints: Vec::new() }
+}
+
+fn at(place: Vec3) -> Transform {
+    Transform { translation: place, ..Transform::IDENTITY }
+}
+
+fn world() -> World {
+    World::new(Layers { collides: [u64::MAX; 64], triggers: 0 })
+}
+
+fn ball(radius: f32) -> Shape {
+    Shape::Sphere { center: Vec3::ZERO, radius }
+}
+
+fn part(shape: Shape, place: Vec3, material: u16) -> Part {
+    Part { shape: Arc::new(shape), place: at(place), material }
+}
+
+/// A square of two triangles at a height of 0, with a ball of radius 1 above it.
+fn square() -> Shape {
+    let corner = |x, y| Vec3::new(x, y, 0.0) * 10.0;
+    Shape::Mesh(Mesh {
+        points: vec![corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0)],
+        triangles: vec![Triangle { corners: [0, 1, 2], material: 1 }, Triangle { corners: [0, 2, 3], material: 2 }],
+        solids: vec![part(ball(1.0), Vec3::new(5.0, -2.0, 3.0), 3)],
+        radius: 0.5,
+    })
+}
+
+fn ray(from: Vec3, to: Vec3) -> Ray {
+    Ray { from, to, sought: Sought::default() }
+}
+
+/// What a hit says about the piece.
+fn piece(hit: &Hit) -> (u32, Option<u32>, Option<u32>, Option<u32>) {
+    (hit.surface, hit.part, hit.triangle, hit.solid)
+}
+
+#[test]
+fn rays_name_the_piece_of_a_mesh() {
+    let mut world = world();
+    world.add(&system(body(square(), &[10, 11, 12, 13])), &at(Vec3::Z * 100.0));
+    let down = |x: f32, y: f32| ray(Vec3::new(x, y, 110.0), Vec3::new(x, y, 90.0));
+    let hit = world.ray(&down(5.0, -6.0)).unwrap();
+    assert_eq!((hit.point, hit.normal, hit.distance), (Vec3::new(5.0, -6.0, 100.0), Vec3::Z, 10.0));
+    assert_eq!(piece(&hit), (11, None, Some(0), None));
+    assert_eq!(world.ray(&down(-5.0, 6.0)).as_ref().map(piece), Some((12, None, Some(1), None)));
+    let hit = world.ray(&down(5.0, -2.0)).unwrap();
+    assert_eq!((hit.point.z, piece(&hit)), (104.0, (13, None, None, Some(0))));
+    // The ball and what is below it, the nearest first.
+    let mut hits = Vec::new();
+    world.ray_all(&down(5.0, -2.0), &mut hits);
+    assert_eq!(hits.iter().map(|hit| hit.distance).collect::<Vec<_>>(), [6.0, 10.0]);
+    assert_eq!(world.ray(&down(11.0, 0.0)), None);
+}
+
+#[test]
+fn bodies_are_scaled_and_turned() {
+    let mut world = world();
+    let compound = Shape::Compound(vec![part(ball(1.0), Vec3::X * 4.0, 0), part(square(), Vec3::ZERO, 0)]);
+    let place = Transform { rotation: Mat3::from_rotation_z(FRAC_PI_2), translation: Vec3::Z * 50.0, scale: 2.0 };
+    let key = world.add(&system(body(compound, &[10, 11, 12, 13])), &place);
+    // What was 4 to the east is 8 to the north now, and twice as large.
+    let hit = world.ray(&ray(Vec3::new(0.0, 8.0, 60.0), Vec3::new(0.0, 8.0, 40.0))).unwrap();
+    assert!((hit.distance - 8.0).abs() < 1e-5 && hit.normal.abs_diff_eq(Vec3::Z, 1e-5), "{hit:?}");
+    assert_eq!(piece(&hit), (10, Some(0), None, None));
+    let hit = world.ray(&ray(Vec3::new(4.0, 10.0, 60.0), Vec3::new(4.0, 10.0, 40.0))).unwrap();
+    assert!((hit.distance - 2.0).abs() < 1e-5, "{hit:?}");
+    assert_eq!(piece(&hit), (13, Some(1), None, Some(0)));
+    // With its radius, the mesh reaches 1 beyond its triangles. Their boxes have a margin.
+    let bounds = world.bounds(world.bodies(key)[0]).unwrap();
+    assert!((bounds.min.x + 21.0).abs() < 0.1 && (bounds.max.z - 58.0).abs() < 0.1, "{bounds:?}");
+}
+
+#[test]
+fn shapes_stop_where_they_touch() {
+    let mut world = world();
+    world.add(&system(body(square(), &[10, 11, 12, 13])), &Transform::IDENTITY);
+    let shape = ball(2.0);
+    let sweep = |from: Vec3, to: Vec3| Sweep {
+        shape: &shape,
+        from: Pose { position: from, rotation: Quat::IDENTITY },
+        to,
+        sought: Sought::default(),
+    };
+    let hit = world.sweep(&sweep(Vec3::new(-5.0, 5.0, 10.0), Vec3::new(-5.0, 5.0, -10.0))).unwrap();
+    // The radii of both, and 1 mm more.
+    assert!((hit.distance - (10.0 - 2.5 + 0.001 * METER)).abs() < 2e-3, "{hit:?}");
+    assert!(hit.point.abs_diff_eq(Vec3::new(-5.0, 5.0, 0.5), 1e-4) && hit.normal.abs_diff_eq(Vec3::Z, 1e-4));
+    assert_eq!(piece(&hit), (12, None, Some(1), None));
+    // Beside the edge, a ray would miss.
+    assert!(world.sweep(&sweep(Vec3::new(-12.0, 0.0, 10.0), Vec3::new(-12.0, 0.0, -10.0))).is_some());
+    assert!(world.sweep(&sweep(Vec3::new(-12.6, 0.0, 10.0), Vec3::new(-12.6, 0.0, -10.0))).is_none());
+    assert!(world.sweep(&sweep(Vec3::new(-5.0, 5.0, 10.0), Vec3::new(-5.0, 5.0, 3.0))).is_none());
+    let mut hits = Vec::new();
+    world.sweep_all(&sweep(Vec3::new(5.0, -2.0, 10.0), Vec3::new(5.0, -2.0, -10.0)), &mut hits);
+    assert_eq!(hits.iter().map(piece).collect::<Vec<_>>(), [(13, None, None, Some(0)), (11, None, Some(0), None)]);
+}
+
+#[test]
+fn what_is_near_has_a_distance() {
+    let mut world = world();
+    world.add(&system(body(square(), &[10, 11, 12, 13])), &Transform::IDENTITY);
+    let shape = Shape::block(Vec3::ONE);
+    let near = |position: Vec3, distance: f32| {
+        let pose = Pose { position, rotation: Quat::IDENTITY };
+        let mut hits = Vec::new();
+        world.closest(&Near { shape: &shape, pose, distance, sought: Sought::default() }, &mut hits);
+        hits
+    };
+    let [ball, triangle] = near(Vec3::new(5.0, -2.0, 7.0), 6.0)[..] else { panic!("the ball and one triangle") };
+    assert_eq!((piece(&ball), piece(&triangle)), ((13, None, None, Some(0)), (11, None, Some(0), None)));
+    assert!((ball.distance - 2.0).abs() < 1e-5 && (triangle.distance - 5.5).abs() < 1e-5, "{ball:?}, {triangle:?}");
+    assert!(ball.point.abs_diff_eq(Vec3::new(5.0, -2.0, 4.0), 1e-4) && ball.normal.abs_diff_eq(Vec3::Z, 1e-4));
+    assert_eq!(near(Vec3::new(5.0, -2.0, 7.0), 1.9), []);
+    // It reaches 0.4 into the triangle and its radius.
+    let inside = near(Vec3::new(-5.0, 5.0, 1.1), 0.0);
+    assert!((inside[0].distance + 0.4).abs() < 1e-5 && inside[0].normal.abs_diff_eq(Vec3::Z, 1e-5), "{inside:?}");
+}
+
+#[test]
+fn questions_see_only_what_they_ask_for() {
+    let mut world = world();
+    let filter = |layer, group| Filter { layer, group, ..Filter::default() };
+    let wall = |layer, group| Body { filter: filter(layer, group), ..body(ball(1.0), &[layer.into()]) };
+    for (place, layer, group) in [(1.0, 4, 1), (2.0, 5, 1), (3.0, 5, 2)] {
+        world.add(&system(wall(layer, group)), &at(Vec3::X * place * 10.0));
+    }
+    let surfaces = |sought: Sought| {
+        let mut hits = Vec::new();
+        world.ray_all(&Ray { from: Vec3::ZERO, to: Vec3::X * 50.0, sought }, &mut hits);
+        hits.iter().map(|hit| (hit.surface, hit.distance)).collect::<Vec<_>>()
+    };
+    assert_eq!(surfaces(Sought::default()), [(4, 9.0), (5, 19.0), (5, 29.0)]);
+    // Those of the same group are left out.
+    assert_eq!(surfaces(Sought { filter: filter(1, 2), layers: None }), [(4, 9.0), (5, 19.0)]);
+    assert_eq!(surfaces(Sought { filter: filter(1, 9), layers: Some(1 << 5) }), [(5, 19.0), (5, 29.0)]);
+    let mut bodies = Vec::new();
+    let all = Bounds { min: Vec3::splat(-5.0), max: Vec3::new(25.0, 5.0, 5.0) };
+    world.bodies_in(all, Sought { filter: filter(1, 9), layers: Some(1 << 5) }, &mut bodies);
+    assert_eq!(bodies.len(), 1);
+}
+
+/// Only in this layer do triangles have a filter of their own.
+#[test]
+fn triangles_of_characters_have_filters() {
+    let found = |layer| {
+        let mut world = world();
+        let other = Filter { layer: 7, group: 1, ..Filter::default() };
+        let mut body = Body { filter: Filter { layer, group: 1, ..Filter::default() }, ..body(square(), &[0, 1, 2]) };
+        body.materials[2].filter = Some(other);
+        world.add(&system(body), &Transform::IDENTITY);
+        let sought = Sought { filter: Filter { group: 2, ..Filter::default() }, layers: Some(1 << layer) };
+        let down = |x: f32, y: f32| Ray { from: Vec3::new(x, y, 1.0), to: Vec3::new(x, y, -1.0), sought };
+        [down(5.0, -6.0), down(-5.0, 6.0)].map(|ray| world.ray(&ray).is_some())
+    };
+    assert_eq!(found(Layers::CHARACTER), [true, false]);
+    assert_eq!(found(1), [true, true]);
+}
+
+#[test]
+fn bodies_come_move_and_go() {
+    let mut world = world();
+    let down = ray(Vec3::Z * 10.0, Vec3::Z * -10.0);
+    let key = world.add(&system(body(ball(1.0), &[])), &Transform { scale: 2.0, ..Transform::IDENTITY });
+    let hit = world.ray(&down).unwrap();
+    let body = world.bodies(key)[0];
+    assert_eq!((hit.body, hit.distance, hit.surface), (body, 8.0, 0));
+    world.put(body, Pose { position: Vec3::Z * -5.0, rotation: Quat::IDENTITY });
+    assert_eq!(world.ray(&down).map(|hit| hit.distance), Some(13.0));
+    world.remove(key);
+    assert_eq!((world.ray(&down), world.bounds(body), world.bodies(key).len()), (None, None, 0));
+    world.put(body, Pose::default());
+    assert_eq!(world.ray(&down), None);
+}
+
+#[test]
+fn empty_shapes_are_never_found() {
+    let mut world = world();
+    for shape in [Shape::Compound(Vec::new()), Shape::Mesh(Mesh::default())] {
+        world.add(&system(body(shape, &[])), &at(Vec3::ONE));
+    }
+    assert_eq!(world.ray(&ray(Vec3::ZERO, Vec3::splat(2.0))), None);
+    assert_eq!(world.ray(&ray(Vec3::ONE, Vec3::ONE)), None);
+}
