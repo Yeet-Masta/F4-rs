@@ -113,7 +113,8 @@ pub struct Watcher {
     pub gaze: Gaze,
     /// The compass heading in which they aim. Only for targets that are too far away to be noticed.
     pub heading: f32,
-    /// What they can see and hear, and what they do.
+    /// What they can see and hear, and what they do. Who sleeps on furniture with the keyword of the default object
+    /// `DetectWhileSleepingKeywordDO` counts as awake, and who ignores a fight does not count as alert.
     pub senses: Observer,
     /// Whether they see in the dark.
     pub has_night_eyes: bool,
@@ -173,7 +174,7 @@ pub struct Quarry {
     pub sneak: f32,
     /// How invisible they are, in percent. Nothing if no effect makes them invisible.
     pub invisibility: Option<f32>,
-    /// Whether they, or whom they ride, move at least at a slow pace.
+    /// Whether they, or whom they ride, move by at least 5 game units in a second.
     pub is_moving: bool,
     /// Whether they, or whom they ride, run.
     pub is_running: bool,

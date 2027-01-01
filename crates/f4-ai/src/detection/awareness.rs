@@ -276,7 +276,12 @@ mod tests {
             noticed_place: Vec3::X,
             ..Look::NOTHING
         };
-        let heard = Look { levels: Levels::hint([0.0, 3.0]), cause: Cause::Noise, noticed_place: Vec3::Y, ..seen };
+        let heard = Look {
+            levels: Levels { sight: Levels::NONE, sound: 0 },
+            cause: Cause::Noise,
+            noticed_place: Vec3::Y,
+            ..seen
+        };
         let lost = Look { unobstructed: false, target: Vec3::Z, ..Look::NOTHING };
 
         let first = Awareness::default().after(&seen, at(1.0));

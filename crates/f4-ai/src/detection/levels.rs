@@ -30,10 +30,11 @@ impl Levels {
         Self { sight: whole(detection.sight), sound: whole(detection.sound) }
     }
 
-    /// For something that is not the target itself: 0 for each sense that noticed it.
-    pub(super) fn hint([sight, sound]: [f32; 2]) -> Self {
-        let level = |value: f32| if value > 0.0 { 0 } else { Self::NONE };
-        Self { sight: level(sight), sound: level(sound) }
+    /// For something that is not the target itself: 0 for each sense that noticed it, or nothing if none did.
+    pub(super) fn hint([sight, sound]: [f32; 2]) -> Option<Self> {
+        // What is not a number does not count by itself, but it does beside the other sense, as in the original.
+        let level = |value: f32| if value <= 0.0 { Self::NONE } else { 0 };
+        (sight > 0.0 || sound > 0.0).then(|| Self { sight: level(sight), sound: level(sound) })
     }
 
     /// The level of the sense that notices more.

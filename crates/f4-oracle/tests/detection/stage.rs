@@ -1,7 +1,8 @@
 //! People that the game's functions take for actors. Only what detection looks at is in them.
 
-use std::{ffi::c_void, ptr};
+use std::{collections::HashMap, ffi::c_void, ptr};
 
+use f4_core::settings::{Settings, Value};
 use f4_oracle::game::Game;
 use f4_world::time::Clock;
 use glam::Vec3;
@@ -83,7 +84,7 @@ impl Actor {
     /// Somebody with a handle. `index` must not be 0, nor that of anybody else who is there.
     pub fn new(game: &Game, index: u32) -> Self {
         let mut this = Self {
-            actor: Object::new(0x490),
+            actor: Object::new(0xe00),
             process: Object::new(0xe8),
             middle_high: Object::new(0x4c0),
             high: Object::new(0x5a0),
@@ -110,6 +111,11 @@ impl Actor {
     /// Their handle.
     pub fn handle(&self) -> u32 {
         self.index
+    }
+
+    /// Their address.
+    pub fn address(&self) -> usize {
+        self.actor.address()
     }
 
     /// Makes their handle mean nobody.
@@ -164,4 +170,47 @@ pub unsafe fn replaced<R>(game: &mut Game, functions: &[(usize, *const c_void)],
         }
     }
     action()
+}
+
+/// The player, whom the game finds in two places.
+pub fn set_player(game: &Game, player: usize) {
+    // SAFETY: pointers in the image.
+    unsafe {
+        *game.global::<usize>(0x1_459d_6fd0) = player;
+        *game.global::<usize>(0x1_45aa_4388) = player;
+    }
+}
+
+/// Groups of settings that the game has the same values of, also if some names are in more than one of them.
+#[derive(Default)]
+pub struct Shared(HashMap<String, u32>);
+
+impl Shared {
+    /// Gives a group and the game other values. Call it for all groups first.
+    pub fn vary<T: Settings>(&mut self, game: &Game, seed: u32) -> T {
+        let mut group: T = game.settings(seed);
+        group.visit(&mut |_, name, value| {
+            let bits = match value {
+                Value::Bool(value) => u32::from(*value),
+                Value::Integer(value) => *value as u32,
+                Value::Unsigned(value) => *value,
+                Value::Float(value) => value.to_bits(),
+            };
+            self.0.insert(name.to_owned(), bits);
+        });
+        group
+    }
+
+    /// Gives a group the values that a later one has left in the game.
+    pub fn adjust<T: Settings>(&self, group: &mut T) {
+        group.visit(&mut |_, name, value| {
+            let bits = self.0[name];
+            match value {
+                Value::Bool(value) => *value = bits != 0,
+                Value::Integer(value) => *value = bits as i32,
+                Value::Unsigned(value) => *value = bits,
+                Value::Float(value) => *value = f32::from_bits(bits),
+            }
+        });
+    }
 }

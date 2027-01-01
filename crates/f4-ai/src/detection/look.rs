@@ -33,10 +33,19 @@ settings! {
         projectile_of_player: f32 = Game("fDetectProjectileDistancePlayer", 512.0),
         /// Distance for projectiles of others.
         projectile: f32 = Game("fDetectProjectileDistanceNPC", 256.0),
+        /// Seconds of its way before now in which a projectile can be noticed.
+        projectile_seconds: f32 = Game("fDetectProjectileTime", 0.33),
         /// The light on all of this outdoors.
         light_exterior: i32 = Game("iDetectEventLightLevelExterior", 100),
         /// The light on all of this indoors.
         light_interior: i32 = Game("iDetectEventLightLevelInterior", 100),
+    }
+}
+
+impl Hints {
+    /// How many seconds of its way before now belong to a [`Passing`].
+    pub fn projectile_seconds(&self) -> f32 {
+        self.projectile_seconds
     }
 }
 
@@ -45,7 +54,7 @@ settings! {
 pub struct Passing {
     /// Whether the target shot or threw it.
     pub is_from_target: bool,
-    /// The place on its way in the last moments that is closest to the head of the observer.
+    /// The place on its way in the [last moments](Hints::projectile_seconds) that is closest to the head of the observer.
     pub place: Vec3,
     /// How loud it is.
     pub loudness: i32,
@@ -194,12 +203,11 @@ impl Looker<'_> {
         let [sight, sound] = self.senses.detect_event(survey.observer, around);
         // Who sees a shot that comes from behind does not see the target for it, but knows as much.
         let is_from_behind = !cones::is_within(self.turn_to(target), PI);
-        let levels = Levels::hint(if sight > 0.0 && is_from_behind {
+        Levels::hint(if sight > 0.0 && is_from_behind {
             [0.0, if sound > sight { sound } else { sight }]
         } else {
             [sight, sound]
-        });
-        (levels != Levels::NOTHING).then_some(levels)
+        })
     }
 
     fn notice_noise(
@@ -224,8 +232,8 @@ impl Looker<'_> {
             self.viewer.sees_point(noise.place, ALL_AROUND, lines)
         };
         let around = self.around(survey, range, distance, noise.loudness, noise.place, unobstructed);
-        let levels = Levels::hint(self.senses.detect_event(survey.observer, around));
-        (levels != Levels::NOTHING).then_some((Cause::Noise, levels, noise.place))
+        let levels = Levels::hint(self.senses.detect_event(survey.observer, around))?;
+        Some((Cause::Noise, levels, noise.place))
     }
 
     /// What is between the observer and something else than the target.
