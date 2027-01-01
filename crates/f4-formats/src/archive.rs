@@ -74,6 +74,10 @@ struct Chunk {
 
 impl Archive {
     /// Reads the list of files of an archive.
+    ///
+    /// # Errors
+    ///
+    /// If the file cannot be read, or is no archive of a kind that the game has.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let file = File::open(path)?;
         let header = read_at(&file, 0, HEADER)?;
@@ -134,6 +138,10 @@ impl Archive {
     }
 
     /// The contents of a file. For a texture, those are its mip levels, the largest first.
+    ///
+    /// # Errors
+    ///
+    /// If the archive cannot be read, or what it has for the file is broken.
     pub fn read(&self, entry: &Entry) -> Result<Vec<u8>> {
         let mut contents = Vec::with_capacity(entry.size());
         for chunk in &entry.chunks {

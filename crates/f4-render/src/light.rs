@@ -182,6 +182,10 @@ pub struct LightPass<'a> {
 
 impl<'a> LightPass<'a> {
     /// Takes all groups of the game's shaders.
+    ///
+    /// # Errors
+    ///
+    /// If a shader that it always needs is missing or cannot be translated.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         const COMPOSITES: usize = 10;
         /// The whole screen, a light with a direction, and light from all sides with it.
@@ -223,6 +227,10 @@ impl<'a> LightPass<'a> {
     }
 
     /// Draws the light and then the finished image. `casters` throw shadows.
+    ///
+    /// # Errors
+    ///
+    /// If a shader for it is missing or cannot be translated.
     pub fn draw<'mesh>(
         &mut self,
         commands: &mut CommandEncoder,

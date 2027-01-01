@@ -37,6 +37,10 @@ impl<'a> Sound<'a> {
     ///
     /// The original goes on right behind a part with an odd size, where one byte should be skipped, and so
     /// misses what follows. No file of the game has anything there. Here it is found.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &'a [u8]) -> Result<Self> {
         let mut reader = Reader::new(data);
         if reader.bytes(4)? != b"RIFF" {

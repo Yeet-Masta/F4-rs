@@ -259,6 +259,10 @@ pub struct GeometryPass<'a> {
 
 impl<'a> GeometryPass<'a> {
     /// Takes all groups of the game's shaders.
+    ///
+    /// # Errors
+    ///
+    /// If a shader that it always needs is missing or cannot be translated.
     pub fn new(device: &Device, queue: &Queue, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         const COLORS: usize = 8;
         const DEPTH: usize = 177;

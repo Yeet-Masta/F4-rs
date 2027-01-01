@@ -36,6 +36,10 @@ pub struct Shader<'a> {
 }
 
 /// Reads all groups.
+///
+/// # Errors
+///
+/// If the data is no such file.
 pub fn read_shaders(data: &[u8]) -> Result<Vec<ShaderGroup<'_>>> {
     let mut reader = Reader::new(data);
     let mut groups = Vec::new();

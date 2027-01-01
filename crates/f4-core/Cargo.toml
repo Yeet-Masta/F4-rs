@@ -8,5 +8,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
-rand_mt = { version = "6.1.0", default-features = false }
+glam.workspace = true
+rand_mt.workspace = true

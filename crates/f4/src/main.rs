@@ -1,13 +1,14 @@
 //! Tools for the files of Fallout 4.
 
 #![forbid(unsafe_code)]
+#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 mod inspect;
 mod view;
 
 use std::io::{self, BufWriter, ErrorKind, Write};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 
 use self::view::Wish;
 
@@ -53,6 +54,9 @@ fn main() -> Result<()> {
 
 /// What one wants to see from a place and at an hour, if there are numbers for these.
 fn wish<'a>(data: &'a str, cell: &'a str, from: &[&str]) -> Result<Wish<'a>> {
-    let from: Vec<f32> = from.iter().map(|number| number.parse()).collect::<Result<_, _>>()?;
+    let from: Vec<f32> = from
+        .iter()
+        .map(|number| number.parse().with_context(|| format!("{number} is no number")))
+        .collect::<Result<_>>()?;
     Ok(Wish { data: data.as_ref(), cell, from: from.first_chunk().copied(), hour: from.get(5).copied() })
 }

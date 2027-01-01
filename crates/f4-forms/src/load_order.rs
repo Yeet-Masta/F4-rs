@@ -108,6 +108,10 @@ impl LoadOrder {
     ///
     /// `creations` are the plugins that the file `Fallout4.ccc` lists; those that exist are loaded. `chosen`
     /// is the text of `Plugins.txt`: a plugin per line, with a star in front if it is to be loaded.
+    ///
+    /// # Errors
+    ///
+    /// If a plugin needs one that is not there or is too new, needs itself through others, or if there are too many.
     pub fn new(mut found: Vec<Found>, creations: &[&str], chosen: &str) -> Result<Self, LoadOrderError> {
         // Of two with the same time, the original puts the one first that it found last.
         found.reverse();

@@ -309,7 +309,9 @@ pub struct Tint {
 pub enum TintLook {
     /// A mask.
     Mask,
-    /// A mask with a color as red, green, blue and a byte that is not used, and the number of the color in the race.
+    /// A mask with a color, and the number of that color in the race.
+    ///
+    /// The color is red, green, blue and a byte that is not used.
     Palette([u8; 4], u16),
     /// A set of textures.
     Textures,

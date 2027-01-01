@@ -36,7 +36,8 @@ pub fn draw_layers<'a>(
     let image = image.create_view(&TextureViewDescriptor::default());
     let whole_depth = depth.create_view(&TextureViewDescriptor::default());
     let (mut see_through, solid): (Vec<_>, Vec<_>) = layers.into_iter().partition(|layer| layer.is_see_through());
-    see_through.sort_by(|a, b| b.distance.partial_cmp(&a.distance).unwrap_or(std::cmp::Ordering::Equal));
+    let distance = |layer: &Layer<'_>| layer.distance.unwrap_or(0.0);
+    see_through.sort_by(|a, b| distance(b).total_cmp(&distance(a)));
     for (layers, depth_ops) in
         [(solid, Some(Operations { load: LoadOp::Load, store: StoreOp::Store })), (see_through, None)]
     {

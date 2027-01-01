@@ -83,7 +83,7 @@ fn towards(direction: Vec3, camera: Mat3) -> Option<Mat3> {
     Some(Mat3::from_cols(turn * camera.x_axis, turn * camera.y_axis, direction))
 }
 
-/// The axes of a camera, turned around the last one until the second one is as near to the old y axis as it can be.
+/// The axes of a camera, turned around the last one. The second one is then as near to the old y axis as it can be.
 fn near_y(own: Mat3, camera: Mat3) -> Mat3 {
     const SHORTEST: f32 = 1e-6;
     let Mat3 { x_axis: right, y_axis: up, z_axis: back } = camera;

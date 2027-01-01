@@ -143,6 +143,10 @@ pub struct Fields<'a> {
 }
 
 /// Reads the header of a plugin and gives what follows it.
+///
+/// # Errors
+///
+/// If the data does not begin with the header of a plugin.
 pub fn read(data: &[u8]) -> Result<(Header, Items<'_>)> {
     let mut items = Items { reader: Reader::new(data) };
     match items.next().transpose()? {
@@ -187,6 +191,10 @@ impl<'a> Record<'a> {
     }
 
     /// The fields' bytes, unpacked if they were compressed. Give them to [`Fields::new`].
+    ///
+    /// # Errors
+    ///
+    /// If they were compressed and cannot be unpacked.
     pub fn data(&self) -> Result<Cow<'a, [u8]>> {
         if self.flags & Self::COMPRESSED == 0 || self.data.is_empty() {
             return Ok(self.data.into());

@@ -75,7 +75,7 @@ impl FrameBuffer {
 }
 
 fn frame_bytes(frame: &Frame) -> Vec<u8> {
-    bytes(frame.constants().iter().map(|vector| vector.to_array()).collect::<Vec<_>>().as_flattened())
+    bytes(frame.constants().iter().map(glam::Vec4::to_array).collect::<Vec<_>>().as_flattened())
 }
 
 /// All that there is for a shader.

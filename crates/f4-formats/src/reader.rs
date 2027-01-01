@@ -16,6 +16,10 @@ pub struct Reader<'a> {
 /// A number that a [`Reader`] can read.
 pub trait Number: Copy {
     /// Reads one.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data left.
     fn read(reader: &mut Reader) -> Result<Self>;
 }
 
@@ -57,11 +61,19 @@ impl<'a> Reader<'a> {
     }
 
     /// Reads a number, or an array of them.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data left.
     pub fn read<T: Number>(&mut self) -> Result<T> {
         T::read(self)
     }
 
     /// Reads `count` numbers.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data left.
     pub fn list<T: Number>(&mut self, count: usize) -> Result<Vec<T>> {
         // A broken count must not reserve more memory than the data can fill.
         let mut list = Vec::with_capacity(count.min(self.left()));
@@ -72,6 +84,10 @@ impl<'a> Reader<'a> {
     }
 
     /// Reads the next `count` bytes.
+    ///
+    /// # Errors
+    ///
+    /// If there are fewer left.
     pub fn bytes(&mut self, count: usize) -> Result<&'a [u8]> {
         let end = self.position.checked_add(count).filter(|&end| end <= self.data.len());
         let end = end.ok_or(Error::EndOfData { position: self.position, wanted: count, left: self.left() })?;
@@ -81,6 +97,10 @@ impl<'a> Reader<'a> {
     }
 
     /// Reads the bytes up to the next zero byte, and that byte, which is not part of the result.
+    ///
+    /// # Errors
+    ///
+    /// If no zero byte follows.
     pub fn until_zero(&mut self) -> Result<&'a [u8]> {
         let length = self.data[self.position..].iter().position(|&byte| byte == 0);
         let bytes = self.bytes(length.ok_or_else(|| self.invalid("text without an end"))?)?;
@@ -95,6 +115,10 @@ impl<'a> Reader<'a> {
     }
 
     /// Checks that everything was read.
+    ///
+    /// # Errors
+    ///
+    /// If something is left.
     pub fn finish(self) -> Result<()> {
         match self.left() {
             0 => Ok(()),

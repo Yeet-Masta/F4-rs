@@ -38,6 +38,10 @@ impl FaceShape {
     ///
     /// The format also has rectangles, labels on vertices and surfaces, and expressions that only list the
     /// vertices that they move. No file of the game has any, so files with them are refused.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         let mut reader = Reader::new(data);
         if reader.bytes(8)? != b"FRTRI003" {
@@ -91,6 +95,10 @@ pub struct EmotionChange {
 }
 
 /// Reads `FaceEmotions.bin`.
+///
+/// # Errors
+///
+/// If the data is no such file.
 pub fn read_emotions(data: &[u8]) -> Result<Vec<Emotion>> {
     const KINDS: u32 = 8;
     let mut reader = Reader::new(data);

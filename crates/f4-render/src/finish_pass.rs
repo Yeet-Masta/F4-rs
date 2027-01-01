@@ -62,8 +62,9 @@ pub fn square(side: usize) -> impl Iterator<Item = [f32; 4]> {
     (0..side * side).map(move |index| [place(index % side), place(index / side), 1.0 / (side * side) as f32, 0.0])
 }
 
-/// The constants with their numbers for the two shaders that let bright light spread, first up and down and then to the
-/// sides, in images with this size.
+/// The constants with their numbers for the two shaders that let bright light spread in images with this size.
+///
+/// The first is for up and down, the second for the sides.
 pub fn bloom(size: [u32; 2], finish: &Finish) -> [Vec<(usize, [f32; 4])>; 2] {
     let around = |first: usize, [right, down]: [f32; 2]| {
         spread().into_iter().enumerate().map(move |(index, weight)| {
@@ -140,6 +141,10 @@ pub struct FinishPass<'a> {
 
 impl<'a> FinishPass<'a> {
     /// Takes all groups of the game's shaders.
+    ///
+    /// # Errors
+    ///
+    /// If a shader that it always needs is missing or cannot be translated.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         // The game numbers these groups as it makes their objects.
         const EXCHANGE: usize = 18;
@@ -182,6 +187,10 @@ impl<'a> FinishPass<'a> {
 
     /// Makes the image that a screen shows, so many seconds after the last one. The eye is used to the light in the
     /// first one. `colors` has another color for each color, see [`crate::texture::color_table`].
+    ///
+    /// # Errors
+    ///
+    /// If a shader for it is missing or cannot be translated.
     pub fn draw(
         &mut self,
         commands: &mut CommandEncoder,

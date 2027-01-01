@@ -229,3 +229,7 @@ comparison with the game goes on catching mistakes.
   `cxx`, mixed builds, async, MSRV and metadata for publishing. `SKILL.md` lists where it departs from common advice.
 - **It has a pin of its own** in `checks/rust-toolchain.toml`. Moving the project's pin means moving that one too; `checks/README.md` has the steps. `bash .claude/skills/rust-port/checks/check.sh` compiles the
   examples and fails if the dates differ. CI does not run it.
+- **Versions of crates stand once**, in `[workspace.dependencies]` (`proj-workspace-deps`). Cargo reports those that nothing uses.
+- **`unwrap`, `expect` and `panic!` are reported in crates of the program**, but not in tests (`err-no-unwrap-prod`). Public functions say when they fail (`doc-errors-section`).
+- **The release build stays as Cargo has it.** One picture of Sanctuary took 6.5 to 7.9 seconds with and without link-time optimization, and building took 20 seconds, 31 with `thin` and 54 with `fat` (`opt-lto-release` says to measure first). The files are 20 and 28 percent smaller with it.
+- **`redundant_closure_for_method_calls` is off**: for functions of types with a lifetime, what it wants does not compile.

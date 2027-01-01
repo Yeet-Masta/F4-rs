@@ -1,6 +1,7 @@
 //! What every other part of the game builds on: rules and arithmetic without any engine state.
 
 #![forbid(unsafe_code)]
+#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod crc;
 pub mod formulas;

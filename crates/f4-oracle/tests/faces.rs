@@ -42,7 +42,7 @@ fn every_voice_can_be_read() {
         {
             return Err(format!("{:?} with {} bytes", sound.coding, sound.data.len()));
         }
-        for (mouth, gestures) in voice.lips.iter().flat_map(|lips| lips.frames()) {
+        for (mouth, gestures) in voice.lips.iter().flat_map(f4_formats::voice::Lips::frames) {
             if mouth.iter().chain(gestures).any(|value| !value.is_finite() || value.abs() > 1000.0) {
                 return Err(format!("{mouth:?} {gestures:?}"));
             }

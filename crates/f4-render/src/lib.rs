@@ -1,6 +1,7 @@
 //! Draws the game with `wgpu`.
 
 #![forbid(unsafe_code)]
+#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 mod blend;
 mod camera;

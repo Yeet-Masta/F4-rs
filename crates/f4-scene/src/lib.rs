@@ -1,6 +1,7 @@
 //! Puts together what there is to see in a cell, for [`f4_render`] to draw.
 
 #![forbid(unsafe_code)]
+#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod cell;
 pub mod facing;

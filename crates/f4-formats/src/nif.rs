@@ -32,6 +32,10 @@ pub struct Link(pub Option<usize>);
 
 impl Nif {
     /// Reads a whole file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         /// All of the game's files have these.
         const VERSION: u32 = 0x1402_0007;

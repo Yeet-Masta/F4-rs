@@ -8,11 +8,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-anyhow = "1.0.105"
-csv = "1.4.0"
-rayon = "1.12.0"
-regex = "1.13.2"
-serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.158"
-syn = { version = "3.0.14", default-features = false, features = ["full", "parsing"] }
-walkdir = "3.1.1"
+anyhow.workspace = true
+csv.workspace = true
+rayon.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+syn.workspace = true
+walkdir.workspace = true

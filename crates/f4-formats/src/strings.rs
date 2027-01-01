@@ -28,6 +28,10 @@ pub enum TextEnds {
 
 impl StringTable {
     /// Reads a whole file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8], ends: TextEnds) -> Result<Self> {
         let mut reader = Reader::new(data);
         let [count, size]: [u32; 2] = reader.read()?;

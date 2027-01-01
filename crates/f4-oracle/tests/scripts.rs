@@ -504,9 +504,9 @@ impl Writer<'_> {
             _ => {}
         }
         if version < 3 && tag != TERMINAL {
-            self.text_or_none()
+            self.text_or_none();
         } else {
-            self.script()
+            self.script();
         }
         let bits = if tag == PACKAGE { 7 } else { 3 };
         match tag {

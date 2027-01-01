@@ -113,6 +113,10 @@ pub struct EffectPass<'a> {
 
 impl<'a> EffectPass<'a> {
     /// Takes all groups of the game's shaders.
+    ///
+    /// # Errors
+    ///
+    /// If a shader that it always needs is missing or cannot be translated.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         const EFFECTS: usize = 4;
         let group = groups.get(EFFECTS).ok_or_else(|| Error::Unsupported("a package without effects".into()))?;

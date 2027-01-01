@@ -27,6 +27,7 @@ impl Transform {
     }
 
     /// The transform back.
+    #[must_use]
     pub fn inverse(&self) -> Self {
         self.back_with(self.rotation.transpose())
     }

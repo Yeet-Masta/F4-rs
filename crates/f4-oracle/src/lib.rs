@@ -12,6 +12,8 @@
 //! - For the game's shaders, the translator in Proton. The test `shader_results` needs Proton, `wine` and Mesa's
 //!   `llvmpipe`, and is ignored by default too.
 
+#![expect(clippy::missing_panics_doc, reason = "only tests use this crate, and they fail by panics")]
+
 mod cast;
 pub mod data;
 pub mod game;

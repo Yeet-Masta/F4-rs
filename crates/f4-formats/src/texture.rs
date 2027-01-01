@@ -70,6 +70,10 @@ impl Format {
 
 impl Texture {
     /// Puts together what an archive says about a texture and what it has as the contents.
+    ///
+    /// # Errors
+    ///
+    /// If its format is not known, or the contents do not have the size that follows from the rest.
     pub fn from_archive(about: &archive::Texture, data: Vec<u8>) -> Result<Self> {
         let reader = Reader::new(&data);
         let format = Format::from_dxgi(about.format.into());
@@ -86,6 +90,10 @@ impl Texture {
     }
 
     /// Reads a `.dds` file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         const HAS_FOUR_LETTERS: u32 = 4;
         const CUBE: u32 = 0x200;

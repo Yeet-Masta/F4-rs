@@ -80,6 +80,10 @@ impl Files {
     ///
     /// `add_ons` are the plugins of the official add-ons; `plugins` are those that `Fallout4.ccc` lists and
     /// then those that `Plugins.txt` lists. The ones that do not exist are left out.
+    ///
+    /// # Errors
+    ///
+    /// If an archive that is there cannot be read.
     pub fn add_all(&mut self, settings: &Settings, add_ons: &[&str], plugins: &[&str]) -> Result<()> {
         for name in settings.archives.iter().flat_map(|names| items(names)) {
             self.add_archive(name)?;
@@ -103,6 +107,10 @@ impl Files {
     }
 
     /// Adds what the game adds for a plugin that it loads, except for the first one.
+    ///
+    /// # Errors
+    ///
+    /// If an archive that is there cannot be read.
     pub fn add_plugin(&mut self, settings: &Settings, plugin: &str) -> Result<()> {
         self.add_archives_of(plugin)?;
         let name = |language| format!("{} - Voices_{language}.ba2", without_extension(plugin));
@@ -112,6 +120,10 @@ impl Files {
     }
 
     /// Adds an archive of the `Data` folder, if it is there. Its files replace those that were added before.
+    ///
+    /// # Errors
+    ///
+    /// If it is there and cannot be read.
     pub fn add_archive(&mut self, name: &str) -> Result<()> {
         let Some(path) = self.loose(name) else { return Ok(()) };
         if !self.added.insert(name.to_ascii_lowercase()) {
@@ -129,6 +141,10 @@ impl Files {
     }
 
     /// Makes the loose files in a folder replace those in the archives that were added before.
+    ///
+    /// # Errors
+    ///
+    /// If the folder is there and cannot be read.
     pub fn add_loose(&mut self, folder: &str) -> Result<()> {
         let Some(path) = self.loose(folder).filter(|path| path.is_dir()) else { return Ok(()) };
         let mut folders = vec![(path, parts(folder).collect::<Vec<_>>().join("\\"))];
@@ -155,6 +171,10 @@ impl Files {
     /// Reads a file. If there is none with this path, the error's kind is [`io::ErrorKind::NotFound`].
     ///
     /// A loose file is used if its folder was [added](Self::add_loose), or if no archive has the file.
+    ///
+    /// # Errors
+    ///
+    /// If there is no such file, or it cannot be read.
     pub fn read(&self, path: &str) -> Result<Vec<u8>> {
         let hash = PathHash::new(path);
         let missing = || io::Error::new(io::ErrorKind::NotFound, format!("there is no file {path}"));
@@ -169,6 +189,10 @@ impl Files {
     }
 
     /// Reads a texture, from an archive for textures or a `.dds` file.
+    ///
+    /// # Errors
+    ///
+    /// If there is no such file, or it is no texture.
     pub fn read_texture(&self, path: &str) -> Result<Texture> {
         let hash = PathHash::new(path);
         if let Some(Place::Archive(index)) = self.index.get(&hash)
@@ -192,7 +216,7 @@ impl Files {
             if exact.exists() {
                 return Some(exact);
             }
-            let mut entries = fs::read_dir(folder).ok()?.filter_map(|entry| entry.ok());
+            let mut entries = fs::read_dir(folder).ok()?.filter_map(std::result::Result::ok);
             entries.find(|entry| entry.file_name().eq_ignore_ascii_case(name)).map(|entry| entry.path())
         })
     }

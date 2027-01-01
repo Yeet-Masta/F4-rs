@@ -231,6 +231,10 @@ pub struct Local {
 
 impl Script {
     /// Reads a whole file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         /// The original also reads 3.0 to 3.8. Neither the game nor the released compiler has these.
         const VERSION: [u8; 2] = [3, 9];

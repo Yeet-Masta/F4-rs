@@ -59,6 +59,10 @@ pub struct ForwardPass<'a> {
 
 impl<'a> ForwardPass<'a> {
     /// Takes all groups of the game's shaders.
+    ///
+    /// # Errors
+    ///
+    /// If a shader that it always needs is missing or cannot be translated.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         const SURFACES: usize = 5;
         let group = groups.get(SURFACES).ok_or_else(|| Error::Unsupported("a package without surfaces".into()))?;

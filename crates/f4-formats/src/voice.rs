@@ -28,6 +28,10 @@ pub struct Lips {
 
 impl<'a> Voice<'a> {
     /// Reads a `.fuz` file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &'a [u8]) -> Result<Self> {
         let mut reader = Reader::new(data);
         if reader.bytes(4)? != b"FUZE" {
@@ -48,6 +52,10 @@ impl Lips {
     pub const GESTURES: usize = 17;
 
     /// Reads a `.lip` file, which is also the first part of a `.fuz` file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         /// The program that made the first files left this in place of a version.
         const FIRST: u32 = u32::from_le_bytes(*b"TOM3");

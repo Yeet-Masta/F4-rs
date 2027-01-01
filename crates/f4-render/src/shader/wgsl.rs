@@ -154,6 +154,10 @@ impl Stage {
 ///
 /// `flat` has the registers of inputs that do not change within a triangle, one bit for each. Shaders for corners
 /// must say this about their outputs too, and only [`Program::flat_inputs`] of the shader for pixels knows it.
+///
+/// # Errors
+///
+/// If it does something that no shader of the game does, or that `wgpu` cannot do.
 pub fn translate(program: &Program, flat: u32) -> Result<Translation> {
     let mut writer = Writer::new(program);
     for instruction in &program.code {

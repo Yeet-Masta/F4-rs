@@ -325,8 +325,9 @@ pub struct ContainedItem {
 pub struct Ownership {
     /// The person or the faction.
     pub owner: Option<Link<Any>>,
-    /// The global that says who else may take it if the owner is a person, or the rank that members of the faction must
-    /// have, as a number.
+    /// Who else may take it, as a number.
+    ///
+    /// It is a global if the owner is a person, or else the rank that members of the faction must have.
     pub condition: u32,
     /// How whole the items are, from 0 to 1.
     pub health: f32,

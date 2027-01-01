@@ -487,6 +487,10 @@ impl Forms {
     /// Adds the forms of a plugin, and replaces those of earlier ones that it changes.
     ///
     /// Plugins must be loaded in [their order](crate::load_order::LoadOrder::plugins).
+    ///
+    /// # Errors
+    ///
+    /// If a record of the plugin is broken.
     pub fn load(&mut self, plugin: &Plugin, data: &[u8], texts: Option<&Texts>) -> Result<()> {
         let (_, items) = plugin::read(data)?;
         self.read_items(items, Origin { plugin, texts }, Owner::None)

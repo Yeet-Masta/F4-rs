@@ -967,7 +967,7 @@ impl FormType for Race {
             b"HEAD" | b"INAM" | b"JNAM" | b"HCLF" | b"XNAM" | b"NNAM" | b"WMAP" | b"RPRM" | b"RPRF" | b"AHCM"
             | b"AHCF" | b"FTSM" | b"FTSF" | b"DFTM" | b"DFTF" | b"MPGN" | b"MPPC" | b"MPPI" | b"MPPN" | b"MPPM"
             | b"MPPT" | b"MPPF" | b"MPPK" | b"MPGS" | b"MSID" | b"MSM0" | b"MSM1" | b"FMRI" | b"FMRN" => {
-                self.read_head(field)
+                self.read_head(field);
             }
             b"BSMP" | b"BMMP" | b"BSMB" | b"BSMS" => self.read_body_shape(field),
             b"SRAC" | b"SADD" | b"SAKD" | b"STKD" | b"SGNM" | b"SAPT" | b"SRAF" => self.read_animations(field),

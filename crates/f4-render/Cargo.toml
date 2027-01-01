@@ -8,9 +8,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-bitflags = "2.13.3"
-f4-core = { path = "../f4-core" }
-f4-formats = { path = "../f4-formats" }
-glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
-thiserror = "2.0.27"
-wgpu = { version = "31.0.1", default-features = false, features = ["std", "vulkan", "wgsl"] }
+bitflags.workspace = true
+f4-core.workspace = true
+f4-formats.workspace = true
+glam.workspace = true
+thiserror.workspace = true
+wgpu.workspace = true

@@ -627,12 +627,13 @@ impl Step {
 
     /// The last step, however deep it is.
     fn last_mut(&mut self) -> &mut Self {
-        match &self.what {
-            StepKind::Steps(steps) if !steps.steps.is_empty() => {}
-            _ => return self,
+        match self.what {
+            StepKind::Steps(Steps { ref mut steps, .. }) if !steps.is_empty() => {
+                let last = steps.len() - 1;
+                steps[last].last_mut()
+            }
+            _ => self,
         }
-        let StepKind::Steps(Steps { steps, .. }) = &mut self.what else { unreachable!("it was one before") };
-        steps.last_mut().expect("there is one").last_mut()
     }
 
     /// The steps that hold the last one, this many levels below.

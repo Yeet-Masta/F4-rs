@@ -127,14 +127,20 @@ pub struct Look {
     /// How small the reflection of the sun is, how much it reflects, how much it hides, and a number that is always the
     /// same.
     pub surface: Vec4,
+    /// Four numbers for its surface and depth.
+    ///
     /// Where waves end, a number that is always the same, how bright the sparkles of the sun are, and how deep it is
     /// where it has the colors of deep water.
     pub distances: Vec4,
+    /// Four numbers for its waves.
+    ///
     /// How much weaker the effects on its surface are far away, how strong its waves are, and how much weaker they are
     /// where it is shallow and where it is deep.
     pub waves: Vec4,
     /// Where it stops to look shallow and where it begins to look deep, and how much it hides in both.
     pub alpha: Vec4,
+    /// Four numbers for its colors and reflections.
+    ///
     /// Where its shallow color stops and where its deep color begins, how much less it reflects if one looks straight
     /// down, and how small the reflections of lamps are.
     pub colors: Vec4,

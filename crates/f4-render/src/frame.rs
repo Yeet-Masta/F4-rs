@@ -55,8 +55,8 @@ pub struct Fog {
     pub limit: f32,
     /// How dense high fog is.
     pub high_density: f32,
-    /// Height in the middle of where near fog turns from that at the ground into that high up, and how far that goes
-    /// up and down.
+    /// The height at which near fog turns from that at the ground into that high up. The second number is how far that
+    /// goes up and down.
     pub near_height: Vec2,
     /// The same for distant fog.
     pub far_height: Vec2,

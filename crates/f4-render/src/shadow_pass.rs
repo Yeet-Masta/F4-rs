@@ -149,6 +149,10 @@ pub struct ShadowPass<'a> {
 
 impl<'a> ShadowPass<'a> {
     /// Takes all groups of the game's shaders.
+    ///
+    /// # Errors
+    ///
+    /// If a shader that it always needs is missing or cannot be translated.
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>]) -> Result<Self> {
         const SHADERS: usize = 6;
         let group = groups.get(SHADERS).ok_or_else(|| Error::Unsupported("a package without shadows".into()))?;

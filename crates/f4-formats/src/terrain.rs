@@ -19,6 +19,10 @@ pub struct DistantTerrain {
 
 impl DistantTerrain {
     /// Reads a `.lod` file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         let mut reader = Reader::new(data);
         let [west, south] = reader.read()?;

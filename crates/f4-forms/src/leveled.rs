@@ -45,8 +45,9 @@ pub struct LeveledEntry {
 }
 
 impl Leveled {
-    /// The flag of a list from which entries of all levels up to that of the player are taken, not only those of the
-    /// highest one.
+    /// The flag of a list from which entries of all levels up to that of the player are taken.
+    ///
+    /// Without it, only those of the highest one are.
     pub const FROM_ALL_LEVELS: u8 = 1;
     /// The flag of a list from which something is taken anew for each of several.
     pub const FOR_EACH: u8 = 2;

@@ -272,7 +272,7 @@ impl FormType for AnimationObject {
     fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
             b"BNAM" => {
-                self.unload_event = Some(field.text()).filter(|event| !event.is_empty()).or(self.unload_event.take())
+                self.unload_event = Some(field.text()).filter(|event| !event.is_empty()).or(self.unload_event.take());
             }
             _ => self.model.read(field),
         }

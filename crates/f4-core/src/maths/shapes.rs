@@ -82,6 +82,7 @@ impl Sphere {
     }
 
     /// The smallest sphere around this one and another.
+    #[must_use]
     pub fn merge(self, other: Self) -> Self {
         let offset = self.center - other.center;
         let growth = other.radius - self.radius;
@@ -96,6 +97,7 @@ impl Sphere {
     }
 
     /// The sphere of an object after a transform.
+    #[must_use]
     pub fn transformed(self, transform: &Transform) -> Self {
         Self { center: transform.point(self.center), radius: self.radius * transform.scale }
     }

@@ -8,4 +8,4 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-f4-formats = { path = "../f4-formats" }
+f4-formats.workspace = true

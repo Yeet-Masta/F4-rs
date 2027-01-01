@@ -286,6 +286,10 @@ pub struct Texture(pub Box<str>);
 
 impl Surface {
     /// Reads a whole file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         /// What the game takes if a material does not name one.
         const DEFAULT_ROOT: &str = r"template\defaultTemplate_wet.bgsm";
@@ -317,6 +321,10 @@ impl Surface {
 
 impl Effect {
     /// Reads a whole file.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<Self> {
         let mut material = match json(data)? {
             Some(json) => {

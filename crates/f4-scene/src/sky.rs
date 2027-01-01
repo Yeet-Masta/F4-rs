@@ -250,7 +250,7 @@ mod tests {
     fn climate_and_weather() -> (Climate, Weather) {
         let climate = Climate { sunrise: [36, 36], sunset: [108, 108], ..Climate::default() };
         let mut weather = Weather::default();
-        let [day, night] = [RED, BLUE].map(|color| color.to_le_bytes());
+        let [day, night] = [RED, BLUE].map(u32::to_le_bytes);
         weather.colors[SkyColor::Sunlight as usize] = [day, day, day, night, day, day, day, day];
         (climate, weather)
     }

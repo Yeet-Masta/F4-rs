@@ -95,8 +95,7 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
     library.report(out)?;
-    fs::write(file, drawn.bitmap())?;
-    Ok(())
+    fs::write(file, drawn.bitmap()).with_context(|| format!("cannot write {}", file.display()))
 }
 
 /// Opens a window in which one moves through a cell, while time goes on.

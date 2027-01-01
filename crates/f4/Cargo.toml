@@ -8,13 +8,13 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-anyhow = "1.0.105"
-f4-core = { path = "../f4-core" }
-f4-formats = { path = "../f4-formats" }
-f4-forms = { path = "../f4-forms" }
-f4-platform = { path = "../f4-platform" }
-f4-render = { path = "../f4-render" }
-f4-scene = { path = "../f4-scene" }
-glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
-wgpu = { version = "31.0.1", default-features = false, features = ["std", "vulkan", "wgsl"] }
-winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen", "x11"] }
+anyhow.workspace = true
+f4-core.workspace = true
+f4-formats.workspace = true
+f4-forms.workspace = true
+f4-platform.workspace = true
+f4-render.workspace = true
+f4-scene.workspace = true
+glam.workspace = true
+wgpu.workspace = true
+winit.workspace = true

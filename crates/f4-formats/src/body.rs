@@ -53,6 +53,10 @@ impl SegmentBones {
     pub const DISABLED: &str = "Disabled";
 
     /// Reads an `.ssf` file, which has a list for each shape of a mesh, by the shape's name.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no such file.
     pub fn read(data: &[u8]) -> Result<BTreeMap<Box<str>, Self>> {
         // One file of the game is only `null`.
         let shapes: Option<BTreeMap<Box<str>, Shape>> = json(data)?;
@@ -98,6 +102,10 @@ impl SegmentBones {
 ///
 /// The result has what to add to the bone's size, which is 1 without clothes. Bones that keep their size
 /// are left out.
+///
+/// # Errors
+///
+/// If the data is no such file.
 pub fn read_bone_scales(data: &[u8]) -> Result<Vec<(Name, Vec3)>> {
     #[derive(Deserialize)]
     struct Entry {

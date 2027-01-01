@@ -291,7 +291,7 @@ impl CombinedObjects {
 pub(crate) fn read_currents(field: &mut Field<'_>, count: u32) -> Option<Vec<Vec4>> {
     let currents: Vec<_> = (0..count).map_while(|_| field.number().map(Vec4::from_array)).collect();
     let is_something = |number: f32| number.abs() >= 0.001;
-    currents.iter().flat_map(|current| current.to_array()).any(is_something).then_some(currents)
+    currents.iter().flat_map(Vec4::to_array).any(is_something).then_some(currents)
 }
 
 impl FormType for Cell {

@@ -19,6 +19,10 @@ use glam::Vec3;
 /// Reads the things in a cell from plugins with their contents, in their order. A later plugin replaces what it changes.
 ///
 /// The original also takes a thing away that a later plugin puts into another cell. This does not look there.
+///
+/// # Errors
+///
+/// If a plugin is broken where it has the cell.
 pub fn things<'a>(
     plugins: impl IntoIterator<Item = (&'a Plugin, &'a [u8])>,
     cell: FormId,
@@ -33,6 +37,10 @@ pub fn things<'a>(
 }
 
 /// Reads the land of a cell outside from plugins with their contents, in their order.
+///
+/// # Errors
+///
+/// If a plugin is broken where it has the cell.
 pub fn land<'a>(plugins: impl IntoIterator<Item = (&'a Plugin, &'a [u8])>, cell: FormId) -> Result<Option<Form<Land>>> {
     let mut land = None;
     for (plugin, data) in plugins {

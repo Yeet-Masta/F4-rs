@@ -260,6 +260,10 @@ fn unsupported<T>(what: impl Into<String>) -> Result<T> {
 
 impl Program {
     /// Reads a program.
+    ///
+    /// # Errors
+    ///
+    /// If the data is no program, or has something that no shader of the game has.
     pub fn read(data: &[u8]) -> Result<Self> {
         let mut reader = Reader::new(data);
         if reader.bytes(4)? != b"DXBC" {

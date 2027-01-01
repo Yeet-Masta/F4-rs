@@ -113,6 +113,7 @@ pub trait FormType: Clone + Default {
     const TAG: Tag;
 
     /// What a form begins with when another record replaces it. For most types, nothing is left.
+    #[must_use]
     fn again(&self) -> Self {
         Self::default()
     }
@@ -173,6 +174,10 @@ impl<T: FormType> Form<T> {
     /// Reads a form from its record, which replaces `old`.
     ///
     /// The second value has the fields that nothing knows, or that are too long.
+    ///
+    /// # Errors
+    ///
+    /// If the record cannot be unpacked, or its fields are broken.
     pub fn read(record: &Record<'_>, origin: Origin<'_>, old: Option<&Self>) -> Result<(Self, Vec<Tag>)> {
         let data = old.map_or_else(T::default, |old| old.data.again());
         let form = Self { id: origin.plugin.form_id(record.id), flags: record.flags, data, ..Self::default() };

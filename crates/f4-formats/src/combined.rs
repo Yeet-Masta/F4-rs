@@ -54,6 +54,10 @@ impl SharedShape {
 
 impl SharedShapes {
     /// Reads the list of shapes of a `.csg` file.
+    ///
+    /// # Errors
+    ///
+    /// If the file cannot be read, or its list is broken.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         let file = File::open(path)?;
         let header = read_at(&file, 0, 12)?;
@@ -89,6 +93,10 @@ impl SharedShapes {
     }
 
     /// The vertices of a shape, and behind them its indices.
+    ///
+    /// # Errors
+    ///
+    /// If the file cannot be read, or the shape is broken.
     pub fn read(&self, shape: &SharedShape) -> Result<Vec<u8>> {
         let start = shape.offset as usize;
         let first = start / PAGE;
@@ -176,6 +184,10 @@ pub enum CellNeed {
 }
 
 /// Reads a `.cdx` file: what each cell needs, in the order of the file.
+///
+/// # Errors
+///
+/// If the data is no such file.
 pub fn read_cell_needs(data: &[u8]) -> Result<Vec<(CellKey, CellNeed)>> {
     let mut reader = Reader::new(data);
     if reader.bytes(4)? != b"bcdx" {
