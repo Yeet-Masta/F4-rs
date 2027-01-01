@@ -333,7 +333,7 @@ impl Controls {
         for list in &self.contexts[Context::Gameplay as usize] {
             let remappable: Vec<_> = list.iter().filter(|mapping| mapping.is_remappable).collect();
             data.push(CUSTOM_VERSION);
-            // There are at most 256 lines, so that this fits.
+            // The original has 27 such actions, and there is room for 13,000.
             data.extend(((CUSTOM_HEADER + CUSTOM_ENTRY * remappable.len()) as u16).to_be_bytes());
             for mapping in remappable {
                 data.push(mapping.line);
@@ -400,8 +400,10 @@ fn read_line(lists: &mut Lists, links: &mut Vec<Link>, context: Context, line: u
     let action = Name::new(next()?);
     let buttons = [next()?, next()?, next()?];
     let is_remappable = [next()?, next()?, next()?].map(|column| !column.starts_with('0'));
-    let group =
-        next().ok().and_then(hexadecimal).map_or(Actions::all(), |group| Actions::from_bits_retain(group as u32));
+    let group = next()
+        .ok()
+        .and_then(hexadecimal)
+        .map_or(Actions::all(), |group| Actions::from_bits_retain(group.cast_unsigned()));
 
     for (device, (buttons, is_remappable)) in Device::ALL.into_iter().zip(buttons.into_iter().zip(is_remappable)) {
         let list = &mut lists[device as usize];
