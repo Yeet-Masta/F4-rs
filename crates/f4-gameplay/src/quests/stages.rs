@@ -67,7 +67,7 @@ impl Quests {
         let Some((state, record)) = self.both(quest, with.forms) else { return };
         let stage = &record.data.stages[stage_place];
         let Some(entry) = stage.entries.get(usize::from(number)) else { return };
-        let asked = Asked { quest: Some((quest, state)), ..Asked::PLAYER };
+        let asked = Asked { quest: Some((quest, state)), event: state.event(), ..Asked::PLAYER };
         if !with.world.holds(&entry.conditions, &asked) {
             self.entry_done(quest, stage.number, number);
             return;

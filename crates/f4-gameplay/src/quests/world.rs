@@ -118,7 +118,7 @@ pub struct Asked<'a> {
     pub target: Option<FormId>,
     /// The quest, whose aliases conditions can name.
     pub quest: Option<(FormId, &'a State)>,
-    /// What happened.
+    /// What happened, or what the quest began with.
     pub event: Option<&'a Event>,
 }
 

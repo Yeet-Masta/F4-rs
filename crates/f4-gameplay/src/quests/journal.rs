@@ -298,7 +298,8 @@ impl State {
         let [objective, number] = place;
         let target = &record.objectives[objective].targets[number];
         let holds = |reference| {
-            let asked = Asked { subject: Some(reference), quest: Some((quest, self)), ..Asked::default() };
+            let asked =
+                Asked { subject: Some(reference), quest: Some((quest, self)), event: self.event(), ..Asked::default() };
             with.world.status(reference).is_some() && with.world.holds(&target.conditions, &asked)
         };
         let wanted = self.references(record, target.alias);

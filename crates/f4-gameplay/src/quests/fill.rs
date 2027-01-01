@@ -1,6 +1,6 @@
 //! How aliases are filled when a quest is about to begin.
 
-use std::collections::BTreeSet;
+use std::{cmp::Ordering, collections::BTreeSet};
 
 use f4_forms::{
     Any, FormId, Link,
@@ -43,7 +43,7 @@ impl Quests {
     /// Chooses what the aliases of a quest stand for. If one stays empty that must not, all of them do, and this says no.
     ///
     /// A quest whose aliases are filled already stays as it is.
-    pub(super) fn fill_aliases(&mut self, quest: FormId, event: Option<&Event>, with: &mut Surroundings<'_>) -> bool {
+    pub fn fill_aliases(&mut self, quest: FormId, event: Option<&Event>, with: &mut Surroundings<'_>) -> bool {
         let Some((state, record)) = self.both(quest, with.forms) else { return false };
         if state.is_filled() || state.event.is_some() {
             return true;
@@ -182,7 +182,9 @@ impl Filling<'_> {
                 }
                 let place = self.state.place(alias)?;
                 let mut candidates = with.world.special_references(place, meaning.id);
-                candidates.retain(|&candidate| self.can_be(candidate, with.world));
+                candidates.retain(|&candidate| {
+                    with.world.status(candidate).is_some_and(|status| self.allows(candidate, status))
+                });
                 self.choose(candidates, with)
             }
             Fill::FromEvent { event, data } => self.named_by_event(event, data, with),
@@ -197,20 +199,27 @@ impl Filling<'_> {
     }
 
     fn holds_for(&self, subject: Option<FormId>, world: &dyn World) -> bool {
-        let asked = Asked { subject, quest: Some((self.quest, self.state)), ..Asked::default() };
+        let asked = Asked { subject, quest: Some((self.quest, self.state)), event: self.event, ..Asked::default() };
         conditions(self.alias).is_none_or(|conditions| world.holds(conditions, &asked))
     }
 
-    /// Whether the alias can stand for this, whatever its conditions are.
-    fn can_be(&self, reference: FormId, world: &dyn World) -> bool {
-        let Some(status) = world.status(reference) else { return false };
+    /// Whether the alias can stand for something that is like this, whatever its conditions are.
+    fn allows(&self, reference: FormId, status: Status) -> bool {
         let allows = |flag| self.flags.contains(flag);
-        let is_dead = status.contains(Status::DEAD) && !status.contains(Status::COMES_BACK);
-        !status.contains(Status::DELETED)
-            && (allows(AliasFlags::TAKES_RESERVED) || !self.quests.is_reserved(reference))
-            && (allows(AliasFlags::TAKES_DEAD) || !is_dead)
+        (allows(AliasFlags::TAKES_RESERVED) || !self.quests.is_reserved(reference))
+            && (allows(AliasFlags::TAKES_DEAD) || !status.contains(Status::DEAD))
             && (allows(AliasFlags::TAKES_DISABLED) || !status.contains(Status::DISABLED))
             && (allows(AliasFlags::TAKES_DESTROYED) || !status.contains(Status::DESTROYED))
+    }
+
+    /// The same for something that is in memory. Somebody dead who comes back is as good as alive.
+    fn can_be(&self, reference: FormId, world: &dyn World) -> bool {
+        world.status(reference).is_some_and(|mut status| {
+            if status.contains(Status::COMES_BACK) {
+                status.remove(Status::DEAD);
+            }
+            !status.contains(Status::DELETED) && self.allows(reference, status)
+        })
     }
 
     /// Whether the alias can stand for this although others of the quest may.
@@ -339,20 +348,15 @@ impl Filling<'_> {
         if !self.holds_for(Some(PLAYER), world) {
             return None;
         }
-        let allows = |flag| self.flags.contains(flag);
-        let can_be = |reference, gone| {
-            world.status(reference).is_some_and(|status| {
-                !status.intersects(gone)
-                    && (allows(AliasFlags::TAKES_DEAD) || !status.contains(Status::DEAD))
-                    && (allows(AliasFlags::TAKES_DISABLED) || !status.contains(Status::DISABLED))
-                    && (allows(AliasFlags::TAKES_RESERVED) || !self.quests.is_reserved(reference))
-            })
-        };
         match world.loaded_person(person) {
-            Some(reference) => Some(reference).filter(|&reference| can_be(reference, Status::DELETED)),
+            Some(reference) => {
+                let status = world.status(reference)?;
+                let is_there = !status.contains(Status::DELETED);
+                (is_there && self.allows(reference, status - Status::DESTROYED)).then_some(reference)
+            }
             None => {
                 let (_, reference) = world.unloaded_people().into_iter().find(|&(found, _)| found == person)?;
-                Some(reference).filter(|&reference| can_be(reference, Status::empty()))
+                self.allows(reference, world.status(reference)? - Status::DESTROYED).then_some(reference)
             }
         }
     }
@@ -389,17 +393,15 @@ impl Filling<'_> {
 
     /// Whether the alias can stand for somebody who is not loaded.
     fn is_good_unloaded(&self, person: FormId, reference: FormId, world: &dyn World) -> bool {
-        let allows = |flag| self.flags.contains(flag);
         let status = world.status(reference).unwrap_or_default();
         let asked = Asked {
             subject: Some(reference),
             person: Some(person),
             quest: Some((self.quest, self.state)),
+            event: self.event,
             ..Asked::default()
         };
-        (allows(AliasFlags::TAKES_DEAD) || !status.contains(Status::DEAD))
-            && (allows(AliasFlags::TAKES_DISABLED) || !status.contains(Status::DISABLED))
-            && (allows(AliasFlags::TAKES_RESERVED) || !self.quests.is_reserved(reference))
+        self.allows(reference, status - Status::DESTROYED)
             && conditions(self.alias).is_none_or(|conditions| world.holds(conditions, &asked))
     }
 
@@ -407,7 +409,7 @@ impl Filling<'_> {
     fn closest(&mut self, mut candidates: Vec<FormId>, other: FormId, with: &mut Surroundings<'_>) -> Option<FormId> {
         let wanted = self.wanted(candidates.len());
         if wanted > 1 {
-            candidates.sort_by(|&a, &b| {
+            sort(&mut candidates, &|a, b| {
                 let [a, b] = [a, b].map(|candidate| with.world.distance_squared(candidate, other));
                 a.total_cmp(&b)
             });
@@ -506,7 +508,8 @@ impl Filling<'_> {
     }
 
     fn holds_at(&self, place: FormId, world: &dyn World) -> bool {
-        let asked = Asked { place: Some(place), quest: Some((self.quest, self.state)), ..Asked::default() };
+        let asked =
+            Asked { place: Some(place), quest: Some((self.quest, self.state)), event: self.event, ..Asked::default() };
         conditions(self.alias).is_none_or(|conditions| world.holds(conditions, &asked))
     }
 
@@ -541,15 +544,52 @@ impl Filling<'_> {
         let close_to =
             self.state.place(close_to).map_or(self.state.reference(self.record, close_to), |place| world.marker(place));
         if let Some(other) = close_to.filter(|&other| world.status(other).is_some()) {
-            let distance = |place| world.marker(place).map_or(f32::MAX, |marker| world.distance_squared(marker, other));
-            places.sort_by(|&a, &b| distance(a).total_cmp(&distance(b)));
+            let distance = |place| {
+                let squared = world.distance_squared(world.marker(place)?, other);
+                (squared < f32::MAX).then(|| squared.sqrt())
+            };
+            sort(&mut places, &|a, b| match (distance(a), distance(b)) {
+                // Those less than a unit apart count as equally far away.
+                (Some(a), Some(b)) => ((a - b) as i32).cmp(&0),
+                (a, b) => a.is_none().cmp(&b.is_none()),
+            });
         }
-        places.into_iter().find(|&place| is_free(place))
+        // In the original, the last one takes the place of one that cannot be used. So if the closest is used already, the
+        // one that is farthest away is tried next.
+        while let Some(&place) = places.first() {
+            if is_free(place) {
+                return Some(place);
+            }
+            places.swap_remove(0);
+        }
+        None
     }
 
     fn exists(&self, alias: u32) -> bool {
         alias == PLAYER_ALIAS || alias_place(self.record, alias).is_some()
     }
+}
+
+/// Sorts as the original does. Which of several that are equally far away is first matters, as often all places are: there
+/// is no distance between two worlds.
+fn sort(items: &mut [FormId], order: &impl Fn(FormId, FormId) -> Ordering) {
+    if items.len() < 2 {
+        return;
+    }
+    let (mut low, mut high) = (0, items.len() - 1);
+    while low < high {
+        while low < high && order(items[high], items[0]).is_gt() {
+            high -= 1;
+        }
+        while low < high && order(items[low], items[0]).is_le() {
+            low += 1;
+        }
+        items.swap(low, high);
+    }
+    items.swap(0, high);
+    let (before, after) = items.split_at_mut(high);
+    sort(before, order);
+    sort(&mut after[1..], order);
 }
 
 /// Draws one. The last of the others takes its place, as in the original.

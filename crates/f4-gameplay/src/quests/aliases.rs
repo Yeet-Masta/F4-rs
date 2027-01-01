@@ -323,7 +323,7 @@ impl Quests {
     }
 
     /// Empties all aliases of a quest that has ended.
-    pub(super) fn clear_aliases(&mut self, quest: FormId, with: &mut Surroundings<'_>) {
+    pub fn clear_aliases(&mut self, quest: FormId, with: &mut Surroundings<'_>) {
         let Some(record) = with.forms.quests.get(quest) else { return };
         self.release_all(quest, with.forms);
         for (place, alias) in record.data.aliases.iter().enumerate() {
