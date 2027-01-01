@@ -49,8 +49,10 @@ impl VolumeFade {
             return between(self.from, self.to, share(self.elapsed, self.duration));
         }
         match self.stay {
-            Some(stay) if self.elapsed >= stay.until => stay.volume,
             Some(stay) if self.elapsed > stay.from => {
+                if self.elapsed >= stay.until {
+                    return stay.volume;
+                }
                 let share = (milliseconds(self.elapsed) - milliseconds(stay.from))
                     / (milliseconds(stay.until) - milliseconds(stay.from));
                 between(self.to, stay.volume, share)
@@ -66,7 +68,8 @@ impl VolumeFade {
 
     /// Whether nothing changes any more.
     pub fn is_over(&self) -> bool {
-        self.elapsed >= self.stay.map_or(self.duration, |stay| stay.until)
+        // One that comes back in no time is back right behind the end of its stay.
+        self.stay.map_or(self.elapsed >= self.duration, |stay| self.elapsed > stay.until)
     }
 }
 
@@ -132,7 +135,7 @@ mod tests {
         let at = |time| VolumeFade { elapsed: ms(time), ..fade };
         let volumes = [0, 50, 100, 300, 500, 700, 900].map(|time| at(time).volume());
         assert_eq!(volumes, [1.0, 0.75, 0.5, 0.5, 0.6, 0.7, 0.7]);
-        assert_eq!([699, 700].map(|time| at(time).is_over()), [false, true]);
+        assert_eq!([700, 701].map(|time| at(time).is_over()), [false, true]);
         assert_eq!(fade.last_volume(), 0.7);
     }
 

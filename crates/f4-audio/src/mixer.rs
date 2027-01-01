@@ -15,7 +15,7 @@ use crate::{
     reverb::Reverb,
     space::Listener,
     speakers::Speakers,
-    voice::Mixed,
+    voice::{Heard, Loudness, Mixed},
 };
 
 /// How many samples for each loudspeaker the mixer makes in a second.
@@ -101,6 +101,11 @@ impl Mixer {
     /// A sound that is not over yet, to change it.
     pub fn sound_mut(&mut self, key: SoundKey) -> Option<&mut Playing> {
         self.sounds.get_mut(key)
+    }
+
+    /// How a sound is heard now. One that gives way to others is heard as if it did not.
+    pub fn heard(&self, key: SoundKey) -> Option<Heard> {
+        self.sounds.get(key).map(|sound| sound.heard(&self.surrounding()))
     }
 
     /// How many sounds are not over yet.
@@ -208,37 +213,37 @@ impl Mixer {
             speed_of_sound: self.speed_of_sound,
         };
 
-        let mut heard = Vec::new();
+        let mut audible = Vec::new();
         for (key, sound) in &mut *sounds {
             if sound.advance(BLOCK_TIME, &surrounding) {
-                heard.push((key, sound.hearing(&surrounding)));
+                audible.push((key, sound.heard(&surrounding)));
             }
         }
-        let mut order: Vec<_> = heard.iter().filter(|(_, hearing)| !hearing.loudness.is_silent()).collect();
+        let mut order: Vec<_> = audible.iter().filter(|(_, heard)| !heard.loudness.is_silent()).collect();
         let mut left_out = HashSet::new();
         if order.len() > self.limit {
-            order.sort_by_key(|(key, hearing)| {
+            order.sort_by_key(|(key, heard)| {
                 let priority = sounds.get(*key).map_or(u8::MAX, Playing::priority);
                 // No volume is negative, so that the order of the bits is that of the numbers.
-                (priority, Reverse(hearing.loudness.greatest().to_bits()))
+                (priority, Reverse(heard.loudness.greatest().to_bits()))
             });
             left_out.extend(order[self.limit..].iter().map(|(key, _)| *key));
         }
 
-        for (key, mut hearing) in heard {
+        for (key, mut heard) in audible {
             let Some(sound) = sounds.get_mut(key) else { continue };
             if left_out.contains(&key) {
-                hearing.loudness = Default::default();
+                heard.loudness = Loudness::default();
             }
             let echo = &mut wet[sound.surroundings() as usize];
             let voice = sound.voice_mut();
             // One that was heard gets quiet before it goes on without a sound.
-            if hearing.loudness.is_silent() && voice.is_silent() {
-                voice.pass(BLOCK, hearing.step);
+            if heard.loudness.is_silent() && voice.is_silent() {
+                voice.pass(BLOCK, heard.step);
                 continue;
             }
             let mixed = Mixed { speakers: self.speakers.count(), direct: block, echo };
-            if let Err(error) = voice.add(hearing.step, hearing.loudness, hearing.brightness, mixed) {
+            if let Err(error) = voice.add(&heard, mixed) {
                 errors.push(error);
             }
         }

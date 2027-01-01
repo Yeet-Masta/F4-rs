@@ -17,10 +17,13 @@ use crate::{
     fade::{AttenuationFade, VolumeFade, between},
     falloff::Falloff,
     loudness::{SILENCE, attenuation_of, total},
-    space::{Listener, Place, directions, doppler},
+    space::{Listener, Place, brightness, directions, doppler},
     speakers::Speakers,
-    voice::{Brightness, Loudness, Voice},
+    voice::{Heard, Loudness, Voice},
 };
+
+/// How slow and how fast a sound can be.
+const LIMITS: [f32; 2] = [1.0 / 1024.0, 2.0];
 
 /// How a sound gets to the loudspeakers, as a [`SoundOutput`] says.
 #[derive(Clone, Debug, PartialEq)]
@@ -169,15 +172,6 @@ pub(crate) struct Surrounding<'a> {
     pub speed_of_sound: f32,
 }
 
-/// How a sound is heard at one moment.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Hearing {
-    pub loudness: Loudness,
-    pub brightness: Brightness,
-    /// How many of its samples there are for each of the mixer.
-    pub step: f64,
-}
-
 impl Playing {
     pub(crate) fn new(clip: Arc<Clip>, start: Start, surrounding: &Surrounding<'_>) -> Self {
         let delay = match (&start.route, start.place) {
@@ -204,6 +198,7 @@ impl Playing {
             start,
         };
         playing.prepare_effects();
+        playing.follow_category(surrounding.categories);
         playing
     }
 
@@ -363,6 +358,14 @@ impl Playing {
         self.is_paused
     }
 
+    fn follow_category(&mut self, categories: &Categories) {
+        if let Some(category) = self.start.category
+            && !(self.has_begun && categories.keeps_speed(category))
+        {
+            self.category_speed = categories.speed(category);
+        }
+    }
+
     /// Lets time go by. Gives whether it is heard during that time if it has not ended.
     pub(crate) fn advance(&mut self, time: Duration, surrounding: &Surrounding<'_>) -> bool {
         self.resting += time;
@@ -373,6 +376,7 @@ impl Playing {
             self.delay = self.delay.saturating_sub(time);
             return false;
         }
+        self.follow_category(surrounding.categories);
         self.has_begun = true;
         if let Some(fade) = &mut self.volume_fade {
             fade.advance(time);
@@ -415,39 +419,33 @@ impl Playing {
     }
 
     /// How it is heard now.
-    pub(crate) fn hearing(&mut self, surrounding: &Surrounding<'_>) -> Hearing {
+    pub(crate) fn heard(&self, surrounding: &Surrounding<'_>) -> Heard {
+        let &Surrounding { speakers, listener, categories, speed_of_sound } = surrounding;
         let clip = self.voice.tape().clip();
         let (channels, rate) = (clip.channels(), clip.rate());
-        let is_silent = self.is_stopped || self.is_still(surrounding.categories);
-        let mut hearing = Hearing {
-            loudness: Loudness { direct: surrounding.speakers.usual(channels), echo: 0.0 },
-            brightness: Brightness::FULL,
-            step: 0.0,
-        };
+        let mut heard =
+            Heard { loudness: Loudness { direct: speakers.usual(channels), echo: 0.0 }, brightness: 1.0, step: 0.0 };
         let mut doppler_factor = 1.0;
-        let mut attenuations = vec![self.start.attenuation, self.faded, self.category_attenuation(surrounding)];
+        let mut attenuations = vec![self.start.attenuation, self.faded, self.category_attenuation(categories)];
 
         if let Some(route) = &self.start.route {
             attenuations.push(route.output.attenuation);
-            hearing.loudness.echo = f32::from(route.output.reverb) * 0.01;
+            heard.loudness.echo = f32::from(route.output.reverb) * 0.01;
             if !route.has_direction() {
-                hearing.loudness.direct = surrounding.speakers.chosen(channels, &route.output);
+                heard.loudness.direct = speakers.chosen(channels, &route.output);
             }
             if let (Some(falloff), Some(place)) = (&route.falloff, self.start.place) {
-                let point = place.heard_from(surrounding.listener);
-                let distance = point.distance(surrounding.listener.position);
-                let share = distance / falloff.reach();
-                let volume = if share < 1.0 { falloff.volume_at(distance) } else { 0.0 };
+                let point = place.heard_from(listener);
+                let distance = point.distance(listener.position);
+                let volume = if distance < falloff.reach() { falloff.volume_at(distance) } else { 0.0 };
                 if route.has_direction() {
-                    let levels = directions(surrounding.speakers, surrounding.listener, point);
-                    for channel in &mut hearing.loudness.direct[..channels] {
-                        *channel = levels.map(|level| level * volume);
-                    }
-                    hearing.loudness.echo *= (1.0 - share).max(0.0);
-                    hearing.brightness = Brightness::at(share.min(1.0));
+                    let levels = directions(speakers, listener, point).map(|level| level * volume);
+                    heard.loudness.direct[..channels].fill(levels);
+                    let share = (distance / falloff.reach()).min(1.0);
+                    heard.loudness.echo *= 1.0 - share;
+                    heard.brightness = brightness(share);
                     if route.has(SoundOutput::HAS_DOPPLER) {
-                        let speed_of_sound = surrounding.speed_of_sound;
-                        doppler_factor = doppler(surrounding.listener, point, self.velocity, speed_of_sound);
+                        doppler_factor = doppler(listener, point, self.velocity, speed_of_sound);
                     }
                 } else {
                     attenuations.push(attenuation_of(volume));
@@ -455,18 +453,19 @@ impl Playing {
             }
         }
 
-        let category = self.start.category.map_or(1.0, |category| surrounding.categories.volume(category));
+        let category = self.start.category.map_or(1.0, |category| categories.volume(category));
         let volume = total(self.start.volume * category, attenuations);
         // The quietest that there is means nothing at all.
-        let volume = if is_silent || volume <= SILENCE { 0.0 } else { volume };
-        hearing.loudness.direct.as_flattened_mut().iter_mut().for_each(|level| *level *= volume);
-        hearing.loudness.echo *= volume;
-        hearing.step = f64::from(rate) / f64::from(RATE) * f64::from(self.speed(doppler_factor, surrounding));
-        hearing
+        let volume = if self.is_stopped || self.is_still(categories) || volume <= SILENCE { 0.0 } else { volume };
+        heard.loudness.direct.as_flattened_mut().iter_mut().for_each(|level| *level *= volume);
+        heard.loudness.echo *= volume;
+        let speed = (self.category_speed * self.start.speed * doppler_factor).clamp(LIMITS[0], LIMITS[1]);
+        heard.step = f64::from(rate) / f64::from(RATE) * f64::from(speed);
+        heard
     }
 
-    fn category_attenuation(&self, surrounding: &Surrounding<'_>) -> u16 {
-        let of = |category: Option<_>| category.map_or(0, |category| surrounding.categories.attenuation(category));
+    fn category_attenuation(&self, categories: &Categories) -> u16 {
+        let of = |category: Option<_>| category.map_or(0, |category| categories.attenuation(category));
         let now = of(self.start.category);
         match self.category_change {
             Some((before, duration, elapsed)) => {
@@ -474,17 +473,5 @@ impl Playing {
             }
             None => now,
         }
-    }
-
-    fn speed(&mut self, doppler: f32, surrounding: &Surrounding<'_>) -> f32 {
-        /// How fast and how slow a sound can be.
-        const LIMITS: [f32; 2] = [1.0 / 1024.0, 2.0];
-
-        if let Some(category) = self.start.category
-            && !(self.has_begun && !self.voice.is_silent() && surrounding.categories.keeps_speed(category))
-        {
-            self.category_speed = surrounding.categories.speed(category);
-        }
-        (self.category_speed * self.start.speed * doppler).clamp(LIMITS[0], LIMITS[1])
     }
 }

@@ -33,4 +33,5 @@ pub use self::{
     samples::{Samples, stated_length},
     space::{Listener, Place},
     speakers::Speakers,
+    voice::{Heard, Loudness},
 };

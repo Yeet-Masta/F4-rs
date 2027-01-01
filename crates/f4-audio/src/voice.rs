@@ -1,7 +1,5 @@
 //! One sound on its way from its samples to the loudspeakers.
 
-use std::f32::consts::FRAC_PI_6;
-
 use crate::{
     Result,
     clip::Tape,
@@ -10,9 +8,21 @@ use crate::{
     speakers::{MAX_SPEAKERS, Matrix},
 };
 
-/// How loud a sound is, and from where, at one moment.
+/// How a sound is heard at one moment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Heard {
+    /// How loud it is.
+    pub loudness: Loudness,
+    /// How much of its high frequencies is left: how fast a filter for low ones follows it. With 1, that changes
+    /// nothing.
+    pub brightness: f32,
+    /// How many of its samples there are for each of the mixer.
+    pub step: f64,
+}
+
+/// How loud a sound is, and from where.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) struct Loudness {
+pub struct Loudness {
     /// From each loudspeaker.
     pub direct: Matrix,
     /// What goes into the echo.
@@ -20,34 +30,14 @@ pub(crate) struct Loudness {
 }
 
 impl Loudness {
+    /// Whether nothing is heard of it.
     pub fn is_silent(&self) -> bool {
         *self == Self::default()
     }
 
     /// The loudest that any channel is anywhere.
-    pub fn greatest(&self) -> f32 {
+    pub(crate) fn greatest(&self) -> f32 {
         self.direct.as_flattened().iter().copied().fold(self.echo, f32::max)
-    }
-}
-
-/// How bright a sound is. Far away, high frequencies are weaker.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Brightness(f32);
-
-impl Brightness {
-    /// That of a sound that nothing changes.
-    pub const FULL: Self = Self(1.0);
-
-    /// That of a sound at a share of the distance at which it is not heard any more.
-    pub fn at(share: f32) -> Self {
-        /// What is left of it there.
-        const FARTHEST: f32 = 0.75;
-        Self(2.0 * (FRAC_PI_6 * (1.0 + (FARTHEST - 1.0) * share)).sin())
-    }
-
-    /// The number that the original gives to the filter.
-    pub fn filter_speed(self) -> f32 {
-        self.0
     }
 }
 
@@ -82,7 +72,7 @@ impl Voice {
             window: vec![[0.0; 2]],
             padding: 0,
             phase: 0.0,
-            muffler: [Filter::with_speed(Brightness::FULL.filter_speed(), 1.0); 2],
+            muffler: [Filter::with_speed(1.0, 1.0); 2],
             loudness: None,
         }
     }
@@ -148,7 +138,8 @@ impl Voice {
     }
 
     /// Adds its next samples to what is heard, as many as there is room for. The volume goes evenly to the new one.
-    pub fn add(&mut self, step: f64, to: Loudness, brightness: Brightness, mixed: Mixed<'_>) -> Result<()> {
+    pub fn add(&mut self, heard: &Heard, mixed: Mixed<'_>) -> Result<()> {
+        let &Heard { loudness: to, brightness, step } = heard;
         let mut frames = vec![[0.0; 2]; mixed.echo.len()];
         let result = self.resample(step, &mut frames);
         for effect in &mut self.effects {
@@ -166,7 +157,7 @@ impl Voice {
             mix(&frames, &echo(from.echo), &echo(to.echo), 2, mixed.echo.as_flattened_mut());
         }
         for (channel, filter) in self.muffler.iter_mut().enumerate() {
-            filter.set_speed(brightness.filter_speed());
+            filter.set_speed(brightness);
             for frame in &mut frames {
                 frame[channel] = filter.split(frame[channel]).low;
             }

@@ -36,13 +36,15 @@ pub struct Room {
 impl From<&acoustics::Reverb> for Room {
     fn from(record: &acoustics::Reverb) -> Self {
         const MILLI: f32 = 0.001;
+        /// So that the largest number means a little more than 300 milliseconds, the most that there can be.
+        const REFLECTION_DELAY: f32 = 0.0012;
         const PERCENT: f32 = 0.01;
         Self {
             levels: [record.filter, record.high_filter, record.reflections, record.reverb]
                 .map(|decibels| f32::from(decibels) * 100.0),
             decay_time: f32::from(record.decay_time) * MILLI,
             high_decay: f32::from(record.high_decay) * PERCENT,
-            delays: [record.reflection_delay, record.reverb_delay].map(|delay| f32::from(delay) * MILLI),
+            delays: [f32::from(record.reflection_delay) * REFLECTION_DELAY, f32::from(record.reverb_delay) * MILLI],
             diffusion: record.diffusion.into(),
             density: record.density.into(),
             high_frequency: record.high_frequency.into(),

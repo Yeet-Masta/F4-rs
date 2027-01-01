@@ -1,6 +1,6 @@
 //! Where sounds come from, and where one listens.
 
-use std::f32::consts::{FRAC_1_SQRT_2, PI, TAU};
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_6, PI, TAU};
 
 use glam::Vec3;
 
@@ -110,6 +110,14 @@ fn add_direction(levels: &mut Levels, speakers: Speakers, angle: f32, part: f32)
     let share = if way > 0.0 { (angle - before.angle).rem_euclid(TAU) / way } else { 0.0 };
     levels[before.index] += (1.0 - share) * part;
     levels[next.index] += share * part;
+}
+
+/// How fast a filter for low frequencies follows a sound at a share of the distance at which it is not heard any more.
+/// High frequencies get weaker on the way.
+pub fn brightness(share: f32) -> f32 {
+    /// What is left of it there.
+    const FARTHEST: f32 = 0.75;
+    2.0 * (FRAC_PI_6 * between(1.0, FARTHEST, share)).sin()
 }
 
 /// How much higher a sound is because it and the listener move. `speed_of_sound` is in game units in a second.
