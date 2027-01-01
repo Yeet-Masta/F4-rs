@@ -5,13 +5,16 @@ use std::{
     env,
     io::{Read, Write},
     process::{Command, Stdio},
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     thread,
 };
 
 use f4_audio::{Samples, stated_length};
 use f4_formats::{
-    archive::Archive,
+    archive::{Archive, Entry},
     sound::{Coding, Sound},
     voice::Voice,
 };
@@ -46,22 +49,29 @@ fn sound_in<'a>(path: &str, contents: &'a [u8]) -> Result<&'a [u8], String> {
 /// there were of each.
 fn sample(count: usize, check: impl Fn(&[u8]) -> Result<(), String> + Sync) -> BTreeMap<Kind, usize> {
     let archives = SAMPLED.map(|name| Archive::open(folder().join(name)).unwrap());
-    let mut kinds: BTreeMap<Kind, Vec<_>> = BTreeMap::new();
-    for archive in &archives {
-        for entry in archive.entries() {
-            if ![".xwm", ".wav", ".fuz"].iter().any(|end| path_of(entry).to_ascii_lowercase().ends_with(end)) {
-                continue;
-            }
-            let contents = archive.read(entry).unwrap();
-            let sound = Sound::read(sound_in(path_of(entry), &contents).unwrap()).unwrap();
-            kinds.entry(kind(&sound)).or_default().push((archive, entry));
-        }
-    }
+    let is_sound = |entry: &&Entry| {
+        let path = path_of(entry).to_ascii_lowercase();
+        [".xwm", ".wav", ".fuz"].iter().any(|end| path.ends_with(end))
+    };
+    let all: Vec<_> = archives
+        .iter()
+        .flat_map(|archive| archive.entries().iter().filter(is_sound).map(move |entry| (archive, entry)))
+        .enumerate()
+        .collect();
+    let kinds: Mutex<BTreeMap<Kind, Vec<_>>> = Mutex::default();
+    each(&all, |&(place, (archive, entry))| {
+        let contents = archive.read(entry).map_err(|error| error.to_string())?;
+        let sound = Sound::read(sound_in(path_of(entry), &contents)?).map_err(|error| error.to_string())?;
+        kinds.lock().unwrap().entry(kind(&sound)).or_default().push((place, (archive, entry)));
+        Ok(())
+    });
     let mut chosen = Vec::new();
     let mut counts = BTreeMap::new();
-    for (kind, files) in kinds {
+    for (kind, mut files) in kinds.into_inner().unwrap() {
+        // The threads are not always as fast as each other, and the same files have to be chosen each time.
+        files.sort_by_key(|(place, _)| *place);
         let all = files.len();
-        let some = (0..count.min(all)).map(|index| files[index * all / count.min(all)]);
+        let some = (0..count.min(all)).map(|index| files[index * all / count.min(all)].1);
         counts.insert(kind, some.len());
         chosen.extend(some);
     }
