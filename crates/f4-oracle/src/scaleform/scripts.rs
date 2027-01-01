@@ -47,11 +47,6 @@ fn insert(list: Target, index: usize, item: Data) -> Action {
     Action::call(list, "splice", vec![whole(index), whole(0), item])
 }
 
-/// Takes the item at a place out of a list.
-fn remove(list: Target, index: usize) -> Action {
-    Action::call(list, "splice", vec![whole(index), whole(1)])
-}
-
 fn whole(number: usize) -> Data {
     Data::Number(number as f64)
 }

@@ -236,11 +236,18 @@ fn a_container_shows_its_things_and_lets_somebody_take_them() {
     assert_eq!(inside(before), ["Wrench (2)", "Duct Tape (3)", "Stimpak"]);
     assert_eq!((carried(before), weight(before)), (vec!["10mm Pistol".to_owned()], vec!["45/210".to_owned()]));
 
-    // The first thing, both of them, out of the container.
-    let taken = Call { name: "transferItem".to_owned(), arguments: vec![0.0.into(), 2.0.into(), true.into()] };
+    // A card for what is selected: the wrench.
+    let card = |seen| list(seen, "FilterHolder_mc.Menu_mc.ItemCard_mc");
+    for seen in [before, after] {
+        assert_eq!(card(seen), ["Value", "8", "Weight", "0.5"]);
+        assert_eq!(seen.messages, []);
+    }
+
+    // The first thing, one of it, out of the container.
+    let taken = Call { name: "transferItem".to_owned(), arguments: vec![0.0.into(), 1.0.into(), true.into()] };
     assert!(after.calls.contains(&taken), "{:?}", after.calls);
-    assert_eq!(inside(after), ["Duct Tape (3)", "Stimpak"]);
-    assert_eq!(carried(after), ["10mm Pistol", "Wrench (2)"]);
+    assert_eq!(inside(after), ["Wrench", "Duct Tape (3)", "Stimpak"]);
+    assert_eq!(carried(after), ["10mm Pistol", "Wrench"]);
     assert_eq!(weight(after), ["46/210"]);
 }
 

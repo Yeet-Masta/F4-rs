@@ -1,6 +1,6 @@
 //! A toolbox with three kinds of things in it.
 
-use super::{ENTER, insert, press_key, remove};
+use super::{ENTER, insert, press_key};
 use crate::player::{Action, Answer, Answers, Data, Opening, Script, Step, Target};
 
 const MENU: &str = "root1.FilterHolder_mc.Menu_mc";
@@ -10,7 +10,7 @@ const WEAPON: u32 = 1 << 1;
 const AID: u32 = 1 << 3;
 const JUNK: u32 = 1 << 10;
 
-/// The toolbox is opened and looked at. Then somebody takes the first thing out of it, and looks again.
+/// The toolbox is opened and looked at. Then somebody takes one of its two wrenches, and looks again.
 pub fn container() -> Script {
     let menu = Target::movie(MENU);
     let inside = || menu.clone().at("containerListArray");
@@ -22,8 +22,8 @@ pub fn container() -> Script {
             Answers::always(
                 "transferItem",
                 Answer::from(vec![
-                    remove(inside(), 0),
-                    insert(carried(), 1, item("Wrench", 2, JUNK, false)),
+                    Action::set(inside().at("0"), [("count", 1.0.into())]),
+                    insert(carried(), 1, Thing { count: 1, ..WRENCH }.at(Place::Carried)),
                     show(),
                     weight_and_caps(&menu, 46),
                 ]),
@@ -37,10 +37,10 @@ pub fn container() -> Script {
     };
 
     let mut steps: Vec<_> = [
-        insert(carried(), 0, item("10mm Pistol", 1, WEAPON, true)),
-        insert(inside(), 0, item("Wrench", 2, JUNK, false)),
-        insert(inside(), 1, item("Duct Tape", 3, JUNK, false)),
-        insert(inside(), 2, item("Stimpak", 1, AID, false)),
+        insert(carried(), 0, PISTOL.at(Place::Carried)),
+        insert(inside(), 0, WRENCH.at(Place::Inside)),
+        insert(inside(), 1, TAPE.at(Place::Inside)),
+        insert(inside(), 2, STIMPAK.at(Place::Inside)),
         // Its name, and that it is free to take from.
         Action::call(menu.clone(), "SetContainerInfo", vec!["Toolbox".into(), 0.0.into()]),
         show(),
@@ -54,21 +54,63 @@ pub fn container() -> Script {
     Script { menu: "ContainerMenu", opening, steps }
 }
 
-fn item(name: &str, count: u32, kind: u32, is_equipped: bool) -> Data {
-    Data::from([
-        ("text", name.into()),
-        ("count", f64::from(count).into()),
-        ("equipState", f64::from(u8::from(is_equipped)).into()),
-        ("filterFlag", f64::from(kind).into()),
-        ("favorite", false.into()),
-        ("isLegendary", false.into()),
-        ("taggedForSearch", false.into()),
-        ("isBetterThanEquippedItem", false.into()),
-        ("inContainer", (!is_equipped).into()),
-        ("isStealing", false.into()),
-        ("suppressQuantityMenu", true.into()),
-        ("enabled", true.into()),
-    ])
+/// Where a thing is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Place {
+    /// In the container.
+    Inside,
+    /// With the player.
+    Carried,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Thing {
+    name: &'static str,
+    count: u32,
+    /// One of the kinds above.
+    kind: u32,
+    weight: f64,
+    value: f64,
+}
+
+const PISTOL: Thing = Thing { name: "10mm Pistol", count: 1, kind: WEAPON, weight: 3.5, value: 50.0 };
+const WRENCH: Thing = Thing { name: "Wrench", count: 2, kind: JUNK, weight: 0.5, value: 8.0 };
+const TAPE: Thing = Thing { name: "Duct Tape", count: 3, kind: JUNK, weight: 0.1, value: 6.0 };
+const STIMPAK: Thing = Thing { name: "Stimpak", count: 1, kind: AID, weight: 0.0, value: 48.0 };
+
+impl Thing {
+    fn at(&self, place: Place) -> Data {
+        let line = |text: &str, value: f64, digits: f64| {
+            Data::from([
+                ("text", text.into()),
+                ("value", value.into()),
+                ("precision", digits.into()),
+                ("difference", 0.0.into()),
+                ("diffRating", 0.0.into()),
+            ])
+        };
+        let card = vec![line("$wt", self.weight, 1.0), line("$val", self.value, 0.0)];
+        let is_inside = place == Place::Inside;
+        let mut variables = vec![
+            ("text", self.name.into()),
+            ("count", f64::from(self.count).into()),
+            ("equipState", 0.0.into()),
+            ("filterFlag", f64::from(self.kind).into()),
+            ("favorite", false.into()),
+            ("isLegendary", false.into()),
+            ("taggedForSearch", false.into()),
+            ("isBetterThanEquippedItem", false.into()),
+            ("ItemCardInfoList", Data::List(card)),
+            ("enabled", true.into()),
+            ("inContainer", is_inside.into()),
+        ];
+        if is_inside {
+            variables.push(("isStealing", false.into()));
+            // The menu does not ask how many of what weighs nothing.
+            variables.push(("suppressQuantityMenu", (self.weight <= 0.0).into()));
+        }
+        Data::Object(variables.into_iter().map(|(name, value)| (name.to_owned(), value)).collect())
+    }
 }
 
 /// What the player carries, can carry, and has in caps.
