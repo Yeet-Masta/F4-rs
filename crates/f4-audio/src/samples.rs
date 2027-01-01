@@ -9,7 +9,7 @@ use crate::{Error, Result, packed};
 pub struct Samples {
     rate: u32,
     channels: Vec<Vec<f32>>,
-    repeat: Option<Range<usize>>,
+    repeat: Range<usize>,
 }
 
 impl Samples {
@@ -31,7 +31,8 @@ impl Samples {
         let repeat = sound
             .repeat
             .map(|[start, end]| start as usize..end as usize)
-            .filter(|repeat| !repeat.is_empty() && repeat.end <= length);
+            .filter(|repeat| !repeat.is_empty() && repeat.end <= length)
+            .unwrap_or(0..length);
         Ok(Self { rate: sound.rate, channels, repeat })
     }
 
@@ -57,10 +58,11 @@ impl Samples {
         self.len() == 0
     }
 
-    /// The samples between the points for repeating that the file has, if it has any that fit.
+    /// The samples that play again and again in a sound that repeats.
     ///
+    /// These are the ones between the points for repeating that the file has, or all if it has none that fit.
     /// The file names the last sample that repeats. As in the original, that one is left out.
-    pub fn repeat(&self) -> Option<Range<usize>> {
+    pub fn repeat(&self) -> Range<usize> {
         self.repeat.clone()
     }
 }
@@ -98,7 +100,7 @@ fn from_i32(sample: i32) -> f32 {
 fn split<const BYTES: usize>(data: &[u8], channels: u16, sample: impl Fn([u8; BYTES]) -> f32) -> Vec<Vec<f32>> {
     let (numbers, _) = data.as_chunks();
     let rows = numbers.chunks_exact(channels.into());
-    let mut split = vec![Vec::with_capacity(rows.len()); channels.into()];
+    let mut split: Vec<_> = (0..channels).map(|_| Vec::with_capacity(rows.len())).collect();
     for row in rows {
         for (channel, &bytes) in split.iter_mut().zip(row) {
             channel.push(sample(bytes));
@@ -153,12 +155,12 @@ mod tests {
     #[test]
     fn points_for_repeating_leave_out_their_end_and_have_to_fit() {
         let with = |repeat| Samples::decode(&Sound { repeat, ..sound(8, 1, &[128; 4]) }).unwrap().repeat();
-        assert_eq!(with(None), None);
-        assert_eq!(with(Some([1, 3])), Some(1..3));
-        assert_eq!(with(Some([0, 4])), Some(0..4));
-        assert_eq!(with(Some([0, 5])), None);
-        assert_eq!(with(Some([2, 2])), None);
-        assert_eq!(with(Some([3, 1])), None);
+        assert_eq!(with(None), 0..4);
+        assert_eq!(with(Some([1, 3])), 1..3);
+        assert_eq!(with(Some([1, 4])), 1..4);
+        assert_eq!(with(Some([0, 5])), 0..4);
+        assert_eq!(with(Some([2, 2])), 0..4);
+        assert_eq!(with(Some([3, 1])), 0..4);
     }
 
     #[test]

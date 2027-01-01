@@ -23,8 +23,8 @@ const FLAGS: u16 = 1 | 2 | 4 | 8 | 16;
 /// Added to all gains, which are in decibels, and taken from the result.
 ///
 /// Below 18, the crate rounds a gain to a power of two and is wrong by up to 4 dB. That is how it understood
-/// Microsoft's decoder, but sounds only go on smoothly from one block to the next without that rounding. No
-/// gain is below -19.
+/// Microsoft's decoder, but sounds only go on smoothly from one block to the next without that rounding. With
+/// this, it only happens to noise that cannot be heard.
 const GAIN_SHIFT: u8 = 40;
 
 /// Sizes of a frame in samples. Only a sound with next to no bytes per second would have a larger one.
@@ -45,6 +45,7 @@ pub(crate) fn decode(sound: &Sound) -> Result<Vec<Vec<f32>>> {
     let mut synth = BlockSynth::new(&config);
     let mut reader = stream.reader_at(0);
 
+    // No memory is reserved for the frames that the packets say they have, as broken ones could say anything.
     let mut channels = vec![Vec::new(); sound.channels.into()];
     let scale = 10_f64.powf(f64::from(GAIN_SHIFT) / -20.0);
     let mut append = |blocks: Vec<Vec<f64>>| {
@@ -153,21 +154,33 @@ mod tests {
         packet
     }
 
+    /// Decodes a sound that has to be silent, and gives the length of each channel.
+    fn silence(sound: &Sound) -> Vec<usize> {
+        let channels = decode(sound).unwrap();
+        assert!(channels.iter().flatten().all(|&sample| sample == 0.0));
+        channels.iter().map(Vec::len).collect()
+    }
+
     #[test]
     fn silence_has_the_length_of_its_frames_without_the_start() {
         // Number of the packet, five frames, no bits from before. Then all frames are zeros.
-        let silence = packet("0000 0101 000000000000");
-        assert_eq!(decode(&voice(&silence)).unwrap(), [vec![0.0; 3 * FRAME]]);
+        assert_eq!(silence(&voice(&packet("0000 0101 000000000000"))), [3 * FRAME]);
         // In two packets, of which the first has unused bits.
-        let silence = [packet("0000 0011 000000000000"), packet("0001 0010 000000000000")].concat();
-        assert_eq!(decode(&voice(&silence)).unwrap(), [vec![0.0; 3 * FRAME]]);
+        let two = [packet("0000 0011 000000000000"), packet("0001 0010 000000000000")].concat();
+        assert_eq!(silence(&voice(&two)), [3 * FRAME]);
         // The first frame says how long the blocks before, in and after it are, the others only the last. That
         // after the third would have 512 samples. So the third is ready up to 256 samples before its end.
-        let silence = packet("0000 0011 000000000000  000 000 000 0  000 0  010 0");
-        assert_eq!(decode(&voice(&silence)).unwrap(), [vec![0.0; 3 * FRAME - 3 * FRAME / 2 - 256]]);
+        let ready = 3 * FRAME - 3 * FRAME / 2 - 256;
+        let shorter = packet("0000 0011 000000000000  000 000 000 0  000 0  010 0");
+        assert_eq!(silence(&voice(&shorter)), [ready]);
+        // Stereo has one bit in a frame for each channel and one for how they belong together. With fewer
+        // bytes for each channel than a voice, the lengths still have three bits.
+        let shorter = packet("0000 0011 000000000000  000 000 000 000  000 000  010 000");
+        let stereo = Sound { channels: 2, bytes_per_second: 6_000, ..voice(&shorter) };
+        assert_eq!(silence(&stereo), [ready; 2]);
         // Less than what is left out at the start.
-        assert_eq!(decode(&voice(&packet("0000 0001 000000000000"))).unwrap(), [Vec::<f32>::new()]);
-        assert_eq!(decode(&voice(&[])).unwrap(), [Vec::<f32>::new()]);
+        assert_eq!(silence(&voice(&packet("0000 0001 000000000000"))), [0]);
+        assert_eq!(silence(&voice(&[])), [0]);
     }
 
     /// A wave of half a turn in a block, once as loud as most sounds are and once as quiet as the crate gets wrong.
@@ -187,6 +200,27 @@ mod tests {
             let expected = -2.0 / FRAME as f64 * 10_f64.powf(gain / 20.0) / 32_768.0 * (turn * PI).cos();
             let sample = f64::from(samples[FRAME]);
             assert!((sample / expected - 1.0).abs() < 1e-5, "{sample:e}, not {expected:e}");
+        }
+    }
+
+    /// With few bytes per second, a band of high sound can be noise of which only the loudness is known.
+    #[test]
+    fn noise_is_as_loud_as_its_gain_says() {
+        for (gain_bits, gain) in [("1010011", 64.0), ("0011011", 8.0)] {
+            // Of the four bands that can be noise, the third is, from 12,000 to 15,500 Hz. Nothing else is heard.
+            let gains = format!("0000000 0010 {gain_bits}");
+            let loudness = "0".repeat(25);
+            let end = "111101";
+            let data =
+                packet(&format!("0000 0100 00000000000  000 000 000 0  000 0  000 1 {gains} {loudness} {end}  000 0"));
+            let sound = Sound { bytes_per_second: 2_500, ..voice(&data) };
+            let [samples] = &decode(&sound).unwrap()[..] else { panic!("one channel") };
+            // Each wave has half the energy of its largest sample, and the window lets half of two frames through.
+            let waves = (15_500.0 - 12_000.0) / 44_100.0 * 2.0 * FRAME as f64;
+            let largest = 2.0 / FRAME as f64 * 10_f64.powf(gain / 20.0) / 32_768.0;
+            let expected = (waves * largest.powi(2) / 2.0 * FRAME as f64).sqrt();
+            let heard = samples.iter().map(|&sample| f64::from(sample).powi(2)).sum::<f64>().sqrt();
+            assert!((heard / expected - 1.0).abs() < 0.15, "{heard:e}, not {expected:e}");
         }
     }
 

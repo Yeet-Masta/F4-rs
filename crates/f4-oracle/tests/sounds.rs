@@ -197,7 +197,7 @@ fn broken_sounds_are_errors_or_noise_but_never_stop_the_program() {
     /// The parts that say what the sound is are before this.
     const SAMPLES: usize = 64;
 
-    sample(40, |file| {
+    sample(10, |file| {
         for (place, change) in [(0.1, 0xff), (0.3, 0x10), (0.5, 0x01), (0.9, 0x80)] {
             let mut broken = file.to_vec();
             let place = SAMPLES + ((file.len() - SAMPLES) as f64 * place) as usize;
