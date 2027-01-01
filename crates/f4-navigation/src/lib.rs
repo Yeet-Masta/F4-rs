@@ -25,6 +25,8 @@ mod spline;
 mod surroundings;
 #[cfg(test)]
 mod test_floor;
+#[cfg(test)]
+mod test_world;
 mod walker;
 
 pub use self::{

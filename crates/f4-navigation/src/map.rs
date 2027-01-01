@@ -305,3 +305,54 @@ fn is_usable(info: &MeshInfo) -> bool {
     const FARTHEST: f32 = 1e14;
     info.position[2].abs() <= FARTHEST && info.place.and_then(CellKey::of).is_some() && has_connections(info)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::navigation::Border;
+
+    use super::*;
+    use crate::test_world::{info, inside, map, mesh, outside};
+
+    #[test]
+    fn rough_shapes_say_who_stands_where_far_away() {
+        // Each is a triangle that fills half of a square with sides of 250.
+        let with_border = |number, x: f32, neighbor| {
+            let (mesh, mut info) = info(number, outside(), x, &[neighbor]);
+            let corners = [[x, 0.0, 0.0], [x + 250.0, 250.0, 1.0]];
+            let vertices = vec![[0, 0, 0], [250, 0, 0], [250, 250, 0]];
+            info.border = Some(Border { corners, triangles: vec![[0, 1, 2]], vertices });
+            (mesh, info)
+        };
+        let map = map([with_border(0x800, 0.0, 0x801), with_border(0x801, 1000.0, 0x800)]);
+        let stand = |x, y| {
+            let position = Vec3::new(x, y, 0.0);
+            let stand = map.stand(&Meshes::default(), position, outside(), Presence::Away, &Reach::USUAL);
+            stand.map(|stand| (stand.mesh, stand.triangle))
+        };
+        assert_eq!(stand(200.0, 50.0), Some((mesh(0x800), None)));
+        assert_eq!(stand(1200.0, 50.0), Some((mesh(0x801), None)));
+        // A hundred beside the second one, and too far from both.
+        assert_eq!(stand(1350.0, 50.0), Some((mesh(0x801), None)));
+        assert_eq!(stand(625.0, 50.0), None);
+    }
+
+    #[test]
+    fn worlds_are_one_space_and_cells_are_not() {
+        let other = Place::World { world: Link::new(FormId(0x3c)), x: 7, y: -3 };
+        assert!(is_same_space(outside(), other) && is_same_space(inside(), inside()));
+        assert!(!is_same_space(outside(), inside()) && !is_same_space(inside(), Place::Cell(None)));
+        let position = Vec3::new(4096.0 * 7.5, -4096.0 * 2.5, 0.0);
+        assert_eq!((place_around(position, outside()), place_around(position, inside())), (other, inside()));
+    }
+
+    #[test]
+    fn meshes_that_lead_nowhere_are_left_out() {
+        let map = map([
+            info(0x800, outside(), 0.0, &[0x801]),
+            info(0x801, outside(), 0.0, &[0x800]),
+            info(0x802, outside(), 0.0, &[]),
+        ]);
+        assert_eq!(map.meshes_in(outside()), [mesh(0x800), mesh(0x801)]);
+        assert!(map.info(mesh(0x802)).is_none() && map.meshes_in(inside()).is_empty());
+    }
+}

@@ -100,3 +100,33 @@ impl Spline {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Footing;
+
+    fn point(x: f32, z: f32, tangent: Vec3) -> PathPoint {
+        PathPoint::new(Footing::Unknown, Vec3::new(x, 0.0, z), tangent)
+    }
+
+    #[test]
+    fn curves_go_through_both_ends_in_their_directions() {
+        let ends = [point(0.0, 0.0, Vec3::Y * 8.0), point(8.0, 4.0, Vec3::NEG_Y * 8.0)];
+        let curve = Spline::new(&ends[0], &ends[1]);
+        assert_eq!([0.0, 1.0].map(|part| curve.point(part)), ends.map(|end| end.position));
+        assert_eq!([0.0, 1.0].map(|part| curve.tangent(part)), ends.map(|end| end.tangent));
+        // Halfway, each tangent adds an eighth of itself, and the height is that of the straight line.
+        assert_eq!(curve.point(0.5), Vec3::new(4.0, 2.0, 2.0));
+    }
+
+    #[test]
+    fn distances_are_found_on_later_curves() {
+        let points = [0.0, 10.0, 110.0].map(|x| point(x, 0.0, Vec3::ZERO));
+        let found = point_at_distance(&points, 60.0).unwrap();
+        assert!((found.x - 60.0).abs() <= 1.0, "{found}");
+        assert_eq!(point_at_distance(&points, 120.0), None);
+        assert_eq!(point_at_distance(&points, 0.5), Some(Vec3::ZERO));
+        assert_eq!(point_at_distance(&points[..1], 0.5), None);
+    }
+}

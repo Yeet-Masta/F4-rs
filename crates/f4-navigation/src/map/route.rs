@@ -212,3 +212,83 @@ impl MapRoute {
         self
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::navigation::NavigationMap;
+
+    use super::*;
+    use crate::{
+        Passage,
+        test_world::{TestWorld, door, info, inside, map, mesh, outside},
+    };
+
+    const OUTER: u32 = 0x10;
+    const INNER: u32 = 0x11;
+
+    fn route(map: &Map, world: &TestWorld, closed_doors: ClosedDoors, [from, to]: [(f32, u32); 2]) -> MapRoute {
+        let (meshes, settings) = (Meshes::default(), PathSettings::default());
+        let search = MapSearch { map, meshes: &meshes, surroundings: world, settings: &settings, closed_doors };
+        let position = |x| Vec3::new(x, 50.0, 0.0);
+        search.route(position(from.0), mesh(from.1), position(to.0), mesh(to.1))
+    }
+
+    #[test]
+    fn the_shorter_way_counts() {
+        // From 1 to 4 over 2, which is close, or over 3, which is far away.
+        let map = map([
+            info(1, outside(), 0.0, &[2, 3]),
+            info(2, outside(), 100.0, &[1, 4]),
+            info(3, outside(), 900.0, &[1, 4]),
+            info(4, outside(), 200.0, &[2, 3]),
+            info(5, outside(), 300.0, &[6]),
+            info(6, outside(), 400.0, &[5]),
+        ]);
+        let way = |to| route(&map, &TestWorld::default(), ClosedDoors::Avoid, [(0.0, 1), to]);
+        let expected = MapRoute { meshes: [1, 2, 4].map(mesh).into(), doors: vec![None; 2], is_complete: true };
+        assert_eq!(way((200.0, 4)), expected);
+        assert!(!way((400.0, 6)).is_complete);
+    }
+
+    #[test]
+    fn doors_lead_to_other_cells_if_they_can_be_opened() {
+        let with_door = |(mesh, mut info): (_, MeshInfo), number| {
+            info.doors = vec![Some(door(number))];
+            (mesh, info)
+        };
+        let map = map([with_door(info(1, outside(), 0.0, &[]), OUTER), with_door(info(2, inside(), 0.0, &[]), INNER)]);
+        let mut world = TestWorld::default().with_door([OUTER, INNER], Vec3::ZERO, Vec3::X * 500.0);
+        let way = |world: &TestWorld, mode| route(&map, world, mode, [(0.0, 1), (500.0, 2)]);
+        let through = MapRoute { meshes: [1, 2].map(mesh).into(), doors: vec![Some(door(OUTER))], is_complete: true };
+        assert_eq!(way(&world, ClosedDoors::IfAllowed), through);
+        world.locks.insert(OUTER, Passage::Locked);
+        assert_eq!(way(&world, ClosedDoors::Open), through);
+        assert!(!way(&world, ClosedDoors::IfAllowed).is_complete);
+    }
+
+    #[test]
+    fn long_ways_take_the_road_that_is_known() {
+        // Roads begin at 2 and 4. The one between them goes over 3, and nothing else does.
+        let with_road = |(mesh, mut info): (_, MeshInfo)| {
+            info.flags |= IS_ROAD_END;
+            (mesh, info)
+        };
+        let meshes = [
+            info(1, outside(), 0.0, &[2]),
+            with_road(info(2, outside(), 100.0, &[1, 3])),
+            info(3, outside(), 200.0, &[2, 4]),
+            with_road(info(4, outside(), 300.0, &[3, 5])),
+            info(5, outside(), 400.0, &[4]),
+        ];
+        let road = |numbers: &[u32]| numbers.iter().copied().map(mesh).collect::<Vec<_>>();
+        let map = |roads| {
+            let path_places = [(mesh(2), 0), (mesh(4), 1)].into();
+            Map::new(NavigationMap { meshes: meshes.clone().into(), paths: roads, path_places, is_old: false })
+        };
+        let way = |map: &Map| route(map, &TestWorld::default(), ClosedDoors::Avoid, [(0.0, 1), (400.0, 5)]);
+        let found = way(&map(vec![road(&[]), road(&[2, 3, 4]), road(&[4, 3, 2]), road(&[])]));
+        assert_eq!((found.meshes, found.is_complete), (road(&[1, 2, 3, 4, 5]), true));
+        // Without it, nobody looks for another one.
+        assert!(!way(&map(vec![Vec::new(); 4])).is_complete);
+    }
+}

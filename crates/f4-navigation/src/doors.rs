@@ -56,3 +56,41 @@ impl Meshes {
         self.retain_doors(|other| other != door);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        Passage,
+        test_floor::Floor,
+        test_world::{TestWorld, door},
+    };
+
+    #[test]
+    fn locks_decide_what_doors_cost() {
+        let (mut meshes, settings) = (Meshes::default(), PathSettings::default());
+        let mesh = Floor::new(1, 1).add(&mut meshes, 0x800);
+        let [at, other] = [0, 1].map(|triangle| meshes.triangle_at(mesh, triangle).unwrap());
+        let locks = [(2, Passage::LastResort), (3, Passage::Locked)];
+        let world = TestWorld { locks: locks.into(), ..TestWorld::default() };
+        let toll = |meshes: &Meshes, closed_doors| {
+            let walker = Walker { closed_doors, ..Walker::default() };
+            Doorkeeper { meshes, settings: &settings, walker: &walker, surroundings: Some(&world) }.toll(at)
+        };
+        let all = [ClosedDoors::Avoid, ClosedDoors::Open, ClosedDoors::IfAllowed];
+        assert_eq!(all.map(|mode| toll(&meshes, mode)), [Some(0.0); 3]);
+        meshes.close_door(door(1), [at, other]);
+        let easy = toll(&meshes, ClosedDoors::IfAllowed).unwrap();
+        assert_eq!(all.map(|mode| toll(&meshes, mode)), [None, Some(0.0), Some(easy)]);
+        meshes.close_door(door(2), [at]);
+        assert_eq!(toll(&meshes, ClosedDoors::IfAllowed), Some(easy + settings.last_resort));
+        meshes.close_door(door(3), [at]);
+        assert_eq!(all.map(|mode| toll(&meshes, mode)), [None, Some(0.0), None]);
+        // Each of them has to be opened again.
+        for number in 1..=3 {
+            assert!(meshes.surface(at).contains(Surface::CLOSED_DOOR));
+            meshes.open_door(door(number));
+        }
+        assert!(!meshes.surface(at).contains(Surface::CLOSED_DOOR));
+    }
+}

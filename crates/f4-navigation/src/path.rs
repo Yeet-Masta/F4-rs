@@ -7,6 +7,8 @@
 mod ends;
 mod headings;
 mod stops;
+#[cfg(test)]
+mod tests;
 mod tries;
 
 use std::ops::RangeInclusive;

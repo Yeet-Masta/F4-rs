@@ -311,7 +311,10 @@ unsafe extern "win64" fn can_open_for(_: usize, door: *const usize, cost: *mut f
     unsafe {
         let passage = shared().world.passage(door_at(*door));
         if passage != Passage::Locked {
-            *cost = if passage == Passage::Open { 1.0 } else { 409_600.0 };
+            /// Where the game has the value of `fMinimalUsePathingCost`.
+            const LAST_RESORT: usize = 0x1_438a_5738;
+            let last_resort = *std::ptr::with_exposed_provenance::<f32>(LAST_RESORT);
+            *cost = if passage == Passage::Open { 1.0 } else { last_resort };
         }
         passage != Passage::Locked
     }

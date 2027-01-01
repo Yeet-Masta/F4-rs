@@ -9,7 +9,7 @@ use f4_core::{maths::Sphere, random::Random};
 use f4_forms::{Link, form::FormId, navigation::Navigation};
 use f4_navigation::{
     Action, Allowance, ClosedDoors, Destination, Facing, Footing, Moves, Outcome, Path, PathBuilder, PathPoint,
-    Preference, Presence, Request, Start, Walker,
+    PathSettings, Preference, Presence, Request, Start, Walker,
 };
 use f4_oracle::{game::game, records::GameForm};
 use glam::Vec3;
@@ -197,6 +197,8 @@ fn compare(both: &Both, ours: &Path, theirs: &GamePath) -> Result<(), String> {
 /// What was compared.
 #[derive(Debug, Default)]
 struct Counts {
+    /// Whether the settings are others than usual.
+    has_settings: bool,
     places: usize,
     compared: usize,
     complete: usize,
@@ -287,6 +289,9 @@ impl Counts {
             return;
         }
         let mut both = Both::with_infos(game, maps.infos);
+        if self.has_settings {
+            change_settings(&mut both, &mut random);
+        }
         both.deleted = if random.below(4) == 0 { 10 } else { 0 };
         both.load_around(seed, meshes);
         if both.places.is_empty() {
@@ -372,4 +377,38 @@ fn long_paths_are_the_same() {
     }
     println!("{counts:?}");
     assert!(counts.complete > 20 && counts.most_stops > 10, "{counts:?}");
+}
+
+/// Gives settings that only this part of the game has other values, in both programs.
+fn change_settings(both: &mut Both, random: &mut Random) {
+    // Where the game has the value of each.
+    const STRAIGHT_FIRST: usize = 0x1_438a_6c20;
+    const CLOSEST_EDGES: usize = 0x1_438a_3318;
+    const SHORT_WAY: usize = 0x1_438a_6c80;
+    const LAST_RESORT: usize = 0x1_438a_5738;
+    let (settings, game) = (&mut both.settings, &both.game);
+    settings.straight_first = random.below(3) == 0;
+    settings.closest_edges = random.between(0.0, 1500.0);
+    settings.short_way = random.below(8);
+    settings.last_resort = random.between(0.0, 1000.0);
+    // SAFETY: the values of the settings with the same names, which are of these types.
+    unsafe {
+        *game.global::<bool>(STRAIGHT_FIRST) = settings.straight_first;
+        *game.global::<f32>(CLOSEST_EDGES) = settings.closest_edges;
+        *game.global::<u32>(SHORT_WAY) = settings.short_way;
+        *game.global::<f32>(LAST_RESORT) = settings.last_resort;
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn settings_change_paths_in_the_same_way() {
+    let mut counts = Counts { has_settings: true, ..Counts::default() };
+    for seed in some_places(800) {
+        counts.compare_around(seed, 6, 30);
+    }
+    // For the other tests of this program.
+    let _: PathSettings = game().settings(0);
+    println!("{counts:?}");
+    assert!(counts.complete > 50, "{counts:?}");
 }
