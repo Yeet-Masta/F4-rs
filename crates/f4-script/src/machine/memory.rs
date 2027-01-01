@@ -154,17 +154,17 @@ mod tests {
     fn the_last_page_can_be_small() {
         let mut memory = Memory::new(&Limits::default());
         let mut pages = Pages::default();
-        memory.reserve(&mut pages, (76_736 - 64) / 16).unwrap();
+        memory.reserve(&mut pages, (153_536 - 64) / 16).unwrap();
         assert!(!memory.is_out);
         // 64 bytes are left, which is less than the smallest page, but enough for a function without variables.
         let mark = memory.reserve(&mut pages, 0).unwrap();
-        assert_eq!((memory.used, pages.sizes.as_slice()), (76_800, &[76_736, 64][..]));
+        assert_eq!((memory.used, pages.sizes.as_slice()), (153_600, &[153_536, 64][..]));
         assert!(memory.is_out);
         assert!(memory.reserve(&mut pages, 0).is_none());
 
         // One variable is too much, and nothing is taken.
         memory.release(&mut pages, mark);
         assert!(memory.reserve(&mut pages, 1).is_none());
-        assert_eq!((memory.used, pages.count(), pages.free), (76_736, 1, 0));
+        assert_eq!((memory.used, pages.count(), pages.free), (153_536, 1, 0));
     }
 }

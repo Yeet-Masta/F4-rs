@@ -153,9 +153,8 @@ extern "win64" fn act(
         // As in the original, where the thing of the game is looked up here.
         return false;
     }
-    let given = THEIRS.with_borrow_mut(|diary| {
-        diary.act(deed.name, stack, &text(&raw const who.value), number.value as i32)
-    });
+    let given =
+        THEIRS.with_borrow_mut(|diary| diary.act(deed.name, stack, &text(&raw const who.value), number.value as i32));
     let result_of = |kind, value| Variable { kind, value };
     // SAFETY: the game has an empty variable there.
     unsafe {
@@ -299,7 +298,7 @@ impl<'a> Original<'a> {
     /// A new machine that finds these files by the names of their classes.
     pub fn new(game: &'a mut Game, files: Files) -> Self {
         /// The value of `iMaxStackDepth:Papyrus` and the others that the game begins with.
-        const MEMORY: [usize; 4] = [0x80, 0x200, 0x12c00, 100];
+        const MEMORY: [usize; 4] = [0x80, 0x200, 0x25800, 100];
         /// `BSPrecisionTimer::fFrequencyMS`, which the game sets when it starts.
         const TICKS_PER_MILLISECOND: usize = 0x1_4384_5850;
         // SAFETY: a number in the image. The budget that the machine gets only has to be more than it needs.

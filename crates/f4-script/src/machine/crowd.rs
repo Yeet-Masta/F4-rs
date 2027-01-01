@@ -153,7 +153,8 @@ impl Machine {
         }
         if let Some(Request { called, arguments }) = &stack.request {
             let object = called.object().and_then(|object| self.heap.objects.get(object));
-            let target = object.map_or_else(|| "<unknown self>".into(), |object| format!("[{}]", describe(object.handle)));
+            let target =
+                object.map_or_else(|| "<unknown self>".into(), |object| format!("[{}]", describe(object.handle)));
             let class = match (called, object) {
                 (&Called::Global { class, .. }, _) => class.to_string(),
                 (_, Some(object)) => self.classes.class(object.class).name.to_string(),
@@ -161,9 +162,11 @@ impl Machine {
             };
             lines.push(format!("\t\t{target}.{class}.{}() - (requested call)", called.name()));
             let values = arguments.iter().enumerate();
-            lines.extend(values.map(|(index, value)| {
-                format!("\t\t\t[param {index}]: {}", logged_text_of_value(surroundings, value))
-            }));
+            lines.extend(
+                values.map(|(index, value)| {
+                    format!("\t\t\t[param {index}]: {}", logged_text_of_value(surroundings, value))
+                }),
+            );
         }
         Some(lines.join("\n"))
     }

@@ -16,7 +16,7 @@ settings! {
         /// A stack gets at most this many bytes at a time once memory runs out.
         largest_page: i32 = Ini("iMaxMemoryPageSize:Papyrus", 512),
         /// This many bytes are there for all stacks.
-        memory: i32 = Ini("iMaxAllocatedMemoryBytes:Papyrus", 76_800),
+        memory: i32 = Ini("iMaxAllocatedMemoryBytes:Papyrus", 153_600),
         /// How deep functions can call each other.
         depth: i32 = Ini("iMaxStackDepth:Papyrus", 100),
     }

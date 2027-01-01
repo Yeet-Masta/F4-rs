@@ -239,17 +239,17 @@ fn memory_runs_out() {
     let mut game = game();
     let (mut both, workers) = workers(&mut game, 20);
     // Most of these wait for the game and keep their memory meanwhile.
-    for number in 0..700 {
+    for number in 0..1400 {
         both.start(number, "Worker", Some(workers[number as usize % 20]), "WaitNow", &arguments(0, number as i32));
     }
     let (mut ended, mut most) = (0, 0);
-    while ended < 700 {
+    while ended < 1400 {
         let waiting = waiting();
         most = most.max(waiting.len());
         ended += both.frame(PLENTY, PLENTY).ended.len();
         waiting.iter().take(50).for_each(|&stack| both.end_wait(stack, Argument::Integer(1)));
     }
-    assert!(most < 600, "{most} had memory at once");
+    assert!(most < 1200, "{most} had memory at once");
 }
 
 /// If all stacks need more memory and there is none, nobody gives any back. The original never comes out of this.
@@ -257,7 +257,7 @@ fn memory_runs_out() {
 #[ignore = "needs the game's executable"]
 fn stacks_can_block_each_other() {
     let mut game = game();
-    for (count, is_stuck) in [(6, false), (20, true)] {
+    for (count, is_stuck) in [(6, false), (40, true)] {
         let (mut both, workers) = workers(&mut game, count);
         for (number, &worker) in (0..).zip(&workers) {
             both.start(number, "Worker", Some(worker), "Deep", &arguments(0, 0));
@@ -319,7 +319,9 @@ fn too_many_stacks() {
                 both.frame(PLENTY, PLENTY);
             }
             let now = frame * 1000;
-            told.extend(both.watch(now).into_iter().filter(|(_, text)| text.contains("threshold")).map(|one| (now, one)));
+            told.extend(
+                both.watch(now).into_iter().filter(|(_, text)| text.contains("threshold")).map(|one| (now, one)),
+            );
         }
         println!("{function} {count}: {told:?}");
         assert_eq!(told.is_empty(), problem.is_none(), "{function} {count}");
@@ -429,7 +431,7 @@ fn dropped_objects_stay_while_they_are_used() {
 #[ignore = "needs the game's executable"]
 fn more_memory_helps() {
     let mut game = game();
-    let (mut both, workers) = workers(&mut game, 20);
+    let (mut both, workers) = workers(&mut game, 40);
     for (number, &worker) in (0..).zip(&workers) {
         both.start(number, "Worker", Some(worker), "Deep", &arguments(0, 0));
     }
@@ -438,7 +440,7 @@ fn more_memory_helps() {
         ended += both.frame(PLENTY, PLENTY).ended.len();
         both.watch(frame * 16);
     }
-    assert_eq!(ended, 20);
+    assert_eq!(ended, 40);
 }
 
 /// Functions without any step are not even called, so the answer is there at once.
@@ -490,4 +492,10 @@ fn waits_that_nobody_has() {
     assert_eq!(waiting(), [1]);
     both.end_wait(1, Argument::Integer(1));
     both.end_wait(7, Argument::None);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn settings_are_those_of_the_game() {
+    let _: f4_script::Limits = game().settings(0);
 }

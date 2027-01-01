@@ -17,6 +17,8 @@ mod queue;
 mod schedule;
 mod stack;
 mod structs;
+#[cfg(test)]
+mod tests;
 mod text;
 mod variables;
 

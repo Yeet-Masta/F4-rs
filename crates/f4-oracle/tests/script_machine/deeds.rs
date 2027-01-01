@@ -107,12 +107,10 @@ pub fn natives<E: 'static>() -> Natives<E> {
         let later = move |call: &mut Call<'_>, _: &mut E, who: Arc<str>, number: i32| -> Option<Waiting<i32>> {
             act(name, call, &who, number).map(|_| call.waiting())
         };
-        let on_pawn = move |call: &mut Call<'_>, engine: &mut E, _: Object<Pawn>, who, number| {
-            now(call, engine, who, number)
-        };
-        let on_pawn_later = move |call: &mut Call<'_>, engine: &mut E, _: Object<Pawn>, who, number| {
-            later(call, engine, who, number)
-        };
+        let on_pawn =
+            move |call: &mut Call<'_>, engine: &mut E, _: Object<Pawn>, who, number| now(call, engine, who, number);
+        let on_pawn_later =
+            move |call: &mut Call<'_>, engine: &mut E, _: Object<Pawn>, who, number| later(call, engine, who, number);
         match (is_method, is_latent) {
             (false, false) => _ = natives.class::<Game>().function(name, now),
             (false, true) => _ = natives.class::<Game>().function(name, later),
