@@ -14,6 +14,7 @@ proptest.workspace = true
 
 [dev-dependencies]
 f4-forms.workspace = true
+f4-navigation.workspace = true
 f4-platform.workspace = true
 f4-render.workspace = true
 f4-save.workspace = true
@@ -21,6 +22,7 @@ f4-scene.workspace = true
 f4-script.workspace = true
 ba2.workspace = true
 encoding_rs.workspace = true
+flate2.workspace = true
 naga.workspace = true
 walkdir.workspace = true
 wgpu.workspace = true
