@@ -270,7 +270,9 @@ impl<E: Surroundings> Execution<'_, E> {
             self.variables.truncate(frame.first);
         }
         match outcome {
-            Ok(Outcome::Done(value)) => Ok(self.argument_from(value, function.returns)),
+            Ok(Outcome::Done(value)) => {
+                Ok(self.machine.variable_from(self.engine, value, function.returns).unwrap_or_default())
+            }
             Ok(Outcome::Waiting) | Err(_) => Err(Failure::Reported),
         }
     }
@@ -283,7 +285,8 @@ impl<E: Surroundings> Execution<'_, E> {
             &Value::Integer(number) => Variable::Integer(number),
             &Value::Number(number) => Variable::Number(number),
             &Value::Bool(yes) => Variable::Bool(yes),
-            Value::None => Variable::None,
+            // The check of the arguments decides what it means.
+            Value::None => return Variable::None,
             // Nothing takes `Any` of these but what would have taken the value.
             Value::Object { .. } | Value::Struct { .. } | Value::List(_) => Variable::Any(None),
         };

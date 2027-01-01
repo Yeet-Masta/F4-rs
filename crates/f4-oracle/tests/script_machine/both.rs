@@ -89,7 +89,9 @@ impl<'a> Both<'a> {
             self.machine.bind(ours, handle);
         }
         self.logs(class).1.unwrap();
-        Twin { theirs, ours }
+        let object = Twin { theirs, ours };
+        self.compare_object(object, "the start").unwrap();
+        object
     }
 
     /// Calls a function with both, and compares the result, the log, and the object afterwards.

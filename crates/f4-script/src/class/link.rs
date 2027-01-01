@@ -102,12 +102,17 @@ impl Linker<'_> {
         let inherited = parent.map_or(0, |parent| self.classes.variables(parent).len());
         let class = &mut self.classes.classes[id.0];
         (class.parent, class.inherited) = (parent, inherited);
-        (class.is_const, class.start_state) = (object.is_const, object.start_state);
+        class.is_const = object.is_const;
 
         is_broken |= self.convert_variables(id, object).is_err();
         let members = self.members(id);
         is_broken |= self.convert_properties(id, script, object, &members).is_err();
         is_broken |= self.convert_functions(id, script, object, &members).is_err();
+        let class = &mut self.classes.classes[id.0];
+        // A state without functions does not exist, so objects begin without one or in that of a parent.
+        if class.states.contains_key(&object.start_state) {
+            class.start_state = object.start_state;
+        }
         if is_broken { Progress::Broken } else { Progress::Linked }
     }
 
