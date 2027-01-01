@@ -136,7 +136,7 @@ enum Event {
     CloseEyes(bool),
     OpenEyes,
     LookUp(f32),
-    HurryBlink(f32),
+    HurryBlink,
     BeginLine,
     FinishLine,
     ForgetLine,
@@ -148,7 +148,7 @@ fn event() -> impl Strategy<Value = Event> {
         1 => any::<bool>().prop_map(Event::CloseEyes),
         2 => Just(Event::OpenEyes),
         2 => (-0.5f32..0.5).prop_map(Event::LookUp),
-        2 => (0.0f32..10.0).prop_map(Event::HurryBlink),
+        2 => Just(Event::HurryBlink),
         2 => Just(Event::BeginLine),
         2 => Just(Event::FinishLine),
         1 => Just(Event::ForgetLine),
@@ -213,14 +213,14 @@ impl Both<'_> {
                 }
                 ours.follow_eyes(height, blinking);
             }
-            Event::HurryBlink(within) => {
+            Event::HurryBlink => {
                 // The eyes do this to the face. The test of the eyes shows when.
                 if let Blink::Waiting(left) = theirs.blink()
-                    && left <= within
+                    && left <= blinking.early
                 {
                     theirs.face.set(Original::BLINK_TIME, 0.0f32);
                 }
-                ours.hurry_blink(within);
+                ours.hurry_blink(blinking);
             }
             // The two things that `SetLipSynchAnimResource` does after it has counted who uses the line.
             Event::BeginLine => {
@@ -415,6 +415,40 @@ proptest! {
             both.happen(event);
             frames.iter().try_for_each(|frame| both.update(frame))?;
         }
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn emotions_of_the_moment_end(seconds in -1.0f32..3.0, frames in vec(0.0f32..1.0, 1..10)) {
+        static RETURNS: Mutex<u32> = Mutex::new(0);
+
+        /// Stands in for the function that gives the face the emotion that fits the actor.
+        extern "win64" fn return_to_emotion(_actor: usize) {
+            *RETURNS.lock().unwrap_or_else(PoisonError::into_inner) += 1;
+        }
+
+        let mut game = game();
+        let table = Table::made_up(&game, 1, 1, &mut Random::new(1));
+        let mut ours = Face::new(&table.emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut Random::new(1));
+        let [process, nearer] = [0x40, 0x600].map(Object::new);
+        process.set(0x10, nearer.address());
+        // SAFETY: the signature of the original, and below those of `SetReturnFaceTimer` and `UpdateHoldFaceTimer`.
+        let returns = unsafe {
+            game.with_replaced(0x140db94f0, return_to_emotion as *const c_void, |game| {
+                game.function::<unsafe extern "win64" fn(usize, f32)>(0x140e35eb0)(process.address(), seconds);
+                let update: unsafe extern "win64" fn(usize, usize) = game.function(0x140e35ef0);
+                let mut before = *RETURNS.lock().unwrap_or_else(PoisonError::into_inner);
+                let returns = frames.iter().map(|&frame| {
+                    set_global(game, 0x145b5b6d0, frame);
+                    update(process.address(), nearer.address());
+                    let now = *RETURNS.lock().unwrap_or_else(PoisonError::into_inner);
+                    std::mem::replace(&mut before, now) != now
+                });
+                returns.collect::<Vec<_>>()
+            })
+        };
+        ours.return_in(seconds);
+        prop_assert_eq!(frames.iter().map(|&frame| ours.returns_now(frame)).collect::<Vec<_>>(), returns);
     }
 
     #[test]

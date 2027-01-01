@@ -202,9 +202,6 @@ proptest! {
             let_eyes_strain(&game, &mut settings);
         }
         let blinking: BlinkSettings = game.settings(seed);
-        // How long before its time a blink may come.
-        let hurry = 6.0;
-        set_global(&game, 0x1437332f0, hurry);
         let mut random = game.random(seed);
         let mut all: Vec<_> = people
             .iter()
@@ -235,7 +232,7 @@ proptest! {
                 prop_assert_eq!(ours.offset(), theirs.offset());
                 let Some(step) = step else { continue };
                 prop_assert_eq!(blinking.follow_eyes * step.height, theirs.face.get::<f32>(Original::LIDS));
-                let hurries = step.blinks && moment.blink_in <= hurry;
+                let hurries = step.blinks && moment.blink_in <= blinking.early;
                 prop_assert_eq!(hurries || moment.blink_in == 0.0, theirs.face.get::<f32>(Original::BLINK_TIME) == 0.0);
             }
         }

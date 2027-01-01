@@ -9,7 +9,7 @@ use f4_oracle::{
 };
 use proptest::{collection::vec, prelude::*};
 
-use crate::game_name;
+use crate::{game_name, name_at};
 
 /// Where the game keeps what the faces with a handle feel.
 const FEELINGS: usize = 0x145a5dc80;
@@ -158,10 +158,11 @@ impl<'a> Both<'a> {
             let is_same = ours == theirs || (ours - theirs).abs() < f32::MIN_POSITIVE;
             prop_assert!(is_same, "expression {}: {} here, {} in the game", index, ours, theirs);
         }
-        // SAFETY: the first of the nine numbers is the emotion.
-        let now = unsafe { *self.game.global::<u32>(FEELINGS) };
-        let now = self.table.names.get(now as usize).map(|name| Name::new(name));
-        prop_assert_eq!(feeling.emotion(&self.table.emotions), now);
+        // SAFETY: the signature of `GetCurrentExpression`, which gives the address of a name.
+        let now = unsafe {
+            name_at(self.game.function::<unsafe extern "win64" fn(&u32) -> *const usize>(0x1409c1690)(&Self::HANDLE))
+        };
+        prop_assert_eq!(feeling.emotion(&self.table.emotions).unwrap_or(Name::new("")), now);
         Ok(())
     }
 
@@ -196,6 +197,23 @@ proptest! {
         let game = game();
         let table = Table::made_up(&game, 7, KINDS, &mut Random::new(seed));
         Both::new(&game, &table, seed).live(&changes)?;
+    }
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn the_games_emotions_look_the_same() {
+    let game = game();
+    let table = Table::of_the_game(&game);
+    for name in &table.names {
+        let mut original = [0.0; EXPRESSIONS];
+        // SAFETY: the signature of `GetValuesForState`.
+        let is_known = unsafe {
+            let function: unsafe extern "win64" fn(&usize, &mut Expressions) -> bool = game.function(0x1409c1330);
+            function(&game_name(&game, name), &mut original)
+        };
+        assert!(is_known);
+        assert_eq!(table.emotions.expressions(Name::new(name)), Some(&original), "{name}");
     }
 }
 

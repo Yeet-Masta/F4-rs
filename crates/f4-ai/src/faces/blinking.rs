@@ -17,6 +17,8 @@ settings! {
         greatest_delay: f32 = Game("fBlinkDelayMax", 10.0),
         /// Whether people blink while they speak. Otherwise the recorded movement of the face has to do it.
         during_speech: bool = Game("bAllowBlinksDuringSpeech", false),
+        /// Eyes that have far to go blink early, if the next blink is at most this many seconds away.
+        early: f32 = Game("fEyeForceBlinkMaxTime", 6.0),
         /// How strong the expression of closed lids is.
         closed: f32 = Game("fFGBlinkClosedValue", 1.0),
         /// Which expression closes the left eye.
@@ -118,10 +120,10 @@ impl Blink {
         Some(closed)
     }
 
-    /// Blinks now, if the next blink is at most `within` seconds away.
-    pub(super) fn hurry(&mut self, within: f32) {
+    /// Blinks now, if the next blink is not [too far](BlinkSettings::early) away.
+    pub(super) fn hurry(&mut self, settings: &BlinkSettings) {
         if let Self::Waiting(left) = self
-            && *left <= within
+            && *left <= settings.early
         {
             *left = 0.0;
         }

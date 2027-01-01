@@ -202,9 +202,9 @@ impl Face {
         }
     }
 
-    /// Blinks now, if the next blink is at most `within` seconds away.
-    pub fn hurry_blink(&mut self, within: f32) {
-        self.blink.hurry(within);
+    /// Blinks now, if the next blink is not [too far](BlinkSettings::early) away.
+    pub fn hurry_blink(&mut self, blinking: &BlinkSettings) {
+        self.blink.hurry(blinking);
     }
 
     /// Closes the eyes of somebody who sleeps or died, with the next update.
