@@ -16,7 +16,7 @@ No new dependency. Two things need a change outside of my files, see "For the ma
 - The signature that each file stores for a class is the one that the game computes for it. So the descriptions fit all files.
 
 **The one exception:** 42 files for hair and clothes have 854 objects of 20 classes of the tool that made the cloth (`hcl…Setup…`). The game has no description of them, and its own reader leaves them alone too.
-They stay in the list with their name and bytes, without members. Every other object in these files is read. The cloth that the game uses is in the meshes.
+They stay in the list with their name and bytes, without members. Every other object in these files is read, but those that only a tool's object leads to were not compared with the game. The cloth that the game uses is in the meshes.
 
 ## Proof
 
@@ -38,7 +38,7 @@ Of these, only the unit tests notice the checks that were taken out, as all of t
 
 ## For M6.0 and the steps after it
 
-- An `.hkx` file loads in the test process without further stand-ins. So M6.2 can let the game sample an animation from the owner's files (C1). A behaviour graph is loaded too, but none was run: M6.0 still has to try that.
+- An `.hkx` file loads in the test process without further stand-ins. So M6.2 can let the game sample an animation from the owner's files (C1). A behavior graph is loaded too, but none was run: M6.0 still has to try that.
 - All 16,147 bindings of animations belong to two kinds of compression: spline (15,062) and lossless (1,085). No file has any other kind.
 - Empty lists that only the running game uses are stored as empty arrays, not as zeros.
 - In a compressed mesh, an item whose last three numbers are equal stands for a convex shape, and `de ad de ad` for nothing.
@@ -295,7 +295,7 @@ Counted over all systems: 277,686 in meshes and 43 in `.hkx` files. The second n
   Adding classes needs nothing but rows in `classes.rs`, and the test checks them.
 - **Members are found by Havok's own names**, such as `get("convexRadius")`. This is right for a description that comes from the game at run time. The steps that port something should read what they need once into types of their own, and not carry these names further.
 - **Values are looked at, not copied.** The reader keeps the file's bytes, and a list of numbers can be had as bytes.
-- **Files are checked more strictly than the game does it.** The game applies any link blindly and would crash on a wrong one. Ours refuses files with links that no member has, or lists that overlap.
+- **Files are checked more strictly than the game does it.** The game applies any link blindly and would crash on a wrong one. Ours refuses files with links that no member has, or with lists that are larger than the file together.
 - **Only files of this version and layout are read** (`hk_2014.1.0-r1`, 64 bits), as the game does. It refuses others too.
 
 ## Not tested
@@ -316,6 +316,24 @@ None: files that the game can use are read the same.
 - DECISIONS.md, "Files that wait", names `.hkx`.
 - `f4_physics` needs answers for the rows in bold above before M6.3 and M6.4. The trigger bodies, the filters of triangles and the convex shapes in meshes matter most.
 
+## Review against the skill `rust-port`
+
+Done with the version of the skill that main has since pull request 14, over the whole diff: `own-`, `err-`, `mem-`, `num-`, `api-`, `type-`, `conv-`, `const-`, `macro-`, `pat-`, `name-`, `doc-`, `coll-`, `test-`, `unsafe-`, `lint-`, `anti-`, and `references/house-style.md`.
+
+Repaired:
+
+- `pat-exhaustive-enum`: the check of a value had a `_` that would have taken a new kind for a plain number.
+- `unsafe-sound-abstractions`: functions of the test that read at an address are `unsafe fn` now, and names come from methods of the game's own objects.
+- `anti-over-abstraction`: an `IntoIterator` with a boxed iterator, which nothing used, is gone. So is a list that was joined only to see whether it is empty.
+- `doc-first-sentence`: eight kinds of numbers all said "A number."
+
+Left aside, with the reason:
+
+- `type-no-stringly` for the names of classes and members: they are Havok's own, and the table is its description. See "Decisions".
+- `name-iter-method` asks for `IntoIterator` beside `iter`: nothing needs it, and its iterator has no name that could be written.
+- `num-cast-try-from` for `u32` to `usize`: the crate does this everywhere, and no number is lost on 64 bits.
+- The file recipe's last step, to move `hkx` from `LATER` in `kinds.rs`: that file is not mine.
+
 ## `mark` commands
 
 ```
@@ -333,6 +351,6 @@ Rows of the packfile reader that stay `todo`: `readPredicates`, which only the f
 
 ## Slices that should follow
 
-1. M6.0, the rest: let the game sample an animation and run a behaviour graph from the owner's files.
+1. M6.0, the rest: let the game sample an animation and run a behavior graph from the owner's files.
 2. M6.2: skeletons, spline and lossless animations. Everything that they store can be read now.
 3. The step from these files to `f4_physics::System`, after the questions above are answered.
