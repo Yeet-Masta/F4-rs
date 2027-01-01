@@ -574,6 +574,7 @@ name = "f4-game"
 version = "0.0.0"
 dependencies = [
  "f4-gameplay",
+ "f4-physics",
  "f4-script",
  "f4-ui",
 ]

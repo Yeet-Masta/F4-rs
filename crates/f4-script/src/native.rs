@@ -104,6 +104,7 @@ pub enum Severity {
 /// A function that takes time, which Papyrus calls latent, returns `Option<Waiting<T>>`. It keeps a copy where the
 /// game finds it later, and nothing means that it could not begin. The script stands still until somebody puts
 /// [`Waiting::done`] into the list of requests. In a save, a wait is its [`StackId`].
+#[must_use = "the script stands still until somebody has this"]
 pub struct Waiting<T> {
     stack: StackId,
     result: PhantomData<fn(T)>,

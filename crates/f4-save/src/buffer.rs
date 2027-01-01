@@ -45,6 +45,7 @@ impl FormNumbers {
             CREATED if rest <= REST => OF_GAME | rest,
             _ => *self.places.entry(form).or_insert_with(|| {
                 self.numbers.push(form);
+                // Never more than there are numbers of forms.
                 (self.numbers.len() - 1) as u32
             }),
         }

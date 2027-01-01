@@ -11,3 +11,6 @@ workspace = true
 f4-gameplay.workspace = true
 f4-script.workspace = true
 f4-ui.workspace = true
+
+[dev-dependencies]
+f4-physics.workspace = true

@@ -9,6 +9,8 @@ use crate::{
 };
 
 /// Which layers see each other, as the plugins say. There can be 64.
+///
+/// It is the same for a whole game, so an engine gets it when its world is made, and no question has to bring it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Layers {
     /// One bit for each layer that a layer collides with.
@@ -84,5 +86,22 @@ impl Bounds {
     /// Whether two boxes touch.
     pub fn touches(&self, other: &Self) -> bool {
         self.min.cmple(other.max).all() && other.min.cmple(self.max).all()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use crate::Bounds;
+
+    #[test]
+    fn boxes_touch_if_they_do_on_every_axis() {
+        let unit = Bounds { min: Vec3::ZERO, max: Vec3::ONE };
+        let moved = |way: Vec3| Bounds { min: unit.min + way, max: unit.max + way };
+        assert!(unit.touches(&unit) && unit.touches(&moved(Vec3::ONE)));
+        for way in [Vec3::X, Vec3::Y, Vec3::Z] {
+            assert!(!unit.touches(&moved(way * 1.5)) && !unit.touches(&moved(way * -1.5)));
+        }
     }
 }

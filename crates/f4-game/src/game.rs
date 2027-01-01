@@ -61,3 +61,21 @@ impl Game {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_physics::{BodyKey, Event};
+
+    use super::Game;
+    use crate::stage::Pace;
+
+    #[test]
+    fn a_frame_forgets_what_happened_in_the_last_one() {
+        for pace in [Pace::Running, Pace::Paused] {
+            let mut game = Game { pace, ..Game::default() };
+            game.engine.physics_events.push(Event::Broke { body: BodyKey::default() });
+            game.frame(0.1);
+            assert!(game.engine.physics_events.is_empty());
+        }
+    }
+}
