@@ -6,7 +6,8 @@ use crate::{Reader, Writer};
 
 /// A part of the game's state that has a place of its own in a save.
 ///
-/// The values are the numbers that files have. The original also knows 104, 107 and 112, but never writes them.
+/// The values are the numbers that files have. A save has all of these parts, in this order. The original also knows
+/// 104, 107, 108 (which was for animations) and 112, but never writes them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u32)]
 pub enum Part {
@@ -46,8 +47,6 @@ pub enum Part {
     Locations = 105,
     /// What all quests share.
     Quests = 106,
-    /// What all animations share.
-    Animations = 108,
     /// What the player's hands and feet do.
     PlayerControls = 109,
     /// What happened and waits for the [story teller](Self::StoryTeller).
@@ -95,7 +94,7 @@ pub enum Group {
 
 impl Part {
     /// All parts, in the order of their numbers, which is that of the file.
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 34] = [
         Self::Statistics,
         Self::PlayerLocation,
         Self::Cells,
@@ -114,7 +113,6 @@ impl Part {
         Self::ActorCauses,
         Self::Locations,
         Self::Quests,
-        Self::Animations,
         Self::PlayerControls,
         Self::StoryEvents,
         Self::Ingredients,
@@ -185,7 +183,7 @@ mod tests {
         }
         assert!(Part::ALL.is_sorted());
         // What the original knows but never writes.
-        assert_eq!([104, 107, 112].map(Part::from_number), [None; 3]);
+        assert_eq!([104, 107, 108, 112].map(Part::from_number), [None; 4]);
     }
 
     #[test]

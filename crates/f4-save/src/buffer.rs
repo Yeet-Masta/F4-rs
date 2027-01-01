@@ -175,7 +175,7 @@ mod tests {
 
         let list = numbers.numbers().to_vec();
         let numbers = FormNumbers::new(list.clone());
-        let mut reader = Reader::new(&data, &numbers, 15);
+        let mut reader = Reader::new(&data, &numbers, 68);
         for &form in forms {
             assert_eq!(reader.form().unwrap(), FormId(form));
         }
@@ -201,7 +201,7 @@ mod tests {
     fn a_form_that_is_gone_keeps_its_place() {
         let of_file = [0, 0x0100_0800, 0, 0, 0x0200_0800].map(FormId);
         let mut numbers = FormNumbers::new(of_file.to_vec());
-        let mut reader = Reader::new(&[0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 4, 0, 0, 5], &numbers, 15);
+        let mut reader = Reader::new(&[0, 0, 0, 0, 0, 1, 0, 0, 2, 0, 0, 4, 0, 0, 5], &numbers, 68);
         assert_eq!([(); 5].map(|()| reader.form().unwrap()), [0, 0, 0x0100_0800, 0, 0x0200_0800].map(FormId));
         reader.finish().unwrap();
 
@@ -213,6 +213,6 @@ mod tests {
 
     #[test]
     fn a_place_outside_of_the_list_is_an_error() {
-        assert!(Reader::new(&[0, 0, 2], &FormNumbers::new(vec![FormId(0x0100_0800)]), 15).form().is_err());
+        assert!(Reader::new(&[0, 0, 2], &FormNumbers::new(vec![FormId(0x0100_0800)]), 68).form().is_err());
     }
 }

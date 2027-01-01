@@ -16,6 +16,8 @@ use f4_formats::{
     material::{Effect, Surface},
     nif::Nif,
     plugin::{self, Item, Items, Tag},
+    reader::text,
+    save::{GlobalData, Header, Save},
     script::{Access, Function, Script},
     sound::{Coding, Sound},
     strings::{StringTable, TextEnds},
@@ -61,6 +63,7 @@ fn contents(out: &mut impl Write, path: &str, data: &[u8]) -> Result<()> {
         "ssf" => Ok(writeln!(out, "{:#?}", SegmentBones::read(data)?)?),
         "sclp" => Ok(writeln!(out, "{:#?}", body::read_bone_scales(data)?)?),
         "lod" => Ok(writeln!(out, "{:#?}", DistantTerrain::read(data)?)?),
+        "fos" => save(out, &Save::read(data)?),
         "pex" => script(out, &Script::read(data)?),
         "bgsm" => Ok(writeln!(out, "{:#?}", Surface::read(data)?)?),
         "bgem" => Ok(writeln!(out, "{:#?}", Effect::read(data)?)?),
@@ -104,6 +107,75 @@ fn count_records(items: Items, counts: &mut BTreeMap<Tag, usize>) -> Result<()> 
         }
     }
     Ok(())
+}
+
+fn save(out: &mut impl Write, save: &Save<'_>) -> Result<()> {
+    let Header { version, number, name, level, place, play_time, race, sex, experience, needed_experience, time } =
+        save.header;
+    let sex = match sex {
+        0 => "man",
+        1 => "woman",
+        _ => "neither man nor woman",
+    };
+    writeln!(out, "save {number} of {}, {}, {sex}, level {level}", text(name), text(race))?;
+    writeln!(out, "  {experience} of {needed_experience} experience for the next level")?;
+    writeln!(out, "  in {}, after {}", text(place), text(play_time))?;
+    writeln!(out, "  on {} UTC, by version {} of the game", date(time), text(save.game_version))?;
+    writeln!(out, "  header {version}, layout {}", save.layout)?;
+    writeln!(out, "  with a picture of {} by {}", save.picture.width, save.picture.height)?;
+
+    for (what, plugins) in [("plugins", &save.plugins), ("small plugins", &save.small_plugins)] {
+        writeln!(out, "\n{} {what}", plugins.len())?;
+        for (index, name) in plugins.iter().enumerate() {
+            writeln!(out, "{index:>9x} {}", text(name))?;
+        }
+    }
+
+    for (what, list) in [("first", &save.first), ("second", &save.second), ("third", &save.third)] {
+        writeln!(out, "\nglobal data of the {what} group")?;
+        for GlobalData { kind, data } in list {
+            writeln!(out, "{kind:>9} with {} bytes", data.len())?;
+        }
+    }
+
+    let mut kinds: BTreeMap<_, (usize, usize)> = BTreeMap::new();
+    for form in &save.changed_forms {
+        let (count, size) = kinds.entry(form.kind.tag()).or_default();
+        *count += 1;
+        *size += form.contents()?.len();
+    }
+    writeln!(out, "\n{} changed forms", save.changed_forms.len())?;
+    for (kind, (count, size)) in kinds {
+        writeln!(out, "{count:>9} {kind} with {size} bytes")?;
+    }
+
+    let gone = save.form_numbers.iter().filter(|&&number| number == 0).count();
+    writeln!(out, "\n{} numbers of forms, {gone} of them of plugins that were gone", save.form_numbers.len())?;
+    writeln!(out, "{} numbers of worlds", save.world_numbers.len())?;
+    for note in &save.history {
+        writeln!(out, "{}", text(note))?;
+    }
+    Ok(())
+}
+
+/// The date and time of day of a time in units of 100 ns since the year 1601 began.
+fn date(time: u64) -> String {
+    const DAYS_IN_400_YEARS: u64 = 146_097;
+    /// From March of the year 1600, which began a period of 400 years, to January of 1601.
+    const DAYS_BEFORE_1601: u64 = 306;
+
+    let seconds = time / 10_000_000;
+    // Years that begin in March have the leap day at their end, so all their months begin on fixed days.
+    let days = seconds / 86_400 + DAYS_BEFORE_1601;
+    let (periods, day) = (days / DAYS_IN_400_YEARS, days % DAYS_IN_400_YEARS);
+    let year = (day - day / 1_460 + day / 36_524 - day / 146_096) / 365;
+    let day = day - (365 * year + year / 4 - year / 100);
+    let month = (5 * day + 2) / 153;
+    let day = day - (153 * month + 2) / 5 + 1;
+    let (month, next_year) = if month < 10 { (month + 3, 0) } else { (month - 9, 1) };
+    let year = 1600 + periods * 400 + year + next_year;
+    let (hour, minute) = (seconds / 3_600 % 24, seconds / 60 % 60);
+    format!("{year}-{month:02}-{day:02} {hour:02}:{minute:02}")
 }
 
 fn mesh(out: &mut impl Write, nif: &Nif) -> Result<()> {
@@ -227,4 +299,30 @@ fn face(out: &mut impl Write, face: &FaceShape) -> Result<()> {
         writeln!(out, "  {}", morph.name)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::date;
+
+    #[test]
+    fn dates_are_those_of_the_calendar() {
+        const DAY: u64 = 86_400 * 10_000_000;
+        /// The days from 1601 to 1970, by which Windows and Unix differ.
+        const UNIX: u64 = 134_774;
+        let expected = [
+            (0, "1601-01-01"),
+            (UNIX, "1970-01-01"),
+            (UNIX + 11_016, "2000-02-29"),
+            (UNIX + 11_017, "2000-03-01"),
+            (UNIX + 11_322, "2000-12-31"),
+            (UNIX + 20_819, "2027-01-01"),
+            (UNIX + 47_540, "2100-02-28"),
+            (UNIX + 47_541, "2100-03-01"),
+        ];
+        for (days, expected) in expected {
+            assert_eq!(date(days * DAY), format!("{expected} 00:00"));
+        }
+        assert_eq!(date(DAY - 1), "1601-01-01 23:59");
+    }
 }
