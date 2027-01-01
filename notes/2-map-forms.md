@@ -18,7 +18,7 @@ What matters most for the plan:
 - **Loading is done, what comes after it is not.** `f4_forms` reads the records and matches the game's `Load`. The game then runs `InitItem` on each form. 70 of these functions only turn numbers into pointers, which `Link<T>` makes needless, or do nothing. Another 94 also do more: they limit values, fill gaps and put lists in order. Nobody has compared those. They are slice 1, and it can start at once.
 - **A fifth of what is left is conditions and the console.** It looks worse than it is: 432 commands only print what a condition answers, and share a few shapes.
 - **Conditions come before most of the rest.** Packages, perks, talk, quests, idles and magic all ask them, and each needs a few getters of references and actors.
-- **The AI calls references more than anything else does** (1,648 calls from `game-ai`). So the slices of references should run before or beside those of the AI, and not after.
+- **The AI calls references more than anything else does** (1,618 calls from `game-ai`). So the slices of references should run before or beside those of the AI, and not after.
 - **82 kinds of events have a function each to send, to register and to unregister.** One enum and one queue replace these 248 functions.
 
 
