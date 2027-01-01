@@ -53,6 +53,19 @@ impl Handle {
         kind << 48 | u64::from(part) << 32 | u64::from(number)
     }
 
+    /// Whether it is something that the game made and can take away: an item that somebody carries, a form that is in no
+    /// plugin, or an alias of such a quest.
+    pub(crate) fn is_temporary(self) -> bool {
+        /// Numbers from here on belong to no plugin.
+        const MADE: FormId = FormId(0xff00_0000);
+
+        match self {
+            Self::Form(form) | Self::Alias { quest: form, .. } => form >= MADE,
+            Self::Item { .. } => true,
+            Self::Effect { .. } | Self::InputLayer(_) => false,
+        }
+    }
+
     /// What a number in a save means, or nothing for [`NONE`](Self::NONE) and for what no game writes.
     pub fn from_bits(bits: u64) -> Option<Self> {
         let (part, number) = ((bits >> 32) as u16, bits as u32);

@@ -958,17 +958,17 @@ address,status,rust_path,note
 0x1426ec8a0,todo,,
 0x1426ed160,todo,,
 0x1426ed210,todo,,
-0x1426ed2c0,todo,,
+0x1426ed2c0,ported,f4_script::machine::cleanup::Machine::free_unneeded,crates/f4-oracle/tests/script_machine/stacks.rs::unneeded_objects_go_away
 0x1426ed320,todo,,
-0x1426ed390,todo,,
-0x1426ed3c0,todo,,
+0x1426ed390,ported,f4_script::machine::calls::Execution::enter,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x1426ed3c0,ported,f4_script::machine::calls::Execution::leave,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x1426ed400,todo,,
 0x1426ed430,todo,,
 0x1426ed460,todo,,
 0x1426ed5a0,todo,,
 0x1426ed620,todo,,
-0x1426ed680,todo,,
-0x1426ed720,todo,,
+0x1426ed680,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
+0x1426ed720,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x1426ed780,todo,,
 0x1426ed860,todo,,
 0x1426eda00,todo,,
@@ -991,7 +991,7 @@ address,status,rust_path,note
 0x1426ee670,todo,,
 0x1426ee6c0,dropped,,nothing in the executable refers to it
 0x1426ee750,todo,,
-0x1426ee8b0,todo,,
+0x1426ee8b0,generated,,
 0x1426ee900,todo,,
 0x1426ee980,todo,,
 0x1426eea10,todo,,
@@ -1035,7 +1035,7 @@ address,status,rust_path,note
 0x1426f08c0,todo,,
 0x1426f0960,generated,,
 0x1426f0ad0,todo,,
-0x1426f0cc0,todo,,
+0x1426f0cc0,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x1426f0fb0,generated,,
 0x1426f1290,dropped,,nothing in the executable refers to it
 0x1426f12f0,dropped,,nothing in the executable refers to it
@@ -1355,21 +1355,21 @@ address,status,rust_path,note
 0x142701850,todo,,
 0x1427018e0,dropped,,nothing in the executable refers to it
 0x142701960,todo,,
-0x142701ac0,todo,,
+0x142701ac0,generated,,
 0x142701ae0,todo,,
-0x142701af0,todo,,
-0x142701b10,todo,,
-0x142701d60,todo,,
+0x142701af0,generated,,
+0x142701b10,generated,,
+0x142701d60,ported,f4_script::machine::calls::Execution::push,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
 0x142701ff0,todo,,
 0x142702290,todo,,
 0x142702860,todo,,
-0x142703960,todo,,
-0x142703a20,todo,,
-0x142703b30,todo,,
-0x142703d70,todo,,
-0x142703f00,todo,,
-0x142704000,todo,,
-0x142704060,todo,,
+0x142703960,generated,,
+0x142703a20,generated,,
+0x142703b30,ported,f4_script::machine::calls::Execution::pop,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x142703d70,ported,f4_script::machine::calls::Execution::push,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x142703f00,ported,f4_script::machine::calls::Execution::finish,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x142704000,generated,,
+0x142704060,generated,,
 0x1427040c0,dropped,,nothing in the executable refers to it
 0x142704120,todo,,
 0x142704350,todo,,
@@ -1377,17 +1377,17 @@ address,status,rust_path,note
 0x142704500,todo,,
 0x142704a50,todo,,
 0x142704d40,todo,,
-0x142705370,todo,,
-0x1427053e0,todo,,
+0x142705370,ported,f4_script::machine::crowd::Machine::describe_stack,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
+0x1427053e0,ported,f4_script::machine::crowd::Machine::describe_stack,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x142705790,todo,,
 0x142705860,todo,,
-0x142705c00,todo,,
-0x142705d40,todo,,
-0x1427062f0,todo,,
-0x142706700,todo,,
-0x142706c40,todo,,
+0x142705c00,generated,,
+0x142705d40,ported,f4_script::machine::memory::Memory::reserve,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x1427062f0,ported,f4_script::machine::crowd::Machine::describe_stack,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
+0x142706700,ported,f4_script::machine::crowd::Machine::describe_stack,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
+0x142706c40,ported,f4_script::report::Running::text,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x142706ff0,dropped,,nothing in the executable refers to it
-0x142707040,todo,,
+0x142707040,ported,f4_script::machine::crowd::State::name,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x142707100,dropped,,nothing in the executable refers to it
 0x142707140,todo,,
 0x142707180,todo,,
@@ -1433,8 +1433,8 @@ address,status,rust_path,note
 0x142708f90,dropped,,nothing in the executable refers to it
 0x142709010,dropped,,nothing in the executable refers to it
 0x142709050,dropped,,nothing in the executable refers to it
-0x142709080,todo,,
-0x142709140,todo,,
+0x142709080,crate,,std
+0x142709140,generated,,
 0x142709440,todo,,
 0x1427094e0,todo,,
 0x142709580,dropped,,nothing in the executable refers to it
@@ -1443,7 +1443,7 @@ address,status,rust_path,note
 0x142709680,todo,,
 0x142709690,dropped,,nothing in the executable refers to it
 0x142709880,dropped,,nothing in the executable refers to it
-0x1427098f0,todo,,
+0x1427098f0,crate,,std
 0x142709960,todo,,
 0x1427099e0,todo,,
 0x142709a80,todo,,
@@ -1540,7 +1540,7 @@ address,status,rust_path,note
 0x14270d360,todo,,
 0x14270d380,todo,,
 0x14270d390,todo,,
-0x14270d3a0,todo,,
+0x14270d3a0,generated,,
 0x14270d3b0,todo,,
 0x14270d3c0,todo,,
 0x14270d3d0,todo,,
@@ -1550,10 +1550,10 @@ address,status,rust_path,note
 0x14270d410,todo,,
 0x14270d420,todo,,
 0x14270d430,todo,,
-0x14270d440,todo,,
-0x14270d530,todo,,
-0x14270d540,todo,,
-0x14270d550,todo,,
+0x14270d440,ported,f4_script::machine::stack::Machine::running,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
+0x14270d530,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14270d540,generated,,
+0x14270d550,ported,f4_script::machine::calls::Execution::call_native,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14270d970,dropped,,nothing in the executable refers to it
 0x14270da50,todo,,
 0x14270db30,todo,,
@@ -1606,7 +1606,7 @@ address,status,rust_path,note
 0x142710260,todo,,
 0x142710280,todo,,
 0x142710290,todo,,
-0x1427102a0,todo,,
+0x1427102a0,generated,,
 0x1427102b0,todo,,
 0x1427102c0,todo,,
 0x1427102d0,todo,,
@@ -1614,12 +1614,12 @@ address,status,rust_path,note
 0x1427102f0,todo,,
 0x142710300,todo,,
 0x142710310,todo,,
-0x142710320,todo,,
+0x142710320,ported,f4_script::machine::calls::Execution::call_native,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142710450,todo,,
 0x142710460,todo,,
 0x142710470,todo,,
-0x142710560,todo,,
-0x142710570,todo,,
+0x142710560,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x142710570,generated,,
 0x142710580,todo,,
 0x1427107c0,todo,,
 0x142710a60,todo,,
@@ -1841,7 +1841,7 @@ address,status,rust_path,note
 0x142718610,ported,f4_script::machine::arrays::Execution::create_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
 0x142718790,todo,,
 0x142718880,dropped,,nothing in the executable refers to it
-0x1427188e0,todo,,
+0x1427188e0,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x1427189c0,todo,,
 0x142718b60,dropped,,nothing in the executable refers to it
 0x142718bf0,dropped,,nothing in the executable refers to it
@@ -1933,7 +1933,7 @@ address,status,rust_path,note
 0x14271c470,ported,f4_script::heap::Heap::add_record,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
 0x14271c4b0,todo,,
 0x14271c530,generated,,
-0x14271c590,todo,,
+0x14271c590,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x14271c670,todo,,
 0x14271c6c0,todo,,
 0x14271c7a0,todo,,
@@ -1954,19 +1954,19 @@ address,status,rust_path,note
 0x14271d190,generated,,
 0x14271d1a0,dropped,,nothing in the executable refers to it
 0x14271d1f0,dropped,,nothing in the executable refers to it
-0x14271d270,todo,,
-0x14271d310,todo,,
-0x14271d330,todo,,
-0x14271d340,todo,,
-0x14271d350,todo,,
-0x14271d4b0,todo,,
-0x14271d5a0,todo,,
+0x14271d270,ported,f4_script::machine::memory::Memory::new,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x14271d310,generated,,
+0x14271d330,generated,,
+0x14271d340,generated,,
+0x14271d350,ported,f4_script::machine::memory::Memory::page,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x14271d4b0,ported,f4_script::machine::memory::Memory::page,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x14271d5a0,ported,f4_script::machine::memory::Memory::release,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
 0x14271d6a0,dropped,,nothing in the executable refers to it
 0x14271d6d0,dropped,,nothing in the executable refers to it
 0x14271d720,dropped,,nothing in the executable refers to it
-0x14271d7d0,todo,,
-0x14271d820,todo,,
-0x14271d880,todo,,
+0x14271d7d0,generated,,
+0x14271d820,generated,,
+0x14271d880,generated,,
 0x14271d990,todo,,
 0x14271da00,todo,,
 0x14271db30,todo,,
@@ -2374,15 +2374,15 @@ address,status,rust_path,note
 0x1427307e0,todo,,
 0x142730940,todo,,
 0x142730a50,dropped,,nothing in the executable refers to it
-0x142730b50,todo,,
+0x142730b50,ported,f4_script::machine::Machine::new,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142731200,todo,,
 0x142731670,todo,,
 0x142731680,dropped,,nothing in the executable refers to it
 0x1427316d0,todo,,
 0x142731750,todo,,
-0x1427317c0,todo,,
-0x142731ec0,todo,,
-0x142732080,todo,,
+0x1427317c0,ported,f4_script::machine::schedule::Machine::update,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x142731ec0,ported,f4_script::machine::schedule::Machine::run_scripts,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x142732080,ported,f4_script::machine::crowd::Machine::watch_crowd,crates/f4-oracle/tests/script_machine/stacks.rs::more_memory_helps
 0x142732090,todo,,
 0x142732100,todo,,
 0x1427323a0,todo,,
@@ -2411,8 +2411,8 @@ address,status,rust_path,note
 0x142734110,todo,,
 0x142734530,todo,,
 0x142734770,ported,f4_script::machine::cast::Machine::cast_object,crates/f4-oracle/tests/script_machine/calls.rs::casts_find_other_scripts_on_the_thing
-0x142734970,ported,f4_script::machine::Machine::set_property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
-0x142735000,ported,f4_script::machine::Machine::property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
+0x142734970,ported,f4_script::machine::schedule::Machine::set_property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
+0x142735000,ported,f4_script::machine::schedule::Machine::property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
 0x142735430,todo,,
 0x142735570,todo,,
 0x142735650,todo,,
@@ -2420,12 +2420,12 @@ address,status,rust_path,note
 0x142735af0,todo,,
 0x142735cb0,todo,,
 0x142735d50,todo,,
-0x142736470,todo,,
-0x142736840,todo,,
+0x142736470,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
+0x142736840,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
 0x1427369a0,todo,,
 0x1427369d0,todo,,
 0x142736de0,todo,,
-0x142736f10,todo,,
+0x142736f10,ported,f4_script::machine::calls::Execution::end_latent,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142737530,todo,,
 0x142737540,todo,,
 0x142737550,todo,,
@@ -2440,10 +2440,10 @@ address,status,rust_path,note
 0x142737720,todo,,
 0x1427378a0,todo,,
 0x142737a00,todo,,
-0x1427381f0,todo,,
+0x1427381f0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x142738330,todo,,
-0x1427385c0,todo,,
-0x1427388f0,todo,,
+0x1427385c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
+0x1427388f0,ported,f4_script::machine::Machine::unbind,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x142739080,ported,f4_script::machine::Machine::create,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
 0x142739230,todo,,
 0x142739d70,todo,,
@@ -2471,7 +2471,7 @@ address,status,rust_path,note
 0x14273caf0,todo,,
 0x14273cb00,todo,,
 0x14273cb10,todo,,
-0x14273cc00,todo,,
+0x14273cc00,ported,f4_script::machine::crowd::Machine::describe_stacks,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
 0x14273cf40,todo,,
 0x14273d090,todo,,
 0x14273d1e0,todo,,
@@ -2480,44 +2480,44 @@ address,status,rust_path,note
 0x14273d730,dropped,,nothing in the executable refers to it
 0x14273d860,ported,f4_script::class::Classes::method,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x14273d9b0,ported,f4_script::machine::cast::Execution::can_cast,crates/f4-oracle/tests/script_machine/calls.rs::casts_find_other_scripts_on_the_thing
-0x14273db60,todo,,
-0x14273dde0,todo,,
+0x14273db60,ported,f4_script::machine::calls::Execution::queue,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14273dde0,ported,f4_script::machine::calls::Execution::queue,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14273e0a0,todo,,
-0x14273e140,todo,,
-0x14273e700,todo,,
-0x14273e810,ported,f4_script::machine::calls::Execution::enter,crates/f4-oracle/tests/script_machine/calls.rs::calls_that_do_not_work_say_so
-0x14273f680,ported,f4_script::machine::Execution::end,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
-0x14273faf0,todo,,
+0x14273e140,ported,f4_script::machine::calls::Execution::call_native,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14273e700,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14273e810,ported,f4_script::machine::calls::Execution::attempt_call,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14273f680,ported,f4_script::machine::calls::Execution::attempt_return,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14273faf0,dropped,,"scripts of this machine run on one thread in the frame, so there are no jobs for them"
 0x14273fbe0,todo,,
 0x14273fc70,todo,,
 0x14273fd10,todo,,
-0x142740040,todo,,
-0x142740330,todo,,
+0x142740040,ported,f4_script::machine::schedule::Machine::do_errands,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x142740330,ported,f4_script::machine::schedule::Machine::try_again,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
 0x142740d60,ported,f4_script::heap::Heap::sweep,crates/f4-script/src/heap.rs::what_cannot_be_reached_goes_away
 0x142740e30,ported,f4_script::heap::Heap::sweep,crates/f4-script/src/heap.rs::what_cannot_be_reached_goes_away
-0x142740f00,todo,,
-0x142740fe0,todo,,
-0x142741600,todo,,
+0x142740f00,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
+0x142740fe0,ported,f4_script::machine::cleanup::Machine::free_unneeded,crates/f4-oracle/tests/script_machine/stacks.rs::unneeded_objects_go_away
+0x142741600,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x142741790,dropped,,nothing in the executable refers to it
 0x142741810,ported,f4_script::class::link::Classes::link,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
 0x142741940,todo,,
 0x142741a90,todo,,
 0x142741bc0,todo,,
-0x142741d00,todo,,
-0x142741f50,todo,,
-0x142742070,todo,,
-0x1427422c0,todo,,
+0x142741d00,ported,f4_script::machine::calls::Execution::suspend,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x142741f50,ported,f4_script::machine::queue::Queue::pop_fairly,crates/f4-oracle/tests/script_machine/stacks.rs::crowds_hurry
+0x142742070,ported,f4_script::machine::schedule::Machine::add_stack,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x1427422c0,ported,f4_script::machine::schedule::Machine::add_stack,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x1427425b0,dropped,,nothing in the executable refers to it
-0x142742610,todo,,
+0x142742610,ported,f4_script::machine::calls::Execution::finish,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142742800,todo,,
 0x142742870,todo,,
 0x142742db0,todo,,
 0x142742f40,ported,f4_script::machine::arrays::Execution::create_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
 0x142743070,todo,,
-0x142743240,todo,,
+0x142743240,ported,f4_script::machine::queue::Queue::pop,crates/f4-oracle/tests/script_machine/stacks.rs::lines_get_full
 0x142743340,todo,,
-0x142743640,todo,,
-0x142743b10,todo,,
+0x142743640,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
+0x142743b10,ported,f4_script::machine::schedule::Machine::call,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
 0x142743ea0,todo,,
 0x142744590,todo,,
 0x1427448a0,todo,,
@@ -2550,7 +2550,7 @@ address,status,rust_path,note
 0x14274b470,todo,,
 0x14274b7a0,todo,,
 0x14274baa0,todo,,
-0x14274bcc0,todo,,
+0x14274bcc0,dropped,,"scripts of this machine run on one thread in the frame, so there are no jobs for them"
 0x14274bd30,todo,,
 0x14274bdd0,dropped,,nothing in the executable refers to it
 0x14274be20,todo,,
@@ -2610,7 +2610,7 @@ address,status,rust_path,note
 0x14274e610,dropped,,nothing in the executable refers to it
 0x14274e6a0,todo,,
 0x14274e7d0,dropped,,nothing in the executable refers to it
-0x14274e830,todo,,
+0x14274e830,crate,,std
 0x14274e940,dropped,,nothing in the executable refers to it
 0x14274e9a0,todo,,
 0x14274ead0,todo,,
@@ -2646,9 +2646,9 @@ address,status,rust_path,note
 0x142750690,dropped,,nothing in the executable refers to it
 0x142750790,dropped,,nothing in the executable refers to it
 0x142750840,dropped,,nothing in the executable refers to it
-0x1427508e0,todo,,
+0x1427508e0,crate,,std
 0x142750970,dropped,,nothing in the executable refers to it
-0x142750a20,todo,,
+0x142750a20,crate,,std
 0x142750b60,dropped,,nothing in the executable refers to it
 0x142750bd0,dropped,,nothing in the executable refers to it
 0x142750c40,dropped,,nothing in the executable refers to it
@@ -2675,7 +2675,7 @@ address,status,rust_path,note
 0x142751ad0,dropped,,nothing in the executable refers to it
 0x142751b70,todo,,
 0x142751c10,todo,,
-0x142751cc0,todo,,
+0x142751cc0,crate,,std
 0x142751db0,todo,,
 0x142751e30,todo,,
 0x142751ed0,todo,,
@@ -2703,8 +2703,8 @@ address,status,rust_path,note
 0x142752ef0,dropped,,nothing in the executable refers to it
 0x142752f50,dropped,,nothing in the executable refers to it
 0x142752fb0,todo,,
-0x142753050,todo,,
-0x142753160,todo,,
+0x142753050,crate,,std
+0x142753160,crate,,std
 0x142753250,todo,,
 0x142753340,todo,,
 0x142753460,todo,,
@@ -2781,7 +2781,7 @@ address,status,rust_path,note
 0x142755c40,dropped,,nothing in the executable refers to it
 0x142755cc0,dropped,,nothing in the executable refers to it
 0x142755d40,ported,f4_script::heap::Heap::sweep,crates/f4-script/src/heap.rs::what_cannot_be_reached_goes_away
-0x142755ee0,todo,,
+0x142755ee0,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x1427560b0,ported,f4_script::heap::Heap::sweep,crates/f4-script/src/heap.rs::what_cannot_be_reached_goes_away
 0x142756250,todo,,
 0x1427562d0,todo,,
@@ -2808,10 +2808,10 @@ address,status,rust_path,note
 0x142757a80,dropped,,nothing in the executable refers to it
 0x142757b10,todo,,
 0x142757cc0,dropped,,nothing in the executable refers to it
-0x142757cf0,todo,,
+0x142757cf0,crate,,std
 0x142757d20,dropped,,nothing in the executable refers to it
 0x142757d40,dropped,,nothing in the executable refers to it
-0x142757d70,todo,,
+0x142757d70,crate,,std
 0x142757dd0,dropped,,nothing in the executable refers to it
 0x142757df0,todo,,
 0x142757e10,dropped,,nothing in the executable refers to it
@@ -2842,7 +2842,7 @@ address,status,rust_path,note
 0x142759100,dropped,,nothing in the executable refers to it
 0x142759120,dropped,,nothing in the executable refers to it
 0x142759170,todo,,
-0x1427592c0,todo,,
+0x1427592c0,crate,,std
 0x142759350,dropped,,nothing in the executable refers to it
 0x142759360,dropped,,nothing in the executable refers to it
 0x142759370,dropped,,nothing in the executable refers to it
@@ -2884,7 +2884,7 @@ address,status,rust_path,note
 0x142759c70,dropped,,nothing in the executable refers to it
 0x142759cb0,dropped,,nothing in the executable refers to it
 0x142759d00,dropped,,nothing in the executable refers to it
-0x142759d20,todo,,
+0x142759d20,crate,,std
 0x142759f20,dropped,,nothing in the executable refers to it
 0x14275a000,todo,,
 0x14275a040,dropped,,nothing in the executable refers to it
@@ -2914,7 +2914,7 @@ address,status,rust_path,note
 0x14275ad00,dropped,,nothing in the executable refers to it
 0x14275ae30,todo,,
 0x14275ae90,dropped,,nothing in the executable refers to it
-0x14275aef0,todo,,
+0x14275aef0,crate,,std
 0x14275b0c0,todo,,
 0x14275b310,dropped,,nothing in the executable refers to it
 0x14275b4c0,dropped,,nothing in the executable refers to it
@@ -2982,11 +2982,11 @@ address,status,rust_path,note
 0x14275c710,dropped,,nothing in the executable refers to it
 0x14275c740,dropped,,nothing in the executable refers to it
 0x14275c7a0,dropped,,nothing in the executable refers to it
-0x14275c820,todo,,
+0x14275c820,generated,,
 0x14275c900,todo,,
 0x14275ca00,dropped,,nothing in the executable refers to it
 0x14275ca70,dropped,,nothing in the executable refers to it
-0x14275cad0,todo,,
+0x14275cad0,generated,,
 0x14275cb80,todo,,
 0x14275cc00,todo,,
 0x14275cca0,todo,,
@@ -3004,17 +3004,17 @@ address,status,rust_path,note
 0x14275d180,dropped,,nothing in the executable refers to it
 0x14275d1c0,dropped,,nothing in the executable refers to it
 0x14275d240,todo,,
-0x14275d2c0,todo,,
-0x14275d340,todo,,
+0x14275d2c0,crate,,std
+0x14275d340,crate,,std
 0x14275d3b0,todo,,
 0x14275d430,todo,,
 0x14275d4a0,dropped,,nothing in the executable refers to it
 0x14275d4f0,todo,,
 0x14275d530,dropped,,nothing in the executable refers to it
 0x14275d550,dropped,,nothing in the executable refers to it
-0x14275d580,todo,,
+0x14275d580,generated,,
 0x14275d640,dropped,,nothing in the executable refers to it
-0x14275d720,todo,,
+0x14275d720,generated,,
 0x14275de00,dropped,,nothing in the executable refers to it
 0x14275de20,dropped,,nothing in the executable refers to it
 0x14275de50,dropped,,nothing in the executable refers to it
@@ -3054,12 +3054,12 @@ address,status,rust_path,note
 0x14275f340,todo,,
 0x14275f520,todo,,
 0x14275f7c0,dropped,,nothing in the executable refers to it
-0x14275f830,todo,,
-0x14275f890,todo,,
-0x14275f8e0,todo,,
-0x14275f940,todo,,
-0x14275f990,todo,,
-0x14275f9e0,todo,,
+0x14275f830,generated,,
+0x14275f890,generated,,
+0x14275f8e0,generated,,
+0x14275f940,generated,,
+0x14275f990,generated,,
+0x14275f9e0,generated,,
 0x14275fa30,todo,,
 0x14275fae0,dropped,,nothing in the executable refers to it
 0x14275fb40,dropped,,nothing in the executable refers to it
@@ -3116,11 +3116,11 @@ address,status,rust_path,note
 0x142761230,dropped,,nothing in the executable refers to it
 0x1427612e0,dropped,,nothing in the executable refers to it
 0x142761350,dropped,,nothing in the executable refers to it
-0x1427613b0,todo,,
+0x1427613b0,generated,,
 0x142761400,todo,,
 0x142761450,dropped,,nothing in the executable refers to it
 0x1427614b0,dropped,,nothing in the executable refers to it
-0x142761560,todo,,
+0x142761560,generated,,
 0x1427615c0,dropped,,nothing in the executable refers to it
 0x142761620,dropped,,nothing in the executable refers to it
 0x142761680,dropped,,nothing in the executable refers to it
@@ -3173,14 +3173,14 @@ address,status,rust_path,note
 0x142762c00,dropped,,nothing in the executable refers to it
 0x142762c30,dropped,,nothing in the executable refers to it
 0x142762c70,todo,,
-0x142762d30,todo,,
-0x142762e00,todo,,
+0x142762d30,crate,,std
+0x142762e00,crate,,std
 0x142762ed0,todo,,
 0x142762f80,todo,,
 0x142763000,todo,,
 0x142763070,todo,,
 0x142763120,todo,,
-0x1427632d0,todo,,
+0x1427632d0,crate,,std
 0x142763480,todo,,
 0x142763570,dropped,,nothing in the executable refers to it
 0x1427635b0,dropped,,nothing in the executable refers to it
@@ -3205,19 +3205,19 @@ address,status,rust_path,note
 0x142763cf0,dropped,,nothing in the executable refers to it
 0x142763d60,dropped,,nothing in the executable refers to it
 0x142763db0,dropped,,nothing in the executable refers to it
-0x142763ea0,todo,,
+0x142763ea0,crate,,std
 0x142763f50,todo,,
-0x142763fe0,todo,,
-0x142764080,todo,,
+0x142763fe0,crate,,std
+0x142764080,crate,,std
 0x142764120,todo,,
 0x1427641a0,todo,,
 0x1427641f0,todo,,
 0x142764230,todo,,
 0x1427642b0,todo,,
-0x1427643e0,todo,,
-0x1427644b0,todo,,
-0x1427644c0,todo,,
-0x142764560,todo,,
+0x1427643e0,crate,,std
+0x1427644b0,crate,,std
+0x1427644c0,crate,,std
+0x142764560,crate,,std
 0x142764570,dropped,,nothing in the executable refers to it
 0x142764580,dropped,,nothing in the executable refers to it
 0x1427645b0,dropped,,nothing in the executable refers to it
@@ -3247,7 +3247,7 @@ address,status,rust_path,note
 0x142764e10,dropped,,nothing in the executable refers to it
 0x142764e70,dropped,,nothing in the executable refers to it
 0x142764ed0,dropped,,nothing in the executable refers to it
-0x142764f30,todo,,
+0x142764f30,crate,,std
 0x142764ff0,dropped,,nothing in the executable refers to it
 0x142765050,todo,,
 0x1427650f0,todo,,
@@ -3296,9 +3296,9 @@ address,status,rust_path,note
 0x142766b90,todo,,
 0x142766c40,todo,,
 0x142766cc0,todo,,
-0x142766d80,todo,,
-0x142766e70,todo,,
-0x142766ed0,todo,,
+0x142766d80,ported,f4_script::machine::calls::Execution::wanted,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x142766e70,crate,,std
+0x142766ed0,crate,,std
 0x142766f30,todo,,
 0x142766f90,todo,,
 0x142766ff0,todo,,
@@ -3317,8 +3317,8 @@ address,status,rust_path,note
 0x142767a30,todo,,
 0x142767ab0,todo,,
 0x142767b00,todo,,
-0x142767bb0,todo,,
-0x142767bc0,todo,,
+0x142767bb0,crate,,std
+0x142767bc0,crate,,std
 0x142767bd0,todo,,
 0x142767be0,todo,,
 0x142767bf0,todo,,
@@ -3330,12 +3330,12 @@ address,status,rust_path,note
 0x142767c50,todo,,
 0x142767c60,todo,,
 0x142767c70,todo,,
-0x142767f90,todo,,
-0x142767fe0,todo,,
+0x142767f90,crate,,std
+0x142767fe0,crate,,std
 0x142767ff0,dropped,,nothing in the executable refers to it
-0x142768000,todo,,
-0x142768050,todo,,
-0x142768060,todo,,
+0x142768000,crate,,std
+0x142768050,crate,,std
+0x142768060,generated,,
 0x142768190,todo,,
 0x142768290,todo,,
 0x1427682c0,dropped,,nothing in the executable refers to it
@@ -3436,7 +3436,7 @@ address,status,rust_path,note
 0x1427688b0,dropped,,nothing in the executable refers to it
 0x1427688c0,todo,,
 0x142768a70,todo,,
-0x142768c20,todo,,
+0x142768c20,crate,,std
 0x142768d30,todo,,
 0x142768e00,todo,,
 0x142768f10,todo,,
@@ -3450,7 +3450,7 @@ address,status,rust_path,note
 0x1427696e0,todo,,
 0x142769730,dropped,,nothing in the executable refers to it
 0x142769790,todo,,
-0x142769870,todo,,
+0x142769870,crate,,std
 0x142769970,dropped,,nothing in the executable refers to it
 0x1427699c0,dropped,,nothing in the executable refers to it
 0x142769a10,dropped,,nothing in the executable refers to it
@@ -3484,9 +3484,9 @@ address,status,rust_path,note
 0x14276a6b0,dropped,,nothing in the executable refers to it
 0x14276a700,dropped,,nothing in the executable refers to it
 0x14276a750,dropped,,nothing in the executable refers to it
-0x14276a780,todo,,
+0x14276a780,crate,,std
 0x14276a810,dropped,,nothing in the executable refers to it
-0x14276a8b0,todo,,
+0x14276a8b0,crate,,std
 0x14276a940,todo,,
 0x14276a9e0,todo,,
 0x14276aa80,dropped,,nothing in the executable refers to it
@@ -3514,15 +3514,15 @@ address,status,rust_path,note
 0x14276bff0,todo,,
 0x14276c080,todo,,
 0x14276c150,dropped,,nothing in the executable refers to it
-0x14276c200,todo,,
+0x14276c200,crate,,std
 0x14276c3c0,dropped,,nothing in the executable refers to it
 0x14276c4a0,dropped,,nothing in the executable refers to it
 0x14276c550,todo,,
 0x14276c5c0,dropped,,nothing in the executable refers to it
-0x14276c670,todo,,
-0x14276c6d0,todo,,
-0x14276c790,todo,,
-0x14276c7f0,todo,,
+0x14276c670,crate,,std
+0x14276c6d0,crate,,std
+0x14276c790,crate,,std
+0x14276c7f0,crate,,std
 0x14276c890,todo,,
 0x14276ca30,todo,,
 0x14276cbd0,generated,,
@@ -3538,15 +3538,15 @@ address,status,rust_path,note
 0x14276cde0,dropped,,nothing in the executable refers to it
 0x14276d010,dropped,,nothing in the executable refers to it
 0x14276d080,dropped,,nothing in the executable refers to it
-0x14276d3d0,todo,,
-0x14276d540,todo,,
+0x14276d3d0,generated,,
+0x14276d540,generated,,
 0x14276d6b0,todo,,
 0x14276d6c0,todo,,
 0x14276d6d0,todo,,
 0x14276d6e0,todo,,
 0x14276d700,todo,,
 0x14276d710,todo,,
-0x14276d790,todo,,
+0x14276d790,generated,,
 0x14276d7a0,todo,,
 0x14276d7b0,todo,,
 0x14276d7c0,todo,,
@@ -3554,19 +3554,19 @@ address,status,rust_path,note
 0x14276d7e0,todo,,
 0x14276d7f0,todo,,
 0x14276d850,todo,,
-0x14276d860,todo,,
+0x14276d860,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14276da30,todo,,
 0x14276da40,todo,,
 0x14276da50,todo,,
-0x14276dab0,todo,,
-0x14276dac0,todo,,
+0x14276dab0,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14276dac0,generated,,
 0x14276dad0,todo,,
 0x14276dae0,todo,,
 0x14276daf0,todo,,
 0x14276db00,todo,,
 0x14276db20,todo,,
 0x14276db30,todo,,
-0x14276dbe0,todo,,
+0x14276dbe0,generated,,
 0x14276dbf0,todo,,
 0x14276dc00,todo,,
 0x14276dc10,todo,,
@@ -3574,26 +3574,26 @@ address,status,rust_path,note
 0x14276dc30,todo,,
 0x14276dc40,todo,,
 0x14276dca0,todo,,
-0x14276dcb0,todo,,
+0x14276dcb0,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14276de90,todo,,
 0x14276dea0,todo,,
 0x14276deb0,todo,,
-0x14276df40,todo,,
-0x14276df50,todo,,
+0x14276df40,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14276df50,generated,,
 0x14276df60,dropped,,nothing in the executable refers to it
 0x14276dfc0,dropped,,nothing in the executable refers to it
-0x14276e020,todo,,
+0x14276e020,generated,,
 0x14276e050,dropped,,nothing in the executable refers to it
-0x14276e080,todo,,
-0x14276e0f0,todo,,
+0x14276e080,generated,,
+0x14276e0f0,generated,,
 0x14276e160,todo,,
-0x14276e230,todo,,
+0x14276e230,generated,,
 0x14276e2a0,todo,,
 0x14276e320,todo,,
 0x14276e380,ported,f4_script::machine::calls::Execution::prepare,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
-0x14276e9e0,ported,f4_script::machine::Execution::run_function,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
-0x14276f000,ported,f4_script::machine::Execution::finish_call,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
-0x14276f080,ported,f4_script::machine::Execution::end,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
+0x14276e9e0,ported,f4_script::machine::stack::Execution::take_turn,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14276f000,ported,f4_script::machine::stack::Execution::end,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x14276f080,ported,f4_script::machine::stack::Execution::take_result,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14276f3d0,ported,f4_script::machine::arithmetic::Execution::integers,crates/f4-oracle/tests/script_machine/steps.rs::two_values_make_one
 0x14276f710,ported,f4_script::machine::arithmetic::Execution::numbers,crates/f4-oracle/tests/script_machine/steps.rs::two_values_make_one
 0x14276fa90,ported,f4_script::machine::arithmetic::Execution::integers,crates/f4-oracle/tests/script_machine/steps.rs::two_values_make_one
@@ -3614,11 +3614,11 @@ address,status,rust_path,note
 0x1427728f0,ported,f4_script::machine::arithmetic::Execution::compare,crates/f4-oracle/tests/script_machine/steps.rs::two_values_make_one
 0x142772d30,ported,f4_script::machine::arithmetic::Execution::compare,crates/f4-oracle/tests/script_machine/steps.rs::two_values_make_one
 0x142773170,ported,f4_script::machine::arithmetic::Execution::compare,crates/f4-oracle/tests/script_machine/steps.rs::two_values_make_one
-0x1427735b0,ported,f4_script::machine::Execution::step,crates/f4-oracle/tests/script_machine/steps.rs::jumps_look_at_every_value
-0x142773640,ported,f4_script::machine::Execution::step,crates/f4-oracle/tests/script_machine/steps.rs::jumps_look_at_every_value
-0x142773780,ported,f4_script::machine::Execution::step,crates/f4-oracle/tests/script_machine/steps.rs::jumps_look_at_every_value
-0x1427738c0,ported,f4_script::machine::Execution::call,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
-0x1427739a0,ported,f4_script::machine::Execution::step,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
+0x1427735b0,ported,f4_script::machine::stack::Execution::step,crates/f4-oracle/tests/script_machine/steps.rs::jumps_look_at_every_value
+0x142773640,ported,f4_script::machine::stack::Execution::step,crates/f4-oracle/tests/script_machine/steps.rs::jumps_look_at_every_value
+0x142773780,ported,f4_script::machine::stack::Execution::step,crates/f4-oracle/tests/script_machine/steps.rs::jumps_look_at_every_value
+0x1427738c0,ported,f4_script::machine::stack::Execution::call,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
+0x1427739a0,ported,f4_script::machine::stack::Execution::step,crates/f4-oracle/tests/script_machine/calls.rs::functions_come_from_states_and_parents
 0x142773a90,ported,f4_script::machine::arithmetic::Execution::join,crates/f4-oracle/tests/script_machine/steps.rs::two_values_make_one
 0x142773e80,ported,f4_script::machine::arrays::Execution::create_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
 0x1427742e0,ported,f4_script::machine::arrays::Execution::array_length,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
@@ -3647,7 +3647,7 @@ address,status,rust_path,note
 0x142779a30,ported,f4_script::machine::cast::Execution::is_true,crates/f4-oracle/tests/script_machine/steps.rs::jumps_look_at_every_value
 0x142779cd0,todo,,
 0x14277a240,ported,f4_script::machine::arrays::Execution::search_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
-0x14277a420,todo,,
+0x14277a420,ported,f4_script::machine::stack::Execution::run_function,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x14277a520,todo,,
 0x14277a5d0,dropped,,nothing in the executable refers to it
 0x14277a630,dropped,,nothing in the executable refers to it
@@ -4041,7 +4041,7 @@ address,status,rust_path,note
 0x142784500,generated,,
 0x142784550,generated,,
 0x1427845a0,generated,,
-0x1427845f0,todo,,
+0x1427845f0,generated,,
 0x142784640,todo,,
 0x1427846e0,crate,,std
 0x1427847b0,todo,,
@@ -4985,20 +4985,20 @@ address,status,rust_path,note
 0x1427acad0,todo,,
 0x1427acaf0,todo,,
 0x1427acb00,todo,,
-0x1427acb10,todo,,
+0x1427acb10,generated,,
 0x1427acb40,todo,,
 0x1427acb50,todo,,
-0x1427acb60,todo,,
+0x1427acb60,ported,f4_script::machine::schedule::does_nothing,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
 0x1427acb70,todo,,
 0x1427acb80,todo,,
 0x1427acb90,todo,,
-0x1427acba0,todo,,
-0x1427accb0,todo,,
+0x1427acba0,ported,f4_script::machine::calls::Execution::push,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
+0x1427accb0,ported,f4_script::machine::calls::Execution::begin,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x1427acd00,todo,,
-0x1427acd10,todo,,
-0x1427acd80,todo,,
-0x1427ace70,todo,,
-0x1427ace80,todo,,
+0x1427acd10,ported,f4_script::machine::stack::Machine::running,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
+0x1427acd80,ported,f4_script::machine::stack::Machine::running,crates/f4-oracle/tests/script_machine/stacks.rs::the_log_describes_stacks
+0x1427ace70,ported,f4_script::machine::calls::Execution::is_immediate,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
+0x1427ace80,generated,,
 0x1427ace90,dropped,,nothing in the executable refers to it
 0x1427acea0,todo,,
 0x142b45810,dropped,,nothing in the executable refers to it

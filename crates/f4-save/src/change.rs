@@ -125,4 +125,41 @@ bitflags! {
 
         const _ = !0;
     }
+
+    /// What can change about the base of an actor, such as a person.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct BaseActorChanges: u32 {
+        /// The flags of the form.
+        const FORM_FLAGS = 1;
+        /// Levels and the like.
+        const CONFIGURATION = 1 << 1;
+        /// Values that their actors begin with. Nothing is saved for it.
+        const ATTRIBUTES = 1 << 2;
+        /// How they behave.
+        const BEHAVIOR = 1 << 3;
+        /// Spells and the like.
+        const SPELLS = 1 << 4;
+        /// What they are called.
+        const NAME = 1 << 5;
+        /// Factions, and the ranks in them.
+        const FACTIONS = 1 << 6;
+        /// Values that their actors begin with.
+        const SKILLS = 1 << 9;
+        /// Their class.
+        const CLASS = 1 << 10;
+        /// What their faces look like.
+        const FACE = 1 << 11;
+        /// What they wear.
+        const OUTFIT = 1 << 12;
+        /// What they wear in bed.
+        const SLEEP_OUTFIT = 1 << 13;
+        /// The shape of the body.
+        const BODY = 1 << 14;
+        /// Whether they are female.
+        const SEX = 1 << 24;
+        /// Their race.
+        const RACE = 1 << 25;
+
+        const _ = !0;
+    }
 }

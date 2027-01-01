@@ -9,7 +9,7 @@ use f4_oracle::{
     game::{Game, game},
 };
 
-use super::both::{Argument, Both};
+use super::both::{Argument, Both, files_by_name};
 
 /// All compiled scripts in the archives, by class. What is in several archives is taken from the first one.
 fn scripts() -> Vec<(String, Vec<u8>)> {
@@ -182,19 +182,68 @@ fn run(game: &mut Game, files: &[(String, Vec<u8>)], part: usize, parts: usize) 
     assert!(differences.is_empty(), "{} of {count} differ:\n{shown}", differences.len());
 }
 
+/// Runs those that [`run`] leaves out, each for some frames in which a stack has one turn of 100 steps. Most of them wait
+/// for something that only the game could change.
+fn run_loops(game: &mut Game, files: &[(String, Vec<u8>)], part: usize, parts: usize) {
+    const FRAMES: u32 = 40;
+
+    let scripts: Vec<_> = files.iter().map(|(_, data)| Script::read(data).unwrap()).collect();
+    let classes: HashMap<_, _> = scripts.iter().map(|script| (script.objects[0].name, &script.objects[0])).collect();
+    let files = files_by_name(files.iter().cloned());
+    let mut calls = Vec::new();
+    for script in scripts.iter().skip(part).step_by(parts) {
+        let class = &script.objects[0];
+        let mut ends = Ends::new(&classes, class);
+        for (name, function) in class.states.iter().flat_map(|state| &state.functions) {
+            if !function.is_native && !ends.does(function) {
+                calls.extend([0, 1].map(|round| (class, name, function, arguments(function, round))));
+            }
+        }
+    }
+    let count = calls.len();
+    let (mut endless, mut differences) = (0, Vec::new());
+    // Each object is on a form of its own, as a call from outside finds the first one there.
+    let mut calls = (0x800..).zip(calls).peekable();
+    while calls.peek().is_some() {
+        // What never ends would get into the way of the next one, which gets machines of its own.
+        let mut both = Both::with_files(game, files.clone(), &[]);
+        both.set_tick(1);
+        for (form, (class, name, function, arguments)) in calls.by_ref() {
+            let object = (!function.is_global).then(|| both.object(&class.name, Some(form)));
+            match both.try_frames(&class.name, object, name, &arguments, FRAMES) {
+                Ok(true) => continue,
+                Ok(false) => endless += 1,
+                Err(difference) => differences.push(difference),
+            }
+            break;
+        }
+    }
+    println!("{count} calls, {endless} did not end");
+    let shown = differences.iter().take(5).map(String::as_str).collect::<Vec<_>>().join("\n\n");
+    assert!(differences.is_empty(), "{} of {count} differ:\n{shown}", differences.len());
+}
+
 /// In four parts, as one test at a time has the game in a process, and this takes the longest.
 macro_rules! real_functions {
-    ($($name:ident = $part:literal;)*) => {$(
+    ($run:ident: $($name:ident = $part:literal;)*) => {$(
         #[test]
         #[ignore = "needs the game's executable and files"]
         fn $name() {
-            run(&mut game(), &scripts(), $part, 4);
+            $run(&mut game(), &scripts(), $part, 4);
         }
     )*};
 }
 real_functions! {
+    run:
     real_functions_do_the_same_0 = 0;
     real_functions_do_the_same_1 = 1;
     real_functions_do_the_same_2 = 2;
     real_functions_do_the_same_3 = 3;
+}
+real_functions! {
+    run_loops:
+    real_loops_do_the_same_0 = 0;
+    real_loops_do_the_same_1 = 1;
+    real_loops_do_the_same_2 = 2;
+    real_loops_do_the_same_3 = 3;
 }
