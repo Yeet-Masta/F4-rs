@@ -8,10 +8,12 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
+f4-audio = { path = "crates/f4-audio" }
 f4-core = { path = "crates/f4-core" }
 f4-formats = { path = "crates/f4-formats" }
 f4-forms = { path = "crates/f4-forms" }
 f4-gameplay = { path = "crates/f4-gameplay" }
+f4-navigation = { path = "crates/f4-navigation" }
 f4-physics = { path = "crates/f4-physics" }
 f4-platform = { path = "crates/f4-platform" }
 f4-render = { path = "crates/f4-render" }
@@ -32,6 +34,7 @@ half = { version = "2.7", default-features = false }
 libc = "0.2.192"
 naga = { version = "31.0.1", features = ["wgsl-in"] }
 object = { version = "0.41.1", default-features = false, features = ["read_core", "pe", "std"] }
+oxideav-wma = "0.0.7"
 proptest = "1.12.0"
 rand_mt = { version = "6.1.0", default-features = false }
 rayon = "1.12.0"

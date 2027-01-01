@@ -519,6 +519,7 @@ name = "f4"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "f4-audio",
  "f4-core",
  "f4-formats",
  "f4-forms",
@@ -537,6 +538,11 @@ version = "0.0.0"
 [[package]]
 name = "f4-audio"
 version = "0.0.0"
+dependencies = [
+ "f4-formats",
+ "oxideav-wma",
+ "thiserror 2.0.27",
+]
 
 [[package]]
 name = "f4-core"
@@ -592,6 +598,14 @@ dependencies = [
 [[package]]
 name = "f4-navigation"
 version = "0.0.0"
+dependencies = [
+ "bitflags 2.13.3",
+ "f4-core",
+ "f4-forms",
+ "glam",
+ "slotmap",
+ "thiserror 2.0.27",
+]
 
 [[package]]
 name = "f4-oracle"
@@ -599,15 +613,18 @@ version = "0.0.0"
 dependencies = [
  "ba2",
  "encoding_rs",
+ "f4-audio",
  "f4-core",
  "f4-formats",
  "f4-forms",
+ "f4-navigation",
  "f4-platform",
  "f4-render",
  "f4-save",
  "f4-scene",
  "f4-script",
  "f4-world",
+ "flate2",
  "glam",
  "libc",
  "naga",
@@ -1476,6 +1493,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f59006ce1e204c30956638535b74d317bca99477b9356dfaec54c37f6f600ab"
 dependencies = [
  "num-traits",
+]
+
+[[package]]
+name = "oxideav-core"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "955674e1e16afb39cbc6332076392acbcad6769b9662340bb084d06cb3a4c3ab"
+dependencies = [
+ "bytemuck",
+ "serde_json",
+ "thiserror 2.0.27",
+]
+
+[[package]]
+name = "oxideav-wma"
+version = "0.0.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6f091b9fbf48802aca3769ffec4d2e4de047b4c4cfe29be7d39dff6095fb013e"
+dependencies = [
+ "oxideav-core",
 ]
 
 [[package]]

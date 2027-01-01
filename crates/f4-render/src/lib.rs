@@ -21,6 +21,7 @@ pub mod shadow_pass;
 pub mod sky_pass;
 pub mod surface;
 pub mod texture;
+pub mod visibility;
 pub mod water_pass;
 
 pub use camera::View;

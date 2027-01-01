@@ -4,7 +4,7 @@ address,status,rust_path,note
 0x1428a2c70,dropped,,nothing in the executable refers to it
 0x1428a2cb0,dropped,,nothing in the executable refers to it
 0x1428a2cf0,dropped,,nothing in the executable refers to it
-0x1428a2d30,todo,,
+0x1428a2d30,dropped,,nothing that the game calls leads to it
 0x1428a2d60,dropped,,nothing in the executable refers to it
 0x1428a2d70,dropped,,nothing in the executable refers to it
 0x1428a2d90,dropped,,nothing in the executable refers to it
@@ -18,25 +18,25 @@ address,status,rust_path,note
 0x1428a2ea0,dropped,,nothing in the executable refers to it
 0x1428a2ec0,dropped,,nothing in the executable refers to it
 0x1428a2ed0,dropped,,nothing in the executable refers to it
-0x1428a2ee0,todo,,
-0x1428a2f40,todo,,
+0x1428a2ee0,dropped,,nothing that the game calls leads to it
+0x1428a2f40,dropped,,nothing that the game calls leads to it
 0x1428a3030,todo,,
-0x1428a3110,todo,,
-0x1428a3120,todo,,
-0x1428a3190,todo,,
-0x1428a31a0,todo,,
-0x1428a31b0,todo,,
+0x1428a3110,dropped,,nothing that the game calls leads to it
+0x1428a3120,dropped,,nothing that the game calls leads to it
+0x1428a3190,dropped,,nothing that the game calls leads to it
+0x1428a31a0,dropped,,nothing that the game calls leads to it
+0x1428a31b0,dropped,,nothing that the game calls leads to it
 0x1428a31c0,todo,,
-0x1428a3220,todo,,
+0x1428a3220,dropped,,nothing that the game calls leads to it
 0x1428a3230,dropped,,nothing in the executable refers to it
-0x1428a3240,todo,,
+0x1428a3240,dropped,,nothing that the game calls leads to it
 0x1428a3250,dropped,,nothing in the executable refers to it
 0x1428a3260,dropped,,nothing in the executable refers to it
 0x1428a3270,dropped,,nothing in the executable refers to it
 0x1428a3280,dropped,,nothing in the executable refers to it
 0x1428a3290,dropped,,nothing in the executable refers to it
 0x1428a32a0,todo,,
-0x1428a32d0,todo,,
+0x1428a32d0,dropped,,nothing that the game calls leads to it
 0x1428a3340,todo,,
 0x1428a3370,todo,,
 0x1428a33a0,todo,,
@@ -51,37 +51,37 @@ address,status,rust_path,note
 0x1428a37c0,todo,,
 0x1428a37d0,todo,,
 0x1428a37e0,dropped,,nothing in the executable refers to it
-0x1428a3800,todo,,
-0x1428a3980,todo,,
-0x1428a3a90,todo,,
+0x1428a3800,dropped,,nothing that the game calls leads to it
+0x1428a3980,dropped,,nothing that the game calls leads to it
+0x1428a3a90,dropped,,nothing that the game calls leads to it
 0x1428a3c60,dropped,,nothing in the executable refers to it
 0x1428a3c90,dropped,,nothing in the executable refers to it
 0x1428a3ca0,dropped,,nothing in the executable refers to it
 0x1428a3cb0,dropped,,nothing in the executable refers to it
 0x1428a3cc0,dropped,,nothing in the executable refers to it
 0x1428a3cd0,dropped,,nothing in the executable refers to it
-0x1428a3ce0,todo,,
+0x1428a3ce0,ported,f4_formats::visibility::read::Header::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428a3d10,todo,,
 0x1428a3d60,dropped,,nothing in the executable refers to it
 0x1428a3d70,dropped,,nothing in the executable refers to it
 0x1428a3d90,dropped,,nothing in the executable refers to it
-0x1428a3dc0,todo,,
+0x1428a3dc0,dropped,,nothing that the game calls leads to it
 0x1428a3fd0,dropped,,nothing in the executable refers to it
 0x1428a4040,dropped,,nothing in the executable refers to it
-0x1428a40a0,todo,,
+0x1428a40a0,ported,f4_formats::visibility::read::Header::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428a40b0,todo,,
 0x1428a40e0,dropped,,nothing in the executable refers to it
-0x1428a40f0,todo,,
+0x1428a40f0,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a4100,todo,,
-0x1428a4130,todo,,
+0x1428a4130,ported,f4_formats::visibility::read::VisibilityMap::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428a4150,todo,,
 0x1428a4190,dropped,,nothing in the executable refers to it
 0x1428a41c0,dropped,,nothing in the executable refers to it
 0x1428a41d0,dropped,,nothing in the executable refers to it
 0x1428a41e0,dropped,,nothing in the executable refers to it
 0x1428a41f0,dropped,,nothing in the executable refers to it
-0x1428a4200,todo,,
-0x1428a4220,todo,,
+0x1428a4200,dropped,,nothing that the game calls leads to it
+0x1428a4220,dropped,,nothing that the game calls leads to it
 0x1428a4240,dropped,,nothing in the executable refers to it
 0x1428a4250,dropped,,nothing in the executable refers to it
 0x1428a4260,dropped,,nothing in the executable refers to it
@@ -94,27 +94,27 @@ address,status,rust_path,note
 0x1428a42d0,dropped,,nothing in the executable refers to it
 0x1428a42e0,dropped,,nothing in the executable refers to it
 0x1428a42f0,dropped,,nothing in the executable refers to it
-0x1428a4310,todo,,
+0x1428a4310,dropped,,nothing that the game calls leads to it
 0x1428a43f0,todo,,
 0x1428a4420,dropped,,nothing in the executable refers to it
 0x1428a4440,dropped,,nothing in the executable refers to it
-0x1428a44a0,todo,,
-0x1428a4510,todo,,
+0x1428a44a0,dropped,,nothing that the game calls leads to it
+0x1428a4510,ported,f4_formats::visibility::read::Header::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428a4520,todo,,
 0x1428a4550,dropped,,nothing in the executable refers to it
 0x1428a4570,dropped,,nothing in the executable refers to it
 0x1428a4580,dropped,,nothing in the executable refers to it
 0x1428a4590,dropped,,nothing in the executable refers to it
 0x1428a45b0,dropped,,nothing in the executable refers to it
-0x1428a45f0,todo,,
+0x1428a45f0,ported,f4_formats::visibility::read::read_objects,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428a4620,todo,,
 0x1428a4670,todo,,
-0x1428a47f0,todo,,
+0x1428a47f0,dropped,,"only for the editor, which writes the files"
 0x1428a4800,dropped,,nothing in the executable refers to it
 0x1428a4840,dropped,,nothing in the executable refers to it
 0x1428a4850,dropped,,nothing in the executable refers to it
-0x1428a4870,todo,,
-0x1428a4c60,todo,,
+0x1428a4870,dropped,,nothing that the game calls leads to it
+0x1428a4c60,ported,f4_formats::visibility::read::Header::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428a4cc0,dropped,,nothing in the executable refers to it
 0x1428a4cf0,dropped,,nothing in the executable refers to it
 0x1428a4d00,dropped,,nothing in the executable refers to it
@@ -125,7 +125,7 @@ address,status,rust_path,note
 0x1428a4db0,dropped,,nothing in the executable refers to it
 0x1428a4dc0,dropped,,nothing in the executable refers to it
 0x1428a4dd0,dropped,,nothing in the executable refers to it
-0x1428a4e00,todo,,
+0x1428a4e00,dropped,,nothing that the game calls leads to it
 0x1428a4e10,todo,,
 0x1428a4e40,dropped,,nothing in the executable refers to it
 0x1428a4e50,dropped,,nothing in the executable refers to it
@@ -134,73 +134,73 @@ address,status,rust_path,note
 0x1428a4e90,dropped,,nothing in the executable refers to it
 0x1428a4ea0,dropped,,nothing in the executable refers to it
 0x1428a4f50,todo,,
-0x1428a5010,todo,,
-0x1428a5140,todo,,
-0x1428a5300,todo,,
+0x1428a5010,dropped,,nothing that the game calls leads to it
+0x1428a5140,dropped,,nothing that the game calls leads to it
+0x1428a5300,dropped,,nothing that the game calls leads to it
 0x1428a53f0,dropped,,nothing in the executable refers to it
-0x1428a55a0,todo,,
+0x1428a55a0,dropped,,nothing that the game calls leads to it
 0x1428a5a50,dropped,,nothing in the executable refers to it
-0x1428a5ac0,todo,,
-0x1428a5b10,todo,,
+0x1428a5ac0,dropped,,nothing that the game calls leads to it
+0x1428a5b10,dropped,,nothing that the game calls leads to it
 0x1428a5de0,dropped,,nothing in the executable refers to it
 0x1428a6be0,dropped,,nothing in the executable refers to it
-0x1428a6d40,todo,,
-0x1428a6db0,todo,,
+0x1428a6d40,dropped,,nothing that the game calls leads to it
+0x1428a6db0,dropped,,nothing that the game calls leads to it
 0x1428a6e10,dropped,,nothing in the executable refers to it
-0x1428a6e50,todo,,
-0x1428a6fb0,todo,,
-0x1428a7050,todo,,
-0x1428a70c0,todo,,
+0x1428a6e50,ported,f4_render::visibility::eye::Eye::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428a6fb0,dropped,,nothing that the game calls leads to it
+0x1428a7050,generated,,
+0x1428a70c0,dropped,,nothing that the game calls leads to it
 0x1428a71f0,dropped,,nothing in the executable refers to it
 0x1428a7370,todo,,
-0x1428a76b0,todo,,
-0x1428a7790,todo,,
-0x1428a77d0,todo,,
-0x1428a78d0,todo,,
+0x1428a76b0,dropped,,nothing that the game calls leads to it
+0x1428a7790,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428a77d0,ported,f4_render::visibility::eye::Eye::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428a78d0,ported,f4_render::visibility::depths::Depths::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a79b0,todo,,
-0x1428a7b40,todo,,
-0x1428a7b60,todo,,
-0x1428a7b80,todo,,
+0x1428a7b40,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428a7b60,generated,,
+0x1428a7b80,dropped,,nothing that the game calls leads to it
 0x1428a7e50,dropped,,nothing in the executable refers to it
 0x1428a7f80,dropped,,nothing in the executable refers to it
-0x1428a7fc0,todo,,
+0x1428a7fc0,ported,f4_render::visibility::depths::Depths::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a80a0,dropped,,nothing in the executable refers to it
 0x1428a8120,dropped,,nothing in the executable refers to it
-0x1428a8200,todo,,
+0x1428a8200,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a8280,dropped,,nothing in the executable refers to it
-0x1428a82a0,todo,,
-0x1428a8310,todo,,
+0x1428a82a0,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428a8310,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a8330,todo,,
-0x1428a8350,todo,,
+0x1428a8350,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a8370,dropped,,nothing in the executable refers to it
 0x1428a8410,dropped,,nothing in the executable refers to it
 0x1428a8460,dropped,,nothing in the executable refers to it
 0x1428a84a0,dropped,,nothing in the executable refers to it
 0x1428a84c0,todo,,
 0x1428a8560,dropped,,nothing in the executable refers to it
-0x1428a85b0,todo,,
+0x1428a85b0,dropped,,nothing that the game calls leads to it
 0x1428a85f0,todo,,
-0x1428a8660,todo,,
+0x1428a8660,ported,f4_render::visibility::eye::Eye::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a8720,dropped,,nothing in the executable refers to it
 0x1428a8850,todo,,
-0x1428a8930,todo,,
+0x1428a8930,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428a8970,dropped,,nothing in the executable refers to it
 0x1428a8980,dropped,,nothing in the executable refers to it
 0x1428a8990,dropped,,nothing in the executable refers to it
 0x1428a89a0,dropped,,nothing in the executable refers to it
 0x1428a89b0,dropped,,nothing in the executable refers to it
-0x1428a89c0,todo,,
-0x1428a8a10,todo,,
-0x1428a8a70,todo,,
+0x1428a89c0,dropped,,nothing that the game calls leads to it
+0x1428a8a10,dropped,,nothing that the game calls leads to it
+0x1428a8a70,generated,,
 0x1428a8a80,dropped,,nothing in the executable refers to it
-0x1428a8ad0,todo,,
+0x1428a8ad0,dropped,,nothing that the game calls leads to it
 0x1428a8ae0,dropped,,nothing in the executable refers to it
-0x1428a8b10,todo,,
-0x1428a8b90,todo,,
-0x1428a8d70,todo,,
+0x1428a8b10,generated,,
+0x1428a8b90,generated,,
+0x1428a8d70,generated,,
 0x1428a8e60,dropped,,nothing in the executable refers to it
-0x1428a8ee0,todo,,
-0x1428a9020,todo,,
+0x1428a8ee0,dropped,,nothing that the game calls leads to it
+0x1428a9020,generated,,
 0x1428a9060,dropped,,nothing in the executable refers to it
 0x1428a90d0,dropped,,nothing in the executable refers to it
 0x1428a9140,dropped,,nothing in the executable refers to it
@@ -208,12 +208,12 @@ address,status,rust_path,note
 0x1428a9210,dropped,,nothing in the executable refers to it
 0x1428a92d0,dropped,,nothing in the executable refers to it
 0x1428a9320,dropped,,nothing in the executable refers to it
-0x1428a9360,todo,,
+0x1428a9360,dropped,,nothing that the game calls leads to it
 0x1428a9540,dropped,,nothing in the executable refers to it
-0x1428a9580,todo,,
+0x1428a9580,generated,,
 0x1428a9af0,dropped,,nothing in the executable refers to it
-0x1428a9b20,todo,,
-0x1428a9b90,todo,,
+0x1428a9b20,dropped,,nothing that the game calls leads to it
+0x1428a9b90,dropped,,nothing that the game calls leads to it
 0x1428a9c10,dropped,,nothing in the executable refers to it
 0x1428a9c40,dropped,,nothing in the executable refers to it
 0x1428a9c70,dropped,,nothing in the executable refers to it
@@ -224,37 +224,37 @@ address,status,rust_path,note
 0x1428a9f50,todo,,
 0x1428aa260,todo,,
 0x1428aa2c0,dropped,,nothing in the executable refers to it
-0x1428aa670,todo,,
+0x1428aa670,dropped,,nothing that the game calls leads to it
 0x1428aa720,todo,,
 0x1428aa810,todo,,
-0x1428aa8e0,todo,,
-0x1428abab0,todo,,
-0x1428abbb0,todo,,
-0x1428abff0,todo,,
+0x1428aa8e0,dropped,,nothing that the game calls leads to it
+0x1428abab0,dropped,,nothing that the game calls leads to it
+0x1428abbb0,dropped,,nothing that the game calls leads to it
+0x1428abff0,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428ac0d0,dropped,,nothing in the executable refers to it
 0x1428ac110,todo,,
 0x1428ac2e0,dropped,,nothing in the executable refers to it
-0x1428ac480,todo,,
-0x1428ac850,todo,,
-0x1428acba0,todo,,
+0x1428ac480,dropped,,nothing that the game calls leads to it
+0x1428ac850,dropped,,nothing that the game calls leads to it
+0x1428acba0,ported,f4_render::visibility::eye::Eye::sees,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428acef0,dropped,,nothing in the executable refers to it
-0x1428acf20,todo,,
-0x1428ad130,todo,,
+0x1428acf20,dropped,,nothing that the game calls leads to it
+0x1428ad130,dropped,,nothing that the game calls leads to it
 0x1428ad7a0,dropped,,nothing in the executable refers to it
 0x1428ad7c0,dropped,,nothing in the executable refers to it
 0x1428ada60,dropped,,nothing in the executable refers to it
 0x1428adec0,dropped,,nothing in the executable refers to it
-0x1428ae240,todo,,
-0x1428ae5f0,todo,,
-0x1428aeb00,todo,,
-0x1428aeb10,todo,,
+0x1428ae240,dropped,,nothing that the game calls leads to it
+0x1428ae5f0,dropped,,nothing that the game calls leads to it
+0x1428aeb00,generated,,
+0x1428aeb10,generated,,
 0x1428aeb30,dropped,,nothing in the executable refers to it
 0x1428aeb40,dropped,,nothing in the executable refers to it
-0x1428aec60,todo,,
+0x1428aec60,generated,,
 0x1428aec80,dropped,,nothing in the executable refers to it
 0x1428aeca0,dropped,,nothing in the executable refers to it
 0x1428aecc0,dropped,,nothing in the executable refers to it
-0x1428aed00,todo,,
+0x1428aed00,generated,,
 0x1428aed40,dropped,,nothing in the executable refers to it
 0x1428aed60,dropped,,nothing in the executable refers to it
 0x1428aed80,dropped,,nothing in the executable refers to it
@@ -283,109 +283,109 @@ address,status,rust_path,note
 0x1428af070,dropped,,nothing in the executable refers to it
 0x1428af080,dropped,,nothing in the executable refers to it
 0x1428af2b0,dropped,,nothing in the executable refers to it
-0x1428af3e0,todo,,
+0x1428af3e0,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428af450,todo,,
 0x1428af4c0,todo,,
-0x1428b0330,todo,,
+0x1428b0330,dropped,,nothing that the game calls leads to it
 0x1428b09d0,dropped,,nothing in the executable refers to it
 0x1428b0ad0,todo,,
 0x1428b0bd0,dropped,,nothing in the executable refers to it
-0x1428b0c20,todo,,
+0x1428b0c20,dropped,,nothing that the game calls leads to it
 0x1428b11d0,todo,,
-0x1428b17d0,todo,,
-0x1428b1eb0,todo,,
-0x1428b2120,todo,,
-0x1428b2480,todo,,
+0x1428b17d0,dropped,,nothing that the game calls leads to it
+0x1428b1eb0,dropped,,nothing that the game calls leads to it
+0x1428b2120,dropped,,nothing that the game calls leads to it
+0x1428b2480,dropped,,nothing that the game calls leads to it
 0x1428b2880,dropped,,nothing in the executable refers to it
 0x1428b2a30,dropped,,nothing in the executable refers to it
 0x1428b2a90,dropped,,nothing in the executable refers to it
-0x1428b2b90,todo,,
+0x1428b2b90,dropped,,nothing that the game calls leads to it
 0x1428b2d10,dropped,,nothing in the executable refers to it
 0x1428b2da0,dropped,,nothing in the executable refers to it
-0x1428b2e50,todo,,
+0x1428b2e50,dropped,,nothing that the game calls leads to it
 0x1428b2fb0,dropped,,nothing in the executable refers to it
-0x1428b3250,todo,,
-0x1428b3300,todo,,
-0x1428b3560,todo,,
-0x1428b5090,todo,,
-0x1428b5190,todo,,
-0x1428b5430,todo,,
-0x1428b5800,todo,,
+0x1428b3250,dropped,,nothing that the game calls leads to it
+0x1428b3300,dropped,,nothing that the game calls leads to it
+0x1428b3560,dropped,,nothing that the game calls leads to it
+0x1428b5090,dropped,,nothing that the game calls leads to it
+0x1428b5190,dropped,,nothing that the game calls leads to it
+0x1428b5430,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428b5800,dropped,,nothing that the game calls leads to it
 0x1428b5920,todo,,
-0x1428b8000,todo,,
+0x1428b8000,dropped,,nothing that the game calls leads to it
 0x1428b8200,dropped,,nothing in the executable refers to it
 0x1428b8290,dropped,,nothing in the executable refers to it
 0x1428b8330,dropped,,nothing in the executable refers to it
 0x1428b8380,dropped,,nothing in the executable refers to it
 0x1428b84e0,dropped,,nothing in the executable refers to it
-0x1428b85f0,todo,,
+0x1428b85f0,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428b8610,dropped,,nothing in the executable refers to it
 0x1428b8620,dropped,,nothing in the executable refers to it
-0x1428b8640,todo,,
-0x1428b8660,todo,,
+0x1428b8640,dropped,,nothing that the game calls leads to it
+0x1428b8660,dropped,,nothing that the game calls leads to it
 0x1428b8680,dropped,,nothing in the executable refers to it
 0x1428b86a0,dropped,,nothing in the executable refers to it
 0x1428b86c0,dropped,,nothing in the executable refers to it
-0x1428b86e0,todo,,
+0x1428b86e0,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428b8700,dropped,,nothing in the executable refers to it
 0x1428b8720,dropped,,nothing in the executable refers to it
 0x1428b8740,dropped,,nothing in the executable refers to it
-0x1428b8760,todo,,
-0x1428b8780,todo,,
+0x1428b8760,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428b8780,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428b87a0,dropped,,nothing in the executable refers to it
 0x1428b87f0,dropped,,nothing in the executable refers to it
 0x1428b8870,dropped,,nothing in the executable refers to it
-0x1428b88b0,todo,,
-0x1428b8950,todo,,
+0x1428b88b0,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428b8950,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428b8990,dropped,,nothing in the executable refers to it
 0x1428b89c0,dropped,,nothing in the executable refers to it
 0x1428b89d0,dropped,,nothing in the executable refers to it
 0x1428b8a20,dropped,,nothing in the executable refers to it
 0x1428b8a30,dropped,,nothing in the executable refers to it
-0x1428b8ba0,todo,,
+0x1428b8ba0,ported,f4_render::visibility::Visible::sees,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428b8c80,dropped,,nothing in the executable refers to it
 0x1428b8d90,dropped,,nothing in the executable refers to it
 0x1428b8eb0,dropped,,nothing in the executable refers to it
 0x1428b8f70,dropped,,nothing in the executable refers to it
-0x1428b9130,todo,,
+0x1428b9130,dropped,,nothing that the game calls leads to it
 0x1428b9560,dropped,,nothing in the executable refers to it
 0x1428b9650,dropped,,nothing in the executable refers to it
-0x1428e1da0,todo,,
+0x1428e1da0,ported,f4_render::visibility::Query::start_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428e20b0,todo,,
 0x1428e2190,todo,,
-0x1428e2450,todo,,
+0x1428e2450,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
 0x1428e2570,dropped,,nothing in the executable refers to it
-0x1428e28f0,todo,,
+0x1428e28f0,ported,f4_formats::visibility::read::tree::TreeHeader::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428e2920,dropped,,nothing in the executable refers to it
 0x1428e29d0,todo,,
 0x1428e2c70,todo,,
 0x1428e2f90,dropped,,nothing in the executable refers to it
 0x1428e3140,dropped,,nothing in the executable refers to it
-0x1428e3180,todo,,
-0x1428e32d0,todo,,
-0x1428e33c0,todo,,
-0x1428e3630,todo,,
+0x1428e3180,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1428e32d0,ported,f4_formats::visibility::read::tree::TreeHeader::read_tree,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
+0x1428e33c0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1428e3630,ported,f4_formats::visibility::read::tree::TreeHeader::read_tree,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x1428e3810,dropped,,nothing in the executable refers to it
-0x1428e38d0,todo,,
-0x1428e3910,todo,,
+0x1428e38d0,dropped,,nothing that the game calls leads to it
+0x1428e3910,dropped,,nothing that the game calls leads to it
 0x1428e3950,todo,,
 0x1428e39b0,todo,,
 0x1428e39c0,todo,,
 0x1428e39d0,todo,,
 0x1428e3bd0,todo,,
 0x1428e3be0,dropped,,nothing in the executable refers to it
-0x1428e3c10,todo,,
+0x1428e3c10,dropped,,nothing that the game calls leads to it
 0x1428e3c20,dropped,,nothing in the executable refers to it
 0x1428e3c40,dropped,,nothing in the executable refers to it
 0x1428e3c50,dropped,,nothing in the executable refers to it
-0x1428e3c60,todo,,
-0x1428e3d50,todo,,
+0x1428e3c60,ported,f4_render::visibility::Query::cells_at,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428e3d50,dropped,,nothing that the game calls leads to it
 0x1428e3dc0,dropped,,nothing in the executable refers to it
-0x1428e3e70,todo,,
-0x1428e3f90,todo,,
-0x1428e4080,todo,,
+0x1428e3e70,ported,f4_render::visibility::Query::cells_at,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428e3f90,dropped,,nothing that the game calls leads to it
+0x1428e4080,dropped,,nothing that the game calls leads to it
 0x1428e4310,dropped,,nothing in the executable refers to it
-0x1428e4530,todo,,
+0x1428e4530,dropped,,nothing that the game calls leads to it
 0x1428e46a0,dropped,,nothing in the executable refers to it
 0x1428e46e0,dropped,,nothing in the executable refers to it
 0x1428e4730,todo,,
@@ -400,11 +400,11 @@ address,status,rust_path,note
 0x1428e4c10,dropped,,nothing in the executable refers to it
 0x1428e4c20,dropped,,nothing in the executable refers to it
 0x1428e4c30,dropped,,nothing in the executable refers to it
-0x1428e4c60,todo,,
+0x1428e4c60,dropped,,nothing that the game calls leads to it
 0x1428e4cb0,dropped,,nothing in the executable refers to it
 0x1428e4ce0,dropped,,nothing in the executable refers to it
 0x1428e4d30,dropped,,nothing in the executable refers to it
-0x1428e4d60,todo,,
+0x1428e4d60,dropped,,nothing that the game calls leads to it
 0x1428e4d90,dropped,,nothing in the executable refers to it
 0x1428e4dc0,dropped,,nothing in the executable refers to it
 0x1428e4df0,dropped,,nothing in the executable refers to it
@@ -416,8 +416,8 @@ address,status,rust_path,note
 0x1428e4f30,todo,,
 0x1428e5000,dropped,,nothing in the executable refers to it
 0x1428e5040,dropped,,nothing in the executable refers to it
-0x1428e50f0,todo,,
-0x1428e5150,todo,,
+0x1428e50f0,dropped,,nothing that the game calls leads to it
+0x1428e5150,dropped,,nothing that the game calls leads to it
 0x1428e5230,dropped,,nothing in the executable refers to it
 0x1428e5280,todo,,
 0x1428e54f0,dropped,,nothing in the executable refers to it
@@ -425,23 +425,23 @@ address,status,rust_path,note
 0x1428e5800,dropped,,nothing in the executable refers to it
 0x1428e5840,todo,,
 0x1428e5b60,todo,,
-0x1428e5f80,todo,,
-0x1428e5fb0,todo,,
-0x1428e5fe0,todo,,
-0x1428e6010,todo,,
-0x1428e6040,todo,,
-0x1428e6070,todo,,
-0x1428e60a0,todo,,
-0x1428e60d0,todo,,
-0x1428e6100,todo,,
-0x1428e6130,todo,,
-0x1428e6160,todo,,
-0x1428e6190,todo,,
-0x1428e61b0,todo,,
-0x1428e6200,todo,,
-0x1428e6250,todo,,
-0x1428e62c0,todo,,
-0x1428e6380,todo,,
+0x1428e5f80,dropped,,nothing that the game calls leads to it
+0x1428e5fb0,dropped,,nothing that the game calls leads to it
+0x1428e5fe0,dropped,,nothing that the game calls leads to it
+0x1428e6010,dropped,,nothing that the game calls leads to it
+0x1428e6040,dropped,,nothing that the game calls leads to it
+0x1428e6070,dropped,,nothing that the game calls leads to it
+0x1428e60a0,dropped,,nothing that the game calls leads to it
+0x1428e60d0,dropped,,nothing that the game calls leads to it
+0x1428e6100,dropped,,nothing that the game calls leads to it
+0x1428e6130,dropped,,nothing that the game calls leads to it
+0x1428e6160,dropped,,nothing that the game calls leads to it
+0x1428e6190,dropped,,nothing that the game calls leads to it
+0x1428e61b0,dropped,,nothing that the game calls leads to it
+0x1428e6200,dropped,,nothing that the game calls leads to it
+0x1428e6250,dropped,,nothing that the game calls leads to it
+0x1428e62c0,dropped,,nothing that the game calls leads to it
+0x1428e6380,dropped,,nothing that the game calls leads to it
 0x1428e63d0,todo,,
 0x1428e6900,todo,,
 0x1428e69c0,todo,,
@@ -455,7 +455,7 @@ address,status,rust_path,note
 0x1428e8010,todo,,
 0x1428e8300,dropped,,nothing in the executable refers to it
 0x1428e83e0,todo,,
-0x1428e87f0,todo,,
+0x1428e87f0,dropped,,nothing that the game calls leads to it
 0x1428e8880,todo,,
 0x1428e8940,todo,,
 0x1428e8c40,todo,,
@@ -469,7 +469,7 @@ address,status,rust_path,note
 0x1428e9330,todo,,
 0x1428e9380,todo,,
 0x1428e9a80,todo,,
-0x1428e9ce0,todo,,
+0x1428e9ce0,dropped,,nothing that the game calls leads to it
 0x1428e9d40,todo,,
 0x1428e9f20,todo,,
 0x1428ea240,dropped,,nothing in the executable refers to it
@@ -518,7 +518,7 @@ address,status,rust_path,note
 0x1428f2430,todo,,
 0x1428f25e0,todo,,
 0x1428f28c0,todo,,
-0x1428f2ba0,todo,,
+0x1428f2ba0,dropped,,nothing that the game calls leads to it
 0x1428f2bd0,dropped,,nothing in the executable refers to it
 0x1428f2c00,dropped,,nothing in the executable refers to it
 0x1428f2c30,dropped,,nothing in the executable refers to it
@@ -537,8 +537,8 @@ address,status,rust_path,note
 0x1428f3100,todo,,
 0x1428f31e0,todo,,
 0x1428f32c0,todo,,
-0x1428f3350,todo,,
-0x1428f33e0,todo,,
+0x1428f3350,dropped,,nothing that the game calls leads to it
+0x1428f33e0,dropped,,nothing that the game calls leads to it
 0x1428f3470,todo,,
 0x1428f3530,todo,,
 0x1428f35f0,todo,,
@@ -553,40 +553,40 @@ address,status,rust_path,note
 0x1428f4a10,dropped,,nothing in the executable refers to it
 0x1428f4b80,todo,,
 0x1428f4db0,todo,,
-0x1428f50a0,todo,,
-0x1428f5200,todo,,
-0x1428f5360,todo,,
-0x1428f54c0,todo,,
-0x1428f5610,todo,,
+0x1428f50a0,dropped,,nothing that the game calls leads to it
+0x1428f5200,dropped,,nothing that the game calls leads to it
+0x1428f5360,dropped,,nothing that the game calls leads to it
+0x1428f54c0,dropped,,nothing that the game calls leads to it
+0x1428f5610,dropped,,nothing that the game calls leads to it
 0x1428f57a0,todo,,
-0x1428f5930,todo,,
-0x1428f5a70,todo,,
-0x1428f5bd0,todo,,
-0x1428f5d30,todo,,
-0x1428f5eb0,todo,,
+0x1428f5930,dropped,,nothing that the game calls leads to it
+0x1428f5a70,dropped,,nothing that the game calls leads to it
+0x1428f5bd0,dropped,,nothing that the game calls leads to it
+0x1428f5d30,dropped,,nothing that the game calls leads to it
+0x1428f5eb0,dropped,,nothing that the game calls leads to it
 0x1428f6040,dropped,,nothing in the executable refers to it
-0x1428f60e0,todo,,
+0x1428f60e0,dropped,,nothing that the game calls leads to it
 0x1428f61c0,dropped,,nothing in the executable refers to it
 0x1428f6200,todo,,
-0x1428f64d0,todo,,
-0x1428f68a0,todo,,
+0x1428f64d0,dropped,,nothing that the game calls leads to it
+0x1428f68a0,dropped,,nothing that the game calls leads to it
 0x1428f6b20,dropped,,nothing in the executable refers to it
-0x1428f6bd0,todo,,
-0x1428f6c30,todo,,
-0x1428f6c80,todo,,
-0x1428f6c90,todo,,
-0x1428f6d00,todo,,
-0x1428f6d90,todo,,
+0x1428f6bd0,dropped,,nothing that the game calls leads to it
+0x1428f6c30,dropped,,nothing that the game calls leads to it
+0x1428f6c80,dropped,,nothing that the game calls leads to it
+0x1428f6c90,dropped,,nothing that the game calls leads to it
+0x1428f6d00,dropped,,nothing that the game calls leads to it
+0x1428f6d90,dropped,,nothing that the game calls leads to it
 0x1428f6eb0,dropped,,nothing in the executable refers to it
 0x1428f6ef0,dropped,,nothing in the executable refers to it
 0x1428f6f30,todo,,
-0x1428f6f90,todo,,
+0x1428f6f90,dropped,,nothing that the game calls leads to it
 0x1428f7030,dropped,,nothing in the executable refers to it
-0x1428f70f0,todo,,
-0x1428f7250,todo,,
+0x1428f70f0,dropped,,nothing that the game calls leads to it
+0x1428f7250,dropped,,nothing that the game calls leads to it
 0x1428f76a0,dropped,,nothing in the executable refers to it
 0x1428f7750,dropped,,nothing in the executable refers to it
-0x1428f77a0,todo,,
+0x1428f77a0,crate,,glam
 0x1428f7830,dropped,,nothing in the executable refers to it
 0x1428f78c0,dropped,,nothing in the executable refers to it
 0x1428f79f0,dropped,,nothing in the executable refers to it
@@ -595,247 +595,247 @@ address,status,rust_path,note
 0x1428f7be0,dropped,,nothing in the executable refers to it
 0x1428f7d90,dropped,,nothing in the executable refers to it
 0x1428f7f80,dropped,,nothing in the executable refers to it
-0x1428f8220,todo,,
+0x1428f8220,crate,,glam
 0x1428f8570,dropped,,nothing in the executable refers to it
 0x1428f89a0,dropped,,nothing in the executable refers to it
 0x1428f8a50,dropped,,nothing in the executable refers to it
-0x1428f8ae0,todo,,
+0x1428f8ae0,crate,,glam
 0x1428f8ea0,dropped,,nothing in the executable refers to it
 0x1428f8ed0,dropped,,nothing in the executable refers to it
-0x1428f8fd0,todo,,
+0x1428f8fd0,dropped,,nothing that the game calls leads to it
 0x1428f90c0,dropped,,nothing in the executable refers to it
 0x1428f9170,dropped,,nothing in the executable refers to it
 0x1428f94a0,dropped,,nothing in the executable refers to it
 0x1428f9510,dropped,,nothing in the executable refers to it
 0x1428f9610,dropped,,nothing in the executable refers to it
 0x1428f9710,dropped,,nothing in the executable refers to it
-0x1428f98f0,todo,,
+0x1428f98f0,crate,,glam
 0x1428f9930,dropped,,nothing in the executable refers to it
 0x1428f99b0,dropped,,nothing in the executable refers to it
-0x1428f9bb0,todo,,
-0x1428f9e20,todo,,
+0x1428f9bb0,crate,,glam
+0x1428f9e20,crate,,glam
 0x1428fa660,dropped,,nothing in the executable refers to it
 0x1428fa780,dropped,,nothing in the executable refers to it
 0x1428fa800,dropped,,nothing in the executable refers to it
-0x1428fa900,todo,,
-0x1428faa00,todo,,
+0x1428fa900,dropped,,nothing that the game calls leads to it
+0x1428faa00,dropped,,nothing that the game calls leads to it
 0x1428faca0,dropped,,nothing in the executable refers to it
 0x1428fada0,todo,,
-0x1428fb040,todo,,
+0x1428fb040,dropped,,nothing that the game calls leads to it
 0x1428fb2d0,dropped,,nothing in the executable refers to it
 0x1428fb350,dropped,,nothing in the executable refers to it
 0x1428fb3c0,dropped,,nothing in the executable refers to it
 0x1428fb680,dropped,,nothing in the executable refers to it
 0x1428fb710,dropped,,nothing in the executable refers to it
 0x1428fb7b0,dropped,,nothing in the executable refers to it
-0x1428fbb50,todo,,
+0x1428fbb50,crate,,glam
 0x1428fbbf0,dropped,,nothing in the executable refers to it
 0x1428fbc40,dropped,,nothing in the executable refers to it
 0x1428fbc60,dropped,,nothing in the executable refers to it
-0x1428fbc80,todo,,
+0x1428fbc80,dropped,,nothing that the game calls leads to it
 0x1428fbcd0,dropped,,nothing in the executable refers to it
 0x1428fbd20,dropped,,nothing in the executable refers to it
 0x1428fbd60,dropped,,nothing in the executable refers to it
 0x1428fbda0,dropped,,nothing in the executable refers to it
-0x1428fbe00,todo,,
-0x1428fbf10,todo,,
-0x1428fc280,todo,,
-0x1428fc590,todo,,
-0x1428fc860,todo,,
-0x1428fc930,todo,,
+0x1428fbe00,ported,f4_render::visibility::eye::Eye::sees,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428fbf10,dropped,,"it makes boxes smaller to draw less, and where several planes cut one it makes them too small; ours stay whole"
+0x1428fc280,ported,f4_render::visibility::eye::Eye::sees,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428fc590,ported,f4_render::visibility::eye::around,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428fc860,ported,f4_render::visibility::Query::is_origin_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428fc930,ported,f4_render::visibility::eye::Eye::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428fcee0,todo,,
-0x1428fcfd0,todo,,
+0x1428fcfd0,ported,f4_render::visibility::eye::Eye::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1428fd4b0,dropped,,nothing in the executable refers to it
-0x1428fd590,todo,,
-0x1428fd5e0,todo,,
-0x1428fd930,todo,,
-0x1428fdd10,todo,,
-0x1428fe4b0,todo,,
-0x1428fe4d0,todo,,
-0x1428fe6d0,todo,,
-0x1428fea10,todo,,
-0x1428fea30,todo,,
-0x1428fea60,todo,,
+0x1428fd590,dropped,,nothing that the game calls leads to it
+0x1428fd5e0,dropped,,nothing that the game calls leads to it
+0x1428fd930,ported,f4_render::visibility::depths::Depths::reach,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428fdd10,ported,f4_render::visibility::depths::Depths::reach,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428fe4b0,generated,,
+0x1428fe4d0,dropped,,nothing that the game calls leads to it
+0x1428fe6d0,ported,f4_render::visibility::depths::Depths::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428fea10,generated,,
+0x1428fea30,dropped,,nothing that the game calls leads to it
+0x1428fea60,generated,,
 0x1428fec50,dropped,,nothing in the executable refers to it
 0x1428fed00,dropped,,nothing in the executable refers to it
-0x1428fee30,todo,,
-0x1428ff2c0,todo,,
+0x1428fee30,ported,f4_render::visibility::Visible::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1428ff2c0,dropped,,nothing that the game calls leads to it
 0x1428ffaa0,dropped,,nothing in the executable refers to it
 0x1428ffb10,dropped,,nothing in the executable refers to it
 0x1428ffdf0,dropped,,nothing in the executable refers to it
 0x1428ffe90,dropped,,nothing in the executable refers to it
 0x1428fff90,dropped,,nothing in the executable refers to it
-0x142900000,todo,,
-0x1429003c0,todo,,
-0x142900c40,todo,,
+0x142900000,dropped,,"whether all of a box is seen, which the game never asks"
+0x1429003c0,ported,f4_render::visibility::Visible::sees,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142900c40,dropped,,nothing that the game calls leads to it
 0x142900ce0,dropped,,nothing in the executable refers to it
-0x142900f50,todo,,
-0x142901370,todo,,
-0x1429017a0,todo,,
-0x1429019d0,todo,,
-0x142902270,todo,,
-0x1429028d0,todo,,
-0x142902930,todo,,
-0x142902a40,todo,,
+0x142900f50,dropped,,nothing that the game calls leads to it
+0x142901370,dropped,,nothing that the game calls leads to it
+0x1429017a0,ported,f4_render::visibility::eye::Eye::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429019d0,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x142902270,dropped,,nothing that the game calls leads to it
+0x1429028d0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142902930,ported,f4_render::visibility::Query::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142902a40,ported,f4_render::visibility::Query::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142902af0,dropped,,nothing in the executable refers to it
-0x142902b40,todo,,
+0x142902b40,dropped,,nothing that the game calls leads to it
 0x142902b70,dropped,,nothing in the executable refers to it
 0x142902b90,dropped,,nothing in the executable refers to it
 0x142902bb0,dropped,,nothing in the executable refers to it
 0x142902bc0,dropped,,nothing in the executable refers to it
-0x142902bd0,todo,,
-0x142902c00,todo,,
-0x142902d70,todo,,
+0x142902bd0,dropped,,it would load parts of a map on demand; ours is in memory
+0x142902c00,generated,,
+0x142902d70,dropped,,nothing that the game calls leads to it
 0x142902d90,dropped,,nothing in the executable refers to it
-0x142902da0,todo,,
-0x142903100,todo,,
+0x142902da0,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x142903100,dropped,,"only for pictures to find errors with, which the game never asks for"
 0x142903120,dropped,,nothing in the executable refers to it
-0x142903140,todo,,
+0x142903140,dropped,,"only for pictures to find errors with, which the game never asks for"
 0x142903160,dropped,,nothing in the executable refers to it
-0x142903470,todo,,
-0x1429034c0,todo,,
-0x1429034e0,todo,,
+0x142903470,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1429034c0,dropped,,the memory of the library; Rust's allocator does its work
+0x1429034e0,dropped,,nothing that the game calls leads to it
 0x142903500,dropped,,nothing in the executable refers to it
-0x1429036e0,todo,,
+0x1429036e0,dropped,,the memory of the library; Rust's allocator does its work
 0x1429036f0,dropped,,nothing in the executable refers to it
 0x142903830,dropped,,nothing in the executable refers to it
-0x142903990,todo,,
-0x142903a50,todo,,
-0x142903ac0,todo,,
-0x142903fa0,todo,,
-0x142904120,todo,,
-0x1429042f0,todo,,
-0x1429043f0,todo,,
-0x142904540,todo,,
-0x1429045d0,todo,,
-0x142904770,todo,,
-0x1429049c0,todo,,
+0x142903990,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142903a50,dropped,,nothing that the game calls leads to it
+0x142903ac0,dropped,,nothing that the game calls leads to it
+0x142903fa0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142904120,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x1429042f0,dropped,,nothing that the game calls leads to it
+0x1429043f0,dropped,,nothing that the game calls leads to it
+0x142904540,dropped,,nothing that the game calls leads to it
+0x1429045d0,dropped,,nothing that the game calls leads to it
+0x142904770,dropped,,nothing that the game calls leads to it
+0x1429049c0,dropped,,"only for pictures to find errors with, which the game never asks for"
 0x1429049d0,dropped,,nothing in the executable refers to it
 0x1429049e0,dropped,,nothing in the executable refers to it
 0x1429049f0,dropped,,nothing in the executable refers to it
 0x142904a00,dropped,,nothing in the executable refers to it
 0x142904a30,dropped,,nothing in the executable refers to it
 0x142904a40,dropped,,nothing in the executable refers to it
-0x142904af0,todo,,
-0x142904b00,todo,,
+0x142904af0,dropped,,nothing that the game calls leads to it
+0x142904b00,dropped,,nothing that the game calls leads to it
 0x142904b20,dropped,,nothing in the executable refers to it
 0x142904b50,dropped,,nothing in the executable refers to it
-0x142904c20,todo,,
+0x142904c20,dropped,,it would load parts of a map on demand; ours is in memory
 0x142904c30,dropped,,nothing in the executable refers to it
 0x142904c50,dropped,,nothing in the executable refers to it
-0x142904c60,todo,,
-0x142904d20,todo,,
-0x142904e20,todo,,
-0x142904e50,todo,,
-0x142904ea0,todo,,
-0x142905060,todo,,
-0x1429051c0,todo,,
-0x1429052e0,todo,,
-0x1429055a0,todo,,
+0x142904c60,ported,f4_render::visibility::Query::look_through,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142904d20,dropped,,nothing that the game calls leads to it
+0x142904e20,dropped,,it would load parts of a map on demand; ours is in memory
+0x142904e50,dropped,,it would load parts of a map on demand; ours is in memory
+0x142904ea0,ported,f4_formats::visibility::read::read_tile,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
+0x142905060,ported,f4_formats::visibility::read::VisibilityMap::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
+0x1429051c0,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x1429052e0,dropped,,nothing that the game calls leads to it
+0x1429055a0,ported,f4_formats::visibility::read::VisibilityMap::read,crates/f4-oracle/tests/visibility.rs::every_map_can_be_read
 0x142905790,dropped,,nothing in the executable refers to it
 0x1429057e0,dropped,,nothing in the executable refers to it
 0x1429057f0,dropped,,nothing in the executable refers to it
 0x142905800,dropped,,nothing in the executable refers to it
 0x142905830,dropped,,nothing in the executable refers to it
-0x1429058e0,todo,,
+0x1429058e0,dropped,,it would load parts of a map on demand; ours is in memory
 0x1429058f0,dropped,,nothing in the executable refers to it
 0x142905900,dropped,,nothing in the executable refers to it
-0x142905910,todo,,
-0x142905930,todo,,
-0x142905950,todo,,
-0x142905a00,todo,,
+0x142905910,dropped,,nothing that the game calls leads to it
+0x142905930,dropped,,nothing that the game calls leads to it
+0x142905950,dropped,,"only for pictures to find errors with, which the game never asks for"
+0x142905a00,dropped,,"only for pictures to find errors with, which the game never asks for"
 0x142905c60,dropped,,nothing in the executable refers to it
-0x142906090,todo,,
-0x142906250,todo,,
-0x142906b40,todo,,
-0x142906b90,todo,,
+0x142906090,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142906250,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142906b40,dropped,,nothing that the game calls leads to it
+0x142906b90,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
 0x142906bf0,dropped,,nothing in the executable refers to it
 0x142906cd0,dropped,,nothing in the executable refers to it
-0x142906dd0,todo,,
-0x142907110,todo,,
+0x142906dd0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142907110,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
 0x142907a00,dropped,,nothing in the executable refers to it
 0x142907ab0,dropped,,nothing in the executable refers to it
-0x142907e00,todo,,
-0x142907ea0,todo,,
-0x142908100,todo,,
+0x142907e00,dropped,,nothing that the game calls leads to it
+0x142907ea0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
+0x142908100,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
 0x1429084b0,dropped,,nothing in the executable refers to it
 0x142908530,dropped,,nothing in the executable refers to it
-0x142908600,todo,,
+0x142908600,dropped,,nothing that the game calls leads to it
 0x1429087f0,dropped,,nothing in the executable refers to it
-0x1429088a0,todo,,
+0x1429088a0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
 0x142908bd0,dropped,,nothing in the executable refers to it
-0x142908ca0,todo,,
+0x142908ca0,dropped,,"only for the library's own ray tracer, a check of its portals that the game never asks for"
 0x14290a130,dropped,,nothing in the executable refers to it
 0x14290a1c0,dropped,,nothing in the executable refers to it
-0x14290a390,todo,,
-0x14290b440,todo,,
-0x14290b5a0,todo,,
-0x14290b740,todo,,
-0x14290ba80,todo,,
+0x14290a390,dropped,,nothing that the game calls leads to it
+0x14290b440,dropped,,nothing that the game calls leads to it
+0x14290b5a0,dropped,,nothing that the game calls leads to it
+0x14290b740,dropped,,nothing that the game calls leads to it
+0x14290ba80,dropped,,nothing that the game calls leads to it
 0x14290baa0,dropped,,nothing in the executable refers to it
-0x14290bab0,todo,,
-0x14290bb30,todo,,
-0x14290bcd0,todo,,
-0x14290bde0,todo,,
-0x14290c450,todo,,
-0x14290c820,todo,,
-0x14290d1a0,todo,,
-0x14290dc50,todo,,
+0x14290bab0,dropped,,nothing that the game calls leads to it
+0x14290bb30,dropped,,nothing that the game calls leads to it
+0x14290bcd0,dropped,,nothing that the game calls leads to it
+0x14290bde0,dropped,,nothing that the game calls leads to it
+0x14290c450,dropped,,nothing that the game calls leads to it
+0x14290c820,dropped,,nothing that the game calls leads to it
+0x14290d1a0,dropped,,nothing that the game calls leads to it
+0x14290dc50,dropped,,nothing that the game calls leads to it
 0x14290df60,dropped,,nothing in the executable refers to it
-0x14290e060,todo,,
-0x14290e190,todo,,
+0x14290e060,dropped,,nothing that the game calls leads to it
+0x14290e190,dropped,,nothing that the game calls leads to it
 0x14290eb90,dropped,,nothing in the executable refers to it
-0x14290ec20,todo,,
+0x14290ec20,dropped,,nothing that the game calls leads to it
 0x14290f280,dropped,,nothing in the executable refers to it
-0x14290f2f0,todo,,
-0x14290f400,todo,,
-0x14290f4e0,todo,,
-0x14290fc00,todo,,
-0x14290fd40,todo,,
-0x1429106a0,todo,,
+0x14290f2f0,dropped,,nothing that the game calls leads to it
+0x14290f400,dropped,,nothing that the game calls leads to it
+0x14290f4e0,dropped,,nothing that the game calls leads to it
+0x14290fc00,dropped,,nothing that the game calls leads to it
+0x14290fd40,ported,f4_render::visibility::Query::find_tiles,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429106a0,ported,f4_render::visibility::Query::find_tiles,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142910860,dropped,,nothing in the executable refers to it
-0x142910bf0,todo,,
-0x142911560,todo,,
-0x142911770,todo,,
-0x142911880,todo,,
+0x142910bf0,ported,f4_render::visibility::Query::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142911560,ported,f4_render::visibility::Query::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142911770,generated,,
+0x142911880,dropped,,nothing that the game calls leads to it
 0x142911900,dropped,,nothing in the executable refers to it
-0x142911980,todo,,
-0x142911a10,todo,,
-0x142911b00,todo,,
+0x142911980,dropped,,nothing that the game calls leads to it
+0x142911a10,ported,f4_render::visibility::Query::reach,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142911b00,ported,f4_render::visibility::Query::is_origin_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142911c20,dropped,,nothing in the executable refers to it
 0x142911c50,dropped,,nothing in the executable refers to it
 0x142911c60,dropped,,nothing in the executable refers to it
 0x142911c80,dropped,,nothing in the executable refers to it
 0x142911c90,dropped,,nothing in the executable refers to it
 0x142911ce0,dropped,,nothing in the executable refers to it
-0x142911ef0,todo,,
-0x1429121e0,todo,,
+0x142911ef0,ported,f4_render::visibility::Query::visit,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429121e0,ported,f4_render::visibility::Query::visit,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1429122c0,dropped,,nothing in the executable refers to it
-0x1429123c0,todo,,
+0x1429123c0,ported,f4_render::visibility::Query::find_objects,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142914050,dropped,,nothing in the executable refers to it
-0x142914100,todo,,
-0x1429144f0,todo,,
+0x142914100,ported,f4_render::visibility::Query::start_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429144f0,ported,f4_render::visibility::Query::start_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142914b90,dropped,,nothing in the executable refers to it
-0x142914be0,todo,,
+0x142914be0,ported,f4_render::visibility::Query::visit_tile,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142914cb0,dropped,,nothing in the executable refers to it
 0x142914fa0,dropped,,nothing in the executable refers to it
-0x1429153b0,todo,,
+0x1429153b0,ported,f4_render::visibility::Query::reach,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x1429154e0,dropped,,nothing in the executable refers to it
 0x142915500,dropped,,nothing in the executable refers to it
-0x142915670,todo,,
-0x142915920,todo,,
-0x1429159f0,todo,,
-0x142915a90,todo,,
+0x142915670,ported,f4_render::visibility::Query::find_tiles,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142915920,ported,f4_render::visibility::Query::visit,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429159f0,dropped,,nothing that the game calls leads to it
+0x142915a90,ported,f4_render::visibility::Query::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142915f70,dropped,,nothing in the executable refers to it
-0x142916190,todo,,
-0x142916410,todo,,
-0x142916830,todo,,
+0x142916190,ported,f4_render::visibility::Query::visit,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142916410,ported,f4_render::visibility::Query::visit_tile,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142916830,ported,f4_render::visibility::Query::find_tiles,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142916cb0,dropped,,nothing in the executable refers to it
-0x142916e70,todo,,
-0x142917340,todo,,
-0x142918880,todo,,
+0x142916e70,dropped,,nothing that the game calls leads to it
+0x142917340,ported,f4_render::visibility::Query::look_from,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142918880,dropped,,"only for pictures to find errors with, which the game never asks for"
 0x142918bb0,dropped,,nothing in the executable refers to it
-0x142918c90,todo,,
+0x142918c90,dropped,,nothing that the game calls leads to it
 0x142918f40,dropped,,nothing in the executable refers to it
 0x142918fd0,todo,,
 0x142919450,todo,,
@@ -846,21 +846,21 @@ address,status,rust_path,note
 0x14291ad80,todo,,
 0x14291b080,dropped,,nothing in the executable refers to it
 0x14291b160,dropped,,nothing in the executable refers to it
-0x14291b200,todo,,
+0x14291b200,dropped,,nothing that the game calls leads to it
 0x14291bdf0,dropped,,nothing in the executable refers to it
 0x14291be00,dropped,,nothing in the executable refers to it
 0x14291be10,dropped,,nothing in the executable refers to it
 0x14291be50,dropped,,nothing in the executable refers to it
-0x14291beb0,todo,,
+0x14291beb0,dropped,,nothing that the game calls leads to it
 0x14291bf20,dropped,,nothing in the executable refers to it
-0x14291bf40,todo,,
+0x14291bf40,dropped,,nothing that the game calls leads to it
 0x14291bf70,dropped,,nothing in the executable refers to it
 0x14291bfc0,dropped,,nothing in the executable refers to it
 0x14291bfe0,dropped,,nothing in the executable refers to it
 0x14291c020,dropped,,nothing in the executable refers to it
 0x14291c0a0,dropped,,nothing in the executable refers to it
 0x14291c130,dropped,,nothing in the executable refers to it
-0x14291c1a0,todo,,
+0x14291c1a0,dropped,,nothing that the game calls leads to it
 0x14291c240,dropped,,nothing in the executable refers to it
 0x14291c2a0,dropped,,nothing in the executable refers to it
 0x14291c2c0,dropped,,nothing in the executable refers to it
@@ -871,18 +871,18 @@ address,status,rust_path,note
 0x14291c440,dropped,,nothing in the executable refers to it
 0x14291c480,dropped,,nothing in the executable refers to it
 0x14291c4c0,dropped,,nothing in the executable refers to it
-0x14291c510,todo,,
+0x14291c510,dropped,,nothing that the game calls leads to it
 0x14291c540,dropped,,nothing in the executable refers to it
 0x14291c620,todo,,
 0x14291c630,dropped,,nothing in the executable refers to it
 0x14291c650,dropped,,nothing in the executable refers to it
 0x14291c6b0,todo,,
-0x14291c6c0,todo,,
+0x14291c6c0,dropped,,nothing that the game calls leads to it
 0x14291c7c0,dropped,,nothing in the executable refers to it
 0x14291c7e0,dropped,,nothing in the executable refers to it
 0x14291c830,dropped,,nothing in the executable refers to it
 0x14291c870,dropped,,nothing in the executable refers to it
-0x14291c930,todo,,
+0x14291c930,dropped,,nothing that the game calls leads to it
 0x14291c9a0,dropped,,nothing in the executable refers to it
 0x14291ca00,dropped,,nothing in the executable refers to it
 0x14291cac0,dropped,,nothing in the executable refers to it
@@ -891,20 +891,20 @@ address,status,rust_path,note
 0x14291cc80,dropped,,nothing in the executable refers to it
 0x14291cca0,dropped,,nothing in the executable refers to it
 0x14291ccc0,dropped,,nothing in the executable refers to it
-0x14291cd20,todo,,
-0x14291ce00,todo,,
+0x14291cd20,dropped,,nothing that the game calls leads to it
+0x14291ce00,dropped,,nothing that the game calls leads to it
 0x14291ce50,todo,,
-0x14291d230,todo,,
-0x14291d420,todo,,
-0x14291d430,todo,,
-0x14291d440,todo,,
-0x14291d490,todo,,
-0x14291d4a0,todo,,
-0x14291d4f0,todo,,
-0x14291d500,todo,,
-0x14291d560,todo,,
+0x14291d230,dropped,,nothing that the game calls leads to it
+0x14291d420,dropped,,nothing that the game calls leads to it
+0x14291d430,dropped,,nothing that the game calls leads to it
+0x14291d440,dropped,,nothing that the game calls leads to it
+0x14291d490,dropped,,nothing that the game calls leads to it
+0x14291d4a0,dropped,,nothing that the game calls leads to it
+0x14291d4f0,dropped,,nothing that the game calls leads to it
+0x14291d500,dropped,,nothing that the game calls leads to it
+0x14291d560,dropped,,nothing that the game calls leads to it
 0x14291d5e0,dropped,,nothing in the executable refers to it
-0x14291d720,todo,,
+0x14291d720,dropped,,"only for pictures to find errors with, which the game never asks for"
 0x14291d860,dropped,,nothing in the executable refers to it
 0x14291d870,dropped,,nothing in the executable refers to it
 0x14291d890,dropped,,nothing in the executable refers to it
@@ -913,43 +913,43 @@ address,status,rust_path,note
 0x14291da10,dropped,,nothing in the executable refers to it
 0x14291da40,dropped,,nothing in the executable refers to it
 0x14291da60,dropped,,nothing in the executable refers to it
-0x14291dc40,todo,,
+0x14291dc40,ported,f4_render::visibility::Query::is_origin_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x14291e200,dropped,,nothing in the executable refers to it
-0x14291e940,todo,,
-0x14291e990,todo,,
-0x14291ebf0,todo,,
+0x14291e940,ported,f4_render::visibility::Query::is_origin_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x14291e990,ported,f4_render::visibility::Query::is_origin_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x14291ebf0,ported,f4_render::visibility::Query::is_origin_in,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x14291f1d0,dropped,,nothing in the executable refers to it
 0x14291f2b0,dropped,,nothing in the executable refers to it
 0x14291f3a0,dropped,,nothing in the executable refers to it
 0x14291fa60,dropped,,nothing in the executable refers to it
-0x14291fb60,todo,,
+0x14291fb60,dropped,,the memory of the library; Rust's allocator does its work
 0x14291fc10,dropped,,nothing in the executable refers to it
-0x14291fdb0,todo,,
-0x14291ff20,todo,,
+0x14291fdb0,dropped,,the memory of the library; Rust's allocator does its work
+0x14291ff20,dropped,,the memory of the library; Rust's allocator does its work
 0x1429200c0,dropped,,nothing in the executable refers to it
-0x142920150,todo,,
-0x1429203b0,todo,,
-0x142920550,todo,,
-0x1429206f0,todo,,
-0x142920970,todo,,
-0x1429209b0,todo,,
+0x142920150,ported,f4_render::visibility::mask::Mask::add,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429203b0,dropped,,nothing that the game calls leads to it
+0x142920550,dropped,,"a picture is a plain array, not blocks that are kept apart"
+0x1429206f0,dropped,,the memory of the library; Rust's allocator does its work
+0x142920970,ported,f4_render::visibility::mask::Mask::of,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429209b0,dropped,,the memory of the library; Rust's allocator does its work
 0x142920b90,dropped,,nothing in the executable refers to it
 0x142920ca0,dropped,,nothing in the executable refers to it
 0x142920da0,dropped,,nothing in the executable refers to it
-0x142921040,todo,,
-0x142921370,todo,,
-0x1429217f0,todo,,
+0x142921040,dropped,,nothing that the game calls leads to it
+0x142921370,dropped,,nothing that the game calls leads to it
+0x1429217f0,dropped,,nothing that the game calls leads to it
 0x142921bb0,dropped,,nothing in the executable refers to it
 0x142922040,dropped,,nothing in the executable refers to it
 0x142922840,dropped,,nothing in the executable refers to it
-0x142923870,todo,,
+0x142923870,ported,f4_render::visibility::eye::Eye::look_through,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142924990,dropped,,nothing in the executable refers to it
-0x142924c50,todo,,
-0x142924d30,todo,,
+0x142924c50,dropped,,the memory of the library; Rust's allocator does its work
+0x142924d30,dropped,,the memory of the library; Rust's allocator does its work
 0x142924d80,dropped,,nothing in the executable refers to it
 0x142924f50,dropped,,nothing in the executable refers to it
-0x142924fb0,todo,,
-0x142925110,todo,,
+0x142924fb0,ported,f4_render::visibility::mask::Mask::touches,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x142925110,ported,f4_render::visibility::mask::Mask::touches,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
 0x142925340,dropped,,nothing in the executable refers to it
-0x142925500,todo,,
-0x1429265c0,todo,,
+0x142925500,ported,f4_render::visibility::depths::Depths::new,crates/f4-oracle/tests/visibility.rs::nothing_that_the_game_sees_is_missing
+0x1429265c0,dropped,,nothing that the game calls leads to it

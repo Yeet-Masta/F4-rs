@@ -3006,7 +3006,7 @@ address,status,rust_path,note
 0x14031b980,ported,f4_forms::leveled::LeveledCharacter,
 0x14031be90,todo,,
 0x14031bec0,todo,,
-0x14031bed0,todo,,
+0x14031bed0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14031bee0,todo,,
 0x14031bf00,todo,,
 0x14031bf40,todo,,
@@ -3036,7 +3036,7 @@ address,status,rust_path,note
 0x14031c6b0,dropped,,nothing in the executable refers to it
 0x14031c720,dropped,,nothing in the executable refers to it
 0x14031c770,todo,,
-0x14031c7f0,todo,,
+0x14031c7f0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14031c800,ported,f4_forms::leveled::LeveledItem,
 0x14031c8b0,todo,,
 0x14031c8e0,ported,f4_forms::leveled::LeveledItem,
@@ -3270,7 +3270,7 @@ address,status,rust_path,note
 0x140324450,todo,,
 0x140324540,todo,,
 0x140324630,todo,,
-0x140324940,todo,,
+0x140324940,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x140324960,todo,,
 0x140324b10,todo,,
 0x1403250f0,todo,,
@@ -18326,7 +18326,7 @@ address,status,rust_path,note
 0x1405a1860,todo,,
 0x1405a1880,ported,f4_forms::person::PersonSounds,
 0x1405a1a60,todo,,
-0x1405a1a90,todo,,
+0x1405a1a90,ported,f4_forms::inheritance::take_sounds,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1405a1ae0,todo,,
 0x1405a1b40,todo,,
 0x1405a1b50,dropped,,nothing in the executable refers to it
@@ -18714,8 +18714,8 @@ address,status,rust_path,note
 0x1405aece0,ported,f4_forms::person::Person,
 0x1405aef10,ported,f4_forms::person::Person,
 0x1405af310,ported,f4_forms::person::Person,
-0x1405b0ea0,todo,,
-0x1405b12f0,todo,,
+0x1405b0ea0,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
+0x1405b12f0,ported,f4_forms::inheritance::take_traits,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1405b1810,todo,,
 0x1405b1850,todo,,
 0x1405b1900,todo,,
@@ -18807,7 +18807,7 @@ address,status,rust_path,note
 0x1405b75e0,todo,,
 0x1405b76b0,todo,,
 0x1405b80d0,todo,,
-0x1405b81b0,todo,,
+0x1405b81b0,ported,f4_forms::inheritance::People::take_parts,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1405b8af0,todo,,
 0x1405b8d20,todo,,
 0x1405b8d30,todo,,
@@ -18867,7 +18867,7 @@ address,status,rust_path,note
 0x1405c0690,todo,,
 0x1405c0700,todo,,
 0x1405c07a0,todo,,
-0x1405c07b0,todo,,
+0x1405c07b0,ported,f4_forms::inheritance::People::new,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1405c0950,dropped,,nothing in the executable refers to it
 0x1405c09b0,todo,,
 0x1405c0ef0,ported,f4_forms::person::PersonSounds,
@@ -18895,7 +18895,7 @@ address,status,rust_path,note
 0x1405c1b20,dropped,,nothing in the executable refers to it
 0x1405c1ba0,dropped,,nothing in the executable refers to it
 0x1405c1be0,dropped,,nothing in the executable refers to it
-0x1405c1c30,todo,,
+0x1405c1c30,ported,f4_forms::inheritance::People::take_parts,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x1405c1d10,todo,,
 0x1405c1dd0,dropped,,nothing in the executable refers to it
 0x1405c1f20,dropped,,nothing in the executable refers to it
