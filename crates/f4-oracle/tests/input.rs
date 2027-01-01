@@ -967,9 +967,10 @@ proptest! {
                 let theirs: Vec<_> = original.poll(seconds).iter().map(|event| told_by_the_game(original, event)).collect();
                 let mut events: Vec<_> = ours.poll(&mut devices, seconds).iter().map(told_by_us).collect();
                 // The original has room for 30 buttons, and forgets the first ones if there are more.
-                let buttons = events.iter().filter(|event| event.0 == 0).count();
-                let mut surplus = buttons.saturating_sub(30);
-                events.retain(|event| event.0 != 0 || std::mem::replace(&mut surplus, surplus.saturating_sub(1)) == 0);
+                while events.iter().filter(|event| event.0 == 0).count() > 30 {
+                    let first = events.iter().position(|event| event.0 == 0).unwrap();
+                    events.remove(first);
+                }
                 // The original does not count for how long keys without a name are held.
                 let names = ours.names(Device::Keyboard);
                 for Told(.., values) in events.iter_mut().filter(|it| it.0 == 0 && it.1 == 0 && names.name(Button(it.2)).is_none()) {
