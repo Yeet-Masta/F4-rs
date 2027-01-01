@@ -544,10 +544,20 @@ fn compare(settings: CellSettings, seed: u32, frames: u32) -> usize {
     let theirs: Vec<_> = worlds.iter().map(|world| Original::make_world(&game, world)).collect();
     let mut ours = Ours { nearby: Nearby::new(settings), asked: Vec::new(), early: BTreeSet::new() };
     let mut count = 0;
+    let (mut loaded, mut attached) = (BTreeSet::new(), BTreeSet::new());
     let mut check = |ours: Vec<Step>, theirs: Vec<Step>, what: &str| {
         count += theirs.len();
+        for &step in &ours {
+            let is_possible = match step {
+                Step::Asked(_) => false,
+                Step::Loaded(place) => loaded.insert(place),
+                Step::Attached(place) => loaded.contains(&place) && attached.insert(place),
+                Step::Detached(place) => attached.remove(&place),
+                Step::Unloaded(place) => !attached.contains(&place) && loaded.remove(&place),
+            };
+            assert!(is_possible, "seed {seed}, {what}: {step:?}");
+        }
         if ours != theirs {
-            if std::env::var("F4_DUMP").is_ok() { eprintln!("OURS {ours:?}\nTHEIRS {theirs:?}"); }
             let same = ours.iter().zip(&theirs).take_while(|(ours, theirs)| ours == theirs).count();
             let rest = |steps: &[Step]| steps[same..].iter().take(6).copied().collect::<Vec<_>>();
             panic!("seed {seed}, {what}: after {same} steps\nours {:?}\ntheirs {:?}", rest(&ours), rest(&theirs));
