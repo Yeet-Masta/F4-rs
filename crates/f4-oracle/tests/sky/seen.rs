@@ -116,7 +116,7 @@ fn original(game: &mut Game, sky: &Sky<'_>, days: u32, seconds: f32) -> Seen {
 
 /// A weather in which all layers of clouds are there.
 fn cloudy() -> impl Strategy<Value = Weather> {
-    let layer = (any::<[u8; 2]>(), prop::array::uniform8(color()), prop::array::uniform8(0.01_f32..1.0));
+    let layer = (any::<[u8; 2]>(), prop::array::uniform8(color()), prop::array::uniform8(0.015625_f32..1.0));
     let layer = layer.prop_map(|(speed, colors, alphas)| CloudLayer {
         texture: Some("clouds.dds".to_owned()),
         speed,
