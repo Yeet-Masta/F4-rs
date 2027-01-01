@@ -1,7 +1,7 @@
 address,status,rust_path,note
 0x1400462d0,dropped,,nothing in the executable refers to it
-0x140046330,todo,,
-0x140046610,ported,f4_forms::load_order::LoadOrder::new,
+0x140046330,ported,f4_forms::load_order::library::Library::to_text,crates/f4-oracle/tests/load_order.rs::the_file_is_written_as_in_the_game
+0x140046610,ported,f4_forms::load_order::LoadOrder::new,crates/f4-oracle/tests/load_order.rs::the_order_matches
 0x1400467d0,dropped,,nothing in the executable refers to it
 0x140046830,todo,,
 0x140046880,dropped,,nothing in the executable refers to it
@@ -13,10 +13,10 @@ address,status,rust_path,note
 0x140046b70,todo,,
 0x140046bc0,todo,,
 0x140046cf0,dropped,,nothing in the executable refers to it
-0x140046d60,todo,,
+0x140046d60,dropped,,does nothing on a PC
 0x140046d70,dropped,,nothing in the executable refers to it
-0x140046d80,todo,,
-0x140046d90,todo,,
+0x140046d80,dropped,,does nothing on a PC
+0x140046d90,dropped,,does nothing on a PC
 0x1400e0d10,dropped,,nothing in the executable refers to it
 0x1400e0d60,dropped,,nothing in the executable refers to it
 0x1400e0da0,dropped,,nothing in the executable refers to it
@@ -806,11 +806,11 @@ address,status,rust_path,note
 0x140108a20,dropped,,nothing in the executable refers to it
 0x140108a80,dropped,,nothing in the executable refers to it
 0x140108ae0,dropped,,nothing in the executable refers to it
-0x140108b60,todo,,
+0x140108b60,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140108be0,todo,,
 0x140108c40,dropped,,nothing in the executable refers to it
 0x140108ca0,dropped,,nothing in the executable refers to it
-0x140108d00,todo,,
+0x140108d00,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x140108d60,dropped,,nothing in the executable refers to it
 0x140108dc0,dropped,,nothing in the executable refers to it
 0x140108e20,todo,,
@@ -875,7 +875,7 @@ address,status,rust_path,note
 0x14010a070,todo,,
 0x14010a080,dropped,,nothing in the executable refers to it
 0x14010a090,dropped,,nothing in the executable refers to it
-0x14010a0a0,todo,,
+0x14010a0a0,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
 0x14010a130,dropped,,nothing in the executable refers to it
 0x14010a160,dropped,,nothing in the executable refers to it
 0x14010a190,dropped,,nothing in the executable refers to it
@@ -1039,7 +1039,7 @@ address,status,rust_path,note
 0x140116c20,ported,f4_forms::load_order::LoadOrder::new,
 0x1401170b0,todo,,
 0x140117d00,todo,,
-0x140117d80,ported,f4_forms::load_order::LoadOrder::new,
+0x140117d80,ported,f4_forms::load_order::LoadOrder::new,crates/f4-oracle/tests/load_order.rs::the_order_matches
 0x1401186f0,todo,,
 0x140118750,todo,,
 0x1401189d0,todo,,

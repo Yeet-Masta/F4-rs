@@ -18,17 +18,23 @@
 //! });
 //! ```
 //!
-//! Nothing is drawn, and nothing of the game is behind the movies: a function that a movie calls is only written down.
+//! Nothing is drawn, and nothing of the game is behind the movies: a function that a movie calls is written down, and
+//! answered as the test says. [`scripts`] has made-up games for some menus.
 
+mod functions;
 mod menus;
 mod movie;
+mod pictures;
+pub mod scripts;
 mod text_file;
 mod value;
 
 use std::{
     cell::Cell,
-    ffi::{c_char, c_void},
-    mem, ptr,
+    ffi::{c_char, c_int, c_void},
+    fs, mem,
+    path::{Path, PathBuf},
+    ptr,
     sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
 };
 
@@ -36,17 +42,19 @@ use f4_formats::archive::Archive;
 
 pub use self::{
     menus::{MENUS, Menu, Scale},
-    movie::{Movie, SCREEN},
+    movie::{FRAME, Movie, SCREEN},
 };
 use crate::{
     data,
     game::{Game, text},
     imports,
-    player::Message,
+    player::{Message, Opening, Picture, Script, Seen},
 };
 
-/// Archives in which movies and the files that they load are looked for.
+/// Where movies and the files that they load are looked for.
 pub struct Files {
+    /// A folder with files that count before those of the archives.
+    loose: Option<PathBuf>,
     archives: Vec<Archive>,
 }
 
@@ -68,16 +76,20 @@ pub struct Scaleform<'a> {
 /// What the functions have that Scaleform calls on its own. It gives them nothing to find it by.
 struct Stage {
     files: Option<Arc<Files>>,
+    /// The pictures of the game that the movie can load.
+    pictures: Vec<Picture>,
     requests: Vec<Request>,
     messages: Vec<Message>,
 }
 
 fn stage() -> MutexGuard<'static, Stage> {
-    static STAGE: Mutex<Stage> = Mutex::new(Stage { files: None, requests: Vec::new(), messages: Vec::new() });
+    static STAGE: Mutex<Stage> = Mutex::new(Stage::EMPTY);
     STAGE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Stage {
+    const EMPTY: Self = Self { files: None, pictures: Vec::new(), requests: Vec::new(), messages: Vec::new() };
+
     /// Reads a file, and writes down that it was asked for.
     fn find(&mut self, path: &str) -> Option<Vec<u8>> {
         let contents = self.files.as_ref()?.read(path);
@@ -89,22 +101,35 @@ impl Stage {
 impl Files {
     /// The archives of these names in the owner's `Data` folder. The first that has a file counts.
     pub fn open(names: &[&str]) -> Arc<Self> {
+        Arc::new(Self { loose: None, archives: Self::archives(names) })
+    }
+
+    /// The same, with a folder whose files count before those of the archives, as for mods that are put into `Data`
+    /// without an archive.
+    pub fn with_loose(folder: &Path, names: &[&str]) -> Arc<Self> {
+        Arc::new(Self { loose: Some(folder.to_owned()), archives: Self::archives(names) })
+    }
+
+    fn archives(names: &[&str]) -> Vec<Archive> {
         let open = |name: &&str| {
             let path = data::folder().join(name);
             Archive::open(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
         };
-        Arc::new(Self { archives: names.iter().map(open).collect() })
+        names.iter().map(open).collect()
     }
 
     /// The contents of a file.
     pub fn read(&self, path: &str) -> Option<Vec<u8>> {
         let path = path.replace('/', "\\");
+        if let Some(file) = self.loose.as_deref().and_then(|folder| find_loose(folder, &path)) {
+            return Some(fs::read(&file).unwrap_or_else(|error| panic!("{}: {error}", file.display())));
+        }
         let (archive, entry) =
             self.archives.iter().find_map(|archive| archive.find(&path).map(|entry| (archive, entry)))?;
         Some(archive.read(entry).unwrap_or_else(|error| panic!("{path}: {error}")))
     }
 
-    /// The paths of all movies, in the order of the archives.
+    /// The paths of all movies in archives, in the order of the archives.
     pub fn movies(&self) -> Vec<&str> {
         let is_movie = |path: &&str| {
             let path = path.to_ascii_lowercase();
@@ -112,6 +137,14 @@ impl Files {
         };
         self.archives.iter().flat_map(Archive::entries).map(data::path_of).filter(is_movie).collect()
     }
+}
+
+/// Finds a file in a folder, whatever letters are large or small in its path.
+fn find_loose(folder: &Path, path: &str) -> Option<PathBuf> {
+    path.split('\\').try_fold(folder.to_owned(), |folder, name| {
+        let mut entries = fs::read_dir(folder).ok()?.filter_map(Result::ok);
+        entries.find(|entry| entry.file_name().eq_ignore_ascii_case(name)).map(|entry| entry.path())
+    })
 }
 
 /// Puts a value into the game's memory for as long as this exists.
@@ -137,9 +170,10 @@ impl<T: Copy> Drop for Lent<T> {
     }
 }
 
-/// Lets Scaleform read files from `files` for as long as this exists.
+/// Lets Scaleform read files from `files`, and load pictures, for as long as this exists.
 struct OpenFiles {
     _opener: Lent<OpenFile>,
+    _pictures: Lent<pictures::Load>,
 }
 
 impl OpenFiles {
@@ -147,10 +181,18 @@ impl OpenFiles {
         /// Where the table of `BSScaleformFileOpener` has `OpenFileEx`. Only one function at a time can be replaced with
         /// [`Game::with_replaced`], and Scaleform's start needs that for another.
         const OPENER: usize = 0x1_42eb_9728;
+        /// Where the table of `ImageCreator` has `LoadProtocolImage`. The game puts its own loader in place of it when
+        /// the renderer starts, which does not happen here.
+        const PICTURES: usize = 0x1_42ee_9168;
 
-        *stage() = Stage { files: Some(files), requests: Vec::new(), messages: Vec::new() };
-        // SAFETY: the signature of `OpenFileEx`.
-        Self { _opener: unsafe { Lent::new(game.global::<OpenFile>(OPENER), open_file) } }
+        *stage() = Stage { files: Some(files), ..Stage::EMPTY };
+        // SAFETY: the signatures of both functions.
+        unsafe {
+            Self {
+                _opener: Lent::new(game.global(OPENER), open_file as OpenFile),
+                _pictures: Lent::new(game.global(PICTURES), pictures::load as pictures::Load),
+            }
+        }
     }
 }
 
@@ -179,9 +221,13 @@ impl Game {
 fn start(game: &mut Game) -> &'static Started {
     const START: usize = 0x1_40d4_d7f0;
     const OPEN_TEXT_FILE: usize = 0x1_41b7_ec90;
+    const PRINT_TEXT: usize = 0x1_42c1_7c98;
     static STARTED: OnceLock<Started> = OnceLock::new();
 
     STARTED.get_or_init(|| {
+        // SAFETY: the slot is that of `_vsnprintf_s`, which has this signature, among the functions that the executable
+        // takes from others.
+        unsafe { game.global::<PrintText>(PRINT_TEXT).write(print_text) };
         let functions = MENUS.iter().map(|menu| function_names(game, menu)).collect();
         // SAFETY: the signature of `BSResource::TGetOrCreateStream`.
         unsafe {
@@ -197,6 +243,32 @@ fn start(game: &mut Game) -> &'static Started {
         }
         Started { functions }
     })
+}
+
+/// `_vsnprintf_s`
+type PrintText = unsafe extern "win64" fn(*mut c_char, usize, most: usize, *const c_char, imports::Arguments) -> c_int;
+
+/// The function that Scaleform writes numbers into text with: as much of it as fits, and not more than `most` letters.
+///
+/// # Safety
+///
+/// Only for the game, which gives a place with so much room, a format, and what the format needs.
+unsafe extern "win64" fn print_text(
+    to: *mut c_char,
+    room: usize,
+    most: usize,
+    format: *const c_char,
+    arguments: imports::Arguments,
+) -> c_int {
+    // SAFETY: the caller vouches for them.
+    let text = unsafe { imports::formatted(format, arguments) };
+    let length = text.len().min(room - 1).min(most);
+    // SAFETY: there is room for so much, and for the zero byte after it.
+    unsafe {
+        to.cast::<u8>().copy_from_nonoverlapping(text.as_ptr(), length);
+        to.add(length).write(0);
+    }
+    if length < text.len() { -1 } else { length as c_int }
 }
 
 /// The names of the functions that a menu of the game offers to its movie.
@@ -367,7 +439,32 @@ impl Scaleform<'_> {
     ///
     /// As for [`Self::open`].
     pub fn open_menu(&mut self, menu: &Menu) -> Result<Movie<'_>, NotOpened> {
-        Movie::open_menu(self, menu)
+        self.open_menu_with(menu, &Opening::default())
+    }
+
+    /// The same, with a game that answers what the movie calls in the meantime, with a gamepad, or with a script
+    /// extender.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::open`].
+    pub fn open_menu_with(&mut self, menu: &Menu, opening: &Opening) -> Result<Movie<'_>, NotOpened> {
+        Movie::open_menu(self, menu, opening)
+    }
+
+    /// Opens a menu and does what the script says. Gives what was seen at each [`crate::player::Step::Look`].
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::open`].
+    ///
+    /// # Panics
+    ///
+    /// If there is no such menu, or something that the script names is not there.
+    pub fn play(&mut self, script: &Script) -> Result<Vec<Seen>, NotOpened> {
+        let menu = MENUS.iter().find(|menu| menu.name == script.menu);
+        let menu = menu.unwrap_or_else(|| panic!("there is no menu {}", script.menu));
+        Ok(self.open_menu_with(menu, &script.opening)?.play(&script.steps))
     }
 
     /// The names of the functions that the game offers to the movie of a menu, in the game's order.
