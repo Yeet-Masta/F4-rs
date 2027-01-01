@@ -211,7 +211,7 @@ impl Manner {
 mod tests {
     use f4_forms::package::{FlagChanges, Package};
 
-    use super::{Behavior, Flags, Manner, Speed};
+    use super::{Behavior, Flags, Interruption, Manner, Speed};
 
     #[test]
     fn a_step_changes_the_speed_only_if_it_says_so() {
@@ -227,6 +227,15 @@ mod tests {
         changes.set = 1 << 13;
         manner.change(&changes);
         assert_eq!(manner.speed, Some(Speed::Walk));
+    }
+
+    #[test]
+    fn numbers_are_those_of_the_game() {
+        let speeds = [Some(Speed::Walk), Some(Speed::Jog), Some(Speed::Run), Some(Speed::FastWalk), None];
+        assert_eq!([0, 1, 2, 3, 4].map(Speed::from_number), speeds);
+        assert_eq!(Interruption::from_number(1), Some(Interruption::Spectacle));
+        assert_eq!(Interruption::from_number(7), Some(Interruption::LeaveWorkstation));
+        assert_eq!([-1, 0, 8].map(Interruption::from_number), [None; 3]);
     }
 
     #[test]

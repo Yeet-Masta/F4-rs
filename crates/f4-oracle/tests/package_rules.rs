@@ -492,6 +492,8 @@ fn made_up_schedules_mean_the_same() {
         schedules.push(Schedule { day_of_week, hour: 21, minute: 30, minutes: 8 * 60, ..ANY_TIME });
         schedules.push(Schedule { day_of_week, hour: 7, minutes: 90, ..ANY_TIME });
     }
+    // Only -1 is any hour.
+    schedules.extend((-3..=0).map(|hour| Schedule { hour, minutes: 300, ..ANY_TIME }));
     for month in -1..=13 {
         schedules.push(Schedule { month, hour: 23, minutes: 120, ..ANY_TIME });
         schedules.push(Schedule { month, date: 1, hour: 20, minutes: 240, ..ANY_TIME });
