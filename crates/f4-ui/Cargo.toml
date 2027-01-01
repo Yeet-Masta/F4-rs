@@ -6,3 +6,9 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+bitflags.workspace = true
+f4-core.workspace = true
+f4-forms.workspace = true
+f4-world.workspace = true

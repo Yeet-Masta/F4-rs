@@ -1,0 +1,185 @@
+//! Reading and writing the data of one part or one changed form.
+
+use std::collections::HashMap;
+
+use f4_formats::{
+    Result,
+    reader::{self, Number},
+};
+use f4_forms::FormId;
+
+/// The numbers of forms that a save names, each once.
+///
+/// Three bytes stand for a form in a save. Their two highest bits say what the others are.
+#[derive(Clone, Debug, Default)]
+pub struct FormNumbers {
+    numbers: Vec<FormId>,
+    places: HashMap<FormId, u32>,
+}
+
+/// The highest byte of forms that the game itself makes.
+const CREATED: u32 = 0xff;
+/// For a form of the first plugin: the rest is its number.
+const OF_FIRST_PLUGIN: u32 = 0x40_0000;
+/// For a form that the game made: the rest is its number.
+const OF_GAME: u32 = 0x80_0000;
+/// What is left for a number, or for a place in the list.
+const REST: u32 = 0x3f_ffff;
+
+impl FormNumbers {
+    /// The list that a file has.
+    pub fn new(numbers: Vec<FormId>) -> Self {
+        let places = (0..).zip(&numbers).map(|(place, &number)| (number, place)).collect();
+        Self { numbers, places }
+    }
+
+    /// The list for the file, in the order of first use.
+    pub fn numbers(&self) -> &[FormId] {
+        &self.numbers
+    }
+
+    fn encode(&mut self, form: FormId) -> u32 {
+        let (plugin, rest) = (form.0 >> 24, form.0 & 0xff_ffff);
+        match plugin {
+            0 if rest != 0 && rest <= REST => OF_FIRST_PLUGIN | rest,
+            CREATED if rest <= REST => OF_GAME | rest,
+            _ => *self.places.entry(form).or_insert_with(|| {
+                self.numbers.push(form);
+                (self.numbers.len() - 1) as u32
+            }),
+        }
+    }
+
+    fn decode(&self, code: u32) -> Option<FormId> {
+        let rest = code & REST;
+        if code & OF_FIRST_PLUGIN != 0 {
+            Some(FormId(rest))
+        } else if code & OF_GAME != 0 {
+            Some(FormId(CREATED << 24 | rest))
+        } else {
+            self.numbers.get(rest as usize).copied()
+        }
+    }
+}
+
+/// Collects the data of one part or one form for a save.
+#[derive(Debug)]
+pub struct Writer<'a> {
+    data: Vec<u8>,
+    forms: &'a mut FormNumbers,
+}
+
+impl<'a> Writer<'a> {
+    /// Starts with nothing. New numbers of forms go into `forms`.
+    pub fn new(forms: &'a mut FormNumbers) -> Self {
+        Self { data: Vec::new(), forms }
+    }
+
+    /// Writes bytes as they are. For a number, these are its `to_le_bytes`.
+    pub fn bytes(&mut self, bytes: impl AsRef<[u8]>) {
+        self.data.extend_from_slice(bytes.as_ref());
+    }
+
+    /// Writes which form is meant, or 0 for none.
+    pub fn form(&mut self, form: FormId) {
+        let [_, code @ ..] = self.forms.encode(form).to_be_bytes();
+        self.bytes(code);
+    }
+
+    /// What was written.
+    pub fn finish(self) -> Vec<u8> {
+        self.data
+    }
+}
+
+/// Reads the data of one part or one form from a save.
+#[derive(Clone, Debug)]
+pub struct Reader<'a> {
+    data: reader::Reader<'a>,
+    forms: &'a FormNumbers,
+    version: u8,
+}
+
+impl<'a> Reader<'a> {
+    /// Starts at the beginning of `data`, which has the layout of a version.
+    pub fn new(data: &'a [u8], forms: &'a FormNumbers, version: u8) -> Self {
+        Self { data: reader::Reader::new(data), forms, version }
+    }
+
+    /// The version of the layout. Older ones have less.
+    pub fn version(&self) -> u8 {
+        self.version
+    }
+
+    /// Reads a number, or an array of them.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data left.
+    pub fn read<T: Number>(&mut self) -> Result<T> {
+        self.data.read()
+    }
+
+    /// Reads the next `count` bytes.
+    ///
+    /// # Errors
+    ///
+    /// If there are fewer left.
+    pub fn bytes(&mut self, count: usize) -> Result<&'a [u8]> {
+        self.data.bytes(count)
+    }
+
+    /// Reads which form is meant, or 0 for none.
+    ///
+    /// The numbers are those of the save. Whoever made this reader has already given `forms` the numbers that the
+    /// plugins have now.
+    ///
+    /// # Errors
+    ///
+    /// If there is not enough data left, or the file has no such form in its list.
+    pub fn form(&mut self) -> Result<FormId> {
+        let [high, middle, low] = self.read()?;
+        let code = u32::from_be_bytes([0, high, middle, low]);
+        self.forms.decode(code).ok_or_else(|| self.data.invalid(format!("no form has place {code}")))
+    }
+
+    /// Checks that everything was read.
+    ///
+    /// # Errors
+    ///
+    /// If something is left.
+    pub fn finish(self) -> Result<()> {
+        self.data.finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::{FormNumbers, Reader, Writer};
+
+    #[test]
+    fn three_bytes_stand_for_a_form() {
+        let forms = [0x14, 0xff00_0801, 0x0100_0800, 0, 0x0100_0800, 0x40_0000].map(FormId);
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        forms.iter().for_each(|&form| writer.form(form));
+        let data = writer.finish();
+
+        let of_game = [0x80, 0x08, 0x01];
+        // The last one does not fit into 22 bits, so it is in the list although it is of the first plugin.
+        assert_eq!(data.as_chunks().0, [[0x40, 0, 0x14], of_game, [0, 0, 0], [0, 0, 1], [0, 0, 0], [0, 0, 2]]);
+        assert_eq!(numbers.numbers(), [0x0100_0800, 0, 0x40_0000].map(FormId));
+
+        let numbers = FormNumbers::new(numbers.numbers().to_vec());
+        let mut reader = Reader::new(&data, &numbers, 15);
+        assert_eq!([(); 6].map(|()| reader.form().unwrap()), forms);
+        reader.finish().unwrap();
+    }
+
+    #[test]
+    fn a_place_outside_of_the_list_is_an_error() {
+        assert!(Reader::new(&[0, 0, 1], &FormNumbers::new(vec![FormId(0x0100_0800)]), 15).form().is_err());
+    }
+}
