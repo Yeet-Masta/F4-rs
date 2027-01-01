@@ -2,6 +2,12 @@
 
 > Document all public items with `///` doc comments
 
+## In This Repository
+
+`missing_docs` is on for the workspace and CI denies warnings. Say what the thing is in the game and what may surprise, in plain words: "The word for opening it, if it is not the usual one." Do not repeat the name. For a setting, `settings!` adds its name. If names really say everything, such as a long list of kinds, use `#[expect(missing_docs, reason = "the names say it all")]`.
+
+Shipped code never says where it came from: no addresses, no offsets, no C++ names as proof. That goes into the ledger. Naming a concept of the original to explain behavior is fine ("the original shows the last frame").
+
 ## Why It Matters
 
 Public items define your crate's API contract. Without documentation, users must read source code to understand how to use your library. Well-documented APIs reduce support burden, improve adoption, and serve as the primary reference for users.

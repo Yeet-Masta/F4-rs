@@ -1,6 +1,18 @@
 # doc-errors-section
 
-> Give every fallible public function an `# Errors` section that lists each failure condition and links the error variants
+> Give every public function that returns `Result` an `# Errors` section that says when it fails, in a line that begins with "If"
+
+## In This Repository
+
+Clippy's `missing_errors_doc` asks for the section. The house form is short, and names variants only if callers tell them apart:
+
+```rust
+/// Reads the next `count` bytes.
+///
+/// # Errors
+///
+/// If there are fewer left.
+```
 
 ## Why It Matters
 

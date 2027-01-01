@@ -97,5 +97,4 @@ enum MaybeValue<T> {
 ## See Also
 
 - [name-types-camel](./name-types-camel.md) - Type naming
-- [api-non-exhaustive](./api-non-exhaustive.md) - Forward-compatible enums
 - [type-enum-states](./type-enum-states.md) - State machine enums

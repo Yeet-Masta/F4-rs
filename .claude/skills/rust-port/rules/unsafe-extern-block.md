@@ -2,6 +2,10 @@
 
 > In Rust 2024, wrap `extern` blocks in `unsafe extern { }` and annotate each item as `safe` or `unsafe`.
 
+## In This Repository
+
+Only for oracle A, C++ built by `cargo xtask oracle`. Functions of the executable need no `extern` block: `game.function::<unsafe extern "win64" fn(f32) -> f32>(address)`.
+
 ## Why It Matters
 
 Before Rust 2024, every function declared inside an `extern "C" { }` block was implicitly unsafe to call — but the block itself carried no `unsafe` keyword. This made it easy to forget that the FFI contract (correct types, valid pointers, no aliasing violations) was entirely the programmer's responsibility. Rust 2024 makes this explicit: the block must be `unsafe extern`, which signals that the *programmer* is asserting the declarations are accurate. Individual items can then be marked `safe` (callable without an `unsafe` block by the caller) or `unsafe` (the default — caller must use `unsafe {}`).

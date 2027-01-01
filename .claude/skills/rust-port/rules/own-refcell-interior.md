@@ -2,6 +2,10 @@
 
 > Use `RefCell<T>` for interior mutability in single-threaded code
 
+## In This Repository
+
+No shipped crate uses `RefCell`. If the borrow checker objects, the owner is wrong: split the struct, pass the field that is needed, or collect changes and make them afterwards, as `Change` in `crates/f4-physics/src/body.rs`. It is fine in tests.
+
 ## Why It Matters
 
 Rust's borrow checker enforces rules at compile time, but sometimes you need to mutate data through a shared reference. `RefCell<T>` moves borrow checking to runtime, allowing mutation through `&self`. This is essential for patterns like caches, lazy initialization, and observer patterns where compile-time borrowing is too restrictive.

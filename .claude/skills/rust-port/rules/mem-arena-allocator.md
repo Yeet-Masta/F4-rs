@@ -2,6 +2,10 @@
 
 > Use arena allocators for batch allocations
 
+## In This Repository
+
+`bumpalo` is planned for scratch memory of a frame and not a dependency yet. First try a buffer that is kept and cleared ([mem-reuse-collections](mem-reuse-collections.md)). Do not port the game's heaps.
+
 ## Why It Matters
 
 Arena allocators (bump allocators) allocate memory from a contiguous region, making allocation extremely fast (just bump a pointer). All allocations are freed at once when the arena is dropped. Perfect for request-scoped or parse-tree allocations.
@@ -170,4 +174,3 @@ confirm the benefit in your specific use case.
 - [mem-reuse-collections](mem-reuse-collections.md) - Reuse collections with clear()
 - [mem-allocator-api](mem-allocator-api.md) - Stable `Allocator` trait and `Vec::new_in`
 - [perf-profile-first](perf-profile-first.md) - Profile to verify benefit
-- [mem-global-allocator](mem-global-allocator.md) - Benchmark an alternative global allocator

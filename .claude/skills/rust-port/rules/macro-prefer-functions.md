@@ -2,6 +2,10 @@
 
 > Reach for a macro only when a function or generic cannot express it
 
+## In This Repository
+
+A macro earns its place where the C++ has hundreds of near-identical pieces and the list is the content: `settings!`, `forms!`, `numbers!`. Everything else is a generic function or a trait. The ledger's check does not see items that a macro makes; name the macro's file or module as `rust_path`.
+
 ## Why It Matters
 
 Macros operate on token streams before type checking, so they bypass type inference, resist IDE navigation, and produce opaque error messages. They also slow incremental compilation and cannot be passed as values. A generic function is almost always clearer, better-optimized by the compiler, and easier for contributors to reason about.

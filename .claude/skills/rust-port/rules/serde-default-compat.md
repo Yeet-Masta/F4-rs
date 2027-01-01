@@ -67,5 +67,4 @@ Using container-level `#[serde(default)]` makes every field optional to deserial
 
 ## See Also
 
-- [serde-skip-empty](serde-skip-empty.md) - omit None/empty values during serialization
 - [api-default-impl](api-default-impl.md) - implement `Default` for sensible defaults

@@ -2,6 +2,10 @@
 
 > Use descriptive test names that explain what is being tested
 
+## In This Repository
+
+Names are short sentences about the game, not about the code: `distance_lowers_the_score`, `a_key_of_what_is_gone_finds_nothing`, `a_broken_count_is_an_error`. No `test_` in front. The ledger names tests by path and name, so renaming one means changing its rows: `cargo xtask ledger` finds those that are broken.
+
 ## Why It Matters
 
 Test names appear in test output and serve as documentation. A good test name tells you what behavior is being verified without reading the test body. When a test fails, a descriptive name immediately tells you what broke.
