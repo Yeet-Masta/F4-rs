@@ -15,8 +15,15 @@ The decompiled C++ is not portable code, and it is not compiled into the program
 | **M0** Repository, tools, ledger, first slice | Done |
 | **M1** `f4-core`: CRC, random numbers, names, text, settings, formulas, maths | Done, except what needs types from later milestones |
 | **M2** `f4-formats`: archives, plugins, strings, meshes, scripts, materials, textures, sounds | Done, except formats that wait for later milestones |
-| **M3** `f4-forms`: records, load order, file lookup | Begun |
-| **M4**–**M10** Rendering, scripts, animation and physics, world and AI, UI and audio, gameplay and saves | Not started |
+| **M3** `f4-forms`: records, load order, file lookup | Begun: load order, conditions and all 133 types of records in the game's files can be read |
+| **M4** `f4-scene`, `f4-render`: window, scene, renderer | Begun: rooms and places outside are drawn with the game's own shaders, see below |
+| **M5**–**M10** Scripts, animation and physics, world and AI, UI and audio, gameplay and saves | Not started |
+
+The game cannot be played yet. What works is looking at its world: `f4 view` draws a place into a picture, and `f4 walk` shows it in a window where one moves around and time goes on. There are materials, land, water, sky, sun and lamps with shadows, effects and fog, and the colors that the game gives each place.
+
+Not drawn yet: smoke, steam and dust (their movement is ported and checked, drawing them is next), people, grass and distant land. Nothing is animated.
+
+The renderer uses [`wgpu`](https://wgpu.rs). The game should run on Linux without Proton in the end, and so far everything is developed and tested there. Windows has not been tried yet.
 
 Each slice is checked against the original. Where the original is available, the tests call the game's own code or compare with the decompiled C++; otherwise they compare with known values. Planted errors are used to confirm that the tests catch mistakes.
 
@@ -30,7 +37,9 @@ The full plan, the rules and the reasons behind design choices are in [`HANDOFF.
 | `crates/f4-formats` | Readers for the game's files: `.ba2` archives, plugins (`.esp`, `.esm`, `.esl`), string tables, `.nif` meshes, compiled scripts, materials, `.dds` textures, sounds, voice files and face data. No `unsafe` code. |
 | `crates/f4-forms` | Game records (forms) built on `f4-core` and `f4-formats`: load order, the store of all forms, conditions and record types. |
 | `crates/f4-platform` | Finding files: which archive or loose file wins. |
-| `crates/f4` | The `f4` command-line program. Currently `f4 inspect`, which shows what is in a file or archive. |
+| `crates/f4-scene` | What there is to draw at a place: things, lamps, land, water, sky and particles. |
+| `crates/f4-render` | Draws it with `wgpu` and the game's shaders, which are translated when the program runs. |
+| `crates/f4` | The `f4` command-line program: `inspect` shows what is in a file or archive, `view` and `walk` show places. |
 | `crates/f4-oracle` | Tests that compare the Rust with the original. Never a dependency of a shipped crate. |
 | `xtask` | Project tools, run with `cargo xtask`. |
 | `ledger/` | One CSV file per folder of the original's source, with the status of every function. |
@@ -75,6 +84,15 @@ Inspect a file from the game:
 cargo run --release -p f4 -- inspect <file>
 cargo run --release -p f4 -- inspect <archive.ba2> <path inside the archive>
 ```
+
+Look at a place. This needs the game's `Data` folder, which is only read, and a Vulkan driver:
+
+```bash
+cargo run --release -p f4 -- view <Data folder> <cell> <picture.bmp>
+cargo run --release -p f4 -- walk <Data folder> <cell>
+```
+
+Without arguments, the program says what a cell can be called, how to choose where to stand and at which hour, and which keys `walk` uses.
 
 ## Tools
 
