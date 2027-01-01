@@ -117,7 +117,7 @@ pub struct PersonStats {
     pub highest_level: u16,
     /// How much the person likes others.
     pub disposition: u16,
-    /// Bits for what is taken from the templates, one for each [`Part`](crate::inheritance::Part).
+    /// Bits for what is taken from the templates, one for each [`PersonPart`](crate::inheritance::PersonPart).
     pub from_templates: u16,
     /// The health at which the person falls down instead of dying.
     pub bleedout: i16,
@@ -136,7 +136,7 @@ pub struct PersonStats {
 pub struct Templates {
     /// Another person, or a list of people.
     pub base: Option<Link<Any>>,
-    /// Others for parts of the person, in the order of [`Part`](crate::inheritance::Part).
+    /// Others for parts of the person, in the order of [`PersonPart`](crate::inheritance::PersonPart).
     pub parts: Option<[Option<Link<Any>>; 13]>,
     /// How likely the person is a legendary one.
     pub legendary_chance: Option<Link<Global>>,
@@ -405,6 +405,14 @@ impl Default for PersonStats {
 impl PersonStats {
     /// The flag of a woman, or of a female creature.
     pub const IS_FEMALE: u32 = 1;
+    /// The flag of a person who cannot die.
+    pub const IS_ESSENTIAL: u32 = 1 << 1;
+    /// The flag of a person who is there again some time after dying.
+    pub const RESPAWNS: u32 = 1 << 3;
+    /// The flag of a person whom the display of how hidden the player is ignores.
+    pub const IS_NOT_ON_STEALTH_METER: u32 = 1 << 6;
+    /// The flag of a person whom only the player can kill.
+    pub const IS_PROTECTED: u32 = 1 << 11;
     /// The flag of a person whose tints count even if the game uses faces that were made before.
     pub const HAS_OWN_FACE: u32 = 1 << 2;
     /// The flag of a person with own `sounds`, which `sounds_of` does not count for.

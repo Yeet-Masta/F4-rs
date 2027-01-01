@@ -14,7 +14,7 @@ use f4_forms::{
     class::Class,
     draw::{Challenge, ChallengeSettings, Conditions, Draw, DrawSettings, Levels},
     global::Global,
-    inheritance::{Choice, Chosen, Part, People},
+    inheritance::{Choice, Chosen, People, PersonPart},
     keyword::Keyword,
     person::{Attacks, Person, PersonStats},
     placed::PlacedPerson,
@@ -60,7 +60,7 @@ fn set(form: &GameForm, offset: usize, value: usize) {
 fn places(person: &GameForm) -> Vec<(GameForm, usize)> {
     // SAFETY: the place has the address of 13 links, or nothing.
     let parts = GameForm { address: unsafe { person.get(TEMPLATES) } };
-    let parts = (0..if parts.address == 0 { 0 } else { Part::COUNT }).map(|place| (parts.address, place * 8));
+    let parts = (0..if parts.address == 0 { 0 } else { PersonPart::COUNT }).map(|place| (parts.address, place * 8));
     let own = [BASE_TEMPLATE, LEGENDARY_CHANCE, LEGENDARY, RACE].map(|place| (person.address, place));
     own.into_iter().chain(parts).map(|(address, place)| (GameForm { address }, place)).collect()
 }
@@ -160,7 +160,7 @@ fn same_complete_person(ours: &Form<Person>, theirs: &GameForm, game_forms: &Gam
 /// What the game chose, until the test looks at it.
 #[derive(Default)]
 struct Appeared {
-    templates: [usize; Part::COUNT],
+    templates: [usize; PersonPart::COUNT],
     conditions: Option<Conditions>,
 }
 
@@ -293,7 +293,7 @@ fn the_same_templates_are_chosen() {
     const CHANCE: f32 = 5.0;
 
     /// Stands in for `TESActorBaseData::CreateTemplateActorBase`.
-    extern "win64" fn take_templates(original: usize, templates: *const [usize; Part::COUNT]) -> usize {
+    extern "win64" fn take_templates(original: usize, templates: *const [usize; PersonPart::COUNT]) -> usize {
         // SAFETY: the game passes that many.
         APPEARED.with_borrow_mut(|appeared| appeared.templates = unsafe { *templates });
         original
@@ -325,7 +325,7 @@ fn the_same_templates_are_chosen() {
         let address = game_forms.get(person.id.0).unwrap().address;
         let kind = seed as usize % difficulties.len();
         let can_be_legendary = seed.is_multiple_of(4);
-        let fallback = Some(fallback).filter(|_| seed % 3 != 0);
+        let fallback = (seed % 3 != 0).then_some(fallback);
         let player_level = (seed % 50) as u16;
         PLACE_LEVEL.set(level);
         set_level(player_level);
@@ -431,8 +431,10 @@ fn people_appear_the_same() {
                 let has_no_number = game.thread_local::<u8>(HAS_NO_NUMBER);
                 // SAFETY: the signature is that of the original, and the byte is the thread's own.
                 unsafe {
-                    let create =
-                        game.function::<unsafe extern "win64" fn(usize, *const [usize; Part::COUNT]) -> usize>(CREATE);
+                    let create = game
+                        .function::<unsafe extern "win64" fn(usize, *const [usize; PersonPart::COUNT]) -> usize>(
+                            CREATE,
+                        );
                     has_no_number.write(1);
                     let address = game.with_actor_values(|| create(original, &raw const templates));
                     has_no_number.write(0);

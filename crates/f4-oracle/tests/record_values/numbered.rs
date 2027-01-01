@@ -148,8 +148,8 @@ impl All {
             // Scripts need a machine to run them.
             let parts = Fields::new(&record.data).map(Result::unwrap);
             for part in parts.filter(|part| part.tag != Tag(*b"VMAD")) {
-                let mut numbers: Vec<[u8; 4]> =
-                    part.data.chunks_exact(4).map(|part| part.try_into().unwrap()).collect();
+                let (numbers, rest) = part.data.as_chunks::<4>();
+                let mut numbers = numbers.to_vec();
                 let owner = numbers.first().and_then(|id| find(u32::from_le_bytes(*id)));
                 let links = match (&record.tag.0, &part.tag.0) {
                     (b"LVLI" | b"LVLN" | b"LVSP", b"LVLO") => 1..2,
@@ -171,7 +171,6 @@ impl All {
                     let new = if old == 0 { 0 } else { find(old).map_or(MISSING, |(id, _)| id) };
                     *number = new.to_le_bytes();
                 }
-                let rest = part.data.chunks_exact(4).remainder();
                 data.extend(field(part.tag, &[numbers.as_flattened(), rest].concat()));
             }
             record.data = data;

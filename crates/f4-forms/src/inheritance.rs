@@ -20,7 +20,7 @@ use crate::{
 /// The order is that of [`Templates::parts`](crate::person::Templates::parts) and of the bits of
 /// [`PersonStats::from_templates`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Part {
+pub enum PersonPart {
     /// Race, looks, voice, sounds and what remains of the person.
     Traits,
     /// Class, level and actor values.
@@ -49,7 +49,7 @@ pub enum Part {
     Keywords,
 }
 
-impl Part {
+impl PersonPart {
     /// How many there are.
     pub const COUNT: usize = 13;
 
@@ -90,11 +90,17 @@ impl Part {
     }
 }
 
-/// The flags that come with [`Part::Basics`].
-const BASIC_FLAGS: u32 = 0x90_284a;
-/// The flags that come with [`Part::Traits`].
+/// The flags that come with [`PersonPart::Basics`]. What the last three mean is not known yet.
+const BASIC_FLAGS: u32 = PersonStats::IS_ESSENTIAL
+    | PersonStats::RESPAWNS
+    | PersonStats::IS_NOT_ON_STEALTH_METER
+    | PersonStats::IS_PROTECTED
+    | 1 << 13
+    | 1 << 20
+    | 1 << 23;
+/// The flags that come with [`PersonPart::Traits`].
 const TRAIT_FLAGS: u32 = PersonStats::IS_FEMALE | PersonStats::HAS_OPPOSITE_ANIMATIONS;
-/// The flags that come with [`Part::Stats`].
+/// The flags that come with [`PersonPart::Stats`].
 const STAT_FLAGS: u32 =
     PersonStats::DEPENDS_ON_PLAYER | PersonStats::HAS_AUTOMATIC_STATS | PersonStats::HAS_OWN_BLEEDOUT;
 
@@ -112,11 +118,11 @@ const EMPTY_PROPERTIES: [(&str, f32); 10] = [
     ("SpeedMult", 100.0),
 ];
 
-/// The templates that were chosen for somebody who appears, for each [`Part`].
+/// The templates that were chosen for somebody who appears, for each [`PersonPart`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Chosen {
     /// The people. Nothing if the person has no template for a part, or if nothing was found.
-    pub people: [Option<FormId>; Part::COUNT],
+    pub people: [Option<FormId>; PersonPart::COUNT],
     /// What the parts of the body depend on, if the traits come from a list.
     pub conditions: Conditions,
 }
@@ -193,7 +199,7 @@ impl<'a> People<'a> {
         let draw = Draw { is_limited_to_player: false, ..*choice.draw };
         let mut known = HashMap::new();
         let mut chosen = Chosen::default();
-        for (part, place) in Part::ALL.into_iter().zip(&mut chosen.people) {
+        for (part, place) in PersonPart::ALL.into_iter().zip(&mut chosen.people) {
             let source = legendary.and_then(|link| self.source(link)).or_else(|| self.template(person, part));
             let list = match source {
                 Some(Source::List(list)) => list.id,
@@ -214,7 +220,7 @@ impl<'a> People<'a> {
             if !is_each_anew && place.is_some() {
                 known.insert(list, *place);
             }
-            if let (Part::Traits, Some(first)) = (part, first) {
+            if let (PersonPart::Traits, Some(first)) = (part, first) {
                 chosen.conditions = first.conditions;
             }
         }
@@ -267,7 +273,7 @@ impl<'a> People<'a> {
     }
 
     /// The template for a part, if the person takes that from one.
-    fn template(&self, person: &Person, part: Part) -> Option<Source<'_>> {
+    fn template(&self, person: &Person, part: PersonPart) -> Option<Source<'_>> {
         if person.stats.from_templates & part.bit() == 0 {
             return None;
         }
@@ -276,7 +282,7 @@ impl<'a> People<'a> {
     }
 
     /// The list from which a part comes, maybe by way of other people.
-    fn list_for(&self, person: &Person, part: Part) -> Option<Link<LeveledCharacter>> {
+    fn list_for(&self, person: &Person, part: PersonPart) -> Option<Link<LeveledCharacter>> {
         let mut source = self.template(person, part)?;
         // Not more often than there are people, as their templates may lead in a circle.
         for _ in 0..=self.forms.people.len() {
@@ -290,7 +296,7 @@ impl<'a> People<'a> {
 
     fn take_parts(&self, person: &mut Form<Person>, chosen: Option<&Chosen>) {
         let mut last = None;
-        for part in Part::TAKEN {
+        for part in PersonPart::TAKEN {
             if let Some(Source::Person(template)) = self.template(&person.data, part) {
                 last = Some(template);
             }
@@ -300,16 +306,16 @@ impl<'a> People<'a> {
             let is_taken = person.data.stats.from_templates & part.bit() != 0;
             if is_taken {
                 take_part(person, part, last.unwrap_or(&self.nobody));
-                if part == Part::Attacks {
+                if part == PersonPart::Attacks {
                     person.data.attacks = attacks(&person.data, last);
                 }
             }
-            if part == Part::Traits && person.data.sounds.is_none() && person.data.sounds_of.is_none() {
+            if part == PersonPart::Traits && person.data.sounds.is_none() && person.data.sounds_of.is_none() {
                 take_sounds(&mut person.data, &last.unwrap_or(&self.nobody).data);
             }
         }
         // So that the lists of others are known when this person appears.
-        for part in Part::ALL {
+        for part in PersonPart::ALL {
             if let Some(list) = self.list_for(&person.data, part) {
                 person.data.templates.parts.get_or_insert_default()[part as usize] = Some(Link::new(list.id));
             }
@@ -318,10 +324,10 @@ impl<'a> People<'a> {
 }
 
 /// Takes all that belongs to a part, but for attacks.
-fn take_part(person: &mut Form<Person>, part: Part, template: &Form<Person>) {
+fn take_part(person: &mut Form<Person>, part: PersonPart, template: &Form<Person>) {
     let (new, old) = (&mut person.data, &template.data);
     match part {
-        Part::Contents => {
+        PersonPart::Contents => {
             new.contents = old.contents.clone();
             // The original fills its list from the end. What dice give for the items depends on their order.
             new.contents.items.reverse();
@@ -330,20 +336,20 @@ fn take_part(person: &mut Form<Person>, part: Part, template: &Form<Person>) {
             new.sleep_outfit = old.sleep_outfit;
             new.stats.shown_weapons = old.stats.shown_weapons;
         }
-        Part::Basics => {
+        PersonPart::Basics => {
             new.title.clone_from(&old.title);
             new.short_title.clone_from(&old.short_title);
             new.terminal = old.terminal;
             take_flags(new, old, BASIC_FLAGS);
         }
-        Part::Traits => {
+        PersonPart::Traits => {
             take_traits(new, old, template.id);
             person.bounds = template.bounds;
             person.sound_tags = template.sound_tags;
             person.templates.clone_from(&template.templates);
         }
-        Part::Keywords => new.keywords.clone_from(&old.keywords),
-        Part::Stats => {
+        PersonPart::Keywords => new.keywords.clone_from(&old.keywords),
+        PersonPart::Stats => {
             new.class = old.class;
             new.properties.clone_from(&old.properties);
             take_flags(new, old, STAT_FLAGS);
@@ -357,22 +363,22 @@ fn take_part(person: &mut Form<Person>, part: Part, template: &Form<Person>) {
             new.experience = old.experience;
             new.bleedout = old.bleedout;
         }
-        Part::Factions => {
+        PersonPart::Factions => {
             new.factions.clone_from(&old.factions);
             new.crime_faction = old.crime_faction;
         }
-        Part::Spells => {
+        PersonPart::Spells => {
             new.spells.clone_from(&old.spells);
             new.perks.clone_from(&old.perks);
         }
-        Part::Behavior => {
+        PersonPart::Behavior => {
             new.behavior = old.behavior;
             new.combat_style = old.combat_style;
             new.gifts = old.gifts;
         }
-        Part::Packages => new.packages.clone_from(&old.packages),
-        Part::SpecialPackages => new.special_packages = old.special_packages,
-        Part::Attacks | Part::Model | Part::Scripts => {}
+        PersonPart::Packages => new.packages.clone_from(&old.packages),
+        PersonPart::SpecialPackages => new.special_packages = old.special_packages,
+        PersonPart::Attacks | PersonPart::Model | PersonPart::Scripts => {}
     }
 }
 
@@ -432,10 +438,17 @@ mod tests {
     const ITEMS: [u32; 2] = [0x900, 0x901];
 
     /// A person with a level, templates and bits for the parts that come from them.
-    fn person(id: u32, level: u16, flags: u32, parts: &[Part], base: u32, others: &[(Part, u32)]) -> Vec<u8> {
+    fn person(
+        id: u32,
+        level: u16,
+        flags: u32,
+        parts: &[PersonPart],
+        base: u32,
+        others: &[(PersonPart, u32)],
+    ) -> Vec<u8> {
         let bits = parts.iter().map(|part| part.bit()).sum::<u16>();
         let stats = [numbers(&[flags, u32::from(level) << 16, 0]), vec![35, 0], bits.to_le_bytes().into(), vec![0; 4]];
-        let mut links = [0; Part::COUNT];
+        let mut links = [0; PersonPart::COUNT];
         others.iter().for_each(|&(part, id)| links[part as usize] = id);
         let fields = [(b"ACBS", stats.concat()), (b"TPLT", numbers(&[base])), (b"TPTA", numbers(&links))];
         let items = ITEMS.map(|item| (b"CNTO", numbers(&[item, level.into()])));
@@ -456,8 +469,8 @@ mod tests {
     fn parts_come_from_templates_of_templates() {
         let forms = with_list(
             &[
-                person(1, 10, 0, &[Part::Stats, Part::Contents], 2, &[]),
-                person(2, 20, PersonStats::DEPENDS_ON_PLAYER | 2, &[Part::Stats], 3, &[(Part::Stats, 4)]),
+                person(1, 10, 0, &[PersonPart::Stats, PersonPart::Contents], 2, &[]),
+                person(2, 20, PersonStats::DEPENDS_ON_PLAYER | 2, &[PersonPart::Stats], 3, &[(PersonPart::Stats, 4)]),
                 person(3, 30, 0, &[], 0, &[]),
                 person(4, 40, PersonStats::DEPENDS_ON_PLAYER | 2, &[], 0, &[]),
             ],
@@ -474,11 +487,11 @@ mod tests {
 
     #[test]
     fn a_missing_template_is_the_one_before_or_nobody() {
-        let parts = [Part::Contents, Part::Stats];
+        let parts = [PersonPart::Contents, PersonPart::Stats];
         let forms = with_list(
             &[
-                person(1, 10, 0, &parts, 0, &[(Part::Contents, 3)]),
-                person(2, 10, 0, &parts, 0, &[(Part::Stats, LIST)]),
+                person(1, 10, 0, &parts, 0, &[(PersonPart::Contents, 3)]),
+                person(2, 10, 0, &parts, 0, &[(PersonPart::Stats, LIST)]),
                 person(3, 30, 0, &[], 0, &[]),
             ],
             &[3],
@@ -492,8 +505,10 @@ mod tests {
 
     #[test]
     fn templates_in_a_circle_end() {
-        let forms =
-            with_list(&[person(1, 10, 0, &[Part::Stats], 2, &[]), person(2, 20, 0, &[Part::Stats], 1, &[])], &[]);
+        let forms = with_list(
+            &[person(1, 10, 0, &[PersonPart::Stats], 2, &[]), person(2, 20, 0, &[PersonPart::Stats], 1, &[])],
+            &[],
+        );
         let people = People::new(&forms);
         assert_eq!([1, 2].map(|id| level(&people, id)), [10, 10]);
     }
@@ -501,7 +516,7 @@ mod tests {
     #[test]
     fn attacks_can_be_those_of_another_race() {
         let races = [0x700, 0x701];
-        let with_race = |id, race, parts: &[Part], base| {
+        let with_race = |id, race, parts: &[PersonPart], base| {
             let person = person(id, 1, 0, parts, base, &[]);
             let fields = &person[24..];
             let race = [&b"RNAM"[..], &[4, 0], &numbers(&[race])].concat();
@@ -510,8 +525,8 @@ mod tests {
         };
         let forms = forms(&[
             races.map(|id| record(Race::TAG, id, &[])).concat(),
-            with_race(1, races[0], &[Part::Attacks], 3),
-            with_race(2, races[0], &[Part::Attacks, Part::Traits], 3),
+            with_race(1, races[0], &[PersonPart::Attacks], 3),
+            with_race(2, races[0], &[PersonPart::Attacks, PersonPart::Traits], 3),
             with_race(3, races[1], &[], 0),
         ]);
         let people = People::new(&forms);
@@ -521,9 +536,9 @@ mod tests {
 
     #[test]
     fn a_list_gives_the_same_person_for_all_parts() {
-        let parts = [Part::Traits, Part::Stats, Part::Factions, Part::Contents];
+        let parts = [PersonPart::Traits, PersonPart::Stats, PersonPart::Factions, PersonPart::Contents];
         let people = |flags| {
-            let choosing = person(1, 10, flags, &parts, LIST, &[(Part::Factions, 5)]);
+            let choosing = person(1, 10, flags, &parts, LIST, &[(PersonPart::Factions, 5)]);
             let others = [2, 3, 4, 5].map(|id| person(id, 20 + id as u16, 0, &[], 0, &[]));
             with_list(&[vec![choosing], others.to_vec()].concat(), &[2, 3, 4])
         };
@@ -545,11 +560,11 @@ mod tests {
                 let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
                 let chosen = people.choose(&original.data, choice, &mut Random::new(seed)).unwrap();
                 let of = |part| chosen.people[part as usize];
-                assert_eq!([of(Part::Factions), of(Part::Keywords)], [Some(FormId(5)), None]);
+                assert_eq!([of(PersonPart::Factions), of(PersonPart::Keywords)], [Some(FormId(5)), None]);
                 let appeared = people.appear(original, &chosen);
-                assert_eq!(u32::from(appeared.data.stats.level), 20 + of(Part::Stats).unwrap().0);
-                assert_eq!(appeared.data.looks.face_of.map(|face| face.id), of(Part::Traits));
-                different += u32::from(of(Part::Traits) != of(Part::Stats));
+                assert_eq!(u32::from(appeared.data.stats.level), 20 + of(PersonPart::Stats).unwrap().0);
+                assert_eq!(appeared.data.looks.face_of.map(|face| face.id), of(PersonPart::Traits));
+                different += u32::from(of(PersonPart::Traits) != of(PersonPart::Stats));
             }
             different
         };
@@ -561,8 +576,8 @@ mod tests {
     fn only_people_with_lists_choose() {
         let forms = with_list(
             &[
-                person(1, 10, 0, &[Part::Stats], 2, &[]),
-                person(2, 20, 0, &[Part::Stats], LIST, &[]),
+                person(1, 10, 0, &[PersonPart::Stats], 2, &[]),
+                person(2, 20, 0, &[PersonPart::Stats], LIST, &[]),
                 person(3, 30, 0, &[], LIST, &[]),
             ],
             &[3],
@@ -580,7 +595,7 @@ mod tests {
         let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
         let chosen = [1, 2, 3].map(|id| {
             let person = &people.get(FormId(id)).unwrap().data;
-            people.choose(person, choice, &mut Random::new(1)).map(|chosen| chosen.people[Part::Stats as usize])
+            people.choose(person, choice, &mut Random::new(1)).map(|chosen| chosen.people[PersonPart::Stats as usize])
         });
         // The first one knows the list of the template.
         assert_eq!(chosen, [Some(Some(FormId(3))), Some(Some(FormId(3))), None]);

@@ -295,7 +295,7 @@ impl<'a> Draw<'a> {
         Some(ownership)
     }
 
-    /// The list whose items come with a weapon for everybody but the player.
+    /// The list with the ammunition that comes with a weapon.
     fn ammo_with(&self, form: FormId) -> Option<List<'a>> {
         let list: Link<Any> = self.forms.weapons.get(form)?.data.ammo_for_others?;
         self.list(list.id).filter(|list| self.forms.type_of(list.id) == Some(LeveledItem::TAG))
@@ -400,11 +400,13 @@ impl<'a> Drawing<'_, 'a> {
         }
         if let Some(list) = self.draw.list(form) {
             self.take(list, Wanted { count, ..wanted }, conditions, taken);
-        } else if self.draw.forms.type_of(form).is_some_and(is_object)
-            && add(taken, form, wanted.title, count.into(), ownership, conditions.clone())
-            && let Some(ammo) = self.draw.ammo_with(form)
-        {
-            self.take(ammo, Wanted { count, title: None, ..wanted }, conditions, taken);
+        } else if self.draw.forms.type_of(form).is_some_and(is_object) {
+            let ammo = self.draw.ammo_with(form).map(|ammo| (ammo, conditions.clone()));
+            if add(taken, form, wanted.title, count.into(), ownership, conditions)
+                && let Some((ammo, conditions)) = ammo
+            {
+                self.take(ammo, Wanted { count, title: None, ..wanted }, conditions, taken);
+            }
         }
     }
 
