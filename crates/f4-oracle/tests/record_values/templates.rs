@@ -4,7 +4,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::HashSet,
     ffi::c_void,
-    mem, slice,
+    mem,
 };
 
 use f4_core::{name::Name, random::Random};
@@ -122,8 +122,9 @@ fn same_complete_person(ours: &Form<Person>, theirs: &GameForm, game_forms: &Gam
         assert_eq!(ours.data.looks.face_of.map_or(FormId(0), |face| face.id), game_forms.id(theirs.get(FACE_OF)));
         assert_eq!(ours.bounds.unwrap_or_default(), theirs.get::<[[i16; 3]; 2]>(0x20));
         // Their order counts here.
-        let items = slice::from_raw_parts(theirs.get::<*const usize>(0xd8), theirs.get::<u32>(0xe0) as usize);
-        let items = items.iter().map(|&address| GameForm { address }.get::<u32>(8));
+        let items = GameForm { address: theirs.get(0xd8) };
+        let items = (0..theirs.get::<u32>(0xe0) as usize).map(|place| GameForm { address: items.get(place * 8) });
+        let items = items.map(|item| item.get::<u32>(8));
         let our_items = ours.data.contents.items.iter().map(|item| item.item.map_or(0, |item| item.id.0));
         assert!(our_items.eq(items), "{:x?}", ours.data.contents);
     }
@@ -172,6 +173,7 @@ const CHANCE_MULTIPLIER: f32 = 10.0;
 thread_local! {
     static APPEARED: RefCell<Appeared> = RefCell::default();
     static GAME_FORMS: Cell<Option<&'static GameForms>> = const { Cell::new(None) };
+    static DEFAULT_PERSON: Cell<usize> = const { Cell::new(0) };
     static PLACE_LEVEL: Cell<u16> = const { Cell::new(1) };
 }
 
@@ -429,6 +431,7 @@ fn people_appear_the_same() {
             let templates = chosen.people.map(address);
             let theirs = {
                 let game = game();
+                use_default_person(&game);
                 let original = address(Some(person.id));
                 let has_no_number = game.thread_local::<u8>(HAS_NO_NUMBER);
                 // SAFETY: the signature is that of the original, and the byte is the thread's own.
@@ -452,8 +455,6 @@ fn people_appear_the_same() {
 
 /// Makes the person whom the original uses for templates that are missing.
 fn make_default_person(game: &Game, game_forms: &mut GameForms) {
-    const DEFAULT_PERSON: usize = 0x1_459d_acd0;
-
     let first = |tag| records().iter().find(|record| record.tag == tag).unwrap().id;
     let person = game.create_form(Person::TAG).unwrap();
     // The class stays a number, as for others.
@@ -470,6 +471,13 @@ fn make_default_person(game: &Game, game_forms: &mut GameForms) {
         }
     }
     game_forms.take_for_none(&person);
+    DEFAULT_PERSON.set(person.address);
+    use_default_person(game);
+}
+
+/// Gives the game the default person of this test. Others that run beside it have their own.
+fn use_default_person(game: &Game) {
+    const PLACE: usize = 0x1_459d_acd0;
     // SAFETY: the game has a pointer there.
-    unsafe { *game.global::<usize>(DEFAULT_PERSON) = person.address };
+    unsafe { *game.global::<usize>(PLACE) = DEFAULT_PERSON.get() };
 }
