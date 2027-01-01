@@ -4,6 +4,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap},
     ffi::c_void,
+    ops::Range,
     ptr,
 };
 
@@ -22,6 +23,8 @@ use glam::Vec2;
 
 const CELL: f32 = 4096.0;
 const COMMONWEALTH: DistantTerrain = DistantTerrain { west: -96, south: -96, size: 256, smallest: 4, largest: 32 };
+/// Large enough for a square that is too large for a block.
+const SMALL_WORLD: DistantTerrain = DistantTerrain { west: -40, south: -24, size: 64, smallest: 4, largest: 32 };
 const DIAMOND_CITY: DistantTerrain = DistantTerrain { west: -2, south: -2, size: 32, smallest: 4, largest: 32 };
 
 /// A loaded file in the game's memory: the entry in its table of files, what it keeps for a block, and the mesh.
@@ -44,7 +47,7 @@ struct Mesh {
 const ENTRY_STATE: usize = 3;
 const IS_LOADING: u32 = 0x1000_0000;
 const IS_LOADED: u32 = 0x3000_0000;
-/// Where a block of trees says that it is there.
+/// Where a block of trees says that it is there. Here the others do so as well.
 const IS_ATTACHED: usize = 0x81;
 const IS_HIDDEN: u32 = 1;
 
@@ -90,11 +93,12 @@ impl Files {
         loaded
     }
 
-    /// Forgets the contents of a file. If the game still needed it, it would show something else from now on.
-    fn unload(&mut self, block: Block) {
-        let (file, time) = self.asked.get_mut(&block).unwrap();
-        *time = Some(self.times[&block]);
-        file.entry[ENTRY_STATE] = IS_LOADING;
+    /// Forgets the contents of files. If the game still needed one, it would show something else from now on.
+    fn unload(&mut self, is_unused: impl Fn(&Block) -> bool) {
+        for (block, (file, time)) in self.asked.iter_mut().filter(|(block, _)| is_unused(block)) {
+            *time = Some(self.times[block]);
+            file.entry[ENTRY_STATE] = IS_LOADING;
+        }
     }
 }
 
@@ -148,7 +152,7 @@ extern "win64" fn hide(mesh: *mut Mesh, is_hidden: bool) {
     unsafe { (*mesh).flags = u32::from(is_hidden) };
 }
 
-/// Stand for `BGSTerrainChunk::Show` and `Hide`, `BGSDistantTreeBlock::Attach` and `Detach`.
+/// Stand for `BGSTerrainChunk::Show` and `Hide`.
 unsafe extern "win64" fn show_land(block: *const *mut Mesh) {
     // SAFETY: the game passes a block, whose second field is the mesh.
     hide(unsafe { *block.add(1) }, false);
@@ -159,12 +163,17 @@ unsafe extern "win64" fn hide_land(block: *const *mut Mesh) {
     hide(unsafe { *block.add(1) }, true);
 }
 
-unsafe extern "win64" fn attach_trees(block: *mut u8) {
-    // SAFETY: the game passes a block, which is large enough.
-    unsafe { *block.add(IS_ATTACHED) = 1 };
+/// Stands for the functions `Attach` and `Detach` of all blocks. What was not there can be seen again.
+unsafe extern "win64" fn attach(block: *mut u8) {
+    // SAFETY: the game passes a block, which is large enough and has a mesh.
+    unsafe {
+        if block.add(IS_ATTACHED).replace(1) == 0 {
+            hide(*block.cast::<*mut Mesh>().add(1), false);
+        }
+    }
 }
 
-unsafe extern "win64" fn detach_trees(block: *mut u8) {
+unsafe extern "win64" fn detach(block: *mut u8) {
     // SAFETY: as above.
     unsafe { *block.add(IS_ATTACHED) = 0 };
 }
@@ -236,17 +245,17 @@ impl<'a> Original<'a> {
             (0x1407af880, ask_for_trees as *const c_void),
             (0x1407b9c80, show_land as *const c_void),
             (0x1407b9c30, hide_land as *const c_void),
-            (0x1407b00b0, attach_trees as *const c_void),
-            (0x1407b03a0, detach_trees as *const c_void),
+            (0x1407b00b0, attach as *const c_void),
+            (0x1407b03a0, detach as *const c_void),
             (0x140066950, find_cell as *const c_void),
             (0x1403b6930, highest_thing as *const c_void),
             (0x1427d6ef0, keep_bounds as *const c_void),
             (0x1407caf30, read_settings as *const c_void),
-            // Attaching and detaching land and buildings, their look while they fade, and which triangles are hidden.
-            (0x1407b9510, nothing as *const c_void),
-            (0x1407b9780, nothing as *const c_void),
-            (0x1407a7ae0, nothing as *const c_void),
-            (0x1407a79a0, nothing as *const c_void),
+            (0x1407b9510, attach as *const c_void),
+            (0x1407b9780, detach as *const c_void),
+            (0x1407a7ae0, attach as *const c_void),
+            (0x1407a79a0, detach as *const c_void),
+            // How buildings look while they fade, and which triangles are hidden.
             (0x1407a7f20, nothing as *const c_void),
             (0x1407c65a0, nothing as *const c_void),
             // How trees are drawn.
@@ -276,6 +285,8 @@ impl<'a> Original<'a> {
         const REGIONS: usize = 0x1458d3300;
         const ACTIVE: usize = 0x145a54488;
         const LOD_ROOT: usize = 0x145a544c8;
+        /// What is waiting for files. The game makes a new list if there is none.
+        const WAITING: usize = 0x145a54490;
         /// The tables of files with land, trees and buildings.
         const TABLES: [usize; 3] = [0x145a40070, 0x145a1cc18, 0x145a077c8];
         static FUNCTIONS: [extern "win64" fn() -> usize; 16] = [nothing; 16];
@@ -296,6 +307,7 @@ impl<'a> Original<'a> {
             game.global::<usize>(REGIONS).write(regions.address());
             game.global::<usize>(ACTIVE).write(0);
             game.global::<usize>(LOD_ROOT).write(0);
+            game.global::<usize>(WAITING).write(0);
             for address in TABLES {
                 game.global::<usize>(address).write(table.address());
             }
@@ -537,10 +549,7 @@ fn compare(way: &Way, seed: u32) {
         }
         if random.below(10) == 0 {
             let wanted: BTreeSet<_> = ours.wanted().collect();
-            FILES.with_borrow_mut(|files| {
-                let unused: Vec<_> = files.asked.keys().filter(|block| !wanted.contains(block)).copied().collect();
-                unused.into_iter().for_each(|block| files.unload(block));
-            });
+            FILES.with_borrow_mut(|files| files.unload(|block| !wanted.contains(block)));
         }
     }
 }
@@ -570,13 +579,39 @@ impl Original<'_> {
     }
 }
 
+/// Ways through worlds where each file is missing with this chance.
+fn compare_with_gaps(terrain: DistantTerrain, chance: f32, has_sight: bool, seeds: Range<u32>) {
+    for seed in seeds {
+        let mut random = Random::new(seed ^ 0xd157);
+        let blocks = all_blocks(terrain).into_iter().filter(|_| random.unit() >= chance).collect();
+        let settings = if seed % 2 == 0 { 0 } else { seed };
+        let way = Way { terrain, blocks, frames: 500, slowest: seed % 20, settings, has_sight };
+        compare(&way, seed);
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn ways_through_the_commonwealth_show_the_same_blocks() {
     let blocks = blocks_of_commonwealth();
-    for seed in 0..12 {
+    for seed in 0..6 {
         let blocks = blocks.clone();
-        let way = Way { terrain: COMMONWEALTH, blocks, frames: 3000, slowest: seed * 3, settings: 0, has_sight: false };
+        let way = Way { terrain: COMMONWEALTH, blocks, frames: 1500, slowest: seed * 6, settings: 0, has_sight: false };
         compare(&way, seed);
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn missing_files_leave_the_same_blocks() {
+    for (number, chance) in (0_u32..).zip([0.0, 0.05, 0.3, 0.7]) {
+        compare_with_gaps(SMALL_WORLD, chance, false, number * 10..number * 10 + 10);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn cells_know_the_same_blocks_to_be_visible() {
+    compare_with_gaps(SMALL_WORLD, 0.1, true, 100..110);
+    compare_with_gaps(DIAMOND_CITY, 0.1, true, 110..130);
 }

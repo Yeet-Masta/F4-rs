@@ -57,19 +57,23 @@ impl Trees {
             }
             return;
         }
+        let file = files(block(square, squares));
         let state = &mut self.states[square];
         if !view.sight.is_seen_around(square) {
             if *state != State::Missing {
                 *state = State::Empty;
             }
         } else if is_near {
-            *state = match (*state, files(block(square, squares))) {
+            *state = match (*state, file) {
                 (State::Missing, _) | (State::Empty, FileState::Missing) => State::Missing,
                 (State::Empty, _) => State::Coming,
                 (State::Coming, FileState::Ready) => State::Shown,
                 (state @ (State::Coming | State::Shown), _) => state,
             };
-        } else if *state == State::Shown && !view.loaded.is_some_and(|cells| cells.touch(place)) {
+        } else if matches!(state, State::Coming | State::Shown)
+            && file == FileState::Ready
+            && !view.loaded.is_some_and(|cells| cells.touch(place))
+        {
             *state = State::Empty;
         }
     }

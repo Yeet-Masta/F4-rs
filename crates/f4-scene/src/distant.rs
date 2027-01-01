@@ -313,12 +313,14 @@ impl Distant {
     /// Looks at the whole world, such as after a journey to another place.
     pub fn update_all(&mut self, view: &View<'_>, files: impl Fn(Block) -> FileState) {
         self.next.get_or_insert(0);
+        self.objects.fade(0.0, &self.crossfade);
         self.look_at(Squares::WORLD, view, &files);
         self.finish(view, &files);
     }
 
     /// Looks at all buildings, as other cells are loaded now. The real ones must not stand beside them for long.
     pub fn cells_changed(&mut self, view: &View<'_>, files: impl Fn(Block) -> FileState) {
+        self.objects.fade(0.0, &self.crossfade);
         let (_, objects, _, surroundings) = self.parts(view, &files);
         objects.update(Squares::WORLD, &surroundings);
     }
