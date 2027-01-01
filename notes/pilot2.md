@@ -15,3 +15,4 @@ What works in a cloud session of the environment `F4`, measured on 1 January 202
 | `refs.py` | Works: 269,826 functions, 670,202 references; `refs.pkl` has 4.6 MB | 4 s |
 | Build of all tests, release, empty target | Works; whole machine 3.5 GB at most | 170 s beside other work; 45 s more for `-p f4-oracle`, which needs other features of the crates |
 | **Does the executable map to 0x140000000 and run?** | **Yes.** `game` passes: the executable is mapped, its globals are constructed by its own code | 0.1 s |
+| All tests of the release build, each in a process of its own, 4 at a time | 234 processes, 350 tests passed, 16 failed, none ran into the limit of 10 minutes | 111 s; whole machine 3.1 GB at most |
