@@ -55,3 +55,59 @@ pub fn apply_change(positions: &mut [Vec3], file: &FaceShape, name: Name, streng
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::race::{Head, ShapeChoice, ShapeGroup};
+
+    use super::*;
+
+    #[test]
+    fn numbers_stand_for_choices_and_sliders() {
+        let choice = ShapeChoice { id: 7, title: String::new(), shape: "Nose".into(), textures: None, is_playable: 1 };
+        let group = ShapeGroup { name: String::new(), choices: vec![choice], sliders: Vec::new(), mask: u16::MAX };
+        let mut race = Form::<Race> { name: Some(Name::new("Human")), ..Form::default() };
+        // People can have what their race has for the other sex.
+        race.data.heads[1] = Head { shapes: vec![group], ..Head::default() };
+        let names = |names: [&str; 2]| names.map(str::to_owned);
+        race.data.sliders = vec![(8, names(["Thin", "Fat"])), (9, names(["", "Up"])), (10, names(["", ""]))];
+        let mut person = Person::default();
+        person.looks.face_shapes = vec![(7, 0.5), (8, -0.25), (8, 0.75), (9, -1.0), (10, 1.0), (11, 1.0)];
+        let changes = changes(&person, &race, true);
+        let expected = [("HumanFemale", 1.0), ("Nose", 0.5), ("Thin", 0.25), ("Fat", 0.75), ("Up", 1.0)];
+        assert_eq!(changes, expected.map(|(name, strength)| (Name::new(name), strength)));
+    }
+
+    /// A file with a change that moves corners by these parts of a hundredth to the right.
+    fn file(offsets: &[i16]) -> FaceShape {
+        let offsets = offsets.iter().map(|&x| [x, 0, 0]).collect::<Vec<_>>();
+        FaceShape {
+            vertices: vec![Vec3::ZERO; offsets.len()],
+            triangles: Vec::new(),
+            texture_points: Vec::new(),
+            texture_triangles: Vec::new(),
+            morphs: vec![FaceMorph { name: "Nose".into(), scale: 1.0 / 128.0, offsets }],
+        }
+    }
+
+    fn moved(offsets: &[i16], corners: usize, strength: f32) -> Vec<f32> {
+        let mut positions = vec![Vec3::ZERO; corners];
+        apply_change(&mut positions, &file(offsets), Name::new("nose"), strength);
+        positions.iter().map(|position| position.x).collect()
+    }
+
+    #[test]
+    fn small_changes_are_left_out_in_fours() {
+        // 1 is less than a hundredth here, and 2 is more.
+        assert_eq!(moved(&[1, 1, 1, 1, 1, 2, 1, 1, 1], 9, 0.5), [0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 1.0, 1.0, 1.0].map(|x| x / 256.0));
+    }
+
+    #[test]
+    fn changes_need_a_strength_that_makes_sense() {
+        assert_eq!(moved(&[128; 2], 1, -1.0), [-1.0]);
+        assert_eq!(moved(&[128; 2], 3, 1.0), [1.0, 1.0, 0.0]);
+        for strength in [1.5, -1.5, f32::NAN] {
+            assert_eq!(moved(&[128; 2], 2, strength), [0.0; 2]);
+        }
+    }
+}

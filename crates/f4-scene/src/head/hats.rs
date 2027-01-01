@@ -117,3 +117,58 @@ fn hide_groups(triangles: &mut Vec<[u16; 3]>, segments: Option<&Segments>, place
     });
     is_hidden
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_formats::nif::shape::{Segment, SegmentUse};
+
+    use super::*;
+
+    /// A shape with two triangles in each of these groups, which are parts of another one.
+    fn groups(slots: &[u32]) -> Segments {
+        let count = slots.len() as u32;
+        let whole = Segment { start: 0, triangles: count * 2, parent: u32::MAX, parts: count };
+        let parts = (0..count).map(|place| Segment { start: place * 6, triangles: 2, parent: 0, parts: 0 });
+        let of = |slot| SegmentUse { slot, bone: 0, cuts: Vec::new() };
+        Segments {
+            triangles: count * 2,
+            segments: [whole].into_iter().chain(parts).collect(),
+            tops: vec![0],
+            uses: [0].iter().chain(slots).map(|&slot| of(slot)).collect(),
+            file: Box::default(),
+        }
+    }
+
+    #[test]
+    fn hats_hide_the_groups_below_them() {
+        // The top of the hair is at the first place of the body, and its sides at the second one.
+        let segments = groups(&[30, 31, 7]);
+        let left = |top, sides| {
+            let mut triangles: Vec<_> = (0..6).map(|number| [number; 3]).collect();
+            let is_hidden = hide_groups(&mut triangles, Some(&segments), &[(0, top), (1, sides)]);
+            (is_hidden, triangles.iter().map(|[number, ..]| *number).collect::<Vec<_>>())
+        };
+        assert_eq!(left(false, false), (false, vec![0, 1, 2, 3, 4, 5]));
+        assert_eq!(left(true, false), (false, vec![2, 3, 4, 5]));
+        assert_eq!(left(false, true), (false, vec![0, 1, 4, 5]));
+        assert_eq!(left(true, true), (false, vec![4, 5]));
+    }
+
+    #[test]
+    fn hair_without_groups_goes_by_its_sides() {
+        let is_hidden = |places: &[Place]| hide_groups(&mut vec![[0; 3]], None, places);
+        assert!(!is_hidden(&[(0, true), (1, false)]));
+        assert!(is_hidden(&[(0, false), (1, true)]));
+        assert!(!is_hidden(&[]));
+    }
+
+    #[test]
+    fn races_can_lack_places() {
+        let numbers = RaceNumbers { head: -1, hair: 31, beard: 5, ..RaceNumbers::default() };
+        let covers = Covers { numbers: &numbers, covered: u32::MAX };
+        assert!(!covers.whole_head());
+        // There are only 32 places.
+        assert_eq!(covers.hair(), [(31, true), (32, false)]);
+        assert_eq!(covers.beard(), [(5, true)]);
+    }
+}

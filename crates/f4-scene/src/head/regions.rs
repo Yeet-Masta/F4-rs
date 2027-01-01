@@ -141,3 +141,54 @@ impl BoneChange {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FILE: &str = r#"[{
+        "ID": 58, "Name": "Chin", "IsNeckRegion": true, "AssociatedMorphSliders": [3],
+        "Defaults": {"Position": {"x": 0, "y": 0, "z": 0}},
+        "BonesA": [{
+            "Bone": "bone_C_Chin",
+            "Minima": {"Position": {"x": -2, "y": -1, "z": 0}, "Rotation": {"x": -90, "y": 0, "z": 0},
+                       "Scale": {"x": -0.5, "y": -0.25, "z": 0}},
+            "Maxima": {"Position": {"x": 4, "y": 8, "z": 0}, "Rotation": {"x": 0, "y": 0, "z": 180},
+                       "Scale": {"x": 1, "y": 0.5, "z": 0}}
+        }]
+    }]"#;
+
+    #[test]
+    fn sliders_go_to_both_sides() {
+        let regions = read_regions(FILE.as_bytes()).unwrap();
+        let mut person = Person::default();
+        let sliders =
+            BoneShape { position: [0.5, -1.0, 1.0], rotation: [-1.0, 0.0, 0.5], scale: [0.5, 9.0, 9.0] };
+        person.looks.face_bones = vec![(58, sliders), (59, sliders)];
+        person.looks.face_bones_factor = 2.0;
+        let change = BoneChange::of(&person, Name::new("BONE_C_CHIN"), &regions);
+        // To the right by half of the most, and back by all of the least, both twice. The least is negative, and so is the
+        // slider for it, so that the original takes away the sign of one.
+        assert_eq!(change.position, Vec3::new(4.0, -2.0, 0.0));
+        assert!(change.angles.abs_diff_eq(Vec3::new(-180.0, 0.0, 180.0) * 1_f32.to_radians(), 1e-5));
+        assert_eq!(change.size, Vec3::new(1.0, 0.5, 0.0));
+        assert_eq!(BoneChange::of(&person, Name::new("bone_C_Nose"), &regions), BoneChange::default());
+    }
+
+    #[test]
+    fn bones_change_along_their_own_axes() {
+        // The x axis of the bone points along y, and its y axis along z.
+        let rotation = Mat3::from_cols(Vec3::Y, Vec3::Z, Vec3::X);
+        let place = Transform { rotation, translation: Vec3::splat(10.0), scale: 1.0 };
+        let change = BoneChange { position: Vec3::X * 3.0, angles: Vec3::ZERO, size: Vec3::new(1.0, 0.0, 0.0) };
+        let changed = change.applied_to(&place);
+        assert_eq!(changed.translation, Vec3::new(10.0, 13.0, 10.0));
+        assert_eq!(changed.point(Vec3::new(1.0, 1.0, 0.0)), Vec3::new(10.0, 15.0, 11.0));
+        assert_eq!(BoneChange::default().applied_to(&place), place);
+    }
+
+    #[test]
+    fn other_files_are_refused() {
+        assert!(read_regions(b"{}").is_err() && read_regions(b"").is_err());
+    }
+}

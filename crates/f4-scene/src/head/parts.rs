@@ -113,3 +113,67 @@ impl Collected<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+    use crate::testing::{forms, record};
+
+    /// A part of a kind, with others that belong to it. Records name the last of them first.
+    fn part(id: u32, kind: u32, flags: u8, extra: &[u32]) -> Vec<u8> {
+        let (kind, extra) = (kind.to_le_bytes(), extra.iter().rev().map(|id| id.to_le_bytes()).collect::<Vec<_>>());
+        let mut fields: Vec<(&str, &[u8])> = vec![("DATA", std::slice::from_ref(&flags)), ("PNAM", &kind)];
+        fields.extend(extra.iter().map(|id| ("HNAM", &id[..])));
+        record("HDPT", id, 0, &fields)
+    }
+
+    #[test]
+    fn races_fill_what_people_do_not_say() {
+        const EYES: u32 = 2;
+        const OTHER: u32 = 0;
+        const BOTH: u8 = 0;
+        const EXTRA: u8 = flag::IS_EXTRA;
+        let links = [0x901_u32, 0x904, 0x905, 0x906, 0x907, 0x908].map(u32::to_le_bytes);
+        let head: Vec<(&str, &[u8])> = links.iter().map(|link| ("HEAD", &link[..])).collect();
+        let fields = [&[("NAM0", &[][..]), ("MNAM", &[][..])][..], &head].concat();
+        let forms = forms(&[
+            part(0x900, kind::HAIR, BOTH, &[0x902, 0x903, 0x909]),
+            part(0x901, kind::HAIR, BOTH, &[]),
+            part(0x902, OTHER, EXTRA, &[]),
+            // Nobody made these for other parts, or only women have it.
+            part(0x903, OTHER, BOTH, &[]),
+            part(0x909, OTHER, EXTRA | flag::FOR_WOMEN, &[]),
+            part(0x904, kind::FACE, BOTH, &[]),
+            part(0x905, kind::FACE, BOTH, &[]),
+            part(0x906, EYES, flag::FOR_WOMEN, &[]),
+            part(0x907, OTHER, EXTRA, &[]),
+            part(0x908, OTHER, BOTH, &[0x908]),
+            record("RACE", 0x800, 0, &fields),
+        ]);
+        let mut person = Person::default();
+        person.race = Some(Link::new(FormId(0x800)));
+        let ids = |person: &Person| parts(person, &forms).iter().map(|part| part.id.0).collect::<Vec<_>>();
+        // The hair comes with both parts that men can have, as a part without a sex fits everybody.
+        assert_eq!(ids(&person), [0x901, 0x904, 0x908]);
+        person.looks.head_parts = vec![Some(Link::new(FormId(0x900))), None, Some(Link::new(FormId(0x999)))];
+        assert_eq!(ids(&person), [0x900, 0x902, 0x909, 0x904, 0x908]);
+    }
+
+    #[test]
+    fn parts_belong_to_others_for_the_same_people() {
+        let part = |flags| {
+            let mut part = HeadPart::default();
+            part.flags = flags;
+            part
+        };
+        let fits = |extra, of| belongs(&part(extra), &part(of));
+        let (men, women, extra) = (flag::FOR_MEN, flag::FOR_WOMEN, flag::IS_EXTRA);
+        assert!(!fits(0, 0));
+        assert!(fits(extra, men) && fits(extra, women));
+        assert!(fits(extra | men, men) && fits(extra | women, women));
+        assert!(!fits(extra | men, women) && !fits(extra | women, men));
+        assert!(fits(extra | women, 0));
+    }
+}
