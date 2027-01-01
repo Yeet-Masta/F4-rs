@@ -87,6 +87,12 @@ impl Around {
             prefers_soft_path,
         }
     }
+
+    /// The same area, but so far up and down.
+    #[must_use]
+    pub fn with_height(self, height: f32, nearness: &Nearness) -> Self {
+        Self { height: height.max(nearness.height), ..self }
+    }
 }
 
 /// One degree in radians.

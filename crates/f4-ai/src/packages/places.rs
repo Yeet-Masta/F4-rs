@@ -7,6 +7,8 @@ mod area;
 mod bounds;
 pub mod saves;
 mod surroundings;
+#[cfg(test)]
+mod tests;
 
 use f4_core::settings::settings;
 use f4_forms::{
