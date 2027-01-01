@@ -1,9 +1,11 @@
 //! Which grass grows where on the land outside.
 //!
-//! Each sort of ground names the sorts of grass that grow on it. [`grow`] goes over the land of a cell in square
-//! [`Bed`]s, looks at how much of each ground is there, and puts plants into rows that are a little untidy. The places,
-//! turns, sizes and colors come from a fixed list of random numbers, so they are the same each time. Only whether a place
-//! stays empty is decided anew, as in the original.
+//! Each sort of ground names the sorts of grass that grow on it. [`grow`] goes over the land of a cell in small
+//! squares, looks at how much of each ground is there, and puts plants into rows that are a little untidy.
+//!
+//! The places, turns, sizes and colors come from a fixed list of random numbers, one plant after the other. Which places
+//! stay empty is decided anew each time, so thin grass is not the same when the player comes back. That is so in the
+//! original too.
 //!
 //! [`Visibility`] says from how far away grass is seen and which cells lose theirs.
 

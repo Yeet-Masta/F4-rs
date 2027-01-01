@@ -113,7 +113,7 @@ impl Bed {
             if let Some(texture) = layer.texture
                 && amounts.iter().any(|&amount| amount > TRACE)
             {
-                add(texture, amounts.map(|amount| f32::from(amount) > (least * ALL).trunc()));
+                add(texture, amounts.map(|amount| f32::from(amount) > least * ALL));
             }
         }
         covers

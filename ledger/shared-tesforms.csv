@@ -6306,7 +6306,7 @@ address,status,rust_path,note
 0x14039d7b0,todo,,
 0x14039d910,todo,,
 0x14039d960,todo,,
-0x14039dbd0,todo,,
+0x14039dbd0,ported,f4_scene::grass::bed::Bed::covers,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_on_made_up_land
 0x14039dcd0,todo,,
 0x14039dd40,ported,f4_forms::land::Layer,
 0x14039ddc0,todo,,
@@ -6331,7 +6331,7 @@ address,status,rust_path,note
 0x1403a28e0,dropped,,nothing in the executable refers to it
 0x1403a2ac0,todo,,
 0x1403a2be0,todo,,
-0x1403a2f70,todo,,
+0x1403a2f70,ported,f4_scene::grass::bed::Bed::covers,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_on_made_up_land
 0x1403a37e0,todo,,
 0x1403a3930,todo,,
 0x1403a39c0,todo,,

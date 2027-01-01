@@ -501,7 +501,7 @@ fn grass_record() -> impl Strategy<Value = Vec<u8>> {
     let position_range = prop_oneof![4 => 15.0_f32..140.0, 1 => Just(0.0), 1 => 140.0_f32..400.0];
     let ranges = (position_range, -2.0_f32..2.0, -0.5_f32..1.5, 0.0_f32..100.0);
     let slopes = prop_oneof![3 => Just([0_u8, 90]), 1 => any::<[u8; 2]>()];
-    (any::<u8>(), slopes, water, ranges, 0_u8..8).prop_map(
+    (prop_oneof![Just(50_u8), Just(100), any::<u8>()], slopes, water, ranges, 0_u8..8).prop_map(
         |(density, [least, greatest], (distance, state), (position, height, color, wave), flags)| {
             let mut data = vec![density, least, greatest, 0];
             data.extend(distance.to_le_bytes());
@@ -572,11 +572,20 @@ proptest! {
         grasses in prop::collection::vec(grass_record(), 8),
         links in prop::collection::vec(prop::collection::vec(0_u32..8, 0..6), 6),
         heights in [-400.0_f32..400.0, -400.0_f32..400.0],
+        least_cover in prop_oneof![Just(None), prop_oneof![Just(0.5_f32), Just(1.0), -0.5_f32..1.5].prop_map(Some)],
         seed in prop_oneof![Just(0_u32), any::<u32>()],
     ) {
+        /// Where the game has `fTexturePctThreshold`.
+        const LEAST_COVER: usize = 0x1436e97f8;
         let mut game = game();
         prepare(&mut game);
-        let planting = game.settings(seed);
+        let mut planting: Planting = game.settings(seed);
+        if let Some(least_cover) = least_cover {
+            // Other values of this setting are mostly close to its default, and it has several special cases.
+            planting.least_cover = least_cover;
+            // SAFETY: the value of the setting.
+            unsafe { *game.global::<f32>(LEAST_COVER) = least_cover };
+        }
         let plugin = Plugin {
             name: String::new(),
             header: Header::default(),
