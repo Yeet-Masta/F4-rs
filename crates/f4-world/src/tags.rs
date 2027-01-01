@@ -32,6 +32,8 @@ impl<'a> Tag<'a> {
 }
 
 /// Puts values in place of tags. A tag without a value stays as it is, and values are not searched for tags.
+///
+/// The original loses everything from the `Cap` of a tag without a value on.
 pub fn replace<'v>(text: &str, value: impl Fn(Tag<'_>) -> Option<Cow<'v, str>>) -> String {
     let mut result = String::with_capacity(text.len());
     let mut rest = text;
@@ -47,12 +49,6 @@ pub fn replace<'v>(text: &str, value: impl Fn(Tag<'_>) -> Option<Cow<'v, str>>) 
                 }
                 rest = behind;
                 continue;
-            }
-            if is_capital {
-                // The original loses everything from there on.
-                result.push('<');
-                result.push_str(inside.split("Cap").next().unwrap_or_default());
-                return result;
             }
         }
         result.push('<');
@@ -83,6 +79,7 @@ mod tests {
     fn unknown_tags_stay() {
         let value = |tag: Tag<'_>| (tag.name == "A").then_some("<A> b".into());
         assert_eq!(replace("x <A> <B> <B.C=d> <A.Cap>", value), "x <A> b <B> <B.C=d> <A> b");
+        assert_eq!(replace("<B.NameCap=d> and < <A.Cap>", value), "<B.NameCap=d> and < <A> b");
         assert_eq!(replace("no end <A", value), "no end <A");
     }
 }

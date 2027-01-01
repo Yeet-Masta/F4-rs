@@ -412,6 +412,51 @@ proptest! {
     }
 }
 
+/// The name that the game shows for a thing whose base has the name `base`. If there is a `title`, it comes from a
+/// message with that, and then somebody gives it the names that are `written`.
+fn name_in_game(base: &str, title: Option<&str>, written: &[String]) -> String {
+    let game = alone();
+    let text = |tag: &[u8; 4], text: &str| {
+        let size = (text.len() as u16 + 1).to_le_bytes();
+        [&tag[..], &size, text.as_bytes(), &[0]].concat()
+    };
+    let thing = game.create_form(PlacedObject::TAG).unwrap().address;
+    write(thing, 0xe0, game.load_form(MiscItem::TAG, 131, &text(b"FULL", base)).address);
+    let list: Object = read(thing, 0x100);
+    if let Some(title) = title {
+        const NO_INSTANCE: u32 = 0;
+        let message = game.load_form(Tag(*b"MESG"), 131, &text(b"FULL", title)).address;
+        call!(game, 0x1_4008_9300, fn(Object, Object, Object, u32), list, message, 0, NO_INSTANCE);
+    }
+    for name in written {
+        let name = [name.as_bytes(), &[0]].concat();
+        call!(game, 0x1_4008_9440, fn(Object, *const u8), list, name.as_ptr());
+    }
+    let name = call!(game, 0x1_4040_b760, fn(Object) -> *const u8, thing);
+    // SAFETY: the game gives text that ends with a zero, or nothing.
+    if name.is_null() { String::new() } else { unsafe { text_of(name) } }
+}
+
+/// The same name here.
+fn name_here(base: &str, title: Option<&str>, written: &[String]) -> String {
+    let mut item = Item::default();
+    if title.is_some() {
+        item.name = Some(GivenName { source: NameSource::Message(Link::new(FormId(1))), ..GivenName::default() });
+    }
+    for name in written {
+        item.rename(name);
+    }
+    item.name.as_ref().map_or_else(|| base.to_owned(), |name| name.text(base, |_| title))
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_game_loses_text_behind_unknown_tags() {
+    let title = Some("<A.NameCap=b> of <BaseName>");
+    assert_eq!(name_in_game("iron", title, &[]), "<A.Name");
+    assert_eq!(name_here("iron", title, &[]), "<A.NameCap=b> of iron");
+}
+
 /// Gives a list of the game an owner, a rank and a global.
 fn give(game: &Game, list: Object, ownership: &Ownership) {
     if let Some(owner) = ownership.owner {
@@ -830,36 +875,18 @@ proptest! {
     #[ignore = "needs the game's executable"]
     fn items_have_the_same_names(
         base in "[a-zA-Z<>.= ]{0,6}",
-        title in "([a-c<>.= ]|<BaseName>|<basename[.]Cap>|<BaseName[.]Name=b>|<A[.]B=C>|<A[.]Cap=C>){0,8}",
+        title in "([a-c<>.= ]|<BaseName>|<basename[.]>|<BaseName[.]Name=b>|<A[.]B=C>){0,8}",
         written in prop::collection::vec("[a-zA-Z<>]{0,6}", 0..3),
         has_message: bool,
     ) {
-        let game = alone();
-        let text = |tag: &[u8; 4], text: &str| {
-            let size = (text.len() as u16 + 1).to_le_bytes();
-            [&tag[..], &size, text.as_bytes(), &[0]].concat()
-        };
-        let base_form = game.load_form(MiscItem::TAG, 131, &text(b"FULL", &base)).address;
-        let message = game.load_form(Tag(*b"MESG"), 131, &text(b"FULL", &title)).address;
-        let thing = game.create_form(PlacedObject::TAG).unwrap().address;
-        write(thing, 0xe0, base_form);
-        let list: Object = read(thing, 0x100);
-        let mut item = Item::default();
-        if has_message {
-            const NO_INSTANCE: u32 = 0;
-            call!(game, 0x1_4008_9300, fn(Object, Object, Object, u32), list, message, 0, NO_INSTANCE);
-            item.name = Some(GivenName { source: NameSource::Message(Link::new(FormId(1))), ..GivenName::default() });
-        }
-        for name in written {
-            item.rename(&name);
-            let name = [name.as_bytes(), &[0]].concat();
-            call!(game, 0x1_4008_9440, fn(Object, *const u8), list, name.as_ptr());
-        }
-        let ours = item.name.as_ref().map_or(base.clone(), |name| name.text(&base, |_| Some(&title)));
-        let theirs = call!(game, 0x1_4040_b760, fn(Object) -> *const u8, thing);
-        // SAFETY: the game gives text that ends with a zero, or nothing.
-        let theirs = if theirs.is_null() { String::new() } else { unsafe { text_of(theirs) } };
-        assert_eq!(ours, theirs, "{item:?} {title:?}");
+        let title = has_message.then_some(&*title);
+        assert_eq!(name_here(&base, title, &written), name_in_game(&base, title, &written));
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn names_get_the_same_large_first_letters(base in "[a-zA-Z0-9]{1,6}", title in "[a-c ]{0,3}<BaseName[.]Cap>[a-c ]{0,3}") {
+        assert_eq!(name_here(&base, Some(&title), &[]), name_in_game(&base, Some(&title), &[]));
     }
 }
 
