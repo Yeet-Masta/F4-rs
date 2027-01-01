@@ -1,0 +1,254 @@
+//! The meshes that are loaded, and how their triangles lie beside each other.
+
+use std::{collections::HashMap, sync::Arc};
+
+use f4_forms::{
+    Link,
+    form::FormId,
+    navigation::Navigation,
+    navmesh::{EdgeKind, NavMesh, Triangle},
+};
+use glam::Vec3;
+use slotmap::{SlotMap, new_key_type};
+
+use crate::walker::Surface;
+
+/// Stands for no triangle beside an edge.
+pub(crate) const NO_TRIANGLE: u16 = 0xffff;
+/// What the original multiplies the sum of three corners with. It is not quite a third.
+const THIRD: f32 = 0.333_333;
+
+new_key_type! {
+    /// A mesh of [`Meshes`].
+    pub struct MeshKey;
+}
+
+/// A triangle of a mesh that is loaded.
+///
+/// Functions that take one panic if its mesh is no longer there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TriangleAt {
+    /// The mesh.
+    pub(crate) mesh: MeshKey,
+    /// The place of the triangle in the mesh.
+    pub(crate) triangle: u16,
+}
+
+impl TriangleAt {
+    /// The mesh that it is in.
+    pub fn mesh(self) -> MeshKey {
+        self.mesh
+    }
+
+    /// Its place in the mesh.
+    pub fn triangle(self) -> u16 {
+        self.triangle
+    }
+}
+
+/// An edge of a triangle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct EdgeAt {
+    pub(crate) at: TriangleAt,
+    /// From 0 to 2. Edge 0 goes from corner 0 to corner 1.
+    pub(crate) edge: usize,
+}
+
+impl EdgeAt {
+    /// The triangle that it belongs to.
+    pub fn triangle(self) -> TriangleAt {
+        self.at
+    }
+
+    /// Which of the three edges it is. The first goes from the first corner to the second.
+    pub fn edge(self) -> usize {
+        self.edge
+    }
+}
+
+/// A place on a mesh.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Location {
+    /// The triangle there.
+    pub at: TriangleAt,
+    /// The place in the world.
+    pub position: Vec3,
+}
+
+/// Why a mesh cannot be used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum BrokenMesh {
+    /// A triangle has a corner that is not in the list.
+    #[error("triangle {0} has a corner that the mesh does not have")]
+    Corner(usize),
+    /// An edge leads to another mesh, but the list does not say to which.
+    #[error("triangle {0} has an edge that leads nowhere")]
+    Link(usize),
+    /// The grid has another number of squares than it says, or none.
+    #[error("the grid has {0} squares and should have another number")]
+    GridSize(usize),
+    /// The grid names a triangle that there is not.
+    #[error("the grid has triangle {0}, which the mesh does not have")]
+    GridTriangle(u16),
+}
+
+#[derive(Debug)]
+struct Loaded {
+    id: FormId,
+    mesh: Arc<NavMesh>,
+}
+
+/// The meshes that are loaded. Paths can lead from one to the other.
+#[derive(Debug, Default)]
+pub struct Meshes {
+    meshes: SlotMap<MeshKey, Loaded>,
+    by_form: HashMap<FormId, MeshKey>,
+}
+
+impl Meshes {
+    /// Adds a mesh. It replaces the one that the same form had before.
+    ///
+    /// # Errors
+    ///
+    /// If parts of the mesh refer to others that it does not have. The original would read beyond the end of its lists.
+    pub fn insert(&mut self, form: Link<Navigation>, mesh: Arc<NavMesh>) -> Result<MeshKey, BrokenMesh> {
+        check(&mesh)?;
+        self.remove(form);
+        let key = self.meshes.insert(Loaded { id: form.id, mesh });
+        self.by_form.insert(form.id, key);
+        Ok(key)
+    }
+
+    /// Takes a mesh away. Edges of others that lead to it count as closed from then on.
+    pub fn remove(&mut self, form: Link<Navigation>) -> Option<Arc<NavMesh>> {
+        let key = self.by_form.remove(&form.id)?;
+        self.meshes.remove(key).map(|loaded| loaded.mesh)
+    }
+
+    /// The mesh of this form, if it is loaded.
+    pub fn key(&self, form: Link<Navigation>) -> Option<MeshKey> {
+        self.by_form.get(&form.id).copied()
+    }
+
+    /// The mesh itself, if it is loaded.
+    pub fn get(&self, key: MeshKey) -> Option<&NavMesh> {
+        self.meshes.get(key).map(|loaded| &*loaded.mesh)
+    }
+
+    /// A triangle by its place in a mesh, if there is one.
+    pub fn triangle_at(&self, mesh: MeshKey, triangle: u16) -> Option<TriangleAt> {
+        let triangles = &self.get(mesh)?.triangles;
+        (usize::from(triangle) < triangles.len()).then_some(TriangleAt { mesh, triangle })
+    }
+
+    /// The middle of a triangle.
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn center(&self, at: TriangleAt) -> Vec3 {
+        center(&self.meshes[at.mesh].mesh, at.triangle)
+    }
+
+    pub(crate) fn id(&self, key: MeshKey) -> FormId {
+        self.meshes[key].id
+    }
+
+    pub(crate) fn mesh(&self, key: MeshKey) -> &NavMesh {
+        &self.meshes[key].mesh
+    }
+
+    pub(crate) fn triangle(&self, at: TriangleAt) -> &Triangle {
+        &self.mesh(at.mesh).triangles[usize::from(at.triangle)]
+    }
+
+    pub(crate) fn surface(&self, at: TriangleAt) -> Surface {
+        surface(self.triangle(at))
+    }
+
+    pub(crate) fn corners(&self, at: TriangleAt) -> [Vec3; 3] {
+        corners(self.mesh(at.mesh), at.triangle)
+    }
+
+    /// Both ends of an edge.
+    pub(crate) fn ends(&self, edge: EdgeAt) -> [Vec3; 2] {
+        let corners = self.corners(edge.at);
+        [corners[edge.edge], corners[(edge.edge + 1) % 3]]
+    }
+
+    /// The kind of an edge that leads to another mesh, or to a faraway place in the same one.
+    pub(crate) fn edge_kind(&self, edge: EdgeAt) -> Option<EdgeKind> {
+        let triangle = self.triangle(edge.at);
+        let link = usize::from(triangle.neighbors[edge.edge]);
+        is_link(triangle, edge.edge).then(|| self.mesh(edge.at.mesh).links.get(link)).flatten().map(|link| link.kind)
+    }
+
+    /// The same edge, seen from the triangle on the other side. An edge without one is closed.
+    pub(crate) fn other_side(&self, edge: EdgeAt) -> Option<EdgeAt> {
+        let mesh = self.mesh(edge.at.mesh);
+        let triangle = self.triangle(edge.at);
+        let neighbor = triangle.neighbors[edge.edge];
+        if neighbor == NO_TRIANGLE {
+            return None;
+        }
+        if is_link(triangle, edge.edge) {
+            let link = mesh.links[usize::from(neighbor)];
+            let at = self.triangle_at(*self.by_form.get(&link.mesh?.id)?, link.triangle)?;
+            return Some(EdgeAt { at, edge: link.edge.map(usize::from).filter(|&edge| edge < 3)? });
+        }
+        let at = TriangleAt { mesh: edge.at.mesh, triangle: neighbor };
+        let other = mesh.triangles.get(usize::from(neighbor))?;
+        let edge = (0..3).find(|&side| !is_link(other, side) && other.neighbors[side] == edge.at.triangle)?;
+        Some(EdgeAt { at, edge })
+    }
+}
+
+/// Whether an edge has its neighbor in the list of links.
+pub(crate) fn is_link(triangle: &Triangle, edge: usize) -> bool {
+    triangle.flags & 1 << edge != 0
+}
+
+/// Whether the editor has deleted a triangle that is still in the list.
+pub(crate) fn is_deleted(triangle: &Triangle) -> bool {
+    const DELETED: u32 = 1 << 5;
+    triangle.flags & DELETED != 0
+}
+
+pub(crate) fn surface(triangle: &Triangle) -> Surface {
+    Surface::from_bits_retain(triangle.traversal)
+}
+
+pub(crate) fn corners(mesh: &NavMesh, triangle: u16) -> [Vec3; 3] {
+    mesh.triangles[usize::from(triangle)].vertices.map(|vertex| mesh.vertices[usize::from(vertex)].into())
+}
+
+pub(crate) fn center(mesh: &NavMesh, triangle: u16) -> Vec3 {
+    let [first, second, third] = corners(mesh, triangle);
+    (first + second + third) * THIRD
+}
+
+fn check(mesh: &NavMesh) -> Result<(), BrokenMesh> {
+    for (place, triangle) in mesh.triangles.iter().enumerate() {
+        if triangle.vertices.iter().any(|&vertex| usize::from(vertex) >= mesh.vertices.len()) {
+            return Err(BrokenMesh::Corner(place));
+        }
+        let leads_nowhere = |edge: usize| {
+            let link = triangle.neighbors[edge];
+            is_link(triangle, edge) && link != NO_TRIANGLE && usize::from(link) >= mesh.links.len()
+        };
+        if (0..3).any(leads_nowhere) {
+            return Err(BrokenMesh::Link(place));
+        }
+    }
+    let squares = mesh.grid.triangles.len();
+    if squares == 0 || u32::try_from(squares).ok() != mesh.grid.size.checked_mul(mesh.grid.size) {
+        return Err(BrokenMesh::GridSize(squares));
+    }
+    let is_missing = |&&triangle: &&u16| usize::from(triangle) >= mesh.triangles.len();
+    mesh.grid
+        .triangles
+        .iter()
+        .flatten()
+        .find(is_missing)
+        .map_or(Ok(()), |&triangle| Err(BrokenMesh::GridTriangle(triangle)))
+}

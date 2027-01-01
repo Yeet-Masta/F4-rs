@@ -1,0 +1,125 @@
+//! How to walk through the triangles that a search has found.
+//!
+//! The way goes straight from corner to corner and around these in arcs, so that the walker, with its radius, fits.
+//! It is cut in parts where the walker jumps from a ledge or gets in or out of water.
+
+mod corners;
+mod points;
+mod room;
+mod split;
+
+use f4_core::maths::Sphere;
+use glam::Vec3;
+
+use self::{
+    corners::{Corners, Leg},
+    points::Plane,
+};
+use crate::{
+    meshes::{EdgeAt, Location, TriangleAt},
+    ray::Ground,
+    search::{Route, Search},
+    walker::Surface,
+};
+
+/// Where somebody wants to go.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Goal {
+    /// The place.
+    pub place: Location,
+    /// How much higher or lower the last corner before it can be, however close it is.
+    pub height_difference: f32,
+}
+
+impl Goal {
+    /// The difference in height that is usual.
+    pub const HEIGHT_DIFFERENCE: f32 = 180.0;
+
+    /// A goal with the usual difference in height.
+    pub fn new(place: Location) -> Self {
+        Self { place, height_difference: Self::HEIGHT_DIFFERENCE }
+    }
+}
+
+/// A point of a [`Line`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PathPoint {
+    /// The triangle there. Points in water can be far above it.
+    pub at: TriangleAt,
+    /// The place in the world.
+    pub position: Vec3,
+    /// The direction and strength with which a curve goes through it. Zero if it does not say.
+    pub tangent: Vec3,
+    /// Whether the walker swims, or floats, there.
+    pub is_in_water: bool,
+    /// Whether the walker jumps down a ledge from there.
+    pub is_jump: bool,
+}
+
+/// A way to walk.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Line {
+    /// Its points, from the start to the end. There can be some even if it is not complete, and then they lead as
+    /// close to the goal as the walker gets.
+    pub points: Vec<PathPoint>,
+    /// Whether the walker fits through all of it.
+    pub is_complete: bool,
+    /// Edges that are too narrow for the walker, if the line is not complete. A [`Search`] can avoid them next time.
+    pub narrow: Vec<EdgeAt>,
+}
+
+impl Search<'_> {
+    /// Finds out how to walk through the triangles of a route from a position in the first one to a goal in the last.
+    ///
+    /// # Panics
+    ///
+    /// If a mesh of the route is no longer loaded.
+    pub fn line(&self, route: &Route, start: Vec3, goal: Goal) -> Line {
+        let mut line = Line { is_complete: true, ..Line::default() };
+        let ground = Ground { meshes: self.meshes, walker: self.walker };
+        for (number, part) in self.split(route, start, goal.place.position).into_iter().enumerate() {
+            let corners = Corners::new(self, &ground, &part, goal.height_difference);
+            let (legs, is_complete) = corners.find();
+            line.is_complete = is_complete;
+            if !is_complete {
+                line.narrow.extend(corners.narrow_edges().filter(|edge| !self.narrow.contains(edge)));
+            }
+            let mut points = self.points(&legs, part.water_plane(self));
+            if points.len() >= 2 {
+                if is_complete && let Some(last) = points.last_mut() {
+                    last.is_jump = part.ends_with_jump;
+                }
+                line.points.append(&mut points);
+            } else if number > 0
+                && let Some(last) = line.points.last_mut()
+            {
+                // There is nothing to jump to.
+                last.is_jump = false;
+            }
+            if !is_complete {
+                break;
+            }
+        }
+        line
+    }
+}
+
+/// A part of a route that the walker takes without jumping, all of it in water or none.
+struct Part {
+    start: Location,
+    end: Location,
+    edges: Vec<EdgeAt>,
+    first: TriangleAt,
+    ends_with_jump: bool,
+}
+
+impl Part {
+    /// In water, points lie on a plane through the start and the end.
+    fn water_plane(&self, search: &Search<'_>) -> Option<Plane> {
+        let is_in_water = search.meshes.surface(self.first).contains(Surface::WATER);
+        is_in_water.then(|| Plane::through(self.start.position, self.end.position))
+    }
+}
+
+/// A straight piece of the way, and the corner before it.
+type Legs<'a> = Vec<(Option<&'a Sphere>, Leg)>;
