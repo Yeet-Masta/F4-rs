@@ -55,7 +55,34 @@ Bodies that are added one by one made a poor tree: 290,000 rays a second, agains
 
 Not done, as nothing needs it yet: boxes of four children at once with SIMD, which the original has.
 
-PLANTED
+## Planted errors
+
+22, one at a time. "By hand" are the tests that need no game files.
+
+| Error | By hand | Against the game |
+|---|---|---|
+| Links of a chain with the same number do not collide | no, a case was added | yes |
+| Only two bodies without a group always collide | yes | yes |
+| Rays meet triangles up to 2 cm beyond an edge | yes | yes |
+| The last side that a ray leaves through counts, not the first | yes | yes |
+| A tenth of a capsule's side is missing | no | yes |
+| Moving shapes stop 6 mm deep | yes | yes |
+| A node of the tree has the box of one child only | yes | yes |
+| Parts are counted from 1 | yes | yes |
+| Normals are not turned with the body | no | no. Both compare normals now, and both find it |
+| Shapes in each other only count as touching | yes | yes |
+| Corners are taken one place further | no | yes |
+| Small corners of solid pieces in the wrong order | no | yes |
+| Boxes of nodes with steps of 1/225 and not 1/226 | no | yes |
+| Solid pieces measured in a box that is 1 cm larger | no | yes |
+| The second triangle of a quad has other corners | no | yes |
+| Sides of stretched shapes stretched the wrong way | no | yes |
+| Stretched shapes are not moved | no | yes |
+| The number of a surface that a compound gives a part is ignored | no | **no**: all 117,435 parts in the files have none |
+| The frames of joints swapped | no | yes |
+| Angles measured from a right angle taken as they are | no | yes |
+| The axes of the inertia not put into the body | no | yes |
+| Distances where corners lie on a plane, as it was before the repair | yes | yes |
 
 ## Decisions, with reasons
 
@@ -81,6 +108,7 @@ PLANTED
 
 ## Not tested, or not possible yet
 
+- A surface that a compound gives one of its parts (`shapeTag`): no file has one.
 - **Ground (`Shape::Heights`)**: no question finds it. It can be added, and the documentation of `World` says so.
 - **What the numbers of joints mean to a solver**: signs of angles, the strength of joints that break (taken for a force), friction and motors. M6.4 will show it. `Limit` of an axis and `Lean` are as in the file.
 - Bodies in another size (`Transform::scale`) only have tests by hand, as Havok's bodies cannot be scaled: the game makes other shapes then.
