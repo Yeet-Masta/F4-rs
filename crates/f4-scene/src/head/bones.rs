@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use f4_core::{maths::Transform, name::Name};
 use f4_formats::{
-    nif::{Block, Nif, shape::TriShape},
+    nif::{Block, Link, Nif, shape::TriShape},
     reader::text,
 };
 use f4_forms::person::Person;
@@ -121,6 +121,30 @@ impl Skinning {
         }
         Some(way)
     }
+}
+
+/// From the corners of a shape to where the bones of a body have them, for [`mesh::Part::bones`].
+///
+/// The bones in the mesh of a head have the names of those of the body, but are not in its pose. Those that the body does
+/// not have, such as those of hair that swings, stay where the mesh has them.
+pub fn bones_in_skeleton(mesh: &Nif, shape: &TriShape, skeleton: &Nif) -> Vec<Transform> {
+    let (Some(Block::BSSkinInstance(skin)), body) = (mesh.get(shape.geometry.skin), by_name(skeleton)) else {
+        return Vec::new();
+    };
+    let Some(Block::BSSkinBoneData(fitted)) = mesh.get(skin.data) else { return Vec::new() };
+    let own = mesh::places(mesh, &Transform::IDENTITY);
+    let place = |bone: &Link| {
+        let of_body = mesh.get(*bone).and_then(|bone| body.get(&bone.placed()?.object.name).copied());
+        of_body.or_else(|| *own.get(bone.0?)?).unwrap_or_default()
+    };
+    skin.bones.iter().zip(&fitted.bones).map(|(bone, fitted)| place(bone) * fitted.transform).collect()
+}
+
+/// Where the nodes of a skeleton are.
+fn by_name(skeleton: &Nif) -> Places {
+    let places = mesh::places(skeleton, &Transform::IDENTITY);
+    let nodes = skeleton.blocks.iter().zip(places);
+    nodes.filter_map(|(block, place)| Some((block.node()?.placed.object.name, place?))).collect()
 }
 
 fn way(transform: Transform) -> Affine3A {

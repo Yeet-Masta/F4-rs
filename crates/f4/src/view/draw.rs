@@ -22,10 +22,10 @@ use f4_render::{
     effect_pass::{self, Sprites},
     geometry_pass::{self, Shape, Technique},
     mesh::{Mesh, Pose},
-    surface::Look,
+    surface::{Look, Special},
 };
 use f4_scene::{land::Ground, mesh, model::Appearance, particles::System, sky::Sky};
-use glam::Vec3;
+use glam::{Vec3, Vec4};
 use wgpu::{Device, TextureView};
 
 use super::{
@@ -183,6 +183,17 @@ fn look_of_particles<'a>(
     (look, files.map(|file| &*file.0), effect.common.tiling)
 }
 
+/// What somebody has on a surface instead of what its material file says.
+#[derive(Default)]
+pub struct Changes<'a> {
+    /// The line in the texture with the colors of a palette.
+    pub palette_line: Option<f32>,
+    /// The tint of skin.
+    pub skin_tint: Option<Vec4>,
+    /// The files for its color, for where it faces, and for how it shines.
+    pub textures: [Option<&'a str>; 3],
+}
+
 impl<M, L> Thing<M, L> {
     fn new(part: &Part, place: &Transform, material: Rc<M>, look: L) -> Self {
         Self {
@@ -227,9 +238,16 @@ impl<'a> Painter<'a> {
         let Some(Model { file, parts, systems, .. }) = self.library.model(look.path) else { return };
         for part in &*parts {
             if part.look.is_effect {
-                self.add_effect(part, look, place);
+                let name = &part.look.material;
+                let swapped = look.material(name).and_then(|new| self.library.effect(&new));
+                let Some(effect) = swapped.or_else(|| self.library.effect(name)) else { continue };
+                self.add_effect(part, effect, place);
             } else {
-                self.add_surface(part, look, place);
+                let name = &part.look.material;
+                let swapped = look.material(name).and_then(|new| self.library.surface(&new));
+                let Some(surface) = swapped.or_else(|| self.library.surface(name)) else { continue };
+                let changes = Changes { palette_line: look.color(name), ..Changes::default() };
+                self.add_surface(part, surface, &changes, place);
             }
         }
         for &system in &*systems {
@@ -271,15 +289,16 @@ impl<'a> Painter<'a> {
         });
     }
 
-    fn add_surface(&mut self, part: &Part, look: &Appearance<'_>, place: &Transform) {
+    /// Adds a part with the look of a material file, but for what `changes` says.
+    pub fn add_surface(&mut self, part: &Part, surface: Rc<Surface>, changes: &Changes<'_>, place: &Transform) {
         use geometry_pass::Slot;
-        let (library, name, layout) = (&mut self.library, &part.look.material, part.look.layout);
-        let swapped = look.material(name).and_then(|new| library.surface(&new));
-        let Some(surface) = swapped.or_else(|| library.surface(name)) else { return };
+        let (library, layout) = (&mut self.library, part.look.layout);
         let parts = &surface.parts;
-        let color = look.color(name);
         let mut look = Look::new(part.look.features, &surface);
-        look.palette_scale = color.unwrap_or(look.palette_scale);
+        look.palette_scale = changes.palette_line.unwrap_or(look.palette_scale);
+        if let (Special::Skin(tint), Some(own)) = (&mut look.special, changes.skin_tint) {
+            *tint = own;
+        }
         look.features.set(Features::SKINNED, part.look.has_bones);
         look.features = look.features.fit_to(layout, part.look.has_bones, parts.specular_color * parts.specular_scale);
         let shape = Shape {
@@ -290,14 +309,15 @@ impl<'a> Painter<'a> {
             ..Shape::default()
         };
         let technique = Technique::new(look.features, &shape);
+        let [color, normal, shine] = changes.textures;
         let textures = [
-            (Slot::Diffuse, &parts.diffuse_texture),
-            (Slot::Normal, &parts.normal_texture),
-            (Slot::SmoothSpecular, &parts.smooth_specular_texture),
-            (Slot::Glow, &parts.glow_texture),
-            (Slot::Palette, &parts.palette_texture),
+            (Slot::Diffuse, color.unwrap_or(&parts.diffuse_texture.0)),
+            (Slot::Normal, normal.unwrap_or(&parts.normal_texture.0)),
+            (Slot::SmoothSpecular, shine.unwrap_or(&parts.smooth_specular_texture.0)),
+            (Slot::Glow, &parts.glow_texture.0),
+            (Slot::Palette, &parts.palette_texture.0),
         ]
-        .map(|(slot, file)| (slot, library.surface_texture(slot, &file.0)));
+        .map(|(slot, file)| (slot, library.surface_texture(slot, file)));
         if look.blend.is_some() && !technique.contains(Technique::BLEND) {
             let environment = &parts.environment_texture.0;
             let environment = library.effect_texture(effect_pass::Slot::Environment, environment);
@@ -312,11 +332,10 @@ impl<'a> Painter<'a> {
         self.things.solid.push(Thing::new(part, place, surface.clone(), look));
     }
 
-    fn add_effect(&mut self, part: &Part, look: &Appearance<'_>, place: &Transform) {
+    /// Adds a part with the look of a material file for effects.
+    pub fn add_effect(&mut self, part: &Part, effect: Rc<Effect>, place: &Transform) {
         use effect_pass::Slot;
-        let (library, name) = (&mut self.library, &part.look.material);
-        let swapped = look.material(name).and_then(|new| library.effect(&new));
-        let Some(effect) = swapped.or_else(|| library.effect(name)) else { return };
+        let library = &mut self.library;
         let parts = &effect.parts;
         let mut look = effect_pass::Look::new(part.look.features, &effect);
         if look.features.intersects(BENDS) {

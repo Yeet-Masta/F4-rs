@@ -6,6 +6,7 @@ mod clouds;
 mod draw;
 mod library;
 mod load;
+mod people;
 mod scene;
 mod sky;
 mod viewpoint;
@@ -150,6 +151,7 @@ fn collect<'a>(
     let Moment { sun, ambient, sky, .. } = scene.moment(NOON)?;
     let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
     let count = add_things(game, scene, camera, &mut painter, &mut lights);
+    let heads = people::add_heads(game, scene, &mut painter)?;
     for (place, water) in &scene.waters {
         painter.add_water(water::SQUARE, place, Some(water));
     }
@@ -162,7 +164,12 @@ fn collect<'a>(
         painter.add_sky(&sky);
     }
     let (library, things, clouds) = painter.finish();
-    writeln!(out, "{count} things, {} lamps and {} particle systems", lights.lamps.len(), clouds.count())?;
+    writeln!(
+        out,
+        "{count} things, {heads} heads of people, {} lamps and {} particle systems",
+        lights.lamps.len(),
+        clouds.count()
+    )?;
     Ok((library, things, clouds, lights))
 }
 

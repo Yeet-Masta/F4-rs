@@ -27,6 +27,7 @@ use f4_forms::{
 
 use self::bones::Places;
 pub use self::{
+    bones::bones_in_skeleton,
     finished::{FinishedHead, HeadSettings, Source, face_owner, finished},
     hats::hide_covered,
     looks::{PieceLook, SkinLook},

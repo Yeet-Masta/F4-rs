@@ -386,5 +386,5 @@ fn mixing_of_color(colors: &[TintColor], color: [u8; 4], strength: f32, forms: &
     let same = || colors.iter().filter(|other| exists(other, forms) && bytes(other, forms) == color);
     #[expect(clippy::float_cmp, reason = "the original compares them like this")]
     let exact = same().find(|other| other.strength == strength);
-    Mixing::from_number(exact.or_else(|| same().last()).map_or(0, |color| color.mixing))
+    Mixing::from_number(exact.or_else(|| same().next_back()).map_or(0, |color| color.mixing))
 }

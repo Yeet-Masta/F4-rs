@@ -44,8 +44,8 @@ pub(super) fn positions(shape: &TriShape) -> Option<Vec<Vec3>> {
 pub(super) fn set_positions(shape: &mut TriShape, positions: &[Vec3]) {
     let Some((size, at)) = place(shape) else { return };
     for (corner, position) in shape.vertices.chunks_exact_mut(size).zip(positions) {
-        for (number, bytes) in position.to_array().into_iter().zip(corner[at..].chunks_exact_mut(2)) {
-            bytes.copy_from_slice(&f16::from_f32(number).to_le_bytes());
+        for (number, bytes) in position.to_array().into_iter().zip(corner[at..].as_chunks_mut().0) {
+            *bytes = f16::from_f32(number).to_le_bytes();
         }
     }
 }

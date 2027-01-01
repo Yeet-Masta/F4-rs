@@ -137,15 +137,12 @@ impl<'a> Library<'a> {
         let file = self.noted(&path, file.map_err(Into::into));
         let model = file.map(|file| {
             let (mut parts, mut waters) = (Vec::new(), Vec::new());
-            for mesh::Part { shape, place, bones } in mesh::parts(&file) {
-                if let Some(Block::BSWaterShaderProperty(look)) = file.get(shape.geometry.shader) {
-                    let flags = WaterFlags::from_bits_retain(look.water_flags);
-                    waters.push(WaterPart { mesh: Rc::new(Mesh::new(&self.device, shape)), place, flags });
-                    continue;
-                }
-                match part_look(&file, shape) {
-                    Ok(look) => parts.push(Part { mesh: Rc::new(Mesh::new(&self.device, shape)), place, bones, look }),
-                    Err(error) => self.note(error.to_string()),
+            for part in mesh::parts(&file) {
+                if let Some(Block::BSWaterShaderProperty(look)) = file.get(part.shape.geometry.shader) {
+                    let (mesh, flags) = (self.mesh(part.shape), WaterFlags::from_bits_retain(look.water_flags));
+                    waters.push(WaterPart { mesh, place: part.place, flags });
+                } else {
+                    parts.extend(self.part(&file, part));
                 }
             }
             let systems = clouds::systems(&file).into();
@@ -153,6 +150,16 @@ impl<'a> Library<'a> {
         });
         self.models.insert(path, model.clone());
         model
+    }
+
+    fn mesh(&self, shape: &TriShape) -> Rc<Mesh> {
+        Rc::new(Mesh::new(&self.device, shape))
+    }
+
+    /// Makes a part of a mesh file ready, if it has a look that is drawn.
+    pub fn part(&mut self, file: &Nif, mesh::Part { shape, place, bones }: mesh::Part<'_>) -> Option<Part> {
+        let look = part_look(file, shape).map_err(|error| self.note(error.to_string())).ok()?;
+        Some(Part { mesh: self.mesh(shape), place, bones, look })
     }
 
     /// How a surface looks, if its file can be read.
