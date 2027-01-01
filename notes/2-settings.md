@@ -43,7 +43,10 @@ Nobody calls it yet: `f4` still uses `files::Settings::default()`. `crates/f4` w
 
 By hand, not as a test: built for `x86_64-pc-windows-gnu`, `Folders::find`, `prepare` and `read` work in Wine, which is how a prefix of Proton looks from inside.
 
-@@PLANTS@@
+**Planted errors:** 18, and each made a test fail. Among them: a wrong order of files, `Fallout4Custom.ini` for preferences, no rounding to 6 decimals, a text one letter longer, `c` without a sign, 3 decimals when writing, the last section instead of the first, colors in another order, numbers that stop at the limit.
+
+- The comparison with the game missed two, which tests without the game found: a section that ends at the first `]`, and a new line in front of the last one of its section.
+- The tests without the game missed one, which the game found: the order of `.esp`, `.esl` and `.esm` in a name with several of them.
 
 ## Not tested
 
