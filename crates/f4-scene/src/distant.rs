@@ -12,6 +12,8 @@
 //! - **Water and buildings**: the smallest blocks have a group of triangles for each of their cells, in the order of
 //!   [`Square::cells`]. The others never reach into loaded cells.
 //! - **Trees**: each has the number of its reference.
+//!
+//! Blocks of land have their south-western corner at 0, those of buildings are where they belong in the world.
 
 mod changes;
 mod squares;
@@ -21,7 +23,10 @@ mod trees;
 use std::mem;
 
 use f4_core::settings::settings;
-use f4_formats::terrain::DistantTerrain;
+use f4_formats::{
+    nif::{self, Nif, shape::TriShape},
+    terrain::DistantTerrain,
+};
 use f4_forms::cell::Cell;
 use glam::Vec2;
 
@@ -265,6 +270,16 @@ impl Sight<'_> {
             Self::FromCells { around, .. } => around.iter().any(|cell| is_seen(*cell, square)),
         }
     }
+}
+
+/// The number of a reference that a shape in a block of buildings depends on, if there is one. While that is disabled,
+/// the shape is hidden as well.
+pub fn needed_reference(nif: &Nif, shape: &TriShape) -> Option<u32> {
+    const NAME: &str = "ToggleRefID";
+    shape.geometry.placed.object.extra_data.iter().find_map(|&data| match nif.get(data) {
+        Some(nif::Block::NiIntegerExtraData(data)) if data.name.eq_ignore_ascii_case(NAME) => Some(data.value),
+        _ => None,
+    })
 }
 
 /// Whether the bit of a square is set, or nothing is known.

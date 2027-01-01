@@ -3,22 +3,29 @@
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap},
-    ffi::c_void,
+    ffi::{CStr, c_char, c_void},
     mem,
     ops::Range,
     ptr, slice,
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 use f4_core::random::Random;
-use f4_formats::{plugin::Tag, terrain::DistantTerrain};
+use f4_formats::{
+    nif::{self, Nif, shape::VertexPart},
+    plugin::Tag,
+    reader::Reader,
+    terrain::DistantTerrain,
+};
 use f4_oracle::{
-    data,
+    data::{self, check_archived},
     game::{Game, game},
     records::GameForm,
     shading::{Memory, nothing},
 };
 use f4_scene::distant::{
-    Block, Crossfade, Distances, Distant, FileState, Kind, LoadedCells, ShownBlock, Sight, Square, View,
+    Block, Crossfade, Distances, Distant, DistantTree, FileState, Kind, LoadedCells, ShownBlock, Sight, Square,
+    TreeGroup, TreeLook, View, needed_reference, read_tree_looks, read_trees,
 };
 use glam::Vec2;
 
@@ -671,4 +678,314 @@ fn missing_files_leave_the_same_blocks() {
 fn cells_know_the_same_blocks_to_be_visible() {
     compare_with_gaps(SMALL_WORLD, 0.1, true, 100..110);
     compare_with_gaps(DIAMOND_CITY, 0.1, true, 110..130);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn files_have_the_same_names() {
+    /// The functions that write the path of a file with land, buildings and trees.
+    const NAMES: [(Kind, usize); 3] =
+        [(Kind::Land, 0x1407caae0), (Kind::Objects, 0x1407cac40), (Kind::Trees, 0x1407cad10)];
+    type Write = unsafe extern "win64" fn(*mut u8, u32, *const c_char, i16, i16, u32) -> i32;
+
+    let game = game();
+    for (kind, address) in NAMES {
+        for (west, south, size) in [(-96, 64, 4), (0, -32, 32), (i16::MIN, i16::MAX, 16)] {
+            let mut path = [0_u8; 260];
+            // SAFETY: the signature of these functions, with enough room for the path.
+            unsafe {
+                game.function::<Write>(address)(path.as_mut_ptr(), 260, c"Some World".as_ptr(), west, south, size)
+            };
+            let path = CStr::from_bytes_until_nul(&path).unwrap().to_str().unwrap();
+            let ours = Block { kind, square: Square { west, south, size: size as u16 } }.path("Some World");
+            assert!(path.eq_ignore_ascii_case(&format!(r"Data\{ours}")), "{path} {ours}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn groups_of_triangles_are_of_the_same_cells() {
+    /// Where the game has the address of `div`.
+    const DIV: usize = 0x142c17a88;
+
+    /// A `BSScrapArray` of cells.
+    #[repr(C)]
+    #[derive(Default)]
+    struct Cells {
+        _heap: usize,
+        cells: usize,
+        _room: u64,
+        count: u32,
+    }
+
+    /// Gives both numbers in one register, as the original does.
+    extern "win64" fn div(a: i32, b: i32) -> u64 {
+        u64::from((a % b) as u32) << 32 | u64::from((a / b) as u32)
+    }
+
+    extern "win64" fn cell_of_key(_: usize, key: u32) -> usize {
+        key as usize
+    }
+
+    let mut game = game();
+    Original::prepare(&mut game);
+    // SAFETY: both have the signatures of the originals.
+    unsafe {
+        game.global::<*const c_void>(DIV).write(div as *const c_void);
+        game.replace(0x140066950, cell_of_key as *const c_void);
+    }
+    let original = Original::new(&game, 1.0);
+    for (west, south) in [(0, 0), (-96, 60), (12, -4), (-4, -4)] {
+        let square = Square { west, south, size: 4 };
+        let node = Node {
+            _manager: original.manager.address(),
+            land: ptr::null(),
+            objects: ptr::null(),
+            trees: ptr::null(),
+            _map: [0; 2],
+            children: ptr::null(),
+            parent: ptr::null(),
+            state: 1 << 23,
+            _number: 0,
+            cell: [west, south],
+            fade: 1.0,
+        };
+        let mut cells = Cells::default();
+        // SAFETY: the signature of `BGSTerrainNode::BuildCellCache`, which gives a list of 16 cells.
+        let cells = unsafe {
+            game.function::<unsafe extern "win64" fn(*const Node, *mut Cells)>(0x1407c7720)(&node, &mut cells);
+            assert_eq!(cells.count, 16);
+            slice::from_raw_parts(cells.cells as *const usize, 16)
+        };
+        let ours = square.cells().map(|[x, y]| ((x as u32) << 16 | u32::from(y as u16)) as usize);
+        assert!(ours.eq(cells.iter().copied()), "{square:?}: {cells:x?}");
+    }
+}
+
+/// Stands for `NiBinaryStream`: a file in memory.
+#[repr(C)]
+struct Stream {
+    functions: *const [unsafe extern "win64" fn(*mut Stream, *mut u8, u32) -> u32; 6],
+    _position: u64,
+    data: *const [u8],
+}
+
+impl Stream {
+    fn new(data: &[u8]) -> Self {
+        unsafe extern "win64" fn read(stream: *mut Stream, to: *mut u8, count: u32) -> u32 {
+            // SAFETY: the game passes the stream that it has from the test, whose data lives as long, and a place for
+            // the bytes.
+            unsafe {
+                let data = &*(*stream).data;
+                let (bytes, rest) = data.split_at(count as usize);
+                to.copy_from_nonoverlapping(bytes.as_ptr(), bytes.len());
+                (*stream).data = rest;
+            }
+            count
+        }
+
+        static FUNCTIONS: [unsafe extern "win64" fn(*mut Stream, *mut u8, u32) -> u32; 6] = [read; 6];
+        Self { functions: &raw const FUNCTIONS, _position: 0, data }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.data.is_empty()
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn looks_of_trees_are_the_same() {
+    /// `BGSDistantTreeBlock::TreeTypes`: where they are, and how many.
+    const LOOKS: usize = 0x145a1cbf0;
+    const COUNT: usize = 0x145a1cc00;
+
+    let mut game = game();
+    // SAFETY: this makes the mesh of a look.
+    unsafe { game.replace(0x1407b0fd0, nothing as *const c_void) };
+    for seed in 0..50 {
+        let mut random = Random::new(seed);
+        let count = random.below(20);
+        let mut data = count.to_le_bytes().to_vec();
+        data.extend((0..count * 36).map(|_| random.number() as u8));
+        let mut stream = Stream::new(&data);
+        // SAFETY: the signature of `ReadTypes`, and the types of the globals. Each look has 40 bytes.
+        let theirs = unsafe {
+            game.function::<unsafe extern "win64" fn(*mut Stream)>(0x1407b0670)(&mut stream);
+            assert_eq!(*game.global::<u32>(COUNT), count);
+            let looks = *game.global::<*const [f32; 10]>(LOOKS);
+            (0..count as usize).map(|look| looks.add(look).read()).collect::<Vec<_>>()
+        };
+        assert!(stream.is_empty());
+        let ours = read_tree_looks(&data).unwrap();
+        let ours = ours.iter().map(|&TreeLook { number, size, upper_left, lower_right }| {
+            [f32::from_bits(number), size.x, size.y, upper_left.x, upper_left.y, lower_right.x, lower_right.y]
+        });
+        let bits = |numbers: &[f32]| numbers.iter().map(|number| number.to_bits()).collect::<Vec<_>>();
+        assert!(ours.map(|look| bits(&look)).eq(theirs.iter().map(|look| bits(&look[..7]))));
+    }
+}
+
+/// `BGSDistantTreeBlock::InstanceData`, with 16-bit floats.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Tree {
+    reference: u32,
+    position: [u16; 3],
+    rotation: u16,
+    scale: u16,
+    is_hidden: u8,
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn trees_are_in_the_same_places() {
+    thread_local! {
+        static TREES: RefCell<Vec<(u32, Tree)>> = RefCell::default();
+    }
+
+    /// Stands for `BGSDistantTreeBlock::AddTree`.
+    unsafe extern "win64" fn keep_tree(_: usize, look: u32, tree: *const Tree) {
+        // SAFETY: the game passes a tree.
+        TREES.with_borrow_mut(|trees| trees.push((look, unsafe { *tree })));
+    }
+
+    let mut game = game();
+    // SAFETY: the replacement for `AddTree` has its signature, and the other removes what the block had before.
+    unsafe {
+        game.replace(0x1407afb00, keep_tree as *const c_void);
+        game.replace(0x1407afe80, nothing as *const c_void);
+    }
+    // SAFETY: the signature of `BSUtilities::ConvertFloatToHalf`.
+    let half = |number: f32| unsafe { game.function::<unsafe extern "win64" fn(f32) -> u16>(0x141c94510)(number) };
+    for seed in 0..50 {
+        let random = &mut Random::new(seed);
+        let [west, south] = [(); 2].map(|()| random.below(64) as i16 - 32);
+        let groups = random.below(5);
+        let mut data = groups.to_le_bytes().to_vec();
+        for _ in 0..groups {
+            let trees = random.below(30);
+            data.extend([random.below(9), trees].map(u32::to_le_bytes).as_flattened());
+            for _ in 0..trees {
+                let [x, y] = [west, south].map(|cell| (f32::from(cell) + random.between(0.0, 4.0)) * CELL);
+                let numbers = [x, y, random.between(-999.0, 9999.0), random.angle(), random.between(0.1, 3.0)];
+                data.extend(numbers.map(f32::to_le_bytes).as_flattened());
+                data.extend([random.number() & 0xff_ffff, random.number()].map(u32::to_le_bytes).as_flattened());
+                data.extend([random.below(2) as u8, 7, 7, 7]);
+            }
+        }
+        let node = Memory::new();
+        // SAFETY: the node has its cell there, and nobody else uses it.
+        unsafe { ptr::from_ref(&*node).cast_mut().byte_add(0x48).cast::<[i16; 2]>().write([west, south]) };
+        let mut block = Memory::new();
+        block.set(0x78, node.address());
+        let mut stream = Stream::new(&data);
+        // SAFETY: the signature of `BGSDistantTreeBlock::Read`, which only looks for the node in the block.
+        unsafe {
+            let read: unsafe extern "win64" fn(*const Memory, *mut Stream) = game.function(0x1407b04b0);
+            read(&raw const *block, &mut stream);
+        }
+        assert!(stream.is_empty());
+        let corner = Vec2::new(west.into(), south.into()) * CELL;
+        let ours = read_trees(&data).unwrap();
+        let ours = ours.iter().flat_map(|TreeGroup { look, trees }| trees.iter().map(|tree| (*look, *tree)));
+        let ours = ours.map(|(look, tree)| {
+            let DistantTree { position, rotation, scale, reference, is_hidden } = tree;
+            let place = position.truncate() - corner;
+            let position = [place.x, place.y, position.z].map(half);
+            (
+                look,
+                Tree { reference, position, rotation: half(rotation), scale: half(scale), is_hidden: is_hidden.into() },
+            )
+        });
+        assert_eq!(ours.collect::<Vec<_>>(), TREES.take());
+    }
+}
+
+/// How many triangles of the smallest blocks are in the cell of their group, and how many are not.
+type Triangles = [AtomicUsize; 2];
+
+#[test]
+#[ignore = "needs the game's files"]
+fn every_block_has_its_place_and_groups_for_its_cells() {
+    let [water, objects] = [Triangles::default(), Triangles::default()];
+    let switches = AtomicUsize::new(0);
+    for (extension, kind, expected) in [(".btr", Kind::Land, 4_244), (".bto", Kind::Objects, 497)] {
+        let count = check_archived(extension, |entry, contents| {
+            let path = data::path_of(entry);
+            let [world, size, west, south] = name_parts(path).ok_or("another kind of name")?;
+            let number = |text: &str| text.parse::<i16>().map_err(|error| error.to_string());
+            let square = Square { west: number(west)?, south: number(south)?, size: number(size)? as u16 };
+            if !(Block { kind, square }).path(world).eq_ignore_ascii_case(path) {
+                return Err("we would look for another file".into());
+            }
+            let nif = Nif::read(&contents).map_err(|error| error.to_string())?;
+            let triangles = if kind == Kind::Land { &water } else { &objects };
+            for block in &nif.blocks {
+                check_shape(block, Block { kind, square }, triangles)?;
+                let needs_something = block.shape().and_then(|shape| needed_reference(&nif, shape)).is_some();
+                switches.fetch_add(needs_something.into(), Ordering::Relaxed);
+            }
+            Ok(())
+        });
+        assert!(count >= expected, "only {count} files with {extension}");
+    }
+    let [water, objects] = [water, objects].map(|triangles| triangles.map(AtomicUsize::into_inner));
+    println!("water {water:?}, objects {objects:?}, switches {switches:?}");
+    assert_eq!(water[1], 0);
+    // A group has all triangles of an object, also those that reach into the next cell.
+    assert!(objects[0] > objects[1] * 9, "{objects:?}");
+    assert!(switches.into_inner() > 0);
+}
+
+/// World, size, and the cell in the south-west.
+fn name_parts(path: &str) -> Option<[&str; 4]> {
+    let parts: Vec<_> = path.rsplit('\\').next()?.split('.').collect();
+    let [world, size, west, south, _] = parts[..] else { return None };
+    Some([world, size, west, south])
+}
+
+/// Checks that the corners are in the square, and counts the triangles by whether they are in the right cell.
+fn check_shape(block: &nif::Block, file: Block, triangles: &Triangles) -> Result<(), String> {
+    let nif::Block::BSSubIndexTriShape(segmented) = block else { return Ok(()) };
+    let Block { kind, square } = file;
+    let shape = &segmented.shape;
+    let transform = shape.geometry.placed.transform;
+    let layout = shape.geometry.layout;
+    let position = layout.offset(VertexPart::Position).ok_or("no positions")?;
+    let corner = |number: u16| {
+        let mut reader = Reader::new(&shape.vertices[usize::from(number) * layout.size() + position..]);
+        let [x, y] = reader.read::<[u16; 2]>().unwrap().map(half_to_float);
+        transform.translation.truncate() + Vec2::new(x, y) * transform.scale
+    };
+    // Land is put into its place only when it is shown.
+    let origin =
+        if kind == Kind::Land { Vec2::ZERO } else { Vec2::new(square.west.into(), square.south.into()) * CELL };
+    let segments = &segmented.segments.segments;
+    if square.size != 4 {
+        return if segments.len() == 1 { Ok(()) } else { Err("groups in a large block".into()) };
+    }
+    if segments.len() > 16 {
+        return Err(format!("{} groups", segments.len()));
+    }
+    for (segment, [x, y]) in segments.iter().zip(square.cells()) {
+        let first = segment.start as usize / 3;
+        let group = shape.triangles.get(first..first + segment.triangles as usize).ok_or("no such triangles")?;
+        let cell = [x - i32::from(square.west), y - i32::from(square.south)];
+        for &corners in group {
+            let middle = corners.map(corner).into_iter().sum::<Vec2>() / 3.0 - origin;
+            let is_right = middle.to_array().map(|place| (place / CELL).floor() as i32) == cell;
+            triangles[usize::from(!is_right)].fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    Ok(())
+}
+
+/// The value of a 16-bit float that is neither infinite nor tiny.
+fn half_to_float(bits: u16) -> f32 {
+    let sign = if bits >> 15 == 0 { 1.0 } else { -1.0 };
+    let [exponent, fraction] = [i32::from(bits >> 10 & 0x1f), i32::from(bits & 0x3ff)];
+    let (exponent, whole) = if exponent == 0 { (1, 0) } else { (exponent, 1024) };
+    sign * (whole + fraction) as f32 * 2_f32.powi(exponent - 25)
 }
