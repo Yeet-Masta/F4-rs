@@ -13,6 +13,7 @@ object.workspace = true
 proptest.workspace = true
 
 [dev-dependencies]
+f4-audio.workspace = true
 f4-forms.workspace = true
 f4-platform.workspace = true
 f4-render.workspace = true

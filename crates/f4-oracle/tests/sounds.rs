@@ -1,0 +1,185 @@
+//! Sounds and voices of the owner's `Data` folder, decoded.
+
+use std::{
+    collections::BTreeMap,
+    io::{Read, Write},
+    process::{Command, Stdio},
+    thread,
+};
+
+use f4_audio::{Samples, stated_length};
+use f4_formats::{
+    archive::Archive,
+    sound::{Coding, Sound},
+    voice::Voice,
+};
+use f4_oracle::data::{check_archived, each, folder, path_of};
+
+/// Archives that together have every [`Kind`] of sound that the game has.
+const SAMPLED: [&str; 4] =
+    ["Fallout4 - Sounds.ba2", "Fallout4 - Startup.ba2", "Fallout4 - Voices.ba2", "DLCNukaWorld - Voices_en.ba2"];
+
+/// What makes sounds take another path through a decoder: how many bits the samples have if they are not
+/// packed, channels, rate, and bytes per second.
+type Kind = (Option<u16>, u16, u32, u32);
+
+fn kind(sound: &Sound) -> Kind {
+    let bits = match sound.coding {
+        Coding::Plain(bits) => Some(bits),
+        Coding::Packed(_) => None,
+    };
+    (bits, sound.channels, sound.rate, sound.bytes_per_second)
+}
+
+/// The sound in a file: all of it, or the second part of a spoken line.
+fn sound_in<'a>(path: &str, contents: &'a [u8]) -> Result<&'a [u8], String> {
+    if path.to_ascii_lowercase().ends_with(".fuz") {
+        Ok(Voice::read(contents).map_err(|error| error.to_string())?.sound)
+    } else {
+        Ok(contents)
+    }
+}
+
+/// Calls `check` with up to `count` sounds of each kind, spread over the sampled archives. Returns how many
+/// there were of each.
+fn sample(count: usize, check: impl Fn(&[u8]) -> Result<(), String> + Sync) -> BTreeMap<Kind, usize> {
+    let archives = SAMPLED.map(|name| Archive::open(folder().join(name)).unwrap());
+    let mut kinds: BTreeMap<Kind, Vec<_>> = BTreeMap::new();
+    for archive in &archives {
+        for entry in archive.entries() {
+            if ![".xwm", ".wav", ".fuz"].iter().any(|end| path_of(entry).to_ascii_lowercase().ends_with(end)) {
+                continue;
+            }
+            let contents = archive.read(entry).unwrap();
+            let sound = Sound::read(sound_in(path_of(entry), &contents).unwrap()).unwrap();
+            kinds.entry(kind(&sound)).or_default().push((archive, entry));
+        }
+    }
+    let mut chosen = Vec::new();
+    let mut counts = BTreeMap::new();
+    for (kind, files) in kinds {
+        let all = files.len();
+        let some = (0..count.min(all)).map(|index| files[index * all / count.min(all)]);
+        counts.insert(kind, some.len());
+        chosen.extend(some);
+    }
+    each(&chosen, |(archive, entry)| {
+        let path = path_of(entry);
+        let contents = archive.read(entry).map_err(|error| error.to_string())?;
+        check(sound_in(path, &contents)?).map_err(|error| format!("{path}: {error}"))
+    });
+    counts
+}
+
+/// Decodes a sound with `ffmpeg`, which has to be installed. Gives the samples of all channels in turn.
+fn with_ffmpeg(file: &[u8]) -> Vec<f32> {
+    let mut ffmpeg = Command::new("ffmpeg")
+        .args(["-loglevel", "error", "-i", "pipe:0", "-f", "f32le", "pipe:1"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("this test compares with ffmpeg");
+    let mut input = ffmpeg.stdin.take().unwrap();
+    let mut output = Vec::new();
+    thread::scope(|scope| {
+        // It can stop reading before the end, as it does not need the parts behind the samples.
+        scope.spawn(move || _ = input.write_all(file));
+        ffmpeg.stdout.take().unwrap().read_to_end(&mut output).unwrap();
+    });
+    assert!(ffmpeg.wait().unwrap().success());
+    output.as_chunks().0.iter().map(|&bytes| f32::from_le_bytes(bytes)).collect()
+}
+
+#[test]
+#[ignore = "needs the game's files, and half an hour for the 173 hours of sound in them"]
+fn every_sound_has_the_length_that_its_file_says() {
+    for (extension, least) in [(".wav", 1_900), (".xwm", 6_900), (".fuz", 158_065)] {
+        let count = check_archived(extension, |entry, contents| {
+            let sound = Sound::read(sound_in(path_of(entry), &contents)?).map_err(|error| error.to_string())?;
+            let samples = Samples::decode(&sound).map_err(|error| format!("{error:?}"))?;
+            let lengths: Vec<_> = samples.channels().iter().map(Vec::len).collect();
+            if lengths != vec![stated_length(&sound); sound.channels.into()] || samples.is_empty() {
+                return Err(format!("{lengths:?} samples, not {}", stated_length(&sound)));
+            }
+            Ok(())
+        });
+        assert!(count >= least, "only {count} {extension}");
+    }
+}
+
+/// A file with the samples of a packed one and a packet of silence behind them.
+///
+/// `ffmpeg` decodes the last frame of a packet when it gets the next one, so that it never decodes the very last.
+fn with_silence(sound: &Sound) -> Vec<u8> {
+    /// Number 0, two frames, and no bits left from before. A frame of zeros has no sound in any channel.
+    const TWO_FRAMES: u8 = 2;
+
+    let part = |name: &[u8; 4], content: &[u8]| [name, &(content.len() as u32).to_le_bytes(), content].concat();
+    let mut silence = vec![0; sound.block.into()];
+    silence[0] = TWO_FRAMES;
+    let format = [
+        &0x161_u16.to_le_bytes()[..],
+        &sound.channels.to_le_bytes(),
+        &sound.rate.to_le_bytes(),
+        &sound.bytes_per_second.to_le_bytes(),
+        &sound.block.to_le_bytes(),
+        &16_u16.to_le_bytes(),
+        &0_u16.to_le_bytes(),
+    ]
+    .concat();
+    part(b"RIFF", &[b"XWMA", &*part(b"fmt ", &format), &part(b"data", &[sound.data, &silence].concat())].concat())
+}
+
+#[test]
+#[ignore = "needs the game's files and ffmpeg"]
+fn samples_are_equal_to_those_of_ffmpeg() {
+    /// The loudest sample is 1. Both decoders round, and 16 bits have steps of 3e-5.
+    const TOLERANCE: f32 = 1e-5;
+
+    let counts = sample(500, |file| {
+        let sound = Sound::read(file).map_err(|error| error.to_string())?;
+        let samples = Samples::decode(&sound).map_err(|error| format!("{error:?}"))?;
+        let expected = match sound.coding {
+            Coding::Plain(_) => with_ffmpeg(file),
+            Coding::Packed(_) => with_ffmpeg(&with_silence(&sound)),
+        };
+        let channels = samples.channels().len();
+        let length = expected.len() / channels;
+        if length < samples.len() || (length > samples.len() && matches!(sound.coding, Coding::Plain(_))) {
+            return Err(format!("{} samples, but ffmpeg has {length}", samples.len()));
+        }
+        for (number, channel) in samples.channels().iter().enumerate() {
+            let pairs = channel.iter().zip(expected[number..].iter().step_by(channels));
+            let differences = pairs.map(|(sample, expected)| (sample - expected).abs());
+            let (index, largest) =
+                differences.enumerate().max_by(|(_, one), (_, other)| one.total_cmp(other)).unwrap_or_default();
+            if largest > TOLERANCE {
+                return Err(format!("{largest:e} at sample {index} of {}, channel {number}", channel.len()));
+            }
+        }
+        Ok(())
+    });
+    eprintln!("{counts:#?}");
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn broken_sounds_are_errors_or_noise_but_never_stop_the_program() {
+    /// The parts that say what the sound is are before this.
+    const SAMPLES: usize = 64;
+
+    sample(40, |file| {
+        for (place, change) in [(0.1, 0xff), (0.3, 0x10), (0.5, 0x01), (0.9, 0x80)] {
+            let mut broken = file.to_vec();
+            let place = SAMPLES + ((file.len() - SAMPLES) as f64 * place) as usize;
+            broken[place] ^= change;
+            if let Ok(sound) = Sound::read(&broken)
+                && let Ok(samples) = Samples::decode(&sound)
+                && samples.channels().iter().flatten().any(|sample| !sample.is_finite())
+            {
+                return Err(format!("byte {place} gives samples that are no numbers"));
+            }
+        }
+        Ok(())
+    });
+}
