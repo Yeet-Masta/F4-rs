@@ -573,3 +573,6 @@ fn count_coarser(tree: &Tree, tiles: &[Option<Tile>]) -> Vec<usize> {
     }
     counts
 }
+
+#[cfg(test)]
+mod tests;

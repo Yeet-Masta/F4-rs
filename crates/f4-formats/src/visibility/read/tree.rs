@@ -40,7 +40,7 @@ impl TreeHeader {
         let nodes_at = start + self.nodes_at;
         let mut kinds = file.bits(nodes_at, 2, self.node_count)?;
         let cuts: Vec<f32> = file.list(start + self.cuts_at, self.cut_count)?;
-        let mut splits = 0;
+        let (mut splits, mut is_whole) = (0, true);
         let mut nodes = Vec::with_capacity(self.node_count);
         for number in 0..self.node_count {
             let at = cuts.get(number).copied();
@@ -51,11 +51,13 @@ impl TreeHeader {
                 }
                 axis => {
                     splits += 1;
+                    // Otherwise all boxes before this one are leaves or cut already, and it is part of none.
+                    is_whole &= splits * 2 > number + 1;
                     TreeNode::Split { axis: axis as usize, at, children: splits * 2 - 1 }
                 }
             });
         }
-        let is_whole = self.node_count == 0 || self.node_count == splits * 2 + 1;
+        is_whole &= self.node_count == 0 || self.node_count == splits * 2 + 1;
         expect(is_whole && self.cut_count <= self.node_count, nodes_at, "a tree is not whole")?;
         let tree = Tree { nodes };
         self.check_ranks(file, nodes_at + Bits::size(2, self.node_count), &tree)?;

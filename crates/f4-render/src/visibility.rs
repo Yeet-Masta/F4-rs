@@ -4,8 +4,7 @@
 //! that part it draws into the picture of the next one, and so on. What a part contains can be seen if the box around it
 //! touches pixels that were drawn there.
 //!
-//! Tiles are visited once, the nearest first. So nothing is seen through an opening that leads back into a nearer tile,
-//! and there is none that would have to be.
+//! The nearest tiles are visited first, and again for as long as anything new is seen in them.
 
 mod depths;
 mod eye;
@@ -497,3 +496,6 @@ fn largest(sides: impl Iterator<Item = (f32, Side)>, error: f32) -> Front {
     }
     front
 }
+
+#[cfg(test)]
+mod tests;
