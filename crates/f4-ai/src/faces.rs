@@ -9,7 +9,7 @@ mod variables;
 use f4_core::{name::Name, random::Random, settings::settings};
 
 pub use blinking::{Blink, BlinkSettings};
-pub use emotions::{BadEmotions, Emotions, Feeling};
+pub use emotions::{BadEmotions, Emotions, Feeling, NoEmotion};
 pub use variables::VariableFace;
 
 /// How many expressions a face has.
@@ -52,7 +52,27 @@ pub enum Speech<'a> {
     Ended(&'a Expressions),
 }
 
-/// What [`Face::update`] needs to know about the rest of the game.
+/// How fast somebody changes the emotion.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pace {
+    /// As in ordinary life.
+    Ordinary,
+    /// As in V.A.T.S.
+    Vats,
+}
+
+/// What is the same for all faces.
+#[derive(Clone, Copy, Debug)]
+pub struct FaceRules<'a> {
+    /// All emotions.
+    pub emotions: &'a Emotions,
+    /// How fast faces change.
+    pub settings: &'a FaceSettings,
+    /// How people blink.
+    pub blinking: &'a BlinkSettings,
+}
+
+/// What happens to a face in a frame.
 #[derive(Clone, Copy, Debug)]
 pub struct FaceFrame<'a> {
     /// Seconds since the last time.
@@ -61,12 +81,6 @@ pub struct FaceFrame<'a> {
     pub blinks: bool,
     /// What the face does to speak.
     pub speech: Speech<'a>,
-    /// All emotions.
-    pub emotions: &'a Emotions,
-    /// How fast faces change.
-    pub settings: &'a FaceSettings,
-    /// How people blink.
-    pub blinking: &'a BlinkSettings,
 }
 
 /// The face of somebody who is near.
@@ -96,11 +110,12 @@ impl Face {
     const NEUTRAL: &str = "AnimFaceArchetypeNeutral";
 
     /// A face that begins to look neutral.
-    pub fn new(emotions: &Emotions, settings: &FaceSettings, blinking: &BlinkSettings, random: &mut Random) -> Self {
+    pub fn new(rules: FaceRules, random: &mut Random) -> Self {
+        let FaceRules { emotions, settings, blinking } = rules;
         let blink = Blink::Waiting(blinking.delay(random));
         let mut feeling = Feeling::default();
         let neutral = Name::new(Self::NEUTRAL);
-        let emotion = feeling.change_to(neutral, settings.change_time, emotions, random).map(|()| neutral);
+        let emotion = feeling.change_to(neutral, settings.change_time, emotions, random).is_ok().then_some(neutral);
         Self {
             shown: [0.0; EXPRESSIONS],
             spoken: [0.0; EXPRESSIONS],
@@ -130,19 +145,19 @@ impl Face {
         self.emotion
     }
 
-    /// Changes the emotion. Gives `None`, and changes nothing, if the game has no such emotion.
-    pub fn feel(
-        &mut self,
-        emotion: Name,
-        in_vats: bool,
-        emotions: &Emotions,
-        settings: &FaceSettings,
-        random: &mut Random,
-    ) -> Option<()> {
-        let seconds = if in_vats { settings.vats_change_time } else { settings.change_time };
-        self.feeling.change_to(emotion, seconds, emotions, random)?;
+    /// Changes the emotion.
+    ///
+    /// # Errors
+    ///
+    /// If there is no such emotion. Then nothing changes.
+    pub fn feel(&mut self, emotion: Name, pace: Pace, rules: FaceRules, random: &mut Random) -> Result<(), NoEmotion> {
+        let seconds = match pace {
+            Pace::Ordinary => rules.settings.change_time,
+            Pace::Vats => rules.settings.vats_change_time,
+        };
+        self.feeling.change_to(emotion, seconds, rules.emotions, random)?;
         self.emotion = Some(emotion);
-        Some(())
+        Ok(())
     }
 
     /// Takes the first of these emotions that the game has.
@@ -151,12 +166,11 @@ impl Face {
     pub fn feel_first(
         &mut self,
         wanted: impl IntoIterator<Item = Name>,
-        in_vats: bool,
-        emotions: &Emotions,
-        settings: &FaceSettings,
+        pace: Pace,
+        rules: FaceRules,
         random: &mut Random,
     ) -> Option<Name> {
-        wanted.into_iter().find(|&emotion| self.feel(emotion, in_vats, emotions, settings, random).is_some())
+        wanted.into_iter().find(|&emotion| self.feel(emotion, pace, rules, random).is_ok())
     }
 
     /// Says that the emotion of now lasts only for some seconds.
@@ -175,18 +189,18 @@ impl Face {
     }
 
     /// Prepares the face for a line that moves it.
-    pub fn begin_line(&mut self, emotions: &Emotions, settings: &FaceSettings, random: &mut Random) {
+    pub fn begin_line(&mut self, rules: FaceRules, random: &mut Random) {
         self.fades = false;
         if let Some(emotion) = self.emotion {
             // Without an emotion for speaking, the face stays as it is.
-            let _ = self.feeling.prepare_to_speak(emotion, settings.speech_change_time, emotions, random);
+            let _ = self.feeling.prepare_to_speak(emotion, rules.settings.speech_change_time, rules.emotions, random);
         }
     }
 
     /// Lets the movements of a line fade, as it is over or broken off.
-    pub fn finish_line(&mut self, emotions: &Emotions, settings: &FaceSettings, random: &mut Random) {
+    pub fn finish_line(&mut self, rules: FaceRules, random: &mut Random) {
         self.fades = true;
-        self.return_to_emotion(emotions, settings, random);
+        self.return_to_emotion(rules, random);
     }
 
     /// Forgets at once how the last line moved the face.
@@ -208,13 +222,19 @@ impl Face {
     }
 
     /// Closes the eyes of somebody who sleeps or died, with the next update.
-    pub fn close_eyes(&mut self, at_once: bool) {
+    pub fn close_eyes(&mut self) {
         if !self.eyes_closed {
             self.eyes_closed = true;
-            self.blink = Blink::Failing(if at_once { 0.0 } else { 1.0 });
-            if at_once {
-                self.forget_line();
-            }
+            self.blink = Blink::Failing(1.0);
+        }
+    }
+
+    /// As [`close_eyes`](Self::close_eyes), and the face forgets at once what it said.
+    pub fn close_eyes_at_once(&mut self) {
+        if !self.eyes_closed {
+            self.eyes_closed = true;
+            self.blink = Blink::Failing(0.0);
+            self.forget_line();
         }
     }
 
@@ -232,8 +252,9 @@ impl Face {
     }
 
     /// Moves the face on, and says whether it looks different now.
-    pub fn update(&mut self, frame: FaceFrame, random: &mut Random) -> bool {
-        let FaceFrame { seconds, blinks, speech, emotions, settings, blinking } = frame;
+    pub fn update(&mut self, frame: FaceFrame, rules: FaceRules, random: &mut Random) -> bool {
+        let FaceFrame { seconds, blinks, speech } = frame;
+        let blinking = rules.blinking;
         let mut changed = false;
         if blinks {
             let speaks = !matches!(speech, Speech::Silence);
@@ -250,9 +271,9 @@ impl Face {
         }
         if seconds > 0.0 {
             let lids = blinking.lids(&self.shown);
-            self.feeling.update(&mut self.felt, seconds, emotions, random);
+            self.feeling.update(&mut self.felt, seconds, rules.emotions, random);
             if !self.eyes_closed {
-                changed |= self.speak(speech, seconds, emotions, settings, random);
+                changed |= self.speak(speech, seconds, rules, random);
                 let felt = blinking.lids(&self.felt);
                 let sum = |side: usize| (lids[side] + felt[side]).min(blinking.closed);
                 blinking.set_lids(&mut self.shown, [sum(0), sum(1)]);
@@ -263,14 +284,7 @@ impl Face {
     }
 
     /// Puts together what the face says and feels, and says whether that is different from what is shown.
-    fn speak(
-        &mut self,
-        speech: Speech,
-        seconds: f32,
-        emotions: &Emotions,
-        settings: &FaceSettings,
-        random: &mut Random,
-    ) -> bool {
+    fn speak(&mut self, speech: Speech, seconds: f32, rules: FaceRules, random: &mut Random) -> bool {
         let speaks = match speech {
             Speech::Line(shape) => {
                 self.spoken = *shape;
@@ -280,7 +294,7 @@ impl Face {
                 self.spoken = *shape;
                 false
             }
-            Speech::Silence if self.fades => self.fade(seconds, emotions, settings, random),
+            Speech::Silence if self.fades => self.fade(seconds, rules, random),
             Speech::Silence => self.shown != self.spoken,
         };
         if speaks {
@@ -296,8 +310,8 @@ impl Face {
     }
 
     /// Weakens what is left of the last line. It is false when nothing was left.
-    fn fade(&mut self, seconds: f32, emotions: &Emotions, settings: &FaceSettings, random: &mut Random) -> bool {
-        let weaker = settings.fading * seconds;
+    fn fade(&mut self, seconds: f32, rules: FaceRules, random: &mut Random) -> bool {
+        let weaker = rules.settings.fading * seconds;
         let was_there = self.spoken.iter().any(|&strength| strength != 0.0);
         for strength in &mut self.spoken {
             *strength = if strength.abs() < weaker {
@@ -310,15 +324,15 @@ impl Face {
         }
         if !was_there {
             self.fades = false;
-            self.return_to_emotion(emotions, settings, random);
+            self.return_to_emotion(rules, random);
         }
         was_there
     }
 
-    fn return_to_emotion(&mut self, emotions: &Emotions, settings: &FaceSettings, random: &mut Random) {
+    fn return_to_emotion(&mut self, rules: FaceRules, random: &mut Random) {
         if let Some(emotion) = self.emotion {
             // The emotion is one that `emotions` had when it was set.
-            let _ = self.feeling.change_to(emotion, settings.change_time, emotions, random);
+            let _ = self.feeling.change_to(emotion, rules.settings.change_time, rules.emotions, random);
         }
     }
 }
@@ -359,67 +373,70 @@ mod tests {
         Emotions::new(&[neutral]).unwrap()
     }
 
-    fn live(face: &mut Face, seconds: f32, speech: Speech, emotions: &Emotions, random: &mut Random) -> bool {
-        let (settings, blinking) = Default::default();
-        face.update(
-            FaceFrame { seconds, blinks: true, speech, emotions, settings: &settings, blinking: &blinking },
-            random,
-        )
+    /// Runs a test with a new face, and the rules for it.
+    fn with_face(test: impl FnOnce(Face, FaceRules, &mut Random)) {
+        let (emotions, settings, blinking) = (neutral(), FaceSettings::default(), BlinkSettings::default());
+        let rules = FaceRules { emotions: &emotions, settings: &settings, blinking: &blinking };
+        let mut random = Random::new(1);
+        test(Face::new(rules, &mut random), rules, &mut random);
+    }
+
+    fn frame(seconds: f32, speech: Speech) -> FaceFrame {
+        FaceFrame { seconds, blinks: true, speech }
     }
 
     #[test]
     fn eyes_blink_after_some_seconds() {
-        let (emotions, mut random) = (neutral(), Random::new(1));
-        let mut face = Face::new(&emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut random);
-        let Blink::Waiting(delay) = face.blink() else { panic!("the face has just begun") };
-        assert!((4.0..10.0).contains(&delay));
-        live(&mut face, delay, Speech::Silence, &emotions, &mut random);
-        assert_eq!(face.blink(), Blink::Closing(0.2));
-        assert!(live(&mut face, 0.1, Speech::Silence, &emotions, &mut random));
-        assert!((face.shown()[LEFT_LID] - 0.5).abs() < 1e-6);
-        live(&mut face, 0.2, Speech::Silence, &emotions, &mut random);
-        assert_eq!(face.shown()[LEFT_LID], 1.0);
-        live(&mut face, 0.2, Speech::Silence, &emotions, &mut random);
-        assert_eq!(face.shown()[LEFT_LID], 0.0);
-        assert!(matches!(face.blink(), Blink::Waiting(_)));
+        with_face(|mut face, rules, random| {
+            let Blink::Waiting(delay) = face.blink() else { panic!("the face has just begun") };
+            assert!((4.0..10.0).contains(&delay));
+            face.update(frame(delay, Speech::Silence), rules, random);
+            assert_eq!(face.blink(), Blink::Closing(0.2));
+            assert!(face.update(frame(0.1, Speech::Silence), rules, random));
+            assert!((face.shown()[LEFT_LID] - 0.5).abs() < 1e-6);
+            face.update(frame(0.2, Speech::Silence), rules, random);
+            assert_eq!(face.shown()[LEFT_LID], 1.0);
+            face.update(frame(0.2, Speech::Silence), rules, random);
+            assert_eq!(face.shown()[LEFT_LID], 0.0);
+            assert!(matches!(face.blink(), Blink::Waiting(_)));
+        });
     }
 
     #[test]
     fn closed_eyes_stay_closed_until_they_are_opened() {
-        let (emotions, mut random) = (neutral(), Random::new(1));
-        let mut face = Face::new(&emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut random);
-        face.close_eyes(true);
-        for _ in 0..100 {
-            live(&mut face, 0.5, Speech::Silence, &emotions, &mut random);
-            assert_eq!(face.shown()[LEFT_LID], 1.0);
-        }
-        face.open_eyes();
-        live(&mut face, 0.1, Speech::Silence, &emotions, &mut random);
-        assert_eq!(face.shown()[LEFT_LID], 0.0);
+        with_face(|mut face, rules, random| {
+            face.close_eyes();
+            for _ in 0..100 {
+                face.update(frame(0.5, Speech::Silence), rules, random);
+                assert_eq!(face.shown()[LEFT_LID], 1.0);
+            }
+            face.open_eyes();
+            face.update(frame(0.1, Speech::Silence), rules, random);
+            assert_eq!(face.shown()[LEFT_LID], 0.0);
+        });
     }
 
     #[test]
     fn what_was_said_fades() {
-        let (emotions, mut random) = (neutral(), Random::new(1));
-        let settings = FaceSettings::default();
-        let mut face = Face::new(&emotions, &settings, &BlinkSettings::default(), &mut random);
-        face.begin_line(&emotions, &settings, &mut random);
-        live(&mut face, 0.1, Speech::Line(&[0.75; EXPRESSIONS]), &emotions, &mut random);
-        assert_eq!(face.shown()[0], 0.75);
-        face.finish_line(&emotions, &settings, &mut random);
-        // By 5 in a second.
-        live(&mut face, 0.1, Speech::Silence, &emotions, &mut random);
-        assert_eq!(face.shown()[0], 0.25);
-        live(&mut face, 0.1, Speech::Silence, &emotions, &mut random);
-        assert_eq!(face.shown()[0], 0.0);
+        with_face(|mut face, rules, random| {
+            face.begin_line(rules, random);
+            face.update(frame(0.1, Speech::Line(&[0.75; EXPRESSIONS])), rules, random);
+            assert_eq!(face.shown()[0], 0.75);
+            face.finish_line(rules, random);
+            // By 5 in a second.
+            face.update(frame(0.1, Speech::Silence), rules, random);
+            assert_eq!(face.shown()[0], 0.25);
+            face.update(frame(0.1, Speech::Silence), rules, random);
+            assert_eq!(face.shown()[0], 0.0);
+        });
     }
 
     #[test]
     fn an_emotion_of_the_moment_ends_once() {
-        let (emotions, mut random) = (neutral(), Random::new(1));
-        let mut face = Face::new(&emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut random);
-        face.return_in(1.0);
-        assert_eq!([0.5, 0.5, 0.5].map(|seconds| face.returns_now(seconds)), [false, true, false]);
+        with_face(|mut face, _, _| {
+            face.return_in(1.0);
+            assert_eq!([0.5, 0.5, 0.5].map(|seconds| face.returns_now(seconds)), [false, true, false]);
+        });
     }
 
     #[test]

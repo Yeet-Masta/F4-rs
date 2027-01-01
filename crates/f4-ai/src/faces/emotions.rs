@@ -75,6 +75,17 @@ pub enum BadEmotions {
     },
 }
 
+/// A face cannot take on an emotion.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum NoEmotion {
+    /// It is not in the table.
+    #[error("there is no emotion {0}")]
+    Unknown(Name),
+    /// The table does not say what the face looks like before somebody with this emotion speaks.
+    #[error("there is nothing for speaking with the emotion {0}")]
+    NotForSpeaking(Name),
+}
+
 impl Emotions {
     /// Takes over what [`read_emotions`](f4_formats::face::read_emotions) has read.
     ///
@@ -92,12 +103,12 @@ impl Emotions {
 
     /// How strong each expression of the face is in an emotion.
     pub fn expressions(&self, emotion: Name) -> Option<&Expressions> {
-        self.find(emotion).map(|index| &self.0[index].expressions)
+        self.find(emotion).ok().map(|index| &self.0[index].expressions)
     }
 
     /// The first emotion with this name.
-    fn find(&self, emotion: Name) -> Option<usize> {
-        self.0.iter().position(|known| known.name == emotion)
+    fn find(&self, emotion: Name) -> Result<usize, NoEmotion> {
+        self.0.iter().position(|known| known.name == emotion).ok_or(NoEmotion::Unknown(emotion))
     }
 }
 
@@ -208,33 +219,45 @@ impl Feeling {
 
     /// Lets the face go over to `emotion`, in the way that the table has for it, or else within `seconds`.
     ///
-    /// Nothing happens if the face has that emotion, even if it is just leaving it. Gives `None` if there is no such
-    /// emotion.
-    pub fn change_to(&mut self, emotion: Name, seconds: f32, emotions: &Emotions, random: &mut Random) -> Option<()> {
+    /// Nothing happens if the face has that emotion, even if it is just leaving it.
+    ///
+    /// # Errors
+    ///
+    /// If there is no such emotion. Then nothing changes.
+    pub fn change_to(
+        &mut self,
+        emotion: Name,
+        seconds: f32,
+        emotions: &Emotions,
+        random: &mut Random,
+    ) -> Result<(), NoEmotion> {
         let to = emotions.find(emotion)?;
         if self.now == Some(to) {
-            return Some(());
+            return Ok(());
         }
         let known = self.now.and_then(|now| emotions.0[now].next.iter().find(|next| next.to == to));
         let change = known.map_or(Change::Blend { per_second: rate(seconds) }, |next| next.change);
         self.begin(to, change, random);
-        Some(())
+        Ok(())
     }
 
     /// Lets the face go over, within `seconds`, to what it looks like before somebody with this `emotion` speaks.
     ///
-    /// Gives `None` if there is no such emotion, or nothing for speaking in it.
+    /// # Errors
+    ///
+    /// If there is no such emotion, or nothing for speaking with it. Then nothing changes.
     pub fn prepare_to_speak(
         &mut self,
         emotion: Name,
         seconds: f32,
         emotions: &Emotions,
         random: &mut Random,
-    ) -> Option<()> {
+    ) -> Result<(), NoEmotion> {
         let changes = &emotions.0[emotions.find(emotion)?].next;
-        let speech = changes.iter().find(|next| matches!(next.change, Change::Speak { .. }))?;
+        let speech = changes.iter().find(|next| matches!(next.change, Change::Speak { .. }));
+        let speech = speech.ok_or(NoEmotion::NotForSpeaking(emotion))?;
         self.begin(speech.to, Change::Speak { per_second: rate(seconds) }, random);
-        Some(())
+        Ok(())
     }
 
     /// Moves `face` on by `seconds`. When a change is done, the next one is chosen.
@@ -494,8 +517,10 @@ mod tests {
     #[test]
     fn unknown_emotions_change_nothing() {
         let (emotions, mut feeling, mut random) = feels(&[emotion("calm", 0.0, &[])], "calm");
-        assert_eq!(feeling.change_to(Name::new("glad"), 1.0, &emotions, &mut random), None);
-        assert_eq!(feeling.prepare_to_speak(Name::new("calm"), 1.0, &emotions, &mut random), None);
+        let [calm, glad] = ["calm", "glad"].map(Name::new);
+        assert_eq!(feeling.change_to(glad, 1.0, &emotions, &mut random), Err(NoEmotion::Unknown(glad)));
+        let silence = feeling.prepare_to_speak(calm, 1.0, &emotions, &mut random);
+        assert_eq!(silence, Err(NoEmotion::NotForSpeaking(calm)));
     }
 
     #[test]

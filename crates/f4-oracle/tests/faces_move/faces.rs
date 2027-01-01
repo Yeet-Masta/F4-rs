@@ -6,8 +6,8 @@ use std::{
 };
 
 use f4_ai::faces::{
-    Blink, BlinkSettings, EXPRESSIONS, Expressions, Face, FaceFrame, FaceSettings, Speech, VariableFace, VatsMoment,
-    archetype_emotions, vats_emotions,
+    Blink, BlinkSettings, EXPRESSIONS, Expressions, Face, FaceFrame, FaceRules, FaceSettings, Pace, Speech,
+    VariableFace, VatsMoment, archetype_emotions, vats_emotions,
 };
 use f4_core::{name::Name, random::Random};
 use f4_oracle::game::{Game, game};
@@ -176,7 +176,7 @@ struct Both<'a> {
 impl Both<'_> {
     fn happen(&mut self, event: &Event) {
         let Self { table, settings, blinking, random, ours, theirs, .. } = self;
-        let emotions = &table.emotions;
+        let rules = FaceRules { emotions: &table.emotions, settings, blinking };
         match *event {
             Event::Feel(emotion, in_vats) => {
                 let name = table.names.get(emotion % (table.names.len() + 1)).map_or("Nothing", String::as_str);
@@ -186,8 +186,9 @@ impl Both<'_> {
                     let function: unsafe extern "win64" fn(usize, &usize) -> bool = theirs.game.function(0x140668900);
                     function(theirs.face.address(), &game_name(theirs.game, name))
                 };
-                let feels = ours.feel(Name::new(name), in_vats, emotions, settings, random);
-                assert_eq!(feels.is_some(), known);
+                let feels =
+                    ours.feel(Name::new(name), if in_vats { Pace::Vats } else { Pace::Ordinary }, rules, random);
+                assert_eq!(feels.is_ok(), known);
             }
             Event::CloseEyes(at_once) => {
                 // SAFETY: the signature of `SetDead`, as in the next case.
@@ -195,7 +196,11 @@ impl Both<'_> {
                     let function: unsafe extern "win64" fn(usize, bool, bool) = theirs.game.function(0x140668840);
                     function(theirs.face.address(), true, at_once);
                 }
-                ours.close_eyes(at_once);
+                if at_once {
+                    ours.close_eyes_at_once();
+                } else {
+                    ours.close_eyes();
+                }
             }
             Event::OpenEyes => {
                 // SAFETY: see above.
@@ -228,14 +233,14 @@ impl Both<'_> {
                 theirs.change_feeling(0x1409c1400, settings.speech_change_time);
                 theirs.face.set(Original::LINE_STATE, 1u32);
                 self.speaks = true;
-                ours.begin_line(emotions, settings, random);
+                ours.begin_line(rules, random);
             }
             Event::FinishLine => {
                 theirs.face.set(Original::LINE, 0usize);
                 theirs.change_feeling(0x1409c10e0, settings.change_time);
                 theirs.face.set(Original::LINE_STATE, 2u32);
                 self.speaks = false;
-                ours.finish_line(emotions, settings, random);
+                ours.finish_line(rules, random);
             }
             Event::ForgetLine => {
                 // SAFETY: the signature of `ResetCurrentMorphs`.
@@ -262,15 +267,8 @@ impl Both<'_> {
             let function: unsafe extern "win64" fn(usize, f32, bool) -> bool = self.theirs.game.function(0x1406689d0);
             function(self.theirs.face.address(), seconds, blinks)
         };
-        let frame = FaceFrame {
-            seconds,
-            blinks,
-            speech,
-            emotions: &self.table.emotions,
-            settings: &self.settings,
-            blinking: &self.blinking,
-        };
-        let changes = self.ours.update(frame, &mut self.random);
+        let rules = FaceRules { emotions: &self.table.emotions, settings: &self.settings, blinking: &self.blinking };
+        let changes = self.ours.update(FaceFrame { seconds, blinks, speech }, rules, &mut self.random);
         let shown: Expressions = self.theirs.face.get(Original::SHOWN);
         for (index, (ours, theirs)) in self.ours.shown().iter().zip(&shown).enumerate() {
             prop_assert!(ours == theirs, "expression {}: {} here, {} in the game", index, ours, theirs);
@@ -407,7 +405,8 @@ proptest! {
         set_global(&game, 0x143733410, blinking.right);
         let mut random = game.random(seed);
         let theirs = Original::new(&game);
-        let ours = Face::new(&table.emotions, &settings, &blinking, &mut random);
+        let rules = FaceRules { emotions: &table.emotions, settings: &settings, blinking: &blinking };
+        let ours = Face::new(rules, &mut random);
         // SAFETY: the name in the face.
         prop_assert_eq!(ours.emotion(), Some(unsafe { name_at(theirs.face.place(Original::EMOTION)) }));
         let mut both = Both { table: &table, settings, blinking, random, ours, theirs, speaks: false };
@@ -429,7 +428,9 @@ proptest! {
 
         let mut game = game();
         let table = Table::made_up(&game, 1, 1, &mut Random::new(1));
-        let mut ours = Face::new(&table.emotions, &FaceSettings::default(), &BlinkSettings::default(), &mut Random::new(1));
+        let (settings, blinking) = Default::default();
+        let rules = FaceRules { emotions: &table.emotions, settings: &settings, blinking: &blinking };
+        let mut ours = Face::new(rules, &mut Random::new(1));
         let [process, nearer] = [0x40, 0x600].map(Object::new);
         process.set(0x10, nearer.address());
         // SAFETY: the signature of the original, and below those of `SetReturnFaceTimer` and `UpdateHoldFaceTimer`.

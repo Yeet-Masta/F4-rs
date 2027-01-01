@@ -84,18 +84,21 @@ impl Attention {
     }
 
     /// Looks at `target` for some reason.
+    #[must_use = "the eyes and the head have to follow"]
     pub fn look_at(&mut self, reason: Reason, target: ReferenceKey, viewer: Viewer) -> bool {
         self.targets[reason as usize] = Some(target);
         self.follow(viewer)
     }
 
     /// Looks at `target` because a script wants it, and at nothing else.
+    #[must_use = "the eyes and the head have to follow"]
     pub fn look_only_at(&mut self, target: ReferenceKey, viewer: Viewer) -> bool {
         let forgot = self.forget_all(viewer);
         self.look_at(Reason::Script, target, viewer) || forgot
     }
 
     /// Ends a reason to look at something.
+    #[must_use = "the eyes and the head have to follow"]
     pub fn end(&mut self, reason: Reason, viewer: Viewer) -> bool {
         self.targets[reason as usize] = None;
         if reason == Reason::Script {
@@ -105,6 +108,7 @@ impl Attention {
     }
 
     /// Ends a reason to look at something, but goes on looking there until there is something better.
+    #[must_use = "the eyes and the head have to follow"]
     pub fn end_slowly(&mut self, reason: Reason, viewer: Viewer, settings: &LookSettings) -> bool {
         if let Some(target) = self.targets[reason as usize].take() {
             self.targets[Reason::Default as usize] = Some(target);
@@ -121,12 +125,14 @@ impl Attention {
     }
 
     /// Ends all reasons.
+    #[must_use = "the eyes and the head have to follow"]
     pub fn forget_all(&mut self, viewer: Viewer) -> bool {
         self.targets = Default::default();
         self.follow(viewer)
     }
 
     /// Stops looking at whatever is not `there` any more. To be called in each frame.
+    #[must_use = "the eyes and the head have to follow"]
     pub fn forget_missing(&mut self, viewer: Viewer, there: impl Fn(ReferenceKey) -> bool) -> bool {
         let mut is_missing = false;
         for target in &mut self.targets {
@@ -254,7 +260,7 @@ mod tests {
     fn who_was_spoken_to_is_looked_at_a_little_longer() {
         let [friend, _] = two_targets();
         let mut attention = Attention::default();
-        attention.look_at(Reason::Dialogue, friend, Viewer::Anybody);
+        assert!(attention.look_at(Reason::Dialogue, friend, Viewer::Anybody));
         assert!(!attention.end_slowly(Reason::Dialogue, Viewer::Anybody, &LookSettings::default()));
         assert_eq!(attention.target_for(Reason::Default), Some(friend));
         attention.pass_time(5.0);

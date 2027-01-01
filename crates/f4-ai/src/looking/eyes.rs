@@ -284,8 +284,7 @@ impl EyeSettings {
     fn project(&self, ahead: Vec3, head: Mat3) -> Vec2 {
         let in_head = Vec3::new(head.x_axis.dot(ahead), head.y_axis.dot(ahead), head.z_axis.dot(ahead));
         let without = |axis: Vec3| in_head - axis * in_head.dot(axis);
-        let [up, down, side] =
-            [self.up_angle, self.down_angle, self.side_angle].map(|angle| (angle.to_radians()).sin());
+        let [up, down, side] = [self.up_angle, self.down_angle, self.side_angle].map(|angle| angle.to_radians().sin());
 
         let aside = -without(head.z_axis).z;
         let aside = if aside >= side { side } else { aside };

@@ -134,7 +134,7 @@ impl<'a> Both<'a> {
         let result =
             unsafe { self.game.function::<ChangeTo>(0x1409c10e0)(&game_name(self.game, name), &Self::HANDLE, seconds) };
         let ours = self.ours.0.change_to(Name::new(name), seconds, &self.table.emotions, &mut self.random);
-        prop_assert_eq!(ours.is_some(), result == 0);
+        prop_assert_eq!(ours.is_ok(), result == 0);
         Ok(())
     }
 
@@ -143,7 +143,7 @@ impl<'a> Both<'a> {
         let result =
             unsafe { self.game.function::<ChangeTo>(0x1409c1400)(&game_name(self.game, name), &Self::HANDLE, seconds) };
         let ours = self.ours.0.prepare_to_speak(Name::new(name), seconds, &self.table.emotions, &mut self.random);
-        prop_assert_eq!(ours.is_some(), result == 0);
+        prop_assert_eq!(ours.is_ok(), result == 0);
         Ok(())
     }
 
