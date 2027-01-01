@@ -96,6 +96,8 @@ struct Found {
     both: u32,
     /// How far apart both answers are at the most, in meters. What that means depends on the question.
     farthest: f32,
+    /// How many of both have another normal, as at an edge between two sides.
+    turned: u32,
     /// Only one of them found the piece.
     one: u32,
     /// How far the other one was from finding it at the most.
@@ -395,6 +397,7 @@ fn check(found: &BTreeMap<Kind, Found>, allowed: impl Fn(Kind) -> (f32, f32)) {
         let (farthest, missed_by) = allowed(kind);
         assert!(found.farthest <= farthest && found.missed_by <= missed_by, "{kind:?}: {found:?}");
         assert!(found.one <= 5 + found.both / 50, "{kind:?}: {found:?}");
+        assert!(found.turned * 500 <= found.both, "{kind:?}: {found:?}");
     }
 }
 
@@ -416,7 +419,12 @@ fn rays_meet_the_same() {
                 let found = all.entry(kind).or_default();
                 match (own, their) {
                     // Straight from the surface: along a ray that only just touches it, the smallest difference is far.
-                    (Some(own), Some(their)) => found.agree((own.point - their.point).dot(their.normal).abs()),
+                    (Some(own), Some(their)) => {
+                        // Around points, a small way along the surface turns it.
+                        let is_same = kind == Kind::Points || own.normal.abs_diff_eq(their.normal, 2e-3);
+                        found.turned += u32::from(!is_same);
+                        found.agree((own.point - their.point).dot(their.normal).abs());
+                    }
                     _ => found.miss(0.0),
                 }
             });
@@ -550,7 +558,12 @@ fn what_is_near_is_the_same() {
             both.each_piece(&ours, &theirs, |kind, own, their| {
                 let found = all.entry(visitor.or_capsule(kind)).or_default();
                 match (own, their) {
-                    (Some(own), Some(their)) => found.agree((own.distance - their.distance).abs()),
+                    (Some(own), Some(their)) => {
+                        // Close to the surface, and for a way out of something, the smallest difference turns it.
+                        let is_same = own.distance < 0.1 || own.normal.abs_diff_eq(their.normal, 0.05);
+                        found.turned += u32::from(!is_same);
+                        found.agree((own.distance - their.distance).abs());
+                    }
                     (Some(one), None) | (None, Some(one)) => found.miss((distance - one.distance).abs()),
                     (None, None) => {}
                 }

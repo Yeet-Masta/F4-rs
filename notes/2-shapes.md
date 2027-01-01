@@ -115,6 +115,55 @@ PLANTED
 3. M6.4: bodies that move, on top of `World`.
 4. Use it: the camera of `f4 walk` against walls.
 
-MARKS
+## `mark` commands
 
-REVIEW
+With `T=crates/f4-oracle/tests/havok/shapes.rs`:
+
+```
+cargo xtask mark ported "f4_physics::world::World::ray $T::rays_meet_the_same" 0x14151fc50 0x14178c1d0
+cargo xtask mark ported "f4_physics::world::World::sweep $T::moving_shapes_meet_the_same" 0x14151fd40 0x14178c460
+cargo xtask mark ported "f4_physics::world::World::closest $T::what_is_near_is_the_same" 0x14151ff30 0x14178d920
+cargo xtask mark ported "f4_physics::world::World::bodies_in $T::boxes_have_the_same_bodies" 0x14151f470 0x14178b900
+cargo xtask mark ported "f4_physics::cast::ball $T::rays_meet_balls_at_the_same_place" 0x1415e8300
+cargo xtask mark ported "f4_physics::cast::capsule $T::rays_meet_the_same" 0x1415e7870
+cargo xtask mark ported "f4_physics::cast::triangle $T::rays_meet_the_same" 0x1417b85c0
+cargo xtask mark ported "f4_physics::cast::points $T::rays_meet_the_same" 0x14150e650 0x14150eb00 0x141511bb0
+cargo xtask mark ported "f4_physics::question::Line::ask_solid $T::rays_meet_the_same" 0x14164f9a0 0x1416e0120
+cargo xtask mark ported "f4_physics::form::Form::ask $T::rays_meet_the_same" 0x14157cd30 0x1415227b0 0x141542610
+cargo xtask mark ported "f4_physics::form::Form::ask $T::moving_shapes_meet_the_same" 0x14157cfe0 0x141522cc0 0x141542e30
+cargo xtask mark ported "f4_physics::form::Form::ask $T::what_is_near_is_the_same" 0x1415807a0 0x141523020 0x141543450
+cargo xtask mark ported "f4_physics::form::Form::ask_piece $T::rays_meet_the_same" 0x1415ef770 0x1415f1cf0 0x14152caa0 0x141551d50
+cargo xtask mark ported "f4_physics::form::Form::ask_piece $T::what_is_near_is_the_same" 0x1415f4270 0x14152c5d0 0x141551210
+cargo xtask mark ported "f4_physics::form::Form::ask_piece $T::moving_shapes_meet_the_same" 0x14152aa80 0x14154db80
+cargo xtask mark ported "f4_physics::form::Form::bounds_at $T::boxes_have_the_same_bodies" 0x14164e960 0x1416df4c0 0x1415268e0 0x141546c60
+cargo xtask mark ported "f4_physics::distance::closest $T::what_is_near_is_the_same" 0x1414c25d0 0x141508400 0x14150b4e0
+cargo xtask mark ported "f4_physics::distance::meeting $T::moving_shapes_meet_the_same" 0x1414c3620
+cargo xtask mark ported "f4_scene::collision::mesh::Tables::solid $T::rays_meet_the_same" 0x1415e17d0 0x1415e28d0 0x14159a5b0 0x14159a750
+cargo xtask mark ported "f4_scene::collision::mesh::Section::bounds_of $T::rays_meet_the_same" 0x1418030c0
+cargo xtask mark merged 0x1414c25d0 0x1414e9aa0 0x141520060 0x1415241d0 0x141543e80 0x141578bd0 0x141581470 0x1416031b0 0x14165ed60 0x141e0a600 0x141e0c750 0x141e0e670 0x141e106c0
+```
+
+47 rows are `ported` and 12 `merged`. The machine code of the 12 is the same but for addresses; three more that look like copies (`0x14178e8a0`, `0x1417bc110`, `0x141994ef0`) differ a little and stay `todo`.
+About 340 other rows of the same area stay `todo`: templates of the trees for each question, the parts of `hkcdGsk`, and versions with a mask of parts or that only ask whether anything is there. Most can become `merged` or `dropped`, but each has to be looked at.
+
+## Review against the skill `rust-port`
+
+Over the whole diff: `own-`, `err-`, `mem-`, `num-`, `api-`, `type-`, `trait-`, `conv-`, `const-`, `pat-`, `closure-`, `coll-`, `name-`, `doc-`, `test-`, `unsafe-`, `lint-`, `proj-`, `perf-`, `anti-`, and `references/house-style.md`.
+
+Repaired:
+
+- A compound that has itself as a part, or a breakable joint that wraps itself, would have been read without an end. Both are errors now (`err-result-over-panic`).
+- `pat-exhaustive-enum`: two `_` hid kinds of shapes.
+- `api-types-send`: `World` is proven to be `Send + Sync` when it is compiled.
+- `anti-over-abstraction` and house style: a parameter for a unit that was always 1.
+- `type-no-stringly`, `clippy::type_complexity`: pairs of a surface and its filter became the struct `Surface`.
+- `test-no-tautological`: distances are checked by what their normal proves, not by the code that found them.
+- `perf-profile-first`: the tree was changed after measuring, with the numbers above.
+
+Left aside, with the reason:
+
+- `type-no-stringly` for the names of Havok's classes and members: as in `notes/1-hkx.md`. They end in `collision::fields`.
+- `test-criterion-bench`: one test that prints numbers of both engines says what was asked, without a new dependency.
+- `test-proptest-properties`: the other tests against the game use `f4_core::random` with fixed seeds, and so do these.
+- `num-cast-try-from` for `u32` to `usize`, as everywhere in the repository, and for members that the file has in 32 bits.
+- `unsafe-miri-ci`: the only `unsafe` code calls the game.

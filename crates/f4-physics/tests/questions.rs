@@ -101,6 +101,16 @@ fn bodies_are_scaled_and_turned() {
 }
 
 #[test]
+fn normals_turn_with_the_body() {
+    let mut world = world();
+    let place = Transform { rotation: Mat3::from_rotation_x(FRAC_PI_2), ..Transform::IDENTITY };
+    world.add(&system(body(square(), &[])), &place);
+    // What was up is south now.
+    let hit = world.ray(&ray(Vec3::new(-5.0, -9.0, 2.0), Vec3::new(-5.0, 9.0, 2.0))).unwrap();
+    assert!(hit.normal.abs_diff_eq(-Vec3::Y, 1e-5) && hit.point.y.abs() < 1e-5, "{hit:?}");
+}
+
+#[test]
 fn shapes_stop_where_they_touch() {
     let mut world = world();
     world.add(&system(body(square(), &[10, 11, 12, 13])), &Transform::IDENTITY);
