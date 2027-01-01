@@ -532,6 +532,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-ai"
+version = "0.0.0"
+
+[[package]]
 name = "f4-animation"
 version = "0.0.0"
 
