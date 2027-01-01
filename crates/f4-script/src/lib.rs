@@ -1,24 +1,35 @@
 //! The virtual machine for Papyrus: it runs the compiled scripts of the game and of mods.
 //!
-//! The machine knows nothing about the game. Three things lie between them:
+//! The machine knows nothing about the game. Four things lie between them:
 //!
 //! - **[Natives](native)** are functions of the game that scripts call. Each script class has its own in a file of
 //!   its own, and everyone who has the table can add more, also for classes that the game does not have.
 //! - **[Requests](request)** are what the game wants from scripts: an event, a function to run, or the end of a wait.
-//!   The game puts them in a list, and the machine takes them in that order.
+//!   The game puts them in a list, and the machine takes them in that order. It does not yet.
+//! - **[Surroundings](Surroundings)** say where scripts come from, and what the things are that they are on.
 //! - **[Handles](handle)** name what a script is on. They are numbers of saves and plugins, never keys.
 
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+mod class;
 pub mod handle;
+mod heap;
+mod machine;
 pub mod native;
+pub mod report;
 pub mod request;
+mod surroundings;
 pub mod value;
 
 pub use self::{
+    class::LinkProblem,
     handle::Handle,
+    heap::ObjectId,
+    machine::{Machine, PropertyError},
     native::{Call, Native, Natives, Waiting},
+    report::Report,
     request::{Event, Request, StackId},
+    surroundings::Surroundings,
     value::{Class, Object, Value, ValueType},
 };

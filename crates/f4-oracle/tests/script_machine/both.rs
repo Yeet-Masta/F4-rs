@@ -1,0 +1,294 @@
+//! The two machines side by side.
+
+use std::collections::HashMap;
+
+use f4_core::name::Name;
+use f4_formats::script::Script;
+use f4_oracle::game::Game;
+use f4_script::{Handle, Machine, Natives, ObjectId, PropertyError, Report, Surroundings, Value, native::Severity};
+
+use super::original::{Object, Original, Variable};
+
+/// The files of scripts, and what the things are that they are on: each class of the game has a bit in the number of a
+/// form.
+#[derive(Default)]
+pub struct World {
+    files: HashMap<String, Vec<u8>>,
+    kinds: Vec<Name>,
+}
+
+impl Surroundings for World {
+    fn script(&mut self, class: Name) -> Option<Script> {
+        Some(Script::read(self.files.get(&class.to_lowercase())?).unwrap())
+    }
+
+    fn describe(&self, handle: Option<Handle>) -> String {
+        describe(handle)
+    }
+
+    fn is_kind(&self, handle: Handle, class: Name) -> Option<bool> {
+        let bit = self.kinds.iter().position(|&kind| kind == class)?;
+        Some(handle.bits() >> bit & 1 == 1)
+    }
+}
+
+fn describe(handle: Option<Handle>) -> String {
+    format!("{:08X}", handle.map_or(Handle::NONE, Handle::bits))
+}
+
+/// The same object in both machines.
+#[derive(Clone, Copy)]
+pub struct Twin {
+    theirs: Object,
+    pub ours: ObjectId,
+}
+
+/// Both machines, which know the same scripts.
+pub struct Both<'a> {
+    original: Original<'a>,
+    pub machine: Machine,
+    world: World,
+    natives: Natives<World>,
+}
+
+/// What a call did.
+#[derive(Debug, PartialEq)]
+pub struct Seen {
+    pub result: Value,
+    /// Without what was wrong with classes, which has no fixed order.
+    pub log: Vec<String>,
+}
+
+impl<'a> Both<'a> {
+    /// New machines. `kinds` are the classes of the game.
+    pub fn new(game: &'a mut Game, files: impl IntoIterator<Item = (String, Vec<u8>)>, kinds: &[&str]) -> Self {
+        let files: HashMap<_, _> = files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect();
+        let original = Original::new(game, files.clone());
+        for (number, kind) in kinds.iter().enumerate() {
+            original.register(number as u32, kind);
+        }
+        let world = World { files, kinds: kinds.iter().map(|kind| Name::new(kind)).collect() };
+        Self { original, machine: Machine::default(), world, natives: Natives::default() }
+    }
+
+    /// Links a class with both and compares what they say about it. Returns whether it can be used.
+    pub fn link(&mut self, class: &str) -> Result<bool, String> {
+        let theirs = self.original.class(class).is_some();
+        let ours = self.machine.link(&mut self.world, Name::new(class));
+        self.logs(class).1?;
+        if ours == theirs { Ok(ours) } else { Err(format!("{class} can be used: ours {ours}, theirs {theirs}")) }
+    }
+
+    /// Makes an object with both, and puts it on a form if it gets a number.
+    pub fn object(&mut self, class: &str, form: Option<u32>) -> Twin {
+        let theirs = self.original.object(class).unwrap_or_else(|| panic!("{class}: {:?}", self.original.log()));
+        let ours = self.machine.create(&mut self.world, Name::new(class)).unwrap();
+        if let Some(form) = form {
+            let handle = Handle::Form(f4_forms::FormId(form));
+            self.original.bind(theirs, handle.bits());
+            self.machine.bind(ours, handle);
+        }
+        self.logs(class).1.unwrap();
+        let object = Twin { theirs, ours };
+        self.compare_object(object, "the start").unwrap();
+        object
+    }
+
+    /// Calls a function with both, and compares the result, the log, and the object afterwards.
+    pub fn call(&mut self, class: &str, object: Option<Twin>, function: &str, arguments: &[Argument]) -> Seen {
+        self.try_call(class, object, function, arguments).unwrap_or_else(|difference| panic!("{difference}"))
+    }
+
+    /// As [`call`](Self::call), but says what differs instead of panicking.
+    pub fn try_call(
+        &mut self,
+        class: &str,
+        object: Option<Twin>,
+        function: &str,
+        arguments: &[Argument],
+    ) -> Result<Seen, String> {
+        let what = format!("{class}.{function}({arguments:?})");
+        let given: Vec<_> = arguments.iter().map(Argument::theirs).collect();
+        let result = self.original.call(class, object.map(|object| object.theirs), function, &given);
+        let theirs = plain(self.original.value(&result));
+
+        let given = arguments.iter().map(Argument::ours).collect();
+        let (class, function) = (Name::new(class), Name::new(function));
+        let (machine, natives, world) = (&mut self.machine, &self.natives, &mut self.world);
+        let result = match object {
+            Some(object) => machine.call_method(natives, world, object.ours, function, given),
+            None => machine.call_global(natives, world, class, function, given),
+        };
+        let ours = plain(result);
+
+        let (log, same_log) = self.logs(&what);
+        same_log.map_err(|difference| format!("the log of {what}: {difference}"))?;
+        if ours != theirs {
+            return Err(format!("the result of {what}: ours {ours:?}, theirs {theirs:?}, with {log:#?}"));
+        }
+        object.map_or(Ok(()), |object| self.compare_object(object, &what))?;
+        Ok(Seen { result: ours, log })
+    }
+
+    /// Changes a property from outside with both, and compares what they say and the object afterwards.
+    pub fn set_property(&mut self, object: Twin, name: &str, value: &Argument) -> Result<(), PropertyError> {
+        let what = format!("setting {name} to {value:?}");
+        let theirs = self.original.set_property(object.theirs, name, &value.theirs());
+        let (machine, natives, world) = (&mut self.machine, &self.natives, &mut self.world);
+        let ours = machine.set_property(natives, world, object.ours, Name::new(name), value.ours());
+        self.compare_refusal(&what, &ours, theirs);
+        self.compare_object(object, &what).unwrap();
+        ours
+    }
+
+    /// Reads a property from outside with the port, and compares whether the original can do it.
+    pub fn property(&mut self, object: Twin, name: &str) -> Result<Value, PropertyError> {
+        let theirs = self.original.can_read_property(object.theirs, name);
+        let (machine, natives, world) = (&mut self.machine, &self.natives, &mut self.world);
+        let ours = machine.property(natives, world, object.ours, Name::new(name));
+        self.compare_refusal(&format!("reading {name}"), &ours, theirs);
+        ours
+    }
+
+    /// The port gives an error back where the original writes into the log.
+    fn compare_refusal<T>(&mut self, what: &str, ours: &Result<T, PropertyError>, theirs: bool) {
+        let log: Vec<_> = self.original.log().into_iter().map(|(_, text)| text.to_lowercase()).collect();
+        let our_log: Vec<_> =
+            self.machine.take_log().into_iter().map(|report| report.text(describe).to_lowercase()).collect();
+        let error = ours.as_ref().err().map(|error| error.to_string().to_lowercase());
+        assert_eq!(ours.is_ok(), theirs, "{what}: {log:?}");
+        assert_eq!(our_log.into_iter().chain(error).collect::<Vec<_>>(), log, "{what}");
+    }
+
+    /// How many items a function of the game gets if a script gives it this for a `Var[]`.
+    pub fn count_items(&self, given: &Variable) -> u32 {
+        self.original.count_items(given)
+    }
+
+    fn compare_object(&self, object: Twin, what: &str) -> Result<(), String> {
+        let ours = self.machine.state(object.ours).unwrap().to_lowercase();
+        let theirs = self.original.state(object.theirs).to_lowercase();
+        if ours != theirs {
+            return Err(format!("the state after {what}: ours {ours}, theirs {theirs}"));
+        }
+        let theirs: Vec<_> = self.original.variables(object.theirs).into_iter().map(plain).collect();
+        let ours: Vec<_> = self.machine.variables(object.ours).into_iter().map(|(_, value)| plain(value)).collect();
+        // The original sorts the variables of each class by name, and the port leaves them as they are in the file.
+        let sorted = |mut values: Vec<Value>| {
+            values.sort_by_cached_key(|value| format!("{value:?}"));
+            values
+        };
+        let (ours, theirs) = (sorted(ours), sorted(theirs));
+        if ours == theirs {
+            Ok(())
+        } else {
+            Err(format!("the variables after {what}: ours {ours:?}, theirs {theirs:?}"))
+        }
+    }
+
+    /// Empties both logs. What was wrong with classes has to be the same but for the order. Returns what was wrong while
+    /// functions ran, as the original says it, and whether that is the same too.
+    fn logs(&mut self, what: &str) -> (Vec<String>, Result<(), String>) {
+        let is_from_a_run = |text: &String| text.contains("\nstack:") || text.contains("unbound native function");
+        let theirs =
+            self.original.log().into_iter().map(|(severity, text)| format!("{severity} {text}").to_lowercase());
+        // Warnings about how the editor shows things are not ported.
+        let theirs = theirs.filter(|text| !text.contains("order info") && !text.contains("group info"));
+        let (theirs, mut their_links): (Vec<_>, Vec<_>) = theirs.partition(is_from_a_run);
+
+        let (mut ours, mut our_links) = (Vec::new(), Vec::new());
+        for report in self.machine.take_log() {
+            let text = report.text(describe).to_lowercase();
+            match report {
+                Report::Link(_) => our_links.push(text),
+                Report::Run { severity, .. } => {
+                    let severity = match severity {
+                        Severity::Info => 0,
+                        Severity::Warning => 1,
+                        Severity::Error => 2,
+                    };
+                    ours.push(format!("{severity} {text}"));
+                }
+            }
+        }
+        for text in &mut their_links {
+            let message = text.split_once(' ').unwrap().1;
+            // Those about a file begin with its name.
+            *text = message.rsplit_once("made up : error: ").map_or(message, |(_, message)| message).to_owned();
+        }
+        for text in our_links.iter_mut().chain(&mut their_links) {
+            // Which of two states comes first depends on where the original has their names in memory.
+            if let Some((start, states)) = text.split_once(" in state \"")
+                && let Some((one, other)) = states.split_once("\" does not match signature in state \"")
+                && one > other.trim_end_matches('"')
+            {
+                let other = other.trim_end_matches('"');
+                *text = format!("{start} in state \"{other}\" does not match signature in state \"{one}\"");
+            }
+        }
+        our_links.sort();
+        their_links.sort();
+        if our_links != their_links {
+            let difference = format!("what is wrong with {what}: ours {our_links:#?}, theirs {their_links:#?}");
+            return (theirs, Err(difference));
+        }
+
+        // The original cuts a stack off that is too long.
+        let is_same = |(ours, theirs): (&String, &String)| match theirs.strip_suffix("\n\t<truncated stack>") {
+            Some(start) => ours.starts_with(start),
+            None => ours == theirs,
+        };
+        let is_same = ours.len() == theirs.len() && ours.iter().zip(&theirs).all(is_same);
+        let same = if is_same { Ok(()) } else { Err(format!("ours {ours:#?}, theirs {theirs:#?}")) };
+        (theirs, same)
+    }
+}
+
+/// An argument for a function.
+#[derive(Clone, Copy, Debug)]
+pub enum Argument {
+    None,
+    Text(&'static str),
+    Integer(i32),
+    Number(f32),
+    Bool(bool),
+}
+
+impl Argument {
+    fn theirs(&self) -> Variable {
+        match *self {
+            Self::None => Variable::default(),
+            Self::Text(text) => Variable { kind: 2, value: super::original::make_text(text) },
+            Self::Integer(number) => Variable { kind: 3, value: number as u32 as usize },
+            Self::Number(number) => Variable { kind: 4, value: number.to_bits() as usize },
+            Self::Bool(yes) => Variable { kind: 5, value: yes.into() },
+        }
+    }
+
+    fn ours(&self) -> Value {
+        match *self {
+            Self::None => Value::None,
+            Self::Text(text) => Value::Text(text.into()),
+            Self::Integer(number) => Value::Integer(number),
+            Self::Number(number) => Value::Number(number),
+            Self::Bool(yes) => Value::Bool(yes),
+        }
+    }
+}
+
+/// A value without what may differ: the original spells a text like an equal one that it already has, and does not
+/// order the members of a struct if the file does not say how.
+fn plain(value: Value) -> Value {
+    match value {
+        Value::Text(text) => Value::Text(text.to_lowercase().into()),
+        // No number is equal to itself if it is none.
+        Value::Number(number) if number.is_nan() => Value::Text("no number".into()),
+        Value::Struct { name, members } => {
+            let mut members: Vec<_> = members.into_iter().map(|(name, value)| (name, plain(value))).collect();
+            members.sort_by_key(|(name, _)| name.to_lowercase());
+            Value::Struct { name, members }
+        }
+        Value::List(values) => Value::List(values.into_iter().map(plain).collect()),
+        value => value,
+    }
+}
