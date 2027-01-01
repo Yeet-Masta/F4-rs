@@ -7429,7 +7429,10 @@ fn same_numbers_of_placed<const TAG: u32>(data: &Placed<TAG>, list: usize) {
         assert_eq!(data.owner_rank.map(|rank| rank as u32), number(0x23));
         assert_eq!(data.level_choice, number(0x1e));
         assert_eq!(data.look_weight.map(f32::to_bits), number(0x94));
-        assert_eq!(data.favor_cost.map(f32::to_bits), number(0x97));
+        // The game takes the weight for the cost too, if no cost follows.
+        let [ours, weight] = [data.favor_cost, data.look_weight].map(|number| number.map(f32::to_bits));
+        let theirs = number(0x97);
+        assert!(theirs == ours || theirs.is_some() && theirs == weight, "{ours:?} {theirs:?}");
         assert_eq!(data.is_ignored_by_sandbox, number(0x7c).is_some());
         assert_eq!(data.alpha_cutoff, extra_data(list, 0x9a).map(|extra| extra.get(0x18)));
         let owner = data
@@ -7877,6 +7880,12 @@ fn changed_placed_things_mean_the_same() {
         let data = [base.clone(), fields.concat()].concat();
         compare_one(version, &data, same_placed::<{ u32::from_le_bytes(*b"REFR") }>);
     }
+    // A weight is not a cost, which it replaces in the game.
+    let data = [base.clone(), real_field(b"XFVC", &[5.0]), real_field(b"XHTW", &[0.5])].concat();
+    let theirs = game().load_form(PlacedObject::TAG, 131, &data);
+    // SAFETY: the places and types are those of the original's classes.
+    let cost = unsafe { extra_data(theirs.get(0x100), 0x97).map(|extra| extra.get::<f32>(0x18)) };
+    assert_eq!((cost, read::<PlacedObject>(131, &data, None).data.favor_cost), (Some(0.5), Some(5.0)));
     // A later plugin does not have to say again what something is one of.
     let ours: Form<PlacedObject> = read(131, &base, None);
     let theirs = game().load_form(PlacedObject::TAG, 131, &base);

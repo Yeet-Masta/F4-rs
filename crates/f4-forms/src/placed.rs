@@ -570,8 +570,6 @@ impl<const TAG: u32> Placed<TAG> {
             b"XHTW" => {
                 let weight = field.number().unwrap_or(0.0);
                 self.look_weight = Some(weight).filter(|&weight| differs(weight, 1.0));
-                // The original goes on to the next case by mistake, and takes this for the cost too.
-                self.favor_cost = Some(weight).filter(|&cost| differs(cost, 0.0));
             }
             b"XFVC" => self.favor_cost = field.number().filter(|&cost| differs(cost, 0.0)),
             // Layers and groups of the editor, and fields that the original does not use.
