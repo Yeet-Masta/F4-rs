@@ -28,12 +28,9 @@ pub fn container() -> Script {
                     weight_and_caps(&menu, 46),
                 ]),
             ),
-            Answers::always("getItemValue", Data::Number(5.0)),
-            Answers::always("getSelectedItemEquippable", Data::Bool(false)),
-            Answers::always("getSelectedItemEquipped", Data::Bool(false)),
             Answers::always(
                 "updateSortButtonLabel",
-                Answer::from(vec![Action::set(menu.clone(), [("sortButtonLabel", "$SORT".into())])]),
+                Answer::from(vec![Action::set(menu.clone(), [("sortButtonLabel", "$SORT_WT".into())])]),
             ),
         ],
         ..Opening::default()

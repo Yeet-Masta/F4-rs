@@ -254,10 +254,6 @@ impl<'a> Value<'a> {
         self.kind() == kind::LIST
     }
 
-    pub fn is_function(&self) -> bool {
-        self.kind() == kind::FUNCTION
-    }
-
     /// What is at a path of names from here. Items of lists go by their number.
     pub fn at(self, path: &str) -> Option<Self> {
         path.split('.').filter(|name| !name.is_empty()).try_fold(self, |value, name| match name.parse() {

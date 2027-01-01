@@ -215,9 +215,7 @@ impl<'a> Movie<'a> {
         let extender = self.player.value(extender);
         assert!(root.set_member("f4se", &extender), "the root has no place for it");
         let tell = |shown: &Value<'a>| {
-            if shown.member(CREATED).is_some_and(|function| function.is_function()) {
-                shown.call_with(CREATED, slice::from_ref(&extender));
-            }
+            shown.call_with(CREATED, slice::from_ref(&extender));
         };
         tell(&root);
         for child in root.children() {
@@ -332,7 +330,7 @@ impl<'a> Movie<'a> {
                 Step::Input(input) => self.handle(*input),
                 Step::Frames(frames) => (0..*frames).for_each(|_| self.advance(FRAME)),
                 Step::Look => {
-                    seen.push(Seen { shown: self.shown(), calls: self.take_calls(), messages: self.take_messages() })
+                    seen.push(Seen { shown: self.shown(), calls: self.take_calls(), messages: self.take_messages() });
                 }
             }
         }

@@ -74,9 +74,6 @@ pub fn saves() -> Script {
             Answers::in_turn("PrepSaveGameScreenshot", details),
             Answers::always("GetHasSavedGames", Data::Bool(true)),
             Answers::always("IsMainMenuReady", Data::Bool(true)),
-            Answers::always("GetShowCreationClubOption", Data::Bool(false)),
-            Answers::always("GetShowBethesdaNetOption", Data::Bool(false)),
-            Answers::always("AreModsLoaded", Data::Bool(false)),
         ],
         pictures: vec![Picture { name: "BGSSaveLoadHeader_Screenshot".to_owned(), size: [640, 384] }],
         ..Opening::default()
