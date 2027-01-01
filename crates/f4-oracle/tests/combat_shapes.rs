@@ -3,8 +3,8 @@
 use std::{ffi::c_void, ptr};
 
 use f4_ai::combat::shapes::{
-    AlignedBox, Body, Capsule, CapsuleSizes, Cone, Group, HalfSpace, Line, Member, OrientedBox, Part, Segment, Shape,
-    Solid, Sweep, first_touch,
+    AlignedBox, Body, Capsule, CapsuleSizes, Cone, Group, HalfSpace, Line, Member, OrientedBox, Part, Place, Segment,
+    Shape, Solid, Sweep, clusters, first_touch,
 };
 use f4_core::{
     maths::{AngleOrder, Sphere, direction, rotation},
@@ -440,6 +440,33 @@ proptest! {
         }
     }
 
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn shapes_in_motion(seed: u32) {
+        type Create = unsafe extern "win64" fn(*mut Memory, *const Memory, *const Vec3) -> *mut Memory;
+        /// `CreateGenericMovingShape` for a kind of solid that is swept once or not.
+        const FUNCTIONS: [(usize, usize, usize); 5] =
+            [(1, 0, 0x1_410a_ac80), (2, 0, 0x1_410a_a900), (3, 0, 0x1_410a_aac0), (2, 1, 0x1_410a_a530), (3, 1, 0x1_410a_a710)];
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        // Some hardly move.
+        for path in [scene.vector(512.0), scene.vector(0.016)] {
+            for (kind, sweeps, address) in FUNCTIONS {
+                let solid = scene.solid(kind);
+                let area = (sweeps == 1).then(|| scene.vector(128.0));
+                let original = Memory::new(&game, &area.map_or(solid.into(), |area| Shape::swept(solid, area)));
+                let mut theirs = Memory { bytes: [0; 160] };
+                // SAFETY: the signature of these functions, which put their result where the first argument says.
+                unsafe { game.function::<Create>(address)(&mut theirs, &original, &path) };
+                let ours = Shape::in_motion(solid, area, path);
+                let size = 4 * (sweeps + 2) + 12 * (sweeps + 1) + [0, 16, 32, 36][kind];
+                let size = if ours.is_moving { size } else { size - 16 };
+                prop_assert_eq!(&Memory::new(&game, &ours).bytes[..size], &theirs.bytes[..size], "{:?}", ours);
+            }
+        }
+    }
+
     /// Among other pairs, most capsules are so wide that they overlap.
     #[test]
     #[ignore = "needs the game's executable"]
@@ -563,6 +590,14 @@ struct Collection {
     count: u32,
 }
 
+/// A member of a group as the game has it in memory.
+fn in_memory(game: &Game, member: &Member) -> Memory {
+    let mut memory = Memory::new(game, &member.shape);
+    memory.bytes[..2].copy_from_slice(&member.id.to_le_bytes());
+    memory.bytes[3] |= u8::from(member.is_forbidden);
+    memory
+}
+
 /// A group, also as the game has it in memory.
 fn group(game: &Game, scene: &mut Scene, count: usize) -> (Group, Vec<Memory>) {
     let members = (0..count).map(|_| {
@@ -571,13 +606,7 @@ fn group(game: &Game, scene: &mut Scene, count: usize) -> (Group, Vec<Memory>) {
         Member { id, shape: scene.shape(kind % 7, kind / 7), is_forbidden: scene.random.below(3) == 0 }
     });
     let group = Group { members: members.collect() };
-    let original = group.members.iter().map(|member| {
-        let mut memory = Memory::new(game, &member.shape);
-        memory.bytes[..2].copy_from_slice(&member.id.to_le_bytes());
-        memory.bytes[3] |= u8::from(member.is_forbidden);
-        memory
-    });
-    let original = original.collect();
+    let original = group.members.iter().map(|member| in_memory(game, member)).collect();
     (group, original)
 }
 
@@ -637,6 +666,43 @@ proptest! {
         unsafe { game.function::<Remove>(0x1_408c_4bb0)(&mut theirs, 256) };
         let ids: Vec<_> = original[..theirs.count as usize].iter().map(|it| [it.bytes[0], it.bytes[1]]).collect();
         prop_assert_eq!(ours.members.iter().map(|member| member.id.to_le_bytes()).collect::<Vec<_>>(), ids);
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn shapes_that_join_a_group(seed: u32, id: u16, is_forbidden: bool) {
+        type AddBall = unsafe extern "win64" fn(*mut Collection, *const Memory, u16, u8);
+        type AddCone = unsafe extern "win64" fn(*mut Collection, *const Memory);
+        type AddAny = unsafe extern "win64" fn(*mut Collection, *const Memory, u16);
+        /// Says that the first two shapes are in the collection itself, where the pointer would be.
+        const INSIDE: u32 = 0x8000_0002;
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let (ball, cone, any) = (scene.shape(1, 0), scene.shape(3, 0), scene.shape(seed as usize % 7, 2));
+        let [ball, cone, any] = [ball, cone, any].map(|shape| Shape { is_moving: false, ..shape });
+        let empty = || Collection { capacity: INSIDE, shapes: ptr::null_mut(), unused: [0; 0x138], count: 0 };
+        let (mut theirs, mut more) = (empty(), empty());
+        // SAFETY: `ShapeCollection::AddShape` for a ball, a cone, and a shape of any kind.
+        unsafe {
+            let [ball, cone, any] = [ball, cone, any].map(|shape| Memory::new(&game, &shape));
+            game.function::<AddBall>(0x1_408a_fed0)(&mut theirs, &ball, id, u8::from(is_forbidden));
+            game.function::<AddCone>(0x1_408a_fe50)(&mut theirs, &cone);
+            game.function::<AddAny>(0x1_411f_0280)(&mut more, &any, id);
+        }
+        prop_assert_eq!((theirs.count, more.count), (2, 1));
+
+        let mut ours = Group::default();
+        ours.add(id, ball, is_forbidden);
+        ours.add(0, cone, false);
+        ours.add(id, any, false);
+        // SAFETY: the first shapes are behind the capacity.
+        let shape = |from: &Collection, place| unsafe { ptr::from_ref(&from.shapes).cast::<[u8; 160]>().add(place).read() };
+        // The game leaves what was there before behind the smaller ones.
+        let theirs = [(shape(&theirs, 0), 20), (shape(&theirs, 1), 40), (shape(&more, 0), 160)];
+        for (member, (theirs, size)) in ours.members.iter().zip(theirs) {
+            prop_assert_eq!(&in_memory(&game, member).bytes[..size], &theirs[..size], "{:?}", member);
+        }
     }
 
     #[test]
@@ -791,5 +857,62 @@ proptest! {
         prop_assert_eq!(Memory::new(&game, &ours).bytes, capsule.bytes, "{:?}", body);
         let ours = Shape::moving(Solid::Capsule(body.capsule(&sizes, 0.0)), path);
         prop_assert_eq!(Memory::new(&game, &ours).bytes, moving.bytes, "{:?}", body);
+    }
+}
+
+/// A `ClusterMember`: somebody in a fight, and the cluster that they were in before.
+#[repr(C)]
+struct Fighter {
+    member: usize,
+    cluster: usize,
+    location: Vec3,
+}
+
+proptest! {
+    #![proptest_config(scenes(3_000))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn clusters_of_fighters(seed: u32, count in 0_usize..14, reach in 0_u8..6, more in 0_u8..6) {
+        type Find = unsafe extern "win64" fn(*const ScrapArray, *const u8, f32, *mut ScrapArray, f32) -> u32;
+        /// The values of `fCombatClusterDistanceMult...` for two in the same cluster before, in different ones, one in a
+        /// cluster, and none.
+        const FACTORS: [usize; 4] = [0x1_4371_d1e0, 0x1_4371_d1f8, 0x1_4371_d210, 0x1_4371_d228];
+        const NONE: u32 = u32::MAX;
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let fighters: Vec<_> = (0..count)
+            .map(|member| Fighter { member, cluster: scene.random.below(3) as usize, location: scene.point() })
+            .collect();
+        // SAFETY: numbers in the image.
+        let [same, different, one, none] = FACTORS.map(|address| unsafe { *game.global::<f32>(address) });
+        let distance = |a: &Fighter, b: &Fighter| {
+            let factor = match (a.cluster, b.cluster) {
+                (0, 0) => none,
+                (0, _) | (_, 0) => one,
+                (a, b) if a == b => same,
+                _ => different,
+            };
+            (a.location - b.location).length_squared() * factor * factor
+        };
+        let reach = (f32::from(reach) * 32.0).powi(2);
+        let farthest = reach + (f32::from(more) * 32.0).powi(2);
+
+        let items = fighters.as_ptr().cast();
+        let array = ScrapArray { heap: 0, items, capacity: count, count: count as u32 };
+        let mut places = ScrapArray { heap: 0, items: ptr::null(), capacity: 0, count: 0 };
+        // SAFETY: `FindClusters` for fighters. The second argument is a function without any data.
+        let theirs = unsafe { game.function::<Find>(0x1_4103_4b00)(&array, &0, reach, &mut places, farthest) };
+        // SAFETY: the game has made a list with a number for each fighter.
+        let places: Vec<_> = (0..count).map(|place| unsafe { *places.items.cast::<u32>().add(place) }).collect();
+
+        let ours = clusters(&fighters, distance, reach, farthest);
+        let numbers: Vec<_> = ours.places.iter().map(|place| match place {
+            Place::In(cluster) => *cluster as u32,
+            Place::Near(cluster) => (ours.count + cluster) as u32,
+            Place::Alone => NONE,
+        }).collect();
+        prop_assert_eq!((ours.count as u32, numbers), (theirs, places));
     }
 }

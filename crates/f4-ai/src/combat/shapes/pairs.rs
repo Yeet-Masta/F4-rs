@@ -64,6 +64,21 @@ impl Shape {
         Self { is_moving: true, ..Self::swept(solid, path) }
     }
 
+    /// What a solid covers, or what it covers along a line if there is one in `area`, when that moves as far as `path` in
+    /// the time that counts. A movement of a hundredth or less is none.
+    pub fn in_motion(solid: Solid, area: Option<Vec3>, path: Vec3) -> Self {
+        const STANDING: f32 = 0.0001;
+
+        let is_moving = path.length_squared() > STANDING;
+        let sweep = match (area, is_moving) {
+            (None, false) => Sweep::None,
+            (Some(area), false) => Sweep::Once(area),
+            (None, true) => Sweep::Once(path),
+            (Some(area), true) => Sweep::Twice(area, path),
+        };
+        Self { solid, sweep, is_moving }
+    }
+
     /// The distance between two shapes, which is 0 if they overlap.
     pub fn distance(&self, other: &Self) -> f32 {
         let (one, other) = simplest(*self, *other);

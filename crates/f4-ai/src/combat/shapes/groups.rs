@@ -28,6 +28,11 @@ impl Member {
 }
 
 impl Group {
+    /// Puts a shape behind the others. `is_forbidden` is explained at [`Member`].
+    pub fn add(&mut self, id: u16, shape: Shape, is_forbidden: bool) {
+        self.members.push(Member { id, shape, is_forbidden });
+    }
+
     /// Whether a shape fits all members. It does if there are none.
     pub fn fits_all(&self, shape: &Shape) -> bool {
         self.members.iter().all(|member| member.fits(shape))
@@ -49,7 +54,7 @@ mod tests {
     use f4_core::maths::Sphere;
     use glam::Vec3;
 
-    use super::{Group, Member};
+    use super::Group;
     use crate::combat::shapes::{Shape, Solid};
 
     fn ball(x: f32, radius: f32) -> Shape {
@@ -58,12 +63,9 @@ mod tests {
 
     #[test]
     fn forbidden_shapes_are_to_be_left_out() {
-        let mut ring = Group {
-            members: vec![
-                Member { id: 1, shape: ball(0.0, 10.0), is_forbidden: false },
-                Member { id: 2, shape: ball(0.0, 5.0), is_forbidden: true },
-            ],
-        };
+        let mut ring = Group::default();
+        ring.add(1, ball(0.0, 10.0), false);
+        ring.add(2, ball(0.0, 5.0), true);
         assert!(ring.fits_all(&ball(8.0, 1.0)));
         assert!(!ring.fits_all(&ball(0.0, 1.0)) && ring.fits_any(&ball(0.0, 1.0)));
         ring.remove(2);

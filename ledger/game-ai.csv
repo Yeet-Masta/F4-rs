@@ -3093,12 +3093,12 @@ address,status,rust_path,note
 0x1408af750,todo,,
 0x1408af9c0,todo,,
 0x1408afa90,todo,,
-0x1408afb90,todo,,
+0x1408afb90,generated,,
 0x1408afbd0,todo,,
 0x1408afce0,dropped,,nothing in the executable refers to it
 0x1408afd70,todo,,
-0x1408afe50,todo,,
-0x1408afed0,todo,,
+0x1408afe50,ported,f4_ai::combat::shapes::groups::Group::add,crates/f4-oracle/tests/combat_shapes.rs::shapes_that_join_a_group
+0x1408afed0,ported,f4_ai::combat::shapes::groups::Group::add,crates/f4-oracle/tests/combat_shapes.rs::shapes_that_join_a_group
 0x1408aff70,todo,,
 0x1408b0080,todo,,
 0x1408b0210,todo,,
@@ -21384,7 +21384,7 @@ address,status,rust_path,note
 0x141034950,todo,,
 0x141034a60,dropped,,nothing in the executable refers to it
 0x141034ab0,dropped,,nothing in the executable refers to it
-0x141034b00,todo,,
+0x141034b00,ported,f4_ai::combat::shapes::clusters::clusters,crates/f4-oracle/tests/combat_shapes.rs::clusters_of_fighters
 0x141035180,dropped,,nothing in the executable refers to it
 0x1410351f0,dropped,,nothing in the executable refers to it
 0x141035280,dropped,,nothing in the executable refers to it
@@ -25080,11 +25080,11 @@ address,status,rust_path,note
 0x1410aa340,dropped,,nothing in the executable refers to it
 0x1410aa370,dropped,,nothing in the executable refers to it
 0x1410aa3a0,todo,,
-0x1410aa530,todo,,
-0x1410aa710,todo,,
-0x1410aa900,todo,,
-0x1410aaac0,todo,,
-0x1410aac80,todo,,
+0x1410aa530,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aa710,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aa900,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aaac0,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
+0x1410aac80,ported,f4_ai::combat::shapes::pairs::Shape::in_motion,crates/f4-oracle/tests/combat_shapes.rs::shapes_in_motion
 0x1410aae10,dropped,,nothing in the executable refers to it
 0x1410aae30,dropped,,nothing in the executable refers to it
 0x1410aaf50,todo,,
@@ -33719,7 +33719,7 @@ address,status,rust_path,note
 0x1411f0010,dropped,,nothing in the executable refers to it
 0x1411f0060,merged,,0x1400014f0
 0x1411f00e0,dropped,,nothing in the executable refers to it
-0x1411f0280,todo,,
+0x1411f0280,ported,f4_ai::combat::shapes::groups::Group::add,crates/f4-oracle/tests/combat_shapes.rs::shapes_that_join_a_group
 0x1411f02d0,dropped,,nothing in the executable refers to it
 0x1411f0340,todo,,
 0x1411f0480,todo,,

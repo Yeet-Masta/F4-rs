@@ -8,6 +8,7 @@
 
 mod body;
 mod boxes;
+mod clusters;
 mod groups;
 mod lines;
 mod pairs;
@@ -17,6 +18,7 @@ mod solids;
 
 pub use self::{
     body::{Body, CapsuleSizes},
+    clusters::{Clusters, Place, clusters},
     groups::{Group, Member},
     lines::{Line, Part, Segment},
     pairs::{Shape, Sweep, first_touch},

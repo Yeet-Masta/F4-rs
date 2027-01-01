@@ -11,9 +11,10 @@ No new dependency from outside. `f4-ai` uses `f4-core`, `f4-formats`, `f4-save` 
   2. Instead of a shape that is swept, a ball moves in the other direction.
   3. A ball that is swept once is a capsule.
   4. A point or ball and any solid, two capsules (one of them swept once at most), and two boxes along the axes have a formula. Everything else is searched.
-- **The search** (Gilbert, Johnson, Keerthi) stands once in `search.rs`, generic over the function for the farthest point. The original has 1,760 copies of its loops and support functions, 1,639 of them closed by the map as `merged`.
+- **The search** (Gilbert, Johnson, Keerthi) stands once in `search.rs`, generic over the function for the farthest point. The original has 1,067 copies of its loops and support functions, 888 of them closed by the map as `merged`.
 - **Lines:** nearest point, distance, and the part inside of a ball, box or half space, for lines with and without an end. Some also as on a map, without heights.
 - **`Group`:** shapes that are asked together, each of which can be forbidden.
+- **`clusters`:** which of many things are near each other, for any kind of thing. Groups of fighters use it.
 - **Saves:** `Group` and `Member` are written and read as the game does.
 - **`Body::capsule`:** the space that an actor takes up. `OrientedBox::around`: the smallest box around places.
 
@@ -23,7 +24,7 @@ What the original uses: `overlaps` is asked by threats, areas and the search for
 
 ## Proof
 
-`crates/f4-oracle/tests/combat_shapes.rs`, 12 tests, all against functions of the executable (C1). They take 2.5 seconds together in debug. `PROPTEST_CASES` tries more.
+`crates/f4-oracle/tests/combat_shapes.rs`, 15 tests, all against functions of the executable (C1). They take 3 seconds together in debug. `PROPTEST_CASES` tries more.
 
 **Everything is equal to the bit**, but for the axes and the middle of `OrientedBox::around`, and one fixed error (see below).
 
@@ -35,23 +36,22 @@ What the original uses: `overlaps` is asked by threats, areas and the search for
 | `balls_that_move`, `where_shapes_are`, `groups` | When two balls touch; where a shape is, and moving it; groups with forbidden shapes | 250,000 each |
 | `groups_in_saves` | The bytes that the game writes, and both programs reading those of the other | 250,000 |
 | `a_box_that_grows`, `the_capsule_around_an_actor` | With all states of weapon and seat, and other settings | 150,000 each |
+| `shapes_in_motion`, `shapes_that_join_a_group`, `clusters_of_fighters` | What moves hardly or not at all; what the game adds to a group; up to 13 fighters, with the game's own factors for those who were together before | 5,000, 2,000 and 3,000 |
 | `a_box_around_places` | Within 2 millionths of the size | 150,000 |
 
 Half of the scenes have round numbers only, so that shapes touch, lie in each other, are at the same place or have no size. A quarter lies 210,000 units from the middle of the world.
 
-15 more tests in `f4-ai` need nothing, with values worked out by hand.
+17 more tests in `f4-ai` need nothing, with values worked out by hand.
 
 **Why `around` is not equal to the bit:** the original takes sine and cosine from two places, one of which is an approximation of DirectX. Both are right up to the last digits.
 
 ### Planted errors
 
-35 different ones, one at a time. 28 were found at once. The other 7:
+41 different ones, one at a time. 33 were found at once. The other 8:
 
 - **4 showed gaps and have a case now** that finds them: a line that only just touches a ball, swept capsules without a width, lines of less than a unit, and balls that hardly move.
 - **1 showed code that did nothing**, which is gone: a number that is never written into a save.
-- **2 change nothing:** whether a point is in a box can also be told from the distance, and a circle without a radius at the start of a cone is the point that its side has too.
-
-Besides, `distance >= 0.0` for `>= 0.0001` at the edges of a swept line was not found. Someone so near to the edge is already as near to the area.
+- **3 change nothing** that one could see: whether a point is in a box can also be told from the distance; a circle without a radius at the start of a cone is the point that its side has too; and somebody within 0.0001 of the edge of a swept line is as near to the area as to the edge.
 
 ## Not tested
 
@@ -77,7 +77,7 @@ Fixed or different:
 
 | What | Original | Here | Who notices | Test |
 |---|---|---|---|---|
-| A line that only just touches a ball | Rounding can make the end of the part inside undefined (NaN), and its beginning 0 | The part is one point | Nobody, as far as known: it happens once in about 100,000 random lines | `lines_through_solids` in `crates/f4-oracle/tests/combat_shapes.rs` |
+| A line that only just touches a ball | Rounding can make the end of the part inside undefined (NaN), and its beginning 0 | The part is one point | Nobody, as far as known: it is very rare | `lines_through_solids` in `crates/f4-oracle/tests/combat_shapes.rs` |
 | The box around no places | Divides by 0, and the box is nowhere | It is around the middle of the world | Nobody, as far as known | `a_box_around_places`, same file |
 | A save with a kind of shape that is not known | Takes it for a point, and reads on at the wrong place | Is an error | Broken saves only | `broken_data_is_an_error` in `crates/f4-ai/src/combat/shapes/saved.rs` |
 
@@ -93,16 +93,20 @@ Found and **kept**, as they belong to how fighters decide:
 
 ## Ledger
 
-Of the 325 open rows of `CombatMathUtilities.*`, 323 are closed: 310 `ported`, 13 `dropped`. One more, `0x140eedb50`, was given to this slice but is the size of a hash table of V.A.T.S.: `generated`.
+All 334 rows of slice 1 are closed: 319 `ported`, 13 `dropped`, 2 `generated`.
 
-**Two rows are not shapes** and stay open: `ActorState::IsAttackingFromCover` (`0x1409b2a20`) and `IsInEdgeCover` (`0x1409b2a50`). They belong to `Posture`, slices 10 and 11. So slice 1 of the map has 332 rows and not 334.
+- 323 are in `CombatMathUtilities.*`.
+- 10 come from the same header, but the decompilation has them in the files of `CombatThreatMap`, `CombatPathingRequest`, `CombatCoveredPath` and `CombatGroup`.
+- One, `0x140eedb50`, was given to this slice and is the size of a hash table of V.A.T.S.: `generated`.
+
+**Two open rows in `CombatMathUtilities.o2_4.cpp` are not shapes** and do not count here: `ActorState::IsAttackingFromCover` (`0x1409b2a20`) and `IsInEdgeCover` (`0x1409b2a50`). They belong to `Posture`, slices 10 and 11.
 
 `dropped`, as nothing in the executable calls them (searched for calls and for pointers):
 
 - the average distance from a line (`0x1408c72a0`), and the box around places without a heading (`0x1408c9000`) with the constructor that only it calls (`0x1408c46b0`);
 - three searches that only the unit test has; two functions that call themselves without an end; five that fill and free tables of functions.
 
-Commands: `cargo xtask mark -` once, with a line for each Rust function. The rules by which a row went to a function:
+Commands: `cargo xtask mark -` twice, with a line for each Rust function. The rules by which a row went to a function:
 
 | Original | Here |
 |---|---|
@@ -111,10 +115,12 @@ Commands: `cargo xtask mark -` once, with a line for each Rust function. The rul
 | `CalculateDistanceDispatcher`, `CheckIntersectionDispatcher` | `pairs::Shape::distance`, `pairs::Shape::overlaps` |
 | The same with 2 and 3 at the end | `pairs::simplest` |
 | `UpdateSimplex`, `UpdateClosestPoint` | `search::Corners::towards_origin`, `search::Corners::nearest_to_origin` |
+| `CreateGenericMovingShape`, `AddShape`, `FindClusters` | `pairs::Shape::in_motion`, `groups::Group::add`, `clusters::clusters` |
 | `SaveShape`, `LoadShape` | `saved::Memory::shape`, `saved::Fields::shape` |
 
 ## Slices that should follow
 
 - **36, threats**, which ask most of the questions here. **33, frame of combat**, and **37, areas**, save `Member` and `Group`.
 - **11** has to fill `Body`: radius, height, floating, heading.
+- **35, groups of fighters**, calls `clusters`. The distance that it needs, with the four settings `fCombatClusterDistanceMult...`, is written down in the test `clusters_of_fighters`.
 - Slice 1 was called medium in the map. The formulas were right almost at the first try, as the decompiled text is good here. Most of the work was finding out what the templates have in common, and that came from a list of who calls whom, made from the machine code with the real names. The other template families of combat (paths, magic items) should begin the same way.
