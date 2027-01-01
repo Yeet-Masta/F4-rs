@@ -314,8 +314,11 @@ fn the_game_reads_the_same_header_and_plugins() {
             loader.game.function::<LoadHeader>(0x1_40ce_9160)(&raw mut file, &raw const *entry);
         }
         assert!(!entry.get::<bool>(0x65), "the game finds the save corrupt");
-        // SAFETY: the game has set these to texts.
-        let texts = TEXTS.map(|offset| unsafe { CStr::from_ptr(entry.get(offset)) }.to_bytes());
+        let texts = TEXTS.map(|offset| {
+            let text: *const c_char = entry.get(offset);
+            // SAFETY: the game puts a text there, or nothing for an empty one.
+            if text.is_null() { b"" } else { unsafe { CStr::from_ptr(text) }.to_bytes() }
+        });
         assert!(texts == [header.name, header.place, header.play_time], "other texts");
         assert!(given().races.drain(..).eq([header.race]), "another race");
         assert_eq!(entry.get::<[u32; 3]>(0x30), [header.version, header.number, header.level]);
