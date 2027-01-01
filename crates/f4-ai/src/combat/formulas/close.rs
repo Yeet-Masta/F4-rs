@@ -149,10 +149,13 @@ impl Circling {
 
     /// How far around the target somebody of this `width` goes, in radians.
     pub fn angle(&self, style: &CloseMovement, width: f32, target: Circled, random: &mut Random) -> f32 {
+        /// What the original multiplies by. `to_degrees` takes the next greater number.
+        const DEGREES_PER_RADIAN: f32 = 57.295_776;
+
         let widest = mix(self.min_angle, self.max_angle, style.circle);
         let wanted = random.between(self.min_angle, widest) * if target.is_player { self.player_factor } else { 1.0 };
         let way = (width * self.min_way_in_widths).max(self.min_way);
-        let least = (way / target.distance).to_degrees();
+        let least = way / target.distance * DEGREES_PER_RADIAN;
         least.max(wanted).min(self.max_angle).to_radians()
     }
 }

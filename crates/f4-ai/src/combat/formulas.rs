@@ -56,7 +56,12 @@ pub fn mix(start: f32, end: f32, part: f32) -> f32 {
 
 /// What `value` becomes if `from` is stretched onto `onto`. It stays between the two ends.
 pub fn stretch(value: f32, from: [f32; 2], onto: [f32; 2]) -> f32 {
-    let part = ((value - from[0]) / (from[1] - from[0])).clamp(0.0, 1.0);
+    let part = match (value - from[0]) / (from[1] - from[0]) {
+        part if part > 1.0 => 1.0,
+        part if part >= 0.0 => part,
+        // Also if `value` and both ends of `from` are the same, where the part is undefined.
+        _ => 0.0,
+    };
     mix(onto[0], onto[1], part)
 }
 
@@ -80,6 +85,7 @@ mod tests {
         assert_eq!([-1.0, 0.0, 0.5, 2.0].map(|part| mix(10.0, 20.0, part)), [0.0, 10.0, 15.0, 30.0]);
         let stretched = [0.0, 2.0, 3.0, 9.0].map(|value| stretch(value, [2.0, 4.0], [10.0, 20.0]));
         assert_eq!(stretched, [10.0, 10.0, 15.0, 20.0]);
+        assert_eq!([1.0, 2.0, 3.0].map(|value| stretch(value, [2.0, 2.0], [10.0, 20.0])), [10.0, 10.0, 20.0]);
     }
 
     #[test]

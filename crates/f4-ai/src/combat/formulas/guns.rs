@@ -513,7 +513,9 @@ impl Gunfire {
             bursts * (self.recoil_pause(shooter.recoil) + pause + burst)
         } else {
             let settings = &self.single;
-            let shot = (gun.attack_delay / gun.speed).max(gun.shot_seconds / gun.speed).max(settings.min_shot_time);
+            let (delay, shot) = (gun.attack_delay / gun.speed, gun.shot_seconds / gun.speed);
+            // With a speed of 0, `shot` may be undefined. Then the least time counts, and not an endless delay.
+            let shot = if delay > shot { delay } else { shot }.max(settings.min_shot_time);
             let wait = mix(settings.calm_wait, settings.bold_wait, shooter.boldness) * AVERAGE_WAIT;
             let recoil_times = [settings.min_recoil_time, settings.max_recoil_time];
             (self.steadiness.by_recoil(shooter.recoil, recoil_times) + (wait + shot)) * shots
