@@ -1,5 +1,7 @@
 //! What there is in a cell, and the light there.
 
+use std::f32::consts::TAU;
+
 use anyhow::{Context, Result};
 use f4_core::maths::Transform;
 use f4_forms::{
@@ -11,7 +13,7 @@ use f4_forms::{
     placed::PlacedObject,
     sky::Climate,
     water::Water,
-    weather::Weather,
+    weather::{Weather, WeatherNumbers},
     world::{FromParent, World},
 };
 use f4_render::{
@@ -25,7 +27,7 @@ use f4_scene::{
     sky::Sky,
     water::{self, Outside},
 };
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::load::Game;
 
@@ -55,6 +57,8 @@ pub struct Moment<'a> {
     pub ambient: Ambient,
     pub fog: Fog,
     pub image_space: &'a ImageSpace,
+    /// How far the wind blows in a second, and where to. There is none in rooms.
+    pub wind: Vec3,
     /// The sky, if one sees it. Rooms where one does do not have it yet.
     pub sky: Option<Sky<'a>>,
     /// What water outside takes its colors from.
@@ -84,7 +88,15 @@ impl<'a> Scene<'a> {
         let sun = Sun { image_strength: image_space.light.sunlight_scale, ..sun };
         let things = cell::things(game.plugins(), cell.id)?;
         let start = cell::start(&things);
-        let light = Light::Room(Box::new(Moment { sun, ambient, fog, image_space, sky: None, outside: None }));
+        let light = Light::Room(Box::new(Moment {
+            sun,
+            ambient,
+            fog,
+            image_space,
+            wind: Vec3::ZERO,
+            sky: None,
+            outside: None,
+        }));
         Ok(Self { things, lands: Vec::new(), waters: Vec::new(), start, light })
     }
 
@@ -155,10 +167,21 @@ impl<'a> Scene<'a> {
             ambient: sky.ambient(),
             fog: sky.fog(),
             image_space,
+            wind: wind(&sky.weather.numbers),
             sky: has_sky.then_some(sky),
             outside: Some(Outside { sky, strength: image_space.light.sky_scale, usual: water }),
         })
     }
+}
+
+/// The wind of a weather: how far it blows in a second, and where to.
+///
+/// In the original, the direction changes a bit each time the weather does. Here it stays in the middle.
+fn wind(weather: &WeatherNumbers) -> Vec3 {
+    const FASTEST: f32 = 100.0;
+    let part = |number: u8| f32::from(number) / 255.0;
+    let direction = Vec2::from_angle(part(weather.wind_direction) * TAU);
+    (direction * part(weather.wind_speed) * FASTEST).extend(0.0)
 }
 
 /// The world that a world takes something from.
@@ -187,4 +210,21 @@ fn land_of(game: &Game, world: &World, cell: &Form<Cell>) -> Result<Option<LandA
         grounds: grounds.map(|(_, ground)| ground).collect(),
         lowest: land::lowest(&land.data, from.land_height),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wind_blows_as_the_weather_says() {
+        let of = |wind_speed, wind_direction| {
+            wind(&WeatherNumbers { wind_speed, wind_direction, ..WeatherNumbers::default() })
+        };
+        assert_eq!(of(0, 77), Vec3::ZERO);
+        assert!(of(255, 0).abs_diff_eq(Vec3::X * 100.0, 1e-3));
+        // A third of a turn, from east over north.
+        let third = Vec3::new(-0.5, 0.75_f32.sqrt(), 0.0);
+        assert!(of(51, 85).abs_diff_eq(third * 20.0, 1e-3), "{}", of(51, 85));
+    }
 }

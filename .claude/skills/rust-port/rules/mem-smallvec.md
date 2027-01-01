@@ -2,6 +2,10 @@
 
 > Use `SmallVec` for usually-small collections
 
+## In This Repository
+
+Not a dependency yet. The original's `BSTSmallArray` is no reason for it: start with `Vec`, and measure.
+
 ## Why It Matters
 
 `SmallVec<[T; N]>` stores up to N elements inline (on the stack), only allocating on the heap when the size exceeds N. This eliminates heap allocations for the common case while still allowing growth when needed.
@@ -135,4 +139,3 @@ let v: TinyVec<[i32; 4]> = tiny_vec![1, 2, 3];
 
 - [mem-arrayvec](mem-arrayvec.md) - Use ArrayVec for fixed-max collections
 - [mem-with-capacity](mem-with-capacity.md) - Pre-allocate when size is known
-- [mem-thinvec](mem-thinvec.md) - Use ThinVec for often-empty vectors

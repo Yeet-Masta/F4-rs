@@ -1,6 +1,10 @@
 # test-use-super
 
-> Use `use super::*;` in test modules to access parent module items
+> Import what a test module needs by name; `use super::*;` is accepted in small ones
+
+## In This Repository
+
+Most test modules name what they use, such as `use super::{Target, TargetScoring};`. Do the same in new ones. `use super::*;` exists too and is no finding in a review. Tests against the game are not in such modules at all, see [test-integration-dir](test-integration-dir.md).
 
 ## Why It Matters
 

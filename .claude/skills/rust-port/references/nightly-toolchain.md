@@ -1,5 +1,14 @@
 # Nightly Toolchain Guide
 
+- [Pin a dated nightly](#pin-a-dated-nightly)
+- [New since Rust 1.100](#new-since-rust-1100)
+- [Feature gate policy](#feature-gate-policy)
+- [Sanitizers across C++ and Rust](#sanitizers-across-c-and-rust)
+- [Miri](#miri)
+- [Catch layout assumptions](#catch-layout-assumptions)
+- [Fuzzing](#fuzzing)
+- [Checklist](#checklist)
+
 Use this reference for feature gates, sanitizers, Miri and moving the pin. Nightly is the project's compiler.
 
 Commands were last checked on `x86_64-unknown-linux-gnu` with `nightly-2026-12-30` (rustc 1.103.0-nightly) and clang 18. Unstable flags and features change without notice, so recheck them when the pin moves.
@@ -16,8 +25,8 @@ components = ["clippy", "rustfmt", "miri", "rust-src"]
 ```
 
 1. `rust-src` is required by `-Zbuild-std`; `miri` is missing from some nightlies, so confirm the date you choose has it.
-2. Move the pin in its own PR, on a schedule, with the full parity and benchmark gates.
-3. Record baseline benchmarks again after each move. Codegen can change between nightlies.
+2. Move the pin in its own PR, on a schedule, with all tests, also those that need the game.
+3. Run the ignored tests against the game after each move: results of `powf`, `sin` and the like may change between versions.
 4. Move the pin of the skill's checks too. `checks/README.md` has the steps.
 
 ## New Since Rust 1.100
@@ -81,7 +90,9 @@ impl Serialize for String {
 
 ## Sanitizers Across C++ and Rust
 
-Instrument both languages, and always pass `--target` so the flags do not apply to build scripts and proc macros. These recipes assume `build.rs` compiles C++ with the `cc` crate, which reads `CXX` and `CXXFLAGS`.
+Not set up in this repository, where only tests link C++. Use these recipes if an oracle test crashes without a reason.
+
+Instrument both languages, and always pass `--target` so the flags do not apply to build scripts and proc macros. The C++ flags below are for a `build.rs` that uses the `cc` crate. Here `cargo xtask oracle` compiles the C++, so its command needs the same `-fsanitize` flag.
 
 `RUSTDOCFLAGS` must repeat the flags: `cargo test` also builds doctests, which ignore `RUSTFLAGS` and otherwise fail to link or load.
 
@@ -156,6 +167,6 @@ It enables AddressSanitizer for Rust by default. Build the C++ side with `-fsani
 
 1. Is the nightly pinned to a date in `rust-toolchain.toml`, and do the skill's checks use the same date?
 2. Is every feature gate in `DECISIONS.md` with its reason and tracking issue?
-3. Do ASan, TSan, and MSan jobs instrument both languages?
+3. If sanitizers were used, did they instrument both languages?
 4. Do tests pass under `-Zrandomize-layout`?
-5. Were parity and benchmark gates rerun after the last pin move?
+5. Were the tests against the game run after the last pin move?

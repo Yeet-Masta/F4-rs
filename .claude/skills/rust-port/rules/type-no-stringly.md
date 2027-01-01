@@ -2,6 +2,10 @@
 
 > Model fixed value sets as enums and semantic values as validated newtypes, and parse strings once at the boundary
 
+## In This Repository
+
+Fixed sets become enums, flags `bitflags` types. Names of bones, events, editor IDs and script variables are `f4_core::name::Name`: it ignores case, and comparing costs as much as a pointer. It never frees its text, so text without limit (what a player types, what scripts build) stays `String` or `Arc<str>`.
+
 ## Why It Matters
 
 Strings accept any value—typos, wrong formats, invalid data all compile fine. Enums, newtypes, and validated types catch errors at compile time or construction time, not runtime. They also provide better IDE support, documentation, and make invalid states unrepresentable.

@@ -2,6 +2,16 @@
 
 > Use rayon's `par_iter()` for CPU-bound data parallelism
 
+## In This Repository
+
+Frame stages are scoped `rayon` tasks (`crates/f4-game/src/stage.rs` says what may run side by side). The result must not depend on threads:
+
+- Collect in the order of the input (`collect` of an indexed parallel iterator does), then change things on one thread.
+- Do not add up floats with `par_iter().sum()`: the grouping differs from run to run, and so does the last bit.
+- Each job or actor has its own random numbers.
+
+Add `rayon` to a crate that ships only with numbers that show a gain.
+
 ## Why It Matters
 
 Rayon's work-stealing scheduler parallelizes data-parallel workloads with an API nearly identical to standard iterators — often a one-word change from `.iter()` to `.par_iter()` yields near-linear speedup across cores. It automatically balances load across threads, handles chunking, and composes with the full iterator adapter chain. For IO-bound concurrency, use async instead; rayon is strictly for CPU-bound computation.

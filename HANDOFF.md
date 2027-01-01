@@ -385,17 +385,24 @@ calls its functions. `WinMain` does not run. So these limits hold for every use:
 - **Maths functions are Rust's**, not those of `msvcr110.dll`: the last bit can differ.
 - **An invented object proves little.** Let the game construct its own objects and give them the owner's files. Do not fill memory by hand to call one method of a large class.
 
-**What was tried for M6 and M8**, on 31 December 2026, on Linux, with a changed copy of the loader. None of it is in the repository yet:
+**The game's own Havok** runs in the test process (`f4_oracle::havok`, `Game::havok`), on one thread:
 
-| Trial | Result | What it took |
+| Needed | Works? | With |
 |---|---|---|
-| Start Havok (`InitializeHavokSystem`, 0x141dbacf0) | Works | Stand-ins for `GetSystemInfo` and `clock`; `NiStream_RegisterLoader` (0x141bba390) replaced by nothing |
-| A world with a floor and a ball, 120 steps with one thread | The ball falls at 9.81 m/s², lands and rests. Two runs printed the same | `hknpWorld` constructor 0x1414ba770, `createBody` 0x1414bd9d0, `stepCollide` 0x1414bd2b0, `stepSolve` 0x1414bd500 |
-| Start Scaleform (`BSScaleformManager`, 0x140d4d7f0) | Works | `TGetOrCreateStream` (0x141b7ec90) made to fail, as no archives are mounted |
-| Seven of the owner's menus, among them the main menu, HUD and Pip-Boy: read, start, 30 frames | All seven run | `BSScaleformFileOpener::OpenFileEx` (0x142114720) replaced by one that reads the archive; about 30 ordinary C functions |
+| Start Havok | Yes, also in a process that loads scenes, before or after them | `Game::havok` |
+| A world with the game's gravity (9.81 m/s², down along z), stepped on one thread | Yes | `Havok::world`, `World::step` |
+| Balls, blocks, fixed and moving bodies | Yes, made by Havok's own constructors | `Havok::ball`, `Havok::block`, `World::add_fixed`, `World::add_moving` |
+| **Shapes from the owner's files** | Yes: the game's own `bhkPhysicsSystem::LoadBinary` reads the block. All that were tried load, also those of combined meshes | `Havok::load_collision`, `Collision::shapes`, `World::add_collision` |
+| **Rays**, against a single shape and in a world | Yes | `Shape::cast_ray`, `World::cast_ray` |
+| The triangles of a shape, as the game itself makes them | Yes, with the limits below | `Shape::triangles` |
+| **Single steps from a given state** | Yes, bit for bit the same each time | a new world, `World::add_moving` with a `Motion`, one `World::step`, `World::motion` |
 
-**Not tried:** Havok's `.hkx` files, animation, behaviour graphs, characters, ragdolls and cloth; Havok with several threads, as the game may use it; menus with the game behind them, their input,
-and what they draw; sound. Nor was any result compared with the running game. The first step of M6 and of M8 is to settle these before anything is ported.
+So rays (M6.3) and single steps (M6.4) can be proven with C1. DECISIONS.md says what to watch out for when comparing, and what does not work yet: the game's own `bhkWorld`, several threads, constraints, ragdolls, characters and cloth.
+
+**The game's own Scaleform** was tried on 31 December 2026 with a sketch that is not in the repository. It starts (`BSScaleformManager`, 0x140d4d7f0, with `TGetOrCreateStream`, 0x141b7ec90, made to fail, as no archives are mounted).
+Seven of the owner's menus, among them the main menu, HUD and Pip-Boy, are read and run for 30 frames, with `BSScaleformFileOpener::OpenFileEx` (0x142114720) replaced by one that reads the archive. The ordinary C functions that this needs are in `imports.rs`.
+
+**Not tried:** Havok's `.hkx` files, animation and behaviour graphs; menus with the game behind them, their input, and what they draw; sound. Nor was any result compared with the running game. The first step of M6 and of M8 is to settle these before anything is ported.
 
 `f4_decomp_exe/tools/compare_run.py` runs functions from two images with the same made-up memory. It can test about half of all functions, and its own notes call it a help and no proof.
 
@@ -570,7 +577,7 @@ Reachable code: 22,121 functions, 6.7 MB of machine code. That is too much to po
 
 | Step | Build | Proof | Go on when |
 |---|---|---|---|
-| **M6.0** | Havok in `f4-oracle`: the trial of section 5 as ignored tests, then an `.hkx` file, one sampled animation and one behaviour graph | C1 | Each of the three works, or `DECISIONS.md` says which needs C2 |
+| **M6.0** | Havok in `f4-oracle` (worlds, shapes and rays are done, section 5), then an `.hkx` file, one sampled animation and one behaviour graph | C1 | Each of the three works, or `DECISIONS.md` says which needs C2 |
 | **M6.1** | Reader for `.hkx` and for Havok data in meshes. A list of every Havok class in the owner's files, with counts | B: no unread bytes | The list is there. Classes that are not on it and that the game does not make itself are out of scope |
 | **M6.2** | Skeletons and compressed animations | C1: the same pose for each bone, for every animation | A character plays an animation in `f4 view` |
 | **M6.3** | Shapes and queries: rays, sweeps, closest points | C1: the same hits for random queries against the owner's shapes | |

@@ -2,6 +2,16 @@
 
 > Use proptest for property-based testing
 
+## In This Repository
+
+Formulas are compared with the game on 10,000 inputs each. The pieces are there; do not write new ones:
+
+- `#![proptest_config(many_cases())]` and `number()` from `crates/f4-oracle/src/numbers.rs`
+- a `seed: u32`, from which `game.settings(seed)` gives both sides the same changed settings. Seed 0 is the defaults.
+- `assert_same!` for the result
+
+Limits of ranges are exact binary numbers, such as 0.125 and not 0.1, or `proptest` itself fails now and then. Formulas get finite numbers only. Do not vary counts by which the game allocates: it then takes gigabytes.
+
 ## Why It Matters
 
 Property-based testing generates random inputs to verify that properties hold across all possible values, not just hand-picked examples. Proptest finds edge cases you wouldn't think to test manually—empty strings, integer overflows, unicode edge cases.
@@ -157,6 +167,5 @@ proptest! {
 ## See Also
 
 - [test-criterion-bench](./test-criterion-bench.md) - Benchmarking
-- [test-mockall-mocking](./test-mockall-mocking.md) - Mocking
 - [test-arrange-act-assert](./test-arrange-act-assert.md) - Test structure
 - [test-no-tautological](test-no-tautological.md) - Test properties, not a restatement of the code

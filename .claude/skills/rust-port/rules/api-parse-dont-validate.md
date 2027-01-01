@@ -2,6 +2,10 @@
 
 > Parse into validated types at boundaries
 
+## In This Repository
+
+`f4-formats` gives types in which a broken file cannot be expressed, and the rest of the game never checks again. Each reader calls `Reader::finish`, which fails if bytes are left: that is how wrong layouts are found.
+
 ## Why It Matters
 
 Instead of validating data and hoping you remember to check everywhere, parse it into a type that can only be constructed from valid data. The type system then guarantees validity - you can't forget to validate because invalid states are unrepresentable.
