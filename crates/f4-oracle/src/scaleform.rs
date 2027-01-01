@@ -20,6 +20,7 @@
 //!
 //! Nothing is drawn, and nothing of the game is behind the movies: a function that a movie calls is only written down.
 
+mod functions;
 mod menus;
 mod movie;
 mod text_file;
@@ -28,7 +29,9 @@ mod value;
 use std::{
     cell::Cell,
     ffi::{c_char, c_void},
-    mem, ptr,
+    fs, mem,
+    path::{Path, PathBuf},
+    ptr,
     sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
 };
 
@@ -36,17 +39,19 @@ use f4_formats::archive::Archive;
 
 pub use self::{
     menus::{MENUS, Menu, Scale},
-    movie::{Movie, SCREEN},
+    movie::{FRAME, Movie, SCREEN},
 };
 use crate::{
     data,
     game::{Game, text},
     imports,
-    player::Message,
+    player::{Message, Opening, Script, Seen},
 };
 
-/// Archives in which movies and the files that they load are looked for.
+/// Where movies and the files that they load are looked for.
 pub struct Files {
+    /// A folder with files that count before those of the archives.
+    loose: Option<PathBuf>,
     archives: Vec<Archive>,
 }
 
@@ -89,22 +94,35 @@ impl Stage {
 impl Files {
     /// The archives of these names in the owner's `Data` folder. The first that has a file counts.
     pub fn open(names: &[&str]) -> Arc<Self> {
+        Arc::new(Self { loose: None, archives: Self::archives(names) })
+    }
+
+    /// The same, with a folder whose files count before those of the archives, as for mods that are put into `Data`
+    /// without an archive.
+    pub fn with_loose(folder: &Path, names: &[&str]) -> Arc<Self> {
+        Arc::new(Self { loose: Some(folder.to_owned()), archives: Self::archives(names) })
+    }
+
+    fn archives(names: &[&str]) -> Vec<Archive> {
         let open = |name: &&str| {
             let path = data::folder().join(name);
             Archive::open(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
         };
-        Arc::new(Self { archives: names.iter().map(open).collect() })
+        names.iter().map(open).collect()
     }
 
     /// The contents of a file.
     pub fn read(&self, path: &str) -> Option<Vec<u8>> {
         let path = path.replace('/', "\\");
+        if let Some(file) = self.loose.as_deref().and_then(|folder| find_loose(folder, &path)) {
+            return Some(fs::read(&file).unwrap_or_else(|error| panic!("{}: {error}", file.display())));
+        }
         let (archive, entry) =
             self.archives.iter().find_map(|archive| archive.find(&path).map(|entry| (archive, entry)))?;
         Some(archive.read(entry).unwrap_or_else(|error| panic!("{path}: {error}")))
     }
 
-    /// The paths of all movies, in the order of the archives.
+    /// The paths of all movies in archives, in the order of the archives.
     pub fn movies(&self) -> Vec<&str> {
         let is_movie = |path: &&str| {
             let path = path.to_ascii_lowercase();
@@ -112,6 +130,14 @@ impl Files {
         };
         self.archives.iter().flat_map(Archive::entries).map(data::path_of).filter(is_movie).collect()
     }
+}
+
+/// Finds a file in a folder, whatever letters are large or small in its path.
+fn find_loose(folder: &Path, path: &str) -> Option<PathBuf> {
+    path.split('\\').try_fold(folder.to_owned(), |folder, name| {
+        let mut entries = fs::read_dir(folder).ok()?.filter_map(Result::ok);
+        entries.find(|entry| entry.file_name().eq_ignore_ascii_case(name)).map(|entry| entry.path())
+    })
 }
 
 /// Puts a value into the game's memory for as long as this exists.
@@ -367,7 +393,32 @@ impl Scaleform<'_> {
     ///
     /// As for [`Self::open`].
     pub fn open_menu(&mut self, menu: &Menu) -> Result<Movie<'_>, NotOpened> {
-        Movie::open_menu(self, menu)
+        self.open_menu_with(menu, &Opening::default())
+    }
+
+    /// The same, with a game that answers what the movie calls in the meantime, with a gamepad, or with a script
+    /// extender.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::open`].
+    pub fn open_menu_with(&mut self, menu: &Menu, opening: &Opening) -> Result<Movie<'_>, NotOpened> {
+        Movie::open_menu(self, menu, opening)
+    }
+
+    /// Opens a menu and does what the script says. Gives what was seen at each [`crate::player::Step::Look`].
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::open`].
+    ///
+    /// # Panics
+    ///
+    /// If there is no such menu, or something that the script names is not there.
+    pub fn play(&mut self, script: &Script) -> Result<Vec<Seen>, NotOpened> {
+        let menu = MENUS.iter().find(|menu| menu.name == script.menu);
+        let menu = menu.unwrap_or_else(|| panic!("there is no menu {}", script.menu));
+        Ok(self.open_menu_with(menu, &script.opening)?.play(&script.steps))
     }
 
     /// The names of the functions that the game offers to the movie of a menu, in the game's order.

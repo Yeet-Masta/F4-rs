@@ -3,9 +3,10 @@
 use std::{
     cell::RefCell,
     ffi::{CStr, CString, c_char, c_void},
-    ptr,
+    ptr::{self, NonNull},
 };
 
+use super::functions::Functions;
 use crate::{
     game::Game,
     player::{Data, Place, Shown},
@@ -20,6 +21,8 @@ pub(super) struct Player<'a> {
     pub game: &'a Game,
     /// A `GFx::Movie`.
     pub movie: *mut c_void,
+    /// The functions of the game that the movie can call.
+    pub functions: NonNull<Functions<'a>>,
 }
 
 /// A `GFx::Value`, as it is in memory.
@@ -103,6 +106,22 @@ impl Drop for Value<'_> {
     }
 }
 
+impl Clone for Value<'_> {
+    /// Another one for the same object.
+    fn clone(&self) -> Self {
+        let mut raw = self.raw;
+        if raw.kind & kind::IS_OWNED != 0 {
+            // SAFETY: the signature of `ObjectInterface::ObjectAddRef`. The value is owned.
+            unsafe {
+                let share: unsafe extern "win64" fn(*mut c_void, *mut Raw, *mut c_void) =
+                    self.player.game.function(0x1_420b_9c30);
+                share(raw.interface, &mut raw, raw.content.object);
+            }
+        }
+        Self { player: self.player, raw }
+    }
+}
+
 fn zero_terminated(text: &str) -> CString {
     CString::new(text).expect("names and text have no zero byte")
 }
@@ -126,31 +145,49 @@ impl<'a> Player<'a> {
         is_found.then_some(value)
     }
 
-    /// Lets Scaleform make an object of the script with the function at `address`, which needs nothing but the movie.
-    ///
-    /// # Safety
-    ///
-    /// It must be `Movie::CreateArray` or `Movie::CreateObject`.
-    unsafe fn make(self, address: usize) -> Value<'a> {
-        type Make = unsafe extern "win64" fn(*mut c_void, *mut Raw, *const c_char, *const Raw, u32);
+    fn new_list(self) -> Value<'a> {
         let mut value = self.own(Raw::NOTHING);
-        // SAFETY: the caller vouches for the function. The class, the arguments and their number are for objects only.
-        unsafe { self.game.function::<Make>(address)(self.movie, &mut value.raw, ptr::null(), ptr::null(), 0) };
+        // SAFETY: the signature of `Movie::CreateArray`.
+        unsafe {
+            let make: unsafe extern "win64" fn(*mut c_void, *mut Raw) = self.game.function(0x1_420f_f050);
+            make(self.movie, &mut value.raw);
+        }
         value
     }
 
-    /// A function of scripts that calls `handler`, a `GFx::FunctionHandler`, and gives it this number.
-    ///
-    /// # Safety
-    ///
-    /// The handler must work like one of the game's, and last as long as the movie.
-    pub unsafe fn function(self, handler: *const c_void, number: usize) -> Value<'a> {
+    /// An object of a class, or of `Object` if none is named.
+    pub fn new_object(self, class: Option<&str>, arguments: &[Data]) -> Value<'a> {
+        type Make = unsafe extern "win64" fn(*mut c_void, *mut Raw, *const c_char, *const Raw, u32);
+
+        let class = class.map(zero_terminated);
+        let arguments: Vec<_> = arguments.iter().map(|argument| self.value(argument)).collect();
+        let raw_arguments: Vec<_> = arguments.iter().map(|argument| argument.raw).collect();
         let mut value = self.own(Raw::NOTHING);
-        // SAFETY: the signature of `Movie::CreateFunction`. The caller vouches for the handler.
+        // SAFETY: the signature of `Movie::CreateObject`, for which the class may be missing. The arguments outlive the
+        // call, and there are only a few.
         unsafe {
-            let make: unsafe extern "win64" fn(*mut c_void, *mut Raw, *const c_void, usize) =
+            self.game.function::<Make>(0x1_420f_f480)(
+                self.movie,
+                &mut value.raw,
+                class.as_deref().map_or(ptr::null(), CStr::as_ptr),
+                raw_arguments.as_ptr(),
+                raw_arguments.len() as u32,
+            );
+        }
+        value
+    }
+
+    /// A function of scripts that calls the game's function of this name.
+    fn game_function(self, name: &str) -> Value<'a> {
+        // SAFETY: a movie has them until it ends.
+        let number = unsafe { self.functions.as_ref() }.number(name);
+        let mut value = self.own(Raw::NOTHING);
+        // SAFETY: the signature of `Movie::CreateFunction`. `Functions` has the functions of a `GFx::FunctionHandler`,
+        // and is freed after the movie.
+        unsafe {
+            let make: unsafe extern "win64" fn(*mut c_void, *mut Raw, NonNull<Functions<'a>>, usize) =
                 self.game.function(0x1_420f_f120);
-            make(self.movie, &mut value.raw, handler, number);
+            make(self.movie, &mut value.raw, self.functions, number);
         }
         value
     }
@@ -159,11 +196,8 @@ impl<'a> Player<'a> {
     ///
     /// # Panics
     ///
-    /// For what can only come from the movie itself: something shown, or a function.
+    /// For what can only come from the movie itself: something shown, or a function of its own.
     pub fn value(self, data: &Data) -> Value<'a> {
-        const CREATE_ARRAY: usize = 0x1_420f_f050;
-        const CREATE_OBJECT: usize = 0x1_420f_f480;
-
         match data {
             Data::Nothing => self.own(Raw::NOTHING),
             Data::Null => self.own(Raw::new(kind::NULL, Content { bits: 0 })),
@@ -182,21 +216,20 @@ impl<'a> Player<'a> {
                 value
             }
             Data::List(items) => {
-                // SAFETY: the address is that of `Movie::CreateArray`.
-                let list = unsafe { self.make(CREATE_ARRAY) };
+                let list = self.new_list();
                 for item in items {
                     list.push(&self.value(item));
                 }
                 list
             }
             Data::Object(members) => {
-                // SAFETY: the address is that of `Movie::CreateObject`.
-                let object = unsafe { self.make(CREATE_OBJECT) };
+                let object = self.new_object(None, &[]);
                 for (name, member) in members {
                     object.set_member(name, &self.value(member));
                 }
                 object
             }
+            Data::GameFunction(name) => self.game_function(name),
             Data::Shown(_) | Data::Function | Data::TooDeep => panic!("{data:?} cannot be given to a movie"),
         }
     }
@@ -214,6 +247,22 @@ impl<'a> Value<'a> {
     /// Whether it has variables and functions of its own.
     pub fn is_object(&self) -> bool {
         matches!(self.kind(), kind::OBJECT | kind::LIST | kind::SHOWN)
+    }
+
+    pub fn is_list(&self) -> bool {
+        self.kind() == kind::LIST
+    }
+
+    pub fn is_function(&self) -> bool {
+        self.kind() == kind::FUNCTION
+    }
+
+    /// What is at a path of names from here. Items of lists go by their number.
+    pub fn at(self, path: &str) -> Option<Self> {
+        path.split('.').filter(|name| !name.is_empty()).try_fold(self, |value, name| match name.parse() {
+            Ok(index) if value.is_list() => value.items().nth(index),
+            _ => value.member(name),
+        })
     }
 
     fn object(&self) -> *mut c_void {
@@ -268,6 +317,12 @@ impl<'a> Value<'a> {
 
     /// Calls a function of an object, if it has one of this name.
     pub fn call(&self, name: &str, arguments: &[Data]) -> Option<Self> {
+        let arguments: Vec<_> = arguments.iter().map(|argument| self.player.value(argument)).collect();
+        self.call_with(name, &arguments)
+    }
+
+    /// Calls a function of an object with values that the movie has already.
+    pub fn call_with(&self, name: &str, arguments: &[Self]) -> Option<Self> {
         type Invoke = unsafe extern "win64" fn(
             *mut c_void,
             *mut c_void,
@@ -282,7 +337,6 @@ impl<'a> Value<'a> {
             return None;
         }
         let name = zero_terminated(name);
-        let arguments: Vec<_> = arguments.iter().map(|argument| self.player.value(argument)).collect();
         let raw_arguments: Vec<_> = arguments.iter().map(|argument| argument.raw).collect();
         let mut result = self.player.own(Raw::NOTHING);
         // SAFETY: the signature of `ObjectInterface::Invoke`, for an object. The arguments outlive the call.
@@ -300,9 +354,22 @@ impl<'a> Value<'a> {
         is_called.then_some(result)
     }
 
+    /// Takes all items out of a list.
+    pub fn clear(&self) {
+        /// Up to the end.
+        const ALL: i32 = -1;
+        assert!(self.is_list(), "only lists have items");
+        // SAFETY: the signature of `ObjectInterface::RemoveElements`, for a list.
+        unsafe {
+            let remove: unsafe extern "win64" fn(*mut c_void, *mut c_void, u32, i32) -> bool =
+                self.player.game.function(0x1_420c_74f0);
+            remove(self.raw.interface, self.object(), 0, ALL);
+        }
+    }
+
     /// Adds an item to the end of a list.
-    fn push(&self, item: &Self) {
-        assert_eq!(self.kind(), kind::LIST, "only lists have items");
+    pub fn push(&self, item: &Self) {
+        assert!(self.is_list(), "only lists have items");
         // SAFETY: the signature of `ObjectInterface::PushBack`, for a list.
         unsafe {
             let push: unsafe extern "win64" fn(*mut c_void, *mut c_void, *const Raw) -> bool =
@@ -313,7 +380,7 @@ impl<'a> Value<'a> {
 
     /// The items of a list.
     fn items(&self) -> impl Iterator<Item = Self> {
-        assert_eq!(self.kind(), kind::LIST, "only lists have items");
+        assert!(self.is_list(), "only lists have items");
         // SAFETY: the signature of `ObjectInterface::GetArraySize`, for a list.
         let count = unsafe {
             let count: unsafe extern "win64" fn(*mut c_void, *mut c_void) -> u32 =
@@ -394,6 +461,12 @@ impl<'a> Value<'a> {
         }
     }
 
+    /// What is directly in something that is shown, from back to front.
+    pub fn children(&self) -> impl Iterator<Item = Self> {
+        let count = self.number_member("numChildren").unwrap_or(0.0) as u32;
+        (0..count).filter_map(|index| self.call("getChildAt", &[f64::from(index).into()]))
+    }
+
     /// What is shown here and in it, or nothing if this is not on the screen.
     pub fn shown(&self) -> Option<Shown> {
         if !self.is_shown() {
@@ -408,8 +481,6 @@ impl<'a> Value<'a> {
             rotation: number("rotation"),
             alpha: number("alpha"),
         };
-        let count = self.number_member("numChildren").unwrap_or(0.0) as u32;
-        let child = |index: u32| self.call("getChildAt", &[f64::from(index).into()])?.shown();
         Some(Shown {
             name: self.text_member("name").unwrap_or_default(),
             class: self.class(),
@@ -417,7 +488,7 @@ impl<'a> Value<'a> {
             place,
             text: self.text_member("text"),
             frame: self.number_member("currentFrame").map(|frame| frame as u32),
-            children: (0..count).filter_map(child).collect(),
+            children: self.children().filter_map(|child| child.shown()).collect(),
         })
     }
 

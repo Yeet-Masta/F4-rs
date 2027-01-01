@@ -2,11 +2,15 @@
 //!
 //! The menus of the game are such movies. [`crate::scaleform`] asks the game's own player. Another player that is asked
 //! the same can be compared with it, as nothing here depends on how a player works.
+//!
+//! A [`Script`] is the whole of such a conversation: which menu is opened, what the game answers to its calls, what the
+//! game and somebody at the controls do next, and when to look. A player that runs it gives one [`Seen`] for each look.
 
 /// A value of a movie's script.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub enum Data {
     /// `undefined`, which is also what a function without a result gives.
+    #[default]
     Nothing,
     /// `null`
     Null,
@@ -24,8 +28,11 @@ pub enum Data {
     Object(Vec<(String, Data)>),
     /// Something on the screen, by its name.
     Shown(String),
-    /// A function.
+    /// A function, as it is read from a movie.
     Function,
+    /// A function of the game to give to a movie, which then can call it by this name. Reading it back gives
+    /// [`Self::Function`].
+    GameFunction(String),
     /// An object so deep within others that it was not looked at. Objects can contain each other.
     TooDeep,
 }
@@ -86,7 +93,10 @@ pub enum Message {
     Player(String),
 }
 
-/// What somebody does with mouse and keyboard. Places are in pixels of the screen.
+/// What somebody does with mouse, keyboard and the sticks of a gamepad. Places are in pixels of the screen.
+///
+/// The buttons of a gamepad are not here, as the game tells a movie only what they stand for: a key of the keyboard
+/// for some, such as the arrows and Enter, and the name of an action for all. See [`Action::user_event`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Input {
     /// The mouse is now here.
@@ -125,6 +135,229 @@ pub enum Input {
     KeyUp(u32),
     /// A letter is typed. Real keyboards send this together with the key.
     Letter(char),
+    /// A stick of the gamepad is moved.
+    Stick {
+        /// Which one.
+        stick: Stick,
+        /// From -1 on the left to 1 on the right.
+        x: f32,
+        /// From -1 at the bottom to 1 at the top.
+        y: f32,
+    },
+}
+
+/// A stick of a gamepad.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stick {
+    /// The left one.
+    Left,
+    /// The right one.
+    Right,
+}
+
+/// What somebody plays with. Menus show other buttons for each.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Controls {
+    /// Mouse and keyboard.
+    #[default]
+    MouseAndKeyboard,
+    /// A gamepad.
+    Gamepad,
+}
+
+/// An object of the movie that the game works with.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Target {
+    /// Where the way to it begins.
+    pub start: Start,
+    /// The names on the way from there, with dots between them, or nothing. Items of a list go by their number from 0.
+    pub path: String,
+}
+
+/// Where the way to an object begins.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Start {
+    /// The movie itself. Paths from here begin with a name such as `root1`.
+    Movie,
+    /// What the movie hands over with the call that is being answered, counted from 0.
+    Argument(usize),
+    /// What the movie handed over with an earlier call, by the name that [`Action::Keep`] gave it.
+    Kept(String),
+}
+
+/// What the game does with objects of a movie.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Action {
+    /// Keeps an object to work with it later.
+    Keep {
+        /// The object.
+        object: Target,
+        /// The name for [`Start::Kept`]. An object that had it before is let go.
+        name: String,
+    },
+    /// Sets variables of an object.
+    Set {
+        /// The object.
+        object: Target,
+        /// Names and values, in the order in which they are set.
+        variables: Vec<(String, Data)>,
+    },
+    /// Takes all items out of a list and puts others in. The list stays the same object, so that whoever has it sees
+    /// the new items.
+    Fill {
+        /// The list.
+        list: Target,
+        /// Its new items.
+        items: Vec<Data>,
+    },
+    /// Calls a function of an object.
+    Call {
+        /// The object.
+        object: Target,
+        /// The name of the function.
+        function: String,
+        /// What it is given.
+        arguments: Vec<Data>,
+    },
+}
+
+/// What the game does when a movie calls one of its functions.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Answer {
+    /// What is done before the function returns, one after the other.
+    pub actions: Vec<Action>,
+    /// What the function gives back.
+    pub result: Data,
+}
+
+/// What the game answers to the calls of one function.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Answers {
+    /// The name by which the movie calls the function.
+    pub function: String,
+    /// One for each call. The last one stays for all calls after it.
+    pub in_turn: Vec<Answer>,
+}
+
+/// What is settled before a menu is opened, as movies call the game while they are.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Opening {
+    /// What somebody plays with.
+    pub controls: Controls,
+    /// The object that a script extender puts at the root of each movie, if there is one.
+    pub extender: Option<Data>,
+    /// What the game answers.
+    pub answers: Vec<Answers>,
+}
+
+/// A conversation with a menu.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Script {
+    /// The name of the menu.
+    pub menu: &'static str,
+    /// How it is opened.
+    pub opening: Opening,
+    /// What happens then, one after the other.
+    pub steps: Vec<Step>,
+}
+
+/// A part of a [`Script`].
+#[derive(Clone, Debug, PartialEq)]
+pub enum Step {
+    /// The game does something on its own.
+    Game(Action),
+    /// From now on the game answers a function so.
+    Answer(Answers),
+    /// Somebody does something. The movie looks at it with its next frame.
+    Input(Input),
+    /// So many frames of the game pass.
+    Frames(u32),
+    /// The player is asked what there is to see.
+    Look,
+}
+
+/// What a player has to say at a [`Step::Look`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Seen {
+    /// What the movie shows now.
+    pub shown: Option<Shown>,
+    /// Which functions of the game it called since the last look.
+    pub calls: Vec<Call>,
+    /// What was written down since the last look.
+    pub messages: Vec<Message>,
+}
+
+impl Target {
+    /// An object of the movie, by a path such as `root1.Menu_mc`.
+    pub fn movie(path: &str) -> Self {
+        Self { start: Start::Movie, path: path.to_owned() }
+    }
+
+    /// What the movie hands over with the call that is being answered, counted from 0.
+    pub fn argument(index: usize) -> Self {
+        Self { start: Start::Argument(index), path: String::new() }
+    }
+
+    /// What was kept under this name.
+    pub fn kept(name: &str) -> Self {
+        Self { start: Start::Kept(name.to_owned()), path: String::new() }
+    }
+
+    /// What is at a path of names from here.
+    #[must_use]
+    pub fn at(mut self, path: &str) -> Self {
+        if !self.path.is_empty() {
+            self.path.push('.');
+        }
+        self.path.push_str(path);
+        self
+    }
+}
+
+impl Action {
+    /// Sets variables of an object.
+    pub fn set<const N: usize>(object: Target, variables: [(&str, Data); N]) -> Self {
+        Self::Set { object, variables: named(variables) }
+    }
+
+    /// Calls a function of an object.
+    pub fn call(object: Target, function: &str, arguments: Vec<Data>) -> Self {
+        Self::Call { object, function: function.to_owned(), arguments }
+    }
+
+    /// Tells a menu that somebody presses or lets go of what stands for an action, such as `Accept` or `RShoulder`. The
+    /// game does this for the keyboard and for the buttons of a gamepad.
+    pub fn user_event(menu: Target, name: &str, is_pressed: bool) -> Self {
+        Self::call(menu, "ProcessUserEvent", vec![name.into(), Data::Bool(is_pressed)])
+    }
+}
+
+impl Answers {
+    /// Always the same answer.
+    pub fn always(function: &str, answer: impl Into<Answer>) -> Self {
+        Self::in_turn(function, [answer.into()])
+    }
+
+    /// One answer after the other. The last one stays.
+    pub fn in_turn(function: &str, answers: impl IntoIterator<Item = Answer>) -> Self {
+        Self { function: function.to_owned(), in_turn: answers.into_iter().collect() }
+    }
+}
+
+impl From<Data> for Answer {
+    fn from(result: Data) -> Self {
+        Self { actions: Vec::new(), result }
+    }
+}
+
+impl From<Vec<Action>> for Answer {
+    fn from(actions: Vec<Action>) -> Self {
+        Self { actions, result: Data::Nothing }
+    }
+}
+
+fn named<const N: usize>(variables: [(&str, Data); N]) -> Vec<(String, Data)> {
+    variables.map(|(name, value)| (name.to_owned(), value)).into()
 }
 
 impl Shown {
@@ -142,6 +375,18 @@ impl Shown {
 impl From<f64> for Data {
     fn from(number: f64) -> Self {
         if number.is_nan() { Self::NotANumber } else { Self::Number(number) }
+    }
+}
+
+impl From<bool> for Data {
+    fn from(truth: bool) -> Self {
+        Self::Bool(truth)
+    }
+}
+
+impl<const N: usize> From<[(&str, Data); N]> for Data {
+    fn from(variables: [(&str, Data); N]) -> Self {
+        Self::Object(named(variables))
     }
 }
 

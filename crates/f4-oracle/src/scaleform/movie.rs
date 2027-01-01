@@ -1,21 +1,25 @@
 //! A movie that runs.
 
 use std::{
-    cell::{Cell, RefCell},
-    collections::BTreeMap,
     ffi::{CString, c_char, c_void},
     mem::{self, offset_of},
     ptr::{self, NonNull},
+    slice,
 };
 
 use super::{
-    Lent, Menu, NotOpened, Request, Scale, Scaleform, loader, method, stage,
-    value::{Player, Raw, Value},
+    Lent, Menu, NotOpened, Request, Scale, Scaleform,
+    functions::Functions,
+    loader, method, stage,
+    value::{Player, Value},
 };
-use crate::player::{Call, Data, Input, Message, Shown};
+use crate::player::{Action, Answers, Call, Controls, Data, Input, Message, Opening, Seen, Shown, Step, Stick};
 
 /// Width and height of the screen in pixels: as large as most menus are, so that places are the same in both.
 pub const SCREEN: [u32; 2] = [1280, 720];
+
+/// Seconds from one frame of the game to the next, which [`Movie::play`] lets pass.
+pub const FRAME: f32 = 1.0 / 30.0;
 
 /// The state of `Math.random`: eight numbers, what was carried over, and which of the eight is next.
 type RandomState = [u32; 10];
@@ -24,68 +28,8 @@ const RANDOM_STATE: usize = 0x1_438a_0458;
 /// A running movie. Only one runs at a time.
 pub struct Movie<'a> {
     player: Player<'a>,
-    /// The functions of the game that it can call.
-    functions: NonNull<Functions<'a>>,
     /// Gives `Math.random` its state back at the end, so that each movie gets the same numbers.
     _random: Lent<RandomState>,
-}
-
-/// A `GFx::FunctionHandler`, which stands for the game behind a movie.
-#[repr(C)]
-struct Functions<'a> {
-    table: *const FunctionsTable,
-    /// How many functions of scripts use it, and one more.
-    users: Cell<u32>,
-    player: Player<'a>,
-    /// The numbers of functions are places in this list.
-    names: RefCell<Vec<String>>,
-    calls: RefCell<Vec<Call>>,
-    answers: RefCell<BTreeMap<String, Data>>,
-}
-
-#[repr(C)]
-struct FunctionsTable {
-    destroy: extern "win64" fn(),
-    call: unsafe extern "win64" fn(&Functions, &Parameters),
-}
-
-/// `FunctionHandler::Params`
-#[repr(C)]
-struct Parameters {
-    result: *mut Raw,
-    movie: *mut c_void,
-    this: *const Raw,
-    arguments_with_this: *const Raw,
-    arguments: *const Raw,
-    count: u32,
-    /// The number that the function was made with.
-    function: usize,
-}
-
-static FUNCTIONS: FunctionsTable = FunctionsTable { destroy: nothing, call: note_call };
-
-extern "win64" fn nothing() {}
-
-/// Writes down a call from the movie, and gives it the answer that the test wants.
-///
-/// # Safety
-///
-/// Only for the game.
-unsafe extern "win64" fn note_call(functions: &Functions, parameters: &Parameters) {
-    let arguments = match parameters.count {
-        0 => &[],
-        // SAFETY: the game gives so many arguments.
-        count => unsafe { std::slice::from_raw_parts(parameters.arguments, count as usize) },
-    };
-    // The game owns the arguments, so that they are not released here.
-    let data = |raw: &Raw| mem::ManuallyDrop::new(functions.player.own(*raw)).data();
-    let arguments = arguments.iter().map(data).collect();
-    let name = functions.names.borrow()[parameters.function].clone();
-    if let Some(answer) = functions.answers.borrow().get(&name) {
-        // SAFETY: the game gives a place for the result, which has none yet.
-        unsafe { parameters.result.write(functions.player.value(answer).into_raw()) };
-    }
-    functions.calls.borrow_mut().push(Call { name, arguments });
 }
 
 /// What Scaleform is told about the memory of a movie, `GFx::MemoryParams`.
@@ -178,6 +122,13 @@ impl Drop for Definition<'_> {
 
 impl<'a> Movie<'a> {
     pub(super) fn open(scaleform: &'a mut Scaleform, path: &str, scale: Scale) -> Result<Self, NotOpened> {
+        let mut movie = Self::create(scaleform, path)?;
+        movie.begin(scale);
+        Ok(movie)
+    }
+
+    /// Makes a movie that has its first frame, and nothing of the game yet.
+    fn create(scaleform: &'a mut Scaleform, path: &str) -> Result<Self, NotOpened> {
         let scaleform: &'a Scaleform = scaleform;
         let game = scaleform.game;
         {
@@ -189,62 +140,90 @@ impl<'a> Movie<'a> {
         let random = unsafe { Lent::new(game.global::<RandomState>(RANDOM_STATE), *game.global(RANDOM_STATE)) };
         let movie = Definition::read(scaleform, path).and_then(|definition| definition.start());
         let Some(movie) = movie else { return Err(NotOpened { messages: mem::take(&mut stage().messages) }) };
-        let player = Player { game, movie: movie.as_ptr() };
-        let functions = Box::leak(Box::new(Functions {
-            table: &FUNCTIONS,
-            users: Cell::new(1),
-            player,
-            names: RefCell::default(),
-            calls: RefCell::default(),
-            answers: RefCell::default(),
-        }));
-        let mut movie = Self { player, functions: functions.into(), _random: random };
+        let player = Player { game, movie: movie.as_ptr(), functions: Functions::new(game) };
+        Ok(Self { player, _random: random })
+    }
+
+    /// Fits it into the screen, and lets it run what is due at once.
+    fn begin(&mut self, scale: Scale) {
         // SAFETY: the signature of `Movie::SetViewScaleMode`.
         unsafe {
-            let set: unsafe extern "win64" fn(*mut c_void, Scale) = method(player.movie, place::SET_SCALE);
-            set(player.movie, scale);
+            let set: unsafe extern "win64" fn(*mut c_void, Scale) = method(self.player.movie, place::SET_SCALE);
+            set(self.player.movie, scale);
         }
-        movie.advance(0.0);
-        Ok(movie)
+        self.advance(0.0);
     }
 
     /// Does what the game does in `BSScaleformManager::LoadMovie` and `SWFToCodeFunctionHandler::RegisterCodeObject`.
-    pub(super) fn open_menu(scaleform: &'a mut Scaleform, menu: &Menu) -> Result<Self, NotOpened> {
-        /// The other numbers are those of gamepads.
-        const MOUSE_AND_KEYBOARD: Data = Data::Number(0.0);
-
+    pub(super) fn open_menu(scaleform: &'a mut Scaleform, menu: &Menu, opening: &Opening) -> Result<Self, NotOpened> {
         let names = scaleform.functions(menu);
-        let movie = Self::open(scaleform, menu.movie, menu.scale)?;
+        let mut movie = Self::create(scaleform, menu.movie)?;
+        for answers in &opening.answers {
+            movie.answer(answers);
+        }
+        if let Some(extender) = &opening.extender {
+            movie.extend(extender);
+        }
+        movie.begin(menu.scale);
         let Some(object) = menu.object.and_then(|path| movie.player.variable(path)) else {
             movie.fit_to_screen();
             return Ok(movie);
         };
         if let Some(functions) = object.member("BGSCodeObj").filter(Value::is_object) {
             for name in names {
-                movie.offer_to(&functions, name);
+                functions.set_member(name, &movie.player.value(&Data::GameFunction(name.clone())));
             }
             object.call("onCodeObjCreate", &[]);
         }
-        object.call("SetPlatform", &[MOUSE_AND_KEYBOARD, Data::Bool(false)]);
+        let controls = match opening.controls {
+            Controls::MouseAndKeyboard => 0.0,
+            Controls::Gamepad => 1.0,
+        };
+        object.call("SetPlatform", &[controls.into(), Data::Bool(false)]);
         movie.fit_to_screen();
         let [left, top, ..] = movie.safe_part().map(|edge| f64::from(edge).into());
         object.call("SetSafeRect", &[left, top]);
         drop(object);
+        movie.check_answers();
         Ok(movie)
     }
 
     fn functions(&self) -> &Functions<'a> {
-        // SAFETY: it is there until the movie is dropped. The game changes only the number of users, which is a cell.
-        unsafe { self.functions.as_ref() }
+        // SAFETY: they are there until the movie is dropped. The game changes only the number of users, which is a cell.
+        unsafe { self.player.functions.as_ref() }
     }
 
-    /// Gives an object of the script a function that calls the game.
-    fn offer_to(&self, object: &Value, name: &str) {
-        let number = self.functions().names.borrow().len();
-        self.functions().names.borrow_mut().push(name.to_owned());
-        // SAFETY: `Functions` has the functions of a handler, and is freed after the movie.
-        let function = unsafe { self.player.function(self.functions.as_ptr().cast(), number) };
-        object.set_member(name, &function);
+    /// Ends the test if an answer could not be given as it was wanted.
+    fn check_answers(&self) {
+        let failures = self.functions().take_failures();
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// Puts an object named `f4se` at the root of the movie, and tells the movie about it, as the script extender F4SE
+    /// does when a menu is opened: the root and what is directly in it can have a function `onF4SEObjCreated`, and
+    /// there is an event `F4SE::Initialized`.
+    ///
+    /// # Panics
+    ///
+    /// If the movie has no root that can take the object.
+    pub fn extend(&mut self, extender: &Data) {
+        const CREATED: &str = "onF4SEObjCreated";
+
+        let root = self.player.variable("root").expect("movies have a root");
+        let extender = self.player.value(extender);
+        assert!(root.set_member("f4se", &extender), "the root has no place for it");
+        let tell = |shown: &Value<'a>| {
+            if shown.member(CREATED).is_some_and(|function| function.is_function()) {
+                shown.call_with(CREATED, slice::from_ref(&extender));
+            }
+        };
+        tell(&root);
+        for child in root.children() {
+            tell(&child);
+        }
+        let event = ["F4SE::Initialized".into(), true.into(), false.into()];
+        root.call_with("dispatchEvent", &[self.player.new_object(Some("flash.events.Event"), &event)]);
+        self.check_answers();
     }
 
     /// Lets the game tell the movie how large the screen is, and which part of it can be seen on every television.
@@ -276,6 +255,10 @@ impl<'a> Movie<'a> {
     }
 
     /// Lets so many seconds pass.
+    ///
+    /// # Panics
+    ///
+    /// If an answer of the game could not be given, as for [`Self::act`].
     pub fn advance(&mut self, seconds: f32) {
         /// How many frames the movie may do at once if it is behind, as in the game.
         const MOST_FRAMES: u32 = 2;
@@ -285,6 +268,7 @@ impl<'a> Movie<'a> {
                 method(self.player.movie, place::ADVANCE);
             advance(self.player.movie, seconds, MOST_FRAMES, true);
         }
+        self.check_answers();
     }
 
     /// Everything that the movie shows, from its stage. The movie itself is there as `root1`, and scripts can put more
@@ -310,17 +294,49 @@ impl<'a> Movie<'a> {
     /// if it ended with an error.
     pub fn call(&mut self, path: &str, arguments: &[Data]) -> Option<Data> {
         let (object, name) = path.rsplit_once('.')?;
-        Some(self.player.variable(object)?.call(name, arguments)?.data())
+        let result = self.player.variable(object)?.call(name, arguments)?.data();
+        self.check_answers();
+        Some(result)
     }
 
-    /// What a function of the game answers from now on, by its name. Without this it gives [`Data::Nothing`].
-    pub fn answer(&mut self, function: &str, answer: Data) {
-        self.functions().answers.borrow_mut().insert(function.to_owned(), answer);
+    /// What a function of the game answers from now on. Without this it does nothing and gives [`Data::Nothing`].
+    pub fn answer(&mut self, answers: &Answers) {
+        self.functions().answer(answers);
+    }
+
+    /// Lets the game do something with objects of the movie.
+    ///
+    /// # Panics
+    ///
+    /// If the object or the function is not there, or the object cannot have such a variable. The game would go on, but
+    /// a test that asks for it is wrong.
+    pub fn act(&mut self, action: &Action) {
+        if let Err(failure) = self.functions().perform(self.player, &[], action) {
+            panic!("{failure}, for {action:?}");
+        }
+        self.check_answers();
+    }
+
+    /// Does these things one after the other, and gives what was seen at each [`Step::Look`].
+    pub fn play(&mut self, steps: &[Step]) -> Vec<Seen> {
+        let mut seen = Vec::new();
+        for step in steps {
+            match step {
+                Step::Game(action) => self.act(action),
+                Step::Answer(answers) => self.answer(answers),
+                Step::Input(input) => self.handle(*input),
+                Step::Frames(frames) => (0..*frames).for_each(|_| self.advance(FRAME)),
+                Step::Look => {
+                    seen.push(Seen { shown: self.shown(), calls: self.take_calls(), messages: self.take_messages() })
+                }
+            }
+        }
+        seen
     }
 
     /// Which functions of the game the movie called since this was last asked.
     pub fn take_calls(&mut self) -> Vec<Call> {
-        self.functions().calls.take()
+        self.functions().take_calls()
     }
 
     /// What Scaleform had to say since this was last asked: errors of scripts, and what they write with `trace`.
@@ -347,12 +363,12 @@ impl<'a> Movie<'a> {
 
 impl Drop for Movie<'_> {
     fn drop(&mut self) {
-        // SAFETY: the signature of `Movie::Release`. Nothing uses the movie after this.
-        unsafe { self.player.game.function::<unsafe extern "win64" fn(*mut c_void)>(0x1_4210_7210)(self.player.movie) };
-        // If a function of a script is still there, it has to stay.
-        if self.functions().users.get() == 1 {
-            // SAFETY: it comes from a box, and nobody else uses it.
-            drop(unsafe { Box::from_raw(self.functions.as_ptr()) });
+        self.functions().forget();
+        // SAFETY: the signature of `Movie::Release`. Nothing uses the movie after this, and nothing but its scripts its
+        // functions.
+        unsafe {
+            self.player.game.function::<unsafe extern "win64" fn(*mut c_void)>(0x1_4210_7210)(self.player.movie);
+            Functions::release(self.player.functions);
         }
     }
 }
@@ -372,6 +388,7 @@ union EventContent {
     mouse: MouseEvent,
     key: KeyEvent,
     letter: LetterEvent,
+    stick: StickEvent,
 }
 
 #[derive(Clone, Copy)]
@@ -400,6 +417,15 @@ struct LetterEvent {
     keyboard: u8,
 }
 
+#[derive(Clone, Copy)]
+#[repr(C)]
+struct StickEvent {
+    stick: u32,
+    gamepad: u8,
+    x: f32,
+    y: f32,
+}
+
 impl From<Input> for Event {
     fn from(input: Input) -> Self {
         let mouse = |kind, x, y, lines| {
@@ -420,6 +446,14 @@ impl From<Input> for Event {
             Input::Letter(letter) => {
                 let letter = LetterEvent { letter: letter.into(), keyboard: 0 };
                 Self { kind: 29, modifiers: 0, content: EventContent { letter } }
+            }
+            Input::Stick { stick, x, y } => {
+                let stick = match stick {
+                    Stick::Left => 0xff1b,
+                    Stick::Right => 0xff1a,
+                };
+                let stick = StickEvent { stick, gamepad: 0, x, y };
+                Self { kind: 18, modifiers: 0, content: EventContent { stick } }
             }
         }
     }
