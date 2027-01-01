@@ -58,6 +58,48 @@ pub enum Levels {
     NextAbove,
 }
 
+settings! {
+    /// What the level of a place is multiplied by for people who were placed as easier or harder ones.
+    pub struct ChallengeSettings {
+        /// For easy ones.
+        easy: f32 = Game("fLeveledActorMultEasy", 0.25),
+        /// For medium ones.
+        medium: f32 = Game("fLeveledActorMultMedium", 0.5),
+        /// For hard ones.
+        hard: f32 = Game("fLeveledActorMultHard", 0.75),
+        /// For very hard ones.
+        very_hard: f32 = Game("fLeveledActorMultVeryHard", 1.0),
+    }
+}
+
+/// How strong people from leveled lists are where they were placed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Challenge {
+    /// The level that is wanted.
+    pub level: u16,
+    /// Which entries can be taken.
+    pub levels: Levels,
+}
+
+impl Challenge {
+    /// Takes the level of the place, and
+    /// [how hard somebody was placed](crate::placed::PlacedPerson::level_choice): 0 easy, 1 medium, 2 hard, 3 very
+    /// hard. For legendary people, that does not count.
+    pub fn new(place_level: u16, difficulty: Option<u32>, settings: &ChallengeSettings) -> Self {
+        let (factor, levels) = match difficulty {
+            Some(0) => (settings.easy, Levels::AllBelow),
+            Some(1) => (settings.medium, Levels::Highest),
+            Some(2) => (settings.hard, Levels::Highest),
+            Some(3) => (settings.very_hard, Levels::NextAbove),
+            None | Some(4) => (1.0, Levels::OfList),
+            Some(_) => (1.0, Levels::Highest),
+        };
+        // The original only keeps the lowest bytes.
+        let level = (f32::from(place_level) * factor).floor() as i64 as u16;
+        Self { level: level.max(1), levels }
+    }
+}
+
 /// What is known about the parts that something from a leveled list will have.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Conditions {

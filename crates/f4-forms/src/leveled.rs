@@ -25,7 +25,7 @@ pub struct Leveled {
     pub most: u8,
     /// Labels for what is taken, and how likely each is, in percent.
     pub keywords: Vec<(Link<Keyword>, u32)>,
-    /// A global that belongs to the list. What it does is not known yet.
+    /// The global that says how likely what is taken is special loot, in percent.
     pub special_global: Option<Link<Global>>,
 }
 

@@ -43,6 +43,7 @@ mod scenes;
 mod simple;
 mod sounds;
 mod story;
+mod templates;
 mod usable;
 mod water;
 mod weather;

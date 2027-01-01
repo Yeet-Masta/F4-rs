@@ -64,13 +64,10 @@ pub fn records() -> &'static [Numbered] {
 /// The records as the port sees them.
 pub fn forms() -> &'static Forms {
     static FORMS: LazyLock<Forms> = LazyLock::new(|| {
-        /// The flag of a record that is packed, which ours are not.
-        const IS_PACKED: u32 = 0x4_0000;
-
         let mut contents = [&b"TES4"[..], &[0; 20]].concat();
         for Numbered { tag, id, flags, version, data } in records() {
             contents.extend(tag.0);
-            let head = [data.len() as u32, flags & !IS_PACKED, *id, 0, (*version).into()];
+            let head = [data.len() as u32, *flags, *id, 0, (*version).into()];
             contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
             contents.extend(data);
         }
@@ -107,6 +104,8 @@ impl All {
     fn read(&mut self, items: Items<'_>, plugins: &[usize]) {
         /// The flag of a record that only changes a part of a form.
         const PARTIAL: u32 = 0x4000;
+        /// The flag of a record that is packed, which ours are not.
+        const IS_PACKED: u32 = 0x4_0000;
 
         for item in items {
             match item.unwrap() {
@@ -121,7 +120,13 @@ impl All {
                     let place = *self.places.entry(key).or_insert(next);
                     let id = if key.1 <= BUILT_IN { key.1 } else { BUILT_IN + 1 + place as u32 };
                     let data = record.data().unwrap().into_owned();
-                    let numbered = Numbered { tag: record.tag, id, flags: record.flags, version: record.version, data };
+                    let numbered = Numbered {
+                        tag: record.tag,
+                        id,
+                        flags: record.flags & !IS_PACKED,
+                        version: record.version,
+                        data,
+                    };
                     if place == next {
                         self.records.push(numbered);
                         self.plugins.push(plugins.to_vec());
@@ -265,6 +270,11 @@ impl GameForms {
 
     pub fn get(&self, id: u32) -> Option<GameForm> {
         self.addresses.get(&id).map(|&address| GameForm { address })
+    }
+
+    /// Lets a form of the game count as none.
+    pub fn take_for_none(&mut self, form: &GameForm) {
+        self.ids.insert(form.address, 0);
     }
 
     /// The number of the form at an address, or 0 if there is none.

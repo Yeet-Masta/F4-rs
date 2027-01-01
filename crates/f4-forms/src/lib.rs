@@ -31,6 +31,7 @@ pub mod head;
 pub mod idle;
 pub mod image;
 pub mod impact;
+pub mod inheritance;
 pub mod item;
 pub mod keyword;
 pub mod land;
