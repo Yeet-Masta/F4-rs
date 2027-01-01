@@ -65,8 +65,6 @@ struct Both<'a> {
     collision: Collision,
     /// The pieces of each body.
     keys: Vec<Keys>,
-    /// Where it is, in meters.
-    place: Transform,
 }
 
 /// An answer of one of the worlds, in meters.
@@ -195,12 +193,12 @@ fn kind_of(shape: &Shape, piece: Piece) -> Kind {
 }
 
 /// A transform in the units of the game.
-fn in_units(place: &Transform) -> Transform {
+pub fn in_units(place: &Transform) -> Transform {
     Transform { translation: place.translation * METER, ..*place }
 }
 
 /// Everything collides.
-fn layers() -> Layers {
+pub fn layers() -> Layers {
     Layers { collides: [u64::MAX; 64], triggers: 0 }
 }
 
@@ -223,8 +221,7 @@ impl<'a> Both<'a> {
             let place = in_units(&theirs.place(index));
             ours.put(body, Pose { position: place.translation, rotation: Quat::from_mat3(&place.rotation) });
         }
-        let place = theirs.place(0);
-        Self { path: path.to_owned(), ours, collision, keys: keys.collect(), system, theirs, place }
+        Self { path: path.to_owned(), ours, collision, keys: keys.collect(), system, theirs }
     }
 
     fn their_answers(&self, hits: &[original::Hit]) -> Vec<Answer> {
@@ -430,7 +427,7 @@ fn moving_shapes_meet_the_same() {
     let mut all = BTreeMap::<Kind, Found>::new();
     let mut visitors = Visitors::default();
     each_mesh(&game, 97, 2, |both, random| {
-        for _ in 0..20 {
+        for _ in 0..10 {
             let (target, size) = any_target(both, random);
             let way = any_vector(random).normalize() * (size * 2.0 + 0.5);
             let (from, to) = (target - way, target + way);

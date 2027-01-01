@@ -140,14 +140,37 @@ impl<T: Copy> Tree<T> {
         }
     }
 
-    /// Makes the box of a node and of all above it as small as it can be.
+    /// Makes the box of a node and of all above it as small as it can be, after something below has changed.
     fn fit(&mut self, mut node: Option<u32>) {
         while let Some(place) = node {
-            if let Content::Nodes([first, second]) = self.node(place).content {
-                self.node_mut(place).bounds = self.node(first).bounds.with(self.node(second).bounds);
+            if let Content::Nodes(nodes) = self.node(place).content {
+                let [first, second] = nodes.map(|node| self.node(node).bounds);
+                self.node_mut(place).bounds = first.with(second);
+                self.exchange(nodes);
             }
             node = self.node(place).parent;
         }
+    }
+
+    /// Exchanges one of two neighbors with a node below the other one if that makes a box smaller. Without this, a tree
+    /// to which items are added one by one is much slower than one that was made at once.
+    fn exchange(&mut self, neighbors: [u32; 2]) {
+        let [first, second] = neighbors;
+        let mut best = None;
+        for (moved, other) in [(first, second), (second, first)] {
+            let Node { bounds, content: Content::Nodes(below), .. } = *self.node(other) else { continue };
+            for (up, stays) in [(below[0], below[1]), (below[1], below[0])] {
+                let gain = area(bounds) - area(self.node(moved).bounds.with(self.node(stays).bounds));
+                if gain > best.map_or(0.0, |(gain, _)| gain) {
+                    best = Some((gain, [moved, other, up, stays]));
+                }
+            }
+        }
+        let Some((_, [moved, other, up, stays])) = best else { return };
+        let above = self.node(other).parent;
+        self.replace(above, moved, up);
+        self.replace(Some(other), up, moved);
+        self.node_mut(other).bounds = self.node(moved).bounds.with(self.node(stays).bounds);
     }
 
     /// Calls `visit` for the items whose boxes are not farther away than `limit`, the nearest boxes first.
@@ -155,9 +178,13 @@ impl<T: Copy> Tree<T> {
     /// `distance` says how far away a box is, which must not be more than what is in it. `visit` returns the limit from
     /// there on.
     pub fn visit(&self, mut limit: f32, distance: impl Fn(&Bounds) -> f32, mut visit: impl FnMut(T) -> f32) {
+        /// Trees are seldom deeper, so this saves a lot of small allocations.
+        const USUAL_DEPTH: usize = 32;
+
         let Some(root) = self.root else { return };
-        let mut waiting = vec![(distance(&self.node(root).bounds), root)];
-        while let Some((away, place)) = waiting.pop() {
+        let mut waiting = Vec::with_capacity(USUAL_DEPTH);
+        let mut next = Some((distance(&self.node(root).bounds), root));
+        while let Some((away, place)) = next.take().or_else(|| waiting.pop()) {
             if away > limit || away.is_nan() {
                 continue;
             }
@@ -166,7 +193,10 @@ impl<T: Copy> Tree<T> {
                 Content::Nodes(nodes) => {
                     let [first, second] = nodes.map(|node| (distance(&self.node(node).bounds), node));
                     let (near, far) = if second.0 < first.0 { (second, first) } else { (first, second) };
-                    waiting.extend([far, near].into_iter().filter(|&(away, _)| away <= limit));
+                    if far.0 <= limit {
+                        waiting.push(far);
+                    }
+                    next = Some(near);
                 }
             }
         }

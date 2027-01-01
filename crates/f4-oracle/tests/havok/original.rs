@@ -338,22 +338,23 @@ impl<'a> World<'a> {
         })
     }
 
-    /// The first thing that a ray meets, as fast as the game finds it. Nothing but the distance is returned.
-    pub fn first(&self, query: &mut RayQuery, from: Vec3, to: Vec3) -> Option<f32> {
-        const RESULT_FRACTION: usize = 0x40;
+    /// Which part of a ray is before the first thing that it meets, as fast as the game finds it.
+    pub fn first(&self, collector: &mut Nearest, from: Vec3, to: Vec3) -> Option<f32> {
+        const FRACTION: usize = 0x40;
         const HAS_HIT: usize = 0x80;
         let [from, to] = [from, to].map(Columns::vector);
+        let Nearest { query, hit } = collector;
         // SAFETY: as in `ray`, and the signature of the constructor of `hknpClosestHitCollector`.
         unsafe {
             type Create = unsafe extern "win64" fn(*mut Memory, *const Columns<1>, *const Columns<1>);
             let create: Create = self.game.function(0x1_4023_7980);
-            create(&raw mut *query.query, &raw const from, &raw const to);
-            self.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_4001_f8a0)(&raw mut *query.collector);
+            create(&raw mut **query, &raw const from, &raw const to);
+            self.game.function::<unsafe extern "win64" fn(*mut Memory)>(0x1_4001_f8a0)(&raw mut **hit);
             let cast: unsafe extern "win64" fn(*const Memory, *const Memory, *mut Memory) =
                 self.game.function(0x1_4151_fc50);
-            cast(&raw const *self.memory, &raw const *query.query, &raw mut *query.collector);
+            cast(&raw const *self.memory, &raw const **query, &raw mut **hit);
         }
-        (query.collector.get::<u8>(HAS_HIT) != 0).then(|| query.collector.get(RESULT_FRACTION))
+        (hit.get::<u8>(HAS_HIT) != 0).then(|| hit.get(FRACTION))
     }
 
     /// All that a solid shape meets on its way.
@@ -418,14 +419,14 @@ impl<'a> World<'a> {
 }
 
 /// What [`World::first`] uses again for each ray.
-pub struct RayQuery {
+pub struct Nearest {
     query: Box<Memory>,
-    collector: Box<Memory>,
+    hit: Box<Memory>,
 }
 
-impl RayQuery {
+impl Nearest {
     pub fn new() -> Self {
-        Self { query: Memory::new(), collector: Memory::new() }
+        Self { query: Memory::new(), hit: Memory::new() }
     }
 }
 

@@ -5,6 +5,7 @@ mod filters;
 mod original;
 mod rays;
 mod shapes;
+mod speed;
 mod states;
 
 use f4_core::{maths::Transform, random::Random};

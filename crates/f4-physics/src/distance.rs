@@ -136,7 +136,7 @@ impl Pair<'_> {
     fn gap(&self, towards: DVec3) -> Gap {
         /// More than any two hulls need, unless rounding leads in a circle.
         const MOST_STEPS: usize = 64;
-        /// How much closer a corner has to be to go on, compared with the distance.
+        /// How much closer a corner has to be to go on, compared with the distance and with how far away the corners are.
         const PRECISION: f64 = 1e-9;
         /// What counts as no distance, compared with how far away the corners are.
         const NOTHING: f64 = 1e-9;
@@ -150,11 +150,19 @@ impl Pair<'_> {
                 return self.depth(&simplex);
             }
             let corner = self.farthest(-closest);
-            if squared - closest.dot(corner.place) <= squared * PRECISION || simplex.has(corner) {
+            let distance = squared.sqrt();
+            let is_closer = squared - closest.dot(corner.place) > distance * (distance + size.sqrt()) * PRECISION;
+            if !is_closer || simplex.has(corner) {
                 break;
             }
-            simplex.add(corner);
-            simplex.reduce();
+            let mut next = simplex;
+            next.add(corner);
+            next.reduce();
+            // Rounding can lead away again when corners are almost on a plane.
+            if next.count < 4 && next.closest().length_squared() >= squared {
+                break;
+            }
+            simplex = next;
         }
         let closest = simplex.closest();
         let distance = closest.length();
@@ -303,13 +311,17 @@ fn shares_in_triangle([a, b, c]: [DVec3; 3]) -> [f64; 3] {
 fn shares_in_tetrahedron(corners: [DVec3; 4]) -> [f64; 4] {
     /// Each side with the corner that is not on it.
     const SIDES: [([usize; 3], usize); 4] = [([0, 1, 2], 3), ([0, 2, 3], 1), ([0, 3, 1], 2), ([1, 3, 2], 0)];
+    /// The part of its length that a corner can be away from the plane of the others because of rounding.
+    const FLAT: f64 = 1e-9;
 
     let mut best = (f64::INFINITY, [0.25; 4]);
     for (side, opposite) in SIDES {
         let [a, b, c] = side.map(|corner| corners[corner]);
         let normal = (b - a).cross(c - a);
-        // A flat one has no inside, so each of its sides is looked at.
-        let is_outside = a.dot(normal) * (a - corners[opposite]).dot(normal) <= 0.0;
+        let height = (a - corners[opposite]).dot(normal);
+        // A flat one has no inside, so each of its sides is looked at. Blocks have many corners on a plane.
+        let is_flat = height.abs() <= FLAT * normal.length() * (a - corners[opposite]).length();
+        let is_outside = is_flat || a.dot(normal) * height <= 0.0;
         if is_outside {
             let shares = shares_in_triangle([a, b, c]);
             let distance = (a * shares[0] + b * shares[1] + c * shares[2]).length_squared();
@@ -494,6 +506,59 @@ mod tests {
                 places.map(|(u, v)| point.distance(a + (b - a) * u + (c - a) * v)).fold(f32::INFINITY, f32::min);
             assert!(found.distance <= least + 1e-5 && found.distance > least - 0.03, "{found:?}, but {least}");
             assert!((found.point + found.normal * found.distance).abs_diff_eq(point, 1e-4), "{found:?}");
+        }
+    }
+
+    /// How far two hulls are apart along a direction. No direction has more than the distance between them, and if they
+    /// are in each other, none has less than the way out.
+    fn apart(target: &[Vec3], other: &[Vec3], normal: Vec3) -> f32 {
+        let along = |point: &Vec3| point.as_dvec3().dot(normal.as_dvec3());
+        let most = target.iter().map(along).fold(f64::NEG_INFINITY, f64::max);
+        (other.iter().map(along).fold(f64::INFINITY, f64::min) - most) as f32
+    }
+
+    /// Shapes of the game have many points that are almost on a plane, and sides that are long and thin.
+    #[test]
+    fn the_normal_proves_the_distance() {
+        let mut random = Random::new(4);
+        for round in 0..20_000 {
+            let count = 1 + random.below(30) as usize;
+            let size = (any_vector(&mut random).abs() * 300.0).max(Vec3::splat(0.01)) * Vec3::new(1.0, 0.1, 1.0);
+            let mut other: Vec<_> = (0..count).map(|_| any_vector(&mut random) * size).collect();
+            if round % 2 == 0 {
+                // Almost flat below.
+                other.iter_mut().for_each(|point| point.z = point.z.max(-0.1 * size.z) + 1e-3 * random.signed_unit());
+            }
+            let triangle: [Vec3; 3] = std::array::from_fn(|_| any_vector(&mut random) * Vec3::new(500.0, 500.0, 1.0));
+            let way = Vec3::Z * (size.z * 0.1 + random.between(-1.0, 3.0));
+            other.iter_mut().for_each(|point| *point += way);
+            let hull = |points| Hull { points, radius: 0.0 };
+            let found = closest(hull(&triangle), hull(&other));
+            let proof = apart(&triangle, &other, found.normal);
+            assert!(
+                (found.distance - proof).abs() < 1e-3,
+                "{round}: {found:?}, but {proof} for {triangle:?} and {other:?}"
+            );
+        }
+    }
+
+    /// The sides of a block have four corners on a plane, and so has the difference of two shapes then.
+    #[test]
+    fn corners_on_a_plane_are_no_trouble() {
+        let mut random = Random::new(5);
+        for round in 0..20_000 {
+            let size = any_vector(&mut random).abs() * 300.0 + 1.0;
+            let turn = glam::Quat::from_scaled_axis(any_vector(&mut random) * 3.0);
+            let other: Vec<_> = block(size, Vec3::ZERO).into_iter().map(|corner| turn * corner).collect();
+            let triangle: [Vec3; 3] = std::array::from_fn(|_| any_vector(&mut random) * 300.0);
+            // Close to the side that the triangle is at.
+            let hull = |points| Hull { points, radius: 0.0 };
+            let first = closest(hull(&triangle), hull(&other));
+            let way = -first.normal * (first.distance - random.between(-0.1, 0.1));
+            let other: Vec<_> = other.iter().map(|&corner| corner + way).collect();
+            let found = closest(hull(&triangle), hull(&other));
+            let proof = apart(&triangle, &other, found.normal);
+            assert!((found.distance - proof).abs() < 1e-3, "{round}: {found:?}, but {proof}");
         }
     }
 
