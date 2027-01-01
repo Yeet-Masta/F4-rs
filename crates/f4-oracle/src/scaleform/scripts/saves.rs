@@ -37,8 +37,8 @@ pub fn saves() -> Script {
         actions.push(Action::call(panel(), "onSaveLoadBatchComplete", vec![true.into()]));
         Answer::from(actions)
     };
-    // The details of a save come when it has been selected for a while: of the first one already when the game fills the
-    // list at the start, then when somebody opens it, and last of the second one.
+    // The details of a save come when it has been selected for a while: of the first one already when the game fills
+    // the list at the start, then when somebody opens it, and last of the second one.
     let details = [0, 0, 1].map(|index| {
         let save = &SAVES[index];
         let level = 4.0 - index as f64;

@@ -31,7 +31,7 @@ The scripts are in `f4_oracle::scaleform::scripts`. Names, kinds and order of wh
 
 ## Proof
 
-16 new tests in `tests/scaleform/answers.rs` and `mods.rs`, 31 in the program now. All need the executable and the four archives with movies, and take ABOUT seconds together in debug.
+16 new tests in `tests/scaleform/answers.rs` and `mods.rs`, 31 in the program now. All need the executable and the four archives with movies, and take 17 seconds together in debug.
 
 - **Every text that can be seen** in each of the 16 tabs is compared as a whole list, so that nothing may be missing or too much. The buttons below are left out, apart from three of them. The expected texts follow from the values: `2287` from year 287, `9:30 AM` from 9.5 hours, `3` from a weight of 3.5 without a precision.
 - **The marker of the world map** is where the corners of the map and the margins that the movie has put it, calculated by hand, within 0.05 pixels.
@@ -39,7 +39,8 @@ The scripts are in `f4_oracle::scaleform::scripts`. Names, kinds and order of wh
 - **Each of the answers is needed:** a test takes each one away and wants another result.
 - An answer that cannot be given as it is written ends the test with a message, where the game would silently go on.
 
-PLANTED
+24 errors were planted in the code that answers, and 23 of them make a test fail now: a list that is not emptied, always the first answer, only the first variable or the first action, arguments shifted by one, no result, answers that cannot be given passed over, a gamepad shown as a mouse, no word to what is in the root, no event, no object of F4SE, loose files ignored or found only by their exact name, sticks exchanged or upside down, no pictures, a picture of another shape, the last digit lost, items in reverse, answers that come too late, objects shared without counting, kept objects that are not let go, calls noted after their answers.
+The first round missed the last one, and the test was made stricter. **Still missed:** F4SE coming after the first frame and not before it. No movie here looks at it that early.
 
 ## What was found on the way
 

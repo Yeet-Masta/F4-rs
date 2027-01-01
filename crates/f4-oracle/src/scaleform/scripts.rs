@@ -20,8 +20,8 @@ use crate::player::{Action, Data, Input, Step, Target};
 /// The key Enter.
 const ENTER: u32 = 13;
 
-/// What the script extender F4SE puts at the root of each movie as `f4se`, in version 0.6.23, the last one for the version
-/// of the game that the tests use. `plugins` has an object for each of its plugins that adds something to menus.
+/// What the script extender F4SE puts at the root of each movie as `f4se`, in version 0.6.23, the last one for the
+/// version of the game that the tests use. `plugins` has an object for each of its plugins that adds something to menus.
 ///
 /// The names and numbers are from its source, `f4se/Hooks_Scaleform.cpp`. Calls are noted as `f4se.` and the name.
 pub fn f4se(plugins: Data) -> Data {

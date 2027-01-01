@@ -243,9 +243,10 @@ fn a_container_shows_its_things_and_lets_somebody_take_them() {
         assert_eq!(seen.messages, []);
     }
 
-    // The first thing, one of it, out of the container.
+    // The first thing, one of it, out of the container. What the answer makes the menu call comes after it.
     let taken = Call { name: "transferItem".to_owned(), arguments: vec![0.0.into(), 1.0.into(), true.into()] };
-    assert!(after.calls.contains(&taken), "{:?}", after.calls);
+    assert_eq!(after.calls.first(), Some(&taken));
+    assert!(names(&after.calls).contains(&"show3D"));
     assert_eq!(inside(after), ["Wrench", "Duct Tape (3)", "Stimpak"]);
     assert_eq!(carried(after), ["10mm Pistol", "Wrench"]);
     assert_eq!(weight(after), ["46/210"]);

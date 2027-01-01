@@ -2,8 +2,8 @@
 
 use crate::player::{Action, Data, Opening, Script, Step, Target};
 
-/// The game shows 64 percent of health, 12 rounds with 87 more, and a message. It is looked at once the message is there,
-/// and again when it is gone.
+/// The game shows 64 percent of health, 12 rounds with 87 more, and a message. It is looked at once the message is
+/// there, and again when it is gone.
 pub fn hud() -> Script {
     /// The message fades in, stays, and fades out.
     const FRAMES: [usize; 2] = [20, 150];

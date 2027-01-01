@@ -62,7 +62,7 @@ extern "win64" fn nothing() {}
 ///
 /// Only for the game.
 unsafe extern "win64" fn answer_call(functions: &Functions, parameters: &Parameters) {
-    let player = Player { game: functions.game, movie: parameters.movie, functions: NonNull::from(functions).cast() };
+    let player = Player { game: functions.game, movie: parameters.movie, functions: NonNull::from(functions) };
     let arguments = match parameters.count {
         0 => &[],
         // SAFETY: the game gives so many arguments.
