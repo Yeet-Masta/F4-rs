@@ -45,7 +45,7 @@ pub struct Mixer {
     /// changes it.
     pub speed_of_sound: f32,
     /// How many sounds can be heard at once. If there are more, those with a low priority number are kept, and of
-    /// those with the same number the loudest. The others go on without being heard.
+    /// those with the same number the ones with the greatest volume. The others go on without being heard.
     pub limit: usize,
     speakers: Speakers,
     listener: Listener,
@@ -378,6 +378,26 @@ mod tests {
         assert_eq!((after(&mut mixer, 1), mixer.count()), ([0.0; 2], 0));
     }
 
+    /// A jump between two samples is heard as a crack.
+    #[test]
+    fn a_change_never_cracks() {
+        let changes: [fn(&mut Playing); 4] =
+            [|sound| sound.set_volume(0.1), Playing::pause, Playing::resume, Playing::stop];
+        let mut mixer = mixer();
+        let key = mixer.play(steady(0.5, 100), REPEATING);
+        let mut last = after(&mut mixer, 1)[0];
+        for change in changes {
+            change(mixer.sound_mut(key).unwrap());
+            let mut samples = [0.0; 2 * BLOCK * 2];
+            mixer.render(&mut samples);
+            for [left, _] in samples.as_chunks().0 {
+                assert!((left - last).abs() < 0.002, "{last} and then {left}");
+                last = *left;
+            }
+        }
+        assert_eq!(last, 0.0);
+    }
+
     #[test]
     fn sounds_fade_in_and_out() {
         let mut mixer = mixer();
@@ -441,11 +461,11 @@ mod tests {
     fn those_that_matter_least_give_way_and_go_on_unheard() {
         let mut mixer = mixer();
         mixer.limit = 2;
-        let play = |mixer: &mut Mixer, level, priority| {
-            mixer.play(steady(level, 4800), Start { priority, ..Start::default() })
+        let play = |mixer: &mut Mixer, volume: f32, priority| {
+            mixer.play(steady(0.5, 4800), Start { volume: volume * 2.0, priority, ..Start::default() })
         };
-        play(&mut mixer, 0.2, 128);
         play(&mut mixer, 0.1, 128);
+        play(&mut mixer, 0.2, 128);
         assert!(is_close(after(&mut mixer, 1), [0.3; 2]));
         // It matters more, though it is not loud. The quietest of the others gives way.
         let important = play(&mut mixer, 0.05, 1);
