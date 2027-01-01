@@ -17,6 +17,7 @@
 mod cast;
 pub mod data;
 pub mod game;
+pub mod havok;
 mod imports;
 pub mod numbers;
 pub mod records;
