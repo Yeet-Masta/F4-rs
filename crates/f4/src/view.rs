@@ -2,6 +2,7 @@
 
 mod canvas;
 mod card;
+mod clouds;
 mod draw;
 mod library;
 mod load;
@@ -31,6 +32,7 @@ use winit::event_loop::EventLoop;
 use self::{
     canvas::{Canvas, Shot},
     card::Card,
+    clouds::Clouds,
     draw::{Painter, Things},
     library::Library,
     load::Game,
@@ -83,7 +85,8 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let view = viewpoint.camera(SIZE);
     let card = Card::new(InstanceDescriptor::new_without_display_handle())?;
     let moment = scene.moment(wish.hour.unwrap_or(NOON))?;
-    let (mut library, things, mut lights) = collect(out, &game, &scene, &card, &view)?;
+    let (mut library, things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
+    clouds.settle(view.position, moment.wind);
     (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
 
     let package = shaders(&library)?;
@@ -91,7 +94,9 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let mut canvas = Canvas::new(&card, &groups, SIZE)?;
     let ready = canvas.prepare(&mut library, &things);
     let colors = library.color_table(moment.image_space.colors.as_deref());
-    let shot = Shot { view: &view, lights: &lights, moment: &moment, seconds: 0.0, passed: 0.0, colors: &colors };
+    let (seconds, passed) = (0.0, 0.0);
+    let shot =
+        Shot { view: &view, lights: &lights, moment: &moment, seconds, passed, clouds: &clouds, colors: &colors };
     let (commands, drawn) = canvas.draw(&mut library, &things, &ready, &shot)?;
     let drawn = card::Picture::read(&card.device, &card.queue, commands, &drawn)?;
     library.report(out)?;
@@ -105,7 +110,7 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let viewpoint = wish.viewpoint(&scene)?;
     let events = EventLoop::new()?;
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
-    let (mut library, things, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
+    let (mut library, things, mut clouds, lights) = collect(out, &game, &scene, &card, &viewpoint.camera([1; 2]))?;
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
@@ -113,7 +118,8 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     library.report(out)?;
     out.flush()?;
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
-    let start = Start { scene: &scene, lights, viewpoint, clock };
+    clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
+    let start = Start { scene: &scene, clouds, lights, viewpoint, clock };
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)
@@ -139,7 +145,7 @@ fn collect<'a>(
     scene: &Scene<'a>,
     card: &Card,
     camera: &View,
-) -> Result<(Library<'a>, Things<'a>, Lights)> {
+) -> Result<(Library<'a>, Things<'a>, Clouds, Lights)> {
     let mut painter = Painter::new(&game.files, card);
     let Moment { sun, ambient, sky, .. } = scene.moment(NOON)?;
     let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
@@ -155,9 +161,9 @@ fn collect<'a>(
     if let Some(sky) = sky {
         painter.add_sky(&sky);
     }
-    writeln!(out, "{count} things and {} lamps", lights.lamps.len())?;
-    let (library, things) = painter.finish();
-    Ok((library, things, lights))
+    let (library, things, clouds) = painter.finish();
+    writeln!(out, "{count} things, {} lamps and {} particle systems", lights.lamps.len(), clouds.count())?;
+    Ok((library, things, clouds, lights))
 }
 
 /// Adds things with their lamps, and says how many of them there are to see.

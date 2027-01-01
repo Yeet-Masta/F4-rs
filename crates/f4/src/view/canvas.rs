@@ -9,8 +9,8 @@ use f4_formats::{
     shader::ShaderGroup,
 };
 use f4_render::{
-    Frame, FrameBuffer, Layer, View, draw_layers,
-    effect_pass::{self, EffectPass, Prepared},
+    Features, Frame, FrameBuffer, Layer, View, draw_layers,
+    effect_pass::{self, EffectPass, Prepared, Squares},
     finish_pass::FinishPass,
     forward_pass::{self, ForwardPass},
     geometry_pass::{self, GeometryPass, Object, Targets},
@@ -25,6 +25,7 @@ use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, Tex
 
 use super::{
     card::{Card, Picture},
+    clouds::{Cloud, Clouds},
     draw::{ClearLook, EffectLook, Land, SurfaceLook, Thing, Things},
     library::Library,
     scene::Moment,
@@ -53,6 +54,15 @@ pub struct Ready<'a> {
     casters: Vec<Caster<'a>>,
 }
 
+/// Adds an effect to those that are drawn over the picture or to what is drawn before the light.
+fn add_effect<'a>(effect: Option<Prepared<'a>>, layers: &mut Vec<Layer<'a>>, ready: &mut Ready<'a>) {
+    match effect {
+        Some(Prepared::OnSurface(object)) => ready.objects.push(object),
+        Some(Prepared::Over(layer)) => layers.push(layer),
+        None => {}
+    }
+}
+
 /// A picture to draw.
 pub struct Shot<'a> {
     pub view: &'a View,
@@ -62,6 +72,8 @@ pub struct Shot<'a> {
     pub seconds: f32,
     /// The time since the last picture, in which the eye gets used to another light.
     pub passed: f32,
+    /// The particles at this moment.
+    pub clouds: &'a Clouds,
     /// The colors that the picture gets in place of its own.
     pub colors: &'a TextureView,
 }
@@ -157,13 +169,27 @@ impl<'a> Canvas<'a> {
             let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
             let material = effect_pass::Material { look, textures, tiling, two_sided };
             let pose = thing.pose(&place);
-            match library.drawn(self.effect.prepare(&thing.mesh, &material, pose, seen, &self.targets.depth)) {
-                Some(Prepared::OnSurface(object)) => ready.objects.push(object),
-                Some(Prepared::Over(layer)) => layers.push(layer),
-                None => {}
-            }
+            let prepared = self.effect.prepare(&thing.mesh, &material, pose, seen, &self.targets.depth);
+            add_effect(library.drawn(prepared), &mut layers, ready);
         }
         layers
+    }
+
+    /// Prepares particles.
+    fn prepare_particles<'s>(
+        &mut self,
+        library: &mut Library<'_>,
+        squares: &'s [(&Cloud, Squares)],
+        seen: (&View, &Lights),
+        (layers, ready): (&mut Vec<Layer<'s>>, &mut Ready<'s>),
+    ) {
+        for (Cloud { look, textures, tiling, .. }, Squares { mesh, place }) in squares {
+            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
+            let two_sided = look.features.contains(Features::TWO_SIDED);
+            let material = effect_pass::Material { look, textures, tiling: *tiling, two_sided };
+            let prepared = self.effect.prepare(mesh, &material, place.into(), seen, &self.targets.depth);
+            add_effect(library.drawn(prepared), layers, ready);
+        }
     }
 
     /// Draws a picture. `ready` is what [`prepare`](Self::prepare) has made of the same things.
@@ -174,13 +200,15 @@ impl<'a> Canvas<'a> {
         ready: &Ready<'_>,
         shot: &Shot<'_>,
     ) -> Result<(CommandEncoder, Texture)> {
-        let &Shot { view, lights, moment, seconds, passed, colors } = shot;
+        let &Shot { view, lights, moment, seconds, passed, clouds, colors } = shot;
         self.frame.set(&self.queue, &Frame::still(view, moment.fog));
         let mut turning = Ready::default();
         for thing in things.solid.iter().filter(|thing| thing.place.turns()) {
             self.add_solid(library, thing, &thing.place.seen_from(view), &mut turning);
         }
-        let layers = self.prepare_layers(library, things, (view, lights), &mut turning);
+        let squares = clouds.seen_from(view, &self.device);
+        let mut layers = self.prepare_layers(library, things, (view, lights), &mut turning);
+        self.prepare_particles(library, &squares, (view, lights), (&mut layers, &mut turning));
         let outside = (moment.outside.as_ref(), seconds);
         let waters = things.waters.iter().filter_map(|water| {
             library.drawn(water.prepare(&mut self.water, (view, lights), outside, &self.targets)).flatten()
