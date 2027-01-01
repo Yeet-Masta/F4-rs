@@ -1,5 +1,7 @@
 //! Which blocks of land or buildings there are, and how others take their place.
 
+use std::mem;
+
 use super::{Block, Crossfade, FileState, Kind, ShownBlock, Square, Squares, Surroundings};
 
 /// All blocks of one kind.
@@ -7,6 +9,9 @@ use super::{Block, Crossfade, FileState, Kind, ShownBlock, Square, Squares, Surr
 pub(super) struct Layer {
     kind: Kind,
     states: Vec<State>,
+    /// How many steps each square fades in a frame. The original adds one whenever a block starts to fade, also if it
+    /// does so already.
+    steps: Vec<u32>,
     /// What happens when its files are loaded.
     changes: Vec<Change>,
 }
@@ -59,7 +64,7 @@ enum ChangeKind {
 
 impl Layer {
     pub(super) fn new(kind: Kind, count: usize) -> Self {
-        Self { kind, states: vec![State::Empty; count], changes: Vec::new() }
+        Self { kind, states: vec![State::Empty; count], steps: vec![0; count], changes: Vec::new() }
     }
 
     pub(super) fn blocks(&self, squares: &Squares) -> impl Iterator<Item = ShownBlock> {
@@ -103,7 +108,7 @@ impl Layer {
 
     /// Makes the changes whose files are loaded, and forgets those that do not fit any more.
     pub(super) fn finish(&mut self, surroundings: &Surroundings<'_>) {
-        for change in std::mem::take(&mut self.changes) {
+        for change in mem::take(&mut self.changes) {
             if !self.fits(change, surroundings.squares) {
                 continue;
             }
@@ -121,22 +126,10 @@ impl Layer {
         const MOST: f32 = 0.1;
 
         let step = (seconds / crossfade.duration).min(MOST);
-        for state in &mut self.states {
-            let State::Shown(shown) = state else { continue };
-            match shown.fading {
-                None => {}
-                Some(Fading::Appearing) => {
-                    shown.amount += step;
-                    if shown.amount > 1.0 {
-                        (shown.amount, shown.fading) = (1.0, None);
-                    }
-                }
-                Some(fading @ (Fading::Leaving | Fading::Dividing)) => {
-                    shown.amount -= step;
-                    if shown.amount < 0.0 {
-                        *state = State::after(fading);
-                    }
-                }
+        for (state, steps) in self.states.iter_mut().zip(&mut self.steps) {
+            for _ in 0..mem::take(steps) {
+                state.fade(step);
+                *steps += u32::from(state.is_fading());
             }
         }
     }
@@ -265,7 +258,8 @@ impl Layer {
         let fades = fades && self.kind != Kind::Land;
         let new: Vec<_> = self.new_squares(change, squares).collect();
         for square in new {
-            self.states[square] = State::Shown(Shown::new(fades));
+            self.states[square].show(fades);
+            self.steps[square] += u32::from(fades);
         }
         match change.kind {
             ChangeKind::First => {
@@ -276,7 +270,7 @@ impl Layer {
                     self.states[parent] = State::Divided;
                 }
             }
-            ChangeKind::Divide => self.states[change.square].end(Fading::Dividing, fades),
+            ChangeKind::Divide => self.end(change.square, Fading::Dividing, fades),
             ChangeKind::Join => {
                 for child in squares.children(change.square) {
                     self.leave(child, surroundings);
@@ -287,26 +281,56 @@ impl Layer {
 
     /// Removes the block of a square and all those inside of it.
     fn leave(&mut self, square: usize, surroundings: &Surroundings<'_>) {
-        let inside = surroundings.squares.inside(square);
-        for state in &mut self.states[square..inside.end] {
+        for square in square..surroundings.squares.inside(square).end {
             if self.kind == Kind::Land {
-                *state = State::Empty;
+                self.states[square] = State::Empty;
             } else {
-                state.end(Fading::Leaving, surroundings.fades);
+                self.end(square, Fading::Leaving, surroundings.fades);
             }
+        }
+    }
+
+    /// Lets the block of a square disappear, if there is one.
+    fn end(&mut self, square: usize, fading: Fading, fades: bool) {
+        let state = &mut self.states[square];
+        let State::Shown(shown) = state else { return };
+        if fades {
+            (shown.amount, shown.fading) = (1.0, Some(fading));
+            self.steps[square] += 1;
+        } else {
+            *state = State::after(fading);
         }
     }
 }
 
 impl State {
-    /// Lets a block disappear, if there is one.
-    fn end(&mut self, fading: Fading, fades: bool) {
+    fn fade(&mut self, step: f32) {
         let Self::Shown(shown) = self else { return };
-        if fades {
-            (shown.amount, shown.fading) = (1.0, Some(fading));
-        } else {
-            *self = Self::after(fading);
+        match shown.fading {
+            None => {}
+            Some(Fading::Appearing) => {
+                shown.amount += step;
+                if shown.amount > 1.0 {
+                    *shown = Shown { is_seen: shown.is_seen, ..Shown::new(false) };
+                }
+            }
+            Some(fading @ (Fading::Leaving | Fading::Dividing)) => {
+                shown.amount -= step;
+                if shown.amount < 0.0 {
+                    *self = Self::after(fading);
+                }
+            }
         }
+    }
+
+    /// Lets a block appear, also if it is there already.
+    fn show(&mut self, fades: bool) {
+        let is_seen = if let Self::Shown(shown) = self { shown.is_seen } else { true };
+        *self = Self::Shown(Shown { is_seen, ..Shown::new(fades) });
+    }
+
+    fn is_fading(self) -> bool {
+        matches!(self, Self::Shown(Shown { fading: Some(_), .. }))
     }
 
     /// What a square shows when its block is gone.
