@@ -349,7 +349,7 @@ address,status,rust_path,note
 0x141b7cee0,todo,,
 0x141b7cf20,todo,,
 0x141b7d050,todo,,
-0x141b7d100,todo,,
+0x141b7d100,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7d110,todo,,
 0x141b7d160,todo,,
 0x141b7d1f0,todo,,
@@ -359,21 +359,21 @@ address,status,rust_path,note
 0x141b7d350,todo,,
 0x141b7d3d0,todo,,
 0x141b7d3f0,todo,,
-0x141b7d440,todo,,
+0x141b7d440,ported,f4_platform::files::Files::read,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7d450,todo,,
 0x141b7d4b0,todo,,
 0x141b7d520,todo,,
-0x141b7d650,ported,f4_platform::files::Files::exists,
+0x141b7d650,ported,f4_platform::files::Files::exists,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7d750,todo,,
 0x141b7d8a0,todo,,
-0x141b7d900,todo,,
-0x141b7d970,todo,,
-0x141b7d9d0,todo,,
-0x141b7da00,todo,,
+0x141b7d900,ported,f4_platform::files::Files::add_archive,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x141b7d970,ported,f4_platform::files::Files::add_archive,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x141b7d9d0,ported,f4_platform::files::items,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x141b7da00,ported,f4_platform::files::items,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7da30,todo,,
 0x141b7da50,todo,,
-0x141b7da70,ported,f4_platform::files::Files::add_loose,
-0x141b7db30,todo,,
+0x141b7da70,ported,f4_platform::files::Files::add_loose,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x141b7db30,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7db60,todo,,
 0x141b7db80,dropped,,nothing in the executable refers to it
 0x141b7db90,todo,,
@@ -386,7 +386,7 @@ address,status,rust_path,note
 0x141b7ded0,dropped,,nothing in the executable refers to it
 0x141b7df20,dropped,,nothing in the executable refers to it
 0x141b7df80,dropped,,nothing in the executable refers to it
-0x141b7dfd0,ported,f4_platform::files::Files::add_loose,
+0x141b7dfd0,ported,f4_platform::files::Files::add_loose,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7e0d0,todo,,
 0x141b7e1e0,dropped,,nothing in the executable refers to it
 0x141b7e230,dropped,,nothing in the executable refers to it
@@ -405,7 +405,7 @@ address,status,rust_path,note
 0x141b7ea20,dropped,,nothing in the executable refers to it
 0x141b7ea70,todo,,
 0x141b7eb40,todo,,
-0x141b7ec90,todo,,
+0x141b7ec90,ported,f4_platform::files::Files::read,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7ede0,dropped,,nothing in the executable refers to it
 0x141b7ee30,dropped,,nothing in the executable refers to it
 0x141b7ee80,todo,,
@@ -426,9 +426,9 @@ address,status,rust_path,note
 0x141b7f870,todo,,
 0x141b7f910,todo,,
 0x141b7f9c0,dropped,,nothing in the executable refers to it
-0x141b7fa20,todo,,
-0x141b7fb70,ported,f4_platform::files::items,
-0x141b7fcc0,todo,,
+0x141b7fa20,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x141b7fb70,ported,f4_platform::files::items,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x141b7fcc0,ported,f4_platform::files::items,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x141b7fe20,todo,,
 0x141b7fe60,dropped,,nothing in the executable refers to it
 0x141b80270,todo,,

@@ -2292,9 +2292,9 @@ address,status,rust_path,note
 0x140d3ee60,dropped,,nothing in the executable refers to it
 0x140d3eeb0,dropped,,nothing in the executable refers to it
 0x140d3eee0,dropped,,nothing in the executable refers to it
-0x140d3ef60,todo,,
+0x140d3ef60,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x140d3eff0,todo,,
-0x140d3f290,ported,f4_platform::files::Files::add_all,
+0x140d3f290,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x140d3f5c0,todo,,
 0x140d3f900,todo,,
 0x140d3faf0,dropped,,nothing in the executable refers to it
@@ -2329,7 +2329,7 @@ address,status,rust_path,note
 0x140d41c00,todo,,
 0x140d41cb0,ported,f4_platform::settings::SettingsFiles::add_plugins,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
 0x140d41dc0,ported,f4_platform::settings::SettingsFiles::add_plugins,crates/f4-oracle/tests/settings_files.rs::the_game_reads_and_writes_the_same
-0x140d41f30,ported,f4_platform::files::Files::add_all,
+0x140d41f30,ported,f4_platform::files::Files::add_all,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x140d42030,dropped,,nothing in the executable refers to it
 0x140d42060,todo,,
 0x140d420a0,todo,,

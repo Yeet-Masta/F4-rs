@@ -13847,8 +13847,8 @@ address,status,rust_path,note
 0x1404f15c0,todo,,
 0x1404f16b0,todo,,
 0x1404f1900,todo,,
-0x1404f1d10,todo,,
-0x1404f1fa0,todo,,
+0x1404f1d10,ported,f4_platform::settings::current::CurrentSettings::console_get,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
+0x1404f1fa0,ported,f4_platform::settings::current::CurrentSettings::console_set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x1404f2400,todo,,
 0x1404f2640,todo,,
 0x1404f2730,todo,,
@@ -14735,7 +14735,7 @@ address,status,rust_path,note
 0x140516b30,dropped,,nothing in the executable refers to it
 0x140516b70,todo,,
 0x140516cc0,todo,,
-0x140516d70,todo,,
+0x140516d70,ported,f4_platform::settings::current::CurrentSettings::find,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x140516e20,dropped,,nothing in the executable refers to it
 0x140516f50,dropped,,nothing in the executable refers to it
 0x140517060,dropped,,nothing in the executable refers to it
@@ -14861,7 +14861,7 @@ address,status,rust_path,note
 0x14051e1a0,todo,,
 0x14051e370,todo,,
 0x14051e3e0,todo,,
-0x14051e470,todo,,
+0x14051e470,ported,f4_platform::settings::current::CurrentSettings::refresh,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x14051e6e0,todo,,
 0x14051e740,todo,,
 0x14051e750,todo,,
@@ -14892,7 +14892,7 @@ address,status,rust_path,note
 0x14051fa00,todo,,
 0x14051fb20,todo,,
 0x14051fb50,todo,,
-0x14051fb80,todo,,
+0x14051fb80,ported,f4_platform::settings::current::CurrentSettings::save,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x14051fc50,todo,,
 0x14051fc60,todo,,
 0x14051fc70,todo,,

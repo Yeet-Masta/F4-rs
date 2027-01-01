@@ -1063,8 +1063,8 @@ address,status,rust_path,note
 0x14011b070,todo,,
 0x14011b8c0,todo,,
 0x14011cf30,todo,,
-0x14011d180,ported,f4_platform::files::Files::add_archives_of,
-0x14011d410,ported,f4_platform::files::Files::add_plugin,
+0x14011d180,ported,f4_platform::files::Files::add_archives_of,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
+0x14011d410,ported,f4_platform::files::Files::add_plugin,crates/f4-oracle/tests/start/main.rs::the_same_plugins_and_files_are_found
 0x14011d700,todo,,
 0x14011d810,todo,,
 0x14011d930,dropped,,nothing in the executable refers to it

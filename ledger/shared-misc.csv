@@ -1819,7 +1819,7 @@ address,status,rust_path,note
 0x1401b3930,todo,,
 0x1401b3ba0,todo,,
 0x1401b3bb0,todo,,
-0x1401b3db0,todo,,
+0x1401b3db0,ported,f4::view::load::Installed::texts,crates/f4/src/view/load.rs::texts_are_in_the_language_or_else_english
 0x1401b4270,todo,,
 0x1401b42e0,dropped,,nothing in the executable refers to it
 0x1401b4330,todo,,
@@ -1846,7 +1846,7 @@ address,status,rust_path,note
 0x1401b5600,dropped,,nothing in the executable refers to it
 0x1401b5640,dropped,,nothing in the executable refers to it
 0x1401b5680,dropped,,nothing in the executable refers to it
-0x1401b5780,todo,,
+0x1401b5780,ported,f4::view::load::Installed::texts_in,crates/f4/src/view/load.rs::texts_are_in_the_language_or_else_english
 0x1401b5cf0,dropped,,nothing in the executable refers to it
 0x1401b5d10,dropped,,nothing in the executable refers to it
 0x1401b5d40,dropped,,nothing in the executable refers to it

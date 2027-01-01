@@ -342,11 +342,11 @@ address,status,rust_path,note
 0x141c91980,todo,,
 0x141c91a40,todo,,
 0x141c91bc0,todo,,
-0x141c91bd0,todo,,
-0x141c91d60,todo,,
-0x141c91e10,todo,,
+0x141c91bd0,ported,f4_platform::settings::current::CurrentSettings::watch,crates/f4-platform/src/settings/current.rs::whoever_watches_hears_of_changes
+0x141c91d60,dropped,,who no longer watches settings drops its group
+0x141c91e10,ported,f4_platform::settings::current::CurrentSettings::update,crates/f4-platform/src/settings/current.rs::whoever_watches_hears_of_changes
 0x141c91ef0,todo,,
-0x141c91f50,todo,,
+0x141c91f50,ported,f4_platform::settings::current::CurrentSettings::change,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x141c920e0,todo,,
 0x141c92180,ported,f4_core::settings::Value,
 0x141c92250,dropped,,"groups of settings hold their values; there is no collection to open, search or write"
