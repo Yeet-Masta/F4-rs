@@ -35,7 +35,7 @@ address,status,rust_path,note
 0x140c8e510,todo,,
 0x140c8e730,todo,,
 0x140c8e830,todo,,
-0x140c8e8c0,todo,,
+0x140c8e8c0,dropped,,nothing in the executable refers to it
 0x140c8e910,todo,,
 0x140c8e980,todo,,
 0x140c8e9a0,todo,,
@@ -65,22 +65,22 @@ address,status,rust_path,note
 0x140c8f7f0,todo,,
 0x140c8fd80,todo,,
 0x140c8ff40,dropped,,nothing in the executable refers to it
-0x140c8ffa0,todo,,
+0x140c8ffa0,dropped,,nothing in the executable refers to it
 0x140c90050,todo,,
 0x140c900d0,todo,,
 0x140c901f0,dropped,,nothing in the executable refers to it
 0x140c90280,dropped,,nothing in the executable refers to it
 0x140c902e0,dropped,,nothing in the executable refers to it
 0x140c90330,dropped,,nothing in the executable refers to it
-0x140c90370,todo,,
+0x140c90370,dropped,,nothing in the executable refers to it
 0x140c903c0,todo,,
 0x140c90440,todo,,
 0x140c90500,todo,,
 0x140c90570,dropped,,nothing in the executable refers to it
-0x140c905d0,todo,,
+0x140c905d0,dropped,,nothing that the game calls leads to it
 0x140c90680,todo,,
 0x140c90730,todo,,
-0x140c90920,todo,,
+0x140c90920,dropped,,nothing in the executable refers to it
 0x140c90990,todo,,
 0x140c90be0,todo,,
 0x140c90e40,todo,,
@@ -88,9 +88,9 @@ address,status,rust_path,note
 0x140c91140,dropped,,nothing in the executable refers to it
 0x140c911c0,todo,,
 0x140c912f0,dropped,,nothing in the executable refers to it
-0x140c91330,todo,,
+0x140c91330,dropped,,nothing in the executable refers to it
 0x140c91380,dropped,,nothing in the executable refers to it
-0x140c913e0,todo,,
+0x140c913e0,dropped,,nothing in the executable refers to it
 0x140c91460,todo,,
 0x140c915e0,todo,,
 0x140c91730,dropped,,nothing in the executable refers to it
@@ -111,31 +111,31 @@ address,status,rust_path,note
 0x140c92410,todo,,
 0x140c92600,todo,,
 0x140c926f0,dropped,,nothing in the executable refers to it
-0x140c92750,todo,,
-0x140c927c0,todo,,
-0x140c92840,todo,,
+0x140c92750,dropped,,nothing in the executable refers to it
+0x140c927c0,dropped,,nothing that the game calls leads to it
+0x140c92840,dropped,,nothing in the executable refers to it
 0x140c928c0,dropped,,nothing in the executable refers to it
-0x140c92910,todo,,
+0x140c92910,dropped,,nothing in the executable refers to it
 0x140c92970,dropped,,nothing in the executable refers to it
 0x140c929c0,todo,,
 0x140c92c10,dropped,,nothing in the executable refers to it
 0x140c92c90,dropped,,nothing in the executable refers to it
 0x140c92d20,dropped,,nothing in the executable refers to it
-0x140c92d40,todo,,
+0x140c92d40,dropped,,nothing in the executable refers to it
 0x140c92d90,dropped,,nothing in the executable refers to it
-0x140c92de0,todo,,
-0x140c92ec0,todo,,
+0x140c92de0,dropped,,nothing in the executable refers to it
+0x140c92ec0,dropped,,nothing that the game calls leads to it
 0x140c92f40,dropped,,nothing in the executable refers to it
-0x140c92f60,todo,,
+0x140c92f60,dropped,,nothing in the executable refers to it
 0x140c92f80,dropped,,nothing in the executable refers to it
 0x140c92fa0,dropped,,nothing in the executable refers to it
 0x140c93000,todo,,
-0x140c93210,todo,,
-0x140c932e0,todo,,
+0x140c93210,dropped,,nothing that the game calls leads to it
+0x140c932e0,dropped,,nothing that the game calls leads to it
 0x140c933b0,todo,,
 0x140c93470,todo,,
-0x140c93560,todo,,
-0x140c93650,todo,,
+0x140c93560,dropped,,nothing that the game calls leads to it
+0x140c93650,dropped,,nothing that the game calls leads to it
 0x140c93710,todo,,
 0x140c93a00,dropped,,nothing in the executable refers to it
 0x140c93a60,dropped,,nothing in the executable refers to it
@@ -152,45 +152,45 @@ address,status,rust_path,note
 0x140c93f30,dropped,,nothing in the executable refers to it
 0x140c93fa0,dropped,,nothing in the executable refers to it
 0x140c94010,todo,,
-0x140c94100,todo,,
-0x140c941a0,todo,,
+0x140c94100,dropped,,nothing in the executable refers to it
+0x140c941a0,dropped,,nothing in the executable refers to it
 0x140c94220,dropped,,nothing in the executable refers to it
-0x140c94230,todo,,
+0x140c94230,dropped,,nothing in the executable refers to it
 0x140c942b0,dropped,,nothing in the executable refers to it
 0x140c94340,todo,,
 0x140c94430,todo,,
 0x140c94510,todo,,
-0x140c946a0,todo,,
+0x140c946a0,dropped,,nothing in the executable refers to it
 0x140c94710,dropped,,nothing in the executable refers to it
 0x140c94780,dropped,,nothing in the executable refers to it
 0x140c947f0,dropped,,nothing in the executable refers to it
 0x140c948c0,dropped,,nothing in the executable refers to it
 0x140c94930,dropped,,nothing in the executable refers to it
 0x140c94990,dropped,,nothing in the executable refers to it
-0x140c949f0,todo,,
-0x140c94ab0,todo,,
-0x140c94b70,todo,,
-0x140c94c30,todo,,
-0x140c94cd0,todo,,
+0x140c949f0,dropped,,nothing in the executable refers to it
+0x140c94ab0,dropped,,nothing in the executable refers to it
+0x140c94b70,dropped,,nothing in the executable refers to it
+0x140c94c30,dropped,,nothing in the executable refers to it
+0x140c94cd0,dropped,,nothing in the executable refers to it
 0x140c94d90,todo,,
 0x140c94ea0,todo,,
-0x140c94fc0,todo,,
-0x140c95080,todo,,
-0x140c95190,todo,,
-0x140c952a0,todo,,
+0x140c94fc0,dropped,,nothing in the executable refers to it
+0x140c95080,dropped,,nothing in the executable refers to it
+0x140c95190,dropped,,nothing in the executable refers to it
+0x140c952a0,dropped,,nothing in the executable refers to it
 0x140c95300,dropped,,nothing in the executable refers to it
-0x140c95370,todo,,
+0x140c95370,dropped,,nothing in the executable refers to it
 0x140c95420,dropped,,nothing in the executable refers to it
 0x140c95490,dropped,,nothing in the executable refers to it
-0x140c95500,todo,,
-0x140c95670,todo,,
-0x140c957a0,todo,,
-0x140c95910,todo,,
-0x140c95a80,todo,,
+0x140c95500,merged,,0x140133de0
+0x140c95670,dropped,,nothing that the game calls leads to it
+0x140c957a0,merged,,0x140737f90
+0x140c95910,merged,,0x1407f3ba0
+0x140c95a80,merged,,0x140737f90
 0x140c95bf0,todo,,
 0x140c95dd0,todo,,
-0x140c95f60,todo,,
-0x140c96090,todo,,
+0x140c95f60,merged,,0x1400a79b0
+0x140c96090,dropped,,nothing in the executable refers to it
 0x140c96120,dropped,,nothing in the executable refers to it
 0x140c961b0,dropped,,nothing in the executable refers to it
 0x140c96240,dropped,,nothing in the executable refers to it
@@ -200,12 +200,12 @@ address,status,rust_path,note
 0x140c96480,dropped,,nothing in the executable refers to it
 0x140c96510,dropped,,nothing in the executable refers to it
 0x140c96560,dropped,,nothing in the executable refers to it
-0x140c965b0,todo,,
-0x140c96620,todo,,
+0x140c965b0,dropped,,nothing in the executable refers to it
+0x140c96620,dropped,,nothing in the executable refers to it
 0x140c96720,dropped,,nothing in the executable refers to it
 0x140c96750,dropped,,nothing in the executable refers to it
 0x140c96770,dropped,,nothing in the executable refers to it
-0x140c967d0,todo,,
+0x140c967d0,dropped,,nothing in the executable refers to it
 0x140c968c0,dropped,,nothing in the executable refers to it
 0x140c96920,dropped,,nothing in the executable refers to it
 0x140c96a20,dropped,,nothing in the executable refers to it
@@ -218,14 +218,14 @@ address,status,rust_path,note
 0x140c974e0,dropped,,nothing in the executable refers to it
 0x140c97530,todo,,
 0x140c97740,todo,,
-0x140c979b0,todo,,
+0x140c979b0,dropped,,nothing in the executable refers to it
 0x140c97a10,dropped,,nothing in the executable refers to it
 0x140c97a80,dropped,,nothing in the executable refers to it
 0x140c97ae0,todo,,
 0x140c97c30,dropped,,nothing in the executable refers to it
 0x140c97c90,dropped,,nothing in the executable refers to it
-0x140c97d00,todo,,
-0x140c97d20,todo,,
+0x140c97d00,dropped,,nothing in the executable refers to it
+0x140c97d20,dropped,,nothing in the executable refers to it
 0x140c97d40,dropped,,nothing in the executable refers to it
 0x140c97d80,dropped,,nothing in the executable refers to it
 0x140c97dc0,dropped,,nothing in the executable refers to it
@@ -233,22 +233,22 @@ address,status,rust_path,note
 0x140c97ea0,dropped,,nothing in the executable refers to it
 0x140c97ee0,dropped,,nothing in the executable refers to it
 0x140c980c0,dropped,,nothing in the executable refers to it
-0x140c98170,todo,,
-0x140c98230,todo,,
-0x140c982f0,todo,,
+0x140c98170,merged,,0x1401348e0
+0x140c98230,merged,,0x1407623a0
+0x140c982f0,merged,,0x1401348e0
 0x140c983b0,todo,,
-0x140c98450,todo,,
-0x140c98530,todo,,
+0x140c98450,merged,,0x1401348e0
+0x140c98530,merged,,0x1407623a0
 0x140c98610,dropped,,nothing in the executable refers to it
 0x140c98670,dropped,,nothing in the executable refers to it
 0x140c98730,dropped,,nothing in the executable refers to it
 0x140c98790,todo,,
-0x140c988d0,todo,,
-0x140c988e0,todo,,
+0x140c988d0,generated,,
+0x140c988e0,generated,,
 0x140c988f0,dropped,,nothing in the executable refers to it
 0x140c98900,dropped,,nothing in the executable refers to it
 0x140c98910,dropped,,nothing in the executable refers to it
-0x140c98920,todo,,
+0x140c98920,dropped,,nothing in the executable refers to it
 0x140c98930,dropped,,nothing in the executable refers to it
 0x140c98940,dropped,,nothing in the executable refers to it
 0x140c98950,dropped,,nothing in the executable refers to it
@@ -258,7 +258,7 @@ address,status,rust_path,note
 0x140c98990,dropped,,nothing in the executable refers to it
 0x140c989a0,dropped,,nothing in the executable refers to it
 0x140c989b0,dropped,,nothing in the executable refers to it
-0x140c989c0,todo,,
+0x140c989c0,dropped,,nothing in the executable refers to it
 0x140c98a00,dropped,,nothing in the executable refers to it
 0x140c98a60,dropped,,nothing in the executable refers to it
 0x140c98ac0,dropped,,nothing in the executable refers to it
@@ -266,13 +266,13 @@ address,status,rust_path,note
 0x140c98b60,dropped,,nothing in the executable refers to it
 0x140c98c80,todo,,
 0x140c98d60,dropped,,nothing in the executable refers to it
-0x140c98de0,todo,,
-0x140c98e30,todo,,
+0x140c98de0,dropped,,nothing in the executable refers to it
+0x140c98e30,generated,,
 0x140c98e40,dropped,,nothing in the executable refers to it
 0x140c98e50,dropped,,nothing in the executable refers to it
 0x140c98e60,dropped,,nothing in the executable refers to it
-0x140c98ea0,todo,,
-0x140c98f20,todo,,
+0x140c98ea0,dropped,,nothing that the game calls leads to it
+0x140c98f20,dropped,,nothing in the executable refers to it
 0x140c98f90,todo,,
 0x140c99010,todo,,
 0x140c99410,dropped,,nothing in the executable refers to it
@@ -280,31 +280,31 @@ address,status,rust_path,note
 0x140c99500,dropped,,nothing in the executable refers to it
 0x140c995c0,dropped,,nothing in the executable refers to it
 0x140c99620,todo,,
-0x140c99750,todo,,
-0x140c997a0,todo,,
-0x140c997f0,todo,,
-0x140c99840,todo,,
-0x140c99890,todo,,
+0x140c99750,generated,,
+0x140c997a0,generated,,
+0x140c997f0,generated,,
+0x140c99840,generated,,
+0x140c99890,generated,,
 0x140c998e0,dropped,,nothing in the executable refers to it
 0x140c99930,dropped,,nothing in the executable refers to it
 0x140c99980,dropped,,nothing in the executable refers to it
 0x140c999d0,dropped,,nothing in the executable refers to it
 0x140c99a20,dropped,,nothing in the executable refers to it
-0x140c99a70,todo,,
+0x140c99a70,generated,,
 0x140c99b20,dropped,,nothing in the executable refers to it
 0x140c99b80,dropped,,nothing in the executable refers to it
 0x140c99bd0,dropped,,nothing in the executable refers to it
-0x140c99c70,todo,,
-0x140c99cd0,todo,,
-0x140c99d20,todo,,
+0x140c99c70,generated,,
+0x140c99cd0,generated,,
+0x140c99d20,generated,,
 0x140c99d70,dropped,,nothing in the executable refers to it
-0x140c99dd0,todo,,
-0x140c99e20,todo,,
-0x140c99e70,todo,,
+0x140c99dd0,generated,,
+0x140c99e20,generated,,
+0x140c99e70,generated,,
 0x140c99ec0,dropped,,nothing in the executable refers to it
-0x140c99f30,todo,,
+0x140c99f30,generated,,
 0x140c99f90,dropped,,nothing in the executable refers to it
-0x140c99fe0,todo,,
+0x140c99fe0,generated,,
 0x140c9a060,dropped,,nothing in the executable refers to it
 0x140c9a0c0,dropped,,nothing in the executable refers to it
 0x140c9a140,dropped,,nothing in the executable refers to it
@@ -322,14 +322,14 @@ address,status,rust_path,note
 0x140c9a510,dropped,,nothing in the executable refers to it
 0x140c9a560,dropped,,nothing in the executable refers to it
 0x140c9a760,dropped,,nothing in the executable refers to it
-0x140c9a7a0,todo,,
+0x140c9a7a0,dropped,,nothing that the game calls leads to it
 0x140c9a820,todo,,
 0x140c9a860,todo,,
 0x140c9a8a0,dropped,,nothing in the executable refers to it
 0x140c9a8f0,dropped,,nothing in the executable refers to it
-0x140c9a930,todo,,
+0x140c9a930,dropped,,nothing in the executable refers to it
 0x140c9a960,dropped,,nothing in the executable refers to it
-0x140c9a990,todo,,
+0x140c9a990,dropped,,nothing that the game calls leads to it
 0x140c9aa60,dropped,,nothing in the executable refers to it
 0x140c9aab0,dropped,,nothing in the executable refers to it
 0x140c9ac70,dropped,,nothing in the executable refers to it
@@ -340,39 +340,39 @@ address,status,rust_path,note
 0x140c9adc0,dropped,,nothing in the executable refers to it
 0x140c9ae00,dropped,,nothing in the executable refers to it
 0x140c9ae40,dropped,,nothing in the executable refers to it
-0x140c9af50,todo,,
-0x140c9af60,todo,,
+0x140c9af50,generated,,
+0x140c9af60,generated,,
 0x140c9af70,todo,,
 0x140c9b170,dropped,,nothing in the executable refers to it
 0x140c9b220,dropped,,nothing in the executable refers to it
 0x140c9b280,dropped,,nothing in the executable refers to it
 0x140c9b2e0,dropped,,nothing in the executable refers to it
 0x140c9b340,dropped,,nothing in the executable refers to it
-0x140c9b3f0,todo,,
+0x140c9b3f0,dropped,,nothing in the executable refers to it
 0x140c9b480,dropped,,nothing in the executable refers to it
-0x140c9b510,todo,,
-0x140c9b5b0,todo,,
-0x140c9b650,todo,,
-0x140c9b6f0,todo,,
+0x140c9b510,dropped,,nothing in the executable refers to it
+0x140c9b5b0,dropped,,nothing in the executable refers to it
+0x140c9b650,dropped,,nothing in the executable refers to it
+0x140c9b6f0,dropped,,nothing in the executable refers to it
 0x140c9b790,dropped,,nothing in the executable refers to it
 0x140c9b820,todo,,
 0x140c9b840,todo,,
 0x140c9b940,todo,,
 0x140c9b960,todo,,
 0x140c9b980,todo,,
-0x140c9b990,todo,,
+0x140c9b990,dropped,,nothing in the executable refers to it
 0x140c9b9a0,dropped,,nothing in the executable refers to it
 0x140c9ba30,dropped,,nothing in the executable refers to it
 0x140c9bad0,todo,,
-0x140c9baf0,todo,,
-0x140c9bb50,todo,,
-0x140c9bba0,todo,,
-0x140c9bc00,todo,,
-0x140c9bc60,todo,,
-0x140c9bcc0,todo,,
-0x140c9bd20,todo,,
-0x140c9bd80,todo,,
-0x140c9bdd0,todo,,
+0x140c9baf0,generated,,
+0x140c9bb50,dropped,,nothing that the game calls leads to it
+0x140c9bba0,generated,,
+0x140c9bc00,generated,,
+0x140c9bc60,generated,,
+0x140c9bcc0,generated,,
+0x140c9bd20,generated,,
+0x140c9bd80,merged,,0x140128e10
+0x140c9bdd0,dropped,,nothing in the executable refers to it
 0x140c9bdf0,dropped,,nothing in the executable refers to it
 0x140c9be10,dropped,,nothing in the executable refers to it
 0x140c9be30,dropped,,nothing in the executable refers to it
@@ -384,8 +384,8 @@ address,status,rust_path,note
 0x140c9bed0,todo,,
 0x140c9bfb0,dropped,,nothing in the executable refers to it
 0x140c9bfd0,dropped,,nothing in the executable refers to it
-0x140c9c2c0,todo,,
-0x140c9c320,todo,,
+0x140c9c2c0,dropped,,nothing in the executable refers to it
+0x140c9c320,dropped,,nothing in the executable refers to it
 0x140c9c380,dropped,,nothing in the executable refers to it
 0x140c9c3b0,dropped,,nothing in the executable refers to it
 0x140c9c3f0,dropped,,nothing in the executable refers to it
@@ -398,33 +398,33 @@ address,status,rust_path,note
 0x140c9c7c0,dropped,,nothing in the executable refers to it
 0x140c9c800,dropped,,nothing in the executable refers to it
 0x140c9c830,todo,,
-0x140c9c900,todo,,
-0x140c9c910,todo,,
-0x140c9c920,todo,,
-0x140c9c930,todo,,
-0x140c9c940,todo,,
-0x140c9c950,todo,,
-0x140c9c960,todo,,
-0x140c9c970,todo,,
+0x140c9c900,merged,,0x140043a30
+0x140c9c910,merged,,0x140043a30
+0x140c9c920,merged,,0x140043a30
+0x140c9c930,merged,,0x140043a30
+0x140c9c940,merged,,0x140043a30
+0x140c9c950,merged,,0x140043a30
+0x140c9c960,merged,,0x140043a30
+0x140c9c970,merged,,0x140043a30
 0x140c9c980,dropped,,nothing in the executable refers to it
 0x140c9c9a0,dropped,,nothing in the executable refers to it
 0x140c9c9c0,todo,,
 0x140c9ca10,todo,,
 0x140c9cb30,todo,,
 0x140c9cb80,todo,,
-0x140c9cd30,todo,,
+0x140c9cd30,dropped,,nothing in the executable refers to it
 0x140c9ce60,todo,,
 0x140c9d3b0,todo,,
-0x140c9d490,todo,,
-0x140c9d640,todo,,
-0x140c9d7f0,todo,,
-0x140c9d900,todo,,
-0x140c9da10,todo,,
+0x140c9d490,merged,,0x14010bdf0
+0x140c9d640,merged,,0x14010bdf0
+0x140c9d7f0,merged,,0x1400f1100
+0x140c9d900,merged,,0x140765190
+0x140c9da10,merged,,0x14012b4e0
 0x140c9db20,todo,,
-0x140c9dbf0,todo,,
-0x140c9dd00,todo,,
-0x140c9de10,todo,,
-0x140c9df20,todo,,
+0x140c9dbf0,merged,,0x14012b4e0
+0x140c9dd00,merged,,0x1400f1100
+0x140c9de10,merged,,0x1400f1100
+0x140c9df20,merged,,0x14012b300
 0x140c9e030,dropped,,nothing in the executable refers to it
 0x140c9e080,dropped,,nothing in the executable refers to it
 0x140c9e0e0,dropped,,nothing in the executable refers to it
@@ -442,10 +442,10 @@ address,status,rust_path,note
 0x140c9e490,dropped,,nothing in the executable refers to it
 0x140c9e4f0,dropped,,nothing in the executable refers to it
 0x140c9e520,dropped,,nothing in the executable refers to it
-0x140c9e580,todo,,
+0x140c9e580,dropped,,nothing in the executable refers to it
 0x140c9e670,dropped,,nothing in the executable refers to it
 0x140c9e6c0,dropped,,nothing in the executable refers to it
-0x140c9e710,todo,,
+0x140c9e710,merged,,0x14010cc60
 0x140c9e770,dropped,,nothing in the executable refers to it
 0x140c9e7e0,dropped,,nothing in the executable refers to it
 0x140c9e860,dropped,,nothing in the executable refers to it
@@ -455,22 +455,22 @@ address,status,rust_path,note
 0x140c9e9a0,dropped,,nothing in the executable refers to it
 0x140c9ea30,dropped,,nothing in the executable refers to it
 0x140c9ea80,todo,,
-0x140c9ec00,todo,,
-0x140c9ed50,todo,,
-0x140c9eef0,todo,,
-0x140c9f040,todo,,
-0x140c9f190,todo,,
-0x140c9f2e0,todo,,
-0x140c9f430,todo,,
-0x140c9f580,todo,,
-0x140c9f710,todo,,
-0x140c9f7a0,todo,,
-0x140c9f830,todo,,
-0x140c9f8c0,todo,,
-0x140c9f950,todo,,
-0x140c9f9e0,todo,,
-0x140c9fa70,todo,,
-0x140c9fb00,todo,,
+0x140c9ec00,merged,,0x1400f32f0
+0x140c9ed50,merged,,0x140765d00
+0x140c9eef0,merged,,0x14012c440
+0x140c9f040,merged,,0x14012c440
+0x140c9f190,merged,,0x14012c440
+0x140c9f2e0,merged,,0x1400f32f0
+0x140c9f430,merged,,0x1400f32f0
+0x140c9f580,merged,,0x14012c160
+0x140c9f710,dropped,,nothing in the executable refers to it
+0x140c9f7a0,dropped,,nothing in the executable refers to it
+0x140c9f830,dropped,,nothing in the executable refers to it
+0x140c9f8c0,dropped,,nothing in the executable refers to it
+0x140c9f950,dropped,,nothing in the executable refers to it
+0x140c9f9e0,dropped,,nothing in the executable refers to it
+0x140c9fa70,dropped,,nothing in the executable refers to it
+0x140c9fb00,dropped,,nothing in the executable refers to it
 0x140c9fb90,todo,,
 0x140c9fba0,todo,,
 0x140c9fbb0,todo,,
@@ -482,14 +482,14 @@ address,status,rust_path,note
 0x140c9fc30,todo,,
 0x140c9fe70,dropped,,nothing in the executable refers to it
 0x140c9feb0,dropped,,nothing in the executable refers to it
-0x140c9fed0,todo,,
-0x140ca0070,todo,,
+0x140c9fed0,merged,,0x14010d9d0
+0x140ca0070,merged,,0x14010d9d0
 0x140ca0210,todo,,
 0x140ca0310,todo,,
 0x140ca0340,todo,,
 0x140ca0490,dropped,,nothing in the executable refers to it
-0x142a99640,todo,,
-0x142a99650,todo,,
+0x142a99640,generated,,
+0x142a99650,generated,,
 0x142a99660,dropped,,nothing in the executable refers to it
 0x142a996b0,generated,,
 0x142a996c0,dropped,,nothing in the executable refers to it
@@ -497,39 +497,39 @@ address,status,rust_path,note
 0x142a996e0,dropped,,nothing in the executable refers to it
 0x142a996f0,dropped,,nothing in the executable refers to it
 0x142a99700,dropped,,nothing in the executable refers to it
-0x142a99710,todo,,
-0x142a99720,todo,,
-0x142a99730,todo,,
-0x142a99740,todo,,
-0x142a99750,todo,,
+0x142a99710,generated,,
+0x142a99720,generated,,
+0x142a99730,generated,,
+0x142a99740,generated,,
+0x142a99750,generated,,
 0x142a99760,todo,,
-0x142a997a0,todo,,
-0x142a997b0,todo,,
-0x142a997c0,todo,,
+0x142a997a0,generated,,
+0x142a997b0,generated,,
+0x142a997c0,generated,,
 0x142a997d0,generated,,
 0x142a997f0,generated,,
 0x142a99810,todo,,
-0x142a99850,todo,,
+0x142a99850,generated,,
 0x142a99860,generated,,
 0x142a99870,todo,,
-0x142a998c0,todo,,
+0x142a998c0,generated,,
 0x142a998e0,todo,,
-0x142a99920,todo,,
+0x142a99920,generated,,
 0x142a99930,todo,,
-0x142a99970,todo,,
-0x142a99980,todo,,
-0x142a999a0,todo,,
-0x142a999d0,todo,,
-0x142a999e0,todo,,
-0x142a999f0,todo,,
-0x142a99a00,todo,,
+0x142a99970,generated,,
+0x142a99980,generated,,
+0x142a999a0,generated,,
+0x142a999d0,generated,,
+0x142a999e0,generated,,
+0x142a999f0,generated,,
+0x142a99a00,generated,,
 0x142a99a10,todo,,
-0x142a99a70,todo,,
-0x142a99a80,todo,,
-0x142a99a90,todo,,
+0x142a99a70,generated,,
+0x142a99a80,generated,,
+0x142a99a90,generated,,
 0x142a99aa0,todo,,
-0x142a99b00,todo,,
-0x142a99b10,todo,,
+0x142a99b00,generated,,
+0x142a99b10,generated,,
 0x142a99b20,generated,f4_core::settings::Settings,
 0x142a99b80,generated,f4_core::settings::Settings,
 0x142a99bf0,generated,f4_core::settings::Settings,
@@ -566,8 +566,8 @@ address,status,rust_path,note
 0x142a9a760,generated,f4_core::settings::Settings,
 0x142a9a7c0,generated,,
 0x142a9a7f0,generated,,
-0x142bd6520,todo,,
-0x142bd6580,todo,,
+0x142bd6520,dropped,,nothing in the executable refers to it
+0x142bd6580,generated,,
 0x142bd6590,generated,,
 0x142bd65a0,generated,,
 0x142bd65b0,dropped,,nothing in the executable refers to it
@@ -575,29 +575,29 @@ address,status,rust_path,note
 0x142bd65d0,generated,,
 0x142bd65e0,generated,,
 0x142bd65f0,todo,,
-0x142bd6620,todo,,
-0x142bd6630,todo,,
+0x142bd6620,generated,,
+0x142bd6630,generated,,
 0x142bd6640,todo,,
-0x142bd67c0,todo,,
-0x142bd67d0,todo,,
-0x142bd67e0,todo,,
-0x142bd67f0,todo,,
-0x142bd6800,todo,,
-0x142bd6810,todo,,
-0x142bd6820,todo,,
-0x142bd6830,todo,,
-0x142bd6840,todo,,
-0x142bd6850,todo,,
-0x142bd6860,todo,,
-0x142bd6870,todo,,
-0x142bd68d0,todo,,
-0x142bd68e0,todo,,
-0x142bd68f0,todo,,
+0x142bd67c0,generated,,
+0x142bd67d0,generated,,
+0x142bd67e0,generated,,
+0x142bd67f0,generated,,
+0x142bd6800,generated,,
+0x142bd6810,generated,,
+0x142bd6820,generated,,
+0x142bd6830,generated,,
+0x142bd6840,generated,,
+0x142bd6850,generated,,
+0x142bd6860,generated,,
+0x142bd6870,generated,,
+0x142bd68d0,generated,,
+0x142bd68e0,generated,,
+0x142bd68f0,generated,,
 0x142bd6900,todo,,
-0x142bd6930,todo,,
-0x142bd6990,todo,,
+0x142bd6930,generated,,
+0x142bd6990,generated,,
 0x142bd69a0,todo,,
-0x142bd6a60,todo,,
+0x142bd6a60,generated,,
 0x142bd6a70,generated,f4_core::settings::Settings,
 0x142bd6ab0,generated,f4_core::settings::Settings,
 0x142bd6af0,generated,f4_core::settings::Settings,
@@ -622,7 +622,7 @@ address,status,rust_path,note
 0x142bd6fb0,generated,f4_core::settings::Settings,
 0x142bd6ff0,generated,f4_core::settings::Settings,
 0x142bd7030,generated,f4_core::settings::Settings,
-0x142bd7070,todo,,
+0x142bd7070,generated,,
 0x142bd7090,generated,f4_core::settings::Settings,
 0x142bd70d0,generated,f4_core::settings::Settings,
 0x142bd7110,generated,f4_core::settings::Settings,
