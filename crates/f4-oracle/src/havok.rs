@@ -69,9 +69,11 @@ impl From<Vector> for Vec3 {
     }
 }
 
-impl From<&Transform> for Place {
-    /// Havok has no size in its places.
-    fn from(transform: &Transform) -> Self {
+impl Place {
+    /// # Panics
+    ///
+    /// If it has a size, which places in Havok do not have.
+    fn new(transform: &Transform) -> Self {
         assert_eq!(transform.scale, 1.0, "bodies cannot be scaled");
         let Mat3 { x_axis, y_axis, z_axis } = transform.rotation;
         Self { axes: [x_axis, y_axis, z_axis].map(Vector::from), position: transform.translation.into() }
@@ -86,7 +88,7 @@ impl From<Place> for Transform {
 }
 
 impl<T: Copy> Array<T> {
-    /// An array that Havok may fill.
+    /// An empty array that Havok may fill. What it puts there is never freed.
     fn new() -> Self {
         /// Havok does not free what an array with this flag has.
         const NOT_OWNED: u32 = 1 << 31;
@@ -182,7 +184,7 @@ impl<'a> Collision<'a> {
 ///
 /// # Safety
 ///
-/// The address must be that of a function for which these arguments are right, and that is not finished with floats.
+/// The address must be that of a function for which these arguments are right, none of which may be floats.
 unsafe fn call(address: usize, [first, second, third, fourth]: [usize; 4]) {
     // SAFETY: the caller vouches for the function. The stack has room for what Windows' functions store there, and the
     // control register of the floats gets its old value back.

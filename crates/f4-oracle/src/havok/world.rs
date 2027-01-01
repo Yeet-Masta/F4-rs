@@ -70,6 +70,7 @@ impl NewBody {
         /// The motion of everything that never moves.
         const FIXED: u32 = 0;
 
+        let Place { position, .. } = Place::new(place);
         let mut body = MaybeUninit::<Self>::zeroed();
         // SAFETY: the signature of the constructor of `hknpBodyCinfo`, and any bits are valid in this type.
         let body = unsafe {
@@ -79,7 +80,7 @@ impl NewBody {
         Self {
             shape: shape.address(),
             motion: FIXED,
-            position: place.translation.into(),
+            position,
             orientation: Vector(Quat::from_mat3(&place.rotation).to_array()),
             ..body
         }
@@ -124,11 +125,19 @@ impl World<'_> {
     }
 
     /// Adds something that never moves.
+    ///
+    /// # Panics
+    ///
+    /// If the place has a size. Bodies cannot be scaled.
     pub fn add_fixed(&mut self, shape: Shape, place: &Transform) -> Body {
         self.add(&NewBody::new(shape, place))
     }
 
     /// Adds something that moves, with a mass in kilograms.
+    ///
+    /// # Panics
+    ///
+    /// If the place has a size. Bodies cannot be scaled.
     pub fn add_moving(&mut self, shape: Shape, mass: f32, motion: &Motion) -> Body {
         let mut body = NewBody::new(shape, &motion.place);
         let mut settings = Memory::new();
@@ -166,6 +175,10 @@ impl World<'_> {
     }
 
     /// Adds the bodies of a mesh at a place, in the order of the file.
+    ///
+    /// # Panics
+    ///
+    /// If the place has a size. Bodies cannot be scaled.
     pub fn add_collision(&mut self, collision: Collision, place: &Transform) -> Vec<Body> {
         /// What `bhkWorld` asks for: to make the constraints between the bodies too.
         const DEFAULT: i32 = 5;
@@ -174,7 +187,7 @@ impl World<'_> {
         /// `hknpActivationMode::ACTIVATE`
         const ACTIVATE: i32 = 1;
 
-        let place = Place::from(place);
+        let place = Place::new(place);
         let system = Box::leak(Memory::new());
         // SAFETY: the signatures of the constructor of `hknpPhysicsSystem`, which has a list of its bodies here, and of its
         // `addToWorld`. The object is smaller than its place, which stays for as long as the process, as the system refers
@@ -233,7 +246,7 @@ impl World<'_> {
             velocities(self.address(), body, &raw mut velocity, &raw mut spin);
             *place(self.address(), body)
         };
-        Motion { place: place.into(), velocity: velocity.into(), spin: spin.into() }
+        Motion { place: Transform::from(place), velocity: velocity.into(), spin: spin.into() }
     }
 
     /// Where a ray between two points first hits a body.

@@ -225,10 +225,11 @@ impl<'a> Shape<'a> {
     /// Where a ray between two points first hits the shape. All of them are in the space of the shape.
     pub fn cast_ray(self, from: Vec3, to: Vec3) -> Option<Hit> {
         // Havok uses it for the hit, but not for the ray.
-        let place = Place::from(&Transform::IDENTITY);
+        let place = Place::new(&Transform::IDENTITY);
+        let [shape, place] = [self.address.expose_provenance(), (&raw const place).expose_provenance()];
         cast(self.havok.game, from, to, |query, collector| {
             // SAFETY: the signature of `hknpShapeQueryInterface::castRay`.
-            unsafe { call(0x1_409e_5100, [query, self.address.addr(), (&raw const place).addr(), collector]) }
+            unsafe { call(0x1_409e_5100, [query, shape, place, collector]) }
         })
     }
 }
