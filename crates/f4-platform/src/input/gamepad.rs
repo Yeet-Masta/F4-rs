@@ -189,11 +189,12 @@ fn direction(position: [f32; 2], deadzone: f32) -> Option<Direction> {
     }
     let scale = 1.0 / (y * y + x * x).sqrt();
     let (x, y) = (x * scale, y * scale);
-    Some(match x.abs() < DIAGONAL {
-        true if y < 0.0 => Direction::Down,
-        true => Direction::Up,
-        false if x < 0.0 => Direction::Left,
-        false => Direction::Right,
+    let is_upright = x.abs() < DIAGONAL;
+    Some(match (is_upright, if is_upright { y < 0.0 } else { x < 0.0 }) {
+        (true, true) => Direction::Down,
+        (true, false) => Direction::Up,
+        (false, true) => Direction::Left,
+        (false, false) => Direction::Right,
     })
 }
 
