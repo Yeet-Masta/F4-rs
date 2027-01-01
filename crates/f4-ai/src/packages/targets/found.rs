@@ -62,6 +62,11 @@ impl Found {
     pub fn object(&self, world: &impl Surroundings) -> Option<Link<Any>> {
         self.item.or_else(|| world.presence(self.reference)?.base)
     }
+
+    /// Whether another reference would do as well, as it is one of the same.
+    pub fn is_like(&self, reference: ReferenceKey, world: &impl Surroundings) -> bool {
+        world.presence(reference).is_some_and(|other| other.base == self.object(world))
+    }
 }
 
 /// The objects that somebody found for a package, the best one first.
@@ -133,6 +138,11 @@ impl FoundObjects {
     /// Whether one of them is this reference, or is inside of it.
     pub fn contains(&self, reference: ReferenceKey) -> bool {
         self.objects.iter().any(|object| object.reference == reference)
+    }
+
+    /// Whether at least one of them is still there.
+    pub fn is_valid(&self, world: &impl Surroundings) -> bool {
+        self.objects.iter().any(|object| world.id(object.reference).is_some())
     }
 
     /// Writes the objects. The radius is that of the package.

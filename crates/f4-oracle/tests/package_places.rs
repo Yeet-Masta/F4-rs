@@ -1261,6 +1261,7 @@ fn same_list(both: &Both<'_>, ours: &mut FoundObjects, theirs: Object) {
 
     loop {
         let first = ours.objects().first().copied();
+        assert_eq!(ours.is_valid(both), call!(game, 0x1_406a_f110, fn(Object, Object) -> bool, input, context));
         assert_eq!(first.is_none(), call!(game, 0x1_406a_f4b0, fn(Object) -> bool, theirs));
         assert_eq!(first.is_some(), call!(game, 0x1_406a_f460, fn(Object) -> bool, theirs));
         let access = first.map_or(Access::Unknown, |first| first.access) as u32;
@@ -1273,6 +1274,18 @@ fn same_list(both: &Both<'_>, ours: &mut FoundObjects, theirs: Object) {
             let is_target =
                 call!(game, 0x1_406a_f430, fn(Object, Object, Object) -> bool, theirs, context, thing.theirs);
             assert_eq!(ours.contains(thing.key), is_target);
+            if let Some(first) = &first {
+                let first_in_game: Object = read(theirs, OBJECTS);
+                let is_like = call!(
+                    game,
+                    0x1_406a_e870,
+                    fn(Object, Object, Object) -> bool,
+                    first_in_game,
+                    context,
+                    thing.theirs
+                );
+                assert_eq!(first.is_like(thing.key, both), is_like);
+            }
             let is_at = call!(game, 0x1_406a_f300, fn(Object, Object, Object) -> bool, theirs, context, thing.theirs);
             assert_eq!(finder.is_at_found(ours, thing.key), is_at, "{first:?} {:?}", thing.presence);
         }
