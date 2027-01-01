@@ -1,20 +1,24 @@
-//! Finds functions and calls them: those of scripts, those of the game, and those of properties.
+//! Finds functions and calls them: those of scripts, those of the game, and those of properties. Then it goes back to
+//! whoever called.
+//!
+//! Only one stack at a time is in an object. It leaves it when it calls a function of another object or one without an
+//! object, and then others can get in. To go back, it may have to wait.
 
 use std::sync::Arc;
 
 use f4_core::name::Name;
 
-use super::{Execution, Frame, Next};
+use super::{
+    Execution,
+    stack::{Asker, Errand, Frame, State},
+};
 use crate::{
-    Call, Surroundings, Value, ValueType,
-    class::{Body, Callee, ClassId, Function, Operand, Place, Property, Type},
+    Call, Finished, Surroundings, Value, ValueType,
+    class::{Body, Callee, ClassId, Function, Operand, Property, Step, Type},
     heap::{ObjectId, Variable},
-    native::{CallError, Outcome, Severity},
+    native::{CallError, Native, Outcome, Severity},
     report::{CallProblem, Problem},
 };
-
-/// How deep functions can call each other, from the setting `iMaxStackDepth:Papyrus`.
-const DEEPEST: usize = 100;
 
 /// What is to be called.
 #[derive(Clone, Copy, Debug)]
@@ -29,6 +33,55 @@ pub(super) enum Called {
     Get { object: Option<ObjectId>, property: Name },
     /// What changes a property of an object.
     Set { object: Option<ObjectId>, property: Name },
+}
+
+impl Called {
+    /// The object that it is called on, if there is one.
+    pub fn object(self) -> Option<ObjectId> {
+        match self {
+            Self::Method { object, .. }
+            | Self::Parent { object, .. }
+            | Self::Get { object, .. }
+            | Self::Set { object, .. } => object,
+            Self::Global { .. } => None,
+        }
+    }
+
+    /// The name of the function or property.
+    pub fn name(self) -> Name {
+        match self {
+            Self::Method { name, .. } | Self::Parent { name, .. } | Self::Global { name, .. } => name,
+            Self::Get { property, .. } | Self::Set { property, .. } => property,
+        }
+    }
+}
+
+/// When something is tried.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Moment {
+    /// While scripts run. Most functions of the game cannot be called now.
+    Turn,
+    /// While the machine does what scripts asked for.
+    Update,
+}
+
+/// What became of a call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Attempt {
+    /// A function of a script runs now.
+    Entered,
+    /// The function is done, or could not be called. Whoever called it goes on at once.
+    Returned,
+    /// The stack goes on later.
+    Waiting,
+}
+
+/// What the arguments of a call are before the function is known.
+enum Arguments {
+    /// Of a script.
+    Inside(Vec<Variable>),
+    /// Of the game.
+    Outside(Vec<Value>),
 }
 
 /// A function that was found.
@@ -53,24 +106,230 @@ impl From<CallProblem> for Failure {
 }
 
 impl<E: Surroundings> Execution<'_, E> {
-    /// Calls something from outside and runs it to its end. `arguments` knows the function that was found.
-    pub(super) fn start(
-        &mut self,
-        called: Called,
-        arguments: impl FnOnce(&mut Self, &Function) -> Vec<Variable>,
-    ) -> Variable {
-        self.enter(called, None, arguments);
-        self.run()
+    /// Calls what the game asked for, or what the step of the innermost function says. Whatever goes wrong, the caller
+    /// goes on with nothing in the place of the result.
+    ///
+    /// If the stack has to wait, all of this happens once more, and arguments can have changed until then.
+    pub fn attempt_call(&mut self, moment: Moment) -> Attempt {
+        let mut entered = None;
+        self.try_call(moment, &mut entered).unwrap_or_else(|failure| {
+            if let Failure::Problem(problem) = failure {
+                self.complain(problem);
+            }
+            if let Some(object) = entered {
+                self.leave(object);
+            }
+            self.stack.returned = Variable::None;
+            self.attempt_give_up(moment)
+        })
+    }
+
+    /// `entered` is the object that the stack got into for this.
+    fn try_call(&mut self, moment: Moment, entered: &mut Option<ObjectId>) -> Result<Attempt, Failure> {
+        let (called, arguments) = self.wanted().ok_or(CallProblem::Unknown)?;
+        if self.stack.frames.len() >= self.machine.depth {
+            return Err(CallProblem::TooDeep.into());
+        }
+        let receiver = self.check_receiver(called)?;
+        let previous = self.stack.object();
+        if receiver != previous {
+            if let Some(previous) = previous {
+                self.leave(previous);
+            }
+            if let Some(receiver) = receiver {
+                if !self.enter(receiver) {
+                    self.put_off(Errand::Call, moment);
+                    return Ok(Attempt::Waiting);
+                }
+                *entered = Some(receiver);
+            }
+        }
+
+        let found = self.find(called)?;
+        if moment == Moment::Turn && !self.is_immediate(&found.function) {
+            self.queue(Errand::Call);
+            self.leave_again(*entered);
+            return Ok(Attempt::Waiting);
+        }
+        let mut arguments = self.arguments_for(&found.function, arguments);
+        self.check(&found.function, &mut arguments)?;
+        if !self.push(found, arguments) {
+            self.suspend(State::Memory, Errand::Call);
+            self.leave_again(*entered);
+            return Ok(Attempt::Waiting);
+        }
+        self.stack.request = None;
+        self.begin(moment)
+    }
+
+    /// Lets the function begin that was put on the stack last. All but those in scripts are done at once.
+    fn begin(&mut self, moment: Moment) -> Result<Attempt, Failure> {
+        let Some(frame) = self.stack.frames.last() else { return Err(CallProblem::Unknown.into()) };
+        let (function, object, first) = (Arc::clone(&frame.function), frame.object(), frame.first);
+        match function.body {
+            Body::Script(_) => {
+                if moment == Moment::Update {
+                    self.machine.ready.push(self.id);
+                }
+                return Ok(Attempt::Entered);
+            }
+            Body::Get(place) => {
+                let value = object.and_then(|object| self.property_variable(object, place).cloned());
+                self.stack.returned = value.unwrap_or_default();
+            }
+            Body::Set(place) => {
+                let value = self.stack.variables.get(first).cloned();
+                if let Some(variable) = object.and_then(|object| self.property_variable(object, place))
+                    && let Some(value) = value
+                {
+                    *variable = value;
+                }
+                self.stack.returned = Variable::None;
+            }
+            Body::Native => match self.call_native(&function) {
+                Ok(Some(result)) => self.stack.returned = result,
+                Ok(None) => return Ok(Attempt::Waiting),
+                Err(failure) => {
+                    self.pop();
+                    return Err(failure);
+                }
+            },
+        }
+        Ok(if self.attempt_return(moment) { Attempt::Returned } else { Attempt::Waiting })
+    }
+
+    /// Ends the innermost function and goes back to the one that called it. Returns whether that goes on at once. If not,
+    /// it gets its turn later, or the stack is finished.
+    pub fn attempt_return(&mut self, moment: Moment) -> bool {
+        let mut frames = self.stack.frames.iter().rev().map(Frame::object);
+        let (from, to) = (frames.next().flatten(), frames.next().flatten());
+        self.go_back(from, to, Errand::Return, moment) && {
+            self.pop();
+            self.go_on(moment)
+        }
+    }
+
+    /// Goes back to the innermost function, as what it called never began.
+    pub fn attempt_give_up(&mut self, moment: Moment) -> Attempt {
+        let to = self.stack.object();
+        let goes_on = self.go_back(None, to, Errand::GiveUp, moment) && self.go_on(moment);
+        if goes_on { Attempt::Returned } else { Attempt::Waiting }
+    }
+
+    /// Leaves one object and gets into another. Returns whether that worked. If not, it is tried again.
+    fn go_back(&mut self, from: Option<ObjectId>, to: Option<ObjectId>, errand: Errand, moment: Moment) -> bool {
+        if from == to {
+            return true;
+        }
+        if let Some(from) = from {
+            self.leave(from);
+        }
+        let is_in = to.is_none_or(|to| self.enter(to));
+        if !is_in {
+            self.put_off(errand, moment);
+        }
+        is_in
+    }
+
+    /// Lets the innermost function go on behind its call, or finishes the stack if there is none left. Returns whether it
+    /// goes on at once.
+    fn go_on(&mut self, moment: Moment) -> bool {
+        if self.stack.frames.is_empty() {
+            self.finish();
+            return false;
+        }
+        if moment == Moment::Update {
+            self.stack.has_result = true;
+            self.machine.ready.push(self.id);
+        }
+        moment == Moment::Turn
+    }
+
+    fn finish(&mut self) {
+        self.stack.state = State::Finished;
+        let value = self.machine.value_of(&self.stack.returned);
+        match self.stack.asker {
+            Some(Asker::Game(ticket)) => self.machine.finished.push(Finished { ticket, value }),
+            Some(Asker::Caller) => self.machine.result = Some(value),
+            None => {}
+        }
+    }
+
+    /// Lets the script go on that waits for a function of the game, with what the function gives.
+    pub fn end_latent(&mut self, result: Variable) {
+        self.stack.state = State::Running;
+        self.stack.returned = result;
+        let objects = self.stack.frames.iter().rev().map(Frame::object);
+        if let [Some(inner), Some(outer)] = objects.take(2).collect::<Vec<_>>()[..]
+            && inner == outer
+            && let Some(frame) = self.stack.frames.last_mut()
+        {
+            // The stack left the object when it began to wait, and has to get in again.
+            frame.receiver = Variable::None;
+        }
+        self.attempt_return(Moment::Update);
+    }
+
+    /// Gets into an object, unless another stack is in it.
+    fn enter(&mut self, object: ObjectId) -> bool {
+        let Some(object) = self.machine.heap.objects.get_mut(object) else { return true };
+        *object.inside.get_or_insert(self.id) == self.id
+    }
+
+    /// Leaves an object, if the stack is in it.
+    fn leave(&mut self, object: ObjectId) {
+        if let Some(object) = self.machine.heap.objects.get_mut(object) {
+            object.inside.take_if(|inside| *inside == self.id);
+        }
+    }
+
+    /// Leaves the object that the stack got into for a call that has to wait.
+    fn leave_again(&mut self, entered: Option<ObjectId>) {
+        if let Some(object) = entered {
+            self.leave(object);
+        }
+    }
+
+    /// Tries something again later, as another stack is in the way.
+    fn put_off(&mut self, errand: Errand, moment: Moment) {
+        match moment {
+            Moment::Turn => self.queue(errand),
+            Moment::Update => self.suspend(State::Shut(errand), errand),
+        }
+    }
+
+    /// Lets the next update do something.
+    pub fn queue(&mut self, errand: Errand) {
+        self.machine.queue.push((self.id, errand));
+    }
+
+    /// Lets the update after this one do something.
+    fn suspend(&mut self, state: State, errand: Errand) {
+        self.stack.state = state;
+        self.machine.waiting.push((self.id, errand));
+    }
+
+    /// What is to be called, and with what. Returns nothing if that is not clear.
+    fn wanted(&mut self) -> Option<(Called, Arguments)> {
+        if let Some(request) = &self.stack.request {
+            return Some((request.called, Arguments::Outside(request.arguments.clone())));
+        }
+        let frame = self.stack.frames.last()?;
+        let function = Arc::clone(&frame.function);
+        let Body::Script(code) = &function.body else { return None };
+        let Step::Call { callee, arguments, .. } = code.steps.get(frame.step)? else { return None };
+        let (called, arguments) = self.prepare(callee, arguments)?;
+        Some((called, Arguments::Inside(arguments)))
     }
 
     /// Finds out what a step calls, and with what. Returns nothing if that is not clear.
-    pub(super) fn prepare(&mut self, callee: &Callee, arguments: &[Operand]) -> Option<(Called, Vec<Variable>)> {
+    fn prepare(&mut self, callee: &Callee, arguments: &[Operand]) -> Option<(Called, Vec<Variable>)> {
         let called = match *callee {
             Callee::Method { name, ref receiver } => Called::Method { object: self.receiver(receiver), name },
             Callee::Get { property, ref receiver } => Called::Get { object: self.receiver(receiver), property },
             Callee::Set { property, ref receiver } => Called::Set { object: self.receiver(receiver), property },
             Callee::Parent { name } => {
-                let frame = self.frames.last()?;
+                let frame = self.stack.frames.last()?;
                 let class = self.machine.classes.class(frame.function.class).parent?;
                 let object = if let Variable::Object(_, object) = frame.receiver { object } else { None };
                 Called::Parent { object, class, name }
@@ -92,86 +351,70 @@ impl<E: Surroundings> Execution<'_, E> {
         }
     }
 
-    /// Calls a function. One in a script gets a frame, and all others are done at once. Whatever goes wrong, the caller
-    /// goes on with nothing in the place of the result.
-    pub(super) fn enter(
-        &mut self,
-        called: Called,
-        to: Option<Place>,
-        arguments: impl FnOnce(&mut Self, &Function) -> Vec<Variable>,
-    ) -> Next {
-        let found = self.find(called).map_err(Failure::from).and_then(|found| {
-            let mut arguments = arguments(self, &found.function);
-            self.check(&found.function, &mut arguments)?;
-            Ok((found, arguments))
-        });
-        let result = match found {
-            Ok((found, arguments)) => match found.function.body {
-                Body::Script(_) => {
-                    self.push(found, arguments, to);
-                    return Next::Function;
-                }
-                Body::Get(place) => Ok(self.property_variable(&found.receiver, place).cloned().unwrap_or_default()),
-                Body::Set(place) => {
-                    if let (Some(variable), Some(value)) =
-                        (self.property_variable(&found.receiver, place), arguments.into_iter().next())
-                    {
-                        *variable = value;
-                    }
-                    Ok(Variable::None)
-                }
-                Body::Native => self.call_native(found, arguments),
-            },
-            Err(failure) => Err(failure),
+    fn arguments_for(&mut self, function: &Function, arguments: Arguments) -> Vec<Variable> {
+        let values = match arguments {
+            Arguments::Inside(variables) => return variables,
+            Arguments::Outside(values) => values,
         };
-        let result = result.unwrap_or_else(|failure| {
-            if let Failure::Problem(problem) = failure {
-                self.complain(problem);
-            }
-            Variable::None
-        });
-        self.finish_call(to, result);
-        Next::Following
+        let types = function.parameters.iter().map(|&(_, kind)| kind).chain(std::iter::repeat(Type::None));
+        values.into_iter().zip(types).map(|(value, kind)| self.argument_from(value, kind)).collect()
     }
 
-    fn property_variable(&mut self, receiver: &Variable, place: usize) -> Option<&mut Variable> {
-        let &Variable::Object(_, Some(object)) = receiver else { return None };
+    fn property_variable(&mut self, object: ObjectId, place: usize) -> Option<&mut Variable> {
         self.machine.heap.objects.get_mut(object)?.variables.get_mut(place)
     }
 
-    fn push(&mut self, found: Found, arguments: Vec<Variable>, to: Option<Place>) {
+    /// Puts a function on the stack. Returns whether there was memory for it.
+    fn push(&mut self, found: Found, arguments: Vec<Variable>) -> bool {
         let Found { function, receiver, class } = found;
-        let first = self.variables.len();
-        self.variables.extend(arguments);
-        if let Body::Script(code) = &function.body {
-            self.variables.extend(code.locals.iter().map(|&(_, kind)| Variable::empty(kind)));
+        let locals = function.locals();
+        let size = arguments.len() + locals.len();
+        let Some(mark) = self.machine.memory.reserve(&mut self.stack.pages, size) else { return false };
+        let first = self.stack.variables.len();
+        self.stack.variables.extend(arguments);
+        self.stack.variables.extend(locals.iter().map(|&(_, kind)| Variable::empty(kind)));
+        self.stack.frames.push(Frame { function, receiver, class, first, step: 0, mark });
+        true
+    }
+
+    /// Takes the innermost function off the stack.
+    fn pop(&mut self) {
+        if let Some(frame) = self.stack.frames.pop() {
+            self.stack.variables.truncate(frame.first);
+            self.machine.memory.release(&mut self.stack.pages, frame.mark);
         }
-        self.frames.push(Frame { function, receiver, class, first, step: 0, to });
+    }
+
+    /// The object that is meant, if it can be used. A function that needs none has none.
+    fn check_receiver(&self, called: Called) -> Result<Option<ObjectId>, CallProblem> {
+        if let Called::Global { .. } = called {
+            return Ok(None);
+        }
+        let name = called.name();
+        let id = called.object().ok_or(CallProblem::NoObject(name))?;
+        let object = self.machine.heap.objects.get(id).ok_or(CallProblem::NoObject(name))?;
+        if !object.is_valid {
+            let class = if let Called::Parent { class, .. } = called { class } else { object.class };
+            let class = self.machine.classes.class(class).name;
+            return Err(CallProblem::BrokenObject { class, function: name });
+        }
+        Ok(Some(id))
     }
 
     /// Finds the function that is meant. It depends on the class of the object, and on its state.
     fn find(&mut self, called: Called) -> Result<Found, CallProblem> {
-        if self.frames.len() >= DEEPEST {
-            return Err(CallProblem::TooDeep);
+        let name = called.name();
+        if let Called::Global { class: class_name, .. } = called {
+            let class = self.machine.find_class(self.engine, class_name).ok_or(CallProblem::Unknown)?;
+            let function = self.machine.classes.global(class, name);
+            let function = function.ok_or(CallProblem::NoGlobal { function: name, class: class_name })?;
+            return Ok(Found { function: Arc::clone(function), receiver: Variable::None, class });
         }
-        let (object, name) = match called {
-            Called::Global { class: class_name, name } => {
-                let class = self.machine.find_class(self.engine, class_name).ok_or(CallProblem::Unknown)?;
-                let function = self.machine.classes.global(class, name);
-                let function = function.ok_or(CallProblem::NoGlobal { function: name, class: class_name })?;
-                return Ok(Found { function: Arc::clone(function), receiver: Variable::None, class });
-            }
-            Called::Method { object, name } | Called::Parent { object, name, .. } => (object, name),
-            Called::Get { object, property } | Called::Set { object, property } => (object, property),
-        };
-        let found = object.and_then(|id| Some((id, self.machine.heap.objects.get(id)?)));
+        let found = called.object().and_then(|id| Some((id, self.machine.heap.objects.get(id)?)));
         let (id, object) = found.ok_or(CallProblem::NoObject(name))?;
         let classes = &self.machine.classes;
         let class = if let Called::Parent { class, .. } = called { class } else { object.class };
         let class_name = classes.class(class).name;
-        if !object.is_valid {
-            return Err(CallProblem::BrokenObject { class: class_name, function: name });
-        }
 
         let property = |access, function_of: fn(&Property) -> Option<&Arc<Function>>| {
             let found = classes.property(class, name);
@@ -219,66 +462,65 @@ impl<E: Surroundings> Execution<'_, E> {
         Ok(())
     }
 
-    /// Calls a function of the game, which gets copies of everything.
-    fn call_native(&mut self, found: Found, arguments: Vec<Variable>) -> Result<Variable, Failure> {
-        let Found { function, receiver, class } = found;
+    /// Whether a function can be called while scripts run.
+    fn is_immediate(&self, function: &Function) -> bool {
+        match function.body {
+            Body::Script(_) | Body::Get(_) | Body::Set(_) => true,
+            Body::Native => self.native_for(function).is_some_and(Native::is_immediate),
+        }
+    }
+
+    /// Calls the function of the game that is the innermost of the stack. It gets copies of everything. Returns nothing if
+    /// the stack waits for it, or goes on later without it.
+    fn call_native(&mut self, function: &Function) -> Result<Option<Variable>, Failure> {
         let name = function.name;
-        let machine = &*self.machine;
-        let native = self.natives.get(machine.classes.class(function.class).name, name);
-        let fits = |kinds: &[ValueType]| {
-            let types = function.parameters.iter().map(|&(_, kind)| machine.value_type(kind));
-            kinds.iter().cloned().eq(types)
-        };
-        let native = native.filter(|native| {
-            fits(native.parameters())
-                && *native.result() == machine.value_type(function.returns)
-                && native.is_method() != function.is_global
-        });
-        let Some(native) = native else {
+        let Some(frame) = self.stack.frames.last() else { return Err(CallProblem::Unknown.into()) };
+        let (object, first) = (frame.object(), frame.first);
+        let target = object.and_then(|object| self.machine.heap.objects.get(object)?.handle);
+        let arguments = self.stack.variables[first..].iter().map(|argument| self.machine.value_of(argument)).collect();
+        let Some(native) = self.native_for(function) else {
             self.complain(Problem::Unbound(name));
-            return Err(Failure::Reported);
+            return Ok(Some(Variable::None));
         };
 
-        let object = if let Variable::Object(_, Some(object)) = receiver { object.into() } else { None };
-        let target = object.and_then(|object| machine.heap.objects.get(object)?.handle);
-        let values: Vec<Value> = arguments.iter().map(|argument| machine.value_of(argument)).collect();
-        // The log names the function of the game too.
-        self.push(Found { function: Arc::clone(&function), receiver, class }, arguments, None);
-        let mut complaints = Vec::new();
-        let outcome = native.call(&mut Call::new(Self::STACK, &mut complaints), self.engine, target, values);
+        let (is_latent, mut complaints) = (native.is_latent(), Vec::new());
+        let outcome = native.call(&mut Call::new(self.id, &mut complaints), self.engine, target, arguments);
+        if is_latent {
+            self.stack.state = State::Latent;
+            if let Some(object) = object {
+                self.leave(object);
+            }
+        }
         for complaint in complaints {
             self.report(complaint.severity, Problem::Native(complaint.text));
         }
-        let text = match &outcome {
-            Ok(Outcome::Done(_)) => None,
-            Ok(Outcome::Waiting) => Some(format!("Latent function {name} cannot be waited for yet")),
-            Err(CallError::NotStarted) => {
-                Some(format!("Latent function {name} did not successfully start - aborting call"))
+        let text = match outcome {
+            Ok(Outcome::Done(value)) => {
+                let result = self.machine.variable_from(self.engine, value, function.returns);
+                return Ok(Some(result.unwrap_or_default()));
             }
-            Err(CallError::NoObject) => Some(format!(
-                "Unable to call {name} - no native object bound to the script object, or object is of incorrect type"
-            )),
+            Ok(Outcome::Waiting) => return Ok(None),
+            Err(CallError::NotStarted) => format!("Latent function {name} did not successfully start - aborting call"),
+            Err(CallError::NoObject) => {
+                format!(
+                    "Unable to call {name} - no native object bound to the script object, or object is of incorrect type"
+                )
+            }
             Err(error @ (CallError::Argument(_) | CallError::Count { .. })) => {
-                Some(format!("Unable to call {name} - {error}"))
+                format!("Unable to call {name} - {error}")
             }
         };
-        if let Some(text) = text {
-            self.complain(Problem::Native(text));
+        self.complain(Problem::Native(text));
+        if is_latent {
+            self.end_latent(Variable::None);
+            return Ok(None);
         }
-        if let Some(frame) = self.frames.pop() {
-            self.variables.truncate(frame.first);
-        }
-        match outcome {
-            Ok(Outcome::Done(value)) => {
-                Ok(self.machine.variable_from(self.engine, value, function.returns).unwrap_or_default())
-            }
-            Ok(Outcome::Waiting) | Err(_) => Err(Failure::Reported),
-        }
+        Err(Failure::Reported)
     }
 
     /// Turns a value from outside into an argument of a type. What does not fit keeps its own type, so that the check of
     /// the arguments finds it.
-    pub(super) fn argument_from(&mut self, value: Value, kind: Type) -> Variable {
+    fn argument_from(&mut self, value: Value, kind: Type) -> Variable {
         let plain = match &value {
             Value::Text(text) => Variable::Text(Arc::clone(text)),
             &Value::Integer(number) => Variable::Integer(number),
@@ -290,5 +532,21 @@ impl<E: Surroundings> Execution<'_, E> {
             Value::Object { .. } | Value::Struct { .. } | Value::List(_) => Variable::Any(None),
         };
         self.machine.variable_from(self.engine, value, kind).unwrap_or(plain)
+    }
+}
+
+impl<'a, E: Surroundings> Execution<'a, E> {
+    /// The function of the game that a script declares, if it has the same signature.
+    fn native_for(&self, function: &Function) -> Option<&'a Native<E>> {
+        let machine = &*self.machine;
+        let fits = |kinds: &[ValueType]| {
+            let types = function.parameters.iter().map(|&(_, kind)| machine.value_type(kind));
+            kinds.iter().cloned().eq(types)
+        };
+        let native = self.natives.get(machine.classes.class(function.class).name, function.name)?;
+        let is_same = fits(native.parameters())
+            && *native.result() == machine.value_type(function.returns)
+            && native.is_method() != function.is_global;
+        is_same.then_some(native)
     }
 }

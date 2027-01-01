@@ -209,6 +209,7 @@ impl<'a> Both<'a> {
                     };
                     ours.push(format!("{severity} {text}"));
                 }
+                other => panic!("{other:?}"),
             }
         }
         for text in &mut their_links {

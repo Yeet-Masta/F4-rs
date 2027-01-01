@@ -1,39 +1,82 @@
 //! The machine: objects with their scripts, and functions that run on them.
 //!
-//! Nothing here waits. A function that is called runs to its end, with all that it calls, on one stack. Functions of the
-//! game that take time cannot be used yet.
+//! A function runs on a stack, with all that it calls. There can be many, and each waits when it has to, such as for a
+//! function of the game that takes time. Only one at a time can be in an object, but while a function of another object
+//! runs, others get in. All of it happens in two steps of the frame: [`Machine::run_scripts`] lets each stack do a
+//! little, one after the other, and [`Machine::update`] does what scripts asked of the game.
 
 mod arithmetic;
 mod arrays;
 mod calls;
 mod cast;
+mod cleanup;
 mod convert;
+mod crowd;
+mod memory;
+mod queue;
+mod schedule;
+mod stack;
 mod structs;
 mod text;
 mod variables;
 
-use std::{collections::HashMap, mem, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap, hash_map::Entry},
+    mem,
+};
 
 use f4_core::name::Name;
 
-use self::{calls::Called, variables::Misfit};
+use self::{
+    crowd::Crowd,
+    memory::Memory,
+    queue::Queue,
+    stack::{Errand, Execution, Stack},
+};
 use crate::{
-    Handle, Natives, StackId, Value,
-    class::{Body, Callee, ClassId, Classes, Code, Function, Operand, Place, Property, Step, Type},
+    Finished, Handle, StackId, Value,
+    class::{ClassId, Classes, Property, Type},
     heap::{Heap, Object, ObjectId, Variable},
-    native::Severity,
-    report::{CallProblem, Problem, Report, Running, Target},
+    report::Report,
     surroundings::Surroundings,
+    time::Limits,
 };
 
-/// Classes that were needed so far, and objects with their variables and states.
-#[derive(Debug, Default)]
+/// Classes that were needed so far, objects with their variables and states, and the stacks of functions that run.
+#[derive(Debug)]
 pub struct Machine {
     classes: Classes,
     heap: Heap,
     /// The scripts that things have, in the order in which they got them.
     attached: HashMap<Handle, Vec<ObjectId>>,
     log: Vec<Report>,
+
+    /// All stacks that are not finished.
+    stacks: BTreeMap<StackId, Stack>,
+    /// The number of the next one.
+    next_stack: StackId,
+    /// Stacks that go on with the next step of their function, in this order.
+    ready: Vec<StackId>,
+    /// Stacks that want to call or return, which [`update`](Self::update) does.
+    queue: Queue<(StackId, Errand)>,
+    /// Stacks that could not go on, and try it again in the next update.
+    waiting: Queue<(StackId, Errand)>,
+    /// Those that were left over when the last update ran out of time. They come after all in `waiting`.
+    left_over: Queue<(StackId, Errand)>,
+    /// What the game asked for and has not taken yet.
+    finished: Vec<Finished>,
+    /// The result for whoever called a function that does not return before.
+    result: Option<Value>,
+    /// How deep functions can call each other.
+    depth: usize,
+    memory: Memory,
+    crowd: Crowd,
+}
+
+impl Default for Machine {
+    fn default() -> Self {
+        Self::new(&Limits::default())
+    }
 }
 
 /// Why a property cannot be used from outside of scripts.
@@ -82,6 +125,31 @@ pub enum PropertyError {
 }
 
 impl Machine {
+    /// A machine without classes, objects and stacks.
+    pub fn new(limits: &Limits) -> Self {
+        /// How many calls and returns are done in the order in which scripts asked for them.
+        const QUEUED: usize = 1024;
+        /// The same for stacks that could not go on.
+        const WAITING: usize = 128;
+        Self {
+            classes: Classes::default(),
+            heap: Heap::default(),
+            attached: HashMap::new(),
+            log: Vec::new(),
+            stacks: BTreeMap::new(),
+            next_stack: StackId(0),
+            ready: Vec::new(),
+            queue: Queue::new(QUEUED),
+            waiting: Queue::new(WAITING),
+            left_over: Queue::new(WAITING),
+            finished: Vec::new(),
+            result: None,
+            depth: limits.depth.clamp(50, 500).unsigned_abs() as usize,
+            memory: Memory::new(limits),
+            crowd: Crowd::default(),
+        }
+    }
+
     /// Gets the script of a class, and those of all that it names. Returns whether objects can have it. If not, the
     /// [log](Self::take_log) says why.
     ///
@@ -104,16 +172,45 @@ impl Machine {
         let variables = variables.iter().map(|field| Variable::start(field.kind, field.start.as_ref())).collect();
         let is_valid = self.classes.family(class).all(|(id, _)| self.classes.is_linked(id));
         let state = self.classes.start_state(class);
-        Some(self.heap.objects.insert(Object { class, handle: None, state, variables, is_valid }))
+        Some(self.heap.objects.insert(Object {
+            class,
+            handle: None,
+            state,
+            variables,
+            is_valid,
+            inside: None,
+            is_dropped: false,
+        }))
     }
 
     /// Puts an object on a thing of the game. Other scripts there can then find it by a cast.
     pub fn bind(&mut self, object: ObjectId, handle: Handle) {
         let Some(found) = self.heap.objects.get_mut(object) else { return };
+        found.is_dropped = false;
         if let Some(old) = found.handle.replace(handle) {
-            self.attached.entry(old).or_default().retain(|&other| other != object);
+            self.detach(object, old);
         }
         self.attached.entry(handle).or_default().push(object);
+    }
+
+    /// Takes an object off its thing. It goes away when no script has it any more.
+    pub fn unbind(&mut self, object: ObjectId) {
+        let Some(found) = self.heap.objects.get_mut(object) else { return };
+        if let Some(handle) = found.handle.take() {
+            found.is_dropped = true;
+            self.detach(object, handle);
+        }
+    }
+
+    /// Removes an object from those on a thing. The last one takes its place, as in the original.
+    fn detach(&mut self, object: ObjectId, handle: Handle) {
+        let Entry::Occupied(mut objects) = self.attached.entry(handle) else { return };
+        if let Some(place) = objects.get().iter().position(|&other| other == object) {
+            objects.get_mut().swap_remove(place);
+        }
+        if objects.get().is_empty() {
+            objects.remove();
+        }
     }
 
     /// The scripts on a thing of the game, in the order in which they came there.
@@ -145,77 +242,6 @@ impl Machine {
         fields.iter().zip(&object.variables).map(|(field, variable)| (field.name, self.value_of(variable))).collect()
     }
 
-    /// Runs a function of an object, and everything that it calls. Returns its result, or nothing if it cannot run.
-    pub fn call_method<E: Surroundings>(
-        &mut self,
-        natives: &Natives<E>,
-        engine: &mut E,
-        object: ObjectId,
-        function: Name,
-        arguments: Vec<Value>,
-    ) -> Value {
-        self.call(natives, engine, Called::Method { object: Some(object), name: function }, arguments)
-    }
-
-    /// Runs a function that needs no object, and everything that it calls. Returns its result, or nothing if it cannot
-    /// run.
-    pub fn call_global<E: Surroundings>(
-        &mut self,
-        natives: &Natives<E>,
-        engine: &mut E,
-        class: Name,
-        function: Name,
-        arguments: Vec<Value>,
-    ) -> Value {
-        self.call(natives, engine, Called::Global { class, name: function }, arguments)
-    }
-
-    /// Reads a property of an object, which can run a function of it.
-    ///
-    /// # Errors
-    ///
-    /// If there is no such property, or others cannot read it.
-    pub fn property<E: Surroundings>(
-        &mut self,
-        natives: &Natives<E>,
-        engine: &mut E,
-        object: ObjectId,
-        name: Name,
-    ) -> Result<Value, PropertyError> {
-        let (class, found) = self.find_property(object, name)?;
-        if !found.can_read {
-            return Err(PropertyError::WriteOnly { class, property: name });
-        }
-        Ok(self.call(natives, engine, Called::Get { object: Some(object), property: name }, Vec::new()))
-    }
-
-    /// Changes a property of an object, which can run a function of it.
-    ///
-    /// # Errors
-    ///
-    /// If there is no such property, others cannot change it, or the value is of another type.
-    pub fn set_property<E: Surroundings>(
-        &mut self,
-        natives: &Natives<E>,
-        engine: &mut E,
-        object: ObjectId,
-        name: Name,
-        value: Value,
-    ) -> Result<(), PropertyError> {
-        let (class, found) = self.find_property(object, name)?;
-        if !found.can_write {
-            return Err(PropertyError::ReadOnly { class, property: name });
-        }
-        if found.is_const {
-            return Err(PropertyError::Const { class, property: name });
-        }
-        let value = self.variable_from(engine, value, found.kind);
-        let value = value.ok_or(PropertyError::Type { class, property: name })?;
-        let called = Called::Set { object: Some(object), property: name };
-        Execution::new(self, natives, engine).start(called, |_, _| vec![value]);
-        Ok(())
-    }
-
     /// What others may do with a property, and the class of the object.
     fn find_property(&self, object: ObjectId, name: Name) -> Result<(Name, FoundProperty), PropertyError> {
         let missing = |class| PropertyError::Missing { class, property: name };
@@ -226,21 +252,6 @@ impl Machine {
         let is_const = variable.is_some_and(|variable| variable.is_const);
         let &Property { kind, can_read, can_write, .. } = property;
         Ok((class, FoundProperty { kind, can_read, can_write, is_const }))
-    }
-
-    fn call<E: Surroundings>(
-        &mut self,
-        natives: &Natives<E>,
-        engine: &mut E,
-        called: Called,
-        arguments: Vec<Value>,
-    ) -> Value {
-        let result = Execution::new(self, natives, engine).start(called, |execution, function| {
-            let types = function.parameters.iter().map(|&(_, kind)| kind).chain(std::iter::repeat(Type::None));
-            let convert = |(value, kind)| execution.argument_from(value, kind);
-            arguments.into_iter().zip(types).map(convert).collect()
-        });
-        self.value_of(&result)
     }
 
     /// The class with this name, which is linked if that has not been done.
@@ -258,182 +269,4 @@ struct FoundProperty {
     can_read: bool,
     can_write: bool,
     is_const: bool,
-}
-
-/// A function that runs.
-#[derive(Debug)]
-struct Frame {
-    function: Arc<Function>,
-    /// What it runs on. Its type is the class that has the function.
-    receiver: Variable,
-    /// The class of the object, or that of a function without one.
-    class: ClassId,
-    /// Where its variables begin among those of all functions.
-    first: usize,
-    /// What it does now.
-    step: usize,
-    /// The variable of the calling function that gets the result.
-    to: Option<Place>,
-}
-
-/// What comes after a step.
-enum Next {
-    /// The one behind it.
-    Following,
-    /// The one with this number.
-    Step(usize),
-    /// Another function runs now.
-    Function,
-}
-
-/// A call from outside that runs, with all that it needs.
-struct Execution<'a, E> {
-    machine: &'a mut Machine,
-    natives: &'a Natives<E>,
-    engine: &'a mut E,
-    /// The functions that run, the innermost last.
-    frames: Vec<Frame>,
-    /// Their variables.
-    variables: Vec<Variable>,
-    /// What the last function returned.
-    returned: Variable,
-}
-
-impl<'a, E: Surroundings> Execution<'a, E> {
-    /// There is only one at a time, so it needs no number of its own.
-    const STACK: StackId = StackId(0);
-
-    fn new(machine: &'a mut Machine, natives: &'a Natives<E>, engine: &'a mut E) -> Self {
-        Self { machine, natives, engine, frames: Vec::new(), variables: Vec::new(), returned: Variable::None }
-    }
-
-    /// Runs until all functions are done, and gives the result of the first.
-    fn run(&mut self) -> Variable {
-        while let Some(frame) = self.frames.last() {
-            let function = Arc::clone(&frame.function);
-            // Only functions in scripts have frames.
-            let Body::Script(code) = &function.body else { break };
-            self.run_function(code);
-        }
-        mem::take(&mut self.returned)
-    }
-
-    /// Runs a function until it ends or calls another one.
-    fn run_function(&mut self, code: &Code) {
-        while let Some(frame) = self.frames.last() {
-            let now = frame.step;
-            let next = match code.steps.get(now) {
-                Some(step) => self.step(step),
-                None => self.end(Variable::None),
-            };
-            let next = match next {
-                Next::Following => now + 1,
-                Next::Step(step) => step,
-                Next::Function => return,
-            };
-            if let Some(frame) = self.frames.last_mut() {
-                frame.step = next;
-            }
-            if self.machine.heap.is_crowded() {
-                self.machine.heap.sweep(&self.variables);
-            }
-        }
-    }
-
-    fn step(&mut self, step: &Step) -> Next {
-        match *step {
-            Step::Nothing => {}
-            Step::Jump { target } => return Next::Step(target),
-            Step::JumpIf { ref condition, expected, target } => {
-                if let Some(condition) = self.value(condition)
-                    && self.is_true(&condition) == expected
-                {
-                    return Next::Step(target);
-                }
-            }
-            Step::Call { ref callee, to, ref arguments } => return self.call(callee, to, arguments),
-            Step::Return(ref value) => {
-                let value = self.value(value).unwrap_or_default();
-                return self.end(value);
-            }
-            Step::Assign { to, ref value } => {
-                let value = self.value(value);
-                self.assign_or(Misfit::Nothing, to, value.unwrap_or_default());
-            }
-            Step::Cast { to, ref value } => match self.value(value) {
-                Some(value) => self.cast_into(to, &value),
-                None => self.assign(to, Variable::None),
-            },
-            Step::Is { to, ref value, kind } => {
-                let value = self.value(value);
-                let is = value.is_some_and(|value| self.is_type(&value, kind));
-                self.assign(to, Variable::Bool(is));
-            }
-            Step::Calculate { to, ref calculation } => self.calculate(to, calculation),
-            Step::Array(ref step) => self.use_array(step),
-            Step::StructCreate { to } => self.create_struct(to),
-            Step::StructGet { to, from, member } => self.get_member(to, from, member),
-            Step::StructSet { to, member, ref value } => self.set_member(to, member, value),
-        }
-        Next::Following
-    }
-
-    /// Ends the innermost function. What called it goes on behind the call.
-    fn end(&mut self, result: Variable) -> Next {
-        if let Some(frame) = self.frames.pop() {
-            self.variables.truncate(frame.first);
-            self.finish_call(frame.to, result);
-            if let Some(caller) = self.frames.last_mut() {
-                caller.step += 1;
-            }
-        }
-        Next::Function
-    }
-
-    /// Gives the result of a call to whoever called.
-    fn finish_call(&mut self, to: Option<Place>, result: Variable) {
-        match to {
-            Some(to) => self.assign(to, result),
-            None => self.returned = result,
-        }
-    }
-
-    /// Writes an error into the log.
-    fn complain(&mut self, problem: impl Into<Problem>) {
-        self.report(Severity::Error, problem.into());
-    }
-
-    fn report(&mut self, severity: Severity, problem: Problem) {
-        let classes = &self.machine.classes;
-        let calls = self.frames.iter().rev().map(|frame| {
-            let (source, line) = match &frame.function.body {
-                Body::Script(code) => (Arc::clone(&code.source), code.lines.get(frame.step).copied()),
-                Body::Native | Body::Get(_) | Body::Set(_) => (Arc::from("native"), None),
-            };
-            let object = match frame.receiver {
-                Variable::Object(_, Some(object)) => self.machine.heap.objects.get(object),
-                _ => None,
-            };
-            Running {
-                target: object.map(|object| Target(object.handle)),
-                class: classes.class(frame.class).name,
-                state: frame.function.state,
-                function: frame.function.name,
-                source,
-                line,
-            }
-        });
-        let calls = calls.collect();
-        self.machine.log.push(Report::Run { severity, problem, calls });
-    }
-
-    /// Calls what a step says.
-    fn call(&mut self, callee: &Callee, to: Option<Place>, arguments: &[Operand]) -> Next {
-        let Some((called, arguments)) = self.prepare(callee, arguments) else {
-            self.complain(CallProblem::Unknown);
-            self.finish_call(to, Variable::None);
-            return Next::Following;
-        };
-        self.enter(called, to, |_, _| arguments)
-    }
 }

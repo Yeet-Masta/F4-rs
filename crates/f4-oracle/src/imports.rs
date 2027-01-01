@@ -35,6 +35,7 @@ fn find_for_text(name: &str) -> Option<*const c_void> {
         "_strnicmp" => strnicmp as *const c_void,
         "strtoul" => strtoul as *const c_void,
         "strtol" => strtol as *const c_void,
+        "_strtoi64" => strtoll as *const c_void,
         "atoi" => atoi as *const c_void,
         "atof" => atof as *const c_void,
         "strtod" => strtod as *const c_void,
@@ -345,6 +346,7 @@ from_libc! {
     atoi(text: *const c_char) -> c_int = libc::atoi;
     atof(text: *const c_char) -> f64 = libc::atof;
     strtod(text: *const c_char, end: *mut *mut c_char) -> f64 = libc::strtod;
+    strtoll(text: *const c_char, end: *mut *mut c_char, base: c_int) -> i64 = libc::strtoll;
     isalpha(letter: c_int) -> c_int = libc::isalpha;
     isdigit(letter: c_int) -> c_int = libc::isdigit;
     isalnum(letter: c_int) -> c_int = libc::isalnum;

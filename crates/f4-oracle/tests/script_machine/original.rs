@@ -127,14 +127,6 @@ extern "win64" fn is_type(_: usize, kind: u32, handle: u64) -> bool {
     handle != Handle::NONE && (kind == BASE || kind < 8 && handle & 1 << kind != 0)
 }
 
-/// # Safety
-///
-/// As for `_strtoi64` of Microsoft's library.
-unsafe extern "win64" fn to_integer(text: *const c_char, end: *mut *mut c_char, base: i32) -> i64 {
-    // SAFETY: that of Linux has the same arguments.
-    unsafe { libc::strtoll(text, end, base) }
-}
-
 /// Stands in for `IObjectHandlePolicy::EmptyHandle`.
 extern "win64" fn no_handle(_: usize) -> u64 {
     Handle::NONE
@@ -231,10 +223,6 @@ impl<'a> Original<'a> {
         const TICKS_PER_MILLISECOND: usize = 0x1_4384_5850;
         // SAFETY: a number in the image. The budget that the machine gets only has to be more than it needs.
         unsafe { *game.global::<f32>(TICKS_PER_MILLISECOND) = 1e4 };
-        /// Where the game keeps the address of `_strtoi64`, which no other test needs.
-        const TO_INTEGER: usize = 0x1_42c1_7d78;
-        // SAFETY: a place for the address of a function, and one that does the same.
-        unsafe { *game.global::<*const c_void>(TO_INTEGER) = to_integer as _ };
         FILES.set(files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect());
         LOG.take();
 
