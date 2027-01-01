@@ -258,13 +258,13 @@ Numbers that are in saves, for slices 7, 13, 14, 17, 21 and 22: the kinds of wor
 | 5 | **Values of scripts in a save** (`save-values`) | 126 | 196 | 50 |  |  | `f4-save: scripts.rs`, `scripts/` | 2-stacks |
 | 6 | **The whole machine in a save** (`save-machine`) | 80 | 174 | 51 |  |  | `f4-save: scripts.rs`; `f4-script: machine/saved.rs` | save-values, objects |
 
-**1. What a call hands over.** Numbers, text, things, arrays and structs out of a script's variables and back. Most of it exists as `native_functions!`; the rows are its instances, one set for each signature. Missing: whole numbers that are not negative, the check that a thing is of the right kind and still there, and items in an inventory (see section 2).
+**1. What a call hands over.** Numbers, text, things, arrays and structs out of a script's variables and back. Most of it exists as `native_functions!`; the rows are its instances, one set for each signature. Missing: whole numbers that are not negative, the check that a thing is of the right kind and still there, and items in an inventory (see section 3).
 - Proof: C1: `MarshallAndDispatch` of one function for each type of argument and result, with a stack that the game's own machine made, and a function of the test as callback. `script_machine/original.rs` has all that it needs.
 - 0 functions stand alone.
 - Longest: `NativeFunction11<>::MarshallAndDispatch` 888 bytes, `NativeFunction11<>::MarshallAndDispatch` 865 bytes, `NativeFunction9<>::MarshallAndDispatch` 768 bytes.
 - Original files, with rows left: bgstesobjectrefrbindings 203, bgsactorbindings 160, bgsgamebindings 69, bgsscriptobjectbindings 44, bgsdebugbindings 17, bsscriptnativefunction 17, bgsutilitybindings 14, bgsbgslocationbindings 13, bgsbgsmessagebindings 11, bgsbgskeywordbindings 8.
 
-**2. Rest of loading and linking.** What S1a left of its files: warnings of the loader and the linker, groups of properties, structs, numbers that stand for types, signatures of functions. Most is either there already or not needed (sections 2 and 3), so this is mostly reading and marking.
+**2. Rest of loading and linking.** What S1a left of its files: warnings of the loader and the linker, groups of properties, structs, numbers that stand for types, signatures of functions. Most is either there already or not needed (sections 3 and 4), so this is mostly reading and marking.
 - Proof: C1: as `classes_are_refused_for_the_same_reasons`, with the 30 or so texts that no test names yet.
 - 45 functions stand alone, such as `ObjectTypeInfo::GetVariableHash` 0x1426f42d0, `ObjectTypeInfo::ForEachPropertyGroup<>` 0x1426f8b60, `PropertyTypeInfo::PropertyTypeInfo` 0x1426f9fc0, `UnlinkedTypes::FunctionDebugInfo::FunctionDebugInfo` 0x142729f70, `UnlinkedTypes::BuildInstructionOffsetMapFunctor::operator` 0x14278f530.
 - Longest: `ObjectTypeInfo::CopyFromLinkedData` 6,359 bytes, `ObjectTypeInfo::BindNativeFunction` 2,596 bytes, `CompiledScriptLoader::VerifyFunctionSignatures` 2,075 bytes.
