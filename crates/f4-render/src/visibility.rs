@@ -7,17 +7,19 @@
 //! Tiles are visited once, the nearest first. So nothing is seen through an opening that leads back into a nearer tile,
 //! and there is none that would have to be.
 
+mod depths;
 mod eye;
 mod mask;
 
 use std::ops::Range;
 
 use f4_formats::visibility::{
-    Bounds, Cell, Object, Opening, Place, Portal, Side, StepBounds, Target, Tile, TreeNode, VisibilityMap,
+    Bounds, Object, Opening, Place, Portal, Side, StepBounds, Target, Tile, TreeNode, VisibilityMap,
 };
 use glam::Vec3;
 
 use self::{
+    depths::Depths,
     eye::Eye,
     mask::{Mask, Rectangle, SIZE},
 };
@@ -46,14 +48,18 @@ impl Default for VisibilitySettings {
 pub struct Visible {
     /// For each of [`VisibilityMap::objects`], whether any of it may be seen.
     pub objects: Vec<bool>,
+    eye: Eye,
+    leeway: f32,
+    /// How far one can see.
+    depths: Depths,
 }
 
 impl Visible {
     /// Looks what `view` sees of a cell. A door is open if `is_open` says so for its number in
     /// [`VisibilityMap::doors`].
     ///
-    /// It is nothing if the camera is not in the cell's empty space, for example in a wall. The game then draws
-    /// everything.
+    /// It is nothing if the camera is not in the cell's empty space, for example in a wall. Then nothing is known, and
+    /// everything has to be drawn.
     pub fn new(
         map: &VisibilityMap,
         view: &View,
@@ -62,19 +68,29 @@ impl Visible {
     ) -> Option<Self> {
         let root = map.tree.nodes.first().map(|_| 0)?;
         let mut objects = vec![false; map.objects.len()];
-        let mut is_anywhere = false;
+        let mut places = Vec::new();
         for (columns, rows) in HALVES.into_iter().flat_map(|columns| HALVES.map(|rows| (columns.clone(), rows))) {
             let mut query = Query::new(map, view, settings, &is_open, &Rectangle { columns, rows });
             query.find_tiles(root, map.bounds);
-            if query.nodes[root].is_reached {
-                is_anywhere = true;
-                query.visit(root, map.bounds);
-                for (is_seen, state) in objects.iter_mut().zip(query.objects) {
-                    *is_seen |= state == ObjectState::Seen;
-                }
+            query.visit(root, map.bounds);
+            for (known, is_seen) in objects.iter_mut().zip(query.find_objects()) {
+                *known |= is_seen;
             }
+            query.find_depths(&mut places);
         }
-        is_anywhere.then_some(Self { objects })
+        let eye = Eye::new(view, &Rectangle::WHOLE);
+        let is_anywhere = !places.is_empty();
+        is_anywhere.then(|| Self { objects, eye, leeway: settings.leeway, depths: Depths::new(places) })
+    }
+
+    /// Whether any of a box may be seen, for things that the editor knew nothing about, such as people.
+    pub fn sees(&self, bounds: &Bounds) -> bool {
+        let bounds = self.eye.relative(bounds, self.leeway);
+        if !self.eye.sees(&bounds, self.leeway) {
+            return false;
+        }
+        let (rectangle, depth) = self.eye.nearest(&bounds);
+        depth == 0.0 || rectangle.is_some_and(|rectangle| self.depths.reach(&rectangle, depth))
     }
 }
 
@@ -86,23 +102,34 @@ const HALVES: [Range<usize>; 2] = [0..SIZE / 2, SIZE / 2..SIZE];
 /// What a query knows about a node of the tree of tiles.
 #[derive(Clone, Default)]
 struct NodeState {
-    /// Whether the query uses the tile of this node, and has not been there yet.
+    /// Whether the query uses the tile of this node.
     is_open: bool,
     /// Whether it uses tiles further down instead.
     is_split: bool,
-    /// Whether any part of the tile, or of a tile further down, can be seen.
+    /// Whether the tile, or one further down, has cells with new pixels.
     is_reached: bool,
     parent: Option<usize>,
-    /// The pixels through which each cell of the tile is seen. It is empty before one is reached.
-    pictures: Vec<Option<Box<Mask>>>,
+    /// What is known about the cells of the tile. It is empty before one is reached.
+    cells: Vec<CellState>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone)]
+struct CellState {
+    /// The pixels through which the cell is seen.
+    picture: Mask,
+    /// Whether some of them are new since one looked from there.
+    is_new: bool,
+}
+
+/// What a query knows about an object.
+#[derive(Clone, PartialEq, Eq)]
 enum ObjectState {
     Unknown,
-    Seen,
-    /// It is not in the view or too far away, wherever one looks for it.
+    /// It is not in the view or too far away.
     Hidden,
+    /// It is seen if one sees through any of these pixels where it is.
+    InView(Rectangle),
+    Seen,
 }
 
 struct Query<'a, F> {
@@ -114,8 +141,9 @@ struct Query<'a, F> {
     origin: Bounds,
     /// The pixels that count.
     part: Mask,
+    /// The pixels through which one sees out of the map.
+    outside: Mask,
     nodes: Vec<NodeState>,
-    objects: Vec<ObjectState>,
 }
 
 impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
@@ -135,16 +163,7 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
             }
         }
         let origin = if settings.from_near_side { eye.near_side } else { Bounds::default() };
-        Self {
-            map,
-            settings,
-            is_open,
-            eye,
-            origin,
-            part: Mask::of(part),
-            nodes,
-            objects: vec![ObjectState::Unknown; map.objects.len()],
-        }
+        Self { map, settings, is_open, eye, origin, part: Mask::of(part), outside: Mask::EMPTY, nodes }
     }
 
     /// Chooses which tiles to use in a box, and finds the cells where the camera is.
@@ -156,22 +175,27 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
         if let Some(tile) = tile.filter(|_| is_leaf && is_here) {
             is_here = self.start_in(number, tile);
         }
-        let mut is_far = false;
+        // Just at the limit, the game could choose either, so both count then.
+        let (mut may_split, mut may_stop) = (true, false);
         if let Some(tile) = tile.filter(|_| !is_here) {
             if !self.eye.may_see(&self.eye.relative(&bounds, tile.margin + self.settings.leeway)) {
                 return;
             }
             let distance = self.eye.position.distance(self.eye.position.clamp(bounds.low, bounds.high));
-            is_far = distance > tile.detail * self.settings.detail_distance.max(self.map.least_detail_distance);
+            let limit = tile.detail * self.settings.detail_distance.max(self.map.least_detail_distance);
+            may_split = distance <= limit + self.eye.margin;
+            may_stop = distance > limit - self.eye.margin;
         }
-        match node {
-            TreeNode::Split { axis, at, children } if !is_far => {
-                self.nodes[number].is_split = true;
+        if let TreeNode::Split { axis, at, children } = node {
+            self.nodes[number].is_open = may_stop;
+            self.nodes[number].is_split = may_split;
+            if may_split {
                 for (child, half) in (children..).zip(bounds.split(axis, at)) {
                     self.find_tiles(child, half);
                 }
             }
-            _ => self.nodes[number].is_open = true,
+        } else {
+            self.nodes[number].is_open = true;
         }
     }
 
@@ -228,11 +252,13 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
 
     /// Adds pixels through which a cell is seen.
     fn reach(&mut self, target: Target, picture: &Mask) {
-        let pictures = &mut self.nodes[target.tile].pictures;
-        if pictures.is_empty() {
-            pictures.resize(self.map.tiles[target.tile].as_ref().map_or(0, |tile| tile.cells.len()), None);
+        let cells = &mut self.nodes[target.tile].cells;
+        if cells.is_empty() {
+            let count = self.map.tiles[target.tile].as_ref().map_or(0, |tile| tile.cells.len());
+            cells.resize(count, CellState { picture: Mask::EMPTY, is_new: false });
         }
-        pictures[target.cell].get_or_insert_with(|| Box::new(Mask::EMPTY)).add(picture);
+        cells[target.cell].picture.add(picture);
+        cells[target.cell].is_new = true;
         let mut next = Some(target.tile);
         while let Some(number) = next.filter(|&number| !self.nodes[number].is_reached) {
             self.nodes[number].is_reached = true;
@@ -240,78 +266,63 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
         }
     }
 
-    /// Goes through all tiles in a box that can be seen, the nearest first.
+    /// Goes through all tiles in a box that were reached, always the nearest first, until nothing new is seen.
     fn visit(&mut self, number: usize, bounds: Bounds) {
-        if !self.nodes[number].is_reached {
-            self.close(number);
-            return;
-        }
-        match self.map.tree.nodes[number] {
-            TreeNode::Split { axis, at, children } if self.nodes[number].is_split => {
+        while std::mem::take(&mut self.nodes[number].is_reached) {
+            if self.nodes[number].is_open {
+                self.visit_tile(number);
+            }
+            if let (true, TreeNode::Split { axis, at, children }) =
+                (self.nodes[number].is_split, self.map.tree.nodes[number])
+            {
                 let halves = bounds.split(axis, at);
-                let is_low_first = halves[0].high[axis] > self.eye.position[axis];
-                // What is reached first counts if the nearer half is not reached at all.
-                let [low, high] = [children, children + 1].map(|child| self.nodes[child].is_reached);
-                let order = if !high || (low && is_low_first) { [0, 1] } else { [1, 0] };
-                for half in order {
+                let nearer = usize::from(halves[0].high[axis] <= self.eye.position[axis]);
+                for half in [nearer, 1 - nearer] {
                     self.visit(children + half, halves[half]);
                 }
             }
-            _ => self.visit_tile(number),
         }
     }
 
-    /// Lets nothing be seen in tiles any more that were not reached.
-    fn close(&mut self, number: usize) {
-        self.nodes[number].is_open = false;
-        if let (true, TreeNode::Split { children, .. }) = (self.nodes[number].is_split, self.map.tree.nodes[number]) {
-            self.close(children);
-            self.close(children + 1);
-        }
-    }
-
+    /// Looks from all cells of a tile with new pixels to others.
     fn visit_tile(&mut self, number: usize) {
         let Some(tile) = &self.map.tiles[number] else { return };
         let grid = Grid::new(&self.eye, tile, self.settings.leeway);
-        let order = self.nearest_first(tile);
-        let mut is_waiting = vec![false; order.len()];
-        for (cell, picture) in self.nodes[number].pictures.iter().enumerate() {
-            is_waiting[order[cell]] = picture.is_some();
-        }
-        let mut cells = vec![0; order.len()];
-        for (cell, &place) in order.iter().enumerate() {
-            cells[place] = cell;
-        }
-        let mut place = 0;
-        while place < cells.len() {
-            if !std::mem::take(&mut is_waiting[place]) {
-                place += 1;
-                continue;
-            }
-            let cell = cells[place];
-            let Some(picture) = self.nodes[number].pictures[cell].as_deref().copied() else { continue };
-            for portal in &tile.portals[tile.cells[cell].portals.clone()] {
-                let Some(target) = portal.target.filter(|target| self.nodes[target.tile].is_open) else { continue };
-                let known = self.nodes[target.tile].pictures.get(target.cell).and_then(Option::as_deref);
-                let wanted = known.map_or(picture, |known| picture.without(known));
-                let Some(seen) = self.look_through(&grid, portal, &wanted) else { continue };
-                self.reach(target, &seen);
-                if target.tile == number {
-                    is_waiting[order[target.cell]] = true;
-                    place = place.min(order[target.cell]);
+        let cells = self.nearest_first(tile);
+        let mut is_any_new = true;
+        while std::mem::take(&mut is_any_new) {
+            for &cell in &cells {
+                if std::mem::take(&mut self.nodes[number].cells[cell].is_new) {
+                    is_any_new = true;
+                    self.look_from(&grid, tile, Target { tile: number, cell });
                 }
             }
         }
-        let pictures = std::mem::take(&mut self.nodes[number].pictures);
-        for (cell, picture) in tile.cells.iter().zip(pictures) {
-            if let Some(picture) = picture {
-                self.find_objects(cell, &picture);
-            }
-        }
-        self.nodes[number].is_open = false;
+        self.nodes[number].is_reached = false;
     }
 
-    /// For each cell of a tile, its place in their order by the distance from the camera.
+    /// Looks from a cell through all of its openings.
+    fn look_from(&mut self, grid: &Grid, tile: &Tile, here: Target) {
+        let picture = self.nodes[here.tile].cells[here.cell].picture;
+        for portal in &tile.portals[tile.cells[here.cell].portals.clone()] {
+            if portal.target.is_some_and(|target| !self.nodes[target.tile].is_open) {
+                continue;
+            }
+            let known = match portal.target {
+                Some(target) => self.nodes[target.tile].cells.get(target.cell).map(|cell| &cell.picture),
+                None => Some(&self.outside),
+            };
+            let wanted = known.map_or(picture, |known| picture.without(known));
+            if let Some(seen) = self.look_through(grid, portal, &wanted) {
+                match portal.target {
+                    Some(target) => self.reach(target, &seen),
+                    None => self.outside.add(&seen),
+                }
+            }
+        }
+    }
+
+    /// The cells of a tile by their distance from the camera.
     fn nearest_first(&self, tile: &Tile) -> Vec<usize> {
         let step = (tile.bounds.high - tile.bounds.low) / f32::from(StepBounds::STEPS);
         let camera = (self.eye.position - tile.bounds.low) / step;
@@ -326,11 +337,7 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
             })
             .collect();
         cells.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        let mut places = vec![0; cells.len()];
-        for (place, &(_, cell)) in cells.iter().enumerate() {
-            places[cell] = place;
-        }
-        places
+        cells.into_iter().map(|(_, cell)| cell).collect()
     }
 
     /// The pixels of a picture through which an opening is seen.
@@ -350,22 +357,48 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
         self.eye.look_through(&bounds, side, picture)
     }
 
-    /// Finds the objects of a cell that are seen through these pixels.
-    fn find_objects(&mut self, cell: &Cell, picture: &Mask) {
-        for number in self.map.objects_of(cell) {
-            if self.objects[number] != ObjectState::Unknown {
-                continue;
-            }
-            let object = &self.map.objects[number];
-            let bounds = self.eye.relative(&object.bounds, self.settings.leeway);
-            // With leeway, the game does without the box around the view.
-            let is_beside = self.settings.leeway == 0.0 && !self.eye.reaches(&bounds);
-            if is_beside || !self.is_shown(object) || !self.eye.may_see(&bounds) {
-                self.objects[number] = ObjectState::Hidden;
-            } else if self.eye.rectangle(&bounds).is_some_and(|rectangle| picture.touches(&rectangle)) {
-                self.objects[number] = ObjectState::Seen;
+    /// For each object, whether it is seen in any cell.
+    fn find_objects(&self) -> impl Iterator<Item = bool> {
+        let mut objects = vec![ObjectState::Unknown; self.map.objects.len()];
+        for (tile, node) in self.map.tiles.iter().zip(&self.nodes) {
+            let cells = tile.iter().flat_map(|tile| &tile.cells).zip(&node.cells);
+            for (cell, CellState { picture, .. }) in cells.filter(|(_, state)| state.picture != Mask::EMPTY) {
+                for number in self.map.objects_of(cell) {
+                    let state = &mut objects[number];
+                    if *state == ObjectState::Unknown {
+                        *state = self.rectangle_of(&self.map.objects[number]);
+                    }
+                    if let ObjectState::InView(rectangle) = state
+                        && picture.touches(rectangle)
+                    {
+                        *state = ObjectState::Seen;
+                    }
+                }
             }
         }
+        objects.into_iter().map(|state| state == ObjectState::Seen)
+    }
+
+    /// Adds how far one sees in each cell, and through which pixels.
+    fn find_depths(&self, places: &mut Vec<(f32, Mask)>) {
+        for (tile, node) in self.map.tiles.iter().zip(&self.nodes) {
+            let Some(tile) = tile.as_ref().filter(|_| !node.cells.is_empty()) else { continue };
+            let grid = Grid::new(&self.eye, tile, self.settings.leeway);
+            let cells = tile.cells.iter().zip(&node.cells).filter(|(_, state)| state.picture != Mask::EMPTY);
+            places.extend(cells.map(|(cell, state)| (self.eye.farthest(&grid.bounds(&cell.bounds)), state.picture)));
+        }
+        if self.outside != Mask::EMPTY {
+            places.push((1.0, self.outside));
+        }
+    }
+
+    /// Where an object would be seen if nothing were before it.
+    fn rectangle_of(&self, object: &Object) -> ObjectState {
+        let bounds = self.eye.relative(&object.bounds, self.settings.leeway);
+        if !self.is_shown(object) || !self.eye.sees(&bounds, self.settings.leeway) {
+            return ObjectState::Hidden;
+        }
+        self.eye.rectangle(&bounds).map_or(ObjectState::Hidden, ObjectState::InView)
     }
 
     /// Whether an object is shown from this distance.
@@ -395,11 +428,13 @@ struct Grid {
     step: Vec3,
     /// How much larger openings are to each side.
     margin: f32,
-    /// The same with what the camera's coordinates lack.
+    /// The same with what coordinates can be off.
     full_margin: f32,
     /// Where the camera is, in steps.
-    camera: [i64; 3],
-    margin_in_steps: [i64; 3],
+    camera: Vec3,
+    margin_in_steps: Vec3,
+    /// How many steps the place of the camera can be off in the game, which also leaves out what comes after the point.
+    error: Vec3,
 }
 
 impl Grid {
@@ -407,49 +442,37 @@ impl Grid {
         let low = tile.bounds.low - eye.position;
         let step = (tile.bounds.high - tile.bounds.low) / f32::from(StepBounds::STEPS);
         let margin = tile.margin + leeway;
-        // The game leaves out what comes after the point.
-        Self {
-            low,
-            step,
-            margin,
-            full_margin: margin + eye.margin,
-            camera: (-low / step).to_array().map(|steps| steps as i64),
-            margin_in_steps: (margin / step + 1.0).to_array().map(|steps| steps as i64),
-        }
+        let (camera, margin_in_steps, error) = (-low / step, margin / step, eye.margin / step + 1.0);
+        Self { low, step, margin, full_margin: margin + eye.margin, camera, margin_in_steps, error }
     }
 
     fn bounds(&self, steps: &StepBounds) -> Bounds {
         let place = |steps: [u16; 3]| self.low + Vec3::from_array(steps.map(f32::from)) * self.step;
-        let margin = Vec3::splat(self.full_margin);
-        Bounds { low: place(steps.low) - margin, high: place(steps.high) + margin }
+        Bounds { low: place(steps.low) - self.full_margin, high: place(steps.high) + self.full_margin }
     }
 
     /// From which side one sees an opening that leads to `side`, or nothing if it is its back.
     fn front(&self, steps: &StepBounds, side: Side) -> Option<Front> {
-        /// How many steps the game's place of the camera can be off.
-        const ERROR: i64 = 1;
-
-        // How many steps the camera is beyond each side, without the margin.
-        let before = |side: Side| {
-            let Side { axis, is_up } = side;
+        // How many steps the camera is before each side of the box, which is larger by the margin.
+        let before = |Side { axis, is_up }: Side| {
             let camera = self.camera[axis];
             let distance =
-                if is_up { i64::from(steps.low[axis]) - camera } else { camera - i64::from(steps.high[axis]) };
+                if is_up { f32::from(steps.low[axis]) - camera } else { camera - f32::from(steps.high[axis]) };
             distance - self.margin_in_steps[axis]
         };
-        let own = before(side);
-        if -own - 2 * self.margin_in_steps[side.axis] > ERROR {
+        let (own, error) = (before(side), self.error[side.axis]);
+        if -own - 2.0 * self.margin_in_steps[side.axis] > error {
             return None;
         }
-        if own > ERROR {
+        if own > error {
             return Some(Front::Side(side));
         }
-        if own >= -ERROR {
+        if own >= -error {
             return Some(Front::Inside);
         }
         let others = [side.axis + 1, side.axis + 2].map(|axis| axis % 3);
         let sides = others.iter().flat_map(|&axis| [true, false].map(|is_up| Side { axis, is_up }));
-        Some(largest(sides.map(|side| (before(side), side)), ERROR))
+        Some(largest(sides.map(|side| (before(side), side)), self.error.max_element()))
     }
 }
 
@@ -461,14 +484,15 @@ fn front_of_gate(bounds: &Bounds, error: f32) -> Front {
     largest(sides, error)
 }
 
-/// The side with the largest distance from the camera, if it is beyond any by more than `error`.
-fn largest<T: PartialOrd + Copy>(sides: impl Iterator<Item = (T, Side)>, error: T) -> Front {
-    let mut best = error;
-    let mut front = Front::Inside;
+/// The side with the largest distance from the camera, if it is beyond any by more than `error`. If two are as far, the
+/// game could take either, and sees a little else from there.
+fn largest(sides: impl Iterator<Item = (f32, Side)>, error: f32) -> Front {
+    let (mut best, mut front) = (error, Front::Inside);
     for (distance, side) in sides {
-        if distance > best {
-            best = distance;
-            front = Front::Side(side);
+        if distance - best > error {
+            (best, front) = (distance, Front::Side(side));
+        } else if best - distance <= error {
+            (best, front) = (best.max(distance), Front::Inside);
         }
     }
     front

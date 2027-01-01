@@ -51,10 +51,12 @@ pub(super) struct Rectangle {
 }
 
 impl Rectangle {
-    /// The blocks of 4 x 4 pixels that it touches.
+    pub(super) const WHOLE: Self = Self { columns: 0..SIZE, rows: 0..SIZE };
+
+    /// The blocks of 8 x 4 pixels that it touches.
     pub(super) fn blocks(&self) -> Self {
-        let blocks = |range: &Range<usize>| range.start / 4 * 4..range.end.next_multiple_of(4);
-        Self { columns: blocks(&self.columns), rows: blocks(&self.rows) }
+        let blocks = |range: &Range<usize>, size: usize| range.start / size * size..range.end.next_multiple_of(size);
+        Self { columns: blocks(&self.columns, 8), rows: blocks(&self.rows, 4) }
     }
 }
 
@@ -74,7 +76,7 @@ mod tests {
     fn rectangles_reach_up_to_the_last_column() {
         assert_eq!([bits(&(0..64)), bits(&(63..64)), bits(&(2..4)), bits(&(5..5))], [!0, 1 << 63, 0b1100, 0]);
         let blocks = Rectangle { columns: 3..4, rows: 7..61 }.blocks();
-        assert_eq!(blocks, Rectangle { columns: 0..4, rows: 4..64 });
+        assert_eq!(blocks, Rectangle { columns: 0..8, rows: 4..64 });
     }
 
     #[test]
@@ -87,8 +89,6 @@ mod tests {
         assert!(mask.touches(&Rectangle { columns: 63..64, rows: 63..64 }));
         assert!(!mask.touches(&Rectangle { columns: 0..63, rows: 0..64 }));
         assert!(!mask.touches(&Rectangle { columns: 0..64, rows: 0..63 }));
-        assert!(
-            !Mask::of(&Rectangle { columns: 0..64, rows: 0..64 }).touches(&Rectangle { columns: 3..3, rows: 0..64 })
-        );
+        assert!(!Mask::of(&Rectangle::WHOLE).touches(&Rectangle { columns: 3..3, rows: 0..64 }));
     }
 }

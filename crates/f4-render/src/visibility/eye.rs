@@ -1,5 +1,5 @@
 use f4_formats::visibility::{Bounds, Side};
-use glam::{Mat4, Vec3, Vec4};
+use glam::{BVec3, Mat4, Vec3, Vec4};
 
 use super::mask::{Mask, Rectangle, SIZE, bits};
 use crate::View;
@@ -96,9 +96,9 @@ impl Eye {
         }
     }
 
-    /// A box relative to the camera, and larger by `margin` to each side.
+    /// A box relative to the camera, and larger by `margin` to each side, and by what coordinates can be off.
     pub(super) fn relative(&self, bounds: &Bounds, margin: f32) -> Bounds {
-        let margin = Vec3::splat(margin + self.margin);
+        let margin = margin + self.margin;
         Bounds { low: bounds.low - self.position - margin, high: bounds.high - self.position + margin }
     }
 
@@ -111,16 +111,14 @@ impl Eye {
         })
     }
 
-    /// Whether a box reaches into the one around what it sees. Many large boxes beside the view do not.
-    pub(super) fn reaches(&self, bounds: &Bounds) -> bool {
-        bounds.low.cmple(self.reach.high).all() && bounds.high.cmpge(self.reach.low).all()
+    /// The same, but without most of the large boxes beside the view. With leeway, the game does not look for them.
+    pub(super) fn sees(&self, bounds: &Bounds, leeway: f32) -> bool {
+        let is_reached = bounds.low.cmple(self.reach.high).all() && bounds.high.cmpge(self.reach.low).all();
+        (is_reached || leeway != 0.0) && self.may_see(bounds)
     }
 
     fn corners(&self, bounds: &Bounds) -> Corners {
-        Corners(std::array::from_fn(|corner| {
-            let is_high = glam::BVec3::new(corner & 1 != 0, corner & 2 != 0, corner & 4 != 0);
-            self.matrix * Vec3::select(is_high, bounds.high, bounds.low).extend(1.0)
-        }))
+        Corners(Corners::places(bounds).map(|corner| self.matrix * corner.extend(1.0)))
     }
 
     /// The pixels around a box, or nothing if there are none.
@@ -134,13 +132,14 @@ impl Eye {
     /// An opening is a thin box. Its outline has four lines: each one is on the near face of the box, or on the far one
     /// if the side between them can be seen.
     pub(super) fn look_through(&self, bounds: &Bounds, side: Side, picture: &Mask) -> Option<Mask> {
+        let margin = self.margin_in_picture;
         let corners = self.corners(bounds);
-        let is_before_end = corners.0.iter().any(|corner| corner.z <= corner.w + self.margin_in_picture);
-        let is_ahead = corners.0.iter().any(|corner| corner.w >= -self.margin_in_picture);
+        let is_before_end = corners.0.iter().any(|corner| corner.z <= corner.w + margin);
+        let is_ahead = corners.0.iter().any(|corner| corner.w >= -margin);
         if !is_before_end || !is_ahead {
             return None;
         }
-        let rectangle = corners.rectangle(self.margin_in_picture)?.blocks();
+        let rectangle = corners.rectangle(margin)?.blocks();
         if !picture.touches(&rectangle) {
             return None;
         }
@@ -172,13 +171,76 @@ impl Eye {
         (any != 0).then_some(seen)
     }
 
-    /// The part of a box that may be seen. It can be larger than that, but never smaller.
-    fn visible_part(&self, bounds: &Bounds) -> Bounds {
-        todo!("{bounds:?}")
+    /// The part of a box between the sides of the view. It can be larger than that, but never smaller.
+    fn part_in_view(&self, bounds: &Bounds) -> Bounds {
+        /// The game's threshold for a corner that is out of view.
+        const OUTSIDE: f32 = -0.001;
+        /// The game divides with the processor's estimate here too, which is off by up to 1.5 / 4096.
+        const ERROR: f32 = 2.0 / 4096.0;
+
+        let [_, _, sides @ ..] = &self.planes;
+        let corners = Corners::places(bounds);
+        let distances = corners.map(|corner| {
+            let distances = sides.map(|plane| plane.dot(corner.extend(1.0)));
+            (distances, distances.iter().all(|&distance| distance >= OUTSIDE - self.margin_in_picture))
+        });
+        let mut part = Bounds { low: Vec3::INFINITY, high: Vec3::NEG_INFINITY };
+        let mut include = |place: Vec3| {
+            part = Bounds { low: part.low.min(place), high: part.high.max(place) };
+        };
+        for (number, &corner) in corners.iter().enumerate() {
+            let (here, is_inside) = distances[number];
+            if is_inside {
+                include(corner);
+                continue;
+            }
+            // Where the three edges from here come into the view.
+            for other in [1, 2, 4].map(|axis| number ^ axis) {
+                let there = distances[other].0;
+                let crossings = here.iter().zip(&there).filter(|&(&here, &there)| here <= 0.0 && there > 0.0);
+                let reach = crossings.map(|(here, there)| there / (there - here)).fold(1.0, f32::min);
+                if reach < 1.0 {
+                    include(corners[other].lerp(corner, (reach * (1.0 + ERROR)).min(1.0)));
+                }
+            }
+        }
+        if part.low.cmple(part.high).all() { part } else { *bounds }
+    }
+
+    /// The depth of the farthest corner of a box. It can be more than that, but never less.
+    pub(super) fn farthest(&self, bounds: &Bounds) -> f32 {
+        // One sees at least as far as to where the view begins, also in a cell that ends before it.
+        let (low, high) = (bounds.low.min(self.reach.high), bounds.high.max(self.reach.low + self.margin * 2.0));
+        let corner = Vec3::select(self.forward().cmpgt(Vec3::ZERO), high, low);
+        let [_, _, z, w] = (self.matrix * corner.extend(1.0)).to_array();
+        let margin = self.margin_in_picture;
+        if z <= -margin { 0.0 } else { ((z + margin) / (w - margin).max(margin)).min(1.0) }
+    }
+
+    /// The pixels around what is in view of a box, and the depth of its nearest corner. If that is not before the camera,
+    /// it is 0.
+    pub(super) fn nearest(&self, bounds: &Bounds) -> (Option<Rectangle>, f32) {
+        let part = self.part_in_view(bounds);
+        let corner = Vec3::select(self.forward().cmpgt(Vec3::ZERO), part.low, part.high);
+        let [_, _, z, w] = (self.matrix * corner.extend(1.0)).to_array();
+        let margin = self.margin_in_picture;
+        (self.rectangle(&part), if z <= margin { 0.0 } else { (z - margin) / (w + margin) })
+    }
+
+    fn forward(&self) -> Vec3 {
+        self.planes[0].truncate()
     }
 }
 
 impl Corners {
+    /// Where the corners are before the camera looks at them.
+    fn places(bounds: &Bounds) -> [Vec3; 8] {
+        std::array::from_fn(|corner| {
+            let is_high = BVec3::new(corner & 1 != 0, corner & 2 != 0, corner & 4 != 0);
+            Vec3::select(is_high, bounds.high, bounds.low)
+        })
+    }
+
     /// The pixels around all corners, as far as they are in the picture.
     fn rectangle(&self, margin: f32) -> Option<Rectangle> {
         let is_partly_behind = self.0.iter().any(|corner| corner.w <= margin);
