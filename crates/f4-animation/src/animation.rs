@@ -38,7 +38,7 @@ pub struct Animation {
 pub enum Layer {
     /// In the place of it.
     Replaces,
-    /// Added to each bone, in the space of the bone itself. Recoil is like this, for example.
+    /// Added to each bone, in the space of the bone itself. Most of these are for the first person.
     AddsToBone,
     /// Added to each bone, in the space of its parent. Few animations still use this older way.
     AddsToParent,

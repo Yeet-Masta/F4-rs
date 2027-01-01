@@ -72,11 +72,12 @@ impl Motion {
         let start = self.at(inside(from));
         let mut goal = self.at(inside(to));
         if loops != 0 {
-            // The original takes it that a motion starts at the origin, unless something is cut off there. Few do not.
+            // The original takes it that a motion starts at the origin, unless something is cut off there. The game's own
+            // do, but for tiny turns.
             let end = self.at(end);
             let cycle = if cut.start == 0.0 { end } else { self.at(cut.start).inverse() * end };
-            // The original does not add up turns if the animation ends just as it starts again. Actors would turn
-            // differently without this.
+            // If the goal is turned just like a whole cycle, mostly because nothing turns at all, the original does not
+            // add up the turns of the loops.
             let keeps_rotation = loops > 0 && cycle.rotation.abs_diff_eq(goal.rotation, SAME);
             let step = if loops > 0 { cycle } else { cycle.inverse() };
             for _ in 0..loops.unsigned_abs() {
@@ -133,6 +134,22 @@ mod tests {
     }
 
     #[test]
+    fn loops_count_from_the_origin() {
+        let samples = [Vec4::new(1.0, 0.0, 0.0, 0.0), Vec4::new(1.0, 2.0, 0.0, 0.0)];
+        let motion = Motion { up: Vec3::Z, duration: 1.0, samples: samples.into() };
+        // The way from the start to the end is only along y.
+        assert_near(motion.between(0.0, 0.0, 1, Cut::default()), [1.0, 2.0, 0.0], 0.0);
+        assert_near(motion.between(0.5, 0.5, 1, Cut { start: 0.5, end: 0.0 }), [0.0, 1.0, 0.0], 0.0);
+    }
+
+    #[test]
+    fn turns_do_not_add_up_at_the_end_of_a_cycle() {
+        let motion = walk_and_turn();
+        assert_near(motion.between(0.0, 4.0, 1, Cut::default()), [-2.0, 2.0, 0.0], FRAC_PI_2);
+        assert_near(motion.between(0.0, 3.0, 1, Cut::default()), [-2.0, 2.0, 0.0], FRAC_PI_2 + FRAC_PI_4);
+    }
+
+    #[test]
     fn what_is_cut_off_does_not_move_the_actor() {
         let motion = walk_and_turn();
         let cut = Cut { start: 1.0, end: 1.0 };
@@ -145,6 +162,6 @@ mod tests {
         let motion = Motion { duration: 0.0, ..walk_and_turn() };
         assert_near(motion.at(0.0), [0.0, 2.0, 0.0], FRAC_PI_2);
         assert_near(motion.at(-1.0), [0.0; 3], 0.0);
-        assert!(!motion.at(f32::NAN).translation.is_finite() || motion.at(f32::NAN).translation == Vec3::ZERO);
+        assert_near(motion.at(f32::NAN), [0.0; 3], 0.0);
     }
 }

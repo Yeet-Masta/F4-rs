@@ -477,6 +477,21 @@ fn skeletons(havok: Havok, mut check: impl FnMut(&str, &Skeleton, GameSkeleton))
 
 #[test]
 #[ignore = "needs the game's executable and files"]
+fn bones_have_the_same_names() {
+    let game = game();
+    skeletons(game.havok(), |path, ours, theirs| {
+        for bone in ours.bones() {
+            for name in [bone.name.to_uppercase(), bone.name.to_lowercase()] {
+                let found = ours.find(Name::new(&name));
+                assert!(found.is_some() && found == theirs.find(&name), "{path}, {name}: {found:?}");
+            }
+        }
+        assert_eq!((ours.find(Name::new("no such bone")), theirs.find("no such bone")), (None, None));
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
 fn bones_are_at_the_same_places_in_the_model() {
     /// What rounding does adds up from bone to bone, and with the distances.
     const TOLERANCE: Tolerance =

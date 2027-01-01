@@ -133,10 +133,14 @@ impl Pose {
 mod tests {
     use std::f32::consts::FRAC_PI_2;
 
+    use f4_core::name::Name;
     use glam::{Quat, Vec3};
 
     use super::{Placement, Pose};
-    use crate::animation::Layer;
+    use crate::{
+        animation::Layer,
+        skeleton::{Bone, Skeleton},
+    };
 
     /// At (1, 2, 3), turned to the left by a quarter, and of twice the size.
     fn turned() -> Placement {
@@ -158,6 +162,25 @@ mod tests {
         let child = Placement { translation: Vec3::X, ..Placement::IDENTITY };
         assert!((turned() * child).translation.abs_diff_eq(Vec3::new(1.0, 3.0, 3.0), 1e-6));
         assert!(turned().transform().point(Vec3::X).abs_diff_eq(Vec3::new(1.0, 4.0, 3.0), 1e-6));
+    }
+
+    #[test]
+    fn bones_in_the_model_follow_their_parents() {
+        let bone = |parent, rest| Bone { name: Name::new("bone"), parent, rest, is_position_locked: false };
+        let step = Placement { translation: Vec3::X, ..Placement::IDENTITY };
+        let bones = vec![bone(None, turned()), bone(Some(0), step), bone(Some(1), step), bone(Some(0), step)];
+        let skeleton = Skeleton::of(bones);
+        let model = skeleton.rest_pose().in_model(&skeleton);
+        let places: Vec<_> = model.bones.iter().map(|bone| bone.translation.round()).collect();
+        assert_eq!(places, [[1.0, 2.0, 3.0], [1.0, 3.0, 3.0], [1.0, 4.0, 3.0], [1.0, 3.0, 3.0]].map(Vec3::from));
+    }
+
+    #[test]
+    fn a_scene_has_one_size_and_whole_rotations() {
+        let bone = Placement { rotation: turned().rotation * 0.9, scale: Vec3::new(2.0, 3.0, 4.0), ..turned() };
+        let transform = bone.transform();
+        assert_eq!(transform.scale, 2.0);
+        assert!(transform.rotation.abs_diff_eq(turned().transform().rotation, 1e-6));
     }
 
     #[test]

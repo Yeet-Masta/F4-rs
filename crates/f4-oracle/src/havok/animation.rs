@@ -5,7 +5,10 @@
 //! The game lets the processor take numbers that are almost 0 for 0, which is not done here. It changes nothing that is
 //! larger than the smallest ordinary number.
 
-use std::{ffi::c_void, ptr};
+use std::{
+    ffi::{CString, c_char, c_void},
+    ptr,
+};
 
 use f4_animation::{Cut, Layer, Placement};
 use f4_core::maths::Transform;
@@ -140,17 +143,25 @@ impl<'a> Havok<'a> {
         AnimationFile { game: self.game, container }
     }
 
-    /// Mixes two poses, with `hkaSkeletonUtils::blendPoses`.
+    /// Mixes two poses, with `hkaSkeletonUtils::blendPoses` and its copy `blendPosesNoAlias`.
+    ///
+    /// # Panics
+    ///
+    /// If the two do not give the same.
     pub fn blend(self, one: &[Placement], other: &[Placement], weight: f32) -> Vec<Placement> {
         let (one, other) = (to_game(one), to_game(other));
-        let mut mixed = vec![Qs::default(); one.len()];
-        // SAFETY: the signature of the function. All three have as many bones.
-        unsafe {
-            let blend: unsafe extern "win64" fn(u32, *const Qs, *const Qs, f32, *mut Qs) =
-                self.game.function(0x1_4188_5e10);
-            blend(count(&one), one.as_ptr(), other[..one.len()].as_ptr(), weight, mixed.as_mut_ptr());
-        }
-        from_game(mixed)
+        let [mixed, same] = [0x1_4188_5e10, 0x1_4188_6090].map(|address| {
+            let mut mixed = vec![Qs::default(); one.len()];
+            // SAFETY: the signature of both functions. All three poses have as many bones.
+            unsafe {
+                let blend: unsafe extern "win64" fn(u32, *const Qs, *const Qs, f32, *mut Qs) =
+                    self.game.function(address);
+                blend(count(&one), one.as_ptr(), other[..one.len()].as_ptr(), weight, mixed.as_mut_ptr());
+            }
+            from_game(mixed)
+        });
+        assert_eq!(mixed, same, "two copies of a function");
+        mixed
     }
 
     /// The same with a weight for each bone, with one of the functions `blendPosesNoAlias`.
@@ -409,6 +420,18 @@ impl GameAnimation<'_> {
 }
 
 impl GameSkeleton<'_> {
+    /// Which bone has a name, with `hkaSkeletonUtils::findBoneWithName`.
+    pub fn find(&self, name: &str) -> Option<usize> {
+        let name = CString::new(name).expect("a name without zeros");
+        // SAFETY: the signature of the function. Without one to compare names, it uses that of Havok.
+        let bone = unsafe {
+            let find: unsafe extern "win64" fn(*const c_void, *const c_char, *const c_void) -> i32 =
+                self.game.function(0x1_4188_6610);
+            find(self.skeleton, name.as_ptr(), ptr::null())
+        };
+        usize::try_from(bone).ok()
+    }
+
     /// Where the bones of a pose are in the model, with `hkaSkeletonUtils::transformLocalPoseToModelPose`.
     pub fn in_model(&self, pose: &[Placement]) -> Vec<Placement> {
         const PARENTS: usize = 0x18;

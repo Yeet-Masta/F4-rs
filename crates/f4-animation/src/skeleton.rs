@@ -28,11 +28,12 @@ pub struct Bone {
     pub parent: Option<usize>,
     /// Where it is, in the space of its parent, if nothing moves it.
     pub rest: Placement,
-    /// Whether it keeps its distance from its parent when a ragdoll or the like moves it. Animations may still move it.
+    /// Whether the original puts it back to its distance from the parent where it enforces that, which is not when it
+    /// samples an animation.
     pub is_position_locked: bool,
 }
 
-/// A number that animations can change beside the bones. What for is up to the behavior graph.
+/// A number that animations can change beside the bones. What the game does with it is not known yet.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Slot {
     /// What it is called.
@@ -81,6 +82,12 @@ impl Skeleton {
         }
         let slots = slots.iter().zip(rest).map(|(name, rest)| Slot { name: Name::new(name), rest }).collect();
         Ok(Self { name: Name::new(&members.text("name")?), bones, slots })
+    }
+
+    /// A skeleton of these bones, without a name of its own.
+    #[cfg(test)]
+    pub(crate) fn of(bones: Vec<Bone>) -> Self {
+        Self { name: Name::new(""), bones, slots: vec![] }
     }
 
     /// The bones. Each comes after its parent.
