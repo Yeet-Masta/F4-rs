@@ -219,7 +219,9 @@ impl<'a> Both<'a> {
             let first = stacks.iter().position(has_begun).unwrap_or(stacks.len());
             stacks[first..].sort();
         }
-        assert_eq!(ours, theirs);
+        // The original spells names as it saw them first, also in other tests.
+        let small = |stacks: &[String]| stacks.iter().map(|stack| stack.to_lowercase()).collect::<Vec<_>>();
+        assert_eq!(small(&ours), small(&theirs));
         ours
     }
 

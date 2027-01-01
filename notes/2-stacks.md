@@ -10,7 +10,7 @@ Many scripts run at once in `f4_script::Machine`, each waits when it has to, and
 |---|---|---|
 | Anything at any time | 300 made-up games of 40 frames: 1 to 5 objects, 14 kinds of functions that call the game and each other, waits that end at random, budgets that end in the middle | The same, in about 600,000 calls of the game |
 | Too little memory | 40 times 500 stacks of random depth | The same |
-| Real functions with loops or recursion | All 2,474 that S1a left out, each with two sets of arguments for up to 40 frames of 100 steps (4,948 calls) | The same. 129 of the calls did not end within 12 frames |
+| Real functions with loops or recursion | All 2,474 that S1a left out, each with two sets of arguments for up to 40 frames of 100 steps (4,948 calls) | The same. 129 of the calls did not end in that time |
 | Lines that are full | 127, 128, 129 and 300 stacks that wait for an object, 1,023 to 1,200 calls at once | The same |
 | Warnings about too many stacks | 200 and 201 stacks, 101 and 102 that wait, at each second for a minute and a half | The same |
 | What the log says about all stacks | 9 times, while stacks run, wait for others, and wait for the game | The same, but for what is listed below |
