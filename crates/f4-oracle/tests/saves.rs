@@ -324,8 +324,8 @@ impl Loader {
     fn load_parts(&self, count: usize, file: &mut File<'_>) -> Vec<(u32, Option<Vec<u8>>)> {
         // SAFETY: the overload of `BGSSaveLoadGlobalData::LoadGlobalData` that takes a file and a count.
         unsafe {
-            self.game.function::<unsafe extern "win64" fn(*mut File<'_>, u32)>(0x1_40ce_4b20)(file, count as u32)
-        };
+            self.game.function::<unsafe extern "win64" fn(*mut File<'_>, u32)>(0x1_40ce_4b20)(file, count as u32);
+        }
         std::mem::take(&mut given().parts)
     }
 }

@@ -212,6 +212,12 @@ mod tests {
     }
 
     #[test]
+    fn of_two_bits_the_one_for_the_first_plugin_counts() {
+        let numbers = FormNumbers::default();
+        assert_eq!(Reader::new(&[0xc0, 8, 1], &numbers, 68).form().unwrap(), FormId(0x801));
+    }
+
+    #[test]
     fn a_place_outside_of_the_list_is_an_error() {
         assert!(Reader::new(&[0, 0, 2], &FormNumbers::new(vec![FormId(0x0100_0800)]), 68).form().is_err());
     }
