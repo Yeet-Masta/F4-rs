@@ -1,19 +1,25 @@
 //! The two machines side by side.
 
-use std::collections::HashMap;
+use std::{mem, time::Duration};
 
 use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_oracle::game::Game;
-use f4_script::{Handle, Machine, Natives, ObjectId, PropertyError, Report, Surroundings, Value, native::Severity};
+use f4_script::{
+    Handle, Machine, Natives, ObjectId, PropertyError, Report, Run, StackId, Surroundings, Ticket, Time, Value,
+    native::Severity,
+};
 
-use super::original::{Object, Original, Variable};
+use super::{
+    deeds::{self, OURS, THEIRS},
+    original::{Files, Object, Original, Variable},
+};
 
 /// The files of scripts, and what the things are that they are on: each class of the game has a bit in the number of a
 /// form.
 #[derive(Default)]
 pub struct World {
-    files: HashMap<String, Vec<u8>>,
+    files: Files,
     kinds: Vec<Name>,
 }
 
@@ -51,6 +57,21 @@ pub struct Both<'a> {
     natives: Natives<World>,
 }
 
+/// What happened in both machines.
+#[derive(Debug, Default)]
+pub struct Progress {
+    /// What the functions of the game did.
+    pub events: Vec<String>,
+    /// The numbers and results of stacks that ended.
+    pub ended: Vec<(u32, Value)>,
+    pub log: Vec<String>,
+}
+
+/// Files of classes, by name in small letters.
+pub fn files_by_name(files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Files {
+    Files::new(files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect())
+}
+
 /// What a call did.
 #[derive(Debug, PartialEq)]
 pub struct Seen {
@@ -62,13 +83,164 @@ pub struct Seen {
 impl<'a> Both<'a> {
     /// New machines. `kinds` are the classes of the game.
     pub fn new(game: &'a mut Game, files: impl IntoIterator<Item = (String, Vec<u8>)>, kinds: &[&str]) -> Self {
-        let files: HashMap<_, _> = files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect();
-        let original = Original::new(game, files.clone());
+        Self::with_files(game, files_by_name(files), kinds)
+    }
+
+    /// As [`new`](Self::new), for files that several machines read one after the other.
+    pub fn with_files(game: &'a mut Game, files: Files, kinds: &[&str]) -> Self {
+        OURS.take();
+        let original = Original::new(game, Files::clone(&files));
         for (number, kind) in kinds.iter().enumerate() {
             original.register(number as u32, kind);
         }
         let world = World { files, kinds: kinds.iter().map(|kind| Name::new(kind)).collect() };
         Self { original, machine: Machine::default(), world, natives: Natives::default() }
+    }
+
+    /// Adds the functions of the [made-up game](super::deeds). This has to be done before classes are linked.
+    pub fn add_deeds(&mut self) {
+        self.original.add_deeds();
+        self.natives = deeds::natives();
+    }
+
+    /// Lets both machines call a function in the next update. The result gets this number.
+    pub fn start(&mut self, number: u32, class: &str, object: Option<Twin>, function: &str, arguments: &[Argument]) {
+        let given: Vec<_> = arguments.iter().map(Argument::theirs).collect();
+        self.original.start(number, class, object.map(|object| object.theirs), function, &given);
+        let target = object.map(|object| match self.machine.handle(object.ours) {
+            Some(handle) => handle,
+            None => panic!("the object is on nothing"),
+        });
+        let run = Run {
+            target,
+            class: Name::new(class),
+            function: Name::new(function),
+            arguments: arguments.iter().map(Argument::ours).collect(),
+            ticket: Some(Ticket(number)),
+        };
+        assert!(self.machine.run(&mut self.world, run), "{class} has no {function}");
+    }
+
+    /// Lets this many milliseconds go by each time that a machine looks at the clock.
+    pub fn set_tick(&mut self, milliseconds: u64) {
+        [&OURS, &THEIRS].into_iter().for_each(|diary| diary.with_borrow_mut(|diary| diary.tick = milliseconds));
+    }
+
+    /// Takes an object off its thing.
+    pub fn unbind(&mut self, object: Twin) {
+        self.original.unbind(object.theirs);
+        self.machine.unbind(object.ours);
+    }
+
+    /// Forgets an object, so that both machines may free it.
+    pub fn let_go(&self, object: Twin) {
+        self.original.let_go(object.theirs);
+    }
+
+    /// Whether a form has a script of a class.
+    pub fn has_script(&self, form: u32, class: &str) -> bool {
+        let handle = Handle::Form(f4_forms::FormId(form));
+        let objects = self.machine.objects_on(handle);
+        let ours = objects.iter().any(|&object| self.machine.class_of(object) == Some(Name::new(class)));
+        assert_eq!(ours, self.original.has_script(handle.bits(), class), "{class} on {form:x}");
+        ours
+    }
+
+    /// Ends the wait of a stack.
+    pub fn end_wait(&mut self, stack: u32, result: Argument) {
+        for diary in [&OURS, &THEIRS] {
+            diary.with_borrow_mut(|diary| diary.waiting.retain(|&other| other != stack));
+        }
+        self.original.end_wait(stack, &result.theirs());
+        self.machine.resume(&self.natives, &mut self.world, StackId(stack), result.ours());
+        self.compare_progress(&format!("the wait of {stack}")).unwrap();
+    }
+
+    /// Lets scripts run, and then updates, in this many milliseconds each. Returns what happened.
+    pub fn frame(&mut self, scripts: f32, update: f32) -> Progress {
+        self.try_frame(scripts, update).unwrap_or_else(|difference| panic!("{difference}"))
+    }
+
+    fn try_frame(&mut self, scripts: f32, update: f32) -> Result<Progress, String> {
+        let length = |milliseconds: f32| Duration::from_secs_f32(milliseconds / 1000.0);
+        let mut clock = deeds::clock(&OURS);
+        self.original.run_scripts(scripts);
+        self.machine.run_scripts(&self.natives, &mut self.world, Time::new(length(scripts), &mut clock));
+        let mut progress = self.compare_progress("running scripts")?;
+        self.original.update(update);
+        self.machine.update(&self.natives, &mut self.world, Time::new(length(update), &mut clock));
+        let Progress { events, ended, log } = self.compare_progress("the update")?;
+        progress.events.extend(events);
+        progress.ended.extend(ended);
+        progress.log.extend(log);
+        Ok(progress)
+    }
+
+    /// Lets both look at whether there are too many stacks. If the log says that there are, the port describes them, which
+    /// the original does on its own way. Returns what the log says, without that.
+    pub fn watch(&mut self, now: u32) -> Vec<(u32, String)> {
+        self.original.watch(now);
+        self.machine.watch_crowd(&self.world, Duration::from_millis(now.into()));
+        let theirs = self.original.log();
+        let ours: Vec<_> = self.machine.take_log().into_iter().filter(|one| !matches!(one, Report::Stack(_))).collect();
+        let ours: Vec<_> = ours.iter().map(|report| report.text(describe)).collect();
+        assert_eq!(ours, theirs.iter().map(|(_, text)| &**text).collect::<Vec<_>>());
+        theirs
+    }
+
+    /// Lets both describe all stacks, and compares that. The original says more: whether stacks are frozen, which those of
+    /// the port never are, and where its packed instructions are. Returns what both say.
+    pub fn describe_stacks(&mut self) -> Vec<String> {
+        self.original.describe_stacks();
+        self.machine.describe_stacks(&self.world);
+        let mut theirs = Vec::<String>::new();
+        for (severity, line) in self.original.log() {
+            assert_eq!(severity, 0);
+            let line = line.replace(" (Freeze state: Unfrozen)", "");
+            if ["\tType: Normal", "\tHas unbind object: No"].contains(&&*line) {
+                continue;
+            }
+            let line = match line.split_once("IP: ") {
+                Some((start, end)) => match end.split_once('\t') {
+                    Some((_, rest)) => format!("{start}{rest}"),
+                    None => continue,
+                },
+                None => line,
+            };
+            match theirs.last_mut() {
+                Some(stack) if !line.starts_with("Dumping") => *stack += &format!("\n{line}"),
+                _ => theirs.push(line),
+            }
+        }
+        let mut ours: Vec<_> = self.machine.take_log().iter().map(|report| report.text(describe)).collect();
+        // Behind those that have not begun, the order is that of a hash table.
+        let has_begun = |stack: &String| !stack.contains("Frame count: 0 ");
+        for stacks in [&mut ours, &mut theirs] {
+            let first = stacks.iter().position(has_begun).unwrap_or(stacks.len());
+            stacks[first..].sort();
+        }
+        // The original spells names as it saw them first, also in other tests.
+        let small = |stacks: &[String]| stacks.iter().map(|stack| stack.to_lowercase()).collect::<Vec<_>>();
+        assert_eq!(small(&ours), small(&theirs));
+        ours
+    }
+
+    /// Compares what both did since the last time.
+    pub fn compare_progress(&mut self, what: &str) -> Result<Progress, String> {
+        let [ours, theirs] = [&OURS, &THEIRS].map(|diary| diary.with_borrow_mut(|diary| mem::take(&mut diary.events)));
+        if ours != theirs {
+            return Err(format!("what the game did in {what}: ours {ours:#?}, theirs {theirs:#?}"));
+        }
+        let plain = |(number, value)| (number, plain(value));
+        let theirs: Vec<_> = self.original.ended().into_iter().map(plain).collect();
+        let ended = self.machine.take_finished();
+        let ended: Vec<_> = ended.into_iter().map(|one| (one.ticket.0, one.value)).map(plain).collect();
+        if ended != theirs {
+            return Err(format!("what ended in {what}: ours {ended:?}, theirs {theirs:?}"));
+        }
+        let (log, same) = self.logs(what);
+        same.map_err(|difference| format!("the log of {what}: {difference}"))?;
+        Ok(Progress { events: ours, ended, log })
     }
 
     /// Links a class with both and compares what they say about it. Returns whether it can be used.
@@ -130,6 +302,42 @@ impl<'a> Both<'a> {
         Ok(Seen { result: ours, log })
     }
 
+    /// Puts one object into a property of another.
+    pub fn give(&mut self, object: Twin, name: &str, other: Twin) {
+        let theirs = Variable { kind: super::original::get(other.theirs.0, 8), value: other.theirs.0 };
+        assert!(self.original.set_property(object.theirs, name, &theirs));
+        let class = self.machine.class_of(other.ours).unwrap();
+        let ours = Value::Object { handle: self.machine.handle(other.ours).unwrap(), class };
+        let (machine, natives, world) = (&mut self.machine, &self.natives, &mut self.world);
+        machine.set_property(natives, world, object.ours, Name::new(name), ours).unwrap();
+        self.compare_progress("giving an object").unwrap();
+    }
+
+    /// Calls a function with both and runs it for some frames, in which each stack has one turn and the machines do one
+    /// thing that it asked for. Returns whether it ended, or what differs.
+    pub fn try_frames(
+        &mut self,
+        class: &str,
+        object: Option<Twin>,
+        function: &str,
+        arguments: &[Argument],
+        frames: u32,
+    ) -> Result<bool, String> {
+        let what = format!("{class}.{function}({arguments:?})");
+        self.start(0, class, object, function, arguments);
+        let mut has_ended = false;
+        for frame in 0..frames {
+            let what = format!("{what} in frame {frame}");
+            let progress = self.try_frame(0.0, 0.0).map_err(|difference| format!("{what}: {difference}"))?;
+            object.map_or(Ok(()), |object| self.compare_object(object, &what))?;
+            has_ended = !progress.ended.is_empty();
+            if has_ended {
+                break;
+            }
+        }
+        Ok(has_ended)
+    }
+
     /// Changes a property from outside with both, and compares what they say and the object afterwards.
     pub fn set_property(&mut self, object: Twin, name: &str, value: &Argument) -> Result<(), PropertyError> {
         let what = format!("setting {name} to {value:?}");
@@ -165,7 +373,7 @@ impl<'a> Both<'a> {
         self.original.count_items(given)
     }
 
-    fn compare_object(&self, object: Twin, what: &str) -> Result<(), String> {
+    pub fn compare_object(&self, object: Twin, what: &str) -> Result<(), String> {
         let ours = self.machine.state(object.ours).unwrap().to_lowercase();
         let theirs = self.original.state(object.theirs).to_lowercase();
         if ours != theirs {
@@ -189,7 +397,10 @@ impl<'a> Both<'a> {
     /// Empties both logs. What was wrong with classes has to be the same but for the order. Returns what was wrong while
     /// functions ran, as the original says it, and whether that is the same too.
     fn logs(&mut self, what: &str) -> (Vec<String>, Result<(), String>) {
-        let is_from_a_run = |text: &String| text.contains("\nstack:") || text.contains("unbound native function");
+        let is_from_a_run = |text: &String| {
+            let marks = ["\nstack:", "unbound native function", "received a latent return"];
+            marks.iter().any(|mark| text.contains(mark))
+        };
         let theirs =
             self.original.log().into_iter().map(|(severity, text)| format!("{severity} {text}").to_lowercase());
         // Warnings about how the editor shows things are not ported.
@@ -209,6 +420,8 @@ impl<'a> Both<'a> {
                     };
                     ours.push(format!("{severity} {text}"));
                 }
+                Report::Gone(_) => ours.push(format!("2 {text}")),
+                other => panic!("{other:?}"),
             }
         }
         for text in &mut their_links {
