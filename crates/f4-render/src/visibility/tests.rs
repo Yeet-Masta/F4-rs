@@ -2,8 +2,8 @@
 
 use f4_core::maths::{Frustum, Transform};
 use f4_formats::visibility::{
-    Bounds, Cell, Gate, Object, ObjectId, Opening, Place, Portal, Room, RoomList, ShownDistances, Side, StepBounds,
-    Target, Tile, Tree, TreeNode, VisibilityMap,
+    Bounds, Cell, Cut, Gate, Object, ObjectId, Opening, Place, Portal, Room, RoomList, ShownDistances, Side,
+    StepBounds, Target, Tile, Tree, TreeNode, VisibilityMap,
 };
 use glam::{Mat3, Vec3};
 
@@ -124,6 +124,31 @@ fn closed_doors_hide_what_is_behind_them() {
     };
     assert_eq!(look(true), (vec![true, false], true));
     assert_eq!(look(false), (vec![false, false], false));
+}
+
+#[test]
+fn all_doors_of_an_opening_have_to_be_open() {
+    let mut map = rooms(Opening::Gate(0), &[(AHEAD, false)]);
+    map.doors = vec![0x123, 0x124];
+    map.gates[0].doors = vec![0, 1];
+    for (doors, is_seen) in [([true, true], true), ([true, false], false), ([false, true], false)] {
+        let seen = Visible::new(&map, &view(CAMERA), &VisibilitySettings::default(), |door| doors[door]).unwrap();
+        assert_eq!(seen.objects, [is_seen], "{doors:?}");
+    }
+}
+
+#[test]
+fn planes_separate_walls_from_rooms() {
+    let mut map = rooms(hole(), &[(AHEAD, false)]);
+    let tile = map.tiles[0].as_mut().unwrap();
+    // A slope through the first room, with the wall behind it.
+    tile.cuts =
+        vec![Cut { normal: Vec3::new(0.0, 0.8, 0.6), offset: -70.0, behind: Place::Solid, front: Place::Cell(0) }];
+    tile.places[1] = Place::Cut(0);
+    for (height, is_in_room) in [(50.5, true), (49.5, false), (90.0, true), (10.0, false)] {
+        let seen = Visible::new(&map, &view([20.0, 50.0, height]), &VisibilitySettings::default(), |_| true);
+        assert_eq!(seen.map(|seen| seen.objects), is_in_room.then(|| vec![true]), "{height}");
+    }
 }
 
 #[test]
