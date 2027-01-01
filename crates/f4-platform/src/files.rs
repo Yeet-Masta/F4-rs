@@ -518,7 +518,9 @@ pub(crate) mod tests {
         assert_eq!(few.read("STRINGS/a.TXT").unwrap(), b"a");
         // As in the original, this one is seen, but not read.
         assert!(few.exists(r"meshes\chair\b.nif") && is_missing(few.read(r"meshes\chair\b.nif")));
-        for (folders, count) in [(r"MESHES\, GONE\", 1), (r"MESHES\CHAIR\ ,STRINGS\", 2), ("MESHES", 3), (r"GONE\,,", 3), ("", 3)] {
+        for (folders, count) in
+            [(r"MESHES\, GONE\", 1), (r"MESHES\CHAIR\ ,STRINGS\", 2), ("MESHES", 3), (r"GONE\,,", 3), ("", 3)]
+        {
             let all = files(true, folders);
             assert_eq!(all.index.len(), count, "{folders}");
             assert_eq!(all.read(r"meshes\chair\b.nif").unwrap(), b"b");

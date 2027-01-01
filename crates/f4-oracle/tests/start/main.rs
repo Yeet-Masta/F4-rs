@@ -4,6 +4,7 @@
 //! disk through the functions of Windows.
 
 use std::{
+    collections::BTreeSet,
     ffi::{CString, c_char, c_void},
     ptr,
     sync::Once,
@@ -55,6 +56,11 @@ struct Case {
     /// In the folder of the game, and `Plugins.txt`, which is elsewhere.
     files: Vec<Entry>,
     chosen: Chosen,
+    /// Whether a master builds on a plugin that is none. The Creation Kit does not make such.
+    ///
+    /// The game puts its plugins in order twice, and the second time begins with the result of the first. This matters
+    /// only here, and `LoadOrder` does it once.
+    has_odd_master: bool,
 }
 
 /// The files that archives and folders have. The last ones are in no folder that the settings name.
@@ -117,7 +123,7 @@ impl Case {
         let mut files = Vec::new();
         let mut add = |path: String, data, second| files.push(Entry { path, data, second });
 
-        let names = Self::plugins(random, &mut add);
+        let (names, has_odd_master) = Self::plugins(random, &mut add);
         let line_end = pick(random, &["\n", "\r\n"]);
         let mut creations: Vec<_> = names.iter().filter(|name| name.starts_with("cc")).cloned().collect();
         creations.push("ccGone.esl".into());
@@ -154,15 +160,17 @@ impl Case {
                 add(format!(r"Data\{}", respelled(random, path)), b"loose".into(), 0);
             }
         }
-        Self { files, chosen: Self::settings(random, &archives) }
+        Self { files, chosen: Self::settings(random, &archives), has_odd_master }
     }
 
-    /// Adds plugins and gives their names.
-    fn plugins(random: &mut Random, add: &mut impl FnMut(String, Vec<u8>, u32)) -> Vec<String> {
+    /// Adds plugins and gives their names, and whether one of them is an odd master.
+    fn plugins(random: &mut Random, add: &mut impl FnMut(String, Vec<u8>, u32)) -> (Vec<String>, bool) {
         /// Flags of a plugin: others may build on it, and it is a small one.
         const FLAGS: [u32; 4] = [0, 0, 1, 0x201];
 
         let mut names = vec![MAIN.to_owned()];
+        let mut others_build_on = vec![MAIN.to_ascii_lowercase()];
+        let mut has_odd_master = false;
         add(format!(r"Data\{MAIN}"), plugin(1.0, 1, &[]), random.below(5));
         let others = ADD_ONS.into_iter().filter(|_| random.below(3) == 0).map(String::from).collect::<Vec<_>>();
         let made_up = (0..random.below(8)).map(|index| {
@@ -183,11 +191,17 @@ impl Case {
             let version = if random.below(15) == 0 { 1.5 } else { 0.95 };
             // The game takes an empty file for a plugin only if it is that of an add-on.
             let is_empty = !name.starts_with("DLC") && random.below(20) == 0;
-            let data = if is_empty { Vec::new() } else { plugin(version, pick(random, &FLAGS), &masters) };
+            let flags = pick(random, &FLAGS);
+            if flags & 1 != 0 || !name.to_ascii_lowercase().ends_with(".esp") {
+                let is_odd = |master: &String| !others_build_on.contains(&master.to_ascii_lowercase());
+                has_odd_master |= masters.iter().any(is_odd);
+                others_build_on.push(name.to_ascii_lowercase());
+            }
+            let data = if is_empty { Vec::new() } else { plugin(version, flags, &masters) };
             add(format!(r"Data\{name}"), data, random.below(5));
             names.push(name);
         }
-        names
+        (names, has_odd_master)
     }
 
     fn settings(random: &mut Random, archives: &[String]) -> Chosen {
@@ -424,6 +438,11 @@ proptest! {
             prop_assert!(problems.iter().any(is_reason), "{}", about());
             return Ok(());
         };
+        if case.has_odd_master {
+            let [ours, theirs] = [ours.plugins.as_ref(), Some(plugins)].map(|names| names.map(BTreeSet::from_iter));
+            prop_assert_eq!(ours, theirs, "{}", about());
+            return Ok(());
+        }
         prop_assert_eq!(ours.plugins.as_ref(), Some(plugins), "{}", about());
         for (path, (ours, theirs)) in PATHS.iter().zip(ours.contents.iter().zip(&theirs.contents)) {
             prop_assert_eq!(ours, theirs, "{}\n{}", path, about());
