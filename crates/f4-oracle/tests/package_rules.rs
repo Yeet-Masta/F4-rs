@@ -1250,3 +1250,664 @@ fn causes_have_the_same_numbers_and_go_into_saves_alike() {
         }
     }
 }
+
+/// What a function of the game wants to know, by its own table. `data` has its number and its parameters.
+struct FunctionData([u64; 3]);
+
+impl FunctionData {
+    fn of(condition: &Condition) -> Self {
+        let [first, second] = condition.parameters.each_ref().map(|parameter| parameter.number.into());
+        Self([condition.function.into(), first, second])
+    }
+
+    fn ask(&self, game: &Game, address: usize, place: u32) -> bool {
+        // SAFETY: the signature of the functions of `TESParameters` that say what a parameter is.
+        unsafe { game.function::<unsafe extern "win64" fn(*const [u64; 3], u32) -> bool>(address)(&self.0, place) }
+    }
+
+    fn entry(&self) -> GameForm {
+        GameForm { address: FUNCTION_TABLE + self.0[0] as usize * FUNCTION_SIZE }
+    }
+
+    /// The numbers of the kinds of its parameters.
+    fn kinds(&self) -> Vec<u32> {
+        // SAFETY: the table has how many there are, and where they are. Each has its kind at 8.
+        unsafe {
+            let (count, parameters): (u16, usize) = (self.entry().get(0x22), self.entry().get(0x28));
+            (0..count.into()).map(|index: usize| GameForm { address: parameters + index * 0x10 }.get(8)).collect()
+        }
+    }
+
+    fn signature(&self, game: &Game) -> Option<Signature> {
+        // SAFETY: the table has whether it needs somebody, and the function for conditions.
+        let (needs_subject, function): (bool, usize) =
+            unsafe { (self.entry().get::<u8>(0x20) != 0, self.entry().get(0x40)) };
+        if function == 0 {
+            return None;
+        }
+        let kinds = self.kinds();
+        let kind = |place: usize| {
+            // Of three parameters, the first two are in the first number.
+            let place = if kinds.len() > 2 { 2 * place } else { place };
+            let &number = kinds.get(place)?;
+            let place = place as u32;
+            Some(if self.ask(game, 0x1_4072_dd00, place) {
+                ParameterKind::Reference
+            } else if self.ask(game, 0x1_4072_dca0, place) || number == NUMBER_OF_SCENE {
+                ParameterKind::Form
+            } else if self.ask(game, 0x1_4072_de10, place) {
+                ParameterKind::Text
+            } else {
+                ParameterKind::Number
+            })
+        };
+        Some(Signature { needs_subject, parameters: [kind(0), kind(1)] })
+    }
+}
+
+/// The kinds of parameters for a scene, which functions get as the number of a form, and for a kind of magic, which the
+/// game looks at more closely than the made-up forms allow.
+const NUMBER_OF_SCENE: u32 = 0x43;
+const MAGIC_ITEM: u32 = 0xb;
+
+/// The made-up world for our side. It has the same answers as the functions that stand in for those of the game.
+struct World<'a> {
+    game: &'a Game,
+    references: RefCell<References>,
+    /// What the camera shows, and the event that goes on.
+    camera: Option<u32>,
+    event: Option<u32>,
+    answer: Option<f32>,
+    asked: Option<(u32, u32, [Argued; 2])>,
+}
+
+/// What the player points at.
+const COMMANDED: u32 = 200;
+
+/// An [`Argument`] with the number of a reference in place of its key.
+#[derive(Clone, Debug, PartialEq)]
+enum Argued {
+    Nothing,
+    Reference(u32),
+    Form(u32),
+    Text(String),
+    Number(u32),
+}
+
+impl<'a> World<'a> {
+    fn new(game: &'a Game) -> Self {
+        Self { game, references: RefCell::default(), camera: None, event: None, answer: None, asked: None }
+    }
+
+    /// The key of the reference with a number, which is in the world from now on. There is none for 0.
+    fn key(&self, number: u32) -> Option<ReferenceKey> {
+        let id = FormId(number);
+        let reference = if is_actor(number) { Reference::actor(id) } else { Reference::object(id) };
+        let mut references = self.references.borrow_mut();
+        (number != 0).then(|| references.key(id).unwrap_or_else(|| references.add(reference).unwrap()))
+    }
+
+    fn number(&self, key: Option<ReferenceKey>) -> u32 {
+        key.map_or(0, |key| self.references.borrow().get(key).unwrap().id().0)
+    }
+}
+
+impl Surroundings for World<'_> {
+    fn reference(&self, id: FormId) -> Option<ReferenceKey> {
+        self.key(present(id.0))
+    }
+
+    fn actor(&self, reference: ReferenceKey) -> Option<ActorKey> {
+        self.references.borrow().actor(reference)
+    }
+
+    fn linked(&self, reference: ReferenceKey, label: Option<Link<Keyword>>) -> Option<ReferenceKey> {
+        self.key(linked(self.number(Some(reference)), label.map_or(0, |label| present(label.id.0))))
+    }
+
+    fn combat_target(&self, actor: ActorKey) -> Option<ReferenceKey> {
+        self.key(mix(self.number(Some(actor.into())), 1))
+    }
+
+    fn killer(&self, actor: ActorKey) -> Option<ReferenceKey> {
+        self.key(mix(self.number(Some(actor.into())), 2))
+    }
+
+    fn command_target(&self) -> Option<ReferenceKey> {
+        self.key(COMMANDED)
+    }
+
+    fn camera_subject(&self) -> Option<ReferenceKey> {
+        self.key(self.camera?)
+    }
+
+    fn alias(&self, quest: Link<Quest>, alias: u32) -> Option<ReferenceKey> {
+        self.key(mix(quest.id.0, alias))
+    }
+
+    fn event_member(&self, _: &Scope<'_>, member: u32) -> Option<ReferenceKey> {
+        self.key(if member.is_multiple_of(5) { 0 } else { mix(self.event?, member) })
+    }
+
+    fn target_of_input(
+        &self,
+        input: &Input,
+        person: Option<ReferenceKey>,
+        _: Option<Link<Quest>>,
+    ) -> Option<ReferenceKey> {
+        let value = match input.value {
+            InputValue::Reference(target) => target.value as u32,
+            InputValue::Objects(distance) => distance.to_bits(),
+            _ => panic!("{input:?} has no target"),
+        };
+        self.key(mix(self.number(person), value))
+    }
+
+    fn global(&self, global: Link<Global>) -> f32 {
+        present(global.id.0) as f32 / 8.0
+    }
+
+    fn signature(&self, condition: &Condition) -> Option<Signature> {
+        FunctionData::of(condition).signature(self.game)
+    }
+
+    fn ask(&mut self, _: u16, question: &Question<'_>) -> Option<f32> {
+        let argued = question.arguments.map(|argument| match argument {
+            Argument::Nothing => Argued::Nothing,
+            Argument::Reference(key) => Argued::Reference(self.number(Some(key))),
+            Argument::Form(link) => Argued::Form(link.id.0),
+            Argument::Text(text) => Argued::Text(text.to_owned()),
+            Argument::Number(number) => Argued::Number(number),
+        });
+        self.asked = Some((self.number(question.subject), self.number(question.target), argued));
+        self.answer
+    }
+}
+
+/// Asks both about conditions of a made-up world.
+struct Asker<'a> {
+    world: World<'a>,
+    /// The inputs of a package, here and in the game.
+    inputs: Vec<Input>,
+    their_inputs: usize,
+}
+
+/// Whom conditions are about, by numbers of the made-up world.
+#[derive(Clone, Copy, Debug, Default)]
+struct About {
+    subject: u32,
+    target: u32,
+    quest: u32,
+    actor: u32,
+    has_inputs: bool,
+}
+
+/// `ConditionCheckParams`
+type TheirScope = [usize; 13];
+
+impl<'a> Asker<'a> {
+    fn new(game: &'a Game) -> Self {
+        const PLAYER: usize = 0x1_45aa_4388;
+        const COMMAND_TARGET: usize = 0xd28;
+        let player = Box::leak(Box::new([0_usize; 0x200])).as_mut_ptr().expose_provenance();
+        // SAFETY: the player has what they point at there, and the game has a pointer to them.
+        unsafe {
+            write(player, COMMAND_TARGET, object(COMMANDED));
+            *game.global::<usize>(PLAYER) = player;
+        }
+
+        let target = |value: i32| [&[0; 8][..], &value.to_le_bytes()].concat();
+        let inputs: [(&str, &[u8; 4], Vec<u8>); 11] = [
+            ("Bool", b"CNAM", vec![1]),
+            ("Bool", b"CNAM", vec![0]),
+            ("Int", b"CNAM", i32::to_le_bytes(-12).to_vec()),
+            ("Float", b"CNAM", f32::to_le_bytes(-7.75).to_vec()),
+            ("Float", b"CNAM", f32::to_le_bytes(3e9).to_vec()),
+            ("Float", b"CNAM", f32::to_le_bytes(f32::NAN).to_vec()),
+            ("SingleRef", b"PTDA", target(5)),
+            ("SingleRef", b"PTDA", target(-9)),
+            ("ObjectList", b"CNAM", f32::to_le_bytes(512.0).to_vec()),
+            ("Location", b"PLDT", vec![0; 16]),
+            ("TargetSelector", b"PTDA", target(4)),
+        ];
+        let mut data = package_data(0, 18, 0, &ANY_TIME);
+        data.extend(field(b"PKCU", &[inputs.len() as u32, 0, 0].map(u32::to_le_bytes).concat()));
+        for (name, tag, value) in &inputs {
+            data.extend(field(b"ANAM", &[name.as_bytes(), &[0]].concat()));
+            data.extend(field(tag, value));
+        }
+        // Their numbers do not follow from their places.
+        (0..inputs.len() as u8).for_each(|index| data.extend(field(b"UNAM", &[FIRST_INPUT + index])));
+        let ours = read::<Package>(VERSION, &data).inputs;
+        assert_eq!(ours.len(), inputs.len());
+        let theirs = load_package(game, VERSION, &data);
+        // SAFETY: the inputs are behind the table of functions of what a custom package has.
+        let their_inputs = unsafe { theirs.get::<usize>(0x30) } + 8;
+        Self { world: World::new(game), inputs: ours, their_inputs }
+    }
+
+    fn scope(&self, about: About) -> Scope<'_> {
+        let actor = self.world.key(about.actor).map(|key| self.world.actor(key).unwrap());
+        Scope {
+            subject: self.world.key(about.subject),
+            target: self.world.key(about.target),
+            quest: FormId(about.quest).link(),
+            inputs: about.has_inputs.then_some(&*self.inputs),
+            actor,
+            ..Scope::default()
+        }
+    }
+
+    fn their_scope(&self, about: About, event: &[u32; 2]) -> TheirScope {
+        let mut scope = [0; 13];
+        scope[0] = object(about.subject);
+        scope[1] = object(about.target);
+        scope[2] = object(about.quest);
+        scope[3] = if self.world.event.is_some() { event.as_ptr().expose_provenance() } else { 0 };
+        scope[4] = object(about.actor);
+        scope[5] = if about.has_inputs { self.their_inputs } else { 0 };
+        scope
+    }
+
+    /// Conditions as the game has them when all forms are loaded, and the form that has them.
+    fn load(&self, version: u16, data: &[u8]) -> (Conditions, GameForm) {
+        /// Where a color has its conditions.
+        const CONDITIONS: usize = 0x38;
+        let game = self.world.game;
+        let ours = read::<ColorForm>(version, data).conditions;
+        FINDS_FORMS.set(false);
+        let form = game.load_form(ColorForm::TAG, version, data);
+        FINDS_FORMS.set(true);
+        // SAFETY: the conditions are a list, with the next one first. The signature is that of
+        // `TESParameters::InitItem`, which turns numbers into forms where the parameters are some.
+        unsafe {
+            let mut item: usize = form.get(CONDITIONS);
+            for condition in &ours.0 {
+                let flags = GameForm { address: item }.get::<u8>(0x30);
+                let meaning = if flags & 2 != 0 { 1 } else { u32::from(flags & 8 != 0) * 2 };
+                let initialize = game.function::<unsafe extern "win64" fn(usize, usize, u32)>(0x1_4072_d4a0);
+                initialize(form.address, item + 0x18, meaning);
+                if let Value::Global(global) = condition.value {
+                    write(item, 0x8, object(present(global.map_or(0, |global| global.id.0))));
+                }
+                item = GameForm { address: item }.get(0);
+            }
+            assert_eq!(item, 0);
+        }
+        (ours, GameForm { address: form.address + CONDITIONS })
+    }
+
+    /// Lets the camera show something or not, for both.
+    fn set_camera(&mut self, subject: Option<u32>) {
+        const CAMERA: usize = 0x1_458c_eb28;
+        thread_local! {
+            static CAMERAS: [usize; 2] =
+                [(); 2].map(|()| Box::leak(Box::new([0_usize; 0x92])).as_mut_ptr().expose_provenance());
+        }
+        /// The number of the state in which it follows an event. All others show nothing for conditions.
+        const FOLLOWS_EVENT: u32 = 0xc;
+        CAMERAS.with(|&[camera, state]| {
+            // SAFETY: the camera has its state there, and that has how many hold on to it, its number and what it shows.
+            unsafe {
+                write(camera, 0x28, state);
+                write(state, 0x10, 0x100_u32);
+                write(state, 0x20, if subject.is_some() { FOLLOWS_EVENT } else { 3 });
+                write(state, 0x1a0, object(COMMANDED + 1));
+                *self.world.game.global::<usize>(CAMERA) = camera;
+            }
+        });
+        self.world.camera = subject.map(|_| COMMANDED + 1);
+    }
+
+    /// Asks both whether a condition is true, and compares what they ask the function.
+    fn same_condition(&mut self, version: u16, data: &[u8], mut about: About, answer: Option<f32>) -> bool {
+        let (ours, theirs) = self.load(version, data);
+        let [condition] = &*ours.0 else { panic!("not one condition") };
+        if condition.subject == Subject::MyKiller && about.subject == 0 {
+            // The game crashes if it looks for the killer of nobody.
+            about.subject = 1;
+        }
+        self.world.answer = answer;
+        ANSWER.set(answer);
+        ASKED.set(None);
+        let label = if let Subject::LinkedReference = condition.subject { present(condition.subject_data) } else { 0 };
+        if label != 0 && condition.link_keyword.is_some() {
+            // SAFETY: a made-up form, which is a label for now.
+            unsafe { write(object(label), TYPE, KEYWORD) };
+        }
+        let event = [self.world.event.unwrap_or(0), 1];
+        let mut scope = self.their_scope(about, &event);
+        // SAFETY: the signature of `TESCondition::IsTrue`.
+        let expected = unsafe {
+            let is_true: unsafe extern "win64" fn(usize, *mut TheirScope) -> bool =
+                self.world.game.function(0x1_4072_afe0);
+            is_true(theirs.address, &raw mut scope)
+        };
+        if label != 0 {
+            // SAFETY: as above.
+            unsafe { write(object(label), TYPE, if is_actor(label) { ACTOR } else { OBJECT }) };
+        }
+
+        // The scope borrows the inputs, and the world is changed.
+        let inputs = self.inputs.clone();
+        let scope = Scope { inputs: about.has_inputs.then_some(&*inputs), ..self.scope_without_inputs(about) };
+        self.world.asked = None;
+        assert_eq!(scope.holds(condition, &mut self.world), expected, "{condition:?} {about:?}");
+        match (self.world.asked.take(), ASKED.take()) {
+            (None, None) => {}
+            (Some(ours), Some(theirs)) => self.same_question(condition, about, ours, theirs),
+            (ours, theirs) => panic!("{condition:?} {about:?}: {ours:?} {theirs:?}"),
+        }
+        expected
+    }
+
+    fn scope_without_inputs(&self, about: About) -> Scope<'static> {
+        let Scope { subject, target, quest, actor, .. } = self.scope(about);
+        Scope { subject, target, quest, actor, ..Scope::default() }
+    }
+
+    fn same_question(
+        &self,
+        condition: &Condition,
+        about: About,
+        (subject, target, arguments): (u32, u32, [Argued; 2]),
+        asked: Asked,
+    ) {
+        let theirs = (number_of(asked.subject), number_of(asked.target));
+        assert_eq!((subject, target), theirs, "{condition:?} {about:?}");
+        let function = FunctionData::of(condition);
+        let signature = function.signature(self.world.game).unwrap();
+        let kinds = function.kinds();
+        for (place, (ours, theirs)) in arguments.into_iter().zip(asked.parameters).enumerate() {
+            let kind = signature.parameters[place];
+            if kind == Some(ParameterKind::Reference)
+                && condition.parameters_are == ParametersAre::Aliases
+                && about.quest == 0
+            {
+                // The game leaves the number of the alias, and the function would take it for an address.
+                assert_eq!(ours, Argued::Nothing);
+                continue;
+            }
+            let expected = match ours {
+                Argued::Nothing if kind.is_none() => continue,
+                Argued::Nothing => theirs == 0,
+                Argued::Reference(number) => number_of(theirs) == number,
+                Argued::Form(number) if kinds[place] == NUMBER_OF_SCENE => theirs == number as usize,
+                Argued::Form(number) => number_of(theirs) == present(number),
+                // SAFETY: the game has text there.
+                Argued::Text(ref text) => {
+                    theirs != 0 && unsafe { self.world.game.text(theirs) }.eq_ignore_ascii_case(text)
+                }
+                Argued::Number(number) => theirs as u32 == number,
+            };
+            assert!(expected, "parameter {place} is {ours:?} and not {theirs:x}: {condition:?} {about:?}");
+        }
+    }
+}
+
+/// The number of the first input of the made-up package, and how many it has.
+const FIRST_INPUT: u8 = 40;
+const INPUTS: u32 = 11;
+/// Those of them that functions can get as something in the world.
+const TARGETS: std::ops::Range<u32> = 6..9;
+
+/// A condition like those in plugins.
+#[derive(Clone, Copy, Debug)]
+struct MadeUp {
+    flags: u8,
+    value: u32,
+    function: u16,
+    parameters: [u32; 2],
+    subject: u8,
+    reference: u32,
+    subject_data: u32,
+    /// Which parameters are text. Only these have a field for it, as the game does not skip others.
+    are_text: [bool; 2],
+}
+
+impl MadeUp {
+    /// The flags: joined by "or", aliases, a global, inputs of a package, and swapped.
+    const ALIASES: u8 = 1 << 1;
+    const GLOBAL: u8 = 1 << 2;
+    const INPUTS: u8 = 1 << 3;
+    const SWAPPED: u8 = 1 << 4;
+
+    fn new(random: &mut Random, function: u16) -> Self {
+        /// The number of the subject for an input of the package.
+        const PACKAGE_DATA: u8 = 6;
+        let data = FunctionData([function.into(), 0, 0]);
+        let kinds = data.kinds();
+        let comparison = (random.below(6) as u8) << 5;
+        let swapped = Self::SWAPPED * u8::from(random.below(4) == 0);
+        let global = Self::GLOBAL * u8::from(random.below(5) == 0);
+        // The game takes numbers and text from a package in ways that depend on the memory if functions want something
+        // else. No plugin has such conditions.
+        let can_have_inputs =
+            kinds.len() <= 2 && !kinds.iter().any(|kind| [0, 0x4a, 0x53, NUMBER_OF_SCENE].contains(kind));
+        let meaning = match random.below(4) {
+            0 => Self::ALIASES,
+            1 if can_have_inputs => Self::INPUTS,
+            _ => 0,
+        };
+        let subject = random.below(13) as u8;
+        let small = |random: &mut Random| random.below(1000) + 1;
+        let input = |random: &mut Random, range: std::ops::Range<u32>| {
+            // One more than there are, which finds nothing.
+            let place = range.start + random.below(range.len() as u32 + 1);
+            u32::from(FIRST_INPUT) + if place == range.end { INPUTS } else { place }
+        };
+        let (mut parameters, mut are_text) = ([0; 2], [false; 2]);
+        for (place, parameter) in parameters.iter_mut().enumerate() {
+            let kind = kinds.get(if kinds.len() > 2 { 2 * place } else { place });
+            let is_reference = matches!(kind, Some(4 | 6 | 24 | 26));
+            are_text[place] = matches!(kind, Some(0 | 0x4a | 0x53));
+            *parameter = match (meaning, kind) {
+                // Zeros for forms that the game would look at more closely.
+                (_, Some(&MAGIC_ITEM)) => 0,
+                (Self::INPUTS, _) if is_reference => input(random, TARGETS),
+                // Only the lowest byte counts.
+                (Self::INPUTS, _) => input(random, 0..INPUTS) | random.below(2) << 8,
+                _ => small(random) * u32::from(random.below(5) != 0),
+            };
+        }
+        let value = if global != 0 { small(random) } else { (random.integer_between(-2, 3) as f32).to_bits() };
+        let subject_data = match subject {
+            PACKAGE_DATA => input(random, TARGETS),
+            _ if random.below(8) == 0 => u32::MAX,
+            _ => small(random),
+        };
+        let reference = small(random);
+        Self {
+            flags: comparison | swapped | global | meaning,
+            value,
+            function,
+            parameters,
+            subject,
+            reference,
+            subject_data,
+            are_text,
+        }
+    }
+
+    fn data(&self) -> Vec<u8> {
+        let Self { flags, value, function, parameters: [first, second], subject, reference, subject_data, .. } = *self;
+        let numbers = [flags.into(), value, function.into(), first, second, subject.into(), reference, subject_data];
+        let mut data = field(b"CTDA", &numbers.map(u32::to_le_bytes).concat());
+        for (place, tag) in [b"CIS1", b"CIS2"].into_iter().enumerate() {
+            if self.are_text[place] {
+                data.extend(field(tag, format!("Text{}\0", self.parameters[place]).as_bytes()));
+            }
+        }
+        data
+    }
+}
+
+/// The functions that conditions can have.
+fn functions(game: &Game) -> Vec<u16> {
+    let has_signature = |&function: &u16| FunctionData([function.into(), 0, 0]).signature(game).is_some();
+    (0..FUNCTIONS as u16).filter(has_signature).collect()
+}
+
+fn about(random: &mut Random) -> About {
+    let mut some = || present(random.below(900) + 1);
+    let (subject, target, quest, actor) = (some(), some(), some(), some());
+    let [has_quest, has_actor, has_inputs] = [(); 3].map(|()| random.below(3) != 0);
+    About {
+        subject,
+        target,
+        quest: if has_quest { quest } else { 0 },
+        actor: if has_actor && is_actor(actor) { actor } else { 0 },
+        has_inputs,
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn functions_are_asked_the_same() {
+    const ROUNDS: usize = 60;
+    let game = made_up_world();
+    let functions = functions(&game);
+    let mut asker = Asker::new(&game);
+    let mut random = Random::new(21);
+    let mut seen = HashMap::<_, usize>::new();
+    for round in 0..ROUNDS {
+        for &function in &functions {
+            let condition = MadeUp::new(&mut random, function);
+            let about = about(&mut random);
+            let camera = (random.below(2) == 0).then_some(1);
+            asker.set_camera(camera);
+            asker.world.event = (random.below(4) != 0).then(|| random.below(500) + 1);
+            let answer = (random.below(10) != 0).then(|| random.integer_between(-2, 3) as f32);
+            let is_true = asker.same_condition(VERSION, &condition.data(), about, answer);
+            *seen.entry((condition.subject, is_true)).or_default() += 1;
+        }
+        assert!(round > 0 || seen.len() > 10);
+    }
+    println!("{} functions, {seen:?}", functions.len());
+    assert_eq!(seen.len(), 2 * 13);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn conditions_of_plugins_are_asked_the_same() {
+    let mut found = BTreeSet::new();
+    for tag in [b"PACK", b"INFO", b"PERK", b"SPEL", b"MGEF", b"IDLE", b"QUST", b"SCEN", b"MUST", b"COBJ", b"TERM"] {
+        each_record(Tag(*tag), |record| {
+            let data = record.data().unwrap();
+            let mut last: Option<Vec<u8>> = None;
+            for part in Fields::new(&data).map(Result::unwrap) {
+                match &part.tag.0 {
+                    b"CTDA" => found.extend(last.replace(field(b"CTDA", part.data)).map(|last| (record.version, last))),
+                    tag @ (b"CIS1" | b"CIS2") => last.as_mut().unwrap().extend(field(tag, part.data)),
+                    _ => {}
+                }
+            }
+            found.extend(last.map(|last| (record.version, last)));
+        });
+    }
+    let game = made_up_world();
+    let functions: HashSet<_> = functions(&game).into_iter().collect();
+    let mut asker = Asker::new(&game);
+    asker.set_camera(Some(1));
+    asker.world.event = Some(77);
+    let mut random = Random::new(8);
+    let (mut count, mut left_out, mut by_meaning) = (0, 0, HashMap::<_, usize>::new());
+    for (version, data) in &found {
+        let condition = &read::<ColorForm>(*version, data).conditions.0[0];
+        let kinds = FunctionData::of(condition).kinds();
+        // The game turns old numbers of actor values into forms itself. The other forms have a class that it looks at.
+        let is_special = condition.has_old_actor_values && kinds.contains(&5) || kinds.contains(&MAGIC_ITEM);
+        if is_special || !functions.contains(&condition.function) {
+            left_out += 1;
+            continue;
+        }
+        *by_meaning.entry(condition.parameters_are).or_default() += 1;
+        let mut about = about(&mut random);
+        if condition.parameters_are == ParametersAre::PackageData || condition.subject == Subject::PackageData {
+            // Their numbers mean inputs of other packages.
+            about.has_inputs = false;
+        }
+        let answer = random.integer_between(-1, 2) as f32;
+        asker.same_condition(*version, data, about, Some(answer));
+        count += 1;
+    }
+    println!("{count} conditions, {left_out} left out, {by_meaning:?}");
+    assert!(count > 10_000 && left_out * 10 < count);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn several_conditions_are_joined_the_same_way() {
+    let game = made_up_world();
+    let functions = functions(&game);
+    let mut asker = Asker::new(&game);
+    asker.set_camera(None);
+    asker.world.answer = Some(1.0);
+    ANSWER.set(Some(1.0));
+    let mut random = Random::new(5);
+    let mut seen = [[0; 2]; 2];
+    for _ in 0..4000 {
+        let chosen = [(); 4].map(|()| functions[random.below(functions.len() as u32) as usize]);
+        let count = random.below(5) as usize;
+        let data = chosen[..count].iter().flat_map(|&function| {
+            let mut condition = MadeUp::new(&mut random, function);
+            // Only about the subject, so that many are true.
+            condition.subject = 0;
+            condition.flags |= random.below(2) as u8;
+            condition.data()
+        });
+        let data: Vec<_> = data.collect();
+        let about = about(&mut random);
+        let (ours, theirs) = asker.load(VERSION, &data);
+        let left_out = chosen[random.below(4) as usize];
+        let mut scope = asker.their_scope(about, &[0; 2]);
+        // SAFETY: the signatures of `TESCondition::IsTrue` and `IsTrueForAllButFunction`.
+        let expected = unsafe {
+            let all: unsafe extern "win64" fn(usize, *mut TheirScope) -> bool = game.function(0x1_4072_afe0);
+            let but_for: unsafe extern "win64" fn(usize, *mut TheirScope, u32) -> bool = game.function(0x1_4072_aff0);
+            [all(theirs.address, &raw mut scope), but_for(theirs.address, &raw mut scope, left_out.into())]
+        };
+        let inputs = asker.inputs.clone();
+        let scope = Scope { inputs: about.has_inputs.then_some(&*inputs), ..asker.scope_without_inputs(about) };
+        let world = &mut asker.world;
+        assert_eq!([scope.all_hold(&ours, world), scope.all_hold_but_for(left_out, &ours, world)], expected);
+        seen[usize::from(expected[0])][usize::from(expected[1])] += 1;
+    }
+    println!("{seen:?}");
+    assert!(seen[0][0] > 100 && seen[0][1] > 100 && seen[1][1] > 100);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn three_parameters_and_other_forms_are_kept_the_same_way() {
+    let game = made_up_world();
+    for number in [0, 1, 0xffff, 0x1_0000, 0x1234_5678, u32::MAX] {
+        let mut theirs = [0_u16; 2];
+        let [first, second] = &mut theirs;
+        // SAFETY: the signature of `TESParameters::SplitParameter`.
+        unsafe {
+            let split = game.function::<unsafe extern "win64" fn(u32, *mut u16, *mut u16)>(0x1_4072_e040);
+            split(number, first, second);
+        }
+        assert_eq!(halves(number), theirs);
+    }
+
+    let mut random = Random::new(2);
+    for _ in 0..200 {
+        let mut ours = OtherForms::default();
+        // Five forms, and how many there are.
+        let mut theirs = [0_usize; 13];
+        for _ in 0..9 {
+            let form = random.below(8) + 1;
+            ours.add(FormId(form));
+            // SAFETY: the signature of `ConditionCheckParams::AddExtraForm`.
+            unsafe {
+                let add = game.function::<unsafe extern "win64" fn(*mut usize, usize)>(0x1_4072_a930);
+                add(theirs.as_mut_ptr(), object(form));
+            }
+        }
+        let count = theirs[12] as u32 as usize;
+        let theirs: Vec<_> = theirs[7..7 + count].iter().map(|&form| FormId(number_of(form))).collect();
+        assert_eq!(ours.as_slice(), theirs);
+    }
+}
