@@ -36,12 +36,6 @@ impl Object {
         // SAFETY: as in `set`. Tests only ask for numbers and arrays of them.
         unsafe { self.place::<T>(offset).read_unaligned() }
     }
-
-    /// Lets the object have a table of virtual functions at `offset`, all of which are `function` at first.
-    fn with_functions(self, offset: usize, table: &Object) -> Self {
-        self.set(offset, table.address());
-        self
-    }
 }
 
 /// Changes a global variable of the game.

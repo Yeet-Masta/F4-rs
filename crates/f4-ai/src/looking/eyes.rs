@@ -305,8 +305,10 @@ impl EyeSettings {
     }
 
     /// Chooses a place near `from` to dart to. Eyes that already look far to one side go back towards the middle.
+    ///
+    /// To a side, they go at least a fifteenth of the way.
     fn dart(&self, from: Vec2, random: &mut Random) -> Vec2 {
-        let aside = one_of(16, self.dart_aside / 15.0, self.dart_aside, random);
+        let aside = one_of(16, self.dart_aside * (1.0 / 15.0), self.dart_aside, random);
         let height = one_of(16, self.dart_down, self.dart_up, random);
         let x = if from.x.abs() > self.dart_aside {
             if from.x > 0.0 { from.x - aside } else { from.x + aside }
@@ -323,7 +325,7 @@ impl EyeSettings {
 
 /// One of `count` numbers that are evenly spread from `first` to `last`. `count` is a power of two.
 fn one_of(count: u32, first: f32, last: f32, random: &mut Random) -> f32 {
-    let step = (last - first) / (count - 1) as f32;
+    let step = (last - first) * (1.0 / (count - 1) as f32);
     let index = random.number() % count;
     // Adding up gives the same last digits as the original's list.
     iter::successors(Some(first), |value| Some(value + step)).take(index as usize + 1).last().unwrap_or(first)
