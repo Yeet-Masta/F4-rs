@@ -53,17 +53,26 @@ pub struct Clock<'a> {
     pub hours: u32,
     /// Whether all enemies of a location are dead.
     pub is_cleared: &'a dyn Fn(Link<WorldLocation>) -> bool,
+    /// How much longer all of this takes, and how much for locations where all enemies are dead. These are the globals
+    /// that the default objects `HoursToRespawnCellMult_DO` and `HoursToRespawnCellClearedMult_DO` name, if there are
+    /// any.
+    pub factors: Option<[f32; 2]>,
 }
 
 impl ResetHours {
     /// Whether a place is reset that the player left at some time. What they never left counts as reset.
-    pub fn is_over(&self, now: u32, left: u32, is_cleared: bool) -> bool {
+    pub fn is_over(&self, now: u32, left: u32, is_cleared: bool, factors: Option<[f32; 2]>) -> bool {
         const NEVER: u32 = 0;
         if left == NEVER || left == AT_ONCE {
             return true;
         }
         // A negative number means a very long time, as in the original.
         let hours = if is_cleared { self.after_clearing } else { self.after_visit } as u32;
+        let hours = factors.map_or(hours, |[visit, clearing]| {
+            let hours = hours as f32 * if is_cleared { clearing } else { visit };
+            // A processor gives this for what is too large. The original only uses the lower half.
+            if hours.abs() < i64::MAX as f32 { hours as i64 as u32 } else { 0 }
+        });
         now > left && now - left > hours
     }
 }
@@ -135,13 +144,7 @@ impl Zones {
     }
 
     /// Notes where the player is now.
-    pub(super) fn enter(
-        &mut self,
-        zone: Option<Link<EncounterZone>>,
-        hours: &ResetHours,
-        forms: &Forms,
-        clock: Clock<'_>,
-    ) {
+    pub fn enter(&mut self, zone: Option<Link<EncounterZone>>, hours: &ResetHours, forms: &Forms, clock: Clock<'_>) {
         if self.here == zone {
             return;
         }
@@ -154,6 +157,7 @@ impl Zones {
         }
     }
 
+    /// Notes that something of an area is there again.
     pub(super) fn note_entered(
         &mut self,
         zone: Link<EncounterZone>,
@@ -163,19 +167,19 @@ impl Zones {
     ) {
         let times = self.times.entry(zone.id).or_default();
         times.entered = clock.hours;
-        if hours.is_over(clock.hours, times.left, is_cleared(zone, forms, clock)) {
+        if hours.is_over(clock.hours, times.left, is_cleared(zone, forms, clock), clock.factors) {
             times.reset = clock.hours;
         }
     }
 
     /// Whether the time of an area is over.
-    fn is_over(&self, zone: Link<EncounterZone>, hours: &ResetHours, forms: &Forms, clock: Clock<'_>) -> bool {
+    pub fn is_over(&self, zone: Link<EncounterZone>, hours: &ResetHours, forms: &Forms, clock: Clock<'_>) -> bool {
         const NEVER_RESETS: u8 = 1;
         if forms.get(zone).is_some_and(|zone| zone.data.flags & NEVER_RESETS != 0) {
             return false;
         }
         let Some(times) = self.times(zone) else { return true };
-        hours.is_over(clock.hours, times.left, is_cleared(zone, forms, clock))
+        hours.is_over(clock.hours, times.left, is_cleared(zone, forms, clock), clock.factors)
     }
 }
 
@@ -223,7 +227,7 @@ impl<'a> Rule<'a> {
             || match zone {
                 // The area was reset since then.
                 Some(zone) => zones.is_over(zone, hours, forms, clock) && times.is_some_and(|times| left < times.reset),
-                None => hours.is_over(clock.hours, left, location.is_some_and(clock.is_cleared)),
+                None => hours.is_over(clock.hours, left, location.is_some_and(clock.is_cleared), clock.factors),
             };
         Self { zones, hours, forms, clock, zone, is_reset, is_at_once }
     }

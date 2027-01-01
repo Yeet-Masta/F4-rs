@@ -19,8 +19,8 @@ use f4_forms::{
     cell::Cell,
     load_order::Plugin,
     placed::{
-        PlacedArrow, PlacedBarrier, PlacedBeam, PlacedCone, PlacedFlame, PlacedGrenade, PlacedHazard, PlacedMissile,
-        PlacedObject, PlacedPerson,
+        EnableParent, PlacedArrow, PlacedBarrier, PlacedBeam, PlacedCone, PlacedFlame, PlacedGrenade, PlacedHazard,
+        PlacedMissile, PlacedObject, PlacedPerson,
     },
     record::Origin,
     world::World,
@@ -114,6 +114,13 @@ macro_rules! placed_things {
             ) -> Result<ReferenceKey, NumberTaken> {
                 match self {
                     $(Self::$kind(form) => references.place(form, cell, forms),)*
+                }
+            }
+
+            /// What it is only there with.
+            pub fn enable_parent(&self) -> Option<EnableParent> {
+                match self {
+                    $(Self::$kind(form) => form.data.enable_parent,)*
                 }
             }
 

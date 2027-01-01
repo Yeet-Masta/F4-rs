@@ -9,7 +9,10 @@ use std::{
     fs::{self, File},
     io,
     ops::Range,
-    sync::{Arc, Mutex, OnceLock},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicU32, Ordering},
+    },
     time::Duration,
 };
 
@@ -17,7 +20,7 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, GroupKind, Item, Items, Record, Tag};
 use f4_forms::{
     Form, FormId, Forms, Link,
-    load_order::{Found, LoadOrder, Plugin},
+    load_order::{Found, LoadOrder, Plugin, Slot},
     world::World,
 };
 use f4_oracle::{
@@ -26,10 +29,10 @@ use f4_oracle::{
 };
 use f4_save::ReferenceChanges;
 use f4_world::{
-    ReferenceKey, References,
+    Reference, ReferenceKey, References,
     cells::{
-        self, CellRecords, CellSettings, Cells, Change, Clock, Moved, Nearby, Place, PlacedThing, PluginData,
-        ResetHours, Step, square_at,
+        self, CellRecords, CellSettings, Cells, Change, Clock, Moved, Nearby, Place, PluginData, ResetHours, Step,
+        square_at,
     },
 };
 use glam::{Vec2, Vec3};
@@ -54,7 +57,7 @@ thread_local! {
     static PLACES: RefCell<BTreeMap<Object, Place>> = const { RefCell::new(BTreeMap::new()) };
     /// Squares that the game reads in the background.
     static ASKED: RefCell<Vec<(Object, [i16; 2])>> = const { RefCell::new(Vec::new()) };
-    /// What stands for the land of every cell.
+    /// What stands for the land of every cell, and for what only loaded ones have.
     static LAND: Cell<Object> = const { Cell::new(0) };
 }
 
@@ -96,8 +99,11 @@ extern "win64" fn land(_: Object) -> Object {
     LAND.get()
 }
 
+/// The time in the game.
+static HOURS: AtomicU32 = AtomicU32::new(100);
+
 extern "win64" fn hours_passed(_: Object) -> u32 {
-    100
+    HOURS.load(Ordering::Relaxed)
 }
 
 fn note(step: fn(Place) -> Step, cell: Object) {
@@ -190,7 +196,8 @@ fn make_cell(place: Place) -> Object {
     // SAFETY: the caller has the game, and this is the thread that it is used on.
     let form = GAME.with(|game| load_form(unsafe { &*game.get() }, Tag(*b"CELL"), &fields));
     write(form, 0x10, read::<u32>(form, 0x10) | IS_INITIALIZED);
-    write(form, CELL_LOADED_DATA, nobody());
+    // What belongs to drawing and physics, of which nothing is looked at.
+    write(form, CELL_LOADED_DATA, LAND.get());
     PLACES.with_borrow_mut(|places| places.insert(form, place));
     form
 }
@@ -233,7 +240,7 @@ extern "win64" fn cancel_asked(_: Object) -> u32 {
 const SURROUNDINGS: usize = 0x1_45aa_4288;
 
 /// Functions whose work is for drawing, sound, physics, people or ways, and those that this test has no objects for.
-const LEFT_OUT: [usize; 97] = [
+const LEFT_OUT: [usize; 96] = [
     0x1_4009_4f80,
     0x1_4009_9440,
     0x1_4009_b710,
@@ -255,7 +262,6 @@ const LEFT_OUT: [usize; 97] = [
     0x1_4010_0a60,
     0x1_4010_0b60,
     0x1_4011_86f0,
-    0x1_4011_b060,
     0x1_4012_1740,
     0x1_4018_c5b0,
     0x1_4018_c890,
@@ -758,7 +764,7 @@ impl Walk {
 
     /// Does something with the cells, and checks that nothing comes twice or goes without having come.
     fn go(&mut self, go_on: impl FnOnce(&mut Cells, &mut cells::Game<'_>) -> Vec<Change>) -> Vec<Change> {
-        let clock = Clock { hours: self.hours, is_cleared: &|_| false };
+        let clock = Clock { hours: self.hours, is_cleared: &|_| false, factors: None };
         let mut game = cells::Game { references: &mut self.references, forms: &plugins().forms, clock };
         let changes = go_on(&mut self.cells, &mut game);
         for change in &changes {
@@ -851,7 +857,7 @@ impl Walk {
             }
         }
         let (position, is_disabled) = (reference.position, reference.is_disabled());
-        let clock = Clock { hours: self.hours, is_cleared: &|_| false };
+        let clock = Clock { hours: self.hours, is_cleared: &|_| false, factors: None };
         let mut game = cells::Game { references: &mut self.references, forms: &plugins().forms, clock };
         let Some(Place::Square(world, _)) = self.cells.place(key) else { panic!("{key:?} is in no world") };
         let place = Place::Square(world, square_at(position.truncate()));
@@ -926,11 +932,7 @@ fn nothing_is_lost_on_a_way_through_the_commonwealth() {
     assert!(counts.values().all(|&count| count == 1));
     for kept in walk.cells.kept().filter(|kept| !changed.contains_key(&kept.reference.id())) {
         // What is only there with something else can begin otherwise than its own record says.
-        let has_parent = match kept.origin.as_ref().map(|origin| &*origin.thing) {
-            Some(PlacedThing::Object(record)) => record.data.enable_parent.is_some(),
-            Some(PlacedThing::Person(record)) => record.data.enable_parent.is_some(),
-            _ => false,
-        };
+        let has_parent = kept.origin.as_ref().is_some_and(|origin| origin.thing.enable_parent().is_some());
         let is_expected = kept.reference.changes == ReferenceChanges::FORM_FLAGS && has_parent;
         assert!(is_expected, "{kept:?}");
     }
@@ -994,5 +996,151 @@ fn slow_files_change_nothing() {
         let mut slow = Walk::with(Arc::new(records));
         let changes = walk(&mut slow);
         assert!(changes == expected, "seed {seed}");
+    }
+}
+
+/// Makes a plugin with these records, each in a group of its own, and reads it.
+fn made_up_forms(records: &[(Tag, u32, Vec<u8>)]) -> Forms {
+    let part = |tag: &[u8; 4], size: usize, numbers: [u32; 4]| {
+        let numbers = numbers.into_iter().flat_map(u32::to_le_bytes);
+        tag.iter().copied().chain((size as u32).to_le_bytes()).chain(numbers).collect::<Vec<u8>>()
+    };
+    let mut plugin = part(b"TES4", 0, [1, 0, 0, 131]);
+    for (tag, id, fields) in records {
+        plugin.extend(part(b"GRUP", 48 + fields.len(), [u32::from_le_bytes(tag.0), 0, 0, 0]));
+        plugin.extend(part(&tag.0, fields.len(), [0, *id, 0, 131]));
+        plugin.extend(fields);
+    }
+    let header = plugin::Header::default();
+    let made_up = Plugin { name: "made up.esm".to_owned(), header, slot: Slot::Normal(0), masters: Vec::new() };
+    let mut forms = Forms::default();
+    forms.load(&made_up, &plugin, None).unwrap();
+    forms
+}
+
+fn field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    [tag, &(data.len() as u16).to_le_bytes()[..], data].concat()
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn areas_are_reset_at_the_same_time() {
+    const TIMES: usize = 0x38;
+    const LEVEL: usize = 0x44;
+    const LOCATION: usize = 0x28;
+    const IS_CLEARED: usize = 0x134;
+    const FLAGS: usize = 0x32;
+    /// Where the game has the two default objects with factors.
+    const FACTORS: [usize; 2] = [0x1_459d_6ca8, 0x1_459d_6ce0];
+    let mut game = game();
+    Original::prepare(&mut game);
+    // SAFETY: what notes that a form has to be saved gives nothing that is looked at.
+    unsafe { game.replace(0x1_4015_2950, nothing as *const c_void) };
+    let mut resets = 0;
+    for seed in 0..2000 {
+        let random = &mut Random::new(seed);
+        let hours: ResetHours = game.settings(if seed % 2 == 0 { 0 } else { seed });
+        let factors = (random.below(3) == 0).then(|| [(); 2].map(|()| random.between(-0.5, 3.0)));
+        let objects = factors.map(|factors| {
+            factors.map(|factor| {
+                let global = nobody_small();
+                write(global, 0x30, factor);
+                global
+            })
+        });
+        FACTORS.iter().zip(objects.unwrap_or_default()).for_each(|(&address, object)| write(address, 0, object));
+        let flags = [(); 2].map(|()| u8::from(random.below(5) == 0));
+        let cleared = [(); 2].map(|()| random.below(2) == 0);
+        let records: Vec<_> = (0..2_u32)
+            .map(|zone| {
+                let numbers = [0, 0x900 + zone].map(u32::to_le_bytes);
+                let data = [numbers.as_flattened(), &[0, 1, flags[zone as usize], 0]].concat();
+                (Tag(*b"ECZN"), 0x800 + zone, field(b"DATA", &data))
+            })
+            .collect();
+        let forms = made_up_forms(&records);
+        let theirs = [0, 1].map(|zone: usize| {
+            let form = load_form(&game, Tag(*b"ECZN"), &[]);
+            let location = nobody_small();
+            write(location, IS_CLEARED, cleared[zone]);
+            write(form, LOCATION, location);
+            write(form, FLAGS, flags[zone]);
+            form
+        });
+        let link = |zone: usize| Link::new(FormId(0x800 + zone as u32));
+        let mut ours = cells::Zones::default();
+        let (mut now, mut here) = (1, None);
+        for _ in 0..12 {
+            now += random.below(200);
+            HOURS.store(now, Ordering::Relaxed);
+            let is_cleared = |location: Link<_>| cleared[location.id.0 as usize - 0x900];
+            let clock = Clock { hours: now, is_cleared: &is_cleared, factors };
+            let next = [None, Some(0), Some(1)][random.below(3) as usize];
+            if random.below(8) == 0 {
+                let zone = random.below(2) as usize;
+                ours.reset_at_once(link(zone));
+                call!(0x1_4037_2c90, fn(Object, u32), theirs[zone], u32::MAX);
+            }
+            ours.enter(next.map(link), &hours, &forms, clock);
+            // What `SetZoneAttachDetachTimes` does.
+            if next != here {
+                here.into_iter().for_each(|old: usize| call!(0x1_4037_2c90, fn(Object, u32), theirs[old], now));
+                if let Some(zone) = next {
+                    call!(0x1_4037_2cb0, fn(Object, u32), theirs[zone], now);
+                    write(theirs[zone], LEVEL, 1_u16);
+                }
+                here = next;
+            }
+            for zone in [0, 1] {
+                let [left, entered, reset]: [u32; 3] = read(theirs[zone], TIMES);
+                let times = ours.times(link(zone)).copied().unwrap_or_default();
+                assert_eq!((times.left, times.entered, times.reset), (left, entered, reset), "seed {seed}");
+                let is_over = call!(0x1_4037_2e30, fn(Object) -> bool, theirs[zone]);
+                assert_eq!(ours.is_over(link(zone), &hours, &forms, clock), is_over, "seed {seed}");
+                resets += usize::from(is_over);
+            }
+        }
+    }
+    FACTORS.iter().for_each(|&address| write(address, 0, 0_usize));
+    assert!((10_000..40_000).contains(&resets), "{resets}");
+}
+
+/// The same as [`nobody`] for many of them.
+fn nobody_small() -> Object {
+    Box::leak(Box::new([0_u64; 64])).as_mut_ptr().expose_provenance()
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_things_are_reset() {
+    const BASE: usize = 0xe0;
+    let stats = |flags: u32| field(b"ACBS", &[&flags.to_le_bytes()[..], &[0; 16]].concat());
+    let bases = [
+        (Tag(*b"CONT"), 0x800, field(b"DATA", &[0; 5])),
+        (Tag(*b"CONT"), 0x801, field(b"DATA", &[2, 0, 0, 0, 0])),
+        (Tag(*b"CONT"), 0x802, field(b"DATA", &[0xfd, 0, 0, 0, 0])),
+        (Tag(*b"NPC_"), 0x803, stats(0)),
+        (Tag(*b"NPC_"), 0x804, stats(1 << 3)),
+        (Tag(*b"NPC_"), 0x805, stats(!(1 << 3))),
+        (Tag(*b"DOOR"), 0x806, Vec::new()),
+        (Tag(*b"MISC"), 0x807, Vec::new()),
+        (Tag(*b"FLOR"), 0x808, Vec::new()),
+    ];
+    let forms = made_up_forms(&bases);
+    let game = game();
+    let theirs = game.create_form(Tag(*b"REFR")).unwrap().address;
+    for (tag, id, fields) in &bases {
+        let base = load_form(&game, *tag, fields);
+        for (id_of_thing, flags) in
+            [(0x0100_0900, 0), (0x0100_0900, 1 << 30), (0xff00_0900, 0), (0x0100_0900, !(1 << 30))]
+        {
+            write(theirs, 0x14, id_of_thing);
+            write(theirs, 0x10, flags);
+            write(theirs, BASE, base);
+            let mut ours = Reference::object(FormId(id_of_thing));
+            (ours.flags, ours.base) = (flags, Some(Link::new(FormId(*id))));
+            let respawns = call!(0x1_4040_ec60, fn(Object) -> bool, theirs);
+            assert_eq!(cells::reset::respawns(&ours, &forms), respawns, "{tag} {id:x} {flags:x}");
+        }
     }
 }
