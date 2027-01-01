@@ -21,6 +21,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Where the middle of land is, if its first point is the highest one | Overlooks that point | Takes the real middle | Nobody: heights count from there. Land that only falls had none, and lost all its heights | `the_first_point_of_land_can_be_the_highest` in `crates/f4-oracle/tests/record_values/land.rs` |
 | How high the highest thing around a place is, west or south of the middle of the world | Takes the other half of the cell | Takes the right one, as in the files. The heights of single cells there confirm it | What flies could keep another distance from the ground | `worlds_mean_the_same` in `crates/f4-oracle/tests/record_values/worlds.rs`, `halves_of_cells_are_where_they_are` in `crates/f4-forms/src/world.rs` |
 | The sun in the very moment in which it starts to appear, and in the one in which it is gone | Is there completely | Is not there yet, or no more | One bright picture at most | `the_sun_appears_slowly` in `crates/f4-scene/src/sky.rs` |
+| Forms in a save with a number from 0x400000 on, of the first plugin or made by the game | Drops a bit of the number, and finds another form after loading | Puts them into the list of numbers of the save, as those of other plugins | Long games that made more than four million things, if there are any. Not compared with the game yet | `what_does_not_fit_into_22_bits_is_in_the_list` in `crates/f4-save/src/buffer.rs` |
 
 ## Found, and not changed yet
 
