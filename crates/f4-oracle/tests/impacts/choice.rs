@@ -173,12 +173,13 @@ fn seed(game: &Game, seed: u32) {
 /// Lets the game play an effect at a made-up thing, down along z.
 fn play(game: &mut Game, world: World, set: usize, start: Vec3, length: f32) -> World {
     const MANAGER: usize = 0x1_459d_a120;
+    const ADD_DECAL: usize = 0x1_4018_0860;
     let mut reference = Memory::new();
     reference.set(0xb8, world.cell);
     reference.set(0xd0, start);
     *WORLD.lock().unwrap() = Some(world);
     crate::sounds::listen_to(|impact, played, _| with(|world| world.sounds = Some((impact, played))));
-    let functions: [(usize, *const c_void); 12] = [
+    let functions: [(usize, *const c_void); 11] = [
         (0x1_403b_49a0, physics_of_cell as _),
         (0x1_41d7_0640, cast_ray as _),
         (0x1_41d7_2ff0, hit_fraction as _),
@@ -189,7 +190,6 @@ fn play(game: &mut Game, world: World, set: usize, start: Vec3, length: f32) -> 
         (0x1_400f_8c40, cell_at as _),
         (0x1_41d8_d220, is_from_behind as _),
         (0x1_4073_4560, show_effect as _),
-        (0x1_4018_0860, add_decal as _),
         (crate::sounds::PLAY_SOUNDS, crate::sounds::play_sounds as _),
     ];
     // SAFETY: these have the signatures of the functions that they stand for.
@@ -199,9 +199,12 @@ fn play(game: &mut Game, world: World, set: usize, start: Vec3, length: f32) -> 
     let name = 0usize;
     type Play = unsafe extern "win64" fn(usize, usize, usize, *const usize, *const Vec4, f32, bool, bool) -> bool;
     // SAFETY: the signature of `PlayImpactEffect`. All that it asks the thing for is there.
+    // Other tests need the game's own `AddDecal`.
     unsafe {
-        let manager = *game.global::<usize>(MANAGER);
-        game.function::<Play>(0x1_40d1_a280)(manager, reference.address(), set, &name, &path, length, false, false);
+        game.with_replaced(ADD_DECAL, add_decal as *const c_void, |game| {
+            let manager = *game.global::<usize>(MANAGER);
+            game.function::<Play>(0x1_40d1_a280)(manager, reference.address(), set, &name, &path, length, false, false);
+        });
     }
     WORLD.lock().unwrap().take().unwrap()
 }

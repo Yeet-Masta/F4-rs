@@ -86,7 +86,6 @@ impl<K> Marks<K> {
         if need == Need::Optional && !self.has_room(&mark, place, room, player, limits) {
             return None;
         }
-        self.added_in_frame = self.added_in_frame.saturating_add(1);
         let id = self.new_id();
         let most = usize::try_from(limits.most).unwrap_or(usize::MAX);
         let is_full = self.marks.len() >= most;
@@ -111,7 +110,9 @@ impl<K> Marks<K> {
         id
     }
 
+    /// Names a new decal, and counts it.
     fn new_id(&mut self) -> MarkId {
+        self.added_in_frame = self.added_in_frame.saturating_add(1);
         self.next_id = self.next_id.wrapping_add(1);
         MarkId(self.next_id)
     }
