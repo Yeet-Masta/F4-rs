@@ -2,6 +2,10 @@
 
 > Bound values with `clamp` and saturating arithmetic
 
+## In This Repository
+
+`f32::clamp` panics if the lower limit is above the upper one or a limit is NaN, and both can come from a plugin. Use `.max(low).min(high)` where the limits are data. NaN also takes different ways: `clamp` keeps it, `.max(low).min(high)` gives `low`. [perf-and-parity](../references/perf-and-parity.md) compares `max` and `min` with the original's.
+
 ## Why It Matters
 
 Constraining a numeric value to a range is a common operation, but hand-rolled `if`/`min`/`max` chains are verbose and easy to get wrong (especially when combining signed and unsigned types). `Ord::clamp(min, max)` expresses the intent in a single call and is available on all types that implement `Ord` (all integer primitives, and `f32`/`f64` via their own `clamp` since Rust 1.50). When you additionally want arithmetic that stops at the type's limits rather than panicking or wrapping, combine `clamp` with `saturating_*` methods.
