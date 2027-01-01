@@ -295,11 +295,15 @@ impl<'a> Movie<'a> {
 
     /// Calls a function of the movie by its path, such as `root1.Menu_mc.SetPlatform`. Gives nothing if there is none, or
     /// if it ended with an error.
+    ///
+    /// # Panics
+    ///
+    /// If an answer of the game could not be given, as for [`Self::act`].
     pub fn call(&mut self, path: &str, arguments: &[Data]) -> Option<Data> {
         let (object, name) = path.rsplit_once('.')?;
-        let result = self.player.variable(object)?.call(name, arguments)?.data();
+        let result = self.player.variable(object)?.call(name, arguments).map(|result| result.data());
         self.check_answers();
-        Some(result)
+        result
     }
 
     /// What a function of the game answers from now on. Without this it does nothing and gives [`Data::Nothing`].
@@ -321,6 +325,10 @@ impl<'a> Movie<'a> {
     }
 
     /// Does these things one after the other, and gives what was seen at each [`Step::Look`].
+    ///
+    /// # Panics
+    ///
+    /// If something that they name is not there, as for [`Self::act`].
     pub fn play(&mut self, steps: &[Step]) -> Vec<Seen> {
         let mut seen = Vec::new();
         for step in steps {
