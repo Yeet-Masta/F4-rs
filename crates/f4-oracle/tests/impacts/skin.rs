@@ -233,6 +233,7 @@ fn sources(given: &Given, shape: &SegmentedTriShape, shown: &[Range<u32>]) -> Ve
 #[derive(Default, Debug)]
 struct Count {
     shapes: usize,
+    without_normals: usize,
     decals: usize,
     triangles: usize,
     others: usize,
@@ -275,7 +276,10 @@ fn compare_mesh(game: &Game, mesh: &Nif, contents: Vec<u8>, textures: usize, ran
             [0, 0, 0, 0, 0, ours.shape.vertices.as_ptr() as usize, ours.shape.triangles.as_ptr() as usize];
         let shown = hide_some(game, shape, ours, random);
         let [corners, normals] = bend(game, shape, ours.shape.vertex_count.into());
-        let pose = Pose { corners: &corners, normals: &normals, triangles: &ours.shape.triangles };
+        let has_normals = ours.shape.geometry.layout.offset(VertexPart::Normal).is_some();
+        count.without_normals += usize::from(!has_normals);
+        let normals = if has_normals { &normals[..] } else { &[] };
+        let pose = Pose { corners: &corners, normals, triangles: &ours.shape.triangles };
         count.shapes += 1;
         for _ in 0..4 {
             let Some(decal) = any_decal(pose, &shown, random) else { break };
