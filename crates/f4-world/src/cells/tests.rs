@@ -410,3 +410,33 @@ fn people_can_be_in_rooms_that_are_not_loaded() {
     assert_eq!(world.go(|cells, game| cells.move_to(person, nowhere, game)), Moved::Gone);
     assert_eq!(world.cells.kept().count(), 1);
 }
+
+#[test]
+fn what_is_only_there_with_something_else_follows_it() {
+    const DISABLED: u32 = Reference::DISABLED;
+    let with = |id: u32| field(b"XESP", &[&id.to_le_bytes()[..], &[0; 4]].concat());
+    let always = [thing(0xc00, ITEM, 0x400 | DISABLED, [0.0; 2], &[])];
+    let others = [
+        thing(0xc01, ITEM, 0, [0.0; 2], &[with(0xc00)]),
+        thing(0xc02, ITEM, 0, [0.0; 2], &[with(0xc01)]),
+        thing(0xc03, ITEM, 0, [0.0; 2], &[with(0xc00)]),
+    ];
+    let mut world = World::new(&[("a.esm", [bases(), rooms(&[room(ROOM.0, &always, &others)])].concat())]);
+    let are_disabled =
+        |world: &World| [0xc01, 0xc02, 0xc03].map(|id| world.references.get(world.key(id)).unwrap().is_disabled());
+    world.enter(ROOM);
+    assert_eq!(are_disabled(&world), [true; 3]);
+    // A script brings one of them, whatever it depends on.
+    let own = world.key(0xc03);
+    world.references.get_mut(own).unwrap().set_disabled(false);
+    world.go_away();
+    assert_eq!(world.cells.kept().count(), 1);
+
+    world.enter(ROOM);
+    assert_eq!(are_disabled(&world), [true, true, false]);
+    world.go_away();
+    let switch = world.key(0xc00);
+    world.references.get_mut(switch).unwrap().set_disabled(false);
+    world.enter(ROOM);
+    assert_eq!(are_disabled(&world), [false; 3]);
+}

@@ -44,7 +44,7 @@ pub use self::{
     nearby::{CellSettings, Nearby, Step},
     reset::{Clock, Reset, ResetHours, Zones},
 };
-use crate::{Reference, ReferenceKey, References, cell::CellStates};
+use crate::{Reference, ReferenceKey, References, cell::CellStates, references::NumberTaken};
 
 /// Something that happened to a cell.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -133,7 +133,7 @@ impl Cells {
                     (Place::Square(world, thing.square()), cell)
                 }
             };
-            let Ok(key) = thing.place(references, cell, forms) else { continue };
+            let Ok(key) = place_as_read(thing, references, cell, forms) else { continue };
             if let Some(reference) = references.get_mut(key) {
                 reference.flags |= CellRecords::IS_ALWAYS_THERE;
             }
@@ -329,7 +329,7 @@ impl Cells {
                 continue;
             }
             // Something with this number is in the world if it moved to a cell that is loaded.
-            let Ok(key) = thing.place(game.references, cell, game.forms) else { continue };
+            let Ok(key) = place_as_read(&thing, game.references, cell, game.forms) else { continue };
             self.origins.insert(key, Origin { thing: Arc::new(thing), place });
             self.add_to(place, key);
             came.push(key);
@@ -396,7 +396,7 @@ impl Cells {
             let origin = self.forget(id).and_then(|kept| kept.origin);
             if let Some(origin) = origin.filter(|origin| origin.place != place && self.loaded.contains(&origin.place)) {
                 let cell = self.cell_of(origin.place, game.forms);
-                if let Ok(key) = origin.thing.place(game.references, cell, game.forms) {
+                if let Ok(key) = place_as_read(&origin.thing, game.references, cell, game.forms) {
                     self.add_to(origin.place, key);
                     self.origins.insert(key, origin);
                 }
@@ -460,7 +460,7 @@ impl Cells {
         }
         let kept = self.forget(id)?;
         let place = kept.place;
-        let (key, origin) = kept.put_back(references).ok()?;
+        let (key, origin) = noting_nothing(references, id, |references| kept.put_back(references)).ok()?;
         if let Some(origin) = origin {
             self.origins.insert(key, origin);
         }
@@ -494,6 +494,44 @@ impl Cells {
             reference.cell = self.cell_of(place, forms);
         }
     }
+}
+
+/// Puts something into the world that is as its record says, so that nothing has to be remembered about it.
+fn place_as_read(
+    thing: &PlacedThing,
+    references: &mut References,
+    cell: Option<Link<Cell>>,
+    forms: &Forms,
+) -> Result<ReferenceKey, NumberTaken> {
+    let key = noting_nothing(references, thing.id(), |references| thing.place(references, cell, forms))?;
+    if let Some(reference) = references.get_mut(key) {
+        reference.changes = ReferenceChanges::empty();
+    }
+    Ok(key)
+}
+
+/// Does something with a reference that is not there yet. What is only there with it comes or goes, too, but that
+/// follows from the plugins and is not noted as a change.
+fn noting_nothing<R>(references: &mut References, id: FormId, action: impl FnOnce(&mut References) -> R) -> R {
+    let mut dependent = references.extra.enabling.children(id).to_vec();
+    let mut next = 0;
+    while let Some(&child) = dependent.get(next) {
+        let others = references.extra.enabling.children(child).iter();
+        let others: Vec<_> = others.filter(|other| !dependent.contains(other)).copied().collect();
+        dependent.extend(others);
+        next += 1;
+    }
+    let is_unchanged = |&key: &ReferenceKey| {
+        references.get(key).is_some_and(|reference| !reference.changes.contains(ReferenceChanges::FORM_FLAGS))
+    };
+    let unchanged: Vec<_> = dependent.iter().filter_map(|&child| references.key(child)).filter(is_unchanged).collect();
+    let result = action(references);
+    for key in unchanged {
+        if let Some(reference) = references.get_mut(key) {
+            reference.changes.remove(ReferenceChanges::FORM_FLAGS);
+        }
+    }
+    result
 }
 
 const IS_DELETED: u32 = Record::DELETED;

@@ -8,6 +8,7 @@ use f4_forms::{
     placed::{LinkedObject, PowerLink},
     zone::EncounterZone,
 };
+use f4_save::ReferenceChanges;
 use slotmap::{Key, SecondaryMap};
 
 use super::{
@@ -157,8 +158,17 @@ impl Kept {
     /// Puts it into the world again.
     pub(super) fn put_back(self, references: &mut References) -> Result<(ReferenceKey, Option<Origin>), NumberTaken> {
         let Self { reference, origin, extra, place: _ } = self;
+        let (is_disabled, changes) = (reference.is_disabled(), reference.changes);
         let key = references.add(reference)?;
         extra.put_back(references, key);
+        if let Some(reference) = references.get_mut(key) {
+            // What it is only there with decides, unless it was brought here or taken away itself.
+            if changes.contains(ReferenceChanges::FORM_FLAGS) {
+                reference.set_disabled(is_disabled);
+            }
+            reference.changes = changes;
+        }
+        references.update_enabled_with(key);
         Ok((key, origin))
     }
 

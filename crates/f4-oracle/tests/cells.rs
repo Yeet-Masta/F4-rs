@@ -930,15 +930,10 @@ fn nothing_is_lost_on_a_way_through_the_commonwealth() {
     walk.go(|cells, game| cells.enter_room(Link::new(FormId(0x1000)), game));
     let counts = walk.count();
     assert!(counts.values().all(|&count| count == 1));
-    for kept in walk.cells.kept().filter(|kept| !changed.contains_key(&kept.reference.id())) {
-        // What is only there with something else can begin otherwise than its own record says.
-        let has_parent = kept.origin.as_ref().is_some_and(|origin| origin.thing.enable_parent().is_some());
-        let is_expected = kept.reference.changes == ReferenceChanges::FORM_FLAGS && has_parent;
-        assert!(is_expected, "{kept:?}");
-    }
+    let remembered: BTreeSet<_> = walk.cells.kept().map(|kept| kept.reference.id()).collect();
+    assert_eq!(remembered, changed.keys().copied().collect(), "only what is different is remembered");
     let is_gone = |id: &FormId| walk.references.key(*id).is_none();
     assert!(things.iter().all(|(id, place)| place.is_none() != is_gone(id)), "only the room is left");
-    assert!(changed.keys().all(|id| counts.contains_key(id)), "all that is different is remembered");
 
     // What is different is still so after coming back.
     for (&id, &expected) in changed.iter().step_by(changed.len().div_ceil(150)) {
