@@ -1,7 +1,12 @@
 //! What the editor found out about what can be seen from where: that every file can be read, and that we see what the
 //! game's own library does.
 
-use std::{ffi::c_void, ptr};
+use std::{
+    cell::UnsafeCell,
+    ffi::c_void,
+    ptr,
+    sync::atomic::{AtomicUsize, Ordering},
+};
 
 use f4_core::{
     maths::{Frustum, Transform},
@@ -29,6 +34,67 @@ impl<const N: usize> Memory<N> {
 
     fn start(&mut self) -> *mut c_void {
         self.0.as_mut_ptr().cast()
+    }
+}
+
+/// Room for what the library draws into, in pieces of 32 bytes. It has 1,024 of them itself. When they are used up, it
+/// takes a cell as seen in the whole picture, and so finds objects that are behind walls.
+struct Pieces {
+    memory: UnsafeCell<[[u128; 2]; Self::COUNT]>,
+    used: AtomicUsize,
+}
+
+// SAFETY: only the game uses the memory, and `game` lets one test at a time at it.
+unsafe impl Sync for Pieces {}
+
+static PIECES: Pieces = Pieces { memory: UnsafeCell::new([[0; 2]; Pieces::COUNT]), used: AtomicUsize::new(0) };
+
+impl Pieces {
+    /// Far more than any look needs.
+    const COUNT: usize = 1 << 16;
+
+    /// Takes the place of the library's own function: gives `count` pieces in a row, or nothing if there are no more.
+    unsafe extern "win64" fn allocate(_pool: *mut c_void, count: i32, _is_exact: bool) -> *mut c_void {
+        let first = PIECES.used.fetch_add(count as usize, Ordering::Relaxed);
+        if first + count as usize > Self::COUNT {
+            return ptr::null_mut();
+        }
+        // SAFETY: the pieces were just found to be in the memory.
+        unsafe { PIECES.memory.get().cast::<[u128; 2]>().add(first).cast() }
+    }
+
+    /// Does nothing, as all pieces are free again before each look.
+    unsafe extern "win64" fn release(_pool: *mut c_void, _pieces: *mut c_void, _count: i32) {}
+}
+
+/// Gives the library as much room as it wants, until this is dropped.
+struct MuchRoom {
+    /// The starts of the functions that were replaced, with their addresses.
+    originals: [(usize, [u8; 16]); 2],
+}
+
+impl MuchRoom {
+    fn new(game: &mut Game) -> Self {
+        const ALLOCATE: usize = 0x1_4291_fdb0;
+        const RELEASE: usize = 0x1_4292_4c50;
+
+        // SAFETY: both functions are longer than that.
+        let originals = [ALLOCATE, RELEASE].map(|address| (address, unsafe { *(address as *const [u8; 16]) }));
+        // SAFETY: the functions have the same signatures as the game's.
+        unsafe {
+            game.replace(ALLOCATE, Pieces::allocate as *const c_void);
+            game.replace(RELEASE, Pieces::release as *const c_void);
+        }
+        Self { originals }
+    }
+}
+
+impl Drop for MuchRoom {
+    fn drop(&mut self) {
+        for (address, start) in self.originals {
+            // SAFETY: the image is writable, and no other thread runs its code.
+            unsafe { (address as *mut [u8; 16]).write(start) };
+        }
     }
 }
 
@@ -118,6 +184,7 @@ impl<'a> Original<'a> {
         let (mut view, mut list, mut visibility) =
             (Memory::<0x200>::new(), Memory::<0x40>::new(), Memory::<0x80>::new());
         let mut found = vec![0; self.object_count];
+        PIECES.used.store(0, Ordering::Relaxed);
         // SAFETY: the game gives these objects as much memory. All that they point to lives until the query is over, and
         // the list has room for all objects.
         unsafe {
@@ -264,7 +331,8 @@ fn nothing_that_the_game_sees_is_missing() {
     /// How many things that move to look for each time.
     const BOXES: usize = 20;
 
-    let game = game();
+    let mut game = game();
+    let _room = MuchRoom::new(&mut game);
     let archives = archives();
     let entries = archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
     let maps: Vec<_> = entries.filter(|(_, entry)| path_of(entry).to_ascii_lowercase().ends_with(".uvd")).collect();
@@ -323,10 +391,51 @@ fn nothing_that_the_game_sees_is_missing() {
         "{looks} looks in {cells} cells, {outside} from a wall, {same} with the same objects; the game sees {theirs_seen} \
          of {objects}, we {ours_seen}; boxes that the game does not see and sees: {boxes:?}, we see {more_boxes} more"
     );
-    println!("{result}");
-    println!("{result}");
     assert!(cells >= 50 && looks - outside >= 2000, "{result}");
     // To see everything would be right as well, but of no use.
     assert!(same * 10 >= (looks - outside) * 9 && ours_seen * 100 <= theirs_seen * 101, "{result}");
     assert!(theirs_seen * 5 < objects, "{result}");
+}
+
+/// The library has little room for its pictures. When it runs out, it sees more than there is to see, and we do not.
+#[test]
+#[ignore = "needs the game and its files"]
+fn only_a_lack_of_room_makes_the_game_see_more() {
+    let mut game = game();
+    let archives = archives();
+    let mut entries =
+        archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
+    let (archive, entry) = entries
+        .find(|(_, entry)| path_of(entry).to_ascii_lowercase().ends_with("dlcnukaworld.esm\\0001092a.uvd"))
+        .expect("DLCNukaWorld's main archive is there");
+    let file = archive.read(entry).unwrap();
+    let map = VisibilityMap::read(&file).unwrap();
+    let rotation = Mat3::from_cols(
+        Vec3::new(0.994_999_95, -0.044_474_26, -0.089_426_58),
+        Vec3::new(0.098_623_11, 0.296_177_98, 0.950_027_4),
+        Vec3::new(-0.015_765_581, -0.954_096_73, 0.299_083_3),
+    );
+    let question = Question {
+        camera: Transform { rotation, translation: Vec3::new(-3775.0283, 3402.8862, 480.7342), scale: 1.0 },
+        frustum: Frustum {
+            left: -1.3565006,
+            right: 1.3565006,
+            top: 1.148039,
+            bottom: -1.148039,
+            near: 13.3155365,
+            far: 353_840.0,
+            orthographic: false,
+        },
+        settings: VisibilitySettings::default(),
+        doors: [1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1].map(|is_open| is_open == 1).to_vec(),
+    };
+    let view = View::new(&question.camera, &question.frustum);
+    let ours = Visible::new(&map, &view, &question.settings, |door| question.doors[door]).unwrap();
+    let count_missing = |theirs: Vec<bool>| theirs.iter().zip(&ours.objects).filter(|&(&a, &b)| a && !b).count();
+
+    let with_little_room = Original::new(&game, &file, map.objects.len()).look(&question).unwrap();
+    assert_eq!(count_missing(with_little_room), 81);
+    let _room = MuchRoom::new(&mut game);
+    let with_much_room = Original::new(&game, &file, map.objects.len()).look(&question).unwrap();
+    assert_eq!(count_missing(with_much_room), 0);
 }
