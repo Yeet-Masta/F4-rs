@@ -5,6 +5,7 @@ use f4_forms::{
     Form, Forms, Link,
     actor_value::ActorValue,
     combat::DamageType,
+    condition::Condition,
     keyword::Keyword,
     magic::{AppliedEffect, Archetype, MagicEffect},
 };
@@ -104,6 +105,12 @@ impl<'a> Effect<'a> {
     /// How long it works, in seconds. 0 if that does not count.
     pub fn duration(&self) -> i32 {
         if self.flags().contains(EffectFlags::NO_DURATION) { 0 } else { self.applied.duration as i32 }
+    }
+
+    /// Whether it works, where `is_true` tells it of one condition. Both the effect itself and the magic that has it can
+    /// have conditions, and all of them count.
+    pub fn works(&self, mut is_true: impl FnMut(&Condition) -> bool) -> bool {
+        self.applied.conditions.hold(&mut is_true) && self.base.data.conditions.hold(&mut is_true)
     }
 
     /// What its archetype needs.

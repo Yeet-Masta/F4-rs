@@ -95,6 +95,8 @@ pub enum Enchantable {
     Ammo,
     /// A person, whose bare hands get it.
     Person,
+    /// An explosion, which gives it to whom it hits. Any enchantment will do.
+    Explosion,
 }
 
 /// A spell, an enchantment, food or a drug, with all of its effects.
@@ -234,6 +236,7 @@ impl<'a> MagicItem<'a> {
             Enchantable::Armor => {
                 self.casting() == Some(Casting::AsLongAsWorn) && self.delivery() == Some(Delivery::Caster)
             }
+            Enchantable::Explosion => true,
             Enchantable::Staff => self.kind() == Some(SpellKind::StaffEnchantment),
             Enchantable::Weapon | Enchantable::Ammo | Enchantable::Person => {
                 self.casting() == Some(Casting::OnceStarted) && self.delivery() == Some(Delivery::Touched)
