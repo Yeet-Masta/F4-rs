@@ -10,6 +10,7 @@ mod circle;
 mod line;
 mod locate;
 mod meshes;
+mod open;
 mod plane;
 mod queue;
 mod ray;

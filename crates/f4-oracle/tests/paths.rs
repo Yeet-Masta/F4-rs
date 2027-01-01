@@ -198,12 +198,13 @@ impl Both {
             let Some(mesh) = read(record) else { continue };
             let links = mesh.links.iter().filter_map(|link| Some(link.mesh?.id.0));
             waiting.extend(links.filter(|&link| seen.insert(link)));
-            self.load(record, mesh);
+            self.load(record, number, mesh);
         }
     }
 
-    /// Loads a mesh, and closes a door on some of its triangles. The files have none that are closed.
-    fn load(&mut self, record: &Record<'_>, mut mesh: Arc<NavMesh>) {
+    /// Loads a mesh as one with this number, and closes a door on some of its triangles. The files have none that are
+    /// closed.
+    fn load(&mut self, record: &Record<'_>, number: u32, mut mesh: Arc<NavMesh>) {
         /// How many triangles there are for each with a door.
         const DOORS: usize = 25;
         /// Where a mesh has the address of its triangles, their size, and where each has its surface.
@@ -215,12 +216,12 @@ impl Both {
         for &door in &doors {
             triangles[door].traversal |= Surface::CLOSED_DOOR.bits();
         }
-        let key = self.meshes.insert(Link::new(FormId(record.id)), mesh).unwrap();
+        let key = self.meshes.insert(Link::new(FormId(number)), mesh).unwrap();
         let GameForm { address } = self.game.load_form(Navigation::TAG, record.version, &record.data().unwrap());
         let place = address + MESH;
         // A description has the number, the mesh at 0x40, and other things that are not needed.
         let info = vec![0_usize; 0x60 / 8].leak();
-        info[0] = record.id as usize;
+        info[0] = number as usize;
         info[0x40 / 8] = place;
         let info = info.as_ptr().expose_provenance();
         /// Where a mesh counts those that use it. Without any, the game frees it.
@@ -228,14 +229,14 @@ impl Both {
         // SAFETY: a form has its number there, and a mesh its description.
         unsafe {
             *self.game.global::<u32>(place + USERS) = 1;
-            *self.game.global::<u32>(address + 0x14) = record.id;
+            *self.game.global::<u32>(address + 0x14) = number;
             *self.game.global::<usize>(place + INFO) = info;
             let triangles = *self.game.global::<usize>(place + TRIANGLES);
             for door in doors {
                 *self.game.global::<u8>(triangles + door * TRIANGLE_SIZE + SURFACE) |= Surface::CLOSED_DOOR.bits();
             }
         }
-        INFOS.lock().unwrap_or_else(PoisonError::into_inner).insert(record.id, info);
+        INFOS.lock().unwrap_or_else(PoisonError::into_inner).insert(number, info);
         self.places.push((key, place));
         self.by_place.insert(place, key);
     }
@@ -655,6 +656,24 @@ fn settings_change_ways_in_the_same_way() {
     // For the other tests of this program.
     let _: PathSettings = game().settings(0);
     assert!(counts.lines > 300, "{counts:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn meshes_with_the_same_last_digits_are_mixed_up_in_the_same_way() {
+    let (mut random, mut counts) = (Random::new(4), Counts::default());
+    for (number, record) in records().iter().step_by(60) {
+        let Some(mesh) = read(record) else { continue };
+        let Some(neighbor) = mesh.links.iter().find_map(|link| Some(link.mesh?.id.0).filter(|id| id != number)) else {
+            continue;
+        };
+        let mut both = Both::new(game());
+        both.load(record, neighbor ^ 0x70_0000, mesh);
+        both.load_around(neighbor, 3);
+        counts.compare(&both, 12, &mut random);
+    }
+    println!("{counts:?}");
+    assert!(counts.routes_to_other_meshes > 100, "{counts:?}");
 }
 
 /// A triangle and how far its room is.

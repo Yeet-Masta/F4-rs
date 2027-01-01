@@ -1,7 +1,5 @@
 //! The search for the corners that the way goes around.
 
-use std::collections::{HashMap, hash_map};
-
 use f4_core::maths::Sphere;
 use glam::{Vec2, Vec3};
 
@@ -10,11 +8,11 @@ use crate::{
     angle::{self, Arc, Side},
     circle::{self, Tangent},
     meshes::{EdgeAt, Location, Meshes},
+    open::{Found, Node, Open, Step},
     plane,
-    queue::Queue,
     ray::Ground,
     search::Search,
-    walker::Moves,
+    walker::{Moves, Surface},
 };
 
 /// Factor for the estimate of what the rest of the way costs.
@@ -53,15 +51,6 @@ pub(super) struct Leg {
     pub(super) entry_angle: Vec2,
     /// On which side the corner after it is.
     pub(super) side: Side,
-}
-
-/// A way around corners so far.
-struct Node {
-    corner: usize,
-    cost: f32,
-    rest: f32,
-    /// The leg to the corner, and the node before it. The start has none.
-    before: Option<(usize, Leg)>,
 }
 
 /// The places that a way through a part of a route can go around.
@@ -138,65 +127,29 @@ impl<'a> Corners<'a> {
     /// Finds the way to the goal, and whether it gets there. Otherwise it goes to the corner closest to the goal.
     pub(super) fn find(&self) -> (Legs<'_>, bool) {
         let rest = (self.part.end.position - self.part.start.position).length();
-        let mut nodes = vec![Node { corner: START, cost: 0.0, rest, before: None }];
-        let mut known = HashMap::from([((START, Side::Left), 0)]);
-        let mut queue = Queue::default();
-        let (mut current, mut best) = (0, 0);
-        let is_complete = loop {
-            if nodes[current].corner == GOAL {
-                best = current;
-                break true;
-            }
-            let legs: Vec<_> = self
-                .next(nodes[current].corner)
-                .into_iter()
-                .flat_map(|next| self.legs(&nodes[current], next))
-                .collect();
-            let mut beside = Vec::new();
-            for (corner, leg, cost) in legs {
-                let number = match known.entry((corner, leg.side)) {
-                    hash_map::Entry::Occupied(entry) if cost >= nodes[*entry.get()].cost => continue,
-                    hash_map::Entry::Occupied(entry) => *entry.get(),
-                    hash_map::Entry::Vacant(entry) => {
-                        let way = self.corners[corner].circle.center - self.part.end.position;
-                        nodes.push(Node { corner, cost, rest: way.length() * ESTIMATE, before: None });
-                        *entry.insert(nodes.len() - 1)
-                    }
-                };
-                queue.remove(number);
-                nodes[number].cost = cost;
-                beside.push((number, leg));
-            }
-            for (number, leg) in beside {
-                queue.remove(number);
-                nodes[number].cost = nodes[number].cost.max(nodes[current].cost);
-                if nodes[current].before.is_some_and(|(parent, _)| parent == number) {
-                    break;
+        // All of them have one queue here, without late ones.
+        let mut open = Open::new(f32::INFINITY);
+        open.start((START, Side::Left), START, rest);
+        let found = open.find(
+            |&corner| corner == GOAL,
+            |nodes, current, steps| {
+                let node = &nodes[current];
+                for next in self.next(node.place) {
+                    let way = self.corners[next].circle.center - self.part.end.position;
+                    let rest = way.length() * ESTIMATE;
+                    steps.extend(self.legs(node, next).into_iter().map(|(leg, cost)| Step {
+                        key: (next, leg.side),
+                        place: next,
+                        link: leg,
+                        cost,
+                        rest,
+                    }));
                 }
-                nodes[number].before = Some((current, leg));
-                queue.push(number, nodes[number].cost + nodes[number].rest);
-                if nodes[number].rest < nodes[best].rest {
-                    best = number;
-                }
-            }
-            match queue.pop() {
-                Some(next) => current = next,
-                None => break false,
-            }
-        };
-        (self.way_to(&nodes, best), is_complete)
-    }
-
-    fn way_to(&self, nodes: &[Node], last: usize) -> Legs<'_> {
-        let mut legs = Vec::new();
-        let mut node = &nodes[last];
-        while let Some((before, leg)) = node.before {
-            node = &nodes[before];
-            let corner = node.before.is_some().then(|| &self.corners[node.corner].circle);
-            legs.push((corner, leg));
-        }
-        legs.reverse();
-        legs
+            },
+        );
+        let Some(Found { places, links, is_complete }) = found else { return (Legs::new(), false) };
+        let corner = |place: usize| (place != START).then(|| &self.corners[place].circle);
+        (places.into_iter().map(corner).zip(links).collect(), is_complete)
     }
 
     /// The corners to which a way can go on, in the order in which the original tries them.
@@ -217,8 +170,8 @@ impl<'a> Corners<'a> {
     }
 
     /// The ways from a corner to another that are open, with what each costs from the start.
-    fn legs(&self, node: &Node, next: usize) -> Vec<(usize, Leg, f32)> {
-        let (from, to) = (&self.corners[node.corner], &self.corners[next]);
+    fn legs(&self, node: &Node<usize, Leg>, next: usize) -> Vec<(Leg, f32)> {
+        let (from, to) = (&self.corners[node.place], &self.corners[next]);
         let walker = self.search.walker;
         let can_rise = walker.moves.intersects(Moves::FLY | Moves::FLOAT);
         if !can_rise && !self.is_height_possible(from, to) {
@@ -252,7 +205,7 @@ impl<'a> Corners<'a> {
                     entry_angle: tangent.entry,
                     side: tangent.side,
                 };
-                self.check(node, leg, to).map(|(leg, cost)| (next, leg, cost))
+                self.check(node, leg, to)
             })
             .collect()
     }
@@ -271,7 +224,7 @@ impl<'a> Corners<'a> {
     }
 
     fn is_in_water(&self) -> bool {
-        self.search.meshes.surface(self.part.first).contains(crate::walker::Surface::WATER)
+        self.search.meshes.surface(self.part.first).contains(Surface::WATER)
     }
 
     /// Whether a place on the mesh is not too far above or below the corner.
@@ -282,8 +235,8 @@ impl<'a> Corners<'a> {
 
     /// Whether the walker fits through an arc around a corner and the straight piece after it. Adds the places and the
     /// cost.
-    fn check(&self, node: &Node, mut leg: Leg, to: &Corner) -> Option<(Leg, f32)> {
-        let from = &self.corners[node.corner];
+    fn check(&self, node: &Node<usize, Leg>, mut leg: Leg, to: &Corner) -> Option<(Leg, f32)> {
+        let from = &self.corners[node.place];
         let arc = node.before.as_ref().map(|(_, before)| {
             (before.entry, Arc { start: before.entry_angle, end: leg.exit_angle, turn: before.side })
         });

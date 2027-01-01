@@ -1,6 +1,6 @@
 //! Which triangles lead from one place to another.
 
-use std::collections::{HashMap, HashSet, hash_map};
+use std::collections::HashSet;
 
 use f4_core::maths::Sphere;
 use f4_forms::navmesh::EdgeKind;
@@ -8,7 +8,7 @@ use glam::{Vec3, Vec3Swizzles};
 
 use crate::{
     meshes::{EdgeAt, Location, MeshKey, Meshes, TriangleAt},
-    queue::Queue,
+    open::{Found, Node, Open, Step},
     walker::{Moves, PathSettings, Preference, Surface, Walker},
 };
 
@@ -42,15 +42,8 @@ pub struct Route {
     pub is_complete: bool,
 }
 
-/// A triangle that the search has seen.
-struct Node {
-    place: Location,
-    cost: f32,
-    /// An estimate of what the rest costs.
-    rest: f32,
-    /// The node before it, and the edge from there.
-    before: Option<(usize, EdgeAt)>,
-}
+/// Those who can do one of these get through water.
+const IN_WATER: Moves = Moves::SWIM.union(Moves::FLY).union(Moves::FLOAT);
 
 /// The number of a triangle among all meshes.
 ///
@@ -77,97 +70,87 @@ impl<'a> Search<'a> {
     ///
     /// If a start is on a mesh that is no longer loaded.
     pub fn triangles(&self, starts: &[Location], goal: Location) -> Route {
-        let farthest = starts.iter().map(|start| (start.position - goal.position).length()).fold(0.0, f32::max);
-        let most = farthest * self.settings.patience;
-        let mut open = Open { nodes: Vec::new(), by_number: HashMap::new(), queue: Queue::default(), most };
-        for &place in starts {
-            let rest = (place.position - goal.position).length();
-            open.start(number(self.meshes, place.at), Node { place, cost: 0.0, rest, before: None });
+        let rest = |place: &Location| (place.position - goal.position).length();
+        let farthest = starts.iter().map(rest).fold(0.0, f32::max);
+        let mut open = Open::new(farthest * self.settings.patience);
+        for place in starts {
+            open.start(number(self.meshes, place.at), *place, rest(place));
         }
-        let Some(mut current) = open.queue.pop() else { return Route::default() };
-        let mut best = current;
-        let mut beside = Vec::with_capacity(3);
-        loop {
-            if open.nodes[current].place.at == goal.at {
-                return open.route(current, true);
-            }
-            self.neighbors(&mut open, current, goal.position, &mut beside);
-            for (node, edge) in beside.drain(..) {
-                if !open.follow(node, current, edge) {
-                    break;
-                }
-                if open.nodes[node].rest < open.nodes[best].rest {
-                    best = node;
-                }
-            }
-            match open.queue.pop() {
-                Some(next) => current = next,
-                None => return open.route(best, false),
-            }
-        }
+        let found = open.find(
+            |place| place.at == goal.at,
+            |nodes, current, steps| self.add_steps(nodes, current, goal.position, steps),
+        );
+        let Some(Found { places, links, is_complete }) = found else { return Route::default() };
+        Route { triangles: places, edges: links, is_complete }
     }
 
-    /// Collects the triangles beside one to which this is the cheapest way so far.
-    fn neighbors(&self, open: &mut Open, current: usize, goal: Vec3, beside: &mut Vec<(usize, EdgeAt)>) {
-        let Node { place: from, cost: cost_before, before, .. } = open.nodes[current];
-        let parent = before.map(|(node, _)| open.nodes[node].place.at);
-        for edge in 0..3 {
-            let edge = EdgeAt { at: from.at, edge };
+    /// Adds the triangles beside one.
+    fn add_steps(
+        &self,
+        nodes: &[Node<Location, EdgeAt>],
+        current: usize,
+        goal: Vec3,
+        steps: &mut Vec<Step<u32, Location, EdgeAt>>,
+    ) {
+        let Node { place: from, cost, .. } = nodes[current];
+        for edge in (0..3).map(|edge| EdgeAt { at: from.at, edge }) {
             let Some(EdgeAt { at, .. }) = self.meshes.other_side(edge) else { continue };
-            if parent == Some(at) {
+            let place = Location { at, position: self.meshes.center(at) };
+            if !self.can_go(edge, place) {
                 continue;
             }
-            let place = Location { at, position: self.meshes.center(at) };
-            let Some(cost) = self.cost(from, edge, place) else { continue };
-            let rest = || (place.position - goal).length() * self.settings.preferred;
-            let number = number(self.meshes, at);
-            beside.extend(open.improve(number, place, cost + cost_before, rest).map(|node| (node, edge)));
+            steps.push(Step {
+                key: number(self.meshes, at),
+                place,
+                link: edge,
+                cost: self.cost(from, edge, place) + cost,
+                rest: (place.position - goal).length() * self.settings.preferred,
+            });
         }
     }
 
-    /// What it costs to go to the next triangle, or nothing if that is not possible.
-    fn cost(&self, from: Location, edge: EdgeAt, to: Location) -> Option<f32> {
+    /// Whether the walker can go through an edge to the triangle behind it.
+    fn can_go(&self, edge: EdgeAt, to: Location) -> bool {
         let Self { meshes, settings, walker, .. } = *self;
-        if to.at.mesh != from.at.mesh && self.allowed.is_some_and(|allowed| !allowed.contains(&to.at.mesh)) {
-            return None;
-        }
+        let is_allowed = to.at.mesh == edge.at.mesh || self.allowed.is_none_or(|allowed| allowed.contains(&to.at.mesh));
+        let is_inside = self
+            .area
+            .as_ref()
+            .is_none_or(|area| (to.position - area.center).length_squared() <= area.radius * area.radius);
+        let is_open = matches!(meshes.edge_kind(edge), None | Some(EdgeKind::Portal | EdgeKind::LedgeDown));
+        let surface = meshes.surface(to.at);
+        let needed = if surface.contains(Surface::WATER) { IN_WATER } else { Moves::WALK };
+        let is_wide = !surface.contains(Surface::NOT_FOR_LARGE) || !walker.is_large(settings);
+        let is_ground = !surface.contains(Surface::FLOATING_ONLY) || walker.moves.contains(Moves::FLOAT);
+        is_allowed
+            && is_inside
+            && is_open
+            && walker.moves.intersects(needed)
+            && is_wide
+            && is_ground
+            && walker.can_pass_doors(surface)
+    }
+
+    /// What it costs to go through an edge to the triangle behind it.
+    fn cost(&self, from: Location, edge: EdgeAt, to: Location) -> f32 {
+        let Self { meshes, settings, walker, .. } = *self;
         let (surface, before) = (meshes.surface(to.at), meshes.surface(from.at));
-        let is_wet = surface.contains(Surface::WATER);
-        let can_be_wet = walker.moves.intersects(Moves::SWIM | Moves::FLY | Moves::FLOAT);
-        let is_possible = if is_wet { can_be_wet } else { walker.moves.contains(Moves::WALK) };
-        let is_too_narrow = surface.contains(Surface::NOT_FOR_LARGE) && walker.is_large(settings);
-        let is_over_gap = surface.contains(Surface::FLOATING_ONLY) && !walker.moves.contains(Moves::FLOAT);
-        let is_outside = |area: &Sphere| (to.position - area.center).length_squared() > area.radius * area.radius;
-        let is_ledge =
-            matches!(meshes.edge_kind(edge), Some(EdgeKind::LedgeUp | EdgeKind::SwitchedPortal | EdgeKind::Other(_)));
-        if !is_possible
-            || is_too_narrow
-            || is_over_gap
-            || self.area.as_ref().is_some_and(is_outside)
-            || is_ledge
-            || !walker.can_pass_doors(surface)
-        {
-            return None;
-        }
         let mut cost = (to.position - from.position).xy().length();
-        let (preferred, crossing) = match self.preference {
-            Preference::Seek => (settings.preferred, 1.0),
-            Preference::Avoid => (settings.avoided, settings.avoided_crossing),
-        };
-        let changed = surface.symmetric_difference(before);
-        // Those who can only swim or only walk have no choice, so water costs them nothing more.
-        let has_choice = can_be_wet && walker.moves.contains(Moves::WALK);
-        let factors = [
-            (Surface::PREFERRED, preferred, crossing, true),
-            (Surface::WATER, settings.water, settings.water_crossing, has_choice),
-        ];
-        for (flag, factor, crossing, _) in factors.into_iter().filter(|factor| factor.3) {
-            if changed.contains(flag) {
+        let mut count = |flag, factor, crossing| {
+            if surface.symmetric_difference(before).contains(flag) {
                 cost *= crossing;
             }
             if surface.contains(flag) {
                 cost *= factor;
             }
+        };
+        match self.preference {
+            Preference::Seek => count(Surface::PREFERRED, settings.preferred, 1.0),
+            Preference::Avoid => count(Surface::PREFERRED, settings.avoided, settings.avoided_crossing),
+        }
+        // Those who cannot walk, or never get into water, have no choice. For them it costs nothing more.
+        if walker.moves.contains(Moves::WALK) && walker.moves.intersects(IN_WATER) {
+            count(Surface::WATER, settings.water, settings.water_crossing);
         }
         if self.narrow.contains(&edge) {
             cost *= settings.narrow;
@@ -175,78 +158,7 @@ impl<'a> Search<'a> {
         let [start, end] = meshes.ends(edge).map(|end| end.xy());
         let shortness = (1.0 - (start - end).length() / settings.longest_edge).clamp(0.0, 1.0);
         // With a factor below 0, or a corner that is not a number, the original goes around in circles and never ends.
-        Some(((shortness + 1.0) * 0.5 * cost).max(0.0))
-    }
-}
-
-/// The triangles that a search has seen, and those among them from which it can go on.
-struct Open {
-    nodes: Vec<Node>,
-    by_number: HashMap<u32, usize>,
-    queue: Queue,
-    /// Triangles with a greater estimate come last, together with the starts.
-    most: f32,
-}
-
-impl Open {
-    fn start(&mut self, number: u32, node: Node) {
-        if let hash_map::Entry::Vacant(entry) = self.by_number.entry(number) {
-            entry.insert(self.nodes.len());
-            self.queue.push_late(self.nodes.len(), node.cost + node.rest);
-            self.nodes.push(node);
-        }
-    }
-
-    /// Notes what a triangle costs, unless a cheaper way to it is known. Takes it out of the queue if it does.
-    fn improve(&mut self, number: u32, place: Location, cost: f32, rest: impl FnOnce() -> f32) -> Option<usize> {
-        match self.by_number.entry(number) {
-            hash_map::Entry::Occupied(entry) => {
-                let node = *entry.get();
-                if cost >= self.nodes[node].cost {
-                    return None;
-                }
-                self.queue.remove(node);
-                self.nodes[node].cost = cost;
-                Some(node)
-            }
-            hash_map::Entry::Vacant(entry) => {
-                entry.insert(self.nodes.len());
-                self.nodes.push(Node { place, cost, rest: rest(), before: None });
-                Some(self.nodes.len() - 1)
-            }
-        }
-    }
-
-    /// Lets a node follow another one. Gives `false` if that would be a circle.
-    fn follow(&mut self, node: usize, before: usize, edge: EdgeAt) -> bool {
-        self.queue.remove(node);
-        self.nodes[node].cost = self.nodes[node].cost.max(self.nodes[before].cost);
-        if self.nodes[before].before.is_some_and(|(parent, _)| parent == node) {
-            return false;
-        }
-        self.nodes[node].before = Some((before, edge));
-        let estimate = self.nodes[node].rest + self.nodes[node].cost;
-        if estimate >= self.most {
-            self.queue.push_late(node, estimate);
-        } else {
-            self.queue.push(node, estimate);
-        }
-        true
-    }
-
-    /// The way to a node.
-    fn route(&self, last: usize, is_complete: bool) -> Route {
-        let mut route = Route { is_complete, ..Route::default() };
-        let mut node = &self.nodes[last];
-        while let Some((before, edge)) = node.before {
-            route.triangles.push(node.place);
-            route.edges.push(edge);
-            node = &self.nodes[before];
-        }
-        route.triangles.push(node.place);
-        route.triangles.reverse();
-        route.edges.reverse();
-        route
+        ((shortness + 1.0) * 0.5 * cost).max(0.0)
     }
 }
 
@@ -358,6 +270,11 @@ mod tests {
                 let route = search.triangles(&[start], goal);
                 assert!(!route.is_complete);
                 search.line(&route, start.position, crate::Goal::new(goal));
+                let nowhere = Location { position: Vec3::splat(value), ..start };
+                for (start, goal) in [(nowhere, start), (start, nowhere)] {
+                    let route = search.triangles(&[start], Location { at: goal.at, ..goal });
+                    search.line(&route, start.position, crate::Goal::new(goal));
+                }
             }
         }
     }
