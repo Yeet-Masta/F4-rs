@@ -7,7 +7,7 @@ use f4_formats::nif::shape::VertexLayout;
 use f4_forms::{
     cell::Cell,
     form::Link,
-    land::{Land, Layer, Quarter},
+    land::{Land, Quarter},
     landscape::GroundTexture,
     material::TextureSet,
 };
@@ -87,10 +87,9 @@ fn mix(
     textures: impl Fn(Option<Link<GroundTexture>>) -> Option<Link<TextureSet>>,
 ) -> (Vec<Option<Link<TextureSet>>>, Vec<Amounts>) {
     let base = textures(quarter.texture);
-    let mut grounds: Vec<_> = quarter.layers.iter().flatten().map(|layer| textures(layer.texture)).collect();
-    // The original leaves out missing layers only above, so that later ones get the amounts of others.
-    let amounts = |layer: &Option<Layer>| layer.as_ref().map_or([0; Quarter::POINTS], |layer| *layer.amounts);
-    let mut amounts: Vec<Amounts> = quarter.layers.iter().map(amounts).collect();
+    let layers = quarter.layers.iter().flatten();
+    let (mut grounds, mut amounts): (Vec<_>, Vec<Amounts>) =
+        layers.map(|layer| (textures(layer.texture), *layer.amounts)).unzip();
     let mut layer = 0;
     while layer < grounds.len() {
         while let Some(other) = grounds[layer + 1..].iter().position(|other| *other == grounds[layer]) {
@@ -203,7 +202,10 @@ fn packed(number: f32) -> u8 {
 
 #[cfg(test)]
 mod tests {
-    use f4_forms::{form::FormId, land::Heights};
+    use f4_forms::{
+        form::FormId,
+        land::{Heights, Layer},
+    };
 
     use super::*;
 
@@ -213,6 +215,22 @@ mod tests {
         assert_eq!(lowest(&land, 2.0), 2.0);
         land.heights = Some(Heights { points: vec![5.0, -3.0, 9.0], base: 7.0 });
         assert_eq!(lowest(&land, 2.0), -3.0);
+    }
+
+    #[test]
+    fn missing_layers_do_not_matter() {
+        let id = |number| Some(Link::new(FormId(number)));
+        let layer = |number, amount| Some(Layer { texture: id(number), amounts: Box::new([amount; Quarter::POINTS]) });
+        let mut quarter = Quarter { texture: id(1), ..Quarter::default() };
+        quarter.layers[0] = layer(2, 50);
+        quarter.layers[2] = layer(3, 70);
+        let (grounds, amounts) = mix(&quarter, |ground| ground.and_then(|ground| ground.id.link()));
+        assert_eq!(
+            grounds,
+            [id(1).and_then(|it: Link<GroundTexture>| it.id.link()), FormId(2).link(), FormId(3).link()]
+        );
+        // The original has 0 for the last one, whose amount it gives to ground that is not there.
+        assert_eq!(amounts.iter().map(|amounts| amounts[0]).collect::<Vec<_>>(), [135, 50, 70]);
     }
 
     #[test]

@@ -146,11 +146,10 @@ fn original(
     let colors = points.map(|point| land.colors.as_ref().map_or([255; 3], |colors| colors[point]));
     let mut amounts = [[0_u8; Quarter::LAYERS]; POINTS];
     let source = &land.quarters[quarter];
-    for (place, layer) in source.layers.iter().enumerate() {
-        if let Some(layer) = layer {
-            amounts.iter_mut().zip(*layer.amounts).for_each(|(point, amount)| point[place] = amount);
-            loaded.set(0x63e0 + (quarter * Quarter::LAYERS + place) * 8, ground(layer.texture));
-        }
+    // The game gives layers behind a missing one the amounts of others, so it gets them without gaps.
+    for (place, layer) in source.layers.iter().flatten().enumerate() {
+        amounts.iter_mut().zip(*layer.amounts).for_each(|(point, amount)| point[place] = amount);
+        loaded.set(0x63e0 + (quarter * Quarter::LAYERS + place) * 8, ground(layer.texture));
     }
     let shape = Memory::new();
     loaded.set(0x20 + quarter * size_of_val(&heights), heights);

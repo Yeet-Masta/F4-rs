@@ -17,6 +17,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The face of somebody who says a line, if the plugin defines that face itself | Takes the number in the file for one of the load order, and finds a wrong face or none | Finds the face | Lines of mods with faces of their own. All real ones are from the first plugin | `faces_of_answers_can_be_of_any_plugin` in `crates/f4-oracle/tests/record_values.rs` |
 | Leveled lists with more than 255 entries | Forgets all entries at the 256th, and goes on with the rest | Keeps them all | Loot and enemies of mods with such lists. The longest in the game has 131 | `leveled_lists_can_be_long` in `crates/f4-oracle/tests/record_values.rs` |
 | The order of the components of an item, if the file says more places than there are components | Writes 0 over the last one | Leaves out those that are too many | Nobody, as far as known | `too_many_places_of_components_do_no_harm` in `crates/f4-oracle/tests/record_values.rs` |
+| Land with a layer of ground behind a missing one | Draws that layer with the amounts of another one | Draws it with its own | Land of mods with such gaps. The game has none | `missing_layers_do_not_matter` in `crates/f4-scene/src/land.rs` |
 
 ## Found, and not changed yet
 
