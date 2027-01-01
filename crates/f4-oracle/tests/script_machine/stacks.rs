@@ -28,6 +28,9 @@ fn worker() -> Class {
         ("int Visit(string who, int number)", "int r", VISIT),
         ("int Hello(string who, int number)", "int n, int r", HELLO),
         ("int Own(string who, int number)", "int r, int n", OWN),
+        ("int Hold(string who, int number)", "int i, int r, bool b", HOLD),
+        ("int Fail(string who, int number)", "int r", FAIL),
+        ("int DeepWait(string who, int number)", "int r, int n, bool b", DEEP_WAIT),
         ("int Poke(string who, int number)", "int r", "CallMethod Touch other r who number\nReturn r"),
         ("int Ring(string who, int number)", "int r", "CallMethod Touch friend r who number\nReturn r"),
         ("int Forget(string who, int number)", "", "Assign friend None\nReturn number"),
@@ -100,6 +103,37 @@ const DEEP: &str = r#"
     Return n
 "#;
 
+/// Stays in its object for as many milliseconds.
+const HOLD: &str = r#"
+    AddInts i i 1
+    CallStatic Game Spend r who 1
+    Less b i number
+    JumpIf b -3
+    Return i
+"#;
+/// Calls what does not work, in between of what does.
+const FAIL: &str = r#"
+    CallMethod Hello self r who number
+    CallMethod Nobody other r
+    CallStatic Game Tell r who r
+    CallMethod Hello other r who number
+    CallMethod Touch friend r who number
+    CallStatic Game Tell r who visits
+    CallStatic Game Missing r who number
+    CallStatic Game Tell r who visits
+    Return r
+"#;
+/// Goes this deep and waits there.
+const DEEP_WAIT: &str = r#"
+    SubtractInts n number 1
+    Less b 0 n
+    JumpUnless b 3
+    CallMethod DeepWait self r who n
+    Return r
+    CallStatic Game WaitNow r who number
+    Return r
+"#;
+
 const WHO: [&str; 6] = ["ann", "ben", "cat", "dan", "eve", "fay"];
 
 /// Machines with some workers, each of which knows the next one.
@@ -111,6 +145,10 @@ fn workers(game: &mut Game, count: u32) -> (Both<'_>, Vec<Twin>) {
     for (index, &worker) in workers.iter().enumerate() {
         both.give(worker, "Other", workers[(index + 1) % workers.len()]);
     }
+    // The first one has a friend whose thing is gone, and the others have none.
+    let friend = both.object("Pawn", Some(0x0100_0801));
+    both.give(workers[0], "Friend", friend);
+    both.unbind(friend);
     (both, workers)
 }
 
@@ -157,8 +195,10 @@ fn stacks_take_turns() {
 #[ignore = "needs the game's executable"]
 fn any_frames_do_the_same() {
     const ROUNDS: u32 = 300;
-    const FUNCTIONS: [&str; 11] =
-        ["Count", "Ask", "Wait", "WaitNow", "Refuse", "Visit", "Visit", "Hello", "Own", "Late", "Endless"];
+    const FUNCTIONS: [&str; 15] = [
+        "Count", "Ask", "Wait", "WaitNow", "Refuse", "Visit", "Visit", "Hello", "Own", "Late", "Endless", "Poke",
+        "Fail", "Fail", "Hold",
+    ];
     /// The parts of these are no whole milliseconds, as the two machines round them differently.
     const BUDGETS: [f32; 5] = [0.0, 0.5, 3.0, 11.0, 41.0];
 
@@ -340,13 +380,13 @@ fn crowds_hurry() {
     for count in [90, 180, 400] {
         for budget in [3.0, 41.0] {
             let (mut both, workers) = workers(&mut game, 2);
-            both.start(1000, "Worker", Some(workers[1]), "Count", &arguments(0, 300));
+            both.start(1000, "Worker", Some(workers[1]), "Hold", &arguments(0, 300));
             for number in 0..count {
                 both.start(number, "Worker", Some(workers[0]), "Poke", &arguments(1, number as i32));
             }
             let mut ended = Vec::new();
             for frame in 1..3000 {
-                ended.extend(both.frame(PLENTY / 1e6, budget).ended);
+                ended.extend(both.frame(1.0, budget).ended);
                 both.watch(frame);
                 if ended.len() as u32 > count {
                     break;
@@ -424,6 +464,39 @@ fn dropped_objects_stay_while_they_are_used() {
     finish(&mut both, 1, PLENTY, PLENTY);
     both.frame(PLENTY, PLENTY);
     assert!(both.machine.class_of(friend.ours).is_none());
+}
+
+/// Many stacks of many sizes, so that there is never enough memory. Each byte counts for who goes on first.
+#[test]
+#[ignore = "needs the game's executable"]
+fn any_crowd_does_the_same() {
+    const STACKS: u32 = 500;
+    const FUNCTIONS: [&str; 5] = ["DeepWait", "DeepWait", "Visit", "Poke", "Fail"];
+
+    let mut game = game();
+    for seed in 0..40 {
+        let mut random = Random::new(seed);
+        let count = 2 + random.below(60);
+        let (mut both, workers) = workers(&mut game, count);
+        for number in 0..STACKS {
+            let function = FUNCTIONS[random.below(FUNCTIONS.len() as u32) as usize];
+            let given = arguments(0, 1 + random.below(20) as i32);
+            both.start(number, "Worker", Some(workers[random.below(count) as usize]), function, &given);
+        }
+        let mut ended = 0;
+        for frame in 1..400 {
+            ended += both.frame(41.0, if seed % 4 == 0 { 41.0 } else { PLENTY }).ended.len();
+            for stack in waiting() {
+                if random.below(20) == 0 {
+                    both.end_wait(stack, Argument::Integer(1));
+                }
+            }
+            if seed % 2 == 0 {
+                both.watch(frame * 16);
+            }
+        }
+        println!("{seed}: {ended} of {STACKS} ended");
+    }
 }
 
 /// As [`stacks_can_block_each_other`], but now somebody looks after the machine.

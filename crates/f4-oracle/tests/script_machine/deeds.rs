@@ -132,7 +132,9 @@ pub fn classes() -> [compiled::Class; 2] {
             let signature = format!("int {}(string who, int number)", deed.name);
             Function { is_native: true, is_global: !wanted, ..Function::new(&signature, "", "") }
         });
-        vec![("", declared.collect())]
+        // The game does not have this one.
+        let missing = Function { is_native: true, ..Function::global("int Missing(string who, int number)", "", "") };
+        vec![("", declared.chain([missing]).collect())]
     };
     [
         compiled::Class { name: Game::NAME, states: functions(false), ..compiled::Class::default() },
