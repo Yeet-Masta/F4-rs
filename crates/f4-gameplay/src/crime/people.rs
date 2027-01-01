@@ -19,6 +19,9 @@ pub trait People {
     /// Those near the player, whom the game looks at most closely, always in the same order.
     fn near(&self) -> &[ActorKey];
 
+    /// All whom the game moves at all, also those who are further away.
+    fn loaded(&self) -> &[ActorKey];
+
     /// The only actor with a base of which there is only one, if they exist.
     fn only_one(&self, person: FormId) -> Option<ActorKey>;
 
@@ -115,8 +118,8 @@ pub struct Condition {
     pub is_combatant: bool,
     /// They are allowed to say something.
     pub can_talk: bool,
-    /// They are a child.
-    pub is_child: bool,
+    /// They take part in a scene.
+    pub is_in_scene: bool,
     /// They sneak so well that nobody can catch them.
     pub sneaks_perfectly: bool,
     /// The game looks at them most closely, as they are near the player.

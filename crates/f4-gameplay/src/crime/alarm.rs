@@ -200,7 +200,8 @@ impl Law {
         self.crimes.list(key, player);
         self.commit(CrimeKind::Murder, 1);
         self.consequences.push(Consequence::Happened(Happening::PlayerMurdered));
-        let mut is_seen = false;
+        // Once guards are after somebody, every murder is known.
+        let mut is_seen = has_alarmed_guard(people);
         let mut claim = Claim { faction: self.faction_of(key), ..Claim::default() };
         for who in self.witnesses(key, people) {
             let condition = people.condition(who);
@@ -353,7 +354,7 @@ impl Law {
             // As in the original, this asks the thief and not the owner. The player never attacks themselves.
             && !people.would_attack(thief, player, Cause::None)
             && condition.is_near
-            && !condition.is_child
+            && !condition.is_in_scene
             && theft.allows_warning
             && self.theft_warnings.count < scene.rules.tolerance.steal_warnings
             && !theft.is_ride;
@@ -708,6 +709,11 @@ struct Caught {
     /// What it is worth, in caps.
     value: u32,
     is_noticed: bool,
+}
+
+/// Whether any guard is after somebody.
+fn has_alarmed_guard(people: &impl People) -> bool {
+    people.loaded().iter().map(|&who| people.condition(who)).any(|who| who.is_guard && who.is_alarmed)
 }
 
 /// Nobody reacts to what somebody did who is dead or not there.

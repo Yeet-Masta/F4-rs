@@ -5,6 +5,8 @@
 
 #[path = "factions/player.rs"]
 mod player;
+#[path = "factions/stage.rs"]
+mod stage;
 #[path = "factions/town.rs"]
 mod town;
 
@@ -20,6 +22,7 @@ use f4_gameplay::{
 };
 use proptest::prelude::*;
 
+use stage::Stage;
 use town::{call, owners, town};
 
 /// Settings of a test whose cases make people, whom the game never frees.
@@ -206,6 +209,64 @@ proptest! {
             prop_assert_eq!(bounty.other_ever, ask(0x1_40eb_46c0));
             prop_assert_eq!(stolen.unnoticed, ask(0x1_40eb_4780));
             prop_assert_eq!(stolen.noticed, ask(0x1_40eb_4830));
+        }
+    }
+}
+
+/// Checks that both sides remember the same.
+macro_rules! same_memories {
+    ($stage:expr) => {
+        let (here, there) = ($stage.events_here(), $stage.events_there());
+        prop_assert_eq!(here, there, "what happened");
+        let [ours, theirs] = $stage.memories();
+        prop_assert_eq!(ours, theirs, "crimes");
+        let [ours, theirs] = $stage.feelings();
+        prop_assert_eq!(ours, theirs, "people");
+        let [ours, theirs] = $stage.accounts();
+        prop_assert_eq!(ours, theirs, "factions");
+        let [ours, theirs] = $stage.committed();
+        prop_assert_eq!(ours, theirs, "counts");
+    };
+}
+
+proptest! {
+    #![proptest_config(few_cases())]
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn attacks_have_the_same_consequences(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        for _ in 0..1 + random.below(3) {
+            let victim = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
+            let attacker = if random.below(5) > 0 { 0 } else { 1 + random.below(3) as usize };
+            if victim == attacker {
+                continue;
+            }
+            let is_minor = random.below(2) == 0;
+            let [who, by] = [victim, attacker].map(|place| stage.keys[place]);
+            stage.act(|law, scene| law.attack(who, by, is_minor, scene));
+            stage.act_there(|game, people| {
+                call!(game, 0x1_40d8_3c20, fn(usize, usize, bool), people[victim], people[attacker], is_minor);
+            });
+            same_memories!(stage);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn murders_have_the_same_consequences(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        for _ in 0..1 + random.below(2) {
+            let victim = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
+            let killer = if random.below(5) > 0 { 0 } else { 1 + random.below(3) as usize };
+            let [who, by] = [victim, killer].map(|place| stage.keys[place]);
+            stage.act(|law, scene| law.murder(who, Some(by), scene));
+            stage.act_there(|game, people| {
+                call!(game, 0x1_40d8_4330, fn(usize, usize), people[victim], people[killer]);
+            });
+            same_memories!(stage);
         }
     }
 }

@@ -28,7 +28,10 @@ use f4_oracle::{
     game::{Game, game},
     records::GameForm,
 };
-use f4_world::actor::{Actor, CrimeFaction};
+use f4_world::{
+    actor::{Actor, CrimeFaction},
+    ownership::Who,
+};
 
 /// An object of the game.
 pub type Object = usize;
@@ -115,7 +118,7 @@ pub fn owners() -> &'static Forms {
 static KNOWN: Mutex<Option<HashMap<u32, Object>>> = Mutex::new(None);
 
 /// Stands in for what finds a form by its number.
-extern "win64" fn find_form(id: u32) -> Object {
+pub extern "win64" fn find_form(id: u32) -> Object {
     let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
     known.as_ref().and_then(|known| known.get(&id)).copied().unwrap_or(0)
 }
@@ -204,6 +207,8 @@ pub struct Town {
     pub factions: Factions,
     /// What they are to each other.
     pub relationships: Relationships,
+    /// Whom everything belongs to.
+    pub owner: Option<Who>,
 }
 
 /// A town without anybody.
@@ -215,7 +220,13 @@ pub fn town() -> Town {
         // SAFETY: a pointer of the game, which may be empty.
         unsafe { *game.global::<Object>(place) = 0 };
     }
-    Town { game, people: Vec::new(), factions: Factions::default(), relationships: Relationships::default() }
+    Town {
+        game,
+        people: Vec::new(),
+        factions: Factions::default(),
+        relationships: Relationships::default(),
+        owner: None,
+    }
 }
 
 impl Town {
@@ -324,6 +335,16 @@ impl Town {
                 call!(game, 0x1_4009_6dd0, fn(Object, Object), read(address, 0x100), theirs);
             }
         }
+    }
+
+    /// Lets somebody join a faction that hears of crimes against them.
+    pub fn set_crime_faction(&mut self, who: usize, faction: Link<Faction>) {
+        let theirs = self.game_faction(faction);
+        let Somebody { person, actor, address } = &mut self.people[who];
+        self.factions.join(person, actor, faction, 0, owners());
+        actor.crime_faction = CrimeFaction::Other(faction);
+        call!(self.game, 0x1_40da_4600, fn(Object, Object, i32), *address, theirs, 0);
+        call!(self.game, 0x1_4009_6dd0, fn(Object, Object), read(*address, 0x100), theirs);
     }
 
     /// Makes two people something to each other.
