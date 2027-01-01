@@ -10,6 +10,10 @@
 
 `cargo xtask ledger` prints the numbers per subsystem.
 
+## Work in parallel
+
+Since 1 January 2027, several agents build different parts at once, each in a pull request of its own. What they share came first: the tests of records are a file per type, all crates exist, and the boundaries between the parts are types and traits that compile (the end of `DECISIONS.md`).
+
 ## Next slice
 
 **M4**: smoke, steam and dust from particles (3,677 systems in 223 of the owner's 1,411 rooms).
@@ -37,7 +41,7 @@ Left of the geometry pass: looks that only a mesh has and no material file, dist
 Left of **M3**: what parts do to an object and how it is named then, what magic costs, what is taken from leveled lists, then what the game does with objects after it has read them (`InitItem`).
 
 Helper scripts are in `private/tools`, which is not in the repository: `reading` shows functions, classes and loaders of the original (`lo.sh`, `src.py`, `pdbtype.py`), `checking` has all checks at once (`gate.sh`), the
-fields that records have (`cs.py`) and planted errors (`plantf.sh`). Their paths point to a temporary folder and must be changed if that is gone.
+fields that records have (`cs.py`) and planted errors (`plantf.sh`). They run from the root of this repository.
 
 Still `todo` from M1's folders, because they need types of later milestones:
 
