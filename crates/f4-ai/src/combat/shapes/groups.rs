@@ -43,3 +43,36 @@ impl Group {
         self.members.retain(|member| member.id != id);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::Sphere;
+    use glam::Vec3;
+
+    use super::{Group, Member};
+    use crate::combat::shapes::{Shape, Solid};
+
+    fn ball(x: f32, radius: f32) -> Shape {
+        Solid::Ball(Sphere { center: Vec3::X * x, radius }).into()
+    }
+
+    #[test]
+    fn forbidden_shapes_are_to_be_left_out() {
+        let mut ring = Group {
+            members: vec![
+                Member { id: 1, shape: ball(0.0, 10.0), is_forbidden: false },
+                Member { id: 2, shape: ball(0.0, 5.0), is_forbidden: true },
+            ],
+        };
+        assert!(ring.fits_all(&ball(8.0, 1.0)));
+        assert!(!ring.fits_all(&ball(0.0, 1.0)) && ring.fits_any(&ball(0.0, 1.0)));
+        ring.remove(2);
+        assert!(ring.fits_all(&ball(0.0, 1.0)));
+    }
+
+    #[test]
+    fn everything_fits_an_empty_group() {
+        let nothing = Group::default();
+        assert!(nothing.fits_all(&ball(0.0, 1.0)) && !nothing.fits_any(&ball(0.0, 1.0)));
+    }
+}

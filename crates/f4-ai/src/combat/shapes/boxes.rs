@@ -54,7 +54,7 @@ impl OrientedBox {
         let center = places.iter().fold(Vec3::ZERO, |sum, place| sum + place) * (1.0 / places.len().max(1) as f32);
         let forward = Vec3::new(heading.sin(), heading.cos(), 0.0);
         let right = direction(forward.cross(Vec3::Z));
-        // The middle is among them, which changes nothing: it is never outside of the places.
+        // The middle is never outside of the places, so it can be the first of them.
         let (min, max) = places.iter().fold((Vec3::ZERO, Vec3::ZERO), |(min, max), &place| {
             let offset = place - center;
             let local = Vec3::new(offset.dot(right), offset.dot(forward), offset.z);

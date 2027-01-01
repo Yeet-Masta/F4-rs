@@ -233,3 +233,88 @@ pub fn first_touch(one: &Sphere, path: Vec3, other: &Sphere, other_path: Vec3) -
     let time = (-approach - root.sqrt()) / way_squared;
     (0.0..=1.0).contains(&time).then_some(time)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::Sphere;
+    use glam::Vec3;
+
+    use super::{Shape, Sweep, first_touch};
+    use crate::combat::shapes::{AlignedBox, Capsule, Cone, HalfSpace, OrientedBox, Segment, Solid};
+
+    /// One of each kind, which all reach from 0 to 10 along the x axis.
+    fn solids() -> [Solid; 6] {
+        let axis = Segment::between(Vec3::ZERO, Vec3::X * 10.0);
+        [
+            Solid::Ball(Sphere { center: Vec3::X * 5.0, radius: 5.0 }),
+            Solid::Capsule(Capsule { segment: Segment::between(Vec3::X * 2.0, Vec3::X * 8.0), radius: 2.0 }),
+            Solid::Cone(Cone { segment: axis, start_radius: 1.0, end_radius: 4.0 }),
+            Solid::AlignedBox(AlignedBox { min: Vec3::new(0.0, -3.0, -3.0), max: Vec3::new(10.0, 3.0, 3.0) }),
+            Solid::Box(OrientedBox {
+                axes: [Vec3::Y, Vec3::NEG_X, Vec3::Z],
+                center: Vec3::X * 5.0,
+                half_size: Vec3::new(2.0, 5.0, 1.0),
+            }),
+            Solid::HalfSpace(HalfSpace::new(Vec3::X, Vec3::X * 10.0)),
+        ]
+    }
+
+    #[test]
+    fn gaps_are_as_wide_as_they_look() {
+        for (one, solid) in solids().into_iter().enumerate() {
+            let shape = Shape::from(solid);
+            let point = Shape::from(Solid::Point(Vec3::X * 13.0));
+            let ball = Shape::from(Solid::Ball(Sphere { center: Vec3::X * 13.0, radius: 1.0 }));
+            assert!((shape.distance(&point) - 3.0).abs() < 1e-3, "{solid:?}");
+            assert!((ball.distance(&shape) - 2.0).abs() < 1e-3, "{solid:?}");
+            assert!(!shape.overlaps(&point) && !shape.overlaps(&ball), "{solid:?}");
+
+            // The others 20 to the right, where the half space would still be everywhere to their left.
+            for mut other in solids().into_iter().take(5) {
+                other.move_to(other.location() + Vec3::X * 20.0);
+                let gap = shape.distance(&other.into());
+                // The search may end a little too early.
+                assert!((gap - 10.0).abs() < 0.02, "{gap} between {one} and {other:?}");
+                assert!(!shape.overlaps(&other.into()), "{one} and {other:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_solid_overlaps_what_is_in_it() {
+        for solid in solids() {
+            let shape = Shape::from(solid);
+            for inside in [Solid::Point(Vec3::X * 5.0), Solid::Ball(Sphere { center: Vec3::X * 5.0, radius: 0.5 })] {
+                assert!(shape.overlaps(&inside.into()), "{solid:?}");
+                assert_eq!(shape.distance(&inside.into()), 0.0, "{solid:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_sweep_covers_all_places_on_its_way() {
+        let ball = Solid::Ball(Sphere { center: Vec3::ZERO, radius: 1.0 });
+        let far = Shape::from(Solid::Ball(Sphere { center: Vec3::new(50.0, 30.0, 0.0), radius: 1.0 }));
+        assert!(!Shape::swept(ball, Vec3::X * 100.0).overlaps(&far));
+        let area = Shape { sweep: Sweep::Twice(Vec3::X * 100.0, Vec3::Y * 40.0), ..ball.into() };
+        assert!(area.overlaps(&far));
+    }
+
+    #[test]
+    fn what_moves_side_by_side_never_meets() {
+        let ball = |x| Solid::Ball(Sphere { center: Vec3::X * x, radius: 1.0 });
+        let path = Vec3::X * 20.0;
+        // The second one is where the first one will be, but both keep their distance.
+        assert!(!Shape::moving(ball(0.0), path).overlaps(&Shape::moving(ball(10.0), path)));
+        assert!(Shape::swept(ball(0.0), path).overlaps(&Shape::swept(ball(10.0), path)));
+    }
+
+    #[test]
+    fn balls_touch_when_their_surfaces_do() {
+        let ball = |x| Sphere { center: Vec3::X * x, radius: 1.0 };
+        // 10 apart, of which 8 are between the surfaces, and 16 nearer at the end.
+        assert_eq!(first_touch(&ball(0.0), Vec3::X * 10.0, &ball(10.0), Vec3::X * -6.0), Some(0.5));
+        assert_eq!(first_touch(&ball(0.0), Vec3::X * 7.0, &ball(10.0), Vec3::ZERO), None);
+        assert_eq!(first_touch(&ball(0.0), Vec3::ZERO, &ball(1.0), Vec3::ZERO), Some(0.0));
+    }
+}

@@ -53,3 +53,38 @@ impl Body {
         Capsule { segment, radius: (radius + extra).max(LEAST_RADIUS) }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use super::{Body, CapsuleSizes};
+
+    const PERSON: Body = Body {
+        feet: Vec3::new(100.0, 0.0, 50.0),
+        leaning_head: None,
+        facing: Vec3::Y,
+        radius: 20.0,
+        height: 120.0,
+        is_floating: false,
+    };
+
+    #[test]
+    fn people_stand_and_dogs_lie() {
+        let upright = PERSON.capsule(&CapsuleSizes::default(), 5.0);
+        assert_eq!(upright.segment.start(), Vec3::new(100.0, 0.0, 70.0));
+        assert_eq!(upright.segment.end(), Vec3::new(100.0, 0.0, 150.0));
+        assert_eq!(upright.radius, 25.0);
+
+        let lying = Body { radius: 50.0, height: 40.0, ..PERSON }.capsule(&CapsuleSizes::default(), 0.0);
+        assert_eq!(lying.segment.start(), Vec3::new(100.0, -30.0, 70.0));
+        assert_eq!(lying.segment.end(), Vec3::new(100.0, 30.0, 70.0));
+        assert_eq!(lying.radius, 20.0);
+    }
+
+    #[test]
+    fn who_leans_out_of_cover_is_below_their_head() {
+        let leaning = Body { leaning_head: Some(Vec3::new(130.0, 10.0, 140.0)), ..PERSON };
+        assert_eq!(leaning.capsule(&CapsuleSizes::default(), 0.0).segment.start(), Vec3::new(130.0, 10.0, 70.0));
+    }
+}

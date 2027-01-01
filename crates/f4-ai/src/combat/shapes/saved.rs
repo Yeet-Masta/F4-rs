@@ -74,8 +74,16 @@ impl Kind {
 
     /// The number of a shape while the game runs, which saves have for what is inside of a swept shape.
     fn number_in_memory(self, sweeps: usize) -> u8 {
-        const NUMBERS: [[u8; 3]; 7] = [[0; 3]; 7];
-        NUMBERS[self as usize][sweeps]
+        let numbers = match self {
+            Self::Point => [0, 11, 14],
+            Self::Ball => [1, 3, 15],
+            Self::Capsule => [2, 9, 16],
+            Self::Cone => [4, 5, 17],
+            Self::AlignedBox => [6, 12, 18],
+            Self::Box => [7, 10, 19],
+            Self::HalfSpace => [8, 13, 20],
+        };
+        numbers[sweeps]
     }
 
     /// Where its data has to begin and end: at a multiple of this.
@@ -317,5 +325,79 @@ impl Fields<'_, '_> {
 
     fn segment(&mut self) -> Result<Segment> {
         Ok(Segment { start: self.vector()?, vector: self.vector()?, length_squared: self.read()? })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::Sphere;
+    use f4_save::{FormNumbers, Reader, Writer};
+    use glam::Vec3;
+
+    use super::{load_count, save_count};
+    use crate::combat::shapes::{Group, Member, Shape, Solid, Sweep};
+
+    fn saved(group: &Group) -> Vec<u8> {
+        let mut forms = FormNumbers::default();
+        let mut writer = Writer::new(&mut forms);
+        group.save(&mut writer);
+        writer.finish()
+    }
+
+    #[test]
+    fn shapes_are_saved_as_the_game_has_them() {
+        let ball = Solid::Ball(Sphere { center: Vec3::new(1.0, 2.0, -2.0), radius: 0.5 });
+        let twice = Shape { sweep: Sweep::Twice(Vec3::X, Vec3::Y), is_moving: true, ..Solid::Point(Vec3::Z).into() };
+        let group = Group {
+            members: vec![
+                Member { id: 0x1234, shape: ball.into(), is_forbidden: true },
+                Member { id: 0, shape: twice, is_forbidden: false },
+            ],
+        };
+        // Worked out by hand, but for the checksums of "Sphere" and "Swept2x Point", which are from another program.
+        #[rustfmt::skip]
+        let expected = [
+            2 << 2,
+            0x12, 0xc2, 0x97, 0xe3, 0x34, 0x12, 1, 0, 0, 0x80, 0x3f, 0, 0, 0, 0x40, 0, 0, 0, 0xc0, 0, 0, 0, 0x3f,
+            0xb8, 0xfa, 0x92, 0x31, 0, 0, 2, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x3f,
+            0, 0, 0x80, 0x3f, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x3f, 0, 0, 0, 0,
+        ];
+        assert_eq!(saved(&group), expected);
+        let forms = FormNumbers::default();
+        let mut reader = Reader::new(&expected, &forms, 0);
+        assert_eq!(Group::load(&mut reader).unwrap(), group);
+        reader.finish().unwrap();
+    }
+
+    #[test]
+    fn places_without_a_shape_are_left_out() {
+        let forms = FormNumbers::default();
+        assert_eq!(Group::load(&mut Reader::new(&[4, 0xff, 0xff, 0xff, 0xff], &forms, 0)).unwrap(), Group::default());
+    }
+
+    #[test]
+    fn broken_data_is_an_error() {
+        let forms = FormNumbers::default();
+        for broken in [&[][..], &[1], &[4], &[4, 1, 2, 3, 4], &[4, 0x12, 0xc2, 0x97, 0xe3, 0, 0, 0, 0]] {
+            assert!(Group::load(&mut Reader::new(broken, &forms, 0)).is_err(), "{broken:?}");
+        }
+    }
+
+    #[test]
+    fn counts_take_as_few_bytes_as_they_can() {
+        let cases: [(usize, &[u8]); 5] = [
+            (63, &[0xfc]),
+            (64, &[1, 1]),
+            (0x3fff, &[0xfd, 0xff]),
+            (0x4000, &[2, 0, 1, 0]),
+            (0x3fff_ffff, &[0xfe, 0xff, 0xff, 0xff]),
+        ];
+        for (count, bytes) in cases {
+            let mut forms = FormNumbers::default();
+            let mut writer = Writer::new(&mut forms);
+            save_count(count, &mut writer);
+            assert_eq!(writer.finish(), bytes, "{count}");
+            assert_eq!(load_count(&mut Reader::new(bytes, &forms, 0)).unwrap() as usize, count);
+        }
     }
 }

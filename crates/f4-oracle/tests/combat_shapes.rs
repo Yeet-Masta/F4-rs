@@ -1,15 +1,19 @@
 //! `f4_ai::combat::shapes` against the game.
 
-use std::collections::BTreeMap;
+use std::{ffi::c_void, ptr};
 
-use f4_ai::combat::shapes::{AlignedBox, Capsule, Cone, HalfSpace, OrientedBox, Segment, Shape, Solid, Sweep};
-use f4_core::maths::{AngleOrder, Sphere, direction, rotation};
-use f4_core::random::Random;
-use f4_oracle::{
-    game::{Game, game},
-    numbers::same,
+use f4_ai::combat::shapes::{
+    AlignedBox, Body, Capsule, CapsuleSizes, Cone, Group, HalfSpace, Line, Member, OrientedBox, Part, Segment, Shape,
+    Solid, Sweep, first_touch,
 };
+use f4_core::{
+    maths::{AngleOrder, Sphere, direction, rotation},
+    random::Random,
+};
+use f4_oracle::game::{Game, game};
+use f4_save::{FormNumbers, Reader, Writer};
 use glam::Vec3;
+use proptest::prelude::*;
 
 /// A shape as the game has it in memory.
 #[repr(C, align(16))]
@@ -235,51 +239,474 @@ impl Scene {
     }
 }
 
-#[test]
-#[ignore = "explore"]
-fn explore() {
-    let game = game();
-    prepare(&game);
-    for row in KINDS {
-        println!("{:?}", row.map(|address| unsafe { *game.global::<u8>(address) }));
+/// The bits of numbers, to compare them. Which undefined number comes out is not defined in either language.
+fn bits<const N: usize>(numbers: impl Into<[f32; N]>) -> [u32; N] {
+    numbers.into().map(|number| if number.is_nan() { f32::NAN.to_bits() } else { number.to_bits() })
+}
+
+/// As many scenes as end within seconds. `PROPTEST_CASES` tries more.
+fn scenes(cases: u32) -> ProptestConfig {
+    if std::env::var_os("PROPTEST_CASES").is_some() {
+        ProptestConfig::default()
+    } else {
+        ProptestConfig::with_cases(cases)
     }
-    let cases: u32 = std::env::var("CASES").map_or(50, |it| it.parse().unwrap());
-    let mut wrong: BTreeMap<String, (u32, f32, String)> = BTreeMap::new();
-    let mut worst_hits: BTreeMap<String, (u32, String)> = BTreeMap::new();
-    for seed in 0..cases {
+}
+
+/// A line as the game has it in memory: start, vector and squared length.
+fn line_in_memory(line: &Segment) -> [f32; 7] {
+    let (start, vector) = (line.start(), line.vector());
+    [start.x, start.y, start.z, vector.x, vector.y, vector.z, vector.length_squared()]
+}
+
+proptest! {
+    #![proptest_config(scenes(400))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn all_pairs_of_shapes(seed: u32) {
+        let game = game();
+        prepare(&game);
         let mut scene = Scene::new(seed);
         for one in 0..21 {
             for other in 0..21 {
-                let a = scene.shape(one % 7, one / 7);
-                let b = scene.shape(other % 7, other / 7);
-                let (ma, mb) = (Memory::new(&game, &a), Memory::new(&game, &b));
-                let name = format!("{}^{} {}^{}", KIND[one % 7], one / 7, KIND[other % 7], other / 7);
-                let both = a.is_moving && b.is_moving;
-                let (ours, theirs) = (a.distance(&b), ask::<f32>(&game, DISTANCE, &ma, &mb));
-                if !same(ours, theirs) {
-                    let entry = wrong.entry(name.clone()).or_default();
-                    entry.0 += 1;
-                    if !((ours - theirs).abs() < entry.1) {
-                        entry.1 = (ours - theirs).abs();
-                        entry.2 = format!("{ours} {theirs} moving {both} round {} {seed}", scene.is_round);
-                    }
-                }
-                let (ours, theirs) = (a.overlaps(&b), ask::<bool>(&game, OVERLAPS, &ma, &mb));
-                if ours != theirs {
-                    let entry = worst_hits.entry(name).or_default();
-                    entry.0 += 1;
-                    entry.1 = format!("{ours} {theirs} moving {both} round {} {seed}", scene.is_round);
-                }
+                let (one, other) = (scene.shape(one % 7, one / 7), scene.shape(other % 7, other / 7));
+                let (original, other_original) = (Memory::new(&game, &one), Memory::new(&game, &other));
+                let theirs: f32 = ask(&game, DISTANCE, &original, &other_original);
+                prop_assert_eq!(bits([one.distance(&other)]), bits([theirs]), "{:?} and {:?}", one, other);
+                let theirs: bool = ask(&game, OVERLAPS, &original, &other_original);
+                prop_assert_eq!(one.overlaps(&other), theirs, "{:?} and {:?}", one, other);
             }
         }
     }
-    println!("distances {} pairs", wrong.len());
-    for (name, it) in &wrong {
-        println!("  {name} {it:?}");
+}
+
+/// Lets the game say which part of a line is inside of something.
+fn part(game: &Game, address: usize, line: &Segment, solid: *const c_void) -> Option<[u32; 2]> {
+    type Through = unsafe extern "win64" fn(*const f32, *const c_void, *mut f32, *mut f32) -> bool;
+
+    let [mut from, mut to] = [0.0; 2];
+    let line = line_in_memory(line);
+    // SAFETY: the signature of `CalculateIntersection` for a line and a solid.
+    unsafe { game.function::<Through>(address)(line.as_ptr(), solid, &mut from, &mut to) }.then(|| bits([from, to]))
+}
+
+proptest! {
+    #![proptest_config(scenes(5_000))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn lines_through_solids(seed: u32) {
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let segment = Segment::between(scene.point(), scene.point());
+        let line = Line(segment);
+        let ours = |part: Option<Part>| part.map(|Part { from, to }| bits([from, to]));
+        let theirs = |address, solid| part(&game, address, &segment, ptr::from_ref(&Memory::new(&game, &Shape::from(solid))).cast());
+
+        let Solid::Ball(ball) = scene.solid(1) else { unreachable!() };
+        prop_assert_eq!(ours(segment.through_ball(&ball)), theirs(0x1_408c_7790, Solid::Ball(ball)));
+        if segment.vector() != Vec3::ZERO {
+            prop_assert_eq!(ours(line.through_ball(&ball)), theirs(0x1_408c_76b0, Solid::Ball(ball)));
+        }
+        prop_assert_eq!(ours(segment.map_through_ball(&ball)), theirs(0x1_408c_82c0, Solid::Ball(ball)));
+        let Solid::AlignedBox(solid) = scene.solid(4) else { unreachable!() };
+        prop_assert_eq!(ours(segment.through_aligned_box(&solid)), theirs(0x1_4091_d2b0, Solid::AlignedBox(solid)));
+        prop_assert_eq!(ours(line.through_aligned_box(&solid)), theirs(0x1_4091_d040, Solid::AlignedBox(solid)));
+        let Solid::Box(solid) = scene.solid(5) else { unreachable!() };
+        prop_assert_eq!(ours(segment.through_box(&solid)), theirs(0x1_408c_7c10, Solid::Box(solid)));
+        prop_assert_eq!(ours(line.through_box(&solid)), theirs(0x1_408c_7920, Solid::Box(solid)));
+        let Solid::HalfSpace(solid) = scene.solid(6) else { unreachable!() };
+        prop_assert_eq!(ours(segment.through_half_space(&solid)), theirs(0x1_408c_7fb0, Solid::HalfSpace(solid)));
+        prop_assert_eq!(ours(line.through_half_space(&solid)), theirs(0x1_408c_7f00, Solid::HalfSpace(solid)));
     }
-    println!("hits {} pairs", worst_hits.len());
-    for (name, it) in &worst_hits {
-        println!("  {name} {it:?}");
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn lines_and_points(seed: u32) {
+        type Distance = unsafe extern "win64" fn(*const f32, *const f32) -> f32;
+        type Nearest = unsafe extern "win64" fn(*const f32, *const f32, *mut f32);
+        type Crossing = unsafe extern "win64" fn(*const f32, *const f32, *mut f32) -> bool;
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let segment = Segment::between(scene.point(), scene.point());
+        let other = Segment::between(scene.point(), scene.point());
+        let point = scene.point();
+        let (line, other_line, place) = (line_in_memory(&segment), line_in_memory(&other), point.to_array());
+        // SAFETY: the signature of the functions for a line and a point, which are `CalculateDistanceSquared`,
+        // `CalculateXYDistanceSquared` and `CalculateClosestPosition2D`.
+        let ask = |address| unsafe { game.function::<Distance>(address)(line.as_ptr(), place.as_ptr()) };
+        prop_assert_eq!(bits([segment.distance_squared_to(point)]), bits([ask(0x1_408c_5e00)]));
+        prop_assert_eq!(bits([segment.map_distance_squared_to(point)]), bits([ask(0x1_408c_71a0)]));
+        prop_assert_eq!(bits([segment.map_place_of(point)]), bits([ask(0x1_408c_8a00)]));
+        // SAFETY: the same for two lines.
+        let theirs = unsafe { game.function::<Distance>(0x1_408c_5f50)(line.as_ptr(), other_line.as_ptr()) };
+        prop_assert_eq!(bits([segment.distance_squared_between(&other)]), bits([theirs]));
+
+        let mut nearest = [0.0; 3];
+        // SAFETY: `CalculateClosestPoint` for a line and a point.
+        unsafe { game.function::<Nearest>(0x1_408c_84e0)(line.as_ptr(), place.as_ptr(), nearest.as_mut_ptr()) };
+        prop_assert_eq!(bits(segment.nearest_to(point)), bits(nearest));
+
+        let mut crossing = 0.0;
+        // SAFETY: `Calculate2DIntersection` for two lines.
+        let crosses = unsafe { game.function::<Crossing>(0x1_408c_8400)(line.as_ptr(), other_line.as_ptr(), &mut crossing) };
+        prop_assert_eq!(segment.map_crossing(&other).map(|place| bits([place])), crosses.then(|| bits([crossing])));
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn balls_that_move(seed: u32) {
+        type Touch = unsafe extern "win64" fn(*const Memory, *const Memory, *mut f32) -> bool;
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let (Solid::Ball(one), Solid::Ball(other)) = (scene.solid(1), scene.solid(1)) else { unreachable!() };
+        let (path, other_path) = (scene.vector(512.0), scene.vector(512.0));
+        let original = Memory::new(&game, &Shape::swept(Solid::Ball(one), path));
+        let other_original = Memory::new(&game, &Shape::swept(Solid::Ball(other), other_path));
+        let mut time = 0.0;
+        // SAFETY: `CalculateIntersection` for two balls that are swept.
+        let touch = unsafe { game.function::<Touch>(0x1_408c_8080)(&original, &other_original, &mut time) };
+        let ours = first_touch(&one, path, &other, other_path);
+        prop_assert_eq!(ours.map(|time| bits([time])), touch.then(|| bits([time])));
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn where_shapes_are(seed: u32) {
+        /// What the game has for each kind of shape is this large. The functions for its place come second and third.
+        const SIZE: usize = 64;
+        const DESCRIPTIONS: usize = 0x1_45a5_cf48;
+        type Get = unsafe extern "win64" fn(*const Memory, *mut f32);
+        type Set = unsafe extern "win64" fn(*mut Memory, *const f32);
+
+        let game = game();
+        prepare(&game);
+        let mut scene = Scene::new(seed);
+        for number in 0..21 {
+            let mut shape = scene.shape(number % 7, number / 7);
+            let mut original = Memory::new(&game, &shape);
+            let location = scene.point().to_array();
+            let mut theirs = [0.0; 3];
+            // SAFETY: `prepare` has made the descriptions.
+            unsafe {
+                let description = (*game.global::<*const u8>(DESCRIPTIONS)).add(SIZE * original.kind());
+                description.add(8).cast::<Get>().read()(&original, theirs.as_mut_ptr());
+                description.add(16).cast::<Set>().read()(&mut original, location.as_ptr());
+            }
+            prop_assert_eq!(bits(shape.solid.location()), bits(theirs));
+            shape.solid.move_to(Vec3::from_array(location));
+            prop_assert_eq!(Memory::new(&game, &shape).bytes, original.bytes, "{:?}", shape);
+        }
     }
 }
-const KIND: [&str; 7] = ["Point", "Ball", "Capsule", "Cone", "AABB", "Box", "Half"];
+
+/// A box of the game, as the Rust has it.
+fn read_box(memory: &Memory) -> OrientedBox {
+    let number = |place: usize| f32::from_le_bytes(memory.bytes[place..place + 4].try_into().unwrap());
+    let vector = |place| Vec3::new(number(place), number(place + 4), number(place + 8));
+    OrientedBox { axes: [0x10, 0x20, 0x30].map(vector), center: vector(0x40), half_size: vector(0x4c) }
+}
+
+/// An array of the game.
+#[repr(C)]
+struct ScrapArray {
+    heap: usize,
+    items: *const Vec3,
+    capacity: usize,
+    count: u32,
+}
+
+proptest! {
+    #![proptest_config(scenes(2_000))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn a_box_around_places(seed: u32, count in 0_usize..12) {
+        type Around = unsafe extern "win64" fn(*const ScrapArray, f32, *const Vec3, *mut Memory);
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let places: Vec<_> = (0..count).map(|_| scene.point()).collect();
+        let (heading, margin) = (scene.number(7.0), scene.vector(64.0).abs());
+        let array = ScrapArray { heap: 0, items: places.as_ptr(), capacity: count, count: count as u32 };
+        let mut theirs = Memory { bytes: [0; 160] };
+        // SAFETY: `CreateBoundingBox` for places, a heading and a margin.
+        unsafe { game.function::<Around>(0x1_408c_9750)(&array, heading, &margin, &mut theirs) };
+        let (ours, theirs) = (OrientedBox::around(&places, heading, margin), read_box(&theirs));
+        if count == 0 {
+            // The game divides by their number, and gives a box that is nowhere.
+            prop_assert!(theirs.center.is_nan());
+            prop_assert_eq!(ours.center, Vec3::ZERO);
+            return Ok(());
+        }
+        // The game works out sine and cosine in two ways, one of which is an approximation.
+        let precision = 2e-6 * (1.0 + ours.center.length() + ours.half_size.length());
+        prop_assert!(ours.center.abs_diff_eq(theirs.center, precision), "{:?} {:?}", ours, theirs);
+        prop_assert!(ours.half_size.abs_diff_eq(theirs.half_size, precision), "{:?} {:?}", ours, theirs);
+        for (ours, theirs) in ours.axes.into_iter().zip(theirs.axes) {
+            prop_assert!(ours.abs_diff_eq(theirs, 1e-6), "{:?} {:?}", ours, theirs);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn a_box_that_grows(seed: u32) {
+        type Grow = unsafe extern "win64" fn(*mut Memory, *const Vec3, f32);
+
+        let game = game();
+        let mut scene = Scene::new(seed);
+        let solid = scene.solid(5);
+        let (point, radius) = (scene.point(), scene.size());
+        let mut theirs = Memory::new(&game, &solid.into());
+        // SAFETY: `Box::AddPoint`.
+        unsafe { game.function::<Grow>(0x1_408c_49b0)(&mut theirs, &point, radius) };
+        let Solid::Box(mut ours) = solid else { unreachable!() };
+        ours.grow(point, radius);
+        let theirs = read_box(&theirs);
+        prop_assert_eq!(bits(ours.center), bits(theirs.center));
+        prop_assert_eq!(bits(ours.half_size), bits(theirs.half_size));
+    }
+}
+
+/// A `ShapeCollection`, which has its shapes elsewhere.
+#[repr(C)]
+struct Collection {
+    capacity: u32,
+    shapes: *mut Memory,
+    unused: [u8; 0x138],
+    count: u32,
+}
+
+/// A group, also as the game has it in memory.
+fn group(game: &Game, scene: &mut Scene, count: usize) -> (Group, Vec<Memory>) {
+    let members = (0..count).map(|_| {
+        let kind = scene.random.below(21) as usize;
+        let id = scene.random.below(3) as u16 * 256;
+        Member { id, shape: scene.shape(kind % 7, kind / 7), is_forbidden: scene.random.below(3) == 0 }
+    });
+    let group = Group { members: members.collect() };
+    let original = group.members.iter().map(|member| {
+        let mut memory = Memory::new(game, &member.shape);
+        memory.bytes[..2].copy_from_slice(&member.id.to_le_bytes());
+        memory.bytes[3] |= u8::from(member.is_forbidden);
+        memory
+    });
+    let original = original.collect();
+    (group, original)
+}
+
+impl Collection {
+    fn new(shapes: &mut [Memory]) -> Self {
+        Self {
+            capacity: shapes.len() as u32,
+            shapes: shapes.as_mut_ptr(),
+            unused: [0; 0x138],
+            count: shapes.len() as u32,
+        }
+    }
+}
+
+/// What the game writes into a save, and reads from it.
+#[repr(C)]
+struct Buffer {
+    table: usize,
+    data: *mut u8,
+    size: u32,
+    position: u32,
+    unused: u64,
+    loaded_size: u32,
+    loaded_position: u32,
+}
+
+impl Buffer {
+    fn new(data: &mut [u8]) -> Self {
+        let size = data.len() as u32;
+        Self { table: 0, data: data.as_mut_ptr(), size, position: 0, unused: 0, loaded_size: size, loaded_position: 0 }
+    }
+}
+
+proptest! {
+    #![proptest_config(scenes(2_000))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn groups(seed: u32, count in 0_usize..5) {
+        type Fits = unsafe extern "win64" fn(*const Collection, *const Memory) -> bool;
+        type Remove = unsafe extern "win64" fn(*mut Collection, u16);
+
+        let game = game();
+        prepare(&game);
+        let mut scene = Scene::new(seed);
+        let (mut ours, mut original) = group(&game, &mut scene, count);
+        let mut theirs = Collection::new(&mut original);
+        let kind = scene.random.below(21) as usize;
+        let shape = scene.shape(kind % 7, kind / 7);
+        let asked = Memory::new(&game, &shape);
+        // SAFETY: `ShapeCollection::CheckIntersection` and `CheckIntersectionAny`.
+        let [all, any] = [0x1_408c_4be0, 0x1_408c_4ca0].map(|address| unsafe { game.function::<Fits>(address)(&theirs, &asked) });
+        prop_assert_eq!((ours.fits_all(&shape), ours.fits_any(&shape)), (all, any));
+
+        ours.remove(256);
+        // SAFETY: `ShapeCollection::RemoveShapes`.
+        unsafe { game.function::<Remove>(0x1_408c_4bb0)(&mut theirs, 256) };
+        let ids: Vec<_> = original[..theirs.count as usize].iter().map(|it| [it.bytes[0], it.bytes[1]]).collect();
+        prop_assert_eq!(ours.members.iter().map(|member| member.id.to_le_bytes()).collect::<Vec<_>>(), ids);
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn groups_in_saves(seed: u32, count in prop_oneof![9 => 0_usize..5, 1 => 62_usize..67]) {
+        /// The manager of saves, which the game asks whether it may write.
+        const MANAGER: usize = 0x1_45a7_35c8;
+        const MOST: usize = 70 * 170;
+        type Save = unsafe extern "win64" fn(*mut Buffer, *const Collection);
+        type LoadShape = unsafe extern "win64" fn(*mut Buffer, *mut Memory);
+
+        let game = game();
+        prepare(&game);
+        let mut scene = Scene::new(seed);
+        let (ours, mut original) = group(&game, &mut scene, count);
+        let mut theirs = vec![0; MOST];
+        let mut buffer = Buffer::new(&mut theirs);
+        let manager = [0_u64; 16];
+        // SAFETY: `CombatMathUtilities::Save` for a group. The manager is there for as long as the game needs it.
+        unsafe {
+            let before = ptr::replace(game.global::<*const u64>(MANAGER), manager.as_ptr());
+            game.function::<Save>(0x1_408c_9e60)(&mut buffer, &Collection::new(&mut original));
+            *game.global(MANAGER) = before;
+        }
+        theirs.truncate(buffer.position as usize);
+
+        let mut forms = FormNumbers::default();
+        let mut writer = Writer::new(&mut forms);
+        ours.save(&mut writer);
+        let saved = writer.finish();
+        prop_assert!(saved == theirs, "{:?}", ours);
+
+        let mut reader = Reader::new(&theirs, &forms, 0);
+        prop_assert_eq!(Group::load(&mut reader).unwrap(), ours);
+        reader.finish().unwrap();
+
+        // The other way around: the game reads what was written here.
+        let mut saved = saved[if count < 64 { 1 } else { 2 }..].to_vec();
+        let mut buffer = Buffer::new(&mut saved);
+        for original in original {
+            let mut loaded = Memory { bytes: [0; 160] };
+            // SAFETY: `CombatMathUtilities::Load` for one shape.
+            unsafe { game.function::<LoadShape>(0x1_408c_9d80)(&mut buffer, &mut loaded) };
+            prop_assert_eq!(loaded.bytes, original.bytes);
+        }
+        prop_assert_eq!(buffer.loaded_position as usize, saved.len());
+    }
+}
+
+/// As much of an `Actor` as the capsule needs. What the game asks its functions for stands behind it.
+#[repr(C)]
+struct Actor {
+    table: *const [*const c_void; 0x120],
+    unused: [u8; 0xc8],
+    location: Vec3,
+    unused_too: [u8; 0x58],
+    state: u32,
+    unused_as_well: [u8; 0x400],
+    radius: f32,
+    height: f32,
+    float_height: f32,
+    looking: f32,
+    heading: f32,
+    head: Vec3,
+}
+
+/// Stand-ins for functions of `Actor`, which would need all of it.
+mod stand_ins {
+    use glam::Vec3;
+
+    use super::Actor;
+
+    macro_rules! numbers {
+        ($($name:ident)*) => {$(
+            pub unsafe extern "win64" fn $name(actor: *const Actor) -> f32 {
+                // SAFETY: the test gives the game an object of this type.
+                unsafe { (*actor).$name }
+            }
+        )*};
+    }
+    numbers!(radius height float_height looking heading);
+
+    pub unsafe extern "win64" fn head(actor: *const Actor, head: *mut Vec3, which: i32) -> *mut Vec3 {
+        assert_eq!(which, 2, "the game asks for the head");
+        // SAFETY: as above, and the game gives room for the result.
+        unsafe { *head = (*actor).head };
+        head
+    }
+}
+
+proptest! {
+    #![proptest_config(scenes(5_000))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn the_capsule_around_an_actor(seed: u32, weapon in 0_u32..8, seat in 0_u32..16) {
+        type Create = unsafe extern "win64" fn(*const Actor, *mut Memory, f32);
+        type CreateMoving = unsafe extern "win64" fn(*const Actor, *const Vec3, *mut Memory);
+        type Heading = unsafe extern "win64" fn(f32, f32, *mut Vec3);
+
+        let mut game = game();
+        // SAFETY: the stand-ins have the signatures of `GetRadius`, `GetCurrentHeight`, `GetFloatHeight` and
+        // `GetLooking`. No other test here needs the game's own.
+        unsafe {
+            game.replace(0x1_40d8_64d0, stand_ins::radius as *const c_void);
+            game.replace(0x1_40d8_6a10, stand_ins::height as *const c_void);
+            game.replace(0x1_40d8_6820, stand_ins::float_height as *const c_void);
+            game.replace(0x1_40d9_8240, stand_ins::looking as *const c_void);
+        }
+        let mut table = [ptr::null(); 0x120];
+        table[0x638 / 8] = stand_ins::heading as *const c_void;
+        table[0x898 / 8] = stand_ins::head as *const c_void;
+
+        let sizes: CapsuleSizes = game.settings(seed);
+        let mut scene = Scene::new(seed);
+        let actor = Actor {
+            table: &table,
+            unused: [0; 0xc8],
+            location: scene.point(),
+            unused_too: [0; 0x58],
+            state: weapon << 11 | seat << 14,
+            unused_as_well: [0; 0x400],
+            radius: scene.size(),
+            height: scene.number(128.0).abs(),
+            float_height: scene.number(10.0).max(0.0),
+            looking: scene.number(1.5),
+            heading: scene.number(7.0),
+            head: scene.point(),
+        };
+        let mut facing = Vec3::ZERO;
+        // SAFETY: `CombatUtilities::CalculateHeadingVector`.
+        unsafe { game.function::<Heading>(0x1_410b_7880)(actor.heading, actor.looking, &mut facing) };
+        // The weapon is being fired or the like, and the actor sits in cover.
+        let is_leaning = matches!(weapon, 4 | 5) && matches!(seat, 6 | 8);
+        let body = Body {
+            feet: actor.location,
+            leaning_head: is_leaning.then_some(actor.head),
+            facing,
+            radius: actor.radius,
+            height: actor.height,
+            is_floating: actor.float_height > 0.0,
+        };
+        let (extra, path) = (scene.number(32.0), scene.vector(300.0));
+        let mut capsule = Memory { bytes: [0; 160] };
+        let mut moving = Memory { bytes: [0; 160] };
+        // SAFETY: `CreateCapsule` and `CreateMovingCapsule`.
+        unsafe {
+            game.function::<Create>(0x1_408c_8b50)(&actor, &mut capsule, extra);
+            game.function::<CreateMoving>(0x1_408c_8ed0)(&actor, &path, &mut moving);
+        }
+        let ours = Solid::Capsule(body.capsule(&sizes, extra)).into();
+        prop_assert_eq!(Memory::new(&game, &ours).bytes, capsule.bytes, "{:?}", body);
+        let ours = Shape::moving(Solid::Capsule(body.capsule(&sizes, 0.0)), path);
+        prop_assert_eq!(Memory::new(&game, &ours).bytes, moving.bytes, "{:?}", body);
+    }
+}

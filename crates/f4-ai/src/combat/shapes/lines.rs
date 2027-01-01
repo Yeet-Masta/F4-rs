@@ -300,3 +300,39 @@ impl Line {
         solid.part_of(&self.0)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::Sphere;
+    use glam::Vec3;
+
+    use super::{Line, Part, Segment};
+    use crate::combat::shapes::{AlignedBox, HalfSpace};
+
+    const ALONG_X: Segment = Segment { start: Vec3::ZERO, vector: Vec3::new(10.0, 0.0, 0.0), length_squared: 100.0 };
+
+    #[test]
+    fn segments_end_and_lines_do_not() {
+        let ball = Sphere { center: Vec3::X * 20.0, radius: 5.0 };
+        assert_eq!(ALONG_X.through_ball(&ball), None);
+        assert_eq!(Line(ALONG_X).through_ball(&ball), Some(Part { from: 1.5, to: 2.5 }));
+
+        let solid = AlignedBox { min: Vec3::new(5.0, -1.0, -1.0), max: Vec3::new(20.0, 1.0, 1.0) };
+        assert_eq!(ALONG_X.through_aligned_box(&solid), Some(Part { from: 0.5, to: 1.0 }));
+        assert_eq!(Line(ALONG_X).through_aligned_box(&solid), Some(Part { from: 0.5, to: 2.0 }));
+
+        let ground = HalfSpace::new(Vec3::X, Vec3::X * 4.0);
+        assert_eq!(ALONG_X.through_half_space(&ground), Some(Part { from: 0.0, to: 0.4 }));
+        assert_eq!(Line(ALONG_X).through_half_space(&ground), Some(Part { from: f32::MIN, to: 0.4 }));
+    }
+
+    #[test]
+    fn maps_have_no_heights() {
+        let above = Vec3::new(5.0, 3.0, 1000.0);
+        assert_eq!(ALONG_X.map_distance_squared_to(above), 9.0);
+        assert_eq!(ALONG_X.map_place_of(above), 0.5);
+        let crossing = Segment::between(Vec3::new(2.0, -5.0, 100.0), Vec3::new(2.0, 5.0, 300.0));
+        assert!(ALONG_X.map_crossing(&crossing).is_some_and(|place| (place - 0.2).abs() < 1e-6));
+        assert_eq!(ALONG_X.map_crossing(&ALONG_X), None);
+    }
+}
