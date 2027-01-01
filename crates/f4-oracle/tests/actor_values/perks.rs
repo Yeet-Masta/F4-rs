@@ -129,17 +129,77 @@ fn waiting_here(perks: &Perks, few: &[Link<Perk>]) -> Waiting {
     (0..158).map(|place| perks.at(forms, Place(place)).map(find).collect()).collect()
 }
 
+/// What a perk did at once in the game, with the numbers that forms have here.
+fn results_of(perk: FormId) -> Vec<PerkResult> {
+    let here = |number| PLUGINS.linked_by(perk, number);
+    let results = std::mem::take(&mut done().results).into_iter();
+    let numbered = results.map(|result| match result {
+        PerkResult::Gains(ability) => PerkResult::Gains(Link::new(here(ability.id))),
+        PerkResult::Loses(ability) => PerkResult::Loses(Link::new(here(ability.id))),
+        PerkResult::Quest(quest, stage) => PerkResult::Quest(Link::new(here(quest.id)), stage),
+    });
+    numbered.collect()
+}
+
 /// Lets the game apply what it has queued.
 fn apply_there(game: &Game, made: &Made) -> Vec<PerkResult> {
     let changes = std::mem::take(&mut done().changes);
-    for RankChange { perk, from, to } in changes {
-        let perk = plugins::form(game, Tag(*b"PERK"), perk.id).unwrap();
+    let apply = |RankChange { perk, from, to }| {
+        let address = plugins::form(game, Tag(*b"PERK"), perk.id).unwrap();
         // SAFETY: the signature of `BGSPerk::ApplyPerk`.
         unsafe {
-            game.function::<unsafe extern "win64" fn(usize, usize, u8, u8)>(0x140571090)(perk, made.actor, from, to)
-        };
+            type Apply = unsafe extern "win64" fn(usize, usize, u8, u8);
+            game.function::<Apply>(0x1_4057_1090)(address, made.actor, from, to);
+        }
+        results_of(perk.id)
+    };
+    changes.into_iter().flat_map(apply).collect()
+}
+
+/// Lets the game apply the perks of the record.
+fn apply_recorded_there(game: &Game, made: &Made) -> Vec<PerkResult> {
+    // SAFETY: the signature of `AIProcess::ApplyPerksFromBase`.
+    unsafe {
+        game.function::<unsafe extern "win64" fn(usize, usize)>(0x140e79a30)(made.process, made.actor);
     }
-    std::mem::take(&mut done().results)
+    apply_there(game, made)
+}
+
+fn apply_all_here(perks: &mut Perks) -> Vec<PerkResult> {
+    let changes = perks.apply_all_again();
+    changes.into_iter().flat_map(|change| perks.apply(&PLUGINS.forms, change)).collect()
+}
+
+#[test]
+#[ignore = "needs the game's executable and plugins"]
+fn people_have_their_perks() {
+    let mut game = game();
+    actor::prepare(&mut game);
+    prepare(&mut game);
+    let (mut compared, mut most) = (0, 0);
+    for link in plugins::links(&PLUGINS.forms.people) {
+        let person = &PLUGINS.forms.get(link).unwrap().data;
+        let there = |&(perk, rank): &(Option<Link<Perk>>, u8)| {
+            let perk = perk?;
+            Some(((perk, rank), plugins::form(&game, Tag(*b"PERK"), perk.id)?))
+        };
+        let all: Option<Vec<_>> = person.perks.iter().map(there).collect();
+        let Some(all) = all.filter(|all| !all.is_empty()) else { continue };
+
+        let made = Made::new(&game);
+        made.set_recorded_perks(&all.iter().map(|&((_, rank), address)| (address, rank)).collect::<Vec<_>>());
+        let mut perks = Perks::new(all.iter().map(|&(perk, _)| perk));
+        assert_eq!(apply_all_here(&mut perks), apply_recorded_there(&game, &made), "{link:?}");
+        let (few, addresses): (Vec<_>, Vec<_>) =
+            all.iter().map(|&((perk, _), address)| (perk, (perk.id, address))).unzip();
+        let here = waiting_here(&perks, &few);
+        assert_eq!(here, waiting_there(&made, &addresses), "{link:?}");
+        compared += 1;
+        most = most.max(here.iter().map(Vec::len).max().unwrap_or(0));
+    }
+    Made::new(&game).set_recorded_perks(&[]);
+    println!("{compared} people with perks, at most {most} entries at one place");
+    assert!(compared > 100 && most > 2, "{compared}, {most}");
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -195,14 +255,7 @@ proptest! {
         let recorded = (recorded > 0).then_some((few[0], recorded));
         let mut perks = Perks::new(recorded);
         made.set_recorded_perks(&recorded.map(|(_, rank)| (addresses[0].1, rank)).into_iter().collect::<Vec<_>>());
-        // SAFETY: the signature of `AIProcess::ApplyPerksFromBase`.
-        unsafe {
-            game.function::<unsafe extern "win64" fn(usize, usize)>(0x140e79a30)(made.process, made.actor);
-        }
-        let there = apply_there(&game, &made);
-        let changes = perks.apply_all_again();
-        let here: Vec<_> = changes.into_iter().flat_map(|change| perks.apply(forms, change)).collect();
-        prop_assert_eq!(here, there);
+        prop_assert_eq!(apply_all_here(&mut perks), apply_recorded_there(&game, &made));
 
         for (which, act) in acts {
             let (perk, address) = (few[which], addresses[which].1);
@@ -227,14 +280,16 @@ proptest! {
                 Act::Remove => Err(perks.remove(forms, perk)),
                 Act::RemoveTemporary => Err(perks.remove_temporary(forms, perk)),
             };
+            let mut there = results_of(perk.id);
             let here = match change {
                 Ok(change) => {
                     prop_assert_eq!(&change.into_iter().collect::<Vec<_>>(), &done().changes);
+                    there.extend(apply_there(&game, &made));
                     change.map_or_else(Vec::new, |change| perks.apply(forms, change))
                 }
                 Err(results) => results,
             };
-            prop_assert_eq!(here, apply_there(&game, &made), "{:?}", act);
+            prop_assert_eq!(here, there, "{:?}", act);
 
             for (perk, (_, address)) in few.into_iter().zip(addresses) {
                 // SAFETY: the signature of `Actor::GetPerkRank`.

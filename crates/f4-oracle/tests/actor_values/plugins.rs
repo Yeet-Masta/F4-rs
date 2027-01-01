@@ -21,8 +21,8 @@ use f4_oracle::{data, game::Game, records::GameForm};
 
 /// The last record of a form.
 struct Last {
-    /// Whether it is in the first plugin. Others link to forms by the numbers of their own file.
-    is_first: bool,
+    /// The place of its plugin, by whose numbers it links to others.
+    plugin: usize,
     version: u16,
     data: Vec<u8>,
 }
@@ -30,7 +30,15 @@ struct Last {
 /// All forms, and the records of those that the tests give to the game.
 pub struct Plugins {
     pub forms: Forms,
+    order: LoadOrder,
     records: HashMap<FormId, Last>,
+}
+
+impl Plugins {
+    /// The form that the record of another calls by this number.
+    pub fn linked_by(&self, other: FormId, number: FormId) -> FormId {
+        self.order.plugins()[self.records[&other].plugin].form_id(number.0)
+    }
 }
 
 pub static PLUGINS: LazyLock<Plugins> = LazyLock::new(|| {
@@ -45,25 +53,24 @@ pub static PLUGINS: LazyLock<Plugins> = LazyLock::new(|| {
     });
     let order = LoadOrder::new(found.collect(), &[], "").unwrap();
     let (mut forms, mut records) = (Forms::default(), HashMap::new());
-    for plugin in order.plugins() {
+    for (index, plugin) in order.plugins().iter().enumerate() {
         let data = &contents[&plugin.name];
         forms.load(plugin, data, None).unwrap();
-        find(plugin::read(data).unwrap().1, plugin, &mut records);
+        find(plugin::read(data).unwrap().1, (index, plugin), &mut records);
     }
-    Plugins { forms, records }
+    Plugins { forms, order, records }
 });
 
-fn find(items: Items<'_>, plugin: &Plugin, records: &mut HashMap<FormId, Last>) {
+fn find(items: Items<'_>, (index, plugin): (usize, &Plugin), records: &mut HashMap<FormId, Last>) {
     const WANTED: [Tag; 5] = [ActorValue::TAG, Class::TAG, Perk::TAG, Person::TAG, Race::TAG];
     for item in items {
         match item.unwrap() {
             Item::Record(record) if WANTED.contains(&record.tag) => {
                 let data = without_others(record.tag, &record.data().unwrap());
-                let last = Last { is_first: plugin.form_id(0xff_ffff).0 >> 24 == 0, version: record.version, data };
-                records.insert(plugin.form_id(record.id), last);
+                records.insert(plugin.form_id(record.id), Last { plugin: index, version: record.version, data });
             }
             Item::Record(_) => {}
-            Item::Group(group) => find(group.items, plugin, records),
+            Item::Group(group) => find(group.items, (index, plugin), records),
         }
     }
 }
@@ -79,8 +86,7 @@ fn without_others(record: Tag, data: &[u8]) -> Vec<u8> {
     fields.flat_map(|field| [&field.tag.0[..], &(field.data.len() as u16).to_le_bytes(), field.data].concat()).collect()
 }
 
-/// The form that the game makes of a record, always the same for the same one. Only for those of the first plugin that no
-/// other changes.
+/// The form that the game makes of a record, always the same for the same one.
 pub fn form(game: &Game, tag: Tag, id: FormId) -> Option<usize> {
     static MADE: LazyLock<Mutex<HashMap<FormId, usize>>> = LazyLock::new(Mutex::default);
 
@@ -88,7 +94,7 @@ pub fn form(game: &Game, tag: Tag, id: FormId) -> Option<usize> {
     if let Some(&address) = made.get(&id) {
         return Some(address);
     }
-    let Last { version, data, .. } = PLUGINS.records.get(&id).filter(|last| last.is_first)?;
+    let Last { version, data, .. } = PLUGINS.records.get(&id)?;
     let GameForm { address } = game.load_form(tag, *version, data);
     // SAFETY: all forms have flags and their number there.
     unsafe {
@@ -103,6 +109,5 @@ pub fn form(game: &Game, tag: Tag, id: FormId) -> Option<usize> {
 
 /// The forms of a type that [`form`] gives.
 pub fn links<T>(table: &Table<T>) -> Vec<Link<T>> {
-    let is_given = |id| PLUGINS.records.get(&id).is_some_and(|last| last.is_first);
-    table.iter().filter(|form| is_given(form.id)).map(|form| Link::new(form.id)).collect()
+    table.iter().filter(|form| PLUGINS.records.contains_key(&form.id)).map(|form| Link::new(form.id)).collect()
 }
