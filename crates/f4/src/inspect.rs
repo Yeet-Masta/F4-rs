@@ -13,8 +13,9 @@ use f4_formats::{
     body::{self, SegmentBones},
     combined::{SharedShapes, read_cell_needs},
     face::FaceShape,
+    hkx::{List, Object, Packfile, Value},
     material::{Effect, Surface},
-    nif::Nif,
+    nif::{Block, Nif},
     plugin::{self, Item, Items, Tag},
     script::{Access, Function, Script},
     sound::{Coding, Sound},
@@ -53,6 +54,7 @@ fn contents(out: &mut impl Write, path: &str, data: &[u8]) -> Result<()> {
     match extension(path).as_str() {
         "esm" | "esp" | "esl" => records(out, data),
         "nif" | "btr" | "bto" => mesh(out, &Nif::read(data)?),
+        "hkx" => havok(out, &Packfile::read(data)?),
         "csg" => shared_shapes(out, path),
         "cdx" => cell_needs(out, data),
         "fuz" => voice(out, &Voice::read(data)?),
@@ -115,6 +117,75 @@ fn mesh(out: &mut impl Write, nif: &Nif) -> Result<()> {
     }
     for (index, block) in nif.blocks.iter().enumerate().filter(|(index, _)| !shown.contains(index)) {
         writeln!(out, "{index:>5} {}", block.kind())?;
+        if let Block::BhkPhysicsSystem(system) | Block::BhkRagdollSystem(system) | Block::BSClothExtraData(system) =
+            block
+        {
+            for object in Packfile::read(&system.data)?.objects() {
+                writeln!(out, "        {}", object.class_name())?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Shows the objects of a file of Havok. Each has its place in the file, by which others refer to it.
+fn havok(out: &mut impl Write, file: &Packfile) -> Result<()> {
+    for object in file.objects() {
+        writeln!(out, "{:>7x} {}", object.place(), object.class_name())?;
+        if object.class().is_none() {
+            writeln!(out, "        {} bytes of a class that is not known", object.bytes().len())?;
+        }
+        havok_members(out, object, 1)?;
+    }
+    for range in file.leftovers() {
+        writeln!(out, "nothing explains the bytes from {:x} to {:x}", range.start, range.end)?;
+    }
+    Ok(())
+}
+
+fn havok_members(out: &mut impl Write, object: Object, depth: usize) -> Result<()> {
+    for (member, value) in object.members().filter(|(_, value)| !matches!(value, Value::Unsaved)) {
+        write!(out, "{:indent$}{}: ", "", member.name, indent = 4 + depth * 4)?;
+        havok_value(out, &value, depth)?;
+    }
+    Ok(())
+}
+
+/// Shows a value and ends the line.
+fn havok_value(out: &mut impl Write, value: &Value, depth: usize) -> Result<()> {
+    match value {
+        Value::Struct(object) => {
+            writeln!(out, "{}", object.class_name())?;
+            havok_members(out, *object, depth + 1)?;
+        }
+        Value::List(list) => havok_list(out, *list, depth)?,
+        Value::Bool(value) => writeln!(out, "{value}")?,
+        Value::Signed(number) => writeln!(out, "{number}")?,
+        Value::Unsigned(number) => writeln!(out, "{number}")?,
+        Value::Real(number) => writeln!(out, "{number}")?,
+        Value::Vector(vector) => writeln!(out, "{vector}")?,
+        Value::Quaternion(rotation) => writeln!(out, "{rotation}")?,
+        Value::Matrix3(columns) => writeln!(out, "{columns:?}")?,
+        Value::Matrix4(columns) => writeln!(out, "{columns:?}")?,
+        Value::Pose { translation, rotation, scale } => writeln!(out, "{translation} {rotation} {scale}")?,
+        Value::Text(Some(text)) => writeln!(out, "{text:?}")?,
+        Value::Link(Some(object)) => writeln!(out, "-> {:x} {}", object.place(), object.class_name())?,
+        Value::Text(None) | Value::Link(None) => writeln!(out, "none")?,
+        Value::Unsaved => writeln!(out)?,
+    }
+    Ok(())
+}
+
+/// Shows how long a list is and how it starts.
+fn havok_list(out: &mut impl Write, list: List, depth: usize) -> Result<()> {
+    const SHOWN: usize = 32;
+    writeln!(out, "{} values", list.len())?;
+    for value in list.iter().take(SHOWN) {
+        write!(out, "{:indent$}", "", indent = 8 + depth * 4)?;
+        havok_value(out, &value, depth + 1)?;
+    }
+    if list.len() > SHOWN {
+        writeln!(out, "{:indent$}...", "", indent = 8 + depth * 4)?;
     }
     Ok(())
 }
