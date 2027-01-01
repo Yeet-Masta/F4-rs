@@ -651,8 +651,10 @@ name = "f4-platform"
 version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
+ "encoding_rs",
  "f4-core",
  "f4-formats",
+ "thiserror 2.0.27",
 ]
 
 [[package]]

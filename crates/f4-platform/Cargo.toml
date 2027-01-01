@@ -11,3 +11,5 @@ workspace = true
 bitflags.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
+encoding_rs.workspace = true
+thiserror.workspace = true
