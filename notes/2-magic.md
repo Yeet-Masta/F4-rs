@@ -17,7 +17,7 @@ The test is a folder, `crates/f4-oracle/tests/magic/`, and not one file, as `rec
 
 Nothing calls it yet.
 
-**There is no strength that follows from a level.** None of the functions of this slice has one. Skill changes only costs, and not even one cost of the owner's magic. What changes the strength is a factor from the caster or from resistances, the difficulty, and perks.
+**There is no strength that follows from a level.** No function of this slice has one. Skill changes only costs, and not even one cost of the owner's magic. What changes the strength is a factor from the caster or from resistances, the difficulty, and perks.
 
 ## Proof
 
