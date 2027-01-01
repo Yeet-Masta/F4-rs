@@ -108,6 +108,10 @@ fn references_are_read_and_written_again() {
                     ("REFR", &object.place)
                 }
                 Changed::Actor(actor) => {
+                    if let Some(OnlyActor::Thinking { last, .. }) = &actor.actor {
+                        // Otherwise something in front of it is longer or shorter than it seems.
+                        assert!((-1.0..24.0).contains(&last.hour), "{id:?} thought at {}", last.hour);
+                    }
                     actors[match actor.actor.as_ref().unwrap() {
                         OnlyActor::Thinking { .. } => 0,
                         OnlyActor::Moving { .. } => 1,
@@ -477,7 +481,7 @@ fn extra_data_is_as_long_as_in_the_game() {
             kinds.entry(kind).or_default().insert(size);
         }
     }
-    println!("{kinds:?}");
+    println!("{} kinds with these lengths: {kinds:?}", kinds.len());
     assert!(kinds.len() > 60, "only {} kinds were compared", kinds.len());
     let of_many_lengths = kinds.values().filter(|sizes| sizes.len() > 1).count();
     assert!(of_many_lengths > 12, "only {of_many_lengths} kinds had lists in them");
