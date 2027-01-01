@@ -63,7 +63,7 @@ Files that they load by themselves in this time: HUDMenu `Components/ConditionCl
 - Code, file opener, screen size and random numbers of the game are as before afterwards.
 
 19 errors were planted in the code that asks, and 18 of them make a test fail now: a child left out, width for height, memory not put back, another mouse button, another keyboard, signed numbers as unsigned, no scaling, arguments shifted by one, the wrong kind of message, no `onCodeObjCreate`, no `SetPlatform`, no `SetSafeRect`, the screen turned, messages and files of the movie before, the next function's name, a text file read wrongly, the wheel turned around.
-The first round missed five of them (memory, scaling, platform, safe part, messages of the movie before), for which tests were added or made stricter. **Still missed:** other random numbers at the start that are the same each time, as no test knows the right ones.
+The first round missed five: memory not put back, no scaling, no `SetPlatform`, messages of the movie before, and random numbers from another start. Tests were made stricter for the first four. **Still missed:** random numbers that begin differently but are the same each time, as no test knows the right ones.
 
 ## What M8.1 has to know
 
