@@ -2,6 +2,10 @@
 
 > Make public types and the futures they produce `Send`, and assert it so it stays that way
 
+## In This Repository
+
+There is no async code, so this is about `rayon` jobs. What jobs borrow has to be `Sync`. A Flash player may be bound to one thread, so `Movie` is not `Send`, and menus are one job.
+
 ## Why It Matters
 
 Work-stealing runtimes such as Tokio need spawned futures to be `Send`. A single `Rc` or `RefCell` held across an `.await` inside your library makes the caller's whole future `!Send`, and the error shows up in their code, not yours. Making types `Send` costs little unless you touch atomics in a tight loop. A type that is only used for an instant, such as a telemetry ping that is never held across an await, may reasonably stay `!Send`.

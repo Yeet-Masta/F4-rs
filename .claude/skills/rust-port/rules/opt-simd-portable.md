@@ -2,6 +2,10 @@
 
 > Use portable SIMD for vectorized operations across architectures
 
+## In This Repository
+
+The C++ has about 54,000 SSE intrinsics, mostly arithmetic on vectors. Port them as plain `glam` code. Go further only with a benchmark, then to `std::simd`, which needs a `#![feature]` with its entry in `DECISIONS.md`.
+
 ## Why It Matters
 
 SIMD (Single Instruction, Multiple Data) processes multiple values per instruction—4x, 8x, or more speedup for suitable algorithms. Rust's portable SIMD (`std::simd`, behind the `portable_simd` gate on `nightly-2026-12-30`) and crates like `wide` provide cross-platform vectorization without architecture-specific intrinsics. Write plain code first and let LLVM vectorize it. Here `glam` comes next, and `std::simd` only when a benchmark needs it.
@@ -155,6 +159,5 @@ unsafe fn sum_avx2(data: &[f32]) -> f32 {
 
 ## See Also
 
-- [opt-target-cpu](./opt-target-cpu.md) - Enable SIMD features
 - [opt-bounds-check](./opt-bounds-check.md) - Unchecked access for SIMD
 - [perf-profile-first](./perf-profile-first.md) - Identify vectorization opportunities

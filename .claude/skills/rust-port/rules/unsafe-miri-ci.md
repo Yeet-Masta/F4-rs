@@ -2,6 +2,10 @@
 
 > Run `cargo miri test` in CI for every crate that contains `unsafe` code.
 
+## In This Repository
+
+Miri is not in CI, because only `f4-oracle` has `unsafe`, and Miri can run neither C++ nor the game. The first shipped crate with `unsafe` brings it. Then CI runs `cargo miri test -p <crate>` for that crate only.
+
 ## Why It Matters
 
 Miri is the only tool that *dynamically* detects undefined behavior in Rust programs at test time. It catches out-of-bounds memory accesses, use-after-free, reads of uninitialized memory, invalid pointer provenance, data races in `unsafe` multithreaded code, and violations of the Stacked Borrows / Tree Borrows aliasing models. The Rust standard library, tokio, serde, and many foundational crates all run Miri in CI before merging changes that touch unsafe code.

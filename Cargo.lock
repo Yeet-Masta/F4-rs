@@ -604,6 +604,7 @@ dependencies = [
  "f4-forms",
  "f4-platform",
  "f4-render",
+ "f4-save",
  "f4-scene",
  "f4-script",
  "glam",

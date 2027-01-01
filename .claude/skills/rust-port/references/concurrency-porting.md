@@ -1,101 +1,57 @@
-# Concurrency Porting Guide
+# Threads
 
-Use this reference when migrating C++ concurrent and parallel code to Rust.
+The original has job lists, spin locks and global state that many threads change. Here, threads only make things faster: the result is the same with one.
 
-## The Core Shift
+- [The model](#the-model)
+- [What becomes what](#what-becomes-what)
+- [Patterns](#patterns)
+- [If the compiler refuses](#if-the-compiler-refuses)
 
-C++ concurrency relies on programmer discipline (data races are undefined behavior but not caught at compile time). Rust enforces thread safety at compile time through the `Send` and `Sync` trait bounds. Every shared reference must be either immutable or exclusively owned.
+## The model
 
-This means most C++ concurrency patterns cannot be translated line-by-line. They must be redesigned around Rust's ownership model.
+- A frame is a fixed order of stages (`crates/f4-game/src/stage.rs`). A stage ends when its jobs are done. Inside one, jobs may run side by side as scoped `rayon` tasks that borrow different fields.
+- There is no async runtime. Files that were read in the background arrive in the stage `Begin`.
+- Nothing outside a stage needs to know that there are threads.
 
-## Send and Sync (No C++ Equivalent)
+`rayon` is not yet a dependency of a crate that ships. Write the job as a function of what it reads and what it gives, and run it in a plain loop first. Making it parallel is then one line, and the loop is the reference in the test.
 
-| Trait | Meaning | Implication |
-|---|---|---|
-| `Send` | Type can be transferred to another thread | Most types are `Send`; `Rc<T>` is not |
-| `Sync` | Type can be shared between threads via `&T` | `Mutex<T>` is `Sync`; `Cell<T>` is not |
-
-These are auto-derived by the compiler. When the compiler rejects a concurrent pattern, it is usually detecting a real data race that C++ would silently allow.
-
-Do NOT work around `Send`/`Sync` errors with `unsafe impl Send` unless you can formally justify the invariant.
-
-## Pattern Map: C++ Concurrency to Rust
-
-### Mutexes and Locks
-
-| C++ | Rust | Notes |
-|---|---|---|
-| `std::mutex` + separate data | `Mutex<T>` wraps the data | Rust ties the lock to the data it protects. No lock-without-data bugs. |
-| `std::shared_mutex` | `RwLock<T>` | Use when reads vastly outnumber writes. |
-| `std::lock_guard` | `MutexGuard` (returned by `.lock()`) | RAII in both languages. Rust guard auto-releases on drop. |
-| `std::scoped_lock` (multi-lock) | Lock ordering by convention or `parking_lot` | Rust stdlib does not have built-in multi-lock. |
-| `std::condition_variable` | `Condvar` paired with `Mutex` | Same pattern: wait in a loop checking the predicate. |
-
-### Atomics
-
-| C++ | Rust | Notes |
-|---|---|---|
-| `std::atomic<T>` | `std::sync::atomic::AtomicT` | Close mapping. Same memory orderings (Relaxed, Acquire, Release, AcqRel, SeqCst). |
-| `std::atomic<T>::compare_exchange` | `AtomicT::compare_exchange` | Rust version takes separate success/failure orderings. |
-| `std::memory_order` | `std::sync::atomic::Ordering` | Identical semantics. |
-
-**Key difference**: Building lock-free data structures in Rust is harder because you cannot have multiple mutable references. Use `crossbeam-epoch` for epoch-based reclamation instead of hazard pointers.
-
-**Canonical reference**: Mara Bos, *Rust Atomics and Locks* (O'Reilly, 2023).
-
-### Thread Pools
-
-| C++ Pattern | Rust Equivalent | When to Use |
-|---|---|---|
-| Manual thread pool / `std::async` | **Rayon** (`rayon::ThreadPool`) | Data-parallel workloads, parallel iterators |
-| OpenMP `#pragma omp parallel for` | **Rayon** `par_iter()` | Drop-in parallel iteration with work-stealing |
-| Custom task queue | `std::thread::scope` + channels (std or Crossbeam) | Fine-grained task control with scoped lifetimes |
-| `std::thread::hardware_concurrency` | `std::thread::available_parallelism` | Same purpose |
-
-Rayon's work-stealing suits irregular workloads. Benchmark it against the existing pool before switching.
-
-### Shared Ownership
-
-| C++ | Rust | Notes |
-|---|---|---|
-| `shared_ptr<T>` (no mutation) | `Arc<T>` | Immutable shared ownership across threads. |
-| `shared_ptr<T>` + `mutex` | `Arc<Mutex<T>>` | Shared mutable state. Use sparingly (see anti-patterns below). |
-| `shared_ptr<T>` (single-threaded) | `Rc<T>` | Not `Send`. Use only within one thread. |
-| `weak_ptr<T>` | `Weak<T>` (from `Arc::downgrade`) | Break reference cycles. |
-
-### Message Passing
-
-| C++ | Rust | Notes |
-|---|---|---|
-| Custom queue + mutex + condvar | `std::sync::mpsc::channel` | Multi-producer, single-consumer. Stdlib. |
-| Lock-free MPMC queue | `crossbeam::channel` | High-performance bounded/unbounded MPMC. |
-| `std::promise` / `std::future` | `mpsc::sync_channel(1)` | Single-value delivery. |
-
-**Prefer channels over shared state.** Channels make ownership transfer explicit and eliminate lock contention.
-
-## In This Project
+## What becomes what
 
 | C++ here | Rust |
 |---|---|
-| Job lists, tasklets | Explicit frame stages with scoped `rayon` tasks |
-| `BSSpinLock`, `BSReadWriteLock` | Remove the sharing first. Otherwise `parking_lot`; `ReentrantMutex` only where recursion is real |
-| Mutable globals | Fields of `Game` or a subsystem, passed in |
+| Job lists, tasklets, "signal" and "sync" in a list | A stage, or two if something waits in the middle |
+| `BSSpinLock`, `BSReadWriteLock` around one object | Nothing. `&` for those who read, `&mut` for the one that changes |
+| The same around a global table that grows | `RwLock` in one small module, as for `Name` |
+| A lock that the same thread takes twice | Mostly a function that calls a public one from inside. Split it. `parking_lot::ReentrantMutex` only if recursion is real |
+| A queue of changes for later, such as `DeferPhysicsCommands` | `Vec<Change>` from each job, made in a fixed order by one thread |
+| `_InterlockedIncrement` on a reference count | Nothing |
+| The same on a counter or flag | Mostly a plain number in the result of the job. Otherwise an atomic |
+| `__declspec(thread)` variables | A parameter |
+| A thread that reads files | A channel (`std::sync::mpsc`). What arrives is taken at the start of a frame |
 
-Results must not depend on the number of threads or their order. Collect in a fixed order, and do not add up floats in the order in which threads finish. There is no async runtime.
+## Patterns
 
-## Anti-Patterns to Avoid
+**Read, then change.** Jobs get `&World` and give a list of what they want. One thread applies it in the order of the list:
 
-### `Arc<Mutex<T>>` Everywhere
+```rust
+let changes: Vec<Change> = actors.par_iter().flat_map_iter(|&actor| decide(actor, &world)).collect();
+for change in changes {
+    world.apply(change);
+}
+```
 
-The single most common mistake when porting C++ shared-state concurrency. Teams wrap everything in `Arc<Mutex<T>>` to silence the borrow checker.
+`collect` of an indexed or flattened parallel iterator keeps the order of the input. `for_each` with a lock does not.
 
-**Problems:**
-- Defeats compile-time safety (lock poisoning panics at runtime instead)
-- Unnecessary lock contention
-- Hides design flaws
+**Split the struct.** `let Engine { references, physics, .. } = engine;` lends fields to different jobs, where methods with `&mut self` would not.
 
-**Fix:** Redesign data ownership. Use channels for communication, split data into per-thread owned segments, or restructure around message-passing.
+**Numbers.** Random numbers come from a generator of the job or the actor. Sums of floats are made on one thread, or in parts of a fixed size, whose results are added in order.
 
-### `Rc<RefCell<T>>` in Concurrent Code
+**Test** a parallel function with one thread and with many, and compare the results bit by bit.
 
-`Rc` is NOT `Send`. Using `Rc<RefCell<T>>` across threads is a compile error. If you find yourself reaching for `Arc<RefCell<T>>`, stop — `RefCell` is also not `Sync`. Use `Arc<Mutex<T>>` or redesign.
+## If the compiler refuses
+
+`Send` and `Sync` errors are mostly a real race that the original has too. Do not write `unsafe impl Send`. Look for what is shared, and give it an owner. `Rc`, `Cell` and `RefCell` in something that jobs need mean that the design is wrong. `Arc<Mutex<_>>` around objects of the game only moves the race: the result then depends on who comes first.
+
+Assert it where it has to stay true, as `crates/f4-gameplay/src/engine.rs` does for `Engine`.
+
+More: [Rust Atomics and Locks](https://marabos.nl/atomics/) by Mara Bos.

@@ -2,6 +2,10 @@
 
 > Use `Arc<T>` for thread-safe shared ownership
 
+## In This Repository
+
+Good for data that is read and never changed, such as loaded files and the strings of scripts (`Arc<str>`). Not for objects that change: `Arc<Mutex<T>>` graphs are refused. The original's `NiPointer` and `BSTSmartPointer` mostly become a key or an owner, not an `Arc`.
+
 ## Why It Matters
 
 `Arc` (Atomic Reference Counted) provides shared ownership across threads. Unlike `Rc`, its reference count is updated atomically, making it safe for concurrent access. Use it when multiple threads need to read the same data.

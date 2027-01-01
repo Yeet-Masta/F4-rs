@@ -2,6 +2,10 @@
 
 > Propagate errors with `?` or `expect` a documented invariant; keep `unwrap()` out of production paths
 
+## In This Repository
+
+Shipped crates begin with `#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]`, and CI denies warnings. `clippy.toml` allows all three in tests. Copy the line into a new crate. Shipped libraries have no `expect`: what a file, a mod or a save can cause is an error or a documented fallback, and what cannot happen is usually a type that could be better.
+
 ## Why It Matters
 
 `unwrap()` panics on `None` or `Err` without any context about what went wrong. In production, this creates cryptic crash messages that are hard to debug. Either propagate errors with `?`, use `expect()` with a message explaining the invariant, or handle the error explicitly.

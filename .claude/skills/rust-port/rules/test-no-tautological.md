@@ -2,6 +2,10 @@
 
 > Test properties and independently known values, not a restatement of the code under test
 
+## In This Repository
+
+The port and its test often have the same author and the same misunderstanding. So the expected value has to come from elsewhere: the game, a file, or arithmetic done by hand. Break each new test once on purpose, and plant an error that fits the domain: a wrong constant, swapped axes, an offset by one, a missing clamp. In the pull request, say which were planted and which were missed.
+
 ## Why It Matters
 
 A test that computes its expected value with the same logic as the implementation, or that asserts a constant equals its own literal, passes by construction. It catches no bugs, but it fails whenever the code is legitimately changed, which adds noise to every later edit. Assert something that could be wrong: a hand-computed example, a relationship between values, or an invariant that must always hold.

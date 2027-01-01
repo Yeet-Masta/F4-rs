@@ -1,6 +1,10 @@
 # test-mock-traits
 
-> Use traits for dependencies to enable mocking in tests
+> Give code what it needs as plain values, so that tests need no mocks; write a small stand-in where a trait is there anyway
+
+## In This Repository
+
+There is no mocking library. Formulas take settings and plain values, and need no stand-in at all. Where a trait is a real boundary (`Physics`, `Movie`), the test has a small type of its own that implements it, as in `crates/f4-physics/tests/falling_ball.rs`. Do not add a trait only for a test. For objects that the game's own code wants, use `crates/f4-oracle/src/stand_ins.rs`.
 
 ## Why It Matters
 
@@ -149,8 +153,6 @@ impl Service {
 
 ## See Also
 
-- [test-mockall-mocking](test-mockall-mocking.md) - Generate mocks with mockall instead of writing fakes by hand
 - [trait-dyn-vs-generic](trait-dyn-vs-generic.md) - Choosing generics or `dyn`
 - [api-sans-io](api-sans-io.md) - Take `impl Read`/`Write` instead of paths
-- [test-utils-feature-gated](test-utils-feature-gated.md) - Gate test utilities behind a feature
 - [proj-lib-main-split](proj-lib-main-split.md) - Testable architecture

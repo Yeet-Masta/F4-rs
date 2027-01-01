@@ -2,6 +2,10 @@
 
 > Use `#[expect(lint, reason = "...")]` instead of `#[allow]` when overriding a lint for one item
 
+## In This Repository
+
+There is no `#[allow]` in this repository, and `clippy::allow_attributes` warns about one. Give a reason that tells the reader something: `reason = "the game marks a missing value with exactly this one"`, not `reason = "needed"`. Before you silence `too_many_lines`, split the function.
+
 ## Why It Matters
 
 An `#[allow]` stays in the code forever, even after the code it excused is fixed or deleted. `#[expect]` (stable since Rust 1.81) does the same job, but warns when the lint no longer fires, so stale overrides get removed. The `reason` string tells a reviewer why the exception exists. Keep `#[allow]` for generated code and macro output, where the lint may fire in some expansions and not in others.
