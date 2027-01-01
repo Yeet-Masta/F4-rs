@@ -3,7 +3,7 @@
 use std::{cmp::Reverse, collections::HashSet, sync::Arc, time::Duration};
 
 use f4_forms::acoustics;
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 use slotmap::{SlotMap, new_key_type};
 
 use crate::{
@@ -124,7 +124,8 @@ impl Mixer {
         let velocity = if self.resting.is_zero() {
             self.listener.velocity
         } else {
-            (position - self.listener.position) / self.resting.as_secs_f32()
+            // The original takes the way north for the way up, and the other way round.
+            ((position - self.listener.position) / self.resting.as_secs_f32()).xzy()
         };
         self.listener = Listener { position, front, top, velocity };
         self.resting = Duration::ZERO;
@@ -464,6 +465,50 @@ mod tests {
         assert_eq!(after(&mut mixer, 2), [0.0; 2]);
         mixer.sound_mut(key).unwrap().set_category(None, Duration::ZERO);
         assert!(is_close(after(&mut mixer, 2), [0.5; 2]));
+    }
+
+    #[test]
+    fn a_sound_changes_its_route_and_its_echo() {
+        let quiet = SoundOutput { attenuation: 602, reverb: 100, ..SoundOutput::default() };
+        let mut cut = acoustics::EffectChain::default();
+        cut.effects = vec![acoustics::SoundEffect::Filter { frequency: 5000.0, sharpness: 1.0, mode: 0 }];
+        let mut mixer = mixer();
+        let key = mixer.play(steady(0.5, 100), REPEATING);
+        mixer.sound_mut(key).unwrap().set_route(Some(Arc::new(Route::new(&quiet, None))));
+        assert!(is_close(after(&mut mixer, 2), [0.25; 2]));
+        // What goes into an echo that is not there is not heard. In the helmet there is one.
+        mixer.set_echo(
+            Surroundings::Helmet,
+            &acoustics::Reverb { filter: 0, high_filter: 0, ..Default::default() },
+            Duration::ZERO,
+        );
+        mixer.sound_mut(key).unwrap().set_surroundings(Surroundings::Helmet);
+        assert!((after(&mut mixer, 100)[0] - 0.25).abs() > 0.05);
+        // A sound that never changes has only low frequencies.
+        mixer.sound_mut(key).unwrap().set_route(Some(Arc::new(Route::new(&SoundOutput::default(), Some(&cut)))));
+        mixer.sound_mut(key).unwrap().set_surroundings(Surroundings::Around);
+        mixer.echoes = [None, None];
+        assert!(is_close(after(&mut mixer, 10), [0.0; 2]));
+        mixer.sound_mut(key).unwrap().set_route(None);
+        mixer.volume = 0.5;
+        assert!(is_close(after(&mut mixer, 2), [0.25; 2]));
+    }
+
+    #[test]
+    fn a_sound_has_another_speed_and_another_time() {
+        let mut mixer = mixer();
+        let key = mixer.play(steady(0.5, 48_000), Start { speed: 0.5, ..Start::default() });
+        after(&mut mixer, 10);
+        let time = mixer.sound(key).unwrap().time();
+        assert!((time.as_secs_f64() - 0.05).abs() < 1e-3, "{time:?}");
+        let sound = mixer.sound_mut(key).unwrap();
+        sound.set_speed(2.0);
+        sound.seek(Duration::from_millis(500));
+        after(&mut mixer, 10);
+        let time = mixer.sound(key).unwrap().time();
+        assert!((time.as_secs_f64() - 0.7).abs() < 1e-3, "{time:?}");
+        after(&mut mixer, 16);
+        assert_eq!(mixer.count(), 0);
     }
 
     #[test]

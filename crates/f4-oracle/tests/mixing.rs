@@ -3,7 +3,10 @@
 use std::{
     env,
     ffi::c_void,
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
@@ -16,7 +19,7 @@ use f4_audio::{
     loudness,
     matrix::mix,
     reverb::{Echo, Room},
-    space::{brightness, directions},
+    space::{brightness, directions, doppler},
     speakers::Matrix,
 };
 use f4_core::random::Random;
@@ -118,6 +121,15 @@ fn volumes_and_decibels_are_the_same() {
     }
 }
 
+/// A message that lets one sound fade.
+#[repr(C)]
+struct FadeMessage {
+    attenuations: [u16; 2],
+    _others: [u32; 3],
+    start: u64,
+    end: u64,
+}
+
 /// The places of `VolumeFadeDesc`.
 #[repr(C)]
 #[derive(Default)]
@@ -132,12 +144,13 @@ struct GameFade {
 fn fades_are_the_same() {
     type Construct = unsafe extern "win64" fn(*mut GameFade, f32, f32, u16, u16, u16, f32) -> *mut GameFade;
     let game = game();
-    // SAFETY: these are the signatures of the constructor and the two functions.
-    let (construct, volume, attenuation) = unsafe {
+    // SAFETY: these are the signatures of the constructor and the three functions.
+    let (construct, volume, attenuation, of_message) = unsafe {
         (
             game.function::<Construct>(0x1_41ad_d4c0),
             game.function::<unsafe extern "win64" fn(*const GameFade) -> f32>(0x1_41ae_1ee0),
             game.function::<unsafe extern "win64" fn(*const [f32; 5]) -> i64>(0x1_41ae_1ea0),
+            game.function::<unsafe extern "win64" fn(*const *const FadeMessage, u64) -> i64>(0x1_41ae_41d0),
         )
     };
     let ms = |time: u16| Duration::from_millis(time.into());
@@ -166,6 +179,13 @@ fn fades_are_the_same() {
         let theirs = [0.0, from.into(), to.into(), elapsed.into(), duration.into()];
         // SAFETY: as above.
         assert_eq!(i64::from(ours.attenuation()), unsafe { attenuation(&raw const theirs) });
+        // The game takes a message away when its time is over.
+        if elapsed < duration {
+            let message = FadeMessage { attenuations: [from, to], _others: [0; 3], start: 0, end: duration.into() };
+            // SAFETY: as above.
+            let theirs = unsafe { of_message(&(&raw const message), elapsed.into()) };
+            assert_eq!(i64::from(ours.attenuation()), theirs);
+        }
     }
 }
 
@@ -355,6 +375,36 @@ fn samples_are_mixed_as_by_xaudio2() {
         for (ours, theirs) in ours.iter().zip(mixed_by(chosen)) {
             assert!((ours - theirs).abs() <= TOLERANCE, "{ours}, not {theirs}");
         }
+    }
+}
+
+/// Samples of other kinds become numbers from -1 to 1 before they are mixed.
+#[test]
+#[ignore = "needs the game's executable"]
+fn samples_of_each_size_mean_the_same() {
+    type Convert = unsafe extern "win64" fn(*const u8) -> f32;
+    let game = game();
+    let mut random = Random::new(11);
+    for (bits, address) in [(8, 0x1_41b0_58f0), (16, 0x1_41b0_58e0), (24, 0x1_41b0_5880), (32, 0x1_41b0_5830)] {
+        // SAFETY: all of them take the address of a sample.
+        let convert = unsafe { game.function::<Convert>(address) };
+        let size = bits / 8;
+        let mut data = [[0; 4], [0xff; 4], [0, 0, 0, 0x80], [0xff, 0xff, 0xff, 0x7f]].as_flattened().to_vec();
+        data.extend((0..size * 1000).map(|_| random.number() as u8));
+        data.truncate(data.len() / size * size);
+        let sound = Sound {
+            coding: Coding::Plain(bits as u16),
+            channels: 1,
+            rate: 48_000,
+            bytes_per_second: 48_000 * size as u32,
+            block: size as u16,
+            repeat: None,
+            marks: Vec::new(),
+            data: &data,
+        };
+        // SAFETY: there are as many bytes as the function reads.
+        let theirs: Vec<f32> = data.chunks(size).map(|sample| unsafe { convert(sample.as_ptr()) }).collect();
+        assert_same_bits(&Samples::decode(&sound).unwrap().channels()[0], &theirs);
     }
 }
 
@@ -764,6 +814,9 @@ struct Settings {
     doppler: f32,
 }
 
+/// What `X3DAudio` is told at the start, in game units in a second.
+const SPEED_OF_SOUND: f32 = 10_000.0;
+
 /// What `X3DAudio` does when the speakers are these.
 static LAYOUT: Mutex<Speakers> = Mutex::new(Speakers::Stereo);
 
@@ -784,7 +837,7 @@ unsafe extern "win64" fn x3d_audio(
         position: turned(ears.position),
         front: turned(ears.front),
         top: turned(ears.top),
-        velocity: Vec3::ZERO,
+        velocity: turned(ears.velocity),
     };
     let (inner_radius, channel_radius, others) = (emitter.inner_radius, emitter.channel_radius, emitter.other_curves);
     assert_eq!((inner_radius, channel_radius), (f4_audio::space::NEAR, 0.0));
@@ -818,7 +871,7 @@ unsafe extern "win64" fn x3d_audio(
     let share = share.min(1.0);
     settings.filter = 1.0 - 0.25 * share;
     settings.echo = 1.0 - share;
-    settings.doppler = 1.0;
+    settings.doppler = doppler(&listener, point, turned(emitter.velocity), SPEED_OF_SOUND);
 }
 
 /// The game's own sound, with stand-ins for everything of Windows that it uses.
@@ -1112,4 +1165,121 @@ fn long_sounds_are_the_same_when_they_are_decoded_in_parts() {
         }
         Ok(())
     });
+}
+
+/// A sound and a listener that move, each with a velocity that follows from where they were before.
+#[test]
+#[ignore = "needs the game's executable"]
+fn moving_sounds_are_as_high_as_in_the_game() {
+    /// Where the game has the address of `GetTickCount64`.
+    const TICKS: usize = 0x1_42c1_7510;
+    const HAS_DOPPLER: u32 = 1 << 2;
+    static NOW: AtomicU64 = AtomicU64::new(0);
+    unsafe extern "win64" fn ticks() -> u64 {
+        NOW.load(Ordering::Relaxed)
+    }
+
+    let game = game();
+    // SAFETY: the signature is that of Windows, and of the method of the listener.
+    let (old_ticks, move_listener) = unsafe {
+        let slot = game.global::<*const c_void>(TICKS);
+        let old = *slot;
+        *slot = ticks as *const c_void;
+        (old, game.function::<unsafe extern "win64" fn(usize, *const Vec3)>(0x1_41af_55f0))
+    };
+    let mut random = Random::new(12);
+    let mut changed = 0;
+    for _ in 0..200 {
+        let mut fields = output_fields(&mut random, 0);
+        fields[0].1[0] |= HAS_DOPPLER as u8;
+        let (output, form) = both::<SoundOutput>(&game, &fields);
+        *LAYOUT.lock().unwrap() = Speakers::Stereo;
+        NOW.store(1000, Ordering::Relaxed);
+        let mut theirs = GameSound::new(&game, 0x3, 2, 1);
+        theirs.call(&game, 0x1_41ae_f850, form.address + 0x20);
+        // SAFETY: the test made the listener just now.
+        let listener = unsafe { *game.global::<usize>(0x1_45b0_d740) } - 0x48;
+
+        let mut mixer = Mixer::new(Speakers::Stereo, Categories::default());
+        mixer.speed_of_sound = SPEED_OF_SOUND;
+        let (mut ears, mut place) = (any_place(&mut random, 1000.0), any_place(&mut random, 1000.0));
+        mixer.listen_from(ears, Vec3::Y, Vec3::Z);
+        let route = Some(Arc::new(Route::new(&output, None)));
+        let start = Start { route, place: Some(Place::Point(place)), repeat: Repeat::Plain, ..Start::default() };
+        let key = mixer.play(clip(1), start);
+        // SAFETY: the signature is right.
+        unsafe { move_listener(listener, &raw const ears) };
+        theirs.call(&game, 0x1_41ae_f6f0, &raw const place as usize);
+        for _ in 0..4 {
+            let blocks = 1 + random.below(5) as usize;
+            NOW.fetch_add(blocks as u64 * 10, Ordering::Relaxed);
+            mixer.render(&mut vec![0.0; 960 * blocks]);
+            ears += any_place(&mut random, 100.0);
+            place += any_place(&mut random, 100.0);
+            mixer.listen_from(ears, Vec3::Y, Vec3::Z);
+            mixer.sound_mut(key).unwrap().set_place(Place::Point(place));
+            // SAFETY: as above.
+            unsafe { move_listener(listener, &raw const ears) };
+            theirs.call(&game, 0x1_41ae_f6f0, &raw const place as usize);
+            theirs.call(&game, 0x1_41af_b760, 0);
+            theirs.call(&game, 0x1_41af_bc90, 0);
+            let (ours, told) = (mixer.heard(key).unwrap(), TOLD.lock().unwrap().clone().unwrap());
+            // Farther away than it is heard, the game does not look at how fast it is.
+            if ears.distance(place) < Falloff::new(output.distance.as_ref().unwrap()).reach() {
+                assert!((ours.step as f32 - told.speed).abs() < 1e-5, "{ours:?}, not {told:?}");
+                changed += usize::from(told.speed != 1.0);
+            }
+        }
+    }
+    // SAFETY: as it was.
+    unsafe { *game.global::<*const c_void>(TICKS) = old_ticks };
+    assert!(changed > 400, "only {changed} had another speed");
+}
+
+/// A sound that changes its category is between the fades of both for a time.
+#[test]
+#[ignore = "needs the game's executable"]
+fn a_change_of_category_takes_the_same_way() {
+    /// `CategoryChangeCrossfade`.
+    #[repr(C)]
+    struct Crossfade {
+        _references: u64,
+        from: usize,
+        to: usize,
+        elapsed: f32,
+        duration: f32,
+    }
+    let game = game();
+    // SAFETY: these are the signatures of the two methods.
+    let (now, set_fade) = unsafe {
+        (
+            game.function::<unsafe extern "win64" fn(*const Crossfade) -> i64>(0x1_41ae_4270),
+            game.function::<unsafe extern "win64" fn(usize, u32, u16)>(0x1_404b_d750),
+        )
+    };
+    let mut random = Random::new(13);
+    for _ in 0..500 {
+        let links = [1, 2].map(|id| Link::new(FormId(id)));
+        let records = links.map(|_| both::<SoundCategory>(&game, &[(b"VNAM", vec![0xff; 2])]));
+        let mut categories = Categories::new(links.iter().copied().zip(records.iter().map(|(ours, _)| ours)));
+        for (link, (_, form)) in links.iter().zip(&records) {
+            let attenuation = random.below(4000) as u16;
+            categories.fade_to(*link, Scope::Alone, attenuation, Duration::ZERO);
+            // SAFETY: the form is a category.
+            unsafe { set_fade(form.address + CATEGORY, 0, attenuation) };
+        }
+        let mut mixer = Mixer::new(Speakers::Mono, categories);
+        let (duration, blocks) = (20 + random.below(200), 1 + random.below(20));
+        let start = Start { category: Some(links[0]), repeat: Repeat::Plain, ..Start::default() };
+        let key = mixer.play(clip(1), start);
+        mixer.sound_mut(key).unwrap().set_category(Some(links[1]), Duration::from_millis(duration.into()));
+        mixer.render(&mut vec![0.0; 480 * blocks as usize]);
+        let [from, to] = records.map(|(_, form)| form.address + CATEGORY);
+        // The game takes it away when its time is over.
+        let elapsed = (blocks * 10).min(duration) as f32;
+        let crossfade = Crossfade { _references: 0, from, to, elapsed, duration: duration as f32 };
+        // SAFETY: the object has what the method uses.
+        let theirs = unsafe { now(&raw const crossfade) } as u16;
+        assert_same_bits(&[mixer.heard(key).unwrap().loudness.direct[0][0]], &[loudness::volume_of(theirs)]);
+    }
 }
