@@ -7,7 +7,10 @@ use std::{
     arch::naked_asm,
     ffi::{CStr, CString, c_char, c_int, c_void},
     ptr, slice,
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 
 /// The function that stands in for the import called `name`.
@@ -31,7 +34,9 @@ fn find_for_text(name: &str) -> Option<*const c_void> {
         "strncat" => strncat as *const c_void,
         "wcslen" => wcslen as *const c_void,
         "wcscpy_s" => wcscpy_s as *const c_void,
+        "wcscat_s" => wcscat_s as *const c_void,
         "wcsncpy_s" => wcsncpy_s as *const c_void,
+        "_wcsicmp" => wcsicmp as *const c_void,
         "_strnicmp" => strnicmp as *const c_void,
         "strtoul" => strtoul as *const c_void,
         "strtol" => strtol as *const c_void,
@@ -107,6 +112,8 @@ fn find_for_numbers(name: &str) -> Option<*const c_void> {
         "modf" => modf as *const c_void,
         "ceil" => ceil as *const c_void,
         "_isnan" => is_nan as *const c_void,
+        "srand" => srand as *const c_void,
+        "rand" => rand as *const c_void,
         "_finite" => is_finite as *const c_void,
         _ => return None,
     };
@@ -157,6 +164,7 @@ fn find_for_system(name: &str) -> Option<*const c_void> {
         "TlsGetValue" => thread_local as *const c_void,
         "TlsSetValue" => set_thread_local as *const c_void,
         "GetSystemInfo" | "GetNativeSystemInfo" => system_info as *const c_void,
+        "localeconv" => local_conventions as *const c_void,
         "_create_locale" | "CreateThread" | "_beginthreadex" | "CreateEventA" | "CreateEventW" | "CreateSemaphoreA"
         | "CreateSemaphoreW" | "CreateMutexA" => handle as *const c_void,
         "QueryPerformanceCounter" => performance_counter as *const c_void,
@@ -269,6 +277,23 @@ unsafe extern "win64" fn system_info(info: *mut SystemInfo) {
     };
     // SAFETY: the game gives a place for one of these.
     unsafe { info.write(computer) };
+}
+
+/// The start of Microsoft's `lconv`, which goes on with what money and wide text need.
+#[repr(C)]
+struct Conventions {
+    decimal_point: &'static ShortText,
+    thousands_separator: &'static ShortText,
+    grouping: &'static ShortText,
+}
+
+/// A letter and the zero byte at its end.
+type ShortText = [u8; 2];
+
+/// How numbers are written in the "C" locale: with a point, and without anything between thousands.
+extern "win64" fn local_conventions() -> &'static Conventions {
+    static PLAIN: Conventions = Conventions { decimal_point: b".\0", thousands_separator: b"\0\0", grouping: b"\0\0" };
+    &PLAIN
 }
 
 extern "win64" fn current_thread_id() -> u32 {
@@ -422,6 +447,26 @@ unsafe extern "win64" fn wcscpy_s(to: *mut u16, room: usize, from: *const u16) -
     unsafe { wcsncpy_s(to, room, from, wcslen(from)) }
 }
 
+unsafe extern "win64" fn wcscat_s(to: *mut u16, room: usize, from: *const u16) -> c_int {
+    // SAFETY: the game vouches for its arguments.
+    unsafe {
+        let used = wcslen(to);
+        wcscpy_s(to.add(used), room - used, from)
+    }
+}
+
+/// Compares text without regard to case. The result is the difference of the first letters that are not the same.
+unsafe extern "win64" fn wcsicmp(left: *const u16, right: *const u16) -> c_int {
+    for at in 0.. {
+        // SAFETY: the game vouches for its arguments, and this stops at the end of the shorter text.
+        let (left, right) = unsafe { (towlower(*left.add(at)), towlower(*right.add(at))) };
+        if left != right || left == 0 {
+            return c_int::from(left) - c_int::from(right);
+        }
+    }
+    0
+}
+
 /// Only numbers to the base 10 have a sign. Others show the bits.
 unsafe extern "win64" fn itoa_s(number: c_int, to: *mut u8, room: usize, base: c_int) -> c_int {
     let base = base.cast_unsigned();
@@ -462,7 +507,7 @@ unsafe extern "win64" fn strlwr_s(text: *mut c_char, _room: usize) -> c_int {
 }
 
 /// The rest of the arguments of a function like `printf`: 8 bytes for each.
-type Arguments = *const u64;
+pub(crate) type Arguments = *const u64;
 
 /// Where Linux programs look for them. With all registers used up, what is left are 8 bytes for each,
 /// as on Windows.
@@ -490,6 +535,21 @@ unsafe fn print(to: *mut c_char, room: usize, format: *const c_char, arguments: 
         LinuxArguments { used_registers: 48, used_float_registers: 176, rest: arguments, registers: ptr::null() };
     // SAFETY: as above.
     unsafe { linux_vsnprintf(to, room, format.as_ptr(), &mut arguments) }
+}
+
+/// The text that `printf` would write.
+///
+/// # Safety
+///
+/// The format must end with a zero byte, and the arguments must be those that it asks for.
+pub(crate) unsafe fn formatted(format: *const c_char, arguments: Arguments) -> String {
+    // SAFETY: the caller vouches for both. Without room, nothing is written, and the length is that of the whole text.
+    unsafe {
+        let length = usize::try_from(print(ptr::null_mut(), 0, format, arguments)).unwrap_or(0);
+        let mut text = vec![0u8; length + 1];
+        print(text.as_mut_ptr().cast(), text.len(), format, arguments);
+        CStr::from_ptr(text.as_ptr().cast()).to_string_lossy().into_owned()
+    }
 }
 
 unsafe extern "win64" fn vsprintf_s(to: *mut c_char, room: usize, format: *const c_char, rest: Arguments) -> c_int {
@@ -604,6 +664,20 @@ extern "win64" fn is_nan(number: f64) -> i32 {
 
 extern "win64" fn is_finite(number: f64) -> i32 {
     number.is_finite().into()
+}
+
+/// What `rand` makes its next number from.
+static RANDOM_STATE: AtomicU32 = AtomicU32::new(1);
+
+extern "win64" fn srand(seed: u32) {
+    RANDOM_STATE.store(seed, Ordering::Relaxed);
+}
+
+/// Numbers up to 32767, by the formula of Microsoft's library.
+extern "win64" fn rand() -> c_int {
+    let state = RANDOM_STATE.load(Ordering::Relaxed).wrapping_mul(214_013).wrapping_add(2_531_011);
+    RANDOM_STATE.store(state, Ordering::Relaxed);
+    (state >> 16 & 0x7fff).cast_signed()
 }
 
 from_std! { f32:
