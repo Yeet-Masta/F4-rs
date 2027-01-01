@@ -14,3 +14,10 @@ glam.workspace = true
 oxideav-wma.workspace = true
 slotmap.workspace = true
 thiserror.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+futures-executor.workspace = true
+pulseaudio.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+cpal.workspace = true

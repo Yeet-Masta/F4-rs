@@ -16,6 +16,7 @@ pub mod falloff;
 pub mod loudness;
 pub mod matrix;
 mod mixer;
+pub mod output;
 mod packed;
 mod playing;
 pub mod reverb;
@@ -29,6 +30,7 @@ pub use self::{
     clip::Clip,
     error::{Error, Result},
     mixer::{Mixer, RATE, SoundKey},
+    output::Output,
     playing::{Playing, Repeat, Route, Start, Surroundings, Then},
     samples::{Samples, stated_length},
     space::{Listener, Place},

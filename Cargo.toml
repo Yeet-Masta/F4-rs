@@ -26,9 +26,11 @@ f4-world = { path = "crates/f4-world" }
 anyhow = "1.0.105"
 ba2 = "3.0.1"
 bitflags = "2.13.3"
+cpal = "0.18.2"
 csv = "1.4.0"
 encoding_rs = "0.8.44"
 flate2 = { version = "1.2.0", default-features = false, features = ["zlib-rs"] }
+futures-executor = { version = "0.3.31", default-features = false, features = ["std"] }
 glam = { version = "0.34", default-features = false, features = ["std", "float-types"] }
 half = { version = "2.7", default-features = false }
 libc = "0.2.192"
@@ -36,6 +38,7 @@ naga = { version = "31.0.1", features = ["wgsl-in"] }
 object = { version = "0.41.1", default-features = false, features = ["read_core", "pe", "std"] }
 oxideav-wma = "0.0.7"
 proptest = "1.12.0"
+pulseaudio = "0.3.2"
 rand_mt = { version = "6.1.0", default-features = false }
 rayon = "1.12.0"
 regex = "1.13.2"

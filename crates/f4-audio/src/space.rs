@@ -156,6 +156,32 @@ mod tests {
         close(stereo(Vec3::new(NEAR / 2.0, 0.0, 0.0)), [1.0 - FRAC_1_SQRT_2, FRAC_1_SQRT_2]);
     }
 
+    /// What `F3DAudioCalculate` of `FAudio` 24.02 gives, whose authors measured the library of Windows. It is the same
+    /// for 200,000 other places as well, up to 0.000003.
+    #[test]
+    fn more_loudspeakers_get_what_they_get_from_faudio() {
+        let ahead = Vec3::new(300.0, 400.0, 50.0);
+        let close = Vec3::new(-20.0, -10.0, 0.0);
+        let left = Vec3::new(-900.0, -100.0, 0.0);
+        let cases: [(Speakers, Vec3, &[f32]); 9] = [
+            (Speakers::Quad, ahead, &[0.0903, 0.9097, 0.0, 0.0]),
+            (Speakers::Quad, close, &[0.1828, 0.2391, 0.4495, 0.1286]),
+            (Speakers::Quad, left, &[0.4296, 0.0, 0.5704, 0.0]),
+            (Speakers::FivePointOne, ahead, &[0.0, 0.8193, 0.1807, 0.0, 0.0, 0.0]),
+            (Speakers::FivePointOne, close, &[0.0722, 0.1827, 0.0722, 0.0, 0.4573, 0.2156]),
+            (Speakers::FivePointOne, left, &[0.0, 0.0, 0.0, 0.0, 0.9648, 0.0352]),
+            (Speakers::SevenPointOne, ahead, &[0.0, 0.8193, 0.1807, 0.0, 0.0, 0.0, 0.0, 0.0]),
+            (Speakers::SevenPointOne, close, &[0.0516, 0.1621, 0.0516, 0.0, 0.3183, 0.0516, 0.2367, 0.1282]),
+            (Speakers::SevenPointOne, left, &[0.0, 0.0, 0.0, 0.0, 0.1409, 0.0, 0.8591, 0.0]),
+        ];
+        for (speakers, point, expected) in cases {
+            let levels = directions(speakers, &Listener::default(), point);
+            for (level, expected) in levels[..speakers.count()].iter().zip(expected) {
+                assert!((level - expected).abs() < 6e-5, "{speakers:?} at {point}: {levels:?}");
+            }
+        }
+    }
+
     #[test]
     fn a_line_is_heard_from_its_nearest_point() {
         let listener = Listener::default();

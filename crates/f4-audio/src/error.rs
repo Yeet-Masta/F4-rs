@@ -1,4 +1,4 @@
-/// Why a sound could not be decoded.
+/// Why a sound could not be decoded or played.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// Plain samples are numbers of 8, 16, 24 or 32 bits.
@@ -29,6 +29,9 @@ pub enum Error {
     /// The sound decodes to something that is not a number.
     #[error("the sound has samples that are not numbers")]
     NotFinite,
+    /// The system does not play sounds.
+    #[error("no sound can be played")]
+    Output(#[source] Box<dyn std::error::Error + Send + Sync>),
 }
 
 /// The result of decoding a sound.

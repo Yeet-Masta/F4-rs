@@ -3,6 +3,8 @@
 //! The crate `oxideav-wma` reads the bits and turns them into samples. Its own decoder is not used, because it
 //! takes 48,000 Hz for 44,100 and 32,000 for 22,050, which gives noise. This drives its parts instead.
 
+use std::collections::VecDeque;
+
 use f4_formats::sound::Sound;
 use oxideav_wma::{
     bitio::BitReader,
@@ -10,7 +12,7 @@ use oxideav_wma::{
     packet::{PacketAssembler, PacketHeader},
     stream_config::StreamConfig,
     vendor_decode::BlockSynth,
-    vendor_frame::{FrameParser, ParsedBlock},
+    vendor_frame::{FrameParser, ParsedBlock, ParsedFrame},
 };
 
 use crate::{Error, Result};
@@ -63,8 +65,10 @@ pub(crate) struct Decoder {
     config: StreamConfig,
     channels: usize,
     synth: BlockSynth,
-    /// The packet whose frames come next.
+    /// The packet that is read next.
     packet: usize,
+    /// Frames of the packet before that were read, but are no samples yet. Most of the time goes into that.
+    frames: VecDeque<ParsedFrame>,
     /// How many samples of each channel are left out before the next one that counts.
     skip: usize,
     /// How long the end of the last block overlaps with the next.
@@ -80,6 +84,7 @@ impl Decoder {
             synth: BlockSynth::new(&config),
             channels: sound.channels.into(),
             packet: 0,
+            frames: VecDeque::new(),
             skip: left_out(&config),
             overlap: 0,
             is_finished: false,
@@ -108,6 +113,7 @@ impl Decoder {
         }
         self.synth = BlockSynth::new(&self.config);
         self.packet = packet;
+        self.frames.clear();
         self.skip = wanted - before * length;
         self.overlap = 0;
         self.is_finished = false;
@@ -119,10 +125,17 @@ impl Decoder {
         if self.is_finished {
             return Ok(None);
         }
-        let mut part = vec![Vec::new(); self.channels];
-        if self.packet < self.packets(data) {
-            self.decode_packet(data, &mut part)?;
+        while self.frames.is_empty() && self.packet < self.packets(data) {
+            self.read_packet(data)?;
             self.packet += 1;
+        }
+        let mut part = vec![Vec::new(); self.channels];
+        if let Some(mut frame) = self.frames.pop_front() {
+            for block in &mut frame.blocks {
+                raise_gains(block);
+                append(&mut part, self.synth.block(block));
+                self.overlap = block.next_size.map_or(block.block_size, |next| next.min(block.block_size));
+            }
         } else {
             self.is_finished = true;
             append(&mut part, self.synth.flush());
@@ -141,8 +154,8 @@ impl Decoder {
         Ok(Some(part))
     }
 
-    /// Decodes the frames that begin in the next packet.
-    fn decode_packet(&mut self, data: &[u8], part: &mut [Vec<f32>]) -> Result<()> {
+    /// Reads the frames that begin in the next packet.
+    fn read_packet(&mut self, data: &[u8]) -> Result<()> {
         let count = self.header(self.packet, data)?.frame_count;
         if count == 0 {
             return Ok(());
@@ -159,12 +172,8 @@ impl Decoder {
         // Frames depend on those before only inside a packet.
         let mut parser = FrameParser::new(&self.config, &[0]);
         for _ in 0..count {
-            let mut frame = parser.parse_frame(&mut reader).map_err(|error| broken(self.packet, error))?;
-            for block in &mut frame.blocks {
-                raise_gains(block);
-                append(part, self.synth.block(block));
-                self.overlap = block.next_size.map_or(block.block_size, |next| next.min(block.block_size));
-            }
+            let frame = parser.parse_frame(&mut reader).map_err(|error| broken(self.packet, error))?;
+            self.frames.push_back(frame);
         }
         // Packets can end with unused bits.
         if end.is_some_and(|end| reader.position() as u64 > end) {

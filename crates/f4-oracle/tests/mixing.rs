@@ -1,13 +1,14 @@
 //! How sounds are mixed, compared with the game's own functions and with the parts of `XAudio2` that are linked into it.
 
 use std::{
+    env,
     ffi::c_void,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
 
 use f4_audio::{
-    Categories, Clip, Listener, Mixer, Place, Route, SoundKey, Speakers, Start,
+    Categories, Clip, Listener, Mixer, Place, Repeat, Route, Samples, SoundKey, Speakers, Start,
     category::Scope,
     effect::{Effect, Frame},
     fade::{AttenuationFade, VolumeFade},
@@ -20,6 +21,7 @@ use f4_audio::{
 };
 use f4_core::random::Random;
 use f4_formats::{
+    archive::{Archive, Entry},
     plugin::{Record, Tag},
     sound::{Coding, Sound},
 };
@@ -32,6 +34,7 @@ use f4_forms::{
     sound::{SoundCategory, SoundOutput},
 };
 use f4_oracle::{
+    data::{each, folder, path_of},
     game::{self, Game},
     records::GameForm,
 };
@@ -1018,4 +1021,95 @@ fn sounds_are_as_loud_from_each_loudspeaker_as_in_the_game() {
         }
     }
     assert!(heard > 1000, "only {heard} sounds were heard");
+}
+
+/// Where a sound that repeats goes on when it is to end, if its file has marks for that.
+#[test]
+#[ignore = "needs the game's executable"]
+fn a_sound_that_repeats_ends_from_the_same_sample() {
+    /// `BSTArray` of numbers: where they are, for how many there is room, and how many there are.
+    #[repr(C)]
+    struct Marks(*const u32, u64, u32);
+    type Ending = unsafe extern "win64" fn(u32, u32, u32, u32, *const Marks) -> u32;
+    const BLOCK: u32 = 480;
+    const LENGTH: u32 = 20_000;
+
+    let game = game();
+    // SAFETY: this is the signature of the function.
+    let ending = unsafe { game.function::<Ending>(0x1_41ae_efa0) };
+    let data = vec![0; LENGTH as usize * 2];
+    let mut random = Random::new(10);
+    for _ in 0..500 {
+        let start = random.below(5000);
+        let end = start + 1000 + random.below(8000);
+        let mut marks: Vec<u32> = (0..1 + random.below(5)).map(|_| random.below(end)).collect();
+        marks.sort_unstable();
+        let heard = start + random.below(end - start);
+        let list = Marks(marks.as_ptr(), 0, marks.len() as u32);
+        // SAFETY: the list is as the game has it.
+        let theirs = unsafe { ending(heard, LENGTH, start, end, &raw const list) };
+
+        let sound = Sound {
+            coding: Coding::Plain(16),
+            channels: 1,
+            rate: 48_000,
+            bytes_per_second: 96_000,
+            block: 2,
+            repeat: Some([start, end]),
+            marks,
+            data: &data,
+        };
+        let mut mixer = Mixer::new(Speakers::Stereo, Categories::default());
+        let start = Start { repeat: Repeat::JumpToEnding, ..Start::default() };
+        let key = mixer.play(Clip::new(&sound).unwrap(), start);
+        // Only one that has begun can go to its end.
+        mixer.render(&mut [0.0; 2 * BLOCK as usize]);
+        let sound = mixer.sound_mut(key).unwrap();
+        let time = |sample: u32| Duration::from_secs_f64((f64::from(sample) + 0.5) / 48_000.0);
+        sound.seek(time(heard));
+        sound.finish();
+        assert_eq!((sound.time().as_secs_f64() * 48_000.0).round() as u32, theirs);
+    }
+}
+
+/// A sound that is decoded while it plays has the same samples as one that is decoded before, also from the middle on.
+#[test]
+#[ignore = "needs the game's sounds"]
+fn long_sounds_are_the_same_when_they_are_decoded_in_parts() {
+    /// How many sounds are compared, and how much of each in seconds, unless `F4_ALL_SOUNDS` is set.
+    const SOME: (usize, usize) = (12, 20);
+
+    let archive = Archive::open(folder().join("Fallout4 - Sounds.ba2")).unwrap();
+    let is_long = |entry: &&Entry| path_of(entry).to_ascii_lowercase().ends_with(".xwm") && entry.size() > 100_000;
+    let all: Vec<&Entry> = archive.entries().iter().filter(is_long).collect();
+    let (count, seconds) = if env::var_os("F4_ALL_SOUNDS").is_some() { (all.len(), 3600) } else { SOME };
+    let chosen: Vec<&Entry> = (0..count).map(|index| all[index * all.len() / count]).collect();
+    each(&chosen, |entry| {
+        let contents = archive.read(entry).map_err(|error| error.to_string())?;
+        let sound = Sound::read(&contents).map_err(|error| error.to_string())?;
+        let in_parts = Clip::new(&sound).unwrap();
+        let samples = Samples::decode(&sound).unwrap();
+        let length = samples.len();
+        assert!(in_parts.is_packed());
+        let at_once = Clip::from_samples(samples, Vec::new()).unwrap();
+        assert_eq!((in_parts.len(), in_parts.channels()), (length, at_once.channels()));
+
+        let samples_from = |clip: &Arc<Clip>, sample: usize| {
+            let mut mixer = Mixer::new(Speakers::Stereo, Categories::default());
+            let key = mixer.play(clip.clone(), Start::default());
+            let time = Duration::from_secs_f64((sample as f64 + 0.5) / f64::from(clip.rate()));
+            mixer.sound_mut(key).unwrap().seek(time);
+            let mut mixed = vec![0.0; (48_000 * seconds * 2).min(length * 5 / 2)];
+            mixer.render(&mut mixed);
+            assert!(mixer.take_errors().is_empty());
+            mixed
+        };
+        // The start, the middle, and right before the end.
+        for sample in [0, length / 2 + 1, length - 5000] {
+            if samples_from(&in_parts, sample) != samples_from(&at_once, sample) {
+                return Err(format!("{}: other samples from {sample} on", path_of(entry)));
+            }
+        }
+        Ok(())
+    });
 }
