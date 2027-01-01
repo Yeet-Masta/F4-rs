@@ -55,7 +55,7 @@ Facts for later slices:
 
 Nine tests in `f4-audio` need no files. Their packets are made bit by bit from the format: lengths, a wave and a band of noise with loudness worked out by hand, errors.
 
-**Planted errors:** 28. 25 were caught at once by the tests without files. Three were missed first (the last flag of the format, the gain of noise, points that end with the sound), and the tests now catch them. With the 40 dB left out, `ffmpeg` differs in 25 more of the 3,254 sounds.
+**Planted errors:** 24. 21 were caught at once by the tests without files. Three were missed first (the last flag of the format, the gain of noise, points that end with the sound), and the tests now catch them. With the 40 dB left out, `ffmpeg` differs in 25 more of the 3,254 sounds.
 
 ## Speed
 
