@@ -32,6 +32,8 @@ use proptest::prelude::*;
 
 /// Where the game has its table of controls.
 const CONTROLS: usize = 0x1_42e0_b7e0;
+/// Where the game has the value of `bGamepadEnable:General`.
+const GAMEPAD_IS_ON: usize = 0x1_4384_6340;
 /// Where the game keeps the address of its queue of events.
 const QUEUE: usize = 0x1_45a5_fa60;
 
@@ -421,10 +423,10 @@ fn program() -> Vec<u8> {
     fs::read(path).unwrap()
 }
 
+static TABLES: LazyLock<Tables<'static>> = LazyLock::new(|| Tables::find(program().leak()).unwrap());
+
 /// Runs `check` with the game's objects and ours, in the same state.
 fn compare(layout: Option<Layout>, seed: u32, check: impl FnOnce(&Original, &mut Input)) {
-    static TABLES: LazyLock<Tables<'static>> = LazyLock::new(|| Tables::find(program().leak()).unwrap());
-
     let mut game = game();
     connect(&mut game);
     OUTSIDE.with(|outside| {
@@ -442,7 +444,7 @@ fn compare(layout: Option<Layout>, seed: u32, check: impl FnOnce(&Original, &mut
     // Made-up settings could leave the gamepad off.
     let settings = Settings { gamepad: gamepad::Settings { is_on: true, ..settings.gamepad }, ..settings };
     // SAFETY: the value of `bGamepadEnable:General`.
-    unsafe { *game.global::<u8>(0x1_4384_6340) = 1 };
+    unsafe { *game.global(GAMEPAD_IS_ON) = true };
     let mut ours = Input::new(&TABLES, layout, settings).unwrap();
     let original = Original::new(&game);
     OUTSIDE.with(|outside| outside.changes.borrow_mut().clear());
@@ -612,6 +614,12 @@ proptest! {
             let stored = OUTSIDE.with(|outside| outside.file.borrow().clone());
             assert_eq!(controls.custom(), stored);
             check_controls(original, controls);
+
+            call!(original.game, 0x1_41b2_82b0, (Address), original.controls);
+            original.resolve();
+            let mut again = controls.clone();
+            again.reset();
+            check_controls(original, &again);
 
             // The next time that the game starts, it reads the file.
             let restarted = Original::new(original.game);
@@ -917,6 +925,12 @@ proptest! {
 
         let mut choices = Choices::new(seed);
         compare(None, settings, |original, ours| {
+            if choices.one_in(2) {
+                // `Forward` belongs to no group, which the original's map does not have but allows.
+                let map = TABLES.controls.replacen("\t0x1\n", "\t0\n", 1);
+                original.parse(&map);
+                ours.controls = Controls::parse(&map).unwrap();
+            }
             let mut devices = MadeUp::default();
             let layer = ours.layers.allocate("test").unwrap();
             let id = allocate(original, "test").unwrap();
@@ -955,6 +969,11 @@ proptest! {
                         // SAFETY: the field of the original for it.
                         unsafe { *original.controls.byte_add(0x142).cast() = ours.controls.forbids_activation };
                     }
+                    7 if choices.one_in(3) => {
+                        ours.settings.gamepad.is_on ^= true;
+                        // SAFETY: the value of `bGamepadEnable:General`.
+                        unsafe { *original.game.global(GAMEPAD_IS_ON) = ours.settings.gamepad.is_on };
+                    }
                     6 if choices.one_in(4) => {
                         ours.clear();
                         call!(original.game, 0x1_41b2_c020, (Address), original.devices);
@@ -977,6 +996,10 @@ proptest! {
                     values[1] = 0;
                 }
                 assert_eq!(events, theirs);
+                let is_connected = call!(original.game, 0x1_41b2_bf70, (Address) -> bool, original.devices);
+                assert_eq!(ours.gamepad.is_connected(), is_connected);
+                let is_used = call!(original.game, 0x1_41b2_bf40, (Address) -> bool, original.devices);
+                assert_eq!(ours.gamepad.is_connected(), is_used);
             }
         });
     }
@@ -1038,7 +1061,7 @@ proptest! {
     fn sticks_point_to_the_same_side(
         seed: u32,
         rates in [0.0f32..1.0, 0.0f32..1.0],
-        moves in prop::collection::vec(([-1.0f32..1.0, -1.0f32..1.0], 0.0f32..0.5, 0u32..4), 1..40),
+        moves in prop::collection::vec(([-1.0f32..1.0, -1.0f32..1.0], 0.0f32..0.5, 0u32..5), 1..40),
     ) {
         /// `ThumbstickDirectionHandler`.
         #[repr(C)]
@@ -1061,6 +1084,8 @@ proptest! {
             let position = match side {
                 0 => [0.0, 0.0],
                 1 => [x, 0.0],
+                // Exactly where it begins to count.
+                4 => [settings.direction_deadzone, 0.0],
                 2 => [x, x],
                 _ => [x, y],
             };
@@ -1093,6 +1118,24 @@ fn menus_change_how_fast_a_stick_repeats() {
             }
         });
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn flags_have_the_same_names() {
+    compare(None, 0, |original, _| {
+        for flag in (0..32).map(|bit| 1u32 << bit) {
+            let (mut action, mut feature) = (0usize, 0usize);
+            let is_action = call!(original.game, 0x1_41b2_7770, (u32, *mut usize) -> bool, flag, &mut action);
+            let is_feature =
+                call!(original.game, 0x1_41b2_2690, (Address, u32, *mut usize) -> bool, memory(8), flag, &mut feature);
+            let lower = |name: &str| name.to_lowercase();
+            let ours: Vec<_> = Actions::from_bits_retain(flag).names().map(lower).collect();
+            assert_eq!(ours, Vec::from_iter(is_action.then(|| lower(&original.text(action)))));
+            let ours: Vec<_> = Features::from_bits_retain(flag).names().map(lower).collect();
+            assert_eq!(ours, Vec::from_iter(is_feature.then(|| lower(&original.text(feature)))));
+        }
+    });
 }
 
 /// A layer of the game that somebody holds.
@@ -1327,7 +1370,7 @@ proptest! {
                 let motor = choices.of(&[Motor::Heavy, Motor::Light]);
                 let number = u32::from(motor == Motor::Light);
                 let intensity = choices.of(&[0.0, 0.1, 0.3, 0.5, 0.8, 1.0, 1.7, -0.5]);
-                let seconds = choices.of(&[0.0, 0.05, 0.3, 0.5, 1.0]);
+                let seconds = choices.of(&[0.0, 0.016, 0.1, 0.3, 0.5, 1.0]);
                 match choices.below(9) {
                     0 => {
                         let theirs = call!(game, 0x1_41b2_5f50, (u32, f32) -> u32, number, intensity);

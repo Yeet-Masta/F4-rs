@@ -71,6 +71,47 @@ bitflags! {
     }
 }
 
+impl Actions {
+    /// What the console calls those groups that have a name.
+    pub fn names(self) -> impl Iterator<Item = &'static str> {
+        const NAMES: [(Actions, &str); 12] = [
+            (Actions::MOVEMENT, "Movement"),
+            (Actions::LOOKING, "Looking"),
+            (Actions::ACTIVATE, "Activate"),
+            (Actions::MENU, "Menu"),
+            (Actions::CONSOLE, "Console"),
+            (Actions::POINT_OF_VIEW, "POV Switch"),
+            (Actions::FIGHTING, "Fighting"),
+            (Actions::SNEAKING, "Sneaking"),
+            (Actions::PIPBOY, "Main Four Menu"),
+            (Actions::WHEEL_ZOOM, "Wheel Zoom"),
+            (Actions::JUMPING, "Jumping"),
+            (Actions::VATS, "VATS"),
+        ];
+        NAMES.into_iter().filter(move |&(group, _)| self.contains(group)).map(|(_, name)| name)
+    }
+}
+
+impl Features {
+    /// What the console calls those that have a name.
+    pub fn names(self) -> impl Iterator<Item = &'static str> {
+        const NAMES: [(Features, &str); 11] = [
+            (Features::JOURNAL, "Journal Tabs"),
+            (Features::ACTIVATION, "Activation"),
+            (Features::FAST_TRAVEL, "Fast Travel"),
+            (Features::POINT_OF_VIEW, "POV Change"),
+            (Features::VATS, "VATS"),
+            (Features::FAVORITES, "Favorites"),
+            (Features::PIPBOY_LIGHT, "Pipboy Light"),
+            (Features::CARRYING, "Z Key"),
+            (Features::RUNNING, "Running"),
+            (Features::CURSOR, "Cursor"),
+            (Features::SPRINTING, "Sprinting"),
+        ];
+        NAMES.into_iter().filter(move |&(feature, _)| self.contains(feature)).map(|(_, name)| name)
+    }
+}
+
 /// A set of things that the player may do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Allowed {
