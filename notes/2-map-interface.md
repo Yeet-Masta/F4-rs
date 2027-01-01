@@ -421,7 +421,7 @@ All can run at once if the column "Needs first" allows it, but `weapon-bench` an
 - Longest: `WorkshopMenu::HandleEvent` 0x140befe80 (6,131 bytes), `WorkshopMenu::WorkshopMenu` 0x140bede90 (4,928 bytes), `WorkshopMenu::UpdateRequirements` 0x140bf3d80 (4,666 bytes).
 - Original files, with rows left: menus/WorkshopMenu 96; menus/Workshop_CaravanMenu 22.
 
-**30. V.A.T.S..** Targets and their parts, the chance to hit that is shown, actions in a row with their cost, going back, criticals, the time in between. One machine of states (`UpdateState`, 5,530 bytes).
+**30. V.A.T.S.** Targets and their parts, the chance to hit that is shown, actions in a row with their cost, going back, criticals, the time in between. One machine of states (`UpdateState`, 5,530 bytes).
 - Proof: C1: the states for the same series of keys, with chances and costs from a table.
 - 2 functions stand alone, such as `ActionInfo::ActionInfo` 0x140be37c0, `ThumbstickInputHandler::Process` 0x140be7680.
 - Longest: `VatsMenuObj::UpdateState` 0x140bdbe40 (5,530 bytes), `VatsMenuObj::QueueAction` 0x140bd8890 (3,535 bytes), `VatsMenuObj::SetMenuState` 0x140bd78c0 (3,504 bytes).
@@ -445,7 +445,7 @@ All can run at once if the column "Needs first" allows it, but `weapon-bench` an
 | 35 | **What a Flash player needs** (`player-host`) | 89 | 144 | 19 | none: M8.2 | M8.2 |
 
 **32. The console.** Lines and history, choosing an object with the mouse, hotkeys and macros, batch files, and the log that scripts and commands write to.
-- Proof: C1: splitting lines, macros and batch files. Nothing in `shared-tesforms` can be shown to work without it: 828 calls come from there. Useful early, for testing.
+- Proof: C1: splitting lines, macros and batch files. What commands write goes through it: 828 calls come from `shared-tesforms`. Useful early, for testing.
 - 5 functions stand alone, such as `DebugText::GetDebugText` 0x14211b8e0, `DebugText::GetText` 0x14211af80.
 - Longest: `Console::DisplayRef` 0x14125c670 (3,066 bytes), `Console::ProcessMessage` 0x14125a810 (2,586 bytes), `ProcessCommand` 0x14125eb80 (2,228 bytes).
 - Original files, with rows left: menus/Console 61; bsmenu/DebugText 34; menus/ConsoleLog 3; menus/ConsoleNativeUIMenu 3.
@@ -579,7 +579,7 @@ Addresses without the leading `0x`. For each rule the first sample, and the one 
 
 Questions for whoever plans:
 
-1. **Is the Pip-Boy on the phone wanted?** Slice 34, 13 KB, and `bscompanion`. It is off by default. If not, all of it can be `dropped`.
+1. **Is the Pip-Boy on the phone wanted?** Slice 34, 12 KB, and `bscompanion`. It is off by default. If not, all of it can be `dropped`.
 2. **Who owns `game/dialogue`?** `2-dialogue` names the folder as its source, and slice 16 needs it. This map leaves its 52 open rows to `2-dialogue`.
 3. **Which player runs the menus?** M8.1 is running. Slices 2 to 4 need only the trait `Movie`, but their proof with a movie needs the player.
 
