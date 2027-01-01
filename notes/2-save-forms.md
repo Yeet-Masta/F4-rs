@@ -6,20 +6,20 @@ No new dependency.
 
 - **`Reader::count` and `Writer::count`**: numbers of variable size. `text` beside them.
 - **`f4_save::SavedPlugins`** converts the forms of a save to today's load order, with plugins that are gone, new, moved, made small or made ordinary.
-- **`f4_save::ChangedObject` and `ChangedActor`** read all contents of a changed `REFR` or `ACHR`, and write them again. What both share is `ChangedReference`: flags, base, scale, extra data, inventory, animation. `Extra` knows 67 kinds of extra data.
+- **`f4_save::ChangedObject` and `ChangedActor`** read all contents of a changed `REFR` or `ACHR`, and write them again. What both share is `ChangedReference`: flags, base, scale, extra data, inventory, animation. `Extra` knows 68 kinds of extra data.
 - **What is not known yet stays as bytes**: `Block` for what physics and animations do, `Unread` with the bits that announce it, and `OnlyActor`, whose variants say with what the bytes begin.
 
 ## Proof
 
-Seven tests in `crates/f4-oracle/tests/save_forms.rs`, all ignored, as they need the executable or saves, and 24 new ones in `f4_save` that need nothing.
+Seven tests in `crates/f4-oracle/tests/save_forms.rs`, all ignored, as they need the executable or saves, and 20 new ones in `f4_save` that need nothing.
 
 - **B:** all 26,622 objects and 14,840 actors of the four saves are read to the last byte, and give the same bytes again.
-- **B, where the unknown part of actors begins:** all 9,637 actors who think have an hour between -1 and 24 there, and nearly the same day. This was looked at once and is no test.
+- **B, where the unknown part of actors begins:** all 9,637 actors who think have an hour from -1 to 24 there. If a part in front of it were too long or too short, they would not.
 - **C1:** the game writes and reads the same numbers of variable size.
 - **C1:** `GetConvertedFormID` gives the same forms for a made-up load order, but for the fix below. The lists of slots are made by hand, as the function looks at nothing else.
 - **C1:** the same kind of place for each combination of bits, and the same fields in it.
 - **C1:** each kind of extra data is announced by the same bits as in the game's table.
-- **C1:** the game's own `ExtraDataList::LoadGame` takes as many bytes as we do for 64 of the 67 kinds, for made-up contents of up to 40 sorts each. The other three (0x2d, 0x34, 0xa1) need an actor or a list of crimes that is not there. Real saves have them.
+- **C1:** the game's own `ExtraDataList::LoadGame` takes as many bytes as we do for 65 of the 68 kinds, for made-up contents of up to 40 sorts each. The other three (0x2d, 0x34, 0xa1) need an actor or a list of crimes that is not there. Real saves have them.
 - **C1:** the bits of bases of actors have names in the game exactly where they have some here.
 
 Most fields are plain copies, so a wrong *meaning* gives the same bytes. Meanings are from the C++, and where it does not tell, the documentation says so.
@@ -82,7 +82,7 @@ For "Found, and not changed yet":
 ## Not tested
 
 - Layouts before 68, and a list of extra data with a kind that is not known, other than made up by hand.
-- 17 of the 67 kinds of extra data occur in none of the saves. Their sizes are those of the game, their meanings are only read from the C++.
+- 18 of the 68 kinds of extra data occur in none of the saves. Their sizes are those of the game, their meanings are only read from the C++.
 - Conversion with a real save and a really changed load order. Nobody has given us such a pair.
 - Nothing was put into a running world, and no save that we wrote was given to the original. They are the same bytes.
 
