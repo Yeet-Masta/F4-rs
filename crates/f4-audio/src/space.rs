@@ -1,0 +1,173 @@
+//! Where sounds come from, and where one listens.
+
+use std::f32::consts::{FRAC_1_SQRT_2, PI, TAU};
+
+use glam::Vec3;
+
+use crate::{
+    fade::between,
+    speakers::{Levels, MAX_SPEAKERS, Speakers},
+};
+
+/// Closer than this, in game units, a sound comes from more than one direction.
+pub const NEAR: f32 = 69.99;
+
+/// Who hears all sounds: usually the camera.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Listener {
+    /// Where they are.
+    pub position: Vec3,
+    /// Where they look, as a unit vector.
+    pub front: Vec3,
+    /// Where the top of the head points, as a unit vector.
+    pub top: Vec3,
+    /// How fast they move, in game units in a second.
+    pub velocity: Vec3,
+}
+
+impl Default for Listener {
+    /// At the origin, looking north.
+    fn default() -> Self {
+        Self { position: Vec3::ZERO, front: Vec3::Y, top: Vec3::Z, velocity: Vec3::ZERO }
+    }
+}
+
+/// Where a sound comes from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Place {
+    /// Right before the listener, wherever they go.
+    Listener,
+    /// A point in the world.
+    Point(Vec3),
+    /// All of a line between two points, such as a ray: it is heard from where that is closest.
+    Line(Vec3, Vec3),
+}
+
+impl Place {
+    /// The point that the listener hears it from.
+    pub fn heard_from(self, listener: &Listener) -> Vec3 {
+        match self {
+            Self::Listener => listener.position + listener.front * NEAR,
+            Self::Point(point) => point,
+            Self::Line(start, end) => {
+                let line = end - start;
+                let along = (listener.position - start).dot(line);
+                let length = line.length_squared();
+                if along <= 0.0 {
+                    start
+                } else if length <= along {
+                    end
+                } else {
+                    line * (along / length) + start
+                }
+            }
+        }
+    }
+}
+
+/// How much of a sound comes from each loudspeaker. Together that is all of it.
+///
+/// It comes from the two loudspeakers that are next to its direction. One that is closer than [`NEAR`] also comes from
+/// the opposite ones, and then from all. How high it is makes no difference.
+///
+/// The original leaves this to a library of Windows. This gives what measurements of it gave.
+pub fn directions(speakers: Speakers, listener: &Listener, point: Vec3) -> Levels {
+    /// Closer than this, there is no direction.
+    const SAME_PLACE: f32 = 1e-7;
+
+    let mut levels = [0.0; MAX_SPEAKERS];
+    let places = speakers.places();
+    let offset = point - listener.position;
+    let level_offset = offset - listener.top * listener.top.dot(offset);
+    let distance = level_offset.length();
+    let nearness = if distance <= SAME_PLACE { 0.0 } else { distance / NEAR };
+
+    let everywhere = (1.0 - 2.0 * nearness).max(0.0);
+    let here = if nearness <= 0.5 {
+        between(0.0, FRAC_1_SQRT_2, 2.0 * nearness)
+    } else {
+        between(FRAC_1_SQRT_2, 1.0, 2.0 * (nearness - 0.5)).min(1.0)
+    };
+    for place in places {
+        levels[place.index] += everywhere / places.len() as f32;
+    }
+    if nearness > 0.0 {
+        let right = listener.front.cross(listener.top);
+        let angle = right.dot(level_offset).atan2(listener.front.dot(level_offset));
+        add_direction(&mut levels, speakers, angle, here);
+        add_direction(&mut levels, speakers, angle + PI, 1.0 - everywhere - here);
+    }
+    levels
+}
+
+/// Adds a part of a sound that comes from an angle to the two loudspeakers next to it.
+fn add_direction(levels: &mut Levels, speakers: Speakers, angle: f32, part: f32) {
+    let places = speakers.places();
+    let angle = angle.rem_euclid(TAU);
+    let next = places.iter().position(|place| place.angle > angle).unwrap_or(0);
+    let (before, next) = (places[(next + places.len() - 1) % places.len()], places[next]);
+    let way = (next.angle - before.angle).rem_euclid(TAU);
+    let share = if way > 0.0 { (angle - before.angle).rem_euclid(TAU) / way } else { 0.0 };
+    levels[before.index] += (1.0 - share) * part;
+    levels[next.index] += share * part;
+}
+
+/// How much higher a sound is because it and the listener move. `speed_of_sound` is in game units in a second.
+pub fn doppler(listener: &Listener, point: Vec3, velocity: Vec3, speed_of_sound: f32) -> f32 {
+    let way = listener.position - point;
+    let distance = way.length();
+    if distance == 0.0 {
+        return 1.0;
+    }
+    // Nothing is faster than sound.
+    let towards = |velocity: Vec3| (way.dot(velocity) / distance).min(speed_of_sound);
+    let factor = (speed_of_sound - towards(listener.velocity)) / (speed_of_sound - towards(velocity));
+    if factor.is_nan() { 1.0 } else { factor.clamp(0.5, 4.0) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stereo(point: Vec3) -> [f32; 2] {
+        let levels = directions(Speakers::Stereo, &Listener::default(), point);
+        [levels[0], levels[1]]
+    }
+
+    #[test]
+    fn a_sound_in_the_east_comes_from_the_right_when_one_looks_north() {
+        let close = |levels: [f32; 2], expected: [f32; 2]| {
+            assert!(levels.iter().zip(expected).all(|(level, expected)| (level - expected).abs() < 1e-5), "{levels:?}");
+        };
+        close(stereo(Vec3::new(500.0, 0.0, 0.0)), [0.0, 1.0]);
+        close(stereo(Vec3::new(-500.0, 0.0, 300.0)), [1.0, 0.0]);
+        close(stereo(Vec3::new(0.0, 500.0, 0.0)), [0.5, 0.5]);
+        close(stereo(Vec3::new(500.0, 500.0, 0.0)), [0.25, 0.75]);
+        close(stereo(Vec3::ZERO), [0.5, 0.5]);
+        // Half of the way to where a sound has one direction, much of it comes from the other side.
+        close(stereo(Vec3::new(NEAR / 2.0, 0.0, 0.0)), [1.0 - FRAC_1_SQRT_2, FRAC_1_SQRT_2]);
+    }
+
+    #[test]
+    fn a_line_is_heard_from_its_nearest_point() {
+        let listener = Listener::default();
+        let heard = |start, end| Place::Line(start, end).heard_from(&listener);
+        let (west, east) = (Vec3::new(-10.0, 5.0, 0.0), Vec3::new(30.0, 5.0, 0.0));
+        assert_eq!(heard(west, east), Vec3::new(0.0, 5.0, 0.0));
+        assert_eq!(heard(east, east * 2.0), east);
+        assert_eq!(heard(east * 2.0, east), east);
+        assert_eq!(heard(east, east), east);
+    }
+
+    #[test]
+    fn what_comes_near_is_higher() {
+        let listener = Listener::default();
+        let at = Vec3::new(0.0, 100.0, 0.0);
+        let factor = |velocity| doppler(&listener, at, velocity, 1000.0);
+        assert_eq!(factor(Vec3::ZERO), 1.0);
+        assert_eq!(factor(Vec3::new(0.0, -500.0, 0.0)), 2.0);
+        assert_eq!(factor(Vec3::new(0.0, 1000.0, 0.0)), 0.5);
+        assert_eq!(factor(Vec3::new(0.0, -5000.0, 0.0)), 4.0);
+        assert_eq!(doppler(&listener, Vec3::ZERO, at, 1000.0), 1.0);
+    }
+}

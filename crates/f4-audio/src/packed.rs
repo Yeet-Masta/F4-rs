@@ -5,9 +5,9 @@
 
 use f4_formats::sound::Sound;
 use oxideav_wma::{
-    bitio::{BitReader, BitstreamEnd},
+    bitio::BitReader,
     header::Version,
-    packet::PacketAssembler,
+    packet::{PacketAssembler, PacketHeader},
     stream_config::StreamConfig,
     vendor_decode::BlockSynth,
     vendor_frame::{FrameParser, ParsedBlock},
@@ -32,60 +32,184 @@ const FRAME_SIZES: [u16; 3] = [512, 1024, 2048];
 
 /// Decodes the samples of each channel.
 pub(crate) fn decode(sound: &Sound) -> Result<Vec<Vec<f32>>> {
-    let config = configure(sound)?;
-    let broken = |packet, source: Box<dyn std::error::Error + Send + Sync>| Error::Packet { packet, source };
-
-    let mut assembler = PacketAssembler::new(&config);
-    for (index, packet) in sound.data.chunks(sound.block.into()).enumerate() {
-        assembler.push_packet(packet).map_err(|error| broken(index, error.into()))?;
-    }
-    let stream = assembler.finish();
-    let starts: Vec<_> = stream.packets.iter().map(|packet| packet.body_start_bit).collect();
-    let mut parser = FrameParser::new(&config, &starts);
-    let mut synth = BlockSynth::new(&config);
-    let mut reader = stream.reader_at(0);
-
-    // No memory is reserved for the frames that the packets say they have, as broken ones could say anything.
+    let mut decoder = Decoder::new(sound)?;
     let mut channels = vec![Vec::new(); sound.channels.into()];
-    let scale = 10_f64.powf(f64::from(GAIN_SHIFT) / -20.0);
-    let mut append = |blocks: Vec<Vec<f64>>| {
-        for (channel, block) in channels.iter_mut().zip(blocks) {
-            channel.extend(block.into_iter().map(|sample| (sample * scale) as f32));
-        }
-    };
-    // How long the end of the last block overlaps with the next.
-    let mut overlap = 0;
-    for (index, packet) in stream.packets.iter().enumerate() {
-        skip_to(&mut reader, packet.frames_start_bit()).map_err(|error| broken(index, error.into()))?;
-        for _ in 0..packet.header.frame_count {
-            let mut frame = parser.parse_frame(&mut reader).map_err(|error| broken(index, error.into()))?;
-            for block in &mut frame.blocks {
-                raise_gains(block);
-                append(synth.block(block));
-                overlap = block.next_size.map_or(block.block_size, |next| next.min(block.block_size));
-            }
-        }
-    }
-    append(synth.flush());
-
-    for channel in &mut channels {
-        trim(channel, config.frame_length, overlap);
-        if !channel.iter().all(|sample| sample.is_finite()) {
-            return Err(Error::NotFinite);
+    while let Some(part) = decoder.next_part(sound.data)? {
+        for (channel, part) in channels.iter_mut().zip(part) {
+            channel.extend(part);
         }
     }
     Ok(channels)
 }
 
-/// Leaves out what is not part of the sound at the start and the end of a channel.
-fn trim(channel: &mut Vec<f32>, frame: u16, overlap: u16) {
-    // Half a frame of silence comes from the decoder, and one and a half are left from packing.
-    let start = 2 * usize::from(frame);
-    // The second half of the last overlap would need the block that does not come.
-    let end = channel.len().saturating_sub(usize::from(overlap / 2));
-    channel.truncate(end);
-    channel.drain(..start.min(end));
+/// How many samples of each channel a sound has. Only its last packets are decoded for that.
+pub(crate) fn length(sound: &Sound) -> Result<usize> {
+    let mut decoder = Decoder::new(sound)?;
+    let mut frames = 0;
+    for index in 0..decoder.packets(sound.data) {
+        frames += usize::from(decoder.header(index, sound.data)?.frame_count);
+    }
+    let frame = usize::from(decoder.config.frame_length);
+    let mut length = (frames * frame).saturating_sub(2 * frame + left_out(&decoder.config));
+    decoder.seek(length, sound.data)?;
+    while let Some(part) = decoder.next_part(sound.data)? {
+        length += part[0].len();
+    }
+    Ok(length)
 }
+
+/// Decodes a sound packet by packet, so that only a little of it is in memory at a time.
+pub(crate) struct Decoder {
+    config: StreamConfig,
+    channels: usize,
+    synth: BlockSynth,
+    /// The packet whose frames come next.
+    packet: usize,
+    /// How many samples of each channel are left out before the next one that counts.
+    skip: usize,
+    /// How long the end of the last block overlaps with the next.
+    overlap: u16,
+    is_finished: bool,
+}
+
+impl Decoder {
+    /// Begins at the start of a sound.
+    pub fn new(sound: &Sound) -> Result<Self> {
+        let config = configure(sound)?;
+        Ok(Self {
+            synth: BlockSynth::new(&config),
+            channels: sound.channels.into(),
+            packet: 0,
+            skip: left_out(&config),
+            overlap: 0,
+            is_finished: false,
+            config,
+        })
+    }
+
+    /// Goes to a sample of the sound in `data`. All packets have to be looked at, but only the last two or so before
+    /// that sample are decoded.
+    pub fn seek(&mut self, sample: usize, data: &[u8]) -> Result<()> {
+        let length = usize::from(self.config.frame_length);
+        let wanted = sample + left_out(&self.config);
+        // The start of a frame overlaps with the one before.
+        let first_frame = (wanted / length).saturating_sub(1);
+        let (mut packet, mut before) = (0, 0);
+        let mut frames = 0;
+        for index in 0..self.packets(data) {
+            if frames > first_frame {
+                break;
+            }
+            let count = self.header(index, data)?.frame_count;
+            if count > 0 {
+                (packet, before) = (index, frames);
+            }
+            frames += usize::from(count);
+        }
+        self.synth = BlockSynth::new(&self.config);
+        self.packet = packet;
+        self.skip = wanted - before * length;
+        self.overlap = 0;
+        self.is_finished = false;
+        Ok(())
+    }
+
+    /// Decodes the next samples of each channel, or gives nothing at the end.
+    pub fn next_part(&mut self, data: &[u8]) -> Result<Option<Vec<Vec<f32>>>> {
+        if self.is_finished {
+            return Ok(None);
+        }
+        let mut part = vec![Vec::new(); self.channels];
+        if self.packet < self.packets(data) {
+            self.decode_packet(data, &mut part)?;
+            self.packet += 1;
+        } else {
+            self.is_finished = true;
+            append(&mut part, self.synth.flush());
+            // The second half of the last overlap would need the block that does not come.
+            let end = part[0].len().saturating_sub(usize::from(self.overlap / 2));
+            part.iter_mut().for_each(|channel| channel.truncate(end));
+        }
+        let skipped = self.skip.min(part[0].len());
+        self.skip -= skipped;
+        for channel in &mut part {
+            channel.drain(..skipped);
+            if !channel.iter().all(|sample| sample.is_finite()) {
+                return Err(Error::NotFinite);
+            }
+        }
+        Ok(Some(part))
+    }
+
+    /// Decodes the frames that begin in the next packet.
+    fn decode_packet(&mut self, data: &[u8], part: &mut [Vec<f32>]) -> Result<()> {
+        let count = self.header(self.packet, data)?.frame_count;
+        if count == 0 {
+            return Ok(());
+        }
+        // The last frame ends in the next packet, which says where.
+        let mut assembler = PacketAssembler::new(&self.config);
+        let mut push =
+            |index| assembler.push_packet(packet(index, data, &self.config)).map_err(|error| broken(index, error));
+        let first = push(self.packet)?;
+        let next = self.packet + 1;
+        let end = if next < self.packets(data) { Some(push(next)?.frames_start_bit()) } else { None };
+
+        let mut reader = assembler.reader_at(first.frames_start_bit());
+        // Frames depend on those before only inside a packet.
+        let mut parser = FrameParser::new(&self.config, &[0]);
+        for _ in 0..count {
+            let mut frame = parser.parse_frame(&mut reader).map_err(|error| broken(self.packet, error))?;
+            for block in &mut frame.blocks {
+                raise_gains(block);
+                append(part, self.synth.block(block));
+                self.overlap = block.next_size.map_or(block.block_size, |next| next.min(block.block_size));
+            }
+        }
+        // Packets can end with unused bits.
+        if end.is_some_and(|end| reader.position() as u64 > end) {
+            return Err(broken(next, Overrun));
+        }
+        Ok(())
+    }
+
+    fn packets(&self, data: &[u8]) -> usize {
+        data.len().div_ceil(self.config.block_align.into())
+    }
+
+    fn header(&self, index: usize, data: &[u8]) -> Result<PacketHeader> {
+        PacketHeader::parse(&self.config, &mut BitReader::new(packet(index, data, &self.config)))
+            .map_err(|error| broken(index, error))
+    }
+}
+
+/// The bytes of a packet. The last one may be too short.
+fn packet<'a>(index: usize, data: &'a [u8], config: &StreamConfig) -> &'a [u8] {
+    let size = usize::from(config.block_align);
+    &data[index * size..data.len().min((index + 1) * size)]
+}
+
+/// How many samples at the start are not part of the sound. Half a frame of silence comes from the decoder, and one
+/// and a half are left from packing.
+fn left_out(config: &StreamConfig) -> usize {
+    2 * usize::from(config.frame_length)
+}
+
+fn append(channels: &mut [Vec<f32>], blocks: Vec<Vec<f64>>) {
+    let scale = 10_f64.powf(f64::from(GAIN_SHIFT) / -20.0);
+    for (channel, block) in channels.iter_mut().zip(blocks) {
+        channel.extend(block.into_iter().map(|sample| (sample * scale) as f32));
+    }
+}
+
+fn broken(packet: usize, source: impl std::error::Error + Send + Sync + 'static) -> Error {
+    Error::Packet { packet, source: Box::new(source) }
+}
+
+/// The frames of one packet go on where those of the next begin.
+#[derive(Debug, thiserror::Error)]
+#[error("the frames before it go on for too long")]
+struct Overrun;
 
 /// Makes a block louder by [`GAIN_SHIFT`].
 fn raise_gains(block: &mut ParsedBlock) {
@@ -105,29 +229,6 @@ fn configure(sound: &Sound) -> Result<StreamConfig> {
             FRAME_SIZES.contains(&config.frame_length) && u32::from(block) * 8 > config.packet_header_bits()
         })
         .ok_or(Error::Format { rate, bytes_per_second, packet: block })
-}
-
-/// Goes on to the first frame that starts in a packet. Packets can end with unused bits.
-fn skip_to(reader: &mut BitReader, start: u64) -> Result<(), SkipError> {
-    /// More than one call of the reader can take.
-    const STEP: u64 = 32;
-
-    let position = reader.position() as u64;
-    let mut left = start.checked_sub(position).ok_or(SkipError::Overrun)?;
-    while left > 0 {
-        let step = left.min(STEP);
-        reader.read_bits(step as u8)?;
-        left -= step;
-    }
-    Ok(())
-}
-
-#[derive(Debug, thiserror::Error)]
-enum SkipError {
-    #[error("the frames before it go on for too long")]
-    Overrun,
-    #[error(transparent)]
-    End(#[from] BitstreamEnd),
 }
 
 #[cfg(test)]

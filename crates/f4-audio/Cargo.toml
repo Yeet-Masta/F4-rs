@@ -9,5 +9,8 @@ workspace = true
 
 [dependencies]
 f4-formats.workspace = true
+f4-forms.workspace = true
+glam.workspace = true
 oxideav-wma.workspace = true
+slotmap.workspace = true
 thiserror.workspace = true

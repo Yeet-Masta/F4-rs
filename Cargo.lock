@@ -544,7 +544,10 @@ name = "f4-audio"
 version = "0.0.0"
 dependencies = [
  "f4-formats",
+ "f4-forms",
+ "glam",
  "oxideav-wma",
+ "slotmap",
  "thiserror 2.0.27",
 ]
 
