@@ -76,7 +76,7 @@ address,status,rust_path,note
 0x140cd9f80,merged,,0x140cd9ef0
 0x140cd9fc0,todo,,
 0x140cd9ff0,todo,,
-0x140cda040,todo,,
+0x140cda040,ported,f4_save::buffer::Reader::count,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
 0x140cda090,ported,f4_formats::save::write::write_text,crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again
 0x140cda100,ported,f4_formats::save::text,crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again
 0x140cda1d0,dropped,,nothing in the executable refers to it
@@ -125,7 +125,7 @@ address,status,rust_path,note
 0x140cdb160,ported,f4_save::buffer::FormNumbers::encode,crates/f4-oracle/tests/saves.rs::three_bytes_stand_for_the_same_form_as_in_the_game
 0x140cdb310,ported,f4_save::buffer::FormNumbers::decode,crates/f4-oracle/tests/saves.rs::three_bytes_stand_for_the_same_form_as_in_the_game
 0x140cdb3e0,ported,f4_formats::save::write::write_numbers,crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again
-0x140cdb4d0,todo,,
+0x140cdb4d0,ported,f4_save::plugins::SavedPlugins::convert_all,crates/f4-save/src/plugins.rs::forms_that_are_gone_keep_their_places
 0x140cdb6b0,todo,,
 0x140cdb790,dropped,,nothing in the executable refers to it
 0x140cdb7a0,dropped,,nothing in the executable refers to it
@@ -169,7 +169,7 @@ address,status,rust_path,note
 0x140cde3d0,todo,,
 0x140cde3f0,dropped,,nothing in the executable refers to it
 0x140cde400,dropped,,nothing in the executable refers to it
-0x140cde410,todo,,
+0x140cde410,ported,f4_save::plugins::SavedPlugins::convert,crates/f4-oracle/tests/save_forms.rs::forms_move_with_their_plugins_as_in_the_game
 0x140cde480,todo,,
 0x140cde490,todo,,
 0x140cde4b0,todo,,
@@ -956,7 +956,7 @@ address,status,rust_path,note
 0x140d06430,todo,,
 0x140d06470,todo,,
 0x140d064c0,todo,,
-0x140d06520,todo,,
+0x140d06520,ported,f4_save::buffer::Reader::version,crates/f4-save/src/reference.rs::broken_data_is_an_error
 0x140d06530,ported,f4_formats::save::ChangedForm::unpack,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
 0x140d066e0,dropped,,nothing in the executable refers to it
 0x140d06760,dropped,,nothing in the executable refers to it
@@ -970,12 +970,12 @@ address,status,rust_path,note
 0x140d06a60,ported,f4_formats::save::block,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_header_and_plugins
 0x140d06af0,crate,,std
 0x140d06b20,crate,,std
-0x140d06ba0,todo,,
+0x140d06ba0,ported,f4_save::buffer::Reader::version,crates/f4-save/src/reference.rs::broken_data_is_an_error
 0x140d06bc0,ported,f4_save::buffer::Reader::form,crates/f4-oracle/tests/saves.rs::three_bytes_stand_for_the_same_form_as_in_the_game
 0x140d06c40,ported,f4_formats::save::text,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_header_and_plugins
-0x140d06d40,todo,,
+0x140d06d40,ported,f4_save::buffer::Reader::text,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
 0x140d06d80,dropped,,nothing in the executable refers to it
-0x140d06dc0,todo,,
+0x140d06dc0,ported,f4_save::buffer::Reader::count,crates/f4-oracle/tests/save_forms.rs::numbers_of_variable_size_are_those_of_the_game
 0x140d06e20,ported,f4_formats::reader::Reader::read,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_header_and_plugins
 0x140d06e60,todo,,
 0x140d06ee0,todo,,
@@ -1054,23 +1054,23 @@ address,status,rust_path,note
 0x140d09830,generated,,
 0x140d09890,todo,,
 0x140d098a0,dropped,,nothing in the executable refers to it
-0x140d098b0,todo,,
-0x140d098d0,todo,,
+0x140d098b0,generated,f4_save::buffer::Writer,
+0x140d098d0,generated,f4_save::buffer::Writer,
 0x140d09940,todo,,
 0x140d09960,ported,f4_formats::save::write::write_block,crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again
-0x140d09a20,todo,,
-0x140d09aa0,todo,,
+0x140d09a20,ported,f4_save::buffer::Writer::form,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
+0x140d09aa0,ported,f4_save::buffer::Writer::form,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
 0x140d09b30,ported,f4_formats::save::write::write_text,crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again
-0x140d09c10,todo,,
-0x140d09c70,todo,,
-0x140d09d80,todo,,
-0x140d09eb0,todo,,
+0x140d09c10,dropped,,"a list is written once its length is known, so nothing has to make room for it afterwards"
+0x140d09c70,ported,f4_save::buffer::Writer::count,crates/f4-oracle/tests/save_forms.rs::numbers_of_variable_size_are_those_of_the_game
+0x140d09d80,ported,f4_save::buffer::Writer::count,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
+0x140d09eb0,ported,f4_save::buffer::Writer::bytes,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
 0x140d09f30,todo,,
 0x140d09fd0,todo,,
-0x140d0a090,todo,,
-0x140d0a110,todo,,
-0x140d0a220,todo,,
-0x140d0a2a0,todo,,
+0x140d0a090,ported,f4_save::buffer::Writer::bytes,crates/f4-oracle/tests/save_forms.rs::references_are_read_and_written_again
+0x140d0a110,generated,f4_save::buffer::Writer,
+0x140d0a220,dropped,,"a list is written once its length is known, so nothing has to make room for it afterwards"
+0x140d0a2a0,generated,f4_save::buffer::Writer,
 0x140d0a340,todo,,
 0x140d0a350,todo,,
 0x140d0a360,todo,,
