@@ -116,3 +116,31 @@ unsafe extern "win64" fn seek(file: &mut TextFile, distance: i64, from: u32, pos
     unsafe { position.write(file.position as u64) };
     0
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Reads up to four bytes, as the game does.
+    fn next(file: &mut TextFile) -> Vec<u8> {
+        let (mut bytes, mut count) = ([0; 4], 0);
+        // SAFETY: there is room for so many bytes and for their number.
+        let result = unsafe { read(file, bytes.as_mut_ptr(), 4, &mut count) };
+        assert_eq!(result, 0);
+        bytes[..count as usize].to_vec()
+    }
+
+    #[test]
+    fn a_file_is_read_from_where_the_game_is_in_it() {
+        let contents = b"fontlib".to_vec();
+        let mut file = TextFile { table: &TABLE, size: 7, users: ONE_USER, contents, position: 0 };
+        assert_eq!([next(&mut file), next(&mut file), next(&mut file)], [&b"font"[..], b"lib", b""]);
+
+        let mut position = 0;
+        for (distance, expected) in [(-3, 4), (-9, 0), (99, 7)] {
+            // SAFETY: there is a place for the position.
+            assert_eq!(unsafe { seek(&mut file, distance, 1, &mut position) }, 0);
+            assert_eq!(position, expected);
+        }
+    }
+}

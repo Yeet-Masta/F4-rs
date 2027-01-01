@@ -136,7 +136,7 @@ impl<'a> Bits<'a> {
 /// Does what a tag says that places something, or changes what is at this depth.
 fn place(shown: &mut BTreeMap<u16, Placed>, contents: &[u8], has_more_flags: bool) {
     let mut bits = Bits::new(contents);
-    let [_actions, _clips, has_name, _ratio, has_colors, has_matrix, has_character, is_change] =
+    let [_actions, _clips, has_name, has_ratio, has_colors, has_matrix, has_character, is_change] =
         [(); 8].map(|()| bits.flag());
     let more = if has_more_flags { bits.unsigned(8) } else { 0 };
     let (has_class, has_image) = (more & 0x08 != 0, more & 0x10 != 0);
@@ -147,16 +147,16 @@ fn place(shown: &mut BTreeMap<u16, Placed>, contents: &[u8], has_more_flags: boo
     if has_character {
         bits.u16();
     }
-    let new = Placed { name: None, place: Bits::new(&[0, 0]).place() };
     let old = if is_change { shown.get(&depth).cloned() } else { None };
-    let mut placed = old.unwrap_or(new);
+    // A matrix of nothing but zero bits changes nothing.
+    let mut placed = old.unwrap_or_else(|| Placed { name: None, place: Bits::new(&[0, 0]).place() });
     if has_matrix {
         placed.place = Place { alpha: placed.place.alpha, ..bits.place() };
     }
     if has_colors {
         placed.place.alpha = bits.alpha();
     }
-    if _ratio {
+    if has_ratio {
         bits.u16();
     }
     if has_name {

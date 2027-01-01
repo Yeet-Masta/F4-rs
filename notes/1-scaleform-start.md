@@ -62,6 +62,9 @@ Files that they load by themselves in this time: HUDMenu `Components/ConditionCl
 - The names of the calls of V.A.T.S. are those of the C++.
 - Code, file opener, screen size and random numbers of the game are as before afterwards.
 
+19 errors were planted in the code that asks, and 18 of them make a test fail now: a child left out, width for height, memory not put back, another mouse button, another keyboard, signed numbers as unsigned, no scaling, arguments shifted by one, the wrong kind of message, no `onCodeObjCreate`, no `SetPlatform`, no `SetSafeRect`, the screen turned, messages and files of the movie before, the next function's name, a text file read wrongly, the wheel turned around.
+The first round missed five of them (memory, scaling, platform, safe part, messages of the movie before), for which tests were added or made stricter. **Still missed:** other random numbers at the start that are the same each time, as no test knows the right ones.
+
 ## What M8.1 has to know
 
 1. **Made-up names depend on when one asks.** Things without a name get `instance1`, `instance2` and so on when a script first sees them, and `shown` is such a look. Ask both players at the same moments, and do not compare these names.
@@ -79,6 +82,8 @@ Files that they load by themselves in this time: HUDMenu `Components/ConditionCl
 - Sizes of letters come from the owner's fonts, but were not compared with anything.
 - What is in buttons of Flash (`SimpleButton`), as scripts cannot list it. Gamepads and several movies at once were not tried.
 - V.A.T.S. and other menus get more from the game later, in code of their own (`VatsMenuObj`). Here they have only what they are opened with.
+
+- Nothing was compared with the running game. Scaleform and Havok, or Scaleform and scenes, were not tried in one process.
 
 ## What mods need beyond this
 

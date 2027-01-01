@@ -47,7 +47,7 @@ fn names(calls: &[Call]) -> Vec<&str> {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn menus_call_the_game_when_they_are_opened() {
     game().with_scaleform(files(), |scaleform| {
         for menu in &MENUS {
@@ -71,7 +71,7 @@ fn menus_call_the_game_when_they_are_opened() {
 
 /// The names as the C++ has them, in `VATSMenuPrivate::ASFunctionHandler::MapCodeObjectFunctions`.
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn the_game_says_which_functions_a_menu_can_call() {
     const VATS: [&str; 8] = [
         "SelectPart",
@@ -95,7 +95,7 @@ fn the_game_says_which_functions_a_menu_can_call() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn calls_have_the_arguments_of_the_movie() {
     game().with_scaleform(files(), |scaleform| {
         let mut movie = scaleform.open_menu(menu("DialogueMenu")).unwrap();
@@ -116,7 +116,7 @@ fn calls_have_the_arguments_of_the_movie() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn movies_load_other_files_by_themselves() {
     /// The files that a menu asks for in its first second, without its own movie.
     fn loaded(menu: &Menu) -> Vec<String> {
@@ -140,7 +140,7 @@ fn movies_load_other_files_by_themselves() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn errors_of_scripts_and_what_they_trace_are_told_apart() {
     game().with_scaleform(files(), |scaleform| {
         // Without the game, the list of credits is missing in every frame. The game's Scaleform has no texts for errors.

@@ -44,7 +44,7 @@ fn click([x, y]: [f64; 2]) -> [Input; 3] {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn a_typed_command_reaches_the_game() {
     const ENTER: u32 = 13;
 
@@ -66,7 +66,7 @@ fn a_typed_command_reaches_the_game() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn a_click_hits_the_button_that_is_shown_there() {
     game().with_scaleform(files(), |scaleform| {
         let mut movie = scaleform.open_menu(menu("SleepWaitMenu")).unwrap();
@@ -85,7 +85,7 @@ fn a_click_hits_the_button_that_is_shown_there() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn the_wheel_scrolls_what_is_under_the_mouse() {
     game().with_scaleform(files(), |scaleform| {
         let mut movie = scaleform.open_menu(menu("Console")).unwrap();
@@ -111,7 +111,7 @@ fn the_wheel_scrolls_what_is_under_the_mouse() {
 
 /// The expected values are what functions of `Array` give by the rules of ActionScript.
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn values_mean_the_same_in_the_movie() {
     game().with_scaleform(files(), |scaleform| {
         let mut movie = scaleform.open_menu(menu("Console")).unwrap();
@@ -135,7 +135,7 @@ fn values_mean_the_same_in_the_movie() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn the_movie_gets_what_the_game_answers() {
     game().with_scaleform(files(), |scaleform| {
         let mut movie = scaleform.open_menu(menu("Console")).unwrap();
@@ -153,7 +153,7 @@ fn the_movie_gets_what_the_game_answers() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn what_is_not_there_gives_nothing() {
     game().with_scaleform(files(), |scaleform| {
         let missing = scaleform.open(r"Interface\NoMenu.swf");
@@ -170,7 +170,7 @@ fn what_is_not_there_gives_nothing() {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn menus_know_the_screen_and_what_somebody_plays_with() {
     let number = |number: f64| Some(Data::Number(number));
     game().with_scaleform(files(), |scaleform| {
@@ -217,7 +217,7 @@ impl Lent {
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn the_game_is_as_before_when_the_movies_end() {
     /// `BSScaleformFileOpener::OpenFileEx`
     const ORIGINAL_OPENER: usize = 0x1_4211_4720;

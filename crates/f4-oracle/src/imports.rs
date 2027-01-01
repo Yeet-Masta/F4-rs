@@ -457,14 +457,10 @@ unsafe extern "win64" fn wcscat_s(to: *mut u16, room: usize, from: *const u16) -
 
 /// Compares text without regard to case. The result is the difference of the first letters that are not the same.
 unsafe extern "win64" fn wcsicmp(left: *const u16, right: *const u16) -> c_int {
-    for at in 0.. {
-        // SAFETY: the game vouches for its arguments, and this stops at the end of the shorter text.
-        let (left, right) = unsafe { (towlower(*left.add(at)), towlower(*right.add(at))) };
-        if left != right || left == 0 {
-            return c_int::from(left) - c_int::from(right);
-        }
-    }
-    0
+    // SAFETY: the game vouches for its arguments, and the search stops at the end of the shorter text.
+    let letters = |at| unsafe { (towlower(*left.add(at)), towlower(*right.add(at))) };
+    let decides = |&(left, right): &(u16, u16)| left != right || left == 0;
+    (0..).map(letters).find(decides).map_or(0, |(left, right)| c_int::from(left) - c_int::from(right))
 }
 
 /// Only numbers to the base 10 have a sign. Others show the bits.

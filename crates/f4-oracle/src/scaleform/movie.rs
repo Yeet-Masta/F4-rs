@@ -4,7 +4,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,
     ffi::{CString, c_char, c_void},
-    mem,
+    mem::{self, offset_of},
     ptr::{self, NonNull},
 };
 
@@ -364,6 +364,8 @@ struct Event {
     modifiers: u8,
     content: EventContent,
 }
+
+const _: () = assert!(offset_of!(Event, content) == 8 && size_of::<Event>() == 0x1c);
 
 #[repr(C)]
 union EventContent {

@@ -35,7 +35,7 @@ fn run_all<'a>(game: &mut Game, paths: impl Iterator<Item = &'a str>) -> Vec<(&'
 }
 
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn every_movie_runs_for_a_second_and_answers_the_same_again() {
     let files = files();
     let paths = files.movies();
@@ -86,7 +86,7 @@ fn check(shown: &Shown, expected: &[Placed]) -> Result<(), String> {
 
 /// The control: here the answers are known without the game.
 #[test]
-#[ignore = "needs the game's executable and archives"]
+#[ignore = "needs the game's executable and files"]
 fn movies_without_scripts_show_what_their_files_say() {
     let files = files();
     let (mut movies, mut frames, mut things, mut names) = (0, 0, 0, 0);
