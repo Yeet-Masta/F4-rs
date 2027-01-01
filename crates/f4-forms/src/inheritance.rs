@@ -227,6 +227,11 @@ impl<'a> People<'a> {
     pub fn appear(&self, person: &Form<Person>, chosen: &Chosen) -> Form<Person> {
         let mut new = person.clone();
         new.data.looks.face_of = Some(Link::new(person.id));
+        // This copies the list of items once more, see below.
+        new.data.contents.items.reverse();
+        // The original forgets these, and only has the first two again if the traits are from a template.
+        (new.bounds, new.sound_tags) = (None, None);
+        new.data.activate_text = None;
         self.take_parts(&mut new, Some(chosen));
         new
     }

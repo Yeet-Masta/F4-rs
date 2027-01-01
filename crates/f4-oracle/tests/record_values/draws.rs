@@ -91,6 +91,10 @@ struct Objects {
     size: u32,
 }
 
+/// The size of its items, and where those have their conditions.
+const OBJECT_SIZE: usize = 0x58;
+const CONDITIONS: usize = 0x30;
+
 /// Seeds the dice of the game.
 pub fn seed_game(game: &Game, seed: u32) {
     // SAFETY: the signature is that of `BSRandom::Init`.
@@ -124,7 +128,7 @@ pub unsafe fn conditions_at(address: usize, game_forms: &GameForms) -> Condition
 fn same_taken(ours: &[Taken<'_>], theirs: &Objects, game_forms: &GameForms, context: &dyn Fn() -> String) {
     assert_eq!(ours.len(), theirs.size as usize, "{}", context());
     for (place, ours) in ours.iter().enumerate() {
-        let theirs = GameForm { address: theirs.items + place * 0x58 };
+        let theirs = GameForm { address: theirs.items + place * OBJECT_SIZE };
         // SAFETY: the places and types are those of `CALCED_OBJECT`.
         unsafe {
             let title: *const c_char = theirs.get(8);
@@ -142,13 +146,13 @@ fn same_taken(ours: &[Taken<'_>], theirs: &Objects, game_forms: &GameForms, cont
             };
             assert_eq!(ours.ownership.condition, condition, "{}", context());
             assert_eq!(ours.ownership.health.to_bits(), theirs.get::<u32>(0x28), "{}", context());
-            assert_eq!(ours.conditions, conditions_at(theirs.address + 0x30, game_forms), "{}", context());
+            assert_eq!(ours.conditions, conditions_at(theirs.address + CONDITIONS, game_forms), "{}", context());
         }
     }
 }
 
 /// Levels at which lists are compared.
-const LEVELS: [u16; 20] = [0, 1, 2, 3, 5, 7, 9, 12, 15, 18, 20, 24, 28, 33, 40, 48, 55, 70, 100, 65535];
+pub const LEVELS: [u16; 20] = [0, 1, 2, 3, 5, 7, 9, 12, 15, 18, 20, 24, 28, 33, 40, 48, 55, 70, 100, 65535];
 
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -158,6 +162,7 @@ fn leveled_lists_give_the_same() {
     const CALCULATE: usize = 0x1_4015_bdb0;
     const BEGIN_ARRAY: usize = 0x1_41b1_0d00;
     const END_OBJECTS: usize = 0x1_4014_b430;
+    const KEYWORD_CHANCE: usize = 0x1_4015_b3d0;
     /// How many seeds have the same settings.
     const SEEDS: u32 = 10;
 
@@ -165,7 +170,9 @@ fn leveled_lists_give_the_same() {
 
     make_labels();
     let (records, forms) = (records(), forms());
-    let keyword = records.iter().find(|record| record.tag == Keyword::TAG).unwrap().id;
+    let keywords = records.iter().filter(|record| record.tag == Keyword::TAG).map(|record| record.id);
+    let keywords: Vec<_> = keywords.collect();
+    let keyword = keywords[0];
     let mut game = game();
     let game_forms =
         GameForms::load(&game, |tag| LISTS.contains(&tag) || [Global::TAG, Keyword::TAG, Tag(*b"WEAP")].contains(&tag));
@@ -174,12 +181,13 @@ fn leveled_lists_give_the_same() {
     let mut counts = [0_usize; 3];
     with_player(&mut game, |game, set_level| {
         // SAFETY: the signatures are those of the original, and the game has a pointer to the keyword.
-        let (calculate, begin, end) = unsafe {
+        let (calculate, begin, end, chance_of) = unsafe {
             *game.global::<usize>(SPECIAL_KEYWORD) = game_forms.get(keyword).unwrap().address;
             (
                 game.function::<Calculate>(CALCULATE),
                 game.function::<unsafe extern "win64" fn(*mut u32)>(BEGIN_ARRAY),
                 game.function::<unsafe extern "win64" fn(*mut Objects)>(END_OBJECTS),
+                game.function::<unsafe extern "win64" fn(usize, usize) -> u32>(KEYWORD_CHANCE),
             )
         };
         for group in 0..10 {
@@ -215,17 +223,16 @@ fn leveled_lists_give_the_same() {
                         let mut random = Random::new(seed);
                         let ours = draw.take(FormId(list.id), level, count, &mut random);
                         let context = || format!("{} {:x} level {level} seed {seed}: {ours:?}", list.tag, list.id);
-                        if theirs.size as usize != ours.len() {
-                            println!(
-                                "player {player_level} {:?} game {} {:?}",
-                                draw.levels,
-                                theirs.size,
-                                forms.leveled_characters.get(FormId(list.id))
-                            );
-                            println!("next {} {}", random.clone().number(), next_of_game(game));
-                        }
                         same_taken(&ours, &theirs, &game_forms, &context);
                         assert_eq!(random.number(), next_of_game(game), "{}", context());
+                        if let Some(taken) = ours.last() {
+                            let keyword = keywords[counts[0] % keywords.len()];
+                            let chance = taken.conditions.chance_of(Link::new(FormId(keyword)), forms, &settings);
+                            let filter = theirs.items + (ours.len() - 1) * OBJECT_SIZE + CONDITIONS;
+                            // SAFETY: the filter is part of the last object.
+                            let chance_in_game = unsafe { chance_of(filter, game_forms.get(keyword).unwrap().address) };
+                            assert_eq!(chance, chance_in_game, "{keyword:x} {}", context());
+                        }
                         counts[0] += 1;
                         counts[1] += ours.len();
                         counts[2] += ours.iter().filter(|taken| taken.conditions.is_special).count();
