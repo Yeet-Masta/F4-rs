@@ -14,7 +14,7 @@ This is S1a, the first part of M5. It runs on one thread and nothing waits.
 | Real functions | 54,026 calls of functions from these scripts, with made-up arguments: what they return, what the log says, and the state and variables afterwards | The same |
 | Each operation | With values of every type, literals, `None`, `self`, `::State` and variables that are not there | The same |
 | Operations in any order | 1,500 functions of 40 random steps each, always the same ones | The same |
-| Calls, states, parents, properties, casts to other scripts on a thing | Made-up families of classes, with 27 kinds of wrong calls | The same |
+| Calls, states, parents, properties, casts to other scripts on a thing | Made-up families of classes, with 20 kinds of wrong calls | The same |
 | Classes that are refused | Made-up broken scripts | The same classes, for the same reasons |
 | Properties from outside | Reading and writing, allowed or not | The same |
 
@@ -73,11 +73,11 @@ What scripts do is locked. Each of these has a test against the game.
 | A script that divides the lowest whole number by -1 | Crashes | Gives the lowest number, and 0 for the remainder | Nobody, as far as known | `the_lowest_number_can_be_divided` in `crates/f4-script/tests/machine.rs` |
 | A struct that has itself, turned into text | Never ends, and crashes | Ends in dots after 16 levels. So do structs in structs in structs that are deeper than that | Files that no compiler makes | `circles_end` in `crates/f4-script/tests/machine.rs` |
 | How text is spelled that differs only in case from text that the game had before | Takes the older spelling | Keeps its own | Text that scripts put together and show | None against the game: the comparison ignores case |
-| Classes with more than 1,023 variables or properties, or 2,047 functions | Loses count | Takes them | Mods with such scripts | None |
+| Classes with more than 1,023 variables or properties, or 2,047 functions | Refuses them, as its counters are too small | Takes them | Mods with such scripts | None |
 
 ## Tests
 
-`crates/f4-oracle/tests/script_machine/` has 22 tests that need the executable; those in `owned.rs` need the archives too. Run them with `cargo test --workspace --test script_machine -- --include-ignored`. `crates/f4-script` has 15 of its own that CI runs, besides the 5 that were there.
+`crates/f4-oracle/tests/script_machine/` has 23 tests that need the executable; those in `owned.rs` need the archives too. Run them with `cargo test --workspace --test script_machine -- --include-ignored`. `crates/f4-script` has 15 of its own that CI runs, besides the 5 that were there.
 
 - `compiled.rs` writes scripts in the format of the compiler from a short text, so that the game and the port read the same bytes.
 - `original.rs` starts the game's machine, with stand-ins for what the game would give it. It needs `_strtoi64`, which `imports.rs` of `f4-oracle` does not have. That file is not part of this task, so the test puts it in place itself. It should move there.
@@ -90,7 +90,7 @@ PLANTED
 
 | Status | Rows | Which |
 |---|---:|---|
-| `ported` | 207 | 78 functions of the error texts, the operations, linking, looking up, objects |
+| `ported` | 207 | 96 functions for texts of errors, the operations, linking, looking up, objects |
 | `generated` | 310 | **Bulk rules:** names that are constants of each source file (as for other constants before); the code that the compiler makes around each error text and each callback (`CachedErrorMessageImpl`, `std::function`: make, copy, move, delete); destructors that only release |
 | `crate`, `std` | 98 | **Bulk rule:** hash tables, trees, arrays and sorting that only the linker, the operations and the lists of a class use |
 | `dropped` | 41 | 30 that pack instructions into bits, and 11 that read or fill the union behind a variable |

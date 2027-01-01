@@ -359,6 +359,25 @@ fn arrays_grow_to_their_limit() {
     compare_all(codes.map(str::to_owned));
 }
 
+/// What does not fit into 1,023 letters ends in dots. Here it does so at every length around that.
+#[test]
+#[ignore = "needs the game's executable"]
+fn long_text_is_cut_off() {
+    let codes = (1000..1030).flat_map(|length| {
+        let text = "x".repeat(length);
+        let list = "ArrayClear ss2\nArrayAdd ss2";
+        [
+            format!("Assign ss2 None\nCast v \"{text}\"\nCast s v"),
+            format!("{list} \"{text}\" 1\nCast s ss2"),
+            format!("{list} \"{text}\" 1\nArrayAdd ss2 \"\" 1\nCast s ss2"),
+            format!("{list} \"\" 1\nArrayAdd ss2 \"{text}\" 1\nCast s ss2"),
+            format!("{list} \"\" 2\nArrayInsert ss2 \"{text}\" 1\nCast s ss2"),
+            format!("StructSet t2 y \"{text}\"\nCast s t2"),
+        ]
+    });
+    compare(codes.map(|code| (code, "s")));
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn structs_change() {
