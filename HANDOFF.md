@@ -280,7 +280,7 @@ Each has a default so that work never waits. **Tell the owner which default you 
 | **Scaleform** (27,087 functions, 18,532 of them reachable; runs the `.swf` menus) | Decided (the owner, 1 January 2027): **a Flash player runs the menus**, because mods that replace menus or add some have to work. Which one is open: [Ruffle](https://github.com/ruffle-rs/ruffle), extended by what Scaleform has beyond Flash, if an experiment shows that it can run the game's menus and those of mods; otherwise a port. The experiment takes three sessions at most, needs nothing from M5 to M7, and compares with the game's own player (oracle C) | Ruffle is not on crates.io; pin a git commit. Scaleform's own ActionScript extensions are the risk. **If Ruffle wins, the expat, PCRE and libpng rows above are not needed**. Menus written in Rust instead were considered and refused: mods with Flash menus of their own would stop working |
 | **Renderer** | Decided: `wgpu`, with the game's shaders translated when the program runs (`DECISIONS.md`) | Direct3D 11 would tie the program to Windows |
 | **Umbra** (954 functions, occlusion culling) | Port the reader and query. Until then, draw without culling | No crate found that reads its baked data |
-| **Audio** | `cpal` for output and a mixer of our own, as the program has to run on Linux without Proton. Not tried yet | XAudio2 exists only on Windows |
+| **Audio** | `cpal` for output and a mixer of our own, as the program has to run on Linux without Proton. The mixer is not tried yet. `oxideav-wma` decodes the game's sounds, see `notes/1-sound.md` | XAudio2 exists only on Windows |
 | **Compressed sound (`.xwm`) and videos (Bink)** | Open. Find out at the start of M8 whether a Rust decoder reads the owner's `.xwm` files. Without one for Bink, skip videos | The owner's Bink DLL is a Windows library: a Linux program cannot simply load it. The same goes for the NvFlex and God Rays DLLs, which are optional |
 | **Bethesda.net** (`src/bnet`, 6,496 functions) | Decided (the owner, 1 January 2027): dropped, as it cannot be tested without the live service | |
 
@@ -399,10 +399,9 @@ calls its functions. `WinMain` does not run. So these limits hold for every use:
 
 So rays (M6.3) and single steps (M6.4) can be proven with C1. DECISIONS.md says what to watch out for when comparing, and what does not work yet: the game's own `bhkWorld`, several threads, constraints, ragdolls, characters and cloth.
 
-**The game's own Scaleform** was tried on 31 December 2026 with a sketch that is not in the repository. It starts (`BSScaleformManager`, 0x140d4d7f0, with `TGetOrCreateStream`, 0x141b7ec90, made to fail, as no archives are mounted).
-Seven of the owner's menus, among them the main menu, HUD and Pip-Boy, are read and run for 30 frames, with `BSScaleformFileOpener::OpenFileEx` (0x142114720) replaced by one that reads the archive. The ordinary C functions that this needs are in `imports.rs`.
+**The game's own Scaleform** runs in tests (`f4_oracle::scaleform`, M8.0): it opens 345 of the 349 movies of the owner, and answers what they show, which functions of the game they call, and what they do with mouse and keyboard. `notes/1-scaleform-start.md` says more.
 
-**Not tried:** Havok's `.hkx` files, animation and behaviour graphs; menus with the game behind them, their input, and what they draw; sound. Nor was any result compared with the running game. The first step of M6 and of M8 is to settle these before anything is ported.
+**Not tried:** animation and behaviour graphs; menus with the game behind them, and what they draw; the mix of sounds. Nor was any result compared with the running game. The first step of M6 and of M8 is to settle these before anything is ported.
 
 `f4_decomp_exe/tools/compare_run.py` runs functions from two images with the same made-up memory. It can test about half of all functions, and its own notes call it a help and no proof.
 
