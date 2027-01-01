@@ -113,7 +113,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 - `PERK`, with all kinds of entries. The game's own `Load` agrees for 2,624 records, real and changed ones, and for 4,000 made-up perks of six versions with up to eleven entries, whose order it also checks. All 20 planted
   errors are caught.
 - `LVLI`, `LVLN` and `LVSP`. The game's own `Load` agrees for 11,084 lists of items and 1,500 of people, real and changed ones, and for 2,000 made-up ones of five versions, also read as lists of spells, which the owner does not
-  have. The original counts entries in a byte and forgets all of them at the 256th, and so does the port; real lists have at most 131. Of 16 planted errors, one was missed at first; all are caught now.
+  have. The original counts entries in a byte and forgets all of them at the 256th. The port keeps them; real lists have at most 131. Of 16 planted errors, one was missed at first; all are caught now.
 - `NPC_`. The game's own `Load` agrees for 17,476 records, real and changed ones, and for 3,000 made-up people with repeated spells, factions, attacks, sounds and tints. The port also treats broken numbers as the original does.
   The oracle now tells the game that it is loading, so that forms keep the numbers of others. All 20 planted errors are caught.
 - `RACE`. The game's own `Load` agrees for 770 records, real and changed ones, and for 3,000 made-up races with everything in any order and twice. The test takes the place of the game's list of animations and compares what

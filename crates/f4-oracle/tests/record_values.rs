@@ -2868,6 +2868,10 @@ fn same_leveled(ours: &Leveled, theirs: &GameForm) {
         let keywords: Vec<_> = keywords.into_iter().map(|[keyword, chance]| (keyword, chance as u32)).collect();
         let ours_are = ours.keywords.iter().map(|&(keyword, chance)| (raw(Some(keyword)), chance));
         assert_eq!(ours_are.collect::<Vec<_>>(), keywords);
+        if ours.entries.len() > u8::MAX.into() {
+            // Another test shows what the game does with so many.
+            return;
+        }
         assert_eq!(ours.entries.len(), usize::from(count));
         let entries = GameForm { address: theirs.get(0x18) };
         for (place, ours) in ours.entries.iter().enumerate() {
@@ -2930,6 +2934,22 @@ fn any_leveled(random: &mut Random) -> Vec<u8> {
     let globals = [Tag(*b"LVSG"), Tag(*b"LVLG")].map(|tag| (tag, random.below(3)));
     data.extend(globals.into_iter().filter(|(_, id)| *id != 0).flat_map(|(tag, id)| field(tag, &id.to_le_bytes())));
     data
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn leveled_lists_can_be_long() {
+    make_labels();
+    for (count, original) in [(255, 255), (256, 0), (300, 44)] {
+        let entry = |form: u32| [&[1, 0, 0, 0], &form.to_le_bytes()[..], &[1, 0, 0, 0]].concat();
+        let data: Vec<_> = (0..count).flat_map(|place| field(Tag(*b"LVLO"), &entry(0x100 + place))).collect();
+        let theirs = game().load_form(LeveledSpell::TAG, 131, &data);
+        let ours = read::<LeveledSpell>(131, &data, None).data.list.entries;
+        // The game counts them in a byte, and begins anew when that is full.
+        // SAFETY: the place and type are those of the original's class.
+        assert_eq!((ours.len(), unsafe { theirs.get::<u8>(0x91) }), (count as usize, original));
+        assert!(ours.iter().zip(0x100..).all(|(entry, form)| raw(entry.form) as u32 & 0xff_ffff == form));
+    }
 }
 
 #[test]

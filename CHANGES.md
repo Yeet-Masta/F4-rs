@@ -15,6 +15,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | How much lights change the color of an effect, if its file says more than 1 | Keeps the lowest byte, so that 1.5 becomes 0.49 | Is 1 at most, and 0 at least | Two materials with 1.5 are lit fully | `lights_change_all_of_a_color_at_most` in `crates/f4-render/src/effect_pass/look.rs` |
 | What a favor costs, if the weight for looking at the same thing follows it in the file | Takes the weight for the cost | Keeps both | Two things in the game have both, and the cost last, so nothing changes for them | `changed_placed_things_mean_the_same` in `crates/f4-oracle/tests/record_values.rs` |
 | The face of somebody who says a line, if the plugin defines that face itself | Takes the number in the file for one of the load order, and finds a wrong face or none | Finds the face | Lines of mods with faces of their own. All real ones are from the first plugin | `faces_of_answers_can_be_of_any_plugin` in `crates/f4-oracle/tests/record_values.rs` |
+| Leveled lists with more than 255 entries | Forgets all entries at the 256th, and goes on with the rest | Keeps them all | Loot and enemies of mods with such lists. The longest in the game has 131 | `leveled_lists_can_be_long` in `crates/f4-oracle/tests/record_values.rs` |
 
 ## Found, and not changed yet
 

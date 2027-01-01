@@ -102,11 +102,6 @@ impl Leveled {
             Some(empty) if empty.level <= entry.level => *empty = entry,
             _ => self.entries.insert(place, entry),
         }
-        // The original counts them in a byte. When that is full, it begins anew and forgets all entries.
-        if self.entries.len() > u8::MAX.into() {
-            self.entries.clear();
-            self.last = None;
-        }
     }
 }
 
