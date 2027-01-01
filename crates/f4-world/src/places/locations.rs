@@ -1,0 +1,400 @@
+//! Locations while the game runs: what was cleared, what scripts wrote down, and who was added.
+
+use std::{collections::HashMap, iter};
+
+use bitflags::bitflags;
+use f4_core::name::Name;
+use f4_forms::{
+    Form, FormId, Forms, Link,
+    faction::Faction,
+    keyword::{Keyword, LocationRefType},
+    list::FormList,
+    music::MusicType,
+    world_location::WorldLocation,
+};
+use f4_save::ReferenceChanges;
+
+use super::fates::{Count, Witness};
+use crate::{ActorKey, Reference, ReferenceKey, References, extra::Role};
+
+/// A location and the ones around it, from the inside out.
+pub fn outwards(location: Link<WorldLocation>, forms: &Forms) -> impl Iterator<Item = &Form<WorldLocation>> {
+    let around = |inner: &&Form<WorldLocation>| forms.get(inner.data.parent?);
+    // The original never comes back from locations that are in each other.
+    iter::successors(forms.get(location), around).take(forms.locations.len())
+}
+
+/// Whether a location is the other one, or somewhere inside it.
+pub fn is_within(location: Link<WorldLocation>, other: Link<WorldLocation>, forms: &Forms) -> bool {
+    outwards(location, forms).any(|location| location.id == other.id)
+}
+
+/// Whether a location itself has a keyword.
+pub fn has_keyword(location: Link<WorldLocation>, keyword: Link<Keyword>, forms: &Forms) -> bool {
+    forms.get(location).is_some_and(|location| location.data.keywords.0.contains(&keyword))
+}
+
+/// The nearest location with a keyword, from this one outwards. Without a keyword, it is the location itself.
+pub fn nearest_with(
+    location: Link<WorldLocation>,
+    keyword: Option<Link<Keyword>>,
+    forms: &Forms,
+) -> Option<Link<WorldLocation>> {
+    let has_it = |it: &&Form<WorldLocation>| keyword.is_none_or(|keyword| it.data.keywords.0.contains(&keyword));
+    outwards(location, forms).find(has_it).map(|location| Link::new(location.id))
+}
+
+/// Whether something with a keyword is around both locations. Neither of the two counts itself.
+pub fn have_common_parent(locations: [Link<WorldLocation>; 2], keyword: Option<Link<Keyword>>, forms: &Forms) -> bool {
+    let [around, around_other] = locations.map(|location| {
+        let has_it = |it: &&Form<WorldLocation>| keyword.is_none_or(|keyword| it.data.keywords.0.contains(&keyword));
+        outwards(location, forms).skip(1).filter(has_it).map(|location| location.id).collect::<Vec<_>>()
+    });
+    around.iter().any(|location| around_other.contains(location))
+}
+
+/// The faction that a crime in this location is against if nobody reported it.
+pub fn crime_faction(location: Link<WorldLocation>, forms: &Forms) -> Option<Link<Faction>> {
+    outwards(location, forms).find_map(|location| location.data.crime_faction.filter(|&it| forms.get(it).is_some()))
+}
+
+/// The music of a location, or of the nearest one around it that has some.
+pub fn music(location: Link<WorldLocation>, forms: &Forms) -> Option<Link<MusicType>> {
+    outwards(location, forms).find_map(|location| location.data.music.filter(|&it| forms.get(it).is_some()))
+}
+
+bitflags! {
+    /// What of a [`LocationState`] has to be saved, with the same bits as in files.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+    pub struct LocationChanges: u32 {
+        /// Objects that the game made and that have a role there.
+        const SPECIAL = 1 << 28;
+        /// Objects that the game made and that stay loaded with it.
+        const PERSISTENT = 1 << 29;
+        /// What scripts wrote down.
+        const VALUES = 1 << 30;
+        /// Whether it is cleared.
+        const CLEARED = 1 << 31;
+    }
+}
+
+/// What can change about a location.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LocationState {
+    /// What of it has to be saved.
+    pub changes: LocationChanges,
+    is_cleared: bool,
+    was_ever_cleared: bool,
+    /// When the game last looked whether it is cleared, in hours since its beginning.
+    checked_at: u32,
+    /// Numbers that scripts wrote down for keywords.
+    values: Vec<(Link<Keyword>, f32)>,
+    /// Objects that the game made, and what they are for here.
+    special: Vec<(Link<LocationRefType>, FormId)>,
+    /// Objects that the game made and that stay loaded with this location.
+    persistent: Vec<FormId>,
+    /// How many loaded cells are in it or in locations inside it.
+    loaded_cells: u32,
+}
+
+/// What [`LocationState::check`] found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Check {
+    /// Whether the location is cleared now.
+    pub is_cleared: bool,
+    /// Whether scripts hear of it. They do even if it was as before.
+    pub was_decided: bool,
+    /// Whether it was not cleared before. Then there is music, if it is a place that counts as one to clear.
+    pub is_news: bool,
+}
+
+/// Which objects of a location are asked for.
+#[derive(Clone, Copy, Debug)]
+pub enum Roles<'a> {
+    /// Those with this one.
+    One(Link<LocationRefType>),
+    /// Those with one of these.
+    AnyOf(&'a FormList),
+}
+
+impl Roles<'_> {
+    fn contains(self, role: Link<LocationRefType>) -> bool {
+        match self {
+            Self::One(wanted) => wanted == role,
+            Self::AnyOf(list) => list.forms.iter().flatten().any(|form| form.id == role.id),
+        }
+    }
+}
+
+impl LocationState {
+    /// Whether all its bosses were dead when the game last looked, or a script said so.
+    pub fn is_cleared(&self) -> bool {
+        self.is_cleared
+    }
+
+    /// Whether it was ever cleared.
+    pub fn was_ever_cleared(&self) -> bool {
+        self.was_ever_cleared
+    }
+
+    /// Says whether it is cleared. Scripts hear of it in any case, and quests if it is.
+    ///
+    /// That it is not cleared any more is no reason to save it, as in the original.
+    pub fn set_cleared(&mut self, is_cleared: bool) {
+        self.is_cleared = is_cleared;
+        if is_cleared {
+            self.was_ever_cleared = true;
+            self.changes |= LocationChanges::CLEARED;
+        }
+    }
+
+    /// Looks whether all `bosses` of `location` are dead. Those that are not there for now do not count, and without
+    /// any, it stays as it was. In the same hour, the game only looks again if it `must`.
+    pub fn check<F: Fn(ActorKey) -> bool>(
+        &mut self,
+        location: &WorldLocation,
+        bosses: &FormList,
+        must: bool,
+        witness: &Witness<'_, F>,
+    ) -> Check {
+        let unchanged = |state: &Self| Check { is_cleared: state.is_cleared, was_decided: false, is_news: false };
+        if !must && self.checked_at == witness.now {
+            return unchanged(self);
+        }
+        self.checked_at = witness.now;
+        let Count { all, dead } = self.count_dead(location, Roles::AnyOf(bosses), true, witness);
+        if all == 0 {
+            return unchanged(self);
+        }
+        let was_cleared = self.is_cleared;
+        self.set_cleared(dead == all);
+        Check { is_cleared: self.is_cleared, was_decided: true, is_news: self.is_cleared && !was_cleared }
+    }
+
+    /// The objects with a role here, first those of the plugins.
+    pub fn special_objects<'a>(
+        &'a self,
+        location: &'a WorldLocation,
+    ) -> impl Iterator<Item = (Link<LocationRefType>, FormId)> + 'a {
+        let of_plugins = location.special_references.iter();
+        // One without a number is none that could be found.
+        let of_plugins = of_plugins.map(|it| (it.kind, it.reference.reference.map_or(FormId(0), |link| link.id)));
+        of_plugins.chain(self.special.iter().copied())
+    }
+
+    /// How many objects with these roles there are, and how many of them are dead.
+    pub fn count_dead<F: Fn(ActorKey) -> bool>(
+        &self,
+        location: &WorldLocation,
+        roles: Roles<'_>,
+        ignore_disabled: bool,
+        witness: &Witness<'_, F>,
+    ) -> Count {
+        let mut count = Count::default();
+        for (role, object) in self.special_objects(location) {
+            if roles.contains(role) && !(ignore_disabled && witness.is_disabled(object)) {
+                count.all += 1;
+                count.dead += u32::from(witness.is_dead(object));
+            }
+        }
+        count
+    }
+
+    /// The objects with a role that are there and not dead, and that no quest `reserved`.
+    pub fn available<'a, F: Fn(ActorKey) -> bool>(
+        &'a self,
+        location: &'a WorldLocation,
+        role: Link<LocationRefType>,
+        reserved: impl Fn(FormId) -> bool + 'a,
+        witness: &'a Witness<'_, F>,
+    ) -> impl Iterator<Item = FormId> + 'a {
+        let objects = self.special_objects(location).filter(move |&(other, _)| other == role);
+        let objects = objects.map(|(_, object)| object);
+        objects.filter(move |&object| !reserved(object) && !witness.is_disabled(object) && !witness.is_dead(object))
+    }
+
+    /// The number that scripts wrote down for a keyword, or 0.
+    pub fn value(&self, keyword: Link<Keyword>) -> f32 {
+        self.values.iter().find(|(other, _)| *other == keyword).map_or(0.0, |&(_, value)| value)
+    }
+
+    /// Writes down a number for a keyword.
+    pub fn set_value(&mut self, keyword: Link<Keyword>, value: f32) {
+        match self.values.iter_mut().find(|(other, _)| *other == keyword) {
+            Some((_, old)) => *old = value,
+            None if value != 0.0 => self.values.push((keyword, value)),
+            None => {}
+        }
+        self.changes |= LocationChanges::VALUES;
+    }
+
+    /// The objects that the game made and that stay loaded with this location.
+    pub fn persistent_objects(&self) -> &[FormId] {
+        &self.persistent
+    }
+
+    /// Takes the roles of an object that the game made.
+    fn forget_special(&mut self, object: FormId) {
+        let before = self.special.len();
+        self.special.retain(|&(_, other)| other != object);
+        if self.special.len() != before {
+            self.changes |= LocationChanges::SPECIAL;
+        }
+    }
+
+    /// Whether a cell in it is loaded.
+    pub fn is_loaded(&self) -> bool {
+        self.loaded_cells > 0
+    }
+}
+
+/// All locations that something changed about.
+#[derive(Clone, Debug, Default)]
+pub struct Locations {
+    states: HashMap<Link<WorldLocation>, LocationState>,
+}
+
+impl Locations {
+    /// What changed about a location, if something did.
+    pub fn get(&self, location: Link<WorldLocation>) -> Option<&LocationState> {
+        self.states.get(&location)
+    }
+
+    /// What is known of a location, to change it.
+    pub fn get_or_add(&mut self, location: Link<WorldLocation>) -> &mut LocationState {
+        self.states.entry(location).or_default()
+    }
+
+    /// Whether a location is cleared, as far as the game looked.
+    pub fn is_cleared(&self, location: Option<Link<WorldLocation>>) -> bool {
+        location.and_then(|location| self.get(location)).is_some_and(LocationState::is_cleared)
+    }
+
+    /// Notes that a cell in a location was loaded, and gives the locations that are loaded now and were not before,
+    /// from the inside out. What is always there in them has to be loaded, and their quests wake up.
+    pub fn load_cell(&mut self, location: Link<WorldLocation>, forms: &Forms) -> Vec<Link<WorldLocation>> {
+        let mut new = Vec::new();
+        for location in outwards(location, forms).map(|location| Link::new(location.id)) {
+            let state = self.get_or_add(location);
+            state.loaded_cells += 1;
+            if state.loaded_cells == 1 {
+                new.push(location);
+            }
+        }
+        new
+    }
+
+    /// Notes that a cell in a location is not loaded any more, and gives the locations of which nothing is loaded now.
+    pub fn unload_cell(&mut self, location: Link<WorldLocation>, forms: &Forms) -> Vec<Link<WorldLocation>> {
+        let mut gone = Vec::new();
+        for location in outwards(location, forms).map(|location| Link::new(location.id)) {
+            let state = self.get_or_add(location);
+            if state.loaded_cells == 1 {
+                gone.push(location);
+            }
+            state.loaded_cells = state.loaded_cells.saturating_sub(1);
+        }
+        gone
+    }
+
+    /// Lets an object that the game made stay loaded with a location, and no longer with the one that it belonged to.
+    /// Nothing happens to objects of plugins.
+    pub fn keep_loaded(&mut self, key: ReferenceKey, location: Link<WorldLocation>, references: &mut References) {
+        let Some((object, role)) = made_by_game(key, references) else { return };
+        let old = role.location.replace(location);
+        let new = self.get_or_add(location);
+        new.persistent.push(object);
+        new.changes |= LocationChanges::PERSISTENT;
+        // If it is the same location, this takes out the older one of the two.
+        if let Some(old) = old.and_then(|old| self.states.get_mut(&old))
+            && let Some(place) = old.persistent.iter().position(|&other| other == object)
+        {
+            old.persistent.remove(place);
+        }
+    }
+
+    /// Gives an object that the game made a role in a location. In the one that it belonged to, it has none any more.
+    /// Nothing happens to objects of plugins.
+    pub fn give_role(
+        &mut self,
+        key: ReferenceKey,
+        kind: Link<LocationRefType>,
+        location: Link<WorldLocation>,
+        references: &mut References,
+    ) {
+        self.take_roles(key, references);
+        let Some((object, role)) = made_by_game(key, references) else { return };
+        if !role.kinds.contains(&kind) {
+            role.kinds.push(kind);
+        }
+        role.location = Some(location);
+        let state = self.get_or_add(location);
+        state.special.push((kind, object));
+        state.changes |= LocationChanges::SPECIAL;
+    }
+
+    /// Takes the roles of an object that the game made from the location that it belongs to. The object itself still
+    /// says that it has them, as in the original.
+    pub fn take_roles(&mut self, key: ReferenceKey, references: &References) {
+        let Some(object) = references.get(key).map(Reference::id).filter(|&id| is_made_by_game(id)) else { return };
+        let location = references.extra.roles.get(key).and_then(|role| role.location);
+        if let Some(state) = location.and_then(|location| self.states.get_mut(&location)) {
+            state.forget_special(object);
+        }
+    }
+
+    /// Takes an object that the game made out of all locations but the one that it belongs to.
+    ///
+    /// The original does not note that this has to be saved.
+    pub fn forget_elsewhere(&mut self, key: ReferenceKey, references: &References) {
+        let Some(object) = references.get(key).map(Reference::id).filter(|&id| is_made_by_game(id)) else { return };
+        let location = references.extra.roles.get(key).and_then(|role| role.location);
+        for (_, state) in self.states.iter_mut().filter(|(other, _)| Some(**other) != location) {
+            state.special.retain(|&(_, other)| other != object);
+            if let Some(place) = state.persistent.iter().position(|&other| other == object) {
+                state.persistent.remove(place);
+            }
+        }
+    }
+}
+
+/// Whether the game made something, and not a plugin.
+fn is_made_by_game(object: FormId) -> bool {
+    const FIRST: FormId = FormId(0xff00_0000);
+    object >= FIRST
+}
+
+/// The number of an object that the game made, and what it is for.
+fn made_by_game(key: ReferenceKey, references: &mut References) -> Option<(FormId, &mut Role)> {
+    let reference = references.get_mut(key).filter(|reference| is_made_by_game(reference.id()))?;
+    reference.changes |= ReferenceChanges::CREATED;
+    let object = reference.id();
+    Some((object, references.extra.roles.entry(key)?.or_default()))
+}
+
+/// The location that the player is in, as the game remembers it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlayerLocation(pub Option<Link<WorldLocation>>);
+
+impl PlayerLocation {
+    /// Notes where the player is now. If that is another location, gives the one before, which scripts and quests
+    /// hear of.
+    pub fn enter(&mut self, location: Option<Link<WorldLocation>>) -> Option<Option<Link<WorldLocation>>> {
+        (self.0 != location).then(|| std::mem::replace(&mut self.0, location))
+    }
+}
+
+/// Whether something with these roles counts as a boss.
+pub fn is_boss(roles: impl IntoIterator<Item = Link<LocationRefType>>, bosses: &FormList) -> bool {
+    roles.into_iter().any(|role| Roles::AnyOf(bosses).contains(role))
+}
+
+/// What the game's own list of bosses is for. It is a default object with this name.
+pub const BOSSES: &str = "BossLocRefTypeList_DO";
+
+/// The roles that the game counts as bosses, as the plugins say.
+pub fn bosses(forms: &Forms) -> Option<&FormList> {
+    let name = Name::new(BOSSES);
+    let object = forms.default_objects.get(forms.named(name)?)?;
+    Some(&forms.lists.get(object.data.form?.id)?.data)
+}

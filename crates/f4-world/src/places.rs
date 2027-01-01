@@ -1,0 +1,346 @@
+//! Which place something is in: its location, its area with enemies, and its regions.
+//!
+//! Locations are places that people have names for, one inside the other, such as a room in a town. Areas with enemies
+//! say how strong who is there is. Regions have weather, sounds and the borders of a world.
+//!
+//! What plugins say about them stays in their records. [`Atlas`] has what only all records together say, and is made
+//! once. [`Places`] has what changes while the game runs.
+
+use std::collections::{HashMap, HashSet};
+
+use f4_forms::{
+    Any, Form, FormId, Forms, Link,
+    cell::Cell,
+    world::World,
+    world_location::{self, WorldLocation},
+    zone::EncounterZone,
+};
+use glam::Vec2;
+
+use self::zones::{LevelSpread, Levels, NEVER, Respawn};
+use crate::{Reference, ReferenceKey, References, cell::Cells, ownership::Around};
+
+pub mod fates;
+pub mod linked;
+pub mod locations;
+pub mod markers;
+pub mod regions;
+pub mod zones;
+
+pub use fates::{Fate, Fates};
+pub use linked::LocationLinks;
+pub use locations::{LocationState, Locations};
+pub use zones::{ZoneState, Zones};
+
+/// The area with enemies that the game itself makes. What belongs to it is in none, whatever is around it.
+pub const NO_ZONE: FormId = FormId(0x1e);
+
+/// What changes about places while the game runs.
+#[derive(Clone, Debug, Default)]
+pub struct Places {
+    /// How strong the enemies are, and when the player was there.
+    pub zones: Zones,
+    /// What was cleared, and what scripts wrote down about locations.
+    pub locations: Locations,
+    /// What became of the special objects of locations.
+    pub fates: Fates,
+    /// Which locations are linked to which, such as settlements that share their supplies.
+    pub links: LocationLinks,
+}
+
+impl Places {
+    /// Notes that the player went from one area with enemies to another.
+    pub fn change_zone(
+        &mut self,
+        from: Option<Link<EncounterZone>>,
+        to: Option<Link<EncounterZone>>,
+        now: u32,
+        respawn: &Respawn,
+        forms: &Forms,
+    ) {
+        if from == to {
+            return;
+        }
+        if let Some(from) = from {
+            self.zones.get_or_add(from).leave(now);
+        }
+        if let Some(to) = to {
+            let is_cleared = self.locations.is_cleared(location_of_zone(to, forms));
+            self.zones.get_or_add(to).enter(now, is_cleared, respawn);
+        }
+    }
+
+    /// Makes everything in a location come back when the player comes again, as a script wants it: in its areas with
+    /// enemies, and in the rooms that the player was in.
+    pub fn reset_location(&mut self, location: Link<WorldLocation>, atlas: &Atlas, cells: &mut Cells, forms: &Forms) {
+        for zone in &forms.encounter_zones {
+            if location_of_record(&zone.data, forms) == Some(location) {
+                self.zones.get_or_add(Link::new(zone.id)).leave(NEVER);
+            }
+        }
+        for room in forms.cells.iter().filter(|cell| cell.data.is_room()) {
+            let link = Link::new(room.id);
+            let was_there = cells.get(link).is_some_and(|cell| cell.left_at != 0);
+            if was_there && atlas.location_of_cell(link, forms) == Some(location) {
+                cells.get_or_add(room).left_at = NEVER;
+            }
+        }
+    }
+}
+
+/// What the records of all places say together.
+#[derive(Clone, Debug, Default)]
+pub struct Atlas {
+    /// The area with enemies of each location that has one of its own.
+    zones: HashMap<Link<WorldLocation>, Link<EncounterZone>>,
+    /// The locations of squares of land.
+    squares: HashMap<(FormId, [i16; 2]), Link<WorldLocation>>,
+    /// The special objects that are not there at first.
+    disabled: HashSet<FormId>,
+    /// The special objects that are only there with another one.
+    enable_parents: HashMap<FormId, world_location::EnableParent>,
+}
+
+/// Where something is, as far as it decides which place that is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Spot {
+    /// In a room, or on a square of land that is loaded.
+    Cell(Link<Cell>),
+    /// Somewhere in a world whose squares need not be loaded.
+    World(Link<World>, Vec2),
+}
+
+impl Atlas {
+    /// Goes through the locations and areas of all plugins.
+    pub fn new(forms: &Forms) -> Self {
+        let mut atlas = Self::default();
+        // If several say the same, the last one counts.
+        for zone in &forms.encounter_zones {
+            if let Some(location) = location_of_record(&zone.data, forms) {
+                atlas.zones.insert(location, Link::new(zone.id));
+            }
+        }
+        for location in &forms.locations {
+            for change in &location.data.cells {
+                let Some(world) = change.world else { continue };
+                let squares = change.cells.iter().map(|&square| (world.id, square));
+                if change.do_belong {
+                    atlas.squares.extend(squares.map(|square| (square, Link::new(location.id))));
+                } else {
+                    squares.for_each(|square| _ = atlas.squares.remove(&square));
+                }
+            }
+            atlas.disabled.extend(location.data.disabled.iter().map(|object| object.id));
+            let children = location.data.enable_parents.iter();
+            atlas.enable_parents.extend(children.filter_map(|child| Some((child.reference?.id, *child))));
+        }
+        atlas
+    }
+
+    /// The area with enemies of a location, or of the nearest one around it that has one.
+    pub fn zone_of_location(&self, location: Link<WorldLocation>, forms: &Forms) -> Option<Link<EncounterZone>> {
+        locations::outwards(location, forms).find_map(|location| self.zones.get(&Link::new(location.id)).copied())
+    }
+
+    /// The location that all of a world belongs to, if no square says something else.
+    pub fn location_of_world(&self, world: Link<World>, forms: &Forms) -> Option<Link<WorldLocation>> {
+        let world = &forms.get(world)?.data;
+        let own = world.location.filter(|&location| forms.get(location).is_some());
+        own.or_else(|| location_of_zone(world.encounter_zone?, forms))
+    }
+
+    /// The area with enemies that all of a world belongs to, if nothing there says something else.
+    pub fn zone_of_world(&self, world: Link<World>, forms: &Forms) -> Option<Link<EncounterZone>> {
+        let own = forms.get(world)?.data.encounter_zone.filter(|&zone| is_zone(zone, forms));
+        own.or_else(|| self.zone_of_location(self.location_of_world(world, forms)?, forms))
+    }
+
+    /// The location at a point of a world.
+    pub fn location_at(&self, world: Link<World>, position: Vec2, forms: &Forms) -> Option<Link<WorldLocation>> {
+        // The original only keeps so much of the numbers.
+        let square = square_at(position).map(|number| number as i16);
+        let own = self.squares.get(&(world.id, square)).copied();
+        own.or_else(|| self.location_of_world(world, forms))
+    }
+
+    /// The area with enemies that a room or a square of land belongs to.
+    pub fn zone_of_cell(&self, cell: Link<Cell>, forms: &Forms) -> Option<Link<EncounterZone>> {
+        let cell = &forms.get(cell)?.data;
+        let own = cell.encounter_zone.filter(|&zone| is_zone(zone, forms));
+        own.or_else(|| self.zone_of_location(cell.location?, forms))
+            .or_else(|| self.zone_of_world(world_of(cell)?, forms))
+    }
+
+    /// The location that a room or a square of land belongs to.
+    ///
+    /// That of its area with enemies wins over the one that it says itself.
+    pub fn location_of_cell(&self, cell: Link<Cell>, forms: &Forms) -> Option<Link<WorldLocation>> {
+        let of_zone = self.zone_of_cell(cell, forms).and_then(|zone| location_of_zone(zone, forms));
+        let cell = &forms.get(cell)?.data;
+        of_zone
+            .or_else(|| cell.location.filter(|&location| forms.get(location).is_some()))
+            .or_else(|| self.location_of_world(world_of(cell)?, forms))
+    }
+
+    /// The location that a reference is in now.
+    ///
+    /// For the player, the game remembers the last one that they [entered](locations::PlayerLocation).
+    pub fn location_of(
+        &self,
+        key: ReferenceKey,
+        references: &References,
+        forms: &Forms,
+    ) -> Option<Link<WorldLocation>> {
+        match Spot::of(references.get(key)?, forms) {
+            Some(Spot::Cell(cell)) => self.location_of_cell(cell, forms),
+            Some(Spot::World(world, position)) => self.location_at(world, position, forms),
+            None => references.extra.roles.get(key)?.location,
+        }
+    }
+
+    /// The location where the editor put a reference, which was at `start` then.
+    pub fn first_location_of(
+        &self,
+        key: ReferenceKey,
+        start: Vec2,
+        references: &References,
+        forms: &Forms,
+    ) -> Option<Link<WorldLocation>> {
+        let role = references.extra.roles.get(key);
+        let of_zone = role.and_then(|role| location_of_zone(role.encounter_zone?, forms));
+        if of_zone.is_some() {
+            return of_zone;
+        }
+        let Some(spot) = Spot::of(references.get(key)?, forms) else { return role?.location };
+        match (spot, spot.world(forms)) {
+            (_, Some(world)) => self.location_at(world, start, forms),
+            (Spot::Cell(cell), None) => self.location_of_cell(cell, forms),
+            (Spot::World(..), None) => None,
+        }
+    }
+
+    /// The area with enemies that a reference belongs to: it says so itself, or its cell, its location or its world
+    /// does.
+    pub fn zone_of(&self, key: ReferenceKey, references: &References, forms: &Forms) -> Option<Link<EncounterZone>> {
+        let role = references.extra.roles.get(key);
+        let own = role.and_then(|role| role.encounter_zone);
+        if own.is_some() {
+            return own;
+        }
+        let reference = references.get(key)?;
+        let Some(spot) = Spot::of(reference, forms) else { return self.zone_of_location(role?.location?, forms) };
+        if let Spot::Cell(cell) = spot
+            && let Some(zone) = self.zone_of_cell(cell, forms)
+        {
+            return Some(zone);
+        }
+        let world = spot.world(forms)?;
+        let location = self.location_at(world, reference.position.truncate(), forms);
+        location
+            .and_then(|location| self.zone_of_location(location, forms))
+            .or_else(|| self.zone_of_world(world, forms))
+    }
+
+    /// What is around a reference and can own it. A cell that the game did not come across yet has no owner.
+    pub fn around<'a>(
+        &self,
+        key: ReferenceKey,
+        references: &References,
+        cells: &'a Cells,
+        forms: &'a Forms,
+    ) -> Around<'a> {
+        let record = |zone: Option<Link<EncounterZone>>| Some(&forms.get(zone?)?.data);
+        let cell = references.get(key).and_then(|reference| reference.cell);
+        Around {
+            zone: record(self.zone_of(key, references, forms)),
+            cell: cell.and_then(|cell| cells.get(cell)).map(|cell| &cell.ownership),
+            cell_zone: record(cell.and_then(|cell| self.zone_of_cell(cell, forms))),
+        }
+    }
+
+    /// The level of a thing or a person without one of their own, which is that of their place. It is at least 1.
+    ///
+    /// With a `spread`, it differs a little from one to the next.
+    pub fn level_of(
+        &self,
+        key: ReferenceKey,
+        levels: &Levels<'_>,
+        spread: Option<&mut LevelSpread>,
+        references: &References,
+        forms: &Forms,
+    ) -> u16 {
+        let zone = self.zone_of(key, references, forms).filter(|&zone| zone.id != NO_ZONE);
+        let of_zone = zone.and_then(|zone| levels.of_zone(zone, forms));
+        let level = of_zone.unwrap_or_else(|| {
+            let reference = references.get(key);
+            let world = reference.and_then(|reference| Spot::of(reference, forms)?.world(forms));
+            let squares = world.and_then(|world| forms.get(world)?.data.levels.as_ref());
+            match (squares, reference) {
+                (Some(squares), Some(reference)) => levels.at(squares, reference.position.truncate()),
+                _ => levels.player,
+            }
+        });
+        spread.map_or(level, |spread| spread.next(level, levels.settings)).max(1)
+    }
+
+    /// What a special object is only there with, and whether it is there when that is not.
+    fn enable_parent(&self, object: FormId) -> Option<(Link<Any>, bool)> {
+        const IS_OPPOSITE: u8 = 1;
+        let parent = self.enable_parents.get(&object)?;
+        Some((parent.parent?, parent.flags & IS_OPPOSITE != 0))
+    }
+}
+
+impl Spot {
+    /// Where a reference is, or nothing if it is in no cell.
+    ///
+    /// What is in the cell for objects that are always there can be anywhere in its world.
+    pub fn of(reference: &Reference, forms: &Forms) -> Option<Self> {
+        let link = reference.cell?;
+        let cell = forms.get(link)?;
+        let is_anywhere = cell.flags & Cell::IS_PERSISTENT != 0;
+        Some(match world_of(&cell.data).filter(|_| is_anywhere) {
+            Some(world) => Self::World(world, reference.position.truncate()),
+            None => Self::Cell(link),
+        })
+    }
+
+    /// The world, or nothing for rooms.
+    pub fn world(self, forms: &Forms) -> Option<Link<World>> {
+        match self {
+            Self::Cell(cell) => world_of(&forms.get(cell)?.data),
+            Self::World(world, _) => Some(world),
+        }
+    }
+}
+
+/// The world of a square of land. Rooms have none.
+fn world_of(cell: &Cell) -> Option<Link<World>> {
+    cell.world.filter(|_| !cell.is_room())
+}
+
+fn is_zone(zone: Link<EncounterZone>, forms: &Forms) -> bool {
+    zone.id == NO_ZONE || forms.get(zone).is_some()
+}
+
+/// The location of an area with enemies.
+pub fn location_of_zone(zone: Link<EncounterZone>, forms: &Forms) -> Option<Link<WorldLocation>> {
+    location_of_record(&forms.get(zone)?.data, forms)
+}
+
+fn location_of_record(zone: &EncounterZone, forms: &Forms) -> Option<Link<WorldLocation>> {
+    let location = Link::new(zone.location?.id);
+    forms.get(location).map(|location: &Form<WorldLocation>| Link::new(location.id))
+}
+
+/// The square of land at a point, in squares to the east and to the north.
+pub fn square_at(position: Vec2) -> [i32; 2] {
+    /// A square is 4096 units wide, which is this power of 2.
+    const WIDTH: u32 = 12;
+    let square = |number: f32| {
+        // What does not fit becomes the lowest number, as in the original.
+        let whole = if number.abs() < 2_147_483_648.0 { number.floor() as i32 } else { i32::MIN };
+        whole >> WIDTH
+    };
+    position.to_array().map(square)
+}
