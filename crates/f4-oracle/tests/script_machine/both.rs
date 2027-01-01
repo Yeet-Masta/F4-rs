@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_oracle::game::Game;
-use f4_script::{Handle, Machine, Natives, ObjectId, Report, Surroundings, Value, native::Severity};
+use f4_script::{Handle, Machine, Natives, ObjectId, PropertyError, Report, Surroundings, Value, native::Severity};
 
 use super::original::{Object, Original, Variable};
 
@@ -128,6 +128,41 @@ impl<'a> Both<'a> {
         }
         object.map_or(Ok(()), |object| self.compare_object(object, &what))?;
         Ok(Seen { result: ours, log })
+    }
+
+    /// Changes a property from outside with both, and compares what they say and the object afterwards.
+    pub fn set_property(&mut self, object: Twin, name: &str, value: &Argument) -> Result<(), PropertyError> {
+        let what = format!("setting {name} to {value:?}");
+        let theirs = self.original.set_property(object.theirs, name, &value.theirs());
+        let (machine, natives, world) = (&mut self.machine, &self.natives, &mut self.world);
+        let ours = machine.set_property(natives, world, object.ours, Name::new(name), value.ours());
+        self.compare_refusal(&what, &ours, theirs);
+        self.compare_object(object, &what).unwrap();
+        ours
+    }
+
+    /// Reads a property from outside with the port, and compares whether the original can do it.
+    pub fn property(&mut self, object: Twin, name: &str) -> Result<Value, PropertyError> {
+        let theirs = self.original.can_read_property(object.theirs, name);
+        let (machine, natives, world) = (&mut self.machine, &self.natives, &mut self.world);
+        let ours = machine.property(natives, world, object.ours, Name::new(name));
+        self.compare_refusal(&format!("reading {name}"), &ours, theirs);
+        ours
+    }
+
+    /// The port gives an error back where the original writes into the log.
+    fn compare_refusal<T>(&mut self, what: &str, ours: &Result<T, PropertyError>, theirs: bool) {
+        let log: Vec<_> = self.original.log().into_iter().map(|(_, text)| text.to_lowercase()).collect();
+        let our_log: Vec<_> =
+            self.machine.take_log().into_iter().map(|report| report.text(describe).to_lowercase()).collect();
+        let error = ours.as_ref().err().map(|error| error.to_string().to_lowercase());
+        assert_eq!(ours.is_ok(), theirs, "{what}: {log:?}");
+        assert_eq!(our_log.into_iter().chain(error).collect::<Vec<_>>(), log, "{what}");
+    }
+
+    /// How many items a function of the game gets if a script gives it this for a `Var[]`.
+    pub fn count_items(&self, given: &Variable) -> u32 {
+        self.original.count_items(given)
     }
 
     fn compare_object(&self, object: Twin, what: &str) -> Result<(), String> {

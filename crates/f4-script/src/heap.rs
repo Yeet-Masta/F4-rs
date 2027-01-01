@@ -232,3 +232,30 @@ impl Reached {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Array, Heap, Variable};
+    use crate::class::Element;
+
+    #[test]
+    fn what_cannot_be_reached_goes_away() {
+        let mut heap = Heap::default();
+        let mut add = |items| heap.arrays.insert(Array { element: Element::Any, items });
+        let inner = add(vec![Variable::Integer(1)]);
+        let inner = Variable::Array(Element::Any, Some(inner));
+        let outer = add(vec![Variable::None, inner.clone().into_any()]);
+        add(vec![inner]);
+        let circle = add(Vec::new());
+        let in_itself = Variable::Array(Element::Any, Some(circle));
+        heap.arrays[circle].items.push(in_itself);
+        assert_eq!(heap.arrays.len(), 4);
+
+        let variable = Variable::Array(Element::Any, Some(outer));
+        heap.sweep([&variable]);
+        assert_eq!(heap.arrays.len(), 2);
+        assert!(heap.arrays.contains_key(outer));
+        heap.sweep([]);
+        assert!(heap.arrays.is_empty());
+    }
+}

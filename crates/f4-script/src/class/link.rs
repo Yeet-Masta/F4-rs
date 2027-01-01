@@ -11,8 +11,8 @@ use f4_core::name::Name;
 use f4_formats::script::{self, Access, FunctionKind, Object, Script, Value};
 
 use super::{
-    BASE, Body, ClassId, Classes, Code, Field, Function, LinkProblem, Operand, Place, Progress, Property, Type,
-    class_of_struct, code, element_name, plain_type, problem::Variable,
+    BASE, Body, ClassId, Classes, Code, Element, Field, Function, LinkProblem, Operand, Place, Progress, Property,
+    Type, class_of_struct, code, element_name, plain_type, problem::Variable,
 };
 
 impl Classes {
@@ -137,12 +137,12 @@ impl Linker<'_> {
             if self.classes.structure(id).progress == Progress::Broken {
                 return Err(Broken);
             }
-            super::Element::Struct(id)
+            Element::Struct(id)
         } else {
             if self.classes.class(class).progress == Progress::Broken {
                 return Err(Broken);
             }
-            super::Element::Object(class)
+            Element::Object(class)
         };
         Ok(if is_array { Type::Array(found) } else { found.into() })
     }
@@ -166,8 +166,8 @@ impl Linker<'_> {
                 }
             }
             // The file has them in any order. That of the source shows when a struct becomes text.
-            let orders = script.debug.iter().flat_map(|debug| &debug.structs);
-            let order = orders.filter(|order| (order.object, order.name) == (object.name, one.name)).next();
+            let mut orders = script.debug.iter().flat_map(|debug| &debug.structs);
+            let order = orders.find(|order| (order.object, order.name) == (object.name, one.name));
             let order = order.map_or(&[][..], |order| &order.members);
             members.sort_by_key(|member| order.iter().position(|&name| name == member.name).unwrap_or(usize::MAX));
             let linked = &mut self.classes.structs[id.0];

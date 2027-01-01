@@ -5,5 +5,7 @@ mod calls;
 mod classes;
 mod compiled;
 mod original;
+mod outside;
 mod owned;
+mod random;
 mod steps;

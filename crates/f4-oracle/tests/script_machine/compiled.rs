@@ -8,6 +8,9 @@ use f4_formats::script::{Operation, Value};
 /// The line of the first instruction of each function.
 const FIRST_LINE: usize = 10;
 
+/// The name, the type and the first value of a variable. Names of those that never change begin with `const `.
+pub type Declared = (&'static str, &'static str, &'static str);
+
 /// A class.
 #[derive(Clone, Default)]
 pub struct Class {
@@ -15,10 +18,9 @@ pub struct Class {
     pub parent: &'static str,
     pub is_const: bool,
     pub start_state: &'static str,
-    /// Names, types and first values. Those of variables that never change begin with `const `.
-    pub variables: Vec<(&'static str, &'static str, &'static str)>,
-    /// Names and members, which are like [`variables`](Self::variables).
-    pub structs: Vec<(&'static str, Vec<(&'static str, &'static str, &'static str)>)>,
+    pub variables: Vec<Declared>,
+    /// Names and members.
+    pub structs: Vec<(&'static str, Vec<Declared>)>,
     pub properties: Vec<Property>,
     /// Names and functions. The empty state is added if it is missing.
     pub states: Vec<(&'static str, Vec<Function>)>,
@@ -38,7 +40,7 @@ pub enum Access {
     /// In this variable. The flags say whether others can read and change it.
     Variable(&'static str, bool, bool),
     /// Two functions deal with it.
-    Functions(Option<Function>, Option<Function>),
+    Functions(Option<Box<Function>>, Option<Box<Function>>),
 }
 
 /// A function.
@@ -183,7 +185,7 @@ impl Writer {
         items.iter().for_each(|item| write(self, item));
     }
 
-    fn variable(&mut self, (name, kind, value): &(&'static str, &'static str, &'static str)) {
+    fn variable(&mut self, (name, kind, value): &Declared) {
         let bare = name.strip_prefix("const ");
         self.name(bare.unwrap_or(name));
         self.name(kind);

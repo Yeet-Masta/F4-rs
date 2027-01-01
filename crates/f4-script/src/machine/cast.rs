@@ -6,7 +6,7 @@ use super::{Execution, Machine, text};
 use crate::{
     Handle, Surroundings,
     class::{ClassId, Element, Type, class_of_struct, element_name, plain_type},
-    heap::{Array, ObjectId, Variable},
+    heap::{Array, ArrayId, ObjectId, Variable},
     report::Problem,
 };
 
@@ -145,7 +145,7 @@ impl<E: Surroundings> Execution<'_, E> {
     }
 
     /// An array with the items of another one as another type. An empty array becomes none at all.
-    fn cast_array(&mut self, array: Option<crate::heap::ArrayId>, element: Element) -> Variable {
+    fn cast_array(&mut self, array: Option<ArrayId>, element: Element) -> Variable {
         let items = array.and_then(|array| self.machine.heap.arrays.get(array)).map(|array| array.items.clone());
         let Some(items) = items.filter(|items| !items.is_empty()) else { return Variable::Array(element, None) };
         let items = items.iter().map(|item| self.cast(item, element.into())).collect();

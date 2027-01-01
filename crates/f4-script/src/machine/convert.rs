@@ -5,7 +5,7 @@ use f4_core::name::Name;
 use super::Machine;
 use crate::{
     Surroundings, Value, ValueType,
-    class::Type,
+    class::{Type, class_of_struct},
     heap::{Array, Variable},
 };
 
@@ -95,7 +95,7 @@ impl Machine {
             Value::Number(_) => Type::Number,
             Value::Bool(_) => Type::Bool,
             Value::Struct { name, .. } => {
-                let class = crate::class::class_of_struct(&name)?;
+                let class = class_of_struct(&name)?;
                 self.find_class(engine, Name::new(class))?;
                 Type::Struct(self.classes.find_struct(name)?)
             }

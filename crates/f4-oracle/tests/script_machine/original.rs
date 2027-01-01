@@ -174,7 +174,7 @@ unsafe extern "win64" fn read(store: *mut Store, size: usize, to: *mut u8) -> u3
 
 unsafe extern "win64" fn size(store: *const Store) -> usize {
     // SAFETY: as above.
-    unsafe { (&(*store).data).len() }
+    unsafe { (*store).data.len() }
 }
 
 unsafe extern "win64" fn position(store: *const Store) -> usize {
@@ -330,10 +330,38 @@ impl<'a> Original<'a> {
         self.run(query)
     }
 
+    /// Changes a property of an object as the game does it. Returns whether that is possible.
+    pub fn set_property(&self, object: Object, name: &str, value: &Variable) -> bool {
+        let (name, callback) = (CString::new(name).unwrap(), 0_usize);
+        let object = &raw const object.0;
+        let is_possible =
+            call!(0x1_4273_4970, self.machine, object, name.as_ptr(), &raw const *value, &raw const callback => bool);
+        self.settle();
+        is_possible
+    }
+
+    /// Whether the game can read a property of an object.
+    pub fn can_read_property(&self, object: Object, name: &str) -> bool {
+        let (name, callback) = (CString::new(name).unwrap(), 0_usize);
+        let object = &raw const object.0;
+        let can_read = call!(0x1_4273_5000, self.machine, object, name.as_ptr(), &raw const callback => bool);
+        self.settle();
+        can_read
+    }
+
+    /// How many items a function of the game gets if a script gives it this for a `Var[]`.
+    pub fn count_items(&self, given: &Variable) -> u32 {
+        // One item, which the game has to take away.
+        let leftover = memory(size_of::<Variable>());
+        let mut items = Array { heap: 0, items: leftover as *const Variable, capacity: 1, count: 1 };
+        let mut wrapper = Variable::default();
+        call!(0x1_413d_ea00, &raw mut wrapper, &raw const *given, self.machine => usize);
+        call!(0x1_413d_de40, &raw const wrapper, &raw mut items, self.machine => usize);
+        items.count
+    }
+
     /// Runs what a `RawFuncCallQuery` says to its end, and gives the result.
     fn run(&self, query: usize) -> Variable {
-        /// How many milliseconds the machine may use at once.
-        const BUDGET: f32 = 1e6;
         /// How often the machine may put something off before the script counts as endless.
         const ROUNDS: u32 = 1000;
         const STATE: usize = 0x68;
@@ -342,19 +370,36 @@ impl<'a> Original<'a> {
         let (none, mut stack) = (0_usize, 0_usize);
         call!(0x1_4274_2070, self.machine, 0, &raw const none, &raw const none, &raw mut stack => usize);
         call!(0x1_4273_e810, self.machine, stack, &raw const query, false => u32);
-        // SAFETY: the signature of `UpdateTasklets` and `Update`.
-        let update = [0x1_4273_1ec0_usize, 0x1_4273_17c0]
-            .map(|address| unsafe { std::mem::transmute::<usize, unsafe extern "win64" fn(usize, f32)>(address) });
-        // The first runs functions. The second begins and ends calls that the machine puts off.
         for _ in 0..ROUNDS {
             if get::<u32>(stack, STATE) == FINISHED {
                 break;
             }
-            // SAFETY: as above.
-            update.iter().for_each(|update| unsafe { update(self.machine, BUDGET) });
+            self.update();
         }
         assert_eq!(get::<u32>(stack, STATE), FINISHED, "the script did not end: {:?}", self.log());
         get(stack, 0x70)
+    }
+
+    /// Runs all functions to their ends, if they call none of the game's.
+    fn settle(&self) {
+        /// A call is put off once, and so is its return.
+        const ENOUGH: usize = 4;
+        (0..ENOUGH).for_each(|_| self.update());
+    }
+
+    /// Lets functions run, and then begins and ends the calls that the machine has put off.
+    fn update(&self) {
+        /// How many milliseconds the machine may use.
+        const BUDGET: f32 = 1e6;
+        /// `UpdateTasklets` and `Update`.
+        const UPDATES: [usize; 2] = [0x1_4273_1ec0, 0x1_4273_17c0];
+        for address in UPDATES {
+            // SAFETY: both have this signature.
+            unsafe {
+                let update: unsafe extern "win64" fn(usize, f32) = std::mem::transmute(address);
+                update(self.machine, BUDGET);
+            }
+        }
     }
 
     /// The state of an object.

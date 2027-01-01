@@ -3,7 +3,7 @@
 use f4_core::name::Name;
 
 use super::Machine;
-use crate::{Surroundings, heap::Variable};
+use crate::{Surroundings, class::Field, heap::Variable};
 
 /// Longer text is cut off, but for text that already is some.
 const LONGEST: usize = 1023;
@@ -37,9 +37,8 @@ impl Machine {
             &Variable::Struct(id, Some(record)) => {
                 let values = self.heap.records.get(record).map_or(&[][..], Vec::as_slice);
                 let members = self.classes.structure(id).members.iter().zip(values);
-                let text = |(member, value): (&crate::class::Field, &Variable)| {
-                    (Some(member.name), self.quoted_text_of(engine, value))
-                };
+                let text =
+                    |(member, value): (&Field, &Variable)| (Some(member.name), self.quoted_text_of(engine, value));
                 listed(members.map(text))
             }
             &Variable::Array(_, array) => {

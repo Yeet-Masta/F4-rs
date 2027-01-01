@@ -54,7 +54,12 @@ impl<E: Surroundings> Execution<'_, E> {
                     self.store(to, location, value, Misfit::Refused);
                 }
             }
-            Some(Goal::Receiver | Goal::State(_)) => self.assign(to, value),
+            Some(goal) => {
+                if let Goal::Receiver = goal {
+                    self.complain(StructProblem::NoMembersToSet);
+                }
+                self.assign(to, value);
+            }
             None => {}
         }
     }

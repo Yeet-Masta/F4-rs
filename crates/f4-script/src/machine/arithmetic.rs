@@ -14,15 +14,15 @@ impl<E: Surroundings> Execution<'_, E> {
     /// Does a step that works with values alone. If something is wrong with them, the variable for the result stays as it
     /// was.
     pub(super) fn calculate(&mut self, step: &Step) {
-        let (to, result) = match step {
-            &Step::Integers { arithmetic, to, ref left, ref right } => (to, self.integers(arithmetic, left, right)),
-            &Step::Numbers { arithmetic, to, ref left, ref right } => (to, self.numbers(arithmetic, left, right)),
-            &Step::Remainder { to, ref left, ref right } => (to, self.remainder(left, right)),
-            &Step::Not { to, ref value } => (to, self.not(value)),
-            &Step::NegateInteger { to, ref value } => (to, self.negate_integer(value)),
-            &Step::NegateNumber { to, ref value } => (to, self.negate_number(value)),
-            &Step::Compare { comparison, to, ref left, ref right } => (to, self.compare(comparison, left, right)),
-            &Step::JoinTexts { to, ref left, ref right } => (to, self.join(left, right)),
+        let (to, result) = match *step {
+            Step::Integers { arithmetic, to, ref left, ref right } => (to, self.integers(arithmetic, left, right)),
+            Step::Numbers { arithmetic, to, ref left, ref right } => (to, self.numbers(arithmetic, left, right)),
+            Step::Remainder { to, ref left, ref right } => (to, self.remainder(left, right)),
+            Step::Not { to, ref value } => (to, self.not(value)),
+            Step::NegateInteger { to, ref value } => (to, self.negate_integer(value)),
+            Step::NegateNumber { to, ref value } => (to, self.negate_number(value)),
+            Step::Compare { comparison, to, ref left, ref right } => (to, self.compare(comparison, left, right)),
+            Step::JoinTexts { to, ref left, ref right } => (to, self.join(left, right)),
             _ => return,
         };
         match result {

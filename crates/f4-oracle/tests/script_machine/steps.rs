@@ -17,12 +17,12 @@ pub fn files(classes: impl IntoIterator<Item = Class>) -> Vec<(String, Vec<u8>)>
 }
 
 /// Local variables of every type. Those with a 2 begin with something else, as [`FILL`] says.
-const LOCALS: &str = "int i, float f, bool b, string s, Var v, Steps o, Base p, Steps#Pair t, int[] ii, float[] ff, \
+pub const LOCALS: &str = "int i, float f, bool b, string s, Var v, Steps o, Base p, Steps#Pair t, int[] ii, float[] ff, \
                       string[] ss, Var[] vv, Steps[] oo, Steps#Pair[] tt, int i2, float f2, bool b2, string s2, Var v2, \
                       Steps o2, Base p2, Steps#Pair t2, int[] ii2, string[] ss2, Steps#Pair[] tt2, Var v3, None n";
 
 /// Gives variables something.
-const FILL: &str = r#"
+pub const FILL: &str = r#"
     Assign i2 7
     Assign f2 2.5
     Assign b2 true
@@ -41,14 +41,14 @@ const FILL: &str = r#"
     ArraySet tt2 1 t2
 "#;
 
-const NAMES: [&str; 30] = [
+pub const NAMES: [&str; 30] = [
     "i", "f", "b", "s", "v", "o", "p", "t", "ii", "ff", "ss", "vv", "oo", "tt", "i2", "f2", "b2", "s2", "v2", "v3",
     "o2", "p2", "t2", "ii2", "ss2", "tt2", "n", "self", "::State", "missing",
 ];
 
-const LITERALS: [&str; 9] = ["None", "0", "-3", "0.0", "1.25", "true", "false", "\"\"", "\"7\""];
+pub const LITERALS: [&str; 9] = ["None", "0", "-3", "0.0", "1.25", "true", "false", "\"\"", "\"7\""];
 
-fn class(functions: Vec<Function>) -> Vec<Class> {
+pub fn class(functions: Vec<Function>) -> Vec<Class> {
     let pair = ("Pair", vec![("x", "int", "4"), ("y", "string", "\"why\"")]);
     vec![
         Class { name: "Base", ..Class::default() },
@@ -101,7 +101,7 @@ fn operands() -> impl Iterator<Item = &'static str> + Clone {
 }
 
 /// What variables of all types have in the end, as one text.
-const SHOW: &str = "Cast s i\nCast ss ii\nCast s2 ss\nJoinTexts s s s2\nCast s2 f\nJoinTexts s s s2\nCast s2 b\n\
+pub const SHOW: &str = "Cast s i\nCast ss ii\nCast s2 ss\nJoinTexts s s s2\nCast s2 f\nJoinTexts s s s2\nCast s2 b\n\
                     JoinTexts s s s2\nCast s2 ii2\nJoinTexts s s s2\nCast s2 ss2\nJoinTexts s s s2\nCast s2 tt2\n\
                     JoinTexts s s s2\nCast s2 t2\nJoinTexts s s s2";
 

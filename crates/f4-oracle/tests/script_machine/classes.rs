@@ -20,18 +20,20 @@ fn with(functions: impl IntoIterator<Item = Function>) -> Class {
     Class { states: vec![("", functions.into_iter().collect())], ..plain("Tried") }
 }
 
-/// Classes called `Tried`, each with something that may be wrong.
-fn tried() -> Vec<(&'static str, Class)> {
+/// A class called `Tried` with something that may be wrong, and what that is.
+type Tried = (&'static str, Class);
+
+fn native(signature: &str, locals: &str, code: &str) -> Function {
+    Function { is_native: true, ..Function::new(signature, locals, code) }
+}
+
+fn states(states: Vec<(&'static str, Vec<Function>)>) -> Class {
+    Class { states, ..plain("Tried") }
+}
+
+fn variables() -> Vec<Tried> {
     let own = |kind, value| Class { variables: vec![("a", kind, value)], ..plain("Tried") };
     let member = |kind, value| Class { structs: vec![("S", vec![("a", kind, value)])], ..plain("Tried") };
-    let property = |kind, access| Class {
-        variables: vec![("a", "int", "")],
-        properties: vec![Property { name: "P", kind, access }],
-        ..plain("Tried")
-    };
-    let functions = |get, set| property("int", Access::Functions(get, set));
-    let native = |signature, locals, code| Function { is_native: true, ..Function::new(signature, locals, code) };
-    let states = |states| Class { states, ..plain("Tried") };
     vec![
         ("nothing", plain("Tried")),
         ("no state", Class { name: "Tried", ..Class::default() }),
@@ -60,6 +62,11 @@ fn tried() -> Vec<(&'static str, Class)> {
         ("two members", Class { structs: vec![("S", vec![("a", "int", ""), ("A", "int", "")])], ..plain("Tried") }),
         ("two structs", Class { structs: vec![("S", vec![]), ("s", vec![])], ..plain("Tried") }),
         ("two variables", Class { variables: vec![("a", "int", ""), ("A", "float", "")], ..plain("Tried") }),
+    ]
+}
+
+fn parents() -> Vec<Tried> {
+    vec![
         ("itself", Class { parent: "Tried", ..plain("Tried") }),
         ("missing parent", Class { parent: "Nowhere", ..plain("Tried") }),
         ("broken parent", Class { parent: "Broken", ..plain("Tried") }),
@@ -67,6 +74,19 @@ fn tried() -> Vec<(&'static str, Class)> {
         ("const", Class { is_const: true, variables: vec![("const a", "int", "1")], ..plain("Tried") }),
         ("const that is not", Class { is_const: true, variables: vec![("a", "int", "1")], ..plain("Tried") }),
         ("const with a state", Class { is_const: true, ..states(vec![("", vec![]), ("S", vec![])]) }),
+    ]
+}
+
+fn properties() -> Vec<Tried> {
+    let property = |kind, access| Class {
+        variables: vec![("a", "int", "")],
+        properties: vec![Property { name: "P", kind, access }],
+        ..plain("Tried")
+    };
+    let functions = |get: Option<Function>, set: Option<Function>| {
+        property("int", Access::Functions(get.map(Box::new), set.map(Box::new)))
+    };
+    vec![
         ("property", property("int", Access::Variable("a", true, true))),
         ("property of another type", property("float", Access::Variable("a", true, true))),
         ("property of a missing class", property("Nowhere", Access::Variable("a", true, true))),
@@ -93,6 +113,11 @@ fn tried() -> Vec<(&'static str, Class)> {
                 ..property("int", Access::Variable("a", true, true))
             },
         ),
+    ]
+}
+
+fn types_in_functions() -> Vec<Tried> {
+    vec![
         ("result of a missing class", with([function("Nowhere F()")])),
         ("result of a broken class", with([function("Broken F()")])),
         ("parameter of a missing class", with([function("None F(int a, Nowhere b)")])),
@@ -108,6 +133,11 @@ fn tried() -> Vec<(&'static str, Class)> {
         ("native", with([native("int F(int a)", "", "")])),
         ("native with variables", with([native("int F(int a)", "int b", "")])),
         ("native with code", with([native("int F(int a)", "", "Return a")])),
+    ]
+}
+
+fn functions_in_states() -> Vec<Tried> {
+    vec![
         ("two empty states", states(vec![("", vec![]), ("", vec![])])),
         ("two states", states(vec![("", vec![]), ("S", vec![]), ("s", vec![])])),
         ("global in a state", states(vec![("", vec![]), ("S", vec![Function::global("None F()", "", "")])])),
@@ -144,7 +174,7 @@ fn known() -> Vec<Class> {
         states: vec![("", vec![function("int Get(int a)")])],
         ..plain("Good")
     };
-    let wrong = Access::Functions(Some(function("float ()")), None);
+    let wrong = Access::Functions(Some(Box::new(function("float ()"))), None);
     vec![
         good,
         Class { parent: "Good", ..plain("GoodChild") },
@@ -159,7 +189,8 @@ fn known() -> Vec<Class> {
 fn classes_are_refused_for_the_same_reasons() {
     let mut game = game();
     let (mut usable, mut differences) = (0, Vec::new());
-    for (what, class) in tried() {
+    let tried = [variables(), parents(), properties(), types_in_functions(), functions_in_states()];
+    for (what, class) in tried.into_iter().flatten() {
         // What was linked before can make a difference.
         for before in [&[][..], &["Nowhere", "Broken"], &["Good", "GoodChild"]] {
             let classes = known().into_iter().chain([class.clone()]);

@@ -1,14 +1,16 @@
 //! Steps with arrays.
 
+use f4_core::name::Name;
+
 use super::{
     Execution,
     variables::{Goal, Misfit},
 };
 use crate::{
     Surroundings,
-    class::{Operand, Place, Step, Type},
+    class::{Element, Operand, Place, Step, Type},
     heap::{Array, ArrayId, Location, Variable},
-    report::{ArrayProblem, StructProblem},
+    report::{ArrayProblem, Problem, StructProblem},
 };
 
 /// What a search looks for.
@@ -21,17 +23,17 @@ struct Wanted {
 impl<E: Surroundings> Execution<'_, E> {
     pub(super) fn use_array(&mut self, step: &Step) {
         // Nothing means that the log already has what was wrong, or that there was nothing to do.
-        let _done = match step {
-            &Step::ArrayCreate { to, ref length } => self.create_array(to, length),
-            &Step::ArrayLength { to, ref array } => self.array_length(to, array),
-            &Step::ArrayGet { to, array, ref index } => self.get_item(to, array, index),
-            &Step::ArraySet { array, ref index, ref value } => self.set_item(array, index, value),
+        let _done = match *step {
+            Step::ArrayCreate { to, ref length } => self.create_array(to, length),
+            Step::ArrayLength { to, ref array } => self.array_length(to, array),
+            Step::ArrayGet { to, array, ref index } => self.get_item(to, array, index),
+            Step::ArraySet { array, ref index, ref value } => self.set_item(array, index, value),
             Step::ArrayFind { .. } => self.find_item(step),
-            &Step::ArrayAdd { array, ref value, ref count } => self.add_items(array, value, count),
-            &Step::ArrayInsert { array, ref value, ref index } => self.insert_item(array, value, index),
-            &Step::ArrayRemoveLast { array } => self.remove_last_item(array),
-            &Step::ArrayRemove { array, ref index, ref count } => self.remove_items(array, index, count),
-            &Step::ArrayClear { array } => self.clear_array(array),
+            Step::ArrayAdd { array, ref value, ref count } => self.add_items(array, value, count),
+            Step::ArrayInsert { array, ref value, ref index } => self.insert_item(array, value, index),
+            Step::ArrayRemoveLast { array } => self.remove_last_item(array),
+            Step::ArrayRemove { array, ref index, ref count } => self.remove_items(array, index, count),
+            Step::ArrayClear { array } => self.clear_array(array),
             _ => None,
         };
     }
@@ -114,9 +116,15 @@ impl<E: Surroundings> Execution<'_, E> {
     fn set_item(&mut self, array: Place, index: &Operand, value: &Operand) -> Option<()> {
         let (index, value) = (self.value(index)?, self.value(value)?);
         let index = self.integer(&index, ArrayProblem::IndexType)?;
-        let Goal::Variable(location) = self.goal(array)? else {
-            self.assign(array, value);
-            return None;
+        let location = match self.goal(array)? {
+            Goal::Variable(location) => location,
+            goal => {
+                if let Goal::Receiver = goal {
+                    self.complain(ArrayProblem::NoItems);
+                }
+                self.assign(array, value);
+                return None;
+            }
         };
         let Variable::Array(_, found) = *self.at(location)? else { return self.wrong(ArrayProblem::NoItems) };
         let Some(found) = found else { return self.wrong(ArrayProblem::NoneIndexed) };
@@ -153,20 +161,20 @@ impl<E: Surroundings> Execution<'_, E> {
         value: Variable,
     ) -> Option<(Wanted, Option<ArrayId>)> {
         let (kind, member, wrong_type) = if let Some(Variable::Text(name)) = member {
-            let &Variable::Array(crate::class::Element::Struct(id), _) = source else {
+            let &Variable::Array(Element::Struct(id), _) = source else {
                 self.complain(StructProblem::NotSearched);
                 return None;
             };
             let members = &self.machine.classes.structure(id).members;
             let found = members.iter().enumerate().find(|(_, member)| member.name.eq_ignore_ascii_case(&name));
             let Some((index, member)) = found else {
-                self.complain(StructProblem::NoSearchedMember(f4_core::name::Name::new(&name)));
+                self.complain(StructProblem::NoSearchedMember(Name::new(&name)));
                 return None;
             };
             (member.kind, Some(index), StructProblem::SearchedType.into())
         } else {
             let &Variable::Array(element, _) = source else { return self.wrong(ArrayProblem::NotSearched) };
-            (Type::from(element), None, crate::report::Problem::from(ArrayProblem::SearchedType))
+            (Type::from(element), None, Problem::from(ArrayProblem::SearchedType))
         };
         if value != Variable::None && value.kind() != kind {
             self.complain(wrong_type);

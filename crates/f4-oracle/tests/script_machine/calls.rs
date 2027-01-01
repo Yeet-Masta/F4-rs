@@ -25,7 +25,7 @@ fn asks_parent(signature: &str, says: &str) -> Function {
 }
 
 /// A family of three classes with states, in which not every function is in each of them.
-fn family() -> Vec<Class> {
+pub fn family() -> Vec<Class> {
     let who = "string Who(string a)";
     let grandparent = Class {
         name: "Grandparent",
@@ -33,19 +33,23 @@ fn family() -> Vec<Class> {
         variables: vec![("name", "string", "\"old\""), ("zeal", "int", "1"), ("const fixed", "int", "5")],
         properties: vec![
             Property { name: "Zeal", kind: "int", access: Access::Variable("zeal", true, true) },
-            Property { name: "Fixed", kind: "int", access: Access::Variable("fixed", true, false) },
+            Property { name: "Fixed", kind: "int", access: Access::Variable("zeal", true, false) },
+            Property { name: "Sealed", kind: "int", access: Access::Variable("fixed", true, true) },
             Property {
                 name: "Double",
                 kind: "int",
                 access: Access::Functions(
-                    Some(Function::new("int ()", "int r", "MultiplyInts r zeal 2\nReturn r")),
-                    Some(Function::new("None (int value)", "", "DivideInts zeal value 2")),
+                    Some(Box::new(Function::new("int ()", "int r", "MultiplyInts r zeal 2\nReturn r"))),
+                    Some(Box::new(Function::new("None (int value)", "", "DivideInts zeal value 2"))),
                 ),
             },
             Property {
                 name: "Written",
                 kind: "int",
-                access: Access::Functions(None, Some(Function::new("None (int value)", "", "Assign zeal value"))),
+                access: Access::Functions(
+                    None,
+                    Some(Box::new(Function::new("None (int value)", "", "Assign zeal value"))),
+                ),
             },
         ],
         states: vec![

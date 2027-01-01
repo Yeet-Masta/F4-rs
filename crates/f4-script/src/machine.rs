@@ -19,10 +19,10 @@ use f4_core::name::Name;
 use self::{calls::Called, variables::Misfit};
 use crate::{
     Handle, Natives, StackId, Value,
-    class::{Body, Callee, ClassId, Classes, Code, Function, Place, Step, Type},
+    class::{Body, Callee, ClassId, Classes, Code, Function, Operand, Place, Property, Step, Type},
     heap::{Heap, Object, ObjectId, Variable},
     native::Severity,
-    report::{Problem, Report, Running, Target},
+    report::{CallProblem, Problem, Report, Running, Target},
     surroundings::Surroundings,
 };
 
@@ -224,7 +224,7 @@ impl Machine {
         let (owner, property) = self.classes.property(object.class, name).ok_or_else(|| missing(class))?;
         let variable = property.variable.and_then(|place| self.classes.variable_at(owner, place));
         let is_const = variable.is_some_and(|variable| variable.is_const);
-        let &crate::class::Property { kind, can_read, can_write, .. } = property;
+        let &Property { kind, can_read, can_write, .. } = property;
         Ok((class, FoundProperty { kind, can_read, can_write, is_const }))
     }
 
@@ -341,30 +341,30 @@ impl<'a, E: Surroundings> Execution<'a, E> {
     }
 
     fn step(&mut self, step: &Step) -> Next {
-        match step {
+        match *step {
             Step::Nothing => {}
-            &Step::Jump { target } => return Next::Step(target),
-            &Step::JumpIf { ref condition, expected, target } => {
+            Step::Jump { target } => return Next::Step(target),
+            Step::JumpIf { ref condition, expected, target } => {
                 if let Some(condition) = self.value(condition)
                     && self.is_true(&condition) == expected
                 {
                     return Next::Step(target);
                 }
             }
-            Step::Call { callee, to, arguments } => return self.call(callee, *to, arguments),
-            Step::Return(value) => {
+            Step::Call { ref callee, to, ref arguments } => return self.call(callee, to, arguments),
+            Step::Return(ref value) => {
                 let value = self.value(value).unwrap_or_default();
                 return self.end(value);
             }
-            &Step::Assign { to, ref value } => {
+            Step::Assign { to, ref value } => {
                 let value = self.value(value);
                 self.assign_or(Misfit::Nothing, to, value.unwrap_or_default());
             }
-            &Step::Cast { to, ref value } => match self.value(value) {
+            Step::Cast { to, ref value } => match self.value(value) {
                 Some(value) => self.cast_into(to, &value),
                 None => self.assign(to, Variable::None),
             },
-            &Step::Is { to, ref value, kind } => {
+            Step::Is { to, ref value, kind } => {
                 let value = self.value(value);
                 let is = value.is_some_and(|value| self.is_type(&value, kind));
                 self.assign(to, Variable::Bool(is));
@@ -387,9 +387,9 @@ impl<'a, E: Surroundings> Execution<'a, E> {
             | Step::ArrayRemoveLast { .. }
             | Step::ArrayRemove { .. }
             | Step::ArrayClear { .. } => self.use_array(step),
-            &Step::StructCreate { to } => self.create_struct(to),
-            &Step::StructGet { to, from, member } => self.get_member(to, from, member),
-            &Step::StructSet { to, member, ref value } => self.set_member(to, member, value),
+            Step::StructCreate { to } => self.create_struct(to),
+            Step::StructGet { to, from, member } => self.get_member(to, from, member),
+            Step::StructSet { to, member, ref value } => self.set_member(to, member, value),
         }
         Next::Following
     }
@@ -444,9 +444,9 @@ impl<'a, E: Surroundings> Execution<'a, E> {
     }
 
     /// Calls what a step says.
-    fn call(&mut self, callee: &Callee, to: Option<Place>, arguments: &[crate::class::Operand]) -> Next {
+    fn call(&mut self, callee: &Callee, to: Option<Place>, arguments: &[Operand]) -> Next {
         let Some((called, arguments)) = self.prepare(callee, arguments) else {
-            self.complain(crate::report::CallProblem::Unknown);
+            self.complain(CallProblem::Unknown);
             self.finish_call(to, Variable::None);
             return Next::Following;
         };
