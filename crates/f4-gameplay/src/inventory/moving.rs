@@ -217,6 +217,23 @@ pub struct Dropped {
     pub particulars: Particulars,
 }
 
+impl Dropped {
+    /// Tells others of it, as soon as it has a reference. A number for scripts is not needed any more then.
+    pub fn announce(&mut self, from: FormId, reference: FormId, events: &mut Vec<Event>) {
+        if let Some(before) = self.particulars.unique.take() {
+            events.push(Event::Renumbered { object: self.object, before: Some(before), after: None });
+        }
+        events.push(Event::Moved(Moved {
+            object: self.object,
+            count: self.count,
+            from: Some(from),
+            to: None,
+            reference: Some(reference),
+            unique: None,
+        }));
+    }
+}
+
 /// The flag of the record of something that there is only once, which gets a number for scripts.
 const IS_UNIQUE: u32 = 1 << 22;
 
@@ -388,18 +405,23 @@ impl Inventory {
         let forms = exchange.forms;
         let mut left = count.min(self.count(object));
         let mut next = 0;
+        let mut was_worn = false;
         while left > 0 && (stacks.is_empty() || next < stacks.len()) {
             let mut place = stacks.get(next).copied().unwrap_or(0);
             let Some(stack) = self.get(object).and_then(|held| held.stacks().get(place)) else { break };
             let in_stack = stack.count;
             let now = in_stack.min(left);
-            if now == in_stack && stack.is_worn() && holder.is_actor() && self.is_last_of_its_look(object, place, forms)
-            {
+            // As in the original, this is not forgotten if others of the same look stay worn. Then the next stack that
+            // goes counts as worn too.
+            was_worn |= stack.is_worn();
+            let is_whole = now == in_stack;
+            if is_whole && was_worn && holder.is_actor() && self.is_last_of_its_look(object, place, forms) {
                 exchange.events.push(Event::TakenOff { holder: holder.id, object, count: now });
                 place = self.take_off_last(object, place, forms);
+                was_worn = false;
             }
             let Some(stack) = self.get_mut(object).and_then(|held| held.stacks.get_mut(place)) else { break };
-            if now == in_stack {
+            if is_whole {
                 each(stack, now, exchange);
             } else {
                 each(&mut stack.clone(), now, exchange);
@@ -408,8 +430,8 @@ impl Inventory {
                 next += 1;
             }
             let then = if next < stacks.len() && left > in_stack { Then::Wait } else { Then::Join };
-            self.remove(object, place, now, then, forms);
-            left -= now;
+            // If a record names a kind twice, both give something here. The original counts that too.
+            left = left.saturating_sub(self.remove(object, place, now, then, forms));
         }
     }
 

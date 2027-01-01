@@ -12,20 +12,23 @@ use std::{
 use f4_core::random::Random;
 use f4_formats::plugin::{Header, Tag};
 use f4_forms::{
-    Any, FormId, FormType, Forms, Link,
+    FormId, FormType, Forms, Link,
     faction::Faction,
     global::Global,
     instance::{Assembly, Attached},
     item::MiscItem,
+    leveled::LeveledItem,
     light::Light,
+    list::Outfit,
     load_order::{Plugin, Slot},
     magic::{Enchantment, Ingestible},
     part::Part,
     person::Person,
+    quest::Quest,
 };
 use f4_gameplay::inventory::{
     Inventory, Marks, Particulars, Stack, Then, Wearing,
-    stack::UniqueNumber,
+    stack::{QuestAlias, UniqueNumber},
 };
 use f4_oracle::{
     game::{Game, game},
@@ -51,6 +54,8 @@ macro_rules! call {
         unsafe { $game.function::<unsafe extern "win64" fn($($type),*) $(-> $result)?>($address)($($argument),*) }
     };
 }
+
+mod things;
 
 /// Writes into an object of the game.
 fn write<T>(object: Object, offset: usize, value: T) {
@@ -87,10 +92,13 @@ const MAGIC: FormId = FormId(0x841);
 const PERSON: FormId = FormId(0x842);
 const FACTION: FormId = FormId(0x843);
 const GLOBAL: FormId = FormId(0x844);
-const LIST: FormId = FormId(0x845);
+/// A leveled list, and what stands for another one.
+const LISTS: [FormId; 2] = [FormId(0x845), FormId(0x846)];
+const OUTFITS: [FormId; 2] = [FormId(0x847), FormId(0x848)];
+const QUESTS: [FormId; 2] = [FormId(0x849), FormId(0x84a)];
 
 /// The forms of these tests, with the flags of their records.
-const FORMS: [(Tag, FormId, u32); 13] = [
+const FORMS: [(Tag, FormId, u32); 18] = [
     (MiscItem::TAG, KINDS[0], 0),
     (MiscItem::TAG, KINDS[1], 0),
     (MiscItem::TAG, KINDS[2], 0),
@@ -103,29 +111,39 @@ const FORMS: [(Tag, FormId, u32); 13] = [
     (Person::TAG, PERSON, 0),
     (Faction::TAG, FACTION, 0),
     (Global::TAG, GLOBAL, 0),
-    (Tag(*b"LVLI"), LIST, 0),
+    (LeveledItem::TAG, LISTS[0], 0),
+    (LeveledItem::TAG, LISTS[1], 0),
+    (Outfit::TAG, OUTFITS[0], 0),
+    (Outfit::TAG, OUTFITS[1], 0),
+    (Quest::TAG, QUESTS[0], 0),
+    (Quest::TAG, QUESTS[1], 0),
 ];
 
 /// The forms from a plugin that is made here.
 fn forms() -> &'static Forms {
     static FORMS_HERE: OnceLock<Forms> = OnceLock::new();
-    FORMS_HERE.get_or_init(|| {
-        let header = |tag: &[u8; 4], size: u32, numbers: [u32; 4]| {
-            let numbers = [size].into_iter().chain(numbers).flat_map(u32::to_le_bytes);
-            tag.iter().copied().chain(numbers).collect::<Vec<u8>>()
-        };
-        let mut plugin = header(b"TES4", 0, [1, 0, 0, 131]);
-        for (tag, id, flags) in FORMS {
-            plugin.extend(header(b"GRUP", 48, [u32::from_le_bytes(tag.0), 0, 0, 0]));
-            plugin.extend(header(&tag.0, 0, [flags, id.0, 0, 131]));
-        }
-        let made_up =
-            Plugin { name: "made up.esm".to_owned(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
-        let mut forms = Forms::default();
-        forms.load(&made_up, &plugin, None).unwrap();
-        assert!(FORMS.iter().all(|&(tag, id, _)| forms.type_of(id) == Some(tag)));
-        forms
-    })
+    FORMS_HERE.get_or_init(|| load(&FORMS.map(|(tag, id, flags)| (tag, id, flags, Vec::new()))))
+}
+
+/// Forms from a plugin that is made here, by their type, number, flags and fields.
+fn load(records: &[(Tag, FormId, u32, Vec<u8>)]) -> Forms {
+    let header = |tag: &[u8; 4], size: u32, numbers: [u32; 4]| {
+        let numbers = [size].into_iter().chain(numbers).flat_map(u32::to_le_bytes);
+        tag.iter().copied().chain(numbers).collect::<Vec<u8>>()
+    };
+    let mut plugin = header(b"TES4", 0, [1, 0, 0, 131]);
+    for (tag, id, flags, data) in records {
+        let size = data.len() as u32;
+        plugin.extend(header(b"GRUP", 48 + size, [u32::from_le_bytes(tag.0), 0, 0, 0]));
+        plugin.extend(header(&tag.0, size, [*flags, id.0, 0, 131]));
+        plugin.extend(data);
+    }
+    let made_up =
+        Plugin { name: "made up.esm".to_owned(), header: Header::default(), slot: Slot::Normal(0), masters: Vec::new() };
+    let mut forms = Forms::default();
+    forms.load(&made_up, &plugin, None).unwrap();
+    assert!(records.iter().all(|(tag, id, ..)| forms.type_of(*id) == Some(*tag)));
+    forms
 }
 
 /// The game with the same forms, and without menus.
@@ -138,7 +156,7 @@ fn alone() -> MutexGuard<'static, Game> {
         game.replace(0x1_401a_4050, nothing as *const c_void);
         game.replace(0x1_4013_f710, slot as *const c_void);
     }
-    if known().is_empty() {
+    if !known().contains_key(&LAMP.0) {
         for (tag, id, flags) in FORMS {
             let form = game.create_form(tag).unwrap().address;
             write(form, 0x10, flags);
@@ -176,6 +194,15 @@ fn make_particulars(game: &Game, particulars: &Particulars) -> Object {
     }
     if let Some(from) = item.leveled_list {
         call!(game, 0x1_4008_8300, fn(Object, u32), list, from.0);
+    }
+    if let Some(outfit) = item.outfit {
+        call!(game, 0x1_4008_8d60, fn(Object, Object), list, find_form(outfit.0));
+    }
+    if let Some(rounds) = item.rounds {
+        call!(game, 0x1_4009_74c0, fn(Object, u32), list, rounds);
+    }
+    if let Some(QuestAlias { quest, alias }) = particulars.given_for {
+        call!(game, 0x1_4008_a750, fn(Object, Object, u32), list, find_form(quest.id.0), alias);
     }
     if let Some(key) = item.favorite_key {
         call!(game, 0x1_4008_a5e0, fn(Object, i8), list, key);
@@ -243,11 +270,12 @@ fn extras_there(list: Object) -> Extras {
         let (word, form): (u32, Object) = (read(next, 0x18), read(next, 0x18));
         let kind: u8 = read(next, 0x12);
         let value = match kind {
-            0x25 | 0x28 | 0x27 | 0x2f | 0x23 | 0x2e | 0x8e | 0xc9 | 0xa0 => vec![word.into()],
+            0x25 | 0x28 | 0x27 | 0x2f | 0x23 | 0x2e | 0x8e | 0xc9 | 0xa0 | 0x6a => vec![word.into()],
             0x3e => vec![word.into(), id(read(next, 0x20))],
             0x9b => vec![u64::from(read::<u16>(next, 0x18)), id(read(next, 0x20))],
             0x21 => vec![id(form), u64::from(read::<u8>(next, 0x24))],
             0x22 => vec![id(form)],
+            0x95 => vec![id(form), u64::from(read::<u32>(next, 0x20))],
             0x49 => vec![u64::from(read::<u8>(next, 0x18))],
             0x9f => vec![u64::from(read::<u16>(next, 0x18)), u64::from(read::<u32>(next, 0x1c))],
             0x3d | 0x96 | 0x99 => vec![],
@@ -268,7 +296,7 @@ fn extras_there(list: Object) -> Extras {
 
 /// The same for ours.
 fn extras_here(particulars: &Particulars) -> Extras {
-    let Particulars { item, ownership, assembly, part_rank, scale, unique, is_known, .. } = particulars;
+    let Particulars { item, ownership, assembly, part_rank, scale, unique, is_known, given_for, .. } = particulars;
     let float = |number: f32| vec![u64::from(number.to_bits())];
     let assembly = assembly.as_ref().map(|assembly| {
         let part = |part: &Attached| {
@@ -293,6 +321,8 @@ fn extras_here(particulars: &Particulars) -> Extras {
         (0x23, ownership.rank.map(|rank| vec![rank.cast_unsigned().into()])),
         (0x2e, item.leveled_list.map(|list| vec![list.0.into()])),
         (0x8e, item.outfit.map(|outfit| vec![outfit.0.into()])),
+        (0x6a, item.rounds.map(|rounds| vec![rounds.into()])),
+        (0x95, given_for.map(|given| vec![given.quest.id.0.into(), given.alias.into()])),
         (0x49, item.favorite_key.map(|key| vec![key.cast_unsigned().into()])),
         (0xc9, part_rank.map(|rank| vec![rank.into()])),
         (0x9f, unique.map(|unique| vec![unique.number.into(), unique.container.0.into()])),
@@ -317,7 +347,9 @@ fn any_particulars(random: &mut Random) -> Particulars {
     item.time_left = seldom(random).then(|| random.below(2) as f32 * 10.0);
     item.poison = seldom(random).then(|| (Link::new(POISON), 1 + random.below(2)));
     item.enchantment = seldom(random).then(|| (Link::new(MAGIC), random.below(2) as u16));
-    item.leveled_list = seldom(random).then_some(LIST);
+    item.leveled_list = seldom(random).then(|| LISTS[random.below(2) as usize]);
+    item.outfit = seldom(random).then(|| OUTFITS[random.below(2) as usize]);
+    item.rounds = seldom(random).then(|| 1 + random.below(2));
     item.favorite_key = (random.below(4) == 0).then(|| random.integer_between(-1, 3) as i8);
     item.is_not_to_wear = seldom(random);
     item.is_to_wear = seldom(random);
@@ -338,6 +370,8 @@ fn any_particulars(random: &mut Random) -> Particulars {
     particulars.scale = seldom(random).then(|| f4_world::Scale::from_factor(1.5));
     particulars.unique = seldom(random).then(|| UniqueNumber { number: 1 + random.below(2) as u16, container: PERSON });
     particulars.is_known = seldom(random);
+    particulars.given_for =
+        seldom(random).then(|| QuestAlias { quest: Link::new(QUESTS[random.below(2) as usize]), alias: random.below(2) });
     particulars
 }
 
@@ -370,7 +404,10 @@ fn list_there(list: Object) -> Vec<(FormId, Vec<(u32, u16, Extras)>)> {
         let mut stacks = Vec::new();
         let mut next: Object = read(item, 8);
         while next != 0 {
-            stacks.push((read(next, 0x20), read(next, 0x24), extras_there(read(next, 0x18))));
+            let count = read(next, 0x20);
+            // What is left of an empty one shares its extra data with what was taken out of it.
+            let extras = if count == 0 { Extras::new() } else { extras_there(read(next, 0x18)) };
+            stacks.push((count, read(next, 0x24), extras));
             next = read(next, 0x10);
         }
         stacks
@@ -379,7 +416,10 @@ fn list_there(list: Object) -> Vec<(FormId, Vec<(u32, u16, Extras)>)> {
 }
 
 fn list_here(inventory: &Inventory) -> Vec<(FormId, Vec<(u32, u16, Extras)>)> {
-    let stack = |stack: &Stack| (stack.count, stack.marks.bits(), extras_here(&stack.particulars));
+    let stack = |stack: &Stack| {
+        let extras = if stack.count == 0 { Extras::new() } else { extras_here(&stack.particulars) };
+        (stack.count, stack.marks.bits(), extras)
+    };
     inventory.held().iter().map(|held| (held.object(), held.stacks().iter().map(stack).collect())).collect()
 }
 
@@ -550,5 +590,3 @@ proptest! {
     }
 }
 
-// Used by the tests below.
-const _: Option<Link<Any>> = None;

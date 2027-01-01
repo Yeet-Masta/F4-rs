@@ -37,14 +37,25 @@ pub struct Source<'a> {
     pub lists_of_parts: &'a [Link<LeveledItem>],
 }
 
-/// Whether the record alone is not enough to know what is in a container, so that it is filled as soon as its cell is
-/// there. All others can wait until something changes in them.
+/// Whether chance decides about something in a container, so that it is filled as soon as its cell is there: leveled
+/// lists, things with parts, and weapons with their ammunition. All others can wait until something changes in them.
 pub fn is_filled_at_once(contents: &Contents, forms: &Forms) -> bool {
     contents.items.iter().filter_map(|entry| entry.item).any(|object| {
-        forms.leveled_items.get(object.id).is_some()
-            || forms.weapons.get(object.id).is_some_and(|weapon| weapon.data.base.is_some())
-            || Carried::find(forms, object.id).is_some_and(|carried| !carried.labels(None, forms).is_empty())
+        forms.type_of(object.id) == Some(LeveledItem::TAG)
+            || has_templates(object.id, forms)
+            || ammunition_of(object.id, forms).is_some()
     })
+}
+
+/// Whether something is put together from parts.
+fn has_templates(object: FormId, forms: &Forms) -> bool {
+    Buildable::find(forms, object).is_some_and(|object| !object.templates.is_empty())
+}
+
+/// The list with the ammunition for a weapon.
+fn ammunition_of(object: FormId, forms: &Forms) -> Option<FormId> {
+    let list = forms.weapons.get(object)?.data.ammo_for_others?.id;
+    forms.leveled_items.get(list).is_some().then_some(list)
 }
 
 /// The things of a record with their number, without those whose form does not exist.
@@ -58,11 +69,15 @@ fn entries<'a>(
 
 impl Inventory {
     /// What is in it when somebody looks for the first time.
+    ///
+    /// As in the original, a container that is not [filled at once](is_filled_at_once) does not know whose things are.
     pub fn first_look(holder: &Holder, source: Source<'_>, exchange: &mut Exchange<'_>) -> Self {
         let mut inventory = Self::default();
         inventory.add_contents(source.contents, exchange);
-        inventory.add_leveled(holder, source, exchange);
-        inventory.give_to_owners(holder, source.contents, exchange);
+        if source.person.is_some() || is_filled_at_once(source.contents, exchange.forms) {
+            inventory.add_leveled(holder, source, exchange);
+            inventory.give_to_owners(holder, source.contents, exchange);
+        }
         inventory
     }
 
@@ -72,7 +87,7 @@ impl Inventory {
     pub fn add_contents(&mut self, contents: &Contents, exchange: &mut Exchange<'_>) {
         let forms = exchange.forms;
         for (object, entry) in entries(contents, forms) {
-            if Buildable::find(forms, object.id).is_some_and(|object| !object.templates.is_empty()) {
+            if has_templates(object.id, forms) {
                 for _ in 0..entry.count {
                     let assembly = exchange.supply.assemble(object.id, None);
                     self.add(object.id, Stack::new(1, Particulars { assembly, ..Particulars::default() }), forms);
@@ -84,7 +99,8 @@ impl Inventory {
         }
     }
 
-    /// Adds what comes from leveled lists, where nothing from the same list is there yet, and the clothes of somebody.
+    /// Adds what comes from leveled lists, where nothing from the same list is there yet, the clothes of somebody, and
+    /// ammunition for weapons that the record names.
     pub fn add_leveled(&mut self, holder: &Holder, source: Source<'_>, exchange: &mut Exchange<'_>) {
         let heard_before = exchange.events.len();
         let forms = exchange.forms;
@@ -99,10 +115,8 @@ impl Inventory {
             }
         }
         for (object, entry) in entries(source.contents, forms) {
-            if let Some(person) = forms.people.get(object.id) {
-                if let Some(list) = person.data.death_items {
-                    self.add_missing(holder, list.id, exchange);
-                }
+            if let Some(list) = ammunition_of(object.id, forms) {
+                self.add_missing(holder, list, exchange);
             } else if forms.leveled_items.get(object.id).is_some() && !self.has_from_list(object.id) {
                 // The original only keeps two bytes.
                 let count = entry.count.unsigned_abs() as u16;
@@ -207,9 +221,11 @@ impl Inventory {
         if source.person.is_some() {
             self.remove_outfits(holder, exchange);
         }
-        self.add_leveled(holder, source, exchange);
-        if is_only_leveled {
-            self.give_to_owners(holder, source.contents, exchange);
+        if source.person.is_some() || is_filled_at_once(source.contents, forms) {
+            self.add_leveled(holder, source, exchange);
+            if is_only_leveled {
+                self.give_to_owners(holder, source.contents, exchange);
+            }
         }
         if invested > 0 {
             self.add(CAPS, Stack::new(invested, Particulars::default()), forms);

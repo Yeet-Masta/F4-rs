@@ -9,11 +9,7 @@ use f4_forms::{
     part::Part,
     quest::Quest,
 };
-use f4_world::{
-    Scale,
-    item::Item,
-    ownership::Ownership,
-};
+use f4_world::{Scale, item::Item, ownership::Ownership};
 
 /// Things of one kind that are alike in all that counts.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -147,6 +143,8 @@ impl Particulars {
     }
 
     /// Whether things like this can lie in one stack. Only being a favorite does not matter.
+    ///
+    /// As in the original, things from different leveled lists, outfits or quests join. What came first counts then.
     pub fn can_join(&self, other: &Self, forms: &Forms) -> bool {
         self.is_alike(other, Comparison::InContainer, forms)
             && self.ownership == other.ownership
@@ -154,13 +152,13 @@ impl Particulars {
             && self.origin == other.origin
             && self.lent_by == other.lent_by
             && self.unique == other.unique
-            && self.aliases == other.aliases
-            && self.given_for == other.given_for
+            && self.aliases.is_empty() == other.aliases.is_empty()
+            && self.given_for.is_some() == other.given_for.is_some()
             && self.is_known == other.is_known
             && self.item.time_left == other.item.time_left
             && self.item.rounds == other.item.rounds
-            && self.item.leveled_list == other.item.leveled_list
-            && self.item.outfit == other.item.outfit
+            && self.item.leveled_list.is_some() == other.item.leveled_list.is_some()
+            && self.item.outfit.is_some() == other.item.outfit.is_some()
             && self.item.is_to_wear == other.item.is_to_wear
     }
 
@@ -193,8 +191,9 @@ impl Particulars {
 fn has_same_parts(ours: &Assembly, theirs: &Assembly, comparison: Comparison, forms: &Forms) -> bool {
     /// The flag of the record of a part that only stands for others.
     const IS_COLLECTION: u32 = 1 << 7;
-    let is_real =
-        |attached: &&Attached| forms.get(attached.part).is_some_and(|part: &Form<Part>| part.flags & IS_COLLECTION == 0);
+    let is_real = |attached: &&Attached| {
+        forms.get(attached.part).is_some_and(|part: &Form<Part>| part.flags & IS_COLLECTION == 0)
+    };
     let parts = |assembly: &'_ Assembly| assembly.parts.iter().filter(is_real).count();
     let has_all_of = |some: &Assembly, others: &Assembly| {
         let mut others = others.parts.iter().filter(is_real).filter(|part| !part.is_disabled);
