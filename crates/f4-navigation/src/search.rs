@@ -174,7 +174,8 @@ impl<'a> Search<'a> {
         }
         let [start, end] = meshes.ends(edge).map(|end| end.xy());
         let shortness = (1.0 - (start - end).length() / settings.longest_edge).clamp(0.0, 1.0);
-        Some((shortness + 1.0) * 0.5 * cost)
+        // With a factor below 0, or a corner that is not a number, the original goes around in circles and never ends.
+        Some(((shortness + 1.0) * 0.5 * cost).max(0.0))
     }
 }
 
@@ -246,5 +247,118 @@ impl Open {
         route.triangles.reverse();
         route.edges.reverse();
         route
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::settings::Settings;
+
+    use super::*;
+    use crate::test_floor::{Floor, at};
+
+    /// The squares that a route goes through, each once.
+    fn squares(route: &Route, width: u16) -> Vec<(u16, u16)> {
+        let mut squares: Vec<_> = route.triangles.iter().map(|place| place.at.triangle() / 2).collect();
+        squares.dedup();
+        squares.into_iter().map(|square| (square % width, square / width)).collect()
+    }
+
+    fn settings() -> PathSettings {
+        PathSettings::default()
+    }
+
+    #[test]
+    fn roads_are_worth_a_detour_unless_one_avoids_them() {
+        // The road is one row away from the straight way.
+        let road = |_, y| if y == 1 { Surface::PREFERRED } else { Surface::empty() };
+        let (mut meshes, settings, walker) = (Meshes::default(), settings(), Walker::default());
+        let mesh = Floor::new(5, 3).with_surfaces(road).add(&mut meshes, 0x800);
+        let (start, goal) = (at(&meshes, mesh, 50.0, 50.0), at(&meshes, mesh, 450.0, 50.0));
+        let mut search = Search::new(&meshes, &settings, &walker);
+        let route = search.triangles(&[start], goal);
+        assert!(route.is_complete);
+        assert!(squares(&route, 5).contains(&(2, 1)));
+        assert_eq!(route.edges.len() + 1, route.triangles.len());
+        search.preference = Preference::Avoid;
+        assert!(!squares(&search.triangles(&[start], goal), 5).contains(&(2, 1)));
+    }
+
+    #[test]
+    fn walkers_go_only_where_they_can() {
+        let cases = [
+            (Surface::WATER, Moves::WALK, false),
+            (Surface::WATER, Moves::WALK | Moves::SWIM, true),
+            (Surface::NOT_FOR_LARGE, Moves::WALK | Moves::LARGE, false),
+            (Surface::NOT_FOR_LARGE, Moves::WALK, true),
+            (Surface::FLOATING_ONLY, Moves::WALK | Moves::SWIM, false),
+            (Surface::FLOATING_ONLY, Moves::WALK | Moves::FLOAT, true),
+        ];
+        for (surface, moves, is_possible) in cases {
+            let mut meshes = Meshes::default();
+            let barrier = |x, _| if x == 1 { surface } else { Surface::empty() };
+            let mesh = Floor::new(3, 1).with_surfaces(barrier).add(&mut meshes, 0x800);
+            let (settings, walker) = (settings(), Walker { moves, ..Walker::default() });
+            let (start, goal) = (at(&meshes, mesh, 50.0, 50.0), at(&meshes, mesh, 250.0, 50.0));
+            let route = Search::new(&meshes, &settings, &walker).triangles(&[start], goal);
+            assert_eq!(route.is_complete, is_possible, "{surface:?} {moves:?}");
+            assert_eq!(route.triangles.last().unwrap().at == goal.at, is_possible);
+        }
+    }
+
+    #[test]
+    fn meshes_with_the_same_last_digits_are_mixed_up() {
+        // A bug of the original that is kept: the way goes through other triangles there.
+        for (second, is_possible) in [(0x1_0801, true), (0x1_0800, false)] {
+            let mut meshes = Meshes::default();
+            let mesh = Floor::new(3, 1).with_exit_to(second).add(&mut meshes, 0x800);
+            let other = Floor::new(3, 1).at(300.0).add(&mut meshes, second);
+            let (settings, walker) = (settings(), Walker::default());
+            let (start, goal) = (at(&meshes, mesh, 50.0, 50.0), at(&meshes, other, 550.0, 50.0));
+            let route = Search::new(&meshes, &settings, &walker).triangles(&[start], goal);
+            assert_eq!(route.is_complete, is_possible, "{second:x}");
+        }
+    }
+
+    #[test]
+    fn other_starts_come_last() {
+        let (mut meshes, settings, walker) = (Meshes::default(), settings(), Walker::default());
+        // A wall in front of the start that is closer to the goal leaves only a detour.
+        let wall = |x, y| if x == 3 && y > 2 { Surface::FLOATING_ONLY } else { Surface::empty() };
+        let mesh = Floor::new(5, 5).with_surfaces(wall).add(&mut meshes, 0x800);
+        let [near, far, goal] = [(250.0, 450.0), (250.0, 50.0), (450.0, 450.0)].map(|(x, y)| at(&meshes, mesh, x, y));
+        let route = Search::new(&meshes, &settings, &walker).triangles(&[far, near], goal);
+        assert!(route.is_complete);
+        assert_eq!(route.triangles[0], near);
+        // Nothing leads there from a start that is alone.
+        let lonely = Floor::new(1, 1).at(900.0).add(&mut meshes, 0x900);
+        let lonely = at(&meshes, lonely, 950.0, 50.0);
+        let route = Search::new(&meshes, &settings, &walker).triangles(&[lonely, far], goal);
+        assert_eq!((route.is_complete, route.triangles[0]), (true, far));
+        assert_eq!(Search::new(&meshes, &settings, &walker).triangles(&[], goal), Route::default());
+    }
+
+    #[test]
+    fn searches_end_with_any_settings() {
+        let mut meshes = Meshes::default();
+        let some = |x, y| Surface::from_bits_truncate(u8::from((x + y) % 3 == 0) << 1);
+        let mesh = Floor::new(6, 6).with_surfaces(some).add(&mut meshes, 0x800);
+        let wall = Floor::new(1, 1).at(900.0).add(&mut meshes, 0x900);
+        let (start, goal) = (at(&meshes, mesh, 50.0, 50.0), at(&meshes, wall, 950.0, 50.0));
+        for value in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            let mut settings = settings();
+            settings.visit(&mut |_, _, setting| {
+                if let f4_core::settings::Value::Float(setting) = setting {
+                    *setting = value;
+                }
+            });
+            for radius in [0.0, 1e-9, 35.0] {
+                let walker = Walker { radius, ..Walker::default() };
+                let search = Search::new(&meshes, &settings, &walker);
+                let route = search.triangles(&[start], goal);
+                assert!(!route.is_complete);
+                search.line(&route, start.position, crate::Goal::new(goal));
+            }
+        }
     }
 }

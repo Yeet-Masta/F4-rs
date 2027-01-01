@@ -80,9 +80,10 @@ fn place_at_edge(meshes: &Meshes, edge: EdgeAt, part: f32, radius: f32) -> Optio
 
 /// Parts of an edge, in steps from one of them to both ends, in turn.
 fn parts_of_edge(part: f32, step: f32) -> Vec<f32> {
+    /// With smaller steps, or none, the original would take for ever.
+    const LEAST_STEP: f32 = 1e-5;
     let mut parts = vec![part];
-    // Without a width there are no steps, and the original would never end.
-    if step <= 0.0 || step.is_nan() {
+    if step < LEAST_STEP || step.is_nan() {
         return parts;
     }
     let mut before = std::iter::successors(Some(part - step), |part| Some(part - step)).take_while(|&part| part >= 0.0);

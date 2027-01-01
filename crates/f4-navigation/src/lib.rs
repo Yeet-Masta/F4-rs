@@ -14,6 +14,8 @@ mod plane;
 mod queue;
 mod ray;
 mod search;
+#[cfg(test)]
+mod test_floor;
 mod walker;
 
 pub use self::{

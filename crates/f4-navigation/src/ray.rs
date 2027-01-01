@@ -120,6 +120,8 @@ impl Ground<'_> {
             is_preferred: bool,
             cost: f32,
         }
+        // Ways that cost less than nothing would never end.
+        let preferred = preferred.max(0.0);
         let is_preferred = |at| self.meshes.surface(at).contains(Surface::PREFERRED);
         let cost_to = |stretch: &Stretch, end: Vec3| {
             stretch.cost + if stretch.is_preferred { preferred } else { 1.0 } * (end - stretch.start).length()

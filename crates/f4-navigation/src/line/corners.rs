@@ -335,7 +335,8 @@ impl<'a> Corners<'a> {
         let forward = direction * reach * 0.5;
         let left = plane::left_of(direction);
         let mut count = 1;
-        if walker.is_large(settings) {
+        // Without a width to look for, the original would never be done.
+        if walker.is_large(settings) && settings.obstacle_width > 0.0 {
             let steps = (step / settings.obstacle_width).ceil();
             step /= steps;
             count = steps as u32;

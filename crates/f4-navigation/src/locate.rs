@@ -165,6 +165,10 @@ fn closest_middle(mesh: &NavMesh, triangles: impl Iterator<Item = u16>, position
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use f4_forms::{Link, form::FormId, navmesh::Triangle};
+
     use super::*;
 
     #[test]
@@ -185,5 +189,25 @@ mod tests {
         let at = |x, y| in_square(&grid, Vec3::new(x, y, 500.0)).map(|square| square[0]);
         assert_eq!([at(0.0, 0.0), at(10.0, 0.0), at(0.0, 10.0)], [Some(0), Some(1), Some(2)]);
         assert_eq!([at(20.0, 20.0), at(20.1, 20.0), at(0.0, -0.1)], [Some(3), None, None]);
+    }
+
+    #[test]
+    fn the_first_that_is_close_enough_counts() {
+        // Two triangles on top of each other, the second one lower.
+        let stacked = |lower: f32, height: f32| {
+            let corners = |z| [[0.0, 0.0, z], [10.0, 0.0, z], [0.0, 10.0, z]];
+            let triangle =
+                |first| Triangle { vertices: [first, first + 1, first + 2], height: 100.0, ..Triangle::default() };
+            let grid = Grid { size: 1, square: [10.0; 2], min: [0.0; 3], max: [10.0; 3], triangles: vec![vec![0, 1]] };
+            let vertices = [corners(0.0), corners(lower)].concat();
+            let mesh = NavMesh { vertices, triangles: vec![triangle(0), triangle(3)], grid, ..NavMesh::default() };
+            let mut meshes = Meshes::default();
+            let key = meshes.insert(Link::new(FormId(0x800)), Arc::new(mesh)).unwrap();
+            let reach = Reach { down: 50.0, up: 50.0, moves: None, water: None };
+            meshes.triangle_below(key, Vec3::new(2.0, 2.0, height), &reach).map(|(at, _)| at.triangle())
+        };
+        assert_eq!(stacked(-0.5, -0.75), Some(0));
+        assert_eq!(stacked(-2.0, -2.5), Some(1));
+        assert_eq!(stacked(-2.0, -60.0), None);
     }
 }

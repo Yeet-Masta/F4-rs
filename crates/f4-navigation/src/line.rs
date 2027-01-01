@@ -75,7 +75,7 @@ impl Search<'_> {
     ///
     /// If a mesh of the route is no longer loaded.
     pub fn line(&self, route: &Route, start: Vec3, goal: Goal) -> Line {
-        let mut line = Line { is_complete: true, ..Line::default() };
+        let mut line = Line::default();
         let ground = Ground { meshes: self.meshes, walker: self.walker };
         for (number, part) in self.split(route, start, goal.place.position).into_iter().enumerate() {
             let corners = Corners::new(self, &ground, &part, goal.height_difference);
@@ -123,3 +123,66 @@ impl Part {
 
 /// A straight piece of the way, and the corner before it.
 type Legs<'a> = Vec<(Option<&'a Sphere>, Leg)>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        meshes::Meshes,
+        test_floor::{Floor, at},
+        walker::{PathSettings, Walker},
+    };
+
+    fn line(floor: Floor, [from, to]: [(f32, f32); 2], radius: f32) -> (Line, Vec3) {
+        let (mut meshes, settings) = (Meshes::default(), PathSettings::default());
+        let mesh = floor.add(&mut meshes, 0x800);
+        let [start, goal] = [from, to].map(|(x, y)| at(&meshes, mesh, x, y));
+        let walker = Walker { radius, ..Walker::default() };
+        let search = Search::new(&meshes, &settings, &walker);
+        let route = search.triangles(&[start], goal);
+        assert!(route.is_complete);
+        (search.line(&route, start.position, Goal::new(goal)), goal.position)
+    }
+
+    #[test]
+    fn open_ground_is_crossed_in_a_straight_line() {
+        let (line, goal) = line(Floor::new(6, 3), [(50.0, 150.0), (550.0, 160.0)], 20.0);
+        assert!(line.is_complete && line.narrow.is_empty());
+        let [start, end] = line.points[..] else { panic!("{:?}", line.points) };
+        assert_eq!((start.position, end.position), (Vec3::new(50.0, 150.0, 0.0), goal));
+    }
+
+    #[test]
+    fn walls_are_passed_at_the_distance_of_the_radius() {
+        // The wall is one square wide, and its end is the corner (300, 200).
+        let wall = |x, y| !(x == 2 && y > 1);
+        let floor = Floor::new(5, 5).with_squares(wall);
+        let (line, _) = line(floor, [(100.0, 400.0), (400.0, 400.0)], 30.0);
+        assert!(line.is_complete);
+        let around = &line.points[1..line.points.len() - 1];
+        assert!(!around.is_empty());
+        for point in around {
+            let corner = Vec3::new(point.position.x.clamp(200.0, 300.0), 200.0, 0.0);
+            assert!((point.position.distance(corner) - 30.0).abs() < 0.5, "{point:?}");
+        }
+    }
+
+    #[test]
+    fn gaps_can_be_too_narrow() {
+        let wall = |x, y| x != 2 || y == 1;
+        let way = [(50.0, 150.0), (450.0, 150.0)];
+        assert!(line(Floor::new(5, 3).with_squares(wall), way, 40.0).0.is_complete);
+        let (line, _) = line(Floor::new(5, 3).with_squares(wall), way, 60.0);
+        assert!(!line.is_complete && !line.narrow.is_empty());
+    }
+
+    #[test]
+    fn without_a_route_there_is_no_line() {
+        let (meshes, settings, walker) = (Meshes::default(), PathSettings::default(), Walker::default());
+        let search = Search::new(&meshes, &settings, &walker);
+        let mut others = Meshes::default();
+        let mesh = Floor::new(1, 1).add(&mut others, 0x800);
+        let goal = Goal::new(at(&others, mesh, 50.0, 50.0));
+        assert_eq!(search.line(&Route::default(), Vec3::ZERO, goal), Line::default());
+    }
+}

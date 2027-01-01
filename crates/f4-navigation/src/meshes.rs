@@ -252,3 +252,51 @@ fn check(mesh: &NavMesh) -> Result<(), BrokenMesh> {
         .find(is_missing)
         .map_or(Ok(()), |&triangle| Err(BrokenMesh::GridTriangle(triangle)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_floor::Floor;
+
+    fn insert(change: impl FnOnce(&mut NavMesh)) -> Result<MeshKey, BrokenMesh> {
+        let mut mesh = Floor::new(2, 1).with_exit_to(0x900).into_mesh();
+        change(&mut mesh);
+        Meshes::default().insert(Link::new(FormId(0x800)), Arc::new(mesh))
+    }
+
+    #[test]
+    fn broken_meshes_are_refused() {
+        assert!(insert(|_| {}).is_ok());
+        assert_eq!(insert(|mesh| mesh.triangles[3].vertices[1] = 6), Err(BrokenMesh::Corner(3)));
+        assert_eq!(insert(|mesh| mesh.links.clear()), Err(BrokenMesh::Link(2)));
+        assert_eq!(insert(|mesh| mesh.grid.size = 2), Err(BrokenMesh::GridSize(1)));
+        assert_eq!(
+            insert(|mesh| (mesh.grid.size, mesh.grid.triangles) = (0, Vec::new())),
+            Err(BrokenMesh::GridSize(0))
+        );
+        assert_eq!(insert(|mesh| mesh.grid.triangles[0].push(4)), Err(BrokenMesh::GridTriangle(4)));
+    }
+
+    #[test]
+    fn edges_lead_to_meshes_while_they_are_loaded() {
+        let [first, second] = [0x800, 0x900].map(|form| Link::new(FormId(form)));
+        let mut meshes = Meshes::default();
+        let mesh = Floor::new(2, 1).with_exit_to(0x900).add(&mut meshes, 0x800);
+        let exit = EdgeAt { at: meshes.triangle_at(mesh, 2).unwrap(), edge: 1 };
+        assert_eq!(meshes.other_side(exit), None);
+        let other = Floor::new(1, 1).add(&mut meshes, 0x900);
+        let entry = EdgeAt { at: TriangleAt { mesh: other, triangle: 1 }, edge: 2 };
+        assert_eq!(meshes.other_side(exit), Some(entry));
+        assert_eq!((meshes.edge_kind(exit), meshes.edge_kind(entry)), (Some(EdgeKind::Portal), None));
+        // A mesh that is loaded again takes the place of the old one.
+        let again = Floor::new(1, 1).add(&mut meshes, 0x900);
+        assert_eq!((meshes.key(second), meshes.get(other)), (Some(again), None));
+        assert!(meshes.remove(second).is_some() && meshes.remove(second).is_none());
+        assert_eq!(meshes.other_side(exit), None);
+        assert_eq!((meshes.key(first), meshes.triangle_at(mesh, 4)), (Some(mesh), None));
+        // Both sides of an edge within a mesh.
+        let inner = EdgeAt { at: TriangleAt { mesh, triangle: 0 }, edge: 1 };
+        let other_side = EdgeAt { at: TriangleAt { mesh, triangle: 3 }, edge: 2 };
+        assert_eq!((meshes.other_side(inner), meshes.other_side(other_side)), (Some(other_side), Some(inner)));
+    }
+}

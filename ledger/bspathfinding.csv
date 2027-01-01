@@ -64,11 +64,11 @@ address,status,rust_path,note
 0x14248c280,dropped,,nothing in the executable refers to it
 0x14248c370,todo,,
 0x14248c440,todo,,
-0x14248c560,todo,,
+0x14248c560,ported,f4_navigation::locate::Reach::includes,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
 0x14248c5c0,todo,,
-0x14248c5f0,todo,,
-0x14248c6e0,todo,,
-0x14248c730,todo,,
+0x14248c5f0,ported,f4_navigation::locate::Reach::includes,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
+0x14248c6e0,ported,f4_navigation::locate::Reach::includes,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
+0x14248c730,ported,f4_navigation::locate::Reach::includes,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
 0x14248c7a0,todo,,
 0x14248c830,todo,,
 0x14248c870,todo,,
@@ -81,7 +81,7 @@ address,status,rust_path,note
 0x14248cd20,dropped,,nothing in the executable refers to it
 0x14248cd70,todo,,
 0x14248ce70,dropped,,nothing in the executable refers to it
-0x14248cf80,todo,,
+0x14248cf80,ported,f4_navigation::line::room::open_edges,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14248d0a0,todo,,
 0x14248d2e0,todo,,
 0x14248ddb0,todo,,
@@ -112,10 +112,10 @@ address,status,rust_path,note
 0x142491a00,todo,,
 0x142492330,todo,,
 0x142492800,todo,,
-0x1424928e0,todo,,
-0x1424929c0,todo,,
-0x142492af0,todo,,
-0x142493400,todo,,
+0x1424928e0,ported,f4_navigation::line::Search::line,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424929c0,ported,f4_navigation::line::Search::line,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142492af0,ported,f4_navigation::line::Search::line,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142493400,ported,f4_navigation::line::split::place_at_edge,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142493f30,todo,,
 0x1424941b0,todo,,
 0x1424941c0,todo,,
@@ -124,8 +124,8 @@ address,status,rust_path,note
 0x142494290,todo,,
 0x142494320,dropped,,nothing in the executable refers to it
 0x142494390,todo,,
-0x1424944e0,todo,,
-0x142494940,todo,,
+0x1424944e0,ported,f4_navigation::line::split::Search::cut,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142494940,ported,f4_navigation::line::Search::line,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142494ca0,todo,,
 0x142494cd0,todo,,
 0x142494cf0,todo,,
@@ -133,7 +133,7 @@ address,status,rust_path,note
 0x142494d50,todo,,
 0x142494df0,todo,,
 0x142494e10,todo,,
-0x142495430,todo,,
+0x142495430,ported,f4_navigation::line::split::room_at_edge,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424957a0,dropped,,nothing in the executable refers to it
 0x142495810,todo,,
 0x1424958c0,todo,,
@@ -153,9 +153,9 @@ address,status,rust_path,note
 0x142497600,todo,,
 0x142497c80,todo,,
 0x142498360,dropped,,nothing in the executable refers to it
-0x142498400,todo,,
+0x142498400,ported,f4_navigation::line::room::place_of,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142498480,todo,,
-0x1424986e0,todo,,
+0x1424986e0,ported,f4_navigation::line::room::open_edges,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142498920,dropped,,nothing in the executable refers to it
 0x142498990,todo,,
 0x142498a70,todo,,
@@ -180,7 +180,7 @@ address,status,rust_path,note
 0x142499130,dropped,,nothing in the executable refers to it
 0x142499180,dropped,,nothing in the executable refers to it
 0x1424993d0,todo,,
-0x142499470,todo,,
+0x142499470,ported,f4_navigation::line::room::open_edges,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142499590,dropped,,nothing in the executable refers to it
 0x142499620,dropped,,nothing in the executable refers to it
 0x142499650,dropped,,nothing in the executable refers to it
@@ -208,7 +208,7 @@ address,status,rust_path,note
 0x142499f80,dropped,,nothing in the executable refers to it
 0x14249a060,todo,,
 0x14249a160,todo,,
-0x14249a280,todo,,
+0x14249a280,ported,f4_navigation::line::room::open_edges,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14249a4f0,todo,,
 0x14249a540,todo,,
 0x14249a5c0,todo,,
@@ -257,7 +257,7 @@ address,status,rust_path,note
 0x14249b340,dropped,,nothing in the executable refers to it
 0x14249b350,todo,,
 0x14249b390,todo,,
-0x14249b410,todo,,
+0x14249b410,ported,f4_navigation::line::room::is_open,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14249b4c0,todo,,
 0x14249b5c0,dropped,,nothing in the executable refers to it
 0x14249b630,todo,,
@@ -283,7 +283,7 @@ address,status,rust_path,note
 0x14249bf10,todo,,
 0x14249bfb0,todo,,
 0x14249c050,todo,,
-0x14249c1c0,todo,,
+0x14249c1c0,ported,f4_navigation::angle::Arc::contains,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14249c410,todo,,
 0x14249c480,todo,,
 0x14249c4f0,todo,,
@@ -593,19 +593,19 @@ address,status,rust_path,note
 0x1424aecb0,todo,,
 0x1424aed10,todo,,
 0x1424aed70,todo,,
-0x1424aedf0,todo,,
+0x1424aedf0,ported,f4_navigation::meshes::Meshes::ends,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424aee90,todo,,
 0x1424aeef0,dropped,,nothing in the executable refers to it
 0x1424aef50,todo,,
 0x1424aefe0,dropped,,nothing in the executable refers to it
 0x1424af030,dropped,,nothing in the executable refers to it
-0x1424af0a0,todo,,
+0x1424af0a0,ported,f4_navigation::meshes::Meshes::other_side,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424af100,todo,,
-0x1424af190,todo,,
+0x1424af190,ported,f4_navigation::meshes::Meshes::other_side,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424af380,dropped,,nothing in the executable refers to it
-0x1424af450,todo,,
+0x1424af450,ported,f4_navigation::meshes::Meshes::other_side,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424af490,dropped,,nothing in the executable refers to it
-0x1424af6b0,todo,,
+0x1424af6b0,ported,f4_navigation::meshes::Meshes::edge_kind,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424af6f0,dropped,,nothing in the executable refers to it
 0x1424af740,todo,,
 0x1424af760,dropped,,nothing in the executable refers to it
@@ -632,15 +632,15 @@ address,status,rust_path,note
 0x1424b2160,dropped,,nothing in the executable refers to it
 0x1424b26b0,todo,,
 0x1424b26e0,todo,,
-0x1424b2700,todo,,
+0x1424b2700,ported,f4_navigation::locate::Meshes::triangle_below,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
 0x1424b2890,todo,,
-0x1424b28d0,todo,,
+0x1424b28d0,ported,f4_navigation::locate::Meshes::closest_triangle,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
 0x1424b2d30,todo,,
 0x1424b3120,dropped,,nothing in the executable refers to it
 0x1424b3150,dropped,,nothing in the executable refers to it
 0x1424b3180,todo,,
-0x1424b31b0,todo,,
-0x1424b3360,todo,,
+0x1424b31b0,ported,f4_navigation::locate::distance_from_room,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
+0x1424b3360,ported,f4_navigation::plane::height_at,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424b34d0,todo,,
 0x1424b3510,todo,,
 0x1424b3720,dropped,,nothing in the executable refers to it
@@ -650,7 +650,7 @@ address,status,rust_path,note
 0x1424b4240,todo,,
 0x1424b4400,dropped,,nothing in the executable refers to it
 0x1424b4530,todo,,
-0x1424b46f0,todo,,
+0x1424b46f0,ported,f4_navigation::ray::exit,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424b4a60,todo,,
 0x1424b4c10,dropped,,nothing in the executable refers to it
 0x1424b4e90,dropped,,nothing in the executable refers to it
@@ -678,7 +678,7 @@ address,status,rust_path,note
 0x1424b6fe0,dropped,,nothing in the executable refers to it
 0x1424b7000,todo,,
 0x1424b7020,todo,,
-0x1424b7280,todo,,
+0x1424b7280,ported,f4_navigation::locate::around,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424b72a0,todo,,
 0x1424b76e0,todo,,
 0x1424b7930,todo,,
@@ -943,7 +943,7 @@ address,status,rust_path,note
 0x1424c29d0,todo,,
 0x1424c2a60,todo,,
 0x1424c2a70,todo,,
-0x1424c2ad0,todo,,
+0x1424c2ad0,ported,f4_navigation::walker::Walker::is_large,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c2b00,todo,,
 0x1424c2be0,todo,,
 0x1424c2bf0,dropped,,nothing in the executable refers to it
@@ -994,10 +994,10 @@ address,status,rust_path,note
 0x1424c4370,dropped,,nothing in the executable refers to it
 0x1424c4570,todo,,
 0x1424c4760,todo,,
-0x1424c49e0,todo,,
+0x1424c49e0,ported,f4_navigation::line::points::distance_from_line,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c4a60,todo,,
 0x1424c4ae0,todo,,
-0x1424c4ca0,todo,,
+0x1424c4ca0,ported,f4_navigation::plane::distance_from_segment,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c4d60,dropped,,nothing in the executable refers to it
 0x1424c4df0,dropped,,nothing in the executable refers to it
 0x1424c4ef0,dropped,,nothing in the executable refers to it
@@ -1006,13 +1006,13 @@ address,status,rust_path,note
 0x1424c5100,todo,,
 0x1424c5240,todo,,
 0x1424c5390,dropped,,nothing in the executable refers to it
-0x1424c5470,todo,,
+0x1424c5470,ported,f4_navigation::plane::closest_on_segment,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c55a0,todo,,
 0x1424c57e0,todo,,
 0x1424c5970,todo,,
 0x1424c5a50,todo,,
-0x1424c6560,todo,,
-0x1424c66e0,todo,,
+0x1424c6560,ported,f4_navigation::plane::height_over,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424c66e0,ported,f4_navigation::plane::height_over,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c6880,dropped,,nothing in the executable refers to it
 0x1424c69e0,todo,,
 0x1424c6c40,todo,,
@@ -1022,8 +1022,8 @@ address,status,rust_path,note
 0x1424c7180,todo,,
 0x1424c7390,dropped,,nothing in the executable refers to it
 0x1424c74d0,todo,,
-0x1424c75f0,todo,,
-0x1424c7680,todo,,
+0x1424c75f0,ported,f4_navigation::plane::part_at_line,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424c7680,ported,f4_navigation::plane::crossing,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c77c0,todo,,
 0x1424c7980,todo,,
 0x1424c7ba0,todo,,
@@ -1036,15 +1036,15 @@ address,status,rust_path,note
 0x1424c84e0,todo,,
 0x1424c8650,todo,,
 0x1424c86b0,todo,,
-0x1424c8830,todo,,
-0x1424c8a80,todo,,
-0x1424c8ce0,todo,,
+0x1424c8830,ported,f4_navigation::circle::overlap,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424c8a80,ported,f4_navigation::circle::overlap,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424c8ce0,ported,f4_navigation::circle::tangents,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c8f40,todo,,
 0x1424c9160,dropped,,nothing in the executable refers to it
 0x1424c9220,todo,,
 0x1424c93a0,todo,,
 0x1424c94b0,dropped,,nothing in the executable refers to it
-0x1424c9620,todo,,
+0x1424c9620,ported,f4_navigation::plane::plane_height,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424c9680,todo,,
 0x1424c9720,todo,,
 0x1424ca030,dropped,,nothing in the executable refers to it
@@ -1144,28 +1144,28 @@ address,status,rust_path,note
 0x1424cc620,todo,,
 0x1424cc650,todo,,
 0x1424cc680,todo,,
-0x1424cc740,todo,,
+0x1424cc740,ported,f4_navigation::line::corners::Corners::new,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424cc940,todo,,
-0x1424cca70,todo,,
-0x1424cce60,todo,,
-0x1424ccf70,todo,,
+0x1424cca70,ported,f4_navigation::line::corners::Corners::find,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424cce60,ported,f4_navigation::line::corners::Corners::next,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424ccf70,ported,f4_navigation::line::corners::Corners::find,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424ccf90,dropped,,nothing in the executable refers to it
 0x1424ccfe0,todo,,
-0x1424cd0e0,todo,,
-0x1424cd1e0,todo,,
-0x1424cd7d0,todo,,
+0x1424cd0e0,ported,f4_navigation::line::corners::Corners::new,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424cd1e0,ported,f4_navigation::line::corners::sides,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424cd7d0,ported,f4_navigation::line::corners::sides,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424cd990,todo,,
 0x1424ce180,todo,,
-0x1424ce500,todo,,
-0x1424ce600,todo,,
-0x1424cf300,todo,,
+0x1424ce500,ported,f4_navigation::line::corners::Corners::new,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424ce600,ported,f4_navigation::line::corners::Corners::add_helpers,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424cf300,ported,f4_navigation::line::points::Search::points,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424cf490,todo,,
-0x1424cf7a0,todo,,
-0x1424cff50,todo,,
+0x1424cf7a0,ported,f4_navigation::line::corners::Corners::check,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424cff50,ported,f4_navigation::line::corners::Corners::legs,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424cffd0,todo,,
-0x1424d0a60,todo,,
-0x1424d0b20,todo,,
-0x1424d1540,todo,,
+0x1424d0a60,ported,f4_navigation::angle::compare,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424d0b20,ported,f4_navigation::line::room::way_out,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424d1540,ported,f4_navigation::line::corners::Corners::legs,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d16b0,dropped,,nothing in the executable refers to it
 0x1424d1760,todo,,
 0x1424d1800,todo,,
@@ -1186,8 +1186,8 @@ address,status,rust_path,note
 0x1424d2410,dropped,,nothing in the executable refers to it
 0x1424d2470,todo,,
 0x1424d24d0,todo,,
-0x1424d2560,todo,,
-0x1424d2680,todo,,
+0x1424d2560,ported,f4_navigation::line::corners::Corners::find,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1424d2680,ported,f4_navigation::line::corners::Corners::way_to,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d2880,todo,,
 0x1424d2bb0,dropped,,nothing in the executable refers to it
 0x1424d2ca0,dropped,,nothing in the executable refers to it
@@ -1249,7 +1249,7 @@ address,status,rust_path,note
 0x1424d4610,dropped,,nothing in the executable refers to it
 0x1424d4670,dropped,,nothing in the executable refers to it
 0x1424d46e0,dropped,,nothing in the executable refers to it
-0x1424d4750,todo,,
+0x1424d4750,ported,f4_navigation::queue::Queue::push,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d47e0,dropped,,nothing in the executable refers to it
 0x1424d4860,dropped,,nothing in the executable refers to it
 0x1424d4880,dropped,,nothing in the executable refers to it
@@ -1262,9 +1262,9 @@ address,status,rust_path,note
 0x1424d4a90,dropped,,nothing in the executable refers to it
 0x1424d4ad0,todo,,
 0x1424d4b20,dropped,,nothing in the executable refers to it
-0x1424d4b80,todo,,
+0x1424d4b80,ported,f4_navigation::line::corners::Corners::find,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d4c00,dropped,,nothing in the executable refers to it
-0x1424d4c30,todo,,
+0x1424d4c30,ported,f4_navigation::line::corners::Corners::find,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d4e20,dropped,,nothing in the executable refers to it
 0x1424d4e60,dropped,,nothing in the executable refers to it
 0x1424d4e90,dropped,,nothing in the executable refers to it
@@ -1278,12 +1278,12 @@ address,status,rust_path,note
 0x1424d5130,dropped,,nothing in the executable refers to it
 0x1424d5190,dropped,,nothing in the executable refers to it
 0x1424d51f0,dropped,,nothing in the executable refers to it
-0x1424d52a0,todo,,
+0x1424d52a0,ported,f4_navigation::angle::half,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d5340,dropped,,nothing in the executable refers to it
-0x1424d5350,todo,,
+0x1424d5350,ported,f4_navigation::angle::Arc::length,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d53f0,todo,,
 0x1424d5570,dropped,,nothing in the executable refers to it
-0x1424d5590,todo,,
+0x1424d5590,ported,f4_navigation::angle::Arc::middle,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d56b0,dropped,,nothing in the executable refers to it
 0x1424d56e0,dropped,,nothing in the executable refers to it
 0x1424d5720,dropped,,nothing in the executable refers to it
@@ -1294,7 +1294,7 @@ address,status,rust_path,note
 0x1424d5860,dropped,,nothing in the executable refers to it
 0x1424d5890,todo,,
 0x1424d5930,todo,,
-0x1424d5990,todo,,
+0x1424d5990,ported,f4_navigation::queue::Queue::pop,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1424d5a00,dropped,,nothing in the executable refers to it
 0x1424d5a10,dropped,,nothing in the executable refers to it
 0x1424d5a20,todo,,
@@ -2535,7 +2535,7 @@ address,status,rust_path,note
 0x14250c2e0,dropped,,nothing in the executable refers to it
 0x14250c330,todo,,
 0x14250c350,todo,,
-0x14250c420,todo,,
+0x14250c420,ported,f4_navigation::locate::in_square,crates/f4-oracle/tests/paths.rs::triangles_below_are_the_same
 0x14250c510,todo,,
 0x14250c520,todo,,
 0x14250c530,todo,,
@@ -2547,7 +2547,7 @@ address,status,rust_path,note
 0x14250ce80,todo,,
 0x14250cfd0,todo,,
 0x14250d080,todo,,
-0x14250d130,todo,,
+0x14250d130,ported,f4_navigation::locate::around,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14250d510,todo,,
 0x14250d900,todo,,
 0x14250d9b0,todo,,
@@ -2794,18 +2794,18 @@ address,status,rust_path,note
 0x142519b10,todo,,
 0x142519d00,dropped,,nothing in the executable refers to it
 0x142519db0,todo,,
-0x142519dd0,todo,,
-0x142519fe0,todo,,
+0x142519dd0,ported,f4_navigation::search::Search::cost,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142519fe0,ported,f4_navigation::search::Search::cost,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14251a1c0,todo,,
 0x14251a220,todo,,
 0x14251a270,todo,,
-0x14251a2b0,todo,,
-0x14251a470,todo,,
+0x14251a2b0,ported,f4_navigation::search::Search::cost,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14251a470,ported,f4_navigation::search::Search::cost,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14251a590,todo,,
 0x14251a5e0,todo,,
-0x14251a600,todo,,
-0x14251a950,todo,,
-0x14251adb0,todo,,
+0x14251a600,ported,f4_navigation::search::Search::triangles,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14251a950,ported,f4_navigation::search::Search::neighbors,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14251adb0,ported,f4_navigation::search::Search::triangles,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14251ade0,dropped,,nothing in the executable refers to it
 0x14251ae80,dropped,,nothing in the executable refers to it
 0x14251af00,dropped,,nothing in the executable refers to it
@@ -3053,27 +3053,27 @@ address,status,rust_path,note
 0x142529f40,dropped,,nothing in the executable refers to it
 0x142529fe0,todo,,
 0x14252a0e0,todo,,
-0x14252a100,todo,,
+0x14252a100,ported,f4_navigation::ray::Ground::walk_with_cost,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14252a140,todo,,
-0x14252a190,todo,,
+0x14252a190,ported,f4_navigation::ray::Ground::walk_with_cost,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14252a1e0,todo,,
 0x14252a410,todo,,
 0x14252a460,todo,,
-0x14252a4c0,todo,,
-0x14252a4f0,todo,,
-0x14252a7b0,todo,,
+0x14252a4c0,ported,f4_navigation::ray::walk_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14252a4f0,ported,f4_navigation::line::corners::Corners::has_room_for_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14252a7b0,ported,f4_navigation::line::corners::Corners::walk_wide,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14252af20,dropped,,nothing in the executable refers to it
 0x14252afb0,dropped,,nothing in the executable refers to it
-0x14252b030,todo,,
-0x14252b060,todo,,
+0x14252b030,ported,f4_navigation::ray::walk_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14252b060,ported,f4_navigation::ray::walk_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14252b090,dropped,,nothing in the executable refers to it
 0x14252b0b0,dropped,,nothing in the executable refers to it
-0x14252b0d0,todo,,
+0x14252b0d0,ported,f4_navigation::ray::cast,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14252b5f0,todo,,
-0x14252bb70,todo,,
-0x14252bff0,todo,,
-0x14252c410,todo,,
-0x14252c900,todo,,
+0x14252bb70,ported,f4_navigation::ray::cast,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14252bff0,ported,f4_navigation::ray::walk_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14252c410,ported,f4_navigation::ray::walk_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14252c900,ported,f4_navigation::ray::Ground::walk_with_cost,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14252cac0,todo,,
 0x14252ccd0,dropped,,nothing in the executable refers to it
 0x14252cd40,todo,,
@@ -4301,45 +4301,45 @@ address,status,rust_path,note
 0x1425579f0,todo,,
 0x142557a50,dropped,,nothing in the executable refers to it
 0x142557aa0,dropped,,nothing in the executable refers to it
-0x142557b50,todo,,
-0x142557b70,todo,,
-0x142557be0,todo,,
+0x142557b50,ported,f4_navigation::line::corners::Corners::is_height_possible,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142557b70,ported,f4_navigation::line::corners::Corners::is_height_possible,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142557be0,ported,f4_navigation::line::corners::Corners::is_close,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142557c10,todo,,
-0x142557c30,todo,,
-0x142557c40,todo,,
-0x142557c50,todo,,
-0x142557d20,todo,,
-0x142557e00,todo,,
+0x142557c30,ported,f4_navigation::line::corners::Corners::is_height_possible,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142557c40,ported,f4_navigation::line::corners::Corners::is_close,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142557c50,ported,f4_navigation::line::points::Search::points_of_leg,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142557d20,ported,f4_navigation::line::points::Search::points_of_leg,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142557e00,ported,f4_navigation::line::points::Search::points_of_leg,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142557e70,dropped,,nothing in the executable refers to it
 0x142557f50,dropped,,nothing in the executable refers to it
 0x142558010,dropped,,nothing in the executable refers to it
-0x142558090,todo,,
-0x142558110,todo,,
+0x142558090,ported,f4_navigation::line::points::Search::points,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142558110,ported,f4_navigation::line::points::points_of_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142558150,todo,,
-0x142558190,todo,,
-0x1425581f0,todo,,
+0x142558190,ported,f4_navigation::line::points::Search::points,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x1425581f0,ported,f4_navigation::line::points::Search::points_of_leg,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1425583f0,todo,,
-0x142558460,todo,,
-0x142558520,todo,,
-0x142558590,todo,,
-0x142558790,todo,,
-0x142558890,todo,,
-0x142558ae0,todo,,
+0x142558460,ported,f4_navigation::line::points::Search::points,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142558520,ported,f4_navigation::line::points::Search::points,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142558590,ported,f4_navigation::line::points::Search::points_of_leg,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142558790,ported,f4_navigation::line::points::points_of_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142558890,ported,f4_navigation::line::points::needed,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142558ae0,ported,f4_navigation::line::points::needed,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142558de0,todo,,
-0x142558eb0,todo,,
-0x142559400,todo,,
+0x142558eb0,ported,f4_navigation::ray::cast,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142559400,ported,f4_navigation::ray::cast,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x1425598f0,dropped,,nothing in the executable refers to it
 0x142559a70,todo,,
-0x142559ae0,todo,,
-0x142559c40,todo,,
+0x142559ae0,ported,f4_navigation::line::points::points_of_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x142559c40,ported,f4_navigation::line::points::points_of_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x142559d20,dropped,,nothing in the executable refers to it
 0x142559db0,dropped,,nothing in the executable refers to it
-0x142559e30,todo,,
-0x14255a170,todo,,
+0x142559e30,ported,f4_navigation::line::points::points_of_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14255a170,ported,f4_navigation::line::points::points_of_arc,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14255a450,dropped,,nothing in the executable refers to it
-0x14255a4a0,todo,,
-0x14255a570,todo,,
-0x14255a6a0,todo,,
+0x14255a4a0,ported,f4_navigation::line::points::Search::points,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14255a570,ported,f4_navigation::line::points::Search::points,crates/f4-oracle/tests/paths.rs::ways_are_the_same
+0x14255a6a0,ported,f4_navigation::line::points::Plane::lift,crates/f4-oracle/tests/paths.rs::ways_are_the_same
 0x14255a7c0,todo,,
 0x14255a810,todo,,
 0x14255a860,todo,,

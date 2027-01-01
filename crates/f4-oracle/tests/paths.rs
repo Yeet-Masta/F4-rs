@@ -729,7 +729,12 @@ fn triangles_below_are_the_same() {
             let offset = Vec3::from_array(std::array::from_fn(|_| random.signed_unit())) * far;
             let position = both.any_place(key, &mut random).position + offset;
             let moves = Moves::from_bits_truncate(random.below(32) as u8);
-            let water = (random.below(2) == 0).then(|| position.z + random.signed_unit() * 100.0);
+            // Also exactly at the water, where the two sides of a comparison differ.
+            let water = match random.below(4) {
+                0 => Some(position.z),
+                1 => Some(position.z + random.signed_unit() * 100.0),
+                _ => None,
+            };
             let (down, up) = (random.between(0.0, 300.0), random.between(0.0, 100.0));
             let reach = Reach { down, up, moves: Some(moves), water };
 
