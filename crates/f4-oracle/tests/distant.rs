@@ -952,7 +952,7 @@ type Triangles = [AtomicUsize; 2];
 fn every_block_has_its_place_and_groups_for_its_cells() {
     let [water, objects] = [Triangles::default(), Triangles::default()];
     let switches = AtomicUsize::new(0);
-    for (extension, kind, expected) in [(".btr", Kind::Land, 4_244), (".bto", Kind::Objects, 497)] {
+    for (extension, kind, expected) in [(".btr", Kind::Land, 6_205), (".bto", Kind::Objects, 497)] {
         let count = check_archived(extension, |entry, contents| {
             let path = data::path_of(entry);
             let [world, size, west, south] = name_parts(path).ok_or("another kind of name")?;
