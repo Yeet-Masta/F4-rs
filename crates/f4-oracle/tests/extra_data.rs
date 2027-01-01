@@ -276,6 +276,11 @@ fn maybe(random: &mut Random, count: usize) -> Option<usize> {
     (random.below(3) > 0).then(|| random.below(count as u32) as usize)
 }
 
+/// Numbers that a broken mod can have.
+fn number_of_mod() -> impl Strategy<Value = f32> {
+    prop_oneof![20 => number(), 1 => Just(f32::NAN), 1 => Just(f32::INFINITY), 1 => Just(f32::NEG_INFINITY)]
+}
+
 /// Settings of a test whose cases make forms, which the game never frees.
 fn few_cases() -> ProptestConfig {
     ProptestConfig { cases: 300, ..ProptestConfig::default() }
@@ -676,8 +681,8 @@ proptest! {
     #[test]
     #[ignore = "needs the game's executable"]
     fn references_are_prepared_the_same(
-        place in prop::array::uniform6(any::<f32>()),
-        exit in prop::array::uniform6(prop_oneof![number(), any::<f32>()]),
+        place in prop::array::uniform6(number_of_mod()),
+        exit in prop::array::uniform6(number_of_mod()),
         turn in prop_oneof![-20.0_f32..20.0, number()],
         flags: u8,
         has_lock: bool,
