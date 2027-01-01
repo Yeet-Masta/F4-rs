@@ -48,7 +48,7 @@ Facts for later slices:
 
 `crates/f4-oracle/tests/sounds.rs`, ignored, as it needs the game's files (profiles `sound base`):
 
-- `every_sound_has_the_length_that_its_file_says`: @ALL@
+- `every_sound_has_the_length_that_its_file_says`: all 166,959 files (158,065 voices, 6,947 `.xwm`, 1,947 `.wav`; 173 hours) decode to exactly the length that the seek table or the size says, in every channel. That took 130 minutes of processor time. The code was only put into smaller functions after that run, and the next test checks the length again with the final code.
 - `samples_are_equal_to_those_of_ffmpeg`: 3,254 sounds of all 17 kinds (up to 500 of each, or all there are), every sample of every channel within **0.00001**, where the loudest is 1. Steps of 16 bits are three times as large. `ffmpeg` 6.1.1 runs as a program, and only in this test.
   It never decodes the last frame of a file, so the test puts a packet of silence behind it. In one file it forgets a frame in the middle as well, and that one is compared up to there.
 - `broken_sounds_are_errors_or_noise_but_never_stop_the_program`: four changed bytes each in sounds of every kind.
@@ -59,7 +59,7 @@ Nine tests in `f4-audio` need no files. Their packets are made bit by bit from t
 
 ## Speed
 
-@SPEED@
+Release build, one thread: voices 75 to 135 times as fast as they play, stereo effects 45 to 95 times, music 65 to 75 times. So a sound that plays takes 1 to 2 percent of a processor core, and a piece of music of four minutes takes 3 seconds if it is decoded whole.
 
 Nearly all of it goes into the crate's synthesis, which makes its tables anew for every block and has no fast way for blocks of 128 samples. Reading the bits takes about a tenth.
 
