@@ -359,7 +359,10 @@ impl<'a> Painter<'a> {
                 library.note("effect with bones whose look changes, which stays as it starts".to_owned());
             }
             // The look has the rest of the material.
-            let Ok(mut material) = Effect::read(b"{}") else { return };
+            let mut material = match Effect::read(b"{}") {
+                Ok(material) => material,
+                Err(error) => return library.note(error.to_string()),
+            };
             material.common =
                 Common { tiling, two_sided: look.features.contains(Features::TWO_SIDED), ..material.common };
             return self.things.effects.push(Thing::new(part, place, Rc::new(material), EffectLook { look, textures }));

@@ -12,7 +12,7 @@ use std::{
 use f4_core::maths::Transform;
 use f4_formats::{
     material::{Blend, Effect, Falloff},
-    nif::{Block, Nif},
+    nif::{Block, Nif, animation::Keys},
     shader::Shader,
 };
 use f4_oracle::{
@@ -891,21 +891,28 @@ fn changing_numbers(look: &Look) -> [f32; 13] {
 
 /// Gives keys with tension, continuity and bias other numbers for these, as most have 0. Says whether there are any.
 fn tighten(mesh: &Nif, contents: &mut [u8]) -> bool {
+    /// The time and the value of each key as they are in the file, with the numbers.
+    fn keys<T: Copy, const N: usize>(keys: &Keys<T>, numbers: impl Fn(T) -> [f32; N]) -> Vec<(Vec<f32>, [f32; 3])> {
+        let keys = keys.keys.iter();
+        keys.filter_map(|key| Some(([&[key.time][..], &numbers(key.value)].concat(), key.tcb?))).collect()
+    }
     const TCB: [f32; 3] = [0.25, -0.5, 0.375];
+    let keys = mesh.blocks.iter().flat_map(|block| match block {
+        Block::NiFloatData(data) => keys(data, |value| [value]),
+        Block::NiPosData(data) => keys(data, |value| value.to_array()),
+        _ => Vec::new(),
+    });
     let mut is_any = false;
-    for block in &mesh.blocks {
-        let Block::NiFloatData(keys) = block else { continue };
-        for key in &keys.keys {
-            let Some(tcb) = key.tcb else { continue };
-            let bytes = |tcb: [f32; 3]| [[key.time, key.value].as_slice(), &tcb].concat();
-            let [old, new] = [tcb, TCB].map(|tcb| bytes(tcb).iter().flat_map(|n| n.to_le_bytes()).collect::<Vec<_>>());
-            // Something else can have the same bytes.
-            let places = contents.windows(old.len()).enumerate().filter(|(_, bytes)| *bytes == old);
-            let places: Vec<_> = places.map(|(place, _)| place).collect();
-            if let [start] = places[..] {
-                contents[start..start + old.len()].copy_from_slice(&new);
-                is_any = true;
-            }
+    for (start, tcb) in keys {
+        let bytes =
+            |tcb: &[f32; 3]| [&start, &tcb[..]].concat().iter().flat_map(|n| n.to_le_bytes()).collect::<Vec<_>>();
+        let (old, new) = (bytes(&tcb), bytes(&TCB));
+        // Something else can have the same bytes.
+        let places = contents.windows(old.len()).enumerate().filter(|(_, bytes)| *bytes == old);
+        let places: Vec<_> = places.map(|(place, _)| place).collect();
+        if let [start] = places[..] {
+            contents[start..start + old.len()].copy_from_slice(&new);
+            is_any = true;
         }
     }
     is_any

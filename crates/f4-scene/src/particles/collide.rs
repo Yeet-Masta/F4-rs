@@ -182,7 +182,8 @@ mod tests {
     fn particles_do_not_sink_into_a_ball() {
         let center = Vec3::new(3000.0, -700.0, 50.0);
         let ball = Collider { shape: Shape::Sphere { center, radius: 30.0 }, bounce: 0.3, removes: false };
-        let start = center + Vec3::new(3.0, -2.0, 40.0);
+        // Right above the middle, so that it comes back again and again.
+        let start = center + Vec3::Z * 40.0;
         let mut particles = vec![Particle { position: start, ..Particle::default() }];
         const STEP: f32 = 1.0 / 30.0;
         for step in 1..200_u16 {

@@ -291,6 +291,36 @@ mod tests {
     }
 
     #[test]
+    fn curves_go_through_their_keys() {
+        let keys = |curve, tcb| {
+            let key = |(time, value)| Key { time, value, tangents: None, tcb };
+            with_directions(&Keys { curve, keys: [(0.0, 0.0), (1.0, 4.0), (3.0, 4.0)].map(key).to_vec() })
+        };
+        let at = |keys: &Keys<f32>, time| value(keys, time);
+        let linear = keys(Curve::Linear, None);
+        assert_eq!([0.25, 1.0, 2.0, 9.0].map(|time| at(&linear, time)), [1.0, 4.0, 4.0, 4.0]);
+        // The middle key goes up by half of what there is between its neighbors, which are 1 and 2 seconds away. That
+        // makes 2 * 2 / 3 before and 2 * 4 / 3 after it. Both ends go on as the line to the middle key.
+        let round = keys(Curve::Tcb, Some([0.0; 3]));
+        let expected = [[4.0, 4.0], [4.0 / 3.0, 8.0 / 3.0], [0.0, 0.0]];
+        for (key, expected) in round.keys.iter().zip(expected) {
+            let found = key.tangents.unwrap();
+            assert!(found.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-6), "{found:?} and {expected:?}");
+        }
+        // Half of the way, and an eighth of how much steeper it starts than it ends.
+        assert!((at(&round, 0.5) - (2.0 + (4.0 - 4.0 / 3.0) / 8.0)).abs() < 1e-6);
+        // With full tension, it stops at each key.
+        assert_eq!(keys(Curve::Tcb, Some([1.0, 0.0, 0.0])).keys[1].tangents, Some([0.0; 2]));
+        // Without continuity it goes straight to the key and away from it, and with bias it goes on as before.
+        let found =
+            [[0.0, -1.0, 0.0], [0.0, 0.0, 1.0]].map(|tcb| keys(Curve::Tcb, Some(tcb)).keys[1].tangents.unwrap());
+        let expected = [[8.0 / 3.0, 0.0], [8.0 / 3.0, 16.0 / 3.0]];
+        for (found, expected) in found.iter().flatten().zip(expected.iter().flatten()) {
+            assert!((found - expected).abs() < 1e-6, "{found} and {expected}");
+        }
+    }
+
+    #[test]
     fn an_emitter_works_while_it_is_on() {
         let mut schedule =
             Schedule { shown: keys([(0.0, 0), (1.0, 1), (2.0, 0)]).keys, rate: keys([(0.0, 50.0)]), last: None };

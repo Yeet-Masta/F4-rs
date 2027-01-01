@@ -112,3 +112,94 @@ impl LookChanges {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use f4_formats::{
+        material::Effect,
+        nif::{
+            Link,
+            animation::{Controller, InterpolatedController, ValueInterpolator},
+            material::Shader,
+            object::Object,
+        },
+    };
+    use f4_render::Features;
+    use glam::{Vec2, Vec4};
+
+    use super::*;
+
+    /// A mesh whose controllers give a look these numbers and this color, all for good.
+    fn mesh(numbers: &[(u32, f32)], color: Vec3) -> (Nif, EffectShader) {
+        const ACTIVE: u16 = 1 << 3;
+        let link = |index: usize| Link(Some(index));
+        // Each controller has its interpolator behind it.
+        let controller = |index: usize, variable| ShaderController {
+            controller: InterpolatedController {
+                controller: Controller {
+                    next: link(index + 2),
+                    flags: ACTIVE,
+                    frequency: 1.0,
+                    phase: 0.0,
+                    start: 0.0,
+                    end: 1.0,
+                    target: Link(None),
+                },
+                interpolator: link(index + 1),
+            },
+            variable,
+        };
+        let mut blocks = Vec::new();
+        for &(variable, value) in numbers {
+            let controller = controller(blocks.len(), variable);
+            blocks.push(Block::BSEffectShaderPropertyFloatController(Box::new(controller)));
+            blocks.push(Block::NiFloatInterpolator(Box::new(ValueInterpolator { value, keys: Link(None) })));
+        }
+        blocks.push(Block::BSEffectShaderPropertyColorController(Box::new(controller(blocks.len(), 0))));
+        blocks.push(Block::NiPoint3Interpolator(Box::new(ValueInterpolator { value: color, keys: Link(None) })));
+        let object = Object { name: Name::new(""), extra_data: Vec::new(), controller: link(0) };
+        let shader = EffectShader {
+            shader: Shader { object, flags: 0, uv_offset: Vec2::ZERO, uv_scale: Vec2::ONE },
+            texture: Default::default(),
+            texture_clamp: 0,
+            lighting_influence: 0,
+            environment_min_level: 0,
+            unused: 0,
+            falloff: Vec4::ZERO,
+            color: Vec4::ONE,
+            color_scale: 1.0,
+            soft_falloff_depth: 0.0,
+            palette_texture: Default::default(),
+            environment_texture: Default::default(),
+            normal_texture: Default::default(),
+            environment_mask_texture: Default::default(),
+            environment_scale: 0.0,
+        };
+        (Nif { blocks, roots: Vec::new() }, shader)
+    }
+
+    fn changed(numbers: &[(u32, f32)], color: Vec3) -> Look {
+        let (mesh, shader) = mesh(numbers, color);
+        let mut look = Look::new(Features::empty(), &Effect::read(b"{}").unwrap());
+        LookChanges::new(&mesh, &shader).apply(0.5, &mut look);
+        look
+    }
+
+    #[test]
+    fn each_number_has_its_place() {
+        let numbers = [0.5, 60.0, 90.0, 0.25, 0.75, 0.125, 2.0, 3.0, 4.0, 5.0];
+        let look = changed(&(0..).zip(numbers).collect::<Vec<_>>(), Vec3::new(0.1, 0.2, 0.3));
+        assert_eq!((look.color_scale, look.alpha, look.color), (0.5, 0.125, Vec3::new(0.1, 0.2, 0.3)));
+        assert_eq!((look.uv_offset, look.uv_scale), (Vec2::new(2.0, 4.0), Vec2::new(3.0, 5.0)));
+        // The cosines of 60 and 90 degrees.
+        assert!((look.falloff.start - 0.5).abs() < 1e-6 && look.falloff.stop.abs() < 1e-6);
+        assert_eq!([look.falloff.start_alpha, look.falloff.stop_alpha], [0.25, 0.75]);
+    }
+
+    #[test]
+    fn nothing_gets_darker_than_black() {
+        let look = changed(&[(5, -1.0)], Vec3::new(-0.5, 0.5, -2.0));
+        assert_eq!((look.alpha, look.color), (0.0, Vec3::new(0.0, 0.5, 0.0)));
+    }
+}
