@@ -8,9 +8,14 @@
 
 use std::collections::{HashMap, HashSet};
 
+use f4_formats::{
+    Result,
+    plugin::{self, GroupKind, Item},
+};
 use f4_forms::{
-    Any, Form, FormId, Forms, Link,
+    Any, Form, FormId, FormType, Forms, Link,
     cell::Cell,
+    load_order::Plugin,
     world::World,
     world_location::{self, WorldLocation},
     zone::EncounterZone,
@@ -89,6 +94,9 @@ impl Places {
 }
 
 /// What the records of all places say together.
+///
+/// It has to [follow](Self::follow) the plugins one by one: if two records say something else about the same square of
+/// land, the later one counts, whichever locations they are about.
 #[derive(Clone, Debug, Default)]
 pub struct Atlas {
     /// The area with enemies of each location that has one of its own.
@@ -99,6 +107,16 @@ pub struct Atlas {
     disabled: HashSet<FormId>,
     /// The special objects that are only there with another one.
     enable_parents: HashMap<FormId, world_location::EnableParent>,
+    /// How much of each location is here already.
+    followed: HashMap<FormId, Followed>,
+}
+
+/// How many entries of a location an [`Atlas`] has. Later plugins only add some at the end.
+#[derive(Clone, Copy, Debug, Default)]
+struct Followed {
+    cells: usize,
+    disabled: usize,
+    enable_parents: usize,
 }
 
 /// Where something is, as far as it decides which place that is.
@@ -111,30 +129,39 @@ pub enum Spot {
 }
 
 impl Atlas {
-    /// Goes through the locations and areas of all plugins.
-    pub fn new(forms: &Forms) -> Self {
-        let mut atlas = Self::default();
-        // If several say the same, the last one counts.
+    /// Takes over what a plugin says. This has to be called for each one, right after it was [loaded](Forms::load).
+    ///
+    /// # Errors
+    ///
+    /// If a record of the plugin is broken.
+    pub fn follow(&mut self, plugin: &Plugin, data: &[u8], forms: &Forms) -> Result<()> {
+        // If several areas have the same location, the last one counts.
+        self.zones.clear();
         for zone in &forms.encounter_zones {
             if let Some(location) = location_of_record(&zone.data, forms) {
-                atlas.zones.insert(location, Link::new(zone.id));
+                self.zones.insert(location, Link::new(zone.id));
             }
         }
-        for location in &forms.locations {
-            for change in &location.data.cells {
+        // Forms are in the order of the first plugin that had them, and what counts here is that of this one.
+        for id in locations_of(data)? {
+            let Some(location) = forms.locations.get(plugin.form_id(id)) else { continue };
+            let followed = self.followed.entry(location.id).or_default();
+            let WorldLocation { cells, disabled, enable_parents, .. } = &location.data;
+            for change in cells.iter().skip(followed.cells) {
                 let Some(world) = change.world else { continue };
                 let squares = change.cells.iter().map(|&square| (world.id, square));
                 if change.do_belong {
-                    atlas.squares.extend(squares.map(|square| (square, Link::new(location.id))));
+                    self.squares.extend(squares.map(|square| (square, Link::new(location.id))));
                 } else {
-                    squares.for_each(|square| _ = atlas.squares.remove(&square));
+                    squares.for_each(|square| _ = self.squares.remove(&square));
                 }
             }
-            atlas.disabled.extend(location.data.disabled.iter().map(|object| object.id));
-            let children = location.data.enable_parents.iter();
-            atlas.enable_parents.extend(children.filter_map(|child| Some((child.reference?.id, *child))));
+            self.disabled.extend(disabled.iter().skip(followed.disabled).map(|object| object.id));
+            let children = enable_parents.iter().skip(followed.enable_parents);
+            self.enable_parents.extend(children.filter_map(|child| Some((child.reference?.id, *child))));
+            *followed = Followed { cells: cells.len(), disabled: disabled.len(), enable_parents: enable_parents.len() };
         }
-        atlas
+        Ok(())
     }
 
     /// The area with enemies of a location, or of the nearest one around it that has one.
@@ -312,6 +339,22 @@ impl Spot {
             Self::World(world, _) => Some(world),
         }
     }
+}
+
+/// The numbers of the locations in a plugin, in the order of their records.
+fn locations_of(data: &[u8]) -> Result<Vec<u32>> {
+    let mut ids = Vec::new();
+    for item in plugin::read(data)?.1 {
+        let Item::Group(group) = item? else { continue };
+        if group.kind == GroupKind::Type(WorldLocation::TAG) {
+            for item in group.items {
+                if let Item::Record(record) = item? {
+                    ids.push(record.id);
+                }
+            }
+        }
+    }
+    Ok(ids)
 }
 
 /// The world of a square of land. Rooms have none.
