@@ -7,12 +7,12 @@ use f4_forms::{
     message::Message,
     quest::Quest,
 };
+use f4_save::ObjectChanges;
 
 use crate::{
     ReferenceKey, References,
     tags::{self, Tag},
 };
-use f4_save::ObjectChanges;
 
 /// What a single item, or a pile of the same ones, has of its own.
 ///
@@ -129,7 +129,7 @@ impl Item {
 pub struct GivenName {
     /// Where the name comes from.
     pub source: NameSource,
-    /// What the quest gives, if the name is that of a quest: the running one that counts for the tags of its text.
+    /// The quest that knows what the tags in the text stand for, and which of its instances.
     pub quest: Option<(Link<Quest>, u32)>,
     /// Forms for `<Token.Member=Label>` in the text, by label.
     pub tokens: Vec<(Name, Link<Any>)>,
