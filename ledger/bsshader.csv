@@ -527,7 +527,7 @@ address,status,rust_path,note
 0x1427cc120,dropped,,nothing in the executable refers to it
 0x1427cc130,dropped,,nothing in the executable refers to it
 0x1427cc140,dropped,,nothing in the executable refers to it
-0x1427cc150,todo,,
+0x1427cc150,ported,f4_scene::particles::look::LookChanges::apply,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x1427cc170,dropped,,nothing in the executable refers to it
 0x1427cc180,todo,,
 0x1427cc240,todo,,
@@ -4282,7 +4282,7 @@ address,status,rust_path,note
 0x1428c5ae0,dropped,,nothing in the executable refers to it
 0x1428c5b00,todo,,
 0x1428c5b10,dropped,,nothing in the executable refers to it
-0x1428c5b20,todo,,
+0x1428c5b20,generated,,
 0x1428c5c00,dropped,,nothing in the executable refers to it
 0x1428c5c30,ported,f4_formats::nif::animation::ShaderController,
 0x1428c5c80,ported,f4_formats::nif::Nif::get,
@@ -4291,19 +4291,19 @@ address,status,rust_path,note
 0x1428c5d30,todo,,
 0x1428c5d40,todo,,
 0x1428c5e00,dropped,,nothing in the executable refers to it
-0x1428c5e30,todo,,
-0x1428c5f40,todo,,
+0x1428c5e30,ported,f4_scene::particles::look::LookChanges::apply,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x1428c5f40,ported,f4_scene::particles::look::Number::new,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x1428c5fb0,todo,,
 0x1428c6000,todo,,
 0x1428c6030,todo,,
 0x1428c6040,dropped,,nothing in the executable refers to it
-0x1428c6070,todo,,
+0x1428c6070,generated,,
 0x1428c60e0,todo,,
 0x1428c60f0,todo,,
 0x1428c6100,dropped,,nothing in the executable refers to it
 0x1428c6120,dropped,,nothing in the executable refers to it
 0x1428c6130,dropped,,nothing in the executable refers to it
-0x1428c6140,todo,,
+0x1428c6140,generated,,
 0x1428c6220,dropped,,nothing in the executable refers to it
 0x1428c6250,ported,f4_formats::nif::animation::ShaderController,
 0x1428c62a0,ported,f4_formats::nif::Nif::get,
@@ -4312,13 +4312,13 @@ address,status,rust_path,note
 0x1428c6310,todo,,
 0x1428c6320,todo,,
 0x1428c63e0,dropped,,nothing in the executable refers to it
-0x1428c6410,todo,,
+0x1428c6410,ported,f4_scene::particles::look::LookChanges::apply,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x1428c6560,todo,,
 0x1428c6580,todo,,
 0x1428c65d0,todo,,
 0x1428c6600,todo,,
 0x1428c6610,dropped,,nothing in the executable refers to it
-0x1428c6640,todo,,
+0x1428c6640,generated,,
 0x1428c66b0,todo,,
 0x1428c66c0,todo,,
 0x1428c66d0,dropped,,nothing in the executable refers to it
@@ -5223,8 +5223,8 @@ address,status,rust_path,note
 0x142b4fb90,todo,,
 0x142b4fbb0,dropped,,nothing in the executable refers to it
 0x142b4fbc0,todo,,
-0x142b4fbe0,todo,,
-0x142b4fc00,todo,,
+0x142b4fbe0,generated,,
+0x142b4fc00,generated,,
 0x142b4fc20,todo,,
 0x142b4fc40,todo,,
 0x142b4fc60,todo,,
