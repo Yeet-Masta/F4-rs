@@ -36,6 +36,9 @@ What works in a cloud session, measured on 1 January 2027 at `5ed38ad`, in the e
 |---|---|---|
 | `gh run list`, `gh run view`, `gh run view --log-failed` | Work | `-R Yeet-Masta/F4-rs` |
 | `gh pr list`, `gh pr view`, `gh pr checks`, `gh release view`, `gh release download` | Fail: GraphQL, 403 | |
+| `gh pr create`, `gh pr ready` | Fail in the same way | |
+| Open a pull request through REST, also as a draft | Works | `gh api repos/Yeet-Masta/F4-rs/pulls -f title=... -f head=... -f base=main -F body=@<file> -F draft=true` |
+| Mark a draft as ready through REST | Works | `gh api -X POST repos/Yeet-Masta/F4-rs/pulls/<n>/ccr/ready_for_review` |
 | REST: pull requests, `commits/<sha>/check-runs`, logs of a job, releases | Work | `gh api repos/Yeet-Masta/F4-rs/...` |
 
 ## Problems
