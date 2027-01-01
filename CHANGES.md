@@ -24,11 +24,18 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 
 ## Found, and not changed yet
 
-The port does what the original does here. Each needs its own commit, and those marked with "owner" a yes first.
+What these are meant to do is not certain, and no file of the owner has them, so nothing could show whether a fix is right.
 
 | What | Why it waits |
 |---|---|
+| Actor values of armor (`AVMG`) in versions before 0x5e: the original takes them for numbers with a fraction, while it converts whole numbers everywhere else | The old files may really have had fractions there |
+| The place of a marker of furniture (`ENAM`): the original forgets it at once, and the fields behind it change the first marker | 36 real ones have it, but a complete list (`SNAM`) replaces all markers behind it |
+| Numbers of forms in scripts of the oldest format: the original does not turn them into those of the load order | What scripts do is locked. All real scripts have a newer format |
 
 ## Kept for good
 
-Mistakes that mods may rely on: what `*` and `?` match in patterns (`f4_core::wildcard`), and which paths count as being in a folder (`in_folder`).
+Mistakes that mods may rely on:
+
+- What `*` and `?` match in patterns (`f4_core::wildcard`), and which paths count as being in a folder (`in_folder`).
+- What stays of a record if a later plugin replaces it without saying it: the decal of an impact, the message of a key, how somebody looks from far away, and the sliders, body textures and hair colors of a race. Each `FormType::again` says what. A mod can look right only because of that.
+- What is not a number equals every number in conditions (`Comparison::holds`).
