@@ -127,3 +127,74 @@ impl Range {
         (limited, is_in_cone && limited.abs_diff_eq(in_cone, SAME))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::{FRAC_PI_4, FRAC_PI_6};
+
+    use glam::{Quat, Vec3};
+
+    use super::{Gaze, Look, Range};
+    use crate::pose::Placement;
+
+    /// A head that looks along y, with x to its right and z above.
+    fn head(range: Range) -> Gaze {
+        Gaze { forward: Vec3::Y, eye: Vec3::ZERO, middle: Vec3::Y, range }
+    }
+
+    fn look(gaze: &Gaze, target: Vec3) -> (Vec3, Look) {
+        let look = gaze.look_at(&Placement::IDENTITY, target, 1.0);
+        (look.rotation * gaze.forward, look)
+    }
+
+    #[test]
+    fn a_head_looks_at_what_is_in_range() {
+        let target = Vec3::new(0.3, 0.9, -0.2);
+        let (direction, look) = look(&head(Range::Cone(1.0)), target * 50.0);
+        assert!(direction.abs_diff_eq(target.normalize(), 1e-5) && look.is_in_range, "{look:?}");
+        let half = head(Range::Cone(1.0)).look_at(&Placement::IDENTITY, target, 0.5).rotation;
+        assert!((half.angle_between(look.rotation) - half.angle_between(Quat::IDENTITY)).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_head_stops_at_the_edge_of_a_cone() {
+        let (direction, look) = look(&head(Range::Cone(FRAC_PI_6)), Vec3::X);
+        assert!(direction.abs_diff_eq(Vec3::new(0.5, 0.75_f32.sqrt(), 0.0), 1e-5) && !look.is_in_range, "{look:?}");
+    }
+
+    #[test]
+    fn each_side_has_its_limit() {
+        let range =
+            Range::Sides { upward: Vec3::Z, left: FRAC_PI_4, right: -FRAC_PI_6, up: FRAC_PI_6, down: -FRAC_PI_4 };
+        let root = 0.5_f32.sqrt();
+        for (target, expected) in [
+            (Vec3::new(1.0, 1.0, 0.0), Vec3::new(0.5, 0.75_f32.sqrt(), 0.0)),
+            (Vec3::new(-1.0, 1.0, 0.0), Vec3::new(-root, root, 0.0)),
+            (Vec3::new(0.0, 1.0, 1.0), Vec3::new(0.0, 0.75_f32.sqrt(), 0.5)),
+            (Vec3::new(0.0, 1.0, -1.0), Vec3::new(0.0, root, -root)),
+        ] {
+            let (direction, look) = look(&head(range), target);
+            assert!(direction.abs_diff_eq(expected, 1e-4), "{target}: {direction}, not {expected}");
+            assert_eq!(look.is_in_range, expected.abs_diff_eq(target.normalize(), 1e-4), "{target}");
+        }
+    }
+
+    #[test]
+    fn the_eye_looks_at_the_target_and_not_the_neck() {
+        // The eye is 3 above the line on which the head looks, and 5 away is the target.
+        let gaze = Gaze { eye: Vec3::new(0.0, 1.0, 3.0), ..head(Range::Cone(1.0)) };
+        let target = Vec3::Y * 5.0;
+        let (direction, look) = look(&gaze, target);
+        let eye = look.rotation * gaze.eye;
+        let beside = (target - eye).cross(direction).length();
+        assert!(beside < 1e-4, "{look:?} misses by {beside}");
+    }
+
+    #[test]
+    fn a_target_at_the_bone_turns_nothing() {
+        let (_, look) = look(&head(Range::Cone(1.0)), Vec3::ZERO);
+        assert_eq!(look.rotation, Quat::IDENTITY);
+        let gaze = Gaze { eye: Vec3::Z, ..head(Range::Cone(1.0)) };
+        assert!(gaze.look_at(&Placement::IDENTITY, Vec3::ZERO, 1.0).rotation.is_finite());
+    }
+}

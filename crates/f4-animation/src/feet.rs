@@ -180,10 +180,12 @@ impl Foot {
         }
         if self.weight > 0.0 {
             let limb = Limb {
+                upper_twist: None,
+                lower_twist: None,
                 max_bend: step.max_bend,
-                ..Limb::new(leg.limb.upper, leg.limb.lower, leg.limb.end, leg.limb.hinge)
+                grip: Placement::IDENTITY,
+                ..leg.limb
             };
-            let limb = Limb { min_angle: leg.limb.min_angle, max_angle: leg.limb.max_angle, ..limb };
             limb.reach(&Goal { place: Some(target.ankle), rotation: None }, Strength::of(self.weight), pose);
 
             let slope = turn::shortest(leg.model_up, turned(to_model.rotation, footing.normal).normalize_or_zero());
@@ -231,21 +233,19 @@ impl Foot {
         let floor = if leg.holds_still { self.hold(here, below, height, &cast) } else { below };
 
         let mut ground = self.smoothed(leg.up.dot(below.place), height, &step.speed);
-        let mut level = below.place - leg.up * leg.up.dot(below.place);
+        let mut beside = below.place;
         if let Some(held) = self.held.filter(|_| leg.holds_still) {
-            let to_held = held - level;
-            let to_held = to_held - leg.up * leg.up.dot(to_held);
             self.release *= 1.0 - step.speed.holding;
+            let part = if self.is_held { 1.0 - self.release } else { self.release };
+            beside += (held - beside) * part;
             if self.is_held {
-                level += to_held * (1.0 - self.release);
                 ground = leg.up.dot(held);
-            } else {
-                level += to_held * self.release;
             }
         }
+        let place = beside + leg.up * (ground - leg.up.dot(beside));
 
         let above_ground = height - leg.ground;
-        let mut target = step.model.inverse().point(level + leg.up * ground) + up * above_ground;
+        let mut target = step.model.inverse().point(place) + up * above_ground;
         let target_height = target.dot(leg.model_up);
         if target_height > leg.max_height {
             target += leg.model_up * (leg.max_height - target_height);
@@ -293,7 +293,9 @@ impl Foot {
             return ground;
         }
         let leg = &self.leg;
-        let lift = (height - leg.planted_height) / (leg.raised_height - leg.planted_height);
+        let way = leg.raised_height - leg.planted_height;
+        // The original divides by 0 if a leg stands and is raised at the same height.
+        let lift = if way == 0.0 { 1.0 } else { (height - leg.planted_height) / way };
         let by_height = speed.raised + (1.0 - lift).clamp(0.0, 1.0) * (speed.planted - speed.raised);
         let by_slope = if ground < self.ground { speed.falling } else { speed.rising };
         self.ground + by_height * by_slope * (ground - self.ground)
@@ -354,4 +356,189 @@ impl Leg {
 /// takes the cosine as if that were radians.
 fn steepest() -> f32 {
     45.0_f32.cos()
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+    use glam::{Quat, Vec3};
+
+    use super::{Foot, Footing, Ground, Leg, Speed, Step};
+    use crate::{
+        pose::Placement,
+        reach::{Limb, MovingPose},
+        skeleton::{Bone, Skeleton},
+    };
+
+    /// A hip 10 above the ground of the animation, a knee that is a little in front, and an ankle 2 above the ground.
+    fn skeleton() -> Skeleton {
+        let bone = |parent, place: [f32; 3]| Bone {
+            name: Name::new("bone"),
+            parent,
+            rest: Placement { translation: place.into(), ..Placement::IDENTITY },
+            is_position_locked: false,
+        };
+        Skeleton::of(vec![
+            bone(None, [0.0, 0.0, 10.0]),
+            bone(Some(0), [0.0, 3.0, -4.0]),
+            bone(Some(1), [0.0, -3.0, -4.0]),
+        ])
+    }
+
+    fn leg() -> Leg {
+        Leg {
+            limb: Limb::new(0, 1, 2, Vec3::X),
+            toe: Vec3::new(0.0, 2.0, 0.0),
+            up: Vec3::Z,
+            model_up: Vec3::Z,
+            ground: 0.0,
+            planted_height: 2.5,
+            raised_height: 4.0,
+            min_height: 0.5,
+            max_height: 6.0,
+            feels_up: 5.0,
+            feels_down: 5.0,
+            holds_still: false,
+        }
+    }
+
+    fn step() -> Step {
+        Step {
+            animated_ankle: Placement { translation: Vec3::new(0.0, 0.0, 2.0), ..Placement::IDENTITY },
+            model: Placement::IDENTITY,
+            is_on: true,
+            keeps_toe_up: false,
+            max_bend: None,
+            speed: Speed { on_off: 1.0, ..Speed::default() },
+        }
+    }
+
+    /// The ground with this height and slope along y.
+    fn slope(height: f32, slope: f32) -> impl Fn(Vec3, Vec3) -> Option<Ground> {
+        move |start, end| {
+            let part = (start.z - height - slope * start.y) / (start.z - end.z);
+            let normal = Vec3::new(0.0, -slope, 1.0).normalize();
+            (0.0..=1.0).contains(&part).then_some(Ground { part, normal })
+        }
+    }
+
+    /// Moves the leg, and gives where the ankle is in the model.
+    fn stand(foot: &mut Foot, step: &Step, cast: impl Fn(Vec3, Vec3) -> Option<Ground>) -> (Placement, Footing) {
+        let skeleton = skeleton();
+        let mut pose = MovingPose::new(&skeleton, &skeleton.rest_pose());
+        let footing = foot.place(step, &mut pose, cast);
+        (pose.in_model(2), footing)
+    }
+
+    #[test]
+    fn a_foot_follows_the_ground() {
+        for height in [-1.0, 0.0, 1.5] {
+            let (ankle, footing) = stand(&mut Foot::new(leg()), &step(), slope(height, 0.0));
+            assert!(ankle.translation.abs_diff_eq(Vec3::Z * (2.0 + height), 1e-3), "{height}: {ankle:?}");
+            assert!(footing.is_grounded && (footing.too_low - height).abs() < 1e-5, "{footing:?}");
+            assert!(footing.place.abs_diff_eq(Vec3::Z * height, 1e-5), "{footing:?}");
+        }
+    }
+
+    #[test]
+    fn a_foot_turns_with_the_slope() {
+        let (ankle, footing) = stand(&mut Foot::new(leg()), &step(), slope(0.0, 0.5));
+        assert!((ankle.rotation * Vec3::Z).abs_diff_eq(footing.normal, 1e-5), "{ankle:?} {footing:?}");
+        // This is steeper than about 58 degrees.
+        let (ankle, footing) = stand(&mut Foot::new(leg()), &step(), slope(0.0, 1.7));
+        assert!(!footing.is_grounded && ankle.translation.abs_diff_eq(Vec3::Z * 2.0, 1e-5), "{ankle:?} {footing:?}");
+    }
+
+    #[test]
+    fn a_foot_does_not_reach_too_deep_or_too_high() {
+        let (ankle, footing) = stand(&mut Foot::new(leg()), &step(), slope(-2.0, 0.0));
+        assert!(!footing.is_grounded && footing.too_low == 0.0, "{footing:?}");
+        assert!(ankle.translation.abs_diff_eq(Vec3::Z * 2.0, 1e-5), "{ankle:?}");
+        let (ankle, footing) = stand(&mut Foot::new(leg()), &step(), slope(4.5, 0.0));
+        assert!(footing.is_grounded && (ankle.translation.z - 6.0).abs() < 1e-3, "{ankle:?}");
+    }
+
+    #[test]
+    fn a_foot_goes_to_the_ground_and_back_little_by_little() {
+        let mut foot = Foot::new(leg());
+        let mut step = Step { speed: Speed { on_off: 0.5, ..Speed::default() }, ..step() };
+        let mut heights = vec![];
+        for frame in 0..9 {
+            step.is_on = frame < 2;
+            heights.push(stand(&mut foot, &step, slope(1.0, 0.0)).0.translation.z);
+        }
+        assert!(heights[0] > 2.1 && heights[0] < heights[1] && heights[1] < 3.0, "{heights:?}");
+        assert!(heights[1..].is_sorted_by(|one, next| one >= next) && heights[8] == 2.0, "{heights:?}");
+    }
+
+    #[test]
+    fn a_standing_foot_stays_where_it_is() {
+        let at = |x: f32| Step { model: Placement { translation: Vec3::X * x, ..Placement::IDENTITY }, ..step() };
+        let mut foot = Foot::new(Leg { holds_still: true, ..leg() });
+        for (x, in_world) in [(0.0, 0.0), (0.5, 0.0), (1.0, 0.0)] {
+            let (ankle, _) = stand(&mut foot, &at(x), slope(0.0, 0.0));
+            assert!((ankle.translation.x + x - in_world).abs() < 1e-3, "{x}: {ankle:?}");
+        }
+        // Raised, it goes with the actor again.
+        let raised = Placement { translation: Vec3::Z * 4.0, ..Placement::IDENTITY };
+        let (ankle, _) = stand(&mut foot, &Step { animated_ankle: raised, ..at(1.5) }, slope(0.0, 0.0));
+        assert!(ankle.translation.abs_diff_eq(Vec3::Z * 4.0, 1e-3), "{ankle:?}");
+    }
+
+    /// Ground that is another one below the toe than below the ankle.
+    fn two(ankle: Option<Ground>, toe: Option<Ground>) -> Option<super::Floor> {
+        leg().feel(Vec3::ZERO, Vec3::Y, |start, _| if start.y > 0.5 { toe } else { ankle })
+    }
+
+    fn ground(part: f32, slope: f32) -> Option<Ground> {
+        Some(Ground { part, normal: Vec3::new(0.0, -slope, 1.0).normalize() })
+    }
+
+    #[test]
+    fn two_places_make_one_floor() {
+        // Half of a line is at 0. A tenth is 1 long.
+        let height = |floor: Option<super::Floor>| floor.unwrap().place.z;
+        assert!(two(None, None).is_none());
+        assert_eq!(height(two(ground(0.5, 0.0), None)), 0.0);
+        // The slope below the toe goes on to the ankle, which is 1 behind.
+        assert!((height(two(None, ground(0.5, 1.0))) + 1.0).abs() < 1e-5);
+
+        // Over a dip, from 0 to 1.
+        let bridge = two(ground(0.5, 0.0), ground(0.4, 1.5)).unwrap();
+        assert!(bridge.place.z == 0.0 && bridge.normal.abs_diff_eq(Vec3::new(0.0, -1.0, 1.0).normalize(), 1e-5));
+        // Over an edge: the ground falls behind it or in front of it, and the flat side counts.
+        assert_eq!(height(two(ground(0.5, 0.0), ground(0.6, -1.5))), 0.0);
+        assert!((height(two(ground(0.6, 1.5), ground(0.5, 0.0)))).abs() < 1e-5);
+        // Alike on both sides: the lower one, here each of them once.
+        assert!((height(two(ground(0.51, 0.5), ground(0.5, -0.5))) + 0.1).abs() < 1e-5);
+        assert!((height(two(ground(0.5, 0.5), ground(0.51, -0.5))) - 0.4).abs() < 1e-5);
+    }
+
+    #[test]
+    fn smoothing_depends_on_the_way_and_on_the_foot() {
+        let speed = Speed { rising: 0.5, falling: 0.25, planted: 1.0, raised: 0.0, ..Speed::default() };
+        let foot = Foot { weight: 1.0, ..Foot::new(leg()) };
+        assert_eq!(foot.smoothed(8.0, 2.5, &speed), 4.0);
+        assert_eq!(foot.smoothed(-8.0, 2.5, &speed), -2.0);
+        assert_eq!(foot.smoothed(8.0, 3.25, &speed), 2.0);
+        assert_eq!(foot.smoothed(8.0, 4.0, &speed), 0.0);
+        assert_eq!(Foot::new(leg()).smoothed(8.0, 4.0, &speed), 8.0);
+        let flat = Foot { weight: 1.0, ..Foot::new(Leg { raised_height: 2.5, ..leg() }) };
+        assert_eq!(flat.smoothed(8.0, 2.5, &speed), 0.0);
+    }
+
+    #[test]
+    fn a_toe_below_the_ground_raises_the_ankle() {
+        let skeleton = skeleton();
+        let mut pose = skeleton.rest_pose();
+        // The toe points straight down, 2 below the ankle and so 1 below the ground.
+        pose.bones[2].rotation = Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2);
+        let leg = Leg { ground: 1.0, ..leg() };
+        let height = |keeps_toe_up| {
+            let mut pose = MovingPose::new(&skeleton, &pose);
+            Foot::new(leg).place(&Step { keeps_toe_up, ..step() }, &mut pose, slope(0.0, 0.0));
+            pose.in_model(2).translation.z
+        };
+        assert!((height(true) - height(false) - 1.0).abs() < 1e-3, "{} {}", height(true), height(false));
+    }
 }

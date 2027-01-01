@@ -165,3 +165,125 @@ fn split(vector: Vec3, axis: Vec3) -> (Vec3, Vec3) {
     let along = axis * vector.dot(axis);
     (vector - along, along)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::{FRAC_PI_2, PI};
+
+    use f4_core::name::Name;
+    use glam::{Quat, Vec3};
+
+    use super::{Goal, Limb, Strength};
+    use crate::{
+        pose::Placement,
+        reach::MovingPose,
+        skeleton::{Bone, Skeleton},
+    };
+
+    /// A shoulder at (0, 0, 10), then elbow and hand, each 3 further along x, and a bone beside the upper arm.
+    fn skeleton() -> Skeleton {
+        let bone = |parent, place: [f32; 3]| Bone {
+            name: Name::new("bone"),
+            parent,
+            rest: Placement { translation: place.into(), ..Placement::IDENTITY },
+            is_position_locked: false,
+        };
+        let along = [3.0, 0.0, 0.0];
+        Skeleton::of(vec![
+            bone(None, [0.0, 0.0, 10.0]),
+            bone(Some(0), along),
+            bone(Some(1), along),
+            bone(None, [1.0; 3]),
+        ])
+    }
+
+    /// An arm whose elbow bends about z.
+    fn arm() -> Limb {
+        Limb::new(0, 1, 2, Vec3::Z)
+    }
+
+    fn reached(limb: &Limb, goal: &Goal, strength: f32) -> Vec<Placement> {
+        let skeleton = skeleton();
+        let mut pose = MovingPose::new(&skeleton, &skeleton.rest_pose());
+        limb.reach(goal, Strength::of(strength), &mut pose);
+        pose.into_model().bones
+    }
+
+    fn place(x: f32, y: f32, z: f32) -> Goal {
+        Goal { place: Some(Vec3::new(x, y, z)), rotation: None }
+    }
+
+    #[test]
+    fn a_hand_reaches_what_is_near() {
+        for goal in [Vec3::new(1.0, 2.0, 12.0), Vec3::new(-4.0, 0.0, 9.0), Vec3::new(0.0, -5.0, 10.0)] {
+            let bones = reached(&arm(), &Goal { place: Some(goal), rotation: None }, 1.0);
+            assert!(bones[2].translation.abs_diff_eq(goal, 1e-3), "{goal}: {bones:?}");
+            assert!((bones[1].translation.distance(bones[0].translation) - 3.0).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn a_hand_points_at_what_is_too_far() {
+        let bones = reached(&arm(), &place(0.0, 20.0, 10.0), 1.0);
+        assert!(bones[2].translation.abs_diff_eq(Vec3::new(0.0, 6.0, 10.0), 1e-2), "{bones:?}");
+    }
+
+    #[test]
+    fn a_hinge_keeps_its_limits() {
+        let goal = place(0.0, 3.0, 10.0);
+        let distance = |limb: &Limb| {
+            let bones = reached(limb, &goal, 1.0);
+            bones[2].translation.distance(bones[0].translation)
+        };
+        // At a right angle, the hand is as far away as the diagonal of a square.
+        let diagonal = 3.0 * 2.0_f32.sqrt();
+        assert!((distance(&arm()) - 3.0).abs() < 1e-3);
+        assert!((distance(&Limb { min_angle: FRAC_PI_2, ..arm() }) - diagonal).abs() < 1e-3);
+        assert!((distance(&Limb { max_bend: Some(FRAC_PI_2), ..arm() }) - diagonal).abs() < 1e-3);
+        let far = Limb { max_angle: FRAC_PI_2, ..arm() };
+        let bones = reached(&far, &place(0.0, 20.0, 10.0), 1.0);
+        assert!((bones[2].translation.distance(bones[0].translation) - diagonal).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_grip_reaches_the_goal_and_not_the_hand() {
+        let grip = Placement {
+            translation: Vec3::new(0.5, 0.0, -1.0),
+            rotation: Quat::from_rotation_x(1.0),
+            ..Placement::IDENTITY
+        };
+        let goal = Goal { rotation: Some(Quat::from_rotation_y(0.7)), ..place(2.0, 2.0, 11.0) };
+        let hand = reached(&Limb { grip, ..arm() }, &goal, 1.0)[2];
+        let held = hand * grip;
+        assert!(held.translation.abs_diff_eq(Vec3::new(2.0, 2.0, 11.0), 1e-3), "{held:?}");
+        assert!(held.rotation.dot(Quat::from_rotation_y(0.7)).abs() > 1.0 - 1e-5, "{held:?}");
+        // Without a rotation, the hand turns with the arm.
+        let hand = reached(&Limb { grip, ..arm() }, &place(2.0, 2.0, 11.0), 1.0)[2];
+        assert!((hand * grip).translation.abs_diff_eq(Vec3::new(2.0, 2.0, 11.0), 1e-2), "{hand:?}");
+    }
+
+    #[test]
+    fn twist_bones_keep_their_place_beside_the_limb() {
+        let limb = Limb { upper_twist: Some(3), ..arm() };
+        let rest = skeleton().rest_pose().bones;
+        let bones = reached(&limb, &place(0.0, 5.0, 10.0), 1.0);
+        let [before, after] = [rest[0].inverse() * rest[3], bones[0].inverse() * bones[3]];
+        assert!(before.translation.abs_diff_eq(after.translation, 1e-4), "{before:?}, then {after:?}");
+        assert!(bones[3].translation.distance(rest[3].translation) > 1.0);
+    }
+
+    #[test]
+    fn without_strength_or_goal_nothing_moves() {
+        let rest = reached(&arm(), &Goal::default(), 1.0);
+        let weak = reached(&arm(), &place(0.0, 5.0, 10.0), 0.0);
+        assert!(rest.iter().zip(&weak).all(|(a, b)| a.translation.abs_diff_eq(b.translation, 1e-5)), "{weak:?}");
+    }
+
+    #[test]
+    fn a_limb_without_length_only_points() {
+        let limb = Limb { lower: 0, ..arm() };
+        let bones = reached(&limb, &place(0.0, 20.0, 10.0), 1.0);
+        assert!(bones[2].translation.abs_diff_eq(Vec3::new(0.0, 6.0, 10.0), 1e-2), "{bones:?}");
+        assert!((bones[0].rotation.angle_between(Quat::IDENTITY) - PI / 2.0).abs() < 1e-3);
+    }
+}

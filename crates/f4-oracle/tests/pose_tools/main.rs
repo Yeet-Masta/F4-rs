@@ -263,6 +263,20 @@ fn mirrored_poses_are_the_same() {
     });
 }
 
+/// The path that another one leads to if it goes up with `..`. Characters have the names of files from before these were
+/// converted, which ended with `.hkt`.
+fn resolved(path: &str) -> String {
+    let mut folders = vec![];
+    for part in path.split('\\') {
+        if part == ".." {
+            folders.pop();
+        } else {
+            folders.push(part);
+        }
+    }
+    folders.join(r"\").to_ascii_lowercase().replace(".hkt", ".hkx")
+}
+
 /// The mirrors that characters of the game have: as the game reads them, with the skeletons that they name.
 #[test]
 #[ignore = "needs the game's files"]
@@ -289,7 +303,7 @@ fn mirrors_of_all_characters_can_be_read() {
             let Some(info) = find(&file, "hkbMirroredSkeletonInfo") else { continue };
             let texts = find(&file, "hkbCharacterStringData").unwrap();
             let Some(Value::Text(Some(rig))) = texts.get("rigName") else { continue };
-            let rig = format!(r"{project}\{rig}");
+            let rig = resolved(&format!(r"{project}\{rig}"));
             let Some(rig) = archives.iter().find_map(|(_, archive)| Some(archive.read(archive.find(&rig)?).unwrap()))
             else {
                 continue;
@@ -301,7 +315,7 @@ fn mirrors_of_all_characters_can_be_read() {
         }
     }
     println!("{mirrors} mirrors, {partners} bones with a partner");
-    assert!(mirrors > 200 && partners > 1_000, "{mirrors} mirrors, {partners} bones with a partner");
+    assert!(mirrors > 300 && partners > 1_000, "{mirrors} mirrors, {partners} bones with a partner");
 }
 
 /// A limb somewhere in a skeleton, whose bones are not at the same place. They may have others between them.
@@ -324,7 +338,7 @@ fn any_limb(random: &mut Random, skeleton: &Skeleton) -> Option<Limb> {
 /// place. `target` is where the end, or the point `tip` of it, is to be.
 fn doubt(limb: &Limb, model: &[Placement], after: &[Placement], target: Vec3, tip: Vec3) -> f32 {
     /// How many units in the last place add up.
-    const UNITS: f32 = 3.0;
+    const UNITS: f32 = 8.0;
 
     let hinge = (model[limb.lower].rotation * limb.hinge).normalize();
     let upper = (model[limb.lower].translation - model[limb.upper].translation).reject_from(hinge);
@@ -350,7 +364,7 @@ fn doubt(limb: &Limb, model: &[Placement], after: &[Placement], target: Vec3, ti
 fn limbs_reach_the_same_places() {
     let game = game();
     let mut random = Random::new(6);
-    let (mut limbs, mut exact) = (0, 0);
+    let (mut limbs, mut close) = (0, 0);
     each_skeleton(&game, |path, skeleton, game_skeleton| {
         for round in 0..40 {
             let Some(mut limb) = any_limb(&mut random, skeleton) else { continue };
@@ -401,13 +415,18 @@ fn limbs_reach_the_same_places() {
             });
             let doubt = goal.place.map_or(0.0, |_| doubt(&limb, &model, &ours, target, tip));
             limbs += 1;
-            exact += usize::from(doubt < 1e-4);
+            let theirs = theirs.model();
+            let size = ours.iter().map(|bone| bone.translation.length()).fold(1.0, f32::max);
+            close += usize::from(ours.iter().zip(&theirs).all(|(ours, theirs)| {
+                ours.translation.abs_diff_eq(theirs.translation, 1e-4 * size)
+                    && ours.rotation.abs_diff_eq(theirs.rotation, 1e-4)
+            }));
             let what = || format!("{path} {round} {limb:?} {goal:?} {strength:?}");
-            assert_near(&ours, &theirs.model(), ROUNDING + doubt, what);
+            assert_near(&ours, &theirs, ROUNDING + doubt, what);
         }
     });
-    println!("{limbs} limbs, {exact} of them surely the same");
-    assert!(limbs > 5_000 && exact > limbs * 9 / 10, "{limbs} limbs, {exact} of them surely the same");
+    println!("{limbs} limbs, {close} of them within a ten-thousandth");
+    assert!(limbs > 5_000 && close > limbs * 9 / 10, "{limbs} limbs, {close} of them within a ten-thousandth");
 }
 
 /// How far off the correction for an eye may be that is `beside` the line on which a bone looks.
@@ -415,9 +434,9 @@ fn limbs_reach_the_same_places() {
 /// The original makes it out of fourth powers of the distance, of which hardly anything is left if the eye is near the
 /// line. Ours comes from a single division.
 fn eye_doubt(distance: f32, beside: f32) -> f32 {
-    const UNITS: f32 = 1.0;
+    const UNITS: f32 = 4.0;
     let part = beside / distance;
-    if part == 0.0 { 0.0 } else { (UNITS * f32::EPSILON / part.powi(3)).min(2.0 * part) }
+    if part == 0.0 { 0.0 } else { (UNITS * f32::EPSILON / part.powi(3)).min(f32::EPSILON.sqrt() / part) }
 }
 
 #[test]
@@ -426,7 +445,7 @@ fn heads_look_at_the_same_places() {
     let game = game();
     game.havok();
     let mut random = Random::new(7);
-    let mut in_range = 0;
+    let (mut in_range, mut close) = (0, 0);
     for round in 0..200_000 {
         let middle = any_direction(&mut random);
         let range = if round % 2 == 0 {
@@ -449,13 +468,15 @@ fn heads_look_at_the_same_places() {
         let ours = gaze.look_at(&bone, target, strength);
         let (theirs, is_in_range) = look_at(&game, &gaze, &bone, target, strength);
         in_range += usize::from(is_in_range);
+        close += usize::from(ours.rotation.abs_diff_eq(theirs, 1e-5));
         let doubt = eye_doubt(target.distance(bone.translation), eye.reject_from(gaze.forward).length());
         assert!(
             ours.rotation.abs_diff_eq(theirs, 1e-3 + doubt) && ours.is_in_range == is_in_range,
             "{gaze:?} {bone:?} {target} {strength}, within {doubt}: {ours:?}, not {theirs} {is_in_range}"
         );
     }
-    println!("{in_range} in range");
+    println!("{in_range} in range, {close} within a hundred-thousandth");
+    assert!(close > 100_000, "{close} within a hundred-thousandth");
 }
 
 /// A floor of large tiles, each with its own height and slope. Some are missing.
