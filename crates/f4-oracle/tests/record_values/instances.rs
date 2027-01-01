@@ -4,6 +4,8 @@ use std::{
     cell::Cell,
     collections::{BTreeMap, HashMap},
     ffi::{CStr, c_char, c_void},
+    fs,
+    path::PathBuf,
     sync::OnceLock,
     thread,
 };
@@ -12,6 +14,7 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Tag};
 use f4_forms::{
     FormId, FormType, Forms, Link,
+    activator::Furniture,
     actor_value::ActorValue,
     camera::Zoom,
     cell::Cell as Room,
@@ -28,7 +31,7 @@ use f4_forms::{
     },
     keyword::{Keyword, KeywordKind},
     leveled::LeveledItem,
-    load_order::{Found, LoadOrder, Plugin, Slot},
+    load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     magic::Spell,
     part::{NamingRules, Part},
     person::Person,
@@ -53,9 +56,6 @@ use crate::{
     field,
 };
 
-/// Furniture, whose records hold their templates like the others.
-const FURNITURE: Tag = Tag(*b"FURN");
-
 /// The types of records that the game reads for these tests. Of others, it makes empty forms.
 const READ: [Tag; 12] = [
     Keyword::TAG,
@@ -69,7 +69,7 @@ const READ: [Tag; 12] = [
     Weapon::TAG,
     Armor::TAG,
     Person::TAG,
-    FURNITURE,
+    Furniture::TAG,
 ];
 
 /// A record whose links have the numbers that they have in its plugin.
@@ -84,9 +84,16 @@ struct Raw {
 /// The forms of the owner and some made-up ones, as the port and the game have them.
 struct Loaded {
     forms: Forms,
-    /// The addresses in the game, and the other way around.
-    addresses: HashMap<u32, usize>,
+    game_forms: &'static GameForms,
+    /// The numbers of the forms at the addresses in the game.
     ids: HashMap<usize, FormId>,
+}
+
+/// What the game needs to find its forms.
+#[derive(Clone, Default)]
+struct GameForms {
+    /// The addresses of the forms, by their numbers.
+    addresses: HashMap<u32, usize>,
     /// The keywords of each kind, whose places the game keeps instead of pointers.
     labels: BTreeMap<i32, Vec<usize>>,
 }
@@ -96,8 +103,8 @@ static LOADED: OnceLock<Loaded> = OnceLock::new();
 thread_local! {
     /// The plugin of the record that the game reads or links.
     static PLUGIN: Cell<Option<&'static Plugin>> = const { Cell::new(None) };
-    /// The forms while the game links them, which is before they are in [`LOADED`].
-    static LINKED: Cell<Option<&'static Loaded>> = const { Cell::new(None) };
+    /// What the game finds in this thread.
+    static GAME_FORMS: Cell<Option<&'static GameForms>> = const { Cell::new(None) };
 }
 
 /// The numbers of built-in forms.
@@ -110,7 +117,7 @@ impl Replaced {
     /// Lets the game find the forms of [`Loaded`] until this is dropped. Other tests in the process have their own.
     fn new(game: &mut Game) -> Self {
         extern "win64" fn form_of_number(number: u32) -> usize {
-            LINKED.get().and_then(|linked| linked.addresses.get(&number).copied()).unwrap_or(0)
+            GAME_FORMS.get().and_then(|forms| forms.addresses.get(&number).copied()).unwrap_or(0)
         }
         extern "win64" fn to_running_number(number: &mut u32, _file: usize) {
             if let Some(plugin) = PLUGIN.get().filter(|_| *number > BUILT_IN) {
@@ -118,12 +125,12 @@ impl Replaced {
             }
         }
         extern "win64" fn place_of_label(label: usize, kind: i32) -> u16 {
-            let labels = LINKED.get().and_then(|linked| linked.labels.get(&kind));
+            let labels = GAME_FORMS.get().and_then(|forms| forms.labels.get(&kind));
             let place = labels.and_then(|labels| labels.iter().position(|other| *other == label));
             place.map_or(u16::MAX, |place| place.try_into().unwrap())
         }
         extern "win64" fn label_at(kind: i32, place: u16) -> usize {
-            let labels = LINKED.get().and_then(|linked| linked.labels.get(&kind));
+            let labels = GAME_FORMS.get().and_then(|forms| forms.labels.get(&kind));
             labels.and_then(|labels| labels.get(usize::from(place)).copied()).unwrap_or(0)
         }
 
@@ -157,113 +164,121 @@ impl Drop for Replaced {
     }
 }
 
+/// Lets new forms have no number until this is dropped. The game would look for a free one in a list that is not there.
+struct WithoutNumbers(*mut bool);
+
+impl WithoutNumbers {
+    fn new(game: &Game) -> Self {
+        const HAS_NO_NUMBER: usize = 0x6fa;
+        let has_no_number = game.thread_local(HAS_NO_NUMBER);
+        // SAFETY: a byte that is the thread's own.
+        unsafe { *has_no_number = true };
+        Self(has_no_number)
+    }
+}
+
+impl Drop for WithoutNumbers {
+    fn drop(&mut self) {
+        // SAFETY: as above. The test still has the game.
+        unsafe { *self.0 = false };
+    }
+}
+
 /// Does something with the forms in the game, while that has a player.
 fn with_forms(action: impl FnOnce(&Loaded, &mut Game, &dyn Fn(u16))) {
-    /// Where the thread has whether new forms get no number.
-    const HAS_NO_NUMBER: usize = 0x6fa;
-
     let mut game = game();
-    let replaced = Replaced::new(&mut game);
+    let _replaced = Replaced::new(&mut game);
     let loaded = LOADED.get_or_init(|| Loaded::new(&game));
-    LINKED.set(Some(loaded));
-    // What the game makes for a single weapon is a form too, and gets no number.
-    let has_no_number = game.thread_local::<u8>(HAS_NO_NUMBER);
-    // SAFETY: a byte that is the thread's own.
-    unsafe { has_no_number.write(1) };
+    GAME_FORMS.set(Some(loaded.game_forms));
+    // What the game makes for a single weapon, such as how well one aims with it, is a form too.
+    let _without_numbers = WithoutNumbers::new(&game);
     with_player(&mut game, |game, set_level| action(loaded, game, set_level));
-    // SAFETY: as above.
-    unsafe { has_no_number.write(0) };
-    drop(replaced);
 }
 
 impl Loaded {
     fn new(game: &Game) -> Self {
-        /// Where a form has its number and its flags, and the place of a person's race.
+        let (plugins, records) = records();
+        let plugins: &'static [Plugin] = Box::leak(plugins.into_boxed_slice());
+        let mut new = Self { forms: Forms::default(), game_forms: Box::leak(Box::default()), ids: HashMap::new() };
+        // The last record of each form counts.
+        let mut last: BTreeMap<FormId, (&'static Plugin, &Raw)> = BTreeMap::new();
+        for (plugin, records) in plugins.iter().zip(&records) {
+            new.forms.load(plugin, &contents(records), None).unwrap();
+            last.extend(records.iter().map(|record| (plugin.form_id(record.id), (plugin, record))));
+        }
+        // The game looks for keywords while it reads others.
+        let (keywords, others): (Vec<_>, Vec<_>) =
+            last.into_iter().partition(|(_, (_, record))| record.tag == Keyword::TAG);
+        new.read(game, &keywords);
+        new.read(game, &others);
+        keywords.iter().chain(&others).for_each(|&(id, (plugin, record))| new.link(game, id, plugin, record));
+        PLUGIN.set(None);
+        new
+    }
+
+    /// Lets the game read records.
+    fn read(&mut self, game: &Game, records: &[(FormId, (&'static Plugin, &Raw))]) {
+        /// Where a form has its number and its flags.
         const NUMBER: usize = 0x14;
         const FLAGS: usize = 0x10;
+        /// The flag of a form of no plugin, which the game copies with the object that has it.
         const IS_TEMPORARY: u32 = 0x4000;
+
+        GAME_FORMS.set(Some(self.game_forms));
+        let mut game_forms = self.game_forms.clone();
+        for (id, (plugin, record)) in records {
+            PLUGIN.set(Some(plugin));
+            let form = if READ.contains(&record.tag) {
+                Some(game.load_form_with(record.tag, record.flags, record.version, &record.data))
+            } else {
+                game.create_form(record.tag)
+            };
+            let Some(form) = form else { continue };
+            // SAFETY: all forms have their number and their flags there.
+            unsafe {
+                ((form.address + NUMBER) as *mut u32).write(id.0);
+                *((form.address + FLAGS) as *mut u32) &= !IS_TEMPORARY;
+            }
+            game_forms.addresses.insert(id.0, form.address);
+            self.ids.insert(form.address, *id);
+            if let Some(keyword) = self.forms.keywords.get(*id) {
+                game_forms.labels.entry(keyword.data.kind as i32).or_default().push(form.address);
+            }
+        }
+        self.game_forms = Box::leak(Box::new(game_forms));
+        GAME_FORMS.set(Some(self.game_forms));
+    }
+
+    /// Lets the game look for what a form links to, as it does when it has read all plugins.
+    fn link(&self, game: &Game, id: FormId, plugin: &'static Plugin, record: &Raw) {
+        /// Where people have their race.
         const RACE: usize = 0x1b8;
         /// Where objects have their templates, and the functions that link those and whole forms.
         const TEMPLATES: usize = 0x30;
         const LINK_TEMPLATES: usize = 0x1_4005_1370;
         const LINK_FORM: usize = 0x1_4015_2bc0;
 
-        let (plugins, records) = records();
-        let mut forms = Forms::default();
-        for (plugin, records) in plugins.iter().zip(&records) {
-            forms.load(plugin, &contents(records), None).unwrap();
-        }
-        let plugins: &'static [Plugin] = Box::leak(plugins.into_boxed_slice());
-        let mut new = Self { forms, addresses: HashMap::new(), ids: HashMap::new(), labels: BTreeMap::new() };
-        // The last record of each form counts.
-        let mut last: BTreeMap<FormId, (&'static Plugin, &Raw)> = BTreeMap::new();
-        for (plugin, records) in plugins.iter().zip(&records) {
-            last.extend(records.iter().map(|record| (plugin.form_id(record.id), (plugin, record))));
-        }
-        // Keywords are found while others are read.
-        let of_keywords = last.iter().filter(|(_, (_, record))| record.tag == Keyword::TAG);
-        let of_others = last.iter().filter(|(_, (_, record))| record.tag != Keyword::TAG);
-        for (is_keyword, all) in [(true, of_keywords.collect::<Vec<_>>()), (false, of_others.collect())] {
-            for (id, (plugin, record)) in all {
-                PLUGIN.set(Some(plugin));
-                let form = if READ.contains(&record.tag) {
-                    Some(game.load_form_with(record.tag, record.flags, record.version, &record.data))
-                } else {
-                    game.create_form(record.tag)
-                };
-                let Some(form) = form else { continue };
-                // The game copies what is temporary, which forms of plugins are not.
-                // SAFETY: all forms have their number and their flags there.
-                unsafe {
-                    ((form.address + NUMBER) as *mut u32).write(id.0);
-                    *((form.address + FLAGS) as *mut u32) &= !IS_TEMPORARY;
-                }
-                new.addresses.insert(id.0, form.address);
-                new.ids.insert(form.address, *id);
-                if is_keyword {
-                    let kind = new.forms.keywords.get(*id).unwrap().data.kind;
-                    new.labels.entry(kind as i32).or_default().push(form.address);
-                }
+        let has_links = READ.contains(&record.tag) && record.tag != Race::TAG;
+        let Some(&address) = self.game_forms.addresses.get(&id.0).filter(|_| has_links) else { return };
+        PLUGIN.set(Some(plugin));
+        // SAFETY: the signatures and places are those of the original.
+        unsafe {
+            if let Some(person) = self.forms.people.get(id) {
+                // The rest of people needs more of the game than there is.
+                game.function::<unsafe extern "win64" fn(usize, usize)>(LINK_TEMPLATES)(address + TEMPLATES, address);
+                let race = self.known(person.data.race);
+                let race = if race == FormId(0) { 0 } else { self.address(race) };
+                ((address + RACE) as *mut usize).write(race);
+            } else {
+                let link = game.function::<unsafe extern "win64" fn(usize)>(LINK_FORM);
+                game.with_actor_values(|| link(address));
             }
-            // This is read only while the next ones are made, which do not change what is there.
-            LINKED.set(Some(Box::leak(Box::new(new.lookups()))));
-        }
-        for (id, (plugin, record)) in &last {
-            let Some(&address) = new.addresses.get(&id.0).filter(|_| READ.contains(&record.tag)) else { continue };
-            PLUGIN.set(Some(plugin));
-            // SAFETY: the signatures and places are those of the original.
-            unsafe {
-                if record.tag == Person::TAG {
-                    // The rest of people needs more of the game than there is.
-                    let link = game.function::<unsafe extern "win64" fn(usize, usize)>(LINK_TEMPLATES);
-                    link(address + TEMPLATES, address);
-                    let race = new.forms.people.get(*id).unwrap().data.race;
-                    let race = race.filter(|race| new.forms.get(*race).is_some());
-                    let race = race.map_or(0, |race| new.addresses[&race.id.0]);
-                    ((address + RACE) as *mut usize).write(race);
-                } else if record.tag != Race::TAG {
-                    game.with_actor_values(|| {
-                        game.function::<unsafe extern "win64" fn(usize)>(LINK_FORM)(address);
-                    });
-                }
-            }
-        }
-        PLUGIN.set(None);
-        new
-    }
-
-    /// Only what the game needs to find forms.
-    fn lookups(&self) -> Self {
-        Self {
-            forms: Forms::default(),
-            addresses: self.addresses.clone(),
-            ids: HashMap::new(),
-            labels: self.labels.clone(),
         }
     }
 
     fn address(&self, id: FormId) -> usize {
-        *self.addresses.get(&id.0).unwrap_or_else(|| panic!("the game has no form {id}"))
+        let address = self.game_forms.addresses.get(&id.0);
+        *address.unwrap_or_else(|| panic!("the game has no form {id}"))
     }
 
     /// The number of the form at an address, or 0.
@@ -334,9 +349,14 @@ fn records() -> (Vec<Plugin>, Vec<Vec<Raw>>) {
         }
     }
 
+    // Plugins of mods could have small numbers, for which the made-up one has no room.
+    let is_official = |path: &PathBuf| {
+        let name = path.file_name().unwrap().to_str().unwrap();
+        name.eq_ignore_ascii_case(MAIN) || ADD_ONS.iter().any(|add_on| name.eq_ignore_ascii_case(add_on))
+    };
     let mut contents = BTreeMap::new();
-    let found = data::files("esm").into_iter().map(|path| {
-        let data = std::fs::read(&path).unwrap();
+    let found = data::files("esm").into_iter().filter(is_official).map(|path| {
+        let data = fs::read(&path).unwrap();
         let (header, _) = plugin::read(&data).unwrap();
         let written = path.metadata().unwrap().modified().unwrap();
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
@@ -628,7 +648,7 @@ fn same_aim(ours: Option<&Tuned<'_, AimModel>>, address: usize, loaded: &Loaded)
         Some(Tuned::Form(form)) => return assert_eq!(form.id, loaded.id(address as u64)),
         Some(Tuned::Own(own)) => own,
     };
-    assert!(!loaded.ids.contains_key(&address));
+    assert!(!loaded.ids.contains_key(&address), "it is that of a form");
     let angles = [ours.least_angle, ours.greatest_angle, ours.angle_per_shot, ours.recovery].map(f32::to_bits);
     let springs = [ours.sneaking, ours.recoil_spring, ours.recoil_spring_aiming].map(f32::to_bits);
     let recoil = [ours.greatest_recoil, ours.least_recoil, ours.recoil_from_hip].map(f32::to_bits);
@@ -645,7 +665,7 @@ fn same_zoom(ours: Option<&Tuned<'_, Zoom>>, address: usize, loaded: &Loaded) {
         Some(Tuned::Form(form)) => return assert_eq!(form.id, loaded.id(address as u64)),
         Some(Tuned::Own(own)) => own,
     };
-    assert!(!loaded.ids.contains_key(&address));
+    assert!(!loaded.ids.contains_key(&address), "it is that of a form");
     // SAFETY: the places and types are those of the class.
     unsafe {
         assert_eq!((ours.factor.to_bits(), ours.overlay), (theirs.get(0x20), theirs.get(0x24)));

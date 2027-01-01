@@ -38,28 +38,26 @@ impl Assembly {
         const OF_TEMPLATE: i8 = 0;
 
         let parts: Vec<_> = self.known_parts(forms).filter(|(attached, _)| !attached.is_disabled).collect();
-        let of_parts = parts.iter().filter(|(_, part)| !is_collection(part)).map(|(_, part)| part.data.priority);
-        let priorities: BTreeSet<i8> = iter::once(OF_TEMPLATE).chain(of_parts).collect();
-        let of_template: Vec<_> =
-            self.template.into_iter().flat_map(|template| object.lineage(template)).map(|own| (1, own)).collect();
-        let mut changes = Vec::new();
-        for priority in priorities {
-            let of_template = of_template.iter().filter(|_| priority == OF_TEMPLATE);
-            let of_template = of_template.map(|(rank, template)| (*rank, &template.modifications));
-            let parts = parts.iter().filter(|(_, part)| {
-                part.data.priority == priority && part.data.target.is_none_or(|target| target == object.tag)
-            });
-            let parts = parts.map(|(attached, part)| (attached.rank, &part.data.modifications));
-            let all: Vec<_> = of_template
-                .chain(parts)
-                .flat_map(|(rank, modifications)| iter::repeat(rank).zip(&modifications.changes))
-                .collect();
+        let priorities = parts.iter().filter(|(_, part)| !is_collection(part)).map(|(_, part)| part.data.priority);
+        let priorities: BTreeSet<i8> = iter::once(OF_TEMPLATE).chain(priorities).collect();
+
+        let templates = self.template.into_iter().flat_map(|template| object.lineage(template));
+        let of_templates = templates.map(|template| (OF_TEMPLATE, 1, &template.modifications.changes));
+        let parts = parts.iter().filter(|(_, part)| part.data.target.is_none_or(|target| target == object.tag));
+        let of_parts =
+            parts.map(|(attached, part)| (part.data.priority, attached.rank, &part.data.modifications.changes));
+        let all: Vec<_> = of_templates.chain(of_parts).collect();
+
+        let mut in_order = Vec::new();
+        for now in priorities {
             for operation in [Operation::Set, Operation::Multiply, Operation::Add] {
-                let now = all.iter().filter(|(_, change)| change.operation == operation);
-                changes.extend(now.map(|(rank, change)| Change::new(change, *rank)));
+                for &(_, rank, changes) in all.iter().filter(|(priority, ..)| *priority == now) {
+                    let changes = changes.iter().filter(|change| change.operation == operation);
+                    in_order.extend(changes.map(|change| Change::new(change, rank)));
+                }
             }
         }
-        changes
+        in_order
     }
 }
 
@@ -110,26 +108,31 @@ impl Change {
     }
 
     /// Changes a number. What it is multiplied by counts for the original one, and is added to what it is now.
+    ///
+    /// Like in the original, only the lowest bytes stay of a whole number that is too large.
     pub fn apply_to(&self, number: NumberMut<'_>, original: f32) {
         let Some(bits) = self.bits() else { return };
         let value = f32::from_bits(bits) + self.growth;
-        if let NumberMut::Float(number) = number {
-            match self.operation {
-                Operation::Set => *number = value,
-                Operation::Multiply => *number += value * original,
-                Operation::Add => *number += value,
-                Operation::Other => {}
-            }
-            return;
-        }
-        let old = Number::from(&number).whole();
+        let float = |old: f32| match self.operation {
+            Operation::Set => value,
+            Operation::Multiply => old + value * original,
+            Operation::Add => old + value,
+            Operation::Other => old,
+        };
         let whole_value = bits.cast_signed().wrapping_add(self.growth as i32);
-        number.set_whole(match self.operation {
+        let whole = |old: i32| match self.operation {
             Operation::Set => whole_value,
             Operation::Multiply => old.wrapping_add(truncated(value * original)),
             Operation::Add => old.wrapping_add(whole_value),
             Operation::Other => old,
-        });
+        };
+        match number {
+            NumberMut::Float(number) => *number = float(*number),
+            NumberMut::Long(number) => *number = whole(number.cast_signed()).cast_unsigned(),
+            NumberMut::Short(number) => *number = whole((*number).into()) as u16,
+            NumberMut::SignedShort(number) => *number = whole((*number).into()) as i16,
+            NumberMut::Byte(number) => *number = whole((*number).into()) as u8,
+        }
     }
 
     /// Changes the property that it is about, if that is one of these numbers.
@@ -232,13 +235,6 @@ impl Number {
             Self::Whole(number) => number as f32,
         }
     }
-
-    fn whole(self) -> i32 {
-        match self {
-            Self::Float(number) => truncated(number),
-            Self::Whole(number) => number,
-        }
-    }
 }
 
 /// A property that is a number, to change it.
@@ -251,39 +247,8 @@ pub(super) enum NumberMut<'a> {
     Byte(&'a mut u8),
 }
 
-impl NumberMut<'_> {
-    /// Like in the original, only the lowest bytes stay of a number that is too large.
-    fn set_whole(self, number: i32) {
-        match self {
-            Self::Float(old) => *old = number as f32,
-            Self::Long(old) => *old = number.cast_unsigned(),
-            Self::Short(old) => *old = number as u16,
-            Self::SignedShort(old) => *old = number as i16,
-            Self::Byte(old) => *old = number as u8,
-        }
-    }
-}
-
-impl From<&NumberMut<'_>> for Number {
-    fn from(number: &NumberMut<'_>) -> Self {
-        match number {
-            NumberMut::Float(number) => (**number).into(),
-            NumberMut::Long(number) => (**number).into(),
-            NumberMut::Short(number) => (**number).into(),
-            NumberMut::SignedShort(number) => (**number).into(),
-            NumberMut::Byte(number) => (**number).into(),
-        }
-    }
-}
-
 macro_rules! number_from {
-    ($($type:ty => $variant:ident, $number:ident => $value:expr;)*) => {$(
-        impl From<$type> for Number {
-            fn from($number: $type) -> Self {
-                $value
-            }
-        }
-
+    ($($type:ty => $variant:ident;)*) => {$(
         impl<'a> From<&'a mut $type> for NumberMut<'a> {
             fn from(number: &'a mut $type) -> Self {
                 Self::$variant(number)
@@ -292,11 +257,35 @@ macro_rules! number_from {
     )*};
 }
 number_from! {
-    f32 => Float, number => Self::Float(number);
-    u32 => Long, number => Self::Whole(number.cast_signed());
-    u16 => Short, number => Self::Whole(number.into());
-    i16 => SignedShort, number => Self::Whole(number.into());
-    u8 => Byte, number => Self::Whole(number.into());
+    f32 => Float;
+    u32 => Long;
+    u16 => Short;
+    i16 => SignedShort;
+    u8 => Byte;
+}
+
+impl From<f32> for Number {
+    fn from(number: f32) -> Self {
+        Self::Float(number)
+    }
+}
+
+impl From<u32> for Number {
+    fn from(number: u32) -> Self {
+        Self::Whole(number.cast_signed())
+    }
+}
+
+impl From<u16> for Number {
+    fn from(number: u16) -> Self {
+        Self::Whole(number.into())
+    }
+}
+
+impl From<u8> for Number {
+    fn from(number: u8) -> Self {
+        Self::Whole(number.into())
+    }
 }
 
 /// Something with properties that are numbers.
