@@ -60,7 +60,7 @@ pub struct Both<'a> {
     pub original: Original<'a>,
     pub machine: Machine,
     pub world: World,
-    natives: Natives<World>,
+    pub natives: Natives<World>,
 }
 
 /// What happened in both machines.
@@ -107,6 +107,12 @@ impl<'a> Both<'a> {
     pub fn add_deeds(&mut self) {
         self.original.add_deeds();
         self.natives = deeds::natives();
+    }
+
+    /// Adds the game's own functions with which scripts listen to each other. The port has them in itself.
+    pub fn add_listening(&mut self) {
+        self.original.add_listening();
+        self.link("ScriptObject").unwrap();
     }
 
     /// Lets both machines call a function in the next update. The result gets this number.
@@ -165,26 +171,6 @@ impl<'a> Both<'a> {
     /// Lets scripts run, and then updates, in this many milliseconds each. Returns what happened.
     pub fn frame(&mut self, scripts: f32, update: f32) -> Progress {
         self.try_frame(scripts, update).unwrap_or_else(|difference| panic!("{difference}"))
-    }
-
-    /// As [`frame`](Self::frame), for frames in which the original has no order that it always keeps: what happens need not
-    /// be in the same order, or by stacks with the same numbers. Returns that without these numbers.
-    pub fn frame_in_any_order(&mut self, scripts: f32, update: f32) -> Vec<String> {
-        let length = |milliseconds: f32| Duration::from_secs_f32(milliseconds / 1000.0);
-        let mut clock = deeds::clock(&OURS);
-        self.original.run_scripts(scripts);
-        self.machine.run_scripts(&self.natives, &mut self.world, Time::new(length(scripts), &mut clock));
-        self.original.update(update);
-        self.machine.update(&self.natives, &mut self.world, Time::new(length(update), &mut clock));
-        for diary in [&OURS, &THEIRS] {
-            diary.with_borrow_mut(|diary| {
-                for event in &mut diary.events {
-                    *event = event.split_once(": ").unwrap().1.to_owned();
-                }
-                diary.events.sort();
-            });
-        }
-        self.compare_progress("frames without an order").unwrap().events
     }
 
     fn try_frame(&mut self, scripts: f32, update: f32) -> Result<Progress, String> {

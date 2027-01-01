@@ -173,8 +173,8 @@ fn many_listen_to_one() {
         let said = [Said::Nothing, Said::Integer(3)];
         world.send(things[0], event, &said[..if event == "OnLoad" { 0 } else { 2 }], None);
         // The original tells those who listen in the order of their places in memory.
-        let events = (0..4).flat_map(|_| world.both.frame_in_any_order(PLENTY, PLENTY));
-        let heard = events.filter(|event| event.contains("objectreference")).count();
+        let events = (0..4).flat_map(|_| world.frame_in_any_order(PLENTY, PLENTY));
+        let heard = events.filter(|event| event.starts_with("Tell [")).count();
         assert!(heard >= things.len(), "only {heard} have heard of {event}");
         world.compare(&things, &["Lamp"], event);
     }

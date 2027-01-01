@@ -167,6 +167,34 @@ extern "win64" fn act(
     true
 }
 
+/// The functions that [`Original::add_listening`] adds.
+const LISTENING: [&str; 7] = [
+    "RegisterForRemoteEvent",
+    "UnregisterForRemoteEvent",
+    "UnregisterForAllRemoteEvents",
+    "RegisterForCustomEvent",
+    "UnregisterForCustomEvent",
+    "UnregisterForAllCustomEvents",
+    "SendCustomEvent",
+];
+
+/// Stands in for `VirtualMachine::BindNativeMethod`, and calls it for some functions.
+extern "win64" fn add_if_listening(machine: usize, function: usize) -> bool {
+    /// Where a function has its name.
+    const NAME: usize = 0x10;
+    let name = text((function + NAME) as *const usize);
+    !LISTENING.contains(&&*name) || call!(0x1_4273_38a0, machine, function => bool)
+}
+
+/// Stands in for `VirtualMachine::SetCallableFromTasklets`, and calls it for some functions.
+extern "win64" fn allow_if_listening(machine: usize, class: *const c_char, name: *const c_char, allow: bool) {
+    // SAFETY: the game passes names.
+    let is_listening = LISTENING.contains(&unsafe { CStr::from_ptr(name) }.to_str().unwrap());
+    if is_listening {
+        call!(0x1_4273_3b00, machine, class, name, allow => usize);
+    }
+}
+
 /// Where a function for scripts has its number among [`DEEDS`], behind all that the original has.
 const NUMBER: usize = 0x58;
 
@@ -286,8 +314,8 @@ fn fake(named: &[(usize, *const c_void)]) -> usize {
 /// The machine.
 pub struct Original<'a> {
     pub machine: usize,
-    pub keeper: usize,
-    _game: &'a mut Game,
+    keeper: usize,
+    game: &'a mut Game,
 }
 
 /// An object in the machine.
@@ -367,7 +395,7 @@ impl<'a> Original<'a> {
         call!(0x1_4271_d990, loader, logger, 1, 0 => usize);
         call!(0x1_4271_db30, loader, &raw const store => usize);
         call!(0x1_4273_16d0, machine, loader => usize);
-        Self { machine, keeper, _game: game }
+        Self { machine, keeper, game }
     }
 
     /// Says that a class is one of the game, whose handles have the bit `number`.
@@ -518,6 +546,34 @@ impl<'a> Original<'a> {
             }
             assert!(call!(0x1_4273_38a0, self.machine, function => bool), "{} is not taken", deed.name);
         }
+    }
+
+    /// Adds those functions of `ScriptObject` with which scripts listen to each other. They are the game's own. All others
+    /// of the class need more of the game, and are left out.
+    pub fn add_listening(&mut self) {
+        /// `GameVM`, of which there is one, with the machine in it.
+        const GAME_VM: usize = 0x1_458d_3308;
+        /// The constructor of `CustomEventHandler`, which tells the game where it is.
+        const MAKE_HANDLER: usize = 0x1_4131_29c0;
+        /// Adds all functions of the class, with these two functions of the machine.
+        const ADD_ALL: usize = 0x1_413d_b070;
+        const ADD: usize = 0x1b;
+        const ALLOW_ANYTIME: usize = 0x1d;
+
+        // SAFETY: the address of the only `GameVM`, which is null before.
+        unsafe { *self.game.global::<usize>(GAME_VM) = self.keeper };
+        call!(MAKE_HANDLER, memory(0x80) => usize);
+        /// How many virtual functions are copied. The class has fewer.
+        const COUNT: usize = 0x60;
+        let theirs: usize = get(self.machine, 0);
+        let mut table: Vec<usize> = (0..COUNT).map(|place| get(theirs, place * size_of::<usize>())).collect();
+        table[ADD] = add_if_listening as *const c_void as usize;
+        table[ALLOW_ANYTIME] = allow_if_listening as *const c_void as usize;
+        // SAFETY, for both: the first field of the machine, which gets its own table back.
+        unsafe { *(self.machine as *mut usize) = table.as_ptr().expose_provenance() };
+        call!(ADD_ALL, &raw const self.machine => usize);
+        // SAFETY: as above.
+        unsafe { *(self.machine as *mut usize) = theirs };
     }
 
     /// What a call needs, a `RawFuncCallQuery`.

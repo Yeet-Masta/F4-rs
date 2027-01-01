@@ -4,16 +4,18 @@ use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     ffi::{CString, c_void},
+    time::Duration,
 };
 
 use f4_core::name::Name;
 use f4_formats::archive::Archive;
 use f4_forms::{FormId, script::Script};
 use f4_oracle::{data, game::Game};
-use f4_script::{Event, Given, Handle, Value, add_scripts};
+use f4_script::{Event, Given, Handle, Time, Value, add_scripts};
 
 use super::{
     both::{Both, Twin},
+    deeds::{self, OURS, THEIRS},
     forms,
     original::{self, Object, Variable, functions, get, make_text, memory},
 };
@@ -203,9 +205,6 @@ pub struct World<'a> {
 impl<'a> World<'a> {
     /// New machines without things. `files` are the scripts besides `ScriptObject`, which is that of the game.
     pub fn new(game: &'a mut Game, files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Self {
-        /// `GameVM`, of which there is one, and the part of it that events of scripts need.
-        const GAME_VM: usize = 0x1_458d_3308;
-
         let base = ("ScriptObject".to_owned(), base_script());
         let mut both = Both::new(game, files.into_iter().chain([base]), &[]);
         both.add_deeds();
@@ -213,7 +212,7 @@ impl<'a> World<'a> {
         for (number, name) in KINDS {
             both.original.register(number, name);
         }
-        let (machine, keeper) = (both.original.machine, both.original.keeper);
+        let machine = both.original.machine;
         MACHINE.set(machine);
 
         let handles: usize = get(get::<usize>(machine, HANDLES), 0);
@@ -233,7 +232,7 @@ impl<'a> World<'a> {
         let keep = |place| (place, get::<*const c_void>(theirs, place * size_of::<usize>()));
         let table: Vec<_> = (0..24).map(keep).filter(|(_, one)| !ELSEWHERE.contains(&one.addr())).collect();
         let table = functions(&table);
-        // SAFETY: tables and fields of objects that the test has made, and the address of the only `GameVM`.
+        // SAFETY: tables and fields of objects that the test has made.
         unsafe {
             for (place, function) in named {
                 *((handles + place * 8) as *mut *const c_void) = function;
@@ -242,12 +241,8 @@ impl<'a> World<'a> {
             *((policy + 8) as *mut usize) = machine;
             *((policy + 0x10) as *mut usize) = machine + 0x10;
             *((machine + SCRIPTS) as *mut usize) = policy;
-            *(GAME_VM as *mut usize) = keeper;
         }
-        // `CustomEventHandler`, which tells the game where it is.
-        call!(0x1_4131_29c0, memory(0x80) => usize);
-        // The functions of `ScriptObject`.
-        call!(0x1_413d_b070, &raw const machine => usize);
+        both.original.add_listening();
         // They name classes that are not there.
         both.machine.link(&mut both.world, Name::new("ScriptObject"));
         both.machine.take_log();
@@ -339,6 +334,26 @@ impl<'a> World<'a> {
         let wants = |class: Name, _| wanted.is_none_or(|wanted| class == Name::new(wanted));
         self.both.machine.send_to_some(&mut self.both.world, event, wants);
         self.check(name);
+    }
+
+    /// As [`Both::frame`], for frames in which the original has no order that it always keeps: what happens need not
+    /// be in the same order, or by stacks with the same numbers. Returns that without these numbers.
+    pub fn frame_in_any_order(&mut self, scripts: f32, update: f32) -> Vec<String> {
+        let length = |milliseconds: f32| Duration::from_secs_f32(milliseconds / 1000.0);
+        let mut clock = deeds::clock(&OURS);
+        self.both.original.run_scripts(scripts);
+        self.both.machine.run_scripts(&self.both.natives, &mut self.both.world, Time::new(length(scripts), &mut clock));
+        self.both.original.update(update);
+        self.both.machine.update(&self.both.natives, &mut self.both.world, Time::new(length(update), &mut clock));
+        for diary in [&OURS, &THEIRS] {
+            diary.with_borrow_mut(|diary| {
+                for event in &mut diary.events {
+                    *event = event.split_once(": ").unwrap().1.to_owned();
+                }
+                diary.events.sort();
+            });
+        }
+        self.both.compare_progress("frames without an order").unwrap().events
     }
 
     /// The script of a class that a thing has in both machines.
