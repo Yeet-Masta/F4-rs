@@ -159,6 +159,13 @@ unsafe extern "win64" fn find_by_handle(handle: *const u32, found: *mut usize) {
     }
 }
 
+/// Stands for `Actor::GetActorHandle`.
+unsafe extern "win64" fn handle_of(actor: usize, handle: *mut u32) -> *mut u32 {
+    // SAFETY: the game passes room for a handle.
+    unsafe { *handle = number_of(actor) };
+    handle
+}
+
 unsafe extern "win64" fn find_form(number: u32) -> usize {
     if FINDS_FORMS.get() { object(present(number)) } else { 0 }
 }
@@ -254,7 +261,7 @@ unsafe extern "win64" fn was_done_today(_: usize, _: usize) -> bool {
 ///
 /// Other functions stand there for the rest of the process, so all tests here take the game from this one.
 fn made_up_world() -> MutexGuard<'static, Game> {
-    const REPLACED: [(usize, *const c_void); 14] = [
+    const REPLACED: [(usize, *const c_void); 15] = [
         (0x1_4000_ac90, find_by_handle as *const c_void),
         (0x1_4000_ab60, find_by_handle as *const c_void),
         (0x1_4002_3740, find_by_handle as *const c_void),
@@ -269,6 +276,7 @@ fn made_up_world() -> MutexGuard<'static, Game> {
         (0x1_406a_f360, list_reference as *const c_void),
         (0x1_4008_be50, was_done_today as *const c_void),
         (0x1_40d0_9aa0, save_form as *const c_void),
+        (0x1_40d8_9690, handle_of as *const c_void),
     ];
     static ONCE: Once = Once::new();
 
@@ -1066,4 +1074,179 @@ fn changed(index: usize, tag: Tag, record: &(u32, u32, u16, Vec<u8>)) -> (u32, u
         flags ^= 1 << 10;
     }
     (id, flags, version, changed)
+}
+
+/// Where a race has its attacks in the game, if it has some.
+const ATTACKS_OF_RACE: usize = 0xa0;
+
+/// The attacks in a `BGSAttackDataMap`: the name of the event as the game keeps it, and the attack.
+fn attacks_in_game(map: usize) -> Vec<(usize, GameForm)> {
+    let map = GameForm { address: map };
+    // SAFETY: the places are those of the table: how many entries it has room for, and where they are. Each has the
+    // name, the attack, and the next entry, which is nothing only for one that is not used.
+    unsafe {
+        let (room, entries): (u32, usize) = (map.get(0x1c), map.get(0x38));
+        let entries = (0..room as usize * usize::from(entries != 0)).map(|index| entries + index * 0x18);
+        let used = entries.map(|address| GameForm { address }).filter(|entry| entry.get::<usize>(0x10) != 0);
+        used.map(|entry| (entry.address, GameForm { address: entry.get(8) })).collect()
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn people_have_the_same_attacks() {
+    /// Races with attacks, and with how many others each is put together.
+    const OTHERS: usize = 12;
+    let mut records = Vec::new();
+    each_record(Race::TAG, |record| {
+        let data = record.data().unwrap();
+        // Nothing but the attacks.
+        let others: Vec<_> = Fields::new(&data).map(|part| part.unwrap().tag.0).collect();
+        let others: Vec<_> = others.iter().filter(|tag| !tag.starts_with(b"ATK")).collect();
+        let data = without(&data, &others);
+        if !data.is_empty() {
+            records.push((record.version, data));
+        }
+    });
+    println!("{} races with attacks", records.len());
+    let game = made_up_world();
+    let (mut replaced, mut added, mut left_out) = (0, 0, 0);
+    for (index, (version, data)) in records.iter().enumerate() {
+        for (race_version, race_data) in records.iter().cycle().skip(index).take(OTHERS.min(records.len())) {
+            let (own, race): (Race, Race) = (read(*version, data), read(*race_version, race_data));
+            let (own, race) = (own.attacks, race.attacks);
+            let ours = attacks::with_those_of_race(&own, &race);
+
+            let [theirs, their_race] = [(version, data), (race_version, race_data)]
+                .map(|(version, data)| game.load_form(Race::TAG, *version, data));
+            // SAFETY: the map is there, which has the race for other attacks at 0x40. The signatures are those of
+            // `BGSAttackDataMap::InitItem` and `GetBestAttackData`. Without an owner, links stay numbers.
+            let (map, best) = unsafe {
+                let map: usize = theirs.get(ATTACKS_OF_RACE);
+                write(map, 0x40, their_race.address);
+                game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_406a_4140)(map, 0);
+                let mut best = 0;
+                let choose = game.function::<unsafe extern "win64" fn(usize, *mut usize) -> bool>(0x1_406a_4a90);
+                let has_any = choose(map, &raw mut best);
+                assert_eq!(has_any, best != 0);
+                (map, has_any.then(|| GameForm { address: best }.get::<f32>(0x18)))
+            };
+            let theirs = attacks_in_game(map);
+            assert_eq!(ours.len(), theirs.len());
+            for (name, attack) in &theirs {
+                // SAFETY: the name is there, and these are the places of `AttackData`.
+                let (event, numbers, flags) =
+                    unsafe { (game.text(*name), attack.get::<[f32; 2]>(0x18), attack.get::<u32>(0x28)) };
+                let found = attacks::find(&ours, &event).unwrap();
+                assert_eq!(([found.damage_factor, found.chance], found.flags), (numbers, flags), "{event}");
+            }
+            assert_eq!(attacks::strongest(&ours).map(|(_, attack)| attack.damage_factor), best);
+            let is_own = |event: &str| attacks::find(&own.attacks, event).is_some();
+            let kept = ours.iter().filter(|(event, _)| is_own(event)).count();
+            (replaced, added) = (replaced + kept, added + ours.len() - kept);
+            left_out += own.attacks.len() - kept;
+        }
+    }
+    println!("{replaced} replaced, {added} added, {left_out} left out");
+    assert!(replaced > 0 && added > 0 && left_out > 0);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn events_begin_the_same_attacks() {
+    let game = made_up_world();
+    let names =
+        ["", "m", "melee", "MELEEStart", "mele", "amelee", "syncAttack", "SYNCattackX", "syncAttac", "sync", "attack"];
+    for name in names {
+        let text = std::ffi::CString::new(name).unwrap();
+        // SAFETY: the signatures of `BGSAttackDataMap::CheckAttackEvent` and `BGSAttackDataUtils::IsCombatEvent`.
+        let (kind, is_any) = unsafe {
+            (
+                game.function::<unsafe extern "win64" fn(*const i8) -> i32>(0x1_406a_4bf0)(text.as_ptr()),
+                game.function::<unsafe extern "win64" fn(*const i8) -> bool>(0x1_406a_4c60)(text.as_ptr()),
+            )
+        };
+        let ours = attacks::AttackEvent::of(name);
+        let number = match ours {
+            None => 0,
+            Some(attacks::AttackEvent::Strike) => 1,
+            Some(attacks::AttackEvent::Paired) => 5,
+        };
+        assert_eq!((number, ours.is_some()), (kind, is_any), "{name}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn causes_have_the_same_numbers_and_go_into_saves_alike() {
+    /// `pSaveLoadGame`, and where it says that causes without a number are not in the list any more.
+    const SAVE: usize = 0x1_45a7_3360;
+    const STATE: usize = 0x360;
+    /// Where an actor is.
+    const POSITION: usize = 0xd0;
+    let game = made_up_world();
+    let save = object(1);
+    // SAFETY: the game has a pointer there, and reads that one number of it here.
+    unsafe {
+        write(save, STATE, 1_u32 << 1);
+        *game.global::<usize>(SAVE) = save;
+    }
+
+    let mut random = Random::new(3);
+    let mut ours = Causes::default();
+    let mut theirs = Vec::new();
+    for number in [5, 8, 10, 0, 11, 13, 16] {
+        let position = if number == 0 { [0.0; 3] } else { [(); 3].map(|()| random.between(-1e5, 1e5)) };
+        let id = ours.add(FormId(number), position);
+        // SAFETY: the signatures of the game's `new` and of the constructor of `ActorCause` with an actor.
+        let cause = unsafe {
+            if number != 0 {
+                write(object(number), POSITION, position);
+            }
+            let cause = game.function::<unsafe extern "win64" fn(usize) -> usize>(0x1_4000_30d0)(0x18);
+            game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4069_9ae0)(cause, object(number));
+            GameForm { address: cause }
+        };
+        // SAFETY: the number and the place are there.
+        let (their_id, their_position): (i32, [f32; 3]) = unsafe { (cause.get(0x10), cause.get(4)) };
+        assert_eq!((id, position), (CauseId(their_id), their_position));
+        theirs.push(cause);
+    }
+
+    for (index, cause) in theirs.iter().enumerate() {
+        let id = CauseId(index as i32);
+        let data = vec![0_u8; 0x100];
+        let mut buffer = [0_u64; 8];
+        buffer[1] = data.as_ptr().expose_provenance() as u64;
+        buffer[2] = data.len() as u64;
+        // SAFETY: the signature of `ActorCause::SaveGame`. The buffer has its data, the room, and how much is used.
+        unsafe {
+            let save = game.function::<unsafe extern "win64" fn(usize, *mut u64)>(0x1_4069_9f60);
+            save(cause.address, buffer.as_mut_ptr());
+        }
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        ours.get(id).unwrap().save(&mut writer);
+        let written = writer.finish();
+        assert_eq!(written, data[..(buffer[2] >> 32) as usize]);
+        let mut reader = f4_save::Reader::new(&written, &numbers, 68);
+        assert_eq!(Cause::load(&mut reader).unwrap(), *ours.get(id).unwrap());
+    }
+
+    let is_used = |index: usize| index % 3 != 1;
+    for (index, cause) in theirs.iter().enumerate() {
+        // SAFETY: how many use it is there.
+        unsafe { write(cause.address, 0x14, i32::from(is_used(index))) };
+    }
+    ours.retain(|CauseId(id)| is_used(id as usize));
+    // SAFETY: the signature of `ActorCause::InitLoadActorCausesList`, which does not use its argument.
+    unsafe { game.function::<unsafe extern "win64" fn(usize)>(0x1_4069_a290)(0) };
+    for id in -2..9 {
+        // SAFETY: the signature of `ActorCause::GetActorCauseByID`.
+        let found = unsafe { game.function::<unsafe extern "win64" fn(i32) -> usize>(0x1_4069_9d50)(id) };
+        assert_eq!(ours.get(CauseId(id)).is_some(), found != 0, "{id}");
+        if found != 0 {
+            assert_eq!(found, theirs[id as usize].address);
+        }
+    }
 }
