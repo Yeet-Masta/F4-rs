@@ -73,12 +73,15 @@ pub fn family() -> Vec<Class> {
         ],
         ..Class::default()
     };
+    // Objects of `Child` have this from `Parent`, whose parent it asks, and not that of their own class.
+    let code = "CallParent Who r a\nCallMethod Nobody self r\nCallParent Who r a\nReturn r";
+    let skip = Function::new("string Skip(string a)", "string r", code);
     let parent = Class {
         name: "Parent",
         parent: "Grandparent",
         variables: vec![("name", "string", "\"middle\"")],
         states: vec![
-            ("", vec![asks_parent(who, "parent"), Function::new("string Name()", "", "Return name")]),
+            ("", vec![asks_parent(who, "parent"), skip, Function::new("string Name()", "", "Return name")]),
             ("Busy", vec![Function::new("string Name()", "", "Return \"busy\"")]),
         ],
         ..Class::default()
@@ -182,6 +185,7 @@ fn functions_come_from_states_and_parents() {
             call("Where", &[]);
             call("Who", &[Argument::Text("a")]);
             call("Plain", &[Argument::Text("b")]);
+            call("Skip", &[Argument::Text("c")]);
             call("Name", &[]);
         }
     }

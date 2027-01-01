@@ -335,6 +335,10 @@ fn arrays_change() {
             }
         }
     }
+    // Nothing in a `Var` is found, though no other `Var` is equal to another.
+    for find in ["ArrayFind vv i None 0", "ArrayFindLast vv i None -1", "ArrayFind vv i v2 0", "ArrayFind vv i v 0"] {
+        codes.push(format!("ArrayCreate vv 3\nArraySet vv 0 v2\n{find}"));
+    }
     compare_all(codes);
 }
 

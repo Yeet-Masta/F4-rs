@@ -308,6 +308,28 @@ fn used_arrays_stay() {
     assert_eq!(result, Value::Integer(7));
 }
 
+/// The log has the same order each time, also where the script says nothing about it.
+#[test]
+fn problems_have_an_order() {
+    const NAMES: [&str; 8] = ["Hotel", "Alfa", "Golf", "Bravo", "Foxtrot", "Charlie", "Echo", "Delta"];
+    let mut shop = shop(Vec::new());
+    let functions = NAMES.map(|text| (name(text), native("int", ""))).into();
+    shop.scripts[1].objects[0].states.push(State { name: name("Closed"), functions });
+    let mut machine = Machine::default();
+    assert!(!machine.link(&mut shop, name("Till")));
+    let mut expected = NAMES;
+    expected.sort_unstable();
+    let found: Vec<_> = machine
+        .take_log()
+        .into_iter()
+        .map(|report| match report {
+            Report::Link(LinkProblem::OnlyInState { function, .. }) => function.to_string(),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(found, expected);
+}
+
 #[test]
 fn missing_classes_are_in_the_log() {
     let (mut machine, mut shop) = (Machine::default(), shop(Vec::new()));

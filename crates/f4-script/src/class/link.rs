@@ -412,6 +412,8 @@ impl Linker<'_> {
                 }
             }
             if self.problems.len() > before {
+                // Maps give them in another order each time.
+                self.problems[before..].sort_by_cached_key(ToString::to_string);
                 self.classes.classes[id.0].progress = Progress::Broken;
             }
         }
