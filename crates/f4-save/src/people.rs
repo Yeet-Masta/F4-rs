@@ -57,13 +57,13 @@ fields! {
         pub actor: FormId,
         /// Until when this counts, in seconds from the moment of saving.
         pub expiration: f32,
-        /// The row in which they go.
+        /// Their group among those who follow.
         pub group: i32,
-        /// How far the rows are from each other, compared with the distance to the leader.
+        /// How far their row is from the next one.
         pub relative_spacing: f32,
-        /// The same in game units.
-        pub spacing: f32,
-        /// How far they go to the side, from -1 to 1.
+        /// That of all rows up to theirs together.
+        pub absolute_spacing: f32,
+        /// How far they go to the side, which is 1 at first. What it is compared with is not known yet.
         pub side_offset: f32,
     }
 

@@ -18,7 +18,8 @@ fields! {
     pub struct Statistic {
         /// Its name, in English.
         pub name: Text,
-        /// The group in which the menu shows it. The game does not read it.
+        /// Where the menu shows it: 0 general, 1 quests, 2 combat, 3 crafting, 4 crimes, 5 settlements, 6 the log, 7
+        /// nowhere. The game does not read it.
         pub group: u8,
         /// How often, how many or how much.
         pub value: i32,
@@ -107,8 +108,8 @@ fields! {
 
     /// What menus remember ([`Part::Interface`](crate::Part::Interface)).
     pub struct Interface {
-        /// Whether the Pip-Boy shows objectives of quests without a name.
-        pub shows_small_quests: bool,
+        /// Whether the Pip-Boy shows miscellaneous objectives. The original always saves that it does.
+        pub shows_miscellaneous: bool,
         /// Messages that explain the controls.
         pub help: Vec<HelpMessage>,
         /// Which one is shown.
@@ -147,8 +148,8 @@ fields! {
         pub message: FormId,
         /// Whether it is shown now.
         pub is_active: bool,
-        /// Whether scripts hear of it when it goes away.
-        pub tells_scripts: bool,
+        /// Whether the game tells others when the player has done it.
+        pub tells_completion: bool,
     }
 
     /// A component that is marked in menus.

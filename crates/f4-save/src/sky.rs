@@ -25,7 +25,7 @@ fields! {
         pub region: FormId,
         /// The hour of the day.
         pub hour: f32,
-        /// When the weather was chosen last. In which unit is not known yet.
+        /// The hour of the day when the weather was chosen last.
         pub last_update: f32,
         /// How far the weather took over from the last one, from 0 to 1.
         pub transition: f32,

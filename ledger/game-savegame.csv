@@ -433,12 +433,12 @@ address,status,rust_path,note
 0x140cea910,todo,,
 0x140ceaa00,todo,,
 0x140ceaa80,todo,,
-0x140ceaaa0,todo,,
-0x140ceab70,todo,,
+0x140ceaaa0,ported,f4_save::cell::ChangedCell::read,crates/f4-oracle/tests/save_people.rs::cells_are_where_the_game_finds_them
+0x140ceab70,ported,f4_save::cell::ChangedCell::read,crates/f4-oracle/tests/save_people.rs::cells_are_where_the_game_finds_them
 0x140ceab90,todo,,
 0x140cead00,dropped,,nothing in the executable refers to it
 0x140cead80,todo,,
-0x140ceadf0,todo,,
+0x140ceadf0,ported,f4_save::cell::ChangedCell::read,crates/f4-oracle/tests/save_people.rs::cells_are_where_the_game_finds_them
 0x140ceb030,todo,,
 0x140ceb4a0,todo,,
 0x140cebd20,todo,,

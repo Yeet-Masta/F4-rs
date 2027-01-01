@@ -188,8 +188,8 @@ address,status,rust_path,note
 0x1407f6090,todo,,
 0x1407f61e0,todo,,
 0x1407f63f0,todo,,
-0x1407f6420,todo,,
-0x1407f64e0,todo,,
+0x1407f6420,ported,f4_save::quest::QuestNode::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x1407f64e0,ported,f4_save::quest::QuestNode::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x1407f6580,dropped,,nothing in the executable refers to it
 0x1407f65b0,todo,,
 0x1407f65e0,todo,,
@@ -272,7 +272,7 @@ address,status,rust_path,note
 0x1407f9480,todo,,
 0x1407f9570,todo,,
 0x1407f96d0,todo,,
-0x1407f9d40,todo,,
+0x1407f9d40,ported,f4_save::quest::StoryTeller,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x1407fa000,todo,,
 0x1407fa5a0,todo,,
 0x1407fa780,todo,,
@@ -291,8 +291,8 @@ address,status,rust_path,note
 0x1407fb2d0,todo,,
 0x1407fb3a0,dropped,,nothing in the executable refers to it
 0x1407fb460,dropped,,nothing in the executable refers to it
-0x1407fb570,todo,,
-0x1407fb670,todo,,
+0x1407fb570,ported,f4_save::quest::StoryTeller,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x1407fb670,ported,f4_save::quest::StoryTeller,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x1407fb7f0,dropped,,nothing in the executable refers to it
 0x1407fb870,dropped,,nothing in the executable refers to it
 0x1407fb900,dropped,,nothing in the executable refers to it

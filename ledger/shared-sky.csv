@@ -185,7 +185,7 @@ address,status,rust_path,note
 0x140654680,todo,,
 0x140654800,todo,,
 0x140654a10,todo,,
-0x140654a90,todo,,
+0x140654a90,ported,f4_save::sky::Weather::write,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x140654d70,todo,,
 0x140655180,todo,,
 0x140655250,todo,,

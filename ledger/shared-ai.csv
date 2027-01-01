@@ -756,18 +756,18 @@ address,status,rust_path,note
 0x140018ca0,todo,,
 0x140018da0,todo,,
 0x140019170,todo,,
-0x140019680,todo,,
-0x140019760,todo,,
+0x140019680,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
+0x140019760,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x1400197e0,todo,,
-0x140019930,todo,,
+0x140019930,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140019a00,dropped,,nothing in the executable refers to it
 0x140019a80,todo,,
 0x140019f20,todo,,
 0x14001a300,todo,,
 0x14001a3b0,todo,,
 0x14001a5d0,todo,,
-0x14001a710,todo,,
-0x14001a930,todo,,
+0x14001a710,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
+0x14001a930,ported,f4_save::people::Formations,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x14001ae50,todo,,
 0x14001af00,todo,,
 0x14001b0c0,dropped,,nothing in the executable refers to it
@@ -1273,12 +1273,12 @@ address,status,rust_path,note
 0x140029ca0,merged,,0x1400265b0
 0x140029e50,dropped,,nothing in the executable refers to it
 0x140029ea0,dropped,,nothing in the executable refers to it
-0x140029f00,todo,,
+0x140029f00,ported,f4_save::people::SceneFillers,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140029fb0,dropped,,nothing in the executable refers to it
 0x14002a000,todo,,
 0x14002a010,todo,,
 0x14002a090,todo,,
-0x14002a210,todo,,
+0x14002a210,ported,f4_save::people::SceneFillers,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x14002a290,todo,,
 0x14002a350,todo,,
 0x14002a390,dropped,,nothing in the executable refers to it
@@ -1329,10 +1329,10 @@ address,status,rust_path,note
 0x140699cc0,todo,,
 0x140699d50,todo,,
 0x140699e20,dropped,,nothing in the executable refers to it
-0x140699f60,todo,,
+0x140699f60,ported,f4_save::people::ActorCauses,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x14069a080,dropped,,nothing in the executable refers to it
-0x14069a0e0,todo,,
-0x14069a1b0,todo,,
+0x14069a0e0,ported,f4_save::people::ActorCauses,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x14069a1b0,ported,f4_save::people::ActorCauses,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x14069a290,todo,,
 0x14069a420,todo,,
 0x14069a450,todo,,

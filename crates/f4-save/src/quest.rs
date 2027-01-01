@@ -129,8 +129,7 @@ fields! {
         pub location: FormId,
     }
 
-    /// What stands for the placeholders in the texts of a quest. They stay the same for texts that were shown, so there
-    /// can be more than one set.
+    /// What stands for the placeholders in the texts of a quest. There can be more than one set, each with a number.
     pub struct Texts {
         /// The number of the newest set.
         pub newest: u32,

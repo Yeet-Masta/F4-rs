@@ -108,7 +108,7 @@ fields! {
         pub reference: FormId,
     }
 
-    /// When the player was in an area with enemies, in hours of the game.
+    /// When the player was in an area with enemies, in hours since the game began.
     pub struct Visits {
         /// When it was unloaded.
         pub left: u32,
@@ -136,7 +136,7 @@ fields! {
         pub reference: FormId,
         /// What is known of it.
         pub flags: SpecialReferenceFlags,
-        /// When it was seen last.
+        /// When it was seen last, in hours since the game began.
         pub seen_time: u32,
     }
 

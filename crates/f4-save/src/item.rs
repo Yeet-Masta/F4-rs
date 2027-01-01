@@ -76,8 +76,8 @@ changed! {
     pub struct ChangedIngredient if IngredientChanges {
         /// The flags of the form.
         pub form_flags: FormFlags => FORM_FLAGS,
-        /// What the player knows about it. The bits are not known yet.
-        pub uses: u32 => USES,
+        /// What the player knows about it.
+        pub uses: IngredientUses => USES,
     }
 }
 
@@ -141,6 +141,14 @@ impl ChangedActivator {
 }
 
 fields! {
+    /// What the player knows about an ingredient.
+    pub struct IngredientUses {
+        /// Has a bit for each of its effects that the player found.
+        pub known_effects: u16,
+        /// How often the player used it.
+        pub count: u16,
+    }
+
     /// Magic that the game made ([`Part::CreatedObjects`](crate::Part::CreatedObjects)).
     pub struct CreatedMagic {
         /// Enchantments of weapons.
@@ -171,9 +179,9 @@ fields! {
         pub magnitude: f32,
         /// How long it lasts, in seconds.
         pub duration: u32,
-        /// How far it reaches around, in feet.
+        /// How far it reaches around.
         pub area: u32,
-        /// What it costs before skills are counted.
+        /// What it costs.
         pub cost: f32,
     }
 }

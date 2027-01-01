@@ -57,7 +57,7 @@ fields! {
     pub struct Flight {
         /// What the running game notes about it. The bits are not known yet.
         pub flags: u64,
-        /// How far the weapon was drawn or charged, from 0 to 1.
+        /// How far the weapon was charged, where 1 is completely.
         pub power: f32,
         /// How far it flies, in game units.
         pub range: f32,
@@ -101,7 +101,8 @@ fields! {
         pub scale: f32,
         /// The spell that it carries.
         pub spell: FormId,
-        /// With what the spell was cast: 0 the left hand, 1 the right hand, 2 otherwise, 3 at once.
+        /// With what the spell was cast: 0 the left hand, 1 the right hand, 2 otherwise, 3 at once, or 4 if it
+        /// was not.
         pub casting_source: u32,
         /// The limb that it flies at, or -1.
         pub target_limb: i32,
@@ -188,7 +189,7 @@ fields! {
         pub tangent: f32,
         /// How wide it is at the start, in game units.
         pub start_radius: f32,
-        /// How long it flies on after it hit the world, in seconds.
+        /// For what it does to the world, in seconds. How exactly is not known yet.
         pub environment_timer: f32,
         /// Where it began, in game units.
         pub origin: [f32; 3],

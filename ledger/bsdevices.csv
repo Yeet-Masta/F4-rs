@@ -32,7 +32,7 @@ address,status,rust_path,note
 0x141b220b0,todo,,
 0x141b22180,todo,,
 0x141b222a0,todo,,
-0x141b22310,todo,,
+0x141b22310,ported,f4_save::player::InputLayer,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x141b223f0,dropped,,nothing in the executable refers to it
 0x141b22460,todo,,
 0x141b224b0,dropped,,nothing in the executable refers to it

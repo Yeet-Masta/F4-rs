@@ -59,7 +59,8 @@ pub struct ChangedCell {
     pub owner: Option<FormId>,
 }
 
-/// When the player left a cell, in hours of the game. Cells outdoors say where they are, as they may have no record.
+/// When the player left a cell, in hours since the game began. It is `FFFFFFFF` if the cell has to go back to how it was.
+/// Cells outdoors say where they are, as they may have no record.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Left {
     /// A cell with coordinates that fit into a byte each.

@@ -190,7 +190,7 @@ address,status,rust_path,note
 0x14006ca50,dropped,,nothing in the executable refers to it
 0x14006cac0,dropped,,nothing in the executable refers to it
 0x14006cb20,dropped,,nothing in the executable refers to it
-0x14006cb60,todo,,
+0x14006cb60,ported,f4_save::item::MagicEffect,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x14006cc10,dropped,,nothing in the executable refers to it
 0x14006cc70,todo,,
 0x14006cce0,todo,,
@@ -200,8 +200,8 @@ address,status,rust_path,note
 0x14006cea0,todo,,
 0x14006cfc0,todo,,
 0x14006cfe0,todo,,
-0x14006d0a0,todo,,
-0x14006d110,todo,,
+0x14006d0a0,ported,f4_save::item::MagicEffect,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
+0x14006d110,ported,f4_save::item::MagicEffect,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x14006d1d0,todo,,
 0x14006d1f0,todo,,
 0x14006d230,todo,,
@@ -469,11 +469,11 @@ address,status,rust_path,note
 0x1400754b0,todo,,
 0x140075540,dropped,,nothing in the executable refers to it
 0x1400755f0,dropped,,nothing in the executable refers to it
-0x140075790,todo,,
-0x140075800,todo,,
+0x140075790,ported,f4_save::player::KnownIngredients,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x140075800,ported,f4_save::player::KnownIngredients,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x140075a10,todo,,
-0x140075ac0,todo,,
-0x140075b10,todo,,
+0x140075ac0,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x140075b10,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140075b60,todo,,
 0x140075ba0,todo,,
 0x140075c20,todo,,
@@ -491,7 +491,7 @@ address,status,rust_path,note
 0x140076220,dropped,,nothing in the executable refers to it
 0x140076240,dropped,,nothing in the executable refers to it
 0x140076260,dropped,,nothing in the executable refers to it
-0x140076280,todo,,
+0x140076280,generated,f4_save::player::KnownIngredients,
 0x1400763a0,todo,,
 0x140076460,todo,,
 0x140076590,dropped,,nothing in the executable refers to it

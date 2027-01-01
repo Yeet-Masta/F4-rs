@@ -1312,8 +1312,8 @@ address,status,rust_path,note
 0x140c7c130,todo,,
 0x140c7c190,todo,,
 0x140c7c1c0,todo,,
-0x140c7c280,todo,,
-0x140c7c390,todo,,
+0x140c7c280,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x140c7c390,ported,f4_save::sky::WeatherEffect,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x140c7c490,todo,,
 0x140c7c630,todo,,
 0x140c7c700,todo,,
@@ -1321,7 +1321,7 @@ address,status,rust_path,note
 0x140c7c7c0,todo,,
 0x140c7c7d0,todo,,
 0x140c7c7f0,dropped,,nothing in the executable refers to it
-0x140c7c840,todo,,
+0x140c7c840,ported,f4_save::sky::EffectController::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x140c7c960,todo,,
 0x140c7c9e0,dropped,,nothing in the executable refers to it
 0x140c7ca70,dropped,,nothing in the executable refers to it
@@ -1382,15 +1382,15 @@ address,status,rust_path,note
 0x140c7d210,todo,,
 0x140c7d260,todo,,
 0x140c7d270,todo,,
-0x140c7d2b0,todo,,
-0x140c7d3a0,todo,,
+0x140c7d2b0,ported,f4_save::sky::EffectController::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
+0x140c7d3a0,ported,f4_save::sky::EffectController::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x140c7d460,todo,,
 0x140c7d550,todo,,
 0x140c7d5a0,todo,,
 0x140c7d660,todo,,
 0x140c7d670,todo,,
 0x140c7d680,todo,,
-0x140c7d690,todo,,
+0x140c7d690,ported,f4_save::sky::EffectController::write,crates/f4-oracle/tests/save_people.rs::the_game_reads_parts_that_we_write
 0x140c7d700,todo,,
 0x140c7d770,todo,,
 0x140c7d790,todo,,

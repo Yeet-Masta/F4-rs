@@ -145,8 +145,8 @@ address,status,rust_path,note
 0x1407ec720,todo,,
 0x1407ec730,todo,,
 0x1407ec740,todo,,
-0x1407ec760,todo,,
-0x1407ec940,todo,,
+0x1407ec760,ported,f4_save::quest::StoryEvent,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x1407ec940,ported,f4_save::quest::StoryEvent,crates/f4-oracle/tests/save_people.rs::events_have_the_details_of_their_kind
 0x1407ecb70,todo,,
 0x1407ecc10,todo,,
 0x1407ecc90,dropped,,nothing in the executable refers to it
@@ -167,8 +167,8 @@ address,status,rust_path,note
 0x1407ed370,todo,,
 0x1407ed570,todo,,
 0x1407ed610,todo,,
-0x1407ed6e0,todo,,
-0x1407ed790,todo,,
+0x1407ed6e0,ported,f4_save::quest::StoryEvents,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
+0x1407ed790,ported,f4_save::quest::StoryEvents,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x1407ed820,todo,,
 0x1407ed840,todo,,
 0x1407ed900,dropped,,nothing in the executable refers to it

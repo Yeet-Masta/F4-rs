@@ -2,7 +2,7 @@
 //! functions that load them.
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     env,
     ffi::c_void,
     fmt::Debug,
@@ -12,12 +12,13 @@ use std::{
 };
 
 use f4_formats::{
-    plugin::Tag,
+    plugin::{self, Item, Items, Tag},
     reader::text,
     save::{Kind, Save},
 };
 use f4_forms::FormId;
 use f4_oracle::{
+    data,
     game::{self, Game, game},
     records::GameForm,
     shading::Memory,
@@ -715,7 +716,7 @@ fn compare(loader: &Loader, form: &GameForm, ours: &ChangedForm) {
         }
         ChangedForm::Ingredient(ours) => {
             if let Some(uses) = &ours.uses {
-                same(form, 0x180, uses);
+                same(form, 0x180, &[uses.known_effects, uses.count]);
             }
         }
         ChangedForm::Book(ours) => {
@@ -1263,7 +1264,7 @@ fn compare_part(loader: &Loader, theirs: &GameForm, ours: &PartContents) {
                 same(&theirs, 0x20, &[ours.duration, ours.interval, ours.elapsed].map(f32::to_bits));
                 same(&theirs, 0x2c, &ours.showings_left);
                 same(&theirs, 0x34, &ours.group);
-                same_answers(&theirs, 0x38, [ours.is_active, ours.tells_scripts]);
+                same_answers(&theirs, 0x38, [ours.is_active, ours.tells_completion]);
             }
             same(theirs, 0x38, &ours.current_help);
             same(theirs, 0x3c, &ours.help_group);
@@ -1444,4 +1445,176 @@ fn what_saves_say_makes_sense() {
     }
     println!("the player is outdoors in {outdoors} saves; {events} quests know what started them");
     assert!(outdoors > 0 && events > 0);
+}
+
+/// The types of all forms of `Fallout4.esm`, by their numbers, which are the same in every save.
+fn types_of_forms() -> HashMap<FormId, Tag> {
+    fn visit(items: Items<'_>, types: &mut HashMap<FormId, Tag>) {
+        for item in items {
+            match item.unwrap() {
+                Item::Record(record) => _ = types.insert(FormId(record.id), record.tag),
+                Item::Group(group) => visit(group.items, types),
+            }
+        }
+    }
+    let data = fs::read(data::folder().join("Fallout4.esm")).unwrap();
+    let mut types = HashMap::new();
+    visit(plugin::read(&data).unwrap().1, &mut types);
+    types
+}
+
+/// Checks the types of the forms that saves name. What they are for decides which ones fit.
+struct Types {
+    of_forms: HashMap<FormId, Tag>,
+    /// How many forms were checked for each use.
+    counts: BTreeMap<&'static str, usize>,
+}
+
+impl Types {
+    #[track_caller]
+    fn check(&mut self, used_as: &'static str, form: FormId, fitting: &[&[u8; 4]]) {
+        // Only forms of the first plugin can be looked up. What the game or a script made is not there either.
+        if let Some(theirs) = self.of_forms.get(&form) {
+            assert!(fitting.contains(&&theirs.0), "{form:?} is a {theirs}, and no {used_as}");
+            *self.counts.entry(used_as).or_default() += 1;
+        }
+    }
+
+    fn check_base_actor(&mut self, actor: &ChangedBaseActor) {
+        actor.class.iter().for_each(|&class| self.check("class", class, &[b"CLAS"]));
+        actor.races.iter().flatten().for_each(|&race| self.check("race", race, &[b"RACE"]));
+        for outfit in actor.outfit.iter().chain(&actor.sleep_outfit) {
+            self.check("outfit", *outfit, &[b"OTFT"]);
+        }
+        for rank in actor.factions.iter().flatten() {
+            self.check("faction of somebody", rank.faction, &[b"FACT"]);
+        }
+        let Some(face) = &actor.face else { return };
+        face.parts.iter().for_each(|&part| self.check("part of a face", part, &[b"HDPT"]));
+        if let Some(colors) = &face.colors {
+            self.check("color of hair", colors.hair, &[b"CLFM"]);
+            self.check("color of a beard", colors.beard, &[b"CLFM"]);
+            self.check("textures of a face", colors.textures, &[b"TXST"]);
+        }
+    }
+
+    fn check_form(&mut self, form: &ChangedForm) {
+        match form {
+            ChangedForm::BaseActor(actor) => self.check_base_actor(actor),
+            ChangedForm::Quest(quest) => {
+                for alias in quest.aliases.iter().flat_map(|aliases| &aliases.references.0) {
+                    if let AliasReference::InWorld(reference) = alias.reference {
+                        self.check("reference in an alias", reference, &[b"REFR", b"ACHR"]);
+                    }
+                }
+                for alias in quest.aliases.iter().flat_map(|aliases| &aliases.locations.0) {
+                    self.check("location in an alias", alias.location, &[b"LCTN"]);
+                }
+                for value in quest.texts.iter().flat_map(|texts| &texts.sets).flat_map(|set| &set.values) {
+                    self.check("global in a text", value.global, &[b"GLOB"]);
+                }
+            }
+            ChangedForm::Location(location) => {
+                for keyword in location.keywords.iter().flatten() {
+                    self.check("keyword of a location", keyword.keyword, &[b"KYWD"]);
+                }
+            }
+            ChangedForm::Faction(faction) => {
+                for reaction in faction.reactions.iter().flatten() {
+                    self.check("other side of a reaction", reaction.other, &[b"FACT", b"RACE"]);
+                }
+            }
+            ChangedForm::Scene(scene) => {
+                for action in &scene.progress.actions.0 {
+                    match &action.kind {
+                        ActionKind::PlayerDialogue(topic) => self.check("topic of a scene", *topic, &[b"DIAL"]),
+                        ActionKind::StartScene(start) => self.check("next scene", start.scene, &[b"SCEN"]),
+                        ActionKind::Radio(radio) => self.check("sound of a radio", radio.sound, &[b"SNDR"]),
+                        ActionKind::Dialogue(_)
+                        | ActionKind::Packages(_)
+                        | ActionKind::Timer(_)
+                        | ActionKind::Answer => {}
+                    }
+                }
+            }
+            ChangedForm::Projectile(projectile) => {
+                if let Some((flight, _)) = &projectile.flight {
+                    self.check("thrown weapon", flight.weapon.base, &[b"WEAP"]);
+                    self.check("explosion", flight.explosion, &[b"EXPL"]);
+                    flight.impacts.iter().for_each(|impact| self.check("material", impact.material, &[b"MATT"]));
+                }
+            }
+            ChangedForm::Hazard(hazard) => {
+                hazard.danger.iter().for_each(|danger| self.check("hazard", danger.hazard, &[b"HAZD"]));
+            }
+            _ => {}
+        }
+    }
+
+    fn check_part(&mut self, part: &PartContents) {
+        match part {
+            PartContents::Globals(globals) => {
+                globals.values.iter().for_each(|value| self.check("global", value.global, &[b"GLOB"]));
+            }
+            PartContents::Weather(weather) => {
+                let sky = &weather.sky;
+                self.check("climate", sky.climate, &[b"CLMT"]);
+                for weather in [sky.weather, sky.last_weather, sky.default_weather, sky.forced_weather] {
+                    self.check("weather", weather, &[b"WTHR"]);
+                }
+                self.check("region", sky.region, &[b"REGN"]);
+            }
+            PartContents::Audio(audio) => {
+                self.check("music", audio.cell_music, &[b"MUSC"]);
+                audio.script_music.iter().for_each(|&music| self.check("music", music, &[b"MUSC"]));
+                audio.snapshots.0.iter().for_each(|change| self.check("snapshot", change.snapshot, &[b"SCSN"]));
+            }
+            PartContents::SkyCells(cells) => {
+                cells.iter().for_each(|cell| self.check("world with a sky", cell.world, &[b"WRLD"]));
+            }
+            PartContents::StoryTeller(teller) => {
+                teller.running.0.iter().for_each(|&quest| self.check("running quest", quest, &[b"QUST"]));
+            }
+            PartContents::Locations(locations) => {
+                for state in &locations.special_references {
+                    self.check("special reference", state.reference, &[b"REFR", b"ACHR"]);
+                }
+                for links in &locations.links {
+                    self.check("meaning of a link", links.keyword, &[b"KYWD"]);
+                    for location in links.pairs.iter().flatten() {
+                        self.check("linked location", *location, &[b"LCTN"]);
+                    }
+                }
+            }
+            PartContents::AnimationObjects(objects) => {
+                objects.objects.0.iter().for_each(|object| self.check("held object", object.object, &[b"ANIO"]));
+            }
+            PartContents::SpokenLines(lines) => {
+                lines.persuasions.iter().for_each(|line| self.check("line", line.line, &[b"INFO"]));
+            }
+            _ => {}
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs saves and plugins of the game"]
+fn saves_name_forms_of_the_right_type() {
+    let mut types = Types { of_forms: types_of_forms(), counts: BTreeMap::new() };
+    for data in saves() {
+        let save = Save::read(&data).unwrap();
+        let numbers = form_numbers(&save);
+        for form in &save.changed_forms {
+            let id = Reader::new(&form.form, &numbers, form.layout).form().unwrap();
+            let contents = form.unpack().unwrap();
+            let reader = Reader::new(&contents, &numbers, form.layout);
+            types.check_form(&ChangedForm::read(form.kind, id, form.changes, reader).unwrap());
+        }
+        for part in save.first.iter().chain(&save.second).chain(&save.third) {
+            let kind = Part::from_number(part.number).unwrap();
+            types.check_part(&PartContents::read(kind, Reader::new(part.contents, &numbers, save.layout)).unwrap());
+        }
+    }
+    println!("{:?}", types.counts);
+    assert!(types.counts.len() > 20, "only {} uses of forms were checked", types.counts.len());
 }

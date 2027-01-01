@@ -543,8 +543,8 @@ address,status,rust_path,note
 0x140182dc0,dropped,,nothing in the executable refers to it
 0x140182e10,todo,,
 0x140183860,todo,,
-0x1401838d0,todo,,
-0x1401838e0,todo,,
+0x1401838d0,dropped,,it does nothing in this version of the game
+0x1401838e0,dropped,,it does nothing in this version of the game
 0x1401838f0,dropped,,nothing in the executable refers to it
 0x140183950,todo,,
 0x1401839e0,dropped,,nothing in the executable refers to it
