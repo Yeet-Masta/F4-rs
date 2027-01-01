@@ -29,9 +29,15 @@ Doors have 0xfe and the lower 24 bits. A door that is open lets one see through.
   Cameras are anywhere in the empty space, turned in any way, half of them with other settings than the game's own, with doors open and closed by chance.
 - **Once, not in the repository:** the same with 1,146 cells and four other starts of the random numbers, 137,520 looks and 1.37 million boxes. Nothing was missing, and we saw 0.6 % more objects.
 - **`only_a_lack_of_room_makes_the_game_see_more`**: see below.
-- Without the game: 9 tests of the reader with a map that was made by hand, in which each byte is damaged in turn, and 8 of the query, 5 of them with two rooms whose lines of sight one can work out on paper.
+- Without the game: 9 tests of the reader with a map that was made by hand, in which each byte is damaged in turn, and 11 of the query, 8 of them mostly with two rooms whose lines of sight one can work out on paper.
 
-SPEED
+**Speed**, in release on one thread of the machine that ran the tests: 0.41 ms for all four quarters, where the game's library takes 0.19 ms. The quarters do not depend on each other, so they could run side by side.
+
+**Planted errors:** 39, one at a time, in the reader, the query and the tests. 31 were found at once, and 4 more after tests were added for them: a camera right before a plane, openings with several doors, tiles before the nearest plane of the view, and the least distance of objects. 2 turned out to change nothing but the order of work.
+**2 are still not found by the tests here**, as what they break is rare:
+
+- leaving out the tile with less detail when the camera is exactly at the distance where the game could take either
+- leaving out that one sees at least as far as to where the view begins (`Eye::farthest`), which matters for things that move right at the camera if it is tilted. It was found by a comparison of the depths pixel by pixel, which is not in the repository.
 
 ## What the original does, and what was decided
 
