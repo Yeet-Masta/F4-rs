@@ -1,4 +1,5 @@
-//! Shows where the two players differ: `menus [<part of a name> [<most lines>]]`.
+//! Shows where the two players differ: `menus [<part of a name> [<most lines> [input]]]`. With `input`,
+//! somebody clicks everywhere and uses all keys.
 
 use f4_oracle::{
     player::{Call, Data, Input, Message},
@@ -14,6 +15,7 @@ fn main() {
     let mut arguments = std::env::args().skip(1);
     let name = arguments.next().unwrap_or_default();
     let most = arguments.next().map_or(8, |most| most.parse().expect("a number of lines"));
+    let has_input = arguments.next().is_some();
     let files = Files::open(&GAME);
     with_scaleform(&files, |scaleform| {
         for menu in MENUS.iter().filter(|menu| menu.name.contains(&name)) {
@@ -26,13 +28,14 @@ fn main() {
             };
             both.run(30);
             report(&mut both, &format!("{} after a second", menu.name), most);
-            poke(&mut both, menu.object);
-            report(&mut both, &format!("{} after input", menu.name), most);
+            if has_input {
+                poke(&mut both, menu.object);
+                report(&mut both, &format!("{} after input", menu.name), most);
+            }
         }
     });
 }
 
-/// Somebody clicks everywhere and uses all keys.
 fn poke(both: &mut Both, object: Option<&str>) {
     const KEYS: [u32; 10] = [40, 38, 39, 37, 13, 9, 32, 65, 68, 27];
     const ACTIONS: [&str; 14] = [
@@ -82,8 +85,9 @@ fn report(both: &mut Both, title: &str, most: usize) {
         messages
     });
     println!(
-        "== {title}: {count} things, {} differences, {} calls, only the game {}, only Ruffle {}, {} and {} errors",
+        "== {title}: {count} things, {} differences, {} of them unknown, {} calls, only the game {}, only Ruffle {}, {} and {} errors",
         differences.len(),
+        differences.iter().filter(|difference| difference.reason().is_none()).count(),
         game.len(),
         only_game.len(),
         only_ruffle.len(),
