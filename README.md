@@ -2,7 +2,7 @@
 
 A Rust rewrite of the Fallout 4 (PC, version 1.10.163) decompilation in [`f4_decomp`](https://github.com/Yeet-Masta/f4_decomp).
 
-The goal is a program that runs the game without any C++ being compiled or linked. The Rust is written to read as if a person designed it: the behaviour of the original is carried over, but not its decompiled shape.
+The goal is a program that runs the game without any C++ being compiled or linked. The Rust is written to read as if a person designed it: the behaviour of the original is carried over, but not its decompiled shape. Bug fixes and a faster program are welcome where files, mods and saves keep working; deliberate differences are listed in [`CHANGES.md`](CHANGES.md).
 
 The decompiled C++ is not portable code, and it is not compiled into the program or translated line by line. It is read to learn what the game does, and the Rust is written from that. Clang and the original `Fallout4.exe` are used only by tools and tests; the finished program calls neither.
 
@@ -113,6 +113,7 @@ Some tests need the original game. They are marked `#[ignore]` and are not run b
 - **No decompilation traces in shipped code.** No addresses, offsets, `unk_` or `field_` names, or padding. Where a function came from is recorded in the ledger.
 - **Every public item has a doc comment.** Comments explain game behaviour, not syntax.
 - **Check the work against the original.** Each change needs a test that compares with the original, and that was seen to fail when the code was broken. Say what was not tested.
+- **Port first, fix afterwards.** A deliberate difference gets its own commit, a test and a row in `CHANGES.md`. See section 3 of `HANDOFF.md`.
 
 ## Licence
 

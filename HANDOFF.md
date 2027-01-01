@@ -7,6 +7,7 @@ Two goals carry equal weight:
 
 1. **All of it becomes Rust.** When the project is done, no C++ is compiled or linked.
 2. **The Rust reads as if a person designed it.** The C++ is decompiled and still messy. Carry over its behaviour, never its shape.
+   Where the behaviour itself is changed, that is on purpose and listed in `CHANGES.md` (section 3).
 
 | Input | Where | Checked at commit |
 |---|---|---|
@@ -115,7 +116,31 @@ Read `README.md` ("Names and files") and all of `clang/NOTES.md` before M1. `cla
 - **Small functions.** The compiler inlined heavily, so a 400-line C++ function is usually ten ideas. Give each a name. Remove copies.
 - **Say it once.** Hundreds of near-identical functions (script bindings, settings, event handlers, form loading) become a table, a derive or one generic function.
 - **Magic numbers get names**; flags become `bitflags` types; integer modes become enums; `goto` and "success" flags become `?`, `let else` and early returns.
-- **Keep the original's bugs** where the game's data or saves could depend on them, with a test and a comment. Otherwise ask the owner.
+- **Port first, change afterwards**, by the rules below. A bug of the original that is kept has a test and a comment.
+
+### Where we may differ from the original
+
+The owner's files, mods and saves have to work, and it has to play like Fallout 4. It does not have to match the original bit for bit (the owner, 31 December 2026).
+
+| Level | What | Rule |
+|---|---|---|
+| **Locked** | File formats, saves, load order, form IDs, what scripts do | As the original, with the bugs that mods or saves may rely on |
+| **Feel** | Damage, choices of the AI, movement, prices, odds of loot | As the original. Changed only for a clear bug, and only after the owner agreed. Balance is left to mods |
+| **Free** | Memory, threads, caches, how things are drawn, crashes, hangs, precision | Better is welcome, if what one sees is as good or better |
+
+**Fixing a bug:**
+
+1. Port what the original does and prove it against the game. Otherwise nobody can tell a fix from a mistake in the port.
+2. Fix it in a commit of its own, with a test that shows the old result and the new one.
+3. Go on comparing with the game everywhere outside the fixed case.
+4. Add a row to `CHANGES.md`. A bug that is found but not fixed goes there too.
+
+Crashes, endless loops and reads beyond the end of memory need no step 1: return an error, or what makes sense, and say so in the test.
+
+**Making it faster:** measure first, and write the numbers before and after into the commit. Keep the simple version in the tests as the reference for the fast one. State a tolerance if results can differ;
+what is locked gets none. Threads must not make results differ from run to run.
+
+**No switch for the original's behaviour.** Each one doubles what has to be tested. Add one only when a change is shown to break a real mod.
 
 ### Design rules
 
@@ -248,7 +273,7 @@ Each has a default so that work never waits. **Tell the owner which default you 
 
 | Question | Default | Alternative and why it is not the default |
 |---|---|---|
-| **Havok** (29,973 functions, 18,178 of them reachable; source mentions `hk_2014.1.0-r1`) | Write in Rust what the owner's files and the game use, in the steps of section 7: file loading, animation, behaviour graphs, collision, solver, and cloth last. Put it behind a `Physics` trait | `rapier3d` 0.36 is fine as a temporary stand-in behind that trait. It cannot read the game's baked collision and would make movement and ragdolls behave differently |
+| **Havok** (29,973 functions, 18,178 of them reachable; source mentions `hk_2014.1.0-r1`) | Write in Rust what the owner's files and the game use, in the steps of section 7: file loading, animation, behaviour graphs, collision, solver, and cloth last. Put it behind a `Physics` trait | `rapier3d` 0.36 for the solver only: loose objects and ragdolls have to behave believably, not as in the original. It cannot read the game's baked collision, so that would have to be converted. Decide after M6.1. Collision data, animation and the movement of characters follow the original in any case |
 | **Scaleform** (27,087 functions, 18,532 of them reachable; runs the `.swf` menus) | A time-boxed experiment, which needs nothing from M5 to M7 and so can run at any time: can [Ruffle](https://github.com/ruffle-rs/ruffle) run the game's menus? Compare it with the game's own player (oracle C). Use it if every menu works, port otherwise | Ruffle is not on crates.io; pin a git commit. Scaleform's own ActionScript extensions are the risk. **If Ruffle wins, the expat, PCRE and libpng rows above are not needed** |
 | **Renderer** | Decided: `wgpu`, with the game's shaders translated when the program runs (`DECISIONS.md`) | Direct3D 11 would tie the program to Windows |
 | **Umbra** (954 functions, occlusion culling) | Port the reader and query. Until then, draw without culling | No crate found that reads its baked data |
@@ -392,7 +417,7 @@ rest, that nothing sinks in, that energy does not grow.
 
 ```text
 f4_rust/
-├── HANDOFF.md  PROGRESS.md  DECISIONS.md
+├── HANDOFF.md  PROGRESS.md  DECISIONS.md  CHANGES.md
 ├── rust-toolchain.toml  Cargo.toml  Cargo.lock  deny.toml
 ├── .claude/skills/cpp-to-rust-port/     the skill: SKILL.md and references/
 ├── reference/f4_decomp/                 submodule, read-only
@@ -496,7 +521,7 @@ Each ends with something that runs. Sizes are functions with hand-written logic,
 | **M7** | `f4-world`, `f4-navigation`, `f4-ai` | Walk across the map; people follow their daily packages and fight | `game/ai` 23,206, `bspathfinding` 2,514, `shared/ai` 2,956 |
 | **M8** | `f4-ui`, `f4-audio`, in the steps below | Main menu, HUD, Pip-Boy and sound; videos if a decoder is found | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
 | **M9** | `f4-gameplay`, `f4-save` | Start a new game, finish the first quests, load a save made by the original | `script` 5,079, `magic` 931, `savegame` 507 |
-| **M10** | Everything still `todo`, performance, Bethesda.net decision | No `todo` left in the ledger; long play sessions without a crash; frame time no worse than the original | |
+| **M10** | Everything still `todo`, performance, Bethesda.net decision | No `todo` left in the ledger; long play sessions without a crash; frame time better than the original in the same places, with the numbers written down | |
 
 M2 can be split between people or agents by format, and M5 does not need M4. Do not port Havok (M6.2 on) before the owner has confirmed the default; M6.0 and M6.1 port nothing and give the facts for that choice.
 
@@ -510,19 +535,19 @@ Reachable code: 22,121 functions, 6.7 MB of machine code. That is too much to po
 | **M6.1** | Reader for `.hkx` and for Havok data in meshes. A list of every Havok class in the owner's files, with counts | B: no unread bytes | The list is there. Classes that are not on it and that the game does not make itself are out of scope |
 | **M6.2** | Skeletons and compressed animations | C1: the same pose for each bone, for every animation | A character plays an animation in `f4 view` |
 | **M6.3** | Shapes and queries: rays, sweeps, closest points | C1: the same hits for random queries against the owner's shapes | |
-| **M6.4** | Bodies, constraints and solver, with one thread | C1: single steps from the same state | Objects fall and rest in a cell |
+| **M6.4** | Bodies, constraints and solver: a port or `rapier3d`, as decided after M6.1 | A port: C1, single steps from the same state. `rapier3d`: things come to rest where they do in the game, within a stated distance, and nothing sinks in | Objects fall and rest in a cell |
 | **M6.5** | Behaviour graphs, only the nodes on the list | C1 if M6.0 got one to run, otherwise C2: the same states and events for the same input | A character walks |
-| **M6.6** | Character controller and ragdolls | C1 or C2, then D | M6 is finished |
+| **M6.6** | Character controller and ragdolls | Movement is "feel": C1 or C2, then D. Ragdolls: D, believable is enough | M6 is finished |
 | **M6.7** | Cloth. Nothing waits for it, so it may move to M10 | C1 or D | |
 
-Until M6.4, `rapier3d` behind the `Physics` trait may stand in, so that M7 can begin. It never counts as `ported` in the ledger.
+Until M6.4, `rapier3d` behind the `Physics` trait may stand in, so that M7 can begin. If it stays, the functions that it replaces are `crate` in the ledger and `CHANGES.md` gets a row; they are never `ported`.
 
 ### M8 in steps
 
 | Step | Build | Proof | Go on when |
 |---|---|---|---|
 | **M8.0** | Scaleform in `f4-oracle`: the trial of section 5 as ignored tests, then read variables and the tree of shown objects, call functions, send input | C1, for every `.swf` that the game opens | Both players can be asked the same questions |
-| **M8.1** | The Ruffle experiment, with a time limit set by the owner beforehand: the same movies, frames and input in both | C1: the same variables, objects and calls to the game | The owner has chosen Ruffle or a port, from a list of menus that work and that do not |
+| **M8.1** | The Ruffle experiment, with a time limit set by the owner beforehand: the same movies, frames and input in both | C1: the same calls to the game, and the same variables where the game reads them. Order and timing within a frame may differ | The owner has chosen Ruffle or a port, from a list of menus that work and that do not |
 | **M8.2** | Ruffle with Scaleform's extensions, or a player of our own with only the ActionScript classes that the menus use | As M8.1. Pictures: D, as the game's own drawing needs a device | Main menu |
 | **M8.3** | The game's side of the menus (`game/interface`), one menu at a time. Menus that show actors, items or quests come after what they show (M7, M9) | Calls and values as in the game, then D | HUD and Pip-Boy |
 | **M8.4** | Sound: decoders, then mixer, then the rules for what plays when | Decoders: B, and a second decoder. Rules and volumes: C1. The mix itself: D, by ear | Sound in a cell |
@@ -551,6 +576,7 @@ A slice is one original file or one tight group of classes, small enough to fini
 - [ ] A test compares it with an oracle, and was seen to fail when the code was broken. If no oracle was possible, `PROGRESS.md` says so.
 - [ ] `cargo fmt --check`, clippy, tests in debug and release, `xtask tidy` and `xtask ledger` pass.
 - [ ] Public items are documented; there is no unexplained number, flag or `unsafe`.
+- [ ] What behaves differently from the original on purpose has a row in `CHANGES.md`.
 - [ ] `PROGRESS.md` names the next slice and lists what was not tested.
 
 ### When stuck
