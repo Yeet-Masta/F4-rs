@@ -8,6 +8,7 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
+f4-animation = { path = "crates/f4-animation" }
 f4-core = { path = "crates/f4-core" }
 f4-formats = { path = "crates/f4-formats" }
 f4-forms = { path = "crates/f4-forms" }

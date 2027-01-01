@@ -5,6 +5,7 @@
 //!
 //! Lengths are in Havok's units, which are metres. The game multiplies its own units by [`Havok::scale`] to get them.
 
+mod animation;
 mod shape;
 mod world;
 
@@ -14,6 +15,7 @@ use f4_core::maths::Transform;
 use glam::{Mat3, Vec3};
 
 pub use self::{
+    animation::{AnimationFile, GameAnimation, GameSkeleton},
     shape::{Hit, Kind, Shape, Triangle},
     world::{Body, Motion, World},
 };

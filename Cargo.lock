@@ -533,6 +533,11 @@ dependencies = [
 [[package]]
 name = "f4-animation"
 version = "0.0.0"
+dependencies = [
+ "f4-core",
+ "f4-formats",
+ "glam",
+]
 
 [[package]]
 name = "f4-audio"
@@ -599,6 +604,7 @@ version = "0.0.0"
 dependencies = [
  "ba2",
  "encoding_rs",
+ "f4-animation",
  "f4-core",
  "f4-formats",
  "f4-forms",
