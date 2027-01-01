@@ -340,7 +340,7 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 
 ## Questions for the owner
 
-1. Answered on 1 January 2027: Havok is ported as far as the game uses it, Bethesda.net is dropped, the menus do without Flash, and this repository stays public. See DECISIONS.md.
+1. Answered on 1 January 2027: Havok is ported as far as the game uses it, Bethesda.net is dropped, a Flash player runs the menus so that those of mods work (Ruffle or a port, by M8.1), and this repository stays public. See DECISIONS.md.
 2. Answered on 31 December 2026: the right angles for objects that point straight up or down stay. See `CHANGES.md`.
 3. Answered on 31 December 2026: an influence of light above 1 counts as 1. See `CHANGES.md`.
 

@@ -4,7 +4,7 @@ What a later session needs to know and cannot see from the code. Newest last.
 
 ## Defaults from HANDOFF.md, section 4
 
-Decided by the owner on 1 January 2027: Havok, Scaleform and Bethesda.net, see the end of this file. Still to be reached: Umbra (M4), audio and videos (M8.4).
+Decided by the owner on 1 January 2027: Havok and Bethesda.net, see the end of this file. Still to be reached: Ruffle or a port of Scaleform (M8.1), Umbra (M4), audio and videos (M8.4).
 
 **Linux** (the owner, 30 December 2026): the game should run on Linux without Proton in the end. So no code outside `f4-platform`, `f4-render` and `f4-audio` may need Windows, which holds so far: all tests run on
 Linux. The owner also asked about Bevy; advice was against it, as its scene, entities and assets would replace what is ported here.
@@ -249,7 +249,7 @@ comparison with the game goes on catching mistakes.
 ## Decisions of the owner, 1 January 2027
 
 - **Havok is ported**, as far as the owner's files and the game use it, behind a `Physics` trait.
-- **No Flash.** Neither Scaleform is ported nor Ruffle used: the menus become Rust, and the `.swf` files only give their art. HANDOFF.md, section 7, "Menus without Flash", has the design. The experiment with Ruffle (the old M8.1) is off.
+- **The menus stay Flash, and a player runs them:** Ruffle with Scaleform's extensions, or a port, by what the experiment shows (M8.1, three sessions at most). Menus written in Rust with only the art of the `.swf` files were considered. The owner refused them, because mods with Flash menus of their own have to work. So the experiment counts such mods as much as the game's own menus.
 - **Bethesda.net is dropped.** What the rest of the game asks of it (which add-ons are there, whether one is signed in) needs an answer where it is asked.
 - **This repository stays public.**
 - **Crates may come before their first slice**, unlike in M0: agents that work at once would otherwise all change `Cargo.toml` and `Cargo.lock`.
