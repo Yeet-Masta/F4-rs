@@ -629,6 +629,7 @@ dependencies = [
  "f4-script",
  "flate2",
  "glam",
+ "half",
  "libc",
  "naga",
  "object",
@@ -685,6 +686,8 @@ dependencies = [
  "f4-render",
  "glam",
  "half",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
