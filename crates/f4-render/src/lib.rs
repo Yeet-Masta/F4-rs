@@ -5,12 +5,14 @@
 
 mod blend;
 mod camera;
+pub mod distant;
 pub mod effect_pass;
 mod features;
 pub mod finish_pass;
 pub mod forward_pass;
 pub mod frame;
 pub mod geometry_pass;
+pub mod grass;
 mod layer;
 pub mod light;
 pub mod mesh;

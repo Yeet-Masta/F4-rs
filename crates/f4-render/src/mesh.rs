@@ -5,14 +5,17 @@ use f4_formats::{
     material::Tiling,
     nif::shape::{Geometry, TriShape, VertexLayout, VertexPart},
 };
+use half::f16;
 use wgpu::*;
 
 use crate::{
+    grass::{self, Patch},
     resources::buffer,
-    shader::{Error, Program, Result, Stage, SystemValue, Translation},
+    shader::{Error, Program, Result, Signature, Stage, SystemValue, Translation},
 };
 
-/// Triangles on the graphics card.
+/// Triangles on the graphics card. A clone is the same ones.
+#[derive(Clone)]
 pub struct Mesh {
     vertices: Buffer,
     indices: Buffer,
@@ -37,16 +40,29 @@ impl Mesh {
         layout: VertexLayout,
         bound: Sphere,
     ) -> Self {
-        let indices = triangles.as_flattened();
-        let index_bytes: Vec<u8> = indices.iter().flat_map(|index| index.to_ne_bytes()).collect();
-        Self {
-            vertices: buffer(device, corners, BufferUsages::VERTEX),
-            indices: buffer(device, &index_bytes, BufferUsages::INDEX),
-            index_count: indices.len() as u32,
-            layout,
-            bound,
-        }
+        let (indices, index_count) = indices(device, triangles);
+        Self { vertices: buffer(device, corners, BufferUsages::VERTEX), indices, index_count, layout, bound }
     }
+
+    /// The same corners with other triangles, such as only some of them.
+    #[must_use]
+    pub fn with_triangles(&self, device: &Device, triangles: &[[u16; 3]]) -> Self {
+        let Self { layout, bound, .. } = *self;
+        let (indices, index_count) = indices(device, triangles);
+        Self { vertices: self.vertices.clone(), indices, index_count, layout, bound }
+    }
+
+    /// Whether it has no triangles.
+    pub fn is_empty(&self) -> bool {
+        self.index_count == 0
+    }
+}
+
+/// The corners of triangles on the graphics card, and how many there are.
+fn indices(device: &Device, triangles: &[[u16; 3]]) -> (Buffer, u32) {
+    let indices = triangles.as_flattened();
+    let bytes: Vec<u8> = indices.iter().flat_map(|index| index.to_ne_bytes()).collect();
+    (buffer(device, &bytes, BufferUsages::INDEX), indices.len() as u32)
 }
 
 /// Where an object is.
@@ -65,6 +81,7 @@ impl<'a> From<&'a Transform> for Pose<'a> {
 }
 
 /// How to draw a mesh.
+#[derive(Clone)]
 pub(crate) struct Drawing {
     pub pipeline: RenderPipeline,
     pub groups: Vec<BindGroup>,
@@ -72,13 +89,26 @@ pub(crate) struct Drawing {
 
 impl Drawing {
     pub fn run(&self, pass: &mut RenderPass<'_>, mesh: &Mesh) {
+        self.begin(pass, mesh);
+        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+    }
+
+    /// Draws the mesh once for each plant.
+    pub fn run_for(&self, pass: &mut RenderPass<'_>, mesh: &Mesh, patches: &[&Patch]) {
+        self.begin(pass, mesh);
+        for patch in patches {
+            pass.set_vertex_buffer(1, patch.plants.slice(..));
+            pass.draw_indexed(0..mesh.index_count, 0, 0..patch.count);
+        }
+    }
+
+    fn begin(&self, pass: &mut RenderPass<'_>, mesh: &Mesh) {
         pass.set_pipeline(&self.pipeline);
         for (number, group) in self.groups.iter().enumerate() {
             pass.set_bind_group(number as u32, group, &[]);
         }
         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
         pass.set_index_buffer(mesh.indices.slice(..), IndexFormat::Uint16);
-        pass.draw_indexed(0..mesh.index_count, 0, 0..1);
     }
 }
 
@@ -131,11 +161,18 @@ impl Pipeline {
             ..PipelineLayoutDescriptor::default()
         });
         let attributes = attributes(vertex, state.layout)?;
-        let buffer = VertexBufferLayout {
+        let of_corners = VertexBufferLayout {
             array_stride: state.layout.size() as u64,
             step_mode: VertexStepMode::Vertex,
             attributes: &attributes,
         };
+        let of_plants = plant_attributes(vertex);
+        let of_plants = (!of_plants.is_empty()).then_some(VertexBufferLayout {
+            array_stride: (grass::NUMBERS * size_of::<f16>()) as u64,
+            step_mode: VertexStepMode::Instance,
+            attributes: &of_plants,
+        });
+        let buffers: Vec<_> = [Some(of_corners), of_plants].into_iter().flatten().map(Some).collect();
         let targets: Vec<_> = state.targets.iter().cloned().map(Some).collect();
         let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
             label: None,
@@ -144,7 +181,7 @@ impl Pipeline {
                 module: &modules[0],
                 entry_point: None,
                 compilation_options: PipelineCompilationOptions::default(),
-                buffers: &[Some(buffer)],
+                buffers: &buffers,
             },
             fragment: modules.get(1).map(|module| FragmentState {
                 module,
@@ -180,12 +217,29 @@ pub(crate) fn sampler(device: &Device, tiling: Tiling) -> Sampler {
     })
 }
 
+/// Which of the four vectors of a plant an input is, if it is one.
+fn vector_of_plant(input: &Signature) -> Option<u32> {
+    const FIRST: u32 = 4;
+    const COUNT: u32 = 4;
+    let is_texture = input.name == "TEXCOORD";
+    input.index.checked_sub(FIRST).filter(|vector| is_texture && *vector < COUNT)
+}
+
+/// Where in the numbers of a plant the shader finds what it wants. Empty if it is not for grass.
+fn plant_attributes(vertex: &Program) -> Vec<VertexAttribute> {
+    let format = VertexFormat::Float16x4;
+    let inputs = vertex.inputs.iter().filter_map(|input| {
+        let offset = u64::from(vector_of_plant(input)?) * format.size();
+        Some(VertexAttribute { format, offset, shader_location: input.register })
+    });
+    inputs.collect()
+}
+
 /// Where in a vertex the shader finds what it wants.
 fn attributes(vertex: &Program, layout: VertexLayout) -> Result<Vec<VertexAttribute>> {
-    let inputs = vertex
-        .inputs
-        .iter()
-        .filter(|input| !matches!(input.system, Some(SystemValue::VertexIndex | SystemValue::InstanceIndex)));
+    let is_number =
+        |input: &Signature| matches!(input.system, Some(SystemValue::VertexIndex | SystemValue::InstanceIndex));
+    let inputs = vertex.inputs.iter().filter(|input| !is_number(input) && vector_of_plant(input).is_none());
     let attributes = inputs.map(|input| {
         let position = if layout.has_full_precision() { VertexFormat::Float32x4 } else { VertexFormat::Float16x4 };
         let (part, start, format) = match (input.name.as_str(), input.index) {

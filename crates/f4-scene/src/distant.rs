@@ -16,6 +16,7 @@
 //! Blocks of land have their south-western corner at 0, those of buildings are where they belong in the world.
 
 mod changes;
+mod groups;
 mod squares;
 mod tree_files;
 mod trees;
@@ -30,6 +31,7 @@ use f4_formats::{
 use f4_forms::cell::Cell;
 use glam::Vec2;
 
+pub use groups::left_triangles;
 pub use tree_files::{DistantTree, TreeGroup, TreeLook, read_tree_looks, read_trees};
 
 use changes::Layer;

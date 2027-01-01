@@ -206,7 +206,9 @@ pub fn pixel_geometry(shader: &Shader, technique: Technique, look: &Look, world_
 
     let Look { features, wetness: wet, .. } = look;
     let mut constants = Constants::new(shader, group::GEOMETRY);
-    let specular_scale = if features.contains(Features::SPECULAR) { look.specular_scale } else { 0.0 };
+    // Distant land shines whatever its features say.
+    let shines = features.contains(Features::SPECULAR) || technique.contains(Technique::DISTANT_LAND);
+    let specular_scale = if shines { look.specular_scale } else { 0.0 };
     constants.set(LIGHTING, &[look.smoothness, specular_scale, look.back_light_power, look.subsurface_rolloff]);
     constants.set(EMISSIVE, &linear(look.emissive).to_array());
     if look.blend.is_some() || technique.contains(Technique::ALPHA_TEST) {
