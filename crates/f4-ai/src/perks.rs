@@ -7,7 +7,10 @@
 //!
 //! Most entries wait until the game asks perks about a number, at one of 158 [`Place`]s: [`Perks::ask`].
 
-use std::collections::BTreeMap;
+use std::{
+    cmp::{Ordering, Reverse},
+    collections::BTreeMap,
+};
 
 use f4_core::random::Random;
 use f4_formats::Result;
@@ -93,9 +96,9 @@ impl Perks {
         Self { recorded: recorded.into_iter().collect(), ..Self::default() }
     }
 
-    /// The rank of a perk, or 0.
+    /// The rank of a perk, or 0. What was given later counts more than the record.
     pub fn rank(&self, perk: Link<Perk>) -> u8 {
-        self.recorded.iter().chain(&self.ranks).find(|(link, _)| *link == perk).map_or(0, |&(_, rank)| rank)
+        self.ranks.iter().chain(&self.recorded).find(|(link, _)| *link == perk).map_or(0, |&(_, rank)| rank)
     }
 
     /// Gives a perk for good: at a rank, or at the next one.
@@ -271,11 +274,8 @@ impl Perks {
             PerkEffect::Change(change) => {
                 if change.place < Place::COUNT {
                     let entries = self.entries.entry(Place(change.place)).or_default();
-                    // Of equal ones, the last that came is asked first.
-                    let order = |entry: &PerkEntry| (std::cmp::Reverse(entry.priority), entry.rank);
-                    let place = entries.partition_point(|other| {
-                        entry_of(forms, *other).is_some_and(|other| order(other) < order(entry))
-                    });
+                    let place =
+                        place_among(entries, |other| entry_of(forms, other).map(asked_by).cmp(&Some(asked_by(entry))));
                     entries.insert(place, this);
                 }
                 None
@@ -300,6 +300,28 @@ impl Perks {
 
 fn entries_of(forms: &Forms, perk: Link<Perk>) -> impl Iterator<Item = (usize, &PerkEntry)> {
     forms.get(perk).into_iter().flat_map(|form| form.data.entries.iter().enumerate())
+}
+
+/// What the entries of a place are sorted by.
+fn asked_by(entry: &PerkEntry) -> (Reverse<u8>, u8) {
+    (Reverse(entry.priority), entry.rank)
+}
+
+/// Where a new entry goes, if `compare` says how those that are there stand to it.
+///
+/// Among equal ones it goes before the first that halving the list comes upon, which need not be the first of them. As
+/// some entries add and others multiply, this order can be seen in the numbers.
+fn place_among(entries: &[EntryOf], compare: impl Fn(EntryOf) -> Ordering) -> usize {
+    let (mut from, mut to) = (0, entries.len());
+    while from < to {
+        let middle = from + (to - from - 1) / 2;
+        match compare(entries[middle]) {
+            Ordering::Less => from = middle + 1,
+            Ordering::Equal => return middle,
+            Ordering::Greater => to = middle,
+        }
+    }
+    from
 }
 
 fn entry_of(forms: &Forms, entry: EntryOf) -> Option<&PerkEntry> {

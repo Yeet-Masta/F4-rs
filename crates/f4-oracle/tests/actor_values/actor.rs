@@ -3,7 +3,7 @@
 use std::{
     cell::Cell,
     ffi::c_void,
-    ptr,
+    mem, ptr,
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
@@ -133,8 +133,19 @@ extern "win64" fn recorded(_: usize, info: *const u8) -> f32 {
     world().recorded(value_of(info), Traits::empty())
 }
 
-extern "win64" fn of_race(_: usize, _: *const u8) -> f32 {
-    world().of_race
+/// What a list of properties says about a value. The made-up race has none, and [`World::of_race`] is for it.
+extern "win64" fn of_race(properties: usize, info: *const u8) -> f32 {
+    type Find = unsafe extern "win64" fn(usize, *const u8) -> f32;
+    const FIND: usize = 0x1_4015_4fb0;
+
+    // SAFETY: the game gives a `BGSPropertySheet`, which has a pointer to its list there, and what it then calls itself
+    // has this signature.
+    unsafe {
+        match *((properties + 0x8) as *const usize) {
+            0 => world().of_race,
+            list => mem::transmute::<usize, Find>(FIND)(list, info),
+        }
+    }
 }
 
 extern "win64" fn armor_rating(_: usize) -> f32 {
@@ -185,6 +196,12 @@ extern "win64" fn box_min(_: usize, to: &mut [f32; 3]) -> *const [f32; 3] {
 
 extern "win64" fn box_max(_: usize, to: &mut [f32; 3]) -> *const [f32; 3] {
     *to = world().body.expect("a body").max;
+    to
+}
+
+/// A `BGSObjectInstance`, which is two pointers.
+extern "win64" fn no_weapon(_: usize, to: &mut [usize; 2]) -> *const [usize; 2] {
+    *to = [0; 2];
     to
 }
 
@@ -323,12 +340,11 @@ fn replaced() -> Vec<(usize, *const c_void)> {
         (0x1_403f_8540, scale as *const c_void),
         // The weapon in the hand, graphs of animations, the parts of the body, and the sides of limbs that belong to
         // animations.
-        (0x1_40df_fd00, nothing as *const c_void),
+        (0x1_40df_fd00, no_weapon as *const c_void),
         (0x1_40df_b4f0, nothing as *const c_void),
         (0x1_40d6_fdc0, nothing as *const c_void),
         (0x1_40df_9920, nothing as *const c_void),
         (0x1_40df_9ae0, nothing as *const c_void),
-        (0x1_40da_dbf0, nothing as *const c_void),
         // Whether somebody rides.
         (0x1_4002_4370, nothing as *const c_void),
         (0x1_409c_c980, yes as *const c_void),
@@ -410,7 +426,9 @@ fn number_values(game: &Game) {
 pub struct Made {
     /// The `Actor`. It is never freed, as with all forms.
     pub actor: usize,
-    /// Its `HighProcessData` and `CachedValues`.
+    /// Its `AIProcess`, and three of the parts of that.
+    pub process: usize,
+    pub middle_high: usize,
     pub high: usize,
     pub cached: usize,
 }
@@ -455,7 +473,7 @@ impl Made {
         }
 
         let GameForm { address: actor } = game.create_form(Tag(*b"ACHR")).expect("an actor");
-        let (process, high, cached) = (zeros(0xe8), zeros(0x5a0), zeros(0x60));
+        let (process, middle_high, high, cached) = (zeros(0xe8), zeros(0x4c0), zeros(0x5a0), zeros(0x60));
         // SAFETY: the objects have at least these sizes, the constructors these signatures, and the actor's table the
         // functions that are replaced in a copy of it.
         unsafe {
@@ -468,14 +486,27 @@ impl Made {
             for (address, object) in [(AI_PROCESS, process), (CACHED_VALUES, cached)] {
                 game.function::<unsafe extern "win64" fn(usize) -> usize>(address)(object);
             }
-            *((process + 0x8) as *mut usize) = zeros(0x4c0);
+            *((process + 0x8) as *mut usize) = middle_high;
             *((process + 0x10) as *mut usize) = high;
             *((process + 0x58) as *mut usize) = cached;
             *((actor + place::PROCESS) as *mut usize) = process;
             *((actor + place::BASE) as *mut usize) = base();
             *((actor + place::RACE) as *mut usize) = zeros(0x800);
         }
-        Self { actor, high, cached }
+        Self { actor, process, middle_high, high, cached }
+    }
+
+    /// Gives the record of the actor perks with these ranks, by the address of each.
+    pub fn set_recorded_perks(&self, perks: &[(usize, u8)]) {
+        /// Where a person has `BGSPerkRankArray`, which has a list and its length.
+        const PERKS: usize = 0x188;
+
+        let list: Vec<[usize; 2]> = perks.iter().map(|&(perk, rank)| [perk, rank.into()]).collect();
+        // SAFETY: the place of the fields. The list is never freed.
+        unsafe {
+            *((base() + PERKS + 0x8) as *mut *const [usize; 2]) = list.leak().as_ptr();
+            *((base() + PERKS + 0x10) as *mut u32) = perks.len() as u32;
+        }
     }
 
     /// Lets the actor be as `state` says.

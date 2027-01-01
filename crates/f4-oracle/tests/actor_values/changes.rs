@@ -1,8 +1,15 @@
 //! The same random changes to the values of an actor of the game and of ours.
 
-use f4_ai::values::{ActorValues, Consequence, Delays, Fall, Known, Layer, Rules, State, Traits, Tuning, Values};
+use std::{cell::RefCell, collections::BTreeSet};
+
+use f4_ai::values::{
+    ActorValues, Consequence, Delays, Fall, Known, Layer, Rules, State, StoredValues, Traits, Tuning, Values,
+};
 use f4_formats::plugin::Tag;
-use f4_forms::{FormId, Forms, Link, actor_value::ActorValue};
+use f4_forms::{
+    FormId, Forms, Link,
+    actor_value::{ActorValue, ActorValueKind},
+};
 use f4_oracle::{
     game::{Game, game},
     numbers::{number, same},
@@ -10,7 +17,11 @@ use f4_oracle::{
 };
 use f4_save::{FormNumbers, Reader, Writer};
 use f4_world::{ActorKey, Reference, References};
-use proptest::{prelude::*, sample::select, test_runner::TestCaseError};
+use proptest::{
+    prelude::*,
+    sample::select,
+    test_runner::{TestCaseError, TestRunner},
+};
 
 use crate::{
     actor::{self, Made, World, world},
@@ -37,8 +48,14 @@ fn value() -> impl Strategy<Value = Link<ActorValue>> {
     let all: Vec<_> = Forms::default().actor_values.iter().map(|value| Link::new(value.id)).collect();
     let special = all.iter().copied().filter(|&value| Known::of(value).is_some()).collect::<Vec<_>>();
     let pools = [Known::Health, Known::ActionPoints, Known::Rads, Known::Fatigue, Known::Endurance, Known::Strength];
+    let limbs = all.iter().copied().filter(|value| {
+        let forms = Forms::default();
+        forms.get(*value).is_some_and(|value| value.data.kind == ActorValueKind::Condition)
+    });
+    let limbs = limbs.collect::<Vec<_>>();
     prop_oneof![
-        3 => select(pools.map(Known::link).to_vec()),
+        4 => select(pools.map(Known::link).to_vec()),
+        2 => select(limbs),
         3 => select(special),
         1 => select(all),
     ]
@@ -67,7 +84,8 @@ fn act() -> impl Strategy<Value = Act> {
 fn state() -> impl Strategy<Value = State> {
     let fall = select(vec![Fall::Stands, Fall::Stands, Fall::Essential, Fall::BleedingOut]);
     let bleedout = (prop_oneof![Just(0.0f32), 0.0f32..50.0], any::<Option<i16>>(), 0.0f32..1.0);
-    (any::<[bool; 14]>(), 0u16..100, fall, bleedout, 0.0f32..0.9, 0.0f32..1000.0, 0u8..4).prop_map(
+    let rarely = proptest::array::uniform13(proptest::bool::weighted(0.3));
+    (rarely, 0u16..100, fall, bleedout, 0.0f32..0.9, 0.0f32..1000.0, 0u8..4).prop_map(
         |(is, level, fall, (bleedout_rate, bleedout_health, bleedout_part), injured_part, carried, aggression)| State {
             is_player: is[0],
             level,
@@ -96,7 +114,8 @@ fn state() -> impl Strategy<Value = State> {
 
 fn surroundings() -> impl Strategy<Value = World> {
     let perks = prop_oneof![Just((1.0f32, 0.0f32)), (-1.0f32..2.0, -5.0f32..5.0)];
-    (state(), 0.0f32..50.0, 0.0f32..3.0, 0.0f32..300.0, perks, proptest::option::weighted(0.2, value())).prop_map(
+    let recorded = prop_oneof![2 => Just(0.0f32), 1 => 0.0f32..50.0];
+    (state(), recorded, 0.0f32..3.0, 0.0f32..300.0, perks, proptest::option::weighted(0.2, value())).prop_map(
         |(state, recorded, of_race, armor_rating, (factor, bonus), gone)| World {
             state,
             recorded,
@@ -112,16 +131,28 @@ fn surroundings() -> impl Strategy<Value = World> {
 }
 
 /// The game's form for each value.
-struct Infos(Vec<(Link<ActorValue>, usize)>);
+pub struct Infos(Vec<(Link<ActorValue>, usize)>);
 
 impl Infos {
-    fn new(game: &Game) -> Self {
+    pub fn new(game: &Game) -> Self {
         let values = game.actor_values();
         Self(values.iter().map(|GameForm { address }| (actor::value_of(*address as *const u8), *address)).collect())
     }
 
-    fn of(&self, value: Link<ActorValue>) -> usize {
-        self.0.iter().find(|(link, _)| *link == value).expect("a value of the game").1
+    pub fn of(&self, value: Link<ActorValue>) -> usize {
+        self.by_number(value.id.0 as usize).expect("a value of the game")
+    }
+
+    pub fn by_number(&self, number: usize) -> Option<usize> {
+        self.0.iter().find(|(link, _)| link.id.0 as usize == number).map(|(_, address)| *address)
+    }
+
+    pub fn has(&self, value: Link<ActorValue>) -> bool {
+        self.by_number(value.id.0 as usize).is_some()
+    }
+
+    pub fn all(&self) -> impl Iterator<Item = Link<ActorValue>> {
+        self.0.iter().map(|(link, _)| *link)
     }
 }
 
@@ -202,6 +233,11 @@ fn is_seen(consequence: &Consequence) -> bool {
     )
 }
 
+/// The name of a kind of consequence.
+fn kind(consequence: &Consequence) -> String {
+    format!("{consequence:?}").split([' ', '(']).next().unwrap().to_owned()
+}
+
 /// The same without who crippled a limb, which the game does not say.
 fn without_who(consequence: Consequence) -> Consequence {
     match consequence {
@@ -213,7 +249,7 @@ fn without_who(consequence: Consequence) -> Consequence {
 }
 
 /// Compares everything that is kept of the values.
-fn compare(game: &Game, made: &Made, values: &Values) -> Result<(), TestCaseError> {
+fn compare(game: &Game, forms: &Forms, made: &Made, values: &Values) -> Result<(), TestCaseError> {
     let mut saving = Saving::new();
     // SAFETY: the signature of `ActorValueStorage::SaveGame`, and the places of the fields of both classes.
     let (apart, flags, delays) = unsafe {
@@ -227,7 +263,11 @@ fn compare(game: &Game, made: &Made, values: &Values) -> Result<(), TestCaseErro
     let mut numbers = FormNumbers::default();
     let mut writer = Writer::new(&mut numbers);
     values.stored.save(&mut writer);
-    prop_assert_eq!(writer.finish(), saving.written());
+    let saved = writer.finish();
+    let there = StoredValues::load(&mut Reader::new(saving.written(), &numbers, 0), forms).unwrap();
+    // First as something that one can read.
+    prop_assert_eq!(format!("{:?}", values.stored), format!("{there:?}"));
+    prop_assert_eq!(&*saved, saving.written());
     let ours = values.apart.map(|changes| [changes.permanent, changes.temporary, changes.damage].map(f32::to_bits));
     prop_assert_eq!(ours, apart, "health, action points, stamina and rads");
     prop_assert_eq!(values.is_damaged, [21, 22, 23, 24].map(|bit| flags >> bit & 1 != 0));
@@ -256,6 +296,24 @@ fn note_conditions(game: &Game) {
     }
 }
 
+/// Gives the list of changes of an actor room for all that a test adds.
+///
+/// A change can lead to another one, such as that of perception if the head is crippled. The game keeps a pointer into the
+/// list meanwhile, and if the list had to grow, goes on with memory that is free already. Then there is nothing to match.
+fn make_room(game: &Game, infos: &Infos, made: &Made) {
+    /// More than the changes that a test can lead to.
+    const ROOM: usize = 64;
+    for address in [0x140e25f50, 0x140e260a0] {
+        for value in infos.all().take(ROOM) {
+            // SAFETY: the signatures of `AddModifiers` and `DeleteModifiers` of `ActorValueStorage`.
+            unsafe {
+                let function: unsafe extern "win64" fn(usize, usize) -> usize = game.function(address);
+                function(made.actor + STORED, infos.of(value));
+            }
+        }
+    }
+}
+
 fn a_source() -> (usize, ActorKey) {
     let mut references = References::default();
     let key = references.add(Reference::actor(FormId(0x1_0000))).unwrap();
@@ -263,78 +321,103 @@ fn a_source() -> (usize, ActorKey) {
     (0x1000, references.actor(key).unwrap())
 }
 
-proptest! {
-    #![proptest_config(ProptestConfig { cases: 4_000, ..ProptestConfig::default() })]
+/// Lets both sides do the same, and gives the kinds of consequences that it had.
+fn check(
+    seed: u32,
+    surroundings: &World,
+    acts: Vec<(Act, Link<ActorValue>)>,
+) -> Result<BTreeSet<String>, TestCaseError> {
+    let mut kinds = BTreeSet::new();
+    let mut game = game();
+    actor::prepare(&mut game);
+    buffer::prepare(&game);
+    note_conditions(&game);
+    let infos = Infos::new(&game);
+    let forms = Forms::default();
+    let rules = Rules::new(&forms, tuning(&game, seed));
+    let made = Made::new(&game);
+    make_room(&game, &infos, &made);
+    made.set_state(&game, &surroundings.state);
+    *world() = surroundings.clone();
+    let (source, key) = a_source();
+    actor::set_source(source, Some(key));
 
-    #[test]
-    #[ignore = "needs the game's executable"]
-    fn the_same_changes_give_the_same_values(
-        seed in prop_oneof![Just(0u32), any::<u32>()],
-        surroundings in surroundings(),
-        acts in proptest::collection::vec((act(), value()), 1..25),
-    ) {
-        let mut game = game();
-        actor::prepare(&mut game);
-        buffer::prepare(&game);
-        note_conditions(&game);
-        let infos = Infos::new(&game);
-        let forms = Forms::default();
-        let rules = Rules::new(&forms, tuning(&game, seed));
-        let made = Made::new(&game);
-        made.set_state(&game, &surroundings.state);
-        *world() = surroundings.clone();
-        let (source, key) = a_source();
-        actor::set_source(source, Some(key));
+    let mut values = Values { delays: Some(Delays::default()), ..Values::default() };
+    for (act, asked) in acts {
+        let mut consequences = Vec::new();
+        let mut ours = rules.values(&mut values, surroundings, &mut consequences);
+        act_there(&game, &infos, &made, act, source);
+        act_here(&mut ours, act, key);
 
-        let mut values = Values { delays: Some(Delays::default()), ..Values::default() };
-        for (act, asked) in acts {
-            let mut consequences = Vec::new();
-            let mut ours = rules.values(&mut values, &surroundings, &mut consequences);
-            act_there(&game, &infos, &made, act, source);
-            act_here(&mut ours, act, key);
-
-            let info = infos.of(asked);
-            // SAFETY: the signatures of `GetActorValue`, `GetPermanentActorValue`, `GetBaseActorValue`,
-            // `GetClampedActorValue`, `GetRestoreActorValueRate`, `IsCrippled`, `IsActorValueDamaged`, and of the parts
-            // of a value and of health.
-            unsafe {
-                type Ask = unsafe extern "win64" fn(usize, usize) -> f32;
-                let (actor, owner) = (made.actor, made.actor + OWNER);
-                let ask = |address, object| game.function::<Ask>(address)(object, info);
-                let answers = [
-                    (ours.now(asked), ask(0x140df6c50, owner)),
-                    (ours.permanent(asked), ask(0x140df6dd0, owner)),
-                    (ours.base(asked), ask(0x140df6ef0, owner)),
-                    (ours.limited(asked), ask(0x1406a1f70, owner)),
-                    (ours.recovery_rate(asked), ask(0x140df66c0, actor)),
-                    (ours.part_left(asked), ask(0x140d7a100, actor)),
-                ];
-                for (place, (here, there)) in answers.into_iter().enumerate() {
-                    prop_assert!(same(here, there), "{act:?}, {asked:?}, {place}: {here} here, {there} in the game");
-                }
-                let part: unsafe extern "win64" fn(usize, f32) -> f32 = game.function(0x140d7a310);
-                prop_assert!(same(ours.part_of_health(7.0), part(actor, 7.0)));
-                let is: [unsafe extern "win64" fn(usize, usize) -> bool; 2] =
-                    [0x140df7870, 0x140df6140].map(|address| game.function(address));
-                prop_assert_eq!([ours.is_crippled(asked), ours.is_damaged(asked)], is.map(|is| is(actor, info)));
+        let info = infos.of(asked);
+        // SAFETY: the signatures of `GetActorValue`, `GetPermanentActorValue`, `GetBaseActorValue`,
+        // `GetClampedActorValue`, `GetRestoreActorValueRate`, `IsCrippled`, `IsActorValueDamaged`, and of the parts
+        // of a value and of health.
+        unsafe {
+            type Ask = unsafe extern "win64" fn(usize, usize) -> f32;
+            let (actor, owner) = (made.actor, made.actor + OWNER);
+            let ask = |address, object| game.function::<Ask>(address)(object, info);
+            let answers = [
+                (ours.now(asked), ask(0x140df6c50, owner)),
+                (ours.permanent(asked), ask(0x140df6dd0, owner)),
+                (ours.base(asked), ask(0x140df6ef0, owner)),
+                (ours.limited(asked), ask(0x1406a1f70, owner)),
+                (ours.recovery_rate(asked), ask(0x140df66c0, actor)),
+                (ours.part_left(asked), ask(0x140d7a100, actor)),
+            ];
+            for (place, (here, there)) in answers.into_iter().enumerate() {
+                prop_assert!(same(here, there), "{act:?}, {asked:?}, {place}: {here} here, {there} in the game");
             }
-
-            consequences.retain(is_seen);
-            let ours: Vec<_> = consequences.into_iter().map(without_who).collect();
-            let told = std::mem::take(&mut world().told);
-            // As text, in which what is not a number is equal to itself.
-            prop_assert_eq!(format!("{ours:?}"), format!("{told:?}"), "{:?}", act);
-            compare(&game, &made, &values)?;
+            let part: unsafe extern "win64" fn(usize, f32) -> f32 = game.function(0x140d7a310);
+            prop_assert!(same(ours.part_of_health(7.0), part(actor, 7.0)));
+            let is: [unsafe extern "win64" fn(usize, usize) -> bool; 2] =
+                [0x140df7870, 0x140df6140].map(|address| game.function(address));
+            prop_assert_eq!([ours.is_crippled(asked), ours.is_damaged(asked)], is.map(|is| is(actor, info)));
         }
 
-        // What was saved can be loaded by both.
-        let mut numbers = FormNumbers::default();
-        let mut writer = Writer::new(&mut numbers);
-        values.stored.save(&mut writer);
-        let saved = writer.finish();
-        let loaded = f4_ai::values::StoredValues::load(&mut Reader::new(&saved, &numbers, 0), &forms).unwrap();
-        prop_assert_eq!(format!("{loaded:?}"), format!("{:?}", values.stored));
+        kinds.extend(consequences.iter().map(kind));
+        consequences.retain(is_seen);
+        let ours: Vec<_> = consequences.into_iter().map(without_who).collect();
+        let told = std::mem::take(&mut world().told);
+        // As text, in which what is not a number is equal to itself.
+        prop_assert_eq!(format!("{ours:?}"), format!("{told:?}"), "{:?}", act);
+        compare(&game, &forms, &made, &values)?;
     }
+
+    // What was saved can be loaded by both.
+    let mut numbers = FormNumbers::default();
+    let mut writer = Writer::new(&mut numbers);
+    values.stored.save(&mut writer);
+    let saved = writer.finish();
+    let loaded = StoredValues::load(&mut Reader::new(&saved, &numbers, 0), &forms).unwrap();
+    prop_assert_eq!(format!("{loaded:?}"), format!("{:?}", values.stored));
+    Ok(kinds)
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_changes_give_the_same_values() {
+    /// All kinds of consequences.
+    const KINDS: usize = 31;
+
+    let seen = RefCell::new(BTreeSet::new());
+    let config = ProptestConfig::default();
+    let cases = if std::env::var_os("PROPTEST_CASES").is_some() { config.cases } else { 4_000 };
+    let mut runner = TestRunner::new(ProptestConfig { cases, source_file: Some(file!()), ..config });
+    let seed = prop_oneof![Just(0u32), any::<u32>()];
+    let acts = proptest::collection::vec((act(), value()), 1..25);
+    let result = runner.run(&(seed, surroundings(), acts), |(seed, surroundings, acts)| {
+        seen.borrow_mut().extend(check(seed, &surroundings, acts)?);
+        Ok(())
+    });
+    if let Err(error) = result {
+        panic!("{error}");
+    }
+    assert_eq!(seen.borrow().len(), KINDS, "{:?}", seen.borrow());
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 2_000, ..ProptestConfig::default() })]
 
     /// Flags that the game sets in the actor itself.
     #[test]

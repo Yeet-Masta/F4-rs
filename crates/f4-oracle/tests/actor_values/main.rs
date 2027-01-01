@@ -9,5 +9,6 @@ mod changes;
 mod costs;
 mod people;
 mod perks;
+mod plugins;
 mod sizes;
 mod time;
