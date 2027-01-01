@@ -70,6 +70,8 @@ pub(super) struct Corners<'a> {
     ground: &'a Ground<'a>,
     part: &'a Part,
     height_difference: f32,
+    /// The place on the ground at which the way begins.
+    start: Location,
     /// First the start, then the goal, and then all others.
     corners: Vec<Corner>,
 }
@@ -81,7 +83,8 @@ impl<'a> Corners<'a> {
     pub(super) fn new(search: &'a Search<'a>, ground: &'a Ground<'a>, part: &'a Part, height_difference: f32) -> Self {
         let point = |kind, center| Corner { kind, circle: Sphere { center, radius: 0.0 } };
         let corners = vec![point(Kind::Start, part.start.position), point(Kind::Goal, part.end.position)];
-        let mut all = Self { search, ground, part, height_difference, corners };
+        let start = on_ground(search.meshes, part.start);
+        let mut all = Self { search, ground, part, height_difference, start, corners };
         let radius = search.walker.radius;
         let [left, right] = sides(search.meshes, &part.edges);
         for (side, centers) in [(Side::Left, left), (Side::Right, right)] {
@@ -103,9 +106,9 @@ impl<'a> Corners<'a> {
         /// So much more than the radius is needed to get past a corner.
         const PAST: f32 = 1.01;
         let (meshes, walker) = (self.search.meshes, self.search.walker);
-        let height = plane::height_at(meshes.corners(place.at), place.position).unwrap_or(place.position.z);
-        let body = Sphere { center: place.position.with_z(height), radius: walker.radius };
-        let edges = room::open_edges(meshes, Location { position: body.center, ..place }, body.radius, walker.moves);
+        let ground = on_ground(meshes, place);
+        let body = Sphere { center: ground.position, radius: walker.radius };
+        let edges = room::open_edges(meshes, ground, body.radius, walker.moves);
         let Some(&(_, closest)) = edges.first() else { return };
         if let Some(direction) = room::way_out(meshes, &edges, &body) {
             self.corners.extend((1..=PLACES).map(|number| {
@@ -242,9 +245,9 @@ impl<'a> Corners<'a> {
             })
             .filter_map(|tangent| {
                 let leg = Leg {
-                    exit: self.part.start,
+                    exit: self.start,
                     exit_angle: tangent.exit,
-                    entry: self.part.start,
+                    entry: self.start,
                     entry_angle: tangent.entry,
                     side: tangent.side,
                 };
@@ -367,6 +370,12 @@ impl<'a> Corners<'a> {
             place.is_some_and(|place| radius < SMALLEST || self.ground.walk_arc(place, center, radius, arc).is_some())
         })
     }
+}
+
+/// The place on a triangle that is above or below another one.
+fn on_ground(meshes: &Meshes, place: Location) -> Location {
+    let height = plane::height_at(meshes.corners(place.at), place.position).unwrap_or(place.position.z);
+    Location { position: place.position.with_z(height), ..place }
 }
 
 /// The corners to the left and to the right of a way through edges. Those that several edges share come once.

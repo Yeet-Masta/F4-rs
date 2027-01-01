@@ -32,7 +32,7 @@ impl Plane {
     /// The plane through two points that is level at a right angle to the way between them.
     pub(super) fn through(start: Vec3, end: Vec3) -> Self {
         let way = end - start;
-        Self { origin: start, normal: way.cross(plane::left_of(way)) }
+        Self { origin: start, normal: way.cross(Vec3::Z.cross(way)) }
     }
 
     /// Lifts a point to the plane if it is below it. In any case, somebody swims there.

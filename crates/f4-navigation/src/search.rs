@@ -66,7 +66,10 @@ impl<'a> Search<'a> {
         Self { meshes, settings, walker, preference: Preference::Seek, allowed: None, area: None, narrow: &[] }
     }
 
-    /// Finds the triangles that lead from the cheapest of some starts to a goal.
+    /// Finds the triangles that lead from one of some starts to a goal.
+    ///
+    /// It begins with the start that is closest to the goal. Ways from the others are only tried once those from there
+    /// are at an end, or cost [too much](PathSettings::patience).
     ///
     /// The way is a good one, but not always the cheapest, because the estimate of what is left can be too high.
     ///
@@ -74,7 +77,9 @@ impl<'a> Search<'a> {
     ///
     /// If a start is on a mesh that is no longer loaded.
     pub fn triangles(&self, starts: &[Location], goal: Location) -> Route {
-        let mut open = Open { nodes: Vec::new(), by_number: HashMap::new(), queue: Queue::default() };
+        let farthest = starts.iter().map(|start| (start.position - goal.position).length()).fold(0.0, f32::max);
+        let most = farthest * self.settings.patience;
+        let mut open = Open { nodes: Vec::new(), by_number: HashMap::new(), queue: Queue::default(), most };
         for &place in starts {
             let rest = (place.position - goal.position).length();
             open.start(number(self.meshes, place.at), Node { place, cost: 0.0, rest, before: None });
@@ -178,13 +183,15 @@ struct Open {
     nodes: Vec<Node>,
     by_number: HashMap<u32, usize>,
     queue: Queue,
+    /// Triangles with a greater estimate come last, together with the starts.
+    most: f32,
 }
 
 impl Open {
     fn start(&mut self, number: u32, node: Node) {
         if let hash_map::Entry::Vacant(entry) = self.by_number.entry(number) {
             entry.insert(self.nodes.len());
-            self.queue.push(self.nodes.len(), node.cost + node.rest);
+            self.queue.push_late(self.nodes.len(), node.cost + node.rest);
             self.nodes.push(node);
         }
     }
@@ -217,7 +224,12 @@ impl Open {
             return false;
         }
         self.nodes[node].before = Some((before, edge));
-        self.queue.push(node, self.nodes[node].cost + self.nodes[node].rest);
+        let estimate = self.nodes[node].rest + self.nodes[node].cost;
+        if estimate >= self.most {
+            self.queue.push_late(node, estimate);
+        } else {
+            self.queue.push(node, estimate);
+        }
         true
     }
 

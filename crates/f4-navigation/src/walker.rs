@@ -119,6 +119,8 @@ settings! {
         longest_edge: f32 = Ini("fMaxEdgeLength:Pathfinding", 512.0),
         /// Factor for preferred triangles while the way through the triangles is straightened.
         preferred_in_line: f32 = Ini("fDefaultPreferredFactor:Pathfinding", 0.5),
+        /// Ways that cost more than this, times the distance from the start to the goal, are tried last.
+        patience: f32 = Ini("fMaxFitnessMultiplier:Pathfinding", 2.0),
         /// The smallest obstacle beside its way that a large actor looks for.
         obstacle_width: f32 = Ini("fPseudoSweptSegmentMinObstacleWidth:BSPathing", 30.0),
         /// A step of this height is always possible, however short it is.

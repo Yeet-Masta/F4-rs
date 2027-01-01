@@ -7,7 +7,8 @@ use std::{
 
 /// Hands out nodes, the one with the least estimate first. Among equal ones, the last that came is the first to go.
 ///
-/// The original sorts them into twenty buckets by their estimate. That only makes it faster: the order is the same.
+/// The original sorts them into twenty buckets by their estimate. Only the last of these changes the order: what is in
+/// there is [late](Self::push_late), and has to wait for all others.
 #[derive(Debug, Default)]
 pub(crate) struct Queue {
     heap: BinaryHeap<Entry>,
@@ -18,14 +19,15 @@ pub(crate) struct Queue {
 
 #[derive(Debug)]
 struct Entry {
+    is_late: bool,
     estimate: f32,
     number: u32,
     node: usize,
 }
 
 impl Entry {
-    fn rank(&self) -> (Reverse<Estimate>, u32) {
-        (Reverse(Estimate(self.estimate)), self.number)
+    fn rank(&self) -> (Reverse<(bool, Estimate)>, u32) {
+        (Reverse((self.is_late, Estimate(self.estimate))), self.number)
     }
 }
 
@@ -69,11 +71,20 @@ impl PartialOrd for Entry {
 impl Queue {
     /// Adds a node. If it is there already, it gets another place.
     pub(crate) fn push(&mut self, node: usize, estimate: f32) {
+        self.add(node, estimate, false);
+    }
+
+    /// Adds a node that comes after all that are not late.
+    pub(crate) fn push_late(&mut self, node: usize, estimate: f32) {
+        self.add(node, estimate, true);
+    }
+
+    fn add(&mut self, node: usize, estimate: f32, is_late: bool) {
         if self.current.len() <= node {
             self.current.resize(node + 1, None);
         }
         self.current[node] = Some(self.next);
-        self.heap.push(Entry { estimate, number: self.next, node });
+        self.heap.push(Entry { is_late, estimate, number: self.next, node });
         self.next += 1;
     }
 
@@ -108,7 +119,9 @@ mod tests {
         queue.push(4, 2.5);
         queue.remove(2);
         queue.remove(17);
+        queue.push_late(5, 0.1);
+        queue.push_late(6, 0.0);
         let order: Vec<_> = std::iter::from_fn(|| queue.pop()).collect();
-        assert_eq!(order, [3, 1, 4, 0]);
+        assert_eq!(order, [3, 1, 4, 0, 6, 5]);
     }
 }
