@@ -7,6 +7,7 @@ mod change;
 mod clock;
 mod collide;
 mod emit;
+mod look;
 
 use f4_core::{
     maths::{Sphere, Transform},
@@ -15,6 +16,7 @@ use f4_core::{
 use f4_formats::nif::{animation::Keys, particles::Emitter};
 use glam::{Vec3, Vec4};
 
+pub use self::look::LookChanges;
 use self::{
     change::{Change, Moment},
     clock::{Clock, Schedule},
