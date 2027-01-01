@@ -1,6 +1,19 @@
 # num-cast-try-from
 
-> Convert numbers with `From` for widening and `TryFrom` for narrowing; keep `as` for casts you know are lossless or intentionally truncating
+> Convert with `From` and `TryFrom`; where the original casts a float to a whole number, reproduce what x86 does outside the range
+
+## In This Repository
+
+`as` is fine and common here for `u32` to `usize` (all targets have 64 bits) and for whole numbers to `f32`. Floats to whole numbers need care, because Rust saturates and the original does not. Measured on the pinned nightly:
+
+| Value | `as i32` | The original (`cvttss2si`) | `as u8` | The original (`i32`, then its low byte) |
+|---|---:|---:|---:|---:|
+| NaN | 0 | -2147483648 | 0 | 0 |
+| 3e9 | 2147483647 | -2147483648 | 255 | 0 |
+| 300.0 | 300 | 300 | 255 | 44 |
+| -1.0 | -1 | -1 | 0 | 255 |
+
+For a byte, write `x as i32 as u8`. For NaN, see how `water_height` is read in `crates/f4-forms/src/cell.rs`. Which instruction the original uses can differ, so let the oracle test try NaN, infinities, negative numbers and ones beyond the range. Where the original's result is a clear mistake, `HANDOFF.md` section 3 says when it may be fixed.
 
 ## Why It Matters
 

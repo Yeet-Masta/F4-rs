@@ -7,6 +7,8 @@ Use this reference for `f4-oracle`, the only crate that calls C++ or the game, a
 | What is called | How |
 |---|---|
 | The game's executable (oracle C) | `f4_oracle::game`: `Game::function` with the address and an `unsafe extern "win64" fn` type |
+| A record, as the game reads it | `Game::load_form` in `crates/f4-oracle/src/records.rs` |
+| The game's Havok: shapes, worlds, rays, single steps | `Game::havok` in `crates/f4-oracle/src/havok.rs`. One thread, and lengths in meters |
 | One C++ file built with Clang 21 (oracle A) | `cargo xtask oracle`, then `unsafe extern "C"` with `#[link_name]` |
 
 `cxx`, `autocxx` and `bindgen` do not fit: the C++ has no real declarations, only partial stand-ins per function. C2Rust translates C, and line by line, which this project does not want.

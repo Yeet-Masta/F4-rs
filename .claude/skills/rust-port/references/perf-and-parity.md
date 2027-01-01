@@ -1,103 +1,92 @@
-# Performance and Parity Gates
+# The Same Results, and Speed
 
-Use this reference to keep migration quality measurable.
+What compiles, passes a simple test and is still not what the original does. Which oracle proves what is in `HANDOFF.md` section 5, which wins over this file.
 
-## Functional Parity Gates
+- [Whole numbers](#whole-numbers)
+- [Floats](#floats)
+- [Order and lifetime](#order-and-lifetime)
+- [When a comparison with the game fails](#when-a-comparison-with-the-game-fails)
+- [Speed](#speed)
 
-Which oracle proves what, and when a tolerance is allowed, is in `HANDOFF.md` section 5. That wins over this file.
+## Whole numbers
 
-1. Characterization tests pass for all required features.
-2. Golden vectors match byte-for-byte where protocol/file compatibility matters.
-3. Error behavior remains compatible for public APIs.
-
-## Differential Testing
-
-The gold standard for validating migration correctness: provide the same input to both C++ and Rust implementations and compare outputs.
-
-1. Build a harness that runs both implementations on the same input corpus.
-2. Compare outputs byte-for-byte (or structurally for complex outputs).
-3. Use differential fuzzing to generate random inputs and detect behavioral divergence.
-4. Tests that need the game's files are `#[ignore]`d, so CI cannot run them. Run them before each commit that touches what they cover.
-
-### Differential Fuzzing Setup
-
-```rust
-// Harness example using cargo-fuzz
-fuzz_target!(|data: &[u8]| {
-    let cpp_result = unsafe { cpp_parse(data.as_ptr(), data.len()) };
-    let rust_result = rust_parse(data);
-    assert_eq!(cpp_result, rust_result);
-});
-```
-
-## Silent Behavior Differences
-
-These compile cleanly and pass simple tests, but change behavior. Add characterization tests for each one the module relies on.
-
-| Area | C++ | Rust | Porting action |
+| Area | C++ | Rust | What to do |
 |---|---|---|---|
-| Signed overflow | Undefined behavior | Panics in debug, wraps in release (by default) | Choose `checked_*`, `wrapping_*`, or `saturating_*` explicitly |
-| Unsigned overflow | Wraps | Panics in debug, wraps in release (by default) | Use `wrapping_*` where C++ relied on it (hashes, checksums) |
-| Oversized shift | Undefined behavior | Panics in debug, masks the shift amount in release | Use `checked_shl` or `wrapping_shl` |
-| Narrowing integers | Implicit | Explicit; `as` truncates silently | Use `try_from` unless truncation is intended |
-| Float to int | Undefined behavior if out of range | `as` saturates; NaN becomes 0 | Test out-of-range and NaN inputs |
-| Mixed signed/unsigned arithmetic | Implicit conversion | Compile error | Reproduce the C++ conversion deliberately, do not just add `as` |
-| Member destruction order | Reverse of declaration | Declaration order | Reorder fields, or use `ManuallyDrop`, when order matters |
-| Local destruction order | Reverse of declaration | Reverse of declaration | None |
-| Hash iteration order | Implementation-defined, often repeatable | `HashMap` is randomized per instance | Use `BTreeMap` or sort before output |
-| Out-of-bounds `v[i]` | Undefined behavior | Panics | Use `get` where the C++ caller tolerated bad indices |
-| `char` signedness | Platform-dependent | `u8` or `i8`; `char` is a Unicode scalar | Use `u8`, or `c_char` at the boundary |
+| Unsigned overflow | Wraps | Panics in debug, wraps in release | `wrapping_*` where the original relies on it |
+| Signed overflow | Undefined, in practice wraps | The same as above | `wrapping_*` if the game shows that it wraps |
+| Shift by the width or more | Undefined; x86 takes the lowest 5 or 6 bits | Panics in debug, masks in release | `wrapping_shl` |
+| Narrowing | Silent | `as`, also silent | `as` with the original's width in between: `x as u16 as u32` |
+| `char` | Signed with Microsoft's compiler | `u8` | Comparisons, case and hashes with letters outside ASCII: `i8` where the original has it |
+| Mixed signed and unsigned | Converts to unsigned | Does not compile | Work out which one the original compares as |
+| `bool` | May hold other values than 0 and 1 | Only 0 and 1 | Read a `u8` and compare with 0 |
+| Index out of range | Reads what is there | Panics | An error, or what makes sense. Needs no proof first |
 
-Differential tests should compare debug and release Rust builds against C++, since overflow behavior differs between them.
+CI runs tests in debug and release, because overflow differs between them.
 
-## Performance Gates
+## Floats
 
-1. Compare Rust and C++ on the same representative workloads.
-2. Track frame time, allocations, and peak RSS.
-3. Write the numbers before and after into the commit.
-4. Always benchmark in `--release` mode. Never compare debug Rust vs optimized C++.
-5. Use Criterion for statistical significance (confidence intervals, outlier detection).
+Measured with the pinned nightly on x86-64, in debug and release. The original's compiler uses the SSE instructions on the right.
 
-Load [performance-traps.md](./performance-traps.md) for specific Rust patterns that silently degrade performance.
+**Float to whole number.** Rust gives the nearest limit, and 0 for NaN. `cvttss2si` gives `0x80000000` for all that does not fit.
 
-## Safety and Correctness Gates
+| Value | `as i32` | `cvttss2si` |
+|---|---:|---:|
+| 1.9, -1.9 | 1, -1 | 1, -1 |
+| 3e9, infinity | 2147483647 | -2147483648 |
+| -3e9 | -2147483648 | -2147483648 |
+| NaN | 0 | -2147483648 |
 
-1. Run `cargo test` and `cargo clippy` with strict warnings.
-2. Run sanitizer/fuzz/property tests for parser or boundary-heavy paths.
-3. Require explicit review for any newly introduced `unsafe`.
+For a narrower type the original mostly converts to `i32` and keeps the low bytes: 300.0 becomes 44 in a byte, while `as u8` says 255. Write `x as i32 as u8`. For `u32`, it often converts to 64 bits first, so -1.0 becomes 4294967295: `x as i64 as u32`.
 
-### Testing Spectrum
+**Minimum and maximum.** `maxss(a, b)` is exactly `if a > b { a } else { b }`, so the second one wins if either is NaN. `f32::max` gives the one that is a number.
 
-Apply progressively stronger verification based on risk level:
-
-| Level | Tool | Use When |
+| `a`, `b` | `a.max(b)` | `maxss(a, b)` |
 |---|---|---|
-| Unit tests | `cargo test` | Every module, every PR |
-| Lint | `cargo clippy -- -D warnings` | Every PR (block merge on warnings) |
-| Property tests | `proptest` / `quickcheck` | Parsing, encoding, math-heavy logic |
-| Fuzzing | `cargo-fuzz` / `bolero` | Parser boundaries, format handlers, FFI layers |
-| Miri | `cargo miri test` | Pure-Rust `unsafe` code (see limits below) |
-| Formal verification | Kani | Critical unsafe code, security-sensitive paths |
+| NaN, 1.0 | 1.0 | 1.0 |
+| 1.0, NaN | 1.0 | NaN |
 
-### Miri Limits
+Use `max` and `min` where NaN cannot come in. Otherwise write the comparison out in the original's order. Rust does not promise which zero `max(0.0, -0.0)` gives. `clamp` keeps NaN, and panics if the limits are the wrong way around or NaN.
 
-Miri interprets Rust and stops with "unsupported operation: can't call foreign function" when a test calls into C++. Therefore:
+**What is exact, and what is not:**
 
-1. Structure code so `unsafe` logic can be tested without crossing FFI, and run Miri on those tests.
-2. Skip FFI tests under Miri with `#[cfg_attr(miri, ignore)]`.
-3. Cover the FFI boundary itself with sanitizers and differential fuzzing.
-4. `-Zmiri-native-lib` can call simple C functions, but it does not check them. See [nightly-toolchain.md](./nightly-toolchain.md).
+- `+ - * /`, `sqrt`, `floor`, `ceil`, `trunc`, `round`, `round_ties_even` and `mul_add` always give the same bits.
+- `powf`, `powi`, `exp`, `ln`, `sin`, `cos`, `tan`, `atan2` and the like are not specified to the last bit. They can differ with the platform, the Rust version, and between a constant and a value at run time. The test process uses Rust's versions for the game as well, so it cannot show a difference from Microsoft's.
+- `mul_add` is not `a * b + c`: the result differed for 30,711 of 99,999 inputs. Use it only if the machine code has `vfmadd`.
+- `powf(0.5)` is not `sqrt`: 58 of 99,999 differed.
+- `round` goes away from zero at a half, `round_ties_even` to the even one, as `cvtss2si` does.
+- Do not use `algebraic_*`: it lets the compiler change the result from build to build.
+- `x / 100.0` is not `x * 0.01`. The decompiled text has the one where the game has the other. The machine code decides.
+- Comparisons with NaN are false in both languages, but `/fp:fast` lets the original take either branch. Keep what the game does if data can have NaN, and say so, as `Comparison::holds` does.
 
-### Sanitizer Integration for Mixed C++/Rust Builds
+**Do not reorder arithmetic to make it prettier.** `(a + b) + c` and `a + (b + c)` have other last bits. If a clearer form changes bits, keep the original's order and name the parts.
 
-When C++ and Rust coexist in the same binary:
+## Order and lifetime
 
-1. Compile both with matching sanitizers (`-fsanitize=address` + `-Zsanitizer=address`). Load [nightly-toolchain.md](./nightly-toolchain.md) for tested commands.
-2. Link against the same sanitizer runtime (compiler-rt).
-3. If Rust initializes memory that C++ later reads, the C++ memory sanitizer must know the memory is valid. This requires instrumenting both sides.
-4. Test the FFI boundary layer under sanitizers, not just each side independently.
+| Area | C++ | Rust | What to do |
+|---|---|---|---|
+| Fields are destroyed | In reverse | In the order of declaration | Only matters if `Drop` does something. Reorder the fields |
+| Hash tables | Order depends on the table, often the same in each run | Another order in each run | Never let it reach behavior or output |
+| Sorting | `qsort` and `std::sort` may swap equal ones | `sort` keeps their order | `sort_by_key` is fine, unless the original's order of equal ones is visible |
+| Random numbers | Each call moves the generator on | The same | The number and order of calls are part of the behavior |
+| Settings | Read when used | Copied into a group | Read them again where the original does |
 
-### Dependency Auditing
+## When a comparison with the game fails
 
-1. Check licence, maintenance and `cargo tree` before adding a crate. What ships must not wrap C or C++, except `steamworks`.
-2. CI runs `cargo deny check`.
+Look in this order. Most failures are one of the first three.
+
+1. Is the signature right? `cargo xtask where <address>` shows the arguments that the C++ leaves out. A wrong one looks like a wrong result.
+2. Are constants and settings those of the game? `cargo peek <address> f32` prints them. `game.settings(seed)` checks names and defaults.
+3. Is it a case from the tables above? Make the input smaller until one value is left, and print its bits.
+4. Does the C++ say something else than the machine code? The machine code is right.
+5. Did the game read memory that is not initialized, or behind a field? Then there is nothing to match. Leave the case out, and say why.
+
+Only then think about a tolerance.
+
+## Speed
+
+1. Measure first, with a release build and the owner's files: a busy place in `f4 view`, or reading all plugins.
+2. Change one thing, and write the numbers before and after into the commit.
+3. Keep the simple version in the tests as the reference for the fast one.
+4. Results must not change, or within a stated tolerance if the thing is free. What is locked gets none.
+
+What costs most in ported code is in [performance-traps.md](performance-traps.md).

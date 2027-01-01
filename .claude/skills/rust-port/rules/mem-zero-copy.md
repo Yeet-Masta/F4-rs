@@ -2,6 +2,10 @@
 
 > Use zero-copy patterns with slices and `Bytes`
 
+## In This Repository
+
+`Reader::bytes` and `Reader::until_zero` lend from the file. Lend while reading, and own (`Box<str>`, `Vec`) what the game keeps, so that no form borrows from a file.
+
 ## Why It Matters
 
 Zero-copy means working with data without copying it. Instead of allocating new memory and copying bytes, you work with references to the original data. This dramatically reduces memory usage and improves performance, especially for large data.

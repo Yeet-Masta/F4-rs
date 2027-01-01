@@ -1,6 +1,16 @@
 # test-integration-dir
 
-> Put integration tests in the `tests/` directory
+> Put tests against the game into `crates/f4-oracle/tests/`, and tests without it beside the code
+
+## In This Repository
+
+| Test | Place |
+|---|---|
+| Known values, edge cases, made-up files | `#[cfg(test)] mod tests` in the same file. CI runs these, so each module needs a few |
+| Against the executable or the owner's files | `crates/f4-oracle/tests/`, with `#[ignore = "needs the game's executable"]`, `"needs the game's files"` or `"needs the game's executable and files"` |
+| Whether a boundary can be used from outside | `tests/` of the crate itself, such as `crates/f4-script/tests/made_up_class.rs` |
+
+A group of related tests is a folder with a `main.rs`, as in `crates/f4-oracle/tests/record_values/main.rs`, not many files that each become a program.
 
 ## Why It Matters
 
@@ -141,4 +151,3 @@ cargo test --test api_tests test_login
 
 - [test-cfg-test-module](./test-cfg-test-module.md) - Unit test modules
 - [test-descriptive-names](./test-descriptive-names.md) - Test naming
-- [test-utils-feature-gated](test-utils-feature-gated.md) - Gate test utilities behind a feature

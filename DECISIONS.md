@@ -234,8 +234,14 @@ comparison with the game goes on catching mistakes.
   examples and fails if the dates differ. CI does not run it.
 - **Versions of crates stand once**, in `[workspace.dependencies]` (`proj-workspace-deps`). Cargo reports those that nothing uses.
 - **`unwrap`, `expect` and `panic!` are reported in crates of the program**, but not in tests (`err-no-unwrap-prod`). Public functions say when they fail (`doc-errors-section`).
-- **The release build stays as Cargo has it.** One picture of Sanctuary took 6.5 to 7.9 seconds with and without link-time optimization, and building took 20 seconds, 31 with `thin` and 54 with `fat` (`opt-lto-release` says to measure first). The files are 20 and 28 percent smaller with it.
+- **The release build stays as Cargo has it.** One picture of Sanctuary took 6.5 to 7.9 seconds with and without link-time optimization, and building took 20 seconds, 31 with `thin` and 54 with `fat` (`perf-release-profile`). The files are 20 and 28 percent smaller with it.
 - **`redundant_closure_for_method_calls` is off**: for functions of types with a lifetime, what it wants does not compile.
+- **It was fitted to this repository** in a second step: how its code reads (`house-style.md`), where each kind of work goes (`recipes.md`), what the engine's types become (`cpp-patterns.md`), and how Rust and x86 differ for casts and floats
+  (`perf-and-parity.md`, measured). Rules that need it have a part "In This Repository", which wins over the rest of the rule. The index of the rules moved out of `SKILL.md` into `references/rule-index.md`, as it was three quarters of what each session loads.
+- **32 more rules were left out**, for these reasons: nothing is published (`api-non-exhaustive`, `api-sealed-trait`, `api-serde-optional`, `api-dont-leak-types`, `doc-crate-readme`, `doc-alias-suggestions`, `name-crate-no-rs`, `proj-feature-additive`,
+  `test-utils-feature-gated`), there are no procedural macros (`macro-proc-two-crate`, `macro-proc-syn-quote`, `macro-proc-error-spans`, `macro-pin-impl-crate`), it is decided otherwise (`opt-lto-release`, `opt-codegen-units`, `opt-target-cpu`, `opt-pgo-profile`,
+  `mem-global-allocator`, `proj-mod-rs-dir`, which `proj-module-files` replaces), snapshots of results could put content of the game into the repository (`test-snapshot-testing`), or nothing here is a case for them (`mem-compact-string`, `mem-thinvec`, `obs-instrument-spans`,
+  `obs-no-sensitive-data`, `test-mockall-mocking`, `test-loom-concurrency`, `proj-bin-dir`, `proj-flat-small`, `proj-prelude-module`, `proj-workspace-large`, `serde-custom-with`, `serde-skip-empty`).
 
 ## Rules for work in parallel (1 January 2027)
 

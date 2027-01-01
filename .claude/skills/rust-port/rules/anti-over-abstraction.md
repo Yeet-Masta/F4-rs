@@ -122,5 +122,4 @@ pub fn process_orders_generic<S: Storage>(storage: &S, orders: Vec<Order>) { }
 ## See Also
 
 - [type-generic-bounds](./type-generic-bounds.md) - Minimal bounds
-- [api-sealed-trait](./api-sealed-trait.md) - Controlled extension
 - [trait-dyn-vs-generic](./trait-dyn-vs-generic.md) - When Box<dyn> is wrong

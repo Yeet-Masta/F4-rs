@@ -1,160 +1,31 @@
 # perf-release-profile
 
-> Optimize release profile settings
+> Leave the release profile as Cargo has it until a measurement says otherwise
 
 ## Why It Matters
 
-The default release profile prioritizes compile speed over runtime performance. For production binaries, tuning the release profile can yield significant performance improvements (10-40% in some cases) at the cost of longer compile times.
+Link-time optimization, a single codegen unit and `target-cpu=native` are common advice. Here they were measured or do not fit: one picture of Sanctuary took 6.5 to 7.9 seconds with and without LTO, while building went from 20 seconds to 31 (`thin`) and 54 (`fat`). `DECISIONS.md` has the entry.
 
-## Default Profile
+- **Do not set `target-cpu=native`**: the program has to run on other machines.
+- **Dependencies are already optimized in debug builds** (`[profile.dev.package."*"]`), because unpacking archives is slow otherwise. Do not remove it.
 
-```toml
-[profile.release]
-opt-level = 3
-debug = false
-lto = false
-codegen-units = 16
+## Good
+
+Measure in a profile of your own, and change `Cargo.toml` only with numbers in the commit and an entry in `DECISIONS.md`:
+
+```bash
+CARGO_PROFILE_RELEASE_LTO=thin cargo build --release -p f4
 ```
 
-## Optimized Profile
+For a profiler, full debug info without other changes:
 
-```toml
-[profile.release]
-opt-level = 3          # Maximum optimization
-lto = "fat"            # Full link-time optimization
-codegen-units = 1      # Better optimization, slower compile
-panic = "abort"        # Smaller binary, no unwinding
-strip = true           # Remove symbols
+```bash
+CARGO_PROFILE_RELEASE_DEBUG=true cargo build --release -p f4
 ```
 
-The `release` profile already uses `opt-level = 3`. Set it explicitly only when you want to document the choice.
-
-## Built-in Profiles
-
-Cargo has the built-in profiles `dev`, `release`, `test`, `bench`, and (since Rust 1.99) `debug`. On the pinned nightly, `dev` builds only line tables (`debug = "line-tables-only"`), so backtraces work but a debugger shows no variables. Use `cargo build --debug` (new in 1.103, short for `--profile debug`) for full debug info.
-
-The configs `build.profile` and `install.profile` (1.101) change the default profile. `trim-paths` in a profile (1.101) removes absolute paths from build outputs, which matters for binaries you share.
-
-Incremental compilation is off by default when the `CI` environment variable is set (since Rust 1.99). Do not set `CARGO_INCREMENTAL=1` in CI: it fills the cache with data that is rarely reused.
-
-## Profile Options
-
-| Option | Values | Effect |
-|--------|--------|--------|
-| `opt-level` | 0-3, "s", "z" | Optimization level |
-| `lto` | false, "thin", "fat" | Link-time optimization |
-| `codegen-units` | 1-256 | Parallel compilation units |
-| `panic` | "unwind", "abort" | Panic behavior |
-| `strip` | true, false, "symbols", "debuginfo", "none" | Binary stripping |
-| `debug` | true, false, 0-2 | Debug info level |
-
-## Optimization Levels
-
-| Level | Description | Use Case |
-|-------|-------------|----------|
-| `0` | No optimization | Debug builds |
-| `1` | Basic optimization | Fast compile |
-| `2` | Most optimizations | Balanced |
-| `3` | All optimizations | Maximum performance |
-| `"s"` | Optimize for size | Embedded |
-| `"z"` | Minimize size | Smallest binary |
-
-## LTO Options
-
-| Option | Compile Time | Performance | Binary Size |
-|--------|--------------|-------------|-------------|
-| `false` | Fast | Baseline | Larger |
-| `"thin"` | Medium | Good | Smaller |
-| `"fat"` | Slow | Best | Smallest |
-
-## Finding Build Artifacts
-
-The final binary is still copied to `target/<profile>/<name>`. Since Rust 1.100, Cargo uses a new layout for intermediate files, and that layout is not a stable interface. Since 1.102 Cargo also no longer puts `.rlib` files in `target/<profile>/`. Do not scrape `target/` for `.rlib`, `.d` or test binaries. Use `cargo build --message-format=json` and read the `filenames` / `executable` fields, or `cargo test --no-run --message-format=json`.
-
-## Custom Profiles
-
-```toml
-# Fast release builds for development
-[profile.release-dev]
-inherits = "release"
-lto = false
-codegen-units = 16
-
-# Maximum performance for production
-[profile.release-prod]
-inherits = "release"
-lto = "fat"
-codegen-units = 1
-strip = true
-
-# Profiling with symbols
-[profile.profiling]
-inherits = "release"
-debug = true
-strip = false
-```
-
-Use with: `cargo build --profile release-prod`
-
-## Dev Dependencies Optimization
-
-Speed up tests and dev builds:
-
-```toml
-[profile.dev]
-opt-level = 0
-
-# Optimize dependencies even in dev
-[profile.dev.package."*"]
-opt-level = 3
-```
-
-## Benchmarking Profile
-
-```toml
-[profile.bench]
-inherits = "release"
-debug = true      # For profiling
-strip = false     # Keep symbols for flamegraphs
-lto = "fat"       # Consistent with release-prod
-```
-
-## Size vs Speed Trade-offs
-
-```toml
-# Smallest binary
-[profile.min-size]
-inherits = "release"
-opt-level = "z"
-lto = "fat"
-codegen-units = 1
-panic = "abort"
-strip = true
-
-# Balance size and speed
-[profile.balanced]
-inherits = "release"
-opt-level = "s"
-lto = "thin"
-```
-
-## Workspace Configuration
-
-```toml
-# In workspace Cargo.toml
-[profile.release]
-lto = "fat"
-codegen-units = 1
-
-# Override for specific package
-[profile.release.package.fast-compile-lib]
-lto = false
-codegen-units = 16
-```
+On the pinned nightly, `cargo build` makes only line tables. `cargo build --debug` makes full debug info.
 
 ## See Also
 
-- [opt-lto-release](./opt-lto-release.md) - LTO details
-- [opt-codegen-units](./opt-codegen-units.md) - Codegen units
-- [opt-pgo-profile](./opt-pgo-profile.md) - Profile-guided optimization
-- [mem-global-allocator](mem-global-allocator.md) - Benchmark an alternative global allocator
+- [perf-profile-first](perf-profile-first.md) - measure before you change anything
+- [opt-inline-small](opt-inline-small.md) - inlining across crates without LTO

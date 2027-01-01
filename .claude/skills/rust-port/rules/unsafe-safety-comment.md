@@ -2,6 +2,10 @@
 
 > Write a `// SAFETY:` comment above every `unsafe` block and a `# Safety` section in every `unsafe fn`.
 
+## In This Repository
+
+Only `f4-oracle` has `unsafe` today. The comment says what was checked about the original: `// SAFETY: the signature of `CalcWeaponReach`.` or `// SAFETY: the places and types are those of the original's class.` If one reason covers every block of a test, write it once and add `#[expect(clippy::undocumented_unsafe_blocks, reason = "one comment is for all of them")]`.
+
 ## Why It Matters
 
 Unsafe blocks are unauditable without justification. A reviewer cannot verify invariants they cannot read. The `clippy::undocumented_unsafe_blocks` lint enforces this mechanically. The standard library, tokio, and bevy all require both forms before merging unsafe code.

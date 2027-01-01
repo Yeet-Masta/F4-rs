@@ -73,24 +73,6 @@ pub use v2::Client;
 pub use v1::Client as LegacyClient;
 ```
 
-## Pattern: Prelude Module
-
-```rust
-// src/lib.rs
-pub mod prelude {
-    pub use crate::{
-        Config,
-        Client,
-        Error,
-        Request,
-        Response,
-    };
-}
-
-// Users can glob import common items
-use my_crate::prelude::*;
-```
-
 ## Pattern: Feature-Gated Re-exports
 
 ```rust
@@ -157,8 +139,5 @@ pub use serde::*;  // Usually too broad
 
 ## See Also
 
-- [proj-prelude-module](./proj-prelude-module.md) - Prelude pattern
 - [proj-pub-crate-internal](./proj-pub-crate-internal.md) - Internal visibility
-- [api-non-exhaustive](./api-non-exhaustive.md) - API stability
-- [api-dont-leak-types](api-dont-leak-types.md) - Keep third-party types out of public APIs
 - [api-no-glob-reexports](api-no-glob-reexports.md) - Re-export items individually

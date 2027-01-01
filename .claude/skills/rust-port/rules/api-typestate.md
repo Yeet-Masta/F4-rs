@@ -200,4 +200,3 @@ impl Transaction<InProgress> {
 
 - [api-builder-pattern](./api-builder-pattern.md) - Basic builder pattern
 - [api-parse-dont-validate](./api-parse-dont-validate.md) - Type-driven invariants
-- [api-sealed-trait](./api-sealed-trait.md) - Restricting trait implementations
