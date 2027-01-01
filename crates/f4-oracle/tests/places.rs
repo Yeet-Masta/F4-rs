@@ -42,7 +42,7 @@ use f4_world::{
     cell::Cells,
     extra::{MapMarker, Role},
     places::{
-        Atlas, Fates, Places, Spot,
+        Atlas, Fates, NO_ZONE, Places, Spot,
         fates::Witness,
         linked::LocationLinks,
         locations::{self, LocationChanges, Locations, PlayerLocation, Roles},
@@ -230,13 +230,24 @@ fn make(game: &Game, tag: Tag, id: FormId) -> Object {
     form
 }
 
-/// Lets the game link a form to others, as it does once all plugins are read.
+/// Lets the game link a form to others, as it does once all plugins are read. There is no saved game.
 fn initialize(game: &Game, form: Object) {
     /// The place of `InitItemImpl` in the table of virtual functions.
     const INITIALIZE: usize = 0x16;
+    /// Where the game has the saved game, and the flags there. One says that it saves now, and then nothing is loaded.
+    const SAVED_GAME: usize = 0x1_45a7_3360;
+    const SAVED_GAME_FLAGS: usize = 0x360;
+    const IS_SAVING: u32 = 1 << 1;
+    /// The value of `bUseCombinedObjects`. They are not in the game here.
+    const USES_COMBINED: usize = 0x1_436e_9c00;
+    static NO_SAVED_GAME: OnceLock<Object> = OnceLock::new();
+
+    let saved = *NO_SAVED_GAME.get_or_init(|| zeros(0x1000));
+    write(saved, SAVED_GAME_FLAGS, IS_SAVING);
+    set_global(game, SAVED_GAME, saved);
+    set_global(game, USES_COMBINED, 0_u8);
     let functions: Object = read(form, 0);
-    let initialize: usize = read(functions, INITIALIZE * 8);
-    call!(game, initialize, fn(Object), form);
+    call!(game, read::<usize>(functions, INITIALIZE * 8), fn(Object), form);
 }
 
 /// A field of a record.
@@ -270,14 +281,14 @@ const PLACES: [Tag; 9] = [
 /// Everything that the owner's plugins say about places, read once.
 ///
 /// From then on, the game finds these forms.
-fn owned(game: &mut Game) -> &'static Owned {
+fn owned(game: &Game) -> &'static Owned {
     static OWNED: OnceLock<Owned> = OnceLock::new();
     let owned = OWNED.get_or_init(|| load_owned(game));
     *lock(&KNOWN) = Some(owned.theirs.clone());
     owned
 }
 
-fn load_owned(game: &mut Game) -> Owned {
+fn load_owned(game: &Game) -> Owned {
     let mut contents = BTreeMap::new();
     let found = data::files("esm").into_iter().map(|path| {
         let data = fs::read(&path).unwrap();
@@ -287,38 +298,50 @@ fn load_owned(game: &mut Game) -> Owned {
         Found { name, written: path.metadata().unwrap().modified().unwrap(), header }
     });
     let order = LoadOrder::new(found.collect(), &[], "").unwrap();
+    let plugins = order.plugins().iter().map(|plugin| {
+        // The game takes the number of a translated text for a text here, so the port has to do the same.
+        let header = Header { localized: false, ..plugin.header.clone() };
+        (Plugin { header, ..plugin.clone() }, contents.remove(&plugin.name).unwrap())
+    });
+    load_all(game, &plugins.collect::<Vec<_>>())
+}
+
+/// Lets the game and the port read these plugins.
+fn load_all(game: &Game, plugins: &[(Plugin, Vec<u8>)]) -> Owned {
+    /// Where the game has the area for what is in none.
+    const NO_ZONE_OBJECT: usize = 0x1_459d_6470;
+
     let mut forms = Forms::default();
     let mut atlas = Atlas::default();
     let mut last_plugins = HashMap::new();
-    for plugin in order.plugins() {
-        let data = &contents[&plugin.name];
+    for (place, (plugin, data)) in plugins.iter().enumerate() {
         forms.load(plugin, data, None).unwrap();
         atlas.follow(plugin, data, &forms).unwrap();
         *lock(&MASTERS) = masters_of(plugin);
-        load_places(game, plugin::read(data).unwrap().1, plugin, None, &mut last_plugins);
+        let mut note = |id: FormId| _ = last_plugins.insert(id, place);
+        load_places(game, plugin::read(data).unwrap().1, plugin, None, &mut note);
     }
-    let theirs = lock(&KNOWN).clone().unwrap();
 
     // The game has no list of plugins, so it does not know which one a form is from.
-    let link_all = |tag: Tag, ids: &mut dyn Iterator<Item = FormId>| {
+    let link_all = |ids: &mut dyn Iterator<Item = FormId>| {
         for id in ids {
-            *lock(&MASTERS) = masters_of(&order.plugins()[last_plugins[&id.0]]);
-            if tag == Cell::TAG { initialize_cell(game, theirs[&id.0]) } else { initialize(game, theirs[&id.0]) }
+            *lock(&MASTERS) = masters_of(&plugins[last_plugins[&id]].0);
+            initialize(game, find_form(id.0));
         }
     };
     // Regions only look whether the game ends.
-    let is_running = with_regions(game, std::iter::empty());
+    let is_running = all_forms_with(game, &Forms::default());
     with_all_forms(game, is_running, || {
-        link_all(World::TAG, &mut forms.worlds.iter().map(|form| form.id));
-        link_all(Region::TAG, &mut forms.regions.iter().map(|form| form.id));
-        link_all(EncounterZone::TAG, &mut forms.encounter_zones.iter().map(|form| form.id));
-        link_all(WorldLocation::TAG, &mut forms.locations.iter().map(|form| form.id));
-        link_all(Cell::TAG, &mut forms.cells.iter().map(|form| form.id));
+        link_all(&mut forms.worlds.iter().map(|form| form.id));
+        link_all(&mut forms.regions.iter().map(|form| form.id));
+        link_all(&mut forms.encounter_zones.iter().map(|form| form.id));
+        link_all(&mut forms.locations.iter().map(|form| form.id));
+        link_all(&mut forms.cells.iter().map(|form| form.id));
     });
     lock(&MASTERS).clear();
-
-    let all_forms = with_regions(game, forms.regions.iter().map(|region| theirs[&region.id.0]));
-    Owned { forms, atlas, theirs, all_forms }
+    let all_forms = all_forms_with(game, &forms);
+    set_global(game, NO_ZONE_OBJECT, make(game, EncounterZone::TAG, NO_ZONE));
+    Owned { forms, atlas, theirs: lock(&KNOWN).clone().unwrap(), all_forms }
 }
 
 /// The numbers that forms of a plugin and its masters begin with, in the order of its header.
@@ -326,19 +349,19 @@ fn masters_of(plugin: &Plugin) -> Vec<u32> {
     (0..=plugin.masters.len() as u32).map(|place| plugin.form_id(place << 24 | 0xfff).0 & !0xfff).collect()
 }
 
-/// Lets the game read the records of places.
+/// Lets the game read the records of places, and tells `note` of each.
 fn load_places(
     game: &Game,
     items: Items<'_>,
     plugin: &Plugin,
     world: Option<FormId>,
-    last_plugins: &mut HashMap<u32, usize>,
+    note: &mut impl FnMut(FormId),
 ) {
     for item in items {
         match item.unwrap() {
             PluginItem::Record(record) if PLACES.contains(&record.tag) && record.flags & Record::IGNORED == 0 => {
                 load_place(game, &record, plugin, world);
-                last_plugins.insert(plugin.form_id(record.id).0, plugin_number(plugin));
+                note(plugin.form_id(record.id));
             }
             PluginItem::Record(_) => {}
             PluginItem::Group(group) => {
@@ -349,17 +372,9 @@ fn load_places(
                     GroupKind::InteriorBlock(_) | GroupKind::InteriorSubBlock(_) => None,
                     _ => continue,
                 };
-                load_places(game, group.items, plugin, world, last_plugins);
+                load_places(game, group.items, plugin, world, note);
             }
         }
-    }
-}
-
-/// The place of a plugin in the load order of the owner, which has no small ones.
-fn plugin_number(plugin: &Plugin) -> usize {
-    match plugin.slot {
-        Slot::Normal(place) => place.into(),
-        Slot::Small(_) => panic!("{} is small", plugin.name),
     }
 }
 
@@ -370,7 +385,8 @@ fn load_place(game: &Game, record: &Record<'_>, plugin: &Plugin, world: Option<F
     /// Where a cell has its world.
     const WORLD: usize = 0xc8;
     /// What else is in cells is large, and has nothing to do with places.
-    const OF_CELLS: [&[u8; 4]; 7] = [b"FULL", b"DATA", b"XCLC", b"XLCN", b"XEZN", b"XCLR", b"XCMO"];
+    const OF_CELLS: [&[u8; 4]; 8] =
+        [b"FULL", b"DATA", b"XCLC", b"XLCN", b"XEZN", b"XCMO", b"XOWN", b"XRNK"];
 
     let id = plugin.form_id(record.id);
     let form = match find_form(id.0) {
@@ -401,37 +417,38 @@ fn load_place(game: &Game, record: &Record<'_>, plugin: &Plugin, world: Option<F
     }
 }
 
-/// Lets the game link a cell to others. There is nothing in it, and no saved game.
-fn initialize_cell(game: &Game, cell: Object) {
-    /// Where the game has the saved game, and the flags there. One says that it saves now, and then nothing is loaded.
-    const SAVED_GAME: usize = 0x1_45a7_3360;
-    const FLAGS: usize = 0x360;
-    const IS_SAVING: u32 = 1 << 1;
-    /// The value of `bUseCombinedObjects`.
-    const USES_COMBINED: usize = 0x1_436e_9c00;
-    static NO_SAVED_GAME: OnceLock<Object> = OnceLock::new();
-
-    let saved = *NO_SAVED_GAME.get_or_init(|| zeros(0x1000));
-    write(saved, FLAGS, IS_SAVING);
-    set_global(game, SAVED_GAME, saved);
-    set_global(game, USES_COMBINED, 0_u8);
-    initialize(game, cell);
-}
-
-/// The object with all forms, which only has these regions, as if they were added one after another.
-fn with_regions(game: &Game, regions: impl Iterator<Item = Object>) -> Object {
+/// The object with all forms. It has the places of `forms`, in the lists that the game goes through.
+fn all_forms_with(game: &Game, forms: &Forms) -> Object {
     const SIZE: usize = 0x1020;
+    const ZONES: usize = 0xa58;
+    const LOCATIONS: usize = 0xa70;
     const REGIONS: usize = 0xf50;
+    /// The rooms, in an array of another kind with a 16-bit number.
+    const ROOMS: usize = 0xf60;
+    const ROOM_COUNT: usize = 0xf6a;
     const MANAGER: usize = 0x1018;
+
+    let objects = |ids: &mut dyn Iterator<Item = FormId>| ids.map(|id| find_form(id.0)).collect::<Vec<_>>();
     let all_forms = zeros(SIZE);
-    write(all_forms, REGIONS, region_list(game, regions));
+    for (offset, objects) in [
+        (ZONES, objects(&mut forms.encounter_zones.iter().map(|form| form.id))),
+        (LOCATIONS, objects(&mut forms.locations.iter().map(|form| form.id))),
+    ] {
+        write(all_forms, offset + 0x10, objects.len() as u32);
+        write(all_forms, offset, objects.leak().as_ptr().expose_provenance());
+    }
+    let rooms = objects(&mut forms.cells.iter().filter(|cell| cell.data.is_room()).map(|form| form.id));
+    write(all_forms, ROOM_COUNT, u16::try_from(rooms.len()).unwrap());
+    write(all_forms, ROOMS, rooms.leak().as_ptr().expose_provenance());
+    write(all_forms, REGIONS, region_list(game, objects(&mut forms.regions.iter().map(|form| form.id))));
     let manager = zeros(0x10);
     call!(game, 0x1_4028_e030, fn(Object) -> Object, manager);
     write(all_forms, MANAGER, manager);
     all_forms
 }
 
-fn region_list(game: &Game, regions: impl Iterator<Item = Object>) -> Object {
+/// A list of regions, as if they were added one after another.
+fn region_list(game: &Game, regions: Vec<Object>) -> Object {
     let list = zeros(0x20);
     call!(game, 0x1_4029_2180, fn(Object, bool) -> Object, list, false);
     for region in regions {
@@ -453,11 +470,6 @@ impl Owned {
     fn object<T>(&self, link: Option<Link<T>>) -> Object {
         link.map_or(0, |link| self.theirs.get(&link.id.0).copied().unwrap_or(0))
     }
-
-    /// Locations, worlds or cells that are in the game.
-    fn sample<'a, T>(&self, random: &mut Random, forms: &'a [&'a Form<T>]) -> &'a Form<T> {
-        forms[random.below(forms.len() as u32) as usize]
-    }
 }
 
 /// The location and the area with enemies of a cell or a world in the game, by the addresses of its functions.
@@ -474,16 +486,14 @@ fn location_in_game(game: &Game, world: Object, point: Vec2) -> Option<FormId> {
     id_of(call!(game, 0x1_4049_6360, fn(Object, &[f32; 3]) -> Object, world, &point))
 }
 
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn places_of_plugins_are_the_same() {
-    let mut game = alone();
-    let owned = owned(&mut game);
+/// How often something was compared that is there, by what it is.
+type Counts = BTreeMap<&'static str, usize>;
+
+/// Compares all locations, areas, cells and worlds, and many points.
+fn same_places(game: &Game, owned: &Owned, random: &mut Random) -> Counts {
     let (forms, atlas) = (&owned.forms, &owned.atlas);
     let keywords: Vec<_> = forms.keywords.iter().map(|keyword| Link::<Keyword>::new(keyword.id)).collect();
-    let random = &mut Random::new(1);
-
-    let mut counts = BTreeMap::<&str, usize>::new();
+    let mut counts = Counts::new();
     for location in &forms.locations {
         let link = Link::<WorldLocation>::new(location.id);
         let theirs = owned.theirs[&location.id.0];
@@ -512,23 +522,33 @@ fn places_of_plugins_are_the_same() {
     for cell in &forms.cells {
         let link = Link::new(cell.id);
         let ours = [id(atlas.location_of_cell(link, forms)), id(atlas.zone_of_cell(link, forms))];
-        assert_eq!(ours, place_in_game(&game, OF_CELL, owned.theirs[&cell.id.0]), "{}", cell.id);
+        assert_eq!(ours, place_in_game(game, OF_CELL, owned.theirs[&cell.id.0]), "{}", cell.id);
         *counts.entry("locations of cells").or_default() += usize::from(ours[0].is_some());
         *counts.entry("areas of cells").or_default() += usize::from(ours[1].is_some());
     }
     for world in &forms.worlds {
         let (link, theirs) = (Link::new(world.id), owned.theirs[&world.id.0]);
         let ours = [id(atlas.location_of_world(link, forms)), id(atlas.zone_of_world(link, forms))];
-        assert_eq!(ours, place_in_game(&game, OF_WORLD, theirs), "{}", world.id);
+        assert_eq!(ours, place_in_game(game, OF_WORLD, theirs), "{}", world.id);
         // Every square that has a cell, and some that are nowhere near.
         let middles = world.data.cells.keys().map(|square| square.map(|number| f32::from(number) + 0.5));
         let wild = (0..200).map(|_| [0; 2].map(|_: u8| f32::from_bits(random.number())));
         for point in middles.map(|square| Vec2::from(square) * Cell::SIZE).chain(wild.map(Vec2::from)) {
             let ours = id(atlas.location_at(link, point, forms));
-            assert_eq!(ours, location_in_game(&game, theirs, point), "{point} in {}", world.id);
+            assert_eq!(ours, location_in_game(game, theirs, point), "{point} in {}", world.id);
             *counts.entry("points with a location").or_default() += usize::from(ours.is_some());
         }
     }
+    counts
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn places_of_plugins_are_the_same() {
+    let game = alone();
+    let owned = owned(&game);
+    let forms = &owned.forms;
+    let counts = same_places(&game, owned, &mut Random::new(1));
     println!(
         "{} locations, {} areas, {} regions, {} cells, {} worlds: {counts:?}",
         forms.locations.len(),
@@ -537,6 +557,6 @@ fn places_of_plugins_are_the_same() {
         forms.cells.len(),
         forms.worlds.len()
     );
-    assert!(counts.values().all(|&count| count > 100), "{counts:?}");
+    assert!(counts.len() == 6 && counts.values().all(|&count| count > 100));
     assert!(locations::bosses(forms).is_some_and(|bosses| !bosses.forms.is_empty()));
 }

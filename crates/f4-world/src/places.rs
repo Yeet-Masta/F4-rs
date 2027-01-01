@@ -277,7 +277,12 @@ impl Atlas {
         forms: &'a Forms,
     ) -> Around<'a> {
         let record = |zone: Option<Link<EncounterZone>>| Some(&forms.get(zone?)?.data);
-        let cell = references.get(key).and_then(|reference| reference.cell);
+        let spot = references.get(key).and_then(|reference| Spot::of(reference, forms));
+        // What can be anywhere in a world is in no cell as long as that is not loaded.
+        let cell = spot.and_then(|spot| match spot {
+            Spot::Cell(cell) => Some(cell),
+            Spot::World(..) => None,
+        });
         Around {
             zone: record(self.zone_of(key, references, forms)),
             cell: cell.and_then(|cell| cells.get(cell)).map(|cell| &cell.ownership),
