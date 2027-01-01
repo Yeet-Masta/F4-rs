@@ -4,4 +4,5 @@
 
 pub mod files;
 pub mod input;
+pub mod mods;
 pub mod settings;
