@@ -723,6 +723,8 @@ proptest! {
 }
 
 /// Particles in the order of how far they are in a direction, the farthest first. Nothing if two are about as far.
+///
+/// The game sorts with `QuickSort`, which puts particles that are equally far away into any order.
 fn by_depth(flying: &[Sprite], direction: Vec3) -> Option<Vec<Sprite>> {
     const LEAST: f32 = 0.001;
     let depth = |sprite: &Sprite| direction.dot(sprite.position);
