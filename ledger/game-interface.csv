@@ -8730,7 +8730,7 @@ address,status,rust_path,note
 0x140b4a380,todo,,
 0x140b4ad90,todo,,
 0x140b4af20,todo,,
-0x140b4b130,todo,,
+0x140b4b130,merged,,0x140b64670
 0x140b4b390,todo,,
 0x140b4b730,todo,,
 0x140b4b780,todo,,
@@ -9127,10 +9127,10 @@ address,status,rust_path,note
 0x140b638c0,todo,,
 0x140b642d0,todo,,
 0x140b64460,todo,,
-0x140b64670,todo,,
-0x140b648d0,todo,,
+0x140b64670,ported,f4_platform::mods::Manifest::plugins,crates/f4-oracle/tests/mods.rs::plugins_of_manifests_match
+0x140b648d0,ported,f4_platform::mods::files_of_mod,crates/f4-oracle/tests/mods.rs::the_same_files_are_deleted
 0x140b64c80,todo,,
-0x140b64cf0,todo,,
+0x140b64cf0,ported,f4_forms::load_order::library::Library::new,crates/f4-oracle/tests/load_order.rs::the_order_matches
 0x140b64dc0,todo,,
 0x140b64fa0,todo,,
 0x140b65210,todo,,
@@ -9215,9 +9215,9 @@ address,status,rust_path,note
 0x140b70360,todo,,
 0x140b70390,todo,,
 0x140b73eb0,todo,,
-0x140b74050,todo,,
+0x140b74050,ported,f4_forms::load_order::library::Library::new,crates/f4-oracle/tests/load_order.rs::plugins_without_their_masters_are_turned_off
 0x140b74250,dropped,,nothing in the executable refers to it
-0x140b74330,todo,,
+0x140b74330,ported,f4_platform::mods::files_of_mod,crates/f4-oracle/tests/mods.rs::the_manifest_of_a_plugin_matches
 0x140b745b0,todo,,
 0x140b74890,todo,,
 0x140b748c0,todo,,
