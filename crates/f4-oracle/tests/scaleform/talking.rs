@@ -169,34 +169,70 @@ fn what_is_not_there_gives_nothing() {
     });
 }
 
-/// All that this changes in the game while movies run: code, and what the game keeps of graphics and random numbers.
-fn changed_places(game: &Game) -> (Vec<u8>, Vec<usize>, Vec<u32>) {
-    const CODE: std::ops::Range<usize> = 0x1_4000_1000..0x1_42c0_c000;
-    /// The functions of `BSScaleformFileOpener`.
-    const OPENER: usize = 0x1_42eb_9710;
-    const RANDOM: usize = 0x1_438a_0458;
-    const SCREEN: usize = 0x1_4654_1f68;
+#[test]
+#[ignore = "needs the game's executable and archives"]
+fn menus_know_the_screen_and_what_somebody_plays_with() {
+    let number = |number: f64| Some(Data::Number(number));
+    game().with_scaleform(files(), |scaleform| {
+        // The defaults of `fSafeZoneXWide` and `fSafeZoneYWide`. Number 0 stands for mouse and keyboard.
+        let mut movie = scaleform.open_menu(menu("MainMenu")).unwrap();
+        for (name, value) in [("SafeX", 64.0), ("SafeY", 36.0), ("uiPlatform", 0.0)] {
+            assert_eq!(movie.variable(&format!("root1.Menu_mc.{name}")), number(value), "{name}");
+        }
+        act(&mut movie, [Input::MouseMove { x: 320.0, y: 180.0 }]);
+        assert_eq!([movie.variable("root1.mouseX"), movie.variable("root1.mouseY")], [number(320.0), number(180.0)]);
+        drop(movie);
 
-    // SAFETY: all of these lie within the image, and nothing runs the game meanwhile.
-    unsafe {
-        let code = slice::from_raw_parts(game.global::<u8>(CODE.start), CODE.len()).to_vec();
-        let opener = slice::from_raw_parts(game.global::<usize>(OPENER), 4).to_vec();
-        let numbers = [slice::from_raw_parts(game.global(RANDOM), 10), slice::from_raw_parts(game.global(SCREEN), 2)];
-        (code, opener, numbers.concat())
+        // This one has 1280 to 800 pixels, and is stretched to a screen with 720 lines.
+        let mut movie = scaleform.open_menu(menu("FaderMenu (16:10)")).unwrap();
+        act(&mut movie, [Input::MouseMove { x: 320.0, y: 180.0 }]);
+        assert_eq!([movie.variable("root1.mouseX"), movie.variable("root1.mouseY")], [number(320.0), number(200.0)]);
+    });
+}
+
+/// What this changes in the game while movies run, besides the objects of Scaleform itself.
+#[derive(PartialEq)]
+struct Lent {
+    code: Vec<u8>,
+    /// The function that opens files.
+    opener: usize,
+    /// Width and height.
+    screen: [u32; 2],
+    random: [u32; 10],
+}
+
+impl Lent {
+    fn read(game: &Game) -> Self {
+        const CODE: std::ops::Range<usize> = 0x1_4000_1000..0x1_42c0_c000;
+        // SAFETY: all of these lie within the image, and nothing runs the game meanwhile.
+        unsafe {
+            Self {
+                code: slice::from_raw_parts(game.global::<u8>(CODE.start), CODE.len()).to_vec(),
+                opener: *game.global(0x1_42eb_9728),
+                screen: *game.global(0x1_4654_1f68),
+                random: *game.global(0x1_438a_0458),
+            }
+        }
     }
 }
 
 #[test]
 #[ignore = "needs the game's executable and archives"]
 fn the_game_is_as_before_when_the_movies_end() {
+    /// `BSScaleformFileOpener::OpenFileEx`
+    const ORIGINAL_OPENER: usize = 0x1_4211_4720;
+
     let mut game = game();
-    game.with_scaleform(files(), |_| ());
-    let before = changed_places(&game);
+    let before = Lent::read(&game);
     game.with_scaleform(files(), |scaleform| {
-        for name in ["HUDMenu", "HolotapeMenu (Automatron)", "MainMenu"] {
-            let mut movie = scaleform.open_menu(menu(name)).unwrap();
-            run(&mut movie, FRAMES);
-        }
+        // The only movie that asks for random numbers in its first second.
+        let mut movie = scaleform.open(r"Interface\Pipboy_RadioPage.swf").unwrap();
+        run(&mut movie, FRAMES);
+        drop(movie);
+        scaleform.open_menu(menu("HUDMenu")).unwrap();
     });
-    assert!(before == changed_places(&game), "something of the game is not as it was");
+    let after = Lent::read(&game);
+    // Tests before this one may have left these two changed already.
+    assert_eq!((after.opener, after.screen), (ORIGINAL_OPENER, [0, 0]));
+    assert!(before == after, "code or random numbers of the game are not as they were");
 }

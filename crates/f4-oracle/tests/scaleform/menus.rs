@@ -150,6 +150,11 @@ fn errors_of_scripts_and_what_they_trace_are_told_apart() {
         assert_eq!(movie.take_messages(), vec![Message::Error("null".to_owned()); 3]);
         drop(movie);
 
+        // These messages are left behind, and nobody asks for them.
+        let mut movie = scaleform.open_menu(menu("CreditsMenu")).unwrap();
+        run(&mut movie, 3);
+        drop(movie);
+
         let mut movie = scaleform.open_menu(menu("HolotapeMenu (PipFall)")).unwrap();
         run(&mut movie, FRAMES);
         let first = "[PipFall][Flash trace][Info]: StateController: state 0 is ready.";

@@ -1,7 +1,7 @@
 //! A movie that runs.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::BTreeMap,
     ffi::{CString, c_char, c_void},
     mem,
@@ -25,7 +25,7 @@ const RANDOM_STATE: usize = 0x1_438a_0458;
 pub struct Movie<'a> {
     player: Player<'a>,
     /// The functions of the game that it can call.
-    functions: Box<Functions<'a>>,
+    functions: NonNull<Functions<'a>>,
     /// The object that the game talks to.
     menu: Option<Value<'a>>,
     /// Gives `Math.random` its state back at the end, so that each movie gets the same numbers.
@@ -37,7 +37,7 @@ pub struct Movie<'a> {
 struct Functions<'a> {
     table: *const FunctionsTable,
     /// How many functions of scripts use it, and one more.
-    users: u32,
+    users: Cell<u32>,
     player: Player<'a>,
     /// The numbers of functions are places in this list.
     names: RefCell<Vec<String>>,
@@ -192,15 +192,15 @@ impl<'a> Movie<'a> {
         let movie = Definition::read(scaleform, path).and_then(|definition| definition.start());
         let Some(movie) = movie else { return Err(NotOpened { messages: mem::take(&mut stage().messages) }) };
         let player = Player { game, movie: movie.as_ptr() };
-        let functions = Box::new(Functions {
+        let functions = Box::leak(Box::new(Functions {
             table: &FUNCTIONS,
-            users: 1,
+            users: Cell::new(1),
             player,
             names: RefCell::default(),
             calls: RefCell::default(),
             answers: RefCell::default(),
-        });
-        let mut movie = Self { player, functions, menu: None, _random: random };
+        }));
+        let mut movie = Self { player, functions: functions.into(), menu: None, _random: random };
         // SAFETY: the signature of `Movie::SetViewScaleMode`.
         unsafe {
             let set: unsafe extern "win64" fn(*mut c_void, Scale) = method(player.movie, place::SET_SCALE);
@@ -221,8 +221,9 @@ impl<'a> Movie<'a> {
                 }
                 object.call("onCodeObjCreate", &[]);
             }
-            let is_gamepad = Data::Number(0.0);
-            object.call("SetPlatform", &[is_gamepad, Data::Bool(false)]);
+            /// The other numbers are those of gamepads.
+            const MOUSE_AND_KEYBOARD: Data = Data::Number(0.0);
+            object.call("SetPlatform", &[MOUSE_AND_KEYBOARD, Data::Bool(false)]);
             movie.menu = Some(object);
         }
         movie.fit_to_screen();
@@ -233,12 +234,18 @@ impl<'a> Movie<'a> {
         Ok(movie)
     }
 
+    fn functions(&self) -> &Functions<'a> {
+        // SAFETY: it is there until the movie is dropped. The game changes only the number of users, which is a cell.
+        unsafe { self.functions.as_ref() }
+    }
+
     /// Gives an object of the script a function that calls the game.
     fn offer_to(&self, object: &Value, name: &str) {
-        let number = self.functions.names.borrow().len();
-        self.functions.names.borrow_mut().push(name.to_owned());
-        // SAFETY: `Functions` has the functions of a handler, and is dropped after the movie.
-        let function = unsafe { self.player.function((&raw const *self.functions).cast(), number) };
+        let mut names = self.functions().names.borrow_mut();
+        let number = names.len();
+        names.push(name.to_owned());
+        // SAFETY: `Functions` has the functions of a handler, and is freed after the movie.
+        let function = unsafe { self.player.function(self.functions.as_ptr().cast(), number) };
         object.set_member(name, &function);
     }
 
@@ -310,12 +317,12 @@ impl<'a> Movie<'a> {
 
     /// What a function of the game answers from now on, by its name. Without this it gives [`Data::Nothing`].
     pub fn answer(&mut self, function: &str, answer: Data) {
-        self.functions.answers.borrow_mut().insert(function.to_owned(), answer);
+        self.functions().answers.borrow_mut().insert(function.to_owned(), answer);
     }
 
     /// Which functions of the game the movie called since this was last asked.
     pub fn take_calls(&mut self) -> Vec<Call> {
-        self.functions.calls.take()
+        self.functions().calls.take()
     }
 
     /// What Scaleform had to say since this was last asked: errors of scripts, and what they write with `trace`.
@@ -345,6 +352,11 @@ impl Drop for Movie<'_> {
         self.menu = None;
         // SAFETY: the signature of `Movie::Release`. Nothing uses the movie after this.
         unsafe { self.player.game.function::<unsafe extern "win64" fn(*mut c_void)>(0x1_4210_7210)(self.player.movie) };
+        // If a function of a script is still there, it has to stay.
+        if self.functions().users.get() == 1 {
+            // SAFETY: it comes from a box, and nobody else uses it.
+            drop(unsafe { Box::from_raw(self.functions.as_ptr()) });
+        }
     }
 }
 

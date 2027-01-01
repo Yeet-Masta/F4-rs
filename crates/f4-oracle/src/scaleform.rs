@@ -12,6 +12,7 @@ mod text_file;
 mod value;
 
 use std::{
+    cell::Cell,
     ffi::{c_char, c_void},
     mem, ptr,
     sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError},
@@ -213,7 +214,7 @@ fn function_names(game: &mut Game, menu: &Menu) -> Vec<String> {
 #[repr(C)]
 struct Log {
     table: *const LogTable,
-    users: u32,
+    users: Cell<u32>,
 }
 
 #[repr(C)]
@@ -228,7 +229,7 @@ fn listen(game: &Game) {
     extern "win64" fn nothing() {}
 
     // It stays as long as Scaleform, so there is always one more that uses it.
-    let log = Box::leak(Box::new(Log { table: &TABLE, users: 1 }));
+    let log = Box::leak(Box::new(Log { table: &TABLE, users: Cell::new(1) }));
     // SAFETY: the signature of `StateBag::SetLog`, for the loader that the start has made.
     unsafe { game.function::<unsafe extern "win64" fn(*mut c_void, *mut Log)>(0x1_4212_a0e0)(loader(game), log) };
 }
