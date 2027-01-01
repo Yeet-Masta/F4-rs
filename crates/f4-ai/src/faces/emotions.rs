@@ -348,8 +348,9 @@ impl Feeling {
             let old_weight = eased(before);
             let old_rest = 1.0 - old_weight;
             if old_rest > 0.0 {
+                let restore = 1.0 / old_rest;
                 *face = array::from_fn(|index| {
-                    (face[index] - target[index] * old_weight) / old_rest * rest + target[index] * weight
+                    (face[index] - target[index] * old_weight) * restore * rest + target[index] * weight
                 });
             } else {
                 *face = *target;
