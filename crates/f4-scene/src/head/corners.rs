@@ -31,7 +31,13 @@ fn half(bytes: &[u8], at: usize) -> f32 {
 /// Where the corners are. Nothing if their places are not half floats, which those of heads always are.
 pub(super) fn positions(shape: &TriShape) -> Option<Vec<Vec3>> {
     let (size, at) = place(shape)?;
-    Some(shape.vertices.chunks_exact(size).map(|corner| Vec3::from_array([0, 2, 4].map(|n| half(corner, at + n)))).collect())
+    Some(
+        shape
+            .vertices
+            .chunks_exact(size)
+            .map(|corner| Vec3::from_array([0, 2, 4].map(|n| half(corner, at + n))))
+            .collect(),
+    )
 }
 
 /// Moves the corners. Those behind the end of `positions` stay.
@@ -55,7 +61,8 @@ pub(super) fn weights(shape: &TriShape) -> Option<Vec<Weights>> {
 /// The size of a corner, and where in it its place is.
 fn place(shape: &TriShape) -> Option<(usize, usize)> {
     let layout = shape.geometry.layout;
-    let at = layout.offset(VertexPart::Position).filter(|at| !layout.has_full_precision() && at + 6 <= layout.size())?;
+    let at =
+        layout.offset(VertexPart::Position).filter(|at| !layout.has_full_precision() && at + 6 <= layout.size())?;
     Some((layout.size(), at))
 }
 

@@ -2,10 +2,13 @@
 
 mod bones;
 mod corners;
+mod finished;
 mod hats;
+mod looks;
 mod morphs;
 mod parts;
 mod regions;
+pub mod tints;
 
 use std::{collections::HashMap, rc::Rc};
 
@@ -15,14 +18,22 @@ use f4_formats::{
     face::FaceShape,
     nif::{Block, Nif, shape::TriShape},
 };
-use f4_forms::{Form, Forms, head::HeadPart, person::Person, race::{Race, RaceNumbers}};
+use f4_forms::{
+    Form, Forms,
+    head::HeadPart,
+    person::Person,
+    race::{Race, RaceNumbers},
+};
 
+use self::bones::Places;
 pub use self::{
+    finished::{FinishedHead, HeadSettings, Source, face_owner, finished},
     hats::hide_covered,
+    looks::{PieceLook, SkinLook},
+    morphs::apply_change,
     parts::parts,
     regions::{BoneChange, Region, RegionBone, read_regions},
 };
-use self::bones::Places;
 
 /// A part of a head, as somebody has it.
 #[derive(Clone, Debug)]
@@ -31,6 +42,8 @@ pub struct Piece<'a> {
     pub part: &'a Form<HeadPart>,
     /// The mesh with the shape that it has for this person.
     pub mesh: Nif,
+    /// What it looks like.
+    pub look: PieceLook<'a>,
 }
 
 /// Gives the content of a file by its path in the `Data` folder, or nothing if there is none.
@@ -73,7 +86,8 @@ impl<'a> HeadMaker<'a> {
         let mut pieces = Vec::new();
         for part in parts(person, self.forms) {
             if let Some(mesh) = self.shaped(&part.data, &changes, places.as_ref())? {
-                pieces.push(Piece { part, mesh: named(mesh, part.name) });
+                let look = PieceLook::new(person, &part.data, self.forms);
+                pieces.push(Piece { part, mesh: named(mesh, part.name), look });
             }
         }
         Ok(pieces)
@@ -90,8 +104,8 @@ impl<'a> HeadMaker<'a> {
         let Some(shape) = first_shape(&mesh) else { return Ok(None) };
         let changed = |shape: &TriShape| {
             let mut positions = corners::positions(shape)?;
-            for &change in morphs.iter().flat_map(|_| changes) {
-                morphs.iter().for_each(|file| morphs::apply(&mut positions, file, change));
+            if let Some(file) = &morphs {
+                changes.iter().for_each(|&(name, strength)| apply_change(&mut positions, file, name, strength));
             }
             Some(corners::rounded(&positions))
         };

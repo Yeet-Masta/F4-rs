@@ -31,7 +31,7 @@ fn change(race: &Race, number: u32, strength: f32) -> Option<(Name, f32)> {
 /// Moves the corners of a shape as a change with this name says, if the file has one.
 ///
 /// Changes that are stronger than 1, or are not numbers, do nothing.
-pub(super) fn apply(positions: &mut [Vec3], file: &FaceShape, (name, strength): (Name, f32)) {
+pub fn apply_change(positions: &mut [Vec3], file: &FaceShape, name: Name, strength: f32) {
     /// The original leaves out four corners in a row if none of them would move so far along an axis, at full strength.
     const LEAST: f32 = 0.01;
     /// How many corners it looks at together.

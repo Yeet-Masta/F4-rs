@@ -82,13 +82,18 @@ impl Skinning {
             })
         };
         let Some(known) = extra("CustomizationRemapData") else {
-            let numbers: Vec<u8> = simple.bones.iter().zip(&simple.ways).map(|((name, _), &way)| {
-                let number = self.bones.iter().position(|(other, _)| other == name).unwrap_or_else(|| {
-                    ways.push(way);
-                    ways.len() - 1
-                });
-                u8::try_from(number).ok()
-            }).collect::<Option<_>>()?;
+            let numbers: Vec<u8> = simple
+                .bones
+                .iter()
+                .zip(&simple.ways)
+                .map(|((name, _), &way)| {
+                    let number = self.bones.iter().position(|(other, _)| other == name).unwrap_or_else(|| {
+                        ways.push(way);
+                        ways.len() - 1
+                    });
+                    u8::try_from(number).ok()
+                })
+                .collect::<Option<_>>()?;
             let renumbered = |weights: &Weights| {
                 let bone = |bone: u8| numbers.get(usize::from(bone)).copied().unwrap_or(0);
                 Weights { bones: weights.bones.map(bone), ..*weights }
@@ -119,10 +124,7 @@ impl Skinning {
 }
 
 fn way(transform: Transform) -> Affine3A {
-    Affine3A {
-        matrix3: Mat3A::from(transform.rotation) * transform.scale,
-        translation: transform.translation.into(),
-    }
+    Affine3A { matrix3: Mat3A::from(transform.rotation) * transform.scale, translation: transform.translation.into() }
 }
 
 /// The size of a bone in the list of those that a mesh with bones for the face lacks.

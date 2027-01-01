@@ -5,12 +5,7 @@ use f4_formats::nif::{
     Block, Nif,
     shape::{Segments, TriShape},
 };
-use f4_forms::{
-    Form, Forms,
-    head::HeadPart,
-    person::Person,
-    race::RaceNumbers,
-};
+use f4_forms::{Form, Forms, head::HeadPart, person::Person, race::RaceNumbers};
 
 use super::parts::{self, kind, parts};
 
@@ -102,7 +97,9 @@ fn hide_groups(triangles: &mut Vec<[u16; 3]>, segments: Option<&Segments>, place
     for &(number, is_covered) in places {
         let groups = segments.into_iter().flat_map(|segments| segments.segments.iter().zip(&segments.uses));
         let number = number.wrapping_add(FIRST);
-        let mut groups = groups.filter(|(group, of)| group.parent != NO_PARENT && i64::from(of.slot) == i64::from(number)).peekable();
+        let mut groups = groups
+            .filter(|(group, of)| group.parent != NO_PARENT && i64::from(of.slot) == i64::from(number))
+            .peekable();
         if groups.peek().is_none() {
             is_hidden = is_covered;
         } else if is_covered {
