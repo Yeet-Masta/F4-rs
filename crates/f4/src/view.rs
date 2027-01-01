@@ -35,19 +35,21 @@ use self::{
     clouds::Clouds,
     draw::{Painter, Things},
     library::Library,
-    load::Game,
+    load::{Game, WindowSettings},
     scene::{Moment, Scene},
     viewpoint::Viewpoint,
     window::{Clock, Start, Walk},
 };
+
+pub use self::load::Options;
 
 /// The hour if nobody asks for another one.
 const NOON: f32 = 12.0;
 
 /// What one wants to see.
 pub struct Wish<'a> {
-    /// The `Data` folder of the game.
-    pub data: &'a Path,
+    /// Where the game and the files of the player are, as far as somebody says so.
+    pub options: Options,
     /// The name or number of a cell.
     pub cell: &'a str,
     /// The place of the camera and then, in degrees, where it looks: clockwise from north, and down. Else it is where
@@ -78,7 +80,7 @@ impl Wish<'_> {
 /// Draws a cell into a `.bmp` file.
 pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()> {
     const SIZE: [u32; 2] = [1280, 720];
-    let game = Game::load(wish.data)?;
+    let game = load(out, &wish.options)?;
     let scene = Scene::new(&game, wish.cell(&game)?)?;
     let viewpoint = wish.viewpoint(&scene)?;
     writeln!(out, "seen from {viewpoint}")?;
@@ -105,7 +107,7 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
 
 /// Opens a window in which one moves through a cell, while time goes on.
 pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
-    let game = Game::load(wish.data)?;
+    let game = load(out, &wish.options)?;
     let scene = Scene::new(&game, wish.cell(&game)?)?;
     let viewpoint = wish.viewpoint(&scene)?;
     let events = EventLoop::new()?;
@@ -119,10 +121,18 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     out.flush()?;
     let clock = Clock { hour: wish.hour.unwrap_or(NOON), scale: time_scale(&game), seconds: 0.0 };
     clouds.settle(viewpoint.place, scene.moment(clock.hour)?.wind);
-    let start = Start { scene: &scene, clouds, lights, viewpoint, clock };
+    let window = game.installed.settings.group::<WindowSettings>();
+    let start = Start { scene: &scene, clouds, lights, viewpoint, clock, window };
     let mut walk = Walk::new(&card, canvas, &mut library, (&things, &ready), start);
     events.run_app(&mut walk)?;
     walk.finish(out)
+}
+
+/// Loads the game, and writes what was left out.
+fn load(out: &mut impl Write, options: &Options) -> Result<Game> {
+    let game = Game::load(options)?;
+    game.installed.problems.iter().try_for_each(|problem| writeln!(out, "left out: {problem}"))?;
+    Ok(game)
 }
 
 /// How many times faster days go by in a new game.
@@ -146,7 +156,7 @@ fn collect<'a>(
     card: &Card,
     camera: &View,
 ) -> Result<(Library<'a>, Things<'a>, Clouds, Lights)> {
-    let mut painter = Painter::new(&game.files, card);
+    let mut painter = Painter::new(&game.installed.files, card);
     let Moment { sun, ambient, sky, .. } = scene.moment(NOON)?;
     let mut lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
     let count = add_things(game, scene, camera, &mut painter, &mut lights);

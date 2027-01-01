@@ -10,6 +10,7 @@ use std::{
 use f4_formats::{
     Result,
     archive::{Archive, PathHash},
+    reader::text,
     texture::Texture,
 };
 
@@ -342,6 +343,23 @@ fn find_entry(folder: &Path, name: &str, is_wanted: fn(&Path) -> bool) -> Option
     found.filter(|path| is_wanted(path)).min()
 }
 
+/// The plugins that `Fallout4.ccc` lists, in small letters: those of creations, which the game loads if they are there.
+///
+/// `game` is the folder of the game. As in the original, a list in `Data` counts before the one beside the game. Without
+/// any there are no such plugins.
+///
+/// # Errors
+///
+/// If the list is there and cannot be read.
+pub fn read_creations(game: &Path) -> io::Result<Vec<String>> {
+    const LIST: &str = "Fallout4.ccc";
+
+    let path = find_file(game, &format!("Data/{LIST}")).or_else(|| find_file(game, LIST));
+    let list = path.map_or_else(|| Ok(Vec::new()), fs::read)?;
+    let lines = list.split(|letter| matches!(letter, b'\r' | b'\n')).filter(|line| !line.is_empty());
+    Ok(lines.map(|line| text(line).to_ascii_lowercase()).collect())
+}
+
 /// Makes a path begin with a folder such as `Meshes\`: cuts off what is in front of the folder, or adds the
 /// folder if the path does not have it.
 ///
@@ -481,7 +499,7 @@ pub(crate) mod tests {
         let folder = Folder::new("loose", &[("Strings/A.txt", b"a"), ("Meshes/Chair/B.nif", b"b"), ("secret", b"")]);
         let is_missing =
             |result| matches!(result, Err(f4_formats::Error::Io(error)) if error.kind() == io::ErrorKind::NotFound);
-        let mut files = Files::new(folder.0.join("Meshes"));
+        let files = Files::new(folder.0.join("Meshes"));
         assert!(files.exists(r"chair\b.NIF") && files.read(r"chair\b.NIF").is_ok());
         assert!(!files.exists(r"..\secret") && !files.exists("chair"));
         assert!(is_missing(files.read("gone")));
@@ -535,6 +553,15 @@ pub(crate) mod tests {
         for (problem, start) in problems.iter().zip(starts) {
             assert!(problem.starts_with(&format!("{}{start}", folder.0.join("").display())), "{problem}");
         }
+    }
+
+    #[test]
+    fn creations_are_listed_by_line() {
+        let folder = Folder::new("creations", &[("fallout4.CCC", b"One.esl\r\n\r\nccTWO.esm"), ("data/x", b"")]);
+        assert_eq!(read_creations(&folder.0).unwrap(), ["one.esl", "cctwo.esm"]);
+        fs::write(folder.0.join("data/Fallout4.ccc"), "three.esl\n").unwrap();
+        assert_eq!(read_creations(&folder.0).unwrap(), ["three.esl"]);
+        assert_eq!(read_creations(&folder.0.join("data/gone")).unwrap(), [""; 0]);
     }
 
     #[test]
