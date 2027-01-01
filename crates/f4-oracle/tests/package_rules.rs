@@ -1799,9 +1799,14 @@ impl MadeUp {
                 _ => small(random) * u32::from(random.below(5) != 0),
             };
         }
-        let value = if global != 0 { small(random) } else { (random.integer_between(-2, 3) as f32).to_bits() };
+        // A global that is missing counts as 0.
+        let value = if global != 0 {
+            small(random) * u32::from(random.below(5) != 0)
+        } else {
+            (random.integer_between(-2, 3) as f32).to_bits()
+        };
         let subject_data = match subject {
-            PACKAGE_DATA => input(random, TARGETS),
+            PACKAGE_DATA => input(random, TARGETS) | random.below(2) << 8,
             _ if random.below(8) == 0 => u32::MAX,
             _ => small(random),
         };

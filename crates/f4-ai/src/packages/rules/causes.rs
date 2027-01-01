@@ -35,9 +35,9 @@ impl Causes {
         id
     }
 
-    /// The cause with a number, if it is still there. Numbers below 0 stand for none.
+    /// The cause with a number, if it is still there. Those below 0 stand for none.
     pub fn get(&self, id: CauseId) -> Option<&Cause> {
-        self.causes.iter().find(|cause| id.0 >= 0 && cause.id == id)
+        self.causes.iter().find(|cause| cause.id == id)
     }
 
     /// Forgets those that nothing needs any more.
