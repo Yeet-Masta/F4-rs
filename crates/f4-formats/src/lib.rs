@@ -20,6 +20,7 @@ pub mod sound;
 pub mod strings;
 pub mod terrain;
 pub mod texture;
+pub mod visibility;
 pub mod voice;
 
 mod error;
