@@ -107,15 +107,24 @@ pub struct Mapping {
     pub line: u8,
     /// Whether the player can change the button.
     pub is_remappable: bool,
-    /// The action of [`Context::Gameplay`] whose button it always has.
-    pub same_as: Option<Name>,
+    /// Whether it always has the same button as an action of [`Context::Gameplay`].
+    pub is_linked: bool,
     /// What has to be allowed for it. All groups together mean that it is always allowed.
     pub group: Actions,
 }
 
 impl Mapping {
-    /// Stands for the button of a mapping that is the same as another which does not exist.
+    /// Stands for the button of a linked mapping until the other action's button is known.
     const UNRESOLVED: Button = Button(i32::MAX);
+}
+
+/// That an action always has the same button as another one in [`Context::Gameplay`].
+#[derive(Clone, Copy, Debug)]
+struct Link {
+    context: Context,
+    device: Device,
+    action: Name,
+    same_as: Name,
 }
 
 /// The mappings of one context, by [`Device`]. Each list is sorted by button.
@@ -128,6 +137,8 @@ pub struct Controls {
     contexts: [Lists; Context::ALL.len()],
     /// As `contexts` was before the player changed anything.
     original: [Lists; Context::ALL.len()],
+    /// In the order of the control map.
+    links: Vec<Link>,
     /// The last one counts first.
     stack: Vec<Context>,
     /// How many places there are where the player types text. The keyboard has no other meaning then.
@@ -153,16 +164,18 @@ impl Controls {
     /// If a line has too few columns.
     pub fn parse(map: &str) -> Result<Self> {
         let mut contexts: [Lists; Context::ALL.len()] = array::from_fn(|_| Lists::default());
-        for (lists, block) in contexts.iter_mut().zip(map.split('\n').collect::<Vec<_>>().split(|line| is_empty(line)))
-        {
+        let mut links = Vec::new();
+        let lines: Vec<_> = map.split('\n').collect();
+        for (context, block) in Context::ALL.into_iter().zip(lines.split(|line| is_empty(line))) {
             for (line, text) in block.iter().filter(|line| !line.starts_with("//")).enumerate() {
-                read_line(lists, line as u8, text)?;
+                read_line(&mut contexts[context as usize], &mut links, context, line as u8, text)?;
             }
         }
-        resolve(&mut contexts);
+        resolve(&mut contexts, &links);
         Ok(Self {
             original: contexts.clone(),
             contexts,
+            links,
             stack: Vec::new(),
             text_fields: 0,
             uses_gamepad: false,
@@ -277,7 +290,7 @@ impl Controls {
                 self.exchange(partner, other, exchange.button);
             }
         }
-        resolve(&mut self.contexts);
+        resolve(&mut self.contexts, &self.links);
         true
     }
 
@@ -357,7 +370,7 @@ impl Controls {
             }
             sort(list);
         }
-        resolve(&mut self.contexts);
+        resolve(&mut self.contexts, &self.links);
         Ok(())
     }
 }
@@ -377,8 +390,8 @@ struct Exchange {
     button: Button,
 }
 
-/// Adds the mappings of a line of the control map.
-fn read_line(lists: &mut Lists, line: u8, text: &str) -> Result<()> {
+/// Adds the mappings and links of a line of the control map.
+fn read_line(lists: &mut Lists, links: &mut Vec<Link>, context: Context, line: u8, text: &str) -> Result<()> {
     let mut fields = fields(text);
     let mut next = || {
         let problem = || format!("a line of the control map with too few columns: {text:?}");
@@ -390,37 +403,42 @@ fn read_line(lists: &mut Lists, line: u8, text: &str) -> Result<()> {
     let group =
         next().ok().and_then(hexadecimal).map_or(Actions::all(), |group| Actions::from_bits_retain(group as u32));
 
-    for ((list, buttons), is_remappable) in lists.iter_mut().zip(buttons).zip(is_remappable) {
-        let are_linked = buttons.starts_with('!');
+    for (device, (buttons, is_remappable)) in Device::ALL.into_iter().zip(buttons.into_iter().zip(is_remappable)) {
+        let list = &mut lists[device as usize];
+        let is_linked = buttons.starts_with('!');
         for button in buttons.split(',') {
-            let (button, same_as) = if are_linked {
-                (Mapping::UNRESOLVED, Some(Name::new(button.get(1..).unwrap_or_default())))
+            let button = if is_linked {
+                let same_as = Name::new(button.strip_prefix('!').unwrap_or_default());
+                links.push(Link { context, device, action, same_as });
+                Mapping::UNRESOLVED
             } else {
-                (hexadecimal(button).map_or(Button::NONE, Button), None)
+                hexadecimal(button).map_or(Button::NONE, Button)
             };
             if button != Button::NONE || is_remappable {
                 let (Ok(place) | Err(place)) = find(list, button);
-                list.insert(place, Mapping { action, button, line, is_remappable, same_as, group });
+                list.insert(place, Mapping { action, button, line, is_remappable, is_linked, group });
             }
         }
     }
     Ok(())
 }
 
-/// Gives mappings that are the same as another the button that this one has now.
-fn resolve(contexts: &mut [Lists; Context::ALL.len()]) {
-    let gameplay: Lists = array::from_fn(|device| contexts[Context::Gameplay as usize][device].clone());
-    for lists in contexts {
-        for (list, sources) in lists.iter_mut().zip(&gameplay) {
-            if list.iter().all(|mapping| mapping.same_as.is_none()) {
-                continue;
-            }
-            for mapping in list.iter_mut() {
-                if let Some(action) = mapping.same_as {
-                    let source = sources.iter().find(|source| source.action == action);
-                    mapping.button = source.map_or(Mapping::UNRESOLVED, |source| source.button);
-                }
-            }
+/// Gives linked mappings the button that the other action has now.
+///
+/// The lists are sorted after each, and not once at the end, as that decides about the order of equal buttons.
+fn resolve(contexts: &mut [Lists; Context::ALL.len()], links: &[Link]) {
+    for mapping in contexts.iter_mut().flatten().flatten().filter(|mapping| mapping.is_linked) {
+        mapping.button = Mapping::UNRESOLVED;
+    }
+    for &Link { context, device, action, same_as } in links {
+        let sources = &contexts[Context::Gameplay as usize][device as usize];
+        let Some(button) = sources.iter().find(|source| source.action == same_as).map(|source| source.button) else {
+            continue;
+        };
+        let list = &mut contexts[context as usize][device as usize];
+        let is_open = |mapping: &&mut Mapping| mapping.action == action && mapping.button == Mapping::UNRESOLVED;
+        if let Some(mapping) = list.iter_mut().find(is_open) {
+            mapping.button = button;
             sort(list);
         }
     }

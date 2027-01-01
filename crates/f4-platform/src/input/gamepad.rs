@@ -278,12 +278,19 @@ impl Gamepad {
         self.is_connected
     }
 
+    /// Forgets what was pressed, but not for how long, as for [keys](super::keyboard::Keyboard::clear).
+    pub fn clear(&mut self) {
+        self.before = Reading::default();
+    }
+
     /// What happened since the last call, which was `seconds` ago. `state` is `None` if there is no gamepad.
     pub(super) fn poll(&mut self, state: Option<State>, seconds: f32, settings: &Settings, signals: &mut Vec<Signal>) {
         let state = state.filter(|_| settings.is_on);
         if self.is_connected != state.is_some() {
             *self = Self { is_connected: state.is_some(), ..Self::new(settings) };
             signals.push(Signal::Connection(self.is_connected));
+            // What it reports counts from the next frame on.
+            return;
         }
         let Some(state) = state else { return };
 
@@ -412,7 +419,8 @@ mod tests {
         let left =
             |before| Signal::Stick { side: Side::Left, position: [-1.0, 0.0], before, now: Some(Direction::Left) };
         assert_eq!(poll(None, &settings), []);
-        assert_eq!(poll(Some(state), &settings), [Signal::Connection(true), y(0.0), left(None)]);
+        assert_eq!(poll(Some(state), &settings), [Signal::Connection(true)]);
+        assert_eq!(poll(Some(state), &settings), [y(0.0), left(None)]);
         assert_eq!(poll(Some(state), &settings), [y(0.25), left(Some(Direction::Left))]);
         assert_eq!(poll(Some(state), &Settings { is_on: false, ..settings }), [Signal::Connection(false)]);
         assert_eq!(poll(None, &settings), []);

@@ -272,7 +272,8 @@ impl Layers {
         mem::take(&mut self.changes)
     }
 
-    /// Lets every layer allow everything, as before a game is loaded. Those who hold one keep it.
+    /// Lets every layer allow everything and ends what is [forced](Self::force), as before a game is loaded. Those who hold
+    /// a layer keep it.
     pub fn revert(&mut self) {
         self.count = Self::USUAL_COUNT;
         self.layers.retain(|id, layer| id.0 < Self::USUAL_COUNT && layer.holders > 0);
@@ -280,6 +281,7 @@ impl Layers {
             *layer = Layer { holders: layer.holders, ..Layer::default() };
         }
         self.combined = Allowed::ALL;
+        self.forced = Allowed::NONE;
     }
 
     /// Their part of a save.

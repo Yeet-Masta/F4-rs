@@ -121,6 +121,7 @@ impl Input {
     pub fn clear(&mut self) {
         self.keyboard.clear();
         self.mouse.clear();
+        self.gamepad.clear();
     }
 
     /// What the buttons of `device` are called.
@@ -223,7 +224,7 @@ mod tests {
         assert_eq!(meanings(&mut input, &mut hardware), [Meaning::Action(activate)]);
         hardware.gamepad = Some(gamepad::State { buttons: gamepad::Buttons::A, ..Default::default() });
         // Keys come first, so that they count once more.
-        let expected = [Meaning::Action(activate), Meaning::Nothing, Meaning::Action(activate)];
+        let expected = [Meaning::Action(activate), Meaning::Nothing];
         assert_eq!(meanings(&mut input, &mut hardware), expected);
         let expected = [Meaning::Forbidden(activate), Meaning::Action(activate)];
         assert_eq!(meanings(&mut input, &mut hardware), expected);
