@@ -2,10 +2,14 @@
 
 use std::{
     cmp::Reverse,
+    collections::{HashMap, HashSet},
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-use f4_core::{maths::Transform, random::Random};
+use f4_core::{
+    maths::{Sphere, Transform},
+    random::Random,
+};
 use f4_formats::nif::{Block, Link, Nif, particles::ParticleSystem};
 use f4_oracle::{
     data::check_archived,
@@ -136,10 +140,58 @@ fn forget_last_share(system: SceneObject) {
     unsafe { system.set(LAST_SHARE, system.get::<f32>(SHARE)) };
 }
 
+/// The ball that particles of a system bounce off, in their space. Two real ones have one.
+fn ball(mesh: &Nif, system: &ParticleSystem, root: SceneObject, theirs: SceneObject) -> Option<Sphere> {
+    const WORLD: usize = 0x70;
+    let (ball, object) = system.modifiers.iter().find_map(|&link| {
+        let Block::NiPSysColliderManager(manager) = mesh.get(link)? else { return None };
+        let Block::NiPSysSphericalCollider(ball) = mesh.get(manager.collider)? else { return None };
+        Some((ball, &mesh.get(ball.collider.object)?.placed()?.object.name))
+    })?;
+    // SAFETY: everything in a scene has its place in the world here.
+    let place = |object: SceneObject| unsafe { object.get::<[Vec4; 4]>(WORLD) }[3];
+    let (object, space) = (place(root.all().into_iter().find(|found| found.name() == **object)?), place(theirs));
+    assert!(system.world_space, "a ball whose particles move with their system");
+    Some(Sphere { center: object.truncate() / space.w, radius: ball.radius * object.w / space.w })
+}
+
+/// Particles that have met a ball from outside. The original lets them fly in, and turns them on the far side. So they
+/// fly somewhere else from then on.
+#[derive(Default)]
+struct Bounced {
+    /// Where each was in the last step, by how old it gets. That is different for all of them.
+    places: HashMap<u32, Vec3>,
+    met: HashSet<u32>,
+}
+
+impl Bounced {
+    /// Looks at a particle of ours, which must not be in the ball, and where the game has it. Says whether it has met the
+    /// ball.
+    fn has_met(&mut self, particle: &Particle, original: Vec3, ball: &Sphere) -> Result<bool, String> {
+        const NEAR: f32 = 0.01;
+        let id = particle.life_span.to_bits();
+        let depth = ball.radius - particle.position.distance(ball.center);
+        if depth > NEAR {
+            return Err(format!("{particle:?} is {depth} deep in {ball:?}"));
+        }
+        if let Some(before) = self.places.insert(id, particle.position) {
+            // How near it has come to the middle on its way.
+            let way = original - before;
+            let part = ((ball.center - before).dot(way) / way.length_squared()).clamp(0.0, 1.0);
+            if (before + way * part).distance(ball.center) < ball.radius {
+                self.met.insert(id);
+            }
+        }
+        Ok(self.met.contains(&id))
+    }
+}
+
 /// A system of ours and the same one of the game.
 struct Pair<'a> {
     ours: System,
     theirs: SceneObject<'a>,
+    /// What its particles bounce off, if that is round.
+    ball: Option<Sphere>,
     /// The random numbers of ours. Those of the game are the same.
     random: Random,
 }
@@ -152,7 +204,7 @@ impl Pair<'_> {
         prepare: impl Fn(SceneObject),
         mut check: impl FnMut(u16, &[Particle], Vec<Numbers>) -> Result<(), String>,
     ) -> Result<(), String> {
-        let Self { ours, theirs, random } = self;
+        let Self { ours, theirs, random, .. } = self;
         let mut camera = Camera::of(*theirs);
         for step in 0..Course::STEPS {
             let (time, surroundings) = (f32::from(step) * 0.031, course.at(step));
@@ -165,18 +217,24 @@ impl Pair<'_> {
         Ok(())
     }
 
-    /// Compares both for some seconds, and gives the most particles at once.
-    fn compare(&mut self, course: &Course) -> Result<usize, String> {
+    /// Compares both for some seconds, and gives the most particles at once and how many have met a ball.
+    fn compare(&mut self, course: &Course) -> Result<[usize; 2], String> {
         /// How much they may differ, and by which part. The game has faster but less exact roots and sines.
         const TOLERANCE: (f32, f32) = (0.02, 0.005);
         let is_far = |(a, b): (&Vec4, &Vec4)| a.distance(*b) > TOLERANCE.0 + TOLERANCE.1 * b.length();
-        let mut most = 0;
+        let (ball, mut bounced, mut most) = (self.ball, Bounced::default(), 0);
         self.run(course, forget_last_share, |step, found, expected| {
             if found.len() != expected.len() {
                 return Err(format!("{} instead of {} particles in step {step}", found.len(), expected.len()));
             }
             most = most.max(found.len());
-            let pairs: Vec<_> = found.iter().map(numbers).zip(&expected).collect();
+            let mut pairs = Vec::new();
+            for (found, expected) in found.iter().zip(&expected) {
+                let has_met = ball.map(|ball| bounced.has_met(found, expected[0].truncate(), &ball)).transpose()?;
+                if has_met != Some(true) {
+                    pairs.push((numbers(found), expected));
+                }
+            }
             // Where particles hit something or swirl, such a difference can grow. It does for a few.
             let mut far = pairs.iter().filter(|(found, expected)| found.iter().zip(*expected).any(is_far));
             let first = far.next();
@@ -187,7 +245,7 @@ impl Pair<'_> {
             }
             Ok(())
         })?;
-        Ok(most)
+        Ok([most, bounced.met.len()])
     }
 }
 
@@ -264,7 +322,7 @@ fn each_system(
                 }
                 let seed = number as u32;
                 seed_game(&game, seed);
-                let pair = Pair { ours, theirs, random: Random::new(seed) };
+                let pair = Pair { ours, theirs, ball: ball(&mesh, block, root, theirs), random: Random::new(seed) };
                 check(course, pair).map_err(|error| format!("{name} with {course:?}: {error}"))?;
             }
         }
@@ -282,20 +340,22 @@ fn particles_move_as_in_the_game() {
         Course { wind, distances: [2500.0, 2500.0] },
         Course { wind: Vec3::ZERO, distances: [0.0, 5000.0] },
     ];
-    let [systems, particles] = [(); 2].map(|()| AtomicUsize::new(0));
+    let [systems, particles, bounced] = [(); 3].map(|()| AtomicUsize::new(0));
     each_system(
         &courses,
         |_, _| true,
         |course, mut pair| {
-            let most = pair.compare(course)?;
+            let [most, met] = pair.compare(course)?;
+            bounced.fetch_add(met, Ordering::Relaxed);
             systems.fetch_add(1, Ordering::Relaxed);
             particles.fetch_add(most, Ordering::Relaxed);
             Ok(())
         },
     );
-    let [systems, particles] = [systems, particles].map(AtomicUsize::into_inner);
-    println!("{systems} systems with {particles} particles");
+    let [systems, particles, bounced] = [systems, particles, bounced].map(AtomicUsize::into_inner);
+    println!("{systems} systems with {particles} particles, of which {bounced} bounced off a ball");
     assert!(systems > 375 && particles > 7500, "only {systems} systems with {particles} particles");
+    assert!(bounced > 10, "only {bounced} bounced off a ball");
 }
 
 #[test]

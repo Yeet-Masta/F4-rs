@@ -46,6 +46,8 @@ struct Hit {
 
 /// What counts as no distance.
 const NEAR: f32 = 0.001;
+/// More than rounding changes a coordinate, as a part of it.
+const STEP: f32 = 1.0 / (1 << 21) as f32;
 
 impl Collider {
     /// Lets all particles bounce off the first thing that they meet.
@@ -77,7 +79,7 @@ impl Collider {
     fn bounce(&self, particle: &mut Particle, hit: &Hit, now: f32) {
         let normal = match self.shape {
             Shape::Rectangle { normal, .. } => normal,
-            Shape::Sphere { center, radius } => (hit.point - center) / radius,
+            Shape::Sphere { center, .. } => (hit.point - center).normalize_or_zero(),
         };
         let speed = particle.velocity.dot(normal);
         let along = particle.velocity - normal * speed;
@@ -111,7 +113,6 @@ impl Shape {
                 let mut point = particle.position + particle.velocity * after;
                 if (point - center).dot(normal) * distance < 0.0 {
                     // Rounding has put it on the other side.
-                    const STEP: f32 = 1.0 / (1 << 21) as f32;
                     point += normal * (STEP * point.abs().max_element()).copysign(distance);
                 }
                 is_inside(point).then_some(Hit { time: start + after, point })
@@ -127,15 +128,72 @@ impl Shape {
                 let speed = velocity.length_squared();
                 let nearest = approach / speed;
                 let miss = (velocity * nearest + offset).length_squared();
-                let half = ((radius * radius - miss).abs() / speed).sqrt();
                 if !is_inside && miss >= radius * radius {
                     return None;
                 }
-                // The original lets particles into the sphere and stops them where they would leave it.
-                let after = if miss < radius * radius { nearest + half } else { nearest - half };
-                let point = particle.position + velocity * after;
+                let half = ((radius * radius - miss).abs() / speed).sqrt();
+                // Those inside meet it where they would leave it.
+                let after = if is_inside { nearest + half } else { nearest - half };
+                let mut point = particle.position + velocity * after;
+                if !is_inside {
+                    // Rounding must not put it inside, where it could not get out again.
+                    let largest = center.abs().max_element() + radius;
+                    let gap = NEAR / radius + STEP * largest;
+                    point = center + (point - center).normalize_or_zero() * (radius + gap);
+                }
                 (after < until - start).then_some(Hit { time: start + after, point })
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BALL: Shape = Shape::Sphere { center: Vec3::ZERO, radius: 2.0 };
+
+    /// Where a particle on the x axis is that hits the ball within a second, when it does, and how fast it is then.
+    fn bounce(x: f32, speed: f32) -> Option<[f32; 3]> {
+        let particle = Particle { position: Vec3::X * x, velocity: Vec3::X * speed, ..Particle::default() };
+        let (moment, mut particles) = (Moment { now: 1.0, last: 0.0, wind: Vec3::ZERO }, vec![particle]);
+        let ball = Collider { shape: BALL, bounce: 0.5, removes: false };
+        Collider::bounce_all(&[ball], &mut particles, &moment);
+        let Particle { position, velocity, last_update, .. } = particles[0];
+        (last_update > 0.0).then_some([position.x, last_update, velocity.x])
+    }
+
+    #[test]
+    fn particles_bounce_off_the_near_side_of_a_ball() {
+        let is_close = |found: Option<[f32; 3]>, expected: [f32; 3]| {
+            found.is_some_and(|found| found.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-3))
+        };
+        // The original lets it fly to the far side, which it reaches at 2 after 0.75 seconds, and turns it there.
+        assert!(is_close(bounce(-4.0, 8.0), [-2.0, 0.25, -4.0]));
+        // That takes too long for this one, and so it is in the ball when the second is over.
+        assert!(is_close(bounce(-4.0, 4.0), [-2.0, 0.5, -2.0]));
+        // Those inside stay there, as in the original.
+        assert!(is_close(bounce(0.0, 4.0), [2.0, 0.5, -2.0]));
+        // Too slow, and the wrong way.
+        assert_eq!([bounce(-4.0, 1.5), bounce(-4.0, -8.0)], [None; 2]);
+    }
+
+    #[test]
+    fn particles_do_not_sink_into_a_ball() {
+        let center = Vec3::new(3000.0, -700.0, 50.0);
+        let ball = Collider { shape: Shape::Sphere { center, radius: 30.0 }, bounce: 0.3, removes: false };
+        let start = center + Vec3::new(3.0, -2.0, 40.0);
+        let mut particles = vec![Particle { position: start, ..Particle::default() }];
+        const STEP: f32 = 1.0 / 30.0;
+        for step in 1..200_u16 {
+            let (last, now) = (f32::from(step - 1) * STEP, f32::from(step) * STEP);
+            // It falls.
+            particles[0].velocity.z -= 300.0 * STEP;
+            Collider::bounce_all(std::slice::from_ref(&ball), &mut particles, &Moment { now, last, wind: Vec3::ZERO });
+            let particle = &mut particles[0];
+            particle.position += particle.velocity * (now - particle.last_update);
+            let distance = particle.position.distance(center);
+            assert!(distance >= 30.0, "{distance} in step {step}");
         }
     }
 }
