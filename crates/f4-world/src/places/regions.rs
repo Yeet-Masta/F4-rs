@@ -94,17 +94,20 @@ pub fn is_within_borders(world: Link<World>, point: Vec2, forms: &Forms) -> bool
     !has_borders
 }
 
-/// The name that players see for a point of a world: that of a region on the map, of the square of land, or of the
-/// world. It is empty if none has one; the original then shows the setting `sDefaultCellName`.
+/// The name that players see for a point of a world: that of a region on the map, or of the world. It is empty if
+/// none has one; the original then shows the setting `sDefaultCellName`.
+///
+/// If there is a `cell` at the point, only its regions count, mixed with each other. The names of squares of land
+/// themselves are never shown.
 pub fn map_name(world: Link<World>, cell: Option<Link<Cell>>, point: Vec2, forms: &Forms) -> &str {
+    let is_there = |region: &&Form<Region>| is_in_region(&region.data, point);
     let name = match cell.and_then(|cell| forms.get(cell)) {
         Some(cell) => {
             let regions = cell.data.regions.iter().filter_map(|&region| forms.get(region));
             let regions = regions.filter(|region| !region.is_deleted() && is_in(&region.data, world));
-            let of_region = blended_name(regions.filter(|region| is_in_region(&region.data, point)));
-            of_region.or(cell.data.title.as_deref())
+            blended_name(regions.filter(is_there))
         }
-        None => highest_name(regions_of(world, forms).filter(|region| is_in_region(&region.data, point))),
+        None => highest_name(regions_of(world, forms).filter(is_there)),
     };
     let title = || forms.get(world).and_then(|world| world.data.title.as_deref());
     name.filter(|name| !name.is_empty()).or_else(title).unwrap_or_default()
@@ -208,7 +211,7 @@ impl Surroundings {
             if is_border {
                 found.borders.push(link);
             }
-            let Some(area) = region.data.areas.iter().rev().find(|area| is_inside(area, point)) else { continue };
+            let Some(area) = region.data.areas.iter().find(|area| is_inside(area, point)) else { continue };
             found.hear(&region.data, &mut loudest, forms);
             if is_border {
                 found.is_within_borders = true;
@@ -247,7 +250,8 @@ impl Surroundings {
         } else if loudest.is_some() {
             return;
         }
-        self.sounds.extend_from_slice(sounds);
+        let exists = |sound: &&RegionSound| sound.sound.is_none_or(|sound| forms.get(sound).is_some());
+        self.sounds.extend(sounds.iter().filter(exists));
         let priority = |music: Link<MusicType>| forms.get(music).map_or(u8::MAX, |music| music.data.priority);
         if let Some(music) = music
             && self.music.is_none_or(|old| priority(music) < priority(old))

@@ -25,8 +25,8 @@ use f4_forms::{
     load_order::{Found, LoadOrder, Plugin, Slot},
     music::MusicType,
     placed::{PlacedObject, PlacedPerson},
-    record::Origin,
     region::Region,
+    sound::Sound,
     world::World,
     world_location::WorldLocation,
     zone::EncounterZone,
@@ -41,6 +41,7 @@ use f4_world::{
     Reference, ReferenceKey, References,
     cell::Cells,
     extra::{MapMarker, Role},
+    ownership::Who,
     places::{
         Atlas, Fates, NO_ZONE, Places, Spot,
         fates::Witness,
@@ -48,6 +49,7 @@ use f4_world::{
         locations::{self, LocationChanges, Locations, PlayerLocation, Roles},
         markers::{Arrival, Discovery},
         regions::{self, Surroundings},
+        square_at,
         zones::{LevelSpread, Levels, NEVER, Respawn, SquareLevels, ZoneLevels, ZoneState, Zones},
     },
 };
@@ -266,11 +268,12 @@ struct Owned {
 }
 
 /// The types of records that places are made of.
-const PLACES: [Tag; 9] = [
+const PLACES: [Tag; 10] = [
     Keyword::TAG,
     LocationRefType::TAG,
     Faction::TAG,
     MusicType::TAG,
+    Sound::TAG,
     World::TAG,
     Region::TAG,
     EncounterZone::TAG,
@@ -285,7 +288,14 @@ fn owned(game: &Game) -> &'static Owned {
     static OWNED: OnceLock<Owned> = OnceLock::new();
     let owned = OWNED.get_or_init(|| load_owned(game));
     *lock(&KNOWN) = Some(owned.theirs.clone());
+    use_no_zone(game, owned.theirs[&NO_ZONE.0]);
     owned
+}
+
+/// Gives the game the area for what is in none.
+fn use_no_zone(game: &Game, zone: Object) {
+    const NO_ZONE_OBJECT: usize = 0x1_459d_6470;
+    set_global(game, NO_ZONE_OBJECT, zone);
 }
 
 fn load_owned(game: &Game) -> Owned {
@@ -308,9 +318,6 @@ fn load_owned(game: &Game) -> Owned {
 
 /// Lets the game and the port read these plugins.
 fn load_all(game: &Game, plugins: &[(Plugin, Vec<u8>)]) -> Owned {
-    /// Where the game has the area for what is in none.
-    const NO_ZONE_OBJECT: usize = 0x1_459d_6470;
-
     let mut forms = Forms::default();
     let mut atlas = Atlas::default();
     let mut last_plugins = HashMap::new();
@@ -340,7 +347,7 @@ fn load_all(game: &Game, plugins: &[(Plugin, Vec<u8>)]) -> Owned {
     });
     lock(&MASTERS).clear();
     let all_forms = all_forms_with(game, &forms);
-    set_global(game, NO_ZONE_OBJECT, make(game, EncounterZone::TAG, NO_ZONE));
+    use_no_zone(game, make(game, EncounterZone::TAG, NO_ZONE));
     Owned { forms, atlas, theirs: lock(&KNOWN).clone().unwrap(), all_forms }
 }
 
@@ -350,13 +357,7 @@ fn masters_of(plugin: &Plugin) -> Vec<u32> {
 }
 
 /// Lets the game read the records of places, and tells `note` of each.
-fn load_places(
-    game: &Game,
-    items: Items<'_>,
-    plugin: &Plugin,
-    world: Option<FormId>,
-    note: &mut impl FnMut(FormId),
-) {
+fn load_places(game: &Game, items: Items<'_>, plugin: &Plugin, world: Option<FormId>, note: &mut impl FnMut(FormId)) {
     for item in items {
         match item.unwrap() {
             PluginItem::Record(record) if PLACES.contains(&record.tag) && record.flags & Record::IGNORED == 0 => {
@@ -385,14 +386,17 @@ fn load_place(game: &Game, record: &Record<'_>, plugin: &Plugin, world: Option<F
     /// Where a cell has its world.
     const WORLD: usize = 0xc8;
     /// What else is in cells is large, and has nothing to do with places.
-    const OF_CELLS: [&[u8; 4]; 8] =
-        [b"FULL", b"DATA", b"XCLC", b"XLCN", b"XEZN", b"XCMO", b"XOWN", b"XRNK"];
+    const OF_CELLS: [&[u8; 4]; 8] = [b"FULL", b"DATA", b"XCLC", b"XLCN", b"XEZN", b"XCMO", b"XOWN", b"XRNK"];
 
     let id = plugin.form_id(record.id);
     let form = match find_form(id.0) {
         0 => make(game, record.tag, id),
         form => form,
     };
+    if record.tag == Sound::TAG {
+        // Regions only have to find it.
+        return;
+    }
     let data = record.data().unwrap();
     if record.flags & IS_PART != 0 {
         assert_eq!(record.tag, WorldLocation::TAG);
@@ -559,4 +563,541 @@ fn places_of_plugins_are_the_same() {
     );
     assert!(counts.len() == 6 && counts.values().all(|&count| count > 100));
     assert!(locations::bosses(forms).is_some_and(|bosses| !bosses.forms.is_empty()));
+}
+
+/// A record of a made-up plugin.
+struct MadeUp {
+    tag: Tag,
+    id: u32,
+    flags: u32,
+    data: Vec<u8>,
+    /// The world that a square of land is in.
+    world: Option<u32>,
+}
+
+impl MadeUp {
+    fn new(tag: Tag, id: u32, fields: &[Vec<u8>]) -> Self {
+        Self { tag, id, flags: 0, data: fields.concat(), world: None }
+    }
+
+    fn bytes(&self) -> Vec<u8> {
+        [head(&self.tag.0, self.data.len(), [self.flags, self.id, 0, VERSION]), self.data.clone()].concat()
+    }
+}
+
+/// The version of made-up records.
+const VERSION: u32 = 131;
+
+/// The start of a record or a group.
+fn head(tag: &[u8; 4], size: usize, numbers: [u32; 4]) -> Vec<u8> {
+    let numbers = numbers.into_iter().flat_map(u32::to_le_bytes);
+    tag.iter().copied().chain((size as u32).to_le_bytes()).chain(numbers).collect()
+}
+
+/// A plugin with these records, each in a group of its own. It builds on those before it.
+fn plugin_with(place: u8, records: &[MadeUp]) -> (Plugin, Vec<u8>) {
+    const GROUP_HEAD: usize = 24;
+    const OF_WORLD: u32 = 1;
+    let group = |label: u32, kind: u32, contents: Vec<u8>| {
+        [head(b"GRUP", GROUP_HEAD + contents.len(), [label, kind, 0, 0]), contents].concat()
+    };
+    let mut data = head(b"TES4", 0, [1, 0, 0, VERSION]);
+    for record in records.iter().filter(|record| record.world.is_none()) {
+        let cells = records.iter().filter(|cell| record.tag == World::TAG && cell.world == Some(record.id));
+        let cells = cells.flat_map(MadeUp::bytes).collect();
+        let contents = match record.tag {
+            World::TAG => [record.bytes(), group(record.id, OF_WORLD, cells)].concat(),
+            _ => record.bytes(),
+        };
+        data.extend(group(u32::from_le_bytes(record.tag.0), 0, contents));
+    }
+    let plugin = Plugin {
+        name: format!("made up {place}.esm"),
+        header: Header::default(),
+        slot: Slot::Normal(place),
+        masters: (0..place).map(Slot::Normal).collect(),
+    };
+    (plugin, data)
+}
+
+/// The numbers of made-up forms: the first one of each kind, and how many there are. One more is asked for now and then,
+/// for what does not exist.
+const KEYWORDS: (u32, u32) = (0x800, 4);
+const ROLES: (u32, u32) = (0x810, 3);
+const MUSIC: (u32, u32) = (0x820, 3);
+const FACTIONS: (u32, u32) = (0x830, 3);
+const SOUNDS: (u32, u32) = (0x838, 3);
+const LOCATIONS: (u32, u32) = (0x840, 6);
+const ZONES: (u32, u32) = (0x850, 4);
+const WORLDS: (u32, u32) = (0x860, 2);
+const REGIONS: (u32, u32) = (0x870, 6);
+const ROOMS: (u32, u32) = (0x880, 4);
+const SQUARES: (u32, u32) = (0x890, 6);
+const PERSISTENT: (u32, u32) = (0x8a0, 2);
+
+/// The number of one of these, or 0.
+fn maybe((first, count): (u32, u32), random: &mut Random) -> u32 {
+    if random.below(5) < 2 { 0 } else { first + random.below(count + 1) }
+}
+
+/// A field with a link, which is left out if there is none.
+fn link_field(tag: &[u8; 4], kind: (u32, u32), random: &mut Random) -> Vec<u8> {
+    match maybe(kind, random) {
+        0 => Vec::new(),
+        number => field(tag, &[number]),
+    }
+}
+
+fn bytes_field(tag: &[u8; 4], data: &[u8]) -> Vec<u8> {
+    [&tag[..], &(data.len() as u16).to_le_bytes(), data].concat()
+}
+
+/// Whether squares near the middle of a world belong to a location.
+fn squares_field(tag: &[u8; 4], random: &mut Random) -> Vec<u8> {
+    let (first, count) = WORLDS;
+    let mut data = (first + random.below(count)).to_le_bytes().to_vec();
+    for _ in 0..random.below(5) {
+        data.extend((0..2).flat_map(|_| (random.below(4) as i16 - 2).to_le_bytes()));
+    }
+    bytes_field(tag, &data)
+}
+
+fn location(place: u32, random: &mut Random) -> MadeUp {
+    let (first, _) = LOCATIONS;
+    let keywords: Vec<u32> = (0..KEYWORDS.1).filter(|_| random.below(3) == 0).map(|it| KEYWORDS.0 + it).collect();
+    // One that is in itself would keep the game busy forever.
+    let parent = if place == 0 { Vec::new() } else { link_field(b"PNAM", (first, place - 1), random) };
+    let fields = [
+        bytes_field(b"KSIZ", &(keywords.len() as u32).to_le_bytes()),
+        field(b"KWDA", &keywords),
+        parent,
+        link_field(b"NAM1", MUSIC, random),
+        link_field(b"FNAM", FACTIONS, random),
+        squares_field(b"LCEC", random),
+    ];
+    MadeUp::new(WorldLocation::TAG, first + place, &fields)
+}
+
+fn region(place: u32, random: &mut Random) -> MadeUp {
+    const IS_BORDER: u32 = 0x40;
+    let real = |random: &mut Random, highest: u32| (random.below(highest) as f32).to_bits();
+    let mut fields = vec![field(b"WNAM", &[WORLDS.0 + random.below(WORLDS.1)])];
+    for _ in 0..random.below(3) {
+        // Few numbers, so that corners are often exactly beside or above a point.
+        let corners = (0..2 * (3 + random.below(3))).map(|_| (random.below(17) as f32 * 1024.0 - 8192.0).to_bits());
+        let corners: Vec<u32> = corners.collect();
+        fields.extend([field(b"RPLI", &[0]), field(b"RPLD", &corners)]);
+    }
+    for kind in [3, 4, 7] {
+        if random.below(4) == 0 {
+            continue;
+        }
+        let is_override = random.below(3) == 0;
+        let priority = [0, 50, 100, random.below(101)][random.below(4) as usize];
+        // The game crashes if nothing but regions with the priority 0 count instead of others.
+        let priority = if is_override { priority.max(1) } else { priority };
+        fields.push(field(b"RDAT", &[kind, u32::from(is_override) | priority << 8]));
+        match kind {
+            3 => fields.push(field(b"RDWT", &[])),
+            4 => fields.push(bytes_field(b"RDMP", format!("Region {place}\0").as_bytes())),
+            _ => {
+                fields.push(link_field(b"RDMO", MUSIC, random));
+                let sounds: Vec<u32> =
+                    (0..random.below(5)).flat_map(|it| [maybe(SOUNDS, random), place * 8 + it, 0x3f00_0000]).collect();
+                fields.push(field(b"RDSA", &sounds));
+            }
+        }
+    }
+    fields.push(field(b"RLDM", &[real(random, 3)]));
+    fields.push(field(b"ANAM", &[real(random, 2000)]));
+    let flags = if random.below(3) == 0 { IS_BORDER } else { 0 };
+    MadeUp { flags, ..MadeUp::new(Region::TAG, REGIONS.0 + place, &fields) }
+}
+
+fn world(place: u32, random: &mut Random) -> MadeUp {
+    let mut fields = vec![link_field(b"XLCN", LOCATIONS, random), link_field(b"XEZN", ZONES, random)];
+    if random.below(2) == 0 {
+        fields.push(bytes_field(b"FULL", format!("World {place}\0").as_bytes()));
+    }
+    if random.below(3) > 0 {
+        let size = [1 + random.below(5) as u8, 1 + random.below(5) as u8];
+        let first = [random.below(5) as u8, random.below(5) as u8].map(|it| it.wrapping_sub(3));
+        let levels: Vec<u8> = (0..size[0] * size[1]).map(|_| random.below(12) as u8).collect();
+        fields.extend([bytes_field(b"WLEV", &[first, size].concat()), bytes_field(b"WLEV", &levels)]);
+    }
+    MadeUp::new(World::TAG, WORLDS.0 + place, &fields)
+}
+
+fn cell(id: u32, world: Option<(u32, [i32; 2])>, random: &mut Random) -> MadeUp {
+    const IS_PERSISTENT: u32 = 0x400;
+    let mut fields = vec![
+        bytes_field(b"DATA", &if world.is_some() { [2, 0] } else { [1, 0] }),
+        bytes_field(b"FULL", format!("Cell {id}\0").as_bytes()),
+    ];
+    if let Some((_, [x, y])) = world {
+        fields.push(field(b"XCLC", &[x as u32, y as u32, 0]));
+        let regions: Vec<u32> = (0..REGIONS.1).filter(|_| random.below(4) > 0).map(|it| REGIONS.0 + it).collect();
+        fields.push(field(b"XCLR", &regions));
+    }
+    fields.extend([link_field(b"XLCN", LOCATIONS, random), link_field(b"XEZN", ZONES, random)]);
+    if random.below(2) == 0 {
+        fields.push(field(b"XOWN", &[FACTIONS.0 + random.below(FACTIONS.1), 0, 0]));
+        fields.push(field(b"XRNK", &[random.below(5)]));
+    }
+    let flags = if id >= PERSISTENT.0 { IS_PERSISTENT } else { 0 };
+    MadeUp { flags, world: world.map(|(world, _)| world), ..MadeUp::new(Cell::TAG, id, &fields) }
+}
+
+/// Two worlds and some rooms with all that belongs to them, and a second plugin that changes them.
+fn made_up_places(game: &Game, random: &mut Random) -> Owned {
+    const IS_PART: u32 = 0x4000;
+    let ids = |(first, count): (u32, u32)| first..first + count;
+    let zone = |id: u32, random: &mut Random| {
+        let mut data: Vec<u8> = [maybe(FACTIONS, random), maybe(LOCATIONS, random)].map(u32::to_le_bytes).concat();
+        // The rank of the owner, the least level, flags and the highest level.
+        let levels = [0_u8, 1, 10, 60, 200, 255];
+        let mut level = || levels[random.below(6) as usize];
+        let (least, highest) = (level(), level());
+        data.extend([random.below(5) as u8, least, random.below(4) as u8, highest]);
+        MadeUp::new(EncounterZone::TAG, id, &[bytes_field(b"DATA", &data)])
+    };
+
+    let mut records = Vec::new();
+    records.extend(ids(KEYWORDS).map(|id| MadeUp::new(Keyword::TAG, id, &[])));
+    records.extend(ids(ROLES).map(|id| MadeUp::new(LocationRefType::TAG, id, &[])));
+    records.extend(ids(SOUNDS).map(|id| MadeUp::new(Sound::TAG, id, &[])));
+    records.extend(ids(FACTIONS).map(|id| MadeUp::new(Faction::TAG, id, &[])));
+    // Each with a priority of its own or the same one.
+    let priority = |random: &mut Random| field(b"PNAM", &[random.below(3)]);
+    records.extend(ids(MUSIC).map(|id| MadeUp::new(MusicType::TAG, id, &[priority(random)])));
+    records.extend((0..WORLDS.1).map(|place| world(place, random)));
+    let of_world = |place: u32| WORLDS.0 + place % WORLDS.1;
+    for place in 0..SQUARES.1 {
+        // Four squares around the middle of the first world, and two in the other one.
+        let square = [place as i32 / 2 % 2 - 1, place as i32 / 4 - 1];
+        records.push(cell(SQUARES.0 + place, Some((of_world(place), square)), random));
+    }
+    for place in 0..PERSISTENT.1 {
+        records.push(cell(PERSISTENT.0 + place, Some((of_world(place), [0, 0])), random));
+    }
+    records.extend(ids(ROOMS).map(|id| cell(id, None, random)));
+    records.extend((0..REGIONS.1).map(|place| region(place, random)));
+    records.extend(ids(ZONES).map(|id| zone(id, random)));
+    records.extend((0..LOCATIONS.1).map(|place| location(place, random)));
+
+    let mut changes = Vec::new();
+    // In another order than they were in.
+    for place in (0..LOCATIONS.1).rev().filter(|_| random.below(2) == 0).collect::<Vec<_>>() {
+        if random.below(2) == 0 {
+            changes.push(location(place, random));
+        } else {
+            let fields = [squares_field(b"RCEC", random), squares_field(b"ACEC", random)];
+            let change = MadeUp::new(WorldLocation::TAG, LOCATIONS.0 + place, &fields);
+            changes.push(MadeUp { flags: IS_PART, ..change });
+        }
+    }
+    for id in ids(ZONES) {
+        if random.below(3) == 0 {
+            changes.push(zone(id, random));
+        }
+    }
+    load_all(game, &[plugin_with(0, &records), plugin_with(1, &changes)])
+}
+
+/// Settings of a test whose cases make forms, which the game never frees.
+fn few_cases() -> ProptestConfig {
+    ProptestConfig { cases: 200, ..ProptestConfig::default() }
+}
+
+/// What a zone or another thing depends on in both, apart from places.
+struct Rules {
+    levels: ZoneLevels,
+    squares: SquareLevels,
+    player: u16,
+}
+
+impl Rules {
+    /// Gives the game and the port the same settings and the same player.
+    fn new(game: &Game, seed: u32, random: &mut Random) -> Self {
+        let player = [1, 5, 17, 60, 300][random.below(5) as usize] + random.below(4) as u16;
+        PLAYER_LEVEL.store(player, Ordering::Relaxed);
+        Self { levels: game.settings(seed), squares: game.settings(seed), player }
+    }
+}
+
+/// Compares where random references are, whose they are, and how strong they are.
+fn same_references(game: &Game, owned: &Owned, seed: u32, count: usize, random: &mut Random) -> Counts {
+    /// What a reference has there.
+    const BASE: usize = 0xe0;
+    const CELL: usize = 0xb8;
+    const POSITION: usize = 0xd0;
+    const EXTRA: usize = 0x100;
+    const IS_PERSISTENT: u32 = 0x400;
+    /// How far the level of the last thing was from that of its place.
+    const SPREAD: usize = 0x1_459d_9630;
+
+    let (forms, atlas) = (&owned.forms, &owned.atlas);
+    let cells: Vec<_> = forms.cells.iter().filter(|cell| cell.flags & Cell::IS_PERSISTENT == 0).collect();
+    let worlds: Vec<_> = forms.worlds.iter().filter(|world| world.data.persistent_cell.is_some()).collect();
+    let mut pick = |count: usize| random.below(count as u32) as usize;
+    let base = game.create_form(Tag(*b"MISC")).unwrap().address;
+    let rules = Rules::new(game, seed, &mut Random::new(seed));
+    let zones = Zones::default();
+    let levels = Levels { zones: &zones, settings: &rules.levels, squares: &rules.squares, player: rules.player };
+    set_global(game, SPREAD, 0_u16);
+    let mut spread = LevelSpread::default();
+    let mut references = References::default();
+    let mut states = Cells::default();
+    let mut counts = Counts::new();
+    for number in 0..count as u32 {
+        let new = FormId(0x0090_0000 + number);
+        let theirs = game.create_form(PlacedObject::TAG).unwrap().address;
+        write(theirs, NUMBER, new.0);
+        write(theirs, BASE, base);
+        let extra: Object = read(theirs, EXTRA);
+        let mut ours = Reference::object(new);
+        let place = |pick: &mut dyn FnMut(usize) -> usize| pick(40_000) as f32 * 0.5 - 10_000.0;
+        ours.position = Vec3::new(place(&mut pick), place(&mut pick), 7.0);
+        write(theirs, POSITION, ours.position.to_array());
+        match pick(8) {
+            0 => {}
+            1 | 2 => {
+                let world = worlds[pick(worlds.len())];
+                ours.cell = world.data.persistent_cell;
+                write(theirs, FLAGS, read::<u32>(theirs, FLAGS) | IS_PERSISTENT);
+                call!(game, 0x1_4008_83d0, fn(Object, Object), extra, owned.object(ours.cell));
+            }
+            _ => {
+                let cell = cells[pick(cells.len())];
+                ours.cell = Some(Link::new(cell.id));
+                write(theirs, CELL, owned.object(ours.cell));
+                states.get_or_add(cell);
+            }
+        }
+        let has_cell = ours.cell.is_some();
+        let mut start = ours.position;
+        let key = references.add(ours).unwrap();
+
+        let mut role = Role::default();
+        if pick(4) == 0 {
+            let zone = pick(forms.encounter_zones.len() + 1);
+            let zone = forms.encounter_zones.iter().nth(zone).map_or(NO_ZONE, |zone| zone.id);
+            role.encounter_zone = zone.link();
+            call!(game, 0x1_4009_01f0, fn(Object, Object), extra, find_form(zone.0));
+        }
+        if pick(3) == 0 {
+            role.location = forms.locations.iter().nth(pick(forms.locations.len())).map(|it| Link::new(it.id));
+            call!(game, 0x1_4009_0390, fn(Object, Object), extra, owned.object(role.location));
+        }
+        references.extra.roles.insert(key, role);
+        if has_cell && pick(3) == 0 {
+            start = Vec3::new(place(&mut pick), place(&mut pick), 8.0);
+            call!(game, 0x1_403f_87c0, fn(Object, &[f32; 3]), theirs, &start.to_array());
+            // The game notes the location there too, which it only looks for if there is no cell.
+            let location = references.extra.roles[key].location;
+            call!(game, 0x1_4009_0390, fn(Object, Object), extra, owned.object(location));
+        }
+
+        let zone = atlas.zone_of(key, &references, forms);
+        assert_eq!(id_of(call!(game, 0x1_4047_f420, fn(Object) -> Object, theirs)), id(zone), "{number}");
+        let location = atlas.location_of(key, &references, forms);
+        assert_eq!(id_of(call!(game, 0x1_4040_eff0, fn(Object) -> Object, theirs)), id(location), "{number}");
+        let first = atlas.first_location_of(key, start.truncate(), &references, forms);
+        assert_eq!(id_of(call!(game, 0x1_4040_f080, fn(Object) -> Object, theirs)), id(first), "{number}");
+
+        let around = atlas.around(key, &references, &states, forms);
+        let owner = references.owner(key, around, forms).map(|owner| match owner {
+            Who::Base(link) => link.id,
+            Who::Actor(actor) => actor,
+        });
+        // The game only has those owners that are factions.
+        if owner.is_none_or(|owner| owned.theirs.contains_key(&owner.0)) {
+            assert_eq!(id_of(call!(game, 0x1_4047_eda0, fn(Object) -> Object, theirs)), owner, "{number}");
+        }
+        let rank = call!(game, 0x1_4047_efb0, fn(Object) -> i32, theirs);
+        assert_eq!(rank, references.owner_rank(key, around), "{number}");
+
+        // North-west of the first level of a world, the game reads what is not its own.
+        let world = Spot::of(references.get(key).unwrap(), forms).and_then(|spot| spot.world(forms));
+        let squares = world.and_then(|world| forms.get(world)?.data.levels.as_ref());
+        let is_known = squares.is_none_or(|levels| {
+            let [x, y] = square_at(references.get(key).unwrap().position.truncate());
+            let row = i32::from(levels.first[1]) - y;
+            row * i32::from(levels.size[0]) + x - i32::from(levels.first[0]) >= 0
+        });
+        if is_known {
+            let level = call!(game, 0x1_4047_f570, fn(Object, bool) -> u16, theirs, false);
+            assert_eq!(atlas.level_of(key, &levels, None, &references, forms), level, "{number}");
+            let level = call!(game, 0x1_4047_f570, fn(Object, bool) -> u16, theirs, true);
+            assert_eq!(atlas.level_of(key, &levels, Some(&mut spread), &references, forms), level, "{number}");
+            *counts.entry("levels of squares").or_default() += usize::from(zone.is_none() && squares.is_some());
+        }
+        *counts.entry("areas").or_default() += usize::from(zone.is_some());
+        *counts.entry("locations").or_default() += usize::from(location.is_some());
+        *counts.entry("other first locations").or_default() += usize::from(location != first);
+        *counts.entry("owners").or_default() += usize::from(owner.is_some());
+    }
+    counts
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn references_are_in_the_same_places() {
+    let game = alone();
+    let owned = owned(&game);
+    let mut counts = Counts::new();
+    for seed in 0..5 {
+        for (what, count) in same_references(&game, owned, seed, 1000, &mut Random::new(seed)) {
+            *counts.entry(what).or_default() += count;
+        }
+    }
+    println!("{counts:?}");
+    assert!(["areas", "locations", "other first locations"].iter().all(|what| counts[what] > 100));
+}
+
+/// Adds what was found in one case, and checks at the end that there was enough of everything.
+fn add(counts: &Mutex<Counts>, found: Counts) {
+    let mut counts = lock(counts);
+    for (what, count) in found {
+        *counts.entry(what).or_default() += count;
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn made_up_places_are_the_same() {
+    let counts = Mutex::new(Counts::new());
+    proptest!(few_cases(), |(seed: u32)| {
+        let game = alone();
+        let random = &mut Random::new(seed);
+        let made_up = made_up_places(&game, random);
+        add(&counts, same_places(&game, &made_up, random));
+        add(&counts, same_references(&game, &made_up, seed, 20, random));
+    });
+    let counts = lock(&counts);
+    println!("{counts:?}");
+    assert!(counts.len() == 11 && counts.values().all(|&count| count > 100));
+}
+
+/// Compares what regions say about random points, many of them near their borders.
+fn same_regions(game: &Game, owned: &Owned, count: usize, random: &mut Random) -> Counts {
+    /// Where the game has how precisely it looks for what is hidden.
+    const OCCLUSION_ACCURACY: usize = 0x1_438c_41e8;
+    /// The places in what the game notes about regions.
+    const BORDERS: usize = 0x18;
+    const WEATHER: usize = 0x30;
+    const MUSIC: usize = 0x38;
+    const ACCURACY: usize = 0x40;
+    const DISTANCE: usize = 0x44;
+    const IS_SQUARE_WITHIN: usize = 0x48;
+    const IS_WITHIN: usize = 0x49;
+
+    let forms = &owned.forms;
+    let has_regions = |cell: &&Form<Cell>| cell.data.is_room() || !cell.data.regions.is_empty();
+    let cells: Vec<_> =
+        forms.cells.iter().filter(has_regions).filter(|cell| cell.flags & Cell::IS_PERSISTENT == 0).collect();
+    let mut with_list = HashSet::new();
+    let mut before = Surroundings::default();
+    let mut counts = Counts::new();
+    // SAFETY: a number that the game has there.
+    let occlusion_accuracy = unsafe { *game.global::<f32>(OCCLUSION_ACCURACY) };
+    for _ in 0..count {
+        let cell = cells[random.below(cells.len() as u32) as usize];
+        let theirs = owned.theirs[&cell.id.0];
+        if !cell.data.is_room() && with_list.insert(cell.id) {
+            // `cells_mean_the_same` compares this list with that of the game's own `Load`.
+            let regions = cell.data.regions.iter().rev().map(|&region| owned.object(Some(region)));
+            let regions = region_list(game, regions.filter(|&region| region != 0).collect());
+            call!(game, 0x1_403b_4c90, fn(Object, Object), theirs, regions);
+        }
+        let point = point_in(&cell.data, forms, random);
+
+        let noted = zeros(0x60);
+        write(noted, WEATHER, owned.object(before.weather));
+        let place = point.extend(0.0).to_array();
+        call!(game, 0x1_40f0_1e40, fn(Object, &[f32; 3], Object), theirs, &place, noted);
+        let ours = Surroundings::at(&cell.data, point, occlusion_accuracy, &before, forms);
+        assert_eq!(id_of(read(noted, WEATHER)), id(ours.weather), "{point} in {}", cell.id);
+        assert_eq!(id_of(read(noted, MUSIC)), id(ours.music), "{point} in {}", cell.id);
+        assert!(
+            same(ours.occlusion_accuracy, read(noted, ACCURACY)) && same(ours.distance_change, read(noted, DISTANCE))
+        );
+        let within = [IS_WITHIN, IS_SQUARE_WITHIN].map(|offset| read::<u8>(noted, offset) != 0);
+        assert_eq!(within, [ours.is_within_borders, ours.is_square_within_borders], "{point} in {}", cell.id);
+        // SAFETY: lists of regions and of sounds.
+        let (borders, sounds) = unsafe {
+            (GameForm { address: noted }.array::<Object>(BORDERS), GameForm { address: noted }.array::<Object>(0))
+        };
+        let borders: Vec<_> = borders.into_iter().filter_map(id_of).collect();
+        assert_eq!(borders, ours.borders.iter().map(|region| region.id).collect::<Vec<_>>());
+        let sounds: Vec<(u32, f32)> = sounds.into_iter().map(|sound| (read(sound, 8), read(sound, 0xc))).collect();
+        assert_eq!(sounds, ours.sounds.iter().map(|sound| (sound.flags, sound.chance)).collect::<Vec<_>>());
+        *counts.entry("weathers").or_default() += usize::from(ours.weather.is_some());
+        *counts.entry("music").or_default() += usize::from(ours.music.is_some());
+        *counts.entry("sounds").or_default() += sounds.len();
+        before = ours;
+
+        let Some(world) = cell.data.world else { continue };
+        let theirs_world = owned.object(Some(world));
+        let is_within = regions::is_within_borders(world, point, forms);
+        with_all_forms(game, owned.all_forms, || {
+            assert_eq!(call!(game, 0x1_4049_7fe0, fn(Object, &[f32; 3]) -> bool, theirs_world, &place), is_within);
+        });
+        *counts.entry("points beyond the borders").or_default() += usize::from(!is_within);
+
+        for is_known in [true, false] {
+            CELL_AT_POINT.store(if is_known { theirs } else { 0 }, Ordering::Relaxed);
+            // The game remembers the last place, so this has to be another one.
+            let (place, point) = if is_known { (place, point) } else { ([place[0], place[1], 1.0], point) };
+            let name = with_all_forms(game, owned.all_forms, || {
+                call!(game, 0x1_4049_39f0, fn(Object, &[f32; 3]) -> Object, theirs_world, &place)
+            });
+            // SAFETY: the function gives a text of the game.
+            let name = unsafe { game.text(name) };
+            let ours = regions::map_name(world, is_known.then(|| Link::new(cell.id)), point, forms);
+            let ours = if ours.is_empty() { "Wilderness" } else { ours };
+            assert_eq!(ours, name, "{point} in {}", cell.id);
+            *counts.entry("names of regions").or_default() += usize::from(name.starts_with("Region"));
+        }
+    }
+    counts
+}
+
+/// A point in a cell, or exactly or nearly at a corner of one of its regions.
+fn point_in(cell: &Cell, forms: &Forms, random: &mut Random) -> Vec2 {
+    let corner = Vec2::from(cell.position().unwrap_or_default().map(|place| place as f32)) * Cell::SIZE;
+    let inside = Vec2::new(random.unit(), random.unit()) * Cell::SIZE;
+    let areas = cell.regions.iter().filter_map(|&region| forms.get(region)).flat_map(|region| &region.data.areas);
+    let corners: Vec<_> = areas.flat_map(|area| &area.corners).collect();
+    if corners.is_empty() || random.below(2) == 0 {
+        return corner + inside;
+    }
+    let near = [0.0, 0.0, 1.0, -1.0, 700.0];
+    let mut off = || near[random.below(5) as usize];
+    let off = Vec2::new(off(), off());
+    Vec2::from(*corners[random.below(corners.len() as u32) as usize]) + off
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn regions_of_plugins_say_the_same() {
+    let game = alone();
+    let counts = same_regions(&game, owned(&game), 10_000, &mut Random::new(1));
+    println!("{counts:?}");
+    assert!(["weathers", "music", "sounds"].iter().all(|what| counts[what] > 100));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn made_up_regions_say_the_same() {
+    let counts = Mutex::new(Counts::new());
+    proptest!(few_cases(), |(seed: u32)| {
+        let game = alone();
+        let random = &mut Random::new(seed);
+        let made_up = made_up_places(&game, random);
+        add(&counts, same_regions(&game, &made_up, 40, random));
+    });
+    let counts = lock(&counts);
+    println!("{counts:?}");
+    assert!(counts.len() == 5 && counts.values().all(|&count| count > 100));
 }

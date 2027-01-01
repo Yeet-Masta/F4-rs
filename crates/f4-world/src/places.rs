@@ -255,17 +255,19 @@ impl Atlas {
             return own;
         }
         let reference = references.get(key)?;
-        let Some(spot) = Spot::of(reference, forms) else { return self.zone_of_location(role?.location?, forms) };
-        if let Spot::Cell(cell) = spot
+        let spot = Spot::of(reference, forms);
+        if let Some(Spot::Cell(cell)) = spot
             && let Some(zone) = self.zone_of_cell(cell, forms)
         {
             return Some(zone);
         }
-        let world = spot.world(forms)?;
-        let location = self.location_at(world, reference.position.truncate(), forms);
-        location
-            .and_then(|location| self.zone_of_location(location, forms))
-            .or_else(|| self.zone_of_world(world, forms))
+        match spot.and_then(|spot| spot.world(forms)) {
+            Some(world) => self
+                .location_at(world, reference.position.truncate(), forms)
+                .and_then(|location| self.zone_of_location(location, forms))
+                .or_else(|| self.zone_of_world(world, forms)),
+            None => self.zone_of_location(role?.location?, forms),
+        }
     }
 
     /// What is around a reference and can own it. A cell that the game did not come across yet has no owner.
