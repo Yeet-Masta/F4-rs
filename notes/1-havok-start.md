@@ -26,7 +26,7 @@ Tests are in `crates/f4-oracle/tests/havok/`: 12, all ignored, as they need the 
 - **Two runs give the same numbers**: 300 steps of a tumbling block, compared bit by bit. Two processes, and the builds for debug and release, gave the same too (checked by hand on one machine).
 - **Rays hit where the triangles are**, in two ways:
   - Five meshes of the owner that collide where one sees them. The expected hit comes from the visible triangles, which our own reader takes from the file, and the factor between the units of the game and of Havok. This needs nothing of Havok. Of 2,000 rays each, at most 10 may differ by more than 2 mm.
-  - About one in 100 of the owner's meshes, with every kind of shape, against the triangles that the game makes of them. For meshes the key of the hit names the same triangle.
+  - About one in 100 of the owner's meshes, with every kind of shape, against the triangles that the game makes of them. For meshes the key of the hit names the same triangle. They come from the two archives of the game itself, and the test goes on with more of them until more than 50 rays have hit each kind that it asks for.
 - **A ball dropped on a roof of the owner's** rests on the visible roof.
 - `imports.rs`: the new stand-ins with logic of their own have tests that need no game.
 

@@ -171,19 +171,29 @@ fn allowed(kind: Kind) -> (f64, u32) {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn rays_hit_the_triangles_of_shapes() {
-    /// How many of the meshes are left out for each that is used.
+    /// One of so many meshes is used. Then it goes on with others until enough rays have hit.
     const EVERY: usize = 101;
     /// Only these, so that the sample is the same whatever else is installed.
     const ARCHIVES: [&str; 2] = ["Fallout4 - Meshes.ba2", "Fallout4 - MeshesExtra.ba2"];
+    /// The kinds that must be in the sample. More than `ENOUGH` rays have to hit each.
+    const WANTED: [Kind; 4] = [Kind::Polytope, Kind::Capsule, Kind::Mesh, Kind::MovingParts];
+    const ENOUGH: u32 = 50;
 
     let game = game();
     let havok = game.havok();
     let mut random = Random::new(4);
     let mut found = BTreeMap::<Kind, Found>::new();
+    let has_enough =
+        |found: &BTreeMap<Kind, Found>, kind: &Kind| found.get(kind).is_some_and(|found| found.hits > ENOUGH);
     let archives = ARCHIVES.map(|name| Archive::open(data::folder().join(name)).unwrap());
     let entries = archives.iter().flat_map(|archive| archive.entries().iter().map(move |entry| (archive, entry)));
-    let meshes = entries.filter(|(_, entry)| data::path_of(entry).to_ascii_lowercase().ends_with(".nif"));
-    for (archive, entry) in meshes.step_by(EVERY) {
+    let meshes: Vec<_> =
+        entries.filter(|(_, entry)| data::path_of(entry).to_ascii_lowercase().ends_with(".nif")).collect();
+    let sample = (0..EVERY).flat_map(|first| meshes.iter().skip(first).step_by(EVERY));
+    for (number, &(archive, entry)) in sample.enumerate() {
+        if number >= meshes.len().div_ceil(EVERY) && WANTED.iter().all(|kind| has_enough(&found, kind)) {
+            break;
+        }
         let path = data::path_of(entry);
         let mesh = Nif::read(&archive.read(entry).unwrap());
         // Some are of newer versions, which the game does not read either.
@@ -220,8 +230,8 @@ fn rays_hit_the_triangles_of_shapes() {
         }
     }
     println!("{found:#?}");
-    for kind in [Kind::Polytope, Kind::Capsule, Kind::Mesh, Kind::MovingParts] {
-        assert!(found.get(&kind).is_some_and(|found| found.hits > 50), "too few rays hit a {kind:?}: {found:?}");
+    for kind in WANTED {
+        assert!(has_enough(&found, &kind), "too few rays hit a {kind:?}: {found:?}");
     }
     for (kind, Found { hits, differences, .. }) in found {
         assert!(differences * allowed(kind).1 <= hits, "{differences} of {hits} rays differ for {kind:?}");
