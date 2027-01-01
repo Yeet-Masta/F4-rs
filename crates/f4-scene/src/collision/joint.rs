@@ -84,7 +84,7 @@ fn hinge(atoms: Fields) -> Result<Joint> {
         motor: motor(atoms.link("angMotor")?.optional_link("motor")?, TORQUE)?,
         ..fixed(frames(atoms)?)
     };
-    *axis(&mut joint.turn, limit, "limitAxis")? = between(limit, "minAngle", "maxAngle", 1.0)?;
+    *axis(&mut joint.turn, limit, "limitAxis")? = angles(limit)?;
     Ok(joint)
 }
 
@@ -103,7 +103,7 @@ fn limb(atoms: Fields) -> Result<Joint> {
         motor: motor(first, TORQUE)?,
         ..fixed(frames(atoms)?)
     };
-    *axis(&mut joint.turn, twist, "twistAxis")? = between(twist, "minAngle", "maxAngle", 1.0)?;
+    *axis(&mut joint.turn, twist, "twistAxis")? = angles(twist)?;
     Ok(joint)
 }
 
@@ -142,11 +142,12 @@ fn axis<'a>(limits: &'a mut [Limit; 3], atom: Fields, name: &str) -> Result<&'a 
     limits.get_mut(atom.number(name)?).ok_or_else(|| invalid(&atom.0, "there are only three axes"))
 }
 
-fn between(limit: Fields, min: &str, max: &str, unit: f32) -> Result<Limit> {
+/// The angles that a limit allows, which is all of them if it is switched off.
+fn angles(limit: Fields) -> Result<Limit> {
     if !limit.flag("isEnabled")? {
         return Ok(Limit::Free);
     }
-    Ok(Limit::Between(limit.real(min)? * unit, limit.real(max)? * unit))
+    Ok(Limit::Between(limit.real("minAngle")?, limit.real("maxAngle")?))
 }
 
 /// A number that counts only if its part of the joint is switched on.

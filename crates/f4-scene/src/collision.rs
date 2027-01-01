@@ -121,3 +121,24 @@ fn mass(motion: Fields, pose: Pose) -> Result<Mass> {
 fn unit(rotation: Quat) -> Quat {
     if rotation.length_squared() > 0.0 { rotation.normalize() } else { Quat::IDENTITY }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filters_are_taken_from_their_bits() {
+        let all = Filter { layer: 127, part: 31, group: u16::MAX, is_linked: true, is_off: true };
+        assert_eq!(filter(u32::MAX), all);
+        assert_eq!(filter(0x0003_0201), Filter { layer: 1, part: 2, group: 3, ..Filter::default() });
+        assert_eq!(filter(0x4000), Filter { is_off: true, ..Filter::default() });
+        assert_eq!(filter(0x8000), Filter { is_linked: true, ..Filter::default() });
+        // Nobody reads these bits.
+        assert_eq!(filter(0x2080), Filter::default());
+    }
+
+    #[test]
+    fn other_data_has_no_bodies() {
+        assert!(system(b"something else").is_err());
+    }
+}

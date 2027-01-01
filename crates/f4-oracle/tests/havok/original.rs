@@ -70,6 +70,29 @@ pub struct World<'a> {
     bodies: Vec<u32>,
 }
 
+/// How hard something is to move and to turn, in the world.
+#[derive(Clone, Copy, Debug)]
+pub struct Motion {
+    /// The center of its mass.
+    pub center: Vec3,
+    /// How the axes are turned that [`inverse_inertia`](Self::inverse_inertia) is for.
+    pub axes: Quat,
+    pub inverse_inertia: Vec3,
+    pub inverse_mass: f32,
+}
+
+/// A `hknpMotion`.
+#[derive(Clone, Copy)]
+#[repr(C, align(16))]
+struct RawMotion {
+    center: [f32; 4],
+    axes: [f32; 4],
+    inverse_inertia_and_mass: [u16; 4],
+    _rest: [u8; 0x58],
+}
+
+const _: () = assert!(size_of::<RawMotion>() == 0x80);
+
 /// The data of a `bhkPhysicsSystem`.
 #[derive(Clone, Copy, Debug)]
 pub struct Collision(*const c_void);
@@ -399,6 +422,33 @@ impl<'a> World<'a> {
                 let ask: unsafe extern "win64" fn(*const Memory, *const Memory, *const Columns<4>, *mut c_void) =
                     self.game.function(0x1_4151_ff30);
                 ask(world, &raw const *query, &raw const place, collector);
+            }
+        })
+    }
+
+    /// What moves a body, if something can.
+    pub fn motion(&self, body: usize) -> Option<Motion> {
+        const BODIES: usize = 0x20;
+        const SIZE_OF_BODY: usize = 0x90;
+        const MOTION_OF_BODY: usize = 0x68;
+        const MOTIONS: usize = 0xe0;
+
+        // SAFETY: a `hknpWorld` has the addresses of its `hknpBody`s and `hknpMotion`s here, and a body the number of its
+        // motion. The first motion is for all that is fixed.
+        let motion = unsafe {
+            let body = self.memory.get::<*const u8>(BODIES).add(self.bodies[body] as usize * SIZE_OF_BODY);
+            let motion = body.add(MOTION_OF_BODY).cast::<u32>().read() as usize;
+            (motion != 0).then(|| self.memory.get::<*const RawMotion>(MOTIONS).add(motion).read())
+        };
+        // These are the upper halves of numbers with 32 bits.
+        let half = |half: u16| f32::from_bits(u32::from(half) << 16);
+        motion.map(|motion| {
+            let [x, y, z, inverse_mass] = motion.inverse_inertia_and_mass.map(half);
+            Motion {
+                center: motion.center[..3].try_into().map(Vec3::from_array).unwrap(),
+                axes: Quat::from_array(motion.axes),
+                inverse_inertia: Vec3::new(x, y, z),
+                inverse_mass,
             }
         })
     }

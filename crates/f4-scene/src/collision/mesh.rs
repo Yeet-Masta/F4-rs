@@ -316,3 +316,43 @@ impl Corners {
 fn bounds(fields: Fields) -> Result<Bounds> {
     Ok(Bounds { min: fields.vector("min")?, max: fields.vector("max")? })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A box whose sides are as long as the highest numbers, so that places are the numbers themselves.
+    fn grid(highest: [u32; 3]) -> Grid {
+        let max = Vec3::from_array(highest.map(|number| number as f32));
+        Grid::of(Bounds { min: Vec3::ZERO, max }, highest)
+    }
+
+    #[test]
+    fn corners_are_taken_from_their_bits() {
+        let corner = grid(Grid::IN_32_BITS).at_32_bits(0x3ff << 22 | 5 << 11 | 0x7ff);
+        assert_eq!(corner, Vec3::new(2047.0, 5.0, 1023.0));
+        let corner = grid(Grid::IN_64_BITS).at_64_bits(7 << 42 | 0x1f_ffff << 21 | 3);
+        assert_eq!(corner, Vec3::new(3.0, 2_097_151.0, 7.0));
+        let corner = grid(Grid::IN_64_BITS).at_64_bits(u64::MAX);
+        assert_eq!(corner, Vec3::new(2_097_151.0, 2_097_151.0, 4_194_303.0));
+        let corner = grid(Grid::IN_16_BITS).at_16_bits(0x3f << 10 | 2 << 5 | 0x1f);
+        assert_eq!(corner, Vec3::new(31.0, 2.0, 63.0));
+    }
+
+    #[test]
+    fn grids_start_at_the_lowest_corner() {
+        let bounds = Bounds { min: Vec3::new(-1.0, 2.0, 0.0), max: Vec3::new(1.0, 4.0, 10.0) };
+        let grid = Grid::of(bounds, Grid::IN_32_BITS);
+        assert_eq!(grid.at_32_bits(0), bounds.min);
+        assert!(grid.at_32_bits(u32::MAX).abs_diff_eq(bounds.max, 1e-5));
+    }
+
+    #[test]
+    fn pieces_are_known_by_equal_corners() {
+        assert!(matches!(Piece::from([0xde, 0xad, 0xde, 0xad]), Piece::None));
+        assert!(matches!(Piece::from([1, 2, 3, 3]), Piece::Triangle([1, 2, 3])));
+        assert!(matches!(Piece::from([1, 2, 3, 4]), Piece::Quad([1, 2, 3, 4])));
+        assert!(matches!(Piece::from([1, 1, 3, 3]), Piece::Triangle([1, 1, 3])));
+        assert!(matches!(Piece::from([9, 2, 2, 2]), Piece::Solid(9, 2)));
+    }
+}

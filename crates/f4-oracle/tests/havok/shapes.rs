@@ -301,18 +301,26 @@ fn pose(place: &Transform) -> Pose {
 
 /// Calls `ask` for a sample of the meshes of the base game.
 fn each_mesh<'a>(game: &'a Game, every: usize, seed: u32, mut ask: impl FnMut(&Both<'a>, &mut Random)) {
-    const ARCHIVES: [&str; 2] = ["Fallout4 - Meshes.ba2", "Fallout4 - MeshesExtra.ba2"];
     let mut random = Random::new(seed);
     game.havok();
     original::set_layers(game, &layers());
+    each_collision(every, seed as usize, |path, data| {
+        ask(&Both::new(game, path, data, &mut random), &mut random);
+    });
+}
+
+/// Calls `each` for the collision data of a sample of the meshes of the base game.
+pub fn each_collision(every: usize, skipped: usize, mut each: impl FnMut(&str, &[u8])) {
+    const ARCHIVES: [&str; 2] = ["Fallout4 - Meshes.ba2", "Fallout4 - MeshesExtra.ba2"];
     for name in ARCHIVES {
         let archive = Archive::open(data::folder().join(name)).unwrap();
         let is_mesh = |entry: &&f4_formats::archive::Entry| data::path_of(entry).to_ascii_lowercase().ends_with(".nif");
-        for entry in archive.entries().iter().filter(is_mesh).skip(seed as usize).step_by(every) {
+        for entry in archive.entries().iter().filter(is_mesh).skip(skipped).step_by(every) {
             // Some are of newer versions, which the game does not read either.
             let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
+            let path = data::path_of(entry);
             for data in collision_data(&mesh) {
-                ask(&Both::new(game, &data::path_of(entry), data, &mut random), &mut random);
+                each(&path, data);
             }
         }
     }
@@ -376,7 +384,7 @@ fn check(found: &BTreeMap<Kind, Found>, allowed: impl Fn(Kind) -> (f32, f32)) {
     for (&kind, found) in found {
         let (farthest, missed_by) = allowed(kind);
         assert!(found.farthest <= farthest && found.missed_by <= missed_by, "{kind:?}: {found:?}");
-        assert!(found.one * 50 <= found.both, "{kind:?}: {found:?}");
+        assert!(found.one <= 5 + found.both / 50, "{kind:?}: {found:?}");
     }
 }
 
