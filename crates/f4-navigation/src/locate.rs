@@ -60,7 +60,10 @@ fn in_square(grid: &Grid, position: Vec3) -> Option<&[u16]> {
     grid.triangles.get((row * grid.size + column) as usize).map(Vec::as_slice)
 }
 
-/// All triangles in the squares that touch a box around a position, in the order of the mesh.
+/// All triangles in the squares that touch a box around a position.
+///
+/// They are almost in the order of the mesh: where one comes twice, the last of the list takes the place of the second.
+/// The original does this to be fast, and [which way out](crate::line) somebody finds can depend on it.
 pub(crate) fn around(grid: &Grid, position: Vec3, distance: f32) -> Vec<u16> {
     let last = grid.size - 1;
     let place = |axis: usize, value: f32| {
@@ -72,7 +75,10 @@ pub(crate) fn around(grid: &Grid, position: Vec3, distance: f32) -> Vec<u16> {
     let squares = rows.flat_map(|row| columns.clone().map(move |column| (row * grid.size + column) as usize));
     let mut triangles: Vec<_> = squares.flat_map(|square| grid.triangles[square].iter().copied()).collect();
     triangles.sort_unstable();
-    triangles.dedup();
+    let second: Vec<_> = (1..triangles.len()).filter(|&place| triangles[place] == triangles[place - 1]).collect();
+    for place in second.into_iter().rev() {
+        triangles.swap_remove(place);
+    }
     triangles
 }
 
@@ -155,4 +161,29 @@ fn closest_middle(mesh: &NavMesh, triangles: impl Iterator<Item = u16>, position
         }
     }
     best
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn triangles_around_come_once() {
+        let triangles = vec![vec![0, 1, 2], vec![1, 3], vec![2, 4], vec![5, 6]];
+        let grid = Grid { size: 2, square: [10.0; 2], min: [0.0; 3], max: [20.0; 3], triangles };
+        // All four squares, two of them, and one far away from the mesh.
+        assert_eq!(around(&grid, Vec3::new(10.0, 10.0, 0.0), 1.0), [0, 1, 5, 2, 6, 3, 4]);
+        assert_eq!(around(&grid, Vec3::new(10.0, 1.0, 0.0), 1.0), [0, 1, 3, 2]);
+        assert_eq!(around(&grid, Vec3::new(90.0, 90.0, 0.0), 1.0), [5, 6]);
+        assert_eq!(around(&grid, Vec3::new(-90.0, -90.0, 0.0), 1.0), [0, 1, 2]);
+    }
+
+    #[test]
+    fn squares_include_the_border_of_the_grid() {
+        let triangles = vec![vec![0], vec![1], vec![2], vec![3]];
+        let grid = Grid { size: 2, square: [10.0; 2], min: [0.0; 3], max: [20.0; 3], triangles };
+        let at = |x, y| in_square(&grid, Vec3::new(x, y, 500.0)).map(|square| square[0]);
+        assert_eq!([at(0.0, 0.0), at(10.0, 0.0), at(0.0, 10.0)], [Some(0), Some(1), Some(2)]);
+        assert_eq!([at(20.0, 20.0), at(20.1, 20.0), at(0.0, -0.1)], [Some(3), None, None]);
+    }
 }

@@ -100,6 +100,7 @@ impl<'a> Corners<'a> {
     fn add_helpers(&mut self, place: Location, [away, beside]: [Kind; 2]) {
         /// How many places there are on the way from a wall, and the radius of each.
         const PLACES: u8 = 3;
+        const STEP: f32 = 1.0 / PLACES as f32;
         const SMALL: f32 = 1.0;
         /// How far those beside the wall are from it, as part of the distance that the walker has.
         const DISTANCE: f32 = 0.01;
@@ -112,7 +113,7 @@ impl<'a> Corners<'a> {
         let Some(&(_, closest)) = edges.first() else { return };
         if let Some(direction) = room::way_out(meshes, &edges, &body) {
             self.corners.extend((1..=PLACES).map(|number| {
-                let distance = f32::from(number) * body.radius / f32::from(PLACES);
+                let distance = f32::from(number) * body.radius * STEP;
                 let center = body.center + angle::along(direction, distance);
                 Corner { kind: away, circle: Sphere { center, radius: SMALL } }
             }));

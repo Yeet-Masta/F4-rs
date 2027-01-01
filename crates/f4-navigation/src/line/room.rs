@@ -33,12 +33,29 @@ pub(super) fn open_edges(meshes: &Meshes, place: Location, radius: f32, moves: M
             if distance > radius * radius || offset.z <= -DOWN || offset.z >= UP {
                 continue;
             }
-            // Of two at the same distance, the one that comes later is first.
-            let index = edges.partition_point(|&(other, ..)| other < distance);
-            edges.insert(index, (distance, edge, point));
+            edges.insert(place_of(distance, &edges), (distance, edge, point));
         }
     }
     edges.into_iter().map(|(_, edge, point)| (edge, point)).collect()
+}
+
+/// Where a distance belongs in a sorted list. Edges that share their closest corner have the same distance, and then it
+/// comes before the first one with it that halving the list meets. The order of edges decides which way somebody goes
+/// who has no room, so it is the same as in the original. That of the standard library is not.
+fn place_of<T>(distance: f32, sorted: &[(f32, T, Vec3)]) -> usize {
+    let (mut low, mut high) = (0, sorted.len());
+    while low < high {
+        let middle = low + (high - low - 1) / 2;
+        let other = sorted[middle].0;
+        if distance > other {
+            low = middle + 1;
+        } else if distance < other {
+            high = middle;
+        } else {
+            return middle;
+        }
+    }
+    low
 }
 
 fn is_open(meshes: &Meshes, edge: EdgeAt, moves: Moves) -> bool {
@@ -118,5 +135,35 @@ fn merge(mut arcs: Vec<Arc>) -> Option<Vec<Arc>> {
         if !has_changed {
             return Some(arcs);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn equal_distances_go_where_halving_finds_them() {
+        let list = |distances: &[f32]| distances.iter().map(|&distance| (distance, (), Vec3::ZERO)).collect::<Vec<_>>();
+        assert_eq!(place_of(2.0, &list(&[])), 0);
+        assert_eq!(place_of(2.0, &list(&[1.0, 3.0, 4.0])), 1);
+        assert_eq!(place_of(5.0, &list(&[1.0, 3.0, 4.0])), 3);
+        // Not before the first of them.
+        assert_eq!(place_of(2.0, &list(&[2.0, 2.0, 2.0, 2.0])), 1);
+        assert_eq!(place_of(2.0, &list(&[1.0, 2.0, 2.0])), 1);
+    }
+
+    #[test]
+    fn arcs_that_overlap_become_one() {
+        let arc = |start: f32, end: f32| Arc {
+            start: Vec2::from_angle(start),
+            end: Vec2::from_angle(end),
+            turn: Side::Right,
+        };
+        assert_eq!(merge(Vec::new()), None);
+        assert_eq!(merge(vec![arc(2.0, 1.0), arc(1.5, 0.5)]), Some(vec![arc(2.0, 0.5)]));
+        assert_eq!(merge(vec![arc(2.0, 1.0), arc(0.5, 0.2)]), Some(vec![arc(2.0, 1.0), arc(0.5, 0.2)]));
+        // Two that are all around together leave no way out.
+        assert_eq!(merge(vec![arc(3.0, 0.0), arc(0.5, 2.5)]), None);
     }
 }

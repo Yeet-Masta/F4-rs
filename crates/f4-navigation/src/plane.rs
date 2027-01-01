@@ -35,9 +35,10 @@ pub(crate) fn crossing([start, end]: [Vec3; 2], [other_start, other_end]: [Vec3;
     if cross.abs() <= LEAST_ANGLE || cross.is_nan() {
         return None;
     }
+    let inverse = 1.0 / cross;
     let offset = (other_start - start).xy();
-    let part = offset.perp_dot(other.xy()) / cross;
-    let other_part = offset.perp_dot(along.xy()) / cross;
+    let part = offset.perp_dot(other.xy()) * inverse;
+    let other_part = offset.perp_dot(along.xy()) * inverse;
     let are_both_on = (0.0..=1.0).contains(&part) && (0.0..=1.0).contains(&other_part);
     are_both_on.then(|| along * part + start)
 }
