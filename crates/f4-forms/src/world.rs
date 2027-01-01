@@ -277,8 +277,7 @@ impl MaxHeights {
         }
         let place = |axis: usize| (i32::from(cell[axis]) - i32::from(self.first[axis])) as usize;
         let column = (i32::from(self.last[1]) - i32::from(self.first[1]) + 1) as usize;
-        // The original takes the other half of a cell where the place is below 0.
-        let half = |place: f32| (place.abs() % Self::CELL * (2.0 / Self::CELL)) as usize;
+        let half = |place: f32| usize::from(place.rem_euclid(Self::CELL) >= Self::CELL / 2.0);
         let cell = self.heights.get(place(0) * column + place(1))?;
         Some((i32::from(cell[half(y) * 2 + half(x)]) * STEP + LOWEST) as f32)
     }
@@ -360,5 +359,19 @@ impl FormType for World {
             // The original only looks at these two.
             _ => field.skip(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn halves_of_cells_are_where_they_are() {
+        let heights = MaxHeights { first: [-1, 0], last: [0, 0], heights: vec![[0, 1, 2, 3], [4, 5, 6, 7]] };
+        let at = |x, y| heights.at([x, y]).map(|height| (height + 16_384.0) / 256.0);
+        // The original has 1 and 0 for the first two.
+        let found = [at(-4000.0, 9.0), at(-9.0, 9.0), at(-9.0, 4000.0), at(9.0, 9.0), at(4000.0, 9.0), at(4096.0, 9.0)];
+        assert_eq!(found, [Some(0.0), Some(1.0), Some(3.0), Some(4.0), Some(5.0), None]);
     }
 }

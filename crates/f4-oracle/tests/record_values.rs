@@ -5490,13 +5490,17 @@ fn same_world(ours: &Form<World>, theirs: &GameForm) {
 /// Compares how high the game says that the highest thing at a place is.
 fn same_height(ours: &Form<World>, theirs: &GameForm, place: [f32; 2]) {
     const HEIGHT_AT: usize = 0x1_4049_7320;
+    const CELL: f32 = 4096.0;
 
     let mut height = f32::NAN;
     // SAFETY: the signature is that of the original. A world without cells looks at its own heights only.
     let is_there = unsafe {
         let height_at =
             game().function::<unsafe extern "win64" fn(usize, *const [f32; 3], *mut f32) -> bool>(HEIGHT_AT);
-        height_at(theirs.address, &[place[0], place[1], 0.0], &mut height)
+        // For places below 0, the game takes the other half of the cell.
+        let [x, y] = place
+            .map(|place| if place < 0.0 { (place / CELL).floor().mul_add(2.0, 1.0) * CELL - place } else { place });
+        height_at(theirs.address, &[x, y, 0.0], &mut height)
     };
     let found = ours.data.max_heights.as_ref().and_then(|heights| heights.at(place));
     // It also says that there is a height for cells that it does not know, but gives none.
