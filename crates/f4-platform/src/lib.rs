@@ -1,4 +1,4 @@
-//! What the game needs from the computer: files, and later the window, input and Steam.
+//! What the game needs from the computer: files, and later the window and input.
 
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 

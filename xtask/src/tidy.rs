@@ -1,8 +1,9 @@
-//! `cargo xtask tidy`: finds leftovers of decompilation in shipped crates.
+//! `cargo xtask tidy`: finds leftovers of decompilation in shipped crates, and files that do not belong in a
+//! public repository.
 
-use std::{fs, path::Path};
+use std::{fs, path::Path, process::Command};
 
-use anyhow::{Result, bail};
+use anyhow::{Result, bail, ensure};
 use regex::Regex;
 use walkdir::WalkDir;
 
@@ -20,8 +21,12 @@ const LEFTOVERS: &str = r"(?ix)
   | \b real_ [0-9a-f]{8} \b
 ";
 
-/// Fails when a shipped crate has any.
+/// Larger files are likely to be data of the game. Only the ledger has some.
+const LARGEST: usize = 1_000_000;
+
+/// Fails when a shipped crate has leftovers, or the repository a file that may be the game's.
 pub fn run() -> Result<()> {
+    check_files()?;
     let leftovers = Regex::new(LEFTOVERS)?;
     let mut count = 0;
     for entry in fs::read_dir(crate::root().join("crates"))? {
@@ -35,6 +40,41 @@ pub fn run() -> Result<()> {
     }
     println!("shipped crates have no leftovers of decompilation");
     Ok(())
+}
+
+/// The game's files are binary, and this repository is public. So it holds text only.
+fn check_files() -> Result<()> {
+    // With those that are not added yet, as it is too late once they are pushed.
+    let listed = Command::new("git")
+        .args(["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+        .current_dir(crate::root())
+        .output()?;
+    ensure!(listed.status.success(), "git ls-files failed");
+    let mut count = 0;
+    for name in String::from_utf8(listed.stdout)?.split_terminator('\0') {
+        let path = crate::root().join(name);
+        // Submodules are folders, and deleted files are still listed.
+        if !path.is_file() {
+            continue;
+        }
+        if let Some(problem) = problem_of_file(name, &fs::read(path)?) {
+            println!("{name}: {problem}");
+            count += 1;
+        }
+    }
+    ensure!(count == 0, "{count} files do not belong in a public repository");
+    println!("the repository has only text files of ordinary size");
+    Ok(())
+}
+
+fn problem_of_file(name: &str, contents: &[u8]) -> Option<&'static str> {
+    if contents.contains(&0) || str::from_utf8(contents).is_err() {
+        Some("is not text")
+    } else if contents.len() > LARGEST && !name.starts_with("ledger/") {
+        Some("is too large")
+    } else {
+        None
+    }
 }
 
 fn check_folder(folder: &Path, leftovers: &Regex) -> Result<usize> {
@@ -59,6 +99,16 @@ fn check_folder(folder: &Path, leftovers: &Regex) -> Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_files_that_may_be_the_games() {
+        let large = vec![b'a'; LARGEST + 1];
+        assert!(problem_of_file("crates/a/mesh.nif", b"Gamebryo File Format\n\0\x02").is_some());
+        assert!(problem_of_file("notes/renamed.txt", b"\xff\xd8\xff").is_some());
+        assert!(problem_of_file("crates/a/table.csv", &large).is_some());
+        assert!(problem_of_file("ledger/game-ai.csv", &large).is_none());
+        assert!(problem_of_file("README.md", "Größe".as_bytes()).is_none());
+    }
 
     #[test]
     fn finds_what_decompilation_leaves() {

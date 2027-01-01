@@ -15,7 +15,7 @@ How to turn this project's C++ into Rust, plus 244 rules across 25 categories fo
 
 ## What wins
 
-1. The owner's words, then `DECISIONS.md`, then `HANDOFF.md`, then this skill.
+1. The owner's words, then the brief of your task, then `DECISIONS.md`, then `HANDOFF.md`, then this skill.
 2. In this skill, the table below wins over the references, and the references over the rules.
 3. Between two rules, the higher impact wins: CRITICAL > HIGH > MEDIUM > LOW.
 

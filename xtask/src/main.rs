@@ -26,8 +26,11 @@ usage: cargo xtask <command>
   ledger [--add-missing]            check the ledger and print progress
   mark <status> <rust_path or note> <address>...
                                     record in the ledger what became of functions
+  mark ported \"<rust_path> <proof>\" <address>...
+                                    the proof is crates/<file>.rs::<test>, or untested: <why>
   mark -                            the same for many: lines with tabs between the three
-  tidy                              find leftovers of decompilation in shipped crates";
+  tidy                              find leftovers of decompilation in shipped crates, and
+                                    files that do not belong in a public repository";
 
 fn main() -> Result<()> {
     let mut out = BufWriter::new(io::stdout().lock());

@@ -66,6 +66,12 @@ If you cloned without it:
 git submodule update --init --recursive
 ```
 
+Turn on the hook that keeps binary files out of pushes:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 Run the checks:
 
 ```bash
@@ -104,8 +110,8 @@ Without arguments, the program says what a cell can be called, how to choose whe
 | `class <name> [--all]` | All definitions of a C++ class, merged by offset |
 | `oracle [<source file>...]` | Builds C++ objects for the tests; without files, those the tests need |
 | `ledger [--add-missing]` | Checks the ledger and prints progress per subsystem |
-| `mark <status> <rust_path or note> <address>...` | Records what became of functions in the ledger |
-| `tidy` | Finds leftovers of decompilation in the shipped crates |
+| `mark <status> <rust_path or note> <address>...` | Records what became of functions in the ledger. For `ported`, the path is followed by the test that proves it |
+| `tidy` | Finds leftovers of decompilation in the shipped crates, and files that could be the game's |
 
 `cargo peek <address> <kind>` prints values from the running game's memory, for example `cargo peek 0x143844420 f32`.
 
@@ -125,6 +131,7 @@ Some tests need the original game. They are marked `#[ignore]` and are not run b
 
 ## Rules for contributors
 
+- **Pull requests only.** Nobody pushes to `main`. Somebody other than the author checks a pull request and merges it when CI is green.
 - **No game content in the repository.** Do not commit or share the game's executable, assets, saves, anything extracted from them in bulk, or a build that contains game code. Keep such files in the git-ignored `private/` folder.
 - **No bulk tables from the game.** Settings and constants the code needs are declared where they are used. Bulk data is loaded at run time from the owner's own copy.
 - **No copy protection work.** Never touch a real game folder or real saves; use a copy.
