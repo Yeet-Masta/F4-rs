@@ -4,7 +4,9 @@
 //! no more of its objects than where a reference has its base, its flags and its list.
 
 use std::{
+    collections::{BTreeMap, BTreeSet, HashMap},
     ffi::c_void,
+    fs,
     sync::{
         Mutex, MutexGuard, OnceLock, PoisonError,
         atomic::{AtomicBool, AtomicU16, AtomicU32, Ordering},
@@ -12,7 +14,9 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_formats::plugin::{Header, Tag};
+use f4_formats::plugin::{
+    self, Field as PlacedField, Fields, GroupKind, Header, Item as PluginItem, Items, Record, Tag,
+};
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     activator::{Activator, Furniture, Terminal},
@@ -20,13 +24,16 @@ use f4_forms::{
     furnishing::{Container, Door as DoorBase, IdleMarker},
     item::MiscItem,
     keyword::Keyword,
-    load_order::{Plugin, Slot},
+    load_order::{Found, LoadOrder, Plugin, Slot},
     person::Person,
-    placed::{EnableParent, PlacedObject, PlacedPerson},
+    placed::{
+        self, EnableParent, Placed, PlacedGrenade, PlacedHazard, PlacedMissile, PlacedObject, PlacedPerson, Teleport,
+    },
+    record::Origin,
     zone::EncounterZone,
 };
 use f4_oracle::{
-    assert_same,
+    assert_same, data,
     game::{Game, game, text as text_of},
     numbers::{many_cases, number, same},
     records::GameForm,
@@ -36,7 +43,9 @@ use f4_world::{
     Reference, ReferenceKey, References, Scale,
     door::Door,
     enabling::EnableParent as EnableLink,
+    extra::MapMarker,
     item::{GivenName, Item, NameSource},
+    links::LinkedChild,
     lock::{Difficulty, Lock, LockLevels},
     ownership::{Around, Owner, Ownership, Who},
 };
@@ -138,7 +147,10 @@ fn make(game: &Game, tag: Tag, id: FormId) -> Object {
 const BASES: [Tag; 7] =
     [MiscItem::TAG, DoorBase::TAG, Activator::TAG, Container::TAG, Furniture::TAG, IdleMarker::TAG, Terminal::TAG];
 
-/// One form for each of [`BASES`], from a plugin that is made here. Their numbers begin with 0x800.
+/// The field of a door that opens by itself.
+const OPENS_BY_ITSELF: [u8; 7] = *b"FNAM\x01\x00\x02";
+
+/// One form for each of [`BASES`], and a door that opens by itself, from a plugin that is made here. Their numbers begin with 0x800.
 fn bases() -> Forms {
     let header = |tag: &[u8; 4], size: usize, numbers: [u32; 4]| {
         let numbers = numbers.into_iter().flat_map(u32::to_le_bytes);
@@ -149,6 +161,10 @@ fn bases() -> Forms {
         plugin.extend(header(b"GRUP", 48, [u32::from_le_bytes(tag.0), 0, 0, 0]));
         plugin.extend(header(&tag.0, 0, [0, base_id(place).0, 0, 131]));
     }
+    let size = OPENS_BY_ITSELF.len();
+    plugin.extend(header(b"GRUP", 48 + size, [u32::from_le_bytes(*b"DOOR"), 0, 0, 0]));
+    plugin.extend(header(b"DOOR", size, [0, base_id(BASES.len()).0, 0, 131]));
+    plugin.extend(OPENS_BY_ITSELF);
     let mut forms = Forms::default();
     let made_up = Plugin {
         name: "made up.esm".to_owned(),
@@ -614,6 +630,80 @@ proptest! {
 
     #[test]
     #[ignore = "needs the game's executable"]
+    fn references_are_prepared_the_same(
+        place in prop::array::uniform6(any::<f32>()),
+        exit in prop::array::uniform6(prop_oneof![number(), any::<f32>()]),
+        turn in prop_oneof![-20.0_f32..20.0, number()],
+        flags: u8,
+        has_lock: bool,
+        kind in 0_usize..2,
+    ) {
+        let game = alone();
+        let [door, opening_door] = [1, BASES.len()];
+        let mut both = Both::new(&game);
+        let theirs = game.load_form(DoorBase::TAG, 131, &OPENS_BY_ITSELF).address;
+        write(theirs, 0x14, base_id(opening_door).0);
+        both.bases.push(theirs);
+        let [here, other] = [both.add([door, opening_door][kind]), both.add(door)];
+        let forms = bases();
+
+        let parts = |numbers: [f32; 6]| {
+            let (position, angle) = numbers.split_at(3);
+            [position, angle].map(Vec3::from_slice)
+        };
+        let [position, mut angle] = parts(place);
+        angle.z = turn;
+        let mut record = Form::<PlacedObject> { id: Both::id(here), ..Form::default() };
+        record.data.base = Some(Link::new(base_id([door, opening_door][kind])));
+        record.data.position = position;
+        record.data.angle = angle;
+        record.data.lock = has_lock.then_some(placed::Lock { level: 5, key: None, flags: 1 });
+        let [exit_position, exit_angle] = parts(exit);
+        let teleport = Teleport {
+            door: Some(Both::link(other)),
+            position: exit_position,
+            angle: exit_angle,
+            flags,
+            cell: None,
+        };
+        record.data.teleport = Some(Box::new(teleport));
+        both.ours = References::default();
+        let key = both.ours.place(&record, None, &forms).unwrap();
+
+        let theirs = both.theirs[here];
+        write(theirs, 0x10, 0_u32);
+        write(theirs, 0xc0, [angle.to_array(), [0.0; 3]]);
+        write(theirs, 0xd0, position.to_array());
+        let list = both.list(here);
+        let teleport = Box::leak(Box::new([0_u64; 5])).as_mut_ptr().expose_provenance();
+        call!(game, 0x1_400d_fe90, fn(Object) -> Object, teleport);
+        // The game keeps the number there until it has read all records.
+        write(teleport, 8, Both::id(other).0);
+        write(teleport, 0xc, exit);
+        write(teleport, 0x24, flags);
+        call!(game, 0x1_4008_63c0, fn(Object, Object) -> Object, list, teleport);
+        if has_lock {
+            let lock = call!(game, 0x1_4047_fd20, fn(Object) -> Object, theirs);
+            write(lock, 0, 5_u8);
+            write(lock, 0x10, 1_u8);
+        }
+        call!(game, 0x1_403e_d0f0, fn(Object), theirs);
+
+        let bits = |vector: Vec3| vector.to_array().map(f32::to_bits);
+        let ours = both.ours.get(key).unwrap();
+        assert_eq!(bits(ours.position), read::<[u32; 3]>(theirs, 0xd0));
+        assert_eq!(bits(ours.angle), read::<[u32; 3]>(theirs, 0xc0));
+        assert_eq!(ours.scale.hundredths(), read::<u16>(theirs, 0x108));
+        let lock = call!(game, 0x1_4047_fee0, fn(Object) -> Object, theirs);
+        assert_eq!(both.ours.lock(key).is_some(), lock != 0);
+        let door = &both.ours.extra.doors[key];
+        let teleport = call!(game, 0x1_4008_aee0, fn(Object) -> Object, list);
+        assert_eq!([bits(door.position), bits(door.angle)], read::<[[u32; 3]; 2]>(teleport, 0xc));
+        assert_eq!(read::<u32>(teleport, 8), both.handle(other));
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
     fn references_have_the_same_links(seed: u32) {
         const THINGS: usize = 4;
         const KEYWORDS: [u32; 3] = [0, 0x930, 0x931];
@@ -678,46 +768,39 @@ proptest! {
         both.ours = References::default();
         both.keys.clear();
         for (place, &theirs) in both.theirs.iter().enumerate() {
-            let parent = maybe(random, THINGS).map(|parent| (parent, random.below(8) as u8));
-            let is_disabled = random.below(2) == 0;
+            // One more than there are, for what a plugin no longer has.
+            let parent = maybe(random, THINGS + 1).map(Both::link);
+            let parent = parent.map(|object| EnableParent { object, flags: random.below(8) as u8 });
             let mut record = Form::<PlacedObject> { id: Both::id(place), ..Form::default() };
-            record.flags = if is_disabled { Reference::DISABLED } else { 0 };
-            record.data.enable_parent = parent.map(|(parent, flags)| EnableParent { object: Both::link(parent), flags });
-            write(theirs, 0x10, IS_INITIALIZED | record.flags);
-            records.push((record, parent));
-        }
-        for (place, (record, parent)) in records.iter().enumerate() {
-            both.keys.push(both.ours.place(record, None, &forms).unwrap());
-            // This is what the game does when it has read all of them.
-            let (theirs, list) = (both.theirs[place], both.list(place));
-            let Some((parent, flags)) = *parent else { continue };
-            call!(game, 0x1_4008_bf90, fn(Object, &u32), list, &both.handle(parent));
-            write(call!(game, 0x1_4004_36a0, fn(Object, u8) -> Object, list, 0x36), 0x18, flags);
-            if call!(game, 0x1_4048_1c80, fn(Object) -> bool, theirs) {
-                call!(game, 0x1_4008_c230, fn(Object, &u32), both.list(parent), &both.handle(place));
-            } else {
-                call!(game, 0x1_4008_bf90, fn(Object, &u32), list, &0);
-                call!(game, 0x1_4004_3ea0, fn(Object, u8) -> bool, list, 0x36);
+            record.flags = if random.below(2) == 0 { Reference::DISABLED } else { 0 };
+            record.data.enable_parent = parent;
+            write(theirs, 0x10, record.flags);
+            if let Some(EnableParent { object, flags }) = parent {
+                // The game keeps the number there until it has read all records.
+                let list = both.list(place);
+                call!(game, 0x1_4008_bf90, fn(Object, &u32), list, &object.id.0);
+                write(call!(game, 0x1_4004_36a0, fn(Object, u8) -> Object, list, 0x36), 0x18, flags);
             }
+            records.push(record);
+        }
+        for (place, record) in records.iter().enumerate() {
+            both.keys.push(both.ours.place(record, None, &forms).unwrap());
+            // It looks for the others, follows its parent and lets others follow.
+            call!(game, 0x1_403e_d0f0, fn(Object), both.theirs[place]);
         }
         for place in 0..THINGS {
-            let (theirs, list) = (both.theirs[place], both.list(place));
+            let list = both.list(place);
             let ours = both.ours.extra.enabling.parent(both.keys[place]);
-            let parent = ours.map(|ours| (0..THINGS).find(|&place| Both::id(place) == ours.parent.id).unwrap());
+            let parent = ours.and_then(|ours| (0..THINGS).find(|&place| Both::id(place) == ours.parent.id));
             let mut handle = 0_u32;
             call!(game, 0x1_4008_bef0, fn(Object, &mut u32) -> Object, list, &mut handle);
             assert_eq!(parent.map_or(0, |parent| both.handle(parent)), handle);
-            // Each of them follows its parent, and then lets others follow.
-            if let Some(parent) = parent {
-                let is_disabled = read::<u32>(both.theirs[parent], 0x10) & Reference::DISABLED != 0;
-                let is_opposite = call!(game, 0x1_4008_c080, fn(Object) -> bool, list);
-                call!(game, 0x1_4015_4080, fn(Object, bool), theirs, is_disabled != is_opposite);
-            }
-            call!(game, 0x1_4048_2090, fn(Object), theirs);
             let flags = ours.map_or(0, |ours| ours.flags);
+            let is_opposite = call!(game, 0x1_4008_c080, fn(Object) -> bool, list);
             let pops_in = call!(game, 0x1_4008_c0f0, fn(Object) -> bool, list);
             let pops_out = call!(game, 0x1_4008_c160, fn(Object) -> bool, list);
-            assert_eq!([EnableLink::POPS_IN, EnableLink::POPS_OUT].map(|flag| flags & flag != 0), [pops_in, pops_out]);
+            let names = [EnableLink::IS_OPPOSITE, EnableLink::POPS_IN, EnableLink::POPS_OUT];
+            assert_eq!(names.map(|flag| flags & flag != 0), [is_opposite, pops_in, pops_out]);
         }
         let same_disabled = |both: &Both<'_>| {
             let ours = both.keys.iter().map(|&key| both.ours.get(key).unwrap().is_disabled());
@@ -778,4 +861,235 @@ proptest! {
         let theirs = if theirs.is_null() { String::new() } else { unsafe { text_of(theirs) } };
         assert_eq!(ours, theirs, "{item:?} {title:?}");
     }
+}
+
+/// The last record of each reference, with its plugin and its cell.
+type LastRecords<'a> = HashMap<FormId, (Record<'a>, &'a Plugin, Option<Link<Cell>>)>;
+
+fn find_last<'a>(items: Items<'a>, plugin: &'a Plugin, cell: Option<Link<Cell>>, last: &mut LastRecords<'a>) {
+    for item in items {
+        match item.unwrap() {
+            PluginItem::Record(record) if PLACED.contains(&record.tag) && record.flags & Record::IGNORED == 0 => {
+                last.insert(plugin.form_id(record.id), (record, plugin, cell));
+            }
+            PluginItem::Record(_) => {}
+            PluginItem::Group(group) => {
+                let cell = match group.kind {
+                    GroupKind::Cell(id) | GroupKind::CellPersistent(id) | GroupKind::CellTemporary(id) => {
+                        Some(Link::new(plugin.form_id(id)))
+                    }
+                    _ => None,
+                };
+                find_last(group.items, plugin, cell, last);
+            }
+        }
+    }
+}
+
+/// The records of what is placed in cells, of which the owner's plugins have some.
+const PLACED: [Tag; 5] =
+    [PlacedObject::TAG, PlacedPerson::TAG, PlacedGrenade::TAG, PlacedMissile::TAG, PlacedHazard::TAG];
+
+/// Fields whose contents stay in the record, as nothing in the game changes them, or as a part of the game has to take
+/// them over that comes later. `notes/2-extra-data.md` says which is which.
+const IN_RECORD: [&[u8; 4]; 54] = [
+    b"EDID", b"VMAD", b"XALP", b"XAPD", b"XAPR", b"XASP", b"XATP", b"XBSD", b"XCVL", b"XCVR", b"XEMI", b"XFVC",
+    b"XHTW", b"XIS2", b"XLCM", b"XLIB", b"XLIG", b"XLKT", b"XLYR", b"XMBO", b"XMBP", b"XMBR", b"XMSP", b"XNDP",
+    b"XOCP", b"XORD", b"XPDD", b"XPOD", b"XPPA", b"XPRD", b"XPRM", b"XPTL", b"XRDO", b"XRFG", b"XRGB", b"XRGD",
+    b"XRMR", b"XSPC", b"XTNM", b"XTRI", b"XWCN", b"XWCU", b"XWPG", b"XWPN", b"LNAM", b"MNAM", b"RCLR", b"XCZA",
+    b"XCZC", b"XCZR", b"INAM", b"PDTO", b"XLRM", b"FULL",
+];
+
+/// The numbers of a field, as far as it is long enough, and zeros behind.
+fn numbers(data: &[u8]) -> [u32; 8] {
+    let mut numbers = [0; 8];
+    for (number, bytes) in numbers.iter_mut().zip(data.chunks(4)) {
+        let mut whole = [0; 4];
+        whole[..bytes.len()].copy_from_slice(bytes);
+        *number = u32::from_le_bytes(whole);
+    }
+    numbers
+}
+
+/// Checks that a reference has what a field of its record says. The bytes of the field are read here anew.
+///
+/// Gives whether it is a field that references take over.
+fn has_field(ours: &References, key: ReferenceKey, field: &PlacedField<'_>, plugin: &Plugin) -> bool {
+    let reference = ours.get(key).unwrap();
+    let extra = &ours.extra;
+    let item = extra.items.get(key);
+    let role = || extra.roles.get(key).unwrap();
+    let data = numbers(field.data);
+    let id = |number: u32| if number == 0 { FormId(0) } else { plugin.form_id(number) };
+    let is = |link: Option<FormId>, number: u32| {
+        assert_eq!(link.unwrap_or(FormId(0)), id(number), "{} of {}", field.tag, reference.id());
+    };
+    let bits = |vector: Vec3| vector.to_array().map(f32::to_bits);
+    match &field.tag.0 {
+        b"NAME" => is(reference.base.map(|link| link.id), data[0]),
+        b"DATA" => {
+            assert_eq!(bits(reference.position), data[..3]);
+            assert_eq!(bits(reference.angle)[..2], data[3..5]);
+            let turns = (reference.angle.z - f32::from_bits(data[5])) / std::f32::consts::TAU;
+            assert!((turns - turns.round()).abs() < 1e-5 && (0.0..6.3).contains(&reference.angle.z));
+        }
+        b"XSCL" => {
+            let hundredths = f32::from_bits(data[0]) * 100.0;
+            assert!((f32::from(reference.scale.hundredths()) - hundredths).abs() <= 0.5);
+        }
+        b"XACT" => assert_eq!(u32::from(reference.actions & !PlacedObject::IS_OPEN), data[0] & 0xf7),
+        b"ONAM" => assert_ne!(reference.actions & PlacedObject::IS_OPEN, 0),
+        b"XCNT" => assert_eq!(ours.count(key), data[0].max(1) as i16),
+        b"XHLT" => assert_eq!(item.and_then(Item::health).unwrap_or(1.0).to_bits(), data[0]),
+        b"XAMC" => assert_eq!(item.and_then(|item| item.rounds).unwrap_or(0), data[0]),
+        b"XRDS" => assert_eq!(extra.radii.get(key).map_or(0, |radius| radius.to_bits()), data[0]),
+        b"XOWN" => {
+            let owner = extra.ownerships.get(key).and_then(|ownership| ownership.owner);
+            let expected = match data[1] {
+                0 => id(data[0]).link().map(Who::Base),
+                actor => Some(Who::Actor(FormId(actor))),
+            };
+            assert_eq!(owner.map(|owner| owner.who), expected);
+            assert!(owner.is_none_or(|owner| owner.is_no_crime == (data[2] & 0xff != 0)));
+        }
+        b"XRNK" => assert_eq!(extra.ownerships.get(key).and_then(|owner| owner.rank).unwrap_or(-1), data[0] as i32),
+        b"XLOC" => {
+            // A door that opens by itself has none.
+            let Some(lock) = extra.locks.get(key) else { return true };
+            assert_eq!((u32::from(lock.level), u32::from(lock.flags)), (data[0] & 0xff, data[2] & 0xff | 1));
+            is(lock.key.map(|link| link.id), data[1]);
+        }
+        b"XTEL" => {
+            let door = &extra.doors[key];
+            is(door.other.map(|link| link.id), data[0]);
+            assert_eq!([bits(door.position), bits(door.angle)].as_flattened(), &data[1..7]);
+            assert_eq!(u32::from(door.flags), data[7] & 0xff);
+            is(door.cell.map(|link| link.id), numbers(field.data.get(32..).unwrap_or_default())[0]);
+        }
+        b"XLKR" => {
+            let [keyword, object] = if field.data.len() == 4 { [0, data[0]] } else { [data[0], data[1]] };
+            let object = id(object).link();
+            let keyword = id(keyword).link();
+            assert_eq!(ours.linked(key, keyword), object);
+            let child = LinkedChild { keyword, child: reference.id() };
+            assert!(object.is_none_or(|object| extra.links.children(object.id).contains(&child)));
+        }
+        b"XLRT" => {
+            let kinds = field.data.as_chunks().0.iter().map(|&kind| id(u32::from_le_bytes(kind)));
+            assert!(kinds.filter(|&kind| kind != FormId(0)).all(|kind| role().kinds.contains(&Link::new(kind))));
+        }
+        b"XLCN" => is(role().location.map(|link| link.id), data[0]),
+        b"XEZN" => is(role().encounter_zone.map(|link| link.id), data[0]),
+        b"XESP" => {
+            let parent = extra.enabling.parent(key);
+            if parent.is_none() && data[0] != 0 {
+                // The first one of two that are only there with each other.
+                let other = extra.enabling.parent(ours.key(id(data[0])).unwrap()).unwrap();
+                assert_eq!(other.parent.id, reference.id());
+                return true;
+            }
+            is(parent.map(|parent| parent.parent.id), data[0]);
+            assert_eq!(parent.map_or(0, |parent| u32::from(parent.flags)), data[1] & 0xff);
+            let parent = ours.get(ours.key(id(data[0])).expect("a parent that exists")).unwrap();
+            assert_eq!(reference.is_disabled(), parent.is_disabled() != (data[1] & 1 != 0));
+        }
+        b"XATR" => is(extra.attached_to.get(key).map(|link| link.id), data[0]),
+        b"XPLK" => {
+            let links = extra.power_links[key].iter();
+            let links = links.map(|link| (link.object.map_or(FormId(0), |link| link.id), link.kind));
+            assert!(links.into_iter().any(|link| link == (id(data[0]), data[1])));
+        }
+        b"XMRK" => assert!(extra.map_markers.contains_key(key)),
+        b"FNAM" => {
+            let flags = data[0] & 0xff;
+            assert!([flags, flags & !u32::from(MapMarker::CAN_TRAVEL)].contains(&extra.map_markers[key].flags.into()));
+        }
+        // The picture of a marker, or the topic of somebody on patrol.
+        b"TNAM" => assert!(field.data.len() == 2 || field.data.len() == 4),
+        _ => return false,
+    }
+    true
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn every_placed_reference_comes_into_the_world() {
+    let mut contents = BTreeMap::new();
+    let found = data::files("esm").into_iter().map(|path| {
+        let data = fs::read(&path).unwrap();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let header = plugin::read(&data).unwrap().0;
+        contents.insert(name.clone(), data);
+        Found { name, written: path.metadata().unwrap().modified().unwrap(), header }
+    });
+    let order = LoadOrder::new(found.collect(), &[], "").unwrap();
+    let mut forms = Forms::default();
+    let mut last = LastRecords::new();
+    for plugin in order.plugins() {
+        let data = &contents[&plugin.name];
+        forms.load(plugin, data, None).unwrap();
+        find_last(plugin::read(data).unwrap().1, plugin, None, &mut last);
+    }
+    let mut ids: Vec<_> = last.keys().copied().collect();
+    ids.sort();
+
+    fn place<const TAG: u32>(
+        ours: &mut References,
+        forms: &Forms,
+        (record, plugin, cell): &(Record<'_>, &Plugin, Option<Link<Cell>>),
+    ) -> ReferenceKey {
+        let origin = Origin { plugin, texts: None };
+        let (form, unread) = Form::<Placed<TAG>>::read(record, origin, None).unwrap();
+        assert_eq!(unread, []);
+        ours.place(&form, *cell, forms).unwrap()
+    }
+    let mut ours = References::default();
+    let mut keys = Vec::new();
+    for id in &ids {
+        let record = &last[id];
+        let key = match record.0.tag {
+            PlacedObject::TAG => place::<{ u32::from_le_bytes(*b"REFR") }>(&mut ours, &forms, record),
+            PlacedPerson::TAG => place::<{ u32::from_le_bytes(*b"ACHR") }>(&mut ours, &forms, record),
+            PlacedGrenade::TAG => place::<{ u32::from_le_bytes(*b"PGRE") }>(&mut ours, &forms, record),
+            PlacedMissile::TAG => place::<{ u32::from_le_bytes(*b"PMIS") }>(&mut ours, &forms, record),
+            _ => place::<{ u32::from_le_bytes(*b"PHZD") }>(&mut ours, &forms, record),
+        };
+        keys.push(key);
+    }
+
+    let mut lost_fields = BTreeSet::new();
+    let mut counts: BTreeMap<String, [u32; 2]> = BTreeMap::new();
+    for (id, &key) in ids.iter().zip(&keys) {
+        let (record, plugin, cell) = &last[id];
+        let reference = ours.get(key).unwrap();
+        assert_eq!((reference.id(), reference.cell), (*id, *cell));
+        assert_eq!(ours.actor(key).is_some(), record.tag == PlacedPerson::TAG);
+        assert_eq!((reference.flags ^ record.flags) & !Reference::DISABLED, 0);
+        assert!(reference.changes.difference(ReferenceChanges::FORM_FLAGS).is_empty());
+        let data = record.data().unwrap();
+        let mut tags = Vec::new();
+        for field in Fields::new(&data).map(Result::unwrap) {
+            let is_taken = has_field(&ours, key, &field, plugin);
+            if !is_taken && !IN_RECORD.contains(&&field.tag.0) {
+                lost_fields.insert(field.tag.to_string());
+            }
+            if !tags.contains(&field.tag) {
+                tags.push(field.tag);
+            }
+        }
+        let place = usize::from(record.tag == PlacedPerson::TAG);
+        for tag in tags {
+            counts.entry(tag.to_string()).or_default()[place] += 1;
+        }
+    }
+    let doors: Vec<_> = keys.iter().filter(|&&key| ours.extra.doors.contains_key(key)).collect();
+    let is_door = |key: ReferenceKey| {
+        let base = ours.get(key).and_then(|other| other.base);
+        base.and_then(|base| forms.type_of(base.id)) == Some(DoorBase::TAG)
+    };
+    let lost = doors.iter().filter(|&&&key| !ours.other_door(key).is_some_and(is_door)).count();
+    println!("{} references, {} doors that lead somewhere, {lost} of them to nothing", keys.len(), doors.len());
+    println!("fields, with how many objects and actors have them: {counts:?}");
+    assert!(lost_fields.is_empty(), "nothing takes over {lost_fields:?}");
+    assert!(keys.len() > 1_000_000 && lost == 0);
 }

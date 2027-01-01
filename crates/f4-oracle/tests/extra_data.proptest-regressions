@@ -4,7 +4,5 @@
 #
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
-cc 75f0a877b35e9bfac0580bab46d44d9f5bc211bbd1c568ae0519abfb9e5df6b7 # shrinks to seed = 72308
-cc 258fe6be613293798ff69b2fd019f49abd718dc092efd57bc33fce6005f0d294 # shrinks to seed = 58804239
-cc 6e57af6c9384c5da6f231d5d7d2a2c0002d4193f1dd660b1b8a366487cfffecb # shrinks to seed = 1078413724
-cc 77d41c1ed56a2e342fd54ce9649f684e55add6a9c7d97b25677fd257d26c593e # shrinks to seed = 4064624138, level = 4, flags = 156, place = 1, tries = 0, forgives = false
+cc a63fdc1a76b2e2319ce4bae25b5b99e0941c5fac470ea44a3a514805d21d82d2 # shrinks to seed = 18582
+cc 802a34dbb6a5bc7089601461d7b151ea168a4cf4c8e72db4f9483fbbd3194866 # shrinks to seed = 1490605024

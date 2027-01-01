@@ -1,11 +1,12 @@
 //! References that are only there with others.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use f4_forms::{Any, FormId, Link, placed};
+use f4_save::ReferenceChanges;
 use slotmap::SecondaryMap;
 
-use crate::{ReferenceKey, References};
+use crate::{Reference, ReferenceKey, References};
 
 /// What a reference is only there with.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,10 +38,18 @@ impl From<placed::EnableParent> for EnableParent {
     }
 }
 
+/// An [`EnableParent`] of a reference, and how the reference was before it followed that.
+#[derive(Clone, Copy, Debug)]
+struct Dependence {
+    parent: EnableParent,
+    was_disabled: bool,
+    had_change: bool,
+}
+
 /// Which references are only there with which.
 #[derive(Clone, Debug, Default)]
 pub struct Enabling {
-    parents: SecondaryMap<ReferenceKey, EnableParent>,
+    parents: SecondaryMap<ReferenceKey, Dependence>,
     /// What is only there with a reference, the last one first.
     children: HashMap<FormId, Vec<FormId>>,
 }
@@ -48,7 +57,7 @@ pub struct Enabling {
 impl Enabling {
     /// What a reference is only there with.
     pub fn parent(&self, key: ReferenceKey) -> Option<EnableParent> {
-        self.parents.get(key).copied()
+        self.parents.get(key).map(|dependence| dependence.parent)
     }
 
     /// The references in the world that are only there with this one, the last one that came first.
@@ -57,7 +66,7 @@ impl Enabling {
     }
 
     pub(crate) fn remove(&mut self, key: ReferenceKey, id: FormId) {
-        let Some(EnableParent { parent, .. }) = self.parents.remove(key) else { return };
+        let Some(Dependence { parent: EnableParent { parent, .. }, .. }) = self.parents.remove(key) else { return };
         let Some(children) = self.children.get_mut(&parent.id) else { return };
         children.retain(|&child| child != id);
         if children.is_empty() {
@@ -67,39 +76,58 @@ impl Enabling {
 }
 
 impl References {
-    /// Lets a reference only be there with another one, from now on. Returns whether that is possible: it is not if the
-    /// other one is only there with this one, also by way of others.
-    pub(crate) fn add_enable_parent(&mut self, key: ReferenceKey, parent: EnableParent) -> bool {
-        let Some(reference) = self.get(key) else { return false };
+    /// Lets a reference that just came into the world follow what it is only there with, and lets those follow that
+    /// are only there with it. As in the original, that counts as a change that has to be saved.
+    ///
+    /// If references are only there with each other in a circle, the one with the lowest number is there on its own.
+    /// The original takes the one that it read first, which mostly is the same.
+    pub(crate) fn follow_enable_parent(&mut self, key: ReferenceKey, parent: Option<EnableParent>) {
+        let Some(reference) = self.get(key) else { return };
         let id = reference.id();
-        if self.depends_on(parent.parent.id, id) {
-            return false;
+        let (was_disabled, had_change) =
+            (reference.is_disabled(), reference.changes.contains(ReferenceChanges::FORM_FLAGS));
+        if let Some(parent) = parent {
+            let enabling = &mut self.extra.enabling;
+            enabling.parents.insert(key, Dependence { parent, was_disabled, had_change });
+            enabling.children.entry(parent.parent.id).or_default().insert(0, id);
+            if let Some(first) = self.lowest_in_circle(key) {
+                self.forget_enable_parent(first);
+            }
+            if let Some(parent) = self.extra.enabling.parent(key)
+                && let Some(is_parent_disabled) = self.key(parent.parent.id).map(|key| self.is_disabled(key))
+                && let Some(reference) = self.get_mut(key)
+            {
+                reference.set_disabled(parent.is_disabled(is_parent_disabled));
+            }
         }
-        let enabling = &mut self.extra.enabling;
-        enabling.remove(key, id);
-        enabling.parents.insert(key, parent);
-        enabling.children.entry(parent.parent.id).or_default().insert(0, id);
-        if let Some(is_parent_disabled) = self.is_disabled(parent.parent.id)
-            && let Some(reference) = self.get_mut(key)
-        {
-            reference.set_disabled(parent.is_disabled(is_parent_disabled));
-        }
-        true
+        self.update_enabled_with(key);
     }
 
-    /// Whether a reference is another one, or only there with it, as far as they are in the world.
-    fn depends_on(&self, mut id: FormId, other: FormId) -> bool {
-        let mut seen = HashSet::new();
-        while id != other {
-            let parent = self.key(id).and_then(|key| self.extra.enabling.parent(key));
-            let Some(EnableParent { parent, .. }) = parent.filter(|_| seen.insert(id)) else { return false };
-            id = parent.id;
+    /// The reference with the lowest number among those that this one is only there with, if it is one of them itself.
+    fn lowest_in_circle(&self, key: ReferenceKey) -> Option<ReferenceKey> {
+        let next = |key| self.key(self.extra.enabling.parent(key)?.parent.id);
+        let mut lowest = key;
+        let mut place = next(key)?;
+        while place != key {
+            lowest = std::cmp::min_by_key(lowest, place, |&key| self.get(key).map(Reference::id));
+            place = next(place)?;
         }
-        true
+        Some(lowest)
     }
 
-    fn is_disabled(&self, id: FormId) -> Option<bool> {
-        Some(self.get(self.key(id)?)?.is_disabled())
+    /// Lets a reference be there on its own, as it was at first.
+    fn forget_enable_parent(&mut self, key: ReferenceKey) {
+        let Some(&Dependence { was_disabled, had_change, .. }) = self.extra.enabling.parents.get(key) else { return };
+        let Some(reference) = self.get_mut(key) else { return };
+        reference.set_disabled(was_disabled);
+        reference.changes.set(ReferenceChanges::FORM_FLAGS, had_change);
+        let id = reference.id();
+        self.extra.enabling.remove(key, id);
+        self.update_enabled_with(key);
+    }
+
+    fn is_disabled(&self, key: ReferenceKey) -> bool {
+        self.get(key).is_some_and(Reference::is_disabled)
     }
 
     /// Lets all references follow that are only there with this one, after it came or went, and those that are only

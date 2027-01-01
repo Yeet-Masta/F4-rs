@@ -53,10 +53,7 @@ impl References {
         self.extra.take_over(key, placed, forms);
         let linked: Vec<LinkedObject> = placed.linked.iter().copied().filter(|link| link.object.is_some()).collect();
         self.extra.links.add_all(key, id, &linked);
-        if let Some(parent) = placed.enable_parent {
-            self.add_enable_parent(key, parent.into());
-        }
-        self.update_enabled_with(key);
+        self.follow_enable_parent(key, placed.enable_parent.map(Into::into));
         Ok(key)
     }
 }
