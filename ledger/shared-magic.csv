@@ -403,7 +403,7 @@ address,status,rust_path,note
 0x1400738c0,todo,,
 0x1400738e0,todo,,
 0x140073a60,dropped,,nothing in the executable refers to it
-0x140073ab0,todo,,
+0x140073ab0,ported,f4_forms::instance::change::Change::apply_to_list,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140073ca0,todo,,
 0x140073cc0,todo,,
 0x140073d50,ported,f4_forms::magic::Enchantment,

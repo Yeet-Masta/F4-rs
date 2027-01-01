@@ -32,17 +32,19 @@ impl Assembly {
     /// What the parts and the template change, in the order in which it is applied.
     ///
     /// Parts with a larger priority come later. Of those with the same one, all changes that set something come first,
-    /// then those that multiply, and then those that add. The template counts as a part with the priority 0, but only
-    /// if there is a part that has it.
+    /// then those that multiply, and then those that add. The template counts as the first part with the priority 0.
+    /// What collections change themselves counts only if something else has their priority.
     pub(super) fn changes(&self, object: Buildable<'_>, forms: &Forms) -> Vec<Change> {
-        let parts: Vec<_> =
-            self.known_parts(forms).filter(|(attached, part)| !attached.is_disabled && !is_collection(part)).collect();
-        let priorities: BTreeSet<i8> = parts.iter().map(|(_, part)| part.data.priority).collect();
+        const OF_TEMPLATE: i8 = 0;
+
+        let parts: Vec<_> = self.known_parts(forms).filter(|(attached, _)| !attached.is_disabled).collect();
+        let of_parts = parts.iter().filter(|(_, part)| !is_collection(part)).map(|(_, part)| part.data.priority);
+        let priorities: BTreeSet<i8> = iter::once(OF_TEMPLATE).chain(of_parts).collect();
         let of_template: Vec<_> =
             self.template.into_iter().flat_map(|template| object.lineage(template)).map(|own| (1, own)).collect();
         let mut changes = Vec::new();
         for priority in priorities {
-            let of_template = of_template.iter().filter(|_| priority == 0);
+            let of_template = of_template.iter().filter(|_| priority == OF_TEMPLATE);
             let of_template = of_template.map(|(rank, template)| (*rank, &template.modifications));
             let parts = parts.iter().filter(|(_, part)| {
                 part.data.priority == priority && part.data.target.is_none_or(|target| target == object.tag)
@@ -148,11 +150,10 @@ impl Change {
     }
 
     /// Changes the place in the texture with the colors of a palette.
-    pub fn apply_to_color(&self, color: &mut Option<f32>, original: Option<f32>) {
-        // The original has the largest number if there is none, and calculates with that.
-        let mut number = color.unwrap_or(f32::MAX);
-        self.apply_to(NumberMut::Float(&mut number), original.unwrap_or(f32::MAX));
-        *color = Some(number).filter(|number| *number != f32::MAX);
+    pub fn apply_to_color(&self, color: &mut Option<f32>, original: f32) {
+        let mut number = color.unwrap_or(NO_COLOR);
+        self.apply_to(NumberMut::Float(&mut number), original);
+        *color = Some(number).filter(|number| *number != NO_COLOR);
     }
 
     /// Changes a list of forms.
@@ -376,6 +377,9 @@ impl<'a> Labels<'a> {
     }
 }
 
+/// The number that the original has if there is no color, and with which it calculates.
+pub(super) const NO_COLOR: f32 = f32::MAX;
+
 /// What parts can add to objects of all types.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Additions<'a> {
@@ -395,7 +399,10 @@ pub(super) enum Addition {
     Keyword,
     Enchantment,
     MaterialSwap,
-    Color,
+    Color {
+        /// What counts as the color of the form.
+        original: f32,
+    },
 }
 
 impl<'a> Additions<'a> {
@@ -408,8 +415,7 @@ impl<'a> Additions<'a> {
             Addition::Keyword => self.keywords.apply(change, forms),
             Addition::Enchantment => change.apply_to_list(&mut self.enchantments, forms),
             Addition::MaterialSwap => change.apply_to_list(&mut self.material_swaps, forms),
-            // No form has a color of its own here.
-            Addition::Color => change.apply_to_color(&mut self.color, None),
+            Addition::Color { original } => change.apply_to_color(&mut self.color, original),
         }
     }
 }

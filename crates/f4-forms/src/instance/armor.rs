@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use super::{
     Assembly,
-    change::{Addition, Additions, Block, Change, Number, Numbers, numbers, whole_values},
+    change::{Addition, Additions, Block, Change, NO_COLOR, Number, Numbers, numbers, whole_values},
 };
 use crate::{
     Form, Forms, Link, actor_value::ActorValue, combat::DamageType, equipment::Armor, keyword::Keyword,
@@ -80,7 +80,7 @@ impl<'a> MadeArmor<'a> {
             3 => self.additions.apply(Addition::Keyword, change, forms),
             9 => change.apply_to_amounts(&mut self.damage_types, &original.damage_types, forms),
             10 => change.apply_to_amounts(&mut self.actor_values, &original.actor_values, forms),
-            12 => self.additions.apply(Addition::Color, change, forms),
+            12 => self.additions.apply(Addition::Color { original: NO_COLOR }, change, forms),
             13 => self.additions.apply(Addition::MaterialSwap, change, forms),
             // One more is for a part of the body, and the game does nothing with it.
             _ => change.apply_to_one_of(self, original),
@@ -103,7 +103,7 @@ impl Described for MadeArmor<'_> {
 
     fn property(&self, property: u8) -> Option<f32> {
         match property {
-            12 => Some(self.additions.color.unwrap_or(f32::MAX)),
+            12 => Some(self.additions.color.unwrap_or(NO_COLOR)),
             _ => self.number(property.into()).map(Number::float),
         }
     }

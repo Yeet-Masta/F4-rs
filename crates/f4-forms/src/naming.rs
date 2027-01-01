@@ -114,3 +114,82 @@ macro_rules! named {
     )*};
 }
 named!(MadeWeapon MadeArmor);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{FormId, keyword::Keywords};
+
+    const HEAVY: u32 = 1;
+    const LIGHT: u32 = 2;
+
+    /// A weapon that is 30 worth and has a label.
+    struct Pistol([Link<Keyword>; 1]);
+
+    impl Described for Pistol {
+        const OBJECT_TYPE: u32 = 43;
+        const PROPERTY_COUNT: u8 = 95;
+
+        fn title(&self) -> &str {
+            "Pistol"
+        }
+
+        fn keywords(&self) -> &[Link<Keyword>] {
+            &self.0
+        }
+
+        fn property(&self, property: u8) -> Option<f32> {
+            (property == 29).then_some(30.0)
+        }
+    }
+
+    fn rule(text: &str, labels: &[u32], property: Option<(u8, u8, f32)>, order: u16) -> NamingRule {
+        let property = property.map(|(property, comparison, value)| PropertyRule { value, property, comparison });
+        let keywords = Keywords(labels.iter().map(|&label| Link::new(FormId(label))).collect());
+        NamingRule { text: text.to_owned(), keywords, property, order }
+    }
+
+    fn name(sets: Vec<Vec<NamingRule>>) -> Option<String> {
+        NamingRules { object_type: 43, sets }.name(&Pistol([Link::new(FormId(HEAVY))]))
+    }
+
+    #[test]
+    fn the_first_rule_of_each_set_adds_to_the_name() {
+        let sets = vec![
+            vec![rule("Light", &[LIGHT], None, 0), rule("Heavy", &[HEAVY], None, 0), rule("Other", &[], None, 0)],
+            vec![rule("Light", &[HEAVY, LIGHT], None, 0)],
+            // It ends the set, but adds nothing.
+            vec![rule(" - ", &[], None, 0), rule("Other", &[], None, 0)],
+            vec![rule("*", &[], None, 0)],
+        ];
+        assert_eq!(name(sets).as_deref(), Some("Heavy Pistol"));
+        assert_eq!(name(vec![vec![rule("-", &[], None, 0)]]), None);
+    }
+
+    #[test]
+    fn properties_count_as_well() {
+        let is_met = |rule_for| name(vec![vec![rule("Yes", &[], Some(rule_for), 0)]]).is_some();
+        let compare = |value| [0, 1, 2, 3, 4, 5].map(|comparison| is_met((29, comparison, value)));
+        assert_eq!(compare(30.0), [true, false, true, false, true, false]);
+        assert_eq!(compare(20.0), [true, true, false, false, false, false]);
+        // The original knows the first one and cannot compare it, and does not know the second.
+        assert!(!is_met((31, 0, 0.0)));
+        assert!(is_met((95, 0, 0.0)));
+    }
+
+    #[test]
+    fn rules_for_other_objects_give_no_name() {
+        let rules = NamingRules { object_type: 29, sets: vec![vec![rule("Heavy", &[], None, 0)]] };
+        assert_eq!(rules.name(&Pistol([Link::new(FormId(HEAVY))])), None);
+    }
+
+    #[test]
+    fn merged_rules_are_in_order() {
+        let set = |orders: &[(&str, u16)]| orders.iter().map(|(text, order)| rule(text, &[], None, *order)).collect();
+        let mut rules = NamingRules { object_type: 43, sets: vec![set(&[("a", 10), ("b", 20)])] };
+        rules.merge(&NamingRules { object_type: 43, sets: vec![set(&[("c", 10), ("d", 5)]), set(&[("e", 1)])] });
+        let texts: Vec<Vec<_>> =
+            rules.sets.iter().map(|set| set.iter().map(|rule| rule.text.as_str()).collect()).collect();
+        assert_eq!(texts, [vec!["d", "a", "c", "b"], vec!["e"]]);
+    }
+}
