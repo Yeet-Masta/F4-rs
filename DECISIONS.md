@@ -234,8 +234,14 @@ comparison with the game goes on catching mistakes.
   examples and fails if the dates differ. CI does not run it.
 - **Versions of crates stand once**, in `[workspace.dependencies]` (`proj-workspace-deps`). Cargo reports those that nothing uses.
 - **`unwrap`, `expect` and `panic!` are reported in crates of the program**, but not in tests (`err-no-unwrap-prod`). Public functions say when they fail (`doc-errors-section`).
-- **The release build stays as Cargo has it.** One picture of Sanctuary took 6.5 to 7.9 seconds with and without link-time optimization, and building took 20 seconds, 31 with `thin` and 54 with `fat` (`opt-lto-release` says to measure first). The files are 20 and 28 percent smaller with it.
+- **The release build stays as Cargo has it.** One picture of Sanctuary took 6.5 to 7.9 seconds with and without link-time optimization, and building took 20 seconds, 31 with `thin` and 54 with `fat` (`perf-release-profile`). The files are 20 and 28 percent smaller with it.
 - **`redundant_closure_for_method_calls` is off**: for functions of types with a lifetime, what it wants does not compile.
+- **It was fitted to this repository** in a second step: how its code reads (`house-style.md`), where each kind of work goes (`recipes.md`), what the engine's types become (`cpp-patterns.md`), and how Rust and x86 differ for casts and floats
+  (`perf-and-parity.md`, measured). Rules that need it have a part "In This Repository", which wins over the rest of the rule. The index of the rules moved out of `SKILL.md` into `references/rule-index.md`, as it was three quarters of what each session loads.
+- **32 more rules were left out**, for these reasons: nothing is published (`api-non-exhaustive`, `api-sealed-trait`, `api-serde-optional`, `api-dont-leak-types`, `doc-crate-readme`, `doc-alias-suggestions`, `name-crate-no-rs`, `proj-feature-additive`,
+  `test-utils-feature-gated`), there are no procedural macros (`macro-proc-two-crate`, `macro-proc-syn-quote`, `macro-proc-error-spans`, `macro-pin-impl-crate`), it is decided otherwise (`opt-lto-release`, `opt-codegen-units`, `opt-target-cpu`, `opt-pgo-profile`,
+  `mem-global-allocator`, `proj-mod-rs-dir`, which `proj-module-files` replaces), snapshots of results could put content of the game into the repository (`test-snapshot-testing`), or nothing here is a case for them (`mem-compact-string`, `mem-thinvec`, `obs-instrument-spans`,
+  `obs-no-sensitive-data`, `test-mockall-mocking`, `test-loom-concurrency`, `proj-bin-dir`, `proj-flat-small`, `proj-prelude-module`, `proj-workspace-large`, `serde-custom-with`, `serde-skip-empty`).
 
 ## Rules for work in parallel (1 January 2027)
 
@@ -341,3 +347,164 @@ Types and traits that came before the code behind them, so that several agents c
 - No Flash player stands behind `Movie`, and no real menu is written against `Menu`.
 - `Saved` and `Changed` are only implemented by made-up things in a test.
 - `Game::frame` was run without a world of physics.
+
+## What Bethesda.net did, and what answers instead (1 January 2027)
+
+All of `src/bnet` is `dropped`: 4,673 rows that were `todo`, besides 1,823 that nothing refers to. **Bulk rule:** every function outside that calls into it belongs to Bethesda.net too. Those are 300 of `bsplatform`, a layer between it and the game, and 185 of its library that are filed under `bsscript`.
+This was looked up by a scan of each byte of the code and again by disassembly, and 50 random rows were read. An address that is computed while the game runs would not be seen this way; the source shows none. Nothing was run: what the menus do was read in the C++.
+
+Still to be dropped: `bsplatform`, `CryptLibrary`, and 434 rows of `bsscript` (`BSScriptObjectBindPolicy*`, 0x142674990 to 0x1426e1350, with 0x142b462b0 and 0x142b47140). The real `ObjectBindPolicy` of Papyrus is in the same files and begins after them.
+
+### What the game wants
+
+Every function here calls the layer in `bsplatform`. Its singleton is read by 72 functions of the game, and all of them are among the 92. Scripts (Papyrus) ask for nothing.
+
+#### 1. Is one signed in, and sign in (main menu, mod menu, Creation Club menu)
+
+- **Wants:** whether an account is signed in; to sign in by Steam or by name and password; to link the two, make a quick account, sign out, and show and accept the legal documents.
+- **Where:** `LoginFunctions` in the main menu, and the same functions again in `ModManager` and `CreationClub`: `BeginLogin`, `DoStandardLogin`, `AttemptLogin`, `DoLinkedLogin`, `SteamAuthLoginCallback`, `SteamAuthLinkCallback`, `PopulateEULA`, `AcceptLegalDocument`, `CreateQuickAccount`, `ReturnToLoginAfterFailure`.
+- **Instead:** never signed in, and nobody is asked to. With the default `bAutoSkipMainMenuLogin=1` the original already goes on without a login: `LoginFunctions::OnLoginFinished` calls `OnLoginSuccess` of the menu's movie, whatever the service says.
+  The port does only that. The other calls that the movie can make (`attemptLogin`, `PopulateEULA`, `createQuickAccount`, `AcceptLegalDoc`) must exist and do nothing, as menus of mods may contain them.
+
+#### 2. Message of the day and state of the service (main menu)
+
+- **Wants:** the news text, and whether the Creation Club can be reached. Asked in `MainMenu::ShowMenu` and after the login.
+- **Where the answer goes:** the movie is told by `SetCreationClubAccess`.
+- **Instead:** no news, and `SetCreationClubAccess(false)` once. `GetShowCreationClubOption` always says yes in the original; the port should say no.
+
+#### 3. The list of banned mods (main menu, at start)
+
+- **Wants:** the IDs of mods that Bethesda has banned. The original then turns off their plugins in `Plugins.txt`, if a mod from Bethesda.net brought them, and says that the game has to start again (`StartMenuBase::InitialGetBlacklistCallback`).
+- **Instead:** an empty list. So no plugin is ever turned off by a server. This is a row for CHANGES.md.
+
+#### 4. The mod menu: finding and loading mods
+
+- **Wants:** categories, search, details, pictures, subscribing, favourites, rating, reporting, and the download itself (a tar archive, `.ckm`, that is unpacked into the folder of the game).
+- **Where:** most of `ModManager`, above all `PopulateModData`, `StartCategoryRefresh`, `SearchForMods`, `PopulateDetailedInfo`, `StartModDownload`, `LoadThumbnail` and `HandleAsyncCallbackResults`.
+- **Instead:** nothing. All of it goes, and with it the PNG reader that both menus carry for the pictures, and `BTar::Extract`, which only these two menus call.
+
+#### 5. The mod menu: mods that are on the disk. This has to stay
+
+Nothing of this is in `src/bnet`, and only some of it asks `bsplatform` at all. It is in `game/interface/menus/MainMenu_ModManager*`, `shared/fileio/BGSPluginsFile*` and `bssystemutilities/BSGameDataSystemUtility.cpp`:
+
+| What | Function | Without Bethesda.net |
+|---|---|---|
+| List the plugins in `Data` with size, place and whether they are on. Leaves out the main plugin, official add-ons and creations | `PopulateLibraryPluginList` | Works. The original fills the list before it tries to sign in |
+| Turn a plugin on or off | `InstallMod_NonBNet`, `UninstallMod_NonBNet` | Works |
+| Turn a whole mod on or off, by its manifest | `InstallMod_NoUpdate`, `UninstallMod_NoUpdate` | The menu gets a mod's title only from the service, and its entries start from that. Show the plugins by file name instead |
+| Write `Plugins.txt`: the header, then a plugin per line, with a star in front if it is on. Leaves out add-ons and creations. Then load the order again | `SetLoadedPlugins`, `PluginsFile::WriteOut` | Works |
+| Turn off plugins whose masters are gone | `FixModDependencies` | Works |
+| Delete a mod | `DoDeleteModFromLibrary` | Works, and is the one place that takes another way when nobody is signed in: with a manifest it deletes all files that this lists, otherwise the plugin and its two archives |
+| Turn off or delete all | `DisableAllMods`, `DoDeleteAllMods` | Works, but for cancelling downloads |
+
+- **Manifests** are text files `Mods/<id>-<version>.manifest` (the folder is the setting `sModsDownloadDirectory`), with one path per line. Mods that were downloaded with the original have them. Their plugins load from `Data` like any others, so they work without the manifest. It only says which files belong together when one deletes the mod.
+- **Reading `Plugins.txt` and `Fallout4.ccc` is done** (`f4_forms::load_order`, `f4_platform`). Writing `Plugins.txt` is not.
+- **The movie must get to the library without a login.** In the original the login screen comes first if nobody is signed in. Not tried: what the movie shows if it is told `OnLoginSuccess` and gets no categories. That needs the player of M8.
+- `GetShowBethesdaNetOption` is the setting `bEnablePlatform:Bethesda.net`, by default on. It shows the entry "Mods", so the answer stays yes as long as that menu manages mods on the disk.
+
+#### 6. The Creation Club menu
+
+- **Wants:** the shop: categories, featured and bought creations, details, pictures, the balance of credits, buying (with Steam's overlay), downloads and updates.
+- **Where:** `CreationClubMenu*`, 35 functions. It is a menu of its own, opened by `EnterCreationClub`.
+- **Instead:** nothing. The menu is not offered (group 2). If something opens it all the same, it should close again.
+- **Creations that are on the disk go on working.** The game loads the plugins that `Fallout4.ccc` lists if they exist, and asks nobody whether they were bought. Their manifests are in `Creations/` and only the shop reads them.
+- `LooksMenuUtils::ResetLooksMenuUtilsOnModGameReset` is called when this menu is closed with changes, before the game starts again. It is not part of the shop.
+
+#### 7. Which add-ons are there
+
+- **Nobody asks Bethesda.net.** The layer can list what an account owns (`GetEntitlementsListAsync`, `RefreshSteamEntitlements`), but nothing in the game calls that.
+- The main menu's list of add-ons asks `BSSystemUtility`, which asked Steam. The loader looks for the seven files itself (`BSWin32GameDataSystemUtility::EnumerateDLCPackages`). The port does the latter in both places, as DECISIONS.md says for Steam.
+- Also by file name, and without any service: whether a plugin is an add-on or a creation (`IsDLCMasterOrCCFile`), for the ready-made faces of characters, for the workshop menu, which marks what is new, and for group 5.
+
+#### 8. Events for statistics, and errors
+
+- **Wants:** to report that a menu was opened (main, mods, Creation Club) and that something failed.
+- **Instead:** nothing.
+
+#### 9. The main loop
+
+- **Wants:** to make the layer (`Main::StartUp`), let it work in each frame (`Main::OnIdle`), tell it that the window was suspended (`SystemUtilityEventNotificationCallback`) and take it down (`Main::Shutdown`). `MainMenu::ProcessMessage` starts it, and tells it when the user of a console changes.
+- **Instead:** nothing. Nothing else hangs on these calls.
+
+#### All 92 functions
+
+`#` is the group that a function belongs to most; those marked `all` handle the answers to everything that their menu asked.
+
+| Menu | # | Addresses |
+|---|---|---|
+| Main menu (17) | 1 | 0x1412a2dd0 0x1412a3040 0x1412a3140 0x1412a32e0 0x1412a3680 0x1412a3ac0 0x1412a3c00 0x1412a3e90 0x1412a4320 0x1412a47a0 0x1412a4a10 |
+| | 2 | 0x1412a2b20 0x1412a35b0 |
+| | 3, 9 | 0x1412a07e0 |
+| | 8 | 0x1412a1020 0x1412a1d60 0x1412a27c0 |
+| Mod menu (36) | 1 | 0x140b64fa0 0x140b653c0 0x140b65510 0x140b65760 0x140b6bac0 0x140b6bf60 0x140b6c020 0x140b6f350 0x140b6f470 0x140b6f770 |
+| | 4 | 0x140b64dc0 0x140b65b70 0x140b678e0 0x140b67bc0 0x140b689c0 0x140b68be0 0x140b68e00 0x140b69020 0x140b69240 0x140b69670 0x140b698d0 0x140b6a720 0x140b6c2c0 0x140b6d0c0 0x140b6d420 0x140b6d750 0x140b6ddf0 0x140b6ef20 0x140b6f7e0 0x140b755a0 0x140b77180 0x140b771f0 0x140b79710 |
+| | 5 | 0x140b6af60 0x140b745b0 |
+| | all | 0x140b70390 |
+| Creation Club (35) | 1 | 0x140b4b910 0x140b4ba30 0x140b4c0b0 0x140b4c570 0x140b4c6c0 0x140b4c8e0 0x140b4ec70 0x140b4f120 0x140b4f1e0 0x140b54e20 |
+| | 6 | 0x140b4b860 0x140b4beb0 0x140b4c3e0 0x140b4ce90 0x140b4ea40 0x140b4f7d0 0x140b4fb70 0x140b500b0 0x140b50190 0x140b509d0 0x140b54f60 0x140b551f0 0x140b553f0 0x140b56cf0 0x140b58160 0x140b581b0 0x140b58330 0x140b5a520 0x140b5a740 0x140b5cbf0 0x140b5d0f0 0x140b5d140 0x142a859e0 |
+| | all | 0x140b51f70 0x140b559b0 |
+| Main loop (4) | 9 | 0x140d360a0 0x140d36e50 0x140d38e60 0x140d3fd60 |
+
+### General code among it that others use
+
+Nothing. Its strings, arrays, pointers, JSON, paths and threads are used by itself, by `bsplatform`, and by the part of its library that is filed under `bsscript`. 29 tables of virtual functions mix functions of `bnet` with others, and those others are all callbacks in `bsplatform`.
+
+General code that others use lies **among** it in the folders that are still to be dropped. It must not go with them:
+
+| What | Row in | Used by |
+|---|---|---|
+| zlib's `compress2`, 0x14259b3a0 | `bsplatform` | ActionScript's `ByteArray.compress` in Scaleform. `flate2` |
+| SHA-1 and SHA-256, 0x142641e00 0x142641e60 0x142641f90 0x14263fdf0 | `bsplatform` | `CryptLibrary`, which only `bnet` calls: may go with it |
+| AES in counter mode, such as 0x1426d3eb0 0x1426d4270 0x1426d4310 0x1426d4370 | `bsscript` | the same |
+
+### jsoncpp is not Bethesda.net's, and stays
+
+52 functions of the game that are not dropped call it, and none of `bnet`, `bsplatform` or `bsscript`. So all 439 rows that were `todo` stay so.
+
+| Who | What for | State |
+|---|---|---|
+| `BSShaderData` (3) | Materials in JSON | ported, with `serde_json` |
+| `BSGeometrySegmentData` (2), `BSGraphicsUtility` (2) | Segments of meshes (`.ssf`) | the first is ported |
+| `TESRace` (2), `TESObjectARMA` (1), with a helper in `GlobalFunc` (1) | Regions of the face (`<race>FacialBoneRegions<sex>.txt`) and how bones scale with armour (`.sclp`) and the shape of the body | `todo` |
+| Pip-Boy data, its phone app and `bscompanion` (35) | Messages to and from the app on a phone | `todo`; no decision yet whether the app is ported |
+| `bsdiag/JSONMetaData` (5) | Describes types and ranges of values as JSON. What for was not looked into | `todo` |
+| `facegen/lastError` (1) | Only `std::string::append`, whose one copy is filed under jsoncpp | |
+
+`serde_json` can replace all of it. Whoever marks the rows as `crate` should first compare how lenient the two are with comments and trailing commas (HANDOFF.md, section 4) on the files of faces and bones, as mods may bring such files too.
+
+## The game's own Havok in tests (1 January 2027)
+
+`f4_oracle::havok` is what M6 compares its port with. What it can do is in HANDOFF.md, section 5.
+
+### What M6.3 and M6.4 have to know
+
+1. **A ray hits a triangle a little beyond its edges.** In a sample of 34,113 hits on meshes, 15 were more than 1 mm outside of the triangle; all but one of these by less than 1 cm. The one was 18 cm, and its cause was not looked for. A port that is exact at edges will differ there.
+2. **Rays hit convex shapes at their sides moved out by the radius**, not at their stored corners.
+3. At sharp edges these moved sides meet far away from the shape: 5.7 m for a part of a shotgun. Rays do not hit such spikes outside of the box stored for the part. The triangles that the game makes have them.
+4. **For compressed meshes with convex shapes among them, and for scaled shapes, the game's triangles are not exactly what rays hit**, most often by less than 6 cm, in single cases by more than 1 m. Compare rays with rays there, and not with triangles. `Kind::MixedMesh` names these meshes.
+5. **Shape queries take the ray in the space of the shape.** The place that `hknpShapeQueryInterface::castRay` gets is used for the hit only.
+6. **Bodies have to be placed first and added second**, as the game does. Otherwise rays in the world miss them until the next step.
+7. **The state that one can read is not all that the solver knows.** In flight, a step from a state that was read goes on as the first world did (positions and speeds equal, turns within 2e-4, as the game stores them with fewer bits).
+   During contact it does not: speeds differed by up to 1.5 m/s at the first impact and up to 0.9 m/s after it, as the first world remembers its contacts. So give the port and the game the same state in a new world, and compare the one step. That is exact.
+8. Havok uses instructions for approximate reciprocals (`rcpps`), whose last bits can differ between makers of processors. Numbers of the game should be made when the test runs, not stored in it.
+
+### How it starts
+
+- A first sketch gave its bodies the material number 0xffff, which is outside of Havok's list. The result was arbitrary: no friction, and not the same from run to run. Bodies are now made by the constructor of `hknpBodyCinfo`, which has material 0 with a friction of 0.5.
+- `NiStream_RegisterLoader` need not be replaced. Two functions that set up what it needs are called first, if no scene was loaded before.
+- Havok switches the processor to take numbers that are almost 0 for 0. The game then runs like that, but Rust's code must not. So this is switched on only within calls of Havok that do arithmetic.
+
+### Not tested, or not possible yet
+
+- **The game's own `bhkWorld`.** It is made for several threads, with a task queue, a collision filter, its own quality settings and modifiers. Here the world is a plain `hknpWorld` with Havok's defaults, the gravity of the game and no filter. Before M6.4 compares whole scenes, it should be tried whether a `bhkWorld` runs on one thread.
+- Several threads. C1 cannot show them. If their results matter, that needs C2.
+- Sweeps of shapes and closest points, constraints, ragdolls, characters, triggers, cloth. M6.3 needs the first two: the functions are `hknpWorld::castShape` and those of `hknpShapeQueryInterface`, and should work like rays.
+- `.hkx` files, animations and behaviour graphs.
+- Whether the numbers are those of the running game. Nothing here was compared with it.
+- That numbers almost 0 count as 0 during a step: no test notices if that is left out.
+- Shapes and systems stay in memory until the process ends. How much a test needs that loads all meshes was not measured.
+- The meshes of the add-ons.
+
+### Tests that change the game
+
+`Game::replace` lasts for as long as the process, so other tests in it get the changed function too. Where they may need the game's own, use `Game::with_replaced`, which puts it back. A test of materials did not, and the tests of `layers` crashed when they shared a process.

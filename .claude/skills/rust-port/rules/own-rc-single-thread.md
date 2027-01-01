@@ -2,6 +2,10 @@
 
 > Use `Rc<T>` for shared ownership in single-threaded contexts
 
+## In This Repository
+
+Not for links between objects of the game. Those are keys (`slotmap`), typed links (`Link<T>`) or indices. A graph of `Rc<RefCell<T>>` is refused in review.
+
 ## Why It Matters
 
 `Rc<T>` (Reference Counted) provides shared ownership without the atomic overhead of `Arc<T>`. In single-threaded code, `Rc` is faster because it uses non-atomic reference counting. Using `Arc` when you don't need thread-safety wastes CPU cycles on unnecessary synchronization.

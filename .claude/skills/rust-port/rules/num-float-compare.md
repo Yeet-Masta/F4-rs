@@ -1,6 +1,17 @@
 # num-float-compare
 
-> Compare floats with a tolerance and order them with `total_cmp`; `==` on computed floats is almost always wrong
+> Compare with the original bit for bit, with a stated tolerance only where it approximates; order floats with `total_cmp`
+
+## In This Repository
+
+In tests against the original, equality of bits is the goal and a tolerance is the exception:
+
+- Use `assert_same!` from `crates/f4-oracle/src/numbers.rs`. It compares `to_bits()` and lets two NaNs be equal.
+- If bits differ, find out why before you reach for a tolerance: a constant, the order of operations, or `mul_add` against `a * b + c`. Each of these was a real mistake in a port.
+- A tolerance needs its reason beside it, as `assert_near!` in `crates/f4-oracle/tests/maths.rs` has. What is locked (files, saves, scripts) gets none.
+- Hide settings and constants from the optimizer with `std::hint::black_box` if the game reads them at run time. Otherwise a release build turns `powf(0.5)` into a square root, with other last bits.
+
+In shipped code, an exact `==` is right where the original tests a marker value. Say so in the reason of `#[expect(clippy::float_cmp, reason = "...")]` if clippy asks.
 
 ## Why It Matters
 

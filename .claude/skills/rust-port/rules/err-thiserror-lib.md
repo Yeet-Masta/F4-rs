@@ -2,6 +2,10 @@
 
 > Use `thiserror` for library error types
 
+## In This Repository
+
+One error enum for each crate that can fail, with `pub type Result<T, E = Error>` beside it, as in `crates/f4-formats/src/error.rs`. An error with a single cause can be a struct of its own, as `NumberTaken` in `crates/f4-world/src/references.rs`. `anyhow` is for `f4` and `xtask`. Errors about files say where: the position, what was wanted, what was there.
+
 ## Why It Matters
 
 Libraries should expose typed, matchable errors so users can handle specific error conditions. `thiserror` generates `Error` trait implementations with minimal boilerplate, creating ergonomic error types that are easy to match against.

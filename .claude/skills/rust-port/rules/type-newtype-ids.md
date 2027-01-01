@@ -2,6 +2,10 @@
 
 > Wrap IDs in newtypes: `UserId(u64)`
 
+## In This Repository
+
+Every kind of number that names something has its type: `FormId`, `Link<T>` for a form that should be a `T`, and a `slotmap` key for each kind of thing in the running game (`ReferenceKey`, `ActorKey`, `BodyKey`). Form numbers are for plugins, saves and scripts; keys are for the running game. Only `References` in `crates/f4-world/src/references.rs` turns one into the other, and nothing that is saved has a key in it.
+
 ## Why It Matters
 
 Using raw integers for IDs is error-prone. It's easy to accidentally pass a `user_id` where a `post_id` is expected. Newtypes make these mix-ups compile-time errors instead of runtime bugs.

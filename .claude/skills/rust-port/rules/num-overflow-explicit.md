@@ -2,6 +2,10 @@
 
 > Handle integer overflow explicitly: `checked_`/`saturating_`/`wrapping_`/`overflowing_`
 
+## In This Repository
+
+The C++ wraps unsigned numbers silently. Where it relies on that (checksums, random numbers, hashes), write `wrapping_*`, or the debug build panics while the release build agrees with the game. CI runs the tests in both. Numbers from files are not trusted: use `checked_*` and return an error, as `Reader::bytes` in `crates/f4-formats/src/reader.rs` does.
+
 ## Why It Matters
 
 Integer overflow panics in debug builds and silently wraps (two's complement) in release builds. Relying on either default behavior is a latent bug — the release build can produce wrong results without any diagnostic. Choosing an explicit variant makes intent unmistakable to both the compiler and future readers.

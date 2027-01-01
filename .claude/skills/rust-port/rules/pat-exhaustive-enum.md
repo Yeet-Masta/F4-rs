@@ -2,6 +2,10 @@
 
 > Match owned enums exhaustively; avoid catch-all `_` that hides new variants
 
+## In This Repository
+
+`Stage::runs` in `crates/f4-game/src/stage.rs` names all 14 stages, so a new one cannot be forgotten. Do the same wherever a new variant needs a decision. No type of ours is `#[non_exhaustive]`, as nothing is published. A `_` is right for tags of records and blocks, whose set is open: mods have others.
+
 ## Why It Matters
 
 A `_ =>` wildcard arm silently absorbs any variant added to an enum you own, converting what should be a compile-time error into a silent runtime no-op. Exhaustive matches let the compiler act as a checklist: add a variant, get a build failure everywhere it is unhandled. Reserve `_` and `..` for **foreign** `#[non_exhaustive]` enums, where the language requires a catch-all, and document why it is necessary.
@@ -84,6 +88,5 @@ fn handle_event(event: &some_crate::TheirEvent) {
 
 ## See Also
 
-- [api-non-exhaustive](api-non-exhaustive.md) - use `#[non_exhaustive]` for future-proof enums in public APIs
 - [type-enum-states](type-enum-states.md) - use enums for mutually exclusive states
 - [pat-matches-macro](pat-matches-macro.md) - boolean pattern tests with `matches!()`
