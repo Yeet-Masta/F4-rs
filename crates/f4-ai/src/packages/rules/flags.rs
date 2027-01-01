@@ -187,9 +187,9 @@ impl Manner {
     /// Changes what a step of the package wants to be different. What it both sets and unsets is set.
     pub fn change(&mut self, changes: &FlagChanges) {
         let set = Flags::from_bits_retain(changes.set);
-        self.flags = self.flags - Flags::from_bits_retain(changes.unset) | set;
-        self.behavior = self.behavior - Behavior::from_bits_retain(changes.unset_behavior)
-            | Behavior::from_bits_retain(changes.set_behavior);
+        self.flags = self.flags.difference(Flags::from_bits_retain(changes.unset)).union(set);
+        let behavior = self.behavior.difference(Behavior::from_bits_retain(changes.unset_behavior));
+        self.behavior = behavior.union(Behavior::from_bits_retain(changes.set_behavior));
         if set.contains(Flags::HAS_SPEED) {
             self.speed = Speed::from_number(changes.speed);
         }
@@ -200,8 +200,9 @@ impl Manner {
     /// The game does this for most packages that it makes itself. They also get the other's
     /// [`combat_style`](Package::combat_style).
     pub fn inherit(&mut self, interrupted: &Self) {
-        self.flags = self.flags - Self::INHERITED | interrupted.flags & Self::INHERITED;
-        self.behavior = self.behavior - Self::INHERITED_BEHAVIOR | interrupted.behavior & Self::INHERITED_BEHAVIOR;
+        self.flags = self.flags.difference(Self::INHERITED).union(interrupted.flags & Self::INHERITED);
+        let behavior = interrupted.behavior & Self::INHERITED_BEHAVIOR;
+        self.behavior = self.behavior.difference(Self::INHERITED_BEHAVIOR).union(behavior);
         self.speed = interrupted.speed;
     }
 }

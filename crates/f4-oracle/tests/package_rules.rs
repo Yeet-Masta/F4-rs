@@ -17,7 +17,7 @@ use f4_ai::{
     packages::rules::{
         Circumstances, attacks, can_run,
         causes::{Cause, CauseId, Causes},
-        check_everyday,
+        check_everyday, everyday,
         flags::{Behavior, Flags, Manner, Speed},
         kind::{Action, Aim, Kind, Parts},
         objects::ObjectKind,
@@ -34,7 +34,6 @@ use f4_forms::{
     keyword::Keyword,
     load_order::{Plugin, Slot},
     package::{FlagChanges, Input, InputValue, Package, PackageTarget, Schedule, TargetChoice},
-    person::Attacks,
     quest::Quest,
     race::Race,
     record::Origin,
@@ -518,7 +517,7 @@ fn schedules_begin_in_the_same_order() {
     let mut schedules: Vec<_> = real_schedules().into_values().map(|(schedule, ..)| schedule).collect();
     // The day before the first would be equal to any day on one side and not on the other. No file has it.
     assert!(schedules.iter().all(|schedule| schedule.date >= 0));
-    for (month, date, day_of_week, hour) in itertools([0, 1, 12], [0, 1, 31], [-1, 0, 6], [-1, 0, 23]) {
+    for (month, date, day_of_week, hour) in combinations([0, 1, 12], [0, 1, 31], [-1, 0, 6], [-1, 0, 23]) {
         schedules.push(Schedule { month, date, day_of_week, hour, ..ANY_TIME });
     }
     let game = made_up_world();
@@ -542,7 +541,7 @@ fn schedules_begin_in_the_same_order() {
 }
 
 /// All combinations of four lists.
-fn itertools<const N: usize>(a: [i8; N], b: [i8; N], c: [i8; N], d: [i8; N]) -> Vec<(i8, i8, i8, i8)> {
+fn combinations<const N: usize>(a: [i8; N], b: [i8; N], c: [i8; N], d: [i8; N]) -> Vec<(i8, i8, i8, i8)> {
     let mut all = Vec::new();
     for a in a {
         for b in b {
@@ -650,6 +649,63 @@ fn the_same_packages_are_for_every_day() {
         let ours = check_everyday(&read::<Package>(VERSION, &data));
         assert_eq!(ours.is_ok(), is_valid, "{kind} {interrupt} {quest}");
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lists_keep_the_same_packages() {
+    // The kind, what it interrupts, and the quest. The numbers of the packages are never divisible by 7.
+    let made_up = [(18, 0, 0), (19, 0, 0), (18, 4, 0), (18, 3, 0), (18, 0, 9), (6, 0, 0)];
+    let records: Vec<_> = (1_u32..)
+        .zip(made_up)
+        .map(|(number, (kind, interrupt, quest))| {
+            let mut data = package_data(0, kind, 0, &ANY_TIME);
+            data[11] = interrupt;
+            data.extend(field(b"QNAM", &u32::to_le_bytes(quest)));
+            (0x700 * 7 + number, 0, VERSION, data)
+        })
+        .collect();
+    let forms = forms_of(&plugin_of(&BTreeMap::from([(PACKAGE, records.clone())])));
+
+    let game = made_up_world();
+    for (number, _, version, data) in &records {
+        let package = game.load_form(PACKAGE, *version, data);
+        // SAFETY: the number is there.
+        unsafe { write(package.address, NUMBER, *number) };
+        OBJECTS.with_borrow_mut(|objects| objects.insert(*number, package.address));
+    }
+    FINDS_FORMS.set(true);
+    /// A number that no form has.
+    const MISSING: u32 = 7;
+    let choices: Vec<_> = records.iter().map(|record| record.0).chain([MISSING]).collect();
+    let mut random = Random::new(6);
+    let mut lengths = HashSet::new();
+    for _ in 0..2000 {
+        let list: Vec<_> = (0..random.below(6)).map(|_| choices[random.below(choices.len() as u32) as usize]).collect();
+        // The first package, and the rest of the list.
+        let mut theirs = [0_usize; 2];
+        // SAFETY: the signatures of `PackageList::AddPackage` and `InitItem`, which turns numbers into forms.
+        unsafe {
+            let add = game.function::<unsafe extern "win64" fn(*mut usize, usize)>(0x1_4072_5410);
+            list.iter().for_each(|&number| add(theirs.as_mut_ptr(), number as usize));
+            game.function::<unsafe extern "win64" fn(*mut usize, usize)>(0x1_4072_5a00)(theirs.as_mut_ptr(), 0);
+        }
+        let mut expected = Vec::new();
+        let [mut package, mut next] = theirs;
+        while package != 0 {
+            expected.push(FormId(number_of(package)));
+            [package, next] = if next == 0 {
+                [0; 2]
+            } else {
+                // SAFETY: each item has the same two fields, and the last one has no next.
+                unsafe { GameForm { address: next }.get(0) }
+            };
+        }
+        let links: Vec<_> = list.iter().map(|&number| Link::new(FormId(number))).collect();
+        assert_eq!(everyday(&forms, &links).map(|package| package.id).collect::<Vec<_>>(), expected, "{list:x?}");
+        lengths.insert(expected.len());
+    }
+    assert!(lengths.len() > 3);
 }
 
 /// What the game remembers of the package that somebody does, as far as flags are concerned.
@@ -791,6 +847,30 @@ fn flags_have_the_bits_of_the_game() {
         for bit in 0..32 {
             let mut package = [0_u8; 0xc8];
             package[0x20..0x24].copy_from_slice(&u32::to_le_bytes(1 << bit));
+            // SAFETY: the signature of all of these.
+            let is_set =
+                unsafe { game.function::<unsafe extern "win64" fn(*const u8) -> bool>(address)(package.as_ptr()) };
+            assert_eq!(is_set, flag.bits() == 1 << bit, "{flag:?} {bit}");
+        }
+    }
+    // The same of `ActorPackage`, for what somebody does besides.
+    let asked_of_person = [
+        (0x1_40de_b180, Behavior::GREETS_PLAYER),
+        (0x1_40de_b1c0, Behavior::CHATS),
+        (0x1_40de_b1b0, Behavior::WATCHES_COMBAT),
+        (0x1_40de_b170, Behavior::NOTICES_CORPSES),
+        (0x1_40de_b1d0, Behavior::REACTS_TO_PLAYER),
+        (0x1_40de_b160, Behavior::COMPLAINS_ABOUT_FRIENDLY_FIRE),
+        (0x1_40de_b140, Behavior::GUARDS_ITS_RADIUS),
+        (0x1_40de_b190, Behavior::IDLE_CHATTER),
+        (0x1_40de_b150, Behavior::AVOIDS_RADIATION),
+        (0x1_40de_b1e0, Behavior::WORLD_INTERACTIONS),
+        (0x1_40de_b1a0, Behavior::NO_CHATTER_IN_SCENE),
+    ];
+    for (address, flag) in asked_of_person {
+        for bit in 0..16 {
+            let mut package = [0_u8; 0x30];
+            package[0x28..0x2a].copy_from_slice(&u16::to_le_bytes(1 << bit));
             // SAFETY: the signature of all of these.
             let is_set =
                 unsafe { game.function::<unsafe extern "win64" fn(*const u8) -> bool>(address)(package.as_ptr()) };
@@ -961,8 +1041,11 @@ fn actions_want_the_same_targets() {
     }
 }
 
+/// The number, the flags, the version and the fields of a record.
+type MadeUpRecord = (u32, u32, u16, Vec<u8>);
+
 /// A plugin with these records, in groups of their own.
-fn plugin_of(records: &BTreeMap<Tag, Vec<(u32, u32, u16, Vec<u8>)>>) -> Vec<u8> {
+fn plugin_of(records: &BTreeMap<Tag, Vec<MadeUpRecord>>) -> Vec<u8> {
     let record = |tag: Tag, id: u32, flags: u32, version: u16, data: &[u8]| {
         let head = [data.len() as u32, flags, id, 0].map(u32::to_le_bytes).concat();
         [&tag.0[..], &head, &version.to_le_bytes(), &[0; 2], data].concat()
@@ -978,6 +1061,19 @@ fn plugin_of(records: &BTreeMap<Tag, Vec<(u32, u32, u16, Vec<u8>)>>) -> Vec<u8> 
         plugin.extend(records);
     }
     plugin
+}
+
+/// The forms of a made-up plugin.
+fn forms_of(contents: &[u8]) -> Forms {
+    let plugin = Plugin {
+        name: "Made up.esm".to_owned(),
+        header: plugin::read(contents).unwrap().0,
+        slot: Slot::Normal(0),
+        masters: Vec::new(),
+    };
+    let mut forms = Forms::default();
+    forms.load(&plugin, contents, None).unwrap();
+    forms
 }
 
 #[test]
@@ -996,7 +1092,7 @@ fn objects_are_of_the_same_kinds() {
     // All are in one plugin with new numbers, as only the record itself counts.
     let (mut records, mut next) = (BTreeMap::new(), 0x800);
     for tag in wanted.map(|&tag| Tag(tag)) {
-        let mut found: Vec<(u32, u32, u16, Vec<u8>)> = Vec::new();
+        let mut found: Vec<MadeUpRecord> = Vec::new();
         each_record(tag, |record| {
             let data = without(&record.data().unwrap(), &[SCRIPTS, b"NVNM"]);
             found.push((0, record.flags & !ABOUT_RECORD, record.version, data));
@@ -1011,15 +1107,7 @@ fn objects_are_of_the_same_kinds() {
         }
         records.insert(tag, found);
     }
-    let contents = plugin_of(&records);
-    let plugin = Plugin {
-        name: "Made up.esm".to_owned(),
-        header: plugin::read(&contents).unwrap().0,
-        slot: Slot::Normal(0),
-        masters: Vec::new(),
-    };
-    let mut forms = Forms::default();
-    forms.load(&plugin, &contents, None).unwrap();
+    let forms = forms_of(&plugin_of(&records));
 
     let game = made_up_world();
     let mut seen = BTreeMap::<_, usize>::new();
@@ -1052,7 +1140,7 @@ fn objects_are_of_the_same_kinds() {
 }
 
 /// A record with another value where that matters for what kind of object it is.
-fn changed(index: usize, tag: Tag, record: &(u32, u32, u16, Vec<u8>)) -> (u32, u32, u16, Vec<u8>) {
+fn changed(index: usize, tag: Tag, record: &MadeUpRecord) -> MadeUpRecord {
     let (id, mut flags, version, data) = record.clone();
     let mut changed = Vec::new();
     for part in Fields::new(&data).map(Result::unwrap) {
@@ -1062,7 +1150,6 @@ fn changed(index: usize, tag: Tag, record: &(u32, u32, u16, Vec<u8>)) -> (u32, u
                 value[4..8].copy_from_slice(&[0_u32, 1 << 1, 1 << 17, 1 << 17 | 1 << 1][index % 4].to_le_bytes());
             }
             (b"SPEL", b"SPIT") => value[20..24].copy_from_slice(&(index as u32 % 5).to_le_bytes()),
-            (b"WEAP", b"DNAM") => {}
             (b"FURN" | b"TERM", b"MNAM") => {
                 value[..4].copy_from_slice(&((index as u32 % 4) << 30).to_le_bytes());
             }
@@ -1634,8 +1721,8 @@ impl<'a> Asker<'a> {
                 Argued::Reference(number) => number_of(theirs) == number,
                 Argued::Form(number) if kinds[place] == NUMBER_OF_SCENE => theirs == number as usize,
                 Argued::Form(number) => number_of(theirs) == present(number),
-                // SAFETY: the game has text there.
                 Argued::Text(ref text) => {
+                    // SAFETY: the game has text there, or nothing at 0.
                     theirs != 0 && unsafe { self.world.game.text(theirs) }.eq_ignore_ascii_case(text)
                 }
                 Argued::Number(number) => theirs as u32 == number,
@@ -1770,7 +1857,7 @@ fn functions_are_asked_the_same() {
     let mut asker = Asker::new(&game);
     let mut random = Random::new(21);
     let mut seen = HashMap::<_, usize>::new();
-    for round in 0..ROUNDS {
+    for _ in 0..ROUNDS {
         for &function in &functions {
             let condition = MadeUp::new(&mut random, function);
             let about = about(&mut random);
@@ -1781,7 +1868,6 @@ fn functions_are_asked_the_same() {
             let is_true = asker.same_condition(VERSION, &condition.data(), about, answer);
             *seen.entry((condition.subject, is_true)).or_default() += 1;
         }
-        assert!(round > 0 || seen.len() > 10);
     }
     println!("{} functions, {seen:?}", functions.len());
     assert_eq!(seen.len(), 2 * 13);
@@ -1909,5 +1995,89 @@ fn three_parameters_and_other_forms_are_kept_the_same_way() {
         let count = theirs[12] as u32 as usize;
         let theirs: Vec<_> = theirs[7..7 + count].iter().map(|&form| FormId(number_of(form))).collect();
         assert_eq!(ours.as_slice(), theirs);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn forms_have_the_same_scope() {
+    const QUEST: u32 = 0x801;
+    const SCENE: u32 = 0x802;
+    const TOPIC: u32 = 0x803;
+    const ANSWER_TO_TOPIC: u32 = 0x804;
+    const WITH_QUEST: u32 = 0x805;
+    const WITHOUT_QUEST: u32 = 0x806;
+    const OTHER: u32 = 0x807;
+    /// The kinds of groups: of a type, of a topic and of a quest.
+    const OF_TYPE: u32 = 0;
+    const OF_TOPIC: u32 = 7;
+    const OF_QUEST: u32 = 10;
+    let record = |tag: &[u8; 4], id: u32, data: &[u8]| {
+        let head = [data.len() as u32, 0, id, 0].map(u32::to_le_bytes).concat();
+        [&tag[..], &head, &VERSION.to_le_bytes(), &[0; 2], data].concat()
+    };
+    let group = |label: [u8; 4], kind: u32, items: &[&[u8]]| {
+        let items = items.concat();
+        let head = [&b"GRUP"[..], &(items.len() as u32 + 24).to_le_bytes(), &label, &kind.to_le_bytes(), &[0; 8]];
+        [&head.concat()[..], &items].concat()
+    };
+    let quest = QUEST.to_le_bytes();
+    let answers = group(TOPIC.to_le_bytes(), OF_TOPIC, &[&record(b"INFO", ANSWER_TO_TOPIC, &[])]);
+    let topic = record(b"DIAL", TOPIC, &field(b"QNAM", &quest));
+    let scene = record(b"SCEN", SCENE, &field(b"PNAM", &quest));
+    let of_quest = group(quest, OF_QUEST, &[&topic, &answers, &scene]);
+    let package = package_data(0, 18, 0, &ANY_TIME);
+    let with_quest = [&*package, &field(b"QNAM", &quest)].concat();
+    let contents = [
+        record(b"TES4", 0, &field(b"HEDR", &[0; 12])),
+        group(*b"QUST", OF_TYPE, &[&record(b"QUST", QUEST, &[]), &of_quest]),
+        group(
+            *b"PACK",
+            OF_TYPE,
+            &[&record(b"PACK", WITH_QUEST, &with_quest), &record(b"PACK", WITHOUT_QUEST, &package)],
+        ),
+        group(*b"KYWD", OF_TYPE, &[&record(b"KYWD", OTHER, &[])]),
+    ]
+    .concat();
+    let forms = forms_of(&contents);
+
+    let game = made_up_world();
+    for (tag, id, quest) in [
+        (b"QUST", QUEST, QUEST),
+        (b"SCEN", SCENE, QUEST),
+        (b"INFO", ANSWER_TO_TOPIC, QUEST),
+        (b"PACK", WITH_QUEST, QUEST),
+        (b"PACK", WITHOUT_QUEST, 0),
+        (b"KYWD", OTHER, 0),
+    ] {
+        let form = object(id);
+        let steps = object(OTHER + 1);
+        let mut scope: TheirScope = [0; 13];
+        // SAFETY: the signature of the function that gives the number of a type, and that of
+        // `ConditionCheckParams::InitFromForm`. The places are those of the original's types.
+        unsafe {
+            let number = game.function::<unsafe extern "win64" fn(Tag) -> u32>(0x1_4015_37f0)(Tag(*tag));
+            write(form, TYPE, number as u8);
+            match tag {
+                b"SCEN" => write(form, 0xa8, object(quest)),
+                b"INFO" => {
+                    write(form, 0x20, object(TOPIC));
+                    write(object(TOPIC), 0x40, object(quest));
+                }
+                b"PACK" => {
+                    write(form, 0x24, 18_u8);
+                    write(form, 0x30, steps);
+                    write(form, 0x70, object(quest));
+                }
+                _ => {}
+            }
+            let fill = game.function::<unsafe extern "win64" fn(*mut TheirScope, usize)>(0x1_4072_a820);
+            fill(&raw mut scope, form);
+        }
+        let ours = Scope::of(&forms, FormId(id));
+        assert_eq!(ours.quest.map_or(0, |quest| quest.id.0), number_of(scope[2]), "{id:x}");
+        assert_eq!(number_of(scope[2]), quest, "{id:x}");
+        // The inputs are behind the table of functions of what a custom package has.
+        assert_eq!(ours.inputs.is_some(), scope[5] == steps + 8, "{id:x}");
     }
 }
