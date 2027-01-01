@@ -1,5 +1,6 @@
 //! The sky and the light outside, compared with the game.
 
+mod calendar;
 mod course;
 mod records;
 mod seen;

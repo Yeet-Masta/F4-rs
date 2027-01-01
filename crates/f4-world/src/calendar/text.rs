@@ -8,7 +8,7 @@ use super::{Calendar, DAY, Span, Spans, whole};
 /// What a text can show of a number of days. Texts name it in tags such as `<Global.Hour12=GameDaysPassed>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
-    /// The day of the month.
+    /// The day of the month. As in the original, this is one less than [`now_as_text`](Calendar::now_as_text) says.
     Day,
     /// The month as a number.
     Month,
@@ -66,10 +66,8 @@ pub struct Words {
 }
 
 impl Words {
-    /// Takes them from the settings. The original has others for those that no plugin gives: names out of Skyrim. Here
-    /// they are empty then.
-    pub fn new(settings: &GameSettings) -> Self {
-        let word = |name: &str| settings.text(Name::new(name)).unwrap_or_default().to_owned();
+    /// Takes each one from the setting with a name.
+    pub fn new(word: impl Fn(&str) -> String) -> Self {
         Self {
             weekdays: [
                 "sDaySunday",
@@ -80,7 +78,7 @@ impl Words {
                 "sDayFriday",
                 "sDaySaturday",
             ]
-            .map(word),
+            .map(&word),
             months: [
                 "sMonthJanuary",
                 "sMonthFebruary",
@@ -95,8 +93,8 @@ impl Words {
                 "sMonthNovember",
                 "sMonthDecember",
             ]
-            .map(word),
-            halves: ["sTimeAM", "sTimePM"].map(word),
+            .map(&word),
+            halves: ["sTimeAM", "sTimePM"].map(&word),
             spans: [
                 "sTimeSpanSunrise",
                 "sTimeSpanMorning",
@@ -106,10 +104,15 @@ impl Words {
                 "sTimeSpanNight",
                 "sTimeSpanMidnight",
             ]
-            .map(word),
+            .map(&word),
             hours: word("sTimeHours"),
             minutes: word("sTimeMinutes"),
         }
+    }
+
+    /// The words of the plugins. Those that no plugin has are empty. The original has names out of Skyrim for them.
+    pub fn of_plugins(settings: &GameSettings) -> Self {
+        Self::new(|name| settings.text(Name::new(name)).unwrap_or_default().to_owned())
     }
 
     fn half(&self, is_morning: bool) -> &str {
@@ -138,7 +141,7 @@ impl Calendar {
         let hours = days % 1.0 * DAY;
         let hour = hours as i32;
         match part {
-            Part::Day => date().day_and_month().0.to_string(),
+            Part::Day => (date().day_and_month().0 - 1).to_string(),
             Part::Month => date().day_and_month().1.to_string(),
             Part::MonthWord => words.months[usize::from(date().day_and_month().1) - 1].clone(),
             Part::Year => date().year.to_string(),
@@ -183,7 +186,7 @@ mod tests {
 
     #[test]
     fn now_is_a_date_and_a_time() {
-        let words = Words { halves: ["AM", "PM"].map(str::to_owned), ..Words::new(&GameSettings::default()) };
+        let words = Words::new(|name| name.trim_start_matches("sTime").to_owned());
         let calendar = Calendar { year: 287.0, month: 10.0, day: 3.0, hour: 21.125, ..Calendar::default() };
         assert_eq!(calendar.now_as_text(&words), "10.03.2287    9:07PM");
     }

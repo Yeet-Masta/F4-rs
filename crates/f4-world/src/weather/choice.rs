@@ -62,6 +62,8 @@ impl WeatherChances<'_> {
         if total == 0 {
             return None;
         }
+        // Large numbers of the game's dice are multiples of 256, so not each remainder comes up if `total` is even. With
+        // the usual 100, only each fourth does.
         let mut left = dice.below(u32::MAX) % total;
         for entry in self.weathers {
             let chance = self.chance(entry);
@@ -93,7 +95,7 @@ mod tests {
 
     #[test]
     fn likelier_weathers_come_more_often() {
-        let weathers = [entry(1, 3), entry(2, 0), entry(3, 1)];
+        let weathers = [entry(1, 75), entry(2, 0), entry(3, 25)];
         let chances = WeatherChances { weathers: &weathers, value: &|_| None };
         let mut dice = Random::new(7);
         let mut counts = [0; 4];
@@ -101,7 +103,7 @@ mod tests {
             counts[chances.pick(&mut dice).unwrap().id.0 as usize] += 1;
         }
         assert_eq!(counts[2], 0);
-        assert!((2800..3200).contains(&counts[1]), "{counts:?}");
+        assert!((2900..3200).contains(&counts[1]), "{counts:?}");
         let [second, third] = [2, 3].map(|id| chances.have(Some(Link::new(FormId(id)))));
         assert!(!second && third && !chances.have(None));
     }
