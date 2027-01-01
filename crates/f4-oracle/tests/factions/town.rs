@@ -1,0 +1,333 @@
+//! The same people here and in the game.
+
+use std::{
+    collections::HashMap,
+    ffi::c_void,
+    fs,
+    sync::{LazyLock, Mutex, MutexGuard, OnceLock, PoisonError},
+};
+
+use f4_core::random::Random;
+use f4_formats::plugin::{self, Header, Item, Items, Record, Tag};
+use f4_forms::{
+    Any, Form, FormId, FormType, Forms, Link,
+    faction::Faction,
+    leveled::LeveledCharacter,
+    list::FormList,
+    load_order::{Plugin, Slot},
+    person::Person,
+    placed::PlacedPerson,
+    relationship::Relationship,
+};
+use f4_gameplay::factions::{
+    Factions, Member,
+    relationships::{Level, Relationships},
+};
+use f4_oracle::{
+    data,
+    game::{Game, game},
+    records::GameForm,
+};
+use f4_world::actor::{Actor, CrimeFaction};
+
+/// An object of the game.
+pub type Object = usize;
+
+/// Calls a function of the game at an address, as one with these types.
+macro_rules! call {
+    ($game:expr, $address:literal, fn($($type:ty),*) $(-> $result:ty)? $(, $argument:expr)* $(,)?) => {
+        // SAFETY: the signature was compared with what the original's callers pass, and the objects are the game's own.
+        unsafe { $game.function::<unsafe extern "win64" fn($($type),*) $(-> $result)?>($address)($($argument),*) }
+    };
+}
+pub(crate) use call;
+
+/// Writes into an object of the game.
+pub fn write<T>(object: Object, offset: usize, value: T) {
+    // SAFETY: the tests only write numbers and addresses into fields of this type.
+    unsafe { ((object + offset) as *mut T).write_unaligned(value) };
+}
+
+/// Reads from an object of the game.
+pub fn read<T: Copy>(object: Object, offset: usize) -> T {
+    // SAFETY: as for `write`.
+    unsafe { GameForm { address: object }.get(offset) }
+}
+
+/// The types of records that these tests are about.
+const TAGS: [Tag; 5] = [Faction::TAG, FormList::TAG, LeveledCharacter::TAG, Person::TAG, Relationship::TAG];
+
+/// A record of the owner's `Fallout4.esm`, unpacked.
+struct Original {
+    tag: Tag,
+    id: u32,
+    version: u16,
+    data: Vec<u8>,
+}
+
+fn originals() -> &'static [Original] {
+    fn collect(items: Items<'_>, found: &mut Vec<Original>) {
+        for item in items {
+            match item.unwrap() {
+                Item::Group(group) => collect(group.items, found),
+                Item::Record(record) if TAGS.contains(&record.tag) => {
+                    let Record { tag, id, version, .. } = record;
+                    found.push(Original { tag, id, version, data: record.data().unwrap().into_owned() });
+                }
+                Item::Record(_) => {}
+            }
+        }
+    }
+
+    static ORIGINALS: LazyLock<Vec<Original>> = LazyLock::new(|| {
+        let contents = fs::read(data::folder().join("Fallout4.esm")).unwrap();
+        let mut found = Vec::new();
+        collect(plugin::read(&contents).unwrap().1, &mut found);
+        found
+    });
+    &ORIGINALS
+}
+
+/// The factions, people and relationships of the owner's `Fallout4.esm`.
+pub fn owners() -> &'static Forms {
+    static FORMS: LazyLock<Forms> = LazyLock::new(|| {
+        let mut contents = [&b"TES4"[..], &[0; 20]].concat();
+        for Original { tag, id, version, data } in originals() {
+            contents.extend(tag.0);
+            let head = [data.len() as u32, 0, *id, 0, (*version).into()];
+            contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
+            contents.extend(data);
+        }
+        let plugin = Plugin {
+            name: "Fallout4.esm".to_owned(),
+            header: Header::default(),
+            slot: Slot::Normal(0),
+            masters: Vec::new(),
+        };
+        let mut forms = Forms::default();
+        forms.load(&plugin, &contents, None).unwrap();
+        forms
+    });
+    &FORMS
+}
+
+/// The forms that the game finds by number.
+static KNOWN: Mutex<Option<HashMap<u32, Object>>> = Mutex::new(None);
+
+/// Stands in for what finds a form by its number.
+extern "win64" fn find_form(id: u32) -> Object {
+    let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    known.as_ref().and_then(|known| known.get(&id)).copied().unwrap_or(0)
+}
+
+/// Stands in for what notes that a form has to be saved.
+extern "win64" fn add_change(_: Object, _: u32) -> bool {
+    true
+}
+
+/// Stands in for what makes everybody forget what they thought of somebody.
+extern "win64" fn forget_attitudes(_: Object, _: bool) {}
+
+/// Stands in for what puts a form into the lists of all forms, or takes it out.
+extern "win64" fn list_form(_: Object, _: Object) -> bool {
+    true
+}
+
+/// Where the game keeps the player, twice.
+const PLAYER: [usize; 2] = [0x1_45aa_4388, 0x1_459d_6fd0];
+
+fn start(game: &mut Game) {
+    // SAFETY: the signatures are those of the originals, and all tests of this program want the same.
+    unsafe {
+        game.replace(0x1_4015_2950, add_change as *const c_void);
+        game.replace(0x1_4015_2c90, find_form as *const c_void);
+        game.replace(0x1_4010_e850, list_form as *const c_void);
+        game.replace(0x1_4010_ec30, list_form as *const c_void);
+        game.replace(0x1_40da_35a0, forget_attitudes as *const c_void);
+    }
+    // The game holds on to references by places in a table, which it only prepares when it starts.
+    call!(game, 0x1_40d4_d320, fn());
+    let mut known = HashMap::new();
+    for Original { tag, id, version, data } in originals() {
+        if [Faction::TAG, FormList::TAG].contains(tag) {
+            let form = game.load_form(*tag, *version, data).address;
+            write(form, 0x14, *id);
+            known.insert(*id, form);
+        }
+    }
+    let forms: Vec<_> = known.iter().map(|(&id, &form)| (id, form)).collect();
+    *KNOWN.lock().unwrap_or_else(PoisonError::into_inner) = Some(known);
+    for (id, form) in forms {
+        /// Looks for the forms that it has links to.
+        const FIND_LINKS: usize = 22;
+        // SAFETY: all forms begin with a pointer to their functions.
+        let function = unsafe { *(read::<usize>(form, 0) as *const usize).add(FIND_LINKS) };
+        // SAFETY: the signature is that of the original.
+        unsafe { game.function::<unsafe extern "win64" fn(Object)>(function)(form) };
+        if owners().type_of(FormId(id)) == Some(Faction::TAG) {
+            const REACTIONS: usize = 0x30;
+            call!(game, 0x1_4016_5490, fn(Object, Object), form + REACTIONS, form);
+        }
+    }
+}
+
+/// Somebody, here and in the game.
+pub struct Somebody {
+    /// What they are here.
+    pub person: &'static Form<Person>,
+    /// What is different about them here.
+    pub actor: Actor,
+    /// Where they are in the game.
+    pub address: Object,
+}
+
+/// Some people, and what they know of each other.
+pub struct Town {
+    /// The game, which has the same people.
+    pub game: MutexGuard<'static, Game>,
+    /// All of them.
+    pub people: Vec<Somebody>,
+    /// The factions of those of whom there is only one.
+    pub factions: Factions,
+    /// What they are to each other.
+    pub relationships: Relationships,
+}
+
+/// A town without anybody.
+pub fn town() -> Town {
+    let mut game = game();
+    static STARTED: OnceLock<()> = OnceLock::new();
+    STARTED.get_or_init(|| start(&mut game));
+    for place in PLAYER {
+        // SAFETY: a pointer of the game, which may be empty.
+        unsafe { *game.global::<Object>(place) = 0 };
+    }
+    Town { game, people: Vec::new(), factions: Factions::default(), relationships: Relationships::default() }
+}
+
+impl Town {
+    /// Where the game has a faction.
+    pub fn game_faction(&self, faction: Link<Faction>) -> Object {
+        find_form(faction.id.0)
+    }
+
+    /// Somebody, as far as factions go.
+    pub fn member(&self, who: usize) -> Member<'_> {
+        let Somebody { person, actor, .. } = &self.people[who];
+        self.factions.member(person, Some(actor))
+    }
+
+    /// Lets somebody appear.
+    pub fn add(&mut self, person: &'static Form<Person>) -> usize {
+        let base = self.game.create_form(Person::TAG).unwrap().address;
+        write(base, 0x14, person.id.0);
+        write(base, 0x70, person.data.stats.flags);
+        write(base, 0x7e, person.data.stats.from_templates);
+        let templates = &person.data.templates;
+        let source = |source: Option<Link<Any>>| source.map_or(0, |source| self.list_or_person(source));
+        write(base, 0x98, source(templates.base));
+        if let Some(parts) = templates.parts {
+            write(base, 0xa0, Box::leak(Box::new(parts.map(source))).as_ptr().expose_provenance());
+        }
+        for &(faction, rank) in &person.data.factions {
+            let faction = self.game_faction(faction);
+            call!(self.game, 0x1_4014_9ad0, fn(Object, Object, i8), base + 0x68, faction, rank);
+        }
+        let crime_faction = person.data.crime_faction.map_or(0, |faction| self.game_faction(faction));
+        write(base, 0x2c8, crime_faction);
+        let address = self.game.create_form(PlacedPerson::TAG).unwrap().address;
+        write(address, 0xe0, base);
+        self.people.push(Somebody { person, actor: Actor::default(), address });
+        self.people.len() - 1
+    }
+
+    /// Something in the game of the same type as what a person is put together from.
+    fn list_or_person(&self, source: Link<Any>) -> Object {
+        static LIST_AND_PERSON: OnceLock<[Object; 2]> = OnceLock::new();
+        let [list, person] = LIST_AND_PERSON.get_or_init(|| {
+            [LeveledCharacter::TAG, Person::TAG].map(|tag| self.game.create_form(tag).unwrap().address)
+        });
+        if owners().type_of(source.id) == Some(LeveledCharacter::TAG) { *list } else { *person }
+    }
+
+    /// Lets anybody of the owner's people appear who is in a faction.
+    pub fn anybody(&mut self, random: &mut Random) -> usize {
+        static PEOPLE: LazyLock<Vec<&'static Form<Person>>> =
+            LazyLock::new(|| owners().people.iter().filter(|person| !person.data.factions.is_empty()).collect());
+        self.add(PEOPLE[random.below(PEOPLE.len() as u32) as usize])
+    }
+
+    /// Two different people.
+    pub fn pair(&mut self, random: &mut Random) -> [usize; 2] {
+        let one = self.anybody(random);
+        loop {
+            let other = self.anybody(random);
+            if self.people[one].person.id != self.people[other].person.id {
+                return [one, other];
+            }
+        }
+    }
+
+    /// A faction that somebody is in, or any other one.
+    pub fn any_faction_of(&self, who: usize, random: &mut Random) -> Link<Faction> {
+        let own = self.member(who).factions();
+        let changed = &self.people[who].actor.faction_ranks;
+        match random.below(3) {
+            0 if !own.is_empty() => own[random.below(own.len() as u32) as usize],
+            1 if !changed.is_empty() => changed[random.below(changed.len() as u32) as usize].0,
+            _ => any_faction(random),
+        }
+    }
+
+    /// Changes something about somebody's factions.
+    pub fn change_factions(&mut self, who: usize, random: &mut Random) {
+        let faction = self.any_faction_of(who, random);
+        let theirs = self.game_faction(faction);
+        let rank = random.integer_between(-1, 5) as i8;
+        let forms = owners();
+        let Somebody { person, actor, address } = &mut self.people[who];
+        let (game, address) = (&self.game, *address);
+        match random.below(6) {
+            0 => {
+                self.factions.join(person, actor, faction, rank, forms);
+                call!(game, 0x1_40da_4600, fn(Object, Object, i32), address, theirs, rank.into());
+            }
+            1 | 2 => {
+                self.factions.set_rank(person, actor, faction, rank, forms);
+                call!(game, 0x1_40da_3ac0, fn(Object, Object, i8), address, theirs, rank);
+            }
+            3 => {
+                self.factions.change_rank(person, actor, faction, rank, forms);
+                call!(game, 0x1_40da_3d60, fn(Object, Object, i8, bool), address, theirs, rank, false);
+            }
+            4 => {
+                self.factions.leave(person, actor, faction, forms);
+                call!(game, 0x1_40da_4780, fn(Object, Object), address, theirs);
+            }
+            _ => {
+                let is_none = random.below(4) == 0;
+                actor.crime_faction = if is_none { CrimeFaction::Nobody } else { CrimeFaction::Other(faction) };
+                let theirs = if is_none { 0 } else { theirs };
+                call!(game, 0x1_4009_6dd0, fn(Object, Object), read(address, 0x100), theirs);
+            }
+        }
+    }
+
+    /// Makes two people something to each other.
+    pub fn relate(&mut self, people: [usize; 2], level: Level) {
+        let bases = people.map(|who| read::<Object>(self.people[who].address, 0xe0));
+        self.relationships.set_level(people.map(|who| self.people[who].person.id), level);
+        set_level(&self.game, bases, level);
+    }
+}
+
+fn set_level(game: &Game, bases: [Object; 2], level: Level) {
+    call!(game, 0x1_4058_8910, fn(Object, Object, i32) -> Object, bases[0], bases[1], level as i32);
+}
+
+/// Any faction of the owner.
+pub fn any_faction(random: &mut Random) -> Link<Faction> {
+    let factions = &owners().factions;
+    let place = random.below(factions.len() as u32) as usize;
+    Link::new(factions.iter().nth(place).unwrap().id)
+}
