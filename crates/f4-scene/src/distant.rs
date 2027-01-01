@@ -313,14 +313,12 @@ impl Distant {
     /// Looks at the whole world, such as after a journey to another place.
     pub fn update_all(&mut self, view: &View<'_>, files: impl Fn(Block) -> FileState) {
         self.next.get_or_insert(0);
-        self.objects.fade(0.0, &self.crossfade);
         self.look_at(Squares::WORLD, view, &files);
         self.finish(view, &files);
     }
 
     /// Looks at all buildings, as other cells are loaded now. The real ones must not stand beside them for long.
     pub fn cells_changed(&mut self, view: &View<'_>, files: impl Fn(Block) -> FileState) {
-        self.objects.fade(0.0, &self.crossfade);
         let (_, objects, _, surroundings) = self.parts(view, &files);
         objects.update(Squares::WORLD, &surroundings);
     }
@@ -369,5 +367,70 @@ impl Distant {
     ) -> (&'a mut Layer, &'a mut Layer, &'a mut Trees, Surroundings<'a>) {
         let Self { squares, distances, crossfade, land, objects, trees, .. } = self;
         (land, objects, trees, Surroundings { squares, distances, view, files, fades: crossfade.is_on })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const WORLD: DistantTerrain = DistantTerrain { west: 0, south: 0, size: 64, smallest: 4, largest: 32 };
+
+    fn distant() -> Distant {
+        Distant::new(&WORLD, Distances::default(), Crossfade::default()).unwrap()
+    }
+
+    fn view(cells_east: f32) -> View<'static> {
+        let position = Vec2::new(cells_east, 2.0) * Cell::SIZE;
+        View { position, loaded: None, sight: Sight::Everything, distance_change: 1.0 }
+    }
+
+    /// Stands somewhere until nothing changes any more.
+    fn stand(distant: &mut Distant, cells_east: f32) {
+        for _ in 0..200 {
+            distant.update(&view(cells_east), 0.05, |block| match block.kind {
+                Kind::Trees => FileState::Missing,
+                Kind::Land | Kind::Objects => FileState::Ready,
+            });
+        }
+    }
+
+    fn overlaps(distant: &Distant) -> Vec<(Block, Block)> {
+        let blocks: Vec<_> = distant.blocks().map(|shown| shown.block).collect();
+        let pairs = blocks.iter().flat_map(|large| blocks.iter().map(move |small| (*large, *small)));
+        pairs
+            .filter(|(large, small)| large.kind == small.kind && large != small && large.square.is_around(small.square))
+            .collect()
+    }
+
+    #[test]
+    fn a_block_fades_once() {
+        let mut distant = distant();
+        stand(&mut distant, 60.0);
+        let large = Block { kind: Kind::Objects, square: Square { west: 0, south: 0, size: 32 } };
+        let amount = |distant: &Distant| distant.blocks().find(|shown| shown.block == large).map(|shown| shown.amount);
+        assert_eq!(amount(&distant), Some(1.0));
+        // It is too far away now, and is looked at in every fourth frame. In the original, it would begin anew each
+        // time: 0.95, 0.9, 0.85, 1.0, 0.9, ...
+        let mut before = 1.0;
+        for frame in 0..24 {
+            distant.update(&view(100.0), 0.05, |_| FileState::Ready);
+            let now = amount(&distant).unwrap_or(0.0);
+            assert!(now <= before, "{before}, then {now}");
+            if frame >= 4 {
+                assert!(now < before || now == 0.0, "it stays at {now}");
+            }
+            before = now;
+        }
+        assert_eq!(before, 0.0);
+    }
+
+    #[test]
+    fn blocks_never_stay_in_the_same_place() {
+        let mut distant = distant();
+        for cells_east in [2.0, 30.0, 2.0, 60.0, 2.0, 35.0, 12.0] {
+            stand(&mut distant, cells_east);
+            assert_eq!(overlaps(&distant), [], "at {cells_east}");
+        }
     }
 }

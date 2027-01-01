@@ -4,8 +4,9 @@ use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap},
     ffi::c_void,
+    mem,
     ops::Range,
-    ptr,
+    ptr, slice,
 };
 
 use f4_core::random::Random;
@@ -178,6 +179,53 @@ unsafe extern "win64" fn detach(block: *mut u8) {
     unsafe { *block.add(IS_ATTACHED) = 0 };
 }
 
+/// Stands for `BGSTerrainNode::StartFade`, without what the port does not do either, see `CHANGES.md`: a block that
+/// fades already does not begin anew, and does not fade twice as fast from then on. A square that is left is not divided
+/// any more.
+unsafe extern "win64" fn start_fade(node: *mut Node, fading: u32) {
+    const ACTIVE: *const usize = 0x145a54488 as *const usize;
+    const FADES: *const bool = 0x143749948 as *const bool;
+    const OBJECTS: u32 = 2;
+    // SAFETY: the game passes one of its nodes, has a manager, and these are the types of the setting, of `UnloadData`
+    // and of `AddFadeNode`.
+    unsafe {
+        let node = &mut *node;
+        if node.state & Node::HAS_OBJECTS == 0 {
+            if fading == Node::IS_LEAVING && node.state & Node::HAS_DIVIDED_OBJECTS != 0 {
+                node.state = node.state & !Node::HAS_DIVIDED_OBJECTS | Node::HAS_NO_OBJECTS;
+            }
+        } else if *FADES {
+            let before = node.state & Node::IS_FADING;
+            if before != fading {
+                node.state = node.state & !Node::IS_FADING | fading;
+                node.fade = if fading == Node::IS_APPEARING { 0.0 } else { 1.0 };
+                if before == 0 {
+                    let add: unsafe extern "win64" fn(usize, *mut Node) = mem::transmute(0x1407c7ef0_usize);
+                    add(*ACTIVE, node);
+                }
+            }
+        } else if fading != Node::IS_APPEARING {
+            let unload: unsafe extern "win64" fn(*mut Node, u32) = mem::transmute(0x1407c5d30_usize);
+            unload(node, OBJECTS);
+            if fading == Node::IS_DIVIDING {
+                node.state = node.state & !Node::HAS_NO_OBJECTS | Node::HAS_DIVIDED_OBJECTS;
+            }
+        }
+    }
+}
+
+/// Stands for `BGSQueuedObjectInitialLoad::CheckValid`. Here a block does not appear if it is there already.
+unsafe extern "win64" fn can_appear(update: *const *const Node) -> bool {
+    // SAFETY: the second field of an update is its node. A node has four children or none, and maybe a parent.
+    unsafe {
+        let node = &**update.add(1);
+        let has_objects = |node: &Node| node.state & Node::HAS_OBJECTS != 0;
+        let is_empty = |node: &Node| node.state & (Node::HAS_NO_OBJECTS | Node::HAS_NO_FILE) != 0;
+        let children = if node.children.is_null() { &[] } else { slice::from_raw_parts(node.children, 4) };
+        !has_objects(node) && !node.parent.as_ref().is_some_and(has_objects) && children.iter().all(is_empty)
+    }
+}
+
 /// Stands for `TESWorldSpace::GetCellFromKey`.
 extern "win64" fn find_cell(_: usize, key: u32) -> usize {
     CELLS.with_borrow(|cells| cells.get(&key).copied().unwrap_or(0))
@@ -239,7 +287,7 @@ impl<'a> Original<'a> {
     const GRIDS: usize = 0x1436d9b50;
 
     fn prepare(game: &mut Game) {
-        const REPLACED: [(usize, *const c_void); 27] = [
+        const REPLACED: [(usize, *const c_void); 29] = [
             (0x1407b8e10, ask_for_land as *const c_void),
             (0x1407a7490, ask_for_objects as *const c_void),
             (0x1407af880, ask_for_trees as *const c_void),
@@ -269,6 +317,9 @@ impl<'a> Original<'a> {
             (0x1400feb60, nothing as *const c_void),
             (0x1407c7a80, nothing as *const c_void),
             (0x141b6e100, nothing as *const c_void),
+            // What the port repairs.
+            (0x1407c5ad0, start_fade as *const c_void),
+            (0x1407ca6d0, can_appear as *const c_void),
             // Whether the camera is the free one.
             (0x14124e7f0, nothing as *const c_void),
         ];
@@ -386,7 +437,7 @@ struct Node {
     trees: *const File,
     _map: [usize; 2],
     children: *const Node,
-    _parent: *const Node,
+    parent: *const Node,
     state: u32,
     _number: u32,
     cell: [i16; 2],
@@ -398,7 +449,13 @@ const _: () = assert!(size_of::<Node>() == 0x50);
 impl Node {
     const HAS_LAND: u32 = 1 << 2;
     const HAS_OBJECTS: u32 = 1 << 7;
+    const HAS_NO_OBJECTS: u32 = 1 << 5;
+    const HAS_DIVIDED_OBJECTS: u32 = 1 << 6;
+    const HAS_NO_FILE: u32 = 1 << 8;
     const IS_APPEARING: u32 = 1 << 15;
+    const IS_LEAVING: u32 = 1 << 16;
+    const IS_DIVIDING: u32 = 1 << 17;
+    const IS_FADING: u32 = Self::IS_APPEARING | Self::IS_LEAVING | Self::IS_DIVIDING;
 }
 
 /// The blocks of the Commonwealth that have files.
