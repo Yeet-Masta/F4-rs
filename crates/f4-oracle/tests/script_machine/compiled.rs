@@ -5,6 +5,9 @@
 
 use f4_formats::script::{Operation, Value};
 
+/// The line of the first instruction of each function.
+const FIRST_LINE: usize = 10;
+
 /// A class.
 #[derive(Clone, Default)]
 pub struct Class {
@@ -84,6 +87,9 @@ impl Class {
     pub fn file(&self) -> Vec<u8> {
         let mut writer = Writer::default();
         self.write(&mut writer);
+        let object = std::mem::take(&mut writer.data);
+        self.write_debug(&mut writer);
+        let debug = std::mem::take(&mut writer.data);
 
         let mut file = vec![0xde, 0xc0, 0x57, 0xfa, 3, 9, 2, 0];
         // When, from what, by whom and where it was compiled.
@@ -93,11 +99,34 @@ impl Class {
             file.extend((name.len() as u16).to_le_bytes());
             file.extend(name.as_bytes());
         }
-        // No information for finding mistakes, no flags, and one class, whose name is the first one.
-        file.extend([0, 0, 0, 1, 0, 0, 0]);
-        file.extend((writer.data.len() as u32 + 4).to_le_bytes());
-        file.extend(writer.data);
+        file.extend(debug);
+        // No flags, and one class, whose name is the first one.
+        file.extend([0, 0, 1, 0, 0, 0]);
+        file.extend((object.len() as u32 + 4).to_le_bytes());
+        file.extend(object);
         file
+    }
+
+    /// Writes the lines of functions, which begin at [`FIRST_LINE`], and the order of the members of structs.
+    fn write_debug(&self, writer: &mut Writer) {
+        // It is there, and when the source was changed.
+        writer.data.extend([1, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let states = self.states.iter().flat_map(|(state, functions)| functions.iter().map(move |one| (*state, one)));
+        writer.list(&states.collect::<Vec<_>>(), |writer, (state, function)| {
+            writer.name(self.name);
+            writer.name(state);
+            writer.name(&function.name);
+            writer.data.push(0);
+            let count = function.code.lines().filter(|line| !line.trim().is_empty()).count();
+            writer.short(count);
+            (0..count).for_each(|index| writer.short(FIRST_LINE + index));
+        });
+        writer.short(0);
+        writer.list(&self.structs, |writer, (name, members)| {
+            writer.name(self.name);
+            writer.name(name);
+            writer.list(members, |writer, (name, ..)| writer.name(name.trim_start_matches("const ")));
+        });
     }
 
     fn write(&self, writer: &mut Writer) {
@@ -240,6 +269,20 @@ impl Writer {
             Value::Type(name) => panic!("{name} can only be written as a variable"),
         }
     }
+}
+
+/// Whether the readers of files take this code: some operations want certain kinds of values, or a variable with one.
+pub fn is_valid(code: &str) -> bool {
+    code.lines().map(str::trim).filter(|line| !line.is_empty()).all(|line| {
+        let words = words(line);
+        let operation = Operation::ALL.iter().find(|operation| format!("{operation:?}") == words[0]).unwrap();
+        words[1..].iter().zip(operation.arguments().chars()).all(|(word, kind)| match (kind, value(word)) {
+            ('A' | '*', _) | (_, Value::Variable(_)) => true,
+            ('I' | 'L', Value::Int(_)) | ('F', Value::Float(_)) | ('Q' | 'N', Value::Text(_)) => true,
+            ('u', Value::Int(number)) => number >= 0,
+            _ => false,
+        })
+    })
 }
 
 /// Splits at spaces that are not in quotes.

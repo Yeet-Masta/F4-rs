@@ -8,11 +8,13 @@ use std::{
     cell::RefCell,
     collections::HashMap,
     ffi::{CStr, CString, c_char, c_void},
-    ptr, slice,
+    ptr,
 };
 
+use f4_core::name::Name;
 use f4_formats::reader;
 use f4_oracle::game::Game;
+use f4_script::{Handle, Value};
 
 /// What `BSScript::Variable` is: the type, and a value or where it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -65,6 +67,9 @@ const MAKE_TEXT: usize = 0x1_41b4_1d40;
 const SET_TEXT: usize = 0x1_41b4_1e70;
 const TEXT: usize = 0x1_41b4_1fe0;
 
+/// Where the machine has its base class `IVMObjectBindInterface`.
+const OBJECTS: usize = 0x10;
+
 /// Calls a function of the game with up to eight whole numbers or pointers.
 macro_rules! call {
     ($address:expr $(, $argument:expr)* => $result:ty) => {{
@@ -79,7 +84,7 @@ macro_rules! call {
 }
 
 /// Makes a `BSFixedString`, which is never freed.
-fn make_text(text: &str) -> usize {
+pub fn make_text(text: &str) -> usize {
     let mut made = 0_usize;
     let text = CString::new(text).unwrap();
     call!(MAKE_TEXT, &raw mut made, text.as_ptr() => usize);
@@ -115,9 +120,24 @@ extern "win64" fn log(_: usize, message: usize, severity: u32) {
     LOG.with_borrow_mut(|log| log.push((severity, text(&raw const told))));
 }
 
-/// Stands in for `IObjectHandlePolicy::HandleIsType`: the lowest byte of a handle says which types it has.
+/// Stands in for `IObjectHandlePolicy::HandleIsType`: the lowest byte of a handle says which types it has. As in the
+/// original, all are of the class that all others extend.
 extern "win64" fn is_type(_: usize, kind: u32, handle: u64) -> bool {
-    kind < 8 && handle & 1 << kind != 0
+    const BASE: u32 = u32::MAX;
+    handle != Handle::NONE && (kind == BASE || kind < 8 && handle & 1 << kind != 0)
+}
+
+/// # Safety
+///
+/// As for `_strtoi64` of Microsoft's library.
+unsafe extern "win64" fn to_integer(text: *const c_char, end: *mut *mut c_char, base: i32) -> i64 {
+    // SAFETY: that of Linux has the same arguments.
+    unsafe { libc::strtoll(text, end, base) }
+}
+
+/// Stands in for `IObjectHandlePolicy::EmptyHandle`.
+extern "win64" fn no_handle(_: usize) -> u64 {
+    Handle::NONE
 }
 
 /// Stands in for `IObjectHandlePolicy::ConvertHandleToString`.
@@ -211,6 +231,10 @@ impl<'a> Original<'a> {
         const TICKS_PER_MILLISECOND: usize = 0x1_4384_5850;
         // SAFETY: a number in the image. The budget that the machine gets only has to be more than it needs.
         unsafe { *game.global::<f32>(TICKS_PER_MILLISECOND) = 1e4 };
+        /// Where the game keeps the address of `_strtoi64`, which no other test needs.
+        const TO_INTEGER: usize = 0x1_42c1_7d78;
+        // SAFETY: a place for the address of a function, and one that does the same.
+        unsafe { *game.global::<*const c_void>(TO_INTEGER) = to_integer as _ };
         FILES.set(files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect());
         LOG.take();
 
@@ -220,7 +244,8 @@ impl<'a> Original<'a> {
         unsafe { *(logger as *mut usize) = functions(&[(1, log as _)]).expose_provenance() };
         let pages = memory(0x40);
         call!(0x1_4271_d270, pages, MEMORY[0], MEMORY[1], MEMORY[2], MEMORY[3] => usize);
-        let handles = fake(&[(1, is_type as _), (3, yes as _), (4, yes as _), (15, name_handle as _)]);
+        let handles =
+            fake(&[(1, is_type as _), (3, yes as _), (4, yes as _), (6, no_handle as _), (15, name_handle as _)]);
         let others = fake(&[]);
         let machine = memory(0xc080);
         call!(0x1_4273_0b50, machine, logger, pages, handles, fake(&[]), others, others, 0, others => usize);
@@ -272,7 +297,7 @@ impl<'a> Original<'a> {
         /// Says that `OnInit` has run.
         const INITIALIZED: u32 = 2;
         let (name, mut object) = (make_text(class), 0_usize);
-        if !call!(0x1_4273_9080, self.machine, &raw const name, 0, &raw mut object => bool) {
+        if !call!(0x1_4273_9080, self.machine + OBJECTS, &raw const name, 0, &raw mut object => bool) {
             return None;
         }
         // SAFETY: the flags are the first field of an object, and nobody else uses it now.
@@ -282,7 +307,7 @@ impl<'a> Original<'a> {
 
     /// Puts an object on a thing of the game.
     pub fn bind(&self, object: Object, handle: u64) {
-        let interface = self.machine + 0x10;
+        let interface = self.machine + OBJECTS;
         let functions: usize = get(interface, 0);
         call!(get::<usize>(functions, 0x18), interface, &raw const object.0, handle, 0 => usize);
     }
@@ -332,15 +357,61 @@ impl<'a> Original<'a> {
         get(stack, 0x70)
     }
 
-    /// The text of a variable with text in it.
-    pub fn text(&self, variable: &Variable) -> String {
-        text(&raw const variable.value)
+    /// The state of an object.
+    pub fn state(&self, object: Object) -> String {
+        text((object.0 + 0x10) as *const usize)
     }
 
-    /// The variables of an array.
-    pub fn items(&self, array: usize) -> &[Variable] {
-        let count: u32 = get(array, 0x28);
-        // SAFETY: an array has its elements at 0x18 and their number at 0x28.
-        if count == 0 { &[] } else { unsafe { slice::from_raw_parts(get(array, 0x18), count as usize) } }
+    /// The variables of an object, those of parents first.
+    pub fn variables(&self, object: Object) -> Vec<Value> {
+        let count = call!(0x1_426f_4290, get::<usize>(object.0, 8) => u32);
+        self.values(object.0 + 0x30, count as usize)
+    }
+
+    fn values(&self, first: usize, count: usize) -> Vec<Value> {
+        (0..count).map(|index| self.value(&get(first, index * size_of::<Variable>()))).collect()
+    }
+
+    /// What a variable means.
+    pub fn value(&self, variable: &Variable) -> Value {
+        const ARRAYS: u32 = 10;
+        const COMPLEX: usize = 0x12;
+
+        let &Variable { kind, value } = variable;
+        let raw = if kind < COMPLEX {
+            kind as u32
+        } else {
+            let functions: usize = get(kind & !1, 0);
+            call!(get::<usize>(functions, 8), kind & !1 => u32) + if kind & 1 == 1 { ARRAYS } else { 0 }
+        };
+        match raw {
+            1 | 6 | 7 if value == 0 => Value::None,
+            1 => {
+                let name = Name::new(&text((get::<usize>(value, 8) + 0x10) as *const usize));
+                let handle = Handle::from_bits(get(value, 0x20));
+                handle.map_or(Value::None, |handle| Value::Object { handle, class: name })
+            }
+            2 => Value::Text(text(&raw const variable.value).into()),
+            3 => Value::Integer(value as i32),
+            4 => Value::Number(f32::from_bits(value as u32)),
+            5 => Value::Bool(value as u8 != 0),
+            6 => self.value(&get(value, 0)),
+            7 => {
+                let kind: usize = get(value, 0x10);
+                let count: u32 = get(kind, 0x30);
+                let name = |index: usize| {
+                    let mut name = 0_usize;
+                    call!(MAKE_TEXT, &raw mut name, c"".as_ptr() => usize);
+                    call!(0x1_4271_a210, kind, &raw mut name, index => usize);
+                    Name::new(&text(&raw const name))
+                };
+                let values = self.values(value + 0x20, count as usize);
+                let members = values.into_iter().enumerate().map(|(index, value)| (name(index), value)).collect();
+                Value::Struct { name: Name::new(&text((kind + 0x10) as *const usize)), members }
+            }
+            11..=17 if value == 0 => Value::None,
+            11..=17 => Value::List(self.values(get(value, 0x18), get::<u32>(value, 0x28) as usize)),
+            _ => Value::None,
+        }
     }
 }
