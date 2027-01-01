@@ -709,7 +709,7 @@ mod tests {
 
     #[test]
     fn only_plain_letters_change_their_case() {
-        assert_eq!([b'a', b'z', b'{', b'A'].map(|letter| towupper(letter.into())), [0x41, 0x5a, 0x7b, 0x41]);
+        assert_eq!(b"az{A".map(|letter| towupper(letter.into())), [0x41, 0x5a, 0x7b, 0x41]);
         assert_eq!(towupper(0xe9), 0xe9);
     }
 }
