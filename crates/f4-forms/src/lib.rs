@@ -18,6 +18,7 @@ pub mod component;
 pub mod condition;
 pub mod destructible;
 pub mod dialogue;
+pub mod draw;
 pub mod effect;
 pub mod equipment;
 pub mod explosion;
