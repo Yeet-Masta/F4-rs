@@ -97,6 +97,15 @@ After that, four more tests without the game were added, for four of those that 
 | A rotation of four zeros, which the packing with 4 bits can have | Is not a number, and the bone is gone | No rotation | Nobody: no tool writes it | `four_parts_are_made_as_long_as_1` in `crates/f4-animation/src/animation/packed.rs` |
 | Animations for consoles | Turns the order of the bytes | The file is refused | Nobody: the game's files have none | none |
 
+## Check against the skill's rules
+
+Categories: `api-`, `closure-`, `coll-`, `conv-`, `doc-`, `err-`, `mem-`, `name-`, `num-`, `own-`, `pat-`, `perf-`, `proj-`, `lint-`, `test-`, `type-`, `unsafe-`, then `anti-`.
+
+- **Repaired:** comments that claimed more than was measured, such as what locked bones and the numbers beside the bones are for, and how many motions do not start at the origin (`doc-`, "what is not known is said");
+  an axis that is both fixed and moves was read in another way than in the game, and is an error now (`err-result-over-panic`); four cases had no test that runs without the game (`test-no-tautological`).
+- **Left aside:** `mem-reuse-collections`. Each pose is a new `Vec`, as that is the simpler interface and a pose takes 4 µs with it. Change it if a full scene shows that it matters.
+- **Left aside:** `type-newtype-ids` for the numbers of bones. They are places in `Skeleton::bones`, and only used for that.
+
 ## Not tested, and not done
 
 - The `f4 view` part of M6.2, which is not in this brief.
