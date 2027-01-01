@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use f4_forms::{Forms, Link, answer::Answer, global::Global, quest::Quest};
+use f4_forms::{Forms, Link, answer::Answer, dialogue::Topic, global::Global};
 
 use super::flags::{self, IS_REFUSAL, IS_SAID_ONCE, IS_SAID_WITH_MEMBERS, REPEATS_FREELY};
 
@@ -107,10 +107,10 @@ impl Memory {
         self.rumors.clear();
     }
 
-    /// Lets everything be said again that is said once only, if it is about a quest.
-    pub fn forget_quest(&mut self, forms: &Forms, quest: Link<Quest>) {
-        let topics = forms.topics.iter().filter(|topic| super::topics::quest_of(&topic.data) == Some(quest));
-        for answer in topics.flat_map(|topic| &topic.data.answers) {
+    /// Lets the answers of a topic be said again that are said once only. This happens to all topics of a quest that
+    /// begins anew.
+    pub fn forget_topic(&mut self, forms: &Forms, topic: Link<Topic>) {
+        for answer in forms.get(topic).into_iter().flat_map(|topic| &topic.data.answers) {
             if forms.get(*answer).is_some_and(|form| form.data.flags & IS_SAID_ONCE != 0) {
                 self.said.remove(answer);
             }

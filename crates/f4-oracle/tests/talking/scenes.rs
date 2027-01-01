@@ -653,13 +653,13 @@ fn start(both: &mut Both, stage: &Stage, plugins: &Plugins) {
 
     let script = both.actors.script;
     let phase = script.chance(1) as usize % both.ours.plan().phases.len().max(1);
-    // SAFETY: the places and signatures are those of the original, which does this in `TESTopicInfo::StartScene` and
-    // `BGSSceneActionStartScene::StartAction`.
+    // The game does this in `TESTopicInfo::StartScene` and `BGSSceneActionStartScene::StartAction`.
     match script.chance(2) % 4 {
         0 => both.do_both(
             stage,
             plugins,
             |ours, _| ours.start_in(phase),
+            // SAFETY: the places and signatures are those of `BGSScene`.
             |game, form| unsafe {
                 game.function::<OnScene>(RESET_ACTIONS)(form.address);
                 game.function::<WithFlag>(SET_ACTIVE)(form.address, true);
@@ -670,6 +670,7 @@ fn start(both: &mut Both, stage: &Stage, plugins: &Plugins) {
             stage,
             plugins,
             |ours, _| ours.go_to(phase),
+            // SAFETY: the places and signatures are those of `BGSScene`.
             |game, form| unsafe {
                 game.function::<unsafe extern "win64" fn(usize, u32)>(COMPLETE_ACTIONS)(form.address, phase as u32);
                 game.function::<WithFlag>(SET_ACTIVE)(form.address, true);
@@ -680,6 +681,7 @@ fn start(both: &mut Both, stage: &Stage, plugins: &Plugins) {
             stage,
             plugins,
             |ours, _| ours.start(),
+            // SAFETY: as above.
             |game, form| unsafe { game.function::<WithFlag>(SET_ACTIVE)(form.address, true) },
         ),
     };
@@ -692,14 +694,17 @@ fn interfere(both: &mut Both, stage: &Stage, plugins: &Plugins) {
     const EVALUATE: usize = 0x1_4058_d8f0;
 
     let script = both.actors.script;
-    // SAFETY: the places and signatures are those of `SetPlayerWalkAway`, `StartWalkAway`, `GetSceneProgressionType`
-    // and `EvaluateProgressionFlag` of `BGSScene`.
+    let set = |form: &GameForm, bit: u32| {
+        // SAFETY: the flags of a scene.
+        unsafe { put(form, SCENE_STATE, form.get::<u32>(SCENE_STATE) | bit) };
+    };
     match script.changing(700, 1) % 64 {
         0 => {
             both.do_both(
                 stage,
                 plugins,
                 |ours, _| ours.player_walks_away(),
+                // SAFETY: the signatures are those of `SetPlayerWalkAway` and `StartWalkAway` of `BGSScene`.
                 |game, form| unsafe {
                     game.function::<WithFlag>(WALK_AWAY[0])(form.address, true);
                     game.function::<OnScene>(WALK_AWAY[1])(form.address);
@@ -707,15 +712,9 @@ fn interfere(both: &mut Both, stage: &Stage, plugins: &Plugins) {
             );
         }
         1 => {
-            let set = |form: &GameForm, bit: u32| unsafe {
-                put(form, SCENE_STATE, form.get::<u32>(SCENE_STATE) | bit);
-            };
             both.do_both(stage, plugins, |ours, _| ours.request_end(), |_, form| set(form, 0x10_0000));
         }
         2 => {
-            let set = |form: &GameForm, bit: u32| unsafe {
-                put(form, SCENE_STATE, form.get::<u32>(SCENE_STATE) | bit);
-            };
             both.do_both(stage, plugins, |ours, _| ours.ask_actors_again(), |_, form| set(form, 0x40_0000));
         }
         number @ 3..12 => {
@@ -732,6 +731,7 @@ fn interfere(both: &mut Both, stage: &Stage, plugins: &Plugins) {
                 |ours, director| {
                     if is_over { ours.calm(director, actor, by) } else { ours.disturb(actor, by) }
                 },
+                // SAFETY: those of `GetSceneProgressionType` and `EvaluateProgressionFlag`.
                 |game, form| unsafe {
                     let reaction = game.function::<unsafe extern "win64" fn(usize, u32, u32) -> u32>(REACTION);
                     let reaction = reaction(form.address, actor, by as u32);

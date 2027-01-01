@@ -368,7 +368,7 @@ address,status,rust_path,note
 0x1402c36e0,todo,,
 0x1402c3700,todo,,
 0x1402c3790,todo,,
-0x1402c3880,todo,,
+0x1402c3880,ported,f4_gameplay::scenes::speaks::Speaks::answer,crates/f4-oracle/tests/talking/lines.rs::the_same_lines_are_chosen_in_scenes
 0x1402c3970,todo,,
 0x1402c3ac0,dropped,,nothing in the executable refers to it
 0x1402c3af0,todo,,
@@ -403,7 +403,7 @@ address,status,rust_path,note
 0x1402c5e10,todo,,
 0x1402c5ea0,todo,,
 0x1402c6050,dropped,,nothing in the executable refers to it
-0x1402c6170,todo,,
+0x1402c6170,ported,f4_gameplay::scenes::speaks::Speaks::answer,crates/f4-oracle/tests/talking/lines.rs::the_same_lines_are_chosen_in_scenes
 0x1402c63c0,todo,,
 0x1402c6430,dropped,,nothing in the executable refers to it
 0x1402c6460,dropped,,nothing in the executable refers to it
@@ -463,9 +463,9 @@ address,status,rust_path,note
 0x1402c8850,todo,,
 0x1402c8880,todo,,
 0x1402c89d0,todo,,
-0x1402c89e0,todo,,
-0x1402c8af0,todo,,
-0x1402c8d10,todo,,
+0x1402c89e0,ported,f4_gameplay::scenes::performance::next_scene,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x1402c8af0,ported,f4_gameplay::scenes::performance::Performance::start_others,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x1402c8d10,ported,f4_gameplay::scenes::performance::Performance::start_others,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x1402c8d30,todo,,
 0x1402c8d40,todo,,
 0x1402c8df0,todo,,
@@ -495,8 +495,8 @@ address,status,rust_path,note
 0x1402c9790,dropped,,nothing in the executable refers to it
 0x1402c97e0,dropped,,nothing in the executable refers to it
 0x1402c9840,todo,,
-0x1402c98e0,todo,,
-0x1402c9910,todo,,
+0x1402c98e0,ported,f4_gameplay::scenes::performance::Performance::is_near,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x1402c9910,ported,f4_gameplay::scenes::performance::Performance::is_near,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x1402c9990,dropped,,nothing in the executable refers to it
 0x1402c9b20,dropped,,nothing in the executable refers to it
 0x1402c9b80,todo,,
@@ -17753,29 +17753,29 @@ address,status,rust_path,note
 0x14058c4e0,todo,,
 0x14058c5b0,todo,,
 0x14058c610,dropped,,nothing in the executable refers to it
-0x14058c6c0,todo,,
-0x14058c7a0,todo,,
+0x14058c6c0,ported,f4_gameplay::scenes::performance::Performance::reaction,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14058c7a0,ported,f4_gameplay::scenes::plan::Plan::is_optional,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058c870,todo,,
 0x14058c8e0,dropped,,nothing in the executable refers to it
 0x14058c950,todo,,
 0x14058c9e0,todo,,
-0x14058ca40,todo,,
+0x14058ca40,ported,f4_gameplay::scenes::plan::Plan::inherit,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058cb40,todo,,
-0x14058cb60,todo,,
+0x14058cb60,ported,f4_gameplay::scenes::performance::Performance::is_near,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058cbb0,todo,,
 0x14058cbd0,todo,,
 0x14058cbf0,todo,,
 0x14058ccb0,ported,f4_forms::scene::Scene,
-0x14058ce60,todo,,
-0x14058d1b0,todo,,
+0x14058ce60,ported,f4_gameplay::scenes::performance::Performance::prepare,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14058d1b0,ported,f4_gameplay::scenes::performance::Performance::play,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058d540,todo,,
 0x14058d630,todo,,
 0x14058d740,dropped,,nothing in the executable refers to it
 0x14058d770,todo,,
 0x14058d820,todo,,
 0x14058d890,todo,,
-0x14058d8f0,todo,,
-0x14058da70,todo,,
+0x14058d8f0,ported,f4_gameplay::scenes::performance::Performance::calm,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14058da70,ported,f4_gameplay::scenes::performance::Performance::end,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058de30,todo,,
 0x14058e050,todo,,
 0x14058e330,todo,,
@@ -17791,14 +17791,14 @@ address,status,rust_path,note
 0x14058e930,todo,,
 0x14058ec40,todo,,
 0x14058ed30,todo,,
-0x14058ed90,todo,,
-0x14058ee80,todo,,
+0x14058ed90,ported,f4_gameplay::scenes::performance::Performance::player_walks_away,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14058ee80,ported,f4_gameplay::scenes::performance::Performance::player_walks_away,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058eed0,todo,,
-0x14058ef40,todo,,
-0x14058efa0,todo,,
+0x14058ef40,ported,f4_gameplay::scenes::performance::Performance::start_in,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14058efa0,ported,f4_gameplay::scenes::performance::Performance::go_to,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058f050,todo,,
 0x14058f140,todo,,
-0x14058f240,todo,,
+0x14058f240,ported,f4_gameplay::scenes::performance::Performance::is_alone,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058f2f0,todo,,
 0x14058f530,todo,,
 0x14058f5e0,todo,,
@@ -17807,9 +17807,9 @@ address,status,rust_path,note
 0x14058f8a0,todo,,
 0x14058f8f0,todo,,
 0x14058f910,todo,,
-0x14058fa10,todo,,
-0x14058fac0,todo,,
-0x14058fb70,todo,,
+0x14058fa10,ported,f4_gameplay::scenes::performance::Performance::restart_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14058fac0,ported,f4_gameplay::scenes::performance::Performance::update_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14058fb70,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14058fca0,todo,,
 0x14058fdb0,dropped,,nothing in the executable refers to it
 0x14058fde0,todo,,
@@ -17817,8 +17817,8 @@ address,status,rust_path,note
 0x140590010,dropped,,nothing in the executable refers to it
 0x140590040,todo,,
 0x140590080,todo,,
-0x140590500,todo,,
-0x140590810,todo,,
+0x140590500,ported,f4_gameplay::scenes::performance::Performance::update_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x140590810,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x1405908e0,dropped,,nothing in the executable refers to it
 0x140590990,todo,,
 0x140590dd0,dropped,,nothing in the executable refers to it
@@ -17837,7 +17837,7 @@ address,status,rust_path,note
 0x140591560,dropped,,nothing in the executable refers to it
 0x1405915f0,todo,,
 0x1405916f0,todo,,
-0x1405917f0,todo,,
+0x1405917f0,ported,f4_gameplay::scenes::plan::Plan::inherit,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x1405918a0,dropped,,nothing in the executable refers to it
 0x1405918e0,todo,,
 0x140591900,todo,,
@@ -18025,7 +18025,7 @@ address,status,rust_path,note
 0x1405975e0,ported,f4_forms::scene::Action,
 0x140597710,todo,,
 0x140597750,todo,,
-0x140597760,todo,,
+0x140597760,ported,f4_gameplay::scenes::plan::Plan::inherit,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x140597790,todo,,
 0x1405977a0,todo,,
 0x1405977b0,todo,,
@@ -18033,10 +18033,10 @@ address,status,rust_path,note
 0x140597830,todo,,
 0x1405978d0,todo,,
 0x1405978e0,todo,,
-0x1405978f0,todo,,
-0x140597910,todo,,
+0x1405978f0,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x140597910,ported,f4_gameplay::scenes::plan::is_in_phase,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x140597940,todo,,
-0x140597950,todo,,
+0x140597950,ported,f4_gameplay::scenes::performance::Performance::end_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x140597980,todo,,
 0x140597990,todo,,
 0x1405979a0,dropped,,nothing in the executable refers to it
@@ -18167,10 +18167,10 @@ address,status,rust_path,note
 0x14059cfe0,todo,,
 0x14059d080,ported,f4_forms::scene::ActionKind,
 0x14059d1f0,todo,,
-0x14059d200,todo,,
-0x14059d240,todo,,
-0x14059d380,todo,,
-0x14059d3b0,todo,,
+0x14059d200,ported,f4_gameplay::scenes::performance::Performance::start_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14059d240,ported,f4_gameplay::scenes::performance::Performance::end_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14059d380,ported,f4_gameplay::scenes::performance::Performance::go_on_with_action,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14059d3b0,ported,f4_gameplay::scenes::performance::Performance::stop_actions,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14059d3d0,todo,,
 0x14059d460,todo,,
 0x14059d550,todo,,
@@ -18233,11 +18233,11 @@ address,status,rust_path,note
 0x14059eec0,todo,,
 0x14059ef50,todo,,
 0x14059ef90,dropped,,nothing in the executable refers to it
-0x14059f060,todo,,
+0x14059f060,ported,f4_gameplay::scenes::performance::Performance::ask_end_scripts,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14059f1d0,todo,,
 0x14059f280,ported,f4_forms::scene::Phase,
-0x14059f440,todo,,
-0x14059f600,todo,,
+0x14059f440,ported,f4_gameplay::scenes::performance::Performance::start_phase,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
+0x14059f600,ported,f4_gameplay::scenes::performance::Performance::end_phase,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
 0x14059f6e0,dropped,,nothing in the executable refers to it
 0x14059f720,todo,,
 0x14059f770,todo,,
@@ -19504,20 +19504,20 @@ address,status,rust_path,note
 0x1405dd770,todo,,
 0x1405dd7e0,todo,,
 0x1405dd850,todo,,
-0x1405dd970,todo,,
+0x1405dd970,ported,f4_gameplay::dialogue::chooser::Chooser::collect_of_quest,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1405dda80,todo,,
-0x1405ddba0,todo,,
+0x1405ddba0,ported,f4_gameplay::dialogue::chooser::Chooser::collect_of_quest,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1405ddde0,todo,,
 0x1405de200,todo,,
 0x1405de450,todo,,
 0x1405de630,todo,,
 0x1405de950,todo,,
 0x1405df6f0,todo,,
-0x1405df8a0,todo,,
+0x1405df8a0,ported,f4_gameplay::dialogue::topics::quest_of,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1405dfa80,todo,,
 0x1405dfbe0,todo,,
 0x1405dfd10,todo,,
-0x1405dfe60,todo,,
+0x1405dfe60,ported,f4_gameplay::dialogue::topics::quest_of,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1405dff20,dropped,,nothing in the executable refers to it
 0x1405dff60,dropped,,nothing in the executable refers to it
 0x1405dffa0,todo,,
@@ -20689,7 +20689,7 @@ address,status,rust_path,note
 0x140612150,todo,,
 0x1406123a0,todo,,
 0x1406123b0,todo,,
-0x1406124f0,todo,,
+0x1406124f0,ported,f4_gameplay::dialogue::line::VoiceFile::new,crates/f4-oracle/tests/talking/lines.rs::lines_bring_about_the_same
 0x140612630,todo,,
 0x140612650,dropped,,nothing in the executable refers to it
 0x140612680,todo,,
@@ -20863,7 +20863,7 @@ address,status,rust_path,note
 0x140619620,todo,,
 0x140619640,dropped,,nothing in the executable refers to it
 0x1406196f0,dropped,,nothing in the executable refers to it
-0x1406197a0,todo,,
+0x1406197a0,ported,f4_gameplay::dialogue::memory::Memory::forget_topic,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140619800,todo,,
 0x140619850,todo,,
 0x1406198c0,dropped,,nothing in the executable refers to it
@@ -20877,10 +20877,10 @@ address,status,rust_path,note
 0x14061a1f0,dropped,,nothing in the executable refers to it
 0x14061a200,todo,,
 0x14061a310,todo,,
-0x14061a7a0,todo,,
+0x14061a7a0,ported,f4_gameplay::dialogue::chooser::Chooser::answer,crates/f4-oracle/tests/talking/lines.rs::the_same_lines_are_chosen_in_scenes
 0x14061a7f0,todo,,
-0x14061a820,todo,,
-0x14061a940,todo,,
+0x14061a820,ported,f4_gameplay::dialogue::chooser::Chooser::answer_in,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
+0x14061a940,ported,f4_gameplay::dialogue::chooser::Chooser::collect_of_topic,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x14061aa60,todo,,
 0x14061aaf0,todo,,
 0x14061ab60,dropped,,nothing in the executable refers to it
@@ -20890,12 +20890,12 @@ address,status,rust_path,note
 0x14061ad70,todo,,
 0x14061afb0,todo,,
 0x14061b030,dropped,,nothing in the executable refers to it
-0x14061b080,todo,,
-0x14061ba30,todo,,
+0x14061b080,ported,f4_gameplay::dialogue::chooser::Chooser::choose,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
+0x14061ba30,ported,f4_gameplay::dialogue::chooser::Chooser::collect,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x14061bf50,ported,f4_forms::dialogue::Topic,
 0x14061c0d0,ported,f4_forms::dialogue::Topic,
 0x14061c240,todo,,
-0x14061c3f0,todo,,
+0x14061c3f0,ported,f4_gameplay::dialogue::topics::Topics::new,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x14061c4b0,dropped,,nothing in the executable refers to it
 0x14061c4e0,todo,,
 0x14061c510,todo,,
@@ -20918,7 +20918,7 @@ address,status,rust_path,note
 0x14061ce80,dropped,,nothing in the executable refers to it
 0x14061d030,dropped,,nothing in the executable refers to it
 0x14061d1a0,dropped,,nothing in the executable refers to it
-0x14061d1d0,todo,,
+0x14061d1d0,ported,f4_gameplay::dialogue::topics::Topics::new,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x14061d340,todo,,
 0x14061d440,todo,,
 0x14061d580,todo,,
@@ -21014,9 +21014,9 @@ address,status,rust_path,note
 0x140620d80,todo,,
 0x140620db0,todo,,
 0x140620dc0,todo,,
-0x140620f20,todo,,
-0x140621040,todo,,
-0x140621210,todo,,
+0x140620f20,ported,f4_gameplay::dialogue::memory::Memory::is_said_in_group,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
+0x140621040,ported,f4_gameplay::dialogue::memory::Memory::finish,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
+0x140621210,ported,f4_gameplay::dialogue::memory::Memory::forget_group,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_found_on_occasions
 0x1406213c0,todo,,
 0x140621400,todo,,
 0x1406214a0,ported,f4_forms::answer::Answer,
@@ -21047,11 +21047,11 @@ address,status,rust_path,note
 0x140622f80,ported,f4_forms::answer::Answer,
 0x140623100,todo,,
 0x140623130,dropped,,nothing in the executable refers to it
-0x140623150,todo,,
-0x140623250,todo,,
-0x1406234f0,todo,,
-0x140623580,todo,,
-0x140623660,todo,,
+0x140623150,ported,f4_gameplay::dialogue::chooser::Chooser::can_say,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
+0x140623250,ported,f4_gameplay::dialogue::line::Line::results,crates/f4-oracle/tests/talking/lines.rs::lines_bring_about_the_same
+0x1406234f0,ported,f4_gameplay::dialogue::line::Line::scene,crates/f4-oracle/tests/talking/lines.rs::lines_bring_about_the_same
+0x140623580,ported,f4_gameplay::dialogue::memory::Memory::finish,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
+0x140623660,ported,f4_gameplay::dialogue::memory::Memory::forget_topic,crates/f4-oracle/tests/talking/choices.rs::the_same_answers_are_given
 0x140623680,todo,,
 0x140623960,todo,,
 0x1406239a0,todo,,
@@ -21059,7 +21059,7 @@ address,status,rust_path,note
 0x140623ca0,todo,,
 0x140623d00,todo,,
 0x140623d60,todo,,
-0x140623df0,todo,,
+0x140623df0,ported,f4_gameplay::dialogue::line::Line::responses,crates/f4-oracle/tests/talking/lines.rs::lines_bring_about_the_same
 0x140623e80,dropped,,nothing in the executable refers to it
 0x140623eb0,todo,,
 0x140623ef0,dropped,,nothing in the executable refers to it

@@ -10,7 +10,7 @@ use std::{
 use f4_core::random::Random;
 use f4_formats::{plugin::Tag, reader};
 use f4_forms::{
-    FormId, Link,
+    Form, FormId, Link,
     answer::Answer,
     dialogue::Topic,
     keyword::Keyword,
@@ -23,7 +23,7 @@ use f4_gameplay::{
 };
 use f4_oracle::records::GameForm;
 
-use crate::stage::{Stage, World, chance, is_running, link_of, plugins, put, somebody, with_stage};
+use crate::stage::{Plugins, Stage, World, chance, is_running, link_of, plugins, put, somebody, with_stage};
 
 /// Where actions have their topics and labels: what the player can say or an actor answers, and the replies to the
 /// player in the same action.
@@ -43,7 +43,7 @@ fn lines(kind: &ActionKind) -> Vec<([SceneLine; 4], [usize; 2])> {
 type QuestsFor = BTreeMap<Option<Link<Keyword>>, BTreeSet<Link<Quest>>>;
 
 /// Lets the game read a scene with these links.
-fn load_scene(stage: &mut Stage, plugins: &crate::stage::Plugins, scene: &f4_forms::Form<Scene>) -> GameForm {
+fn load_scene(stage: &mut Stage, plugins: &Plugins, scene: &Form<Scene>) -> GameForm {
     const QUEST: usize = 0xa8;
 
     let raw = &plugins.records[&scene.id];
@@ -92,6 +92,27 @@ fn set_quests(stage: &Stage, teller: &GameForm, asked: &[Link<Quest>], others: O
     }
 }
 
+/// Lets the game read all quests and the topics that these scenes can come to.
+fn load_topics(stage: &mut Stage, plugins: &Plugins, world: &mut World, scenes: &[&Form<Scene>]) -> QuestsFor {
+    for quest in &plugins.forms.quests {
+        stage.load_quest(plugins, world, quest);
+    }
+    let of_scenes = scenes.iter().flat_map(|scene| &scene.data.actions).flat_map(|action| lines(&action.kind));
+    let of_scenes = of_scenes.flat_map(|(lines, _)| lines).filter_map(|line| line.topic);
+    let of_scenes: BTreeSet<Link<Topic>> = of_scenes.collect();
+    let mut quests_for = QuestsFor::new();
+    for topic in &plugins.forms.topics {
+        let is_found = topic.data.occasion == Topic::CUSTOM || topic.data.occasion == Tag(*b"RUMO");
+        if is_found || of_scenes.contains(&Link::new(topic.id)) {
+            stage.load_topic(plugins, world, topic);
+        }
+        if is_found {
+            quests_for.entry(topic.data.occasion_label).or_default().extend(topic.data.quest);
+        }
+    }
+    quests_for
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_lines_are_chosen_in_scenes() {
@@ -125,22 +146,7 @@ fn the_same_lines_are_chosen_in_scenes() {
     let scenes: Vec<_> = scenes.map(|(_, scene)| scene).collect();
     with_stage(|stage| {
         let mut world = World::new();
-        for quest in &forms.quests {
-            stage.load_quest(&plugins, &mut world, quest);
-        }
-        let of_scenes = scenes.iter().flat_map(|scene| &scene.data.actions).flat_map(|action| lines(&action.kind));
-        let of_scenes = of_scenes.flat_map(|(lines, _)| lines).filter_map(|line| line.topic);
-        let of_scenes: BTreeSet<Link<Topic>> = of_scenes.collect();
-        let mut quests_for = QuestsFor::new();
-        for topic in &forms.topics {
-            let is_found = topic.data.occasion == Topic::CUSTOM || topic.data.occasion == Tag(*b"RUMO");
-            if is_found || of_scenes.contains(&Link::new(topic.id)) {
-                stage.load_topic(&plugins, &mut world, topic);
-            }
-            if is_found {
-                quests_for.entry(topic.data.occasion_label).or_default().extend(topic.data.quest);
-            }
-        }
+        let quests_for = load_topics(stage, &plugins, &mut world, &scenes);
         let teller = GameForm { address: vec![0_usize; 0x40].leak().as_ptr().expose_provenance() };
         // SAFETY: the game has a pointer there.
         unsafe { *stage.game.global::<usize>(TELLER) = teller.address };
@@ -241,15 +247,52 @@ extern "win64" fn start_scene(answer: usize, _: usize) {
     DONE.with_borrow_mut(|done| done.push(Done::Scene(FormId(id))));
 }
 
+/// Lets the game read answers, and those whose responses they have. All get the same topic, which is the result.
+fn load_answers(stage: &mut Stage, plugins: &Plugins, wanted: &[&Form<Answer>]) -> GameForm {
+    /// Places of an answer.
+    const GLOBAL: usize = 0x28;
+    const SAME_AS: usize = 0x30;
+    const TOPIC: usize = 0x20;
+
+    let topic = stage.game.create_form(Tag(*b"DIAL")).unwrap();
+    stage.set_waiting_room(&topic);
+    // All of them, and those whose responses they have.
+    let mut next: Vec<_> = wanted.iter().map(|answer| Link::<Answer>::new(answer.id)).collect();
+    let mut links = Vec::new();
+    while let Some(answer) = next.pop() {
+        if stage.game_forms.get(Some(answer)).is_some() {
+            continue;
+        }
+        let raw = &plugins.records[&answer.id];
+        let form = stage.game_forms.load(&stage.game, raw, answer.id, &raw.data);
+        stage.forget_waiting(&topic);
+        let data = &plugins.forms.get(answer).unwrap().data;
+        let other = data.same_as.filter(|other| plugins.forms.get(*other).is_some());
+        next.extend(other);
+        links.push((form.address, other));
+        let global = data.reset_global.map_or(0, |_| topic.address);
+        // SAFETY: the places and types are those of `TESTopicInfo`. Only whether there is a global matters here. The
+        // signature is that of `TESTopicInfo::SetParentInfoGroup`. What happens to groups is in another test.
+        unsafe {
+            stage.game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4062_14a0)(form.address, 0);
+            put(&form, TOPIC, topic.address);
+            put(&form, GLOBAL, global);
+        }
+    }
+    for (address, other) in links {
+        let other = stage.game_forms.get(other).map_or(0, |other| other.address);
+        // SAFETY: as above.
+        unsafe { put(&GameForm { address }, SAME_AS, other) };
+    }
+    topic
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn lines_bring_about_the_same() {
     /// One of this many answers is looked at, and all that have a scene, a stage or the responses of another one.
     const SAMPLE: usize = 20;
-    /// Places of an answer and a response.
-    const GLOBAL: usize = 0x28;
-    const SAME_AS: usize = 0x30;
-    const TOPIC: usize = 0x20;
+    /// Where a response has the next one.
     const NEXT: usize = 0x8;
     const TELL_SCRIPTS: usize = 0x1_4043_7870;
     const START_SCENE: usize = 0x1_4062_3680;
@@ -266,36 +309,7 @@ fn lines_bring_about_the_same() {
     });
     let wanted: Vec<_> = wanted.map(|(_, answer)| answer).collect();
     with_stage(|stage| {
-        let topic = stage.game.create_form(Tag(*b"DIAL")).unwrap();
-        stage.set_waiting_room(&topic);
-        // All of them, and those whose responses they have.
-        let mut next: Vec<_> = wanted.iter().map(|answer| Link::<Answer>::new(answer.id)).collect();
-        let mut links = Vec::new();
-        while let Some(answer) = next.pop() {
-            if stage.game_forms.get(Some(answer)).is_some() {
-                continue;
-            }
-            let raw = &plugins.records[&answer.id];
-            let form = stage.game_forms.load(&stage.game, raw, answer.id, &raw.data);
-            stage.forget_waiting(&topic);
-            let data = &forms.get(answer).unwrap().data;
-            let other = data.same_as.filter(|other| forms.get(*other).is_some());
-            next.extend(other);
-            links.push((form.address, other));
-            let global = data.reset_global.map_or(0, |_| topic.address);
-            // SAFETY: the places and types are those of `TESTopicInfo`. Only whether there is a global matters here. The
-            // signature is that of `TESTopicInfo::SetParentInfoGroup`. What happens to groups is in another test.
-            unsafe {
-                stage.game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4062_14a0)(form.address, 0);
-                put(&form, TOPIC, topic.address);
-                put(&form, GLOBAL, global);
-            }
-        }
-        for (address, other) in links {
-            let other = stage.game_forms.get(other).map_or(0, |other| other.address);
-            // SAFETY: as above.
-            unsafe { put(&GameForm { address }, SAME_AS, other) };
-        }
+        let topic = load_answers(stage, &plugins, &wanted);
         let speaker = stage.references[0].address;
         stage.set_pair([speaker, 0]);
         let stand_ins = [(TELL_SCRIPTS, tell_scripts as *const c_void), (START_SCENE, start_scene as *const c_void)];

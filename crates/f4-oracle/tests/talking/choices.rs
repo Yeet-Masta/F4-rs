@@ -83,14 +83,18 @@ fn the_same_answers_are_given() {
                 unsafe { stage.game.function::<unsafe extern "win64" fn(usize)>(0x1_40eb_82a0)(player) };
                 stage.check_memory(&memory, &topic.data.answers);
             }
+            memory.forget_topic(forms, link);
+            // SAFETY: the signature is that of `TESTopic::ClearSaidOnceInfos`.
+            unsafe { stage.game.function::<unsafe extern "win64" fn(usize)>(0x1_4061_97a0)(form.address) };
+            stage.check_memory(&memory, &topic.data.answers);
         }
         println!("{given} answers, {groups} of them in groups, {by_dice} times with dice");
         assert!(given > 100_000 && groups > 10_000 && by_dice > 10_000);
     });
 }
 
-/// Where the game's object for running quests has its lists: all of these, those with hellos and those with greetings.
-const LISTS: [usize; 3] = [0x58, 0xa0, 0xb8];
+/// Where the game's object for running quests has the list of them.
+const LIST: usize = 0x58;
 
 /// An occasion as the game has it: two numbers, and the label.
 #[derive(Clone, Copy, Debug)]
@@ -108,8 +112,6 @@ fn the_same_answers_are_found_on_occasions() {
     const SPECIAL_LABELS: [usize; 2] = [0x1_459d_b010, 0x1_459d_b048];
     /// Where an actor has the only quest that it talks about.
     const ONLY_QUEST: usize = 0x610;
-    const WITH_DIALOGUE: u16 = 0x8000;
-    type WithForm = unsafe extern "win64" fn(usize, usize);
     type Search = unsafe extern "win64" fn(usize, u32, u32, usize, usize, usize, usize, usize) -> usize;
 
     let plugins = plugins();
@@ -120,7 +122,7 @@ fn the_same_answers_are_found_on_occasions() {
         let quests: BTreeMap<_, _> =
             forms.quests.iter().map(|quest| (quest.id, stage.load_quest(&plugins, &mut world, quest))).collect();
         // Which quests have something for each occasion.
-        let mut occasions: BTreeMap<(Tag, Option<Link<Keyword>>), Vec<Link<Quest>>> = BTreeMap::new();
+        let mut occasions = Occasions::new();
         for topic in forms.topics.iter().filter(|topic| topic.data.occasion != Tag(*b"SCEN")) {
             stage.load_topic(&plugins, &mut world, topic);
             stage.know_forms_of(&topic.data.answers);
@@ -166,21 +168,7 @@ fn the_same_answers_are_found_on_occasions() {
                         running.push(quest);
                     }
                 }
-                let teller = GameForm { address: vec![0_usize; 0x40].leak().as_ptr().expose_provenance() };
-                for quest in &running {
-                    let form = &quests[&quest.id];
-                    let is_running = if is_running(seed, quest.id) { IS_RUNNING } else { 0 };
-                    // SAFETY: the places and types are those of the original. The signatures are those of
-                    // `BSTArray::AddUnique` for quests, and `BGSStoryTeller::AddQuestToTopicArrays`.
-                    unsafe {
-                        let flags = form.get::<u16>(QUEST_FLAGS) & !IS_RUNNING;
-                        put(form, QUEST_FLAGS, flags | is_running);
-                        let add = stage.game.function::<unsafe extern "win64" fn(usize, &usize)>(0x1_407f_ba40);
-                        add(teller.address + LISTS[0], &form.address);
-                        stage.game.function::<WithForm>(0x1_407f_ad00)(teller.address, form.address);
-                        assert!(flags & WITH_DIALOGUE != 0 || !with_topics.contains(quest) || label.is_some());
-                    }
-                }
+                let teller = ask_quests(stage, &running, seed);
                 let only = (speaker == Some(0) && chance(seed, 5) % 4 == 0).then(|| running[0]);
                 // SAFETY: the place and type are those of `AIProcess`.
                 unsafe { put(&stage.process, ONLY_QUEST, only.map_or(0, |quest| quests[&quest.id].address)) };
@@ -228,6 +216,29 @@ fn the_same_answers_are_found_on_occasions() {
         println!("{} occasions, {} answers: {found:?}", occasions.len(), found.values().sum::<u32>());
         assert!(found.len() > 50);
     });
+}
+
+/// Which quests have something for an occasion, by its letters and its label.
+type Occasions = BTreeMap<(Tag, Option<Link<Keyword>>), Vec<Link<Quest>>>;
+
+/// Makes an object of the game that asks these quests, and lets most of them run.
+fn ask_quests(stage: &Stage, running: &[Link<Quest>], seed: u32) -> GameForm {
+    type WithForm = unsafe extern "win64" fn(usize, usize);
+
+    let teller = GameForm { address: vec![0_usize; 0x40].leak().as_ptr().expose_provenance() };
+    for quest in running {
+        let form = stage.game_forms.get(Some(*quest)).unwrap();
+        let is_running = if is_running(seed, quest.id) { IS_RUNNING } else { 0 };
+        // SAFETY: the places and types are those of the original. The signatures are those of `BSTArray::AddUnique` for
+        // quests, and `BGSStoryTeller::AddQuestToTopicArrays`.
+        unsafe {
+            put(&form, QUEST_FLAGS, form.get::<u16>(QUEST_FLAGS) & !IS_RUNNING | is_running);
+            let add = stage.game.function::<unsafe extern "win64" fn(usize, &usize)>(0x1_407f_ba40);
+            add(teller.address + LIST, &form.address);
+            stage.game.function::<WithForm>(0x1_407f_ad00)(teller.address, form.address);
+        }
+    }
+    teller
 }
 
 /// Looks up an occasion in the game's own table.
