@@ -1,0 +1,791 @@
+//! `f4_ai`'s rules of packages and its conditions against the game.
+//!
+//! What the game asks the world is answered by the functions here. They make the answer out of the numbers in the
+//! question, and so do ours, so that both sides have the same made-up world.
+
+use std::{
+    cell::{Cell, RefCell},
+    cmp::Ordering,
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    ffi::c_void,
+    fs,
+    sync::{MutexGuard, Once},
+};
+
+use f4_ai::{
+    conditions::{Argument, OtherForms, ParameterKind, Question, Scope, Signature, Surroundings, halves},
+    packages::rules::{
+        Circumstances, attacks, can_run,
+        causes::{Cause, CauseId, Causes},
+        check_everyday,
+        flags::{Behavior, Flags, Manner, Speed},
+        kind::{Action, Aim, Kind, Parts},
+        objects::ObjectKind,
+        schedule::{self, Moment, Weekday},
+    },
+};
+use f4_core::random::Random;
+use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Record, Tag};
+use f4_forms::{
+    Form, FormId, FormType, Forms, Link,
+    color::ColorForm,
+    condition::{Condition, Conditions, ParametersAre, Subject, Value},
+    global::Global,
+    keyword::Keyword,
+    load_order::{Plugin, Slot},
+    package::{FlagChanges, Input, InputValue, Package, PackageTarget, Schedule, TargetChoice},
+    person::Attacks,
+    quest::Quest,
+    race::Race,
+    record::Origin,
+};
+use f4_oracle::{
+    data,
+    game::{Game, game},
+    records::GameForm,
+};
+use f4_save::{FormNumbers, Writer};
+use f4_world::{ActorKey, Reference, ReferenceKey, References};
+
+/// The newest version of the editor's format.
+const VERSION: u16 = 131;
+const PACKAGE: Tag = Package::TAG;
+
+/// An object of the game that it only reads a few fields of.
+type Fake = [u64; 0x92];
+
+/// Where a form has its type and its number, and where a reference has its base.
+const TYPE: usize = 0x1a;
+const NUMBER: usize = 0x14;
+const BASE: usize = 0xe0;
+/// Types of forms: a label, an object in the world, and an actor.
+const KEYWORD: u8 = 4;
+const OBJECT: u8 = 0x40;
+const ACTOR: u8 = 0x41;
+
+thread_local! {
+    /// The made-up forms and references of the game, by their numbers. They are never freed.
+    static OBJECTS: RefCell<HashMap<u32, usize>> = RefCell::default();
+    /// Whether the game finds made-up forms by their numbers. It finds none otherwise.
+    static FINDS_FORMS: Cell<bool> = const { Cell::new(false) };
+    /// What the function of a condition was last asked by the game.
+    static ASKED: Cell<Option<Asked>> = const { Cell::new(None) };
+    /// What it answers.
+    static ANSWER: Cell<Option<f32>> = const { Cell::new(None) };
+    /// Whether the person has something linked, in the tests for packages.
+    static HAS_LINK: Cell<Option<bool>> = const { Cell::new(None) };
+    /// Whether the person did the package today.
+    static WAS_DONE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// What the game asks a function: whom it is about, the target, and the parameters, as they are in memory.
+#[derive(Clone, Copy, Debug)]
+struct Asked {
+    subject: usize,
+    target: usize,
+    parameters: [usize; 2],
+}
+
+/// Another number that follows from two. It is 0, which means nothing, for some.
+fn mix(left: u32, right: u32) -> u32 {
+    let mixed = (left ^ right.rotate_left(16)).wrapping_mul(0x9e37_79b1).wrapping_add(right);
+    present(mixed >> 8 | 1)
+}
+
+/// The number, or 0 if nothing in the made-up world has it.
+fn present(number: u32) -> u32 {
+    if number.is_multiple_of(7) { 0 } else { number }
+}
+
+fn is_actor(number: u32) -> bool {
+    !number.is_multiple_of(3)
+}
+
+/// The game's made-up form or reference with a number. There is none for 0.
+fn object(number: u32) -> usize {
+    if number == 0 {
+        return 0;
+    }
+    OBJECTS.with_borrow_mut(|objects| {
+        *objects.entry(number).or_insert_with(|| {
+            let address = Box::leak(Box::new([0_u64; 0x92])).as_mut_ptr().expose_provenance();
+            let kind = if is_actor(number) { ACTOR } else { OBJECT };
+            // SAFETY: these places are in the new object.
+            unsafe {
+                write(address, TYPE, kind);
+                write(address, NUMBER, number);
+                write(address, COMBAT_TARGET, mix(number, 1));
+                write(address, KILLER, mix(number, 2));
+                write(address, GLOBAL_VALUE, number as f32 / 8.0);
+                // As if many held on to it, so that the game never frees it.
+                write(address, HOLDERS, 0x100_u32);
+            }
+            address
+        })
+    })
+}
+
+/// Where an actor has the handles of whom they fight and of who killed them, and a global its value.
+const COMBAT_TARGET: usize = 0x380;
+const KILLER: usize = 0x384;
+const GLOBAL_VALUE: usize = 0x30;
+/// Where a reference counts who holds on to it.
+const HOLDERS: usize = 0x28;
+
+/// The number of a made-up object, or 0 for none.
+fn number_of(object: usize) -> u32 {
+    // SAFETY: the callers have objects from `object`, and nothing at 0.
+    if object == 0 { 0 } else { unsafe { GameForm { address: object }.get(NUMBER) } }
+}
+
+/// Writes into an object of the game.
+///
+/// # Safety
+///
+/// There must be a `T` at this place, which nothing else uses now.
+unsafe fn write<T>(address: usize, offset: usize, value: T) {
+    // SAFETY: the caller vouches for it.
+    unsafe { ((address + offset) as *mut T).write_unaligned(value) };
+}
+
+/// Stands for `GetSmartPointer`, which finds what a handle means.
+unsafe extern "win64" fn find_by_handle(handle: *const u32, found: *mut usize) {
+    // SAFETY: the game passes a handle, which is a number here, and room for a pointer.
+    unsafe {
+        *found = object(present(*handle));
+        if *found != 0 {
+            write(*found, HOLDERS, 0x100_u32);
+        }
+    }
+}
+
+unsafe extern "win64" fn find_form(number: u32) -> usize {
+    if FINDS_FORMS.get() { object(present(number)) } else { 0 }
+}
+
+unsafe extern "win64" fn no_file(_: usize, _: i32) -> usize {
+    0
+}
+
+unsafe extern "win64" fn keep_number(_: *mut u32, _: usize) {}
+
+/// Stands for `GetLinkedRef`.
+unsafe extern "win64" fn find_linked(reference: usize, label: usize) -> usize {
+    match HAS_LINK.get() {
+        Some(has_link) => object(u32::from(has_link)),
+        None => object(linked(number_of(reference), number_of(label))),
+    }
+}
+
+fn linked(reference: u32, label: u32) -> u32 {
+    mix(reference, label.wrapping_add(3))
+}
+
+/// Stands for `TESQuest::GetAliasedRef`.
+unsafe extern "win64" fn find_alias(quest: usize, found: *mut u32, alias: u32) -> *mut u32 {
+    // SAFETY: the game passes room for a handle.
+    unsafe { *found = mix(number_of(quest), alias) };
+    found
+}
+
+/// Stands for `BGSStoryEventManager::GetEventMemberIndex`. It gives -1 for what the event does not have.
+unsafe extern "win64" fn find_member(_: usize, _: u32, member: u32) -> u32 {
+    if member.is_multiple_of(5) { u32::MAX } else { member }
+}
+
+/// Stands for `BGSStoryEvent::QRef`.
+unsafe extern "win64" fn member_reference(event: *const u32, found: *mut u32, member: u32) -> *mut u32 {
+    // SAFETY: the game passes the event of the test, and room for a handle.
+    unsafe { *found = mix(*event, member) };
+    found
+}
+
+/// Stands for `BGSPackageDataRef::GetRefOrContainer`.
+unsafe extern "win64" fn input_reference(input: usize, found: *mut u32, person: *const usize) -> *mut u32 {
+    // SAFETY: the game passes such an input, whose target is here, and the person at the start of what follows.
+    unsafe {
+        let target = GameForm { address: GameForm { address: input }.get(0x18) };
+        *found = mix(number_of(*person), target.get(0x10));
+    }
+    found
+}
+
+/// Stands for `BGSPackageDataObjectList::GetRefOrContainer`.
+unsafe extern "win64" fn list_reference(input: usize, found: *mut u32, person: *const usize) -> *mut u32 {
+    // SAFETY: as for `input_reference`, but the input has a distance.
+    unsafe { *found = mix(number_of(*person), GameForm { address: input }.get(0x38)) };
+    found
+}
+
+/// Stands for `BGSSaveGameBuffer::SaveFormID`, which has a test of its own.
+unsafe extern "win64" fn save_form(buffer: *mut u8, form: usize, _: u32) {
+    let mut numbers = FormNumbers::default();
+    let mut writer = Writer::new(&mut numbers);
+    writer.form(FormId(number_of(form)));
+    let buffer = buffer.expose_provenance();
+    // SAFETY: the buffer has its data, and how much there is, at these places. That of the test has enough room.
+    unsafe {
+        let (data, length): (usize, u32) = {
+            let buffer = GameForm { address: buffer };
+            (buffer.get(0x8), buffer.get(0x14))
+        };
+        write(data, length as usize, <[u8; 3]>::try_from(writer.finish()).unwrap());
+        write(buffer, 0x14, length + 3);
+    }
+}
+
+/// Stands for all functions for conditions.
+unsafe extern "win64" fn answer(about: *const [usize; 2], first: usize, second: usize, result: *mut f32) -> bool {
+    // SAFETY: the game passes what the function is asked about, which begins with the subject and the target.
+    let [subject, target] = unsafe { *about };
+    ASKED.set(Some(Asked { subject, target, parameters: [first, second] }));
+    if let Some(answer) = ANSWER.get() {
+        // SAFETY: the game passes room for the answer.
+        unsafe { *result = answer };
+    }
+    ANSWER.get().is_some()
+}
+
+unsafe extern "win64" fn was_done_today(_: usize, _: usize) -> bool {
+    WAS_DONE.get()
+}
+
+/// The game in the made-up world.
+///
+/// Other functions stand there for the rest of the process, so all tests here take the game from this one.
+fn made_up_world() -> MutexGuard<'static, Game> {
+    const REPLACED: [(usize, *const c_void); 14] = [
+        (0x1_4000_ac90, find_by_handle as *const c_void),
+        (0x1_4000_ab60, find_by_handle as *const c_void),
+        (0x1_4002_3740, find_by_handle as *const c_void),
+        (0x1_4015_2c90, find_form as *const c_void),
+        (0x1_4015_3690, no_file as *const c_void),
+        (0x1_4015_49f0, keep_number as *const c_void),
+        (0x1_4048_1000, find_linked as *const c_void),
+        (0x1_405d_cf60, find_alias as *const c_void),
+        (0x1_407e_d300, find_member as *const c_void),
+        (0x1_407e_c6d0, member_reference as *const c_void),
+        (0x1_406b_1380, input_reference as *const c_void),
+        (0x1_406a_f360, list_reference as *const c_void),
+        (0x1_4008_be50, was_done_today as *const c_void),
+        (0x1_40d0_9aa0, save_form as *const c_void),
+    ];
+    static ONCE: Once = Once::new();
+
+    let mut game = game();
+    ONCE.call_once(|| {
+        for (address, function) in REPLACED {
+            // SAFETY: the functions here have the signatures of those that they replace.
+            unsafe { game.replace(address, function) };
+        }
+        for function in 0..FUNCTIONS {
+            let place = game.global::<usize>(FUNCTION_TABLE + function * FUNCTION_SIZE + 0x40);
+            // SAFETY: each entry of the game's table of functions has the one for conditions there, if there is one.
+            unsafe {
+                if *place != 0 {
+                    *place = (answer as *const c_void).expose_provenance();
+                }
+            }
+        }
+    });
+    FINDS_FORMS.set(false);
+    HAS_LINK.set(None);
+    WAS_DONE.set(false);
+    ANSWER.set(None);
+    ASKED.set(None);
+    game
+}
+
+/// The game's table of functions for scripts and conditions.
+const FUNCTION_TABLE: usize = 0x1_436f_6dd0;
+const FUNCTION_SIZE: usize = 0x50;
+const FUNCTIONS: usize = 818;
+
+/// Gives the records of one type in the owner's plugins to `use_record`.
+fn each_record(wanted: Tag, mut use_record: impl FnMut(&Record<'_>)) {
+    fn visit(items: Items<'_>, wanted: Tag, use_record: &mut impl FnMut(&Record<'_>)) {
+        for item in items {
+            match item.unwrap() {
+                Item::Record(record) if record.tag == wanted => use_record(&record),
+                Item::Record(_) => {}
+                // Packages and races are only in groups of their own.
+                Item::Group(group) if matches!(group.kind, GroupKind::Type(tag) if tag != wanted) => {}
+                Item::Group(group) => visit(group.items, wanted, use_record),
+            }
+        }
+    }
+    for path in data::files("esm") {
+        visit(plugin::read(&fs::read(path).unwrap()).unwrap().1, wanted, &mut use_record);
+    }
+}
+
+/// Reads a record and leaves links as they are in it, as the game does at first.
+fn read<T: FormType>(version: u16, data: &[u8]) -> T {
+    let plugin = Plugin {
+        name: String::new(),
+        header: plugin::Header::default(),
+        slot: Slot::Normal(0xff),
+        masters: (0..=0xff).map(Slot::Normal).collect(),
+    };
+    let record = Record::new(T::TAG, 0x800, version, data);
+    Form::read(&record, Origin { plugin: &plugin, texts: None }, None).unwrap().0.data
+}
+
+fn field(tag: &[u8; 4], value: &[u8]) -> Vec<u8> {
+    [tag, &(value.len() as u16).to_le_bytes()[..], value].concat()
+}
+
+/// A package as the game reads it, with these numbers. It has neither inputs nor steps.
+fn package_data(flags: u32, kind: i8, kind_flags: u16, schedule: &Schedule) -> Vec<u8> {
+    let Schedule { month, day_of_week, date, hour, minute, minutes } = *schedule;
+    let mut numbers = flags.to_le_bytes().to_vec();
+    numbers.extend([kind as u8, 0, 2, 0, 0xff, 0xff]);
+    numbers.extend(kind_flags.to_le_bytes());
+    let mut times = [month, day_of_week, date, hour, minute, 0, 0, 0].map(|number| number as u8).to_vec();
+    times.extend(minutes.to_le_bytes());
+    [field(b"PKDT", &numbers), field(b"PSDT", &times)].concat()
+}
+
+const ANY_TIME: Schedule = Schedule { month: 0, day_of_week: -1, date: 0, hour: -1, minute: 0, minutes: 0 };
+
+/// Sets the game's calendar. The day of the week follows from the days that have passed.
+fn set_time(game: &Game, now: &Moment) {
+    const CALENDAR: usize = 0x1_458d_0ac0;
+    thread_local! {
+        static PLACES: [usize; 4] = {
+            let mut calendar: Fake = [0; 0x92];
+            // The month, the day, the hour and the days that have passed.
+            let globals = [0x10, 0x18, 0x20, 0x28].map(|offset| {
+                let global = Box::leak(Box::new([0_u64; 0x92])).as_mut_ptr().expose_provenance();
+                calendar[offset / 8] = global as u64;
+                global
+            });
+            let calendar = Box::leak(Box::new(calendar)).as_mut_ptr().expose_provenance();
+            CALENDAR_OBJECT.set(calendar);
+            globals
+        };
+        static CALENDAR_OBJECT: Cell<usize> = const { Cell::new(0) };
+    }
+    let weekday = Weekday::ALL.iter().position(|&day| day == now.weekday).unwrap();
+    let values = [now.month.into(), now.day.into(), now.hour, (weekday + 7) as f32];
+    PLACES.with(|places| {
+        for (&global, value) in places.iter().zip(values) {
+            // SAFETY: the globals of this test have their values there.
+            unsafe { write(global, GLOBAL_VALUE, value) };
+        }
+    });
+    // SAFETY: the game has a pointer to its calendar there.
+    unsafe { *game.global::<usize>(CALENDAR) = CALENDAR_OBJECT.get() };
+}
+
+/// Every day of a year, which begins with a Monday here.
+fn days() -> impl Iterator<Item = (u8, u8, Weekday)> {
+    const DAYS: [u8; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let dates = (1..).zip(DAYS).flat_map(|(month, days)| (1..=days).map(move |day| (month, day)));
+    dates.zip(Weekday::ALL.into_iter().cycle().skip(1)).map(|((month, day), weekday)| (month, day, weekday))
+}
+
+/// The game's `QualifyAsCurrentPackage`.
+fn game_runs(game: &Game, package: &GameForm, person: usize) -> bool {
+    // SAFETY: the signature is that of the original.
+    unsafe { game.function::<unsafe extern "win64" fn(usize, usize) -> bool>(0x1_4071_dca0)(package.address, person) }
+}
+
+/// A package of the game that belongs to no quest and has no template, as both would be looked up.
+fn load_package(game: &Game, version: u16, data: &[u8]) -> GameForm {
+    let form = game.load_form(PACKAGE, version, data);
+    // SAFETY: the quest is there, and what the steps belong to, which has the template there.
+    unsafe {
+        write(form.address, 0x70, 0_usize);
+        let steps: usize = form.get(0x30);
+        if steps != 0 && matches!(form.get::<i8>(0x24), 18 | 19) {
+            write(steps, 0x30, 0_usize);
+        }
+    }
+    form
+}
+
+type Times = (i8, i8, i8, i8, i8, i32);
+
+fn times(schedule: &Schedule) -> Times {
+    let Schedule { month, day_of_week, date, hour, minute, minutes } = *schedule;
+    (month, day_of_week, date, hour, minute, minutes)
+}
+
+/// The schedules of the owner's packages, each once, with a record that has it.
+fn real_schedules() -> BTreeMap<Times, (Schedule, u16, Vec<u8>)> {
+    let mut found = BTreeMap::new();
+    each_record(PACKAGE, |record| {
+        let data = record.data().unwrap();
+        let schedule = read::<Package>(record.version, &data).schedule;
+        found.entry(times(&schedule)).or_insert_with(|| (schedule, record.version, data.to_vec()));
+    });
+    found
+}
+
+/// Asks both for every hour of every day of a year, and gives how often the package runs.
+fn same_year(game: &Game, schedule: &Schedule, theirs: &GameForm) -> usize {
+    let mut ours = Package::default();
+    ours.schedule = *schedule;
+    let mut count = 0;
+    for (day_of_year, (month, day, weekday)) in days().enumerate() {
+        for hour in 0..24 {
+            // Full hours are where schedules begin and end. The other times are different each day.
+            for part in [0.0, (day_of_year % 60) as f32 / 60.0] {
+                let now = Moment { month, day, weekday, hour: hour as f32 + part };
+                set_time(game, &now);
+                let circumstances = Circumstances { now, was_done_today: false, lacks_link: false };
+                let runs = can_run(&ours, None, &circumstances, |_| true);
+                assert_eq!(runs, game_runs(game, theirs, object(1)), "{schedule:?} {now:?}");
+                count += usize::from(runs);
+            }
+        }
+    }
+    count
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn packages_of_the_game_run_at_the_same_hours() {
+    let schedules = real_schedules();
+    let game = made_up_world();
+    println!("{} schedules", schedules.len());
+    let mut sometimes = 0;
+    for (schedule, version, data) in schedules.values() {
+        let data = without(data, &[b"CTDA", b"CIS1", b"CIS2"]);
+        let theirs = load_package(&game, *version, &data);
+        // SAFETY: the flags are there. Here only the time counts.
+        unsafe { write(theirs.address, 0x20, 0_u32) };
+        let count = same_year(&game, schedule, &theirs);
+        sometimes += usize::from((1..365 * 48).contains(&count));
+    }
+    assert!(sometimes > 50, "only {sometimes} schedules do not always fit");
+}
+
+/// The fields of a record but for some.
+fn without(data: &[u8], left_out: &[&[u8; 4]]) -> Vec<u8> {
+    let fields = Fields::new(data).map(Result::unwrap).filter(|part| !left_out.contains(&&part.tag.0));
+    fields.flat_map(|part| field(&part.tag.0, part.data)).collect()
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn made_up_schedules_mean_the_same() {
+    let game = made_up_world();
+    let mut random = Random::new(4);
+    let mut schedules = Vec::new();
+    for day_of_week in -2..=12 {
+        schedules.push(Schedule { day_of_week, hour: 21, minute: 30, minutes: 8 * 60, ..ANY_TIME });
+        schedules.push(Schedule { day_of_week, hour: 7, minutes: 90, ..ANY_TIME });
+    }
+    for month in -1..=13 {
+        schedules.push(Schedule { month, hour: 23, minutes: 120, ..ANY_TIME });
+        schedules.push(Schedule { month, date: 1, hour: 20, minutes: 240, ..ANY_TIME });
+        schedules.push(Schedule { month, date: 28 + (month & 3), hour: 20, minutes: 300, ..ANY_TIME });
+    }
+    schedules.extend((0..40).map(|_| Schedule {
+        month: random.integer_between(0, 12) as i8 * random.integer_between(0, 1) as i8,
+        day_of_week: random.integer_between(-1, 10) as i8,
+        date: random.integer_between(0, 31) as i8 * random.integer_between(0, 1) as i8,
+        hour: random.integer_between(-1, 24) as i8,
+        minute: random.integer_between(-1, 60) as i8,
+        minutes: random.integer_between(-60, 3000),
+    }));
+    for schedule in &schedules {
+        let theirs = load_package(&game, VERSION, &package_data(0, 18, 0, schedule));
+        same_year(&game, schedule, &theirs);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn schedules_begin_in_the_same_order() {
+    let mut schedules: Vec<_> = real_schedules().into_values().map(|(schedule, ..)| schedule).collect();
+    // The day before the first would be equal to any day on one side and not on the other. No file has it.
+    assert!(schedules.iter().all(|schedule| schedule.date >= 0));
+    for (month, date, day_of_week, hour) in itertools([0, 1, 12], [0, 1, 31], [-1, 0, 6], [-1, 0, 23]) {
+        schedules.push(Schedule { month, date, day_of_week, hour, ..ANY_TIME });
+    }
+    let game = made_up_world();
+    let theirs: Vec<_> =
+        schedules.iter().map(|schedule| load_package(&game, VERSION, &package_data(0, 18, 0, schedule))).collect();
+    for (left, left_form) in schedules.iter().zip(&theirs) {
+        for (right, right_form) in schedules.iter().zip(&theirs) {
+            // SAFETY: the signature of `ComparePackageSchedules`.
+            let order = unsafe {
+                let compare = game.function::<unsafe extern "win64" fn(usize, usize) -> i32>(0x1_4071_d5b0);
+                compare(left_form.address, right_form.address)
+            };
+            let expected = match order {
+                -1 => Ordering::Less,
+                0 => Ordering::Equal,
+                _ => Ordering::Greater,
+            };
+            assert_eq!(schedule::by_start(left, right), expected, "{left:?} {right:?}");
+        }
+    }
+}
+
+/// All combinations of four lists.
+fn itertools<const N: usize>(a: [i8; N], b: [i8; N], c: [i8; N], d: [i8; N]) -> Vec<(i8, i8, i8, i8)> {
+    let mut all = Vec::new();
+    for a in a {
+        for b in b {
+            for c in c {
+                all.extend(d.map(|d| (a, b, c, d)));
+            }
+        }
+    }
+    all
+}
+
+/// A condition about the subject itself whose function, which needs nobody, has to give this number.
+fn condition_field(value: f32) -> Vec<u8> {
+    /// `GetRandomPercent`
+    const FUNCTION: u16 = 77;
+    let mut numbers = [0; 32];
+    numbers[4..8].copy_from_slice(&value.to_le_bytes());
+    numbers[8..10].copy_from_slice(&FUNCTION.to_le_bytes());
+    field(b"CTDA", &numbers)
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_things_keep_a_package_from_running() {
+    let game = made_up_world();
+    let now = Moment { month: 5, day: 4, weekday: Weekday::Friday, hour: 9.5 };
+    set_time(&game, &now);
+    ANSWER.set(Some(1.0));
+    let mut seen = [0; 2];
+    let flags = [0, Flags::NEVER.bits(), Flags::ONCE_PER_DAY.bits(), (Flags::NEVER | Flags::ONCE_PER_DAY).bits()];
+    // Every other flag, as none of them may count.
+    let flags = flags.into_iter().chain((0..32).map(|bit| 1 << bit));
+    for flags in flags {
+        for (kind, kind_flags) in (0..45).flat_map(|kind| [(kind, 0), (kind, 1 << 6), (kind, !(1 << 6))]) {
+            let data = package_data(flags, kind, kind_flags, &ANY_TIME);
+            // Of a custom package, the steps say which template it has. Others have no steps in the game.
+            let is_custom = matches!(kind, 18 | 19);
+            for (own, templates) in [(1.0, 1.0), (1.0, 2.0), (2.0, 1.0)] {
+                if templates != 1.0 && !is_custom {
+                    continue;
+                }
+                let data = [&*data, &condition_field(own)].concat();
+                let ours = read::<Package>(VERSION, &data);
+                // The game changes this kind into another one.
+                let kind = Kind::from_number(ours.kind).unwrap();
+                let theirs = load_package(&game, VERSION, &data);
+                let template_data = [package_data(0, 19, 0, &ANY_TIME), condition_field(templates)].concat();
+                let template = read::<Package>(VERSION, &template_data);
+                let mut place: Fake = [0; 0x92];
+                for is_place_linked in [false, true] {
+                    place[1] = if is_place_linked { 6 } else { 3 };
+                    // SAFETY: the place is there, and the template in what the game made for custom packages.
+                    unsafe {
+                        write(theirs.address, 0x38, (&raw const place).expose_provenance());
+                        if is_custom {
+                            let template = load_package(&game, VERSION, &template_data);
+                            write(theirs.get(0x30), 0x30, template.address);
+                        }
+                    }
+                    for (has_link, was_done) in [(false, false), (false, true), (true, false), (true, true)] {
+                        HAS_LINK.set(Some(has_link));
+                        WAS_DONE.set(was_done);
+                        let circumstances = Circumstances {
+                            now,
+                            was_done_today: was_done,
+                            lacks_link: kind.needs_link(is_place_linked, kind_flags) && !has_link,
+                        };
+                        let template = is_custom.then_some(&template);
+                        let runs = can_run(&ours, template, &circumstances, |conditions| {
+                            conditions.hold(|condition| condition.value == Value::Number(1.0))
+                        });
+                        let expected = game_runs(&game, &theirs, object(1));
+                        assert_eq!(
+                            runs, expected,
+                            "{flags:x} {kind:?} {kind_flags:x} {own} {templates} {circumstances:?}"
+                        );
+                        seen[usize::from(runs)] += 1;
+                    }
+                }
+            }
+        }
+    }
+    println!("{seen:?}");
+    assert!(seen.iter().all(|&count| count > 1000));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_packages_are_for_every_day() {
+    let game = made_up_world();
+    // `BSString`: the text, its length and how much there is room for.
+    let mut reason = [0_usize; 2];
+    for (kind, interrupt, quest) in (0..45).flat_map(|kind| (-1..9).flat_map(move |it| [(kind, it, 0), (kind, it, 1)]))
+    {
+        let mut data = package_data(0, kind, 0, &ANY_TIME);
+        data[11] = interrupt as u8;
+        data.extend(field(b"QNAM", &u32::to_le_bytes(quest)));
+        let theirs = load_package(&game, VERSION, &data);
+        // SAFETY: the quest is there. The signature is that of `PackageList::GetIsValidPackage`.
+        let is_valid = unsafe {
+            write(theirs.address, 0x70, object(quest));
+            let check: unsafe extern "win64" fn(usize, *mut usize, usize) -> bool = game.function(0x1_4072_5ce0);
+            check(theirs.address, reason.as_mut_ptr(), 0)
+        };
+        let ours = check_everyday(&read::<Package>(VERSION, &data));
+        assert_eq!(ours.is_ok(), is_valid, "{kind} {interrupt} {quest}");
+    }
+}
+
+/// What the game remembers of the package that somebody does, as far as flags are concerned.
+fn manner_in_game(manner: Manner, speed: u8) -> [u8; 0x30] {
+    let mut theirs = [0; 0x30];
+    theirs[0x24..0x28].copy_from_slice(&manner.flags.bits().to_le_bytes());
+    theirs[0x28..0x2a].copy_from_slice(&manner.behavior.bits().to_le_bytes());
+    theirs[0x2b] = speed;
+    theirs
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn steps_and_other_packages_change_the_same_flags() {
+    let game = made_up_world();
+    let mut random = Random::new(9);
+    let mut package = |flags: u32| {
+        let mut package = Package::default();
+        (package.flags, package.behavior) = (flags, random.number() as u16);
+        package.speed = random.below(5) as u8;
+        // The place of a package's flags in the game.
+        let mut theirs = [0_u8; 0xc8];
+        theirs[0x20..0x24].copy_from_slice(&package.flags.to_le_bytes());
+        theirs[0x28..0x2a].copy_from_slice(&package.behavior.to_le_bytes());
+        theirs[0x26] = package.speed;
+        (package, theirs)
+    };
+    let mut numbers = Random::new(10);
+    for _ in 0..20_000 {
+        let (ours, mut theirs) = package(numbers.number());
+        let mut manner = Manner::from(&ours);
+
+        let mut of_person = [0_u8; 0x30];
+        of_person[8..0x10].copy_from_slice(&(&raw const theirs).expose_provenance().to_le_bytes());
+        // SAFETY: the signature of `ActorPackage::ResetFlagsFromBasePackage`, which reads the package from there.
+        unsafe { game.function::<unsafe extern "win64" fn(*mut u8)>(0x1_40e2_23c0)(of_person.as_mut_ptr()) };
+        assert_eq!(of_person[0x24..0x2c], manner_in_game(manner, ours.speed)[0x24..0x2c]);
+
+        let bits = [(); 3].map(|()| numbers.number());
+        let changes = FlagChanges {
+            set: bits[0],
+            unset: bits[1],
+            set_behavior: bits[2] as u16,
+            unset_behavior: (bits[2] >> 16) as u16,
+            speed: numbers.below(5) as u8,
+        };
+        let mut their_changes = Vec::new();
+        their_changes.extend([changes.set, changes.unset].map(u32::to_le_bytes).concat());
+        their_changes.extend([changes.set_behavior, changes.unset_behavior].map(u16::to_le_bytes).concat());
+        their_changes.extend([changes.speed, 0, 0, 0]);
+        manner.change(&changes);
+        // SAFETY: the signature of `ActorPackage::ApplyFlagOverrides`.
+        unsafe {
+            let change = game.function::<unsafe extern "win64" fn(*mut u8, *const u8)>(0x1_40e2_23f0);
+            change(of_person.as_mut_ptr(), their_changes.as_ptr());
+        }
+        let speed = of_person[0x2b];
+        assert_eq!(of_person[0x24..0x2c], manner_in_game(manner, speed)[0x24..0x2c]);
+        assert_eq!(manner.speed, Speed::from_number(speed));
+
+        let (other, their_other) = package(numbers.number());
+        let mut manner = Manner::from(&ours);
+        manner.inherit(&Manner::from(&other));
+        // SAFETY: the signature of `TESPackage::CopyAllFlags`.
+        unsafe {
+            let copy = game.function::<unsafe extern "win64" fn(*mut u8, *const u8)>(0x1_4071_79d0);
+            copy(theirs.as_mut_ptr(), their_other.as_ptr());
+        }
+        assert_eq!(theirs[0x20..0x24], manner.flags.bits().to_le_bytes());
+        assert_eq!(theirs[0x28..0x2a], manner.behavior.bits().to_le_bytes());
+        assert_eq!(Speed::from_number(theirs[0x26]), manner.speed);
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn flags_have_the_bits_of_the_game() {
+    // The functions of the game that set a flag of a package. The second list clears it instead.
+    let set = [
+        (0x1_4071_7c70, Flags::UNLOCKS_DOORS_AT_START),
+        (0x1_4071_7ca0, Flags::UNLOCKS_DOORS_AT_END),
+        (0x1_4071_7cd0, Flags::ONCE_PER_DAY),
+        (0x1_4071_7db0, Flags::IS_FROM_SCRIPT),
+        (0x1_4071_f9e0, Flags::HAS_SPEED),
+        (0x1_4071_f760, Flags::SNEAKS),
+        (0x1_4071_f740, Flags::MAY_SWIM),
+        (0x1_4071_f720, Flags::MAY_FALL),
+        (0x1_4071_f9b0, Flags::IGNORES_COMBAT),
+        (0x1_4071_f970, Flags::WEAPON_UNEQUIPPED),
+        (0x1_4071_f7d0, Flags::IS_DEFENSIVE),
+        (0x1_4071_f7f0, Flags::WEAPON_DRAWN),
+        (0x1_4071_f7b0, Flags::CONTINUES_IN_COMBAT),
+        (0x1_4071_fa00, Flags::WEARS_SLEEP_OUTFIT),
+    ];
+    let cleared = [
+        (0x1_4071_7d80, Flags::NOT_IN_FURNITURE_WHEN_LOADED),
+        (0x1_4071_f780, Flags::NO_COMBAT_ALERT),
+        (0x1_4071_f990, Flags::NO_GUARD_WARNING),
+    ];
+    let behavior = [
+        (0x1_4071_f890, Behavior::GREETS_PLAYER),
+        (0x1_4071_f910, Behavior::CHATS),
+        (0x1_4071_f8f0, Behavior::WATCHES_COMBAT),
+        (0x1_4071_f870, Behavior::NOTICES_CORPSES),
+        (0x1_4071_f930, Behavior::REACTS_TO_PLAYER),
+        (0x1_4071_f850, Behavior::COMPLAINS_ABOUT_FRIENDLY_FIRE),
+        (0x1_4071_f810, Behavior::GUARDS_ITS_RADIUS),
+        (0x1_4071_f8b0, Behavior::IDLE_CHATTER),
+        (0x1_4071_f830, Behavior::AVOIDS_RADIATION),
+        (0x1_4071_f950, Behavior::WORLD_INTERACTIONS),
+        (0x1_4071_f8d0, Behavior::NO_CHATTER_IN_SCENE),
+    ];
+    // And those that only say whether a flag is set.
+    let asked = [
+        (0x1_40de_b8c0, Flags::IS_WAITING),
+        (0x1_4071_7cf0, Flags::IS_CREATED),
+        (0x1_4071_7dd0, Flags::NEVER),
+        (0x1_406c_7e30, Flags::MUST_COMPLETE),
+        (0x1_4070_5600, Flags::MUST_REACH_PLACE),
+        (0x1_406c_b920, Flags::WAITS_FOR_DIALOGUE),
+        (0x1_4071_7c60, Flags::UNLOCKS_DOORS_AT_START),
+        (0x1_4071_7c90, Flags::UNLOCKS_DOORS_AT_END),
+        (0x1_4071_7cc0, Flags::ONCE_PER_DAY),
+        (0x1_4071_7da0, Flags::IS_FROM_SCRIPT),
+    ];
+
+    let game = made_up_world();
+    let after = |address, value: bool| {
+        let mut package = [0_u8; 0xc8];
+        // SAFETY: the signature of all of these. They change the flags of a package.
+        unsafe { game.function::<unsafe extern "win64" fn(*mut u8, bool)>(address)(package.as_mut_ptr(), value) };
+        let flags = Flags::from_bits_retain(u32::from_le_bytes(package[0x20..0x24].try_into().unwrap()));
+        (flags, Behavior::from_bits_retain(u16::from_le_bytes([package[0x28], package[0x29]])))
+    };
+    set.iter().for_each(|&(address, flag)| assert_eq!(after(address, true), (flag, Behavior::empty())));
+    cleared.iter().for_each(|&(address, flag)| assert_eq!(after(address, false), (flag, Behavior::empty())));
+    behavior.iter().for_each(|&(address, flag)| assert_eq!(after(address, true), (Flags::empty(), flag)));
+    for (address, flag) in asked {
+        for bit in 0..32 {
+            let mut package = [0_u8; 0xc8];
+            package[0x20..0x24].copy_from_slice(&u32::to_le_bytes(1 << bit));
+            // SAFETY: the signature of all of these.
+            let is_set =
+                unsafe { game.function::<unsafe extern "win64" fn(*const u8) -> bool>(address)(package.as_ptr()) };
+            assert_eq!(is_set, flag.bits() == 1 << bit, "{flag:?} {bit}");
+        }
+    }
+    let mut package = [0_u8; 0x30];
+    package[0x24] = 1;
+    // SAFETY: the signature of `ActorPackage::GetServicesEnabled`, which has the flags of a person.
+    let offers =
+        unsafe { game.function::<unsafe extern "win64" fn(*const u8) -> bool>(0x1_40de_b7a0)(package.as_ptr()) };
+    assert!(offers && Flags::OFFERS_SERVICES.bits() == 1);
+}
