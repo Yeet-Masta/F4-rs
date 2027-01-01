@@ -74,6 +74,7 @@ pub enum Change {
 
 /// What became of a reference that moved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[must_use = "what is gone has to be forgotten by drawing and physics"]
 pub enum Moved {
     /// It is where it was, or in another cell, and still in the world.
     Stays,
@@ -148,7 +149,8 @@ impl Cells {
         &self.nearby
     }
 
-    /// What is in a cell.
+    /// What is in a cell. What was taken out of the world in another way than by [`delete`](Self::delete) is still in
+    /// the list, but its key finds nothing.
     pub fn contents(&self, place: Place) -> &[ReferenceKey] {
         self.contents.get(&place).map_or(&[], Vec::as_slice)
     }
@@ -204,11 +206,6 @@ impl Cells {
         }
     }
 
-    /// Puts a reference that the game made into a cell. It has to be in the world already.
-    pub fn add(&mut self, key: ReferenceKey, place: Place, game: &mut Game<'_>) -> Moved {
-        self.move_to(key, place, game)
-    }
-
     /// Looks whether something that moved is over another square of land now. It has to be called for everything that
     /// moves. In a room, nothing leaves by moving.
     pub fn follow(&mut self, key: ReferenceKey, game: &mut Game<'_>) -> Moved {
@@ -218,7 +215,7 @@ impl Cells {
         if new == old { Moved::Stays } else { self.move_to(key, Place::Square(world, new), game) }
     }
 
-    /// Puts a reference into another cell.
+    /// Puts a reference into another cell, or into its first one if the game has just made it.
     ///
     /// If that is not loaded, only what is always there stays in the world, and people who go into a room: others can
     /// still have to do with them.
@@ -385,7 +382,8 @@ impl Cells {
                 continue;
             }
             let kind = Kind::of(&kept.reference, game.forms);
-            if kind == Kind::Person {
+            // What is always there does not come back once it is taken away, as in the original.
+            if kind == Kind::Person || kept.is_deleted() && is_always_there(&kept.reference) {
                 continue;
             }
             if kind != Kind::Other && !kept.is_deleted() {

@@ -2547,28 +2547,28 @@ address,status,rust_path,note
 0x1401d2600,dropped,,nothing in the executable refers to it
 0x1401d2640,dropped,,nothing in the executable refers to it
 0x1401d26c0,dropped,,nothing in the executable refers to it
-0x1401d2710,todo,,
-0x1401d2730,todo,,
-0x1401d2750,todo,,
-0x1401d2770,todo,,
-0x1401d27e0,todo,,
-0x1401d27f0,todo,,
-0x1401d2840,todo,,
-0x1401d2a70,todo,,
-0x1401d2b20,todo,,
+0x1401d2710,generated,,
+0x1401d2730,generated,,
+0x1401d2750,generated,,
+0x1401d2770,ported,f4_world::cells::grid::Grid::clear,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d27e0,generated,,
+0x1401d27f0,ported,f4_world::cells::grid::Grid::move_to,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d2840,ported,f4_world::cells::grid::Grid::move_to,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d2a70,generated,,
+0x1401d2b20,ported,f4_world::cells::nearby::Nearby::new,crates/f4-oracle/tests/cells.rs::other_settings_have_the_same_cells
 0x1401d2c30,todo,,
-0x1401d2d00,todo,,
+0x1401d2d00,crate,,std
 0x1401d2d30,dropped,,nothing in the executable refers to it
-0x1401d2d70,todo,,
+0x1401d2d70,ported,f4_world::cells::grid::Grid::set,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d2db0,todo,,
-0x1401d2df0,todo,,
-0x1401d2e40,todo,,
+0x1401d2df0,ported,f4_world::cells::nearby::Nearby::come_out,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d2e40,ported,f4_world::cells::nearby::Nearby::go_on,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d2e60,todo,,
 0x1401d2e90,todo,,
 0x1401d2ec0,todo,,
-0x1401d2f40,todo,,
+0x1401d2f40,ported,f4_world::cells::nearby::Nearby::fill_grid,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d30c0,todo,,
-0x1401d3100,todo,,
+0x1401d3100,ported,f4_world::cells::grid::Grid::shift_line,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d3160,todo,,
 0x1401d3230,todo,,
 0x1401d3320,todo,,
@@ -2577,10 +2577,10 @@ address,status,rust_path,note
 0x1401d35d0,todo,,
 0x1401d3690,todo,,
 0x1401d3720,todo,,
-0x1401d37c0,todo,,
-0x1401d38a0,todo,,
+0x1401d37c0,ported,f4_world::cells::grid::Grid::forget,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
+0x1401d38a0,ported,f4_world::cells::nearby::Nearby::attach_and_detach_waiting,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d38e0,todo,,
-0x1401d3b90,todo,,
+0x1401d3b90,ported,f4_world::cells::nearby::Nearby::unload,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x1401d3cf0,todo,,
 0x1401d3d10,dropped,,nothing in the executable refers to it
 0x1401d3d50,todo,,
@@ -2598,14 +2598,14 @@ address,status,rust_path,note
 0x1401d4230,dropped,,nothing in the executable refers to it
 0x1401d4280,dropped,,nothing in the executable refers to it
 0x1401d42d0,dropped,,nothing in the executable refers to it
-0x1401d4370,todo,,
+0x1401d4370,crate,,std
 0x1401d4410,dropped,,nothing in the executable refers to it
-0x1401d44b0,todo,,
+0x1401d44b0,crate,,std
 0x1401d4550,dropped,,nothing in the executable refers to it
 0x1401d4570,dropped,,nothing in the executable refers to it
 0x1401d45f0,dropped,,nothing in the executable refers to it
 0x1401d4630,dropped,,nothing in the executable refers to it
-0x1401d47a0,todo,,
+0x1401d47a0,generated,,
 0x1401d4800,dropped,,nothing in the executable refers to it
 0x1401d4870,dropped,,nothing in the executable refers to it
 0x1401d48e0,dropped,,nothing in the executable refers to it
@@ -2614,8 +2614,8 @@ address,status,rust_path,note
 0x1401d4990,dropped,,nothing in the executable refers to it
 0x1401d49e0,dropped,,nothing in the executable refers to it
 0x1401d4a10,dropped,,nothing in the executable refers to it
-0x1401d4a40,todo,,
-0x1401d4aa0,todo,,
+0x1401d4a40,crate,,std
+0x1401d4aa0,crate,,std
 0x1401d4bf0,todo,,
 0x1401d4c00,dropped,,nothing in the executable refers to it
 0x1401d4c80,dropped,,nothing in the executable refers to it

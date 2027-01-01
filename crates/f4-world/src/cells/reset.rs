@@ -175,6 +175,11 @@ impl Zones {
     /// Whether the time of an area is over.
     pub fn is_over(&self, zone: Link<EncounterZone>, hours: &ResetHours, forms: &Forms, clock: Clock<'_>) -> bool {
         const NEVER_RESETS: u8 = 1;
+        /// The area that the game itself makes, for places that belong to none.
+        const NO_ZONE: FormId = FormId(0x1e);
+        if zone.id == NO_ZONE {
+            return true;
+        }
         if forms.get(zone).is_some_and(|zone| zone.data.flags & NEVER_RESETS != 0) {
             return false;
         }

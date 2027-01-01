@@ -603,7 +603,7 @@ address,status,rust_path,note
 0x1407c5c20,ported,f4_scene::distant::changes::Layer::fade,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c5d30,ported,f4_scene::distant::changes::Layer::leave,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c5f20,ported,f4_scene::distant::changes::Layer::leave,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
-0x1407c5fa0,ported,f4_scene::distant::LoadedCells::touch,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
+0x1407c5fa0,ported,f4_world::cells::grid::LoadedCells::touch,crates/f4-oracle/tests/distant.rs::ways_through_the_commonwealth_show_the_same_blocks
 0x1407c6070,ported,f4_scene::distant::Distant::hurry,crates/f4-oracle/tests/distant.rs::missing_files_leave_the_same_blocks
 0x1407c6100,todo,,
 0x1407c61e0,todo,,

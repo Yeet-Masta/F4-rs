@@ -6740,7 +6740,7 @@ address,status,rust_path,note
 0x1403bc440,todo,,
 0x1403bc470,dropped,,nothing in the executable refers to it
 0x1403bc4b0,dropped,,nothing in the executable refers to it
-0x1403bc4e0,todo,,
+0x1403bc4e0,ported,f4_world::cells::reset::ResetHours::is_over,crates/f4-oracle/tests/cells.rs::areas_are_reset_at_the_same_time
 0x1403bc550,dropped,,nothing in the executable refers to it
 0x1403bc600,dropped,,nothing in the executable refers to it
 0x1403bc6c0,dropped,,nothing in the executable refers to it
@@ -8126,7 +8126,7 @@ address,status,rust_path,note
 0x14040e0b0,todo,,
 0x14040e690,todo,,
 0x14040e9e0,todo,,
-0x14040ec60,todo,,
+0x14040ec60,ported,f4_world::cells::reset::respawns,crates/f4-oracle/tests/cells.rs::the_same_things_are_reset
 0x14040ecd0,todo,,
 0x14040ee00,todo,,
 0x14040ee40,todo,,
@@ -11319,7 +11319,7 @@ address,status,rust_path,note
 0x140492d60,todo,,
 0x140492e90,todo,,
 0x140492f00,todo,,
-0x140492f70,todo,,
+0x140492f70,ported,f4_world::cells::nearby::Nearby::enter_world,crates/f4-oracle/tests/cells.rs::random_ways_have_the_same_cells
 0x140493020,todo,,
 0x140493060,dropped,,nothing in the executable refers to it
 0x140493070,todo,,

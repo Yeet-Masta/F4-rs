@@ -264,7 +264,7 @@ fn a_room_is_as_one_left_it() {
     world.references.set_linked(chest, None, Some(Link::new(FormId(0xc02))));
     world.cells.delete(taken, &mut world.references);
     let made = world.references.add(Reference::object(FormId(0xff00_0001))).unwrap();
-    assert_eq!(world.go(|cells, game| cells.add(made, Place::Room(Link::new(ROOM)), game)), Moved::Stays);
+    assert_eq!(world.go(|cells, game| cells.move_to(made, Place::Room(Link::new(ROOM)), game)), Moved::Stays);
 
     world.go_away();
     assert!([0xc01, 0xc02, 0xc03, 0xff00_0001].iter().all(|&id| !world.is_there(id)));
@@ -299,7 +299,8 @@ fn a_room_is_reset_after_three_days() {
         let taken = world.key(0xc03);
         world.cells.delete(taken, &mut world.references);
         let made = world.references.add(Reference::object(FormId(0xff00_0001))).unwrap();
-        world.go(|cells, game| cells.add(made, Place::Room(Link::new(ROOM)), game));
+        let place = Place::Room(Link::new(ROOM));
+        assert_eq!(world.go(|cells, game| cells.move_to(made, place, game)), Moved::Stays);
         let item = world.key(0xc02);
         assert_eq!(world.go(|cells, game| cells.move_to(item, carried, game)), Moved::Stays);
         world.go_away();
@@ -331,7 +332,8 @@ fn scripts_can_reset_a_room_at_once() {
     let mut world = one_room();
     world.enter(ROOM);
     let made = world.references.add(Reference::object(FormId(0xff00_0001))).unwrap();
-    world.go(|cells, game| cells.add(made, Place::Room(Link::new(ROOM)), game));
+    let place = Place::Room(Link::new(ROOM));
+    assert_eq!(world.go(|cells, game| cells.move_to(made, place, game)), Moved::Stays);
     world.go_away();
     let record = world.forms.cells.get(ROOM).unwrap().clone();
     world.cells.states.get_or_add(&record).left_at = reset::AT_ONCE;
@@ -439,4 +441,17 @@ fn what_is_only_there_with_something_else_follows_it() {
     world.references.get_mut(switch).unwrap().set_disabled(false);
     world.enter(ROOM);
     assert_eq!(are_disabled(&world), [false; 3]);
+}
+
+#[test]
+fn what_is_always_there_stays_away_once_it_is_taken() {
+    let mut world = one_room();
+    world.enter(ROOM);
+    let chest = world.key(0xc00);
+    world.cells.delete(chest, &mut world.references);
+    world.go_away();
+    world.hours += 1000;
+    assert!(reset_of(&world.enter(ROOM)).is_some());
+    assert!(!world.is_there(0xc00));
+    assert!(world.cells.kept().any(|kept| kept.reference.id() == FormId(0xc00)));
 }
