@@ -796,9 +796,9 @@ address,status,rust_path,note
 0x14174cb40,dropped,,"messages, timers and checks for developers"
 0x14174cba0,dropped,,"only a console command uses it, which saves a world for Havok's own tools"
 0x14174cc40,dropped,,only functions that nothing reaches refer to it
-0x14174cd20,dropped,,"messages, timers and checks for developers"
+0x14174cd20,todo,,
 0x14174cde0,dropped,,nothing in the executable refers to it
-0x14174ceb0,dropped,,"messages, timers and checks for developers"
+0x14174ceb0,todo,,
 0x14174cf30,dropped,,nothing in the executable refers to it
 0x14174cf70,dropped,,"messages, timers and checks for developers"
 0x14174cfc0,dropped,,"messages, timers and checks for developers"
