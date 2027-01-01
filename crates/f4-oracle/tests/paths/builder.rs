@@ -8,8 +8,8 @@ use std::{
 use f4_core::{maths::Sphere, random::Random};
 use f4_forms::{Link, form::FormId, navigation::Navigation};
 use f4_navigation::{
-    Action, Allowance, ClosedDoors, Destination, Facing, Footing, Moves, Outcome, Path, PathBuilder, Preference,
-    Presence, Request, Start, Walker,
+    Action, Allowance, ClosedDoors, Destination, Facing, Footing, Moves, Outcome, Path, PathBuilder, PathPoint,
+    Preference, Presence, Request, Start, Walker,
 };
 use f4_oracle::{game::game, records::GameForm};
 use glam::Vec3;
@@ -18,7 +18,7 @@ use crate::{
     Both, GamePoint, bits,
     hazards::{self, any_hazards, any_things},
     room, same_footing, some_places,
-    world::{GameSpot, Maps, cell_of, locks, place_at, show_meshes, show_things, spot},
+    world::{GameSpot, Maps, World, cell_of, locks, place_at, show_meshes, show_things, spot},
 };
 
 /// `BSPathingStart`.
@@ -207,6 +207,9 @@ struct Counts {
     gaps: usize,
     points: usize,
     without_start: usize,
+    most_stops: usize,
+    /// The time of all paths and the longest one, here and in the game.
+    times: [[Duration; 2]; 2],
 }
 
 fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walker) {
@@ -274,25 +277,22 @@ fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walke
     (request, walker)
 }
 
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn paths_are_the_same() {
-    let mut counts = Counts::default();
-    let mut times = [Duration::ZERO; 2];
-    for seed in some_places(400) {
+impl Counts {
+    /// Compares paths between the meshes around one of them, of which so many are loaded.
+    fn compare_around(&mut self, seed: u32, meshes: usize, requests: usize) {
         let mut random = Random::new(seed);
         let mut game = game();
         let maps = Maps::new(&mut game);
         if maps.map.info(Link::new(FormId(seed))).is_none() {
-            continue;
+            return;
         }
         let mut both = Both::with_infos(game, maps.infos);
         both.deleted = if random.below(4) == 0 { 10 } else { 0 };
-        both.load_around(seed, 6);
+        both.load_around(seed, meshes);
         if both.places.is_empty() {
-            continue;
+            return;
         }
-        counts.places += 1;
+        self.places += 1;
         let presence: HashMap<_, _> = (both.places.iter())
             .filter_map(|&(key, _)| {
                 let place = maps.map.info(Link::new(FormId(Maps::id(both.info(key)))))?.place?;
@@ -304,50 +304,72 @@ fn paths_are_the_same() {
         if random.below(4) == 0 {
             world = show_things(any_things(&both, &mut random));
         }
-        for _ in 0..30 {
+        for _ in 0..requests {
             let (request, walker) = any_request(&both, &maps, &mut random);
-            let builder = PathBuilder {
-                map: &maps.map,
-                meshes: &both.meshes,
-                surroundings: &world,
-                settings: &both.settings,
-                walker: &walker,
-            };
-            let before = Instant::now();
-            let ours = builder.build(&request);
-            times[0] += before.elapsed();
-            if ours.stops.first().is_some_and(|start| start.mesh.is_none()) {
-                // The original looks for the edges of a mesh that it does not have, and crashes.
-                counts.without_start += 1;
-                continue;
-            }
-            show_meshes(both.places.iter().map(|&(_, place)| place).collect());
-            let memory = game_request(&both, &request, &walker);
-            let before = Instant::now();
-            let theirs = game_path(&both, &memory);
-            times[1] += before.elapsed();
-            if let Err(difference) = compare(&both, &ours, &theirs) {
-                let points = ours.points.iter().zip(&theirs.points);
-                let points =
-                    points.map(|(ours, theirs)| format!("{} {} | {:?}", ours.position, ours.tangent, theirs.tangent));
-                let points: Vec<_> = points.collect();
-                panic!("{difference}\nfor {request:?}\n{walker:?}\n{:?}\n{}", ours.stops, points.join("\n"));
-            }
-            counts.compared += 1;
-            match ours.outcome {
-                Outcome::Complete => counts.complete += 1,
-                Outcome::Incomplete => counts.incomplete += 1,
-                Outcome::Nowhere => counts.nowhere += 1,
-            }
-            counts.with_doors +=
-                usize::from(ours.points.iter().any(|point| matches!(point.action, Some(Action::Door(_)))));
-            counts.not_loaded_to_the_end += usize::from(ours.points.iter().any(|point| point.is_not_loaded));
-            counts.gaps += usize::from(ours.points.iter().any(|point| !matches!(point.footing, Footing::Triangle(_))));
-            counts.points += ours.points.len();
+            self.compare_one(&both, &maps, &world, &request, &walker);
         }
     }
-    println!("{counts:?} in {times:?}");
+
+    fn compare_one(&mut self, both: &Both, maps: &Maps, world: &World, request: &Request, walker: &Walker) {
+        let builder =
+            PathBuilder { map: &maps.map, meshes: &both.meshes, surroundings: world, settings: &both.settings, walker };
+        let before = Instant::now();
+        let ours = builder.build(request);
+        let our_time = before.elapsed();
+        if ours.stops.first().is_some_and(|start| start.mesh.is_none()) {
+            // The original looks for the edges of a mesh that it does not have, and crashes.
+            self.without_start += 1;
+            return;
+        }
+        show_meshes(both.places.iter().map(|&(_, place)| place).collect());
+        let memory = game_request(both, request, walker);
+        let before = Instant::now();
+        let theirs = game_path(both, &memory);
+        for (times, time) in self.times.iter_mut().zip([our_time, before.elapsed()]) {
+            *times = [times[0] + time, times[1].max(time)];
+        }
+        if let Err(difference) = compare(both, &ours, &theirs) {
+            let points = ours.points.iter().zip(&theirs.points);
+            let points: Vec<_> = points
+                .map(|(ours, theirs)| format!("{} {} | {:?}", ours.position, ours.tangent, theirs.tangent))
+                .collect();
+            panic!("{difference}\nfor {request:?}\n{walker:?}\n{:?}\n{}", ours.stops, points.join("\n"));
+        }
+        self.compared += 1;
+        match ours.outcome {
+            Outcome::Complete => self.complete += 1,
+            Outcome::Incomplete => self.incomplete += 1,
+            Outcome::Nowhere => self.nowhere += 1,
+        }
+        let has = |is: fn(&PathPoint) -> bool| usize::from(ours.points.iter().any(is));
+        self.with_doors += has(|point| matches!(point.action, Some(Action::Door(_))));
+        self.not_loaded_to_the_end += has(|point| point.is_not_loaded);
+        self.gaps += has(|point| !matches!(point.footing, Footing::Triangle(_)));
+        self.points += ours.points.len();
+        self.most_stops = self.most_stops.max(ours.stops.len());
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn paths_are_the_same() {
+    let mut counts = Counts::default();
+    for seed in some_places(400) {
+        counts.compare_around(seed, 6, 30);
+    }
+    println!("{counts:?}");
     let Counts { complete, incomplete, nowhere, with_doors, not_loaded_to_the_end, gaps, .. } = counts;
     let seen = [complete, incomplete, nowhere, with_doors, not_loaded_to_the_end, gaps];
     assert!(counts.compared > 300 && seen.iter().all(|&count| count > 0), "{counts:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn long_paths_are_the_same() {
+    let mut counts = Counts::default();
+    for seed in some_places(1500) {
+        counts.compare_around(seed, 60, 20);
+    }
+    println!("{counts:?}");
+    assert!(counts.complete > 20 && counts.most_stops > 10, "{counts:?}");
 }

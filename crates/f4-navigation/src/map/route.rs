@@ -125,8 +125,8 @@ impl MapSearch<'_> {
         let is_road_end = |mesh| self.map.info(mesh).is_some_and(|info| info.flags & IS_ROAD_END != 0);
         let found = open.find(
             |&mesh| mesh == goal.mesh || is_road_end(mesh),
-            |nodes, current, steps| {
-                let Node { place: mesh, cost, .. } = nodes[current];
+            |open, current, steps| {
+                let Node { place: mesh, cost, .. } = *open.node(current);
                 let Some(info) = self.map.info(mesh) else { return };
                 let here = if mesh == start.mesh { start.position } else { position(info) };
                 let place_of = |mesh, info| if mesh == goal.mesh { goal.position } else { position(info) };

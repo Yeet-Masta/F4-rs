@@ -60,6 +60,9 @@ pub(super) struct Leg {
     pub(super) side: Side,
 }
 
+/// The ways to all corners that are known so far.
+type Ways = Open<(usize, Side), usize, Leg>;
+
 /// The places that a way through a part of a route can go around.
 pub(super) struct Corners<'a> {
     pub(super) search: &'a Search<'a>,
@@ -140,12 +143,12 @@ impl<'a> Corners<'a> {
         open.start((START, Side::Left), START, rest);
         let found = open.find(
             |&corner| corner == GOAL,
-            |nodes, current, steps| {
-                let node = &nodes[current];
+            |open, current, steps| {
+                let node = open.node(current);
                 for next in self.next(node.place) {
                     let way = self.corners[next].circle.center - self.part.end.position;
                     let rest = way.length() * ESTIMATE;
-                    steps.extend(self.legs(node, next).into_iter().map(|(leg, cost)| Step {
+                    steps.extend(self.legs(open, node, next).into_iter().map(|(leg, cost)| Step {
                         key: (next, leg.side),
                         place: next,
                         link: leg,
@@ -180,7 +183,7 @@ impl<'a> Corners<'a> {
     }
 
     /// The ways from a corner to another that are open, with what each costs from the start.
-    fn legs(&self, node: &Node<usize, Leg>, next: usize) -> Vec<(Leg, f32)> {
+    fn legs(&self, open: &Ways, node: &Node<usize, Leg>, next: usize) -> Vec<(Leg, f32)> {
         let (from, to) = (&self.corners[node.place], &self.corners[next]);
         let walker = self.search.walker;
         let can_rise = walker.moves.intersects(Moves::FLY | Moves::FLOAT);
@@ -215,7 +218,7 @@ impl<'a> Corners<'a> {
                     entry_angle: tangent.entry,
                     side: tangent.side,
                 };
-                self.check(node, leg, next)
+                self.check(open, node, leg, next)
             })
             .collect()
     }
@@ -245,12 +248,21 @@ impl<'a> Corners<'a> {
 
     /// Whether the walker fits through an arc around a corner and the straight piece after it. Adds the places and the
     /// cost.
-    fn check(&self, node: &Node<usize, Leg>, mut leg: Leg, next: usize) -> Option<(Leg, f32)> {
+    fn check(&self, open: &Ways, node: &Node<usize, Leg>, mut leg: Leg, next: usize) -> Option<(Leg, f32)> {
         let (from, to) = (&self.corners[node.place], &self.corners[next]);
         let arc = node.before.as_ref().map(|(_, before)| {
             (before.entry, Arc { start: before.entry_angle, end: leg.exit_angle, turn: before.side })
         });
         let Sphere { center, radius } = from.circle;
+        let mut cost = node.cost;
+        if let Some((_, arc)) = &arc {
+            cost += arc.length() * radius;
+        }
+        let key = (next, leg.side);
+        // The way costs at least this much, and it takes time to look whether it is open.
+        if open.is_useless(&key, cost) {
+            return None;
+        }
         if let Some((start, arc)) = &arc {
             leg.exit = self.ground.walk_arc(*start, center, radius, arc)?;
             if !self.is_close(from, leg.exit) {
@@ -263,32 +275,18 @@ impl<'a> Corners<'a> {
             matches!((from.kind, to.kind), (Kind::Start, Kind::BesideStart) | (Kind::BesideGoal, Kind::Goal));
         let skipped = is_at_wall.then_some(leg.side);
         let ends = [from.kind == Kind::Start, to.kind == Kind::Goal];
-        let (entry, length) = self.walk_wide(leg.exit, goal, ends, skipped)?;
+        let (entry, length) = self.ground.walk_with_cost(leg.exit, goal, self.search.settings.preferred_in_line)?;
         leg.entry = entry;
         if !self.is_close(to, entry) {
             return None;
         }
-        let mut cost = node.cost;
-        if let Some((start, arc)) = &arc {
-            if !self.has_room_for_arc(*start, center, radius, arc) {
-                return None;
-            }
-            cost += arc.length() * radius;
-        }
         let detour = self.detour([node.place, next], [leg.exit.position, leg.entry.position])?;
-        Some((leg, cost + (length + detour)))
-    }
-
-    /// Goes straight, if there is room to both sides. Those who start or end there need less in front and behind.
-    fn walk_wide(
-        &self,
-        start: Location,
-        goal: Vec3,
-        [is_start, is_goal]: [bool; 2],
-        skipped: Option<Side>,
-    ) -> Option<(Location, f32)> {
-        let result = self.ground.walk_with_cost(start, goal, self.search.settings.preferred_in_line)?;
-        self.ground.has_room_beside(start, goal, [is_start, is_goal], skipped).then_some(result)
+        cost += length + detour;
+        // To look for room takes the most time by far.
+        let has_room = !open.is_useless(&key, cost)
+            && self.ground.has_room_beside(leg.exit, goal, ends, skipped)
+            && arc.is_none_or(|(start, arc)| self.has_room_for_arc(start, center, radius, &arc));
+        has_room.then_some((leg, cost))
     }
 
     /// Whether the walker fits around a corner, with the side that is closer to it and with the other one.

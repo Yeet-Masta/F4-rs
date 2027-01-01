@@ -93,21 +93,15 @@ impl<'a> Search<'a> {
         }
         let found = open.find(
             |place| place.at == goal.at,
-            |nodes, current, steps| self.add_steps(nodes, current, goal.position, steps),
+            |open, current, steps| self.add_steps(open.node(current), goal.position, steps),
         );
         let Some(Found { places, links, is_complete }) = found else { return Route::default() };
         Route { triangles: places, edges: links, is_complete }
     }
 
     /// Adds the triangles beside one.
-    fn add_steps(
-        &self,
-        nodes: &[Node<Location, EdgeAt>],
-        current: usize,
-        goal: Vec3,
-        steps: &mut Vec<Step<u32, Location, EdgeAt>>,
-    ) {
-        let Node { place: from, cost, .. } = nodes[current];
+    fn add_steps(&self, node: &Node<Location, EdgeAt>, goal: Vec3, steps: &mut Vec<Step<u32, Location, EdgeAt>>) {
+        let Node { place: from, cost, .. } = *node;
         for edge in (0..3).map(|edge| EdgeAt { at: from.at, edge }) {
             let Some(EdgeAt { at, .. }) = self.meshes.other_side(edge) else { continue };
             let place = Location { at, position: self.meshes.center(at) };
