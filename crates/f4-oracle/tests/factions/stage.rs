@@ -2,6 +2,7 @@
 
 use std::{
     ffi::c_void,
+    mem, ptr,
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
@@ -13,7 +14,7 @@ use f4_gameplay::{
         law::{Happening, Message, Rules, Scene},
         people::{Cause, Condition, Warning},
     },
-    factions::Member,
+    factions::{Factions, Member},
 };
 use f4_oracle::{
     game::{Game, text},
@@ -41,7 +42,6 @@ pub enum Event {
     Alarmed(usize),
     CalledForHelp(usize),
     Warned(usize, Option<FormId>),
-    Searched(usize),
     /// The kind of message, and the number in it.
     Read(&'static str, u32),
     Bounty(FormId, u32, u32),
@@ -65,6 +65,8 @@ struct Answers {
     helps: Vec<Vec<bool>>,
     combatants: Vec<bool>,
     looked_for: Vec<Vec<bool>>,
+    fighting: Vec<bool>,
+    sneaking: Vec<bool>,
     owner: Object,
     faction_of_place: Object,
     events: Vec<Event>,
@@ -104,6 +106,19 @@ extern "win64" fn is_combatant(who: Object) -> bool {
     with(|answers| place(answers, who).is_some_and(|who| answers.combatants[who]))
 }
 
+extern "win64" fn is_in_combat(who: Object) -> bool {
+    with(|answers| place(answers, who).is_some_and(|who| answers.fighting[who]))
+}
+
+/// How well somebody sneaks, with the limits that the value has. Everybody sneaks perfectly or not at all.
+extern "win64" fn sneaking(_: Object, _: Object) -> f32 {
+    100.0
+}
+
+extern "win64" fn is_sneaking(who: Object) -> bool {
+    with(|answers| place(answers, who).is_some_and(|who| answers.sneaking[who]))
+}
+
 extern "win64" fn detection_state(who: Object, whom: Object) -> bool {
     ask(|answers| &answers.looked_for, who, whom, false)
 }
@@ -138,6 +153,11 @@ extern "win64" fn faction_of_place(_: Object) -> Object {
     with(|answers| answers.faction_of_place)
 }
 
+/// Finds the only actor with a base.
+extern "win64" fn only_one(base: Object) -> Object {
+    with(|answers| answers.people.iter().copied().find(|&who| read::<Object>(who, BASE) == base).unwrap_or(0))
+}
+
 extern "win64" fn nothing() -> Object {
     0
 }
@@ -158,7 +178,7 @@ fn on_stage(answers: &Answers, who: Object) -> usize {
 extern "win64" fn greet(
     _: Object,
     who: Object,
-    _: i32,
+    about: i32,
     line: i32,
     target: Object,
     _: Object,
@@ -168,9 +188,12 @@ extern "win64" fn greet(
     _: bool,
 ) -> bool {
     const PARTNER: usize = 0x37c;
-    let partner = read::<u32>(who, PARTNER);
+    const IN_COMBAT: i32 = 3;
+    // Only lines about crimes are said to somebody.
+    let (line, partner) = if about == IN_COMBAT { (line, read::<u32>(who, PARTNER)) } else { (FRIEND_DIES, 0) };
     tell(|answers| {
-        let partner = answers.people.iter().position(|&other| read::<u32>(other, HANDLE_COPY) == partner);
+        let partner =
+            answers.people.iter().position(|&other| partner != 0 && read::<u32>(other, HANDLE_COPY) == partner);
         Event::Said { who: on_stage(answers, who), line, target: on_stage(answers, target), partner }
     });
     true
@@ -197,7 +220,16 @@ extern "win64" fn call_for_help(_: Object, who: Object, _: Object) {
     tell(|answers| Event::CalledForHelp(on_stage(answers, who)));
 }
 
+/// Does what the original does before it makes a package to warn a thief, and after that.
 extern "win64" fn warn(who: Object, owner: Object) {
+    if is_in_combat(who) {
+        return;
+    }
+    let count_warning = ptr::with_exposed_provenance::<()>(0x1_40eb_1cd0);
+    // SAFETY: the signature is that of the original, which counts the warnings that the player got.
+    let count_warning: unsafe extern "win64" fn(Object) = unsafe { mem::transmute(count_warning) };
+    // SAFETY: the first one on the stage is the player.
+    unsafe { count_warning(with(|answers| answers.people[0])) };
     let owner = (owner != 0).then(|| FormId(read(owner, 0x14)));
     tell(|answers| Event::Warned(on_stage(answers, who), owner));
 }
@@ -251,6 +283,8 @@ extern "win64" fn well_known() {
 /// Where the tests keep the handle of each person, in a field that none of these functions reads: the time since
 /// when they are under water.
 const HANDLE_COPY: usize = 0x394;
+/// Where an actor has their base.
+const BASE: usize = 0xe0;
 /// Where an actor has their flags.
 const FLAGS: usize = 0x2d0;
 const OTHER_FLAGS: usize = 0x43c;
@@ -259,17 +293,21 @@ const STATE: usize = 0x130;
 const PROCESS: usize = 0x300;
 
 fn replace_all(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 30] = [
+    let stand_ins: [(usize, *const c_void); 34] = [
         (0x1_40da_a580, detection as *const c_void),
         (0x1_40d9_06e0, would_attack as *const c_void),
         (0x1_40d9_0cc0, would_help as *const c_void),
         (0x1_40df_e140, is_combatant as *const c_void),
+        (0x1_40df_f280, is_in_combat as *const c_void),
+        (0x1_406a_1f70, sneaking as *const c_void),
+        (0x1_4002_43e0, is_sneaking as *const c_void),
         (0x1_40da_a310, detection_state as *const c_void),
         (0x1_40e4_6390, knowledge as *const c_void),
         (0x1_40f5_d620, same_object as *const c_void),
         (0x1_40f0_f190, best_detection as *const c_void),
         (0x1_4047_ed20, owner as *const c_void),
         (0x1_4038_0ee0, faction_of_place as *const c_void),
+        (0x1_405b_4000, only_one as *const c_void),
         // Keywords, places, the list of events, and what stops somebody from talking.
         (0x1_401e_29d0, nothing as *const c_void),
         (0x1_4040_eff0, nothing as *const c_void),
@@ -381,7 +419,10 @@ impl Stage {
             self.conditions[place] = make_up_condition(place, random);
         }
         let people: Vec<_> = self.town.people.iter().map(|somebody| somebody.address).collect();
-        let combatants = self.conditions.iter().map(|condition| condition.is_combatant).collect();
+        let all = |is: fn(&Condition) -> bool| self.conditions.iter().map(is).collect::<Vec<_>>();
+        let combatants = all(|condition| condition.is_combatant);
+        let (fighting, sneaking) =
+            (all(|condition| condition.is_in_combat), all(|condition| condition.sneaks_perfectly));
         with(|answers| {
             *answers = Answers {
                 people: people.clone(),
@@ -390,6 +431,8 @@ impl Stage {
                 helps,
                 combatants,
                 looked_for,
+                fighting,
+                sneaking,
                 owner: 0,
                 faction_of_place: game_faction(of_place),
                 events: Vec::new(),
@@ -468,7 +511,20 @@ impl Stage {
     /// Lets something happen in the game.
     pub fn act_there<R>(&self, action: impl FnOnce(&Game, &[Object]) -> R) -> R {
         let people: Vec<_> = self.town.people.iter().map(|somebody| somebody.address).collect();
-        action(&self.town.game, &people)
+        // The game looks for owners among everybody of whom there is only one.
+        const FORMS: usize = 0x1_458c_f080;
+        const PEOPLE: usize = 0x4a0;
+        let bases: Vec<Object> = self.town.unique_bases();
+        let forms = zeroed(0x1020);
+        write(forms, PEOPLE, (bases.as_ptr(), bases.len() as u32, 0_u32, bases.len() as u32));
+        let place = self.town.game.global::<Object>(FORMS);
+        // SAFETY: a pointer of the game, which is as before afterwards.
+        unsafe {
+            let before = place.replace(forms);
+            let result = action(&self.town.game, &people);
+            place.write(before);
+            result
+        }
     }
 
     /// Takes what happened in the game.
@@ -540,6 +596,36 @@ impl Stage {
     pub fn set_owner(&mut self, owner: Option<FormId>, address: Object) {
         with(|answers| answers.owner = address);
         self.town.owner = owner.map(|owner| Who::Base(Link::new(owner)));
+    }
+
+    /// Kills somebody, without that anybody is to blame.
+    pub fn kill(&mut self, place: usize) {
+        let condition = &mut self.conditions[place];
+        (condition.is_dead, condition.is_down, condition.is_unconscious) = (true, true, false);
+        let who = self.address(place);
+        write(who, STATE, read::<u32>(who, STATE) & !ALIVE | DEAD << 17);
+    }
+
+    pub fn debug(&self) {
+        for place in 0..self.keys.len() {
+            let member = self.town.member(place);
+            eprintln!(
+                "{place}: {:x} {:x} {:?} unique {} factions {:?} crime {:?} sees {:?} {:?}",
+                read::<u32>(self.address(place), 0x10),
+                read::<Object>(self.address(place), BASE),
+                member.person,
+                is_unique(self.town.people[place].person),
+                member.factions(),
+                member.crime_faction(),
+                with(|answers| answers.detection[place].clone()),
+                self.conditions[place]
+            );
+        }
+    }
+
+    /// Lets the game's lists do something.
+    pub fn lists_there(&self) -> Object {
+        self.lists()
     }
 
     /// What both remember about the crimes, for a comparison.
@@ -747,6 +833,10 @@ fn line(kind: CrimeKind, minds: bool) -> i32 {
     }
 }
 
+/// The bits of how somebody is that are 0 if they are well.
+const ALIVE: u32 = 0x1e_0000;
+const DEAD: u32 = 2;
+
 fn make_up_condition(place: usize, random: &mut Random) -> Condition {
     let mut is = |chance: u32| random.below(100) < chance;
     let is_player = place == 0;
@@ -762,6 +852,9 @@ fn make_up_condition(place: usize, random: &mut Random) -> Condition {
         is_in_kill_move: is(4),
         is_combatant: is(10),
         can_talk: is(80),
+        is_in_combat: is(20),
+        is_searching: is(50),
+        sneaks_perfectly: is(30),
         is_near: true,
         ..Condition::default()
     }
@@ -770,8 +863,6 @@ fn make_up_condition(place: usize, random: &mut Random) -> Condition {
 /// Lets somebody in the game be like that.
 fn set_condition(game: &Game, who: Object, place: usize, condition: &Condition) {
     const REFERENCE_COUNT: usize = 0x28;
-    const ALIVE: u32 = 0x1e_0000;
-    const DEAD: u32 = 2;
     const UNCONSCIOUS: u32 = 3;
     const DOWN: u32 = 7;
     write(who, 0x14, 0x1000 + place as u32);
@@ -799,8 +890,14 @@ fn set_condition(game: &Game, who: Object, place: usize, condition: &Condition) 
     };
     write(who, STATE, read::<u32>(who, STATE) & !ALIVE | life << 17);
     let bit = |is: bool, place: u32| u32::from(is) << place;
-    write(who, 0x10, read::<u32>(who, 0x10) & !(1 << 11 | 1 << 5) | bit(condition.is_gone, 11));
-    let flags = bit(condition.is_guard, 30) | bit(condition.is_teammate, 26) | bit(condition.is_paralyzed, 31);
+    // New people do not count until the game has them in the world.
+    const IS_NOT_READY: u32 = 1 << 21;
+    let form_flags = read::<u32>(who, 0x10) & !(1 << 11 | 1 << 5 | IS_NOT_READY);
+    write(who, 0x10, form_flags | bit(condition.is_gone, 11));
+    let flags = bit(condition.is_guard, 30)
+        | bit(condition.is_searching, 14)
+        | bit(condition.is_teammate, 26)
+        | bit(condition.is_paralyzed, 31);
     write(who, FLAGS, flags);
     write(who, OTHER_FLAGS, bit(condition.is_in_kill_move, 14) | bit(condition.can_talk, 13));
     write(who, 0x398, 0_u32);
@@ -844,6 +941,10 @@ impl People for Stage {
         self.keys[0]
     }
 
+    fn factions(&self) -> &Factions {
+        &self.town.factions
+    }
+
     fn member(&self, who: ActorKey) -> Member<'_> {
         self.town.member(self.place(who))
     }
@@ -867,8 +968,9 @@ impl People for Stage {
         &self.keys[1..]
     }
 
-    fn only_one(&self, _: FormId) -> Option<ActorKey> {
-        None
+    fn only_one(&self, person: FormId) -> Option<ActorKey> {
+        let mut people = self.town.people.iter();
+        people.position(|somebody| somebody.person.id == person).map(|place| self.keys[place])
     }
 
     fn detection(&self, observer: ActorKey, other: ActorKey) -> i32 {

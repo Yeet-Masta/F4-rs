@@ -243,6 +243,16 @@ impl Town {
 
     /// Lets somebody appear.
     pub fn add(&mut self, person: &'static Form<Person>) -> usize {
+        let same = self.people.iter().find(|other| other.person.id == person.id);
+        let base = same.map_or_else(|| self.make_base(person), |other| read(other.address, 0xe0));
+        let address = self.game.create_form(PlacedPerson::TAG).unwrap().address;
+        write(address, 0xe0, base);
+        self.people.push(Somebody { person, actor: Actor::default(), address });
+        self.people.len() - 1
+    }
+
+    /// Makes the base of somebody in the game.
+    fn make_base(&self, person: &Form<Person>) -> Object {
         let base = self.game.create_form(Person::TAG).unwrap().address;
         write(base, 0x14, person.id.0);
         write(base, 0x70, person.data.stats.flags);
@@ -259,10 +269,20 @@ impl Town {
         }
         let crime_faction = person.data.crime_faction.map_or(0, |faction| self.game_faction(faction));
         write(base, 0x2c8, crime_faction);
-        let address = self.game.create_form(PlacedPerson::TAG).unwrap().address;
-        write(address, 0xe0, base);
-        self.people.push(Somebody { person, actor: Actor::default(), address });
-        self.people.len() - 1
+        base
+    }
+
+    /// The bases of all people of the owner of whom there is only one.
+    pub fn unique_bases(&self) -> Vec<Object> {
+        const IS_UNIQUE: u32 = 1 << 5;
+        static BASES: OnceLock<Vec<(FormId, Object)>> = OnceLock::new();
+        let bases = BASES.get_or_init(|| {
+            let people = owners().people.iter().filter(|person| person.data.stats.flags & IS_UNIQUE != 0);
+            people.map(|person| (person.id, self.make_base(person))).collect()
+        });
+        let own = |id: FormId| self.people.iter().find(|somebody| somebody.person.id == id);
+        let base = |&(id, base): &(FormId, Object)| own(id).map_or(base, |own| read(own.address, 0xe0));
+        bases.iter().map(base).collect()
     }
 
     /// Something in the game of the same type as what a person is put together from.

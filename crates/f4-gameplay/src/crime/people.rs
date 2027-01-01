@@ -3,12 +3,15 @@
 use f4_forms::{FormId, Link, faction::Faction};
 use f4_world::{ActorKey, ReferenceKey, ownership::Who};
 
-use crate::factions::Member;
+use crate::factions::{Factions, Member};
 
 /// What crimes need to know about people and things. Other parts of the game answer.
 pub trait People {
     /// The player.
     fn player(&self) -> ActorKey;
+
+    /// The factions of people of whom there is only one.
+    fn factions(&self) -> &Factions;
 
     /// Somebody, as far as factions go.
     fn member(&self, who: ActorKey) -> Member<'_>;

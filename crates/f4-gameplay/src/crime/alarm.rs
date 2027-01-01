@@ -752,8 +752,7 @@ fn only_member<'a>(
     let Scene { people, forms, .. } = scene;
     let mut first = None;
     for person in forms.people.iter().filter(|person| is_unique(person)) {
-        let is_in = person.data.factions.iter().any(|&(other, rank)| other == faction && rank >= 0);
-        if first.is_none() && is_in {
+        if first.is_none() && people.factions().member(person, None).is_in_by_base(faction) {
             first = Some(person);
         }
         if let Some(who) = people.only_one(person.id).filter(|&who| people.member(who).is_in(faction)) {

@@ -13,8 +13,12 @@ mod town;
 use std::{ffi::c_void, sync::Mutex};
 
 use f4_core::random::Random;
+use f4_forms::{FormId, FormType, Link, item::MiscItem};
 use f4_gameplay::{
-    crime::Bounties,
+    crime::{
+        Bounties,
+        alarm::{Loot, Theft},
+    },
     factions::{
         Attitude,
         relationships::{Favors, Level, Values},
@@ -266,6 +270,111 @@ proptest! {
             stage.act_there(|game, people| {
                 call!(game, 0x1_40d8_4330, fn(usize, usize), people[victim], people[killer]);
             });
+            same_memories!(stage);
+        }
+    }
+}
+
+/// A thing that somebody can take, here and in the game.
+fn loot(stage: &Stage, random: &mut Random) -> (Loot, [usize; 2]) {
+    let (value, weight) = (random.integer_between(0, 120), random.below(20) as f32);
+    let data = [&b"DATA\x08\0"[..], &value.to_le_bytes(), &weight.to_le_bytes()].concat();
+    let form = stage.town.game.load_form(MiscItem::TAG, 131, &data).address;
+    let loot = Loot { base: Link::new(FormId(0x900)), value, weight, is_person: false };
+    (loot, [form, 0])
+}
+
+/// Lets somebody pick a pocket, on both sides.
+fn pick_pocket(stage: &mut Stage, random: &mut Random) {
+    let others = stage.keys.len() as u32 - 1;
+    let victim = 1 + random.below(others) as usize;
+    let thief = if random.below(5) > 0 { 0 } else { 1 + random.below(3) as usize };
+    if thief == victim {
+        return;
+    }
+    let (loot, instance) = loot(stage, random);
+    let has_loot = random.below(4) > 0;
+    let count = 1 + random.below(3);
+    let [who, from] = [thief, victim].map(|place| stage.keys[place]);
+    stage.act(|law, scene| law.pickpocket(who, from, has_loot.then_some(loot), count, scene));
+    stage.act_there(|game, people| {
+        let instance = if has_loot { instance.as_ptr().expose_provenance() } else { 0 };
+        call!(game, 0x1_40d8_3530, fn(usize, usize, usize, i32), people[thief], people[victim], instance, count as i32);
+    });
+}
+
+/// Lets somebody steal, on both sides.
+fn steal(stage: &mut Stage, random: &mut Random) {
+    let others = stage.keys.len() as u32 - 1;
+    let thief = if random.below(4) > 0 { 0 } else { 1 + random.below(others) as usize };
+    let from = (random.below(3) > 0).then(|| 1 + random.below(others) as usize);
+    let owner = 1 + random.below(others) as usize;
+    let member = stage.town.member(owner);
+    let owner = match random.below(4) {
+        0 => None,
+        1 => member.crime_faction().map(|faction| (faction.id, stage.town.game_faction(faction))),
+        _ => Some((member.person, town::read(stage.town.people[owner].address, 0xe0))),
+    };
+    let (id, address) = owner.unzip();
+    stage.set_owner(id, address.unwrap_or(0));
+    let (loot, instance) = loot(stage, random);
+    let has_loot = random.below(4) > 0;
+    let (count, value) = (1 + random.below(3), random.below(200));
+    let theft = Theft {
+        from: from.map(|from| stage.keys[from].into()),
+        loot: has_loot.then_some(loot),
+        count,
+        value,
+        owner: None,
+        allows_warning: random.below(3) > 0,
+        is_ride: false,
+        is_never_ignored: false,
+    };
+    let who = stage.keys[thief];
+    if std::env::var_os("DBG").is_some() {
+        eprintln!("steal {thief} {theft:?} owner {owner:?}");
+        stage.debug();
+    }
+    stage.act(|law, scene| law.steal(who, theft, scene));
+    stage.act_there(|game, people| {
+        let instance = if has_loot { instance.as_ptr().expose_provenance() } else { 0 };
+        let from = from.map_or(0, |from| people[from]);
+        call!(
+            game,
+            0x1_40d8_28f0,
+            fn(usize, usize, usize, i32, i32, usize, bool),
+            people[thief],
+            from,
+            instance,
+            count as i32,
+            value as i32,
+            0,
+            theft.allows_warning
+        );
+    });
+}
+
+proptest! {
+    #![proptest_config(few_cases())]
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn pickpockets_are_treated_alike(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        for _ in 0..1 + random.below(3) {
+            pick_pocket(&mut stage, random);
+            same_memories!(stage);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's files"]
+    fn thieves_are_treated_alike(seed: u32) {
+        let random = &mut Random::new(seed);
+        let mut stage = Stage::new(random);
+        for _ in 0..1 + random.below(4) {
+            steal(&mut stage, random);
             same_memories!(stage);
         }
     }
