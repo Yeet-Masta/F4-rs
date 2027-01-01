@@ -1469,6 +1469,8 @@ fn difficulties_change_the_same() {
     let global = world.theirs[&FormId(made_up::GLOBALS + 1)];
     let list = empty_form(&game, Tag(*b"FLST"), FormId(0x1400));
     let items = [global, world.theirs[&FormId(made_up::PERKS)]];
+    // SAFETY: global variables have their value there.
+    let value = unsafe { ((global + place::GLOBAL) as *const f32).read() };
     // SAFETY: a list of forms has the address of its items and their number there, and the game gets it back.
     unsafe {
         ((list + 0x20) as *mut usize).write(items.as_ptr().expose_provenance());
@@ -1517,8 +1519,11 @@ fn difficulties_change_the_same() {
             }
         }
     }
-    // SAFETY: as above.
-    unsafe { *game.global::<usize>(SURVIVAL_LIST) = 0 };
+    // Other tests compare with the variable. SAFETY: as above.
+    unsafe {
+        ((global + place::GLOBAL) as *mut f32).write(value);
+        *game.global::<usize>(SURVIVAL_LIST) = 0;
+    }
 }
 
 #[test]
