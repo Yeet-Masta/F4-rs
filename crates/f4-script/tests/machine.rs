@@ -184,7 +184,7 @@ fn scripts_call_the_game() {
     let [Report::Run { severity: Severity::Warning, problem, calls }] = &log[..] else { panic!("{log:?}") };
     assert_eq!(*problem, Problem::Native("Text(\"Codsworth\") bought nothing".into()));
     let running: Vec<_> = calls.iter().map(|call| (&*call.function, &*call.source)).collect();
-    assert_eq!(running, [("Sell", "native"), ("SellTwo", "Till.psc")]);
+    assert_eq!(running, [("Sell", "<native>"), ("SellTwo", "Till.psc")]);
 }
 
 #[test]

@@ -315,7 +315,7 @@ impl Machine {
     pub(super) fn running(&self, frame: &Frame) -> Running {
         let (source, line) = match &frame.function.body {
             Body::Script(code) => (Arc::clone(&code.source), code.lines.get(frame.step).copied()),
-            Body::Native | Body::Get(_) | Body::Set(_) => (Arc::from("native"), None),
+            Body::Native | Body::Get(_) | Body::Set(_) => (Arc::from("<native>"), None),
         };
         let object = frame.object().and_then(|object| self.heap.objects.get(object));
         Running {

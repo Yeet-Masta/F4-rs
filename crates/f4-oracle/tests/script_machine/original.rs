@@ -9,12 +9,15 @@ use std::{
     collections::HashMap,
     ffi::{CStr, CString, c_char, c_void},
     ptr,
+    rc::Rc,
 };
 
 use f4_core::name::Name;
 use f4_formats::reader;
 use f4_oracle::game::Game;
 use f4_script::{Handle, Value};
+
+use super::deeds::{DEEDS, THEIRS};
 
 /// What `BSScript::Variable` is: the type, and a value or where it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,11 +58,15 @@ struct Store {
 
 const _: () = assert!(size_of::<Variable>() == 0x10 && size_of::<Array>() == 0x20);
 
+/// The files of the classes, by name in small letters.
+pub type Files = Rc<HashMap<String, Vec<u8>>>;
+
 thread_local! {
-    /// The files of the classes, by name in small letters.
-    static FILES: RefCell<HashMap<String, Vec<u8>>> = RefCell::default();
+    static FILES: RefCell<Files> = RefCell::default();
     /// What the log was told, with how bad it is.
     static LOG: RefCell<Vec<(u32, String)>> = RefCell::default();
+    /// The stacks that are finished, by the number that they got, and what came out.
+    static ENDED: RefCell<Vec<(u32, Variable)>> = RefCell::default();
 }
 
 /// Places of the game's functions that the stand-ins need.
@@ -110,6 +117,57 @@ extern "win64" fn nothing() -> usize {
 
 extern "win64" fn yes() -> usize {
     1
+}
+
+/// How many ticks of the clock are a millisecond.
+const TICKS: f32 = 1e4;
+
+/// Stands in for `BSPrecisionTimer::GetTimer`.
+extern "win64" fn time() -> i64 {
+    THEIRS.with_borrow_mut(|diary| diary.look_at_clock() as i64) * TICKS as i64
+}
+
+/// Stands in for the function of a `NF_util::NativeFunctionBase` that gets the arguments and calls the game.
+extern "win64" fn act(
+    function: usize,
+    _self: usize,
+    _machine: usize,
+    stack: u32,
+    result: *mut Variable,
+    frame: usize,
+) -> bool {
+    /// `Stack::GetPageForFrame` and `Stack::GetStackFrameVariable`.
+    const PAGE: usize = 0x1_4270_4000;
+    const ARGUMENT: usize = 0x1_4270_4060;
+    const INTEGER: usize = 3;
+    const BOOL: usize = 5;
+
+    let of: usize = get(frame, 0);
+    let page = call!(PAGE, of, frame => u32);
+    let [who, number] = [0, 1].map(|index| get::<Variable>(call!(ARGUMENT, of, frame, index, page => usize), 0));
+    let deed = &DEEDS[get::<usize>(function, NUMBER)];
+    let given = THEIRS.with_borrow_mut(|diary| {
+        diary.act(deed.name, stack, &text(&raw const who.value), number.value as i32)
+    });
+    let result_of = |kind, value| Variable { kind, value };
+    // SAFETY: the game has an empty variable there.
+    unsafe {
+        *result = match given {
+            Some(_) if deed.is_latent => result_of(BOOL, 1),
+            Some(number) => result_of(INTEGER, number as u32 as usize),
+            None => result_of(BOOL, 0),
+        };
+    }
+    true
+}
+
+/// Where a function for scripts has its number among [`DEEDS`], behind all that the original has.
+const NUMBER: usize = 0x58;
+
+/// Stands in for the function of an `IStackCallbackFunctor` that gets the result.
+extern "win64" fn end(callback: usize, result: *const Variable) {
+    // SAFETY: the game passes what the function returned.
+    ENDED.with_borrow_mut(|ended| ended.push((get(callback, 0x18), unsafe { *result })));
 }
 
 /// Stands in for `ErrorLogger::PostErrorImpl`.
@@ -216,15 +274,21 @@ pub struct Object(pub usize);
 
 impl<'a> Original<'a> {
     /// A new machine that finds these files by the names of their classes.
-    pub fn new(game: &'a mut Game, files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Self {
+    pub fn new(game: &'a mut Game, files: Files) -> Self {
         /// The value of `iMaxStackDepth:Papyrus` and the others that the game begins with.
         const MEMORY: [usize; 4] = [0x80, 0x200, 0x12c00, 100];
         /// `BSPrecisionTimer::fFrequencyMS`, which the game sets when it starts.
         const TICKS_PER_MILLISECOND: usize = 0x1_4384_5850;
         // SAFETY: a number in the image. The budget that the machine gets only has to be more than it needs.
-        unsafe { *game.global::<f32>(TICKS_PER_MILLISECOND) = 1e4 };
-        FILES.set(files.into_iter().map(|(name, data)| (name.to_lowercase(), data)).collect());
+        unsafe { *game.global::<f32>(TICKS_PER_MILLISECOND) = TICKS };
+        FILES.set(files);
         LOG.take();
+        THEIRS.take();
+        ENDED.take();
+        /// `BSPrecisionTimer::GetTimer`.
+        const GET_TIME: usize = 0x1_41b1_58f0;
+        // SAFETY: it has the same signature. Time stands still in all other tests of this program.
+        unsafe { game.replace(GET_TIME, time as _) };
 
         let logger = memory(0xa0);
         call!(0x1_4270_a160, logger, c"Papyrus".as_ptr() => usize);
@@ -302,6 +366,77 @@ impl<'a> Original<'a> {
 
     /// Runs a function of an object, or a global one of a class.
     pub fn call(&self, class: &str, object: Option<Object>, function: &str, arguments: &[Variable]) -> Variable {
+        let query = self.query(class, object, function, arguments);
+        let stack = self.stack(0);
+        call!(0x1_4273_e810, self.machine, stack, &raw const query, false => u32);
+        self.finish(stack)
+    }
+
+    /// Lets the machine call a function in the next update. The result gets this number.
+    pub fn start(&self, number: u32, class: &str, object: Option<Object>, function: &str, arguments: &[Variable]) {
+        let callback = fake(&[(5, end as _)]);
+        // SAFETY: the third field of a made-up object. The second one counts who has it.
+        unsafe { *((callback + 0x18) as *mut u32) = number };
+        let query = self.query(class, object, function, arguments);
+        call!(0x1_4273_db60, self.machine, self.stack(callback), &raw const query => bool);
+    }
+
+    /// What was finished since the last time.
+    pub fn ended(&self) -> Vec<(u32, Value)> {
+        ENDED.take().into_iter().map(|(number, result)| (number, self.value(&result))).collect()
+    }
+
+    /// Ends the wait of a stack.
+    pub fn end_wait(&self, stack: u32, result: &Variable) {
+        call!(0x1_4273_6f10, self.machine, stack, &raw const *result => usize);
+    }
+
+    /// A new stack.
+    fn stack(&self, callback: usize) -> usize {
+        let (nobody, mut stack) = (0_usize, 0_usize);
+        call!(0x1_4274_2070, self.machine, 0, &raw const callback, &raw const nobody, &raw mut stack => usize);
+        stack
+    }
+
+    /// Adds the functions of the made-up game.
+    pub fn add_deeds(&self) {
+        /// The table of a native function in the original. The last two are its own, and are abstract here.
+        const FUNCTIONS: usize = 0x1_42db_38d8;
+        const COUNT: usize = 21;
+        /// The type of the result, the types of the parameters, and the two flags.
+        const RETURNS: usize = 0x28;
+        const PARAMETERS: usize = 0x30;
+        const IS_IMMEDIATE: usize = 0x41;
+        const IS_LATENT: usize = 0x42;
+        const TEXT: usize = 2;
+        const INTEGER: usize = 3;
+
+        let mut named: Vec<_> =
+            (1..COUNT).map(|place| (place, get::<*const c_void>(FUNCTIONS, place * size_of::<usize>()))).collect();
+        named.extend([(COUNT, yes as *const c_void), (COUNT + 1, act as _)]);
+        let table = functions(&named).expose_provenance();
+        for (number, deed) in DEEDS.iter().enumerate() {
+            let class = if deed.is_method { c"Pawn" } else { c"Game" };
+            let name = CString::new(deed.name).unwrap();
+            let function = memory(0x60);
+            call!(0x1_4270_da50, function, name.as_ptr(), class.as_ptr(), !deed.is_method, 2 => usize);
+            let parameters: usize = get(function, PARAMETERS);
+            // SAFETY: fields of the function that was just made, and the types of its two parameters.
+            unsafe {
+                *(function as *mut usize) = table;
+                *((function + RETURNS) as *mut usize) = INTEGER;
+                *((parameters + 0x8) as *mut usize) = TEXT;
+                *((parameters + 0x18) as *mut usize) = INTEGER;
+                *((function + IS_IMMEDIATE) as *mut bool) = deed.is_immediate;
+                *((function + IS_LATENT) as *mut bool) = deed.is_latent;
+                *((function + NUMBER) as *mut usize) = number;
+            }
+            assert!(call!(0x1_4273_38a0, self.machine, function => bool), "{} is not taken", deed.name);
+        }
+    }
+
+    /// What a call needs, a `RawFuncCallQuery`.
+    fn query(&self, class: &str, object: Option<Object>, function: &str, arguments: &[Variable]) -> usize {
         const METHOD: u32 = 0;
         const GLOBAL: u32 = 1;
         let kind = self.class(class).unwrap_or_else(|| panic!("{class} is not linked: {:?}", self.log()));
@@ -315,7 +450,9 @@ impl<'a> Original<'a> {
             0x1_4275_a6f0, query, call, &raw const kind, &raw const name, &raw const target, &raw const arguments
             => usize
         );
-        self.run(query)
+        // SAFETY: the second field counts who has it. This one always does.
+        unsafe { *((query + 8) as *mut u32) += 1 };
+        query
     }
 
     /// Changes a property of an object as the game does it. Returns whether that is possible.
@@ -348,21 +485,18 @@ impl<'a> Original<'a> {
         items.count
     }
 
-    /// Runs what a `RawFuncCallQuery` says to its end, and gives the result.
-    fn run(&self, query: usize) -> Variable {
+    /// Runs a stack to its end, and gives the result.
+    fn finish(&self, stack: usize) -> Variable {
         /// How often the machine may put something off before the script counts as endless.
         const ROUNDS: u32 = 1000;
         const STATE: usize = 0x68;
         const FINISHED: u32 = 1;
 
-        let (none, mut stack) = (0_usize, 0_usize);
-        call!(0x1_4274_2070, self.machine, 0, &raw const none, &raw const none, &raw mut stack => usize);
-        call!(0x1_4273_e810, self.machine, stack, &raw const query, false => u32);
         for _ in 0..ROUNDS {
             if get::<u32>(stack, STATE) == FINISHED {
                 break;
             }
-            self.update();
+            self.settle_once();
         }
         assert_eq!(get::<u32>(stack, STATE), FINISHED, "the script did not end: {:?}", self.log());
         get(stack, 0x70)
@@ -372,21 +506,31 @@ impl<'a> Original<'a> {
     fn settle(&self) {
         /// A call is put off once, and so is its return.
         const ENOUGH: usize = 4;
-        (0..ENOUGH).for_each(|_| self.update());
+        (0..ENOUGH).for_each(|_| self.settle_once());
     }
 
-    /// Lets functions run, and then begins and ends the calls that the machine has put off.
-    fn update(&self) {
+    fn settle_once(&self) {
         /// How many milliseconds the machine may use.
         const BUDGET: f32 = 1e6;
-        /// `UpdateTasklets` and `Update`.
-        const UPDATES: [usize; 2] = [0x1_4273_1ec0, 0x1_4273_17c0];
-        for address in UPDATES {
-            // SAFETY: both have this signature.
-            unsafe {
-                let update: unsafe extern "win64" fn(usize, f32) = std::mem::transmute(address);
-                update(self.machine, BUDGET);
-            }
+        self.run_scripts(BUDGET);
+        self.update(BUDGET);
+    }
+
+    /// `UpdateTasklets`: lets functions run.
+    pub fn run_scripts(&self, milliseconds: f32) {
+        self.spend(0x1_4273_1ec0, milliseconds);
+    }
+
+    /// `Update`: begins and ends the calls that the machine has put off.
+    pub fn update(&self, milliseconds: f32) {
+        self.spend(0x1_4273_17c0, milliseconds);
+    }
+
+    fn spend(&self, address: usize, milliseconds: f32) {
+        // SAFETY: both have this signature.
+        unsafe {
+            let update: unsafe extern "win64" fn(usize, f32) = std::mem::transmute(address);
+            update(self.machine, milliseconds);
         }
     }
 

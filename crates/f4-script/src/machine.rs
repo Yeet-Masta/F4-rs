@@ -218,6 +218,11 @@ impl Machine {
         self.attached.get(&handle).map_or(&[], Vec::as_slice)
     }
 
+    /// What an object is on.
+    pub fn handle(&self, object: ObjectId) -> Option<Handle> {
+        self.heap.objects.get(object)?.handle
+    }
+
     /// The name of an object's class.
     pub fn class_of(&self, object: ObjectId) -> Option<Name> {
         Some(self.classes.class(self.heap.objects.get(object)?.class).name)

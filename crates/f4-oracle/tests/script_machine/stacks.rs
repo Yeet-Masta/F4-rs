@@ -1,0 +1,269 @@
+//! Many stacks at once: in which order they run, how they wait for each other and for the game, and what happens when
+//! time or memory runs out.
+
+use f4_core::random::Random;
+use f4_oracle::game::{Game, game};
+use f4_script::Value;
+
+use super::{
+    both::{Argument, Both, Twin},
+    compiled::{Access, Class, Function, Property},
+    deeds::{self, OURS},
+    steps::files,
+};
+
+/// More milliseconds than anything needs.
+const PLENTY: f32 = 1e6;
+
+/// A class whose objects call the game and each other.
+fn worker() -> Class {
+    let functions = [
+        // Each of these takes more than one turn of 100 steps.
+        ("int Count(string who, int to)", "int i, int n, bool b", COUNT),
+        ("int Ask(string who, int number)", "int r", "CallStatic Game Ask r who number\nAddInts r r 1\nReturn r"),
+        ("int Wait(string who, int number)", "int r", WAIT),
+        ("int WaitNow(string who, int number)", "int r", "CallStatic Game WaitNow r who number\nReturn r"),
+        ("int Refuse(string who, int number)", "int r", "CallStatic Game Refuse r who number\nReturn r"),
+        // Goes into another object, which stays shut until it is done.
+        ("int Visit(string who, int number)", "int r", VISIT),
+        ("int Hello(string who, int number)", "int n, int r", HELLO),
+        ("int Own(string who, int number)", "int r, int n", OWN),
+        ("int Deep(string who, int number)", "int r, int n, bool b", DEEP),
+        ("int Endless(string who, int number)", "int n", "CallStatic Game Spend n who number\nJump -1"),
+        ("int Late(string who, int number)", "int n", "CallStatic Game SpendLate n who number\nJump -1"),
+    ];
+    Class {
+        name: "Worker",
+        parent: "Pawn",
+        variables: vec![("other", "Worker", ""), ("visits", "int", "0")],
+        properties: vec![
+            Property { name: "Other", kind: "Worker", access: Access::Variable("other", true, true) },
+            Property { name: "Visits", kind: "int", access: Access::Variable("visits", true, true) },
+        ],
+        states: vec![("", functions.map(|(signature, locals, code)| Function::new(signature, locals, code)).into())],
+        ..Class::default()
+    }
+}
+
+/// Counts slowly, and tells of every 20th number.
+const COUNT: &str = r#"
+    AddInts i i 1
+    Remainder n i 20
+    Equal b n 0
+    JumpUnless b 2
+    CallStatic Game Tell n who i
+    Less b i to
+    JumpIf b -6
+    Return i
+"#;
+/// Waits twice, and looks at a variable before and afterwards.
+const WAIT: &str = r#"
+    CallStatic Game Tell r who visits
+    CallStatic Game Wait r who number
+    CallStatic Game Tell r who r
+    CallMethod Stay self r who visits
+    CallStatic Game Tell r who visits
+    Return r
+"#;
+const VISIT: &str = r#"
+    CallMethod Hello other r who number
+    CallStatic Game Tell number who r
+    GetProperty Visits other number
+    CallStatic Game Tell number who number
+    Return r
+"#;
+/// Changes something before it has finished, so that others could see it if they were let in.
+const HELLO: &str = r#"
+    AddInts visits visits 1
+    CallMethod Count self n who 60
+    CallMethod Touch self n who visits
+    AddInts r visits number
+    Return r
+"#;
+/// Calls its own object through a variable of another, and one without an object in between.
+const OWN: &str = r#"
+    CallMethod Ask self r who number
+    CallStatic Game Ask n who r
+    CallMethod Hello self r who n
+    CallStatic Game Tell n who visits
+    Return r
+"#;
+const DEEP: &str = r#"
+    AddInts n number 1
+    Less b n 400
+    JumpUnless b 2
+    CallMethod Deep self r who n
+    Return n
+"#;
+
+const WHO: [&str; 6] = ["ann", "ben", "cat", "dan", "eve", "fay"];
+
+/// Machines with some workers, each of which knows the next one.
+fn workers(game: &mut Game, count: u32) -> (Both<'_>, Vec<Twin>) {
+    let classes = deeds::classes().into_iter().chain([worker()]);
+    let mut both = Both::new(game, files(classes), &["Pawn"]);
+    both.add_deeds();
+    let workers: Vec<_> = (0..count).map(|number| both.object("Worker", Some(0x801 + 2 * number))).collect();
+    for (index, &worker) in workers.iter().enumerate() {
+        both.give(worker, "Other", workers[(index + 1) % workers.len()]);
+    }
+    (both, workers)
+}
+
+fn arguments(who: usize, number: i32) -> [Argument; 2] {
+    [Argument::Text(WHO[who % WHO.len()]), Argument::Integer(number)]
+}
+
+/// Runs frames until `count` stacks have ended. Returns what they gave and how many frames that took.
+fn finish(both: &mut Both<'_>, count: usize, scripts: f32, update: f32) -> (Vec<(u32, Value)>, usize) {
+    let mut ended = Vec::new();
+    for frames in 1..5000 {
+        ended.extend(both.frame(scripts, update).ended);
+        if ended.len() >= count {
+            return (ended, frames);
+        }
+    }
+    panic!("only {} of {count} ended", ended.len());
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn stacks_take_turns() {
+    let mut game = game();
+    let (mut both, workers) = workers(&mut game, 3);
+    for (number, &worker) in workers.iter().enumerate() {
+        both.start(number as u32, "Worker", Some(worker), "Count", &arguments(number, 100 - 20 * number as i32));
+    }
+    let mut events = Vec::new();
+    let mut ended = Vec::new();
+    while ended.len() < 3 {
+        let progress = both.frame(PLENTY, PLENTY);
+        events.extend(progress.events);
+        ended.extend(progress.ended);
+    }
+    assert_eq!(ended.iter().map(|(number, _)| *number).collect::<Vec<_>>(), [2, 1, 0]);
+    // 20 numbers need more than 100 steps, so everybody has told of one before the first tells of another. Giving each
+    // of them something took the first three numbers of stacks.
+    assert_eq!(events[..4], ["3: Tell ann 20", "4: Tell ben 20", "5: Tell cat 20", "3: Tell ann 40"]);
+}
+
+/// Everything at once, many times: functions begin and waits end at any time, and the time that there is often ends in the
+/// middle. Each comparison is of what happened in which order.
+#[test]
+#[ignore = "needs the game's executable"]
+fn any_frames_do_the_same() {
+    const ROUNDS: u32 = 300;
+    const FUNCTIONS: [&str; 11] =
+        ["Count", "Ask", "Wait", "WaitNow", "Refuse", "Visit", "Visit", "Hello", "Own", "Late", "Endless"];
+    /// The parts of these are no whole milliseconds, as the two machines round them differently.
+    const BUDGETS: [f32; 6] = [0.0, 0.5, 3.0, 11.0, 41.0, PLENTY];
+
+    let mut game = game();
+    let (mut events, mut ended, mut ended_waits) = (0, 0, 0);
+    for seed in 0..ROUNDS {
+        let mut random = Random::new(seed);
+        let count = 1 + random.below(5);
+        let (mut both, workers) = workers(&mut game, count);
+        // One that takes time at each look at the clock, and others where only functions of the game do.
+        let does_tick = seed % 3 == 0;
+        both.set_tick(u64::from(does_tick));
+        let mut number = 0;
+        for frame in 0..40 {
+            for _ in 0..if frame < 25 { random.below(4) } else { 0 } {
+                let function = FUNCTIONS[random.below(FUNCTIONS.len() as u32) as usize];
+                // Those without an end would use up everything if there is plenty.
+                let amount = if function == "Count" { random.below(70) } else { 1 + random.below(9) };
+                let worker = workers[random.below(count) as usize];
+                let given = arguments(random.below(6) as usize, amount as i32);
+                both.start(number, "Worker", Some(worker), function, &given);
+                number += 1;
+            }
+            let [scripts, mut update] = [(); 2].map(|()| BUDGETS[random.below(5) as usize]);
+            if does_tick && update > 0.0 {
+                // In the update, the original looks at the clock once more than the port does.
+                update = PLENTY;
+            }
+            let progress = both.frame(scripts, update);
+            events += progress.events.len();
+            ended += progress.ended.len();
+            for stack in waiting() {
+                if random.below(3) == 0 {
+                    both.end_wait(stack, Argument::Integer(random.below(100) as i32));
+                    ended_waits += 1;
+                }
+            }
+            workers.iter().for_each(|&worker| both.compare_object(worker, "a frame").unwrap());
+        }
+    }
+    println!("{events} calls of the game, {ended} stacks ended, {ended_waits} waits");
+    assert!(events > 10_000 && ended > 2000 && ended_waits > 1000);
+}
+
+/// The stacks that wait for the game in both machines.
+fn waiting() -> Vec<u32> {
+    OURS.with_borrow(|diary| diary.waiting.clone())
+}
+
+/// Stacks wait in lines that are full at some point. Then those that came last are served first.
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_get_full() {
+    let mut game = game();
+    for count in [127, 128, 129, 300] {
+        let (mut both, workers) = workers(&mut game, 2);
+        // All want to go into the second worker.
+        for number in 0..count {
+            both.start(number, "Worker", Some(workers[1]), "Hello", &arguments(number as usize, number as i32));
+        }
+        finish(&mut both, count as usize, PLENTY, PLENTY);
+    }
+    for count in [1023, 1024, 1025, 1200] {
+        let (mut both, _) = workers(&mut game, 1);
+        for number in 0..count {
+            both.start(number, "Game", None, "Ask", &arguments(number as usize, number as i32));
+        }
+        let (ended, _) = finish(&mut both, count as usize, PLENTY, PLENTY);
+        let last = ended.last().map(|(number, _)| *number);
+        assert_eq!(last, Some(if count > 1024 { 1024 } else { count - 1 }));
+    }
+}
+
+/// Without memory, stacks wait until others give some back.
+#[test]
+#[ignore = "needs the game's executable"]
+fn memory_runs_out() {
+    let mut game = game();
+    let (mut both, workers) = workers(&mut game, 20);
+    for (number, &worker) in workers.iter().enumerate() {
+        both.start(number as u32, "Worker", Some(worker), "Deep", &arguments(number, 0));
+    }
+    // Each goes 100 deep. They begin one after the other, as all would need more than there is.
+    let (_, frames) = finish(&mut both, 20, 0.0, PLENTY);
+    println!("{frames} frames");
+
+    // Most of these wait for the game and keep their memory meanwhile.
+    for number in 0..700 {
+        both.start(number, "Worker", Some(workers[number as usize % 20]), "WaitNow", &arguments(0, number as i32));
+    }
+    let mut ended = 0;
+    while ended < 700 {
+        let waiting = waiting();
+        ended += both.frame(PLENTY, PLENTY).ended.len();
+        waiting.iter().take(50).for_each(|&stack| both.end_wait(stack, Argument::Integer(1)));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn waits_that_nobody_has() {
+    let mut game = game();
+    let (mut both, workers) = workers(&mut game, 1);
+    both.start(0, "Worker", Some(workers[0]), "Wait", &arguments(0, 1));
+    // It is there, but does not wait.
+    both.end_wait(1, Argument::Integer(1));
+    both.frame(PLENTY, PLENTY);
+    both.frame(PLENTY, PLENTY);
+    assert_eq!(waiting(), [1]);
+    both.end_wait(1, Argument::Integer(1));
+    both.end_wait(7, Argument::None);
+}
