@@ -3,7 +3,7 @@
 use f4_oracle::game::game;
 
 use super::{
-    both::Both,
+    both::{Argument, Both},
     compiled::{Class, Function, is_valid},
 };
 
@@ -254,6 +254,45 @@ fn one_value_makes_another() {
         values.map(move |value| (format!("{step} {value}"), &step[step.len() - 1..]))
     });
     compare(is.chain(single));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn empty_arrays_become_none() {
+    let codes =
+        ["ArrayClear ii2\nCast ss ii2", "ArrayClear ss2\nCast vv ss2", "ArrayClear ii2\nCast ii ii2", "Cast ss ii2"];
+    let codes = codes.into_iter().flat_map(|code| {
+        let array = code.split(' ').nth_back(1).unwrap_or_default();
+        // Nothing can be added to an array that is not there.
+        [
+            format!("{code}\nEqual b {array} None"),
+            format!("{code}\nArrayAdd {array} None 1\nArrayLength i {array}\nCast b i"),
+        ]
+    });
+    compare(codes.map(|code| (code, "b")));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn variables_with_the_same_name() {
+    let functions = [
+        ("string Locals()", "int x, string x, float y, string s", "Assign x 3\nAssign x \"text\"\nCast s x\nReturn s"),
+        ("string Others()", "string x, int x, string s", "Assign x 3\nAssign x \"text\"\nCast s x\nReturn s"),
+        ("string Parameter(int x)", "string x, string s", "Assign x \"text\"\nCast s x\nReturn s"),
+        ("string Parameters(int x, string x)", "string s", "Cast s x\nReturn s"),
+    ];
+    let functions = functions.map(|(signature, locals, code)| Function::new(signature, locals, code));
+    let mut game = game();
+    let mut both = Both::new(&mut game, files(class(functions.to_vec())), &[]);
+    let object = both.object("Steps", Some(0x800));
+    for (name, arguments) in [
+        ("Locals", vec![]),
+        ("Others", vec![]),
+        ("Parameter", vec![Argument::Integer(5)]),
+        ("Parameters", vec![Argument::Integer(5), Argument::Text("five")]),
+    ] {
+        both.call("Steps", Some(object), name, &arguments);
+    }
 }
 
 #[test]

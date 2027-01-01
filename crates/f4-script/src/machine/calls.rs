@@ -7,7 +7,7 @@ use f4_core::name::Name;
 use super::{Execution, Frame, Next};
 use crate::{
     Call, Surroundings, Value, ValueType,
-    class::{Body, Callee, ClassId, Function, Operand, Place, Type},
+    class::{Body, Callee, ClassId, Function, Operand, Place, Property, Type},
     heap::{ObjectId, Variable},
     native::{CallError, Outcome, Severity},
     report::{CallProblem, Problem},
@@ -173,16 +173,15 @@ impl<E: Surroundings> Execution<'_, E> {
             return Err(CallProblem::BrokenObject { class: class_name, function: name });
         }
 
-        let property = |access| {
+        let property = |access, function_of: fn(&Property) -> Option<&Arc<Function>>| {
             let found = classes.property(class, name);
             let (owner, property) = found.ok_or(CallProblem::NoProperty { property: name, class: class_name })?;
-            let function = if access == "getter" { &property.get } else { &property.set };
             let missing = CallProblem::NoAccess { access, property: name, class: class_name };
-            Ok((owner, function.as_ref().ok_or(missing)?))
+            Ok((owner, function_of(property).ok_or(missing)?))
         };
         let (owner, function) = match called {
-            Called::Get { .. } => property("getter")?,
-            Called::Set { .. } => property("setter")?,
+            Called::Get { .. } => property("getter", |property| property.get.as_ref())?,
+            Called::Set { .. } => property("setter", |property| property.set.as_ref())?,
             Called::Method { .. } | Called::Parent { .. } | Called::Global { .. } => {
                 let found = classes.method(class, object.state, name);
                 found.ok_or(CallProblem::NoMethod { function: name, class: class_name })?

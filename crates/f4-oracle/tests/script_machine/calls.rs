@@ -216,7 +216,7 @@ fn calls_that_do_not_work_say_so() {
 
 /// Scripts of several classes, some of the game, and one whose functions look for the others.
 fn neighbours() -> Vec<Class> {
-    const CLASSES: [&str; 7] = ["Thing", "Person", "Left", "Right", "RightChild", "Fixed", "FixedChild"];
+    const CLASSES: [&str; 8] = ["Thing", "Person", "Left", "Right", "RightChild", "Fixed", "FixedChild", "FixedPerson"];
     let casts = CLASSES.iter().flat_map(|class| {
         let array = format!("{class}[]");
         let other = format!("{class} to, {class} none, {array} many, bool b, string s, string r");
@@ -239,17 +239,26 @@ fn neighbours() -> Vec<Class> {
         class("RightChild", "Right"),
         Class { is_const: true, ..class("Fixed", "Thing") },
         Class { is_const: true, ..class("FixedChild", "Fixed") },
+        Class { is_const: true, ..class("FixedPerson", "Person") },
     ]
 }
 
 #[test]
 #[ignore = "needs the game's executable"]
 fn casts_find_other_scripts_on_the_thing() {
-    const ALL: [&str; 7] = ["Left", "Right", "RightChild", "Fixed", "FixedChild", "Thing", "Person"];
+    const ALL: [&str; 8] = ["Left", "Right", "RightChild", "Fixed", "FixedChild", "FixedPerson", "Thing", "Person"];
     let mut game = game();
     // A form with bit 0 is a `Thing`, and one with bit 1 a `Person`.
     for form in [0b00, 0b01, 0b11, 0b10] {
-        for scripts in [&ALL[..5], &ALL[3..5], &["Left", "FixedChild", "Fixed"], &["Left"], &["Right", "Left"], &ALL] {
+        for scripts in [
+            &ALL[..5],
+            &ALL[3..5],
+            &["Left", "FixedChild", "Fixed"],
+            &["Left"],
+            &["Right", "Left"],
+            &["Left", "FixedPerson"],
+            &ALL,
+        ] {
             let mut both = Both::new(&mut game, files(neighbours()), &["Thing", "Person"]);
             let objects: Vec<(&str, Twin)> =
                 scripts.iter().map(|&class| (class, both.object(class, Some(0x800 | form)))).collect();

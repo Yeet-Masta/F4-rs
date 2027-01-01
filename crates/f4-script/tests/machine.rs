@@ -258,16 +258,21 @@ fn the_lowest_number_can_be_divided() {
     assert_eq!(problems(&mut machine), []);
 }
 
-/// A struct that has itself can only be seen to some depth from outside.
+/// A struct that has itself can only be seen to some depth, from outside and as text.
 #[test]
 fn circles_end() {
-    use Operation::{Return, StructCreate, StructSet};
+    use Operation::{Cast, Return, StructCreate, StructSet};
     let code = vec![
         (StructCreate, vec![var("r")]),
         (StructSet, vec![var("r"), Given::Text(name("next")), var("r")]),
         (Return, vec![var("r")]),
     ];
-    let mut shop = shop(vec![("Circle", global(function("Till#Receipt", "", "Till#Receipt r", code)))]);
+    let mut written = code.clone();
+    written.splice(2.., [(Cast, vec![var("s"), var("r")]), (Return, vec![var("s")])]);
+    let mut shop = shop(vec![
+        ("Circle", global(function("Till#Receipt", "", "Till#Receipt r", code))),
+        ("Written", global(function("string", "", "Till#Receipt r, string s", written))),
+    ]);
     let mut machine = Machine::default();
     let mut value = machine.call_global(&natives(), &mut shop, name("Till"), name("Circle"), vec![]);
     let mut depth = 0;
@@ -276,6 +281,10 @@ fn circles_end() {
         depth += 1;
     }
     assert!((2..100).contains(&depth), "{depth}");
+
+    let text = machine.call_global(&natives(), &mut shop, name("Till"), name("Written"), vec![]);
+    let Value::Text(text) = text else { panic!("{text:?}") };
+    assert!(text.contains("next = [") && text.contains("next = ..."), "{text}");
 }
 
 /// Arrays that nobody has any more go away, and the others stay.

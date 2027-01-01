@@ -11,7 +11,7 @@ use crate::{
 
 /// How many structs and arrays can be in each other. Compiled scripts never have more than two, but a file that was made
 /// in another way can even have a struct in itself.
-const DEEPEST: u32 = 16;
+pub(super) const DEEPEST: u32 = 16;
 
 impl Machine {
     /// A copy of a variable for the world outside. Objects that are on nothing mean nothing there.

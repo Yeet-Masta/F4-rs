@@ -2,7 +2,7 @@
 
 use f4_core::name::Name;
 
-use super::Machine;
+use super::{Machine, convert::DEEPEST};
 use crate::{Surroundings, class::Field, heap::Variable};
 
 /// Longer text is cut off, but for text that already is some.
@@ -13,12 +13,14 @@ impl Machine {
     pub(super) fn text_of(&self, engine: &impl Surroundings, value: &Variable) -> String {
         match value {
             Variable::Text(text) => shortened(text, LONGEST),
-            value => self.quoted_text_of(engine, value),
+            value => self.quoted_text_of(engine, value, DEEPEST),
         }
     }
 
-    /// As [`text_of`](Self::text_of), but with quotes around text, as it is in an array or a struct.
-    fn quoted_text_of(&self, engine: &impl Surroundings, value: &Variable) -> String {
+    /// As [`text_of`](Self::text_of), but with quotes around text, as it is in an array or a struct. A struct that has
+    /// itself ends in dots after some `depth`. The original never ends there, and crashes.
+    fn quoted_text_of(&self, engine: &impl Surroundings, value: &Variable, depth: u32) -> String {
+        let Some(depth) = depth.checked_sub(1) else { return "...".into() };
         match value {
             Variable::None | Variable::Object(_, None) | Variable::Struct(_, None) | Variable::Any(None) => {
                 "None".into()
@@ -33,18 +35,19 @@ impl Machine {
             &Variable::Number(number) => text_of_number(number),
             Variable::Bool(true) => "True".into(),
             Variable::Bool(false) => "False".into(),
-            Variable::Any(Some(value)) => self.quoted_text_of(engine, value),
+            Variable::Any(Some(value)) => self.quoted_text_of(engine, value, depth),
             &Variable::Struct(id, Some(record)) => {
                 let values = self.heap.records.get(record).map_or(&[][..], Vec::as_slice);
                 let members = self.classes.structure(id).members.iter().zip(values);
-                let text =
-                    |(member, value): (&Field, &Variable)| (Some(member.name), self.quoted_text_of(engine, value));
+                let text = |(member, value): (&Field, &Variable)| {
+                    (Some(member.name), self.quoted_text_of(engine, value, depth))
+                };
                 listed(members.map(text))
             }
             &Variable::Array(_, array) => {
                 let array = array.and_then(|array| self.heap.arrays.get(array));
                 let items = array.map_or(&[][..], |array| &array.items);
-                listed(items.iter().map(|item| (None, self.quoted_text_of(engine, item))))
+                listed(items.iter().map(|item| (None, self.quoted_text_of(engine, item, depth))))
             }
         }
     }

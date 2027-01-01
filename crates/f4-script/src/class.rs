@@ -309,8 +309,8 @@ impl Classes {
 
     /// The state in which objects of a class begin.
     pub fn start_state(&self, id: ClassId) -> Name {
-        let states = self.family(id).map(|(_, class)| class.start_state);
-        states.into_iter().find(|state| !state.is_empty()).unwrap_or_else(|| Name::new(""))
+        let mut states = self.family(id).map(|(_, class)| class.start_state);
+        states.find(|state| !state.is_empty()).unwrap_or_else(|| Name::new(""))
     }
 
     /// What scripts call a type.
