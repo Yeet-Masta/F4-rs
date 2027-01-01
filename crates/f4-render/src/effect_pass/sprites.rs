@@ -257,3 +257,89 @@ impl Sprites {
         Axes { right: right * size, up: up * size }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Mat4;
+
+    use super::*;
+
+    /// A camera in the middle of the world that looks along its x axis.
+    const VIEW: View = View {
+        view: Mat4::from_cols_array_2d(&[[0., 0., 1., 0.], [0., 1., 0., 0.], [1., 0., 0., 0.], [0., 0., 0., 1.]]),
+        projection: Mat4::IDENTITY,
+        position: Vec3::ZERO,
+        depths: [1.0, 1000.0],
+    };
+
+    fn sprites() -> Sprites {
+        Sprites {
+            frames: Vec::new(),
+            aspect: 1.0,
+            stretch: None,
+            orientation: Orientation::Upright,
+            fade: DistanceFade::default(),
+        }
+    }
+
+    fn sprite(distance: f32) -> Sprite {
+        Sprite {
+            position: Vec3::X * distance,
+            velocity: Vec3::ZERO,
+            color: Vec4::ONE,
+            size: 1.0,
+            angle: 0.0,
+            frame: 0,
+            part_of_life: 0.0,
+        }
+    }
+
+    fn corners(sprites: &Sprites, all: &[Sprite]) -> Vec<u8> {
+        sprites.corners(all, Vec3::ZERO, &Transform::IDENTITY, &VIEW)
+    }
+
+    #[test]
+    fn particles_fade_near_the_camera_and_far_away() {
+        let fade = DistanceFade { far_end: 300.0, far_start: 200.0, near_start: 50.0, near_end: 10.0 };
+        for (distance, expected) in [
+            (0.0, 0.0),
+            (10.0, 0.0),
+            (20.0, 0.25),
+            (50.0, 1.0),
+            (199.0, 1.0),
+            (200.0, 1.0),
+            (275.0, 0.25),
+            (300.0, 0.0),
+            (1e6, 0.0),
+        ] {
+            assert_eq!(fade.at(distance), expected, "{distance}");
+        }
+        // Without numbers, only what is exactly at the camera is gone.
+        assert_eq!([0.0, 0.1, 1e6].map(|distance| DistanceFade::default().at(distance)), [0.0, 1.0, 1.0]);
+    }
+
+    #[test]
+    fn only_so_many_particles_are_drawn_and_the_farthest_first() {
+        let all: Vec<_> = (1..=Sprites::MOST as u16 + 1).map(|number| sprite(number.into())).collect();
+        let corners = corners(&sprites(), &all);
+        let size = Sprites::LAYOUT.size();
+        assert_eq!(corners.len(), Sprites::MOST * 4 * size);
+        let depth = |corner: usize| f16::from_le_bytes([corners[corner * size], corners[corner * size + 1]]).to_f32();
+        assert_eq!([depth(0), depth(4), depth(Sprites::MOST * 4 - 1)], [1025.0, 1024.0, 2.0]);
+    }
+
+    #[test]
+    fn colors_end_where_screens_do() {
+        // The original keeps the lowest byte, and has 126, 255, 205 and 254 for these.
+        let bright = Sprite { color: Vec4::new(1.5, 1.0, -0.2, 2.0), ..sprite(5.0) };
+        assert_eq!(corners(&sprites(), &[bright])[8..12], [255, 255, 0, 255]);
+    }
+
+    #[test]
+    fn slow_and_fast_particles_have_their_shapes() {
+        let stretch = Stretch { aspect: 0.5, speeds: [10.0, 20.0] };
+        for (speed, expected) in [(0.0, 2.0), (10.0, 2.0), (15.0, 1.25), (20.0, 0.5), (90.0, 0.5)] {
+            assert_eq!(stretch.aspect_at(speed, 2.0), expected, "{speed}");
+        }
+    }
+}
