@@ -444,7 +444,7 @@ fn any_race(version: u16, random: &mut Random) -> Vec<u8> {
             8 => {
                 add(b"MTYP", &few_bytes(random));
                 let numbers: Vec<_> = (0..28).flat_map(|_| (random.below(100) as f32).to_le_bytes()).collect();
-                add(b"SPED", &numbers[..size_in_version(Tag(*b"MOVT"), Tag(*b"SPED"), version, 0).unwrap()]);
+                add(b"SPED", &numbers[..crate::size_in_version(Tag(*b"MOVT"), Tag(*b"SPED"), version, 0).unwrap()]);
             }
             9 => add([b"NAM7", b"NAM8", b"RNAM", b"SNMV", b"QSTI"][random.below(5) as usize], &few_bytes(random)),
             10 => add(b"HLTX", any_name(random)),
@@ -492,7 +492,7 @@ fn any_race(version: u16, random: &mut Random) -> Vec<u8> {
             }
             21 => {
                 let mut numbers = any_bytes(random, 220);
-                numbers.truncate(size_in_version(Race::TAG, Tag(*b"DATA"), version, 0).unwrap());
+                numbers.truncate(crate::size_in_version(Race::TAG, Tag(*b"DATA"), version, 0).unwrap());
                 add(b"DATA", &numbers);
                 add(b"ANAM", [&b"Meshes\\body.nif\0"[..], b".nif\0", b"a\0"][random.below(3) as usize]);
             }

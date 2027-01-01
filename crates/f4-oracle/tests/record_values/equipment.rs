@@ -245,7 +245,7 @@ fn weapons_mean_the_same() {
         // All versions that the port reads.
         let version = 0x4e + (round % 54) as u16;
         let numbers: Vec<u8> = (0..34).flat_map(|_| random.number().to_le_bytes()).collect();
-        let mut stats = numbers[..size_in_version(Weapon::TAG, Tag(*b"DNAM"), version, 0).unwrap()].to_vec();
+        let mut stats = numbers[..crate::size_in_version(Weapon::TAG, Tag(*b"DNAM"), version, 0).unwrap()].to_vec();
         // Its kind, of which there are few.
         stats[if version < 0x57 { 58 } else { 54 }] = (round % 20) as u8;
         let parts = [

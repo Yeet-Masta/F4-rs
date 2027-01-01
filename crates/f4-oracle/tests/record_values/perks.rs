@@ -160,7 +160,7 @@ fn any_perk(version: u16, random: &mut Random) -> Vec<u8> {
                     }
                     if operand == 4 {
                         data.extend(field(Tag(*b"EPF2"), b"Open\0"));
-                        let size = size_in_version(Perk::TAG, Tag(*b"EPF3"), version, 0).unwrap();
+                        let size = crate::size_in_version(Perk::TAG, Tag(*b"EPF3"), version, 0).unwrap();
                         data.extend(field(Tag(*b"EPF3"), &numbers(random, size)));
                     }
                     let value = match operand {
