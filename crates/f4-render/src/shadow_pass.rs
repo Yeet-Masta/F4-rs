@@ -68,11 +68,7 @@ impl Lamp {
     pub(crate) fn is_near(&self, from: Vec3) -> bool {
         let Sphere { center, radius } = self.sphere(self.scale);
         let is_near = center.distance_squared(from) - radius * radius < DISTANCE * DISTANCE;
-        match self.shape {
-            // The game takes cones that never fade for ones that are too far away.
-            LampShape::Cone { .. } => is_near && self.shadow.is_none_or(|shadow| !shadow.never_fades),
-            _ => is_near || self.shadow.is_some_and(|shadow| shadow.never_fades),
-        }
+        is_near || self.shadow.is_some_and(|shadow| shadow.never_fades)
     }
 
     /// The cameras that see what throws its shadows.
@@ -379,7 +375,8 @@ mod tests {
             (ball, true, false),
             (cone, true, false),
             (Lamp { shadow: endless, ..ball }, true, true),
-            (Lamp { shadow: endless, ..cone }, false, false),
+            // The original has these off, near ones too.
+            (Lamp { shadow: endless, ..cone }, true, true),
         ] {
             assert_eq!([2990.0, 3010.0].map(|distance| lamp.is_near(Vec3::Y * distance)), [near, far], "{lamp:?}");
         }

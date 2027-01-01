@@ -11,6 +11,7 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | `atan2`, reciprocal square roots and sines | Approximations and tables: off by up to 0.00002, 1.2 % and one of 512 steps | The ordinary functions. `rotation::blend` stays approximate, as every animation uses it | Nobody, as far as known | `crates/f4-oracle/tests/maths.rs`, each with its tolerance |
 | What throws shadows of the sun from above or below what the camera sees | Is chosen with its own volumes around the camera's view | Is all that is between the sun and what the camera sees | Shadows of far things could be there that the original leaves out. None is known | `the_sun_throws_shadows` in `crates/f4-oracle/tests/drawing/shadows.rs` |
 | Lamps that do not shine on water, if they are among its first six | Leaves what was in the buffer before in their place, so the water may reflect another lamp | They have no light there | Water near such lamps could lose a reflection that was never meant | `places_and_lamps_match` in `crates/f4-oracle/tests/layers/water.rs`, `still_water_looks_as_computed` in `crates/f4-oracle/tests/drawing/water.rs` |
+| Lamps with a shadow and a cone that never fade | Are always off: it takes them for too far away | Are on, however far away | There are three: the projector of the Starlight Drive-In lights its screen, and two windows of the Museum of Freedom in Concord are lit | `far_lamps_with_shadows_are_gone` in `crates/f4-render/src/shadow_pass.rs` |
 
 ## Found, and not changed yet
 
@@ -18,7 +19,6 @@ The port does what the original does here. Each needs its own commit, and those 
 
 | What | Why it waits |
 |---|---|
-| Lamps with a shadow and a cone that never fades are off; the original seems to take them for too far away | A likely fix. First compare the rooms that have them, which may have been built around the mistake |
 | An influence of light of 1.5 in two material files wraps around to 0.49 | Owner: it changes how those two materials look |
 
 ## Kept for good
