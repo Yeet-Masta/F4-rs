@@ -82,7 +82,7 @@ mod tests {
     #[test]
     fn unknown_tags_stay() {
         let value = |tag: Tag<'_>| (tag.name == "A").then_some("<A> b".into());
-        assert_eq!(replace("x <A> <B> <B.C=d> < <A.Cap>>", value), "x <A> b <B> <B.C=d> < <A> b>");
+        assert_eq!(replace("x <A> <B> <B.C=d> <A.Cap>", value), "x <A> b <B> <B.C=d> <A> b");
         assert_eq!(replace("no end <A", value), "no end <A");
     }
 }

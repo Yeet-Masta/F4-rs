@@ -7,9 +7,12 @@
 use f4_forms::{
     Any, FormId, Link, keyword::LocationRefType, placed::PowerLink, world_location::WorldLocation, zone::EncounterZone,
 };
-use slotmap::SecondaryMap;
+use slotmap::{Key, SecondaryMap};
 
-use crate::{ReferenceKey, door::Door, enabling::Enabling, item::Item, links::Links, lock::Lock, ownership::Ownership};
+use crate::{
+    ActorKey, ReferenceKey, actor::Actor, door::Door, enabling::Enabling, item::Item, links::Links, lock::Lock,
+    ownership::Ownership,
+};
 
 /// What only some references have, by kind. Most references are in none of the tables.
 #[derive(Clone, Debug, Default)]
@@ -32,6 +35,8 @@ pub struct Extra {
     pub radii: SecondaryMap<ReferenceKey, f32>,
     /// What things in a settlement share power with.
     pub power_links: SecondaryMap<ReferenceKey, Vec<PowerLink>>,
+    /// Actors that differ from others with their base.
+    pub actors: SecondaryMap<ActorKey, Actor>,
     /// Which references are linked to which.
     pub links: Links,
     /// Which references are only there with which.
@@ -84,6 +89,7 @@ impl Extra {
             attached_to,
             radii,
             power_links,
+            actors,
             links,
             enabling,
         } = self;
@@ -96,6 +102,7 @@ impl Extra {
         attached_to.remove(key);
         radii.remove(key);
         power_links.remove(key);
+        actors.remove(key.data().into());
         links.remove(key, id);
         enabling.remove(key, id);
     }

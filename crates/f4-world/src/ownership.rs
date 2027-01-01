@@ -4,7 +4,7 @@ use f4_formats::plugin::Tag;
 use f4_forms::{
     Any, FormId, FormType, Forms, Link,
     activator::{Activator, Furniture, Terminal},
-    cell::{self, Cell},
+    cell,
     furnishing::{Door, IdleMarker},
     global::Global,
     zone::EncounterZone,
@@ -54,11 +54,6 @@ pub struct Around<'a> {
 }
 
 impl Ownership {
-    /// What a cell's record says.
-    pub fn of_cell(cell: &Cell) -> Self {
-        Self::from_record(cell.owner.as_ref(), cell.owner_rank)
-    }
-
     /// What a record says.
     pub(crate) fn from_record(owner: Option<&cell::Ownership>, rank: Option<i32>) -> Self {
         let owner = owner.and_then(|owner| {

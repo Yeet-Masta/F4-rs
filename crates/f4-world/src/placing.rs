@@ -12,6 +12,7 @@ use f4_forms::{
 
 use crate::{
     Reference, ReferenceKey, References, Scale,
+    actor::Actor,
     door::{Door, finite},
     extra::{Extra, MapMarker, Role},
     item::Item,
@@ -51,6 +52,11 @@ impl References {
         let key = self.add(reference)?;
 
         self.extra.take_over(key, placed, forms);
+        if let Some(actor) = self.actor(key)
+            && placed.level_choice.is_some()
+        {
+            self.extra.actors.insert(actor, Actor { level_choice: placed.level_choice, ..Actor::default() });
+        }
         let linked: Vec<LinkedObject> = placed.linked.iter().copied().filter(|link| link.object.is_some()).collect();
         self.extra.links.add_all(key, id, &linked);
         self.follow_enable_parent(key, placed.enable_parent.map(Into::into));

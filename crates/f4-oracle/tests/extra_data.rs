@@ -892,12 +892,12 @@ const PLACED: [Tag; 5] =
 
 /// Fields whose contents stay in the record, as nothing in the game changes them, or as a part of the game has to take
 /// them over that comes later. `notes/2-extra-data.md` says which is which.
-const IN_RECORD: [&[u8; 4]; 54] = [
+const IN_RECORD: [&[u8; 4]; 53] = [
     b"EDID", b"VMAD", b"XALP", b"XAPD", b"XAPR", b"XASP", b"XATP", b"XBSD", b"XCVL", b"XCVR", b"XEMI", b"XFVC",
-    b"XHTW", b"XIS2", b"XLCM", b"XLIB", b"XLIG", b"XLKT", b"XLYR", b"XMBO", b"XMBP", b"XMBR", b"XMSP", b"XNDP",
-    b"XOCP", b"XORD", b"XPDD", b"XPOD", b"XPPA", b"XPRD", b"XPRM", b"XPTL", b"XRDO", b"XRFG", b"XRGB", b"XRGD",
-    b"XRMR", b"XSPC", b"XTNM", b"XTRI", b"XWCN", b"XWCU", b"XWPG", b"XWPN", b"LNAM", b"MNAM", b"RCLR", b"XCZA",
-    b"XCZC", b"XCZR", b"INAM", b"PDTO", b"XLRM", b"FULL",
+    b"XHTW", b"XIS2", b"XLIB", b"XLIG", b"XLKT", b"XLYR", b"XMBO", b"XMBP", b"XMBR", b"XMSP", b"XNDP", b"XOCP",
+    b"XORD", b"XPDD", b"XPOD", b"XPPA", b"XPRD", b"XPRM", b"XPTL", b"XRDO", b"XRFG", b"XRGB", b"XRGD", b"XRMR",
+    b"XSPC", b"XTNM", b"XTRI", b"XWCN", b"XWCU", b"XWPG", b"XWPN", b"LNAM", b"MNAM", b"RCLR", b"XCZA", b"XCZC",
+    b"XCZR", b"INAM", b"PDTO", b"XLRM", b"FULL",
 ];
 
 /// The numbers of a field, as far as it is long enough, and zeros behind.
@@ -973,6 +973,13 @@ fn has_field(ours: &References, key: ReferenceKey, field: &PlacedField<'_>, plug
             assert_eq!(ours.linked(key, keyword), object);
             let child = LinkedChild { keyword, child: reference.id() };
             assert!(object.is_none_or(|object| extra.links.children(object.id).contains(&child)));
+        }
+        b"XLCM" => {
+            const NONE: u32 = 4;
+            // Of things, this stays in the record.
+            let Some(actor) = ours.actor(key) else { return true };
+            let choice = extra.actors.get(actor).and_then(|actor| actor.level_choice);
+            assert_eq!(choice.unwrap_or(NONE), data[0]);
         }
         b"XLRT" => {
             let kinds = field.data.as_chunks().0.iter().map(|&kind| id(u32::from_le_bytes(kind)));
