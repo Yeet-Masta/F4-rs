@@ -426,6 +426,29 @@ impl<'a> World<'a> {
         })
     }
 
+    /// The places of the bodies whose boxes touch the one between two corners, in the order of the list.
+    pub fn bodies_in(&self, low: Vec3, high: Vec3) -> Vec<usize> {
+        const MATERIAL: usize = 0x08;
+        const BOUNDS: usize = 0x20;
+        /// Says that the list is not freed by Havok.
+        const NOT_OWNED: u32 = 1 << 31;
+        const CAPACITY: usize = 0x0c;
+
+        let mut query = Memory::new();
+        query.set(MATERIAL, u16::MAX);
+        query.set(BOUNDS, Columns([low, high].map(|corner| corner.extend(0.0))));
+        let mut found = Memory::new();
+        found.set(CAPACITY, NOT_OWNED);
+        // SAFETY: the signature of `hknpWorld::queryAabb`, a `hknpAabbQuery` with these fields, and an empty list.
+        let found: &[u32] = unsafe {
+            let ask: unsafe extern "win64" fn(*const Memory, *const Memory, *mut Memory) =
+                self.game.function(0x1_4151_f470);
+            ask(&raw const *self.memory, &raw const *query, &raw mut *found);
+            array((&raw const *found).cast(), 0)
+        };
+        (0..self.bodies.len()).filter(|&body| found.contains(&self.bodies[body])).collect()
+    }
+
     /// What moves a body, if something can.
     pub fn motion(&self, body: usize) -> Option<Motion> {
         const BODIES: usize = 0x20;

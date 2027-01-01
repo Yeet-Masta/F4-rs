@@ -15,7 +15,10 @@ use f4_oracle::{
     data,
     game::{Game, game},
 };
-use f4_physics::{Hit, Layers, METER, Near, Pose, Ray, Shape, Sought, Sweep, System, World};
+use f4_physics::{
+    Body, BodyKey, Bounds, Filter, Hit, Layers, METER, Motion, Near, Pose, Ray, Shape, Sought, Sweep, System, World,
+    body::{Damping, Mass, TopSpeed},
+};
 use f4_scene::collision;
 use glam::{Quat, Vec3};
 
@@ -234,10 +237,15 @@ impl<'a> Both<'a> {
         hits.iter().map(answer).collect()
     }
 
-    fn our_answers(&self, hits: &[Hit], unit: f32) -> Vec<Answer> {
-        // Only this system is in the world, so the bodies have the numbers of the file.
+    /// Our bodies, which have the order of the file, as nothing else is in the world.
+    fn all_bodies(&self) -> Vec<BodyKey> {
         let mut bodies = Vec::new();
-        self.ours.bodies_in(f4_physics::Bounds { min: Vec3::MIN, max: Vec3::MAX }, Sought::default(), &mut bodies);
+        self.ours.bodies_in(Bounds { min: Vec3::MIN, max: Vec3::MAX }, Sought::default(), &mut bodies);
+        bodies
+    }
+
+    fn our_answers(&self, hits: &[Hit], unit: f32) -> Vec<Answer> {
+        let bodies = self.all_bodies();
         let answer = |hit: &Hit| {
             let Hit { body, point, normal, distance, surface, part, triangle, solid } = *hit;
             let body = bodies.iter().position(|&own| own == body).unwrap();
@@ -320,7 +328,7 @@ pub fn each_collision(every: usize, skipped: usize, mut each: impl FnMut(&str, &
             let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
             let path = data::path_of(entry);
             for data in collision_data(&mesh) {
-                each(&path, data);
+                each(path, data);
             }
         }
     }
@@ -328,8 +336,7 @@ pub fn each_collision(every: usize, skipped: usize, mut each: impl FnMut(&str, &
 
 /// A point around the bodies of a mesh, in meters, and how large they are.
 fn any_target(both: &Both, random: &mut Random) -> (Vec3, f32) {
-    let mut bodies = Vec::new();
-    both.ours.bodies_in(f4_physics::Bounds { min: Vec3::MIN, max: Vec3::MAX }, Sought::default(), &mut bodies);
+    let bodies = both.all_bodies();
     let body = bodies[random.below(bodies.len() as u32) as usize];
     let bounds = both.ours.bounds(body).unwrap();
     let target = bounds.center() + any_vector(random) * bounds.half_size();
@@ -417,6 +424,45 @@ fn rays_meet_the_same() {
         Kind::Points => (2e-3, 0.0),
         _ => (1e-4, 0.0),
     });
+}
+
+/// Few meshes of the base game have balls, so the game makes them here.
+#[test]
+#[ignore = "needs the game's executable"]
+fn rays_meet_balls_at_the_same_place() {
+    let game = game();
+    let mut random = Random::new(5);
+    let mut hits = 0;
+    for _ in 0..50 {
+        let radius = random.between(0.01, 3.0);
+        let theirs = game.havok().ball(radius);
+        let body = Body {
+            shape: Arc::new(Shape::Sphere { center: Vec3::ZERO, radius: radius * METER }),
+            materials: Vec::new(),
+            pose: Pose::default(),
+            motion: Motion::Fixed,
+            mass: Mass::default(),
+            damping: Damping::default(),
+            top_speed: TopSpeed::default(),
+            filter: Filter::default(),
+            is_trigger: false,
+        };
+        let mut ours = World::new(layers());
+        ours.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);
+        for _ in 0..200 {
+            // Some start in it.
+            let [from, to] = [(); 2].map(|()| any_vector(&mut random) * radius * 3.0);
+            let theirs = theirs.cast_ray(from, to);
+            let ours = ours.ray(&Ray { from: from * METER, to: to * METER, sought: Sought::default() });
+            assert_eq!(ours.is_some(), theirs.is_some(), "{radius}, {from} to {to}");
+            if let (Some(ours), Some(theirs)) = (ours, theirs) {
+                hits += 1;
+                assert!((ours.point / METER).abs_diff_eq(theirs.position, 1e-4), "{ours:?} and {theirs:?}");
+                assert!(ours.normal.abs_diff_eq(theirs.normal, 1e-4), "{ours:?} and {theirs:?}");
+            }
+        }
+    }
+    assert!(hits > 500, "only {hits} rays hit");
 }
 
 /// Where a moving shape stops differs by how exact both are. So this asks how far it is from each piece when the game
@@ -512,4 +558,29 @@ fn what_is_near_is_the_same() {
         Kind::Capsule => (1e-2, 1e-2),
         _ => (2e-3, 2e-3),
     });
+}
+
+/// The game's boxes around bodies are larger than ours, those of compounds above all, so it can find some more.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn boxes_have_the_same_bodies() {
+    let game = game();
+    let [mut bodies, mut nearly] = [0; 2];
+    each_mesh(&game, 97, 4, |both, random| {
+        for _ in 0..20 {
+            let (center, size) = any_target(both, random);
+            let half_size = any_vector(random).abs() * size;
+            let bounds = Bounds { min: (center - half_size) * METER, max: (center + half_size) * METER };
+            let mut found = Vec::new();
+            both.ours.bodies_in(bounds, Sought::default(), &mut found);
+            let theirs = both.theirs.bodies_in(center - half_size, center + half_size);
+            let all = both.all_bodies();
+            let is_theirs = |body: &BodyKey| theirs.iter().any(|&their| all[their] == *body);
+            assert!(found.iter().all(is_theirs), "{}: {found:?}, not {theirs:?}", both.path);
+            bodies += found.len();
+            nearly += theirs.len() - found.len();
+        }
+    });
+    println!("{bodies} bodies are in the boxes, and {nearly} only for the game");
+    assert!(bodies > 10_000 && nearly * 20 < bodies, "{bodies} and {nearly}");
 }
