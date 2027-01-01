@@ -149,8 +149,8 @@ fn small_map() -> Vec<u8> {
     let ids_at = file.add(&[0x0012_3456_u32, 0xfdff_ffff, 0x0200_0abc]);
     // Objects 0 and 1, and object 2, with two bits for each number.
     let objects_at = file.add(&[0b01_10_10_00_u32]);
-    // Rooms 0 and 1, with one bit for the first and two for how many.
-    let rooms_in_cells_at = file.add(&[0b10_0_u32]);
+    // Rooms 0 and 1, and room 1 alone, with one bit for the first and two for how many.
+    let rooms_in_cells_at = file.add(&[0b01_1_10_0_u32]);
     let widths = 2 | 2 << 5 | 1 << 10 | 2 << 15;
     let doors_at = file.add(&[0xfe00_0123_u32]);
     let corners: [[f32; 3]; 8] = [
@@ -194,7 +194,7 @@ fn small_map() -> Vec<u8> {
         [LOW, HIGH].as_flattened().bytes(),
         [3 << 5, nodes_at, 0, 1, cuts_at].bytes(),
         [3, object_bounds_at, object_distances_at, 0, ids_at, widths].bytes(),
-        [objects_at, 2, rooms_in_cells_at, 1].bytes(),
+        [objects_at, 2, rooms_in_cells_at, 2].bytes(),
         [1, doors_at, corners_at, corners.len() as u32, gate_doors_at].bytes(),
         [2, rooms_at, passages_at, cell_starts_at].bytes(),
         [2, 3, 2, paths_at, details_at, tiles_at].bytes(),
@@ -208,25 +208,30 @@ fn small_map() -> Vec<u8> {
     file.0
 }
 
-#[test]
-fn everything_in_a_map_is_read() {
-    let map = VisibilityMap::read(&small_map()).unwrap();
+/// A box without parts.
+fn leaf() -> Tree {
+    Tree { nodes: vec![TreeNode::Leaf(0)] }
+}
 
-    let [low, high] = [LOW, HIGH].map(Vec3::from);
-    let bounds = Bounds { low, high };
+/// The directions down and up along an axis.
+fn sides(axis: usize) -> [Side; 2] {
+    [false, true].map(|is_up| Side { axis, is_up })
+}
+
+/// The tile with less detail, and those of the two halves.
+fn expected_tiles(bounds: Bounds) -> [Tile; 3] {
     let [left, right] = bounds.split(0, Some(MIDDLE));
-    let leaf = Tree { nodes: vec![TreeNode::Leaf(0)] };
-    let [x, y, z] = [0, 1, 2].map(|axis| [false, true].map(|is_up| Side { axis, is_up }));
+    let [x, y, z] = [0, 1, 2].map(sides);
     let cell = |portals, objects, rooms| Cell {
         portals,
         objects,
         rooms,
         bounds: StepBounds { low: [1, 2, 3], high: [0xffff, 6, 5] },
     };
-    let cut = Cut { normal: Vec3::new(0.0, 0.6, 0.8), offset: -7.5, behind: Place::Solid, front: Place::Cell(0) };
+    let portal = |target, side, opening| Portal { target, side, opening };
+    let rectangle = |low, high| Opening::Rectangle(StepBounds { low, high });
     let borders = |sides: [Side; 5], wall| {
-        let border =
-            |(number, side)| Border { side, tree: leaf.clone(), cells: vec![(wall != Some(number)).then_some(0)] };
+        let border = |(number, side)| Border { side, tree: leaf(), cells: vec![(wall != Some(number)).then_some(0)] };
         sides.into_iter().enumerate().map(border).collect()
     };
     let coarse = Tile {
@@ -241,47 +246,59 @@ fn everything_in_a_map_is_read() {
         coarse_cells: Vec::new(),
         borders: Vec::new(),
     };
-    let tiles = [
-        Tile {
-            bounds: left,
-            tree: leaf.clone(),
-            places: vec![Place::Cut(0)],
-            cuts: vec![cut],
-            detail: 1.0,
-            cells: vec![cell(0..2, 0..1, RoomList::One(0))],
-            portals: vec![
-                Portal { target: Some(Target { tile: 2, cell: 0 }), side: x[1], opening: Opening::Gate(0) },
-                Portal {
-                    target: None,
-                    side: y[0],
-                    opening: Opening::Rectangle(StepBounds { low: [3, 9, 1], high: [4, 9, 2] }),
-                },
-            ],
-            coarse_cells: vec![0],
-            borders: borders([x[0], y[0], y[1], z[0], z[1]], Some(1)),
-            ..coarse.clone()
-        },
-        Tile {
-            bounds: right,
-            tree: leaf.clone(),
-            places: vec![Place::Cell(0)],
-            cuts: vec![cut],
-            detail: 1.0,
-            cells: vec![cell(0..2, 1..2, RoomList::One(1))],
-            portals: vec![
-                Portal { target: Some(Target { tile: 1, cell: 0 }), side: x[0], opening: Opening::Gate(0) },
-                Portal {
-                    target: Some(Target { tile: 0, cell: 0 }),
-                    side: z[1],
-                    opening: Opening::Rectangle(StepBounds { low: [1, 3, 0xfffe], high: [2, 4, 0xfffe] }),
-                },
-            ],
-            coarse_cells: vec![0],
-            borders: borders([x[1], y[0], y[1], z[0], z[1]], None),
-            ..coarse.clone()
-        },
-    ];
-    let [left, right] = tiles;
+    let fine = Tile {
+        tree: leaf(),
+        cuts: vec![Cut { normal: Vec3::new(0.0, 0.6, 0.8), offset: -7.5, behind: Place::Solid, front: Place::Cell(0) }],
+        detail: 1.0,
+        coarse_cells: vec![0],
+        ..coarse.clone()
+    };
+    let left = Tile {
+        bounds: left,
+        places: vec![Place::Cut(0)],
+        cells: vec![cell(0..2, 0..1, RoomList::One(0))],
+        portals: vec![
+            portal(Some(Target { tile: 2, cell: 0 }), x[1], Opening::Gate(0)),
+            portal(None, y[0], rectangle([3, 9, 1], [4, 9, 2])),
+        ],
+        borders: borders([x[0], y[0], y[1], z[0], z[1]], Some(1)),
+        ..fine.clone()
+    };
+    let right = Tile {
+        bounds: right,
+        places: vec![Place::Cell(0)],
+        cells: vec![cell(0..2, 1..2, RoomList::One(1))],
+        portals: vec![
+            portal(Some(Target { tile: 1, cell: 0 }), x[0], Opening::Gate(0)),
+            portal(Some(Target { tile: 0, cell: 0 }), z[1], rectangle([1, 3, 0xfffe], [2, 4, 0xfffe])),
+        ],
+        borders: borders([x[1], y[0], y[1], z[0], z[1]], None),
+        ..fine
+    };
+    [coarse, left, right]
+}
+
+/// The way from the first room through the door, and the one back.
+fn expected_passages() -> [Passage; 2] {
+    let [down, up] = sides(0);
+    let gate = PassageGate {
+        doors: vec![0],
+        center: Vec3::new(10.0, 15.0, 15.0),
+        normal: Vec3::X,
+        offset: -10.0,
+        unknown_lengths: [8.0, 28.0],
+        corners: vec![Vec3::new(10.0, 10.0, 0.0), Vec3::new(10.0, 20.0, 0.0), Vec3::new(10.0, 20.0, 30.0)],
+    };
+    let rectangle = StepBounds { low: [7, 1, 3], high: [7, 2, 4] };
+    [
+        Passage { room: 1, side: up, opening: PassageOpening::Gate(Box::new(gate)) },
+        Passage { room: 0, side: down, opening: PassageOpening::Rectangle(rectangle) },
+    ]
+}
+
+#[test]
+fn everything_in_a_map_is_read() {
+    let bounds = Bounds { low: LOW.into(), high: HIGH.into() };
     let object_bounds = Bounds { low: Vec3::new(1.0, 2.0, 3.0), high: Vec3::new(4.0, 5.0, 6.0) };
     let distances = ShownDistances { bounds: object_bounds, near_squared: 16.0, far_squared: 25.0 };
     let ids = [
@@ -289,19 +306,14 @@ fn everything_in_a_map_is_read() {
         ObjectId::Combined { cell: [31, 31], number: 0x3fff },
         ObjectId::PlacedElsewhere(0xabc),
     ];
+    let nodes = vec![TreeNode::Split { axis: 0, at: Some(MIDDLE), children: 1 }, TreeNode::Leaf(0), TreeNode::Leaf(1)];
     let expected = VisibilityMap {
         made_with: "test".into(),
         bounds,
-        tree: Tree {
-            nodes: vec![
-                TreeNode::Split { axis: 0, at: Some(MIDDLE), children: 1 },
-                TreeNode::Leaf(0),
-                TreeNode::Leaf(1),
-            ],
-        },
-        tiles: vec![Some(coarse), Some(left), Some(right)],
+        tree: Tree { nodes },
+        tiles: expected_tiles(bounds).map(Some).into(),
         least_detail_distance: 300.0,
-        objects: ids.map(|id| Object { bounds: object_bounds, id, distances: Some(distances) }).to_vec(),
+        objects: ids.map(|id| Object { bounds: object_bounds, id, distances: Some(distances) }).into(),
         object_runs: vec![0..2, 2..3],
         doors: vec![0x123],
         gates: vec![Gate {
@@ -312,28 +324,10 @@ fn everything_in_a_map_is_read() {
             Room { passages: 0..1, bounds: StepBounds { low: [1, 0, 3], high: [2, 5, 4] } },
             Room { passages: 1..2, bounds: StepBounds { low: [0; 3], high: [0xffff; 3] } },
         ],
-        passages: vec![
-            Passage {
-                room: 1,
-                side: x[1],
-                opening: PassageOpening::Gate(Box::new(PassageGate {
-                    doors: vec![0],
-                    center: Vec3::new(10.0, 15.0, 15.0),
-                    normal: Vec3::X,
-                    offset: -10.0,
-                    unknown_lengths: [8.0, 28.0],
-                    corners: vec![Vec3::new(10.0, 10.0, 0.0), Vec3::new(10.0, 20.0, 0.0), Vec3::new(10.0, 20.0, 30.0)],
-                })),
-            },
-            Passage {
-                room: 0,
-                side: x[0],
-                opening: PassageOpening::Rectangle(StepBounds { low: [7, 1, 3], high: [7, 2, 4] }),
-            },
-        ],
-        room_runs: vec![0..2],
+        passages: expected_passages().into(),
+        room_runs: vec![0..2, 1..2],
     };
-    assert_eq!(map, expected);
+    assert_eq!(VisibilityMap::read(&small_map()).unwrap(), expected);
 }
 
 #[test]
