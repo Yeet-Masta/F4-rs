@@ -713,20 +713,20 @@ address,status,rust_path,note
 0x14174a010,todo,,
 0x14174a070,todo,,
 0x14174a0d0,todo,,
-0x14174a0e0,todo,,
-0x14174a220,todo,,
-0x14174a2c0,todo,,
-0x14174a6d0,todo,,
-0x14174aaa0,todo,,
-0x14174ab20,todo,,
-0x14174abb0,todo,,
-0x14174ac90,todo,,
-0x14174ad70,todo,,
-0x14174af40,todo,,
-0x14174b030,todo,,
-0x14174b0a0,todo,,
-0x14174b150,todo,,
-0x14174b3f0,todo,,
+0x14174a0e0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x14174a220,dropped,,the reader borrows the bytes of the file and needs no buffer of its own
+0x14174a2c0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x14174a6d0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x14174aaa0,ported,f4_formats::hkx::object::Object::class_name,crates/f4-formats/src/hkx.rs::reads_objects_and_what_they_refer_to
+0x14174ab20,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
+0x14174abb0,dropped,,"objects are only looked at in the bytes of the file, so there is nothing to take down"
+0x14174ac90,dropped,,"objects are only looked at in the bytes of the file, so there is nothing to take down"
+0x14174ad70,ported,f4_formats::hkx::Header::read,crates/f4-formats/src/hkx.rs::other_files_are_errors
+0x14174af40,dropped,,the reader borrows the bytes of the file and needs no buffer of its own
+0x14174b030,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x14174b0a0,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x14174b150,ported,f4_formats::hkx::Packfile::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x14174b3f0,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
 0x14174b570,dropped,,nothing in the executable refers to it
 0x14174b5c0,dropped,,nothing in the executable refers to it
 0x14174b750,dropped,,nothing in the executable refers to it
@@ -737,12 +737,12 @@ address,status,rust_path,note
 0x14174b970,dropped,,nothing in the executable refers to it
 0x14174ba10,dropped,,nothing in the executable refers to it
 0x14174bad0,dropped,,nothing in the executable refers to it
-0x14174bb60,todo,,
+0x14174bb60,dropped,,"objects are only looked at in the bytes of the file, so there is nothing to take down"
 0x14174bc10,dropped,,nothing in the executable refers to it
 0x14174bc40,dropped,,nothing in the executable refers to it
 0x14174bce0,dropped,,nothing in the executable refers to it
-0x14174bd10,todo,,
-0x14174bd70,todo,,
+0x14174bd10,dropped,,"objects are only looked at in the bytes of the file, so there is nothing to take down"
+0x14174bd70,dropped,,"objects are only looked at in the bytes of the file, so there is nothing to take down"
 0x14174bdd0,dropped,,nothing in the executable refers to it
 0x14174be30,dropped,,nothing in the executable refers to it
 0x14174be90,dropped,,nothing in the executable refers to it
@@ -750,8 +750,8 @@ address,status,rust_path,note
 0x14174bf50,dropped,,nothing in the executable refers to it
 0x14174bfa0,dropped,,nothing in the executable refers to it
 0x14174c000,dropped,,nothing in the executable refers to it
-0x14174c070,todo,,
-0x14174c0a0,todo,,
+0x14174c070,dropped,,"objects are only looked at in the bytes of the file, so there is nothing to take down"
+0x14174c0a0,dropped,,"objects are only looked at in the bytes of the file, so there is nothing to take down"
 0x14174c0b0,dropped,,nothing in the executable refers to it
 0x14174c0c0,dropped,,nothing in the executable refers to it
 0x14174c0d0,dropped,,nothing in the executable refers to it
@@ -760,13 +760,13 @@ address,status,rust_path,note
 0x14174c150,dropped,,nothing in the executable refers to it
 0x14174c1b0,dropped,,nothing in the executable refers to it
 0x14174c210,dropped,,nothing in the executable refers to it
-0x14174c2c0,todo,,
-0x14174c360,todo,,
+0x14174c2c0,ported,f4_formats::hkx::Packfile::root,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x14174c360,ported,f4_formats::hkx::object::Object::class_name,crates/f4-formats/src/hkx.rs::reads_objects_and_what_they_refer_to
 0x14174c370,dropped,,nothing in the executable refers to it
 0x14174c380,dropped,,nothing in the executable refers to it
 0x14174c390,dropped,,nothing in the executable refers to it
-0x14174c3a0,todo,,
-0x14174c3c0,todo,,
+0x14174c3a0,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
+0x14174c3c0,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
 0x14174c3d0,dropped,,nothing in the executable refers to it
 0x14174c3e0,todo,,
 0x14174c3f0,dropped,,nothing in the executable refers to it
@@ -775,7 +775,7 @@ address,status,rust_path,note
 0x14174c470,todo,,
 0x14174c4d0,dropped,,nothing in the executable refers to it
 0x14174c530,dropped,,nothing in the executable refers to it
-0x14174c590,todo,,
+0x14174c590,dropped,,the reader borrows the bytes of the file and needs no buffer of its own
 0x14174c5c0,dropped,,nothing in the executable refers to it
 0x14174c640,todo,,
 0x14174c650,dropped,,nothing in the executable refers to it
@@ -2594,10 +2594,10 @@ address,status,rust_path,note
 0x1417f46c0,dropped,,nothing in the executable refers to it
 0x1417f4790,todo,,
 0x1417f4a30,todo,,
-0x1417f4bf0,todo,,
-0x1417f4c50,todo,,
+0x1417f4bf0,ported,f4_formats::hkx::Section::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
+0x1417f4c50,ported,f4_formats::hkx::Section::read,crates/f4-oracle/tests/hkx.rs::the_game_reads_the_same_files
 0x1417f4c60,todo,,
-0x1417f4d90,todo,,
+0x1417f4d90,ported,f4_formats::hkx::Header::read,crates/f4-formats/src/hkx.rs::other_files_are_errors
 0x1417f4ea0,todo,,
 0x1417f4f70,todo,,
 0x1417f5030,todo,,
@@ -3517,12 +3517,12 @@ address,status,rust_path,note
 0x1418e1ef0,dropped,,nothing in the executable refers to it
 0x1418e1f40,todo,,
 0x1418e1fd0,todo,,
-0x1418e1ff0,todo,,
-0x1418e20d0,todo,,
-0x1418e21b0,todo,,
+0x1418e1ff0,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
+0x1418e20d0,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
+0x1418e21b0,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
 0x1418e21f0,dropped,,nothing in the executable refers to it
 0x1418e2200,dropped,,nothing in the executable refers to it
-0x1418e2210,todo,,
+0x1418e2210,dropped,,"no file of the game has links to other files, and f4_formats::hkx refuses them"
 0x1418e2220,dropped,,nothing in the executable refers to it
 0x1418e2270,dropped,,nothing in the executable refers to it
 0x1418e22c0,dropped,,nothing in the executable refers to it
