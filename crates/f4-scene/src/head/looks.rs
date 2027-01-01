@@ -103,3 +103,73 @@ fn body_textures<'a>(person: &Person, forms: &'a Forms) -> Option<&'a Form<Textu
     let own = if parts::is_woman(person) { of_women } else { of_men };
     forms.get(own.or(of_men)?)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::*;
+    use crate::testing::{forms, record};
+
+    const RACE: u32 = 0x800;
+    const FACE: u32 = 0x801;
+    const OWN: u32 = 0x802;
+    const HAIR: u32 = 0x803;
+    const RED: u32 = 0x804;
+    const NO_COLOR: u32 = 0x805;
+
+    fn plugin() -> Forms {
+        let (face, hair) = (FACE.to_le_bytes(), HAIR.to_le_bytes());
+        forms(&[
+            record("RACE", RACE, 0, &[("NAM0", b""), ("MNAM", b""), ("HCLF", &hair), ("DFTM", &face)]),
+            record("TXST", FACE, 0, &[("TX00", b"face.dds\0"), ("TX01", b"face_n.dds\0")]),
+            record("TXST", OWN, 0, &[("TX00", b"own.dds\0"), ("TX07", b"own_s.dds\0")]),
+            record("TXST", NO_COLOR, 0, &[("TX01", b"only_n.dds\0")]),
+            record("CLFM", HAIR, 0, &[("CNAM", &0.25_f32.to_le_bytes()), ("FNAM", &[2, 0, 0, 0])]),
+            record("CLFM", RED, 0, &[("CNAM", &[255, 0, 0, 0])]),
+        ])
+    }
+
+    fn part(kind: u32, textures: u32) -> HeadPart {
+        let mut part = HeadPart::default();
+        part.kind = kind;
+        part.textures = Some(Link::new(FormId(textures)));
+        part
+    }
+
+    fn somebody() -> Person {
+        Person { race: Some(Link::new(FormId(RACE))), ..Person::default() }
+    }
+
+    #[test]
+    fn faces_look_as_the_person_says_and_then_the_race() {
+        let forms = plugin();
+        let mut person = somebody();
+        let files = |person: &Person, part: &HeadPart| {
+            let look = PieceLook::new(person, part, &forms);
+            [look.color, look.skin.normal, look.skin.shine].map(|file| file.map(str::to_owned))
+        };
+        let some = |files: [&str; 3]| files.map(|file| (!file.is_empty()).then(|| file.to_owned()));
+        assert_eq!(files(&person, &part(kind::FACE, OWN)), some(["face.dds", "face_n.dds", ""]));
+        assert_eq!(files(&person, &part(kind::HAIR, OWN)), some(["own.dds", "", "own_s.dds"]));
+        // Without a color, that of the part counts, but not its other files.
+        person.looks.face = Some(Link::new(FormId(NO_COLOR)));
+        assert_eq!(files(&person, &part(kind::FACE, OWN)), some(["own.dds", "only_n.dds", ""]));
+    }
+
+    #[test]
+    fn hair_has_the_color_of_the_person_or_of_the_race() {
+        let forms = plugin();
+        let line = |own: Option<u32>, of_part: Option<u32>| {
+            let (mut person, mut part) = (somebody(), part(kind::HAIR, 0));
+            let link = |id: u32| Link::new(FormId(id));
+            (person.looks.hair_color, part.color) = (own.map(link), of_part.map(link));
+            PieceLook::new(&person, &part, &forms).palette_line
+        };
+        assert_eq!(line(None, None), Some(0.25));
+        assert_eq!(line(Some(0x999), None), Some(0.25));
+        // This color is not one of those in the texture.
+        assert_eq!(line(Some(RED), None), None);
+        assert_eq!(line(Some(HAIR), Some(RED)), None);
+    }
+}

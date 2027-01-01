@@ -388,3 +388,193 @@ fn mixing_of_color(colors: &[TintColor], color: [u8; 4], strength: f32, forms: &
     let exact = same().find(|other| other.strength == strength);
     Mixing::from_number(exact.or_else(|| same().next_back()).map_or(0, |color| color.mixing))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link, race::TintGroup};
+
+    use super::*;
+    use crate::testing::{forms, record};
+
+    const RACE: u32 = 0x800;
+    const RED: u32 = 0x801;
+    const BLUE: u32 = 0x802;
+    const FACE: u32 = 0x803;
+    const SCAR: u32 = 0x804;
+    const HAIR: u32 = 0x805;
+
+    fn tint(slot: u16, id: u16, look: TintFiles) -> TintChoice {
+        TintChoice { slot, id, title: String::new(), conditions: Default::default(), flags: 0, look }
+    }
+
+    fn of_race(first: i32) -> TintFiles {
+        let color =
+            |color, strength, id, mixing| TintColor { color: Some(Link::new(FormId(color))), strength, id, mixing };
+        let colors =
+            vec![color(RED, 0.25, 1, 1), color(0x999, 1.0, 2, 0), color(BLUE, 0.5, 3, 2), color(BLUE, 0.75, 4, 3)];
+        TintFiles::Palette { file: "mask.dds".into(), first, colors }
+    }
+
+    fn colors() -> Forms {
+        forms(&[
+            record("CLFM", RED, 0, &[("CNAM", &[255, 0, 0, 0])]),
+            record("CLFM", BLUE, 0, &[("CNAM", &[0, 0, 255, 0])]),
+        ])
+    }
+
+    fn head(choices: Vec<TintChoice>) -> Head {
+        Head { tints: vec![TintGroup { choices, ..TintGroup::default() }], ..Head::default() }
+    }
+
+    /// The numbers, strengths and colors of what somebody has painted on the face.
+    fn worn_by(tints: &[(u16, u8, TintLook)], head: &Head) -> Vec<(u16, u8, [u8; 4])> {
+        let mut person = Person::default();
+        person.looks.tints = tints.iter().map(|&(id, strength, look)| Tint { id, strength, look }).collect();
+        worn(&person, head, &colors()).iter().map(|worn| (worn.choice.id, worn.strength, worn.color)).collect()
+    }
+
+    #[test]
+    fn races_say_what_is_not_chosen() {
+        let textures = |strength| TintFiles::Textures { files: Default::default(), mixing: 0, strength };
+        let head = head(vec![
+            tint(0, 10, TintFiles::Mask { file: String::new(), mixing: 0 }),
+            // The color that is missing does not count, so that the second one is blue.
+            tint(12, 11, of_race(1)),
+            tint(13, 12, of_race(-1)),
+            tint(23, 13, textures(1.0)),
+            tint(23, 14, textures(0.5)),
+            tint(21, 15, textures(-0.01)),
+        ]);
+        let [red, blue, white] = [[255, 0, 0, 0], [0, 0, 255, 0], [255, 255, 255, 0]];
+        let none = [0; 4];
+        assert_eq!(
+            worn_by(&[], &head),
+            [(10, 0, none), (11, 50, blue), (12, 0, white), (13, 100, none), (14, 50, none), (15, 255, none)]
+        );
+        // Chosen brows take the place of all others, but not if they cannot be seen.
+        let brows = |strength| [(14, strength, TintLook::Textures)];
+        assert_eq!(worn_by(&brows(70), &head)[3..], [(14, 70, none), (15, 255, none)]);
+        assert_eq!(worn_by(&brows(0), &head)[3..], [(13, 100, none), (14, 0, none), (15, 255, none)]);
+        // The color is what the race has under the number, or else what the person has.
+        let old = [1, 2, 3, 4];
+        let own = [(11, 30, TintLook::Palette(old, 1)), (12, 40, TintLook::Palette(old, 2))];
+        assert_eq!(worn_by(&own, &head)[1..3], [(11, 30, red), (12, 40, old)]);
+        // This one is of another kind than that of the race.
+        assert_eq!(worn_by(&[(11, 30, TintLook::Mask)], &head)[1].0, 12);
+    }
+
+    #[test]
+    fn colors_say_how_they_are_mixed() {
+        let TintFiles::Palette { colors: choices, .. } = of_race(0) else { unreachable!() };
+        let mixing = |color, strength| mixing_of_color(&choices, color, strength, &colors());
+        assert_eq!(mixing([255, 0, 0, 0], 0.9), Mixing::Multiply);
+        assert_eq!(mixing([0, 0, 255, 0], 0.5), Mixing::Overlay);
+        assert_eq!(mixing([0, 0, 255, 0], 0.6), Mixing::SoftLight);
+        assert_eq!(mixing([0, 255, 0, 0], 0.5), Mixing::Cover);
+    }
+
+    /// A race with a usual face, a scar that belongs to a shape, a tint of the skin, and brows.
+    fn people() -> (Person, Forms) {
+        let link = |id: u32| id.to_le_bytes();
+        let id = |slot: u16, id: u16| [slot.to_le_bytes(), id.to_le_bytes()].concat();
+        let skin_color = [&link(RED)[..], &0.5_f32.to_le_bytes(), &[1, 0], &[0; 4]].concat();
+        let (mask, skin, brows) = (id(0, 1), id(12, 2), id(23, 3));
+        let end: (&str, &[u8]) = ("TTGE", &[0; 4]);
+        let title: (&str, &[u8]) = ("TTGP", b"\0");
+        let (face, line) = (link(FACE), 0.75_f32.to_le_bytes());
+        let (scar, hair) = (link(SCAR), link(HAIR));
+        let fields: Vec<(&str, &[u8])> = vec![
+            ("NAM0", b""),
+            ("MNAM", b""),
+            ("HCLF", &hair),
+            ("DFTM", &face),
+            ("MPGN", b"Marks\0"),
+            ("MPPI", &[7, 0, 0, 0]),
+            ("MPPT", &scar),
+            ("MPPK", &[1, 0]),
+            title,
+            ("TETI", &mask),
+            title,
+            ("TTET", b"scar_mask.dds\0"),
+            ("TETI", &skin),
+            title,
+            ("TTET", b"skin_mask.dds\0"),
+            ("TTEC", &skin_color),
+            ("TTED", &[0; 4]),
+            ("TETI", &brows),
+            title,
+            ("TTET", b"brows.dds\0"),
+            ("TTED", &[0, 0, 0x80, 0x3f]),
+            end,
+        ];
+        let forms = forms(&[
+            record("RACE", RACE, 0, &fields),
+            record("CLFM", RED, 0, &[("CNAM", &[255, 0, 0, 0])]),
+            record("CLFM", HAIR, 0, &[("CNAM", &line), ("FNAM", &[2, 0, 0, 0])]),
+            record("TXST", FACE, 0, &[("TX00", b"face.dds\0"), ("TX01", b"face_n.dds\0"), ("TX07", b"missing.dds\0")]),
+            record("TXST", SCAR, 0, &[("TX01", b"scar_n.dds\0")]),
+        ]);
+        let mut person = Person { race: Some(Link::new(FormId(RACE))), ..Person::default() };
+        person.looks.face_shapes = vec![(7, 0.25)];
+        (person, forms)
+    }
+
+    #[test]
+    fn layers_are_in_order() {
+        let (person, forms) = people();
+        let layers = layers(&person, &forms, |file| file != "missing.dds");
+        let none = Layer { mask: None, strength: 1.0, paint: None, normal: None, shine: None };
+        let picture = Paint::Picture { file: "face.dds", mixing: Mixing::Cover, keeps_alpha: false };
+        let red = Paint::Color { color: Vec3::X, mixing: Mixing::SoftLight };
+        assert_eq!(
+            layers,
+            [
+                Layer { paint: Some(picture), normal: Some("face_n.dds"), ..none },
+                Layer { mask: Some("scar_mask.dds"), strength: 0.25, normal: Some("scar_n.dds"), ..none },
+                // The race has its tints the other way around.
+                Layer { paint: Some(Paint::Hair { file: "brows.dds", line: Some(0.75) }), ..none },
+                Layer { mask: Some("skin_mask.dds"), strength: 0.5, paint: Some(red), ..none },
+            ]
+        );
+        assert_eq!(body_tint(&person, &forms), [255, 0, 0, 127]);
+        assert_eq!(body_tint(&Person::default(), &forms), [128, 128, 128, 255]);
+    }
+
+    #[test]
+    fn layers_without_their_mask_are_left_out() {
+        let (person, forms) = people();
+        let count = |missing: &str| layers(&person, &forms, |file| file != missing).len();
+        assert_eq!(["scar_mask.dds", "skin_mask.dds", "scar_n.dds", "none"].map(count), [3, 3, 4, 4]);
+    }
+
+    #[test]
+    fn colors_are_mixed_by_their_formulas() {
+        let mix = |mixing: Mixing, below, above| mixing.mix(Vec3::splat(below), Vec3::splat(above)).x;
+        assert_eq!(mix(Mixing::Cover, 0.25, 0.75), 0.75);
+        assert_eq!(mix(Mixing::Multiply, 0.25, 0.75), 0.1875);
+        // What is below decides here, and what is above for hard light.
+        assert_eq!([mix(Mixing::Overlay, 0.25, 0.75), mix(Mixing::Overlay, 0.75, 0.25)], [0.375, 0.625]);
+        assert_eq!([mix(Mixing::HardLight, 0.25, 0.75), mix(Mixing::HardLight, 0.75, 0.25)], [0.625, 0.375]);
+        let soft = |below, above| to_file(mix(Mixing::SoftLight, to_light(below), to_light(above)));
+        // 2/16 + 1/16 x 1/2, and 1/2 x 1/2 + 2 x 1/4 x 1/4. Powers are not exact.
+        assert!((soft(0.25, 0.25) - 0.15625).abs() < 1e-6);
+        assert!((soft(0.25, 0.75) - 0.375).abs() < 1e-6);
+    }
+
+    #[test]
+    fn strength_says_how_much_of_a_layer_one_sees() {
+        let paint = Paint::Picture { file: "", mixing: Mixing::Cover, keeps_alpha: true };
+        let layer = Layer { mask: None, strength: 0.5, paint: Some(paint), normal: Some(""), shine: None };
+        let below = Point { color: Vec3::X, alpha: 1.0, normal: Vec2::X, shine: Vec2::X };
+        let sample = Sample { mask: 0.0, color: Vec3::Y, alpha: 0.0, normal: Vec2::Y, shine: Vec2::Y };
+        let paint_over = |layer: &Layer<'_>, is_lowest| layer.paint_over(below, &sample, is_lowest, |_, _| Vec3::Z);
+        let half = Point { color: Vec3::new(0.5, 0.5, 0.0), alpha: 0.0, normal: Vec2::splat(0.5), shine: Vec2::X };
+        assert_eq!(paint_over(&layer, true), half);
+        // Others are where their picture is solid, which is nowhere.
+        assert_eq!(paint_over(&layer, false), Point { alpha: 0.0, ..below });
+        let hair = Layer { strength: 1.0, paint: Some(Paint::Hair { file: "", line: Some(0.0) }), ..layer.clone() };
+        assert_eq!(paint_over(&hair, true).color, Vec3::Z);
+        let bald = Layer { strength: 1.0, paint: Some(Paint::Hair { file: "", line: None }), ..layer };
+        assert_eq!(paint_over(&bald, true).color, Vec3::ZERO);
+    }
+}

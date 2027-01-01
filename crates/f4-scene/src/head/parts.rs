@@ -152,8 +152,7 @@ mod tests {
             part(0x908, OTHER, BOTH, &[0x908]),
             record("RACE", 0x800, 0, &fields),
         ]);
-        let mut person = Person::default();
-        person.race = Some(Link::new(FormId(0x800)));
+        let mut person = Person { race: Some(Link::new(FormId(0x800))), ..Person::default() };
         let ids = |person: &Person| parts(person, &forms).iter().map(|part| part.id.0).collect::<Vec<_>>();
         // The hair comes with both parts that men can have, as a part without a sex fits everybody.
         assert_eq!(ids(&person), [0x901, 0x904, 0x908]);

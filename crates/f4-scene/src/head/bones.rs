@@ -190,3 +190,208 @@ pub(super) fn bake(
     });
     baked.collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::maths::Sphere;
+    use f4_formats::nif::{
+        object::{BinaryData, Node, Object, Placed},
+        shape::{Geometry, Skin, SkinBone, SkinBones, VertexLayout},
+    };
+    use f4_forms::person::BoneShape;
+    use half::f16;
+
+    use super::*;
+    use crate::head::{corners, regions::RegionBone};
+
+    const HEAD: &str = "HEAD";
+    const CHIN: &str = "skin_bone_C_Chin";
+    /// How high the head is, and the chin above it.
+    const HEIGHTS: [f32; 2] = [100.0, 5.0];
+    /// A corner of the skull, one of the chin, and one between them.
+    const CORNERS: [Vec3; 3] = [Vec3::new(1.0, 2.0, 3.0), Vec3::new(0.0, 4.0, 5.0), Vec3::new(-1.0, 0.0, 4.0)];
+
+    fn object(name: &str) -> Object {
+        Object { name: Name::new(name), extra_data: Vec::new(), controller: Link::default() }
+    }
+
+    fn placed(name: &str, translation: Vec3) -> Placed {
+        let transform = Transform { translation, ..Transform::IDENTITY };
+        Placed { object: object(name), flags: 0, transform, collision: Link::default() }
+    }
+
+    fn node(name: &str, translation: Vec3, children: &[usize]) -> Block {
+        let children = children.iter().map(|&child| Link(Some(child))).collect();
+        Block::NiNode(Box::new(Node { placed: placed(name, translation), children }))
+    }
+
+    /// The skeleton of a body, whose neck is at the place of the head.
+    fn skeleton() -> Nif {
+        let [head, chin] = HEIGHTS.map(|height| Vec3::Z * height);
+        let blocks = vec![
+            node("Root", Vec3::ZERO, &[1, 2]),
+            node(HEAD, head, &[3]),
+            node("Neck", head, &[]),
+            node(CHIN, chin, &[]),
+        ];
+        Nif { blocks, roots: vec![Link(Some(0))] }
+    }
+
+    /// From a head, whose origin is that of its bone, to a bone at this height.
+    fn fitted(height: f32) -> Transform {
+        Transform { translation: Vec3::Z * (HEIGHTS[0] - height), ..Transform::IDENTITY }
+    }
+
+    /// The weights of a corner between two bones, as in a file.
+    fn corner_weights(bones: [u8; 2], parts: [f32; 2]) -> Vec<u8> {
+        let parts = [parts[0], parts[1], 0.0, 0.0].map(|part| f16::from_f32(part).to_le_bytes());
+        [parts.as_flattened(), &bones, &[0; 2]].concat()
+    }
+
+    /// A mesh that these bones move, with more facts about its shape.
+    fn mesh(bones: &[(&str, f32)], weights: &[Vec<u8>], extra: Vec<(&str, Vec<u8>)>) -> Nif {
+        /// Five times four bytes: the place, which is there, and the bones behind two times four bytes.
+        const LAYOUT: u64 = 5 | 2 << 28 | 1 << 44 | 1 << 50;
+        let bound = Sphere { center: Vec3::ZERO, radius: 0.0 };
+        let corner = |(corner, weights): (&Vec3, &Vec<u8>)| {
+            let place = [corner.x, corner.y, corner.z, 0.0].map(|number| f16::from_f32(number).to_le_bytes());
+            [place.as_flattened(), weights].concat()
+        };
+        let extra: Vec<_> = extra
+            .into_iter()
+            .map(|(name, data)| Block::NiBinaryExtraData(Box::new(BinaryData { name: Name::new(name), data })))
+            .collect();
+        let first_bone = 3 + extra.len();
+        let links = |range: std::ops::Range<usize>| range.map(|block| Link(Some(block))).collect::<Vec<_>>();
+        let mut head = placed("Shape", Vec3::ZERO);
+        head.object.extra_data = links(3..first_bone);
+        let geometry = Geometry {
+            placed: head,
+            bound,
+            skin: Link(Some(1)),
+            shader: Link::default(),
+            alpha: Link::default(),
+            layout: VertexLayout { bits: LAYOUT },
+        };
+        let shape = TriShape {
+            geometry,
+            vertex_count: weights.len() as u16,
+            vertices: CORNERS.iter().zip(weights).flat_map(corner).collect(),
+            triangles: Vec::new(),
+        };
+        let skin = Skin {
+            skeleton: Link::default(),
+            data: Link(Some(2)),
+            bones: links(first_bone..first_bone + bones.len()),
+            scales: Vec::new(),
+        };
+        let fitted = bones.iter().map(|&(_, height)| SkinBone { bound, transform: fitted(height) }).collect();
+        let mut blocks = vec![
+            Block::BSTriShape(Box::new(shape)),
+            Block::BSSkinInstance(Box::new(skin)),
+            Block::BSSkinBoneData(Box::new(SkinBones { bones: fitted })),
+        ];
+        blocks.extend(extra);
+        blocks.extend(bones.iter().map(|(name, _)| node(name, Vec3::ZERO, &[])));
+        let roots = [0].into_iter().chain(first_bone..blocks.len()).map(|block| Link(Some(block))).collect();
+        Nif { blocks, roots }
+    }
+
+    fn simple() -> Nif {
+        mesh(&[(HEAD, HEIGHTS[0])], &[const { [1.0, 0.0] }; 3].map(|parts| corner_weights([0, 0], parts)), Vec::new())
+    }
+
+    /// The weights of the corners of a mesh whose second bone is that of the chin.
+    fn of_chin() -> [Vec<u8>; 3] {
+        [[1.0, 0.0], [0.0, 1.0], [0.5, 0.5]].map(|parts| corner_weights([0, 1], parts))
+    }
+
+    /// Bakes the chin of somebody who has it two further to the right than others.
+    fn baked(detailed: &Nif) -> Option<Vec<Vec3>> {
+        let shape = |x| BoneShape { position: [x, 0.0, 0.0], ..BoneShape::default() };
+        let bone = RegionBone { name: Name::new("bone_C_Chin"), least: shape(-4.0), most: shape(4.0) };
+        let mut person = Person::default();
+        person.looks.face_bones = vec![(1, shape(0.5))];
+        person.looks.face_bones_factor = 1.0;
+        let places = places(&skeleton(), &person, &[Region { id: 1, bones: vec![bone] }]);
+        let simple = simple();
+        let shape = |mesh: &Nif| mesh.blocks[0].shape().unwrap().clone();
+        bake((&simple, &shape(&simple)), (detailed, &shape(detailed)), &places, &CORNERS)
+    }
+
+    const MOVED: [f32; 3] = [0.0, 2.0, 1.0];
+
+    fn expected() -> [Vec3; 3] {
+        std::array::from_fn(|number| CORNERS[number] + Vec3::X * MOVED[number])
+    }
+
+    #[test]
+    fn corners_move_with_the_bones_of_the_face() {
+        let chin = HEIGHTS[0] + HEIGHTS[1];
+        assert_eq!(baked(&mesh(&[(HEAD, HEIGHTS[0]), (CHIN, chin)], &of_chin(), Vec::new())).unwrap(), expected());
+        // The same without the head among the bones, which is then the next one.
+        assert_eq!(baked(&mesh(&[("Neck", HEIGHTS[0]), (CHIN, chin)], &of_chin(), Vec::new())).unwrap(), expected());
+    }
+
+    #[test]
+    fn files_say_which_bones_are_the_few() {
+        let chin = HEIGHTS[0] + HEIGHTS[1];
+        let known = [corner_weights([2, 0], [1.0, 0.0]).as_slice(); 3].concat();
+        let record = |name: &str, scale: f32| {
+            let rows = [[1.0, 0.0, 0.0, 9.0], [0.0, 1.0, 0.0, 9.0], [0.0, 0.0, 1.0, 9.0], [0.0, 0.0, 0.0, scale]];
+            let mut bytes = name.as_bytes().to_vec();
+            bytes.resize(0x90, 0);
+            bytes.extend(rows.as_flattened().iter().flat_map(|number: &f32| number.to_le_bytes()));
+            bytes
+        };
+        let detailed = |new_bones| {
+            let extra = vec![("CustomizationRemapData", known.clone()), ("CustomizationRemapNewBonesData", new_bones)];
+            mesh(&[("Neck", HEIGHTS[0]), (CHIN, chin)], &of_chin(), extra)
+        };
+        assert_eq!(baked(&detailed(record(HEAD, 1.0))).unwrap(), expected());
+        // Twice as large a bone needs corners half as far away.
+        assert_eq!(baked(&detailed(record(HEAD, 2.0))).unwrap(), expected().map(|corner| corner / 2.0));
+        assert_eq!(baked(&detailed(record("Tail", 1.0))), None);
+        assert_eq!(baked(&detailed(Vec::new())), None);
+    }
+
+    #[test]
+    fn shapes_must_have_the_same_corners() {
+        let weights = &of_chin()[..2];
+        assert_eq!(baked(&mesh(&[(HEAD, 100.0), (CHIN, 105.0)], weights, Vec::new())), None);
+        // This bone is not in the list.
+        assert_eq!(baked(&mesh(&[(HEAD, 100.0)], &of_chin(), Vec::new())), None);
+    }
+
+    #[test]
+    fn heads_are_where_the_body_has_them() {
+        let mesh = mesh(&[(HEAD, 100.0), ("Cloth", 100.0)], &of_chin(), Vec::new());
+        let heights = |skeleton: &Nif| {
+            let places = bones_in_skeleton(&mesh, mesh.blocks[0].shape().unwrap(), skeleton);
+            places.iter().map(|place| place.translation.z).collect::<Vec<_>>()
+        };
+        // The body has no cloth, whose place is that in the mesh.
+        assert_eq!(heights(&skeleton()), [100.0, 0.0]);
+    }
+
+    #[test]
+    fn corners_are_read_as_they_are_written() {
+        let mut mesh = simple();
+        let Block::BSTriShape(shape) = &mut mesh.blocks[0] else { unreachable!() };
+        assert_eq!(corners::positions(shape).unwrap(), CORNERS);
+        let old = shape.vertices.clone();
+        corners::set_positions(shape, &[Vec3::new(1.0, -2.0, 0.5)]);
+        // 1, -2 and 1/2 as half floats.
+        assert_eq!(shape.vertices[..6], [0x00, 0x3c, 0x00, 0xc0, 0x00, 0x38]);
+        assert_eq!(shape.vertices[6..], old[6..]);
+        let weights = corners::weights(shape).unwrap();
+        assert_eq!(weights[2], Weights { bones: [0; 4], parts: [1.0, 0.0, 0.0, 0.0] });
+    }
+
+    #[test]
+    fn the_last_bone_gets_what_is_left() {
+        // A quarter, a half, nothing, and a number that does not count.
+        let bytes = [0x00, 0x34, 0x00, 0x38, 0, 0, 0xff, 0xff, 4, 3, 2, 1];
+        assert_eq!(Weights::read(&bytes), Weights { bones: [4, 3, 2, 1], parts: [0.25, 0.5, 0.0, 0.25] });
+    }
+}

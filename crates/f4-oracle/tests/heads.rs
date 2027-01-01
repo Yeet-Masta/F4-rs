@@ -632,8 +632,7 @@ fn hats_hide_the_same_hair() {
     let Owned { forms, files, .. } = owned();
     let human = forms.named(Name::new("HumanRace")).and_then(|race| forms.races.get(race)).unwrap();
     let RaceNumbers { hair, beard, .. } = human.data.numbers;
-    let mut person = Person::default();
-    person.race = Some(Link::new(human.id));
+    let mut person = Person { race: Some(Link::new(human.id)), ..Person::default() };
     let (mut with_groups, mut whole) = (0, 0);
     for part in &forms.head_parts {
         let places = match part.data.kind {

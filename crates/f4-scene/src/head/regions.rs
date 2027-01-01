@@ -162,8 +162,7 @@ mod tests {
     fn sliders_go_to_both_sides() {
         let regions = read_regions(FILE.as_bytes()).unwrap();
         let mut person = Person::default();
-        let sliders =
-            BoneShape { position: [0.5, -1.0, 1.0], rotation: [-1.0, 0.0, 0.5], scale: [0.5, 9.0, 9.0] };
+        let sliders = BoneShape { position: [0.5, -1.0, 1.0], rotation: [-1.0, 0.0, 0.5], scale: [0.5, 9.0, 9.0] };
         person.looks.face_bones = vec![(58, sliders), (59, sliders)];
         person.looks.face_bones_factor = 2.0;
         let change = BoneChange::of(&person, Name::new("BONE_C_CHIN"), &regions);

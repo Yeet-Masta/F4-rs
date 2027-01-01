@@ -99,7 +99,10 @@ mod tests {
     #[test]
     fn small_changes_are_left_out_in_fours() {
         // 1 is less than a hundredth here, and 2 is more.
-        assert_eq!(moved(&[1, 1, 1, 1, 1, 2, 1, 1, 1], 9, 0.5), [0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 1.0, 1.0, 1.0].map(|x| x / 256.0));
+        assert_eq!(
+            moved(&[1, 1, 1, 1, 1, 2, 1, 1, 1], 9, 0.5),
+            [0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 1.0, 1.0, 1.0].map(|x| x / 256.0)
+        );
     }
 
     #[test]
