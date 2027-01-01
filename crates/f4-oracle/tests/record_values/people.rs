@@ -129,7 +129,7 @@ fn same_looks(ours: &Looks, theirs: &GameForm) {
 }
 
 /// Compares a person.
-fn same_person(ours: &Form<Person>, theirs: &GameForm) {
+pub fn same_person(ours: &Form<Person>, theirs: &GameForm) {
     const ACTIVATE_TEXTS: usize = 0x1_4371_5398;
 
     let data = &ours.data;
