@@ -1,0 +1,270 @@
+//! Windows Media Audio 2, the coding of `.xwm` files and voices.
+//!
+//! The crate `oxideav-wma` reads the bits and turns them into samples. Its own decoder is not used, because it
+//! takes 48,000 Hz for 44,100 and 32,000 for 22,050, which gives noise. This drives its parts instead.
+
+use f4_formats::sound::Sound;
+use oxideav_wma::{
+    bitio::{BitReader, BitstreamEnd},
+    header::Version,
+    packet::PacketAssembler,
+    stream_config::StreamConfig,
+    vendor_decode::BlockSynth,
+    vendor_frame::{FrameParser, ParsedBlock},
+};
+
+use crate::{Error, Result};
+
+/// Other files with this coding say how they use it. Files for `XAudio2` do not, as all use it in one way:
+/// loudness is coded by band (1), frames go on in the next packet (2), and they are cut into blocks of
+/// different sizes (4), the smallest of which has a 16th of the frame (8 and 16).
+const FLAGS: u16 = 1 | 2 | 4 | 8 | 16;
+
+/// Added to all gains, which are in decibels, and taken from the result.
+///
+/// Below 18, the crate rounds a gain to a power of two and is wrong by up to 4 dB. That is how it understood
+/// Microsoft's decoder, but sounds only go on smoothly from one block to the next without that rounding. With
+/// this, it only happens to noise that cannot be heard.
+const GAIN_SHIFT: u8 = 40;
+
+/// Sizes of a frame in samples. Only a sound with next to no bytes per second would have a larger one.
+const FRAME_SIZES: [u16; 3] = [512, 1024, 2048];
+
+/// Decodes the samples of each channel.
+pub(crate) fn decode(sound: &Sound) -> Result<Vec<Vec<f32>>> {
+    let config = configure(sound)?;
+    let broken = |packet, source: Box<dyn std::error::Error + Send + Sync>| Error::Packet { packet, source };
+
+    let mut assembler = PacketAssembler::new(&config);
+    for (index, packet) in sound.data.chunks(sound.block.into()).enumerate() {
+        assembler.push_packet(packet).map_err(|error| broken(index, error.into()))?;
+    }
+    let stream = assembler.finish();
+    let starts: Vec<_> = stream.packets.iter().map(|packet| packet.body_start_bit).collect();
+    let mut parser = FrameParser::new(&config, &starts);
+    let mut synth = BlockSynth::new(&config);
+    let mut reader = stream.reader_at(0);
+
+    // No memory is reserved for the frames that the packets say they have, as broken ones could say anything.
+    let mut channels = vec![Vec::new(); sound.channels.into()];
+    let scale = 10_f64.powf(f64::from(GAIN_SHIFT) / -20.0);
+    let mut append = |blocks: Vec<Vec<f64>>| {
+        for (channel, block) in channels.iter_mut().zip(blocks) {
+            channel.extend(block.into_iter().map(|sample| (sample * scale) as f32));
+        }
+    };
+    // How long the end of the last block overlaps with the next.
+    let mut overlap = 0;
+    for (index, packet) in stream.packets.iter().enumerate() {
+        skip_to(&mut reader, packet.frames_start_bit()).map_err(|error| broken(index, error.into()))?;
+        for _ in 0..packet.header.frame_count {
+            let mut frame = parser.parse_frame(&mut reader).map_err(|error| broken(index, error.into()))?;
+            for block in &mut frame.blocks {
+                raise_gains(block);
+                append(synth.block(block));
+                overlap = block.next_size.map_or(block.block_size, |next| next.min(block.block_size));
+            }
+        }
+    }
+    append(synth.flush());
+
+    for channel in &mut channels {
+        trim(channel, config.frame_length, overlap);
+        if !channel.iter().all(|sample| sample.is_finite()) {
+            return Err(Error::NotFinite);
+        }
+    }
+    Ok(channels)
+}
+
+/// Leaves out what is not part of the sound at the start and the end of a channel.
+fn trim(channel: &mut Vec<f32>, frame: u16, overlap: u16) {
+    // Half a frame of silence comes from the decoder, and one and a half are left from packing.
+    let start = 2 * usize::from(frame);
+    // The second half of the last overlap would need the block that does not come.
+    let end = channel.len().saturating_sub(usize::from(overlap / 2));
+    channel.truncate(end);
+    channel.drain(..start.min(end));
+}
+
+/// Makes a block louder by [`GAIN_SHIFT`].
+fn raise_gains(block: &mut ParsedBlock) {
+    block.total_gain += u32::from(GAIN_SHIFT);
+    for gain in block.channels.iter_mut().flat_map(|channel| &mut channel.noise_gains) {
+        *gain += i32::from(GAIN_SHIFT);
+    }
+}
+
+/// Works out from the header how the bits are arranged.
+fn configure(sound: &Sound) -> Result<StreamConfig> {
+    let &Sound { channels, rate, bytes_per_second, block, .. } = sound;
+    let count @ 1..=2 = channels else { return Err(Error::Channels(channels)) };
+    StreamConfig::derive(Version::V2, rate, count as u8, bytes_per_second, block, FLAGS)
+        .ok()
+        .filter(|config| {
+            FRAME_SIZES.contains(&config.frame_length) && u32::from(block) * 8 > config.packet_header_bits()
+        })
+        .ok_or(Error::Format { rate, bytes_per_second, packet: block })
+}
+
+/// Goes on to the first frame that starts in a packet. Packets can end with unused bits.
+fn skip_to(reader: &mut BitReader, start: u64) -> Result<(), SkipError> {
+    /// More than one call of the reader can take.
+    const STEP: u64 = 32;
+
+    let position = reader.position() as u64;
+    let mut left = start.checked_sub(position).ok_or(SkipError::Overrun)?;
+    while left > 0 {
+        let step = left.min(STEP);
+        reader.read_bits(step as u8)?;
+        left -= step;
+    }
+    Ok(())
+}
+
+#[derive(Debug, thiserror::Error)]
+enum SkipError {
+    #[error("the frames before it go on for too long")]
+    Overrun,
+    #[error(transparent)]
+    End(#[from] BitstreamEnd),
+}
+
+#[cfg(test)]
+mod tests {
+    use std::f64::consts::PI;
+
+    use f4_formats::sound::Coding;
+
+    use super::*;
+
+    const PACKET: u16 = 1487;
+    const FRAME: usize = 2048;
+
+    fn voice(data: &[u8]) -> Sound<'_> {
+        Sound {
+            coding: Coding::Packed(Vec::new()),
+            channels: 1,
+            rate: 44_100,
+            bytes_per_second: 4_000,
+            block: PACKET,
+            repeat: None,
+            marks: Vec::new(),
+            data,
+        }
+    }
+
+    /// Fills a packet with the digits in `bits`, and zeros behind them.
+    fn packet(bits: &str) -> Vec<u8> {
+        let mut packet = vec![0; PACKET.into()];
+        for (index, _) in
+            bits.bytes().filter(|digit| digit.is_ascii_digit()).enumerate().filter(|(_, bit)| *bit == b'1')
+        {
+            packet[index / 8] |= 0x80 >> (index % 8);
+        }
+        packet
+    }
+
+    /// Decodes a sound that has to be silent, and gives the length of each channel.
+    fn silence(sound: &Sound) -> Vec<usize> {
+        let channels = decode(sound).unwrap();
+        assert!(channels.iter().flatten().all(|&sample| sample == 0.0));
+        channels.iter().map(Vec::len).collect()
+    }
+
+    #[test]
+    fn silence_has_the_length_of_its_frames_without_the_start() {
+        // Number of the packet, five frames, no bits from before. Then all frames are zeros.
+        assert_eq!(silence(&voice(&packet("0000 0101 000000000000"))), [3 * FRAME]);
+        // In two packets, of which the first has unused bits.
+        let two = [packet("0000 0011 000000000000"), packet("0001 0010 000000000000")].concat();
+        assert_eq!(silence(&voice(&two)), [3 * FRAME]);
+        // The first frame says how long the blocks before, in and after it are, the others only the last. That
+        // after the third would have 512 samples. So the third is ready up to 256 samples before its end.
+        let ready = 3 * FRAME - 3 * FRAME / 2 - 256;
+        let shorter = packet("0000 0011 000000000000  000 000 000 0  000 0  010 0");
+        assert_eq!(silence(&voice(&shorter)), [ready]);
+        // Stereo has one bit in a frame for each channel and one for how they belong together. With fewer
+        // bytes for each channel than a voice, the lengths still have three bits.
+        let shorter = packet("0000 0011 000000000000  000 000 000 000  000 000  010 000");
+        let stereo = Sound { channels: 2, bytes_per_second: 6_000, ..voice(&shorter) };
+        assert_eq!(silence(&stereo), [ready; 2]);
+        // Less than what is left out at the start.
+        assert_eq!(silence(&voice(&packet("0000 0001 000000000000"))), [0]);
+        assert_eq!(silence(&voice(&[])), [0]);
+    }
+
+    /// A wave of half a turn in a block, once as loud as most sounds are and once as quiet as the crate gets wrong.
+    #[test]
+    fn a_wave_is_as_loud_as_its_gain_says() {
+        for (gain_bits, gain) in [("0111111", 64.0), ("0001001", 10.0)] {
+            let loudness = "0".repeat(25); // The same for each of the 25 bands.
+            let first_is_one = "00 1";
+            let end = "011110110";
+            let data = packet(&format!(
+                "0000 0100 000000000000  000 000 000 0  000 0  000 1 {gain_bits} {loudness} {first_is_one} {end}  000 0"
+            ));
+            let [samples] = &decode(&voice(&data)).unwrap()[..] else { panic!("one channel") };
+            assert_eq!(samples.len(), 2 * FRAME);
+            // In the middle of the third frame, no other block is heard.
+            let turn: f64 = (1.5 * FRAME as f64 + 0.5) * 0.5 / FRAME as f64;
+            let expected = -2.0 / FRAME as f64 * 10_f64.powf(gain / 20.0) / 32_768.0 * (turn * PI).cos();
+            let sample = f64::from(samples[FRAME]);
+            assert!((sample / expected - 1.0).abs() < 1e-5, "{sample:e}, not {expected:e}");
+        }
+    }
+
+    /// With few bytes per second, a band of high sound can be noise of which only the loudness is known.
+    #[test]
+    fn noise_is_as_loud_as_its_gain_says() {
+        for (gain_bits, gain) in [("1010011", 64.0), ("0011011", 8.0)] {
+            // Of the four bands that can be noise, the third is, from 12,000 to 15,500 Hz. Nothing else is heard.
+            let gains = format!("0000000 0010 {gain_bits}");
+            let loudness = "0".repeat(25);
+            let end = "111101";
+            let data =
+                packet(&format!("0000 0100 00000000000  000 000 000 0  000 0  000 1 {gains} {loudness} {end}  000 0"));
+            let sound = Sound { bytes_per_second: 2_500, ..voice(&data) };
+            let [samples] = &decode(&sound).unwrap()[..] else { panic!("one channel") };
+            // Each wave has half the energy of its largest sample, and the window lets half of two frames through.
+            let waves = (15_500.0 - 12_000.0) / 44_100.0 * 2.0 * FRAME as f64;
+            let largest = 2.0 / FRAME as f64 * 10_f64.powf(gain / 20.0) / 32_768.0;
+            let expected = (waves * largest.powi(2) / 2.0 * FRAME as f64).sqrt();
+            let heard = samples.iter().map(|&sample| f64::from(sample).powi(2)).sum::<f64>().sqrt();
+            assert!((heard / expected - 1.0).abs() < 0.15, "{heard:e}, not {expected:e}");
+        }
+    }
+
+    #[test]
+    fn broken_sounds_are_errors() {
+        let error = |sound: &Sound| decode(sound).unwrap_err();
+        // No block can be a 32nd of a frame.
+        let size = packet("0000 0011 000000000000  000 101 000 0");
+        assert!(matches!(error(&voice(&size)), Error::Packet { packet: 0, .. }));
+        // The sound ends inside its second packet, and inside a frame.
+        let silence = packet("0000 0011 000000000000");
+        let short = [&silence[..], &silence[..9]].concat();
+        assert!(matches!(error(&voice(&short)), Error::Packet { packet: 1, .. }));
+        // The second packet says that its first frame starts at once, when one from before still goes on: its
+        // gain is 127 and more for 1,700 steps of 7 bits.
+        let long =
+            [packet(&format!("0000 0001 000000000000  000 000 000 {}", "1".repeat(11_867))), packet("1")].concat();
+        assert!(matches!(error(&voice(&long)), Error::Packet { packet: 1, .. }));
+    }
+
+    #[test]
+    fn headers_without_sense_are_errors() {
+        let header = |change: fn(&mut Sound)| {
+            let mut sound = voice(&[0; 64]);
+            change(&mut sound);
+            decode(&sound).unwrap_err()
+        };
+        assert!(matches!(header(|sound| sound.channels = 3), Error::Channels(3)));
+        assert!(matches!(header(|sound| sound.rate = 0), Error::Format { rate: 0, .. }));
+        assert!(matches!(header(|sound| sound.rate = 96_000), Error::Format { rate: 96_000, .. }));
+        assert!(matches!(header(|sound| sound.bytes_per_second = 0), Error::Format { bytes_per_second: 0, .. }));
+        assert!(matches!(header(|sound| sound.bytes_per_second = 1), Error::Format { bytes_per_second: 1, .. }));
+        assert!(matches!(header(|sound| sound.block = 0), Error::Format { packet: 0, .. }));
+        assert!(matches!(header(|sound| sound.block = 2), Error::Format { packet: 2, .. }));
+    }
+}
