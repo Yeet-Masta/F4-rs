@@ -117,7 +117,7 @@ pub struct PersonStats {
     pub highest_level: u16,
     /// How much the person likes others.
     pub disposition: u16,
-    /// Bits for what is taken from the templates.
+    /// Bits for what is taken from the templates, one for each [`PersonPart`](crate::inheritance::PersonPart).
     pub from_templates: u16,
     /// The health at which the person falls down instead of dying.
     pub bleedout: i16,
@@ -136,8 +136,7 @@ pub struct PersonStats {
 pub struct Templates {
     /// Another person, or a list of people.
     pub base: Option<Link<Any>>,
-    /// Others for parts of the person: traits, stats, factions, spells, behavior, packages, model, base data, contents,
-    /// scripts, default packages, attacks and keywords.
+    /// Others for parts of the person, in the order of [`PersonPart`](crate::inheritance::PersonPart).
     pub parts: Option<[Option<Link<Any>>; 13]>,
     /// How likely the person is a legendary one.
     pub legendary_chance: Option<Link<Global>>,
@@ -276,6 +275,8 @@ pub struct Looks {
     pub face_bones_factor: f32,
     /// Make-up, scars and the like.
     pub tints: Vec<Tint>,
+    /// Another person whose face this is, if it is from a template. That one may have it from another again.
+    pub face_of: Option<Link<Person>>,
     /// Numbers for `face_shapes`, whose values are in the next field.
     keys: Vec<u32>,
     /// The number for the next one of `face_bones`.
@@ -374,6 +375,7 @@ impl Default for Looks {
             face_bones: Vec::new(),
             face_bones_factor: 1.0,
             tints: Vec::new(),
+            face_of: None,
             keys: Vec::new(),
             bone: 0,
         }
@@ -401,10 +403,33 @@ impl Default for PersonStats {
 }
 
 impl PersonStats {
+    /// The flag of a woman, or of a female creature.
+    pub const IS_FEMALE: u32 = 1;
+    /// The flag of a person who cannot die.
+    pub const IS_ESSENTIAL: u32 = 1 << 1;
+    /// The flag of a person who is there again some time after dying.
+    pub const RESPAWNS: u32 = 1 << 3;
+    /// The flag of a person whom the display of how hidden the player is ignores.
+    pub const IS_NOT_ON_STEALTH_METER: u32 = 1 << 6;
+    /// The flag of a person whom only the player can kill.
+    pub const IS_PROTECTED: u32 = 1 << 11;
     /// The flag of a person whose tints count even if the game uses faces that were made before.
     pub const HAS_OWN_FACE: u32 = 1 << 2;
     /// The flag of a person with own `sounds`, which `sounds_of` does not count for.
     pub const HAS_OWN_SOUNDS: u32 = 1 << 8;
+    /// The flag of a person whose health and action points follow from class and level.
+    pub const HAS_AUTOMATIC_STATS: u32 = 1 << 4;
+    /// The flag of a person whose `level` is a factor for that of the player.
+    pub const DEPENDS_ON_PLAYER: u32 = 1 << 7;
+    /// The flag of a person for whom leveled lists give a template anew for each part, also if it is the same list.
+    pub const CHOOSES_FOR_EACH_PART: u32 = 1 << 9;
+    /// The flag of a person whose `bleedout` counts.
+    pub const HAS_OWN_BLEEDOUT: u32 = 1 << 18;
+    /// The flag of a person who moves like one of the other sex.
+    pub const HAS_OPPOSITE_ANIMATIONS: u32 = 1 << 19;
+
+    /// The bit of `from_templates` of a person who has everything from the templates already.
+    pub const IS_COMPLETE: u16 = 1 << 15;
 }
 
 impl Default for Behavior {
