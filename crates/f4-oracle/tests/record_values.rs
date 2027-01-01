@@ -5840,7 +5840,6 @@ fn same_answer(ours: &Form<Answer>, theirs: &GameForm) {
             assert_eq!(ours.percentage, theirs.get::<u16>(0x10));
             let [number, shows_emotion]: [u8; 2] = theirs.get(0x12);
             assert_eq!((ours.number, ours.shows_emotion), (number, shows_emotion != 0));
-            // This number stays as it is in the file.
             let face = PLACES.with_borrow(|places| places.get(usize::from(theirs.get::<u16>(0x14))).copied());
             assert_eq!(ours.face.map(|link| (15, link.id.0)), face);
         }
@@ -5890,6 +5889,26 @@ fn answers_mean_the_same() {
             }
         }
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn faces_of_answers_can_be_of_any_plugin() {
+    let _turn = TOPICS.lock();
+    make_labels();
+    // The plugin is the sixth one and builds on the first. This face is its own.
+    let data = field(Tag(*b"TRDA"), &[&0x0100_0007_u32.to_le_bytes()[..], &[0; 16]].concat());
+    let theirs = game().load_form(Answer::TAG, 131, &data);
+    let header = plugin::Header::default();
+    let plugin = Plugin { name: String::new(), header, slot: Slot::Normal(5), masters: vec![Slot::Normal(0)] };
+    let record = Record::new(Answer::TAG, 0x800, 131, &data);
+    let ours = Form::<Answer>::read(&record, Origin { plugin: &plugin, texts: None }, None).unwrap().0;
+    assert_eq!(ours.data.responses[0].face.map(|face| face.id), Some(FormId(0x0500_0007)));
+    // The game looks for the number of the file.
+    // SAFETY: the places and types are those of `TESTopicInfo` and `TESResponse`.
+    let place = unsafe { GameForm { address: theirs.get(0x48) }.get::<u16>(0x14) };
+    let face = PLACES.with_borrow(|places| places[usize::from(place)]);
+    assert_eq!(face, (15, 0x0100_0007));
 }
 
 /// Finds what the game keeps for something in a map from pointers.

@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    FormId, FormType, Link,
+    FormType, Link,
     camera::CameraPath,
     condition::Conditions,
     dialogue::Topic,
@@ -141,9 +141,13 @@ impl Default for Answer {
 
 impl Response {
     fn read(field: &mut Field<'_>) -> Self {
-        // The original uses this number as it is in the file, without the plugin's place in the load order. So it only
-        // finds labels of the first plugin, unless the numbers happen to be the same.
-        let face = if field.version >= 0x56 { field.number::<u32>() } else { field.number::<[u32; 2]>().map(|_| 0) };
+        let face = if field.version >= 0x56 {
+            let (number, face) = field.number_and_form();
+            face.link().filter(|_| number != u32::MAX)
+        } else {
+            let _: Option<[u32; 2]> = field.number();
+            None
+        };
         if field.version < 0x77 {
             let _: Option<u32> = field.number();
         }
@@ -152,7 +156,7 @@ impl Response {
             number: field.number().unwrap_or(0),
             percentage: 0,
             shows_emotion: false,
-            face: face.filter(|&id| id != u32::MAX).and_then(|id| FormId(id).link()),
+            face,
             sound: field.link(),
             speaker_idle: None,
             listener_idle: None,
