@@ -8,4 +8,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+encoding_rs.workspace = true
 f4-formats.workspace = true

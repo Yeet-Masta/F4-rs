@@ -1,38 +1,38 @@
 address,status,rust_path,note
-0x142674990,todo,,
-0x1426749d0,todo,,
+0x142674990,dropped,,no Bethesda.net (the owner)
+0x1426749d0,dropped,,no Bethesda.net (the owner)
 0x142674a10,dropped,,nothing in the executable refers to it
-0x142676490,todo,,
-0x142676530,todo,,
+0x142676490,dropped,,no Bethesda.net (the owner)
+0x142676530,dropped,,no Bethesda.net (the owner)
 0x1426765d0,dropped,,nothing in the executable refers to it
-0x142676870,todo,,
+0x142676870,dropped,,no Bethesda.net (the owner)
 0x1426769a0,dropped,,nothing in the executable refers to it
 0x14267d4b0,dropped,,nothing in the executable refers to it
-0x14267d990,todo,,
+0x14267d990,dropped,,no Bethesda.net (the owner)
 0x14267d9d0,dropped,,nothing in the executable refers to it
 0x14267da10,dropped,,nothing in the executable refers to it
 0x14267da60,dropped,,nothing in the executable refers to it
 0x14267dab0,dropped,,nothing in the executable refers to it
-0x14267dae0,todo,,
+0x14267dae0,dropped,,no Bethesda.net (the owner)
 0x14267db20,dropped,,nothing in the executable refers to it
 0x14267db40,dropped,,nothing in the executable refers to it
 0x14267e450,dropped,,nothing in the executable refers to it
-0x14267e580,todo,,
-0x14267fa60,todo,,
-0x142680240,todo,,
-0x142680450,todo,,
-0x142680660,todo,,
-0x1426806f0,todo,,
-0x142680790,todo,,
-0x1426808a0,todo,,
+0x14267e580,dropped,,no Bethesda.net (the owner)
+0x14267fa60,dropped,,no Bethesda.net (the owner)
+0x142680240,dropped,,no Bethesda.net (the owner)
+0x142680450,dropped,,no Bethesda.net (the owner)
+0x142680660,dropped,,no Bethesda.net (the owner)
+0x1426806f0,dropped,,no Bethesda.net (the owner)
+0x142680790,dropped,,no Bethesda.net (the owner)
+0x1426808a0,dropped,,no Bethesda.net (the owner)
 0x142680a30,dropped,,nothing in the executable refers to it
 0x142680ad0,dropped,,nothing in the executable refers to it
-0x142680b50,todo,,
-0x142680c80,todo,,
-0x142680da0,todo,,
+0x142680b50,dropped,,no Bethesda.net (the owner)
+0x142680c80,dropped,,no Bethesda.net (the owner)
+0x142680da0,dropped,,no Bethesda.net (the owner)
 0x142680e70,dropped,,nothing in the executable refers to it
-0x142680ed0,todo,,
-0x142681450,todo,,
+0x142680ed0,dropped,,no Bethesda.net (the owner)
+0x142681450,dropped,,no Bethesda.net (the owner)
 0x1426814b0,dropped,,nothing in the executable refers to it
 0x142681630,dropped,,nothing in the executable refers to it
 0x142681e60,dropped,,nothing in the executable refers to it
@@ -40,269 +40,269 @@ address,status,rust_path,note
 0x142683660,dropped,,nothing in the executable refers to it
 0x142683670,dropped,,nothing in the executable refers to it
 0x1426836b0,dropped,,nothing in the executable refers to it
-0x1426836d0,todo,,
-0x1426836e0,todo,,
-0x142683780,todo,,
+0x1426836d0,dropped,,no Bethesda.net (the owner)
+0x1426836e0,dropped,,no Bethesda.net (the owner)
+0x142683780,dropped,,no Bethesda.net (the owner)
 0x142683810,dropped,,nothing in the executable refers to it
 0x142683850,dropped,,nothing in the executable refers to it
 0x142683bd0,dropped,,nothing in the executable refers to it
 0x142683de0,dropped,,nothing in the executable refers to it
-0x142684a50,todo,,
-0x142687330,todo,,
-0x142687390,todo,,
-0x142687480,todo,,
-0x1426874b0,todo,,
-0x142687500,todo,,
-0x142687530,todo,,
-0x142687770,todo,,
+0x142684a50,dropped,,no Bethesda.net (the owner)
+0x142687330,dropped,,no Bethesda.net (the owner)
+0x142687390,dropped,,no Bethesda.net (the owner)
+0x142687480,dropped,,no Bethesda.net (the owner)
+0x1426874b0,dropped,,no Bethesda.net (the owner)
+0x142687500,dropped,,no Bethesda.net (the owner)
+0x142687530,dropped,,no Bethesda.net (the owner)
+0x142687770,dropped,,no Bethesda.net (the owner)
 0x142687870,dropped,,nothing in the executable refers to it
-0x142687890,todo,,
+0x142687890,dropped,,no Bethesda.net (the owner)
 0x142687970,dropped,,nothing in the executable refers to it
 0x1426879a0,dropped,,nothing in the executable refers to it
 0x1426879d0,dropped,,nothing in the executable refers to it
-0x142687a20,todo,,
-0x142687af0,todo,,
+0x142687a20,dropped,,no Bethesda.net (the owner)
+0x142687af0,dropped,,no Bethesda.net (the owner)
 0x142687b30,dropped,,nothing in the executable refers to it
-0x142687b50,todo,,
+0x142687b50,dropped,,no Bethesda.net (the owner)
 0x142687bb0,dropped,,nothing in the executable refers to it
 0x142687bd0,dropped,,nothing in the executable refers to it
 0x142687bf0,dropped,,nothing in the executable refers to it
 0x142687da0,dropped,,nothing in the executable refers to it
-0x142687e10,todo,,
-0x142687e60,todo,,
-0x142687eb0,todo,,
-0x142687ee0,todo,,
-0x142687f40,todo,,
+0x142687e10,dropped,,no Bethesda.net (the owner)
+0x142687e60,dropped,,no Bethesda.net (the owner)
+0x142687eb0,dropped,,no Bethesda.net (the owner)
+0x142687ee0,dropped,,no Bethesda.net (the owner)
+0x142687f40,dropped,,no Bethesda.net (the owner)
 0x142687f70,dropped,,nothing in the executable refers to it
 0x142688040,dropped,,nothing in the executable refers to it
 0x142688100,dropped,,nothing in the executable refers to it
-0x142688160,todo,,
+0x142688160,dropped,,no Bethesda.net (the owner)
 0x142688d80,dropped,,nothing in the executable refers to it
-0x142688db0,todo,,
-0x142689ce0,todo,,
-0x142689e30,todo,,
-0x142689ec0,todo,,
+0x142688db0,dropped,,no Bethesda.net (the owner)
+0x142689ce0,dropped,,no Bethesda.net (the owner)
+0x142689e30,dropped,,no Bethesda.net (the owner)
+0x142689ec0,dropped,,no Bethesda.net (the owner)
 0x142689f50,dropped,,nothing in the executable refers to it
-0x142689f80,todo,,
+0x142689f80,dropped,,no Bethesda.net (the owner)
 0x14268a020,dropped,,nothing in the executable refers to it
 0x14268a040,dropped,,nothing in the executable refers to it
-0x14268a1c0,todo,,
-0x14268a380,todo,,
+0x14268a1c0,dropped,,no Bethesda.net (the owner)
+0x14268a380,dropped,,no Bethesda.net (the owner)
 0x14268a530,dropped,,nothing in the executable refers to it
 0x14268a5c0,dropped,,nothing in the executable refers to it
-0x14268af70,todo,,
-0x14268b010,todo,,
-0x14268b0a0,todo,,
-0x14268b100,todo,,
-0x14268b180,todo,,
-0x14268b1e0,todo,,
-0x14268b240,todo,,
-0x14268b2a0,todo,,
-0x14268bf00,todo,,
-0x14268bf40,todo,,
-0x14268cd80,todo,,
-0x14268ce10,todo,,
-0x14268cec0,todo,,
-0x14268cf00,todo,,
-0x14268cfe0,todo,,
+0x14268af70,dropped,,no Bethesda.net (the owner)
+0x14268b010,dropped,,no Bethesda.net (the owner)
+0x14268b0a0,dropped,,no Bethesda.net (the owner)
+0x14268b100,dropped,,no Bethesda.net (the owner)
+0x14268b180,dropped,,no Bethesda.net (the owner)
+0x14268b1e0,dropped,,no Bethesda.net (the owner)
+0x14268b240,dropped,,no Bethesda.net (the owner)
+0x14268b2a0,dropped,,no Bethesda.net (the owner)
+0x14268bf00,dropped,,no Bethesda.net (the owner)
+0x14268bf40,dropped,,no Bethesda.net (the owner)
+0x14268cd80,dropped,,no Bethesda.net (the owner)
+0x14268ce10,dropped,,no Bethesda.net (the owner)
+0x14268cec0,dropped,,no Bethesda.net (the owner)
+0x14268cf00,dropped,,no Bethesda.net (the owner)
+0x14268cfe0,dropped,,no Bethesda.net (the owner)
 0x14268d010,dropped,,nothing in the executable refers to it
-0x14268d950,todo,,
-0x14268da50,todo,,
-0x14268db30,todo,,
-0x14268dc60,todo,,
+0x14268d950,dropped,,no Bethesda.net (the owner)
+0x14268da50,dropped,,no Bethesda.net (the owner)
+0x14268db30,dropped,,no Bethesda.net (the owner)
+0x14268dc60,dropped,,no Bethesda.net (the owner)
 0x14268de10,dropped,,nothing in the executable refers to it
 0x14268de50,dropped,,nothing in the executable refers to it
-0x14268dea0,todo,,
-0x14268dee0,todo,,
-0x14268df30,todo,,
-0x14268df70,todo,,
-0x14268dfb0,todo,,
+0x14268dea0,dropped,,no Bethesda.net (the owner)
+0x14268dee0,dropped,,no Bethesda.net (the owner)
+0x14268df30,dropped,,no Bethesda.net (the owner)
+0x14268df70,dropped,,no Bethesda.net (the owner)
+0x14268dfb0,dropped,,no Bethesda.net (the owner)
 0x14268dff0,dropped,,nothing in the executable refers to it
 0x14268e020,dropped,,nothing in the executable refers to it
 0x14268e050,dropped,,nothing in the executable refers to it
 0x14268e080,dropped,,nothing in the executable refers to it
 0x14268e0b0,dropped,,nothing in the executable refers to it
-0x14268e0f0,todo,,
-0x14268e160,todo,,
-0x14268e1d0,todo,,
-0x14268e240,todo,,
-0x14268e2a0,todo,,
+0x14268e0f0,dropped,,no Bethesda.net (the owner)
+0x14268e160,dropped,,no Bethesda.net (the owner)
+0x14268e1d0,dropped,,no Bethesda.net (the owner)
+0x14268e240,dropped,,no Bethesda.net (the owner)
+0x14268e2a0,dropped,,no Bethesda.net (the owner)
 0x14268e300,dropped,,nothing in the executable refers to it
 0x14268e320,dropped,,nothing in the executable refers to it
 0x14268e340,dropped,,nothing in the executable refers to it
 0x14268e360,dropped,,nothing in the executable refers to it
 0x14268e380,dropped,,nothing in the executable refers to it
-0x14268e3c0,todo,,
-0x14268e3f0,todo,,
-0x14268e420,todo,,
-0x14268e450,todo,,
-0x14268e480,todo,,
-0x14268e4b0,todo,,
-0x14268e4e0,todo,,
-0x14268e510,todo,,
-0x14268e540,todo,,
-0x14268e570,todo,,
-0x14268f880,todo,,
-0x142690050,todo,,
-0x142690220,todo,,
-0x1426903f0,todo,,
-0x1426905c0,todo,,
-0x142691a10,todo,,
-0x142691a80,todo,,
-0x142691af0,todo,,
-0x142691b60,todo,,
+0x14268e3c0,dropped,,no Bethesda.net (the owner)
+0x14268e3f0,dropped,,no Bethesda.net (the owner)
+0x14268e420,dropped,,no Bethesda.net (the owner)
+0x14268e450,dropped,,no Bethesda.net (the owner)
+0x14268e480,dropped,,no Bethesda.net (the owner)
+0x14268e4b0,dropped,,no Bethesda.net (the owner)
+0x14268e4e0,dropped,,no Bethesda.net (the owner)
+0x14268e510,dropped,,no Bethesda.net (the owner)
+0x14268e540,dropped,,no Bethesda.net (the owner)
+0x14268e570,dropped,,no Bethesda.net (the owner)
+0x14268f880,dropped,,no Bethesda.net (the owner)
+0x142690050,dropped,,no Bethesda.net (the owner)
+0x142690220,dropped,,no Bethesda.net (the owner)
+0x1426903f0,dropped,,no Bethesda.net (the owner)
+0x1426905c0,dropped,,no Bethesda.net (the owner)
+0x142691a10,dropped,,no Bethesda.net (the owner)
+0x142691a80,dropped,,no Bethesda.net (the owner)
+0x142691af0,dropped,,no Bethesda.net (the owner)
+0x142691b60,dropped,,no Bethesda.net (the owner)
 0x142691c20,dropped,,nothing in the executable refers to it
-0x142691c70,todo,,
+0x142691c70,dropped,,no Bethesda.net (the owner)
 0x142691cd0,dropped,,nothing in the executable refers to it
 0x142691cf0,dropped,,nothing in the executable refers to it
-0x142691d00,todo,,
-0x142691df0,todo,,
-0x142691e90,todo,,
+0x142691d00,dropped,,no Bethesda.net (the owner)
+0x142691df0,dropped,,no Bethesda.net (the owner)
+0x142691e90,dropped,,no Bethesda.net (the owner)
 0x142691f30,dropped,,nothing in the executable refers to it
 0x142691f50,dropped,,nothing in the executable refers to it
 0x142691f70,dropped,,nothing in the executable refers to it
 0x142691f90,dropped,,nothing in the executable refers to it
 0x142691fb0,dropped,,nothing in the executable refers to it
-0x142692520,todo,,
-0x142692600,todo,,
+0x142692520,dropped,,no Bethesda.net (the owner)
+0x142692600,dropped,,no Bethesda.net (the owner)
 0x142692d90,dropped,,nothing in the executable refers to it
 0x142692dd0,dropped,,nothing in the executable refers to it
 0x142692e20,dropped,,nothing in the executable refers to it
-0x142692e50,todo,,
+0x142692e50,dropped,,no Bethesda.net (the owner)
 0x142692e90,dropped,,nothing in the executable refers to it
-0x142692ed0,todo,,
-0x142692f30,todo,,
-0x142692f80,todo,,
-0x142692fb0,todo,,
-0x142693890,todo,,
+0x142692ed0,dropped,,no Bethesda.net (the owner)
+0x142692f30,dropped,,no Bethesda.net (the owner)
+0x142692f80,dropped,,no Bethesda.net (the owner)
+0x142692fb0,dropped,,no Bethesda.net (the owner)
+0x142693890,dropped,,no Bethesda.net (the owner)
 0x1426944a0,dropped,,nothing in the executable refers to it
-0x1426944f0,todo,,
+0x1426944f0,dropped,,no Bethesda.net (the owner)
 0x142694550,dropped,,nothing in the executable refers to it
 0x142694570,dropped,,nothing in the executable refers to it
-0x142694580,todo,,
-0x142694670,todo,,
-0x142694710,todo,,
+0x142694580,dropped,,no Bethesda.net (the owner)
+0x142694670,dropped,,no Bethesda.net (the owner)
+0x142694710,dropped,,no Bethesda.net (the owner)
 0x1426947b0,dropped,,nothing in the executable refers to it
 0x142694840,dropped,,nothing in the executable refers to it
 0x1426948b0,dropped,,nothing in the executable refers to it
-0x1426949b0,todo,,
+0x1426949b0,dropped,,no Bethesda.net (the owner)
 0x142694b70,dropped,,nothing in the executable refers to it
-0x142694cc0,todo,,
-0x142694e60,todo,,
-0x142695240,todo,,
-0x1426952e0,todo,,
-0x142695340,todo,,
-0x142695380,todo,,
-0x1426953c0,todo,,
+0x142694cc0,dropped,,no Bethesda.net (the owner)
+0x142694e60,dropped,,no Bethesda.net (the owner)
+0x142695240,dropped,,no Bethesda.net (the owner)
+0x1426952e0,dropped,,no Bethesda.net (the owner)
+0x142695340,dropped,,no Bethesda.net (the owner)
+0x142695380,dropped,,no Bethesda.net (the owner)
+0x1426953c0,dropped,,no Bethesda.net (the owner)
 0x142695430,dropped,,nothing in the executable refers to it
-0x142695470,todo,,
-0x1426954a0,todo,,
-0x1426954d0,todo,,
-0x142695530,todo,,
-0x142695a30,todo,,
-0x142696860,todo,,
-0x142696900,todo,,
+0x142695470,dropped,,no Bethesda.net (the owner)
+0x1426954a0,dropped,,no Bethesda.net (the owner)
+0x1426954d0,dropped,,no Bethesda.net (the owner)
+0x142695530,dropped,,no Bethesda.net (the owner)
+0x142695a30,dropped,,no Bethesda.net (the owner)
+0x142696860,dropped,,no Bethesda.net (the owner)
+0x142696900,dropped,,no Bethesda.net (the owner)
 0x142696960,dropped,,nothing in the executable refers to it
 0x142696980,dropped,,nothing in the executable refers to it
-0x142696990,todo,,
-0x142696a60,todo,,
+0x142696990,dropped,,no Bethesda.net (the owner)
+0x142696a60,dropped,,no Bethesda.net (the owner)
 0x142696b00,dropped,,nothing in the executable refers to it
 0x142696b70,dropped,,nothing in the executable refers to it
 0x142696cf0,dropped,,nothing in the executable refers to it
-0x142696f30,todo,,
-0x1426970e0,todo,,
+0x142696f30,dropped,,no Bethesda.net (the owner)
+0x1426970e0,dropped,,no Bethesda.net (the owner)
 0x142698a40,dropped,,nothing in the executable refers to it
-0x142698b70,todo,,
-0x142698d90,todo,,
-0x142698dd0,todo,,
-0x142699000,todo,,
-0x1426990e0,todo,,
-0x142699d70,todo,,
-0x142699dd0,todo,,
+0x142698b70,dropped,,no Bethesda.net (the owner)
+0x142698d90,dropped,,no Bethesda.net (the owner)
+0x142698dd0,dropped,,no Bethesda.net (the owner)
+0x142699000,dropped,,no Bethesda.net (the owner)
+0x1426990e0,dropped,,no Bethesda.net (the owner)
+0x142699d70,dropped,,no Bethesda.net (the owner)
+0x142699dd0,dropped,,no Bethesda.net (the owner)
 0x142699e70,dropped,,nothing in the executable refers to it
-0x142699eb0,todo,,
-0x142699f00,todo,,
-0x14269a030,todo,,
-0x14269a070,todo,,
-0x14269a0e0,todo,,
+0x142699eb0,dropped,,no Bethesda.net (the owner)
+0x142699f00,dropped,,no Bethesda.net (the owner)
+0x14269a030,dropped,,no Bethesda.net (the owner)
+0x14269a070,dropped,,no Bethesda.net (the owner)
+0x14269a0e0,dropped,,no Bethesda.net (the owner)
 0x14269a150,dropped,,nothing in the executable refers to it
 0x14269a170,dropped,,nothing in the executable refers to it
-0x14269a1e0,todo,,
-0x14269a220,todo,,
-0x14269a260,todo,,
+0x14269a1e0,dropped,,no Bethesda.net (the owner)
+0x14269a220,dropped,,no Bethesda.net (the owner)
+0x14269a260,dropped,,no Bethesda.net (the owner)
 0x14269a2a0,dropped,,nothing in the executable refers to it
-0x14269ab00,todo,,
+0x14269ab00,dropped,,no Bethesda.net (the owner)
 0x14269be30,dropped,,nothing in the executable refers to it
-0x14269be40,todo,,
-0x14269beb0,todo,,
-0x14269bf10,todo,,
+0x14269be40,dropped,,no Bethesda.net (the owner)
+0x14269beb0,dropped,,no Bethesda.net (the owner)
+0x14269bf10,dropped,,no Bethesda.net (the owner)
 0x14269bf30,dropped,,nothing in the executable refers to it
-0x14269bf40,todo,,
-0x14269bf50,todo,,
-0x14269c050,todo,,
-0x14269c0f0,todo,,
+0x14269bf40,dropped,,no Bethesda.net (the owner)
+0x14269bf50,dropped,,no Bethesda.net (the owner)
+0x14269c050,dropped,,no Bethesda.net (the owner)
+0x14269c0f0,dropped,,no Bethesda.net (the owner)
 0x14269c1b0,dropped,,nothing in the executable refers to it
-0x14269c350,todo,,
-0x14269c4b0,todo,,
-0x14269c620,todo,,
+0x14269c350,dropped,,no Bethesda.net (the owner)
+0x14269c4b0,dropped,,no Bethesda.net (the owner)
+0x14269c620,dropped,,no Bethesda.net (the owner)
 0x14269c770,dropped,,nothing in the executable refers to it
-0x14269c940,todo,,
-0x14269ee10,todo,,
+0x14269c940,dropped,,no Bethesda.net (the owner)
+0x14269ee10,dropped,,no Bethesda.net (the owner)
 0x14269ef30,dropped,,nothing in the executable refers to it
-0x14269ef80,todo,,
+0x14269ef80,dropped,,no Bethesda.net (the owner)
 0x14269efc0,dropped,,nothing in the executable refers to it
 0x14269f060,dropped,,nothing in the executable refers to it
 0x14269f220,dropped,,nothing in the executable refers to it
-0x1426a0500,todo,,
-0x1426a05a0,todo,,
+0x1426a0500,dropped,,no Bethesda.net (the owner)
+0x1426a05a0,dropped,,no Bethesda.net (the owner)
 0x1426a0630,dropped,,nothing in the executable refers to it
 0x1426a0670,dropped,,nothing in the executable refers to it
 0x1426a0990,dropped,,nothing in the executable refers to it
 0x1426a0a60,dropped,,nothing in the executable refers to it
-0x1426a2a00,todo,,
+0x1426a2a00,dropped,,no Bethesda.net (the owner)
 0x1426a2ad0,dropped,,nothing in the executable refers to it
 0x1426a2b10,dropped,,nothing in the executable refers to it
-0x1426a3100,todo,,
-0x1426a3180,todo,,
-0x1426a31b0,todo,,
-0x1426a31f0,todo,,
-0x1426a3250,todo,,
-0x1426a3290,todo,,
-0x1426a32e0,todo,,
-0x1426a3320,todo,,
-0x1426a3360,todo,,
-0x1426a33a0,todo,,
-0x1426a33d0,todo,,
-0x1426a35f0,todo,,
-0x1426a3810,todo,,
-0x1426a3a30,todo,,
-0x1426a3c50,todo,,
-0x1426a3e70,todo,,
-0x1426a4090,todo,,
-0x1426a42b0,todo,,
-0x1426a44e0,todo,,
-0x1426a4840,todo,,
-0x1426a4930,todo,,
-0x1426a4a50,todo,,
-0x1426a4b80,todo,,
-0x1426a4d30,todo,,
-0x1426a4ef0,todo,,
+0x1426a3100,dropped,,no Bethesda.net (the owner)
+0x1426a3180,dropped,,no Bethesda.net (the owner)
+0x1426a31b0,dropped,,no Bethesda.net (the owner)
+0x1426a31f0,dropped,,no Bethesda.net (the owner)
+0x1426a3250,dropped,,no Bethesda.net (the owner)
+0x1426a3290,dropped,,no Bethesda.net (the owner)
+0x1426a32e0,dropped,,no Bethesda.net (the owner)
+0x1426a3320,dropped,,no Bethesda.net (the owner)
+0x1426a3360,dropped,,no Bethesda.net (the owner)
+0x1426a33a0,dropped,,no Bethesda.net (the owner)
+0x1426a33d0,dropped,,no Bethesda.net (the owner)
+0x1426a35f0,dropped,,no Bethesda.net (the owner)
+0x1426a3810,dropped,,no Bethesda.net (the owner)
+0x1426a3a30,dropped,,no Bethesda.net (the owner)
+0x1426a3c50,dropped,,no Bethesda.net (the owner)
+0x1426a3e70,dropped,,no Bethesda.net (the owner)
+0x1426a4090,dropped,,no Bethesda.net (the owner)
+0x1426a42b0,dropped,,no Bethesda.net (the owner)
+0x1426a44e0,dropped,,no Bethesda.net (the owner)
+0x1426a4840,dropped,,no Bethesda.net (the owner)
+0x1426a4930,dropped,,no Bethesda.net (the owner)
+0x1426a4a50,dropped,,no Bethesda.net (the owner)
+0x1426a4b80,dropped,,no Bethesda.net (the owner)
+0x1426a4d30,dropped,,no Bethesda.net (the owner)
+0x1426a4ef0,dropped,,no Bethesda.net (the owner)
 0x1426a5130,dropped,,nothing in the executable refers to it
-0x1426a5150,todo,,
+0x1426a5150,dropped,,no Bethesda.net (the owner)
 0x1426a5290,dropped,,nothing in the executable refers to it
-0x1426a52b0,todo,,
+0x1426a52b0,dropped,,no Bethesda.net (the owner)
 0x1426a53f0,dropped,,nothing in the executable refers to it
-0x1426a5410,todo,,
-0x1426a5550,todo,,
-0x1426a5570,todo,,
+0x1426a5410,dropped,,no Bethesda.net (the owner)
+0x1426a5550,dropped,,no Bethesda.net (the owner)
+0x1426a5570,dropped,,no Bethesda.net (the owner)
 0x1426a56b0,dropped,,nothing in the executable refers to it
-0x1426a56d0,todo,,
+0x1426a56d0,dropped,,no Bethesda.net (the owner)
 0x1426a5810,dropped,,nothing in the executable refers to it
-0x1426a5830,todo,,
+0x1426a5830,dropped,,no Bethesda.net (the owner)
 0x1426a5970,dropped,,nothing in the executable refers to it
-0x1426a5990,todo,,
+0x1426a5990,dropped,,no Bethesda.net (the owner)
 0x1426a5ad0,dropped,,nothing in the executable refers to it
-0x1426a5af0,todo,,
+0x1426a5af0,dropped,,no Bethesda.net (the owner)
 0x1426a5d50,dropped,,nothing in the executable refers to it
 0x1426a5d80,dropped,,nothing in the executable refers to it
 0x1426a5dc0,dropped,,nothing in the executable refers to it
@@ -318,29 +318,29 @@ address,status,rust_path,note
 0x1426a6040,dropped,,nothing in the executable refers to it
 0x1426a6080,dropped,,nothing in the executable refers to it
 0x1426a60c0,dropped,,nothing in the executable refers to it
-0x1426a6100,todo,,
+0x1426a6100,dropped,,no Bethesda.net (the owner)
 0x1426a6140,dropped,,nothing in the executable refers to it
 0x1426a6180,dropped,,nothing in the executable refers to it
 0x1426a61c0,dropped,,nothing in the executable refers to it
-0x1426a6270,todo,,
-0x1426a62e0,todo,,
-0x1426a6360,todo,,
-0x1426a63e0,todo,,
-0x1426a6460,todo,,
-0x1426a6500,todo,,
-0x1426a65c0,todo,,
-0x1426a6650,todo,,
-0x1426a66c0,todo,,
-0x1426a6730,todo,,
-0x1426a6770,todo,,
-0x1426a6810,todo,,
-0x1426a68c0,todo,,
-0x1426a6940,todo,,
-0x1426a69a0,todo,,
-0x1426a6a00,todo,,
-0x1426a6a60,todo,,
-0x1426a6ac0,todo,,
-0x1426a6b70,todo,,
+0x1426a6270,dropped,,no Bethesda.net (the owner)
+0x1426a62e0,dropped,,no Bethesda.net (the owner)
+0x1426a6360,dropped,,no Bethesda.net (the owner)
+0x1426a63e0,dropped,,no Bethesda.net (the owner)
+0x1426a6460,dropped,,no Bethesda.net (the owner)
+0x1426a6500,dropped,,no Bethesda.net (the owner)
+0x1426a65c0,dropped,,no Bethesda.net (the owner)
+0x1426a6650,dropped,,no Bethesda.net (the owner)
+0x1426a66c0,dropped,,no Bethesda.net (the owner)
+0x1426a6730,dropped,,no Bethesda.net (the owner)
+0x1426a6770,dropped,,no Bethesda.net (the owner)
+0x1426a6810,dropped,,no Bethesda.net (the owner)
+0x1426a68c0,dropped,,no Bethesda.net (the owner)
+0x1426a6940,dropped,,no Bethesda.net (the owner)
+0x1426a69a0,dropped,,no Bethesda.net (the owner)
+0x1426a6a00,dropped,,no Bethesda.net (the owner)
+0x1426a6a60,dropped,,no Bethesda.net (the owner)
+0x1426a6ac0,dropped,,no Bethesda.net (the owner)
+0x1426a6b70,dropped,,no Bethesda.net (the owner)
 0x1426a6bd0,dropped,,nothing in the executable refers to it
 0x1426a6bf0,dropped,,nothing in the executable refers to it
 0x1426a6c10,dropped,,nothing in the executable refers to it
@@ -348,7 +348,7 @@ address,status,rust_path,note
 0x1426a6c50,dropped,,nothing in the executable refers to it
 0x1426a6c70,dropped,,nothing in the executable refers to it
 0x1426a6c90,dropped,,nothing in the executable refers to it
-0x1426a6cb0,todo,,
+0x1426a6cb0,dropped,,no Bethesda.net (the owner)
 0x1426a6cd0,dropped,,nothing in the executable refers to it
 0x1426a6cf0,dropped,,nothing in the executable refers to it
 0x1426a6d10,dropped,,nothing in the executable refers to it
@@ -356,73 +356,73 @@ address,status,rust_path,note
 0x1426a6d50,dropped,,nothing in the executable refers to it
 0x1426a6d70,dropped,,nothing in the executable refers to it
 0x1426a6d90,dropped,,nothing in the executable refers to it
-0x1426a6db0,todo,,
+0x1426a6db0,dropped,,no Bethesda.net (the owner)
 0x1426a6dd0,dropped,,nothing in the executable refers to it
 0x1426a6df0,dropped,,nothing in the executable refers to it
 0x1426a6e10,dropped,,nothing in the executable refers to it
 0x1426a6fa0,dropped,,nothing in the executable refers to it
 0x1426a6fe0,dropped,,nothing in the executable refers to it
-0x1426a7020,todo,,
+0x1426a7020,dropped,,no Bethesda.net (the owner)
 0x1426a7060,dropped,,nothing in the executable refers to it
 0x1426a70b0,dropped,,nothing in the executable refers to it
 0x1426a70f0,dropped,,nothing in the executable refers to it
 0x1426a7140,dropped,,nothing in the executable refers to it
 0x1426a7190,dropped,,nothing in the executable refers to it
 0x1426a71e0,dropped,,nothing in the executable refers to it
-0x1426a7210,todo,,
-0x1426a7280,todo,,
-0x1426a72f0,todo,,
-0x1426a7320,todo,,
-0x1426a7350,todo,,
-0x1426a7380,todo,,
-0x1426a73b0,todo,,
-0x1426a7410,todo,,
-0x1426a7470,todo,,
-0x1426a74a0,todo,,
-0x1426a74d0,todo,,
-0x1426a7500,todo,,
-0x1426a7530,todo,,
-0x1426a7560,todo,,
-0x1426a7590,todo,,
-0x1426a75c0,todo,,
-0x1426a75f0,todo,,
-0x1426a7620,todo,,
-0x1426a7650,todo,,
-0x1426a7680,todo,,
+0x1426a7210,dropped,,no Bethesda.net (the owner)
+0x1426a7280,dropped,,no Bethesda.net (the owner)
+0x1426a72f0,dropped,,no Bethesda.net (the owner)
+0x1426a7320,dropped,,no Bethesda.net (the owner)
+0x1426a7350,dropped,,no Bethesda.net (the owner)
+0x1426a7380,dropped,,no Bethesda.net (the owner)
+0x1426a73b0,dropped,,no Bethesda.net (the owner)
+0x1426a7410,dropped,,no Bethesda.net (the owner)
+0x1426a7470,dropped,,no Bethesda.net (the owner)
+0x1426a74a0,dropped,,no Bethesda.net (the owner)
+0x1426a74d0,dropped,,no Bethesda.net (the owner)
+0x1426a7500,dropped,,no Bethesda.net (the owner)
+0x1426a7530,dropped,,no Bethesda.net (the owner)
+0x1426a7560,dropped,,no Bethesda.net (the owner)
+0x1426a7590,dropped,,no Bethesda.net (the owner)
+0x1426a75c0,dropped,,no Bethesda.net (the owner)
+0x1426a75f0,dropped,,no Bethesda.net (the owner)
+0x1426a7620,dropped,,no Bethesda.net (the owner)
+0x1426a7650,dropped,,no Bethesda.net (the owner)
+0x1426a7680,dropped,,no Bethesda.net (the owner)
 0x1426a7930,dropped,,nothing in the executable refers to it
 0x1426a79b0,dropped,,nothing in the executable refers to it
 0x1426a7a30,dropped,,nothing in the executable refers to it
 0x1426a7ab0,dropped,,nothing in the executable refers to it
 0x1426a7b30,dropped,,nothing in the executable refers to it
-0x1426a7bb0,todo,,
+0x1426a7bb0,dropped,,no Bethesda.net (the owner)
 0x1426a7c30,dropped,,nothing in the executable refers to it
 0x1426a7cb0,dropped,,nothing in the executable refers to it
-0x1426a7d30,todo,,
-0x1426a80b0,todo,,
-0x1426a8120,todo,,
-0x1426a8190,todo,,
-0x1426a8200,todo,,
-0x1426a8270,todo,,
-0x1426a82e0,todo,,
-0x1426a8350,todo,,
-0x1426a83c0,todo,,
-0x1426a8480,todo,,
-0x1426a85d0,todo,,
-0x1426a8730,todo,,
-0x1426a8880,todo,,
-0x1426a89e0,todo,,
-0x1426a8ac0,todo,,
-0x1426a8b80,todo,,
+0x1426a7d30,dropped,,no Bethesda.net (the owner)
+0x1426a80b0,dropped,,no Bethesda.net (the owner)
+0x1426a8120,dropped,,no Bethesda.net (the owner)
+0x1426a8190,dropped,,no Bethesda.net (the owner)
+0x1426a8200,dropped,,no Bethesda.net (the owner)
+0x1426a8270,dropped,,no Bethesda.net (the owner)
+0x1426a82e0,dropped,,no Bethesda.net (the owner)
+0x1426a8350,dropped,,no Bethesda.net (the owner)
+0x1426a83c0,dropped,,no Bethesda.net (the owner)
+0x1426a8480,dropped,,no Bethesda.net (the owner)
+0x1426a85d0,dropped,,no Bethesda.net (the owner)
+0x1426a8730,dropped,,no Bethesda.net (the owner)
+0x1426a8880,dropped,,no Bethesda.net (the owner)
+0x1426a89e0,dropped,,no Bethesda.net (the owner)
+0x1426a8ac0,dropped,,no Bethesda.net (the owner)
+0x1426a8b80,dropped,,no Bethesda.net (the owner)
 0x1426ab350,dropped,,nothing in the executable refers to it
 0x1426ab3a0,dropped,,nothing in the executable refers to it
 0x1426ab3f0,dropped,,nothing in the executable refers to it
-0x1426ab440,todo,,
+0x1426ab440,dropped,,no Bethesda.net (the owner)
 0x1426ab4c0,dropped,,nothing in the executable refers to it
-0x1426ab510,todo,,
-0x1426ab6d0,todo,,
-0x1426ab750,todo,,
-0x1426ab7d0,todo,,
-0x1426ab820,todo,,
+0x1426ab510,dropped,,no Bethesda.net (the owner)
+0x1426ab6d0,dropped,,no Bethesda.net (the owner)
+0x1426ab750,dropped,,no Bethesda.net (the owner)
+0x1426ab7d0,dropped,,no Bethesda.net (the owner)
+0x1426ab820,dropped,,no Bethesda.net (the owner)
 0x1426ac400,dropped,,nothing in the executable refers to it
 0x1426b0dc0,dropped,,nothing in the executable refers to it
 0x1426b0df0,dropped,,nothing in the executable refers to it
@@ -432,18 +432,18 @@ address,status,rust_path,note
 0x1426b0eb0,dropped,,nothing in the executable refers to it
 0x1426b0ee0,dropped,,nothing in the executable refers to it
 0x1426b0f10,dropped,,nothing in the executable refers to it
-0x1426b0f40,todo,,
-0x1426b0f70,todo,,
+0x1426b0f40,dropped,,no Bethesda.net (the owner)
+0x1426b0f70,dropped,,no Bethesda.net (the owner)
 0x1426b10b0,dropped,,nothing in the executable refers to it
-0x1426b1100,todo,,
-0x1426b1160,todo,,
-0x1426b11c0,todo,,
-0x1426b1220,todo,,
-0x1426b1280,todo,,
-0x1426b12e0,todo,,
-0x1426b1340,todo,,
+0x1426b1100,dropped,,no Bethesda.net (the owner)
+0x1426b1160,dropped,,no Bethesda.net (the owner)
+0x1426b11c0,dropped,,no Bethesda.net (the owner)
+0x1426b1220,dropped,,no Bethesda.net (the owner)
+0x1426b1280,dropped,,no Bethesda.net (the owner)
+0x1426b12e0,dropped,,no Bethesda.net (the owner)
+0x1426b1340,dropped,,no Bethesda.net (the owner)
 0x1426b13a0,dropped,,nothing in the executable refers to it
-0x1426b13e0,todo,,
+0x1426b13e0,dropped,,no Bethesda.net (the owner)
 0x1426b1440,dropped,,nothing in the executable refers to it
 0x1426b1460,dropped,,nothing in the executable refers to it
 0x1426b1480,dropped,,nothing in the executable refers to it
@@ -452,7 +452,7 @@ address,status,rust_path,note
 0x1426b14e0,dropped,,nothing in the executable refers to it
 0x1426b1500,dropped,,nothing in the executable refers to it
 0x1426b1510,dropped,,nothing in the executable refers to it
-0x1426b1520,todo,,
+0x1426b1520,dropped,,no Bethesda.net (the owner)
 0x1426b1530,dropped,,nothing in the executable refers to it
 0x1426b1540,dropped,,nothing in the executable refers to it
 0x1426b1550,dropped,,nothing in the executable refers to it
@@ -465,18 +465,18 @@ address,status,rust_path,note
 0x1426b15c0,dropped,,nothing in the executable refers to it
 0x1426b15d0,dropped,,nothing in the executable refers to it
 0x1426b15e0,dropped,,nothing in the executable refers to it
-0x1426b15f0,todo,,
-0x1426b16d0,todo,,
-0x1426b17e0,todo,,
-0x1426b18d0,todo,,
-0x1426b19c0,todo,,
-0x1426b1a90,todo,,
-0x1426b1b80,todo,,
-0x1426b1c20,todo,,
-0x1426b1cc0,todo,,
-0x1426b1d60,todo,,
-0x1426b1e00,todo,,
-0x1426b1e90,todo,,
+0x1426b15f0,dropped,,no Bethesda.net (the owner)
+0x1426b16d0,dropped,,no Bethesda.net (the owner)
+0x1426b17e0,dropped,,no Bethesda.net (the owner)
+0x1426b18d0,dropped,,no Bethesda.net (the owner)
+0x1426b19c0,dropped,,no Bethesda.net (the owner)
+0x1426b1a90,dropped,,no Bethesda.net (the owner)
+0x1426b1b80,dropped,,no Bethesda.net (the owner)
+0x1426b1c20,dropped,,no Bethesda.net (the owner)
+0x1426b1cc0,dropped,,no Bethesda.net (the owner)
+0x1426b1d60,dropped,,no Bethesda.net (the owner)
+0x1426b1e00,dropped,,no Bethesda.net (the owner)
+0x1426b1e90,dropped,,no Bethesda.net (the owner)
 0x1426b20c0,dropped,,nothing in the executable refers to it
 0x1426b20e0,dropped,,nothing in the executable refers to it
 0x1426b2100,dropped,,nothing in the executable refers to it
@@ -495,7 +495,7 @@ address,status,rust_path,note
 0x1426b25b0,dropped,,nothing in the executable refers to it
 0x1426b25c0,dropped,,nothing in the executable refers to it
 0x1426b25f0,dropped,,nothing in the executable refers to it
-0x1426b2600,todo,,
+0x1426b2600,dropped,,no Bethesda.net (the owner)
 0x1426b2610,dropped,,nothing in the executable refers to it
 0x1426b2620,dropped,,nothing in the executable refers to it
 0x1426b2630,dropped,,nothing in the executable refers to it
@@ -514,221 +514,221 @@ address,status,rust_path,note
 0x1426b2f90,dropped,,nothing in the executable refers to it
 0x1426b2fa0,dropped,,nothing in the executable refers to it
 0x1426b2fb0,dropped,,nothing in the executable refers to it
-0x1426b2fc0,todo,,
-0x1426b3060,todo,,
-0x1426b3120,todo,,
-0x1426b31c0,todo,,
-0x1426b3270,todo,,
-0x1426b3330,todo,,
-0x1426b3df0,todo,,
-0x1426b3ec0,todo,,
-0x1426b3f90,todo,,
-0x1426b4060,todo,,
-0x1426b4140,todo,,
-0x1426b41f0,todo,,
-0x1426b4730,todo,,
-0x1426b4790,todo,,
-0x1426b47f0,todo,,
-0x1426b4850,todo,,
+0x1426b2fc0,dropped,,no Bethesda.net (the owner)
+0x1426b3060,dropped,,no Bethesda.net (the owner)
+0x1426b3120,dropped,,no Bethesda.net (the owner)
+0x1426b31c0,dropped,,no Bethesda.net (the owner)
+0x1426b3270,dropped,,no Bethesda.net (the owner)
+0x1426b3330,dropped,,no Bethesda.net (the owner)
+0x1426b3df0,dropped,,no Bethesda.net (the owner)
+0x1426b3ec0,dropped,,no Bethesda.net (the owner)
+0x1426b3f90,dropped,,no Bethesda.net (the owner)
+0x1426b4060,dropped,,no Bethesda.net (the owner)
+0x1426b4140,dropped,,no Bethesda.net (the owner)
+0x1426b41f0,dropped,,no Bethesda.net (the owner)
+0x1426b4730,dropped,,no Bethesda.net (the owner)
+0x1426b4790,dropped,,no Bethesda.net (the owner)
+0x1426b47f0,dropped,,no Bethesda.net (the owner)
+0x1426b4850,dropped,,no Bethesda.net (the owner)
 0x1426b48b0,dropped,,nothing in the executable refers to it
-0x1426b48f0,todo,,
-0x1426b57b0,todo,,
+0x1426b48f0,dropped,,no Bethesda.net (the owner)
+0x1426b57b0,dropped,,no Bethesda.net (the owner)
 0x1426b5f70,dropped,,nothing in the executable refers to it
 0x1426b5ff0,dropped,,nothing in the executable refers to it
-0x1426b6100,todo,,
+0x1426b6100,dropped,,no Bethesda.net (the owner)
 0x1426b6180,dropped,,nothing in the executable refers to it
 0x1426b6560,dropped,,nothing in the executable refers to it
 0x1426b6570,dropped,,nothing in the executable refers to it
 0x1426b65c0,dropped,,nothing in the executable refers to it
-0x1426b65d0,todo,,
+0x1426b65d0,dropped,,no Bethesda.net (the owner)
 0x1426b9230,dropped,,nothing in the executable refers to it
-0x1426c5420,todo,,
-0x1426c85b0,todo,,
-0x1426c85e0,todo,,
-0x1426c8610,todo,,
-0x1426c8640,todo,,
-0x1426caa30,todo,,
-0x1426caab0,todo,,
+0x1426c5420,dropped,,no Bethesda.net (the owner)
+0x1426c85b0,dropped,,no Bethesda.net (the owner)
+0x1426c85e0,dropped,,no Bethesda.net (the owner)
+0x1426c8610,dropped,,no Bethesda.net (the owner)
+0x1426c8640,dropped,,no Bethesda.net (the owner)
+0x1426caa30,dropped,,no Bethesda.net (the owner)
+0x1426caab0,dropped,,no Bethesda.net (the owner)
 0x1426cadc0,dropped,,nothing in the executable refers to it
-0x1426cadf0,todo,,
+0x1426cadf0,dropped,,no Bethesda.net (the owner)
 0x1426cae50,dropped,,nothing in the executable refers to it
 0x1426cae80,dropped,,nothing in the executable refers to it
 0x1426caeb0,dropped,,nothing in the executable refers to it
-0x1426caee0,todo,,
+0x1426caee0,dropped,,no Bethesda.net (the owner)
 0x1426cc320,dropped,,nothing in the executable refers to it
 0x1426cc3e0,dropped,,nothing in the executable refers to it
 0x1426cc3f0,dropped,,nothing in the executable refers to it
 0x1426cc4a0,dropped,,nothing in the executable refers to it
-0x1426cc840,todo,,
-0x1426cc8d0,todo,,
-0x1426cc960,todo,,
-0x1426cc9f0,todo,,
-0x1426cca80,todo,,
-0x1426ccb10,todo,,
-0x1426cd230,todo,,
-0x1426cd6e0,todo,,
-0x1426cdcf0,todo,,
-0x1426cdd20,todo,,
-0x1426cdf00,todo,,
-0x1426cdf90,todo,,
+0x1426cc840,dropped,,no Bethesda.net (the owner)
+0x1426cc8d0,dropped,,no Bethesda.net (the owner)
+0x1426cc960,dropped,,no Bethesda.net (the owner)
+0x1426cc9f0,dropped,,no Bethesda.net (the owner)
+0x1426cca80,dropped,,no Bethesda.net (the owner)
+0x1426ccb10,dropped,,no Bethesda.net (the owner)
+0x1426cd230,dropped,,no Bethesda.net (the owner)
+0x1426cd6e0,dropped,,no Bethesda.net (the owner)
+0x1426cdcf0,dropped,,no Bethesda.net (the owner)
+0x1426cdd20,dropped,,no Bethesda.net (the owner)
+0x1426cdf00,dropped,,no Bethesda.net (the owner)
+0x1426cdf90,dropped,,no Bethesda.net (the owner)
 0x1426ce7f0,dropped,,nothing in the executable refers to it
 0x1426ce830,dropped,,nothing in the executable refers to it
 0x1426ce880,dropped,,nothing in the executable refers to it
-0x1426ce8b0,todo,,
+0x1426ce8b0,dropped,,no Bethesda.net (the owner)
 0x1426ce910,dropped,,nothing in the executable refers to it
-0x1426ce950,todo,,
+0x1426ce950,dropped,,no Bethesda.net (the owner)
 0x1426ce9c0,dropped,,nothing in the executable refers to it
-0x1426cea10,todo,,
-0x1426cea60,todo,,
-0x1426cf470,todo,,
+0x1426cea10,dropped,,no Bethesda.net (the owner)
+0x1426cea60,dropped,,no Bethesda.net (the owner)
+0x1426cf470,dropped,,no Bethesda.net (the owner)
 0x1426cfc60,dropped,,nothing in the executable refers to it
-0x1426cfcb0,todo,,
+0x1426cfcb0,dropped,,no Bethesda.net (the owner)
 0x1426cfd10,dropped,,nothing in the executable refers to it
 0x1426cfd30,dropped,,nothing in the executable refers to it
-0x1426cfd40,todo,,
-0x1426cfe30,todo,,
-0x1426cfed0,todo,,
+0x1426cfd40,dropped,,no Bethesda.net (the owner)
+0x1426cfe30,dropped,,no Bethesda.net (the owner)
+0x1426cfed0,dropped,,no Bethesda.net (the owner)
 0x1426cff70,dropped,,nothing in the executable refers to it
 0x1426d0020,dropped,,nothing in the executable refers to it
 0x1426d0090,dropped,,nothing in the executable refers to it
-0x1426d0170,todo,,
+0x1426d0170,dropped,,no Bethesda.net (the owner)
 0x1426d0360,dropped,,nothing in the executable refers to it
-0x1426d0410,todo,,
-0x1426d0560,todo,,
-0x1426d12a0,todo,,
-0x1426d12d0,todo,,
-0x1426d1340,todo,,
+0x1426d0410,dropped,,no Bethesda.net (the owner)
+0x1426d0560,dropped,,no Bethesda.net (the owner)
+0x1426d12a0,dropped,,no Bethesda.net (the owner)
+0x1426d12d0,dropped,,no Bethesda.net (the owner)
+0x1426d1340,dropped,,no Bethesda.net (the owner)
 0x1426d13e0,dropped,,nothing in the executable refers to it
 0x1426d1420,dropped,,nothing in the executable refers to it
 0x1426d1460,dropped,,nothing in the executable refers to it
-0x1426d14a0,todo,,
-0x1426d1510,todo,,
-0x1426d1580,todo,,
+0x1426d14a0,dropped,,no Bethesda.net (the owner)
+0x1426d1510,dropped,,no Bethesda.net (the owner)
+0x1426d1580,dropped,,no Bethesda.net (the owner)
 0x1426d15f0,dropped,,nothing in the executable refers to it
 0x1426d1610,dropped,,nothing in the executable refers to it
 0x1426d1630,dropped,,nothing in the executable refers to it
-0x1426d1710,todo,,
-0x1426d1740,todo,,
-0x1426d1770,todo,,
-0x1426d17a0,todo,,
-0x1426d1810,todo,,
-0x1426d1840,todo,,
-0x1426d2570,todo,,
-0x1426d25d0,todo,,
-0x1426d2630,todo,,
+0x1426d1710,dropped,,no Bethesda.net (the owner)
+0x1426d1740,dropped,,no Bethesda.net (the owner)
+0x1426d1770,dropped,,no Bethesda.net (the owner)
+0x1426d17a0,dropped,,no Bethesda.net (the owner)
+0x1426d1810,dropped,,no Bethesda.net (the owner)
+0x1426d1840,dropped,,no Bethesda.net (the owner)
+0x1426d2570,dropped,,no Bethesda.net (the owner)
+0x1426d25d0,dropped,,no Bethesda.net (the owner)
+0x1426d2630,dropped,,no Bethesda.net (the owner)
 0x1426d2690,dropped,,nothing in the executable refers to it
 0x1426d26b0,dropped,,nothing in the executable refers to it
 0x1426d26d0,dropped,,nothing in the executable refers to it
 0x1426d26f0,dropped,,nothing in the executable refers to it
 0x1426d2700,dropped,,nothing in the executable refers to it
 0x1426d2710,dropped,,nothing in the executable refers to it
-0x1426d2720,todo,,
-0x1426d27f0,todo,,
-0x1426d28c0,todo,,
-0x1426d2990,todo,,
-0x1426d2a30,todo,,
-0x1426d2ad0,todo,,
+0x1426d2720,dropped,,no Bethesda.net (the owner)
+0x1426d27f0,dropped,,no Bethesda.net (the owner)
+0x1426d28c0,dropped,,no Bethesda.net (the owner)
+0x1426d2990,dropped,,no Bethesda.net (the owner)
+0x1426d2a30,dropped,,no Bethesda.net (the owner)
+0x1426d2ad0,dropped,,no Bethesda.net (the owner)
 0x1426d2c80,dropped,,nothing in the executable refers to it
 0x1426d2c90,dropped,,nothing in the executable refers to it
 0x1426d2ca0,dropped,,nothing in the executable refers to it
-0x1426d3170,todo,,
-0x1426d3200,todo,,
-0x1426d3270,todo,,
-0x1426d33e0,todo,,
-0x1426d34b0,todo,,
-0x1426d3590,todo,,
-0x1426d3750,todo,,
-0x1426d37b0,todo,,
-0x1426d3810,todo,,
-0x1426d3eb0,todo,,
-0x1426d4090,todo,,
-0x1426d4270,todo,,
-0x1426d4310,todo,,
-0x1426d4370,todo,,
-0x1426d43f0,todo,,
-0x1426d4550,todo,,
-0x1426d4d00,todo,,
-0x1426d5310,todo,,
-0x1426d5970,todo,,
-0x1426d5b30,todo,,
-0x1426d5b40,todo,,
-0x1426d6dc0,todo,,
-0x1426d6ea0,todo,,
-0x1426d6fb0,todo,,
-0x1426d7080,todo,,
-0x1426d7120,todo,,
-0x1426d71c0,todo,,
+0x1426d3170,dropped,,no Bethesda.net (the owner)
+0x1426d3200,dropped,,no Bethesda.net (the owner)
+0x1426d3270,dropped,,no Bethesda.net (the owner)
+0x1426d33e0,dropped,,no Bethesda.net (the owner)
+0x1426d34b0,dropped,,no Bethesda.net (the owner)
+0x1426d3590,dropped,,no Bethesda.net (the owner)
+0x1426d3750,dropped,,no Bethesda.net (the owner)
+0x1426d37b0,dropped,,no Bethesda.net (the owner)
+0x1426d3810,dropped,,no Bethesda.net (the owner)
+0x1426d3eb0,dropped,,no Bethesda.net (the owner)
+0x1426d4090,dropped,,no Bethesda.net (the owner)
+0x1426d4270,dropped,,no Bethesda.net (the owner)
+0x1426d4310,dropped,,no Bethesda.net (the owner)
+0x1426d4370,dropped,,no Bethesda.net (the owner)
+0x1426d43f0,dropped,,no Bethesda.net (the owner)
+0x1426d4550,dropped,,no Bethesda.net (the owner)
+0x1426d4d00,dropped,,no Bethesda.net (the owner)
+0x1426d5310,dropped,,no Bethesda.net (the owner)
+0x1426d5970,dropped,,no Bethesda.net (the owner)
+0x1426d5b30,dropped,,no Bethesda.net (the owner)
+0x1426d5b40,dropped,,no Bethesda.net (the owner)
+0x1426d6dc0,dropped,,no Bethesda.net (the owner)
+0x1426d6ea0,dropped,,no Bethesda.net (the owner)
+0x1426d6fb0,dropped,,no Bethesda.net (the owner)
+0x1426d7080,dropped,,no Bethesda.net (the owner)
+0x1426d7120,dropped,,no Bethesda.net (the owner)
+0x1426d71c0,dropped,,no Bethesda.net (the owner)
 0x1426d7400,dropped,,nothing in the executable refers to it
 0x1426d7410,dropped,,nothing in the executable refers to it
 0x1426d7420,dropped,,nothing in the executable refers to it
-0x1426d7680,todo,,
-0x1426d77a0,todo,,
-0x1426d7870,todo,,
+0x1426d7680,dropped,,no Bethesda.net (the owner)
+0x1426d77a0,dropped,,no Bethesda.net (the owner)
+0x1426d7870,dropped,,no Bethesda.net (the owner)
 0x1426d7980,dropped,,nothing in the executable refers to it
 0x1426d79e0,dropped,,nothing in the executable refers to it
 0x1426d7a40,dropped,,nothing in the executable refers to it
-0x1426da050,todo,,
-0x1426daf00,todo,,
-0x1426daf30,todo,,
-0x1426daf70,todo,,
+0x1426da050,dropped,,no Bethesda.net (the owner)
+0x1426daf00,dropped,,no Bethesda.net (the owner)
+0x1426daf30,dropped,,no Bethesda.net (the owner)
+0x1426daf70,dropped,,no Bethesda.net (the owner)
 0x1426dafd0,dropped,,nothing in the executable refers to it
-0x1426db010,todo,,
-0x1426db040,todo,,
-0x1426db730,todo,,
+0x1426db010,dropped,,no Bethesda.net (the owner)
+0x1426db040,dropped,,no Bethesda.net (the owner)
+0x1426db730,dropped,,no Bethesda.net (the owner)
 0x1426db790,dropped,,nothing in the executable refers to it
 0x1426db7b0,dropped,,nothing in the executable refers to it
-0x1426db7c0,todo,,
-0x1426db8b0,todo,,
+0x1426db7c0,dropped,,no Bethesda.net (the owner)
+0x1426db8b0,dropped,,no Bethesda.net (the owner)
 0x1426db980,dropped,,nothing in the executable refers to it
-0x1426dbb80,todo,,
-0x1426dbca0,todo,,
-0x1426dcd80,todo,,
+0x1426dbb80,dropped,,no Bethesda.net (the owner)
+0x1426dbca0,dropped,,no Bethesda.net (the owner)
+0x1426dcd80,dropped,,no Bethesda.net (the owner)
 0x1426dce20,dropped,,nothing in the executable refers to it
-0x1426dce60,todo,,
-0x1426dd010,todo,,
-0x1426dd1e0,todo,,
-0x1426dd280,todo,,
-0x1426dd3f0,todo,,
-0x1426dd420,todo,,
+0x1426dce60,dropped,,no Bethesda.net (the owner)
+0x1426dd010,dropped,,no Bethesda.net (the owner)
+0x1426dd1e0,dropped,,no Bethesda.net (the owner)
+0x1426dd280,dropped,,no Bethesda.net (the owner)
+0x1426dd3f0,dropped,,no Bethesda.net (the owner)
+0x1426dd420,dropped,,no Bethesda.net (the owner)
 0x1426dd430,dropped,,nothing in the executable refers to it
 0x1426dd440,dropped,,nothing in the executable refers to it
 0x1426dd4b0,dropped,,nothing in the executable refers to it
-0x1426deb10,todo,,
-0x1426dece0,todo,,
+0x1426deb10,dropped,,no Bethesda.net (the owner)
+0x1426dece0,dropped,,no Bethesda.net (the owner)
 0x1426defc0,dropped,,nothing in the executable refers to it
-0x1426defe0,todo,,
-0x1426df150,todo,,
-0x1426df1f0,todo,,
-0x1426df310,todo,,
+0x1426defe0,dropped,,no Bethesda.net (the owner)
+0x1426df150,dropped,,no Bethesda.net (the owner)
+0x1426df1f0,dropped,,no Bethesda.net (the owner)
+0x1426df310,dropped,,no Bethesda.net (the owner)
 0x1426df3b0,dropped,,nothing in the executable refers to it
 0x1426df3d0,dropped,,nothing in the executable refers to it
-0x1426df460,todo,,
-0x1426df570,todo,,
-0x1426df700,todo,,
-0x1426df8c0,todo,,
-0x1426df970,todo,,
+0x1426df460,dropped,,no Bethesda.net (the owner)
+0x1426df570,dropped,,no Bethesda.net (the owner)
+0x1426df700,dropped,,no Bethesda.net (the owner)
+0x1426df8c0,dropped,,no Bethesda.net (the owner)
+0x1426df970,dropped,,no Bethesda.net (the owner)
 0x1426dfe20,dropped,,nothing in the executable refers to it
 0x1426dfea0,dropped,,nothing in the executable refers to it
 0x1426dfee0,dropped,,nothing in the executable refers to it
-0x1426dfef0,todo,,
-0x1426e0130,todo,,
-0x1426e0190,todo,,
+0x1426dfef0,dropped,,no Bethesda.net (the owner)
+0x1426e0130,dropped,,no Bethesda.net (the owner)
+0x1426e0190,dropped,,no Bethesda.net (the owner)
 0x1426e0200,dropped,,nothing in the executable refers to it
-0x1426e02c0,todo,,
-0x1426e0410,todo,,
-0x1426e06f0,todo,,
-0x1426e07f0,todo,,
-0x1426e0880,todo,,
-0x1426e0ef0,todo,,
+0x1426e02c0,dropped,,no Bethesda.net (the owner)
+0x1426e0410,dropped,,no Bethesda.net (the owner)
+0x1426e06f0,dropped,,no Bethesda.net (the owner)
+0x1426e07f0,dropped,,no Bethesda.net (the owner)
+0x1426e0880,dropped,,no Bethesda.net (the owner)
+0x1426e0ef0,dropped,,no Bethesda.net (the owner)
 0x1426e0f20,dropped,,nothing in the executable refers to it
 0x1426e0f30,dropped,,nothing in the executable refers to it
 0x1426e0fe0,dropped,,nothing in the executable refers to it
 0x1426e1020,dropped,,nothing in the executable refers to it
 0x1426e1070,dropped,,nothing in the executable refers to it
-0x1426e10c0,todo,,
+0x1426e10c0,dropped,,no Bethesda.net (the owner)
 0x1426e1190,dropped,,nothing in the executable refers to it
-0x1426e1220,todo,,
-0x1426e1350,todo,,
+0x1426e1220,dropped,,no Bethesda.net (the owner)
+0x1426e1350,dropped,,no Bethesda.net (the owner)
 0x1426e19c0,dropped,,nothing in the executable refers to it
 0x1426e19d0,dropped,,nothing in the executable refers to it
 0x1426e19e0,dropped,,nothing in the executable refers to it
@@ -5039,7 +5039,7 @@ address,status,rust_path,note
 0x142b45a40,dropped,,nothing in the executable refers to it
 0x142b45a50,dropped,,nothing in the executable refers to it
 0x142b45a60,todo,,
-0x142b462b0,todo,,
+0x142b462b0,dropped,,no Bethesda.net (the owner)
 0x142b46410,todo,,
 0x142b46420,dropped,,nothing in the executable refers to it
 0x142b46430,dropped,,nothing in the executable refers to it
@@ -5251,7 +5251,7 @@ address,status,rust_path,note
 0x142b47110,dropped,,nothing in the executable refers to it
 0x142b47120,dropped,,nothing in the executable refers to it
 0x142b47130,dropped,,nothing in the executable refers to it
-0x142b47140,todo,,
+0x142b47140,dropped,,no Bethesda.net (the owner)
 0x142b474a0,generated,,
 0x142b474d0,generated,,
 0x142b47500,generated,,
