@@ -28,6 +28,8 @@ use crate::{Reference, ReferenceKey, References, cell::Cells, ownership::Around}
 pub mod fates;
 pub mod linked;
 pub mod locations;
+#[cfg(test)]
+mod made_up;
 pub mod markers;
 pub mod regions;
 pub mod zones;
@@ -393,4 +395,99 @@ pub fn square_at(position: Vec2) -> [i32; 2] {
         whole >> WIDTH
     };
     position.to_array().map(square)
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Forms};
+    use glam::{Vec2, Vec3};
+
+    use super::{Atlas, made_up::*, square_at};
+    use crate::{Reference, References};
+
+    /// The square to the east of the middle of a world and the one to the north of that, y before x.
+    const EAST: u32 = 1 << 16;
+    const NORTH_EAST: u32 = 1 << 16 | 1;
+
+    fn load(plugins: &[(f4_forms::load_order::Plugin, Vec<u8>)]) -> (Forms, Atlas) {
+        let (mut forms, mut atlas) = (Forms::default(), Atlas::default());
+        for (plugin, data) in plugins {
+            forms.load(plugin, data, None).unwrap();
+            atlas.follow(plugin, data, &forms).unwrap();
+        }
+        (forms, atlas)
+    }
+
+    #[test]
+    fn the_last_record_says_whose_a_square_is() {
+        let first = plugin(
+            0,
+            &[
+                record(b"WRLD", 0x860, 0, &[field(b"XLCN", &[0x900])]),
+                record(b"LCTN", 0x900, 0, &[]),
+                record(b"LCTN", 0x901, 0, &[field(b"LCEC", &[0x860, EAST, NORTH_EAST])]),
+            ],
+        );
+        // A new location gets both squares, and then the older one gives one of them back to the world.
+        let second = plugin(
+            1,
+            &[
+                record(b"LCTN", 0x0100_0902, 0, &[field(b"ACEC", &[0x860, EAST, NORTH_EAST])]),
+                record(b"LCTN", 0x901, IS_PART, &[field(b"RCEC", &[0x860, EAST])]),
+            ],
+        );
+        let places = |(forms, atlas): (Forms, Atlas)| {
+            [[5000.0, 1.0], [5000.0, 5000.0], [-1.0, 1.0]]
+                .map(|point| atlas.location_at(link(0x860), Vec2::from(point), &forms).map(|location| location.id.0))
+        };
+        assert_eq!(places(load(&[first.clone()])), [Some(0x901), Some(0x901), Some(0x900)]);
+        assert_eq!(places(load(&[first, second])), [Some(0x900), Some(0x0100_0902), Some(0x900)]);
+    }
+
+    #[test]
+    fn a_place_is_looked_for_from_the_inside_out() {
+        const IS_PERSISTENT: u32 = 0x400;
+        let room = bytes_field(b"DATA", &[1, 0]);
+        let (forms, atlas) = load(&[plugin(
+            0,
+            &[
+                record(b"WRLD", 0x860, 0, &[field(b"XEZN", &[0x851])]),
+                cell_of_world(
+                    0x860,
+                    0x8a0,
+                    IS_PERSISTENT,
+                    &[bytes_field(b"DATA", &[2, 0]), field(b"XCLC", &[0, 0, 0])],
+                ),
+                record(b"ECZN", 0x850, 0, &[field(b"DATA", &[0, 0x900, 0])]),
+                record(b"ECZN", 0x851, 0, &[field(b"DATA", &[0, 0, 0])]),
+                record(b"LCTN", 0x900, 0, &[]),
+                record(b"LCTN", 0x901, 0, &[field(b"PNAM", &[0x900]), field(b"LCEC", &[0x860, EAST])]),
+                record(b"CELL", 0x880, 0, &[room, field(b"XLCN", &[0x901])]),
+            ],
+        )]);
+        // The area with enemies of the greater location says which location it is.
+        assert_eq!(atlas.zone_of_cell(link(0x880), &forms), Some(link(0x850)));
+        assert_eq!(atlas.location_of_cell(link(0x880), &forms), Some(link(0x900)));
+
+        let mut references = References::default();
+        let mut place = |id: u32, x: f32| {
+            let mut reference = Reference::object(FormId(id));
+            reference.cell = Some(link(0x8a0));
+            reference.position = Vec3::new(x, 1.0, 0.0);
+            references.add(reference).unwrap()
+        };
+        let [east, west] = [place(1, 5000.0), place(2, -5000.0)];
+        assert_eq!(atlas.location_of(east, &references, &forms), Some(link(0x901)));
+        assert_eq!(atlas.zone_of(east, &references, &forms), Some(link(0x850)));
+        assert_eq!(atlas.location_of(west, &references, &forms), None);
+        assert_eq!(atlas.zone_of(west, &references, &forms), Some(link(0x851)));
+        assert_eq!(atlas.first_location_of(west, Vec2::new(5000.0, 1.0), &references, &forms), Some(link(0x901)));
+    }
+
+    #[test]
+    fn squares_are_counted_from_the_middle() {
+        let squares = [[0.0, -0.5], [4095.9, 4096.0], [-4096.0, -4096.5]].map(|point| square_at(Vec2::from(point)));
+        assert_eq!(squares, [[0, -1], [0, 1], [-1, -2]]);
+        assert_eq!(square_at(Vec2::new(f32::NAN, f32::INFINITY)), [i32::MIN >> 12; 2]);
+    }
 }

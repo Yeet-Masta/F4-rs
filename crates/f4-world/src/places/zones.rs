@@ -284,3 +284,76 @@ impl Levels<'_> {
         self.settings.level_in_world(levels, self.squares, position, self.player)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{world::CellLevels, zone::EncounterZone};
+    use glam::Vec2;
+
+    use super::{LevelSpread, NEVER, NEVER_RESETS, Respawn, SquareLevels, ZoneLevels, ZoneState};
+
+    #[test]
+    fn areas_grow_more_slowly_than_the_player() {
+        let levels = ZoneLevels::default();
+        let mut zone = EncounterZone { least_level: 10, ..EncounterZone::default() };
+        // 10 + 0.6 * 10
+        assert_eq!([1, 10, 20].map(|player| levels.level(&zone, player)), [10, 10, 16]);
+        zone.highest_level = 12;
+        zone.flags = super::FOLLOWS_WEAK_PLAYERS;
+        assert_eq!([1, 10, 20].map(|player| levels.level(&zone, player)), [1, 10, 12]);
+        // 200 in the record.
+        zone.highest_level = -56;
+        assert_eq!(levels.level(&zone, 1000), 200);
+    }
+
+    #[test]
+    fn squares_have_levels_of_their_own() {
+        let levels = CellLevels { first: [-1, 1], size: [2, 2], levels: vec![1, 0, 9, 2] };
+        let at = |x: f32, y: f32, player: u16| {
+            ZoneLevels::default().level_in_world(&levels, &SquareLevels::default(), Vec2::new(x, y), player)
+        };
+        assert_eq!([1, 30].map(|player| at(-1.0, 5000.0, player)), [1, 9]);
+        assert_eq!([1, 12, 30].map(|player| at(1.0, 1.0, player)), [10, 12, 14]);
+        assert_eq!([1, 2000].map(|player| at(-1.0, 1.0, player)), [45, 2000]);
+        // A quarter of the player's where there is none, but at least 1.
+        assert_eq!([2, 30].map(|player| at(1.0, 5000.0, player)), [1, 7]);
+        assert_eq!(at(1.0e6, 1.0, 30), 7);
+    }
+
+    #[test]
+    fn things_get_levels_above_and_below_in_turn() {
+        let mut spread = LevelSpread::default();
+        let levels = ZoneLevels::default();
+        assert_eq!([0; 5].map(|_| spread.next(10, &levels)), [11, 9, 10, 11, 9]);
+    }
+
+    #[test]
+    fn everything_comes_back_after_three_days() {
+        let mut respawn = Respawn::default();
+        assert_eq!([72, 73].map(|hours| respawn.is_due(100 + hours, 100, false)), [false, true]);
+        assert_eq!([144, 145].map(|hours| respawn.is_due(100 + hours, 100, true)), [false, true]);
+        assert!(respawn.is_due(1, 0, false) && respawn.is_due(1, NEVER, false) && !respawn.is_due(1, 2, false));
+        respawn.multiplier = Some(0.5);
+        assert_eq!([36, 37].map(|hours| respawn.is_due(100 + hours, 100, false)), [false, true]);
+    }
+
+    #[test]
+    fn a_level_stays_until_a_script_resets_it() {
+        let (levels, respawn) = (ZoneLevels::default(), Respawn::default());
+        let zone = EncounterZone { least_level: 5, ..EncounterZone::default() };
+        let mut state = ZoneState::default();
+        state.enter(10, false, &respawn);
+        state.decide_level(&zone, 5, &levels);
+        state.decide_level(&zone, 50, &levels);
+        assert_eq!(state.level.map(u16::from), Some(5));
+        state.leave(20);
+        assert!(!state.should_reset(&zone, 92, false, &respawn) && state.should_reset(&zone, 93, false, &respawn));
+        state.enter(93, false, &respawn);
+        assert!(state.was_reset_since(20) && !state.was_reset_since(93));
+
+        state.reset();
+        assert!(state.should_reset(&zone, 94, false, &respawn));
+        let never = EncounterZone { flags: NEVER_RESETS, ..zone };
+        assert!(!state.should_reset(&never, 94, false, &respawn));
+    }
+}

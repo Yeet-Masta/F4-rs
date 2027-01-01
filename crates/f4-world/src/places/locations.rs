@@ -1,6 +1,6 @@
 //! Locations while the game runs: what was cleared, what scripts wrote down, and who was added.
 
-use std::{collections::HashMap, iter};
+use std::{collections::HashMap, iter, mem};
 
 use bitflags::bitflags;
 use f4_core::name::Name;
@@ -31,7 +31,12 @@ pub fn is_within(location: Link<WorldLocation>, other: Link<WorldLocation>, form
 
 /// Whether a location itself has a keyword.
 pub fn has_keyword(location: Link<WorldLocation>, keyword: Link<Keyword>, forms: &Forms) -> bool {
-    forms.get(location).is_some_and(|location| location.data.keywords.0.contains(&keyword))
+    forms.get(location).is_some_and(|location| has_any(location, Some(keyword)))
+}
+
+/// Whether a location has a keyword. It always has what is not asked for.
+fn has_any(location: &Form<WorldLocation>, keyword: Option<Link<Keyword>>) -> bool {
+    keyword.is_none_or(|keyword| location.data.keywords.0.contains(&keyword))
 }
 
 /// The nearest location with a keyword, from this one outwards. Without a keyword, it is the location itself.
@@ -40,15 +45,14 @@ pub fn nearest_with(
     keyword: Option<Link<Keyword>>,
     forms: &Forms,
 ) -> Option<Link<WorldLocation>> {
-    let has_it = |it: &&Form<WorldLocation>| keyword.is_none_or(|keyword| it.data.keywords.0.contains(&keyword));
-    outwards(location, forms).find(has_it).map(|location| Link::new(location.id))
+    outwards(location, forms).find(|location| has_any(location, keyword)).map(|location| Link::new(location.id))
 }
 
 /// Whether something with a keyword is around both locations. Neither of the two counts itself.
 pub fn have_common_parent(locations: [Link<WorldLocation>; 2], keyword: Option<Link<Keyword>>, forms: &Forms) -> bool {
     let [around, around_other] = locations.map(|location| {
-        let has_it = |it: &&Form<WorldLocation>| keyword.is_none_or(|keyword| it.data.keywords.0.contains(&keyword));
-        outwards(location, forms).skip(1).filter(has_it).map(|location| location.id).collect::<Vec<_>>()
+        let around = outwards(location, forms).skip(1).filter(|location| has_any(location, keyword));
+        around.map(|location| location.id).collect::<Vec<_>>()
     });
     around.iter().any(|location| around_other.contains(location))
 }
@@ -381,11 +385,20 @@ fn made_by_game(key: ReferenceKey, references: &mut References) -> Option<(FormI
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PlayerLocation(pub Option<Link<WorldLocation>>);
 
+/// Somebody went from one location to another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LocationChange {
+    /// The one before.
+    pub from: Option<Link<WorldLocation>>,
+    /// The one where they are now.
+    pub to: Option<Link<WorldLocation>>,
+}
+
 impl PlayerLocation {
-    /// Notes where the player is now. If that is another location, gives the one before, which scripts and quests
-    /// hear of.
-    pub fn enter(&mut self, location: Option<Link<WorldLocation>>) -> Option<Option<Link<WorldLocation>>> {
-        (self.0 != location).then(|| std::mem::replace(&mut self.0, location))
+    /// Notes where the player is now. Scripts and quests hear of it if that is another location.
+    pub fn enter(&mut self, to: Option<Link<WorldLocation>>) -> Option<LocationChange> {
+        let from = mem::replace(&mut self.0, to);
+        (from != to).then_some(LocationChange { from, to })
     }
 }
 
@@ -394,12 +407,127 @@ pub fn is_boss(roles: impl IntoIterator<Item = Link<LocationRefType>>, bosses: &
     roles.into_iter().any(|role| Roles::AnyOf(bosses).contains(role))
 }
 
-/// What the game's own list of bosses is for. It is a default object with this name.
-pub const BOSSES: &str = "BossLocRefTypeList_DO";
-
 /// The roles that the game counts as bosses, as the plugins say.
 pub fn bosses(forms: &Forms) -> Option<&FormList> {
-    let name = Name::new(BOSSES);
+    let name = Name::new("BossLocRefTypeList_DO");
     let object = forms.default_objects.get(forms.named(name)?)?;
     Some(&forms.lists.get(object.data.form?.id)?.data)
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link, list::FormList};
+
+    use super::{
+        super::{Atlas, Fates, fates::Witness, made_up::*, zones::Respawn},
+        LocationChange, LocationState, Locations, PlayerLocation, have_common_parent, is_boss, is_within, nearest_with,
+    };
+    use crate::{Reference, References};
+
+    /// A room in a house in a town, which alone has the keyword.
+    fn room_house_town() -> f4_forms::Forms {
+        forms(&[
+            record(b"LCTN", 0x900, 0, &[field(b"KWDA", &[0x800])]),
+            record(b"LCTN", 0x901, 0, &[field(b"PNAM", &[0x900])]),
+            record(b"LCTN", 0x902, 0, &[field(b"PNAM", &[0x901])]),
+            record(b"LCTN", 0x903, 0, &[field(b"PNAM", &[0x900])]),
+        ])
+    }
+
+    #[test]
+    fn locations_are_inside_of_others() {
+        let forms = room_house_town();
+        let [town, house, room, other] = [0x900, 0x901, 0x902, 0x903].map(link);
+        assert!(is_within(room, town, &forms) && is_within(room, room, &forms) && !is_within(house, room, &forms));
+        assert_eq!(nearest_with(room, Some(link(0x800)), &forms), Some(town));
+        assert_eq!(nearest_with(room, Some(link(0x801)), &forms), None);
+        assert!(have_common_parent([room, other], Some(link(0x800)), &forms));
+        assert!(!have_common_parent([town, other], None, &forms));
+    }
+
+    #[test]
+    fn a_location_in_itself_does_not_take_forever() {
+        let forms = forms(&[record(b"LCTN", 0x900, 0, &[field(b"PNAM", &[0x900])])]);
+        assert!(!is_within(link(0x900), link(0x901), &forms));
+    }
+
+    #[test]
+    fn a_location_is_loaded_as_long_as_something_in_it_is() {
+        let forms = room_house_town();
+        let [town, house, room] = [0x900, 0x901, 0x902].map(link);
+        let mut locations = Locations::default();
+        assert_eq!(locations.load_cell(room, &forms), [room, house, town]);
+        assert_eq!(locations.load_cell(house, &forms), []);
+        assert_eq!(locations.unload_cell(room, &forms), [room]);
+        assert_eq!(locations.unload_cell(house, &forms), [house, town]);
+        assert!(!locations.get(town).is_some_and(LocationState::is_loaded));
+    }
+
+    #[test]
+    fn a_location_is_cleared_once_all_bosses_are_dead() {
+        const BOSS: u32 = 0x810;
+        let special = [BOSS, 0xa00, 0, 0, BOSS, 0xa01, 0, 0, 0x811, 0xa02, 0, 0];
+        let forms = forms(&[record(b"LCTN", 0x900, 0, &[field(b"LCSR", &special)])]);
+        let location = &forms.locations.get(FormId(0x900)).unwrap().data;
+        let bosses = FormList { title: None, forms: vec![Some(link(BOSS))] };
+        assert!(is_boss([link(BOSS)], &bosses) && !is_boss([link(0x811)], &bosses));
+
+        let (atlas, references, respawn) = (Atlas::default(), References::default(), Respawn::default());
+        let mut fates = Fates::default();
+        let mut state = LocationState::default();
+        let mut check = |fates: &Fates, now: u32| {
+            let witness = Witness {
+                fates,
+                atlas: &atlas,
+                references: &references,
+                respawn: &respawn,
+                now,
+                comes_back: |_| false,
+            };
+            state.check(location, &bosses, false, &witness).is_cleared
+        };
+        let kill = |fates: &mut Fates, object: u32| {
+            fates.set_dead(FormId(object), true, &atlas, &references);
+            fates.set_last_seen(FormId(object), 10, &atlas, &references);
+        };
+        kill(&mut fates, 0xa00);
+        assert!(!check(&fates, 11));
+        kill(&mut fates, 0xa01);
+        // The game does not look twice in an hour.
+        assert!(!check(&fates, 11));
+        assert!(check(&fates, 12));
+        // They come back after 144 hours.
+        assert!(check(&fates, 10 + 144) && !check(&fates, 10 + 145));
+    }
+
+    #[test]
+    fn only_what_the_game_made_gets_roles() {
+        let mut references = References::default();
+        let [of_plugin, made] = [0xa00, 0xff00_0000].map(|id| references.add(Reference::object(FormId(id))).unwrap());
+        let mut locations = Locations::default();
+        let (town, house) = (link(0x900), link(0x901));
+        locations.give_role(of_plugin, link(0x810), town, &mut references);
+        assert!(locations.get(town).is_none());
+        locations.give_role(made, link(0x810), town, &mut references);
+        locations.give_role(made, link(0x811), house, &mut references);
+        let roles = |location| locations.get(location).unwrap().special.clone();
+        assert_eq!((roles(town), roles(house)), (vec![], vec![(link(0x811), FormId(0xff00_0000))]));
+    }
+
+    #[test]
+    fn numbers_for_keywords_begin_with_0() {
+        let mut state = LocationState::default();
+        state.set_value(link(0x800), 0.0);
+        assert!(state.values.is_empty());
+        state.set_value(link(0x800), 2.5);
+        assert_eq!([0x800, 0x801].map(|keyword| state.value(link(keyword))), [2.5, 0.0]);
+    }
+
+    #[test]
+    fn the_player_only_enters_other_locations() {
+        let town = Some(Link::new(FormId(0x900)));
+        let mut player = PlayerLocation::default();
+        assert_eq!(player.enter(town), Some(LocationChange { from: None, to: town }));
+        assert_eq!(player.enter(town), None);
+    }
 }

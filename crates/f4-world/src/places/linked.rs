@@ -67,3 +67,21 @@ impl LocationLinks {
         found
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{super::made_up::link, LocationLinks};
+
+    #[test]
+    fn links_lead_on_to_others() {
+        let mut links = LocationLinks::default();
+        let [one, two, three, four] = [1, 2, 3, 4].map(link);
+        let (trade, other) = (link(0x800), link(0x801));
+        assert!(links.add(one, two, trade) && links.add(three, two, trade) && links.add(three, four, other));
+        assert!(!links.add(two, one, trade));
+        assert!(links.are_linked(two, one, trade) && !links.are_linked(one, three, trade));
+        assert!(links.reachable(one, trade).into_iter().eq([two, three]));
+        assert!(links.remove(one, two, trade) && !links.remove(one, two, trade));
+        assert!(links.reachable(one, trade).is_empty());
+    }
+}

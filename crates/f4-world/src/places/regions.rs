@@ -139,15 +139,14 @@ fn blended_name<'a>(regions: impl DoubleEndedIterator<Item = &'a Form<Region>>) 
     let regions: Vec<_> = names(regions.rev()).collect();
     if regions.iter().any(|(entry, _)| entry.is_override) {
         let overrides = regions.iter().filter(|(entry, _)| entry.is_override);
-        // One with the priority 0 never counts.
-        return overrides
-            .fold(
-                (0, None),
-                |(highest, name), (entry, other)| {
-                    if entry.priority > highest { (entry.priority, Some(*other)) } else { (highest, name) }
-                },
-            )
-            .1;
+        // One with the priority 0 never counts. The original crashes if there is no other one.
+        let mut found: Option<(u8, &str)> = None;
+        for &(entry, name) in overrides {
+            if entry.priority > found.map_or(0, |(highest, _)| highest) {
+                found = Some((entry.priority, name));
+            }
+        }
+        return found.map(|(_, name)| name);
     }
     let mut regions = regions.into_iter();
     let (first, mut name) = regions.next()?;
@@ -161,7 +160,8 @@ fn blended_name<'a>(regions: impl DoubleEndedIterator<Item = &'a Form<Region>>) 
     Some(name)
 }
 
-/// The priority of two regions together, between theirs, nearer to the one that is farther from the middle.
+/// The priority of two regions together: the mean of two mixes, each of which has as many percent of one priority as
+/// that says itself, and the other one for the rest.
 fn mixed_priority(one: u8, other: u8) -> u8 {
     const HIGHEST: f32 = 100.0;
     let [one, other] = [one, other].map(f32::from);
@@ -266,4 +266,68 @@ fn corners(square: [i32; 2]) -> [Vec2; 4] {
     let [x, y] = square.map(|place| place as f32 * Cell::SIZE);
     [[0.0, 0.0], [0.0, Cell::SIZE], [Cell::SIZE, 0.0], [Cell::SIZE, Cell::SIZE]]
         .map(|[east, north]| Vec2::new(x + east, y + north))
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::region::RegionArea;
+    use glam::Vec2;
+
+    use super::{super::made_up::*, Surroundings, is_inside, is_within_borders, map_name};
+
+    /// A region of the world 0x860 from 0 to this in both directions, with a name on the map.
+    fn region(id: u32, flags: u32, size: f32, is_override: bool, priority: u8) -> Vec<u8> {
+        let size = size.to_bits();
+        let fields = [
+            field(b"WNAM", &[0x860]),
+            field(b"RPLI", &[0]),
+            field(b"RPLD", &[0, 0, size, 0, size, size, 0, size]),
+            field(b"RDAT", &[4, u32::from(is_override) | u32::from(priority) << 8]),
+            bytes_field(b"RDMP", format!("{id:x}\0").as_bytes()),
+        ];
+        record(b"REGN", id, flags, &fields)
+    }
+
+    #[test]
+    fn a_side_belongs_to_one_of_two_neighbors() {
+        let square = |west: f32, east: f32| RegionArea {
+            corners: vec![[west, 0.0], [east, 0.0], [east, 9.0], [west, 9.0]],
+            fade_distance: 0,
+        };
+        let (left, right) = (square(0.0, 5.0), square(5.0, 9.0));
+        let sides = [4.0, 5.0, 6.0].map(|x| [&left, &right].map(|area| is_inside(area, Vec2::new(x, 3.0))));
+        assert_eq!(sides, [[true, false], [false, true], [false, true]]);
+        assert!(!is_inside(&RegionArea::default(), Vec2::ZERO));
+    }
+
+    #[test]
+    fn the_map_shows_the_region_that_counts_most() {
+        let world = record(b"WRLD", 0x860, 0, &[bytes_field(b"FULL", b"World\0")]);
+        let usual = [region(0x870, 0, 100.0, false, 60), region(0x871, 0, 200.0, false, 50)];
+        let forms_with = |more: &[Vec<u8>]| forms(&[&[world.clone()], &usual[..], more].concat());
+        let name = |forms: &_, x: f32| map_name(link(0x860), None, Vec2::splat(x), forms).to_owned();
+        let forms = forms_with(&[]);
+        assert_eq!([50.0, 150.0, 250.0].map(|x| name(&forms, x)), ["870", "871", "World"]);
+        let forms = forms_with(&[region(0x872, 0, 300.0, true, 1)]);
+        assert_eq!([50.0, 150.0, 250.0].map(|x| name(&forms, x)), ["872", "872", "872"]);
+    }
+
+    #[test]
+    fn players_stay_within_borders() {
+        const IS_BORDER: u32 = 0x40;
+        let square = [bytes_field(b"DATA", &[2, 0]), field(b"XCLC", &[0, 0, 0]), field(b"XCLR", &[0x870])];
+        let forms = forms(&[
+            record(b"WRLD", 0x860, 0, &[]),
+            cell_of_world(0x860, 0x890, 0, &square),
+            region(0x870, IS_BORDER, 100.0, false, 50),
+        ]);
+        let inside = [50.0, 150.0].map(|x| is_within_borders(link(0x860), Vec2::splat(x), &forms));
+        assert_eq!(inside, [true, false]);
+        assert!(is_within_borders(link(0x861), Vec2::splat(150.0), &forms));
+
+        let cell = &forms.cells.get(f4_forms::FormId(0x890)).unwrap().data;
+        let found = Surroundings::at(cell, Vec2::splat(50.0), 768.0, &Surroundings::default(), &forms);
+        assert_eq!((found.is_within_borders, found.is_square_within_borders), (true, false));
+        assert_eq!((found.borders, found.occlusion_accuracy), (vec![link(0x870)], 768.0));
+    }
 }

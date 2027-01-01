@@ -50,3 +50,27 @@ impl References {
         Some(Arrival::Discovered)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+    use glam::Vec3;
+
+    use super::{Arrival, Discovery};
+    use crate::{Reference, References, extra::MapMarker};
+
+    #[test]
+    fn places_are_found_once() {
+        let mut references = References::default();
+        let marker = references.add(Reference::object(FormId(1))).unwrap();
+        references.extra.map_markers.insert(marker, MapMarker { flags: MapMarker::IS_VISIBLE });
+        let settings = Discovery::default();
+        let mut arrive = |x: f32| references.arrive_at(marker, Vec3::new(x, 0.0, 0.0), &settings);
+        // 1000 units if it does not say how large it is.
+        assert_eq!([1000.0, 999.0, 0.0].map(&mut arrive), [None, Some(Arrival::Discovered), Some(Arrival::Known)]);
+        references.extra.radii.insert(marker, 10.0);
+        assert_eq!(references.arrive_at(marker, Vec3::new(11.0, 0.0, 0.0), &settings), None);
+        references.get_mut(marker).unwrap().set_disabled(true);
+        assert_eq!(references.arrive_at(marker, Vec3::ZERO, &settings), None);
+    }
+}
