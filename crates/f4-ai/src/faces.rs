@@ -87,8 +87,6 @@ pub struct Face {
     /// Whether the last line still fades.
     fades: bool,
     eyes_closed: bool,
-    /// Whether the eyes were opened or closed since the last update.
-    changed: bool,
     /// Seconds until the emotion of the moment is over, if it will be.
     return_in: f32,
 }
@@ -113,7 +111,6 @@ impl Face {
             lids_at_rest: 0.0,
             fades: false,
             eyes_closed: false,
-            changed: false,
             return_in: 0.0,
         }
     }
@@ -214,7 +211,6 @@ impl Face {
     pub fn close_eyes(&mut self, at_once: bool) {
         if !self.eyes_closed {
             self.eyes_closed = true;
-            self.changed = true;
             self.blink = Blink::Failing(if at_once { 0.0 } else { 1.0 });
             if at_once {
                 self.forget_line();
@@ -226,7 +222,6 @@ impl Face {
     pub fn open_eyes(&mut self) {
         if self.eyes_closed {
             self.eyes_closed = false;
-            self.changed = true;
             let (Blink::Waiting(left)
             | Blink::Closing(left)
             | Blink::Opening(left)
@@ -264,7 +259,7 @@ impl Face {
                 changed |= !matches!(self.blink, Blink::Waiting(_));
             }
         }
-        std::mem::take(&mut self.changed) | changed
+        changed
     }
 
     /// Puts together what the face says and feels, and says whether that is different from what is shown.

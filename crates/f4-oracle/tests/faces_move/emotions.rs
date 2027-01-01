@@ -50,8 +50,8 @@ impl Table {
     }
 
     /// A made-up table of `count` emotions, the first of which is the neutral one. Each has some that can follow it, in
-    /// all ways that there are.
-    pub fn made_up(game: &Game, count: u32, random: &mut Random) -> Self {
+    /// any of the first `kinds` ways.
+    pub fn made_up(game: &Game, count: u32, kinds: u32, random: &mut Random) -> Self {
         let names: Vec<_> = (0..count)
             .map(|index| if index == 0 { "AnimFaceArchetypeNeutral".to_owned() } else { format!("Emotion{index}") })
             .collect();
@@ -73,7 +73,7 @@ impl Table {
         }
         for _ in 0..count {
             for change in 1..=changes {
-                let kind = random.below(8);
+                let kind = random.below(kinds);
                 put(&mut bytes, random.below(count));
                 put(&mut bytes, kind);
                 put(&mut bytes, (change as f32 / changes as f32).to_bits());
@@ -101,6 +101,9 @@ impl Table {
         Self::load(game, bytes)
     }
 }
+
+/// How many ways there are in which one emotion can follow another.
+const KINDS: u32 = 8;
 
 type ChangeTo = unsafe extern "win64" fn(&usize, &u32, f32) -> i32;
 type Update = unsafe extern "win64" fn(&mut Expressions, &u32, f32);
@@ -191,7 +194,7 @@ proptest! {
     #[ignore = "needs the game's executable"]
     fn made_up_emotions_follow_each_other(seed in 1u32.., changes in changes(40)) {
         let game = game();
-        let table = Table::made_up(&game, 7, &mut Random::new(seed));
+        let table = Table::made_up(&game, 7, KINDS, &mut Random::new(seed));
         Both::new(&game, &table, seed).live(&changes)?;
     }
 }
