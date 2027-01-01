@@ -7,5 +7,6 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod engine;
+pub mod progress;
 
 pub use engine::Engine;
