@@ -302,7 +302,9 @@ impl ChangedReference {
 mod tests {
     use f4_forms::FormId;
 
-    use super::{Block, ChangedObject, ChangedReference, CreatedFlags, FormFlags, Place, Position};
+    use super::{
+        ACTOR_EXTRA, Block, ChangedObject, ChangedReference, CreatedFlags, FormFlags, OBJECT_EXTRA, Place, Position,
+    };
     use crate::{
         Extra, FormNumbers, LongList, Reader, ReferenceChanges, Writer,
         inventory::{Item, Stack},
@@ -409,6 +411,13 @@ mod tests {
         let reference = read(OF_PLUGIN, ReferenceChanges::GAME_ONLY | ReferenceChanges::INVENTORY, &item).reference;
         assert_eq!((reference.extra, reference.inventory), (Some(Vec::new()), None));
         assert_eq!(reference.unread.unwrap().changes, ReferenceChanges::INVENTORY);
+    }
+
+    #[test]
+    fn the_same_bits_as_in_the_game_say_that_there_is_extra_data() {
+        // The masks in `TESObjectREFR::LoadGame`.
+        assert_eq!(OBJECT_EXTRA.bits(), 0xa602_1f40);
+        assert_eq!(ACTOR_EXTRA.bits(), 0xa606_1b40);
     }
 
     #[test]

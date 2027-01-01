@@ -110,6 +110,15 @@ mod tests {
     }
 
     #[test]
+    fn there_can_be_more_small_plugins_than_a_byte_counts() {
+        let mut small_plugins = vec![&b"Gone.esl"[..]; 0xfff];
+        small_plugins.push(b"Last.esl");
+        let saved = SavedPlugins::new(&[], &small_plugins, &load_order(&["Fallout4.esm", "Last.esl"]));
+        assert_eq!(saved.convert(FormId(0xfeff_f801)), Some(FormId(0xfe00_0801)));
+        assert_eq!(saved.convert(FormId(0xfe0f_f801)), None);
+    }
+
+    #[test]
     fn forms_that_are_gone_keep_their_places() {
         let today = load_order(&["Fallout4.esm", "B.esm"]);
         let saved = SavedPlugins::new(&[b"Fallout4.esm", b"Gone.esm", b"B.esm"], &[], &today);

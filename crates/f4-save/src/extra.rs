@@ -804,7 +804,9 @@ impl Field for ChangedName {
 mod tests {
     use f4_forms::FormId;
 
-    use super::{Alias, ChangedName, Extra, NameSource, Replacement};
+    use super::{
+        ActorValues, Alias, BaseValue, ChangedName, Extra, Lock, NameSource, Radio, Replacement, ValueModifiers,
+    };
     use crate::{
         BaseActorChanges, ChangedObject, ChangedReference, FormNumbers, Reader, ReferenceChanges, Text, Writer,
     };
@@ -846,6 +848,26 @@ mod tests {
         let aliases = [&[0x88, 2 << 2][..], &FORM, &[1, 0, 0, 0], &FORM, &[2, 0, 0, 0]].concat();
         let expected = [1, 2].map(|alias| Alias { quest: FormId(0x0f), alias });
         assert_eq!(read_one(&aliases), Extra::Aliases(expected.into()));
+    }
+
+    #[test]
+    fn numbers_are_whole_or_have_a_fraction_as_in_the_game() {
+        let one = 1.0f32.to_le_bytes();
+        let values =
+            [&[0xc2, 1 << 2][..], &FORM, &one, &[1 << 2], &FORM, &one, &[0; 4], &(-2.5f32).to_le_bytes()].concat();
+        let expected = ActorValues {
+            bases: vec![BaseValue { value: FormId(0x0f), base: 1.0 }],
+            modifiers: vec![ValueModifiers { value: FormId(0x0f), permanent: 1.0, temporary: 0.0, damage: -2.5 }],
+        };
+        assert_eq!(read_one(&values), Extra::ActorValues(expected));
+
+        let lock = [&[0x2a, 50, 1][..], &FORM, &[3, 0, 0, 0]].concat();
+        assert_eq!(read_one(&lock), Extra::Lock(Lock { level: 50, flags: 1, key: FormId(0x0f), tries: 3 }));
+        let radio = [&[0xc0][..], &98.5f32.to_le_bytes(), &one, &[1], &FORM].concat();
+        let expected = Radio { frequency: 98.5, volume: 1.0, is_on: true, output: FormId(0x0f) };
+        assert_eq!(read_one(&radio), Extra::Radio(expected));
+        assert_eq!(read_one(&[0x23, 0xff, 0xff, 0xff, 0xff]), Extra::OwnerRank(-1));
+        assert_eq!(read_one(&[0x24, 0x00, 0x01]), Extra::Count(256));
     }
 
     #[test]
