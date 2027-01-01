@@ -19,6 +19,8 @@ use f4_ai::packages::{
         Current, Outcome, Performer, Progress, Turn,
         behavior::{Person, Request},
         go_on,
+        saves::{Keeper, Remembered},
+        simple::Wait,
     },
 };
 use f4_core::random::Random;
@@ -35,6 +37,7 @@ use f4_oracle::{
     game::{Game, game},
     records::GameForm,
 };
+use f4_save::{FormNumbers, Reader, Writer};
 
 /// The newest version of the editor's format.
 const VERSION: u16 = 131;
@@ -251,7 +254,11 @@ unsafe extern "win64" fn find_input(_: usize, input: u8) -> *const usize {
     }
     let has_input = with_world(|world| world.has_input(input));
     // What is not there and what stands for nothing is the same.
-    if !has_input && input.is_multiple_of(2) { null() } else { INPUTS.with(|inputs| inputs[usize::from(has_input)]) as _ }
+    if !has_input && input.is_multiple_of(2) {
+        null()
+    } else {
+        INPUTS.with(|inputs| inputs[usize::from(has_input)]) as _
+    }
 }
 
 /// Stands for `CreateExecState` of procedures.
@@ -379,6 +386,8 @@ fn made_up_world() -> MutexGuard<'static, Game> {
     const PLAYER_HANDLE: usize = 0x1_45aa_4390;
     /// Tells the game's classes of what packages consist of. The game does it when it starts.
     const REGISTER_CLASSES: usize = 0x1_406b_2eb0;
+    /// Where the object is that is there while the game saves and loads.
+    const SAVING: usize = 0x1_45a7_35c8;
     const REPLACED: [(usize, *const c_void); 11] = [
         (0x1_4072_afe0, hold as *const c_void),
         (0x1_406a_7120, find_input as *const c_void),
@@ -400,9 +409,10 @@ fn made_up_world() -> MutexGuard<'static, Game> {
             // SAFETY: the functions here have the signatures of those that they replace.
             unsafe { game.replace(address, function) };
         }
-        // SAFETY: the game has the handle of the player there, and the signature is that of the original.
+        // SAFETY: the game has the handle of the player and that object there, and the signature is that of the original.
         unsafe {
             *game.global::<u32>(PLAYER_HANDLE) = PLAYER;
+            *game.global::<usize>(SAVING) = room(0x20);
             game.function::<unsafe extern "win64" fn()>(REGISTER_CLASSES)();
         }
     });
@@ -434,8 +444,7 @@ impl<'a> TheirSide<'a> {
 
     fn go_on(&self, turn: Turn) -> Turn {
         const VISIT: usize = 0x1_40e2_8af0;
-        type Visit =
-            unsafe extern "win64" fn(usize, usize, usize, usize, f32, bool, bool, bool) -> bool;
+        type Visit = unsafe extern "win64" fn(usize, usize, usize, usize, f32, bool, bool, bool) -> bool;
         PERSON.with(|person| {
             // SAFETY: the signature is that of the original, and the objects have these places.
             unsafe {
@@ -476,7 +485,8 @@ impl<'a> TheirSide<'a> {
         // SAFETY: what is remembered of the package is there, and how far the person is in that.
         unsafe {
             let remembered = GameForm { address: GameForm { address: self.package }.get(REMEMBERED) };
-            their_progress(step, remembered.get(0x20))
+            // `begin` made what is remembered of procedures.
+            their_progress(step, remembered.get(0x20), &|_, state| state.get(8))
         }
     }
 }
@@ -486,14 +496,18 @@ impl<'a> TheirSide<'a> {
 /// # Safety
 ///
 /// It has to belong to the step.
-unsafe fn their_progress(step: &Step, address: usize) -> Option<Progress<u32>> {
+unsafe fn their_progress<S>(
+    step: &Step,
+    address: usize,
+    read: &impl Fn(&Procedure, &GameForm) -> S,
+) -> Option<Progress<S>> {
     let state = GameForm { address };
     if address == 0 {
         return None;
     }
-    let StepKind::Steps(group) = &step.what else {
-        // SAFETY: `begin` made it.
-        return Some(Progress::Procedure(unsafe { state.get(8) }));
+    let group = match &step.what {
+        StepKind::Procedure(procedure) => return Some(Progress::Procedure(read(procedure, &state))),
+        StepKind::Steps(group) => group,
     };
     // SAFETY: the places and types are those of the original's classes.
     unsafe {
@@ -501,7 +515,7 @@ unsafe fn their_progress(step: &Step, address: usize) -> Option<Progress<u32>> {
             let place: u32 = state.get(0x10);
             let progress = match state.get::<usize>(8) {
                 0 => None,
-                child => their_progress(&group.steps[place_of_step(place) as usize], child).map(Box::new),
+                child => their_progress(&group.steps[place_of_step(place) as usize], child, read).map(Box::new),
             };
             Current { place, progress }
         };
@@ -514,9 +528,8 @@ unsafe fn their_progress(step: &Step, address: usize) -> Option<Progress<u32>> {
             }
             StepOrder::Simultaneous => {
                 let running = state.array::<(u32, usize)>(8).into_iter();
-                let running = running.map(|(place, child)| {
-                    (place, their_progress(&group.steps[place as usize], child).unwrap())
-                });
+                let running = running
+                    .map(|(place, child)| (place, their_progress(&group.steps[place as usize], child, read).unwrap()));
                 Progress::Simultaneous(running.collect())
             }
         })
@@ -594,24 +607,32 @@ impl Performer for OurSide {
 }
 
 /// Gives the steps on both sides the same numbers, and lets the functions here answer for the procedures.
-fn number_steps(ours: &Step, theirs: usize, our_steps: &mut HashMap<usize, u32>, their_steps: &mut HashMap<usize, u32>) {
+fn number_steps(
+    ours: &Step,
+    theirs: usize,
+    our_steps: &mut HashMap<usize, u32>,
+    their_steps: &mut HashMap<usize, u32>,
+) {
     const PROCESS_SLOT: usize = 12;
     const BEGIN_SLOT: usize = 8;
+    const CLASS_SIZE: usize = 36;
     let number = our_steps.len() as u32;
     our_steps.insert(address_of(&ours.conditions.list), number);
     their_steps.insert(theirs + 8, number);
     let theirs = GameForm { address: theirs };
-    // SAFETY: the places and types are those of the classes made from `IProcedureTreeItem`, and the game's tables of
-    // functions can be written.
+    // SAFETY: the places and types are those of the classes made from `IProcedureTreeItem`. The procedure begins with
+    // its table of functions, and gets a copy of that here.
     unsafe {
         match &ours.what {
             StepKind::Procedure(procedure) => {
                 let address = theirs.get::<usize>(0x10);
                 our_steps.insert(address_of(procedure), number);
                 their_steps.insert(address, number);
-                let class: usize = GameForm { address }.get(0);
-                write(class, PROCESS_SLOT * 8, function(process as *const c_void));
-                write(class, BEGIN_SLOT * 8, function(begin as *const c_void));
+                let own_class = room(CLASS_SIZE);
+                write(own_class, 0, GameForm { address: GameForm { address }.get(0) }.get::<[usize; CLASS_SIZE]>(0));
+                write(own_class, PROCESS_SLOT * 8, function(process as *const c_void));
+                write(own_class, BEGIN_SLOT * 8, function(begin as *const c_void));
+                write(address, 0, own_class);
             }
             StepKind::Steps(steps) => {
                 let children = theirs.array::<usize>(0x10);
@@ -625,6 +646,7 @@ fn number_steps(ours: &Step, theirs: usize, our_steps: &mut HashMap<usize, u32>,
 }
 
 /// A package with its steps, as both sides read it.
+#[derive(Debug)]
 struct Loaded {
     ours: Package,
     theirs: GameForm,
@@ -781,6 +803,11 @@ fn package_start(flags: u32, interrupt: u8, speed: u8) -> Vec<u8> {
     [field(b"PKDT", &start), numbers(b"PKCU", &[0, 0, 1]), field(b"XNAM", &[0])].concat()
 }
 
+/// A step alone in a package.
+fn made_up_package(game: &Game, step: Vec<u8>) -> Loaded {
+    Loaded::new(game, VERSION, &[package_start(0, 0, 2), step].concat())
+}
+
 /// Flags that steps look at or change, and some others.
 fn some_flags(random: &mut Random) -> u32 {
     (random.number() & random.number() | random.number() & 1 << 3) & !(1 << 15)
@@ -793,10 +820,10 @@ fn made_up_changes(random: &mut Random) -> Vec<u8> {
 }
 
 /// The fields of a step with up to so many levels below it.
-fn made_up_step(random: &mut Random, levels: u32) -> Vec<u8> {
+fn made_up_step(random: &mut Random, levels: u32, procedures: &[ProcedureName]) -> Vec<u8> {
     let no_conditions = numbers(b"CITC", &[0]);
     if levels == 0 || random.below(3) == 0 {
-        let procedure = ProcedureName::ALL[random.below(ProcedureName::ALL.len() as u32) as usize];
+        let procedure = procedures[random.below(procedures.len() as u32) as usize];
         let inputs = (0..procedure.inputs() as u8).map(|input| if random.below(40) == 0 { u8::MAX } else { input });
         let inputs: Vec<u8> = inputs.flat_map(|input| field(b"PKC2", &[input])).collect();
         let changes = if random.below(3) == 0 { made_up_changes(random) } else { Vec::new() };
@@ -817,7 +844,7 @@ fn made_up_step(random: &mut Random, levels: u32) -> Vec<u8> {
     let count = if order == "Random" { count.max(1) } else { count };
     let mut step = [name(b"ANAM", order), no_conditions, numbers(b"PRCB", &[count, random.below(8)])].concat();
     for _ in 0..count {
-        step.extend(made_up_step(random, levels - 1));
+        step.extend(made_up_step(random, levels - 1, procedures));
     }
     step
 }
@@ -854,8 +881,220 @@ fn people_do_the_same_steps_of_made_up_packages() {
         // 4 is for a fight.
         let interrupt = if random.below(3) == 0 { 4 } else { random.below(8) as u8 };
         let mut data = package_start(some_flags(&mut random), interrupt, random.below(5) as u8);
-        data.extend(made_up_step(&mut random, 3));
+        data.extend(made_up_step(&mut random, 3, ProcedureName::ALL));
         compare(&game, &Loaded::new(&game, VERSION, &data), seed, 40, &mut seen);
     }
     assert_eq!(seen.len(), 20, "{seen:?}");
+}
+
+/// What is remembered of the procedures in the tests for saves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Memory {
+    Wait(Wait),
+    /// Nothing but what it is.
+    Only(Remembered),
+}
+
+struct MemoryKeeper;
+
+impl Keeper for MemoryKeeper {
+    type State = Memory;
+
+    fn kind(&self, state: &Memory) -> Remembered {
+        match *state {
+            Memory::Wait(_) => Remembered::Wait,
+            Memory::Only(kind) => kind,
+        }
+    }
+
+    fn save(&self, state: &Memory, writer: &mut Writer<'_>) {
+        if let Memory::Wait(wait) = state {
+            wait.save(writer);
+        }
+    }
+
+    fn load(&self, kind: Remembered, reader: &mut Reader<'_>) -> f4_formats::Result<Memory> {
+        Ok(if kind == Remembered::Wait { Memory::Wait(Wait::load(reader)?) } else { Memory::Only(kind) })
+    }
+}
+
+/// The game's `ValidateExecState`: whether something from a save belongs to a step.
+fn game_says_it_fits(game: &Game, step: usize, progress: usize) -> bool {
+    const FITS: usize = 17;
+    // SAFETY: the step begins with its table of functions, and this is the signature of the one there.
+    unsafe {
+        let function = GameForm { address: GameForm { address: step }.get(0) }.get(FITS * 8);
+        game.function::<unsafe extern "win64" fn(usize, usize) -> bool>(function)(step, progress)
+    }
+}
+
+/// The names in saves, and for which procedures the game goes on with what it finds.
+#[test]
+#[ignore = "needs private/kit and private/pdb"]
+fn procedures_have_the_same_names_in_saves() {
+    const BEGIN: usize = 7;
+    const NAME: usize = 5;
+
+    let game = made_up_world();
+    let load = |name: ProcedureName| {
+        let mut random = Random::new(1);
+        let package = made_up_package(&game, made_up_step(&mut random, 0, &[name]));
+        let step = package.their_step();
+        // SAFETY: the step begins with its table of functions, as does what the one here makes. These are their
+        // signatures.
+        let (progress, kind) = unsafe {
+            let begin = GameForm { address: GameForm { address: step }.get(0) }.get(BEGIN * 8);
+            let progress = game.function::<unsafe extern "win64" fn(usize) -> usize>(begin)(step);
+            let name = GameForm { address: GameForm { address: progress }.get(0) }.get(NAME * 8);
+            let name = game.function::<unsafe extern "win64" fn(usize) -> usize>(name)(progress);
+            (progress, game.text(name))
+        };
+        (name, package, progress, kind)
+    };
+    let procedures: Vec<_> = ProcedureName::ALL.iter().map(|&name| load(name)).collect();
+    let mut are_mistaken = Vec::new();
+    for (name, package, _, kind) in &procedures {
+        assert_eq!(Remembered::of(*name).name(), kind);
+        let step = package.ours.procedures.as_ref().unwrap();
+        for (other, _, progress, _) in &procedures {
+            let ours = Progress::Procedure(Memory::Only(Remembered::of(*other)));
+            let fits = ours.fits(step, &MemoryKeeper);
+            assert_eq!(fits, game_says_it_fits(&game, package.their_step(), *progress), "{name:?} and {other:?}");
+            if name == other && !fits {
+                are_mistaken.push(*name);
+            }
+        }
+    }
+    use ProcedureName::{GuardArea, LockDoors, Pursue, UnlockDoors};
+    assert_eq!(are_mistaken, [GuardArea, LockDoors, Pursue, UnlockDoors]);
+}
+
+/// How far people are with their packages is the same bytes in both, and both read them as the same.
+#[test]
+#[ignore = "needs private/kit and private/pdb"]
+fn saves_say_the_same_about_steps() {
+    /// The functions of `BGSProcedureTreeOneChildExecState`, which write and read a step with its name.
+    const SAVE: usize = 0x1_4070_66a0;
+    const LOAD: usize = 0x1_4070_6730;
+    const SIZE: usize = 0x8000;
+    const POSITION: usize = 0x14;
+    const POSITION_LOADED: usize = 0x24;
+    type Function = unsafe extern "win64" fn(usize, usize, usize);
+
+    /// Takes the numbers of steps for times that people still wait.
+    fn remember(progress: Progress<u32>, step: &Step) -> Progress<Memory> {
+        let at = |place: u32| match &step.what {
+            StepKind::Steps(steps) => &steps.steps[place as usize],
+            StepKind::Procedure(_) => unreachable!(),
+        };
+        let current = |current: Current<u32>, place: &dyn Fn(u32) -> u32| Current {
+            place: current.place,
+            progress: current.progress.map(|progress| Box::new(remember(*progress, at(place(current.place))))),
+        };
+        match progress {
+            Progress::Procedure(number) => Progress::Procedure(match &step.what {
+                StepKind::Procedure(procedure) if procedure.name == Some(ProcedureName::Wait) => {
+                    Memory::Wait(Wait { seconds_left: number as f32 - 1.25 })
+                }
+                _ => Memory::Only(Remembered::Done),
+            }),
+            Progress::Sequence(it) => Progress::Sequence(current(it, &|place| place)),
+            Progress::Stacked(it) => Progress::Stacked(current(it, &|place| place)),
+            Progress::Random { current: it, order } => {
+                Progress::Random { current: current(it, &|place| order[place as usize]), order: order.clone() }
+            }
+            Progress::Simultaneous(running) => Progress::Simultaneous(
+                running.into_iter().map(|(place, progress)| (place, remember(progress, at(place)))).collect(),
+            ),
+        }
+    }
+    /// Whether a list by chance is used up. There the original reads behind the end of the list to see if it fits.
+    fn is_used_up(progress: &Progress<Memory>) -> bool {
+        match progress {
+            Progress::Procedure(_) => false,
+            Progress::Random { current, order } if current.place as usize >= order.len() => true,
+            Progress::Random { current, .. } | Progress::Sequence(current) | Progress::Stacked(current) => {
+                current.progress.as_deref().is_some_and(is_used_up)
+            }
+            Progress::Simultaneous(running) => running.iter().any(|(_, progress)| is_used_up(progress)),
+        }
+    }
+
+    fn has_empty_group(step: &Step) -> bool {
+        match &step.what {
+            StepKind::Procedure(_) => false,
+            StepKind::Steps(group) => group.steps.is_empty() || group.steps.iter().any(has_empty_group),
+        }
+    }
+
+    let game = made_up_world();
+    let mut before: Vec<Loaded> = Vec::new();
+    let (mut fitting, mut others) = (0, 0);
+    for seed in 1..600 {
+        let mut random = Random::new(seed);
+        let package = made_up_package(&game, made_up_step(&mut random, 3, &[ProcedureName::Wait, ProcedureName::Done]));
+        let step = package.ours.procedures.as_ref().unwrap();
+        let (mut our_steps, mut their_steps) = (HashMap::new(), HashMap::new());
+        number_steps(step, package.their_step(), &mut our_steps, &mut their_steps);
+        let mut side = OurSide {
+            world: World { seed, steps: our_steps, ..World::default() },
+            manner: Manner::from(&package.ours),
+            random,
+        };
+        let mut progress = None;
+        for frame in 0..=seed % 7 {
+            (side.world.frame, side.world.events) = (frame, Vec::new());
+            go_on(&package.ours, step, &mut progress, &mut side, Turn { rechecks: frame % 3 == 0, ..Turn::default() });
+        }
+        // For some, nothing has begun.
+        let progress = progress.filter(|_| seed % 50 != 0).map(|progress| remember(progress, step));
+
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        Progress::save(progress.as_ref(), &MemoryKeeper, &mut writer);
+        let ours = writer.finish();
+        let mut reader = Reader::new(&ours, &numbers, 68);
+        assert_eq!(Progress::load(&MemoryKeeper, &mut reader).unwrap(), progress);
+        reader.finish().unwrap();
+
+        let (holder, loaded, saved, bytes) = (room(2), room(0x20), room(0x20), vec![0_u8; SIZE]);
+        // SAFETY: the signatures are those of the original. The buffers have their data, how much there is or may be,
+        // and the position at these places, and the holder has the step there.
+        let theirs = unsafe {
+            write(loaded, 8, ours.as_ptr().expose_provenance());
+            write(loaded, 0x20, ours.len() as u32);
+            game.function::<Function>(LOAD)(holder, loaded, 0);
+            assert_eq!(GameForm { address: loaded }.get::<u32>(POSITION_LOADED) as usize, ours.len());
+            write(saved, 8, bytes.as_ptr().expose_provenance());
+            write(saved, 0x10, SIZE as u32);
+            game.function::<Function>(SAVE)(holder, saved, 0);
+            let saved = GameForm { address: saved };
+            let length: u32 = saved.get(POSITION);
+            let bytes = std::slice::from_raw_parts(saved.get::<*const u8>(8), length as usize);
+            assert_eq!(ours, bytes, "{progress:?}");
+            GameForm { address: holder }.get::<usize>(8)
+        };
+        // SAFETY: the game made it from what belongs to this step.
+        let read = unsafe {
+            their_progress(step, theirs, &|procedure, state| match procedure.name {
+                Some(ProcedureName::Wait) => Memory::Wait(Wait { seconds_left: state.get(8) }),
+                _ => Memory::Only(Remembered::Done),
+            })
+        };
+        assert_eq!(read, progress);
+
+        if let Some(progress) = progress.filter(|progress| !is_used_up(progress)) {
+            assert!(game_says_it_fits(&game, package.their_step(), theirs) && progress.fits(step, &MemoryKeeper));
+            for other in before.iter().rev().take(40) {
+                let fits = progress.fits(other.ours.procedures.as_ref().unwrap(), &MemoryKeeper);
+                assert_eq!(fits, game_says_it_fits(&game, other.their_step(), theirs), "{progress:?} {other:?}");
+                if fits { fitting += 1 } else { others += 1 }
+            }
+        }
+        // With an empty group, the original would crash if the save has a step in it.
+        if !has_empty_group(package.ours.procedures.as_ref().unwrap()) {
+            before.push(package);
+        }
+    }
+    assert!(fitting > 100 && others > 100, "{fitting} {others}");
 }

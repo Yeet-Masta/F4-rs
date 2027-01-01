@@ -207,14 +207,12 @@ impl<S> Progress<S> {
             (StepOrder::Sequence, Self::Sequence(current)) | (StepOrder::Stacked, Self::Stacked(current)) => {
                 current_fits(current.place, current.progress.as_deref())
             }
-            (StepOrder::Random, Self::Random { current, order }) => {
-                order.iter().all(|&place| (place as usize) < count)
-                    && match order.get(current.place as usize) {
-                        Some(&place) => current_fits(place, current.progress.as_deref()),
-                        // All had their turn.
-                        None => current.progress.is_none(),
-                    }
-            }
+            // Later places that the group does not have are passed over.
+            (StepOrder::Random, Self::Random { current, order }) => match order.get(current.place as usize) {
+                Some(&place) => current_fits(place, current.progress.as_deref()),
+                // All had their turn.
+                None => current.progress.is_none(),
+            },
             (StepOrder::Simultaneous, Self::Simultaneous(running)) => {
                 running.iter().all(|(place, progress)| fits_at(*place, progress))
             }
