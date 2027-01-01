@@ -222,3 +222,10 @@ comparison with the game goes on catching mistakes.
 - Trap 4: `clang/names.json` gives names and addresses only. It does not say which inline bodies are wrong.
 - `symbols` in `build/units` can give a list of addresses for one name (a string constant with several copies).
 - Section 5: Clang 21.1.8 also builds the oracle objects.
+
+## The skill `rust-port` (1 January 2027)
+
+- **It joins two skills**, as the owner asked: `cpp-to-rust-port`, and the rules of `leonardomso/rust-skills` 1.7.0, updated from Rust 1.100 to the pinned nightly. What does not fit this project was left out: bridges with
+  `cxx`, mixed builds, async, MSRV and metadata for publishing. `SKILL.md` lists where it departs from common advice.
+- **It has a pin of its own** in `checks/rust-toolchain.toml`. Moving the project's pin means moving that one too; `checks/README.md` has the steps. `bash .claude/skills/rust-port/checks/check.sh` compiles the
+  examples and fails if the dates differ. CI does not run it.

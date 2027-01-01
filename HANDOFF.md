@@ -12,7 +12,8 @@ Two goals carry equal weight:
 | Input | Where | Checked at commit |
 |---|---|---|
 | C++ source | `https://github.com/Yeet-Masta/f4_decomp`, branch `clang` | `a71abecb` |
-| Porting skill | `https://github.com/Yeet-Masta/cpp-to-rust-skill`, branch `nightly` | `0ee21e15` |
+| Porting skill, now part of `rust-port` | `https://github.com/Yeet-Masta/cpp-to-rust-skill`, branch `nightly` | `0ee21e15` |
+| Rust rules, now part of `rust-port` | `https://github.com/leonardomso/rust-skills` | `0e94a9e` |
 | Tools that link and compare against the game | `https://github.com/Yeet-Masta/f4_decomp_exe`, branch `clang` | `950ec3f9` |
 
 ### What this project does not do
@@ -25,7 +26,7 @@ Two goals carry equal weight:
 ## Start a session with this prompt
 
 ```text
-Read HANDOFF.md, then PROGRESS.md. Use the cpp-to-rust-port skill.
+Read HANDOFF.md, then PROGRESS.md. Use the rust-port skill.
 Take the next open slice in PROGRESS.md and finish it: read the C++, write clean Rust,
 prove it against the C++, update the ledger and PROGRESS.md, commit.
 Stop when the slice meets every point under "Done means". Report what you ran and what you did not test.
@@ -50,9 +51,9 @@ Stop when the slice meets every point under "Done means". Report what you ran an
 - Report what you measured, and say what was not tested. "Compiles" is not "works".
 - If the C++ does not show *why* something is done, document *what* it computes. Do not invent a purpose.
 
-**Where this departs from the skill**
-- The skill says to port only the minimum. The owner wants everything, so scope is full. Its other advice stands: small vertical slices, never one big rewrite.
-- The skill recommends `cxx` for the C++ seam. It does not fit: the C++ classes are per-function stand-ins, not real declarations. Use the test-only
+**Where this departs from common porting advice** (the skill `rust-port` already says so)
+- Usually only the minimum is ported. The owner wants everything, so scope is full. Still: small vertical slices, never one big rewrite.
+- `cxx` is the usual C++ seam. It does not fit: the C++ classes are per-function stand-ins, not real declarations. Use the test-only
   oracle in section 5, and no C++ in the shipped program.
 
 ---
@@ -419,7 +420,7 @@ rest, that nothing sinks in, that energy does not grow.
 f4_rust/
 ├── HANDOFF.md  PROGRESS.md  DECISIONS.md  CHANGES.md
 ├── rust-toolchain.toml  Cargo.toml  Cargo.lock  deny.toml
-├── .claude/skills/cpp-to-rust-port/     the skill: SKILL.md and references/
+├── .claude/skills/rust-port/            the skill: SKILL.md, references/, rules/ and checks/
 ├── reference/f4_decomp/                 submodule, read-only
 ├── private/                             git-ignored: game files, captures, objects
 ├── ledger/<subsystem>.csv               what became of each C++ function
@@ -427,14 +428,12 @@ f4_rust/
 └── xtask/                               project tools
 ```
 
-Start the repository like this, with this file saved as `HANDOFF.md`:
+Start the repository like this, with this file saved as `HANDOFF.md`. The skill `rust-port` is made for this repository and lives only here:
 
 ```bash
 git init f4_rust && cd f4_rust
 git submodule add -b clang https://github.com/Yeet-Masta/f4_decomp reference/f4_decomp
-git clone --depth 1 -b nightly https://github.com/Yeet-Masta/cpp-to-rust-skill /tmp/cpp-to-rust-skill
-mkdir -p .claude/skills/cpp-to-rust-port private
-cp -R /tmp/cpp-to-rust-skill/SKILL.md /tmp/cpp-to-rust-skill/references .claude/skills/cpp-to-rust-port/
+mkdir -p private
 printf '/private/\n/target/\n' > .gitignore
 ```
 

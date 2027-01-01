@@ -1,0 +1,5 @@
+# Pins the toolchain and target for the compile-check harness. Keep the channel the
+# same as in the rust-toolchain.toml of the repository. Any `cargo` invocation in this directory uses this.
+[toolchain]
+channel = "nightly-2026-12-30"
+targets = ["x86_64-unknown-linux-gnu"]
