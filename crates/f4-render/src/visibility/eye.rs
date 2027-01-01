@@ -21,6 +21,8 @@ pub(super) struct Eye {
     planes: [Vec4; 6],
     /// The box around what it sees.
     reach: Bounds,
+    /// The box around the nearest rectangle that it sees.
+    pub(super) near_side: Bounds,
     /// How much larger boxes are to each side than they should be, as the game's coordinates are not exact.
     pub(super) margin: f32,
     /// The same in the picture, before the division.
@@ -29,24 +31,25 @@ pub(super) struct Eye {
     is_mirrored: bool,
 }
 
-/// The box around the corners of the view at these depths.
-fn around(inverse: &Mat4, depths: impl Iterator<Item = f32>) -> Bounds {
-    let corners = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
-    let places = depths.flat_map(|depth| corners.map(|[x, y]| inverse.project_point3(Vec3::new(x, y, depth))));
-    places.fold(Bounds { low: Vec3::INFINITY, high: Vec3::NEG_INFINITY }, |around, place| Bounds {
-        low: around.low.min(place),
-        high: around.high.max(place),
-    })
+/// The box around the corners of a window of the picture at these depths.
+fn around(inverse: &Mat4, [xs, ys]: [[f32; 2]; 2], depths: &[f32]) -> Bounds {
+    let mut around = Bounds { low: Vec3::INFINITY, high: Vec3::NEG_INFINITY };
+    for &depth in depths {
+        for (x, y) in xs.into_iter().flat_map(|x| ys.map(|y| (x, y))) {
+            let corner = inverse.project_point3(Vec3::new(x, y, depth));
+            around = Bounds { low: around.low.min(corner), high: around.high.max(corner) };
+        }
+    }
+    around
 }
 
-/// The box around all of the view. As in the game, it is a little larger to where the camera looks.
-fn reach(inverse: &Mat4, forward: Vec3, margin: f32) -> Bounds {
+/// The box around a view. As in the game, it is a little larger to where the camera looks.
+fn reach(Bounds { low, high }: Bounds, forward: Vec3, margin: f32) -> Bounds {
     /// How much of its size is added.
     const PART: f32 = 0.0001;
     /// If the camera looks this little along an axis, the game's rounding says to which side.
     const LEVEL: f32 = 0.0001;
 
-    let Bounds { low, high } = around(inverse, [0.0, 1.0].into_iter());
     let added = (high - low) * PART;
     let margin = Vec3::splat(margin);
     let level = forward.length() * LEVEL;
@@ -69,19 +72,24 @@ struct Line {
 }
 
 impl Eye {
-    pub(super) fn new(view: &View) -> Self {
+    /// The camera of `view`, of which only a part of the picture counts.
+    pub(super) fn new(view: &View, part: &Rectangle) -> Self {
         /// The game computes with places in the world, and each number has 24 bits. Some steps add up.
         const ERROR: f32 = 8.0 / (1 << 23) as f32;
 
         let matrix = view.combined();
         let [x, y, depth, size] = [0, 1, 2, 3].map(|row| matrix.row(row));
+        let window = [&part.columns, &part.rows].map(|range| [range.start, range.end].map(|at| at as f32 / HALF - 1.0));
+        let [[left, right], [bottom, top]] = window;
+        let inverse = matrix.inverse();
         let margin = (view.position.abs().max_element() + 1.0) * ERROR;
         let scale = [x, y, depth, size].map(|row| row.truncate().abs().element_sum()).into_iter().fold(0.0, f32::max);
         Self {
             position: view.position,
             matrix,
-            planes: [depth, size - depth, size - x, size + x, size - y, size + y],
-            reach: reach(&matrix.inverse(), depth.truncate(), margin),
+            planes: [depth, size - depth, size * right - x, x - size * left, size * top - y, y - size * bottom],
+            reach: reach(around(&inverse, window, &[0.0, 1.0]), depth.truncate(), margin),
+            near_side: around(&inverse, window, &[0.0]),
             margin,
             margin_in_picture: margin * scale,
             is_mirrored: x.truncate().cross(y.truncate()).dot(size.truncate()) < 0.0,
@@ -94,11 +102,6 @@ impl Eye {
         Bounds { low: bounds.low - self.position - margin, high: bounds.high - self.position + margin }
     }
 
-    /// The box around the nearest rectangle that it sees.
-    pub(super) fn near_side(&self) -> Bounds {
-        around(&self.matrix.inverse(), [0.0].into_iter())
-    }
-
     /// Whether a box reaches in front of each side of what it sees. A large box beside the view can do that too.
     pub(super) fn may_see(&self, bounds: &Bounds) -> bool {
         self.planes.iter().all(|plane| {
@@ -108,10 +111,9 @@ impl Eye {
         })
     }
 
-    /// The same, but without most of the large boxes beside the view.
-    pub(super) fn sees(&self, bounds: &Bounds) -> bool {
-        let is_reached = bounds.low.cmple(self.reach.high).all() && bounds.high.cmpge(self.reach.low).all();
-        is_reached && self.may_see(bounds)
+    /// Whether a box reaches into the one around what it sees. Many large boxes beside the view do not.
+    pub(super) fn reaches(&self, bounds: &Bounds) -> bool {
+        bounds.low.cmple(self.reach.high).all() && bounds.high.cmpge(self.reach.low).all()
     }
 
     fn corners(&self, bounds: &Bounds) -> Corners {

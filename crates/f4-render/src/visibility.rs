@@ -10,12 +10,17 @@
 mod eye;
 mod mask;
 
+use std::ops::Range;
+
 use f4_formats::visibility::{
     Bounds, Cell, Object, Opening, Place, Portal, Side, StepBounds, Target, Tile, TreeNode, VisibilityMap,
 };
 use glam::Vec3;
 
-use self::{eye::Eye, mask::Mask};
+use self::{
+    eye::Eye,
+    mask::{Mask, Rectangle, SIZE},
+};
 use crate::View;
 
 /// How the game asks what can be seen.
@@ -55,16 +60,28 @@ impl Visible {
         settings: &VisibilitySettings,
         is_open: impl Fn(usize) -> bool,
     ) -> Option<Self> {
-        let mut query = Query::new(map, view, settings, is_open);
         let root = map.tree.nodes.first().map(|_| 0)?;
-        query.find_tiles(root, map.bounds);
-        if !query.nodes[root].is_reached {
-            return None;
+        let mut objects = vec![false; map.objects.len()];
+        let mut is_anywhere = false;
+        for (columns, rows) in HALVES.into_iter().flat_map(|columns| HALVES.map(|rows| (columns.clone(), rows))) {
+            let mut query = Query::new(map, view, settings, &is_open, &Rectangle { columns, rows });
+            query.find_tiles(root, map.bounds);
+            if query.nodes[root].is_reached {
+                is_anywhere = true;
+                query.visit(root, map.bounds);
+                for (is_seen, state) in objects.iter_mut().zip(query.objects) {
+                    *is_seen |= state == ObjectState::Seen;
+                }
+            }
         }
-        query.visit(root, map.bounds);
-        Some(Self { objects: query.objects.into_iter().map(|state| state == ObjectState::Seen).collect() })
+        is_anywhere.then_some(Self { objects })
     }
 }
+
+/// The game asks for each quarter of the picture on its own, to do that on four threads. What is seen can differ a little
+/// from asking once: as openings are drawn larger than they are, the order of tiles has an influence, and that depends
+/// on which of them are in the view.
+const HALVES: [Range<usize>; 2] = [0..SIZE / 2, SIZE / 2..SIZE];
 
 /// What a query knows about a node of the tree of tiles.
 #[derive(Clone, Default)]
@@ -95,13 +112,21 @@ struct Query<'a, F> {
     eye: Eye,
     /// Where one looks from, relative to the camera.
     origin: Bounds,
+    /// The pixels that count.
+    part: Mask,
     nodes: Vec<NodeState>,
     objects: Vec<ObjectState>,
 }
 
 impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
-    fn new(map: &'a VisibilityMap, view: &View, settings: &'a VisibilitySettings, is_open: F) -> Self {
-        let eye = Eye::new(view);
+    fn new(
+        map: &'a VisibilityMap,
+        view: &View,
+        settings: &'a VisibilitySettings,
+        is_open: F,
+        part: &Rectangle,
+    ) -> Self {
+        let eye = Eye::new(view, part);
         let mut nodes = vec![NodeState::default(); map.tree.nodes.len()];
         for (number, node) in map.tree.nodes.iter().enumerate() {
             if let TreeNode::Split { children, .. } = *node {
@@ -109,8 +134,17 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
                 nodes[children + 1].parent = Some(number);
             }
         }
-        let origin = if settings.from_near_side { eye.near_side() } else { Bounds::default() };
-        Self { map, settings, is_open, eye, origin, nodes, objects: vec![ObjectState::Unknown; map.objects.len()] }
+        let origin = if settings.from_near_side { eye.near_side } else { Bounds::default() };
+        Self {
+            map,
+            settings,
+            is_open,
+            eye,
+            origin,
+            part: Mask::of(part),
+            nodes,
+            objects: vec![ObjectState::Unknown; map.objects.len()],
+        }
     }
 
     /// Chooses which tiles to use in a box, and finds the cells where the camera is.
@@ -159,7 +193,8 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
                     waiting.extend((children..).zip(bounds.split(axis, at)));
                 }
                 TreeNode::Leaf(leaf) => self.cells_at(tile, tile.places[leaf], &mut |query, cell| {
-                    query.reach(Target { tile: number, cell }, &Mask::FULL);
+                    let part = query.part;
+                    query.reach(Target { tile: number, cell }, &part);
                     is_found = true;
                 }),
             }
@@ -323,7 +358,9 @@ impl<'a, F: Fn(usize) -> bool> Query<'a, F> {
             }
             let object = &self.map.objects[number];
             let bounds = self.eye.relative(&object.bounds, self.settings.leeway);
-            if !self.is_shown(object) || !self.eye.sees(&bounds) {
+            // With leeway, the game does without the box around the view.
+            let is_beside = self.settings.leeway == 0.0 && !self.eye.reaches(&bounds);
+            if is_beside || !self.is_shown(object) || !self.eye.may_see(&bounds) {
                 self.objects[number] = ObjectState::Hidden;
             } else if self.eye.rectangle(&bounds).is_some_and(|rectangle| picture.touches(&rectangle)) {
                 self.objects[number] = ObjectState::Seen;

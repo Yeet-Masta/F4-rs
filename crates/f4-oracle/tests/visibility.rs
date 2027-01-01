@@ -1,13 +1,13 @@
-//! What the editor found out about what can be seen from where: that every file can be read, and that the query sees what
-//! the game's own does.
+//! What the editor found out about what can be seen from where: that every file can be read, and that we see what the
+//! game's own library does.
 
-use std::ffi::c_void;
+use std::{ffi::c_void, ptr};
 
 use f4_core::{
     maths::{Frustum, Transform},
     random::Random,
 };
-use f4_formats::visibility::{Bounds, VisibilityMap};
+use f4_formats::visibility::{StepBounds, Tile, TreeNode, VisibilityMap};
 use f4_oracle::{
     data::{archives, check_archived, path_of},
     game::{Game, game},
@@ -32,17 +32,26 @@ impl<const N: usize> Memory<N> {
     }
 }
 
-/// The library that the game asks, with one map loaded.
+/// How the game would ask.
+struct Question {
+    camera: Transform,
+    frustum: Frustum,
+    settings: VisibilitySettings,
+    /// Which doors are open.
+    doors: Vec<bool>,
+}
+
+/// The library in the game, with one map.
 struct Original<'a> {
     game: &'a Game,
     object_count: usize,
     query: Box<Memory<0x1_9000>>,
-    camera: Box<Memory<0x200>>,
     depths: Box<Memory<0x1_0800>>,
+    /// The query has its address.
     _map: Vec<Memory<16>>,
 }
 
-/// A function of the library that takes an object and something for it.
+/// A function of the library that gives something to an object.
 type Method = unsafe extern "win64" fn(*mut c_void, *const c_void) -> *mut c_void;
 
 impl<'a> Original<'a> {
@@ -50,31 +59,30 @@ impl<'a> Original<'a> {
         const NEW_QUERY: usize = 0x1_428a_8310;
         const NEW_DEPTHS: usize = 0x1_428a_7fc0;
 
-        let map: Vec<_> = file.as_chunks().0.iter().map(|&bytes| Memory(bytes)).collect();
-        assert_eq!(map.len() * 16, file.len());
+        let (blocks, rest) = file.as_chunks();
+        assert!(rest.is_empty(), "the size of a map is a multiple of 16");
+        let map: Vec<_> = blocks.iter().map(|&bytes| Memory(bytes)).collect();
         let (mut query, mut depths) = (Memory::new(), Memory::new());
-        // SAFETY: the game gives these objects as much memory, and the map stays as long as the query.
+        // SAFETY: the game gives these objects as much memory, and the map stays where it is for as long as the query.
         unsafe {
             game.function::<Method>(NEW_QUERY)(query.start(), map.as_ptr().cast());
-            game.function::<Method>(NEW_DEPTHS)(depths.start(), std::ptr::null());
+            game.function::<Method>(NEW_DEPTHS)(depths.start(), ptr::null());
         }
-        Self { game, object_count, query, camera: Memory::new(), depths, _map: map }
+        Self { game, object_count, query, depths, _map: map }
     }
 
-    fn look(
-        &mut self,
-        camera: &Transform,
-        frustum: &Frustum,
-        settings: &VisibilitySettings,
-        part: [i32; 2],
-    ) -> Result<Vec<i32>, i32> {
+    /// Which objects are seen in one of four parts of the picture, or the number of an error.
+    fn look_in_part(&mut self, question: &Question, part: i32) -> Result<Vec<i32>, i32> {
         const NEW_CAMERA: usize = 0x1_428a_6e50;
         const NEW_LIST: usize = 0x1_428a_7b40;
         const LIST_LENGTH: usize = 0x1_428a_ed00;
         const NEW_VISIBILITY: usize = 0x1_428a_8930;
         const SET_LIST: usize = 0x1_428b_8780;
         const SET_DEPTHS: usize = 0x1_428b_86e0;
+        const SET_DOORS: usize = 0x1_428b_85f0;
         const QUERY: usize = 0x1_428b_5430;
+        /// The flag for `from_near_side`.
+        const FROM_NEAR_SIDE: u32 = 2;
         type NewCamera = unsafe extern "win64" fn(*mut c_void, *const [[f32; 4]; 4], *const [f32; 7], i32);
         type NewList = unsafe extern "win64" fn(*mut c_void, *mut i32, i32);
         type Length = unsafe extern "win64" fn(*mut c_void) -> i32;
@@ -82,7 +90,7 @@ impl<'a> Original<'a> {
             *mut c_void,
             u32,
             *mut c_void,
-            *const c_void,
+            *mut c_void,
             f32,
             f32,
             *const c_void,
@@ -91,31 +99,41 @@ impl<'a> Original<'a> {
             i32,
         ) -> i32;
 
+        // As `BSPrecomputedVisibility::SetupUmbraCameraTransform` does it.
+        let Question { camera, settings, .. } = question;
         let [forward, up, right] = [camera.rotation.x_axis, camera.rotation.y_axis, camera.rotation.z_axis];
         let axes = [right.extend(0.0), up.extend(0.0), forward.extend(0.0), camera.translation.extend(1.0)];
-        let matrix = axes.map(|axis| axis.to_array());
-        let &Frustum { left, right, top, bottom, near, far, .. } = frustum;
+        let axes = axes.map(|axis| axis.to_array());
+        let Frustum { left, right, top, bottom, near, far, .. } = question.frustum;
         let frustum = [left * near, right * near, top * near, bottom * near, near, far, 0.0];
-        let (mut list, mut visibility) = (Memory::<0x40>::new(), Memory::<0x80>::new());
+        let mut doors = vec![0_u32; question.doors.len() / 32 + 1];
+        for (door, _) in question.doors.iter().enumerate().filter(|&(_, &is_open)| is_open) {
+            doors[door / 32] |= 1 << (door % 32);
+        }
+        let doors = doors.as_ptr();
+
+        let (mut view, mut list, mut visibility) =
+            (Memory::<0x200>::new(), Memory::<0x40>::new(), Memory::<0x80>::new());
         let mut found = vec![0; self.object_count];
-        // SAFETY: the game gives these objects as much memory. The list has room for all objects.
+        // SAFETY: the game gives these objects as much memory. All that they point to lives until the query is over, and
+        // the list has room for all objects.
         unsafe {
-            self.game.function::<NewCamera>(NEW_CAMERA)(self.camera.start(), &matrix, &frustum, 0);
+            self.game.function::<NewCamera>(NEW_CAMERA)(view.start(), &axes, &frustum, 0);
             self.game.function::<NewList>(NEW_LIST)(list.start(), found.as_mut_ptr(), found.len() as i32);
-            self.game.function::<Method>(NEW_VISIBILITY)(visibility.start(), std::ptr::null());
+            self.game.function::<Method>(NEW_VISIBILITY)(visibility.start(), ptr::null());
             self.game.function::<Method>(SET_LIST)(visibility.start(), list.start());
             self.game.function::<Method>(SET_DEPTHS)(visibility.start(), self.depths.start());
-            let flags = if settings.from_near_side { 2 } else { 0 };
+            self.game.function::<Method>(SET_DOORS)(self.query.start(), (&raw const doors).cast());
             let error = self.game.function::<Query>(QUERY)(
                 self.query.start(),
-                flags,
+                if settings.from_near_side { FROM_NEAR_SIDE } else { 0 },
                 visibility.start(),
-                self.camera.start(),
+                view.start(),
                 settings.leeway,
                 settings.detail_distance,
-                std::ptr::null(),
-                part[0],
-                part[1],
+                ptr::null(),
+                part,
+                4,
                 0,
             );
             if error != 0 {
@@ -125,129 +143,58 @@ impl<'a> Original<'a> {
         }
         Ok(found)
     }
+
+    /// For each object, whether it is seen. It is nothing if the camera is outside of all cells.
+    fn look(&mut self, question: &Question) -> Option<Vec<bool>> {
+        /// The error for a camera without a cell.
+        const OUTSIDE: i32 = 5;
+
+        let mut is_seen = vec![false; self.object_count];
+        let mut is_anywhere = false;
+        for part in 0..4 {
+            match self.look_in_part(question, part) {
+                Ok(found) => {
+                    is_anywhere = true;
+                    found.iter().for_each(|&object| is_seen[object as usize] = true);
+                }
+                Err(error) => assert_eq!(error, OUTSIDE),
+            }
+        }
+        is_anywhere.then_some(is_seen)
+    }
 }
 
-#[test]
-#[ignore = "needs the game's files"]
-fn scratch() {
-    let game = game();
-    let archives = archives();
-    let files: Vec<_> = archives
-        .iter()
-        .flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)))
-        .filter(|(_, entry)| path_of(entry).to_ascii_lowercase().ends_with(".uvd"))
-        .collect();
-    let mut random = Random::new(1);
-    let (mut queries, mut same, mut seen, mut ours_all, mut all, mut bad, mut missing, mut errs) =
-        (0, 0, 0, 0, 0, 0, 0, [0; 4]);
-    let mut times = [std::time::Duration::ZERO; 2];
-    for (archive, entry) in files.iter().step_by(23) {
-        let data = archive.read(entry).unwrap();
-        let map = VisibilityMap::read(&data).unwrap();
-        if map.objects.len() < 20 {
-            continue;
-        }
-        let mut original = Original::new(&game, &data, map.objects.len());
-        for _ in 0..40 {
-            let tiles: Vec<_> = map
-                .tiles
-                .iter()
-                .zip(&map.tree.nodes)
-                .filter(|(_, node)| matches!(node, f4_formats::visibility::TreeNode::Leaf(_)))
-                .filter_map(|(tile, _)| tile.as_ref())
-                .filter(|tile| !tile.cells.is_empty())
-                .collect();
-            if tiles.is_empty() {
-                break;
-            }
-            let mut unit = || random.unit();
-            let tile = tiles[(unit() * tiles.len() as f32) as usize % tiles.len()];
-            let cell = &tile.cells[(unit() * tile.cells.len() as f32) as usize % tile.cells.len()];
-            let at = |steps: [u16; 3]| {
-                tile.bounds.low
-                    + (tile.bounds.high - tile.bounds.low) * Vec3::from_array(steps.map(|s| f32::from(s) / 65535.0))
-            };
-            let b = Bounds { low: at(cell.bounds.low), high: at(cell.bounds.high) };
-            let position = b.low + (b.high - b.low) * Vec3::new(unit(), unit(), unit());
-            let turn = Quat::from_rotation_z(unit() * 6.3) * Quat::from_rotation_y((unit() - 0.5) * 1.5);
-            let camera = Transform {
-                rotation: Mat3::from_quat(turn) * Mat3::from_cols(Vec3::X, Vec3::Z, Vec3::NEG_Y),
-                translation: position,
-                scale: 1.0,
-            };
-            let w = 0.4 + unit();
-            let frustum = Frustum {
-                left: -w,
-                right: w,
-                top: w * 0.5625,
-                bottom: -w * 0.5625,
-                near: 15.0,
-                far: 353840.0,
-                orthographic: false,
-            };
-            let settings = VisibilitySettings::default();
-            let t = std::time::Instant::now();
-            let theirs = original.look(&camera, &frustum, &settings, [0, 1]);
-            times[0] += t.elapsed();
-            let t = std::time::Instant::now();
-            let ours = Visible::new(&map, &View::new(&camera, &frustum), &settings, |_| true);
-            times[1] += t.elapsed();
-            queries += 1;
-            match (theirs, ours) {
-                (Err(_), None) => errs[0] += 1,
-                (Err(_), Some(_)) => errs[1] += 1,
-                (Ok(theirs), None) => {
-                    errs[2] += 1;
-                    println!(
-                        "NONE {} {position:?} theirs {} tile {:?} nodes {} place {:?}",
-                        path_of(entry),
-                        theirs.len(),
-                        tile.bounds,
-                        tile.tree.nodes.len(),
-                        cell.bounds
-                    );
-                }
-                (Ok(theirs), Some(ours)) => {
-                    let n = ours.objects.iter().filter(|&&seen| seen).count();
-                    let miss: Vec<_> = theirs.iter().filter(|&&object| !ours.objects[object as usize]).collect();
-                    seen += theirs.len();
-                    ours_all += n;
-                    all += map.objects.len();
-                    same += usize::from(miss.is_empty() && n == theirs.len());
-                    if !miss.is_empty() {
-                        bad += 1;
-                        missing += miss.len();
-                        if bad < 20 {
-                            let b = map.objects[*miss[0] as usize].bounds;
-                            let inverse = View::new(&camera, &frustum).combined().inverse();
-                            println!(
-                                "object {:?} {:?} forward {:?}",
-                                b.low - position,
-                                b.high - position,
-                                camera.rotation.x_axis
-                            );
-                            for z in [0.0, 1.0] {
-                                for x in [-1.0, 1.0] {
-                                    for y in [-1.0, 1.0] {
-                                        println!("   {:?}", inverse.project_point3(Vec3::new(x, y, z)));
-                                    }
-                                }
-                            }
-                            println!(
-                                "{} {position:?}: theirs {} ours {n} missing {}",
-                                path_of(entry),
-                                theirs.len(),
-                                miss.len()
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
-    println!(
-        "{queries} queries, {same} same, {bad} with missing ({missing}); theirs {seen} ours {ours_all} of {all}; errors {errs:?}; times {times:?}"
-    );
+/// A camera anywhere in the box around some cell of a tile. Sometimes that is in a wall.
+fn random_question(map: &VisibilityMap, tiles: &[&Tile], random: &mut Random) -> Question {
+    let tile = tiles[random.below(tiles.len() as u32) as usize];
+    let cell = &tile.cells[random.below(tile.cells.len() as u32) as usize];
+    let mut within = |low: Vec3, high: Vec3| low + (high - low) * Vec3::from_array([(); 3].map(|()| random.unit()));
+    let steps =
+        within(Vec3::from_array(cell.bounds.low.map(f32::from)), Vec3::from_array(cell.bounds.high.map(f32::from)));
+    let position = tile.bounds.low + (tile.bounds.high - tile.bounds.low) * steps / f32::from(StepBounds::STEPS);
+
+    let roll = if random.unit() < 0.5 { 0.0 } else { random.signed_angle() };
+    let turn = Quat::from_rotation_z(random.angle()) * Quat::from_rotation_y(random.between(-1.5, 1.5));
+    let level = Mat3::from_cols(Vec3::X, Vec3::Z, Vec3::NEG_Y);
+    let rotation = Mat3::from_quat(turn * Quat::from_rotation_x(roll)) * level;
+    let (width, height) = (random.between(0.3, 1.5), random.between(0.5, 1.0));
+    let frustum = Frustum {
+        left: -width,
+        right: width,
+        top: width * height,
+        bottom: -width * height,
+        near: random.between(5.0, 20.0),
+        far: 353_840.0,
+        orthographic: false,
+    };
+    // Often as the game asks, and else anything.
+    let settings = VisibilitySettings {
+        detail_distance: if random.unit() < 0.5 { 768.0 } else { random.between(100.0, 4000.0) },
+        leeway: if random.unit() < 0.5 { 0.0 } else { 18.0 },
+        from_near_side: random.unit() < 0.25,
+    };
+    let doors = map.doors.iter().map(|_| random.unit() < 0.5).collect();
+    Question { camera: Transform { rotation, translation: position, scale: 1.0 }, frustum, settings, doors }
 }
 
 /// The usual CRC-32C, which these files have in their header, of all that follows it.
@@ -277,4 +224,68 @@ fn every_map_can_be_read() {
         Ok(())
     });
     assert!(count >= 966, "only {count}");
+}
+
+#[test]
+#[ignore = "needs the game and its files"]
+fn nothing_that_the_game_sees_is_missing() {
+    /// How many cells to look at, and how often in each.
+    const CELLS: usize = 200;
+    const LOOKS: usize = 40;
+
+    let game = game();
+    let archives = archives();
+    let entries = archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
+    let maps: Vec<_> = entries.filter(|(_, entry)| path_of(entry).to_ascii_lowercase().ends_with(".uvd")).collect();
+    let mut random = Random::new(20);
+    let (mut cells, mut looks, mut same, mut outside) = (0, 0, 0, 0);
+    let (mut theirs_seen, mut ours_seen, mut objects) = (0, 0, 0);
+    // An odd step, so that all archives and kinds of cells get their turn.
+    let step = (maps.len() / CELLS).max(1) | 1;
+    for (archive, entry) in (0..step).flat_map(|first| maps.iter().skip(first).step_by(step)) {
+        let file = archive.read(entry).unwrap();
+        let map = VisibilityMap::read(&file).unwrap();
+        let leaves = map.tiles.iter().zip(&map.tree.nodes).filter(|(_, node)| matches!(node, TreeNode::Leaf(_)));
+        let tiles: Vec<_> =
+            leaves.filter_map(|(tile, _)| tile.as_ref()).filter(|tile| !tile.cells.is_empty()).collect();
+        if tiles.is_empty() || map.objects.len() < 20 {
+            continue;
+        }
+        let mut original = Original::new(&game, &file, map.objects.len());
+        for _ in 0..LOOKS {
+            let question = random_question(&map, &tiles, &mut random);
+            let theirs = original.look(&question);
+            let view = View::new(&question.camera, &question.frustum);
+            let ours = Visible::new(&map, &view, &question.settings, |door| question.doors[door]);
+            looks += 1;
+            let (Some(theirs), Some(ours)) = (&theirs, &ours) else {
+                // Where the game has no cell, it sees nothing or gives up. We may still have one just beside the camera.
+                let sees_any = theirs.is_some_and(|theirs| theirs.contains(&true));
+                assert!(!sees_any, "{}: only the game finds {:?}", path_of(entry), question.camera);
+                outside += 1;
+                continue;
+            };
+            let missing = theirs.iter().zip(&ours.objects).filter(|&(&theirs, &ours)| theirs && !ours).count();
+            assert_eq!(missing, 0, "{}: {:?} with {:?}", path_of(entry), question.camera, question.settings);
+            let [count, our_count] =
+                [theirs, &ours.objects].map(|seen| seen.iter().filter(|&&is_seen| is_seen).count());
+            same += usize::from(count == our_count);
+            theirs_seen += count;
+            ours_seen += our_count;
+            objects += theirs.len();
+        }
+        cells += 1;
+        if cells == CELLS {
+            break;
+        }
+    }
+    let result = format!(
+        "{looks} looks in {cells} cells, {outside} from a wall, {same} with the same objects; the game sees {theirs_seen} \
+         of {objects}, we {ours_seen}"
+    );
+    println!("{result}");
+    assert!(cells >= 50 && looks - outside >= 2000, "{result}");
+    // To see everything would be right as well, but of no use.
+    assert!(same * 10 >= (looks - outside) * 9 && ours_seen * 1000 <= theirs_seen * 1005, "{result}");
+    assert!(theirs_seen * 5 < objects, "{result}");
 }

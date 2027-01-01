@@ -11,7 +11,13 @@ pub(super) struct Mask(pub(super) [u64; SIZE]);
 
 impl Mask {
     pub(super) const EMPTY: Self = Self([0; SIZE]);
-    pub(super) const FULL: Self = Self([!0; SIZE]);
+
+    /// All pixels of a rectangle.
+    pub(super) fn of(rectangle: &Rectangle) -> Self {
+        let mut mask = Self::EMPTY;
+        mask.0[rectangle.rows.clone()].fill(bits(&rectangle.columns));
+        mask
+    }
 
     /// Adds the pixels of another one.
     pub(super) fn add(&mut self, other: &Self) {
@@ -81,6 +87,8 @@ mod tests {
         assert!(mask.touches(&Rectangle { columns: 63..64, rows: 63..64 }));
         assert!(!mask.touches(&Rectangle { columns: 0..63, rows: 0..64 }));
         assert!(!mask.touches(&Rectangle { columns: 0..64, rows: 0..63 }));
-        assert!(!Mask::FULL.touches(&Rectangle { columns: 3..3, rows: 0..64 }));
+        assert!(
+            !Mask::of(&Rectangle { columns: 0..64, rows: 0..64 }).touches(&Rectangle { columns: 3..3, rows: 0..64 })
+        );
     }
 }
