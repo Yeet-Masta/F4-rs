@@ -531,6 +531,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-animation"
+version = "0.0.0"
+
+[[package]]
+name = "f4-audio"
+version = "0.0.0"
+
+[[package]]
 name = "f4-core"
 version = "0.0.0"
 dependencies = [
@@ -562,6 +570,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-navigation"
+version = "0.0.0"
+
+[[package]]
 name = "f4-oracle"
 version = "0.0.0"
 dependencies = [
@@ -583,6 +595,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-physics"
+version = "0.0.0"
+
+[[package]]
 name = "f4-platform"
 version = "0.0.0"
 dependencies = [
@@ -602,6 +618,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "f4-save"
+version = "0.0.0"
+
+[[package]]
 name = "f4-scene"
 version = "0.0.0"
 dependencies = [
@@ -612,6 +632,14 @@ dependencies = [
  "glam",
  "half",
 ]
+
+[[package]]
+name = "f4-script"
+version = "0.0.0"
+
+[[package]]
+name = "f4-ui"
+version = "0.0.0"
 
 [[package]]
 name = "fastrand"
