@@ -111,6 +111,18 @@ cargo xtask mark ported "f4_platform::mods::files_of_mod crates/f4-oracle/tests/
 - `InstallMod*`, `UninstallMod*`, `DisableAllMods`, `SetLoadedPlugins`, `PopulateLibraryPluginList`, `DoDeleteModFromLibrary` and `DoDeleteAllMods` stay `todo`. They belong to the menu: they take objects of the movie. What is left of them is to call the functions above.
 - `IsDLCMasterFile`, `IsCCFile` and `IsDLCMasterOrCCFile` stay `todo`, as no function of ours answers that question alone yet.
 
+## The rules of `rust-port` that were checked
+
+The whole diff was read against `own-`, `err-`, `name-`, `pat-`, `api-`, `type-`, `conv-`, `doc-`, `num-`, `mem-`, `coll-`, `test-`, `unsafe-`, `proj-`, `lint-` and last `anti-`.
+
+Repaired: the code that sorts plugins was about to be there twice and is now `Sorted` (`anti-over-abstraction` allows it, as it has two users). Turning on gave only the name of the plugin and now also what it lacks (`err-custom-type`, with the error that was there already). Two errors that only the game's tests found are found by tests beside the code too (`test-integration-dir`).
+
+Left aside, with the reason:
+
+- `coll-set-membership`: whether a plugin is an add-on or creation is looked up in a short list.
+- `conv-fromstr-parsing`, `conv-tryfrom-fallible`: `Manifest::read` is called like all readers here, and cannot fail, as the original takes what it can read.
+- `test-proptest-properties`, for `many_cases`: these tests make folders and plugins, so they run 256 cases. They passed 10,000 by hand.
+
 ## Slices that should follow
 
 1. **M8, the menu for mods:** the bindings for the functions in the list above. `turn_on` says which plugin is missing, which the original's message does not.
