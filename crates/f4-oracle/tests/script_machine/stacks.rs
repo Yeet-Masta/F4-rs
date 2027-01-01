@@ -156,7 +156,7 @@ fn any_frames_do_the_same() {
     const FUNCTIONS: [&str; 11] =
         ["Count", "Ask", "Wait", "WaitNow", "Refuse", "Visit", "Visit", "Hello", "Own", "Late", "Endless"];
     /// The parts of these are no whole milliseconds, as the two machines round them differently.
-    const BUDGETS: [f32; 6] = [0.0, 0.5, 3.0, 11.0, 41.0, PLENTY];
+    const BUDGETS: [f32; 5] = [0.0, 0.5, 3.0, 11.0, 41.0];
 
     let mut game = game();
     let (mut events, mut ended, mut ended_waits) = (0, 0, 0);
@@ -178,7 +178,7 @@ fn any_frames_do_the_same() {
                 both.start(number, "Worker", Some(worker), function, &given);
                 number += 1;
             }
-            let [scripts, mut update] = [(); 2].map(|()| BUDGETS[random.below(5) as usize]);
+            let [scripts, mut update] = [(); 2].map(|()| BUDGETS[random.below(BUDGETS.len() as u32) as usize]);
             if does_tick && update > 0.0 {
                 // In the update, the original looks at the clock once more than the port does.
                 update = PLENTY;
@@ -234,23 +234,72 @@ fn lines_get_full() {
 fn memory_runs_out() {
     let mut game = game();
     let (mut both, workers) = workers(&mut game, 20);
-    for (number, &worker) in workers.iter().enumerate() {
-        both.start(number as u32, "Worker", Some(worker), "Deep", &arguments(number, 0));
-    }
-    // Each goes 100 deep. They begin one after the other, as all would need more than there is.
-    let (_, frames) = finish(&mut both, 20, 0.0, PLENTY);
-    println!("{frames} frames");
-
     // Most of these wait for the game and keep their memory meanwhile.
     for number in 0..700 {
         both.start(number, "Worker", Some(workers[number as usize % 20]), "WaitNow", &arguments(0, number as i32));
     }
-    let mut ended = 0;
+    let (mut ended, mut most) = (0, 0);
     while ended < 700 {
         let waiting = waiting();
+        most = most.max(waiting.len());
         ended += both.frame(PLENTY, PLENTY).ended.len();
         waiting.iter().take(50).for_each(|&stack| both.end_wait(stack, Argument::Integer(1)));
     }
+    assert!(most < 600, "{most} had memory at once");
+}
+
+/// If all stacks need more memory and there is none, nobody gives any back. The original never comes out of this.
+#[test]
+#[ignore = "needs the game's executable"]
+fn stacks_can_block_each_other() {
+    let mut game = game();
+    for (count, is_stuck) in [(6, false), (20, true)] {
+        let (mut both, workers) = workers(&mut game, count);
+        for (number, &worker) in (0..).zip(&workers) {
+            both.start(number, "Worker", Some(worker), "Deep", &arguments(0, 0));
+        }
+        let mut ended = 0;
+        for _ in 0..200 {
+            ended += both.frame(PLENTY, PLENTY).ended.len();
+        }
+        assert_eq!(ended, if is_stuck { 0 } else { 6 }, "{count} stacks");
+    }
+}
+
+/// Functions without any step are not even called, so the answer is there at once.
+#[test]
+#[ignore = "needs the game's executable"]
+fn empty_functions_end_at_once() {
+    let class = |name, parent, prefix: &str| {
+        let empty = Function::new(&format!("int {prefix}Nothing()"), "", "");
+        let short = Function::new(&format!("int {prefix}Little()"), "", "Return 1");
+        let global = |function: &Function| Function {
+            is_global: true,
+            name: format!("Global{}", function.name),
+            ..function.clone()
+        };
+        let functions = vec![global(&empty), global(&short), empty, short];
+        Class { name, parent, states: vec![("", functions)], ..Class::default() }
+    };
+    let mut game = game();
+    let mut both = Both::new(&mut game, files([class("Old", "", "Old"), class("New", "Old", "New")]), &[]);
+    let object = both.object("New", Some(0x800));
+    let mut expected = Vec::new();
+    for (number, (object, function)) in (0..).zip([
+        (Some(object), "NewNothing"),
+        (Some(object), "OldNothing"),
+        (Some(object), "OldLittle"),
+        (None, "GlobalNewNothing"),
+        (None, "GlobalNewLittle"),
+    ]) {
+        both.start(number, "New", object, function, &[]);
+        if function.ends_with("Nothing") {
+            expected.push((number, Value::None));
+        }
+    }
+    assert_eq!(both.compare_progress("the start").unwrap().ended, expected);
+    let (ended, _) = finish(&mut both, 2, PLENTY, PLENTY);
+    assert_eq!(ended, [(2, Value::Integer(1)), (4, Value::Integer(1))]);
 }
 
 #[test]

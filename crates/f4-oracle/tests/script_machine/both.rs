@@ -133,37 +133,45 @@ impl<'a> Both<'a> {
         }
         self.original.end_wait(stack, &result.theirs());
         self.machine.resume(&self.natives, &mut self.world, StackId(stack), result.ours());
-        self.compare_progress(&format!("the wait of {stack}"));
+        self.compare_progress(&format!("the wait of {stack}")).unwrap();
     }
 
     /// Lets scripts run, and then updates, in this many milliseconds each. Returns what happened.
     pub fn frame(&mut self, scripts: f32, update: f32) -> Progress {
+        self.try_frame(scripts, update).unwrap_or_else(|difference| panic!("{difference}"))
+    }
+
+    fn try_frame(&mut self, scripts: f32, update: f32) -> Result<Progress, String> {
         let length = |milliseconds: f32| Duration::from_secs_f32(milliseconds / 1000.0);
         let mut clock = deeds::clock(&OURS);
         self.original.run_scripts(scripts);
         self.machine.run_scripts(&self.natives, &mut self.world, Time::new(length(scripts), &mut clock));
-        let mut progress = self.compare_progress("running scripts");
+        let mut progress = self.compare_progress("running scripts")?;
         self.original.update(update);
         self.machine.update(&self.natives, &mut self.world, Time::new(length(update), &mut clock));
-        let Progress { events, ended, log } = self.compare_progress("the update");
+        let Progress { events, ended, log } = self.compare_progress("the update")?;
         progress.events.extend(events);
         progress.ended.extend(ended);
         progress.log.extend(log);
-        progress
+        Ok(progress)
     }
 
     /// Compares what both did since the last time.
-    fn compare_progress(&mut self, what: &str) -> Progress {
+    pub fn compare_progress(&mut self, what: &str) -> Result<Progress, String> {
         let [ours, theirs] = [&OURS, &THEIRS].map(|diary| diary.with_borrow_mut(|diary| mem::take(&mut diary.events)));
-        assert_eq!(ours, theirs, "what the game did in {what}");
+        if ours != theirs {
+            return Err(format!("what the game did in {what}: ours {ours:#?}, theirs {theirs:#?}"));
+        }
         let plain = |(number, value)| (number, plain(value));
         let theirs: Vec<_> = self.original.ended().into_iter().map(plain).collect();
         let ended = self.machine.take_finished();
         let ended: Vec<_> = ended.into_iter().map(|one| (one.ticket.0, one.value)).map(plain).collect();
-        assert_eq!(ended, theirs, "what ended in {what}");
+        if ended != theirs {
+            return Err(format!("what ended in {what}: ours {ended:?}, theirs {theirs:?}"));
+        }
         let (log, same) = self.logs(what);
-        same.unwrap_or_else(|difference| panic!("the log of {what}: {difference}"));
-        Progress { events: ours, ended, log }
+        same.map_err(|difference| format!("the log of {what}: {difference}"))?;
+        Ok(Progress { events: ours, ended, log })
     }
 
     /// Links a class with both and compares what they say about it. Returns whether it can be used.
@@ -233,7 +241,32 @@ impl<'a> Both<'a> {
         let ours = Value::Object { handle: self.machine.handle(other.ours).unwrap(), class };
         let (machine, natives, world) = (&mut self.machine, &self.natives, &mut self.world);
         machine.set_property(natives, world, object.ours, Name::new(name), ours).unwrap();
-        self.compare_progress("giving an object");
+        self.compare_progress("giving an object").unwrap();
+    }
+
+    /// Calls a function with both and runs it for some frames, in which each stack has one turn and the machines do one
+    /// thing that it asked for. Returns whether it ended, or what differs.
+    pub fn try_frames(
+        &mut self,
+        class: &str,
+        object: Option<Twin>,
+        function: &str,
+        arguments: &[Argument],
+        frames: u32,
+    ) -> Result<bool, String> {
+        let what = format!("{class}.{function}({arguments:?})");
+        self.start(0, class, object, function, arguments);
+        let mut has_ended = false;
+        for frame in 0..frames {
+            let what = format!("{what} in frame {frame}");
+            let progress = self.try_frame(0.0, 0.0).map_err(|difference| format!("{what}: {difference}"))?;
+            object.map_or(Ok(()), |object| self.compare_object(object, &what))?;
+            has_ended = !progress.ended.is_empty();
+            if has_ended {
+                break;
+            }
+        }
+        Ok(has_ended)
     }
 
     /// Changes a property from outside with both, and compares what they say and the object afterwards.

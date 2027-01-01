@@ -67,6 +67,8 @@ thread_local! {
     static LOG: RefCell<Vec<(u32, String)>> = RefCell::default();
     /// The stacks that are finished, by the number that they got, and what came out.
     static ENDED: RefCell<Vec<(u32, Variable)>> = RefCell::default();
+    /// What the next function is given.
+    static ARGUMENTS: RefCell<Vec<Variable>> = RefCell::default();
 }
 
 /// Places of the game's functions that the stand-ins need.
@@ -163,6 +165,21 @@ extern "win64" fn act(
 
 /// Where a function for scripts has its number among [`DEEDS`], behind all that the original has.
 const NUMBER: usize = 0x58;
+
+/// Stands in for the `std::function` that puts arguments into an empty array.
+extern "win64" fn give_arguments(_: usize, array: *mut Array) -> bool {
+    let arguments = ARGUMENTS.take();
+    // SAFETY: the game frees the items with `free` of the C library, as its own functions for memory are replaced. Plain
+    // values need nothing else.
+    unsafe {
+        let items = libc::calloc(arguments.len().max(1), size_of::<Variable>()).cast::<Variable>();
+        ptr::copy_nonoverlapping(arguments.as_ptr(), items, arguments.len());
+        (*array).items = items;
+        (*array).capacity = arguments.len();
+        (*array).count = arguments.len() as u32;
+    }
+    true
+}
 
 /// Stands in for the function of an `IStackCallbackFunctor` that gets the result.
 extern "win64" fn end(callback: usize, result: *const Variable) {
@@ -377,8 +394,25 @@ impl<'a> Original<'a> {
         let callback = fake(&[(5, end as _)]);
         // SAFETY: the third field of a made-up object. The second one counts who has it.
         unsafe { *((callback + 0x18) as *mut u32) = number };
-        let query = self.query(class, object, function, arguments);
-        call!(0x1_4273_db60, self.machine, self.stack(callback), &raw const query => bool);
+        /// `DispatchMethodCallImpl` and `DispatchStaticCall`.
+        const METHOD: usize = 0x1_4274_3640;
+        const GLOBAL: usize = 0x1_4273_6470;
+        /// Where a `std::function` has the address of what it calls, and the place of the call in its table.
+        const TARGET: usize = 3;
+        const CALL: usize = 2;
+
+        ARGUMENTS.set(arguments.to_vec());
+        let mut arguments = [0_usize; 8];
+        arguments[TARGET] = fake(&[(CALL, give_arguments as _)]);
+        let [class, function] = [class, function].map(make_text);
+        let (function, arguments, callback) = (&raw const function, &raw const arguments, &raw const callback);
+        let has_begun = match object {
+            Some(Object(object)) => {
+                call!(METHOD, self.machine, &raw const object, function, arguments, callback, false => bool)
+            }
+            None => call!(GLOBAL, self.machine, &raw const class, function, arguments, callback => bool),
+        };
+        assert!(has_begun, "{:?}", self.log());
     }
 
     /// What was finished since the last time.
