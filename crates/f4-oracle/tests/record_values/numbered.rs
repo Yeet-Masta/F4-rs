@@ -12,8 +12,10 @@ use f4_formats::plugin::{Fields, GroupKind, Item, Items, Tag};
 use f4_forms::{
     FormId, FormType, Forms,
     cell::Cell,
+    class::Class,
     dialogue::Topic,
     global::Global,
+    head::HeadPart,
     keyword::Keyword,
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     person::Person,
@@ -57,6 +59,8 @@ pub fn records() -> &'static [Numbered] {
         }
         all.resolve();
         all.make_up_lists();
+        all.make_up_classes();
+        all.make_up_races();
         all.make_up_people();
         all.records
     });
@@ -65,19 +69,16 @@ pub fn records() -> &'static [Numbered] {
 
 /// The records as the port sees them.
 pub fn forms() -> &'static Forms {
-    static FORMS: LazyLock<Forms> = LazyLock::new(|| forms_of(records()));
+    static FORMS: LazyLock<Forms> = LazyLock::new(|| {
+        let contents: Vec<_> = records().iter().flat_map(Numbered::bytes).collect();
+        forms_of(&contents)
+    });
     &FORMS
 }
 
-/// The forms of some records.
-pub fn forms_of(records: &[Numbered]) -> Forms {
-    let mut contents = [&b"TES4"[..], &[0; 20]].concat();
-    for Numbered { tag, id, flags, version, data } in records {
-        contents.extend(tag.0);
-        let head = [data.len() as u32, *flags, *id, 0, (*version).into()];
-        contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
-        contents.extend(data);
-    }
+/// The forms of a plugin with these contents.
+pub fn forms_of(contents: &[u8]) -> Forms {
+    let contents = [b"TES4", &[0; 20][..], contents].concat();
     let mut forms = Forms::default();
     with_origin(|origin| forms.load(origin.plugin, &contents, None)).unwrap();
     forms
@@ -87,6 +88,14 @@ impl Numbered {
     /// A made-up record.
     pub fn new(tag: Tag, id: u32, data: Vec<u8>) -> Self {
         Self { tag, id, flags: 0, version: 131, data }
+    }
+
+    /// The record as a plugin has it.
+    pub fn bytes(&self) -> Vec<u8> {
+        let Self { tag, id, flags, version, data } = self;
+        let head = [data.len() as u32, *flags, *id, 0, (*version).into()];
+        let head = head.iter().flat_map(|number| number.to_le_bytes());
+        tag.0.into_iter().chain(head).chain(data.iter().copied()).collect()
     }
 }
 
@@ -201,6 +210,52 @@ impl All {
         }
     }
 
+    /// Adds classes with odd shares of health and action points.
+    fn make_up_classes(&mut self) {
+        let mut random = Random::new(3);
+        for _ in 0..60 {
+            let data = number_field(b"PRPS", &any_vitals(&mut random));
+            let id = BUILT_IN + 1 + self.records.len() as u32;
+            self.records.push(Numbered { tag: Class::TAG, id, flags: 0, version: 131, data });
+        }
+    }
+
+    /// Adds races with other parts of the head, of which most do not say how faces can change.
+    fn make_up_races(&mut self) {
+        const COUNT: usize = 40;
+        /// Where `DATA` has its flags, and the flag of races whose faces can change.
+        const FLAGS: usize = 32;
+        const CAN_CHANGE_FACE: u8 = 2;
+
+        let mut random = Random::new(4);
+        let all_of = |tag: Tag| self.records.iter().filter(move |record| record.tag == tag);
+        let originals: Vec<_> = all_of(Race::TAG).map(|record| (record.version, record.data.clone())).collect();
+        let parts: Vec<_> = all_of(HeadPart::TAG).map(|record| record.id).chain([MISSING]).collect();
+        for place in 0..COUNT {
+            let (version, original) = &originals[place % originals.len()];
+            let has_sliders = random.below(4) == 0;
+            let mut data = Vec::new();
+            for part in Fields::new(original).map(Result::unwrap) {
+                let mut value = part.data.to_vec();
+                match &part.tag.0 {
+                    b"MSID" | b"MSM0" | b"MSM1" if !has_sliders => continue,
+                    b"DATA" if *version >= 109 && value.len() > FLAGS => value[FLAGS] |= CAN_CHANGE_FACE,
+                    b"HEAD" => {
+                        // Some more, so that there are several of a kind.
+                        for _ in 0..random.below(3) {
+                            let part_of_head = parts[random.below(parts.len() as u32) as usize];
+                            data.extend(field(part.tag, &part_of_head.to_le_bytes()));
+                        }
+                    }
+                    _ => {}
+                }
+                data.extend(field(part.tag, &value));
+            }
+            let id = BUILT_IN + 1 + self.records.len() as u32;
+            self.records.push(Numbered { tag: Race::TAG, id, flags: 0, version: *version, data });
+        }
+    }
+
     /// Adds people who take other parts from other templates than the owner's do, some of which are missing.
     fn make_up_people(&mut self) {
         const COUNT: usize = 600;
@@ -210,6 +265,8 @@ impl All {
         let mut random = Random::new(2);
         let all_of = |tag: Tag| self.records.iter().filter(move |record| record.tag == tag);
         let originals: Vec<_> = all_of(Person::TAG).map(|record| (record.version, record.data.clone())).collect();
+        let races: Vec<_> = all_of(Race::TAG).map(|record| record.id).collect();
+        let classes: Vec<_> = all_of(Class::TAG).map(|record| record.id).collect();
         let lists: Vec<_> = all_of(LeveledCharacter::TAG).map(|record| record.id).collect();
         // Only earlier ones are templates, so that none is its own.
         let mut people: Vec<_> = all_of(Person::TAG).map(|record| record.id).collect();
@@ -233,12 +290,17 @@ impl All {
                 _ => MISSING,
             };
             let (base, parts) = (template(), [(); 13].map(|()| template()));
+            let race = races[random.below(races.len() as u32) as usize];
+            let race = if random.below(2) == 0 { number_field(b"RNAM", &[race]) } else { Vec::new() };
             let data = [
                 data,
+                race,
                 number_field(b"TPLT", &[base]),
                 number_field(b"TPTA", &parts),
                 number_field(b"GNAM", &[random.below(9)]),
                 number_field(b"NAM8", &[random.below(5)]),
+                number_field(b"CNAM", &[classes[classes.len() - 1 - random.below(80) as usize]]),
+                number_field(b"PRPS", &any_vitals(&mut random)),
             ];
             let id = BUILT_IN + 1 + self.records.len() as u32;
             people.push(id);
@@ -321,6 +383,22 @@ impl All {
             self.records.push(Numbered { tag, id: first + place, flags: 0, version: 131, data });
         }
     }
+}
+
+/// Actor values for health and action points, as `PRPS` has them, of which some are missing or odd.
+fn any_vitals(random: &mut Random) -> Vec<u32> {
+    const IDS: [u32; 2] = [724, 725];
+    let odd = [-3.0, 0.0, 0.7, 1.0, 40_000.5, 3e9, f32::NAN];
+    let mut values = Vec::new();
+    for id in IDS {
+        let value = match random.below(5) {
+            0 => continue,
+            1 => odd[random.below(odd.len() as u32) as usize],
+            _ => random.below(12) as f32,
+        };
+        values.extend([id, value.to_bits()]);
+    }
+    values
 }
 
 /// The new number of the form that a link leads to.

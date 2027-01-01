@@ -255,7 +255,8 @@ fn same_complete_person(ours: &Form<Person>, theirs: &GameForm, game_forms: &Gam
         // Their order counts here.
         let items = GameForm { address: theirs.get(0xd8) };
         let items = (0..theirs.get::<u32>(0xe0) as usize).map(|place| GameForm { address: items.get(place * 8) });
-        let items = items.map(|item| item.get::<u32>(8));
+        // Records can say that there are more items than they have. Then places stay empty.
+        let items = items.filter(|item| item.address != 0).map(|item| item.get::<u32>(8));
         let our_items = ours.data.contents.items.iter().map(|item| item.item.map_or(0, |item| item.id.0));
         assert!(our_items.eq(items), "{:x?}", ours.data.contents);
     }
@@ -340,7 +341,7 @@ fn cut_off_world(game: &mut Game) {
 const PLAYER_LEVEL: u16 = 30;
 
 /// Lets the game read all people, and take what comes from race, class and templates.
-fn complete_people() -> &'static GameForms {
+pub fn complete_people() -> &'static GameForms {
     const USES_MADE_HEADS: usize = 0x1_4373_3ce0;
     const COPY_FROM_TEMPLATES: usize = 0x1_405b_81b0;
     const READ: [&[u8; 4]; 8] = [b"NPC_", b"RACE", b"CLAS", b"HDPT", b"CLFM", b"GLOB", b"KYWD", b"WEAP"];
@@ -376,11 +377,11 @@ fn complete_people() -> &'static GameForms {
 }
 
 /// The same people in the port.
-fn our_people() -> People<'static> {
+pub fn our_people() -> People<'static> {
     People::new(forms(), PLAYER_LEVEL, VitalSettings::default())
 }
 
-fn all_people() -> impl Iterator<Item = &'static Form<Person>> {
+pub fn all_people() -> impl Iterator<Item = &'static Form<Person>> {
     forms().people.iter()
 }
 
