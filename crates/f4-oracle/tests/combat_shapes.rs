@@ -291,6 +291,20 @@ fn part(game: &Game, address: usize, line: &Segment, solid: *const c_void) -> Op
     unsafe { game.function::<Through>(address)(line.as_ptr(), solid, &mut from, &mut to) }.then(|| bits([from, to]))
 }
 
+/// Checks the part of a segment that is in a ball. If the segment only just touches the ball, the game may say that the
+/// part has an undefined end, and here it is a single point.
+fn check_part_in_ball(ours: Option<Part>, theirs: Option<[u32; 2]>) -> Result<(), TestCaseError> {
+    if let (Some(ours), Some([start, end])) = (ours, theirs)
+        && f32::from_bits(end).is_nan()
+    {
+        prop_assert_eq!(f32::from_bits(start), 0.0);
+        prop_assert!(ours.from == ours.to && (0.0..=1.0).contains(&ours.from), "{:?}", ours);
+    } else {
+        prop_assert_eq!(ours.map(|Part { from, to }| bits([from, to])), theirs);
+    }
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(scenes(5_000))]
 
@@ -305,15 +319,15 @@ proptest! {
         let theirs = |address, solid| part(&game, address, &segment, ptr::from_ref(&Memory::new(&game, &Shape::from(solid))).cast());
 
         let Solid::Ball(ball) = scene.solid(1) else { unreachable!() };
-        prop_assert_eq!(ours(segment.through_ball(&ball)), theirs(0x1_408c_7790, Solid::Ball(ball)));
+        check_part_in_ball(segment.through_ball(&ball), theirs(0x1_408c_7790, Solid::Ball(ball)))?;
         if segment.vector() != Vec3::ZERO {
             prop_assert_eq!(ours(line.through_ball(&ball)), theirs(0x1_408c_76b0, Solid::Ball(ball)));
         }
-        let touching = Segment::along(ball.center + Vec3::new(-50.0, 0.0, ball.radius), Vec3::X * 100.0);
+        let touching = Segment::along(ball.center + Vec3::new(-1.0, 0.0, ball.radius), Vec3::X * 2.0);
         let original = Memory::new(&game, &Solid::Ball(ball).into());
         let theirs_touching = part(&game, 0x1_408c_76b0, &touching, ptr::from_ref(&original).cast());
         prop_assert_eq!(ours(Line(touching).through_ball(&ball)), theirs_touching);
-        prop_assert_eq!(ours(segment.map_through_ball(&ball)), theirs(0x1_408c_82c0, Solid::Ball(ball)));
+        check_part_in_ball(segment.map_through_ball(&ball), theirs(0x1_408c_82c0, Solid::Ball(ball)))?;
         let Solid::AlignedBox(solid) = scene.solid(4) else { unreachable!() };
         prop_assert_eq!(ours(segment.through_aligned_box(&solid)), theirs(0x1_4091_d2b0, Solid::AlignedBox(solid)));
         prop_assert_eq!(ours(line.through_aligned_box(&solid)), theirs(0x1_4091_d040, Solid::AlignedBox(solid)));

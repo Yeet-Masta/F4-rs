@@ -264,7 +264,8 @@ impl Segment {
 /// multiplied with the segment's vector, and `reach` the squared radius.
 fn part_in_circle(along: f32, length_squared: f32, offset_squared: f32, reach: f32) -> Part {
     let scale = if length_squared > 0.0 { 1.0 / length_squared } else { f32::MAX };
-    let half = ((along * along * scale - offset_squared + reach) * scale).sqrt();
+    // Where the line only just touches, rounding can make a little less than nothing of it.
+    let half = ((along * along * scale - offset_squared + reach) * scale).max(0.0).sqrt();
     let middle = along * scale;
     Part { from: (middle - half).max(0.0), to: (middle + half).min(1.0) }
 }
