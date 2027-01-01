@@ -4,6 +4,7 @@ use std::{
     collections::BTreeMap,
     io::{Read, Write},
     process::{Command, Stdio},
+    sync::atomic::{AtomicUsize, Ordering},
     thread,
 };
 
@@ -74,7 +75,7 @@ fn sample(count: usize, check: impl Fn(&[u8]) -> Result<(), String> + Sync) -> B
 /// Decodes a sound with `ffmpeg`, which has to be installed. Gives the samples of all channels in turn.
 fn with_ffmpeg(file: &[u8]) -> Vec<f32> {
     let mut ffmpeg = Command::new("ffmpeg")
-        .args(["-loglevel", "error", "-i", "pipe:0", "-f", "f32le", "pipe:1"])
+        .args(["-loglevel", "quiet", "-i", "pipe:0", "-f", "f32le", "pipe:1"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -107,16 +108,30 @@ fn every_sound_has_the_length_that_its_file_says() {
     }
 }
 
-/// A file with the samples of a packed one and a packet of silence behind them.
+/// Packs a sound again, so that `ffmpeg` decodes all its frames. Also says how many samples to compare.
 ///
 /// `ffmpeg` decodes the last frame of a packet when it gets the next one, so that it never decodes the very last.
-fn with_silence(sound: &Sound) -> Vec<u8> {
-    /// Number 0, two frames, and no bits left from before. A frame of zeros has no sound in any channel.
-    const TWO_FRAMES: u8 = 2;
+/// It also forgets that frame if no other starts in the next packet, which then only has the frame's end.
+/// Here such a packet pretends that one starts in it, for which `ffmpeg` takes the unused bits, and a packet of
+/// silence follows. More sound is left out, as it would come a frame late. `unpacked` has how many bytes of
+/// 16-bit samples are ready after each packet.
+fn for_ffmpeg(sound: &Sound, unpacked: &[u32]) -> (Vec<u8>, usize) {
+    /// The first byte of a packet has its number, which `ffmpeg` ignores, and how many frames start in it.
+    const FRAMES: u8 = 0xf;
+
+    let block = usize::from(sound.block);
+    let without_start = sound.data.chunks(block).position(|packet| packet[0] & FRAMES == 0);
+    let last = without_start.unwrap_or(unpacked.len() - 1);
+    let end = (last + 1) * block;
+    let mut packets = sound.data[..end].to_vec();
+    if let Some(index) = without_start {
+        packets[index * block] |= 1;
+    }
+    // Two frames of zeros, which have no sound in any channel.
+    packets.push(2);
+    packets.resize(end + block, 0);
 
     let part = |name: &[u8; 4], content: &[u8]| [name, &(content.len() as u32).to_le_bytes(), content].concat();
-    let mut silence = vec![0; sound.block.into()];
-    silence[0] = TWO_FRAMES;
     let format = [
         &0x161_u16.to_le_bytes()[..],
         &sound.channels.to_le_bytes(),
@@ -127,39 +142,53 @@ fn with_silence(sound: &Sound) -> Vec<u8> {
         &0_u16.to_le_bytes(),
     ]
     .concat();
-    part(b"RIFF", &[b"XWMA", &*part(b"fmt ", &format), &part(b"data", &[sound.data, &silence].concat())].concat())
+    let file = part(b"RIFF", &[b"XWMA", &*part(b"fmt ", &format), &part(b"data", &packets)].concat());
+    (file, unpacked[last] as usize / 2 / usize::from(sound.channels))
+}
+
+/// Finds the largest difference between our samples and those of `ffmpeg`, which has all channels in turn.
+fn largest_difference(samples: &Samples, expected: &[f32]) -> (f32, usize) {
+    let channels = samples.channels().len();
+    let differences = samples.channels().iter().enumerate().flat_map(|(number, channel)| {
+        let expected = expected.iter().skip(number).step_by(channels);
+        channel.iter().zip(expected).enumerate().map(|(index, (one, other))| ((one - other).abs(), index))
+    });
+    differences.max_by(|(one, _), (other, _)| one.total_cmp(other)).unwrap_or_default()
 }
 
 #[test]
 #[ignore = "needs the game's files and ffmpeg"]
 fn samples_are_equal_to_those_of_ffmpeg() {
-    /// The loudest sample is 1. Both decoders round, and 16 bits have steps of 3e-5.
+    /// The loudest sample is 1. Numbers of 16 bits have steps of 3e-5.
     const TOLERANCE: f32 = 1e-5;
 
+    let cut = AtomicUsize::new(0);
     let counts = sample(500, |file| {
         let sound = Sound::read(file).map_err(|error| error.to_string())?;
         let samples = Samples::decode(&sound).map_err(|error| format!("{error:?}"))?;
-        let expected = match sound.coding {
-            Coding::Plain(_) => with_ffmpeg(file),
-            Coding::Packed(_) => with_ffmpeg(&with_silence(&sound)),
-        };
-        let channels = samples.channels().len();
-        let length = expected.len() / channels;
-        if length < samples.len() || (length > samples.len() && matches!(sound.coding, Coding::Plain(_))) {
-            return Err(format!("{} samples, but ffmpeg has {length}", samples.len()));
-        }
-        for (number, channel) in samples.channels().iter().enumerate() {
-            let pairs = channel.iter().zip(expected[number..].iter().step_by(channels));
-            let differences = pairs.map(|(sample, expected)| (sample - expected).abs());
-            let (index, largest) =
-                differences.enumerate().max_by(|(_, one), (_, other)| one.total_cmp(other)).unwrap_or_default();
-            if largest > TOLERANCE {
-                return Err(format!("{largest:e} at sample {index} of {}, channel {number}", channel.len()));
+        let (expected, length) = match &sound.coding {
+            Coding::Plain(_) => (with_ffmpeg(file), samples.len()),
+            Coding::Packed(unpacked) => {
+                let (file, length) = for_ffmpeg(&sound, unpacked);
+                (with_ffmpeg(&file), length)
             }
+        };
+        let expected = expected
+            .get(..length * samples.channels().len())
+            .ok_or_else(|| format!("{length} samples, but ffmpeg has {} in all channels", expected.len()))?;
+        if length < samples.len() {
+            cut.fetch_add(1, Ordering::Relaxed);
         }
-        Ok(())
+        match largest_difference(&samples, expected) {
+            (difference, index) if difference > TOLERANCE => {
+                Err(format!("{difference:e} at sample {index} of {}", samples.len()))
+            }
+            _ => Ok(()),
+        }
     });
-    eprintln!("{counts:#?}");
+    let (all, cut) = (counts.values().sum::<usize>(), cut.into_inner());
+    println!("{all} sounds, {cut} of them only in part: {counts:?}");
+    assert!(all >= 3_000 && cut * 100 < all, "{all} sounds, {cut} of them only in part");
 }
 
 #[test]

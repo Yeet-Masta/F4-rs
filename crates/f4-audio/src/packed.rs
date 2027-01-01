@@ -117,3 +117,109 @@ enum SkipError {
     #[error(transparent)]
     End(#[from] BitstreamEnd),
 }
+
+#[cfg(test)]
+mod tests {
+    use std::f64::consts::PI;
+
+    use f4_formats::sound::Coding;
+
+    use super::*;
+
+    const PACKET: u16 = 1487;
+    const FRAME: usize = 2048;
+
+    fn voice(data: &[u8]) -> Sound<'_> {
+        Sound {
+            coding: Coding::Packed(Vec::new()),
+            channels: 1,
+            rate: 44_100,
+            bytes_per_second: 4_000,
+            block: PACKET,
+            repeat: None,
+            marks: Vec::new(),
+            data,
+        }
+    }
+
+    /// Fills a packet with the digits in `bits`, and zeros behind them.
+    fn packet(bits: &str) -> Vec<u8> {
+        let mut packet = vec![0; PACKET.into()];
+        for (index, _) in
+            bits.bytes().filter(|digit| digit.is_ascii_digit()).enumerate().filter(|(_, bit)| *bit == b'1')
+        {
+            packet[index / 8] |= 0x80 >> (index % 8);
+        }
+        packet
+    }
+
+    #[test]
+    fn silence_has_the_length_of_its_frames_without_the_start() {
+        // Number of the packet, five frames, no bits from before. Then all frames are zeros.
+        let silence = packet("0000 0101 000000000000");
+        assert_eq!(decode(&voice(&silence)).unwrap(), [vec![0.0; 3 * FRAME]]);
+        // In two packets, of which the first has unused bits.
+        let silence = [packet("0000 0011 000000000000"), packet("0001 0010 000000000000")].concat();
+        assert_eq!(decode(&voice(&silence)).unwrap(), [vec![0.0; 3 * FRAME]]);
+        // The first frame says how long the blocks before, in and after it are, the others only the last. That
+        // after the third would have 512 samples. So the third is ready up to 256 samples before its end.
+        let silence = packet("0000 0011 000000000000  000 000 000 0  000 0  010 0");
+        assert_eq!(decode(&voice(&silence)).unwrap(), [vec![0.0; 3 * FRAME - 3 * FRAME / 2 - 256]]);
+        // Less than what is left out at the start.
+        assert_eq!(decode(&voice(&packet("0000 0001 000000000000"))).unwrap(), [Vec::<f32>::new()]);
+        assert_eq!(decode(&voice(&[])).unwrap(), [Vec::<f32>::new()]);
+    }
+
+    /// A wave of half a turn in a block, once as loud as most sounds are and once as quiet as the crate gets wrong.
+    #[test]
+    fn a_wave_is_as_loud_as_its_gain_says() {
+        for (gain_bits, gain) in [("0111111", 64.0), ("0001001", 10.0)] {
+            let loudness = "0".repeat(25); // The same for each of the 25 bands.
+            let first_is_one = "00 1";
+            let end = "011110110";
+            let data = packet(&format!(
+                "0000 0100 000000000000  000 000 000 0  000 0  000 1 {gain_bits} {loudness} {first_is_one} {end}  000 0"
+            ));
+            let [samples] = &decode(&voice(&data)).unwrap()[..] else { panic!("one channel") };
+            assert_eq!(samples.len(), 2 * FRAME);
+            // In the middle of the third frame, no other block is heard.
+            let turn: f64 = (1.5 * FRAME as f64 + 0.5) * 0.5 / FRAME as f64;
+            let expected = -2.0 / FRAME as f64 * 10_f64.powf(gain / 20.0) / 32_768.0 * (turn * PI).cos();
+            let sample = f64::from(samples[FRAME]);
+            assert!((sample / expected - 1.0).abs() < 1e-5, "{sample:e}, not {expected:e}");
+        }
+    }
+
+    #[test]
+    fn broken_sounds_are_errors() {
+        let error = |sound: &Sound| decode(sound).unwrap_err();
+        // No block can be a 32nd of a frame.
+        let size = packet("0000 0011 000000000000  000 101 000 0");
+        assert!(matches!(error(&voice(&size)), Error::Packet { packet: 0, .. }));
+        // The sound ends inside its second packet, and inside a frame.
+        let silence = packet("0000 0011 000000000000");
+        let short = [&silence[..], &silence[..9]].concat();
+        assert!(matches!(error(&voice(&short)), Error::Packet { packet: 1, .. }));
+        // The second packet says that its first frame starts at once, when one from before still goes on: its
+        // gain is 127 and more for 1,700 steps of 7 bits.
+        let long =
+            [packet(&format!("0000 0001 000000000000  000 000 000 {}", "1".repeat(11_867))), packet("1")].concat();
+        assert!(matches!(error(&voice(&long)), Error::Packet { packet: 1, .. }));
+    }
+
+    #[test]
+    fn headers_without_sense_are_errors() {
+        let header = |change: fn(&mut Sound)| {
+            let mut sound = voice(&[0; 64]);
+            change(&mut sound);
+            decode(&sound).unwrap_err()
+        };
+        assert!(matches!(header(|sound| sound.channels = 3), Error::Channels(3)));
+        assert!(matches!(header(|sound| sound.rate = 0), Error::Format { rate: 0, .. }));
+        assert!(matches!(header(|sound| sound.rate = 96_000), Error::Format { rate: 96_000, .. }));
+        assert!(matches!(header(|sound| sound.bytes_per_second = 0), Error::Format { bytes_per_second: 0, .. }));
+        assert!(matches!(header(|sound| sound.bytes_per_second = 1), Error::Format { bytes_per_second: 1, .. }));
+        assert!(matches!(header(|sound| sound.block = 0), Error::Format { packet: 0, .. }));
+        assert!(matches!(header(|sound| sound.block = 2), Error::Format { packet: 2, .. }));
+    }
+}
