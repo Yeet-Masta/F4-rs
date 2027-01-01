@@ -20,7 +20,9 @@ use f4_forms::{
     keyword::Keyword,
     magic::{Archetype, Delivery, SpellKind},
 };
-use f4_gameplay::magic::{Caster, Costs, Effect, Enchantable, MagicItem, Nature, Source, Strength, Traits, abilities};
+use f4_gameplay::magic::{
+    Caster, Costs, Effect, EffectFlags, Enchantable, MagicItem, Nature, Source, Strength, Traits, abilities,
+};
 use f4_oracle::{
     game::{Game, game},
     numbers::same,
@@ -450,6 +452,19 @@ fn same_item(game: &Game, world: &World, pair: &Pair<'_>) {
         assert_eq!(ours.is_permanent(), is(0x1_4007_79a0), "{id}");
         assert_eq!(ours.strength_varies(), is(0x1_4007_9470), "{id}");
         assert_eq!(ours.can_be_trap(), is(0x1_4007_7870), "{id}");
+        assert_eq!(ours.has_area(), is(0x1_4007_8b20), "{id}");
+        assert_eq!(ours.is_disabled(), is(0x1_4007_8870), "{id}");
+        assert_eq!(ours.summons_somebody(), is(0x1_4007_8c70), "{id}");
+        for flag in EffectFlags::all().iter() {
+            let has_flag: unsafe extern "win64" fn(usize, u32) -> bool = game.function(0x1_4007_89e0);
+            assert_eq!(ours.has_any_flag(flag), has_flag(*theirs, flag.bits()), "{id} {flag:?}");
+        }
+        let all = &world.forms.magic_effects;
+        for effect in ours.effects.iter().map(|effect| effect.base).chain(all.iter().take(3)) {
+            let has_effect: unsafe extern "win64" fn(usize, usize) -> bool = game.function(0x1_4007_8970);
+            let original = has_effect(*theirs, world.theirs(effect));
+            assert_eq!(ours.has_effect(Link::new(effect.id)), original, "{id} {}", effect.id);
+        }
         let most = |address| game.function::<unsafe extern "win64" fn(usize) -> i32>(address)(*theirs);
         assert_eq!([ours.longest_duration(), ours.largest_area()], [0x1_4007_91e0, 0x1_4007_9270].map(most), "{id}");
     }
@@ -614,7 +629,7 @@ fn resistances_let_the_same_through() {
             for pair in &pairs {
                 for EffectPair { ours, theirs } in pair.effects() {
                     let values = |value: Link<ActorValue>| somebody.value(value.id);
-                    let part = pair.ours.part_let_through(ours, &settings, &world.forms, values);
+                    let part = pair.ours.part_let_through(ours, &settings, values);
                     // SAFETY: the signature of `Actor::CheckResistance`. The object that it comes from may be missing.
                     let original = unsafe {
                         let check: unsafe extern "win64" fn(usize, usize, usize, usize) -> f32 = game.function(CHECK);

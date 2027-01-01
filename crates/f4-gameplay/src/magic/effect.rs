@@ -86,9 +86,14 @@ impl<'a> Effect<'a> {
         })
     }
 
-    /// How it works.
+    /// How it works, as far as the flags are known.
     pub fn flags(&self) -> EffectFlags {
-        EffectFlags::from_bits_retain(self.base.data.flags)
+        EffectFlags::from_bits_truncate(self.base.data.flags)
+    }
+
+    /// Whether it is out of use.
+    pub fn is_disabled(&self) -> bool {
+        self.flags().contains(EffectFlags::DISABLED)
     }
 
     /// How strong it is. 0 if that does not count.
@@ -122,7 +127,7 @@ impl<'a> Effect<'a> {
     pub fn changes(&self, value: Link<ActorValue>) -> bool {
         let changes_value = self.nature().is_some_and(|nature| nature.traits.contains(Traits::CHANGES_VALUE));
         let is_changed = [self.value, self.second_value].into_iter().flatten().any(|changed| changed.id == value.id);
-        changes_value && is_changed && !self.flags().contains(EffectFlags::DISABLED)
+        changes_value && is_changed && !self.is_disabled()
     }
 
     /// Whether it has this label, or works with it.

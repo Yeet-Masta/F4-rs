@@ -2,13 +2,14 @@
 
 use bitflags::bitflags;
 use f4_forms::{
-    Forms, Link,
+    Form, Forms, Link,
+    actor_value::ActorValue,
     keyword::Keyword,
-    magic::{Archetype, Casting, Delivery, Enchantment, Ingestible, Ingredient, Magic, Spell, SpellKind},
+    magic::{Archetype, Casting, Delivery, Enchantment, Ingestible, Ingredient, Magic, MagicEffect, Spell, SpellKind},
     perk::{Perk, PerkEffect},
 };
 
-use super::Effect;
+use super::{Associated, Effect, EffectFlags, resistance::value};
 
 bitflags! {
     /// Bits of a spell that are known.
@@ -80,6 +81,30 @@ impl<'a> Source<'a> {
             Self::Ingredient(ingredient) => &ingredient.magic,
         }
     }
+
+    /// Whether it is a spell with these flags.
+    fn spell_has(self, flags: SpellFlags) -> bool {
+        matches!(self, Self::Spell(spell) if SpellFlags::from_bits_retain(spell.flags).contains(flags))
+    }
+
+    /// Whether it is something to eat, drink or take with these flags.
+    fn ingestible_has(self, flags: IngestibleFlags) -> bool {
+        let bits = match self {
+            Self::Ingestible(ingestible) => ingestible.flags,
+            Self::Ingredient(ingredient) => ingredient.flags,
+            Self::Spell(_) | Self::Enchantment(_) => 0,
+        };
+        IngestibleFlags::from_bits_retain(bits).contains(flags)
+    }
+
+    fn is_poison(self) -> bool {
+        match self {
+            Self::Spell(spell) => spell.kind == Some(SpellKind::Poison),
+            Self::Enchantment(enchantment) => enchantment.kind == Some(SpellKind::Poison),
+            Self::Ingestible(_) => self.ingestible_has(IngestibleFlags::POISON),
+            Self::Ingredient(_) => false,
+        }
+    }
 }
 
 /// An object that may get an enchantment.
@@ -93,9 +118,9 @@ pub enum Enchantable {
     Weapon,
     /// Ammunition.
     Ammo,
-    /// A person, whose bare hands get it.
+    /// A person.
     Person,
-    /// An explosion, which gives it to whom it hits. Any enchantment will do.
+    /// An explosion, for which any enchantment will do.
     Explosion,
 }
 
@@ -106,6 +131,9 @@ pub struct MagicItem<'a> {
     pub source: Source<'a>,
     /// What it does, in the order of the record.
     pub effects: Vec<Effect<'a>>,
+    /// The actor value that protects from all of it: one for poison, and one for everything else. Effects can have
+    /// [another one](Effect::resistance).
+    pub resistance: Option<&'a Form<ActorValue>>,
 }
 
 impl<'a> MagicItem<'a> {
@@ -113,7 +141,8 @@ impl<'a> MagicItem<'a> {
     pub fn new(source: impl Into<Source<'a>>, forms: &'a Forms) -> Self {
         let source = source.into();
         let effects = source.magic().effects.iter().filter_map(|applied| Effect::new(applied, forms)).collect();
-        Self { source, effects }
+        let resistance = if source.is_poison() { value::POISON } else { value::MAGIC };
+        Self { source, effects, resistance: forms.get(Link::new(resistance)) }
     }
 
     /// What kind it is. Nothing if the record has a number without a meaning.
@@ -147,68 +176,54 @@ impl<'a> MagicItem<'a> {
     /// The cost that the record gives, if it does not follow from the effects.
     pub fn fixed_cost(&self) -> Option<i32> {
         let (is_fixed, cost) = match self.source {
-            Source::Spell(spell) => (self.spell_has(SpellFlags::HAS_FIXED_COST), spell.cost),
+            Source::Spell(spell) => (self.source.spell_has(SpellFlags::HAS_FIXED_COST), spell.cost),
             Source::Enchantment(enchantment) => {
                 let flags = EnchantmentFlags::from_bits_retain(enchantment.flags);
                 (flags.contains(EnchantmentFlags::HAS_FIXED_COST), enchantment.cost)
             }
-            Source::Ingestible(ingestible) => (self.ingestible_has(IngestibleFlags::HAS_FIXED_COST), ingestible.price),
-            Source::Ingredient(ingredient) => (self.ingestible_has(IngestibleFlags::HAS_FIXED_COST), ingredient.cost),
+            Source::Ingestible(ingestible) => {
+                (self.source.ingestible_has(IngestibleFlags::HAS_FIXED_COST), ingestible.price)
+            }
+            Source::Ingredient(ingredient) => {
+                (self.source.ingestible_has(IngestibleFlags::HAS_FIXED_COST), ingredient.cost)
+            }
         };
         is_fixed.then_some(cost)
     }
 
-    /// Whether it is a spell with these flags.
-    fn spell_has(&self, flags: SpellFlags) -> bool {
-        matches!(self.source, Source::Spell(spell) if SpellFlags::from_bits_retain(spell.flags).contains(flags))
-    }
-
-    /// Whether it is something to eat, drink or take with these flags.
-    fn ingestible_has(&self, flags: IngestibleFlags) -> bool {
-        let bits = match self.source {
-            Source::Ingestible(ingestible) => ingestible.flags,
-            Source::Ingredient(ingredient) => ingredient.flags,
-            Source::Spell(_) | Source::Enchantment(_) => 0,
-        };
-        IngestibleFlags::from_bits_retain(bits).contains(flags)
-    }
-
     /// Whether it is poison, which one puts on weapons.
     pub fn is_poison(&self) -> bool {
-        match self.source {
-            Source::Ingestible(_) => self.ingestible_has(IngestibleFlags::POISON),
-            Source::Spell(_) | Source::Enchantment(_) | Source::Ingredient(_) => self.kind() == Some(SpellKind::Poison),
-        }
+        self.source.is_poison()
     }
 
     /// Whether it is food. Poisoned food is not.
     pub fn is_food(&self) -> bool {
-        self.ingestible_has(IngestibleFlags::FOOD) && !self.is_poison()
+        self.source.ingestible_has(IngestibleFlags::FOOD) && !self.is_poison()
     }
 
     /// Whether it is medicine.
     pub fn is_medicine(&self) -> bool {
-        matches!(self.source, Source::Ingestible(_)) && self.ingestible_has(IngestibleFlags::MEDICINE)
+        matches!(self.source, Source::Ingestible(_)) && self.source.ingestible_has(IngestibleFlags::MEDICINE)
     }
 
     /// Whether resistances do nothing against it.
     pub fn ignores_resistance(&self) -> bool {
-        self.spell_has(SpellFlags::IGNORES_RESISTANCE)
+        self.source.spell_has(SpellFlags::IGNORES_RESISTANCE)
     }
 
     /// Whether its area goes through walls.
     pub fn ignores_walls(&self) -> bool {
-        self.spell_has(SpellFlags::IGNORES_WALLS)
+        self.source.spell_has(SpellFlags::IGNORES_WALLS)
     }
 
     /// Whether nobody can absorb it.
     pub fn cannot_be_absorbed(&self) -> bool {
-        self.spell_has(SpellFlags::CANNOT_BE_ABSORBED)
+        self.source.spell_has(SpellFlags::CANNOT_BE_ABSORBED)
     }
 
     /// Whether casting it with both hands changes nothing.
     pub fn ignores_dual_casting(&self) -> bool {
-        self.spell_has(SpellFlags::IGNORES_DUAL_CASTING)
+        self.source.spell_has(SpellFlags::IGNORES_DUAL_CASTING)
     }
 
     /// Whether it stays until something takes it away: illnesses, abilities and addictions.
@@ -266,6 +281,31 @@ impl<'a> MagicItem<'a> {
     /// Whether one of its effects is of this archetype.
     pub fn has_archetype(&self, archetype: Archetype) -> bool {
         self.effects.iter().any(|effect| effect.base.data.archetype == Some(archetype))
+    }
+
+    /// Whether it has this effect, unless that is disabled.
+    pub fn has_effect(&self, effect: Link<MagicEffect>) -> bool {
+        self.effects.iter().any(|other| other.base.id == effect.id && !other.is_disabled())
+    }
+
+    /// Whether one of its effects has at least one of these flags, apart from those that are disabled.
+    pub fn has_any_flag(&self, flags: EffectFlags) -> bool {
+        self.effects.iter().any(|effect| effect.flags().intersects(flags) && !effect.is_disabled())
+    }
+
+    /// Whether one of its effects works in an area, apart from those that are disabled.
+    pub fn has_area(&self) -> bool {
+        self.effects.iter().any(|effect| effect.area() > 0 && !effect.is_disabled())
+    }
+
+    /// Whether one of its effects is disabled.
+    pub fn is_disabled(&self) -> bool {
+        self.effects.iter().any(Effect::is_disabled)
+    }
+
+    /// Whether somebody appears through one of its effects.
+    pub fn summons_somebody(&self) -> bool {
+        self.effects.iter().filter_map(Effect::nature).any(|nature| nature.associated == Some(Associated::Person))
     }
 
     /// The longest duration of its effects, in seconds.

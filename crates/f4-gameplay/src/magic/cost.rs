@@ -7,7 +7,7 @@ use f4_forms::{
     magic::{Casting, Delivery, SpellKind},
 };
 
-use super::{Effect, EffectFlags, MagicItem, Source, Traits, positive, truncated};
+use super::{Effect, MagicItem, Source, Traits, positive, truncated};
 
 /// The settings for costs.
 #[derive(Clone, Copy, Debug, Default)]
@@ -74,10 +74,6 @@ impl Effect<'_> {
         });
         positive(costs.with_skill(cost, self.skill, caster))
     }
-
-    fn is_disabled(&self) -> bool {
-        self.flags().contains(EffectFlags::DISABLED)
-    }
 }
 
 impl<'a> MagicItem<'a> {
@@ -99,9 +95,13 @@ impl<'a> MagicItem<'a> {
 
     /// The skill that one needs for a spell, which is that of its most expensive effect. Powers need none.
     pub fn skill(&self, costs: &Costs) -> Option<&'a Form<ActorValue>> {
-        let needs_skill = matches!(self.source, Source::Spell(_))
-            && !matches!(self.kind(), Some(SpellKind::Power | SpellKind::LesserPower | SpellKind::VoicePower));
-        if needs_skill { self.costliest(costs, None, false)?.skill } else { None }
+        if self.needs_skill() { self.costliest(costs, None, false)?.skill } else { None }
+    }
+
+    /// Whether it is a spell, and not a power.
+    fn needs_skill(&self) -> bool {
+        matches!(self.source, Source::Spell(_))
+            && !matches!(self.kind(), Some(SpellKind::Power | SpellKind::LesserPower | SpellKind::VoicePower))
     }
 
     /// The most expensive effect, the first one if there are several. Parts of a cost do not count.
@@ -147,11 +147,9 @@ impl<'a> MagicItem<'a> {
 
     /// What somebody learns from casting a spell. `effect` is the one that counts, or else the most expensive one.
     ///
-    /// Powers teach nothing, and neither do effects without a skill. Everything else is not a spell.
+    /// Powers and effects without a skill teach nothing.
     pub fn skill_use(&self, costs: &Costs, effect: Option<&Effect<'_>>) -> Option<SkillUse> {
-        let teaches = matches!(self.source, Source::Spell(_))
-            && !matches!(self.kind(), Some(SpellKind::Power | SpellKind::LesserPower | SpellKind::VoicePower));
-        if !teaches {
+        if !self.needs_skill() {
             return None;
         }
         let effect = effect.or_else(|| self.costliest(costs, None, false))?;
@@ -174,4 +172,72 @@ fn first_costliest<'e, 'a>(effects: impl Iterator<Item = &'e Effect<'a>>, costs:
         .filter(|(cost, _)| *cost != i32::MIN)
         .reduce(|best, next| if next.0 > best.0 { next } else { best })
         .map(|(_, effect)| effect)
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{
+        Form, FormId, Link,
+        actor_value::{ActorValue, ActorValueKind},
+        condition::Conditions,
+        magic::{AppliedEffect, MagicEffect, Spell, SpellKind},
+    };
+
+    use super::{Caster, Costs, Effect, MagicItem};
+    use crate::magic::EffectFlags;
+
+    /// An effect of magnitude 1 without area and duration, which costs just this much.
+    fn effect(id: u32, base_cost: f32, flags: EffectFlags) -> (Form<MagicEffect>, AppliedEffect) {
+        let data = MagicEffect { base_cost, flags: flags.bits(), ..MagicEffect::default() };
+        let effect = Link::new(FormId(id));
+        let applied = AppliedEffect { effect, magnitude: 1.0, area: 0, duration: 0, conditions: Conditions::default() };
+        (Form { id: FormId(id), data, ..Form::default() }, applied)
+    }
+
+    /// Somebody whose skills are all 50, for which everything costs half.
+    struct Skilled;
+
+    impl Caster for Skilled {
+        fn skill(&self, _: Link<ActorValue>) -> f32 {
+            50.0
+        }
+
+        fn is_player(&self) -> bool {
+            false
+        }
+
+        fn change_cost(&self, _: &MagicItem<'_>, cost: f32) -> f32 {
+            cost + 1.0
+        }
+    }
+
+    #[test]
+    fn skill_halves_the_cost_of_spells_but_not_of_powers() {
+        let skill =
+            Form { data: ActorValue { kind: ActorValueKind::Skill, ..ActorValue::default() }, ..Form::default() };
+        let effects = [
+            effect(1, 4.0, EffectFlags::empty()),
+            effect(2, 100.0, EffectFlags::DISABLED),
+            effect(3, 6.0, EffectFlags::empty()),
+            effect(4, 6.5, EffectFlags::empty()),
+        ];
+        let effects = effects.iter().map(|(base, applied)| Effect {
+            base,
+            applied,
+            skill: Some(&skill),
+            value: None,
+            second_value: None,
+            resistance: None,
+        });
+        let effects: Vec<_> = effects.collect();
+        let costs = Costs::default();
+        for (kind, cost) in [(SpellKind::Spell, 8.25 + 1.0), (SpellKind::Power, 16.5 + 1.0)] {
+            let spell = Spell { kind: Some(kind), ..Spell::default() };
+            let item = MagicItem { source: (&spell).into(), effects: effects.clone(), resistance: None };
+            assert_eq!(item.cost(&costs, None), 16.5);
+            assert_eq!(item.cost(&costs, Some(&Skilled)), cost);
+            // Only whole numbers count, so the first of 6 and 6.5 is the one.
+            assert_eq!(item.costliest(&costs, None, false).map(|effect| effect.base.id), Some(FormId(3)));
+        }
+    }
 }
