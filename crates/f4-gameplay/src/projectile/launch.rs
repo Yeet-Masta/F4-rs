@@ -1,0 +1,307 @@
+//! How a shot becomes something that flies.
+
+use f4_core::maths::Transform;
+use f4_forms::projectile::Projectile as Record;
+use f4_world::ReferenceKey;
+use glam::Vec3;
+
+use super::{Beam, Cone, Design, Flames, Kind, Moment, OnHit, Projectile, State};
+
+/// Everything that is known when one projectile leaves a weapon or a hand.
+///
+/// A weapon that fires several at once makes a shot for each, with a direction of its own.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shot {
+    /// Where it starts.
+    pub origin: Vec3,
+    /// The direction that it starts in: the heading of a compass, in radians.
+    pub heading: f32,
+    /// How far down it starts, in radians. Up is negative.
+    pub pitch: f32,
+    /// Who or what fires it.
+    pub shooter: Option<Shooter>,
+    /// Whom or what it is meant for.
+    pub target: Option<ReferenceKey>,
+    /// How strong it is, if the spell, or whatever else fires it, says so. 1 for weapons.
+    pub power: f32,
+    /// How many others leave the weapon with it, and share its power. 1 if it is alone.
+    pub pellets: u8,
+    /// How strong the weapon makes it that was charged or fires all that it has loaded. 1 for all others.
+    pub charge: f32,
+    /// How much it hurts at full power.
+    pub damage: f32,
+    /// How large it is.
+    pub scale: f32,
+    /// How many times as fast as its record says it flies, which perks change for grenades.
+    pub speed_factor: f32,
+    /// The speed of the weapon, if it is a bow.
+    pub bow_speed: Option<f32>,
+    /// Whether it carries a spell, and how many feet wide that is.
+    pub spell: Option<SpellCarried>,
+    /// What else is true of it from the start, such as [`State::ALWAYS_HITS`] or [`State::PENETRATES`].
+    pub state: State,
+    /// Whether one sees its trace.
+    pub tracer: Tracer,
+    /// Whether it was in the world from the start, such as a mine that the plugins placed.
+    pub is_placed: bool,
+}
+
+/// A spell that flies.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpellCarried {
+    /// How many feet wide it is.
+    pub area: i32,
+    /// Which hand or voice it comes from. Flames and beams of the same one go on, where others begin anew.
+    pub source: Option<u32>,
+}
+
+/// Who or what fires.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Shooter {
+    /// The reference.
+    pub key: ReferenceKey,
+    /// Whether it is somebody, and not a trap.
+    pub is_person: bool,
+    /// Where they stand, if they stand upright on their feet or ride. Shots also hit what is between that and the weapon.
+    pub stands_at: Option<Vec3>,
+    /// Whom they fight or look at. Missiles that seek a target go after them.
+    pub seeks: Option<ReferenceKey>,
+}
+
+/// Whether one sees the trace of a shot.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tracer {
+    /// One of several is chosen by chance. This is for traps.
+    #[default]
+    ByChance,
+    /// It is the turn of this one, as [`next_tracer`] says for people.
+    Visible,
+    /// It is not.
+    Hidden,
+}
+
+impl Default for Shot {
+    fn default() -> Self {
+        Self {
+            origin: Vec3::ZERO,
+            heading: 0.0,
+            pitch: 0.0,
+            shooter: None,
+            target: None,
+            power: 1.0,
+            pellets: 1,
+            charge: 1.0,
+            damage: 0.0,
+            scale: 1.0,
+            speed_factor: 1.0,
+            bow_speed: None,
+            spell: None,
+            state: State::empty(),
+            tracer: Tracer::default(),
+            is_placed: false,
+        }
+    }
+}
+
+/// Whether the next shot of somebody is one with a trace. `shots` is how many they fired since the last one that was,
+/// and counts on.
+pub fn next_tracer(shots: &mut u8, design: &Design) -> Tracer {
+    let interval = design.tracer_interval;
+    if interval == 0 {
+        *shots = 0;
+        return Tracer::Hidden;
+    }
+    let shot = shots.wrapping_add(1);
+    *shots = shot % interval;
+    if shot >= interval { Tracer::Visible } else { Tracer::Hidden }
+}
+
+/// The power of a weapon that was charged to `charged`, if it never fires with less than `least`.
+pub fn power_of_charge(charged: f32, least: f32) -> f32 {
+    if charged > 1.0 {
+        1.0
+    } else if charged < least {
+        least
+    } else {
+        charged
+    }
+}
+
+impl Projectile {
+    /// Fires a shot. Gives nothing if the record does not say how it moves.
+    ///
+    /// What happens at once is added to `moment.events`, such as the push that a grenade gets.
+    pub fn launch(design: Design, shot: &Shot, moment: &mut Moment<'_>) -> Option<Self> {
+        let power = shot.power / f32::from(shot.pellets.max(1)) * shot.charge;
+        // The power of a spell counts twice.
+        let power = if shot.spell.is_some() { power * shot.power } else { power };
+        let mut projectile = Self {
+            design,
+            kind: Kind::of(&design, shot, moment)?,
+            shooter: shot.shooter.map(|shooter| shooter.key),
+            is_from_person: shot.shooter.is_some_and(|shooter| shooter.is_person),
+            fired_from: shot.shooter.and_then(|shooter| shooter.stands_at),
+            casting_source: shot.spell.and_then(|spell| spell.source),
+            is_placed: shot.is_placed,
+            target: shot.target,
+            position: shot.origin,
+            heading: shot.heading,
+            pitch: shot.pitch,
+            velocity: Vec3::ZERO,
+            direction: Vec3::ZERO,
+            step: 0.0,
+            distance: 0.0,
+            range: design.range,
+            age: 0.0,
+            power,
+            speed_factor: shot.speed_factor,
+            weapon_factor: 1.0,
+            scale: shot.scale,
+            damage: shot.damage,
+            is_spell: shot.spell.is_some(),
+            charge: design.explosion,
+            timer: None,
+            blink: 0.0,
+            impacts: Vec::new(),
+            hold: Transform::IDENTITY,
+            state: shot.state,
+        };
+        let is_tracer = match shot.tracer {
+            Tracer::Visible => true,
+            Tracer::Hidden => false,
+            Tracer::ByChance => {
+                design.tracer_interval != 0 && moment.random.unit() <= 1.0 / f32::from(design.tracer_interval)
+            }
+        };
+        projectile.state.set(State::TRACER, is_tracer);
+        projectile.prepare(shot, moment);
+        projectile.reset_velocity();
+        Some(projectile)
+    }
+
+    /// Does what each kind does in its first instant.
+    fn prepare(&mut self, shot: &Shot, moment: &mut Moment<'_>) {
+        if !self.design.is(Record::HAS_OTHER_TRIGGER) || self.design.explosion_distance <= 0.0 {
+            self.timer = Some(self.design.explosion_time);
+        }
+        if self.state.contains(State::PLANTED) {
+            self.timer = Some(moment.rules.mines.pocket_time);
+        }
+        match &self.kind {
+            Kind::Missile(_) | Kind::Arrow(_) => {
+                self.state |= State::ENDS_WITH_EXPLOSION;
+                if self.target.is_none() && self.design.is(Record::SEEKS_TARGET) {
+                    self.target = shot.shooter.and_then(|shooter| shooter.seeks);
+                }
+                if let (Kind::Arrow(_), Some(bow_speed)) = (&self.kind, shot.bow_speed) {
+                    self.weapon_factor = moment.rules.bow.speed_from_bow(bow_speed);
+                }
+                let is_fast = self.speed() >= moment.rules.flight.trail_speed;
+                self.state.set(State::HIDES_TRAIL, matches!(self.kind, Kind::Arrow(_)) && is_fast);
+            }
+            Kind::Grenade { .. } => {
+                let explodes_by_hit = self.design.is(Record::EXPLODES) && !self.design.is(Record::HAS_OTHER_TRIGGER);
+                self.state |= State::ENDS_WITH_EXPLOSION;
+                self.state.set(State::EXPLODES_AT_HIT, explodes_by_hit);
+                if !self.state.contains(State::PLANTED) {
+                    self.throw(moment);
+                }
+            }
+            Kind::Beam(_) => {
+                self.state |= State::IS_LINE | State::EXPLODES_AT_HIT;
+                let way = self.line_ahead();
+                self.kind = Kind::Beam(Beam {
+                    asked: Some(way),
+                    first_power: shot.power / f32::from(shot.pellets.max(1)),
+                    ..Beam::default()
+                });
+            }
+            Kind::Cone(_) => {
+                self.state |= State::IS_SILENT;
+                if self.design.is(Record::HITS_AT_ONCE) {
+                    self.state |= State::IS_LINE | State::EXPLODES_AT_HIT;
+                    let way = self.line_ahead();
+                    let mut contacts = Vec::new();
+                    moment.surroundings.line(self, way, &mut contacts);
+                    self.strike(way, &contacts, moment);
+                } else {
+                    self.state |= State::ENDS_WITH_EXPLOSION;
+                }
+            }
+            Kind::Barrier { .. } => self.pitch = 0.0,
+            Kind::Flames(_) => {}
+        }
+    }
+
+    /// Whether a shot only feeds what already burns, instead of beginning anew.
+    pub(super) fn is_fed_by(&self, design: &Design, shot: &Shot) -> bool {
+        let goes_on = match self.kind {
+            Kind::Flames(_) => true,
+            Kind::Beam(_) => self.design.is(Record::IS_UPDATED_ALWAYS),
+            _ => false,
+        };
+        let source = shot.spell.and_then(|spell| spell.source);
+        goes_on
+            && self.design.record == design.record
+            && self.shooter == shot.shooter.map(|shooter| shooter.key)
+            && (source.is_none() || self.casting_source == source)
+    }
+
+    /// Lets it burn on for another shot.
+    pub(super) fn feed(&mut self, shot: &Shot) {
+        match &mut self.kind {
+            Kind::Flames(flames) => {
+                flames.unfed = 0.0;
+                self.state -= State::SETTLED;
+                self.state |= State::IS_FED;
+            }
+            Kind::Beam(beam) => {
+                beam.has_hurt = false;
+                self.age = 0.0;
+            }
+            _ => {}
+        }
+        if shot.target.is_some() {
+            self.target = shot.target;
+        }
+    }
+}
+
+impl Kind {
+    /// The kind that a record asks for. Missiles from bows are arrows.
+    fn of(design: &Design, shot: &Shot, moment: &Moment<'_>) -> Option<Self> {
+        let on_hit = if design.is(Record::CAN_BE_PICKED_UP) { OnHit::Bounces } else { OnHit::Undecided };
+        Some(match design.flags & Record::MOTION {
+            Record::MISSILE if shot.bow_speed.is_none() => Self::Missile(on_hit),
+            Record::MISSILE | Record::ARROW => Self::Arrow(on_hit),
+            Record::GRENADE => Self::Grenade { hits_thrower: false },
+            Record::BEAM => Self::Beam(Beam::default()),
+            Record::FLAMES => Self::Flames(Flames::default()),
+            Record::CONE => {
+                let widening = if design.spread > 0.0 { design.spread.to_radians().tan() } else { 0.0 };
+                Self::Cone(Cone {
+                    origin: shot.origin,
+                    widening,
+                    first_radius: design.radius,
+                    radius: design.radius,
+                    ..Cone::default()
+                })
+            }
+            Record::BARRIER => {
+                let area = shot.spell.map_or(0, |spell| spell.area);
+                Self::Barrier { width: area as f32 * moment.rules.limits.units_per_foot }
+            }
+            _ => return None,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::power_of_charge;
+
+    #[test]
+    fn power_stays_in_its_range() {
+        assert_eq!([0.1, 0.5, 2.0].map(|charged| power_of_charge(charged, 0.25)), [0.25, 0.5, 1.0]);
+    }
+}
