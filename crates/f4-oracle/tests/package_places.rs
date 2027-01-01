@@ -739,14 +739,14 @@ impl Both<'_> {
 
     /// What the game writes into a save.
     fn written(&self, action: impl FnOnce(Object)) -> Vec<u8> {
-        const SIZE: usize = 0x1000;
-        let data = [0_u8; SIZE];
+        const SIZE: usize = 0x10_0000;
+        let mut data = vec![0_u8; SIZE];
         let mut buffer = Memory::new();
-        buffer.set(8, data.as_ptr().expose_provenance());
+        buffer.set(8, data.as_mut_ptr().expose_provenance());
         buffer.set(0x10, SIZE as u32);
         action(buffer.address());
         let length = buffer.get::<u32>(0x14) as usize;
-        (0..length).map(|place| read(data.as_ptr().addr(), place)).collect()
+        data[..length].to_vec()
     }
 }
 
@@ -1313,6 +1313,40 @@ fn same_list(both: &Both<'_>, ours: &mut FoundObjects, theirs: Object) {
         ours.drop_first();
         call!(game, 0x1_406a_f470, fn(Object), theirs);
         assert_eq!(our_objects(both, ours), objects_in(both, theirs));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn long_lists_are_the_same_in_saves() {
+    let game = alone();
+    let both = Both::new(&game, 0, &mut Random::new(1));
+    // Around these, the number of objects takes one, two and four bytes.
+    for count in [63, 64, 0x3fff, 0x4000] {
+        let (mut ours, theirs) = (FoundObjects::default(), empty_list(&game, 0.0));
+        for place in 0..count {
+            let found = Found {
+                reference: both.things[place % both.things.len()].key,
+                item: None,
+                count: 1,
+                access: Access::Free,
+                distance: place as f32,
+                radius: 0.0,
+            };
+            ours.add(found, &both.nearness);
+            call!(game, 0x1_406a_f4c0, fn(Object, Object), theirs, object_of(&both, &found).address());
+        }
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        ours.save(&both, &mut writer);
+        let data = writer.finish();
+        let written = both.written(|buffer| call!(game, 0x1_406a_f6c0, fn(Object, Object), theirs + INPUT, buffer));
+        assert!(data == written, "{count} objects have other bytes in the game");
+        let mut again = FoundObjects::default();
+        let mut reader = Reader::new(&data, &numbers, 0);
+        again.load(&both, &mut reader).unwrap();
+        reader.finish().unwrap();
+        assert!(again == ours);
     }
 }
 
