@@ -395,9 +395,15 @@ proptest! {
         prop_assert_eq!(bits([segment.distance_squared_to(point)]), bits([ask(0x1_408c_5e00)]));
         prop_assert_eq!(bits([segment.map_distance_squared_to(point)]), bits([ask(0x1_408c_71a0)]));
         prop_assert_eq!(bits([segment.map_place_of(point)]), bits([ask(0x1_408c_8a00)]));
-        // SAFETY: the same for two lines.
-        let theirs = unsafe { game.function::<Distance>(0x1_408c_5f50)(line.as_ptr(), other_line.as_ptr()) };
-        prop_assert_eq!(bits([segment.distance_squared_between(&other)]), bits([theirs]));
+        // Lines count as parallel if they are short or nearly so.
+        let short = Segment::along(segment.start(), scene.vector(0.2));
+        let other_short = Segment::along(segment.start() + scene.vector(0.2), scene.vector(0.2));
+        for (one, other) in [(segment, other), (short, other_short)] {
+            let (line, other_line) = (line_in_memory(&one), line_in_memory(&other));
+            // SAFETY: the same for two lines.
+            let theirs = unsafe { game.function::<Distance>(0x1_408c_5f50)(line.as_ptr(), other_line.as_ptr()) };
+            prop_assert_eq!(bits([one.distance_squared_between(&other)]), bits([theirs]));
+        }
 
         let mut nearest = [0.0; 3];
         // SAFETY: `CalculateClosestPoint` for a line and a point.
@@ -419,13 +425,35 @@ proptest! {
         let mut scene = Scene::new(seed);
         let (Solid::Ball(one), Solid::Ball(other)) = (scene.solid(1), scene.solid(1)) else { unreachable!() };
         let (path, other_path) = (scene.vector(512.0), scene.vector(512.0));
-        let original = Memory::new(&game, &Shape::swept(Solid::Ball(one), path));
-        let other_original = Memory::new(&game, &Shape::swept(Solid::Ball(other), other_path));
-        let mut time = 0.0;
-        // SAFETY: `CalculateIntersection` for two balls that are swept.
-        let touch = unsafe { game.function::<Touch>(0x1_408c_8080)(&original, &other_original, &mut time) };
-        let ours = first_touch(&one, path, &other, other_path);
-        prop_assert_eq!(ours.map(|time| bits([time])), touch.then(|| bits([time])));
+        // Two that nearly touch and hardly move.
+        let small = Sphere { center: Vec3::ZERO, radius: 0.5 };
+        let beside = Sphere { center: Vec3::X + Vec3::X * scene.number(0.01).abs(), radius: 0.5 };
+        let (step, other_step) = (scene.vector(0.01), scene.vector(0.01));
+        for (one, path, other, other_path) in [(one, path, other, other_path), (small, step, beside, other_step)] {
+            let original = Memory::new(&game, &Shape::swept(Solid::Ball(one), path));
+            let other_original = Memory::new(&game, &Shape::swept(Solid::Ball(other), other_path));
+            let mut time = 0.0;
+            // SAFETY: `CalculateIntersection` for two balls that are swept.
+            let touch = unsafe { game.function::<Touch>(0x1_408c_8080)(&original, &other_original, &mut time) };
+            let ours = first_touch(&one, path, &other, other_path);
+            prop_assert_eq!(ours.map(|time| bits([time])), touch.then(|| bits([time])));
+        }
+    }
+
+    /// Among other pairs, most capsules are so wide that they overlap.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn swept_capsules_without_a_width(seed: u32) {
+        let game = game();
+        prepare(&game);
+        let mut scene = Scene::new(seed);
+        let (one, other) = (Segment::between(scene.point(), scene.point()), Segment::between(scene.point(), scene.point()));
+        let [one, other] = [one, other].map(|segment| Solid::Capsule(Capsule { segment, radius: 0.0 }));
+        let (one, other) = (Shape::swept(one, scene.vector(512.0)), Shape::from(other));
+        let (original, other_original) = (Memory::new(&game, &one), Memory::new(&game, &other));
+        let theirs: f32 = ask(&game, DISTANCE, &original, &other_original);
+        prop_assert_eq!(bits([one.distance(&other)]), bits([theirs]));
+        prop_assert_eq!(one.overlaps(&other), ask::<bool>(&game, OVERLAPS, &original, &other_original));
     }
 
     #[test]

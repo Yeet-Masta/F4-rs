@@ -13,7 +13,7 @@ pub struct Shape {
     /// The way that it goes.
     pub sweep: Sweep,
     /// Whether the last sweep is a movement in time. Two shapes that move both do so at the same time, and meet only if
-    /// they are at one place at once. Otherwise all places on the way count.
+    /// they are at one place at once. Otherwise all places on the way count. Of no meaning if there is no sweep.
     pub is_moving: bool,
 }
 
@@ -70,8 +70,8 @@ impl Shape {
         if let Some(height) = height_above_half_space(&one, &other) {
             return height.max(0.0);
         }
-        match known_distance_squared(&one, &other) {
-            Some((squared, reach)) if squared > reach * reach => squared.sqrt() - reach,
+        match gap(&one, &other) {
+            Some(Gap { squared, reach }) if squared > reach * reach => squared.sqrt() - reach,
             Some(_) => 0.0,
             None => search::distance(farthest_apart(&one, &other)),
         }
@@ -86,8 +86,8 @@ impl Shape {
         if let Some(is_inside) = is_point_inside(&one, &other) {
             return is_inside;
         }
-        match known_distance_squared(&one, &other) {
-            Some((squared, reach)) => squared <= reach * reach,
+        match gap(&one, &other) {
+            Some(Gap { squared, reach }) => squared <= reach * reach,
             None => search::is_overlapping(farthest_apart(&one, &other)),
         }
     }
@@ -173,9 +173,17 @@ fn is_point_inside(one: &Shape, other: &Shape) -> Option<bool> {
     }
 }
 
-/// For pairs that need no search: the squared distance between what is in the middle of both, and how far away from that
-/// their surfaces are, added up.
-fn known_distance_squared(one: &Shape, other: &Shape) -> Option<(f32, f32)> {
+/// What is between two solids that need no search. Of a ball this is between its middle and the other solid, and of a
+/// capsule between its line and that.
+struct Gap {
+    /// The squared distance.
+    squared: f32,
+    /// The part of the distance that belongs to the solids: their radii together.
+    reach: f32,
+}
+
+/// The gap between two shapes, if they are a pair for which it is known without a search.
+fn gap(one: &Shape, other: &Shape) -> Option<Gap> {
     if let (Solid::Capsule(one_capsule), Solid::Capsule(other_capsule)) = (&one.solid, &other.solid) {
         let (line, other_line) = (&one_capsule.segment, &other_capsule.segment);
         let squared = match (one.sweep, other.sweep) {
@@ -184,32 +192,35 @@ fn known_distance_squared(one: &Shape, other: &Shape) -> Option<(f32, f32)> {
             (Sweep::None, Sweep::Once(path)) => other_line.swept_distance_squared(path, line),
             _ => return None,
         };
-        return Some((squared, one_capsule.radius + other_capsule.radius));
+        return Some(Gap { squared, reach: one_capsule.radius + other_capsule.radius });
     }
     match (one.still()?, other.still()?) {
         // Two points go through the search like solids with a size.
         (Solid::Point(_), Solid::Point(_)) => None,
         (Solid::Ball(ball), solid) | (solid, Solid::Ball(ball)) => {
-            let (squared, reach) = distance_squared_to_point(solid, ball.center)?;
-            Some((squared, reach + ball.radius))
+            let Gap { squared, reach } = gap_to_point(solid, ball.center)?;
+            Some(Gap { squared, reach: reach + ball.radius })
         }
-        (Solid::Point(point), solid) | (solid, Solid::Point(point)) => distance_squared_to_point(solid, *point),
-        (Solid::AlignedBox(one), Solid::AlignedBox(other)) => Some((one.distance_squared_between(other), 0.0)),
+        (Solid::Point(point), solid) | (solid, Solid::Point(point)) => gap_to_point(solid, *point),
+        (Solid::AlignedBox(one), Solid::AlignedBox(other)) => {
+            Some(Gap { squared: one.distance_squared_between(other), reach: 0.0 })
+        }
         _ => None,
     }
 }
 
-/// As [`known_distance_squared`], for a solid and a point.
-fn distance_squared_to_point(solid: &Solid, point: Vec3) -> Option<(f32, f32)> {
-    match solid {
-        Solid::Point(other) => Some(((point - other).length_squared(), 0.0)),
-        Solid::Ball(ball) => Some(((point - ball.center).length_squared(), ball.radius)),
-        Solid::Capsule(capsule) => Some((capsule.segment.distance_squared_to(point), capsule.radius)),
-        Solid::Cone(cone) => Some((cone.distance_squared_to(point), 0.0)),
-        Solid::AlignedBox(solid) => Some((solid.distance_squared_to(point), 0.0)),
-        Solid::Box(solid) => Some((solid.distance_squared_to(point), 0.0)),
-        Solid::HalfSpace(_) => None,
-    }
+/// The gap between a solid and a point.
+fn gap_to_point(solid: &Solid, point: Vec3) -> Option<Gap> {
+    let (squared, reach) = match solid {
+        Solid::Point(other) => ((point - other).length_squared(), 0.0),
+        Solid::Ball(ball) => ((point - ball.center).length_squared(), ball.radius),
+        Solid::Capsule(capsule) => (capsule.segment.distance_squared_to(point), capsule.radius),
+        Solid::Cone(cone) => (cone.distance_squared_to(point), 0.0),
+        Solid::AlignedBox(solid) => (solid.distance_squared_to(point), 0.0),
+        Solid::Box(solid) => (solid.distance_squared_to(point), 0.0),
+        Solid::HalfSpace(_) => return None,
+    };
+    Some(Gap { squared, reach })
 }
 
 /// When two balls first touch that move at the same time, each along its path: 0 if they do at the start, 1 at the end.
