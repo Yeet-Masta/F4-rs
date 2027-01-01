@@ -66,3 +66,23 @@ impl MagicItem<'_> {
         part(effect.resistance) * part(self.resistance)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::formulas::damage::Resistances;
+    use f4_forms::{
+        Form,
+        actor_value::{ActorValue, ActorValueKind},
+    };
+
+    use super::{by_strength, value};
+
+    #[test]
+    fn resistances_that_a_plugin_made_something_else_are_in_percent() {
+        let fire =
+            |kind| Form { id: value::FIRE, data: ActorValue { kind, ..ActorValue::default() }, ..Form::default() };
+        let settings = Resistances::default();
+        assert!(by_strength(&fire(ActorValueKind::Resistance), &settings).is_some());
+        assert!(by_strength(&fire(ActorValueKind::Variable), &settings).is_none());
+    }
+}
