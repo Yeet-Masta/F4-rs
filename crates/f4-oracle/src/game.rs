@@ -175,7 +175,8 @@ impl Game {
         unsafe { (*list + offset) as *mut T }
     }
 
-    /// Makes the game call `function` instead of its own at `address`.
+    /// Makes the game call `function` instead of its own at `address`, for as long as the process runs: other tests in it
+    /// get it too. [`Self::with_replaced`] is for functions that they may need.
     ///
     /// # Safety
     ///
@@ -183,6 +184,36 @@ impl Game {
     pub unsafe fn replace(&mut self, address: usize, function: *const c_void) {
         // SAFETY: the caller vouches for the signature.
         unsafe { replace(address, function) };
+    }
+
+    /// Runs `action` while the game calls `function` instead of its own at `address`.
+    ///
+    /// # Safety
+    ///
+    /// As for [`Self::replace`].
+    pub unsafe fn with_replaced<R>(
+        &mut self,
+        address: usize,
+        function: *const c_void,
+        action: impl FnOnce(&Self) -> R,
+    ) -> R {
+        /// Puts the start of the game's function back, also if `action` panics.
+        struct Original {
+            address: usize,
+            start: [u8; JUMP_SIZE],
+        }
+        impl Drop for Original {
+            fn drop(&mut self) {
+                // SAFETY: the image is writable, and no other thread runs its code.
+                unsafe { (self.address as *mut [u8; JUMP_SIZE]).write(self.start) };
+            }
+        }
+
+        // SAFETY: the caller vouches for the address of a function.
+        let _original = Original { address, start: unsafe { (address as *const [u8; JUMP_SIZE]).read() } };
+        // SAFETY: the caller vouches for the signature.
+        unsafe { replace(address, function) };
+        action(self)
     }
 }
 
@@ -216,13 +247,16 @@ fn report_crashes() {
     }
 }
 
+/// How many bytes [`replace`] writes.
+const JUMP_SIZE: usize = 12;
+
 /// Writes a jump to `function` over the start of the game's function at `address`.
 ///
 /// # Safety
 ///
 /// Both must have the same signature, and `function` the calling convention `extern "win64"`.
 unsafe fn replace(address: usize, function: *const c_void) {
-    let mut jump = [0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0]; // mov rax, function; jmp rax
+    let mut jump: [u8; JUMP_SIZE] = [0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0]; // mov rax, function; jmp rax
     jump[2..10].copy_from_slice(&(function as usize).to_le_bytes());
     // SAFETY: the image is writable, and no other thread runs its code.
     unsafe { ptr::copy_nonoverlapping(jump.as_ptr(), address as *mut u8, jump.len()) };

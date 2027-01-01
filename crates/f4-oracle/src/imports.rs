@@ -12,6 +12,11 @@ use std::{
 
 /// The function that stands in for the import called `name`.
 pub fn find(name: &str) -> Option<*const c_void> {
+    find_for_text(name).or_else(|| find_for_numbers(name)).or_else(|| find_for_system(name))
+}
+
+/// Functions of the C runtime for text and blocks of memory.
+fn find_for_text(name: &str) -> Option<*const c_void> {
     let function = match name {
         "memcpy" | "memmove" => memmove as *const c_void,
         "memcpy_s" | "memmove_s" => memmove_s as *const c_void,
@@ -21,16 +26,29 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "strtok_s" => strtok_s as *const c_void,
         "_strlwr_s" => strlwr_s as *const c_void,
         "strncpy" => strncpy as *const c_void,
+        "strcpy" => strcpy as *const c_void,
+        "strcat" => strcat as *const c_void,
+        "strncat" => strncat as *const c_void,
+        "wcslen" => wcslen as *const c_void,
+        "wcscpy_s" => wcscpy_s as *const c_void,
+        "wcsncpy_s" => wcsncpy_s as *const c_void,
         "_strnicmp" => strnicmp as *const c_void,
         "strtoul" => strtoul as *const c_void,
         "strtol" => strtol as *const c_void,
         "atoi" => atoi as *const c_void,
         "atof" => atof as *const c_void,
+        "strtod" => strtod as *const c_void,
+        "_itoa_s" => itoa_s as *const c_void,
         "isalpha" => isalpha as *const c_void,
         "isdigit" => isdigit as *const c_void,
         "isalnum" => isalnum as *const c_void,
         "isspace" => isspace as *const c_void,
         "isupper" => isupper as *const c_void,
+        "isxdigit" => isxdigit as *const c_void,
+        "iswalpha" => iswalpha as *const c_void,
+        "iswdigit" => iswdigit as *const c_void,
+        "iswalnum" => iswalnum as *const c_void,
+        "iswspace" => iswspace as *const c_void,
         "vsprintf_s" => vsprintf_s as *const c_void,
         "vsprintf" => vsprintf as *const c_void,
         "_vsnprintf" => vsnprintf as *const c_void,
@@ -42,15 +60,21 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "tolower" => tolower as *const c_void,
         "towlower" => towlower as *const c_void,
         "toupper" => toupper as *const c_void,
+        "towupper" => towupper as *const c_void,
         "strcmp" => strcmp as *const c_void,
         "strncmp" => strncmp as *const c_void,
         "_stricmp" => stricmp as *const c_void,
         "strstr" => strstr as *const c_void,
         "strchr" => strchr as *const c_void,
         "strrchr" => strrchr as *const c_void,
-        "__RTDynamicCast" => crate::cast::dynamic_cast as *const c_void,
-        "malloc" => malloc as *const c_void,
-        "free" => free as *const c_void,
+        _ => return None,
+    };
+    Some(function)
+}
+
+/// Functions of the C runtime for numbers.
+fn find_for_numbers(name: &str) -> Option<*const c_void> {
+    let function = match name {
         "powf" => powf as *const c_void,
         "sinf" => sinf as *const c_void,
         "cosf" => cosf as *const c_void,
@@ -66,8 +90,35 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "floorf" => floorf as *const c_void,
         "modff" => modff as *const c_void,
         "ceilf" => ceilf as *const c_void,
+        "pow" => pow as *const c_void,
+        "sin" => sin as *const c_void,
+        "cos" => cos as *const c_void,
+        "tan" => tan as *const c_void,
+        "acos" => acos as *const c_void,
+        "asin" => asin as *const c_void,
+        "atan" => atan as *const c_void,
+        "atan2" => atan2 as *const c_void,
+        "exp" => exp as *const c_void,
+        "log" => log as *const c_void,
+        "sqrt" => sqrt as *const c_void,
+        "fabs" => fabs as *const c_void,
+        "fmod" => fmod as *const c_void,
+        "floor" => floor as *const c_void,
+        "modf" => modf as *const c_void,
+        "ceil" => ceil as *const c_void,
         "_isnan" => is_nan as *const c_void,
         "_finite" => is_finite as *const c_void,
+        _ => return None,
+    };
+    Some(function)
+}
+
+/// Functions of Windows, and those of the C runtime that need a system.
+fn find_for_system(name: &str) -> Option<*const c_void> {
+    let function = match name {
+        "__RTDynamicCast" => crate::cast::dynamic_cast as *const c_void,
+        "malloc" => malloc as *const c_void,
+        "free" => free as *const c_void,
         // The constructor of `std::locale::id`: gives the object, which is zero already.
         "DecodePointer" | "EncodePointer" | "??0id@locale@std@@QEAA@_K@Z" => same_pointer as *const c_void,
         "ResetEvent"
@@ -76,13 +127,18 @@ pub fn find(name: &str) -> Option<*const c_void> {
         | "ReleaseMutex"
         | "CloseHandle"
         | "SetThreadPriority"
+        | "SetThreadIdealProcessor"
+        | "SetThreadAffinityMask"
         | "ResumeThread"
         | "TryEnterCriticalSection"
         | "InitializeCriticalSectionAndSpinCount"
         | "VirtualFree"
         | "GetCurrentProcess"
         | "GetCurrentThread"
-        | "GetProcessHeap" => succeed as *const c_void,
+        | "GetProcessHeap"
+        // Leaves the version as the caller has set it, which is 0: older than all that the game asks for.
+        | "GetVersionExA"
+        | "GetVersionExW" => succeed as *const c_void,
         "WaitForSingleObject"
         | "WaitForSingleObjectEx"
         | "Sleep"
@@ -90,6 +146,7 @@ pub fn find(name: &str) -> Option<*const c_void> {
         | "GetLastError"
         | "GetTickCount64"
         | "_time64"
+        | "clock"
         | "?_Random_device@std@@YAIXZ"
         | "LoadLibraryA"
         | "GetProcAddress" => zero as *const c_void,
@@ -99,7 +156,8 @@ pub fn find(name: &str) -> Option<*const c_void> {
         "TlsAlloc" => new_thread_local as *const c_void,
         "TlsGetValue" => thread_local as *const c_void,
         "TlsSetValue" => set_thread_local as *const c_void,
-        "_create_locale" | "CreateThread" | "CreateEventA" | "CreateEventW" | "CreateSemaphoreA"
+        "GetSystemInfo" | "GetNativeSystemInfo" => system_info as *const c_void,
+        "_create_locale" | "CreateThread" | "_beginthreadex" | "CreateEventA" | "CreateEventW" | "CreateSemaphoreA"
         | "CreateSemaphoreW" | "CreateMutexA" => handle as *const c_void,
         "QueryPerformanceCounter" => performance_counter as *const c_void,
         "QueryPerformanceFrequency" => performance_frequency as *const c_void,
@@ -175,6 +233,44 @@ extern "win64" fn handle() -> *mut c_void {
     ptr::dangling_mut()
 }
 
+/// `SYSTEM_INFO`
+#[repr(C)]
+struct SystemInfo {
+    architecture: u32,
+    page_size: u32,
+    first_address: usize,
+    last_address: usize,
+    active_processors: usize,
+    processor_count: u32,
+    processor_type: u32,
+    allocation_granularity: u32,
+    processor_level: u16,
+    processor_revision: u16,
+}
+
+const _: () = assert!(size_of::<SystemInfo>() == 48);
+
+/// A computer with one processor, so that the game does not plan for more threads than there are.
+unsafe extern "win64" fn system_info(info: *mut SystemInfo) {
+    const AMD64: u32 = 9;
+    const X86_64: u32 = 8664;
+
+    let computer = SystemInfo {
+        architecture: AMD64,
+        page_size: 0x1000,
+        first_address: 0x1_0000,
+        last_address: 0x7ff_fffe_ffff,
+        active_processors: 1,
+        processor_count: 1,
+        processor_type: X86_64,
+        allocation_granularity: 0x1_0000,
+        processor_level: 0,
+        processor_revision: 0,
+    };
+    // SAFETY: the game gives a place for one of these.
+    unsafe { info.write(computer) };
+}
+
 extern "win64" fn current_thread_id() -> u32 {
     1
 }
@@ -242,14 +338,19 @@ from_libc! {
     strchr(text: *const c_char, letter: c_int) -> *mut c_char = libc::strchr;
     strrchr(text: *const c_char, letter: c_int) -> *mut c_char = libc::strrchr;
     strncpy(to: *mut c_char, from: *const c_char, size: usize) -> *mut c_char = libc::strncpy;
+    strcpy(to: *mut c_char, from: *const c_char) -> *mut c_char = libc::strcpy;
+    strcat(to: *mut c_char, from: *const c_char) -> *mut c_char = libc::strcat;
+    strncat(to: *mut c_char, from: *const c_char, size: usize) -> *mut c_char = libc::strncat;
     strnicmp(a: *const c_char, b: *const c_char, size: usize) -> c_int = libc::strncasecmp;
     atoi(text: *const c_char) -> c_int = libc::atoi;
     atof(text: *const c_char) -> f64 = libc::atof;
+    strtod(text: *const c_char, end: *mut *mut c_char) -> f64 = libc::strtod;
     isalpha(letter: c_int) -> c_int = libc::isalpha;
     isdigit(letter: c_int) -> c_int = libc::isdigit;
     isalnum(letter: c_int) -> c_int = libc::isalnum;
     isspace(letter: c_int) -> c_int = libc::isspace;
     isupper(letter: c_int) -> c_int = libc::isupper;
+    isxdigit(letter: c_int) -> c_int = libc::isxdigit;
     malloc(size: usize) -> *mut c_void = libc::malloc;
     free(block: *mut c_void) -> () = libc::free;
 }
@@ -293,6 +394,60 @@ unsafe extern "win64" fn strcat_s(to: *mut c_char, room: usize, from: *const c_c
         let used = libc::strlen(to);
         strcpy_s(to.add(used), room - used, from)
     }
+}
+
+unsafe extern "win64" fn wcslen(text: *const u16) -> usize {
+    // SAFETY: the game vouches for its argument, so there is a zero at the end.
+    (0..).take_while(|&at| unsafe { *text.add(at) } != 0).count()
+}
+
+unsafe extern "win64" fn wcsncpy_s(to: *mut u16, room: usize, from: *const u16, most: usize) -> c_int {
+    // SAFETY: the game vouches for its arguments.
+    unsafe {
+        let length = (0..most).take_while(|&at| *from.add(at) != 0).count();
+        // As in `strncpy_s`.
+        let length = if most == usize::MAX { length.min(room - 1) } else { length };
+        if length >= room {
+            *to = 0;
+            return ERANGE;
+        }
+        ptr::copy_nonoverlapping(from, to, length);
+        *to.add(length) = 0;
+    }
+    0
+}
+
+unsafe extern "win64" fn wcscpy_s(to: *mut u16, room: usize, from: *const u16) -> c_int {
+    // SAFETY: the game vouches for its arguments.
+    unsafe { wcsncpy_s(to, room, from, wcslen(from)) }
+}
+
+/// Only numbers to the base 10 have a sign. Others show the bits.
+unsafe extern "win64" fn itoa_s(number: c_int, to: *mut u8, room: usize, base: c_int) -> c_int {
+    let base = base.cast_unsigned();
+    let (mut rest, is_negative) =
+        if base == 10 { (number.unsigned_abs(), number < 0) } else { (number.cast_unsigned(), false) };
+    let mut text = vec![0];
+    loop {
+        text.push(char::from_digit(rest % base, base).map_or(b'?', |digit| digit as u8));
+        rest /= base;
+        if rest == 0 {
+            break;
+        }
+    }
+    if is_negative {
+        text.push(b'-');
+    }
+    text.reverse();
+    // SAFETY: the game vouches for the room at `to`.
+    unsafe {
+        if text.len() > room {
+            *to = 0;
+            return ERANGE;
+        }
+        ptr::copy_nonoverlapping(text.as_ptr(), to, text.len());
+    }
+    0
 }
 
 unsafe extern "win64" fn strtok_s(text: *mut c_char, ends: *const c_char, rest: *mut *mut c_char) -> *mut c_char {
@@ -412,9 +567,34 @@ extern "win64" fn toupper(letter: c_int) -> c_int {
     if (b'a'.into()..=b'z'.into()).contains(&letter) { letter - 32 } else { letter }
 }
 
+extern "win64" fn towupper(letter: u16) -> u16 {
+    if (b'a'.into()..=b'z'.into()).contains(&letter) { letter - 32 } else { letter }
+}
+
+/// Letters of all languages count, also in the "C" locale. Microsoft's tables can differ from Unicode's for rare ones.
+fn is_wide(letter: u16, is_kind: impl Fn(char) -> bool) -> c_int {
+    char::from_u32(letter.into()).is_some_and(is_kind).into()
+}
+
+extern "win64" fn iswalpha(letter: u16) -> c_int {
+    is_wide(letter, char::is_alphabetic)
+}
+
+extern "win64" fn iswdigit(letter: u16) -> c_int {
+    is_wide(letter, |letter| letter.is_ascii_digit())
+}
+
+extern "win64" fn iswalnum(letter: u16) -> c_int {
+    is_wide(letter, |letter| letter.is_alphabetic() || letter.is_ascii_digit())
+}
+
+extern "win64" fn iswspace(letter: u16) -> c_int {
+    is_wide(letter, char::is_whitespace)
+}
+
 macro_rules! from_std {
-    ($($name:ident($($argument:ident),*) = $value:expr;)*) => {$(
-        extern "win64" fn $name($($argument: f32),*) -> f32 { $value }
+    ($number:ty: $($name:ident($($argument:ident),*) = $value:expr;)*) => {$(
+        extern "win64" fn $name($($argument: $number),*) -> $number { $value }
     )*};
 }
 
@@ -426,7 +606,7 @@ extern "win64" fn is_finite(number: f64) -> i32 {
     number.is_finite().into()
 }
 
-from_std! {
+from_std! { f32:
     powf(x, y) = x.powf(y);
     sinf(x) = x.sin();
     cosf(x) = x.cos();
@@ -443,8 +623,93 @@ from_std! {
     ceilf(x) = x.ceil();
 }
 
+from_std! { f64:
+    pow(x, y) = x.powf(y);
+    sin(x) = x.sin();
+    cos(x) = x.cos();
+    tan(x) = x.tan();
+    acos(x) = x.acos();
+    asin(x) = x.asin();
+    atan(x) = x.atan();
+    atan2(y, x) = y.atan2(x);
+    exp(x) = x.exp();
+    log(x) = x.ln();
+    sqrt(x) = x.sqrt();
+    fabs(x) = x.abs();
+    fmod(x, y) = x % y;
+    floor(x) = x.floor();
+    ceil(x) = x.ceil();
+}
+
 unsafe extern "win64" fn modff(value: f32, whole: *mut f32) -> f32 {
     // SAFETY: the game says where it wants the whole number.
     unsafe { whole.write(value.trunc()) };
     value.fract()
+}
+
+unsafe extern "win64" fn modf(value: f64, whole: *mut f64) -> f64 {
+    // SAFETY: the game says where it wants the whole number.
+    unsafe { whole.write(value.trunc()) };
+    value.fract()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What `_itoa_s` writes into a buffer of this size, and what it returns.
+    fn digits(number: c_int, base: c_int, room: usize) -> (c_int, String) {
+        let mut buffer = [b'#'; 40];
+        // SAFETY: the buffer is larger than `room`.
+        let result = unsafe { itoa_s(number, buffer.as_mut_ptr(), room, base) };
+        let end = buffer.iter().position(|&byte| byte == 0).expect("the text ends");
+        assert!(buffer[room..].iter().all(|&byte| byte == b'#'), "wrote past the end");
+        (result, String::from_utf8_lossy(&buffer[..end]).into_owned())
+    }
+
+    #[test]
+    fn numbers_become_text_as_in_microsofts_library() {
+        assert_eq!(digits(0, 10, 2), (0, "0".into()));
+        assert_eq!(digits(i32::MIN, 10, 12), (0, "-2147483648".into()));
+        assert_eq!(digits(-1, 16, 9), (0, "ffffffff".into()));
+        assert_eq!(digits(-1, 2, 33), (0, "1".repeat(32)));
+        assert_eq!(digits(1234, 10, 5), (0, "1234".into()));
+        assert_eq!(digits(1234, 10, 4), (ERANGE, String::new()));
+    }
+
+    /// What `wcsncpy_s` makes of "pipboy" in a buffer of this size.
+    fn copied(room: usize, most: usize) -> (c_int, String) {
+        let from: Vec<u16> = "pipboy\0".encode_utf16().collect();
+        let mut to = [u16::from(b'#'); 10];
+        // SAFETY: the text ends with a zero, and the buffer is larger than `room`.
+        let result = unsafe { wcsncpy_s(to.as_mut_ptr(), room, from.as_ptr(), most) };
+        // SAFETY: the function ends the text, and the buffer has zero or more letters before that.
+        let length = unsafe { wcslen(to.as_ptr()) };
+        assert!(to[room..].iter().all(|&letter| letter == u16::from(b'#')), "wrote past the end");
+        (result, String::from_utf16_lossy(&to[..length]))
+    }
+
+    #[test]
+    fn wide_text_is_copied_whole_or_not_at_all() {
+        assert_eq!(copied(7, 6), (0, "pipboy".into()));
+        assert_eq!(copied(7, 99), (0, "pipboy".into()));
+        assert_eq!(copied(4, 3), (0, "pip".into()));
+        assert_eq!(copied(6, 6), (ERANGE, String::new()));
+        // This limit asks for as much as fits.
+        assert_eq!(copied(4, usize::MAX), (0, "pip".into()));
+    }
+
+    #[test]
+    fn numbers_split_towards_zero() {
+        let mut whole = 0.0;
+        // SAFETY: there is a place for the whole number.
+        let rest = unsafe { modf(-2.25, &mut whole) };
+        assert_eq!((rest, whole), (-0.25, -2.0));
+    }
+
+    #[test]
+    fn only_plain_letters_change_their_case() {
+        assert_eq!(b"az{A".map(|letter| towupper(letter.into())), [0x41, 0x5a, 0x7b, 0x41]);
+        assert_eq!(towupper(0xe9), 0xe9);
+    }
 }
