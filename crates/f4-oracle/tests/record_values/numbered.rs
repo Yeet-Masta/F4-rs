@@ -18,6 +18,7 @@ use f4_forms::{
     leveled::{LeveledCharacter, LeveledItem, LeveledSpell},
     person::Person,
     quest::Quest,
+    race::Race,
     world::World,
 };
 use f4_oracle::{data, game::Game, records::GameForm};
@@ -64,19 +65,29 @@ pub fn records() -> &'static [Numbered] {
 
 /// The records as the port sees them.
 pub fn forms() -> &'static Forms {
-    static FORMS: LazyLock<Forms> = LazyLock::new(|| {
-        let mut contents = [&b"TES4"[..], &[0; 20]].concat();
-        for Numbered { tag, id, flags, version, data } in records() {
-            contents.extend(tag.0);
-            let head = [data.len() as u32, *flags, *id, 0, (*version).into()];
-            contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
-            contents.extend(data);
-        }
-        let mut forms = Forms::default();
-        with_origin(|origin| forms.load(origin.plugin, &contents, None)).unwrap();
-        forms
-    });
+    static FORMS: LazyLock<Forms> = LazyLock::new(|| forms_of(records()));
     &FORMS
+}
+
+/// The forms of some records.
+pub fn forms_of(records: &[Numbered]) -> Forms {
+    let mut contents = [&b"TES4"[..], &[0; 20]].concat();
+    for Numbered { tag, id, flags, version, data } in records {
+        contents.extend(tag.0);
+        let head = [data.len() as u32, *flags, *id, 0, (*version).into()];
+        contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
+        contents.extend(data);
+    }
+    let mut forms = Forms::default();
+    with_origin(|origin| forms.load(origin.plugin, &contents, None)).unwrap();
+    forms
+}
+
+impl Numbered {
+    /// A made-up record.
+    pub fn new(tag: Tag, id: u32, data: Vec<u8>) -> Self {
+        Self { tag, id, flags: 0, version: 131, data }
+    }
 }
 
 #[derive(Default)]
@@ -152,25 +163,37 @@ impl All {
                 let (numbers, rest) = part.data.as_chunks::<4>();
                 let mut numbers = numbers.to_vec();
                 let owner = numbers.first().and_then(|id| find(u32::from_le_bytes(*id)));
+                if (record.tag, part.tag) == (Race::TAG, Tag(*b"TTEC")) {
+                    data.extend(field(part.tag, &resolve_colors(part.data, record.version, &find)));
+                    continue;
+                }
                 let links = match (&record.tag.0, &part.tag.0) {
                     (b"LVLI" | b"LVLN" | b"LVSP", b"LVLO") => 1..2,
                     (b"LVLI" | b"LVLN" | b"LVSP", b"LVLG" | b"LVSG") => 0..1,
                     // Each has a number behind it, which is done below.
                     (b"LVLI" | b"LVLN" | b"LVSP", b"LLKC") => 0..numbers.len(),
+                    (b"NPC_" | b"RACE" | b"CLAS", b"PRPS") => 0..numbers.len(),
                     // A person has a global there, a faction a number.
                     (b"LVLI" | b"LVLN" | b"LVSP", b"COED") => {
                         0..if owner.is_some_and(|(_, tag)| tag == Person::TAG) { 2 } else { 1 }
                     }
                     (b"WEAP", b"LNAM") => 0..1,
-                    (b"NPC_", b"TPLT" | b"LTPT" | b"LTPC" | b"RNAM") => 0..1,
+                    (
+                        b"NPC_",
+                        b"TPLT" | b"LTPT" | b"LTPC" | b"RNAM" | b"CNAM" | b"ANAM" | b"HCLF" | b"BCLF" | b"FTST"
+                        | b"ZNAM" | b"GNAM" | b"PFRN" | b"DOFT" | b"SOFT" | b"CRIF" | b"DPLT" | b"CSCR" | b"CS2K"
+                        | b"CS2D" | b"PNAM" | b"HEAD" | b"ENAM",
+                    ) => 0..1,
                     (b"NPC_", b"TPTA") => 0..13,
+                    (b"NPC_" | b"RACE", b"APPR") => 0..numbers.len(),
+                    (b"RACE", b"HEAD" | b"RPRM" | b"RPRF" | b"DFTM" | b"DFTF" | b"HCLF" | b"INAM" | b"JNAM") => 0..1,
+                    (b"HDPT", b"HNAM") => 0..1,
+                    (b"DOBJ", b"DNAM") => 1..numbers.len(),
                     _ => 0..0,
                 };
-                let step = if part.tag.0 == *b"LLKC" { 2 } else { 1 };
+                let step = if matches!(&part.tag.0, b"LLKC" | b"PRPS" | b"DNAM") { 2 } else { 1 };
                 for number in numbers[links].iter_mut().step_by(step) {
-                    let old = u32::from_le_bytes(*number);
-                    let new = if old == 0 { 0 } else { find(old).map_or(MISSING, |(id, _)| id) };
-                    *number = new.to_le_bytes();
+                    *number = resolve_link(*number, &find);
                 }
                 data.extend(field(part.tag, &[numbers.as_flattened(), rest].concat()));
             }
@@ -300,6 +323,25 @@ impl All {
     }
 }
 
+/// The new number of the form that a link leads to.
+fn resolve_link(link: [u8; 4], find: impl Fn(u32) -> Option<(u32, Tag)>) -> [u8; 4] {
+    let old = u32::from_le_bytes(link);
+    // No record has to define the forms that are built in.
+    let missing = if old <= BUILT_IN { old } else { MISSING };
+    find(old).map_or(missing, |(id, _)| id).to_le_bytes()
+}
+
+/// Gives the colors of a tint their new numbers.
+fn resolve_colors(data: &[u8], version: u16, find: impl Fn(u32) -> Option<(u32, Tag)>) -> Vec<u8> {
+    let size = if version < 0x6e { 10 } else { 14 };
+    let mut data = data.to_vec();
+    for color in data.chunks_exact_mut(size) {
+        let (link, _) = color.split_first_chunk_mut().unwrap();
+        *link = resolve_link(*link, &find);
+    }
+    data
+}
+
 /// Changes a part of a field that has this tag.
 fn change(data: &[u8], tag: &[u8; 4], change: impl Fn(&mut [u8])) -> Vec<u8> {
     let changed = Fields::new(data).map(Result::unwrap).flat_map(|part| {
@@ -325,8 +367,13 @@ impl GameForms {
     /// Lets the game read the records of types that `is_read` names, and make empty forms for all others. Their links
     /// are still numbers.
     pub fn load(game: &Game, is_read: impl Fn(Tag) -> bool) -> Self {
+        Self::load_records(game, records(), is_read)
+    }
+
+    /// The same for other records than those of [`records`].
+    pub fn load_records(game: &Game, records: &[Numbered], is_read: impl Fn(Tag) -> bool) -> Self {
         let mut forms = Self { addresses: HashMap::new(), ids: HashMap::new() };
-        for Numbered { tag, id, flags, version, data } in records() {
+        for Numbered { tag, id, flags, version, data } in records {
             let form = if is_read(*tag) {
                 Some(game.load_form_with(*tag, *flags, *version, data))
             } else {
@@ -342,6 +389,12 @@ impl GameForms {
 
     pub fn get(&self, id: u32) -> Option<GameForm> {
         self.addresses.get(&id).map(|&address| GameForm { address })
+    }
+
+    /// Lets a form that the game already had take the place of the one with this number.
+    pub fn replace(&mut self, id: u32, form: &GameForm) {
+        self.addresses.insert(id, form.address);
+        self.ids.insert(form.address, id);
     }
 
     /// Lets a form of the game count as none.

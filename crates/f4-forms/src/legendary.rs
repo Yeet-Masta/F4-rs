@@ -2,7 +2,7 @@
 
 use f4_core::{random::Random, settings::settings};
 
-use crate::{cast::lowest_bytes, person::Templates};
+use crate::cast::lowest_bytes;
 
 settings! {
     /// How many enemies are legendary.
@@ -110,13 +110,14 @@ impl LegendaryOdds {
         self.since_last
     }
 
-    /// Whether the next one who appears is legendary. Ask once for each who chooses templates and is alive.
+    /// Whether the next one who appears is legendary. Ask once for each who takes templates from leveled lists and is
+    /// alive.
     ///
-    /// `chance` is the value that the global [`legendary_chance`](Templates::legendary_chance) has now, in percent,
-    /// before the difficulty changes it. Only those can be legendary who have one, and a template for it.
+    /// `chance` is the value that the global [`legendary_chance`](crate::person::Templates::legendary_chance) has now,
+    /// in percent, before the difficulty changes it. It is nothing for those who cannot be legendary, because they have
+    /// no such global or no template for it. They count as well.
     pub fn is_next(
         &mut self,
-        templates: &Templates,
         chance: Option<f32>,
         difficulty: Difficulty,
         settings: &LegendarySettings,
@@ -125,17 +126,17 @@ impl LegendaryOdds {
         let (chance_factor, rarity_factor) = settings.factors(difficulty);
         self.since_last = self.since_last.wrapping_add(1);
         // The original only keeps the lowest bytes.
-        if self.since_last <= lowest_bytes(rarity_factor * settings.rarity as f32) || templates.legendary.is_none() {
+        if self.since_last <= lowest_bytes(rarity_factor * settings.rarity as f32) {
             return false;
         }
         let Some(chance) = chance else { return false };
         let roll = random.index_between(0, 100) as f32;
         // If the chance is not a number, it always happens.
-        let is_legendary = !(roll >= chance * chance_factor);
-        if is_legendary {
+        let is_missed = roll >= chance * chance_factor;
+        if !is_missed {
             self.since_last = 0;
         }
-        is_legendary
+        !is_missed
     }
 }
 
@@ -144,12 +145,9 @@ mod tests {
     use f4_core::random::Random;
 
     use super::{Difficulty, LegendaryOdds, LegendarySettings};
-    use crate::{FormId, Link, person::Templates};
-
     fn after(since_last: u32, chance: Option<f32>, difficulty: Difficulty) -> (bool, u32) {
-        let templates = Templates { legendary: Some(Link::new(FormId(1))), ..Templates::default() };
         let (mut odds, settings) = (LegendaryOdds::after(since_last), LegendarySettings::default());
-        let is_legendary = odds.is_next(&templates, chance, difficulty, &settings, &mut Random::new(1));
+        let is_legendary = odds.is_next(chance, difficulty, &settings, &mut Random::new(1));
         (is_legendary, odds.since_last())
     }
 
@@ -166,9 +164,6 @@ mod tests {
     fn who_has_no_chance_is_never_legendary() {
         assert_eq!(after(5000, None, Difficulty::Hard), (false, 5001));
         assert_eq!(after(5000, Some(0.0), Difficulty::Hard), (false, 5001));
-        let mut odds = LegendaryOdds::after(5000);
-        let (settings, mut random) = (LegendarySettings::default(), Random::new(1));
-        assert!(!odds.is_next(&Templates::default(), Some(100.0), Difficulty::Hard, &settings, &mut random));
     }
 
     #[test]

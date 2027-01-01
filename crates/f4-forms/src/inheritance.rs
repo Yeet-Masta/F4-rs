@@ -11,8 +11,10 @@ use crate::{
     Any, Form, FormId, Forms, Link,
     class::Properties,
     combat::CombatStyle,
-    draw::{Conditions, Draw},
+    draw::{Challenge, ChallengeSettings, Conditions, Draw},
+    legendary::{Difficulty, LegendaryOdds, LegendarySettings},
     leveled::LeveledCharacter,
+    levels::{LevelSettings, LevelVariation, Place},
     person::{Attacks, Person, PersonStats},
     vitals::{KnownValues, VitalSettings},
 };
@@ -104,14 +106,52 @@ pub struct Chosen {
 /// How templates for somebody are chosen.
 #[derive(Clone, Copy, Debug)]
 pub struct Choice<'a, 'f> {
-    /// What the dice depend on. The level of the player is no limit here.
+    /// What the dice depend on. The level of the player is no limit here, and which entries can be taken follows from
+    /// `difficulty`.
     pub draw: &'a Draw<'f>,
-    /// The level of who appears. [`Challenge`](crate::draw::Challenge) gives it, and [`Draw::levels`].
-    pub level: u16,
-    /// Whether it is a legendary one, whose templates all come from [`legendary`](crate::person::Templates::legendary).
-    pub is_legendary: bool,
+    /// Where the person appears.
+    pub place: Place<'a>,
+    /// Numbers for the level of the place.
+    pub level_settings: &'a LevelSettings,
+    /// [How hard the person was placed](crate::placed::PlacedPerson::level_choice).
+    pub difficulty: Option<u32>,
+    /// Numbers for that.
+    pub challenge_settings: &'a ChallengeSettings,
+    /// How likely it is a legendary one. Nothing for those who are dead already.
+    pub legendary: Option<(Difficulty, &'a LegendarySettings)>,
     /// The person for lists that give none (the default object `FallBackLeveledActorBase`).
     pub fallback: Option<FormId>,
+}
+
+/// What goes on from one who appears to the next.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Encounters {
+    /// Who is legendary.
+    pub legendary: LegendaryOdds,
+    /// How the levels differ.
+    pub variation: LevelVariation,
+}
+
+impl Choice<'_, '_> {
+    /// Takes something from a list, for the level that is next.
+    fn take(
+        &self,
+        list: FormId,
+        is_legendary: bool,
+        variation: &mut LevelVariation,
+        random: &mut Random,
+    ) -> Option<(FormId, Conditions)> {
+        let player_level = self.draw.player_level;
+        let challenge = if is_legendary {
+            Challenge::new(self.place.level(player_level, self.level_settings), None, self.challenge_settings)
+        } else {
+            let level = variation.next_level(self.place, player_level, self.level_settings);
+            Challenge::new(level, self.difficulty, self.challenge_settings)
+        };
+        let draw = Draw { is_limited_to_player: false, levels: challenge.levels, ..*self.draw };
+        let first = draw.take(list, challenge.level, 1, random).into_iter().next()?;
+        Some((first.form, first.conditions))
+    }
 }
 
 /// A template of a person.
@@ -176,17 +216,28 @@ impl<'a> People<'a> {
 
     /// Chooses people from the leveled lists that somebody has as templates.
     ///
-    /// Gives nothing if there are no such lists. Then the person can appear as is.
-    pub fn choose(&self, person: &Person, choice: Choice<'_, '_>, random: &mut Random) -> Option<Chosen> {
+    /// Gives nothing if there are no such lists. Then the person can appear as is. Otherwise, the dice can make it a
+    /// legendary one, whose templates all come from [`legendary`](crate::person::Templates::legendary).
+    pub fn choose(
+        &self,
+        person: &Person,
+        choice: &Choice<'_, '_>,
+        encounters: &mut Encounters,
+        random: &mut Random,
+    ) -> Option<Chosen> {
         let templates = &person.templates;
         let lists = [templates.base].into_iter().chain(templates.parts.into_iter().flatten());
         let has_list = lists.flatten().any(|link| matches!(self.source(link), Some(Source::List(_))));
         if person.stats.from_templates == 0 || !has_list {
             return None;
         }
-        let legendary = templates.legendary.filter(|_| choice.is_legendary);
+        let legendary = templates.legendary.filter(|link| self.source(*link).is_some());
+        let chance = templates.legendary_chance.and_then(choice.draw.globals);
+        let is_legendary = choice.legendary.is_some_and(|(difficulty, settings)| {
+            encounters.legendary.is_next(legendary.and(chance), difficulty, settings, random)
+        });
+        let legendary = legendary.filter(|_| is_legendary);
         let is_each_anew = person.stats.flags & PersonStats::CHOOSES_FOR_EACH_PART != 0;
-        let draw = Draw { is_limited_to_player: false, ..*choice.draw };
         let mut known = HashMap::new();
         let mut chosen = Chosen::default();
         for (part, place) in PersonPart::ALL.into_iter().zip(&mut chosen.people) {
@@ -203,15 +254,14 @@ impl<'a> People<'a> {
                 *place = same;
                 continue;
             }
-            let taken = draw.take(list, choice.level, 1, random);
-            let first = taken.into_iter().next();
-            let found = first.as_ref().map(|first| first.form).filter(|id| self.forms.people.get(*id).is_some());
+            let taken = choice.take(list, is_legendary, &mut encounters.variation, random);
+            let found = taken.as_ref().map(|(form, _)| *form).filter(|id| self.forms.people.get(*id).is_some());
             *place = found.or(choice.fallback);
             if !is_each_anew && place.is_some() {
                 known.insert(list, *place);
             }
-            if let (PersonPart::Traits, Some(first)) = (part, first) {
-                chosen.conditions = first.conditions;
+            if let (PersonPart::Traits, Some((_, conditions))) = (part, taken) {
+                chosen.conditions = conditions;
             }
         }
         Some(chosen)
@@ -492,6 +542,8 @@ fn attacks(person: &Person, template: Option<&Form<Person>>) -> Attacks {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::LazyLock;
+
     use super::*;
     use crate::{
         FormType,
@@ -502,6 +554,8 @@ mod tests {
         race::Race,
     };
 
+    static LEVELS: LazyLock<LevelSettings> = LazyLock::new(LevelSettings::default);
+    static CHALLENGE: LazyLock<ChallengeSettings> = LazyLock::new(ChallengeSettings::default);
     const LIST: u32 = 0x800;
     const ITEMS: [u32; 2] = [0x900, 0x901];
 
@@ -527,6 +581,19 @@ mod tests {
         let entries: Vec<_> = entries.iter().map(|&id| (b"LVLO", numbers(&[1, id, 1]))).collect();
         let items = ITEMS.map(|id| record(MiscItem::TAG, id, &[])).concat();
         forms(&[items, people.concat(), record(LeveledCharacter::TAG, LIST, &entries)])
+    }
+
+    /// What counts for somebody who is not legendary, anywhere.
+    fn choice<'a, 'f>(draw: &'a Draw<'f>) -> Choice<'a, 'f> {
+        Choice {
+            draw,
+            place: Place::Anywhere,
+            level_settings: &LEVELS,
+            difficulty: None,
+            challenge_settings: &CHALLENGE,
+            legendary: None,
+            fallback: None,
+        }
     }
 
     fn level(people: &People<'_>, id: u32) -> u16 {
@@ -626,8 +693,9 @@ mod tests {
             let original = people.get(FormId(1)).unwrap();
             let mut different = 0;
             for seed in 1..=50 {
-                let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
-                let chosen = people.choose(&original.data, choice, &mut Random::new(seed)).unwrap();
+                let choice = choice(&draw);
+                let chosen =
+                    people.choose(&original.data, &choice, &mut Encounters::default(), &mut Random::new(seed)).unwrap();
                 let of = |part| chosen.people[part as usize];
                 assert_eq!([of(PersonPart::Factions), of(PersonPart::Keywords)], [Some(FormId(5)), None]);
                 let appeared = people.appear(original, &chosen, 1);
@@ -662,10 +730,12 @@ mod tests {
             is_limited_to_player: false,
             levels: Levels::OfList,
         };
-        let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
+        let choice = choice(&draw);
         let chosen = [1, 2, 3].map(|id| {
             let person = &people.get(FormId(id)).unwrap().data;
-            people.choose(person, choice, &mut Random::new(1)).map(|chosen| chosen.people[PersonPart::Stats as usize])
+            people
+                .choose(person, &choice, &mut Encounters::default(), &mut Random::new(1))
+                .map(|chosen| chosen.people[PersonPart::Stats as usize])
         });
         // The first one knows the list of the template.
         assert_eq!(chosen, [Some(Some(FormId(3))), Some(Some(FormId(3))), None]);

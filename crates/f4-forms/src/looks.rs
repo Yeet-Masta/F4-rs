@@ -118,6 +118,19 @@ impl Head {
     fn tint_choices(&self) -> impl Iterator<Item = &TintChoice> {
         self.tints.iter().flat_map(|group| &group.choices)
     }
+
+    /// The place of a tint among all choices. Those that only the other sex has are at the beginning.
+    fn place_of_tint(&self, id: u16) -> usize {
+        let mut before = 0;
+        for group in &self.tints {
+            // If a tint is there twice, the first group counts, and in it the last place.
+            if let Some(place) = group.choices.iter().rposition(|choice| choice.id == id) {
+                return before + place;
+            }
+            before += group.choices.len();
+        }
+        0
+    }
 }
 
 /// The parts of a head while they are collected.
@@ -173,9 +186,35 @@ impl Person {
             tint.take_color(&choice.look, forms);
             true
         });
-        let order: Vec<_> = race.heads[sex].tint_choices().map(|tint| tint.id).collect();
-        // The first ones are also those that only the other sex has.
-        self.looks.tints.sort_by_key(|tint| order.iter().rposition(|id| *id == tint.id).unwrap_or(0));
+        let head = &race.heads[sex];
+        sort_tints(&mut self.looks.tints, |tint| head.place_of_tint(tint.id));
+    }
+}
+
+/// Sorts tints by their places, which is the order in which they are painted over each other.
+///
+/// Those of the same place change their order as in the original. Some people have only tints of the other sex, which
+/// are all at the beginning, and one would see the difference.
+fn sort_tints(mut tints: &mut [Tint], place: impl Fn(&Tint) -> usize + Copy) {
+    while let Some(mut last) = tints.len().checked_sub(1).filter(|last| *last > 0) {
+        let middle = place(&tints[0]);
+        let mut first = 0;
+        while first < last {
+            while first < last && place(&tints[last]) > middle {
+                last -= 1;
+            }
+            while first < last && place(&tints[first]) <= middle {
+                first += 1;
+            }
+            tints.swap(first, last);
+        }
+        tints.swap(0, last);
+        let (below, rest) = tints.split_at_mut(last);
+        let above = &mut rest[1..];
+        // The shorter part is sorted first, so that there are never many calls inside each other.
+        let (shorter, longer) = if below.len() < above.len() { (below, above) } else { (above, below) };
+        sort_tints(shorter, place);
+        tints = longer;
     }
 }
 
@@ -214,9 +253,11 @@ mod tests {
         head::HeadPart,
         keyword::Keyword,
         made_up::{forms, numbers, record},
-        person::{Person, PersonStats, TintLook},
+        person::{Person, PersonStats, Tint, TintLook},
         race::Race,
     };
+
+    use super::sort_tints;
 
     const RACE: u32 = 0x800;
     const KEYWORD: u32 = 0x801;
@@ -300,6 +341,20 @@ mod tests {
         assert_eq!(tints([9; 4], 21), expected([255; 4], 21));
         assert_eq!(tints([1, 2, 3, 4], 55), expected([1, 2, 3, 4], 20));
         assert_eq!(tints([9; 4], 55), expected([9; 4], 55));
+    }
+
+    #[test]
+    fn tints_of_the_same_place_change_their_order() {
+        let sorted = |places: &[u8]| {
+            let tint = |(id, &strength)| Tint { id, strength, look: TintLook::Mask };
+            let mut tints: Vec<_> = (0..).zip(places).map(tint).collect();
+            sort_tints(&mut tints, |tint| tint.strength.into());
+            tints.iter().map(|tint| (tint.strength, tint.id)).collect::<Vec<_>>()
+        };
+        assert_eq!(sorted(&[]), []);
+        assert_eq!(sorted(&[3, 1, 2]), [(1, 1), (2, 2), (3, 0)]);
+        // Worked out by hand: each step puts the first one behind all others, and what was there to the beginning.
+        assert_eq!(sorted(&[0, 0, 0, 0]), [(0, 1), (0, 2), (0, 3), (0, 0)]);
     }
 
     #[test]

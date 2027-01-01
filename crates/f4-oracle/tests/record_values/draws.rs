@@ -6,6 +6,7 @@ use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{
     FormId, FormType, Link,
+    added::AddedEntries,
     draw::{Conditions, Draw, DrawSettings, Levels, Taken},
     global::Global,
     keyword::Keyword,
@@ -178,6 +179,7 @@ fn leveled_lists_give_the_same() {
         GameForms::load(&game, |tag| LISTS.contains(&tag) || [Global::TAG, Keyword::TAG, Tag(*b"WEAP")].contains(&tag));
     link_lists(&mut game, &game_forms);
     let lists: Vec<_> = records.iter().filter(|record| LISTS.contains(&record.tag)).collect();
+    let nothing_added = AddedEntries::new();
     let mut counts = [0_usize; 3];
     with_player(&mut game, |game, set_level| {
         // SAFETY: the signatures are those of the original, and the game has a pointer to the keyword.
@@ -213,6 +215,7 @@ fn leveled_lists_give_the_same() {
                         }
                         let draw = Draw {
                             forms,
+                            added: &nothing_added,
                             globals: &first_value,
                             settings,
                             special_keyword: Some(Link::new(FormId(keyword))),
