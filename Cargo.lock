@@ -615,6 +615,7 @@ dependencies = [
  "f4-render",
  "f4-save",
  "f4-scene",
+ "f4-script",
  "glam",
  "libc",
  "naga",
@@ -648,6 +649,7 @@ dependencies = [
  "f4-core",
  "f4-formats",
  "glam",
+ "half",
  "thiserror 2.0.27",
  "wgpu",
 ]
@@ -678,7 +680,9 @@ name = "f4-script"
 version = "0.0.0"
 dependencies = [
  "f4-core",
+ "f4-formats",
  "f4-forms",
+ "slotmap",
  "thiserror 2.0.27",
 ]
 

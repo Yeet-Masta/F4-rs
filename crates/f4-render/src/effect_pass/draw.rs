@@ -6,6 +6,7 @@ use f4_formats::{
     shader::{Shader, ShaderGroup},
     texture as image,
 };
+use glam::Vec4;
 use wgpu::*;
 
 use super::{
@@ -41,6 +42,8 @@ pub enum Slot {
 
 /// The depth of what is already drawn.
 const DEPTH_SLOT: u32 = 3;
+/// The buffer with the frames of particles.
+const FRAMES: u32 = 11;
 
 impl Slot {
     /// Whether the texture has colors, which graphics cards must convert.
@@ -191,10 +194,12 @@ impl<'a> EffectPass<'a> {
         let [vertex, pixel] = shaders;
         let [corner_material, pixel_material] = material(shaders, parts, look, view);
         let [_, bones_now] = BONES;
+        let frames = look.sprites.iter().flat_map(|sprites| &sprites.frames).flat_map(Vec4::to_array).collect();
         let of_corners = vec![
             (group::MATERIAL, corner_material),
             (group::GEOMETRY, vertex_geometry(vertex, parts, pose.place, view)),
             (bones_now, bone_matrices(pose.bones)),
+            (FRAMES, frames),
         ];
         let of_pixels = vec![
             (group::TECHNIQUE, technique(pixel, view)),

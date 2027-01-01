@@ -1147,7 +1147,7 @@ address,status,rust_path,note
 0x141bb7070,dropped,,nothing in the executable refers to it
 0x141bb70a0,todo,,
 0x141bb70f0,todo,,
-0x141bb7110,todo,,
+0x141bb7110,ported,f4_render::effect_pass::sprites::DistanceFade::at,crates/f4-oracle/tests/layers/effects.rs::corners_of_particles_match
 0x141bb7200,todo,,
 0x141bb72b0,dropped,,nothing in the executable refers to it
 0x141bb7310,todo,,
@@ -1918,9 +1918,9 @@ address,status,rust_path,note
 0x141bd2f40,todo,,
 0x141bd3000,todo,,
 0x141bd30b0,todo,,
-0x141bd31a0,todo,,
-0x141bd3270,todo,,
-0x141bd3460,todo,,
+0x141bd31a0,generated,,
+0x141bd3270,ported,f4_render::effect_pass::sprites::Sprites::corners,crates/f4-oracle/tests/layers/effects.rs::corners_of_particles_match
+0x141bd3460,ported,f4_render::effect_pass::sprites::Sprites::corners,crates/f4-oracle/tests/layers/effects.rs::corners_of_particles_match
 0x141bd3580,todo,,
 0x141bd35b0,todo,,
 0x141bd35e0,todo,,
