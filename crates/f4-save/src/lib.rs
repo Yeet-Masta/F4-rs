@@ -31,6 +31,7 @@ pub mod inventory;
 pub mod part;
 pub mod plugins;
 pub mod reference;
+pub mod scripts;
 
 pub use self::{
     actor::ChangedActor,
