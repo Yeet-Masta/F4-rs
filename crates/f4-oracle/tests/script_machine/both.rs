@@ -156,6 +156,53 @@ impl<'a> Both<'a> {
         Ok(progress)
     }
 
+    /// Lets both look at whether there are too many stacks. If the log says that there are, the port describes them, which
+    /// the original does on its own way. Returns what the log says, without that.
+    pub fn watch(&mut self, now: u32) -> Vec<(u32, String)> {
+        self.original.watch(now);
+        self.machine.watch_crowd(&self.world, Duration::from_millis(now.into()));
+        let theirs = self.original.log();
+        let ours: Vec<_> = self.machine.take_log().into_iter().filter(|one| !matches!(one, Report::Stack(_))).collect();
+        let ours: Vec<_> = ours.iter().map(|report| report.text(describe)).collect();
+        assert_eq!(ours, theirs.iter().map(|(_, text)| &**text).collect::<Vec<_>>());
+        theirs
+    }
+
+    /// Lets both describe all stacks, and compares that. The original says more: whether stacks are frozen, which those of
+    /// the port never are, and where its packed instructions are. Returns what both say.
+    pub fn describe_stacks(&mut self) -> Vec<String> {
+        self.original.describe_stacks();
+        self.machine.describe_stacks(&self.world);
+        let mut theirs = Vec::<String>::new();
+        for (severity, line) in self.original.log() {
+            assert_eq!(severity, 0);
+            let line = line.replace(" (Freeze state: Unfrozen)", "");
+            if ["\tType: Normal", "\tHas unbind object: No"].contains(&&*line) {
+                continue;
+            }
+            let line = match line.split_once("IP: ") {
+                Some((start, end)) => match end.split_once('\t') {
+                    Some((_, rest)) => format!("{start}{rest}"),
+                    None => continue,
+                },
+                None => line,
+            };
+            match theirs.last_mut() {
+                Some(stack) if !line.starts_with("Dumping") => *stack += &format!("\n{line}"),
+                _ => theirs.push(line),
+            }
+        }
+        let mut ours: Vec<_> = self.machine.take_log().iter().map(|report| report.text(describe)).collect();
+        // Behind those that have not begun, the order is that of a hash table.
+        let has_begun = |stack: &String| !stack.contains("Frame count: 0 ");
+        for stacks in [&mut ours, &mut theirs] {
+            let first = stacks.iter().position(has_begun).unwrap_or(stacks.len());
+            stacks[first..].sort();
+        }
+        assert_eq!(ours, theirs);
+        ours
+    }
+
     /// Compares what both did since the last time.
     pub fn compare_progress(&mut self, what: &str) -> Result<Progress, String> {
         let [ours, theirs] = [&OURS, &THEIRS].map(|diary| diary.with_borrow_mut(|diary| mem::take(&mut diary.events)));

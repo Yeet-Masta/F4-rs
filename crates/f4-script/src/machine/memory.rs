@@ -17,8 +17,10 @@ pub(super) struct Memory {
     largest_page: u32,
     most: u32,
     used: u32,
-    /// Whether the last one that asked for some got none.
+    /// Whether the last function that needed some had to take less, or more than there is.
     pub is_out: bool,
+    /// Lets functions have more than there is.
+    pub is_unlimited: bool,
 }
 
 /// The pages that a stack has. Only the last one has room that can be used.
@@ -47,6 +49,7 @@ impl Memory {
             most: limits.memory.clamp(0x1_2c00, 0x10_0000).unsigned_abs(),
             used: 0,
             is_out: false,
+            is_unlimited: false,
         }
     }
 
@@ -105,10 +108,15 @@ impl Memory {
 
     /// The size of a new page. If there is no room for what is wanted, it is smaller.
     fn page(&mut self, wanted: u32) -> Option<u32> {
-        let left = self.most - self.used;
+        let left = self.most.checked_sub(self.used);
         let wanted = wanted.max(self.smallest_page);
-        self.is_out = wanted > left;
-        let size = if self.is_out { left.min(self.largest_page) } else { wanted };
+        self.is_out = left.is_none_or(|left| wanted > left);
+        let size = if self.is_out && !self.is_unlimited {
+            // What was taken without a limit does not count here, which is an error of the original.
+            left.map_or(self.largest_page, |left| left.min(self.largest_page))
+        } else {
+            wanted
+        };
         self.used += size;
         (size > 0).then_some(size)
     }

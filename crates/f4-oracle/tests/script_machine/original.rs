@@ -282,6 +282,7 @@ fn fake(named: &[(usize, *const c_void)]) -> usize {
 /// The machine.
 pub struct Original<'a> {
     machine: usize,
+    keeper: usize,
     _game: &'a mut Game,
 }
 
@@ -307,17 +308,31 @@ impl<'a> Original<'a> {
         // SAFETY: it has the same signature. Time stands still in all other tests of this program.
         unsafe { game.replace(GET_TIME, time as _) };
 
-        let logger = memory(0xa0);
+        // The part of a `GameVM` that looks after the machine. It has the log and the memory for stacks in it.
+        let keeper = memory(0x87b0);
+        let logger = keeper + 0x130;
         call!(0x1_4270_a160, logger, c"Papyrus".as_ptr() => usize);
         // SAFETY: the first field is the table of the virtual functions.
         unsafe { *(logger as *mut usize) = functions(&[(1, log as _)]).expose_provenance() };
-        let pages = memory(0x40);
+        let pages = keeper + 0xc8;
         call!(0x1_4271_d270, pages, MEMORY[0], MEMORY[1], MEMORY[2], MEMORY[3] => usize);
         let handles =
             fake(&[(1, is_type as _), (3, yes as _), (4, yes as _), (6, no_handle as _), (15, name_handle as _)]);
         let others = fake(&[]);
         let machine = memory(0xc080);
         call!(0x1_4273_0b50, machine, logger, pages, handles, fake(&[]), others, others, 0, others => usize);
+
+        /// Where the machine tells how many stacks there are, and where the keeper hears it.
+        const NUMBERS: usize = 0x28;
+        const EAR: usize = 0x10;
+        /// `GameVM::ProcessEvent`.
+        const HEAR: usize = 0x1_4137_3570;
+        // SAFETY: fields of a `GameVM`: the machine, and the table of the base class that hears events.
+        unsafe {
+            *((keeper + 0xb0) as *mut usize) = machine;
+            *((keeper + EAR) as *mut usize) = functions(&[(1, HEAR as _)]).expose_provenance();
+        }
+        call!(0x1_4276_8a70, machine + NUMBERS, keeper + EAR => usize);
 
         let store = Box::leak(Box::new(Store {
             functions: functions(&[
@@ -341,7 +356,7 @@ impl<'a> Original<'a> {
         call!(0x1_4271_d990, loader, logger, 1, 0 => usize);
         call!(0x1_4271_db30, loader, &raw const store => usize);
         call!(0x1_4273_16d0, machine, loader => usize);
-        Self { machine, _game: game }
+        Self { machine, keeper, _game: game }
     }
 
     /// Says that a class is one of the game, whose handles have the bit `number`.
@@ -557,7 +572,28 @@ impl<'a> Original<'a> {
 
     /// `Update`: begins and ends the calls that the machine has put off.
     pub fn update(&self, milliseconds: f32) {
+        // `GameVM::Update` remembers whether there was memory enough, before it updates the machine.
+        const NO_MEMORY: u32 = 8;
+        // SAFETY: a field of the keeper.
+        unsafe {
+            let problems = (self.keeper + 0x87a0) as *mut u32;
+            *problems = *problems & !NO_MEMORY | if get(self.keeper, 0xe1) { NO_MEMORY } else { 0 };
+        }
         self.spend(0x1_4273_17c0, milliseconds);
+    }
+
+    /// `GameVM::HandleOverflows`: looks at whether there are too many stacks. `now` is in milliseconds.
+    pub fn watch(&self, now: u32) {
+        // SAFETY: the keeper's time with that in menus.
+        unsafe { *((self.keeper + 0x610) as *mut u32) = now };
+        call!(0x1_4137_76c0, self.keeper => usize);
+    }
+
+    /// Writes into the log what all stacks do.
+    pub fn describe_stacks(&self) {
+        /// Where the machine has its base class `IVMDebugInterface`.
+        const DEBUG: usize = 0x20;
+        call!(0x1_4273_cc00, self.machine + DEBUG => usize);
     }
 
     fn spend(&self, address: usize, milliseconds: f32) {

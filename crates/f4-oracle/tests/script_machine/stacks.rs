@@ -266,6 +266,82 @@ fn stacks_can_block_each_other() {
     }
 }
 
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_log_describes_stacks() {
+    let mut game = game();
+    let (mut both, workers) = workers(&mut game, 2);
+    let mut text = String::new();
+    for round in 0..3 {
+        for (number, function) in (0..).zip(["Visit", "Hello", "Wait", "Deep"]) {
+            both.start(number, "Worker", Some(workers[round % 2]), function, &arguments(0, 7));
+            both.start(number, "Game", None, "WaitNow", &[Argument::Text("a \"b\""), Argument::Integer(-3)]);
+        }
+        for _ in 0..3 {
+            text += &both.describe_stacks().join("\n");
+            both.frame(0.0, 30.0);
+        }
+    }
+    for state in ["Running", "Waiting on latent function", "Waiting on other stack for call"] {
+        assert!(text.contains(state), "{state}");
+    }
+}
+
+/// With more than 200 stacks, or 100 that wait for others, or too little memory, all get more time and memory. After five
+/// seconds of that, the log says so, but not more than once in a minute.
+#[test]
+#[ignore = "needs the game's executable"]
+fn too_many_stacks() {
+    let mut game = game();
+    // What they do, how many, on how many objects, and what the log says.
+    let cases = [
+        ("WaitNow", 201, 201, Some("running")),
+        ("WaitNow", 200, 200, None),
+        ("Hello", 102, 1, Some("suspended")),
+        ("Hello", 101, 1, None),
+        ("Hello", 250, 1, Some("running and suspended")),
+        ("WaitNow", 190, 190, None),
+    ];
+    for (function, count, objects, problem) in cases {
+        let (mut both, workers) = workers(&mut game, objects);
+        for number in 0..count {
+            let worker = workers[number as usize % workers.len()];
+            both.start(number, "Worker", Some(worker), function, &arguments(0, number as i32));
+        }
+        let mut told = Vec::new();
+        for frame in 1..90 {
+            // After the second update, nothing changes any more.
+            if frame < 3 {
+                both.frame(PLENTY, PLENTY);
+            }
+            let now = frame * 1000;
+            told.extend(both.watch(now).into_iter().filter(|(_, text)| text.contains("threshold")).map(|one| (now, one)));
+        }
+        println!("{function} {count}: {told:?}");
+        assert_eq!(told.is_empty(), problem.is_none(), "{function} {count}");
+        if let Some(problem) = problem {
+            assert!(told[0].1.1.contains(&format!("Count of {problem} stacks")), "{told:?}");
+        }
+    }
+}
+
+/// As [`stacks_can_block_each_other`], but now somebody looks after the machine.
+#[test]
+#[ignore = "needs the game's executable"]
+fn more_memory_helps() {
+    let mut game = game();
+    let (mut both, workers) = workers(&mut game, 20);
+    for (number, &worker) in (0..).zip(&workers) {
+        both.start(number, "Worker", Some(worker), "Deep", &arguments(0, 0));
+    }
+    let mut ended = 0;
+    for frame in 1..50 {
+        ended += both.frame(PLENTY, PLENTY).ended.len();
+        both.watch(frame * 16);
+    }
+    assert_eq!(ended, 20);
+}
+
 /// Functions without any step are not even called, so the answer is there at once.
 #[test]
 #[ignore = "needs the game's executable"]

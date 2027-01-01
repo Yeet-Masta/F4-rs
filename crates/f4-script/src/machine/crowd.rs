@@ -1,4 +1,4 @@
-//! What happens when there are too many stacks: the machine hurries, and after a while it says so in the log.
+//! What happens when there are too many stacks: they get more time and memory, and after a while the log says so.
 
 use std::time::Duration;
 
@@ -7,9 +7,11 @@ use super::{
     calls::Called,
     memory::Memory,
     stack::{Errand, Request, State},
+    text::logged_text_of_value,
 };
 use crate::{
     StackId, Surroundings,
+    class::Body,
     report::{CrowdProblem, Report},
 };
 
@@ -88,15 +90,16 @@ impl Crowd {
 }
 
 impl Machine {
-    /// Looks at whether there are too many stacks, after each [`update`](Self::update). Then the machine lets those that
-    /// wait for each other go on for as long as it takes, and writes into the log what all of them do.
+    /// Looks at whether there are too many stacks, after each [`update`](Self::update). Then those that wait for each other
+    /// get as much time as they need, and all get as much memory as they want. If that does not help for a while, the log
+    /// says so, with what all of them do.
     ///
     /// `now` is the time that was played, with that in menus.
     pub fn watch_crowd(&mut self, surroundings: &impl Surroundings, now: Duration) {
         let Crowd { waiting, stacks, memory, .. } = &self.crowd;
         let is_crowded = waiting.is_now || stacks.is_now || memory.is_now;
         self.crowd.is_hurrying = is_crowded;
-        self.memory.is_out = is_crowded;
+        self.memory.is_unlimited = is_crowded;
         if let Some(problem) = self.crowd.problem(now) {
             self.log.push(Report::Crowd(problem));
             self.describe_stacks(surroundings);
@@ -124,23 +127,28 @@ impl Machine {
             format!("Dumping stack {id}:"),
             format!("\tFrame count: {} (Page count: {})", stack.frames.len(), stack.pages.count()),
             format!("\tState: {}", stack.state.name()),
-            format!("\tReturn register: {}", self.text_of(surroundings, &stack.returned)),
+            format!("\tReturn register: {}", self.logged_text_of(surroundings, &stack.returned)),
             format!("\tHas stack callback: {}", if stack.asker.is_some() { "Yes" } else { "No" }),
             "\tStack trace:".into(),
         ];
         for frame in stack.frames.iter().rev() {
             let running = self.running(frame);
             lines.push(format!("\t\t{}", running.text(describe)));
-            let line = running.line.map(|line| format!("\tLine: {line}")).unwrap_or_default();
-            lines.push(format!("\t\t\tInstruction: {}{line}", frame.step));
+            let is_native = matches!(frame.function.body, Body::Native);
+            if !is_native {
+                let line = running.line.map(|line| format!("\tLine: {line}")).unwrap_or_default();
+                lines.push(format!("\t\t\tInstruction: {}{line}", frame.step));
+            }
             let count = frame.function.parameters.len() + frame.function.locals().len();
             let variables = stack.variables.iter().skip(frame.first).take(count);
             for (index, variable) in variables.enumerate() {
                 /// Longer names are cut off.
                 const LONGEST: usize = 29;
-                let name = frame.function.variable_name(index);
-                let name: String = name.iter().flat_map(|name| name.chars()).take(LONGEST).collect();
-                lines.push(format!("\t\t\t[{name}]: {}", self.text_of(surroundings, variable)));
+                let name = match frame.function.variable_name(index) {
+                    Some(name) if !is_native => name.chars().take(LONGEST).collect(),
+                    _ => format!("param{}", index + 1),
+                };
+                lines.push(format!("\t\t\t[{name}]: {}", self.logged_text_of(surroundings, variable)));
             }
         }
         if let Some(Request { called, arguments }) = &stack.request {
@@ -153,7 +161,9 @@ impl Machine {
             };
             lines.push(format!("\t\t{target}.{class}.{}() - (requested call)", called.name()));
             let values = arguments.iter().enumerate();
-            lines.extend(values.map(|(index, value)| format!("\t\t\t[param {index}]: {value:?}")));
+            lines.extend(values.map(|(index, value)| {
+                format!("\t\t\t[param {index}]: {}", logged_text_of_value(surroundings, value))
+            }));
         }
         Some(lines.join("\n"))
     }
