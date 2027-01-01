@@ -475,9 +475,12 @@ mod made_up {
 
     /// Conditions of a perk. Some ask for the sex again and again, of which the original sees only the last in one place.
     fn conditions(random: &mut Random, perks: u32) -> Vec<u8> {
-        let only_sex = random.below(6) == 0;
-        let functions: &[u32] = if only_sex { &[70] } else { &[277, 277, 277, 494, 494, 70, 448] };
-        (0..random.below(4)).flat_map(|_| condition(random, perks, functions)).collect()
+        if random.below(4) == 0 {
+            // Without a value, a perk has no place in the chart.
+            let value = condition(random, perks, &[277]);
+            return (0..3).fold(value, |all, _| [all, condition(random, perks, &[70])].concat());
+        }
+        (0..random.below(4)).flat_map(|_| condition(random, perks, &[277, 277, 277, 494, 494, 70, 448])).collect()
     }
 
     fn condition(random: &mut Random, perks: u32, functions: &[u32]) -> Vec<u8> {
