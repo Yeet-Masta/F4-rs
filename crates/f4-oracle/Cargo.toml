@@ -5,6 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+f4-animation.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
 glam.workspace = true
