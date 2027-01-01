@@ -1,0 +1,11 @@
+//! The rules of the game: magic, quests, dialogue, items, and the functions that scripts can call.
+//!
+//! The functions of each script class are in a file of their own, as [`f4_script::native`] shows, with
+//! `Natives<Engine>` as the table.
+
+#![forbid(unsafe_code)]
+#![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
+
+pub mod engine;
+
+pub use engine::Engine;

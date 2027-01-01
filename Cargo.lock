@@ -573,10 +573,18 @@ dependencies = [
 name = "f4-game"
 version = "0.0.0"
 dependencies = [
+ "f4-gameplay",
+ "f4-script",
+ "f4-ui",
+]
+
+[[package]]
+name = "f4-gameplay"
+version = "0.0.0"
+dependencies = [
  "f4-forms",
  "f4-physics",
  "f4-script",
- "f4-ui",
  "f4-world",
 ]
 
@@ -669,7 +677,6 @@ version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
  "f4-core",
- "f4-forms",
  "f4-world",
 ]
 
@@ -677,6 +684,7 @@ dependencies = [
 name = "f4-world"
 version = "0.0.0"
 dependencies = [
+ "f4-core",
  "f4-forms",
  "f4-save",
  "slotmap",

@@ -11,6 +11,7 @@ publish = false
 f4-core = { path = "crates/f4-core" }
 f4-formats = { path = "crates/f4-formats" }
 f4-forms = { path = "crates/f4-forms" }
+f4-gameplay = { path = "crates/f4-gameplay" }
 f4-physics = { path = "crates/f4-physics" }
 f4-platform = { path = "crates/f4-platform" }
 f4-render = { path = "crates/f4-render" }
