@@ -123,53 +123,26 @@ impl Kind {
     ///
     /// [`GetUp`](Self::GetUp) and [`SearchForAttacker`](Self::SearchForAttacker) do not count, nor do the last ones.
     pub const fn is_interruption(self) -> bool {
-        match self {
+        matches!(
+            self,
             Self::Activate
-            | Self::Alarm
-            | Self::Flee
-            | Self::Trespass
-            | Self::Spectator
-            | Self::Greet
-            | Self::DoNothing
-            | Self::InGameDialogue
-            | Self::Surface
-            | Self::AvoidReference
-            | Self::BumpReaction
-            | Self::GrenadeReaction
-            | Self::StealWarning
-            | Self::PickpocketWarning
-            | Self::MovementBlocked
-            | Self::VampireFeed
-            | Self::Cannibal => true,
-            Self::Explore
-            | Self::Follow
-            | Self::Escort
-            | Self::Eat
-            | Self::Sleep
-            | Self::Wander
-            | Self::Travel
-            | Self::Accompany
-            | Self::UseItemAt
-            | Self::Ambush
-            | Self::FleeWithoutCombat
-            | Self::CastMagic
-            | Self::Sandbox
-            | Self::Patrol
-            | Self::Guard
-            | Self::Dialogue
-            | Self::UseWeapon
-            | Self::Find
-            | Self::Custom
-            | Self::Template
-            | Self::GetUp
-            | Self::SearchForAttacker
-            | Self::Land
-            | Self::Unused
-            | Self::Mount
-            | Self::Dismount
-            | Self::ClearMountPosition
-            | Self::ClearPowerArmorExit => false,
-        }
+                | Self::Alarm
+                | Self::Flee
+                | Self::Trespass
+                | Self::Spectator
+                | Self::Greet
+                | Self::DoNothing
+                | Self::InGameDialogue
+                | Self::Surface
+                | Self::AvoidReference
+                | Self::BumpReaction
+                | Self::GrenadeReaction
+                | Self::StealWarning
+                | Self::PickpocketWarning
+                | Self::MovementBlocked
+                | Self::VampireFeed
+                | Self::Cannibal
+        )
     }
 
     /// What people do for a package of this kind.
