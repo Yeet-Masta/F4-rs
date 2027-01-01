@@ -123,7 +123,7 @@ Read `README.md` ("Names and files") and all of `clang/NOTES.md` before M1. `cla
 
 ### Where we may differ from the original
 
-The owner's files, mods and saves have to work, and it has to play like Fallout 4. It does not have to match the original bit for bit (the owner, 31 December 2026).
+The owner's files, mods and saves have to work, and it has to play like Fallout 4. (Mods that bring Flash menus of their own are the one exception, see "Menus without Flash" in section 7.) It does not have to match the original bit for bit (the owner, 31 December 2026).
 
 | Level | What | Rule |
 |---|---|---|
@@ -232,9 +232,7 @@ Behaviour was not tested. Confirm that a crate matches the C++ before relying on
 |---|---:|---|---|
 | zlib 1.2.7 (`third_party/`) | n/a | `flate2` 1.2, `zlib-rs` backend. Builds | Decompression must match exactly. Compressed bytes may differ, which is fine unless something hashes them |
 | `src/jsoncpp` | 718 | `serde_json` 1. Builds | Check leniency (comments, trailing commas) and key order |
-| `src/lib/expat-2.1.0` | in 1,449 for all of `src/lib` | `quick-xml` 0.43. Builds | Only used by Scaleform's ActionScript XML |
-| `src/lib/pcre-8.21` | same | `regress` 0.12 (ECMAScript syntax, as in ActionScript). Builds | Only used by Scaleform. Syntax is not identical to PCRE |
-| `src/lib/libpng-1.5.13` | same | `png` 0.18. Builds | Only used by Scaleform |
+| `src/lib/expat-2.1.0`, `pcre-8.21`, `libpng-1.5.13` | in 1,449 for all of `src/lib` | **Drop**, with Scaleform | Only used by Scaleform |
 | `BSCRC32` | few | `crc` 3.4 with a custom algorithm. Builds | Reflected `0xEDB88320`, caller gives the start value, **no final inversion**. `crc32fast` inverts. Case folding works on *signed* chars |
 | `BSSHA1`, `src/CryptLibrary` | 46+ | `sha1`, `sha2`, `aes`. All three build | Find the cipher mode and padding first |
 | `hkMT19937RandomGenerator` | few | `rand_mt` 6.1. Builds | Compare the first 1,000 outputs. `BSRandom` is separate |
@@ -259,7 +257,7 @@ Behaviour was not tested. Confirm that a crate matches the C++ before relying on
 | Steam (`src/bssteam`, 57 functions) | **Drop** (the owner, 1 January 2027): it would link Valve's C++ library. See `DECISIONS.md` |
 | Direct3D 11 and DXGI | `wgpu` 31 |
 | Win32 windows and XInput | Not chosen yet; must work on Linux. `winit` and `gilrs` are the likely ones |
-| WinHTTP (Bethesda.net) | `ureq` 3.6 with `native-tls`. Its default TLS brings in `aws-lc-sys`, which is C and failed to cross-build |
+| WinHTTP (Bethesda.net) | **Drop** (the owner, 1 January 2027), see "Big choices" |
 | Bink, NvFlex, God Rays DLLs | Run without them. They are Windows libraries; for videos see "Big choices" |
 
 All of the crates marked "builds" plus the engine ones above came to 144 packages for Windows, counting indirect ones. The only one that wraps C or C++ code was `steamworks-sys`, which is not used any more.
@@ -276,13 +274,13 @@ Each has a default so that work never waits. **Tell the owner which default you 
 
 | Question | Default | Alternative and why it is not the default |
 |---|---|---|
-| **Havok** (29,973 functions, 18,178 of them reachable; source mentions `hk_2014.1.0-r1`) | Write in Rust what the owner's files and the game use, in the steps of section 7: file loading, animation, behaviour graphs, collision, solver, and cloth last. Put it behind a `Physics` trait | `rapier3d` 0.36 for the solver only: loose objects and ragdolls have to behave believably, not as in the original. It cannot read the game's baked collision, so that would have to be converted. Decide after M6.1. Collision data, animation and the movement of characters follow the original in any case |
-| **Scaleform** (27,087 functions, 18,532 of them reachable; runs the `.swf` menus) | A time-boxed experiment, which needs nothing from M5 to M7 and so can run at any time: can [Ruffle](https://github.com/ruffle-rs/ruffle) run the game's menus? Compare it with the game's own player (oracle C). Use it if every menu works, port otherwise | Ruffle is not on crates.io; pin a git commit. Scaleform's own ActionScript extensions are the risk. **If Ruffle wins, the expat, PCRE and libpng rows above are not needed** |
+| **Havok** (29,973 functions, 18,178 of them reachable; source mentions `hk_2014.1.0-r1`) | Decided (the owner, 1 January 2027): write in Rust what the owner's files and the game use, in the steps of section 7: file loading, animation, behaviour graphs, collision, solver, and cloth last. Put it behind a `Physics` trait | `rapier3d` 0.36 may stand in behind that trait until the solver is there. It cannot read the game's baked collision |
+| **Scaleform** (27,087 functions, 18,532 of them reachable; runs the `.swf` menus) | Decided (the owner, 1 January 2027): **no Flash**, neither a port of Scaleform nor [Ruffle](https://github.com/ruffle-rs/ruffle). The menus are written in Rust. The owner's `.swf` files are read for their art only, see "Menus without Flash" in section 7 | A player would carry Flash's limits along, and its ActionScript would stay the largest piece of the game that nobody can read or test here. The price: mods that bring Flash menus of their own do not work |
 | **Renderer** | Decided: `wgpu`, with the game's shaders translated when the program runs (`DECISIONS.md`) | Direct3D 11 would tie the program to Windows |
 | **Umbra** (954 functions, occlusion culling) | Port the reader and query. Until then, draw without culling | No crate found that reads its baked data |
 | **Audio** | `cpal` for output and a mixer of our own, as the program has to run on Linux without Proton. Not tried yet | XAudio2 exists only on Windows |
 | **Compressed sound (`.xwm`) and videos (Bink)** | Open. Find out at the start of M8 whether a Rust decoder reads the owner's `.xwm` files. Without one for Bink, skip videos | The owner's Bink DLL is a Windows library: a Linux program cannot simply load it. The same goes for the NvFlex and God Rays DLLs, which are optional |
-| **Bethesda.net** (`src/bnet`, 6,496 functions) | Last, as Cargo feature `bethesda-net`, off by default. It cannot be tested without the live service | Drop it, if the owner agrees |
+| **Bethesda.net** (`src/bnet`, 6,496 functions) | Decided (the owner, 1 January 2027): dropped, as it cannot be tested without the live service | |
 
 Before adding any other crate: check licence, maintenance and `cargo tree`. Run `cargo deny check` in CI.
 
@@ -467,7 +465,7 @@ Nightly is the project's compiler, but each `#![feature]` still needs a reason a
 | `f4-world` | Cells, references, streaming, sky, water, weather | `shared/misc`, `shared/sky`, `shared/water`, `shared/extradata` |
 | `f4-ai` | Processes, packages, combat, movement | `game/ai`, `shared/ai` |
 | `f4-gameplay` | Magic, quests, dialogue, inventory, script bindings | `game/magic`, `game/dialogue`, `game/script` |
-| `f4-ui` | Menus, HUD, Pip-Boy, Flash player | `game/interface`, `bsmenu`, `Scaleform` |
+| `f4-ui` | Menus, HUD, Pip-Boy, and the small toolkit that they are made with | `game/interface`, `bsmenu`, ActionScript of the owner's `.swf` files |
 | `f4-audio`, `f4-platform` | Sound; window, input, files | `bsaudio`, `bsmusic`; `bssystem`, `bsdevices`, `bsplatform` |
 | `f4-save` | Save and load of the running game | `game/savegame` |
 | `f4-game` | The executable and main loop | `game/misc` |
@@ -520,9 +518,9 @@ Each ends with something that runs. Sizes are functions with hand-written logic,
 | **M5** | `f4-script` | Compiled scripts of the game run in a test host with stubbed bindings | `bsscript` 1,857 |
 | **M6** | `f4-animation`, `f4-physics`, in the steps below | A character stands, walks, falls and ragdolls in a cell | `Havok` 15,578, `bshavok` 1,248, `bsanimation` 1,118 |
 | **M7** | `f4-world`, `f4-navigation`, `f4-ai` | Walk across the map; people follow their daily packages and fight | `game/ai` 23,206, `bspathfinding` 2,514, `shared/ai` 2,956 |
-| **M8** | `f4-ui`, `f4-audio`, in the steps below | Main menu, HUD, Pip-Boy and sound; videos if a decoder is found | `Scaleform` 16,543, `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
+| **M8** | `f4-ui`, `f4-audio`, in the steps below | Main menu, HUD, Pip-Boy and sound; videos if a decoder is found | `interface` 6,636, `bsmenu` 603, `bsaudio` 652 |
 | **M9** | `f4-gameplay`, `f4-save` | Start a new game, finish the first quests, load a save made by the original | `script` 5,079, `magic` 931, `savegame` 507 |
-| **M10** | Everything still `todo`, performance, Bethesda.net decision | No `todo` left in the ledger; long play sessions without a crash; frame time better than the original in the same places, with the numbers written down | |
+| **M10** | Everything still `todo`, performance | No `todo` left in the ledger; long play sessions without a crash; frame time better than the original in the same places, with the numbers written down | |
 
 M2 can be split between people or agents by format, and M5 does not need M4. Do not port Havok (M6.2 on) before the owner has confirmed the default; M6.0 and M6.1 port nothing and give the facts for that choice.
 
@@ -543,17 +541,32 @@ Reachable code: 22,121 functions, 6.7 MB of machine code. That is too much to po
 
 Until M6.4, `rapier3d` behind the `Physics` trait may stand in, so that M7 can begin. If it stays, the functions that it replaces are `crate` in the ledger and `CHANGES.md` gets a row; they are never `ported`.
 
+### Menus without Flash
+
+The owner decided on 1 January 2027 that Flash goes: it has been out of support for years. What takes its place:
+
+- **Art from the owner's files.** `f4-formats` reads `.swf` with the crate `swf`, which only reads the format and plays nothing: shapes, pictures, fonts, texts, timelines and names. `f4-ui` makes of them what it can draw.
+  Nothing of them is in the repository. Of the owner's 349 movies, 248 have no code at all, such as the animations of the Vault Boy.
+- **Behaviour in Rust.** Each menu is a module of its own: its state, what input does, what it asks of the game and tells it. Values have types; nothing goes through named variables of a movie. What to build comes from two places: `game/interface`,
+  which is ported like all else, and the ActionScript of the menu, which is read like the C++ and never run. ActionScript that was taken out of the owner's files is the game's: it stays in `private/`.
+- **A small toolkit** in `f4-ui`, drawn by `wgpu`: lists, buttons, bars, text, focus, and animation by time and not by frames. It is sharp at every size, knows wide screens, a scale for the text, and mouse, keyboard and controller. Look for crates for text and for
+  filling shapes before writing that.
+- **It should look and feel like the original** at 16:9. What is better on purpose gets a row in `CHANGES.md`.
+- **The game's own Scaleform stays as an oracle**, in tests only (section 5): the same input has to lead to the same calls to the game and the same values on the screen.
+
+What is lost: mods that replace menus with Flash programs of their own, or add some (HUD frameworks, settings menus). Mods that only change pictures, fonts or texts of a movie go on working, as far as the names stay. Menus from mods need a way of their own later, which is not designed yet.
+
 ### M8 in steps
 
 | Step | Build | Proof | Go on when |
 |---|---|---|---|
-| **M8.0** | Scaleform in `f4-oracle`: the trial of section 5 as ignored tests, then read variables and the tree of shown objects, call functions, send input | C1, for every `.swf` that the game opens | Both players can be asked the same questions |
-| **M8.1** | The Ruffle experiment, with a time limit set by the owner beforehand: the same movies, frames and input in both | C1: the same calls to the game, and the same variables where the game reads them. Order and timing within a frame may differ | The owner has chosen Ruffle or a port, from a list of menus that work and that do not |
-| **M8.2** | Ruffle with Scaleform's extensions, or a player of our own with only the ActionScript classes that the menus use | As M8.1. Pictures: D, as the game's own drawing needs a device | Main menu |
-| **M8.3** | The game's side of the menus (`game/interface`), one menu at a time. Menus that show actors, items or quests come after what they show (M7, M9) | Calls and values as in the game, then D | HUD and Pip-Boy |
+| **M8.0** | Scaleform in `f4-oracle`: the trial of section 5 as ignored tests, then read variables and the tree of shown objects, call functions, send input | C1, for every `.swf` that the game opens | One can ask the original what a menu shows and calls |
+| **M8.1** | Reader for the art of `.swf` files, the toolkit, and with them two menus that differ much: the main menu and the HUD | B for the reader: every movie, no unread bytes. C1: the tree of shown objects, the calls and the values. Pictures: D | The owner has seen both and is content with the way |
+| **M8.2** | The other menus, one at a time. Menus that show actors, items or quests come after what they show (M7, M9) | As M8.1 | Pip-Boy, containers, barter, dialogue |
+| **M8.3** | The games on holotapes, which are Flash programs of their own. Nothing waits for them, so they may move to M10 | C1, then D | |
 | **M8.4** | Sound: decoders, then mixer, then the rules for what plays when | Decoders: B, and a second decoder. Rules and volumes: C1. The mix itself: D, by ear | Sound in a cell |
 
-M8.0 and M8.1 need nothing from M5 to M7. Do them early: the answer decides whether 18,532 functions have to be ported.
+M8.0, M8.1 and M8.4 need nothing from M5 to M7.
 The owner's game files are needed from M2 on. Ask for the path once, early.
 
 ---
@@ -601,7 +614,7 @@ With several agents at once, `notes/<slice>.md` takes the place of `PROGRESS.md`
 `cargo check` for Windows; the section 5 test passes in debug and release and catches a planted error.
 
 **Not checked then:** anything that needs the game, its files or its executable; linking or running a Windows program; hooking the real game; Ruffle with the game's menus; whether crates
-behave like the code they replace; speed. Since then the executable and the files are in use as oracles; section 5 says what was tried for M6 and M8. Hooking and Ruffle are still untried.
+behave like the code they replace; speed. Since then the executable and the files are in use as oracles; section 5 says what was tried for M6 and M8. Hooking is still untried.
 
-**Ask the owner early:** the path to their game files (1.10.163), the Havok and Bethesda.net defaults, and whether the Rust repository will be public. The decompilation's CC0 licence
+**The owner has answered** what was to be asked early: the files are there, Havok is ported, Bethesda.net is dropped, and the repository is public. The decompilation's CC0 licence
 covers its contributors' work only, not the game or the bundled commercial libraries.

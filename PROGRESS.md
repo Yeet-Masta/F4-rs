@@ -340,11 +340,9 @@ Tests read every such file of the owner's game, and nothing in them is left unre
 
 ## Questions for the owner
 
-1. Havok: is porting what the game uses, behind a `Physics` trait, fine? Needed before M6.2. M6.1 will list what the owner's files use, which shows the size.
-2. Bethesda.net: last and off by default, or drop it?
-3. Will this repository become public? It is private now. The decompilation's CC0 licence covers its contributors' work only.
-4. Answered on 31 December 2026: the right angles for objects that point straight up or down stay. See `CHANGES.md`.
-5. Answered on 31 December 2026: an influence of light above 1 counts as 1. See `CHANGES.md`.
+1. Answered on 1 January 2027: Havok is ported as far as the game uses it, Bethesda.net is dropped, the menus do without Flash, and this repository stays public. See DECISIONS.md.
+2. Answered on 31 December 2026: the right angles for objects that point straight up or down stay. See `CHANGES.md`.
+3. Answered on 31 December 2026: an influence of light above 1 counts as 1. See `CHANGES.md`.
 
 ## Open questions about the C++
 
