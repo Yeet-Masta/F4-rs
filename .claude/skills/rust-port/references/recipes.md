@@ -98,7 +98,7 @@ Seven crates were made before their first slice, and some are still empty. `lib.
 
 ## A fix of the original's bug
 
-1. Is it locked, feel or free (`HANDOFF.md`, section 3)? Locked is not fixed. Feel needs the owner's word.
+1. Is it locked, feel or free (`HANDOFF.md`, section 3)? Locked keeps the bugs that mods or saves may rely on; one that nobody can rely on may be fixed, such as a form in a save that turns into another one (`CHANGES.md`). Feel needs the owner's word.
 2. The port with the bug is committed and proven first. A crash, an endless loop or a read beyond the end skips this step.
 3. The fix is a commit of its own. Its test shows the old result and the new one, and the comparison with the game goes on everywhere else.
 4. A row in `CHANGES.md`, or in `notes/<slice>.md` if several agents work at once: what the original does, what happens here, who could notice, which test.

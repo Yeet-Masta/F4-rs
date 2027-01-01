@@ -49,6 +49,7 @@ General porting and Rust advice does not all fit here:
 | `f4-save`, `f4-script`, `f4-physics` | Boundaries, and the engines behind them | Forms at most |
 | `f4-world` | What is in the world now, by key | `f4-save`, forms |
 | `f4-gameplay` | `Engine`, rules of the game, functions for scripts | World, physics, scripts |
+| `f4-animation`, `f4-navigation`, `f4-audio` | Skeletons and behavior graphs; ways on navigation meshes; sound. Each begins with its first slice | What that slice needs, from below |
 | `f4-ui` | Menus | World |
 | `f4-game` | The frame and its stages | All of these |
 | `f4-render`, `f4-scene` | Drawing; what is drawn. The scene is above the renderer | Formats; forms |
@@ -149,8 +150,10 @@ cargo test --locked --release
 CI cannot run tests that need the game. Run those that your change touches, if `private/` has the files:
 
 ```bash
-cargo test -p f4-oracle --test <name> -- --include-ignored
+cargo test --workspace --test <name> -- --include-ignored
 ```
+
+With `-p f4-oracle` in its place, Cargo builds the shared crates a second time.
 
 If it has not, say in the pull request which tests did not run. Never commit anything from `private/`, and no binary file.
 

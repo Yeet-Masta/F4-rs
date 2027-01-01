@@ -36,7 +36,16 @@ Measured with the pinned nightly on x86-64, in debug and release. The original's
 | -3e9 | -2147483648 | -2147483648 |
 | NaN | 0 | -2147483648 |
 
-For a narrower type the original mostly converts to `i32` and keeps the low bytes: 300.0 becomes 44 in a byte, while `as u8` says 255. Write `x as i32 as u8`. For `u32`, it often converts to 64 bits first, so -1.0 becomes 4294967295: `x as i64 as u32`.
+For a narrower type the original mostly converts to `i32` and keeps the low bytes: 300.0 becomes 44 in a byte, while `as u8` says 255. For `u32`, it often converts to 64 bits first, so -1.0 becomes 4294967295.
+
+`x as i32 as u8` is right only while the number fits into an `i32`: 3e9 gives 255, but 0 in the original. Where data can be out of range, write out what the instruction does. This agrees with it for every `f32`, also NaN:
+
+```rust
+let whole = if x.abs() < 2_147_483_648.0 { x as i32 } else { i32::MIN }; // then `as u8` or `as u16`
+let whole = if x.abs() < 9_223_372_036_854_775_808.0 { x as i64 } else { i64::MIN }; // then `as u32`
+```
+
+`body_tint` in `crates/f4-forms/src/person.rs` is an example.
 
 **Minimum and maximum.** `maxss(a, b)` is exactly `if a > b { a } else { b }`, so the second one wins if either is NaN. `f32::max` gives the one that is a number.
 
@@ -51,7 +60,7 @@ Use `max` and `min` where NaN cannot come in. Otherwise write the comparison out
 
 - `+ - * /`, `sqrt`, `floor`, `ceil`, `trunc`, `round`, `round_ties_even` and `mul_add` always give the same bits.
 - `powf`, `powi`, `exp`, `ln`, `sin`, `cos`, `tan`, `atan2` and the like are not specified to the last bit. They can differ with the platform, the Rust version, and between a constant and a value at run time. The test process uses Rust's versions for the game as well, so it cannot show a difference from Microsoft's.
-- `mul_add` is not `a * b + c`: the result differed for 30,711 of 99,999 inputs. Use it only if the machine code has `vfmadd`.
+- `mul_add` is not `a * b + c`: for `i * 0.1 + 0.3` with `i` from 1 to 99,999, the result differed 30,905 times. Use it only if the machine code has `vfmadd`.
 - `powf(0.5)` is not `sqrt`: 58 of 99,999 differed.
 - `round` goes away from zero at a half, `round_ties_even` to the even one, as `cvtss2si` does.
 - Do not use `algebraic_*`: it lets the compiler change the result from build to build.
