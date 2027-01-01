@@ -132,8 +132,8 @@ impl<'a> Reader<'a> {
 
     /// Reads which form is meant, or 0 for none.
     ///
-    /// The numbers are those of the save. Whoever made this reader has already given `forms` the numbers that the
-    /// plugins have now.
+    /// The plugins may be in another order than when the game was saved. So whoever makes this reader first changes
+    /// the list of the file to the numbers that its forms have now.
     ///
     /// # Errors
     ///
