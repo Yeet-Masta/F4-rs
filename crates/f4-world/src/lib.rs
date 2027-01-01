@@ -3,8 +3,22 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod actor;
+pub mod cell;
+pub mod door;
+pub mod enabling;
+pub mod extra;
+pub mod item;
+pub mod links;
+pub mod lock;
 pub mod message;
+pub mod ownership;
+pub mod placing;
 pub mod references;
+pub mod scale;
+pub mod tags;
 
+pub use extra::Extra;
 pub use message::{Message, MessageKind, Payload};
 pub use references::{ActorKey, Reference, ReferenceKey, References};
+pub use scale::Scale;
