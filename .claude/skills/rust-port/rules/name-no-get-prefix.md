@@ -2,6 +2,10 @@
 
 > Omit get_ prefix for simple getters
 
+## In This Repository
+
+The C++ says `GetBaseHealth` and `IsEssential`; write `base_health` and `is_essential`. `get` alone is for looking up by key. Drop `BS`, `BGS`, `TES`, `Ni` and `hk` in front of types, and `a`, `p`, `f`, `ui`, `m` in front of variables.
+
 ## Why It Matters
 
 Rust convention omits the `get_` prefix for simple field access. Methods like `len()`, `name()`, `value()` are cleaner than `get_len()`, `get_name()`, `get_value()`. This follows the principle of making the common case concise.

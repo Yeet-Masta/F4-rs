@@ -15,8 +15,8 @@ use self::view::Wish;
 const USAGE: &str = "\
 usage: f4 inspect <file> [<path in it>]
 
-  Shows what is in an archive, plugin, mesh, script, material, texture, string table or voice file,
-  and in smaller files that belong to them.
+  Shows what is in an archive, plugin, mesh, script, material, texture, string table, voice file or
+  save, and in smaller files that belong to them.
   With an archive and a path, shows that file of the archive.
 
        f4 view <Data folder> <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]]

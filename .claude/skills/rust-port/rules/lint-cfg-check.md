@@ -83,6 +83,4 @@ cfg_select! {
 ## See Also
 
 - [lint-workspace-lints](lint-workspace-lints.md) - configure lints at workspace level
-- [proj-feature-additive](proj-feature-additive.md) - design features to be strictly additive
 - [lint-clippy-groups](lint-clippy-groups.md) - enable suspicious lint group
-- [test-utils-feature-gated](test-utils-feature-gated.md) - Gate test utilities behind a feature

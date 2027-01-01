@@ -70,4 +70,3 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 - [obs-tracing-over-log](obs-tracing-over-log.md) - why to use `tracing` over `println!` or bare `log`
 - [obs-levels-filter](obs-levels-filter.md) - configure level filtering with `EnvFilter` in the binary
-- [api-serde-optional](api-serde-optional.md) - pattern for gating heavy dependencies behind feature flags

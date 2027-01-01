@@ -2,6 +2,10 @@
 
 > Pick the map by access pattern: `HashMap` (fast, unordered), `BTreeMap` (sorted / range queries), `IndexMap` (insertion order)
 
+## In This Repository
+
+`HashMap` has another order in each run. That is fine for looking up. Where the order reaches behavior of the game, a file or a printed list, keep a `Vec` beside the map, as `Table` in `crates/f4-forms/src/store.rs` does, or use `BTreeMap`. Code of the original that goes through a hash table has an order that mods can see: find out what it is. `indexmap` is not a dependency yet.
+
 ## Why It Matters
 
 `HashMap` is the right default: O(1) average lookup and insertion with no ordering overhead. `BTreeMap` keeps keys sorted in a B-tree, enabling efficient range queries and ordered iteration at the cost of O(log n) operations. The `indexmap` crate's `IndexMap` preserves insertion order with O(1) average lookup — valuable for deterministic output, config files, or any API where output order must match input order. Choosing the wrong map wastes CPU cycles on sorting you don't need or forces you to sort after the fact.

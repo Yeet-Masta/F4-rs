@@ -2,6 +2,10 @@
 
 > Use `Mutex<T>` for interior mutability across threads
 
+## In This Repository
+
+Hardly any shipped code locks; the one table behind a lock is that of `Name` in `crates/f4-core/src/name.rs`. The original's spin locks are no reason for a `Mutex`: remove the sharing first. Jobs get what they read as `&`, collect what they want to change, and one thread makes the changes in a fixed order. Lock only what several threads really change at once.
+
 ## Why It Matters
 
 When you need shared mutable state across threads, `Mutex<T>` provides safe interior mutability with synchronization. Unlike `RefCell`, `Mutex` is `Send + Sync` and uses OS-level locking to ensure only one thread can access the data at a time.

@@ -2,6 +2,10 @@
 
 > Implement `Default` for types with sensible default values
 
+## In This Repository
+
+For forms, `Default` is the original's starting value and not just zeros: a field that a record leaves out or cuts short keeps it. Derive it if all are zero, and write it by hand if not, as for `Static` in `crates/f4-forms/src/furnishing.rs`.
+
 ## Why It Matters
 
 `Default` is a standard trait that provides a canonical way to create a default instance. It integrates with many ecosystem patterns: `Option::unwrap_or_default()`, `#[derive(Default)]`, struct update syntax `..Default::default()`, and generic code that requires `T: Default`. Implementing it makes your types more ergonomic.

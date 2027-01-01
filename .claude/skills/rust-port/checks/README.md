@@ -6,7 +6,7 @@ Compile-checks the `rust` blocks in `../rules/*.md` with the pinned nightly, so 
 bash checks/check.sh
 ```
 
-It runs `validate.py` (structure and links), `gen_index.py --check` (the index in `SKILL.md`), `gen.py` (extracts the blocks into `examples/`), `cargo check --examples`, and `analyze.py` against `baseline.txt`. The project's CI does not run it.
+It runs `validate.py` (structure, links, and whether paths of the repository that the text names still exist), `gen_index.py --check` (`references/rule-index.md`, and the counts in `SKILL.md`), `gen.py` (extracts the blocks into `examples/`), `cargo check --examples`, and `analyze.py` against `baseline.txt`. The project's CI does not run it.
 
 - Blocks under `## Bad`, macro crates and blocks with placeholder crates are skipped. Blocks with `#![feature]` are checked.
 - A block that only names undefined helpers counts as a fragment and passes. Any other error fails. So does a missing feature gate: the original counted that as a fragment, which hid blocks that did not compile.

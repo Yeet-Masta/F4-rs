@@ -2,6 +2,10 @@
 
 > Pass correctness-relevant state explicitly instead of keeping it in a library's `static` items
 
+## In This Repository
+
+The original's singletons and global variables become fields of `Game` or `Engine` and are passed in. Statics in shipped crates are caches that nobody can observe: the table of `Name`, and constants that are computed once.
+
 ## Why It Matters
 
 Cargo can link several semver-incompatible versions of one crate into the same binary, and each copy gets its own `static`. State that must be consistent, such as a counter, registry, or "initialized" flag, then silently splits in two, and the two halves disagree. Statics also leak state between unit tests and become contention points under load. Statics used only as a cache or performance optimization are fine, because a wrong value there is harmless.

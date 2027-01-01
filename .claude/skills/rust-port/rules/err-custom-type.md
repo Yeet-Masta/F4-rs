@@ -109,16 +109,6 @@ pub enum FileError {
     #[error("permission denied for {path}")]
     PermissionDenied { path: PathBuf },
 }
-
-// 3. Consider #[non_exhaustive] for public APIs
-#[derive(Error, Debug)]
-#[non_exhaustive]  // Allows adding variants without breaking changes
-pub enum ApiError {
-    #[error("rate limited")]
-    RateLimited,
-    #[error("not found")]
-    NotFound,
-}
 ```
 
 ## When to Use What
@@ -149,4 +139,3 @@ pub struct QueryError {
 
 - [err-thiserror-lib](./err-thiserror-lib.md) - thiserror for error definitions
 - [err-anyhow-app](./err-anyhow-app.md) - When to use anyhow instead
-- [api-non-exhaustive](./api-non-exhaustive.md) - Forward-compatible enums

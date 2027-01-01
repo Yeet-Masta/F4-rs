@@ -1,6 +1,10 @@
 # doc-examples-section
 
-> Include `# Examples` with runnable code
+> Show an example where the use of an item is not obvious from its signature, without an `# Examples` heading
+
+## In This Repository
+
+No item has an `# Examples` heading, and most have no example. Write one where the use is surprising, as a doctest right after the text that it explains: `settings!` in `crates/f4-core/src/settings.rs`, `Name` in `crates/f4-core/src/name.rs`, the module of `crates/f4-script/src/native.rs`. A getter or a formula needs none.
 
 ## Why It Matters
 

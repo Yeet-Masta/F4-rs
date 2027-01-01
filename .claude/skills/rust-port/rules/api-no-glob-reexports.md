@@ -61,5 +61,4 @@ pub use sys_windows::*;
 
 - [proj-pub-use-reexport](proj-pub-use-reexport.md) - Use `pub use` for a clean public API
 - [proj-pub-crate-internal](proj-pub-crate-internal.md) - Keep internals out of the public surface
-- [api-dont-leak-types](api-dont-leak-types.md) - Be careful which foreign types you re-export
 - Source: Microsoft Pragmatic Rust Guidelines, M-NO-GLOB-REEXPORTS and M-DOC-INLINE
