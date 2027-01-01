@@ -514,6 +514,26 @@ fn three_bytes_stand_for_the_same_form_as_in_the_game() {
 
 #[test]
 #[ignore = "needs the game's executable"]
+fn the_game_mixes_up_numbers_that_do_not_fit() {
+    let loader = Loader::new();
+    // What the game writes for a form, and which form it finds for that.
+    let expected = [(0x0040_0801, [0x40, 8, 1], 0x801), (0xff40_0801, [0xc0, 8, 1], 0x801)];
+    for (form, code, found) in expected {
+        assert_eq!((loader.encode(form), loader.decode(code)), (code, found));
+
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        writer.form(FormId(form));
+        let code = writer.finish();
+        assert_eq!(Reader::new(&code, &numbers, 68).form().unwrap(), FormId(form));
+    }
+    // A place that the list does not have is no form for the game. Here it is an error.
+    assert_eq!(loader.decode([0, 0, 1]), 0);
+    assert!(Reader::new(&[0, 0, 1], &FormNumbers::default(), 68).form().is_err());
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
 fn kinds_have_the_numbers_of_the_game() {
     let loader = Loader::new();
     for number in 0..0x40 {

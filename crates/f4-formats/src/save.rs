@@ -64,7 +64,7 @@ pub struct Save<'a> {
 pub struct Header<'a> {
     /// Version of this header.
     pub version: u32,
-    /// Counts the saves of a character.
+    /// The number of the save, which goes up with each.
     pub number: u32,
     /// The name of the character.
     pub name: &'a [u8],
