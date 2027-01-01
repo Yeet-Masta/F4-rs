@@ -1,0 +1,610 @@
+//! What people take from their templates.
+//!
+//! Most people of the game only say how they differ from another one, or from a list of which one is chosen for each
+//! that appears.
+
+use std::collections::{HashMap, HashSet};
+
+use f4_core::{name::Name, random::Random};
+
+use crate::{
+    Any, Form, FormId, Forms, Link,
+    class::Properties,
+    draw::{Conditions, Draw},
+    leveled::LeveledCharacter,
+    person::{Attacks, Person, PersonStats},
+};
+
+/// A part of a person that can come from a template.
+///
+/// The order is that of [`Templates::parts`](crate::person::Templates::parts) and of the bits of
+/// [`PersonStats::from_templates`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PersonPart {
+    /// Race, looks, voice, sounds and what remains of the person.
+    Traits,
+    /// Class, level and actor values.
+    Stats,
+    /// The factions.
+    Factions,
+    /// Spells and perks.
+    Spells,
+    /// How the person behaves and fights.
+    Behavior,
+    /// What the person does over the day.
+    Packages,
+    /// Not used.
+    Model,
+    /// Names, and flags such as whether the person can die.
+    Basics,
+    /// What the person has and wears.
+    Contents,
+    /// The scripts, which the game takes when somebody appears and not with the others.
+    Scripts,
+    /// Lists of packages for special moments.
+    SpecialPackages,
+    /// The attacks.
+    Attacks,
+    /// The labels.
+    Keywords,
+}
+
+impl PersonPart {
+    /// How many there are.
+    pub const COUNT: usize = 13;
+
+    /// Those that are taken, in the order of the original. It matters if a template is missing, as then the one before
+    /// is used.
+    const TAKEN: [Self; 11] = [
+        Self::Contents,
+        Self::Basics,
+        Self::Traits,
+        Self::Keywords,
+        Self::Stats,
+        Self::Factions,
+        Self::Spells,
+        Self::Behavior,
+        Self::Packages,
+        Self::SpecialPackages,
+        Self::Attacks,
+    ];
+    /// All of them, in order.
+    const ALL: [Self; Self::COUNT] = [
+        Self::Traits,
+        Self::Stats,
+        Self::Factions,
+        Self::Spells,
+        Self::Behavior,
+        Self::Packages,
+        Self::Model,
+        Self::Basics,
+        Self::Contents,
+        Self::Scripts,
+        Self::SpecialPackages,
+        Self::Attacks,
+        Self::Keywords,
+    ];
+
+    fn bit(self) -> u16 {
+        1 << self as u16
+    }
+}
+
+/// The templates that were chosen for somebody who appears, for each [`PersonPart`].
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Chosen {
+    /// The people. Nothing if the person has no template for a part, or if nothing was found.
+    pub people: [Option<FormId>; PersonPart::COUNT],
+    /// What the parts of the body depend on, if the traits come from a list.
+    pub conditions: Conditions,
+}
+
+/// How templates for somebody are chosen.
+#[derive(Clone, Copy, Debug)]
+pub struct Choice<'a, 'f> {
+    /// What the dice depend on. The level of the player is no limit here.
+    pub draw: &'a Draw<'f>,
+    /// The level of who appears. [`Challenge`](crate::draw::Challenge) gives it, and [`Draw::levels`].
+    pub level: u16,
+    /// Whether it is a legendary one, whose templates all come from [`legendary`](crate::person::Templates::legendary).
+    pub is_legendary: bool,
+    /// The person for lists that give none (the default object `FallBackLeveledActorBase`).
+    pub fallback: Option<FormId>,
+}
+
+/// A template of a person.
+#[derive(Debug)]
+enum Source<'a> {
+    Person(&'a Form<Person>),
+    List(Link<LeveledCharacter>),
+}
+
+/// The people of the game with what they take from their templates.
+#[derive(Debug)]
+pub struct People<'a> {
+    forms: &'a Forms,
+    /// Those with templates.
+    complete: HashMap<FormId, Form<Person>>,
+    /// Who takes the place of a template that is missing.
+    nobody: Form<Person>,
+}
+
+impl<'a> People<'a> {
+    /// Gives all people what comes from their templates, as far as those are people.
+    ///
+    /// Who is a template of his own, by way of others, takes what they had before. The original would never end.
+    /// Health and action points that follow from class and level are not calculated anew.
+    pub fn new(forms: &'a Forms) -> Self {
+        /// The actor values of a person about whom no file says anything.
+        const EMPTY_PROPERTIES: [(&str, f32); 10] = [
+            ("Strength", 0.0),
+            ("Perception", 0.0),
+            ("Endurance", 0.0),
+            ("Charisma", 0.0),
+            ("Intelligence", 0.0),
+            ("Agility", 0.0),
+            ("Luck", 0.0),
+            ("Health", 0.0),
+            ("ActionPoints", 0.0),
+            ("SpeedMult", 100.0),
+        ];
+
+        let mut nobody = Form::<Person>::default();
+        let values = EMPTY_PROPERTIES.into_iter().filter_map(|(name, value)| {
+            let id = forms.named(Name::new(name))?;
+            Some((Link::new(id), value))
+        });
+        nobody.data.properties = Properties(values.collect());
+        // The original takes the first ones that it has read.
+        nobody.data.race = forms.races.iter().next().map(|race| Link::new(race.id));
+        nobody.data.class = forms.classes.iter().next().map(|class| Link::new(class.id));
+        let mut people = Self { forms, complete: HashMap::new(), nobody };
+        let mut open = HashSet::new();
+        for person in &forms.people {
+            people.complete(person, &mut open);
+        }
+        people
+    }
+
+    /// The person with this number.
+    pub fn get(&self, id: FormId) -> Option<&Form<Person>> {
+        self.complete.get(&id).or_else(|| self.forms.people.get(id))
+    }
+
+    /// Chooses people from the leveled lists that somebody has as templates.
+    ///
+    /// Gives nothing if there are no such lists. Then the person can appear as is.
+    pub fn choose(&self, person: &Person, choice: Choice<'_, '_>, random: &mut Random) -> Option<Chosen> {
+        let templates = &person.templates;
+        let lists = [templates.base].into_iter().chain(templates.parts.into_iter().flatten());
+        let has_list = lists.flatten().any(|link| matches!(self.source(link), Some(Source::List(_))));
+        if person.stats.from_templates == 0 || !has_list {
+            return None;
+        }
+        let legendary = templates.legendary.filter(|_| choice.is_legendary);
+        let is_each_anew = person.stats.flags & PersonStats::CHOOSES_FOR_EACH_PART != 0;
+        let draw = Draw { is_limited_to_player: false, ..*choice.draw };
+        let mut known = HashMap::new();
+        let mut chosen = Chosen::default();
+        for (part, place) in PersonPart::ALL.into_iter().zip(&mut chosen.people) {
+            let source = legendary.and_then(|link| self.source(link)).or_else(|| self.template(person, part));
+            let list = match source {
+                Some(Source::List(list)) => list.id,
+                Some(Source::Person(person)) => {
+                    *place = Some(person.id);
+                    continue;
+                }
+                None => continue,
+            };
+            if let Some(&same) = known.get(&list) {
+                *place = same;
+                continue;
+            }
+            let taken = draw.take(list, choice.level, 1, random);
+            let first = taken.into_iter().next();
+            let found = first.as_ref().map(|first| first.form).filter(|id| self.forms.people.get(*id).is_some());
+            *place = found.or(choice.fallback);
+            if !is_each_anew && place.is_some() {
+                known.insert(list, *place);
+            }
+            if let (PersonPart::Traits, Some(first)) = (part, first) {
+                chosen.conditions = first.conditions;
+            }
+        }
+        Some(chosen)
+    }
+
+    /// Makes the person who appears, with the templates that were chosen.
+    ///
+    /// The number is still that of `person`.
+    pub fn appear(&self, person: &Form<Person>, chosen: &Chosen) -> Form<Person> {
+        let mut new = person.clone();
+        new.data.looks.face_of = Some(Link::new(person.id));
+        // This copies the list of items once more, see below.
+        new.data.contents.items.reverse();
+        // The original forgets these, and only has the first two again if the traits are from a template.
+        (new.bounds, new.sound_tags) = (None, None);
+        new.data.activate_text = None;
+        take_sounds(&mut new.data, &person.data);
+        self.take_parts(&mut new, Some(chosen));
+        new
+    }
+
+    /// Completes a person, after the templates.
+    fn complete(&mut self, person: &Form<Person>, open: &mut HashSet<FormId>) {
+        let templates = &person.data.templates;
+        let all = || [templates.base].into_iter().chain(templates.parts.into_iter().flatten()).flatten();
+        let from_templates = person.data.stats.from_templates;
+        if from_templates == 0
+            || from_templates & PersonStats::IS_COMPLETE != 0
+            || all().all(|link| self.source(link).is_none())
+            || self.complete.contains_key(&person.id)
+            || !open.insert(person.id)
+        {
+            return;
+        }
+        let forms = self.forms;
+        for template in all().filter_map(|link| forms.people.get(link.id)) {
+            self.complete(template, open);
+        }
+        let mut new = person.clone();
+        self.take_parts(&mut new, None);
+        self.complete.insert(person.id, new);
+    }
+
+    /// What a link to a template leads to.
+    fn source(&self, link: Link<Any>) -> Option<Source<'_>> {
+        if let Some(person) = self.get(link.id) {
+            return Some(Source::Person(person));
+        }
+        self.forms.leveled_characters.get(link.id).map(|list| Source::List(Link::new(list.id)))
+    }
+
+    /// The template for a part, if the person takes that from one.
+    fn template(&self, person: &Person, part: PersonPart) -> Option<Source<'_>> {
+        if person.stats.from_templates & part.bit() == 0 {
+            return None;
+        }
+        let own = person.templates.parts.and_then(|parts| parts[part as usize]);
+        own.and_then(|link| self.source(link)).or_else(|| self.source(person.templates.base?))
+    }
+
+    /// The list from which a part comes, maybe by way of other people.
+    fn list_for(&self, person: &Person, part: PersonPart) -> Option<Link<LeveledCharacter>> {
+        let mut source = self.template(person, part)?;
+        // Not more often than there are people, as their templates may lead in a circle.
+        for _ in 0..=self.forms.people.len() {
+            match source {
+                Source::List(list) => return Some(list),
+                Source::Person(person) => source = self.template(&person.data, part)?,
+            }
+        }
+        None
+    }
+
+    fn take_parts(&self, person: &mut Form<Person>, chosen: Option<&Chosen>) {
+        let mut last = None;
+        for part in PersonPart::TAKEN {
+            if let Some(Source::Person(template)) = self.template(&person.data, part) {
+                last = Some(template);
+            }
+            if let Some(template) = chosen.and_then(|chosen| self.get(chosen.people[part as usize]?)) {
+                last = Some(template);
+            }
+            let is_taken = person.data.stats.from_templates & part.bit() != 0;
+            if is_taken {
+                take_part(person, part, last.unwrap_or(&self.nobody));
+                if part == PersonPart::Attacks {
+                    person.data.attacks = attacks(&person.data, last);
+                }
+            }
+            if part == PersonPart::Traits && person.data.sounds.is_none() && person.data.sounds_of.is_none() {
+                take_sounds(&mut person.data, &last.unwrap_or(&self.nobody).data);
+            }
+        }
+        // So that the lists of others are known when this person appears.
+        for part in PersonPart::ALL {
+            if let Some(list) = self.list_for(&person.data, part) {
+                person.data.templates.parts.get_or_insert_default()[part as usize] = Some(Link::new(list.id));
+            }
+        }
+    }
+}
+
+/// Takes all that belongs to a part, but for attacks.
+fn take_part(person: &mut Form<Person>, part: PersonPart, template: &Form<Person>) {
+    /// The flags that come with [`PersonPart::Basics`]. What the last three mean is not known yet.
+    const BASIC_FLAGS: u32 = PersonStats::IS_ESSENTIAL
+        | PersonStats::RESPAWNS
+        | PersonStats::IS_NOT_ON_STEALTH_METER
+        | PersonStats::IS_PROTECTED
+        | 1 << 13
+        | 1 << 20
+        | 1 << 23;
+    /// The flags that come with [`PersonPart::Stats`].
+    const STAT_FLAGS: u32 =
+        PersonStats::DEPENDS_ON_PLAYER | PersonStats::HAS_AUTOMATIC_STATS | PersonStats::HAS_OWN_BLEEDOUT;
+
+    let (new, old) = (&mut person.data, &template.data);
+    match part {
+        PersonPart::Contents => {
+            new.contents = old.contents.clone();
+            // The original fills its list from the end. What dice give for the items depends on their order.
+            new.contents.items.reverse();
+            new.power_armor = old.power_armor;
+            new.outfit = old.outfit;
+            new.sleep_outfit = old.sleep_outfit;
+            new.stats.shown_weapons = old.stats.shown_weapons;
+        }
+        PersonPart::Basics => {
+            new.title.clone_from(&old.title);
+            new.short_title.clone_from(&old.short_title);
+            new.terminal = old.terminal;
+            take_flags(new, old, BASIC_FLAGS);
+        }
+        PersonPart::Traits => {
+            take_traits(new, old, template.id);
+            person.bounds = template.bounds;
+            person.sound_tags = template.sound_tags;
+            person.templates.clone_from(&template.templates);
+        }
+        PersonPart::Keywords => new.keywords.clone_from(&old.keywords),
+        PersonPart::Stats => {
+            new.class = old.class;
+            new.properties.clone_from(&old.properties);
+            take_flags(new, old, STAT_FLAGS);
+            if new.stats.flags & PersonStats::DEPENDS_ON_PLAYER != 0 {
+                new.stats.flags |= PersonStats::HAS_AUTOMATIC_STATS;
+            }
+            let (new, old) = (&mut new.stats, &old.stats);
+            new.level = old.level;
+            new.least_level = old.least_level;
+            new.highest_level = old.highest_level;
+            new.experience = old.experience;
+            new.bleedout = old.bleedout;
+        }
+        PersonPart::Factions => {
+            new.factions.clone_from(&old.factions);
+            new.crime_faction = old.crime_faction;
+        }
+        PersonPart::Spells => {
+            new.spells.clone_from(&old.spells);
+            new.perks.clone_from(&old.perks);
+        }
+        PersonPart::Behavior => {
+            new.behavior = old.behavior;
+            new.combat_style = old.combat_style;
+            new.gifts = old.gifts;
+        }
+        PersonPart::Packages => new.packages.clone_from(&old.packages),
+        PersonPart::SpecialPackages => new.special_packages = old.special_packages,
+        PersonPart::Attacks | PersonPart::Model | PersonPart::Scripts => {}
+    }
+}
+
+fn take_flags(new: &mut Person, old: &Person, flags: u32) {
+    new.stats.flags = new.stats.flags & !flags | old.stats.flags & flags;
+}
+
+fn take_traits(new: &mut Person, old: &Person, id: FormId) {
+    /// The flags that come with [`PersonPart::Traits`].
+    const TRAIT_FLAGS: u32 = PersonStats::IS_FEMALE | PersonStats::HAS_OPPOSITE_ANIMATIONS;
+
+    new.death_items = old.death_items;
+    new.voice = old.voice;
+    take_flags(new, old, TRAIT_FLAGS);
+    new.race = old.race;
+    new.skin = old.skin;
+    new.far_skin = old.far_skin;
+    new.stats.far_distance = old.stats.far_distance;
+    new.destructible.clone_from(&old.destructible);
+    take_sounds(new, old);
+    new.loudness = old.loudness;
+    // The original forgets these two.
+    let (body_shapes, face_bones_factor) = (new.looks.body_shapes, new.looks.face_bones_factor);
+    new.looks.clone_from(&old.looks);
+    (new.looks.body_shapes, new.looks.face_bones_factor) = (body_shapes, face_bones_factor);
+    new.looks.face_of = id.link();
+    new.attach_points.clone_from(&old.attach_points);
+}
+
+fn take_sounds(new: &mut Person, old: &Person) {
+    new.sounds.clone_from(&old.sounds);
+    new.sounds_of = old.sounds_of;
+    // Some people have the flag without sounds. Then it does not come with them.
+    new.stats.flags &= !PersonStats::HAS_OWN_SOUNDS;
+    if new.sounds.is_some() {
+        new.stats.flags |= PersonStats::HAS_OWN_SOUNDS;
+    }
+}
+
+/// The attacks that a person has from a template, which may be those of its race.
+fn attacks(person: &Person, template: Option<&Form<Person>>) -> Attacks {
+    let Some(template) = template.map(|template| &template.data) else { return Attacks::default() };
+    let mut attacks = template.attacks.clone();
+    if attacks == Attacks::default() {
+        attacks.default_race = template.race;
+    }
+    // Those of the own race are there anyway.
+    let are_own = attacks.attacks.is_empty() && attacks.default_race == person.race;
+    if are_own { Attacks::default() } else { attacks }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        FormType,
+        draw::{DrawSettings, Levels},
+        item::MiscItem,
+        made_up::{forms, numbers, record},
+        race::Race,
+    };
+
+    const LIST: u32 = 0x800;
+    const ITEMS: [u32; 2] = [0x900, 0x901];
+
+    /// A person with a level, templates and bits for the parts that come from them.
+    fn person(
+        id: u32,
+        level: u16,
+        flags: u32,
+        parts: &[PersonPart],
+        base: u32,
+        others: &[(PersonPart, u32)],
+    ) -> Vec<u8> {
+        let bits = parts.iter().map(|part| part.bit()).sum::<u16>();
+        let stats = [numbers(&[flags, u32::from(level) << 16, 0]), vec![35, 0], bits.to_le_bytes().into(), vec![0; 4]];
+        let mut links = [0; PersonPart::COUNT];
+        others.iter().for_each(|&(part, id)| links[part as usize] = id);
+        let fields = [(b"ACBS", stats.concat()), (b"TPLT", numbers(&[base])), (b"TPTA", numbers(&links))];
+        let items = ITEMS.map(|item| (b"CNTO", numbers(&[item, level.into()])));
+        record(Person::TAG, id, &[&fields[..], &items].concat())
+    }
+
+    fn with_list(people: &[Vec<u8>], entries: &[u32]) -> Forms {
+        let entries: Vec<_> = entries.iter().map(|&id| (b"LVLO", numbers(&[1, id, 1]))).collect();
+        let items = ITEMS.map(|id| record(MiscItem::TAG, id, &[])).concat();
+        forms(&[items, people.concat(), record(LeveledCharacter::TAG, LIST, &entries)])
+    }
+
+    fn level(people: &People<'_>, id: u32) -> u16 {
+        people.get(FormId(id)).unwrap().data.stats.level
+    }
+
+    #[test]
+    fn parts_come_from_templates_of_templates() {
+        let forms = with_list(
+            &[
+                person(1, 10, 0, &[PersonPart::Stats, PersonPart::Contents], 2, &[]),
+                person(2, 20, PersonStats::DEPENDS_ON_PLAYER | 2, &[PersonPart::Stats], 3, &[(PersonPart::Stats, 4)]),
+                person(3, 30, 0, &[], 0, &[]),
+                person(4, 40, PersonStats::DEPENDS_ON_PLAYER | 2, &[], 0, &[]),
+            ],
+            &[],
+        );
+        let people = People::new(&forms);
+        assert_eq!([1, 2, 3, 4].map(|id| level(&people, id)), [40, 40, 30, 40]);
+        let first = &people.get(FormId(1)).unwrap().data;
+        // Only the flags of the part come with it, and the level of the player asks for automatic stats.
+        assert_eq!(first.stats.flags, PersonStats::DEPENDS_ON_PLAYER | PersonStats::HAS_AUTOMATIC_STATS);
+        let items: Vec<_> = first.contents.items.iter().map(|item| (item.item.unwrap().id.0, item.count)).collect();
+        assert_eq!(items, [(ITEMS[1], 20), (ITEMS[0], 20)]);
+    }
+
+    #[test]
+    fn a_missing_template_is_the_one_before_or_nobody() {
+        let parts = [PersonPart::Contents, PersonPart::Stats];
+        let forms = with_list(
+            &[
+                person(1, 10, 0, &parts, 0, &[(PersonPart::Contents, 3)]),
+                person(2, 10, 0, &parts, 0, &[(PersonPart::Stats, LIST)]),
+                person(3, 30, 0, &[], 0, &[]),
+            ],
+            &[3],
+        );
+        let people = People::new(&forms);
+        assert_eq!([1, 2].map(|id| level(&people, id)), [30, 1]);
+        let second = &people.get(FormId(2)).unwrap().data;
+        assert!(second.contents.items.is_empty());
+        assert_eq!(second.properties.0.last(), Some(&(Link::new(FormId(730)), 100.0)));
+    }
+
+    #[test]
+    fn templates_in_a_circle_end() {
+        let forms = with_list(
+            &[person(1, 10, 0, &[PersonPart::Stats], 2, &[]), person(2, 20, 0, &[PersonPart::Stats], 1, &[])],
+            &[],
+        );
+        let people = People::new(&forms);
+        assert_eq!([1, 2].map(|id| level(&people, id)), [10, 10]);
+    }
+
+    #[test]
+    fn attacks_can_be_those_of_another_race() {
+        let races = [0x700, 0x701];
+        let with_race = |id, race, parts: &[PersonPart], base| {
+            let person = person(id, 1, 0, parts, base, &[]);
+            let fields = &person[24..];
+            let race = [&b"RNAM"[..], &[4, 0], &numbers(&[race])].concat();
+            let size = (fields.len() + race.len()) as u32;
+            [&person[..4], &numbers(&[size]), &person[8..24], fields, &race].concat()
+        };
+        let forms = forms(&[
+            races.map(|id| record(Race::TAG, id, &[])).concat(),
+            with_race(1, races[0], &[PersonPart::Attacks], 3),
+            with_race(2, races[0], &[PersonPart::Attacks, PersonPart::Traits], 3),
+            with_race(3, races[1], &[], 0),
+        ]);
+        let people = People::new(&forms);
+        let race_of = |id| people.get(FormId(id)).unwrap().data.attacks.default_race.map(|race| race.id.0);
+        assert_eq!([1, 2].map(race_of), [Some(races[1]), None]);
+    }
+
+    #[test]
+    fn a_list_gives_the_same_person_for_all_parts() {
+        let parts = [PersonPart::Traits, PersonPart::Stats, PersonPart::Factions, PersonPart::Contents];
+        let people = |flags| {
+            let choosing = person(1, 10, flags, &parts, LIST, &[(PersonPart::Factions, 5)]);
+            let others = [2, 3, 4, 5].map(|id| person(id, 20 + id as u16, 0, &[], 0, &[]));
+            with_list(&[vec![choosing], others.to_vec()].concat(), &[2, 3, 4])
+        };
+        let different = |flags| {
+            let forms = people(flags);
+            let people = People::new(&forms);
+            let draw = Draw {
+                forms: &forms,
+                globals: &|_| None,
+                settings: DrawSettings::default(),
+                special_keyword: None,
+                player_level: 1,
+                is_limited_to_player: false,
+                levels: Levels::OfList,
+            };
+            let original = people.get(FormId(1)).unwrap();
+            let mut different = 0;
+            for seed in 1..=50 {
+                let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
+                let chosen = people.choose(&original.data, choice, &mut Random::new(seed)).unwrap();
+                let of = |part| chosen.people[part as usize];
+                assert_eq!([of(PersonPart::Factions), of(PersonPart::Keywords)], [Some(FormId(5)), None]);
+                let appeared = people.appear(original, &chosen);
+                assert_eq!(u32::from(appeared.data.stats.level), 20 + of(PersonPart::Stats).unwrap().0);
+                assert_eq!(appeared.data.looks.face_of.map(|face| face.id), of(PersonPart::Traits));
+                different += u32::from(of(PersonPart::Traits) != of(PersonPart::Stats));
+            }
+            different
+        };
+        assert_eq!(different(0), 0);
+        assert_ne!(different(PersonStats::CHOOSES_FOR_EACH_PART), 0);
+    }
+
+    #[test]
+    fn only_people_with_lists_choose() {
+        let forms = with_list(
+            &[
+                person(1, 10, 0, &[PersonPart::Stats], 2, &[]),
+                person(2, 20, 0, &[PersonPart::Stats], LIST, &[]),
+                person(3, 30, 0, &[], LIST, &[]),
+            ],
+            &[3],
+        );
+        let people = People::new(&forms);
+        let draw = Draw {
+            forms: &forms,
+            globals: &|_| None,
+            settings: DrawSettings::default(),
+            special_keyword: None,
+            player_level: 1,
+            is_limited_to_player: false,
+            levels: Levels::OfList,
+        };
+        let choice = Choice { draw: &draw, level: 5, is_legendary: false, fallback: None };
+        let chosen = [1, 2, 3].map(|id| {
+            let person = &people.get(FormId(id)).unwrap().data;
+            people.choose(person, choice, &mut Random::new(1)).map(|chosen| chosen.people[PersonPart::Stats as usize])
+        });
+        // The first one knows the list of the template.
+        assert_eq!(chosen, [Some(Some(FormId(3))), Some(Some(FormId(3))), None]);
+    }
+}
