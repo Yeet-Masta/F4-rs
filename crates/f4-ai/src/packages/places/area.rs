@@ -64,8 +64,8 @@ pub struct Trigger {
     pub reference: ReferenceKey,
     /// Where to go, unless the trigger was gone from the beginning.
     position: Option<Vec3>,
-    /// Whether the ground was looked for.
-    pub(super) is_on_ground: bool,
+    /// Whether the ground was looked for, found or not.
+    pub(super) was_ground_sought: bool,
 }
 
 impl Around {
@@ -112,7 +112,7 @@ impl Trigger {
 
     /// The area in a trigger.
     pub fn new(reference: ReferenceKey, world: &impl Surroundings) -> Self {
-        let mut trigger = Self { reference, position: None, is_on_ground: false };
+        let mut trigger = Self { reference, position: None, was_ground_sought: false };
         let Some((presence, bounds)) = trigger.shape(world) else { return trigger };
         if presence.shape.is_some_and(|shape| shape.kind == ShapeKind::Box) {
             trigger.position = Some(transform(&presence).point(bounds.bottom()));
@@ -132,7 +132,7 @@ impl Trigger {
         let [bottom, top] = [bounds.bottom(), -bounds.bottom()].map(|end| transform.point(end));
         let ground = world.ground(self.reference, bottom, Self::LIFT, (top - bottom).length());
         self.position = ground.or(self.position);
-        self.is_on_ground = true;
+        self.was_ground_sought = true;
     }
 
     fn shape(&self, world: &impl Surroundings) -> Option<(Presence, Bounds)> {
@@ -209,7 +209,7 @@ impl Area {
             Self::Fixed(fixed) => Some(fixed.position),
             Self::Cell { entrance, .. } => Some(*entrance),
             Self::Trigger(trigger) => {
-                if !trigger.is_on_ground {
+                if !trigger.was_ground_sought {
                     trigger.find_ground(world);
                 }
                 trigger.position
