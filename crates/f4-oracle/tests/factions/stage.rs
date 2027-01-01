@@ -119,8 +119,9 @@ extern "win64" fn is_sneaking(who: Object) -> bool {
     with(|answers| place(answers, who).is_some_and(|who| answers.sneaking[who]))
 }
 
-extern "win64" fn detection_state(who: Object, whom: Object) -> bool {
-    ask(|answers| &answers.looked_for, who, whom, false)
+/// Gives something if somebody already looked for somebody else.
+extern "win64" fn detection_state(who: Object, whom: Object) -> Object {
+    ask(|answers| &answers.looked_for, who, whom, false).into()
 }
 
 /// Gives what somebody knows of somebody else, which is how well they notice them, at the place where the original
@@ -276,6 +277,11 @@ extern "win64" fn killed(
     event
 }
 
+extern "win64" fn trespassed(event: Object, _: Object, who: Object, _: Object, _: bool) -> Object {
+    tell(|answers| Event::Trespassed(on_stage(answers, who)));
+    event
+}
+
 extern "win64" fn well_known() {
     tell(|_| Event::WellKnown);
 }
@@ -293,7 +299,7 @@ const STATE: usize = 0x130;
 const PROCESS: usize = 0x300;
 
 fn replace_all(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 34] = [
+    let stand_ins: [(usize, *const c_void); 35] = [
         (0x1_40da_a580, detection as *const c_void),
         (0x1_40d9_06e0, would_attack as *const c_void),
         (0x1_40d9_0cc0, would_help as *const c_void),
@@ -328,6 +334,7 @@ fn replace_all(game: &mut Game) {
         (0x1_40de_da80, stole_horse as *const c_void),
         (0x1_407e_6380, attacked as *const c_void),
         (0x1_407e_62e0, killed as *const c_void),
+        (0x1_407e_7b80, trespassed as *const c_void),
         (0x1_407e_7c20, well_known as *const c_void),
     ];
     for (address, stand_in) in stand_ins {

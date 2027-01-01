@@ -233,46 +233,30 @@ macro_rules! same_memories {
     };
 }
 
-proptest! {
-    #![proptest_config(few_cases())]
-
-    #[test]
-    #[ignore = "needs the game's files"]
-    fn attacks_have_the_same_consequences(seed: u32) {
-        let random = &mut Random::new(seed);
-        let mut stage = Stage::new(random);
-        for _ in 0..1 + random.below(3) {
-            let victim = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
-            let attacker = if random.below(5) > 0 { 0 } else { 1 + random.below(3) as usize };
-            if victim == attacker {
-                continue;
-            }
-            let is_minor = random.below(2) == 0;
-            let [who, by] = [victim, attacker].map(|place| stage.keys[place]);
-            stage.act(|law, scene| law.attack(who, by, is_minor, scene));
-            stage.act_there(|game, people| {
-                call!(game, 0x1_40d8_3c20, fn(usize, usize, bool), people[victim], people[attacker], is_minor);
-            });
-            same_memories!(stage);
-        }
+/// Lets somebody attack somebody else, on both sides.
+fn attack(stage: &mut Stage, random: &mut Random) {
+    let victim = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
+    let attacker = if random.below(5) > 0 { 0 } else { 1 + random.below(3) as usize };
+    if victim == attacker {
+        return;
     }
+    let is_minor = random.below(2) == 0;
+    let [who, by] = [victim, attacker].map(|place| stage.keys[place]);
+    stage.act(|law, scene| law.attack(who, by, is_minor, scene));
+    stage.act_there(|game, people| {
+        call!(game, 0x1_40d8_3c20, fn(usize, usize, bool), people[victim], people[attacker], is_minor);
+    });
+}
 
-    #[test]
-    #[ignore = "needs the game's files"]
-    fn murders_have_the_same_consequences(seed: u32) {
-        let random = &mut Random::new(seed);
-        let mut stage = Stage::new(random);
-        for _ in 0..1 + random.below(2) {
-            let victim = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
-            let killer = if random.below(5) > 0 { 0 } else { 1 + random.below(3) as usize };
-            let [who, by] = [victim, killer].map(|place| stage.keys[place]);
-            stage.act(|law, scene| law.murder(who, Some(by), scene));
-            stage.act_there(|game, people| {
-                call!(game, 0x1_40d8_4330, fn(usize, usize), people[victim], people[killer]);
-            });
-            same_memories!(stage);
-        }
-    }
+/// Lets somebody kill somebody else, on both sides.
+fn murder(stage: &mut Stage, random: &mut Random) {
+    let victim = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
+    let killer = if random.below(5) > 0 { 0 } else { 1 + random.below(3) as usize };
+    let [who, by] = [victim, killer].map(|place| stage.keys[place]);
+    stage.act(|law, scene| law.murder(who, Some(by), scene));
+    stage.act_there(|game, people| {
+        call!(game, 0x1_40d8_4330, fn(usize, usize), people[victim], people[killer]);
+    });
 }
 
 /// A thing that somebody can take, here and in the game.
@@ -331,10 +315,6 @@ fn steal(stage: &mut Stage, random: &mut Random) {
         is_never_ignored: false,
     };
     let who = stage.keys[thief];
-    if std::env::var_os("DBG").is_some() {
-        eprintln!("steal {thief} {theft:?} owner {owner:?}");
-        stage.debug();
-    }
     stage.act(|law, scene| law.steal(who, theft, scene));
     stage.act_there(|game, people| {
         let instance = if has_loot { instance.as_ptr().expose_provenance() } else { 0 };
@@ -354,31 +334,90 @@ fn steal(stage: &mut Stage, random: &mut Random) {
     });
 }
 
-proptest! {
-    #![proptest_config(few_cases())]
-
-    #[test]
-    #[ignore = "needs the game's files"]
-    fn pickpockets_are_treated_alike(seed: u32) {
-        let random = &mut Random::new(seed);
-        let mut stage = Stage::new(random);
-        for _ in 0..1 + random.below(3) {
-            pick_pocket(&mut stage, random);
-            same_memories!(stage);
-        }
-    }
-
-    #[test]
-    #[ignore = "needs the game's files"]
-    fn thieves_are_treated_alike(seed: u32) {
-        let random = &mut Random::new(seed);
-        let mut stage = Stage::new(random);
-        for _ in 0..1 + random.below(4) {
-            steal(&mut stage, random);
-            same_memories!(stage);
-        }
-    }
+/// Lets somebody be where they may not be, on both sides.
+fn trespass(stage: &mut Stage, random: &mut Random) {
+    let others = stage.keys.len() as u32 - 1;
+    let who = if random.below(4) > 0 { 0 } else { 1 + random.below(others) as usize };
+    let owner = 1 + random.below(others) as usize;
+    // The game needs something that they come too close to, which can be anybody.
+    let place = 1 + random.below(others) as usize;
+    let member = stage.town.member(owner);
+    let owner = match random.below(4) {
+        0 => None,
+        1 => member.crime_faction().map(|faction| (faction.id, stage.town.game_faction(faction))),
+        _ => Some((member.person, town::read(stage.town.people[owner].address, 0xe0))),
+    };
+    let (id, address) = owner.unzip();
+    let target = Some(stage.keys[place].into());
+    let trespasser = stage.keys[who];
+    stage.act(|law, scene| law.trespass(trespasser, target, id.map(Link::new), None, scene));
+    stage.act_there(|game, people| {
+        let owner = address.unwrap_or(0);
+        call!(game, 0x1_40d8_4a60, fn(usize, usize, usize, i32), people[who], people[place], owner, -1);
+    });
 }
+
+/// Lets witnesses react to what they saw, on both sides.
+fn react(stage: &mut Stage, random: &mut Random) {
+    let who = 1 + random.below(stage.keys.len() as u32 - 1) as usize;
+    let witness = stage.keys[who];
+    stage.act(|law, scene| law.react(witness, scene));
+    stage.act_there(|game, people| {
+        let process = town::read(people[who], 0x300);
+        call!(game, 0x1_40e4_a620, fn(usize, usize), process, people[who]);
+    });
+}
+
+/// Lets some time pass, in which somebody may die, and crimes be forgotten.
+fn wait(stage: &mut Stage, random: &mut Random) {
+    if random.below(3) == 0 {
+        stage.kill(1 + random.below(stage.keys.len() as u32 - 1) as usize);
+    }
+    let mut now = stage.now;
+    now.seconds += [0.5, 2.0, 10.0, 40.0][random.below(4) as usize];
+    if random.below(4) == 0 {
+        (now.day, now.date.day) = (now.day + 1, now.date.day % 30 + 1);
+    }
+    stage.set_time(now.seconds, now.day, now.date);
+    let tried_to_yield = random.below(4) == 0;
+    stage.act(|law, scene| law.update(tried_to_yield, scene));
+    stage.act_there(|game, people| {
+        /// The bit that says that the player gave up.
+        const TRIED_TO_YIELD: u8 = 1 << 2;
+        let flags = town::read::<u8>(people[0], 0xdff) & !TRIED_TO_YIELD;
+        town::write(people[0], 0xdff, if tried_to_yield { flags | TRIED_TO_YIELD } else { flags });
+        call!(game, 0x1_40f0_b2a0, fn(usize), stage.lists_there());
+    });
+}
+
+/// A test of many scenes, in which some of these things happen one after the other.
+macro_rules! scenes {
+    ($name:ident: $($act:ident),*) => {
+        proptest! {
+            #![proptest_config(few_cases())]
+
+            #[test]
+            #[ignore = "needs the game's files"]
+            fn $name(seed: u32) {
+                let random = &mut Random::new(seed);
+                let mut stage = Stage::new(random);
+                let acts = [$($act as fn(&mut Stage, &mut Random)),*];
+                for _ in 0..1 + random.below(5) {
+                    acts[random.below(acts.len() as u32) as usize](&mut stage, random);
+                    same_memories!(stage);
+                }
+            }
+        }
+    };
+}
+
+scenes!(attacks_have_the_same_consequences: attack);
+scenes!(murders_have_the_same_consequences: murder);
+scenes!(pickpockets_are_treated_alike: pick_pocket);
+scenes!(thieves_are_treated_alike: steal);
+scenes!(trespassers_are_treated_alike: trespass);
+scenes!(witnesses_react_alike: attack, murder, steal, pick_pocket, react, react, react, react);
+scenes!(crimes_are_forgotten_alike: attack, murder, steal, pick_pocket, wait, wait, react);
 
 #[test]
 #[ignore = "needs the game's executable"]
