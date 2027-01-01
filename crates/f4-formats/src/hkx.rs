@@ -155,7 +155,7 @@ impl<'a> Packfile<'a> {
         let mut used = Vec::new();
         // Reading the file has made sure that this finds no error.
         if self.walk(&mut |range| used.push(range)).is_err() {
-            return vec![0..self.data.len()];
+            return std::iter::once(0..self.data.len()).collect();
         }
         used.push(self.data.len()..self.data.len());
         used.sort_unstable_by_key(|range| range.start);
@@ -434,7 +434,7 @@ mod tests {
         );
         assert!(with(&|parts| parts.near[0][1] = 0x80).contains("1 values"));
         assert!(with(&|parts| parts.near[1][1] = 0x90).contains("text without an end"));
-        assert!(with(&|parts| parts.near.truncate(0)).contains("without its values"));
+        assert!(with(&|parts| parts.near.clear()).contains("without its values"));
         assert!(with(&|parts| parts.near.push([0x54, 0])).contains("4 of 5 links"));
         assert!(with(&|parts| parts.near.push([0, 0])).contains("same place"));
         assert!(with(&|parts| parts.data[0x0b] = 0xff).contains("values"));

@@ -145,6 +145,39 @@ struct GameMember {
     attributes: *const c_void,
 }
 
+impl GameClass {
+    fn name(&self) -> String {
+        // SAFETY: the game has all names of its classes as text for as long as it runs.
+        unsafe { text(self.name) }
+    }
+
+    fn parent(&self) -> Option<&Self> {
+        // SAFETY: this is the address of a class or nothing.
+        unsafe { self.parent.as_ref() }
+    }
+
+    fn members(&self) -> &[GameMember] {
+        if self.member_count == 0 {
+            return &[];
+        }
+        // SAFETY: a class has this many members.
+        unsafe { std::slice::from_raw_parts(self.members, self.member_count as usize) }
+    }
+}
+
+impl GameMember {
+    fn name(&self) -> String {
+        // SAFETY: as for classes.
+        unsafe { text(self.name) }
+    }
+
+    /// The class of the part or object that it holds.
+    fn class(&self) -> Option<&GameClass> {
+        // SAFETY: this is the address of a class or nothing.
+        unsafe { self.class.as_ref() }
+    }
+}
+
 /// All classes that the game has registered, with those that they extend or mention, by name.
 fn game_classes(game: &Game) -> BTreeMap<String, &GameClass> {
     /// `hkBuiltinTypeRegistry::StaticLinkedClasses`, a list with an empty address at its end.
@@ -160,21 +193,13 @@ fn game_classes(game: &Game) -> BTreeMap<String, &GameClass> {
         }
         while let Some(class) = left.pop() {
             let Some(class) = class.as_ref() else { continue };
-            if classes.insert(text(class.name), class).is_none() {
+            if classes.insert(class.name(), class).is_none() {
                 left.push(class.parent);
-                left.extend(members(class).iter().map(|member| member.class));
+                left.extend(class.members().iter().map(|member| member.class));
             }
         }
     }
     classes
-}
-
-fn members(class: &GameClass) -> &[GameMember] {
-    if class.member_count == 0 {
-        return &[];
-    }
-    // SAFETY: a class has this many members.
-    unsafe { std::slice::from_raw_parts(class.members, class.member_count as usize) }
 }
 
 /// How many bytes a member takes.
@@ -195,8 +220,7 @@ fn described_by_game(game: &Game, member: &GameMember) -> String {
     const FLAGS: u8 = 31;
     const NEAR_ARRAY: u8 = 34;
 
-    // SAFETY: a member has the address of a class or nothing.
-    let class = unsafe { member.class.as_ref() }.map(|class| name_of(class.name));
+    let class = member.class().map(GameClass::name);
     let value = |kind| match (kind, &class) {
         (LINK, Some(class)) => format!("Link {class}"),
         (LINK, None) => "AnyLink".into(),
@@ -219,12 +243,6 @@ fn described_by_game(game: &Game, member: &GameMember) -> String {
         0 => one,
         count => format!("Several {count} {one}"),
     }
-}
-
-/// The text of a class or member, which the game has for as long as it runs.
-fn name_of(name: *const u8) -> String {
-    // SAFETY: names of the game's descriptions end with a zero byte.
-    unsafe { text(name) }
 }
 
 /// The kinds of values without anything else to them, by the numbers of `hkClassMember::Type`.
@@ -271,8 +289,7 @@ fn classes_are_as_the_game_describes_them() {
     let of_game = game_classes(game);
     for class in Class::all() {
         let same = of_game[class.name];
-        // SAFETY: a parent is a class or nothing.
-        let parent = unsafe { same.parent.as_ref() }.map(|parent| name_of(parent.name));
+        let parent = same.parent().map(GameClass::name);
         assert_eq!(class.parent.map(|parent| parent.name), parent.as_deref(), "{}", class.name);
         assert_eq!(class.size, same.size as usize, "{}", class.name);
         // SAFETY: the signature of `hkClass::getSignature`, whose second argument asks for nothing special.
@@ -285,12 +302,13 @@ fn classes_are_as_the_game_describes_them() {
             .iter()
             .map(|member| (member.offset, member.name.to_owned(), described(member.kind)))
             .collect();
-        let theirs: Vec<_> = members(same)
+        let theirs: Vec<_> = same
+            .members()
             .iter()
-            .map(|member| (member.offset.into(), name_of(member.name), described_by_game(game, member)))
+            .map(|member| (member.offset.into(), member.name(), described_by_game(game, member)))
             .collect();
         assert_eq!(ours, theirs, "{}", class.name);
-        for (member, same) in class.members.iter().zip(members(same)) {
+        for (member, same) in class.members.iter().zip(same.members()) {
             assert_eq!(member.kind.size(), size_in_game(game, same), "{}::{}", class.name, member.name);
         }
     }
@@ -337,7 +355,11 @@ unsafe fn read_at<T>(address: *const u8, offset: usize) -> T {
 
 impl<'a> InGame<'a> {
     /// Compares everything in a file with what the game has made of it. Returns how many objects there were.
-    fn compare(file: &'a Packfile<'a>, root: *const u8) -> Result<usize, String> {
+    ///
+    /// # Safety
+    ///
+    /// The game must have read the same file, and have its root at this address.
+    unsafe fn compare(file: &'a Packfile<'a>, root: *const u8) -> Result<usize, String> {
         let mut in_game = Self { objects: BTreeMap::new(), left: vec![] };
         in_game.link(Some(file.root()), root)?;
         while let Some((object, address)) = in_game.left.pop() {
@@ -345,23 +367,33 @@ impl<'a> InGame<'a> {
             if object.is_a("hkBaseObject") && unsafe { read_at::<usize>(address, 0) } == 0 {
                 return Err(format!("the game does not know the class of {object:?}"));
             }
-            in_game.object(object, address)?;
+            // SAFETY: the address is from the link that leads to the same object in the file.
+            unsafe { in_game.object(object, address) }?;
         }
         Ok(in_game.objects.len())
     }
 
-    fn object(&mut self, object: Object<'a>, address: *const u8) -> Result<(), String> {
+    /// Compares the members of an object.
+    ///
+    /// # Safety
+    ///
+    /// The game must have an object of the same class at the address.
+    unsafe fn object(&mut self, object: Object<'a>, address: *const u8) -> Result<(), String> {
         for (member, value) in object.members() {
             let bytes = &object.bytes()[member.offset..][..member.kind.size()];
-            // SAFETY: the game's object is as large as its class says.
-            let at = unsafe { address.add(member.offset) };
-            self.value(member.kind, &value, bytes, at)
+            // SAFETY: the game's object is as large as its class says, and has the member at the same place.
+            unsafe { self.value(member.kind, &value, bytes, address.add(member.offset)) }
                 .map_err(|error| format!("{object:?}, {}: {error}", member.name))?;
         }
         Ok(())
     }
 
-    fn value(&mut self, kind: Kind, value: &Value<'a>, bytes: &[u8], address: *const u8) -> Result<(), String> {
+    /// Compares a value, of which the file has these bytes.
+    ///
+    /// # Safety
+    ///
+    /// The game must have a value of the same kind at the address.
+    unsafe fn value(&mut self, kind: Kind, value: &Value<'a>, bytes: &[u8], address: *const u8) -> Result<(), String> {
         // SAFETY: the game has a value of the same kind here, and only reads are done.
         unsafe {
             match value {
@@ -383,6 +415,7 @@ impl<'a> InGame<'a> {
         }
     }
 
+    /// Compares a link, and remembers the object for later.
     fn link(&mut self, object: Option<Object<'a>>, address: *const u8) -> Result<(), String> {
         match (object, address.is_null()) {
             (None, true) => return Ok(()),
@@ -396,7 +429,12 @@ impl<'a> InGame<'a> {
         Ok(())
     }
 
-    fn list(&mut self, kind: Kind, list: List<'a>, address: *const u8) -> Result<(), String> {
+    /// Compares the values of a list.
+    ///
+    /// # Safety
+    ///
+    /// The game must have a list of the same kind at the address.
+    unsafe fn list(&mut self, kind: Kind, list: List<'a>, address: *const u8) -> Result<(), String> {
         const COUNT: usize = 8;
         // SAFETY: the game has a list of the same kind here.
         let (values, count) = unsafe {
@@ -415,8 +453,8 @@ impl<'a> InGame<'a> {
         let size = list.kind().size();
         for (index, (value, bytes)) in list.iter().zip(list.bytes().chunks(size)).enumerate() {
             // SAFETY: the game has as many values.
-            let at = unsafe { values.add(index * size) };
-            self.value(list.kind(), &value, bytes, at).map_err(|error| format!("value {index}: {error}"))?;
+            unsafe { self.value(list.kind(), &value, bytes, values.add(index * size)) }
+                .map_err(|error| format!("value {index}: {error}"))?;
         }
         Ok(())
     }
@@ -442,7 +480,8 @@ fn the_game_reads_the_same_files() {
 /// Compares everything in a file with what the game makes of it.
 fn compare(game: &Game, data: &[u8]) -> Result<(), String> {
     let file = Packfile::read(data).map_err(|error| error.to_string())?;
-    let objects = InGame::compare(&file, load(game, data))?;
+    // SAFETY: the game reads the same file.
+    let objects = unsafe { InGame::compare(&file, load(game, data)) }?;
     // What belongs to an object of the cloth tool cannot be found through it.
     let all_known = file.objects().all(|object| object.class().is_some());
     if all_known && objects != file.objects().len() {

@@ -111,7 +111,22 @@ impl<'a, F: FnMut(Range<usize>)> Walk<'a, F> {
                 (self.visit)(own);
                 self.list(place, values, count, *kind)?;
             }
-            _ => (self.visit)(own),
+            Kind::Bool
+            | Kind::I8
+            | Kind::U8
+            | Kind::I16
+            | Kind::U16
+            | Kind::I32
+            | Kind::U32
+            | Kind::I64
+            | Kind::U64
+            | Kind::Real
+            | Kind::Half
+            | Kind::Vector
+            | Kind::Quaternion
+            | Kind::Matrix3
+            | Kind::Matrix4
+            | Kind::Pose => (self.visit)(own),
         }
         Ok(())
     }

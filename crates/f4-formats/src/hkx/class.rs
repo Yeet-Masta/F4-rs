@@ -35,23 +35,23 @@ pub struct Member {
 pub enum Kind {
     /// Yes or no, in a byte.
     Bool,
-    /// A number.
+    /// A whole number of 8 bits, which can be negative.
     I8,
-    /// A number.
+    /// A whole number of 8 bits.
     U8,
-    /// A number.
+    /// A whole number of 16 bits, which can be negative.
     I16,
-    /// A number.
+    /// A whole number of 16 bits.
     U16,
-    /// A number.
+    /// A whole number of 32 bits, which can be negative.
     I32,
-    /// A number.
+    /// A whole number of 32 bits.
     U32,
-    /// A number.
+    /// A whole number of 64 bits, which can be negative.
     I64,
-    /// A number.
+    /// A whole number of 64 bits.
     U64,
-    /// A number with a fraction.
+    /// A number with a fraction, of 32 bits.
     Real,
     /// The upper half of a [`Self::Real`].
     Half,
