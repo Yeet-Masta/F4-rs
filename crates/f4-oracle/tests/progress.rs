@@ -933,6 +933,7 @@ fn as_event(news: News) -> Event {
         News::PerkPoints(points) => Event::PerkPoints(points),
         News::Perk(perk, rank) => Event::Perk(perk.id, rank),
         News::Book(BookRead { book, gave_perk }) => Event::Book(book, false, gave_perk),
+        News::Bobblehead => panic!("nothing here finds one"),
         News::Difficulty { from, to } => Event::Difficulty(from as u32, to as u32),
     }
 }

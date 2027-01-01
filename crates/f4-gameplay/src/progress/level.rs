@@ -40,6 +40,8 @@ pub enum News {
     Perk(Link<Perk>, u8),
     /// The player read a book.
     Book(BookRead),
+    /// The player found a bobblehead, which statistics count. What it gives comes from its script.
+    Bobblehead,
     /// The difficulty changed.
     Difficulty {
         /// What it was.
