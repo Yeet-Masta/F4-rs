@@ -2,7 +2,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     ffi::{CString, c_char, c_void},
     mem, ptr,
     rc::Rc,
@@ -237,13 +237,18 @@ pub fn describe(handle: Option<Handle>) -> String {
     format!("{:08X}", handle.map_or(Handle::NONE, Handle::bits))
 }
 
-/// Knows that results go to a stack with the number of the ticket, as [`save_callback`] writes it. No script of the tests
-/// comes from a plugin.
-pub struct Tickets;
+/// Knows that results go to a stack with the number of the ticket, as [`save_callback`] writes it.
+#[derive(Default)]
+pub struct Tickets {
+    /// The scripts that come from a plugin, as a save said.
+    from_plugins: HashSet<ObjectId>,
+    /// The class of the game that all things have, if there is one.
+    class: Option<Name>,
+}
 
 impl Keeper for Tickets {
-    fn is_from_plugin(&self, _: ObjectId) -> bool {
-        false
+    fn is_from_plugin(&self, object: ObjectId) -> bool {
+        self.from_plugins.contains(&object)
     }
 
     fn callback(&self, ticket: Ticket) -> Option<Callback> {
@@ -259,7 +264,7 @@ impl Keeper for Tickets {
     }
 
     fn class_of(&self, _: Handle) -> Option<Name> {
-        Some(Name::new("Pawn"))
+        self.class
     }
 }
 
@@ -278,6 +283,7 @@ pub struct Pair<'a> {
     pub machine: Machine,
     pub world: World,
     pub natives: Natives<World>,
+    keeper: Tickets,
 }
 
 /// The function that tells the game how many stacks there are, see [`remember_machine`].
@@ -325,7 +331,14 @@ impl<'a> Pair<'a> {
         STANDS_STILL.set(false);
 
         let world = World { files: Files::clone(files), kinds: kinds.iter().map(|kind| Name::new(kind)).collect() };
-        Self { original, address, machine: Machine::default(), world, natives: deeds::natives() }
+        Self {
+            original,
+            address,
+            machine: Machine::default(),
+            world,
+            natives: deeds::natives(),
+            keeper: Tickets::default(),
+        }
     }
 
     /// Makes an object with both, and puts it on a form.
@@ -446,6 +459,9 @@ impl<'a> Pair<'a> {
         theirs.retain(|text| !text.starts_with("error: failed to read stack frame"));
         // The port says this once somebody calls the function.
         theirs.retain(|text| !text.contains("could find no matching static function"));
+        // The game's own functions do not know the names of their parameters. This one is not there in the test, so that the
+        // original takes that in the script, which does.
+        theirs.retain(|text| !(text.contains("function utility..wait in") && text.contains(" differs from ")));
         // The original always says this, and forgets the result. The port only does if the result is of no use.
         for texts in [&mut ours, &mut theirs] {
             texts.retain(|text| !text.starts_with("error: failed to load return value"));
@@ -479,7 +495,6 @@ impl<'a> Pair<'a> {
         const SAVE: usize = 1;
         const CLEAN_UP: usize = 5;
 
-        FORMS.take();
         self.freeze_original();
         let mut storage = Storage::new(Vec::new());
         let interface = self.address + SAVES;
@@ -488,7 +503,7 @@ impl<'a> Pair<'a> {
         call_virtual!(interface, CLEAN_UP => usize);
         STANDS_STILL.set(false);
 
-        let ours = self.machine.save(&self.natives, &mut self.world, &Tickets);
+        let ours = self.machine.save(&self.natives, &mut self.world, &self.keeper);
         [storage.data, write_machine(&ours)]
     }
 
@@ -522,7 +537,8 @@ impl<'a> Pair<'a> {
         self.count_frozen();
 
         let saved = read_machine(data);
-        let loaded = self.machine.load(&self.natives, &mut self.world, &mut Tickets, &saved);
+        let loaded = self.machine.load(&self.natives, &mut self.world, &mut self.keeper, &saved);
+        self.keeper.from_plugins.extend(&loaded.from_plugins);
         // The original only says so for some of the problems, and for all results. The texts are in its log.
         let is_explained = !loaded.problems.is_empty() || !saved.returns.0.is_empty();
         assert!(is_valid || is_explained, "{:?}", self.original.log());
@@ -533,6 +549,11 @@ impl<'a> Pair<'a> {
 /// Reads the machine of a save.
 pub fn read_machine(data: &[u8]) -> scripts::Machine {
     FORMS.with_borrow(|forms| scripts::Machine::read(Reader::new(data, forms, 68)).unwrap())
+}
+
+/// Names forms by their places in this list from now on, as a save does.
+pub fn set_forms(forms: FormNumbers) {
+    FORMS.set(forms);
 }
 
 /// Writes the machine of a save.

@@ -14,14 +14,18 @@ mod pair;
 mod plain;
 
 use std::{
+    collections::HashMap,
     env, fs,
     path::{Path, PathBuf},
 };
 
 use f4_core::random::Random;
-use f4_formats::save::Save;
+use f4_formats::{save::Save, script::Script};
 use f4_forms::FormId;
-use f4_oracle::game::{Game, game};
+use f4_oracle::{
+    data,
+    game::{Game, game},
+};
 use f4_save::{
     FormNumbers, Part, Reader, Writer,
     scripts::{self, ObjectFlags, ObjectNumber, Scripts, Value},
@@ -749,4 +753,59 @@ fn damaged_saves_do_the_same() {
     }
     println!("{problems} problems");
     assert!(problems > 300);
+}
+
+/// All compiled scripts in the archives, by class. What is in several archives is taken from the first one.
+fn real_scripts() -> Files {
+    let mut found = HashMap::new();
+    for (_, archive) in data::archives() {
+        for entry in archive.entries() {
+            if data::path_of(entry).to_lowercase().ends_with(".pex") {
+                let data = archive.read(entry).unwrap();
+                let class = Script::read(&data).unwrap().objects[0].name.to_lowercase();
+                found.entry(class).or_insert(data);
+            }
+        }
+    }
+    files_by_name(found)
+}
+
+/// Both machines make the same of a real save, with the real scripts. Nothing is lost on the way, and no stack.
+///
+/// The largest save takes longer, so it only is there if `F4_ALL_SAVES` is set.
+#[test]
+#[ignore = "needs the game's executable and files, and saves"]
+fn real_saves_are_loaded_as_by_the_game() {
+    const LARGE: usize = 10_000_000;
+    let (mut game, files) = (game(), real_scripts());
+    let is_everything = env::var_os("F4_ALL_SAVES").is_some();
+    for data in saves() {
+        let save = Save::read(&data).unwrap();
+        let (contents, numbers) = script_part(&save);
+        if contents.len() > LARGE && !is_everything {
+            continue;
+        }
+        let mut machine = Scripts::read(Reader::new(contents, &numbers, save.layout)).unwrap().machine;
+        // The port gives these to whoever deals with events.
+        machine.resets.0.clear();
+        machine.unbindings.0.clear();
+        machine.relays.0.clear();
+        pair::set_forms(numbers);
+        let bytes = pair::write_machine(&machine);
+        let mut pair = Pair::new(&mut game, &files, &[]);
+        let problems = pair.load_with_log(&bytes, "a real save");
+        let [theirs, ours] = pair.save().map(|data| read_machine(&data));
+        println!(
+            "{problems} problems; {} of {} objects, {} of {} structs, {} of {} arrays, {} of {} stacks",
+            ours.objects.len(),
+            machine.objects.len(),
+            ours.structs.len(),
+            machine.structs.len(),
+            ours.arrays.len(),
+            machine.arrays.len(),
+            ours.stacks.len(),
+            machine.stacks.len(),
+        );
+        plain::compare(&plain::describe(&ours), &plain::describe(&theirs), "a real save");
+    }
 }
