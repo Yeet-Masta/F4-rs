@@ -19,7 +19,7 @@ use f4_ui::{
         lock::BarHost,
         vats::{
             Aim, Celebration, Critical, Dropped, Host, Insight, Look, Order, Part, Place, Planned, Playback, Player,
-            Portrait, Push, Reason, Refused, Resistance, Search, Settings, Shown, Target, Use,
+            Portrait, Push, Reason, Refused, Resistance, Search, Settings, Shown, Standing, Target, Use,
         },
     },
     objects::color::GameColors,
@@ -62,10 +62,11 @@ pub struct Engine {
     plan: Plan,
     /// Whom the last search has found, and whether the player sees them.
     candidates: Vec<(usize, bool)>,
-    announces_critical: bool,
+    pub announces_critical: bool,
     pub pushes: Vec<Push>,
     pub uses: Vec<Use>,
     pub allows_stimpaks: bool,
+    pub pipboy_is_busy: bool,
     pub has_burst: bool,
     pub focus: Option<usize>,
     /// The chance of the attack that the player wanted last.
@@ -95,6 +96,10 @@ impl Engine {
         self.candidates = world(|world| world.found.clone());
     }
 
+    pub fn forget_search(&mut self) {
+        self.candidates.clear();
+    }
+
     /// Messages count as sent before whatever comes next.
     fn write_messages(&mut self) {
         for Message { menu, kind, payload } in std::mem::take(&mut self.messages) {
@@ -115,6 +120,7 @@ impl Engine {
                     };
                     format!("send {menu} {kind}", menu = &*menu)
                 }
+                Payload::Bool(true) => format!("send {menu} 1 around", menu = &*menu),
                 other => panic!("the menu sends {other:?}"),
             });
         }
@@ -321,12 +327,13 @@ impl Host for Engine {
         self.log(text);
     }
 
-    fn can_choose(&self) -> bool {
-        world(|world| world.can_choose)
+    fn standing(&self) -> Option<Standing> {
+        // The game's own question is asked in a test of its own.
+        world(|world| world.can_choose.then(Standing::default))
     }
 
     fn pipboy_is_busy(&self) -> bool {
-        false
+        self.pipboy_is_busy
     }
 
     fn player(&self) -> Player {
@@ -364,7 +371,7 @@ impl Host for Engine {
     }
 
     fn sees_target(&self) -> bool {
-        world(|world| world.found.iter().any(|(_, is_seen)| *is_seen))
+        world(|world| world.sees_somebody)
     }
 
     fn search(&mut self, only_drawn: bool) {
@@ -378,7 +385,7 @@ impl Host for Engine {
         } else if world(|world| world.is_waiting) {
             Search::Waiting
         } else {
-            Search::Done { sees_anybody: self.sees_target() }
+            Search::Done { sees_anybody: self.candidates.iter().any(|(_, is_seen)| *is_seen) }
         }
     }
 

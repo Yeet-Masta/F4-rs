@@ -107,6 +107,8 @@ pub struct World {
     /// Whom the search has found, and whether the player sees them.
     pub found: Vec<(usize, bool)>,
     pub is_waiting: bool,
+    /// Whether there is anybody in the picture, before one looks closer.
+    pub sees_somebody: bool,
     /// How much one sees of the parts, if anybody has looked.
     pub is_measured: bool,
     /// For the dice of the next attack.
@@ -193,6 +195,7 @@ impl World {
             mouse: screen.map(|size| (size / 3).cast_signed()),
             found: Vec::new(),
             is_waiting: false,
+            sees_somebody: true,
             is_measured: random.below(4) != 0,
             seed: random.number(),
             queue: Vec::new(),

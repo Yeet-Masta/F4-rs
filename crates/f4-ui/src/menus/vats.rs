@@ -11,6 +11,7 @@ mod host;
 mod key;
 mod parts;
 mod plan;
+mod sight;
 mod state;
 mod stick;
 mod targets;
@@ -35,7 +36,8 @@ pub use self::{
         Aim, Celebration, Critical, Dropped, Host, Insight, Look, Notice, Order, Part, Place, Planned, Playback,
         Player, Portrait, Reason, Refused, Resistance, Search, Shown, Target, Use,
     },
-    key::{follow_search, opening, press},
+    key::{Standing, follow_search, opening, press},
+    sight::Pixels,
     stick::{Push, Stick},
 };
 use self::{

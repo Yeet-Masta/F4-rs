@@ -23,7 +23,7 @@ pub const CHOOSING: u32 = 3;
 
 const FILE: &str = r"Interface\VATSMenu.swf";
 
-fn open_pairs(count: u32) -> Vec<[Running; 2]> {
+pub fn open_pairs(count: u32) -> Vec<[Running; 2]> {
     super::movies::open_pairs(FILE, count)
 }
 

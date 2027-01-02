@@ -1,6 +1,9 @@
 //! What the key for V.A.T.S. does while the menu is closed.
 
-use f4_platform::input::event::Press;
+use f4_platform::input::{
+    event::Press,
+    layers::{Actions, Features, Layers},
+};
 use f4_world::{Message, MessageKind, Payload};
 
 use super::{Host, Order, Search};
@@ -8,6 +11,24 @@ use crate::{
     menu::Reach,
     names::{GameMenu, Named},
 };
+
+/// What the player does, as far as they can use V.A.T.S. meanwhile.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Standing {
+    /// Whether they sit or sleep, or are about to, or get up.
+    pub rests: bool,
+    /// Whether they ride.
+    pub rides: bool,
+    /// Whether they swim.
+    pub swims: bool,
+}
+
+impl Standing {
+    /// Whether the player can use V.A.T.S. now, as they stand on their feet and nothing forbids it.
+    pub fn allows(self, layers: &Layers) -> bool {
+        self == Self::default() && layers.allow_actions(Actions::VATS) && layers.allow_features(Features::VATS)
+    }
+}
 
 /// What opens the menu. The player can look around first, and choose a target by looking at it.
 pub fn opening(looks_around: bool) -> Message {

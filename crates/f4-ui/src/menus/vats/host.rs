@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_platform::input::layers::Layers;
 use f4_world::ReferenceKey;
 
-use super::{Settings, stick::Push};
+use super::{Settings, key::Standing, stick::Push};
 use crate::{menus::lock::BarHost, stack::Surroundings};
 
 /// What the menu needs of the game.
@@ -25,8 +25,13 @@ pub trait Host: Surroundings + BarHost {
     /// Does something.
     fn order(&mut self, order: Order);
 
-    /// Whether the player can use V.A.T.S. at all: they do not sit, sleep, ride or swim, and nothing forbids it.
-    fn can_choose(&self) -> bool;
+    /// What the player does, as far as they can use V.A.T.S. meanwhile. Nothing if there is no player.
+    fn standing(&self) -> Option<Standing>;
+
+    /// Whether the player can use V.A.T.S. at all.
+    fn can_choose(&mut self) -> bool {
+        self.standing().is_some_and(|standing| standing.allows(self.layers()))
+    }
 
     /// Whether the player lifts or lowers the Pip-Boy.
     fn pipboy_is_busy(&self) -> bool;
@@ -58,7 +63,7 @@ pub trait Host: Surroundings + BarHost {
     /// Begins to look for targets, which can take some frames. With `only_drawn`, they have to be in the picture.
     fn search(&mut self, only_drawn: bool);
 
-    /// How far that is.
+    /// How far that is. [`Pixels::show_target`](super::Pixels::show_target) decides whom the player sees.
     fn search_state(&mut self) -> Search;
 
     /// Forgets whom it has found.
@@ -93,7 +98,7 @@ pub trait Host: Surroundings + BarHost {
     /// them.
     fn nearness(&self, part: usize, place: [i32; 2]) -> f32;
 
-    /// How well the player can hit a part now.
+    /// How well the player can hit a part now. See [`Pixels::share`](super::Pixels::share) for how much they see of it.
     fn aim(&mut self, part: usize) -> Aim;
 
     /// Plans an attack at a part, for which the chance is `chance`.

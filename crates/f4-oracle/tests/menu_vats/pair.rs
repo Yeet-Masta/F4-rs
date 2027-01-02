@@ -39,7 +39,8 @@ pub struct Ours {
     pub engine: Engine,
     pub behavior: Behavior,
     cursor: Cursor,
-    is_covered: bool,
+    /// The names of other menus that are open.
+    pub others: Vec<&'static str>,
 }
 
 impl Ours {
@@ -49,10 +50,9 @@ impl Ours {
         movie: &mut dyn Movie,
         action: impl FnOnce(&mut dyn Menu<Engine>, &mut Reach<'_, Engine>) -> R,
     ) -> R {
-        let Self { menu, engine, behavior, cursor, is_covered } = self;
-        let open = ["VATSMenu", "PauseMenu"].map(Name::new);
-        let open = if *is_covered { &open[..] } else { &open[..1] };
-        action(&mut **menu, &mut Reach { movie, engine, behavior, cursor, open, functions: &[], added: &[] })
+        let Self { menu, engine, behavior, cursor, others } = self;
+        let open: Vec<_> = std::iter::once("VATSMenu").chain(others.iter().copied()).map(Name::new).collect();
+        action(&mut **menu, &mut Reach { movie, engine, behavior, cursor, open: &open, functions: &[], added: &[] })
     }
 }
 
@@ -117,7 +117,7 @@ impl<'g> Pair<'g> {
             engine,
             behavior: kind.behavior,
             cursor,
-            is_covered: false,
+            others: Vec::new(),
         };
         ours.behavior.features.set(Features::SHOWS_CURSOR, !world(|world| world.uses_gamepad));
 
@@ -161,12 +161,24 @@ impl<'g> Pair<'g> {
         self.ours.with(&mut self.our_movie, action)
     }
 
-    pub fn show(&mut self, looks_around: bool) {
+    /// Asks both to open, and says whether they do.
+    pub fn try_to_show(&mut self) -> bool {
+        self.ask_to_show(false)
+    }
+
+    fn ask_to_show(&mut self, looks_around: bool) -> bool {
         theirs::set_candidates();
         self.ours.engine.assume_found();
         let message = vats::opening(looks_around);
-        assert_eq!(self.here(|menu, reach| menu.receive(&message, reach)), Reaction::Handled);
-        self.there(|theirs| theirs.show(looks_around));
+        let ours = self.here(|menu, reach| menu.receive(&message, reach));
+        let theirs = self.there(|theirs| theirs.show(looks_around));
+        // The game has 1 for a message that the menu refuses.
+        assert_eq!(ours == Reaction::Refused, theirs == 1, "{ours:?} {theirs}");
+        theirs == 0
+    }
+
+    pub fn show(&mut self, looks_around: bool) {
+        assert!(self.ask_to_show(looks_around), "nothing is in the way");
         // The game says at the beginning that nothing is planned.
         theirs::forget_lines(&["plan nothing"]);
     }
@@ -176,7 +188,6 @@ impl<'g> Pair<'g> {
         let message = Message { menu: Name::new("VATSMenu"), kind: MessageKind::Hide, payload: Payload::None };
         let ours = self.here(|menu, reach| menu.receive(&message, reach));
         let theirs = self.there(|theirs| theirs.receive(3, 0));
-        // The game has 0 for a message that is handled, and 1 for one that the menu refuses.
         assert_eq!(ours == Reaction::Refused, theirs == 1, "{ours:?} {theirs}");
         theirs == 0
     }
@@ -218,7 +229,7 @@ impl<'g> Pair<'g> {
     }
 
     pub fn cover(&mut self, is_covered: bool) {
-        self.ours.is_covered = is_covered;
+        self.ours.others = if is_covered { vec!["PauseMenu"] } else { Vec::new() };
         let display = Display { is_shown: !is_covered, has_buttons: !is_covered };
         self.here(|menu, reach| menu.redisplay(display, reach));
         self.there(|theirs| theirs.cover(is_covered));

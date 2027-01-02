@@ -146,6 +146,17 @@ fn kind_at(part: Address) -> Option<u8> {
     (part != 0).then(|| read(part, KIND))
 }
 
+/// A text that the game shares.
+pub fn text(name: Address) -> String {
+    /// Where the game's list of texts has the text, and the one that is the same except for large letters.
+    const TEXT: usize = 0x18;
+    const SAME: usize = 0x10;
+    const IS_SAME: u32 = 1 << 14;
+    let entry = if read::<u32>(name, 8) & IS_SAME != 0 { read(name, SAME) } else { name };
+    // SAFETY: the game has a text there that ends with 0.
+    unsafe { CStr::from_ptr((entry + TEXT) as *const c_char) }.to_str().unwrap().to_owned()
+}
+
 mod stand_ins {
     use super::*;
 
@@ -165,15 +176,6 @@ mod stand_ins {
     pub unsafe extern "win64" fn play(sound: *const c_char) {
         // SAFETY: the game gives a text.
         log(format!("play {}", unsafe { CStr::from_ptr(sound) }.to_str().unwrap()));
-    }
-    fn text(name: Address) -> String {
-        /// Where the game's list of texts has the text, and the one that is the same except for large letters.
-        const TEXT: usize = 0x18;
-        const SAME: usize = 0x10;
-        const IS_SAME: u32 = 1 << 14;
-        let entry = if read::<u32>(name, 8) & IS_SAME != 0 { read(name, SAME) } else { name };
-        // SAFETY: the game has a text there that ends with 0.
-        unsafe { CStr::from_ptr((entry + TEXT) as *const c_char) }.to_str().unwrap().to_owned()
     }
     /// `UIMessageQueue::AddMessage`
     pub extern "win64" fn send(_: Address, name: &Address, kind: u32) {
@@ -817,6 +819,21 @@ fn set_candidate_count(count: u32) {
     write(CANDIDATE_COUNT, 0, count);
 }
 
+/// Forgets whom the game has found.
+pub fn empty_search() {
+    set_candidate_count(0);
+}
+
+/// Where the game has somebody.
+pub fn address_of(who: usize) -> Address {
+    objects(|objects| objects.people[who].address())
+}
+
+/// Gives the player a function that says whether they sit or sleep.
+pub fn let_player_rest(rests: *const c_void) {
+    objects(|objects| objects.player.set(player::MOTION, functions(&[(0xa8, rests)])));
+}
+
 /// Gives the game whom its search would find.
 pub fn set_candidates() {
     let found = world(|world| world.found.clone());
@@ -1053,12 +1070,12 @@ impl<'g> Theirs<'g> {
         Self { game, menu, object }
     }
 
-    pub fn show(&self, looks_around: bool) {
+    pub fn show(&self, looks_around: bool) -> u32 {
         /// What the message has if the player looks around first.
         const LOOKS_AROUND: u32 = 4;
         let data = zeros(0x40);
         write(data, 0x28, LOOKS_AROUND);
-        self.receive(1, if looks_around { data } else { 0 });
+        self.receive(1, if looks_around { data } else { 0 })
     }
 
     /// Gives it a message of a kind, and says what it answers.
