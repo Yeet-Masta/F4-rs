@@ -39,8 +39,6 @@ pub struct Options {
     pub plugins: Option<PathBuf>,
     /// The language of texts and voices, such as `de`, in place of the one in the settings.
     pub language: Option<String>,
-    /// The name of an impact that is to be seen where the camera looks.
-    pub hits: Option<String>,
 }
 
 settings! {
@@ -373,7 +371,7 @@ mod tests {
                 data: Some(self.0.join("game")),
                 settings: Some(player.clone()),
                 plugins: Some(player),
-                ..Options::default()
+                language: None,
             }
         }
 

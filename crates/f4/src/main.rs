@@ -43,7 +43,9 @@ usage: f4 inspect <file> [<path in it>]
   --plugins <folder>    where Plugins.txt is
   --language <name>     the language of texts and voices, such as de
 
-  --hits <impact>       puts marks of some hits where the camera looks, such as BulletConcreteImpact";
+  And this one puts marks of some hits where the camera looks:
+
+  --hits <impact>       the name of an impact, such as BulletConcreteImpact";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -52,14 +54,16 @@ fn main() -> Result<()> {
         ["inspect", file] => inspect::file(&mut out, file.as_ref()),
         ["inspect", archive, path] => inspect::archived(&mut out, archive.as_ref(), path),
         ["view", ref rest @ ..] => {
-            let (options, rest) = take_options(rest)?;
+            let (hits, rest) = take_hits(rest);
+            let (options, rest) = take_options(&rest)?;
             let [cell, picture, ref from @ ..] = rest[..] else { bail!("{USAGE}") };
-            view::picture(&mut out, &wish(options, cell, from)?, picture.as_ref())
+            view::picture(&mut out, &Wish { hits, ..wish(options, cell, from)? }, picture.as_ref())
         }
         ["walk", ref rest @ ..] => {
-            let (options, rest) = take_options(rest)?;
+            let (hits, rest) = take_hits(rest);
+            let (options, rest) = take_options(&rest)?;
             let [cell, ref from @ ..] = rest[..] else { bail!("{USAGE}") };
-            view::walk(&mut out, &wish(options, cell, from)?)
+            view::walk(&mut out, &Wish { hits, ..wish(options, cell, from)? })
         }
         _ => bail!("{USAGE}"),
     };
@@ -68,6 +72,14 @@ fn main() -> Result<()> {
         Err(error) if error.downcast_ref::<io::Error>().is_some_and(|e| e.kind() == ErrorKind::BrokenPipe) => Ok(()),
         result => result,
     }
+}
+
+/// Takes the name of the impact out of the arguments whose marks one wants to see.
+fn take_hits<'a>(args: &[&'a str]) -> (Option<&'a str>, Vec<&'a str>) {
+    let Some(at) = args.iter().position(|arg| *arg == "--hits") else { return (None, args.to_vec()) };
+    // Without a name, it stays and is a mistake.
+    let Some(name) = args.get(at + 1) else { return (None, args.to_vec()) };
+    (Some(name), [&args[..at], &args[at + 2..]].concat())
 }
 
 /// Takes the options out of the arguments, and the `Data` folder if the first of the others is a folder.
@@ -86,7 +98,6 @@ fn take_options<'a>(args: &[&'a str]) -> Result<(Options, Vec<&'a str>)> {
             "--settings" => options.settings = Some(folder(value)?),
             "--plugins" => options.plugins = Some(folder(value)?),
             "--language" => options.language = Some(value.to_owned()),
-            "--hits" => options.hits = Some(value.to_owned()),
             _ => bail!("there is no option {arg}\n\n{USAGE}"),
         }
     }
@@ -109,12 +120,20 @@ fn wish<'a>(options: Options, cell: &'a str, from: &[&str]) -> Result<Wish<'a>> 
         .iter()
         .map(|number| number.parse().with_context(|| format!("{number} is no number")))
         .collect::<Result<_>>()?;
-    Ok(Wish { options, cell, from: from.first_chunk().copied(), hour: from.get(5).copied() })
+    Ok(Wish { options, cell, from: from.first_chunk().copied(), hour: from.get(5).copied(), hits: None })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hits_can_be_anywhere() {
+        assert_eq!(take_hits(&["Cell", "--hits", "Name", "-1"]), (Some("Name"), vec!["Cell", "-1"]));
+        let (hits, rest) = take_hits(&["Cell", "--hits"]);
+        assert_eq!(hits, None);
+        assert!(take_options(&rest).is_err());
+    }
 
     #[test]
     fn options_can_be_anywhere() {

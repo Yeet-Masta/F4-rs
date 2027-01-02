@@ -64,6 +64,8 @@ pub struct Wish<'a> {
     pub from: Option<[f32; 5]>,
     /// Hours since midnight, or else noon. Only what is outside changes with it.
     pub hour: Option<f32>,
+    /// The name of an impact whose marks are to be seen where the camera looks.
+    pub hits: Option<&'a str>,
 }
 
 impl Wish<'_> {
@@ -95,7 +97,7 @@ pub fn picture(out: &mut impl Write, wish: &Wish<'_>, file: &Path) -> Result<()>
     let card = Card::new(InstanceDescriptor::new_without_display_handle())?;
     let moment = scene.moment(wish.hour.unwrap_or(NOON))?;
     let (mut library, mut things, mut clouds, mut lights) = collect(out, &game, &scene, &card, &view)?;
-    things.hits = hits(&game, &scene, &mut library, &view, &wish.options)?;
+    things.hits = hits(&game, &scene, &mut library, &view, wish.hits)?;
     clouds.settle(view.position, moment.wind);
     (lights.sun, lights.ambient) = (moment.sun, moment.ambient);
 
@@ -122,7 +124,7 @@ pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
     let view = viewpoint.camera([1; 2]);
     let (mut library, mut things, mut clouds, lights) = collect(out, &game, &scene, &card, &view)?;
-    things.hits = hits(&game, &scene, &mut library, &view, &wish.options)?;
+    things.hits = hits(&game, &scene, &mut library, &view, wish.hits)?;
     let package = shaders(&library)?;
     let groups = read_shaders(&package)?;
     let mut canvas = Canvas::new(&card, &groups, [1; 2])?;
@@ -149,9 +151,9 @@ fn hits(
     scene: &Scene<'_>,
     library: &mut Library<'_>,
     view: &View,
-    options: &Options,
+    impact: Option<&str>,
 ) -> Result<Option<Hits>> {
-    options.hits.as_ref().map(|impact| Hits::new(game, scene, library, view, impact)).transpose()
+    impact.map(|impact| Hits::new(game, scene, library, view, impact)).transpose()
 }
 
 /// The fastest that people can turn who stand, to the right and up, in radians per second.
