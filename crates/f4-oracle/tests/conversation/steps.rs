@@ -25,8 +25,15 @@ use crate::{
 #[derive(Clone, Copy, Debug)]
 pub enum Steps {
     Seek(Seek),
+    /// The same is given up.
+    End(Seek),
     Talk(Talk),
-    Say { has_begun: bool, wanted: Option<TopicChoice>, listener: Option<Option<usize>>, switches: [Option<bool>; 3] },
+    Say {
+        has_begun: bool,
+        wanted: Option<TopicChoice>,
+        listener: Option<Option<usize>>,
+        switches: [Option<bool>; 3],
+    },
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -188,7 +195,9 @@ impl Seek {
 
 impl Steps {
     pub fn random(random: &mut Random, topics: &[Link<Topic>]) -> Self {
-        match random.below(4) {
+        match random.below(5) {
+            // What belongs to the step is freed by others.
+            4 => Self::End(Seek { talk: None, ..Seek::random(random, topics).without_places() }),
             0 => Self::Talk(Talk::random(random, topics)),
             1 => Self::Say {
                 has_begun: once_in(random, 4),
@@ -207,6 +216,7 @@ enum After {
     Seek(Box<SeekTalk>),
     Talk(TalkStep),
     Say(SayStep),
+    Ended,
 }
 
 /// What the game gives to a step: who does it, and the seconds of the frame.
@@ -250,6 +260,10 @@ pub fn go_on(both: &mut Both<'_, '_>, who: usize, steps: Steps, seed: u32) {
                 let outcome = step.go_on(talks, stage, key);
                 (outcome, After::Seek(Box::new(step)))
             }
+            Steps::End(seek) => {
+                seek.ours(keys).end(stage);
+                (Outcome::Continues, After::Ended)
+            }
             Steps::Talk(talk) => {
                 let mut step = talk.ours(keys);
                 let outcome = step.go_on(talks, stage, key);
@@ -279,6 +293,10 @@ pub fn go_on(both: &mut Both<'_, '_>, who: usize, steps: Steps, seed: u32) {
                         let context = Context::new(who, state, seconds);
                         game.function::<WithContext>(0x1_406c_9e20)(state, context.at);
                         (context.outcome(), After::Seek(Box::new(seek_at(state, keys))))
+                    }
+                    Steps::End(seek) => {
+                        game.function::<unsafe extern "win64" fn(usize)>(0x1_406c_9cb0)(seek.theirs());
+                        (Outcome::Continues, After::Ended)
                     }
                     Steps::Talk(talk) => {
                         let state = zeros(0x20);

@@ -14,7 +14,7 @@ use glam::Vec3;
 use slotmap::SlotMap;
 
 use super::{
-    Around, Deed, InScene, People, Person, Rest, Stage, Subject, TalkSettings, Talks,
+    Around, Deed, InScene, Intent, People, Person, Rest, Seat, Stage, Subject, TalkSettings, Talks,
     greeting::{Menu, is_player_free},
     occasions,
     partners::Chats,
@@ -391,6 +391,65 @@ fn the_player_can_come_back_for_a_while() {
     assert_eq!(street.lost, [scene]);
     assert_eq!(street.ended, [who]);
     assert!(street.deeds.contains(&Deed::StopTalking));
+}
+
+#[test]
+fn who_has_to_get_up_speaks_later() {
+    /// How near the player has to be to speak to somebody.
+    const REACH: f32 = 180.0;
+
+    let mut street = Street::new();
+    let mut talks = street.talks(&TalkSettings::default());
+    let [_, who, _] = street.keys;
+    let seat = Seat { must_be_left: true, is_changing: false, is_workbench: false };
+    let person = street.people[1].as_mut().unwrap();
+    (person.rest, person.seat) = (Rest::Sits, Some(seat));
+    assert!(!on(&mut street, 1.0, |stage| talks.speak_to_player(stage, who, None, true)));
+    assert_eq!(street.deeds, [Deed::GetUp]);
+    let intent = |talks: &Talks| talks.near(who).unwrap().intent;
+    assert_eq!(intent(&talks), Some(Intent { is_forced: false, greeting: None }));
+
+    // They sit for another frame, and then they stand.
+    on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, REACH));
+    assert!(street.said.is_empty() && intent(&talks).is_some());
+    street.people[1] = Some(idle());
+    on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, REACH));
+    assert_eq!(street.said, [(who, occasions::HELLO)]);
+    assert_eq!(intent(&talks), None);
+}
+
+#[test]
+fn who_wanted_to_speak_forgets_it_when_the_player_goes() {
+    let mut street = Street::new();
+    let mut talks = street.talks(&TalkSettings::default());
+    let [_, who, _] = street.keys;
+    talks.near_mut(who).unwrap().intent = Some(Intent { is_forced: true, greeting: None });
+    street.distance = 181.0;
+    on(&mut street, 1.0, |stage| talks.follow_intent(stage, who, false, 180.0));
+    assert!(street.said.is_empty());
+    assert_eq!(talks.near(who).unwrap().intent, None);
+}
+
+#[test]
+fn time_stands_still_for_who_is_busy() {
+    let mut street = Street::new();
+    let mut talks = street.talks(&TalkSettings::default());
+    let [_, who, _] = street.keys;
+    let near = talks.near_mut(who).unwrap();
+    (near.until_greeting, near.until_search) = (5.0, 5.0);
+    let mut pass = |street: &mut Street| {
+        on(street, 2.0, |stage| {
+            talks.pass_time_to_greeting(stage, who);
+            talks.pass_search_time(stage, who);
+        });
+        let near = talks.near(who).unwrap();
+        (near.until_greeting, near.until_search)
+    };
+    assert_eq!(pass(&mut street), (3.0, 3.0));
+    let person = street.people[1].as_mut().unwrap();
+    person.has_line = true;
+    person.scene = Some(InScene { scene: Link::new(TALK), is_paused: false, is_chat: false });
+    assert_eq!(pass(&mut street), (3.0, 3.0));
 }
 
 #[test]

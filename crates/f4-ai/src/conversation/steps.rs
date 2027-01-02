@@ -130,6 +130,14 @@ impl SeekTalk {
         }
     }
 
+    /// Gives it up, or ends it. Who waits for the talk no longer does.
+    pub fn end<P: People>(&self, stage: &mut Stage<'_, P>) {
+        if let Some(with) = self.with.filter(|&with| stage.people.person(with).is_some_and(|other| other.waits_to_talk))
+        {
+            stage.act(with, Deed::EndInterruption);
+        }
+    }
+
     /// Lets somebody come to the player. Their talk begins as soon as both are in the right place.
     fn go_to_player<P: People + Places>(&mut self, stage: &mut Stage<'_, P>, who: ReferenceKey, player: ReferenceKey) {
         if let Some(place) = self.place.as_ref().filter(|place| !stage.people.is_in(who, place)) {
