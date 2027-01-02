@@ -1,6 +1,6 @@
 # 2-wire: the pieces become one game that runs (X1)
 
-Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came with `main` later. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-core`, `f4-formats`, `f4-forms`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
+Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came with `main` later, and group 11 with `claude/2-train11`. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-animation`, `f4-core`, `f4-formats`, `f4-forms`, `f4-navigation`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
 
 ## Result
 
@@ -13,6 +13,9 @@ Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came wi
 - **Something can be hit**, which leaves a mark on it, with `2-decals-draw`. Nobody shoots yet, so the option `--hits` does it.
 - **A game can go on from a save**: `f4 walk --save <file>`. Place, time, weather, things, cells, global variables and statistics are as in the save.
 - **What is open stands open**, such as a door that somebody has left open in the save. One sees it, can go through it, and sees the next room behind it. A closed door hides that room.
+- **The camera is that of the game.** The eye follows the player softly, also up stairs, V changes the view, the wheel zooms, and walls stop the camera.
+- **The player has a body**, which one sees from behind: it stands, walks, jogs and runs with the animations of its race, in the clothes and with the head that the plugins give it.
+- **Limbs can come off**, with `2-cut-limbs`. Only the guest of `f4 view ... without` loses one yet.
 - **What the running game has made is there too**, such as the houses that somebody has built in a settlement.
 
 ## How it works
@@ -51,6 +54,14 @@ For that, `CellRecords::land` reads the land of a cell from the plugins, also if
 
 **Heads and mods.** `Game::plugins_of` in `crates/f4/src/view/load.rs` says which plugin was the last to change somebody. So a person whom a mod changes gets a newly made head, as `notes/2-heads.md` says, and creations count as the game's own.
 
+**The camera** (`crates/f4-game/src/camera.rs`). `Camera` has the `f4_gameplay::camera::Camera`, and says to it in each frame what the player does. It moves at the start of `Stage::Surroundings`, when everybody is where they are. `Solid` asks the `World` of `Solids` for walls. Whoever puts the player somewhere calls `Game::put`, else the eye comes after them softly. A picture keeps its height and not its width, as in the original: a wider one shows more at the sides.
+
+**The body** (`crates/f4-game/src/body.rs`). `Body::of_player` takes the behavior graph of the race, and adds the one for walking, which `library::Races` finds by the labels of the person and of the race. `Stage::Actors` tells it how fast the player goes: `legs.rs` asks `speeds::Contour` what that means for the graph, so that feet do not slide. `Graph::play` gives the pose. The hands move the player, and not the animation. The viewer puts clothes and head on a copy of the bones (`view/player.rs`, `view/figure.rs`), which takes the same pose.
+
+**From behind**, the hands mean the directions of the picture (`steering.rs`, by `PlayerControls::CalculateScreenSpaceMovement`): who wants to go back turns to the camera and walks there. Who flies still goes where they look.
+
+**What is inside of a neck** is a part of each head. It was drawn for everybody, and is not any more.
+
 ## Stand-ins
 
 Each is small, says in its first lines that it is one, and can go without a change elsewhere.
@@ -59,7 +70,8 @@ Each is small, says in its first lines that it is one, and can go without a chan
 |---|---|
 | `f4_game::doors` | What the player aims at, found by a ray. No lock stops anybody, and nothing asks whose door it is |
 | `f4_game::footing` | How somebody walks, jumps and slides (slices 17 and 18 of `notes/2-map-havok.md`) |
-| `f4_game::viewpoint` | `f4_gameplay::camera`, which needs the bones of the player |
+| `f4_game::camera::arms` | The player's own arms with their camera bone. Nobody sees arms yet |
+| `Wishes::top_speed` | The speeds of the player's race, with `f4_navigation::walk::player::PlayerSteering`, which also gets faster and slower bit by bit. Shift is eight times as fast, to get around |
 | E in the table of `f4_platform::input::tables` for those without `Fallout4.exe` | The game's own table, which has it |
 
 ## Proof
@@ -189,7 +201,7 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Weather, calendar, wind, rain (`f4_world::weather`, `calendar`) | `Day`, in `Stage::Surroundings`, and the viewer | Thunder and the sound of rain. Snow on the ground |
 | Marks of hits (`f4_scene::decals::marks`, `f4_render::mark_pass`) | `Game::hit`, which only the option `--hits` calls | Whoever shoots. Marks on people (`mark_pass::skin`) and glow need bodies |
 | Heads (`f4_scene::head`) | The viewer, for everybody in a cell | Bodies |
-| Animations (`f4_animation`) | The viewer, for one guest | Everybody else. Feet, reaching and looking need the ground and targets |
+| Animations and behavior graphs (`f4_animation`) | `Body`, in `Stage::Actors`, for the player, and the viewer for one guest | Everybody else. Feet, reaching and looking need the ground and targets. Turning in place, falling, sneaking and weapons for the player |
 | `f4_world::enabling`, `links`, `placing` | `Cells` | What is switched on or off while its cell is there is not drawn anew. Nothing switches yet |
 | Collision of meshes, ground and layers (`f4_scene::collision`), questions about bodies (`f4_physics::world`) | `Solids`, in `Stage::Begin`, and the walk | Bodies that move. Doors do not move |
 | Scripts (`f4_script::machine`, `f4_gameplay::scripts::frame`, `f4_script::timers`, `registrations`) | Nobody | `frame::Host` and `Surroundings` for the game, `Request`s in the frame, the functions of the game (`notes/2-script-events.md`, number 2), `Machine::expect_native` for each (`notes/2-script-linking.md`) |
@@ -198,7 +210,7 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Statistics (`f4_gameplay::statistics`) | `Engine` has them, from a save too | `impl Counting for Engine`, and those who send events |
 | Global variables (`f4_gameplay::saved::Globals`) | `Engine` has them, from a save too. The weather asks for them | Scripts and conditions |
 | Using things (`f4_gameplay::activate`, `furnishings`) | Nobody. `f4_game::doors` stands in for doors that lead somewhere | An answer to its trait `Surroundings`: inventory, crime, who sees whom, and animations that open a door. Then drawing and bodies of what moves |
-| The camera (`f4_gameplay::camera`) | Nobody | The skeleton and animations of the player, and their controls. `Solids` can answer `Walls` |
+| The camera (`f4_gameplay::camera`) | `Game`, in `Stage::Surroundings`: first person, third person, and the way between them | The other views: who talks, rides, sits, bleeds or aims. `start_vanity`, as nobody counts the time without input. `shake`. `Effect`s for arms, the HUD and the whole picture |
 | Meshes that move by themselves (`f4_scene::moving`) | `standing`, for how things stand when they appear | One `Moving` for each thing in the world, and drawing that takes new places, looks and lamps in each picture (`notes/2-node-animations.md`, slice 1) |
 | Shapes and their mass (`f4_physics::Polyhedron`, `Mass::of`) | Nobody | Bodies that move, and triggers |
 | The engine for physics (`f4_physics::Engine`) | Nobody. `Engine::physics` is empty, and `Stage::Physics` steps it as soon as it is not | Time: it has bodies, changes and weight, but nothing moves in it yet (`notes/2-bodies.md`, slices 9 to 13). Then `Solids` can use it in place of a `World` |
@@ -208,16 +220,17 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Radio (`f4_gameplay::radio`) | Nobody | Its trait `Sounds`, for which nobody has the mixer in the game yet, and the player's Pip-Boy |
 | Conditions about the world and people (`f4_gameplay::conditions`) | Nobody | Somebody who implements their traits for the game: `Objects`, `Quests`, `Scripts` and `Game` answer most. Then values, things and quests of actors |
 | Functions of scripts about things (`f4_gameplay::scripts::reference`) | Nobody | `Things` and five more traits for `Engine`, and a field for `Marks` (`notes/2-script-things.md`) |
-| The console (`f4_script::console`) | Nobody | Its menu, and the traits that say what one has selected |
+| The console (`f4_script::console`) | `Game::type_line`, for lines in the list of keys | Its menu, and the traits that say what one has selected |
 | Workbenches (`f4_gameplay::crafting`) | Nobody | The inventory of the player, and a menu |
-| Which animation is for whom (`f4_animation::library`, `speeds`) | Nobody | Actors with labels from their weapons |
+| Which animation is for whom (`f4_animation::library`, `speeds`) | `Body` | Actors with labels from their weapons. What label women have is not known, so they walk like men |
 | Places and areas (`f4_world::places`) | Nobody | `Atlas` right after the forms, `Places` in `Engine`, and `Cells` that use both (`notes/2-places.md`) |
 | Crime and factions (`f4_gameplay::crime`, `factions`) | Nobody | `Law` in `Engine`, and somebody who answers its trait `People`: detection, fights, lists of who is near (`notes/2-ai-crime.md`) |
 | Detection, fights from frame to frame, packages and their inputs, values, perks, faces, looking, heads that follow somebody, conditions (`f4_ai`) | Nobody | Actors. There are only references for people now, without values, without a package and without a place in `Stage::Actors` or `Stage::Minds` |
 | Paths, also around what is in the way and through doors, and how one walks along them (`f4_navigation`, `f4_navigation::walk`) | Nobody | Actors that walk, and the meshes of cells that are there |
 | Inventory, magic, progress, settlements, impacts, scenes, dialogue (`f4_gameplay`) | Nobody | Actors, and things that one can pick up, hit or talk to |
 | Who appears (`f4_forms::draw`, `templates`) | Nobody | People from lists have no head and no body, as nobody draws them from their lists |
-| Limbs that come off (`f4_scene::limbs`), effects for a time (`f4_scene::temporary`) | Nobody | Hits |
+| Limbs that come off (`f4_scene::limbs`) | The viewer, for the guest | Hits, and bodies for people |
+| Effects for a time (`f4_scene::temporary`) | Nobody | Hits |
 | Saves (`f4_save`, `f4_world::saved`) | `SavedGame`, with `--save` | Inventories, people, quests, places and scripts are left out, as nobody has them. Nothing is saved: `SavedForms::left_out` says that people would be missing |
 | Files of saves, when one may save, and the order of loading (`f4_save::files`, `f4_game::load`) | Nobody. `Game::go_on_from` only begins a game, and has its own short order | A menu or a key that asks. Then `LoadStep::ORDER` in a game that runs already |
 
