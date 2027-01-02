@@ -108,7 +108,7 @@ Found and not fixed:
 
 144 rows, given to `mark -` as one list: `ported` with its test for what is in the modules above, `generated` for constructors, destructors and hash tables, and `dropped` with these reasons: "only the app on a phone, which is left out, gets this" (21), "whoever moves the player hands all events of its animation to the arm" (3), "the tree belongs to one job" (2), "menus run on one thread" (1).
 
-11 rows of the slice stay open:
+12 rows of the slice stay open:
 
 | Rows | Who should take them |
 |---|---|
