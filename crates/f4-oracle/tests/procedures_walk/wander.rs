@@ -201,7 +201,10 @@ fn people_wander_in_the_same_way() {
         let state = object(0x30);
         // SAFETY: the signature is that of the original.
         unsafe { game.function::<unsafe extern "win64" fn(Address)>(NEW)(state) };
-        let (mut us, mut ours) = (Us::default(), Wander::default());
+        // Some have already looked for a long time.
+        let frames_waited = random.below(2) as i32 * (WanderSettings::default().frames_to_wait - 3);
+        put(state, 0x18, frames_waited);
+        let (mut us, mut ours) = (Us::default(), Wander { frames_waited, ..Wander::default() });
         let (mut found, mut was_found_by) = (None, None);
         for frame in 0..40 {
             let context = format!("seed {seed}, frame {frame}");

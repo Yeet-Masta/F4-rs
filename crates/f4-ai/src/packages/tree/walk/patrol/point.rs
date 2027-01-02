@@ -103,15 +103,20 @@ impl Patrol {
         apart.x >= width || apart.y >= width
     }
 
-    /// Goes at the right speed for the distance to a point. `way` is the one behind which they do not stop.
-    pub(super) fn set_speed<W, P: Patroller>(&self, post: &Post, way: Option<WayKey>, visit: &mut Visit<'_, W, P>) {
+    /// Goes at the right speed for the distance to a point. One that is gone is far away. `way` is the one behind which they do not stop.
+    pub(super) fn set_speed<W, P: Patroller>(
+        &self,
+        post: Option<&Post>,
+        way: Option<WayKey>,
+        visit: &mut Visit<'_, W, P>,
+    ) {
         /// From how far away somebody can be faster than walking.
         const FAR: f32 = 64.0;
 
         let radius = self.radius_of_point(visit);
         let Visit { patroller, .. } = visit;
         let sentry = patroller.sentry();
-        let distance = sentry.place.distance_squared(&post.place);
+        let distance = post.map_or(f32::MAX, |post| sentry.place.distance_squared(&post.place));
         let is_far = sentry.package_has_speed && distance > FAR * FAR;
         let movement = if is_far { patroller.movement_for(distance, radius) } else { Movement::WALKS };
         patroller.set_movement(movement, is_far);

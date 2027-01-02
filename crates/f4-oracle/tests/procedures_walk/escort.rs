@@ -73,6 +73,10 @@ const SECONDS: usize = 0x1_45b5_b6d0;
 const PLAYER_HANDLE: usize = 0x1_45aa_4390;
 const WAVE: usize = 0x1_45a0_51e8;
 
+/// Where the game has the distance from which people wait in rooms, and another one than outdoors.
+const WAIT_INDOORS_SETTING: usize = 0x1_4371_b000;
+const WAIT_INDOORS: f32 = 700.0;
+
 const GUIDE: u32 = 1;
 const COUNT: u32 = 5;
 
@@ -609,6 +613,7 @@ impl Pair {
         // SAFETY: the game has these there.
         unsafe {
             *game.global(SECONDS) = seconds;
+            *game.global(WAIT_INDOORS_SETTING) = WAIT_INDOORS;
             *game.global(PLAYER_HANDLE) = self.player.unwrap_or(0x1000);
             *game.global(WAVE) = wave_action;
         }
@@ -678,7 +683,7 @@ impl Pair {
             is_near_player,
             now: self.now,
             nearness: &Nearness::default(),
-            settings: &EscortSettings::default(),
+            settings: &EscortSettings { wait_indoors: WAIT_INDOORS, ..EscortSettings::default() },
         };
         let (ours, mut escorter) = self.ours(guide);
         let outcome = ours.go_on(&scene, || goal, || targets, &mut escorter, &mut Random::new(seed));

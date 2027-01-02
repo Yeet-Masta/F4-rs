@@ -179,7 +179,7 @@ impl Patrol {
         self.route.stage = Stage::Travels;
         let way = visit.patroller.ask(&order);
         self.way = Some(way);
-        self.set_speed(&post, self.passes.then_some(way), visit);
+        self.set_speed(Some(&post), self.passes.then_some(way), visit);
     }
 
     /// Goes on to the current point.
@@ -191,7 +191,7 @@ impl Patrol {
         }
         let current = self.current(visit);
         if let Some((point, post)) = current {
-            self.set_speed(&post, None, visit);
+            self.set_speed(Some(&post), None, visit);
             if post.kind == Kind::Furniture {
                 self.sits_down = true;
                 visit.patroller.sit_down(point);

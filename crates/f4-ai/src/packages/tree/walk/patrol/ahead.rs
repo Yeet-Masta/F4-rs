@@ -198,11 +198,14 @@ impl Patrol {
         if let Some(next) = self.ahead.next.take() {
             self.way = Some(visit.patroller.change_to(next.order, self.ahead.path.take()));
         }
-        if let Some((point, post)) = self.current(visit) {
-            self.passes = self.passes_by(&post, visit);
-            visit.patroller.set_target(point);
-            self.set_speed(&post, self.way.filter(|_| self.passes), visit);
+        let post = self.current(visit).map(|(_, post)| post);
+        if let Some(post) = &post {
+            self.passes = self.passes_by(post, visit);
         }
+        if let Some(point) = self.route.current() {
+            visit.patroller.set_target(point);
+        }
+        self.set_speed(post.as_ref(), self.way.filter(|_| self.passes), visit);
         self.route.stage = super::Stage::Travels;
     }
 }

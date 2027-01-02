@@ -93,7 +93,7 @@ impl Patrol {
             self.set_out_far(visit);
             return 0.0;
         }
-        self.set_speed(&post, None, visit);
+        self.set_speed(Some(&post), None, visit);
         if !player_sleeps {
             if !visit.patroller.on_way().is_done {
                 return 0.0;
@@ -146,9 +146,6 @@ impl Patrol {
         }
         if self.route.current() == Some(point) {
             self.arrive_far();
-            if wait <= 0.0 {
-                left = 0.0;
-            }
         } else {
             self.set_out_far(visit);
         }

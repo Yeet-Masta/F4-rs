@@ -415,7 +415,7 @@ fn any_follow(people: &[Person], random: &mut Random) -> Follow {
             ends,
             ..Inputs::default()
         },
-        range: [random.between(0.0, 200.0), random.between(200.0, 400.0)],
+        range: [random.between(0.0, 400.0), random.between(0.0, 400.0)],
         way: any_way(random),
         next,
         is_leader_free: any_flag(random),
@@ -439,7 +439,11 @@ fn saves_have_the_same_followers() {
         let ours = any_follow(&people, &mut random);
         let bytes = written(|writer| ours.save(&world, &mut Saves, writer));
         let mut loaded = read(&bytes, |reader| Follow::load(&world, &mut Saves, reader));
+        // The distances are sorted after loading.
+        let [one, other] = ours.range;
+        let ours = Follow { range: [one.min(other), one.max(other)], ..ours };
         assert_eq!(loaded, ours, "seed {seed}");
+        let sorted_bytes = written(|writer| ours.save(&world, &mut Saves, writer));
 
         events::begin(seed);
         let gait = Movement::default();
@@ -451,7 +455,7 @@ fn saves_have_the_same_followers() {
 
         events::begin(seed);
         let state = new_state(&game, NEW);
-        assert_eq!(load_and_save(&game, &bytes, state, LOAD_AND_SAVE), bytes, "seed {seed}");
+        assert_eq!(load_and_save(&game, &bytes, state, LOAD_AND_SAVE), sorted_bytes, "seed {seed}");
         after_loading(&game, AFTER_LOADING, state, 1);
         events::compare(&our_events, &events::take(), &format!("seed {seed}"));
         follow::compare(&loaded, &us, state, &format!("seed {seed}"));

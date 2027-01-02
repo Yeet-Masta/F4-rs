@@ -153,6 +153,9 @@ unsafe extern "win64" fn sees(_: Address, target: Address, _: u32) -> bool {
 }
 
 unsafe extern "win64" fn distance_squared(one: Address, other: Address, _: bool, _: bool, _: bool) -> f32 {
+    if other == 0 {
+        return f32::MAX;
+    }
     distance_between(&people::get_person(one), &people::get_person(other)).unwrap_or(f32::MAX)
 }
 

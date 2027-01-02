@@ -15,7 +15,7 @@ use f4_ai::{
                 follow::SearchKey,
                 order::{Order, Walker, WayKey, Where},
                 patrol::{Inputs, Patrol, PatrolSettings, Patroller, Post, Scene, Sentry},
-                route::Posts,
+                route::{Posts, Stage},
             },
         },
     },
@@ -689,6 +689,9 @@ fn change(person: &mut Person, world: &mut State, target: u32, random: &mut Rand
         person.position = post.place.position + any_position(random, 90.0);
     }
     person.position += any_position(random, 20.0);
+    if random.below(6) == 0 {
+        person.position.z += random.between(-300.0, 300.0);
+    }
     person.angles.z = random.signed_angle();
     person.direction = random.between(-3.0, 3.0);
     person.speed = [0.0, random.between(0.0, 300.0)][random.below(2) as usize];
@@ -866,6 +869,15 @@ impl Pair {
         let number = self.number();
         let target = handle(self.ours.route.current());
         change(&mut self.people[number as usize - 1], &mut self.world, target, random);
+        if random.below(40) == 0 {
+            // A point is not in the world any more.
+            let gone = random.below(number - 1) + 1;
+            if !(gone == target && self.ours.route.stage == Stage::SetsOut) {
+                self.people[gone as usize - 1].is_gone = true;
+                self.made.0[gone as usize - 1].is_there = false;
+                MADE.set(self.made.clone());
+            }
+        }
         people::build(&self.people);
         package::set_people(&self.people);
         finish(game, &self.world, number);
@@ -941,6 +953,13 @@ impl Pair {
         (outcome, our_events)
     }
 
+    /// Whether the original would crash in the next frame: it does not look whether the point is there that somebody is
+    /// about to set out for.
+    fn would_crash(&self) -> bool {
+        let is_gone = |point| !self.made.is_there(point);
+        self.ours.route.stage == Stage::SetsOut && self.ours.route.current().is_some_and(is_gone)
+    }
+
     /// Ends the patrol on both sides.
     fn stop(&mut self, game: &Game) {
         const CLEAN_UP: usize = 0x1_406f_0450;
@@ -981,6 +1000,9 @@ fn people_patrol_in_the_same_way() {
             }
             if random.below(60) == 0 || (outcome != Outcome::Continues && random.below(3) != 0) {
                 pair.stop(&game);
+                break;
+            }
+            if pair.would_crash() {
                 break;
             }
         }
