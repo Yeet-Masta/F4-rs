@@ -21,4 +21,5 @@ mod kitchen;
 #[expect(dead_code, reason = "the tests of frames use more of it")]
 mod pair;
 
+mod describe;
 mod profile;
