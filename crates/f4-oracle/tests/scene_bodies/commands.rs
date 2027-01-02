@@ -89,6 +89,9 @@ pub struct Both<'a> {
     pub is_weighed: bool,
     /// How often bodies were joined.
     joined: usize,
+    /// Whether so many bodies came at once that a cell of the solver came to them. The game adds them where their file has
+    /// them and then moves them, so its cell is somewhere else.
+    came_in_crowds: bool,
     /// Whether a part has come off something.
     pub came_off: bool,
     /// Whether the last command put bodies to their objects.
@@ -125,6 +128,7 @@ impl<'a> Both<'a> {
             done: Vec::new(),
             is_weighed: false,
             joined: 0,
+            came_in_crowds: false,
             came_off: false,
             was_put: false,
         }
@@ -141,11 +145,13 @@ impl<'a> Both<'a> {
 
     /// Puts something into both worlds, where its objects are.
     pub fn enter(&mut self, Pair { mut ours, theirs, parts }: Pair<'a>, goes_along: bool) {
+        const CROWD: usize = 8;
         if goes_along {
             self.stage.add_and_go_along(theirs.root);
         } else {
             // This puts the bodies to where they are as seen from the first one. So whoever calls it lets them go to their
             // objects after that.
+            self.came_in_crowds |= theirs.ties().len() >= CROWD;
             self.stage.add(theirs.root);
             self.stage.set_times(0.0, 0.0);
             self.stage.with_object(0x1_41d8_1150, theirs.root);
@@ -236,6 +242,14 @@ impl<'a> Both<'a> {
         }
         for (key, what, root) in tied {
             self.compare_body(key, &what, root);
+        }
+        if self.came_in_crowds {
+            return;
+        }
+        // The solver goes through these lists, so their order decides about results.
+        for (index, (_, motions)) in self.physics.cells().enumerate() {
+            let motions: Vec<_> = motions.iter().map(|key| key.data().as_ffi() as u32).collect();
+            self.same(&format!("motions in cell {index}"), motions, self.stage.physics.cell(index)[1..].to_vec());
         }
     }
 

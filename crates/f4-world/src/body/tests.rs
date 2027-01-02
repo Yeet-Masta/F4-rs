@@ -177,6 +177,17 @@ fn what_was_put_somewhere_takes_its_bodies_there() {
 }
 
 #[test]
+fn what_never_moved_can_fall_around_its_own_center() {
+    let (mut physics, thing) = added(&doll(), 1.0, Leader::Place);
+    thing.set_motion(&mut physics, HAT, Motion::Fixed);
+    assert_eq!((thing.motion(&physics, HAT), thing.mass(&physics, HAT)), (Some(Motion::Fixed), 0.0));
+    thing.set_motion(&mut physics, HAT, Motion::Dynamic);
+    let state = physics.body(thing.body(&physics, HAT).unwrap()).unwrap();
+    assert!(state.motion == Motion::Dynamic && (state.kilograms - 4.0).abs() < 0.1, "{state:?}");
+    close(state.center, Vec3::new(1000.0, 0.0, 200.0));
+}
+
+#[test]
 fn joined_bodies_weigh_as_much_as_all() {
     let (mut physics, thing) = added(&doll(), 1.0, Leader::Place);
     thing.scale_mass(&mut physics, HAT, 3.0);

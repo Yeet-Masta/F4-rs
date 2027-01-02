@@ -34,6 +34,7 @@ The repair that came first is a commit of its own: one way to weigh bodies, what
 - Objects come in the order of the mesh, each directly before all that is below it. Saves have bodies in this order, with those of limbs that came off last.
 - The first body of a thing is the one that the others are joined to, that lends its group, and that the whole thing goes along with.
 - Of bodies that are joined, only the first one in the order of the *world* speaks for all. It is not always the first of the mesh.
+- `take_apart` lets go of bodies in the order of the mesh. This decides in which order the solver has them, which the test compares.
 - `update` goes from top to bottom, as each object needs the place of its parent from the same frame.
 
 ## What is still missing, and comes from others
@@ -82,7 +83,7 @@ The commands and parts take other random numbers with `F4_SEED`. With `F4_ALL`, 
 
 What is left are thin plates, and places where two surfaces lie in one plane.
 
-Without the game: 17 tests in `f4_world::body`, 3 in `f4_physics::size`, 4 for `blueprint` and `joined`.
+Without the game: 18 tests in `f4_world::body`, 3 in `f4_physics::size`, 4 for `blueprint` and `joined`.
 
 The tests in `havok` are stricter now: surfaces are those of the game's `GetMaterialForShape`, for solid bodies too, and both functions for backs of triangles are compared with each hit. That found an error of ours: parts without a surface of their own had none at all, and now have that of the whole shape.
 
@@ -90,6 +91,7 @@ PLANTED
 
 ## What was not tested
 
+- **In which cell of the solver a crowd begins.** If 8 or more bodies come at once, a cell comes to them. The game adds them where the file has them and moves them after that, and ours are at the right place at once. So the cells differ until the next step counts them again.
 - Joints while bodies are joined, as they hold nothing yet.
 - `SavedBodies::go_along` against the game, which needs a whole loaded save for it. It is checked by hand.
 - `Owner::Somebody` and limbs that came off against the game: only without it. The owner's saves have 20 such limbs, which are read and written.
