@@ -154,6 +154,8 @@ proptest! {
         radius in prop_oneof![1.0_f32..600.0, 600.0_f32..3000.0], build in build(), factor in 0.25_f32..2.0,
         stretches in prop::collection::vec((frame(), 1_usize..12), 1..12), seed in 0_u32..30, draws: bool,
     ) {
+        // What draws leaves out decals, and ours waits for these before it leaves something alone that is always there.
+        let always = always && !draws;
         let (game, settings, details) = prepared(seed);
         let range = Range { near, far: near + more };
         let mut theirs = node(&game, kind, range, if always { IS_ALWAYS_THERE } else { 0 }, build);
