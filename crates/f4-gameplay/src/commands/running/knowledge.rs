@@ -35,6 +35,10 @@ impl Knowledge for Running<'_> {
         name.map_or_else(String::new, |name| name.to_string())
     }
 
+    fn base(&self, reference: ReferenceKey) -> Option<FormId> {
+        self.thing(reference)?.base.map(|base| base.id)
+    }
+
     fn type_of_base(&self, reference: ReferenceKey) -> Option<Tag> {
         Running::type_of_base(self, reference)
     }

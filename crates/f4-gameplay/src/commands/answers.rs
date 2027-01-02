@@ -26,6 +26,9 @@ pub trait Knowledge: Player {
     /// What to call a form in a line: its name in the editor, or else the one that players see.
     fn name(&self, form: FormId) -> String;
 
+    /// What something is one of.
+    fn base(&self, reference: ReferenceKey) -> Option<FormId>;
+
     /// The type of what something is one of.
     fn type_of_base(&self, reference: ReferenceKey) -> Option<Tag>;
 
@@ -364,7 +367,11 @@ fn ask_condition<W: Knowledge>(world: &mut W, asked: Asked<'_>) -> Option<f32> {
     const FIRST_OF_SCRIPTS: u16 = 0x1000;
 
     let function = asked.call.command.id.0.checked_sub(FIRST_OF_SCRIPTS)?;
-    let typed = typed_numbers(asked);
+    if asked.name() == "GetActivationHeight" && asked.about.and_then(|about| world.actor(about)).is_none() {
+        // This is the only one that fails for what is no actor.
+        return None;
+    }
+    let typed = typed_numbers(world, asked);
     let signature = world.signature(&condition(function, typed[0]))?;
     let argument = |place: usize| match signature.parameters[place] {
         None => conditions::Argument::Nothing,
@@ -380,12 +387,14 @@ fn ask_condition<W: Knowledge>(world: &mut W, asked: Asked<'_>) -> Option<f32> {
         Some(ParameterKind::Text) => conditions::Argument::Text(asked.text(place)),
     };
     let arguments = [argument(0), argument(1)];
-    let question = Question { subject: asked.about, target: None, arguments, scope: &Scope::default() };
+    // This one is only about whom one names, and not about what is selected.
+    let subject = asked.about.filter(|_| asked.name() != "GetTalkedToPCParam");
+    let question = Question { subject, target: None, arguments, scope: &Scope::default() };
     world.ask(function, &question)
 }
 
 /// What was typed, as the numbers that conditions have for it.
-fn typed_numbers(asked: Asked<'_>) -> [u32; 2] {
+fn typed_numbers(world: &impl Knowledge, asked: Asked<'_>) -> [u32; 2] {
     /// How many bits higher conditions have the sides of furniture.
     const SIDES_OF_FURNITURE: u32 = 16;
 
@@ -393,6 +402,10 @@ fn typed_numbers(asked: Asked<'_>) -> [u32; 2] {
     match asked.name() {
         "GetPlayerControlsDisabled" => [controls(asked), 0],
         "IsFurnitureEntryType" | "IsFurnitureExitType" => [numbers[0] << SIDES_OF_FURNITURE, 0],
+        // Without an owner, it is the player.
+        "IsCellOwner" if numbers[1] == 0 => [numbers[0], world.base(world.player().into()).unwrap_or_default().0],
+        // Without a kind of crime, any counts.
+        "GetCrime" if asked.argument(1).is_none() => [numbers[0], u32::MAX],
         // The command never looks at what was typed.
         "GetEventData" => [0; 2],
         _ => numbers,
