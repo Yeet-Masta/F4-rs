@@ -56,7 +56,8 @@ All 52 functions of `ObjectReference` that ask or change the state of a thing, i
 
 | Test | What |
 |---|---|
-| `things_answer_and_change_the_same` | 300 games with 14 things and 3 carried items, 80 random calls in each. After each call, the same: the answer, what was done outside and in which order, the log, and for all things changes to save, flags, locks, keywords, attractions, texts, labels in names, blocked use, and whether cells are public. SCALE_RUNS |
+| `things_answer_and_change_the_same` | 300 games with 14 things and 3 carried items, 80 random calls in each. After each call, the same: the answer, what was done outside and in which order, the log, and for all things changes to save, flags, locks, keywords, attractions, texts, labels in names, blocked use, and whether cells are public. 3,000 games were run once, 300 run each time |
+| `things_get_and_lose_the_same_roles` | 300 games with only `SetLocRefType` on what the game made: the same lists in the locations |
 | `the_same_is_near_outside` | 300 searches by type and by keyword in a grid of 5 by 5 squares, with what is always there outside of it: the same things in the same order |
 | `the_same_kinds_can_be_looked_for` | One form of each kind: the same ones are allowed |
 | `everything_happens` | Random calls are of use only if they get everywhere: 68 answers, deeds and complaints have to come up |
@@ -65,7 +66,11 @@ All 52 functions of `ObjectReference` that ask or change the state of a thing, i
 
 ### Planted errors
 
-PLANTED
+49, one at a time, over all five files. 42 were found at once, and 7 were missed:
+
+- Four led to better tests: the order of body parts that are crippled, roles that things have of their own, roles that are taken away, and items with a higher number before others. All four are found now.
+- Two showed that code was of no use, which is gone: a check for forms that the game made in lists, and a second check for whether something is a form.
+- One is not found, as it changes nothing that one can see: not forgetting a list of changed keywords that is empty.
 
 ## Rows for CHANGES.md
 
@@ -127,7 +132,15 @@ ported	f4_save::scripts::deed <its test>	0x14143bd40 0x14143bd50 0x14143bd60 0x1
 
 ## The rules of rust-port
 
-REVIEW
+Checked over the whole diff: `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `num`, `test`, `closure`, `coll`, `mem`, `perf`, `unsafe` (tests only), `proj`, `lint`, then `anti`.
+
+Repaired: the last animation was text and is a `bool` now (`type-no-stringly`); `change_item` took a `&mut dyn FnMut` and takes an `impl FnOnce` (`trait-dyn-vs-generic`, `closure-fn-trait-bounds`); counting made lists (`perf-collect-once`).
+
+Left aside:
+
+- `num-cast-try-from` for the level of a lock, `as u8`: the original keeps the lowest byte, and the comment says so.
+- `coll-set-membership` in chains of links: at most 128, and their order is the answer.
+- `test-mock-traits`: what lies outside is asked in the middle of a function and depends on what came before, so plain values would mean to work out everything for each call.
 
 ## Slices that should follow
 
