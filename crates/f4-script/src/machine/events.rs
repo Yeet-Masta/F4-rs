@@ -5,6 +5,7 @@
 //! function with a name that the compiler puts together.
 
 mod functions;
+pub mod happening;
 mod listeners;
 
 use std::sync::Arc;

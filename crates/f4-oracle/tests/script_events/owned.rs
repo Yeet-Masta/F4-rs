@@ -68,7 +68,7 @@ fn all_scripts() -> Vec<Script> {
 }
 
 /// All compiled scripts in the archives, by class.
-fn files() -> Files {
+pub fn files() -> Files {
     let mut found = HashMap::new();
     for (_, archive) in data::archives() {
         for entry in archive.entries() {

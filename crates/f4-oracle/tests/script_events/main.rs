@@ -14,6 +14,7 @@ mod compiled;
 mod deeds;
 
 mod forms;
+mod happenings;
 mod lamps;
 mod life;
 mod owned;

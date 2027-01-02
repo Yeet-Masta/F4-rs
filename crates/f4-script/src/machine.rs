@@ -41,7 +41,7 @@ use self::{
 };
 pub use self::{
     binding::{BindProblem, Given, Place, Refusal, Skip, add_scripts},
-    events::Deaf,
+    events::{Deaf, happening},
 };
 use crate::{
     Finished, Handle, StackId, Value,
