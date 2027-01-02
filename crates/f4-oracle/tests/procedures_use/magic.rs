@@ -575,7 +575,8 @@ fn spells_are_cast_alike() {
             failed += u32::from(outcome == Outcome::Failed);
             both += did.iter().filter(|did| matches!(did, Did::Spell(Spell::CastWithBoth(_)))).count() as u32;
             blocked += u32::from(casting.stand == Stand::Turning && ours.stage.hands.can_aim);
-            if casting.phase == Phase::Releasing && random.one_in(2) {
+            // Most spells that end have nothing to do with the package.
+            if random.one_in(if casting.phase == Phase::Releasing { 2 } else { 8 }) {
                 let caster = if random.one_in(6) { 3 } else { ME };
                 let spell = if random.one_in(6) { SPELLS[3] } else { in_mind.unwrap_or(SPELLS[0]) };
                 note_spell(&game, &mut casting, state, &ours.stage, (caster, spell));
