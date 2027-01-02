@@ -195,7 +195,7 @@ fn lines_ask_the_running_game() {
     let program = fs::read(program).unwrap();
     let input = Input::new(&Tables::default(), None, Settings::default()).unwrap();
     let settings = CurrentSettings::new(SettingsFiles::default());
-    let files = Arc::new(f4_scene::files::Files::new("nowhere"));
+    let files = Arc::new(f4_platform::files::Files::new("nowhere"));
     let sources = Sources { forms: Arc::new(forms), records: Arc::new(records), files };
     let mut game = Game::new(sources, settings, input);
     game.typing = Some(Typing::new(&program, Path::new("nowhere")).unwrap());

@@ -44,7 +44,7 @@ impl Classes {
     pub fn link_function(
         &mut self,
         loose: &LooseFunction<'_>,
-        load: &mut dyn FnMut(Name) -> Option<Script>,
+        load: &mut dyn FnMut(Name) -> Result<Script, NoScript>,
         problems: &mut Vec<LinkProblem>,
     ) -> Option<Arc<Function>> {
         let &LooseFunction { class, state, name, function, source } = loose;
