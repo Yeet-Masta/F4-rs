@@ -173,6 +173,11 @@ impl Director {
         self.data(forms).filter(|shot| self.has_begun(shot))
     }
 
+    /// The shot that is shown or about to begin.
+    pub fn shot(&self) -> Option<Link<CameraShot>> {
+        self.shot
+    }
+
     /// How long the shot is shown at most and at least from now on, in seconds.
     pub fn seconds_left(&self) -> [f32; 2] {
         self.left
@@ -259,7 +264,15 @@ impl Director {
         self.goes_on |= self.is_over(moment.forms);
 
         let has_scope = weapon.is_some_and(|weapon| weapon.flags & Weapon::HAS_SCOPE != 0);
+        // Some paths have a shot twice, and so go round in circles. If no model of theirs were there, the original would
+        // never come to an end.
+        let mut tries = self.shots.len() + 1;
         while std::mem::take(&mut self.goes_on) {
+            if tries == 0 {
+                self.is_finished = true;
+                break;
+            }
+            tries -= 1;
             self.go_on(moment, queue, scene, has_scope);
         }
         if self.shot.is_some() {
@@ -624,7 +637,7 @@ impl Director {
             self.times_of_attack(moment, queue, scene, shot)
         } else if shot.action == Phase::Flight as u32 {
             let flying = scene.flying[0].and_then(|projectile| moment.stage.projectile(projectile));
-            let goal = queue[scene.command].aim.zip(scene.target).map(|(aim, target)| Spot::Aim(target, aim));
+            let goal = queue[scene.command].aim.filter(|_| scene.target.is_some()).map(Spot::Aim);
             let Some((flying, goal)) = flying.zip(goal.and_then(|goal| moment.stage.spot(goal))) else {
                 return [0.0, 0.0, shot.time[1].max(0.0)];
             };
@@ -728,7 +741,7 @@ impl Spots {
         let attacker = weapon.filter(exists).unwrap_or(Spot::Attacker(scene.attacker));
         let target = scene.target.and_then(|target| {
             let is_actor = stage.body(target).is_some_and(|body| body.is_actor);
-            let aim = command.aim.filter(|_| !command.deed.is_blow()).map(|aim| Spot::Aim(target, aim));
+            let aim = command.aim.filter(|_| !command.deed.is_blow()).map(Spot::Aim);
             let part = aim.unwrap_or(Spot::Torso(target));
             Some(part).filter(|part| is_actor && exists(part)).or(Some(Spot::Target(target)).filter(exists))
         });

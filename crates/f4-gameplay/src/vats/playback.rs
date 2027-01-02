@@ -284,7 +284,9 @@ impl Vats {
                 has_chained = self.chain(settings, stage, next, attacker);
                 if has_chained {
                     new_path = self.director.forced_path.or_else(|| stage.choose_path(attacker, self.target));
-                    command = next;
+                    // The next one is taken back at once if its target is gone.
+                    let Some(first) = self.queue.first() else { return };
+                    command = first;
                     self.find_target(stage, command);
                 }
             }
@@ -368,8 +370,8 @@ impl Vats {
         if command.state.intersects(State::BY_STRANGER | State::PAIRED) {
             return;
         }
-        if let Some((target, aim)) = command.target.zip(command.aim) {
-            stage.order(Order::Turn(attacker, Spot::Aim(target, aim), command.deed.is_blow()));
+        if let Some(aim) = command.aim {
+            stage.order(Order::Turn(attacker, Spot::Aim(aim), command.deed.is_blow()));
         }
     }
 
@@ -580,7 +582,9 @@ impl Vats {
         }
         if !self.has_begun && command.deed.is_attack() {
             self.has_begun = true;
-            if command.deed.is_blow() && target.is_some_and(|target| stage.is_unnoticed(attacker, target)) {
+            let is_actor = |target| stage.body(target).is_some_and(|target| target.is_actor);
+            let target = target.filter(|&target| command.deed.is_blow() && is_actor(target));
+            if target.is_some_and(|target| stage.is_unnoticed(attacker, target)) {
                 command.state.insert(State::FROM_HIDING);
             }
         }

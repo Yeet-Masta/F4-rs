@@ -10,9 +10,12 @@ use f4_oracle::{
 mod chance;
 mod critical;
 mod layout;
+mod original;
 mod owned;
 mod perks;
+mod playback;
 mod rules;
+mod world;
 
 /// Objects of the game that stay as long as the test runs.
 fn kept() -> &'static mut Memory {

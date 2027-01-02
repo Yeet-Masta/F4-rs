@@ -54,11 +54,11 @@ impl Deed {
 
 /// Where one aims.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Aim {
-    /// At a part of the target's body, by its [kind](f4_forms::body::BodyPartNumbers::kind).
-    Part(u8),
-    /// At the whole of it.
-    Whole,
+pub struct Aim {
+    /// At whom or what.
+    pub at: ReferenceKey,
+    /// At which part of the body, by its [kind](f4_forms::body::BodyPartNumbers::kind). Nothing stands for the whole.
+    pub part: Option<u8>,
 }
 
 bitflags! {
@@ -352,7 +352,8 @@ impl Queue {
         }
         let shots = command.shots;
         let wanted = bullets.total.map_or(1, |total| total.min(shots.into()));
-        let cost = command.cost / f32::from(shots);
+        // Without a camera, a command can have no shot left before it begins.
+        let cost = if shots == 0 { 0.0 } else { command.cost / f32::from(shots) };
         // The original counts bullets in a byte here, so that with 256 none counts as loaded.
         let now = (bullets.loaded as u8).min(shots);
         let command = &mut self[key];

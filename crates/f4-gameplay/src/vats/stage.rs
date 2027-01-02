@@ -247,7 +247,7 @@ pub enum Spot {
     /// Something that flies.
     Projectile(ProjectileKey),
     /// Where a command aims.
-    Aim(ReferenceKey, Aim),
+    Aim(Aim),
     /// The middle of the body of the one who is attacked.
     Torso(ReferenceKey),
     /// All of it.

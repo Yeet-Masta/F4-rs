@@ -1,14 +1,14 @@
 //! What the owner's plugins have for V.A.T.S., as the port and the game read it.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     fs,
     sync::OnceLock,
 };
 
 use f4_formats::plugin::{self, Fields, Item, Items, Tag};
 use f4_forms::{
-    Form, FormId, FormType, Forms,
+    Form, FormId, FormType, Forms, Link,
     body::BodyParts,
     camera::{CameraPath, CameraShot, Zoom},
     equipment::{AimModel, Weapon},
@@ -32,6 +32,8 @@ struct Raw {
 pub struct Owned {
     pub forms: Forms,
     records: HashMap<FormId, Raw>,
+    /// The shots of paths that have one of them twice.
+    pub in_circles: HashSet<FormId>,
 }
 
 /// The forms. The first time takes a moment.
@@ -93,7 +95,10 @@ impl Owned {
             forms.load(plugin, data, None).unwrap();
             find_records(plugin::read(data).unwrap().1, plugin, &mut records);
         }
-        Self { forms, records }
+        let paths = forms.camera_paths.iter().map(|path| &path.data.shots);
+        let is_circle = |shots: &&Vec<Link<CameraShot>>| (1..shots.len()).any(|end| shots[..end].contains(&shots[end]));
+        let in_circles = paths.filter(is_circle).flatten().map(|shot| shot.id).collect();
+        Self { forms, records, in_circles }
     }
 
     /// Lets the game read a form, without links to others.

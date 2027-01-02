@@ -447,7 +447,7 @@ impl Step {
         command.cost = self.cost;
         command.loaded = self.loaded;
         command.limb = self.part;
-        command.aim = Some(self.part.map_or(Aim::Whole, Aim::Part));
+        command.aim = Some(Aim { at: self.target, part: self.part });
         command.state.insert(State::WAITS);
         command.state.set(State::HITS, self.hits);
         if self.is_critical {
