@@ -19,7 +19,10 @@ use lamps::LampPass;
 pub use lamps::{Lamp, LampFeatures, LampShape, lamp};
 pub use sun_shadows::SunPart;
 
+pub mod brightness;
+pub mod focus;
 mod lamps;
+pub mod reach;
 mod sun_shadows;
 
 /// A light that is so far away that it comes from the same direction everywhere.
