@@ -11,6 +11,7 @@ pub mod body;
 pub mod combined;
 pub mod face;
 pub mod hkx;
+pub mod json;
 pub mod material;
 pub mod nif;
 pub mod plugin;

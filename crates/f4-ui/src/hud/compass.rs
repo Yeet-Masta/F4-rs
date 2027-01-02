@@ -21,7 +21,6 @@ use super::{
     markers::{self, Area, Icon, Marker, View},
     modes::{Mode, Part},
     panel::Panel,
-    sees_cockpit,
     subtitles::LongSubtitle,
     values::Knows,
 };
@@ -192,7 +191,7 @@ impl Compass {
     fn show_markers<E: Host>(&mut self, scene: &mut Scene<'_, '_, E>) {
         let settings = *scene.reach.engine.compass();
         let direction = scene.reach.engine.direction();
-        let sees_cockpit = sees_cockpit(scene.reach.engine);
+        let sees_cockpit = scene.reach.engine.sees_cockpit();
         let all = scene.reach.engine.markers().to_vec();
         let colors = scene.colors;
         let scale = Scale { half_width: self.half_width, beyond: settings.strip.beyond_edge };

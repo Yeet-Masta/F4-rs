@@ -7780,7 +7780,7 @@ address,status,rust_path,note
 0x140b10ce0,generated,,
 0x140b10d60,todo,,
 0x140b10db0,todo,,
-0x140b10dc0,todo,,
+0x140b10dc0,ported,f4_gameplay::workbench::Workbench::cook,crates/f4-oracle/tests/workbench.rs::food_is_cooked_and_things_are_taken_apart_the_same
 0x140b11000,todo,,
 0x140b11010,todo,,
 0x140b11080,todo,,
@@ -7936,7 +7936,7 @@ address,status,rust_path,note
 0x140b17b00,todo,,
 0x140b17fe0,todo,,
 0x140b181b0,todo,,
-0x140b19080,todo,,
+0x140b19080,ported,f4_gameplay::workbench::Workbench::take_apart,crates/f4-oracle/tests/workbench.rs::food_is_cooked_and_things_are_taken_apart_the_same
 0x140b19360,todo,,
 0x140b195d0,todo,,
 0x140b19860,todo,,
@@ -7946,7 +7946,7 @@ address,status,rust_path,note
 0x140b19a90,todo,,
 0x140b19c00,todo,,
 0x140b19c40,todo,,
-0x140b19c80,todo,,
+0x140b19c80,ported,f4_gameplay::workbench::Workbench::build,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
 0x140b1a6f0,ported,f4_gameplay::progress::experience::Crafting::points,crates/f4-oracle/tests/progress.rs::deeds_and_choices_lead_to_the_same_player
 0x140b1a7b0,todo,,
 0x140b1a970,todo,,
@@ -7978,14 +7978,14 @@ address,status,rust_path,note
 0x140b1d660,todo,,
 0x140b1d840,todo,,
 0x140b1d890,todo,,
-0x140b1d8e0,todo,,
+0x140b1d8e0,ported,f4_gameplay::workbench::Inventory::rename,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
 0x140b1d9b0,todo,,
 0x140b1da80,dropped,,nothing in the executable refers to it
 0x140b1db00,todo,,
 0x140b1de10,todo,,
 0x140b1e910,todo,,
 0x140b1eba0,ported,f4_gameplay::crafting::parts::Offer::can_be_made,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
-0x140b1ec30,todo,,
+0x140b1ec30,ported,f4_gameplay::workbench::Workbench::pay,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
 0x140b1edc0,todo,,
 0x140b1f0d0,todo,,
 0x140b1f4f0,dropped,,nothing in the executable refers to it
@@ -8013,7 +8013,7 @@ address,status,rust_path,note
 0x140b20c30,ported,f4_gameplay::crafting::scrap::scrap,crates/f4-oracle/tests/crafting.rs::scrap_is_the_same
 0x140b20fe0,todo,,
 0x140b211b0,todo,,
-0x140b213c0,todo,,
+0x140b213c0,ported,f4_gameplay::workbench::places::Subject::shows,"untested: the menu asks 0x1412c1ce0 for what is selected, which the test does itself"
 0x140b215a0,todo,,
 0x140b21660,todo,,
 0x140b218f0,ported,f4_gameplay::crafting::tags::Tags::action,crates/f4-gameplay/src/crafting/tags.rs::the_button_tags_what_is_missing_and_then_takes_it_back
@@ -8126,7 +8126,7 @@ address,status,rust_path,note
 0x140b2a4e0,dropped,,nothing in the executable refers to it
 0x140b2a530,todo,,
 0x140b2a620,dropped,,nothing in the executable refers to it
-0x140b2a640,todo,,
+0x140b2a640,ported,f4_gameplay::workbench::places::insertion_place,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
 0x140b2a7a0,dropped,,nothing that the game calls leads to it
 0x140b2a810,dropped,,nothing in the executable refers to it
 0x140b2a860,dropped,,nothing in the executable refers to it
@@ -8189,7 +8189,7 @@ address,status,rust_path,note
 0x140b2c230,dropped,,nothing in the executable refers to it
 0x140b2c2c0,todo,,
 0x140b2c350,todo,,
-0x140b2c3f0,todo,,
+0x140b2c3f0,ported,f4_gameplay::workbench::places::Subject::places,"untested: the test does what it does, with the functions that it calls"
 0x140b2c770,dropped,,nothing in the executable refers to it
 0x140b2c790,dropped,,nothing in the executable refers to it
 0x140b2c7b0,dropped,,nothing in the executable refers to it
@@ -10132,18 +10132,18 @@ address,status,rust_path,note
 0x140ba2e70,todo,,
 0x140ba2ef0,todo,,
 0x140ba2fb0,todo,,
-0x140ba2fc0,todo,,
+0x140ba2fc0,ported,f4_gameplay::workbench::Workbench::repair,crates/f4-oracle/tests/workbench.rs::damaged_things_are_repaired_the_same
 0x140ba3300,todo,,
 0x140ba3330,todo,,
 0x140ba3350,todo,,
-0x140ba33e0,todo,,
+0x140ba33e0,ported,f4_gameplay::workbench::Workbench::repair,"untested: looks for the recipe and asks whether it can be done, which the test does itself"
 0x140ba34c0,todo,,
 0x140ba34e0,todo,,
 0x140ba3580,todo,,
 0x140ba35a0,todo,,
 0x140ba35b0,todo,,
 0x140ba36c0,todo,,
-0x140ba36d0,todo,,
+0x140ba36d0,ported,f4_gameplay::workbench::Workbench::repair,"untested: looks for the recipe and asks whether it can be done, which the test does itself"
 0x140ba37c0,todo,,
 0x140ba3870,todo,,
 0x140ba3900,todo,,
@@ -15509,16 +15509,16 @@ address,status,rust_path,note
 0x1412c17d0,todo,,
 0x1412c1820,todo,,
 0x1412c1830,todo,,
-0x1412c1ce0,todo,,
+0x1412c1ce0,ported,f4_gameplay::workbench::places::Subject::shows,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
 0x1412c1e00,todo,,
 0x1412c2120,dropped,,nothing in the executable refers to it
 0x1412c2160,todo,,
 0x1412c2240,dropped,,nothing that the game calls leads to it
 0x1412c22d0,todo,,
 0x1412c2490,todo,,
-0x1412c2580,todo,,
-0x1412c26b0,todo,,
-0x1412c2850,todo,,
+0x1412c2580,ported,f4_gameplay::workbench::places::Subject::has_loose_part,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
+0x1412c26b0,ported,f4_gameplay::workbench::places::Subject::has_recipe,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
+0x1412c2850,ported,f4_gameplay::workbench::places::Subject::has_loose_part,crates/f4-oracle/tests/workbench.rs::the_same_places_are_shown
 0x1412c29d0,dropped,,nothing in the executable refers to it
 0x1412c2a80,todo,,
 0x1412c2b30,dropped,,nothing in the executable refers to it

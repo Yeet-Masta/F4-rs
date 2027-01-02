@@ -30,6 +30,7 @@ mod zones;
 
 pub use self::{
     cells::{SavedCell, SavedCells},
+    extra::{assembly, saved_mods},
     order::Order,
     player::PlayerPlace,
     references::{Loading, SavedForms, SavedReference, SavedReferences},

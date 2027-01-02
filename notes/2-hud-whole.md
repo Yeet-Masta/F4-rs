@@ -24,7 +24,7 @@ Joins `2-ui-hud`, `2-hud-meters`, `2-hud-messages` and `2-hud-compass`. **No new
 | Radiation and sources in `Gauges` | Filled from `Exposure` |
 | The message about a new level (`show_new_level`) | Goes into the corner by itself |
 | `LowBattery` | The cockpit tells it, and the warning reads it |
-| Whether one sees the cockpit: three ways to ask | `hud::sees_cockpit` |
+| Whether one sees the cockpit: three ways to ask | `hud::Host::sees_cockpit`, as the train has it |
 
 **What the frame lacked:** `Widget::recolor` for parts that have several colors, and `Panel::set_covered` for what needs the place of a part. Also asked for: `Widget::set_modes`, the arguments of `Widget::call`, and `Panel::has_gone`.
 

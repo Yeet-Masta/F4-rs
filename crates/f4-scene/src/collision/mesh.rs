@@ -10,7 +10,7 @@ use f4_core::maths::Transform;
 use f4_formats::Result;
 use f4_physics::{
     Bounds, METER, Shape,
-    shape::{Mesh, Part, Triangle},
+    shape::{Mesh, Part, Seams, Triangle},
 };
 use glam::Vec3;
 
@@ -18,6 +18,9 @@ use super::{
     fields::{Fields, invalid},
     shape::Surfaces,
 };
+
+/// How many pieces have a number in each section, also if there are fewer.
+const PIECES_IN_SECTION: usize = 128;
 
 /// What sections share.
 struct Tables<'a> {
@@ -65,6 +68,9 @@ struct Section<'a> {
     pieces: Range<usize>,
     runs: Range<usize>,
 }
+
+/// Bits with something about each piece or each triangle. Those that are not there are not set.
+struct Bits(Vec<u32>);
 
 /// Four numbers that stand for a piece.
 enum Piece {
@@ -119,6 +125,16 @@ impl Grid {
     }
 }
 
+impl Bits {
+    fn read(shape: Fields, name: &str) -> Result<Self> {
+        Ok(Self(shape.link(name)?.link("storage")?.numbers("words", u32::from_le_bytes)?))
+    }
+
+    fn has(&self, bit: usize) -> bool {
+        self.0.get(bit / 32).is_some_and(|bits| bits >> (bit % 32) & 1 != 0)
+    }
+}
+
 impl From<[u8; 4]> for Piece {
     fn from(corners: [u8; 4]) -> Self {
         const NONE: [u8; 4] = [0xde, 0xad, 0xde, 0xad];
@@ -140,8 +156,10 @@ pub fn read<'a>(shape: Fields<'a>, surfaces: &mut Surfaces<'a>) -> Result<Mesh> 
         packed: vec![None; tables.packed.len()],
         shared: vec![None; tables.shared.len()],
     };
+    let (is_flat, is_interior) = (Bits::read(shape, "quadIsFlat")?, Bits::read(shape, "triangleIsInterior")?);
     let mut mesh = Mesh { radius, ..Mesh::default() };
-    for section in tables.tree.structs("sections")? {
+    let mut seams = Seams::default();
+    for (section_index, section) in tables.tree.structs("sections")?.enumerate() {
         let section = Section::read(section?)?;
         let invalid = || invalid(&section.fields.0, "its pieces do not fit together");
         let pieces = tables.pieces.get(section.pieces.clone()).ok_or_else(invalid)?;
@@ -159,7 +177,11 @@ pub fn read<'a>(shape: Fields<'a>, surfaces: &mut Surfaces<'a>) -> Result<Mesh> 
                 }
             };
             let material = surfaces.listed(tables.surface(&section, index).ok_or_else(invalid)?)?.unwrap_or(0);
-            for triangle in triangles.into_iter().flatten() {
+            // Each piece has room for two triangles there, also if it is one or none.
+            let number = section_index * PIECES_IN_SECTION + index;
+            for (second, triangle) in triangles.into_iter().flatten().enumerate() {
+                seams.joined.push(second == 0 && triangles[1].is_some() && is_flat.has(number));
+                seams.interior.push(is_interior.has(number * 2 + second));
                 let corners = triangle.map(|corner| corners.place(&tables, &section, corner));
                 let [Some(a), Some(b), Some(c)] = corners else { return Err(invalid()) };
                 mesh.triangles.push(Triangle { corners: [a, b, c], material });
@@ -167,6 +189,7 @@ pub fn read<'a>(shape: Fields<'a>, surfaces: &mut Surfaces<'a>) -> Result<Mesh> 
         }
     }
     mesh.points = corners.points;
+    mesh.seams = Some(seams);
     Ok(mesh)
 }
 
@@ -235,7 +258,7 @@ impl<'a> Tables<'a> {
         match (kind & 0xf, &points[..]) {
             (0, &[center, ..]) => Ok(Shape::Sphere { center, radius }),
             (1, &[from, to, ..]) => Ok(Shape::Capsule { ends: [from, to], radius }),
-            (2, [_, ..]) => Ok(Shape::Convex { points, sides: Vec::new(), radius }),
+            (2, [_, ..]) => Ok(Shape::Convex { points, sides: Vec::new(), corners: Vec::new(), radius }),
             _ => Err(invalid("a solid piece of another kind")),
         }
     }
@@ -345,6 +368,13 @@ mod tests {
         let grid = Grid::of(bounds, Grid::IN_32_BITS);
         assert_eq!(grid.at_32_bits(0), bounds.min);
         assert!(grid.at_32_bits(u32::MAX).abs_diff_eq(bounds.max, 1e-5));
+    }
+
+    #[test]
+    fn bits_start_at_the_lowest_of_each_number() {
+        let bits = Bits(vec![1 << 31 | 2, 1]);
+        let set: Vec<_> = (0..100).filter(|&bit| bits.has(bit)).collect();
+        assert_eq!(set, [1, 31, 32]);
     }
 
     #[test]

@@ -7,7 +7,6 @@ use super::{
     Make, Place, Scene, Widget,
     modes::Part,
     panel::Panel,
-    sees_cockpit,
     values::{Knows, Watch},
 };
 use crate::{
@@ -247,7 +246,7 @@ impl<E: Host> Widget<E> for EffectWidget {
         if let Some(icons) = scene.news(&mut self.watch) {
             self.show(&icons.unwrap_or_default(), scene);
         }
-        let sees_cockpit = sees_cockpit(scene.reach.engine);
+        let sees_cockpit = scene.reach.engine.sees_cockpit();
         if sees_cockpit != self.sees_cockpit {
             self.sees_cockpit = sees_cockpit;
             scene.reach.movie.set_member(self.panel.clip().object(), "bInPowerArmorMode", sees_cockpit.into());
