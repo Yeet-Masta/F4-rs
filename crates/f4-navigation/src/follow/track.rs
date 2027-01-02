@@ -296,7 +296,7 @@ impl<'a> Track<'a> {
     /// The fastest that somebody can go if they look in a direction now and have to look along the path at a place.
     ///
     /// `turn` is how fast they turn now, `fastest` the most that they can, and `acceleration` how quickly that changes.
-    pub(super) fn fastest_to(self, place: Mark, heading: f32, distance: f32, turn: [f32; 3]) -> Option<f32> {
+    pub fn fastest_to(self, place: Mark, heading: f32, distance: f32, turn: [f32; 3]) -> Option<f32> {
         let [turn, acceleration, fastest] = turn;
         let there = f4_core::maths::heading(self.tangent(place)?)?;
         through_curve(turn, crate::walk::angles::wrapped(there - heading), distance, fastest, acceleration)

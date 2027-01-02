@@ -20,6 +20,7 @@ use f4_oracle::{
 use crate::{
     labels::make_labels,
     numbered::{GameForms, LISTS, forms, records},
+    takes_all,
 };
 
 /// Where the game has the player, and where that has the person with the level.
@@ -186,6 +187,8 @@ fn leveled_lists_give_the_same() {
     const KEYWORD_CHANCE: usize = 0x1_4015_b3d0;
     /// How many seeds have the same settings.
     const SEEDS: u32 = 10;
+    /// Of this many lists, one is asked with the same seeds.
+    const SHARE: usize = 5;
 
     make_labels();
     let (records, forms) = (records(), forms());
@@ -212,7 +215,9 @@ fn leveled_lists_give_the_same() {
         };
         for group in 0..10 {
             let settings: DrawSettings = game.settings(group);
-            for list in &lists {
+            // With each group of seeds, other lists, so that each has its turn.
+            let share = if takes_all() { 1 } else { SHARE };
+            for list in lists.iter().skip(group as usize % share).step_by(share) {
                 let address = game_forms.get(list.id).unwrap().address + 0x68;
                 for (at, level) in LEVELS.into_iter().enumerate() {
                     for seed in group * SEEDS + 1..=(group + 1) * SEEDS {

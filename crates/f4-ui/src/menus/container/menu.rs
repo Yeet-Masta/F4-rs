@@ -21,13 +21,13 @@ use crate::{
 /// The name of the menu, and of its movie.
 const MENU: &str = "ContainerMenu";
 /// The path to what the menu is in the movie.
-const ROOT: &str = "root1.FilterHolder_mc.Menu_mc";
+pub(in crate::menus) const ROOT: &str = "root1.FilterHolder_mc.Menu_mc";
 /// Where the menu is drawn.
 const MODEL: &str = "Container3D";
 /// The menu that makes the edges of the picture darker.
-const VIGNETTE: &str = "VignetteMenu";
+pub(in crate::menus) const VIGNETTE: &str = "VignetteMenu";
 /// The menu that shows a single thing.
-const EXAMINE: &str = "ExamineMenu";
+pub(in crate::menus) const EXAMINE: &str = "ExamineMenu";
 
 /// The game's half of `ContainerMenu`.
 #[derive(Debug)]
@@ -46,24 +46,25 @@ pub struct ContainerMenu {
     inspecting: Inspecting,
 }
 
+/// A list, and how the player wants it.
 #[derive(Debug, Default)]
-struct SortedList {
-    list: List,
-    sorting: Sorting,
+pub(in crate::menus) struct SortedList {
+    pub(in crate::menus) list: List,
+    pub(in crate::menus) sorting: Sorting,
     /// Whether things moved, so that the list has to be made anew.
-    is_old: bool,
+    pub(in crate::menus) is_old: bool,
 }
 
 /// How a list is sorted. Each tab has its own way.
 #[derive(Debug, Default)]
-struct Sorting {
-    tab: usize,
+pub(in crate::menus) struct Sorting {
+    pub(in crate::menus) tab: usize,
     by: [SortBy; Self::TABS.len()],
 }
 
 /// Whether the player looks at a single thing in another menu.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Inspecting {
+pub(in crate::menus) enum Inspecting {
     #[default]
     No,
     /// The other menu is about to open.
@@ -74,6 +75,14 @@ enum Inspecting {
 
 /// How the menu is registered.
 pub fn kind<E: Host + 'static>() -> MenuKind<E> {
+    kind_with_lists(MENU, |_| Box::new(ContainerMenu::default()))
+}
+
+/// How a menu is registered that shows what the player and somebody else have.
+pub(in crate::menus) fn kind_with_lists<E>(
+    name: &'static str,
+    open: impl Fn(&mut E) -> Box<dyn Menu<E>> + Send + Sync + 'static,
+) -> MenuKind<E> {
     const FUNCTIONS: [&str; 17] = [
         "PlaySound",
         "transferItem",
@@ -100,14 +109,13 @@ pub fn kind<E: Host + 'static>() -> MenuKind<E> {
         | Features::SHOWS_ITEMS
         | Features::DRAWS_CURSOR
         | Features::WALKING_IS_DIRECTION;
-    let mut kind =
-        MenuKind::new(MENU, ROOT, Depth::Standard, features, FUNCTIONS, |_| Box::new(ContainerMenu::default()));
+    let mut kind = MenuKind::new(name, ROOT, Depth::Standard, features, FUNCTIONS, open);
     kind.behavior.keys = Some(Context::VirtualController);
     kind.behavior.surface = Surface::Model(Name::new(MODEL));
     kind
 }
 
-fn message(menu: &str, kind: MessageKind) -> Message {
+pub(in crate::menus) fn message(menu: &str, kind: MessageKind) -> Message {
     Message { menu: Name::new(menu), kind, payload: Payload::None }
 }
 
@@ -131,11 +139,13 @@ impl Sorting {
     const TABS: [Pages; 8] =
         [Pages::all(), Pages::WEAPONS, Pages::APPAREL, Pages::AID, Pages::MISC, Pages::JUNK, Pages::MODS, Pages::AMMO];
 
-    fn by(&self) -> SortBy {
+    /// How the tab that is open is sorted.
+    pub(in crate::menus) fn by(&self) -> SortBy {
         self.by.get(self.tab).copied().unwrap_or_default()
     }
 
-    fn go_on(&mut self) {
+    /// Sorts that tab in the next way.
+    pub(in crate::menus) fn go_on(&mut self) {
         if let (Some(by), Some(pages)) = (self.by.get_mut(self.tab), Self::TABS.get(self.tab)) {
             *by = by.next(*pages);
         }
@@ -143,14 +153,14 @@ impl Sorting {
 }
 
 impl Side {
-    const BOTH: [Self; 2] = [Self::Player, Self::Container];
+    pub(in crate::menus) const BOTH: [Self; 2] = [Self::Player, Self::Container];
 
-    fn of_container(is_inside: bool) -> Self {
+    pub(in crate::menus) fn of_container(is_inside: bool) -> Self {
         if is_inside { Self::Container } else { Self::Player }
     }
 
     /// The array in the movie with the entries.
-    fn array(self) -> &'static str {
+    pub(in crate::menus) fn array(self) -> &'static str {
         match self {
             Self::Player => "playerListArray",
             Self::Container => "containerListArray",
@@ -682,7 +692,7 @@ impl<E: Host> Menu<E> for ContainerMenu {
 }
 
 /// Which list, and which tab of it, a movie wants to sort.
-fn tab(arguments: &[Value]) -> Option<(Side, usize)> {
+pub(in crate::menus) fn tab(arguments: &[Value]) -> Option<(Side, usize)> {
     let [is_inside, tab, ..] = arguments else { return None };
     Some((Side::of_container(is_inside.is_true()), tab.unsigned() as usize))
 }

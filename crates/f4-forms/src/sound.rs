@@ -2,7 +2,13 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{FormType, Link, acoustics::EffectChain, condition::Conditions, keyword::Keyword, record::Field};
+use crate::{
+    FormType, Forms, Link,
+    acoustics::EffectChain,
+    condition::Conditions,
+    keyword::{Action, Keyword, LocationRefType},
+    record::Field,
+};
 
 /// How far others hear something. A setting has the distance for each.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -160,6 +166,13 @@ impl FormType for Sound {
     fn finish(&mut self, _: u32) {
         if let SoundKind::Automatic(AutomaticSound { rates, .. }) = &mut self.kind {
             rates.retain(|(rate, file)| *rate > 0 && !file.is_empty());
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        if let SoundKind::Together(sounds) = &mut self.kind {
+            // Those in the world do not count here.
+            sounds.retain(|&sound| forms.has(sound));
         }
     }
 }
@@ -442,6 +455,16 @@ impl FormType for SoundMapping {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        for sound in [&mut self.sound, &mut self.outdoor_tail, &mut self.vats_sound] {
+            forms.link_sound(sound);
+        }
+        // The original has the other two for kinds of keywords.
+        let types = [Keyword::TAG, Action::TAG, LocationRefType::TAG];
+        self.keywords.retain(|label| label.is_some_and(|label| forms.is_any(label.id, &types)));
+        forms.link_sounds(&mut self.indoor_tails);
+    }
 }
 
 /// Sounds for what animations say.
@@ -462,6 +485,10 @@ impl FormType for SoundTags {
                 None => self.sounds.push((name, sound)),
             }
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_sounds(&mut self.sounds);
     }
 }
 

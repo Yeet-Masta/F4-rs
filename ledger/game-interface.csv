@@ -1,11 +1,11 @@
 address,status,rust_path,note
-0x1409e5950,todo,,
-0x1409e5a10,todo,,
-0x1409e5b00,todo,,
-0x1409e5b20,todo,,
-0x1409e5ba0,todo,,
+0x1409e5950,ported,f4_ui::models::usual::backdrop,crates/f4-oracle/tests/menu_models/stages.rs::the_room_behind_menus_is_the_same
+0x1409e5a10,generated,,
+0x1409e5b00,generated,,
+0x1409e5b20,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::the_room_behind_menus_is_the_same
+0x1409e5ba0,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::the_room_behind_menus_is_the_same
 0x1409e5be0,todo,,
-0x1409e5c90,todo,,
+0x1409e5c90,ported,f4_ui::models::usual::backdrop,crates/f4-oracle/tests/menu_models/stages.rs::the_room_behind_menus_is_the_same
 0x1409e5f40,ported,f4_ui::stack::idle::Idle,crates/f4-oracle/tests/menu_stack.rs::doing_nothing_becomes_idle_at_the_same_time
 0x1409e6010,ported,f4_ui::stack::idle::Idle::menu_toggled,crates/f4-oracle/tests/menu_stack.rs::doing_nothing_becomes_idle_at_the_same_time
 0x1409e6090,ported,f4_ui::stack::idle::Idle::restart,crates/f4-oracle/tests/menu_stack.rs::doing_nothing_becomes_idle_at_the_same_time
@@ -636,9 +636,9 @@ address,status,rust_path,note
 0x1409ff5b0,dropped,,nothing that the game calls leads to it
 0x1409ff850,dropped,,nothing in the executable refers to it
 0x1409ff8a0,dropped,,nothing in the executable refers to it
-0x1409ff8f0,todo,,
-0x1409ffa60,todo,,
-0x1409ffbe0,todo,,
+0x1409ff8f0,ported,f4_ui::menus::prompt::choices::companion::Commands::look,crates/f4-oracle/tests/menu_boxes/choosing.rs::companions_can_be_told_the_same
+0x1409ffa60,ported,f4_ui::menus::prompt::choices::companion::Commands::offer,crates/f4-oracle/tests/menu_boxes/choosing.rs::companions_can_be_told_the_same
+0x1409ffbe0,ported,f4_ui::menus::prompt::choices::companion::choose,crates/f4-oracle/tests/menu_boxes/choosing.rs::companions_can_be_told_the_same
 0x1409ffd90,todo,,
 0x1409ffe50,dropped,,nothing in the executable refers to it
 0x1409ffe80,dropped,,nothing in the executable refers to it
@@ -708,10 +708,10 @@ address,status,rust_path,note
 0x140a01cb0,dropped,,nothing in the executable refers to it
 0x140a01cc0,dropped,,nothing in the executable refers to it
 0x140a01cd0,generated,f4_ui::movie::Value,
-0x140a01d00,todo,,
-0x140a01e60,todo,,
+0x140a01d00,ported,f4_ui::models::usual::menus,crates/f4-oracle/tests/menu_models/stages.rs::glasses_are_set_up_the_same
+0x140a01e60,generated,,
 0x140a01f30,todo,,
-0x140a01fb0,todo,,
+0x140a01fb0,ported,f4_ui::models::usual::menus,crates/f4-oracle/tests/menu_models/stages.rs::glasses_are_set_up_the_same
 0x140a020f0,dropped,,nothing in the executable refers to it
 0x140a02140,dropped,,nothing in the executable refers to it
 0x140a02190,dropped,,nothing in the executable refers to it
@@ -738,10 +738,10 @@ address,status,rust_path,note
 0x140a02a40,dropped,,"nobody registers for events: values are watched, and what happens is a list that the next stage reads"
 0x140a02bf0,generated,,
 0x140a02c50,dropped,,"nobody registers for events: values are watched, and what happens is a list that the next stage reads"
-0x140a02df0,todo,,
-0x140a02f50,todo,,
+0x140a02df0,ported,f4_ui::models::usual::hud,crates/f4-oracle/tests/menu_models/stages.rs::glasses_are_set_up_the_same
+0x140a02f50,generated,,
 0x140a03020,todo,,
-0x140a030a0,todo,,
+0x140a030a0,ported,f4_ui::models::usual::hud,crates/f4-oracle/tests/menu_models/stages.rs::glasses_are_set_up_the_same
 0x140a03250,generated,,
 0x140a03350,dropped,,nothing in the executable refers to it
 0x140a033a0,dropped,,nothing in the executable refers to it
@@ -6971,72 +6971,72 @@ address,status,rust_path,note
 0x140ae51b0,merged,,0x1409e6910
 0x140ae5770,generated,f4_ui::hud::notifications::experience::Gain,
 0x140ae5790,generated,f4_ui::hud::notifications::experience::Gain,
-0x140ae57c0,todo,,
-0x140ae5890,todo,,
-0x140ae59b0,todo,,
-0x140ae5ad0,todo,,
-0x140ae5bb0,todo,,
-0x140ae5bc0,todo,,
-0x140ae5c10,todo,,
-0x140ae5ca0,todo,,
+0x140ae57c0,dropped,,sets up or frees a list that Rust owns
+0x140ae5890,dropped,,sets up or frees a list that Rust owns
+0x140ae59b0,ported,f4_ui::models::stage::Stages::set,crates/f4-oracle/tests/menu_models/stages.rs::stages_are_drawn_in_the_same_order
+0x140ae5ad0,ported,f4_ui::models::stage::Stages::remove,crates/f4-oracle/tests/menu_models/stages.rs::stages_are_drawn_in_the_same_order
+0x140ae5bb0,ported,f4_ui::models::stage::Stages,crates/f4-ui/src/models/stage.rs::stages_are_drawn_from_the_back_to_the_front
+0x140ae5bc0,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::stages_are_drawn_in_the_same_order
+0x140ae5c10,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::stages_are_drawn_in_the_same_order
+0x140ae5ca0,ported,f4_ui::models::stage::Stages::get,crates/f4-oracle/tests/menu_models/stages.rs::stages_are_drawn_in_the_same_order
 0x140ae5d80,dropped,,nothing in the executable refers to it
-0x140ae5e20,todo,,needs the parts of space that menus draw things in
-0x140ae5eb0,todo,,
-0x140ae5ec0,todo,,
-0x140ae5f30,todo,,
+0x140ae5e20,ported,f4_ui::models::stage::Stages::show_something,crates/f4-oracle/tests/menu_models/stages.rs::stages_know_whether_they_show_something
+0x140ae5eb0,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::the_room_behind_menus_is_the_same
+0x140ae5ec0,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::glasses_are_set_up_the_same
+0x140ae5f30,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::the_pip_boy_is_set_up_the_same
 0x140ae5f70,todo,,
-0x140ae5f80,todo,,
-0x140ae60d0,todo,,
-0x140ae6290,todo,,
-0x140ae6350,todo,,
+0x140ae5f80,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/lock.rs::locks_and_picks_are_at_the_same_places
+0x140ae60d0,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::the_room_behind_menus_is_the_same
+0x140ae6290,dropped,,sets up or frees a list that Rust owns
+0x140ae6350,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::glasses_are_set_up_the_same
 0x140ae6390,dropped,,nothing in the executable refers to it
-0x140ae63d0,todo,,
-0x140ae63e0,todo,,
-0x140ae6400,todo,,
-0x140ae6420,todo,,
-0x140ae6470,todo,,
-0x140ae6480,todo,,
-0x140ae64f0,todo,,
-0x140ae6520,todo,,
-0x140ae6670,todo,,
-0x140ae6960,todo,,
+0x140ae63d0,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::containers_are_set_up_the_same
+0x140ae63e0,ported,f4_ui::models::view::View::frustum,crates/f4-oracle/tests/menu_models/stages.rs::cameras_see_the_same
+0x140ae6400,ported,f4_ui::models::view::View::frustum,crates/f4-oracle/tests/menu_models/stages.rs::cameras_see_the_same
+0x140ae6420,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::glasses_are_set_up_the_same
+0x140ae6470,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::benches_are_set_up_the_same
+0x140ae6480,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/showcase.rs::things_have_the_same_lights
+0x140ae64f0,dropped,,sets up or frees a list that Rust owns
+0x140ae6520,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/showcase.rs::things_have_the_same_lights
+0x140ae6670,ported,f4_ui::models::stage::Stage,crates/f4-oracle/tests/menu_models/stages.rs::what_can_be_built_is_shown_the_same
+0x140ae6960,dropped,,sets up or frees a list that Rust owns
 0x140ae6a40,todo,,
 0x140ae6a50,dropped,,nothing in the executable refers to it
-0x140ae6b50,todo,,
-0x140ae6b70,todo,,
-0x140ae6c60,todo,,
-0x140ae6c70,todo,,
+0x140ae6b50,dropped,,a picture for developers of the original
+0x140ae6b70,dropped,,a picture for developers of the original
+0x140ae6c60,ported,f4_ui::models::stage::Stages::drawn,crates/f4-ui/src/models/stage.rs::stages_are_drawn_from_the_back_to_the_front
+0x140ae6c70,ported,f4_ui::models::stage::Stages::drawn,crates/f4-ui/src/models/stage.rs::stages_are_drawn_from_the_back_to_the_front
 0x140ae6c80,ported,f4_render::menus::part_of,crates/f4-oracle/tests/drawing/menus.rs::menus_have_the_same_part_of_a_picture
-0x140ae6d60,todo,,
-0x140ae6e60,todo,,
+0x140ae6d60,dropped,,a picture for developers of the original
+0x140ae6e60,ported,f4_ui::models::view::View::behind_pixel,crates/f4-oracle/tests/menu_models/stages.rs::cameras_see_the_same
 0x140ae6fa0,dropped,,nothing in the executable refers to it
 0x140ae7120,todo,,
-0x140ae7310,todo,,
-0x140ae7560,todo,,
-0x140ae7570,todo,,
-0x140ae7580,todo,,
-0x140ae7590,todo,,
-0x140ae75a0,todo,,
-0x140ae7b70,todo,,
-0x140ae7d20,todo,,
-0x140ae7fb0,todo,,
+0x140ae7310,ported,f4_ui::models::stage::Triangles::have,crates/f4-ui/src/models/stage.rs::triangles_need_all_that_is_asked_for
+0x140ae7560,dropped,,a picture for developers of the original
+0x140ae7570,dropped,,a picture for developers of the original
+0x140ae7580,dropped,,a picture for developers of the original
+0x140ae7590,dropped,,a picture for developers of the original
+0x140ae75a0,ported,f4_ui::models::stage::Stage::new,crates/f4-oracle/tests/menu_models/stages.rs::cameras_see_the_same
+0x140ae7b70,generated,,
+0x140ae7d20,dropped,,sets up or frees a list that Rust owns
+0x140ae7fb0,ported,f4_ui::models::stage::Stages::drawn,crates/f4-ui/src/models/stage.rs::stages_are_drawn_from_the_back_to_the_front
 0x140ae8110,todo,,
 0x140ae8780,todo,,
-0x140ae8b60,todo,,
+0x140ae8b60,ported,f4_ui::models::stage::Stages::set,crates/f4-oracle/tests/menu_models/stages.rs::stages_are_drawn_in_the_same_order
 0x140ae8c10,todo,,
-0x140ae9020,todo,,
-0x140ae97e0,todo,,
-0x140ae99b0,todo,,
-0x140ae9b20,todo,,
+0x140ae9020,ported,f4_render::thing_pass::ThingPass::draw,crates/f4-oracle/tests/menu_models/pictures.rs::items_are_drawn_where_they_are_shown
+0x140ae97e0,ported,f4_render::thing_pass::ThingPass::draw,crates/f4-oracle/tests/menu_models/pictures.rs::items_are_drawn_where_they_are_shown
+0x140ae99b0,ported,f4_ui::models::stage::Triangles::have,crates/f4-ui/src/models/stage.rs::triangles_need_all_that_is_asked_for
+0x140ae9b20,ported,f4_ui::models::view::View::frustum,crates/f4-oracle/tests/menu_models/stages.rs::cameras_see_the_same
 0x140ae9cd0,dropped,,nothing in the executable refers to it
-0x140ae9d00,todo,,
+0x140ae9d00,dropped,,numbers a target of the original renderer; images have owners here
 0x140ae9da0,dropped,,nothing in the executable refers to it
 0x140ae9de0,dropped,,nothing in the executable refers to it
-0x140ae9e10,todo,,
+0x140ae9e10,dropped,,sets up or frees a list that Rust owns
 0x140ae9f00,dropped,,nothing in the executable refers to it
 0x140ae9f50,dropped,,nothing in the executable refers to it
-0x140ae9fb0,todo,,
-0x140aea570,todo,,
+0x140ae9fb0,ported,f4_ui::models::stage::Light::cone,crates/f4-oracle/tests/menu_models/stages.rs::cones_are_aimed_the_same
+0x140aea570,generated,,
 0x140aea610,dropped,,nothing in the executable refers to it
 0x140aea660,dropped,,nothing that the game calls leads to it
 0x140aea6c0,dropped,,nothing in the executable refers to it
@@ -7048,21 +7048,21 @@ address,status,rust_path,note
 0x140aeaa20,dropped,,nothing in the executable refers to it
 0x140aeaa40,dropped,,nothing that the game calls leads to it
 0x140aeaae0,dropped,,nothing in the executable refers to it
-0x140aeab40,todo,,
+0x140aeab40,ported,f4_ui::models::stage::Stages::set,crates/f4-oracle/tests/menu_models/stages.rs::stages_are_drawn_in_the_same_order
 0x140aeac30,merged,,0x140a31860
 0x140aeae10,dropped,,nothing in the executable refers to it
 0x140aeaec0,dropped,,nothing in the executable refers to it
 0x140aeafc0,dropped,,nothing in the executable refers to it
-0x140aeb090,todo,,
+0x140aeb090,generated,,
 0x140aeb150,dropped,,nothing in the executable refers to it
 0x140aeb1a0,dropped,,nothing in the executable refers to it
 0x140aeb1f0,dropped,,nothing in the executable refers to it
 0x140aeb240,dropped,,nothing in the executable refers to it
 0x140aeb290,dropped,,nothing in the executable refers to it
 0x140aeb300,merged,,0x140a32440
-0x140aeb380,todo,,
-0x140aeb440,todo,,
-0x140aeb4f0,todo,,
+0x140aeb380,generated,,
+0x140aeb440,generated,,
+0x140aeb4f0,generated,,
 0x140aeb5f0,dropped,,nothing in the executable refers to it
 0x140aeb610,dropped,,nothing in the executable refers to it
 0x140aeb630,dropped,,nothing in the executable refers to it
@@ -7093,10 +7093,10 @@ address,status,rust_path,note
 0x140aec120,generated,,
 0x140aec1f0,dropped,,nothing in the executable refers to it
 0x140aec350,generated,,
-0x140aec4b0,todo,,
+0x140aec4b0,dropped,,numbers a target of the original renderer; images have owners here
 0x140aec530,dropped,,nothing in the executable refers to it
 0x140aec550,dropped,,nothing in the executable refers to it
-0x140aec560,todo,,
+0x140aec560,generated,,
 0x140aec590,dropped,,nothing in the executable refers to it
 0x140aec790,dropped,,nothing in the executable refers to it
 0x140aec7e0,dropped,,nothing in the executable refers to it
@@ -7324,29 +7324,29 @@ address,status,rust_path,note
 0x140af9740,dropped,,nothing in the executable refers to it
 0x140af9790,dropped,,nothing in the executable refers to it
 0x140af97f0,dropped,,nothing in the executable refers to it
-0x140af9820,todo,,
-0x140af9a80,todo,,
+0x140af9820,ported,f4_ui::menus::barter::basket::add,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140af9a80,ported,f4_ui::menus::barter::basket::remove,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140af9b70,todo,,
 0x140af9d50,todo,,
 0x140af9e70,todo,,
-0x140af9fc0,todo,,
-0x140afa220,todo,,
-0x140afa6e0,todo,,
-0x140afa980,todo,,
-0x140afae80,todo,,
-0x140afb270,todo,,
-0x140afb3f0,todo,,
-0x140afbb80,todo,,
-0x140afbb90,todo,,
-0x140afbc70,todo,,
-0x140afbd00,todo,,
+0x140af9fc0,ported,f4_ui::menus::barter::menu::BarterMenu::take_back,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afa220,ported,f4_ui::menus::barter::menu::BarterMenu::agree,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afa6e0,ported,f4_ui::menus::barter::menu::BarterMenu::invest,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afa980,ported,f4_ui::menus::barter::menu::BarterMenu::receive,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afae80,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afb270,ported,f4_ui::menus::barter::menu::BarterMenu::ask_to_invest,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afb3f0,ported,f4_ui::menus::barter::menu::BarterMenu::choose,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afbb80,dropped,,"only says that this menu shows prices, which it always does here"
+0x140afbb90,ported,f4_ui::menus::barter::menu::BarterMenu::entry,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afbc70,ported,f4_ui::menus::barter::menu::BarterMenu::call,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afbd00,ported,f4_ui::menus::barter::menu::BarterMenu::open,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afbe90,todo,,
-0x140afbed0,todo,,
-0x140afc050,todo,,
-0x140afc3c0,todo,,
-0x140afc450,todo,,
+0x140afbed0,ported,f4_ui::menus::barter::menu::BarterMenu::show_purse,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afc050,ported,f4_ui::menus::barter::menu::BarterMenu::refresh,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afc3c0,ported,f4_ui::menus::barter::basket::Basket::owed,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afc450,ported,f4_ui::menus::barter::host::Investment::possible,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afc610,dropped,,nothing in the executable refers to it
-0x140afc6a0,todo,,
+0x140afc6a0,ported,f4_ui::menus::barter::menu::BarterMenu::show_counts,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afccf0,dropped,,nothing in the executable refers to it
 0x140afce20,dropped,,nothing in the executable refers to it
 0x140afce50,dropped,,nothing in the executable refers to it
@@ -7354,11 +7354,11 @@ address,status,rust_path,note
 0x140afcf40,dropped,,nothing in the executable refers to it
 0x140afcfd0,dropped,,nothing in the executable refers to it
 0x140afd0e0,dropped,,nothing in the executable refers to it
-0x140afd210,todo,,
+0x140afd210,ported,f4_ui::menus::barter::basket::Basket::change,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afd650,dropped,,nothing in the executable refers to it
-0x140afd690,todo,,
+0x140afd690,ported,f4_ui::menus::barter::basket::add,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afd7b0,todo,,
-0x140afd800,todo,,
+0x140afd800,ported,f4_ui::menus::barter::basket::Basket::deeds,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afdb80,dropped,,nothing in the executable refers to it
 0x140afdbf0,dropped,,nothing that the game calls leads to it
 0x140afdcf0,todo,,
@@ -7366,11 +7366,11 @@ address,status,rust_path,note
 0x140afe3c0,dropped,,nothing in the executable refers to it
 0x140afe490,todo,,
 0x140afe570,dropped,,nothing in the executable refers to it
-0x140afe630,todo,,
-0x140afe940,todo,,
+0x140afe630,ported,f4_ui::menus::barter::menu::BarterMenu::insert,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afe940,ported,f4_ui::menus::barter::menu::BarterMenu::insert,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afec40,dropped,,nothing in the executable refers to it
-0x140afec80,todo,,
-0x140afed40,todo,,
+0x140afec80,ported,f4_ui::menus::barter::basket::Basket::count,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140afed40,ported,f4_ui::menus::barter::basket::Basket::count,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140afee20,merged,,0x1409f8a10
 0x140afeea0,dropped,,nothing in the executable refers to it
 0x140afef20,dropped,,nothing in the executable refers to it
@@ -7399,17 +7399,17 @@ address,status,rust_path,note
 0x140affad0,dropped,,nothing in the executable refers to it
 0x140affaf0,dropped,,nothing in the executable refers to it
 0x140affb60,dropped,,nothing in the executable refers to it
-0x140affd20,todo,,
-0x140affe20,todo,,
+0x140affd20,generated,,
+0x140affe20,generated,,
 0x140afff80,dropped,,nothing in the executable refers to it
-0x140b00000,todo,,
+0x140b00000,generated,,
 0x140b000a0,merged,,0x140a98030
 0x140b00150,merged,,0x140a980e0
 0x140b00210,dropped,,nothing in the executable refers to it
 0x140b002a0,dropped,,nothing in the executable refers to it
 0x140b00320,dropped,,nothing in the executable refers to it
 0x140b00390,dropped,,nothing in the executable refers to it
-0x140b00420,todo,,
+0x140b00420,generated,,
 0x140b004b0,todo,,
 0x140b00540,todo,,
 0x140b006a0,dropped,,nothing in the executable refers to it
@@ -7423,10 +7423,10 @@ address,status,rust_path,note
 0x140b00a50,dropped,,nothing that the game calls leads to it
 0x140b00af0,dropped,,nothing that the game calls leads to it
 0x140b00b90,merged,,0x140b00a50
-0x140b00c30,todo,,
+0x140b00c30,generated,,
 0x140b00d40,dropped,,nothing that the game calls leads to it
 0x140b00de0,merged,,0x140b00af0
-0x140b00e80,todo,,
+0x140b00e80,generated,,
 0x140b00f00,dropped,,nothing that the game calls leads to it
 0x140b00f80,dropped,,nothing in the executable refers to it
 0x140b01010,dropped,,nothing in the executable refers to it
@@ -7440,17 +7440,17 @@ address,status,rust_path,note
 0x140b015c0,dropped,,nothing in the executable refers to it
 0x140b016c0,dropped,,nothing in the executable refers to it
 0x140b01730,dropped,,nothing in the executable refers to it
-0x140b01750,todo,,
+0x140b01750,generated,,
 0x140b017f0,merged,,0x1409f0ee0
 0x140b018b0,dropped,,nothing in the executable refers to it
 0x140b01970,generated,,
-0x140b01a70,todo,,
+0x140b01a70,generated,,
 0x140b01be0,generated,,
 0x140b01d50,dropped,,nothing in the executable refers to it
 0x140b01de0,dropped,,nothing in the executable refers to it
 0x140b01e70,dropped,,nothing that the game calls leads to it
 0x140b01f10,dropped,,nothing in the executable refers to it
-0x140b01f50,todo,,
+0x140b01f50,generated,,
 0x140b01ff0,dropped,,nothing in the executable refers to it
 0x140b02070,generated,,
 0x140b02140,generated,,
@@ -7458,17 +7458,17 @@ address,status,rust_path,note
 0x140b023c0,dropped,,nothing in the executable refers to it
 0x140b02480,dropped,,nothing in the executable refers to it
 0x140b02550,dropped,,nothing in the executable refers to it
-0x140b02650,todo,,
-0x140b02780,todo,,
+0x140b02650,generated,,
+0x140b02780,generated,,
 0x140b02850,merged,,0x1409f2c20
 0x140b029d0,dropped,,nothing in the executable refers to it
 0x140b02c40,dropped,,nothing in the executable refers to it
-0x140b02ce0,todo,,
-0x140b02d10,todo,,
-0x140b02d40,todo,,
-0x140b02d80,todo,,
-0x140b02dd0,todo,,
-0x140b02f70,todo,,
+0x140b02ce0,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02d10,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02d40,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02d80,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02dd0,ported,f4_ui::menus::barter::view::View::can_be_traded,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b02f70,ported,f4_ui::menus::barter::menu::BarterMenu::take_answer,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b02fd0,dropped,,nothing in the executable refers to it
 0x140b03030,dropped,,nothing in the executable refers to it
 0x140b03080,generated,,
@@ -7489,7 +7489,7 @@ address,status,rust_path,note
 0x140b03740,dropped,,nothing in the executable refers to it
 0x140b037f0,generated,,
 0x140b03880,generated,,
-0x140b03920,todo,,
+0x140b03920,ported,f4_ui::menus::barter::basket::Basket::deeds,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b03990,dropped,,nothing in the executable refers to it
 0x140b039a0,dropped,,nothing in the executable refers to it
 0x140b039b0,generated,,
@@ -7506,14 +7506,14 @@ address,status,rust_path,note
 0x140b03d40,dropped,,nothing in the executable refers to it
 0x140b03d80,merged,,0x1409f5800
 0x140b03d90,merged,,0x1409f5800
-0x140b03da0,todo,,
+0x140b03da0,dropped,,does nothing
 0x140b03db0,dropped,,nothing in the executable refers to it
-0x140b03dc0,todo,,
-0x140b03e80,todo,,
-0x140b03ef0,todo,,
-0x140b03f50,todo,,
-0x140b04080,todo,,
-0x140b040e0,todo,,
+0x140b03dc0,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b03e80,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b03ef0,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b03f50,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b04080,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
+0x140b040e0,ported,f4_ui::menus::barter::menu::BarterMenu::press,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b04140,generated,,
 0x140b04250,generated,,
 0x140b04360,generated,,
@@ -7521,7 +7521,7 @@ address,status,rust_path,note
 0x140b04440,dropped,,nothing in the executable refers to it
 0x140b04470,dropped,,nothing in the executable refers to it
 0x140b044d0,dropped,,nothing in the executable refers to it
-0x140b045c0,todo,,
+0x140b045c0,ported,f4_ui::menus::barter::basket::remove,crates/f4-oracle/tests/menu_people/barter.rs::trade_goes_the_same
 0x140b046b0,generated,,
 0x140b04800,generated,,
 0x140b04990,generated,,
@@ -8352,21 +8352,21 @@ address,status,rust_path,note
 0x140b33130,dropped,,nothing in the executable refers to it
 0x140b331e0,dropped,,nothing in the executable refers to it
 0x140b33230,dropped,,nothing in the executable refers to it
-0x140b33280,todo,,
-0x140b33420,todo,,
-0x140b334c0,todo,,
-0x140b335f0,todo,,
-0x140b33640,todo,,
+0x140b33280,ported,f4_ui::menus::generic::Program::into_kind,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b33420,ported,f4_ui::menus::generic::GenericMenu::close,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b334c0,ported,f4_ui::menus::generic::GenericMenu::receive,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b335f0,ported,f4_ui::menus::generic::Program::into_kind,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b33640,ported,f4_ui::menus::generic::GenericMenu::call,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
 0x140b33710,todo,,
-0x140b33740,todo,,
-0x140b33810,todo,,
+0x140b33740,ported,f4_ui::menus::generic::GenericMenu::call,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b33810,ported,f4_ui::menus::generic::Program::open,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
 0x140b33a90,dropped,,nothing in the executable refers to it
-0x140b33ad0,todo,,
-0x140b33b20,todo,,
-0x140b33b70,todo,,
-0x140b33ba0,todo,,
+0x140b33ad0,ported,f4_ui::menus::generic::Program::remote_access,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b33b20,ported,f4_ui::menus::generic::Program::boot_sequence,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b33b70,ported,f4_ui::menus::generic::console_spoke,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
+0x140b33ba0,ported,f4_ui::menus::generic::GenericMenu::call,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
 0x140b33c20,dropped,,nothing in the executable refers to it
-0x140b33c90,todo,,
+0x140b33c90,ported,f4_ui::menus::generic::GenericMenu::call,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
 0x140b33d10,dropped,,nothing in the executable refers to it
 0x140b33d90,dropped,,nothing in the executable refers to it
 0x140b33e10,dropped,,nothing in the executable refers to it
@@ -8386,7 +8386,7 @@ address,status,rust_path,note
 0x140b34270,dropped,,nothing in the executable refers to it
 0x140b342d0,dropped,,nothing in the executable refers to it
 0x140b34330,generated,,
-0x140b34370,todo,,
+0x140b34370,ported,f4_ui::menus::generic::GenericMenu::close,crates/f4-oracle/tests/menu_boxes/programs.rs::programs_run_the_same
 0x140b34400,dropped,,nothing in the executable refers to it
 0x140b34480,generated,,
 0x140b34500,generated,,
@@ -8475,33 +8475,33 @@ address,status,rust_path,note
 0x140b37f10,dropped,,nothing in the executable refers to it
 0x140b37fc0,dropped,,nothing in the executable refers to it
 0x140b38010,dropped,,nothing in the executable refers to it
-0x140b38060,todo,,
-0x140b38350,todo,,
-0x140b384e0,todo,,
-0x140b38720,todo,,
-0x140b38730,todo,,
-0x140b38800,todo,,
-0x140b388e0,todo,,
-0x140b38c40,todo,,
-0x140b38c70,todo,,
-0x140b38cd0,todo,,
-0x140b38f50,todo,,
-0x140b38fb0,todo,,
-0x140b39340,todo,,
-0x140b395a0,todo,,
-0x140b39660,todo,,
-0x140b397a0,todo,,
-0x140b398d0,todo,,
-0x140b39970,todo,,
+0x140b38060,ported,f4_ui::menus::level_up::LevelUpMenu::open,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38350,ported,f4_ui::menus::level_up::LevelUpMenu::close,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b384e0,ported,f4_ui::menus::level_up::LevelUpMenu::receive,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38720,merged,,0x140b38fb0
+0x140b38730,ported,f4_ui::menus::level_up::LevelUpMenu::update,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38800,ported,f4_ui::menus::level_up::kind,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b388e0,ported,f4_ui::menus::level_up::LevelUpMenu::call,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38c40,ported,f4_ui::menus::level_up::LevelUpMenu::wants,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38c70,ported,f4_ui::menus::level_up::LevelUpMenu::carry_out,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38cd0,ported,f4_ui::menus::level_up::LevelUpMenu::press_zoom,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38f50,ported,f4_ui::menus::level_up::invitation::perks_changed,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b38fb0,ported,f4_ui::menus::level_up::host::PICTURES,crates/f4-oracle/tests/menu_character/level_up.rs::the_pictures_have_the_names_of_the_game
+0x140b39340,ported,f4_ui::menus::level_up::LevelUpMenu::show_chart,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b395a0,ported,f4_ui::menus::level_up::LevelUpMenu::take,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b39660,ported,f4_ui::menus::level_up::LevelUpMenu::carry_out,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b397a0,ported,f4_ui::menus::level_up::LevelUpMenu::carry_out,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b398d0,ported,f4_ui::menus::level_up::host::Change,untested: who carries out the change plays the sound of the perk in the place of the one before
+0x140b39970,ported,f4_ui::menus::level_up::LevelUpMenu::call,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
 0x140b39ae0,dropped,,nothing in the executable refers to it
 0x140b39b20,ported,f4_gameplay::progress::chart::PerkChart::new,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
-0x140b39c00,todo,,
-0x140b39f00,todo,,
+0x140b39c00,ported,f4_ui::menus::level_up::Choice::members,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
+0x140b39f00,ported,f4_ui::menus::level_up::Choice::members,crates/f4-oracle/tests/menu_character/level_up.rs::both_menus_show_and_sell_the_same_perks
 0x140b3a440,ported,f4_gameplay::progress::chart::PerkChart::new,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
 0x140b3a570,ported,f4_gameplay::progress::reminder::Reminder::advance,crates/f4-oracle/tests/progress.rs::players_are_reminded_at_the_same_time
-0x140b3a600,todo,,
-0x140b3a610,todo,,
-0x140b3a6c0,todo,,
+0x140b3a600,ported,f4_ui::menus::level_up::invitation::Invitation::level_reached,crates/f4-oracle/tests/menu_character/invitation.rs::the_chart_opens_at_the_same_times
+0x140b3a610,ported,f4_ui::menus::level_up::invitation::Invitation::accept,crates/f4-oracle/tests/menu_character/invitation.rs::the_chart_opens_at_the_same_times
+0x140b3a6c0,ported,f4_ui::menus::level_up::invitation::is_prompted,crates/f4-oracle/tests/menu_character/invitation.rs::the_chart_opens_at_the_same_times
 0x140b3a7d0,dropped,,nothing in the executable refers to it
 0x140b3a850,dropped,,nothing in the executable refers to it
 0x140b3a8d0,dropped,,nothing in the executable refers to it
@@ -8521,7 +8521,7 @@ address,status,rust_path,note
 0x140b3ad90,dropped,,nothing in the executable refers to it
 0x140b3ae30,dropped,,nothing in the executable refers to it
 0x140b3aea0,merged,,0x140b01e70
-0x140b3af40,todo,,
+0x140b3af40,generated,,
 0x140b3afe0,dropped,,nothing in the executable refers to it
 0x140b3b020,dropped,,nothing in the executable refers to it
 0x140b3b0c0,generated,,
@@ -8530,21 +8530,21 @@ address,status,rust_path,note
 0x140b3b300,generated,,
 0x140b3b3c0,dropped,,nothing in the executable refers to it
 0x140b3b3f0,dropped,,nothing in the executable refers to it
-0x140b3b450,todo,,
+0x140b3b450,ported,f4_ui::menus::level_up::invitation::PROMPT,"untested: a text with its setting, which were read"
 0x140b3b510,dropped,,nothing in the executable refers to it
 0x140b3b560,dropped,,nothing in the executable refers to it
 0x140b3b5d0,dropped,,nothing in the executable refers to it
 0x140b3b660,generated,,
 0x140b3b6b0,generated,,
-0x140b3b6f0,todo,,
+0x140b3b6f0,generated,,
 0x140b3b7b0,dropped,,nothing in the executable refers to it
 0x140b3b7e0,generated,,
 0x140b3b880,dropped,,nothing in the executable refers to it
 0x140b3b8f0,dropped,,nothing in the executable refers to it
-0x140b3b970,todo,,
-0x140b3b9e0,todo,,
-0x140b3ba40,todo,,
-0x140b3baa0,todo,,
+0x140b3b970,generated,,
+0x140b3b9e0,generated,,
+0x140b3ba40,generated,,
+0x140b3baa0,merged,,0x140b3a610
 0x140b3bab0,dropped,,nothing in the executable refers to it
 0x140b3bad0,dropped,,nothing in the executable refers to it
 0x140b3bb10,dropped,,nothing in the executable refers to it
@@ -8552,45 +8552,45 @@ address,status,rust_path,note
 0x140b3bb90,dropped,,nothing in the executable refers to it
 0x140b3bc00,dropped,,nothing in the executable refers to it
 0x140b3bc60,dropped,,nothing in the executable refers to it
-0x140b3bca0,todo,,
-0x140b3bd80,todo,,
-0x140b3be60,todo,,
-0x140b3c000,todo,,
-0x140b3c1d0,todo,,
-0x140b3c230,todo,,
-0x140b3c280,todo,,
-0x140b3c330,todo,,
-0x140b3ced0,todo,,
-0x140b3d7a0,todo,,
-0x140b3d880,todo,,
-0x140b3e2c0,todo,,
-0x140b3e300,todo,,
-0x140b3e7f0,todo,,
-0x140b3eb60,todo,,
-0x140b3ef50,todo,,
-0x140b3ef70,todo,,
-0x140b3f2c0,todo,,
-0x140b41160,todo,,
-0x140b41210,todo,,
-0x140b41360,todo,,
+0x140b3bca0,generated,f4_ui::menus::looks::LooksMenu,
+0x140b3bd80,ported,f4_ui::menus::looks::repeat::Repeats::default,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3be60,ported,f4_ui::menus::looks::repeat::Repeats::takes,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c000,ported,f4_ui::menus::looks::repeat::Repeats::press,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c1d0,ported,f4_ui::menus::looks::repeat::Repeats::set_sculpting,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c230,ported,f4_ui::menus::looks::repeat::Repeats::set_choosing,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c280,ported,f4_ui::menus::looks::repeat::Repeats::set_bumpers,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3c330,ported,f4_ui::menus::looks::LooksMenu::open,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3ced0,ported,f4_ui::menus::looks::LooksMenu::close,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3d7a0,ported,f4_ui::menus::looks::LooksMenu::receive,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3d880,ported,f4_ui::menus::looks::LooksMenu::update,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3e2c0,ported,f4_ui::menus::looks::input::LooksMenu::take_mouse,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3e300,ported,f4_ui::menus::looks::input::LooksMenu::take_key,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3e7f0,ported,f4_ui::menus::looks::input::LooksMenu::move_mouse,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3eb60,ported,f4_ui::menus::looks::input::LooksMenu::take_stick,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3ef50,dropped,,nobody sends the event: nothing in the executable tells the listeners of an editor anything
+0x140b3ef70,ported,f4_ui::menus::looks::kind,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b3f2c0,ported,f4_ui::menus::looks::LooksMenu::call,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b41160,ported,f4_ui::menus::looks::LooksMenu::take_preset,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b41210,ported,f4_ui::menus::looks::LooksMenu::aim,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b41360,ported,f4_ui::menus::looks::LooksMenu::open,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b41440,todo,,needs the menu for faces
-0x140b41580,todo,,
-0x140b420b0,todo,,
-0x140b42200,todo,,
-0x140b422c0,todo,,
-0x140b42670,todo,,
-0x140b42800,todo,,
-0x140b42890,todo,,
-0x140b42910,todo,,
+0x140b41580,ported,f4_ui::menus::looks::lists::Editor::regions,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b420b0,ported,f4_ui::menus::looks::waiting::Waiting::set_part,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42200,ported,f4_ui::menus::looks::waiting::Waiting::set_amount,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b422c0,ported,f4_ui::menus::looks::gaze::Gaze::target,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42670,ported,f4_ui::menus::looks::LooksMenu::build,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42800,ported,f4_ui::menus::looks::input::LooksMenu::turn_camera,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42890,ported,f4_ui::menus::looks::input::LooksMenu::turn_head,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b42910,ported,f4_ui::menus::looks::input::LooksMenu::move_cursor,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b42aa0,dropped,,nothing in the executable refers to it
 0x140b42ad0,dropped,,nothing in the executable refers to it
-0x140b42af0,todo,,
-0x140b42c00,todo,,
-0x140b42c40,todo,,
+0x140b42af0,ported,f4_ui::menus::looks::choices::Choices::new,"untested: it makes the same editor as the menu, only earlier"
+0x140b42c00,generated,f4_ui::menus::looks::LooksMenu,
+0x140b42c40,ported,f4_ui::menus::looks::opening,crates/f4-ui/src/menus/looks/tests.rs::a_barber_only_works_on_who_sits_there
 0x140b42d90,dropped,,nothing in the executable refers to it
 0x140b42dd0,dropped,,nothing that the game calls leads to it
 0x140b42e30,dropped,,nothing in the executable refers to it
-0x140b42e70,todo,,
+0x140b42e70,ported,f4_ui::menus::looks::lists::Editor::fill_list,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b42fb0,dropped,,nothing in the executable refers to it
 0x140b43030,dropped,,nothing in the executable refers to it
 0x140b430e0,dropped,,nothing in the executable refers to it
@@ -8607,7 +8607,7 @@ address,status,rust_path,note
 0x140b434a0,dropped,,nothing in the executable refers to it
 0x140b434f0,dropped,,nothing in the executable refers to it
 0x140b43540,dropped,,nothing in the executable refers to it
-0x140b435b0,todo,,
+0x140b435b0,generated,,
 0x140b436d0,dropped,,nothing that the game calls leads to it
 0x140b43770,dropped,,nothing in the executable refers to it
 0x140b437d0,dropped,,nothing in the executable refers to it
@@ -8616,19 +8616,19 @@ address,status,rust_path,note
 0x140b438f0,merged,,0x1409f0ee0
 0x140b439e0,generated,,
 0x140b43b50,dropped,,nothing in the executable refers to it
-0x140b43be0,todo,,
+0x140b43be0,ported,f4_ui::menus::looks::host::Change,"untested: a bit for collisions, which the documentation of the change tells"
 0x140b43cc0,generated,,
 0x140b43d80,dropped,,nothing in the executable refers to it
 0x140b43ef0,dropped,,nothing in the executable refers to it
 0x140b43f50,dropped,,nothing in the executable refers to it
-0x140b43fd0,todo,,
+0x140b43fd0,generated,,
 0x140b440e0,dropped,,nothing in the executable refers to it
 0x140b44190,merged,,0x1409f2c20
 0x140b44290,dropped,,nothing in the executable refers to it
 0x140b442f0,dropped,,nothing in the executable refers to it
 0x140b44420,dropped,,nothing in the executable refers to it
-0x140b44440,todo,,
-0x140b44460,todo,,
+0x140b44440,ported,f4_ui::menus::looks::answered,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
+0x140b44460,ported,f4_ui::menus::looks::answered,crates/f4-oracle/tests/menu_character/looks.rs::the_same_changes_give_the_same_face
 0x140b44540,generated,,
 0x140b44590,dropped,,nothing in the executable refers to it
 0x140b445e0,dropped,,nothing in the executable refers to it
@@ -8656,23 +8656,23 @@ address,status,rust_path,note
 0x140b44d20,dropped,,nothing in the executable refers to it
 0x140b44d50,generated,,
 0x140b44da0,dropped,,nothing in the executable refers to it
-0x140b44dc0,todo,,
-0x140b44dd0,todo,,
+0x140b44dc0,dropped,,"what the player does is the enum Signal, whose kinds know whether they have a button"
+0x140b44dd0,dropped,,"what the player does is the enum Signal, whose kinds know whether they have a button"
 0x140b44de0,dropped,,nothing in the executable refers to it
 0x140b44e50,dropped,,nothing in the executable refers to it
 0x140b44e80,dropped,,nothing in the executable refers to it
 0x140b44eb0,merged,,0x1409f5800
 0x140b44ec0,merged,,0x1409e6910
-0x140b45210,todo,,
-0x140b45330,todo,,
-0x140b45390,todo,,
-0x140b453f0,todo,,
-0x140b45450,todo,,
-0x140b454d0,todo,,
-0x140b45540,todo,,
-0x140b455d0,todo,,
-0x140b45630,todo,,
-0x140b45650,todo,,
+0x140b45210,generated,,
+0x140b45330,generated,,
+0x140b45390,generated,,
+0x140b453f0,generated,,
+0x140b45450,generated,,
+0x140b454d0,generated,,
+0x140b45540,generated,,
+0x140b455d0,generated,,
+0x140b45630,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x140b45650,dropped,,Gives the name of a control. What the player presses comes as plain values
 0x140b456d0,merged,,0x140a02a40
 0x140b45880,generated,,
 0x140b45990,generated,,
@@ -9403,26 +9403,26 @@ address,status,rust_path,note
 0x140b7a7f0,dropped,,nothing in the executable refers to it
 0x140b7a800,dropped,,nothing in the executable refers to it
 0x140b7a850,dropped,,nothing in the executable refers to it
-0x140b7a8a0,todo,,
-0x140b7aaa0,todo,,
-0x140b7abf0,todo,,
-0x140b7ac70,todo,,
-0x140b7b280,todo,,
-0x140b7b4d0,todo,,
+0x140b7a8a0,generated,,
+0x140b7aaa0,generated,,
+0x140b7abf0,ported,f4_ui::menus::prompt::choices::Choices::menus_changed,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7ac70,ported,f4_ui::menus::prompt::choices::Choices::look,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7b280,ported,f4_ui::menus::prompt::choices::ChoiceMenu::show_choices,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7b4d0,ported,f4_ui::menus::prompt::choices::Choices::chosen,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
 0x140b7b560,dropped,,nothing in the executable refers to it
 0x140b7b5b0,dropped,,nothing in the executable refers to it
 0x140b7b600,dropped,,nothing in the executable refers to it
-0x140b7b690,todo,,
-0x140b7b6e0,todo,,
+0x140b7b690,generated,,
+0x140b7b6e0,ported,f4_ui::menus::prompt::choices::Choices::withdraw,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
 0x140b7b7b0,dropped,,nothing in the executable refers to it
-0x140b7b820,todo,,
-0x140b7b950,todo,,
-0x140b7b9c0,todo,,
-0x140b7ba10,todo,,
-0x140b7ba50,todo,,
-0x140b7ba90,todo,,
-0x140b7baf0,todo,,
-0x140b7bc80,todo,,
+0x140b7b820,ported,f4_ui::menus::prompt::choices::ChoiceMenu::open,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7b950,ported,f4_ui::menus::prompt::choices::ChoiceMenu::receive,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7b9c0,ported,f4_ui::menus::prompt::choices::ChoiceMenu::receive,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7ba10,ported,f4_ui::menus::prompt::choices::kind,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7ba50,ported,f4_ui::menus::prompt::choices::ChoiceMenu::call,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7ba90,ported,f4_ui::menus::prompt::choices::ChoiceMenu::point,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7baf0,ported,f4_ui::menus::prompt::choices::Settings::turning,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7bc80,ported,f4_ui::menus::prompt::choices::Situation::now,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
 0x140b7bd00,dropped,,nothing in the executable refers to it
 0x140b7bd80,dropped,,nothing in the executable refers to it
 0x140b7be10,dropped,,nothing in the executable refers to it
@@ -9431,9 +9431,9 @@ address,status,rust_path,note
 0x140b7bf00,merged,,0x1409edf00
 0x140b7bf80,dropped,,nothing in the executable refers to it
 0x140b7bff0,dropped,,nothing in the executable refers to it
-0x140b7c060,todo,,
-0x140b7c160,todo,,
-0x140b7c270,todo,,
+0x140b7c060,ported,f4_ui::menus::prompt::choices::is_same,crates/f4-oracle/tests/menu_boxes/choosing.rs::actions_are_offered_and_chosen_the_same
+0x140b7c160,generated,,
+0x140b7c270,generated,,
 0x140b7c480,dropped,,nothing in the executable refers to it
 0x140b7c4d0,dropped,,nothing in the executable refers to it
 0x140b7c520,dropped,,nothing in the executable refers to it
@@ -9444,7 +9444,7 @@ address,status,rust_path,note
 0x140b7c800,merged,,0x140aad2a0
 0x140b7c870,dropped,,nothing in the executable refers to it
 0x140b7c8d0,dropped,,nothing in the executable refers to it
-0x140b7c910,todo,,
+0x140b7c910,generated,,
 0x140b7c9e0,dropped,,nothing in the executable refers to it
 0x140b7ca20,generated,,
 0x140b7cb60,dropped,,nothing in the executable refers to it
@@ -9470,7 +9470,7 @@ address,status,rust_path,note
 0x140b7d4b0,generated,,
 0x140b7d530,dropped,,nothing in the executable refers to it
 0x140b7d590,dropped,,nothing in the executable refers to it
-0x140b7d5f0,todo,,
+0x140b7d5f0,generated,,
 0x140b7d670,generated,,
 0x140b7d6f0,generated,,
 0x140b7d740,merged,,0x1409e6910
@@ -9483,7 +9483,7 @@ address,status,rust_path,note
 0x140b7e050,merged,,0x140ab09b0
 0x140b7e0d0,merged,,0x140a02c50
 0x140b7e270,merged,,0x140a02c50
-0x140b7e410,todo,,
+0x140b7e410,generated,,
 0x140b7e420,dropped,,nothing in the executable refers to it
 0x140b7e440,dropped,,nothing in the executable refers to it
 0x140b7e470,dropped,,nothing in the executable refers to it
@@ -9497,24 +9497,24 @@ address,status,rust_path,note
 0x140b7e620,dropped,,nothing in the executable refers to it
 0x140b7e630,dropped,,nothing in the executable refers to it
 0x140b7e680,merged,,0x1409f8b90
-0x140b7e6d0,todo,,
-0x140b7ec60,todo,,
-0x140b7ee10,todo,,
-0x140b7f560,todo,,
-0x140b7f630,todo,,
-0x140b7f6c0,todo,,
-0x140b7f980,todo,,
-0x140b7fac0,todo,,
-0x140b7fce0,todo,,
-0x140b7fef0,todo,,
-0x140b7ff20,todo,,
-0x140b7ff70,todo,,
-0x140b80020,todo,,
-0x140b800f0,todo,,
-0x140b80290,todo,,
-0x140b80350,todo,,
-0x140b803f0,todo,,
-0x140b804a0,todo,,
+0x140b7e6d0,ported,f4_ui::menus::pause::PauseMenu::open,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
+0x140b7ec60,ported,f4_ui::menus::pause::PauseMenu::receive,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7ee10,ported,f4_ui::menus::pause::PauseMenu::receive,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7f560,ported,f4_ui::menus::pause::PauseMenu::update,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7f630,ported,f4_ui::menus::pause::kind,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
+0x140b7f6c0,ported,f4_ui::menus::pause::PauseMenu::call,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7f980,ported,f4_ui::menus::pause::toggle,untested: whoever has the keys sends what it gives; that the menu closes by it is in crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7fac0,ported,f4_ui::menus::pause::PauseMenu::check_saves,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7fce0,ported,f4_ui::menus::pause::PauseMenu::check_saves,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7fef0,ported,f4_ui::menus::pause::PauseMenu::call,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7ff20,ported,f4_ui::menus::pause::PauseMenu::call,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b7ff70,ported,f4_ui::menus::pause::PauseMenu::leave,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b80020,ported,f4_ui::menus::pause::PauseMenu::back_out,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b800f0,ported,f4_ui::menus::pause::PauseMenu::take_settings,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b80290,ported,f4_ui::menus::pause::PauseMenu::show_topics,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b80350,ported,f4_ui::menus::pause::Host::help,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b803f0,ported,f4_ui::menus::pause::Host::help,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b804a0,ported,f4_ui::menus::pause::PauseMenu::take_answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x140b805a0,dropped,,nothing in the executable refers to it
 0x140b80620,dropped,,nothing in the executable refers to it
 0x140b806a0,dropped,,nothing in the executable refers to it
@@ -9531,7 +9531,7 @@ address,status,rust_path,note
 0x140b80a50,dropped,,nothing in the executable refers to it
 0x140b80a70,merged,,0x1409edf00
 0x140b80ae0,merged,,0x140a96980
-0x140b80bd0,todo,,
+0x140b80bd0,generated,,
 0x140b80c70,dropped,,nothing in the executable refers to it
 0x140b80cf0,generated,,
 0x140b80db0,generated,,
@@ -9541,12 +9541,12 @@ address,status,rust_path,note
 0x140b810b0,generated,,
 0x140b81180,dropped,,nothing in the executable refers to it
 0x140b81210,dropped,,nothing in the executable refers to it
-0x140b81310,todo,,
-0x140b81450,todo,,
-0x140b81550,todo,,
-0x140b815b0,todo,,
-0x140b81630,todo,,
-0x140b81770,todo,,
+0x140b81310,generated,,
+0x140b81450,ported,f4_ui::menus::pause::PauseMenu::take_answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b81550,ported,f4_ui::menus::pause::PauseMenu::take_answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b815b0,ported,f4_ui::menus::pause::PauseMenu::take_answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b81630,ported,f4_ui::menus::pause::PauseMenu::show_topics,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140b81770,dropped,,only consoles sign a player out
 0x140b817d0,generated,,
 0x140b81830,generated,,
 0x140b81880,generated,,
@@ -9554,32 +9554,32 @@ address,status,rust_path,note
 0x140b81920,generated,,
 0x140b81960,generated,,
 0x140b819c0,generated,,
-0x140b81b10,todo,,
-0x140b81bc0,todo,,
+0x140b81b10,generated,,
+0x140b81bc0,ported,f4_ui::menus::pause::Host::open,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
 0x140b81d00,dropped,,nothing in the executable refers to it
 0x140b81d50,dropped,,nothing in the executable refers to it
-0x140b81da0,todo,,
+0x140b81da0,generated,f4_ui::menus::holotape::Saved,
 0x140b81e00,generated,,
 0x140b81e30,dropped,,nothing in the executable refers to it
-0x140b81e90,todo,,
+0x140b81e90,ported,f4_ui::menus::holotape::Saved::set,crates/f4-oracle/tests/menu_favorites/holotape.rs::what_programs_saved_is_kept_the_same
 0x140b81fb0,ported,f4_save::player::Interface,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
-0x140b82070,todo,,
-0x140b82230,todo,,
-0x140b822a0,todo,,
-0x140b824f0,todo,,
-0x140b825c0,todo,,
-0x140b82720,todo,,
-0x140b828a0,todo,,
-0x140b831d0,todo,,
-0x140b83210,todo,,
-0x140b83250,todo,,
-0x140b832b0,todo,,
-0x140b833d0,todo,,
-0x140b83410,todo,,
-0x140b834d0,todo,,
+0x140b82070,ported,f4_ui::menus::holotape::Saved::set,crates/f4-oracle/tests/menu_favorites/holotape.rs::what_programs_saved_is_kept_the_same
+0x140b82230,ported,f4_ui::menus::holotape::Saved,crates/f4-oracle/tests/menu_favorites/holotape.rs::what_programs_saved_is_kept_the_same
+0x140b822a0,ported,f4_ui::menus::holotape::HolotapeMenu::open,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b824f0,ported,f4_ui::menus::holotape::HolotapeMenu::close,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b825c0,ported,f4_ui::menus::holotape::HolotapeMenu::act,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b82720,ported,f4_ui::menus::holotape::kind,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_the_same_kind_of_menu
+0x140b828a0,ported,f4_ui::menus::holotape::HolotapeMenu::call,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_answered_the_same
+0x140b831d0,ported,f4_ui::menus::holotape::open,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b83210,ported,f4_ui::menus::holotape::open,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b83250,ported,f4_ui::menus::holotape::HolotapeMenu::wants,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_the_same_kind_of_menu
+0x140b832b0,ported,f4_ui::menus::holotape::HolotapeMenu::update,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b833d0,ported,f4_ui::menus::holotape::HolotapeMenu::update,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b83410,ported,f4_ui::menus::holotape::HolotapeMenu::receive,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b834d0,ported,f4_ui::menus::holotape::HolotapeMenu::close,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
 0x140b83550,todo,,
-0x140b835d0,todo,,
-0x140b83650,todo,,
+0x140b835d0,ported,f4_ui::menus::holotape::number_in_plugin,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_answered_the_same
+0x140b83650,ported,f4_ui::menus::holotape::HolotapeMenu::call,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_answered_the_same
 0x140b83740,dropped,,nothing in the executable refers to it
 0x140b83770,merged,,0x1409fb6c0
 0x140b837c0,dropped,,nothing that the game calls leads to it
@@ -9609,7 +9609,7 @@ address,status,rust_path,note
 0x140b841f0,dropped,,nothing in the executable refers to it
 0x140b84250,dropped,,nothing in the executable refers to it
 0x140b84280,dropped,,nothing in the executable refers to it
-0x140b842a0,todo,,
+0x140b842a0,ported,f4_ui::menus::holotape::HolotapeMenu::open,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
 0x140b84340,dropped,,nothing in the executable refers to it
 0x140b843a0,generated,,
 0x140b84440,dropped,,nothing in the executable refers to it
@@ -9621,18 +9621,18 @@ address,status,rust_path,note
 0x140b84560,generated,,
 0x140b845d0,generated,,
 0x140b84610,dropped,,nothing in the executable refers to it
-0x140b84680,todo,,
-0x140b84700,todo,,
+0x140b84680,ported,f4_ui::menus::holotape::HolotapeMenu::close,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
+0x140b84700,ported,f4_ui::menus::holotape::HolotapeMenu::close,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
 0x140b84770,dropped,,nothing in the executable refers to it
 0x140b84820,dropped,,nothing in the executable refers to it
 0x140b84860,generated,,
 0x140b848e0,generated,,
-0x140b84960,todo,,
+0x140b84960,ported,f4_ui::menus::holotape::HolotapeMenu::open,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_run_the_same
 0x140b84a20,generated,,
-0x140b84a70,todo,,
-0x140b84ac0,todo,,
-0x140b84b10,todo,,
-0x140b84b20,todo,,
+0x140b84a70,ported,f4_ui::menus::holotape::HolotapeMenu::quit,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_answered_the_same
+0x140b84ac0,ported,f4_ui::menus::holotape::HolotapeMenu::quit,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_answered_the_same
+0x140b84b10,dropped,,empty
+0x140b84b20,ported,f4_ui::menus::holotape::HolotapeMenu::speak,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_answered_the_same
 0x140b84c90,dropped,,nothing in the executable refers to it
 0x140b84ce0,dropped,,nothing in the executable refers to it
 0x140b84d30,generated,f4_ui::pipboy::log::LogPage,
@@ -10076,14 +10076,14 @@ address,status,rust_path,note
 0x140ba1010,merged,,0x1409ede60
 0x140ba1070,dropped,,nothing in the executable refers to it
 0x140ba10e0,generated,,
-0x140ba11a0,todo,,
-0x140ba12a0,todo,,
+0x140ba11a0,ported,f4_ui::menus::video::play,crates/f4-oracle/tests/menu_boxes/videos.rs::videos_run_and_are_skipped_the_same
+0x140ba12a0,ported,f4_ui::menus::video::VideoMenu::open,crates/f4-oracle/tests/menu_boxes/videos.rs::videos_run_and_are_skipped_the_same
 0x140ba13b0,dropped,,nothing in the executable refers to it
-0x140ba1410,todo,,
-0x140ba16b0,todo,,
-0x140ba1780,todo,,
-0x140ba1810,todo,,
-0x140ba18d0,todo,,
+0x140ba1410,ported,f4_ui::menus::video::VideoMenu::receive,crates/f4-oracle/tests/menu_boxes/videos.rs::videos_run_and_are_skipped_the_same
+0x140ba16b0,ported,f4_ui::menus::video::VideoMenu::update,crates/f4-oracle/tests/menu_boxes/videos.rs::videos_run_and_are_skipped_the_same
+0x140ba1780,ported,f4_ui::menus::video::VideoMenu::act,crates/f4-oracle/tests/menu_boxes/videos.rs::videos_run_and_are_skipped_the_same
+0x140ba1810,ported,f4_ui::menus::video::VideoMenu::act,crates/f4-oracle/tests/menu_boxes/videos.rs::videos_run_and_are_skipped_the_same
+0x140ba18d0,ported,f4_ui::menus::video::VideoMenu::end,crates/f4-oracle/tests/menu_boxes/videos.rs::videos_run_and_are_skipped_the_same
 0x140ba1920,dropped,,nothing in the executable refers to it
 0x140ba1980,dropped,,nothing in the executable refers to it
 0x140ba19b0,dropped,,nothing in the executable refers to it
@@ -10260,21 +10260,21 @@ address,status,rust_path,note
 0x140ba8770,generated,,
 0x140ba88c0,generated,,
 0x140ba8950,generated,,
-0x140ba8aa0,todo,,
+0x140ba8aa0,ported,f4_ui::menus::prompt::Settings,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
 0x140ba8af0,generated,,
-0x140ba8b30,todo,,
-0x140ba8b40,todo,,
-0x140ba8de0,todo,,
-0x140ba8f30,todo,,
-0x140ba9050,todo,,
-0x140ba90c0,todo,,
-0x140ba91d0,todo,,
-0x140ba91f0,todo,,
-0x140ba9300,todo,,
-0x140ba9360,todo,,
-0x140ba93f0,todo,,
-0x140ba9500,todo,,
-0x140ba9540,todo,,
+0x140ba8b30,generated,,
+0x140ba8b40,ported,f4_ui::menus::prompt::kind,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba8de0,generated,,
+0x140ba8f30,ported,f4_ui::menus::prompt::PromptMenu::receive,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba9050,ported,f4_ui::menus::prompt::PromptMenu::begin,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba90c0,ported,f4_ui::menus::prompt::PromptMenu::update,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba91d0,ported,f4_ui::menus::prompt::kind,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba91f0,ported,f4_ui::menus::prompt::PromptMenu::call,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba9300,ported,f4_ui::menus::prompt::PromptMenu::wants,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba9360,ported,f4_ui::menus::prompt::PromptMenu::act,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba93f0,ported,f4_ui::menus::prompt::PromptMenu::give_way,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba9500,ported,f4_ui::menus::prompt::PromptMenu::update,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
+0x140ba9540,ported,f4_ui::menus::prompt::show,crates/f4-oracle/tests/menu_boxes/prompts.rs::prompts_come_and_go_the_same
 0x140ba9610,dropped,,nothing in the executable refers to it
 0x140ba9690,dropped,,nothing in the executable refers to it
 0x140ba9720,dropped,,nothing in the executable refers to it
@@ -10589,27 +10589,27 @@ address,status,rust_path,note
 0x140bb8340,ported,f4_ui::menus::scope::ScopeMenu::enter,crates/f4-oracle/tests/hud_compass/scope.rs::both_menus_look_through_the_scope
 0x140bb85b0,dropped,,nothing in the executable refers to it
 0x140bb8600,dropped,,nothing in the executable refers to it
-0x140bb8650,todo,,
-0x140bb8680,todo,,
+0x140bb8650,dropped,,changes are a list that the next stage reads; nobody is called
+0x140bb8680,dropped,,changes are a list that the next stage reads; nobody is called
 0x140bb86b0,dropped,,nothing in the executable refers to it
-0x140bb86e0,todo,,
-0x140bb8780,todo,,
-0x140bb89a0,todo,,
-0x140bb8a70,todo,,
-0x140bb8c10,todo,,
-0x140bb8dc0,todo,,
-0x140bb8e90,todo,,
-0x140bb9160,todo,,
-0x140bb9220,todo,,
-0x140bb9240,todo,,
-0x140bb9260,todo,,
-0x140bb9360,todo,,
-0x140bb9c40,todo,,
-0x140bba170,todo,,
-0x140bba210,todo,,
-0x140bba330,todo,,
-0x140bba600,todo,,
-0x140bba850,todo,,
+0x140bb86e0,generated,,
+0x140bb8780,ported,f4_ui::menus::special::SpecialMenu::open,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb89a0,ported,f4_ui::menus::special::SpecialMenu::receive,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8a70,ported,f4_ui::menus::special::SpecialMenu::update,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8c10,ported,f4_ui::menus::special::SpecialMenu::act,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8dc0,ported,f4_ui::menus::special::kind,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb8e90,ported,f4_ui::menus::special::SpecialMenu::call,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9160,ported,f4_ui::menus::special::Change,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9220,ported,f4_ui::menus::special::keyboard_closed,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9240,ported,f4_ui::menus::special::keyboard_closed,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9260,ported,f4_ui::menus::special::SpecialMenu::hear,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9360,ported,f4_ui::menus::special::SpecialMenu::fill,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bb9c40,ported,f4_ui::menus::special::SpecialMenu::refresh,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bba170,ported,f4_ui::menus::special::Change,untested: who carries out the change plays the sound in the place of the one before
+0x140bba210,ported,f4_ui::menus::special::SpecialMenu::ask_for_reset,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bba330,ported,f4_ui::menus::special::SpecialMenu::accept,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
+0x140bba600,ported,f4_ui::movie::fonts::FontConfig::read,crates/f4-ui/src/movie/fonts.rs::names_have_only_letters_that_are_allowed
+0x140bba850,ported,f4_ui::menus::special::opening,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
 0x140bba890,merged,,0x1409f8a10
 0x140bba910,dropped,,nothing in the executable refers to it
 0x140bba9a0,dropped,,nothing in the executable refers to it
@@ -10626,7 +10626,7 @@ address,status,rust_path,note
 0x140bbadd0,dropped,,nothing in the executable refers to it
 0x140bbae60,dropped,,nothing in the executable refers to it
 0x140bbaec0,generated,,
-0x140bbafc0,todo,,
+0x140bbafc0,ported,f4_ui::menus::special::reset_answered,crates/f4-oracle/tests/menu_character/special.rs::both_menus_lead_to_the_same_player
 0x140bbb020,generated,,
 0x140bbb070,generated,,
 0x140bbb0b0,dropped,,nothing in the executable refers to it
@@ -10642,29 +10642,29 @@ address,status,rust_path,note
 0x140bbb770,merged,,0x140a02c50
 0x140bbb9d0,dropped,,nothing in the executable refers to it
 0x140bbba20,dropped,,nothing in the executable refers to it
-0x140bbba70,todo,,
-0x140bbbbe0,todo,,
-0x140bbbf90,todo,,
-0x140bbc050,todo,,
-0x140bbc4b0,todo,,
-0x140bbc5d0,todo,,
+0x140bbba70,ported,f4_ui::menus::pause::pages::HasPages::open_pages,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
+0x140bbbbe0,ported,f4_ui::menus::pause::pages::HasPages::close_pages,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbbf90,ported,f4_ui::menus::pause::pages::HasPages::update_pages,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbc050,ported,f4_ui::menus::pause::pages::FUNCTIONS,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
+0x140bbc4b0,ported,f4_ui::menus::pause::PauseMenu::receive,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbc5d0,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x140bbcd00,todo,,
-0x140bbcd10,todo,,
-0x140bbcd20,todo,,
-0x140bbcd50,todo,,
-0x140bbcda0,todo,,
-0x140bbcdd0,todo,,
-0x140bbce00,todo,,
-0x140bbce70,todo,,
-0x140bbcf10,todo,,
-0x140bbcf80,todo,,
-0x140bbcfd0,todo,,
-0x140bbd0e0,todo,,
-0x140bbd100,todo,,
-0x140bbd1e0,todo,,
-0x140bbd240,todo,,
-0x140bbd520,todo,,
-0x140bbe220,todo,,
+0x140bbcd10,ported,f4_ui::menus::pause::PauseMenu::is_ready,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbcd20,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbcd50,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbcda0,ported,f4_ui::menus::saves::HasSaves::fill,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbcdd0,ported,f4_ui::menus::saves::HasSaves::fill,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x140bbce00,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbce70,ported,f4_ui::menus::pause::pages::HasPages::answer,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbcf10,ported,f4_ui::menus::pause::kind,"untested: the keys for this menu have the right stick, and what it does comes as events"
+0x140bbcf80,ported,f4_ui::menus::pause::kind,"untested: the keys for this menu have the right stick, and what it does comes as events"
+0x140bbcfd0,ported,f4_ui::menus::pause::pages::HasPages::update_pages,untested: the movie hears from the right stick as it was read
+0x140bbd0e0,ported,f4_ui::menus::main::Host::quit,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x140bbd100,ported,f4_ui::menus::pause::pages::HasPages::save_settings,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbd1e0,ported,f4_ui::menus::settings::SettingsPages::difficulty,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbd240,ported,f4_ui::menus::pause::pages::Pages::recolor,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bbd520,ported,f4_ui::menus::pause::pages::HasPages::open_pages,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
+0x140bbe220,ported,f4_ui::menus::pause::pages::Pages::color,crates/f4-oracle/tests/menu_start/pause.rs::the_menu_opens_the_same
 0x140bbe2b0,dropped,,nothing in the executable refers to it
 0x140bbe330,dropped,,nothing in the executable refers to it
 0x140bbe3c0,dropped,,nothing in the executable refers to it
@@ -10695,7 +10695,7 @@ address,status,rust_path,note
 0x140bbf730,ported,f4_ui::controls::remap::Remapping::start,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bbf7d0,ported,f4_ui::controls::extra::Remapping::stop,crates/f4-ui/src/controls/extra.rs::nobody_waits_after_the_end
 0x140bbf890,ported,f4_ui::controls::remap::Remapping::follow,untested: it only hands on the events of the frame while an action waits
-0x140bbf8e0,todo,,
+0x140bbf8e0,ported,f4_ui::menus::pause::pages::Host::save_keys,"untested: f4-platform writes the file of the keys, which has tests of its own; this asks for it"
 0x140bbf990,ported,f4_ui::controls::remap::reset,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bbfa10,ported,f4_ui::controls::remap::Remapping::is_waiting,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bbfa30,ported,f4_ui::controls::remap::Changeable::all,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
@@ -10730,10 +10730,10 @@ address,status,rust_path,note
 0x140bc0f30,ported,f4_ui::controls::remap::Remapping::follow,crates/f4-oracle/tests/ui_names/remapping.rs::keys_are_changed_the_same
 0x140bc10d0,dropped,,nothing in the executable refers to it
 0x140bc1120,dropped,,nothing in the executable refers to it
-0x140bc1170,todo,,
-0x140bc2040,todo,,
-0x140bc3700,todo,,
-0x140bc3910,todo,,
+0x140bc1170,ported,f4_ui::menus::settings::SettingsPages::show,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bc2040,ported,f4_ui::menus::settings::SettingsPages::show,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bc3700,ported,f4_ui::menus::settings::show_volumes,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x140bc3910,ported,f4_ui::menus::settings::SettingsPages::change,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x140bc41e0,dropped,,nothing in the executable refers to it
 0x140bc4260,dropped,,nothing in the executable refers to it
 0x140bc42f0,dropped,,nothing in the executable refers to it
@@ -10741,7 +10741,7 @@ address,status,rust_path,note
 0x140bc4360,dropped,,nothing in the executable refers to it
 0x140bc43b0,merged,,0x1409ede60
 0x140bc4430,dropped,,nothing in the executable refers to it
-0x140bc44b0,todo,,
+0x140bc44b0,ported,f4_ui::menus::settings::show_volumes,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x140bc47e0,dropped,,nothing in the executable refers to it
 0x140bc4830,dropped,,nothing in the executable refers to it
 0x140bc4880,ported,f4_ui::pipboy::person::ailments::Ailments::of,crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news
@@ -10765,23 +10765,23 @@ address,status,rust_path,note
 0x140bc5450,dropped,,nothing in the executable refers to it
 0x140bc5490,dropped,,nothing in the executable refers to it
 0x140bc54b0,dropped,,nothing in the executable refers to it
-0x140bc5530,todo,,
+0x140bc5530,dropped,,only consoles play while the game is installed
 0x140bc58b0,generated,,
-0x140bc5980,todo,,
-0x140bc5b70,todo,,
-0x140bc5e90,todo,,
-0x140bc5eb0,todo,,
-0x140bc5fb0,todo,,
-0x140bc5fe0,todo,,
-0x140bc6090,todo,,
-0x140bc63d0,todo,,
+0x140bc5980,dropped,,only consoles play while the game is installed
+0x140bc5b70,dropped,,only consoles play while the game is installed
+0x140bc5e90,dropped,,only consoles play while the game is installed
+0x140bc5eb0,dropped,,only consoles play while the game is installed
+0x140bc5fb0,dropped,,only consoles play while the game is installed
+0x140bc5fe0,dropped,,only consoles play while the game is installed
+0x140bc6090,dropped,,only consoles play while the game is installed
+0x140bc63d0,dropped,,only consoles play while the game is installed
 0x140bc64a0,dropped,,nothing in the executable refers to it
 0x140bc6520,dropped,,nothing in the executable refers to it
 0x140bc65b0,dropped,,nothing in the executable refers to it
 0x140bc65d0,merged,,0x1409edf00
 0x140bc6620,dropped,,nothing in the executable refers to it
 0x140bc6670,merged,,0x1409ede60
-0x140bc66d0,todo,,
+0x140bc66d0,dropped,,only consoles play while the game is installed
 0x140bc6990,generated,,
 0x140bc6a50,dropped,,nothing in the executable refers to it
 0x140bc6ac0,generated,,
@@ -11417,11 +11417,11 @@ address,status,rust_path,note
 0x140be93b0,dropped,,nothing in the executable refers to it
 0x140be9460,dropped,,nothing in the executable refers to it
 0x140be94b0,merged,,0x1409f8b90
-0x140be9500,todo,,
-0x140be9660,todo,,
-0x140be9740,todo,,
-0x140be9760,todo,,
-0x140be97b0,todo,,
+0x140be9500,ported,f4_ui::menus::generic::vertibird::VertibirdMenu::receive,crates/f4-oracle/tests/menu_boxes/waiting.rs::vertibirds_land_when_they_can
+0x140be9660,ported,f4_ui::menus::generic::vertibird::VertibirdMenu::call,crates/f4-oracle/tests/menu_boxes/waiting.rs::vertibirds_land_when_they_can
+0x140be9740,ported,f4_ui::menus::generic::vertibird::kind,crates/f4-oracle/tests/menu_boxes/waiting.rs::vertibirds_land_when_they_can
+0x140be9760,ported,f4_ui::menus::generic::vertibird::take_off,crates/f4-oracle/tests/menu_boxes/waiting.rs::vertibirds_land_when_they_can
+0x140be97b0,ported,f4_ui::menus::generic::vertibird::arrive,crates/f4-oracle/tests/menu_boxes/waiting.rs::vertibirds_land_when_they_can
 0x140be97f0,dropped,,nothing in the executable refers to it
 0x140be9820,dropped,,nothing in the executable refers to it
 0x140be9850,dropped,,nothing in the executable refers to it
@@ -11436,10 +11436,10 @@ address,status,rust_path,note
 0x140be9b70,dropped,,nothing in the executable refers to it
 0x140be9be0,generated,,
 0x140be9c30,generated,,
-0x140be9cb0,todo,,
-0x140be9d60,todo,,
-0x140be9de0,todo,,
-0x140be9e00,todo,,
+0x140be9cb0,ported,f4_ui::menus::generic::vignette::kind,crates/f4-oracle/tests/menu_boxes/boxes.rs::the_edges_go_before_their_menu
+0x140be9d60,ported,f4_ui::menus::generic::vignette::Vignette::receive,crates/f4-oracle/tests/menu_boxes/boxes.rs::the_edges_go_before_their_menu
+0x140be9de0,ported,f4_ui::menus::generic::vignette::kind,crates/f4-oracle/tests/menu_boxes/boxes.rs::the_edges_go_before_their_menu
+0x140be9e00,ported,f4_ui::menus::generic::vignette::Vignette::call,crates/f4-oracle/tests/menu_boxes/boxes.rs::the_edges_go_before_their_menu
 0x140be9e40,dropped,,nothing in the executable refers to it
 0x140be9eb0,generated,,
 0x140be9f00,generated,,
@@ -13369,20 +13369,20 @@ address,status,rust_path,note
 0x140c4c770,dropped,,nothing in the executable refers to it
 0x141257680,dropped,,nothing in the executable refers to it
 0x1412576d0,dropped,,nothing in the executable refers to it
-0x141257720,todo,,
-0x141257890,todo,,
-0x141257b90,todo,,
-0x141258300,todo,,
-0x141258330,todo,,
-0x141258550,todo,,
-0x141258570,todo,,
-0x1412585a0,todo,,
-0x141258680,todo,,
-0x141258a20,todo,,
-0x141258a60,todo,,
-0x141258d00,todo,,
-0x141258e90,todo,,
-0x141259120,todo,,
+0x141257720,ported,f4_ui::menus::book::BookMenu::open,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141257890,ported,f4_ui::menus::book::BookMenu::close,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141257b90,ported,f4_ui::menus::book::BookMenu::receive,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141258300,ported,f4_ui::menus::book::BookMenu::wants,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141258330,ported,f4_ui::menus::book::BookMenu::act,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141258550,ported,f4_ui::menus::book::kind,crates/f4-oracle/tests/menu_favorites/book.rs::a_book_is_the_same_kind_of_menu
+0x141258570,ported,f4_ui::menus::book::BookMenu::call,untested: the movie of the game does not call it
+0x1412585a0,ported,f4_ui::menus::book::BookMenu::show_text,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141258680,ported,f4_ui::menus::book::open,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141258a20,ported,f4_ui::menus::book::show_model,untested: who hides the model is not there yet
+0x141258a60,ported,f4_ui::menus::book::BookMenu::show_text,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141258d00,ported,f4_ui::menus::book::BookMenu::turn,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141258e90,ported,f4_ui::menus::book::text::prepare,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
+0x141259120,ported,f4_ui::menus::book::text::picture,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
 0x141259210,dropped,,nothing in the executable refers to it
 0x141259250,todo,,
 0x141259710,todo,,
@@ -13407,12 +13407,12 @@ address,status,rust_path,note
 0x141259cd0,merged,,0x1409edf00
 0x141259d20,dropped,,nothing in the executable refers to it
 0x141259d40,dropped,,nothing in the executable refers to it
-0x141259da0,todo,,
+0x141259da0,generated,f4_ui::menus::book::approach::Approach,
 0x141259db0,generated,,
 0x141259e30,generated,,
 0x141259e40,dropped,,nothing in the executable refers to it
 0x141259e80,generated,,
-0x141259ec0,todo,,
+0x141259ec0,generated,f4_ui::menus::book::text::Prepared,
 0x141259f30,dropped,,nothing in the executable refers to it
 0x141259f70,generated,,
 0x141259fe0,generated,,
@@ -13420,10 +13420,10 @@ address,status,rust_path,note
 0x14125a0b0,generated,,
 0x14125a100,dropped,,nothing in the executable refers to it
 0x14125a190,dropped,,nothing in the executable refers to it
-0x14125a1c0,todo,,
+0x14125a1c0,ported,f4_ui::menus::book::approach::Approach::next,crates/f4-oracle/tests/menu_favorites/book.rs::books_show_and_do_the_same
 0x14125a2b0,dropped,,nothing in the executable refers to it
 0x14125a2f0,dropped,,nothing in the executable refers to it
-0x14125a350,todo,,
+0x14125a350,ported,f4_ui::menus::book::text::normal,crates/f4-oracle/tests/menu_favorites/book.rs::names_of_files_are_the_same
 0x14125a410,dropped,,nothing in the executable refers to it
 0x14125a470,dropped,,nothing in the executable refers to it
 0x14125a4e0,dropped,,nothing in the executable refers to it
@@ -13694,12 +13694,12 @@ address,status,rust_path,note
 0x141269c30,generated,,
 0x141269cd0,dropped,,nothing in the executable refers to it
 0x141269d20,merged,,0x1409e6910
-0x14126a1a0,todo,,
-0x14126a380,todo,,
-0x14126a3f0,todo,,
-0x14126a460,todo,,
-0x14126a4b0,todo,,
-0x14126a560,todo,,
+0x14126a1a0,ported,f4_ui::menus::credits::CreditsMenu::open,crates/f4-oracle/tests/menu_start/credits.rs::the_credits_go_by_the_same
+0x14126a380,ported,f4_ui::menus::credits::CreditsMenu::receive,crates/f4-oracle/tests/menu_start/credits.rs::the_credits_go_by_the_same
+0x14126a3f0,ported,f4_ui::menus::credits::CreditsMenu::point,untested: nothing in the test uses the mouse
+0x14126a460,ported,f4_ui::menus::credits::kind,crates/f4-oracle/tests/menu_start/credits.rs::the_credits_go_by_the_same
+0x14126a4b0,ported,f4_ui::menus::credits::CreditsMenu::call,crates/f4-oracle/tests/menu_start/credits.rs::the_credits_go_by_the_same
+0x14126a560,ported,f4_ui::menus::credits::CreditsMenu::show_names,crates/f4-oracle/tests/menu_start/credits.rs::the_credits_go_by_the_same
 0x14126a6e0,dropped,,nothing in the executable refers to it
 0x14126a760,dropped,,nothing in the executable refers to it
 0x14126a7f0,dropped,,nothing in the executable refers to it
@@ -13720,19 +13720,19 @@ address,status,rust_path,note
 0x14126aff0,generated,,
 0x14126b0e0,dropped,,nothing in the executable refers to it
 0x14126b130,dropped,,nothing in the executable refers to it
-0x14126b180,todo,,
-0x14126b350,todo,,
-0x14126b510,todo,,
-0x14126b780,todo,,
-0x14126b7c0,todo,,
-0x14126b8c0,todo,,
-0x14126ba80,todo,,
-0x14126bad0,todo,,
-0x14126bc80,todo,,
-0x14126bd10,todo,,
-0x14126be00,todo,,
-0x14126bf00,todo,,
-0x14126bf80,todo,,
+0x14126b180,ported,f4_ui::menus::dialogue::menu::DialogueMenu::open,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b350,ported,f4_ui::menus::dialogue::menu::DialogueMenu::close,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b510,ported,f4_ui::menus::dialogue::menu::DialogueMenu::receive,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b780,ported,f4_ui::menus::dialogue::menu::DialogueMenu::point,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b7c0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::act,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126b8c0,ported,f4_ui::menus::dialogue::host::Looking::speed,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126ba80,ported,f4_ui::menus::dialogue::menu::kind,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bad0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::call,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bc80,ported,f4_ui::menus::dialogue::menu::DialogueMenu::look,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bd10,ported,f4_ui::menus::dialogue::menu::DialogueMenu::show_answer,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126be00,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choose_keys,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bf00,ported,f4_ui::menus::dialogue::menu::DialogueMenu::call,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126bf80,ported,f4_ui::menus::dialogue::menu::DialogueMenu::update,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
 0x14126c100,dropped,,nothing in the executable refers to it
 0x14126c180,dropped,,nothing in the executable refers to it
 0x14126c210,dropped,,nothing in the executable refers to it
@@ -13752,23 +13752,23 @@ address,status,rust_path,note
 0x14126c860,generated,,
 0x14126c8e0,merged,,0x1409e6910
 0x14126cbe0,merged,,0x140a46210
-0x14126cc80,todo,,
-0x14126cce0,todo,,
-0x14126cd40,todo,,
-0x14126cda0,todo,,
+0x14126cc80,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126cce0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126cd40,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x14126cda0,ported,f4_ui::menus::dialogue::menu::DialogueMenu::choice_of,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
 0x14126ce00,merged,,0x140a02a40
 0x14126cfb0,dropped,,nothing in the executable refers to it
 0x14126d030,merged,,0x140a01280
 0x14126d0e0,merged,,0x140a02c50
-0x14126d330,todo,,
+0x14126d330,ported,f4_ui::menus::fader::kind,crates/f4-oracle/tests/menu_boxes/fading.rs::screens_of_16_to_10_have_a_movie_of_their_own
 0x14126d4e0,generated,,
-0x14126d580,todo,,
-0x14126d730,todo,,
-0x14126d9b0,todo,,
-0x14126d9d0,todo,,
+0x14126d580,ported,f4_ui::menus::fader::Fader::receive,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
+0x14126d730,ported,f4_ui::menus::fader::Fader::update,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
+0x14126d9b0,ported,f4_ui::menus::fader::kind,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
+0x14126d9d0,ported,f4_ui::menus::fader::Fader::call,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
 0x14126dab0,dropped,,nothing in the executable refers to it
-0x14126db00,todo,,
-0x14126dbb0,todo,,
+0x14126db00,ported,f4_ui::menus::fader::Fader::begin,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
+0x14126dbb0,ported,f4_ui::menus::fader::Fader::begin,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
 0x14126deb0,dropped,,nothing in the executable refers to it
 0x14126df30,dropped,,nothing in the executable refers to it
 0x14126dfc0,dropped,,nothing in the executable refers to it
@@ -13798,20 +13798,20 @@ address,status,rust_path,note
 0x14126efc0,merged,,0x140a02c50
 0x14126f220,dropped,,nothing in the executable refers to it
 0x14126f270,dropped,,nothing in the executable refers to it
-0x14126f2c0,todo,,
-0x14126f510,todo,,
-0x14126f660,todo,,
-0x14126f690,todo,,
-0x14126f6c0,todo,,
-0x14126f930,todo,,
-0x14126fa80,todo,,
-0x14126fb70,todo,,
-0x14126fc00,todo,,
-0x14126fcb0,todo,,
-0x14126fec0,todo,,
-0x14126ff20,todo,,
-0x141270000,todo,,
-0x141270140,todo,,
+0x14126f2c0,generated,f4_ui::favorites::Favorites,
+0x14126f510,generated,f4_ui::favorites::Favorites,
+0x14126f660,dropped,,"whoever changes the things of the player calls Favorites::hear_new, so that nobody registers"
+0x14126f690,dropped,,"whoever changes the things of the player calls Favorites::hear_new, so that nobody registers"
+0x14126f6c0,ported,f4_ui::favorites::Favorites::act,crates/f4-oracle/tests/menu_favorites/cross.rs::the_same_keeps_the_player_from_favorites
+0x14126f930,ported,f4_ui::favorites::Favorites::act,crates/f4-oracle/tests/menu_favorites/cross.rs::keys_mean_the_same
+0x14126fa80,ported,f4_ui::favorites::Favorites::hear_new,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x14126fb70,ported,f4_ui::favorites::Favorites::hear_key,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x14126fc00,ported,f4_ui::pipboy::items::source::can_be_favorite,crates/f4-oracle/tests/pipboy_items/tree.rs::all_things_have_the_same_line
+0x14126fcb0,ported,f4_ui::favorites::Favorites::use_at,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x14126fec0,ported,f4_ui::favorites::Favorites::forget_shots,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x14126ff20,ported,f4_ui::favorites::Favorites::assign,untested: gives a single stack to the function that has the test
+0x141270000,ported,f4_ui::favorites::Favorites::assign,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x141270140,ported,f4_ui::favorites::keep_model,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
 0x1412702e0,dropped,,nothing in the executable refers to it
 0x1412704b0,ported,f4_gameplay::crafting::tags::Tags::toggle,crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same
 0x141270670,todo,,
@@ -13819,29 +13819,29 @@ address,status,rust_path,note
 0x1412707b0,ported,f4_gameplay::crafting::tags::Tags::marks,crates/f4-oracle/tests/crafting.rs::things_are_marked_the_same
 0x141270960,ported,f4_save::player::Interface,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x141270af0,ported,f4_save::player::Interface,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
-0x141270f30,todo,,
-0x1412710d0,todo,,
-0x1412711c0,todo,,
-0x141271480,todo,,
-0x141271670,todo,,
-0x141271790,todo,,
-0x141271950,todo,,
-0x141271a20,todo,,
-0x141271db0,todo,,
-0x141271e00,todo,,
-0x141271eb0,todo,,
-0x141271f10,todo,,
+0x141270f30,ported,f4_ui::favorites::Favorites::begin_game,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::another_game_forgets_the_same
+0x1412710d0,ported,f4_ui::favorites::Favorites::finish_load,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x1412711c0,ported,f4_ui::favorites::keep_models,"untested: compared with the function for one place, called for each"
+0x141271480,ported,f4_ui::favorites::Place::of_action,crates/f4-oracle/tests/menu_favorites/cross.rs::keys_mean_the_same
+0x141271670,ported,f4_ui::favorites::stack_at,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x141271790,ported,f4_ui::menus::favorites::FavoritesMenu::open,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
+0x141271950,ported,f4_ui::menus::favorites::FavoritesMenu::close,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
+0x141271a20,ported,f4_ui::menus::favorites::FavoritesMenu::receive,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
+0x141271db0,ported,f4_ui::menus::favorites::kind,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
+0x141271e00,ported,f4_ui::menus::favorites::FavoritesMenu::call,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
+0x141271eb0,ported,f4_ui::menus::favorites::FavoritesMenu::wants,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_is_the_same_kind_of_menu
+0x141271f10,ported,f4_ui::menus::favorites::FavoritesMenu::show_things,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
 0x141272010,dropped,,nothing in the executable refers to it
 0x141272040,dropped,,nothing in the executable refers to it
-0x141272060,todo,,
+0x141272060,ported,f4_ui::favorites::place_in_hand,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
 0x141272120,dropped,,nothing in the executable refers to it
 0x1412721a0,dropped,,nothing in the executable refers to it
-0x141272250,todo,,
+0x141272250,ported,f4_ui::favorites::stack_at,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
 0x141272320,dropped,,nothing that the game calls leads to it
 0x1412723f0,dropped,,nothing in the executable refers to it
 0x141272430,dropped,,nothing in the executable refers to it
-0x1412724c0,todo,,
-0x1412725e0,todo,,
+0x1412724c0,ported,f4_ui::favorites::Favorites::finish_load,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
+0x1412725e0,ported,f4_ui::favorites::shown,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
 0x141272a80,dropped,,nothing in the executable refers to it
 0x141272b00,dropped,,nothing in the executable refers to it
 0x141272b80,dropped,,nothing in the executable refers to it
@@ -13860,12 +13860,12 @@ address,status,rust_path,note
 0x141273080,merged,,0x140c150a0
 0x141273150,dropped,,nothing in the executable refers to it
 0x1412731c0,dropped,,nothing in the executable refers to it
-0x141273270,todo,,
+0x141273270,ported,f4_ui::favorites::Favorites::assign,crates/f4-oracle/tests/menu_favorites_keys/keys.rs::favorites_are_kept_and_used_the_same
 0x141273330,dropped,,nothing in the executable refers to it
 0x1412733a0,dropped,,nothing in the executable refers to it
 0x141273410,dropped,,nothing in the executable refers to it
 0x141273460,merged,,0x140b004b0
-0x1412734f0,todo,,
+0x1412734f0,generated,f4_ui::favorites::Favorites,
 0x1412735e0,dropped,,nothing in the executable refers to it
 0x141273680,dropped,,nothing in the executable refers to it
 0x141273710,dropped,,nothing in the executable refers to it
@@ -13916,23 +13916,23 @@ address,status,rust_path,note
 0x141275430,merged,,0x1409f5800
 0x141275440,merged,,0x1409f5800
 0x141275450,merged,,0x1409e6910
-0x141275790,todo,,
-0x1412757f0,todo,,
-0x141275850,todo,,
+0x141275790,generated,f4_core::name::Name,
+0x1412757f0,generated,f4_core::name::Name,
+0x141275850,generated,f4_core::name::Name,
 0x1412758b0,dropped,,nothing in the executable refers to it
 0x141275910,dropped,,nothing in the executable refers to it
-0x141275970,todo,,
-0x1412759d0,todo,,
-0x141275a30,todo,,
-0x141275a90,todo,,
-0x141275af0,todo,,
-0x141275b50,todo,,
-0x141275bb0,todo,,
-0x141275c10,todo,,
-0x141275c70,todo,,
-0x141275cd0,todo,,
-0x141275d30,todo,,
-0x141275d90,todo,,
+0x141275970,generated,f4_core::name::Name,
+0x1412759d0,generated,f4_core::name::Name,
+0x141275a30,generated,f4_core::name::Name,
+0x141275a90,generated,f4_core::name::Name,
+0x141275af0,generated,f4_core::name::Name,
+0x141275b50,generated,f4_core::name::Name,
+0x141275bb0,generated,f4_core::name::Name,
+0x141275c10,generated,f4_core::name::Name,
+0x141275c70,generated,f4_core::name::Name,
+0x141275cd0,generated,f4_core::name::Name,
+0x141275d30,generated,f4_core::name::Name,
+0x141275d90,generated,f4_core::name::Name,
 0x141275e70,generated,,
 0x141275f80,generated,,
 0x141276090,dropped,,nothing in the executable refers to it
@@ -13946,23 +13946,23 @@ address,status,rust_path,note
 0x141276510,generated,,
 0x1412765a0,generated,,
 0x141276630,generated,,
-0x141276800,todo,,
-0x141276af0,todo,,
-0x141276b20,todo,,
-0x141276b50,todo,,
-0x141276bf0,todo,,
+0x141276800,ported,f4_ui::menus::help::HelpMessages::add,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141276af0,ported,f4_ui::menus::help::HelpMessages::reset,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141276b20,ported,f4_ui::menus::help::HelpMessages::end_message,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141276b50,ported,f4_ui::menus::help::HelpMessages::end_all,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141276bf0,ported,f4_ui::menus::help::HelpMessages::go_on,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
 0x141276e30,ported,f4_save::player::Interface,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x141276f40,ported,f4_save::player::Interface,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
-0x141277050,todo,,
-0x141277120,todo,,
-0x141277190,todo,,
-0x141277260,todo,,
-0x141277320,todo,,
-0x1412773a0,todo,,
-0x141277470,todo,,
+0x141277050,generated,,
+0x141277120,dropped,,"it only lets the queue of input count again for who listens, which ours does not need"
+0x141277190,ported,f4_ui::menus::help::HelpMessages::act,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141277260,ported,f4_ui::menus::help::HelpMessages::show,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141277320,ported,f4_ui::menus::help::HelpMessages::stop_showing,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x1412773a0,ported,f4_ui::menus::help::HelpMessages::end,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141277470,ported,f4_ui::menus::help::HelpMessages::buttons_changed,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
 0x141277480,dropped,,nothing in the executable refers to it
 0x141277530,dropped,,nothing in the executable refers to it
-0x141277560,todo,,
+0x141277560,ported,f4_ui::menus::help::is_in_context,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
 0x141277600,ported,f4_save::player::Interface,crates/f4-oracle/tests/save_people.rs::parts_are_read_and_written_again
 0x1412777a0,ported,f4_save::player::Interface,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_parts
 0x1412778c0,dropped,,nothing in the executable refers to it
@@ -13973,15 +13973,15 @@ address,status,rust_path,note
 0x141277a60,dropped,,nothing in the executable refers to it
 0x141277ab0,dropped,,nothing in the executable refers to it
 0x141277b00,dropped,,nothing in the executable refers to it
-0x141277b50,todo,,
-0x141277c10,todo,,
+0x141277b50,ported,f4_ui::menus::help::HelpMessages::end_message,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
+0x141277c10,ported,f4_ui::menus::help::HelpMessages::reset,crates/f4-oracle/tests/menu_boxes/helping.rs::help_comes_and_goes_the_same
 0x141277cd0,dropped,,nothing in the executable refers to it
 0x141277d30,dropped,,nothing in the executable refers to it
 0x141277db0,dropped,,nothing in the executable refers to it
 0x141277e30,dropped,,nothing in the executable refers to it
 0x141277f40,dropped,,nothing in the executable refers to it
 0x141277fb0,dropped,,nothing in the executable refers to it
-0x141277ff0,todo,,
+0x141277ff0,generated,,
 0x141278080,dropped,,nothing in the executable refers to it
 0x1412780c0,generated,,
 0x1412781b0,generated,,
@@ -14351,71 +14351,71 @@ address,status,rust_path,note
 0x141289aa0,dropped,,nothing in the executable refers to it
 0x141289b70,dropped,,nothing in the executable refers to it
 0x141289c00,merged,,0x1409f8b90
-0x141289c70,todo,,
-0x141289d20,todo,,
-0x141289dc0,todo,,
-0x141289e70,todo,,
-0x141289f80,todo,,
-0x14128a280,todo,,
-0x14128a440,todo,,
-0x14128a520,todo,,
-0x14128a6a0,todo,,
-0x14128a810,todo,,
-0x14128a920,todo,,
-0x14128af80,todo,,
-0x14128b2a0,todo,,
-0x14128b3d0,todo,,
-0x14128b450,todo,,
-0x14128b480,todo,,
-0x14128b4f0,todo,,
+0x141289c70,ported,f4_ui::models::showcase::Item,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x141289d20,generated,,
+0x141289dc0,ported,f4_ui::models::showcase::Item,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x141289e70,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x141289f80,ported,f4_ui::models::showcase::Showcase::new,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128a280,generated,,
+0x14128a440,ported,f4_ui::models::showcase::Showcase::new,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128a520,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128a6a0,ported,f4_ui::models::showcase::Showcase::close,crates/f4-ui/src/models/showcase.rs::a_menu_waits_for_the_model_that_it_asked_for_last
+0x14128a810,ported,f4_ui::models::showcase::Showcase::ask,crates/f4-ui/src/models/showcase.rs::a_menu_waits_for_the_model_that_it_asked_for_last
+0x14128a920,ported,f4_ui::models::showcase::Showcase::ask,crates/f4-ui/src/models/showcase.rs::a_menu_waits_for_the_model_that_it_asked_for_last
+0x14128af80,ported,f4_ui::models::showcase::Showcase::clear,crates/f4-ui/src/models/showcase.rs::a_menu_waits_for_the_model_that_it_asked_for_last
+0x14128b2a0,ported,f4_ui::models::showcase::Showcase::pan,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128b3d0,ported,f4_ui::models::showcase::Showcase::zoom,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128b450,ported,f4_ui::models::showcase::Showcase::shown,crates/f4-ui/src/models/showcase.rs::a_menu_waits_for_the_model_that_it_asked_for_last
+0x14128b480,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128b4f0,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
 0x14128b560,dropped,,nothing in the executable refers to it
-0x14128b5e0,todo,,
-0x14128b630,todo,,
-0x14128b660,todo,,
-0x14128b670,todo,,
-0x14128b720,todo,,
+0x14128b5e0,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128b630,ported,f4_ui::models::showcase::Showcase,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128b660,ported,f4_ui::models::showcase::Showcase,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128b670,ported,f4_ui::models::showcase::Showcase::reveal,crates/f4-oracle/tests/menu_models/showcase.rs::what_somebody_hides_is_hidden
+0x14128b720,ported,f4_ui::models::showcase::Showcase::hide,crates/f4-oracle/tests/menu_models/showcase.rs::what_somebody_hides_is_hidden
 0x14128b790,dropped,,nothing in the executable refers to it
-0x14128b7e0,todo,,
-0x14128b820,todo,,
-0x14128b830,todo,,
-0x14128b840,todo,,
-0x14128b8b0,todo,,
-0x14128ba20,todo,,
-0x14128bb50,todo,,
-0x14128bc00,todo,,
+0x14128b7e0,ported,f4_ui::models::showcase::Showcase::hide,untested: the menu that stops the game hides each showcase by its own name
+0x14128b820,ported,f4_ui::models::showcase::hand::Showcase::feel,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128b830,ported,f4_ui::models::showcase::hand::Showcase::feel,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128b840,ported,f4_ui::models::showcase::hand::Showcase::listens_to,crates/f4-ui/src/models/showcase.rs::a_gamepad_has_only_its_stick
+0x14128b8b0,ported,f4_ui::models::showcase::hand::Showcase::feel,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128ba20,ported,f4_ui::models::showcase::hand::Showcase::feel,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128bb50,ported,f4_ui::models::showcase::hand::Showcase::feel,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128bc00,ported,f4_ui::models::showcase::Showcase::choose_part,crates/f4-ui/src/models/showcase.rs::the_part_that_shines_belongs_to_one_thing
 0x14128bd60,dropped,,nothing in the executable refers to it
-0x14128be30,todo,,
-0x14128be80,todo,,
+0x14128be30,ported,f4_ui::models::showcase::Showcase::keep_place,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128be80,ported,f4_ui::models::showcase::Showcase::keep_turn,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
 0x14128bf20,dropped,,nothing in the executable refers to it
-0x14128bf60,todo,,
-0x14128c410,todo,,
-0x14128c6e0,todo,,
-0x14128c750,todo,,
-0x14128c7d0,todo,,
-0x14128c8d0,todo,,
-0x14128cf00,todo,,
-0x14128d350,todo,,
-0x14128d460,todo,,
-0x14128d6b0,todo,,
-0x14128d950,todo,,
+0x14128bf60,ported,f4_ui::models::showcase::Showcase::turn,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x14128c410,ported,f4_ui::models::showcase::Showcase,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128c6e0,ported,f4_ui::models::showcase::Showcase::clear,crates/f4-ui/src/models/showcase.rs::a_menu_waits_for_the_model_that_it_asked_for_last
+0x14128c750,ported,f4_ui::models::showcase::Showcase::ask,crates/f4-ui/src/models/showcase.rs::a_menu_waits_for_the_model_that_it_asked_for_last
+0x14128c7d0,ported,f4_scene::menus::looks::stand_in,crates/f4-oracle/tests/menu_models/choice.rs::the_same_things_stand_for_others
+0x14128c8d0,ported,f4_ui::models::showcase::Showcase::show,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128cf00,ported,f4_ui::models::showcase::Showcase::show,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128d350,ported,f4_ui::models::showcase::kept::Kept::arrive,crates/f4-ui/src/models/showcase.rs::the_last_seven_models_stay
+0x14128d460,dropped,,its result is thrown away: the model is placed again when it is there
+0x14128d6b0,ported,f4_ui::models::showcase::Showcase::show,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x14128d950,ported,f4_ui::models::showcase::Showcase::show,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
 0x14128daf0,dropped,,nothing in the executable refers to it
-0x14128db30,todo,,
-0x14128e120,todo,,
-0x14128e190,todo,,
+0x14128db30,ported,f4_scene::menus::looks::exhibit,crates/f4-oracle/tests/menu_models/choice.rs::the_same_meshes_are_loaded
+0x14128e120,generated,,
+0x14128e190,dropped,,asks the loader of the original for files ahead; whoever loads a model here reads the materials that it names
 0x14128e4a0,dropped,,nothing in the executable refers to it
-0x14128e4d0,todo,,
-0x14128e7d0,todo,,
-0x14128e9b0,todo,,
-0x14128ec60,todo,,
+0x14128e4d0,dropped,,asks the loader of the original for files ahead; whoever loads a model here reads the materials that it names
+0x14128e7d0,dropped,,asks the loader of the original for files ahead; whoever loads a model here reads the materials that it names
+0x14128e9b0,ported,f4_scene::menus::extent::extent,crates/f4-oracle/tests/menu_models/meshes.rs::things_are_as_large
+0x14128ec60,ported,f4_scene::menus::extent::extent,crates/f4-oracle/tests/menu_models/meshes.rs::things_are_as_large
 0x14128edb0,dropped,,nothing in the executable refers to it
 0x14128ede0,dropped,,nothing that the game calls leads to it
 0x14128ee20,dropped,,nothing in the executable refers to it
 0x14128ee50,dropped,,nothing that the game calls leads to it
 0x14128ef00,todo,,
-0x14128f020,todo,,
+0x14128f020,ported,f4_scene::menus::extent::extent,crates/f4-oracle/tests/menu_models/meshes.rs::things_are_as_large
 0x14128f170,dropped,,nothing in the executable refers to it
 0x14128f1a0,dropped,,nothing that the game calls leads to it
-0x14128f200,todo,,
+0x14128f200,ported,f4_scene::menus::extent::extent,crates/f4-oracle/tests/menu_models/meshes.rs::things_are_as_large
 0x14128f7f0,dropped,,nothing in the executable refers to it
 0x14128f820,dropped,,nothing that the game calls leads to it
 0x14128f880,dropped,,nothing in the executable refers to it
@@ -14443,42 +14443,42 @@ address,status,rust_path,note
 0x141290350,merged,,0x1409ede60
 0x141290520,dropped,,nothing in the executable refers to it
 0x1412905a0,dropped,,nothing in the executable refers to it
-0x141290610,todo,,
+0x141290610,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
 0x1412906b0,generated,,
-0x141290790,todo,,
-0x1412908f0,todo,,
-0x141290a50,todo,,
-0x141290bb0,todo,,
+0x141290790,ported,f4_ui::models::showcase::find,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x1412908f0,ported,f4_ui::models::showcase::find,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x141290a50,ported,f4_ui::models::showcase::find,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
+0x141290bb0,ported,f4_ui::models::showcase::find,crates/f4-oracle/tests/menu_models/showcase.rs::things_move_as_in_the_game
 0x141290d10,dropped,,nothing in the executable refers to it
 0x141290d30,dropped,,nothing in the executable refers to it
 0x141290d50,merged,,0x141272fc0
-0x141290e10,todo,,
+0x141290e10,generated,,
 0x141290f00,generated,,
 0x141290ff0,dropped,,nothing in the executable refers to it
 0x1412910b0,dropped,,nothing in the executable refers to it
 0x141291110,dropped,,nothing in the executable refers to it
 0x141291140,dropped,,nothing in the executable refers to it
 0x141291170,dropped,,nothing in the executable refers to it
-0x141291210,todo,,
+0x141291210,generated,,
 0x141291320,dropped,,nothing that the game calls leads to it
 0x1412913c0,merged,,0x141291320
 0x141291460,dropped,,nothing that the game calls leads to it
 0x141291500,merged,,0x141291460
-0x1412915a0,todo,,
+0x1412915a0,generated,,
 0x141291660,dropped,,nothing in the executable refers to it
 0x141291680,dropped,,nothing in the executable refers to it
 0x1412916a0,merged,,0x1409f0a50
 0x141291790,merged,,0x1409f0a50
 0x141291920,merged,,0x1409f0fa0
 0x1412919e0,dropped,,nothing in the executable refers to it
-0x141291b30,todo,,
+0x141291b30,generated,,
 0x141291c10,merged,,0x140bfd490
 0x141291d30,merged,,0x140bfd490
 0x141291e50,merged,,0x140bfd320
 0x141292060,merged,,0x141291b30
 0x1412921e0,merged,,0x140bfd490
 0x141292340,merged,,0x1409f1360
-0x141292470,todo,,
+0x141292470,generated,,
 0x141292610,dropped,,nothing in the executable refers to it
 0x1412926a0,dropped,,nothing in the executable refers to it
 0x141292730,merged,,0x1409f1960
@@ -14502,8 +14502,8 @@ address,status,rust_path,note
 0x141293060,dropped,,nothing in the executable refers to it
 0x1412930a0,dropped,,nothing in the executable refers to it
 0x1412930f0,dropped,,nothing in the executable refers to it
-0x141293140,todo,,
-0x1412931d0,todo,,
+0x141293140,generated,,
+0x1412931d0,generated,,
 0x1412932b0,dropped,,nothing in the executable refers to it
 0x141293300,dropped,,nothing in the executable refers to it
 0x141293350,generated,,
@@ -14511,18 +14511,18 @@ address,status,rust_path,note
 0x1412933e0,dropped,,nothing in the executable refers to it
 0x141293400,dropped,,nothing in the executable refers to it
 0x1412934d0,merged,,0x1409f2ce0
-0x141293590,todo,,
+0x141293590,generated,,
 0x141293720,dropped,,nothing in the executable refers to it
 0x141293740,dropped,,nothing in the executable refers to it
 0x141293780,dropped,,nothing in the executable refers to it
 0x1412937e0,dropped,,nothing in the executable refers to it
-0x141293850,todo,,
-0x1412938f0,todo,,
+0x141293850,generated,,
+0x1412938f0,generated,,
 0x1412939b0,generated,,
 0x1412939f0,generated,,
 0x141293c70,dropped,,nothing in the executable refers to it
 0x141293d90,dropped,,nothing in the executable refers to it
-0x141293e60,todo,,
+0x141293e60,generated,,
 0x141293ef0,merged,,0x141293e60
 0x141293f80,dropped,,nothing in the executable refers to it
 0x141293fd0,dropped,,nothing in the executable refers to it
@@ -14538,39 +14538,39 @@ address,status,rust_path,note
 0x1412945a0,dropped,,nothing in the executable refers to it
 0x141294630,dropped,,nothing that the game calls leads to it
 0x1412946e0,merged,,0x141294630
-0x1412947a0,todo,,
+0x1412947a0,generated,,
 0x141294850,generated,,
 0x141294890,dropped,,nothing in the executable refers to it
 0x1412948d0,dropped,,nothing in the executable refers to it
 0x141294910,dropped,,nothing in the executable refers to it
 0x141294950,dropped,,nothing in the executable refers to it
 0x141294a40,generated,,
-0x141294ab0,todo,,
-0x141294b80,todo,,
+0x141294ab0,generated,,
+0x141294b80,generated,,
 0x141294c50,dropped,,nothing in the executable refers to it
 0x141294ce0,dropped,,nothing in the executable refers to it
 0x141294d60,generated,,
 0x141294da0,dropped,,nothing in the executable refers to it
 0x141294e40,dropped,,nothing in the executable refers to it
-0x141294ee0,todo,,
-0x141294f90,todo,,
+0x141294ee0,generated,,
+0x141294f90,generated,,
 0x141294fa0,merged,,0x141294f90
-0x141294fb0,todo,,
+0x141294fb0,generated,,
 0x141294fd0,merged,,0x141294fb0
-0x141294ff0,todo,,
+0x141294ff0,generated,,
 0x141295090,merged,,0x141294ff0
-0x141295130,todo,,
+0x141295130,generated,,
 0x141295150,merged,,0x141295130
-0x141295170,todo,,
+0x141295170,generated,,
 0x141295190,merged,,0x141295170
 0x1412951b0,dropped,,nothing in the executable refers to it
 0x1412951e0,dropped,,nothing in the executable refers to it
 0x141295210,dropped,,nothing in the executable refers to it
 0x141295230,dropped,,nothing in the executable refers to it
-0x141295250,todo,,
+0x141295250,generated,,
 0x1412952a0,merged,,0x141295250
-0x1412952f0,todo,,
-0x1412953e0,todo,,
+0x1412952f0,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
+0x1412953e0,ported,f4_ui::models::showcase::Showcase::transform,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
 0x1412954c0,generated,,
 0x141295510,generated,,
 0x141295620,dropped,,nothing in the executable refers to it
@@ -14579,7 +14579,7 @@ address,status,rust_path,note
 0x141295770,merged,,0x1409f5800
 0x141295780,merged,,0x1409f5800
 0x141295790,dropped,,nothing in the executable refers to it
-0x1412957a0,todo,,
+0x1412957a0,generated,,
 0x1412957b0,merged,,0x1412957a0
 0x1412957c0,dropped,,nothing in the executable refers to it
 0x1412957d0,dropped,,nothing in the executable refers to it
@@ -14617,35 +14617,35 @@ address,status,rust_path,note
 0x141295ef0,generated,,
 0x141296040,generated,,
 0x1412960d0,generated,,
-0x141296290,todo,,
+0x141296290,ported,f4_ui::models::showcase::Showcase::show,crates/f4-oracle/tests/menu_models/showcase.rs::every_form_is_shown_at_the_same_place
 0x1412963e0,generated,,
 0x141296420,dropped,,nothing in the executable refers to it
 0x1412965f0,dropped,,nothing in the executable refers to it
 0x141296660,dropped,,nothing in the executable refers to it
-0x1412966b0,todo,,
-0x141296d40,todo,,
-0x141296f60,todo,,
-0x141297120,todo,,
-0x141297750,todo,,
-0x141297770,todo,,
-0x141297940,todo,,
-0x141297ae0,todo,,
-0x141297b00,todo,,
+0x1412966b0,ported,f4_ui::menus::loading::LoadingMenu::open,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141296d40,ported,f4_ui::menus::loading::LoadingMenu::close,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141296f60,ported,f4_ui::menus::loading::LoadingMenu::receive,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141297120,ported,f4_ui::menus::loading::LoadingMenu::update,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141297750,ported,f4_ui::menus::loading::LoadingMenu::wants,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141297770,ported,f4_ui::menus::loading::LoadingMenu::act,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141297940,ported,f4_ui::menus::loading::LoadingMenu::use_sticks,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141297ae0,ported,f4_ui::menus::loading::kind,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141297b00,ported,f4_ui::menus::loading::LoadingMenu::call,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x141297b20,dropped,,nothing in the executable refers to it
 0x141297b50,dropped,,nothing in the executable refers to it
 0x141297be0,todo,,
-0x141298030,todo,,
+0x141298030,ported,f4_ui::models::usual::loading_lights,crates/f4-oracle/tests/menu_models/stages.rs::the_room_behind_menus_is_the_same
 0x1412982d0,todo,,
-0x141298350,todo,,
-0x141298430,todo,,
+0x141298350,ported,f4_ui::menus::loading::model::Model::go_on,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141298430,ported,f4_ui::menus::loading::LoadingMenu::close,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x1412984b0,todo,,
-0x1412985d0,todo,,
-0x1412989e0,todo,,
-0x141298c50,todo,,
-0x141298ed0,todo,,
-0x1412990f0,todo,,
+0x1412985d0,ported,f4_ui::menus::loading::LoadingMenu::show_next,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x1412989e0,ported,f4_ui::menus::loading::hints::Hints::new,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141298c50,ported,f4_ui::menus::loading::model::Model::turn,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x141298ed0,ported,f4_ui::menus::loading::model::Model::pan,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x1412990f0,ported,f4_ui::menus::loading::model::Model::zoom,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x1412993a0,todo,,
-0x1412999d0,todo,,
+0x1412999d0,ported,f4_ui::menus::loading::LoadingMenu::toggle_hologram,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x141299b30,todo,,
 0x14129a070,dropped,,nothing in the executable refers to it
 0x14129a140,dropped,,nothing in the executable refers to it
@@ -14666,20 +14666,20 @@ address,status,rust_path,note
 0x14129a7a0,merged,,0x1409edf00
 0x14129a7f0,dropped,,nothing in the executable refers to it
 0x14129a840,merged,,0x1409ede60
-0x14129a8a0,todo,,
-0x14129a9d0,todo,,
+0x14129a8a0,ported,f4_ui::menus::loading::hints::sort,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x14129a9d0,ported,f4_ui::menus::loading::hints::sort,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x14129ab00,merged,,0x140be09c0
 0x14129ab90,merged,,0x140a31860
-0x14129ac20,todo,,
-0x14129ad90,todo,,
-0x14129aef0,todo,,
-0x14129b060,todo,,
+0x14129ac20,ported,f4_ui::menus::loading::model::search,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x14129ad90,ported,f4_ui::menus::loading::model::search,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x14129aef0,ported,f4_ui::menus::loading::model::search,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
+0x14129b060,ported,f4_ui::menus::loading::model::search,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x14129b220,dropped,,nothing in the executable refers to it
 0x14129b270,dropped,,nothing in the executable refers to it
 0x14129b2e0,merged,,0x140be2760
 0x14129b360,merged,,0x140a32440
 0x14129b3e0,dropped,,nothing in the executable refers to it
-0x14129b480,todo,,
+0x14129b480,ported,f4_ui::menus::loading::hints::Hints::new,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x14129b520,merged,,0x1409f1a30
 0x14129b5e0,generated,,
 0x14129b610,dropped,,nothing in the executable refers to it
@@ -14688,7 +14688,7 @@ address,status,rust_path,note
 0x14129b6e0,dropped,,nothing in the executable refers to it
 0x14129b710,dropped,,nothing in the executable refers to it
 0x14129b740,dropped,,nothing in the executable refers to it
-0x14129b7c0,todo,,
+0x14129b7c0,ported,f4_ui::menus::loading::hints::Hints::new,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x14129b930,dropped,,nothing in the executable refers to it
 0x14129b9b0,generated,,
 0x14129b9f0,dropped,,nothing in the executable refers to it
@@ -14699,7 +14699,7 @@ address,status,rust_path,note
 0x14129bb60,dropped,,nothing in the executable refers to it
 0x14129bb90,generated,,
 0x14129bc90,generated,,
-0x14129bd70,todo,,
+0x14129bd70,generated,,
 0x14129bdd0,generated,,
 0x14129bef0,merged,,0x1409f8a10
 0x14129bf40,dropped,,nothing in the executable refers to it
@@ -14717,7 +14717,7 @@ address,status,rust_path,note
 0x14129ca70,ported,f4_ui::menus::lock::mechanism::Mechanism::turn,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129cae0,ported,f4_ui::menus::lock::LockMenu::act,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129cb70,ported,f4_ui::menus::lock::opening,crates/f4-oracle/tests/hacking/lock.rs::the_same_locks_can_be_picked
-0x14129ccc0,todo,,
+0x14129ccc0,ported,f4_ui::models::usual::lock,crates/f4-oracle/tests/menu_models/lock.rs::locks_and_picks_are_at_the_same_places
 0x14129d2b0,ported,f4_ui::menus::lock::LockMenu::clean_up,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129d370,dropped,,nothing in the executable refers to it
 0x14129d3f0,ported,f4_ui::menus::lock::LockMenu::show_lock,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
@@ -14731,9 +14731,9 @@ address,status,rust_path,note
 0x14129dea0,ported,f4_ui::menus::lock::mechanism::Mechanism::farthest_angle,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129df30,ported,f4_ui::menus::lock::mechanism::Mechanism::strain,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129e2c0,ported,f4_ui::menus::lock::mechanism::Mechanism::turn_pick,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
-0x14129e490,todo,,
+0x14129e490,ported,f4_ui::models::lock::LockSettings::pick,crates/f4-oracle/tests/menu_models/lock.rs::locks_and_picks_are_at_the_same_places
 0x14129e830,ported,f4_ui::menus::lock::mechanism::Mechanism::turn_lock,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
-0x14129ea50,todo,,
+0x14129ea50,ported,f4_ui::models::lock::LockSettings::phase,crates/f4-ui/src/models/lock.rs::the_pick_stays_in_the_hole_of_the_lock
 0x14129eae0,ported,f4_ui::menus::lock::mechanism::Mechanism::turn,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129eb90,ported,f4_ui::menus::lock::LockMenu::is_caught,crates/f4-oracle/tests/hacking/lock.rs::locks_turn_and_picks_break_the_same
 0x14129ed50,dropped,,whoever implements Host::unlock tells everybody
@@ -14767,79 +14767,79 @@ address,status,rust_path,note
 0x14129fc30,merged,,0x140a02c50
 0x14129fe90,dropped,,nothing in the executable refers to it
 0x14129fee0,dropped,,nothing in the executable refers to it
-0x14129ff30,todo,,
-0x1412a05c0,todo,,
-0x1412a06c0,todo,,
-0x1412a07e0,todo,,
-0x1412a0e20,todo,,
-0x1412a1020,todo,,
-0x1412a1b20,todo,,
+0x14129ff30,ported,f4_ui::menus::main::MainMenu::open,crates/f4-oracle/tests/menu_start/main_menu.rs::the_main_menu_opens_the_same
+0x1412a05c0,ported,f4_ui::menus::main::MainMenu::close,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a06c0,ported,f4_ui::menus::main::kind,crates/f4-oracle/tests/menu_start/main_menu.rs::the_main_menu_opens_the_same
+0x1412a07e0,ported,f4_ui::menus::main::MainMenu::receive,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a0e20,ported,f4_ui::menus::main::MainMenu::update,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a1020,ported,f4_ui::menus::main::MainMenu::call,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a1b20,ported,f4_ui::menus::main::MainMenu::begin,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
 0x1412a1c50,dropped,,nothing in the executable refers to it
-0x1412a1cb0,todo,,
-0x1412a1d00,todo,,
-0x1412a1d60,todo,,
-0x1412a1ea0,todo,,
-0x1412a1f20,todo,,
-0x1412a1fe0,todo,,
-0x1412a2150,todo,,
-0x1412a2280,todo,,
-0x1412a22d0,todo,,
-0x1412a22e0,todo,,
-0x1412a2330,todo,,
-0x1412a23e0,todo,,
-0x1412a24d0,todo,,
-0x1412a26f0,todo,,
+0x1412a1cb0,ported,f4_ui::menus::main::opening,crates/f4-oracle/tests/menu_start/main_menu.rs::the_main_menu_opens_the_same
+0x1412a1d00,dropped,,only consoles have a picture for the installation
+0x1412a1d60,dropped,,only consoles have menus of their own over the game
+0x1412a1ea0,dropped,,only consoles have menus of their own over the game
+0x1412a1f20,ported,f4_ui::menus::main::MainMenu::show_loading,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a1fe0,ported,f4_ui::menus::main::MainMenu::ask_for_new_game,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a2150,ported,f4_ui::menus::main::MainMenu::fill_list,crates/f4-oracle/tests/menu_start/main_menu.rs::the_main_menu_opens_the_same
+0x1412a2280,ported,f4_ui::menus::main::MainMenu::go,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a22d0,ported,f4_ui::menus::main::MainMenu::is_ready,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a22e0,ported,f4_ui::menus::main::MainMenu::call,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a2330,ported,f4_ui::menus::main::MainMenu::go_on_with_newest,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a23e0,ported,f4_ui::menus::main::MainMenu::go,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a24d0,dropped,,only consoles sign players in
+0x1412a26f0,dropped,,only consoles sign players in
 0x1412a2730,dropped,,nothing in the executable refers to it
-0x1412a2770,todo,,
-0x1412a27c0,todo,,
+0x1412a2770,ported,f4_ui::menus::main::MainMenu::take_settings,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a27c0,ported,f4_ui::menus::main::MainMenu::change_music,"untested: only the page with mods asks for it, which has a slice of its own"
 0x1412a2940,dropped,,nothing in the executable refers to it
-0x1412a2a20,todo,,
-0x1412a2a70,todo,,
-0x1412a2b20,todo,,
-0x1412a2c10,todo,,
+0x1412a2a20,dropped,,only consoles sign players in
+0x1412a2a70,ported,f4_ui::menus::main::MainMenu::open,crates/f4-oracle/tests/menu_start/main_menu.rs::the_main_menu_opens_the_same
+0x1412a2b20,ported,f4_ui::menus::main::MainMenu::show,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a2c10,ported,f4_ui::menus::main::MainMenu::begin,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
 0x1412a2d30,dropped,,nothing in the executable refers to it
 0x1412a2d60,merged,,0x1409fb6c0
 0x1412a2d90,dropped,,nothing in the executable refers to it
-0x1412a2dd0,todo,,
+0x1412a2dd0,dropped,,no Bethesda.net (the owner)
 0x1412a2eb0,dropped,,nothing in the executable refers to it
-0x1412a2ed0,todo,,
-0x1412a2ff0,todo,,
-0x1412a3040,todo,,
-0x1412a3090,todo,,
-0x1412a3140,todo,,
-0x1412a32e0,todo,,
-0x1412a3450,todo,,
+0x1412a2ed0,dropped,,no Bethesda.net (the owner)
+0x1412a2ff0,dropped,,no Bethesda.net (the owner)
+0x1412a3040,dropped,,no Bethesda.net (the owner)
+0x1412a3090,dropped,,no Bethesda.net (the owner)
+0x1412a3140,dropped,,no Bethesda.net (the owner)
+0x1412a32e0,dropped,,no Bethesda.net (the owner)
+0x1412a3450,dropped,,no Bethesda.net (the owner)
 0x1412a3510,dropped,,nothing in the executable refers to it
 0x1412a3560,dropped,,nothing in the executable refers to it
-0x1412a35b0,todo,,
-0x1412a3650,todo,,
-0x1412a3680,todo,,
-0x1412a3700,todo,,
-0x1412a39c0,todo,,
-0x1412a3ac0,todo,,
+0x1412a35b0,dropped,,no Bethesda.net (the owner)
+0x1412a3650,dropped,,no Bethesda.net (the owner)
+0x1412a3680,dropped,,no Bethesda.net (the owner)
+0x1412a3700,dropped,,no Bethesda.net (the owner)
+0x1412a39c0,dropped,,no Bethesda.net (the owner)
+0x1412a3ac0,dropped,,no Bethesda.net (the owner)
 0x1412a3b00,dropped,,nothing in the executable refers to it
 0x1412a3b30,dropped,,nothing in the executable refers to it
-0x1412a3c00,todo,,
-0x1412a3e90,todo,,
-0x1412a4060,todo,,
+0x1412a3c00,dropped,,no Bethesda.net (the owner)
+0x1412a3e90,dropped,,no Bethesda.net (the owner)
+0x1412a4060,dropped,,no Bethesda.net (the owner)
 0x1412a4130,dropped,,nothing in the executable refers to it
-0x1412a4190,todo,,
-0x1412a4290,todo,,
-0x1412a4320,todo,,
-0x1412a4420,todo,,
-0x1412a4450,todo,,
-0x1412a45e0,todo,,
+0x1412a4190,dropped,,no Bethesda.net (the owner)
+0x1412a4290,dropped,,no Bethesda.net (the owner)
+0x1412a4320,dropped,,no Bethesda.net (the owner)
+0x1412a4420,dropped,,no Bethesda.net (the owner)
+0x1412a4450,dropped,,no Bethesda.net (the owner)
+0x1412a45e0,dropped,,no Bethesda.net (the owner)
 0x1412a4700,dropped,,nothing in the executable refers to it
 0x1412a4740,dropped,,nothing that the game calls leads to it
-0x1412a47a0,todo,,
+0x1412a47a0,dropped,,no Bethesda.net (the owner)
 0x1412a49b0,dropped,,nothing in the executable refers to it
-0x1412a4a10,todo,,
-0x1412a4cf0,todo,,
+0x1412a4a10,dropped,,no Bethesda.net (the owner)
+0x1412a4cf0,dropped,,no Bethesda.net (the owner)
 0x1412a4d80,dropped,,nothing in the executable refers to it
-0x1412a4dc0,todo,,
-0x1412a4e10,todo,,
+0x1412a4dc0,ported,f4_ui::menus::main::MainMenu::back_out,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a4e10,dropped,,only consoles sign players in
 0x1412a4ec0,dropped,,nothing in the executable refers to it
-0x1412a4f00,todo,,
+0x1412a4f00,dropped,,only consoles sign players in
 0x1412a4f60,dropped,,nothing in the executable refers to it
 0x1412a4fe0,dropped,,nothing in the executable refers to it
 0x1412a5070,dropped,,nothing in the executable refers to it
@@ -14852,7 +14852,7 @@ address,status,rust_path,note
 0x1412a53f0,dropped,,nothing in the executable refers to it
 0x1412a5440,dropped,,nothing in the executable refers to it
 0x1412a5490,dropped,,nothing in the executable refers to it
-0x1412a5600,todo,,
+0x1412a5600,crate,,std
 0x1412a5a70,dropped,,nothing in the executable refers to it
 0x1412a5ae0,dropped,,nothing in the executable refers to it
 0x1412a5b50,dropped,,nothing in the executable refers to it
@@ -14872,9 +14872,9 @@ address,status,rust_path,note
 0x1412a6680,dropped,,nothing in the executable refers to it
 0x1412a6710,merged,,0x140b5ae70
 0x1412a6790,generated,,
-0x1412a6800,todo,,
-0x1412a6830,todo,,
-0x1412a6840,todo,,
+0x1412a6800,ported,f4_ui::menus::main::MainMenu::receive,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412a6830,dropped,,only consoles sign players in
+0x1412a6840,dropped,,only consoles sign players in
 0x1412a6860,generated,,
 0x1412a68b0,generated,,
 0x1412a6900,generated,,
@@ -14886,8 +14886,8 @@ address,status,rust_path,note
 0x1412a6b30,generated,,
 0x1412a6b70,generated,,
 0x1412a6bc0,generated,,
-0x1412a6c80,todo,,
-0x1412a6ce0,todo,,
+0x1412a6c80,dropped,,only consoles sign players in
+0x1412a6ce0,ported,f4_ui::menus::main::MainMenu::entertain,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
 0x1412a6da0,generated,,
 0x1412a6e10,generated,,
 0x1412a6ec0,generated,,
@@ -14899,10 +14899,10 @@ address,status,rust_path,note
 0x1412a7110,generated,,
 0x1412a7170,generated,,
 0x1412a71d0,merged,,0x140b5e520
-0x1412a71f0,todo,,
+0x1412a71f0,dropped,,no Bethesda.net (the owner)
 0x1412a7200,merged,,0x1412a71f0
-0x1412a7210,todo,,
-0x1412a7220,todo,,
+0x1412a7210,dropped,,only consoles sign players in
+0x1412a7220,dropped,,no Bethesda.net (the owner)
 0x1412a72e0,generated,,
 0x1412a72f0,generated,,
 0x1412a7300,generated,,
@@ -15065,34 +15065,34 @@ address,status,rust_path,note
 0x1412acc50,ported,f4_ui::controls::Keys::hand_on,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
 0x1412accd0,merged,,0x140a02c50
 0x1412ace70,ported,f4_ui::controls::Keys::follow_zoom,crates/f4-oracle/tests/ui_names/keys.rs::the_same_keys_do_the_same
-0x1412ad040,todo,,
-0x1412ad0b0,todo,,
-0x1412ad190,todo,,
-0x1412ad4e0,todo,,
-0x1412ada10,todo,,
-0x1412ada60,todo,,
+0x1412ad040,generated,,
+0x1412ad0b0,generated,,
+0x1412ad190,ported,f4_ui::menus::message::questions::Questions::ask_once,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ad4e0,ported,f4_ui::menus::message::questions::Questions::ask,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ada10,ported,f4_ui::menus::message::questions::Question::notice,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ada60,ported,f4_ui::menus::message::questions::Question::yes_or_no,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
 0x1412adad0,dropped,,nothing in the executable refers to it
-0x1412adbb0,todo,,needs the warnings that menus show
-0x1412adbd0,todo,,
-0x1412adc30,todo,,
-0x1412adcb0,todo,,
-0x1412addd0,todo,,
-0x1412ade40,todo,,
-0x1412ade80,todo,,
-0x1412adee0,todo,,
-0x1412adf70,todo,,
-0x1412adfd0,todo,,
-0x1412ae500,todo,,
-0x1412ae5b0,todo,,
-0x1412ae720,todo,,
-0x1412ae750,todo,,
+0x1412adbb0,ported,f4_ui::menus::message::questions::Questions::silence,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412adbd0,ported,f4_ui::menus::message::opening,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412adc30,ported,f4_ui::menus::message::questions::Questions::next,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412adcb0,ported,f4_ui::menus::message::kind,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412addd0,ported,f4_ui::menus::message::MessageBox::receive,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ade40,ported,f4_ui::menus::message::kind,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ade80,ported,f4_ui::menus::message::MessageBox::call,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412adee0,ported,f4_ui::menus::message::MessageBox::receive,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412adf70,dropped,,"the game only tells when the first menu that pauses it opens, which is this one, and it lays its movie out then anyway"
+0x1412adfd0,ported,f4_ui::menus::message::MessageBox::show_next,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ae500,ported,f4_ui::menus::message::MessageBox::press,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ae5b0,ported,f4_ui::menus::message::MessageBox::receive,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ae720,ported,f4_ui::menus::message::questions::Questions::place_for,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
+0x1412ae750,ported,f4_ui::menus::message::MessageBox::show_next,crates/f4-oracle/tests/menu_boxes/boxes.rs::message_boxes_ask_and_answer_the_same
 0x1412aeb50,merged,,0x1409f8a10
 0x1412aebd0,dropped,,nothing in the executable refers to it
 0x1412aec60,dropped,,nothing in the executable refers to it
 0x1412aecb0,merged,,0x1409ede60
 0x1412aed30,dropped,,nothing in the executable refers to it
 0x1412aed50,merged,,0x1409edf00
-0x1412aed80,todo,,
+0x1412aed80,generated,,
 0x1412aeea0,dropped,,nothing in the executable refers to it
 0x1412aef60,dropped,,nothing that the game calls leads to it
 0x1412af000,dropped,,nothing in the executable refers to it
@@ -15116,22 +15116,22 @@ address,status,rust_path,note
 0x1412af7f0,generated,,
 0x1412af890,dropped,,nothing in the executable refers to it
 0x1412af900,dropped,,nothing in the executable refers to it
-0x1412afa20,todo,,
+0x1412afa20,ported,f4_ui::menus::main::titles::safe_zone,untested: the files of the game have no movie with this name
 0x1412afa90,dropped,,nothing in the executable refers to it
 0x1412afb0c,generated,,
 0x1412afb20,generated,,
 0x1412afb70,generated,,
 0x1412afc60,dropped,,nothing in the executable refers to it
 0x1412afcb0,dropped,,nothing in the executable refers to it
-0x1412afd00,todo,,
-0x1412afee0,todo,,
-0x1412aff90,todo,,
-0x1412afff0,todo,,
-0x1412b0080,todo,,
-0x1412b00a0,todo,,
-0x1412b0130,todo,,
-0x1412b02c0,todo,,
-0x1412b0310,todo,,
+0x1412afd00,ported,f4_ui::menus::wait::sit::SitMenu::receive,crates/f4-oracle/tests/menu_boxes/waiting.rs::the_offer_to_wait_gives_way_to_the_same_menus
+0x1412afee0,ported,f4_ui::menus::wait::sit::SitMenu::receive,crates/f4-oracle/tests/menu_boxes/waiting.rs::the_offer_to_wait_gives_way_to_the_same_menus
+0x1412aff90,ported,f4_ui::menus::wait::sit::SitMenu::give_way,crates/f4-oracle/tests/menu_boxes/waiting.rs::the_offer_to_wait_gives_way_to_the_same_menus
+0x1412afff0,ported,f4_ui::menus::wait::sit::SitMenu::receive,crates/f4-oracle/tests/menu_boxes/waiting.rs::the_offer_to_wait_gives_way_to_the_same_menus
+0x1412b0080,ported,f4_ui::menus::wait::sit::kind,crates/f4-oracle/tests/menu_boxes/waiting.rs::the_offer_to_wait_gives_way_to_the_same_menus
+0x1412b00a0,ported,f4_ui::menus::wait::sit::SitMenu::start_waiting,crates/f4-oracle/tests/menu_boxes/waiting.rs::the_offer_to_wait_gives_way_to_the_same_menus
+0x1412b0130,ported,f4_ui::menus::wait::sit::sit_down,crates/f4-oracle/tests/menu_boxes/waiting.rs::sitting_offers_to_wait_at_the_same_places
+0x1412b02c0,ported,f4_ui::menus::wait::sit::stand_up,crates/f4-oracle/tests/menu_boxes/waiting.rs::sitting_offers_to_wait_at_the_same_places
+0x1412b0310,ported,f4_ui::menus::wait::sit::SitMenu::give_way,crates/f4-oracle/tests/menu_boxes/waiting.rs::the_offer_to_wait_gives_way_to_the_same_menus
 0x1412b0390,dropped,,nothing in the executable refers to it
 0x1412b0400,dropped,,nothing in the executable refers to it
 0x1412b0480,dropped,,nothing in the executable refers to it
@@ -15153,21 +15153,21 @@ address,status,rust_path,note
 0x1412b09b0,generated,,
 0x1412b0aa0,dropped,,nothing in the executable refers to it
 0x1412b0af0,dropped,,nothing in the executable refers to it
-0x1412b0b40,todo,,
-0x1412b0b70,todo,,
-0x1412b0ba0,todo,,
-0x1412b0df0,todo,,
-0x1412b0f40,todo,,
-0x1412b1380,todo,,
-0x1412b1470,todo,,
-0x1412b14b0,todo,,
-0x1412b1510,todo,,
-0x1412b1650,todo,,
-0x1412b1660,todo,,
-0x1412b1720,todo,,
+0x1412b0b40,generated,,
+0x1412b0b70,generated,,
+0x1412b0ba0,ported,f4_ui::menus::wait::RestMenu::open,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
+0x1412b0df0,ported,f4_ui::menus::wait::RestMenu::close,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
+0x1412b0f40,ported,f4_ui::menus::wait::RestMenu::receive,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
+0x1412b1380,ported,f4_ui::menus::wait::RestMenu::act,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
+0x1412b1470,ported,f4_ui::menus::wait::kind,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
+0x1412b14b0,ported,f4_ui::menus::wait::RestMenu::call,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
+0x1412b1510,ported,f4_ui::menus::wait::toggle,crates/f4-oracle/tests/menu_boxes/waiting.rs::sitting_offers_to_wait_at_the_same_places
+0x1412b1650,generated,,
+0x1412b1660,ported,f4_ui::menus::wait::RestMenu::show_time,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
+0x1412b1720,ported,f4_ui::menus::wait::RestMenu::accept,crates/f4-oracle/tests/menu_boxes/waiting.rs::nights_and_waits_go_by_the_same
 0x1412b18d0,dropped,,nothing in the executable refers to it
 0x1412b1900,dropped,,nothing in the executable refers to it
-0x1412b1920,todo,,
+0x1412b1920,generated,,
 0x1412b19c0,dropped,,nothing in the executable refers to it
 0x1412b1a00,dropped,,nothing in the executable refers to it
 0x1412b1a80,dropped,,nothing in the executable refers to it
@@ -15253,20 +15253,20 @@ address,status,rust_path,note
 0x1412b4b20,ported,f4_ui::hud::values::Fact::update,crates/f4-oracle/tests/hud_frame/facts.rs::everybody_learns_of_the_same_news
 0x1412b4bb0,dropped,,nothing in the executable refers to it
 0x1412b4bf0,dropped,,nothing in the executable refers to it
-0x1412b4c50,todo,,
-0x1412b4ce0,todo,,
-0x1412b4e20,todo,,
-0x1412b4e90,todo,,
-0x1412b4f00,todo,,
+0x1412b4c50,ported,f4_ui::menus::main::titles::kind,untested: the files of the game have no movie with this name
+0x1412b4ce0,ported,f4_ui::menus::main::titles::start,untested: the files of the game have no movie with this name
+0x1412b4e20,ported,f4_ui::menus::main::titles::set_shown,untested: the files of the game have no movie with this name
+0x1412b4e90,ported,f4_ui::menus::main::titles::set_shown,untested: the files of the game have no movie with this name
+0x1412b4f00,ported,f4_ui::menus::main::titles::start,untested: the files of the game have no movie with this name
 0x1412b4f60,ported,f4_world::message::Message,crates/f4-oracle/tests/menu_stack.rs::messages_and_menus_have_what_they_were_given
 0x1412b4fd0,dropped,,nothing in the executable refers to it
 0x1412b5040,dropped,,nothing in the executable refers to it
 0x1412b50a0,dropped,,nothing in the executable refers to it
 0x1412b5110,generated,,
 0x1412b5160,generated,,
-0x1412b5260,todo,,
-0x1412b5300,todo,,
-0x1412b5640,todo,,
+0x1412b5260,dropped,,"the movie of this menu needs ActionScript 2, which the game does not start, and the function that should open it does nothing"
+0x1412b5300,dropped,,"the movie of this menu needs ActionScript 2, which the game does not start, and the function that should open it does nothing"
+0x1412b5640,dropped,,"the movie of this menu needs ActionScript 2, which the game does not start, and the function that should open it does nothing"
 0x1412b5650,dropped,,nothing in the executable refers to it
 0x1412b56f0,todo,,"needs the menu of tutorials, and which were shown"
 0x1412b5860,dropped,,nothing in the executable refers to it
@@ -15289,29 +15289,29 @@ address,status,rust_path,note
 0x1412b5f10,generated,,
 0x1412b5f20,generated,,
 0x1412b5f90,dropped,,nothing in the executable refers to it
-0x1412b5fd0,todo,,
-0x1412b6090,todo,,
-0x1412b6330,todo,,
+0x1412b5fd0,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
+0x1412b6090,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
+0x1412b6330,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
 0x1412b6690,dropped,,nothing in the executable refers to it
-0x1412b6710,todo,,
-0x1412b67e0,todo,,
-0x1412b6870,todo,,
-0x1412b6940,todo,,
+0x1412b6710,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
+0x1412b67e0,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
+0x1412b6870,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
+0x1412b6940,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
 0x1412b6bc0,dropped,,nothing in the executable refers to it
 0x1412b6d20,dropped,,nothing in the executable refers to it
 0x1412b6d70,dropped,,nothing in the executable refers to it
 0x1412b6de0,dropped,,nothing in the executable refers to it
-0x1412b6e90,todo,,
+0x1412b6e90,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
 0x1412b7070,ported,f4_ui::pipboy::extra::Camera::sight,crates/f4-oracle/tests/plugin_forms/menus.rs::the_camera_sees_the_same
 0x1412b7170,todo,,needs the camera of the effect of V.A.T.S.
 0x1412b7220,dropped,,nothing in the executable refers to it
 0x1412b7280,dropped,,nothing in the executable refers to it
 0x1412b72c0,dropped,,nothing in the executable refers to it
 0x1412b73c0,dropped,,nothing in the executable refers to it
-0x1412b7400,todo,,
-0x1412b7560,todo,,
+0x1412b7400,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
+0x1412b7560,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
 0x1412b7610,todo,,"needs the lamps of menus, and the scene that they shine in"
-0x1412b76a0,todo,,
+0x1412b76a0,dropped,,"light schemes of an older renderer: their list stays empty, and nothing draws what hangs on them, as a book has a stage of its own"
 0x1412b7720,dropped,,nothing in the executable refers to it
 0x1412b77d0,dropped,,nothing in the executable refers to it
 0x1412b7820,dropped,,nothing in the executable refers to it
@@ -15374,20 +15374,20 @@ address,status,rust_path,note
 0x1412b92a0,dropped,,nothing in the executable refers to it
 0x1412b92f0,dropped,,nothing in the executable refers to it
 0x1412b9340,generated,,
-0x1412b9410,todo,,
-0x1412b95b0,todo,,
-0x1412b96c0,todo,,
+0x1412b9410,ported,f4_ui::menus::fader::Fade::send,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
+0x1412b95b0,ported,f4_ui::menus::fader::Request::send,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
+0x1412b96c0,ported,f4_ui::menus::fader::Fade::of_loading_screen,crates/f4-oracle/tests/menu_boxes/fading.rs::the_picture_goes_and_comes_the_same
 0x1412b9820,todo,,
 0x1412b9970,ported,f4_world::message::Message,crates/f4-oracle/tests/menu_stack.rs::messages_and_menus_have_what_they_were_given
 0x1412b9a70,ported,f4_world::message::Message,crates/f4-oracle/tests/menu_stack.rs::messages_and_menus_have_what_they_were_given
-0x1412b9b70,todo,,
+0x1412b9b70,ported,f4_ui::menus::loading::set_out,crates/f4-oracle/tests/menu_boxes/loading.rs::hints_and_models_are_the_same
 0x1412b9ca0,todo,,
 0x1412b9d30,todo,,
-0x1412b9da0,todo,,
-0x1412b9ec0,todo,,
-0x1412b9fe0,todo,,
-0x1412ba0f0,todo,,
-0x1412ba200,todo,,
+0x1412b9da0,ported,f4_ui::menus::dialogue::menu::look_at_speaker,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412b9ec0,ported,f4_ui::menus::dialogue::menu::camera_changed,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412b9fe0,ported,f4_ui::menus::dialogue::menu::answer_changed,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412ba0f0,ported,f4_ui::menus::dialogue::menu::show_answers,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
+0x1412ba200,ported,f4_ui::menus::dialogue::menu::show_answers,crates/f4-oracle/tests/menu_people/dialogue.rs::talk_looks_the_same
 0x1412ba310,todo,,
 0x1412ba3d0,dropped,,nothing in the executable refers to it
 0x1412ba450,dropped,,nothing in the executable refers to it
@@ -15431,28 +15431,28 @@ address,status,rust_path,note
 0x1412bbac0,generated,,
 0x1412bbb20,dropped,,nothing in the executable refers to it
 0x1412bbb70,merged,,0x1409e6910
-0x1412bc0e0,todo,,
-0x1412bc190,todo,,
-0x1412bc200,todo,,
-0x1412bc220,todo,,
+0x1412bc0e0,ported,f4_ui::menus::saves::SaveList::forget,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bc190,ported,f4_ui::menus::saves::SaveList::forget,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bc200,generated,,
+0x1412bc220,ported,f4_ui::menus::saves::SaveList::is_intact,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x1412bc280,dropped,,nothing in the executable refers to it
-0x1412bc290,todo,,
-0x1412bc300,todo,,
-0x1412bc4d0,todo,,
-0x1412bc7a0,todo,,
-0x1412bc9c0,todo,,
-0x1412bca50,todo,,
-0x1412bca80,todo,,
-0x1412bcab0,todo,,
-0x1412bcaf0,todo,,
-0x1412bcb90,todo,,
-0x1412bcc60,todo,,
-0x1412bccb0,todo,,
+0x1412bc290,ported,f4_ui::menus::saves::HasSaves::fill,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bc300,ported,f4_ui::menus::saves::HasSaves::fill,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bc4d0,ported,f4_ui::menus::saves::HasSaves::go_on,crates/f4-oracle/tests/menu_start/pause.rs::each_line_names_its_own_save
+0x1412bc7a0,ported,f4_ui::menus::saves::SaveList::show_characters,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bc9c0,ported,f4_ui::menus::saves::SaveList::show_character,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bca50,ported,f4_ui::menus::saves::SaveList::continued,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412bca80,ported,f4_ui::menus::pause::Request,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bcab0,ported,f4_ui::menus::pause::Request,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bcaf0,ported,f4_ui::menus::pause::pages::Host::load,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bcb90,ported,f4_ui::menus::main::MainMenu::go_on_with_newest,crates/f4-oracle/tests/menu_start/main_menu.rs::players_do_the_same_in_the_main_menu
+0x1412bcc60,ported,f4_ui::menus::saves::SaveList::delete,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bccb0,ported,f4_ui::menus::saves::HasSaves::show_details,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x1412bd010,dropped,,nothing in the executable refers to it
-0x1412bd0b0,todo,,
-0x1412bd150,todo,,
-0x1412bd280,todo,,
-0x1412bd5a0,todo,,
+0x1412bd0b0,ported,f4_ui::menus::pause::pages::Host::load,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bd150,ported,f4_ui::menus::saves::SaveList::show_outline,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bd280,ported,f4_ui::menus::saves::play_time,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
+0x1412bd5a0,ported,f4_ui::menus::saves::SaveList::show_characters,crates/f4-oracle/tests/menu_start/pause.rs::players_do_the_same_in_both
 0x1412bd700,dropped,,nothing in the executable refers to it
 0x1412bd780,dropped,,nothing in the executable refers to it
 0x1412bd810,dropped,,nothing in the executable refers to it
@@ -16535,8 +16535,8 @@ address,status,rust_path,note
 0x142a84060,generated,,
 0x142a84080,generated,,
 0x142a840a0,generated,,
-0x142a840c0,todo,,
-0x142a84100,todo,,
+0x142a840c0,generated,,
+0x142a84100,generated,,
 0x142a84140,generated,,
 0x142a84170,generated,,
 0x142a841a0,dropped,,nothing in the executable refers to it
@@ -16578,7 +16578,7 @@ address,status,rust_path,note
 0x142a84a00,generated,f4_core::settings::Settings,
 0x142a84a70,generated,,
 0x142a84a90,generated,,
-0x142a84ab0,todo,,
+0x142a84ab0,generated,,
 0x142a84af0,generated,,
 0x142a84b20,generated,,
 0x142a84b50,dropped,,nothing in the executable refers to it
@@ -16620,7 +16620,7 @@ address,status,rust_path,note
 0x142a85580,generated,,
 0x142a855a0,generated,,
 0x142a855c0,generated,,
-0x142a855e0,todo,,
+0x142a855e0,generated,,
 0x142a85620,generated,,
 0x142a85650,generated,,
 0x142a85680,generated,f4_core::settings::Settings,
@@ -16714,7 +16714,7 @@ address,status,rust_path,note
 0x142a867c0,generated,,
 0x142a867e0,generated,,
 0x142a86800,generated,,
-0x142a86820,todo,,
+0x142a86820,generated,,
 0x142a86860,generated,,
 0x142a86890,generated,,
 0x142a868c0,generated,,
@@ -16735,7 +16735,7 @@ address,status,rust_path,note
 0x142a86b10,generated,,
 0x142a86b30,generated,,
 0x142a86b50,generated,,
-0x142a86b70,todo,,
+0x142a86b70,ported,f4_ui::menus::pause::kind,"untested: it gives the menu its name, which was read"
 0x142a86bb0,generated,,
 0x142a86be0,generated,,
 0x142a86c10,dropped,,nothing in the executable refers to it
@@ -16756,8 +16756,8 @@ address,status,rust_path,note
 0x142a86dc0,generated,,
 0x142a86de0,generated,,
 0x142a86e00,generated,,
-0x142a86e20,todo,,
-0x142a86e60,todo,,
+0x142a86e20,ported,f4_ui::menus::holotape::kind,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_the_same_kind_of_menu
+0x142a86e60,ported,f4_ui::menus::holotape::kind,crates/f4-oracle/tests/menu_favorites/holotape.rs::programs_are_the_same_kind_of_menu
 0x142a86ea0,generated,,
 0x142a86ed0,generated,,
 0x142a86f00,dropped,,nothing in the executable refers to it
@@ -17055,7 +17055,7 @@ address,status,rust_path,note
 0x142a89da0,dropped,,nothing in the executable refers to it
 0x142a89db0,dropped,,nothing in the executable refers to it
 0x142a89dc0,generated,,
-0x142a89dd0,todo,,
+0x142a89dd0,generated,,
 0x142a89e10,generated,f4_core::settings::Settings,
 0x142a89f50,generated,,
 0x142a89f70,generated,,
@@ -17075,7 +17075,7 @@ address,status,rust_path,note
 0x142a8a170,generated,,
 0x142a8a180,generated,f4_core::settings::Settings,
 0x142a8a1f0,generated,f4_core::settings::Settings,
-0x142a8a260,todo,,
+0x142a8a260,generated,,
 0x142a8a390,generated,,
 0x142a8a3b0,generated,,
 0x142a8a3d0,generated,,
@@ -17118,7 +17118,7 @@ address,status,rust_path,note
 0x142a8a8d0,generated,,
 0x142a8a8f0,generated,,
 0x142a8a910,generated,,
-0x142a8a930,todo,,
+0x142a8a930,generated,,
 0x142a8a970,generated,f4_core::settings::Settings,
 0x142a8a9d0,generated,f4_core::settings::Settings,
 0x142a8aa30,generated,,
@@ -17214,11 +17214,11 @@ address,status,rust_path,note
 0x142a8be90,generated,,
 0x142a8bea0,dropped,,nothing in the executable refers to it
 0x142a8beb0,generated,,
-0x142a8bee0,todo,,
-0x142a8bf10,todo,,
+0x142a8bee0,dropped,,only consoles play while the game is installed
+0x142a8bf10,dropped,,only consoles play while the game is installed
 0x142a8bf40,generated,,
 0x142a8bf50,generated,f4_core::settings::Settings,
-0x142a8bfb0,todo,,
+0x142a8bfb0,dropped,,only consoles play while the game is installed
 0x142a8bff0,generated,f4_core::settings::Settings,
 0x142a8c050,generated,f4_core::settings::Settings,
 0x142a8c1a0,generated,,
@@ -17313,11 +17313,11 @@ address,status,rust_path,note
 0x142a8d580,generated,,
 0x142a8d5a0,generated,,
 0x142a8d5c0,generated,,
-0x142a8d5e0,todo,,
+0x142a8d5e0,generated,,
 0x142a8d620,generated,,
 0x142a8d650,generated,,
 0x142a8d680,dropped,,nothing in the executable refers to it
-0x142a8d6d0,todo,,
+0x142a8d6d0,generated,,
 0x142a8d810,generated,,
 0x142a8d830,generated,,
 0x142a8d850,generated,,
@@ -17809,8 +17809,8 @@ address,status,rust_path,note
 0x142a93e60,generated,,
 0x142a93e90,generated,,
 0x142a93ec0,generated,,
-0x142ac6480,todo,,
-0x142ac64c0,todo,,
+0x142ac6480,generated,f4_ui::menus::book::Reading,
+0x142ac64c0,generated,f4_ui::menus::book::Reading,
 0x142ac64f0,dropped,,nothing in the executable refers to it
 0x142ac6520,dropped,,nothing in the executable refers to it
 0x142ac6530,dropped,,nothing in the executable refers to it
@@ -17822,7 +17822,7 @@ address,status,rust_path,note
 0x142ac65d0,dropped,,nothing in the executable refers to it
 0x142ac65e0,generated,,
 0x142ac65f0,generated,,
-0x142ac6600,todo,,
+0x142ac6600,generated,f4_ui::menus::book::approach::Approach,
 0x142ac6610,generated,,
 0x142ac6630,generated,,
 0x142ac6650,generated,,
@@ -17846,7 +17846,7 @@ address,status,rust_path,note
 0x142ac6d30,generated,f4_core::settings::Settings,
 0x142ac6da0,generated,,
 0x142ac6dc0,generated,,
-0x142ac6de0,todo,,
+0x142ac6de0,ported,f4_ui::menus::book::kind,crates/f4-oracle/tests/menu_favorites/book.rs::a_book_is_the_same_kind_of_menu
 0x142ac6e20,generated,,
 0x142ac6e50,generated,,
 0x142ac6e80,generated,,
@@ -17912,7 +17912,7 @@ address,status,rust_path,note
 0x142ac7c60,dropped,,nothing in the executable refers to it
 0x142ac7c70,dropped,,nothing in the executable refers to it
 0x142ac7c80,generated,,
-0x142ac7c90,todo,,
+0x142ac7c90,ported,f4_ui::menus::credits::kind,"untested: it gives the menu its name, which was read"
 0x142ac7cd0,generated,f4_core::settings::Settings,
 0x142ac7d80,generated,,
 0x142ac7e80,generated,,
@@ -17954,7 +17954,7 @@ address,status,rust_path,note
 0x142ac8900,dropped,,nothing in the executable refers to it
 0x142ac8910,generated,,
 0x142ac8920,generated,f4_core::settings::Settings,
-0x142ac8980,todo,,
+0x142ac8980,generated,,
 0x142ac8a90,generated,,
 0x142ac8ab0,generated,,
 0x142ac8ad0,generated,,
@@ -17963,7 +17963,7 @@ address,status,rust_path,note
 0x142ac8b20,generated,,
 0x142ac8b40,generated,,
 0x142ac8b60,generated,,
-0x142ac8b80,todo,,
+0x142ac8b80,ported,f4_ui::menus::favorites::kind,crates/f4-oracle/tests/menu_favorites/cross.rs::the_cross_shows_and_does_the_same
 0x142ac8bc0,generated,,
 0x142ac8bd0,generated,,
 0x142ac8c00,generated,,
@@ -18151,7 +18151,7 @@ address,status,rust_path,note
 0x142accb70,generated,,
 0x142accb90,generated,,
 0x142accbb0,generated,,
-0x142accbd0,todo,,
+0x142accbd0,generated,,
 0x142accc10,generated,f4_core::settings::Settings,
 0x142accc70,generated,f4_core::settings::Settings,
 0x142acccd0,generated,,
@@ -18230,7 +18230,7 @@ address,status,rust_path,note
 0x142acdf00,generated,,
 0x142acdf20,generated,,
 0x142acdf40,generated,,
-0x142acdf60,todo,,
+0x142acdf60,ported,f4_ui::menus::main::kind,"untested: it gives the menu its name, which was read"
 0x142acdfa0,generated,f4_core::settings::Settings,
 0x142ace000,generated,f4_core::settings::Settings,
 0x142ace060,generated,f4_core::settings::Settings,
@@ -18278,9 +18278,9 @@ address,status,rust_path,note
 0x142ace910,dropped,,nothing in the executable refers to it
 0x142ace920,dropped,,nothing in the executable refers to it
 0x142ace930,generated,,
-0x142ace940,todo,,
-0x142ace9d0,todo,,
-0x142aceaf0,todo,,
+0x142ace940,generated,,
+0x142ace9d0,ported,f4_ui::menus::main::titles::safe_zone,untested: the files of the game have no movie with this name
+0x142aceaf0,generated,,
 0x142aceb00,generated,,
 0x142aceb20,generated,,
 0x142aceb40,generated,,
@@ -18288,7 +18288,7 @@ address,status,rust_path,note
 0x142aceb70,generated,,
 0x142aceb90,generated,,
 0x142acebb0,generated,,
-0x142acebd0,todo,,
+0x142acebd0,generated,,
 0x142acec10,generated,,
 0x142acec40,generated,,
 0x142acec70,dropped,,nothing in the executable refers to it
@@ -18306,7 +18306,7 @@ address,status,rust_path,note
 0x142acedd0,generated,,
 0x142acedf0,generated,,
 0x142acee10,generated,,
-0x142acee30,todo,,
+0x142acee30,generated,,
 0x142acee70,generated,f4_core::settings::Settings,
 0x142aceed0,generated,,
 0x142acef00,generated,,
@@ -18332,11 +18332,11 @@ address,status,rust_path,note
 0x142acf230,generated,,
 0x142acf260,generated,,
 0x142acf290,dropped,,nothing in the executable refers to it
-0x142acf2e0,todo,,
+0x142acf2e0,ported,f4_ui::menus::main::titles::kind,untested: the files of the game have no movie with this name
 0x142acf3d0,generated,,
 0x142acf400,generated,,
 0x142acf410,generated,f4_core::settings::Settings,
-0x142acf470,todo,,
+0x142acf470,dropped,,"the movie of this menu needs ActionScript 2, which the game does not start, and the function that should open it does nothing"
 0x142acf500,generated,f4_core::settings::Settings,
 0x142acf570,generated,f4_core::settings::Settings,
 0x142acf5e0,generated,f4_core::settings::Settings,
@@ -18420,7 +18420,7 @@ address,status,rust_path,note
 0x142ad1560,generated,,
 0x142ad1580,generated,,
 0x142ad15a0,generated,,
-0x142ad15b0,todo,,
+0x142ad15b0,generated,,
 0x142ad15d0,generated,,
 0x142ad15f0,generated,,
 0x142ad1610,generated,,

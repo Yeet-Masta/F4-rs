@@ -12,7 +12,7 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one, each_record, field,
+    Special, compare_one, compare_records, each_record, field,
     labels::{FUNCTIONS, make_labels},
     number_field, read, with_origin,
 };
@@ -194,5 +194,5 @@ fn land_means_the_same() {
     );
     // Random heights would not be numbers.
     let texts = [b"ATXT", b"BTXT", b"MPCD", b"VHGT"];
-    compare::<Land>(&texts, &[], false, same_land);
+    compare_records::<Land>(&texts, &[], false, same_land);
 }

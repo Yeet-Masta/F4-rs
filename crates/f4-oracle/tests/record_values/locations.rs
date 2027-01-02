@@ -14,9 +14,9 @@ use f4_forms::{
 use f4_oracle::{game::game, records::GameForm};
 
 use crate::{
-    Special, compare, compare_one, each_record, field,
+    Special, compare_one, compare_records, each_record, field,
     labels::{LABELS, OTHERS, make_labels, same_keywords},
-    load_part, map_entries, raw, read, shown, text,
+    linked, load_part, map_entries, raw, read, shown, text,
 };
 
 pub const SPECIAL: Special = Special::NONE;
@@ -151,7 +151,7 @@ fn same_world_location(ours: &Form<WorldLocation>, theirs: &GameForm, numbers: &
 fn locations_mean_the_same() {
     let numbers = make_parts_of_locations();
     let same = |ours: &Form<WorldLocation>, theirs: &GameForm| same_world_location(ours, theirs, &numbers);
-    compare::<WorldLocation>(&[b"FULL", b"KSIZ"], &[b"FNAM", b"NAM0"], false, same);
+    compare_records::<WorldLocation>(&[b"FULL", b"KSIZ"], &[b"FNAM", b"NAM0"], false, same);
 
     let mut random = Random::new(1);
     let mut parts = (read(131, &[], None), game().load_form(WorldLocation::TAG, 131, &[]));
@@ -184,6 +184,12 @@ fn locations_mean_the_same() {
         parts.0 = load_part(&parts.0, &parts.1, 0x1_4037_eb00, 131, &data);
         same(&parts.0, &parts.1);
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn squares_belong_to_the_same_locations() {
+    linked::compare_squares();
 }
 
 /// Gives what the game finds in the first plugin and what other plugins changed.

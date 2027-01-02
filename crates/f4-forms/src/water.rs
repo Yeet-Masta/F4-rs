@@ -3,7 +3,8 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    FormType, Link, image::ImageSpace, light::Color, magic::Spell, physics::MaterialType, record::Field, sound::Sound,
+    FormId, FormType, Forms, Link, image::ImageSpace, light::Color, magic::Spell, physics::MaterialType, record::Field,
+    sound::Sound,
 };
 
 /// A kind of water.
@@ -271,5 +272,12 @@ impl FormType for Water {
             b"GNAM" => self.weather_waters = [(); 3].map(|()| field.link()),
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_sound(&mut self.sound);
+        // What the original takes for water without one.
+        const USUAL: FormId = FormId(0x167);
+        self.image_space = self.image_space.filter(|&space| forms.has(space)).or_else(|| USUAL.link());
     }
 }

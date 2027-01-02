@@ -30,6 +30,7 @@ pub mod sky_pass;
 pub mod surface;
 pub mod sway;
 pub mod texture;
+pub mod thing_pass;
 pub mod visibility;
 pub mod water_pass;
 
