@@ -13,7 +13,7 @@ use f4_oracle::{
 use glam::Vec3;
 
 use super::{
-    Address, Changes,
+    Address, Changes, Dice,
     blasting::{self, FADES, Kept, MATERIALS, Stage, TO_GAME, at},
     call,
     impacts::Both,
@@ -27,23 +27,6 @@ use super::{
 const GENERATOR: Address = 0x1_4384_4430;
 /// How long the last frame took.
 const FRAME_TIME: Address = 0x1_45b5_b6d0;
-
-/// Chance for the situations, apart from that of the game.
-struct Dice(Random);
-
-impl Dice {
-    fn is(&mut self, one_in: u32) -> bool {
-        self.0.below(one_in) == 0
-    }
-
-    fn of<T: Copy>(&mut self, things: &[T]) -> T {
-        things[self.0.below(things.len() as u32) as usize]
-    }
-
-    fn vector(&mut self, most: f32) -> Vec3 {
-        Vec3::from_array([(); 3].map(|()| self.0.between(-most, most)))
-    }
-}
 
 /// Everything that stays the same in all rooms.
 struct Theater {

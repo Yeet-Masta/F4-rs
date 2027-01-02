@@ -1,6 +1,7 @@
 //! Explosions in a room that is easy to work with by hand.
 
-use f4_forms::{FormId, explosion::Throw};
+use f4_ai::perks::Place;
+use f4_forms::{FormId, explosion::Throw, projectile::Projectile};
 use slotmap::KeyData;
 
 use super::*;

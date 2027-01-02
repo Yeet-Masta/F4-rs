@@ -1,5 +1,6 @@
 //! Whom an explosion reaches, and what that does to them.
 
+use f4_core::formulas::explosions::Falloff;
 use f4_forms::{Link, actor_value::ActorValue, explosion::Explosion as Record};
 use f4_physics::BodyKey;
 use f4_world::ReferenceKey;
@@ -165,8 +166,6 @@ impl Explosion {
 
     /// Changes the whole picture for the player.
     fn change_image(&self, distance: f32, events: &mut Vec<Event>) {
-        use f4_core::formulas::explosions::Falloff;
-
         let Some(modifier) = self.design.image_modifier else { return };
         let strength = if self.image_radius > 0.0 {
             Falloff { inner_radius: 0.0, outer_radius: self.image_radius }.power(distance)

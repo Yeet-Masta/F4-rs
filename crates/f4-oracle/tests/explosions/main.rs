@@ -6,7 +6,9 @@ use std::{
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
+use f4_core::random::Random;
 use f4_oracle::game::Game;
+use glam::Vec3;
 
 mod blasting;
 #[path = "../limbs/records.rs"]
@@ -46,6 +48,33 @@ unsafe fn replace_all(game: &mut Game, functions: &[(usize, *const c_void)]) {
     for &(address, function) in functions {
         // SAFETY: the caller vouches for it.
         unsafe { game.replace(address, function) };
+    }
+}
+
+/// Chance for the situations, apart from that of the game.
+struct Dice(Random);
+
+impl Dice {
+    fn is(&mut self, one_in: u32) -> bool {
+        self.0.below(one_in) == 0
+    }
+
+    fn of<T: Copy>(&mut self, things: &[T]) -> T {
+        one_of(self.0.below(things.len() as u32), things)
+    }
+
+    fn vector(&mut self, most: f32) -> Vec3 {
+        Vec3::from_array([(); 3].map(|()| self.0.between(-most, most)))
+    }
+
+    /// A place whose numbers have few digits, so that distances are the same in any order of adding.
+    fn place(&mut self) -> Vec3 {
+        Vec3::from_array([(); 3].map(|()| self.0.integer_between(-1_000, 1_000) as f32 * 2.0))
+    }
+
+    fn number(&mut self) -> f32 {
+        let any = self.0.between(0.0, 200.0);
+        self.of(&[any, any, 0.0, 1.0, 25.0])
     }
 }
 

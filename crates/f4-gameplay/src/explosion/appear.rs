@@ -1,6 +1,5 @@
 //! What one sees and hears once the model of an explosion is there.
 
-use f4_forms::explosion::Explosion as Record;
 use glam::Vec3;
 
 use super::{Event, Explosion, Model, Moment, State};
@@ -84,5 +83,3 @@ impl Explosion {
             || moment.surroundings.water_objects(self.place).iter().any(|place: &Vec3| is_below(place.z))
     }
 }
-
-const _: () = assert!(Record::PERMANENT == 1 << 9, "the flag after it says that water does not count");

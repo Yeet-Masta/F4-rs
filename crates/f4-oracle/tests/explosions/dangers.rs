@@ -24,11 +24,11 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 use super::{
-    Address, Changes, blasting,
+    Address, Changes, Dice, blasting,
     blasting::{TO_GAME, at, vector, write_vector},
     call,
     impacts::Both,
-    mixed, one_of,
+    mixed,
     people::{self, key},
     read,
     room::{self, PEOPLE, PLAYER, address_of, id, number_of, object},
@@ -463,23 +463,6 @@ impl Theater {
 
     fn forms(&self) -> &'static Forms {
         &self.both.ours
-    }
-}
-
-/// Chance for the situations.
-struct Dice(Random);
-
-impl Dice {
-    fn is(&mut self, one_in: u32) -> bool {
-        self.0.below(one_in) == 0
-    }
-
-    fn of<T: Copy>(&mut self, things: &[T]) -> T {
-        one_of(self.0.number(), things)
-    }
-
-    fn vector(&mut self, most: f32) -> Vec3 {
-        Vec3::from_array([(); 3].map(|()| self.0.between(-most, most)))
     }
 }
 
@@ -925,12 +908,9 @@ fn placed_hazards_stay() {
         let hazard = zeros(0x150);
         call!(game, 0x1_40fb_b230, fn(Address) -> Address, hazard);
         write(hazard, at::BASE, write_record(&form.data, form.id));
+        let begin = |game: &Game| call!(game, 0x1_40fb_bac0, fn(Address) -> usize, hazard);
         // SAFETY: the first argument is the object, and nothing else counts.
-        unsafe {
-            game.with_replaced(DYNAMIC_CAST, answers::this as *const c_void, |game| {
-                call!(game, 0x1_40fb_bac0, fn(Address) -> usize, hazard);
-            });
-        }
+        unsafe { game.with_replaced(DYNAMIC_CAST, answers::this as *const c_void, begin) };
         let ours = Hazard::placed(Link::new(form.id), Vec3::ZERO, glam::Mat3::IDENTITY, theater.forms());
         assert_eq!(saved_by_ours(&ours), saved_by_game(&game, hazard), "{}", form.id);
     }

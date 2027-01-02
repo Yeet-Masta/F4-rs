@@ -16,7 +16,7 @@ use f4_oracle::{
 use glam::Vec3;
 
 use super::{
-    Address, Changes, call, one_of,
+    Address, Changes, Dice, call, one_of,
     people::{self, AGGRESSOR, Ours, SCENE, SOURCE, Scene, Seen, TARGET, body_key, key},
     read, rounds,
     weapons::{Arsenal, Body, Weapon},
@@ -49,29 +49,6 @@ mod at {
     pub const PLACE_OF_WEAPON: usize = 0xc8;
     pub const MATERIAL: usize = 0xcc;
     pub const LIMB: usize = 0xd0;
-}
-
-/// Chance for the situations, apart from that of the game.
-struct Dice(Random);
-
-impl Dice {
-    fn is(&mut self, one_in: u32) -> bool {
-        self.0.below(one_in) == 0
-    }
-
-    fn of<T: Copy>(&mut self, things: &[T]) -> T {
-        things[self.0.below(things.len() as u32) as usize]
-    }
-
-    /// A place whose numbers have few digits, so that distances are the same in any order of adding.
-    fn place(&mut self) -> Vec3 {
-        Vec3::from_array([(); 3].map(|()| self.0.integer_between(-1_000, 1_000) as f32 * 2.0))
-    }
-
-    fn number(&mut self) -> f32 {
-        let any = self.0.between(0.0, 200.0);
-        self.of(&[any, any, 0.0, 1.0, 25.0])
-    }
 }
 
 /// What both have for one situation.
@@ -412,7 +389,7 @@ struct Fields {
 impl Fields {
     fn of(hit: &Hit<'_>, arsenal: &Arsenal) -> Self {
         let number = |key| [AGGRESSOR, TARGET, SOURCE].into_iter().find(|&number| Some(people::key(number)) == key);
-        let weapon = hit.weapon.map(|weapon| std::ptr::from_ref(weapon));
+        let weapon = hit.weapon.map(std::ptr::from_ref);
         let forms = &arsenal.loaded.forms;
         let ammo = hit.ammo.map(|ammo| forms.ammo.iter().find(|form| std::ptr::eq(&form.data, ammo)).unwrap().id.0);
         Self {

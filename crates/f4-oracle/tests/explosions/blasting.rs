@@ -40,8 +40,6 @@ pub mod at {
     pub const TARGETS: usize = 0x548;
     pub const SOUNDS: usize = 0x558;
     pub const LIGHT: usize = 0x588;
-    pub const OWNER: usize = 0x590;
-    pub const EXPLODED: usize = 0x594;
     pub const CASTER: usize = 0x5a8;
     pub const WEAPON: usize = 0x5b0;
     pub const FRAMES: usize = 0x5c0;
@@ -1203,10 +1201,9 @@ fn make_stage() -> Stage {
     let limb_bodies: [[Address; PARTS]; PERSONS] = std::array::from_fn(|_| std::array::from_fn(|_| zeros(BODY_SIZE)));
     let parts = std::array::from_fn(|who: usize| {
         let list = zeros(PARTS * 8);
-        for part in 0..PARTS {
+        for (part, &body) in limb_bodies[who].iter().enumerate() {
             let (node, shape) = (node(0), zeros(0x40));
             let collision = object(0x80, &[(0xc8, answers::this as *const c_void)]);
-            let body = limb_bodies[who][part];
             let whose = [who as u32 + 1, part as u32];
             write(node, WHICH_PART, whose);
             write(node, 0x100, collision);
@@ -1303,10 +1300,17 @@ pub struct Kept {
     pub frames: u32,
     pub state: State,
     pub surface: [Vec3; 2],
-    /// Whom it reaches: who, whether they move, whether their limbs are known, the distance and the limbs.
-    pub targets: Vec<(u32, bool, bool, f32, Vec<(u32, u32, f32)>)>,
+    /// Whom it reaches.
+    pub targets: Vec<Reached>,
     pub chain: Option<Links>,
 }
+
+/// Somebody or something that an explosion reaches: who, whether they move, whether their limbs are known, the square of
+/// the distance, and the limbs.
+pub type Reached = (u32, bool, bool, f32, Vec<Limb>);
+
+/// A limb that an explosion reaches: its kind, its condition and its distance.
+pub type Limb = (u32, u32, f32);
 
 /// What the game keeps of a chain: where the next one begins, how strong it and the first one are, for how long it still
 /// waits, whether it does, who was the last one and who the others were.

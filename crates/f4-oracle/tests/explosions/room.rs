@@ -46,14 +46,14 @@ pub mod form {
     pub const CONDITION: u32 = 0x7100;
 }
 
-/// How many kinds of sound handles there are, each with its own length.
+/// How long the longest sound is, in milliseconds.
 const LONGEST: u32 = 9_000;
 
 /// A body in the room.
 #[derive(Clone, Debug)]
 pub struct Body {
     pub ours: Touched,
-    /// Its nearest place in the units of physics, and how far that is from the last explosion.
+    /// Its nearest place, in the units of physics. So is `middle`.
     pub place: Vec3,
     pub material: Option<FormId>,
     pub middle: Vec3,
@@ -81,7 +81,7 @@ pub struct Room {
     pub seed: u32,
     pub frame: u32,
     pub bodies: Vec<Body>,
-    /// The sizes of the things, and where they are.
+    /// Where the things are.
     pub places: HashMap<u32, Vec3>,
     pub addresses: HashMap<u32, Address>,
     pub explosions: Vec<Shown>,
