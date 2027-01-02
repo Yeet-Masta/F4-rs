@@ -22,7 +22,7 @@ mod world;
 
 use self::{
     original::{Answer, Original, STACK, Word, bits},
-    records::{CONSTANT, JUNK, RADIO, RECORDS, SPELL_LISTS},
+    records::{CONSTANT, JUNK, PACKAGES, RADIO, RADIO_BENCH, RECORDS, SPELL_LISTS},
     side::{Side, with_theirs},
     world::{CONDITIONS, MADE, MADE_FORM, SETTINGS, World, things},
 };
@@ -148,14 +148,19 @@ impl Cast {
         let with_buttons = messages.clone().filter(|&id| forms.messages.get(id).unwrap().data.buttons.len() > 1);
         let mut messages: Vec<_> = messages.take(4).collect();
         messages.extend(with_buttons.take(4));
+        // Those with which no conversation begins yet.
+        let is_later = |topic: FormId| {
+            let branch = forms.topics.get(topic).unwrap().data.branch;
+            branch.and_then(|branch| forms.get(branch)).is_some_and(|branch| branch.data.flags & 1 == 0)
+        };
         let in_branches = RECORDS.of(b"DIAL").iter().copied();
-        let in_branches = in_branches.filter(|&id| forms.topics.get(id).unwrap().data.branch.is_some());
+        let in_branches = in_branches.filter(|&id| is_later(id));
         let furniture = RECORDS.of(b"FURN").iter().copied();
         let furniture = furniture.filter(|&id| forms.furniture.get(id).unwrap().data.associated.is_some());
         let mut globals = some(b"GLOB", 6);
         globals.push(CONSTANT);
         let mut activators = some(b"ACTI", 3);
-        activators.push(RADIO);
+        activators.extend([RADIO, RADIO_BENCH]);
         let mut junk = some(b"MISC", 8);
         junk.push(JUNK);
         let weapons = some(b"WEAP", 6);
@@ -176,7 +181,7 @@ impl Cast {
             ("location", some(b"LCTN", 3)),
             ("message", messages),
             ("miscobject", junk.clone()),
-            ("package", some(b"PACK", 6)),
+            ("package", some(b"PACK", 4).into_iter().chain(PACKAGES).collect()),
             ("terminal", some(b"TERM", 2)),
             ("topic", in_branches.take(3).collect()),
             ("topicinfo", some(b"INFO", 5)),
@@ -353,12 +358,21 @@ impl Both {
             forms.retain(|form| !self.ours.gone.contains(form));
             forms[random.below(forms.len() as u32) as usize]
         });
-        let arguments: Vec<_> = native
+        let mut arguments: Vec<_> = native
             .parameters()
             .iter()
             .zip(native.readings())
             .map(|(kind, &reading)| self.argument(kind, reading, random))
             .collect();
+        if class == "FormList" && !arguments.is_empty() && function != "GetAt" && random.below(3) > 0 {
+            // Mostly one of a few, so that it is there already or comes again.
+            let list = original_list(receiver.unwrap());
+            let mut few = [list, self.cast.any[..3].to_vec(), MADE.to_vec(), vec![MADE_FORM]].concat();
+            few.retain(|form| !self.ours.gone.contains(form));
+            let form = few[random.below(few.len() as u32) as usize];
+            let value = Value::Object { handle: Handle::Form(form), class: Name::new("Form") };
+            arguments = vec![(value, Word::Whole(self.original.form(form) as u64))];
+        }
         if self.is_left_out(class, function, receiver, &arguments) {
             return;
         }
@@ -378,11 +392,31 @@ impl Both {
                 // The game only counts to 255.
                 form(0) == Some(MADE_FORM) || self.original.entry_count(receiver.unwrap()) > 200
             }
+            ("FormList", "RemoveAddedForm") => {
+                form(0).is_some_and(|form| self.is_removed_wrongly(receiver.unwrap(), form))
+            }
             // The game adds to what it goes through.
             ("InstanceNamingRules", "MergeWith") => {
                 form(0) == receiver || self.ours.rules.sources(Link::new(receiver.unwrap())).len() > 3
             }
             _ => false,
+        }
+    }
+
+    /// Whether the game takes the wrong thing out of a list, or nothing. It looks for what scripts added as if nothing of
+    /// that were in the world or made by the game. See `lists_keep_what_their_record_says`.
+    fn is_removed_wrongly(&self, list: FormId, form: FormId) -> bool {
+        let list = Link::new(list);
+        let is_passing = |form: &FormId| *form == MADE_FORM || things().any(|thing| thing == *form);
+        let (passing, lasting): (Vec<_>, Vec<_>) = self.ours.lists.of(list).partition(is_passing);
+        let all: Vec<_> = scripts::form_list::forms_in(&self.ours, list).collect();
+        let recorded = &all[passing.len()..all.len() - lasting.len()];
+        if passing.contains(&form) {
+            return false;
+        }
+        match recorded.len().checked_sub(passing.len()) {
+            Some(first) => recorded[first..].contains(&form),
+            None => lasting.contains(&form),
         }
     }
 
@@ -449,6 +483,10 @@ impl Both {
                 assert_eq!(added, original.entries(list), "{class} {list}");
             }
         }
+        for &list in &cast.by_class["formlist"] {
+            let all: Vec<_> = scripts::form_list::forms_in(ours, Link::new(list)).collect();
+            assert_eq!(all, original.listed(list), "{list}");
+        }
         for &rules in &cast.by_class["instancenamingrules"] {
             let (theirs, sources) = original.rules(rules);
             let of_sources: Vec<_> = ours.rules.sources(Link::new(rules)).iter().map(|source| source.id).collect();
@@ -475,8 +513,16 @@ impl Both {
     }
 }
 
+/// The first forms in the record of a list.
+fn original_list(list: FormId) -> Vec<FormId> {
+    let forms = RECORDS.forms.lists.get(list).unwrap().data.forms.iter().flatten().map(|form| form.id);
+    forms.filter(|&form| RECORDS.forms.type_of(form).is_some()).take(4).collect()
+}
+
 /// Pieces of texts for messages.
-const PIECES: [&str; 24] = [
+const PIECES: [&str; 26] = [
+    "%-05.0f|",
+    "%-+7.1f|",
     "You have ",
     "%.0f",
     "%f",
@@ -573,6 +619,73 @@ proptest! {
             both.call(("Math", function, address), None, arguments);
         }
     }
+}
+
+/// The game counts all that scripts added to a list together, but only looks through one part of it. So it can take out what
+/// the record of the list names, or not find what a script added. After the first, `Revert` uses memory of others.
+#[test]
+#[ignore = "needs the game's executable and plugin"]
+fn lists_keep_what_their_record_says() {
+    {
+        let mut both = Both::new(4);
+        let (list, recorded) = both.short_list();
+        both.change_list(list, "AddForm", MADE[0]);
+        let (ours, theirs) = both.change_list(list, "RemoveAddedForm", *recorded.last().unwrap());
+        assert_eq!(ours, [&MADE[..1], &recorded].concat());
+        assert_eq!(theirs, [&MADE[..1], &recorded[..recorded.len() - 1]].concat());
+    }
+
+    // The game cannot use that list any more, so this one is new.
+    let mut both = Both::new(4);
+    let (list, recorded) = both.short_list();
+    let passing: Vec<_> = things().collect();
+    assert!(passing.len() > recorded.len());
+    for &thing in &passing {
+        both.change_list(list, "AddForm", thing);
+    }
+    both.change_list(list, "AddForm", JUNK);
+    let (ours, theirs) = both.change_list(list, "RemoveAddedForm", JUNK);
+    assert_eq!(ours, [&passing[..], &recorded].concat());
+    assert_eq!(theirs, [&passing[..], &recorded, &[JUNK]].concat());
+}
+
+impl Both {
+    /// The shortest list, and what its record names.
+    fn short_list(&self) -> (FormId, Vec<FormId>) {
+        let lists = self.cast.by_class["formlist"].iter().map(|&list| (list, self.original.listed(list)));
+        lists.min_by_key(|(_, forms)| forms.len()).unwrap()
+    }
+
+    /// Adds something to a list or removes it, and gives what is in the list then, here and in the game.
+    fn change_list(&mut self, list: FormId, function: &str, form: FormId) -> (Vec<FormId>, Vec<FormId>) {
+        let function = *FUNCTIONS.iter().find(|known| (known.0, known.1) == ("FormList", function)).unwrap();
+        let value = Value::Object { handle: Handle::Form(form), class: Name::new("Form") };
+        let theirs = Word::Whole(self.original.form(form) as u64);
+        self.call(function, Some(list), vec![(value, theirs)]);
+        (scripts::form_list::forms_in(&self.ours, Link::new(list)).collect(), self.original.listed(list))
+    }
+}
+
+/// Numbers go into the same texts.
+#[test]
+#[ignore = "needs the game's executable and plugin"]
+fn texts_for_numbers_are_the_same() {
+    const LETTERS: &[u8] = b"%% f.0159-+#*dx";
+    let random = &mut Random::new(5);
+    let both = Both::new(5);
+    let mut counts = [0; 2];
+    for _ in 0..30_000 {
+        let text: String = if random.below(2) == 0 {
+            (0..random.below(14)).map(|_| PIECES[random.below(PIECES.len() as u32) as usize]).collect()
+        } else {
+            (0..random.below(9)).map(|_| char::from(LETTERS[random.below(LETTERS.len() as u32) as usize])).collect()
+        };
+        let text = if random.below(20) == 0 { "%.1f".repeat(random.below(5) as usize + 8) } else { text };
+        let is_taken = scripts::message::with_numbers(&text, [0.0; 9]).is_some();
+        assert_eq!(is_taken, both.original.takes_numbers(&text), "{text:?}");
+        counts[usize::from(is_taken)] += 1;
+    }
+    assert!(counts.iter().all(|&count| count > 3000), "{counts:?}");
 }
 
 /// Forms of every type say the same about themselves.

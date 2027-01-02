@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use f4_core::{name::Name, random::Random};
+use f4_core::{name::Name, random::Random, settings::Source};
 use f4_formats::script::Script;
 use f4_forms::{
     FormId, Forms, Link, activator, added::AddedEntries, answer::Answer, condition::Conditions,
@@ -25,6 +25,10 @@ use f4_gameplay::{
         utility::{Pause, Services, Setting},
         weapon::{HandPlace, Shooting, Shot},
     },
+};
+use f4_platform::settings::{
+    Color,
+    current::{self, CurrentSettings},
 };
 use f4_script::{Handle, NoScript, Request, Run, Surroundings, Value, Waiting};
 use f4_world::{ActorKey, Reference, References, calendar::Calendar, places::zones::Zones};
@@ -70,6 +74,7 @@ pub struct World {
     pub has_begun: bool,
     /// What one sees in the world, with its base.
     pub bases: BTreeMap<FormId, FormId>,
+    settings: CurrentSettings,
     /// What went away.
     pub gone: HashSet<FormId>,
 }
@@ -99,6 +104,7 @@ impl World {
             is_in_menu: false,
             has_begun: true,
             bases,
+            settings: settings(),
             gone: HashSet::new(),
         }
     }
@@ -319,19 +325,34 @@ impl Services for World {
         self.side.does(format!("{} calls {}.{}", waiting.stack(), run.class, run.function));
     }
 
-    fn setting(&self, name: &str) -> Option<String> {
-        SETTINGS.iter().find(|known| known.eq_ignore_ascii_case(name)).map(|&known| known.to_owned())
-    }
-
-    fn change_setting(&mut self, name: &str, value: Setting) {
-        let value = match value {
-            Setting::Bool(value) => u32::from(value).to_string(),
-            Setting::Integer(value) => value.cast_unsigned().to_string(),
-            Setting::Number(value) => value.to_bits().to_string(),
-            Setting::Text(value) => value.to_string(),
+    fn change_setting(&mut self, name: &str, value: Setting) -> Result<(), String> {
+        let (written, value) = match value {
+            Setting::Bool(value) => (u32::from(value).to_string(), current::Value::Bool(value)),
+            Setting::Integer(value) => (value.cast_unsigned().to_string(), current::Value::Integer(value)),
+            Setting::Number(value) => (value.to_bits().to_string(), current::Value::Float(value)),
+            Setting::Text(value) => (value.to_string(), current::Value::Text(value.to_string())),
         };
-        self.side.does(format!("{name} is {value}"));
+        self.settings.set(name, value).map_err(|problem| problem.to_string())?;
+        self.side.does(format!("{name} is {written}"));
+        Ok(())
     }
+}
+
+/// The settings with their types.
+fn settings() -> CurrentSettings {
+    let mut settings = CurrentSettings::default();
+    for name in SETTINGS {
+        let value = match name.as_bytes()[0] {
+            b'b' => current::Value::Bool(false),
+            b'i' => current::Value::Integer(0),
+            b'f' => current::Value::Float(0.0),
+            b'u' => current::Value::Unsigned(0),
+            b'r' => current::Value::Color(Color::default()),
+            _ => current::Value::Text(String::new()),
+        };
+        settings.declare(Source::Ini, name, value);
+    }
+    settings
 }
 
 impl Shooting for World {

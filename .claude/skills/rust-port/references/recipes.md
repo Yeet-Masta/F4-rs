@@ -62,13 +62,15 @@ Example: `crates/f4-formats/src/strings.rs`; larger: `crates/f4-formats/src/nif.
 
 ## A function for scripts
 
-Example: the text at the start of `crates/f4-script/src/native.rs`, and `crates/f4-script/tests/made_up_class.rs`.
+Example: `crates/f4-gameplay/src/scripts/global_variable.rs`, and with a trait for what is not there yet `scripts/keyword.rs`. Tested in `crates/f4-oracle/tests/script_classes/`. How calls work: the text at the start of `crates/f4-script/src/native.rs`, and `crates/f4-oracle/tests/script_natives/example.rs`.
 
-1. One file for each script class, with its functions and an `add_to(natives)` that registers them. They belong into `f4-gameplay`.
-2. The Rust signature is what scripts see. Write the line from the `.psc` into the doc comment.
-3. A latent function returns `Option<Waiting<T>>`.
-4. What scripts do is **locked**: wrong arguments, missing objects and the order of events as in the original, bugs included.
-5. Check `call.complain` against the texts that the original writes into the log.
+1. `F4_NATIVES=<file>` with the test `script_natives` writes all functions of the game as Rust would declare them. Begin with the line from there.
+2. One file for each script class, with its functions and an `add_to(natives)` that registers them. They belong into `f4-gameplay`. Call it from `add_small_classes` or a function like it, so that the test `a_class_fits_the_game` holds each against the game with `Signature::fits`.
+3. The Rust signature is what scripts see. Write the line from the `.psc` into the doc comment.
+4. A latent function returns `Option<Waiting<T>>`.
+5. What scripts do is **locked**: wrong arguments, missing objects and the order of events as in the original, bugs included.
+6. Check `call.complain` against the texts that the original writes into the log.
+7. What the world does not have yet is a small trait beside the functions, in words of the game.
 
 ## Something that is in the world
 

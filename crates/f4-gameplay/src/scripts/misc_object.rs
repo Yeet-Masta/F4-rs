@@ -26,6 +26,5 @@ fn component_count<W: Basics>(
     };
     let thing = number(thing).and_then(|thing| world.forms().misc_items.get(thing));
     let components = thing.map_or(&[][..], |thing| &thing.data.components);
-    // If it is there twice, the last one counts.
-    components.iter().rev().find(|(other, _)| Some(other.id) == number(component)).map_or(0, |&(_, count)| count)
+    components.iter().find(|(other, _)| Some(other.id) == number(component)).map_or(0, |&(_, count)| count)
 }

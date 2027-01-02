@@ -55,7 +55,8 @@ impl AddedForms {
         self.0.remove(&list.id);
     }
 
-    /// Takes something out of a list that a script added. As in the original, the last one comes to its place.
+    /// Takes something out of a list that a script added. As in the original, the last one comes to its place. Unlike there,
+    /// what the record names always stays.
     pub fn remove(&mut self, list: Link<list::FormList>, form: FormId) {
         let Some(added) = self.0.get_mut(&list.id) else { return };
         for forms in [&mut added.passing, &mut added.lasting] {
@@ -161,5 +162,33 @@ fn remove_added_form<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: Li
 fn revert<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List) {
     if let Some(list) = link(Some(list)) {
         world.added_forms_mut().clear(list);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link, list::FormList};
+
+    use super::{Added, AddedForms};
+
+    #[test]
+    fn the_last_one_takes_the_place_of_what_is_removed() {
+        let list = Link::<FormList>::new(FormId(0x800));
+        let [passing, lasting] =
+            [[0xff00_0800, 0xff00_0801, 0xff00_0802], [1, 2, 3]].map(|ids| ids.map(FormId).to_vec());
+        let mut forms = AddedForms([(list.id, Added { passing, lasting })].into());
+        let all = |forms: &AddedForms| forms.of(list).map(|form| form.0).collect::<Vec<_>>();
+        forms.remove(list, FormId(1));
+        assert_eq!(all(&forms), [0xff00_0800, 0xff00_0801, 0xff00_0802, 3, 2]);
+        forms.remove(list, FormId(0xff00_0800));
+        assert_eq!(all(&forms), [0xff00_0802, 0xff00_0801, 3, 2]);
+        // It is not there.
+        forms.remove(list, FormId(7));
+        assert_eq!(all(&forms).len(), 4);
+        for form in [2, 3, 0xff00_0801, 0xff00_0802] {
+            forms.remove(list, FormId(form));
+        }
+        // A list without anything added is like one that nobody ever changed, so that no save has it.
+        assert_eq!(forms, AddedForms::default());
     }
 }

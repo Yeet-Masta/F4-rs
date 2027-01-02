@@ -28,13 +28,13 @@ pub trait Services: Basics {
     /// Runs a function, and then lets a script go on with what it gives.
     fn run_for(&mut self, run: Run, waiting: Waiting<Value>);
 
-    /// The name of a setting from the files of the player, as the program spells it. Case does not matter in the one that
-    /// is asked for, which ends in a colon and the section.
-    fn setting(&self, name: &str) -> Option<String>;
-
-    /// Changes such a setting for as long as the program runs, and tells whoever needs to know. The value has the type of
-    /// the setting. As in the original, nobody is told of texts.
-    fn change_setting(&mut self, name: &str, value: Setting);
+    /// Changes a setting of the player's files for as long as the program runs, and tells whoever has to hear of it. The
+    /// name ends in a colon and the section.
+    ///
+    /// # Errors
+    ///
+    /// If there is no such setting, or if it has values of another type: what the log says then.
+    fn change_setting(&mut self, name: &str, value: Setting) -> Result<(), String>;
 }
 
 /// How long a script waits.
@@ -59,18 +59,6 @@ pub enum Setting {
     Number(f32),
     /// Text.
     Text(Arc<str>),
-}
-
-impl Setting {
-    /// The letters with which the names of such settings begin, and what the log calls them.
-    fn kind(&self) -> (&'static [char], &'static str) {
-        match self {
-            Self::Bool(_) => (&['b'], "a boolean"),
-            Self::Integer(_) => (&['i'], "an int"),
-            Self::Number(_) => (&['f'], "a float"),
-            Self::Text(_) => (&['s', 'S'], "a string"),
-        }
-    }
 }
 
 /// Adds the functions of this class.
@@ -231,13 +219,7 @@ fn call_global_function_no_wait<W: Services>(
 
 /// `Function SetINIBool(string ini, bool value) global native`, and the same for other types.
 fn set(call: &mut Call<'_>, world: &mut impl Services, name: &str, value: Setting) {
-    let Some(known) = world.setting(name) else {
-        return refuse(call, &format!("INI setting \"{name}\" does not exist"));
-    };
-    let (letters, kind) = value.kind();
-    if known.starts_with(letters) {
-        world.change_setting(&known, value);
-    } else {
-        refuse::<()>(call, &format!("INI setting \"{name}\" is not {kind}"));
+    if let Err(problem) = world.change_setting(name, value) {
+        call.complain(Severity::Error, problem);
     }
 }

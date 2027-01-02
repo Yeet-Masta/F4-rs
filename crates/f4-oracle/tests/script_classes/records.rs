@@ -52,6 +52,11 @@ pub const JUNK: FormId = FormId(0x00ff_f104);
 /// A radio.
 pub const RADIO: FormId = FormId(0x00ff_f105);
 
+/// The same as a piece of furniture.
+pub const RADIO_BENCH: FormId = FormId(0x00ff_f106);
+/// Packages that are based on another one, each of another kind. Only those of the first two can be.
+pub const PACKAGES: [FormId; 3] = [FormId(0x00ff_f107), FormId(0x00ff_f108), FormId(0x00ff_f109)];
+
 /// Everything that was read.
 pub struct Records {
     pub forms: Forms,
@@ -93,12 +98,20 @@ fn made_up(component: FormId) -> Vec<u8> {
     let count = |count: u8| field(b"LLCT", &[count]);
     let spells = [count(3), entry(1, SPELL), entry(4, SPELL), entry(9, SPELL)];
     let components = [(component, 3_u32), (component, 5)].map(|(form, count)| [form.0, count].map(u32::to_le_bytes));
+    let radio = field(b"FNAM", &(1_u16 << 4).to_le_bytes());
+    let package = |(id, kind): (FormId, u8)| {
+        let about = [&[0; 4][..], &[kind], &[0; 7]].concat();
+        let based_on = [0, PACKAGES[0].0, 0].map(u32::to_le_bytes);
+        record(b"PACK", id, 0, &[field(b"PKDT", &about), field(b"PKCU", based_on.as_flattened())])
+    };
     [
         group(b"SPEL", &[record(b"SPEL", SPELL, 0, &[])]),
         group(b"LVSP", &[record(b"LVSP", SPELL_LISTS[0], 0, &spells), record(b"LVSP", SPELL_LISTS[1], 0, &[])]),
         group(b"GLOB", &[record(b"GLOB", CONSTANT, 1 << 6, &[field(b"FLTV", &4.5_f32.to_le_bytes())])]),
         group(b"MISC", &[record(b"MISC", JUNK, 0, &[field(b"CVPA", components.as_flattened().as_flattened())])]),
-        group(b"ACTI", &[record(b"ACTI", RADIO, 0, &[field(b"FNAM", &(1_u16 << 4).to_le_bytes())])]),
+        group(b"ACTI", &[record(b"ACTI", RADIO, 0, std::slice::from_ref(&radio))]),
+        group(b"FURN", &[record(b"FURN", RADIO_BENCH, 0, &[radio])]),
+        group(b"PACK", &PACKAGES.into_iter().zip([18, 19, 5]).map(package).collect::<Vec<_>>()),
     ]
     .concat()
 }

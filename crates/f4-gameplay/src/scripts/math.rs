@@ -80,3 +80,34 @@ fn power(call: &mut Call<'_>, base: f32, exponent: f32) -> f32 {
         0.0
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_script::{Call, StackId};
+
+    use super::{angle_of, of_angle, power};
+
+    /// What a function gives, and how often it complains.
+    fn run(function: impl FnOnce(&mut Call<'_>) -> f32) -> (f32, usize) {
+        let mut complaints = Vec::new();
+        let result = function(&mut Call::new(StackId(0), &mut complaints));
+        (result, complaints.len())
+    }
+
+    #[test]
+    fn angles_are_in_degrees() {
+        assert!((run(|call| of_angle(call, 30.0, f32::sin)).0 - 0.5).abs() < 1e-6);
+        assert!((run(|call| angle_of(call, 1.0, f32::asin, "")).0 - 90.0).abs() < 1e-4);
+        assert_eq!(run(|call| of_angle(call, 15_100.0, f32::sin)), (0.0, 1));
+        assert_eq!(run(|call| angle_of(call, 1.5, f32::asin, "")), (0.0, 1));
+    }
+
+    #[test]
+    fn nothing_has_no_negative_power() {
+        assert_eq!(run(|call| power(call, 2.0, -1.0)), (0.5, 0));
+        assert_eq!(run(|call| power(call, 0.0, 0.0)), (1.0, 0));
+        // So little counts as nothing.
+        assert_eq!(run(|call| power(call, 0.000_05, -1.0)), (0.0, 1));
+        assert_eq!(run(|call| power(call, 0.0, f32::NAN)), (0.0, 1));
+    }
+}

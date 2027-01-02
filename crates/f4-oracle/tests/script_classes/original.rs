@@ -789,6 +789,22 @@ impl Original {
         call!(self.game, 0x1_413b_0170, fn(Object, i8), callback, button);
     }
 
+    /// Whether the text of a message can have numbers in it.
+    pub fn takes_numbers(&self, text: &str) -> bool {
+        let text = CString::new(text).unwrap();
+        call!(self.game, 0x1_404b_5cf0, fn(*const c_char) -> bool, text.as_ptr())
+    }
+
+    /// What is in a list, in the order in which scripts see it. Some of it may be gone.
+    pub fn listed(&self, list: FormId) -> Vec<FormId> {
+        let list = self.form(list);
+        let numbers: Object = read(list, 0x38);
+        let count = if numbers == 0 { 0 } else { read::<u32>(numbers, 0x10) };
+        let by_number = (0..count as usize).map(|place| FormId(read(read(numbers, 0), place * 4)));
+        let forms = (0..read::<u32>(list, 0x30) as usize).map(|place| id_of(read(read(list, 0x20), place * 8)));
+        by_number.chain(forms).collect()
+    }
+
     /// The value of a variable.
     pub fn variable(&self, variable: FormId) -> u32 {
         bits(read(self.form(variable), 0x30))
