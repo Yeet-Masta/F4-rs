@@ -20,6 +20,7 @@ pub mod path;
 pub mod seated;
 pub mod shake;
 pub mod shot;
+pub mod solid;
 pub mod spring;
 pub mod staged;
 pub mod third_person;

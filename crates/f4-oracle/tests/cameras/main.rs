@@ -11,6 +11,7 @@ mod buttons;
 mod dialogues;
 mod path_choice;
 mod shots;
+mod solid;
 mod staged;
 
 use std::{
