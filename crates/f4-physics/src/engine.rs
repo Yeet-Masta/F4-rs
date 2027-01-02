@@ -38,6 +38,7 @@
 
 pub mod body;
 mod broad;
+pub mod carry;
 pub mod cells;
 mod change;
 pub mod contact;
@@ -386,6 +387,14 @@ impl Engine {
         }
     }
 
+    /// The second half of a step, after [`begin_step`](Self::begin_step) and whatever else is to be done once all contacts are
+    /// known: pushes bodies apart, lets them go on and rest, and tells which joints broke.
+    pub fn end_step(&mut self, events: &mut Vec<Event>) {
+        self.solve(&mut ());
+        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
+        self.finish();
+    }
+
     /// Forgets which contacts of moving bodies had to be found anew, as that has happened.
     fn settle(&mut self) {
         for key in &self.awake {
@@ -411,6 +420,11 @@ impl Engine {
         self.new_pairs.clear();
         self.woken.clear();
         self.tired.clear();
+    }
+
+    /// The middle of the space, in units of the game.
+    pub fn center(&self) -> Vec3 {
+        self.grid.center() * METER
     }
 
     /// Moves the space by whole cells until a point is about in its middle, and returns the bodies that are outside
@@ -545,9 +559,7 @@ impl Physics for Engine {
     /// or woke in [`Engine::rested`] and [`Engine::roused`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
-        self.solve(&mut ());
-        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
-        self.finish();
+        self.end_step(events);
     }
 }
 
