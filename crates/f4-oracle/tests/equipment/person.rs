@@ -223,6 +223,7 @@ pub fn with_all_of_game(action: impl FnOnce(&'static Loaded, &mut Game)) {
         (0x1_459d_cdc0, special.repair_kit.map(|form| form.id)),
     ];
     let has_no_number = game.thread_local::<bool>(HAS_NO_NUMBER);
+    let interface = call!(game, 0x1_40d4_5280, fn(Address) -> Address, zeros(0xd0));
     // SAFETY: the game has pointers and a byte of this thread there, and the objects have what the functions here read.
     unsafe {
         for (object, form) in objects {
@@ -234,7 +235,7 @@ pub fn with_all_of_game(action: impl FnOnce(&'static Loaded, &mut Game)) {
         *game.global::<Address>(MANAGER) = zeros(0x200);
         *game.global::<Address>(MENUS) = zeros(0x400);
         *game.global::<Address>(SAVES) = zeros(0x1000);
-        *game.global::<Address>(INTERFACE) = call!(game, 0x1_40d4_5280, fn(Address) -> Address, zeros(0xd0));
+        *game.global::<Address>(INTERFACE) = interface;
     }
     action(loaded, &mut game);
     // SAFETY: as above.
