@@ -1,73 +1,153 @@
-//! Limbs that the game's own shader cuts off.
+//! Limbs that the game's own shader cuts off, on `llvmpipe`.
 
-use std::collections::BTreeMap;
+mod divided;
+mod told;
 
-use f4_core::{maths::Transform, name::Name};
-use f4_formats::{
-    archive::{Archive, Entry},
-    body::SegmentBones,
-    nif::{Block, Nif, shape::{SegmentedTriShape, VertexLayout, VertexPart}},
-    shader::read_shaders,
+use std::{
+    collections::BTreeMap,
+    sync::{LazyLock, Mutex},
 };
-use f4_oracle::data::{archives, path_of};
-use f4_render::limb_cut::{Blade, Cutter, Pieces, Side, Source};
-use f4_scene::{limbs::{cut, segments::ShownSegments}};
-use glam::Vec3;
-use half::f16;
 
-use super::{processor, shaders};
+use f4_core::{
+    maths::Transform,
+    name::Name,
+    random::Random,
+};
+use f4_formats::{
+    archive::Archive,
+    body::SegmentBones,
+    nif::{
+        Block, Nif,
+        shape::{SegmentedTriShape, SkinBones, TriShape},
+    },
+};
+use f4_oracle::data::{archives, each, path_of};
+use f4_render::limb_cut::Side;
+use f4_scene::limbs::{cut, segments::ShownSegments};
 
-fn place(layout: VertexLayout, corners: &[u8], index: u16) -> Vec3 {
-    let start = usize::from(index) * layout.size() + layout.offset(VertexPart::Position).unwrap();
-    Vec3::from([0, 2, 4].map(|o| f16::from_le_bytes([corners[start + o], corners[start + o + 1]]).to_f32()))
+/// A mesh of a body, of clothes or of armor.
+struct Worn {
+    path: String,
+    /// The file itself, for the game.
+    file: Vec<u8>,
+    mesh: Nif,
 }
-fn eye(p: &Pieces, index: u16) -> f32 {
-    let start = usize::from(index) * p.layout.size() + p.layout.offset(VertexPart::Eye).unwrap();
-    f32::from_le_bytes(p.corners[start..start + 4].try_into().unwrap())
+
+/// A shape of such a mesh with segments and a skin.
+struct Shape<'a> {
+    triangles: &'a TriShape,
+    fitted: &'a SkinBones,
+    shown: ShownSegments,
+    /// The bones of its parts, if there is a file that says so.
+    bones: Option<&'a SegmentBones>,
+    /// The names of the bones of its skin.
+    names: Vec<Name>,
 }
 
-#[test]
-#[ignore = "explore"]
-fn explore() {
-    let (device, queue) = processor();
-    let package = shaders();
-    let groups = read_shaders(&package).unwrap();
-    let t = std::time::Instant::now();
-    let cutter = Cutter::new(&device, &queue, &groups).unwrap();
-    println!("cutter {:?}", t.elapsed());
-    let archives: Vec<Archive> = archives().into_iter().map(|(_, a)| a).collect();
-    let find = |path: &str| archives.iter().flat_map(|a| a.entries().iter().map(move |e| (a, e))).find(|(_, e): &(&Archive, &Entry)| path_of(e).eq_ignore_ascii_case(path)).map(|(a, e)| a.read(e).unwrap());
-    let nif = Nif::read(&find(r"meshes\actors\character\characterassets\malebody.nif").unwrap()).unwrap();
-    for block in &nif.blocks {
-        let Block::BSSubIndexTriShape(shape) = block else { continue };
-        let SegmentedTriShape { shape, segments } = &**shape;
-        let name = &shape.geometry.placed.object.name;
-        println!("{name} {} triangles {} corners file {} layout {:x}", shape.triangles.len(), shape.vertex_count, segments.file, shape.geometry.layout.bits);
-        let ssf = find(&segments.file).or_else(|| find(&format!(r"meshes\{}", segments.file))).unwrap();
-        let bones: BTreeMap<Box<str>, SegmentBones> = SegmentBones::read(&ssf).unwrap();
-        let bones = bones.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, b)| b);
-        let shown = ShownSegments::new(segments, shape.triangles.len());
-        let of = cut::Shape { segments: &shown, bones };
-        let Some(Block::BSSkinInstance(skin)) = nif.get(shape.geometry.skin) else { panic!() };
-        let Some(Block::BSSkinBoneData(fitted)) = nif.get(skin.data) else { panic!() };
-        for (number, bone) in skin.bones.iter().enumerate() {
-            let bone_name: Name = nif.get(*bone).unwrap().placed().unwrap().object.name;
-            let bare = Name::new(bone_name.trim_end_matches("_skin"));
-            for segment in 0..shown.len() {
-                let Some(offset) = of.closest_cut(segment, bare, 5.0) else { continue };
-                let back: Transform = fitted.bones[number].transform.inverse();
-                let blade = Blade { place: back.point(Vec3::X * offset.max(0.0)), to_body: back.rotation * -Vec3::X, bone: back.rotation };
-                let sides = cut::sides(&of, segment, bare);
-                let parts: Vec<_> = sides.iter().map(|(r, s)| (r.clone(), match s { cut::Side::Divided => Side::Divided, cut::Side::Sorted => Side::Sorted, cut::Side::Body => Side::Body, cut::Side::Limb => Side::Limb })).collect();
-                let t = std::time::Instant::now();
-                let p = cutter.cut(&Source { layout: shape.geometry.layout, corners: &shape.vertices, triangles: &shape.triangles }, &parts, &blade).unwrap();
-                println!("{segment} {bone_name} at {offset}: {parts:?} {:?}: body {} limb {} ends {} {} cuffs {} {} corners {} {:?}", t.elapsed(), p.body.len(), p.limb.len(), p.body_end.len(), p.limb_end.len(), p.body_cuff.len(), p.limb_cuff.len(), p.corners.len() / p.layout.size(), p.section);
-                for (what, list) in [("be", &p.body_end), ("le", &p.limb_end), ("bc", &p.body_cuff)] {
-                    for t in list.iter().take(6) {
-                        println!("   {what} {t:?} eyes {:?} dist {:?}", t.map(|i| eye(&p, i)), t.map(|i| (place(p.layout, &p.corners, i) - blade.place).dot(blade.to_body)));
-                    }
-                }
+static ARCHIVES: LazyLock<Vec<Archive>> =
+    LazyLock::new(|| archives().into_iter().map(|(_, archive)| archive).collect());
+
+/// The bones of the parts of all meshes, by the path of the file in small letters.
+static BONES: LazyLock<BTreeMap<String, BTreeMap<Box<str>, SegmentBones>>> = LazyLock::new(|| {
+    let bones = Mutex::new(BTreeMap::new());
+    each_file(".ssf", |path, file| {
+        bones.lock().unwrap().insert(path.to_owned(), SegmentBones::read(&file).map_err(|error| error.to_string())?);
+        Ok(())
+    });
+    bones.into_inner().unwrap()
+});
+
+/// Calls `check` with the path in small letters and the contents of each file that belongs to people, creatures or what
+/// they wear.
+fn each_file(end: &str, check: impl Fn(&str, Vec<u8>) -> Result<(), String> + Sync) {
+    const FOLDERS: [&str; 3] = [r"meshes\actors\", r"meshes\armor\", r"meshes\clothes\"];
+    let files = ARCHIVES.iter().flat_map(|archive| archive.entries().iter().map(move |entry| (archive, entry)));
+    let files = files.map(|(archive, entry)| (archive, entry, path_of(entry).to_ascii_lowercase()));
+    let is_wanted = |path: &str| path.ends_with(end) && FOLDERS.iter().any(|folder| path.starts_with(folder));
+    let files: Vec<_> = files.filter(|(.., path)| is_wanted(path)).collect();
+    each(&files, |(archive, entry, path)| {
+        let contents = archive.read(entry).map_err(|error| error.to_string())?;
+        check(path, contents).map_err(|error| format!("{path}: {error}"))
+    });
+}
+
+/// Calls `check` with all meshes that people and creatures wear and that have a shape that can be cut.
+fn each_worn(check: impl Fn(&Worn) -> Result<(), String> + Sync) {
+    each_file(".nif", |path, file| {
+        // Two meshes are of versions that the original does not read either.
+        let Ok(mesh) = Nif::read(&file) else { return Ok(()) };
+        let worn = Worn { path: path.to_owned(), file, mesh };
+        let can_be_cut = |shape: &Shape<'_>| (0..shape.shown.len()).any(|segment| !shape.cuttable(segment).is_empty());
+        if worn.shapes().iter().any(can_be_cut) { check(&worn) } else { Ok(()) }
+    });
+}
+
+impl Worn {
+    /// The shapes with segments and a skin, from top to bottom, without those that the game never cuts.
+    fn shapes(&self) -> Vec<Shape<'_>> {
+        let parts = f4_scene::mesh::parts(&self.mesh).into_iter();
+        parts.filter_map(|part| Shape::of(&self.mesh, part.block)).collect()
+    }
+
+    /// Numbers that are always the same for this mesh.
+    fn random(&self) -> Random {
+        Random::new(f4_core::crc::crc32(0, self.path.bytes()))
+    }
+}
+
+impl<'a> Shape<'a> {
+    fn of(mesh: &'a Nif, block: usize) -> Option<Self> {
+        /// A flag of shapes that the game never cuts.
+        const STAYS_WHOLE: u32 = 1 << 20;
+        let Block::BSSubIndexTriShape(shape) = &mesh.blocks[block] else { return None };
+        let SegmentedTriShape { shape: triangles, segments } = &**shape;
+        if triangles.geometry.placed.flags & STAYS_WHOLE != 0 {
+            return None;
+        }
+        let Some(Block::BSSkinInstance(skin)) = mesh.get(triangles.geometry.skin) else { return None };
+        let Some(Block::BSSkinBoneData(fitted)) = mesh.get(skin.data) else { return None };
+        let path = segments.file.to_ascii_lowercase();
+        let path = if path.starts_with(r"meshes\") { path } else { format!(r"meshes\{path}") };
+        let name = &*triangles.geometry.placed.object.name;
+        let bones = BONES.get(&path).and_then(|file| file.iter().find(|(shape, _)| shape.eq_ignore_ascii_case(name)));
+        let bones = bones.map(|(_, bones)| bones);
+        let name = |bone| mesh.get(bone).and_then(Block::placed).map(|placed| placed.object.name);
+        let names = skin.bones.iter().map(|&bone| name(bone)).collect::<Option<_>>()?;
+        Some(Self { triangles, fitted, shown: ShownSegments::new(segments, triangles.triangles.len()), bones, names })
+    }
+
+    fn as_cut(&self) -> cut::Shape<'_> {
+        cut::Shape { segments: &self.shown, bones: self.bones }
+    }
+
+    /// The bones that can be cut in a segment, with their number in the skin.
+    fn cuttable(&self, segment: usize) -> Vec<(Name, usize)> {
+        let numbered = self.names.iter().enumerate().map(|(number, name)| {
+            (Name::new(name.strip_suffix("_skin").unwrap_or(name)), number)
+        });
+        let mut found: Vec<(Name, usize)> = Vec::new();
+        for (name, number) in numbered {
+            let is_new = found.iter().all(|(known, _)| *known != name);
+            if is_new && self.as_cut().closest_cut(segment, name, 0.0).is_some() {
+                found.push((name, number));
             }
         }
+        found
+    }
+
+    /// The parts of a segment for the renderer.
+    fn parts(&self, segment: usize, bone: Name) -> Vec<(std::ops::Range<usize>, Side)> {
+        let side = |side| match side {
+            cut::Side::Divided => Side::Divided,
+            cut::Side::Sorted => Side::Sorted,
+            cut::Side::Body => Side::Body,
+            cut::Side::Limb => Side::Limb,
+        };
+        cut::sides(&self.as_cut(), segment, bone).into_iter().map(|(range, of)| (range, side(of))).collect()
+    }
+
+    /// From the bone with this number to the shape, where it was fitted.
+    fn place_of(&self, number: usize) -> Transform {
+        self.fitted.bones[number].transform.inverse()
     }
 }

@@ -26,7 +26,7 @@ use f4_scene::{
     actor::{Actor, Hold},
     limbs::{
         comes_off_whole, cut,
-        segments::{self, ShownSegments},
+        segments::ShownSegments,
         swap, wound,
     },
 };
@@ -264,10 +264,14 @@ impl<'g> Victim<'_, 'g> {
         bones.find_map(|(name, bone)| Some(self.rest_of(*name)? * bone.transform))
     }
 
-    /// A shape with segments and a skin.
+    /// A shape with segments and a skin, unless its file says that it never loses limbs.
     fn cuttable<'s>(&self, library: &mut Library<'_>, shape: &'s Shape) -> Option<Cuttable<'s>> {
+        const STAYS_WHOLE: u32 = 1 << 20;
         let Block::BSSubIndexTriShape(block) = &shape.file.blocks[shape.block] else { return None };
         let SegmentedTriShape { shape: triangles, segments } = &**block;
+        if triangles.geometry.placed.flags & STAYS_WHOLE != 0 {
+            return None;
+        }
         let Some(Block::BSSkinInstance(skin)) = shape.file.get(triangles.geometry.skin) else { return None };
         let Some(Block::BSSkinBoneData(fitted)) = shape.file.get(skin.data) else { return None };
         let name = |bone| shape.file.get(bone).and_then(Block::placed).map(|placed| placed.object.name);
@@ -365,11 +369,10 @@ fn segment_bones(library: &mut Library<'_>, file: &str, shape: &str) -> Option<S
 
 /// Hides the ends of limbs and wounds that are in the mesh, as nothing has happened to them yet.
 fn hide_gore(shown: &mut ShownSegments) {
-    use segments::Slot;
     for segment in 0..shown.len() {
         let slots: Vec<_> = shown.slots(segment).collect();
         for (part, slot) in slots.into_iter().enumerate() {
-            if [Slot::LIMB_CAP, Slot::BODY_CAP, Slot::WOUND].contains(&slot) {
+            if slot.is_gore() {
                 shown.hide_part(segment, part);
             }
         }
