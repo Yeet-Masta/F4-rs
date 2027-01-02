@@ -214,6 +214,15 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Something that has to be tried again while 512 new things were put off | Is forgotten, and its script waits for ever | Is kept | Nobody, unless a mod puts off hundreds of things in each frame | None |
 | `bEnableProfiling:Papyrus` | Writes files with the times of scripts | Does nothing | Who measures scripts | None |
 | Logs in letters that are not English | In the code page of Windows | In UTF-8 | Who reads such a log | None |
+| Blocks that are made at run time and are 1 to 20 mm thick, such as a very thin trigger | Two corners can become one, and now and then a part of the plate is missing | All corners stay | Who walks through such a trigger and is not noticed | None: `blocks_are_made_the_same` leaves them out |
+| How heavy stretched shapes are if their file does not say it | As heavy as a block around them, up to ten times too much | As heavy as the shape | Who pushes one of the 13 stretched things that can move | None |
+| How hard flat shapes with more than three corners are to turn | 1.5 times harder for each triangle, but not for its way around the middle | 1.5 times harder for all of it | Nobody: the flat ones in the files stand still | `flat_shapes_weigh_as_much_but_turn_harder` in `crates/f4-oracle/tests/solids.rs` |
+| How heavy flat shapes with four corners are | 2 kg, whatever their size | By their size, as all others | Nobody, as above | None |
+| Triangles that lie diagonally and are thick | Their middle and how hard they are to turn are partly those of a block | Their own | Nobody, as above | None |
+| A package to tell somebody to leave | Leaves one of four inputs to chance: whatever was in memory says where the other one has to be for it to end | There is none | Nobody, or people who stop or never stop to follow | None: `the_game_makes_the_same_packages` leaves it out |
+| A place that is about another input, which is not there or is no target | Crashes | Is nowhere | Nobody, unless a mod has one | None, as the original crashes |
+| A save with an input of a type that there is not | Crashes | Is an error | Nobody | None, as the original crashes |
+| A place that is nowhere in the record | Is written into each save, though everybody has the same one for it | Is not written | Nobody | `made_up_packages_give_the_same_inputs` in `crates/f4-oracle/tests/package_inputs.rs` |
 
 ## Found, and not changed yet
 
@@ -276,6 +285,7 @@ Mistakes that mods may rely on:
 - What is not a number equals every number in conditions (`Comparison::holds`).
 - Clear things and effects that more lamps reach than they can be drawn with keep the lamps that reach them least, if they are smaller than 150 units.
 - A clear thing in the passage between two rooms does not get the light of a lamp that only reaches the room that comes first.
+- A save loses some of what packages have: the keyword of a place that is linked by one, and that the target became another one if only its subject differs.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
