@@ -245,8 +245,8 @@ impl<'a> Job<'a> {
         if self.go_beside_meshes() {
             return Ok(Reached::Complete);
         }
-        self.get_onto_meshes()?;
         self.leave_meshes()?;
+        self.get_onto_meshes()?;
         if !self.request.never_straight && self.can_go_straight() {
             self.path.points.append(&mut self.before_meshes);
             self.path.points.extend([self.start, self.goal].map(|stop| self.point_at(&stop)));
