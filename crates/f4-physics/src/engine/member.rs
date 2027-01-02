@@ -72,7 +72,8 @@ impl Engine {
         let weight = weight(description, scale);
         let properties = Properties::of(description.damping, description.top_speed);
         let body = Body::new(Place::new(description.pose), weight, properties);
-        self.bodies.insert(key, Body { shape_mass: description.shape_mass, ..body });
+        self.bodies
+            .insert(key, Body { shape_mass: description.shape_mass, reports_hits: description.reports_hits, ..body });
         if description.is_trigger {
             self.triggers.push(key);
         }

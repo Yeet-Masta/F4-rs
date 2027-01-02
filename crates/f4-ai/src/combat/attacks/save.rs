@@ -8,7 +8,7 @@ use glam::Vec3;
 
 use super::{
     Blow, Burst, ChargedShot, EquipIndex, GunContext, HandContext, HiddenReload, Memory, Rules, Shots, StrikeContext,
-    StrikeSettings, Striking, Task, ThrowContext,
+    Striking, Task, ThrowContext,
     blocks::{Blocking, BlockingDanger},
     bows::{BowContext, BowShot},
     combatant::Combatant,
@@ -47,6 +47,17 @@ const SPECIAL_TIMER: &str = "SpecialAttackRestrictionTimer";
 const NOWHERE: f32 = f32::MAX;
 
 impl Memory {
+    /// Finds the strikes that somebody has after this came from a save, where only their timers are.
+    pub(in crate::combat) fn find_strikes(&mut self, rests: &[Timer], who: &impl Combatant, rules: &Rules) {
+        if let Self::Strikes(context) = self {
+            // Somebody can have other attacks by now, if mods have changed.
+            context.gather(who, &rules.strikes);
+            for (strike, rest_timer) in context.strikes.iter_mut().zip(rests) {
+                strike.rest_timer = *rest_timer;
+            }
+        }
+    }
+
     /// Writes it.
     pub fn save(&self, archive: &mut impl Archive, clock: Clock, writer: &mut Writer<'_>) {
         match self {
@@ -120,7 +131,22 @@ impl Task {
         clock: Clock,
         reader: &mut Reader<'_>,
     ) -> Result<Memory> {
-        Ok(match self {
+        let (mut memory, rests) = self.load_alone(context, archive, clock, reader)?;
+        memory.find_strikes(&rests, who, rules);
+        Ok(memory)
+    }
+
+    /// Does the same without a look at who it is for. The timers belong to the strikes of whoever it is, who then has to
+    /// [find](Memory::find_strikes) them.
+    pub(in crate::combat) fn load_alone(
+        self,
+        context: Option<&Memory>,
+        archive: &mut impl Archive,
+        clock: Clock,
+        reader: &mut Reader<'_>,
+    ) -> Result<(Memory, Vec<Timer>)> {
+        let mut rests = Vec::new();
+        let memory = match self {
             Self::Hand => {
                 load_timers(&mut [], clock, reader)?;
                 let item = load_item(archive, reader)?;
@@ -155,7 +181,9 @@ impl Task {
                 Memory::Throwing(ThrowContext { missile, aim, weapon, index, radius, thrown_at })
             }
             Self::Strikes(_) => {
-                Memory::Strikes(Box::new(StrikeContext::load(who, &rules.strikes, archive, clock, reader)?))
+                let context;
+                (context, rests) = StrikeContext::load(archive, clock, reader)?;
+                Memory::Strikes(Box::new(context))
             }
             Self::Shoot { .. } => Memory::Shots(Shots { wait_timer: load_timer(clock, reader)? }),
             Self::ShootBurst { .. } => Memory::Burst(Burst {
@@ -204,7 +232,8 @@ impl Task {
             | Self::Bash
             | Self::Parry
             | Self::AttackFar => Memory::Nothing,
-        })
+        };
+        Ok((memory, rests))
     }
 }
 
@@ -235,13 +264,8 @@ impl StrikeContext {
         self.strikes.iter().for_each(|strike| save_timer(strike.rest_timer, clock, writer));
     }
 
-    fn load(
-        who: &impl Combatant,
-        settings: &StrikeSettings,
-        archive: &mut impl Archive,
-        clock: Clock,
-        reader: &mut Reader<'_>,
-    ) -> Result<Self> {
+    /// Reads what is there without the strikes, and then their timers.
+    fn load(archive: &mut impl Archive, clock: Clock, reader: &mut Reader<'_>) -> Result<(Self, Vec<Timer>)> {
         let mut context = Self::empty(Blow::Weapon);
         load_timers(&mut [(SPECIAL_TIMER, &mut context.special_timer)], clock, reader)?;
         context.reach = reader.read()?;
@@ -250,15 +274,11 @@ impl StrikeContext {
         context.object = archive.load_object(reader)?;
         context.index = load_index(reader)?;
         context.aim = load_aim(archive, reader)?;
-        // Somebody can have other attacks by now, if mods have changed.
-        context.gather(who, settings);
-        for place in 0..reader.read::<u32>()? as usize {
-            let rest_timer = load_timer(clock, reader)?;
-            if let Some(strike) = context.strikes.get_mut(place) {
-                strike.rest_timer = rest_timer;
-            }
+        let mut rests = Vec::new();
+        for _ in 0..reader.read::<u32>()? {
+            rests.push(load_timer(clock, reader)?);
         }
-        Ok(context)
+        Ok((context, rests))
     }
 }
 

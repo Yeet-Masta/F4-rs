@@ -48,7 +48,7 @@ use super::{
     contact::PieceKey,
     rules::Exceeded,
 };
-use crate::BodyKey;
+use crate::{BodyKey, METER, event::Impact};
 
 /// How the rounds of a step are divided.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -144,6 +144,8 @@ pub struct Push {
     pub bodies: [BodyKey; 2],
     /// Which of their pieces touch.
     pub pieces: [PieceKey; 2],
+    /// The places of both materials in the lists of their bodies.
+    pub materials: [u16; 2],
     /// Where, in meters. What was pushed harder counts more.
     pub point: Vec3,
     /// The direction from the second body to the first.
@@ -215,6 +217,26 @@ impl Engine {
         &self.pushes
     }
 
+    /// What the game hears of the last step: the pushes that began in it, as far as one of both bodies
+    /// [reports](crate::Body::reports_hits) them.
+    pub(super) fn impacts(&self) -> impl Iterator<Item = Impact> + use<'_> {
+        let reports = |body: &BodyKey| self.bodies.get(*body).is_some_and(|body| body.reports_hits);
+        let told = self.pushes.iter().filter(move |push| push.begins && push.bodies.iter().any(reports));
+        told.map(|&Push { bodies, materials, point, normal, impulse, .. }| {
+            let surface = |side: usize| {
+                let material = self.world.materials(bodies[side]).get(usize::from(materials[side]));
+                material.map_or(0, |material| material.surface)
+            };
+            Impact {
+                bodies,
+                point: point * METER,
+                normal,
+                impulse: impulse * METER,
+                surfaces: [surface(0), surface(1)],
+            }
+        })
+    }
+
     /// Prepares all contacts of a step, in the order in which they were found.
     fn prepare_contacts(&mut self, movers: &Movers, pace: &Pace) -> Vec<Job> {
         /// What the original takes where nothing falls, in meters a second in a second.
@@ -264,6 +286,7 @@ impl Engine {
                 self.pushes.push(Push {
                     bodies: found.bodies,
                     pieces: found.pieces,
+                    materials: found.materials,
                     point,
                     normal: prepared.normal(),
                     impulse,

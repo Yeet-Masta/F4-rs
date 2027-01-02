@@ -372,7 +372,7 @@ fn people_look_out_for_others_in_the_same_way() {
                 current_speed: street.current_speed,
                 dodges: person.dodges,
                 blocked: street.blocked,
-                is_searching: street.request_state == 2,
+                is_on_way: street.request_state == 2,
             };
             let verdict = verdict_number(ours.next(&mover, &going, &town, &settings));
             assert_eq!(verdict, original.next(seconds), "{seed} {frame}");

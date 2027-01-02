@@ -3,6 +3,8 @@
 pub mod choose;
 pub mod describe;
 pub mod inputs;
+pub mod made;
+pub mod old;
 pub mod places;
 pub mod range;
 pub mod rules;

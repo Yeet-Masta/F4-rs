@@ -38,6 +38,7 @@
 
 pub mod body;
 mod broad;
+pub mod carry;
 pub mod cells;
 mod change;
 pub mod contact;
@@ -78,7 +79,7 @@ use self::{
     touches::Touches,
 };
 use crate::{
-    BodyKey, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
+    BodyKey, CharacterKey, Drive, Filter, Layers, METER, Physics, SystemKey, World,
     body::{self as description, BodyState, Change, Pose, System},
     character::{Character, CharacterState, Steering},
     event::Event,
@@ -256,9 +257,28 @@ impl Engine {
         &self.world
     }
 
+    /// See [`World::group_for`].
+    pub fn group_for(&mut self, first: Filter) -> u16 {
+        self.world.group_for(first)
+    }
+
     /// What is known of a body, if it is not gone.
     pub fn details(&self, body: BodyKey) -> Option<&Body> {
         self.bodies.get(body)
+    }
+
+    /// All bodies, also those that are hidden, in the order of their numbers.
+    pub fn keys(&self) -> Vec<BodyKey> {
+        let mut keys: Vec<_> = self.bodies.keys().collect();
+        keys.sort_unstable();
+        keys
+    }
+
+    /// The box that a body can come into during a step, in units of the game. It is made of whole cells of the space, which
+    /// are a few units long, and so it is a little larger than the [box around it](World::bounds).
+    pub fn reach(&self, body: BodyKey) -> Option<Bounds> {
+        let Bounds { min, max } = self.grid.bounds(&self.bodies.get(body)?.bounds);
+        Some(Bounds { min: min * METER, max: max * METER })
     }
 
     /// How a body moves, if it can.
@@ -275,6 +295,19 @@ impl Engine {
     /// hidden.
     pub fn triggers(&self) -> &[BodyKey] {
         &self.triggers
+    }
+
+    /// Lets a trigger notice what comes near it instead of what touches it: everything whose [reach](Self::reach) has a cell
+    /// in common with its own. That is faster, and early enough for what is fast.
+    pub fn notice_boxes(&mut self, trigger: BodyKey) {
+        if let Some(body) = self.bodies.get_mut(trigger) {
+            body.notices_boxes = true;
+        }
+    }
+
+    /// What moves and is so far outside of the space that nothing can touch it any more.
+    pub fn outside(&self) -> impl Iterator<Item = BodyKey> + use<'_> {
+        self.awake.iter().copied().filter(|&key| self.bodies.get(key).is_some_and(|body| body.bounds.is_outside()))
     }
 
     /// The cells of the solver, each with its motions that are awake.
@@ -386,6 +419,15 @@ impl Engine {
         }
     }
 
+    /// The second half of a step, after [`begin_step`](Self::begin_step) and whatever else is to be done once all contacts are
+    /// known: pushes bodies apart, lets them go on and rest, and tells what hit what and which joints broke.
+    pub fn end_step(&mut self, events: &mut Vec<Event>) {
+        self.solve(&mut ());
+        events.extend(self.impacts().map(Event::Hit));
+        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
+        self.finish();
+    }
+
     /// Forgets which contacts of moving bodies had to be found anew, as that has happened.
     fn settle(&mut self) {
         for key in &self.awake {
@@ -413,15 +455,19 @@ impl Engine {
         self.tired.clear();
     }
 
+    /// The middle of the space, in units of the game.
+    pub fn center(&self) -> Vec3 {
+        self.grid.center() * METER
+    }
+
     /// Moves the space by whole cells until a point is about in its middle, and returns the bodies that are outside
     /// then. All lengths are in units of the game.
     pub fn recenter(&mut self, center: Vec3) -> Vec<BodyKey> {
         let cells = self.grid.recenter(center / METER);
         let mut outside = Vec::new();
-        let mut added: Vec<_> = self.bodies.iter().filter(|(_, body)| body.is_added).map(|(key, _)| key).collect();
-        added.sort_unstable();
-        for key in added {
-            let Some(bounds) = self.bodies.get(key).map(|body| body.bounds) else { continue };
+        for key in self.keys() {
+            let Some(body) = self.bodies.get(key).filter(|body| body.is_added) else { continue };
+            let bounds = body.bounds;
             // How far something goes beyond the border is not known from its cells.
             let bounds = if bounds.is_at_border() { self.reach_of(key) } else { bounds.shifted(cells) };
             let Some(body) = self.bodies.get_mut(key) else { continue };
@@ -545,9 +591,7 @@ impl Physics for Engine {
     /// or woke in [`Engine::rested`] and [`Engine::roused`].
     fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.begin_step(seconds, events);
-        self.solve(&mut ());
-        events.extend(self.broken.iter().map(|&body| Event::Broke { body }));
-        self.finish();
+        self.end_step(events);
     }
 }
 

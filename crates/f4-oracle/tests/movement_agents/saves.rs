@@ -51,7 +51,7 @@ unsafe extern "win64" fn version(_: Address) -> u32 {
 /// `BGSLoadGameBuffer` and the stream that the game puts around it.
 pub struct Loading {
     pub stream: Address,
-    buffer: Address,
+    pub buffer: Address,
 }
 
 impl Loading {
@@ -242,7 +242,8 @@ pub fn put_spot(object: Address, offset: usize, spot: &Spot) {
     put(object, offset + 0x2a, [spot.unknown_flags, spot.unknown_notes]);
 }
 
-fn any_spot(choices: &mut Choices) -> Spot {
+/// Any place, which can be nowhere.
+pub fn any_spot(choices: &mut Choices) -> Spot {
     let mesh = (!choices.one_in(3)).then(|| Link::new(FormId(choices.0.below(0x2000) + 1)));
     Spot {
         position: choices.vector(9000.0),
