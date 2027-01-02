@@ -12,6 +12,7 @@ use f4_gameplay::player::{
     holotape::{Order, TapeScene},
     light::{LightColor, LightOrder, LightSource, Wearer},
     lockouts::LockoutTime,
+    radar::RadarSettings,
 };
 use f4_oracle::shading::Memory;
 use f4_world::{ReferenceKey, calendar::Calendar};
@@ -33,6 +34,9 @@ struct Devices {
     lamp_light: usize,
     override_light: usize,
     default_objects: usize,
+    /// How far away something is, squared: from place to place, and from surface to surface. And whether it glows.
+    distances: [f32; 2],
+    glows: bool,
     /// How many times longer a terminal stays locked.
     lock_factor: f32,
 }
@@ -197,6 +201,18 @@ unsafe extern "win64" fn ask_perks(entry_point: u32, _: usize, value: *mut f32) 
     unsafe { *value *= devices().lock_factor };
 }
 
+extern "win64" fn distance_of_places(_: usize, _: usize) -> f32 {
+    devices().distances[0]
+}
+
+extern "win64" fn distance_of_surfaces(_: usize, _: usize) -> f32 {
+    devices().distances[1]
+}
+
+extern "win64" fn glows(_: usize, _: usize) -> bool {
+    devices().glows
+}
+
 pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_4056_ea70, scene_of as *const c_void),
     (0x1_4058_da70, run_scene as *const c_void),
@@ -226,6 +242,9 @@ pub const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_412b_e320, menu_sound as *const c_void),
     (0x1_41b2_c080, light_gamepad as *const c_void),
     (0x1_4056_0d00, ask_perks as *const c_void),
+    (0x1_410b_6b10, distance_of_places as *const c_void),
+    (0x1_410b_6e20, distance_of_surfaces as *const c_void),
+    (0x1_40ee_d760, glows as *const c_void),
 ];
 
 /// What the scene of a holotape does, as the flags of the original say.
@@ -527,4 +546,43 @@ fn terminals_lock_the_player_out_the_same() {
         assert_eq!(mine, theirs, "step {step}");
     }
     assert!((500..14_000).contains(&locked), "{locked} were locked");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn containers_glow_from_the_same_distance() {
+    const REACHES: usize = 0x1_40ec_7590;
+    /// The method that gives the model of a reference, which has to be there.
+    const MODEL: usize = 0x460 / 8;
+
+    let original = Original::new();
+    let container = lasting();
+    container.set(0x00, FunctionTable::leak(&[(MODEL, itself as *const c_void)]));
+    let mut random = Random::new(7);
+    let mut counts = [0; 2];
+    for step in 0..20_000 {
+        let settings: RadarSettings =
+            if step % 2 == 0 { original.game.settings(random.number()) } else { RadarSettings::default() };
+        if step % 2 == 1 {
+            // SAFETY: two numbers of the game.
+            unsafe {
+                original.game.global::<f32>(0x1_4372_c670 + 8).write(settings.margin);
+                original.game.global::<f32>(0x1_4372_c688 + 8).write(settings.leaving);
+            }
+        }
+        let reach = random.between(0.0, 1000.0);
+        let distances = [(); 2].map(|()| random.between(0.0, 1300.0)).map(|distance| distance * distance);
+        let glows = random.below(2) == 0;
+        {
+            let mut devices = devices();
+            (devices.distances, devices.glows) = (distances, glows);
+        }
+        type Reaches = unsafe extern "win64" fn(usize, f32) -> bool;
+        // SAFETY: the signature of the original.
+        let theirs = unsafe { original.game.function::<Reaches>(REACHES)(container.address(), reach) };
+        let ours = settings.reaches(reach, distances[0], glows, || distances[1]);
+        assert_eq!(ours, theirs, "step {step}: {settings:?} {reach} {distances:?} {glows}");
+        counts[usize::from(ours)] += 1;
+    }
+    assert!(counts.iter().all(|&count| count > 2000), "{counts:?}");
 }

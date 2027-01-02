@@ -3,6 +3,8 @@
 //! The player is saved as an [actor](f4_save::ChangedActor). What is here stands behind what every actor has.
 
 mod stored;
+#[cfg(test)]
+mod tests;
 mod things;
 mod views;
 
