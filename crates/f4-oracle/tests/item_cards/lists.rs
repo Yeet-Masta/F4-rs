@@ -33,7 +33,7 @@ use f4_ui::{
 use super::{
     Address, call,
     loaded::Loaded,
-    locked,
+    locked, moves,
     player::{
         ARMOR_FACTOR, Both, HAS_PERK_TO_PLANT, IS_IN_POWER_ARMOR, Player, can_steal_worn, dress, is_wanted,
         owner_allows, some_particulars, with_player,
@@ -76,8 +76,8 @@ extern "win64" fn note_edit(_: Address, event: &[u32; 2]) {
 }
 
 /// The function of a companion that says whether they have a label.
-extern "win64" fn has_label(_: Address, _: Address, _: Address) -> bool {
-    SHOWS_WORN.load(Relaxed)
+extern "win64" fn has_label(_: Address, label: Address, _: Address) -> bool {
+    if label == moves::FRAME_LABEL.load(Relaxed) { moves::IS_FRAME.load(Relaxed) } else { SHOWS_WORN.load(Relaxed) }
 }
 static SHOWS_WORN: AtomicBool = AtomicBool::new(false);
 
@@ -85,17 +85,17 @@ static SHOWS_WORN: AtomicBool = AtomicBool::new(false);
 extern "win64" fn is_invulnerable(_: Address) -> bool {
     IS_INVULNERABLE.load(Relaxed)
 }
-static IS_INVULNERABLE: AtomicBool = AtomicBool::new(false);
+pub static IS_INVULNERABLE: AtomicBool = AtomicBool::new(false);
 
 /// Whether there is a grenade in their pocket already.
 extern "win64" fn has_grenade(_: Address) -> bool {
     HAS_GRENADE.load(Relaxed)
 }
-static HAS_GRENADE: AtomicBool = AtomicBool::new(false);
+pub static HAS_GRENADE: AtomicBool = AtomicBool::new(false);
 
 /// The numbers by which the game finds the player and the container. Each is also the place among all handles.
-const PLAYER: u32 = 1;
-const CONTAINER: u32 = 2;
+pub const PLAYER: u32 = 1;
+pub const CONTAINER: u32 = 2;
 
 /// Where the game has its interface for inventories.
 const INTERFACE: usize = 0x1_458d_4980;
@@ -122,7 +122,7 @@ extern "win64" fn nothing() -> usize {
 }
 
 /// Does something with the game that has an interface for inventories, while the player and a container have numbers.
-fn with_references(action: impl FnOnce(&'static Loaded, &Game, Address, Address)) {
+pub fn with_references(action: impl FnOnce(&'static Loaded, &Game, Address, Address)) {
     /// Where the game has the number of the player, and the player once more.
     const PLAYER_NUMBER: usize = 0x1_45aa_4390;
     const PLAYER_REFERENCE: usize = 0x1_459d_6fd0;
@@ -130,6 +130,19 @@ fn with_references(action: impl FnOnce(&'static Loaded, &Game, Address, Address)
         let table = vec![nothing as *const () as usize; 0x200].leak();
         let labels = vec![has_label as *const () as usize; 4].leak();
         let container = zeros(0x1000);
+        // What both are asked when things are moved.
+        let player_table: Address = read(player, 0);
+        for (place, function) in [
+            (0x368, moves::remove as *const () as usize),
+            (0x630, moves::pick_up_sound as *const () as usize),
+            (0x760, moves::pick_up as *const () as usize),
+            (0x600, moves::is_dead as *const () as usize),
+            (0x3b8, moves::note_change as *const () as usize),
+        ] {
+            write(player_table, place, function);
+            table[place / 8] = function;
+        }
+        write(container, 0x300, 1_usize);
         write(container, 0, table.as_ptr());
         write(container, 0x20, table.as_ptr());
         write(container, 0x50, labels.as_ptr());
@@ -196,7 +209,14 @@ fn entries_here(list: &List) -> Vec<(FormId, Vec<u16>)> {
 }
 
 /// Things that are in containers together: a few of each of some kinds, and some of one kind that differ.
-fn fill(both: &mut Both, count: u32, can_wear: bool, random: &mut Random, loaded: &Loaded, game: &Game) -> Vec<FormId> {
+pub fn fill(
+    both: &mut Both,
+    count: u32,
+    can_wear: bool,
+    random: &mut Random,
+    loaded: &Loaded,
+    game: &Game,
+) -> Vec<FormId> {
     let forms = &loaded.forms;
     let all = objects(forms);
     let known = KnownForms::find(forms);
@@ -248,20 +268,20 @@ fn objects(forms: &Forms) -> Vec<Vec<FormId>> {
 }
 
 /// What decides about a list, for both.
-struct Situation {
-    mode: Mode,
-    side: Side,
-    is_in_jail: bool,
-    is_detected: bool,
+pub struct Situation {
+    pub mode: Mode,
+    pub side: Side,
+    pub is_in_jail: bool,
+    pub is_detected: bool,
     /// Whether whoever has the things can wear them.
-    is_actor: bool,
-    companion: Option<Companion>,
-    sort: SortBy,
-    page: usize,
+    pub is_actor: bool,
+    pub companion: Option<Companion>,
+    pub sort: SortBy,
+    pub page: usize,
 }
 
 impl Situation {
-    fn some(random: &mut Random, container: Address, player: Address) -> Self {
+    pub fn some(random: &mut Random, container: Address, player: Address) -> Self {
         let mut some = |count: u32| random.below(count) as usize;
         let side = [Side::Player, Side::Container][some(2)];
         let (is_actor, body) = (some(2) == 0, 2 + some(12) as u32);
@@ -291,7 +311,7 @@ impl Situation {
     }
 
     /// The game's `nsContainerMenu::ValidFunc` and `ContainerMenuBase::ItemSorter`.
-    fn there(&self, number: u32) -> [Address; 2] {
+    pub fn there(&self, number: u32) -> [Address; 2] {
         const IS_VALID: usize = 0x1_4126_92b0;
         let filter = zeros(0x20);
         write(filter, 0, vec![IS_VALID; 2].leak().as_ptr());
@@ -305,7 +325,7 @@ impl Situation {
     }
 
     /// Does something with our rules.
-    fn with_rules<'a, R>(
+    pub fn with_rules<'a, R>(
         &self,
         things: &[Thing<'a>],
         both: &'a Both,

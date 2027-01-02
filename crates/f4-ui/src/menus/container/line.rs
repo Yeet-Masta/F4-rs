@@ -20,10 +20,13 @@ impl Load {
     pub const UNLIMITED: Self = Self { now: 0.0, most: f32::MAX };
 
     /// How many of `count` things there is room for.
+    ///
+    /// As in the original, this is a very great number for somebody who carries too much already, by more than one of
+    /// these. Only the movie keeps the player from giving them even more.
     pub fn room_for(&self, thing: &Thing<'_>, count: u32) -> u32 {
         let weight = thing.weight;
         let fits = weight <= 0.0 || count as f32 * weight + self.now <= self.most;
-        if fits { count } else { ((self.most - self.now) / weight) as u32 }
+        if fits { count } else { ((self.most - self.now) / weight) as i64 as u32 }
     }
 }
 

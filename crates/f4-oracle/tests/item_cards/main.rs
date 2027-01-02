@@ -8,6 +8,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 mod cards;
 mod lists;
 mod loaded;
+mod moves;
 mod player;
 mod values;
 

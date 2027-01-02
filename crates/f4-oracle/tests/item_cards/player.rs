@@ -66,7 +66,7 @@ pub static HAS_PERK_TO_PLANT: AtomicBool = AtomicBool::new(false);
 pub static ARMOR_FACTOR: AtomicU32 = AtomicU32::new(0);
 
 /// A number that looks like chance.
-fn mixed(numbers: &[u32]) -> u32 {
+pub fn mixed(numbers: &[u32]) -> u32 {
     numbers.iter().fold(0x811c_9dc5, |sum, number| (sum ^ number).wrapping_mul(0x0100_0193).rotate_left(11))
 }
 
@@ -280,6 +280,11 @@ extern "win64" fn is_allowed(_: Address, owner: Address, price: i32) -> bool {
     owner_allows(owner, price)
 }
 
+/// The first of the forms that things can belong to.
+pub fn known_owners(count: usize) -> Vec<FormId> {
+    locked(&KNOWN_OWNERS)[..count].to_vec()
+}
+
 /// Forms that things can belong to here. The game does not look at what they are.
 static KNOWN_OWNERS: Mutex<Vec<FormId>> = Mutex::new(Vec::new());
 
@@ -332,6 +337,8 @@ pub fn with_player(action: impl FnOnce(&'static Loaded, &Game, Address)) {
     let mut game = game();
     replace_scaleform(&mut game);
     let loaded = Loaded::of(&mut game);
+    super::moves::prepare(&mut game, loaded);
+    *locked(&KNOWN_OWNERS) = loaded.forms.keywords.iter().map(|form| form.id).take(3).collect();
     DESCRIPTIONS.get_or_init(|| {
         let described = |part: &Form<Part>| Some((part.id, CString::new(part.data.description.clone()?).unwrap()));
         loaded.forms.parts.iter().filter_map(described).collect()
@@ -661,10 +668,7 @@ pub fn some_particulars(object: FormId, random: &mut Random, forms: &Forms) -> P
         item.rename(["Steel", "Old Friend", "zzz"][random.below(3) as usize]);
     }
     if random.below(4) == 0 {
-        let mut all = locked(&KNOWN_OWNERS);
-        if all.is_empty() {
-            all.extend(forms.keywords.iter().map(|form| form.id).take(3));
-        }
+        let all = locked(&KNOWN_OWNERS);
         let owner = Who::Base(Link::new(all[random.below(3) as usize]));
         particulars.ownership.owner = Some(Owner { who: owner, is_no_crime: false });
     }
