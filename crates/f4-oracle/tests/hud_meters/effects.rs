@@ -194,6 +194,8 @@ fn icons_of(icons: Address) -> Vec<[u32; 2]> {
 #[ignore = "needs the game's executable"]
 fn the_same_effects_have_a_picture() {
     let mut game = game();
+    // Before anything changes it, and again at the end.
+    let _: Choice = game.settings(0);
     let _stand_ins = stand_ins(&mut game);
     // SAFETY: the signature of the function.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_40c4_21c0, icon_of as *const c_void)]) };
