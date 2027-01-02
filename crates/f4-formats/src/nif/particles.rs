@@ -424,11 +424,11 @@ pub struct ParticleData {
     pub parts: ParticleParts,
     /// The parts of the texture for the frames: left, width, top and height.
     pub frames: Vec<Vec4>,
-    /// Height as a part of the width.
+    /// Width as a part of the height.
     pub aspect: f32,
     /// How the shape depends on the speed.
     pub aspect_flags: u16,
-    /// Height at the second speed.
+    /// Width as a part of the height at the second speed.
     pub fast_aspect: f32,
     /// The two speeds.
     pub speeds: [f32; 2],
