@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use f4_forms::instance::Buildable;
+use f4_forms::{instance::Buildable, list::DefaultObject};
 use f4_gameplay::Engine;
 use f4_world::{Reference, actor::Actor};
 
@@ -29,7 +29,9 @@ fn people_become_the_same_when_they_come() {
     // Those who are made of parts throw more dice before that, which the test of parts compares.
     let has_parts = |person: &&Form<Person>| !Buildable::from(*person).templates.is_empty();
     let (with_parts, with_lists): (Vec<_>, Vec<_>) = people_with_lists(&people).into_iter().partition(has_parts);
-    let contents: Vec<_> = records().iter().flat_map(Numbered::bytes).collect();
+    // The game in this test has no default objects, such as the label for special loot.
+    let kept = records().iter().filter(|record| record.tag != DefaultObject::TAG);
+    let contents: Vec<_> = kept.flat_map(Numbered::bytes).collect();
     let mut engine = Engine { forms: Arc::new(forms_of(&contents)), ..Engine::default() };
     engine.begin_with_people(1);
     let address_of = |id: FormId| game_forms.get(id.0).unwrap().address;
