@@ -23,6 +23,7 @@ pub mod hud;
 pub mod items;
 pub mod menu;
 pub mod menus;
+pub mod models;
 pub mod movie;
 pub mod names;
 pub mod objects;
