@@ -478,6 +478,21 @@ fn classes() -> Vec<Class> {
             ..Class::default()
         },
         native("Empty", "Form"),
+        // The properties of the parent are in no group.
+        Class {
+            name: "Plain",
+            parent: "Form",
+            variables: vec![variable("::Salt_var", "Int", "1")],
+            properties: vec![automatic("Salt", "Int", "::Salt_var")],
+            ..Class::default()
+        },
+        Class {
+            name: "Host",
+            parent: "Plain",
+            variables: vec![variable("::Door_var", "Int", "2")],
+            properties: vec![automatic("Door", "Int", "::Door_var")],
+            ..Class::default()
+        },
     ]
 }
 
@@ -532,6 +547,7 @@ fn files() -> Files {
         let file = class.file();
         let file = match class.name {
             "Cook" => with_groups(&file, "Cook", &[("Kitchen", &["Pots", "Heat"]), ("Doors", &["Open"])]),
+            "Host" => with_groups(&file, "Host", &[("Doors", &["Door"])]),
             _ => file,
         };
         (class.name.to_lowercase(), file)
@@ -664,7 +680,7 @@ fn lines_change_the_same_properties() {
     let place = GamePlace(&raw const *guard);
     let mut both = Both::new(&mut guard, &files());
     let (table, quest) = (Handle::Form(FormId(TABLE)), Handle::Form(FormId(FEAST)));
-    let on = [("Eater", table), ("Chef", table), ("Cook", table), ("Cook", quest)];
+    let on = [("Eater", table), ("Chef", table), ("Cook", table), ("Cook", table), ("Cook", quest)];
     let objects = on.map(|(class, handle)| both.bind(class, handle));
     let random = &mut Random::new(46);
     let (mut before, mut changes) = (both.assert_same(&objects, "the start"), 0);
@@ -793,7 +809,7 @@ fn scripts_are_shown_in_the_same_way() {
     let quest = Handle::Form(FormId(FEAST));
     let feast = || Typed::form(form(FEAST, QUEST), FEAST);
     let mut shown = 0;
-    for scripts in 0..4 {
+    for scripts in 0..5 {
         for filter in FILTERS {
             let asked = &both.asked["ShowQuestVars"];
             place.with(|game| asked.carry_out(game, 0, &[feast(), Typed::text(filter)])).unwrap();
@@ -809,7 +825,7 @@ fn scripts_are_shown_in_the_same_way() {
             assert_eq!(small, theirs, "{scripts} scripts, {filter}");
             shown += ours.len();
         }
-        let Some(class) = ["Eater", "Chef", "Empty"].get(scripts) else { break };
+        let Some(class) = ["Eater", "Chef", "Empty", "Host"].get(scripts) else { break };
         both.bind(class, quest);
         // Something in the variables that is a thing of the game, and a long text.
         let long = "long ".repeat(60);

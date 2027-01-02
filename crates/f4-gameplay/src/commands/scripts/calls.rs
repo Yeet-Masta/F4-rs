@@ -76,7 +76,7 @@ fn run(game: &mut Running<'_>, call: &Call<'_>, target: Option<Handle>, place: u
         forms: &game.engine.forms,
     };
     let scripts = game.lent.scripts.as_deref_mut()?;
-    // What stands before the last point would be the class. Classes of mods have no points in their names.
+    // What stands before the first point is the class. Names of classes have none.
     let (script, function) = text(call, place).split_once('.').unwrap_or(("", text(call, place)));
     let function = Name::new(function);
     let found = match target {

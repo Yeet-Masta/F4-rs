@@ -30,7 +30,6 @@ pub fn take_lines() -> Vec<String> {
 
 /// Stands in for `ConsoleLog::PrintLine`. On Windows, numbers with a point are among the whole ones too if a function
 /// takes any number of arguments.
-#[expect(clippy::too_many_arguments, reason = "the original takes any number, and no command has more")]
 unsafe extern "win64" fn print_line(
     _: usize,
     format: *const u8,

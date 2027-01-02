@@ -214,6 +214,29 @@ impl Both<'_> {
         }
     }
 
+    /// Lets markers lead to all that these quests are about, and lists that. The game also says how one gets there.
+    fn show_targets(&mut self, quests: &[FormId]) {
+        let mut targets = 0;
+        for &quest in quests {
+            for objective in &self.originals.forms.quests.get(quest).unwrap().data.objectives {
+                self.ours.set_objective(quest, objective.number, ObjectiveState::Displayed, &with!(self));
+            }
+            self.ours.update_targets(quest, &with!(self));
+            targets += self.ours.journal.targets(quest).len();
+        }
+        let mut files = NoFiles;
+        let mut running = Running::new(&mut self.engine, &mut files);
+        running.lent.quests =
+            Some(LentQuests { quests: &mut self.ours, world: &mut self.world, random: &mut self.dice });
+        let command = super::asking::COMMANDS.named("ShowQuestTargets").unwrap();
+        running.change_state(&Call { command, about: None, arguments: &[] }).unwrap();
+        let count = |line: &String| line.strip_suffix(" current targets")?.parse::<usize>().ok();
+        assert_eq!(running.lines.iter().filter_map(count).sum::<usize>(), targets);
+        let references = running.lines.iter().filter(|line| line.starts_with("Target ")).count();
+        println!("{targets} targets, {references} references");
+        assert!(targets > 0 && references >= targets);
+    }
+
     /// A frame for the quests of both.
     fn update(&mut self) {
         self.ours.update(|| true, &mut with!(self));
@@ -353,25 +376,7 @@ fn lines_show_the_same_quests() {
         }
     }
 
-    // To what markers lead, which the game also says the way of.
-    let mut targets = 0;
-    for &quest in &all {
-        for objective in &forms.quests.get(quest).unwrap().data.objectives {
-            both.ours.set_objective(quest, objective.number, ObjectiveState::Displayed, &with!(both));
-        }
-        both.ours.update_targets(quest, &with!(both));
-        targets += both.ours.journal.targets(quest).len();
-    }
-    let mut files = NoFiles;
-    let mut running = Running::new(&mut both.engine, &mut files);
-    running.lent.quests = Some(LentQuests { quests: &mut both.ours, world: &mut both.world, random: &mut both.dice });
-    let command = super::asking::COMMANDS.named("ShowQuestTargets").unwrap();
-    running.change_state(&Call { command, about: None, arguments: &[] }).unwrap();
-    let count = |line: &String| line.strip_suffix(" current targets")?.parse::<usize>().ok();
-    assert_eq!(running.lines.iter().filter_map(count).sum::<usize>(), targets);
-    let references = running.lines.iter().filter(|line| line.starts_with("Target ")).count();
-    println!("{targets} targets, {references} references");
-    assert!(targets > 0 && references >= targets);
+    both.show_targets(&all);
     println!("{printed:#?}");
     for needed in [
         "State:\t\t\tRunning",
