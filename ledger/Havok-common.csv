@@ -3353,7 +3353,7 @@ address,status,rust_path,note
 0x1418717b0,todo,,
 0x1418717e0,todo,,
 0x141890830,dropped,,only functions that nothing reaches refer to it
-0x141890ac0,todo,,
+0x141890ac0,ported,f4_physics::engine::contact::capsules::near,crates/f4-oracle/tests/solver/steps.rs::capsules_push_each_other_as_in_the_game
 0x141891260,dropped,,nothing in the executable refers to it
 0x141891320,dropped,,nothing in the executable refers to it
 0x141891520,dropped,,nothing in the executable refers to it

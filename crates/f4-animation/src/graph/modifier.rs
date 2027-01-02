@@ -70,6 +70,7 @@ impl Modifier {
             (Self::Damping { input, .. } | Self::Ranges { input, .. }, Member::Input) => Slot::Real(input),
             (Self::Damping { output, .. }, Member::Output) => Slot::Real(output),
             (Self::Bones(bones), Member::OfBones(setting)) => return bones.slot(setting),
+            (Self::Ragdoll(ragdoll), Member::OfRagdoll(setting)) => return ragdoll.slot(setting),
             _ => return None,
         })
     }
@@ -82,7 +83,9 @@ impl Modifier {
     /// Whether it is looked at again after everything has played.
     fn changes_what_played(&self) -> bool {
         match self {
-            Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::Bones(_) | Self::Ragdoll => true,
+            Self::Assign { .. } | Self::Damping { .. } | Self::Ranges { .. } | Self::Bones(_) | Self::Ragdoll(_) => {
+                true
+            }
             Self::Alarm { ends_when_off, .. } => *ends_when_off,
             Self::EveryNth { .. }
             | Self::AtEnd { .. }
@@ -126,8 +129,11 @@ impl Modifier {
             | Self::Approach { .. }
             | Self::IsActive { .. }
             | Self::SpeedSampler { .. }
-            | Self::Bones(_)
-            | Self::Ragdoll => Memory::Nothing,
+            | Self::Bones(_) => Memory::Nothing,
+            Self::Ragdoll(ragdoll) => {
+                ragdoll.activate();
+                Memory::Nothing
+            }
         }
     }
 
@@ -169,6 +175,7 @@ impl Modifier {
                 }
             }
             (Self::SpeedSampler { goal, result, .. }, _) => *result = *goal,
+            (Self::Ragdoll(ragdoll), _) => events.extend(ragdoll.update(seconds)),
             (Self::Ranges { input, lowest, ranges }, Memory::WereTrue(were_true)) => {
                 events.extend(find_range(*input, *lowest, ranges, were_true));
             }
@@ -420,6 +427,16 @@ impl Graph {
                     Some((is_enabled, Modifier::Bones(bones), _)) => {
                         let surroundings = Surroundings::new(&self.body, &self.around, is_enabled);
                         bones.modify(output, &Surroundings { played, ..surroundings })
+                    }
+                    Some((_, Modifier::Ragdoll(ragdoll), _)) => {
+                        // What is said about a ragdoll is for one that there is.
+                        if let (Some(output), Some(bodies)) = (output, &self.bodies) {
+                            let part = self.parts.get(home.part);
+                            let weights = ragdoll.mask().map_or(&[][..], |mask| mask.weights(part, &self.properties));
+                            let weights = weights.to_vec();
+                            ragdoll.modify(output, &self.body.skeleton, bodies, &self.around.place, &weights);
+                        }
+                        None
                     }
                     Some((_, modifier, memory)) => {
                         modifier.modify(memory);

@@ -1,7 +1,10 @@
 //! Both worlds with their own solvers.
 
 use f4_oracle::{game::Game, shading::Memory};
-use f4_physics::{BodyKey, engine::contact::Found};
+use f4_physics::{
+    BodyKey, Engine, Layers, METER,
+    engine::{Space, contact::Found},
+};
 use glam::{Quat, Vec3};
 
 use crate::{
@@ -42,6 +45,9 @@ fn world(game: &Game) -> World<'_> {
 pub fn both(game: &Game) -> Both<'_> {
     let mut both = Both::new(game);
     both.theirs = world(game);
+    // With one thread, the game has a single cell.
+    let space = Space { size: 2000.0 * METER, ..Space::EXTERIOR };
+    both.ours = Engine::with_one_cell(Layers { collides: [u64::MAX; 64], triggers: 0 }, space);
     both
 }
 

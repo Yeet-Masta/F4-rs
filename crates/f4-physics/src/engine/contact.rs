@@ -14,6 +14,7 @@
 //! 4. Of each of the two, the pairs are in the order of their second body and then of their first one.
 //! 5. Contacts of the same pair are in the order of their pieces.
 
+mod capsules;
 mod near;
 mod overlap;
 mod pair;
@@ -251,6 +252,16 @@ impl Engine {
                 },
                 [_, false] => false,
             },
+        };
+        let is_trigger = |key: BodyKey| self.triggers.contains(&key);
+        let is_swapped = if is_trigger(one) || is_trigger(other) {
+            is_swapped
+        } else {
+            // Of two capsules, the thicker one comes second.
+            match [one, other].map(|key| self.capsule(key).map(|capsule| capsule.radius)) {
+                [Some(radius), Some(other_radius)] => other_radius <= radius,
+                _ => is_swapped,
+            }
         };
         let bodies = if is_swapped { [other, one] } else { [one, other] };
         let trigger = bodies.iter().position(|body| self.triggers.contains(body));

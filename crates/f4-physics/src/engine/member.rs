@@ -8,6 +8,7 @@ use super::{
     Engine, Group, MotionKey, Mover, Start, Waking,
     body::{Activity, Body, Place},
     grid::Box16,
+    joint::Held,
     motion::Motion,
     properties::Properties,
     quality::Quality,
@@ -52,9 +53,15 @@ impl Engine {
             let frames = joint.frames.map(|frame| Pose { position: frame.position * place.scale, ..frame });
             let joint = Joint { frames, ..*joint };
             // A joint whose bodies do not exist holds nothing.
-            second.is_none_or(|second| second.is_some()).then_some((*bodies.get(first)?, second.flatten(), joint))
+            second.is_none_or(|second| second.is_some()).then_some(((*bodies.get(first)?, second.flatten()), joint))
         };
-        self.groups.insert(key, Group { joints: system.joints.iter().filter_map(keys).collect(), drive: None });
+        let joints = system.joints.iter().filter_map(keys).zip(self.joints_made..);
+        let joints: Vec<_> = joints.map(|((bodies, joint), age)| Held::new(bodies, joint, age)).collect();
+        self.joints_made += joints.len() as u64;
+        for &Held { bodies: (first, second), .. } in &joints {
+            self.wake_joined(first, second);
+        }
+        self.groups.insert(key, Group { joints, ..Group::default() });
         key
     }
 
@@ -276,11 +283,11 @@ impl Engine {
         let mut found = vec![body];
         let mut next = 0;
         while let Some(&body) = found.get(next) {
-            for (first, second, _) in &group.joints {
+            for &Held { bodies: (first, second), .. } in &group.joints {
                 let Some(second) = second else { continue };
-                let other = if *first == body { second } else { first };
-                if (*first == body || *second == body) && !found.contains(other) {
-                    found.push(*other);
+                let other = if first == body { second } else { first };
+                if (first == body || second == body) && !found.contains(&other) {
+                    found.push(other);
                 }
             }
             next += 1;

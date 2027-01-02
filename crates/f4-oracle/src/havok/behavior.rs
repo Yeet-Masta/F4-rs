@@ -12,6 +12,7 @@ mod files;
 mod limbs;
 mod motion;
 mod object;
+mod ragdoll;
 
 use std::{
     collections::HashSet,
@@ -23,6 +24,7 @@ use std::{
 use glam::{Quat, Vec3, Vec4};
 
 use self::object::{Object, owned_text};
+pub use self::ragdoll::{Controls, Ragdoll, Track};
 use super::{Vector, ask, call};
 use crate::{
     game::{Game, stop, text},
@@ -47,6 +49,8 @@ pub struct Character<'a> {
     scene: Vec<[usize; 2]>,
     /// What came out of the graph since the last step.
     events: Vec<Event>,
+    /// Stands for the `bhkWorld` that the character is in, if it has a ragdoll.
+    world: Option<Box<Memory>>,
 }
 
 /// Something that the graph says.
@@ -280,6 +284,11 @@ impl Game {
 }
 
 impl<'a> Behaviors<'a> {
+    /// The game that they belong to.
+    pub fn game(self) -> &'a Game {
+        self.game
+    }
+
     /// The contents of a file of the owner by its path, which starts with `Meshes`.
     pub fn file(self, path: &str) -> Option<Vec<u8>> {
         files::read(path)
@@ -309,7 +318,7 @@ impl<'a> Behaviors<'a> {
             call(0x1_4161_b790, [graph.address(), NOBODY, 0, 0]);
             ask(0x1_4161_ede0, [graph.address(), project.as_ptr().expose_provenance(), 0, 0]) as u8 != 0
         };
-        let mut character = Character { game: self.game, graph, scene: Vec::new(), events: Vec::new() };
+        let mut character = Character { game: self.game, graph, scene: Vec::new(), events: Vec::new(), world: None };
         if !is_loaded {
             return None;
         }
@@ -337,6 +346,8 @@ mod place {
     pub const PROJECT: usize = 0x370;
     /// The `hkbBehaviorGraph`.
     pub const BEHAVIOR: usize = 0x378;
+    /// The `bhkWorld`.
+    pub const WORLD: usize = 0x3b8;
 }
 
 impl Character<'_> {
@@ -385,6 +396,7 @@ impl Character<'_> {
             is_visible: true,
             moves_feet: false,
         };
+        self.show_world(true);
         // SAFETY: the signature of `UpdateImpl`.
         unsafe { call(0x1_4162_0ec0, [self.graph.address(), (&raw const update).expose_provenance(), 0, 0]) };
         // SAFETY: the signature of `GenerateImpl`.
@@ -406,6 +418,13 @@ impl Character<'_> {
         is_used
     }
 
+    /// Lets the graph find the world that its ragdoll is in, or not. Nothing but its steps and events may see it, or it
+    /// would be taken for a whole `bhkWorld`.
+    fn show_world(&mut self, is_shown: bool) {
+        let world = self.world.as_ref().filter(|_| is_shown);
+        self.graph.set(place::WORLD, world.map_or(0, |world| world.address()));
+    }
+
     /// Calls `action` with the addresses of the graph and of a list for events, and gives what is in the list after it.
     fn with_events(&mut self, action: impl FnOnce(usize, usize)) -> Vec<Event> {
         const ITEMS: usize = 0x8;
@@ -415,7 +434,9 @@ impl Character<'_> {
         // first. It is smaller than its place.
         unsafe {
             call(0x1_4160_bcb0, [list.address(), 0, 0, 0]);
+            self.show_world(true);
             action(self.graph.address(), list.address());
+            self.show_world(false);
             let items = list.get::<*const [Name; 2]>(ITEMS);
             let events = (0..list.get::<u32>(LENGTH) as usize).map(|index| {
                 let pair = items.add(index).cast::<Name>();

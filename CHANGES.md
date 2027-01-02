@@ -532,6 +532,14 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A list without entries | No line and the first line are chosen in turns | The first line | Nobody: it shows only if it is locked afterwards | `the_list_does_the_same` |
 | A list that got shorter than the chosen line before it was looked at again | Reads beyond its end | Takes nothing | Nobody | None |
 | Length of texts in a prompt | 511 bytes | No limit | Mods with very long names | None |
+| A thing that is held where several things overlap | Stands on whichever is last in its tree of boxes | Stands on the nearest | Rarely somebody who builds into something else | `the_same_ground_is_found` in `crates/f4-oracle/tests/settlement_placing/grounds.rs` skips and counts them |
+| Choosing everything that touches | Also takes things that are a little away | Takes what is within 10 cm | Somebody who moves a group beside others | `the_same_things_are_chosen` in `groups.rs` there |
+| A group that is taken up | Jumps by the middle of whatever was held before | Stays where it is | Everybody who moves a group | `what_is_taken_up_goes_to_the_same_places` sets the middle |
+| Moving a group whose first thing cannot be moved with others, such as one that stands on a table | Leaves what stands on it in the air | It goes along, as without a group. The caller uses `Load::of` if `expand` gives nothing | Rare | None, the test skips them |
+| What is hidden on other things of a group | Is never shown again if the group is put back | Is shown again | Rare | The same test looks at the first thing only |
+| Something that waits to fall and is noted twice | Falls twice | Falls once | Nobody | Unit test in `support.rs`; `things_fall_to_the_same_places` notes each once |
+| A plant over a hole without any ground | Keeps the reason of the picture before | Needs dirt | The color and the text | `held_things_go_to_the_same_places`, counted as known |
+| Order of joints | By their number, and numbers are used again after 4,096 joints | By age, so joints that are gone do not change the result | Nobody, as far as known | None |
 
 ## Found, and not changed yet
 
@@ -679,3 +687,5 @@ Mistakes that mods may rely on:
 - **Walking into things** (`2-walkers`): how hard something is pushed is meant to depend on how deep one is in it, but the original takes how far its center of mass is from its origin, so clutter with a center far from it jumps away (`things_are_pushed_as_hard`).
 - **Standing on something that rolls** (`2-walkers`): its turning around its own axes is taken as if it were around those of the world, so one is carried to a wrong side.
 - **People and bumpers as upright walls** (`2-walkers`): how much a surface points to a side is `x + y`, so one that points exactly to the south-east or north-west is not stood up (`the_game_treats_what_is_touched_in_the_same_way`).
+- **Placing things in a settlement** (`2-build-place`): a search for a place below a ceiling begins thousands of times too deep, as meters are converted twice, so such a thing finds no ground. Whether something would snap is worked out with points in the spaces of two different models. Something that hangs compares how far it rose with how high the ground is. After a turn by hand, a thing stays one step ahead of its heading until the next one. Whether it is in something else is asked about the picture before. The grid works out a place and only changes the heading. Turrets go through everything when they snap.
+- **Joints** (`2-joints`): a rod takes turns around the axes of the world times the inertia around those of the body, so at a long body it pushes a little too hard or too softly. A motor takes its highest force in both directions, and nobody reads the lowest one of the file. What breaks a joint is the sum of pushes and turns as if both had one unit.

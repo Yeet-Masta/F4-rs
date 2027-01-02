@@ -1,25 +1,25 @@
 address,status,rust_path,note
-0x1416fd900,todo,,
-0x1416fd9c0,todo,,
+0x1416fd900,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
+0x1416fd9c0,dropped,,crate std
 0x1416fda90,todo,,
 0x1416fdc30,dropped,,only functions that nothing reaches refer to it
-0x1416fde60,todo,,
-0x1416fde80,todo,,
-0x1416ff3a0,todo,,
+0x1416fde60,dropped,,whether following and pulling are on is worked out anew in each step
+0x1416fde80,ported,f4_animation::ragdoll::driver::Driver::drive,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
+0x1416ff3a0,ported,f4_animation::ragdoll::driver::Driver::take_over,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
 0x1416ff5a0,todo,,
 0x1416ff6a0,todo,,
 0x1416ff740,todo,,
-0x1416ff770,todo,,
-0x1416ff7a0,todo,,
-0x1416ff820,todo,,
-0x1416ff870,todo,,
+0x1416ff770,dropped,,scales between the animation and physics are one number here (f4_animation::ragdoll::METER)
+0x1416ff7a0,ported,f4_animation::ragdoll::Pose::stretch,crates/f4-oracle/tests/ragdolls/drive.rs::ragdolls_of_other_sizes_move_as_in_the_game
+0x1416ff820,ported,f4_animation::ragdoll::Pose::stretch,crates/f4-oracle/tests/ragdolls/drive.rs::ragdolls_of_other_sizes_move_as_in_the_game
+0x1416ff870,ported,f4_animation::ragdoll::Ragdoll::from_actor,crates/f4-oracle/tests/ragdolls/drive.rs::poses_become_bodies_and_come_back
 0x1416ffa30,dropped,,only functions that nothing reaches refer to it
 0x1416ffbf0,dropped,,nothing in the executable refers to it
-0x141700650,todo,,
-0x141700a30,todo,,
-0x141700da0,todo,,
+0x141700650,dropped,,"the pose of a ragdoll is only kept for fading it out, for a time that is always 0"
+0x141700a30,ported,f4_animation::ragdoll::driver::Driver::take_over,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
+0x141700da0,ported,f4_animation::ragdoll::driver::Driver::take_over,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
 0x141700df0,todo,,
-0x141700e70,todo,,
+0x141700e70,ported,f4_animation::ragdoll::driver::Driver::take_over,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
 0x141701a40,todo,,
 0x141701a60,generated,,
 0x141701a80,dropped,,nothing in the executable refers to it
@@ -256,7 +256,7 @@ address,status,rust_path,note
 0x1417361c0,todo,,
 0x1417363f0,todo,,
 0x141736400,todo,,
-0x141736660,todo,,
+0x141736660,ported,f4_physics::engine::member::Engine::add_as,crates/f4-oracle/tests/ragdolls/drive.rs::ragdolls_of_other_sizes_move_as_in_the_game
 0x141736a20,todo,,
 0x141736a40,todo,,
 0x141736aa0,todo,,
@@ -277,9 +277,9 @@ address,status,rust_path,note
 0x1417370c0,todo,,
 0x141737430,todo,,
 0x141737450,todo,,
-0x141737460,todo,,
+0x141737460,ported,f4_physics::engine::drive::Engine::hold,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
 0x1417374e0,todo,,
-0x1417374f0,todo,,
+0x1417374f0,ported,f4_physics::engine::member::Engine::add_as,crates/f4-oracle/tests/ragdolls/drive.rs::ragdolls_of_other_sizes_move_as_in_the_game
 0x141738080,todo,,
 0x141738290,todo,,
 0x1417382f0,todo,,
@@ -785,7 +785,7 @@ address,status,rust_path,note
 0x14188a020,ported,f4_animation::graph::blend::played::Outputs::take,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x14188a3b0,todo,,
 0x14188a490,ported,f4_animation::graph::feet::controls::Controls::mix,crates/f4-oracle/tests/graph_bones/whole.rs::people_look_aim_stand_and_hold_at_once_as_in_the_game
-0x14188a960,todo,,
+0x14188a960,ported,f4_animation::graph::ragdoll::Shares::overlay,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
 0x14188aa40,todo,,
 0x14188ab20,todo,,
 0x14188ace0,todo,,
@@ -812,7 +812,7 @@ address,status,rust_path,note
 0x14188d040,dropped,,"only for partitions of a skeleton, which no file of the game has"
 0x14188d050,todo,,
 0x14188d170,dropped,,"only for partitions of a skeleton, which no file of the game has"
-0x14188d1b0,todo,,
+0x14188d1b0,ported,f4_animation::graph::ragdoll::RagdollMix::add,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
 0x14188da10,todo,,
 0x14188e630,ported,f4_animation::graph::blend::mix::PartialPose::add_to,crates/f4-oracle/tests/graph_poses.rs::people_with_a_weapon_move_their_bones_as_in_the_game
 0x14188e770,dropped,,nothing in the executable refers to it
@@ -1039,7 +1039,7 @@ address,status,rust_path,note
 0x1418a7d00,todo,,
 0x1418a7e00,dropped,,only functions that nothing reaches refer to it
 0x1418a8360,todo,,
-0x1418a83f0,todo,,
+0x1418a83f0,ported,f4_animation::ragdoll::driver::Motors::step,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
 0x1418a8460,dropped,,only functions that nothing reaches refer to it
 0x1418a8510,dropped,,only functions that nothing reaches refer to it
 0x1418a8610,dropped,,only functions that nothing reaches refer to it
@@ -1051,7 +1051,7 @@ address,status,rust_path,note
 0x1418a8f60,dropped,,nothing in the executable refers to it
 0x1418a8fe0,dropped,,nothing in the executable refers to it
 0x1418a9130,dropped,,nothing in the executable refers to it
-0x1418a91e0,todo,,
+0x1418a91e0,ported,f4_physics::engine::change::Engine::make,crates/f4-oracle/tests/ragdolls/drive.rs::poses_become_bodies_and_come_back
 0x1418a94a0,dropped,,only functions that nothing reaches refer to it
 0x1418a98f0,dropped,,only functions that nothing reaches refer to it
 0x1418a99c0,todo,,
@@ -1692,7 +1692,7 @@ address,status,rust_path,note
 0x1418d6570,todo,,
 0x1418d6620,todo,,
 0x1418d66e0,todo,,
-0x1418d67f0,todo,,
+0x1418d67f0,ported,f4_physics::engine::drive::Engine::hold,crates/f4-oracle/tests/ragdolls/drive.rs::each_bone_is_driven_as_the_graph_says
 0x1418d6cf0,todo,,
 0x1418d6db0,todo,,
 0x1418d6e60,todo,,
@@ -2404,26 +2404,26 @@ address,status,rust_path,note
 0x1419bc110,dropped,,nothing in the executable refers to it
 0x1419bc130,dropped,,nothing in the executable refers to it
 0x1419bc160,dropped,,nothing in the executable refers to it
-0x1419bc210,todo,,
-0x1419bc280,todo,,
+0x1419bc210,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
+0x1419bc280,dropped,,crate std
 0x1419bc320,todo,,
-0x1419bc330,todo,,
-0x1419bcab0,todo,,
+0x1419bc330,ported,f4_animation::graph::ragdoll::find::Finder::begin,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1419bcab0,ported,f4_animation::graph::blend::Graph::update_blend,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
 0x1419bcaf0,ported,f4_animation::graph::blend::Graph::event_in_blend,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
-0x1419bcb30,todo,,
-0x1419bcbd0,todo,,
-0x1419bcd50,todo,,
-0x1419bcda0,todo,,
-0x1419bcdd0,ported,f4_animation::graph::blend::Graph::sync_blend,crates/f4-oracle/tests/graph_steps.rs::every_project_acts_as_in_the_game
-0x1419bcfc0,todo,,
+0x1419bcb30,ported,f4_animation::graph::ragdoll::find::Finder::end,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1419bcbd0,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x1419bcd50,dropped,,crate std
+0x1419bcda0,dropped,,"lists the events or variables that are in use for hkbBehaviorQueryUtils, which nothing reaches"
+0x1419bcdd0,ported,f4_animation::graph::blend::Graph::wait_in_blend,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1419bcfc0,ported,f4_animation::graph::ragdoll::find::Finder::look,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
 0x1419bd640,dropped,,nothing in the executable refers to it
 0x1419bd670,dropped,,nothing in the executable refers to it
 0x1419bd6a0,dropped,,nothing in the executable refers to it
 0x1419bd6f0,dropped,,nothing in the executable refers to it
-0x1419bd780,dropped,,only functions that nothing reaches refer to it
-0x1419bd960,todo,,
-0x1419bd9b0,todo,,
-0x1419bd9f0,todo,,
+0x1419bd780,ported,f4_animation::ragdoll::Pose::seen_from,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x1419bd960,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
+0x1419bd9b0,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
+0x1419bd9f0,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
 0x1419bda20,dropped,,nothing in the executable refers to it
 0x1419bda70,todo,,
 0x1419bda80,todo,,
@@ -2497,28 +2497,28 @@ address,status,rust_path,note
 0x1419c0940,dropped,,nothing in the executable refers to it
 0x1419c09d0,dropped,,nothing in the executable refers to it
 0x1419c0a20,dropped,,nothing in the executable refers to it
-0x1419c0a90,todo,,
+0x1419c0a90,dropped,,"what drives a ragdoll is a function of the engine and not an object, so there is none to make"
 0x1419c0b10,generated,,
-0x1419c0b50,todo,,
-0x1419c0c20,todo,,
-0x1419c0e80,todo,,
+0x1419c0b50,ported,f4_physics::engine::drive::Engine::pull,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x1419c0c20,ported,f4_physics::engine::drive::Engine::pull,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
+0x1419c0e80,ported,f4_physics::engine::drive::Engine::pull,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
 0x1419c0ec0,dropped,,nothing in the executable refers to it
 0x1419c0ee0,dropped,,nothing in the executable refers to it
 0x1419c0ef0,dropped,,nothing in the executable refers to it
 0x1419c0f20,dropped,,nothing in the executable refers to it
 0x1419c0f70,dropped,,only functions that nothing reaches refer to it
 0x1419c0fd0,dropped,,only functions that nothing reaches refer to it
-0x1419c1030,todo,,
+0x1419c1030,dropped,,crate std
 0x1419c10c0,dropped,,nothing in the executable refers to it
 0x1419c1140,dropped,,nothing in the executable refers to it
-0x1419c1230,todo,,
+0x1419c1230,dropped,,"what drives a ragdoll is a function of the engine and not an object, so there is none to make"
 0x1419c1340,generated,,
-0x1419c1380,todo,,
+0x1419c1380,ported,f4_physics::engine::drive::follow::Engine::follow,crates/f4-oracle/tests/ragdolls/drive.rs::a_driven_ragdoll_moves_as_in_the_game
 0x1419c17d0,dropped,,nothing in the executable refers to it
 0x1419c1800,dropped,,nothing in the executable refers to it
 0x1419c1860,dropped,,only functions that nothing reaches refer to it
 0x1419c18c0,dropped,,nothing in the executable refers to it
-0x1419c1960,todo,,
+0x1419c1960,dropped,,crate std
 0x1419c1a50,dropped,,nothing in the executable refers to it
 0x1419c1a80,dropped,,only functions that nothing reaches refer to it
 0x1419c1ad0,dropped,,nothing in the executable refers to it
@@ -7005,13 +7005,13 @@ address,status,rust_path,note
 0x141ede0c0,dropped,,nothing in the executable refers to it
 0x141ede110,generated,f4_animation::graph::feet::controls::Grip,
 0x141ede200,dropped,,only functions that nothing reaches refer to it
-0x141ede260,todo,,
-0x141ede2d0,todo,,
-0x141ede2f0,todo,,
-0x141ede320,todo,,
-0x141ede4e0,todo,,
-0x141ede530,todo,,
-0x141eded50,todo,,
+0x141ede260,dropped,,crate std
+0x141ede2d0,ported,f4_animation::graph::ragdoll::rise::Rise::activate,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141ede2f0,ported,f4_animation::graph::ragdoll::rise::Rise::update,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141ede320,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141ede4e0,dropped,,crate std
+0x141ede530,ported,f4_animation::graph::ragdoll::rise::Rise::place,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141eded50,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141eded90,dropped,,nothing in the executable refers to it
 0x141ededc0,dropped,,nothing in the executable refers to it
 0x141edee10,generated,,
@@ -7122,15 +7122,15 @@ address,status,rust_path,note
 0x141ee8a00,dropped,,nothing in the executable refers to it
 0x141ee8a80,dropped,,nothing in the executable refers to it
 0x141ee8ae0,dropped,,nothing in the executable refers to it
-0x141ee8b50,todo,,
+0x141ee8b50,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141ee8dc0,generated,,
-0x141ee8e70,todo,,
-0x141ee8eb0,todo,,
-0x141ee8ee0,todo,,
-0x141ee93a0,todo,,
-0x141ee93f0,todo,,
+0x141ee8e70,ported,f4_animation::graph::read::Reader::bindings,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141ee8eb0,dropped,,"it forgets that the bones of a list are held at places of their own, which no file and no code of the game ever asks for (graph/ragdoll.rs)"
+0x141ee8ee0,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141ee93a0,dropped,,crate std
+0x141ee93f0,ported,f4_animation::graph::ragdoll::RagdollModifier::say,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
 0x141ee9400,dropped,,nothing in the executable refers to it
-0x141ee9520,todo,,
+0x141ee9520,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141ee9690,dropped,,nothing in the executable refers to it
 0x141ee9700,dropped,,nothing in the executable refers to it
 0x141ee9730,dropped,,nothing in the executable refers to it
@@ -7331,23 +7331,23 @@ address,status,rust_path,note
 0x141ef1870,dropped,,nothing in the executable refers to it
 0x141ef18c0,todo,,
 0x141ef1920,dropped,,nothing in the executable refers to it
-0x141ef19b0,todo,,
+0x141ef19b0,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141ef1c90,generated,,
-0x141ef1d60,todo,,
-0x141ef1dc0,todo,,
-0x141ef1f90,todo,,
-0x141ef1fe0,todo,,
-0x141ef1ff0,todo,,
+0x141ef1d60,ported,f4_animation::graph::read::Reader::bindings,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141ef1dc0,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141ef1f90,dropped,,crate std
+0x141ef1fe0,ported,f4_animation::graph::ragdoll::RagdollModifier::say,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141ef1ff0,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141ef2060,dropped,,nothing in the executable refers to it
 0x141ef2090,dropped,,nothing in the executable refers to it
 0x141ef20e0,generated,,
 0x141ef2140,dropped,,nothing in the executable refers to it
-0x141ef21e0,todo,,
+0x141ef21e0,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141ef23a0,generated,,
-0x141ef2420,todo,,
-0x141ef2470,todo,,
-0x141ef24c0,todo,,
-0x141ef24d0,todo,,
+0x141ef2420,ported,f4_animation::graph::read::Reader::bindings,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141ef2470,dropped,,crate std
+0x141ef24c0,ported,f4_animation::graph::ragdoll::RagdollModifier::say,crates/f4-oracle/tests/ragdolls/graphs.rs::graphs_drive_ragdolls_as_in_the_game
+0x141ef24d0,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141ef25d0,dropped,,nothing in the executable refers to it
 0x141ef2600,dropped,,nothing in the executable refers to it
 0x141ef2650,generated,,
@@ -8173,15 +8173,15 @@ address,status,rust_path,note
 0x141f71bc0,dropped,,nothing in the executable refers to it
 0x141f71c10,generated,f4_animation::graph::aim::travel::Pass,
 0x141f71d50,dropped,,nothing in the executable refers to it
-0x141f71da0,todo,,
+0x141f71da0,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141f71de0,generated,,
 0x141f71eb0,todo,,
-0x141f71ef0,todo,,
+0x141f71ef0,dropped,,crate std
 0x141f71f40,todo,,
 0x141f71f60,todo,,
-0x141f71f80,todo,,
-0x141f72310,todo,,
-0x141f723a0,todo,,
+0x141f71f80,dropped,,"checks the settings of a modifier, which graphs only ask for with m_checkNodeValidity, and nothing turns that on"
+0x141f72310,ported,f4_animation::graph::ragdoll::RagdollModifier::update,crates/f4-animation/src/graph/ragdoll.rs::whoever_waits_for_a_touch_is_told_once
+0x141f723a0,dropped,,"a driver begins empty, and the files that were read are all that a modifier needs"
 0x141f72590,dropped,,nothing in the executable refers to it
 0x141f725c0,dropped,,nothing in the executable refers to it
 0x141f72610,generated,,
@@ -8382,9 +8382,9 @@ address,status,rust_path,note
 0x141fcbc70,dropped,,nothing in the executable refers to it
 0x141fcbca0,ported,f4_animation::graph::feet::controls::Controls::take_feet,crates/f4-oracle/tests/graph_bones/main.rs::feet_stand_on_the_ground_as_in_the_game
 0x141fcbdb0,todo,,
-0x141fcbe60,todo,,
-0x141fcbeb0,todo,,
-0x141fcbee0,todo,,
+0x141fcbe60,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
+0x141fcbeb0,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
+0x141fcbee0,dropped,,"keeps or gives back the state of a modifier, which only hkbBehaviorGraph::getInternalStateOfGraph and activateWithInternalState ask for, and nothing reaches these"
 0x141fcbf00,dropped,,nothing in the executable refers to it
 0x141fcbf20,dropped,,nothing in the executable refers to it
 0x141fcbf50,todo,,
@@ -8543,7 +8543,7 @@ address,status,rust_path,note
 0x142020fe0,dropped,,only functions that nothing reaches refer to it
 0x142021170,dropped,,nothing in the executable refers to it
 0x142021230,dropped,,nothing in the executable refers to it
-0x142ae1010,todo,,
+0x142ae1010,dropped,,scales between the animation and physics are one number here (f4_animation::ragdoll::METER)
 0x142ae1810,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae1880,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142ae1890,generated,,
