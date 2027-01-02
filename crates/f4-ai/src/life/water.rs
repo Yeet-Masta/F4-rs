@@ -88,6 +88,7 @@ impl Wetness {
     /// Lets a frame pass. `breath` is for how many seconds they can still hold it.
     ///
     /// Only the player drowns: others turn back in time if they can, and nothing happens if they cannot.
+    #[must_use]
     pub fn update(
         &mut self,
         seconds: f32,

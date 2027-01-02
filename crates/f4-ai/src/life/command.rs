@@ -36,6 +36,7 @@ struct Bonds<E> {
     followers: Vec<Follower<E>>,
 }
 
+// A derive would ask for `E: Default`.
 impl<E> Default for Bonds<E> {
     fn default() -> Self {
         Self { commander: None, followers: Vec::new() }
@@ -50,6 +51,7 @@ pub struct Commands<E> {
     bonds: SecondaryMap<ActorKey, Bonds<E>>,
 }
 
+// A derive would ask for `E: Default`.
 impl<E> Default for Commands<E> {
     fn default() -> Self {
         Self { bonds: SecondaryMap::new() }
@@ -80,6 +82,7 @@ impl<E: Copy + PartialEq> Commands<E> {
     ///
     /// If that is one too many for the commander, others have to go, and those whose magic is oldest first. Returns
     /// the effects that have to be dispelled for that. Nothing happens if they obey `commander` already.
+    #[must_use]
     pub fn set_commander(
         &mut self,
         follower: Follower<E>,

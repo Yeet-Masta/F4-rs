@@ -150,9 +150,8 @@ impl<O: Others> ActorLife<'_, O> {
         }
         let mut death = Death::new(self, *kill, scene);
         death.end_what_runs();
-        let has_gone_down = self.rules.mortality.spares_essential && !self.can_be_killed_by(kill.attacker);
-        let mut death = Death::new(self, *kill, scene);
-        if has_gone_down {
+        let is_spared = death.actor.rules.mortality.spares_essential && !death.actor.can_be_killed_by(kill.attacker);
+        if is_spared {
             if !death.spare() {
                 return;
             }
@@ -424,6 +423,7 @@ impl<'a, 'b, O: Others> Death<'a, 'b, O> {
     fn let_go(&mut self) {
         let Self { actor, scene, .. } = self;
         if actor.who.thinks() && scene.can_be_disarmed {
+            // A chance below 0 counts as a very large one.
             let drops = !actor.who.has_ragdoll
                 || actor.who.has_model
                     && actor.who.is_close()

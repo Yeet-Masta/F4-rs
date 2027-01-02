@@ -192,6 +192,7 @@ impl BodyRemover {
     ///
     /// Usually that is the one who has been dead longest. When much goes on and there are many people, so many go
     /// that fewer are left than the limit: those who came near first.
+    #[must_use]
     pub fn update(&mut self, seconds: f32, is_busy: bool, people: &[Body], limits: &BodyLimits) -> Vec<ActorKey> {
         /// Fewer people than these are never many.
         const MANY: usize = 25;

@@ -161,6 +161,7 @@ impl<D> Visibility<D> {
     }
 
     /// Lets `seconds` pass. `duration` is how long all of it takes, if something else than the settings says so.
+    #[must_use]
     pub fn update(&mut self, seconds: f32, duration: Option<f32>, who: &Fader, times: &FadeTimes) -> Faded<D> {
         let duration = duration.unwrap_or(match self.fading {
             _ if who.is_player => times.player,
