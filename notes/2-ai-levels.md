@@ -45,7 +45,7 @@ There are 2 ms in a frame from 30 frames in a second on, and 0.5 ms below 20. Wh
 
 | | Middle high | Middle low | Low |
 |---|---|---|---|
-| Choose a package, and do it | Yes, with animations of furniture, but without talking | In steps: paths are followed without physics, things are used at once | The same, and packages that were missed are made up for |
+| Choose a package, and do it | Yes, by functions of their own for those who are not seen | By those for the low ones | The same. While the player rests, packages that were missed are made up for |
 | Timers, events of the graph | Yes | No | No |
 | `Recycled` ones come back | Yes | No | Yes |
 | Unconscious ones | Only note the time | Nothing | Only note the time |
@@ -69,7 +69,7 @@ There are 2 ms in a frame from 30 frames in a second on, and 0.5 ms below 20. Wh
 | `effects::the_same_effects_end` | 400 times 60 steps with 16 effects: lists, calls and cells |
 | `small::*` | 20,000 times the time for a frame and the packed date; 20,000 times how long ago a thought was; 40,000 places in the sky; 3,000 crowds of up to 90 around the player and around places, also with a filter |
 
-16 tests in `f4-ai` have numbers worked out by hand, and run in CI.
+12 tests in `f4-ai` have numbers worked out by hand, and run in CI.
 
 PLANTED
 
@@ -91,7 +91,7 @@ PLANTED
 | After `Deed::Delete`: `Levels::end` | The same |
 | A clock for `take_turns`: whether `FrameTimes::milliseconds` are over | `f4_game` |
 
-The order in a frame of the original: change who waits, turns of the far ones, change who waits again, and later the close ones.
+What the original does in a frame, as read: unless a menu is open or time stands still, `UpdateProcessLists` gives the far ones their turns. Then `RunActorUpdates` runs with 0 seconds, so that the close ones only look at their targets anew. Each of these has a job of their own after that: movement, animation, `RunActorUpdate` with 0 seconds (`Levels::take_close_turn`), magic. `RunActorUpdates` with seconds gives them their turns at once, and is for sleeping and travelling.
 
 ## Decisions
 
@@ -113,7 +113,7 @@ The order in a frame of the original: change who waits, turns of the far ones, c
 
 ## The ledger
 
-COUNTS
+75 rows: 62 `ported` (two of them untested, which the ledger says), 7 `dropped`, 4 `crate`, 2 `generated`. Of the 163 open rows of slice 13, 75 are closed and 88 stay open.
 
 Rows that belong to slice 11 or 2, and so were not marked, although they are here and compared. Whoever owns them can run:
 
@@ -147,7 +147,52 @@ The six rows of `HighActorCuller` (`e92b90` `e92c00` `e92d30` `e92f70` `e93100` 
 All were marked with `cargo xtask mark -` and these lines:
 
 ```text
-MARKS
+ported	f4_ai::levels::whereabouts::Whereabouts::attention crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140d8c710
+ported	f4_ai::levels::whereabouts::SkyRange::is_outside crates/f4-oracle/tests/levels/small.rs::the_sky_ends_at_the_same_place	0x140d74700
+ported	f4_ai::levels::change::Levels::change crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140d8c020
+ported	f4_ai::levels::change::Levels::set_attention crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140d8c470
+ported	f4_ai::levels::change::Levels::change_waiting crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f03c70 0x140f13180
+ported	f4_ai::levels::change::Levels::change_cell crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f19130
+ported	f4_ai::levels::change::Levels::change_cell untested: the loop over the references of a cell was only read. It begins again when somebody cannot change, and here everybody has one turn	0x140f03a20
+ported	f4_ai::levels::change::Levels::stop_thinking crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140d96440
+ported	f4_ai::levels::turns::LookAway::skips_turn crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140d740d0
+ported	f4_ai::levels::turns::Levels::can_think crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140e6e3d0
+ported	f4_ai::levels::turns::Levels::middle_high_round crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f04dc0
+ported	f4_ai::levels::turns::Levels::middle_low_round crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f04b50
+ported	f4_ai::levels::turns::Levels::low_round crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f11650
+ported	f4_ai::levels::turns::Levels::find_place_in_low crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f18400 0x140f1bed0
+ported	f4_ai::levels::turns::Levels::rest crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f049a0
+ported	f4_ai::levels::turns::Levels::take_close_turns crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f0c0d0 0x140f07150
+ported	f4_ai::levels::turns::Levels::arrive crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f0edf0
+ported	f4_ai::levels::Levels::ask_for_change crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f097d0
+ported	f4_ai::levels::Levels::stop_waiting crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f09940
+ported	f4_ai::levels::Levels::attention crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140d73dd0 0x140db8920
+ported	f4_ai::levels::Mind::new crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140e28120
+ported	f4_ai::levels::Mind::note_thought crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140e29120 0x140d73d30
+ported	f4_ai::levels::Mind::hurry crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140e291d0
+ported	f4_ai::levels::Mind::seconds_since_thought crates/f4-oracle/tests/levels/small.rs::the_last_thought_was_as_long_ago	0x140e290b0
+ported	f4_ai::levels::Mind::last_date crates/f4-oracle/tests/levels/small.rs::the_last_thought_was_as_long_ago	0x140e29200 0x140e29210 0x140e29220
+ported	f4_ai::levels::Now::new crates/f4-oracle/tests/levels/small.rs::there_is_as_much_time_in_a_frame	0x140deb6b0 0x140e2cd40
+ported	f4_ai::levels::Now::new untested: it writes the same four numbers as the part of ProcessLists::UpdateProcessLists that crates/f4-oracle/tests/levels/small.rs::there_is_as_much_time_in_a_frame compares	0x140f05520
+ported	f4_ai::lists::Lists::add crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f03790 0x140f03850
+ported	f4_ai::lists::Lists::remove crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f03950
+ported	f4_ai::lists::Lists::forget_missing crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells	0x140f04650
+ported	f4_ai::lists::nearby::Nearby::new crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near	0x140f06120 0x140f12080
+ported	f4_ai::lists::nearby::within crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near	0x140f10a50 0x140f17050
+ported	f4_ai::lists::nearby::closest crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near	0x140f10a20 0x140f175b0
+ported	f4_ai::lists::effects::EffectLists::add crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end	0x140f11390 0x140f16230
+ported	f4_ai::lists::effects::EffectLists::remove crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end	0x140f114a0
+ported	f4_ai::lists::effects::EffectLists::update crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end	0x140f0db90 0x140f0dd80 0x140f155f0 0x140f196a0
+ported	f4_ai::lists::effects::EffectLists::uncover_for crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end	0x140f161a0 0x140dd9750
+ported	f4_ai::lists::effects::EffectLists::leave_cell crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end	0x140f0d960 0x140f158e0
+ported	f4_ai::lists::effects::EffectLists::clear crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end	0x140f0e380
+dropped	f4_ai::levels::Levels::take_turns goes through all lists in one order, without other threads to wake	0x140f04a80 0x140f04af0 0x142aad120 0x142aad1f0
+dropped	f4_ai::lists::EffectLists is changed at once, as no other thread uses it	0x140f0d920 0x140f0d940
+dropped	does nothing in the original	0x140f0f740
+crate	std	0x140f147e0 0x140f148f0 0x140f14a00 0x140f14be0
+generated		0x140f02e70
+generated		0x140f03160
+ported	f4_ai::lists::nearby::within crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near	0x140f107f0 0x140f108a0 0x140f10960 0x140f16e30 0x140f172f0
 ```
 
 ## Slices that should follow
