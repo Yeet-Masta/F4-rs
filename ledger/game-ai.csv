@@ -36455,19 +36455,19 @@ address,status,rust_path,note
 0x14123b450,merged,,0x14087f590
 0x14123b650,dropped,,nothing in the executable refers to it
 0x14123b6a0,dropped,,nothing in the executable refers to it
-0x14123b6f0,todo,,
-0x14123b710,todo,,
-0x14123b730,todo,,
-0x14123b770,todo,,
-0x14123b7b0,todo,,
-0x14123b800,todo,,
-0x14123b870,todo,,
-0x14123b8e0,todo,,
-0x14123ba30,todo,,
-0x14123ba50,todo,,
-0x14123ba90,todo,,
-0x14123bad0,todo,,
-0x14123bb50,todo,,
+0x14123b6f0,ported,f4_ai::combat::formulas::temper::Temper,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b710,ported,f4_ai::combat::formulas::temper::Temper,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b730,ported,f4_ai::combat::formulas::temper::Temper::natural_lead,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b770,ported,f4_ai::combat::formulas::temper::Temper::natural_caution,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b7b0,ported,f4_ai::combat::formulas::temper::Temper::boldness,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b800,ported,f4_ai::combat::formulas::temper::Temper::lead,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b870,ported,f4_ai::combat::formulas::temper::Temper::caution,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123b8e0,ported,f4_ai::combat::formulas::temper::Restraint::part_left,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123ba30,ported,f4_ai::combat::formulas::mix,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123ba50,ported,f4_ai::combat::formulas::stretch,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123ba90,ported,f4_ai::combat::formulas::lean,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123bad0,ported,f4_ai::combat::formulas::stretch_bent,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
+0x14123bb50,ported,f4_ai::combat::formulas::mix,crates/f4-oracle/tests/ai_formulas/main.rs::temper_is_the_same
 0x14123bb70,dropped,,nothing in the executable refers to it
 0x14123bb80,dropped,,nothing in the executable refers to it
 0x14123bb90,dropped,,nothing in the executable refers to it
@@ -36483,26 +36483,26 @@ address,status,rust_path,note
 0x14123bed0,merged,,0x1400014f0
 0x14123bfe0,dropped,,nothing in the executable refers to it
 0x14123c030,dropped,,nothing in the executable refers to it
-0x14123c080,todo,,
-0x14123c1f0,todo,,
-0x14123c220,todo,,
-0x14123c280,todo,,
-0x14123c2b0,todo,,
-0x14123c2e0,todo,,
-0x14123c400,todo,,
-0x14123c410,todo,,
-0x14123c440,todo,,
-0x14123c4d0,todo,,
-0x14123c540,todo,,
-0x14123c5e0,todo,,
-0x14123c610,todo,,
-0x14123c640,todo,,
-0x14123c660,todo,,
-0x14123c680,todo,,
-0x14123c6a0,todo,,
-0x14123c6c0,todo,,
-0x14123c6e0,todo,,
-0x14123c740,todo,,
+0x14123c080,ported,f4_ai::combat::formulas::close::Advance::range,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c1f0,ported,f4_ai::combat::formulas::close::Fallback::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c220,ported,f4_ai::combat::formulas::close::Fallback::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c280,ported,f4_ai::combat::formulas::close::Fallback::wait,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c2b0,ported,f4_ai::combat::formulas::close::Circling::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c2e0,ported,f4_ai::combat::formulas::close::Circling::angle,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c400,ported,f4_ai::combat::formulas::close::Fallback::back_off_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c410,ported,f4_ai::combat::formulas::close::Circling::distant_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c440,ported,f4_ai::combat::formulas::close::Flanking::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c4d0,ported,f4_ai::combat::formulas::close::Flanking::distract_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c540,ported,f4_ai::combat::formulas::close::Flanking::distract_distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c5e0,ported,f4_ai::combat::formulas::close::Flanking::stalk_time,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c610,ported,f4_ai::combat::formulas::close::Charging::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c640,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c660,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c680,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c6a0,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c6c0,ported,f4_forms::combat::CloseMovement,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c6e0,ported,f4_ai::combat::formulas::close::Charging::relent_distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
+0x14123c740,ported,f4_ai::combat::formulas::close::Charging::go_close_distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_close_to_the_enemy
 0x14123c7a0,dropped,,nothing in the executable refers to it
 0x14123c820,dropped,,nothing in the executable refers to it
 0x14123c8b0,dropped,,nothing in the executable refers to it
@@ -36511,20 +36511,20 @@ address,status,rust_path,note
 0x14123c970,merged,,0x1400014f0
 0x14123caa0,merged,,0x140008400
 0x14123caf0,dropped,,nothing in the executable refers to it
-0x14123cb40,todo,,
-0x14123cc10,todo,,
-0x14123ccd0,todo,,
-0x14123cd10,todo,,
-0x14123cd80,todo,,
-0x14123cdf0,todo,,
-0x14123cea0,todo,,
-0x14123cf10,todo,,
-0x14123cf30,todo,,
-0x14123cf40,todo,,
-0x14123cf50,todo,,
-0x14123cf80,todo,,
-0x14123cfb0,todo,,
-0x14123cfc0,todo,,
+0x14123cb40,ported,f4_ai::combat::formulas::cover::CoverSearch::range,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cc10,ported,f4_ai::combat::formulas::cover::CoverSearch::range_in_use,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123ccd0,ported,f4_ai::combat::formulas::cover::CoverSearch::search_distance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cd10,ported,f4_ai::combat::formulas::cover::CoverUse::wait,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cd80,ported,f4_ai::combat::formulas::cover::CoverUse::attack_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cdf0,ported,f4_ai::combat::formulas::cover::CoverUse::attack_stop_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cea0,ported,f4_ai::combat::formulas::cover::CoverUse::blind_fire_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf10,ported,f4_ai::combat::formulas::cover::CoverUse::blind_fire_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf30,ported,f4_ai::combat::formulas::cover::CoverChange::stance_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf40,ported,f4_ai::combat::formulas::cover::CoverChange::position_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf50,ported,f4_ai::combat::formulas::cover::CoverChange::advance_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cf80,ported,f4_ai::combat::formulas::cover::CoverChange::flank_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cfb0,ported,f4_ai::combat::formulas::cover::CoverChange::cover_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
+0x14123cfc0,ported,f4_ai::combat::formulas::cover::CoverChange::paired_rush_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_from_cover
 0x14123d000,dropped,,nothing in the executable refers to it
 0x14123d080,dropped,,nothing in the executable refers to it
 0x14123d110,dropped,,nothing in the executable refers to it
@@ -36533,16 +36533,16 @@ address,status,rust_path,note
 0x14123d1d0,merged,,0x1400014f0
 0x14123d2a0,dropped,,nothing in the executable refers to it
 0x14123d2f0,merged,,0x140699110
-0x14123d340,todo,,
-0x14123d380,todo,,
-0x14123d3b0,todo,,
-0x14123d3e0,todo,,
-0x14123d420,todo,,
-0x14123d460,todo,,
-0x14123d490,todo,,
-0x14123d4d0,todo,,
-0x14123d500,todo,,
-0x14123d540,todo,,
+0x14123d340,ported,f4_ai::combat::formulas::flight::Flight::orbit_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d380,ported,f4_ai::combat::formulas::flight::Flight::dive_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d3b0,ported,f4_ai::combat::formulas::flight::Flight::hover_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d3e0,ported,f4_ai::combat::formulas::flight::Flight::hover_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d420,ported,f4_ai::combat::formulas::flight::Flight::strafe_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d460,ported,f4_ai::combat::formulas::flight::Flight::ground_attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d490,ported,f4_ai::combat::formulas::flight::Flight::ground_attack_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d4d0,ported,f4_ai::combat::formulas::flight::Flight::perch_attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d500,ported,f4_ai::combat::formulas::flight::Flight::perch_attack_time,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
+0x14123d540,ported,f4_ai::combat::formulas::flight::Flight::flying_attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::fighting_in_the_air
 0x14123d580,dropped,,nothing in the executable refers to it
 0x14123d600,dropped,,nothing in the executable refers to it
 0x14123d690,dropped,,nothing in the executable refers to it
@@ -36551,13 +36551,13 @@ address,status,rust_path,note
 0x14123d750,merged,,0x1400014f0
 0x14123d820,dropped,,nothing in the executable refers to it
 0x14123d870,merged,,0x140699110
-0x14123d8c0,todo,,
-0x14123d8f0,todo,,
-0x14123d9a0,todo,,
-0x14123d9d0,todo,,
-0x14123da30,todo,,
-0x14123daa0,todo,,
-0x14123db00,todo,,
+0x14123d8c0,ported,f4_ai::combat::formulas::casting::ImmediateCast::chance,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123d8f0,ported,f4_ai::combat::formulas::casting::ImmediateCast::hold_time,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123d9a0,ported,f4_ai::combat::formulas::casting::ConcentrationCast::chance,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123d9d0,ported,f4_ai::combat::formulas::casting::ConcentrationCast::cast_time,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123da30,ported,f4_ai::combat::formulas::casting::ConcentrationCast::wait,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123daa0,ported,f4_ai::combat::formulas::casting::Healing::health_part,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
+0x14123db00,ported,f4_ai::combat::formulas::casting::Healing::pause,crates/f4-oracle/tests/ai_formulas/main.rs::casting_and_healing
 0x14123db50,dropped,,nothing in the executable refers to it
 0x14123dbd0,dropped,,nothing in the executable refers to it
 0x14123dc50,dropped,,nothing in the executable refers to it
@@ -36569,20 +36569,20 @@ address,status,rust_path,note
 0x14123de50,merged,,0x1400014f0
 0x14123df20,dropped,,nothing in the executable refers to it
 0x14123df70,dropped,,nothing in the executable refers to it
-0x14123dfc0,todo,,
-0x14123e160,todo,,
-0x14123e230,todo,,
-0x14123e340,todo,,
-0x14123e370,todo,,
-0x14123e3f0,todo,,
-0x14123e420,todo,,
-0x14123e4e0,todo,,
-0x14123e550,todo,,
-0x14123e5c0,todo,,
-0x14123e600,todo,,
-0x14123e660,todo,,
-0x14123e6c0,todo,,
-0x14123e780,todo,,
+0x14123dfc0,ported,f4_ai::combat::formulas::melee::MeleeAttack::chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e160,ported,f4_ai::combat::formulas::melee::choice_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e230,ported,f4_ai::combat::formulas::melee::MeleeAttack::retarget_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e340,ported,f4_ai::combat::formulas::melee::MeleeAttack::special_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e370,ported,f4_ai::combat::formulas::melee::Blocking::attack_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e3f0,ported,f4_ai::combat::formulas::melee::Blocking::threat_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e420,ported,f4_ai::combat::formulas::melee::Blocking::chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e4e0,ported,f4_ai::combat::formulas::melee::Blocking::start_distance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e550,ported,f4_ai::combat::formulas::melee::Blocking::stop_distance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e5c0,ported,f4_ai::combat::formulas::melee::Blocking::time,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e600,ported,f4_ai::combat::formulas::melee::Bashing::chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e660,ported,f4_ai::combat::formulas::melee::Bashing::offensive_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e6c0,ported,f4_ai::combat::formulas::melee::Bashing::factor,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
+0x14123e780,ported,f4_ai::combat::formulas::melee::Blocking::parry_chance,crates/f4-oracle/tests/ai_formulas/main.rs::blows_and_blocking
 0x14123e810,dropped,,nothing in the executable refers to it
 0x14123e890,dropped,,nothing in the executable refers to it
 0x14123e920,dropped,,nothing in the executable refers to it
@@ -36591,17 +36591,17 @@ address,status,rust_path,note
 0x14123e9e0,merged,,0x1400014f0
 0x14123eac0,dropped,,nothing in the executable refers to it
 0x14123eb10,dropped,,nothing in the executable refers to it
-0x14123eb60,todo,,
-0x14123ebb0,todo,,
-0x14123ec40,todo,,
-0x14123ed60,todo,,
-0x14123eeb0,todo,,
-0x14123eee0,todo,,
-0x14123f090,todo,,
-0x14123f0e0,todo,,
-0x14123f110,todo,,
-0x14123f140,todo,,
-0x14123f170,todo,,
+0x14123eb60,ported,f4_ai::combat::formulas::ranges::DetectionRange::limited,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123ebb0,ported,f4_ai::combat::formulas::ranges::NeededRange::of,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123ec40,ported,f4_ai::combat::formulas::ranges::RangeFactor::of,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123ed60,ported,f4_ai::combat::formulas::ranges::TargetDistance::range,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123eeb0,ported,f4_ai::combat::formulas::ranges::RangePreference::factor,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123eee0,ported,f4_ai::combat::formulas::ranges::Scavenging::range,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x14123f090,ported,f4_ai::combat::formulas::threats::TargetUpdate::interval,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f0e0,ported,f4_ai::combat::formulas::threats::Evasion::avoid_chance,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f110,ported,f4_ai::combat::formulas::threats::Evasion::dodge_chance,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f140,ported,f4_ai::combat::formulas::threats::Evasion::evade_chance,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
+0x14123f170,ported,f4_ai::combat::formulas::threats::SearchStart::wait,crates/f4-oracle/tests/ai_formulas/main.rs::getting_out_of_the_way
 0x14123f200,dropped,,nothing in the executable refers to it
 0x14123f280,dropped,,nothing in the executable refers to it
 0x14123f310,dropped,,nothing in the executable refers to it
@@ -36610,25 +36610,25 @@ address,status,rust_path,note
 0x14123f3d0,merged,,0x1400014f0
 0x14123f4d0,dropped,,nothing in the executable refers to it
 0x14123f520,dropped,,nothing in the executable refers to it
-0x14123f570,todo,,
-0x14123f610,todo,,
-0x14123f6b0,todo,,
-0x14123f760,todo,,
-0x14123f790,todo,,
-0x14123f980,todo,,
-0x14123fb70,todo,,
-0x14123fdf0,todo,,
-0x141240070,todo,,
-0x1412402a0,todo,,
-0x1412403e0,todo,,
-0x141240610,todo,,
-0x141240640,todo,,
-0x1412406a0,todo,,
-0x1412409d0,todo,,
-0x141240a00,todo,,
+0x14123f570,ported,f4_ai::combat::formulas::ranged::CloseShooting::boldness,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x14123f610,ported,f4_ai::combat::formulas::ranged::BowAttack::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x14123f6b0,ported,f4_ai::combat::formulas::ranged::BowAttack::hold_time,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x14123f760,ported,f4_ai::combat::formulas::guns::Gunfire::chance,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123f790,ported,f4_ai::combat::formulas::guns::Gunfire::wait,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123f980,ported,f4_ai::combat::formulas::guns::Gunfire::wait,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123fb70,ported,f4_ai::combat::formulas::guns::Gunfire::burst,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x14123fdf0,ported,f4_ai::combat::formulas::guns::Gunfire::burst,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x141240070,ported,f4_ai::combat::formulas::guns::Gunfire::pause,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412402a0,ported,f4_ai::combat::formulas::guns::Recoil::of,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412403e0,ported,f4_ai::combat::formulas::guns::Accuracy::range,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x141240610,ported,f4_ai::combat::formulas::guns::Reloading::cover_chance,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x141240640,ported,f4_ai::combat::formulas::guns::first_reload,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412406a0,ported,f4_ai::combat::formulas::guns::Gunfire::time_until_reload,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
+0x1412409d0,ported,f4_ai::combat::formulas::ranged::Throwing::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141240a00,ported,f4_ai::combat::formulas::ranged::Throwing::grenade_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
 0x141240a40,dropped,,nothing in the executable refers to it
 0x141240a70,dropped,,nothing in the executable refers to it
-0x141240a90,todo,,
+0x141240a90,ported,f4_ai::combat::formulas::guns::Gun::needs_bursts,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
 0x141240b20,dropped,,nothing in the executable refers to it
 0x141240b80,dropped,,nothing in the executable refers to it
 0x141240c00,dropped,,nothing in the executable refers to it
@@ -36640,24 +36640,24 @@ address,status,rust_path,note
 0x141240e30,dropped,,nothing in the executable refers to it
 0x141240e60,dropped,,nothing in the executable refers to it
 0x141240ed0,dropped,,nothing in the executable refers to it
-0x141240f30,todo,,
-0x141240f90,todo,,
-0x141241030,todo,,
+0x141240f30,dropped,,nothing calls it: its code is inlined in 0x141241030
+0x141240f90,dropped,,nothing calls it: its code is inlined in 0x141241030
+0x141241030,ported,f4_ai::combat::formulas::guns::first_reload,crates/f4-oracle/tests/ai_formulas/main.rs::shooting_with_guns
 0x141241140,dropped,,nothing in the executable refers to it
 0x1412411d0,dropped,,nothing in the executable refers to it
 0x141241220,dropped,,nothing in the executable refers to it
-0x141241270,todo,,
-0x1412412e0,todo,,
-0x141241340,todo,,
-0x141241430,todo,,
-0x141241460,todo,,
-0x141241490,todo,,
-0x1412414c0,todo,,
-0x141241530,todo,,
-0x141241570,todo,,
-0x1412416b0,todo,,
-0x141241830,todo,,
-0x141241860,todo,,
+0x141241270,ported,f4_ai::combat::formulas::ranged::RangedMovement::wait,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x1412412e0,ported,f4_ai::combat::formulas::ranged::Strafing::distance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241340,ported,f4_ai::combat::formulas::ranged::Strafing::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241430,ported,f4_ai::combat::formulas::ranged::Strafing::delay,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241460,ported,f4_ai::combat::formulas::ranged::RangedMovement::adjust_chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241490,ported,f4_ai::combat::formulas::ranged::RangedMovement::adjust_delay,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x1412414c0,ported,f4_ai::combat::formulas::ranged::Crouching::chance,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241530,ported,f4_ai::combat::formulas::ranged::Crouching::time,crates/f4-oracle/tests/ai_formulas/main.rs::moving_while_shooting
+0x141241570,ported,f4_ai::combat::formulas::ranges::OptimalRange::wanted,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x1412416b0,ported,f4_ai::combat::formulas::ranges::OptimalRange::acceptable,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x141241830,ported,f4_ai::combat::formulas::ranges::OptimalRange::wanted,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
+0x141241860,ported,f4_ai::combat::formulas::ranges::PlaceSearch::distance,crates/f4-oracle/tests/ai_formulas/main.rs::distances_from_the_target
 0x1412418a0,dropped,,nothing in the executable refers to it
 0x141241920,dropped,,nothing in the executable refers to it
 0x1412419b0,dropped,,nothing in the executable refers to it
