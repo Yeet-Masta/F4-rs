@@ -1,6 +1,6 @@
 address,status,rust_path,note
 0x140069920,todo,,
-0x140069b10,todo,,
+0x140069b10,generated,,
 0x140069ca0,ported,f4_forms::magic::Ingestible,
 0x140069ce0,ported,f4_forms::magic::Ingestible,
 0x140069d10,todo,,
@@ -28,40 +28,40 @@ address,status,rust_path,note
 0x14006a910,dropped,,nothing in the executable refers to it
 0x14006a930,todo,,
 0x14006a980,dropped,,nothing in the executable refers to it
-0x14006aa10,todo,,
-0x14006aa1c,todo,,
-0x14006aa40,todo,,
-0x14006aab0,todo,,
-0x14006ab20,todo,,
-0x14006ab80,todo,,
-0x14006abe0,todo,,
+0x14006aa10,generated,,
+0x14006aa1c,generated,,
+0x14006aa40,generated,,
+0x14006aab0,generated,,
+0x14006ab20,generated,,
+0x14006ab80,generated,,
+0x14006abe0,generated,,
 0x14006ac30,todo,,
 0x14006ac40,todo,,
 0x14006ac50,todo,,
-0x14006ac60,todo,,
-0x14006ac70,todo,,
+0x14006ac60,ported,f4_gameplay::magic::item::MagicItem::casting,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14006ac70,ported,f4_gameplay::magic::cost::MagicItem::charge_seconds,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14006ac80,todo,,
 0x14006ac90,todo,,
 0x14006aca0,todo,,
 0x14006acb0,todo,,
 0x14006acc0,todo,,
 0x14006acd0,dropped,,nothing in the executable refers to it
-0x14006acf0,todo,,
+0x14006acf0,ported,f4_gameplay::magic::item::MagicItem::delivery,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14006ad00,todo,,
 0x14006ad10,todo,,
 0x14006ad20,todo,,
 0x14006ad30,todo,,
-0x14006ad80,todo,,
-0x14006ad90,todo,,
+0x14006ad80,generated,,
+0x14006ad90,generated,,
 0x14006ada0,todo,,
 0x14006adb0,todo,,
 0x14006adc0,todo,,
 0x14006add0,todo,,
 0x14006ade0,todo,,
-0x14006adf0,todo,,
-0x14006ae00,todo,,
+0x14006adf0,generated,,
+0x14006ae00,generated,,
 0x14006ae10,todo,,
-0x14006ae20,todo,,
+0x14006ae20,generated,,
 0x14006ae30,todo,,
 0x14006ae40,todo,,
 0x14006ae50,todo,,
@@ -71,25 +71,25 @@ address,status,rust_path,note
 0x14006ae90,todo,,
 0x14006aea0,todo,,
 0x14006aeb0,todo,,
-0x14006aec0,todo,,
+0x14006aec0,ported,f4_gameplay::magic::item::MagicItem::kind,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14006aed0,todo,,
 0x14006aee0,todo,,
 0x14006aef0,todo,,
 0x14006af00,todo,,
 0x14006af20,dropped,,nothing in the executable refers to it
-0x14006af30,todo,,
+0x14006af30,ported,f4_gameplay::magic::item::MagicItem::fixed_cost,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14006af50,todo,,
 0x14006af60,todo,,
 0x14006af70,dropped,,nothing in the executable refers to it
 0x14006af90,dropped,,nothing in the executable refers to it
-0x14006afc0,todo,,
+0x14006afc0,ported,f4_gameplay::magic::item::MagicItem::is_food,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14006b000,todo,,
 0x14006b010,todo,,
 0x14006b020,todo,,
 0x14006b030,todo,,
-0x14006b040,todo,,
+0x14006b040,ported,f4_gameplay::magic::item::MagicItem::is_medicine,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14006b060,todo,,
-0x14006b070,todo,,
+0x14006b070,ported,f4_gameplay::magic::item::MagicItem::is_poison,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14006b090,todo,,
 0x14006b0a0,todo,,
 0x14006b0b0,todo,,
@@ -163,11 +163,11 @@ address,status,rust_path,note
 0x14006c360,todo,,
 0x14006c370,todo,,
 0x14006c380,todo,,
-0x14006c3a0,todo,,
-0x14006c3c0,todo,,
+0x14006c3a0,ported,f4_gameplay::magic::archetype::Nature::of,crates/f4-oracle/tests/magic/main.rs::archetypes_need_the_same
+0x14006c3c0,ported,f4_gameplay::magic::archetype::Nature::of,crates/f4-oracle/tests/magic/main.rs::archetypes_need_the_same
 0x14006c3e0,todo,,
-0x14006c410,todo,,
-0x14006c430,todo,,
+0x14006c410,ported,f4_gameplay::magic::archetype::Associated::tag,crates/f4-oracle/tests/magic/main.rs::archetypes_need_the_same
+0x14006c430,ported,f4_gameplay::magic::archetype::Nature::of,crates/f4-oracle/tests/magic/main.rs::archetypes_need_the_same
 0x14006c530,dropped,,nothing in the executable refers to it
 0x14006c5b0,dropped,,nothing in the executable refers to it
 0x14006c640,dropped,,nothing in the executable refers to it
@@ -176,9 +176,9 @@ address,status,rust_path,note
 0x14006c6e0,todo,,
 0x14006c750,dropped,,nothing in the executable refers to it
 0x14006c790,dropped,,nothing in the executable refers to it
-0x14006c7c0,todo,,
-0x14006c810,todo,,
-0x14006c880,todo,,
+0x14006c7c0,generated,,
+0x14006c810,generated,,
+0x14006c880,dropped,,waits for the game to have its actor values and then puts them into the list of archetypes; Nature::of names them
 0x14006c8a0,dropped,,nothing in the executable refers to it
 0x14006c8c0,dropped,,nothing in the executable refers to it
 0x14006c8e0,dropped,,nothing in the executable refers to it
@@ -195,27 +195,27 @@ address,status,rust_path,note
 0x14006cc70,todo,,
 0x14006cce0,todo,,
 0x14006cd60,todo,,
-0x14006cda0,todo,,
+0x14006cda0,generated,,
 0x14006cdd0,ported,f4_forms::magic::AppliedEffect,
 0x14006cea0,todo,,
 0x14006cfc0,todo,,
-0x14006cfe0,todo,,
+0x14006cfe0,ported,f4_gameplay::magic::effect::Effect::is_same_as,crates/f4-oracle/tests/magic/main.rs::the_same_effects_are_equal
 0x14006d0a0,todo,,
 0x14006d110,todo,,
-0x14006d1d0,todo,,
+0x14006d1d0,ported,f4_gameplay::magic::effect::Effect::magnitude,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x14006d1f0,todo,,
-0x14006d230,todo,,
+0x14006d230,ported,f4_gameplay::magic::effect::Effect::area,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x14006d250,dropped,,nothing in the executable refers to it
-0x14006d290,todo,,
+0x14006d290,ported,f4_gameplay::magic::effect::Effect::duration,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x14006d2b0,dropped,,nothing in the executable refers to it
-0x14006d2f0,todo,,
+0x14006d2f0,ported,f4_gameplay::magic::effect::Effect::flags,crates/f4-oracle/tests/magic/main.rs::difficulty_changes_the_same_effects
 0x14006d310,todo,,
 0x14006d340,todo,,
 0x14006d350,todo,,
-0x14006d3b0,todo,,
+0x14006d3b0,ported,f4_gameplay::magic::cost::Effect::cost,crates/f4-oracle/tests/magic/main.rs::casters_pay_the_same
 0x14006d420,todo,,
-0x14006d480,todo,,
-0x14006d570,todo,,
+0x14006d480,ported,f4_gameplay::magic::description::Effect::description,crates/f4-oracle/tests/magic/main.rs::real_texts_are_the_same
+0x14006d570,ported,f4_gameplay::magic::cost::Effect::cost,crates/f4-oracle/tests/magic/main.rs::casters_pay_the_same
 0x14006d610,todo,,
 0x14006d670,dropped,,nothing in the executable refers to it
 0x14006d6f0,todo,,
@@ -227,37 +227,37 @@ address,status,rust_path,note
 0x14006d920,dropped,,nothing in the executable refers to it
 0x14006d970,todo,,
 0x14006d9f0,dropped,,nothing in the executable refers to it
-0x14006da50,todo,,
+0x14006da50,ported,f4_gameplay::magic::description::replace_marks,crates/f4-oracle/tests/magic/main.rs::made_up_texts_are_the_same
 0x14006dda0,dropped,,nothing in the executable refers to it
-0x14006de70,todo,,
+0x14006de70,generated,,
 0x14006dee0,dropped,,nothing in the executable refers to it
-0x14006df40,todo,,
-0x14006e150,todo,,
-0x14006e420,todo,,
+0x14006df40,ported,f4_gameplay::magic::description::Effect::description,crates/f4-oracle/tests/magic/main.rs::real_texts_are_the_same
+0x14006e150,generated,,
+0x14006e420,generated,,
 0x14006e450,dropped,,nothing in the executable refers to it
 0x14006e460,dropped,,nothing in the executable refers to it
 0x14006e470,dropped,,nothing in the executable refers to it
 0x14006e480,dropped,,nothing in the executable refers to it
-0x14006e490,todo,,
-0x14006e520,todo,,
+0x14006e490,generated,,
+0x14006e520,generated,,
 0x14006e5a0,dropped,,nothing in the executable refers to it
 0x14006e5e0,todo,,
-0x14006e6d0,todo,,
+0x14006e6d0,generated,,
 0x14006e7f0,ported,f4_forms::magic::MagicEffect,
 0x14006ed90,todo,,
 0x14006f530,todo,,
 0x14006f870,ported,f4_forms::magic::MagicEffect,
-0x14006f8c0,todo,,
+0x14006f8c0,ported,f4_gameplay::magic::effect::Effect::lowers,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x14006f8f0,todo,,
 0x14006f970,todo,,
-0x14006fad0,todo,,
+0x14006fad0,ported,f4_gameplay::magic::effect::Effect::new,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x14006fb00,dropped,,nothing in the executable refers to it
 0x14006fb70,todo,,
 0x14006fc80,todo,,
 0x14006fcd0,todo,,
 0x14006fcf0,dropped,,nothing in the executable refers to it
-0x14006fd30,todo,,
-0x14006fd50,todo,,
+0x14006fd30,ported,f4_gameplay::magic::effect::Effect::has_keyword,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
+0x14006fd50,ported,f4_gameplay::magic::effect::Effect::has_keyword,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x14006fdd0,todo,,
 0x14006fe10,dropped,,nothing in the executable refers to it
 0x14006fea0,todo,,
@@ -269,8 +269,8 @@ address,status,rust_path,note
 0x14006ffe0,todo,,
 0x140070010,todo,,
 0x140070040,todo,,
-0x140070070,todo,,
-0x140070090,todo,,
+0x140070070,ported,f4_gameplay::magic::archetype::Nature::of,crates/f4-oracle/tests/magic/main.rs::archetypes_need_the_same
+0x140070090,ported,f4_gameplay::magic::effect::Effect::works,crates/f4-oracle/tests/magic/main.rs::effects_are_the_same
 0x1400700b0,dropped,,nothing in the executable refers to it
 0x1400700d0,dropped,,nothing in the executable refers to it
 0x1400700f0,dropped,,nothing in the executable refers to it
@@ -310,10 +310,10 @@ address,status,rust_path,note
 0x1400712c0,dropped,,nothing in the executable refers to it
 0x140071300,ported,f4_forms::magic::MagicEffect,
 0x1400713d0,dropped,,nothing in the executable refers to it
-0x1400713e0,todo,,
+0x1400713e0,generated,,
 0x140071480,dropped,,nothing in the executable refers to it
 0x1400714c0,dropped,,nothing in the executable refers to it
-0x1400714f0,todo,,
+0x1400714f0,generated,,
 0x140071540,dropped,,nothing in the executable refers to it
 0x140071570,dropped,,nothing in the executable refers to it
 0x1400715a0,dropped,,nothing in the executable refers to it
@@ -321,27 +321,27 @@ address,status,rust_path,note
 0x140071610,dropped,,nothing in the executable refers to it
 0x140071640,dropped,,nothing in the executable refers to it
 0x1400716a0,dropped,,nothing in the executable refers to it
-0x140071700,todo,,
-0x140071770,todo,,
-0x1400717e0,todo,,
+0x140071700,generated,,
+0x140071770,generated,,
+0x1400717e0,generated,,
 0x140071840,todo,,
-0x140071850,todo,,
-0x1400718c0,todo,,
+0x140071850,generated,,
+0x1400718c0,generated,,
 0x140071960,dropped,,nothing in the executable refers to it
 0x1400719a0,dropped,,nothing in the executable refers to it
-0x1400719d0,todo,,
+0x1400719d0,generated,,
 0x140071a30,todo,,
-0x140071a40,todo,,
-0x140071a50,todo,,
+0x140071a40,generated,,
+0x140071a50,generated,,
 0x140071a60,dropped,,nothing in the executable refers to it
 0x140071a70,dropped,,nothing in the executable refers to it
 0x140071a80,todo,,
 0x140071a90,dropped,,nothing in the executable refers to it
 0x140071aa0,dropped,,nothing in the executable refers to it
-0x140071ab0,todo,,
-0x140071ac0,todo,,
+0x140071ab0,generated,,
+0x140071ac0,generated,,
 0x140071ad0,todo,,
-0x140071ae0,todo,,
+0x140071ae0,generated,,
 0x140071af0,todo,,
 0x140071b00,todo,,
 0x140071b10,dropped,,nothing in the executable refers to it
@@ -363,7 +363,7 @@ address,status,rust_path,note
 0x140071c70,todo,,
 0x140071c80,dropped,,nothing in the executable refers to it
 0x140071e80,dropped,,nothing in the executable refers to it
-0x140071ee0,todo,,
+0x140071ee0,generated,,
 0x140072120,todo,,
 0x140072420,todo,,
 0x140072710,dropped,,nothing in the executable refers to it
@@ -388,20 +388,20 @@ address,status,rust_path,note
 0x140072fe0,todo,,
 0x140073010,dropped,,nothing in the executable refers to it
 0x140073060,todo,,
-0x140073100,todo,,
-0x1400732f0,todo,,
+0x140073100,generated,,
+0x1400732f0,generated,,
 0x140073440,todo,,
 0x140073520,dropped,,nothing in the executable refers to it
 0x140073570,ported,f4_forms::magic::Enchantment,
 0x1400735d0,todo,,
 0x1400735e0,todo,,
-0x1400736c0,todo,,
+0x1400736c0,ported,f4_gameplay::magic::item::MagicItem::fits,crates/f4-oracle/tests/magic/main.rs::enchantments_fit_the_same_objects
 0x140073780,dropped,,nothing in the executable refers to it
 0x1400737f0,dropped,,nothing in the executable refers to it
 0x140073860,todo,,
 0x140073880,todo,,
 0x1400738c0,todo,,
-0x1400738e0,todo,,
+0x1400738e0,ported,f4_gameplay::magic::cost::MagicItem::charge_seconds,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140073a60,dropped,,nothing in the executable refers to it
 0x140073ab0,ported,f4_forms::instance::change::Change::apply_to_list,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140073ca0,todo,,
@@ -416,39 +416,39 @@ address,status,rust_path,note
 0x1400742e0,ported,f4_forms::magic::Enchantment,
 0x1400743c0,todo,,
 0x140074440,todo,,
-0x1400744c0,todo,,
+0x1400744c0,generated,,
 0x1400745e0,dropped,,nothing in the executable refers to it
 0x140074610,dropped,,nothing in the executable refers to it
 0x1400746b0,dropped,,nothing in the executable refers to it
 0x1400746e0,dropped,,nothing in the executable refers to it
 0x1400747b0,dropped,,nothing in the executable refers to it
 0x1400747e0,dropped,,nothing in the executable refers to it
-0x140074840,todo,,
-0x1400748b0,todo,,
-0x140074920,todo,,
+0x140074840,generated,,
+0x1400748b0,generated,,
+0x140074920,generated,,
 0x1400749b0,dropped,,nothing in the executable refers to it
 0x140074a10,dropped,,nothing in the executable refers to it
 0x140074a50,dropped,,nothing in the executable refers to it
-0x140074a80,todo,,
-0x140074ae0,todo,,
+0x140074a80,generated,,
+0x140074ae0,ported,f4_gameplay::magic::item::MagicItem::casting,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140074af0,ported,f4_forms::magic::Enchantment,
 0x140074b00,todo,,
 0x140074b10,todo,,
 0x140074b20,todo,,
-0x140074b30,todo,,
+0x140074b30,ported,f4_gameplay::magic::item::MagicItem::delivery,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140074b40,dropped,,nothing in the executable refers to it
-0x140074b50,todo,,
-0x140074b60,todo,,
+0x140074b50,generated,,
+0x140074b60,generated,,
 0x140074b70,dropped,,nothing in the executable refers to it
-0x140074b80,todo,,
-0x140074b90,todo,,
-0x140074ba0,todo,,
-0x140074bb0,todo,,
+0x140074b80,generated,,
+0x140074b90,generated,,
+0x140074ba0,generated,,
+0x140074bb0,ported,f4_gameplay::magic::item::MagicItem::kind,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140074bc0,dropped,,nothing in the executable refers to it
 0x140074c00,dropped,,nothing in the executable refers to it
-0x140074c30,todo,,
-0x140074c40,todo,,
-0x140074c60,todo,,
+0x140074c30,ported,f4_gameplay::magic::item::MagicItem::is_medicine,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140074c40,ported,f4_gameplay::magic::item::MagicItem::is_poison,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140074c60,ported,f4_gameplay::magic::item::MagicItem::fits,crates/f4-oracle/tests/magic/main.rs::enchantments_fit_the_same_objects
 0x140074ca0,dropped,,nothing in the executable refers to it
 0x140074ce0,todo,,
 0x140074cf0,dropped,,nothing in the executable refers to it
@@ -458,7 +458,7 @@ address,status,rust_path,note
 0x140074fe0,dropped,,nothing in the executable refers to it
 0x140075040,dropped,,nothing in the executable refers to it
 0x140075080,todo,,
-0x1400751e0,todo,,
+0x1400751e0,generated,,
 0x140075330,ported,f4_forms::magic::Ingredient,
 0x140075350,todo,,
 0x140075380,todo,,
@@ -491,57 +491,57 @@ address,status,rust_path,note
 0x140076220,dropped,,nothing in the executable refers to it
 0x140076240,dropped,,nothing in the executable refers to it
 0x140076260,dropped,,nothing in the executable refers to it
-0x140076280,todo,,
-0x1400763a0,todo,,
-0x140076460,todo,,
+0x140076280,generated,,
+0x1400763a0,generated,,
+0x140076460,generated,,
 0x140076590,dropped,,nothing in the executable refers to it
 0x140076700,dropped,,nothing in the executable refers to it
 0x140076730,dropped,,nothing in the executable refers to it
-0x1400767c0,todo,,
+0x1400767c0,generated,,
 0x1400768f0,dropped,,nothing in the executable refers to it
 0x140076920,dropped,,nothing in the executable refers to it
 0x1400769c0,dropped,,nothing in the executable refers to it
 0x140076a00,dropped,,nothing in the executable refers to it
-0x140076a54,todo,,
-0x140076a60,todo,,
-0x140076a6c,todo,,
-0x140076a78,todo,,
-0x140076a84,todo,,
-0x140076a90,todo,,
-0x140076a9c,todo,,
-0x140076aa8,todo,,
+0x140076a54,generated,,
+0x140076a60,generated,,
+0x140076a6c,generated,,
+0x140076a78,generated,,
+0x140076a84,generated,,
+0x140076a90,generated,,
+0x140076a9c,generated,,
+0x140076aa8,generated,,
 0x140076ac0,dropped,,nothing in the executable refers to it
-0x140076b10,todo,,
-0x140076b80,todo,,
-0x140076bf0,todo,,
+0x140076b10,generated,,
+0x140076b80,generated,,
+0x140076bf0,generated,,
 0x140076c60,dropped,,nothing in the executable refers to it
-0x140076d50,todo,,
+0x140076d50,generated,,
 0x140076da0,dropped,,nothing in the executable refers to it
 0x140076e70,dropped,,nothing in the executable refers to it
-0x140076f00,todo,,
+0x140076f00,ported,f4_gameplay::magic::item::MagicItem::casting,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140076f10,dropped,,nothing in the executable refers to it
 0x140076f20,dropped,,nothing in the executable refers to it
 0x140076f30,todo,,
 0x140076f40,todo,,
 0x140076f50,todo,,
 0x140076f60,todo,,
-0x140076f70,todo,,
-0x140076f80,todo,,
-0x140076f90,todo,,
+0x140076f70,ported,f4_gameplay::magic::item::MagicItem::delivery,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140076f80,generated,,
+0x140076f90,generated,,
 0x140076fa0,dropped,,nothing in the executable refers to it
-0x140076fb0,todo,,
+0x140076fb0,generated,,
 0x140077040,todo,,
-0x140077050,todo,,
-0x1400770a0,todo,,
-0x1400770b0,todo,,
-0x1400770c0,todo,,
+0x140077050,generated,,
+0x1400770a0,generated,,
+0x1400770b0,generated,,
+0x1400770c0,generated,,
 0x1400770d0,dropped,,nothing in the executable refers to it
 0x1400770f0,dropped,,nothing in the executable refers to it
 0x140077100,dropped,,nothing in the executable refers to it
-0x140077110,todo,,
+0x140077110,ported,f4_gameplay::magic::item::MagicItem::kind,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140077120,dropped,,nothing in the executable refers to it
-0x1400771c0,todo,,
-0x1400771e0,todo,,
+0x1400771c0,ported,f4_gameplay::magic::item::MagicItem::is_food,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x1400771e0,generated,,
 0x1400771f0,dropped,,nothing in the executable refers to it
 0x140077200,dropped,,nothing in the executable refers to it
 0x140077210,dropped,,nothing in the executable refers to it
@@ -549,9 +549,9 @@ address,status,rust_path,note
 0x140077230,dropped,,nothing in the executable refers to it
 0x140077240,dropped,,nothing in the executable refers to it
 0x140077250,dropped,,nothing in the executable refers to it
-0x140077260,todo,,
-0x140077370,todo,,
-0x140077510,todo,,
+0x140077260,generated,,
+0x140077370,generated,,
+0x140077510,generated,,
 0x1400775e0,dropped,,nothing in the executable refers to it
 0x140077630,dropped,,nothing in the executable refers to it
 0x140077680,todo,,
@@ -560,55 +560,55 @@ address,status,rust_path,note
 0x140077820,todo,,
 0x140077830,todo,,
 0x140077840,todo,,
-0x140077850,todo,,
-0x140077860,todo,,
-0x140077870,todo,,
+0x140077850,ported,f4_gameplay::magic::item::MagicItem::seconds_held,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140077860,ported,f4_gameplay::magic::item::MagicItem::range,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140077870,ported,f4_gameplay::magic::item::MagicItem::can_be_trap,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140077930,todo,,
 0x140077950,dropped,,nothing in the executable refers to it
 0x140077970,dropped,,nothing in the executable refers to it
-0x1400779a0,todo,,
-0x1400779d0,todo,,
-0x1400779e0,todo,,
-0x1400779f0,todo,,
-0x140077a00,todo,,
-0x140077a10,todo,,
+0x1400779a0,ported,f4_gameplay::magic::item::MagicItem::is_permanent,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x1400779d0,ported,f4_gameplay::magic::item::MagicItem::ignores_resistance,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x1400779e0,ported,f4_gameplay::magic::item::MagicItem::ignores_walls,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x1400779f0,ported,f4_gameplay::magic::item::MagicItem::is_food,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140077a00,ported,f4_gameplay::magic::item::MagicItem::cannot_be_absorbed,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140077a10,ported,f4_gameplay::magic::item::MagicItem::ignores_dual_casting,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140077a20,ported,f4_forms::magic::Magic,
 0x140077cb0,todo,,
 0x140077d70,todo,,
 0x140077e20,ported,f4_forms::magic::Magic,
 0x140077fe0,dropped,,nothing in the executable refers to it
-0x140078040,todo,,
+0x140078040,ported,f4_gameplay::magic::cost::MagicItem::main_effect,crates/f4-oracle/tests/magic/main.rs::costs_are_the_same
 0x140078140,todo,,
 0x140078300,todo,,
 0x140078320,todo,,
 0x140078340,todo,,
 0x1400783c0,todo,,
-0x140078670,todo,,
+0x140078670,ported,f4_gameplay::magic::cost::MagicItem::skill_use,crates/f4-oracle/tests/magic/main.rs::costs_are_the_same
 0x140078680,todo,,
 0x140078740,todo,,
-0x140078870,todo,,
+0x140078870,ported,f4_gameplay::magic::item::MagicItem::is_disabled,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x1400788b0,dropped,,nothing in the executable refers to it
-0x140078970,todo,,
-0x1400789e0,todo,,
-0x140078a30,todo,,
+0x140078970,ported,f4_gameplay::magic::item::MagicItem::has_effect,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x1400789e0,ported,f4_gameplay::magic::item::MagicItem::has_any_flag,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140078a30,ported,f4_gameplay::magic::item::MagicItem::has_archetype,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140078a80,todo,,
-0x140078b20,todo,,
-0x140078bb0,todo,,
-0x140078c70,todo,,
+0x140078b20,ported,f4_gameplay::magic::item::MagicItem::has_area,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140078bb0,ported,f4_gameplay::magic::effect::Effect::changes,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140078c70,ported,f4_gameplay::magic::item::MagicItem::summons_somebody,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140078cf0,todo,,
-0x140078da0,todo,,
-0x140078ee0,todo,,
+0x140078da0,ported,f4_gameplay::magic::cost::MagicItem::cost,crates/f4-oracle/tests/magic/main.rs::casters_pay_the_same
+0x140078ee0,ported,f4_gameplay::magic::cost::MagicItem::cost,crates/f4-oracle/tests/magic/main.rs::casters_pay_the_same
 0x140078ef0,dropped,,nothing in the executable refers to it
 0x140079000,todo,,
-0x140079080,todo,,
-0x140079130,todo,,
-0x1400791e0,todo,,
-0x140079270,todo,,
+0x140079080,ported,f4_gameplay::magic::cost::MagicItem::costliest,crates/f4-oracle/tests/magic/main.rs::costs_are_the_same
+0x140079130,ported,f4_gameplay::magic::item::MagicItem::has_keyword,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x1400791e0,ported,f4_gameplay::magic::item::MagicItem::longest_duration,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x140079270,ported,f4_gameplay::magic::item::MagicItem::largest_area,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x140079300,todo,,
 0x1400793a0,todo,,
 0x1400793b0,todo,,
-0x1400793d0,todo,,
-0x140079470,todo,,
+0x1400793d0,ported,f4_gameplay::magic::cost::MagicItem::costliest,crates/f4-oracle/tests/magic/main.rs::costs_are_the_same
+0x140079470,ported,f4_gameplay::magic::item::MagicItem::strength_varies,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x1400794e0,todo,,
 0x1400794f0,dropped,,nothing in the executable refers to it
 0x140079500,dropped,,nothing in the executable refers to it
@@ -620,7 +620,7 @@ address,status,rust_path,note
 0x140079730,todo,,
 0x1400797b0,dropped,,nothing in the executable refers to it
 0x140079800,todo,,
-0x1400798e0,todo,,
+0x1400798e0,generated,,
 0x1400799f0,todo,,
 0x140079b10,todo,,
 0x140079ca0,dropped,,nothing in the executable refers to it
@@ -641,26 +641,26 @@ address,status,rust_path,note
 0x14007a4b0,dropped,,nothing in the executable refers to it
 0x14007a4f0,dropped,,nothing in the executable refers to it
 0x14007a5e0,todo,,
-0x14007a6e0,todo,,
-0x14007a710,todo,,
-0x14007a740,todo,,
+0x14007a6e0,ported,f4_gameplay::magic::cost::MagicItem::costliest,crates/f4-oracle/tests/magic/main.rs::costs_are_the_same
+0x14007a710,ported,f4_gameplay::magic::item::MagicItem::largest_area,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007a740,ported,f4_gameplay::magic::item::MagicItem::longest_duration,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14007a770,todo,,
 0x14007a800,todo,,
 0x14007a890,todo,,
 0x14007a920,dropped,,nothing in the executable refers to it
-0x14007a980,todo,,
-0x14007a9d0,todo,,
-0x14007aa20,todo,,
+0x14007a980,generated,,
+0x14007a9d0,generated,,
+0x14007aa20,generated,,
 0x14007aa70,dropped,,nothing in the executable refers to it
-0x14007aad0,todo,,
-0x14007ab20,todo,,
-0x14007ab70,todo,,
-0x14007abd0,todo,,
-0x14007ac20,todo,,
-0x14007ac70,todo,,
+0x14007aad0,generated,,
+0x14007ab20,generated,,
+0x14007ab70,generated,,
+0x14007abd0,generated,,
+0x14007ac20,generated,,
+0x14007ac70,generated,,
 0x14007acc0,todo,,
 0x14007ad20,todo,,
-0x14007ad90,todo,,
+0x14007ad90,generated,,
 0x14007ae00,todo,,
 0x14007aea0,dropped,,nothing in the executable refers to it
 0x14007af00,dropped,,nothing in the executable refers to it
@@ -678,8 +678,8 @@ address,status,rust_path,note
 0x14007b300,dropped,,nothing in the executable refers to it
 0x14007b3e0,dropped,,nothing in the executable refers to it
 0x14007b400,todo,,
-0x14007b410,todo,,
-0x14007b440,todo,,
+0x14007b410,ported,f4_gameplay::magic::item::MagicItem::can_be_trap,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007b440,ported,f4_gameplay::magic::item::MagicItem::has_keyword,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14007b480,dropped,,nothing in the executable refers to it
 0x14007b4b0,todo,,
 0x14007b4c0,dropped,,nothing in the executable refers to it
@@ -738,12 +738,12 @@ address,status,rust_path,note
 0x14007c2b0,todo,,
 0x14007c380,dropped,,nothing in the executable refers to it
 0x14007c3e0,dropped,,nothing in the executable refers to it
-0x14007c480,todo,,
-0x14007c590,todo,,
+0x14007c480,ported,f4_gameplay::magic::description::MagicItem::description,crates/f4-oracle/tests/magic/main.rs::real_texts_are_the_same
+0x14007c590,generated,,
 0x14007c5e0,dropped,,nothing in the executable refers to it
 0x14007c640,dropped,,nothing in the executable refers to it
 0x14007c680,dropped,,nothing in the executable refers to it
-0x14007c6b0,todo,,
+0x14007c6b0,generated,,
 0x14007c6c0,dropped,,nothing in the executable refers to it
 0x14007c6d0,dropped,,nothing in the executable refers to it
 0x14007c6e0,dropped,,nothing in the executable refers to it
@@ -778,8 +778,8 @@ address,status,rust_path,note
 0x14007d120,todo,,
 0x14007d130,todo,,
 0x14007d140,todo,,
-0x14007d150,todo,,
-0x14007d160,todo,,
+0x14007d150,ported,f4_gameplay::magic::item::MagicItem::delivery,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007d160,ported,f4_gameplay::magic::item::MagicItem::seconds_held,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14007d190,todo,,
 0x14007d1a0,todo,,
 0x14007d1b0,todo,,
@@ -793,22 +793,22 @@ address,status,rust_path,note
 0x14007d270,todo,,
 0x14007d2c0,dropped,,nothing in the executable refers to it
 0x14007d340,todo,,
-0x14007d490,todo,,
+0x14007d490,generated,,
 0x14007d540,ported,f4_forms::magic::Spell,
 0x14007d5b0,todo,,
 0x14007d5c0,todo,,
 0x14007d680,todo,,
-0x14007d690,todo,,
-0x14007d6c0,todo,,
-0x14007d6f0,todo,,
-0x14007d720,todo,,
+0x14007d690,ported,f4_gameplay::magic::item::MagicItem::ignores_resistance,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007d6c0,ported,f4_gameplay::magic::item::MagicItem::ignores_walls,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007d6f0,ported,f4_gameplay::magic::item::MagicItem::cannot_be_absorbed,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007d720,ported,f4_gameplay::magic::item::MagicItem::ignores_dual_casting,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14007d750,todo,,
 0x14007d770,todo,,
-0x14007d7b0,todo,,
-0x14007d830,todo,,
-0x14007d890,todo,,
-0x14007d990,todo,,
-0x14007dae0,todo,,
+0x14007d7b0,ported,f4_gameplay::magic::cost::MagicItem::skill,crates/f4-oracle/tests/magic/main.rs::costs_are_the_same
+0x14007d830,ported,f4_gameplay::magic::cost::MagicItem::cost,crates/f4-oracle/tests/magic/main.rs::casters_pay_the_same
+0x14007d890,ported,f4_gameplay::magic::cost::MagicItem::skill_use,crates/f4-oracle/tests/magic/main.rs::costs_are_the_same
+0x14007d990,ported,f4_gameplay::magic::cost::MagicItem::charge_seconds,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007dae0,ported,f4_gameplay::magic::item::MagicItem::range,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14007daf0,todo,,
 0x14007db30,todo,,
 0x14007db50,ported,f4_forms::magic::Spell,
@@ -832,17 +832,17 @@ address,status,rust_path,note
 0x14007e500,dropped,,nothing in the executable refers to it
 0x14007e570,dropped,,nothing in the executable refers to it
 0x14007e5a0,dropped,,nothing in the executable refers to it
-0x14007e660,todo,,
-0x14007e6d0,todo,,
-0x14007e740,todo,,
-0x14007e7a0,todo,,
-0x14007e7f0,todo,,
-0x14007e800,todo,,
-0x14007e810,todo,,
-0x14007e820,todo,,
-0x14007e830,todo,,
-0x14007e840,todo,,
-0x14007e850,todo,,
+0x14007e660,generated,,
+0x14007e6d0,generated,,
+0x14007e740,generated,,
+0x14007e7a0,generated,,
+0x14007e7f0,ported,f4_gameplay::magic::item::MagicItem::casting,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
+0x14007e800,generated,,
+0x14007e810,generated,,
+0x14007e820,generated,,
+0x14007e830,generated,,
+0x14007e840,generated,,
+0x14007e850,ported,f4_gameplay::magic::item::MagicItem::kind,crates/f4-oracle/tests/magic/main.rs::magic_is_the_same
 0x14007e860,dropped,,nothing in the executable refers to it
 0x14007e890,dropped,,nothing in the executable refers to it
 0x14007e8a0,dropped,,nothing in the executable refers to it
@@ -856,10 +856,10 @@ address,status,rust_path,note
 0x1429a2f90,dropped,,nothing in the executable refers to it
 0x1429a2fa0,dropped,,nothing in the executable refers to it
 0x1429a2fb0,todo,,
-0x1429a2fd0,todo,,
-0x1429a3010,todo,,
-0x1429a3060,todo,,
-0x1429a3880,todo,,
+0x1429a2fd0,generated,,
+0x1429a3010,generated,,
+0x1429a3060,ported,f4_gameplay::magic::archetype::Nature::of,crates/f4-oracle/tests/magic/main.rs::archetypes_need_the_same
+0x1429a3880,dropped,,waits for the game to have its actor values and then puts them into the list of archetypes; Nature::of names them
 0x1429a3910,generated,,
 0x1429a3930,generated,,
 0x1429a3950,generated,,
@@ -889,28 +889,28 @@ address,status,rust_path,note
 0x1429a40d0,generated,,
 0x1429a4100,generated,,
 0x1429a4110,dropped,,nothing in the executable refers to it
-0x1429a4120,todo,,
-0x1429a4150,todo,,
+0x1429a4120,generated,,
+0x1429a4150,generated,,
 0x1429a4160,generated,,
 0x1429a4170,dropped,,nothing in the executable refers to it
 0x1429a4180,dropped,,nothing in the executable refers to it
 0x1429a4190,dropped,,nothing in the executable refers to it
-0x1429a41a0,todo,,
+0x1429a41a0,generated,,
 0x1429a41f0,generated,f4_core::settings::Settings,
 0x1429a4250,generated,f4_core::settings::Settings,
 0x1429a42b0,generated,f4_core::settings::Settings,
-0x1429a4310,todo,,
+0x1429a4310,generated,,
 0x1429a4320,generated,f4_core::settings::Settings,
-0x1429a4390,todo,,
+0x1429a4390,generated,,
 0x1429a43f0,generated,,
-0x1429a4400,todo,,
+0x1429a4400,generated,,
 0x1429a4430,dropped,,nothing in the executable refers to it
 0x1429a4440,dropped,,nothing in the executable refers to it
 0x1429a4450,dropped,,nothing in the executable refers to it
 0x1429a4460,dropped,,nothing in the executable refers to it
 0x1429a4470,generated,,
 0x1429a4490,generated,,
-0x1429a44b0,todo,,
+0x1429a44b0,generated,,
 0x1429a44e0,generated,,
 0x1429a44f0,generated,,
 0x1429a4510,generated,f4_core::settings::Settings,
@@ -976,7 +976,7 @@ address,status,rust_path,note
 0x1429a5b60,generated,,
 0x1429a5b90,dropped,,nothing in the executable refers to it
 0x1429a5ba0,dropped,,nothing in the executable refers to it
-0x1429a5bb0,todo,,
+0x1429a5bb0,generated,,
 0x1429a5c50,generated,,
 0x1429a5c70,generated,,
 0x1429a5c90,generated,,
@@ -986,17 +986,17 @@ address,status,rust_path,note
 0x1429a5d40,generated,,
 0x1429a5d60,generated,,
 0x1429a5d80,generated,,
-0x1429a5da0,todo,,
+0x1429a5da0,generated,,
 0x1429a5dd0,generated,,
 0x1429a5e00,generated,,
 0x142b52a60,generated,,
 0x142b52a70,dropped,,nothing in the executable refers to it
-0x142b52a80,todo,,
-0x142b52a90,todo,,
-0x142b52aa0,todo,,
-0x142b52ae0,todo,,
-0x142b52b30,todo,,
-0x142b52b70,todo,,
+0x142b52a80,generated,,
+0x142b52a90,generated,,
+0x142b52aa0,generated,,
+0x142b52ae0,generated,,
+0x142b52b30,dropped,,waits for the game to have its actor values and then puts them into the list of archetypes; Nature::of names them
+0x142b52b70,generated,,
 0x142b52c00,generated,f4_core::settings::Settings,
 0x142b52c40,generated,f4_core::settings::Settings,
 0x142b52c80,generated,f4_core::settings::Settings,
@@ -1017,24 +1017,24 @@ address,status,rust_path,note
 0x142b53040,generated,f4_core::settings::Settings,
 0x142b53080,generated,,
 0x142b53090,dropped,,nothing in the executable refers to it
-0x142b530a0,todo,,
-0x142b530d0,todo,,
+0x142b530a0,generated,,
+0x142b530d0,generated,,
 0x142b530f0,generated,,
 0x142b53100,dropped,,nothing in the executable refers to it
 0x142b53110,dropped,,nothing in the executable refers to it
 0x142b53120,dropped,,nothing in the executable refers to it
-0x142b53130,todo,,
+0x142b53130,generated,,
 0x142b53180,generated,f4_core::settings::Settings,
 0x142b531c0,generated,f4_core::settings::Settings,
 0x142b53200,generated,f4_core::settings::Settings,
-0x142b53240,todo,,
+0x142b53240,generated,,
 0x142b53250,generated,f4_core::settings::Settings,
-0x142b53290,todo,,
-0x142b532f0,todo,,
+0x142b53290,generated,,
+0x142b532f0,generated,,
 0x142b53350,dropped,,nothing in the executable refers to it
 0x142b53360,dropped,,nothing in the executable refers to it
 0x142b53370,dropped,,nothing in the executable refers to it
-0x142b53380,todo,,
+0x142b53380,generated,,
 0x142b533e0,generated,f4_core::settings::Settings,
 0x142b53420,generated,f4_core::settings::Settings,
 0x142b53460,generated,f4_core::settings::Settings,
@@ -1093,8 +1093,8 @@ address,status,rust_path,note
 0x142b541a0,generated,f4_core::settings::Settings,
 0x142b541e0,dropped,,nothing in the executable refers to it
 0x142b541f0,dropped,,nothing in the executable refers to it
-0x142b54200,todo,,
-0x142b54230,todo,,
+0x142b54200,generated,,
+0x142b54230,generated,,
 0x142b542c0,generated,,
 0x142b542d0,generated,,
-0x142b542e0,todo,,
+0x142b542e0,generated,,
