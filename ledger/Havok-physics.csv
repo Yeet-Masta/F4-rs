@@ -195,7 +195,7 @@ address,status,rust_path,note
 0x1414c25a0,todo,,
 0x1414c25b0,todo,,
 0x1414c25c0,todo,,
-0x1414c25d0,todo,,
+0x1414c25d0,ported,f4_physics::distance::closest,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x1414c2f30,todo,,
 0x1414c2f50,todo,,
 0x1414c2f70,todo,,
@@ -207,7 +207,7 @@ address,status,rust_path,note
 0x1414c3030,todo,,
 0x1414c3270,todo,,
 0x1414c35b0,todo,,
-0x1414c3620,todo,,
+0x1414c3620,ported,f4_physics::distance::meeting,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x1414c41f0,todo,,
 0x1414c4430,todo,,
 0x1414c44a0,todo,,
@@ -862,7 +862,7 @@ address,status,rust_path,note
 0x1414e8520,todo,,
 0x1414e8c50,todo,,
 0x1414e9330,todo,,
-0x1414e9aa0,todo,,
+0x1414e9aa0,merged,,0x1414c25d0
 0x1414ea500,todo,,
 0x1414ea740,todo,,
 0x1414eaa80,dropped,,nothing in the executable refers to it
@@ -969,13 +969,13 @@ address,status,rust_path,note
 0x14151f1c0,dropped,,nothing in the executable refers to it
 0x14151f250,dropped,,nothing in the executable refers to it
 0x14151f340,todo,,
-0x14151f470,todo,,
+0x14151f470,ported,f4_physics::world::World::bodies_in,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
 0x14151f5f0,todo,,
-0x14151fc50,todo,,
-0x14151fd40,todo,,
+0x14151fc50,ported,f4_physics::world::World::ray,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x14151fd40,ported,f4_physics::world::World::sweep,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x14151fe40,dropped,,nothing in the executable refers to it
-0x14151ff30,todo,,
-0x141520060,todo,,
+0x14151ff30,ported,f4_physics::world::World::closest,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
+0x141520060,merged,,0x1414c25d0
 0x141520ac0,todo,,
 0x141520d00,todo,,
 0x141521040,dropped,,nothing in the executable refers to it
@@ -988,16 +988,16 @@ address,status,rust_path,note
 0x141522230,todo,,
 0x1415223a0,todo,,
 0x141522760,todo,,
-0x1415227b0,todo,,
+0x1415227b0,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141522900,todo,,
 0x141522ae0,todo,,
-0x141522cc0,todo,,
-0x141523020,todo,,
+0x141522cc0,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
+0x141523020,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x1415231d0,todo,,
 0x141523970,todo,,
 0x141523d90,todo,,
 0x141524000,todo,,
-0x1415241d0,todo,,
+0x1415241d0,merged,,0x1414c25d0
 0x141524c30,todo,,
 0x141524e70,todo,,
 0x1415251b0,dropped,,nothing in the executable refers to it
@@ -1008,7 +1008,7 @@ address,status,rust_path,note
 0x1415264b0,todo,,
 0x141526630,dropped,,nothing in the executable refers to it
 0x141526770,dropped,,nothing in the executable refers to it
-0x1415268e0,todo,,
+0x1415268e0,ported,f4_physics::form::Form::bounds_at,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
 0x141526d30,dropped,,nothing in the executable refers to it
 0x141526e80,todo,,
 0x141526f70,dropped,,nothing in the executable refers to it
@@ -1035,13 +1035,13 @@ address,status,rust_path,note
 0x14152a630,dropped,,nothing in the executable refers to it
 0x14152a760,dropped,,nothing in the executable refers to it
 0x14152a960,dropped,,nothing in the executable refers to it
-0x14152aa80,todo,,
+0x14152aa80,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x14152b0b0,todo,,
 0x14152b5f0,todo,,
 0x14152bbd0,todo,,
 0x14152c080,todo,,
-0x14152c5d0,todo,,
-0x14152caa0,todo,,
+0x14152c5d0,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
+0x14152caa0,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x14152d090,todo,,
 0x14152d6c0,todo,,
 0x14152dcf0,todo,,
@@ -1218,14 +1218,14 @@ address,status,rust_path,note
 0x141541e30,todo,,
 0x1415421a0,todo,,
 0x1415425d0,todo,,
-0x141542610,todo,,
+0x141542610,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141542800,todo,,
 0x141542af0,todo,,
 0x141542de0,todo,,
-0x141542e30,todo,,
-0x141543450,todo,,
+0x141542e30,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
+0x141543450,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x141543740,todo,,
-0x141543e80,todo,,
+0x141543e80,merged,,0x1414c25d0
 0x1415448e0,todo,,
 0x141544b20,todo,,
 0x141544e60,dropped,,nothing in the executable refers to it
@@ -1243,7 +1243,7 @@ address,status,rust_path,note
 0x1415468a0,dropped,,nothing in the executable refers to it
 0x1415469e0,dropped,,nothing in the executable refers to it
 0x141546b20,dropped,,nothing in the executable refers to it
-0x141546c60,todo,,
+0x141546c60,ported,f4_physics::form::Form::bounds_at,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
 0x1415472e0,dropped,,nothing in the executable refers to it
 0x1415474c0,dropped,,nothing in the executable refers to it
 0x141547610,dropped,,nothing in the executable refers to it
@@ -1295,7 +1295,7 @@ address,status,rust_path,note
 0x14154d220,dropped,,nothing in the executable refers to it
 0x14154d3b0,dropped,,nothing in the executable refers to it
 0x14154d4d0,todo,,
-0x14154db80,todo,,
+0x14154db80,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x14154e1c0,todo,,
 0x14154e730,todo,,
 0x14154ed40,todo,,
@@ -1305,9 +1305,9 @@ address,status,rust_path,note
 0x1415502b0,todo,,
 0x141550760,todo,,
 0x141550cb0,todo,,
-0x141551210,todo,,
+0x141551210,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x1415516f0,todo,,
-0x141551d50,todo,,
+0x141551d50,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141552350,todo,,
 0x1415529f0,todo,,
 0x141553030,todo,,
@@ -1601,7 +1601,7 @@ address,status,rust_path,note
 0x141578730,dropped,,nothing in the executable refers to it
 0x141578820,todo,,
 0x1415789e0,todo,,
-0x141578bd0,todo,,
+0x141578bd0,merged,,0x1414c25d0
 0x141579630,todo,,
 0x141579870,todo,,
 0x141579bb0,todo,,
@@ -1619,9 +1619,9 @@ address,status,rust_path,note
 0x14157b450,todo,,
 0x14157c800,todo,,
 0x14157ca90,todo,,
-0x14157cd30,todo,,
+0x14157cd30,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x14157cea0,todo,,
-0x14157cfe0,todo,,
+0x14157cfe0,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x14157d790,todo,,
 0x14157db80,todo,,
 0x14157e250,todo,,
@@ -1629,9 +1629,9 @@ address,status,rust_path,note
 0x14157ff90,todo,,
 0x141580060,dropped,,nothing in the executable refers to it
 0x141580170,todo,,
-0x1415807a0,todo,,
+0x1415807a0,ported,f4_physics::form::Form::ask,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x141580ca0,todo,,
-0x141581470,todo,,
+0x141581470,merged,,0x1414c25d0
 0x141581ed0,todo,,
 0x141582110,todo,,
 0x141582450,dropped,,nothing in the executable refers to it
@@ -1708,8 +1708,8 @@ address,status,rust_path,note
 0x1415998c0,todo,,
 0x141599bc0,todo,,
 0x14159a430,dropped,,nothing in the executable refers to it
-0x14159a5b0,todo,,
-0x14159a750,todo,,
+0x14159a5b0,ported,f4_scene::collision::mesh::Tables::solid,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x14159a750,ported,f4_scene::collision::mesh::Tables::solid,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x14159a9e0,todo,,
 0x14159aac0,todo,,
 0x14159ab40,todo,,
@@ -2126,9 +2126,9 @@ address,status,rust_path,note
 0x1415e14a0,dropped,,nothing in the executable refers to it
 0x1415e1570,todo,,
 0x1415e15e0,dropped,,nothing in the executable refers to it
-0x1415e17d0,todo,,
+0x1415e17d0,ported,f4_scene::collision::mesh::Tables::solid,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x1415e2140,dropped,,nothing in the executable refers to it
-0x1415e28d0,todo,,
+0x1415e28d0,ported,f4_scene::collision::mesh::Tables::solid,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x1415e34a0,todo,,
 0x1415e3890,dropped,,nothing in the executable refers to it
 0x1415e3930,dropped,,nothing in the executable refers to it
@@ -2185,8 +2185,8 @@ address,status,rust_path,note
 0x1415e7650,dropped,,nothing in the executable refers to it
 0x1415e7680,dropped,,nothing in the executable refers to it
 0x1415e7700,dropped,,nothing in the executable refers to it
-0x1415e7870,todo,,
-0x1415e8300,todo,,
+0x1415e7870,ported,f4_physics::cast::capsule,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x1415e8300,ported,f4_physics::cast::ball,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_balls_at_the_same_place
 0x1415e8610,todo,,
 0x1415e86f0,dropped,,nothing in the executable refers to it
 0x1415e8980,dropped,,nothing in the executable refers to it
@@ -2227,9 +2227,9 @@ address,status,rust_path,note
 0x1415ea750,todo,,
 0x1415eac50,todo,,
 0x1415ed1f0,todo,,
-0x1415ef770,todo,,
-0x1415f1cf0,todo,,
-0x1415f4270,todo,,
+0x1415ef770,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x1415f1cf0,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x1415f4270,ported,f4_physics::form::Form::ask_piece,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x1415f6390,todo,,
 0x1415f7700,todo,,
 0x1415f8a70,todo,,
@@ -2276,7 +2276,7 @@ address,status,rust_path,note
 0x141602720,dropped,,nothing in the executable refers to it
 0x141602780,dropped,,nothing in the executable refers to it
 0x141602d80,todo,,
-0x1416031b0,todo,,
+0x1416031b0,merged,,0x1414c25d0
 0x141603c10,todo,,
 0x141603e50,todo,,
 0x141604190,dropped,,nothing in the executable refers to it
@@ -2306,7 +2306,7 @@ address,status,rust_path,note
 0x14164e260,todo,,
 0x14164e760,todo,,
 0x14164e7a0,dropped,,nothing in the executable refers to it
-0x14164e960,todo,,
+0x14164e960,ported,f4_physics::form::Form::bounds_at,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
 0x14164eb10,todo,,
 0x14164eb30,todo,,
 0x14164eb40,todo,,
@@ -2315,7 +2315,7 @@ address,status,rust_path,note
 0x14164ed40,todo,,
 0x14164f960,todo,,
 0x14164f980,todo,,
-0x14164f9a0,todo,,
+0x14164f9a0,ported,f4_physics::question::Line::ask_solid,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x141650e10,todo,,
 0x141650fd0,todo,,
 0x1416511d0,todo,,
@@ -2466,7 +2466,7 @@ address,status,rust_path,note
 0x14165ed30,dropped,,nothing in the executable refers to it
 0x14165ed40,dropped,,nothing in the executable refers to it
 0x14165ed50,dropped,,nothing in the executable refers to it
-0x14165ed60,todo,,
+0x14165ed60,merged,,0x1414c25d0
 0x14165f7c0,todo,,
 0x14165fa00,todo,,
 0x14165fd40,dropped,,nothing in the executable refers to it
@@ -2892,7 +2892,7 @@ address,status,rust_path,note
 0x1416df360,todo,,
 0x1416df480,todo,,
 0x1416df4b0,todo,,
-0x1416df4c0,todo,,
+0x1416df4c0,ported,f4_physics::form::Form::bounds_at,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
 0x1416df630,todo,,
 0x1416df650,todo,,
 0x1416df6c0,todo,,
@@ -2903,7 +2903,7 @@ address,status,rust_path,note
 0x1416dfe50,todo,,
 0x1416e0050,todo,,
 0x1416e0100,todo,,
-0x1416e0120,todo,,
+0x1416e0120,ported,f4_physics::question::Line::ask_solid,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
 0x1416e24c0,todo,,
 0x1416e24e0,todo,,
 0x1416e26a0,todo,,
@@ -3768,12 +3768,12 @@ address,status,rust_path,note
 0x14178b5c0,todo,,
 0x14178b6a0,todo,,
 0x14178b7c0,todo,,
-0x14178b900,todo,,
+0x14178b900,ported,f4_physics::world::World::bodies_in,crates/f4-oracle/tests/havok/shapes.rs::boxes_have_the_same_bodies
 0x14178bcc0,todo,,
-0x14178c1d0,todo,,
-0x14178c460,todo,,
+0x14178c1d0,ported,f4_physics::world::World::ray,crates/f4-oracle/tests/havok/shapes.rs::rays_meet_the_same
+0x14178c460,ported,f4_physics::world::World::sweep,crates/f4-oracle/tests/havok/shapes.rs::moving_shapes_meet_the_same
 0x14178d180,todo,,
-0x14178d920,todo,,
+0x14178d920,ported,f4_physics::world::World::closest,crates/f4-oracle/tests/havok/shapes.rs::what_is_near_is_the_same
 0x14178e380,todo,,
 0x14178e6c0,todo,,
 0x14178e780,todo,,
@@ -6233,7 +6233,7 @@ address,status,rust_path,note
 0x141e0a4b0,todo,,
 0x141e0a4c0,dropped,,nothing in the executable refers to it
 0x141e0a500,dropped,,nothing in the executable refers to it
-0x141e0a600,todo,,
+0x141e0a600,merged,,0x1414c25d0
 0x141e0b060,todo,,
 0x141e0b2a0,todo,,
 0x141e0b5e0,dropped,,nothing in the executable refers to it
@@ -6254,7 +6254,7 @@ address,status,rust_path,note
 0x141e0c5c0,dropped,,nothing in the executable refers to it
 0x141e0c610,dropped,,nothing in the executable refers to it
 0x141e0c650,dropped,,nothing in the executable refers to it
-0x141e0c750,todo,,
+0x141e0c750,merged,,0x1414c25d0
 0x141e0d1b0,todo,,
 0x141e0d3f0,todo,,
 0x141e0d730,dropped,,nothing in the executable refers to it
@@ -6264,7 +6264,7 @@ address,status,rust_path,note
 0x141e0e3d0,todo,,
 0x141e0e400,todo,,
 0x141e0e580,dropped,,nothing in the executable refers to it
-0x141e0e670,todo,,
+0x141e0e670,merged,,0x1414c25d0
 0x141e0f0d0,todo,,
 0x141e0f310,todo,,
 0x141e0f650,dropped,,nothing in the executable refers to it
@@ -6287,7 +6287,7 @@ address,status,rust_path,note
 0x141e10690,dropped,,nothing in the executable refers to it
 0x141e106a0,dropped,,nothing in the executable refers to it
 0x141e106b0,dropped,,nothing in the executable refers to it
-0x141e106c0,todo,,
+0x141e106c0,merged,,0x1414c25d0
 0x141e11120,todo,,
 0x141e11360,todo,,
 0x141e116a0,dropped,,nothing in the executable refers to it
