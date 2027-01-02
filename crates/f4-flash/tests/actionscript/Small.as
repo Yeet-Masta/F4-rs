@@ -51,16 +51,32 @@ package {
                 var map:Bitmap = Bitmap(loader.content);
                 var pixel:uint = map.bitmapData.getPixel32(1, 0);
                 ask("map " + map.width + " x " + map.height + " with " + pixel.toString(16));
-                ask("text " + widthOf("A", false) + " and " + widthOf("B", true) + " wide");
+                var plain:TextField = fieldWith("A", false);
+                var bold:TextField = fieldWith("B", true);
+                ask("text " + plain.textWidth + " and " + bold.textWidth + " wide, " + plain.textHeight + " high");
+                loadTwice();
             });
             loader.load(new URLRequest("img://Map"));
         }
 
-        private function widthOf(text:String, isBold:Boolean):Number {
+        /** Two parts want the same file at the same time. */
+        private function loadTwice():void {
+            var count:int = 0;
+            for (var i:int = 0; i < 2; i++) {
+                var loader:URLLoader = new URLLoader();
+                loader.addEventListener(Event.COMPLETE, function(event:Event):void {
+                    count++;
+                    ask("loaded " + count + " times");
+                });
+                loader.load(new URLRequest("same"));
+            }
+        }
+
+        private function fieldWith(text:String, isBold:Boolean):TextField {
             var field:TextField = new TextField();
             field.defaultTextFormat = new TextFormat("$Some_Font", 20, 0, isBold);
             field.text = text;
-            return field.textWidth;
+            return field;
         }
 
         private function drawn(event:Event):void {

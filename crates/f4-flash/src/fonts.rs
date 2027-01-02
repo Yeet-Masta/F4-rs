@@ -111,7 +111,11 @@ impl Imports {
         let imports = Self { movie, fonts, expected: RefCell::default(), arrived: RefCell::default() };
         let first = swf::decompress_swf(contents)?;
         imports.expect_those_of(&first);
-        imports.keep(key(&path), &Rc::new(FontMovie::new(first)));
+        let first = FontMovie::new(first);
+        // Few menus have fonts of their own. The others can be large, and nobody needs them a second time.
+        if first.has_fonts() {
+            imports.keep(key(&path), &Rc::new(first));
+        }
         Ok(imports)
     }
 
@@ -211,4 +215,42 @@ fn empty() -> Result<Vec<u8>, Error> {
     let mut file = Vec::new();
     write_swf(&swf::Header { compression: Compression::None, ..header }, &[], &mut file)?;
     Ok(file)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::rc::Rc;
+
+    use f4_ui::movie::fonts::FontConfig;
+    use ruffle_core::swf::{self, ExportedAsset, SwfStr, Tag};
+
+    use super::{Fonts, Imports, address, empty};
+
+    /// A movie with these parts.
+    fn movie(tags: &[Tag]) -> Vec<u8> {
+        let mut file = Vec::new();
+        swf::write_swf(swf::HeaderExt::default_with_swf_version(15).swf_header(), tags, &mut file).unwrap();
+        file
+    }
+
+    fn import(url: &'static str, names: &[&'static str]) -> Tag<'static> {
+        let asset = |name: &&'static str| ExportedAsset { id: 7, name: SwfStr::from_utf8_str(name) };
+        Tag::ImportAssets2 { url: SwfStr::from_utf8_str(url), imports: names.iter().map(asset).collect() }
+    }
+
+    #[test]
+    fn libraries_are_empty_if_nobody_takes_anything_out_of_them_by_name() {
+        let library = movie(&[Tag::ShowFrame, Tag::ShowFrame]);
+        let config = FontConfig::read(b"fontlib \"Interface\\Fonts.swf\"\n");
+        let fonts = Rc::new(Fonts::new(config, |_| Some(library.clone())).0);
+        for (names, expected) in [(&[][..], empty().unwrap()), (&["$Font"], library.clone())] {
+            let first = movie(&[import("FONTS.swf", names), import("fonts.swf", &[]), import("other.swf", &[])]);
+            let imports = Imports::new(address("Interface/Menu.swf").unwrap(), &first, Rc::clone(&fonts)).unwrap();
+            assert_eq!(imports.known("Interface/Other.swf"), None);
+            assert_eq!(imports.known("Interface/fonts.swf").as_ref(), Some(&expected));
+            assert_eq!(imports.known("Interface/Fonts.swf").as_ref(), Some(&expected));
+            // Whoever asks now wants to show it.
+            assert_eq!(imports.known("Interface/fonts.swf"), None);
+        }
+    }
 }

@@ -79,6 +79,7 @@ fn key(code: u32) -> KeyDescriptor {
     let (logical_key, key_location) = match code {
         // The digits beside the keyboard, and what is around them.
         96..=105 => (letter(code - 96 + u32::from(b'0')), KeyLocation::Numpad),
+        // Movies see the other Enter here, as in Windows.
         108 => (LogicalKey::Named(Enter), KeyLocation::Numpad),
         106 | 107 | 109..=111 => (letter(code - 106 + u32::from(b'*')), KeyLocation::Numpad),
         _ => {

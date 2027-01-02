@@ -164,24 +164,16 @@ fn it_waits_for_what_it_imports() {
 fn what_several_parts_import_is_read_once() {
     let import = || Tag::ImportAssets { url: SwfStr::from_utf8_str("Parts.swf"), imports: Vec::new() };
     let importer = write(&[import(), import(), Tag::ShowFrame]);
-    let mut movie = Flash::open("Interface/Parts/Small.swf", &small(Some(import()))).unwrap();
+    let mut movie = Flash::open("Interface/Small.swf", &importer).unwrap();
     movie.advance(FRAME, &mut Nobody);
-    let request = movie.take_requests().pop().unwrap();
-    assert_eq!(*request.wanted(), file("Interface/Parts/Parts.swf"));
+    let mut requests = movie.take_requests();
+    assert_eq!(wanted(&requests), [file("Interface/Parts.swf")]);
     // It imports itself twice, which is known by then.
-    request.answer(Some(importer));
-    for _ in 0..3 {
-        movie.advance(FRAME, &mut Nobody);
-    }
-    let others = movie.take_requests();
-    assert!(others.iter().all(|request| !wanted_path(request).ends_with("Parts.swf")), "{others:?}");
+    requests.remove(0).answer(Some(importer));
+    movie.advance(FRAME, &mut Nobody);
+    movie.advance(FRAME, &mut Nobody);
     assert!(movie.frame().is_some());
-}
-
-fn wanted_path(request: &Request) -> &str {
-    match request.wanted() {
-        Wanted::File(path) | Wanted::Picture(path) => path,
-    }
+    assert_eq!(wanted(&movie.take_requests()), []);
 }
 
 /// A font with two letters, `A` and `B`, without anything to see. They are as wide as the font is high, times these.
@@ -200,7 +192,7 @@ fn font(id: u16, name: &'static str, widths: [f32; 2]) -> Tag<'static> {
         name: SwfStr::from_utf8_str(name),
         language: Language::Latin,
         layout: Some(FontLayout { ascent: 16000, descent: 4000, leading: 0, kerning: Vec::new() }),
-        glyphs: [b'A', b'B'].into_iter().zip(widths).map(letter).collect(),
+        glyphs: b"AB".iter().copied().zip(widths).map(letter).collect(),
         flags: FontFlag::HAS_WIDE_CODES | FontFlag::HAS_LAYOUT,
     }))
 }
@@ -222,15 +214,20 @@ fn it_gets_pictures_texts_and_fonts_of_the_game() {
     let import = Tag::ImportAssets { url: SwfStr::from_utf8_str("fonts.swf"), imports: Vec::new() };
     let mut movie = Flash::open_with("Interface/Small.swf", &small(Some(import)), &shared).unwrap();
     let mut seen = Vec::new();
-    for _ in 0..4 {
+    for _ in 0..5 {
         movie.advance(FRAME, &mut Nobody);
         for request in movie.take_requests() {
             seen.push(request.wanted().clone());
-            request.answer_from(&files, &pictures);
+            if *request.wanted() == file("Interface/same") {
+                request.answer(Some(Vec::new()));
+            } else {
+                request.answer_from(&files, &pictures);
+            }
         }
     }
     assert!(!seen.contains(&file("Interface/fonts.swf")), "{seen:?}");
-    for expected in ["text Fine", "map 2 x 1 with ff102030", "text 10 and 30 wide"] {
+    assert_eq!(seen.iter().filter(|wanted| **wanted == file("Interface/same")).count(), 1);
+    for expected in ["text Fine", "map 2 x 1 with ff102030", "text 10 and 30 wide, 19.5 high", "loaded 2 times"] {
         assert!(seen.contains(&file(&format!("Interface/{expected}"))), "{expected}: {seen:?}");
     }
 }

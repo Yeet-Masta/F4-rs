@@ -12,7 +12,7 @@ use std::{
     process,
     rc::Rc,
     sync::{Mutex, MutexGuard, PoisonError},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use f4_flash::{Flash, Fonts, Pictures, Shared, Style, Wanted, Words};
@@ -364,21 +364,30 @@ fn all_menus_ask_for_the_same_and_get_it() {
     assert!(exceptions < 30, "{exceptions} of {} fonts differ", searches.len());
 }
 
+/// How long this thread has worked. Other programs and tests that run at the same time do not count.
+fn time_worked() -> Duration {
+    let mut time = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: the system writes the time into the place that it gets.
+    let result = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut time) };
+    assert_eq!(result, 0, "the system measures the time of threads");
+    Duration::new(time.tv_sec.try_into().unwrap(), time.tv_nsec.try_into().unwrap())
+}
+
 /// Opens a movie, and lets it run until its first frame.
 fn open_quickly(files: &files::Files, path: &str, shared: &Shared) -> Duration {
-    let begin = Instant::now();
+    let begin = time_worked();
     let mut movie = Flash::open_with(path, &files.read(path).unwrap(), shared).unwrap();
     while movie.frame().is_none() {
         movie.take_requests().into_iter().for_each(|request| request.answer_from(files, &Pictures::default()));
         movie.advance(FRAME, &mut Nobody);
     }
-    begin.elapsed()
+    time_worked() - begin
 }
 
 #[test]
 #[ignore = "needs the game's files"]
 fn most_menus_open_in_less_than_20_milliseconds() {
-    /// The fastest of so many counts, as other programs may run at the same time.
+    /// The fastest of so many counts, as a processor with more to do is slower.
     const ATTEMPTS: u32 = 5;
     const MOST: Duration = Duration::from_millis(20);
 
