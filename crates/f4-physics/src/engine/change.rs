@@ -217,7 +217,7 @@ impl Engine {
     }
 
     /// Lets a body move in another way. Nothing that never moves does.
-    fn set_speed(&mut self, key: BodyKey, speed: Velocity) {
+    pub(super) fn set_speed(&mut self, key: BodyKey, speed: Velocity) {
         let Some((_, motion)) = self.motion_of(key) else { return };
         let now = motion.speed();
         let is_same = |one: Vec3, other: Vec3| one.abs_diff_eq(other, f32::EPSILON);

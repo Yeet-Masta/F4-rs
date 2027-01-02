@@ -40,6 +40,7 @@ mod broad;
 pub mod cells;
 mod change;
 pub mod contact;
+pub mod drive;
 pub mod grid;
 pub mod islands;
 pub mod joint;
@@ -68,9 +69,10 @@ use self::{
     broad::Surroundings,
     cells::Cells,
     contact::Contacts,
+    drive::{Easing, Followed, Free},
     grid::{Box16, Grid},
     islands::Islands,
-    joint::Held,
+    joint::{Held, Pull},
     motion::Motion,
     solver::Push,
     touches::Touches,
@@ -101,6 +103,8 @@ pub struct Engine {
     /// Motions that are gone, whose keys are still taken.
     gone: Vec<MotionKey>,
     groups: SecondaryMap<SystemKey, Group>,
+    /// What bodies of ragdolls were like before the game held them.
+    free: SecondaryMap<BodyKey, Free>,
     awake: Vec<BodyKey>,
     triggers: Vec<BodyKey>,
     contacts: Contacts,
@@ -141,8 +145,10 @@ const _: () = {
 pub struct Group {
     /// The joints with their bodies.
     pub joints: Vec<Held>,
-    /// The pose that they pull towards.
-    pub drive: Option<Drive>,
+    /// For bodies that [go along](Engine::follow) with a pose: what it was like in the last step.
+    followed: Vec<Option<Followed>>,
+    /// Whether the limits of the joints are [wider](Engine::ease_joints) for a while.
+    easing: Option<Easing>,
 }
 
 /// What has to be done for a body before or in the next step.
@@ -211,6 +217,7 @@ impl Engine {
             motions: SlotMap::with_key(),
             gone: Vec::new(),
             groups: SecondaryMap::new(),
+            free: SecondaryMap::new(),
             awake: Vec::new(),
             triggers: Vec::new(),
             contacts: Contacts::default(),
@@ -353,6 +360,7 @@ impl Engine {
     /// triggers and went out of them.
     pub fn begin_step(&mut self, seconds: f32, events: &mut Vec<Event>) {
         self.prepare();
+        self.narrow_limits(seconds);
         self.seconds = seconds;
         let mut touches = Touches::default();
         self.find_contacts(&mut touches);
@@ -472,11 +480,10 @@ impl Physics for Engine {
     }
 
     fn drive(&mut self, system: SystemKey, drive: Option<&Drive>) {
-        if let Some(group) = self.groups.get_mut(system) {
-            let last = std::mem::replace(&mut group.drive, drive.cloned());
-            if last.is_some() || drive.is_some() {
-                group.joints.iter_mut().for_each(Held::switch_motors);
-            }
+        let members = self.world.bodies(system);
+        let Some(group) = self.groups.get_mut(system) else { return };
+        for held in &mut group.joints {
+            held.set_pull(drive.and_then(|drive| Pull::towards(drive, members, held.bodies)));
         }
     }
 

@@ -10,5 +10,6 @@ mod samples;
 #[path = "../joints/twins.rs"]
 mod twins;
 
+mod drive;
 mod files;
-mod trial;
+mod people;

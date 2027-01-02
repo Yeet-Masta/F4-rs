@@ -108,6 +108,32 @@ impl Mapping {
         Ok(Self { from, to, pairs, chains, alone })
     }
 
+    /// Each bone of [`Self::from`] that leads to one of [`Self::to`], with that one.
+    pub(crate) fn partners(&self) -> impl Iterator<Item = (usize, usize)> {
+        self.pairs.iter().map(|pair| (pair.from, pair.to))
+    }
+
+    /// The same mapping for another skeleton in place of [`Self::from`], which has the bones in another order. `numbers`
+    /// has the new number of each.
+    pub(crate) fn coming_from(mut self, skeleton: &Skeleton, numbers: &[usize]) -> Self {
+        let ends = self.chains.iter_mut().flat_map(|chain| [&mut chain.start, &mut chain.end]);
+        self.pairs.iter_mut().chain(ends).for_each(|pair| pair.from = numbers[pair.from]);
+        self.from = skeleton.clone();
+        self
+    }
+
+    /// The same for [`Self::to`].
+    pub(crate) fn leading_to(mut self, skeleton: &Skeleton, numbers: &[usize]) -> Self {
+        for chain in &mut self.chains {
+            (chain.start.to, chain.end.to) = (numbers[chain.start.to], numbers[chain.end.to]);
+            chain.between.iter_mut().for_each(|bone| *bone = numbers[*bone]);
+        }
+        self.pairs.iter_mut().for_each(|pair| pair.to = numbers[pair.to]);
+        self.alone.iter_mut().for_each(|bone| *bone = numbers[*bone]);
+        self.to = skeleton.clone();
+        self
+    }
+
     /// The pose of [`Self::to`] that fits a pose of [`Self::from`]. Both are in the space of the model.
     ///
     /// `local` is another pose of `to`, with bones in the space of their parents. Bones without a partner are beside

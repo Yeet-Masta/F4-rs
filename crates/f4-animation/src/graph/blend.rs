@@ -11,11 +11,13 @@ pub(super) use self::{
 use super::{
     Graph,
     names::LocalEvent,
-    node::{Blend, BlendFlags, Cyclic, Kind, Layer, Layers, Selector},
+    node::{Blend, BlendChild, BlendFlags, Cyclic, Kind, Layer, Layers, Selector},
     running::{Child, Home, NodeId, State},
     sync::{Partner, Point},
+    ragdoll::Finder,
     variables::limit,
 };
+use crate::pose::Pose;
 
 /// The state of a blend that plays.
 #[derive(Clone, Debug)]
@@ -30,8 +32,8 @@ pub(super) struct BlendState {
     /// The two children around the place, and how much there is of the second one.
     interval: [usize; 2],
     part: f32,
-    /// Whether it still looks for the child that is most like the pose of the ragdoll.
-    is_finding_pose: bool,
+    /// What looks for the child that is most like the pose of the ragdoll.
+    pub finder: Option<Finder>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -115,7 +117,7 @@ impl BlendState {
             order: (0..blend.children.len()).collect(),
             interval: [0; 2],
             part: 0.0,
-            is_finding_pose: blend.finds_pose.is_some(),
+            finder: blend.finds_pose.as_ref().map(|finds| Finder::new(&finds.finding)),
         }
     }
 
@@ -135,6 +137,7 @@ impl BlendState {
         for child in &mut self.children {
             child.is_active = false;
         }
+        self.finder.iter_mut().for_each(Finder::end);
     }
 
     /// How much of a child there is.
@@ -390,14 +393,20 @@ impl Graph {
     pub(super) fn activate_blend(&mut self, node: NodeId, blend: &Blend) {
         let Some(state) = self.blend_mut(node) else { return };
         (state.interval, state.part) = ([0; 2], 0.0);
-        state.is_finding_pose = blend.finds_pose.is_some();
         for child in &mut state.children {
             (child.is_active, child.is_new) = (false, false);
             if blend.finds_pose.is_some() {
-                // There are no ragdolls yet, and without one nothing is found, as in the original.
                 child.weight = 0.0;
             }
         }
+        if let Some(mut finder) = state.finder.take() {
+            finder.begin(self.bodies.as_ref(), || self.first_poses(node, blend));
+            if let Some(state) = self.blend_mut(node) {
+                state.finder = Some(finder);
+            }
+            self.find_pose(node, blend, 0.0);
+        }
+        let Some(state) = self.blend_mut(node) else { return };
         if state.find_active(blend) {
             self.request_update(node);
         }
@@ -406,19 +415,47 @@ impl Graph {
     pub(super) fn update_blend(&mut self, node: NodeId, blend: &Blend, seconds: f32) {
         let Some(running) = self.nodes.get_mut(node) else { return };
         running.sync.pass(seconds);
+        self.find_pose(node, blend, seconds);
         if self.blend_mut(node).is_some_and(|state| state.find_active(blend)) {
             self.request_update(node);
         }
     }
 
     pub(super) fn event_in_blend(&mut self, node: NodeId, blend: &Blend, event: LocalEvent) {
-        if let (Some(events), Some(state)) = (blend.finds_pose, self.blend_mut(node)) {
+        let Some(finder) = self.blend_mut(node).and_then(|state| state.finder.as_mut()) else { return };
+        if let Some(events) = &blend.finds_pose {
             if events.play == Some(event) {
-                state.is_finding_pose = false;
+                finder.is_looking = false;
             } else if events.find == Some(event) {
-                state.is_finding_pose = true;
+                finder.is_looking = true;
             }
         }
+    }
+
+    /// Lets a blend look for the child that is most like the ragdoll.
+    fn find_pose(&mut self, node: NodeId, blend: &Blend, seconds: f32) {
+        let Some(finds) = &blend.finds_pose else { return };
+        let Some(State::Blend(state)) = self.nodes.get_mut(node).map(|running| &mut running.state) else { return };
+        if let Some(finder) = &mut state.finder {
+            let weights = state.children.iter_mut().map(|child| &mut child.weight);
+            finder.look(&finds.finding, self.bodies.as_ref(), seconds, weights);
+        }
+    }
+
+    /// The poses with which the children of a blend would begin. Each is tried out in a copy of the graph.
+    fn first_poses(&self, node: NodeId, blend: &Blend) -> Vec<Pose> {
+        let Some(home) = self.home(node) else { return Vec::new() };
+        let rest = self.body.skeleton.rest_pose();
+        let pose = |child: &BlendChild| {
+            let Some(child) = child.generator else { return rest.clone() };
+            let mut copy = self.clone();
+            copy.root = home.node(child);
+            copy.hold(copy.root, true);
+            copy.update_active();
+            copy.sync_all();
+            copy.play(0.0).pose
+        };
+        blend.children.iter().map(pose).collect()
     }
 
     /// The children of a node that can keep step: first those that played before, and then new ones.
@@ -451,7 +488,7 @@ impl Graph {
     pub(super) fn sync_blend(&mut self, node: NodeId, blend: &Blend) {
         let Some(home) = self.home(node) else { return };
         let Some(state) = self.blend_mut(node) else { return };
-        if state.is_finding_pose {
+        if state.finder.as_ref().is_some_and(|finder| finder.is_looking) {
             self.keep_no_step(node);
             return;
         }

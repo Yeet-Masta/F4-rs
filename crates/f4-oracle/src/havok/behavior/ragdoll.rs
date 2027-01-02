@@ -3,12 +3,16 @@
 //! In the game, a scene says which ragdoll belongs to a graph, and the steps of the world say when it is driven. Neither
 //! is here, so [`Character::give_ragdoll`], [`Character::drive`] and [`Character::take_over`] do what they would.
 
-use std::ffi::c_void;
+use std::{
+    ffi::c_void,
+    sync::{Mutex, PoisonError},
+};
 
 use glam::{Quat, Vec4};
 
 use super::{Bone, Character, Place, Vector, place};
 use crate::{
+    game::Game,
     havok::{Array, ask, call},
     shading::Memory,
 };
@@ -85,6 +89,25 @@ impl Header {
     }
 }
 
+/// The new number of each bone that a graph names, for the ragdoll that is driven now.
+static NUMBERS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+
+/// Takes the place of `GetRagdollBoneIndexImpl`, which looks for these numbers among what the scene has put to the ragdoll.
+extern "win64" fn number_of_bone(_: usize, _: usize, bone: i16) -> i16 {
+    let numbers = NUMBERS.lock().unwrap_or_else(PoisonError::into_inner);
+    let number = usize::try_from(bone).ok().and_then(|bone| numbers.get(bone));
+    number.map_or(bone, |&number| number as i16)
+}
+
+impl Game {
+    /// Lets [`Character::renumber_ragdoll`] say which bone of a ragdoll is which, for the rest of the process.
+    pub fn number_bones_of_ragdolls(&mut self) {
+        const GET_NUMBER: usize = 0x1_40f9_8ef0;
+        // SAFETY: the signature of the function, whose first two arguments are an interface and a context.
+        unsafe { self.replace(GET_NUMBER, number_of_bone as *const c_void) };
+    }
+}
+
 impl Ragdoll {
     /// Where the `hkbnpRagdollInterface` is.
     pub fn address(&self) -> *mut c_void {
@@ -116,6 +139,107 @@ impl Character<'_> {
             call(0x1_4187_efe0, [character, interface.address(), 0, 0]);
         }
         Ragdoll { physics, interface: (&raw mut *interface).cast() }
+    }
+
+    /// Lets the character find its bones among those of a mesh, which has them in another order. `numbers` has the new
+    /// number of each bone. In the game, `ReplaceRagdoll` does this with what it finds in a scene.
+    ///
+    /// # Safety
+    ///
+    /// For a `hknpRagdollData` of the same game that lives as long as the character, and that this was not called for yet.
+    pub unsafe fn renumber_ragdoll(&mut self, data: *const c_void, numbers: &[usize]) {
+        const SKELETON: usize = 0x78;
+        const REFERENCE_POSE: usize = 0x38;
+        const SIZE: usize = 0xc0;
+        /// `m_ragdollToAnimationSkeletonMapper` and the one for the other way.
+        const MAPPERS: [usize; 2] = [0x28, 0x30];
+        const SKELETONS: usize = 0x10;
+        const SIMPLE: usize = 0x50;
+        const CHAINS: usize = 0x60;
+
+        /// Gives an object a list of its own in place of one that it shares.
+        ///
+        /// # Safety
+        ///
+        /// There must be a `hkArray` with items of this size.
+        unsafe fn copied<const SIZE: usize>(object: &mut Memory, list: usize) -> &'static mut [[u8; SIZE]] {
+            #[derive(Clone, Copy)]
+            #[repr(align(16))]
+            struct Aligned<const SIZE: usize>([u8; SIZE]);
+            let Array { items, count, capacity } = object.get::<Array<Aligned<SIZE>>>(list);
+            // SAFETY: the caller vouches for it. The copy has the same layout without its alignment.
+            unsafe {
+                let copy = Array { items, count, capacity }.items().to_vec().leak();
+                object.set(list, Array { items: copy.as_ptr(), count, capacity });
+                std::slice::from_raw_parts_mut(copy.as_mut_ptr().cast(), copy.len())
+            }
+        }
+
+        numbers.clone_into(&mut NUMBERS.lock().unwrap_or_else(PoisonError::into_inner));
+        let units = self.game.havok().scale().recip();
+        // SAFETY: the members of a `hknpRagdollData`, a `hkaSkeleton`, a `hkbCharacterSetup` and a `hkaSkeletonMapper`,
+        // none of which anything else uses now. Bones of the ragdoll are the first ones in the first mapping, and the
+        // second ones in the other.
+        unsafe {
+            let skeleton = data.byte_add(SKELETON).cast::<*const u8>().read();
+            let rest = &*skeleton.add(REFERENCE_POSE).cast::<Array<Place>>();
+            for index in 0..rest.items().len() {
+                let place = rest.items.cast_mut().add(index);
+                for number in &mut (*place).translation.0 {
+                    *number *= units;
+                }
+            }
+            let setup = self.graph.get::<*const u8>(place::SETUP);
+            for (way, mapper) in MAPPERS.into_iter().enumerate() {
+                // Others with the same files go on using the mapping that was loaded, so this one gets a copy.
+                let place = setup.add(mapper).cast::<*const Memory>().cast_mut();
+                let mut copy = Memory::new();
+                (&raw mut *copy).cast::<u8>().copy_from(place.read().cast::<u8>(), SIZE);
+                let simple = copied::<0x40>(&mut copy, SIMPLE);
+                let chains = copied::<0x70>(&mut copy, CHAINS);
+                let renumber = |item: &mut [u8], at: usize| {
+                    let bytes = &mut item[2 * at..][..2];
+                    let number = i16::from_le_bytes([bytes[0], bytes[1]]);
+                    let new = numbers[usize::try_from(number).expect("all bones of a mapping are there")] as i16;
+                    bytes.copy_from_slice(&new.to_le_bytes());
+                };
+                simple.iter_mut().for_each(|item| renumber(item, way));
+                for item in chains {
+                    [0, 1].into_iter().for_each(|end| renumber(item, 2 * way + end));
+                }
+                copy.set(SKELETONS + 8 * way, skeleton);
+                place.write(Box::leak(copy));
+            }
+        }
+    }
+
+    /// Puts the bodies of the ragdoll into their world.
+    pub fn show_ragdoll(&mut self, ragdoll: &Ragdoll) {
+        const WORLD: usize = 0x18;
+        let mut result = 0_usize;
+        // SAFETY: the signatures of `addRagdollToWorld` of `hkbnpRagdollInterface`, and of `commitAddBodies` of `hknpWorld`.
+        unsafe {
+            let interface = ragdoll.interface.expose_provenance();
+            call(0x1_4173_70c0, [interface, (&raw mut result).expose_provenance(), ragdoll.physics.address(), 0]);
+            call(0x1_414b_e430, [ragdoll.physics.get(WORLD), 0, 0, 0]);
+        }
+    }
+
+    /// Lets the graph have played another pose.
+    pub fn set_pose(&mut self, pose: &[Bone]) {
+        const POSE: usize = 2;
+        let (header, data) = self.track(place::OUTPUT, POSE);
+        // SAFETY: the track has room for the bones of the skeleton. After them come their weights, and that all count.
+        unsafe {
+            assert!(pose.len() <= (*header).capacity as usize);
+            (*header).length = pose.len() as i16;
+            (*header).part = 1.0;
+            for (index, bone) in pose.iter().enumerate() {
+                data.cast::<Place>().add(index).write(Place::of(bone));
+            }
+            let weights = data.cast::<Place>().add(pose.len()).cast::<f32>();
+            (0..=pose.len()).for_each(|index| weights.add(index).write(1.0));
+        }
     }
 
     /// Whether the files gave the character a ragdoll of its own, which only knows its skeleton.
@@ -185,8 +309,10 @@ impl Character<'_> {
         type Drive = unsafe extern "win64" fn(usize, f32, usize, *mut c_void);
         self.stand_at(at);
         let context = self.context_in(&ragdoll.physics);
-        // SAFETY: the signature of `hkbRagdollDriver::driveToPose`.
+        // SAFETY: the signatures of `preGenerate` of `hkbRagdollDriver`, which comes before a graph plays, and of its
+        // `driveToPose`.
         unsafe {
+            call(0x1_416f_de60, [self.graph.get(member::DRIVER), 0, 0, 0]);
             let drive: Drive = self.game.function(0x1_416f_de80);
             drive(self.graph.get(member::DRIVER), seconds, context.address(), self.graph.get(place::OUTPUT));
         }
@@ -224,11 +350,8 @@ impl Character<'_> {
     }
 
     fn stand_at(&mut self, at: &Bone) {
-        let there = Place {
-            translation: at.translation.into(),
-            rotation: Vector(at.rotation.into()),
-            scale: at.scale.into(),
-        };
+        let there =
+            Place { translation: at.translation.into(), rotation: Vector(at.rotation.into()), scale: at.scale.into() };
         // SAFETY: both places belong to the character, and nothing else uses them now.
         unsafe {
             self.place_of_character(place::OUTPUT).write(there);
@@ -240,7 +363,9 @@ impl Character<'_> {
     fn context_in(&self, physics: &Memory) -> Box<Memory> {
         let context = Memory::new();
         // SAFETY: the signature of its constructor. Nothing is there for attachments.
-        unsafe { call(0x1_4172_0530, [context.address(), self.graph.address() + place::CHARACTER, physics.address(), 0]) };
+        unsafe {
+            call(0x1_4172_0530, [context.address(), self.graph.address() + place::CHARACTER, physics.address(), 0])
+        };
         context
     }
 }
@@ -248,6 +373,14 @@ impl Character<'_> {
 impl Place {
     const IDENTITY: Self =
         Self { translation: Vector([0.0; 4]), rotation: Vector([0.0, 0.0, 0.0, 1.0]), scale: Vector([1.0; 4]) };
+
+    fn of(bone: &Bone) -> Self {
+        Self {
+            translation: bone.translation.into(),
+            rotation: Vector(bone.rotation.into()),
+            scale: bone.scale.into(),
+        }
+    }
 }
 
 fn bone(place: &Place) -> Bone {

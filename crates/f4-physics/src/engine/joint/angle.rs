@@ -2,7 +2,7 @@
 
 use std::f32::consts::TAU;
 
-use glam::{Mat3, Vec3};
+use glam::{Mat3, Quat, Vec3};
 
 use crate::engine::solver::Pace;
 
@@ -15,6 +15,24 @@ pub fn around(frames: [&Mat3; 2], axis: usize) -> f32 {
     let (next, last) = ((axis + 1) % 3, (axis + 2) % 3);
     let (along, upright) = (first.col(next), second.col(last));
     upright.dot(along).atan2(upright.cross(second.col(axis)).dot(along))
+}
+
+/// How much of a rotation goes around an axis, if the rest turns the axis itself on the shortest way.
+///
+/// If the axis hardly leans, the whole rotation counts, as in the original.
+pub fn twist(rotation: Quat, axis: usize) -> f32 {
+    /// Cosines from here on are for an axis that hardly leans.
+    const HARDLY: f32 = 1.0 - 0.001;
+
+    let rotation = if rotation.w < 0.0 { -rotation } else { rotation };
+    let around = rotation.xyz()[axis];
+    // This is how far the axis of a rotation points along itself after it.
+    let straightness = 2.0 * (around * around + rotation.w * rotation.w) - 1.0;
+    if straightness > HARDLY {
+        (2.0 * rotation.xyz().length().atan2(rotation.w)).copysign(around)
+    } else {
+        2.0 * around.atan2(rotation.w)
+    }
 }
 
 /// The one of all angles that are the same but for whole turns that is nearest to another one.
@@ -97,6 +115,15 @@ mod tests {
     use std::f32::consts::{FRAC_PI_2, PI};
 
     use super::*;
+
+    #[test]
+    fn a_twist_leaves_out_how_the_axis_leans() {
+        let (lean, turn) = (Quat::from_rotation_y(0.3), Quat::from_rotation_x(-0.8));
+        assert!((twist(lean * turn, 0) + 0.8).abs() < 1e-6 && (twist(-(lean * turn), 0) + 0.8).abs() < 1e-6);
+        assert!(twist(lean, 0).abs() < 1e-6);
+        let hardly = Quat::from_rotation_y(0.03);
+        assert!((twist(hardly * Quat::from_rotation_x(0.04), 0) - 0.05).abs() < 1e-4);
+    }
 
     #[test]
     fn angles_are_those_of_the_first_frame() {

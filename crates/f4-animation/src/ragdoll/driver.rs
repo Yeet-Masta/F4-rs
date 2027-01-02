@@ -1,0 +1,238 @@
+//! What a ragdoll does for an animation, and what the animation takes over from it.
+
+use glam::Vec3;
+
+use super::Ragdoll;
+use crate::{
+    graph::{Follow, PlaceMode, Power, RagdollControls},
+    pose::{Placement, Pose},
+};
+
+/// Lets a ragdoll go along with the graph of its actor, and the actor with the ragdoll.
+///
+/// In each frame, first the graph plays, then [`drive`](Self::drive) says what the bodies do, then physics makes its steps,
+/// and then [`take_over`](Self::take_over) gives the pose.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Driver {
+    /// Whether bodies followed the pose in the last frame.
+    was_following: bool,
+    /// For how many seconds they have.
+    following_for: f32,
+    /// Where the bones were in the world after the last step.
+    pose: Option<Pose>,
+    /// What the controls of this frame say, if they say anything.
+    now: Option<Now>,
+    /// How much following and pulling counted in the last frame.
+    last_parts: [f32; 2],
+}
+
+/// What [`Driver::take_over`] has to know of [`Driver::drive`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Now {
+    place: Option<PlaceMode>,
+    /// Whether nothing but the animation moves any bone.
+    is_all_held: bool,
+}
+
+/// What a graph plays for somebody with a ragdoll.
+#[derive(Clone, Copy, Debug)]
+pub struct Scene<'a> {
+    /// The ragdoll.
+    pub ragdoll: &'a Ragdoll,
+    /// What the graph says about it.
+    pub controls: &'a RagdollControls,
+    /// The bones of the actor, each in the space of its parent.
+    pub pose: &'a Pose,
+    /// Where the actor is in the world, and how large.
+    pub place: Placement,
+}
+
+/// What the bodies of a ragdoll have to do in the next step.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Orders {
+    /// Whether only the animation moves each body.
+    pub held: Vec<bool>,
+    /// Bodies that get the speed that brings them somewhere until the end of the step, and where that is.
+    pub moved: Vec<(usize, Placement)>,
+    /// Where the bones should be, each in the space of its parent.
+    pub pose: Pose,
+    /// Where the whole ragdoll should be. Its size is in the pose already.
+    pub place: Placement,
+    /// Bodies that are pushed towards the pose, if any are.
+    pub followed: Option<Followed>,
+    /// How the joint of each bone pulls it to how it is turned in the pose. Without that, motors are off.
+    pub pulled: Vec<Option<Power>>,
+}
+
+/// See [`Orders::followed`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Followed {
+    /// Whether that begins in this frame.
+    pub is_new: bool,
+    /// How each goes along, and how much that counts, from 0 to 1.
+    pub bones: Vec<Option<(Follow, f32)>>,
+}
+
+/// What comes from a ragdoll.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Taken {
+    /// The bones of the actor, each in the space of its parent.
+    pub pose: Pose,
+    /// Where the actor is now, if the ragdoll says that.
+    pub place: Option<Placement>,
+}
+
+impl Driver {
+    /// Says what the bodies do in the next step. There is nothing if the graph does not ask for the ragdoll, or if no time
+    /// passes.
+    pub fn drive(&mut self, scene: &Scene, seconds: f32) -> Option<Orders> {
+        let Scene { ragdoll, controls, place, .. } = scene;
+        let count = ragdoll.skeleton().bones().len();
+        let RagdollControls { followed, powered, .. } = controls;
+        self.now = None;
+        if followed.is_none() && powered.is_none() {
+            self.was_following = false;
+            return None;
+        }
+        if seconds <= 0.0 {
+            self.now = Some(Now { place: controls.place, is_all_held: false });
+            return None;
+        }
+
+        // Where both are wanted, pulling wins, unless following counts for more than all. Then it gets what is left.
+        let [follow_part, power_part] = controls.parts();
+        let is_shared = follow_part > 1.0 && power_part <= 1.0;
+        let follow_of = |bone: usize| followed.as_ref().and_then(|followed| followed.get(bone));
+        let power_of = |bone: usize| powered.as_ref().and_then(|powered| powered.get(bone));
+        let mut orders = Orders {
+            held: vec![false; count],
+            moved: Vec::new(),
+            pose: Pose::default(),
+            place: Placement { scale: Vec3::ONE, ..*place },
+            followed: None,
+            pulled: vec![None; count],
+        };
+        let mut follows = vec![None; count];
+        for bone in 0..count {
+            orders.held[bone] = controls.holds(bone);
+            let (follow, power) = (follow_of(bone), power_of(bone));
+            let parts = match (&follow, &power) {
+                (None, None) => {
+                    orders.held[bone] = true;
+                    continue;
+                }
+                (Some(_), None) => [1.0, 0.0],
+                (None, Some(_)) => [0.0, 1.0],
+                (Some(_), Some(_)) if is_shared => [1.0 - power_part, power_part],
+                (Some(_), Some(_)) => [0.0, 1.0],
+            };
+            let has_both = follow.is_some() && power.is_some();
+            follows[bone] = follow.filter(|_| !has_both || is_shared).map(|follow| (follow, parts[0]));
+            orders.pulled[bone] = power.map(|power| power.scaled(parts[1])).filter(|power| power.torque > 0.0);
+        }
+        let follows_any = follows.iter().any(Option::is_some);
+
+        let size = place.scale.x;
+        let mut pose = ragdoll.from_actor(scene.pose);
+        if follows_any {
+            let begin = controls.begin.unwrap_or_default();
+            if self.pose.is_none() {
+                self.following_for = begin;
+            }
+            if let Some(last) = self.pose.as_ref().filter(|_| self.following_for < begin) {
+                let last = last.seen_from(place).in_parents(ragdoll.skeleton());
+                pose = last.blend(&pose, self.following_for / begin);
+            }
+            self.following_for += seconds;
+            orders.followed = Some(Followed { is_new: !self.was_following, bones: follows });
+        } else {
+            self.following_for = 0.0;
+        }
+        self.was_following = follows_any;
+        pose.stretch(size);
+
+        let mut in_world = pose.in_model(ragdoll.skeleton());
+        in_world.bones.iter_mut().for_each(|bone| *bone = orders.place * *bone);
+        let held = (0..count).filter(|&bone| orders.held[bone]);
+        orders.moved = held.map(|bone| ragdoll.bone(bone)).map(|bone| (bone, in_world.bones[bone])).collect();
+        orders.pose = pose;
+        self.now = Some(Now { place: controls.place, is_all_held: orders.moved.len() == count });
+        Some(orders)
+    }
+
+    /// Gives the actor the pose of the ragdoll. `bodies` has where each bone is in the world, and `is_off` which of them
+    /// do not count, such as what came off.
+    ///
+    /// There is nothing if the graph did not ask for the ragdoll, or held all of it.
+    pub fn take_over(&mut self, scene: &Scene, bodies: &Pose, is_off: &dyn Fn(usize) -> bool) -> Option<Taken> {
+        let Some(now) = self.now.take() else {
+            self.last_parts = [0.0; 2];
+            return None;
+        };
+        let Scene { ragdoll, controls, pose, place } = scene;
+        let skeleton = ragdoll.skeleton();
+        let world = normalized(bodies, scene, now.place);
+        let parts = controls.parts();
+        let last_parts = std::mem::replace(&mut self.last_parts, parts);
+        self.pose = Some(world.clone());
+        if now.is_all_held {
+            return None;
+        }
+
+        let mut new_place = *place;
+        let is_new = match now.place {
+            Some(PlaceMode::Matched(marks)) => {
+                let marks = marks.and_then(|marks| ragdoll.marks(marks));
+                let found = marks.map(|marks| marks.place(&ragdoll.model_from_actor(pose), &world));
+                found.map(|found| new_place = found).is_some()
+            }
+            Some(PlaceMode::Root) => {
+                new_place = Placement { scale: Vec3::splat(place.scale.x), ..world.bones[0] };
+                true
+            }
+            Some(PlaceMode::Kept) | None => false,
+        };
+
+        let mut model = world.seen_from(&new_place);
+        if (0..skeleton.bones().len()).any(is_off) {
+            let mut local = model.in_parents(skeleton);
+            for (bone, rest) in skeleton.bones().iter().enumerate().filter(|(bone, _)| is_off(*bone)) {
+                local.bones[bone] = rest.rest;
+            }
+            model = local.in_model(skeleton);
+        }
+        let taken = ragdoll.to_actor(&model, pose);
+        let mut taken = pose.blend(&taken, controls.part_of_ragdoll() * fading(last_parts, parts));
+        // What is between two rotations or two sizes is none of the ragdoll's business: each bone keeps its size.
+        taken.bones.iter_mut().zip(&pose.bones).for_each(|(bone, own)| bone.scale = own.scale);
+        Some(Taken { pose: taken, place: is_new.then_some(new_place) })
+    }
+}
+
+/// How much is left of a ragdoll that is being left, when following and pulling count less than in the last frame.
+fn fading(last: [f32; 2], [follow, power]: [f32; 2]) -> f32 {
+    let is_less = [follow < last[0], power < last[1]];
+    let is_left = match is_less {
+        [true, true] => true,
+        [true, false] => power == 0.0,
+        [false, true] => follow == 0.0,
+        [false, false] => false,
+    };
+    if is_left { follow.max(power) } else { 1.0 }
+}
+
+/// The bones of a ragdoll in the world, as far apart as if the actor had its usual size.
+fn normalized(bodies: &Pose, scene: &Scene, mode: Option<PlaceMode>) -> Pose {
+    let skeleton = scene.ragdoll.skeleton();
+    let size = if scene.place.scale.x > 0.0 { scene.place.scale.x } else { 1.0 };
+    let place = match (mode, bodies.bones.first()) {
+        (Some(PlaceMode::Root), Some(root)) => *root,
+        _ => scene.place,
+    };
+    let place = Placement { scale: Vec3::ONE, ..place };
+    let mut local = bodies.seen_from(&place).in_parents(skeleton);
+    local.stretch(size.recip());
+    let mut world = local.in_model(skeleton);
+    world.bones.iter_mut().for_each(|bone| *bone = place * *bone);
+    world
+}

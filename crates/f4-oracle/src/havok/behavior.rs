@@ -23,8 +23,8 @@ use std::{
 
 use glam::{Quat, Vec3, Vec4};
 
-pub use self::ragdoll::{Controls, Ragdoll, Track};
 use self::object::{Object, owned_text};
+pub use self::ragdoll::{Controls, Ragdoll, Track};
 use super::{Vector, ask, call};
 use crate::{
     game::{Game, stop, text},
@@ -282,6 +282,11 @@ impl Game {
 }
 
 impl<'a> Behaviors<'a> {
+    /// The game that they belong to.
+    pub fn game(self) -> &'a Game {
+        self.game
+    }
+
     /// The contents of a file of the owner by its path, which starts with `Meshes`.
     pub fn file(self, path: &str) -> Option<Vec<u8>> {
         files::read(path)

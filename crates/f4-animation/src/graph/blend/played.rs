@@ -12,8 +12,9 @@ use crate::{
         Event, Graph,
         feet::Controls,
         node::{Blend, BlendFlags, Kind, Layers, Mask},
-        project::Body,
-        running::{Home, NodeId, Running, State},
+        project::{Body, Properties},
+        ragdoll::RagdollControls,
+        running::{Home, NodeId, Part as RunningPart, Running, State},
         transition::{TransitionState, Way},
     },
     pose::{Placement, Pose},
@@ -30,6 +31,13 @@ pub struct Played {
     pub pose: Pose,
     /// What [`Feet`](super::super::Feet) and [`Hands`](super::super::Hands) do with the pose.
     pub(in super::super) controls: Controls,
+}
+
+impl Played {
+    /// What the graph says about the ragdoll of the character. There is nothing for one without a ragdoll.
+    pub fn ragdoll(&self) -> Option<&RagdollControls> {
+        self.controls.ragdoll.as_deref()
+    }
 }
 
 /// What the nodes play that others still need.
@@ -163,11 +171,17 @@ impl Graph {
 
     /// The weights of bones that a mask has for this character.
     fn weights_of<'a>(&'a self, home: &Home, mask: &'a Mask) -> &'a [f32] {
-        let part = self.parts.get(home.part);
-        let value = mask.property.and_then(|property| part?.property(property));
+        mask.weights(self.parts.get(home.part), &self.properties)
+    }
+}
+
+impl Mask {
+    /// The weights that it stands for in a part of a graph.
+    pub fn weights<'a>(&'a self, part: Option<&RunningPart>, properties: &'a Properties) -> &'a [f32] {
+        let value = self.property.and_then(|property| part?.property(property));
         let weights: Option<&Arc<[f32]>> = match value {
-            Some(value) => self.properties.weights(value),
-            None => mask.own.as_ref(),
+            Some(value) => properties.weights(value),
+            None => self.own.as_ref(),
         };
         weights.map_or(&[], |weights| weights)
     }

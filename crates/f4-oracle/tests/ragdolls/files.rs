@@ -2,11 +2,13 @@
 
 use std::{num::NonZero, sync::LazyLock};
 
+use f4_core::name::Name;
 use f4_formats::{
     archive::{Archive, Entry},
     nif::{Block, Nif},
 };
 use f4_oracle::data;
+use f4_scene::collision;
 
 /// A mesh with a ragdoll.
 #[derive(Clone)]
@@ -15,6 +17,8 @@ pub struct Found {
     pub path: String,
     /// The Havok data of the ragdoll.
     pub data: Vec<u8>,
+    /// The body that each object of the mesh is tied to, by its name.
+    pub bodies: Vec<(Name, usize)>,
 }
 
 /// All ragdolls in meshes of the base game, in the order of their archive.
@@ -49,9 +53,12 @@ fn ragdoll_of(archive: &Archive, entry: &Entry) -> Option<Found> {
     if !bytes.windows(RAGDOLL.len()).any(|window| window == RAGDOLL) {
         return None;
     }
-    let data = Nif::read(&bytes).ok()?.blocks.into_iter().find_map(|block| match block {
-        Block::BhkRagdollSystem(system) => Some(system.data),
+    let mesh = Nif::read(&bytes).ok()?;
+    let data = mesh.blocks.iter().find_map(|block| match block {
+        Block::BhkRagdollSystem(system) => Some(system.data.to_vec()),
         _ => None,
     })?;
-    Some(Found { path: data::path_of(entry).to_ascii_lowercase(), data: data.to_vec() })
+    let nodes = collision::blueprint(&mesh).unwrap().nodes;
+    let bodies = nodes.iter().filter_map(|node| Some((node.name, node.tie.as_ref()?.body))).collect();
+    Some(Found { path: data::path_of(entry).to_ascii_lowercase(), data, bodies })
 }
