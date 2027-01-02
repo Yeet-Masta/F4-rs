@@ -133,6 +133,23 @@ fn can_game_look_up(guard: &Guard, guards_areas: bool, stays: bool, state: Objec
     true
 }
 
+fn guard_inputs(guards_areas: bool, model: &Model, nearness: &Nearness, random: &mut Random) -> Vec<Input> {
+    let mut area = |one_in: u32| {
+        if chance(random, one_in) { Input::Missing } else { Input::Area(model.any_area(random, nearness)) }
+    };
+    let mut inputs = if guards_areas {
+        vec![area(12), Input::Missing, area(4), area(4), area(3)]
+    } else {
+        let (guarded, from) = (area(20), area(3));
+        let mut radius = || Input::float(random, &[0.0, 100.0, 400.0, 900.0]);
+        vec![guarded, Input::Missing, radius(), radius(), from]
+    };
+    if !chance(random, 4) {
+        inputs[1] = Input::Target(any_target(random));
+    }
+    inputs
+}
+
 fn guards_the_same(game: &Game, seed: u32, seen: &mut Seen) {
     const NEW: usize = 0x1_406e_2420;
     const STOP: usize = 0x1_406e_2850;
@@ -161,23 +178,7 @@ fn guards_the_same(game: &Game, seed: u32, seen: &mut Seen) {
         model.level = if chance(&mut random, 6) { random.below(4) } else { 0 };
         apply(&model);
         if frame == 0 || chance(&mut random, 6) {
-            let mut area = |one_in: u32| {
-                if chance(&mut random, one_in) {
-                    Input::Missing
-                } else {
-                    Input::Area(model.any_area(&mut random, &nearness))
-                }
-            };
-            inputs = if guards_areas {
-                vec![area(12), Input::Missing, area(4), area(4), area(3)]
-            } else {
-                let (guarded, from) = (area(20), area(3));
-                let mut radius = || Input::float(&mut random, &[0.0, 100.0, 400.0, 900.0]);
-                vec![guarded, Input::Missing, radius(), radius(), from]
-            };
-            if !chance(&mut random, 4) {
-                inputs[1] = Input::Target(any_target(&mut random));
-            }
+            inputs = guard_inputs(guards_areas, &model, &nearness, &mut random);
         }
         their.set_inputs(&inputs, &model);
         let (procedure, mut our) = our_inputs(&inputs);
