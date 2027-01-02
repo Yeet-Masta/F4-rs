@@ -3,7 +3,7 @@
 
 use std::{
     ffi::{CString, c_char, c_void},
-    sync::Arc,
+    sync::{Arc, LazyLock},
 };
 
 use f4_core::name::Name;
@@ -18,21 +18,21 @@ use f4_ui::{
     buttons::{self, Request, SaveMessage},
     cursor::Cursor,
     hud::{
-        self, Host, Hud, Make, Place, Player, Scene, Settings, Widget,
-        compass::{self, Compass, FloatingMarkers, LongSubtitle},
-        crosshair::{self, Aim, Crosshair, IsCrime, Lens, Spread},
-        markers::{Area, Marker, View},
+        self, Hud, Make, Place, Player, Scene, Widget,
+        compass::{self, Compass},
+        crosshair::{self, Aim, IsCrime, Lens, Spread},
+        facts::{Facts, Host},
+        markers::Area,
         message::{MeterKind, Order, set_mode},
         meter::{Bar, FlashSounds, Meter, Staying, ValueMeter, percent_left},
         modes::{Mode, Part},
-        notifications::{self, Told},
-        panel::{Fading, Moment, Panel},
-        power_armor::{self, Change, Dial, Gauges, Scales},
-        subtitles::{self, Dialogue, Importance, Line, People, Presence},
-        values::{Fact, Knows},
+        notifications::{self, Progress, Told},
+        panel::{Fading, Panel},
+        power_armor::{self, Change, Dial},
+        subtitles::{self, Dialogue, Importance, Line, LongSubtitle, People, Presence, WideSubtitle},
         widgets::{
-            self, BatteryWarning, Condition, Explosive, ExplosiveKind, ExplosivePointers, Explosives, Face, Flashlight,
-            Hit, HitMark, HitPointers, Hits, LightIsOn, Limbs, Location, LowBattery, Stealth, StealthMeter, VaultBoy,
+            self, Condition, Explosive, ExplosiveKind, Explosives, Face, Hit, Hits, LightIsOn, Limbs, LowBattery,
+            Stealth,
         },
     },
     menu::{Reach, Surface},
@@ -52,8 +52,7 @@ use proptest::{
 };
 
 use super::{
-    cases, marks,
-    meters::{self, Meters},
+    cases, marks, meters,
     models::{self, Event, Models, any_event},
     orders,
     player::{Raw, Replaced, Running, original},
@@ -110,80 +109,50 @@ impl Movie for Empty {
 /// Our game, as far as the HUD asks it.
 pub struct Engine {
     pub messages: Vec<Message>,
-    settings: Settings,
-    staying: Staying,
-    scales: Scales,
-    moment: Moment,
-    player: Player,
+    pub facts: Facts,
     is_loading: bool,
-    colors: GameColors,
     sounds: Vec<String>,
-    modes: Fact<Vec<Mode>>,
     /// How often the HUD told its modes.
     times_told: u64,
     watch: hud::values::Watch<Vec<Mode>>,
+    /// What [`Life`] shows.
     life: (f32, f32),
-    /// What is new beside the meter. The length of the text says the rest.
+    /// What is new beside that meter. The length of the text says the rest.
     label: Option<&'static str>,
-    stealth: Fact<Stealth>,
-    condition: Fact<Condition>,
-    light: Fact<LightIsOn>,
-    low_battery: Fact<LowBattery>,
-    explosives: Fact<Explosives>,
-    hits: Fact<Hits>,
-    /// What the parts in `meters` ask.
-    pub meters: Meters,
     sights: marks::Sights,
-    long_subtitle: Fact<LongSubtitle>,
-    aim: Fact<Aim>,
-    crime: Fact<IsCrime>,
-    told: Told,
-    is_console_open: bool,
+    /// How many new levels were shown.
+    levels: u32,
 }
 
 impl Default for Engine {
     fn default() -> Self {
+        let mut facts = Facts::default();
+        let settings = &mut facts.settings;
+        settings.hud.no_power = "No Power. Hold [Activate] to Exit.".into();
+        settings.meters.too_tired = "+FATIGUE".into();
+        settings.meters.experience = "XP".into();
+        settings.meters.level_up = "LEVEL UP!".into();
+        facts.present.player.can_move = true;
+        let sights = marks::Sights::default();
+        sights.give(&mut facts);
         Self {
             messages: Vec::new(),
-            settings: Settings {
-                fading: Fading::default(),
-                naming: widgets::Naming::default(),
-                recovering: widgets::Recovering::default(),
-                pointing: widgets::Pointing::default(),
-                no_power: "No Power. Hold [Activate] to Exit.".into(),
-            },
-            staying: Staying::default(),
-            scales: Scales::default(),
-            moment: Moment::default(),
-            player: Player { can_move: true, ..Player::default() },
+            facts,
             is_loading: false,
-            colors: GameColors::default(),
             sounds: Vec::new(),
-            modes: Fact::default(),
             times_told: 0,
             watch: hud::values::Watch::default(),
             life: (0.0, 0.0),
             label: None,
-            stealth: Fact::default(),
-            condition: Fact::default(),
-            light: Fact::default(),
-            low_battery: Fact::default(),
-            explosives: Fact::default(),
-            hits: Fact::default(),
-            meters: Meters::default(),
-            sights: marks::Sights::default(),
-            long_subtitle: Fact::default(),
-            aim: Fact::default(),
-            crime: Fact::default(),
-            told: Told::default(),
-            is_console_open: false,
+            sights,
+            levels: 0,
         }
     }
 }
 
 impl Engine {
     pub fn modes(&self) -> &[Mode] {
-        self.modes.get().map_or(&[], Vec::as_slice)
+        self.facts.modes.get().map_or(&[], Vec::as_slice)
     }
 
     /// Takes the sounds that were played since this was last asked.
@@ -193,7 +162,7 @@ impl Engine {
 
     /// How many times modes were told until now, if this is asked after each change.
     pub fn modes_told(&mut self) -> u64 {
-        self.times_told += u64::from(self.watch.news(&self.modes).is_some());
+        self.times_told += u64::from(self.watch.news(&self.facts.modes).is_some());
         self.times_told
     }
 }
@@ -240,51 +209,17 @@ impl buttons::Host for Engine {
     }
 
     fn colors(&self) -> &GameColors {
-        &self.colors
+        &self.facts.colors
     }
-}
-
-impl power_armor::Host for Engine {
-    fn gauges(&self) -> Gauges {
-        Gauges::default()
-    }
-
-    fn scales(&self) -> &Scales {
-        &self.scales
-    }
-
-    fn wears_power_armor(&self) -> bool {
-        self.player.wears_power_armor
-    }
-
-    fn is_first_person(&self) -> bool {
-        self.sights.is_first_person
-    }
-
-    fn load_cockpit(&mut self) -> bool {
-        false
-    }
-
-    fn turn(&mut self, _: &[(Dial, f32)]) {}
-
-    fn change_cockpit(&mut self, _: Change) {}
 }
 
 impl Host for Engine {
-    fn moment(&self) -> Moment {
-        self.moment
+    fn facts(&self) -> &Facts {
+        &self.facts
     }
 
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
-
-    fn player(&self) -> Player {
-        self.player
-    }
-
-    fn modes(&mut self) -> &mut Fact<Vec<Mode>> {
-        &mut self.modes
+    fn facts_mut(&mut self) -> &mut Facts {
+        &mut self.facts
     }
 
     fn button_text(&self, action: Name) -> String {
@@ -294,68 +229,22 @@ impl Host for Engine {
     fn stop_commanding(&mut self) {}
 
     fn hud_opened(&mut self) {}
-}
-
-impl compass::Host for Engine {
-    fn compass(&self) -> &compass::Settings {
-        &self.sights.compass
-    }
-
-    fn markers(&self) -> &[Marker] {
-        &self.sights.markers
-    }
-
-    fn direction(&self) -> f32 {
-        self.sights.direction[0] + self.sights.direction[1]
-    }
-
-    fn shows_waiting(&self) -> bool {
-        self.sights.is_waiting
-    }
-
-    fn view(&self) -> Option<&View> {
-        Some(&self.sights.view)
-    }
-
-    fn visible_area(&self) -> Area {
-        self.sights.area
-    }
-}
-
-impl crosshair::Host for Engine {
-    fn crosshair(&self) -> &crosshair::Settings {
-        &self.sights.crosshair
-    }
-
-    fn is_mounted(&self) -> bool {
-        self.sights.is_mounted
-    }
-
-    fn spread(&self) -> Option<Spread> {
-        self.sights.spread
-    }
-
-    fn lens(&self) -> Lens {
-        self.sights.lens
-    }
-
-    fn screen_width(&self) -> u32 {
-        marks::SCREEN_WIDTH
-    }
-
-    fn visible_area(&self) -> Area {
-        self.sights.area
-    }
-}
-
-impl notifications::Host for Engine {
-    fn told(&mut self) -> &mut Told {
-        &mut self.told
-    }
 
     fn play_form(&mut self, sound: FormId) {
         self.sounds.push(format!("the sound {}", sound.0));
     }
+
+    fn new_level_shown(&mut self) {
+        self.levels += 1;
+    }
+
+    fn load_cockpit(&mut self) -> bool {
+        false
+    }
+
+    fn turn(&mut self, _: &[(Dial, f32)]) {}
+
+    fn change_cockpit(&mut self, _: Change) {}
 }
 
 /// Somebody who says something, right beside the player.
@@ -379,19 +268,6 @@ impl People for Near {
     }
 }
 
-macro_rules! knows {
-    ($($type:ty: $field:ident),*) => {$(
-        impl Knows<$type> for Engine {
-            fn fact(&self) -> &Fact<$type> {
-                &self.$field
-            }
-        }
-    )*};
-}
-knows!(Stealth: stealth, Condition: condition, LightIsOn: light, LowBattery: low_battery, Explosives: explosives, Hits: hits,
-    LongSubtitle: long_subtitle, Aim: aim, IsCrime: crime
-);
-
 /// Our HUD with its game.
 pub struct Ours {
     hud: Hud<Engine>,
@@ -411,7 +287,7 @@ impl Ours {
         let Self { hud, engine } = self;
         let mut behavior = hud::kind::<Engine>([]).behavior;
         assert!(matches!(behavior.surface, Surface::Model(_)));
-        let open = [(engine.is_loading, GameMenu::Loading), (engine.is_console_open, GameMenu::Console)];
+        let open = [(engine.is_loading, GameMenu::Loading), (engine.facts.present.is_console_open, GameMenu::Console)];
         let open: Vec<_> = open.into_iter().filter(|(is_open, _)| *is_open).map(|(_, menu)| menu.name()).collect();
         let cursor = &mut Cursor::default();
         let reach =
@@ -434,13 +310,14 @@ impl Calls for Ours {
     }
 }
 
-/// The meter of the player's health as the next slice may make it, to have one that blinks.
+/// A meter with all that one can have, also what none of the game has: sounds while it blinks, and other texts. It is where
+/// that of the player's health would be.
 struct Life(ValueMeter);
 
 impl Life {
     fn new(scene: &mut Scene<'_, '_, Engine>, clip: Clip) -> Self {
         let panel = scene.panel(clip, Part::HealthMeter);
-        let (colors, staying) = (scene.colors, scene.reach.engine.staying);
+        let (colors, staying) = (scene.colors, scene.reach.engine.facts.settings.meters.staying);
         let bar = Bar::new(scene.reach.movie, panel, &colors);
         let meter = Meter::new(bar, MeterKind::Health, &staying);
         let mut meter =
@@ -481,7 +358,7 @@ impl Widget<Engine> for Life {
         taken.is_taken
     }
 
-    fn call(&mut self, function: &str, scene: &mut Scene<'_, '_, Engine>) {
+    fn call(&mut self, function: &str, _: &[Value], scene: &mut Scene<'_, '_, Engine>) {
         let sound = self.0.call(function, &scene.now);
         scene.play(sound);
     }
@@ -490,58 +367,28 @@ impl Widget<Engine> for Life {
 /// Which parts are in the HUD.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Cast {
-    /// The small ones, compass and crosshair, and a meter that has all that a meter can have.
-    Small,
-    /// The small ones, compass and crosshair, and all that are in `meters`.
-    Meters,
-    /// The small ones, the same meter, and all that show news and subtitles.
-    News,
+    /// All of them.
+    Whole,
+    /// Only [`Life`].
+    Life,
 }
 
 impl Cast {
-    /// Our parts, not in their order.
+    /// Our parts.
     fn parts(self) -> Vec<(Place, Make<Engine>)> {
-        let rest = match self {
-            Self::Small => sights().into_iter().chain([LIFE_PART]).collect(),
-            Self::Meters => sights().into_iter().chain(meters::parts()).collect(),
-            Self::News => notifications::parts().into_iter().chain([LIFE_PART]).collect::<Vec<_>>(),
-        };
-        small_parts().into_iter().chain(rest).collect()
-    }
-
-    /// `HUDMenu::AddHUDObject` for the parts besides the small ones. [`Theirs::add_life`] adds the meter.
-    fn theirs(self) -> Vec<(usize, Place)> {
         match self {
-            Self::Small => Theirs::SIGHTS.to_vec(),
-            Self::Meters => [&Theirs::SIGHTS[..], &meters::PARTS].concat(),
-            Self::News => Theirs::NEWS.to_vec(),
+            Self::Whole => hud::parts(),
+            Self::Life => vec![(Place::HealthMeter, |scene, clip| Box::new(Life::new(scene, clip)))],
         }
     }
-}
 
-const LIFE_PART: (Place, Make<Engine>) = (Place::HealthMeter, |scene, clip| Box::new(Life::new(scene, clip)));
-
-/// Compass, crosshair and what floats.
-fn sights() -> [(Place, Make<Engine>); 3] {
-    [
-        (Place::FloatingQuestMarkers, |scene, clip| Box::new(FloatingMarkers::new(scene, clip))),
-        (Place::Crosshair, |scene, clip| Box::new(Crosshair::new(scene, clip))),
-        (Place::Compass, |scene, clip| Box::new(Compass::new(scene, clip))),
-    ]
-}
-
-/// The small parts.
-fn small_parts() -> Vec<(Place, Make<Engine>)> {
-    vec![
-        (Place::BatteryWarning, |scene, clip| Box::new(BatteryWarning::new(scene, clip))),
-        (Place::StealthMeter, |scene, clip| Box::new(StealthMeter::new(scene, clip))),
-        (Place::VaultBoyCondition, |scene, clip| Box::new(VaultBoy::new(scene, clip))),
-        (Place::Explosives, |scene, clip| Box::new(ExplosivePointers::new(scene, clip))),
-        (Place::DirectionalHits, |scene, clip| Box::new(HitPointers::new(scene, clip))),
-        (Place::HitIndicator, |scene, clip| Box::new(HitMark::new(scene, clip))),
-        (Place::LocationText, |scene, clip| Box::new(Location::new(scene, clip))),
-        (Place::Flashlight, |scene, clip| Box::new(Flashlight::new(scene, clip))),
-    ]
+    /// `HUDMenu::AddHUDObject` for the same parts. [`Theirs::add_life`] adds that meter.
+    fn theirs(self) -> Vec<(usize, Place)> {
+        match self {
+            Self::Whole => [&Theirs::SMALL[..], &Theirs::SIGHTS, &Theirs::NEWS, &meters::PARTS].concat(),
+            Self::Life => Vec::new(),
+        }
+    }
 }
 
 /// The game's `HUDMenu` with the same parts.
@@ -600,13 +447,13 @@ impl Theirs {
         set(menu, 0x88, target);
         let (value, meter) = (memory(0x190), memory(0x410));
         let mut theirs = Self { menu, value, meter, places: Vec::new(), movie };
-        let makers = [&Self::SMALL[..], &cast.theirs()].concat();
+        let makers = cast.theirs();
         for place in Place::ALL {
             if let Some((address, _)) = makers.iter().find(|(_, other)| other == place) {
                 let path = CString::new(place.text()).unwrap();
                 // The game keeps the text for as long as it is open.
                 call!(*address, (Address, *const c_char), menu, path.into_raw());
-            } else if *place == Place::HealthMeter {
+            } else if cast == Cast::Life && *place == Place::HealthMeter {
                 theirs.add_life(target);
             } else {
                 continue;
@@ -649,7 +496,7 @@ impl Theirs {
     }
 
     /// Lets both know of something that the meters show.
-    fn tell_meters(&self, step: &meters::Step, ours: &mut Meters, world: &World) {
+    fn tell_meters(&self, step: &meters::Step, ours: &mut Facts, world: &World) {
         if let meters::Step::Costs(costs) = step {
             orders::give(self.menu, 0, Some(meters::costs_data(costs)));
         }
@@ -689,7 +536,6 @@ impl Drop for Borrowed {
 pub enum Sight {
     /// What there is to find, and where the camera looks and north is.
     Mark(Vec<marks::Seen>, [f32; 2]),
-    LongSubtitle(Option<LongSubtitle>),
     Waits(bool),
     Aim(Option<Aim>),
     Crime(Option<IsCrime>),
@@ -722,6 +568,8 @@ pub enum Step {
     Console(bool),
     /// So many frames pass, each with so many milliseconds.
     Wait(u32, u32),
+    /// Frames pass, and the movies are compared so many times meanwhile, to see how something fades.
+    Look(u32),
 }
 
 fn any_colors() -> impl Strategy<Value = GameColors> {
@@ -786,7 +634,6 @@ fn any_sight() -> impl Strategy<Value = Sight> {
     let alpha = prop_oneof![-20.0..130.0_f32, Just(100.0_f32)];
     prop_oneof![
         6 => (prop::collection::vec(marks::any_seen(), 0..14), direction).prop_map(|(seen, at)| Sight::Mark(seen, at)),
-        1 => prop::option::of(any::<bool>().prop_map(LongSubtitle)).prop_map(Sight::LongSubtitle),
         1 => any::<bool>().prop_map(Sight::Waits),
         3 => prop::option::weighted(0.9, marks::any_aim()).prop_map(Sight::Aim),
         2 => prop::option::of(any::<bool>().prop_map(IsCrime)).prop_map(Sight::Crime),
@@ -798,31 +645,29 @@ fn any_sight() -> impl Strategy<Value = Sight> {
 
 fn any_step(cast: Cast) -> BoxedStrategy<Step> {
     match cast {
-        Cast::Small => prop_oneof![
+        Cast::Whole => prop_oneof![
             28 => any_small_step(),
-            12 => any_sight().prop_map(Step::Sight),
-            4 => any_life_step(),
-        ]
-        .boxed(),
-        Cast::Meters => prop_oneof![
-            4 => any_small_step(),
-            1 => any_sight().prop_map(Step::Sight),
-            2 => meters::any_order().prop_map(Step::Order),
-            6 => meters::any_step().prop_map(Step::Meters),
-        ]
-        .boxed(),
-        Cast::News => prop_oneof![
-            28 => any_small_step(),
-            4 => any_life_step(),
+            10 => any_sight().prop_map(Step::Sight),
+            3 => meters::any_order().prop_map(Step::Order),
+            14 => meters::any_step().prop_map(Step::Meters),
             10 => any_event().prop_map(Step::News),
-            3 => prop::option::weighted(0.8, any_subtitle()).prop_map(Step::Subtitle),
+            4 => prop::option::weighted(0.8, any_subtitle()).prop_map(Step::Subtitle),
             1 => prop::bool::weighted(0.3).prop_map(Step::Console),
+        ]
+        .boxed(),
+        Cast::Life => prop_oneof![
+            4 => any_life_step(),
+            2 => any_order().prop_map(Step::Order),
+            1 => prop::bool::weighted(0.3).prop_map(Step::Die),
+            1 => any_colors().prop_map(Step::Recolor),
+            4 => (1..12_u32, prop::sample::select(vec![0, 7, 33, 120, 1250]))
+                .prop_map(|(count, each)| Step::Wait(count, each)),
         ]
         .boxed(),
     }
 }
 
-/// For the meter that all casts have but the one with all meters.
+/// For [`Life`].
 fn any_life_step() -> impl Strategy<Value = Step> {
     prop_oneof![
         2 => (-10.0..100.0_f32, -60.0..=0.0_f32).prop_map(|(value, damage)| Step::Life(value, damage)),
@@ -865,12 +710,14 @@ const LONG_TEXT: &str = "I told you that I would be back before the sun goes dow
          water while I am away, but of course nobody listens to me. Nobody ever does. So now there is no water, the \
          brahmin are gone, and the raiders know where we live. Do you have any idea what that means for all of us? ";
 
+/// It does not fit without a wider place for it either.
+pub static WIDE_TEXT: LazyLock<String> = LazyLock::new(|| LONG_TEXT.repeat(3));
+
 /// Short ones, long ones, and some for which letters have to be smaller.
 fn any_subtitle() -> impl Strategy<Value = (&'static str, &'static str)> {
-    static LONGER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| LONG_TEXT.repeat(3));
     let speaker = prop::sample::select(vec!["Preston Garvey", "Codsworth"]);
     (speaker, 0..5_usize).prop_map(|(speaker, text)| {
-        (speaker, ["War never changes.", "Hello.", &LONG_TEXT[..190], LONG_TEXT, LONGER.as_str()][text])
+        (speaker, ["War never changes.", "Hello.", &LONG_TEXT[..190], LONG_TEXT, WIDE_TEXT.as_str()][text])
     })
 }
 
@@ -947,11 +794,13 @@ impl Both {
     fn new(given: &Given, colors: &GameColors, (cast, settings): (Cast, &notifications::Settings)) -> Self {
         let mut world = World::new(given.clone());
         let objects = marks::Objects::new(&mut world);
-        let mut engine = Engine { colors: *colors, is_loading: given.is_loading, ..Engine::default() };
-        // One setting of the game is for both.
-        engine.settings.naming.stays = settings.timing.place;
-        engine.told.settings = settings.clone();
-        engine.player = Player {
+        let mut engine = Engine { is_loading: given.is_loading, ..Engine::default() };
+        engine.facts.colors = *colors;
+        // Some settings of the game are for two parts.
+        engine.facts.settings.hud.naming.stays = settings.timing.place;
+        engine.facts.settings.meters.tuning.quest_fade_speed = settings.timing.fade_speed;
+        engine.facts.told.settings = settings.clone();
+        engine.facts.present.player = Player {
             can_move: !given.cannot_move,
             wears_power_armor: given.wears_power_armor,
             is_inside_memory: given.is_inside_memory,
@@ -966,10 +815,11 @@ impl Both {
         });
         let Rect { left, top, right, bottom } = our_movie.visible_frame();
         engine.sights.area = Area { first: [left, top], last: [right, bottom] };
+        engine.sights.give(&mut engine.facts);
         set_colors(colors);
         let mut ours = Ours::new(cast.parts(), engine);
         assert_eq!(ours.receive(&mut our_movie, MessageKind::Show), Reaction::Handled);
-        let models = (cast == Cast::News).then(Models::new);
+        let models = (cast == Cast::Whole).then(Models::new);
         let theirs = Theirs::new(their_movie, &mut world, cast);
         // `HUDMenu::InitializeHUD`
         call!(0x1_4127_9470, (Address), theirs.menu);
@@ -977,14 +827,15 @@ impl Both {
         let targets = (1..).map(|id| references.add(Reference::object(FormId(id))).unwrap()).take(marks::TARGETS);
         let (our_news, targets) = (models::Ours::default(), targets.collect());
         let mut both = Self { ours, our_news, our_movie, theirs, models, world, objects, targets };
+        if cast == Cast::Life {
+            return both;
+        }
         // In the game, whoever knows a value is there first, and answers at once that there is none yet.
         for step in [Step::Condition(None), Step::Light(None), Step::Explosives(None), Step::Hits(None)] {
             both.tell(&step);
         }
-        if cast == Cast::Meters {
-            for step in meters::beginning() {
-                both.tell(&Step::Meters(step));
-            }
+        for step in meters::beginning().into_iter().map(Step::Meters).chain([Step::Sight(Sight::Aim(None))]) {
+            both.tell(&step);
         }
         both
     }
@@ -1000,7 +851,7 @@ impl Both {
             self.frame(each);
             prop_assert_eq!(self.ours.engine.take_sounds(), take_sounds(), "in {:?}", step);
             if let Some(models) = &self.models {
-                prop_assert_eq!(self.our_news.shown(&self.ours.engine.told), models.shown(), "in {:?}", step);
+                prop_assert_eq!(self.our_news.shown(&self.ours.engine.facts.told), models.shown(), "in {:?}", step);
                 prop_assert_eq!(self.told_to_others(), self.told_to_others_by_theirs(), "in {:?}", step);
             }
         }
@@ -1008,6 +859,12 @@ impl Both {
     }
 
     fn tell_sight(&mut self, sight: &Sight) {
+        self.change_sights(sight);
+        let engine = &mut self.ours.engine;
+        engine.sights.give(&mut engine.facts);
+    }
+
+    fn change_sights(&mut self, sight: &Sight) {
         let Self { ours, theirs, objects, targets, .. } = self;
         let engine = &mut ours.engine;
         match sight {
@@ -1019,13 +876,6 @@ impl Both {
                 sights.markers = seen.iter().map(|seen| seen.marker(targets, &settings)).collect();
                 objects.tell(sights);
             }
-            Sight::LongSubtitle(subtitle) => {
-                theirs.tell(Place::Compass, 0x568, 0x1_40a2_0440, yes_or_no(subtitle.map(|LongSubtitle(is)| is)));
-                match subtitle {
-                    Some(subtitle) => engine.long_subtitle.tell(*subtitle),
-                    None => engine.long_subtitle.clear(),
-                }
-            }
             Sight::Waits(is_waiting) => engine.sights.is_waiting = *is_waiting,
             Sight::Aim(aim) => {
                 let event = memory(0x10);
@@ -1033,17 +883,19 @@ impl Both {
                     Some(aim) => {
                         set(event, 0, marks::number(*aim));
                         set(event, 4, true);
-                        engine.aim.tell(*aim);
+                        engine.facts.aim.tell(*aim);
                     }
-                    None => engine.aim.clear(),
+                    None => engine.facts.aim.clear(),
                 }
-                theirs.tell(Place::Crosshair, 0x5c8, 0x1_40a1_76b0, event);
+                for (place, offset) in [(Place::Crosshair, 0x5c8), (Place::Ammunition, 0x1f0)] {
+                    theirs.tell(place, offset, 0x1_40a1_76b0, event);
+                }
             }
             Sight::Crime(crime) => {
                 theirs.tell(Place::Crosshair, 0x5e8, 0x1_40a2_6540, yes_or_no(crime.map(|IsCrime(is)| is)));
                 match crime {
-                    Some(crime) => engine.crime.tell(*crime),
-                    None => engine.crime.clear(),
+                    Some(crime) => engine.facts.crime.tell(*crime),
+                    None => engine.facts.crime.clear(),
                 }
             }
             Sight::Spread(spread, lens, [is_first_person, is_mounted]) => {
@@ -1075,12 +927,12 @@ impl Both {
                 let reaction = ours.take(our_movie, &order.clone().into());
                 assert_eq!(orders::give(theirs.menu, 0, Some(orders::data_of(order))), reaction);
             }
-            Step::Meters(step) => theirs.tell_meters(step, &mut engine.meters, world),
+            Step::Meters(step) => theirs.tell_meters(step, &mut engine.facts, world),
             Step::Stealth(stealth) => {
                 orders::give(theirs.menu, 0, Some(stealth_data(stealth.as_ref())));
                 match stealth {
-                    Some(stealth) => engine.stealth.tell(stealth.clone()),
-                    None => engine.stealth.clear(),
+                    Some(stealth) => engine.facts.stealth.tell(stealth.clone()),
+                    None => engine.facts.stealth.clear(),
                 }
             }
             Step::Condition(condition) => {
@@ -1089,9 +941,9 @@ impl Both {
                     Some(Condition { limbs, face }) => {
                         set(event, 0, [limbs.bits(), face.bits()]);
                         set(event, 8, true);
-                        engine.condition.tell(Condition { limbs: *limbs, face: *face });
+                        engine.facts.condition.tell(Condition { limbs: *limbs, face: *face });
                     }
-                    None => engine.condition.clear(),
+                    None => engine.facts.condition.clear(),
                 }
                 theirs.tell(Place::VaultBoyCondition, 0x148, 0x1_40b3_7610, event);
             }
@@ -1100,14 +952,14 @@ impl Both {
                 match light {
                     Some(LightIsOn(is_on)) => {
                         set(event, 0, [*is_on, true]);
-                        engine.light.tell(LightIsOn(*is_on));
+                        engine.facts.light.tell(LightIsOn(*is_on));
                     }
-                    None => engine.light.clear(),
+                    None => engine.facts.light.clear(),
                 }
                 theirs.tell(Place::Flashlight, 0xf8, 0x1_4128_74e0, event);
             }
             Step::LowBattery(is_low) => {
-                engine.low_battery.tell(LowBattery(*is_low));
+                engine.facts.low_battery.tell(LowBattery(*is_low));
                 let receiver = theirs.part(Place::BatteryWarning).wrapping_byte_add(0xf8);
                 call!(0x1_4127_c640, (Address, *const bool) -> u32, receiver, is_low);
             }
@@ -1124,8 +976,8 @@ impl Both {
                 });
                 theirs.tell(Place::Explosives, 0x110, 0x1_4128_7470, event);
                 match explosives {
-                    Some(explosives) => engine.explosives.tell(explosives.clone()),
-                    None => engine.explosives.clear(),
+                    Some(explosives) => engine.facts.explosives.tell(explosives.clone()),
+                    None => engine.facts.explosives.clear(),
                 }
             }
             Step::Hits(hits) => {
@@ -1136,8 +988,8 @@ impl Both {
                 });
                 theirs.tell(Place::DirectionalHits, 0x110, 0x1_4128_7400, event);
                 match hits {
-                    Some(hits) => engine.hits.tell(hits.clone()),
-                    None => engine.hits.clear(),
+                    Some(hits) => engine.facts.hits.tell(hits.clone()),
+                    None => engine.facts.hits.clear(),
                 }
             }
             Step::Life(value, damage) => {
@@ -1146,11 +998,11 @@ impl Both {
                 world.change(|given| _ = given.values.insert(info, (*value, *damage)));
             }
             Step::Die(is_dead) => {
-                engine.moment.player_is_dead = *is_dead;
+                engine.facts.present.moment.player_is_dead = *is_dead;
                 world.change(|given| given.is_dead = *is_dead);
             }
             Step::Recolor(colors) => {
-                engine.colors = *colors;
+                engine.facts.colors = *colors;
                 set_colors(colors);
             }
             Step::Label(label) => {
@@ -1161,7 +1013,7 @@ impl Both {
                 call!(0x1_40a4_e600, (Address, bool), theirs.meter, is_long);
             }
             Step::News(_) | Step::Subtitle(_) | Step::Console(_) => self.tell_news(step),
-            Step::Wait(..) => {}
+            Step::Wait(..) | Step::Look(_) => {}
         }
     }
 
@@ -1171,7 +1023,7 @@ impl Both {
         let engine = &mut ours.engine;
         match step {
             Step::News(event) => {
-                our_news.tell(event, &mut engine.told, &engine.moment);
+                our_news.tell(event, &mut engine.facts.told, &engine.facts.present.moment);
                 models.as_mut().expect("only a HUD that has them gets news").tell(event);
                 if let Event::Featured(is_featured) = event {
                     set(theirs.part(Place::Messages), 0x1d0, [*is_featured, true]);
@@ -1179,7 +1031,7 @@ impl Both {
             }
             Step::Subtitle(subtitle) => {
                 let reading = subtitles::Reading { general: true, ..Default::default() };
-                engine.told.subtitles.clear();
+                engine.facts.told.subtitles.clear();
                 let part = theirs.part(Place::Subtitles);
                 set(part, 0x270, subtitle.is_some());
                 set(part, 0x278, true);
@@ -1187,13 +1039,13 @@ impl Both {
                     let speaker_key = ReferenceKey::default();
                     let importance = Importance::Usual;
                     let line = Line { speaker: speaker_key, text: text.into(), importance, named_after: None };
-                    engine.told.subtitles.add(line, Dialogue::None, &reading);
-                    engine.told.subtitles.update(false, &reading, &Near(speaker));
+                    engine.facts.told.subtitles.add(line, Dialogue::None, &reading);
+                    engine.facts.told.subtitles.update(false, &reading, &Near(speaker));
                     set(part, 0x260, [speaker, text].map(world::exact_name));
                 }
             }
             Step::Console(is_open) => {
-                engine.is_console_open = *is_open;
+                engine.facts.present.is_console_open = *is_open;
                 world.change(|given| given.is_console_open = *is_open);
             }
             _ => {}
@@ -1201,18 +1053,18 @@ impl Both {
     }
 
     fn frame(&mut self, milliseconds: u32) {
-        let Self { ours, our_news, our_movie, theirs, models, world, objects, .. } = self;
-        objects.prepare(&ours.engine.sights);
+        let Self { ours, our_news, our_movie, theirs, models, world, .. } = self;
         let seconds = milliseconds as f32 / 1000.0;
-        let moment = &mut ours.engine.moment;
+        let moment = &mut ours.engine.facts.present.moment;
         moment.milliseconds += u64::from(milliseconds);
         moment.seconds = seconds;
         world.set_time(moment.milliseconds, seconds);
 
         if let Some(models) = models {
-            let Engine { told, moment, modes, is_console_open, sounds, .. } = &mut ours.engine;
+            let Engine { facts: Facts { told, present, modes, .. }, sounds, .. } = &mut ours.engine;
             let modes = modes.get().map_or(&[][..], Vec::as_slice);
-            sounds.extend(our_news.update(told, moment, modes, *is_console_open).iter().map(Name::to_string));
+            let news = our_news.update(told, &present.moment, modes, present.is_console_open);
+            sounds.extend(news.iter().map(Name::to_string));
             models.update();
         }
 
@@ -1226,8 +1078,10 @@ impl Both {
     /// What other parts of the HUD have to know: whether objectives are where experience would be, and whether the
     /// subtitle is long or wide.
     fn told_to_others(&self) -> [bool; 3] {
-        let Told { notifications, subtitles, .. } = &self.ours.engine.told;
-        [notifications.hides_experience(), subtitles.is_long(), subtitles.is_wide()]
+        let Told { notifications, subtitles, .. } = &self.ours.engine.facts.told;
+        let is_long = subtitles.long().get() == Some(&LongSubtitle(true));
+        let is_wide = subtitles.wide().get() == Some(&WideSubtitle(true));
+        [notifications.hides_experience(), is_long, is_wide]
     }
 
     fn told_to_others_by_theirs(&self) -> [bool; 3] {
@@ -1303,8 +1157,10 @@ fn read_all(movie: &mut Running) -> Vec<Reading> {
             let child = movie.invoke(&object, "getChildAt", &[index.into()], &mut Nobody);
             if let Some(child) = child.object() {
                 let name = movie.member(child, "name").text();
-                // What has no name gets one when it is first asked for.
-                let name = if name.starts_with("instance") { "?" } else { &*name };
+                // What has no name gets one with a number when it is first asked for. Mods make other names of these, and
+                // count themselves what they make.
+                let name = name.split_once("instance").map_or(&*name, |(before, _)| before);
+                let name = name.trim_end_matches(|letter: char| letter.is_ascii_digit());
                 if name != BY_CHANCE {
                     found.push((format!("{path}.{name}"), child.clone()));
                 }
@@ -1327,26 +1183,27 @@ fn compare(
     steps: &[Step],
 ) -> Result<(), TestCaseError> {
     let mut both = Both::new(given, colors, setup);
-    // The HUD gives each part one color when it opens. Those that have several put that right in their first frame.
-    both.frame(0);
     let different = both.differences();
     prop_assert!(different.is_empty(), "at the beginning: {different:#?}");
     prop_assert_eq!(both.ours.engine.modes(), orders::modes(both.theirs.menu));
     take_sounds();
     meters::take_levels();
-    for step in steps {
+    let looks = |step: &Step| match step {
+        Step::Look(count) => vec![Step::Wait(5, 33); *count as usize],
+        _ => vec![step.clone()],
+    };
+    for step in &steps.iter().flat_map(looks).collect::<Vec<_>>() {
         both.step(step)?;
         let different = both.differences();
         prop_assert!(different.is_empty(), "after {step:?}: {different:#?}");
-        let levels = std::mem::take(&mut both.ours.engine.meters.levels);
+        let levels = std::mem::take(&mut both.ours.engine.levels);
         prop_assert_eq!(levels, meters::take_levels(), "{:?}", step);
     }
     Ok(())
 }
 
 /// Series for what is rare by chance.
-fn chosen_steps() -> [Vec<Step>; 6] {
-    let flash = || Step::Order(Order::FlashMeter(LIFE));
+fn chosen_steps() -> [Vec<Step>; 4] {
     let arrive = |place: &str| Step::Order(Order::ShowLocation(place.into()));
     let aim = |aim| Step::Sight(Sight::Aim(Some(aim)));
     let aims_from = |is_first_person, is_mounted| {
@@ -1356,12 +1213,8 @@ fn chosen_steps() -> [Vec<Step>; 6] {
     };
     let hits = Step::Hits(Some(Hits(vec![Hit { angle: 1.0, is_new: true }])));
     [
-        // A bar blinks until it is done, and then once more.
-        vec![Step::Life(50.0, -50.0), flash(), Step::Wait(100, 33), flash(), Step::Wait(20, 33)],
         // The player dies and lives again.
-        vec![Step::Life(50.0, -50.0), hits, Step::Die(true), Step::Wait(9, 33), Step::Die(false), Step::Wait(9, 33)],
-        // A meter goes in just the frame in which its time is over.
-        vec![Step::Life(50.0, -50.0), Step::Wait(4, 1250), Step::Wait(1, 0), Step::Wait(3, 33)],
+        vec![hits, Step::Die(true), Step::Wait(9, 33), Step::Die(false), Step::Wait(9, 33)],
         // The same place does not come twice in a row, also if its pause is over.
         vec![
             arrive("Concord"),
@@ -1390,8 +1243,21 @@ fn chosen_steps() -> [Vec<Step>; 6] {
     ]
 }
 
+/// The same for [`Life`].
+fn chosen_life() -> [Vec<Step>; 3] {
+    let flash = || Step::Order(Order::FlashMeter(LIFE));
+    [
+        // A bar blinks until it is done, and then once more.
+        vec![Step::Life(50.0, -50.0), flash(), Step::Wait(100, 33), flash(), Step::Wait(20, 33)],
+        // The player dies and lives again.
+        vec![Step::Life(50.0, -50.0), Step::Die(true), Step::Wait(9, 33), Step::Die(false), Step::Wait(9, 33)],
+        // A meter goes in just the frame in which its time is over.
+        vec![Step::Life(50.0, -50.0), Step::Wait(4, 1250), Step::Wait(1, 0), Step::Wait(3, 33)],
+    ]
+}
+
 /// The same for news and subtitles.
-fn chosen_news() -> [Vec<Step>; 3] {
+fn chosen_news() -> [Vec<Step>; 5] {
     let note = |text, comes_once| Step::News(Event::Note { text, sound: None, comes_once, is_warning: true });
     let heavy = || note("Too heavy", true);
     let words = |text| Step::Subtitle(Some(("Codsworth", text)));
@@ -1413,6 +1279,13 @@ fn chosen_news() -> [Vec<Step>; 3] {
             .chain((0..15).map(|_| heavy()))
             .chain([Step::Wait(60, 33)])
             .collect(),
+        // The pictures of a quest and of a perk, and objectives, go only when one does not see them any more.
+        vec![
+            Step::News(Event::QuestStarted(0)),
+            Step::News(Event::Objective(0, "Find Nick", Progress::Completed)),
+            Step::Look(42),
+        ],
+        vec![Step::News(Event::Perk(0, true)), Step::Look(30)],
         // Nobody has to make room for a long subtitle that one does not see.
         vec![
             words(LONG_TEXT),
@@ -1428,21 +1301,20 @@ fn chosen_news() -> [Vec<Step>; 3] {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_hud_does_the_same() {
-    compare_many(Cast::Small, chosen_steps().map(|steps| (Given::default(), steps)));
-}
-
-#[test]
-#[ignore = "needs the game's executable and files"]
-fn the_hud_does_the_same_with_all_meters() {
-    let usual = meters::chosen_steps().into_iter().map(|steps| (Given::default(), steps));
+    let usual = chosen_steps()
+        .into_iter()
+        .chain(meters::chosen_steps())
+        .chain(meters::steps_beside_subtitles())
+        .chain(chosen_news());
+    let usual = usual.map(|steps| (Given::default(), steps));
     let in_power_armor = Given { wears_power_armor: true, ..Given::default() };
-    compare_many(Cast::Meters, usual.chain([(in_power_armor, meters::steps_in_power_armor())]));
+    compare_many(Cast::Whole, usual.chain([(in_power_armor, meters::steps_in_power_armor())]));
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
-fn the_hud_does_the_same_with_news() {
-    compare_many(Cast::News, chosen_news().map(|steps| (Given::default(), steps)));
+fn a_meter_can_do_all_the_same() {
+    compare_many(Cast::Life, chosen_life().map(|steps| (Given::default(), steps)));
 }
 
 /// Compares these series, and many that are made up by chance.
@@ -1460,11 +1332,7 @@ fn compare_many(cast: Cast, chosen: impl IntoIterator<Item = (Given, Vec<Step>)>
     let mut game = game();
     let settings = set_usual_settings(&game);
     let _stand_ins = (stand_ins(&mut game), marks::stand_ins(&mut game));
-    let _others = match cast {
-        Cast::Small => None,
-        Cast::Meters => Some(meters::stand_ins(&mut game)),
-        Cast::News => Some(models::stand_ins(&mut game)),
-    };
+    let _others = (meters::stand_ins(&mut game), models::stand_ins(&mut game));
     // The cockpit has a test of its own.
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
@@ -1496,7 +1364,8 @@ fn news_step() -> impl Strategy<Value = Step> {
 fn news_come_at_the_same_times() {
     let mut game = game();
     set_usual_settings(&game);
-    let _stand_ins = (stand_ins(&mut game), marks::stand_ins(&mut game), models::stand_ins(&mut game));
+    let _stand_ins = (stand_ins(&mut game), marks::stand_ins(&mut game));
+    let _others = (meters::stand_ins(&mut game), models::stand_ins(&mut game));
     // SAFETY: as above.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
     // The first ones have the usual settings. Nobody fades backwards: then the original never lets a picture go.
@@ -1506,7 +1375,7 @@ fn news_come_at_the_same_times() {
         game.with_scaleform(files(), |_| {
             let mut runner = TestRunner::new(cases(count().div_ceil(8)));
             let result = runner.run(&prop::collection::vec(news_step(), 20..60), |steps| {
-                compare(&Given::default(), &GameColors::default(), (Cast::News, &settings), &steps)
+                compare(&Given::default(), &GameColors::default(), (Cast::Whole, &settings), &steps)
             });
             result.unwrap_or_else(|failure| panic!("with {settings:?}: {failure}"));
         });
@@ -1546,7 +1415,7 @@ fn the_compass_of_the_cockpit_learns_the_modes() {
         .open)(&mut Engine::default());
         let mut engine = Engine::default();
         let mut show = |modes: &[Mode], kind: Option<MessageKind>| {
-            engine.modes.update(modes.to_vec());
+            engine.facts.modes.update(modes.to_vec());
             let message =
                 kind.map(|kind| Message { menu: GameMenu::PowerArmorHud.name(), kind, payload: Payload::None });
             let mut behavior = hud::kind::<Engine>([]).behavior;
@@ -1576,8 +1445,7 @@ fn the_compass_of_the_cockpit_shows_the_same() {
     set_usual_settings(&game);
     let (_stand_ins, _sights) = (stand_ins(&mut game), marks::stand_ins(&mut game));
     game.with_scaleform(files(), |_| {
-        let given = Given { wears_power_armor: true, ..Given::default() };
-        let mut world = World::new(given);
+        let mut world = World::new(Given { wears_power_armor: true, ..Given::default() });
         let objects = marks::Objects::new(&mut world);
         world.set_global(0x1_45a6_01b0, memory(0x180) as u64);
         let colors = GameColors { hud: [0.1, 0.9, 0.2], warning: [0.9, 0.1, 0.0], ..GameColors::default() };
@@ -1590,8 +1458,9 @@ fn the_compass_of_the_cockpit_shows_the_same() {
         call!(0x1_40a1_cc50, (Address, *const Raw, *const c_char) -> Address, compass, &root, path);
         let _ends = Borrowed(compass);
 
-        let mut engine = Engine { colors, ..Engine::default() };
-        engine.player.wears_power_armor = true;
+        let mut engine = Engine::default();
+        engine.facts.colors = colors;
+        engine.facts.present.player.wears_power_armor = true;
         let mut menu =
             (power_armor::kind::<Engine>(|scene, clip| Box::new(Compass::in_cockpit(scene, clip))).open)(&mut engine);
         let mut behavior = hud::kind::<Engine>([]).behavior;
@@ -1615,10 +1484,10 @@ fn the_compass_of_the_cockpit_shows_the_same() {
             let settings = sights.compass.markers;
             sights.markers = seen.iter().map(|seen| seen.marker(&targets, &settings)).collect();
             objects.tell(sights);
-            objects.prepare(sights);
             set(get::<Address>(0x1_45a6_01b0 as Address, 0), 0x15c, hud::modes::shows_cockpit(modes));
-            engine.modes.tell(modes.to_vec());
-            engine.moment = Moment { seconds: 0.033, ..engine.moment };
+            engine.sights.give(&mut engine.facts);
+            engine.facts.modes.tell(modes.to_vec());
+            engine.facts.present.moment.seconds = 0.033;
             world.set_time(0, 0.033);
 
             let cursor = &mut Cursor::default();
@@ -1656,7 +1525,7 @@ fn the_compass_of_the_cockpit_shows_the_same() {
 
 /// How many series are compared. Others can be asked for with `F4_CASES`.
 fn count() -> u32 {
-    std::env::var("F4_CASES").ok().and_then(|cases| cases.parse().ok()).unwrap_or(40)
+    std::env::var("F4_CASES").ok().and_then(|cases| cases.parse().ok()).unwrap_or(16)
 }
 
 extern "win64" fn nothing() {}

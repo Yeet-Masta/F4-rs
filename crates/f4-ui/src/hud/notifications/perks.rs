@@ -14,6 +14,7 @@ use crate::{
         panel::Panel,
         values::{Fact, Watch},
     },
+    movie::Value,
     objects::Clip,
 };
 
@@ -128,7 +129,7 @@ impl<E: Host> Widget<E> for PerkBoy {
             self.panel.show();
             scene.reach.engine.told().perks.is_movie_shown = true;
         }
-        if self.is_leaving && super::is_gone(&self.panel, scene) {
+        if self.is_leaving && self.panel.has_gone() {
             self.is_leaving = false;
             scene.with_movie(|movie, game| movie.invoke(self.panel.clip().object(), "SWFUnload", &[], game));
             scene.reach.engine.told().perks.is_movie_shown = false;
@@ -136,9 +137,13 @@ impl<E: Host> Widget<E> for PerkBoy {
         self.panel.update(scene.reach.movie, &scene.now);
     }
 
-    fn call(&mut self, function: &str, scene: &mut Scene<'_, '_, E>) {
-        // The movie also says which file ended. There is only one at a time.
-        if function == Self::DONE && scene.reach.engine.told().perks.shown.get().is_some() {
+    fn call(&mut self, function: &str, arguments: &[Value], scene: &mut Scene<'_, '_, E>) {
+        // The movie says which file it is. Another one can be there only if a mod shows something of its own.
+        let ended = arguments.first().map(Value::text).unwrap_or_default();
+        if function == Self::DONE
+            && let Some(Animation::Movie { file, .. }) = scene.reach.engine.told().perks.shown.get()
+            && file.eq_ignore_ascii_case(&ended)
+        {
             self.is_leaving = true;
             self.panel.hide();
         }

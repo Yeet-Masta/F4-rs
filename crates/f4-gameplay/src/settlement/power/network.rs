@@ -65,6 +65,11 @@ impl Network {
         self.grids.iter().position(|grid| grid.contains(id))
     }
 
+    /// Whether two things belong to the same grid.
+    pub fn share_grid(&self, a: FormId, b: FormId) -> bool {
+        self.grid(a).is_some_and(|grid| grid.contains(b))
+    }
+
     /// Whether a thing has power. Generators always have it, unless they are switched off or broken.
     pub fn is_powered(&self, id: FormId, things: &impl Things) -> bool {
         let makes_its_own = |thing: &Thing| thing.is_generator() && !thing.stops_power();

@@ -40,6 +40,23 @@ pub struct Glow {
     covered_by: u32,
 }
 
+/// How far a glow is. Times are in seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Times {
+    /// How long it has been there.
+    pub age: f32,
+    /// How long it has been seen since it was covered last.
+    pub seen_for: f32,
+    /// How far it is in its course.
+    pub progress: f32,
+    /// How long it is there at most.
+    pub lifetime: Option<f32>,
+    /// Whether its effect is over.
+    pub is_over: bool,
+    /// How many others cover it.
+    pub covered_by: u32,
+}
+
 /// What a glow looks like at a moment, for a shader.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Shine {
@@ -77,6 +94,27 @@ impl Glow {
         Self { age, seen_for: 0.0, progress, lifetime, is_over: false, fill, edge, texture_offset, covered_by: 0 }
     }
 
+    /// A glow that has been there before, such as one from a save. It gets its strength again as at its start.
+    pub fn with_times(shader: &EffectShader, times: Times) -> Self {
+        let Times { age, seen_for, progress, lifetime, is_over, covered_by } = times;
+        Self { seen_for, progress, is_over, covered_by, ..Self::new(shader, age, lifetime, true) }
+    }
+
+    /// How far it is.
+    pub fn times(&self) -> Times {
+        let &Self { age, seen_for, progress, lifetime, is_over, covered_by, .. } = self;
+        Times { age, seen_for, progress, lifetime, is_over, covered_by }
+    }
+
+    /// Goes on with the time, without a look at it. Says whether its effect goes on.
+    pub fn go_on(&mut self, seconds: f32, cause: Cause) -> Cause {
+        self.age += seconds;
+        self.seen_for += seconds;
+        self.progress += seconds;
+        self.is_over |= cause == Cause::IsOver || self.lifetime.is_some_and(|lifetime| lifetime < self.age);
+        if self.is_over { Cause::IsOver } else { Cause::Lasts }
+    }
+
     /// Goes on with the time. `visibility` is how much one can see of the person, and `cause` is about the effect.
     pub fn update(
         &mut self,
@@ -86,10 +124,12 @@ impl Glow {
         cause: Cause,
         settings: &GlowSettings,
     ) -> Step {
-        self.age += seconds;
-        self.seen_for += seconds;
-        self.progress += seconds;
-        self.is_over |= cause == Cause::IsOver || self.lifetime.is_some_and(|lifetime| lifetime < self.age);
+        self.go_on(seconds, cause);
+        self.show(shader, seconds, visibility, settings)
+    }
+
+    /// What it looks like, once it [went on](Self::go_on) for so many seconds.
+    pub fn show(&mut self, shader: &EffectShader, seconds: f32, visibility: f32, settings: &GlowSettings) -> Step {
         let had_full_time = self.age >= full_time(shader);
         if self.covered_by > 0 {
             return if self.is_over && had_full_time { Step::Ends } else { Step::Shines(None) };
