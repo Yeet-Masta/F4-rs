@@ -10,7 +10,7 @@ use crate::both::any_vector;
 /// A `hkSurfaceConstraintInfo`.
 #[derive(Clone, Copy)]
 #[repr(C, align(16))]
-struct Plane {
+pub struct Plane {
     plane: Vec4,
     velocity: Vec4,
     sticking: f32,
@@ -22,7 +22,7 @@ struct Plane {
 
 /// A `hkSimplexSolverInput`.
 #[repr(C, align(16))]
-struct Input {
+pub struct Input {
     position: Vec4,
     velocity: Vec4,
     top_speed: Vec4,
@@ -30,7 +30,55 @@ struct Input {
     seconds: f32,
     least_seconds: f32,
     planes: *const Plane,
-    count: i32,
+    pub count: i32,
+}
+
+impl Plane {
+    pub const NONE: Self =
+        Self { plane: Vec4::ZERO, velocity: Vec4::ZERO, sticking: 0.0, up: 0.0, down: 0.0, sliding: 0.0, priority: 0 };
+}
+
+impl From<&Surface> for Plane {
+    fn from(surface: &Surface) -> Self {
+        Self {
+            plane: surface.normal.extend(surface.room),
+            velocity: surface.velocity.extend(0.0),
+            sticking: surface.friction.sticking,
+            up: surface.friction.up,
+            down: surface.friction.down,
+            sliding: surface.friction.sliding,
+            priority: surface.firmness as i32,
+        }
+    }
+}
+
+impl From<&Plane> for Surface {
+    fn from(plane: &Plane) -> Self {
+        let Plane { sticking, up, down, sliding, .. } = *plane;
+        Self {
+            normal: plane.plane.truncate(),
+            room: plane.plane.w,
+            velocity: plane.velocity.truncate(),
+            friction: Friction { sticking, up, down, sliding },
+            firmness: [Firmness::Loose, Firmness::Moved, Firmness::Fixed][plane.priority as usize],
+        }
+    }
+}
+
+impl Input {
+    /// A wish among some surfaces, which have to stay where they are.
+    pub fn new(wish: &Wish, planes: &[Plane]) -> Self {
+        Self {
+            position: Vec4::ZERO,
+            velocity: wish.velocity.extend(0.0),
+            top_speed: Vec3::splat(wish.top_speed).extend(0.0),
+            up: wish.up.extend(0.0),
+            seconds: wish.seconds,
+            least_seconds: wish.least_seconds,
+            planes: planes.as_ptr(),
+            count: planes.len() as i32,
+        }
+    }
 }
 
 /// A `hkSurfaceConstraintInteraction`.
@@ -58,29 +106,9 @@ const _: () = assert!(size_of::<Meeting>() == 16 && size_of::<Output>() == 48);
 
 /// What the game makes of the same surfaces.
 fn original(game: &Game, surfaces: &[Surface], wish: &Wish) -> Glide {
-    let planes: Vec<_> = surfaces
-        .iter()
-        .map(|surface| Plane {
-            plane: surface.normal.extend(surface.room),
-            velocity: surface.velocity.extend(0.0),
-            sticking: surface.friction.sticking,
-            up: surface.friction.up,
-            down: surface.friction.down,
-            sliding: surface.friction.sliding,
-            priority: surface.firmness as i32,
-        })
-        .collect();
+    let planes: Vec<_> = surfaces.iter().map(Plane::from).collect();
     let mut meetings = vec![Meeting::default(); planes.len()];
-    let input = Input {
-        position: Vec4::ZERO,
-        velocity: wish.velocity.extend(0.0),
-        top_speed: Vec3::splat(wish.top_speed).extend(0.0),
-        up: wish.up.extend(0.0),
-        seconds: wish.seconds,
-        least_seconds: wish.least_seconds,
-        planes: planes.as_ptr(),
-        count: planes.len() as i32,
-    };
+    let input = Input::new(wish, &planes);
     let mut output =
         Output { position: Vec4::ZERO, velocity: Vec4::ZERO, seconds: 0.0, meetings: meetings.as_mut_ptr() };
     // SAFETY: the signature of `hkSimplexSolverSolve`, which only uses what it is given here.

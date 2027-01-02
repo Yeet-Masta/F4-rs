@@ -106,6 +106,18 @@ struct Glider<'a> {
     support: Vec<usize>,
 }
 
+impl Surface {
+    /// The same one, but it points somewhere else. The room before it is divided by the length of `direction`, which is the way
+    /// until there if `direction` is what is left of its normal without its height. Without a length, nothing is changed.
+    #[must_use]
+    pub fn turned_to(self, direction: Vec3) -> Self {
+        match direction.try_normalize() {
+            Some(normal) => Self { normal, room: self.room / direction.length(), ..self },
+            None => Self { normal: direction, ..self },
+        }
+    }
+}
+
 /// Lengths and squares below this are nothing.
 const NOTHING: f32 = f32::EPSILON;
 

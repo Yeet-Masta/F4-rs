@@ -59,8 +59,8 @@ pub enum Encounter {
     Person(Met),
     /// Something that does not carry them.
     Obstacle(Touch),
-    /// Ground that helps them: a step, or a ramp that is there for stairs.
-    Help(Touch),
+    /// Ground that they can walk on, or a step.
+    Ground(Touch),
 }
 
 /// What is under somebody, as [`Footing`] found it the last time.
@@ -112,8 +112,8 @@ pub struct Footing<'a, O> {
     pub climbs_slopes: bool,
     /// Whether friction holds them on steps too.
     pub drags_on_steps: bool,
-    /// Whether they slide down a ramp for stairs as on any other ground.
-    pub slips_on_ramps: bool,
+    /// Whether even ground that is not steep lets them slide down.
+    pub slips: bool,
     /// The part of their shape that cannot stand on anything, such as what keeps others away.
     pub bumper: Option<u32>,
     /// The top of a leg of an animal, in meters, and its radius.
@@ -165,7 +165,7 @@ impl<'a, O: Others> Footing<'a, O> {
             sees_steps: true,
             climbs_slopes: false,
             drags_on_steps: false,
-            slips_on_ramps: false,
+            slips: false,
             bumper: None,
             leg: None,
             found: Found::default(),
@@ -232,7 +232,7 @@ impl<'a, O: Others> Footing<'a, O> {
             return true;
         }
         // Nobody climbs on somebody's head.
-        surface.normal = surface.normal.with_z(0.0).normalize_or_zero();
+        *surface = surface.turned_to(surface.normal.with_z(0.0));
         self.encounters.push(Encounter::Person(Met { body: touch.body, point: touch.point, normal: touch.normal }));
         let stands = self.last_velocity.xy().abs().max_element() <= STILL;
         if self.temper.is_immovable {
@@ -253,18 +253,16 @@ impl<'a, O: Others> Footing<'a, O> {
         /// A surface that rises less never carries anybody.
         const WALL: f32 = 0.2;
 
-        if engine.layer(touch.body) == Some(layer::STAIR_HELPER) {
-            if treatment.rise < self.temper.steepest {
-                if question == Question::Way {
-                    self.encounters.push(Encounter::Help(*touch));
-                }
-                if !self.slips_on_ramps {
-                    surface.friction.down = SLANT_FRICTION * 10.0;
-                }
+        if treatment.rise >= self.temper.steepest {
+            if question == Question::Way {
+                self.encounters.push(Encounter::Ground(*touch));
+            }
+            if !self.slips {
+                surface.friction.down = SLANT_FRICTION * 10.0;
             }
             return Carried::Yes;
         }
-        if treatment.rise >= self.temper.steepest {
+        if engine.layer(touch.body) == Some(layer::STAIR_HELPER) {
             return Carried::Yes;
         }
         if self.others.is_step(engine, touch) {
@@ -273,10 +271,10 @@ impl<'a, O: Others> Footing<'a, O> {
                     surface.friction.sliding = 0.0;
                 }
                 self.found.is_on_step = true;
-                treatment.normal = treatment.normal.with_z(1.0).normalize();
-                surface.normal = treatment.normal;
+                *surface = surface.turned_to(treatment.normal.with_z(1.0));
+                treatment.normal = surface.normal;
                 if question == Question::Way {
-                    self.encounters.push(Encounter::Help(*touch));
+                    self.encounters.push(Encounter::Ground(*touch));
                 }
             }
             return Carried::Yes;
@@ -309,7 +307,7 @@ enum Carried {
 fn stand_up(surface: &mut Surface) -> bool {
     let has_side = surface.normal.x + surface.normal.y != 0.0;
     if has_side {
-        surface.normal = surface.normal.with_z(0.0).normalize_or_zero();
+        *surface = surface.turned_to(surface.normal.with_z(0.0));
     }
     has_side
 }
@@ -354,8 +352,8 @@ impl<O: Others> Manners for Footing<'_, O> {
                         Carried::Yes => true,
                         Carried::Steeply { is_wall } => {
                             if walls.len() < MOST_WALLS {
-                                let side = surface.normal.with_z(0.0).normalize_or_zero();
-                                walls.push(Surface { normal: side, velocity: Vec3::ZERO, ..*surface });
+                                let side = surface.turned_to(surface.normal.with_z(0.0));
+                                walls.push(Surface { velocity: Vec3::ZERO, ..side });
                                 stopped += u32::from(!is_wall);
                             }
                             !is_wall
@@ -453,7 +451,7 @@ impl<'a, O: Others> Steps<'a, O> {
             };
             if self.others.is_step(engine, &touch) {
                 self.steps.push(*footfall);
-                self.encounters.push(Encounter::Help(touch));
+                self.encounters.push(Encounter::Ground(touch));
                 return Kept::No;
             }
         }

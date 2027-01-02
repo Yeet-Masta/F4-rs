@@ -530,7 +530,7 @@ impl ShapeWalker {
             let slope = surfaces[place];
             let rise = slope.normal.dot(self.gait.up);
             if rise > LEAST_RISE && rise < self.gait.steepest {
-                surfaces.push(Surface { normal: (slope.normal - self.gait.up * rise).normalize_or_zero(), ..slope });
+                surfaces.push(slope.turned_to(slope.normal - self.gait.up * rise));
             }
         }
         surfaces

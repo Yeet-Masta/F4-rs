@@ -7,6 +7,7 @@ mod both;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/files.rs"]
 mod files;
+mod footing;
 mod measure;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../bodies/original.rs"]
