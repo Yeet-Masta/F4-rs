@@ -15,7 +15,7 @@ use f4_forms::{
 };
 use f4_gameplay::{
     Engine,
-    debris::{Hit, Kind},
+    debris::{Hit, Instances, Kind},
     furnishings::opening::{is_open, set_open},
 };
 use f4_physics::{
@@ -281,10 +281,13 @@ struct Seen {
 impl Screen for Seen {
     type Error = Infallible;
 
+    fn take_debris(&mut self, debris: &[Instances<'_>]) {
+        self.debris = debris.iter().map(|instances| instances.places.len()).sum();
+    }
+
     fn show(&mut self, picture: &Picture<'_>) -> Result<(), Infallible> {
         note(&self.log, "picture");
-        let &Picture { changes, debris, has_arrived, viewpoint, seconds, .. } = picture;
-        self.debris = debris.iter().map(|instances| instances.places.len()).sum();
+        let &Picture { changes, has_arrived, viewpoint, seconds, .. } = picture;
         (self.changes, self.has_arrived) = (changes.to_vec(), has_arrived);
         (self.viewpoint, self.seconds) = (viewpoint, seconds);
         Ok(())

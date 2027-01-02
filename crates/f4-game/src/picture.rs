@@ -15,8 +15,6 @@ pub struct Picture<'a> {
     pub changes: &'a [Change],
     /// The marks of hits.
     pub marks: &'a Marks<ReferenceKey>,
-    /// The debris that is there.
-    pub debris: &'a [Instances<'a>],
     /// Whether the player came to another place, such as through a door. Then all of it has to be there at once, while
     /// what one walks towards may come a little later.
     pub has_arrived: bool,
@@ -32,6 +30,9 @@ pub struct Picture<'a> {
 pub trait Screen {
     /// Why it cannot show anything.
     type Error;
+
+    /// Takes the debris for the [picture](Self::show) that comes next. Who does not draw any need not care.
+    fn take_debris(&mut self, _debris: &[Instances<'_>]) {}
 
     /// Shows a picture of the game as it is now.
     ///
