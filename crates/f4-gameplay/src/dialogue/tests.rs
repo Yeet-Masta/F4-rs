@@ -283,6 +283,21 @@ fn an_interrupted_line_still_counts() {
 }
 
 #[test]
+fn responses_can_be_those_of_an_answer_further_on() {
+    let same_as = |id| (b"DNAM", numbers(&[id]));
+    let answers = [
+        record(*b"INFO", 0, 0x810, &[same_as(0x811)]),
+        record(*b"INFO", 0, 0x811, &[same_as(0x812)]),
+        record(*b"INFO", 0, 0x812, &[response(1, 0)]),
+    ];
+    let forms = forms(topic(0), &answers);
+    let line = Line::new(link(0x810), None);
+    let [response] = line.responses(&forms) else { panic!("it has one response") };
+    // For the file, only the next one is looked at.
+    assert_eq!(VoiceFile::new(&forms, line.answer, response).unwrap().name, "00000811_1");
+}
+
+#[test]
 fn answers_in_a_circle_have_no_end() {
     let same_as = |id| (b"DNAM", numbers(&[id]));
     let answers =
