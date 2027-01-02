@@ -5,7 +5,7 @@ use std::{collections::HashSet, mem::replace};
 use anyhow::Result;
 use f4_core::maths::Transform;
 use f4_formats::{
-    material::{Common, Surface, Tiling},
+    material::{Common, Effect, Surface, Tiling},
     shader::ShaderGroup,
 };
 use f4_render::{
@@ -16,6 +16,7 @@ use f4_render::{
     geometry_pass::{self, GeometryPass, Kept, Object, Targets},
     is_seen,
     light::{LightPass, LightTargets, Lights},
+    shader,
     shadow_pass::{Caster, ShadowPass},
     sky_pass::{SkyPass, glare_size},
     water_pass::{Water, WaterPass},
@@ -26,7 +27,7 @@ use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, Tex
 use super::{
     card::{Card, Copied, Picture},
     cells::Scenery,
-    clouds::Cloud,
+    clouds::{Cloud, Clouds},
     draw::{ClearLook, EffectLook, Land, SurfaceLook, Thing, Things},
     far::{Count, Far},
     library::Library,
@@ -69,16 +70,20 @@ impl SunSight {
     }
 }
 
-/// Makes things ready that stay where they are, beside the picture.
+/// Makes things ready beside the picture.
 pub struct Preparer<'a> {
     geometry: GeometryPass<'a>,
     shadows: ShadowPass<'a>,
+    effect: EffectPass<'a>,
+    forward: ForwardPass<'a>,
+    /// Stands for the picture that effects are in.
+    targets: Targets,
 }
 
 impl Preparer<'_> {
     /// Prepares what is solid and does not turn to the camera, and what throws shadows. This can be drawn from anywhere.
     pub fn prepare(&mut self, library: &Library<'_>, things: &Things<'_>) -> (Vec<Kept>, Vec<Caster>) {
-        let Self { geometry, shadows } = self;
+        let Self { geometry, shadows, .. } = self;
         let mut ready = Ready::default();
         for thing in things.solid.iter().filter(|thing| !thing.place.turns()) {
             ready.add_solid((geometry, shadows), library, thing, &thing.place.in_world());
@@ -91,6 +96,65 @@ impl Preparer<'_> {
         }
         (ready.objects.into_iter().map(Kept::from).collect(), ready.casters)
     }
+
+    /// Makes the shaders ready that all other things need. These are prepared for each picture, but the first one that
+    /// needs a shader would be late.
+    pub fn prepare_shaders(&mut self, device: &Device, things: &Things<'_>, clouds: &Clouds, seen: (&View, &Lights)) {
+        let Self { effect, forward, targets, .. } = self;
+        // Whatever does not work is noted when it is drawn.
+        for thing in &things.clear {
+            _ = prepare_clear(forward, thing, &thing.place.in_world(), seen);
+        }
+        for thing in &things.effects {
+            _ = prepare_effect(effect, thing, &thing.place.in_world(), seen, &targets.depth);
+        }
+        for (cloud, squares) in clouds.all(seen.0, device) {
+            _ = prepare_squares(effect, cloud, &squares, seen, &targets.depth);
+        }
+    }
+}
+
+/// Prepares something that one can see through.
+fn prepare_clear<'t>(
+    pass: &mut ForwardPass<'_>,
+    thing: &'t Thing<Surface, ClearLook>,
+    place: &Transform,
+    seen: (&View, &Lights),
+) -> shader::Result<Layer<'t>> {
+    let ClearLook { look, textures, environment } = &thing.look;
+    let Common { tiling, two_sided, .. } = thing.material.common;
+    let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
+    let material = forward_pass::Material { look, textures, environment, tiling, two_sided };
+    pass.prepare(&thing.mesh, &material, thing.pose(place), seen)
+}
+
+/// Prepares an effect whose look stays the same.
+fn prepare_effect<'t>(
+    pass: &mut EffectPass<'_>,
+    thing: &'t Thing<Effect, EffectLook>,
+    place: &Transform,
+    seen: (&View, &Lights),
+    depth: &Texture,
+) -> shader::Result<Prepared<'t>> {
+    let EffectLook { look, textures } = &thing.look;
+    let Common { tiling, two_sided, .. } = thing.material.common;
+    let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
+    let material = effect_pass::Material { look, textures, tiling, two_sided };
+    pass.prepare(&thing.mesh, &material, thing.pose(place), seen, depth)
+}
+
+/// Prepares particles, or an effect whose look changes.
+fn prepare_squares<'s>(
+    pass: &mut EffectPass<'_>,
+    Cloud { look, textures, tiling, .. }: &Cloud,
+    Squares { mesh, place }: &'s Squares,
+    seen: (&View, &Lights),
+    depth: &Texture,
+) -> shader::Result<Prepared<'s>> {
+    let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
+    let two_sided = look.features.contains(Features::TWO_SIDED);
+    let material = effect_pass::Material { look, textures, tiling: *tiling, two_sided };
+    pass.prepare(mesh, &material, place.into(), seen, depth)
 }
 
 /// Things that are ready to be drawn.
@@ -178,10 +242,15 @@ impl<'a> Canvas<'a> {
         self.water.resize(&self.lit.image);
     }
 
-    /// Somebody who makes things ready for this canvas beside it. `groups` are those that it was made with.
-    pub fn preparer(&self, groups: &'a [ShaderGroup<'a>]) -> Result<Preparer<'a>> {
-        let geometry = GeometryPass::new(&self.device, &self.queue, groups, &self.frame)?;
-        Ok(Preparer { geometry, shadows: self.light.shadows.clone() })
+    /// Somebody who makes things ready for this canvas beside it.
+    pub fn preparer(&self) -> Preparer<'a> {
+        Preparer {
+            geometry: self.geometry.beside(),
+            shadows: self.light.shadows.clone(),
+            effect: self.effect.clone(),
+            forward: self.forward.clone(),
+            targets: Targets::new(&self.device, 1, 1),
+        }
     }
 
     /// Prepares what is clear or an effect, if the camera sees it.
@@ -195,46 +264,18 @@ impl<'a> Canvas<'a> {
         let mut layers = Vec::new();
         for thing in &things.clear {
             let place = thing.place.seen_from(seen.0);
-            if !is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
-                continue;
+            if is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
+                layers.extend(library.drawn(prepare_clear(&mut self.forward, thing, &place, seen)));
             }
-            let ClearLook { look, textures, environment } = &thing.look;
-            let Common { tiling, two_sided, .. } = thing.material.common;
-            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
-            let material = forward_pass::Material { look, textures, environment, tiling, two_sided };
-            layers.extend(library.drawn(self.forward.prepare(&thing.mesh, &material, thing.pose(&place), seen)));
         }
         for thing in &things.effects {
             let place = thing.place.seen_from(seen.0);
-            if !is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
-                continue;
+            if is_seen(seen.0, &thing.mesh, thing.pose(&place)) {
+                let prepared = prepare_effect(&mut self.effect, thing, &place, seen, &self.targets.depth);
+                add_effect(library.drawn(prepared), &mut layers, ready);
             }
-            let EffectLook { look, textures } = &thing.look;
-            let Common { tiling, two_sided, .. } = thing.material.common;
-            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
-            let material = effect_pass::Material { look, textures, tiling, two_sided };
-            let pose = thing.pose(&place);
-            let prepared = self.effect.prepare(&thing.mesh, &material, pose, seen, &self.targets.depth);
-            add_effect(library.drawn(prepared), &mut layers, ready);
         }
         layers
-    }
-
-    /// Prepares particles.
-    fn prepare_particles<'s>(
-        &mut self,
-        library: &Library<'_>,
-        squares: &'s [(&Cloud, Squares)],
-        seen: (&View, &Lights),
-        (layers, ready): (&mut Vec<Layer<'s>>, &mut Ready<'s>),
-    ) {
-        for (Cloud { look, textures, tiling, .. }, Squares { mesh, place }) in squares {
-            let textures = &textures.each_ref().map(|(slot, texture)| (*slot, texture));
-            let two_sided = look.features.contains(Features::TWO_SIDED);
-            let material = effect_pass::Material { look, textures, tiling: *tiling, two_sided };
-            let prepared = self.effect.prepare(mesh, &material, place.into(), seen, &self.targets.depth);
-            add_effect(library.drawn(prepared), layers, ready);
-        }
     }
 
     /// Makes room in what is far away for the real land and things of other cells.
@@ -278,7 +319,10 @@ impl<'a> Canvas<'a> {
         for things in scenery.iter().map(|scenery| &scenery.things).chain(mover) {
             layers.extend(self.prepare_layers(library, things, (view, lights), &mut turning));
         }
-        self.prepare_particles(library, &squares, (view, lights), (&mut layers, &mut turning));
+        for (cloud, squares) in &squares {
+            let prepared = prepare_squares(&mut self.effect, cloud, squares, (view, lights), &self.targets.depth);
+            add_effect(library.drawn(prepared), &mut layers, &mut turning);
+        }
         let outside = (moment.outside.as_ref(), seconds);
         let (mut far_objects, mut far_waters) = (Vec::new(), Vec::new());
         self.count = Count::default();

@@ -75,7 +75,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         let Tools { game, people, card, groups, guest } = tools;
         let canvas = Canvas::new(card, groups, size)?;
         let library = Library::new(&game.installed.files, card);
-        let around = Around::new(scope, game, people, &library, canvas.preparer(groups)?);
+        let around = Around::new(scope, game, people, &library, canvas.preparer());
         Ok(Self {
             scope,
             game,
@@ -106,7 +106,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         let scene = self.scene.as_ref().context("the player is nowhere")?;
         let moment = scene.moment(calendar.hour)?;
         let view = camera(&viewpoint, self.size);
-        self.around.follow(changes, engine, &view, moment.wind);
+        self.around.follow(changes, engine, &view, &moment);
         if has_arrived {
             self.around.wait();
         }

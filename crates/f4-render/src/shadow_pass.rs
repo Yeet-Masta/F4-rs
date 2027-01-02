@@ -18,7 +18,7 @@ use crate::{
     geometry_pass::{Material, Slot},
     layer::bound,
     light::{CONE_WIDTH, Lamp, LampShape, SunPart},
-    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pose, sampler},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines, Pose, sampler},
     resources::{Constants, Resources, group},
     shader::{BONES, Error, Program, Result, translate},
     surface::{Look, bone_matrices, matrix, threshold},
@@ -142,7 +142,7 @@ pub struct Caster {
 pub struct ShadowPass<'a> {
     device: Device,
     group: &'a ShaderGroup<'a>,
-    pipelines: HashMap<(u32, Projection, u64, bool), Pipeline>,
+    pipelines: Pipelines<(u32, Projection, u64, bool)>,
     /// Both images together, for shaders.
     pub(crate) image: TextureView,
     layers: [TextureView; 2],
@@ -183,7 +183,7 @@ impl<'a> ShadowPass<'a> {
             ..TextureViewDescriptor::default()
         });
         let frame = FrameBuffer::new(device);
-        Ok(Self { device: device.clone(), group, pipelines: HashMap::new(), image, layers, frame })
+        Ok(Self { device: device.clone(), group, pipelines: Pipelines::default(), image, layers, frame })
     }
 
     /// Prepares something at a place. The result is `None` if it throws no shadow.
@@ -280,7 +280,7 @@ impl<'a> ShadowPass<'a> {
         const BIAS: DepthBiasState = DepthBiasState { constant: 12, slope_scale: 6.0, clamp: 0.0 };
         let key = (shader.0, shader.1, layout.bits, two_sided);
         if let Some(pipeline) = self.pipelines.get(&key) {
-            return Ok(pipeline.clone());
+            return Ok(pipeline);
         }
         let (vertex, pixel) = self.shaders(shader)?;
         let vertex = Program::read(vertex.code)?;

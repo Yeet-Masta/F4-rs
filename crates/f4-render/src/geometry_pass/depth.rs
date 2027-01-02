@@ -15,7 +15,7 @@ use wgpu::*;
 use super::{Technique, draw::DEPTH_FORMAT};
 use crate::{
     frame::rows,
-    mesh::{Drawing, Mesh, Pipeline, PipelineState},
+    mesh::{Drawing, Mesh, Pipeline, PipelineState, Pipelines},
     resources::{Resources, group},
     shader::{Error, Program, Result, translate},
     surface::{Look, matrix},
@@ -40,11 +40,12 @@ pub fn is_first(technique: Technique) -> bool {
 }
 
 /// Makes what draws the depth of things.
+#[derive(Clone)]
 pub struct DepthPass {
     device: Device,
     /// The shaders for things without and with holes.
-    programs: [Programs; 2],
-    pipelines: HashMap<(bool, u64, bool, bool), Pipeline>,
+    programs: Arc<[Programs; 2]>,
+    pipelines: Pipelines<(bool, u64, bool, bool)>,
 }
 
 struct Programs {
@@ -62,8 +63,8 @@ impl DepthPass {
             }
             _ => Err(Error::Unsupported("a package without shaders for depth".into())),
         };
-        let programs = [programs(groups[0], false)?, programs(groups[1], true)?];
-        Ok(Self { device: device.clone(), programs, pipelines: HashMap::new() })
+        let programs = Arc::new([programs(groups[0], false)?, programs(groups[1], true)?]);
+        Ok(Self { device: device.clone(), programs, pipelines: Pipelines::default() })
     }
 
     /// Prepares the depth of a mesh at a place. `resources` has what its other shaders need.
@@ -104,7 +105,7 @@ impl DepthPass {
     ) -> Result<Pipeline> {
         let key = (has_holes, layout.bits, two_sided, bias.is_enabled());
         if let Some(pipeline) = self.pipelines.get(&key) {
-            return Ok(pipeline.clone());
+            return Ok(pipeline);
         }
         let Programs { vertex, pixel } = &self.programs[usize::from(has_holes)];
         let mut translations = vec![translate(vertex, pixel.as_ref().map_or(0, Program::flat_inputs))?];

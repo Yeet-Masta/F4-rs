@@ -16,7 +16,12 @@ use anyhow::Result;
 use f4_core::maths::{AngleOrder, Transform, rotation};
 use f4_forms::{Form, FormId, Link, inheritance::People, placed::PlacedObject, world::FromParent, world::World};
 use f4_gameplay::Engine;
-use f4_render::{View, geometry_pass::Kept, light::Lamp, shadow_pass::Caster};
+use f4_render::{
+    View,
+    geometry_pass::Kept,
+    light::{Ambient, Lamp, Lights, Sun},
+    shadow_pass::Caster,
+};
 use f4_scene::{light, mesh, model::Appearance, water};
 use f4_world::{
     Reference, ReferenceKey,
@@ -32,7 +37,7 @@ use super::{
     library::Library,
     load::Game,
     people::Heads,
-    scene,
+    scene::{self, Moment},
 };
 
 /// Everything that one sees in a cell.
@@ -88,8 +93,11 @@ struct Job {
     things: Vec<Placed>,
     /// Things of any cell that lamps do not shine out of.
     boxes: Vec<Arc<PlacedThing>>,
-    /// Where the player is meanwhile, and how far the wind blows in a second.
+    /// Where the player is meanwhile, and the light there.
     view: View,
+    sun: Sun,
+    ambient: Ambient,
+    /// How far the wind blows in a second.
     wind: Vec3,
 }
 
@@ -155,14 +163,14 @@ impl<'a> Around<'a> {
     }
 
     /// Follows what happened to cells. What came is there as soon as somebody has made it ready.
-    pub fn follow(&mut self, changes: &[Change], engine: &Engine, view: &View, wind: Vec3) {
+    pub fn follow(&mut self, changes: &[Change], engine: &Engine, view: &View, moment: &Moment<'_>) {
         for change in changes {
             match change {
                 Change::Loaded { place, .. } => {
                     self.last_visit += 1;
                     let visit = self.last_visit;
                     let cell = Visited { visit, wanted: Arc::default(), is_attached: false, scenery: None };
-                    let mut job = Box::new(Job::new(*place, visit, engine, view, wind));
+                    let mut job = Box::new(Job::new(*place, visit, engine, view, moment));
                     job.is_wanted = Arc::downgrade(&cell.wanted);
                     self.cells.insert(*place, cell);
                     // Without anybody left to do it, it just never comes.
@@ -259,7 +267,7 @@ impl<'a> Around<'a> {
 
 impl Job {
     /// Everything that is in a cell now. What is not there for now is left out.
-    fn new(place: Place, visit: u64, engine: &Engine, view: &View, wind: Vec3) -> Self {
+    fn new(place: Place, visit: u64, engine: &Engine, view: &View, moment: &Moment<'_>) -> Self {
         let (references, cells) = (&engine.references, &engine.cells);
         let (mut things, mut boxes) = (Vec::new(), Vec::new());
         let record = |key: ReferenceKey| cells.record(key);
@@ -272,7 +280,8 @@ impl Job {
             }
             things.push(Placed::new(reference, thing));
         }
-        Self { place, visit, is_wanted: Weak::new(), things, boxes, view: *view, wind }
+        let &Moment { sun, ambient, wind, .. } = moment;
+        Self { place, visit, is_wanted: Weak::new(), things, boxes, view: *view, sun, ambient, wind }
     }
 }
 
@@ -310,7 +319,7 @@ impl<'a> Workshop<'a> {
     }
 
     fn build(&self, job: Job, heads: &mut Heads<'a>) -> Scenery<'a> {
-        let Job { place, visit, things, boxes, view, wind, .. } = job;
+        let Job { place, visit, things, boxes, view, sun, ambient, wind, .. } = job;
         let mut builder = Builder {
             game: self.game,
             painter: Painter::new(self.library.for_visit(visit)),
@@ -352,7 +361,10 @@ impl<'a> Workshop<'a> {
         let library = painter.library.clone();
         let (things, mut clouds) = painter.finish();
         clouds.settle(view.position, wind);
-        let (solid, casters) = self.preparer.lock().unwrap_or_else(PoisonError::into_inner).prepare(&library, &things);
+        let lights = Lights { sun, ambient, lamps: Vec::new(), masks: Vec::new() };
+        let mut preparer = self.preparer.lock().unwrap_or_else(PoisonError::into_inner);
+        preparer.prepare_shaders(library.device(), &things, &clouds, (&view, &lights));
+        let (solid, casters) = preparer.prepare(&library, &things);
         Scenery { things, solid, casters, clouds, lamps, masks, counts }
     }
 }
