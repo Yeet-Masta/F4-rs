@@ -47,6 +47,7 @@ The branch begins at `claude/2-train14`.
 | `any_key_ends_the_first_picture`, `every_difficulty_follows_every_other` | Each key at the first picture. All 49 pairs of difficulties, with both answers to the question about survival |
 | `the_credits_go_by_the_same` | A made-up file, until the menu closes itself |
 | `the_menus_are_of_the_same_kind`, `the_settings_begin_the_same` | Features, depth, names of functions, and what each setting is at first |
+| `the_newest_save_goes_on_if_it_can`, `a_save_goes_while_the_list_is_filled` | Broken and missing saves, and all lines of the list, also those that one does not see |
 | `each_line_names_its_own_save` | A fault of the original, and that ours does not have it |
 
 It needs the profiles `exe` and `base` (`Fallout4 - Interface.ba2`).
@@ -55,7 +56,12 @@ What the comparison found in the first version: the page for the picture also se
 
 ### Planted errors
 
-PLANTED
+36 in all. In the end the tests catch 33.
+
+- Five were missed at first and showed gaps, which are closed: two wrong steps between difficulties, the first `Accept` that also chose an entry, a broken newest save, and a save that was deleted while the list was still being filled.
+- Three are still missed. They move a limit of time by one frame or by nothing at all (`<` in place of `<=`): the first picture twice, and the time between two groups of saves. The comparison allows the main menu one frame.
+
+The last runs also compared 48 other players in the menu that stops the game and 40 in the main menu. This showed no fault of ours, but one of the made-up game.
 
 ## What was not tested
 
