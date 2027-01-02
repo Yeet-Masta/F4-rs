@@ -50,7 +50,7 @@ fn things_move_as_in_the_game() {
         };
         let Ok(skeleton) = read(&project.skeleton) else { continue };
         let skeleton = Contents::read(&Packfile::read(&skeleton).unwrap()).unwrap().skeletons.remove(0);
-        // The game would move these away from where the thing is. Here, they stay with it.
+        // A pose would move these away from where the thing is. Here, they stay with it.
         let top = file.get(file.roots[0]).unwrap().placed().unwrap();
         if skeleton.find(top.object.name).is_some() {
             tops += 1;

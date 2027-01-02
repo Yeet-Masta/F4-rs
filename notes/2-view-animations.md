@@ -2,7 +2,7 @@
 
 New dependencies between our own crates: `f4-scene` and `f4` use `f4-animation`, and `f4-scene` uses `bitflags`, which is in the workspace already. None from outside.
 
-Built on `2-animations` (#34), which is merged into this branch.
+Built on `2-animations`, which is in `main` by now.
 
 ## Result
 
@@ -30,15 +30,16 @@ Looked at: Piper, Dogmeat and a man of `HumanRace` who walk, a deathclaw that le
 
 ## Proof
 
-`cargo test --workspace --test skinning -- --include-ignored`, 14 s in debug. All five need the owner's files. The brief names `tests/skinning.rs`; it became the folder `tests/skinning/`, as it has four parts.
+`cargo test --workspace --test skinning -- --include-ignored`, 13 s in debug. All six need the owner's files. The brief names `tests/skinning.rs`; it became the folder `tests/skinning/`, as it has four parts.
 
 | Test | Oracle | What it shows |
 |---|---|---|
 | `races_move_as_in_the_game` | C1 | 81 different bodies in 3 poses each, at random places and sizes. The game loads both meshes, finds the bones, takes the pose and moves the skin. The matrices of all bones, the sphere around the skin and each corner are the same |
 | `clothes_move_as_in_the_game` | C1 | The same for every piece of armor in the game and its add-ons on a human, ten at a time: 2,312 skins. 2,563 bones came with the clothes, as the human does not have them |
 | `things_move_as_in_the_game` | C1 | 111 doors, machines and other things: 1,584 places of parts and the matrices of 160 skins |
+| `flags_of_nodes_keep_places` | C1 | Nodes with random flags that keep their place along an axis, or their size, whatever an animation says |
 | `clothes_cover_each_other_as_in_the_game` | C1 | 4,000 times up to four made-up pieces on somebody of four made-up races. The game's `TESObjectARMO::AddToBiped`, with what it calls, shows the same models |
-| `skins_are_drawn_where_their_corners_are` | | On `llvmpipe`, with the game's shaders: 35 real skins that the shader moves look like the same triangles whose corners `skin::corners` has moved before. At most 1 % of the pixels differ, or 50 for thin parts; these are at edges |
+| `skins_are_drawn_where_their_corners_are` | | On `llvmpipe`, with the game's shaders: 35 real skins that the shader moves look like the same triangles whose corners `skin::corners` has moved before. At most 1 % of the pixels differ, or 50 for thin parts; these are at edges. Cameras that see nothing but a corner see the mesh, and one that looks past it does not |
 
 Places may be off by 0.005 units. They are up to 1,000 units from the middle and up to twice as large, and both sides compute them from several products with 32 bits.
 
@@ -46,7 +47,13 @@ Pictures of three rooms without a guest (`DmndDugoutInn01`, `Vault111Cryo`, `Ins
 
 ### Planted errors
 
-PLANTED
+24, one at a time. 22 were found at once, and the other two after the tests got stricter.
+
+- **Places** (found): an actor who stays in the middle of the world, the size of parents left out, the top node where its file has it, anchors on the wrong side of a bone, a node for the size that changes.
+- **Bones of clothes** (found): added twice, added to the top of the skeleton, the first bone not taken from `BodyParts`, parts without a skin shown beside those with one, all bones of a thing taken for the first.
+- **What covers what** (found): the number of a piece compared wrongly, priorities that always count, of two equal ones the later, another race whose armor fits, all of a piece taken off instead of one model, equal ones taken off, the textures of women.
+- **Skins** (found): the last factor as the file has it, small factors left out, spheres that do not grow, spheres on the wrong side of the bone, a mesh with bones that is seen from everywhere.
+- **Missed at first:** the wrong bit for the place along x, as the plain test used the constant itself; now it has the numbers, and the game is asked too. And only the sphere of the first bone, which was in every picture; since then there are the cameras that only see a corner.
 
 ## Decisions
 
@@ -80,9 +87,8 @@ Nothing was made that another running task makes. Nothing is missing that had to
 
 ## Not tested
 
-- The flags of nodes that keep their place or size (`Fixed`) only have a plain test. Nodes of robots and some effects have them, but none of the bodies above.
 - Meshes without a skin that somebody wears, such as some hats: the original's `AttachToParent` was read and not called. A plain test covers the bone that they hang on.
-- Three things whose top node is a bone of their skeleton. The game would move them away from where they stand; here they stay with it.
+- Three things whose top node is a bone of their skeleton. As I read the original, a pose would move them away from where they stand; here they stay there.
 - Parts that turn to the camera do not turn on somebody who moves. Two meshes of things with animations have such nodes.
 - `f4 walk` with a real graphics card, a keyboard and a mouse. How long a picture with a guest takes was not measured.
 - The normals of corners are not worked out on the processor, so `ApplySkinningToGeometry` is not marked.
@@ -106,8 +112,28 @@ None.
 3. Robots out of their parts, after `2-weapons-made`.
 4. People who stand in a cell, each with an `Actor`, as soon as a behavior graph chooses their animation.
 
-REVIEW
+## Check against the skill's rules
+
+Over the whole diff: `own-`, `err-`, `mem-`, `api-`, `num-`, `type-`, `conv-`, `pat-`, `coll-`, `name-`, `doc-`, `test-`, `unsafe-`, `closure-`, `perf-`, `proj-`, `lint-`, then `anti-`, and `references/house-style.md`.
+
+- **Repaired:** a plain test that took its numbers from the code (`test-no-tautological`); a pair with a `bool` that said whether a mesh has the bones itself, now a named field (`type-enum-states`, house style); a pair of a bone and a place that was in four signatures, now `Anchor` (`api-newtype-safety`);
+  a type `People` that is always one (`name-weasel-words`, now `Mover`); a distance that was a bare number (house style, now named and tested); a constant of `Actor` that only one function used; a comment in a test that gave a wrong reason for differing pixels, which the shader's own code disproved ("what is not known is said").
+- **Left aside:** `mem-reuse-collections`. Each moment makes a new pose, as `f4_animation` gives it. Nobody has measured that it matters.
+- **Left aside:** `coll-map-choice` for `Actor::find`, which looks through a list. An actor has about a hundred bones, and names are only looked up when something is put on.
+- **Left aside:** `unsafe-miri-ci`, as Miri cannot run the game.
+- **`Holds` has addresses of meshes as keys** and never follows them: `view/draw.rs` is another task's, and its things know their mesh but not where that came from.
 
 ## Ledger
 
-LEDGER
+Marked with `cargo xtask mark -`:
+
+```text
+ported	f4_scene::actor::Actor::new crates/f4-oracle/tests/skinning/main.rs::races_move_as_in_the_game	0x141704610
+ported	f4_scene::actor::Actor::take crates/f4-oracle/tests/skinning/main.rs::flags_of_nodes_keep_places	0x141704940
+ported	f4_scene::actor::Actor::find crates/f4-oracle/tests/skinning/main.rs::races_move_as_in_the_game	0x141ba1420 0x141ba2810
+ported	f4_scene::actor::Actor::bone_of crates/f4-oracle/tests/skinning/main.rs::clothes_move_as_in_the_game	0x1401c4fc0
+ported	f4_scene::actor::Actor::places crates/f4-oracle/tests/skinning/main.rs::races_move_as_in_the_game	0x141d23a20 0x141d2cf80
+ported	f4_render::skin::bound crates/f4-oracle/tests/skinning/main.rs::races_move_as_in_the_game	0x141bb3090
+ported	f4_scene::actor::body::fits crates/f4-oracle/tests/skinning/clothes.rs::clothes_cover_each_other_as_in_the_game	0x14032eb00
+ported	f4_scene::actor::body::models_for crates/f4-oracle/tests/skinning/clothes.rs::clothes_cover_each_other_as_in_the_game	0x140332ac0
+```

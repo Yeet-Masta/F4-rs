@@ -48,8 +48,10 @@ struct Looks<'a> {
     bones: Model,
     /// The bone for what belongs to no other.
     root: Option<Name>,
-    /// What one sees of it, and whether that is the mesh with the bones itself.
-    shown: Vec<(Appearance<'a>, bool)>,
+    /// What one sees of it.
+    shown: Vec<Appearance<'a>>,
+    /// Whether that is the mesh with the bones itself.
+    is_one_mesh: bool,
     /// The file that says how it behaves.
     behavior: String,
     /// Folders in which its animations can be besides its own.
@@ -76,9 +78,9 @@ impl<'a> Mover<'a> {
         let actor = Actor::new(&looks.bones.file, &skeleton, looks.root);
         let mut actor = actor.with_context(|| format!("{} has no bones", guest.who))?;
         let mut holds = Holds::new();
-        for (look, has_bones) in &looks.shown {
+        for look in &looks.shown {
             let Some(model) = painter.library.model(look.path) else { continue };
-            let worn = if *has_bones { actor.own(&model.file) } else { actor.wear(&model.file) };
+            let worn = if looks.is_one_mesh { actor.own(&model.file) } else { actor.wear(&model.file) };
             for Worn { block, hold } in worn {
                 let part = model.parts.iter().find(|part| part.block == block);
                 holds.extend(part.map(|part| (Rc::as_ptr(&part.mesh), hold)));
@@ -141,7 +143,8 @@ fn looks<'a>(game: &'a Game, painter: &mut Painter<'a>, who: &str) -> Result<Loo
         return Ok(Looks {
             bones: bones.with_context(|| format!("cannot read the skeleton {}", body.skeleton))?,
             root: body.root,
-            shown: body.models.iter().filter_map(|look| Some((Appearance::of_model(look, forms)?, false))).collect(),
+            shown: body.models.iter().filter_map(|look| Appearance::of_model(look, forms)).collect(),
+            is_one_mesh: false,
             behavior: body.behavior.to_owned(),
             animations: body.animations,
         });
@@ -151,7 +154,14 @@ fn looks<'a>(game: &'a Game, painter: &mut Painter<'a>, who: &str) -> Result<Loo
     let look = Appearance::of(&thing, forms).with_context(|| format!("{who} has no body and no model"))?;
     let bones = painter.library.model(look.path).with_context(|| format!("cannot read {}", look.path))?;
     let Some(behavior) = behavior_of(&bones.file) else { bail!("{} has no skeleton with animations", look.path) };
-    Ok(Looks { bones, root: None, shown: vec![(look, true)], behavior: behavior.to_string(), animations: Vec::new() })
+    Ok(Looks {
+        bones,
+        root: None,
+        shown: vec![look],
+        is_one_mesh: true,
+        behavior: behavior.to_string(),
+        animations: Vec::new(),
+    })
 }
 
 /// The body of a person or a race.
