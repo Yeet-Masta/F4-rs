@@ -5,6 +5,7 @@ mod world;
 use std::sync::Arc;
 
 use f4_core::{name::Name, random::Random};
+use f4_forms::{FormId, Link};
 use f4_save::{FormNumbers, Reader, Writer};
 use f4_world::{ActorKey, time::TimeStamp};
 
@@ -16,9 +17,12 @@ use super::{
     mind::{Standing, plant},
 };
 use crate::combat::{
-    area::{Places, Purpose},
-    controller::{Entry, Group as _, Joining, Loaded, Saved, Stance, Tick},
-    events::{Event, PathState},
+    aim::ViewRank,
+    area::{Bounds, HeldArea, Kind, Places, Purpose},
+    attacks::Combatant,
+    board::keys,
+    controller::{Entry, Group as _, Joining, Line, Loaded, Parts, Saved, Stance, Tick},
+    events::{Event, HoldArea, PathState},
     state::{Place, Report},
     tree::outline,
 };
@@ -278,4 +282,81 @@ fn who_comes_near_turns_to_the_target_and_begins_anew() {
         let (_, acting) = turn(acting.finish(), &guide);
         assert_eq!(root(&acting), Some(Name::new("Root - Combat")));
     }
+}
+
+#[test]
+fn a_glance_is_gone_when_it_is_over() {
+    let guide = guide();
+    let (warrior, lent) = fight(begin(Made::new(), &guide), &guide, 5);
+    let (views, kept) = (warrior.views.len(), warrior.fighter.kept.len());
+    let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    acting.glance(key(ENEMY), 0.2, Some(0.3), ViewRank::Critical);
+    assert_eq!((acting.views.len(), acting.fighter.kept.len()), (views + 1, kept + 1));
+    let (warrior, _) = fight(acting.finish(), &guide, 10);
+    assert_eq!((warrior.views.len(), warrior.fighter.views.all().len()), (views, views));
+    assert_eq!(warrior.fighter.kept.len(), kept);
+}
+
+#[test]
+fn who_loses_a_position_tells_the_group() {
+    let guide = guide();
+    let (warrior, lent) = fight(begin(Made::new(), &guide), &guide, 5);
+    let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    let bounds = Bounds::around(Place { position: Vec3::ZERO, space: None }, 2_000.0);
+    let until_engaged = HeldArea { purpose: HoldArea::UntilEngaged, bounds, reference: Some(key(8)) };
+    let stays = HeldArea { purpose: HoldArea::Hold, reference: None, ..until_engaged };
+    let package = Some(Link::new(FormId(0x900)));
+    assert!(acting.hold(package, [Some(stays), None, Some(until_engaged)]));
+    let (warrior, lent) = fight(acting.finish(), &guide, 15);
+    let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    let held = acting.fighter.areas.best().unwrap();
+    assert!(matches!(acting.tools.lent.field.areas.get(held).unwrap().kind, Kind::Hold(_)), "it counts by now");
+
+    let group = acting.fighter.group;
+    let lost = |acting: &Somebody| {
+        let group = acting.tools.lent.field.fights.group(group).unwrap();
+        group.board.get(keys::LOST_AREAS).cloned().unwrap_or_default()
+    };
+    assert_eq!(lost(&acting), [key(8)], "the fight has begun");
+
+    acting.stop_holding(package);
+    assert_ne!(acting.fighter.areas.best(), Some(held));
+    assert!(acting.tools.lent.field.areas.get(held).is_none());
+}
+
+#[test]
+fn a_fighter_answers_for_their_group() {
+    let guide = guide();
+    let (warrior, lent) = fight(begin(Made::new(), &guide), &guide, 5);
+    let enemy: ActorKey = key(ENEMY);
+    let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    let clock = acting.tools.lent.tick.clock;
+    assert_eq!((acting.target_count(), acting.targets()), (1, vec![enemy]));
+    assert!(!acting.knows(enemy), "nobody has told the group of the enemy");
+    assert_eq!(acting.seconds_since_target_attacked(clock), f32::MAX);
+    assert!(acting.may_be_at(Vec3::ZERO) && !acting.may_be_at(Vec3::splat(1e6)));
+    let attackers = |acting: &Somebody| {
+        acting.tools.lent.field.fights.group(acting.fighter.group).unwrap().target(enemy).unwrap().attackers
+    };
+    assert_eq!(attackers(&acting), 1);
+
+    acting.with_fighter(|fighter, this, settings, clock| fighter.be_hit(enemy, this, settings, clock));
+    assert_eq!(acting.seconds_since_target_attacked(clock), 0.0);
+    acting.with_fighter(|fighter, this, settings, clock| fighter.set_target(None, this, settings, clock));
+    assert_eq!(attackers(&acting), 0);
+    assert_eq!(acting.believed_place(), Vec3::ZERO);
+}
+
+#[test]
+fn lines_wait_for_each_other() {
+    let guide = guide();
+    let (warrior, mut lent) = fight(begin(Made::new(), &guide), &guide, 5);
+    lent.world.done.clear();
+    let mut acting = Acting::new(warrior, Arc::clone(&guide), lent);
+    acting.with_fighter(|fighter, this, _, _| {
+        assert!(Parts::say(this, fighter, Line::Attack, false, None));
+        assert!(!Parts::say(this, fighter, Line::Attack, false, None), "they have just said it");
+        assert!(this.is_quiet(fighter, Line::Attack));
+    });
+    assert_eq!(acting.tools.lent.world.done, ["says Attack"]);
 }

@@ -33,8 +33,8 @@ mod tests;
 use std::{cell::RefCell, fmt, sync::Arc};
 
 use f4_core::{name::Name, random::Random};
-use f4_forms::{Link, combat::CombatStyle};
-use f4_world::{ActorKey, time::Clock};
+use f4_forms::{Link, combat::CombatStyle, package::Package};
+use f4_world::{ActorKey, ReferenceKey, time::Clock};
 use glam::Vec3;
 use slotmap::SlotMap;
 
@@ -45,8 +45,9 @@ use self::{
 };
 use super::{
     aim::{self, Aimer, Aims, Surroundings, View, ViewRank},
-    area::{Area, AreaSettings, Areas, Grounds, PlaceKeeper, Places, PlacesSettings, Way},
+    area::{Area, AreaSettings, Areas, Grounds, HeldArea, PlaceKeeper, Places, PlacesSettings, Way},
     attacks,
+    board::keys,
     controller::{
         AimKey, Entry, FightSettings, Fighter, Fights, Group, GroupId, KeptKey, Line, Loaded, Saved, Stance,
         StyleTraits, Thing, Things, Tick, ViewKey,
@@ -506,6 +507,34 @@ impl<W: World, S: Steps<Self>> Acting<W, S> {
         self.with_fighter(|fighter, this, settings, _| {
             fighter.change_distance(was_near, is_near, target, this, &settings.turning)
         })
+    }
+
+    /// Lets the fighter hold the positions that a package names. What the group gave up is not held again. Says whether
+    /// there are any. They count after the next update.
+    pub fn hold(&mut self, package: Option<Link<Package>>, areas: [Option<HeldArea>; 3]) -> bool {
+        let Self { fighter, tools, .. } = self;
+        let Lent { field, world, tick, .. } = &mut tools.lent;
+        let group = field.fights.group(fighter.group);
+        let lost = group.and_then(|group| group.board.get(keys::LOST_AREAS)).map_or(&[][..], Vec::as_slice);
+        let player = Scene::player(world).into();
+        field.areas.hold(fighter, package, areas, lost, player, tick.clock).is_some()
+    }
+
+    /// Lets the fighter no longer hold what a package named.
+    pub fn stop_holding(&mut self, package: Option<Link<Package>>) {
+        if self.tools.lent.field.areas.stop_holding(&mut self.fighter, package) {
+            self.tell(&Event::AreaChanged(self.fighter.actor));
+        }
+    }
+
+    /// Lets the fighter have a short look at somebody or something, after `delay` seconds. Without `seconds`, chance
+    /// decides how long it is. It is gone when it is over.
+    pub fn glance(&mut self, at: ReferenceKey, delay: f32, seconds: Option<f32>, rank: ViewRank) {
+        let Lent { random, tick, .. } = &mut self.tools.lent;
+        let view = View::glance(at, delay, seconds, rank, &self.guide.rules.views, random, tick.clock);
+        let key = self.views.insert(view);
+        self.fighter.views.add(key);
+        self.fighter.kept.push(Thing::View(key));
     }
 
     /// Tells the fighter, and everything of theirs that listens, what happened. Says whether anybody did.
