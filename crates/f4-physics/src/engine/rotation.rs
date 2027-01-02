@@ -20,9 +20,34 @@ pub fn product_with_inverse(first: Quat, second: Quat) -> Quat {
     Quat::from_vec4(axis.extend(first.dot(second)))
 }
 
+/// The opposite of a rotation, which has to have the length 1, after another one.
+pub fn inverse_product(first: Quat, second: Quat) -> Quat {
+    let (one, other) = (first.xyz(), second.xyz());
+    let axis = other.cross(one) + other * first.w - one * second.w;
+    Quat::from_vec4(axis.extend(first.dot(second)))
+}
+
 /// The same rotation with the length 1. [`Quat::normalize`] divides, and this multiplies.
 pub fn unit(rotation: Quat) -> Quat {
     rotation * rotation.length().recip()
+}
+
+/// The same as [`unit`] for something whose length is about 1, with the fast root of the original.
+///
+/// A processor first guesses the root to 12 bits, and one step of Newton's method makes the result from that. Near 1 the
+/// guess is always the same, so the result is not off by chance: many rotations become a ten-millionth too short. Bodies
+/// that are put somewhere are a little distorted by that, and it decides which of two corners of them is the nearer one.
+pub fn about_unit(rotation: Quat) -> Quat {
+    /// How far the guess is off, and how near to 1 it is the same.
+    const OFF: f32 = 1.0 / 4096.0;
+    const NEAR: f32 = 1.0 / 2048.0;
+
+    let squared = rotation.length_squared();
+    if (squared - 1.0).abs() > NEAR {
+        return unit(rotation);
+    }
+    let guess = if squared < 1.0 { 1.0 + OFF } else { 1.0 - OFF };
+    rotation * (0.5 * guess * (3.0 - squared * guess * guess))
 }
 
 /// The same rotation as three axes.
@@ -48,7 +73,7 @@ pub fn from_matrix(axes: &Mat3) -> Quat {
         let size = (sum + 1.0).sqrt();
         let part = 0.5 / size;
         let twist = |one: usize, other: usize| (axes[one][other] - axes[other][one]) * part;
-        return unit(Quat::from_xyzw(twist(1, 2), twist(2, 0), twist(0, 1), 0.5 * size));
+        return Quat::from_xyzw(twist(1, 2), twist(2, 0), twist(0, 1), 0.5 * size);
     }
     let mut first = usize::from(axes[1][1] > axes[0][0]);
     if axes[2][2] > axes[first][first] {
@@ -62,7 +87,7 @@ pub fn from_matrix(axes: &Mat3) -> Quat {
     parts[second] = (axes[first][second] + axes[second][first]) * part;
     parts[third] = (axes[first][third] + axes[third][first]) * part;
     parts[3] = (axes[second][third] - axes[third][second]) * part;
-    unit(Quat::from_array(parts))
+    Quat::from_array(parts)
 }
 
 #[cfg(test)]
@@ -75,6 +100,7 @@ mod tests {
         let second = Quat::from_scaled_axis(Vec3::new(-2.5, 0.1, 0.7));
         assert!(product(first, second).abs_diff_eq(first * second, 1e-6));
         assert!(product_with_inverse(first, second).abs_diff_eq(first * second.conjugate(), 1e-6));
+        assert!(inverse_product(first, second).abs_diff_eq(first.conjugate() * second, 1e-6));
         assert!(unit(first * 3.0).abs_diff_eq(first, 1e-6));
         assert!(matrix(first).abs_diff_eq(Mat3::from_quat(first), 1e-6));
     }

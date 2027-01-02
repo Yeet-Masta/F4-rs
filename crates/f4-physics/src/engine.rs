@@ -50,7 +50,7 @@ mod packed;
 pub mod properties;
 pub mod quality;
 mod reach;
-mod rotation;
+pub(crate) mod rotation;
 pub mod rules;
 pub mod sleep;
 pub mod solver;

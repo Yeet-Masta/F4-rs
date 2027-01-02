@@ -3,6 +3,7 @@
 use glam::Vec3;
 
 use super::{
+    nearest::{self, Nearest},
     overlap::{Overlap, Picked},
     solid::{ANGLE_STEPS, Face, Kind, Solid},
 };
@@ -55,7 +56,9 @@ pub struct Touch {
     /// How they touch, if they do.
     pub surface: Option<Surface>,
     /// Where they were the nearest when somebody looked.
-    start: distance::Start,
+    start: nearest::Start,
+    /// The same if they were in each other.
+    inside: distance::Start,
 }
 
 /// How two pieces touch each other.
@@ -232,26 +235,36 @@ impl Touch {
     /// Finds the nearest points, unless the pieces are too far apart to touch in the next step.
     fn look(&mut self, first: &Piece, second: &Piece, search: &Search) -> Option<Closest> {
         let relative = second.place.seen_from(&first.place);
-        let moved: Vec<_> = second.solid.points.iter().map(|&point| relative.point(point)).collect();
-        let closest = distance::between(&first.solid.points, &moved, &mut self.start);
-        let (normal, distance) = (-closest.normal, closest.distance);
         let radii = first.solid.radius + second.solid.radius;
         let way = f32::from(first.drift.reach) + f32::from(second.drift.reach);
         let limit = Drift::meters(way) + radii;
+        let pieces = [&first.solid.points[..], &second.solid.points[..]];
+        let (normal, on_first, distance) = match nearest::search(pieces, &relative, limit, &mut self.start) {
+            Nearest::Apart { normal, point, distance } => (normal, point, distance),
+            Nearest::TooFar(distance) => {
+                self.slack = Drift::steps(distance - limit);
+                return None;
+            }
+            Nearest::Inside => {
+                let moved: Vec<_> = second.solid.points.iter().map(|&point| relative.point(point)).collect();
+                let closest = distance::between(&first.solid.points, &moved, &mut self.inside);
+                (-closest.normal, closest.point, closest.distance)
+            }
+        };
         if distance >= limit {
             self.slack = Drift::steps(distance - limit);
             return None;
         }
         self.slack = 0;
         if search.linear_only && distance > search.tolerance + radii {
-            let point = first.place.point(closest.point);
+            let point = first.place.point(on_first);
             let velocity = |piece: &Piece| piece.motion.map_or(Vec3::ZERO, |motion| motion.velocity_at(point));
             let approach = (velocity(second) - velocity(first)).dot(first.place.rotation * normal);
             if distance > (approach * search.seconds).max(0.0) + search.tolerance + radii {
                 return None;
             }
         }
-        Some(Closest { normal, point: closest.point, distance })
+        Some(Closest { normal, point: on_first, distance })
     }
 
     /// Whether the contact of the last step can stay as it is, and if so, that contact.

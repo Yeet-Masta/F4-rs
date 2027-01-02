@@ -10,6 +10,7 @@ use super::{
     grid::Box16,
     joint::Held,
     motion::Motion,
+    packed::PackedRotation,
     properties::Properties,
     quality::Quality,
     reach::{self, TOLERANCE},
@@ -86,6 +87,10 @@ impl Engine {
             body.quality = Quality::Moving;
         }
         self.hold_together(key, motion);
+        // What was worked out from the motion has lost some digits on the way through the world.
+        if let Some(body) = self.bodies.get_mut(key) {
+            body.axes = PackedRotation::new(weight.axes);
+        }
     }
 
     /// Makes a motion for something with a weight in a body, without giving it to the body.

@@ -6,6 +6,7 @@ use glam::{Quat, Vec3};
 
 use crate::{
     METER,
+    engine::rotation::inverse_product,
     shape::{Bounds, Material, Shape},
 };
 
@@ -91,6 +92,16 @@ pub struct Mass {
     pub inertia: Option<Vec3>,
     /// The axes that it is hardest and easiest to turn around.
     pub axes: Quat,
+}
+
+impl Mass {
+    /// How axes are turned in a body if both rotations are those in the world.
+    ///
+    /// Engines may keep the result with few digits and cut the others off. A difference in the last digit of these two
+    /// rotations then becomes a much larger one, so they should come as they are in the file.
+    pub fn axes_in(body: Quat, axes: Quat) -> Quat {
+        inverse_product(body, axes)
+    }
 }
 
 /// Which part of its speed a body loses each second by itself.

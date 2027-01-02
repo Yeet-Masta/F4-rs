@@ -19,6 +19,7 @@
 
 mod capsules;
 mod near;
+mod nearest;
 mod overlap;
 mod pair;
 pub mod pieces;

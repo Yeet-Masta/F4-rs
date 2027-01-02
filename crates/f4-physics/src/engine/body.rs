@@ -211,8 +211,8 @@ impl Body {
     /// Takes the center and the axes of a motion, seen from here.
     pub fn follow(&mut self, motion: &Motion) {
         self.follow_center(motion);
-        let rotation = Quat::from_mat3(&self.place.rotation);
-        self.axes = PackedRotation::new(rotation.conjugate() * motion.axes);
+        let own = rotation::from_matrix(&self.place.rotation);
+        self.axes = PackedRotation::new(rotation::inverse_product(own, motion.axes));
     }
 
     /// The same for the center only.

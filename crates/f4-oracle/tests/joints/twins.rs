@@ -140,8 +140,13 @@ impl<'a> Twins<'a> {
 
     /// The same as [`Self::new`], but bodies collide, also those that a joint holds together.
     pub fn that_touch(game: &'a Game, sample: &Sample, rotation: Quat) -> Self {
+        Self::that_touch_turned(game, sample, [rotation; 2])
+    }
+
+    /// The same, where the game gets another rotation than we do.
+    pub fn that_touch_turned(game: &'a Game, sample: &Sample, rotations: [Quat; 2]) -> Self {
         let ours = collision::system(&sample.data).unwrap();
-        let mut twins = Self::start(game, &ours, Collision::load(game, &sample.data), rotation, true);
+        let mut twins = Self::start(game, &ours, Collision::load(game, &sample.data), rotations, true);
         for body in twins.bodies() {
             twins.ours.change(body, Change::Filter(Filter::default()));
         }
@@ -183,16 +188,17 @@ impl<'a> Twins<'a> {
         for body in &mut system.bodies {
             body.filter.is_off = true;
         }
-        Self::start(game, &system, collision, rotation, false)
+        Self::start(game, &system, collision, [rotation; 2], false)
     }
 
-    fn start(game: &'a Game, system: &System, collision: Collision, rotation: Quat, touches: bool) -> Self {
+    /// `rotations` has that of ours and that of theirs.
+    fn start(game: &'a Game, system: &System, collision: Collision, rotations: [Quat; 2], touches: bool) -> Self {
         let layers = Layers { collides: [u64::MAX; 64], triggers: 0 };
         let mut ours = Engine::with_one_cell(layers, Space { size: 2000.0 * METER, ..Space::EXTERIOR });
         let mut theirs = world(game, touches);
-        let place = Transform { rotation: Mat3::from_quat(rotation), translation: Vec3::ZERO, scale: 1.0 };
+        let place = Transform { rotation: Mat3::from_quat(rotations[0]), translation: Vec3::ZERO, scale: 1.0 };
         let system = ours.add(system, &place);
-        add(&mut theirs, collision, Pose { position: Vec3::ZERO, rotation });
+        add(&mut theirs, collision, Pose { position: Vec3::ZERO, rotation: rotations[1] });
         Self { ours, theirs, system }
     }
 

@@ -2,7 +2,7 @@
 
 use glam::{Quat, Vec3};
 
-use super::body::Place;
+use super::{body::Place, rotation};
 use crate::{METER, body::Mass, mass::Matter};
 
 /// How heavy something is and how hard to turn, in meters and kilograms.
@@ -39,7 +39,7 @@ impl Weight {
     pub fn at(&self, place: &Place) -> Self {
         Self {
             center: place.point(self.center),
-            axes: (Quat::from_mat3(&place.rotation) * self.axes).normalize(),
+            axes: rotation::product(rotation::from_matrix(&place.rotation), self.axes),
             ..*self
         }
     }

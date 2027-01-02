@@ -56,7 +56,16 @@ impl PackedRotation {
 
     /// The rotation that is left.
     pub fn get(self) -> Quat {
-        rotation::unit(Quat::from_array(self.0.map(Part::get)))
+        rotation::unit(self.parts())
+    }
+
+    /// The same where the original takes [less care](rotation::about_unit).
+    pub fn get_about(self) -> Quat {
+        rotation::about_unit(self.parts())
+    }
+
+    fn parts(self) -> Quat {
+        Quat::from_array(self.0.map(Part::get))
     }
 }
 

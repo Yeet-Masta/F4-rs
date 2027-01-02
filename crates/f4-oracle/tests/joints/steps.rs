@@ -135,14 +135,33 @@ fn rods_hold_as_in_the_game() {
 #[ignore = "needs the game's executable and its archives"]
 fn a_lunch_box_has_the_speeds_of_the_game() {
     let game = game();
-    let sample = samples::of_mesh("LunchBoxKids01");
+    let sample = samples::of_mesh("LunchBoxKids01Dest");
     let mut random = Random::new(1);
     for _ in 0..8 {
-        let mut twins = Twins::that_touch(&game, &sample, any_turn(&mut random));
-        let mut differences = Differences::default();
-        compare_twins(&mut twins, &mut random, &mut differences);
-        let v: Vec<_> = differences.velocities.iter().map(|v| format!("{v:.1e}")).collect();
-        println!("BOX {v:?}");
+        let rotation = any_turn(&mut random);
+        let speeds = Random::new(random.below(1000).into());
+        let mut firsts = Vec::new();
+        let mut apart = Vec::new();
+        for turn in 0..40 {
+            let more = if turn == 0 {
+                Quat::IDENTITY
+            } else {
+                Quat::from_scaled_axis(any_vector(&mut random) * 1e-6).normalize()
+            };
+            let mut twins = Twins::that_touch_turned(&game, &sample, [rotation, more * rotation]);
+            let mut random = speeds.clone();
+            for body in twins.moving() {
+                twins.set_speed(body, any_vector(&mut random), any_vector(&mut random) * 2.0);
+            }
+            twins.step();
+            let states: Vec<_> = twins.moving().into_iter().map(|body| twins.states(body)).collect();
+            apart.push(states.iter().map(|[a, b]| a.velocity.distance(b.velocity)).fold(0.0, f32::max));
+            firsts.push(states.iter().map(|[_, b]| b.velocity).collect::<Vec<_>>());
+        }
+        let own: Vec<_> =
+            firsts.iter().map(|f| f.iter().zip(&firsts[0]).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max)).collect();
+        let show = |v: &[f32]| v.iter().map(|v| format!("{v:.0e}")).collect::<Vec<_>>().join(" ");
+        println!("BOX ours {}\n  BOX game itself {}", show(&apart), show(&own));
     }
 }
 
