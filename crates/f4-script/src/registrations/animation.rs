@@ -96,14 +96,14 @@ impl Animations {
         self.clean();
     }
 
-    /// Says that a reference has no animations any more. Who wanted to hear something of them is told that it will never
-    /// come, and is forgotten.
-    pub fn forget_animations(&mut self, sender: FormId, requests: &mut Vec<Request>) {
+    /// Says that a reference has no animations any more. Who wanted to hear something of them is forgotten, and is told
+    /// that it will never come, unless the reference itself is gone.
+    pub fn forget_animations(&mut self, sender: FormId, is_there: bool, requests: &mut Vec<Request>) {
         while let Some(place) = self.0.iter().position(|wanted| wanted.sender == sender) {
             self.end_waits(place, false, requests);
             let Wanted { event, listeners, .. } = self.0.remove(place);
             let tell = |listener: Listener| listener.tell("OnAnimationEventUnregistered", said_by(sender, event));
-            requests.extend(listeners.into_iter().map(tell));
+            requests.extend(listeners.into_iter().filter(|_| is_there).map(tell));
         }
     }
 

@@ -128,8 +128,8 @@ pub enum ItemHappening<'a> {
     },
     /// A program on a holotape says something to scripts.
     HolotapeSpoke {
-        /// The form of the holotape, whose scripts are told first.
-        base: FormId,
+        /// Where it is played: a terminal or the player. The scripts on that are told first.
+        player: FormId,
         /// The reference of the holotape.
         reference: Option<FormId>,
         /// The holotape in an inventory, if it has a number there.
@@ -199,11 +199,11 @@ impl ItemHappening<'_> {
                 let event = to_item(item, reference, "OnHolotapePlay", vec![thing(player, REFERENCE)]);
                 event.map(always).into_iter().collect()
             }
-            Self::HolotapeSpoke { base, reference, item, text, number } => {
+            Self::HolotapeSpoke { player, reference, item, text, number } => {
                 const EVENT: &str = "OnHolotapeChatter";
 
                 let arguments = vec![Value::Text(text.into()), Value::Number(number)];
-                let told = to_form(base, EVENT, arguments.clone());
+                let told = to_form(player, EVENT, arguments.clone());
                 std::iter::once(told).chain(to_item(item, reference, EVENT, arguments)).map(always).collect()
             }
         }
