@@ -4636,12 +4636,12 @@ address,status,rust_path,note
 0x140a89c50,merged,,0x140a02c50
 0x140a89ff0,merged,,0x1409f8a10
 0x140a8a040,dropped,,nothing in the executable refers to it
-0x140a8a090,todo,,
-0x140a8a4d0,todo,,
-0x140a8a670,todo,,
-0x140a8a830,todo,,
-0x140a8a960,todo,,
-0x140a8ac10,todo,,
+0x140a8a090,ported,f4_ui::hud::quick_container::QuickContainer::new,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140a8a4d0,generated,,
+0x140a8a670,ported,f4_ui::hud::quick_container::QuickContainer::show,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140a8a830,ported,f4_ui::hud::quick_container::QuickContainer::recolor,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140a8a960,ported,f4_ui::hud::quick_container::QuickContainer::show,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140a8ac10,ported,f4_ui::hud::quick_container::QuickContainer::set_icons,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
 0x140a8ad90,dropped,,nothing in the executable refers to it
 0x140a8ae10,dropped,,nothing in the executable refers to it
 0x140a8aea0,dropped,,nothing in the executable refers to it
@@ -4649,7 +4649,7 @@ address,status,rust_path,note
 0x140a8af70,merged,,0x140a24760
 0x140a8af90,merged,,0x1409edf00
 0x140a8afc0,dropped,,nothing in the executable refers to it
-0x140a8b020,todo,,
+0x140a8b020,generated,,
 0x140a8b230,generated,,
 0x140a8b300,dropped,,nothing in the executable refers to it
 0x140a8b350,dropped,,nothing in the executable refers to it
@@ -4766,7 +4766,7 @@ address,status,rust_path,note
 0x140a8de60,dropped,,nothing in the executable refers to it
 0x140a8de70,dropped,,nothing in the executable refers to it
 0x140a8de80,dropped,,nothing in the executable refers to it
-0x140a8de90,todo,,
+0x140a8de90,generated,,
 0x140a8df80,generated,,
 0x140a8dfd0,dropped,,nothing in the executable refers to it
 0x140a8e020,dropped,,nothing in the executable refers to it
@@ -4792,7 +4792,7 @@ address,status,rust_path,note
 0x140a8ea20,merged,,0x140a010f0
 0x140a8ea60,merged,,0x140a010f0
 0x140a8eaa0,merged,,0x140a010f0
-0x140a8eae0,todo,,
+0x140a8eae0,generated,,
 0x140a8ed60,dropped,,nothing in the executable refers to it
 0x140a8edc0,dropped,,nothing in the executable refers to it
 0x140a8ee50,generated,,
@@ -4809,82 +4809,82 @@ address,status,rust_path,note
 0x140a8f830,dropped,,nothing in the executable refers to it
 0x140a8f880,dropped,,nothing in the executable refers to it
 0x140a8f8d0,dropped,,nothing in the executable refers to it
-0x140a8f960,todo,,
-0x140a8fa60,todo,,
-0x140a8fb70,todo,,
-0x140a8fcb0,todo,,
+0x140a8f960,generated,,
+0x140a8fa60,generated,,
+0x140a8fb70,generated,,
+0x140a8fcb0,ported,f4_ui::hud::quick_container::opening::Kind::is_theft,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
 0x140a8fcd0,dropped,,nothing in the executable refers to it
 0x140a8fcf0,dropped,,nothing in the executable refers to it
-0x140a8fd10,todo,,
-0x140a8fd30,todo,,
-0x140a90060,todo,,
-0x140a903a0,todo,,
+0x140a8fd10,ported,f4_ui::hud::quick_container::opening::Kind::has_no_list,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140a8fd30,generated,,
+0x140a90060,generated,,
+0x140a903a0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a90fb0,todo,,
-0x140a91080,todo,,
-0x140a911d0,todo,,
-0x140a91570,todo,,
+0x140a91080,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a911d0,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a91570,ported,f4_ui::hud::quick_container::keeper::Keeper::note_menu,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a91600,todo,,
 0x140a91630,todo,,
-0x140a91760,todo,,
-0x140a91880,todo,,
+0x140a91760,ported,f4_ui::hud::quick_container::keeper::Keeper::note_moved,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a91880,ported,f4_ui::hud::quick_container::keeper::Keeper::clear,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a918f0,todo,,
-0x140a91950,todo,,
-0x140a91a40,todo,,
-0x140a91cd0,todo,,
-0x140a91e20,todo,,
-0x140a92050,todo,,
+0x140a91950,ported,f4_ui::hud::quick_container::keeper::Keeper::is_suppressed,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a91a40,ported,f4_ui::hud::quick_container::opening::Situation::allows,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a91cd0,ported,f4_ui::hud::quick_container::opening::Kind::of,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a91e20,ported,f4_ui::hud::quick_container::order::Shelf::fill,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
+0x140a92050,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
 0x140a92300,dropped,,nothing in the executable refers to it
-0x140a92350,todo,,
-0x140a92510,todo,,
-0x140a92600,todo,,
-0x140a926b0,todo,,
-0x140a92810,todo,,
-0x140a92d60,todo,,
-0x140a93040,todo,,
-0x140a930b0,todo,,
+0x140a92350,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a92510,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a92600,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a926b0,ported,f4_ui::hud::quick_container::keeper::Keeper::clear,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a92810,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
+0x140a92d60,ported,f4_ui::hud::quick_container::order::best_core,crates/f4-oracle/tests/item_cards/quick.rs::the_best_core_goes_into_the_frame
+0x140a93040,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a930b0,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a931b0,dropped,,nothing in the executable refers to it
-0x140a93220,todo,,
-0x140a932e0,todo,,
+0x140a93220,ported,f4_ui::hud::quick_container::keeper::Keeper::allows_menu,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a932e0,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93360,dropped,,nothing in the executable refers to it
-0x140a933b0,todo,,
+0x140a933b0,ported,f4_ui::hud::quick_container::opening::Kind::button,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93440,dropped,,nothing in the executable refers to it
 0x140a934b0,todo,,
-0x140a93640,todo,,
+0x140a93640,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93730,dropped,,nothing in the executable refers to it
-0x140a93760,todo,,
+0x140a93760,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93850,dropped,,nothing in the executable refers to it
 0x140a93880,dropped,,nothing in the executable refers to it
-0x140a93930,todo,,
-0x140a939e0,todo,,
+0x140a93930,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a939e0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93a60,dropped,,nothing in the executable refers to it
 0x140a93aa0,dropped,,nothing in the executable refers to it
-0x140a93af0,todo,,
+0x140a93af0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93b80,dropped,,nothing in the executable refers to it
-0x140a93bd0,todo,,
+0x140a93bd0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93c60,dropped,,nothing in the executable refers to it
-0x140a93ce0,todo,,
-0x140a93d70,todo,,
+0x140a93ce0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a93d70,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93e00,dropped,,nothing in the executable refers to it
 0x140a93e30,dropped,,nothing that the game calls leads to it
-0x140a93e90,todo,,
+0x140a93e90,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a93f20,dropped,,nothing in the executable refers to it
 0x140a93fb0,dropped,,nothing in the executable refers to it
-0x140a94000,todo,,
-0x140a940a0,todo,,
-0x140a941b0,todo,,
-0x140a94240,todo,,
+0x140a94000,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a940a0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a941b0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a94240,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a942e0,dropped,,nothing in the executable refers to it
 0x140a94320,dropped,,nothing in the executable refers to it
 0x140a94390,dropped,,nothing in the executable refers to it
 0x140a94400,dropped,,nothing in the executable refers to it
 0x140a94440,dropped,,nothing in the executable refers to it
 0x140a944a0,dropped,,nothing in the executable refers to it
-0x140a944e0,todo,,
-0x140a945f0,todo,,
-0x140a946c0,todo,,
-0x140a94850,todo,,
-0x140a948f0,todo,,
-0x140a949d0,todo,,
+0x140a944e0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a945f0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a946c0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a94850,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a948f0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a949d0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a94a60,dropped,,nothing in the executable refers to it
 0x140a94b20,dropped,,nothing in the executable refers to it
 0x140a94b70,dropped,,nothing in the executable refers to it
@@ -4894,20 +4894,20 @@ address,status,rust_path,note
 0x140a94d50,dropped,,nothing in the executable refers to it
 0x140a94e10,dropped,,nothing in the executable refers to it
 0x140a94ec0,dropped,,nothing in the executable refers to it
-0x140a94f20,todo,,
+0x140a94f20,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a94ff0,dropped,,nothing in the executable refers to it
 0x140a95020,dropped,,nothing in the executable refers to it
-0x140a95090,todo,,
+0x140a95090,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a95140,dropped,,nothing in the executable refers to it
 0x140a951b0,dropped,,nothing in the executable refers to it
 0x140a951f0,dropped,,nothing in the executable refers to it
-0x140a95380,todo,,
+0x140a95380,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a955a0,dropped,,nothing in the executable refers to it
-0x140a955f0,todo,,
-0x140a957a0,todo,,
+0x140a955f0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
+0x140a957a0,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a95920,dropped,,nothing in the executable refers to it
-0x140a959a0,todo,,
-0x140a95a50,todo,,
+0x140a959a0,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
+0x140a95a50,ported,f4_ui::hud::quick_container::keeper::Keeper::press,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
 0x140a95b10,dropped,,nothing in the executable refers to it
 0x140a95b90,dropped,,nothing in the executable refers to it
 0x140a95c10,dropped,,nothing in the executable refers to it
@@ -4926,11 +4926,11 @@ address,status,rust_path,note
 0x140a96050,dropped,,nothing in the executable refers to it
 0x140a960f0,dropped,,nothing in the executable refers to it
 0x140a96190,dropped,,nothing in the executable refers to it
-0x140a96230,todo,,
+0x140a96230,ported,f4_ui::hud::quick_container::order::Shelf::fill,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
 0x140a96590,dropped,,nothing in the executable refers to it
 0x140a96890,dropped,,nothing that the game calls leads to it
 0x140a96980,todo,,
-0x140a96a70,todo,,
+0x140a96a70,generated,,
 0x140a96af0,dropped,,nothing in the executable refers to it
 0x140a96b20,dropped,,nothing in the executable refers to it
 0x140a97280,generated,,
@@ -4965,7 +4965,7 @@ address,status,rust_path,note
 0x140a97ef0,dropped,,nothing that the game calls leads to it
 0x140a97f80,dropped,,nothing in the executable refers to it
 0x140a98030,dropped,,nothing that the game calls leads to it
-0x140a980e0,todo,,
+0x140a980e0,generated,,
 0x140a98190,dropped,,nothing in the executable refers to it
 0x140a98200,dropped,,nothing in the executable refers to it
 0x140a98250,dropped,,nothing in the executable refers to it
@@ -4973,13 +4973,13 @@ address,status,rust_path,note
 0x140a98320,dropped,,nothing in the executable refers to it
 0x140a983b0,dropped,,nothing that the game calls leads to it
 0x140a98470,todo,,
-0x140a985c0,todo,,
+0x140a985c0,generated,,
 0x140a98690,dropped,,nothing in the executable refers to it
 0x140a98700,dropped,,nothing in the executable refers to it
 0x140a98770,dropped,,nothing in the executable refers to it
 0x140a98800,dropped,,nothing in the executable refers to it
-0x140a98890,todo,,
-0x140a98af0,todo,,
+0x140a98890,generated,,
+0x140a98af0,generated,,
 0x140a98ba0,merged,,0x140a98af0
 0x140a98c50,ported,f4_gameplay::inventory::extra::Inventory::best_battery,crates/f4-oracle/tests/item_cards/held.rs::the_same_battery_is_the_best
 0x140a98cf0,dropped,,nothing in the executable refers to it
@@ -5039,7 +5039,7 @@ address,status,rust_path,note
 0x140a99ee0,dropped,,nothing in the executable refers to it
 0x140a99fa0,generated,,
 0x140a99fd0,dropped,,nothing in the executable refers to it
-0x140a9a000,todo,,
+0x140a9a000,generated,,
 0x140a9a120,dropped,,nothing in the executable refers to it
 0x140a9a150,dropped,,nothing in the executable refers to it
 0x140a9a170,dropped,,nothing in the executable refers to it
@@ -5053,7 +5053,7 @@ address,status,rust_path,note
 0x140a9a270,dropped,,nothing in the executable refers to it
 0x140a9a2a0,dropped,,nothing in the executable refers to it
 0x140a9a2d0,dropped,,nothing in the executable refers to it
-0x140a9a300,todo,,
+0x140a9a300,generated,,
 0x140a9a430,dropped,,nothing in the executable refers to it
 0x140a9a460,generated,,
 0x140a9ac40,dropped,,nothing in the executable refers to it
@@ -5088,7 +5088,7 @@ address,status,rust_path,note
 0x140a9bd90,merged,,0x140a00870
 0x140a9be40,merged,,0x140a00870
 0x140a9bfc0,dropped,,nothing in the executable refers to it
-0x140a9c060,todo,,
+0x140a9c060,generated,,
 0x140a9c0f0,dropped,,nothing in the executable refers to it
 0x140a9c140,dropped,,nothing in the executable refers to it
 0x140a9c190,dropped,,nothing in the executable refers to it
@@ -5151,25 +5151,25 @@ address,status,rust_path,note
 0x140a9dbe0,dropped,,nothing in the executable refers to it
 0x140a9dc50,dropped,,nothing in the executable refers to it
 0x140a9dc90,dropped,,nothing in the executable refers to it
-0x140a9dcd0,todo,,
+0x140a9dcd0,generated,,
 0x140a9dd50,dropped,,nothing in the executable refers to it
-0x140a9e1a0,todo,,
+0x140a9e1a0,generated,,
 0x140a9e350,dropped,,nothing in the executable refers to it
 0x140a9e3a0,dropped,,nothing in the executable refers to it
-0x140a9e410,todo,,
+0x140a9e410,generated,,
 0x140a9e500,dropped,,nothing in the executable refers to it
-0x140a9e540,todo,,
+0x140a9e540,generated,,
 0x140a9e650,dropped,,nothing in the executable refers to it
 0x140a9e6d0,dropped,,nothing in the executable refers to it
-0x140a9e710,todo,,
+0x140a9e710,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a9e760,dropped,,nothing in the executable refers to it
 0x140a9e7a0,dropped,,nothing in the executable refers to it
 0x140a9e800,dropped,,nothing in the executable refers to it
 0x140a9e840,dropped,,nothing in the executable refers to it
-0x140a9e8b0,todo,,
-0x140a9e980,todo,,
+0x140a9e8b0,generated,,
+0x140a9e980,generated,,
 0x140a9e9c0,dropped,,nothing in the executable refers to it
-0x140a9ea30,todo,,
+0x140a9ea30,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a9eab0,dropped,,nothing in the executable refers to it
 0x140a9eaf0,dropped,,nothing in the executable refers to it
 0x140a9eb40,dropped,,nothing in the executable refers to it
@@ -5189,13 +5189,13 @@ address,status,rust_path,note
 0x140a9ef70,dropped,,nothing in the executable refers to it
 0x140a9efb0,dropped,,nothing in the executable refers to it
 0x140a9f000,dropped,,nothing in the executable refers to it
-0x140a9f040,todo,,
+0x140a9f040,generated,,
 0x140a9f0d0,dropped,,nothing in the executable refers to it
 0x140a9f110,dropped,,nothing in the executable refers to it
 0x140a9f150,dropped,,nothing in the executable refers to it
 0x140a9f1c0,dropped,,nothing in the executable refers to it
 0x140a9f200,dropped,,nothing in the executable refers to it
-0x140a9f260,todo,,
+0x140a9f260,ported,f4_ui::hud::quick_container::keeper::Keeper::look,crates/f4-oracle/tests/hud_rollover/container.rs::the_list_does_the_same
 0x140a9f300,dropped,,nothing in the executable refers to it
 0x140a9f340,dropped,,nothing in the executable refers to it
 0x140a9f380,dropped,,nothing in the executable refers to it
@@ -5249,9 +5249,9 @@ address,status,rust_path,note
 0x140aa0660,dropped,,nothing in the executable refers to it
 0x140aa06c0,generated,,
 0x140aa0720,dropped,,nothing in the executable refers to it
-0x140aa07b0,todo,,
-0x140aa0840,todo,,
-0x140aa08d0,todo,,
+0x140aa07b0,generated,,
+0x140aa0840,generated,,
+0x140aa08d0,ported,f4_ui::hud::quick_container::order::Shelf::fill,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
 0x140aa0a60,generated,,
 0x140aa0aa0,generated,,
 0x140aa0ae0,dropped,,nothing in the executable refers to it
@@ -5380,11 +5380,11 @@ address,status,rust_path,note
 0x140aa4110,merged,,0x140a010f0
 0x140aa4150,merged,,0x140a010f0
 0x140aa43b0,ported,f4_ui::hud::values::Fact::get,crates/f4-oracle/tests/hud_frame/facts.rs::everybody_learns_of_the_same_news
-0x140aa46e0,todo,,
-0x140aa4740,todo,,
-0x140aa47a0,todo,,
-0x140aa4800,todo,,
-0x140aa4860,todo,,
+0x140aa46e0,generated,,
+0x140aa4740,generated,,
+0x140aa47a0,generated,,
+0x140aa4800,generated,,
+0x140aa4860,generated,,
 0x140aa4980,generated,,
 0x140aa49b0,dropped,,nothing in the executable refers to it
 0x140aa49e0,merged,,0x140a02a40
@@ -5694,17 +5694,17 @@ address,status,rust_path,note
 0x140ab0ee0,merged,,0x140a02c50
 0x140ab1080,merged,,0x140a02c50
 0x140ab1220,crate,,std
-0x140ab1500,todo,,
-0x140ab1820,todo,,
-0x140ab19d0,todo,,
-0x140ab1c30,todo,,
+0x140ab1500,ported,f4_ui::hud::rollover::Rollover::new,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140ab1820,ported,f4_ui::hud::rollover::Rollover::update,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140ab19d0,ported,f4_ui::hud::rollover::Rollover::show,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
+0x140ab1c30,ported,f4_ui::hud::rollover::Rollover::hide_parts,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
 0x140ab1ca0,dropped,,nothing in the executable refers to it
 0x140ab1d20,dropped,,nothing in the executable refers to it
 0x140ab1da0,dropped,,nothing in the executable refers to it
 0x140ab1df0,dropped,,nothing in the executable refers to it
 0x140ab1e80,todo,,"belongs to the HUD, the task 2-ui-hud"
 0x140ab1ef0,dropped,,nothing in the executable refers to it
-0x140ab1f30,todo,,
+0x140ab1f30,ported,f4_ui::hud::rollover::Rollover::set_icons,crates/f4-oracle/tests/hud_rollover/movie.rs::the_movie_shows_the_same
 0x140ab2050,dropped,,nothing in the executable refers to it
 0x140ab20d0,dropped,,nothing in the executable refers to it
 0x140ab2160,dropped,,nothing in the executable refers to it
@@ -5755,7 +5755,7 @@ address,status,rust_path,note
 0x140ab3390,merged,,0x140a00870
 0x140ab3440,merged,,0x140a00870
 0x140ab34f0,dropped,,nothing in the executable refers to it
-0x140ab3550,todo,,
+0x140ab3550,generated,,
 0x140ab35c0,dropped,,nothing in the executable refers to it
 0x140ab3600,dropped,,nothing in the executable refers to it
 0x140ab3640,dropped,,nothing in the executable refers to it
@@ -5772,10 +5772,10 @@ address,status,rust_path,note
 0x140ab3bd0,dropped,,nothing in the executable refers to it
 0x140ab3c00,dropped,,nothing in the executable refers to it
 0x140ab3c30,dropped,,nothing in the executable refers to it
-0x140ab3c80,todo,,
+0x140ab3c80,generated,,
 0x140ab3e10,dropped,,nothing in the executable refers to it
 0x140ab3e40,dropped,,nothing in the executable refers to it
-0x140ab3ee0,todo,,
+0x140ab3ee0,generated,,
 0x140ab4040,generated,,
 0x140ab4090,generated,,
 0x140ab40e0,generated,,
@@ -5835,14 +5835,14 @@ address,status,rust_path,note
 0x140ab5db0,merged,,0x140a02c50
 0x140ab6060,merged,,0x1409f8a10
 0x140ab60b0,dropped,,nothing in the executable refers to it
-0x140ab6100,todo,,
-0x140ab6240,todo,,
+0x140ab6100,generated,,
+0x140ab6240,generated,,
 0x140ab66a0,todo,,
 0x140ab6aa0,todo,,
-0x140ab6bc0,todo,,
-0x140ab8390,todo,,
-0x140ab8470,todo,,
-0x140ab8530,todo,,
+0x140ab6bc0,ported,f4_ui::hud::rollover::finder::Finder::look,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab8390,ported,f4_ui::hud::rollover::finder::Finder::press,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab8470,ported,f4_ui::hud::rollover::finder::Finder::press,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab8530,ported,f4_ui::hud::rollover::finder::Finder::press,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab8610,todo,,
 0x140ab8690,todo,,
 0x140ab8720,dropped,,nothing in the executable refers to it
@@ -5865,107 +5865,107 @@ address,status,rust_path,note
 0x140ab8bb0,dropped,,nothing in the executable refers to it
 0x140ab8c20,dropped,,nothing in the executable refers to it
 0x140ab8c90,dropped,,nothing in the executable refers to it
-0x140ab8d10,todo,,
-0x140ab8db0,todo,,
-0x140ab8e50,todo,,
+0x140ab8d10,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab8db0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab8e50,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab8ee0,dropped,,nothing in the executable refers to it
-0x140ab8f30,todo,,
+0x140ab8f30,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab9040,dropped,,nothing in the executable refers to it
 0x140ab9070,dropped,,nothing in the executable refers to it
 0x140ab90e0,dropped,,nothing in the executable refers to it
 0x140ab9110,dropped,,nothing in the executable refers to it
 0x140ab9150,dropped,,nothing that the game calls leads to it
-0x140ab91c0,todo,,
-0x140ab92a0,todo,,
-0x140ab9370,todo,,
-0x140ab9470,todo,,
+0x140ab91c0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab92a0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab9370,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab9470,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab9500,dropped,,nothing in the executable refers to it
 0x140ab9530,dropped,,nothing in the executable refers to it
-0x140ab9610,todo,,
+0x140ab9610,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab9790,dropped,,nothing in the executable refers to it
 0x140ab9820,dropped,,nothing in the executable refers to it
 0x140ab9880,dropped,,nothing in the executable refers to it
 0x140ab98e0,dropped,,nothing in the executable refers to it
 0x140ab9940,dropped,,nothing in the executable refers to it
 0x140ab99b0,dropped,,nothing in the executable refers to it
-0x140ab9a10,todo,,
+0x140ab9a10,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab9b10,dropped,,nothing in the executable refers to it
-0x140ab9bb0,todo,,
-0x140ab9c60,todo,,
+0x140ab9bb0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab9c60,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab9ce0,dropped,,nothing in the executable refers to it
 0x140ab9d40,dropped,,nothing in the executable refers to it
-0x140ab9db0,todo,,
+0x140ab9db0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab9e40,dropped,,nothing in the executable refers to it
-0x140ab9ea0,todo,,
-0x140ab9f30,todo,,
+0x140ab9ea0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ab9f30,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ab9fe0,dropped,,nothing in the executable refers to it
-0x140aba060,todo,,
-0x140aba120,todo,,
-0x140aba1b0,todo,,
+0x140aba060,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140aba120,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140aba1b0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140aba240,dropped,,nothing in the executable refers to it
 0x140aba2d0,dropped,,nothing in the executable refers to it
-0x140aba360,todo,,
+0x140aba360,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140aba3f0,dropped,,nothing in the executable refers to it
 0x140aba460,dropped,,nothing in the executable refers to it
-0x140aba4b0,todo,,
+0x140aba4b0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140aba570,dropped,,nothing in the executable refers to it
 0x140aba5d0,dropped,,nothing in the executable refers to it
 0x140aba620,dropped,,nothing in the executable refers to it
 0x140aba670,dropped,,nothing in the executable refers to it
-0x140aba6b0,todo,,
-0x140aba770,todo,,
-0x140aba8c0,todo,,
+0x140aba6b0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140aba770,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140aba8c0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140aba960,dropped,,nothing in the executable refers to it
-0x140aba9d0,todo,,
-0x140abaa70,todo,,
-0x140abab90,todo,,
+0x140aba9d0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abaa70,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abab90,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abac40,dropped,,nothing in the executable refers to it
-0x140abac90,todo,,
+0x140abac90,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abad50,dropped,,nothing in the executable refers to it
-0x140abada0,todo,,
+0x140abada0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abae40,dropped,,nothing in the executable refers to it
 0x140abaed0,dropped,,nothing in the executable refers to it
 0x140abaf60,dropped,,nothing in the executable refers to it
 0x140abafe0,dropped,,nothing in the executable refers to it
-0x140abb050,todo,,
-0x140abb130,todo,,
-0x140abb210,todo,,
-0x140abb470,todo,,
-0x140abb5d0,todo,,
-0x140abb730,todo,,
+0x140abb050,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abb130,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abb210,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abb470,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abb5d0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abb730,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abb8e0,dropped,,nothing in the executable refers to it
 0x140abb910,dropped,,nothing in the executable refers to it
 0x140abb940,dropped,,nothing in the executable refers to it
 0x140abb980,dropped,,nothing in the executable refers to it
-0x140abba20,todo,,
+0x140abba20,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abbc30,dropped,,nothing in the executable refers to it
-0x140abbc90,todo,,
-0x140abbd60,todo,,
-0x140abbe90,todo,,
-0x140abc080,todo,,
+0x140abbc90,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abbd60,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abbe90,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abc080,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abc1c0,dropped,,nothing in the executable refers to it
-0x140abc240,todo,,
+0x140abc240,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abc460,dropped,,nothing in the executable refers to it
 0x140abc4a0,dropped,,nothing in the executable refers to it
 0x140abc550,dropped,,nothing in the executable refers to it
 0x140abc580,dropped,,nothing in the executable refers to it
 0x140abc5c0,dropped,,nothing in the executable refers to it
 0x140abc630,dropped,,nothing in the executable refers to it
-0x140abc690,todo,,
+0x140abc690,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abc730,dropped,,nothing in the executable refers to it
-0x140abc7a0,todo,,
+0x140abc7a0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abc850,dropped,,nothing in the executable refers to it
 0x140abc880,dropped,,nothing in the executable refers to it
-0x140abc8f0,todo,,
+0x140abc8f0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abc9b0,dropped,,nothing in the executable refers to it
-0x140abca30,todo,,
-0x140abcac0,todo,,
-0x140abcb50,todo,,
+0x140abca30,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abcac0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abcb50,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abcc00,dropped,,nothing in the executable refers to it
-0x140abccb0,todo,,
-0x140abcd70,todo,,
-0x140abce20,todo,,
-0x140abcec0,todo,,
+0x140abccb0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abcd70,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abce20,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140abcec0,ported,f4_ui::hud::rollover::rules::Sight::aim,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140abd110,dropped,,nothing in the executable refers to it
 0x140abd190,dropped,,nothing in the executable refers to it
 0x140abd210,dropped,,nothing in the executable refers to it
@@ -6222,21 +6222,21 @@ address,status,rust_path,note
 0x140ac5ef0,dropped,,nothing in the executable refers to it
 0x140ac63e0,dropped,,nothing in the executable refers to it
 0x140ac6420,merged,,0x140a9e540
-0x140ac6510,todo,,
-0x140ac6590,todo,,
+0x140ac6510,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ac6590,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac6600,dropped,,nothing in the executable refers to it
-0x140ac6640,todo,,
+0x140ac6640,generated,,
 0x140ac6740,dropped,,nothing in the executable refers to it
-0x140ac67a0,todo,,
+0x140ac67a0,generated,,
 0x140ac68b0,dropped,,nothing in the executable refers to it
 0x140ac68f0,dropped,,nothing in the executable refers to it
-0x140ac6930,todo,,
+0x140ac6930,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac69a0,dropped,,nothing in the executable refers to it
 0x140ac69e0,dropped,,nothing in the executable refers to it
 0x140ac6a20,dropped,,nothing in the executable refers to it
-0x140ac6a60,todo,,
-0x140ac6b60,todo,,
-0x140ac6c10,todo,,
+0x140ac6a60,generated,,
+0x140ac6b60,generated,,
+0x140ac6c10,generated,,
 0x140ac6dc0,dropped,,nothing in the executable refers to it
 0x140ac6e00,dropped,,nothing in the executable refers to it
 0x140ac6e40,dropped,,nothing in the executable refers to it
@@ -6244,7 +6244,7 @@ address,status,rust_path,note
 0x140ac6ec0,dropped,,nothing in the executable refers to it
 0x140ac6f00,dropped,,nothing in the executable refers to it
 0x140ac6f40,dropped,,nothing in the executable refers to it
-0x140ac6f80,todo,,
+0x140ac6f80,generated,,
 0x140ac7070,dropped,,nothing in the executable refers to it
 0x140ac70b0,dropped,,nothing in the executable refers to it
 0x140ac70f0,dropped,,nothing in the executable refers to it
@@ -6260,28 +6260,28 @@ address,status,rust_path,note
 0x140ac73c0,dropped,,nothing in the executable refers to it
 0x140ac7400,dropped,,nothing in the executable refers to it
 0x140ac7440,dropped,,nothing in the executable refers to it
-0x140ac7490,todo,,
+0x140ac7490,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac7500,dropped,,nothing in the executable refers to it
-0x140ac7550,todo,,
+0x140ac7550,generated,,
 0x140ac7590,dropped,,nothing in the executable refers to it
-0x140ac75d0,todo,,
-0x140ac7640,todo,,
-0x140ac76c0,todo,,
+0x140ac75d0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ac7640,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ac76c0,generated,,
 0x140ac77c0,dropped,,nothing in the executable refers to it
 0x140ac7810,merged,,0x140a6df90
 0x140ac7850,dropped,,nothing in the executable refers to it
-0x140ac78b0,todo,,
+0x140ac78b0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac7930,dropped,,nothing in the executable refers to it
 0x140ac7970,dropped,,nothing in the executable refers to it
-0x140ac79b0,todo,,
-0x140ac7a10,todo,,
+0x140ac79b0,generated,,
+0x140ac7a10,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac7a80,dropped,,nothing in the executable refers to it
 0x140ac7ac0,dropped,,nothing in the executable refers to it
 0x140ac7b10,merged,,0x140a9e1a0
-0x140ac7cc0,todo,,
-0x140ac7d40,todo,,
+0x140ac7cc0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ac7d40,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac7e20,dropped,,nothing in the executable refers to it
-0x140ac7e70,todo,,
+0x140ac7e70,generated,,
 0x140ac7f60,dropped,,nothing in the executable refers to it
 0x140ac7fa0,dropped,,nothing in the executable refers to it
 0x140ac7ff0,dropped,,nothing in the executable refers to it
@@ -6296,32 +6296,32 @@ address,status,rust_path,note
 0x140ac8270,dropped,,nothing in the executable refers to it
 0x140ac82d0,dropped,,nothing in the executable refers to it
 0x140ac8310,dropped,,nothing in the executable refers to it
-0x140ac8350,todo,,
+0x140ac8350,generated,,
 0x140ac8410,dropped,,nothing in the executable refers to it
-0x140ac8470,todo,,
+0x140ac8470,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac84b0,dropped,,nothing in the executable refers to it
-0x140ac84f0,todo,,
+0x140ac84f0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac8560,dropped,,nothing in the executable refers to it
-0x140ac85a0,todo,,
+0x140ac85a0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac8610,dropped,,nothing in the executable refers to it
-0x140ac8680,todo,,
+0x140ac8680,generated,,
 0x140ac8780,dropped,,nothing in the executable refers to it
 0x140ac87c0,dropped,,nothing in the executable refers to it
 0x140ac8800,dropped,,nothing in the executable refers to it
-0x140ac8840,todo,,
+0x140ac8840,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac88b0,dropped,,nothing in the executable refers to it
 0x140ac88f0,dropped,,nothing in the executable refers to it
 0x140ac8970,merged,,0x140ac8350
-0x140ac8a30,todo,,
+0x140ac8a30,generated,,
 0x140ac8ad0,dropped,,nothing in the executable refers to it
 0x140ac8b10,dropped,,nothing in the executable refers to it
 0x140ac8b60,dropped,,nothing in the executable refers to it
 0x140ac8ba0,dropped,,nothing in the executable refers to it
-0x140ac8be0,todo,,
-0x140ac8cd0,todo,,
-0x140ac8dc0,todo,,
-0x140ac8f00,todo,,
-0x140ac8f70,todo,,
+0x140ac8be0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ac8cd0,generated,,
+0x140ac8dc0,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ac8f00,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
+0x140ac8f70,ported,f4_ui::hud::rollover::rules::Sight::shown,crates/f4-oracle/tests/hud_rollover/prompts.rs::the_same_is_said
 0x140ac8fd0,dropped,,nothing in the executable refers to it
 0x140ac9010,dropped,,nothing in the executable refers to it
 0x140ac9050,dropped,,nothing in the executable refers to it
@@ -6548,7 +6548,7 @@ address,status,rust_path,note
 0x140ad0930,merged,,0x140a010f0
 0x140ad0970,merged,,0x140a010f0
 0x140ad0d80,dropped,,nothing in the executable refers to it
-0x140ad1180,todo,,
+0x140ad1180,generated,,
 0x140ad11e0,dropped,,nothing in the executable refers to it
 0x140ad1240,dropped,,nothing in the executable refers to it
 0x140ad13e0,merged,,0x140a02a40
@@ -7136,10 +7136,10 @@ address,status,rust_path,note
 0x140af03e0,dropped,,the kinds of damage and resistance are the enum Kind
 0x140af0400,dropped,,the kinds of damage and resistance are the enum Kind
 0x140af0410,todo,,
-0x140af0630,todo,,
+0x140af0630,ported,f4_ui::hud::quick_container::order::Shelf::gain,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
 0x140af0a00,todo,,
-0x140af0a60,todo,,
-0x140af0b00,todo,,
+0x140af0a60,ported,f4_ui::hud::quick_container::order::Shelf::compare,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
+0x140af0b00,ported,f4_ui::hud::quick_container::order::Shelf::compare,crates/f4-oracle/tests/item_cards/quick.rs::the_small_list_does_the_same
 0x140af1120,dropped,,nothing in the executable refers to it
 0x140af1170,ported,f4_ui::items::extra_worn::best_of_each,crates/f4-oracle/tests/item_cards/worn.rs::the_same_things_are_the_best
 0x140af12c0,ported,f4_ui::items::extra_worn::show_best,crates/f4-oracle/tests/item_cards/worn.rs::the_same_things_are_the_best
@@ -15489,7 +15489,7 @@ address,status,rust_path,note
 0x1412be490,todo,,
 0x1412be590,dropped,,nothing in the executable refers to it
 0x1412be5e0,dropped,,nothing in the executable refers to it
-0x1412be630,todo,,
+0x1412be630,ported,f4_ui::hud::rollover::command::Command::text,crates/f4-oracle/tests/hud_rollover/commands.rs::companions_are_told_the_same
 0x1412be980,dropped,,nothing in the executable refers to it
 0x1412bea10,ported,f4_platform::input::Input::label,crates/f4-oracle/tests/input.rs::labels_are_the_same
 0x1412c05b0,ported,f4_platform::input::pictures::picture,crates/f4-oracle/tests/input.rs::labels_are_the_same

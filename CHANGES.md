@@ -527,6 +527,11 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A single backdrop | Its edge is cut off at a pixel | As soft as those of several | Nobody | None |
 | A menu that stays the same | Is drawn in each frame | Is drawn once | Nobody, but it costs less | `movies_are_drawn_only_when_they_change` |
 | Orders to the HUD that show meters | Ask for actor values again | Show those from the beginning of the frame | Nobody | None |
+| Armor in the small list | All of a kind count with the parts of the one that is worn, if one is, otherwise without any, and with the health of the first | Each counts as it is, as in the menu | A piece with good parts can be higher up | `the_small_list_does_the_same` |
+| A companion who has nothing to do, in front of a door | "(null)" and the name | Nothing | Nobody | `companions_are_told_the_same` |
+| A list without entries | No line and the first line are chosen in turns | The first line | Nobody: it shows only if it is locked afterwards | `the_list_does_the_same` |
+| A list that got shorter than the chosen line before it was looked at again | Reads beyond its end | Takes nothing | Nobody | None |
+| Length of texts in a prompt | 511 bytes | No limit | Mods with very long names | None |
 
 ## Found, and not changed yet
 
@@ -667,3 +672,10 @@ Mistakes that mods may rely on:
 - **How magic looks** (`2-magic-looks`): rain or snow that a script takes away in 0 seconds stays for good, and what goes is seen in full at first, even if it was about to appear. Scripts do both, so it stays. A glow without any texture never begins and never ends by its time. A model without a behavior graph whose sequence `SpecialIdle_HitEffect` does not repeat is gone in its first step. A glow that waits for its textures when another one comes is not covered by it, and then takes its place. If a cell with a glow is unloaded, glows that it covered stay covered.
 - **Rules of building** (`2-build-rules`): repairs take a part of a part, and of what was chosen only a part goes. Something that takes nothing to build can never be repaired, unless building is free. A turret that breaks twice loses its resources twice, and gets back half of that. The search for a roof counts the height of a bed twice. A door that shares power with a terminal without wires keeps its link when that ends. Whether two things are wired is only asked of the first wire between them. Cleared settlements also store things outside their border, but scrap nothing there.
 - **Doing something with an object** (`2-procedures-use`): an idle waits until the head is turned exactly, as degrees are compared with radians. After loading, others are always warned before doors are locked, also if the package does not say so. Whoever takes something from somebody has taken one, however many it were. Once the last object of a list was used, the list stands for nothing. Numbers between two bounds never reach the higher one: how often somebody casts, and how many shots a volley has. A blow with a small chance is often passed over, also if there is no other one.
+- **Prompts for things without a name** (`2-hud-rollover`): their next line stands in the place of the name.
+- **The setting for the word "Disarm"** is called `sDisram`, and mods have to spell it like this.
+- **The order of a container's small list** never looks at the weapon in the player's hands, although it has a place for it.
+- **A full fusion core** counts as 100 (`fNewBatteryCapacity`) and what is left in a used one as a share of 1, so one that was never used always wins.
+- **Walking into things** (`2-walkers`): how hard something is pushed is meant to depend on how deep one is in it, but the original takes how far its center of mass is from its origin, so clutter with a center far from it jumps away (`things_are_pushed_as_hard`).
+- **Standing on something that rolls** (`2-walkers`): its turning around its own axes is taken as if it were around those of the world, so one is carried to a wrong side.
+- **People and bumpers as upright walls** (`2-walkers`): how much a surface points to a side is `x + y`, so one that points exactly to the south-east or north-west is not stood up (`the_game_treats_what_is_touched_in_the_same_way`).
