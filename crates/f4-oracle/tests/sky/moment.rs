@@ -326,10 +326,7 @@ impl Moons {
                 let name: usize = self.moons[place].get(TEXTURES + phase * 0x10);
                 // SAFETY: the address of a text.
                 let name = unsafe { game::text(name as *const u8) };
-                assert_eq!(
-                    format!("Data/Textures/{}", moon.kind.texture(moon.phase).replace('\\', "/")),
-                    name
-                );
+                assert_eq!(format!("Data/Textures/{}", moon.kind.texture(moon.phase).replace('\\', "/")), name);
             }
         }
     }
