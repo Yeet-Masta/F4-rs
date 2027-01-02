@@ -6,7 +6,7 @@ use f4_core::name::Name;
 use slotmap::{SecondaryMap, SlotMap, new_key_type};
 
 use crate::{
-    Handle,
+    Handle, StackId,
     class::{ClassId, Classes, Element, Operand, StructId, Type},
 };
 
@@ -116,6 +116,10 @@ pub(crate) struct Object {
     pub variables: Vec<Variable>,
     /// Whether its class and all that it extends can be used. Otherwise it cannot do anything.
     pub is_valid: bool,
+    /// The stack that is in it. All others have to wait until it leaves.
+    pub inside: Option<StackId>,
+    /// Whether it was on something and is not any more. It stays as long as something else has it.
+    pub is_dropped: bool,
 }
 
 /// The items of an array. All have the same type at first, but a cast can leave nothing in the place of one.
@@ -140,8 +144,8 @@ pub(crate) enum Location {
 
 /// All objects, arrays and structs.
 ///
-/// Scripts share arrays and structs, and nobody says when the last one is done with them. So [`sweep`](Self::sweep)
-/// frees what cannot be reached any more.
+/// Scripts share them, and nobody says when the last one is done with something. So [`sweep`](Self::sweep) frees what
+/// cannot be reached any more.
 #[derive(Debug)]
 pub(crate) struct Heap {
     pub objects: SlotMap<ObjectId, Object>,
@@ -149,6 +153,8 @@ pub(crate) struct Heap {
     pub records: SlotMap<RecordId, Vec<Variable>>,
     /// With more arrays and structs than this, it is worth looking for some to free.
     enough: usize,
+    /// How much was done since the last time that somebody looked for what can be freed.
+    work: usize,
 }
 
 /// With fewer arrays and structs than this, looking for some to free takes longer than it is worth.
@@ -156,7 +162,13 @@ const FEW: usize = 4096;
 
 impl Default for Heap {
     fn default() -> Self {
-        Self { objects: SlotMap::default(), arrays: SlotMap::default(), records: SlotMap::default(), enough: FEW }
+        Self {
+            objects: SlotMap::default(),
+            arrays: SlotMap::default(),
+            records: SlotMap::default(),
+            enough: FEW,
+            work: 0,
+        }
     }
 }
 
@@ -172,27 +184,52 @@ impl Heap {
         self.arrays.len() + self.records.len() > self.enough
     }
 
-    /// Frees all arrays and structs that neither objects nor these variables lead to.
-    pub fn sweep<'a>(&mut self, variables: impl IntoIterator<Item = &'a Variable>) {
+    /// Whether enough updates have gone by to look for objects that can go away. The more there is to look at, the rarer
+    /// that is, so that it never takes much of a frame on average.
+    pub fn is_due(&mut self) -> bool {
+        /// How many objects, arrays and structs are worth one update.
+        const EACH: usize = 256;
+
+        self.work += EACH;
+        self.work >= self.objects.len() + self.arrays.len() + self.records.len()
+    }
+
+    /// Frees all arrays, structs and [dropped](Object::is_dropped) objects that nothing else leads to. `variables` and
+    /// `objects` are what stacks have. Returns what still can be used.
+    pub fn sweep<'a>(
+        &mut self,
+        variables: impl IntoIterator<Item = &'a Variable>,
+        objects: impl IntoIterator<Item = ObjectId>,
+    ) -> Reached {
         let mut reached = Reached::default();
         variables.into_iter().for_each(|variable| reached.add(variable));
-        self.objects.values().flat_map(|object| &object.variables).for_each(|variable| reached.add(variable));
+        objects.into_iter().for_each(|object| reached.add_object(object));
+        let stay = self.objects.values().filter(|object| !object.is_dropped);
+        stay.flat_map(|object| &object.variables).for_each(|variable| reached.add(variable));
         while let Some(next) = reached.open.pop() {
             let inside = match next {
+                Shared::Object(id) => {
+                    self.objects.get(id).filter(|object| object.is_dropped).map(|object| &object.variables)
+                }
                 Shared::Array(id) => self.arrays.get(id).map(|array| &array.items),
                 Shared::Record(id) => self.records.get(id),
             };
             inside.into_iter().flatten().for_each(|variable| reached.add(variable));
         }
+        self.objects.retain(|id, object| !object.is_dropped || reached.objects.contains_key(id));
         self.arrays.retain(|id, _| reached.arrays.contains_key(id));
         self.records.retain(|id, _| reached.records.contains_key(id));
         self.enough = FEW.max(2 * (self.arrays.len() + self.records.len()));
+        self.work = 0;
+        reached
     }
 }
 
 /// What can still be used.
 #[derive(Default)]
-struct Reached {
+pub(crate) struct Reached {
+    /// Those that a variable has. Others can still be on something.
+    pub objects: SecondaryMap<ObjectId, ()>,
     arrays: SecondaryMap<ArrayId, ()>,
     records: SecondaryMap<RecordId, ()>,
     /// Those whose variables have not been looked at.
@@ -201,11 +238,18 @@ struct Reached {
 
 /// Something that several variables can have.
 enum Shared {
+    Object(ObjectId),
     Array(ArrayId),
     Record(RecordId),
 }
 
 impl Reached {
+    fn add_object(&mut self, id: ObjectId) {
+        if self.objects.insert(id, ()).is_none() {
+            self.open.push(Shared::Object(id));
+        }
+    }
+
     fn add(&mut self, variable: &Variable) {
         match variable {
             &Variable::Array(_, Some(id)) => {
@@ -219,9 +263,9 @@ impl Reached {
                 }
             }
             Variable::Any(Some(value)) => self.add(value),
-            // Objects stay for as long as the machine.
+            &Variable::Object(_, Some(id)) => self.add_object(id),
             Variable::None
-            | Variable::Object(..)
+            | Variable::Object(_, None)
             | Variable::Text(_)
             | Variable::Integer(_)
             | Variable::Number(_)
@@ -252,10 +296,10 @@ mod tests {
         assert_eq!(heap.arrays.len(), 4);
 
         let variable = Variable::Array(Element::Any, Some(outer));
-        heap.sweep([&variable]);
+        heap.sweep([&variable], []);
         assert_eq!(heap.arrays.len(), 2);
         assert!(heap.arrays.contains_key(outer));
-        heap.sweep([]);
+        heap.sweep([], []);
         assert!(heap.arrays.is_empty());
     }
 }

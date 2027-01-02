@@ -4,7 +4,7 @@ use std::slice;
 
 use f4_oracle::{
     game::{Game, game},
-    player::{Call, Data, Input, Shown},
+    player::{Answers, Call, Data, Input, Shown},
     scaleform::Movie,
 };
 
@@ -142,7 +142,7 @@ fn the_movie_gets_what_the_game_answers() {
         let function = format!("{CONSOLE}.BGSCodeObj.executeCommand");
         assert_eq!(movie.call(&function, &[]), Some(Data::Nothing));
         for answer in [Data::Number(7.0), "done".into(), Data::List(vec![Data::Bool(false)])] {
-            movie.answer("executeCommand", answer.clone());
+            movie.answer(&Answers::always("executeCommand", answer.clone()));
             assert_eq!(movie.call(&function, slice::from_ref(&answer)), Some(answer));
         }
         let arguments: Vec<_> = movie.take_calls().into_iter().map(|call| call.arguments).collect();
