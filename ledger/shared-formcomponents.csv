@@ -7,16 +7,16 @@ address,status,rust_path,note
 0x140046e70,todo,,
 0x140046ed0,ported,f4_forms::part::Part,
 0x140046f80,todo,,
-0x140047310,todo,,
+0x140047310,ported,f4_forms::instance::Assembly::group_of,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140047410,todo,,
 0x140047620,ported,f4_forms::record::Field::links,
 0x140047740,ported,f4_forms::part::Part,
 0x1400478b0,ported,f4_forms::inheritance::take_traits,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140047980,todo,,
+0x140047980,ported,f4_forms::instance::Assembly::group_of,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x140047a20,dropped,,nothing in the executable refers to it
 0x140047a90,dropped,,nothing in the executable refers to it
-0x140047b10,todo,,
-0x140047b80,todo,,
+0x140047b10,generated,,
+0x140047b80,merged,,0x1409d7410
 0x140047c30,dropped,,nothing in the executable refers to it
 0x140047c50,dropped,,nothing in the executable refers to it
 0x140047c70,todo,,
@@ -25,19 +25,19 @@ address,status,rust_path,note
 0x140047e80,todo,,
 0x140047ef0,todo,,
 0x140047f70,dropped,,nothing in the executable refers to it
-0x140048000,todo,,
-0x140048080,todo,,
-0x140048140,todo,,
+0x140048000,dropped,,only functions and tables that nothing uses refer to it
+0x140048080,generated,,
+0x140048140,generated,,
 0x1400482b0,dropped,,nothing in the executable refers to it
 0x140048360,dropped,,nothing in the executable refers to it
 0x1400484f0,dropped,,nothing in the executable refers to it
 0x140048550,dropped,,nothing in the executable refers to it
-0x1400485f0,todo,,
+0x1400485f0,merged,,0x14088b4b0
 0x140048790,dropped,,nothing in the executable refers to it
-0x1400487e0,todo,,
+0x1400487e0,generated,,
 0x140048860,dropped,,nothing in the executable refers to it
-0x1400488b0,todo,,
-0x140048910,todo,,
+0x1400488b0,generated,,
+0x140048910,generated,,
 0x140048960,dropped,,nothing in the executable refers to it
 0x1400489c0,dropped,,nothing in the executable refers to it
 0x140048a00,dropped,,nothing in the executable refers to it
@@ -48,10 +48,10 @@ address,status,rust_path,note
 0x140048cb0,todo,,
 0x140048cc0,dropped,,nothing in the executable refers to it
 0x140048d40,dropped,,nothing in the executable refers to it
-0x140048da0,todo,,
+0x140048da0,dropped,,only functions and tables that nothing uses refer to it
 0x140048e50,todo,,
 0x140048e60,todo,,
-0x140048e70,todo,,
+0x140048e70,generated,,
 0x140048ed0,dropped,,nothing in the executable refers to it
 0x140048f40,todo,,
 0x140048f50,dropped,,nothing in the executable refers to it
@@ -60,7 +60,7 @@ address,status,rust_path,note
 0x140049000,ported,f4_forms::record::Field::links,
 0x1400491d0,ported,f4_forms::record::Field::links,
 0x140049370,dropped,,nothing in the executable refers to it
-0x1400493a0,todo,,
+0x1400493a0,generated,,
 0x1400493b0,dropped,,nothing in the executable refers to it
 0x1400493c0,dropped,,nothing in the executable refers to it
 0x1400493d0,dropped,,nothing in the executable refers to it
@@ -70,40 +70,40 @@ address,status,rust_path,note
 0x140049410,dropped,,nothing in the executable refers to it
 0x140049420,dropped,,nothing in the executable refers to it
 0x140049430,dropped,,nothing in the executable refers to it
-0x140049460,todo,,
-0x140049570,todo,,
+0x140049460,generated,,
+0x140049570,generated,,
 0x1400495d0,dropped,,nothing in the executable refers to it
 0x140049620,dropped,,nothing in the executable refers to it
 0x140049640,dropped,,nothing in the executable refers to it
-0x1400496d0,todo,,
-0x140049820,todo,,
+0x1400496d0,generated,,
+0x140049820,generated,,
 0x140049920,todo,,
-0x140049940,todo,,
+0x140049940,generated,,
 0x140049960,todo,,
 0x140049970,todo,,
 0x140049980,todo,,
 0x1400499a0,todo,,
 0x1400499f0,todo,,
 0x140049a40,dropped,,nothing in the executable refers to it
-0x140049ab0,todo,,
+0x140049ab0,generated,,
 0x140049b10,todo,,
-0x140049b30,todo,,
+0x140049b30,generated,,
 0x140049b50,todo,,
 0x140049b60,todo,,
 0x140049b70,todo,,
 0x140049b90,todo,,
 0x140049c00,todo,,
-0x140049c60,todo,,
+0x140049c60,dropped,,only functions and tables that nothing uses refer to it
 0x140049ce0,dropped,,nothing in the executable refers to it
-0x140049d10,todo,,
+0x140049d10,generated,,
 0x140049d80,todo,,
 0x140049da0,todo,,
 0x140049db0,todo,,
 0x140049dc0,todo,,
 0x140049e30,ported,f4_forms::inheritance::People::appear,crates/f4-oracle/tests/record_values/templates.rs::people_appear_the_same
-0x140049e90,todo,,
+0x140049e90,dropped,,only functions and tables that nothing uses refer to it
 0x140049f20,dropped,,nothing in the executable refers to it
-0x140049f50,todo,,
+0x140049f50,generated,,
 0x140049fa0,todo,,
 0x140049fb0,todo,,
 0x140049fc0,todo,,
@@ -111,7 +111,7 @@ address,status,rust_path,note
 0x14004a000,todo,,
 0x14004a010,todo,,
 0x14004a080,todo,,
-0x14004a0d0,todo,,
+0x14004a0d0,generated,,
 0x14004a120,todo,,
 0x14004a130,dropped,,nothing in the executable refers to it
 0x14004a1f0,dropped,,nothing in the executable refers to it
@@ -123,11 +123,11 @@ address,status,rust_path,note
 0x14004a5d0,dropped,,nothing in the executable refers to it
 0x14004a6c0,todo,,
 0x14004a7d0,todo,,
-0x14004a8d0,todo,,
+0x14004a8d0,ported,f4_forms::instance::choice::Assembler::assemble,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004b000,dropped,,nothing in the executable refers to it
 0x14004b070,dropped,,nothing in the executable refers to it
 0x14004b120,ported,f4_forms::template::Modifications,
-0x14004b240,todo,,
+0x14004b240,dropped,,"Sorts changes by operation in advance. They are applied by operation anyway, so it changes nothing"
 0x14004b390,todo,,
 0x14004b460,dropped,,nothing in the executable refers to it
 0x14004b4b0,dropped,,nothing in the executable refers to it
@@ -140,18 +140,18 @@ address,status,rust_path,note
 0x14004b9f0,dropped,,nothing in the executable refers to it
 0x14004ba30,dropped,,nothing in the executable refers to it
 0x14004ba70,dropped,,nothing in the executable refers to it
-0x14004baa0,todo,,
+0x14004baa0,ported,f4_forms::instance::choice::Collecting::collect,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004c2a0,dropped,,nothing in the executable refers to it
-0x14004c2f0,todo,,
+0x14004c2f0,ported,f4_forms::instance::choice::Collecting::pick_from,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004c530,dropped,,nothing in the executable refers to it
 0x14004c570,dropped,,nothing in the executable refers to it
 0x14004c5b0,dropped,,nothing in the executable refers to it
 0x14004c630,dropped,,nothing in the executable refers to it
 0x14004c6c0,dropped,,nothing in the executable refers to it
-0x14004c710,todo,,
+0x14004c710,dropped,,only functions and tables that nothing uses refer to it
 0x14004c790,dropped,,nothing in the executable refers to it
-0x14004c7b0,todo,,
-0x14004c8a0,todo,,
+0x14004c7b0,dropped,,only functions and tables that nothing uses refer to it
+0x14004c8a0,merged,,0x1409d7410
 0x14004c950,todo,,
 0x14004caf0,dropped,,nothing in the executable refers to it
 0x14004cb50,dropped,,nothing in the executable refers to it
@@ -163,13 +163,13 @@ address,status,rust_path,note
 0x14004d020,dropped,,nothing in the executable refers to it
 0x14004d140,dropped,,nothing in the executable refers to it
 0x14004d1a0,dropped,,nothing in the executable refers to it
-0x14004d200,todo,,
+0x14004d200,ported,f4_forms::instance::choice::Collecting::remove_loose,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x14004d310,dropped,,nothing in the executable refers to it
 0x14004d3f0,dropped,,nothing in the executable refers to it
 0x14004d4d0,dropped,,nothing in the executable refers to it
 0x14004d570,dropped,,nothing in the executable refers to it
 0x14004d610,todo,,
-0x14004d750,todo,,
+0x14004d750,dropped,,only functions and tables that nothing uses refer to it
 0x14004d7e0,dropped,,nothing in the executable refers to it
 0x14004d890,dropped,,nothing in the executable refers to it
 0x14004d960,dropped,,nothing in the executable refers to it
@@ -188,20 +188,20 @@ address,status,rust_path,note
 0x14004dda0,dropped,,nothing in the executable refers to it
 0x14004dde0,todo,,
 0x14004dfe0,dropped,,nothing in the executable refers to it
-0x14004e010,todo,,
+0x14004e010,generated,,
 0x14004e070,dropped,,nothing in the executable refers to it
 0x14004e0d0,dropped,,nothing in the executable refers to it
-0x14004e140,todo,,
+0x14004e140,generated,,
 0x14004e1b0,dropped,,nothing in the executable refers to it
 0x14004e1f0,dropped,,nothing in the executable refers to it
 0x14004e230,dropped,,nothing in the executable refers to it
-0x14004e270,todo,,
+0x14004e270,dropped,,only functions and tables that nothing uses refer to it
 0x14004e320,dropped,,nothing in the executable refers to it
 0x14004e390,dropped,,nothing in the executable refers to it
 0x14004e3c0,dropped,,nothing in the executable refers to it
-0x14004e3f0,todo,,
-0x14004e540,todo,,
-0x14004e630,todo,,
+0x14004e3f0,generated,,
+0x14004e540,generated,,
+0x14004e630,generated,,
 0x14004e6a0,ported,f4_forms::template::Modifications,
 0x14004e770,dropped,,nothing in the executable refers to it
 0x14004e7f0,dropped,,nothing in the executable refers to it
@@ -209,14 +209,14 @@ address,status,rust_path,note
 0x14004e940,dropped,,nothing in the executable refers to it
 0x14004e9c0,dropped,,nothing in the executable refers to it
 0x14004ea50,dropped,,nothing in the executable refers to it
-0x14004eaa0,todo,,
+0x14004eaa0,generated,,
 0x14004eb70,todo,,
 0x14004ec50,dropped,,nothing in the executable refers to it
 0x14004eca0,dropped,,nothing in the executable refers to it
 0x14004ecf0,dropped,,nothing in the executable refers to it
 0x14004edf0,dropped,,nothing in the executable refers to it
 0x14004ee30,dropped,,nothing in the executable refers to it
-0x14004f010,todo,,
+0x14004f010,dropped,,only functions and tables that nothing uses refer to it
 0x14004f1e0,todo,,
 0x14004f200,dropped,,nothing in the executable refers to it
 0x14004f210,dropped,,nothing in the executable refers to it
@@ -235,41 +235,41 @@ address,status,rust_path,note
 0x1400504d0,todo,,
 0x140050580,ported,f4_forms::template::Template,
 0x140050720,dropped,,nothing in the executable refers to it
-0x140050810,todo,,
+0x140050810,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140050950,todo,,
 0x1400509e0,dropped,,nothing in the executable refers to it
-0x140050a40,todo,,
-0x140050a90,todo,,
-0x140050ae0,todo,,
-0x140050bd0,todo,,
-0x140050c00,todo,,
+0x140050a40,ported,f4_forms::instance::choice::levels,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140050a90,ported,f4_forms::instance::choice::levels,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140050ae0,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140050bd0,ported,f4_forms::instance::Buildable::lineage,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140050c00,dropped,,only functions and tables that nothing uses refer to it
 0x140050c80,todo,,
 0x140050d00,ported,f4_forms::template::Template,
-0x140050ef0,todo,,
+0x140050ef0,ported,f4_forms::instance::choice::levels,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140051060,todo,,
 0x1400510c0,ported,f4_forms::template::Template,
 0x140051140,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x140051370,todo,,
+0x140051370,ported,f4_forms::instance::Buildable::lineage,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140051400,ported,f4_forms::template::Template,
 0x140051600,todo,,
 0x140051700,todo,,
-0x1400517b0,todo,,
+0x1400517b0,ported,f4_forms::instance::choice::Assembler::choose,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140051be0,dropped,,nothing in the executable refers to it
 0x140051c30,dropped,,nothing in the executable refers to it
 0x140051cb0,dropped,,nothing in the executable refers to it
-0x140051ce0,todo,,
+0x140051ce0,dropped,,only functions and tables that nothing uses refer to it
 0x140051d40,dropped,,nothing in the executable refers to it
 0x140051db0,dropped,,nothing in the executable refers to it
 0x140051e10,dropped,,nothing in the executable refers to it
 0x140051e80,dropped,,nothing in the executable refers to it
 0x140051f00,dropped,,nothing in the executable refers to it
 0x140051f90,dropped,,nothing in the executable refers to it
-0x140051fe0,todo,,
+0x140051fe0,dropped,,only functions and tables that nothing uses refer to it
 0x140052060,dropped,,nothing in the executable refers to it
-0x140052080,todo,,
+0x140052080,dropped,,only functions and tables that nothing uses refer to it
 0x140052110,dropped,,nothing in the executable refers to it
 0x140052170,dropped,,nothing in the executable refers to it
-0x1400521e0,todo,,
+0x1400521e0,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1400522d0,dropped,,nothing in the executable refers to it
 0x140052320,dropped,,nothing in the executable refers to it
 0x140052390,dropped,,nothing in the executable refers to it
@@ -280,9 +280,9 @@ address,status,rust_path,note
 0x1400524d0,dropped,,nothing in the executable refers to it
 0x140052570,todo,,
 0x140052610,dropped,,nothing in the executable refers to it
-0x140052690,todo,,
+0x140052690,generated,,
 0x1400526f0,todo,,
-0x140052790,todo,,
+0x140052790,generated,,
 0x140052800,dropped,,nothing in the executable refers to it
 0x140052860,dropped,,nothing in the executable refers to it
 0x1400528a0,dropped,,nothing in the executable refers to it
@@ -293,7 +293,7 @@ address,status,rust_path,note
 0x140052970,dropped,,nothing in the executable refers to it
 0x140052980,ported,f4_forms::template::Template,
 0x140052990,todo,,
-0x1400529a0,todo,,
+0x1400529a0,ported,f4_forms::instance::choice::Assembler::fits,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x140052a30,todo,,
 0x140052a40,dropped,,nothing in the executable refers to it
 0x140052a50,dropped,,nothing in the executable refers to it
@@ -322,16 +322,16 @@ address,status,rust_path,note
 0x140053840,dropped,,nothing in the executable refers to it
 0x1400538c0,dropped,,nothing in the executable refers to it
 0x140053950,dropped,,nothing in the executable refers to it
-0x140053970,todo,,
+0x140053970,dropped,,only functions and tables that nothing uses refer to it
 0x1400539c0,dropped,,nothing in the executable refers to it
-0x140053a10,todo,,
+0x140053a10,dropped,,only functions and tables that nothing uses refer to it
 0x140053a70,todo,,
-0x140053b70,todo,,
+0x140053b70,dropped,,only functions and tables that nothing uses refer to it
 0x140053bf0,todo,,
-0x140053cb0,todo,,
+0x140053cb0,merged,,0x140053bf0
 0x140053dc0,todo,,
-0x140053ea0,todo,,
-0x140053ed0,todo,,
+0x140053ea0,dropped,,only functions and tables that nothing uses refer to it
+0x140053ed0,generated,,
 0x140053f30,todo,,
 0x140054060,todo,,
 0x140054070,dropped,,nothing in the executable refers to it
@@ -339,11 +339,11 @@ address,status,rust_path,note
 0x1400540a0,todo,,
 0x1400540b0,dropped,,nothing in the executable refers to it
 0x1400540d0,dropped,,nothing in the executable refers to it
-0x1400540e0,todo,,
+0x1400540e0,dropped,,only functions and tables that nothing uses refer to it
 0x1400540f0,dropped,,nothing in the executable refers to it
 0x140054130,dropped,,nothing in the executable refers to it
 0x140054170,todo,,
-0x1400541c0,todo,,
+0x1400541c0,merged,,0x140005140
 0x140054320,todo,,
 0x140054330,dropped,,nothing in the executable refers to it
 0x140054340,dropped,,nothing in the executable refers to it
@@ -358,12 +358,12 @@ address,status,rust_path,note
 0x140054650,dropped,,nothing in the executable refers to it
 0x1400546d0,dropped,,nothing in the executable refers to it
 0x140054780,dropped,,nothing in the executable refers to it
-0x1400547d0,todo,,
+0x1400547d0,dropped,,only functions and tables that nothing uses refer to it
 0x140054850,dropped,,nothing in the executable refers to it
-0x140054870,todo,,
+0x140054870,dropped,,only functions and tables that nothing uses refer to it
 0x1400548c0,todo,,
 0x140054950,dropped,,nothing in the executable refers to it
-0x140054980,todo,,
+0x140054980,generated,,
 0x1400549d0,todo,,
 0x1400549e0,todo,,
 0x140054a00,todo,,
@@ -373,9 +373,9 @@ address,status,rust_path,note
 0x140054ae0,todo,,
 0x140054b40,dropped,,nothing in the executable refers to it
 0x140054b80,dropped,,nothing in the executable refers to it
-0x140054bf0,todo,,
+0x140054bf0,dropped,,only functions and tables that nothing uses refer to it
 0x140054c80,dropped,,nothing in the executable refers to it
-0x140054cb0,todo,,
+0x140054cb0,generated,,
 0x140054d00,todo,,
 0x140054d10,todo,,
 0x140054d20,dropped,,nothing in the executable refers to it
@@ -390,7 +390,7 @@ address,status,rust_path,note
 0x140054e80,dropped,,nothing in the executable refers to it
 0x140054e90,dropped,,nothing in the executable refers to it
 0x140054f20,dropped,,nothing in the executable refers to it
-0x140054f40,todo,,
+0x140054f40,dropped,,only functions and tables that nothing uses refer to it
 0x140054f70,todo,,
 0x140054fe0,todo,,
 0x140054ff0,todo,,
@@ -409,43 +409,43 @@ address,status,rust_path,note
 0x1400559f0,dropped,,nothing in the executable refers to it
 0x140055a10,dropped,,nothing in the executable refers to it
 0x140055a30,todo,,
-0x140055b10,todo,,
+0x140055b10,merged,,0x140047c70
 0x140055be0,dropped,,nothing in the executable refers to it
-0x140055c60,todo,,
-0x140055ce0,todo,,
-0x140055da0,todo,,
-0x140055f20,todo,,
+0x140055c60,dropped,,only functions and tables that nothing uses refer to it
+0x140055ce0,generated,,
+0x140055da0,generated,,
+0x140055f20,generated,,
 0x140056090,todo,,
-0x140056120,todo,,
-0x140056320,todo,,
+0x140056120,dropped,,only functions and tables that nothing uses refer to it
+0x140056320,merged,,0x14088b4b0
 0x140056430,dropped,,nothing in the executable refers to it
 0x140056480,dropped,,nothing in the executable refers to it
 0x1400564d0,todo,,
 0x140056540,dropped,,nothing in the executable refers to it
 0x1400565b0,dropped,,nothing in the executable refers to it
 0x140056610,dropped,,nothing in the executable refers to it
-0x140056670,todo,,
-0x140056720,todo,,
+0x140056670,dropped,,only functions and tables that nothing uses refer to it
+0x140056720,generated,,
 0x140056780,dropped,,nothing in the executable refers to it
-0x140056810,todo,,
+0x140056810,generated,,
 0x140056820,todo,,
-0x140056830,todo,,
-0x140056840,todo,,
+0x140056830,generated,,
+0x140056840,generated,,
 0x140056850,dropped,,nothing in the executable refers to it
 0x140056860,dropped,,nothing in the executable refers to it
-0x140056870,todo,,
+0x140056870,generated,,
 0x140056980,dropped,,nothing in the executable refers to it
 0x1400569d0,dropped,,nothing in the executable refers to it
 0x1400569f0,dropped,,nothing in the executable refers to it
 0x140056a50,dropped,,nothing in the executable refers to it
 0x140056a80,dropped,,nothing in the executable refers to it
-0x140056ae0,todo,,
-0x140056b50,todo,,
-0x140056ca0,todo,,
+0x140056ae0,dropped,,only functions and tables that nothing uses refer to it
+0x140056b50,generated,,
+0x140056ca0,dropped,,only functions and tables that nothing uses refer to it
 0x140138050,dropped,,nothing in the executable refers to it
 0x1401380a0,dropped,,nothing in the executable refers to it
 0x1401380f0,todo,,
-0x140138110,todo,,
+0x140138110,generated,,
 0x140138150,todo,,
 0x140138160,ported,f4_forms::person::Attacks,
 0x140138190,ported,f4_forms::inheritance::attacks,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
@@ -457,17 +457,17 @@ address,status,rust_path,note
 0x140138460,dropped,,nothing in the executable refers to it
 0x1401384e0,dropped,,nothing in the executable refers to it
 0x140138570,dropped,,nothing in the executable refers to it
-0x140138590,todo,,
-0x1401385e0,todo,,
-0x140138630,todo,,
+0x140138590,dropped,,only functions and tables that nothing uses refer to it
+0x1401385e0,dropped,,only functions and tables that nothing uses refer to it
+0x140138630,dropped,,only functions and tables that nothing uses refer to it
 0x140138700,dropped,,nothing in the executable refers to it
 0x140138740,dropped,,nothing in the executable refers to it
-0x1401387a0,todo,,
+0x1401387a0,generated,,
 0x140138860,todo,,
 0x140138930,dropped,,nothing in the executable refers to it
 0x140138980,dropped,,nothing in the executable refers to it
 0x1401389d0,todo,,
-0x1401389f0,todo,,
+0x1401389f0,generated,,
 0x140138a10,todo,,
 0x140138a20,todo,,
 0x140138a30,todo,,
@@ -478,31 +478,31 @@ address,status,rust_path,note
 0x140138af0,todo,,
 0x140138b20,dropped,,nothing in the executable refers to it
 0x140138b50,dropped,,nothing in the executable refers to it
-0x140138b60,todo,,
+0x140138b60,dropped,,only functions and tables that nothing uses refer to it
 0x140138be0,dropped,,nothing in the executable refers to it
 0x140138c70,dropped,,nothing in the executable refers to it
-0x140138cc0,todo,,
+0x140138cc0,dropped,,only functions and tables that nothing uses refer to it
 0x140138d40,dropped,,nothing in the executable refers to it
-0x140138d60,todo,,
-0x140138da0,todo,,
+0x140138d60,dropped,,only functions and tables that nothing uses refer to it
+0x140138da0,generated,,
 0x140138df0,todo,,
 0x140138e10,todo,,
 0x140138e30,todo,,
 0x140138e40,todo,,
 0x140138f10,todo,,
 0x140138f60,todo,,
-0x140138fc0,todo,,
-0x140139080,todo,,
-0x140139150,todo,,
-0x140139240,todo,,
+0x140138fc0,ported,f4_forms::instance::change::Block::set_impacts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140139080,ported,f4_forms::instance::change::Block::set_material,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140139150,generated,,
+0x140139240,dropped,,only functions and tables that nothing uses refer to it
 0x140139270,ported,f4_forms::destructible::Destructible,
 0x1401392e0,todo,,
 0x1401393d0,dropped,,nothing in the executable refers to it
-0x140139450,todo,,
+0x140139450,generated,,
 0x140139540,todo,,
 0x140139560,ported,f4_forms::destructible::Destructible,
 0x140139580,todo,,
-0x1401395b0,todo,,
+0x1401395b0,dropped,,it does nothing: it only returns
 0x1401395c0,ported,f4_forms::destructible::Destructible,
 0x1401395d0,ported,f4_forms::destructible::Destructible,
 0x140139650,ported,f4_forms::destructible::Destructible::read,
@@ -552,18 +552,18 @@ address,status,rust_path,note
 0x14013d7a0,todo,,
 0x14013d810,dropped,,nothing in the executable refers to it
 0x14013d890,dropped,,nothing in the executable refers to it
-0x14013d910,todo,,
+0x14013d910,dropped,,only functions and tables that nothing uses refer to it
 0x14013d9a0,dropped,,nothing in the executable refers to it
-0x14013d9f0,todo,,
+0x14013d9f0,dropped,,only functions and tables that nothing uses refer to it
 0x14013da70,dropped,,nothing in the executable refers to it
-0x14013da90,todo,,
+0x14013da90,dropped,,only functions and tables that nothing uses refer to it
 0x14013dac0,dropped,,nothing in the executable refers to it
-0x14013db10,todo,,
-0x14013dbb0,todo,,
-0x14013dc20,todo,,
-0x14013dc80,todo,,
-0x14013dce0,todo,,
-0x14013de50,todo,,
+0x14013db10,dropped,,only functions and tables that nothing uses refer to it
+0x14013dbb0,generated,,
+0x14013dc20,generated,,
+0x14013dc80,generated,,
+0x14013dce0,generated,,
+0x14013de50,dropped,,only functions and tables that nothing uses refer to it
 0x14013def0,dropped,,nothing in the executable refers to it
 0x14013df60,todo,,
 0x14013e040,dropped,,nothing in the executable refers to it
@@ -577,23 +577,23 @@ address,status,rust_path,note
 0x14013e250,dropped,,nothing in the executable refers to it
 0x14013e2a0,dropped,,nothing in the executable refers to it
 0x14013e2e0,dropped,,nothing in the executable refers to it
-0x14013e310,todo,,
+0x14013e310,generated,,
 0x14013e320,dropped,,nothing in the executable refers to it
 0x14013e380,dropped,,nothing in the executable refers to it
 0x14013e430,todo,,
 0x14013e4b0,todo,,
 0x14013e520,todo,,
-0x14013e590,todo,,
+0x14013e590,dropped,,only functions and tables that nothing uses refer to it
 0x14013e5f0,dropped,,nothing in the executable refers to it
 0x14013e6a0,dropped,,nothing in the executable refers to it
 0x14013e700,dropped,,nothing in the executable refers to it
 0x14013e740,dropped,,nothing in the executable refers to it
 0x14013e780,dropped,,nothing in the executable refers to it
 0x14013e7d0,dropped,,nothing in the executable refers to it
-0x14013e800,todo,,
+0x14013e800,generated,,
 0x14013e810,todo,,
 0x14013e890,dropped,,nothing in the executable refers to it
-0x14013e8d0,todo,,
+0x14013e8d0,generated,,
 0x14013e930,todo,,
 0x14013e960,dropped,,nothing in the executable refers to it
 0x14013e970,dropped,,nothing in the executable refers to it
@@ -601,16 +601,16 @@ address,status,rust_path,note
 0x14013e9e0,dropped,,nothing in the executable refers to it
 0x14013eb60,dropped,,nothing in the executable refers to it
 0x14013ec10,todo,,
-0x14013ed10,todo,,
-0x14013ed20,todo,,
-0x14013ed30,todo,,
+0x14013ed10,generated,,
+0x14013ed20,generated,,
+0x14013ed30,dropped,,only functions and tables that nothing uses refer to it
 0x14013ed40,dropped,,nothing in the executable refers to it
-0x14013ed50,todo,,
+0x14013ed50,generated,,
 0x14013ee70,todo,,
 0x14013ef20,todo,,
 0x14013f040,todo,,
 0x14013f0e0,todo,,
-0x14013f240,todo,,
+0x14013f240,generated,,
 0x14013f250,dropped,,nothing in the executable refers to it
 0x14013f260,dropped,,nothing in the executable refers to it
 0x14013f2c0,dropped,,nothing in the executable refers to it
@@ -628,12 +628,12 @@ address,status,rust_path,note
 0x14013f8d0,dropped,,nothing in the executable refers to it
 0x14013f950,dropped,,nothing in the executable refers to it
 0x14013f9e0,dropped,,nothing in the executable refers to it
-0x14013fa00,todo,,
+0x14013fa00,dropped,,only functions and tables that nothing uses refer to it
 0x14013fa30,dropped,,nothing in the executable refers to it
-0x14013fa80,todo,,
+0x14013fa80,dropped,,only functions and tables that nothing uses refer to it
 0x14013fb80,dropped,,nothing in the executable refers to it
-0x14013fc00,todo,,
-0x14013fcd0,todo,,
+0x14013fc00,merged,,0x1406a5190
+0x14013fcd0,generated,,
 0x14013fdb0,dropped,,nothing in the executable refers to it
 0x14013fe00,dropped,,nothing in the executable refers to it
 0x14013fe50,ported,f4_forms::furnishing::IdleMarker,
@@ -653,15 +653,15 @@ address,status,rust_path,note
 0x140140b70,dropped,,nothing in the executable refers to it
 0x140140bf0,dropped,,nothing in the executable refers to it
 0x140140c80,dropped,,nothing in the executable refers to it
-0x140140ca0,todo,,
+0x140140ca0,dropped,,only functions and tables that nothing uses refer to it
 0x140140cf0,dropped,,nothing in the executable refers to it
-0x140140d40,todo,,
+0x140140d40,dropped,,only functions and tables that nothing uses refer to it
 0x140140dd0,todo,,
 0x140140e40,dropped,,nothing in the executable refers to it
 0x140140ea0,dropped,,nothing in the executable refers to it
-0x140140ee0,todo,,
+0x140140ee0,generated,,
 0x140140f00,todo,,
-0x140140f30,todo,,
+0x140140f30,generated,,
 0x140140fb0,todo,,
 0x140140fc0,todo,,
 0x140140fd0,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
@@ -672,10 +672,10 @@ address,status,rust_path,note
 0x1401413c0,todo,,
 0x1401414d0,todo,,
 0x1401414e0,todo,,
-0x140141640,todo,,
-0x1401416e0,todo,,
-0x140141840,todo,,
-0x140141880,todo,,
+0x140141640,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x1401416e0,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140141840,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
+0x140141880,ported,f4_forms::instance::change::Labels::apply,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1401419f0,dropped,,nothing in the executable refers to it
 0x140141a40,dropped,,nothing in the executable refers to it
 0x140141aa0,dropped,,nothing in the executable refers to it
@@ -683,19 +683,19 @@ address,status,rust_path,note
 0x140141b60,dropped,,nothing in the executable refers to it
 0x140141be0,dropped,,nothing in the executable refers to it
 0x140141c70,dropped,,nothing in the executable refers to it
-0x140141c90,todo,,
+0x140141c90,dropped,,only functions and tables that nothing uses refer to it
 0x140141cc0,dropped,,nothing in the executable refers to it
-0x140141d10,todo,,
+0x140141d10,dropped,,only functions and tables that nothing uses refer to it
 0x140141d90,dropped,,nothing in the executable refers to it
-0x140141de0,todo,,
+0x140141de0,dropped,,only functions and tables that nothing uses refer to it
 0x140141e40,dropped,,nothing in the executable refers to it
 0x140141eb0,dropped,,nothing in the executable refers to it
-0x140141f68,todo,,
-0x140141f80,todo,,
-0x140141fe0,todo,,
+0x140141f68,generated,,
+0x140141f80,generated,,
+0x140141fe0,generated,,
 0x140142070,todo,,
 0x1401420f0,todo,,
-0x140142110,todo,,
+0x140142110,generated,,
 0x140142130,todo,,
 0x140142140,todo,,
 0x140142150,todo,,
@@ -705,10 +705,10 @@ address,status,rust_path,note
 0x1401422e0,dropped,,nothing in the executable refers to it
 0x140142360,dropped,,nothing in the executable refers to it
 0x1401423f0,dropped,,nothing in the executable refers to it
-0x140142410,todo,,
+0x140142410,dropped,,only functions and tables that nothing uses refer to it
 0x140142440,dropped,,nothing in the executable refers to it
-0x140142490,todo,,
-0x1401424f0,todo,,
+0x140142490,dropped,,only functions and tables that nothing uses refer to it
+0x1401424f0,generated,,
 0x140142540,todo,,
 0x140142580,todo,,
 0x1401425d0,todo,,
@@ -719,9 +719,9 @@ address,status,rust_path,note
 0x140142710,dropped,,nothing in the executable refers to it
 0x140142790,dropped,,nothing in the executable refers to it
 0x140142820,dropped,,nothing in the executable refers to it
-0x140142840,todo,,
+0x140142840,dropped,,only functions and tables that nothing uses refer to it
 0x140142870,dropped,,nothing in the executable refers to it
-0x1401428c0,todo,,
+0x1401428c0,dropped,,only functions and tables that nothing uses refer to it
 0x140142920,todo,,
 0x140142a40,dropped,,nothing in the executable refers to it
 0x140142a90,dropped,,nothing in the executable refers to it
@@ -741,31 +741,31 @@ address,status,rust_path,note
 0x140143c30,todo,,
 0x140143f60,todo,,
 0x140144150,todo,,
-0x140144220,todo,,
+0x140144220,dropped,,only functions and tables that nothing uses refer to it
 0x1401442a0,dropped,,nothing in the executable refers to it
 0x140144330,dropped,,nothing in the executable refers to it
-0x140144380,todo,,
+0x140144380,dropped,,only functions and tables that nothing uses refer to it
 0x140144400,dropped,,nothing in the executable refers to it
-0x140144420,todo,,
+0x140144420,dropped,,only functions and tables that nothing uses refer to it
 0x140144490,dropped,,nothing in the executable refers to it
 0x1401444b0,dropped,,nothing in the executable refers to it
-0x1401444d0,todo,,
+0x1401444d0,merged,,0x140047c70
 0x1401445a0,dropped,,nothing in the executable refers to it
-0x140144610,todo,,
-0x1401446d0,todo,,
-0x140144840,todo,,
+0x140144610,generated,,
+0x1401446d0,generated,,
+0x140144840,dropped,,only functions and tables that nothing uses refer to it
 0x1401449f0,todo,,
-0x140144a70,todo,,
+0x140144a70,merged,,0x14088b4b0
 0x140144b70,todo,,
 0x140144bf0,dropped,,nothing in the executable refers to it
 0x140144c70,dropped,,nothing in the executable refers to it
-0x140144cc0,todo,,
+0x140144cc0,generated,,
 0x140144d30,dropped,,nothing in the executable refers to it
 0x140144dc0,dropped,,nothing in the executable refers to it
 0x140144e00,todo,,
 0x140144f00,dropped,,nothing in the executable refers to it
-0x140144f70,todo,,
-0x140145060,todo,,
+0x140144f70,dropped,,only functions and tables that nothing uses refer to it
+0x140145060,generated,,
 0x1401450d0,todo,,
 0x140145190,todo,,
 0x1401451a0,dropped,,nothing in the executable refers to it
@@ -776,7 +776,7 @@ address,status,rust_path,note
 0x140145270,todo,,
 0x140145280,todo,,
 0x140145290,todo,,
-0x1401452a0,todo,,
+0x1401452a0,generated,,
 0x1401452b0,dropped,,nothing in the executable refers to it
 0x1401452c0,dropped,,nothing in the executable refers to it
 0x1401452d0,dropped,,nothing in the executable refers to it
@@ -787,17 +787,17 @@ address,status,rust_path,note
 0x140145320,dropped,,nothing in the executable refers to it
 0x140145330,dropped,,nothing in the executable refers to it
 0x140145340,todo,,
-0x140145420,todo,,
+0x140145420,generated,,
 0x140145550,dropped,,nothing in the executable refers to it
 0x1401455a0,dropped,,nothing in the executable refers to it
 0x1401455c0,dropped,,nothing in the executable refers to it
-0x140145630,todo,,
-0x140145780,todo,,
+0x140145630,generated,,
+0x140145780,dropped,,only functions and tables that nothing uses refer to it
 0x1401458a0,todo,,
 0x140145950,todo,,
 0x140145990,todo,,
 0x140145a20,todo,,
-0x140145a50,todo,,
+0x140145a50,generated,,
 0x140145a70,ported,f4_forms::person::SpecialPackages,
 0x140145aa0,ported,f4_forms::person::Person,
 0x140145ab0,ported,f4_forms::inheritance::take_part,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
@@ -806,13 +806,13 @@ address,status,rust_path,note
 0x140145fb0,todo,,
 0x140146090,todo,,
 0x140146160,dropped,,nothing in the executable refers to it
-0x140146190,todo,,
+0x140146190,dropped,,only functions and tables that nothing uses refer to it
 0x1401461c0,dropped,,nothing in the executable refers to it
-0x1401461e0,todo,,
+0x1401461e0,dropped,,only functions and tables that nothing uses refer to it
 0x140146210,dropped,,nothing in the executable refers to it
 0x140146270,dropped,,nothing in the executable refers to it
 0x1401462d0,dropped,,nothing in the executable refers to it
-0x140146370,todo,,
+0x140146370,generated,,
 0x1401463e0,todo,,
 0x140146400,todo,,
 0x140146430,todo,,
@@ -825,20 +825,20 @@ address,status,rust_path,note
 0x140146a10,ported,f4_forms::person::Person,
 0x140146ae0,dropped,,nothing in the executable refers to it
 0x140146b70,dropped,,nothing in the executable refers to it
-0x140146b90,todo,,
+0x140146b90,dropped,,only functions and tables that nothing uses refer to it
 0x140146bc0,dropped,,nothing in the executable refers to it
 0x140146c50,dropped,,nothing in the executable refers to it
 0x140146d10,todo,,
 0x140146d80,todo,,
 0x140146df0,todo,,
-0x140146e10,todo,,
+0x140146e10,generated,,
 0x140146e30,todo,,
 0x140146e50,todo,,
 0x140146e60,todo,,
 0x140146eb0,todo,,
 0x140146f40,todo,,
 0x140147050,todo,,
-0x140147160,todo,,
+0x140147160,generated,,
 0x1401471d0,todo,,
 0x1401471f0,todo,,
 0x140147200,todo,,
@@ -846,10 +846,10 @@ address,status,rust_path,note
 0x140147260,todo,,
 0x140147320,dropped,,nothing in the executable refers to it
 0x140147360,dropped,,nothing in the executable refers to it
-0x1401473c0,todo,,
+0x1401473c0,generated,,
 0x140147430,todo,,
 0x140147480,todo,,
-0x1401474b0,todo,,
+0x1401474b0,generated,,
 0x1401474c0,todo,,
 0x140147ac0,todo,,
 0x140147b00,todo,,
@@ -896,11 +896,11 @@ address,status,rust_path,note
 0x140149a80,todo,,
 0x140149ad0,ported,f4_forms::person::Person,
 0x140149c80,todo,,
-0x140149c90,todo,,
+0x140149c90,dropped,,only functions and tables that nothing uses refer to it
 0x140149cb0,dropped,,nothing in the executable refers to it
 0x140149cd0,todo,,
 0x140149ce0,todo,,
-0x140149cf0,todo,,
+0x140149cf0,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140149dc0,todo,,
 0x14014a0d0,todo,,
 0x14014a1e0,todo,,
@@ -914,21 +914,21 @@ address,status,rust_path,note
 0x14014a530,dropped,,nothing in the executable refers to it
 0x14014a5b0,dropped,,nothing in the executable refers to it
 0x14014a640,dropped,,nothing in the executable refers to it
-0x14014a690,todo,,
+0x14014a690,dropped,,only functions and tables that nothing uses refer to it
 0x14014a710,dropped,,nothing in the executable refers to it
-0x14014a730,todo,,
+0x14014a730,dropped,,only functions and tables that nothing uses refer to it
 0x14014a780,dropped,,nothing in the executable refers to it
 0x14014a7a0,dropped,,nothing in the executable refers to it
 0x14014a7c0,dropped,,nothing in the executable refers to it
-0x14014a960,todo,,
+0x14014a960,generated,,
 0x14014ab00,dropped,,nothing in the executable refers to it
 0x14014ab60,dropped,,nothing in the executable refers to it
 0x14014abc0,dropped,,nothing in the executable refers to it
-0x14014ac40,todo,,
+0x14014ac40,dropped,,only functions and tables that nothing uses refer to it
 0x14014acc0,dropped,,nothing in the executable refers to it
 0x14014ad30,dropped,,nothing in the executable refers to it
-0x14014ada0,todo,,
-0x14014ae40,todo,,
+0x14014ada0,generated,,
+0x14014ae40,generated,,
 0x14014afb0,dropped,,nothing in the executable refers to it
 0x14014b040,dropped,,nothing in the executable refers to it
 0x14014b0b0,dropped,,nothing in the executable refers to it
@@ -945,42 +945,42 @@ address,status,rust_path,note
 0x14014b620,dropped,,nothing in the executable refers to it
 0x14014b650,dropped,,nothing in the executable refers to it
 0x14014b6e0,dropped,,nothing in the executable refers to it
-0x14014b710,todo,,
+0x14014b710,generated,,
 0x14014b760,dropped,,nothing in the executable refers to it
 0x14014b7b0,todo,,
 0x14014b830,todo,,
 0x14014b8a0,dropped,,nothing in the executable refers to it
 0x14014b930,todo,,
-0x14014b9d0,todo,,
+0x14014b9d0,generated,,
 0x14014ba50,dropped,,nothing in the executable refers to it
-0x14014ba90,todo,,
+0x14014ba90,generated,,
 0x14014baa0,dropped,,nothing in the executable refers to it
 0x14014bac0,dropped,,nothing in the executable refers to it
 0x14014bad0,dropped,,nothing in the executable refers to it
-0x14014bb10,todo,,
-0x14014bba0,todo,,
+0x14014bb10,generated,,
+0x14014bba0,generated,,
 0x14014bbb0,dropped,,nothing in the executable refers to it
 0x14014bbd0,todo,,
-0x14014bbe0,todo,,
+0x14014bbe0,generated,,
 0x14014bbf0,dropped,,nothing in the executable refers to it
 0x14014bc00,dropped,,nothing in the executable refers to it
 0x14014bc10,dropped,,nothing in the executable refers to it
-0x14014bc50,todo,,
-0x14014bcb0,todo,,
+0x14014bc50,generated,,
+0x14014bcb0,generated,,
 0x14014bd30,dropped,,nothing in the executable refers to it
 0x14014bd90,dropped,,nothing in the executable refers to it
-0x14014be10,todo,,
+0x14014be10,dropped,,only functions and tables that nothing uses refer to it
 0x14014bf00,todo,,
 0x14014bf10,todo,,
-0x14014bf20,todo,,
-0x14014bf30,todo,,
+0x14014bf20,dropped,,only functions and tables that nothing uses refer to it
+0x14014bf30,generated,,
 0x14014bfc0,dropped,,nothing in the executable refers to it
 0x14014c030,dropped,,nothing in the executable refers to it
-0x14014c0a0,todo,,
-0x14014c0b0,todo,,
+0x14014c0a0,generated,,
+0x14014c0b0,generated,,
 0x14014c0c0,dropped,,nothing in the executable refers to it
-0x14014c100,todo,,
-0x14014c140,todo,,
+0x14014c100,generated,,
+0x14014c140,generated,,
 0x14014c150,dropped,,nothing in the executable refers to it
 0x14014c160,dropped,,nothing in the executable refers to it
 0x14014c170,dropped,,nothing in the executable refers to it
@@ -992,16 +992,16 @@ address,status,rust_path,note
 0x14014c1f0,dropped,,nothing in the executable refers to it
 0x14014c200,dropped,,nothing in the executable refers to it
 0x14014c210,dropped,,nothing in the executable refers to it
-0x14014c220,todo,,
+0x14014c220,generated,,
 0x14014c250,dropped,,nothing in the executable refers to it
-0x14014c280,todo,,
-0x14014c350,todo,,
-0x14014c400,todo,,
+0x14014c280,generated,,
+0x14014c350,merged,,0x14013ee70
+0x14014c400,generated,,
 0x14014c4a0,dropped,,nothing in the executable refers to it
-0x14014c4f0,todo,,
+0x14014c4f0,generated,,
 0x14014c640,todo,,
-0x14014c710,todo,,
-0x14014c800,todo,,
+0x14014c710,generated,,
+0x14014c800,generated,,
 0x14014c810,dropped,,nothing in the executable refers to it
 0x14014c830,todo,,
 0x14014c890,dropped,,nothing in the executable refers to it
@@ -1038,16 +1038,16 @@ address,status,rust_path,note
 0x14014cf60,dropped,,nothing in the executable refers to it
 0x14014cf70,dropped,,nothing in the executable refers to it
 0x14014cf80,dropped,,nothing in the executable refers to it
-0x14014cfa0,todo,,
-0x14014d060,todo,,
+0x14014cfa0,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x14014d060,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
 0x14014d0d0,dropped,,nothing in the executable refers to it
 0x14014d160,dropped,,nothing in the executable refers to it
-0x14014d180,todo,,
+0x14014d180,dropped,,only functions and tables that nothing uses refer to it
 0x14014d1b0,todo,,
-0x14014d290,todo,,
-0x14014d2a0,todo,,
-0x14014d2b0,todo,,
-0x14014d2f0,todo,,
+0x14014d290,dropped,,only functions and tables that nothing uses refer to it
+0x14014d2a0,dropped,,only functions and tables that nothing uses refer to it
+0x14014d2b0,dropped,,only functions and tables that nothing uses refer to it
+0x14014d2f0,dropped,,only functions and tables that nothing uses refer to it
 0x14014d3d0,dropped,,nothing in the executable refers to it
 0x14014d420,dropped,,nothing in the executable refers to it
 0x14014d470,todo,,
@@ -1069,12 +1069,12 @@ address,status,rust_path,note
 0x14014de40,dropped,,nothing in the executable refers to it
 0x14014dec0,dropped,,nothing in the executable refers to it
 0x14014df50,dropped,,nothing in the executable refers to it
-0x14014df70,todo,,
+0x14014df70,dropped,,only functions and tables that nothing uses refer to it
 0x14014dfc0,dropped,,nothing in the executable refers to it
-0x14014e010,todo,,
+0x14014e010,dropped,,only functions and tables that nothing uses refer to it
 0x14014e070,dropped,,nothing in the executable refers to it
-0x14014e0b0,todo,,
-0x14014e110,todo,,
+0x14014e0b0,generated,,
+0x14014e110,generated,,
 0x14014e170,todo,,
 0x14014e180,dropped,,nothing in the executable refers to it
 0x14014e190,dropped,,nothing in the executable refers to it
@@ -1111,9 +1111,9 @@ address,status,rust_path,note
 0x14014f520,dropped,,nothing in the executable refers to it
 0x14014f5a0,dropped,,nothing in the executable refers to it
 0x14014f630,dropped,,nothing in the executable refers to it
-0x14014f650,todo,,
+0x14014f650,dropped,,only functions and tables that nothing uses refer to it
 0x14014f6a0,dropped,,nothing in the executable refers to it
-0x14014f6f0,todo,,
+0x14014f6f0,dropped,,only functions and tables that nothing uses refer to it
 0x14014f7b0,dropped,,nothing in the executable refers to it
 0x14014f810,dropped,,nothing in the executable refers to it
 0x14014f8b0,todo,,
@@ -1129,27 +1129,27 @@ address,status,rust_path,note
 0x14014fb50,dropped,,nothing in the executable refers to it
 0x14014fc20,todo,,
 0x14014fcb0,todo,,
-0x14014fe60,todo,,
+0x14014fe60,dropped,,only functions and tables that nothing uses refer to it
 0x14014fef0,dropped,,nothing in the executable refers to it
-0x14014ff10,todo,,
+0x14014ff10,dropped,,only functions and tables that nothing uses refer to it
 0x14014ff40,todo,,
 0x140150290,dropped,,nothing in the executable refers to it
 0x140150300,dropped,,nothing in the executable refers to it
-0x140150370,todo,,
+0x140150370,generated,,
 0x140150420,todo,,
 0x140150450,todo,,
 0x140150470,todo,,
 0x140150480,todo,,
 0x140150540,todo,,
-0x1401505a0,todo,,
-0x140150610,todo,,
+0x1401505a0,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
+0x140150610,ported,f4_gameplay::inventory::worth::price,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x140150690,dropped,,nothing in the executable refers to it
 0x140150710,dropped,,nothing in the executable refers to it
 0x1401507a0,dropped,,nothing in the executable refers to it
-0x1401507c0,todo,,
+0x1401507c0,dropped,,only functions and tables that nothing uses refer to it
 0x1401507f0,dropped,,nothing in the executable refers to it
-0x140150840,todo,,
-0x1401508b0,todo,,
+0x140150840,dropped,,only functions and tables that nothing uses refer to it
+0x1401508b0,generated,,
 0x140150900,todo,,
 0x140150910,dropped,,nothing in the executable refers to it
 0x140150920,dropped,,nothing in the executable refers to it
@@ -1174,7 +1174,7 @@ address,status,rust_path,note
 0x140151590,dropped,,nothing in the executable refers to it
 0x1401515d0,dropped,,nothing in the executable refers to it
 0x1401515f0,dropped,,nothing in the executable refers to it
-0x140151630,todo,,
+0x140151630,dropped,,only functions and tables that nothing uses refer to it
 0x140151690,dropped,,nothing in the executable refers to it
 0x1401516d0,dropped,,nothing in the executable refers to it
 0x140151790,dropped,,nothing in the executable refers to it
@@ -1183,15 +1183,15 @@ address,status,rust_path,note
 0x1401518d0,todo,,
 0x140151940,dropped,,nothing in the executable refers to it
 0x140151980,dropped,,nothing in the executable refers to it
-0x1401519f0,todo,,
+0x1401519f0,generated,,
 0x140151a00,dropped,,nothing in the executable refers to it
 0x140151a10,todo,,
-0x140151af0,todo,,
+0x140151af0,generated,,
 0x140151b10,todo,,
 0x140151b20,todo,,
 0x140151b30,todo,,
 0x140151b40,todo,,
-0x140151b50,todo,,
+0x140151b50,generated,,
 0x140151b70,todo,,
 0x140151bd0,todo,,
 0x140151c30,todo,,
@@ -1201,7 +1201,7 @@ address,status,rust_path,note
 0x140151e10,todo,,
 0x140151e30,todo,,
 0x140152030,todo,,
-0x1401520b0,todo,,
+0x1401520b0,dropped,,only functions and tables that nothing uses refer to it
 0x140152130,todo,,
 0x140152140,todo,,
 0x140152150,todo,,
@@ -1218,7 +1218,7 @@ address,status,rust_path,note
 0x1401529b0,todo,,
 0x1401529e0,todo,,
 0x1401529f0,todo,,
-0x140152a00,todo,,
+0x140152a00,ported,f4_save::reference::FormFlags,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x140152a90,todo,,
 0x140152b90,todo,,
 0x140152ba0,todo,,
@@ -1251,7 +1251,7 @@ address,status,rust_path,note
 0x140153ba0,todo,,
 0x140153bf0,todo,,
 0x140153c10,todo,,
-0x140153c30,todo,,
+0x140153c30,dropped,,only functions and tables that nothing uses refer to it
 0x140153c60,todo,,
 0x140153cc0,todo,,
 0x140153ce0,dropped,,nothing in the executable refers to it
@@ -1322,7 +1322,7 @@ address,status,rust_path,note
 0x1401554f0,todo,,
 0x140155510,todo,,
 0x140155560,todo,,
-0x140155580,todo,,
+0x140155580,ported,f4_forms::instance::change::Change::apply_to_amounts,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1401556a0,ported,f4_forms::record::Field::links_with_numbers,
 0x1401558d0,todo,,
 0x140155b50,ported,f4_forms::class::Properties::read,
@@ -1332,27 +1332,27 @@ address,status,rust_path,note
 0x140155c60,dropped,,nothing in the executable refers to it
 0x140155d70,dropped,,nothing in the executable refers to it
 0x140155da0,dropped,,nothing in the executable refers to it
-0x140155dc0,todo,,
+0x140155dc0,dropped,,only functions and tables that nothing uses refer to it
 0x140155e10,dropped,,nothing in the executable refers to it
 0x140155e90,dropped,,nothing in the executable refers to it
 0x140155f20,dropped,,nothing in the executable refers to it
-0x140155f40,todo,,
+0x140155f40,dropped,,only functions and tables that nothing uses refer to it
 0x140155f90,dropped,,nothing in the executable refers to it
-0x140155fe0,todo,,
+0x140155fe0,dropped,,only functions and tables that nothing uses refer to it
 0x140156080,dropped,,nothing in the executable refers to it
 0x1401560a0,dropped,,nothing in the executable refers to it
 0x1401560c0,dropped,,nothing in the executable refers to it
 0x140156210,todo,,
 0x1401562e0,todo,,
-0x1401563d0,todo,,
+0x1401563d0,generated,,
 0x140156560,dropped,,nothing in the executable refers to it
 0x140156600,dropped,,nothing in the executable refers to it
 0x1401566a0,dropped,,nothing in the executable refers to it
-0x140156740,todo,,
+0x140156740,dropped,,only functions and tables that nothing uses refer to it
 0x140156840,dropped,,nothing in the executable refers to it
-0x140156910,todo,,
-0x1401569d0,todo,,
-0x140156b40,todo,,
+0x140156910,generated,,
+0x1401569d0,generated,,
+0x140156b40,generated,,
 0x140156cb0,dropped,,nothing in the executable refers to it
 0x140156d40,dropped,,nothing in the executable refers to it
 0x140156dd0,dropped,,nothing in the executable refers to it
@@ -1370,8 +1370,8 @@ address,status,rust_path,note
 0x140157340,dropped,,nothing in the executable refers to it
 0x1401573c0,todo,,
 0x1401574a0,dropped,,nothing in the executable refers to it
-0x140157570,todo,,
-0x140157630,todo,,
+0x140157570,merged,,0x14088b4b0
+0x140157630,merged,,0x14088b570
 0x140157750,dropped,,nothing in the executable refers to it
 0x1401577a0,todo,,
 0x140157980,dropped,,nothing in the executable refers to it
@@ -1381,20 +1381,20 @@ address,status,rust_path,note
 0x140157ac0,dropped,,nothing in the executable refers to it
 0x140157b20,dropped,,nothing in the executable refers to it
 0x140157b80,dropped,,nothing in the executable refers to it
-0x140157be0,todo,,
-0x140157c40,todo,,
-0x140157ca0,todo,,
-0x140157d00,todo,,
-0x140157d50,todo,,
-0x140157da0,todo,,
+0x140157be0,generated,,
+0x140157c40,generated,,
+0x140157ca0,generated,,
+0x140157d00,generated,,
+0x140157d50,generated,,
+0x140157da0,generated,,
 0x140157df0,dropped,,nothing in the executable refers to it
-0x140157e50,todo,,
+0x140157e50,generated,,
 0x140157eb0,dropped,,nothing in the executable refers to it
 0x140157f10,dropped,,nothing in the executable refers to it
 0x140157f40,dropped,,nothing in the executable refers to it
 0x140157f80,dropped,,nothing in the executable refers to it
 0x140157fd0,dropped,,nothing in the executable refers to it
-0x140158070,todo,,
+0x140158070,generated,,
 0x140158120,dropped,,nothing in the executable refers to it
 0x1401581b0,todo,,
 0x1401581c0,dropped,,nothing in the executable refers to it
@@ -1407,16 +1407,16 @@ address,status,rust_path,note
 0x140158380,dropped,,nothing in the executable refers to it
 0x140158420,todo,,
 0x1401584b0,todo,,
-0x140158530,todo,,
-0x140158590,todo,,
+0x140158530,generated,,
+0x140158590,generated,,
 0x140158650,dropped,,nothing in the executable refers to it
 0x1401586e0,dropped,,nothing in the executable refers to it
 0x140158750,dropped,,nothing in the executable refers to it
-0x140158780,todo,,
+0x140158780,generated,,
 0x140158790,todo,,
 0x140158810,todo,,
-0x140158960,todo,,
-0x140158a70,todo,,
+0x140158960,generated,,
+0x140158a70,generated,,
 0x140158b80,dropped,,nothing in the executable refers to it
 0x140158be0,dropped,,nothing in the executable refers to it
 0x140158c00,dropped,,nothing in the executable refers to it
@@ -1431,11 +1431,11 @@ address,status,rust_path,note
 0x140158f50,dropped,,nothing in the executable refers to it
 0x140158fd0,todo,,
 0x140159080,dropped,,nothing in the executable refers to it
-0x1401590e0,todo,,
-0x140159230,todo,,
-0x140159380,todo,,
-0x140159410,todo,,
-0x1401594c0,todo,,
+0x1401590e0,generated,,
+0x140159230,generated,,
+0x140159380,dropped,,only functions and tables that nothing uses refer to it
+0x140159410,dropped,,only functions and tables that nothing uses refer to it
+0x1401594c0,generated,,
 0x1401595b0,todo,,
 0x140159600,todo,,
 0x140159640,dropped,,nothing in the executable refers to it
@@ -1452,51 +1452,51 @@ address,status,rust_path,note
 0x140159ca0,dropped,,nothing in the executable refers to it
 0x140159cc0,todo,,
 0x140159dc0,dropped,,nothing in the executable refers to it
-0x140159e30,todo,,
-0x140159f10,todo,,
+0x140159e30,generated,,
+0x140159f10,generated,,
 0x14015a080,dropped,,nothing in the executable refers to it
 0x14015a1c0,dropped,,nothing in the executable refers to it
 0x14015a1f0,dropped,,nothing in the executable refers to it
 0x14015a260,dropped,,nothing in the executable refers to it
 0x14015a2c0,todo,,
 0x14015a420,dropped,,nothing in the executable refers to it
-0x14015a490,todo,,
-0x14015a510,todo,,
+0x14015a490,dropped,,only functions and tables that nothing uses refer to it
+0x14015a510,generated,,
 0x14015a550,dropped,,nothing in the executable refers to it
 0x14015a5c0,dropped,,nothing in the executable refers to it
-0x14015a620,todo,,
-0x14015a6c0,todo,,
+0x14015a620,dropped,,only functions and tables that nothing uses refer to it
+0x14015a6c0,generated,,
 0x14015a720,dropped,,nothing in the executable refers to it
-0x14015a7b0,todo,,
+0x14015a7b0,generated,,
 0x14015a7c0,dropped,,nothing in the executable refers to it
 0x14015a7d0,dropped,,nothing in the executable refers to it
 0x14015a7e0,dropped,,nothing in the executable refers to it
 0x14015a7f0,dropped,,nothing in the executable refers to it
-0x14015a800,todo,,
-0x14015a810,todo,,
+0x14015a800,generated,,
+0x14015a810,generated,,
 0x14015a920,dropped,,nothing in the executable refers to it
 0x14015a970,dropped,,nothing in the executable refers to it
 0x14015a990,dropped,,nothing in the executable refers to it
-0x14015a9f0,todo,,
-0x14015ab40,todo,,
-0x14015ac40,todo,,
-0x14015ac50,todo,,
-0x14015ac60,todo,,
-0x14015acb0,todo,,
+0x14015a9f0,generated,,
+0x14015ab40,dropped,,only functions and tables that nothing uses refer to it
+0x14015ac40,dropped,,only functions and tables that nothing uses refer to it
+0x14015ac50,dropped,,only functions and tables that nothing uses refer to it
+0x14015ac60,dropped,,only functions and tables that nothing uses refer to it
+0x14015acb0,ported,f4_gameplay::inventory::worth::Carried::full_health,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x14015ad70,dropped,,nothing in the executable refers to it
 0x14015ae00,dropped,,nothing in the executable refers to it
-0x14015ae20,todo,,
-0x14015ae50,todo,,
+0x14015ae20,dropped,,only functions and tables that nothing uses refer to it
+0x14015ae50,dropped,,only functions and tables that nothing uses refer to it
 0x14015aed0,todo,,
 0x14015af00,todo,,
-0x14015af10,todo,,
+0x14015af10,generated,,
 0x14015af70,todo,,
 0x14015af90,todo,,
 0x14015afa0,todo,,
 0x14015afb0,todo,,
 0x14015b040,todo,,
-0x14015b090,todo,,
-0x14015b170,todo,,
+0x14015b090,generated,,
+0x14015b170,dropped,,only functions and tables that nothing uses refer to it
 0x14015b1c0,dropped,,nothing in the executable refers to it
 0x14015b230,dropped,,nothing in the executable refers to it
 0x14015b290,dropped,,nothing in the executable refers to it
@@ -1518,7 +1518,7 @@ address,status,rust_path,note
 0x14015b7d0,ported,f4_forms::leveled::Leveled::FOR_EACH,
 0x14015b7e0,dropped,,nothing in the executable refers to it
 0x14015b800,ported,f4_forms::leveled::Leveled::ALL,
-0x14015b810,todo,,
+0x14015b810,dropped,,only functions and tables that nothing uses refer to it
 0x14015b830,ported,f4_forms::leveled::Leveled,
 0x14015b8b0,ported,f4_forms::leveled::Leveled,
 0x14015ba20,dropped,,nothing in the executable refers to it
@@ -1535,7 +1535,7 @@ address,status,rust_path,note
 0x14015d1b0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015d1e0,todo,,
 0x14015d3d0,todo,,
-0x14015d490,todo,,
+0x14015d490,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
 0x14015d5a0,todo,,
 0x14015d6b0,todo,,
 0x14015d6d0,ported,f4_forms::draw::Drawing::pick,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
@@ -1543,25 +1543,25 @@ address,status,rust_path,note
 0x14015dac0,ported,f4_forms::draw::DrawSettings::special_level,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015dc60,dropped,,nothing in the executable refers to it
 0x14015dce0,dropped,,nothing in the executable refers to it
-0x14015dd70,todo,,
-0x14015ddc0,todo,,
+0x14015dd70,dropped,,only functions and tables that nothing uses refer to it
+0x14015ddc0,dropped,,only functions and tables that nothing uses refer to it
 0x14015de40,dropped,,nothing in the executable refers to it
-0x14015de60,todo,,
-0x14015deb0,todo,,
+0x14015de60,dropped,,only functions and tables that nothing uses refer to it
+0x14015deb0,generated,,
 0x14015df30,dropped,,nothing in the executable refers to it
 0x14015df50,dropped,,nothing in the executable refers to it
 0x14015df70,dropped,,nothing in the executable refers to it
 0x14015dfe0,generated,f4_forms::draw::Conditions,
-0x14015e050,todo,,
+0x14015e050,merged,,0x140047c70
 0x14015e180,todo,,
-0x14015e2b0,todo,,
-0x14015e440,todo,,
+0x14015e2b0,generated,,
+0x14015e440,dropped,,only functions and tables that nothing uses refer to it
 0x14015e4d0,ported,f4_forms::draw::Drawing::add_keywords,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015e590,dropped,,nothing in the executable refers to it
 0x14015e600,dropped,,nothing in the executable refers to it
 0x14015e660,dropped,,nothing in the executable refers to it
-0x14015e6c0,todo,,
-0x14015e780,todo,,
+0x14015e6c0,generated,,
+0x14015e780,generated,,
 0x14015e8f0,dropped,,nothing in the executable refers to it
 0x14015e980,dropped,,nothing in the executable refers to it
 0x14015e9b0,dropped,,nothing in the executable refers to it
@@ -1572,26 +1572,26 @@ address,status,rust_path,note
 0x14015ed30,dropped,,nothing in the executable refers to it
 0x14015edc0,dropped,,nothing in the executable refers to it
 0x14015edf0,dropped,,nothing in the executable refers to it
-0x14015ee60,todo,,
+0x14015ee60,merged,,0x14088b4b0
 0x14015f000,dropped,,nothing in the executable refers to it
 0x14015f050,todo,,
 0x14015f0c0,dropped,,nothing in the executable refers to it
 0x14015f120,dropped,,nothing in the executable refers to it
 0x14015f190,dropped,,nothing in the executable refers to it
 0x14015f200,dropped,,nothing in the executable refers to it
-0x14015f240,todo,,
+0x14015f240,dropped,,only functions and tables that nothing uses refer to it
 0x14015f280,dropped,,nothing in the executable refers to it
 0x14015f2c0,dropped,,nothing in the executable refers to it
 0x14015f310,dropped,,nothing in the executable refers to it
 0x14015f370,dropped,,nothing in the executable refers to it
 0x14015f3e0,dropped,,nothing in the executable refers to it
-0x14015f440,todo,,
+0x14015f440,dropped,,only functions and tables that nothing uses refer to it
 0x14015f4f0,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
-0x14015f500,todo,,
+0x14015f500,generated,,
 0x14015f560,ported,f4_forms::draw::Draw::list,crates/f4-oracle/tests/record_values/draws.rs::leveled_lists_give_the_same
 0x14015f570,dropped,,nothing in the executable refers to it
 0x14015f5e0,dropped,,nothing in the executable refers to it
-0x14015f640,todo,,
+0x14015f640,generated,,
 0x14015f650,dropped,,nothing in the executable refers to it
 0x14015f670,dropped,,nothing in the executable refers to it
 0x14015f680,dropped,,nothing in the executable refers to it
@@ -1603,15 +1603,15 @@ address,status,rust_path,note
 0x14015f6e0,dropped,,nothing in the executable refers to it
 0x14015f6f0,dropped,,nothing in the executable refers to it
 0x14015f700,dropped,,nothing in the executable refers to it
-0x14015f710,todo,,
+0x14015f710,generated,,
 0x14015f820,dropped,,nothing in the executable refers to it
 0x14015f870,dropped,,nothing in the executable refers to it
 0x14015f890,dropped,,nothing in the executable refers to it
 0x14015f8e0,dropped,,nothing in the executable refers to it
 0x14015f940,dropped,,nothing in the executable refers to it
-0x14015f990,todo,,
-0x14015fae0,todo,,
-0x14015fb70,todo,,
+0x14015f990,generated,,
+0x14015fae0,dropped,,only functions and tables that nothing uses refer to it
+0x14015fb70,generated,,
 0x14015fd20,todo,,
 0x14015fd60,todo,,
 0x14015fda0,todo,,
@@ -1637,9 +1637,9 @@ address,status,rust_path,note
 0x140160e60,dropped,,nothing in the executable refers to it
 0x140160ee0,dropped,,nothing in the executable refers to it
 0x140160f70,dropped,,nothing in the executable refers to it
-0x140160fc0,todo,,
+0x140160fc0,dropped,,only functions and tables that nothing uses refer to it
 0x140161040,dropped,,nothing in the executable refers to it
-0x140161060,todo,,
+0x140161060,dropped,,only functions and tables that nothing uses refer to it
 0x140161090,dropped,,nothing in the executable refers to it
 0x1401610d0,dropped,,nothing in the executable refers to it
 0x140161110,dropped,,nothing in the executable refers to it
@@ -1653,7 +1653,7 @@ address,status,rust_path,note
 0x140161960,todo,,
 0x1401619e0,dropped,,nothing in the executable refers to it
 0x140161a60,dropped,,nothing in the executable refers to it
-0x140161ae0,todo,,
+0x140161ae0,dropped,,only functions and tables that nothing uses refer to it
 0x140161b20,dropped,,nothing in the executable refers to it
 0x140161b60,dropped,,nothing in the executable refers to it
 0x140161c00,dropped,,nothing in the executable refers to it
@@ -1677,65 +1677,65 @@ address,status,rust_path,note
 0x140162970,todo,,
 0x140162a10,dropped,,nothing in the executable refers to it
 0x140162a40,dropped,,nothing in the executable refers to it
-0x140162a80,todo,,
+0x140162a80,dropped,,only functions and tables that nothing uses refer to it
 0x140162ad0,dropped,,nothing in the executable refers to it
-0x140162b10,todo,,
+0x140162b10,dropped,,only functions and tables that nothing uses refer to it
 0x140162b70,dropped,,nothing in the executable refers to it
 0x140162bf0,dropped,,nothing in the executable refers to it
 0x140162c80,dropped,,nothing in the executable refers to it
-0x140162cd0,todo,,
+0x140162cd0,dropped,,only functions and tables that nothing uses refer to it
 0x140162d50,dropped,,nothing in the executable refers to it
-0x140162d70,todo,,
+0x140162d70,dropped,,only functions and tables that nothing uses refer to it
 0x140162e10,dropped,,nothing in the executable refers to it
 0x140162e60,dropped,,nothing in the executable refers to it
 0x140162eb0,dropped,,nothing in the executable refers to it
 0x140162f00,dropped,,nothing in the executable refers to it
-0x140162f70,todo,,
+0x140162f70,dropped,,only functions and tables that nothing uses refer to it
 0x140162ff0,dropped,,nothing in the executable refers to it
 0x140163020,dropped,,nothing in the executable refers to it
 0x140163050,dropped,,nothing in the executable refers to it
 0x1401630b0,dropped,,nothing in the executable refers to it
 0x140163110,dropped,,nothing in the executable refers to it
-0x140163170,todo,,
+0x140163170,dropped,,only functions and tables that nothing uses refer to it
 0x1401631d0,dropped,,nothing in the executable refers to it
 0x140163220,todo,,
 0x1401632f0,todo,,
 0x1401633c0,todo,,
-0x1401634c0,todo,,
+0x1401634c0,dropped,,only functions and tables that nothing uses refer to it
 0x1401634e0,dropped,,nothing in the executable refers to it
 0x140163540,dropped,,nothing in the executable refers to it
 0x1401635b0,dropped,,nothing in the executable refers to it
-0x1401636d0,todo,,
+0x1401636d0,merged,,0x1409e3310
 0x1401637d0,dropped,,nothing in the executable refers to it
 0x140163810,dropped,,nothing in the executable refers to it
 0x140163890,dropped,,nothing in the executable refers to it
-0x140163930,todo,,
+0x140163930,generated,,
 0x140163a20,dropped,,nothing in the executable refers to it
 0x140163b10,dropped,,nothing in the executable refers to it
 0x140163b90,todo,,
-0x140163c00,todo,,
+0x140163c00,generated,,
 0x140163c50,dropped,,nothing in the executable refers to it
 0x140163cb0,dropped,,nothing in the executable refers to it
 0x140163d10,dropped,,nothing in the executable refers to it
 0x140163d50,dropped,,nothing in the executable refers to it
 0x140163dc0,dropped,,nothing in the executable refers to it
 0x140163df0,dropped,,nothing in the executable refers to it
-0x140163e50,todo,,
+0x140163e50,generated,,
 0x140163e60,dropped,,nothing in the executable refers to it
 0x140163e70,dropped,,nothing in the executable refers to it
 0x140163e80,todo,,
-0x140163f60,todo,,
+0x140163f60,dropped,,only functions and tables that nothing uses refer to it
 0x140163f90,dropped,,nothing in the executable refers to it
 0x140163fc0,dropped,,nothing in the executable refers to it
 0x140163ff0,dropped,,nothing in the executable refers to it
-0x140164020,todo,,
-0x140164320,todo,,
-0x140164640,todo,,
-0x140164710,todo,,
-0x1401648c0,todo,,
-0x140164920,todo,,
+0x140164020,merged,,0x1409e4380
+0x140164320,merged,,0x1409e4380
+0x140164640,merged,,0x1409e47c0
+0x140164710,merged,,0x140025040
+0x1401648c0,generated,,
+0x140164920,generated,,
 0x140164990,todo,,
-0x1401649f0,todo,,
+0x1401649f0,merged,,0x140026ac0
 0x140164c40,dropped,,nothing in the executable refers to it
 0x140164c90,dropped,,nothing in the executable refers to it
 0x140164ce0,todo,,
@@ -1750,10 +1750,10 @@ address,status,rust_path,note
 0x140164ee0,dropped,,nothing in the executable refers to it
 0x140164f60,dropped,,nothing in the executable refers to it
 0x140164ff0,dropped,,nothing in the executable refers to it
-0x140165010,todo,,
+0x140165010,dropped,,only functions and tables that nothing uses refer to it
 0x140165060,dropped,,nothing in the executable refers to it
-0x1401650b0,todo,,
-0x140165120,todo,,
+0x1401650b0,dropped,,only functions and tables that nothing uses refer to it
+0x140165120,generated,,
 0x140165180,ported,f4_forms::faction::Faction::read,
 0x140165250,todo,,
 0x140165280,todo,,
@@ -1769,16 +1769,16 @@ address,status,rust_path,note
 0x140165a20,todo,,
 0x140165ba0,todo,,
 0x140165be0,todo,,
-0x140165d30,todo,,
-0x140165e20,todo,,
+0x140165d30,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140165e20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140165fd0,todo,,
-0x1401660f0,todo,,
+0x1401660f0,merged,,0x14001fbd0
 0x140166190,dropped,,nothing in the executable refers to it
 0x1401661f0,todo,,
 0x140166270,dropped,,nothing in the executable refers to it
 0x140166310,dropped,,nothing in the executable refers to it
-0x140166430,todo,,
-0x140166560,todo,,
+0x140166430,merged,,0x1400254e0
+0x140166560,merged,,0x140025760
 0x140166630,dropped,,nothing in the executable refers to it
 0x140166730,dropped,,nothing in the executable refers to it
 0x140166780,dropped,,nothing in the executable refers to it
@@ -1797,35 +1797,35 @@ address,status,rust_path,note
 0x1401679d0,dropped,,nothing in the executable refers to it
 0x140167a80,dropped,,nothing in the executable refers to it
 0x140167b30,dropped,,nothing in the executable refers to it
-0x140167ce0,todo,,
-0x140167e20,todo,,
-0x140168230,todo,,
+0x140167ce0,ported,f4_save::form::ChangedForm::write,crates/f4-oracle/tests/save_people.rs::forms_are_read_and_written_again
+0x140167e20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_what_we_write
+0x140168230,dropped,,only functions and tables that nothing uses refer to it
 0x1401682b0,dropped,,nothing in the executable refers to it
 0x140168330,dropped,,nothing in the executable refers to it
 0x1401683c0,dropped,,nothing in the executable refers to it
-0x1401683e0,todo,,
+0x1401683e0,dropped,,only functions and tables that nothing uses refer to it
 0x140168410,dropped,,nothing in the executable refers to it
-0x140168460,todo,,
+0x140168460,dropped,,only functions and tables that nothing uses refer to it
 0x1401684e0,dropped,,nothing in the executable refers to it
-0x140168530,todo,,
+0x140168530,dropped,,only functions and tables that nothing uses refer to it
 0x140168620,dropped,,nothing in the executable refers to it
 0x140168680,dropped,,nothing in the executable refers to it
 0x1401686e0,dropped,,nothing in the executable refers to it
 0x140168740,dropped,,nothing in the executable refers to it
 0x1401687b0,dropped,,nothing in the executable refers to it
 0x140168820,todo,,
-0x140168890,todo,,
-0x140168900,todo,,
-0x140168970,todo,,
+0x140168890,dropped,,only functions and tables that nothing uses refer to it
+0x140168900,dropped,,only functions and tables that nothing uses refer to it
+0x140168970,dropped,,only functions and tables that nothing uses refer to it
 0x140168a00,dropped,,nothing in the executable refers to it
 0x140168a30,dropped,,nothing in the executable refers to it
 0x140168a60,dropped,,nothing in the executable refers to it
 0x140168a90,dropped,,nothing in the executable refers to it
 0x140168ac0,dropped,,nothing in the executable refers to it
 0x140168af0,dropped,,nothing in the executable refers to it
-0x140168b20,todo,,
+0x140168b20,generated,,
 0x140168c00,dropped,,nothing in the executable refers to it
-0x140168c60,todo,,
+0x140168c60,generated,,
 0x140168cc0,dropped,,nothing in the executable refers to it
 0x140168d20,dropped,,nothing in the executable refers to it
 0x140168d80,dropped,,nothing in the executable refers to it
@@ -1839,7 +1839,7 @@ address,status,rust_path,note
 0x140168fa0,dropped,,nothing in the executable refers to it
 0x140168fe0,dropped,,nothing in the executable refers to it
 0x140169080,todo,,
-0x1401690c0,todo,,
+0x1401690c0,generated,,
 0x140169100,todo,,
 0x140169190,todo,,
 0x1401691a0,todo,,
@@ -1854,52 +1854,52 @@ address,status,rust_path,note
 0x140169670,dropped,,nothing in the executable refers to it
 0x1401696f0,dropped,,nothing in the executable refers to it
 0x140169770,todo,,
-0x140169780,todo,,
+0x140169780,dropped,,only functions and tables that nothing uses refer to it
 0x140169790,dropped,,nothing in the executable refers to it
 0x140169810,dropped,,nothing in the executable refers to it
 0x1401698a0,dropped,,nothing in the executable refers to it
-0x1401698f0,todo,,
+0x1401698f0,dropped,,only functions and tables that nothing uses refer to it
 0x140169970,dropped,,nothing in the executable refers to it
-0x140169990,todo,,
-0x1401699c0,todo,,
+0x140169990,dropped,,only functions and tables that nothing uses refer to it
+0x1401699c0,generated,,
 0x140169a30,todo,,
-0x140169a50,todo,,
+0x140169a50,generated,,
 0x140169a70,todo,,
 0x140169a80,todo,,
 0x140169a90,todo,,
 0x140169b10,todo,,
 0x140169c70,todo,,
-0x140169cc0,todo,,
-0x140169d20,todo,,
+0x140169cc0,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
+0x140169d20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
 0x140169d50,dropped,,nothing in the executable refers to it
 0x140169d60,dropped,,nothing in the executable refers to it
 0x140169db0,dropped,,nothing in the executable refers to it
 0x140169e30,dropped,,nothing in the executable refers to it
 0x140169ec0,dropped,,nothing in the executable refers to it
-0x140169ee0,todo,,
+0x140169ee0,dropped,,only functions and tables that nothing uses refer to it
 0x140169f10,dropped,,nothing in the executable refers to it
-0x140169f60,todo,,
+0x140169f60,dropped,,only functions and tables that nothing uses refer to it
 0x140169fc0,todo,,
-0x14016a050,todo,,
+0x14016a050,generated,,
 0x14016a140,dropped,,nothing in the executable refers to it
 0x14016a190,dropped,,nothing in the executable refers to it
 0x14016a1e0,todo,,
-0x14016a200,todo,,
+0x14016a200,generated,,
 0x14016a220,todo,,
 0x14016a230,todo,,
 0x14016a240,todo,,
-0x14016a290,todo,,
+0x14016a290,ported,f4_gameplay::inventory::worth::Carried::weight,crates/f4-oracle/tests/inventories/worth.rs::things_weigh_and_cost_the_same
 0x14016a440,dropped,,nothing in the executable refers to it
 0x14016a4c0,dropped,,nothing in the executable refers to it
 0x14016a540,dropped,,nothing in the executable refers to it
 0x14016a5d0,dropped,,nothing in the executable refers to it
-0x14016a5f0,todo,,
+0x14016a5f0,dropped,,only functions and tables that nothing uses refer to it
 0x14016a620,dropped,,nothing in the executable refers to it
-0x14016a670,todo,,
+0x14016a670,dropped,,only functions and tables that nothing uses refer to it
 0x14016a6f0,dropped,,nothing in the executable refers to it
-0x14016a740,todo,,
-0x14016a7a0,todo,,
-0x1429a27f0,todo,,
+0x14016a740,dropped,,only functions and tables that nothing uses refer to it
+0x14016a7a0,generated,,
+0x1429a27f0,generated,,
 0x1429a2800,generated,,
 0x1429a2810,generated,,
 0x1429a2820,generated,,
@@ -1912,8 +1912,8 @@ address,status,rust_path,note
 0x1429a2920,generated,f4_core::settings::Settings,
 0x1429a29f0,generated,,
 0x1429a2a00,generated,,
-0x1429a2a50,todo,,
-0x1429a2a60,todo,,
+0x1429a2a50,generated,,
+0x1429a2a60,generated,,
 0x1429aa6e0,dropped,,nothing in the executable refers to it
 0x1429aa6f0,dropped,,nothing in the executable refers to it
 0x1429aa700,dropped,,nothing in the executable refers to it
@@ -1938,7 +1938,7 @@ address,status,rust_path,note
 0x1429aa900,generated,,
 0x1429aa930,generated,,
 0x1429aa960,dropped,,nothing in the executable refers to it
-0x1429aa990,todo,,
+0x1429aa990,generated,,
 0x1429aa9a0,dropped,,nothing in the executable refers to it
 0x1429aa9b0,dropped,,nothing in the executable refers to it
 0x1429aa9c0,dropped,,nothing in the executable refers to it
@@ -1983,25 +1983,25 @@ address,status,rust_path,note
 0x1429aae00,generated,,
 0x1429aae10,dropped,,nothing in the executable refers to it
 0x1429aae20,dropped,,nothing in the executable refers to it
-0x1429aae30,todo,,
-0x1429aaef0,todo,,
-0x1429aaf20,todo,,
+0x1429aae30,generated,,
+0x1429aaef0,generated,,
+0x1429aaf20,generated,,
 0x1429aaf40,generated,,
 0x1429aaf60,generated,,
 0x1429aaf80,generated,,
-0x1429aaf90,todo,,
-0x1429aafc0,todo,,
-0x1429aafd0,todo,,
+0x1429aaf90,generated,,
+0x1429aafc0,generated,,
+0x1429aafd0,generated,,
 0x1429aafe0,generated,f4_core::settings::Settings,
 0x1429ab040,generated,f4_core::settings::Settings,
 0x1429ab0b0,generated,,
 0x1429ab0d0,generated,,
 0x1429ab0f0,generated,,
 0x1429ab110,generated,,
-0x1429ab130,todo,,
-0x1429ab160,todo,,
-0x1429ab190,todo,,
-0x1429ab1c0,todo,,
+0x1429ab130,generated,,
+0x1429ab160,generated,,
+0x1429ab190,generated,,
+0x1429ab1c0,generated,,
 0x1429ab1f0,generated,,
 0x1429ab220,generated,,
 0x1429ab250,dropped,,nothing in the executable refers to it
@@ -2050,7 +2050,7 @@ address,status,rust_path,note
 0x1429abc30,dropped,,nothing in the executable refers to it
 0x1429abc40,generated,,
 0x1429abc50,dropped,,nothing in the executable refers to it
-0x1429abc60,todo,,
+0x1429abc60,generated,,
 0x1429abc70,generated,,
 0x1429abc90,generated,,
 0x1429abcb0,generated,,
@@ -2063,9 +2063,9 @@ address,status,rust_path,note
 0x1429abda0,dropped,,nothing in the executable refers to it
 0x1429abdb0,dropped,,nothing in the executable refers to it
 0x1429abdc0,dropped,,nothing in the executable refers to it
-0x1429abdd0,todo,,
-0x1429abe00,todo,,
-0x1429abe10,todo,,
+0x1429abdd0,generated,,
+0x1429abe00,generated,,
+0x1429abe10,generated,,
 0x1429abe20,dropped,,nothing in the executable refers to it
 0x1429abe50,dropped,,nothing in the executable refers to it
 0x1429abe60,dropped,,nothing in the executable refers to it
@@ -2076,8 +2076,8 @@ address,status,rust_path,note
 0x1429abeb0,generated,,
 0x1429abed0,generated,,
 0x1429abef0,generated,,
-0x1429abf00,todo,,
-0x1429abf10,todo,,
+0x1429abf00,generated,,
+0x1429abf10,generated,,
 0x1429abf20,generated,f4_core::settings::Settings,
 0x1429abf80,generated,,
 0x1429abfa0,generated,,
@@ -2090,14 +2090,14 @@ address,status,rust_path,note
 0x1429ac0c0,generated,,
 0x1429ac0f0,generated,,
 0x1429ac120,generated,,
-0x1429ac150,todo,,
+0x1429ac150,generated,,
 0x1429ac160,dropped,,nothing in the executable refers to it
 0x1429ac170,dropped,,nothing in the executable refers to it
 0x1429ac1a0,dropped,,nothing in the executable refers to it
 0x1429ac1b0,dropped,,nothing in the executable refers to it
 0x1429ac1c0,dropped,,nothing in the executable refers to it
 0x1429ac1d0,dropped,,nothing in the executable refers to it
-0x1429ac1e0,todo,,
+0x1429ac1e0,generated,,
 0x1429ac1f0,generated,,
 0x1429ac210,generated,,
 0x1429ac230,generated,,
@@ -2179,7 +2179,7 @@ address,status,rust_path,note
 0x1429ad010,generated,,
 0x1429ad030,generated,,
 0x1429ad060,generated,,
-0x142b527b0,todo,,
+0x142b527b0,generated,,
 0x142b527c0,generated,,
 0x142b527d0,generated,,
 0x142b527e0,generated,,
@@ -2187,9 +2187,9 @@ address,status,rust_path,note
 0x142b52870,generated,,
 0x142b52880,generated,,
 0x142b52890,generated,f4_core::settings::Settings,
-0x142b528d0,todo,,
+0x142b528d0,generated,,
 0x142b52960,generated,,
-0x142b52980,todo,,
+0x142b52980,generated,,
 0x142b570e0,dropped,,nothing in the executable refers to it
 0x142b570f0,dropped,,nothing in the executable refers to it
 0x142b57100,dropped,,nothing in the executable refers to it
@@ -2204,7 +2204,7 @@ address,status,rust_path,note
 0x142b57230,dropped,,nothing in the executable refers to it
 0x142b57240,dropped,,nothing in the executable refers to it
 0x142b57250,todo,,
-0x142b572a0,todo,,
+0x142b572a0,generated,,
 0x142b572b0,dropped,,nothing in the executable refers to it
 0x142b572c0,dropped,,nothing in the executable refers to it
 0x142b572d0,dropped,,nothing in the executable refers to it
@@ -2218,17 +2218,17 @@ address,status,rust_path,note
 0x142b573a0,generated,,
 0x142b573b0,dropped,,nothing in the executable refers to it
 0x142b573c0,dropped,,nothing in the executable refers to it
-0x142b573d0,todo,,
-0x142b573e0,todo,,
-0x142b57490,todo,,
-0x142b574a0,todo,,
-0x142b574b0,todo,,
+0x142b573d0,generated,,
+0x142b573e0,generated,,
+0x142b57490,generated,,
+0x142b574a0,generated,,
+0x142b574b0,generated,,
 0x142b574c0,generated,f4_core::settings::Settings,
 0x142b57500,generated,f4_core::settings::Settings,
-0x142b57540,todo,,
-0x142b57550,todo,,
-0x142b57560,todo,,
-0x142b57570,todo,,
+0x142b57540,generated,,
+0x142b57550,generated,,
+0x142b57560,generated,,
+0x142b57570,generated,,
 0x142b57580,generated,,
 0x142b57590,dropped,,nothing in the executable refers to it
 0x142b575f0,dropped,,nothing in the executable refers to it
@@ -2252,7 +2252,7 @@ address,status,rust_path,note
 0x142b57960,generated,f4_core::settings::Settings,
 0x142b579a0,generated,f4_core::settings::Settings,
 0x142b579e0,generated,f4_core::settings::Settings,
-0x142b57a20,todo,,
+0x142b57a20,generated,,
 0x142b57ab0,dropped,,nothing in the executable refers to it
 0x142b57b10,dropped,,nothing in the executable refers to it
 0x142b57b20,generated,,
@@ -2261,28 +2261,28 @@ address,status,rust_path,note
 0x142b57b80,dropped,,nothing in the executable refers to it
 0x142b57b90,dropped,,nothing in the executable refers to it
 0x142b57ba0,generated,,
-0x142b57bb0,todo,,
+0x142b57bb0,generated,,
 0x142b57c10,dropped,,nothing in the executable refers to it
 0x142b57c70,dropped,,nothing in the executable refers to it
 0x142b57c80,dropped,,nothing in the executable refers to it
 0x142b57c90,dropped,,nothing in the executable refers to it
 0x142b57ca0,dropped,,nothing in the executable refers to it
 0x142b57cb0,dropped,,nothing in the executable refers to it
-0x142b57cc0,todo,,
+0x142b57cc0,generated,,
 0x142b57cd0,generated,f4_core::settings::Settings,
-0x142b57d10,todo,,
+0x142b57d10,generated,,
 0x142b57d20,generated,,
 0x142b57d30,generated,,
 0x142b57d40,generated,,
 0x142b57d50,generated,,
 0x142b57d60,generated,,
-0x142b57d70,todo,,
+0x142b57d70,generated,,
 0x142b57d80,dropped,,nothing in the executable refers to it
 0x142b57d90,dropped,,nothing in the executable refers to it
 0x142b57df0,dropped,,nothing in the executable refers to it
 0x142b57e00,dropped,,nothing in the executable refers to it
 0x142b57e10,dropped,,nothing in the executable refers to it
-0x142b57e20,todo,,
+0x142b57e20,generated,,
 0x142b57e30,generated,,
 0x142b57e40,generated,f4_core::settings::Settings,
 0x142b57e80,generated,f4_core::settings::Settings,
@@ -2301,8 +2301,8 @@ address,status,rust_path,note
 0x142b58160,dropped,,nothing in the executable refers to it
 0x142b58170,generated,f4_core::settings::Settings,
 0x142b581b0,generated,f4_core::settings::Settings,
-0x142b581f0,todo,,
-0x142b58280,todo,,
+0x142b581f0,generated,,
+0x142b58280,generated,,
 0x142b58370,generated,f4_core::settings::Settings,
 0x142b583b0,generated,f4_core::settings::Settings,
 0x142b583f0,dropped,,nothing in the executable refers to it

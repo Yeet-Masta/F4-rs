@@ -6,11 +6,14 @@
 mod inspect;
 mod view;
 
-use std::io::{self, BufWriter, ErrorKind, Write};
+use std::{
+    io::{self, BufWriter, ErrorKind, Write},
+    path::{Path, PathBuf},
+};
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 
-use self::view::Wish;
+use self::view::{Options, Wish};
 
 const USAGE: &str = "\
 usage: f4 inspect <file> [<path in it>]
@@ -19,17 +22,26 @@ usage: f4 inspect <file> [<path in it>]
   save, and in smaller files that belong to them.
   With an archive and a path, shows that file of the archive.
 
-       f4 view <Data folder> <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]]
+       f4 view [<Data folder>] <cell> <picture.bmp> [<x> <y> <z> <heading> <pitch> [<hour>]] [<options>]
 
   Draws a cell of the game, by its name or number. The camera stands where visitors do, or at a
   place and looks in a direction in degrees: clockwise from north, and down. Outside, it is noon
   or another hour.
 
-       f4 walk <Data folder> <cell> [<x> <y> <z> <heading> <pitch> [<hour>]]
+       f4 walk [<Data folder>] <cell> [<x> <y> <z> <heading> <pitch> [<hour>]] [<options>]
 
-  Opens a window in the same place. One moves with W, A, S and D, up and down with E and Q, and
-  faster with Shift. A click on the window lets the mouse turn the view, until Escape. T makes
-  time go faster, and one more Escape ends the program.";
+  Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
+  player's own controls and settings: one moves with W, A, S and D, up with Space, down with the
+  left Ctrl, and faster with the left Shift. A click on the window lets the mouse turn the view,
+  until Escape. T makes time go faster, and one more Escape ends the program.
+
+  Without a Data folder, the game is the one in the current folder, beside this program, or in
+  Steam. Both load what the player has chosen: settings, plugins, archives and loose files of
+  mods. These options are for other places than the usual ones:
+
+  --settings <folder>   where Fallout4.ini and the files beside it are
+  --plugins <folder>    where Plugins.txt is
+  --language <name>     the language of texts and voices, such as de";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -37,11 +49,15 @@ fn main() -> Result<()> {
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["inspect", file] => inspect::file(&mut out, file.as_ref()),
         ["inspect", archive, path] => inspect::archived(&mut out, archive.as_ref(), path),
-        ["view", data, cell, picture, ref from @ ..] if matches!(from.len(), 0 | 5 | 6) => {
-            view::picture(&mut out, &wish(data, cell, from)?, picture.as_ref())
+        ["view", ref rest @ ..] => {
+            let (options, rest) = take_options(rest)?;
+            let [cell, picture, ref from @ ..] = rest[..] else { bail!("{USAGE}") };
+            view::picture(&mut out, &wish(options, cell, from)?, picture.as_ref())
         }
-        ["walk", data, cell, ref from @ ..] if matches!(from.len(), 0 | 5 | 6) => {
-            view::walk(&mut out, &wish(data, cell, from)?)
+        ["walk", ref rest @ ..] => {
+            let (options, rest) = take_options(rest)?;
+            let [cell, ref from @ ..] = rest[..] else { bail!("{USAGE}") };
+            view::walk(&mut out, &wish(options, cell, from)?)
         }
         _ => bail!("{USAGE}"),
     };
@@ -52,11 +68,68 @@ fn main() -> Result<()> {
     }
 }
 
+/// Takes the options out of the arguments, and the `Data` folder if the first of the others is a folder.
+fn take_options<'a>(args: &[&'a str]) -> Result<(Options, Vec<&'a str>)> {
+    let mut options = Options::default();
+    let mut rest = Vec::new();
+    let mut args = args.iter().copied();
+    while let Some(arg) = args.next() {
+        // Coordinates can begin with a minus, but not with two.
+        if !arg.starts_with("--") {
+            rest.push(arg);
+            continue;
+        }
+        let value = args.next().with_context(|| format!("{arg} needs a value\n\n{USAGE}"))?;
+        match arg {
+            "--settings" => options.settings = Some(folder(value)?),
+            "--plugins" => options.plugins = Some(folder(value)?),
+            "--language" => options.language = Some(value.to_owned()),
+            _ => bail!("there is no option {arg}\n\n{USAGE}"),
+        }
+    }
+    if rest.first().is_some_and(|first| Path::new(first).is_dir()) {
+        options.data = Some(rest.remove(0).into());
+    }
+    Ok((options, rest))
+}
+
+/// A folder that somebody names, which has to be there.
+fn folder(name: &str) -> Result<PathBuf> {
+    ensure!(Path::new(name).is_dir(), "{name} is no folder");
+    Ok(name.into())
+}
+
 /// What one wants to see from a place and at an hour, if there are numbers for these.
-fn wish<'a>(data: &'a str, cell: &'a str, from: &[&str]) -> Result<Wish<'a>> {
+fn wish<'a>(options: Options, cell: &'a str, from: &[&str]) -> Result<Wish<'a>> {
+    ensure!(matches!(from.len(), 0 | 5 | 6), "{USAGE}");
     let from: Vec<f32> = from
         .iter()
         .map(|number| number.parse().with_context(|| format!("{number} is no number")))
         .collect::<Result<_>>()?;
-    Ok(Wish { data: data.as_ref(), cell, from: from.first_chunk().copied(), hour: from.get(5).copied() })
+    Ok(Wish { options, cell, from: from.first_chunk().copied(), hour: from.get(5).copied() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn options_can_be_anywhere() {
+        let here = env!("CARGO_MANIFEST_DIR");
+        let (options, rest) = take_options(&["--language", "de", here, "Cell", "-1", "--plugins", here, "2"]).unwrap();
+        assert_eq!(rest, ["Cell", "-1", "2"]);
+        let folder = Some(Path::new(here));
+        assert_eq!((options.data.as_deref(), options.plugins.as_deref()), (folder, folder));
+        assert_eq!((options.settings, options.language.as_deref()), (None, Some("de")));
+
+        let (options, rest) = take_options(&["Cell", here]).unwrap();
+        assert_eq!((options.data, &rest[..]), (None, &["Cell", here][..]));
+        for (args, problem) in [
+            (&["--plugins"][..], "--plugins needs a value"),
+            (&["--mods", "x"], "there is no option --mods"),
+            (&["--settings", "/gone/gone"], "/gone/gone is no folder"),
+        ] {
+            assert!(take_options(args).unwrap_err().to_string().starts_with(problem));
+        }
+    }
 }

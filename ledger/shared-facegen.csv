@@ -42,23 +42,23 @@ address,status,rust_path,note
 0x140667d40,todo,,
 0x140667db0,dropped,,nothing in the executable refers to it
 0x140667e10,dropped,,nothing in the executable refers to it
-0x140667e50,todo,,
+0x140667e50,ported,f4_ai::faces::Face::speak,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668040,todo,,
-0x140668170,todo,,
-0x1406683c0,todo,,
-0x140668430,todo,,
+0x140668170,ported,f4_ai::faces::blinking::Blink::update,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
+0x1406683c0,ported,f4_ai::faces::blinking::BlinkSettings::strength,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
+0x140668430,ported,f4_ai::faces::Face::new,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x1406685f0,todo,,
 0x140668690,todo,,
-0x1406686f0,todo,,
-0x140668760,todo,,
+0x1406686f0,dropped,,"settings are read when they are needed, so nothing is worked out when one changes"
+0x140668760,dropped,,empty
 0x140668770,todo,,
-0x140668780,todo,,
+0x140668780,ported,f4_ai::faces::Face::forget_line,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668800,dropped,,nothing in the executable refers to it
-0x140668840,todo,,
-0x140668900,todo,,
+0x140668840,ported,f4_ai::faces::Face::close_eyes,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
+0x140668900,ported,f4_ai::faces::Face::feel,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668980,dropped,,nothing in the executable refers to it
-0x1406689a0,todo,,
-0x1406689d0,todo,,
+0x1406689a0,ported,f4_ai::faces::Face::follow_eyes,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
+0x1406689d0,ported,f4_ai::faces::Face::update,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140668da0,todo,,
 0x140668e70,todo,,
 0x140668f30,dropped,,nothing in the executable refers to it
@@ -67,9 +67,9 @@ address,status,rust_path,note
 0x140669050,todo,,
 0x140669490,dropped,,nothing in the executable refers to it
 0x1406694c0,todo,,
-0x1406694e0,todo,,
-0x140669560,todo,,
-0x1406695e0,todo,,
+0x1406694e0,ported,f4_ai::faces::blinking::BlinkSettings::are_usable,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
+0x140669560,ported,f4_ai::faces::blinking::part,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
+0x1406695e0,ported,f4_ai::faces::blinking::part,crates/f4-oracle/tests/faces_move/faces.rs::faces_blink_feel_and_speak
 0x140669660,todo,,
 0x1406696a0,todo,,
 0x140669840,todo,,

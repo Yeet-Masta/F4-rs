@@ -4,7 +4,7 @@ use f4_forms::FormId;
 
 use crate::{
     BaseActorChanges, Reader, Writer,
-    fields::{LongList, Result, Stop, Text, fields, read_part, write_part},
+    fields::{LongList, Result, Text, fields, read_part, write_part},
     reference::FormFlags,
 };
 
@@ -34,6 +34,8 @@ pub struct ChangedBaseActor {
     pub class: Option<FormId>,
     /// Their race, and the one that they had before.
     pub races: Option<[FormId; 2]>,
+    /// What the face looks like.
+    pub face: Option<Box<Face>>,
     /// The shape of the body.
     pub body: Option<Body>,
     /// What they wear.
@@ -107,6 +109,62 @@ fields! {
         pub unused_end: [u8; 3],
     }
 
+    /// What a face looks like.
+    pub struct Face {
+        /// Colors, if they differ from those of the race.
+        pub colors: Option<FaceColors>,
+        /// Hair, eyes, beard and so on.
+        pub parts: Vec<FormId>,
+        /// How far morphs are applied.
+        pub morphs: Option<LongList<Morph>>,
+        /// How regions of the face were moved.
+        pub regions: LongList<FaceRegion>,
+        /// Make-up, scars and the like.
+        pub tints: LongList<Tint>,
+    }
+
+    /// The colors of a face.
+    pub struct FaceColors {
+        /// That of the hair.
+        pub hair: FormId,
+        /// That of the beard.
+        pub beard: FormId,
+        /// That of the skin: red, green, blue and opacity.
+        pub skin: [u8; 4],
+        /// The textures of the face.
+        pub textures: FormId,
+    }
+
+    /// How far a morph is applied.
+    pub struct Morph {
+        /// Its number in the race.
+        pub number: u32,
+        /// How far, where 1 is completely.
+        pub amount: f32,
+    }
+
+    /// How a region of a face was moved.
+    pub struct FaceRegion {
+        /// Its number in the race.
+        pub number: u32,
+        /// How far it was moved, compared with the ends of what is possible.
+        pub position: [f32; 3],
+        /// How far it was turned, likewise.
+        pub rotation: [f32; 3],
+        /// How much it grew, likewise.
+        pub scale: [f32; 3],
+    }
+
+    /// A color or a texture on a face.
+    pub struct Tint {
+        /// Its number in the race.
+        pub number: u16,
+        /// The color, if it has one: red, green, blue and opacity.
+        pub color: [u8; 4],
+        /// How strong it is, from 0 to 1.
+        pub strength: f32,
+    }
+
     /// The shape of a body.
     pub struct Body {
         /// How large its regions are.
@@ -118,9 +176,6 @@ fields! {
 
 impl ChangedBaseActor {
     pub(crate) fn read(changes: BaseActorChanges, reader: &mut Reader<'_>) -> Result<Self> {
-        if changes.contains(BaseActorChanges::FACE) {
-            return Err(Stop::Unknown(reader.invalid("a changed face, which is not known yet")));
-        }
         let has = |bit| changes.contains(bit);
         Ok(Self {
             form_flags: read_part(reader, has(BaseActorChanges::FORM_FLAGS))?,
@@ -133,6 +188,7 @@ impl ChangedBaseActor {
             skills: read_part(reader, has(BaseActorChanges::SKILLS))?,
             class: read_part(reader, has(BaseActorChanges::CLASS))?,
             races: read_part(reader, has(BaseActorChanges::RACE))?,
+            face: read_part(reader, has(BaseActorChanges::FACE))?,
             body: read_part(reader, has(BaseActorChanges::BODY))?,
             outfit: read_part(reader, has(BaseActorChanges::OUTFIT))?,
             sleep_outfit: read_part(reader, has(BaseActorChanges::SLEEP_OUTFIT))?,
@@ -150,6 +206,7 @@ impl ChangedBaseActor {
         write_part(&self.skills, writer);
         write_part(&self.class, writer);
         write_part(&self.races, writer);
+        write_part(&self.face, writer);
         write_part(&self.body, writer);
         write_part(&self.outfit, writer);
         write_part(&self.sleep_outfit, writer);
