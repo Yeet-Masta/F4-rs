@@ -5,6 +5,7 @@
 
 mod blend;
 pub mod camera;
+pub mod debris;
 mod depths;
 pub mod distant;
 pub mod effect_pass;
