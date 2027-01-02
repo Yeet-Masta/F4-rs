@@ -7,6 +7,7 @@ use f4_forms::FormId;
 use super::message::Message;
 use crate::{
     Reader, Writer,
+    actor::fight::way::{self, joined_class},
     fields::{Field, LongList, Result, Seen, Shareable, class, fields, kinds},
 };
 
@@ -500,6 +501,68 @@ kinds! {
         StraightLine = class("PathingRequestSafeStraightLine"),
         /// To stop.
         Stop = class("PathingRequestStopMoving"),
+        /// In a fight, to a place.
+        Fight(way::FightWishes) = class("CombatPathingRequestStandard"),
+        /// In a fight, as another request says.
+        FightAdapted(way::AdaptedRequest) = class("CombatPathingRequestAdapter"),
+        /// In a fight, to one of several goals.
+        FightSeveralGoals(way::SeveralGoals) = class("CombatPathingRequestMultiGoal"),
+        /// In a fight, from cover to cover.
+        FightCovered(way::FromCoverToCover) = class("CombatPathingRequestCovered"),
+        /// In a fight, away from dangers.
+        FightAvoidThreat(way::AvoidThreatRequest) =
+            joined_class("CombatPathingGoalPolicyAvoidThreat", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, towards a target, from side to side.
+        FightCharge(way::ChargeRequest) =
+            joined_class("CombatPathingGoalPolicyCharge", "CombatPathingSearchPolicyCharge"),
+        /// In a fight, near a target, to draw its attention.
+        FightDistract(way::DistractRequest) =
+            joined_class("CombatPathingGoalPolicyDistract", "CombatPathingSearchPolicyDistract"),
+        /// In a fight, to a place from which one can attack.
+        FightAttackPlace(way::AttackPlaceRequest) =
+            joined_class("CombatPathingGoalPolicyFindAttackLocation", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, behind cover.
+        FightCover(way::CoverRequest) =
+            joined_class("CombatPathingGoalPolicyFindCover", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, behind cover at the side of a target.
+        FightFlankCover(way::CoverDistanceRequest) =
+            joined_class("CombatPathingGoalPolicyFindFlankCover", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, to a place beside a target.
+        FightStand(way::StandRequest) =
+            joined_class("CombatPathingGoalPolicyFindTargetLocation", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, to a place where one can be at all.
+        FightValidPlace(way::ValidPlaceRequest) =
+            joined_class("CombatPathingGoalPolicyFindValidLocation", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, around a target.
+        FightFlank(way::FlankRequest) =
+            joined_class("CombatPathingGoalPolicyFlank", "CombatPathingSearchPolicyFlank"),
+        /// In a fight, around a target that is far away.
+        FightFlankDistant(way::FlankDistantRequest) =
+            joined_class("CombatPathingGoalPolicyFlankDistant", "CombatPathingSearchPolicyStandard"),
+        /// Out of a fight.
+        FightFlee(way::AwayRequest) =
+            joined_class("CombatPathingGoalPolicyFlee", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, behind somebody.
+        FightFollow(way::FollowRequest) =
+            joined_class("CombatPathingGoalPolicyFollow", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, to a place from which one sees what has to be looked at.
+        FightInvestigate(way::CoverDistanceRequest) =
+            joined_class("CombatPathingGoalPolicyInvestigateLocation", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, a little away from a place.
+        FightRetreat(way::AwayRequest) =
+            joined_class("CombatPathingGoalPolicyRetreat", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, back to an area.
+        FightBackToArea(way::BackToAreaRequest) =
+            joined_class("CombatPathingGoalPolicyReturnToCombatArea", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, to where somebody could be who is looked for.
+        FightSearch(way::SearchRequest) =
+            joined_class("CombatPathingGoalPolicySearch", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, somewhere, while somebody is looked for.
+        FightSearchWander(way::SearchWanderRequest) =
+            joined_class("CombatPathingGoalPolicySearchWander", "CombatPathingSearchPolicyStandard"),
+        /// In a fight, back from a target.
+        FightWithdraw(way::WithdrawRequest) =
+            joined_class("CombatPathingGoalPolicyWithdraw", "CombatPathingSearchPolicyWithdraw"),
     }
 }
 

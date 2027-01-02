@@ -2,10 +2,7 @@
 
 use f4_forms::FormId;
 
-use super::{
-    place::Area,
-    talk::TopicChoice,
-};
+use super::{place::Area, talk::TopicChoice};
 use crate::{
     Reader, Writer,
     actor::movement::path::{Path, PathRequest, Spot},
@@ -425,8 +422,8 @@ fields! {
         pub was_taken: bool,
         /// Whether they only fill a scene.
         pub fills_scene: bool,
-        /// Whether they only use what is theirs.
-        pub only_owned: bool,
+        /// Whether they only use what is theirs. All but 0 means that: old saves have what was in the memory.
+        pub only_owned: u8,
         /// How far up they go, in game units.
         pub above: f32,
         /// How far down.

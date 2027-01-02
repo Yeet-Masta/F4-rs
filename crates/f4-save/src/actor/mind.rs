@@ -14,12 +14,12 @@ pub mod work;
 
 use f4_forms::FormId;
 
+pub use self::{close::Close, near::Near, package::CurrentPackage};
 use super::Attention;
 use crate::{
     Reader, Writer,
     fields::{Field, LongList, Result, fields},
 };
-pub use self::{close::Close, near::Near, package::CurrentPackage};
 
 fields! {
     /// When an actor thought last.

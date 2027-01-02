@@ -117,6 +117,17 @@ macro_rules! kinds {
         #[derive(Clone, Debug, PartialEq)]
         pub enum $name { $($(#[$kind_about])* $kind $(($contents))?,)* }
 
+        impl $crate::fields::Kinds for $name {
+            type Number = $number;
+
+            fn has(number: Self::Number) -> bool {
+                $(if number == $key {
+                    return true;
+                })*
+                false
+            }
+        }
+
         impl $name {
             /// The number that stands for its kind in a save.
             pub fn number(&self) -> $number {
@@ -156,6 +167,15 @@ macro_rules! kinds {
     };
 }
 pub(crate) use kinds;
+
+/// Something of several kinds, each with a number.
+pub(crate) trait Kinds: Field {
+    /// The type of the numbers.
+    type Number;
+
+    /// Whether there is a kind with this number.
+    fn has(number: Self::Number) -> bool;
+}
 
 /// Declares an enum for things of several kinds. The name of the kind in the original stands in front.
 macro_rules! named {

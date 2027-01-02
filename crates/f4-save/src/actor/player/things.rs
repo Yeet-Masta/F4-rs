@@ -67,7 +67,9 @@ impl Field for HeldItem {
             weapon: match Field::read(reader)? {
                 0 => None,
                 Self::WEAPON => Some(Field::read(reader)?),
-                kind => return Err(reader.invalid(format!("something in a hand of the unknown kind {kind:#x}")).into()),
+                kind => {
+                    return Err(reader.invalid(format!("something in a hand of the unknown kind {kind:#x}")).into());
+                }
             },
         })
     }

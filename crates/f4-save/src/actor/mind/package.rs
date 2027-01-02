@@ -537,4 +537,3 @@ impl Field for CurrentPackage {
         doing.manner.write(writer);
     }
 }
-
