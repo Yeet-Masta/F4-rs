@@ -6,9 +6,9 @@
 //!
 //! # How a quest begins
 //!
-//! 1. Somebody wants it to ([`Quests::start`]), or something happened ([`Quests::tell`]) and the [`Story`] finds quests
+//! 1. Somebody wants it to ([`Quests::start`]), or something happened ([`Quests::tell`]) and the story finds quests
 //!    that fit.
-//! 2. Its aliases are filled ([`fill`]). If one of them stays empty that must not, the quest does not begin.
+//! 2. Its aliases are filled. If one of them stays empty that must not, the quest does not begin.
 //! 3. What the aliases stand for is loaded ([`Request::Load`], [`Quests::loaded`]). Now they get what the aliases give.
 //! 4. It comes to its first stages. Once their scripts are done ([`Request::Entry`], [`Quests::entry_done`]), it has
 //!    begun.
@@ -16,16 +16,18 @@
 //! It ends the same way: with its last stages, and then its aliases are emptied. [`Quests::update`] does the steps that
 //! wait, once in each frame.
 
-pub mod aliases;
+mod aliases;
 pub mod event;
-pub mod fill;
+mod fill;
 pub mod flags;
 pub mod journal;
 pub mod request;
-pub mod running;
-pub mod stages;
-pub mod state;
-pub mod story;
+mod running;
+mod stages;
+mod state;
+mod story;
+#[cfg(test)]
+mod tests;
 pub mod text;
 pub mod world;
 
@@ -37,7 +39,7 @@ pub use journal::Journal;
 pub use request::Request;
 use running::Running;
 pub use running::Start;
-pub use state::{ObjectiveState, State};
+pub use state::{ObjectiveState, PLAYER_ALIAS, State};
 use story::Story;
 pub use world::{Surroundings, World};
 
