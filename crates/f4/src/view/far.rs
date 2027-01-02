@@ -32,13 +32,13 @@ use f4_scene::{
         self, Block, Crossfade, Distances, Distant, FileState, LoadedCells, ShownBlock, Sight, Square, left_triangles,
     },
     grass::Visibility,
-    water,
 };
+use f4_world::world::Worldspace;
 use glam::Vec3;
 use wgpu::{Device, Queue, TextureView};
 
 use self::loader::{Done, Dress, Grown, Loader, Part};
-use super::{card::Card, library::Library, load::Game, scene, waters::WaterThing};
+use super::{card::Card, library::Library, load::Game, waters::WaterThing};
 
 /// What is far away, and grass.
 pub struct Far<'a> {
@@ -149,13 +149,14 @@ impl<'a> Far<'a> {
     where
         'a: 'scope,
     {
-        let far_world = scene::from(game, world, FromParent::FarView);
+        let worldspace = Worldspace::of(world, &game.forms);
+        let far_world = worldspace.source_form(FromParent::FarView);
         let name = far_world.name.as_deref().unwrap_or_default();
         let terrain = game.installed.files.read(&format!(r"LODSettings\{name}.LOD"));
         let terrain = terrain.ok().and_then(|data| DistantTerrain::read(&data).ok());
         let distant = terrain.and_then(|terrain| Distant::new(&terrain, Distances::default(), Crossfade::default()));
         Self {
-            water: far_water(game, &far_world.data, library),
+            water: far_water(game, &worldspace, library),
             device: card.device.clone(),
             queue: card.queue.clone(),
             blocks: BTreeMap::new(),
@@ -444,13 +445,13 @@ fn prepare<'mesh>(
 }
 
 /// The water far away with its waves, if the world has some.
-fn far_water<'a>(game: &'a Game, world: &'a World, library: &Library<'_>) -> Option<(&'a Water, [TextureView; 3])> {
-    if world.flags & World::HAS_NO_FAR_WATER != 0 {
-        return None;
-    }
-    let own = world.far_water.or(world.water).and_then(|water| game.forms.get(water)).map(|form| &form.data);
-    let water = own.or_else(|| water::usual(&game.forms))?;
-    Some((water, WaterThing::waves(library, water)))
+fn far_water<'a>(
+    game: &'a Game,
+    world: &Worldspace<'a>,
+    library: &Library<'_>,
+) -> Option<(&'a Water, [TextureView; 3])> {
+    let water = world.has_far_water().then(|| game.forms.get(world.far_water()))??;
+    Some((&water.data, WaterThing::waves(library, &water.data)))
 }
 
 /// The cell at a place, in cells to the east and to the north.

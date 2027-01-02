@@ -14,6 +14,7 @@ use super::{
     BASE, Body, ClassId, Classes, Code, Element, Field, Flags, Function, LinkProblem, LinkWarning, Operand, Place,
     Progress, Property, Type, class_of_struct, code, element_name, layout::Layout, plain_type, problem::Variable,
 };
+use crate::NoScript;
 
 impl Classes {
     /// Links a class and everything that it names, and whatever that names. Returns whether it can be used.
@@ -22,7 +23,7 @@ impl Classes {
     pub fn link(
         &mut self,
         name: Name,
-        load: &mut dyn FnMut(Name) -> Option<Script>,
+        load: &mut dyn FnMut(Name) -> Result<Script, NoScript>,
         problems: &mut Vec<LinkProblem>,
     ) -> Option<ClassId> {
         let (id, _) = self.name_class(name);
@@ -37,12 +38,44 @@ impl Classes {
         }
         self.is_linked(id).then_some(id)
     }
+
+    /// Links a function that its class need not have any more, such as one of a save. `source` stands in the place of the
+    /// file's name. Returns nothing if its types do not exist.
+    pub fn link_function(
+        &mut self,
+        loose: &LooseFunction<'_>,
+        load: &mut dyn FnMut(Name) -> Result<Script, NoScript>,
+        problems: &mut Vec<LinkProblem>,
+    ) -> Option<Arc<Function>> {
+        let &LooseFunction { class, state, name, function, source } = loose;
+        // The original does not ask whether it belongs to a property.
+        let kind = FunctionKind::Normal;
+        // It says only where the function comes from.
+        let script = Script {
+            compiled: 0,
+            source: source.into(),
+            user: Box::default(),
+            computer: Box::default(),
+            debug: None,
+            user_flags: Vec::new(),
+            objects: Vec::new(),
+        };
+        let mut linker =
+            Linker { classes: self, load, problems, queue: Vec::new(), descendants: Vec::new(), linked: Vec::new() };
+        let members = if function.is_global { Members::default() } else { linker.members(class) };
+        let linked = linker.convert_function(class, &script, state, name, function, kind, &members);
+        while let Some(next) = linker.queue.pop() {
+            linker.link(next);
+        }
+        linker.check();
+        linked.ok()
+    }
 }
 
 /// What linking a class and all that it names needs.
 struct Linker<'a> {
     classes: &'a mut Classes,
-    load: &'a mut dyn FnMut(Name) -> Option<Script>,
+    load: &'a mut dyn FnMut(Name) -> Result<Script, NoScript>,
     problems: &'a mut Vec<LinkProblem>,
     /// Classes that something named and that are not linked yet.
     queue: Vec<ClassId>,
@@ -50,6 +83,16 @@ struct Linker<'a> {
     descendants: Vec<Name>,
     /// Those that are linked but not checked.
     linked: Vec<ClassId>,
+}
+
+/// A function that is not part of the script of its class.
+pub(crate) struct LooseFunction<'a> {
+    pub class: ClassId,
+    pub state: Name,
+    pub name: Name,
+    pub function: &'a script::Function,
+    /// Stands in the place of the name of its source.
+    pub source: &'a str,
 }
 
 /// What makes a class or something in it unusable. The problem is already in the list.
@@ -67,11 +110,15 @@ impl Linker<'_> {
         }
         class.progress = Progress::Linking;
         let name = class.name;
-        let progress = if let Some(script) = (self.load)(name) {
-            self.link_script(id, name, &script)
-        } else {
-            self.problem(LinkProblem::Missing(name));
-            Progress::Broken
+        let progress = match (self.load)(name) {
+            Ok(script) => self.link_script(id, name, &script),
+            Err(problem) => {
+                self.problem(match problem {
+                    NoScript::Missing => LinkProblem::Missing(name),
+                    NoScript::Broken(problem) => LinkProblem::Broken { class: name, reason: problem.to_string() },
+                });
+                Progress::Broken
+            }
         };
         self.classes.classes[id.0].progress = progress;
         self.classes.bind_natives(id, self.problems);
@@ -294,10 +341,19 @@ impl Linker<'_> {
             result = Err(self.problem(LinkProblem::PropertyType { property, class }));
             Type::None
         });
-        let function = |parameters, returns, body| {
-            let state = Name::new("");
-            let flags = Flags::default();
-            Arc::new(Function { name: property, class: id, state, returns, is_global: false, parameters, flags, body })
+        let function = |kind, parameters, returns, body| {
+            let (state, flags) = (Name::new(""), Flags::default());
+            Arc::new(Function {
+                name: property,
+                class: id,
+                state,
+                kind,
+                returns,
+                is_global: false,
+                parameters,
+                flags,
+                body,
+            })
         };
         let flags = Flags::of(source.user_flags, script);
         let converted = match &source.access {
@@ -312,16 +368,16 @@ impl Linker<'_> {
                 }
                 let place = members.0.get(&variable).copied();
                 // Scripts get both, as only the compiler looks at whether they may.
-                let get = place.map(|place| function(Vec::new(), kind, Body::Get(place)));
+                let get = place.map(|place| function(FunctionKind::Getter, Vec::new(), kind, Body::Get(place)));
                 let value = (Name::new("value"), kind);
-                let set = place.map(|place| function(vec![value], Type::None, Body::Set(place)));
+                let set = place.map(|place| function(FunctionKind::Setter, vec![value], Type::None, Body::Set(place)));
                 Property { kind, variable: place, can_read, can_write, get, set, flags }
             }
             Access::Functions { get, set } => {
                 let mut convert = |function: &Option<Box<script::Function>>, kind| {
                     let function = function.as_ref()?;
                     let state = Name::new("");
-                    let converted = self.convert_function(id, script, object, state, property, function, kind, members);
+                    let converted = self.convert_function(id, script, state, property, function, kind, members);
                     converted.map_err(|Broken| result = Err(Broken)).ok()
                 };
                 let (can_read, can_write) = (get.is_some(), set.is_some());
@@ -349,7 +405,7 @@ impl Linker<'_> {
                 let nothing = Members::default();
                 let members = if function.is_global { &nothing } else { members };
                 let kind = FunctionKind::Normal;
-                let converted = self.convert_function(id, script, object, state.name, name, function, kind, members);
+                let converted = self.convert_function(id, script, state.name, name, function, kind, members);
                 let Ok(converted) = converted else {
                     result = Err(self.problem(if function.is_global {
                         LinkProblem::GlobalTypes { function: name, class }
@@ -372,18 +428,18 @@ impl Linker<'_> {
         &mut self,
         id: ClassId,
         script: &Script,
-        object: &Object,
         state: Name,
         name: Name,
         function: &script::Function,
         kind: FunctionKind,
         members: &Members,
     ) -> Result<Arc<Function>, Broken> {
+        let class = self.classes.class(id).name;
         let returns = self.find_type(function.returns)?;
         let parameters = self.find_locals(&function.parameters)?;
         let body = if function.is_native {
             if kind != FunctionKind::Normal {
-                return Err(self.problem(LinkProblem::NativeProperty { class: object.name, function: name }));
+                return Err(self.problem(LinkProblem::NativeProperty { class, function: name }));
             }
             Body::Native
         } else {
@@ -399,13 +455,13 @@ impl Linker<'_> {
                 } else if let Some(&place) = members.0.get(&variable) {
                     Place::Member(place)
                 } else {
-                    self.problems.push(LinkProblem::NoVariable { variable, class: object.name, function: name });
+                    self.problems.push(LinkProblem::NoVariable { variable, class, function: name });
                     Place::Unknown(variable)
                 }
             };
             let steps = code::steps(&function.code, &mut find);
             let lines = script.debug.as_ref().and_then(|debug| {
-                let key = (object.name, state, name, kind);
+                let key = (class, state, name, kind);
                 let found =
                     debug.functions.iter().find(|lines| (lines.object, lines.state, lines.function, lines.kind) == key);
                 Some(found?.lines.clone())
@@ -413,7 +469,7 @@ impl Linker<'_> {
             Body::Script(Code { locals, steps, lines: lines.unwrap_or_default(), source: Arc::from(&*script.source) })
         };
         let (is_global, flags) = (function.is_global, Flags::of(function.user_flags, script));
-        Ok(Arc::new(Function { name, class: id, state, returns, is_global, parameters, flags, body }))
+        Ok(Arc::new(Function { name, class: id, state, kind, returns, is_global, parameters, flags, body }))
     }
 
     fn find_locals(&mut self, locals: &[script::Local]) -> Result<Vec<(Name, Type)>, Broken> {

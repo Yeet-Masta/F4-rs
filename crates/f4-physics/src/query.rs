@@ -71,7 +71,8 @@ pub struct Hit {
     pub surface: u32,
     /// The part, if the body has the shape [`Compound`](Shape::Compound): its place in the list.
     pub part: Option<u32>,
-    /// The triangle, if it is one: its place in the list of the [`Mesh`](crate::shape::Mesh).
+    /// The triangle, if it is one: its place in the list of the [`Mesh`](crate::shape::Mesh). In
+    /// [`Heights`](Shape::Heights), each square has two: the north-western one first.
     pub triangle: Option<u32>,
     /// The solid shape among triangles, if it is one: its place in the list of the [`Mesh`](crate::shape::Mesh).
     pub solid: Option<u32>,

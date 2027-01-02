@@ -10,7 +10,6 @@
 //! [`Visibility`] says from how far away grass is seen and which cells lose theirs.
 
 mod bed;
-mod gusts;
 mod visibility;
 
 use f4_core::{random::Random, settings::settings};
@@ -26,7 +25,6 @@ use half::f16;
 
 use crate::land::surface::Surface;
 use bed::Bed;
-pub use gusts::Gusts;
 pub use visibility::Visibility;
 
 settings! {

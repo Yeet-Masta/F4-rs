@@ -5,8 +5,8 @@ use f4_core::name::Name;
 use f4_formats::script::Script;
 use f4_forms::FormId;
 use f4_script::{
-    Call, Class, Event, Handle, Native, Natives, Object, Reading, Request, Scripted, StackId, Surroundings, Value,
-    ValueType, Waiting,
+    Call, Class, Event, Handle, Native, Natives, NoScript, Object, Reading, Request, Scripted, StackId, Surroundings,
+    Value, ValueType, Waiting,
     native::{CallError, Complaint, Outcome, Severity},
 };
 
@@ -41,8 +41,8 @@ impl Engine {
 
 /// What the game knows about things: that forms with numbers below 0x01000900 are kettles, and which one is broken.
 impl Surroundings for Engine {
-    fn script(&mut self, _: Name) -> Option<Script> {
-        None
+    fn script(&mut self, _: Name) -> Result<Script, NoScript> {
+        Err(NoScript::Missing)
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

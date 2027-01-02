@@ -139,6 +139,7 @@ mod tests {
         let sun = Sun {
             direction: Vec3::NEG_Z,
             color: Vec3::ONE,
+            effect_color: Vec3::ONE,
             strength: 0.1,
             image_strength: 1.0,
             glare: 0.0,

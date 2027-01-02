@@ -1,13 +1,16 @@
 //! Asks both sides the same.
 
-use std::collections::{BTreeMap, BTreeSet};
-
-use f4_ai::conditions::{Argument, ParameterKind, Question, Scope, Signature};
-use f4_core::random::Random;
-use f4_forms::{
-    FormId, Link,
-    package::{Input, InputValue, PackagePlace},
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
 };
+
+use f4_ai::{
+    conditions::{Argument, ParameterKind, Question, Scope, Signature},
+    packages::inputs::{Inputs, Value},
+};
+use f4_core::random::Random;
+use f4_forms::{FormId, Link, package::PackagePlace};
 use f4_gameplay::conditions::people::function;
 use f4_oracle::game::Game;
 
@@ -199,7 +202,7 @@ fn parameter(random: &mut Random, kind: u32) -> Parameter {
 }
 
 /// Inputs of a package, as both sides have them.
-fn inputs(random: &mut Random) -> (Vec<(u8, StageInput)>, Vec<Input>) {
+fn inputs(random: &mut Random) -> (Vec<(u8, StageInput)>, Inputs) {
     let theirs: Vec<_> = (0..4)
         .map(|number| {
             let value = match random.below(4) {
@@ -211,16 +214,16 @@ fn inputs(random: &mut Random) -> (Vec<(u8, StageInput)>, Vec<Input>) {
             (number, value)
         })
         .collect();
-    let ours = theirs.iter().map(|&(number, value)| Input {
-        number,
-        value: match value {
-            StageInput::Bool(value) => InputValue::Bool(value),
-            StageInput::Int(value) => InputValue::Int(value),
-            StageInput::Float(value) => InputValue::Float(value),
-            StageInput::Place => InputValue::Place(PackagePlace::default()),
-        },
-    });
-    let ours = ours.collect();
+    let mut ours = Inputs::default();
+    for &(number, value) in &theirs {
+        let value = match value {
+            StageInput::Bool(value) => Value::Bool(value),
+            StageInput::Int(value) => Value::Int(value),
+            StageInput::Float(value) => Value::Float(value),
+            StageInput::Place => Value::Place(PackagePlace::default()),
+        };
+        ours.set(number, value);
+    }
     (theirs, ours)
 }
 
@@ -249,7 +252,7 @@ fn answers_about_made_up_people_are_the_same() {
         change_world(&game, number, scope, &their_inputs);
         let our_scope = Scope {
             quest: FormId(scope.quest).link(),
-            inputs: scope.has_inputs.then_some(&*our_inputs),
+            inputs: scope.has_inputs.then_some(Cow::Borrowed(&our_inputs)),
             actor: world.actor_key(scope.actor),
             ..Scope::default()
         };

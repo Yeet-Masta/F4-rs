@@ -411,7 +411,7 @@ impl<'a> World<'a> {
 }
 
 /// What the forms say about a thing.
-fn given(scripts: &HashMap<FormId, Vec<Script>>, handle: Handle) -> Given<'_> {
+pub fn given(scripts: &HashMap<FormId, Vec<Script>>, handle: Handle) -> Given<'_> {
     let of = |bits: u64| scripts.get(&FormId(bits as u32)).map_or(&[][..], Vec::as_slice);
     Given { own: of(handle.bits()), base: base_of(handle.bits()).map(of) }
 }

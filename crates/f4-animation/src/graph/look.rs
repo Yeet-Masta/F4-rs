@@ -153,7 +153,7 @@ impl Graph {
                 });
                 weigh.collect()
             }
-            (Some(Kind::Bones { children }), _) => {
+            (Some(Kind::Bones { children, .. }), _) => {
                 let motion = |index| if index == 0 { 1.0 } else { 0.0 };
                 let children = children.iter().enumerate();
                 children.map(|(index, child)| (home.node(*child), weights.times(1.0, motion(index)))).collect()

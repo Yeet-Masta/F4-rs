@@ -60,7 +60,7 @@ const _: () = assert!(size_of::<Found>() == 0x60);
 
 /// A `hknpShape` of a mesh, or a ball.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Shape(*const c_void);
+pub struct Shape(pub *const c_void);
 
 /// A world with bodies.
 pub struct World<'a> {
@@ -95,7 +95,18 @@ const _: () = assert!(size_of::<RawMotion>() == 0x80);
 
 /// The data of a `bhkPhysicsSystem`.
 #[derive(Clone, Copy, Debug)]
-pub struct Collision(*const c_void);
+pub struct Collision(pub *const c_void);
+
+/// How many squares a `hknpHeightFieldShape` has, and how its keys name them.
+#[derive(Clone, Copy, Debug)]
+pub struct Squares {
+    /// From west to east.
+    pub columns: u32,
+    /// From north to south.
+    pub rows: u32,
+    bits: u8,
+    bits_of_column: u32,
+}
 
 /// The bits of a filter, as files and the game have them.
 pub fn bits(filter: Filter) -> u32 {
@@ -105,6 +116,38 @@ pub fn bits(filter: Filter) -> u32 {
         | u32::from(is_off) << 14
         | u32::from(is_linked) << 15
         | u32::from(group) << 16
+}
+
+impl Squares {
+    /// Which triangle a key names, as ours count them.
+    pub fn triangle(self, key: u32) -> u32 {
+        let Self { columns, rows, bits, bits_of_column } = self;
+        let key = key >> (32 - u32::from(bits));
+        let (half, column) = (key & 1, key >> 1 & ((1 << bits_of_column) - 1));
+        let row = key >> (bits_of_column + 1);
+        assert!(column < columns && row < rows, "{key:#x} is no square of {self:?}");
+        ((rows - 1 - row) * columns + column) * 2 + half
+    }
+}
+
+impl Squares {
+    /// How many points they have.
+    pub fn points(self) -> u32 {
+        (self.columns + 1) * (self.rows + 1)
+    }
+}
+
+impl Shape {
+    /// The squares of ground.
+    pub fn squares(self) -> Squares {
+        const BITS: usize = 0x12;
+        const SIZE: usize = 0xa0;
+        // SAFETY: a `hknpHeightFieldShape` has the bits of its keys here, its size and the bits for each part of it.
+        unsafe {
+            let [columns, rows, bits_of_column, _] = self.0.byte_add(SIZE).cast::<[u32; 4]>().read();
+            Squares { columns, rows, bits: self.0.byte_add(BITS).cast::<u8>().read(), bits_of_column }
+        }
+    }
 }
 
 impl Columns<4> {
@@ -157,6 +200,32 @@ impl Collision {
         Self(data)
     }
 
+    /// The bits of the filters of its bodies.
+    pub fn filters(self) -> Vec<u32> {
+        const BODIES: usize = 0x40;
+        // SAFETY: as in `shapes`. The bits are behind the shape, a number, two halves and a third one.
+        unsafe { array::<[[u32; 4]; 6]>(self.0, BODIES) }.iter().map(|body| body[1][1]).collect()
+    }
+
+    /// Where its bodies are.
+    pub fn places(self) -> Vec<Vec3> {
+        const BODIES: usize = 0x40;
+        // SAFETY: as in `shapes`. The place is the fourth vector of each.
+        unsafe { array::<[Vec4; 6]>(self.0, BODIES) }.iter().map(|body| body[3].truncate()).collect()
+    }
+
+    /// The friction that holds and that slows, and the bounce of its first material.
+    pub fn material(self) -> [f32; 3] {
+        const MATERIALS: usize = 0x10;
+        const FRICTION: usize = 0x12;
+        // SAFETY: a `hknpPhysicsSystemData` has the address of its materials here, each with three upper halves of numbers.
+        let [slows, holds, bounce] = unsafe {
+            let first = *self.0.byte_add(MATERIALS).cast::<*const c_void>();
+            first.byte_add(FRICTION).cast::<[u16; 3]>().read_unaligned()
+        };
+        [holds, slows, bounce].map(|half| f32::from_bits(u32::from(half) << 16))
+    }
+
     /// The shapes of its bodies.
     pub fn shapes(self) -> Vec<Shape> {
         /// The size of a `hknpBodyCinfo`, which starts with its shape.
@@ -177,6 +246,17 @@ pub fn ball(game: &Game, radius: f32) -> Shape {
     })
 }
 
+/// Everything that is near a line.
+pub fn capsule(game: &Game, ends: [Vec3; 2], radius: f32) -> Shape {
+    let [start, end] = ends.map(Columns::vector);
+    // SAFETY: the signature of `hknpCapsuleShape::createCapsuleShape`.
+    Shape(unsafe {
+        type Create = unsafe extern "win64" fn(*const Columns<1>, *const Columns<1>, f32) -> *const c_void;
+        let create: Create = game.function(0x1_4165_83f0);
+        create(&raw const start, &raw const end, radius)
+    })
+}
+
 /// Sets what collides with what in the game's `bhkCollisionFilter`.
 pub fn set_layers(game: &Game, layers: &Layers) {
     const LAYERS: usize = 0x1a0;
@@ -187,6 +267,102 @@ pub fn set_layers(game: &Game, layers: &Layers) {
         filter.byte_add(LAYERS).cast::<[u64; 64]>().write(layers.collides);
         filter.byte_add(TRIGGERS).cast::<u64>().write(layers.triggers);
     }
+}
+
+/// Sets the layers and the groups in the game's `bhkCollisionFilter` as they are before any plugin is loaded.
+pub fn reset_layers(game: &Game) {
+    // SAFETY: the signature of `bhkCollisionFilter::InitFlags`.
+    unsafe { game.function::<unsafe extern "win64" fn(*mut c_void)>(0x1_41d8_9200)(collision_filter(game)) };
+    set_last_group(game, 10);
+}
+
+/// Lets the game take the records of layers, one after the other: number, flags, and the places of those that they
+/// collide with in this list. Returns what it makes of them.
+pub fn take_layers(game: &Game, records: &[(u32, u32, Vec<usize>)]) -> Layers {
+    const INDEX: usize = 0x38;
+    const FLAGS: usize = 0x40;
+    const LAYERS: usize = 0x1a0;
+    /// Which layers have been taken, by `bhkCollisionFilter::SetLayerData`.
+    const TAKEN: usize = 0x1_459d_b6a0;
+
+    let mut forms: Vec<_> = records.iter().map(|_| Memory::new()).collect();
+    let addresses: Vec<_> = forms.iter().map(|form| form.address()).collect();
+    let lists: Vec<Vec<usize>> =
+        records.iter().map(|(_, _, others)| others.iter().map(|&other| addresses[other]).collect()).collect();
+    for ((form, (index, flags, _)), others) in forms.iter_mut().zip(records).zip(&lists) {
+        const OTHERS: usize = 0x50;
+        const COUNT: usize = 0x60;
+        form.set(INDEX, *index);
+        form.set(FLAGS, *flags);
+        form.set(OTHERS, others.as_ptr());
+        form.set(COUNT, others.len() as u32);
+    }
+    let filter = collision_filter(game);
+    // SAFETY: the signature of `ApplyEditorDataFunctor`, which has the bits of triggers and sensors, and a
+    // `BGSCollisionLayer` with all that it reads. Tests have the game to themselves.
+    unsafe {
+        *game.global::<u64>(TAKEN) = 0;
+        let mut kinds = [0_u64; 2];
+        let take: unsafe extern "win64" fn(*mut [u64; 2], *const Memory) -> i32 = game.function(0x1_4063_4ae0);
+        for form in &forms {
+            take(&raw mut kinds, &raw const **form);
+        }
+        Layers { collides: filter.byte_add(LAYERS).cast::<[u64; 64]>().read(), triggers: kinds[0] }
+    }
+}
+
+/// Sets the last group that the game gave to something.
+fn set_last_group(game: &Game, group: u16) {
+    const LAST: usize = 0x1c;
+    // SAFETY: the filter has it here.
+    unsafe { collision_filter(game).byte_add(LAST).cast::<u32>().write(group.into()) };
+}
+
+/// Lets `bhkWorld::AddObject` add a thing whose bodies have these filters, and returns the filters that they get. Of the
+/// bodies, there is only what has the filter.
+pub fn add_thing(game: &mut Game, filters: &[u32]) -> Vec<u32> {
+    const FILTER: usize = 0x100;
+    const IN_WORLD: usize = 0x60;
+    const SET_FILTER: usize = 48;
+
+    extern "win64" fn nothing(_: usize) {}
+    /// Stands for `GetCollisionFilterInfo`, which returns an object.
+    unsafe extern "win64" fn filter_of(body: *const Memory, place: *mut u32) -> *mut u32 {
+        // SAFETY: the game passes a body of ours and a place for the result.
+        unsafe { place.write((*body).get(FILTER)) };
+        place
+    }
+    /// Stands for `SetCollisionFilterInfo`.
+    unsafe extern "win64" fn set_filter(body: *mut Memory, filter: u32) -> bool {
+        // SAFETY: as above.
+        unsafe { (*body).set(FILTER, filter) };
+        true
+    }
+
+    let mut functions = [nothing as *const c_void; 64];
+    functions[SET_FILTER] = set_filter as *const c_void;
+    let inner = Memory::new();
+    let mut world = Memory::new();
+    world.set(IN_WORLD, inner.address());
+    let mut data = Memory::new();
+    data.set(0, world.address());
+    let mut bodies: Vec<_> = filters
+        .iter()
+        .map(|&filter| {
+            let mut body = Memory::new();
+            body.set(0, functions.as_ptr());
+            body.set(FILTER, filter);
+            body
+        })
+        .collect();
+    // SAFETY: the signature of `bhkWorld::AddObject`. It locks the world, and calls the functions of the body.
+    unsafe {
+        game.with_replaced(0x1_41d8_0640, filter_of as *const c_void, |game| {
+            let add: unsafe extern "win64" fn(*mut Memory, *mut Memory) = game.function(0x1_41d7_1c50);
+            bodies.iter_mut().for_each(|body| add(&raw mut **body, &raw mut *data));
+        });
+    }
+    bodies.iter().map(|body| body.get(FILTER)).collect()
 }
 
 fn collision_filter(game: &Game) -> *mut c_void {

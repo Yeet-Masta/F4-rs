@@ -25,6 +25,8 @@ pub struct Wishes {
     pub runs: bool,
     /// Whether to use what one looks at.
     pub uses: bool,
+    /// Whether to begin to fly, or to end it.
+    pub flies: bool,
     /// Whether time should go by faster.
     pub hurries: bool,
     /// Whether to leave the game. The original opens a menu for that.
@@ -62,7 +64,11 @@ impl Hands {
                 // Nothing in the game.
                 (Signal::Button(press), Meaning::Nothing) => {
                     const T: Button = Button(0x54);
-                    wishes.hurries |= press.device == Device::Keyboard && press.button == T && !press.is_released();
+                    const G: Button = Button(0x47);
+                    if press.device == Device::Keyboard {
+                        wishes.flies |= press.button == G && press.is_new();
+                        wishes.hurries |= press.button == T && !press.is_released();
+                    }
                 }
                 (Signal::MouseMove(moved), Meaning::Action(_)) => look = Some(Hand::Mouse(moved)),
                 (Signal::Stick { position, .. }, Meaning::Action(action)) if action == Name::new("Look") => {
@@ -190,6 +196,8 @@ mod tests {
         assert!(!hands.read(&mut made, 0.02).leaves, "holding it is not pressing it again");
         made.keys = vec![0x54];
         assert!(hands.read(&mut made, 0.02).hurries);
+        made.keys = vec![0x47];
+        assert_eq!([(); 2].map(|()| hands.read(&mut made, 0.02).flies), [true, false]);
         made.keys = vec![E];
         assert_eq!([(); 2].map(|()| hands.read(&mut made, 0.02).uses), [true, false]);
     }

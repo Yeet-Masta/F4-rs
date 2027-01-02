@@ -9,7 +9,8 @@ use glam::Mat3;
 pub fn camera(viewpoint: &Viewpoint, [width, height]: [u32; 2]) -> View {
     /// Half the width of the picture at a distance of 1.
     const HALF: f32 = 0.839_1;
-    const NEAR: f32 = 5.0;
+    /// What `fNearDistance` of the game is, if nobody changes it.
+    const NEAR: f32 = 15.0;
     /// Everything of a world that there are blocks for.
     const FAR: f32 = 353_840.0;
     let [forward, right] = viewpoint.ways();

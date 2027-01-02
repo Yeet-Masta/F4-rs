@@ -1,10 +1,13 @@
 package scaleform.gfx {
+    import __ruffle__.getTextFieldEx;
+    import __ruffle__.setTextFieldEx;
+
     import flash.text.TextField;
     import flash.utils.Dictionary;
 
     /**
-     * What Scaleform adds to text fields. Settings are kept and given back, but only the player itself could draw text by
-     * them.
+     * What Scaleform adds to text fields. The player does what the first three pairs of functions say. The other settings
+     * are kept and given back, and nothing else comes of them.
      */
     public final class TextFieldEx extends InteractiveObjectEx {
         public static const VALIGN_NONE:String = "none";
@@ -27,6 +30,13 @@ package scaleform.gfx {
                 settings[field] = {};
             }
             settings[field][name] = value;
+        }
+
+        /** Changes something in the player. As in Scaleform, movies have to allow it first. */
+        private static function change(field:TextField, setting:String, value:String):void {
+            if (Extensions.enabled) {
+                setTextFieldEx(field, setting, value);
+            }
         }
 
         private static function kept(field:TextField, name:String, otherwise:*):* {
@@ -57,27 +67,27 @@ package scaleform.gfx {
         }
 
         public static function setVerticalAlign(field:TextField, value:String):void {
-            keep(field, "VerticalAlign", value);
+            change(field, "verticalAlign", value);
         }
 
         public static function getVerticalAlign(field:TextField):String {
-            return kept(field, "VerticalAlign", "none");
+            return getTextFieldEx(field, "verticalAlign");
         }
 
         public static function setVerticalAutoSize(field:TextField, value:String):void {
-            keep(field, "VerticalAutoSize", value);
+            change(field, "verticalAutoSize", value);
         }
 
         public static function getVerticalAutoSize(field:TextField):String {
-            return kept(field, "VerticalAutoSize", "none");
+            return getTextFieldEx(field, "verticalAutoSize");
         }
 
         public static function setTextAutoSize(field:TextField, value:String):void {
-            keep(field, "TextAutoSize", value);
+            change(field, "textAutoSize", value);
         }
 
         public static function getTextAutoSize(field:TextField):String {
-            return kept(field, "TextAutoSize", "none");
+            return getTextFieldEx(field, "textAutoSize");
         }
 
         public static function setNoTranslate(field:TextField, value:Boolean):void {
