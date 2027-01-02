@@ -4,8 +4,7 @@ use std::time::Duration;
 
 use super::{
     Machine,
-    calls::Arguments,
-    calls::Called,
+    calls::{Arguments, Called},
     memory::Memory,
     schedule::does_nothing,
     stack::{Errand, Purpose, Request, State},

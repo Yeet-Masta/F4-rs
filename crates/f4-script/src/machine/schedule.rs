@@ -100,8 +100,10 @@ impl Machine {
         }
     }
 
-    /// Lets objects begin anew that wait for that. Calls the functions of the game that scripts want, and others that the game wants. Ends functions, and lets those
-    /// go on that had to wait for another stack. Then objects, arrays and structs are freed that nobody needs.
+    /// Lets objects begin anew, calls functions of the game, ends functions, and frees what nobody needs.
+    ///
+    /// The functions are those of the game that scripts want, and others that the game wants. Those that had to wait for
+    /// another stack go on, too.
     ///
     /// What cannot be done in this time is done in the next update. One thing is always done.
     pub fn update<E: Surroundings>(&mut self, natives: &Natives<E>, engine: &mut E, mut time: Time<'_>) {

@@ -110,8 +110,8 @@ impl BindProblem {
             Self::NoProperty { property, class, target } => {
                 let target = describe(target);
                 format!(
-                    "warning: Property {property} on script {class} attached to {target} cannot be initialized because the script \
-                     no longer contains that property"
+                    "warning: Property {property} on script {class} attached to {target} cannot be initialized because \
+                     the script no longer contains that property"
                 )
             }
             Self::Value { place, property, class, target, refusal } => {
@@ -137,8 +137,8 @@ impl BindProblem {
                         format!("error: {start} cannot be bound because a struct of type {name} could not be created")
                     }
                     Refusal::NoMember { member, structure } => format!(
-                        "warning: warning: {start} has a value for variable {member} on struct {structure}, but the struct no \
-                         longer contains that variable. Skipping."
+                        "warning: warning: {start} has a value for variable {member} on struct {structure}, but the \
+                         struct no longer contains that variable. Skipping."
                     ),
                 }
             }
