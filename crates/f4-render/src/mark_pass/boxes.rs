@@ -553,10 +553,11 @@ impl<'a> MarkPass<'a> {
         let [vertex, pixel] = self.shaders(numbers)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
         let translations = vec![translate(&vertex, pixel.flat_inputs())?, translate(&pixel, 0)?];
-        let blend = if multiplies { BlendMode::Multiplied } else { BlendMode::Standard };
+        // The original also multiplies where the surface faces and how it shines, and so spoils both.
+        let of_color = if multiplies { BlendMode::Multiplied } else { BlendMode::Standard };
         let targets = [0, 1, 2, 3].map(|image: usize| ColorTargetState {
             format: TARGET_FORMATS[image],
-            blend: blend.state(),
+            blend: if image == 0 { of_color } else { BlendMode::Standard }.state(),
             write_mask: ColorWrites::COLOR,
         });
         let on_same = StencilFaceState { compare: CompareFunction::Equal, ..StencilFaceState::IGNORE };

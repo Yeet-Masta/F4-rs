@@ -204,13 +204,8 @@ fn marks_fall_on_what_is_in_their_box() {
                 // How solid things are, what they reflect, their own light and how they move.
                 assert!((0..4).all(|image| image == 1 || images[image][pixel][3] == before[image][pixel][3]));
                 assert!([4, 5].iter().all(|&image| images[image][pixel] == before[image][pixel]));
-                if middle == 8.0 {
-                    // As in the original, it also multiplies where the surface faces and how it shines.
-                    assert_eq!(images[2][pixel][..3], [0; 3]);
-                    let product = |part: usize| u32::from(before[3][pixel][part]) * [180, 90][part] / 255;
-                    assert!([0, 1].iter().all(|&part| product(part).abs_diff(images[3][pixel][part].into()) < 2));
-                    continue;
-                }
+                // The original multiplies these too if a mark darkens the color: the first would be black, the surface would
+                // face elsewhere, and it would hardly shine.
                 assert_eq!(images[2][pixel], before[2][pixel]);
                 // The texture is flat, so the surface still faces the same way.
                 let normal = |image: &[[u8; 4]]| {
@@ -223,7 +218,7 @@ fn marks_fall_on_what_is_in_their_box() {
                     [&before[3][pixel], &[180, 90, 0, 0]].map(|[x, y, ..]| Vec2::new((*x).into(), (*y).into()));
                 let expected = match middle {
                     -24.0 => bare.lerp(full, alpha * 0.5),
-                    -8.0 => bare.lerp(full, alpha),
+                    -8.0 | 8.0 => bare.lerp(full, alpha),
                     _ => bare,
                 };
                 assert!(shine.distance(expected) < 2.5, "{middle}, {quarter}: {shine} instead of {expected}");
