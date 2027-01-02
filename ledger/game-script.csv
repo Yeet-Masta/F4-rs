@@ -3260,7 +3260,7 @@ address,status,rust_path,note
 0x141353840,merged,,0x1412d3f20
 0x1413538d0,merged,,0x1412d3f20
 0x141353a70,generated,,
-0x141353a90,todo,,
+0x141353a90,dropped,,does nothing
 0x141353aa0,generated,,
 0x141353b60,todo,,
 0x141353c00,todo,,
@@ -3976,10 +3976,10 @@ address,status,rust_path,note
 0x141371810,todo,,
 0x141371c50,todo,,
 0x141371d90,todo,,
-0x141371dc0,todo,,
+0x141371dc0,dropped,,scripts stop at once as none runs on another thread
 0x141371e30,todo,,
-0x141371e70,todo,,
-0x141371f90,todo,,
+0x141371e70,ported,f4_save::scripts::deed::Callback::write_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
+0x141371f90,ported,f4_save::scripts::deed::Callback::read_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
 0x141371fb0,todo,,
 0x141371fd0,todo,,
 0x1413720d0,todo,,
@@ -3995,10 +3995,10 @@ address,status,rust_path,note
 0x141372f30,todo,,
 0x1413730b0,todo,,
 0x141373170,todo,,
-0x141373230,todo,,
-0x1413732a0,todo,,
-0x141373470,todo,,
-0x1413734e0,todo,,
+0x141373230,dropped,,scripts stop at once as none runs on another thread
+0x1413732a0,dropped,,scripts stop at once as none runs on another thread
+0x141373470,dropped,,scripts stop at once as none runs on another thread
+0x1413734e0,dropped,,scripts stop at once as none runs on another thread
 0x141373570,todo,,
 0x141373610,todo,,
 0x1413736a0,todo,,
@@ -4049,15 +4049,15 @@ address,status,rust_path,note
 0x1413779c0,todo,,
 0x141377af0,todo,,
 0x141377cd0,todo,,
-0x141377f20,todo,,
-0x141377ff0,todo,,
+0x141377f20,ported,f4_save::scripts::deed::Callback::write_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
+0x141377ff0,ported,f4_save::scripts::deed::Callback::read_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
 0x1413781c0,dropped,,nothing in the executable refers to it
 0x141378220,todo,,
-0x1413782d0,todo,,
-0x1413782f0,todo,,
+0x1413782d0,ported,f4_save::scripts::deed::EventCallback::write,crates/f4-save/src/scripts/tests.rs::the_game_waits_for_results
+0x1413782f0,ported,f4_save::scripts::deed::EventCallback::read,crates/f4-save/src/scripts/tests.rs::the_game_waits_for_results
 0x141378310,todo,,
-0x141378330,todo,,
-0x141378420,todo,,
+0x141378330,ported,f4_save::scripts::deed::Callback::write_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
+0x141378420,ported,f4_save::scripts::deed::Callback::read_optional,crates/f4-save/src/scripts/tests.rs::a_machine_is_read
 0x1413784e0,todo,,
 0x1413785d0,todo,,
 0x141378650,todo,,
