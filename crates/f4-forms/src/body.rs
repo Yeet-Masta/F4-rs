@@ -1,5 +1,8 @@
 //! The parts of bodies: what can be hit, crippled and torn off.
 
+pub mod find;
+pub mod slots;
+
 use f4_formats::plugin::Tag;
 
 use crate::{

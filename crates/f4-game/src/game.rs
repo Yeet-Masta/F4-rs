@@ -1,10 +1,31 @@
 //! The game and its frames.
 
+#[cfg(test)]
+mod tests;
+
+use std::{mem, sync::Arc};
+
+use f4_forms::Forms;
 use f4_gameplay::Engine;
+use f4_platform::{
+    input::{Hardware, Input},
+    settings::current::CurrentSettings,
+};
 use f4_script::Natives;
 use f4_ui::Menus;
+use f4_world::{
+    ReferenceKey,
+    cells::{self, CellRecords, Cells, Change, Clock, Place},
+};
 
-use crate::stage::{Pace, Stage};
+use crate::{
+    calendar::Calendar,
+    doors,
+    hands::Hands,
+    picture::{Picture, Screen},
+    stage::{Pace, Stage},
+    viewpoint::Viewpoint,
+};
 
 /// The running game.
 ///
@@ -13,7 +34,6 @@ use crate::stage::{Pace, Stage};
 ///
 /// Players of Flash movies may be bound to one thread, and with them is the game. Jobs borrow single fields, which are
 /// not.
-#[derive(Default)]
 pub struct Game {
     /// Everything that scripts and menus can work on.
     pub engine: Engine,
@@ -23,59 +43,166 @@ pub struct Game {
     pub menus: Menus<Engine>,
     /// Whether time goes on in the world.
     pub pace: Pace,
+    /// The settings of the player.
+    pub settings: CurrentSettings,
+    /// What time it is.
+    pub calendar: Calendar,
+    /// What the player does with keys, mouse and gamepad.
+    pub hands: Hands,
+    /// Where the player's eyes are.
+    pub viewpoint: Viewpoint,
+    /// Whether the player wanted to leave in the last frame. There is no menu yet that would ask.
+    pub wants_to_leave: bool,
+    /// What happened to cells since the last picture.
+    changes: Vec<Change>,
+    /// Whether the player came to another place since the last picture.
+    has_arrived: bool,
+    /// The door that the player uses. They are behind it when the next frame begins, as in the original.
+    door: Option<ReferenceKey>,
 }
 
 impl Game {
+    /// A game that has not begun: the player is nowhere. What is always there is in the world already.
+    pub fn new(forms: Arc<Forms>, records: Arc<CellRecords>, mut settings: CurrentSettings, input: Input) -> Self {
+        let mut engine = Engine { cells: Cells::new(settings.group(), forms.settings.group()), ..Engine::default() };
+        engine.cells.start(records, &mut engine.references, &forms);
+        Self {
+            natives: Natives::default(),
+            menus: Menus::default(),
+            pace: Pace::default(),
+            calendar: Calendar::new(&forms),
+            hands: Hands::new(input, settings.group(), &forms),
+            settings,
+            engine: Engine { forms, ..engine },
+            viewpoint: Viewpoint::default(),
+            wants_to_leave: false,
+            changes: Vec::new(),
+            has_arrived: false,
+            door: None,
+        }
+    }
+
+    /// Brings the player to a place. Everything that is there is in the world at once.
+    pub fn go_to(&mut self, place: Place, viewpoint: Viewpoint) {
+        let changes = self.with_cells(|cells, game| match place {
+            Place::Room(room) => cells.enter_room(room, game),
+            Place::Square(world, _) => match game.forms.get(world) {
+                Some(world) => cells.enter_world(world, viewpoint.place.truncate(), game),
+                None => Vec::new(),
+            },
+        });
+        self.arrive(viewpoint, changes);
+    }
+
     /// Lets one frame pass, which takes this many seconds.
-    pub fn frame(&mut self, seconds: f32) {
+    ///
+    /// # Errors
+    ///
+    /// If the screen cannot show it.
+    pub fn frame<S: Screen>(
+        &mut self,
+        seconds: f32,
+        devices: &mut impl Hardware,
+        screen: &mut S,
+    ) -> Result<(), S::Error> {
         // A menu that opens now stops the next frame, as in the original.
         let pace = self.pace;
         for stage in Stage::ORDER.into_iter().filter(|stage| stage.runs(pace)) {
-            self.run(stage, seconds);
-        }
-    }
-
-    fn run(&mut self, stage: Stage, seconds: f32) {
-        let engine = &mut self.engine;
-        match stage {
-            Stage::Begin => engine.physics_events.clear(),
-            // How a frame is divided into steps comes with the engine for physics.
-            Stage::Physics => {
-                if let Some(physics) = &mut engine.physics {
-                    physics.step(seconds, &mut engine.physics_events);
+            match stage {
+                Stage::Begin => self.begin(pace, seconds),
+                Stage::Controls => self.listen(pace, seconds, devices),
+                // How a frame is divided into steps comes with the engine for physics.
+                Stage::Physics => {
+                    if let Some(physics) = &mut self.engine.physics {
+                        physics.step(seconds, &mut self.engine.physics_events);
+                    }
                 }
+                Stage::Picture => self.show(pace.of_world(seconds), screen)?,
+                // What they call does not exist yet.
+                Stage::Actors
+                | Stage::Menus
+                | Stage::Minds
+                | Stage::Senses
+                | Stage::Plans
+                | Stage::Scripts
+                | Stage::Placement
+                | Stage::Streaming
+                | Stage::Surroundings
+                | Stage::Effects => {}
             }
-            // What they call does not exist yet.
-            Stage::Controls
-            | Stage::Actors
-            | Stage::Menus
-            | Stage::Minds
-            | Stage::Senses
-            | Stage::Plans
-            | Stage::Scripts
-            | Stage::Placement
-            | Stage::Streaming
-            | Stage::Surroundings
-            | Stage::Effects
-            | Stage::Picture => {}
+        }
+        Ok(())
+    }
+
+    /// Lets time go on, and the cells become those around the player.
+    fn begin(&mut self, pace: Pace, seconds: f32) {
+        self.engine.physics_events.clear();
+        let seconds = pace.of_world(seconds);
+        self.engine.clock.advance(seconds);
+        self.calendar.go_on(seconds);
+        if let Some(door) = self.door.take() {
+            self.go_through(door);
+        }
+        let position = self.viewpoint.place.truncate();
+        let changes = self.with_cells(|cells, game| cells.update(position, game));
+        self.changes.extend(changes);
+    }
+
+    /// Goes to where a door leads. If that is nowhere, the player stays.
+    fn go_through(&mut self, door: ReferenceKey) {
+        let Some((place, angle)) = self.engine.references.exit(door) else { return };
+        if let Some(changes) = self.with_cells(|cells, game| cells.go_through(door, game)) {
+            self.arrive(Viewpoint::standing(place, angle), changes);
         }
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use f4_physics::{BodyKey, Event};
+    fn arrive(&mut self, viewpoint: Viewpoint, changes: Vec<Change>) {
+        self.viewpoint = viewpoint;
+        self.changes.extend(changes);
+        self.has_arrived = true;
+    }
 
-    use super::Game;
-    use crate::stage::Pace;
-
-    #[test]
-    fn a_frame_forgets_what_happened_in_the_last_one() {
-        for pace in [Pace::Running, Pace::Paused] {
-            let mut game = Game { pace, ..Game::default() };
-            game.engine.physics_events.push(Event::Broke { body: BodyKey::default() });
-            game.frame(0.1);
-            assert!(game.engine.physics_events.is_empty());
+    /// Does what the player wants. While the game is paused, that is only to leave.
+    fn listen(&mut self, pace: Pace, seconds: f32, devices: &mut impl Hardware) {
+        /// How far one gets in a second, and how many times faster one runs.
+        const SPEED: f32 = 400.0;
+        const RUN: f32 = 8.0;
+        /// How many times faster time goes by.
+        const HASTE: f32 = 100.0;
+        let wishes = self.hands.read(devices, seconds);
+        self.wants_to_leave = wishes.leaves;
+        if pace == Pace::Paused {
+            return;
         }
+        self.viewpoint.turn(wishes.turn, &self.hands.settings);
+        let speed = if wishes.runs { SPEED * RUN } else { SPEED };
+        self.viewpoint.walk(wishes.ways, seconds * speed);
+        if wishes.hurries {
+            self.calendar.go_on(seconds * (HASTE - 1.0));
+        }
+        if wishes.uses {
+            self.door = doors::in_reach(&self.viewpoint, &self.engine.references, &self.engine.cells);
+        }
+    }
+
+    /// Shows what everything is now.
+    fn show<S: Screen>(&mut self, seconds: f32, screen: &mut S) -> Result<(), S::Error> {
+        let changes = mem::take(&mut self.changes);
+        screen.show(&Picture {
+            engine: &self.engine,
+            changes: &changes,
+            has_arrived: mem::take(&mut self.has_arrived),
+            viewpoint: self.viewpoint,
+            calendar: self.calendar,
+            seconds,
+        })
+    }
+
+    /// Does something with the cells, which need the rest of the game for it.
+    fn with_cells<R>(&mut self, action: impl FnOnce(&mut Cells, &mut cells::Game<'_>) -> R) -> R {
+        let Engine { cells, references, forms, .. } = &mut self.engine;
+        // Nobody knows yet where all enemies are dead.
+        let clock = Clock { hours: self.calendar.whole_hours_passed(), is_cleared: &|_| false, factors: None };
+        action(cells, &mut cells::Game { references, forms, clock })
     }
 }

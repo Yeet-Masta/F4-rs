@@ -12,6 +12,7 @@
 pub mod body;
 mod cast;
 pub mod character;
+pub mod cloth;
 mod distance;
 pub mod event;
 mod form;

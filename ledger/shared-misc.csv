@@ -1440,8 +1440,8 @@ address,status,rust_path,note
 0x1401a5900,ported,f4_gameplay::inventory::stack::Stack::can_join,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x1401a5940,ported,f4_gameplay::inventory::stack::Stack::looks_like,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1401a5980,todo,,
-0x1401a5a00,todo,,
-0x1401a5aa0,todo,,
+0x1401a5a00,ported,f4_gameplay::saved::inventory::SavedInventory::saved,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
+0x1401a5aa0,ported,f4_gameplay::saved::inventory::SavedInventory::load,crates/f4-gameplay/src/saved/tests.rs::things_of_plugins_that_are_gone_are_gone
 0x1401a5bb0,dropped,,nothing in the executable refers to it
 0x1401a5ca0,dropped,,nothing in the executable refers to it
 0x1401a5db0,todo,,
@@ -1463,8 +1463,8 @@ address,status,rust_path,note
 0x1401a64c0,todo,,
 0x1401a6510,todo,,
 0x1401a6590,todo,,
-0x1401a65e0,todo,,
-0x1401a66e0,todo,,
+0x1401a65e0,ported,f4_gameplay::saved::inventory::SavedInventory::saved,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
+0x1401a66e0,ported,f4_gameplay::saved::inventory::SavedInventory::load,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
 0x1401a6990,todo,,
 0x1401a6b00,todo,,
 0x1401a6b10,todo,,
@@ -1596,7 +1596,7 @@ address,status,rust_path,note
 0x1401aba00,todo,,
 0x1401aba60,todo,,
 0x1401abb40,ported,f4_gameplay::inventory::Inventory::count,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401abbb0,todo,,
+0x1401abbb0,ported,f4_gameplay::inventory::Inventory::count_needed_by_quests,crates/f4-oracle/tests/crafting.rs::the_same_things_are_used_up
 0x1401abc40,ported,f4_gameplay::inventory::Inventory::get,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401abcc0,todo,,
 0x1401abde0,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
@@ -1618,7 +1618,7 @@ address,status,rust_path,note
 0x1401ac9e0,todo,,
 0x1401aca10,todo,,
 0x1401acaa0,todo,,
-0x1401acb20,todo,,
+0x1401acb20,ported,f4_gameplay::saved::inventory::SavedInventory::saved,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
 0x1401acc00,todo,,
 0x1401ad330,todo,,
 0x1401ad400,todo,,
@@ -1992,33 +1992,33 @@ address,status,rust_path,note
 0x1401bb9a0,dropped,,only functions and tables that nothing uses refer to it
 0x1401bba30,dropped,,only functions and tables that nothing uses refer to it
 0x1401bbb90,todo,,
-0x1401bbc00,todo,,
-0x1401bbd40,todo,,
-0x1401bbe40,todo,,
-0x1401bbf60,todo,,
-0x1401bc060,todo,,
-0x1401bc170,todo,,
+0x1401bbc00,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
+0x1401bbd40,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
+0x1401bbe40,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
+0x1401bbf60,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
+0x1401bc060,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
+0x1401bc170,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bc2a0,dropped,,it does nothing: it only returns
 0x1401bc2b0,dropped,,nothing in the executable refers to it
 0x1401bc2f0,dropped,,nothing in the executable refers to it
 0x1401bc310,dropped,,nothing in the executable refers to it
 0x1401bc340,todo,,
-0x1401bc370,todo,,
-0x1401bc3a0,todo,,
+0x1401bc370,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
+0x1401bc3a0,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bc420,todo,,
 0x1401bc4f0,todo,,
 0x1401bc630,todo,,
-0x1401bc660,todo,,
-0x1401bc6a0,todo,,
+0x1401bc660,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
+0x1401bc6a0,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bc720,todo,,
 0x1401bc9d0,todo,,
-0x1401bcad0,todo,,
+0x1401bcad0,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bcb10,dropped,,nothing in the executable refers to it
 0x1401bcb40,todo,,
 0x1401bcb70,dropped,,nothing in the executable refers to it
-0x1401bcb90,todo,,
+0x1401bcb90,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bcbd0,todo,,
-0x1401bcce0,todo,,
+0x1401bcce0,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bcd10,dropped,,nothing in the executable refers to it
 0x1401bcd20,dropped,,nothing in the executable refers to it
 0x1401bcd30,dropped,,nothing in the executable refers to it
@@ -2033,14 +2033,14 @@ address,status,rust_path,note
 0x1401bd1e0,generated,,
 0x1401bd250,generated,,
 0x1401bd2c0,generated,,
-0x1401bd330,todo,,
-0x1401bd390,todo,,
-0x1401bd420,todo,,
-0x1401bd430,todo,,
-0x1401bd440,todo,,
+0x1401bd330,generated,,
+0x1401bd390,generated,,
+0x1401bd420,generated,,
+0x1401bd430,generated,,
+0x1401bd440,dropped,,always the same answer: only other classes have a real one
 0x1401bd450,todo,,
 0x1401bd460,dropped,,nothing in the executable refers to it
-0x1401bd480,todo,,
+0x1401bd480,ported,f4_gameplay::furnishings::area::Areas::contains,crates/f4-oracle/tests/using_things/themselves.rs::areas_have_the_same_inside
 0x1401bd4a0,dropped,,nothing in the executable refers to it
 0x1401bd4b0,todo,,
 0x1401bd4c0,todo,,
@@ -5157,7 +5157,7 @@ address,status,rust_path,note
 0x1429af360,generated,f4_core::settings::Settings,
 0x1429af3c0,generated,f4_core::settings::Settings,
 0x1429af440,generated,,
-0x1429af450,todo,,
+0x1429af450,generated,,
 0x1429af490,generated,f4_core::settings::Settings,
 0x1429af5c0,generated,,
 0x1429af600,generated,,
