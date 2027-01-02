@@ -18,7 +18,7 @@ use glam::Vec3;
 use proptest::prelude::*;
 
 use super::{
-    fighter::{Mock, actor, script},
+    fighter::{Mock, Script, actor, script},
     saves::cases,
     stage::{Actor, Object, replaced, set_time},
 };
@@ -174,7 +174,7 @@ proptest! {
 
         let mut ours = fighter(clock);
         prop_assert!(ours.listeners.listens(EventKind::PathChanged, Listener::Fighter));
-        script(|script| script.log.clear());
+        script(|script| *script = Script::default());
         ours.stances.wanted = Stance::Crouched;
         let event = Event::PathChanged { actor: actor(0), from: STATES[from as usize], to: STATES[to as usize] };
         ours.tell(&event, &mut Mock, clock);

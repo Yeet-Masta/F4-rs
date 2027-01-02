@@ -459,6 +459,12 @@ proptest! {
         reader.finish().unwrap();
         prop_assert!(first.is_some());
         prop_assert_eq!(first == second, is_shared);
+
+        // The game crashes for a class that there is not. Here that is an error.
+        let mut unknown = 3_u64.to_le_bytes().to_vec();
+        unknown.extend(Class::named("CombatNothing").0.to_le_bytes());
+        let mut reader = Reader::new(&unknown, &forms, NEWEST);
+        prop_assert!(Loaded::default().load(&mut Arena::default(), clock, &mut reader).is_err());
     }
 
     /// A whole fighter, but for what belongs to other parts.

@@ -102,8 +102,9 @@ proptest! {
         let mut random = Random::new(seed);
         let clock = set_time(&game, 100.0);
         let mut shared = Shared::default();
-        let visibility: VisibilitySettings = shared.vary(&game, seed);
-        let engagement: Engagement = shared.vary(&game, seed);
+        let varied = if seed.is_multiple_of(2) { seed } else { 0 };
+        let visibility: VisibilitySettings = shared.vary(&game, varied);
+        let engagement: Engagement = shared.vary(&game, varied);
         let mut levels: ConfidenceLevels = shared.vary(&game, 0);
         let hiding: HideSettings = shared.vary(&game, 0);
         let damage: DamageSettings = shared.vary(&game, 0);

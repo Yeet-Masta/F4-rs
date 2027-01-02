@@ -313,8 +313,17 @@ impl Value {
             }
             (Self::Actors(ours), Self::Actors(theirs)) => theirs.iter().for_each(|&actor| add_once(ours, actor)),
             (Self::FleeDoor(ours), Self::FleeDoor(theirs)) => ours.used_at = ours.used_at.later(theirs.used_at),
-            // Only fighters have these, and their boards do not merge. Nor can one key have two types.
-            _ => {}
+            // Only fighters have the last two, and their boards do not merge. And no key has two types.
+            (
+                Self::Timer(_)
+                | Self::Time(_)
+                | Self::References(_)
+                | Self::Actors(_)
+                | Self::FleeDoor(_)
+                | Self::Cover(_)
+                | Self::Suppression(_),
+                _,
+            ) => {}
         }
     }
 }

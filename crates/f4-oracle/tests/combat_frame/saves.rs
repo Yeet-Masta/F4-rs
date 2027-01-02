@@ -291,7 +291,12 @@ fn made_up_state(random: &mut Random, version: u8) -> Vec<u8> {
     data.push(random.below(2) as u8);
     numbers(1, &mut data, random);
     for _ in 0..8 {
-        let time = if random.below(4) == 0 { f32::MIN } else { -random.between(0.0, 70.0) };
+        // Whole seconds are just as long as some settings.
+        let time = match random.below(4) {
+            0 => f32::MIN,
+            1 => -(random.below(70) as f32),
+            _ => -random.between(0.0, 70.0),
+        };
         data.extend(time.to_le_bytes());
     }
     let place = |data: &mut Vec<u8>, random: &mut Random| {

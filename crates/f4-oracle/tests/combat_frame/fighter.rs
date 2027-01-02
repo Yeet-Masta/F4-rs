@@ -107,6 +107,8 @@ impl Answers {
         let place = [number(-9.0, 9.0), number(-9.0, 9.0), number(-9.0, 9.0)];
         let reach = has_reach.then(|| [number(0.0, 1.0), number(0.0, 1.0)]);
         let strengths = [number(-5.0, 50.0), number(-5.0, 50.0)];
+        // One side can have nothing at all.
+        let strengths = if random.below(4) == 0 { [0.0, strengths[1]] } else { strengths };
         let dangers = (0..random.below(4)).map(|_| (random.below(5) + 1, random.between(0.0, 0.4))).collect::<Vec<_>>();
         let mut dangers = dangers;
         dangers.sort_by_key(|&(id, _)| id);
@@ -1338,6 +1340,62 @@ fn vary_settings(game: &Game, seed: u32) -> FightSettings {
     }
 }
 
+/// Compares everything that both remember.
+fn compare(
+    game: &Game,
+    fighter: &Fighter,
+    theirs: &Theirs,
+    settings: &FightSettings,
+    clock: Clock,
+    now: f32,
+) -> Result<(), TestCaseError> {
+    let mut buffer = Saving::new();
+    // SAFETY: `CombatState::SaveGame`.
+    unsafe {
+        game.function::<unsafe extern "win64" fn(usize, *mut Saving)>(0x1_4108_ec60)(
+            theirs.state.address(),
+            &mut buffer,
+        );
+    }
+    prop_assert_eq!(saved_state(&fighter.state, clock), buffer.written());
+    let it = &theirs.controller;
+    let handle = |actor: Option<ActorKey>| actor.map_or(0, |actor| number(actor) as u32 + 1);
+    prop_assert_eq!([handle(fighter.target()), handle(fighter.last_target)], it.get::<[u32; 2]>(0x6c));
+    let stances = [fighter.stances.current, fighter.stances.wanted].map(|stance| stance as u32);
+    prop_assert_eq!(stances, it.get::<[u32; 2]>(0x74));
+    let flags = [fighter.must_stop, fighter.is_paused(), fighter.is_inactive()];
+    prop_assert_eq!(flags, [0x189, 0x18b, 0x18c].map(|offset| it.get::<bool>(offset)));
+    // It is a difference of two times, and the game rounds each.
+    let rounding = 2.0 * now.max(2.0 * settings.far.interval) * f32::EPSILON;
+    let walked = [fighter.walk_seconds, it.get(0x90)];
+    prop_assert!((walked[0] - walked[1]).abs() <= rounding, "{:?}", walked);
+    let ours = [
+        fighter.aims.best().map(number),
+        fighter.current_aim().map(number),
+        fighter.views.best().map(number),
+        fighter.areas.best().map(number),
+        fighter.selectors.best().map(number),
+    ];
+    let places = [(0xb0, KIND_AIM), (0xb8, KIND_AIM), (0xd8, KIND_VIEW), (0xf8, KIND_AREA), (0x120, KIND_SELECTOR)];
+    prop_assert_eq!(ours, places.map(|(offset, kind)| theirs.chosen(offset, kind)));
+    // SAFETY: `IsFighting` and `IsHiding` only read, and `GetUnreachableTargetDistance` looks somebody up.
+    let (asked, distances) = unsafe {
+        let ask = |address, it| game.function::<unsafe extern "win64" fn(usize) -> bool>(address)(it);
+        let state = theirs.state.address();
+        (
+            [ask(0x1_4089_e230, it.address()), ask(0x1_4108_e4b0, state)],
+            [1, 2].map(|who| {
+                let who = theirs.people[who].address();
+                game.function::<unsafe extern "win64" fn(usize, usize) -> f32>(0x1_4108_e920)(state, who)
+            }),
+        )
+    };
+    prop_assert_eq!([fighter.is_fighting(), fighter.is_hiding()], asked);
+    prop_assert_eq!([1, 2].map(|who| fighter.state.reach.distance(actor(who))), distances);
+    prop_assert_eq!(fighter.board.get(keys::FLEE_DOOR).map(|door| door.used_at), theirs.door(game));
+    Ok(())
+}
+
 /// Fights with this many steps.
 fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
     let mut game = game();
@@ -1407,57 +1465,11 @@ fn fight(seed: u32, steps: usize) -> Result<(), TestCaseError> {
         let our_log = script(|script| std::mem::take(&mut script.log));
         prop_assert_eq!(normalized(&our_log), theirs_normalized(&their_log), "{}: {:?}", index, step);
 
-        // Everything that both remember.
-        let mut buffer = Saving::new();
-        // SAFETY: `CombatState::SaveGame`.
-        unsafe {
-            game.function::<unsafe extern "win64" fn(usize, *mut Saving)>(0x1_4108_ec60)(
-                theirs.state.address(),
-                &mut buffer,
-            );
-        }
-        prop_assert_eq!(saved_state(&fighter.state, clock), buffer.written(), "{}: {:?}", index, step);
-        let it = &theirs.controller;
-        let handle = |actor: Option<ActorKey>| actor.map_or(0, |actor| number(actor) as u32 + 1);
-        prop_assert_eq!(
-            [handle(fighter.target()), handle(fighter.last_target)],
-            it.get::<[u32; 2]>(0x6c),
-            "{:?}",
-            step
-        );
-        let stances = [fighter.stances.current, fighter.stances.wanted].map(|stance| stance as u32);
-        prop_assert_eq!(stances, it.get::<[u32; 2]>(0x74), "{}: {:?}", index, step);
-        let flags = [fighter.must_stop, fighter.is_paused(), fighter.is_inactive()];
-        prop_assert_eq!(flags, [0x189, 0x18b, 0x18c].map(|offset| it.get::<bool>(offset)));
-        // It is a difference of two times, and the game rounds each.
-        let rounding = 2.0 * now.max(2.0 * settings.far.interval) * f32::EPSILON;
-        let walked = [fighter.walk_seconds, it.get(0x90)];
-        prop_assert!((walked[0] - walked[1]).abs() <= rounding, "{}: {:?}: {:?}", index, step, walked);
-        let ours = [
-            fighter.aims.best().map(number),
-            fighter.current_aim().map(number),
-            fighter.views.best().map(number),
-            fighter.areas.best().map(number),
-            fighter.selectors.best().map(number),
-        ];
-        let places = [(0xb0, KIND_AIM), (0xb8, KIND_AIM), (0xd8, KIND_VIEW), (0xf8, KIND_AREA), (0x120, KIND_SELECTOR)];
-        prop_assert_eq!(ours, places.map(|(offset, kind)| theirs.chosen(offset, kind)), "{}: {:?}", index, step);
         if matches!(step, Step::Disarmed) {
             prop_assert_eq!(fighter.board.value(keys::DISARMED), TimeStamp::now(clock));
         }
-        // SAFETY: `IsFighting` and `IsHiding` only read, and `GetUnreachableTargetDistance` looks somebody up.
-        let (asked, distance) = unsafe {
-            let ask = |address, it| game.function::<unsafe extern "win64" fn(usize) -> bool>(address)(it);
-            let who = theirs.people[1 + index % 2].address();
-            let state = theirs.state.address();
-            (
-                [ask(0x1_4089_e230, it.address()), ask(0x1_4108_e4b0, state)],
-                game.function::<unsafe extern "win64" fn(usize, usize) -> f32>(0x1_4108_e920)(state, who),
-            )
-        };
-        prop_assert_eq!([fighter.is_fighting(), fighter.is_hiding()], asked);
-        prop_assert_eq!(fighter.state.reach.distance(actor(1 + index % 2)), distance);
-        prop_assert_eq!(fighter.board.get(keys::FLEE_DOOR).map(|door| door.used_at), theirs.door(&game));
+        compare(&game, &fighter, theirs, &settings, clock, now)
+            .map_err(|error| TestCaseError::fail(format!("{index}: {step:?}: {error}")))?;
     }
     end(&mut game, fighter, theirs, replacements)
 }

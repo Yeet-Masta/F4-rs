@@ -21,7 +21,7 @@ use f4_core::{name::Name, random::Random, settings::settings};
 use f4_forms::{Link, combat::CombatStyle};
 use f4_world::{
     ActorKey,
-    time::{Clock, Timer},
+    time::{Clock, TimeStamp, Timer},
 };
 
 pub use self::{
@@ -256,7 +256,7 @@ impl Fighter {
     /// What the fighter itself does when it hears of something.
     pub(super) fn hear(&mut self, event: &Event, parts: &mut impl Parts, clock: Clock) {
         match event {
-            Event::PathStarted(_) => self.state.past.path_started_at = f4_world::time::TimeStamp::now(clock),
+            Event::PathStarted(_) => self.state.past.path_started_at = TimeStamp::now(clock),
             // Who was only paused on a way just goes on.
             Event::PathChanged { from, to: PathState::Following, .. } if *from != PathState::Paused => {
                 parts.follow_path(self);
