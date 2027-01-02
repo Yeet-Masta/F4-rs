@@ -118,6 +118,8 @@ impl Master {
 }
 
 /// The places that are not too far away: all of them, or so many of the nearest ones.
+///
+/// The original stops at the first one that is too far away, also if nearer ones come after it.
 fn nearest(hosts: &[Transform], most: usize, camera: Vec3) -> Vec<Transform> {
     const FARTHEST: f32 = 10_000.0;
     let mut hosts = hosts.to_vec();
@@ -126,9 +128,7 @@ fn nearest(hosts: &[Transform], most: usize, camera: Vec3) -> Vec<Transform> {
         hosts.sort_by(|a, b| distance(a).total_cmp(&distance(b)));
         hosts.truncate(most);
     }
-    // The original does not look at what comes after the first one that is too far away.
-    let end = hosts.iter().position(|host| distance(host) > FARTHEST * FARTHEST);
-    hosts.truncate(end.unwrap_or(hosts.len()));
+    hosts.retain(|host| distance(host) <= FARTHEST * FARTHEST);
     hosts
 }
 
@@ -192,5 +192,23 @@ impl Visits {
         let at_each = (self.most.min(active) * due / active).clamp(1, MOST_AT_ONE_PLACE);
         let interval = 1.0 / self.rate;
         (1..=at_each).map(|number| until - (before + number) as f32 * interval).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_place_far_away_does_not_hide_others() {
+        let at = |x: f32| Transform { translation: Vec3::X * x, ..Transform::IDENTITY };
+        let found = |hosts: &[f32], most| {
+            let hosts: Vec<_> = hosts.iter().map(|&x| at(x)).collect();
+            nearest(&hosts, most, Vec3::X * 100.0).iter().map(|host| host.translation.x).collect::<Vec<_>>()
+        };
+        // The original finds only the first one, as the second one is too far away.
+        assert_eq!(found(&[300.0, 20_000.0, 200.0], 3), [300.0, 200.0]);
+        // If there are too many, both take the nearest ones.
+        assert_eq!(found(&[300.0, 20_000.0, 200.0, 150.0], 2), [150.0, 200.0]);
     }
 }

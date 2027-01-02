@@ -263,6 +263,11 @@ fn original(system: SceneObject) -> Vec<Numbers> {
     }
 }
 
+/// How many particles a system of the game has.
+pub fn count_of(system: SceneObject) -> usize {
+    original(system).len()
+}
+
 /// What the particles of a system can hit, as the last bit of a number can decide there where they go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hits {
