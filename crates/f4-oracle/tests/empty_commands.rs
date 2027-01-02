@@ -8,6 +8,7 @@ use std::{
     fs,
     path::Path,
     sync::{Arc, LazyLock, Mutex},
+    time::Duration,
 };
 
 use f4_core::{
@@ -33,7 +34,7 @@ use f4_physics::BodyKey;
 use f4_script::console::{Answer, Command, Commands, Console, Group, Kind};
 use f4_world::{
     Reference, ReferenceKey,
-    cells::{CellRecords, Cells, Clock, Game, PlacedThing},
+    cells::{CellRecords, Cells, Clock, Game, Place, PlacedThing},
 };
 use glam::Vec3;
 
@@ -387,6 +388,25 @@ fn comments_go_into_files_if_there_is_a_folder() {
     assert_eq!(stage.folder.files["Times.txt"], "No frame was counted yet.");
     stage.enter("getplayername; clear");
     assert!(stage.engine.tools.wants_empty_console);
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn doors_and_times_are_noted_while_somebody_wants_it() {
+    let room = |id| Some((Place::Room(Link::new(FormId(id))), Vec3::new(1.0, 2.0, 3.0)));
+    let mut stage = Stage::new(Arc::default());
+    assert_eq!(stage.enter("checkpd"), ["No place was noted."]);
+    for (line, rooms) in [("starttpd", [1, 2, 3]), ("stoptpd", [4, 5, 6])] {
+        stage.enter(line);
+        rooms.into_iter().for_each(|id| stage.engine.tools.watch(Duration::from_millis(20), room(id)));
+    }
+    let all = ["1: (00000001) at 1, 2, 3", "2: (00000002) at 1, 2, 3", "3: (00000003) at 1, 2, 3"];
+    assert_eq!(stage.enter("checkpd"), all);
+    assert_eq!(stage.enter("checkpd 1"), all[2..]);
+
+    assert_eq!(stage.engine.tools.times.frames, 6);
+    stage.enter("rpt");
+    assert_eq!(stage.engine.tools.times.frames, 0);
 }
 
 #[test]

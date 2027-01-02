@@ -131,11 +131,13 @@ pub(super) fn shown_ways(engine: &Engine, sights: &dyn Sights) -> Vec<Way> {
 }
 
 fn draw_way(corners: &[Vec3], color: Color, drawing: &mut Drawing) {
+    /// How far the star at the goal reaches.
+    const GOAL: f32 = 10.0;
     for ends in corners.windows(2) {
         drawing.line(ends[0], ends[1], color);
     }
     if let Some(&goal) = corners.last() {
-        drawing.star(goal, 10.0, color);
+        drawing.star(goal, GOAL, color);
     }
 }
 
@@ -282,10 +284,8 @@ fn color_of_layer(engine: &Engine, body: &BodyState) -> Color {
 
 /// Filled triangles in the colors of their materials.
 fn draw_materials(engine: &Engine, solid: &Solid, drawing: &mut Drawing) {
-    let color = |material: u16| {
-        let material = solid.materials.get(usize::from(material)).or_else(|| solid.materials.first());
-        material.map_or(WHITE, |material| color_of_material(engine, material))
-    };
+    let colors: Vec<_> = solid.materials.iter().map(|material| color_of_material(engine, material)).collect();
+    let color = |material: u16| colors.get(usize::from(material)).or(colors.first()).copied().unwrap_or(WHITE);
     fill(&solid.shape, 0, &solid.place, &color, drawing);
 }
 

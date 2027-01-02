@@ -111,11 +111,9 @@ fn describe_location(engine: &Engine, location: Link<WorldLocation>) -> Vec<Stri
         Some(format!("{}: {}", name_of(forms, special.kind.id), name_of(forms, special.reference.reference?.id)))
     }));
     lines.extend(data.people.iter().map(|unique| format!("Person: {}", name_of(forms, unique.person.id))));
-    let roles = &engine.references.extra.roles;
-    let mut members: Vec<_> =
-        roles.iter().filter(|(_, role)| role.location.is_some_and(|own| own.id == location.id)).collect();
-    members.sort_unstable_by_key(|(key, _)| *key);
-    lines.push(format!("In the world now: {}", members.len()));
+    let roles = engine.references.extra.roles.values();
+    let members = roles.filter(|role| role.location.is_some_and(|own| own.id == location.id)).count();
+    lines.push(format!("In the world now: {members}"));
     lines
 }
 

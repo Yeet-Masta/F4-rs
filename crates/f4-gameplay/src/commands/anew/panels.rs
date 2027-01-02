@@ -129,17 +129,18 @@ fn physics_steps(engine: &Engine) -> Vec<String> {
         let falling = bodies.iter().filter(|(_, state)| state.motion == Motion::Dynamic);
         falling.filter(|(_, state)| state.is_awake == is_awake).count()
     };
-    let [mut hits, mut triggers, mut others] = [0; 3];
+    let [mut hits, mut triggers, mut walkers, mut broken] = [0; 4];
     for event in &engine.physics_events {
         *match event {
             Event::Hit(_) => &mut hits,
             Event::Entered { .. } | Event::Left { .. } => &mut triggers,
-            _ => &mut others,
+            Event::Bumped { .. } | Event::Met { .. } | Event::Changed { .. } => &mut walkers,
+            Event::Broke { .. } => &mut broken,
         } += 1;
     }
     vec![
         format!("{} bodies move, {} rest", count(true), count(false)),
-        format!("{hits} hits, {triggers} at triggers, {others} others"),
+        format!("{hits} hits, {triggers} at triggers, {walkers} of people who walk, {broken} broken joints"),
     ]
 }
 

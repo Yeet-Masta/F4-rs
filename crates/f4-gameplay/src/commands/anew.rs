@@ -3,7 +3,7 @@
 //! The original has a name, parameters and often a help text for each, but its code only says that it is done. What they do
 //! here follows from that help, as there is nothing else to compare with.
 //!
-//! - Some print something or change the world at once. They are in this file, in [`places`] and in `overlays`.
+//! - Some print something or change the world at once. They are in this file, in `places` and in `overlays`.
 //! - Most switch something on that stays until it is switched off. That is kept in [`Tools`], a field of
 //!   [`Engine`]. Whoever draws asks it in each frame: [`picture`] gives lines and triangles, and [`panels`]
 //!   gives text. What these show and [`Engine`] does not have comes through [`Sights`].
