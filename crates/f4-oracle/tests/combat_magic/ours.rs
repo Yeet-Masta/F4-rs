@@ -29,7 +29,7 @@ use slotmap::SlotMap;
 use super::{
     fighter,
     original::SeenAim,
-    scene::{ME, PEOPLE, bits, note, person, place_of, scene},
+    scene::{ME, PEOPLE, Scene, bits, note, person, place_of, scene},
 };
 
 /// What the staff of the scene is.
@@ -191,7 +191,7 @@ impl Mage for Ours {
         scene(|scene| scene.cost(number(object, self.magic)))
     }
     fn cost_for_both(&self, cost: f32) -> f32 {
-        cost * 2.5
+        cost * Scene::FOR_BOTH
     }
     fn purse(&self, object: Object, source: Source) -> Option<Purse> {
         let value = scene(|scene| scene.purse(number(object, self.magic), source as u32))?;
@@ -360,7 +360,7 @@ impl Mage for Ours {
         scene(|scene| scene.held_seconds(source as usize))
     }
     fn cost_now(&self, source: Source) -> f32 {
-        scene(|scene| scene.number("cost now", [0.0, 50.0], source as usize))
+        scene(|scene| scene.cost_now(source as usize))
     }
     fn can_cast(&self, source: Source) -> bool {
         scene(|scene| scene.yes("can cast", 0.9, source as usize))

@@ -339,7 +339,22 @@ impl Scene {
     }
 
     pub fn cost(&self, magic: FormId) -> f32 {
-        self.number("cost", [-5.0, 60.0], magic.0)
+        self.price("cost", [-5.0, 60.0], &[Self::COST], magic.0)
+    }
+
+    /// What the magic costs that the fighter casts right now.
+    pub fn cost_now(&self, source: usize) -> f32 {
+        self.price("cost now", [0.0, 50.0], &[Self::COST], source)
+    }
+
+    /// What magic often costs, and how many times that is what both hands need.
+    const COST: f32 = 20.0;
+    pub const FOR_BOTH: f32 = 2.5;
+
+    /// A number that is often one of some others, so that somebody now and then has exactly what something costs.
+    fn price(&self, question: &str, range: [f32; 2], exact: &[f32], about: impl Hash + Copy) -> f32 {
+        let is_exact = self.yes("exact", 0.4, (question, about));
+        if is_exact { self.one(question, exact, about) } else { self.number(question, range, about) }
     }
 
     /// The actor value from which magic is paid, and whether it is the charge of something.
@@ -357,7 +372,7 @@ impl Scene {
     }
 
     pub fn value(&self, person: usize, value: FormId) -> f32 {
-        self.number("value", [0.0, 90.0], (person, value.0))
+        self.price("value", [0.0, 90.0], &[Self::COST, Self::COST * Self::FOR_BOTH], (person, value.0))
     }
 
     pub fn part(&self, person: usize, value: FormId) -> f32 {

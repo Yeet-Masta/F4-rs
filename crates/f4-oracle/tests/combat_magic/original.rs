@@ -18,7 +18,7 @@ use glam::Vec3;
 
 use super::{
     ours::STAFF,
-    scene::{ME, PEOPLE, note, number_of, scene},
+    scene::{ME, PEOPLE, Scene, note, number_of, scene},
     stage::{Actor, Object, set_player},
 };
 use crate::world::virtual_function;
@@ -176,11 +176,11 @@ mod answers {
     }
     pub extern "win64" fn cost_for_both(person: usize, cost: f32) -> f32 {
         assert_eq!(who(person), ME);
-        cost * 2.5
+        cost * Scene::FOR_BOTH
     }
     pub extern "win64" fn current_cost(caster: usize) -> f32 {
         let (_, source) = caster_at(caster);
-        scene(|scene| scene.number("cost now", [0.0, 50.0], source))
+        scene(|scene| scene.cost_now(source))
     }
     pub extern "win64" fn let_through(target: usize, magic: usize, effect: usize, _: usize) -> f32 {
         let (person, magic, effect) = (who(target), id(magic), id(read(effect, 0x10)));
