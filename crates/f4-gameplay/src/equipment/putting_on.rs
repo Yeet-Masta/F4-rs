@@ -411,7 +411,7 @@ impl<B: Body> Dressing<'_, '_, B> {
     }
 
     /// Loads the weapon at a place if nothing is in it. Gives whether something is.
-    fn load_from_inventory(&mut self, place: Place) -> bool {
+    pub(super) fn load_from_inventory(&mut self, place: Place) -> bool {
         let forms = self.forms();
         let Some(weapon) = self.gear.weapon_at(place, forms) else { return false };
         if weapon.ammo.is_some() {

@@ -62,6 +62,7 @@ const WEARS_NO_WEAPONS: usize = 0x1_4371_54d8;
 
 /// The number by which the game finds them.
 const HANDLE: u32 = 5;
+pub const LYING_HANDLE: u32 = 6;
 
 /// What somebody has, as one can compare it.
 #[derive(Debug, PartialEq)]
@@ -133,6 +134,14 @@ impl Body for Answers<'_> {
 
     fn is_attacking(&self, place: Place) -> bool {
         stand_ins::is_attacking(place.0, self.seed)
+    }
+
+    fn is_starting_attack(&self, place: Place) -> bool {
+        stand_ins::is_starting(place.0, self.seed)
+    }
+
+    fn rounds(&self, place: Place) -> u32 {
+        stand_ins::rounds_at(place.0, self.seed)
     }
 
     fn can_wear_magic(&self, enchantment: Link<Enchantment>) -> bool {
@@ -311,6 +320,15 @@ impl<'a> Person<'a> {
         write(actor, BASE, base);
         write(actor, HAS_MODEL, zeros(0x200));
         give_handle(actor, HANDLE, game);
+        let lying = zeros(0x1000);
+        let none = vec![nothing as *const () as usize; 0x200].leak();
+        write(lying, 0, none.as_ptr());
+        write(lying, 0x20, none.as_ptr());
+        give_handle(lying, LYING_HANDLE, game);
+        *locked(&stand_ins::LYING) = lying;
+        // Where somebody is, and what says whether they can be hurt.
+        write(actor, 0xb8, zeros(0x200));
+        write(actor, 0x110, none.as_ptr());
         let owner = HANDLE;
         let list = call!(game, 0x1_401a_b0e0, fn(Address, Address, &u32) -> Address, zeros(0x80), 0, &owner);
         write(actor, INVENTORY, list);
@@ -337,6 +355,11 @@ impl<'a> Person<'a> {
             for global in THE_PLAYER {
                 *game.global::<Address>(global) = if is_player { actor } else { zeros(0x1000) };
             }
+            // The person of the player, whoever this is, whose functions are not asked for anything.
+            let person = if is_player { base } else { zeros(0x800) };
+            write(person, 0, vec![nothing as *const () as usize; 0x200].leak().as_ptr());
+            write(person, 0x14, 7_u32);
+            write(*game.global::<Address>(THE_PLAYER[1]), BASE, person);
         }
         let (shown_weapons, wears_weapons) = (random.below(4) as u8, chance(random, 3));
         write(base, 0x23e, shown_weapons);
@@ -357,6 +380,8 @@ impl<'a> Person<'a> {
             is_in_power_armor: chance(random, 5),
             fights_from_furniture: chance(random, 6),
             shines: chance(random, 2),
+            is_fighting: chance(random, 3),
+            is_on_property: chance(random, 2),
         };
         *locked(&TRUTH) = truth;
         let kind = if truth.is_dead { HolderKind::Dead } else { HolderKind::Living };
@@ -410,6 +435,7 @@ impl<'a> Person<'a> {
             is_in_power_armor: self.truth.is_in_power_armor,
             fights_from_furniture: self.truth.fights_from_furniture,
             has_weapon_out: self.has_weapon_out,
+            is_fighting: self.truth.is_fighting,
             shines: self.truth.shines,
             wears_weapons: self.wears_weapons,
             takes_stimpaks: false,
@@ -449,6 +475,14 @@ impl<'a> Person<'a> {
 
     pub fn list(&self) -> Address {
         read(self.actor, INVENTORY)
+    }
+
+    /// What somebody uses in the game.
+    pub fn in_use_there(&self) -> impl Iterator<Item = Address> {
+        let near: Address = read(read(self.actor, PROCESS), MIDDLE_HIGH);
+        let (start, count): (Address, u32) =
+            if near == 0 { (0, 0) } else { (read(near, IN_USE), read(near, IN_USE + 0x10)) };
+        (0..count as usize).map(move |place| start + place * ITEM_SIZE)
     }
 
     /// The thing of a kind in the list of the game.
@@ -580,7 +614,7 @@ extern "win64" fn no_value(_: Address, _: Address) -> f32 {
 /// The actor value `ArmorPerks`, as bits.
 pub static ARMOR_FACTOR: AtomicU32 = AtomicU32::new(0);
 
-fn items(list: Address) -> impl Iterator<Item = Address> {
+pub fn items(list: Address) -> impl Iterator<Item = Address> {
     const SIZE: usize = 0x10;
     let (start, count): (Address, u32) = (read(list, 0x58), read(list, 0x68));
     (0..count as usize).map(move |place| start + place * SIZE)

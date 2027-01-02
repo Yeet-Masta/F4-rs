@@ -22,6 +22,9 @@ pub struct Truth {
     pub is_in_power_armor: bool,
     pub fights_from_furniture: bool,
     pub shines: bool,
+    pub is_fighting: bool,
+    /// Whether the place where they are belongs to somebody.
+    pub is_on_property: bool,
 }
 
 pub static TRUTH: Mutex<Truth> = Mutex::new(Truth {
@@ -30,6 +33,8 @@ pub static TRUTH: Mutex<Truth> = Mutex::new(Truth {
     is_in_power_armor: false,
     fights_from_furniture: false,
     shines: false,
+    is_fighting: false,
+    is_on_property: false,
 });
 
 static DEEDS: Mutex<Vec<Deed>> = Mutex::new(Vec::new());
@@ -62,6 +67,15 @@ pub fn can_wear_magic(magic: FormId, seed: u32) -> bool {
 
 pub fn is_attacking(place: u32, seed: u32) -> bool {
     is_so(seed, place.wrapping_add(77), 5)
+}
+
+pub fn is_starting(place: u32, seed: u32) -> bool {
+    is_so(seed, place.wrapping_add(5), 3)
+}
+
+/// How many shots are left in the weapon at a place.
+pub fn rounds_at(place: u32, seed: u32) -> u32 {
+    (seed.wrapping_mul(0x9e37_79b1) >> 16).wrapping_add(place) % 9
 }
 
 /// Whether a race has animations for a weapon, and whether it has any for weapons. Here, that is the same for all weapons.
@@ -255,6 +269,7 @@ extern "win64" fn say(text: *const c_char) {
         "You must be in Power Armor to equip this." => Message::NeedsPowerArmor,
         "You shouldn't eat that." => Message::IsNoFood,
         "You can not eat quest items." => Message::QuestNeedsFood,
+        "You have been disarmed!" => Message::LostWeapon,
         named if named.ends_with("was equipped.") => return did(Deed::SaidPutOn(FormId(0))),
         other => panic!("the game says {other:?}"),
     }));
@@ -419,6 +434,9 @@ extern "win64" fn remove(from: Address, handle: &mut u32, removal: Address) -> A
     let (object, mut left): (Address, u32) = (read(removal, 0x20), read(removal, 0x28));
     // SAFETY: this is called by the game, so it is there: `BGSInventoryList::RemoveItem`.
     let take = unsafe { std::mem::transmute::<usize, Remove>(0x1_401a_bfb0) };
+    if left > 0 {
+        did(Deed::Listed(id_of(object)));
+    }
     while left > 0 {
         // SAFETY: as above. The first stack is there as long as there is something.
         let taken = unsafe { take(read(from, super::person::INVENTORY), object, FIRST_STACK, left, false) };
@@ -431,6 +449,59 @@ extern "win64" fn remove(from: Address, handle: &mut u32, removal: Address) -> A
     std::ptr::from_mut(handle).expose_provenance()
 }
 const FIRST_STACK: u32 = 0;
+
+/// What lies in the world: a reference that the game finds by its number.
+pub static LYING: Mutex<Address> = Mutex::new(0);
+
+/// What was put into the world, how many, and its extra data.
+pub static DROPPED: Mutex<Vec<(FormId, u32, Address)>> = Mutex::new(Vec::new());
+
+/// `TESObjectREFR::DropItemIntoWorld`.
+extern "win64" fn put_into_world(
+    _who: Address,
+    handle: &mut u32,
+    object: Address,
+    count: u32,
+    _before: Address,
+    _place: Address,
+    _angle: Address,
+    extra: Address,
+) -> Address {
+    locked(&DROPPED).push((id_of(object), count, extra));
+    write(extra, 0, read::<u32>(extra, 0) + 1);
+    let lying = *locked(&LYING);
+    write(lying, 0x100, extra);
+    write(lying, 0xe0, object);
+    *handle = super::person::LYING_HANDLE;
+    std::ptr::from_mut(handle).expose_provenance()
+}
+
+extern "win64" fn starts(_who: Address, place: u32) -> bool {
+    is_starting(place, locked(&TRUTH).seed)
+}
+
+extern "win64" fn fights(_who: Address) -> bool {
+    locked(&TRUTH).is_fighting
+}
+
+/// `TESObjectCELL::GetOwner`, of which only whether there is one is asked.
+extern "win64" fn owner_of_place(place: Address) -> Address {
+    if locked(&TRUTH).is_on_property { place } else { 0 }
+}
+
+/// `AIProcess::GetOccupiedFurniture`, whose furniture is what lies in the world here.
+extern "win64" fn furniture(_process: Address, handle: &mut u32) -> Address {
+    *handle = super::person::LYING_HANDLE;
+    std::ptr::from_mut(handle).expose_provenance()
+}
+
+extern "win64" fn disarmed() {
+    did(Deed::Disarmed);
+}
+
+extern "win64" fn so() -> bool {
+    true
+}
 
 /// `TESForm::IsReference`.
 extern "win64" fn itself(who: Address) -> Address {
@@ -495,7 +566,7 @@ pub fn comparable(deed: Deed, type_of: impl Fn(FormId) -> Option<f4_formats::plu
 
 /// Lets the game call all of these.
 pub fn replace(game: &mut Game) {
-    let functions: [(usize, *const c_void); 82] = [
+    let functions: [(usize, *const c_void); 117] = [
         // `TESForm::GetFormByNumericID` and the like are in `loaded`. `BGSEntryPoint::HandleEntryPoint`.
         (0x1_4056_0d00, ask_perks as _),
         // `TESObjectREFR_Events::SendEquip`, `ActorItemEquipped::NotifyOfEquip`.
@@ -585,6 +656,9 @@ pub fn replace(game: &mut Game) {
         (0x1_40d6_0120, nothing as _),
         // `QueuedItem::QueueFiles`, `QueuedFile::GetAllChildrenFinished`.
         (0x1_40e8_5c20, read_models as _),
+        // `TESModelDB::QueueTextureSet`, `BSModelDB::QueuedHandles::AddRequest`.
+        (0x1_4013_73a0, nothing as _),
+        (0x1_41c8_e510, nothing as _),
         (0x1_41ca_7d20, are_read as _),
         // `ActorEquipManager::UseObject`, and `MagicItem::Preload` and `Unload`.
         (0x1_40e1_d100, use_with_animation as _),
@@ -602,6 +676,42 @@ pub fn replace(game: &mut Game) {
         (0x1_4066_6520, nothing as _),
         (0x1_4066_6540, nothing as _),
         (0x1_4007_8da0, no_cost as _),
+        // What lets go of things: `DropItemIntoWorld`, events of scripts, messages, and what references get.
+        (0x1_403f_a580, put_into_world as _),
+        (0x1_4043_5500, nothing as _),
+        (0x1_4043_7f20, nothing as _),
+        (0x1_4043_74f0, nothing as _),
+        (0x1_40ae_1250, nothing as _),
+        (0x1_40ae_1380, nothing as _),
+        (0x1_40ae_1280, nothing as _),
+        (0x1_4009_6330, nothing as _),
+        (0x1_403f_85b0, nothing as _),
+        (0x1_4047_f0b0, nothing as _),
+        (0x1_4047_f0e0, nothing as _),
+        (0x1_403a_f7b0, nothing as _),
+        (0x1_405a_2560, nothing as _),
+        (0x1_403b_3220, owner_of_place as _),
+        (0x1_40ec_2230, nothing as _),
+        (0x1_4048_2d70, nothing as _),
+        (0x1_4040_1970, nothing as _),
+        (0x1_4040_0470, nothing as _),
+        (0x1_40e9_f180, nothing as _),
+        (0x1_40df_d140, nothing as _),
+        // `AIProcess::GetWeaponBone`, `Actor::IsStartingAttack`, `TESFurniture::CanUseForCombat`, the event of a blow.
+        (0x1_40e7_0ef0, nothing as _),
+        (0x1_40e0_0b50, starts as _),
+        (0x1_4031_5370, fights_from_furniture as _),
+        (0x1_40e7_53a0, furniture as _),
+        (0x1_40de_d480, disarmed as _),
+        // What picking up does with what lay there, and with those who were after it. Nobody is a thief here.
+        (0x1_401f_3b50, nothing as _),
+        (0x1_403f_9380, nothing as _),
+        (0x1_4047_f770, so as _),
+        (0x1_40f0_69f0, nothing as _),
+        (0x1_40d5_93a0, nothing as _),
+        (0x1_407e_d840, nothing as _),
+        (0x1_407e_7480, nothing as _),
+        (0x1_4040_eff0, nothing as _),
         // `Actor::PerformAction`.
         (0x1_40e0_4fb0, change_gun as _),
         // `BGSSaveLoadGame::RemoveChanges`, for what is made from parts.
@@ -614,7 +724,8 @@ pub fn replace(game: &mut Game) {
 }
 
 /// The functions that somebody has in their table, by their place in it.
-pub const OWN: [(usize, *const ()); 9] = [
+pub const OWN: [(usize, *const ()); 10] = [
+    (0x7f0, fights as *const ()),
     (0x190, itself as *const ()),
     (0x488, race as *const ()),
     (0x368, remove as *const ()),

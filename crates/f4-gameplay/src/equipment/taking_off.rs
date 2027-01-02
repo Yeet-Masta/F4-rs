@@ -210,8 +210,15 @@ impl<B: Body> Dressing<'_, '_, B> {
             // The weapon itself is not in use any more.
             if !self.gear.in_use().iter().any(|item| item.ammo == Some(ammo)) {
                 if self.special.is_stand_in(Some(ammo)) {
-                    let all = Removal { object: ammo, count: self.inventory.count(ammo), stacks: &[] };
-                    self.inventory.discard(self.wearer.holder, all, self.exchange);
+                    let count = self.inventory.count(ammo);
+                    self.inventory.discard(
+                        self.wearer.holder,
+                        Removal { object: ammo, count, stacks: &[] },
+                        self.exchange,
+                    );
+                    if count > 0 {
+                        self.tell(Deed::Listed(ammo));
+                    }
                 } else {
                     self.take_off(&TakeOff { slot: wanted.slot, is_heard: true, ..TakeOff::new(ammo) });
                 }

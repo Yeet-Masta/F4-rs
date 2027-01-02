@@ -17,6 +17,7 @@
 pub mod choosing;
 pub mod figures;
 pub mod footsteps;
+pub mod letting_go;
 mod putting_on;
 mod queue;
 pub mod rules;
@@ -167,6 +168,8 @@ pub struct Wearer<'a> {
     pub fights_from_furniture: bool,
     /// Whether they have their weapon out.
     pub has_weapon_out: bool,
+    /// Whether they fight.
+    pub is_fighting: bool,
     /// Whether they shine the light of the Pip-Boy.
     pub shines: bool,
     /// Whether one sees weapons on them that they do not hold. It is off in the game: `bDisableGearedUp`.
@@ -197,6 +200,12 @@ pub trait Body {
 
     /// Whether they attack with what they have at a place.
     fn is_attacking(&self, place: Place) -> bool;
+
+    /// Whether they begin to attack with what they have at a place, such as somebody who is about to throw it.
+    fn is_starting_attack(&self, place: Place) -> bool;
+
+    /// How many shots are left in the weapon at a place before it has to be loaded.
+    fn rounds(&self, place: Place) -> u32;
 
     /// Whether magic that works as long as one wears something works for them.
     fn can_wear_magic(&self, enchantment: Link<Enchantment>) -> bool;
@@ -344,6 +353,8 @@ pub enum Deed {
     AmmoChanged(Place, Option<FormId>),
     /// The shots in a weapon have to be counted anew.
     AmmoCounted(Place),
+    /// There are so many shots in a weapon now.
+    RoundsSet(Place, u32),
     /// A weapon is ready: its magic is charged by what is left in it, and the next shot is no tracer.
     WeaponReady(FormId, Place),
     /// A weapon is put away, and with it the magic that its charge paid for.
@@ -374,6 +385,8 @@ pub enum Deed {
     AnimationsChanged,
     /// The player changes guns with an animation, as the next one waits for its model.
     GunChanging,
+    /// Somebody lost their weapon to a blow, which who fights them and everybody who waits for it hears.
+    Disarmed,
     /// Menus show what somebody has of this anew.
     Listed(FormId),
     /// A piece of power armor was put on or taken off, so that the condition of a limb is another one.

@@ -16,7 +16,7 @@ use super::{
 
 /// One thing that is done to somebody.
 #[derive(Clone, Debug)]
-enum Step {
+pub enum Step {
     PutOn(PutOn),
     TakeOff(TakeOff),
     Empty {
@@ -44,7 +44,7 @@ enum Step {
     Show,
 }
 
-fn some_step(person: &Person<'_>, random: &mut Random) -> Step {
+pub fn some_step(person: &Person<'_>, random: &mut Random) -> Step {
     let held = person.inventory.held();
     let held: &Held = &held[random.below(held.len() as u32) as usize];
     let (object, stacks) = (held.object(), held.stacks().len() as u32);
@@ -87,7 +87,7 @@ fn some_step(person: &Person<'_>, random: &mut Random) -> Step {
     }
 }
 
-fn here(person: &mut Person<'_>, step: &Step) -> bool {
+pub fn do_here(person: &mut Person<'_>, step: &Step) -> bool {
     let seed = person.truth.seed;
     person.here(|dressing| {
         match step.clone() {
@@ -108,7 +108,7 @@ fn here(person: &mut Person<'_>, step: &Step) -> bool {
     })
 }
 
-fn there(person: &Person<'_>, step: &Step) -> bool {
+pub fn do_there(person: &Person<'_>, step: &Step) -> bool {
     let (game, actor) = (person.game, person.actor);
     let form = |id: FormId| person.loaded.address(id);
     let slot_form = |slot: Option<Link<EquipSlot>>| slot.map_or(0, |slot| form(slot.id));
@@ -208,7 +208,7 @@ pub fn is_confusing(person: &Person<'_>) -> bool {
 
 /// Whether two stacks of one kind are worn. When the original takes all off, it goes on from a stack that can be gone by
 /// then, so that it leaves others on, and reads memory that is used for something else.
-fn wears_two_of_a_kind(person: &Person<'_>) -> bool {
+pub fn wears_two_of_a_kind(person: &Person<'_>) -> bool {
     person.inventory.held().iter().any(|held| held.stacks().iter().filter(|stack| stack.is_worn()).count() > 1)
 }
 
@@ -265,7 +265,7 @@ fn the_same_things_are_put_on_and_off() {
                 }
                 let before =
                     first.map_or_else(String::new, |_| format!("\n{:?}\n{:?}", person.truth, person.state_here()));
-                let result = [here(&mut person, &step), there(&person, &step)];
+                let result = [do_here(&mut person, &step), do_there(&person, &step)];
                 let kind = |id| loaded.forms.type_of(id);
                 let ours: Vec<_> = person.deeds.drain(..).map(|deed| comparable(deed, kind)).collect();
                 let theirs: Vec<_> = take_deeds().into_iter().map(|deed| comparable(deed, kind)).collect();

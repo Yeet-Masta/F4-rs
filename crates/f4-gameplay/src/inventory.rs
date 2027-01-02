@@ -23,9 +23,10 @@ pub mod worth;
 pub use stack::{Marks, Particulars, Stack};
 
 use f4_forms::{
-    FormId, Forms, Link,
+    Any, FormId, Forms, Link,
     magic::{Enchantment, Ingestible},
 };
+use f4_world::ownership::{Owner, Who};
 
 /// What somebody or something has in it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -337,6 +338,14 @@ impl Inventory {
             stack.particulars.item.favorite_key = key;
         }
         stack::join(&mut held.stacks, forms);
+    }
+
+    /// Notes whose the things of the first stack of a kind are. Without an owner, they are of whoever has them.
+    pub(crate) fn set_owner(&mut self, object: FormId, owner: Option<Link<Any>>, forms: &Forms) {
+        if let Some(held) = self.get_mut(object) {
+            let owner = owner.map(|owner| Owner { who: Who::Base(owner), is_no_crime: false });
+            held.change_one(0, forms, |stack| stack.particulars.ownership.owner = owner);
+        }
     }
 
     /// Poisons one thing of the first stack of a kind for so many hits, but for one at least.

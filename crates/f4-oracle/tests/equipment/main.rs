@@ -6,6 +6,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 mod changes;
 mod choices;
 mod figures;
+mod leaving;
 mod loaded;
 mod person;
 mod stand_ins;

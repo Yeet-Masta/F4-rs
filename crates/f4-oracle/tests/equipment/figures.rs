@@ -10,7 +10,10 @@ use f4_gameplay::{
         figures::{Clothing, Protection, resistances, weight_for, weight_worn},
         footsteps::StepEvents,
     },
-    inventory::{Marks, worth::{Perceived, WeightRules}},
+    inventory::{
+        Marks,
+        worth::{Perceived, WeightRules},
+    },
 };
 use f4_oracle::game::Game;
 
@@ -67,8 +70,7 @@ fn give_properties(person: &Person<'_>, random: &mut Random) -> [&'static Form<R
     const OF_CLASS: usize = 0x58;
     const OF_PERSON: usize = 0x1a0;
     const SHEET: usize = 8;
-    let races: Vec<_> =
-        person.forms().races.iter().filter(|race| !race.data.properties.0.is_empty()).collect();
+    let races: Vec<_> = person.forms().races.iter().filter(|race| !race.data.properties.0.is_empty()).collect();
     let [of_class, of_person] = [(); 2].map(|()| races[random.below(races.len() as u32) as usize]);
     let sheet = |race: &Form<Race>| read::<Address>(person.loaded.address(race.id), OF_RACE + SHEET);
     let class = zeros(0x100);
@@ -134,8 +136,7 @@ fn what_is_worn_does_the_same() {
                             call!(game, 0x1_40d9_7160, fn(Address, Address, u32) -> f32, actor, item, stack as u32);
                         assert_eq!(protection.of_piece(held, Some(stack), forms), Some(there), "{at}: {object}");
                     }
-                    let there =
-                        call!(game, 0x1_40d8_e540, fn(Address, Address, Address) -> f32, actor, 0, form);
+                    let there = call!(game, 0x1_40d8_e540, fn(Address, Address, Address) -> f32, actor, 0, form);
                     assert_eq!(protection.desirability(held, forms), there, "{at}: {object}");
                 }
                 let mut place: Address = read(item, 8);
