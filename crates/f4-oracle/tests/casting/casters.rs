@@ -252,6 +252,10 @@ unsafe extern "win64" fn explode(caster: usize, place: &Vector, _: usize, magic:
     log(Did::Exploded { who: who(caster), place: index.expect("an effect"), at: *place });
 }
 
+extern "win64" fn push(_: usize, actor: usize, from: &Vector, force: f32) {
+    log(Did::Pushed { who: with(|it| it.index(actor)), from: *from, force });
+}
+
 extern "win64" fn is_used(actor: usize, power: usize) -> bool {
     with(|it| it.stage.used.contains(&(it.index(actor), id_of(power))))
 }
@@ -338,7 +342,7 @@ unsafe extern "win64" fn release_at_once(_: usize, actor: usize, parameters: usi
 
 /// Cuts casters off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 50] = [
+    const FUNCTIONS: [(usize, *const c_void); 51] = [
         (0x1_40d5_c590, release_at_once as *const c_void),
         // The list of objects that cast.
         (0x1_40c7_7730, nothing as *const c_void),
@@ -362,6 +366,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_41d7_2fd0, aims_at_something as *const c_void),
         (0x1_40f1_0960, people_near as *const c_void),
         (0x1_40c6_50e0, explode as *const c_void),
+        (0x1_40e7_3f40, push as *const c_void),
         (0x1_40e1_1e80, is_used as *const c_void),
         (0x1_40e1_18e0, use_power as *const c_void),
         (0x1_40e1_55b0, reveal as *const c_void),

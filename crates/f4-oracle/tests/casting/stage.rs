@@ -31,6 +31,11 @@ const HAZARDS: u32 = 2000;
 /// Something that magic did to somebody, or asked.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Did {
+    Pushed {
+        who: usize,
+        from: [f32; 3],
+        force: f32,
+    },
     Changed {
         who: usize,
         layer: u32,
@@ -665,8 +670,8 @@ impl Scene for Stage {
         Vec::new()
     }
 
-    fn push(&mut self, _: ActorKey, _: Vec3, _: f32) {
-        panic!("the test has no explosions");
+    fn push(&mut self, who: ActorKey, from: Vec3, force: f32) {
+        self.did.push(Did::Pushed { who: self.index(who.into()), from: from.into(), force });
     }
 
     fn act(&mut self, who: ActorKey, hand: Hand, action: Action) -> bool {

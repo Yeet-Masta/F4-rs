@@ -3,7 +3,7 @@
 use f4_ai::values::Known;
 use f4_forms::{
     FormId,
-    magic::{Casting, Delivery, SpellKind},
+    magic::{Archetype, Casting, Delivery, SpellKind},
 };
 use f4_world::{ActorKey, events::Event};
 
@@ -447,7 +447,7 @@ impl<'a, W: World> Affected<'a, W> {
         let Some(lesson) = teaches.then(|| item.skill_use(&rules.tuning.costs, Some(effect))).flatten() else {
             return;
         };
-        if !lesson.in_its_own_way || !self.is_of_use(active) {
+        if !lesson.in_its_own_way || !self.is_of_use(active, effect.base.data.archetype) {
             return;
         }
         let time = if is_held { seconds } else { 1.0 };
@@ -468,17 +468,22 @@ impl<'a, W: World> Affected<'a, W> {
         } else if wanted == 0.0 {
             1.0
         } else {
-            (work.last_change / wanted).abs().clamp(0.0, 1.0)
+            let part = (work.last_change / wanted).abs();
+            // If both are infinite, nobody learns anything.
+            if part.is_nan() { 0.0 } else { part.min(1.0) }
         }
     }
 
-    /// Whether one learns from changing this value now. What protects somebody teaches nothing outside of a fight.
-    fn is_of_use(&self, active: &ActiveEffect) -> bool {
+    /// Whether one learns from an effect now. What protects somebody teaches nothing outside of a fight, and the player
+    /// learns nothing from finding themselves.
+    fn is_of_use(&self, active: &ActiveEffect, archetype: Option<Archetype>) -> bool {
         /// The value that lets somebody breathe under water.
         const WATER_BREATHING: FormId = FormId(0x2f6);
 
         let target = self.world.actor(active.target);
-        let Some(work) = active.work.values() else { return target.is_none() || target != self.world.player() };
+        let Some(work) = active.work.values() else {
+            return archetype != Some(Archetype::DetectLife) || target.is_none() || target != self.world.player();
+        };
         let (Some(target), Some(value)) = (target, work.value) else { return true };
         if [Known::WardPower.link(), Known::DamageResistance.link()].contains(&value) {
             self.world.is_fighting(target)

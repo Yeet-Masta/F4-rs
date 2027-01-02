@@ -483,12 +483,33 @@ extern "win64" fn remove_soon(_: usize, target: &u32, effect: usize) {
 
 /// Lets something happen that goes through a list and takes effects out of it, which the main thread does afterwards.
 fn remove_later<R>(action: impl FnOnce() -> R) -> R {
+    if with(|it| it.removed.is_some()) {
+        return action();
+    }
     with(|it| it.removed = Some(Vec::new()));
     let result = action();
     for (target, effect) in with(|it| it.removed.take()).unwrap_or_default() {
         change_list(at::REMOVE, target, effect);
     }
     result
+}
+
+/// Ends the effects of an archetype, as the function of the original does that only looks for the list. The original
+/// would leave effects out here, as it is not on the thread where it can take them out of the list later.
+unsafe extern "win64" fn end_archetype(target: usize, archetype: u32, caster: usize) {
+    const LIST: usize = 0x38;
+    const FOR_EACH: usize = 0x1_40c7_0b70;
+    // SAFETY: the signatures of the original, and what it looks for in the order that it reads it.
+    unsafe {
+        let list: usize = read(read::<usize>(target) + LIST);
+        let list = mem::transmute::<usize, unsafe extern "win64" fn(usize) -> usize>(list)(target);
+        if list != 0 {
+            let wanted = (&raw const caster, &raw const archetype, target);
+            let wanted = [wanted.0.expose_provenance(), wanted.1.expose_provenance(), wanted.2];
+            let for_each = mem::transmute::<usize, unsafe extern "win64" fn(usize, &[usize; 3]) -> u32>(FOR_EACH);
+            remove_later(|| for_each(list, &wanted));
+        }
+    }
 }
 
 fn change_list(function: usize, target: u32, effect: usize) {
@@ -562,7 +583,7 @@ pub fn needs_value(archetype: Archetype) -> bool {
 
 /// Cuts effects off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 50] = [
+    const FUNCTIONS: [(usize, *const c_void); 51] = [
         (0x1_401b_2e10, name as *const c_void),
         (0x1_4002_3740, find_by_handle as *const c_void),
         (0x1_4002_3870, find_by_handle as *const c_void),
@@ -612,6 +633,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_40d7_9eb0, hurt as *const c_void),
         (0x1_40d5_ecb0, add_at_once as *const c_void),
         (0x1_40d5_ed80, remove_soon as *const c_void),
+        (0x1_40c6_b820, end_archetype as *const c_void),
         // Messages for the player, and the end of some magic on their screen.
         (0x1_40c6_df40, nothing as *const c_void),
         (0x1_40eb_ae90, nothing as *const c_void),

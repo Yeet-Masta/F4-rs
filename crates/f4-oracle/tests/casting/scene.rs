@@ -186,9 +186,20 @@ impl Scene<'_> {
         for who in 0..self.people.len() {
             let ours = self.ours(who);
             let theirs = original::effects(self.people, who, |magic, place| self.archetype_of(magic, place));
+            if ours.len() != theirs.len() || !ours.iter().zip(&theirs).all(|(ours, theirs)| same_seen(ours, theirs)) {
+                for (name, effects) in [("ours", &ours), ("theirs", &theirs)] {
+                    for (at, seen) in effects.iter().enumerate() {
+                        println!("{who} {at} {name:6} {seen:?}");
+                    }
+                }
+            }
             for (at, (ours, theirs)) in ours.iter().zip(&theirs).enumerate() {
                 let kind = self.archetype_of(ours.magic, ours.place);
-                assert!(same_seen(ours, theirs), "{who}, {at}, {kind:?}:\nours {ours:?}\ntheirs {theirs:?}\nafter {}", told());
+                assert!(
+                    same_seen(ours, theirs),
+                    "{who}, {at}, {kind:?}:\nours {ours:?}\ntheirs {theirs:?}\nafter {}",
+                    told()
+                );
             }
             assert_eq!(ours.len(), theirs.len(), "ours {ours:?}\ntheirs {theirs:?}\nafter {}", told());
         }
