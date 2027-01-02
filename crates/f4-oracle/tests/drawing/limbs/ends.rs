@@ -21,7 +21,7 @@ use f4_render::{
     mesh::Pose,
     surface::Look,
 };
-use glam::{Mat3, Quat, Vec3, Vec4};
+use glam::{Mat3, Quat, Vec3};
 
 use super::super::shaders;
 

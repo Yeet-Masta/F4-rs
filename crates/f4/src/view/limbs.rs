@@ -24,7 +24,7 @@ use f4_render::{
 };
 use f4_scene::{
     actor::{Actor, Hold},
-    limbs::{comes_off_whole, cut, segments::ShownSegments, swap, wound},
+    limbs::{can_come_off, comes_off_whole, cut, segments::ShownSegments, swap, wound},
 };
 use wgpu::TextureView;
 
@@ -199,7 +199,7 @@ impl<'g> Victim<'_, 'g> {
             return Ok(limb);
         }
 
-        let found = parts.iter().find_map(|part| {
+        let found = parts.iter().filter(|part| can_come_off(part)).find_map(|part| {
             let segment = usize::from(part.numbers.segment);
             let shapes: Vec<_> = shapes.iter().map(Cuttable::as_cut).collect();
             let wanted = cut::wanted_offset(&part.numbers, lost.offset);
@@ -218,7 +218,7 @@ impl<'g> Victim<'_, 'g> {
                 limb.meshes.extend(self.replace(shape, things, holds, &triangles, &[]));
                 continue;
             }
-            let (Some(origin), Some(number)) = (self.origin(shape), shape.bone(bone)) else { continue };
+            let Some(origin) = self.origin(shape) else { continue };
             let plane = place.plane(&rest);
             let blade = Blade { place: plane.place, to_body: plane.to_body, bone: rest.rotation }.in_shape(&origin);
             let pieces = divide(&cutter, shape, segment, bone, &blade)?;
@@ -229,15 +229,18 @@ impl<'g> Victim<'_, 'g> {
                 shape.shown.ranges().into_iter().flat_map(|range| without(range, shape.shown.triangles(segment)));
             let mut body = chosen(&shape.triangles.triangles, others);
             body.extend(&pieces.body);
-            let Some(section) = section else { continue };
-            let wound = Wound {
-                bone: number,
-                fitted: shape.fitted.bones[number].transform,
-                blade,
-                section: Section { center: origin.inverse().point(section.center), ..section },
-                depth: flesh.radius,
-            };
-            self.add_ends(library, things, holds, (shape, &pieces), wound, (&race.data, part, flesh.tessellation));
+            // A glove is not divided by a cut above the elbow. It has no ends, and may not know the bone, but it goes with
+            // the limb.
+            if let (Some(section), Some(number)) = (section, shape.bone(bone)) {
+                let wound = Wound {
+                    bone: number,
+                    fitted: shape.fitted.bones[number].transform,
+                    blade,
+                    section: Section { center: origin.inverse().point(section.center), ..section },
+                    depth: flesh.radius,
+                };
+                self.add_ends(library, things, holds, (shape, &pieces), wound, (&race.data, part, flesh.tessellation));
+            }
             limb.meshes.extend(self.replace(shape, things, holds, &body, &pieces.limb));
         }
         writeln!(out, "{} has lost {}, cut {} units along {bone}", self.who, title(part), place.offset)?;
@@ -393,6 +396,8 @@ fn title(part: &BodyPart) -> &str {
 
 #[cfg(test)]
 mod tests {
+    use std::iter;
+
     use super::*;
 
     #[test]
@@ -407,6 +412,6 @@ mod tests {
     fn only_triangles_in_ranges_are_chosen() {
         let triangles = [[0; 3], [1; 3], [2; 3], [3; 3]];
         assert_eq!(chosen(&triangles, [0..1, 2..4]), [[0; 3], [2; 3], [3; 3]]);
-        assert!(chosen(&triangles, [3..9]).is_empty());
+        assert!(chosen(&triangles, iter::once(3..9)).is_empty());
     }
 }
