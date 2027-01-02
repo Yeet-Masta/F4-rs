@@ -3,6 +3,8 @@
 //! A sequence can go over into another one by name, from a text in it, from where everything happens to be, or from beat
 //! to beat. Sequences can also come from other files, and go.
 
+use std::collections::HashSet;
+
 use f4_core::name::Name;
 use f4_formats::nif::{
     Block, Link, Nif,
@@ -132,16 +134,35 @@ impl Moving {
 
     /// The sequence that holds everything that another one changes as it is now.
     fn pose(&mut self, now: &[Change], like: usize) -> usize {
+        /// Stands for the block of a source that no block of the mesh has.
+        const NO_BLOCK: usize = usize::MAX;
         let Self { controllers, sources, source_blocks, sequences, .. } = self;
+        let free = sequences.iter().position(|sequence| sequence.is_pose && sequence.state() == State::Stopped);
+        if let Some(free) = free {
+            sequences[free].items.clear();
+        }
+        // What earlier poses have left is used again, as there can be any number of them.
+        let used: HashSet<_> = sequences.iter().flat_map(|sequence| &sequence.items).map(|item| item.source).collect();
+        let is_left = |place: &usize| source_blocks[*place] == NO_BLOCK && !used.contains(place);
+        let mut left = (0..sources.len()).filter(is_left).collect::<Vec<_>>().into_iter();
         let items = sequences[like].items.iter().filter_map(|item| {
-            sources.push(held(controllers, item.mixer, now)?);
-            // No block of the mesh has it.
-            source_blocks.push(usize::MAX);
-            Some(Item { source: sources.len() - 1, mixer: item.mixer, priority: item.priority, place: None })
+            let held = held(controllers, item.mixer, now)?;
+            let source = match left.next() {
+                Some(place) => {
+                    sources[place] = held;
+                    place
+                }
+                None => {
+                    sources.push(held);
+                    source_blocks.push(NO_BLOCK);
+                    sources.len() - 1
+                }
+            };
+            Some(Item { source, mixer: item.mixer, priority: item.priority, place: None })
         });
         let items = items.collect();
         let pose = sequences[like].posing(items);
-        match sequences.iter().position(|sequence| sequence.is_pose && sequence.state() == State::Stopped) {
+        match free {
             Some(free) => {
                 sequences[free] = pose;
                 free

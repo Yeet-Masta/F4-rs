@@ -45,7 +45,7 @@ impl Texture {
             return;
         }
         for _ in 0..count {
-            let last = self.levels - 1;
+            let Some(last) = self.levels.checked_sub(1) else { return };
             let width = (self.width >> last) as usize;
             if width < 2 {
                 return;

@@ -71,14 +71,26 @@ pub fn update_always(mesh: &mut Nif, root: usize) {
 
 /// Whether two objects are of the same class and have the same below them, whatever that is called.
 pub fn has_same_structure(one: (&Nif, Link), other: (&Nif, Link)) -> bool {
-    let blocks = (one.0.get(one.1), other.0.get(other.1));
-    let (Some(a), Some(b)) = blocks else { return blocks.0.is_none() && blocks.1.is_none() };
-    if a.kind() != b.kind() {
-        return false;
+    let (mut seen, mut left) = (Vec::new(), vec![(one.1, other.1)]);
+    while let Some(pair) = left.pop() {
+        // A file with a circle of nodes must not stop the program.
+        if seen.contains(&pair) {
+            continue;
+        }
+        seen.push(pair);
+        let (a, b) = match (one.0.get(pair.0), other.0.get(pair.1)) {
+            (None, None) => continue,
+            (Some(a), Some(b)) if a.kind() == b.kind() => (a, b),
+            _ => return false,
+        };
+        if let (Some(a), Some(b)) = (a.node(), b.node()) {
+            if a.children.len() != b.children.len() {
+                return false;
+            }
+            left.extend(a.children.iter().copied().zip(b.children.iter().copied()));
+        }
     }
-    let (Some(a), Some(b)) = (a.node(), b.node()) else { return true };
-    let mut children = a.children.iter().zip(&b.children);
-    a.children.len() == b.children.len() && children.all(|(&a, &b)| has_same_structure((one.0, a), (other.0, b)))
+    true
 }
 
 /// Takes the shape out that the shapes below a node were joined into, and shows these again.
@@ -242,5 +254,7 @@ mod tests {
         mesh.blocks[0].node_mut().unwrap().children.push(Link(Some(0)));
         assert_eq!(below(&mesh, 0), [0, 1, 2]);
         assert_eq!(find(&mesh, 0, Name::new("HAT:0")), Some(2));
+        let root = (&mesh, Link(Some(0)));
+        assert!(has_same_structure(root, root) && !has_same_structure(root, (&mesh, Link(Some(1)))));
     }
 }

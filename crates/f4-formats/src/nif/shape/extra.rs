@@ -85,9 +85,6 @@ impl Segments {
     pub fn is_valid(&self) -> bool {
         const NONE: u32 = u32::MAX;
         let count = self.segments.len();
-        if self.has_parts() != (self.top_count() < count) && count != 0 && !self.has_parts() {
-            return false;
-        }
         let tops_are_right = self.tops.iter().all(|&top| {
             let segment = self.segments.get(top as usize);
             segment.is_some_and(|segment| segment.parent == NONE)
