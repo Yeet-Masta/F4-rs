@@ -26,6 +26,9 @@ fn all_shown(movie: &mut Running) -> Vec<(String, Object)> {
 /// Something that can be read about a thing in a movie: whose it is, its name and its value.
 type Reading = (String, &'static str, Value);
 
+/// The list of saves.
+const SAVES: &str = "root1.Menu_mc.SaveLoadHolder_mc.Panel_mc.List_mc.entryList";
+
 /// Values of objects that do not show.
 const HIDDEN: [(&str, &[&str]); 2] = [
     ("root1.Menu_mc", &["currentState", "shouldIgnoreInput", "uiPlatform"]),
@@ -47,6 +50,15 @@ pub fn read_all(movie: &mut Running) -> Vec<Reading> {
         if let Value::Object(object) = movie.variable(path) {
             let values = names.iter().map(|name| (path.to_owned(), *name, movie.member(&object, name)));
             readings.extend(values.filter(|(.., value)| !matches!(value, Value::Object(_))));
+        }
+    }
+    // All saves, of which one sees only the first at a time.
+    if let Value::Object(lines) = movie.variable(SAVES) {
+        for (index, line) in movie.elements(&lines).iter().enumerate() {
+            if let Value::Object(line) = line {
+                let values = ["text", "playTime", "name", "level", "corrupt", "obsolete"];
+                readings.extend(values.map(|name| (format!("save {index}"), name, movie.member(line, name))));
+            }
         }
     }
     // Who gets the keys.

@@ -685,6 +685,27 @@ fn each_line_names_its_own_save() {
     });
 }
 
+/// The list gets the texts of a few lines at a time, and the player does not wait for the last ones.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn a_save_goes_while_the_list_is_filled() {
+    let mut random = Random::new(5);
+    for frames in [10, 20, 30, 45] {
+        let world = World { saves: many_saves(&mut random, 40), played: 0, can_load: true, ..World::default() };
+        with_pair(world, 0, |pair| {
+            pair.frames(3);
+            entry(entries::LOAD).iter().take(2).for_each(|step| pair.step(step));
+            pair.frames(frames);
+            pair.step(&Step::Act("XButton"));
+            pair.frames(4);
+            pair.step(&Step::Key(13));
+            assert!(pair.heard.iter().any(|line| line.starts_with("delete ")), "{frames}: {:?}", pair.heard);
+            pair.frames(2);
+            pair.frames(60);
+        });
+    }
+}
+
 /// The seeds of the games that are played. `F4_MENU_GAMES` asks for others, such as `20..100`.
 pub fn games(usual: u32) -> std::ops::Range<u32> {
     let asked = std::env::var("F4_MENU_GAMES").ok();
