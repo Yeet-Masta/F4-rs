@@ -421,6 +421,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | 55 commands of the console that say nothing | Do nothing | Do what their help says, as the table in `notes/2-empty-commands.md` has it | Whoever types them, or has them in a batch file | `crates/f4-oracle/tests/empty_commands.rs` |
 | 79 more of them | Do nothing, and the line goes on | Say what they wait for, and stop the line | The same | `every_empty_command_has_an_answer` |
 | 69 more of them | Do nothing | Say in a line why they do nothing | The same | The same |
+| The first picture after a jump to another place, with smooth edges over several pictures | Smoothed with what was there before the jump | Not smoothed, and the next ones are | Nobody: one picture | None |
+| Blur of the whole picture that is stronger than 7 | Takes a shader for something else | The same as 7 | Only mods that ask for it | None |
 
 ## Found, and not changed yet
 
