@@ -766,10 +766,10 @@ fn the_player_may_save_and_is_warned_the_same() {
             assert_eq!(safe.allows(is_fighting, health), theirs);
             may_save += usize::from(theirs);
 
-            if random.below(4) == 0 {
-                warnings.seconds_left = None;
-                put(player, LEFT, -1.0_f32);
-            }
+            // Time goes by, until the warning is forgotten.
+            let left = (random.below(3) != 0).then(|| random.unit() * 4.0);
+            warnings.seconds_left = left;
+            put(player, LEFT, left.unwrap_or(-1.0));
             call!(game, 0x1_40eb_1d00, fn(usize) -> f32, player);
             warnings.warn(&time);
             assert_eq!(warnings.count, get::<u32>(player, COUNT));

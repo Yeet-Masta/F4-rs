@@ -392,7 +392,8 @@ fn the_same_battery_is_the_best() {
                 let object = objects[random.below(objects.len() as u32) as usize];
                 let mut particulars = Particulars::default();
                 if random.below(6) != 0 {
-                    particulars.item.set_health(random.unit() * 2.0);
+                    // Some have as much left as others.
+                    particulars.item.set_health(random.below(9) as f32 * 0.25);
                 }
                 let marks = Marks::from_bits_retain(0);
                 both.add(object, Stack { count: 1, marks, particulars }, loaded, game);

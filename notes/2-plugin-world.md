@@ -83,7 +83,7 @@ Only for the owner to decide. The port follows the original, if nothing else is 
 |---|---|
 | The search for circles among templates takes a template that is there twice for a circle, and with templates for parts only the last one counts (0x140149410) | Only real circles count |
 | The search for copies never ends in a circle (0x1401495d0) | It ends |
-| Setting a part or a texture of a head beyond the end of the list fills the gap with what was in memory (0x140602eb0, 0x140606780) | The gap is empty |
+| Setting a part or a texture of a head beyond the end of the list fills the gap with what was in memory (0x140602eb0, 0x140606780) | It goes behind all others |
 | Taking away rare layers of land skips the one behind each that goes (0x14039ed80) | The same |
 | The best armor can be a weapon, if it is worn and cannot be taken off (0x1403ff2d0) | Only armor counts |
 | Worn things are looked for by their first stack only, for magic and for the armor that stays on (0x140e188b0, 0x1403ff2d0) | Magic counts for the stack that is worn. For armor, the same |
