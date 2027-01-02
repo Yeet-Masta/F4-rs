@@ -37,7 +37,7 @@ use f4_core::{
     random::Random,
     settings::{Settings, Source, Value},
 };
-use f4_forms::{Forms, Link, explosion::Explosion, projectile::Projectile as Record};
+use f4_forms::{FormId, Forms, Link, explosion::Explosion, projectile::Projectile as Record};
 use f4_world::ReferenceKey;
 use glam::Vec3;
 
@@ -221,12 +221,15 @@ bitflags! {
         const IS_MOVED_BY_PHYSICS = 1 << 30;
         /// It was fired in a fight, by somebody else than the player.
         const FIRED_IN_FIGHT = 1 << 31;
-        /// The camera of V.A.T.S. that follows it saw it come near its target.
-        const IS_NEAR_TARGET = 1 << 32;
+        /// It hit its target, or the camera of V.A.T.S. that follows it saw it come near.
+        const REACHED_TARGET = 1 << 32;
         /// It has moved by itself.
         const HAS_MOVED = 1 << 33;
         /// Its sound has stopped.
         const IS_QUIET = 1 << 35;
+        /// It comes from a save, and its model is not there yet. Nothing happens to it until it
+        /// [starts again](Projectile::resume).
+        const WAITS_FOR_MODEL = 1 << 36;
         /// Another projectile hit it.
         const WAS_HIT = 1 << 34;
     }
@@ -346,6 +349,8 @@ pub struct Projectile {
     pub velocity: Vec3,
     /// The direction of its last step.
     pub direction: Vec3,
+    /// How far a line went that hit something. Saves have it as the length of the direction, which is 1 for all others.
+    pub reach: f32,
     /// How long its last step was.
     pub step: f32,
     /// How far it has flown.
@@ -459,7 +464,7 @@ impl Projectile {
         if self.state.contains(State::IS_FED) {
             self.forget_impacts();
         }
-        if !self.state.contains(State::ENDED) {
+        if !self.state.intersects(State::ENDED | State::WAITS_FOR_MODEL) {
             self.fade();
             match self.kind {
                 Kind::Missile(_) | Kind::Arrow(_) => self.fly(moment),
@@ -710,6 +715,15 @@ pub enum Event {
         /// Whether that leaves marks and sounds, as a hit does.
         shows: bool,
     },
+    /// The poison on it gets into somebody.
+    Poisoned {
+        /// Who.
+        who: ReferenceKey,
+        /// The poison.
+        poison: FormId,
+        /// Whether that is all that it does to them, so that they have to be told that somebody attacks them.
+        is_only_harm: bool,
+    },
     /// It stops, and will be taken away.
     Ended,
 }
@@ -717,7 +731,8 @@ pub enum Event {
 /// What one sees of a projectile when it starts.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Start {
-    /// Whether the weapon flashes.
+    /// Whether the weapon flashes, if its record has a model for that. The weapon of somebody who is dead or
+    /// unconscious does not.
     pub flashes: bool,
     /// Whether its model is there, and its light if the record has one.
     pub is_shown: bool,
@@ -846,6 +861,8 @@ mod tests {
         };
         let design = Design::new(Link::new(FormId(1)), record, &Forms::default());
         let key = all.launch(design, &Shot::default(), &mut moment).unwrap();
+        assert!(matches!(moment.events[..], [Event::Started(_), Event::Sounded]), "{:?}", moment.events);
+        moment.events.clear();
         for _ in 0..frames {
             all.update(&mut moment, |_, event| done.push(event));
         }

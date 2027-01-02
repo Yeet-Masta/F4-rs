@@ -4,7 +4,7 @@ use f4_core::maths::{self, AngleOrder, Transform, rotation};
 use f4_forms::projectile::Projectile as Record;
 use glam::{Mat3, Vec3};
 
-use super::{Kind, Moment, Projectile, State, line::pitch_of, saved::Stance};
+use super::{Flight, Kind, Moment, Projectile, State, line::pitch_of, saved::Stance};
 
 /// How the model of a beam lies at the moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -43,6 +43,17 @@ pub fn stretched_bound((middle, radius): (Vec3, f32), place: &Transform, factor:
     (place.rotation * middle + place.translation, radius * factor)
 }
 
+/// Where the sound comes from of a line that goes [by](super::Event::PassedBy) somebody who listens, and how far away
+/// that is: from the nearest place on the line. Nothing if it is too far away to be heard as one.
+pub fn passing_sound([from, to]: [Vec3; 2], listener: Vec3, flight: &Flight) -> Option<(Vec3, f32)> {
+    let way = to - from;
+    let part = ((listener - from).dot(way) / way.length_squared()).clamp(0.0, 1.0);
+    // A line without a length has no parts.
+    let nearest = if part.is_nan() { from } else { from + way * part };
+    let distance = nearest.distance(listener);
+    (distance <= flight.near_miss).then_some((nearest, distance))
+}
+
 impl Projectile {
     /// Whether its model is turned towards its target instead of with the weapon. `is_followed` is whether the camera of
     /// V.A.T.S. follows it, and `is_players` whether the player fired it.
@@ -60,7 +71,7 @@ impl Projectile {
     /// world while the weapon points along `muzzle`.
     pub fn hold_model(&mut self, model: &Mat3, muzzle: &Mat3) {
         if let Kind::Beam(_) | Kind::Flames(_) = self.kind {
-            self.hold.rotation = *model * muzzle.transpose();
+            self.hold.rotation = muzzle.transpose() * *model;
         }
     }
 
@@ -92,7 +103,7 @@ impl Projectile {
         let hit = self.impacts.first().map(|impact| impact.contact.point);
         if self.state.contains(State::HAS_OWN_ORIGIN) || !self.is_from_person {
             let [heading, pitch] = muzzle;
-            let rotation = turned(heading, pitch) * self.hold.rotation;
+            let rotation = self.hold.rotation * turned(heading, pitch);
             self.turn_like(&rotation);
             return rotation;
         }
@@ -136,7 +147,7 @@ mod tests {
     use f4_core::maths::Transform;
     use glam::{Mat3, Vec3};
 
-    use super::{Drawn, stretched, stretched_bound, towards};
+    use super::{Drawn, Flight, passing_sound, stretched, stretched_bound, towards};
 
     #[test]
     fn beams_reach_from_the_weapon_to_the_hit() {
@@ -155,6 +166,16 @@ mod tests {
         let nothing = stretched(&Mat3::IDENTITY, 0.0);
         assert_eq!(nothing.y_axis, Vec3::ZERO);
         assert_eq!(stretched(&nothing, 2.0).y_axis, Vec3::Y * 2.0);
+    }
+
+    #[test]
+    fn lines_sound_from_where_they_are_nearest() {
+        let flight = Flight { near_miss: 50.0, ..Flight::default() };
+        let way = [Vec3::ZERO, Vec3::Y * 100.0];
+        assert_eq!(passing_sound(way, Vec3::new(30.0, 60.0, 40.0), &flight), Some((Vec3::Y * 60.0, 50.0)));
+        assert_eq!(passing_sound(way, Vec3::new(51.0, 60.0, 0.0), &flight), None);
+        assert_eq!(passing_sound(way, Vec3::Y * 130.0, &flight), Some((Vec3::Y * 100.0, 30.0)));
+        assert_eq!(passing_sound([Vec3::ZERO; 2], Vec3::Y, &flight), Some((Vec3::ZERO, 1.0)));
     }
 
     #[test]

@@ -3,8 +3,8 @@
 use f4_core::{maths::Transform, random::Random};
 use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
 use f4_gameplay::projectile::{
-    Charge, Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Person, Projectile, Rules, Shooter, Shot, State,
-    Struck, Surroundings, Target,
+    Charge, Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Person, Projectile, Rules, Shooter, Shot, Stance,
+    State, Struck, Surroundings, Target,
     contact::{Material, Ricochet},
 };
 use f4_oracle::game::Game;
@@ -258,6 +258,12 @@ impl Surroundings for Around {
         self.has_heights.then(|| [self.place_of(self.index(reference)); 3])
     }
 
+    fn stance(&self, shooter: ReferenceKey) -> Option<Stance> {
+        let index = self.index(shooter);
+        let [pitch, _, heading]: [f32; 3] = get(self.references[index], at::ANGLE);
+        Some(Stance { position: self.place_of(index), heading, pitch })
+    }
+
     fn water_level(&self, _place: Vec3) -> Option<f32> {
         self.water
     }
@@ -353,6 +359,7 @@ pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
             | Event::Sounded
             | Event::Silenced
             | Event::Left(_)
+            | Event::Poisoned { .. }
             | Event::Fixed => {}
         }
     }

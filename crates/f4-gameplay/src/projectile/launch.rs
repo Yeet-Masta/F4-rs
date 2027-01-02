@@ -11,7 +11,8 @@ use f4_world::ReferenceKey;
 use glam::{Mat3, Vec3};
 
 use super::{
-    Beam, Charge, Cone, Design, Event, FiredWith, Flames, Kind, Moment, OnHit, Pinned, Projectile, Start, State, Target,
+    Beam, Charge, Cone, Design, Event, FiredWith, Flames, Flight, Kind, Moment, OnHit, Pinned, Projectile, Start,
+    State, Target,
 };
 
 /// Everything that is known when one projectile leaves a weapon or a hand.
@@ -189,6 +190,7 @@ impl Projectile {
             pitch: shot.pitch,
             velocity: Vec3::ZERO,
             direction: Vec3::ZERO,
+            reach: 1.0,
             step: 0.0,
             distance: 0.0,
             range: design.range,
@@ -215,12 +217,13 @@ impl Projectile {
         };
         projectile.state.set(State::TRACER, shot.leaves_trace(&design, moment.random));
         projectile.state.set(State::HAS_NO_MODEL, projectile.has_no_model());
+        projectile.enter_physics(moment);
         moment.events.push(Event::Started(Start {
             flashes: design.is(Record::HAS_MUZZLE_LIGHT) && projectile.shooter.is_some(),
             is_shown: !projectile.state.contains(State::HAS_NO_MODEL),
         }));
         projectile.prepare(shot, moment);
-        if let Kind::Missile(_) | Kind::Arrow(_) | Kind::Grenade { .. } = projectile.kind {
+        if projectile.makes_sound() {
             moment.events.push(Event::Sounded);
         }
         projectile.reset_velocity();
@@ -238,11 +241,31 @@ impl Projectile {
         }
     }
 
-    /// Does what each kind does in its first instant.
-    fn prepare(&mut self, shot: &Shot, moment: &mut Moment<'_>) {
+    /// Whether the record's sound goes along with it. Weapons make that of beams and flames.
+    pub(super) fn makes_sound(&self) -> bool {
+        matches!(self.kind, Kind::Missile(_) | Kind::Arrow(_) | Kind::Grenade { .. })
+    }
+
+    /// Lets the time run until it explodes, unless it waits for somebody to come near.
+    pub(super) fn start_timer(&mut self) {
         if !self.design.is(Record::HAS_OTHER_TRIGGER) || self.design.explosion_distance <= 0.0 {
             self.timer = Some(self.design.explosion_time);
         }
+    }
+
+    /// Hides the trail of an arrow that is fast enough to have one, until it is away from the bow.
+    pub(super) fn hide_trail(&mut self, flight: &Flight) {
+        if let Kind::Arrow(_) = self.kind
+            && !self.state.contains(State::SETTLED)
+            && self.speed() >= flight.trail_speed
+        {
+            self.state |= State::HIDES_TRAIL;
+        }
+    }
+
+    /// Does what each kind does in its first instant.
+    fn prepare(&mut self, shot: &Shot, moment: &mut Moment<'_>) {
+        self.start_timer();
         if self.state.contains(State::PLANTED) {
             self.timer = Some(moment.rules.mines.pocket_time);
         }
@@ -255,8 +278,7 @@ impl Projectile {
                 if let (Kind::Arrow(_), Some(bow_speed)) = (&self.kind, shot.bow_speed) {
                     self.weapon_factor = moment.rules.bow.speed_from_bow(bow_speed);
                 }
-                let is_fast = self.speed() >= moment.rules.flight.trail_speed;
-                self.state.set(State::HIDES_TRAIL, matches!(self.kind, Kind::Arrow(_)) && is_fast);
+                self.hide_trail(&moment.rules.flight);
             }
             Kind::Grenade { .. } => {
                 if let Some(surface) = shot.spell.and_then(|spell| spell.surface)

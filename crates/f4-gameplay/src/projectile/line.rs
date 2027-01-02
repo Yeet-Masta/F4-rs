@@ -48,9 +48,13 @@ impl Projectile {
                     }
                     self.distance = distance;
                     self.direction = way.normalize_or_zero();
+                    self.reach = distance;
                     if contact.is_inside {
                         contact.normal = -contact.normal;
                     }
+                } else {
+                    // Flames do not tell the sides of a surface apart.
+                    contact.is_inside = false;
                 }
                 let was_cast = contact.struck.key().is_some() && self.cast_at(&contact, moment.events);
                 if self.hit(&contact, was_cast, moment).is_some() {
@@ -71,6 +75,7 @@ impl Projectile {
         if hits == 0 && is_line && self.state.contains(State::WAS_IN_WATER) {
             end = way.length();
             self.direction = way.normalize_or_zero();
+            self.reach = end;
             self.step = end;
         }
         if end != 0.0 {

@@ -308,6 +308,12 @@ impl Projectile {
             Kind::Arrow(_) => {
                 let place = self.hit_by_missile(contact, was_cast, moment)?;
                 self.decide_for_arrow(contact, moment.random);
+                if let (Struck::Person(person), Some(poison), Some(_)) =
+                    (contact.struck, self.fired_with.poison, self.shooter)
+                {
+                    let is_only_harm = self.is_from_person && self.damage * self.power <= 0.0 && !self.is_spell;
+                    moment.events.push(Event::Poisoned { who: person.key, poison, is_only_harm });
+                }
                 Some(place)
             }
             Kind::Grenade { .. } => self.hit_by_grenade(contact, was_cast, moment),
@@ -405,6 +411,7 @@ impl Projectile {
                 self.state |= State::HIT_SHIELD;
                 if random.between(0.0, ALL) < chance.min(ALL) {
                     *on_hit = OnHit::Bounces;
+                    impact.result = Some(OnHit::Bounces);
                     is_decided = true;
                 }
             }

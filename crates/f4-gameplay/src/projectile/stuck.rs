@@ -6,7 +6,7 @@ use f4_forms::{FormId, projectile::Projectile as Record};
 use f4_world::ReferenceKey;
 use glam::{Mat3, Vec3};
 
-use super::{Event, Kind, Moment, OnHit, Projectile, Struck, Wobble, thrown::Throw};
+use super::{Event, Kind, Moment, OnHit, Projectile, Start, State, Struck, Wobble, thrown::Throw};
 
 settings! {
     /// How limbs are pinned to walls.
@@ -110,8 +110,28 @@ impl Projectile {
         }
     }
 
-    /// Goes on with what it did when it was saved, once its [loaded](Self::load) model is there.
+    /// Starts again after a save was [loaded](Self::load), once its model is there.
+    ///
+    /// As in the original, it flies on with its full speed in the direction that it points in, and the time until it
+    /// explodes begins anew unless it waits for somebody. The weapon does not flash again.
     pub fn resume(&mut self, moment: &mut Moment<'_>) {
+        self.state -= State::WAITS_FOR_MODEL;
+        self.enter_physics(moment);
+        moment
+            .events
+            .push(Event::Started(Start { flashes: false, is_shown: !self.state.contains(State::HAS_NO_MODEL) }));
+        self.hide_trail(&moment.rules.flight);
+        self.start_timer();
+        let is_quiet = matches!(self.kind, Kind::Arrow(_)) && self.state.contains(State::SETTLED);
+        if self.makes_sound() && !is_quiet {
+            moment.events.push(Event::Sounded);
+        }
+        self.reset_velocity();
+        self.stay_in_hit(moment);
+    }
+
+    /// Stays in what it had hit when it was saved, or lies there.
+    fn stay_in_hit(&mut self, moment: &mut Moment<'_>) {
         let (Kind::Missile(on_hit) | Kind::Arrow(on_hit)) = self.kind else { return };
         let hit_somebody =
             self.impacts.first().is_some_and(|impact| matches!(impact.contact.struck, Struck::Person(_)));

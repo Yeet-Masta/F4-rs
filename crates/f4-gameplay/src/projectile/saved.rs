@@ -87,7 +87,7 @@ const BITS: [(State, u32); 33] = [
     (State::DUAL_CAST, 28),
     (State::HAS_OWN_ORIGIN, 29),
     (State::EXPLODES_NOW, 30),
-    (State::IS_NEAR_TARGET, 31),
+    (State::REACHED_TARGET, 31),
     (State::HAS_MOVED, 32),
     (State::SPARES_PEACEFUL, 33),
     (State::MISSES_ON_PURPOSE, 34),
@@ -136,7 +136,7 @@ impl Projectile {
             equip_index: slot,
             shooter: id(self.shooter),
             target: id(self.target.map(|target| target.key)),
-            direction: self.direction.to_array(),
+            direction: (self.direction * self.reach).to_array(),
             distance: self.distance,
             offset: Offset {
                 rotation: quaternion(&self.hold.rotation),
@@ -167,8 +167,9 @@ impl Projectile {
             Kind::Cone(_) if design.gravity > 0.0 => bit::TURNS_WITH_FALL,
             Kind::Grenade { .. } | Kind::Cone(_) | Kind::Barrier { .. } => 0,
         };
+        let appeared = if self.state.contains(State::WAITS_FOR_MODEL) { 0 } else { bit::HAS_APPEARED };
         let now = BITS.iter().filter(|(state, _)| self.state.contains(*state)).map(|(_, place)| 1 << place);
-        now.fold(of_kind | bit::HAS_APPEARED | bit::IS_LISTED, |flags, bit: u64| flags | bit)
+        now.fold(of_kind | appeared | bit::IS_LISTED, |flags, bit: u64| flags | bit)
     }
 
     fn saved_kind(&self, poison: Option<FormId>) -> FlightKind {
@@ -201,8 +202,9 @@ impl Projectile {
     /// Makes one of what a save says. `charge` is the explosion that the save names, if there is one.
     ///
     /// Its model is not there yet: whoever loads that calls [`resume`](Self::resume) then. As in the original, what it
-    /// had hit counts once more, but shows nothing again. A bow's [`weapon_factor`](Self::weapon_factor) is not saved,
-    /// and is 1 until somebody sets it.
+    /// had hit counts once more, but shows nothing again. Two things are not saved and have to be set by whoever knows
+    /// them: the [`weapon_factor`](Self::weapon_factor) of a bow, which is 1 here, and whether it
+    /// [was placed](Self::is_placed) by a plugin, as the number of its reference says.
     pub fn load(
         (flight, kind): &(Flight, FlightKind),
         stance: Stance,
@@ -224,7 +226,9 @@ impl Projectile {
             },
             cause: (flight.cause != NONE).then_some(flight.cause),
         };
-        let state = BITS.iter().filter(|(_, place)| flight.flags >> place & 1 == 1).map(|&(state, _)| state);
+        let state: State =
+            BITS.iter().filter(|(_, place)| flight.flags >> place & 1 == 1).map(|&(state, _)| state).collect();
+        let (is_line, way) = (state.contains(State::IS_LINE), Vec3::from_array(flight.direction));
         let shooter = key(flight.shooter);
         Self {
             design,
@@ -244,7 +248,8 @@ impl Projectile {
             heading: stance.heading,
             pitch: stance.pitch,
             velocity: Vec3::from_array(flight.velocity),
-            direction: Vec3::from_array(flight.direction),
+            direction: if is_line { way.normalize_or_zero() } else { way },
+            reach: if is_line { way.length() } else { 1.0 },
             step: 0.0,
             distance: flight.distance,
             range: flight.range,
@@ -273,7 +278,7 @@ impl Projectile {
             },
             cargo: key(flight.dropped),
             fired_with,
-            state: state.collect(),
+            state: state | State::WAITS_FOR_MODEL,
         }
     }
 }
