@@ -63,6 +63,13 @@ impl Shape {
         }
     }
 
+    /// Makes the game hide a part of a segment.
+    pub fn hide_part(self, game: &Game, segment: u32, part: u32) {
+        type Function = unsafe extern "win64" fn(Object, u32, u32, bool);
+        // SAFETY: the signature of `BSGeometrySegmentData::DisableSegment`.
+        unsafe { game.function::<Function>(0x1_41b9_d510)(self.data(), segment, part, false) };
+    }
+
     /// Makes the game show everything of it.
     pub fn show_all(self, game: &Game) {
         // SAFETY: the signature of `BSGeometrySegmentData::EnableAllSegments`.

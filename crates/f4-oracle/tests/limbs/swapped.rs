@@ -7,7 +7,11 @@ use std::{
 
 use f4_core::random::Random;
 use f4_oracle::{game::Game, shading::Memory};
-use f4_scene::limbs::{Limb, swap};
+use f4_scene::limbs::{
+    Limb,
+    segments::{ShownSegments, Slot},
+    swap,
+};
 
 use crate::{
     fake::Fake,
@@ -61,6 +65,12 @@ fn is_culled(shape: Shape) -> bool {
     unsafe { shape.0.get::<u64>(FLAGS) & 1 != 0 }
 }
 
+/// All parts of all segments.
+fn parts_of(shape: &ShownSegments) -> Vec<(usize, usize)> {
+    let parts = |segment| (0..shape.slots(segment).len()).map(move |part| (segment, part));
+    (0..shape.len()).flat_map(parts).collect()
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn limbs_come_off_the_same() {
@@ -76,6 +86,14 @@ fn limbs_come_off_the_same() {
             let mut ours = shown(file);
             // Some shapes of heads are hidden in their files.
             let is_hidden = is_culled(theirs);
+            // Most bodies show no gore at first, and some parts are covered.
+            for (segment, part) in parts_of(&ours) {
+                let is_gore = ours.slots(segment).nth(part).is_some_and(Slot::is_gore);
+                if random.below(4) < if is_gore { 3 } else { 1 } {
+                    ours.hide_part(segment, part);
+                    theirs.hide_part(&game, segment as u32, part as u32);
+                }
+            }
             // Each limb at most once, one after the other.
             let mut segments: Vec<_> = (0..ours.len()).collect();
             while !segments.is_empty() {

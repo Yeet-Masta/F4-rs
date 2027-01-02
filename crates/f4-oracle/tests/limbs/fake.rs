@@ -5,7 +5,10 @@ use std::{
     ops::{Deref, DerefMut},
 };
 
-use f4_oracle::shading::{Memory, nothing};
+use f4_oracle::{
+    game::Game,
+    shading::{Memory, nothing},
+};
 
 /// An object with virtual functions of ours. Those that are not given do nothing, with 0 as their result.
 pub struct Fake {
@@ -37,6 +40,38 @@ impl Fake {
         actor.set(COUNT, 0x200_u32);
         actor
     }
+}
+
+/// Runs `action` while the game calls these functions instead of its own at the addresses.
+///
+/// # Safety
+///
+/// As for [`Game::replace`].
+pub unsafe fn with_replaced<R>(
+    game: &mut Game,
+    functions: &[(usize, *const c_void)],
+    action: impl FnOnce(&Game) -> R,
+) -> R {
+    /// How much of a function is written over.
+    const JUMP: usize = 12;
+    /// Puts back what was there, also if `action` panics.
+    struct Originals(Vec<(usize, [u8; JUMP])>);
+    impl Drop for Originals {
+        fn drop(&mut self) {
+            for &(address, start) in &self.0 {
+                // SAFETY: the image is writable, and no other thread runs its code.
+                unsafe { (address as *mut [u8; JUMP]).write(start) };
+            }
+        }
+    }
+    // SAFETY: the caller vouches for the addresses of functions.
+    let start = |address: usize| unsafe { (address as *const [u8; JUMP]).read() };
+    let _originals = Originals(functions.iter().map(|&(address, _)| (address, start(address))).collect());
+    for &(address, function) in functions {
+        // SAFETY: the caller vouches for the signature.
+        unsafe { game.replace(address, function) };
+    }
+    action(game)
 }
 
 impl Deref for Fake {

@@ -8,17 +8,23 @@ use std::{
     },
 };
 
-use f4_core::{formulas::hits::LimbFate, random::Random};
+use f4_core::{formulas::hits::LimbFate, maths::Transform, random::Random};
 use f4_forms::body::{BodyPart, BodyParts};
-use f4_oracle::{game::Game, shading::Memory};
+use f4_oracle::{
+    game::Game,
+    shading::{Memory, nothing},
+};
 use f4_scene::limbs::{
-    Ability, Limb, can_come_off,
+    Ability, Limb, can_come_off, comes_off_whole,
+    cut::{self, Flesh},
     fate::{Breaking, Hit, Odds, Victim},
     limb_of,
 };
 
+use glam::{EulerRot, Mat3, Vec3};
+
 use crate::{
-    fake::Fake,
+    fake::{Fake, with_replaced},
     records::{forms, part_in_game, title},
     shapes::{Object, ready},
 };
@@ -187,18 +193,17 @@ fn break_in_game(game: &Game, body: usize, hit: &Hit<'_>, has_breakable_armor: b
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_limbs_break() {
-    let mut game = ready();
+    let functions = [
+        (0x1_4040_9a60, is_lost as *const c_void),
+        (0x1_402a_db60, gather as *const c_void),
+        (0x1_40d8_9690, handle as *const c_void),
+        (0x1_4002_3870, find_nobody as *const c_void),
+        (0x1_4000_ac90, find_source as *const c_void),
+        (0x1_40fa_fed0, reached as *const c_void),
+        (0x1_40dc_9b40, keep_broken as *const c_void),
+    ];
     // SAFETY: the signatures of those that they stand for.
-    unsafe {
-        game.replace(0x1_402a_db60, gather as *const c_void);
-        game.replace(0x1_40d8_9690, handle as *const c_void);
-        game.replace(0x1_4002_3870, find_nobody as *const c_void);
-        game.replace(0x1_4000_ac90, find_source as *const c_void);
-        game.replace(0x1_40fa_fed0, reached as *const c_void);
-        game.replace(0x1_40dc_9b40, keep_broken as *const c_void);
-    }
-    // SAFETY: the signature of `TESObjectREFR::GetDismembermentAppliedTo3D`, which another test needs.
-    unsafe { game.with_replaced(0x1_4040_9a60, is_lost as *const c_void, hit_all_bodies) };
+    unsafe { with_replaced(&mut ready(), &functions, hit_all_bodies) };
 }
 
 /// Lets random hits break the limbs of all kinds of bodies.
@@ -283,34 +288,131 @@ fn hit_all_bodies(game: &Game) {
     assert!(counts.iter().all(|&count| count > 1000), "{counts:?}");
 }
 
-/// Whether the game has put a limb on its list.
-static IS_LISTED: AtomicUsize = AtomicUsize::new(0);
+/// What the game keeps about a limb that is to come off, or nothing if it is not on the list.
+static LISTED: Mutex<Option<[u8; 0xa0]>> = Mutex::new(None);
 
 /// Stands for `DismemberStateRing::TryPush`.
-extern "win64" fn list(_: usize, _: usize) -> bool {
-    IS_LISTED.store(1, Relaxed);
+unsafe extern "win64" fn list(_: usize, limb: *const [u8; 0xa0]) -> bool {
+    // SAFETY: the game passes a `DISMEMBERMENT_CREATION_DATA`, which is that large.
+    *LISTED.lock().unwrap() = Some(unsafe { *limb });
     true
 }
 
 #[test]
 #[ignore = "needs the game's executable"]
 fn the_same_limbs_can_come_off() {
-    /// What the game keeps about a limb that is to come off: its kind, and whether it comes off as it is in the mesh.
+    /// What the game keeps: the kind, and whether the limb comes off as it is in the mesh.
     const KIND: usize = 0x8c;
     const COMES_OFF_WHOLE: usize = 0x9d;
-    let mut game = ready();
-    // SAFETY: ours reads no arguments, and nobody uses the result.
-    unsafe { game.replace(0x1_402a_fc70, list as *const c_void) };
-    for (kind, comes_off_whole) in (0..26).flat_map(|kind| [(kind, false), (kind, true)]) {
-        let mut part = BodyPart::default();
-        part.numbers.kind = kind;
-        part.numbers.flags = if comes_off_whole { Ability::ComeOffWhole as u8 } else { 0 };
-        let mut limb = Memory::new();
-        limb.set(KIND, u32::from(kind));
-        limb.set(COMES_OFF_WHOLE, comes_off_whole);
-        IS_LISTED.store(0, Relaxed);
-        // SAFETY: the signature of `BGSDismembermentManager::QueueDismemberment`.
-        unsafe { game.function::<unsafe extern "win64" fn(usize, *const Memory)>(0x1_402a_db30)(0, &raw const *limb) };
-        assert_eq!(can_come_off(&part), IS_LISTED.load(Relaxed) != 0, "{kind}, {comes_off_whole}");
+    let all = |game: &Game| {
+        for (kind, comes_off_whole) in (0..26).flat_map(|kind| [(kind, false), (kind, true)]) {
+            let mut part = BodyPart::default();
+            part.numbers.kind = kind;
+            part.numbers.flags = if comes_off_whole { Ability::ComeOffWhole as u8 } else { 0 };
+            let mut limb = Memory::new();
+            limb.set(KIND, u32::from(kind));
+            limb.set(COMES_OFF_WHOLE, comes_off_whole);
+            // SAFETY: the signature of `BGSDismembermentManager::QueueDismemberment`.
+            unsafe {
+                game.function::<unsafe extern "win64" fn(usize, *const Memory)>(0x1_402a_db30)(0, &raw const *limb);
+            }
+            let is_listed = LISTED.lock().unwrap().take().is_some();
+            assert_eq!(can_come_off(&part), is_listed, "{kind}, {comes_off_whole}");
+        }
+    };
+    // SAFETY: the signature of `DismemberStateRing::TryPush`.
+    unsafe { with_replaced(&mut ready(), &[(0x1_402a_fc70, list as *const c_void)], all) };
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn limbs_are_cut_where_they_are_hit() {
+    let functions = [
+        (0x1_402a_fc70, list as *const c_void),
+        // The search for the limbs that came off before, and what makes ready the skeleton at rest.
+        (0x1_41c9_3980, nothing as *const c_void),
+        (0x1_4029_9250, nothing as *const c_void),
+        (0x1_4029_93d0, nothing as *const c_void),
+        // `Actor::GetActorHandle`
+        (0x1_4002_29c0, handle as *const c_void),
+    ];
+    // SAFETY: the signatures of those that they stand for, and nobody uses what the others give.
+    unsafe { with_replaced(&mut ready(), &functions, hit_all_bones) };
+}
+
+/// Lets hits cut the limbs of all kinds of bodies, each at a random place of a bone.
+fn hit_all_bones(game: &Game) {
+    /// Where an object of a scene is in the world.
+    const WORLD: usize = 0x70;
+    let mut random = Random::new(3);
+    let (mut cuts, mut limited) = (0, 0);
+    for (body, body_in_game) in forms::<BodyParts>(game) {
+        for part in &mut body.parts.clone() {
+            // Whether it is cut, and not taken from the mesh, is not the question of `comes_off_whole` alone.
+            if !can_come_off(part) || Ability::ComeOffWhole.is_of(part) {
+                continue;
+            }
+            for _ in 0..50 {
+                // No part of the owner's plugins has limits, so some are made up.
+                if random.below(2) == 0 {
+                    let least = random.between(-10.0, 10.0);
+                    let most = [0.0, random.between(least, 20.0)][random.below(2) as usize];
+                    part.numbers.gore_position = [least, most, [0.0, 4.5][random.below(2) as usize]];
+                    part.numbers.gore_angles = [0.0, 0.0, [-1.0, 0.0, 0.5, 20.0, 50.0][random.below(5) as usize]];
+                    let theirs = part_in_game(&body_in_game, part.numbers.kind) + 0xcc;
+                    let limits = [part.numbers.gore_position, part.numbers.gore_angles];
+                    // SAFETY: a part has these numbers here.
+                    unsafe { (theirs as *mut [[f32; 3]; 2]).write(limits) };
+                }
+                let mut vector = |most: f32| Vec3::from([(); 3].map(|()| random.between(-most, most)));
+                let (angles, translation, hit_at) = (vector(3.0), vector(500.0), vector(25.0));
+                let bone = Transform {
+                    rotation: Mat3::from_euler(EulerRot::XYZ, angles.x, angles.y, angles.z),
+                    translation,
+                    scale: random.between(0.5, 2.0),
+                };
+                let mut node = Fake::actor(&[(4, itself as *const c_void)]);
+                node.set(8, 0x200_u32);
+                node.set_transform(WORLD, &bone);
+                let mut collision = Memory::new();
+                collision.set(0x10, node.address());
+                let mut hit = Memory::new();
+                hit.set(0, bone.point(hit_at).extend(1.0).to_array());
+                hit.set(0x30, collision.address());
+
+                let race_form = Memory::new();
+                let mut actor = Fake::actor(&[(145, race as *const c_void)]);
+                actor.set(RACE, race_form.address());
+                let (root, is_at_rest, weapon, cause) = (0_usize, true, [0_usize; 2], 0_u32);
+                let context = [
+                    (&raw const root).addr(),
+                    actor.address(),
+                    hit.address(),
+                    (&raw const is_at_rest).addr(),
+                    weapon.as_ptr().addr(),
+                    (&raw const cause).addr(),
+                ];
+                type Function = unsafe extern "win64" fn(*const usize, usize, bool, bool, bool, bool);
+                // SAFETY: the signature of the step of `DismemberLimbs` for each limb, and what it refers to: the root of
+                // the body, the actor, the hit, whether the pose does not matter, the weapon, and the cause of death.
+                unsafe {
+                    let part = part_in_game(&body_in_game, part.numbers.kind);
+                    game.function::<Function>(0x1_40dc_9b40)(context.as_ptr(), part, true, false, false, false);
+                }
+                let limb = LISTED.lock().unwrap().take().expect("a limb that comes off");
+                let number = |at: usize| f32::from_le_bytes(limb[at..at + 4].try_into().unwrap());
+                let offset = cut::wanted_offset(&part.numbers, hit_at.x);
+                let flesh = Flesh::of(part);
+                // The original turns the place of the hit back with other steps.
+                assert!((offset - number(0x80)).abs() < 1e-3, "{offset} instead of {}", number(0x80));
+                assert_eq!([flesh.radius, flesh.tessellation], [number(0x84), number(0x88)]);
+                assert_eq!([part.numbers.kind, part.numbers.segment], [limb[0x8c], limb[0x94]]);
+                assert_eq!(comes_off_whole(part), limb[0x9d] != 0);
+                cuts += 1;
+                limited += usize::from(offset != hit_at.x);
+            }
+        }
     }
+    println!("{cuts} cuts, {limited} of them not where the hit was");
+    assert!(cuts > 5000 && limited > 1000, "only {cuts} cuts, {limited} of them not where the hit was");
 }
