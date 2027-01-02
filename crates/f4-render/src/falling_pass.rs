@@ -360,7 +360,8 @@ mod tests {
     #[test]
     fn shelters_are_seen_from_above() {
         let camera = Transform { translation: Vec3::new(5003.0, -2997.0, 203.0), ..Transform::IDENTITY };
-        let frustum = Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 5.0, far: 1e5, orthographic: false };
+        let frustum =
+            Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 5.0, far: 1e5, orthographic: false };
         let camera = View::new(&camera, &frustum);
         let shelter = Shelter::new(Vec3::NEG_Z, 1280.0, &camera);
         let in_image = |place: Vec3| {

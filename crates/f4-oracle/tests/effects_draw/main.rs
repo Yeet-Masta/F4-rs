@@ -9,7 +9,8 @@ fn dump() {
                 println!("{stage} {:#x} {:?}", shader.number, &shader.constants[..24]);
                 let program = Program::read(shader.code).unwrap();
                 let source = translate_for_picture(&program, 0, None).unwrap().source;
-                std::fs::write(format!("/home/user/F4-rs/private/work/{stage}_{:x}.wgsl", shader.number), source).unwrap();
+                std::fs::write(format!("/home/user/F4-rs/private/work/{stage}_{:x}.wgsl", shader.number), source)
+                    .unwrap();
             }
         }
         for (index, group) in groups.iter().enumerate() {

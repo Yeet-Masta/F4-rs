@@ -61,17 +61,15 @@ impl Cards {
 
     /// Puts them anywhere in the box, but so that no part of it is empty.
     pub fn new(shape: &Shape, random: &mut Random) -> Self {
-        let places = (0..Self::SIDE).flat_map(|x| (0..Self::SIDE).flat_map(move |y| (0..Self::SIDE).map(move |z| [x, y, z])));
+        let places =
+            (0..Self::SIDE).flat_map(|x| (0..Self::SIDE).flat_map(move |y| (0..Self::SIDE).map(move |z| [x, y, z])));
         let corners = places.flat_map(|place| corners(shape, place, random)).flat_map(f16::to_le_bytes).collect();
-        let triangles = (0..Self::SIDE.pow(3)).flat_map(|card| {
-            [[1, 0, 2], [2, 0, 3]].map(|triangle: [u16; 3]| triangle.map(|corner| card * 4 + corner))
-        });
+        let triangles = (0..Self::SIDE.pow(3))
+            .flat_map(|card| [[1, 0, 2], [2, 0, 3]].map(|triangle: [u16; 3]| triangle.map(|corner| card * 4 + corner)));
         Self {
             corners,
             triangles: triangles.collect(),
-            shifts: std::array::from_fn(|_| {
-                Vec3::from_array(std::array::from_fn(|_| random.unit() * shape.box_size))
-            }),
+            shifts: std::array::from_fn(|_| Vec3::from_array(std::array::from_fn(|_| random.unit() * shape.box_size))),
         }
     }
 
@@ -144,7 +142,9 @@ mod tests {
             let lower = corners.iter().filter(|corner| corner[axis] < 1350.0).count();
             assert!((1800..=2200).contains(&lower), "{lower} along {axis}");
         }
-        assert!(cards.shifts.iter().all(|shift| shift.cmpge(Vec3::ZERO).all() && shift.cmplt(Vec3::splat(900.0)).all()));
+        assert!(
+            cards.shifts.iter().all(|shift| shift.cmpge(Vec3::ZERO).all() && shift.cmplt(Vec3::splat(900.0)).all())
+        );
     }
 
     #[test]

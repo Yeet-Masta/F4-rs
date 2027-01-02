@@ -340,7 +340,13 @@ impl<'a> ShadowPass<'a> {
     ) {
         for (part, layer) in parts.iter().zip(&self.layers) {
             let inside = casters.iter().copied().filter(|caster| part.sees(&caster.bound)).collect::<Vec<_>>();
-            self.draw_image(device, commands, (layer, lower_left(part.size)), (&part.camera(), Projection::Sun), &inside);
+            self.draw_image(
+                device,
+                commands,
+                (layer, lower_left(part.size)),
+                (&part.camera(), Projection::Sun),
+                &inside,
+            );
         }
     }
 
