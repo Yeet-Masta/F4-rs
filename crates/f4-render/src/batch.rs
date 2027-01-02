@@ -86,6 +86,19 @@ pub fn join(layout: VertexLayout, copies: &[Copy<'_>]) -> Option<Vec<Joined>> {
     Some(all)
 }
 
+/// Joins what was joined before. Gives nothing if it does not all have the same layout.
+pub fn join_again(pieces: &[Joined]) -> Option<Vec<Joined>> {
+    let Some(&Joined { layout, .. }) = pieces.first() else { return Some(Vec::new()) };
+    let copies = pieces.iter().map(|piece| Copy {
+        corners: &piece.corners,
+        triangles: &piece.triangles,
+        place: piece.place(),
+        bound: piece.bound,
+        palette_line: None,
+    });
+    if pieces.iter().all(|piece| piece.layout == layout) { join(layout, &copies.collect::<Vec<_>>()) } else { None }
+}
+
 impl Joined {
     /// Puts it on the graphics card.
     pub fn mesh(&self, device: &Device) -> Mesh {

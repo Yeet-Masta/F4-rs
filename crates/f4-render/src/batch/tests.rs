@@ -95,6 +95,27 @@ fn what_is_broken_is_not_joined() {
 }
 
 #[test]
+fn what_was_joined_can_be_joined_again() {
+    let corners = [corner(0.0, &[]), corner(1.0, &[])].concat();
+    let triangles = [[0, 1, 0]];
+    let pieces = [[100.0, 104.0], [-50.0, -90.0]]
+        .map(|places| join(PLAIN, &places.map(|x| copy(&corners, &triangles, x))).unwrap().remove(0));
+    let all = join_again(&pieces).unwrap().remove(0);
+    let once = join(PLAIN, &[100.0, 104.0, -50.0, -90.0].map(|x| copy(&corners, &triangles, x))).unwrap().remove(0);
+    assert_eq!((all.layout, &all.triangles), (once.layout, &once.triangles));
+    let size = all.layout.size();
+    for (all_corner, corner) in all.corners.chunks_exact(size).zip(once.corners.chunks_exact(size)) {
+        let [place, expected] = [(&all, all_corner), (&once, corner)]
+            .map(|(joined, corner)| joined.place().point(wide_place(corner).truncate()));
+        assert!(place.abs_diff_eq(expected, 1e-4), "{place} is not {expected}");
+        assert_eq!(all_corner[WIDE..], corner[WIDE..]);
+    }
+    assert_eq!(join_again(&[]), Some(Vec::new()));
+    let other = Joined { layout: PLAIN, ..pieces[1].clone() };
+    assert_eq!(join_again(&[pieces[0].clone(), other]), None);
+}
+
+#[test]
 fn places_that_have_32_bits_stay_as_they_are() {
     let corners = corner(3.0, &[]);
     let once = join(PLAIN, &[copy(&corners, &[[0; 3]], 50.0)]).unwrap().remove(0);
