@@ -164,6 +164,54 @@ impl<'a> Resumed<'a> {
     }
 }
 
+/// What an event of its behavior graph means for a thing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reaction<'a> {
+    /// A sound begins or ends, as the event and its text say.
+    Sound,
+    /// The graph goes, and all sounds that it began end.
+    StopSounds,
+    /// What is used together with the thing is used now.
+    UseOthers,
+    /// This node of its mesh comes loose, and falls.
+    Loosen(&'a str),
+    /// This bone is not seen any more.
+    Hide(&'a str),
+    /// It has opened. A lamp is off then.
+    Opened,
+    /// It has closed. A lamp is on then.
+    Closed,
+}
+
+impl<'a> Reaction<'a> {
+    /// What an event means. `text` comes with it, and `opens` says whether the thing is of a kind that opens and closes.
+    pub fn to(event: &str, text: &'a str, opens: bool) -> Option<Self> {
+        /// Sounds that need the text, as it names them.
+        const SOUNDS: [&str; 4] = ["SoundPlay", "SoundPlayAt", "SoundStop", "SoundRelease"];
+        const ALL_SOUNDS_END: &str = "SoundAnimationEnd";
+
+        let is = |name: &str| event.eq_ignore_ascii_case(name);
+        let has_text = !text.is_empty();
+        if is(ALL_SOUNDS_END) || has_text && SOUNDS.into_iter().any(is) {
+            Some(Self::Sound)
+        } else if is("GraphDeleting") {
+            Some(Self::StopSounds)
+        } else if is("ObjectActivated") {
+            Some(Self::UseOthers)
+        } else if is("TurnDynamic") {
+            has_text.then_some(Self::Loosen(text))
+        } else if is("CullBone") {
+            has_text.then_some(Self::Hide(text))
+        } else if opens && (is(OPEN) || is("IsOff")) {
+            Some(Self::Opened)
+        } else if opens && (is(CLOSE) || is("IsOn")) {
+            Some(Self::Closed)
+        } else {
+            None
+        }
+    }
+}
+
 /// The behavior graph of a project, whose trees of idles the thing uses too: [`IdleTrees`](crate::idles::IdleTrees) know it
 /// by this name.
 ///
@@ -188,7 +236,7 @@ pub fn graph_of_project(project: &str, root_behavior: impl FnOnce(&str) -> Optio
 mod tests {
     use f4_core::name::Name;
 
-    use super::{Ended, Found, Resumed, Saved, Watch, graph_of_project};
+    use super::{Ended, Found, Reaction, Resumed, Saved, Watch, graph_of_project};
 
     #[test]
     fn things_at_rest_leave_one_frame_later() {
@@ -226,6 +274,15 @@ mod tests {
         assert_eq!(Resumed::after("open", true), open);
         let other = Resumed { sequence: "Open", is_at_end: true, is_open: None };
         assert_eq!(Resumed::after("Open", false), other);
+    }
+
+    #[test]
+    fn events_need_what_they_are_about() {
+        assert_eq!(Reaction::to("cullbone", "Hand", false), Some(Reaction::Hide("Hand")));
+        assert_eq!(Reaction::to("CullBone", "", false), None);
+        assert_eq!(Reaction::to("SoundPlay", "", false), None);
+        assert_eq!(Reaction::to("IsOn", "", true), Some(Reaction::Closed));
+        assert_eq!(Reaction::to("Open", "", false), None);
     }
 
     #[test]

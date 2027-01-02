@@ -90,6 +90,8 @@ settings! {
         /// How high something can be that does not stop somebody on the way into furniture or out of it, compared with
         /// how tall they are.
         curb: f32 = Game("fFurnitureCurbHeightPerc", 0.1),
+        /// How far furniture can lean and still be used, in degrees.
+        upright_angle: f32 = Game("fFurnitureUprightAngle", 10.0),
     }
 }
 
@@ -133,6 +135,12 @@ impl Met {
 }
 
 impl Use {
+    /// The cosine of the angle by which furniture can lean. The angle is a bit larger than the setting, so that one that
+    /// is exactly as large still counts.
+    pub fn upright_cosine(&self) -> f32 {
+        (self.upright_angle + 0.001).to_radians().cos()
+    }
+
     /// How to look for what is in the way of somebody who is so wide and so tall. There is nothing to look for if the way
     /// is shorter than they are wide.
     ///

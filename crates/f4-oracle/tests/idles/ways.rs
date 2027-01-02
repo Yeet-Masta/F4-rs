@@ -433,12 +433,7 @@ impl Case {
     /// The graphs of a body with those of these sets.
     fn graphs(&self, sets: &[&AnimationSet<u32>]) -> Vec<Graph> {
         let mut graphs = own_graphs(self.bodies.each_ref().map(Option::as_ref), self.move_alike, self.sex);
-        graphs.extend(sets.iter().map(|set| Graph {
-            id: set.id(),
-            behavior: set.behavior,
-            idles: idles_of(set.behavior),
-            folders: set.folders.clone(),
-        }));
+        graphs.extend(sets.iter().map(|set| Graph::of_set(set, idles_of(set.behavior))));
         graphs
     }
 
@@ -675,7 +670,17 @@ fn the_same_attacks_are_found() {
     let _replaced = replaced(&mut game);
     let random = &mut Random::new(22);
     let graphs = ["One.hkx", "Two.hkx", "Three.hkx"].map(Name::new);
-    let names = ["meleeStart", "MELEE", "mele", "syncAttackLeft", "SyncAttack", "attackStart", "reload", "melee_End"];
+    let names = [
+        "meleeStart",
+        "MELEE",
+        "mele",
+        "syncAttackLeft",
+        "SyncAttack",
+        "syncStart",
+        "attackStart",
+        "reload",
+        "melee_End",
+    ];
     let mut found = 0;
     for seed in 0..4_000 {
         let case = Case { role: Role::Weapon, ..Case::new(random, &graphs, FormId(1), |_, _| true) };

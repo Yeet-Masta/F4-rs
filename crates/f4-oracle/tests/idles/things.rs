@@ -7,7 +7,7 @@ use std::{
 
 use f4_animation::{
     idles::waiting::{Follows, Waiting},
-    objects::{CLOSE, Ended, Found, OPEN, Resumed, Saved, Watch, graph_of_project},
+    objects::{CLOSE, Ended, Found, OPEN, Reaction, Resumed, Saved, Watch, graph_of_project},
 };
 use f4_core::{name::Name, random::Random};
 use f4_oracle::{game::game, shading::Memory};
@@ -450,6 +450,107 @@ fn things_look_the_same_after_loading() {
     }
 }
 
+extern "win64" fn note_sound(_: Address) {
+    with_scene(|scene| scene.notes.push("sound".to_owned()));
+}
+
+extern "win64" fn note_silence(_: Address) {
+    with_scene(|scene| scene.notes.push("silence".to_owned()));
+}
+
+/// Stands for `InitChildActivates`.
+extern "win64" fn note_use(_: Address, _: Address) {
+    with_scene(|scene| scene.notes.push("use".to_owned()));
+}
+
+/// Stands for `GetObjectByName` in a mesh that has every node.
+unsafe extern "win64" fn note_node(_: Address, name: *const Text) -> Address {
+    // SAFETY: the game passes one of its names.
+    let name = unsafe { name.read() }.read();
+    with_scene(|scene| scene.notes.push(format!("loosen {name}")));
+    1
+}
+
+/// Stands for `SetBoneCulled`.
+unsafe extern "win64" fn note_bone(_: Address, name: *const Text, is_hidden: bool) {
+    // SAFETY: the game passes one of its names.
+    let name = unsafe { name.read() }.read();
+    with_scene(|scene| scene.notes.push(format!("hide {name} {is_hidden}")));
+}
+
+/// Stands for `HandleAnimEnd` of something that opens.
+extern "win64" fn note_opening(_: Address, is_open: bool) {
+    with_scene(|scene| scene.notes.push(format!("open {is_open}")));
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn things_react_to_the_same_events() {
+    const EVENTS: [&str; 15] = [
+        "SoundPlay",
+        "soundplayat",
+        "SoundStop",
+        "SoundRelease",
+        "SoundAnimationEnd",
+        "GraphDeleting",
+        "ObjectActivated",
+        "TurnDynamic",
+        "CullBone",
+        "Open",
+        "close",
+        "IsOn",
+        "IsOff",
+        "Reset",
+        "",
+    ];
+    let mut game = game();
+    // SAFETY: these stand for functions with the same signatures, which are named there.
+    let _replaced = unsafe {
+        Replaced::new(
+            &mut game,
+            &[
+                (0x1_4041_1410, mesh as *const _), // GetHandle
+                (0x1_4016_c210, note_sound as *const _),
+                (0x1_4043_0fb0, note_silence as *const _),
+                (0x1_4048_1850, note_use as *const _),
+                (0x1_4040_5e50, nothing as *const _), // Get3D
+                (0x1_41c9_3980, note_node as *const _),
+                (0x1_40d5_a260, nothing as *const _), // QueueHavokMotionChange
+                (0x1_4041_1730, note_bone as *const _),
+                (0x1_4014_2ba0, opens as *const _),
+                (0x1_4014_30f0, note_opening as *const _),
+            ],
+        )
+    };
+    let thing = object(0x40, functions(&[]));
+    for event in EVENTS {
+        for text in ["", "Lid"] {
+            for opens in [true, false] {
+                with_scene(|scene| *scene = Scene { opens, ..Scene::default() });
+                let mut said = Memory::new();
+                said.set(8, Text::new(event));
+                said.set(0x10, Text::new(text));
+                // SAFETY: the signature of `ProcessEvent`, which gets the part of a thing that hears events.
+                unsafe {
+                    let hear: unsafe extern "win64" fn(Address, Address, Address) -> u32 = game.function(0x1_4043_05e0);
+                    hear(thing.address() + 0x38, said.address(), 0);
+                }
+                let ours = Reaction::to(event, text, opens).map(|reaction| match reaction {
+                    Reaction::Sound => "sound".to_owned(),
+                    Reaction::StopSounds => "silence".to_owned(),
+                    Reaction::UseOthers => "use".to_owned(),
+                    Reaction::Loosen(node) => format!("loosen {node}"),
+                    Reaction::Hide(bone) => format!("hide {bone} true"),
+                    Reaction::Opened => "open true".to_owned(),
+                    Reaction::Closed => "open false".to_owned(),
+                });
+                let theirs = with_scene(|scene| std::mem::take(&mut scene.notes));
+                assert_eq!(Vec::from_iter(ours), theirs, "{event} {text} {opens}");
+            }
+        }
+    }
+}
+
 /// Stands for `GetProjectRootBehavior`.
 unsafe extern "win64" fn root_behavior(project: *const Text, behavior: *mut Text) -> bool {
     with_scene(|scene| {
@@ -532,7 +633,7 @@ unsafe extern "win64" fn copy(data: Address) -> Address {
 #[test]
 #[ignore = "needs the game's executable"]
 fn the_same_steps_wait() {
-    const EVENTS: [&str; 5] = ["JumpUp", "JumpDown", "NA_Turn", "na_wait", "Sit"];
+    const EVENTS: [&str; 6] = ["JumpUp", "JumpDown", "NA_Turn", "na_wait", "Sit", "X"];
     const HEARD: [&str; 9] = [
         "JumpUp",
         "JumpUp_End",
@@ -558,7 +659,7 @@ fn the_same_steps_wait() {
         with_scene(|scene| *scene = Scene { manager: original.address(), ..Scene::default() });
         for number in 0..30_u32 {
             if random.below(2) == 0 {
-                let event = EVENTS[random.below(5) as usize];
+                let event = EVENTS[random.below(6) as usize];
                 let has_more = random.below(3) > 0;
                 let mut data = Memory::new();
                 data.set(0, functions(&[(0x18, sequencer as *const _), (0x20, copy as *const _)]));

@@ -157,6 +157,11 @@ pub fn interaction<I: Copy + Eq + Hash, A: Copy + Eq + Hash>(
 }
 
 impl Graph {
+    /// The graph of a set of animations. `idles` is the graph whose trees it uses: some have none of their own.
+    pub fn of_set<K>(set: &AnimationSet<K>, idles: Name) -> Self {
+        Self { id: set.id(), behavior: set.behavior, idles, folders: set.folders.clone() }
+    }
+
     /// The file that an idle means. If its name begins with [`GRAPH`], that is the one in the first folder of this graph
     /// that has it. Graphs without a complete number leave all names as they are.
     fn animation(&self, name: &str, files: &impl Files) -> Option<String> {

@@ -6,12 +6,16 @@ use std::{
 };
 
 use f4_core::{maths::Transform, random::Random};
-use f4_forms::{FormId, Link, activator::Marker, keyword::Keyword};
+use f4_forms::{
+    FormId, FormType, Link,
+    activator::{Furniture, Marker},
+    keyword::Keyword,
+};
 use f4_oracle::{
     game::{Game, game},
     shading::Memory,
 };
-use f4_world::furniture::{Met, Passage, Place, Site, Steps, Sweep, Use, Way, nearest_exit};
+use f4_world::furniture::{Met, Passage, Place, Site, Steps, Sweep, Use, Way, end_from, nearest_exit};
 use glam::{Mat3, Quat, Vec3};
 
 use crate::{
@@ -594,6 +598,76 @@ fn people_get_up_with_the_same_idle() {
     assert!(plain > 2_000 && with_steps > 1_000 && none > 500);
 }
 
+#[test]
+#[ignore = "needs the game's executable"]
+fn leaving_leads_to_the_same_place() {
+    type Leave = unsafe extern "win64" fn(Address, Address, i32, bool, Address, *mut Vec3) -> bool;
+    /// `GetFurnitureExitPosition` for furniture in the world, and for its base.
+    const LEAVE: [Address; 2] = [0x1_4019_b650, 0x1_4019_bd80];
+    /// `CollectInteractionData` for what has no place in the world.
+    const COLLECT: Address = 0x1_4019_8e80;
+
+    let mut game = game();
+    let mut stage = Stage::new(&mut game);
+    // SAFETY: the signature is that of the other one for what we look at.
+    let _collect = unsafe { Replaced::new(&mut game, &[(COLLECT, collect as *const _)]) };
+    let seat = Seat { tag: Furniture::TAG, version: 131, data: Vec::new(), record: Furniture::default() };
+    let random = &mut Random::new(9);
+    let mut left = 0;
+    for seed in 0..4_000 {
+        let base = Memory::new();
+        let (_, user) = stage.set(random, seed, &seat, base.address());
+        let ours = ways(seed, 0).first().and_then(Made::way).map(|way| end_from(&user, &way));
+        for (leave, furniture) in LEAVE.into_iter().zip([stage.furniture.address(), base.address()]) {
+            with_scene(|scene| scene.asked = 0);
+            let mut theirs = Vec3::ZERO;
+            // SAFETY: the signature of both.
+            let found =
+                unsafe { game.function::<Leave>(leave)(stage.user.address(), 0, 0, false, furniture, &raw mut theirs) };
+            assert_eq!(ours.is_some(), found);
+            assert!(ours.is_none_or(|ours| is_near(ours, theirs)), "{ours:?} {theirs}");
+        }
+        left += usize::from(ours.is_some());
+    }
+    println!("{left} left");
+    assert!(left > 2_000);
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn places_in_places_are_the_same() {
+    let game = game();
+    let random = &mut Random::new(10);
+    let mut made_up = || {
+        let mut number = |most: f32| (random.below(2001) as f32 / 1000.0 - 1.0) * most;
+        let rotation = Mat3::from_euler(glam::EulerRot::XYZ, number(PI), number(PI), number(PI));
+        let translation = Vec3::new(number(900.0), number(900.0), number(900.0));
+        Transform { rotation, translation, scale: number(1.0).abs() + 0.5 }
+    };
+    for _ in 0..10_000 {
+        let places = [made_up(), made_up()];
+        let [outer, inner] = places.map(|place| {
+            let mut original = Memory::new();
+            original.set_transform(0, &place);
+            original
+        });
+        let mut theirs = Memory::new();
+        // SAFETY: the signature of `NiTransform::operator*`.
+        unsafe {
+            type Multiply = unsafe extern "win64" fn(*const Memory, *mut Memory, *const Memory) -> *mut Memory;
+            game.function::<Multiply>(0x1_401a_0d00)(&raw const *outer, &raw mut *theirs, &raw const *inner);
+        }
+        let ours = places[0] * places[1];
+        let axes: [[f32; 4]; 3] = theirs.get(0);
+        let place: [f32; 4] = theirs.get(0x30);
+        for (ours, theirs) in [ours.rotation.x_axis, ours.rotation.y_axis, ours.rotation.z_axis].into_iter().zip(axes) {
+            assert!(ours.abs_diff_eq(Vec3::from_slice(&theirs), 1e-6), "{ours} {theirs:?}");
+        }
+        assert!(ours.translation.abs_diff_eq(Vec3::from_slice(&place), 1e-3), "{ours:?} {place:?}");
+        assert!((ours.scale - place[3]).abs() < 1e-6);
+    }
+}
+
 /// Stands for `castShape`, and gives the made-up hits.
 unsafe extern "win64" fn cast_shape(_: Address, query: Address, _: Address, hits: Address) {
     /// Meters in a unit of the game.
@@ -665,6 +739,7 @@ fn the_same_things_are_in_the_way() {
                 (0x1_41d8_c5f0, node_of_body as *const _),
                 (0x1_4040_8580, thing_of_node as *const _),
                 (0x1_403f_4070, is_spline as *const _),
+                (0x1_41cc_6620, nothing as *const _), // InitSDM of what shows markers
             ],
         )
     };
@@ -688,6 +763,12 @@ fn the_same_things_are_in_the_way() {
     let (mut free, mut blocked, mut short) = (0, 0, 0);
     for seed in 0..10_000 {
         let rules: Use = game.settings(seed);
+        // SAFETY: the signatures of the functions that work out the cosine when the game starts, and that give it.
+        let cosine = unsafe {
+            game.function::<unsafe extern "win64" fn()>(0x1_4019_bf90)();
+            game.function::<unsafe extern "win64" fn() -> f32>(0x1_4019_bf80)()
+        };
+        assert!((rules.upright_cosine() - cosine).abs() < 1e-6, "{} {cosine}", rules.upright_cosine());
         let mut number = |most: u32| random.below(most * 20) as f32 / 10.0 - most as f32;
         let from = Vec3::new(number(900), number(900), number(200));
         let to = from + Vec3::new(number(90), number(90), number(30));
