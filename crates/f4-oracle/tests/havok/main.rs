@@ -1,7 +1,12 @@
 //! The game's own physics engine, Havok, run by tests: what M6 compares its port with.
 
+mod bodies;
 mod falling;
+mod filters;
+mod original;
 mod rays;
+mod shapes;
+mod speed;
 mod states;
 
 use f4_core::{maths::Transform, random::Random};

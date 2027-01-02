@@ -1,0 +1,41 @@
+# A workspace of its own, so that the 300 packages of Ruffle weigh on no other build. `get-ruffle.sh` has to run first.
+[workspace]
+
+[package]
+name = "ruffle-experiment"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+allow_attributes = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+return_self_not_must_use = "warn"
+semicolon_if_nothing_returned = "warn"
+too_many_lines = "warn"
+undocumented_unsafe_blocks = "warn"
+
+[dependencies]
+asc = { path = "../../private/ruffle/tools/asc" }
+f4-oracle = { path = "../../crates/f4-oracle" }
+async-channel = "2.5.0"
+chrono = { version = "0.4.44", default-features = false }
+png = "0.18.1"
+ruffle_core = { path = "../../private/ruffle/core" }
+tempfile = "3.27.0"
+tracing = "0.1.43"
+url = "2.5.9"
+
+# Ruffle's commit wants exactly `thiserror` 2.0.21, and F4-rs 2.0.27 or later. This is the next commit of `flash-lso`, which
+# only moves that. Cargo takes no patch from the same address, hence the second slash.
+[patch."https://github.com/ruffle-rs/rust-flash-lso"]
+flash-lso = { git = "https://github.com//ruffle-rs/rust-flash-lso", rev = "8d76d894eb9e6998a403d6326e3e92c42272587a" }
+
+# Both players are slow without this.
+[profile.dev.package."*"]
+opt-level = 3

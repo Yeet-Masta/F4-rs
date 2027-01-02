@@ -6002,7 +6002,7 @@ address,status,rust_path,note
 0x1413c15c0,todo,,
 0x1413c1640,todo,,
 0x1413c1670,todo,,
-0x1413c1750,todo,,
+0x1413c1750,ported,f4_gameplay::statistics::script::increment_stat,crates/f4-oracle/tests/statistics.rs::functions_for_scripts_do_the_same
 0x1413c1900,todo,,
 0x1413c1920,todo,,
 0x1413c1940,todo,,
@@ -6019,7 +6019,7 @@ address,status,rust_path,note
 0x1413c1b50,todo,,
 0x1413c1b70,todo,,
 0x1413c1b90,todo,,
-0x1413c1c80,todo,,
+0x1413c1c80,ported,f4_gameplay::statistics::script::query_stat,crates/f4-oracle/tests/statistics.rs::functions_for_scripts_do_the_same
 0x1413c1d50,todo,,
 0x1413c1dc0,todo,,
 0x1413c1de0,todo,,
@@ -10121,34 +10121,34 @@ address,status,rust_path,note
 0x141474750,dropped,,nothing in the executable refers to it
 0x141474790,dropped,,nothing in the executable refers to it
 0x1414747f0,dropped,,nothing in the executable refers to it
-0x141474910,todo,,
+0x141474910,generated,f4_gameplay::statistics::Statistics,
 0x1414749b0,dropped,,nothing in the executable refers to it
-0x141474a10,todo,,
-0x141474a20,todo,,
-0x141474a30,todo,,
-0x141474ad0,todo,,
-0x141474b60,todo,,
-0x141474c60,todo,,
-0x141474d50,todo,,
-0x141474e00,todo,,
-0x141474ea0,todo,,
+0x141474a10,dropped,,does nothing in the original
+0x141474a20,dropped,,does nothing in the original
+0x141474a30,ported,f4_gameplay::statistics::watch::Statistics::forget_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
+0x141474ad0,ported,f4_gameplay::statistics::watch::Statistics::save_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
+0x141474b60,ported,f4_gameplay::statistics::watch::Statistics::load_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
+0x141474c60,ported,f4_gameplay::statistics::watch::Statistics::watch,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x141474d50,ported,f4_gameplay::statistics::watch::Statistics::unwatch,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x141474e00,ported,f4_gameplay::statistics::watch::Statistics::unwatch_all,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x141474ea0,ported,f4_gameplay::statistics::watch::Watches::tell,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
 0x141474f60,todo,,
-0x141475080,todo,,
-0x1414751b0,todo,,
-0x1414752e0,todo,,
+0x141475080,ported,f4_gameplay::statistics::watch::Watcher::tell,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1414751b0,ported,f4_gameplay::statistics::watch::Watcher::tell,"untested: puts both arguments into an array of the script machine, which the test replaces"
+0x1414752e0,ported,f4_gameplay::statistics::watch::Watches::add,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
 0x141475400,dropped,,nothing in the executable refers to it
 0x141475430,dropped,,nothing in the executable refers to it
-0x141475460,todo,,
-0x141475550,todo,,
-0x1414755d0,todo,,
+0x141475460,ported,f4_gameplay::statistics::watch::Statistics::save_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
+0x141475550,ported,f4_gameplay::statistics::watch::Statistics::save_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
+0x1414755d0,ported,f4_gameplay::statistics::watch::Statistics::load_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
 0x141475890,todo,,
 0x141475a50,dropped,,nothing in the executable refers to it
-0x141475ab0,todo,,
+0x141475ab0,ported,f4_gameplay::statistics::watch::Statistics::save_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
 0x141475be0,dropped,,nothing in the executable refers to it
 0x141475c70,todo,,
 0x141475d20,dropped,,nothing in the executable refers to it
-0x141475d60,todo,,
-0x141475dc0,todo,,
+0x141475d60,dropped,,the order that it gives is never used
+0x141475dc0,ported,f4_gameplay::statistics::watch::Statistics::save_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
 0x141475ef0,dropped,,nothing in the executable refers to it
 0x141475f70,dropped,,nothing in the executable refers to it
 0x141475fb0,dropped,,nothing in the executable refers to it
@@ -10164,26 +10164,26 @@ address,status,rust_path,note
 0x1414763f0,todo,,
 0x141476570,dropped,,nothing in the executable refers to it
 0x141476630,dropped,,nothing in the executable refers to it
-0x1414766e0,todo,,
-0x141476880,todo,,
-0x141476a40,todo,,
-0x141476c20,todo,,
-0x141476d30,todo,,
+0x1414766e0,ported,f4_gameplay::statistics::watch::Watches::add,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x141476880,ported,f4_gameplay::statistics::watch::Watches::tell,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x141476a40,ported,f4_gameplay::statistics::watch::Watches::remove,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x141476c20,crate,,std
+0x141476d30,ported,f4_gameplay::statistics::watch::Statistics::unwatch_all,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
 0x141476f30,dropped,,nothing in the executable refers to it
 0x141476fd0,dropped,,nothing in the executable refers to it
 0x141477030,dropped,,nothing in the executable refers to it
 0x1414770b0,todo,,
 0x141477190,todo,,
 0x141477230,dropped,,nothing in the executable refers to it
-0x1414772c0,todo,,
-0x1414773f0,todo,,
-0x141477500,todo,,
-0x141477640,todo,,
+0x1414772c0,ported,f4_gameplay::statistics::watch::Watches::tell,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x1414773f0,ported,f4_gameplay::statistics::watch::Statistics::unwatch,crates/f4-oracle/tests/statistics.rs::the_same_deeds_give_the_same_numbers
+0x141477500,crate,,std
+0x141477640,ported,f4_gameplay::statistics::watch::Statistics::load_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
 0x141477930,dropped,,nothing in the executable refers to it
 0x1414779b0,dropped,,nothing in the executable refers to it
 0x141477a30,dropped,,nothing in the executable refers to it
-0x141477ab0,todo,,
-0x141477ca0,todo,,
+0x141477ab0,ported,f4_gameplay::statistics::watch::Statistics::save_watches,crates/f4-oracle/tests/statistics.rs::scripts_wait_on_after_loading
+0x141477ca0,crate,,std
 0x141477e40,dropped,,nothing in the executable refers to it
 0x141477ee0,dropped,,nothing in the executable refers to it
 0x141477f80,dropped,,nothing in the executable refers to it
@@ -10200,60 +10200,60 @@ address,status,rust_path,note
 0x1414785e0,dropped,,nothing in the executable refers to it
 0x141478680,dropped,,nothing in the executable refers to it
 0x1414786e0,dropped,,nothing in the executable refers to it
-0x141478700,generated,,
+0x141478700,generated,f4_gameplay::statistics::Statistics,
 0x141478720,dropped,,nothing in the executable refers to it
 0x141478770,dropped,,nothing in the executable refers to it
-0x1414787b0,todo,,
+0x1414787b0,crate,,std
 0x141478800,dropped,,nothing in the executable refers to it
 0x141478830,dropped,,nothing in the executable refers to it
 0x141478990,dropped,,nothing in the executable refers to it
 0x141478a00,dropped,,nothing in the executable refers to it
-0x141478ab0,generated,,
-0x141478b20,generated,,
-0x141478b90,generated,,
-0x141478c00,generated,,
+0x141478ab0,generated,f4_gameplay::statistics::Statistics,
+0x141478b20,generated,f4_gameplay::statistics::Statistics,
+0x141478b90,generated,f4_gameplay::statistics::Statistics,
+0x141478c00,generated,f4_gameplay::statistics::Statistics,
 0x141478c50,dropped,,nothing in the executable refers to it
-0x141478cd0,todo,,
+0x141478cd0,generated,f4_gameplay::statistics::Statistics,
 0x141478d80,dropped,,nothing in the executable refers to it
 0x141478df0,dropped,,nothing in the executable refers to it
 0x141478e30,dropped,,nothing in the executable refers to it
-0x141478f00,generated,,
-0x141478ff0,generated,,
-0x141479040,merged,,0x1412d20f0
+0x141478f00,crate,,std
+0x141478ff0,crate,,std
+0x141479040,crate,,std
 0x141479080,dropped,,nothing in the executable refers to it
-0x1414790b0,generated,,
+0x1414790b0,crate,,std
 0x1414791a0,dropped,,nothing in the executable refers to it
 0x141479200,dropped,,nothing in the executable refers to it
 0x141479260,dropped,,nothing in the executable refers to it
 0x1414792c0,todo,,
 0x141479390,todo,,
 0x141479460,generated,,
-0x1414794f0,generated,,
+0x1414794f0,crate,,std
 0x1414795e0,dropped,,nothing in the executable refers to it
-0x141479610,generated,,
-0x1414796a0,merged,,0x1412d3040
-0x1414797b0,todo,,
-0x141479820,generated,,
+0x141479610,crate,,std
+0x1414796a0,crate,,std
+0x1414797b0,generated,f4_gameplay::statistics::Statistics,
+0x141479820,crate,,std
 0x141479900,dropped,,nothing in the executable refers to it
 0x141479950,dropped,,nothing in the executable refers to it
 0x141479970,dropped,,nothing in the executable refers to it
-0x1414799e0,todo,,
+0x1414799e0,crate,,std
 0x141479ae0,dropped,,nothing in the executable refers to it
 0x141479b50,dropped,,nothing in the executable refers to it
 0x141479bd0,dropped,,nothing in the executable refers to it
-0x141479c30,generated,,
+0x141479c30,crate,,std
 0x141479d20,dropped,,nothing in the executable refers to it
 0x141479d60,dropped,,nothing in the executable refers to it
-0x141479db0,merged,,0x1412d3c80
-0x141479f00,merged,,0x1412d3fb0
-0x14147a000,generated,,
-0x14147a090,generated,,
-0x14147a0f0,generated,,
+0x141479db0,crate,,std
+0x141479f00,crate,,std
+0x14147a000,generated,f4_gameplay::statistics::Statistics,
+0x14147a090,generated,f4_gameplay::statistics::Statistics,
+0x14147a0f0,generated,f4_gameplay::statistics::Statistics,
 0x14147a100,dropped,,nothing in the executable refers to it
 0x14147a110,dropped,,nothing in the executable refers to it
-0x14147a120,generated,,
-0x14147a130,generated,,
-0x14147a1c0,generated,,
+0x14147a120,generated,f4_gameplay::statistics::Statistics,
+0x14147a130,generated,f4_gameplay::statistics::Statistics,
+0x14147a1c0,generated,f4_gameplay::statistics::Statistics,
 0x14147a1d0,dropped,,nothing in the executable refers to it
 0x14147a260,dropped,,nothing in the executable refers to it
 0x14147a360,dropped,,nothing in the executable refers to it
@@ -11592,7 +11592,7 @@ address,status,rust_path,note
 0x142aded70,dropped,,nothing in the executable refers to it
 0x142aded80,dropped,,nothing in the executable refers to it
 0x142aded90,generated,,
-0x142adeda0,generated,,
+0x142adeda0,generated,f4_gameplay::statistics::Statistics,
 0x142adedd0,generated,,
 0x142adedf0,generated,,
 0x142adee20,generated,,
@@ -12536,7 +12536,7 @@ address,status,rust_path,note
 0x142bfbb50,generated,,
 0x142bfbb60,dropped,,nothing in the executable refers to it
 0x142bfbb70,dropped,,nothing in the executable refers to it
-0x142bfbb80,generated,,
+0x142bfbb80,generated,f4_gameplay::statistics::Statistics,
 0x142bfbb90,generated,,
 0x142bfbba0,generated,,
 0x142bfbbb0,generated,,
