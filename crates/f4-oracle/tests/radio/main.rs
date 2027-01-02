@@ -116,7 +116,13 @@ fn disturb(both: &mut Both<'_>, sources: &[Option<usize>; TRANSMITTERS], random:
     let radio = any_radio(random);
     let kind = random.below(20);
     match kind {
-        0 | 1 => both.add_transmitter(transmitter, sources[transmitter - RECEIVERS]),
+        0 | 1 => {
+            // Repeaters change what they repeat now and then.
+            let other = RECEIVERS + random.below(4) as usize;
+            let source =
+                sources[transmitter - RECEIVERS].map(|source| [source, source, other][random.below(3) as usize]);
+            both.add_transmitter(transmitter, source);
+        }
         2 => both.remove_transmitter(transmitter),
         3 | 4 => {
             let receiver = RadioReceiver {

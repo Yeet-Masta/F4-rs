@@ -511,9 +511,14 @@ fn programs_of_the_owner_go_on_in_the_same_way() {
         }
         let theirs = read_scene(&game, record);
         for (action, theirs) in scene.data.actions.iter().zip(theirs) {
-            let ActionKind::Radio(content) = &action.kind else { continue };
-            count += 1;
             let mut action = action.clone();
+            let ActionKind::Radio(content) = &mut action.kind else { continue };
+            count += 1;
+            if random.below(6) == 0 {
+                // Something is said in several parts with music of their own, while other music plays.
+                content.line.topic = Some(Link::new(FormId(7 * (0x1_0000 + random.below(40)))));
+                content.sound = Some(Link::new(FormId(0x840 + random.below(20))));
+            }
             let theirs = Theirs::new(theirs, record.id.0, content);
             write(theirs.scene, 0xb8, if stand.was_heard { WAS_HEARD } else { 0 });
             // Hardly any have all that is possible, such as holotapes or nobody who speaks.
