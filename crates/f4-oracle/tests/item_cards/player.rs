@@ -27,6 +27,7 @@ use f4_forms::{
 use f4_gameplay::{
     inventory::{
         Inventory, Marks, Particulars, Stack,
+        stack::UniqueNumber,
         worth::{self, Carried, PriceRules, WeightRules},
     },
     magic::{Effect, Strength},
@@ -230,7 +231,7 @@ extern "win64" fn load(_: Address, object: Address, stack: Address, weight: f32,
 }
 
 /// What magic costs in these tests, as how strong it is is not part of them.
-fn magic_cost(id: FormId) -> f32 {
+pub fn magic_cost(id: FormId) -> f32 {
     (id.0 % 97) as f32 * 0.75
 }
 
@@ -391,7 +392,9 @@ pub fn with_player(action: impl FnOnce(&'static Loaded, &Game, Address)) {
         (0x1_4066_6520, nothing as *const c_void),
         (0x1_4066_6540, nothing as *const c_void),
     ];
-    for (address, function) in functions.into_iter().chain(super::lists::replacements()) {
+    for (address, function) in
+        functions.into_iter().chain(super::lists::replacements()).chain(super::held::replacements())
+    {
         // SAFETY: the signatures are those of the originals, or nothing is read of them. All tests here want the same.
         unsafe { game.replace(address, function) };
     }
@@ -660,6 +663,13 @@ fn make_particulars(game: &Game, particulars: &Particulars, form: Address) -> Ad
     if let Some(Owner { who: Who::Base(owner), is_no_crime }) = particulars.ownership.owner {
         let owner = form_of_number(owner.id.0);
         call!(game, 0x1_4008_6740, fn(Address, Address, bool), list, owner, is_no_crime);
+    }
+    if let Some(UniqueNumber { number, container }) = particulars.unique {
+        call!(game, 0x1_4009_7c70, fn(Address, u16, u32), list, number, container.0);
+    }
+    if let Some(origin) = particulars.origin {
+        // The numbers of references are those by which the game finds them here.
+        call!(game, 0x1_4008_7cd0, fn(Address, &u32), list, &origin.0);
     }
     if let Some(assembly) = &particulars.assembly {
         let extra = call!(game, 0x1_4004_2480, fn(Address) -> Address, zeros(0x28));

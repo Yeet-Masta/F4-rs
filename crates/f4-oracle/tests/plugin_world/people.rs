@@ -119,7 +119,11 @@ fn bodies_get_parts_the_same() {
     let part = |kind: u8, bone: u32| {
         let mut data = vec![0; 0x65];
         data[KIND_IN_RECORD] = kind;
-        [field(b"BPNN", &text(&format!("Bone{bone}"))), field(b"BPND", &data)].concat()
+        let bone = text(&format!("Bone{bone}"));
+        // The game stops at a part without its target, its model or its limb, even if they are empty.
+        let fields: [(&[u8; 4], &[u8]); 5] =
+            [(b"BPNN", &bone), (b"BPNT", &bone), (b"BPND", &data), (b"NAM1", &[]), (b"NAM4", &[])];
+        fields.iter().flat_map(|(tag, data)| field(tag, data)).collect::<Vec<_>>()
     };
     for _ in 0..1000 {
         let fields: Vec<u8> = (0..1 + random.below(4)).flat_map(|bone| part(random.below(26) as u8, bone)).collect();
