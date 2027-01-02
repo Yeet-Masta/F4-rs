@@ -7,6 +7,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod activate;
+pub mod armed;
 pub mod camera;
 pub mod commands;
 pub mod conditions;

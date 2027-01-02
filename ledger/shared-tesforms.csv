@@ -4265,7 +4265,7 @@ address,status,rust_path,note
 0x14034d280,ported,f4_forms::equipment::Weapon,
 0x14034d310,ported,f4_forms::equipment::Weapon,
 0x14034d470,todo,,
-0x14034d490,todo,,
+0x14034d490,ported,f4_gameplay::armed::shooting::Trigger::fire,crates/f4-oracle/tests/weapon_in_hand/shots.rs::a_shot_does_the_same
 0x14034ddd0,todo,,
 0x14034de00,todo,,
 0x14034de90,todo,,

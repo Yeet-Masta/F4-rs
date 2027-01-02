@@ -84,7 +84,7 @@ impl Actor {
     /// Somebody with a handle. `index` must not be 0, nor that of anybody else who is there.
     pub fn new(game: &Game, index: u32) -> Self {
         let mut this = Self {
-            actor: Object::new(0xe00),
+            actor: Object::new(0xe10),
             process: Object::new(0xe8),
             middle_high: Object::new(0x4c0),
             high: Object::new(0x5a0),

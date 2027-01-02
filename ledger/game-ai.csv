@@ -324,7 +324,7 @@ address,status,rust_path,note
 0x1408436f0,dropped,,nothing in the executable refers to it
 0x1408437b0,todo,,
 0x140843870,dropped,,nothing in the executable refers to it
-0x140843920,todo,,
+0x140843920,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x1408439c0,dropped,,nothing in the executable refers to it
 0x140843a30,generated,,
 0x140843ab0,dropped,,nothing in the executable refers to it
@@ -7265,16 +7265,16 @@ address,status,rust_path,note
 0x140d6dbe0,todo,,
 0x140d6dc10,dropped,,nothing in the executable refers to it
 0x140d6dc40,dropped,,nothing in the executable refers to it
-0x140d6dc70,todo,,
-0x140d6ddb0,todo,,
+0x140d6dc70,ported,f4_gameplay::armed::drawing::Armament::drawn,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
+0x140d6ddb0,ported,f4_gameplay::armed::drawing::Armament::put_away,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140d6df10,todo,,
 0x140d6df30,todo,,
 0x140d6df50,todo,,
-0x140d6df70,todo,,
+0x140d6df70,ported,f4_gameplay::armed::sounds::Hum::start,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
 0x140d6e0c0,dropped,,nothing in the executable refers to it
-0x140d6e160,todo,,
-0x140d6e1a0,todo,,
-0x140d6e250,todo,,
+0x140d6e160,dropped,,calls f4_gameplay::armed::sounds::Hum::stop for each of Armed::weapons_mut
+0x140d6e1a0,ported,f4_gameplay::armed::sounds::Hum::renew,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
+0x140d6e250,dropped,,calls f4_gameplay::armed::sounds::Firing::stop for each of Armed::weapons_mut
 0x140d6e290,todo,,
 0x140d6e4c0,todo,,
 0x140d6e580,todo,,
@@ -7394,9 +7394,9 @@ address,status,rust_path,note
 0x140d73f50,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140d74000,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140d740d0,ported,f4_ai::levels::turns::LookAway::skips_turn,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
-0x140d741e0,todo,,
-0x140d74260,todo,,
-0x140d744b0,todo,,
+0x140d741e0,ported,f4_gameplay::armed::drawing::can_draw,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::the_same_people_can_draw
+0x140d74260,ported,f4_gameplay::armed::drawing::Armament::want,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
+0x140d744b0,ported,f4_gameplay::armed::drawing::Armament::update,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140d74610,todo,,
 0x140d74630,todo,,
 0x140d746a0,todo,,
@@ -7675,9 +7675,9 @@ address,status,rust_path,note
 0x140d8e5c0,todo,,
 0x140d8e7d0,todo,,
 0x140d8e930,todo,,
-0x140d8ea40,todo,,
-0x140d8ea70,todo,,
-0x140d8eb40,todo,,
+0x140d8ea40,dropped,,asks for or sets what is a field of f4_gameplay::armed::loading::Magazine
+0x140d8ea70,ported,f4_gameplay::armed::loading::Magazine::fullness,crates/f4-oracle/tests/weapon_in_hand/loading.rs::weapons_are_loaded_and_emptied_the_same
+0x140d8eb40,dropped,,asks for or sets what is a field of f4_gameplay::armed::loading::Magazine
 0x140d8eb70,todo,,
 0x140d8edd0,todo,,
 0x140d8ee10,todo,,
@@ -8079,7 +8079,7 @@ address,status,rust_path,note
 0x140db49c0,ported,f4_gameplay::wounds::change::Hurt::apply_change,crates/f4-oracle/tests/wounds/changes.rs::bodies_turn_to_the_same
 0x140db4cf0,ported,f4_gameplay::wounds::pain::Hurt::feel_pain,crates/f4-oracle/tests/wounds/staggers.rs::people_stagger_and_cry_the_same
 0x140db4e50,ported,f4_ai::detection::survey::Quarry::is_invisible,crates/f4-oracle/tests/detection/people.rs::looks
-0x140db4ea0,todo,,
+0x140db4ea0,dropped,,asks for or sets what is a field of f4_gameplay::armed::loading::Magazine
 0x140db4ed0,todo,,
 0x140db4f00,todo,,
 0x140db4f20,todo,,
@@ -8234,7 +8234,7 @@ address,status,rust_path,note
 0x140dc2ac0,todo,,
 0x140dc2bc0,dropped,,f4_ai::movement::body::course::Course has it as a field
 0x140dc2c40,ported,f4_ai::movement::speed::sprint::Sprinter::cost,crates/f4-oracle/tests/body_speeds/sprints.rs::sprints_take_the_same
-0x140dc3010,todo,,
+0x140dc3010,ported,f4_gameplay::armed::sights::aim,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
 0x140dc3060,dropped,,gives or sets a field
 0x140dc3070,todo,,
 0x140dc30c0,dropped,,gives or sets a field
@@ -8333,7 +8333,7 @@ address,status,rust_path,note
 0x140dc6400,dropped,,nothing in the executable refers to it
 0x140dc6430,todo,,
 0x140dc64d0,dropped,,nothing in the executable refers to it
-0x140dc6520,todo,,
+0x140dc6520,ported,f4_gameplay::armed::drawing::Armament::drawn,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140dc65d0,dropped,,nothing in the executable refers to it
 0x140dc6660,dropped,,nothing in the executable refers to it
 0x140dc6690,dropped,,nothing in the executable refers to it
@@ -8382,7 +8382,7 @@ address,status,rust_path,note
 0x140dc84f0,todo,,
 0x140dc85a0,todo,,
 0x140dc8e80,dropped,,nothing in the executable refers to it
-0x140dc8ed0,todo,,
+0x140dc8ed0,ported,f4_gameplay::armed::drawing::Armament::update,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140dc8fe0,dropped,,nothing in the executable refers to it
 0x140dc9040,dropped,,nothing that the game calls leads to it
 0x140dc90e0,dropped,,nothing in the executable refers to it
@@ -8598,7 +8598,7 @@ address,status,rust_path,note
 0x140dd2f50,dropped,,nothing that the game calls leads to it
 0x140dd2fe0,dropped,,nothing in the executable refers to it
 0x140dd3030,todo,,
-0x140dd3100,todo,,
+0x140dd3100,ported,f4_gameplay::armed::drawing::Armament::put_away,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140dd31d0,dropped,,nothing in the executable refers to it
 0x140dd3220,dropped,,nothing in the executable refers to it
 0x140dd32a0,dropped,,nothing in the executable refers to it
@@ -8691,33 +8691,33 @@ address,status,rust_path,note
 0x140dd6b00,todo,,
 0x140dd6be0,dropped,,nothing in the executable refers to it
 0x140dd6c90,todo,,
-0x140dd6d70,todo,,
+0x140dd6d70,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd6e50,todo,,
-0x140dd6f10,todo,,
+0x140dd6f10,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd7000,todo,,
-0x140dd7100,todo,,
+0x140dd7100,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd71f0,dropped,,nothing in the executable refers to it
-0x140dd7280,todo,,
+0x140dd7280,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd7370,merged,,0x140705010
 0x140dd7450,todo,,
 0x140dd7530,todo,,
-0x140dd7620,todo,,
+0x140dd7620,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd7710,todo,,
 0x140dd77d0,dropped,,nothing in the executable refers to it
-0x140dd7880,todo,,
+0x140dd7880,dropped,,"only makes a list of what somebody holds of one kind, as a filter on f4_gameplay::armed::Armed::weapons does"
 0x140dd7960,dropped,,nothing in the executable refers to it
-0x140dd7a10,todo,,
+0x140dd7a10,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd7b00,todo,,
-0x140dd7c00,todo,,
+0x140dd7c00,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd7ce0,dropped,,nothing in the executable refers to it
 0x140dd7d30,todo,,
-0x140dd7e20,todo,,
+0x140dd7e20,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd7f00,dropped,,nothing in the executable refers to it
 0x140dd7fb0,todo,,
 0x140dd80a0,dropped,,nothing in the executable refers to it
 0x140dd8150,dropped,,nothing in the executable refers to it
 0x140dd8200,todo,,
-0x140dd82f0,todo,,
+0x140dd82f0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd83e0,todo,,
 0x140dd8490,merged,,0x1409da020
 0x140dd8540,merged,,0x1409da020
@@ -8767,7 +8767,7 @@ address,status,rust_path,note
 0x140dd96c0,dropped,,nothing in the executable refers to it
 0x140dd9700,dropped,,nothing in the executable refers to it
 0x140dd9750,ported,f4_ai::lists::effects::EffectLists::uncover_for,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
-0x140dd97d0,todo,,
+0x140dd97d0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140dd9880,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140dd9930,todo,,
 0x140dd99f0,merged,,0x140dd9930
@@ -9822,9 +9822,9 @@ address,status,rust_path,note
 0x140dfcf70,todo,,
 0x140dfd140,todo,,
 0x140dfd2e0,todo,,
-0x140dfd310,todo,,
-0x140dfd890,todo,,
-0x140dfde80,todo,,
+0x140dfd310,ported,f4_gameplay::armed::loading::Loader::load,crates/f4-oracle/tests/weapon_in_hand/loading.rs::weapons_are_loaded_and_emptied_the_same
+0x140dfd890,ported,f4_gameplay::armed::loading::Loader::spend,crates/f4-oracle/tests/weapon_in_hand/loading.rs::weapons_are_loaded_and_emptied_the_same
+0x140dfde80,ported,f4_gameplay::armed::loading::Shooter::pays,crates/f4-oracle/tests/weapon_in_hand/loading.rs::weapons_are_loaded_and_emptied_the_same
 0x140dfdf90,todo,,
 0x140dfe140,todo,,
 0x140dfe180,todo,,
@@ -10243,7 +10243,7 @@ address,status,rust_path,note
 0x140e155a0,todo,,
 0x140e155b0,todo,,
 0x140e15620,todo,,
-0x140e15820,todo,,
+0x140e15820,ported,f4_gameplay::armed::drawing::Armament::finish,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140e15990,todo,,
 0x140e15ad0,ported,f4_gameplay::magic::cast::powers::Powers::update,crates/f4-oracle/tests/casting/made.rs::powers_rest_as_long
 0x140e15bd0,dropped,,"frees memory, which Rust does by itself"
@@ -10333,7 +10333,7 @@ address,status,rust_path,note
 0x140e18530,dropped,,nothing that the game calls leads to it
 0x140e18610,todo,,
 0x140e186e0,todo,,
-0x140e187c0,todo,,
+0x140e187c0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140e188b0,ported,f4_gameplay::inventory::extra::Inventory::worn_magic,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
 0x140e18900,merged,,0x140e188b0
 0x140e18950,ported,f4_gameplay::inventory::extra::Inventory::worn_magic,crates/f4-oracle/tests/item_cards/held.rs::all_things_together_say_the_same
@@ -10627,7 +10627,7 @@ address,status,rust_path,note
 0x140e25390,dropped,,nothing in the executable refers to it
 0x140e253f0,dropped,,nothing in the executable refers to it
 0x140e254d0,dropped,,nothing in the executable refers to it
-0x140e25570,todo,,
+0x140e25570,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140e25660,dropped,,nothing in the executable refers to it
 0x140e25680,todo,,
 0x140e256f0,generated,,
@@ -11088,8 +11088,8 @@ address,status,rust_path,note
 0x140e3c250,dropped,,"a field of talking::Speaker, Performer or Body"
 0x140e3c270,todo,,
 0x140e3c2b0,todo,,
-0x140e3c400,todo,,
-0x140e3c420,todo,,
+0x140e3c400,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
+0x140e3c420,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
 0x140e3c440,todo,,
 0x140e3c460,todo,,
 0x140e3c480,todo,,
@@ -11107,10 +11107,10 @@ address,status,rust_path,note
 0x140e3c730,dropped,,nothing in the executable refers to it
 0x140e3c750,todo,,
 0x140e3c770,ported,f4_ai::conversation::greeting::can_approach_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
-0x140e3c8f0,todo,,
-0x140e3c910,todo,,
-0x140e3c930,todo,,
-0x140e3c990,todo,,
+0x140e3c8f0,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
+0x140e3c910,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
+0x140e3c930,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
+0x140e3c990,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
 0x140e3c9c0,todo,,
 0x140e3caf0,todo,,
 0x140e3cb10,todo,,
@@ -11235,11 +11235,11 @@ address,status,rust_path,note
 0x140e46930,ported,f4_ai::detection::knowledge::Detection::look_around,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e46a30,ported,f4_ai::detection::knowledge::Detection::forget_all,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e46aa0,todo,,
-0x140e46d90,todo,,
+0x140e46d90,ported,f4_gameplay::armed::shouts::Shout::finish,crates/f4-oracle/tests/weapon_in_hand/lights.rs::shouts_end_the_same
 0x140e46e60,todo,,
 0x140e46e80,todo,,
-0x140e46ea0,todo,,
-0x140e46ec0,todo,,
+0x140e46ea0,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
+0x140e46ec0,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
 0x140e46ee0,dropped,,nothing in the executable refers to it
 0x140e46f00,dropped,,nothing in the executable refers to it
 0x140e46f20,dropped,,nothing in the executable refers to it
@@ -11333,13 +11333,13 @@ address,status,rust_path,note
 0x140e492f0,todo,,
 0x140e49310,dropped,,what was steered is given to animations by f4_ai::movement::body::course::Passed
 0x140e49390,dropped,,what was steered is given to animations by f4_ai::movement::body::course::Passed
-0x140e49400,todo,,
+0x140e49400,ported,f4_gameplay::armed::holding::Hold::note_change,crates/f4-oracle/tests/weapon_in_hand/holding.rs::guns_are_held_the_same
 0x140e49430,todo,,
 0x140e49450,dropped,,nothing in the executable refers to it
 0x140e494a0,todo,,
 0x140e49510,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
 0x140e495d0,ported,f4_gameplay::talking::speaker::Speaker::speak,crates/f4-oracle/tests/talking_people/voices.rs::lines_last_as_long
-0x140e49790,todo,,
+0x140e49790,ported,f4_gameplay::armed::holding::Hold::update,crates/f4-oracle/tests/weapon_in_hand/holding.rs::guns_are_held_the_same
 0x140e49f10,todo,,
 0x140e49fc0,dropped,,"a field of conversation::Talk, Near or Talks"
 0x140e49fe0,dropped,,"a field of conversation::Talk, Near or Talks"
@@ -11489,7 +11489,7 @@ address,status,rust_path,note
 0x140e65c40,todo,,
 0x140e65d80,todo,,
 0x140e65e70,merged,,0x1408a3eb0
-0x140e65f50,todo,,
+0x140e65f50,dropped,,memory of the original: an array gives it back
 0x140e66010,todo,,
 0x140e660b0,dropped,,nothing that the game calls leads to it
 0x140e66180,ported,f4_ai::detection::knowledge::Detection::forget_old,crates/f4-oracle/tests/detection/knowledge.rs::frames
@@ -11516,7 +11516,7 @@ address,status,rust_path,note
 0x140e67490,merged,,0x1406a5190
 0x140e67560,merged,,0x140e0b880
 0x140e67610,merged,,0x140705010
-0x140e676f0,todo,,
+0x140e676f0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140e677e0,merged,,0x140843920
 0x140e67880,todo,,
 0x140e679c0,todo,,
@@ -11702,24 +11702,24 @@ address,status,rust_path,note
 0x140e6e7c0,dropped,,nothing in the executable refers to it
 0x140e6e810,todo,,
 0x140e6e8c0,todo,,
-0x140e6ea10,todo,,
-0x140e6eaf0,todo,,
-0x140e6ec90,todo,,
+0x140e6ea10,dropped,,"makes an empty one, as Default does; f4_gameplay::armed::InHand::new makes one for a weapon"
+0x140e6eaf0,ported,f4_gameplay::armed::InHand::new,untested: it only puts together what has tests of its own
+0x140e6ec90,dropped,,takes apart what f4_gameplay::armed::InHand keeps; Rust does that by itself
 0x140e6edf0,todo,,
-0x140e6ee50,todo,,
+0x140e6ee50,ported,f4_gameplay::armed::muzzle::from_bone,crates/f4-oracle/tests/weapon_in_hand/muzzles.rs::a_muzzle_is_seen_from_its_bone
 0x140e6f100,dropped,,nothing in the executable refers to it
 0x140e6f170,todo,,
 0x140e6f2c0,todo,,
-0x140e6f3c0,todo,,
-0x140e6f5d0,todo,,
-0x140e6f680,todo,,
+0x140e6f3c0,ported,f4_gameplay::armed::sounds::Firing::play,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
+0x140e6f5d0,ported,f4_gameplay::armed::sounds::Firing::stop,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
+0x140e6f680,ported,f4_gameplay::armed::sounds::Firing::stop,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
 0x140e6f6e0,todo,,
 0x140e6f770,todo,,
-0x140e6f8b0,todo,,
-0x140e6f900,todo,,
-0x140e6f960,todo,,
-0x140e6fa10,todo,,
-0x140e6fa70,todo,,
+0x140e6f8b0,dropped,,a number for the name of a C++ class
+0x140e6f900,ported,f4_gameplay::armed::sounds::replace,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
+0x140e6f960,ported,f4_gameplay::armed::sounds::replace,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
+0x140e6fa10,ported,f4_gameplay::armed::sounds::Firing::play_shot,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
+0x140e6fa70,ported,f4_gameplay::armed::sounds::Firing::play_echo,crates/f4-oracle/tests/weapon_in_hand/sounds.rs::weapons_sound_the_same
 0x140e6fb00,todo,,
 0x140e6fb20,todo,,
 0x140e6fb40,todo,,
@@ -11735,10 +11735,10 @@ address,status,rust_path,note
 0x140e701e0,todo,,
 0x140e70310,todo,,
 0x140e703c0,dropped,,parts of a model are not kept with the actor: f4_scene finds them by the key
-0x140e70530,todo,,
-0x140e70580,todo,,
-0x140e705d0,todo,,
-0x140e70850,todo,,
+0x140e70530,dropped,,asks for or sets what is a field of f4_gameplay::armed::loading::Magazine
+0x140e70580,dropped,,asks for or sets what is a field of f4_gameplay::armed::loading::Magazine
+0x140e705d0,ported,f4_gameplay::armed::loading::Magazine::hold,crates/f4-oracle/tests/weapon_in_hand/held.rs::ammunition_is_held_the_same
+0x140e70850,dropped,,asks for or sets what is a field of f4_gameplay::armed::loading::Magazine
 0x140e708a0,todo,,
 0x140e70a60,todo,,
 0x140e70ba0,todo,,
@@ -11767,8 +11767,8 @@ address,status,rust_path,note
 0x140e71d60,todo,,
 0x140e71fe0,todo,,
 0x140e724a0,todo,,
-0x140e725c0,todo,,
-0x140e72820,todo,,
+0x140e725c0,ported,f4_gameplay::armed::stances::pose_heights,crates/f4-oracle/tests/weapon_in_hand/held.rs::poses_are_as_high_as_in_the_game
+0x140e72820,dropped,,hands out what f4_gameplay::armed::stances::pose_heights gives
 0x140e728f0,todo,,
 0x140e72960,dropped,,nothing in the executable refers to it
 0x140e72980,ported,f4_ai::movement::body::height::Heights::in_pose,crates/f4-oracle/tests/body_speeds/heights.rs::people_are_as_high
@@ -11777,7 +11777,7 @@ address,status,rust_path,note
 0x140e729f0,todo,,
 0x140e72a10,todo,,
 0x140e72a30,todo,,
-0x140e72a50,todo,,
+0x140e72a50,ported,f4_gameplay::armed::loading::Magazine::shows_round,crates/f4-oracle/tests/weapon_in_hand/held.rs::the_round_is_seen_the_same
 0x140e72b90,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e72bb0,ported,f4_ai::packages::choose::errands::Errands::running,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e72bd0,ported,f4_ai::packages::choose::interruptions::Errands::put,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
@@ -11869,9 +11869,9 @@ address,status,rust_path,note
 0x140e767f0,todo,,
 0x140e76820,todo,,
 0x140e76840,todo,,
-0x140e76860,todo,,
+0x140e76860,ported,f4_gameplay::armed::torch::TorchTime::left,crates/f4-oracle/tests/weapon_in_hand/lights.rs::lights_come_out_the_same
 0x140e76880,dropped,,nothing in the executable refers to it
-0x140e768b0,todo,,
+0x140e768b0,dropped,,asks for or sets what is a field of f4_gameplay::armed::Armed
 0x140e768d0,todo,,
 0x140e768f0,todo,,
 0x140e76980,todo,,
@@ -11879,7 +11879,7 @@ address,status,rust_path,note
 0x140e76a60,ported,f4_ai::detection::light::Lighting::update,crates/f4-oracle/tests/detection/others.rs::light
 0x140e76f00,ported,f4_ai::detection::light::Flashes::light,crates/f4-oracle/tests/detection/others.rs::light
 0x140e76f40,todo,,
-0x140e76f60,todo,,
+0x140e76f60,ported,f4_gameplay::armed::torch::TorchTime::update,crates/f4-oracle/tests/weapon_in_hand/lights.rs::lights_come_out_the_same
 0x140e77520,todo,,
 0x140e77ba0,ported,f4_ai::life::command::Commands::set_commander,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
 0x140e77d60,ported,f4_ai::life::command::Commands::commander,crates/f4-oracle/tests/life/commands.rs::the_same_people_obey
@@ -11904,7 +11904,7 @@ address,status,rust_path,note
 0x140e78250,dropped,,nothing in the executable refers to it
 0x140e782a0,todo,,
 0x140e78340,todo,,
-0x140e78370,todo,,
+0x140e78370,dropped,,asks for or sets what is a field of f4_gameplay::armed::InHand
 0x140e783c0,todo,,
 0x140e784b0,dropped,,Nobody here keeps nodes of the model; whoever has the model finds the bone of a part by its name
 0x140e78500,dropped,,Nobody here keeps nodes of the model; whoever has the model finds the bone of a part by its name
@@ -11936,10 +11936,10 @@ address,status,rust_path,note
 0x140e78fb0,todo,,
 0x140e79140,dropped,,nothing in the executable refers to it
 0x140e79180,todo,,
-0x140e79190,todo,,
-0x140e791e0,todo,,
+0x140e79190,dropped,,sets what is a field of f4_gameplay::armed::InHand
+0x140e791e0,dropped,,asks for or sets what is a field of f4_gameplay::armed::InHand
 0x140e79240,todo,,
-0x140e792b0,todo,,
+0x140e792b0,dropped,,"looks up the weapon for f4_gameplay::armed::sounds::Firing::play, as Armed::get_mut does"
 0x140e79360,todo,,
 0x140e79380,todo,,
 0x140e793a0,todo,,
@@ -11999,12 +11999,12 @@ address,status,rust_path,note
 0x140e7a360,todo,,
 0x140e7a670,todo,,
 0x140e7a7b0,dropped,,nothing in the executable refers to it
-0x140e7a7d0,todo,,
-0x140e7a830,todo,,
-0x140e7a870,todo,,
-0x140e7a8a0,todo,,
+0x140e7a7d0,ported,f4_gameplay::armed::hidden::Hidden::hide,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_are_hidden_for_the_same_reasons
+0x140e7a830,ported,f4_gameplay::armed::hidden::Hidden::is_hidden,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_are_hidden_for_the_same_reasons
+0x140e7a870,ported,f4_gameplay::armed::hidden::Hidden::saved,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_are_hidden_for_the_same_reasons
+0x140e7a8a0,ported,f4_gameplay::armed::hidden::Hidden::is_hidden,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_are_hidden_for_the_same_reasons
 0x140e7a8c0,dropped,,nothing in the executable refers to it
-0x140e7a8e0,todo,,
+0x140e7a8e0,ported,f4_gameplay::armed::hidden::Hidden::saved,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_are_hidden_for_the_same_reasons
 0x140e7a900,ported,f4_ai::packages::choose::interruptions::Errands::fight,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e7aa10,todo,,
 0x140e7ac10,todo,,
@@ -12020,8 +12020,8 @@ address,status,rust_path,note
 0x140e7c950,todo,,
 0x140e7c9a0,todo,,
 0x140e7ca70,todo,,
-0x140e7cdf0,todo,,
-0x140e7ce80,todo,,
+0x140e7cdf0,ported,f4_gameplay::armed::hidden::Hidden::hide,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
+0x140e7ce80,ported,f4_gameplay::armed::hidden::Hidden::show,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140e7cf10,dropped,,"f4_ai::life::Deferral::hold starts the seconds, and wait_again after loading"
 0x140e7cf40,dropped,,nothing in the executable refers to it
 0x140e7cfb0,dropped,,nothing in the executable refers to it
@@ -12092,8 +12092,8 @@ address,status,rust_path,note
 0x140e86f60,todo,,
 0x140e86fb0,dropped,,nothing that the game calls leads to it
 0x140e87020,ported,f4_ai::detection::light::Flashes::light,crates/f4-oracle/tests/detection/others.rs::light
-0x140e87120,todo,,
-0x140e872e0,todo,,
+0x140e87120,ported,f4_gameplay::armed::torch::TorchTime::update,crates/f4-oracle/tests/weapon_in_hand/lights.rs::lights_come_out_the_same
+0x140e872e0,ported,f4_gameplay::armed::torch::TorchTime::update,crates/f4-oracle/tests/weapon_in_hand/lights.rs::lights_come_out_the_same
 0x140e87420,dropped,,nothing in the executable refers to it
 0x140e87450,todo,,
 0x140e87570,todo,,
@@ -12168,15 +12168,15 @@ address,status,rust_path,note
 0x140e8a210,dropped,,nothing in the executable refers to it
 0x140e8a260,merged,,0x14070e340
 0x140e8a2f0,todo,,
-0x140e8a3a0,todo,,
-0x140e8a4a0,todo,,
-0x140e8a590,todo,,
-0x140e8a690,todo,,
+0x140e8a3a0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
+0x140e8a4a0,dropped,,"only makes a list of what somebody holds of one kind, as a filter on f4_gameplay::armed::Armed::weapons does"
+0x140e8a590,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
+0x140e8a690,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140e8a790,todo,,
 0x140e8a880,dropped,,nothing in the executable refers to it
 0x140e8a930,dropped,,nothing in the executable refers to it
-0x140e8a9d0,todo,,
-0x140e8aad0,todo,,
+0x140e8a9d0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
+0x140e8aad0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140e8ab90,dropped,,nothing in the executable refers to it
 0x140e8abb0,dropped,,nothing in the executable refers to it
 0x140e8abd0,dropped,,nothing in the executable refers to it
@@ -12270,7 +12270,7 @@ address,status,rust_path,note
 0x140e8d710,generated,,
 0x140e8d760,generated,,
 0x140e8d830,dropped,,nothing in the executable refers to it
-0x140e8d8b0,todo,,
+0x140e8d8b0,ported,f4_gameplay::armed::Armed::get,crates/f4-gameplay/src/armed.rs::each_hand_keeps_a_weapon_of_its_own
 0x140e8da20,todo,,
 0x140e8db20,dropped,,nothing in the executable refers to it
 0x140e8db50,dropped,,nothing in the executable refers to it
@@ -12638,8 +12638,8 @@ address,status,rust_path,note
 0x140e9a720,ported,f4_world::world::extra::water_nearby,crates/f4-oracle/tests/plugin_world/cells.rs::water_is_found_in_the_same_square
 0x140e9a990,todo,,
 0x140e9ac60,todo,,
-0x140e9bde0,todo,,
-0x140e9be00,todo,,
+0x140e9bde0,dropped,,asks for or sets what is a field of f4_gameplay::armed::loading::Magazine
+0x140e9be00,ported,f4_gameplay::armed::loading::PlayersGun::load,crates/f4-oracle/tests/weapon_in_hand/loading.rs::weapons_are_loaded_and_emptied_the_same
 0x140e9bf30,todo,,
 0x140e9c060,todo,,
 0x140e9c080,todo,,
@@ -12883,7 +12883,7 @@ address,status,rust_path,note
 0x140eb5900,todo,,
 0x140eb5ac0,dropped,,nothing in the executable refers to it
 0x140eb5b10,todo,,
-0x140eb5c00,todo,,
+0x140eb5c00,ported,f4_gameplay::armed::drawing::Armament::set,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140eb5c30,ported,f4_ai::looking::place::FirstPersonPlace::of,crates/f4-oracle/tests/faces_move/judging.rs::the_same_point_is_looked_at
 0x140eb5ce0,todo,,
 0x140eb5d40,dropped,,nothing in the executable refers to it
@@ -12964,7 +12964,7 @@ address,status,rust_path,note
 0x140eba5f0,ported,f4_ai::detection::sight::PlayerBody::part,crates/f4-oracle/tests/detection/world.rs::parts_of_a_body
 0x140eba720,todo,,
 0x140eba890,todo,,
-0x140eba8c0,todo,,
+0x140eba8c0,ported,f4_gameplay::armed::loading::rounds_of_things,crates/f4-oracle/tests/weapon_in_hand/held.rs::only_what_a_weapon_takes_counts_as_its_rounds
 0x140ebaa70,todo,,
 0x140ebabb0,todo,,
 0x140ebaca0,todo,,
@@ -12994,7 +12994,7 @@ address,status,rust_path,note
 0x140ebdf00,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
 0x140ebe2a0,todo,,
 0x140ebe600,todo,,
-0x140ebf3f0,todo,,
+0x140ebf3f0,ported,f4_gameplay::armed::drawing::Armament::finish,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140ebf4a0,todo,,
 0x140ebf760,todo,,
 0x140ebf810,todo,,
@@ -13016,8 +13016,8 @@ address,status,rust_path,note
 0x140ec0ba0,todo,,
 0x140ec0c00,todo,,
 0x140ec0c60,todo,,
-0x140ec1110,todo,,
-0x140ec13a0,todo,,
+0x140ec1110,ported,f4_gameplay::armed::sights::Aiming::set,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
+0x140ec13a0,ported,f4_gameplay::armed::sights::after_loading,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
 0x140ec1450,todo,,
 0x140ec1700,todo,,
 0x140ec1a70,todo,,
@@ -13343,12 +13343,12 @@ address,status,rust_path,note
 0x140ecf550,todo,,
 0x140ecf600,dropped,,nothing that the game calls leads to it
 0x140ecf710,merged,,0x140dd6e50
-0x140ecf7d0,todo,,
+0x140ecf7d0,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140ecf8d0,dropped,,nothing in the executable refers to it
 0x140ecf980,merged,,0x140ecf7d0
 0x140ecfa80,merged,,0x140705010
 0x140ecfb60,merged,,0x140dd6e50
-0x140ecfc20,todo,,
+0x140ecfc20,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140ecfd10,dropped,,nothing in the executable refers to it
 0x140ecfd30,dropped,,nothing in the executable refers to it
 0x140ecfd50,dropped,,nothing in the executable refers to it
@@ -14589,27 +14589,27 @@ address,status,rust_path,note
 0x140efb080,dropped,,nothing in the executable refers to it
 0x140efb0d0,dropped,,nothing in the executable refers to it
 0x140efb120,todo,,
-0x140efb9d0,todo,,
+0x140efb9d0,ported,f4_gameplay::armed::drawing::Armament::want,crates/f4-oracle/tests/weapon_in_hand/drawing.rs::weapons_come_out_the_same
 0x140efbc20,todo,,
 0x140efbc40,todo,,
 0x140efbcc0,todo,,
 0x140efbe80,todo,,
 0x140efbed0,todo,,
 0x140efbff0,todo,,
-0x140efc000,todo,,
-0x140efc080,todo,,
-0x140efc210,todo,,
-0x140efc560,todo,,
-0x140efcc20,todo,,
-0x140efcd10,todo,,
-0x140efce90,todo,,
+0x140efc000,ported,f4_gameplay::armed::sights::can_use_cover,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
+0x140efc080,ported,f4_gameplay::armed::sights::Cover::update,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
+0x140efc210,ported,f4_gameplay::armed::sights::Cover::find_peek,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
+0x140efc560,ported,f4_gameplay::armed::sights::Cover::can_aim,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
+0x140efcc20,ported,f4_gameplay::armed::sights::Cover::enter,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
+0x140efcd10,ported,f4_gameplay::armed::sights::Cover::leave,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_player_looks_out_the_same
+0x140efce90,ported,f4_gameplay::armed::loading::PlayersGun::spend,crates/f4-oracle/tests/weapon_in_hand/loading.rs::weapons_are_loaded_and_emptied_the_same
 0x140efd190,todo,,
 0x140efd1b0,todo,,
 0x140efd420,todo,,
 0x140efe5b0,todo,,
 0x140efe680,todo,,
 0x140eff6c0,todo,,
-0x140eff740,todo,,
+0x140eff740,ported,f4_gameplay::armed::sights::BlurRules::focus,crates/f4-oracle/tests/weapon_in_hand/sights.rs::the_focus_follows_the_same
 0x140eff8c0,todo,,
 0x140eff910,todo,,
 0x140eff970,todo,,
@@ -14622,7 +14622,7 @@ address,status,rust_path,note
 0x140effb60,todo,,
 0x140effca0,dropped,,nothing in the executable refers to it
 0x140effd30,todo,,
-0x140effe20,todo,,
+0x140effe20,ported,f4_gameplay::armed::sights::free_part,crates/f4-oracle/tests/weapon_in_hand/sights.rs::what_is_in_the_way_counts_the_same
 0x140f00060,dropped,,nothing in the executable refers to it
 0x140f00090,todo,,
 0x140f00140,dropped,,nothing in the executable refers to it
@@ -14847,9 +14847,9 @@ address,status,rust_path,note
 0x140f12420,dropped,,nothing in the executable refers to it
 0x140f12530,todo,,
 0x140f12550,todo,,
-0x140f12570,todo,,
+0x140f12570,dropped,,threads and waiting for them: stages run one after another
 0x140f12590,dropped,,"A job list, and the job in it that only hands over a model; the frame has stages instead"
-0x140f125d0,todo,,
+0x140f125d0,dropped,,threads and waiting for them: stages run one after another
 0x140f12690,dropped,,"A job list, and the job in it that only hands over a model; the frame has stages instead"
 0x140f12780,todo,,
 0x140f128f0,todo,,
@@ -16099,7 +16099,7 @@ address,status,rust_path,note
 0x140f47070,dropped,,nothing in the executable refers to it
 0x140f470c0,todo,,
 0x140f47170,dropped,,nothing in the executable refers to it
-0x140f47210,todo,,
+0x140f47210,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x140f47300,dropped,,nothing in the executable refers to it
 0x140f473b0,dropped,,nothing in the executable refers to it
 0x140f47450,dropped,,nothing in the executable refers to it
@@ -19376,7 +19376,7 @@ address,status,rust_path,note
 0x140fca250,dropped,,the kinds are told apart by an enum
 0x140fca260,ported,f4_gameplay::projectile::list::Projectiles::launch,crates/f4-oracle/tests/projectiles/crowd.rs::shots_become_the_same_projectiles
 0x140fcab40,ported,f4_gameplay::projectile::launch::Projectile::prepare,untested: it only sets what the test of grenades in pockets begins with
-0x140fcada0,todo,,
+0x140fcada0,ported,f4_gameplay::armed::muzzle::start,crates/f4-oracle/tests/weapon_in_hand/muzzles.rs::shots_begin_in_the_same_place
 0x140fcb600,ported,f4_gameplay::projectile::Projectile::end,"untested: the tests note the calls, and set the same flags"
 0x140fcb6c0,dropped,,it does nothing
 0x140fcb6d0,todo,,
@@ -32570,7 +32570,7 @@ address,status,rust_path,note
 0x1411c7d70,merged,,0x140859110
 0x1411c7ee0,todo,,
 0x1411c7ff0,dropped,,nothing in the executable refers to it
-0x1411c8020,todo,,
+0x1411c8020,dropped,,"only walks over what somebody holds, as f4_gameplay::armed::Armed::weapons does; what it does for each is a function of its own"
 0x1411c8110,dropped,,nothing in the executable refers to it
 0x1411c81c0,todo,,
 0x1411c82c0,dropped,,nothing in the executable refers to it
@@ -38114,8 +38114,8 @@ address,status,rust_path,note
 0x142aa8bb0,generated,,
 0x142aa8bd0,generated,,
 0x142aa8be0,generated,,
-0x142aa8bf0,todo,,
-0x142aa8c10,todo,,
+0x142aa8bf0,dropped,,makes a constant when the program starts
+0x142aa8c10,dropped,,makes a constant when the program starts
 0x142aa8c30,generated,f4_core::settings::Settings,
 0x142aa8c90,generated,f4_core::settings::Settings,
 0x142aa8d00,generated,f4_core::settings::Settings,
