@@ -103,6 +103,10 @@ fn pair(game: &Game, random: &mut Random, motions: &[u32]) -> Pair {
     if random.below(2) == 0 {
         record.flags ^= random.number() & random.number() & other_flags;
     }
+    // Hardly any of the owner's does, and only then does something impale somebody.
+    if random.below(4) == 0 {
+        record.flags |= Record::PINS_LIMBS;
+    }
     if random.below(3) == 0 {
         record.gravity = [0.0, 1.0, random.between(0.0, 2.0)][random.below(3) as usize];
         record.speed = random.between(200.0, 20_000.0);
