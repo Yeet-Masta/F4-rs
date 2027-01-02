@@ -18,7 +18,7 @@ use f4_core::{
 use f4_forms::{FormId, Forms};
 use f4_gameplay::inventory::{
     Inventory, Marks, Stack,
-    trade::Offer,
+    trade::{Lying, Offer},
     worth::{self, Carried, PriceRules},
 };
 use f4_oracle::game::Game;
@@ -586,7 +586,9 @@ impl<'g> Shop<'g> {
         for (number, (object, count)) in (LYING..).zip(&goods.lying) {
             both.add(*object, Stack::new(*count, Default::default()), loaded, game);
             note(both.theirs, number);
-            ours.add_lying(FormId(number), *object, *count, Default::default(), &loaded.forms);
+            let (reference, particulars) = (FormId(number), Default::default());
+            let lying = Lying { reference, flags: 0, object: *object, count: *count, particulars };
+            ours.add_lying(&lying, &loaded.forms);
         }
         let number = OFFERS[0];
         write(both.theirs, 0x74, number);

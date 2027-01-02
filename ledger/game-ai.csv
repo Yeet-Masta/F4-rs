@@ -7512,7 +7512,7 @@ address,status,rust_path,note
 0x140d7ecf0,todo,,
 0x140d7ed10,ported,f4_gameplay::factions::Member::crime_faction,crates/f4-oracle/tests/factions.rs::people_are_in_the_same_factions
 0x140d7eda0,todo,,
-0x140d7ee00,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
+0x140d7ee00,ported,f4_gameplay::factions::vendors::trades,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140d7ef90,todo,,
 0x140d7f140,todo,,
 0x140d7f1f0,todo,,
@@ -8762,13 +8762,13 @@ address,status,rust_path,note
 0x140dd93c0,dropped,,nothing in the executable refers to it
 0x140dd9450,dropped,,nothing in the executable refers to it
 0x140dd94e0,dropped,,nothing in the executable refers to it
-0x140dd9570,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
+0x140dd9570,ported,f4_gameplay::factions::vendors::trades,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140dd9640,dropped,,nothing in the executable refers to it
 0x140dd96c0,dropped,,nothing in the executable refers to it
 0x140dd9700,dropped,,nothing in the executable refers to it
 0x140dd9750,ported,f4_ai::lists::effects::EffectLists::uncover_for,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140dd97d0,todo,,
-0x140dd9880,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
+0x140dd9880,ported,f4_gameplay::factions::vendors::trades,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140dd9930,todo,,
 0x140dd99f0,merged,,0x140dd9930
 0x140dd9ab0,dropped,,nothing in the executable refers to it
