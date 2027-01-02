@@ -8,6 +8,9 @@
 //! - [`course`] makes speeds and angles out of sticks, with the curves of [`Curves`].
 //! - [`sprinting`] says when sprinting begins and ends.
 //! - [`acting`] is how an action of the player is carried out by everybody who follows the controls.
+//! - [`using`] is what the player uses, and what they hear if that does not work.
+//! - [`commanding`] is what they tell companions, and [`sending`] where companions go.
+//! - [`sneaking`] is what follows when they sneak.
 //! - [`recent`] is what the player did in the last seconds, for remarks of others.
 //!
 //! How looking around feels is in [`controls`](crate::controls).
@@ -16,13 +19,17 @@ pub mod acting;
 mod activating;
 mod attacking;
 mod buttons;
+pub mod commanding;
 pub mod course;
 pub mod curves;
 mod input;
 pub mod recent;
 mod rights;
+pub mod sending;
+pub mod sneaking;
 pub mod sprinting;
 mod surroundings;
+pub mod using;
 
 use f4_core::settings::settings;
 use glam::Vec2;

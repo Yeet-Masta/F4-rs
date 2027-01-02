@@ -4,10 +4,12 @@
 //!   first counts, unless something else is closer to the middle of the picture and can be seen.
 //! - [`Viewer::can_use`] is whether the player can use a [`Thing`] that is in reach.
 //! - [`LookedAt::changes`] compares it with what they looked at before.
+//! - [`Choices`] are what perks add to using it.
 //! - [`Rays`] is what physics answers, with [`InWorld`] on top of a world of `f4-physics`, and [`Around`] is the rest.
 //!
 //! What using something does, and what the prompt says, is in [`activate`](crate::activate).
 
+mod choices;
 mod rays;
 mod things;
 mod watch;
@@ -18,6 +20,7 @@ use f4_world::ReferenceKey;
 use glam::Vec3;
 
 pub use self::{
+    choices::{Choice, Choices, last_line},
     rays::{InWorld, Met, Rays},
     things::{Kind, Person, Seat, Thing, Upright},
     watch::{Changes, Lock, Seen},
@@ -407,12 +410,12 @@ impl Viewer {
     }
 
     /// Chooses between the nearest thing and the one that is closest to the middle.
-    fn choose(&self, search: &Search, length: f32, settings: &ReachSettings, around: &impl Around) -> Choice {
+    fn choose(&self, search: &Search, length: f32, settings: &ReachSettings, around: &impl Around) -> Selection {
         let usable = |thing: Option<ReferenceKey>| {
             thing.and_then(|thing| around.thing(thing)).is_some_and(|thing| self.can_use(&thing, settings))
         };
         let nearest_distance = search.nearest.map(|nearest| nearest.part * length);
-        let mut choice = Choice::default();
+        let mut choice = Selection::default();
         if let Some(thing) = search.nearest.and_then(|nearest| nearest.thing) {
             if usable(Some(thing)) {
                 (choice.thing, choice.distance) = (Some(thing), nearest_distance);
@@ -467,7 +470,7 @@ impl Viewer {
 
 /// What came out of [`Viewer::choose`].
 #[derive(Clone, Copy, Debug, Default)]
-struct Choice {
+struct Selection {
     thing: Option<ReferenceKey>,
     distance: Option<f32>,
     /// Something was met that the player cannot use.
