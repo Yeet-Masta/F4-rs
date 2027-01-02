@@ -6,10 +6,13 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
+pub mod controls;
 pub mod engine;
 pub mod hacking;
 pub mod magic;
+pub mod progress;
 pub mod radio;
 pub mod scripts;
+pub mod statistics;
 
 pub use engine::Engine;

@@ -227,9 +227,9 @@ fn radios_play_the_same_in_a_made_up_world() {
             both.put(place, any_spot(random));
         }
         let sources = set_stations(random);
-        for place in 0..TRANSMITTERS {
+        for (place, source) in (RECEIVERS..).zip(sources) {
             if random.below(3) != 0 {
-                both.add_transmitter(RECEIVERS + place, sources[place]);
+                both.add_transmitter(place, source);
             }
         }
         both.tune_pip_boy(95.0, false);

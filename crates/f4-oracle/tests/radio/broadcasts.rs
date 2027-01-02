@@ -396,7 +396,7 @@ impl Theirs {
     /// The state of the action as we have it.
     fn state(&self) -> Broadcast {
         let action = self.action;
-        let link = |number: u32| (number != 0).then(|| FormId(number));
+        let link = |number: u32| (number != 0).then_some(FormId(number));
         let left: f32 = read(action, LEFT);
         Broadcast {
             topic: link(id(read(action, TOPIC))).map(Link::new),

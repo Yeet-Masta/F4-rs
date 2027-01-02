@@ -259,7 +259,9 @@ const POSITION: usize = 0xd0;
 extern "win64" fn set_position(sound: &u32, position: Object) -> bool {
     stage(|stage| {
         let place = stage.place(position - POSITION);
-        stage.speakers.made.get_mut(*sound as usize).map(|made| made.from = Some(place));
+        if let Some(made) = stage.speakers.made.get_mut(*sound as usize) {
+            made.from = Some(place);
+        }
     });
     true
 }

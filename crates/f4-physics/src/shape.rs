@@ -2,16 +2,20 @@
 
 use std::sync::Arc;
 
-use f4_core::maths::Transform;
+use f4_core::maths::{Plane, Transform};
 use glam::{Vec2, Vec3};
+
+use crate::body::Filter;
 
 /// The form of a body, without its place.
 ///
 /// Large shapes are shared: an engine can keep what it computes for one, and find it again by the [`Arc`].
 #[derive(Clone, Debug, PartialEq)]
 pub enum Shape {
-    /// A ball around the origin.
+    /// A ball.
     Sphere {
+        /// Its middle.
+        center: Vec3,
         /// How far it reaches.
         radius: f32,
     },
@@ -26,6 +30,9 @@ pub enum Shape {
     Convex {
         /// The points.
         points: Vec<Vec3>,
+        /// Its sides, whose normals point outward. Rays need them: without any, they hit what is within the radius
+        /// of the points, and with them the sides moved out by it, which are sharp at the edges.
+        sides: Vec<Plane>,
         /// How far it reaches beyond them.
         radius: f32,
     },
@@ -44,6 +51,10 @@ pub struct Mesh {
     pub points: Vec<Vec3>,
     /// The triangles, in the order of the file.
     pub triangles: Vec<Triangle>,
+    /// Shapes without hollows among them, such as a pole in a building.
+    pub solids: Vec<Part>,
+    /// How far from the triangles other shapes stop. Rays go on to the triangles themselves.
+    pub radius: f32,
 }
 
 /// A triangle of a [`Mesh`].
@@ -66,7 +77,7 @@ pub struct Heights {
     pub heights: Vec<f32>,
 }
 
-/// One of the shapes of a [`Shape::Compound`].
+/// One of the shapes of a [`Shape::Compound`], or of the solid ones of a [`Mesh`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
     /// The shape.
@@ -88,6 +99,22 @@ pub struct Material {
     pub friction: f32,
     /// How much of its speed something keeps that hits it, from 0 to 1.
     pub bounce: f32,
+    /// What triangles and parts of this material collide with, if the body is in the layer
+    /// [`CHARACTER`](crate::Layers::CHARACTER). In all other layers, only the body's own filter counts.
+    pub filter: Option<Filter>,
+}
+
+impl Shape {
+    /// A block around the origin, with these distances from there to its sides.
+    pub fn block(half_size: Vec3) -> Self {
+        let corner = |index: u8| {
+            let sign = |axis: u8| if index >> axis & 1 == 0 { -1.0 } else { 1.0 };
+            half_size * Vec3::new(sign(0), sign(1), sign(2))
+        };
+        let side = |normal: Vec3| Plane { normal, distance: half_size.dot(normal.abs()) };
+        let sides = [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z].map(side);
+        Self::Convex { points: (0..8).map(corner).collect(), sides: sides.to_vec(), radius: 0.0 }
+    }
 }
 
 /// A box along the axes of the world.
@@ -97,4 +124,84 @@ pub struct Bounds {
     pub min: Vec3,
     /// Its highest corner.
     pub max: Vec3,
+}
+
+impl Bounds {
+    /// Has nothing in it, and becomes whatever it is [joined](Self::with) with.
+    pub const EMPTY: Self = Self { min: Vec3::INFINITY, max: Vec3::NEG_INFINITY };
+
+    /// Whether not even a point is in it.
+    pub fn is_empty(&self) -> bool {
+        self.min.cmpgt(self.max).any()
+    }
+
+    /// The smallest box around some points.
+    pub fn around(points: impl IntoIterator<Item = Vec3>) -> Self {
+        let grow = |bounds: Self, point| Self { min: bounds.min.min(point), max: bounds.max.max(point) };
+        points.into_iter().fold(Self::EMPTY, grow)
+    }
+
+    /// The smallest box around this and another one.
+    #[must_use]
+    pub fn with(self, other: Self) -> Self {
+        Self { min: self.min.min(other.min), max: self.max.max(other.max) }
+    }
+
+    /// The box with each side moved out.
+    #[must_use]
+    pub fn grown(self, distance: f32) -> Self {
+        Self { min: self.min - distance, max: self.max + distance }
+    }
+
+    /// Its middle.
+    pub fn center(&self) -> Vec3 {
+        (self.min + self.max) * 0.5
+    }
+
+    /// How far its sides are from its middle.
+    pub fn half_size(&self) -> Vec3 {
+        (self.max - self.min) * 0.5
+    }
+
+    /// Its corners.
+    pub fn corners(&self) -> [Vec3; 8] {
+        let pick = |index: usize, axis: usize| if index >> axis & 1 == 0 { self.min[axis] } else { self.max[axis] };
+        std::array::from_fn(|index| Vec3::new(pick(index, 0), pick(index, 1), pick(index, 2)))
+    }
+
+    /// Whether two boxes touch.
+    pub fn touches(&self, other: &Self) -> bool {
+        self.min.cmple(other.max).all() && other.min.cmple(self.max).all()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use super::{Bounds, Shape};
+
+    #[test]
+    fn boxes_touch_if_they_do_on_every_axis() {
+        let unit = Bounds { min: Vec3::ZERO, max: Vec3::ONE };
+        let moved = |way: Vec3| Bounds { min: unit.min + way, max: unit.max + way };
+        assert!(unit.touches(&unit) && unit.touches(&moved(Vec3::ONE)));
+        for way in [Vec3::X, Vec3::Y, Vec3::Z] {
+            assert!(!unit.touches(&moved(way * 1.5)) && !unit.touches(&moved(way * -1.5)));
+        }
+    }
+
+    #[test]
+    fn a_block_has_its_corners_on_its_sides() {
+        let Shape::Convex { points, sides, .. } = Shape::block(Vec3::new(1.0, 2.0, 3.0)) else { panic!("no block") };
+        assert_eq!(
+            Bounds::around(points.iter().copied()),
+            Bounds { min: -Vec3::new(1.0, 2.0, 3.0), max: Vec3::new(1.0, 2.0, 3.0) }
+        );
+        for side in sides {
+            let on_it = points.iter().filter(|&&point| side.distance_to(point) == 0.0).count();
+            assert_eq!(on_it, 4, "{side:?}");
+            assert!(points.iter().all(|&point| side.distance_to(point) <= 0.0));
+        }
+    }
 }
