@@ -26,6 +26,7 @@ impl Watcher {
             class: Some(self.class),
             name: Name::new("OnTrackedStatsEvent"),
             arguments: vec![Value::Text(stat.into()), Value::Integer(value)],
+            also: Vec::new(),
         })
     }
 }

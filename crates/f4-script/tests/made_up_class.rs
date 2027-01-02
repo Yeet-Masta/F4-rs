@@ -2,9 +2,11 @@
 //! the game does not have, with a function that takes time.
 
 use f4_core::name::Name;
+use f4_formats::script::Script;
 use f4_forms::FormId;
 use f4_script::{
-    Call, Class, Event, Handle, Native, Natives, Object, Request, StackId, Value, ValueType, Waiting,
+    Call, Class, Event, Handle, Native, Natives, Object, Reading, Request, Scripted, StackId, Surroundings, Value,
+    ValueType, Waiting,
     native::{CallError, Complaint, Outcome, Severity},
 };
 
@@ -34,6 +36,26 @@ impl Engine {
             self.requests.push(Request::Event(boiled));
             self.requests.push(done.waiting.done(100));
         }
+    }
+}
+
+/// What the game knows about things: that forms with numbers below 0x01000900 are kettles, and which one is broken.
+impl Surroundings for Engine {
+    fn script(&mut self, _: Name) -> Option<Script> {
+        None
+    }
+
+    fn describe(&self, handle: Option<Handle>) -> String {
+        format!("{handle:?}")
+    }
+
+    fn is_kind(&self, handle: Handle, class: Name) -> Option<bool> {
+        let is_kettle = matches!(handle, Handle::Form(form) if form < FormId(0x0100_0900));
+        (class == Name::new(Kettle::NAME)).then_some(is_kettle)
+    }
+
+    fn is_there(&self, handle: Handle) -> bool {
+        handle != BROKEN
     }
 }
 
@@ -68,6 +90,8 @@ fn boil(call: &mut Call<'_>, engine: &mut Engine, kettle: Object<Kettle>, second
 
 const STACK: StackId = StackId(41);
 const KETTLE: Handle = Handle::Form(FormId(0x0100_0800));
+const BROKEN: Handle = Handle::Form(FormId(0x0100_0801));
+const TEAPOT: Handle = Handle::Form(FormId(0x0100_0900));
 
 fn natives() -> Natives<Engine> {
     let mut natives = Natives::default();
@@ -88,7 +112,8 @@ fn call(
 ) -> (Result<Outcome, CallError>, Vec<Complaint>) {
     let mut complaints = Vec::new();
     let mut call = Call::new(STACK, &mut complaints);
-    let outcome = native(&natives(), name).call(&mut call, engine, target, arguments);
+    let script = Some(Scripted { handle: target, class: Name::new(Kettle::NAME) });
+    let outcome = native(&natives(), name).call(&mut call, engine, script, arguments);
     (outcome, complaints)
 }
 
@@ -111,7 +136,8 @@ fn a_script_waits_for_a_latent_function() {
     let boil = call(&mut engine, "Boil", Some(KETTLE), vec![Value::Number(2.0)]);
     assert_eq!(boil, (Ok(Outcome::Waiting), vec![]));
 
-    let kettles = vec![Value::None, Value::Object { handle: KETTLE, class: Name::new("Kettle") }];
+    let kettle = |handle| Value::Object { handle, class: Name::new("Kettle") };
+    let kettles = vec![Value::None, kettle(KETTLE)];
     let count = call(&mut engine, "CountBoiling", None, vec![Value::List(kettles)]);
     assert_eq!(count, (Ok(Outcome::Done(Value::Integer(1))), vec![]));
 
@@ -134,10 +160,31 @@ fn what_cannot_be_called_says_why() {
     assert_eq!(outcome, Err(CallError::NotStarted));
     assert_eq!((complaints[0].stack, complaints[0].severity), (STACK, Severity::Error));
 
-    assert_eq!(boil(None, vec![Value::Number(1.0)]).0, Err(CallError::NoObject));
+    for target in [None, Some(BROKEN), Some(TEAPOT)] {
+        assert_eq!(boil(target, vec![Value::Number(1.0)]).0, Err(CallError::NoObject));
+    }
     assert_eq!(boil(Some(KETTLE), vec![Value::Bool(true)]).0, Err(CallError::Argument(0)));
     assert_eq!(boil(Some(KETTLE), vec![]).0, Err(CallError::Count { wanted: 1, given: 0 }));
     assert!(engine.boiling.is_empty());
+}
+
+#[test]
+fn what_is_gone_or_something_else_is_nothing() {
+    let mut natives = Natives::default();
+    let count_given = |_: &mut Call<'_>, _: &mut Engine, kettles: Vec<Option<Object<Kettle>>>, most: u32| {
+        kettles.iter().flatten().count().min(most as usize) as u32
+    };
+    natives.class::<Kettle>().function("CountGiven", count_given);
+    let count = native(&natives, "CountGiven");
+    assert_eq!(count.readings(), [Reading::Plain, Reading::Unsigned]);
+
+    let given = [KETTLE, BROKEN, TEAPOT, KETTLE];
+    let given = given.map(|handle| Value::Object { handle, class: Name::new("Kettle") });
+    for (most, counted) in [(5, 2), (1, 1), (0, 0), (-1, 0), (i32::MIN, 0)] {
+        let arguments = vec![Value::List(given.to_vec()), Value::Integer(most)];
+        let outcome = count.call(&mut Call::new(STACK, &mut Vec::new()), &mut Engine::default(), None, arguments);
+        assert_eq!(outcome, Ok(Outcome::Done(Value::Integer(counted))), "at most {most}");
+    }
 }
 
 #[test]

@@ -12991,7 +12991,7 @@ address,status,rust_path,note
 0x140ebd2f0,todo,,
 0x140ebd5d0,todo,,
 0x140ebdd20,todo,,
-0x140ebdf00,todo,,
+0x140ebdf00,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
 0x140ebe2a0,todo,,
 0x140ebe600,todo,,
 0x140ebf3f0,todo,,
@@ -13086,7 +13086,7 @@ address,status,rust_path,note
 0x140ec4930,todo,,
 0x140ec4a10,todo,,
 0x140ec4d50,todo,,
-0x140ec4e50,todo,,
+0x140ec4e50,ported,f4_world::places::Places::change_zone,crates/f4-oracle/tests/places.rs::places_change_the_same
 0x140ec4f10,dropped,,nothing in the executable refers to it
 0x140ec4fa0,dropped,,nothing in the executable refers to it
 0x140ec5010,todo,,
@@ -14658,7 +14658,7 @@ address,status,rust_path,note
 0x140f01c70,todo,,
 0x140f01cf0,todo,,
 0x140f01d60,todo,,
-0x140f01e40,todo,,
+0x140f01e40,ported,f4_world::places::regions::Surroundings::at,crates/f4-oracle/tests/places.rs::made_up_regions_say_the_same
 0x140f023a0,merged,,0x140008400
 0x140f02420,dropped,,nothing in the executable refers to it
 0x140f024b0,dropped,,nothing in the executable refers to it

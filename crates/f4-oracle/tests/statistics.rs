@@ -19,6 +19,7 @@ use f4_core::{crc::crc32, name::Name};
 use f4_formats::{
     plugin::{self, Tag},
     save::Save,
+    script::Script,
 };
 use f4_forms::{
     Any, FormId, Forms, Link,
@@ -39,7 +40,7 @@ use f4_oracle::{
 };
 use f4_save::{FormNumbers, Part, Reader, Saved, Writer};
 use f4_script::{
-    Call, Handle, Natives, Request, StackId, Value,
+    Call, Handle, Natives, Request, StackId, Surroundings, Value,
     native::{Outcome, Severity},
 };
 use proptest::{collection::vec, prelude::*, sample::select};
@@ -1478,6 +1479,21 @@ struct Engine {
 impl Counting for Engine {
     fn statistics(&mut self) -> (&mut Statistics, &mut Vec<Request>) {
         (&mut self.statistics, &mut self.requests)
+    }
+}
+
+/// Neither function works on a thing, and there is no script.
+impl Surroundings for Engine {
+    fn script(&mut self, _: Name) -> Option<Script> {
+        None
+    }
+
+    fn describe(&self, _: Option<Handle>) -> String {
+        String::new()
+    }
+
+    fn is_kind(&self, _: Handle, _: Name) -> Option<bool> {
+        None
     }
 }
 

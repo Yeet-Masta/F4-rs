@@ -13,7 +13,7 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
-mod class;
+pub mod class;
 pub mod handle;
 mod heap;
 mod machine;
@@ -34,5 +34,5 @@ pub use self::{
     request::{Event, Finished, Related, Request, Run, StackId, Ticket},
     surroundings::Surroundings,
     time::{Limits, Time},
-    value::{Class, Object, Value, ValueType},
+    value::{Carried, Class, FormOrItem, Object, Reading, ReferenceOrItem, Scripted, Value, ValueType},
 };

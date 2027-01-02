@@ -232,6 +232,7 @@ mod tests {
 
     use super::*;
     use crate::{
+        added::AddedEntries,
         draw::{Conditions, Draw, DrawSettings, Levels},
         equipment::AimModel,
         made_up::{forms, numbers, record},
@@ -349,6 +350,7 @@ mod tests {
     fn assemble(forms: &Forms, level: u32, seed: u32) -> Assembly {
         let draw = Draw {
             forms,
+            added: &AddedEntries::default(),
             globals: &|_| None,
             settings: DrawSettings::default(),
             special_keyword: None,

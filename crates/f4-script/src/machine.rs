@@ -44,8 +44,8 @@ pub use self::{
     events::{Deaf, happening},
 };
 use crate::{
-    Finished, Handle, StackId, Value,
-    class::{ClassId, Classes, Property, Type},
+    Finished, Handle, Native, StackId, Value,
+    class::{About, AboutStruct, ClassId, Classes, Property, Type},
     heap::{Heap, ObjectId, Variable},
     report::Report,
     surroundings::Surroundings,
@@ -170,6 +170,24 @@ impl Machine {
     /// Nobody has to call this: what runs links classes when it needs them.
     pub fn link(&mut self, surroundings: &mut impl Surroundings, class: Name) -> bool {
         self.find_class(surroundings, class).is_some()
+    }
+
+    /// Says that the game has a function, before its class is linked. The log then says if the script of the class does not
+    /// have it, or declares something else.
+    pub fn expect_native<E>(&mut self, class: Name, function: Name, native: &Native<E>) {
+        let mut problems = Vec::new();
+        self.classes.expect_native(class, function, native, &mut problems);
+        self.log.extend(problems.into_iter().map(Report::Link));
+    }
+
+    /// What a class has, if it was linked and can be used.
+    pub fn about(&self, class: Name) -> Option<About<'_>> {
+        self.classes.about(class)
+    }
+
+    /// What a struct has, by its name as `Class#Struct`, if its class was linked and it can be used.
+    pub fn about_struct(&self, name: Name) -> Option<AboutStruct<'_>> {
+        self.classes.about_struct(name)
     }
 
     /// What was wrong since the last time, in order.
