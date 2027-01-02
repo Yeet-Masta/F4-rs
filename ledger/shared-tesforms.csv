@@ -17116,9 +17116,9 @@ address,status,rust_path,note
 0x1405711f0,ported,f4_gameplay::progress::rank::consequences_of_loading,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x140571290,ported,f4_gameplay::progress::requirements::Requirements::line,crates/f4-oracle/tests/progress.rs::requirements_read_the_same
 0x140571690,ported,f4_gameplay::progress::chart::place,crates/f4-oracle/tests/progress.rs::players_choose_from_the_same_chart
-0x140571740,todo,,
-0x140571770,todo,,
-0x1405717f0,todo,,
+0x140571740,ported,f4_ai::perks::Perks::rank,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x140571770,ported,f4_ai::perks::Perks::raise,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
+0x1405717f0,ported,f4_ai::perks::Perks::apply_all_again,crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks
 0x140571830,dropped,,nothing in the executable refers to it
 0x140571860,dropped,,only functions and tables that nothing uses refer to it
 0x140571890,dropped,,whoever gives a perk tells the others itself; nobody registers for it
@@ -20340,7 +20340,7 @@ address,status,rust_path,note
 0x140604a50,dropped,,"one look into a list: whether it has a part, or what is at a place"
 0x140604a90,ported,f4_forms::race::face::Head::region,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140604b60,dropped,,nothing in the executable refers to it
-0x140604cd0,todo,,
+0x140604cd0,ported,f4_scene::head::regions::BoneChange::of,crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones
 0x140604da0,ported,f4_forms::race::face::Race::face_shape,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140604e20,ported,f4_forms::race::face::Head::shape,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140604e80,ported,f4_forms::race::face::group_of_slider,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
@@ -20416,7 +20416,7 @@ address,status,rust_path,note
 0x140609e30,dropped,,only functions and tables that nothing uses refer to it
 0x140609ed0,ported,f4_forms::race::face::Race::face_shape,crates/f4-oracle/tests/races/faces.rs::changes_of_the_face_are_found_alike
 0x140609ff0,merged,,0x140609ed0
-0x14060a0a0,todo,,
+0x14060a0a0,ported,f4_forms::looks::Race::tint,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
 0x14060a170,dropped,,nothing in the executable refers to it
 0x14060a1d0,dropped,,nothing that the game calls leads to it
 0x14060a280,dropped,,nothing in the executable refers to it
