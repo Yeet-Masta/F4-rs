@@ -3,7 +3,7 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
-pub mod calendar;
+pub mod day;
 mod doors;
 pub mod footing;
 pub mod game;
@@ -14,6 +14,7 @@ pub mod stage;
 pub mod viewpoint;
 
 pub use self::{
+    day::Day,
     game::{Game, Sources},
     picture::{Picture, Screen},
     solids::source_world,

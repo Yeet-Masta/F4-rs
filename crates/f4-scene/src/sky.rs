@@ -1,14 +1,18 @@
 //! The light outside, and the sky it comes from.
 
+mod clouds;
+mod exposure;
+mod look;
+mod moon;
+mod objects;
+mod rays;
 mod seen;
 
+use f4_core::settings::settings;
 use f4_forms::{
-    Forms,
-    form::FormId,
-    image::ImageSpace,
     light::Color,
     sky::Climate,
-    weather::{SkyColor, Times, Weather},
+    weather::{SkyColor, Weather, WeatherFog},
 };
 use f4_render::{
     frame::Fog,
@@ -16,17 +20,67 @@ use f4_render::{
 };
 use glam::{Mat3, Vec2, Vec3};
 
+pub use clouds::{Drift, textures as cloud_textures};
+pub use exposure::Exposure;
+pub use look::ColorTable;
+pub use moon::{Moon, MoonKind, MoonSettings, Phase};
+pub use objects::{Aurora, AuroraSettings, ObjectSettings};
+pub use rays::Rays;
+
 use crate::light::{FOG_POWER, color};
 
-/// The sky at an hour of a day with the same weather all the time.
+/// The sky at a moment.
 #[derive(Clone, Copy, Debug)]
 pub struct Sky<'a> {
-    /// The weather.
+    /// The weather, or the one that there will be when a change is over.
     pub weather: &'a Weather,
+    /// The change from another weather, if it goes on.
+    pub change: Option<Change<'a>>,
     /// When the sun rises and sets.
     pub climate: &'a Climate,
     /// The hours since midnight.
     pub hour: f32,
+    /// The light of a lightning.
+    pub flash: Flash,
+    /// How much of the sky one sees.
+    pub exposure: Exposure,
+}
+
+/// A change of the weather.
+#[derive(Clone, Copy, Debug)]
+pub struct Change<'a> {
+    /// The weather that there was.
+    pub from: &'a Weather,
+    /// How much of the change is over, from 0 to 1.
+    pub progress: f32,
+}
+
+/// How much brighter a lightning makes things. 1 is as bright as possible.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Flash {
+    /// The lowest layer of clouds.
+    pub clouds: f32,
+    /// The light of the sun.
+    pub sunlight: f32,
+    /// The light from all sides, as far as it has one color.
+    pub ambient: f32,
+}
+
+settings! {
+    /// How bright lightning is.
+    pub struct FlashSettings {
+        /// The factor for the light of the sun.
+        sunlight: f32 = Game("fWeatherFlashDirectional", 1.0),
+        /// The factor for the light from all sides.
+        ambient: f32 = Game("fWeatherFlashAmbient", 0.3),
+    }
+}
+
+impl FlashSettings {
+    /// What a lightning does whose flash is still there to some part, from 0 to 1.
+    pub fn flash(&self, strength: f32) -> Flash {
+        Flash { clouds: strength, sunlight: self.sunlight * strength, ambient: self.ambient * strength }
+    }
 }
 
 /// When the sun rises or sets, in hours since midnight.
@@ -66,6 +120,24 @@ impl<'a> Sky<'a> {
     /// How long the sun takes to appear, in hours.
     const APPEARING: f32 = 2.0;
 
+    /// The sky outside in a weather that does not change.
+    pub fn new(weather: &'a Weather, climate: &'a Climate, hour: f32) -> Self {
+        Self { weather, change: None, climate, hour, flash: Flash::default(), exposure: Exposure::Open }
+    }
+
+    /// The weathers that the sky is made of, and how much of each there is.
+    fn weathers(&self) -> impl Iterator<Item = (&'a Weather, f32)> + use<'a> {
+        let Self { weather, change, .. } = *self;
+        let part = change.map_or(1.0, |change| change.progress);
+        [Some((weather, part)), change.map(|change| (change.from, 1.0 - part))].into_iter().flatten()
+    }
+
+    /// The two times of each weather that the sky is made of, and how much of each there is.
+    fn parts(&self) -> impl Iterator<Item = (&'a Weather, usize, f32)> + use<'a> {
+        let times = self.times();
+        self.weathers().flat_map(move |(weather, part)| times.map(|(time, share)| (weather, time, share * part)))
+    }
+
     /// The sunrise and the sunset, each with the time around it that has special colors.
     fn twilights(&self) -> [Twilight; 2] {
         /// How much earlier colors change than the sun rises, and how much later than it sets.
@@ -102,21 +174,34 @@ impl<'a> Sky<'a> {
 
     /// A color of the sky.
     pub fn color(&self, which: SkyColor) -> Vec3 {
-        let colors = &self.weather.colors[which as usize];
-        self.mixed_color(colors)
+        let color = self.mixed_color(|weather, time| weather.colors[which as usize][time]);
+        match which {
+            SkyColor::Sunlight => self.lit_up(color, self.flash.sunlight),
+            SkyColor::Ambient => self.lit_up(color, self.flash.ambient),
+            _ => color,
+        }
     }
 
-    /// The color that lies between those of two times as eyes see it.
-    fn mixed_color(&self, colors: &Times<Color>) -> Vec3 {
-        from_lab(self.mix(|time| to_lab(color(colors[time])))).clamp(Vec3::ZERO, Vec3::ONE)
+    /// The color that lies between those of all parts as eyes see it.
+    fn mixed_color(&self, color_of: impl Fn(&Weather, usize) -> Color) -> Vec3 {
+        from_lab(self.mix(|weather, time| to_lab(color(color_of(weather, time))))).clamp(Vec3::ZERO, Vec3::ONE)
     }
 
-    fn mix(&self, value: impl Fn(usize) -> Vec3) -> Vec3 {
-        self.times().into_iter().map(|(time, part)| value(time) * part).sum()
+    /// A color in the light of a flash. There is none while the weather changes.
+    fn lit_up(&self, lit: Vec3, flash: f32) -> Vec3 {
+        if self.change.is_some() || flash <= 0.0 {
+            return lit;
+        }
+        let [red, green, blue] = self.weather.numbers.lightning;
+        (lit + flash.min(1.0)).min(color([red, green, blue, 0]))
     }
 
-    fn number(&self, values: &Times<f32>) -> f32 {
-        self.times().into_iter().map(|(time, part)| values[time] * part).sum()
+    fn mix(&self, value: impl Fn(&Weather, usize) -> Vec3) -> Vec3 {
+        self.parts().map(|(weather, time, part)| value(weather, time) * part).sum()
+    }
+
+    fn number(&self, value: impl Fn(&Weather, usize) -> f32) -> f32 {
+        self.parts().map(|(weather, time, part)| value(weather, time) * part).sum()
     }
 
     /// The light of the sun, or of the moon at night.
@@ -155,7 +240,8 @@ impl<'a> Sky<'a> {
 
     /// The light from all sides.
     pub fn ambient(&self) -> Ambient {
-        let sides = |axis: usize, side: usize| self.mix(|time| color(self.weather.ambient[time].colors[axis][side]));
+        let sides =
+            |axis: usize, side: usize| self.mix(|weather, time| color(weather.ambient[time].colors[axis][side]));
         Ambient { sides: [0, 1, 2].map(|axis| [0, 1].map(|side| sides(axis, side))) }
     }
 
@@ -163,24 +249,28 @@ impl<'a> Sky<'a> {
     pub fn fog(&self) -> Fog {
         const COLORS: [SkyColor; 4] =
             [SkyColor::FogNear, SkyColor::FogFar, SkyColor::HighFogNear, SkyColor::HighFogFar];
-        let [near_low, far_low, near_high, far_high] =
-            [0, 1, 2, 3].map(|number| self.color(COLORS[number]) * self.number(&self.weather.fog_color_scales[number]));
+        let [near_low, far_low, near_high, far_high] = [0, 1, 2, 3].map(|number| {
+            self.color(COLORS[number]) * self.number(|weather, time| weather.fog_color_scales[number][time])
+        });
         let day = self.daylight();
-        let [of_day, of_night] = &self.weather.fog;
-        let mix = |of_day: f32, of_night: f32| (1.0 - day) * of_night + day * of_day;
+        let mix = |value: &dyn Fn(&WeatherFog) -> f32| -> f32 {
+            let at_this_hour =
+                |[of_day, of_night]: &[WeatherFog; 2]| (1.0 - day) * value(of_night) + day * value(of_day);
+            self.weathers().map(|(weather, part)| at_this_hour(&weather.fog) * part).sum()
+        };
         let mix_both =
-            |of_day: [f32; 2], of_night: [f32; 2]| Vec2::new(mix(of_day[0], of_night[0]), mix(of_day[1], of_night[1]));
+            |value: fn(&WeatherFog) -> [f32; 2]| Vec2::new(mix(&|fog| value(fog)[0]), mix(&|fog| value(fog)[1]));
         Fog {
-            range: mix_both(of_day.distance, of_night.distance),
+            range: mix_both(|fog| fog.distance),
             near_low,
             near_high,
             far_low,
             far_high,
-            power: mix(of_day.power, of_night.power),
-            limit: mix(of_day.limit, of_night.limit),
-            high_density: mix(of_day.high_density, of_night.high_density),
-            near_height: mix_both(of_day.border, of_night.border),
-            far_height: mix_both(of_day.far_border, of_night.far_border),
+            power: mix(&|fog| fog.power),
+            limit: mix(&|fog| fog.limit),
+            high_density: mix(&|fog| fog.high_density),
+            near_height: mix_both(|fog| fog.border),
+            far_height: mix_both(|fog| fog.far_border),
         }
     }
 
@@ -196,16 +286,6 @@ impl<'a> Sky<'a> {
         } else {
             0.0
         }
-    }
-
-    /// How the picture looks.
-    ///
-    /// The original mixes the looks of two times. This takes the one that there is more of.
-    pub fn image_space(&self, forms: &'a Forms) -> Option<&'a ImageSpace> {
-        const USUAL: FormId = FormId(0x167);
-        let [(first, part), (second, _)] = self.times();
-        let own = self.weather.image_spaces[if part >= 0.5 { first } else { second }];
-        own.and_then(|space| forms.get(space)).or_else(|| forms.image_spaces.get(USUAL)).map(|form| &form.data)
     }
 }
 
@@ -260,23 +340,44 @@ mod tests {
         let (climate, weather) = climate_and_weather();
         // The original has 1 for the first and the last one.
         for (hour, expected) in [(5.0, 0.0), (6.0, 0.5), (12.0, 1.0), (18.5, 0.25), (19.0, 0.0)] {
-            assert_eq!(Sky { weather: &weather, climate: &climate, hour }.sun().glare, expected, "{hour}");
+            assert_eq!(Sky::new(&weather, &climate, hour).sun().glare, expected, "{hour}");
         }
     }
 
     #[test]
     fn colors_depend_on_the_hour() {
         let (climate, weather) = climate_and_weather();
-        let sun = |hour| Sky { weather: &weather, climate: &climate, hour }.sun().color;
+        let sun = |hour| Sky::new(&weather, &climate, hour).sun().color;
         for (hour, expected) in [(12.0, Vec3::X), (0.0, Vec3::Z), (23.0, Vec3::Z), (18.0, Vec3::X)] {
             assert!(sun(hour).abs_diff_eq(expected, 0.002), "{hour}: {}", sun(hour));
         }
     }
 
     #[test]
+    fn weathers_turn_into_each_other() {
+        let (climate, weather) = climate_and_weather();
+        let mut from = weather.clone();
+        from.fog[0].distance = [0.0, 1000.0];
+        let sky =
+            |progress| Sky { change: Some(Change { from: &from, progress }), ..Sky::new(&weather, &climate, 12.0) };
+        assert_eq!([0.0, 0.25, 1.0].map(|progress| sky(progress).fog().range.y), [1000.0, 750.0, 0.0]);
+    }
+
+    #[test]
+    fn lightning_makes_light_brighter() {
+        let (climate, mut weather) = climate_and_weather();
+        weather.numbers.lightning = [255, 255, 51];
+        let flash = FlashSettings::default().flash(0.5);
+        let sky = Sky { flash, ..Sky::new(&weather, &climate, 12.0) };
+        assert!(sky.sun().color.abs_diff_eq(Vec3::new(1.0, 0.5, 0.2), 0.002), "{}", sky.sun().color);
+        let change = Some(Change { from: &weather, progress: 0.5 });
+        assert!(Sky { change, ..sky }.sun().color.abs_diff_eq(Vec3::X, 0.002));
+    }
+
+    #[test]
     fn the_sun_goes_from_east_to_west() {
         let (climate, weather) = climate_and_weather();
-        let direction = |hour| Sky { weather: &weather, climate: &climate, hour }.direction();
+        let direction = |hour| Sky::new(&weather, &climate, hour).direction();
         assert!(direction(7.0).x < -0.5 && direction(17.0).x > 0.5);
         assert!(direction(12.0).z < -0.99, "{}", direction(12.0));
         // It is always up a bit, also as the moon.

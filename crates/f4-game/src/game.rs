@@ -16,11 +16,12 @@ use f4_script::Natives;
 use f4_ui::Menus;
 use f4_world::{
     ReferenceKey,
+    calendar::Calendar,
     cells::{self, CellRecords, Cells, Change, Clock, Place},
 };
 
 use crate::{
-    calendar::Calendar,
+    day::{Day, here},
     doors,
     footing::Footing,
     hands::Hands,
@@ -59,8 +60,8 @@ pub struct Game {
     pub pace: Pace,
     /// The settings of the player.
     pub settings: CurrentSettings,
-    /// What time it is.
-    pub calendar: Calendar,
+    /// What the weather does where the player is.
+    pub day: Day,
     /// What the player does with keys, mouse and gamepad.
     pub hands: Hands,
     /// Where the player's eyes are.
@@ -77,6 +78,8 @@ pub struct Game {
     has_arrived: bool,
     /// The door that the player uses. They are behind it when the next frame begins, as in the original.
     door: Option<ReferenceKey>,
+    /// The cell that the player is in, for the weather.
+    here: Option<Place>,
 }
 
 impl Game {
@@ -90,10 +93,10 @@ impl Game {
             natives: Natives::default(),
             menus: Menus::default(),
             pace: Pace::default(),
-            calendar: Calendar::new(&forms),
+            day: Day::new(&forms, &mut settings),
             hands: Hands::new(input, settings.group(), &forms),
             settings,
-            engine: Engine { forms, ..engine },
+            engine: Engine { calendar: Calendar::new(&forms), forms, ..engine },
             viewpoint: Viewpoint::default(),
             footing: Footing::default(),
             solids,
@@ -101,6 +104,7 @@ impl Game {
             changes: Vec::new(),
             has_arrived: false,
             door: None,
+            here: None,
         }
     }
 
@@ -139,6 +143,7 @@ impl Game {
                         physics.step(seconds, &mut self.engine.physics_events);
                     }
                 }
+                Stage::Surroundings => self.day.go_on(&mut self.engine, pace.of_world(seconds)),
                 Stage::Picture => self.show(pace.of_world(seconds), screen)?,
                 // What they call does not exist yet.
                 Stage::Actors
@@ -149,7 +154,6 @@ impl Game {
                 | Stage::Scripts
                 | Stage::Placement
                 | Stage::Streaming
-                | Stage::Surroundings
                 | Stage::Effects => {}
             }
         }
@@ -161,7 +165,7 @@ impl Game {
         self.engine.physics_events.clear();
         let seconds = pace.of_world(seconds);
         self.engine.clock.advance(seconds);
-        self.calendar.go_on(seconds);
+        self.engine.calendar.go_on(seconds);
         if let Some(door) = self.door.take() {
             self.go_through(door);
         }
@@ -175,6 +179,22 @@ impl Game {
     fn follow(&mut self, changes: Vec<Change>) {
         self.solids.follow(&changes, &self.engine);
         self.changes.extend(changes);
+        let (here, point) = (here(&self.engine, self.viewpoint.place), self.viewpoint.place);
+        if let Some(place) = here.filter(|_| here != self.here) {
+            self.day.enter(&mut self.engine, place, point);
+        }
+        self.here = here;
+    }
+
+    /// Begins with the likeliest weather of the climate where the player is, and not with any that there can be.
+    pub fn begin_with_usual_weather(&mut self) {
+        let Engine { forms, weather, calendar, .. } = &mut self.engine;
+        let climate = weather.climate.and_then(|climate| forms.get(climate));
+        if let Some(usual) = climate.and_then(|climate| climate.data.weathers.first()) {
+            weather.set(usual.weather, false, calendar.hour);
+            // That forgets the region, so the cell counts as a new one.
+            self.here = None;
+        }
     }
 
     /// Goes to where a door leads. If that is nowhere, the player stays.
@@ -213,7 +233,7 @@ impl Game {
         }
         self.footing.go_on(&mut self.viewpoint, &self.solids.world, wishes.ways, speed, seconds);
         if wishes.hurries {
-            self.calendar.go_on(seconds * (HASTE - 1.0));
+            self.engine.calendar.go_on(seconds * (HASTE - 1.0));
         }
         if wishes.uses {
             self.door = doors::in_reach(&self.viewpoint, &self.engine.references, &self.engine.cells);
@@ -228,16 +248,16 @@ impl Game {
             changes: &changes,
             has_arrived: mem::take(&mut self.has_arrived),
             viewpoint: self.viewpoint,
-            calendar: self.calendar,
+            day: &self.day,
             seconds,
         })
     }
 
     /// Does something with the cells, which need the rest of the game for it.
     fn with_cells<R>(&mut self, action: impl FnOnce(&mut Cells, &mut cells::Game<'_>) -> R) -> R {
-        let Engine { cells, references, forms, .. } = &mut self.engine;
+        let Engine { cells, references, forms, calendar, .. } = &mut self.engine;
         // Nobody knows yet where all enemies are dead.
-        let clock = Clock { hours: self.calendar.whole_hours_passed(), is_cleared: &|_| false, factors: None };
+        let clock = Clock { hours: calendar.whole_hours_passed(), is_cleared: &|_| false, factors: None };
         action(cells, &mut cells::Game { references, forms, clock })
     }
 }

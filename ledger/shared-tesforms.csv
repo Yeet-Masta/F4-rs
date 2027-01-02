@@ -11218,12 +11218,12 @@ address,status,rust_path,note
 0x14048bd70,dropped,,nothing in the executable refers to it
 0x14048be80,todo,,
 0x14048bf70,ported,f4_forms::weather::Weather,
-0x14048c060,todo,,
+0x14048c060,ported,f4_world::weather::sound::hit,crates/f4-oracle/tests/sky/sounds.rs::weathers_sound_the_same
 0x14048c090,ported,f4_forms::weather::Weather,
 0x14048c170,todo,,
-0x14048c220,todo,,
+0x14048c220,ported,f4_scene::sky::clouds::drawn_as,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x14048c280,dropped,,nothing in the executable refers to it
-0x14048c2b0,todo,,
+0x14048c2b0,ported,f4_scene::sky::clouds::drawn_as,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x14048c2f0,ported,f4_forms::weather::Weather,
 0x14048d330,todo,,
 0x14048d700,ported,f4_forms::weather::Weather,
@@ -11282,9 +11282,9 @@ address,status,rust_path,note
 0x14048f3f0,todo,,
 0x14048f420,todo,,
 0x14048f570,todo,,
-0x14048f660,todo,,
-0x14048f730,todo,,
-0x14048f7a0,todo,,
+0x14048f660,ported,f4_world::weather::choice::WeatherChances::pick,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x14048f730,ported,f4_world::weather::choice::WeatherChances::rarest,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
+0x14048f7a0,ported,f4_world::weather::choice::WeatherChances::have,crates/f4-oracle/tests/sky/course.rs::the_same_weathers_follow_each_other
 0x14048f7f0,ported,f4_forms::sky::Climate,
 0x14048faf0,dropped,,only functions and tables that nothing uses refer to it
 0x14048fb90,dropped,,nothing in the executable refers to it

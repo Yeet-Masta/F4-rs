@@ -5,7 +5,7 @@ use std::sync::Arc;
 use f4_forms::Forms;
 use f4_physics::{Event, Physics};
 use f4_script::Request;
-use f4_world::{Clock, Message, References, cells::Cells};
+use f4_world::{Clock, Message, References, calendar::Calendar, cells::Cells, weather::Course};
 
 /// The state of the running game, one field for each of its parts.
 ///
@@ -21,6 +21,10 @@ pub struct Engine {
     pub forms: Arc<Forms>,
     /// Seconds of play, by which people wait and remember.
     pub clock: Clock,
+    /// What time it is in the world.
+    pub calendar: Calendar,
+    /// Which weather there is, and which one comes.
+    pub weather: Course,
     /// What is in the world now.
     pub references: References,
     /// The cells around the player, and what is remembered about the others.

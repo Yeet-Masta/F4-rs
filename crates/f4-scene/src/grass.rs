@@ -10,7 +10,6 @@
 //! [`Visibility`] says from how far away grass is seen and which cells lose theirs.
 
 mod bed;
-mod gusts;
 mod surface;
 mod visibility;
 
@@ -26,7 +25,6 @@ use glam::{Vec2, Vec3};
 use half::f16;
 
 use bed::Bed;
-pub use gusts::Gusts;
 pub use visibility::Visibility;
 
 settings! {

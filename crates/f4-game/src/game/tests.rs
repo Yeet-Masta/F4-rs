@@ -10,6 +10,7 @@ use f4_core::maths::Transform;
 use f4_formats::plugin::Header;
 use f4_forms::{
     FormId, Forms, Link,
+    cell::Cell,
     load_order::{Plugin, Slot},
 };
 use f4_physics::{
@@ -25,8 +26,9 @@ use f4_platform::{
     settings::{SettingsFiles, current::CurrentSettings},
 };
 use f4_world::{
-    Clock, TimeStamp,
+    Clock, Reference, TimeStamp,
     cells::{CellRecords, Change, Place},
+    weather::Course,
 };
 use glam::Vec3;
 
@@ -56,6 +58,13 @@ const FRAC_PI_2: f32 = std::f32::consts::FRAC_PI_2;
 /// before it, and one that is a little behind it. They lead to where one comes out of the house.
 const WRONG_DOORS: [(u32, [f32; 3]); 3] =
     [(0xc02, [5900.0, 2000.0, FLOOR]), (0xc03, [5900.0, 2000.0, FLOOR]), (0xc04, [6040.0, 2000.0, FLOOR])];
+
+/// The weather that the worlds have, and that of a region in the east of the first one.
+const CLIMATE: u32 = 0x810;
+const CALM: u32 = 0x811;
+const STORM: u32 = 0x812;
+const EAST: u32 = 0x813;
+const EAST_BEGINS: f32 = 10_000.0;
 
 const W: i32 = 0x57;
 const E: i32 = 0x45;
@@ -102,10 +111,10 @@ fn door(id: u32, place: [f32; 3], other: u32, [x, y, z, heading]: [f32; 4]) -> V
     thing(id, DOOR, place, &[leads])
 }
 
-/// The same record of something that is not there at first.
-fn switched_off(mut record: Vec<u8>) -> Vec<u8> {
-    const FLAGS: usize = 8;
-    record[FLAGS..][..4].copy_from_slice(&0x800_u32.to_le_bytes());
+/// The same record with other flags.
+fn flagged(mut record: Vec<u8>, flags: u32) -> Vec<u8> {
+    const PLACE: usize = 8;
+    record[PLACE..][..4].copy_from_slice(&flags.to_le_bytes());
     record
 }
 
@@ -118,7 +127,9 @@ fn cell(id: u32, fields: &[Vec<u8>], always: &[Vec<u8>], others: &[Vec<u8>]) -> 
 
 fn square(id: u32, at: [i32; 2], always: &[Vec<u8>], others: &[Vec<u8>]) -> Vec<u8> {
     let [x, y] = at.map(i32::to_le_bytes);
-    cell(id, &[field(b"DATA", &[0, 0]), field(b"XCLC", &[x, y, [0; 4]].concat())], always, others)
+    let fields =
+        [field(b"DATA", &[0, 0]), field(b"XCLC", &[x, y, [0; 4]].concat()), field(b"XCLR", &EAST.to_le_bytes())];
+    cell(id, &fields, always, others)
 }
 
 /// The ground of a square, which is flat.
@@ -129,6 +140,34 @@ fn land(id: u32) -> Vec<u8> {
     // Then how much higher each point is than the one before, and three bytes that nobody knows.
     let heights = field(b"VHGT", &[&first[..], &[0; POINTS + 3]].concat());
     record(b"LAND", id, &[field(b"DATA", &HAS_HEIGHTS.to_le_bytes()), heights])
+}
+
+/// A weather with wind of this speed, which always blows to the east. It takes an hour to come.
+fn weather(id: u32, wind_speed: u8) -> Vec<u8> {
+    let mut numbers = [0; 20];
+    (numbers[0], numbers[3]) = (wind_speed, 255);
+    record(b"WTHR", id, &[field(b"DATA", &numbers)])
+}
+
+/// A list with one weather that always comes.
+fn only(weather: u32) -> Vec<u8> {
+    [weather, 100, 0].map(u32::to_le_bytes).as_flattened().to_vec()
+}
+
+/// A region with a weather of its own, which has everything that is this far in the east.
+fn region(id: u32, weather: u32, west: f32) -> Vec<u8> {
+    const HAS_WEATHER: u32 = 3;
+    const FAR: f32 = 1e6;
+    let corners = numbers(&[west, -FAR, FAR, -FAR, FAR, FAR, west, FAR]);
+    let entry = [HAS_WEATHER, 0].map(u32::to_le_bytes);
+    let fields = [
+        field(b"WNAM", &WORLD.to_le_bytes()),
+        field(b"RPLI", &[0; 4]),
+        field(b"RPLD", &corners),
+        field(b"RDAT", entry.as_flattened()),
+        field(b"RDWT", &only(weather)),
+    ];
+    record(b"REGN", id, &fields)
 }
 
 /// The number of the crate in a square of the world. There is one in each of 12 by 5.
@@ -146,9 +185,10 @@ fn plugin() -> Vec<u8> {
     let squares: Vec<_> = squares.collect();
     let [off, elsewhere, behind] = WRONG_DOORS.map(|(id, place)| door(id, place, DOORS[0], EXITS[0]));
     let house = door(DOORS[0], HOUSE, DOORS[1], EXITS[0]);
-    let persistent = square(WORLD + 1, [0, 0], &[switched_off(off), house, behind], &[]);
-    let other_persistent = square(OTHER_WORLD + 1, [0, 0], &[elsewhere], &[]);
-    let world = |id| record(b"WRLD", id, &[field(b"DATA", &[0])]);
+    let of_world = |id, always: &[Vec<u8>]| flagged(square(id, [0, 0], always, &[]), Cell::IS_PERSISTENT);
+    let persistent = of_world(WORLD + 1, &[flagged(off, Reference::DISABLED), house, behind]);
+    let other_persistent = of_world(OTHER_WORLD + 1, &[elsewhere]);
+    let world = |id| record(b"WRLD", id, &[field(b"DATA", &[0]), field(b"CNAM", &CLIMATE.to_le_bytes())]);
     let worlds = [
         world(WORLD),
         group(WORLD, 1, &[persistent, group(0, 4, &[group(0, 5, &squares)])]),
@@ -161,6 +201,9 @@ fn plugin() -> Vec<u8> {
         record(b"TES4", 0, &[]),
         top_group(b"DOOR", &[record(b"DOOR", DOOR, &[])]),
         top_group(b"MISC", &[record(b"MISC", CRATE, &[])]),
+        top_group(b"WTHR", &[weather(CALM, 0), weather(STORM, 255)]),
+        top_group(b"CLMT", &[record(b"CLMT", CLIMATE, &[field(b"WLST", &only(CALM))])]),
+        top_group(b"REGN", &[region(EAST, STORM, EAST_BEGINS)]),
         top_group(b"CELL", &[group(0, 2, &[group(0, 3, &[room])])]),
         top_group(b"WRLD", &worlds),
     ]
@@ -343,15 +386,15 @@ fn a_menu_stops_time_and_the_player_but_not_the_keys() {
     assert_eq!(begun.elapsed(play.game.engine.clock), 0.2);
     // A minute is 20 in the game, and 2,000 with T.
     let hours = |seconds: f32| seconds * 20.0 / 3600.0;
-    assert!((play.game.calendar.hour - 12.0 - hours(0.1)).abs() < 1e-5);
+    assert!((play.game.engine.calendar.hour - 12.0 - hours(0.1)).abs() < 1e-5);
     play.frame(&[T]);
-    assert!((play.game.calendar.hour - 12.0 - hours(0.2 + 0.1 * 99.0)).abs() < 1e-5);
-    let (clock, calendar) = (play.game.engine.clock, play.game.calendar);
+    assert!((play.game.engine.calendar.hour - 12.0 - hours(0.2 + 0.1 * 99.0)).abs() < 1e-5);
+    let (clock, calendar) = (play.game.engine.clock, play.game.engine.calendar);
 
     play.game.pace = Pace::Paused;
     play.frame(&[W, T, E, ESCAPE]);
     assert_eq!((play.seen.viewpoint.place.x, play.seen.seconds), (2040.0, 0.0));
-    assert_eq!((play.game.engine.clock, play.game.calendar), (clock, calendar));
+    assert_eq!((play.game.engine.clock, play.game.engine.calendar), (clock, calendar));
     assert!(play.game.wants_to_leave);
 }
 
@@ -447,6 +490,51 @@ fn a_door_leads_into_a_room_and_out_again() {
     assert!(play.seen.has_arrived);
     assert_eq!(play.seen.viewpoint.place, Vec3::new(5900.0, 2000.0, FLOOR + Viewpoint::HEIGHT));
     assert_eq!(play.around(), outside);
+}
+
+#[test]
+fn weather_follows_the_player_and_waits_in_rooms() {
+    let weather = |play: &Play| {
+        let Course { weather, before, .. } = play.game.engine.weather;
+        [weather, before].map(|weather| weather.map(|weather| weather.id.0))
+    };
+    let has_sky = |play: &Play| play.game.day.sky(&play.game.engine).is_some();
+    let mut play = Play::at(EAST_BEGINS - 600.0);
+    play.frame(&[]);
+    assert_eq!(weather(&play), [Some(CALM), None]);
+    assert!(has_sky(&play));
+    // Two frames further, the region begins. The storm takes its time.
+    while play.game.viewpoint.place.x < EAST_BEGINS {
+        play.frame(&[W, LEFT_SHIFT]);
+    }
+    play.frame(&[]);
+    assert_eq!(weather(&play), [Some(CALM), None], "only the next square can have another weather");
+    while play.game.viewpoint.place.x < 3.0 * 4096.0 {
+        play.frame(&[W, LEFT_SHIFT]);
+    }
+    play.frame(&[]);
+    assert_eq!(weather(&play), [Some(STORM), Some(CALM)]);
+    let early = play.game.day.wind.speed;
+    play.frame(&[T]);
+    play.frame(&[]);
+    let later = play.game.day.wind.speed;
+    assert!(early < later && later < 1.0, "{early} {later}");
+
+    play.game.go_to(Place::Room(Link::new(FormId(ROOM))), Viewpoint::default());
+    let hour = play.game.engine.calendar.hour;
+    (0..40).for_each(|_| play.frame(&[T]));
+    assert!(!has_sky(&play));
+    assert_eq!(weather(&play), [Some(STORM), Some(CALM)]);
+    assert!(play.game.engine.calendar.hour > hour + 2.0);
+
+    // Outside, the storm has come meanwhile.
+    let east = Viewpoint { place: Vec3::new(3.5 * 4096.0, 2000.0, FLOOR), ..Viewpoint::default() };
+    play.game.go_to(Place::Square(Link::new(FormId(WORLD)), [3, 0]), east);
+    play.frame(&[]);
+    assert_eq!(weather(&play), [Some(STORM), None]);
+    assert_eq!(play.game.day.wind.speed, 1.0);
+    play.game.begin_with_usual_weather();
+    assert_eq!(weather(&play), [Some(CALM), None]);
 }
 
 #[test]

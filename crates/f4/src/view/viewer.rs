@@ -106,10 +106,16 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
 
     /// Draws a picture. It waits for what has to be there, if the player has just arrived.
     pub fn draw(&mut self, picture: &Picture<'_>) -> Result<(CommandEncoder, Texture)> {
-        let &Picture { engine, changes, has_arrived, viewpoint, calendar, seconds } = picture;
+        let &Picture { engine, changes, has_arrived, viewpoint, day, seconds } = picture;
         self.look_around(engine)?;
         let scene = self.scene.as_ref().context("the player is nowhere")?;
-        let moment = scene.moment(calendar.hour)?;
+        let moment = scene.moment(day, engine)?;
+        if let Some(sky) = &moment.sky {
+            let climate = engine.weather.climate;
+            let parts = self.sky.take().filter(|parts| parts.climate == climate);
+            let parts = self.sky.insert(parts.unwrap_or_else(|| SkyParts::new(&self.library, sky, climate)));
+            parts.follow(&self.library, sky, has_arrived);
+        }
         let view = camera(&viewpoint, self.size);
         self.around.follow(changes, engine, &view, &moment);
         if has_arrived {
@@ -166,9 +172,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             }
             Some(Here::World(world)) => {
                 let world = self.game.forms.get(world).context("there is no such world")?;
-                let scene = Scene::world(self.game, world)?;
-                self.sky = scene.sky().map(|sky| SkyParts::new(&self.library, &sky));
-                self.scene = Some(scene);
+                self.scene = Some(Scene::world(self.game, world)?);
                 if self.far.as_ref().is_none_or(|far| far.world().id != world.id) {
                     let missing = engine.references.iter().filter(|(_, reference)| reference.is_disabled());
                     let missing = missing.map(|(_, reference)| reference.id()).collect();

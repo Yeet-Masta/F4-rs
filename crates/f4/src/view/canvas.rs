@@ -23,6 +23,7 @@ use f4_render::{
     water_pass::{Water, WaterPass},
 };
 use f4_scene::{distant::LoadedCells, image};
+use f4_world::weather::Downpour;
 use wgpu::{CommandEncoder, CommandEncoderDescriptor, Device, Queue, Texture, TextureView};
 
 use super::{
@@ -323,7 +324,8 @@ impl<'a> Canvas<'a> {
     ) -> Result<(CommandEncoder, Texture)> {
         let &Shot { view, sight, lights, moment, seconds, passed, mover, colors, .. } = shot;
         let mut hidden = Hidden::new(view, sight);
-        self.frame.set(&self.queue, &Frame::still(view, moment.fog));
+        let Downpour { wetness, rain, .. } = moment.downpour;
+        self.frame.set(&self.queue, &Frame { wetness, rain, ..Frame::still(view, moment.fog) });
         let mut turning = Ready::default();
         let solid = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| thing.place.turns());
         for thing in solid.chain(mover.iter().flat_map(|mover| &mover.solid)) {
@@ -376,17 +378,18 @@ impl<'a> Canvas<'a> {
         let (targets, lit) = (&self.targets, &self.lit);
         self.water.draw_surface(&mut commands, &lit.image, &targets.depth, &waters);
         draw_layers(&mut commands, &lit.image, &targets.depth, &clear);
-        let finish = image::finish(moment.image_space);
+        let finish = image::finish(&moment.image_space);
         let shown = self.finish.draw(&mut commands, &lit.image, (&finish, passed), colors)?;
         Ok((commands, shown))
     }
 
     /// Draws the sky behind everything else, and the glare of the sun as far as one sees the sun.
     fn draw_sky(&mut self, mut commands: CommandEncoder, shot: &Shot<'_>) -> Result<CommandEncoder> {
-        let Some((parts, sky)) = shot.sky.zip(shot.moment.sky) else { return Ok(commands) };
+        let moment = shot.moment;
+        let Some((parts, sky)) = shot.sky.zip(moment.sky) else { return Ok(commands) };
         let (view, depth) = (shot.view, &self.targets.depth);
-        let strength = shot.moment.image_space.light.sky_scale;
-        let (mut layers, glare) = parts.prepare(&mut self.sky, view, &sky, (shot.seconds, strength))?;
+        let strength = moment.image_space.light.sky_scale;
+        let (mut layers, glare) = parts.prepare(&mut self.sky, view, &sky, (moment, strength))?;
         if let Some(glare) = &glare {
             let (sun, place) = glare.sun();
             if shot.is_first {

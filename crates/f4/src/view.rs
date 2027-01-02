@@ -24,10 +24,10 @@ mod viewer;
 mod waters;
 mod window;
 
-use std::{fs, io::Write, path::Path, sync::Arc, thread};
+use std::{fs, io::Write, path::Path, sync::Arc, thread, time::SystemTime};
 
 use anyhow::{Context, Result};
-use f4_core::name::Name;
+use f4_core::{name::Name, random::Random};
 use f4_formats::shader::read_shaders;
 use f4_forms::{
     Link,
@@ -108,7 +108,7 @@ impl Wish<'_> {
         let (forms, files) = (Arc::clone(&game.forms), Arc::clone(&game.installed.files));
         let sources = Sources { forms, records: Arc::new(game.records()?), files };
         let mut running = Running::new(sources, settings, controls);
-        running.calendar.hour = self.hour.unwrap_or(NOON);
+        running.engine.calendar.hour = self.hour.unwrap_or(NOON);
         let viewpoint = match self.from {
             Some([x, y, z, heading, pitch]) => {
                 Viewpoint { place: [x, y, z].into(), heading: heading.to_radians(), pitch: pitch.to_radians() }
@@ -119,6 +119,8 @@ impl Wish<'_> {
             }
         };
         running.go_to(place, viewpoint);
+        // A picture of a place is the same each time.
+        running.begin_with_usual_weather();
         writeln!(out, "seen from {viewpoint}")?;
         Ok(running)
     }
@@ -172,7 +174,10 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
 /// Writes where a walk ended, and what was not there to walk on.
 fn farewell(out: &mut impl Write, running: &Running) -> Result<()> {
     running.solids.problems.iter().try_for_each(|problem| writeln!(out, "  cannot read {problem}"))?;
-    Ok(writeln!(out, "left at {} at {:.1} hours", running.viewpoint, running.calendar.hour)?)
+    let weather = running.engine.weather.weather.and_then(|weather| running.engine.forms.get(weather));
+    let weather =
+        weather.and_then(|weather| weather.name).map_or_else(|| "no weather".to_owned(), |name| name.to_string());
+    Ok(writeln!(out, "left at {} at {:.1} hours, {weather}", running.viewpoint, running.engine.calendar.hour)?)
 }
 
 /// Begins a game without a window, draws its first picture, and does something with both.
@@ -200,7 +205,10 @@ fn without_window<W: Write, R>(
 /// Opens a window in which one plays.
 pub fn walk(out: &mut impl Write, wish: &Wish<'_>) -> Result<()> {
     let game = load(out, &wish.options)?;
-    let running = wish.begin(out, &game)?;
+    let mut running = wish.begin(out, &game)?;
+    // Each walk has another weather.
+    let seed = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(1, |time| time.subsec_nanos());
+    running.day.dice = Random::new(seed);
     let events = EventLoop::new()?;
     let card = Card::new(InstanceDescriptor::new_with_display_handle(Box::new(events.owned_display_handle())))?;
     let guest = wish.guest.as_ref();
