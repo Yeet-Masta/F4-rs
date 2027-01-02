@@ -10,6 +10,7 @@ use f4_forms::{FormId, equipment::WeaponKind};
 use f4_oracle::game::game;
 use f4_ui::{
     hud::{
+        self, Place,
         ammo::{Ammunition, ChosenAmmunition, HeldWeapon, ThrowableKind, Throwables},
         compass::Surroundings,
         effects::{Cause, ShownEffect, Urgency},
@@ -32,6 +33,7 @@ use f4_world::{Reference, ReferenceKey, References};
 use glam::Vec3;
 
 use super::{
+    movie::Engine,
     player::Replaced,
     world::{Address, call, lock, memory},
 };
@@ -257,6 +259,14 @@ fn the_same_is_found_out_first() {
     let silent = [Model::Messages, Model::Perks, Model::Condition];
     let theirs: Vec<_> = theirs.into_iter().filter(|model| !silent.contains(model)).collect();
     assert_eq!(*world.asked.borrow(), theirs);
+}
+
+/// The prompt and the small list of a container have a task of their own.
+#[test]
+fn two_places_of_the_movie_are_left() {
+    let made: Vec<_> = hud::parts::<Engine>().into_iter().map(|(place, _)| place).collect();
+    let left: Vec<_> = Place::ALL.iter().filter(|place| !made.contains(place)).collect();
+    assert_eq!((made.len(), left), (28, vec![&Place::Rollover, &Place::QuickContainer]));
 }
 
 /// Each answer arrives where the HUD looks for it.

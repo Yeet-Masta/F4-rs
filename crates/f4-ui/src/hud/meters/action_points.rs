@@ -10,7 +10,7 @@ use crate::{
         message::{MeterKind, Order},
         meter::{Bar, Meter, ValueMeter},
         modes::{Mode, Part},
-        panel::{Moment, Panel},
+        panel::Panel,
         values::Watch,
     },
     movie::{Movie, Value},
@@ -70,12 +70,12 @@ impl ActionPointsMeter {
     }
 
     /// Shows how it is now. Without `always`, the meter stays away while nothing is missing.
-    fn show<E: Host>(&mut self, always: bool, now: &Moment, scene: &mut Scene<'_, '_, E>) {
+    fn show<E: Host>(&mut self, always: bool, scene: &mut Scene<'_, '_, E>) {
         let left = scene.reach.engine.vitals().action_points.percent_left();
         if always || left < 100.0 {
-            self.meter.meter.show_percent(scene.reach.movie, left, now);
+            self.meter.meter.show_percent(scene.reach.movie, left, &scene.now);
         } else {
-            self.meter.meter.set_percent(scene.reach.movie, left, now);
+            self.meter.meter.set_percent(scene.reach.movie, left, &scene.now);
         }
     }
 
@@ -128,19 +128,18 @@ impl<E: Host> Widget<E> for ActionPointsMeter {
         if let Some(Some(costs)) = scene.news(&mut self.costs) {
             self.show_costs(&costs, scene);
         }
-        let now = scene.now;
         make_room(&mut self.meter.meter.bar.panel, scene);
         let Vitals { fatigue, .. } = scene.reach.engine.vitals();
         let covered = limited(fatigue / scene.reach.engine.meter_settings().tuning.lethal_fatigue, 1.0);
         self.meter.meter.bar.fill_second(scene.reach.movie, covered * 100.0);
-        self.show(self.is_kept, &now, scene);
-        self.meter.meter.bar.panel.update(scene.reach.movie, &now);
+        self.show(self.is_kept, scene);
+        self.meter.meter.bar.panel.update(scene.reach.movie, &scene.now);
     }
 
     fn take(&mut self, order: &Order, scene: &mut Scene<'_, '_, E>) -> bool {
         let now = scene.now;
         if *order == Order::RefreshMeters {
-            self.show(true, &now, scene);
+            self.show(true, scene);
             return false;
         }
         let left = scene.reach.engine.vitals().action_points.percent_left();

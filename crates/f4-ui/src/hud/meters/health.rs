@@ -9,7 +9,7 @@ use crate::{
         message::{MeterKind, Order},
         meter::{Bar, Meter, ValueMeter},
         modes::{Mode, Part},
-        panel::{Moment, Panel},
+        panel::Panel,
         radiation::RadiationShare,
         values::Watch,
     },
@@ -59,15 +59,15 @@ impl HealthMeter {
     }
 
     /// Shows how it is now. Without `always`, the meter stays away while nothing is missing.
-    fn show<E: Host>(&mut self, always: bool, now: &Moment, scene: &mut Scene<'_, '_, E>) {
+    fn show<E: Host>(&mut self, always: bool, scene: &mut Scene<'_, '_, E>) {
         let Vitals { health, coming_health, .. } = scene.reach.engine.vitals();
         let (left, movie) = (health.percent_left(), &mut *scene.reach.movie);
         let coming = limited(coming_health * 100.0, 100.0);
         if always || coming > 0.0 || left < 100.0 {
-            self.meter.meter.show_percent(movie, left, now);
+            self.meter.meter.show_percent(movie, left, &scene.now);
             self.meter.meter.bar.fill_second(movie, (coming + left).min(100.0));
         } else {
-            self.meter.meter.set_percent(movie, left, now);
+            self.meter.meter.set_percent(movie, left, &scene.now);
         }
     }
 }
@@ -94,20 +94,19 @@ impl<E: Host> Widget<E> for HealthMeter {
     }
 
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        let now = scene.now;
         make_room(&mut self.meter.meter.bar.panel, scene);
         if let Some(share) = scene.news(&mut self.radiation) {
             let share = share.map_or(0.0, |RadiationShare(share)| share);
             show_radiation(scene.reach.movie, self.radiation_bar.as_ref(), share);
         }
-        self.show(self.is_kept, &now, scene);
-        self.meter.meter.bar.panel.update(scene.reach.movie, &now);
+        self.show(self.is_kept, scene);
+        self.meter.meter.bar.panel.update(scene.reach.movie, &scene.now);
     }
 
     fn take(&mut self, order: &Order, scene: &mut Scene<'_, '_, E>) -> bool {
         let now = scene.now;
         if *order == Order::RefreshMeters {
-            self.show(true, &now, scene);
+            self.show(true, scene);
             return false;
         }
         let left = scene.reach.engine.vitals().health.percent_left();
