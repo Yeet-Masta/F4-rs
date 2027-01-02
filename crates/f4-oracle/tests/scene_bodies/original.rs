@@ -53,10 +53,24 @@ impl<'a> Stage<'a> {
         const MODE: usize = 0x15c;
         const OWNER: usize = 0x6d0;
         const ADD_NOW: i32 = 1;
+        const LIBRARY: usize = 0x5d0;
+        const ITEMS: usize = 0x28;
+        const FLAGS: usize = 1;
+        const IS_NEVER_WEIGHED: u32 = 2;
+        const FIXED: usize = 0;
+        const KEYFRAMED: usize = 2;
         let (mut physics, mut world) = (havok::World::new(game), Memory::new());
         world.set(PHYSICS, physics.memory.address());
         world.set(MODE, ADD_NOW);
         physics.memory.set(OWNER, world.address());
+        // SAFETY: the library of `hknpMotionProperties`, which has its list here. `bhkWorld` marks these two, so that nobody
+        // weighs what never moves or is moved by the game.
+        unsafe {
+            let all = *physics.memory.get::<*const *mut [u32; 16]>(LIBRARY).byte_add(ITEMS);
+            for index in [FIXED, KEYFRAMED] {
+                (*all.add(index))[FLAGS] |= IS_NEVER_WEIGHED;
+            }
+        }
         Self { physics, world }
     }
 
@@ -210,6 +224,7 @@ impl<'a> Thing<'a> {
             // SAFETY: the signature of `NiStream::RegisterLoader`, with the functions that make these objects.
             unsafe {
                 let register: unsafe extern "win64" fn(*const i8, usize) = game.function(0x1_41bb_a390);
+                register(c"BSXFlags".as_ptr(), 0x1_41ca_dd80);
                 register(c"bhkNPCollisionObject".as_ptr(), 0x1_41d7_eb20);
                 register(c"bhkPhysicsSystem".as_ptr(), 0x1_41d8_3830);
                 register(c"bhkRagdollSystem".as_ptr(), 0x1_41d8_5020);
@@ -274,6 +289,11 @@ impl Tie<'_> {
     pub fn flags(self) -> u16 {
         // SAFETY: a `NiCollisionObject` of Bethesda's has its flags here.
         unsafe { self.object.get(Self::FLAGS) }
+    }
+
+    pub fn add_flag(self, flag: u16) {
+        // SAFETY: as above.
+        unsafe { self.object.set(Self::FLAGS, self.flags() | flag) };
     }
 
     /// The address of its `bhkPhysicsSystem`.
@@ -383,6 +403,8 @@ impl Stage<'_> {
             flags if flags & Body::KEYFRAMED != 0 => Motion::Keyframed,
             _ => Motion::Dynamic,
         };
+        let rests = body.index != havok::NONE && body.flags & (Body::ACTIVE | Body::STATIC) == 0;
+        let is_waking = rests && self.physics.island(body.index).is_marked;
         State {
             place: Transform { translation: place.translation * METER, ..place },
             motion: mover,
@@ -392,7 +414,7 @@ impl Stage<'_> {
             velocity: velocity * METER,
             spin,
             filter: body.filter,
-            is_awake: body.flags & Body::ACTIVE != 0,
+            is_awake: body.flags & Body::ACTIVE != 0 || is_waking,
         }
     }
 

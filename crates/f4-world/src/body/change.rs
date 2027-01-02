@@ -42,6 +42,14 @@ impl Bodies {
         }
     }
 
+    /// Says whether an animation [moves](TieFlags::ANIMATED) the object of a body, as it does with the bones of somebody
+    /// who has a ragdoll.
+    pub fn set_animated(&mut self, part: usize, is_animated: bool) {
+        if let Some(Link::Body(tie)) = self.parts.get_mut(part).map(|part| &mut part.link) {
+            tie.flags.set(TieFlags::ANIMATED, is_animated);
+        }
+    }
+
     /// Changes how fast all bodies that can fall move, from an object down.
     pub fn set_velocity(&self, physics: &mut dyn BodyWorld, part: usize, linear: Vec3, how: Velocities) {
         self.change_speed(physics, part, |now| Velocity { linear: how.make(now.linear, linear), ..now });

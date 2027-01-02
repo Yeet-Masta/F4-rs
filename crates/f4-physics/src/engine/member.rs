@@ -447,7 +447,7 @@ impl Engine {
 
     /// What the shape of a body weighs in its size, in the body, if a cubic meter of it weighs 1 kg. The center and the
     /// inertia of what is [held together](Self::attach) follow from this, and not from what the body has by itself.
-    fn weight_of_shape(&self, key: BodyKey) -> Option<Weight> {
+    pub(super) fn weight_of_shape(&self, key: BodyKey) -> Option<Weight> {
         let (shape, scale) = self.world.shape(key)?;
         let known = self.bodies.get(key)?.shape_mass.or_else(|| Mass::of(shape))?;
         Some(Weight::from(known).scaled(scale))

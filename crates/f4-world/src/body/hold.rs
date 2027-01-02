@@ -53,7 +53,9 @@ impl Bodies {
         if forgets {
             for body in bodies {
                 let mass = physics.own_mass(body);
-                physics.change(body, Change::Mass(mass));
+                if physics.body(body).is_some_and(|state| state.motion == Motion::Dynamic) {
+                    physics.change(body, Change::Mass(mass));
+                }
             }
         }
     }

@@ -85,12 +85,15 @@ pub enum Owner {
 }
 
 impl SavedBodies {
-    /// Reads what a save keeps for a thing that physics has moved.
+    /// Reads what a save keeps for a thing that physics has moved. That is nothing if its mesh was not loaded.
     ///
     /// # Errors
     ///
     /// If it ends too early, or has more than it should.
-    pub fn read(block: &Block) -> Result<Self> {
+    pub fn read(block: &Block) -> Result<Option<Self>> {
+        if block.contents.is_empty() {
+            return Ok(None);
+        }
         // No form is named in here.
         let forms = FormNumbers::default();
         let mut reader = Reader::new(&block.contents, &forms, block.layout);
@@ -114,7 +117,7 @@ impl SavedBodies {
             bodies.push(SavedBody { pose, state, velocity });
         }
         reader.finish()?;
-        Ok(Self { lean, bodies, severed })
+        Ok(Some(Self { lean, bodies, severed }))
     }
 
     /// Writes it as the game does, in the layout of a version.

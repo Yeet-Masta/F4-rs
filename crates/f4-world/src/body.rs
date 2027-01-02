@@ -17,7 +17,7 @@
 //!
 //! Objects are in the order of the mesh, each before its children. All functions here go through them in this order, and
 //! physics gives another result in another one. The first body of a thing is special: it is what others are
-//! [joined](Bodies::join) to, and what the whole thing can [go along](Bodies::go_along) with.
+//! [joined](Bodies::join) to, and what the whole thing can go [along](Leader::FirstBody) with.
 
 mod change;
 mod engine;
@@ -30,7 +30,7 @@ use std::sync::Arc;
 
 use bitflags::bitflags;
 use f4_core::{maths::Transform, name::Name};
-use f4_physics::{BodyKey, Change, Motion, Pose, System, SystemKey, engine::Start};
+use f4_physics::{BodyKey, Filter, Motion, Pose, System, SystemKey, engine::Start};
 use glam::Quat;
 
 pub use self::{
@@ -95,6 +95,19 @@ bitflags! {
 
         const _ = !0;
     }
+}
+
+/// Who decides where a whole thing is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Leader {
+    /// Whoever [puts](Bodies::set_place) it somewhere. Bodies that fall only take their own objects along, such as the
+    /// bones of a ragdoll.
+    #[default]
+    Place,
+    /// Its first body, if that can fall and no joint holds it. So something that was dropped gets another place in its
+    /// cell, and the update [tells](Moved) of it. Bodies that are [held at first](f4_physics::Body::starts_held) are only
+    /// moved by the game until something else is [said](Bodies::set_motion).
+    FirstBody,
 }
 
 /// The objects of one thing in the world, and its bodies.
@@ -183,25 +196,25 @@ impl Bodies {
 
     /// Brings the bodies into the world of physics, to where their objects are. Those that are [hidden](BodyWorld::hide)
     /// do not come back.
-    pub fn enter(&mut self, physics: &mut dyn BodyWorld, start: Start) {
+    ///
+    /// All bodies come into one [group](Filter::group), so that they do not collide with each other: that of the first
+    /// one, or a `new` one if it has none.
+    pub fn enter(&mut self, physics: &mut dyn BodyWorld, start: Start, leader: Leader, new: u16) {
         self.place_all();
+        let first = self.first_tied(0).and_then(|first| self.filter(physics, first));
+        let group = first.map(|filter| filter.group).filter(|&group| group != 0).unwrap_or(new);
         for index in 0..self.systems.len() {
             if self.systems[index].key.is_none_or(|key| physics.bodies(key).is_empty()) {
-                let system = self.placed(index);
+                let system = self.placed(index, leader, group);
                 let size = Transform { scale: self.size, ..Transform::IDENTITY };
                 self.systems[index].key = Some(physics.add_as(&system, &size, start));
             }
         }
-        for part in 0..self.parts.len() {
-            let Some(held) =
-                self.body(physics, part).filter(|_| self.described(part).is_some_and(|body| body.starts_held))
-            else {
-                continue;
-            };
-            physics.change(held, Change::Motion(Motion::Keyframed));
-        }
         for flags in self.parts.iter_mut().filter_map(Part::flags_mut) {
             flags.remove(TieFlags::TELLS);
+        }
+        if leader == Leader::FirstBody {
+            self.go_along(physics);
         }
     }
 
@@ -281,9 +294,9 @@ impl Bodies {
         self.parts[part].world = parent.map_or(place, |parent| self.parts[parent].world * place);
     }
 
-    /// The bodies of a system where their objects are, divided by the size that they will get. Those without an object
+    /// The bodies of a system in a group and where their objects are, divided by the size that they will get. Those without an object
     /// are as far from the first one as in the mesh.
-    fn placed(&self, index: usize) -> System {
+    fn placed(&self, index: usize, leader: Leader, group: u16) -> System {
         let mut system = System::clone(&self.systems[index].system);
         let ties = (0..self.parts.len()).filter_map(|part| Some((self.tie(part)?, pose_of(&self.parts[part].world))));
         let ties: Vec<_> = ties.filter(|(tie, _)| tie.system == index).collect();
@@ -296,13 +309,18 @@ impl Bodies {
                 rotation: base.rotation * described.pose.rotation,
             });
             described.pose = Pose { position: pose.position / self.size, ..pose };
+            if tied.is_some() {
+                described.filter.group = group;
+            }
+            if described.starts_held && leader == Leader::FirstBody {
+                described.motion = Motion::Keyframed;
+            }
         }
         system
     }
 
-    /// Lets the whole thing go along with its first body, if that can fall and nothing holds it. That is how something
-    /// that was dropped gets another place in its cell. The update [tells](Moved) of it then.
-    pub fn go_along(&mut self, physics: &dyn BodyWorld) {
+    /// Lets the whole thing go along with its first body, if that can fall and nothing holds it.
+    fn go_along(&mut self, physics: &dyn BodyWorld) {
         const LEADS: TieFlags = TieFlags::TELLS.union(TieFlags::MOVES_PLACE);
         let Some(first) = self.first_tied(0) else { return };
         if self.motion(physics, first) != Some(Motion::Dynamic) || self.is_anchored(first) {
