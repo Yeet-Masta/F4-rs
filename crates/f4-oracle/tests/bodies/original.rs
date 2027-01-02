@@ -735,16 +735,19 @@ impl<'a> World<'a> {
         }
     }
 
-    /// `clearAllScheduledBodyChanges`, which the end of a step calls. The step also empties the list of new pairs when it
-    /// has looked for their contacts.
+    /// What is left of a step without time: `updatePreviousAabbsOfActiveBodies` after the contacts were found,
+    /// `resetPreviousAabbsAndFlagsOfStaticBodies`, and `clearAllScheduledBodyChanges`. The step also empties the list of new
+    /// pairs when it has looked for their contacts.
     pub fn finish(&mut self) {
         const BODIES: usize = 0x10;
         // SAFETY: a `hknpCollisionCacheManager` has the list here, whose second part says how long it is.
         unsafe { self.memory.get::<*mut u32>(0x1f0).byte_add(Self::NEW_PAIRS + size_of::<usize>()).write(0) };
-        // SAFETY: its signature.
-        unsafe {
-            let clear: unsafe extern "win64" fn(*mut c_void) = self.game.function(0x1_416e_5250);
-            clear(self.address().byte_add(BODIES).cast());
+        for address in [0x1_416e_4c60, 0x1_416e_4d20, 0x1_416e_5250] {
+            // SAFETY: the signature of all three, which are functions of the `hknpBodyManager` in the world.
+            unsafe {
+                let change: unsafe extern "win64" fn(*mut c_void) = self.game.function(address);
+                change(self.address().byte_add(BODIES).cast());
+            }
         }
     }
 

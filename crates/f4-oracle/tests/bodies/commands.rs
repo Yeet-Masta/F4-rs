@@ -206,9 +206,9 @@ impl<'a> Both<'a> {
         let (ours, theirs) = (self.ours.details(key).unwrap(), self.theirs.body(number(key)));
         let name = |what: &str| format!("{what} of body {}", number(key));
         let place = theirs.place.transform();
-        // A rotation is kept in steps of 1/30,000. Where the last digits decide about a step, two such rotations come
-        // between the turned body and one that is held together with it.
-        let tolerance = if self.is_weighed { 4e-4 } else { 2e-4 };
+        // A rotation is kept in steps of 1/30,000 for each of its four numbers. Where the last digits decide about a step,
+        // one such rotation comes between a turned body and its motion, and two between bodies that are held together.
+        let tolerance = 4e-4;
         let arm = if self.is_weighed { ours.center.length() } else { 0.0 };
         self.close(&name("position"), ours.place.position, place.translation, 5e-4 + tolerance * arm);
         for axis in 0..3 {
@@ -254,6 +254,11 @@ impl<'a> Both<'a> {
         self.same(&name("bounds"), is_empty(ours.bounds), theirs.bounds[0][0] == u16::MAX);
         if !self.is_solid(key) {
             return;
+        }
+        let last = (ours.last_bounds, self.theirs.last_bounds(number(key)));
+        for axis in 0..3 {
+            self.near(&name("old low bounds"), last.0.min[axis], last.1[0][axis], 2);
+            self.near(&name("old high bounds"), last.0.max[axis], last.1[1][axis], 2);
         }
         self.close(&name("radius"), Vec3::splat(ours.radius), Vec3::splat(half(theirs.radius)), 1.0 / 64.0);
         // Masses are rounded to about half a percent, and so is how fast a hit makes something.
@@ -425,6 +430,7 @@ impl<'a> Both<'a> {
     /// Lets both do what has to be done between two steps.
     fn prepare(&mut self) {
         self.ours.prepare();
+        self.ours.remember_bounds();
         self.ours.finish();
         self.theirs.prepare();
         self.theirs.finish();
@@ -786,6 +792,10 @@ fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) 
                     is_close = both.is_close_call(&changed);
                 }
                 both.command(key, &mut random);
+                if random.below(8) == 0 && both.marked().difference(&marked).count() <= 1 {
+                    both.done.push("prepare".into());
+                    both.prepare();
+                }
             }
             if is_close || both.is_close_call(&changed) {
                 close_calls += 1;

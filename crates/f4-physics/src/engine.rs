@@ -307,10 +307,28 @@ impl Engine {
         self.wake_marked();
     }
 
+    /// Remembers the cells of all bodies that are awake, once it is known which others came into them. From the next step
+    /// on, these are the [last ones](Body::last_bounds).
+    pub fn remember_bounds(&mut self) {
+        for key in &self.awake {
+            if let Some(body) = self.bodies.get_mut(*key) {
+                body.last_bounds = body.bounds;
+            }
+        }
+    }
+
     /// Forgets what was [to do](Self::todo), the [pairs](Self::new_pairs), and who [woke](Self::woken) or should
     /// [rest](Self::tired), at the end of a step that has seen to it.
     pub fn finish(&mut self) {
-        self.todo.clear();
+        for todo in self.todo.drain(..).filter(|todo| todo.contacts) {
+            if let Some(body) = self.bodies.get_mut(todo.body).filter(|body| body.motion.is_none()) {
+                body.last_bounds = body.bounds;
+                (body.drift.turned, body.drift.moved) = (0, 0);
+                body.needs_contacts = false;
+                body.drops_contacts = false;
+                body.has_new_bounds = false;
+            }
+        }
         self.todo_places.clear();
         self.new_pairs.clear();
         self.woken.clear();
@@ -444,6 +462,7 @@ impl Physics for Engine {
     fn step(&mut self, seconds: f32, _: &mut Vec<Event>) {
         self.prepare();
         self.seconds = seconds;
+        self.remember_bounds();
         self.finish();
     }
 }

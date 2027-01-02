@@ -211,9 +211,13 @@ fn a_space_moves_with_the_player() {
     engine.set_gravity(Vec3::Z * -5.0 * METER);
     assert_eq!(engine.gravity(), Vec3::Z * -5.0);
     let body = add(&mut engine, Motion::Dynamic, 1040.0, Start::Awake);
+    // This one is outside at first, where nobody knows how far.
+    let far = add(&mut engine, Motion::Dynamic, 1500.0, Start::Awake);
     let cells = engine.details(body).unwrap().bounds;
     assert!(engine.recenter(Vec3::X * 500.0 * METER).is_empty());
     let moved = engine.details(body).unwrap().bounds;
     assert!(moved.min[0] < cells.min[0] - 7_000 && moved.min[1] == cells.min[1], "{moved:?} after {cells:?}");
-    assert_eq!(engine.recenter(Vec3::X * -50_000.0 * METER), [body]);
+    let far = engine.details(far).unwrap().bounds;
+    assert!(far.min[0] > moved.min[0] + 7_000 && !far.is_at_border(), "{far:?}");
+    assert_eq!(engine.recenter(Vec3::X * -50_000.0 * METER).len(), 2);
 }
