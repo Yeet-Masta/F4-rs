@@ -20,13 +20,12 @@ use f4_ui::{
     hud::{
         self, Host, Hud, Make, Place, Player, Scene, Settings, Widget,
         message::{MeterKind, Order, set_mode},
-        messages::MessageList,
         meter::{Bar, FlashSounds, Meter, Staying, ValueMeter, percent_left},
         modes::{Mode, Part},
-        notifications::{self, Headlines, HelpText, Objectives, PerkBoy, QuestBoy, Told},
+        notifications::{self, Told},
         panel::{Fading, Moment, Panel},
         power_armor::{self, Ammunition, Change, Dial, Gauges, Scales},
-        subtitles::{self, Dialogue, Importance, Line, People, Presence, SubtitleText},
+        subtitles::{self, Dialogue, Importance, Line, People, Presence},
         values::{Fact, Knows},
         widgets::{
             self, BatteryWarning, Condition, Explosive, ExplosiveKind, ExplosivePointers, Explosives, Face, Flashlight,
@@ -421,7 +420,7 @@ impl Widget<Engine> for Life {
 
 /// The parts that are compared, not in their order.
 fn parts() -> Vec<(Place, Make<Engine>)> {
-    vec![
+    let mut parts: Vec<(Place, Make<Engine>)> = vec![
         (Place::HealthMeter, |scene, clip| Box::new(Life::new(scene, clip))),
         (Place::BatteryWarning, |scene, clip| Box::new(BatteryWarning::new(scene, clip))),
         (Place::StealthMeter, |scene, clip| Box::new(StealthMeter::new(scene, clip))),
@@ -431,14 +430,9 @@ fn parts() -> Vec<(Place, Make<Engine>)> {
         (Place::HitIndicator, |scene, clip| Box::new(HitMark::new(scene, clip))),
         (Place::LocationText, |scene, clip| Box::new(Location::new(scene, clip))),
         (Place::Flashlight, |scene, clip| Box::new(Flashlight::new(scene, clip))),
-        (Place::QuestVaultBoy, |scene, clip| Box::new(QuestBoy::new(scene, clip))),
-        (Place::ObjectiveUpdates, |scene, clip| Box::new(Objectives::new(scene, clip))),
-        (Place::QuestUpdates, |scene, clip| Box::new(Headlines::new(scene, clip))),
-        (Place::TutorialText, |scene, clip| Box::new(HelpText::new(scene, clip))),
-        (Place::Messages, |scene, clip| Box::new(MessageList::new(scene, clip))),
-        (Place::PerkVaultBoy, |scene, clip| Box::new(PerkBoy::new(scene, clip))),
-        (Place::Subtitles, |scene, clip| Box::new(SubtitleText::new(scene, clip))),
-    ]
+    ];
+    parts.extend(notifications::parts());
+    parts
 }
 
 /// The game's `HUDMenu` with the same parts.

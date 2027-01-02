@@ -86,7 +86,7 @@ pub enum Presence {
     Unknown,
     /// They are disabled or deleted.
     Absent,
-    /// The square of their distance from the player.
+    /// The square of their distance from the player, or [`f32::MAX`] if they are in another worldspace or interior cell.
     At(f32),
 }
 
@@ -128,9 +128,9 @@ pub struct Subtitles {
     /// Who says the one that is shown. They keep their place against others who are as far away.
     speaker: Option<ReferenceKey>,
     shown: Fact<Subtitle>,
-    /// Whether the one that is shown has more than two lines, so that the compass makes room.
+    /// Whether one sees more than two lines.
     pub(super) is_long: bool,
-    /// Whether it is so wide that the meters beside it make room.
+    /// Whether one sees one that is wider than the movie has it at first.
     pub(super) is_wide: bool,
 }
 
@@ -140,12 +140,13 @@ impl Subtitles {
         &self.shown
     }
 
-    /// Whether one sees a subtitle of more than two lines, for which the compass makes room.
+    /// Whether one sees a subtitle of more than two lines. The compass has to know.
     pub fn is_long(&self) -> bool {
         self.is_long
     }
 
-    /// Whether one sees a subtitle that is so wide that the meters beside it make room.
+    /// Whether one sees a subtitle that is wider than usual. The meters for health, radiation and action points have to
+    /// know, and so has the warning about fatigue.
     pub fn is_wide(&self) -> bool {
         self.is_wide
     }

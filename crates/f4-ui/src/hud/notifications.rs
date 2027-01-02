@@ -21,11 +21,11 @@ pub use self::{
     perks::{Animation, Pausing, PerkBoy, Perks},
 };
 use super::{
-    Scene,
-    messages::{self, Corner},
+    Make, Place, Scene,
+    messages::{self, Corner, MessageList},
     modes::{Mode, Part},
     panel::{Moment, Panel},
-    subtitles::{self, Subtitles},
+    subtitles::{self, SubtitleText, Subtitles},
     values::Fact,
 };
 use crate::names::{News, Pauses};
@@ -78,6 +78,19 @@ pub trait Host: super::Host {
 
     /// Plays the sound of a record as sounds of menus are played.
     fn play_form(&mut self, sound: FormId);
+}
+
+/// The seven parts of the movie that show what is told, for [`hud::kind`](super::kind).
+pub fn parts<E: Host>() -> [(Place, Make<E>); 7] {
+    [
+        (Place::QuestVaultBoy, |scene, clip| Box::new(QuestBoy::new(scene, clip))),
+        (Place::ObjectiveUpdates, |scene, clip| Box::new(Objectives::new(scene, clip))),
+        (Place::QuestUpdates, |scene, clip| Box::new(Headlines::new(scene, clip))),
+        (Place::TutorialText, |scene, clip| Box::new(HelpText::new(scene, clip))),
+        (Place::Messages, |scene, clip| Box::new(MessageList::new(scene, clip))),
+        (Place::Subtitles, |scene, clip| Box::new(SubtitleText::new(scene, clip))),
+        (Place::PerkVaultBoy, |scene, clip| Box::new(PerkBoy::new(scene, clip))),
+    ]
 }
 
 /// All that the HUD tells the player.

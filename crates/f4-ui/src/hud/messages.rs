@@ -39,7 +39,7 @@ pub struct Note {
     pub sound: Option<Name>,
     /// Whether it does not come again while the same text is shown, or was shown [just before](Showing::pause).
     pub comes_once: bool,
-    /// Whether it looks like a warning. Nearly all do, and the game's movie shows no difference.
+    /// Whether the movie is told that it is a warning. That is said of nearly all.
     pub is_warning: bool,
     /// Whether it is about a radio station, which has a picture of its own.
     pub is_radio: bool,
@@ -208,10 +208,9 @@ impl MessageList {
         if let Some(list) = &self.list {
             objects::clear(scene.reach.movie, list);
         }
-        /// Whether those that are shown may fade out.
-        const FADES: bool = false;
+        // What the movie would do with `true` was not looked at. The original never says it here.
         scene.with_movie(|movie, game| {
-            movie.invoke(self.panel.clip().object(), "RemoveMessages", &[FADES.into()], game);
+            movie.invoke(self.panel.clip().object(), "RemoveMessages", &[false.into()], game);
         });
     }
 
