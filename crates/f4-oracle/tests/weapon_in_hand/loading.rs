@@ -236,6 +236,7 @@ struct Case {
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn weapons_are_loaded_and_emptied_the_same() {
     /// `Actor::ReloadWeapon` and `UseAmmo`, and those of `PlayerCharacter`.
     const LOAD: [usize; 2] = [0x1_40df_d310, 0x1_40e9_be00];

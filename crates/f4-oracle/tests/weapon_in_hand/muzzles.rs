@@ -151,6 +151,7 @@ fn bits(start: &Start) -> [u32; 5] {
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn shots_begin_in_the_same_place() {
     /// `Projectile::SetOriginAndDirection`.
     const START: usize = 0x1_40fc_ada0;

@@ -128,6 +128,7 @@ answers! {
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn lights_come_out_the_same() {
     /// `AIProcess::ComputeShouldUseTorch`.
     const UPDATE: usize = 0x1_40e7_6f60;

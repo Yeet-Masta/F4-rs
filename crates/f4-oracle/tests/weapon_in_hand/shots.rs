@@ -182,6 +182,7 @@ extern "win64" fn spend(_actor: usize, _weapon: usize, _index: u32, rounds: u32)
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn a_shot_does_the_same() {
     /// `TESObjectWEAP::Fire`.
     const FIRE: usize = 0x1_4034_d490;

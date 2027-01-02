@@ -36,6 +36,7 @@ fn carried(held: &Held) -> Carried {
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn weapons_come_out_the_same() {
     /// `Actor::UpdateWeaponState`, `WeaponDrawHandler` and `WeaponSheatheHandler`.
     const UPDATE: usize = 0x1_40d7_44b0;
@@ -71,8 +72,8 @@ fn weapons_come_out_the_same() {
                 camera.set(TARGET, if is_followed_by_camera { person.body.handle() } else { 99 });
                 person.body.high.set(OBEYS, obeys_command);
                 person.body.actor.set(INVENTORY, 0x100_usize);
-                for hand in 0..2 {
-                    let spell = if spells[hand] { 0x10_usize } else { 0 };
+                for (hand, has_spell) in spells.into_iter().enumerate() {
+                    let spell = if has_spell { 0x10_usize } else { 0 };
                     person.body.actor.set(SPELLS + hand * 8, spell);
                     person.body.actor.set(CASTERS + hand * 8, 0xc000 + hand);
                 }

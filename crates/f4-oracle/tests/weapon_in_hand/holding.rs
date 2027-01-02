@@ -41,9 +41,12 @@ struct World {
     notes: Vec<Note>,
 }
 
+/// A way from one place to another, and how thick it is.
+type Way = ([f32; 3], [f32; 3], f32);
+
 thread_local! {
     static WORLD: RefCell<Option<World>> = const { RefCell::new(None) };
-    static ASKED: Cell<Option<([f32; 3], [f32; 3], f32)>> = const { Cell::new(None) };
+    static ASKED: Cell<Option<Way>> = const { Cell::new(None) };
 }
 
 /// How many units of the game are one of physics, as it says itself.
@@ -232,6 +235,7 @@ fn any_barrel(random: &mut Random) -> Barrel {
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn guns_are_held_the_same() {
     /// `AIProcess::UpdateGunState`, and `NotifyGunStateChanged`.
     const UPDATE: usize = 0x1_40e4_9790;

@@ -192,8 +192,8 @@ fn poses_are_as_high_as_in_the_game() {
                 let mut places = [[Vec3::ZERO; 2]; 6];
                 let mut theirs = Object::new(PLACE * 12);
                 let mut count = 0_u32;
-                for stance in 0..6_usize {
-                    for aims in 0..2_usize {
+                for (stance, poses) in places.iter_mut().enumerate() {
+                    for (aims, to) in poses.iter_mut().enumerate() {
                         if chance(&mut random, 4) {
                             continue;
                         }
@@ -202,7 +202,7 @@ fn poses_are_as_high_as_in_the_game() {
                         } else {
                             Vec3::new(random.between(-9.0, 9.0), 0.0, random.between(20.0, 190.0))
                         };
-                        places[stance][aims] = place;
+                        *to = place;
                         let at = count as usize * PLACE;
                         theirs.set(at, stance as u32 | (aims as u32) << 8);
                         theirs.set(at + 4, place.to_array());

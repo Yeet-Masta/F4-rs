@@ -157,7 +157,7 @@ answers! {
     }
     0x1_41ac_8720 follow(_handle: &u32, _node: usize) -> bool { true }
     0x1_41ac_8040 play(handle: &mut u32) -> bool { with(handle, false, Audio::play) }
-    0x1_41ac_8110 stop(handle: &mut u32) -> bool { with(handle, false, |audio, voice| Speaker::stop(audio, voice)) }
+    0x1_41ac_8110 stop(handle: &mut u32) -> bool { with(handle, false, Speaker::stop) }
     0x1_41ac_8a60 fade_out(handle: &mut u32, milliseconds: u16) -> bool {
         assert_eq!(milliseconds, 500);
         with(handle, true, |audio, voice| audio.fade_out(voice))
@@ -205,6 +205,7 @@ fn address<T>(link: Option<Link<T>>) -> usize {
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn weapons_sound_the_same() {
     /// `EquippedWeaponData::PlayFireSounds`, `StopLoopingFireSounds` and `ReleaseSounds`.
     const SHOOT: usize = 0x1_40e6_f3c0;

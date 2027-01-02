@@ -244,6 +244,7 @@ fn site(known: &Known, feet: Vec3) -> Site {
 
 #[test]
 #[ignore = "needs the game's executable and the owner's plugins"]
+#[expect(clippy::too_many_lines, reason = "most of it sets up what the game reads")]
 fn the_player_looks_out_the_same() {
     /// `PlayerCharacter::UpdateCover`, `CanEnterIronSights`, `SetInIronSightsImpl` and `SetReloadingImpl`.
     const UPDATE: usize = 0x1_40ef_c080;
