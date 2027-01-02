@@ -499,9 +499,9 @@ address,status,rust_path,note
 0x1401392e0,todo,,
 0x1401393d0,dropped,,nothing in the executable refers to it
 0x140139450,generated,,
-0x140139540,todo,,
+0x140139540,generated,,
 0x140139560,ported,f4_forms::destructible::Destructible,
-0x140139580,todo,,
+0x140139580,generated,,
 0x1401395b0,dropped,,it does nothing: it only returns
 0x1401395c0,ported,f4_forms::destructible::Destructible,
 0x1401395d0,ported,f4_forms::destructible::Destructible,
@@ -519,30 +519,30 @@ address,status,rust_path,note
 0x14013a4c0,todo,,
 0x14013a520,todo,,
 0x14013a590,todo,,
-0x14013a5e0,todo,,
-0x14013b870,todo,,
+0x14013a5e0,ported,f4_gameplay::furnishings::destruction::Danger::hit,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013b870,ported,f4_gameplay::furnishings::destruction::resisted,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013b930,todo,,
 0x14013bb60,dropped,,nothing in the executable refers to it
 0x14013bc50,todo,,
 0x14013bd90,dropped,,nothing in the executable refers to it
 0x14013be80,todo,,
 0x14013bf40,dropped,,nothing in the executable refers to it
-0x14013c030,todo,,
-0x14013c160,todo,,
+0x14013c030,ported,f4_gameplay::furnishings::destruction::shown_damage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013c160,ported,f4_gameplay::furnishings::destruction::burnt_out,crates/f4-oracle/tests/using_things/themselves.rs::things_burn_out_the_same
 0x14013c2e0,todo,,
 0x14013c3d0,todo,,
 0x14013c560,todo,,
-0x14013c5b0,todo,,
+0x14013c5b0,ported,f4_gameplay::furnishings::destruction::stage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013c6d0,todo,,
 0x14013c700,todo,,
 0x14013c950,todo,,
 0x14013ca90,todo,,
 0x14013cb10,dropped,,nothing in the executable refers to it
 0x14013cb90,todo,,
-0x14013ccc0,todo,,
-0x14013cd60,todo,,
-0x14013cea0,todo,,
-0x14013d090,todo,,
+0x14013ccc0,ported,f4_gameplay::furnishings::destruction::Danger::damage_to_explosion,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013cd60,ported,f4_gameplay::furnishings::destruction::Danger::time_to_explosion,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013cea0,ported,f4_gameplay::furnishings::destruction::explosions_within,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
+0x14013d090,ported,f4_gameplay::furnishings::destruction::self_damage,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013d180,todo,,
 0x14013d230,todo,,
 0x14013d530,ported,f4_forms::destructible::Destructible,
@@ -572,7 +572,7 @@ address,status,rust_path,note
 0x14013e120,dropped,,nothing in the executable refers to it
 0x14013e190,dropped,,nothing in the executable refers to it
 0x14013e1b0,ported,f4_forms::destructible::Destructible,
-0x14013e220,todo,,
+0x14013e220,generated,,
 0x14013e240,dropped,,nothing in the executable refers to it
 0x14013e250,dropped,,nothing in the executable refers to it
 0x14013e2a0,dropped,,nothing in the executable refers to it
@@ -581,8 +581,8 @@ address,status,rust_path,note
 0x14013e320,dropped,,nothing in the executable refers to it
 0x14013e380,dropped,,nothing in the executable refers to it
 0x14013e430,todo,,
-0x14013e4b0,todo,,
-0x14013e520,todo,,
+0x14013e4b0,generated,,
+0x14013e520,generated,,
 0x14013e590,dropped,,only functions and tables that nothing uses refer to it
 0x14013e5f0,dropped,,nothing in the executable refers to it
 0x14013e6a0,dropped,,nothing in the executable refers to it
@@ -594,7 +594,7 @@ address,status,rust_path,note
 0x14013e810,todo,,
 0x14013e890,dropped,,nothing in the executable refers to it
 0x14013e8d0,generated,,
-0x14013e930,todo,,
+0x14013e930,ported,f4_gameplay::furnishings::destruction::whole_percent,crates/f4-oracle/tests/using_things/themselves.rs::things_break_the_same
 0x14013e960,dropped,,nothing in the executable refers to it
 0x14013e970,dropped,,nothing in the executable refers to it
 0x14013e980,dropped,,nothing in the executable refers to it
@@ -1867,7 +1867,7 @@ address,status,rust_path,note
 0x140169a70,todo,,
 0x140169a80,todo,,
 0x140169a90,todo,,
-0x140169b10,todo,,
+0x140169b10,ported,f4_gameplay::crafting::worth,crates/f4-oracle/tests/crafting.rs::recipes_and_loose_parts_are_found_the_same
 0x140169c70,todo,,
 0x140169cc0,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
 0x140169d20,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
@@ -1947,7 +1947,7 @@ address,status,rust_path,note
 0x1429aa9f0,generated,,
 0x1429aaa10,generated,,
 0x1429aaa30,generated,,
-0x1429aaa40,todo,,
+0x1429aaa40,generated,,
 0x1429aaa70,generated,,
 0x1429aaa90,generated,,
 0x1429aaab0,generated,,
@@ -2203,7 +2203,7 @@ address,status,rust_path,note
 0x142b57220,dropped,,nothing in the executable refers to it
 0x142b57230,dropped,,nothing in the executable refers to it
 0x142b57240,dropped,,nothing in the executable refers to it
-0x142b57250,todo,,
+0x142b57250,generated,,
 0x142b572a0,generated,,
 0x142b572b0,dropped,,nothing in the executable refers to it
 0x142b572c0,dropped,,nothing in the executable refers to it

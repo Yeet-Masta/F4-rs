@@ -135,12 +135,12 @@ mod tests {
             script("Light", New, &[]),
             script("Alarm", Removed, &[]),
             script("Bell", Inherited, &[("Tone", Inherited, 6)]),
-            script("Extra", Edited, &[("Size", Edited, 1)]),
+            script("Extra", Edited, &[("Reach", Edited, 1)]),
         ];
         let merged = Given { own: &own, base: Some(&base) }.merged();
-        assert_eq!(shown(&merged), ["Lock(Level=1 Key=7 -Trap New=8)", "Light()", "Extra(Size=1)", "Bell(Tone=5)"]);
+        assert_eq!(shown(&merged), ["Lock(Level=1 Key=7 -Trap New=8)", "Light()", "Extra(Reach=1)", "Bell(Tone=5)"]);
         // The same scripts on a form that is no reference.
         let alone = Given { own: &own, base: None }.merged();
-        assert_eq!(shown(&alone), ["Lock(Key=7 -Trap Level=9 New=8)", "Light()", "Bell(Tone=6)", "Extra(Size=1)"]);
+        assert_eq!(shown(&alone), ["Lock(Key=7 -Trap Level=9 New=8)", "Light()", "Bell(Tone=6)", "Extra(Reach=1)"]);
     }
 }

@@ -1,0 +1,259 @@
+//! What is asked about the made-up world. Each key is the address of the game's function or global, the place of a field
+//! in its objects, or the place of a method in a table of functions.
+
+/// The place of a method, which is not to be confused with that of a field.
+const fn method(place: usize) -> usize {
+    0x1_0000 + place
+}
+
+// Fields of anybody and anything.
+pub const FLAGS: usize = 0x10;
+pub const HEIGHT: usize = 0xd8;
+pub const BASE: usize = 0xe0;
+pub const STATE: usize = 0x130;
+pub const OTHER_STATE: usize = 0x134;
+pub const ACTOR_FLAGS: usize = 0x2d0;
+pub const PROCESS: usize = 0x300;
+pub const COMBAT_GROUP: usize = 0x328;
+pub const SPEAKS_TO: usize = 0x37c;
+pub const COMBAT_TARGET: usize = 0x380;
+pub const CHOSEN_SPELLS: usize = 0x3e8;
+pub const MORE_FLAGS: usize = 0x43c;
+pub const LAST_FLAGS: usize = 0x440;
+
+// Fields of the player.
+pub const CELL: usize = 0xb8;
+pub const CARRIED: usize = 0xb5c;
+pub const SUGGESTED_CLASS: usize = 0xbd8;
+pub const COMPANIONS: usize = 0xcb0;
+pub const IS_MURDERER: usize = 0xcf0;
+pub const ANSWER: usize = 0xd3c;
+pub const IS_TRANSPORTED: usize = 0xdfc;
+pub const IS_ASLEEP: usize = 0xdfd;
+pub const IS_POSITIONED: usize = 0xdff;
+
+// Fields of what somebody does now.
+pub const IDLE_FLAGS: usize = 0x3c;
+pub const IS_FAR: usize = 0xdf;
+
+// Fields of forms.
+pub const FACTION_FLAGS: usize = 0x58;
+pub const PERSON_FACTIONS: usize = 0xc8;
+pub const RACE: usize = 0x1b8;
+pub const CLASS: usize = 0x240;
+pub const SPELL_PERK: usize = 0x128;
+pub const PACKAGE_KIND: usize = 0x24;
+pub const WARNINGS: usize = 0xcc;
+pub const WEAPON_FLAGS: usize = 0x2a8;
+pub const WEAPON_SKILL: usize = 0x2b8;
+pub const WEAPON_KIND: usize = 0x2cf;
+pub const QUEST_FLAGS: usize = 0xf4;
+pub const QUEST_STARTS: usize = 0x2d0;
+pub const ZONE_LEVEL: usize = 0x44;
+pub const SCENE_FLAGS: usize = 0x28;
+pub const LIST_COUNT: usize = 0x30;
+
+// Fields of a weapon with mods.
+pub const INSTANCE_FLAGS: usize = 0x110;
+pub const INSTANCE_SKILL: usize = 0x120;
+
+// Methods.
+pub const IS_KNOWN: usize = method(0xd8);
+pub const IS_PLAYABLE: usize = method(0xe8);
+pub const CAN_BE_WORN: usize = method(0x170);
+pub const SCENE: usize = method(0x2e0);
+pub const CASTING: usize = method(0x348);
+pub const CASTER: usize = method(0x3e0);
+pub const IS_CHILD: usize = method(0x3f0);
+pub const MODEL: usize = method(0x460);
+pub const IS_SEEN_FROM_BEHIND: usize = method(0x470);
+pub const IS_DEAD: usize = method(0x600);
+pub const BOUNTY: usize = method(0x6c8);
+pub const FEEDS: usize = method(0x708);
+pub const IS_IN_COMBAT: usize = method(0x7f0);
+pub const WAS_ATTACKED: usize = method(0x830);
+pub const IS_IN_FACTION: usize = method(0x850);
+pub const SEEN_POINT: usize = method(0x898);
+pub const LAST_MOUNT: usize = method(0x8e8);
+pub const VIOLENT_BOUNTY: usize = method(0x9a0);
+pub const NONVIOLENT_BOUNTY: usize = method(0x9a8);
+/// Of other tables.
+pub const HAS_KEYWORD: usize = method(0x1_0008);
+pub const VALUE: usize = method(0x2_0008);
+pub const PERMANENT_VALUE: usize = method(0x2_0010);
+pub const BASE_VALUE: usize = method(0x2_0018);
+pub const SPEED: usize = method(0x3_0028);
+pub const TURNING: usize = method(0x3_0040);
+pub const REST: usize = method(0x3_0120);
+pub const IS_AT: usize = method(0x4_0018);
+pub const HAS_VALUE: usize = method(0x5_0028);
+pub const SPELL_KIND: usize = method(0x6_0000);
+
+// Functions.
+pub const GOLD: usize = 0x1_403f_a8d0;
+pub const INSTANCE: usize = 0x1_4008_a430;
+pub const OWNER: usize = 0x1_4008_b090;
+pub const HAS_OWNER: usize = 0x1_4008_b0d0;
+pub const PACKAGE_BEFORE: usize = 0x1_4008_b6a0;
+pub const CRIMES_OF_PLAYER: usize = 0x1_4008_b7d0;
+pub const HAS_INTERACTION: usize = 0x1_4008_0710;
+pub const SKILL_EFFECT: usize = 0x1_4007_9080;
+pub const LOCK_LEVEL: usize = 0x1_400b_7db0;
+pub const DEATHS: usize = 0x1_400f_95e0;
+pub const SLOT: usize = 0x1_4013_f630;
+pub const EQUIPMENT_KIND: usize = 0x1_4013_f770;
+pub const RANK_OF_BASE: usize = 0x1_4014_9a80;
+pub const REACTION_OF_FACTION: usize = 0x1_4016_5ba0;
+pub const SHIELD: usize = 0x1_401c_15b0;
+pub const VISIT_STATISTICS: usize = 0x1_401e_1500;
+pub const STATISTIC: usize = 0x1_401e_1600;
+pub const IS_POWERED: usize = 0x1_401f_2f60;
+pub const SHARE_POWER: usize = 0x1_401f_3ca0;
+pub const WORKSHOPS: usize = 0x1_401f_65e0;
+pub const ACTIVATOR_VOICE: usize = 0x1_4030_6380;
+pub const MARKER: usize = 0x1_4031_53b0;
+pub const CALCULATED_ZONE_LEVEL: usize = 0x1_4037_2d70;
+pub const DEATHS_AT: usize = 0x1_4037_ff60;
+pub const REGIONS: usize = 0x1_403b_4bb0;
+pub const HAS_EFFECT_WITH: usize = 0x1_403f_6e00;
+pub const WEARS: usize = 0x1_403f_b100;
+pub const HAS_LOST_LIMB: usize = 0x1_4040_99d0;
+pub const LAST_HIT_LIMB: usize = 0x1_4040_9b10;
+pub const LOCATION: usize = 0x1_4040_eff0;
+pub const DISTANCE: usize = 0x1_4040_f620;
+pub const HANDLE: usize = 0x1_4041_1410;
+pub const CONDITION: usize = 0x1_4047_e5f0;
+pub const ZONE: usize = 0x1_4047_f420;
+pub const LEVEL_OF_OBJECT: usize = 0x1_4047_f570;
+pub const LOCK: usize = 0x1_4047_fee0;
+pub const PLACE_IN_LIST: usize = 0x1_404b_07c0;
+pub const IS_FAMILY: usize = 0x1_4058_88b0;
+pub const RELATIONSHIP: usize = 0x1_4058_91a0;
+pub const SPEAKER: usize = 0x1_4058_e560;
+pub const LISTENER: usize = 0x1_4058_e640;
+pub const SEX: usize = 0x1_405a_2560;
+pub const IS_ENEMY_OF_FACTION: usize = 0x1_405a_5510;
+pub const HAS_FAMILY: usize = 0x1_405b_3b20;
+pub const BEST_RELATIONSHIP: usize = 0x1_405b_3b80;
+pub const WORST_RELATIONSHIP: usize = 0x1_405b_3c40;
+pub const LOCATION_IN_ALIAS: usize = 0x1_405d_d0a0;
+pub const INPUT: usize = 0x1_406a_7120;
+pub const IS_MADE_BY_GAME: usize = 0x1_4071_7cf0;
+pub const CUSTOM_PACKAGE: usize = 0x1_4071_a080;
+pub const IS_IN_PAIRED_ANIMATION: usize = 0x1_4081_1870;
+pub const IS_IN_POWER_ARMOR: usize = 0x1_409c_c980;
+pub const IS_TARGET_OF: usize = 0x1_40c6_b9b0;
+pub const HAS_DISEASE: usize = 0x1_40c6_ba60;
+pub const HAS_EFFECT: usize = 0x1_40c6_bd20;
+pub const USES_OF_SPELL: usize = 0x1_40c6_c0c0;
+pub const CURRENT_FREQUENCY: usize = 0x1_40cc_1a60;
+pub const HEARS_FREQUENCY: usize = 0x1_40cc_1b20;
+pub const IS_RADIO_ON: usize = 0x1_40cc_1cf0;
+pub const HOURS_PASSED: usize = 0x1_40d1_dba0;
+pub const CAN_FLY: usize = 0x1_40d7_1c70;
+pub const CAN_FLY_HERE: usize = 0x1_40d7_1d10;
+pub const IS_ESSENTIAL: usize = 0x1_40d7_1fa0;
+pub const IS_RUNNING: usize = 0x1_40d7_2290;
+pub const SKIPS_BEHAVIOR: usize = 0x1_40d7_2c90;
+pub const IS_INTIMIDATED: usize = 0x1_40d7_3610;
+pub const IS_BRIBED: usize = 0x1_40d7_36b0;
+pub const IS_GHOST: usize = 0x1_40d7_3f50;
+pub const LEVEL: usize = 0x1_40d7_9e90;
+pub const PART_LEFT: usize = 0x1_40d7_a100;
+pub const HEALTH_LEFT: usize = 0x1_40d7_a290;
+pub const CRIME_FACTION: usize = 0x1_40d7_ed10;
+pub const PACKAGE: usize = 0x1_40d7_f840;
+pub const IS_ARRESTING: usize = 0x1_40d8_5080;
+pub const ACTOR_HANDLE: usize = 0x1_40d8_9690;
+pub const AWAITS_COMMAND: usize = 0x1_40d8_a610;
+pub const CAN_BE_BRIBED: usize = 0x1_40d8_bd80;
+pub const CAN_BE_INTIMIDATED: usize = 0x1_40d8_bee0;
+pub const ATTACKS_ON_SIGHT: usize = 0x1_40d9_06e0;
+pub const IS_HOSTILE_TO: usize = 0x1_40d9_1080;
+pub const IS_FLEEING: usize = 0x1_40d9_7220;
+pub const CONTINUES_FOR_PLAYER: usize = 0x1_40d9_a110;
+pub const FIGHT_REACTION: usize = 0x1_40da_2fb0;
+pub const RANK: usize = 0x1_40da_3a30;
+pub const CARES_ABOUT_CRIMES: usize = 0x1_40da_42e0;
+pub const PERK_RANK: usize = 0x1_40da_6600;
+pub const FREE_AREA: usize = 0x1_40da_7720;
+pub const VISIBLE_PART: usize = 0x1_40da_7b00;
+pub const IS_LIMB_VISIBLE: usize = 0x1_40da_8330;
+pub const RUNNING_PACKAGE: usize = 0x1_40da_8e60;
+pub const NOTICED: usize = 0x1_40da_a310;
+pub const SEEN_PLACE: usize = 0x1_40da_a520;
+pub const LOOK: usize = 0x1_40da_a6b0;
+pub const LIGHT: usize = 0x1_40da_c2e0;
+pub const CARRIES_PLAYER: usize = 0x1_40db_4ff0;
+pub const IS_UNDEAD: usize = 0x1_40db_6020;
+pub const IS_BLOCKING: usize = 0x1_40db_86a0;
+pub const IS_MOVING: usize = 0x1_40db_86e0;
+pub const DIRECTION: usize = 0x1_40db_8860;
+pub const WAS_USED_BY_PLAYER: usize = 0x1_40db_9040;
+pub const COMBAT_STATE: usize = 0x1_40df_e4e0;
+pub const STRENGTH: usize = 0x1_40df_ea20;
+pub const ATTACKS_TO_KILL: usize = 0x1_40df_eab0;
+pub const IGNORES_COMBAT: usize = 0x1_40df_f300;
+pub const FIGHTS: usize = 0x1_40df_f960;
+pub const CURRENT_WEAPON: usize = 0x1_40df_fd00;
+pub const WEAPON_PLACE: usize = 0x1_40df_fdd0;
+pub const ATTACK: usize = 0x1_40e0_0290;
+pub const ATTACK_STAGE: usize = 0x1_40e0_07c0;
+pub const IS_ATTACKING: usize = 0x1_40e0_0a20;
+pub const IS_POWER_ATTACKING: usize = 0x1_40e0_0bc0;
+pub const IS_MELEE_ATTACKING: usize = 0x1_40e0_0c10;
+pub const MOUNT: usize = 0x1_40e0_f2c0;
+pub const MAIN_SLOT: usize = 0x1_40e1_1710;
+pub const IS_CASTING: usize = 0x1_40e1_3750;
+pub const IS_DUAL_CASTING: usize = 0x1_40e1_3a10;
+pub const HAS_SPELL: usize = 0x1_40e1_46b0;
+pub const IS_SWIMMING: usize = 0x1_40e2_3070;
+pub const GUARD_WARNINGS: usize = 0x1_40e2_a6b0;
+pub const DIED_AT: usize = 0x1_40e2_bac0;
+pub const MAIN_ITEM: usize = 0x1_40e2_bf70;
+pub const LAST_CRIPPLED: usize = 0x1_40e3_5e90;
+pub const IS_GREETING: usize = 0x1_40e3_b300;
+pub const STAGGER_DIRECTION: usize = 0x1_40e3_ba80;
+pub const STAGGER_STRENGTH: usize = 0x1_40e3_bac0;
+pub const IS_ARRESTED: usize = 0x1_40e4_47f0;
+pub const LIGHT_FOR_CONSOLE: usize = 0x1_40e4_60c0;
+pub const NOTICED_ACTION: usize = 0x1_40e4_7530;
+pub const VELOCITY: usize = 0x1_40e4_8d90;
+pub const PATH_OFFSET: usize = 0x1_40e4_8dd0;
+pub const PATH_TURN: usize = 0x1_40e4_8df0;
+pub const WANTED_VELOCITY: usize = 0x1_40e4_8e10;
+pub const MOVEMENT_CHANGE: usize = 0x1_40e4_8e50;
+pub const TURNS_QUICKLY: usize = 0x1_40e4_8e90;
+pub const HAS_FINISHED_IDLE: usize = 0x1_40e6_fb80;
+pub const LAST_IDLE: usize = 0x1_40e7_3910;
+pub const CHOSEN_MARKER: usize = 0x1_40e7_5310;
+pub const OCCUPIED_MARKER: usize = 0x1_40e7_5330;
+pub const CHOSEN_FURNITURE: usize = 0x1_40e7_5370;
+pub const OCCUPIED_FURNITURE: usize = 0x1_40e7_53a0;
+pub const IS_BLEEDING_TO_DEATH: usize = 0x1_40e7_9550;
+pub const EQUIPMENT_LOCK: usize = 0x1_40e7_ace0;
+pub const EQUIPMENT: usize = 0x1_40e7_ad00;
+pub const IS_ACTION_RECENT: usize = 0x1_40eb_3340;
+pub const LAST_ACTION: usize = 0x1_40eb_3370;
+pub const UNNOTICED_THEFT: usize = 0x1_40eb_4780;
+pub const NOTICED_THEFT: usize = 0x1_40eb_4830;
+pub const SUFFERED_CRIME: usize = 0x1_40f0_a9b0;
+pub const HOSTILES: usize = 0x1_40f0_e900;
+pub const QUEUED_TARGETS: usize = 0x1_40fe_0e30;
+pub const SHOT: usize = 0x1_40fe_2340;
+pub const RELEASE_SHOT: usize = 0x1_402b_fcd0;
+pub const WANTS_TO_HELP: usize = 0x1_4108_5320;
+pub const CAMERA_STATE: usize = 0x1_4124_e7b0;
+pub const IS_CAMERA_IN: usize = 0x1_4124_e7f0;
+pub const ARE_CONTROLS_ENABLED: usize = 0x1_41b2_0ce0;
+
+// Globals that point to the parts of the game.
+pub const VATS: usize = 0x1_458e_2a30;
+pub const CAMERA: usize = 0x1_458c_eb28;
+pub const TOPICS: usize = 0x1_458c_eb30;
+pub const ACTOR_LISTS: usize = 0x1_458c_ee98;
+pub const PIP_BOY: usize = 0x1_459d_9dd0;
+
+// What the scope of conditions has.
+pub const VICTIM: usize = 0x890;
+pub const TEMPLATE_LEVEL: usize = 0x32;

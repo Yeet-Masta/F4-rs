@@ -650,9 +650,11 @@ dependencies = [
 name = "f4-animation"
 version = "0.0.0"
 dependencies = [
+ "bitflags 2.13.3",
  "f4-core",
  "f4-formats",
  "glam",
+ "half",
 ]
 
 [[package]]
@@ -716,6 +718,7 @@ name = "f4-gameplay"
 version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
+ "f4-ai",
  "f4-core",
  "f4-formats",
  "f4-forms",
@@ -760,6 +763,7 @@ dependencies = [
  "f4-save",
  "f4-scene",
  "f4-script",
+ "f4-ui",
  "f4-world",
  "flate2",
  "glam",
@@ -791,6 +795,7 @@ dependencies = [
  "encoding_rs",
  "f4-core",
  "f4-formats",
+ "f4-save",
  "gilrs",
  "thiserror 2.0.27",
  "winit",
@@ -853,6 +858,7 @@ version = "0.0.0"
 dependencies = [
  "bitflags 2.13.3",
  "f4-core",
+ "f4-platform",
  "f4-world",
 ]
 
