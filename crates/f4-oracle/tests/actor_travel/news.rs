@@ -615,7 +615,7 @@ fn people_run_into_each_other_in_the_same_way() {
         let [is_bumped, gets_aside, other_sprints, follows_player, other_is_ridden, by_script, leads_player, is_it] =
             [2, 3, 3, 3, 2, 3, 3, 2].map(&mut flag);
         let other = if flag(2) { stage::PLAYER_FORM } else { 90 };
-        let mount = flag(2).then(|| if is_it { 90 } else { 91 });
+        let mount = flag(2).then_some(if is_it { 90 } else { 91 });
         let is_their_mount = other_is_ridden && mount == Some(other);
         let is_player = other == stage::PLAYER_FORM && !by_script && !leads_player || is_their_mount;
         let speed = choices.one_of(&[0.0, 599.0, 600.0, 700.0]);

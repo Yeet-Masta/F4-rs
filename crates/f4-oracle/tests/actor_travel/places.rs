@@ -575,6 +575,24 @@ fn any_scene(choices: &mut Choices, actor: &Actor) -> Scene {
     }
 }
 
+/// Gives the game the player and the others who are near.
+fn put_neighbors(game: &Game, now: &Scene) {
+    // SAFETY: the test has put objects there.
+    unsafe {
+        let (player, near) = (*game.global::<Address>(stage::PLAYER), *game.global::<Address>(NEAR));
+        let neighbor = now.player;
+        put(player, place::CELL, if neighbor.is_some() { memory(0x20) } else { ptr::null_mut() });
+        put(player, place::POSITION, neighbor.map_or(Vec3::ZERO, |it| it.position).to_array());
+        functions(player, place::STATE, &[(0x58 / 8, answers::radius_of as *const c_void)]);
+        put(player, PLAYER_RADIUS, neighbor.map_or(0.0, |it| it.radius));
+        let handles = memory(0x10);
+        (0..now.others.len()).for_each(|number| put(handles, 4 * number, number as u32 + 1));
+        put(near, 0x40, handles);
+        put(near, 0x50, now.others.len() as u32);
+        *game.global::<bool>(LOADING) = false;
+    }
+}
+
 #[test]
 #[ignore = "needs the game"]
 fn people_get_to_the_same_safe_places() {
@@ -635,20 +653,7 @@ fn people_get_to_the_same_safe_places() {
         );
         put(package, 0x38, memory(0x10));
         put(process(me), 0x20, if has_package { package } else { ptr::null_mut() });
-        // SAFETY: the test has put objects there.
-        unsafe {
-            let (player, near) = (*game.global::<Address>(stage::PLAYER), *game.global::<Address>(NEAR));
-            let neighbor = now.player;
-            put(player, place::CELL, if neighbor.is_some() { memory(0x20) } else { ptr::null_mut() });
-            put(player, place::POSITION, neighbor.map_or(Vec3::ZERO, |it| it.position).to_array());
-            functions(player, place::STATE, &[(0x58 / 8, answers::radius_of as *const c_void)]);
-            put(player, PLAYER_RADIUS, neighbor.map_or(0.0, |it| it.radius));
-            let handles = memory(0x10);
-            (0..now.others.len()).for_each(|number| put(handles, 4 * number, number as u32 + 1));
-            put(near, 0x40, handles);
-            put(near, 0x50, now.others.len() as u32);
-            *game.global::<bool>(LOADING) = false;
-        }
+        put_neighbors(&game, &now);
         let is_forced = choices.one_in(2);
         let has_moved = call!(game, 0x1_40d9_9110, (Address, bool) -> bool, me, is_forced);
 
@@ -727,7 +732,7 @@ impl Ground for Scene {
     fn span(&self, spot: &Spot) -> Option<[f32; 2]> {
         let roll = self.meshes.roll(spot.position, [20, spot.triangle?.into()]);
         let low = spot.position.z + (roll % 160) as f32 - 80.0;
-        (!roll.is_multiple_of(5)).then(|| [low, low + (roll >> 8) as f32 % 200.0])
+        (!roll.is_multiple_of(5)).then_some([low, low + (roll >> 8) as f32 % 200.0])
     }
 
     fn rise(&self, spot: &Spot, position: Vec3) -> Option<f32> {

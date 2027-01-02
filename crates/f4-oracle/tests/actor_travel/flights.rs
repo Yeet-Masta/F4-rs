@@ -474,7 +474,7 @@ impl Both {
             request: has_journey.then(|| request.expose_provenance()),
             conditions_hold: choices.one_in(2),
         });
-        let journey = has_journey.then(|| Journey { errand, maneuver });
+        let journey = has_journey.then_some(Journey { errand, maneuver });
         Self { me, flying, journey, request, plays: actor.plays }
     }
 

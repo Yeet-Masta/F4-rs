@@ -7,12 +7,12 @@ use f4_ai::movement::{
     travel::on_mesh::{Distant, Follows, MeshWalkSettings, ease, step, velocity},
 };
 use f4_core::maths::{AngleOrder, rotation::from_angles};
-use f4_oracle::game::game;
+use f4_oracle::game::{Game, game};
 use glam::{Mat3, Vec3};
 
 use super::{
     original::{Address, Choices, MANY_USERS, begin, call, get, is_complete, memory, object, put},
-    stage::{self, Actor, functions, made, place, stand_in},
+    stage::{self, Actor, Restored, functions, made, place, stand_in},
 };
 
 #[derive(Clone, Debug)]
@@ -140,12 +140,9 @@ const MOVED: u32 = 0;
 const NOT_MOVED: u32 = 1;
 const MOVES_LATER: u32 = 2;
 
-#[test]
-#[ignore = "needs the game"]
-fn people_far_away_walk_on_meshes_in_the_same_way() {
-    let mut game = game();
-    let _body = stage::prepare(&mut game);
-    let _physics = stand_in! { game,
+fn prepare(game: &mut Game) -> [Restored; 2] {
+    let body = stage::prepare(game);
+    let physics = stand_in! { *game,
         0x1_40e7_2d50 => answers::body,
         0x1_40d3_c6b0 => answers::camera,
         0x1_416a_60d0 => answers::state,
@@ -166,6 +163,14 @@ fn people_far_away_walk_on_meshes_in_the_same_way() {
         0x1_40dc_84f0 => answers::nothing,
         0x1_41d7_22a0 => answers::nothing,
     };
+    [body, physics]
+}
+
+#[test]
+#[ignore = "needs the game"]
+fn people_far_away_walk_on_meshes_in_the_same_way() {
+    let mut game = game();
+    let _restored = prepare(&mut game);
     let settings = MeshWalkSettings::default();
     let mut choices = Choices::new(51);
     let mut counts = [0; 2];
