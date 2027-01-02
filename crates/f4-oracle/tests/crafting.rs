@@ -33,7 +33,7 @@ use f4_gameplay::{
     crafting::{
         BenchForms, Catalog, Needs,
         bench::{Bench, left_over, take_from},
-        parts::{PlayerParts, Subject},
+        parts::{Offer as PartOffer, PlayerParts, Subject},
         recipes::{Menu, NeededPerk},
         scrap::scrap,
         stock::{Order, Stock},
@@ -1045,7 +1045,7 @@ fn the_same_parts_can_be_put_on() {
         let random = &mut Random::new(2);
         let places: Vec<_> =
             forms.keywords.iter().filter(|label| label.data.kind == KeywordKind::AttachPoint).collect();
-        let (mut offered, mut loose, mut came_off, mut without) = (0, 0, 0, 0);
+        let (mut offered, mut makeable, mut loose, mut came_off, mut without) = (0, 0, 0, 0, 0);
         for round in 0..600 {
             *locked(&SEED) = round;
             let rules: PlayerParts = game.settings(round);
@@ -1088,6 +1088,7 @@ fn the_same_parts_can_be_put_on() {
             assert!(offers.parts[theirs.len()..].iter().all(|offer| offer.recipe.is_none() && offer.loose.is_some()));
             assert_eq!(offers.none.map_or(FormId(0), |part| part.id), id_of(read(menu, NO_PART)));
             offered += theirs.len();
+            makeable += count_makeable(random, loaded, game, menu, &offers.parts[..theirs.len()]);
             loose += offers.parts.iter().filter(|offer| offer.loose.is_some()).count();
             without += usize::from(offers.none.is_some());
 
@@ -1121,9 +1122,43 @@ fn the_same_parts_can_be_put_on() {
             assert_eq!(off, *locked(&DEEDS), "round {round}");
             came_off += off.len();
         }
-        println!("{offered} offers, {loose} loose, {without} times none, {came_off} came off");
-        assert!(offered > 1000 && loose > 100 && without > 20 && came_off > 50);
+        println!("{offered} offers, {makeable} can be made, {loose} loose, {without} times none, {came_off} came off");
+        assert!(offered > 1000 && makeable > 50 && loose > 100 && without > 20 && came_off > 50);
     });
+}
+
+/// Compares which of the parts that a menu of the game offers can be made from some things, and counts them.
+fn count_makeable(random: &mut Random, loaded: &Loaded, game: &Game, menu: Object, offers: &[PartOffer<'_>]) -> usize {
+    /// Where the menu has its rows and all things by price, and the size of a list.
+    const ROWS: usize = 0x2d0;
+    const THINGS: usize = 0x250;
+    const LIST_SIZE: usize = 0x80;
+    /// Of its own functions, only the one is called that tells conditions about the thing in the menu.
+    static MENU: [extern "win64" fn() -> usize; 0x50] = [stand_ins::nothing; 0x50];
+
+    let Some(wanted) = offers.get(random.below(offers.len().max(1) as u32) as usize) else { return 0 };
+    let catalog = loaded.catalog();
+    let mut things = Both::new(game);
+    for _ in 0..3 {
+        things.fill(&wanted.ingredients, random, loaded, game);
+    }
+    // As the game does it, in two steps.
+    let shared = make_list(game);
+    call!(game, 0x1_403f_ca00, fn(Object, Object, bool), things.reference(1), shared, true);
+    call!(game, 0x1_40be_d7a0, fn(Object, &u8), shared + 0x58, &0);
+    write(IS_DEAREST_FIRST, 0, false);
+    call!(game, 0x1_40be_d720, fn(Object, Object), shared + 0x58, IS_DEAREST_FIRST + 2);
+    write(menu, 0, MENU.as_ptr().expose_provenance());
+    write(menu, THINGS, read::<[u8; LIST_SIZE]>(shared, 0));
+    let bench = Bench::new([&things.ours], &catalog);
+    let rows: Object = read(menu, ROWS);
+    let is_same = |(place, offer): (usize, &PartOffer<'_>)| {
+        let can_be_made = offer.can_be_made(&bench, &judge, &catalog);
+        let row = rows + place * ROW_SIZE;
+        assert_eq!(can_be_made, call!(game, 0x1_40b1_eba0, fn(Object, Object) -> bool, menu, row));
+        usize::from(can_be_made)
+    };
+    offers.iter().enumerate().map(is_same).sum()
 }
 
 #[test]

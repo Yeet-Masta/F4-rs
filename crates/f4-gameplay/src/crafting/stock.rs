@@ -218,3 +218,55 @@ fn by_price(left: Option<&MiscItem>, right: Option<&MiscItem>) -> Ordering {
         (left, right) => right.is_some().cmp(&left.is_some()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::Link;
+
+    use super::{Order, Stock};
+    use crate::crafting::{
+        Needs,
+        made_up::{
+            HAMMER, LOOSE_LONG_GRIP, POT, SOUP, STEEL, STEEL_SCRAP, WOOD, catalog, forms, ingredients, inventory,
+        },
+    };
+
+    #[test]
+    fn junk_counts_as_its_components() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let stock =
+            Stock::of([&inventory(&[(HAMMER, 2)], &forms), &inventory(&[(POT, 1), (HAMMER, 1)], &forms)], &catalog);
+        assert_eq!(stock.count(HAMMER), 3);
+        assert_eq!(stock.amount_of(Link::new(STEEL), &catalog), 9);
+        assert_eq!(stock.amount_of(Link::new(WOOD), &catalog), 3);
+        assert_eq!(stock.amount_of(Link::new(POT), &catalog), 1);
+    }
+
+    #[test]
+    fn scrap_goes_before_cheaper_junk_and_loose_parts_are_last() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let things = [(LOOSE_LONG_GRIP, 1), (SOUP, 1), (POT, 1), (HAMMER, 1), (STEEL_SCRAP, 1)];
+        let stock = Stock::of([&inventory(&things, &forms)], &catalog);
+        assert_eq!(stock.supplies().last().unwrap().object, LOOSE_LONG_GRIP);
+        let sorted =
+            |order| -> Vec<_> { stock.sorted(order, &catalog).supplies().iter().map(|supply| supply.object).collect() };
+        assert_eq!(sorted(Order::CheapestFirst), [STEEL_SCRAP, HAMMER, POT, LOOSE_LONG_GRIP, SOUP]);
+        assert_eq!(sorted(Order::DearestFirst), [SOUP, LOOSE_LONG_GRIP, POT, HAMMER, STEEL_SCRAP]);
+        let needs = ingredients(&[(STEEL, 2)]);
+        let choice = stock.sorted(Order::DearestFirst, &catalog).choose(&Needs::new(&needs), &catalog);
+        assert_eq!(choice.things, [(STEEL_SCRAP, 1), (POT, 1)]);
+    }
+
+    #[test]
+    fn what_is_missing_is_counted_in_components() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let stock = Stock::of([&inventory(&[(HAMMER, 1)], &forms)], &catalog);
+        let needs = ingredients(&[(STEEL, 5), (POT, 2)]);
+        let choice = stock.choose(&Needs::new(&needs), &catalog);
+        assert!(!choice.is_enough);
+        assert_eq!(needs.iter().map(|&(id, count)| choice.missing(id, count, &catalog)).collect::<Vec<_>>(), [3, 2]);
+    }
+}

@@ -66,3 +66,39 @@ fn add(list: &mut Vec<(FormId, u32)>, object: FormId, count: u32) {
         None => list.push((object, count)),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_core::formulas::items::Scrapping;
+    use f4_forms::{
+        Link,
+        instance::{Assembly, Attached},
+    };
+
+    use super::{can_be_scrapped, scrap};
+    use crate::{
+        crafting::made_up::{AXE, LONG_GRIP, STEEL_SCRAP, SWORD, WOOD_SCRAP, catalog, forms},
+        inventory::Particulars,
+    };
+
+    #[test]
+    fn half_of_everything_is_left() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let long_grip = Attached { part: Link::new(LONG_GRIP), index: 0, rank: 1, is_disabled: false };
+        let axe = Assembly { template: None, parts: vec![long_grip] };
+        let gains = |perks: &dyn Fn(f32) -> f32| scrap(AXE, Some(&axe), &Scrapping::default(), perks, &catalog);
+        // The axe has 6 steel, and the grip 4 and 1 wood.
+        assert_eq!(gains(&|part| part), [(STEEL_SCRAP, 5)]);
+        assert_eq!(gains(&|part| part * 2.0), [(STEEL_SCRAP, 10), (WOOD_SCRAP, 1)]);
+        assert_eq!(scrap(SWORD, None, &Scrapping::default(), &|part| part, &catalog), []);
+    }
+
+    #[test]
+    fn a_label_forbids_it() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        assert!(can_be_scrapped(AXE, &Particulars::default(), &catalog));
+        assert!(!can_be_scrapped(SWORD, &Particulars::default(), &catalog));
+    }
+}

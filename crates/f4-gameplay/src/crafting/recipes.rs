@@ -154,3 +154,55 @@ fn by_title(left: &str, right: &str) -> Ordering {
     let lower = |title: &str| title.bytes().map(|letter| letter.to_ascii_lowercase()).collect::<Vec<_>>();
     lower(left).cmp(&lower(right))
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{Link, condition::Condition};
+
+    use super::{Menu, NeededPerk};
+    use crate::crafting::{
+        bench::Bench,
+        made_up::{
+            EQUAL_RANKS, HAMMER, Hammers, OTHER_FUNCTION, RANKS, SOUP, SOUPS, STEW, STOVE, WOOD, catalog, forms,
+            inventory,
+        },
+    };
+
+    #[test]
+    fn what_only_a_perk_is_missing_for_is_shown() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let nothing = |_: &Condition| false;
+        let other = |condition: &Condition| u32::from(condition.function) == OTHER_FUNCTION;
+        let products = |menu: &Menu<'_>| -> Vec<_> {
+            menu.offers(Link::new(SOUPS), &mut Hammers, &catalog).iter().map(|offer| offer.product).collect()
+        };
+        let stove = [Link::new(STOVE)];
+        assert_eq!(products(&Menu::of(&stove, &nothing, &forms)), [SOUP]);
+        let menu = Menu::of(&stove, &other, &forms);
+        // By name the soup is first, but it needs a perk.
+        assert_eq!(menu.recipes.iter().map(|recipe| recipe.data.product.unwrap().id).collect::<Vec<_>>(), [SOUP, STEW]);
+        assert_eq!(products(&menu), [STEW, SOUP]);
+        assert!(Menu::of(&[Link::new(SOUPS)], &other, &forms).recipes.is_empty());
+
+        let offers = menu.offers(Link::new(SOUPS), &mut Hammers, &catalog);
+        assert_eq!(offers[0].ingredients, [(Link::new(HAMMER), 2)]);
+        assert_eq!(offers[1].ingredients, [(Link::new(WOOD), 2)]);
+        let bench = Bench::new([&inventory(&[(HAMMER, 2)], &forms)], &catalog);
+        assert!(offers[0].can_be_made(&bench, &other, &catalog));
+        assert!(!offers[1].can_be_made(&bench, &other, &catalog));
+        assert!(offers[1].can_be_made(&bench, &|_| true, &catalog));
+    }
+
+    #[test]
+    fn ranks_count_from_the_perk_with_the_lowest_level() {
+        let forms = forms();
+        for (perk, rank) in RANKS.into_iter().zip(1..) {
+            let perk = NeededPerk::new(forms.perks.get(perk).unwrap(), &forms);
+            assert_eq!(perk, NeededPerk { lowest: Link::new(RANKS[0]), rank });
+        }
+        // The original would look for the lowest one without an end.
+        let perk = NeededPerk::new(forms.perks.get(EQUAL_RANKS[1]).unwrap(), &forms);
+        assert_eq!(perk, NeededPerk { lowest: Link::new(EQUAL_RANKS[1]), rank: 1 });
+    }
+}

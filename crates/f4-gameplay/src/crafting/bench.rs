@@ -154,3 +154,73 @@ pub fn take_from<'a>(
         left -= count;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Bench, Bill, left_over, take_from};
+    use crate::{
+        crafting::{
+            Needs,
+            made_up::{
+                HAMMER, Hammers, POT, STEEL, STEEL_SCRAP, WOOD, WOOD_SCRAP, catalog, forms, ingredients, inventory,
+            },
+        },
+        inventory::moving::{Exchange, Holder, HolderKind},
+    };
+
+    #[test]
+    fn what_is_left_of_junk_comes_back() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let things = inventory(&[(HAMMER, 3), (STEEL_SCRAP, 1)], &forms);
+        let needs = ingredients(&[(STEEL, 4)]);
+        let bill = Bench::new([&things], &catalog).bill(&Needs::new(&needs), &catalog);
+        // One from the scrap, and three from two hammers with two each.
+        let used = vec![(STEEL_SCRAP, 1), (HAMMER, 2)];
+        assert_eq!(bill, Some(Bill { used, left_over: vec![(STEEL_SCRAP, 1), (WOOD_SCRAP, 2)] }));
+    }
+
+    #[test]
+    fn nothing_costs_anything_if_something_is_missing() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let things = inventory(&[(HAMMER, 1)], &forms);
+        let needs = ingredients(&[(STEEL, 2), (WOOD, 2)]);
+        assert_eq!(Bench::new([&things], &catalog).bill(&Needs::new(&needs), &catalog), None);
+    }
+
+    /// In the original too. It is the same as in the test against the game, where nobody can see why.
+    #[test]
+    fn the_dearest_junk_goes_first_after_something_was_chosen() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let things = inventory(&[(POT, 5), (HAMMER, 5)], &forms);
+        let needs = ingredients(&[(STEEL, 2)]);
+        let needs = Needs::new(&needs);
+        let mut bench = Bench::new([&things], &catalog);
+        assert_eq!(bench.choose(&needs, &catalog).things, [(HAMMER, 1)]);
+        bench.refresh([&things], &catalog);
+        assert_eq!(bench.choose(&needs, &catalog).things, [(POT, 1)]);
+    }
+
+    #[test]
+    fn repairs_take_a_part_but_one_at_least() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let needs = ingredients(&[(STEEL, 25), (WOOD, 2)]);
+        let needs = Needs { repair_factor: Some(0.1), ..Needs::new(&needs) };
+        // Two and one are needed.
+        assert_eq!(left_over(&needs, &[(HAMMER, 2)], &catalog), [(STEEL_SCRAP, 2), (WOOD_SCRAP, 1)]);
+    }
+
+    #[test]
+    fn the_first_container_is_emptied_first() {
+        let forms = forms();
+        let holder = Holder { id: HAMMER, base: HAMMER, kind: HolderKind::Container, owner: None, level: 1 };
+        let mut containers = [1, 0, 4].map(|count| inventory(&[(POT, count)], &forms));
+        let mut events = Vec::new();
+        let exchange = &mut Exchange { forms: &forms, supply: &mut Hammers, events: &mut events };
+        take_from(containers.iter_mut().map(|container| (&holder, container)), POT, 3, exchange);
+        assert_eq!(containers.map(|container| container.count(POT)), [0, 0, 2]);
+    }
+}

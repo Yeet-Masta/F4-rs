@@ -85,3 +85,32 @@ fn named<'a>(needs: &Needs<'a>, stock: &Stock, catalog: &Catalog<'_>) -> impl It
     let ingredients = needs.ingredients.iter().filter(has_name);
     ingredients.map(|&(ingredient, count)| (ingredient.id, stock.amount_of(ingredient, catalog) < count))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Action, Tags};
+    use crate::crafting::{
+        Needs,
+        made_up::{HAMMER, LIST, POT, STEEL, WOOD, catalog, forms, ingredients, inventory},
+        stock::Stock,
+    };
+
+    #[test]
+    fn the_button_tags_what_is_missing_and_then_takes_it_back() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let stock = Stock::of([&inventory(&[(HAMMER, 1)], &forms)], &catalog);
+        // There is one wood. The list has no name.
+        let needs = ingredients(&[(STEEL, 3), (WOOD, 1), (LIST, 1)]);
+        let needs = Needs::new(&needs);
+        let mut tags = Tags::default();
+        assert_eq!(tags.action(&needs, &stock, &catalog), Some(Action::Tag));
+        assert_eq!(tags.press(&needs, &stock, &catalog), [STEEL]);
+        assert!(tags.marks(STEEL, &catalog) && tags.marks(POT, &catalog) && !tags.marks(WOOD, &catalog));
+        assert_eq!(tags.action(&needs, &stock, &catalog), Some(Action::Untag));
+        assert_eq!(tags.press(&needs, &stock, &catalog), [STEEL]);
+        assert_eq!(tags, Tags::default());
+        let enough = ingredients(&[(WOOD, 1)]);
+        assert_eq!(tags.action(&Needs::new(&enough), &stock, &catalog), None);
+    }
+}

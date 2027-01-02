@@ -238,3 +238,72 @@ fn is_for(part: &Part, place: Link<Keyword>, catalog: &Catalog<'_>) -> bool {
     let is_place = |label: &Form<Keyword>| label.data.kind == KeywordKind::AttachPoint;
     part.attach_point == Some(place) && catalog.forms.get(place).is_some_and(is_place)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link};
+
+    use super::{Offers, PlayerParts, Subject};
+    use crate::{
+        crafting::{
+            Catalog,
+            bench::Bench,
+            made_up::{
+                AXE, GRIP, HAMMER, Hammers, LONG_GRIP, LOOSE_LONG_GRIP, LOOSE_SHORT_GRIP, NO_GRIP, SHORT_GRIP, SOUP,
+                catalog, forms, inventory,
+            },
+            stock::Stock,
+        },
+        inventory::{Particulars, Stack},
+    };
+
+    fn offers<'a>(subject: &Subject<'a>, stock: &Stock, catalog: &Catalog<'a>) -> Offers<'a> {
+        subject.offers(Link::new(GRIP), stock, &PlayerParts::default(), &|_| false, &mut Hammers, catalog)
+    }
+
+    #[test]
+    fn loose_parts_are_offered_without_a_recipe() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let mut things = inventory(&[(HAMMER, 2)], &forms);
+        for (item, rank) in [(LOOSE_SHORT_GRIP, 2), (LOOSE_LONG_GRIP, 1)] {
+            let particulars = Particulars { part_rank: Some(rank), ..Particulars::default() };
+            things.add(item, Stack::new(1, particulars), &forms);
+        }
+        let subject = Subject::new(AXE, &Particulars::default(), &catalog).unwrap();
+        let bench = Bench::new([&things], &catalog);
+        let offers = offers(&subject, bench.stock(), &catalog);
+        assert_eq!(offers.none.unwrap().id, NO_GRIP);
+        let rows: Vec<_> = offers.parts.iter().map(|offer| (offer.part.id, offer.rank, offer.loose)).collect();
+        // What there is only as a loose part is there twice, if its rank is not 1.
+        let short = [(SHORT_GRIP, 1, None), (SHORT_GRIP, 2, Some(LOOSE_SHORT_GRIP))];
+        assert_eq!(rows, [short[0], (LONG_GRIP, 1, Some(LOOSE_LONG_GRIP)), short[1]]);
+        let can_be_made: Vec<_> =
+            offers.parts.iter().map(|offer| offer.can_be_made(&bench, &|_| true, &catalog)).collect();
+        assert_eq!(can_be_made, [false, true, false]);
+    }
+
+    #[test]
+    fn the_old_part_comes_off() {
+        let forms = forms();
+        let catalog = catalog(&forms);
+        let rules = PlayerParts::default();
+        let mut axe = Particulars::default();
+        let mut put_on = |part: FormId| {
+            let subject = Subject::new(AXE, &axe, &catalog).unwrap();
+            let particulars = Particulars { part_rank: Some(3), ..Particulars::default() };
+            let mut things = inventory(&[], &forms);
+            things.add(LOOSE_SHORT_GRIP, Stack::new(1, particulars), &forms);
+            let offers = offers(&subject, &Stock::of([&things], &catalog), &catalog);
+            let offer = offers.parts.iter().rfind(|offer| offer.part.id == part).unwrap();
+            subject.attach(offer, &mut axe, &rules, &catalog)
+        };
+        assert_eq!(put_on(SHORT_GRIP), []);
+        assert_eq!(put_on(SHORT_GRIP), []);
+        assert_eq!(put_on(LONG_GRIP), [(LOOSE_SHORT_GRIP, 3)]);
+        assert_eq!(put_on(SHORT_GRIP), [(LOOSE_LONG_GRIP, 1)]);
+        let parts = axe.assembly.unwrap().parts;
+        assert_eq!(parts.iter().map(|part| (part.part.id, part.rank)).collect::<Vec<_>>(), [(SHORT_GRIP, 3)]);
+        assert!(Subject::new(SOUP, &Particulars::default(), &catalog).is_none());
+    }
+}
