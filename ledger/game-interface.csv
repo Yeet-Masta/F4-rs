@@ -6,10 +6,10 @@ address,status,rust_path,note
 0x1409e5ba0,todo,,
 0x1409e5be0,todo,,
 0x1409e5c90,todo,,
-0x1409e5f40,todo,,
-0x1409e6010,todo,,
-0x1409e6090,todo,,
-0x1409e60c0,todo,,
+0x1409e5f40,ported,f4_ui::stack::idle::Idle,crates/f4-oracle/tests/menu_stack.rs::doing_nothing_becomes_idle_at_the_same_time
+0x1409e6010,ported,f4_ui::stack::idle::Idle::menu_toggled,crates/f4-oracle/tests/menu_stack.rs::doing_nothing_becomes_idle_at_the_same_time
+0x1409e6090,ported,f4_ui::stack::idle::Idle::restart,crates/f4-oracle/tests/menu_stack.rs::doing_nothing_becomes_idle_at_the_same_time
+0x1409e60c0,ported,f4_ui::stack::idle::Idle::follow,crates/f4-oracle/tests/menu_stack.rs::doing_nothing_becomes_idle_at_the_same_time
 0x1409e6240,dropped,,nothing in the executable refers to it
 0x1409e62c0,dropped,,nothing in the executable refers to it
 0x1409e6310,dropped,,nothing in the executable refers to it
@@ -8331,8 +8331,8 @@ address,status,rust_path,note
 0x140b32900,todo,,
 0x140b32970,todo,,
 0x140b329c0,todo,,
-0x140b32a50,todo,,
-0x140b32ac0,todo,,
+0x140b32a50,ported,f4_ui::stack::Stack::redisplay,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
+0x140b32ac0,ported,f4_ui::stack::Stack::redisplay,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
 0x140b32b20,dropped,,nothing in the executable refers to it
 0x140b32b80,todo,,
 0x140b32bc0,todo,,
@@ -13710,13 +13710,13 @@ address,status,rust_path,note
 0x14126a9e0,dropped,,nothing in the executable refers to it
 0x14126aa50,generated,,
 0x14126aa90,generated,,
-0x14126ab10,todo,,
+0x14126ab10,ported,f4_ui::cursor::CursorMenu::kind,"untested: its constructor opens a movie, and the features were read in the C++"
 0x14126abf0,dropped,,nothing in the executable refers to it
-0x14126ac50,todo,,
-0x14126ae10,todo,,
-0x14126aea0,todo,,
+0x14126ac50,ported,f4_ui::cursor::CursorMenu::receive,crates/f4-oracle/tests/menu_stack.rs::the_picture_of_the_mouse_goes_where_it_is_wanted
+0x14126ae10,ported,f4_ui::cursor::refresh_keys,crates/f4-oracle/tests/menu_stack.rs::the_picture_of_the_mouse_goes_where_it_is_wanted
+0x14126aea0,ported,f4_ui::cursor::follow,crates/f4-oracle/tests/menu_stack.rs::the_picture_of_the_mouse_goes_where_it_is_wanted
 0x14126af00,dropped,,nothing in the executable refers to it
-0x14126af70,todo,,
+0x14126af70,generated,,
 0x14126aff0,generated,,
 0x14126b0e0,dropped,,nothing in the executable refers to it
 0x14126b130,dropped,,nothing in the executable refers to it
@@ -15337,10 +15337,10 @@ address,status,rust_path,note
 0x1412b8080,dropped,,nothing in the executable refers to it
 0x1412b80e0,dropped,,nothing in the executable refers to it
 0x1412b8180,dropped,,nothing in the executable refers to it
-0x1412b8240,todo,,
-0x1412b82e0,todo,,
+0x1412b8240,generated,,
+0x1412b82e0,generated,,
 0x1412b8360,todo,,
-0x1412b8390,todo,,
+0x1412b8390,ported,f4_ui::stack::Stack::tell_blurred,crates/f4-oracle/tests/menu_stack.rs::menus_open_and_close_as_in_the_game
 0x1412b83f0,todo,,
 0x1412b8400,todo,,
 0x1412b8430,dropped,,nothing in the executable refers to it
@@ -15373,13 +15373,13 @@ address,status,rust_path,note
 0x1412b9090,merged,,0x140a02c50
 0x1412b92a0,dropped,,nothing in the executable refers to it
 0x1412b92f0,dropped,,nothing in the executable refers to it
-0x1412b9340,todo,,
+0x1412b9340,generated,,
 0x1412b9410,todo,,
 0x1412b95b0,todo,,
 0x1412b96c0,todo,,
 0x1412b9820,todo,,
-0x1412b9970,todo,,
-0x1412b9a70,todo,,
+0x1412b9970,ported,f4_world::message::Message,crates/f4-oracle/tests/menu_stack.rs::messages_and_menus_have_what_they_were_given
+0x1412b9a70,ported,f4_world::message::Message,crates/f4-oracle/tests/menu_stack.rs::messages_and_menus_have_what_they_were_given
 0x1412b9b70,todo,,
 0x1412b9ca0,todo,,
 0x1412b9d30,todo,,
@@ -15410,9 +15410,9 @@ address,status,rust_path,note
 0x1412bace0,merged,,0x140a96980
 0x1412badd0,merged,,0x140a96980
 0x1412baec0,dropped,,nothing in the executable refers to it
-0x1412baf60,todo,,
-0x1412bb000,todo,,
-0x1412bb090,todo,,
+0x1412baf60,generated,,
+0x1412bb000,generated,,
+0x1412bb090,generated,,
 0x1412bb120,dropped,,nothing in the executable refers to it
 0x1412bb1b0,dropped,,nothing in the executable refers to it
 0x1412bb230,dropped,,nothing in the executable refers to it
@@ -17914,7 +17914,7 @@ address,status,rust_path,note
 0x142ac7c80,generated,,
 0x142ac7c90,todo,,
 0x142ac7cd0,generated,f4_core::settings::Settings,
-0x142ac7d80,todo,,
+0x142ac7d80,generated,,
 0x142ac7e80,generated,,
 0x142ac7ea0,generated,,
 0x142ac7ec0,generated,,

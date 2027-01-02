@@ -73,3 +73,24 @@ impl Idle {
         (self.is_idle != was_idle).then_some(self.is_idle)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Activity, Idle};
+
+    #[test]
+    fn nothing_for_long_enough_is_idle_until_something_happens() {
+        let mut idle = Idle::default();
+        assert_eq!(idle.follow(Activity::Nothing, 9_000, 2.0), None);
+        assert_eq!(idle.follow(Activity::Something, 10_000, 2.0), None);
+        assert_eq!(idle.follow(Activity::Nothing, 12_000, 2.0), None);
+        assert_eq!(idle.follow(Activity::Nothing, 12_001, 2.0), Some(true));
+        assert_eq!(idle.follow(Activity::Something, 12_002, 2.0), Some(false));
+        // The time in the console does not count.
+        idle.menu_toggled("Console", true, 12_003);
+        assert_eq!(idle.follow(Activity::Nothing, 20_000, 2.0), None);
+        idle.menu_toggled("Console", false, 20_001);
+        assert_eq!(idle.follow(Activity::Nothing, 22_001, 2.0), None);
+        assert!(!idle.is_idle());
+    }
+}

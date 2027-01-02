@@ -19,7 +19,7 @@ use f4_world::{Message, MessageKind, Payload, message::Toggled};
 
 use self::open::covering;
 use crate::{
-    cursor::Cursor,
+    cursor::{self, Cursor},
     menu::{Action, Behavior, Depth, Display, Features, Menu, MenuKind, Menus, Reach, Reaction},
     movie::{Input, Movie, Object},
 };
@@ -262,13 +262,6 @@ impl<E: Surroundings> Stack<E> {
                 engine.messages().push(Message { menu: name, kind: MessageKind::Hide, payload });
             }
         }
-    }
-
-    /// Says whether a menu stops time, if it is in memory.
-    pub fn set_pausing(&mut self, name: Name, is_pausing: bool, menus: &Menus<E>, engine: &mut E) {
-        self.with(name, &mut Desk { menus, engine }, |_, reach| {
-            reach.behavior.features.set(Features::PAUSES, is_pausing);
-        });
     }
 
     fn take_waiting(&mut self, engine: &mut E) -> Vec<Item> {
@@ -517,8 +510,8 @@ impl<E: Surroundings> Stack<E> {
 
     /// Finds out which menus hide others, and which one shows what the buttons do, after a menu opened or closed.
     fn cover(&mut self, desk: &mut Desk<E>) {
-        let behaviors: Vec<_> = self.open.iter().filter_map(|name| self.menus.get(name)).collect();
-        let behaviors: Vec<_> = behaviors.into_iter().map(|loaded| loaded.behavior).collect();
+        let menus = self.open.iter().filter_map(|name| self.menus.get(name));
+        let behaviors: Vec<_> = menus.map(|loaded| loaded.behavior).collect();
         let covering = covering(&behaviors);
         let pause_covers = covering.hiding.is_some_and(|place| self.open.get(place) == Some(&*names::PAUSE));
         for (place, name) in self.open.iter().enumerate() {
@@ -543,23 +536,23 @@ impl<E: Surroundings> Stack<E> {
 
     /// Opens, changes or closes the menu that shows the mouse, as the menu on top wants it.
     fn refresh_cursor(&mut self, engine: &mut E) {
-        let cursor = *names::CURSOR;
+        let pointer = *names::CURSOR;
         let mut menus = self.open.iter().rev().filter_map(|name| self.menus.get(name));
         let top = menus
             .find(|menu| menu.behavior.depth < Depth::Cursor && !menu.has(Features::LEAVES_CURSOR))
             .map(|menu| menu.behavior)
             .filter(|behavior| behavior.features.contains(Features::SHOWS_CURSOR));
 
-        let is_open = self.is_open(cursor);
+        let is_open = self.is_open(pointer);
         let (kind, payload) = match top {
             Some(top) => {
                 let kind = if is_open { MessageKind::Update } else { MessageKind::Show };
-                (kind, crate::cursor::place(&top))
+                (kind, cursor::place(&top))
             }
-            None if is_open || self.is_about_to_open(cursor, engine) => (MessageKind::Hide, Payload::None),
+            None if is_open || self.is_about_to_open(pointer, engine) => (MessageKind::Hide, Payload::None),
             None => return,
         };
-        engine.messages().push(Message { menu: cursor, kind, payload });
+        engine.messages().push(Message { menu: pointer, kind, payload });
     }
 
     /// Whether a message waits that opens a menu.

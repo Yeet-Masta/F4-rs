@@ -1155,7 +1155,8 @@ fn move_mouse(seed: u32) {
                     let Margins { before, behind } = ours.margins();
                     let margins = [before[0], behind[0], before[1], behind[1]].map(f32::to_bits);
                     assert_eq!(margins, field::<[u32; 4]>(theirs, 0x3c));
-                    assert_eq!(ours.settings.gamepad_speed, field::<f32>(theirs, 0x4c));
+                    let speed = ours.own_speed.unwrap_or(ours.settings.gamepad_speed);
+                    assert_eq!(speed, field::<f32>(theirs, 0x4c));
                     assert_eq!(ours.moves_pointer, field::<bool>(theirs, 0x54));
                 }
             }
@@ -1235,7 +1236,14 @@ fn point_both(game: &Game, theirs: usize, ours: &mut Cursor, random: &mut Random
 fn push_both(game: &Game, theirs: usize, ours: &mut Cursor, random: &mut Random) {
     /// How long the last frame took, in seconds.
     const SECONDS: usize = 0x1_45b5_b6d0;
+    const SPEED: usize = 0x4c;
 
+    ours.own_speed = (random.below(2) == 0).then(|| random.between(100.0, 3000.0));
+    match ours.own_speed {
+        // SAFETY: a field of `MenuCursor`.
+        Some(speed) => unsafe { set_field(theirs, SPEED, speed) },
+        None => call!(game, 0x1_4211_40b0, (usize), theirs),
+    }
     let farthest = if random.below(2) == 0 { 1.0 } else { 0.1 };
     let stick = [random.signed_unit(), random.signed_unit()].map(|way| way * farthest);
     let seconds = random.between(0.0, 0.1);
@@ -1356,6 +1364,72 @@ fn wait(game: &Game, random: &mut Random, seconds: f32, meaning: usize) {
         // SAFETY: a field of `BSIdleInputWatcher`.
         assert_eq!(idle.is_idle(), unsafe { field::<bool>(watcher, 0x81) });
     }
+}
+
+/// What a menu does with messages that it knows nothing about, and with parts of the HUD that count like one.
+#[test]
+#[ignore = "needs the game's executable"]
+fn plain_menus_answer_the_same() {
+    /// A menu with nothing of its own.
+    struct Plain;
+
+    impl Menu<Engine> for Plain {
+        fn call(&mut self, _: &str, _: &[Value], _: &mut Reach<'_, Engine>) -> Value {
+            Value::Undefined
+        }
+    }
+
+    /// Notes what the plain menu answers.
+    struct Noting(Plain);
+
+    impl Menu<Engine> for Noting {
+        fn call(&mut self, _: &str, _: &[Value], _: &mut Reach<'_, Engine>) -> Value {
+            Value::Undefined
+        }
+
+        fn receive(&mut self, message: &Message, reach: &mut Reach<'_, Engine>) -> Reaction {
+            let reaction = self.0.receive(message, reach);
+            reach.engine.world.log.push(format!("{} {reaction:?}", number_of(message.kind)));
+            reaction
+        }
+    }
+
+    with_replaced(|game| {
+        let world = World { plans: plans(&mut Random::new(1)), ..World::default() };
+        let mut pair = Pair::new(game, world);
+        for lists in [1, 2, 1, 0] {
+            let more = lists > pair.stack.item_lists;
+            call!(game, 0x1_4204_2050, (usize, bool), pair.theirs.address(), more);
+            pair.stack.item_lists = lists;
+            assert_eq!(pair.stack.shows_items(), pair.theirs.ask(0x1_4204_2030));
+        }
+
+        let menu = Box::leak(Box::new([0_u64; 0x40])).as_mut_ptr() as usize;
+        call!(game, 0x1_4210_ecf0, (usize) -> usize, menu);
+        let name = Name::new("FirstMenu");
+        let functions: [&str; 0] = [];
+        let open = |_: &mut Engine| Box::new(Noting(Plain)) as Box<dyn Menu<Engine>>;
+        pair.menus.add(name, MenuKind::new("", "root", Depth::Standard, Features::empty(), functions, open));
+        let kinds = [
+            MessageKind::Show,
+            MessageKind::Update,
+            MessageKind::InventoryUpdate,
+            MessageKind::InputDeviceChanged,
+            MessageKind::Custom,
+            MessageKind::Hide,
+        ];
+        let theirs = kinds.map(|kind| {
+            let message = [0, 0, u64::from(number_of(kind)), 0];
+            let number = call!(game, 0x1_4210_ee50, (usize, *const u64) -> u32, menu, message.as_ptr());
+            let reaction = [Reaction::Handled, Reaction::Refused, Reaction::PassOn][number as usize];
+            format!("{} {reaction:?}", number_of(kind))
+        });
+        pair.engine.messages.extend(kinds.map(|kind| Message { menu: name, kind, payload: Payload::None }));
+        pair.stack.process(&pair.menus, &mut NoMovies, &mut pair.engine);
+        let log = pair.engine.world.log.into_iter();
+        let ours: Vec<_> = log.filter(|line| line.starts_with(|first: char| first.is_ascii_digit())).collect();
+        assert_eq!(ours, theirs);
+    });
 }
 
 /// A menu that always has an answer stops after some rounds, also in the next frame.
@@ -1811,6 +1885,8 @@ fn messages_and_menus_have_what_they_were_given() {
         call!(game, 0x1_4204_fb60, (*const usize, u32, bool), &menu, 4, true);
         call!(game, 0x1_412b_9a70, (*const usize, u32, usize), &menu, 1, form);
         call!(game, 0x1_4204_3f00, (usize), pair.theirs.address());
+        let handle = 0x0012_3456_u32;
+        call!(game, 0x1_412b_9970, (*const usize, u32, *const u32), &menu, 1, &handle);
 
         let volume = |value| Payload::Named(Name::new("volume"), Box::new(value));
         let ours = [
@@ -1822,7 +1898,7 @@ fn messages_and_menus_have_what_they_were_given() {
             (MessageKind::ForceHide, Payload::Bool(true)),
         ];
         let theirs = pair.theirs.waiting();
-        assert_eq!(theirs.len(), ours.len() + 2);
+        assert_eq!(theirs.len(), ours.len() + 3);
         for (message, (kind, payload)) in theirs.iter().zip(ours) {
             // SAFETY: these are all `BSUIMessageData`, with a name and four bytes that depend on the sender.
             let (menu, their_kind, name, data) = unsafe {
@@ -1848,10 +1924,12 @@ fn messages_and_menus_have_what_they_were_given() {
             let our_name = if let Payload::Named(name, _) = &payload { &**name } else { our_name };
             assert_eq!((name.as_str(), data & mask), (our_name, our_data), "{payload:?}");
         }
-        // SAFETY: a `TESFormUIData` has the address of its form there, and the last message has nothing.
+        // SAFETY: a `TESFormUIData` has the address of its form there, the next message has nothing, and a
+        // `RefHandleUIData` has its handle there.
         unsafe {
             assert_eq!(field::<usize>(theirs[6], 0x18), form);
             assert_eq!((name_at(theirs[7] + 8), field::<u32>(theirs[7], 0x10)), ("TopMenu".into(), 11));
+            assert_eq!(field::<u32>(theirs[8], 0x18), handle);
         }
     });
 }

@@ -44,8 +44,10 @@ pub struct Margins {
 /// Where the mouse is, and where it can go. All places are in pixels, to the right and down.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Cursor {
-    /// How fast a stick moves it, and how it gets on with a gamepad. Some menus have a speed of their own.
+    /// How fast a stick moves it, and how it gets on with a gamepad.
     pub settings: Settings,
+    /// A speed that a menu has in the place of [`Settings::gamepad_speed`]. It has to take it away again.
+    pub own_speed: Option<f32>,
     /// Whether the mouse of somebody with a gamepad moves it too, if it goes farther than it may shake.
     pub follows_mouse_beside_gamepad: bool,
     /// Whether the system has to put its own pointer where this one is. Whoever does that sets it back.
@@ -116,10 +118,10 @@ impl Cursor {
     pub fn follow_stick(&mut self, stick: [f32; 2], seconds: f32) {
         let [right, up] = stick;
         let way = [right, -up].map(|way| if way.abs() >= self.settings.gamepad_deadzone { way } else { 0.0 });
-        self.move_to(
-            [0, 1]
-                .map(|axis| truncated(seconds * way[axis] * self.settings.gamepad_speed + self.position[axis] as f32)),
-        );
+        let speed = self.own_speed.unwrap_or(self.settings.gamepad_speed);
+        let [x, y] = self.position;
+        let moved = |from: i32, way: f32| truncated(seconds * way * speed + from as f32);
+        self.move_to([moved(x, way[0]), moved(y, way[1])]);
     }
 
     /// Keeps it out of these parts of the screen.
@@ -273,5 +275,39 @@ fn follow(cursor: &mut Behavior, place: &Payload) {
         Payload::Bool(false) => cursor.surface = Surface::Screen,
         Payload::Named(name, _) => cursor.surface = Surface::Model(*name),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cursor, Input, Margins};
+
+    #[test]
+    fn it_stays_out_of_its_margins_and_tells_movies_while_it_is_shown() {
+        let mut cursor = Cursor::default();
+        cursor.set_bounds([0, 0], [1000, 500]);
+        assert_eq!(cursor.position(), [500, 250]);
+        cursor.set_margins(Margins { before: [0.25, 0.0], behind: [0.25, 0.5] });
+        cursor.move_to([900, 400]);
+        assert_eq!(cursor.position(), [750, 250]);
+        assert_eq!(cursor.take_movements().count(), 0);
+
+        cursor.show();
+        cursor.move_to([0, 0]);
+        cursor.hide();
+        let movements = [[750.0, 250.0], [250.0, 0.0], [-1.0, -1.0]].map(Input::MouseMoved);
+        assert!(cursor.take_movements().eq(movements));
+    }
+
+    #[test]
+    fn a_stick_moves_it_by_its_speed() {
+        let mut cursor = Cursor::default();
+        cursor.set_bounds([0, 0], [1000, 1000]);
+        // Up is a smaller number, and 0.05 is too near the middle of the stick.
+        cursor.follow_stick([0.05, 0.5], 0.1);
+        assert_eq!(cursor.position(), [500, 430]);
+        cursor.own_speed = Some(100.0);
+        cursor.follow_stick([1.0, 0.0], 0.5);
+        assert_eq!(cursor.position(), [550, 430]);
     }
 }
