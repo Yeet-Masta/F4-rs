@@ -351,6 +351,7 @@ impl Area {
 
     /// Takes in that somebody of the group or a target died at a position. Who waited there for the fight to begin does
     /// so no longer.
+    #[must_use]
     pub fn hear_death(&mut self, at: Vec3) -> Vec<AreaNews> {
         let mut news = Vec::new();
         let waits = self.held().is_some_and(|held| held.purpose == HoldArea::UntilEngaged);
@@ -361,6 +362,7 @@ impl Area {
     }
 
     /// Takes in that the group became one with another, which has lost areas.
+    #[must_use]
     pub fn hear_merge(&mut self, lost: &[ReferenceKey]) -> Vec<AreaNews> {
         let mut news = Vec::new();
         let is_lost = self.held().is_some_and(|held| {
@@ -374,6 +376,7 @@ impl Area {
 
     /// Takes in that somebody else of the group gave up an area. Where somebody would rather be, they only leave too if
     /// they have a reason of their own.
+    #[must_use]
     pub fn hear_given_up(&mut self, area: Option<ReferenceKey>, purpose: HoldArea) -> Vec<AreaNews> {
         let mut news = Vec::new();
         let is_same = self.held().is_some_and(|held| held.purpose == purpose && held.reference == area);

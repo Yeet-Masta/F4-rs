@@ -207,6 +207,9 @@ impl Ring {
 
     /// Directions in which there is room, out of `count` that are evenly spread, and how much room each has.
     fn directions(&self, count: u32) -> Vec<Angle> {
+        if count == 0 {
+            return Vec::new();
+        }
         let step = TAU / count as f32;
         if self.arcs.is_empty() {
             return (0..count).map(|index| Angle::new(index as f32 * step, TAU)).collect();
@@ -253,6 +256,7 @@ impl Rings {
     /// Takes a place beside a target, if there is room, instead of the one that somebody had. The caller has to
     /// [let go](Self::release) of it some time. The place from before is not in the circle any more, but whoever has its
     /// key still has to do so too.
+    #[must_use]
     pub fn take(&mut self, target: ActorKey, actor: ActorKey, angle: Angle, offset: Vec3) -> Option<StandKey> {
         let mut ring = self.without(target, actor);
         if ring.arcs.is_empty() {
@@ -266,6 +270,7 @@ impl Rings {
     }
 
     /// Puts a place from a save back. If there is no room for it, it is not in the circle, but still has a key.
+    #[must_use]
     pub fn restore(&mut self, stand: Stand) -> StandKey {
         let key = self.stands.insert(stand);
         self.enter(key);
@@ -332,6 +337,7 @@ impl Rings {
 
     /// Takes the place where somebody stands already, if there is room. `size` is [how much](RingsSettings::size) they
     /// need, and `aim_heading` where they aim, which only matters right above or below the target.
+    #[must_use]
     pub fn take_here(
         &mut self,
         [actor, target]: [ActorKey; 2],
@@ -396,6 +402,13 @@ mod tests {
         let gap = rings.gap_around(target, actor(3), 0.0).unwrap();
         assert!((gap.width - 3.0 * FRAC_PI_2).abs() < 1.0e-5);
         assert_eq!(rings.angle_of(target, actor(1)), None);
+    }
+
+    #[test]
+    fn nobody_looks_in_no_direction() {
+        let mut rings = Rings::default();
+        let stand = rings.take(actor(9), actor(1), Angle::new(1.0, 1.0), Vec3::Y);
+        assert!(stand.is_some() && rings.directions(actor(9), actor(2), 0).is_empty());
     }
 
     #[test]

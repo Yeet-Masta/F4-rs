@@ -370,7 +370,11 @@ impl Approach {
                 let far = (goal.position - from).length_squared();
                 reached.insert(place_in_order(&reached, far), (index, far));
             }
-            let _ = reached.into_iter().any(|(index, _)| self.take_goal(index, rings));
+            for (index, _) in reached {
+                if self.take_goal(index, rings) {
+                    break;
+                }
+            }
         }
         self.state != ApproachState::Searching
     }
