@@ -1,25 +1,25 @@
 address,status,rust_path,note
 0x14201a8e0,todo,,
 0x14201aa90,dropped,,nothing in the executable refers to it
-0x14201ab60,todo,,
+0x14201ab60,dropped,,nothing in the executable refers to it
 0x14201b060,todo,,
-0x14201b9a0,todo,,
-0x14201bd90,todo,,
-0x14201c0c0,todo,,
-0x14201c8f0,todo,,
+0x14201b9a0,dropped,,nothing in the executable refers to it
+0x14201bd90,dropped,,nothing in the executable refers to it
+0x14201c0c0,dropped,,nothing in the executable refers to it
+0x14201c8f0,dropped,,nothing in the executable refers to it
 0x14201d5b0,dropped,,nothing in the executable refers to it
-0x14201d770,todo,,
-0x14201d820,todo,,
-0x14201d9f0,todo,,
-0x14201dcd0,todo,,
-0x14201dd90,todo,,
-0x14201de50,todo,,
-0x14201df10,todo,,
-0x14201e000,todo,,
-0x14201e290,todo,,
+0x14201d770,dropped,,nothing in the executable refers to it
+0x14201d820,dropped,,nothing in the executable refers to it
+0x14201d9f0,dropped,,nothing in the executable refers to it
+0x14201dcd0,dropped,,nothing in the executable refers to it
+0x14201dd90,dropped,,nothing in the executable refers to it
+0x14201de50,dropped,,nothing in the executable refers to it
+0x14201df10,dropped,,nothing in the executable refers to it
+0x14201e000,dropped,,nothing in the executable refers to it
+0x14201e290,dropped,,nothing in the executable refers to it
 0x14201e420,dropped,,nothing in the executable refers to it
 0x142af8f70,dropped,,nothing in the executable refers to it
-0x142af8f80,todo,,
+0x142af8f80,dropped,,nothing in the executable refers to it
 0x142af8f90,dropped,,nothing in the executable refers to it
 0x142af8fa0,dropped,,nothing in the executable refers to it
 0x142af8fb0,dropped,,nothing in the executable refers to it
@@ -37,12 +37,12 @@ address,status,rust_path,note
 0x142af9120,generated,,
 0x142af9140,generated,,
 0x142af9160,generated,,
-0x142af9180,todo,,
+0x142af9180,generated,,
 0x142af91a0,generated,,
 0x142af91c0,generated,,
 0x142af91f0,generated,,
 0x142af9210,generated,,
 0x142af9240,generated,,
 0x142c008c0,dropped,,nothing in the executable refers to it
-0x142c008d0,todo,,
+0x142c008d0,dropped,,nothing that the game calls leads to it
 0x142c008e0,dropped,,nothing in the executable refers to it
