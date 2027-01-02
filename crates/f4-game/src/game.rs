@@ -8,6 +8,7 @@ use std::{mem, sync::Arc};
 use f4_forms::Forms;
 use f4_gameplay::Engine;
 use f4_platform::{
+    files::Files,
     input::{Hardware, Input},
     settings::current::CurrentSettings,
 };
@@ -21,11 +22,24 @@ use f4_world::{
 use crate::{
     calendar::Calendar,
     doors,
+    footing::Footing,
     hands::Hands,
     picture::{Picture, Screen},
+    solids::Solids,
     stage::{Pace, Stage},
     viewpoint::Viewpoint,
 };
+
+/// What a game is made from. None of it changes, so others can read it beside the frame.
+#[derive(Clone, Debug)]
+pub struct Sources {
+    /// What the plugins say.
+    pub forms: Arc<Forms>,
+    /// Where they have the contents of cells.
+    pub records: Arc<CellRecords>,
+    /// Meshes, textures and all else.
+    pub files: Arc<Files>,
+}
 
 /// The running game.
 ///
@@ -51,6 +65,10 @@ pub struct Game {
     pub hands: Hands,
     /// Where the player's eyes are.
     pub viewpoint: Viewpoint,
+    /// How they move.
+    pub footing: Footing,
+    /// What stops and carries them.
+    pub solids: Solids,
     /// Whether the player wanted to leave in the last frame. There is no menu yet that would ask.
     pub wants_to_leave: bool,
     /// What happened to cells since the last picture.
@@ -63,7 +81,9 @@ pub struct Game {
 
 impl Game {
     /// A game that has not begun: the player is nowhere. What is always there is in the world already.
-    pub fn new(forms: Arc<Forms>, records: Arc<CellRecords>, mut settings: CurrentSettings, input: Input) -> Self {
+    pub fn new(sources: Sources, mut settings: CurrentSettings, input: Input) -> Self {
+        let solids = Solids::new(sources.clone());
+        let Sources { forms, records, .. } = sources;
         let mut engine = Engine { cells: Cells::new(settings.group(), forms.settings.group()), ..Engine::default() };
         engine.cells.start(records, &mut engine.references, &forms);
         Self {
@@ -75,6 +95,8 @@ impl Game {
             settings,
             engine: Engine { forms, ..engine },
             viewpoint: Viewpoint::default(),
+            footing: Footing::default(),
+            solids,
             wants_to_leave: false,
             changes: Vec::new(),
             has_arrived: false,
@@ -145,6 +167,13 @@ impl Game {
         }
         let position = self.viewpoint.place.truncate();
         let changes = self.with_cells(|cells, game| cells.update(position, game));
+        self.follow(changes);
+        self.solids.go_on();
+    }
+
+    /// Lets everything that the game has for cells follow what happened to them.
+    fn follow(&mut self, changes: Vec<Change>) {
+        self.solids.follow(&changes, &self.engine);
         self.changes.extend(changes);
     }
 
@@ -158,7 +187,10 @@ impl Game {
 
     fn arrive(&mut self, viewpoint: Viewpoint, changes: Vec<Change>) {
         self.viewpoint = viewpoint;
-        self.changes.extend(changes);
+        self.footing.arrive();
+        self.follow(changes);
+        // Else one would fall through the floor that is not there yet.
+        self.solids.wait();
         self.has_arrived = true;
     }
 
@@ -176,7 +208,10 @@ impl Game {
         }
         self.viewpoint.turn(wishes.turn, &self.hands.settings);
         let speed = if wishes.runs { SPEED * RUN } else { SPEED };
-        self.viewpoint.walk(wishes.ways, seconds * speed);
+        if wishes.flies {
+            self.footing.fly();
+        }
+        self.footing.go_on(&mut self.viewpoint, &self.solids.world, wishes.ways, speed, seconds);
         if wishes.hurries {
             self.calendar.go_on(seconds * (HASTE - 1.0));
         }

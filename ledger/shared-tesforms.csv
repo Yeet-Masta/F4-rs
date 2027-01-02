@@ -6303,7 +6303,7 @@ address,status,rust_path,note
 0x14039d150,dropped,,nothing in the executable refers to it
 0x14039d6c0,dropped,,nothing in the executable refers to it
 0x14039d760,todo,,
-0x14039d7b0,todo,,
+0x14039d7b0,ported,f4_scene::collision::ground::main_ground,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
 0x14039d910,dropped,,nothing that the game calls leads to it
 0x14039d960,dropped,,nothing that the game calls leads to it
 0x14039dbd0,ported,f4_scene::grass::bed::Bed::covers,crates/f4-oracle/tests/grass.rs::the_same_grass_grows_on_made_up_land
@@ -6361,7 +6361,7 @@ address,status,rust_path,note
 0x1403a61f0,ported,f4_forms::land::Land,
 0x1403a63a0,todo,,
 0x1403a67a0,ported,f4_scene::land::mix,
-0x1403a6a60,todo,,
+0x1403a6a60,ported,f4_scene::collision::ground::ground,crates/f4-oracle/tests/havok/ground.rs::quarters_are_where_the_game_has_them
 0x1403a6d30,dropped,,nothing that the game calls leads to it
 0x1403a6d40,todo,,
 0x1403a6e40,todo,,
@@ -6469,7 +6469,7 @@ address,status,rust_path,note
 0x1403ab490,dropped,,nothing in the executable refers to it
 0x1403ab590,dropped,,nothing in the executable refers to it
 0x1403ab5f0,dropped,,nothing in the executable refers to it
-0x1403ab690,todo,,
+0x1403ab690,ported,f4_scene::collision::ground::surface,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
 0x1403ab6b0,dropped,,nothing in the executable refers to it
 0x1403ab6e0,dropped,,nothing in the executable refers to it
 0x1403ab710,dropped,,nothing in the executable refers to it
@@ -11821,7 +11821,7 @@ address,status,rust_path,note
 0x1404a70c0,todo,,
 0x1404a7290,ported,f4_forms::physics::CollisionLayer,
 0x1404a72c0,todo,,
-0x1404a72d0,todo,,
+0x1404a72d0,ported,f4_scene::collision::layers::layers,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
 0x1404a7310,todo,,
 0x1404a7390,dropped,,nothing in the executable refers to it
 0x1404a73b0,todo,,
@@ -12205,7 +12205,7 @@ address,status,rust_path,note
 0x1404b3600,dropped,,nothing in the executable refers to it
 0x1404b3630,todo,,
 0x1404b3660,dropped,,nothing in the executable refers to it
-0x1404b36f0,todo,,
+0x1404b36f0,ported,f4_scene::collision::ground::surface,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
 0x1404b3730,merged,,0x14001ca10
 0x1404b3800,dropped,,nothing in the executable refers to it
 0x1404b3870,generated,,

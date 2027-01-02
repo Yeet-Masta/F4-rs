@@ -19,6 +19,7 @@ use f4_forms::{
     water::Water,
     world::{FromParent, World},
 };
+use f4_game::source_world;
 use f4_render::{
     View,
     distant::{Shine, Surroundings},
@@ -38,7 +39,7 @@ use glam::Vec3;
 use wgpu::{Device, Queue, TextureView};
 
 use self::loader::{Done, Dress, Grown, Loader, Part};
-use super::{card::Card, library::Library, load::Game, scene, waters::WaterThing};
+use super::{card::Card, library::Library, load::Game, waters::WaterThing};
 
 /// What is far away, and grass.
 pub struct Far<'a> {
@@ -149,7 +150,7 @@ impl<'a> Far<'a> {
     where
         'a: 'scope,
     {
-        let far_world = scene::from(game, world, FromParent::FarView);
+        let far_world = source_world(&game.forms, world, FromParent::FarView);
         let name = far_world.name.as_deref().unwrap_or_default();
         let terrain = game.installed.files.read(&format!(r"LODSettings\{name}.LOD"));
         let terrain = terrain.ok().and_then(|data| DistantTerrain::read(&data).ok());

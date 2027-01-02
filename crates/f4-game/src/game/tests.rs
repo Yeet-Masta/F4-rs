@@ -17,6 +17,7 @@ use f4_physics::{
     Near, Physics, Pose, Ray, Sought, Steering, Sweep, System, SystemKey,
 };
 use f4_platform::{
+    files::Files,
     input::{
         Hardware, Input, Settings, buttons::Button, gamepad, keyboard::Keyboard, mouse::Mouse, rumble::Strength,
         tables::Tables,
@@ -29,7 +30,7 @@ use f4_world::{
 };
 use glam::Vec3;
 
-use super::Game;
+use super::{Game, Sources};
 use crate::{
     picture::{Picture, Screen},
     stage::Pace,
@@ -43,20 +44,24 @@ const DOOR: u32 = 0x802;
 const CRATE: u32 = 0x803;
 /// The doors of the house, outside and inside.
 const DOORS: [u32; 2] = [0xc00, 0xc01];
+/// The ground is as high as this everywhere. Files have heights in steps of 8.
+const FLOOR: f32 = 504.0;
 /// The house is in the square 1, 0, and the door of its room is somewhere else in the room.
-const HOUSE: [f32; 3] = [6000.0, 2000.0, 500.0];
+const HOUSE: [f32; 3] = [6000.0, 2000.0, FLOOR];
 const IN_ROOM: [f32; 3] = [100.0, 0.0, 0.0];
 /// Where one comes out of each door, and the way that one looks then, which is away from it.
-const EXITS: [[f32; 4]; 2] = [[5900.0, 2000.0, 500.0, -FRAC_PI_2], [200.0, 0.0, 0.0, FRAC_PI_2]];
+const EXITS: [[f32; 4]; 2] = [[5900.0, 2000.0, FLOOR, -FRAC_PI_2], [200.0, 0.0, 0.0, FRAC_PI_2]];
 const FRAC_PI_2: f32 = std::f32::consts::FRAC_PI_2;
 /// Doors that nobody takes who wants to go into the house: one that is switched off and one of another world, which are
 /// before it, and one that is a little behind it. They lead to where one comes out of the house.
 const WRONG_DOORS: [(u32, [f32; 3]); 3] =
-    [(0xc02, [5900.0, 2000.0, 500.0]), (0xc03, [5900.0, 2000.0, 500.0]), (0xc04, [6040.0, 2000.0, 500.0])];
+    [(0xc02, [5900.0, 2000.0, FLOOR]), (0xc03, [5900.0, 2000.0, FLOOR]), (0xc04, [6040.0, 2000.0, FLOOR])];
 
 const W: i32 = 0x57;
 const E: i32 = 0x45;
 const T: i32 = 0x54;
+const G: i32 = 0x47;
+const SPACE: i32 = 0x20;
 const LEFT_SHIFT: i32 = 0xa0;
 const ESCAPE: i32 = 0x1b;
 
@@ -116,6 +121,16 @@ fn square(id: u32, at: [i32; 2], always: &[Vec<u8>], others: &[Vec<u8>]) -> Vec<
     cell(id, &[field(b"DATA", &[0, 0]), field(b"XCLC", &[x, y, [0; 4]].concat())], always, others)
 }
 
+/// The ground of a square, which is flat.
+fn land(id: u32) -> Vec<u8> {
+    const HAS_HEIGHTS: u32 = 1;
+    const POINTS: usize = 33 * 33;
+    let first = (FLOOR / 8.0).to_le_bytes();
+    // Then how much higher each point is than the one before, and three bytes that nobody knows.
+    let heights = field(b"VHGT", &[&first[..], &[0; POINTS + 3]].concat());
+    record(b"LAND", id, &[field(b"DATA", &HAS_HEIGHTS.to_le_bytes()), heights])
+}
+
 /// The number of the crate in a square of the world. There is one in each of 12 by 5.
 fn crate_at(x: i32, y: i32) -> u32 {
     0xd00 + ((x + 2) * 5 + y + 2) as u32
@@ -125,7 +140,8 @@ fn plugin() -> Vec<u8> {
     let squares = (-2..10).flat_map(|x| (-2..3).map(move |y| (x, y))).map(|(x, y)| {
         let place = [x, y].map(|place| place as f32 * 4096.0 + 10.0);
         let number = crate_at(x, y);
-        square(number + 0x100, [x, y], &[], &[thing(number, CRATE, [place[0], place[1], 0.0], &[])])
+        let others = [land(number + 0x200), thing(number, CRATE, [place[0], place[1], 0.0], &[])];
+        square(number + 0x100, [x, y], &[], &others)
     });
     let squares: Vec<_> = squares.collect();
     let [off, elsewhere, behind] = WRONG_DOORS.map(|(id, place)| door(id, place, DOORS[0], EXITS[0]));
@@ -261,8 +277,12 @@ impl Play {
         records.add(&plugin, &contents, Box::new(contents.clone()), &forms).unwrap();
         let input = Input::new(&Tables::default(), None, Settings::default()).unwrap();
         let settings = CurrentSettings::new(SettingsFiles::default());
-        let mut game = Game::new(Arc::new(forms), Arc::new(records), settings, input);
-        let viewpoint = Viewpoint { place: Vec3::new(x, 2000.0, 620.0), heading: FRAC_PI_2, pitch: 0.0 };
+        // There are no meshes, so only the ground is solid.
+        let files = Arc::new(Files::new("nowhere"));
+        let mut game =
+            Game::new(Sources { forms: Arc::new(forms), records: Arc::new(records), files }, settings, input);
+        let viewpoint =
+            Viewpoint { place: Vec3::new(x, 2000.0, FLOOR + Viewpoint::HEIGHT), heading: FRAC_PI_2, pitch: 0.0 };
         game.go_to(Place::Square(Link::new(FormId(WORLD)), [0, 0]), viewpoint);
         let log = Log::default();
         Self { game, keys: Keys { log: log.clone(), ..Keys::default() }, seen: Seen { log, ..Seen::default() } }
@@ -355,9 +375,50 @@ fn cells_come_in_the_frame_after_the_player_moved() {
 }
 
 #[test]
+fn the_ground_of_cells_carries_the_player_until_they_fly() {
+    const STANDING: f32 = FLOOR + Viewpoint::HEIGHT;
+    let mut play = Play::at(2000.0);
+    play.game.viewpoint.place.z = STANDING + 300.0;
+    play.frame(&[]);
+    let height = play.seen.viewpoint.place.z;
+    assert!(height < STANDING + 300.0 && height > STANDING, "{height}");
+    // Who comes to another place in the middle of a fall begins it anew there.
+    let way = STANDING + 300.0 - height;
+    play.frame(&[]);
+    let place = Viewpoint { place: play.seen.viewpoint.place.with_z(STANDING + 300.0), ..play.seen.viewpoint };
+    play.game.go_to(Place::Square(Link::new(FormId(WORLD)), [0, 0]), place);
+    play.frame(&[]);
+    assert_eq!(STANDING + 300.0 - play.seen.viewpoint.place.z, way);
+    (0..20).for_each(|_| play.frame(&[]));
+    assert!((play.seen.viewpoint.place.z - STANDING).abs() < 0.1, "{}", play.seen.viewpoint.place);
+    // Running as far as the cells of the beginning do not reach any more.
+    (0..60).for_each(|_| play.frame(&[W, LEFT_SHIFT]));
+    let place = play.seen.viewpoint.place;
+    assert!(place.x > 20_000.0 && (place.z - STANDING).abs() < 0.1, "{place}");
+    play.frame(&[G]);
+    play.frame(&[SPACE]);
+    play.frame(&[]);
+    assert!((play.seen.viewpoint.place.z - STANDING - 40.0).abs() < 0.1, "{}", play.seen.viewpoint.place);
+
+    // Each square has four quarters of ground, and a room has none.
+    let bodies = |play: &Play| {
+        let all = Bounds { min: Vec3::splat(-1e6), max: Vec3::splat(1e6) };
+        let mut bodies = Vec::new();
+        play.game.solids.world.bodies_in(all, Sought { layers: Some(u64::MAX), ..Sought::default() }, &mut bodies);
+        bodies.len()
+    };
+    (0..60).for_each(|_| play.frame(&[]));
+    assert_eq!(bodies(&play), 25 * 4);
+    play.game.go_to(Place::Room(Link::new(FormId(ROOM))), Viewpoint::default());
+    assert_eq!(bodies(&play), 0);
+}
+
+#[test]
 fn a_door_leads_into_a_room_and_out_again() {
     // The house is a little to the east, and at first too far away.
     let mut play = Play::at(HOUSE[0] - 300.0);
+    // Who flies is moved by nothing but the door. The ground would carry them to a slightly different height.
+    play.frame(&[G]);
     play.frame(&[E]);
     play.frame(&[]);
     play.game.viewpoint.place.x = HOUSE[0] - 200.0;
@@ -384,7 +445,7 @@ fn a_door_leads_into_a_room_and_out_again() {
     play.frame(&[E]);
     play.frame(&[]);
     assert!(play.seen.has_arrived);
-    assert_eq!(play.seen.viewpoint.place, Vec3::new(5900.0, 2000.0, 500.0 + Viewpoint::HEIGHT));
+    assert_eq!(play.seen.viewpoint.place, Vec3::new(5900.0, 2000.0, FLOOR + Viewpoint::HEIGHT));
     assert_eq!(play.around(), outside);
 }
 

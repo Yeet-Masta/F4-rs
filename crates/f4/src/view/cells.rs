@@ -13,8 +13,9 @@ use std::{
 };
 
 use anyhow::Result;
-use f4_core::maths::{AngleOrder, Transform, rotation};
+use f4_core::maths::Transform;
 use f4_forms::{Form, FormId, Link, inheritance::People, placed::PlacedObject, world::FromParent, world::World};
+use f4_game::source_world;
 use f4_gameplay::Engine;
 use f4_render::{
     View,
@@ -74,13 +75,7 @@ struct Placed {
 
 impl Placed {
     fn new(reference: &Reference, thing: &Arc<PlacedThing>) -> Self {
-        let &Reference { position, angle, scale, flags, .. } = reference;
-        let place = Transform {
-            rotation: rotation::from_angles(AngleOrder::Xyz, angle),
-            translation: position,
-            scale: scale.factor(),
-        };
-        Self { thing: thing.clone(), place, flags }
+        Self { thing: Arc::clone(thing), place: reference.place(), flags: reference.flags }
     }
 }
 
@@ -428,7 +423,7 @@ impl Builder<'_> {
         for ground in &land.grounds {
             self.painter.add_land(forms, ground, &land.place);
         }
-        let usual_height = scene::from(game, world, FromParent::Land).data.water_height;
+        let usual_height = source_world(&game.forms, world, FromParent::Land).data.water_height;
         if let Some(place) = water::place(&cell.data, land.lowest, usual_height) {
             let own = cell.data.water.and_then(|water| forms.get(water)).map(|form| &form.data);
             self.painter.add_water(water::SQUARE, &place, own.or_else(|| scene::usual_water(game, world)));

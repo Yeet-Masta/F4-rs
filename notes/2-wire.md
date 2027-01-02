@@ -8,7 +8,7 @@ Built on group 5 (`claude/2-train5`), with group 4 in it. No new package from ou
 - **The world follows the player.** `Cells::update` runs in `Stage::Begin`, and the viewer follows the `Change`s. Models, lamps, land, water, people, grass and the distant land come and go with the cells. One can go anywhere in the Commonwealth, and E goes through the door before one.
 - **The same without a window**: `f4 walk ... by <list of keys> <folder>` holds keys, turns, writes pictures, and says how long the frames took.
 
-One still flies through walls and things. Solid ground is the next step.
+- **The ground carries the player**, walls stop them, and they climb stairs. G lets them fly as before. This has come with `2-ground`.
 
 ## How it works
 
@@ -28,6 +28,10 @@ In `f4-render`, clones of a pass share their shaders (`Pipelines`), and nothing 
 
 **Two changes that saved most of the time of a frame:** asking the graphics card how much of the sun one sees no longer waits for the answer, which took 12 ms of each frame outside. The answer of a few frames ago is used. And shaders of effects are made ready in the background, where one frame took 70 ms before.
 
+**What is solid** (`crates/f4-game/src/solids.rs`, with `2-ground`). `Solids` follows the `Change`s as the viewer does, and has the `f4_physics::World`. Another thread reads the land and the meshes of a cell, and turns them into bodies. The frame then puts those of one cell into the world. Bodies leave it as soon as one cannot touch their cell any more, so those of a world are not in a room, which has the same coordinates. `footing.rs` walks: it is the walk of `2-ground`, moved from the window into the game.
+
+For that, `CellRecords::land` reads the land of a cell from the plugins, also if the last one that has it is no master. `Reference::place` says where something is, for drawing and for bodies.
+
 ## Stand-ins
 
 Each is small, says in its first lines that it is one, and can go without a change elsewhere.
@@ -36,7 +40,8 @@ Each is small, says in its first lines that it is one, and can go without a chan
 |---|---|
 | `f4_game::calendar` | The calendar of `2-weather` |
 | `f4_game::doors` | What the player aims at, found by a ray. No lock stops anybody, and nothing asks whose door it is |
-| `f4_game::viewpoint` | A body that walks, and the camera of `2-camera` |
+| `f4_game::footing` | How somebody walks, jumps and slides (slices 17 and 18 of `notes/2-map-havok.md`) |
+| `f4_game::viewpoint` | The camera of `2-camera` |
 | E in the table of `f4_platform::input::tables` for those without `Fallout4.exe` | The game's own table, which has it |
 
 ## Proof
@@ -136,7 +141,7 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Heads (`f4_scene::head`) | The viewer, for everybody in a cell | Bodies. People whom a mod changes: `finished_head` still takes the plugin that made them for the last that changed them |
 | Animations (`f4_animation`) | The viewer, for one guest | Everybody else. Feet, reaching and looking need the ground and targets |
 | `f4_world::enabling`, `links`, `placing` | `Cells` | What is switched on or off while its cell is there is not drawn anew. Nothing switches yet |
-| Collision of meshes (`f4_scene::collision`), physics (`f4_physics::world`) | Nobody. `Stage::Physics` steps if there is an engine | The next step here |
+| Collision of meshes, ground and layers (`f4_scene::collision`), questions about bodies (`f4_physics::world`) | `Solids`, in `Stage::Begin`, and the walk | Bodies that move: `Stage::Physics` steps if there is an engine, and there is none. Doors stay closed |
 | Scripts (`f4_script::machine`) | Nobody | `Surroundings` for the game, `Request`s in the frame, the functions of the game (`notes/2-script-events.md`, number 2), `Machine::expect_native` for each (`notes/2-script-linking.md`) |
 | Menus (`f4_ui`) | `Game` has an empty `Menus` | A Flash player for movies, and `notes/2-ui-stack.md` with group 6 |
 | Sound (`f4_audio`) | Nobody | Who plays what: steps, doors, music. The mixer runs on its own thread, so a channel with changes fits (`notes/2-mixer.md`) |

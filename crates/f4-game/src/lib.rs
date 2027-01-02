@@ -5,15 +5,18 @@
 
 pub mod calendar;
 mod doors;
+pub mod footing;
 pub mod game;
 pub mod hands;
 pub mod picture;
+pub mod solids;
 pub mod stage;
 pub mod viewpoint;
 
 pub use self::{
-    game::Game,
+    game::{Game, Sources},
     picture::{Picture, Screen},
+    solids::source_world,
     stage::Stage,
     viewpoint::Viewpoint,
 };

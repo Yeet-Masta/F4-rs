@@ -34,7 +34,7 @@ use f4_forms::{
     form::{Form, FormId},
     inheritance::People,
 };
-use f4_game::{Game as Running, Viewpoint};
+use f4_game::{Game as Running, Sources, Viewpoint};
 use f4_platform::{input::hardware::Devices, settings::current::CurrentSettings};
 use f4_scene::cell;
 use f4_world::cells::{CellRecords, Place, PlacedThing, square_at};
@@ -104,7 +104,9 @@ impl Wish<'_> {
         };
         let settings = CurrentSettings::new(game.installed.settings.clone());
         let controls = hands::controls(out, &game.installed)?;
-        let mut running = Running::new(Arc::clone(&game.forms), Arc::new(game.records()?), settings, controls);
+        let (forms, files) = (Arc::clone(&game.forms), Arc::clone(&game.installed.files));
+        let sources = Sources { forms, records: Arc::new(game.records()?), files };
+        let mut running = Running::new(sources, settings, controls);
         running.calendar.hour = self.hour.unwrap_or(NOON);
         let viewpoint = match self.from {
             Some([x, y, z, heading, pitch]) => {
@@ -162,9 +164,14 @@ pub fn follow(out: &mut impl Write, wish: &Wish<'_>, script: &Script<'_>) -> Res
         let costs = script::follow(&steps, running, screen, script.pictures)?;
         writeln!(out, "{costs}")?;
         screen.viewer.report(out)?;
-        writeln!(out, "left at {} at {:.1} hours", running.viewpoint, running.calendar.hour)?;
-        Ok(())
+        farewell(out, running)
     })
+}
+
+/// Writes where a walk ended, and what was not there to walk on.
+fn farewell(out: &mut impl Write, running: &Running) -> Result<()> {
+    running.solids.problems.iter().try_for_each(|problem| writeln!(out, "  cannot read {problem}"))?;
+    Ok(writeln!(out, "left at {} at {:.1} hours", running.viewpoint, running.calendar.hour)?)
 }
 
 /// Begins a game without a window, draws its first picture, and does something with both.

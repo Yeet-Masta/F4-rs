@@ -62,7 +62,7 @@ fn step(words: &[&str]) -> Result<Option<Step>> {
 }
 
 /// The key with a name. Letters and digits are their own.
-fn button(name: &str) -> Result<Button> {
+pub fn button(name: &str) -> Result<Button> {
     Ok(Button(match name.as_bytes() {
         &[letter @ (b'A'..=b'Z' | b'0'..=b'9')] => letter.into(),
         b"Space" => 0x20,
@@ -78,6 +78,14 @@ fn button(name: &str) -> Result<Button> {
 pub struct Keys {
     down: Vec<Button>,
     moved: [i32; 2],
+}
+
+impl Keys {
+    /// These keys are down all the time.
+    #[cfg(test)]
+    pub fn with(down: Vec<Button>) -> Self {
+        Self { down, ..Self::default() }
+    }
 }
 
 impl Hardware for Keys {

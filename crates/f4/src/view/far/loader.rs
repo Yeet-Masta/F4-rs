@@ -21,6 +21,7 @@ use f4_forms::{
     landscape::{Grass, GroundTexture},
     world::{FromParent, World},
 };
+use f4_game::source_world;
 use f4_platform::files::in_folder;
 use f4_render::{
     Features,
@@ -40,7 +41,7 @@ use f4_scene::{
 use glam::Vec2;
 use wgpu::{Device, Queue, TextureView};
 
-use super::super::{card::Card, library::MATERIALS, load::Game, scene, shelf::Shelf};
+use super::super::{card::Card, library::MATERIALS, load::Game, shelf::Shelf};
 
 /// What someone else does in the meantime.
 enum Job {
@@ -273,7 +274,7 @@ impl Workshop<'_> {
         let Some(cell) = self.world.data.cells.get(&[x, y]).and_then(|&cell| forms.get(cell)) else {
             return Ok(Vec::new());
         };
-        let source = scene::from(game, self.world, FromParent::Land);
+        let source = source_world(&game.forms, self.world, FromParent::Land);
         let land = source.data.cells.get(&[x, y]).map_or(cell.id, |cell| cell.id);
         let Some(land) = cell::land(game.plugins(), land)? else { return Ok(Vec::new()) };
         let Some(site) = Site::new(&cell.data, &land.data, &source.data) else { return Ok(Vec::new()) };

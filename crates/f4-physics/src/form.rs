@@ -22,7 +22,7 @@ pub struct Form {
     shape: Arc<Shape>,
     /// The box around it, in its own space.
     bounds: Bounds,
-    /// The triangles of a mesh and then its solids, or the parts of a compound, by their places.
+    /// The triangles of a mesh and then its solids, the squares of ground, or the parts of a compound, by their places.
     tree: Tree<u32>,
     /// The forms of the solids of a mesh, or of the parts of a compound.
     parts: Vec<Arc<Form>>,
@@ -44,7 +44,7 @@ pub struct Piece {
     pub material: u16,
     /// Its part of a compound.
     pub part: Option<u32>,
-    /// Its place among the triangles of a mesh.
+    /// Its place among the triangles of a mesh or of ground.
     pub triangle: Option<u32>,
     /// Its place among the solids of a mesh.
     pub solid: Option<u32>,
@@ -86,9 +86,15 @@ impl Form {
         let solids = solids(shape);
         let parts: Vec<_> = solids.iter().map(|part| forms.of(&part.shape)).collect();
         let mut boxes = Vec::new();
-        if let Shape::Mesh(mesh) = &**shape {
-            let bounds = |index| Bounds::around(corners(mesh, index)).grown(mesh.radius + MARGIN);
-            boxes.extend((0..mesh.triangles.len()).map(bounds));
+        match &**shape {
+            Shape::Mesh(mesh) => {
+                let bounds = |index| Bounds::around(corners(mesh, index)).grown(mesh.radius + MARGIN);
+                boxes.extend((0..mesh.triangles.len()).map(bounds));
+            }
+            Shape::Heights(ground) => {
+                boxes.extend((0..ground.squares()).map(|square| Bounds::around(ground.square(square)).grown(MARGIN)));
+            }
+            Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } | Shape::Compound(_) => {}
         }
         boxes.extend(solids.iter().zip(&parts).map(|(part, form)| form.bounds_at(&part.place)));
         let bounds = Solid::of(shape).map_or_else(
@@ -134,9 +140,17 @@ impl Form {
                 let index = index - mesh.triangles.len() as u32;
                 (index, Piece { solid: Some(index), ..piece })
             }
+            Shape::Heights(ground) => {
+                let material = ground.material(index);
+                for (triangle, corners) in (index * 2..).zip(ground.triangles(index)) {
+                    let piece = Piece { material, triangle: Some(triangle), ..piece };
+                    search.ask(&piece, |limit| question.ask_triangle(corners, 0.0, limit));
+                }
+                return;
+            }
             Shape::Compound(_) => (index, Piece { part: piece.part.or(Some(index)), ..piece }),
             // These have nothing in their trees.
-            Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } | Shape::Heights(_) => return,
+            Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Convex { .. } => return,
         };
         let (Some(part), Some(form)) = (solids(&self.shape).get(index as usize), self.parts.get(index as usize)) else {
             return;
@@ -157,6 +171,11 @@ impl Form {
         if let Shape::Mesh(mesh) = shape {
             for index in 0..mesh.triangles.len() {
                 each(Hull { points: &corners(mesh, index), radius: mesh.radius }, place);
+            }
+        }
+        if let Shape::Heights(ground) = shape {
+            for corners in (0..ground.squares()).flat_map(|square| ground.triangles(square)) {
+                each(Hull { points: &corners, radius: 0.0 }, place);
             }
         }
         for part in solids(shape) {

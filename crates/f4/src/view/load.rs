@@ -70,7 +70,7 @@ pub struct Installed {
     /// The settings of the player and of plugins.
     pub settings: SettingsFiles,
     /// The archives and loose files.
-    pub files: Files,
+    pub files: Arc<Files>,
     /// The plugins that are loaded.
     pub order: LoadOrder,
     /// What is missing or broken and was left out, a line for each.
@@ -131,7 +131,7 @@ impl Installed {
             files.add_plugin(&archives, &plugin.name);
         }
         problems.0.extend(files.problems().iter().map(ToString::to_string));
-        Ok(Self { settings, files, order, problems: problems.0, data, language: archives.language })
+        Ok(Self { settings, files: Arc::new(files), order, problems: problems.0, data, language: archives.language })
     }
 
     /// The folder of the game, in which its program is.

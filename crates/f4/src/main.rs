@@ -45,10 +45,10 @@ usage: f4 inspect <file> [<path in it>]
                [with <who> <animation>] [<options>]
 
   Opens a window in the same place. Keys, mouse and gamepad do what they do in the game, with the
-  player's own controls and settings: one moves with W, A, S and D, up with Space, down with the
-  left Ctrl, and faster with the left Shift. A click on the window lets the mouse turn the view,
-  until Escape. E goes through the door before one. T makes time go faster, and one more Escape
-  ends the program.
+  player's own controls and settings: one walks with W, A, S and D, and faster with the left
+  Shift. E goes through the door before one. G lets one fly through walls, up with Space and down
+  with the left Ctrl, until it is pressed again. A click on the window lets the mouse turn the
+  view, until Escape. T makes time go faster, and one more Escape ends the program.
 
        f4 walk ... by <list of keys> <folder for pictures>
 

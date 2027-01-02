@@ -15,6 +15,7 @@ use f4_forms::{
     weather::{Weather, WeatherNumbers},
     world::{FromParent, World},
 };
+use f4_game::source_world;
 use f4_render::{
     frame::Fog,
     grass::Wind,
@@ -89,7 +90,7 @@ impl<'a> Scene<'a> {
 
     /// The light of a world in its likeliest weather.
     pub fn world(game: &'a Game, world: &'a Form<World>) -> Result<Self> {
-        let climate = from(game, world, FromParent::Climate).data.climate;
+        let climate = source_world(&game.forms, world, FromParent::Climate).data.climate;
         let climate = climate.and_then(|climate| game.forms.get(climate)).context("this world has no climate")?;
         let weather = climate.data.weathers.first().and_then(|weather| game.forms.get(weather.weather));
         let weather = weather.context("this climate has no weather")?;
@@ -147,15 +148,9 @@ fn wind(weather: &WeatherNumbers) -> Vec3 {
     (direction * part(weather.wind_speed) * FASTEST).extend(0.0)
 }
 
-/// The world that a world takes something from.
-pub fn from<'a>(game: &'a Game, world: &'a Form<World>, what: FromParent) -> &'a Form<World> {
-    let parent = world.data.parent.filter(|_| world.data.uses_parent(what)).and_then(|parent| game.forms.get(parent));
-    parent.map_or(world, |parent| from(game, parent, what))
-}
-
 /// The water that a world has where nothing says more.
 pub fn usual_water<'a>(game: &'a Game, world: &'a Form<World>) -> Option<&'a Water> {
-    let own = from(game, world, FromParent::Water).data.water.and_then(|water| game.forms.get(water));
+    let own = source_world(&game.forms, world, FromParent::Water).data.water.and_then(|water| game.forms.get(water));
     own.map(|form| &form.data).or_else(|| water::usual(&game.forms))
 }
 
@@ -165,7 +160,7 @@ pub fn land_of(game: &Game, world: &Form<World>, cell: &Form<Cell>) -> Result<Op
     if world.data.flags & World::HAS_NO_LAND != 0 {
         return Ok(None);
     }
-    let from = &from(game, world, FromParent::Land).data;
+    let from = &source_world(&game.forms, world, FromParent::Land).data;
     let [x, y] = own.position;
     // The land can be that of the cell at the same place in another world.
     let source = from.cells.get(&[x as i16, y as i16]).map_or(cell.id, |cell| cell.id);

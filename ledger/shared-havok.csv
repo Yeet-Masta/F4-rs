@@ -143,13 +143,13 @@ address,status,rust_path,note
 0x14005b720,dropped,,nothing in the executable refers to it
 0x14005b740,todo,,
 0x14005b7a0,dropped,,nothing in the executable refers to it
-0x14005b7e0,todo,,
+0x14005b7e0,ported,f4_scene::collision::ground::ground,crates/f4-oracle/tests/havok/ground.rs::quarters_are_where_the_game_has_them
 0x14005c1d0,todo,,
 0x14005c2c0,todo,,
 0x14005c390,todo,,
 0x14005c3f0,todo,,
-0x14005c490,todo,,
-0x14005cb90,todo,,
+0x14005c490,ported,f4_scene::collision::ground::ground,crates/f4-oracle/tests/havok/ground.rs::quarters_are_where_the_game_has_them
+0x14005cb90,ported,f4_scene::collision::ground::finer,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
 0x14005cc80,dropped,,nothing in the executable refers to it
 0x14005ccf0,dropped,,only functions that nothing reaches refer to it
 0x14005cd70,dropped,,nothing in the executable refers to it
@@ -260,7 +260,7 @@ address,status,rust_path,note
 0x1400605a0,dropped,,only functions that nothing reaches refer to it
 0x140060630,dropped,,nothing in the executable refers to it
 0x1400606f0,dropped,,nothing in the executable refers to it
-0x140060870,todo,,
+0x140060870,ported,f4_scene::collision::ground::seen,crates/f4-oracle/tests/havok/ground.rs::rays_meet_the_same_ground
 0x140060ac0,todo,,
 0x140060ad0,dropped,,nothing in the executable refers to it
 0x140060af0,dropped,,nothing in the executable refers to it
@@ -582,7 +582,7 @@ address,status,rust_path,note
 0x1406349d0,dropped,,nothing in the executable refers to it
 0x140634a20,dropped,,nothing in the executable refers to it
 0x140634a70,dropped,,nothing in the executable refers to it
-0x140634ae0,todo,,
+0x140634ae0,ported,f4_scene::collision::layers::layers,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
 0x140634bb0,dropped,,"messages, timers and checks for developers"
 0x140634c10,dropped,,only functions that nothing reaches refer to it
 0x140634ca0,generated,,
