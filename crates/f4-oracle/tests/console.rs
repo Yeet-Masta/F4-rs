@@ -96,10 +96,9 @@ fn check(original: &Original, text: &str) -> bool {
     is_good
 }
 
-/// Commands that are not compared: without files or a menu, the game cannot do these, and the last one reads a message as
-/// if it were a text.
+/// Commands that are not compared: the game has no files here, and the other one reads a message as if it were a text.
 fn is_left_out(command: &Command) -> bool {
-    matches!(&*command.name, "RunConsoleBatch" | "ClearConsole" | "EssentialDeathReload")
+    matches!(&*command.name, "RunConsoleBatch" | "EssentialDeathReload")
 }
 
 /// Whether the original reads or writes behind the end of something, so that its result means nothing.
@@ -334,4 +333,60 @@ fn no_plugin_has_scripts_of_the_old_kind() {
         let data = fs::read(path).map_err(|error| error.to_string())?;
         check(plugin::read(&data).map_err(|error| error.to_string())?.1)
     });
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn limits_are_the_same() {
+    let original = original();
+    let check = |text: String| check(&original, &text);
+    // The longest line has 511 letters, without the space before it but with that behind it.
+    for length in 509..514 {
+        check(format!("show 1{}", " ".repeat(length - 6)));
+        check(format!("  show{}1", " ".repeat(length - 5)));
+    }
+    // Ten nested conditions are too many, and 64 operators can wait.
+    for depth in 8..13 {
+        check(format!("{}show 1\n{}", "if 1\n".repeat(depth), "endif\n".repeat(depth)));
+    }
+    for depth in 61..66 {
+        check(format!("set TestGLOB to {}1{}", "(".repeat(depth), ")".repeat(depth)));
+    }
+    // A message can ask for nine numbers.
+    for count in 8..12 {
+        check(format!("showwarning \"{}\"{}", "%d".repeat(count), " TestGLOB".repeat(count)));
+        check(format!("showwarning \"{}\"{}", "%d".repeat(count), " TestGLOB".repeat(count - 1)));
+    }
+    // A script can have nearly 16,384 bytes. Each of these lines has 11.
+    for lines in 1486..1492 {
+        check("show 1\n".repeat(lines));
+    }
+    for number in ["2147483647", "2147483648", "-2147483648", "-2147483649", "2147483520", "0", "-1"] {
+        check(format!("set TestGLOB to {number}\nhelp word TestGLOB\nhelp word {number}"));
+        check(format!("set TestGLOB to {number} + 1\nset My_Global-1 to {number} * 3 - 1.0"));
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn lines_are_about_the_same() {
+    let original = original();
+    let texts = [
+        // Something that is no reference ends the script, also behind one that is.
+        "testrefr.getlocked\ntestmisc.show 1\nshow 2",
+        "getlocked\ntestmisc.show 1\nshow 2",
+        // A variable that holds nothing leaves the line to the reference before.
+        "ref r\ntestrefr.getlocked\nr.getlocked\nshow 1",
+        "ref r\nshow 1\nr.getlocked\nshow 2",
+        // One that held something goes on with that.
+        "ref r\nset r to testrefr\nr.getlocked\nset r to 0\nr.getlocked\nshow 1",
+        "ref r\nset r to testrefr\nr.getlocked\nset r to testachr\nr.getlocked\nset r to testmisc\nr.show 1\nshow 2",
+        // In expressions too.
+        "ref r\nset r to testrefr\nif r.getlocked || testachr.getlocked || getlocked\nshow 1\nendif",
+        "ref r\nif r.getlocked\nshow 1\nelse\nshow 2\nendif",
+        "ref r\nset r to testachr\nadditem r\nr.additem testmisc 2\nr.getdistance r",
+    ];
+    for text in texts {
+        check(&original, text);
+    }
 }

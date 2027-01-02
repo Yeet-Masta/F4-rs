@@ -45,15 +45,13 @@ pub use self::{
 
 use self::macros::{FOR_EACH, split_loops, starts_with};
 
-/// What the console wants from whoever has files and the movie, after a line.
+/// What the console wants from whoever has its files, after a line.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wish {
     /// Read the files with macros again: first the one of the game, `Fallout4ConsoleDefault.ini`, then the player's.
     ReadMacros,
     /// Write the [macros](Macros::write) into `Fallout4Console.ini`, as they have changed.
     WriteMacros,
-    /// Take away everything that the console shows.
-    Clear,
 }
 
 /// What somebody types into.
@@ -103,7 +101,7 @@ impl Console {
             text = expanded;
         }
         self.carry_out(&text.replace(';', "\n").replace('#', " "), world);
-        std::mem::take(&mut self.session.is_cleared).then_some(Wish::Clear)
+        None
     }
 
     /// Runs lines and the loops in them, and then the batch files that they have asked for.

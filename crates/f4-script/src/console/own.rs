@@ -16,8 +16,6 @@ pub struct Session {
     pub selected: Option<FormId>,
     /// Batch files that are still to run.
     pub(super) batches: VecDeque<String>,
-    /// Whether what the console shows has to go.
-    pub(super) is_cleared: bool,
 }
 
 impl Session {
@@ -53,7 +51,6 @@ impl Session {
                 }
                 _ => world.print("You must enter a filename."),
             },
-            ("ClearConsole", _) => self.is_cleared = true,
             _ => return None,
         }
         Some(0.0)
@@ -62,7 +59,7 @@ impl Session {
 
 /// The names that all commands of this file have.
 pub(super) fn is_own(command: &str) -> bool {
-    matches!(command, "Show" | "PickRefByID" | "GetSelectedRef" | "RunConsoleBatch" | "ClearConsole")
+    matches!(command, "Show" | "PickRefByID" | "GetSelectedRef" | "RunConsoleBatch")
 }
 
 /// The number of a form in the only kind of value that scripts have. Its bits stay the same.
