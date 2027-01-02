@@ -1,6 +1,6 @@
 # 2-head-tracking: whom a head follows, frame by frame (AI7b)
 
-Based on `claude/2-train5`, which has `2-ai-faces` and `2-ai-detection`. No new dependency.
+Begun at `claude/2-train5`, which is in `main` now. No new dependency.
 
 ## Result
 
@@ -38,32 +38,33 @@ Also for the caller:
 
 ## Proof
 
-`crates/f4-oracle/tests/head_tracking.rs` (C1, 2 tests, PLACEHOLDER_TIME) lets somebody live in made-up worlds, for up to 400 frames each: PLACEHOLDER_COUNT. In each frame run the game's own
+`crates/f4-oracle/tests/head_tracking.rs` (C1, 3 tests, 7 seconds in debug) lets somebody live in made-up worlds: 3,500 lives of up to 400 frames, about 750,000 frames in all. In each frame run the game's own
 
 - functions that set and end targets, turn the head off, and set the target of the whole body,
 - `UpdateHeadTrackTargets`, `ProcessTracking`, `UpdateEyeTracking`, `PendingHeadTrackQueue::Update` and `BSFaceGenAnimationData::Update`.
 
-Then these are equal, bit for bit: all six targets, the one that is followed, what `BSLookAtModifierInterface` tells the behavior graph, the time until the next choice, the target of the body, the texture of the eyes, all 54 expressions, the blink, and what was asked of the body and the story manager, in its order. Half of the lives have the game's settings, the others random ones. A second test makes sure that each kind of request happens often enough.
+Then these are equal, bit for bit: all six targets, the one that is followed, what `BSLookAtModifierInterface` tells the behavior graph, the time until the next choice, the target of the body, the texture of the eyes, all 54 expressions, the blink, and what was asked of the body and the story manager, in its order. More than half of the lives have the game's settings, the others random ones. A second test makes sure that each kind of request happens often enough, and a third one lets a scene and another target take turns with nothing in between.
 
 Stand-ins answer for what other slices do: who is the best target and whether the head can turn there (compared in `faces_move`), detection, the path, the camera, menus, and whether somebody moves.
 
-9 tests in `f4-ai` need nothing.
+8 tests in `f4-ai` need nothing.
 
-PLACEHOLDER_PLANTED
+**Planted errors:** 48, one at a time. The comparison found 47 at once. It missed `<=` for `<` where somebody in a scene looks back at what the scene wants, as that only matters if a frame ends exactly then. The third test was written for it, and finds it.
 
 **Not tested**
 
 - Nothing was seen in the running game.
 - Players in first person whom somebody looks at: the eyes should go to the camera. It is the caller who gives that place.
 - Settings that let eyes move backward or not at all, where the game divides 0 by 0.
-- The signs and the order of `Request::Face` and `Request::StopFacing` in the mover: only that they are asked for.
+- One case where `Attention` differs from the game, which the test leaves out: see "Remarks on other files".
+- What the mover does with the requests: only that the game asks for the same, in the same order.
 
 ## Found, and kept as it is
 
 - **In the frame in which somebody chooses another target, they still look at the last one**, if that was an actor. The head waits for 0.4 seconds anyway, so it only shows if the body turns in this very frame.
 - **While the player cannot save, people in scenes do not look away from where the scene wants.** The game asks for the third of the switches for character creation, which is the one for saving.
 - **The target of a scene and the default one take turns**: 20 seconds for the scene, then until 3 seconds are over for the default one (`fAIStayonScriptHeadtrack`, `fAIRevertToScriptTracking`).
-- People turn no heads to doors, but their eyes go there.
+- Heads do not turn to doors, even if a script wants it.
 
 ## For the eyes of somebody whose target is gone
 
@@ -73,6 +74,7 @@ The game keeps the model of the eyes for the rest of the frame in which somebody
 
 - `candidates.rs`: `HeadTracking::is_too_far_from_player` is private, so `tracking.rs` has the two lines again. Whoever owns both can join them.
 - `attention.rs`: `Attention::look_only_at` and `end(Reason::Script)` leave out what needs the whole person: nobody looks only at themselves, and afterwards another target may be chosen at once. `Tracking` does both, so use it and not `Attention`.
+- `attention.rs`: **`Attention::end_slowly` loses the default target** if the one that it takes over vanished in the same frame, before `notice_missing`. The game does not take it over then, and keeps the old default target. A next frame with another choice hides it. It needs to know who is there; whoever owns the file can repair it.
 
 ## Rows for CHANGES.md
 
@@ -80,7 +82,23 @@ None.
 
 ## Ledger
 
-PLACEHOLDER_LEDGER
+11 rows, all `ported`: `ProcessTracking` and the ten that `2-ai-faces` named for it. All name the test `heads_follow_the_same_targets`. The commands:
+
+```bash
+T=crates/f4-oracle/tests/head_tracking.rs::heads_follow_the_same_targets
+P=f4_ai::looking::tracking
+cargo xtask mark ported "$P::Tracking::track $T" 0x140dc15f0 0x140e3c6b0
+cargo xtask mark ported "$P::Tracking::turn_off $T" 0x140dadf50
+cargo xtask mark ported "$P::Tracking::turn_head $T" 0x140e3c660
+cargo xtask mark ported "$P::Tracking::needs_body $T" 0x140e3c710
+cargo xtask mark ported "$P::Tracking::wanted_target $T" 0x140e43eb0 0x140e43ed0
+cargo xtask mark ported "$P::Tracking::body_target $T" 0x140e462f0
+cargo xtask mark ported "$P::Tracking::set_body_target $T" 0x140e46320
+cargo xtask mark ported "$P::Tracking::forget_body_target $T" 0x140e46340
+cargo xtask mark ported "$P::path::PathSettings::place_on_path $T" 0x140db05a0
+```
+
+The two functions for the seconds left in a scene are a field, and the row names who reads and writes it.
 
 ## Slices that should follow
 

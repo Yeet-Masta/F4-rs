@@ -541,7 +541,7 @@ impl World {
             self.things[0].in_scene = chance(random, 98);
         }
         if chance(random, 10) {
-            self.partner = Some(1 + random.below(THINGS as u32 - 1) as usize).filter(|_| chance(random, 70));
+            self.partner = chance(random, 70).then_some(1 + random.below(THINGS as u32 - 1) as usize);
             self.life = if chance(random, 80) { 0 } else { random.below(16) };
             self.flight = if chance(random, 80) { 0 } else { random.below(8) };
             self.package = chance(random, 70).then(|| random.below(5) as u8);
@@ -684,6 +684,34 @@ impl Surroundings for World {
     }
 }
 
+/// The functions of references, of their graphs, of how they move, of who moves them, of paths and of places that the
+/// body faces.
+fn tables() -> [Object; 6] {
+    let references = Object::functions(&[
+        (0x270, of_first::<bool, { answer::TALKS }, 0> as *const c_void),
+        (0x2e0, of_first::<usize, { answer::SCENE }, 0> as *const c_void),
+        (0x3d8, place_of::<{ answer::LOOKED_AT }> as *const c_void),
+        (0x460, of_first::<usize, { answer::MODEL }, 0> as *const c_void),
+        (0x470, of_first::<bool, { answer::IN_THIRD_PERSON }, 0> as *const c_void),
+        (0x600, of_first::<bool, { answer::IS_DEAD }, 0> as *const c_void),
+        (0x7f0, of_first::<bool, { answer::IN_COMBAT }, 0> as *const c_void),
+        (0x898, place_of::<{ answer::EYE_PLACE }> as *const c_void),
+    ]);
+    let graphs = Object::functions(&[(0xa8, graph_variable as *const c_void)]);
+    let states = Object::functions(&[
+        (0x28, of_first::<f32, { answer::SPEED }, STATE> as *const c_void),
+        (0x68, of_first::<f32, { answer::LENGTH }, STATE> as *const c_void),
+    ]);
+    let movers = Object::functions(&[(0x18, interface as *const c_void)]);
+    let paths = Object::functions(&[
+        (0x40, goal as *const c_void),
+        (0x48, distance_to_goal as *const c_void),
+        (0x78, point_on_path as *const c_void),
+    ]);
+    let faced_places = Object::functions(&[(0x8, same::<0> as *const c_void)]);
+    [references, graphs, states, movers, paths, faced_places]
+}
+
 /// The same world in the game.
 struct Original<'a> {
     game: &'a Game,
@@ -731,29 +759,8 @@ impl<'a> Original<'a> {
         const DOOR: u8 = 0x20;
         const STATUE: u8 = 0x24;
 
-        let references = Object::functions(&[
-            (0x270, of_first::<bool, { answer::TALKS }, 0> as *const c_void),
-            (0x2e0, of_first::<usize, { answer::SCENE }, 0> as *const c_void),
-            (0x3d8, place_of::<{ answer::LOOKED_AT }> as *const c_void),
-            (0x460, of_first::<usize, { answer::MODEL }, 0> as *const c_void),
-            (0x470, of_first::<bool, { answer::IN_THIRD_PERSON }, 0> as *const c_void),
-            (0x600, of_first::<bool, { answer::IS_DEAD }, 0> as *const c_void),
-            (0x7f0, of_first::<bool, { answer::IN_COMBAT }, 0> as *const c_void),
-            (0x898, place_of::<{ answer::EYE_PLACE }> as *const c_void),
-        ]);
-        let graphs = Object::functions(&[(0xa8, graph_variable as *const c_void)]);
-        let states = Object::functions(&[
-            (0x28, of_first::<f32, { answer::SPEED }, STATE> as *const c_void),
-            (0x68, of_first::<f32, { answer::LENGTH }, STATE> as *const c_void),
-        ]);
-        let movers = Object::functions(&[(0x18, interface as *const c_void)]);
-        let paths = Object::functions(&[
-            (0x40, goal as *const c_void),
-            (0x48, distance_to_goal as *const c_void),
-            (0x78, point_on_path as *const c_void),
-        ]);
-        let faced_places = Object::functions(&[(0x8, same::<0> as *const c_void)]);
-
+        let tables = tables();
+        let [references, graphs, states, movers, paths, faced_places] = &tables;
         let things = Object::new(SIZE * THINGS);
         REFERENCES.store(things.address(), Ordering::Relaxed);
         let objects = |size: usize| (0..THINGS).map(|_| Object::new(size)).collect::<Vec<_>>();
@@ -810,7 +817,8 @@ impl<'a> Original<'a> {
         set_global(game, 0x1458e2a30, vats.address());
 
         let mut others = bases;
-        others.extend([references, graphs, states, movers, paths, faced_places, graph, holder, faces, vats]);
+        others.extend(tables);
+        others.extend([graph, holder, faces, vats]);
         Self {
             game,
             things,
