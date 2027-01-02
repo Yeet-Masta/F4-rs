@@ -6,7 +6,7 @@ use std::{
     rc::Rc,
 };
 
-use f4_oracle::player::{Answer, Answers, Call, Message};
+use f4_oracle::player::{Answer, Answers, Call, Data, Message};
 use ruffle_core::{
     context::UpdateContext,
     external::{ExternalInterfaceProvider, Value},
@@ -15,7 +15,7 @@ use ruffle_core::{
 use crate::{
     ear::Heard,
     texts::Texts,
-    values::{answer, decoded},
+    values::{answer, decoded, encoded},
 };
 
 /// Shared by a movie and the part of Ruffle that calls the program.
@@ -31,6 +31,8 @@ pub struct Game {
     pub heard: Heard,
     /// What texts that begin with `$` stand for.
     pub texts: Rc<Texts>,
+    /// What the script extender F4SE puts at the root of the movie, if it is there.
+    pub extender: Option<Rc<Data>>,
     /// Whether clips that cannot be seen stop. Some movies want this.
     pub is_invisible_stopped: Rc<Cell<bool>>,
 }
@@ -62,6 +64,7 @@ impl ExternalInterfaceProvider for Game {
                 self.failures.borrow_mut().push(format!("the answer to {name}: {failure}"));
                 Value::Null
             }
+            ("extender", []) => self.extender.as_deref().map_or(Value::Null, encoded),
             ("translate", [Value::String(key)]) => Value::String(self.texts.translated(key)),
             ("noInvisibleAdvance", []) => Value::Bool(self.is_invisible_stopped.get()),
             ("setNoInvisibleAdvance", [Value::Bool(is_stopped)]) => {

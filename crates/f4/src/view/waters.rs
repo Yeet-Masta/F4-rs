@@ -21,22 +21,24 @@ use wgpu::TextureView;
 
 use super::{
     draw::Placed,
-    library::{Library, WaterPart},
+    library::{Library, Model, WaterPart},
 };
 
 /// Water with its place and textures.
 pub struct WaterThing<'a> {
     mesh: Arc<Mesh>,
-    place: Placed,
+    pub place: Placed,
     flags: WaterFlags,
     water: &'a Water,
     waves: [TextureView; 3],
 }
 
 impl<'a> WaterThing<'a> {
-    /// All water in a mesh file.
-    pub fn all(library: &Library<'_>, path: &str, place: &Transform, water: Option<&'a Water>) -> Vec<Self> {
-        let Some(model) = library.model(path).filter(|model| !model.waters.is_empty()) else { return Vec::new() };
+    /// All water of a model.
+    pub fn all(library: &Library<'_>, model: &Model, place: &Transform, water: Option<&'a Water>) -> Vec<Self> {
+        if model.waters.is_empty() {
+            return Vec::new();
+        }
         let Some(water) = water else {
             library.note("water that no record describes".to_owned());
             return Vec::new();
@@ -44,7 +46,7 @@ impl<'a> WaterThing<'a> {
         let waves = Self::waves(library, water);
         let part = |part: &WaterPart| Self {
             mesh: part.mesh.clone(),
-            place: Placed { mesh: *place, part: part.place.clone() },
+            place: Placed { mesh: *place, part: part.place.clone(), bounds: part.bounds },
             flags: part.flags,
             water,
             waves: waves.clone(),
@@ -60,7 +62,7 @@ impl<'a> WaterThing<'a> {
 
     /// Water beyond the loaded cells.
     pub fn far(mesh: Arc<Mesh>, place: Transform, water: &'a Water, waves: &[TextureView; 3]) -> Self {
-        let place = Placed { mesh: place, part: mesh::Place::default() };
+        let place = Placed { mesh: place, part: mesh::Place::default(), bounds: None };
         let flags = WaterFlags::DISTANT | WaterFlags::REFLECTIONS;
         Self { mesh, place, flags, water, waves: waves.clone() }
     }

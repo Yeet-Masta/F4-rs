@@ -68,6 +68,14 @@ impl GameSettings {
         }
     }
 
+    /// The bits of the number of a setting, if a plugin gives it one. The first letter of its name tells what they are.
+    pub fn bits(&self, name: Name) -> Option<u32> {
+        match self.values.get(&name)? {
+            GameSetting::Number(bits) => Some(*bits),
+            GameSetting::Text(_) => None,
+        }
+    }
+
     /// How many settings plugins change.
     pub fn len(&self) -> usize {
         self.values.len()

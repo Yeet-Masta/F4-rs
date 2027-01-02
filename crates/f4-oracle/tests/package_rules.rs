@@ -4,6 +4,7 @@
 //! question, and so do ours, so that both sides have the same made-up world.
 
 use std::{
+    borrow::Cow,
     cell::{Cell, RefCell},
     cmp::Ordering,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
@@ -14,14 +15,17 @@ use std::{
 
 use f4_ai::{
     conditions::{Argument, OtherForms, ParameterKind, Question, Scope, Signature, Surroundings, halves},
-    packages::rules::{
-        Circumstances, attacks, can_run,
-        causes::{CauseId, Causes},
-        check_everyday, everyday,
-        flags::{Behavior, Flags, Manner, Speed},
-        kind::{Action, Aim, Kind, Parts},
-        objects::ObjectKind,
-        schedule::{self, Moment, Weekday},
+    packages::{
+        inputs::{self, Inputs},
+        rules::{
+            Circumstances, attacks, can_run,
+            causes::{CauseId, Causes},
+            check_everyday, everyday,
+            flags::{Behavior, Flags, Manner, Speed},
+            kind::{Action, Aim, Kind, Parts},
+            objects::ObjectKind,
+            schedule::{self, Moment, Weekday},
+        },
     },
 };
 use f4_core::random::Random;
@@ -33,7 +37,7 @@ use f4_forms::{
     global::Global,
     keyword::Keyword,
     load_order::{Plugin, Slot},
-    package::{FlagChanges, Input, InputValue, Package, PackageTarget, Schedule, TargetChoice},
+    package::{FlagChanges, Package, PackageTarget, Schedule, TargetChoice},
     quest::Quest,
     race::Race,
     record::Origin,
@@ -1521,14 +1525,15 @@ impl Surroundings for World<'_> {
 
     fn target_of_input(
         &self,
-        input: &Input,
+        inputs: &Inputs,
+        number: u8,
         person: Option<ReferenceKey>,
         _: Option<Link<Quest>>,
     ) -> Option<ReferenceKey> {
-        let value = match input.value {
-            InputValue::Reference(target) => target.value as u32,
-            InputValue::Objects(distance) => distance.to_bits(),
-            _ => panic!("{input:?} has no target"),
+        let value = match inputs.get(number) {
+            Some(inputs::Value::Reference(target)) => target.value as u32,
+            Some(inputs::Value::Objects(_)) => OBJECTS_DISTANCE.to_bits(),
+            input => panic!("{input:?} has no target"),
         };
         self.key(mix(self.number(person), value))
     }
@@ -1558,7 +1563,7 @@ impl Surroundings for World<'_> {
 struct Asker<'a> {
     world: World<'a>,
     /// The inputs of a package, here and in the game.
-    inputs: Vec<Input>,
+    inputs: Inputs,
     their_inputs: usize,
 }
 
@@ -1571,6 +1576,9 @@ struct About {
     actor: u32,
     has_inputs: bool,
 }
+
+/// How far away the objects are that an input of these tests looks for.
+const OBJECTS_DISTANCE: f32 = 512.0;
 
 /// `ConditionCheckParams`
 type TheirScope = [usize; 13];
@@ -1596,7 +1604,7 @@ impl<'a> Asker<'a> {
             ("Float", b"CNAM", f32::to_le_bytes(f32::NAN).to_vec()),
             ("SingleRef", b"PTDA", target(5)),
             ("SingleRef", b"PTDA", target(-9)),
-            ("ObjectList", b"CNAM", f32::to_le_bytes(512.0).to_vec()),
+            ("ObjectList", b"CNAM", OBJECTS_DISTANCE.to_le_bytes().to_vec()),
             ("Location", b"PLDT", vec![0; 16]),
             ("TargetSelector", b"PTDA", target(4)),
         ];
@@ -1608,8 +1616,8 @@ impl<'a> Asker<'a> {
         }
         // Their numbers do not follow from their places.
         (0..inputs.len() as u8).for_each(|index| data.extend(field(b"UNAM", &[FIRST_INPUT + index])));
-        let ours = read::<Package>(VERSION, &data).inputs;
-        assert_eq!(ours.len(), inputs.len());
+        let ours = Inputs::from(&read::<Package>(VERSION, &data));
+        assert_eq!(ours.iter().count(), inputs.len());
         let theirs = load_package(game, VERSION, &data);
         // SAFETY: the inputs are behind the table of functions of what a custom package has.
         let their_inputs = unsafe { theirs.get::<usize>(0x30) } + 8;
@@ -1622,7 +1630,7 @@ impl<'a> Asker<'a> {
             subject: self.world.key(about.subject),
             target: self.world.key(about.target),
             quest: FormId(about.quest).link(),
-            inputs: about.has_inputs.then_some(&*self.inputs),
+            inputs: about.has_inputs.then_some(Cow::Borrowed(&self.inputs)),
             actor,
             ..Scope::default()
         }
@@ -1720,7 +1728,8 @@ impl<'a> Asker<'a> {
 
         // The scope borrows the inputs, and the world is changed.
         let inputs = self.inputs.clone();
-        let scope = Scope { inputs: about.has_inputs.then_some(&*inputs), ..self.scope_without_inputs(about) };
+        let scope =
+            Scope { inputs: about.has_inputs.then_some(Cow::Borrowed(&inputs)), ..self.scope_without_inputs(about) };
         self.world.asked = None;
         assert_eq!(scope.holds(condition, &mut self.world), expected, "{condition:?} {about:?}");
         match (self.world.asked.take(), ASKED.take()) {
@@ -2002,7 +2011,8 @@ fn several_conditions_are_joined_the_same_way() {
             [all(theirs.address, &raw mut scope), but_for(theirs.address, &raw mut scope, left_out.into())]
         };
         let inputs = asker.inputs.clone();
-        let scope = Scope { inputs: about.has_inputs.then_some(&*inputs), ..asker.scope_without_inputs(about) };
+        let scope =
+            Scope { inputs: about.has_inputs.then_some(Cow::Borrowed(&inputs)), ..asker.scope_without_inputs(about) };
         let world = &mut asker.world;
         assert_eq!([scope.all_hold(&ours, world), scope.all_hold_but_for(left_out, &ours, world)], expected);
         seen[usize::from(expected[0])][usize::from(expected[1])] += 1;

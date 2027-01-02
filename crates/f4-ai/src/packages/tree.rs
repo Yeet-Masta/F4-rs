@@ -189,7 +189,8 @@ impl<S> Progress<S> {
         }
     }
 
-    fn stop<P: Performer<State = S>>(self, performer: &mut P) {
+    /// Ends all procedures that somebody does now, as they have another package or none any more.
+    pub fn stop<P: Performer<State = S>>(self, performer: &mut P) {
         match self {
             Self::Procedure(state) => performer.stop(state),
             Self::Sequence(mut current) | Self::Stacked(mut current) | Self::Random { mut current, .. } => {

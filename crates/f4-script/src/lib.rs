@@ -32,11 +32,14 @@ pub use self::{
     class::LinkProblem,
     handle::Handle,
     heap::ObjectId,
-    machine::{Deaf, Given, Machine, ProfileError, PropertyError, add_scripts, happening},
+    machine::{
+        Deaf, Given, Machine, ProfileError, PropertyError, add_scripts, happening,
+        saved::{Keeper, LoadProblem, Loaded},
+    },
     native::{Call, Native, Natives, Waiting},
     report::Report,
     request::{Event, Finished, Related, Request, Run, StackId, Ticket},
-    surroundings::Surroundings,
+    surroundings::{NoScript, Surroundings},
     time::{Limits, Time},
     value::{Carried, Class, FormOrItem, Object, Reading, ReferenceOrItem, Scripted, Value, ValueType},
 };

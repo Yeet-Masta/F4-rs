@@ -4,18 +4,32 @@
 #[path = "visibility/library.rs"]
 mod library;
 
+use std::{collections::HashMap, env, fs, time::SystemTime};
+
 use f4_core::{
     maths::{Frustum, Transform},
     random::Random,
 };
-use f4_formats::visibility::{TreeNode, VisibilityMap};
+use f4_formats::{
+    plugin,
+    visibility::{Bounds, ObjectId, TreeNode, VisibilityMap},
+};
+use f4_forms::{
+    Forms,
+    form::FormId,
+    load_order::{Found, LoadOrder, MAIN},
+};
 use f4_oracle::{
-    data::{archives, check_archived, path_of},
+    data::{archives, check_archived, folder, path_of},
     game::game,
 };
 use f4_render::{
     View,
     visibility::{VisibilitySettings, Visible},
+};
+use f4_scene::{
+    cell,
+    visibility::{RoomMap, file},
 };
 use glam::{Mat3, Vec3};
 
@@ -166,4 +180,72 @@ fn only_a_lack_of_room_makes_the_game_see_more() {
     let _room = MuchRoom::new(&mut game);
     let with_much_room = Original::new(&game, &file, map.objects.len()).look(&question).unwrap();
     assert_eq!(count_missing(with_much_room), 0);
+}
+
+/// The main plugin and its maps belong together: what a map says about things by their numbers is true for these.
+///
+/// This looks at one room of four, or at all with `F4_ALL_ROOMS`.
+#[test]
+#[ignore = "needs the game's files"]
+fn numbers_in_maps_are_of_things_in_the_room() {
+    let data = fs::read(folder().join(MAIN)).unwrap();
+    let (header, _) = plugin::read(&data).unwrap();
+    let found = Found { name: MAIN.to_owned(), written: SystemTime::UNIX_EPOCH, header };
+    let order = LoadOrder::new(vec![found], &[], "").unwrap();
+    let mut forms = Forms::default();
+    forms.load(&order.plugins()[0], &data, None).unwrap();
+    let plugins = || [(&order.plugins()[0], &data[..])];
+
+    // Add-ons have newer maps for some rooms.
+    let is_main = |name: &str| name.starts_with("Fallout4 - ");
+    let archives: Vec<_> =
+        archives().into_iter().filter(|(path, _)| is_main(path.file_name().unwrap().to_str().unwrap())).collect();
+    let entries = archives.iter().flat_map(|(_, archive)| archive.entries().iter().map(move |entry| (archive, entry)));
+    let files: HashMap<_, _> = entries.map(|found| (path_of(found.1).to_ascii_lowercase(), found)).collect();
+
+    let (mut rooms, mut things_in_maps, mut beside, mut pieces, mut doors) = (0, 0, 0, 0, [0; 2]);
+    let mut with_date: Vec<_> = forms.cells.iter().filter(|room| room.data.is_room()).collect();
+    with_date.retain(|room| room.data.visibility.date != 0);
+    with_date.sort_by_key(|room| room.id);
+    let step = if env::var_os("F4_ALL_ROOMS").is_some() { 1 } else { 4 };
+    for room in with_date.into_iter().step_by(step) {
+        let Some(path) = file(plugins(), room).unwrap() else { continue };
+        let Some((archive, entry)) = files.get(&path.to_ascii_lowercase()) else { continue };
+        let map = VisibilityMap::read(&archive.read(entry).unwrap()).unwrap();
+        let things = cell::things(plugins(), room.id).unwrap();
+        let by_id: HashMap<_, _> = things.iter().map(|thing| (thing.id, &thing.data)).collect();
+        for object in &map.objects {
+            match object.id {
+                ObjectId::Placed(id) => {
+                    let id = FormId(id);
+                    let Bounds { low, high } = object.bounds;
+                    let place = by_id[&id].position;
+                    things_in_maps += 1;
+                    beside += usize::from(place.distance(place.clamp(low, high)) > low.distance(high));
+                    let link = id.link().unwrap();
+                    assert!(room.data.visibility.references.contains(&link), "{path}: {id} is not in the list");
+                    assert!(!room.data.combined.references.contains_key(&link), "{path}: {id} is combined");
+                }
+                ObjectId::Combined { cell, .. } => {
+                    pieces += 1;
+                    assert_eq!(cell, [0, 0], "{path}: rooms have no column and row");
+                }
+                ObjectId::PlacedElsewhere(id) => panic!("{path}: {id:06x} is of another plugin"),
+            }
+        }
+        for &door in &map.doors {
+            let door = by_id[&FormId(door)];
+            assert!(forms.doors.get(door.base.unwrap().id).is_some(), "{path}: {door:?} is no door");
+            doors[usize::from(door.actions & f4_forms::placed::PlacedObject::IS_OPEN != 0)] += 1;
+        }
+        assert!(RoomMap::new(map, plugins(), room, &things).unwrap().is_some(), "{path} does not fit its room");
+        rooms += 1;
+    }
+    let result = format!(
+        "{rooms} rooms with {things_in_maps} things, of which {beside} are far from their box, {pieces} pieces of combined \
+         meshes, and doors that are closed and open: {doors:?}"
+    );
+    println!("{result}");
+    assert!(rooms * step >= 240 && things_in_maps * step > 20_000 && pieces * step > 150_000, "{result}");
+    assert!(beside * 50 < things_in_maps && doors[0] * step > 400 && doors[1] * step > 200, "{result}");
 }

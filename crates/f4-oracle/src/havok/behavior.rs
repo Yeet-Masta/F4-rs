@@ -9,6 +9,7 @@
 //! can be in another case than in the file, depending on what was loaded before.
 
 mod files;
+mod motion;
 mod object;
 
 use std::{
@@ -283,6 +284,13 @@ impl<'a> Behaviors<'a> {
         files::read(path)
     }
 
+    /// Lets the game and [`file`](Self::file) find a made-up file, for the rest of the process. Its path starts with
+    /// `Meshes`, and the owner must have no such file. As the game keeps what it has loaded, each needs a path of its own.
+    pub fn add_file(self, path: &str, contents: Vec<u8>) {
+        // SAFETY: this exists only when the game has started what graphs need.
+        unsafe { files::add(self.game, path, contents) };
+    }
+
     /// The paths of all files for graphs, in lower case and in order.
     pub fn files(self) -> Vec<&'static str> {
         files::paths()
@@ -322,6 +330,8 @@ mod place {
     /// The bones of the scene, a `BSTArray`, and how many there are.
     pub const SCENE: usize = 0x2a0;
     pub const SCENE_LENGTH: usize = 0x2b0;
+    /// What came out of the graph last, a `hkbGeneratorOutput`.
+    pub const OUTPUT: usize = 0x390;
     /// What is common to all with this project: a `BShkbHkxDB::ProjectDBData`.
     pub const PROJECT: usize = 0x370;
     /// The `hkbBehaviorGraph`.

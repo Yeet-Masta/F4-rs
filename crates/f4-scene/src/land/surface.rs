@@ -166,7 +166,7 @@ impl Surface<'_> {
 
 /// What a point of a quarter is made of: the layer that it has most of, or what is below if there is more of that than
 /// of any layer.
-fn kind(quarter: &Quarter, point: usize) -> Kind {
+pub(crate) fn kind(quarter: &Quarter, point: usize) -> Kind {
     let shares = quarter.layers.each_ref().map(|layer| {
         let amount = layer.as_ref().map_or(0, |layer| layer.amounts[point]);
         f32::from(amount) * (1.0 / 255.0)

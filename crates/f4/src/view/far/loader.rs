@@ -37,10 +37,11 @@ use f4_scene::{
     grass::{self, Plant, Planting, Site},
     mesh,
 };
+use f4_world::world::Worldspace;
 use glam::Vec2;
 use wgpu::{Device, Queue, TextureView};
 
-use super::super::{card::Card, library::MATERIALS, load::Game, scene, shelf::Shelf};
+use super::super::{card::Card, library::MATERIALS, load::Game, shelf::Shelf};
 
 /// What someone else does in the meantime.
 enum Job {
@@ -273,10 +274,10 @@ impl Workshop<'_> {
         let Some(cell) = self.world.data.cells.get(&[x, y]).and_then(|&cell| forms.get(cell)) else {
             return Ok(Vec::new());
         };
-        let source = scene::from(game, self.world, FromParent::Land);
-        let land = source.data.cells.get(&[x, y]).map_or(cell.id, |cell| cell.id);
+        let source = Worldspace::of(self.world, forms).source(FromParent::Land);
+        let land = source.cells.get(&[x, y]).map_or(cell.id, |cell| cell.id);
         let Some(land) = cell::land(game.plugins(), land)? else { return Ok(Vec::new()) };
-        let Some(site) = Site::new(&cell.data, &land.data, &source.data) else { return Ok(Vec::new()) };
+        let Some(site) = Site::new(&cell.data, &land.data, source) else { return Ok(Vec::new()) };
         let sorts = |ground: Link<GroundTexture>| {
             let links = forms.get(ground).map_or(&[][..], |ground| &ground.data.grasses);
             links.iter().filter_map(|&grass| forms.get(grass)).filter(|grass| grass.data.model.path.is_some())

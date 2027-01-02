@@ -163,8 +163,8 @@ impl Surface {
         Self { points: outline, triangles }
     }
 
-    /// Each square of the ground is cut from its south-east to its north-west corner.
-    fn of_ground(Heights { width, spacing, heights }: &Heights) -> Self {
+    /// Each square of the ground is cut from its south-west to its north-east corner, where rays hit it too.
+    fn of_ground(Heights { width, spacing, heights, materials: _ }: &Heights) -> Self {
         let width = *width;
         if width < 2 {
             return Self::default();
@@ -177,7 +177,8 @@ impl Surface {
         let squares = (1..rows).flat_map(|row| (1..width).map(move |column| row * width + column));
         let triangles = squares.flat_map(|north_east| {
             let (north_west, south_east) = (north_east - 1, north_east - width);
-            [[south_east - 1, south_east, north_west], [north_west, south_east, north_east]]
+            let south_west = south_east - 1;
+            [[north_west, south_west, north_east], [south_east, north_east, south_west]]
         });
         Self { points: heights.iter().enumerate().map(point).collect(), triangles: triangles.collect() }
     }
@@ -385,12 +386,14 @@ mod tests {
 
     #[test]
     fn ground_is_cut_into_triangles_that_look_up() {
-        let ground = Heights { width: 3, spacing: glam::Vec2::new(2.0, 1.0), heights: vec![0.0; 6] };
+        let heights = vec![0.0, 1.0, 5.0, 2.0, -3.0, 4.0];
+        let ground = Heights { width: 3, spacing: glam::Vec2::new(2.0, 1.0), heights, materials: Vec::new() };
+        let hit_by_rays: Vec<_> = (0..ground.squares()).flat_map(|square| ground.triangles(square)).collect();
         let surface = Shape::Heights(ground).surface(Rounding::Round);
-        assert_eq!(surface.triangles.len(), 4);
-        let corner = |place: u32| surface.points[place as usize];
-        let areas = surface.triangles.iter().map(|&[a, b, c]| (corner(b) - corner(a)).cross(corner(c) - corner(a)));
-        assert_eq!(areas.collect::<Vec<_>>(), [Vec3::Z * 2.0; 4]);
+        let triangles: Vec<_> =
+            surface.triangles.iter().map(|corners| corners.map(|corner| surface.points[corner as usize])).collect();
+        assert_eq!(triangles, hit_by_rays);
+        assert!(triangles.len() == 4 && triangles.iter().all(|[a, b, c]| (b - a).cross(c - a).z > 0.0));
     }
 
     #[test]

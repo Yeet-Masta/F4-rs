@@ -12,7 +12,7 @@ use super::{
 use crate::{
     Finished, Natives, Run, StackId, Surroundings, Value,
     class::{Body, Function},
-    heap::ObjectId,
+    heap::{ObjectId, Variable},
     report::{Problem, Report},
     time::Time,
 };
@@ -40,8 +40,8 @@ impl Machine {
             self.finished.extend(ticket.map(|ticket| Finished { ticket, value: Value::None }));
             return Some(());
         }
-        let arguments = Arguments::Outside(arguments);
-        let stack = self.add_stack(Request { called, arguments }, ticket.map(Asker::Game));
+        let request = Request { called, receiver: None, arguments: Arguments::Outside(arguments) };
+        let stack = self.add_stack(request, ticket.map(Asker::Game));
         self.profile_queued(stack, 0, called);
         self.queue.push((stack, Errand::Call));
         Some(())
@@ -49,7 +49,7 @@ impl Machine {
 
     /// Lets the next update call a function that nobody waits for.
     pub(super) fn start(&mut self, called: Called, arguments: Arguments, purpose: Purpose) {
-        let id = self.add_stack(Request { called, arguments }, None);
+        let id = self.add_stack(Request { called, receiver: None, arguments }, None);
         if let Some(stack) = self.stacks.get_mut(&id) {
             stack.purpose = purpose;
         }
@@ -57,18 +57,34 @@ impl Machine {
         self.queue.push((id, Errand::Call));
     }
 
-    /// Lets a script go on that waits for a function of the game, with what the function gives.
+    /// Lets a script go on that waits for a function of the game, with what the function gives. Between saving and the next
+    /// [`update`](Self::update), it only takes note of that.
     pub fn resume<E: Surroundings>(&mut self, natives: &Natives<E>, engine: &mut E, stack: StackId, value: Value) {
-        let Some(found) = self.stacks.get(&stack) else {
+        let waiting = self.stacks.get(&stack).filter(|found| found.state == State::Latent);
+        let kind = waiting.and_then(|found| found.frames.last()).map(|frame| frame.function.returns);
+        let result = kind.and_then(|kind| self.variable_from(engine, value, kind)).unwrap_or_default();
+        if self.frozen.stands_still() {
+            self.frozen.returns.push((stack, result));
+        } else {
+            self.end_wait(natives, engine, stack, result);
+        }
+    }
+
+    /// Lets a stack go on that waits for a function of the game.
+    pub(super) fn end_wait<E: Surroundings>(
+        &mut self,
+        natives: &Natives<E>,
+        engine: &mut E,
+        stack: StackId,
+        result: Variable,
+    ) {
+        if !self.stacks.contains_key(&stack) {
             self.log.push(Report::Gone(stack));
             return;
-        };
-        let is_waiting = found.state == State::Latent;
-        let kind = found.frames.last().map(|frame| frame.function.returns);
+        }
         self.with_stack(natives, engine, stack, |execution| {
-            if is_waiting {
-                let result = kind.and_then(|kind| execution.machine.variable_from(execution.engine, value, kind));
-                execution.end_latent(result.unwrap_or_default());
+            if execution.stack.state == State::Latent {
+                execution.end_latent(result);
             } else {
                 execution.complain(Problem::NotLatent(stack));
             }
@@ -110,6 +126,7 @@ impl Machine {
     /// What cannot be done in this time is done in the next update. One thing is always done.
     pub fn update<E: Surroundings>(&mut self, natives: &Natives<E>, engine: &mut E, mut time: Time<'_>) {
         self.crowd.look_at_memory(&self.memory);
+        self.begin_to_thaw();
         self.do_resets(engine, &mut time);
         self.do_errands(natives, engine, &mut time);
         self.try_again(natives, engine, &mut time);
@@ -137,6 +154,7 @@ impl Machine {
         const SHARE: f32 = 0.4;
 
         let mut span = time.begin(SHARE);
+        self.thaw(natives, engine, time, span);
         let mut is_time_left = self.crowd.is_hurrying() || time.is_left(span);
         self.crowd.count_waiting(self.waiting.len() + self.left_over.len());
         // Those that do not get their turn now come after all that begin to wait before the next update.
@@ -158,7 +176,7 @@ impl Machine {
     }
 
     /// Lets a stack do something, if it is still there.
-    fn with_stack<E>(
+    pub(super) fn with_stack<E>(
         &mut self,
         natives: &Natives<E>,
         engine: &mut E,
@@ -271,8 +289,8 @@ impl Machine {
         arguments: Vec<Value>,
     ) -> Value {
         self.result = None;
-        let arguments = Arguments::Outside(arguments);
-        let stack = self.add_stack(Request { called, arguments }, Some(Asker::Caller));
+        let request = Request { called, receiver: None, arguments: Arguments::Outside(arguments) };
+        let stack = self.add_stack(request, Some(Asker::Caller));
         self.with_stack(natives, engine, stack, |execution| execution.run_errand(Errand::Call));
         self.settle(natives, engine, stack);
         if let Some(stack) = self.stacks.get_mut(&stack) {
