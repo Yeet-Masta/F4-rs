@@ -45,6 +45,7 @@ use f4_ui::{
 use f4_world::{Message, MessageKind, Payload, Reference, ReferenceKey, References};
 use proptest::{
     prelude::*,
+    strategy::ValueTree,
     test_runner::{TestCaseError, TestRunner},
 };
 
@@ -1165,6 +1166,90 @@ fn the_compass_of_the_cockpit_learns_the_modes() {
         assert_eq!(show(&[Mode::PowerArmor], Some(MessageKind::Show)), Value::Bool(true));
         assert_eq!(show(&[Mode::PowerArmor, Mode::Pause], None), Value::Bool(false));
         assert_eq!(show(&[Mode::PowerArmor, Mode::IronSights], None), Value::Bool(true));
+    });
+}
+
+/// The game's `PowerArmorHUDCompass` and ours, in two movies of the cockpit's compass.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_compass_of_the_cockpit_shows_the_same() {
+    const COCKPIT: &str = r"Interface\PowerArmorHUDMenu.swf";
+    let mut game = game();
+    set_usual_settings(&game);
+    let (_stand_ins, _sights) = (stand_ins(&mut game), marks::stand_ins(&mut game));
+    game.with_scaleform(files(), |_| {
+        let mut world = World::new(Given::default());
+        let objects = marks::Objects::new(&mut world);
+        world.set_global(0x1_45a6_01b0, memory(0x180) as u64);
+        let colors = GameColors { hud: [0.1, 0.9, 0.2], warning: [0.9, 0.1, 0.0], ..GameColors::default() };
+        set_colors(&colors);
+        let [mut ours, mut theirs] = [(); 2].map(|()| Running::open(COCKPIT));
+
+        let root = theirs.variable("root1");
+        let (root, compass) = (theirs.raw(&root), memory(0x600));
+        let path = c"CompassWidget_mc".as_ptr();
+        call!(0x1_40a1_cc50, (Address, *const Raw, *const c_char) -> Address, compass, &root, path);
+
+        let mut engine = Engine { colors, ..Engine::default() };
+        let mut menu =
+            (power_armor::kind::<Engine>(|scene, clip| Box::new(Compass::in_cockpit(scene, clip))).open)(&mut engine);
+        let mut behavior = hud::kind::<Engine>([]).behavior;
+        let show = Message { menu: GameMenu::PowerArmorHud.name(), kind: MessageKind::Show, payload: Payload::None };
+        let mut references = References::default();
+        let targets: Vec<_> =
+            (1..).map(|id| references.add(Reference::object(FormId(id))).unwrap()).take(marks::TARGETS).collect();
+
+        let mut runner = TestRunner::new(cases(1));
+        let steps = prop::collection::vec(prop::collection::vec(marks::any_seen(), 0..10), 60);
+        let steps = steps.new_tree(&mut runner).unwrap().current();
+        let mut times_seen = 0;
+        for (number, seen) in steps.iter().enumerate() {
+            // It is there in power armor, but not in the Pip-Boy's own mode on a screen without it.
+            let modes: &[Mode] = if number % 9 == 8 { &[Mode::PowerArmor, Mode::Pause] } else { &[Mode::PowerArmor] };
+            let direction = number as f32 * 0.7 - 20.0;
+            let sights = &mut engine.sights;
+            (sights.direction, sights.view) = ([direction, 0.3], marks::view(direction));
+            // What hides the compass of the HUD does not hide this one.
+            (sights.compass.strip.is_shown, sights.is_waiting) = (number % 2 == 0, number % 3 == 0);
+            let settings = sights.compass.markers;
+            sights.markers = seen.iter().map(|seen| seen.marker(&targets, &settings)).collect();
+            objects.tell(sights);
+            objects.prepare(sights, modes);
+            set(get::<Address>(0x1_45a6_01b0 as Address, 0), 0x15c, hud::modes::shows_cockpit(modes));
+            engine.modes.tell(modes.to_vec());
+            engine.moment = Moment { seconds: 0.033, ..engine.moment };
+            world.set_time(0, 0.033);
+
+            let cursor = &mut Cursor::default();
+            let (movie, engine, behavior) = (&mut ours, &mut engine, &mut behavior);
+            let reach = &mut Reach { movie, engine, behavior, cursor, open: &[], functions: &[], added: &[] };
+            if number == 0 {
+                assert_eq!(menu.receive(&show, reach), Reaction::Handled);
+            }
+            menu.update(0.033, reach);
+            ours.advance(0.033, &mut Nobody);
+
+            // `HUDComponentBase::UpdateHUDMode`, if there is another mode, and `HUDCompassBase::UpdateDisplayObject`.
+            if number == 0 || number % 9 == 8 || number % 9 == 0 {
+                let (list, names) = (memory(0x20), memory(0x20));
+                for (index, mode) in modes.iter().enumerate() {
+                    set(names, index * 8, name(mode.text()));
+                }
+                set(list, 0, names);
+                set(list, 0x10, modes.len() as u32);
+                call!(0x1_40a2_2c10, (Address, Address), compass, list);
+            }
+            call!(0x1_40a1_bcf0, (Address), compass);
+            theirs.advance(0.033, &mut Nobody);
+
+            let (ours, theirs) = (read_all(&mut ours), read_all(&mut theirs));
+            assert_eq!(ours.len(), theirs.len(), "{number}");
+            for (ours, theirs) in ours.iter().zip(&theirs) {
+                assert!(is_same(ours, theirs), "{number}: {ours:?} and {theirs:?}");
+            }
+            times_seen += u32::from(hud::modes::shows_cockpit(modes) && !seen.is_empty());
+        }
+        assert!(times_seen > 30);
     });
 }
 
