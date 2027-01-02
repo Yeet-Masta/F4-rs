@@ -57,7 +57,7 @@ pub struct Moment<'a> {
     /// Who they are.
     pub key: ReferenceKey,
     /// Who the player is.
-    pub player: Option<ReferenceKey>,
+    pub player: ReferenceKey,
     /// Where they are, and what matters for whom they can look at.
     pub observer: &'a Observer,
     /// How they move.
@@ -261,6 +261,19 @@ impl Tracking {
         }
     }
 
+    /// Looks at `target` because a script wants it, and at nothing else. Nobody, whose key is `own`, looks at themselves.
+    pub fn look_only_at(&mut self, own: ReferenceKey, target: ReferenceKey, viewer: Viewer, settings: &LookSettings) {
+        if own != target {
+            self.attend(settings, |attention| attention.look_only_at(target, viewer));
+        }
+    }
+
+    /// Ends [`look_only_at`](Self::look_only_at), and looks for another target at once.
+    pub fn stop_looking_only(&mut self, viewer: Viewer, settings: &LookSettings) {
+        self.attend(settings, |attention| attention.end(Reason::Script, viewer));
+        self.until_choice = 0.0;
+    }
+
     /// Turns the head no more, as an animation wants to move it. Whom they looked at for no special reason is forgotten.
     ///
     /// `race_looks` and `in_combat` are as in [`Moment`].
@@ -404,7 +417,7 @@ impl Tracking {
         frame: &mut Frame<S>,
     ) -> Option<ReferenceKey> {
         let Frame { moment, rules, .. } = *frame;
-        let looks_at_player = target.is_some() && target == moment.player && target != Some(moment.key);
+        let looks_at_player = target == Some(moment.player) && !moment.observer.is_player;
         if !looks_at_player || frame.surroundings.has_noticed_player() != Some(false) || moment.minds_player {
             return target;
         }
@@ -504,7 +517,7 @@ fn meets(moment: &Moment, other: ReferenceKey, surroundings: &impl Surroundings)
     moment.scene.is_none()
         && moment.body.is_pathing
         && !moment.avoids_talk
-        && moment.player != Some(other)
+        && moment.player != other
         && surroundings.thing(other).is_some_and(is_free)
 }
 
@@ -512,5 +525,205 @@ impl HeadTracking {
     /// How far from the player somebody of this size turns the head at all.
     fn farthest_from_player(&self, size: BodySize) -> f32 {
         if size == BodySize::VeryLarge { self.distance_of_giants } else { self.distance_from_player }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use slotmap::SlotMap;
+
+    use super::*;
+
+    /// Somebody at the origin, a friend, the player, and a straight way to the north.
+    struct Street {
+        people: [ReferenceKey; 3],
+        best: Option<ReferenceKey>,
+        has_noticed_player: bool,
+    }
+
+    impl Street {
+        const FRIEND_FACE: Vec3 = Vec3::new(200.0, 0.0, 100.0);
+
+        fn new() -> Self {
+            let mut references = SlotMap::with_key();
+            Self { people: [(); 3].map(|()| references.insert(())), best: None, has_noticed_player: true }
+        }
+    }
+
+    impl Path for Street {
+        fn point_ahead(&self, distance: f32) -> Option<Vec3> {
+            Some(Vec3::Y * distance)
+        }
+
+        fn goal(&self) -> Option<Goal> {
+            None
+        }
+    }
+
+    impl Surroundings for Street {
+        fn thing(&self, _target: ReferenceKey) -> Option<Thing> {
+            let kind = ThingKind::Actor { looked_at: Self::FRIEND_FACE, is_gone: false, in_scene: false };
+            Some(Thing { position: Vec3::X * 200.0, marked: None, kind })
+        }
+
+        fn has_noticed_player(&mut self) -> Option<bool> {
+            Some(self.has_noticed_player)
+        }
+
+        fn best_target(&mut self) -> Option<ReferenceKey> {
+            self.best
+        }
+
+        fn can_look_at(&mut self, _target: ReferenceKey) -> bool {
+            true
+        }
+    }
+
+    const OBSERVER: Observer = Observer {
+        position: Vec3::ZERO,
+        heading: 0.0,
+        size: BodySize::Medium,
+        is_dog: false,
+        is_player: false,
+        is_moving: false,
+        rests: false,
+        talks_with_player: false,
+        from_player: None,
+    };
+
+    fn moment(street: &Street) -> Moment<'static> {
+        Moment {
+            key: street.people[0],
+            player: street.people[2],
+            observer: &OBSERVER,
+            walker: Walker { speed: 100.0, length: 10.0, eyes: 110.0, feet: 0.0 },
+            viewer: Viewer::Anybody,
+            seconds: 1.0,
+            world_seconds: 1.0,
+            race_looks: true,
+            model: Some(Model { has_face: true, player_distance_squared: 0.0 }),
+            is_processed: true,
+            is_helpless: false,
+            in_combat: false,
+            fight: None,
+            scene: None,
+            saving_is_disabled: false,
+            minds_player: false,
+            avoids_talk: false,
+            player_is_filmed: false,
+            body: Body {
+                should_turn: true,
+                can_turn: true,
+                is_pathing: false,
+                faces_place: None,
+                head_is_at_end: false,
+            },
+        }
+    }
+
+    /// Lets a second pass with the settings of the game.
+    fn track(tracking: &mut Tracking, moment: &Moment, street: &mut Street) -> Vec<Request> {
+        let (settings, look, reach, path) = Default::default();
+        let rules = TrackingRules { tracking: &settings, look: &look, reach: &reach, path: &path };
+        let requests = tracking.track(moment, rules, street, &mut Random::new(1));
+        tracking.move_head(moment.world_seconds, moment.is_processed);
+        requests
+    }
+
+    fn nobody() -> Tracking {
+        Tracking::new(None, &TrackingSettings::default())
+    }
+
+    #[test]
+    fn without_a_target_they_look_where_they_go() {
+        let mut street = Street::new();
+        let mut tracking = nobody();
+        let moment = moment(&street);
+        assert_eq!(track(&mut tracking, &moment, &mut street), []);
+        // Where they are in 2 seconds, and 30 below their eyes.
+        assert_eq!(tracking.place(), Some(Vec3::new(0.0, 200.0, 80.0)));
+    }
+
+    #[test]
+    fn they_meet_somebody_on_their_way() {
+        let mut street = Street::new();
+        let friend = street.people[1];
+        street.best = Some(friend);
+        let mut tracking = nobody();
+        let moment = moment(&street);
+        let moment = Moment { body: Body { is_pathing: true, ..moment.body }, ..moment };
+        assert_eq!(track(&mut tracking, &moment, &mut street), [Request::Meet(friend)]);
+        assert_eq!((tracking.attention().target(), tracking.seen()), (Some(friend), Some(friend)));
+        assert_eq!(track(&mut tracking, &moment, &mut street), []);
+        assert_eq!(tracking.place(), Some(Street::FRIEND_FACE));
+    }
+
+    #[test]
+    fn the_body_turns_if_the_head_cannot() {
+        let mut street = Street::new();
+        let friend = street.people[1];
+        let mut tracking = nobody();
+        tracking.look_only_at(street.people[0], friend, Viewer::Anybody, &LookSettings::default());
+        let moment = moment(&street);
+        for _ in 0..2 {
+            assert_eq!(track(&mut tracking, &moment, &mut street), []);
+        }
+        let at_end = Moment { body: Body { head_is_at_end: true, ..moment.body }, ..moment };
+        assert_eq!(track(&mut tracking, &at_end, &mut street), [Request::Face(Street::FRIEND_FACE)]);
+        assert_eq!(track(&mut tracking, &moment, &mut street), [Request::StopFacing]);
+        // A script turns the body already.
+        tracking.body_target = Some(friend);
+        assert_eq!(track(&mut tracking, &at_end, &mut street), []);
+    }
+
+    #[test]
+    fn people_in_scenes_look_away_for_a_while() {
+        let mut street = Street::new();
+        let [own, friend, player] = street.people;
+        let (settings, look) = (TrackingSettings::default(), LookSettings::default());
+        let mut tracking = nobody();
+        tracking.look_only_at(own, friend, Viewer::Anybody, &look);
+        tracking.attend(&look, |attention| attention.look_at(Reason::Default, player, Viewer::Anybody));
+        let moment = Moment { scene: Some(SceneRole { talks: false }), ..moment(&street) };
+        let looks: Vec<_> = (0..46).map(|_| tracking.wanted_target(&moment, &settings) == Some(friend)).collect();
+        // With a second in each frame: from 20 to 0, from -1 to -4, and as the break ends with a frame, from 19 to 0.
+        let lengths: Vec<_> = looks.chunk_by(|a, b| a == b).map(<[bool]>::len).collect();
+        assert!(looks[0]);
+        assert_eq!(lengths, [21, 4, 20, 1]);
+        assert_eq!(track(&mut tracking, &Moment { scene: None, ..moment }, &mut street), []);
+    }
+
+    #[test]
+    fn whoever_has_not_noticed_the_player_does_not_look_there() {
+        let mut street = Street::new();
+        let player = street.people[2];
+        let look = LookSettings::default();
+        let mut tracking = nobody();
+        tracking.attend(&look, |attention| attention.look_at(Reason::Default, player, Viewer::Anybody));
+        let moment = moment(&street);
+        street.has_noticed_player = false;
+        track(&mut tracking, &Moment { minds_player: true, ..moment }, &mut street);
+        assert_eq!(tracking.attention().target(), Some(player));
+        track(&mut tracking, &moment, &mut street);
+        assert_eq!(tracking.attention().target(), None);
+    }
+
+    #[test]
+    fn nobody_looks_only_at_themselves() {
+        let street = Street::new();
+        let mut tracking = nobody();
+        tracking.look_only_at(street.people[0], street.people[0], Viewer::Anybody, &LookSettings::default());
+        assert_eq!(tracking.attention().target(), None);
+    }
+
+    #[test]
+    fn eyes_follow_only_if_the_head_is_on() {
+        let street = Street::new();
+        let friend = street.people[1];
+        let look = LookSettings::default();
+        let mut tracking = nobody();
+        assert_eq!(tracking.turn_off(Viewer::Anybody, true, false, &look), None);
+        tracking.attend(&look, |attention| attention.look_at(Reason::Dialogue, friend, Viewer::Anybody));
+        assert_eq!((tracking.attention().target(), tracking.seen()), (Some(friend), None));
     }
 }

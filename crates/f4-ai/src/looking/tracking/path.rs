@@ -71,3 +71,37 @@ impl PathSettings {
         Some(place.with_z(place.z + (walker.eyes - walker.feet - self.below_eyes)))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A way to the east, of this length.
+    struct Way(f32);
+
+    impl Path for Way {
+        fn point_ahead(&self, distance: f32) -> Option<Vec3> {
+            (distance <= self.0).then_some(Vec3::X * distance)
+        }
+
+        fn goal(&self) -> Option<Goal> {
+            Some(Goal { place: Vec3::X * self.0, distance: self.0 })
+        }
+    }
+
+    #[test]
+    fn people_look_ahead_as_far_as_they_get() {
+        let settings = PathSettings::default();
+        let look = |speed: f32, length: f32| {
+            let walker = Walker { speed, length: 20.0, eyes: 130.0, feet: 20.0 };
+            settings.look_ahead(&walker, &Way(length))
+        };
+        let at = |distance: f32| Some(Vec3::new(distance, 0.0, 80.0));
+        assert_eq!(look(100.0, 1000.0), at(200.0));
+        assert_eq!(look(10.0, 1000.0), at(148.0));
+        assert_eq!(look(900.0, 1000.0), at(512.0));
+        // The end of the way, until it is closer than the least distance.
+        assert_eq!(look(100.0, 150.0), at(150.0));
+        assert_eq!(look(100.0, 147.0), None);
+    }
+}
