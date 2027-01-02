@@ -25,6 +25,16 @@ struct Tower;
 
 impl Surroundings for Tower {
     fn script(&mut self, class: Name) -> Option<Script> {
+        if class == name("ScriptObject") {
+            let mut base = bell();
+            for object in &mut base.objects {
+                object.name = class;
+                object.variables.clear();
+                object.properties.clear();
+                object.states.iter_mut().for_each(|state| state.functions.clear());
+            }
+            return Some(base);
+        }
         (class == name("Bell")).then(bell)
     }
 
