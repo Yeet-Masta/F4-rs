@@ -33,7 +33,10 @@ pub enum Shape {
         /// Its sides, whose normals point outward. Rays need them: without any, they hit what is within the radius
         /// of the points, and with them the sides moved out by it, which are sharp at the edges.
         sides: Vec<Plane>,
-        /// How far it reaches beyond them.
+        /// The corners of each side, in the same order. Without them, contacts find them from the points, which takes
+        /// longer and mostly has the same result.
+        corners: Vec<Corners>,
+        /// How far it reaches beyond the points.
         radius: f32,
     },
     /// Triangles. Only things that do not fall have them.
@@ -42,6 +45,16 @@ pub enum Shape {
     Heights(Heights),
     /// Several shapes that move as one.
     Compound(Vec<Part>),
+}
+
+/// The corners of a side of a [`Shape::Convex`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Corners {
+    /// Their places among the points, counterclockwise if one looks at the side from outside.
+    pub corners: Vec<u16>,
+    /// Half of the smallest angle to what is beside it, in steps of half a turn divided by 510. If something is turned by
+    /// less, it still lies on this side. 0 if that is not known.
+    pub spread: u8,
 }
 
 /// The triangles of a [`Shape::Mesh`].
@@ -161,7 +174,7 @@ impl Shape {
         };
         let side = |normal: Vec3| Plane { normal, distance: half_size.dot(normal.abs()) };
         let sides = [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z].map(side);
-        Self::Convex { points: (0..8).map(corner).collect(), sides: sides.to_vec(), radius: 0.0 }
+        Self::Convex { points: (0..8).map(corner).collect(), sides: sides.to_vec(), corners: Vec::new(), radius: 0.0 }
     }
 }
 
@@ -220,6 +233,17 @@ impl Bounds {
     /// Whether two boxes touch.
     pub fn touches(&self, other: &Self) -> bool {
         self.min.cmple(other.max).all() && other.min.cmple(self.max).all()
+    }
+}
+
+impl Corners {
+    /// The corners of a side of a solid that gets so many times as large along each axis.
+    ///
+    /// Angles change if that is not the same along all of them. As in the original, nobody knows them then, and contacts
+    /// look for the side that touches in each step.
+    #[must_use]
+    pub fn stretched(self, by: Vec3) -> Self {
+        if by == Vec3::splat(by.x) { self } else { Self { spread: 0, ..self } }
     }
 }
 

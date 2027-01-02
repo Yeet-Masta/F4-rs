@@ -235,7 +235,7 @@ impl<'a> Tables<'a> {
         match (kind & 0xf, &points[..]) {
             (0, &[center, ..]) => Ok(Shape::Sphere { center, radius }),
             (1, &[from, to, ..]) => Ok(Shape::Capsule { ends: [from, to], radius }),
-            (2, [_, ..]) => Ok(Shape::Convex { points, sides: Vec::new(), radius }),
+            (2, [_, ..]) => Ok(Shape::Convex { points, sides: Vec::new(), corners: Vec::new(), radius }),
             _ => Err(invalid("a solid piece of another kind")),
         }
     }

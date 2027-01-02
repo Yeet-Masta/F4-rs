@@ -1,11 +1,15 @@
-//! What files say about shapes, which ours do not have.
+//! What files say about shapes, read without the reader that is tested.
 
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use f4_formats::hkx::{Object, Packfile, Value};
 use f4_physics::{
     Shape, System,
-    engine::contact::{PieceKey, Seams, solid::Corners},
+    engine::contact::{PieceKey, Seams},
+    shape::Corners,
 };
 
 use crate::{sides, triangles};
@@ -40,7 +44,9 @@ fn each_shape(data: &[u8], mut action: impl FnMut(Place, Object)) {
 /// What a file says about the shapes of its bodies.
 #[derive(Debug, Default)]
 pub struct Known {
+    /// Of a solid that is made from another one in another size, those of that one.
     corners: BTreeMap<Place, Vec<Corners>>,
+    stretched: BTreeSet<Place>,
     seams: BTreeMap<Place, Seams>,
     /// The numbers of the pieces of meshes.
     pieces: BTreeMap<Place, triangles::Numbers>,
@@ -57,6 +63,13 @@ impl Known {
                 "hknpConvexPolytopeShape" => {
                     known.corners.insert(place, sides::known(shape).sides);
                 }
+                "hknpScaledConvexShape" => {
+                    known.stretched.insert(place);
+                    let inner = object(shape.get("coreShape").unwrap());
+                    if inner.class_name() == "hknpConvexPolytopeShape" {
+                        known.corners.insert(place, sides::known(inner).sides);
+                    }
+                }
                 "hknpCompressedMeshShape" => {
                     let (seams, numbers) = triangles::of_mesh(shape);
                     known.seams.insert(place, seams);
@@ -70,6 +83,16 @@ impl Known {
 
     pub fn corners(&self) -> &BTreeMap<Place, Vec<Corners>> {
         &self.corners
+    }
+
+    /// Whether a shape is made from another one in another size.
+    pub fn is_stretched(&self, place: Place) -> bool {
+        self.stretched.contains(&place)
+    }
+
+    /// Whether there is any such shape.
+    pub fn has_stretched(&self) -> bool {
+        !self.stretched.is_empty()
     }
 
     pub fn seams(&self) -> &BTreeMap<Place, Seams> {

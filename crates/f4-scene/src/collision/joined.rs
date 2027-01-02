@@ -49,8 +49,8 @@ fn bounds(bodies: &[Body]) -> Bounds {
 /// the thin block inside.
 fn within_mesh(shape: &Arc<Shape>) -> Arc<Shape> {
     match &**shape {
-        Shape::Convex { points, sides, radius } if !sides.is_empty() => {
-            Arc::new(Shape::Convex { points: points.clone(), sides: Vec::new(), radius: *radius })
+        Shape::Convex { points, sides, radius, .. } if !sides.is_empty() => {
+            Arc::new(Shape::Convex { points: points.clone(), sides: Vec::new(), corners: Vec::new(), radius: *radius })
         }
         &Shape::Capsule { ends, radius } => {
             Arc::new(Shape::Capsule { ends, radius: radius * Shape::ROUND_PART_OF_CAPSULE })

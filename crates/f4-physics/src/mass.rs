@@ -345,7 +345,7 @@ mod tests {
         let radius = 0.5 * METER;
         let inertia = Vec3::new(16.0 + 36.0, 4.0 + 36.0, 4.0 + 16.0) * (48.0 / 12.0 * 1.5);
         assert_is(
-            of(&Shape::Convex { points: points.clone(), sides: sides.clone(), radius }),
+            of(&Shape::Convex { points: points.clone(), sides: sides.clone(), corners: Vec::new(), radius }),
             48.0,
             Vec3::ZERO,
             inertia,
@@ -356,7 +356,7 @@ mod tests {
         for point in &mut points {
             *point = turn * *point + Vec3::X * METER;
         }
-        let turned = of(&Shape::Convex { points, sides, radius });
+        let turned = of(&Shape::Convex { points, sides, corners: Vec::new(), radius });
         assert_is(turned, 48.0, Vec3::X, inertia);
         for axis in [Vec3::X, Vec3::Y, Vec3::Z] {
             assert!((turned.axes * axis).dot(turn * axis).abs() > 0.9999, "{turned:?}");
@@ -378,7 +378,7 @@ mod tests {
         // Without a length, it is a ball. A solid with the same two points is a capsule.
         let short = of(&Shape::Capsule { ends: [Vec3::ONE; 2], radius });
         assert_eq!(short, of(&Shape::Sphere { center: Vec3::ONE, radius: METER }));
-        let points = Shape::Convex { points: ends.to_vec(), sides: Vec::new(), radius: METER };
+        let points = Shape::Convex { points: ends.to_vec(), sides: Vec::new(), corners: Vec::new(), radius: METER };
         assert_eq!(of(&points), capsule);
     }
 
@@ -390,7 +390,7 @@ mod tests {
         for more in [&[last][..], &[middle, last]] {
             let points = corners.iter().chain(more).map(|&corner| corner * METER).collect();
             let inertia = Vec3::new(4.01, 4.01, 8.0) * (0.4 / 12.0 * 1.5);
-            let plate = of(&Shape::Convex { points, sides: Vec::new(), radius: 0.1 * METER });
+            let plate = of(&Shape::Convex { points, sides: Vec::new(), corners: Vec::new(), radius: 0.1 * METER });
             assert_is(plate, 0.4, Vec3::ZERO, inertia);
         }
     }
@@ -404,7 +404,10 @@ mod tests {
         let inertia = Vec3::new(52.0, 40.0, 20.0) * (48.0 / 12.0 * 1.5);
         assert_is(of(&Shape::Mesh(mesh)), 48.0, Vec3::new(0.5, 1.5, 2.5), inertia);
         assert_eq!(Mass::of(&Shape::Mesh(Mesh::default())), None);
-        assert_eq!(Mass::of(&Shape::Convex { points: Vec::new(), sides: Vec::new(), radius: 1.0 }), None);
+        assert_eq!(
+            Mass::of(&Shape::Convex { points: Vec::new(), sides: Vec::new(), corners: Vec::new(), radius: 1.0 }),
+            None
+        );
     }
 
     #[test]
@@ -424,7 +427,7 @@ mod tests {
     fn tiny_solids_count_as_blocks() {
         let pyramid = |size: f32| {
             let points = [Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::Z].map(|corner| corner * size * METER);
-            of(&Shape::Convex { points: points.to_vec(), sides: Vec::new(), radius: 0.0 })
+            of(&Shape::Convex { points: points.to_vec(), sides: Vec::new(), corners: Vec::new(), radius: 0.0 })
         };
         assert!((pyramid(1.0).kilograms - 1.0 / 6.0).abs() < 1e-4);
         assert_is(pyramid(0.01), 1e-6, Vec3::splat(0.005), Vec3::splat(1e-10 / 6.0 * 1.5));

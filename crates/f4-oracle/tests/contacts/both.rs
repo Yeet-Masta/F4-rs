@@ -42,6 +42,8 @@ pub enum Kind {
     Mesh,
     /// Those of several parts that can be moved.
     Compound,
+    /// Solid ones that never move.
+    FixedSolid,
 }
 
 impl Kind {
@@ -51,19 +53,25 @@ impl Kind {
             && match *body.shape {
                 Shape::Mesh(_) => self == Self::Mesh,
                 Shape::Compound(_) => self == Self::Compound && moves,
-                _ => self == Self::Solid && moves,
+                _ => self == if moves { Self::Solid } else { Self::FixedSolid },
             }
     }
 }
 
-/// The meshes of the game whose names fit, as far as they have a single body that fits too.
+/// Where most meshes of the base game are.
+const MESHES: &str = "Fallout4 - Meshes.ba2";
+/// Where those are that were put together for a place.
+const COMBINED_MESHES: &str = "Fallout4 - MeshesExtra.ba2";
+
+/// The meshes of an archive whose names fit, as far as they have a single body that fits too.
 fn samples_of(
     game: &Game,
+    archive: &str,
     every: usize,
     fits_name: impl Fn(&str) -> bool,
     fits: impl Fn(&f4_physics::Body) -> bool,
 ) -> Vec<Sample> {
-    let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
+    let archive = Archive::open(data::folder().join(archive)).unwrap();
     let entries = archive.entries().iter().filter(|entry| fits_name(&data::path_of(entry).to_ascii_lowercase()));
     let mut samples = Vec::new();
     for entry in entries.step_by(every) {
@@ -85,13 +93,15 @@ fn samples_of(
 
 /// Every so many meshes of the base game, as far as they have a body of some kind.
 pub fn samples(game: &Game, every: usize, kind: Kind) -> Vec<Sample> {
-    samples_of(game, every, |name| name.ends_with(".nif"), |body| kind.has(body))
+    let archive = if kind == Kind::FixedSolid { COMBINED_MESHES } else { MESHES };
+    samples_of(game, archive, every, |name| name.ends_with(".nif"), |body| kind.has(body))
 }
 
 /// The triggers of some meshes.
 pub fn triggers(game: &Game, names: &[&str]) -> Vec<Sample> {
     let wanted: Vec<_> = names.iter().map(|name| name.to_ascii_lowercase()).collect();
-    let samples = samples_of(game, 1, |name| wanted.iter().any(|wanted| wanted == name), |body| body.is_trigger);
+    let samples =
+        samples_of(game, MESHES, 1, |name| wanted.iter().any(|wanted| wanted == name), |body| body.is_trigger);
     assert_eq!(samples.len(), names.len());
     samples
 }
@@ -145,9 +155,6 @@ impl<'a> Both<'a> {
 
     pub fn add(&mut self, sample: &'a Sample, pose: Pose) {
         let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
-        for (&place, corners) in sample.known.corners() {
-            self.ours.contacts_mut().know_corners(files::shape(&sample.ours, place), corners.clone());
-        }
         for (&place, seams) in sample.known.seams() {
             self.ours.contacts_mut().know_seams(files::shape(&sample.ours, place), seams.clone());
         }
@@ -163,6 +170,11 @@ impl<'a> Both<'a> {
     pub fn pieces(&self, found: &Found) -> [u32; 2] {
         // The first body is the world itself.
         array::from_fn(|at| self.samples[number(found.bodies[at]) as usize - 1].known.number(0, found.pieces[at]))
+    }
+
+    /// Whether a body is made from a solid in another size.
+    pub fn is_stretched(&self, body: Number) -> bool {
+        self.samples[body as usize - 1].known.has_stretched()
     }
 
     /// Whether two bodies were near each other before the last step.

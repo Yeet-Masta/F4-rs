@@ -1,0 +1,150 @@
+//! The corners of the sides of solids, in the size of the file and in others, as the game's own shapes have them.
+
+use std::ffi::c_void;
+
+use f4_oracle::{
+    game::{Game, game},
+    shading::Memory,
+};
+use f4_physics::{METER, Shape, shape::Corners};
+use f4_scene::collision;
+use glam::{Vec3, Vec4};
+
+use super::{
+    havok::{self, Columns},
+    original::scaled,
+    questions::Collision,
+    shapes::{every, systems},
+};
+
+/// A side of a `hknpShape`.
+#[derive(Debug)]
+struct Side {
+    corners: Vec<Vec3>,
+    /// Half of the smallest angle to what is beside it, as the game has it when the side touches something.
+    spread: Option<i32>,
+}
+
+/// A virtual function of a `hknpShape` by its number, as `F`.
+///
+/// # Safety
+///
+/// As for [`Game::function`], and the shape has to be one.
+unsafe fn virtual_function<F: Copy>(game: &Game, shape: *const c_void, number: usize) -> F {
+    // SAFETY: an object starts with the address of its functions, and the caller vouches for the type.
+    unsafe { game.function(*(*shape.cast::<*const usize>()).add(number)) }
+}
+
+/// The sides of a solid shape.
+fn sides(game: &Game, shape: *const c_void) -> Vec<Side> {
+    type Count = unsafe extern "win64" fn(*const c_void) -> i32;
+    type Corners = unsafe extern "win64" fn(*const c_void, i32, *mut Columns<1>, *mut Columns<1>) -> i32;
+    /// From a direction, a point, what the search for the nearest points left and for which shape, the side that touched
+    /// last, and room for a plane and an angle.
+    type Touching = unsafe extern "win64" fn(
+        *const c_void,
+        *const Columns<1>,
+        *const Columns<1>,
+        *const Memory,
+        bool,
+        i32,
+        *mut Columns<1>,
+        *mut i32,
+    ) -> i32;
+    /// No side has more corners, as they are counted with 8 bits.
+    const MOST_CORNERS: usize = 256;
+
+    // SAFETY: the signatures of `getNumberOfFaces`, `getFaceVertices` and `getSupportingFace`.
+    let (count, corners, touching) = unsafe {
+        (
+            virtual_function::<Count>(game, shape, 12),
+            virtual_function::<Corners>(game, shape, 14),
+            virtual_function::<Touching>(game, shape, 15),
+        )
+    };
+    // SAFETY: as above.
+    let count = unsafe { count(shape) };
+    let side = |index| {
+        let (mut plane, mut spread) = (Columns([Vec4::ZERO]), -1);
+        let mut found = vec![Columns([Vec4::ZERO]); MOST_CORNERS];
+        // No corner was the nearest.
+        let search = Memory::new();
+        // SAFETY: there is room for everything that they write.
+        let (count, touches) = unsafe {
+            let count = corners(shape, index, &raw mut plane, found.as_mut_ptr());
+            let inward = Columns([-plane.0[0]]);
+            let nowhere = Columns([Vec4::ZERO]);
+            let plane = &raw mut plane;
+            (
+                count,
+                touching(
+                    shape,
+                    &raw const inward,
+                    &raw const nowhere,
+                    &raw const *search,
+                    false,
+                    index,
+                    plane,
+                    &raw mut spread,
+                ),
+            )
+        };
+        let corners = found[..count as usize].iter().map(|corner| corner.0[0].truncate()).collect();
+        // Two sides can look into almost the same direction.
+        Side { corners, spread: (touches == index).then_some(spread) }
+    };
+    (0..count).map(side).collect()
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn sides_have_the_same_corners_in_any_size() {
+    /// The size of a `hknpBodyCinfo`, which starts with its shape.
+    type NewBody = [*const c_void; 12];
+    const BODIES: usize = 0x40;
+    /// The class for solids in another size. If one is made larger again, its edges get another width than ours.
+    const SIZED: &[u8] = b"hknpScaledConvexShape";
+
+    let game = game();
+    game.havok();
+    let (mut count, mut resized, mut angles) = (0, 0, 0);
+    systems(every(29), |path, data| {
+        let system = collision::system(data).unwrap();
+        let has_sides = |shape: &Shape| matches!(shape, Shape::Convex { sides, .. } if !sides.is_empty());
+        if !system.bodies.iter().any(|body| has_sides(&body.shape)) {
+            return;
+        }
+        let is_sized = data.windows(SIZED.len()).any(|name| name == SIZED);
+        let data = Collision::load(&game, data).0;
+        for size in [1.0, 0.25, 1.7, 3.0] {
+            if is_sized && size != 1.0 {
+                continue;
+            }
+            let theirs = if size == 1.0 { data } else { scaled(&game, data, size) };
+            // SAFETY: a `hknpPhysicsSystemData` has such a list here, and nothing changes it.
+            let theirs: &[NewBody] = unsafe { havok::list(theirs, BODIES) };
+            let ours = system.for_size(size);
+            for (body, [theirs, ..]) in ours.bodies.iter().zip(theirs).filter(|(body, _)| has_sides(&body.shape)) {
+                let Shape::Convex { points, corners, .. } = &*body.shape else { continue };
+                let theirs = sides(&game, *theirs);
+                assert_eq!(corners.len(), theirs.len(), "{path}");
+                for (Corners { corners, spread }, theirs) in corners.iter().zip(&theirs) {
+                    let own: Vec<_> =
+                        corners.iter().map(|&corner| points[usize::from(corner)] * (size / METER)).collect();
+                    let extent = own.iter().map(|corner| corner.abs().max_element()).fold(0.0, f32::max);
+                    let is_same = |(own, their): (&Vec3, &Vec3)| own.abs_diff_eq(*their, 1e-4 + extent * 1e-5);
+                    assert_eq!(own.len(), theirs.corners.len(), "{path} in size {size}");
+                    assert!(own.iter().zip(&theirs.corners).all(is_same), "{path} in size {size}: {own:?}, {theirs:?}");
+                    count += 1;
+                    resized += usize::from(size != 1.0);
+                    if let Some(wanted) = theirs.spread {
+                        assert_eq!(i32::from(*spread), wanted, "{path} in size {size}");
+                        angles += 1;
+                    }
+                }
+            }
+        }
+    });
+    println!("{count} sides, {resized} of them in another size, and {angles} angles");
+    assert!(count > 4_000 && resized > 3_000 && angles * 20 > count * 19, "{count}, {resized}, {angles}");
+}

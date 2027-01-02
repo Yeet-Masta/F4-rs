@@ -8,7 +8,7 @@ use std::{
 use f4_core::maths::Transform;
 use glam::Vec3;
 
-use super::solid::{Corners, Solid};
+use super::solid::Solid;
 use crate::{
     METER,
     engine::body::Place,
@@ -48,8 +48,6 @@ pub struct Pieces {
     /// By the addresses of the shapes, which stay there as long as a body has them, and by size.
     solids: HashMap<(usize, u32), (Weak<Shape>, Arc<Solid>)>,
     seams: HashMap<usize, (Weak<Shape>, Arc<Seams>)>,
-    /// What somebody knew about the sides of shapes.
-    corners: HashMap<usize, (Weak<Shape>, Vec<Corners>)>,
 }
 
 /// A solid piece with its surface.
@@ -68,12 +66,6 @@ impl Pieces {
     pub fn clean(&mut self) {
         self.solids.retain(|_, (shape, _)| shape.strong_count() > 0);
         self.seams.retain(|_, (shape, _)| shape.strong_count() > 0);
-        self.corners.retain(|_, (shape, _)| shape.strong_count() > 0);
-    }
-
-    /// Takes the corners of the sides of a shape as somebody knows them.
-    pub fn know_corners(&mut self, shape: &Arc<Shape>, corners: Vec<Corners>) {
-        self.corners.insert(Arc::as_ptr(shape).addr(), (Arc::downgrade(shape), corners));
     }
 
     /// Takes what somebody knows about the triangles of a mesh. Triangles for which something is missing have nothing
@@ -142,9 +134,7 @@ impl Pieces {
         if let Some((_, known)) = self.solids.get(&key).filter(|(shape, _)| shape.strong_count() > 0) {
             return Some(Arc::clone(known));
         }
-        let solid = Solid::new(shape, scale)?;
-        let known = self.corners.get(&key.0).filter(|(shape, _)| shape.strong_count() > 0);
-        let solid = Arc::new(known.map_or(solid.clone(), |(_, corners)| solid.with_corners(corners)));
+        let solid = Arc::new(Solid::new(shape, scale)?);
         self.solids.insert(key, (Arc::downgrade(shape), Arc::clone(&solid)));
         Some(solid)
     }

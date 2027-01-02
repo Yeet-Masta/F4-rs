@@ -125,7 +125,7 @@ impl Polyhedron {
 
     /// The shape of everything that is within a radius of the hull.
     pub fn to_shape(&self, radius: f32) -> Shape {
-        Shape::Convex { points: self.corners().collect(), sides: self.sides().collect(), radius }
+        Shape::Convex { points: self.corners().collect(), sides: self.sides().collect(), corners: Vec::new(), radius }
     }
 }
 
@@ -148,7 +148,7 @@ impl Shape {
                 Plane { normal: -axis, distance: -inner.min.dot(axis) },
             ]
         });
-        Self::Convex { points: inner.corners().to_vec(), sides: sides.collect(), radius }
+        Self::Convex { points: inner.corners().to_vec(), sides: sides.collect(), corners: Vec::new(), radius }
     }
 }
 
@@ -399,7 +399,7 @@ mod tests {
     #[test]
     fn blocks_keep_their_radius_inside() {
         let parts = |shape| match shape {
-            Shape::Convex { points, sides, radius } => (Bounds::around(points), sides, radius),
+            Shape::Convex { points, sides, radius, .. } => (Bounds::around(points), sides, radius),
             other => panic!("{other:?} is no block"),
         };
         let bounds = Bounds { min: Vec3::new(-1.0, 0.0, 2.0), max: Vec3::new(3.0, 8.0, 10.0) };

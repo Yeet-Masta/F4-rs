@@ -7,7 +7,11 @@ use std::{
 
 use f4_core::maths::{Plane, Transform};
 use f4_formats::Result;
-use f4_physics::{Filter, METER, Material, Shape, body::Mass, shape::Part};
+use f4_physics::{
+    Filter, METER, Material, Shape,
+    body::Mass,
+    shape::{Corners, Part},
+};
 use glam::{Quat, Vec3};
 
 use super::{
@@ -181,18 +185,44 @@ fn solid(shape: Fields) -> Result<Shape> {
             ends: [shape.vector("a")? * METER, shape.vector("b")? * METER],
             radius: radius / Shape::ROUND_PART_OF_CAPSULE,
         },
-        "hknpConvexShape" => Shape::Convex { points: corners(shape)?, sides: Vec::new(), radius },
-        "hknpConvexPolytopeShape" => Shape::Convex { points: corners(shape)?, sides: sides(shape)?, radius },
+        "hknpConvexShape" => Shape::Convex { points: points(shape)?.0, sides: Vec::new(), corners: Vec::new(), radius },
+        "hknpConvexPolytopeShape" => {
+            let (points, places) = points(shape)?;
+            Shape::Convex { points, sides: sides(shape)?, corners: corners(shape, &places)?, radius }
+        }
         _ => return Err(invalid(&shape.0, "this shape is not known")),
     })
 }
 
-/// The corners of a solid shape.
-fn corners(shape: Fields) -> Result<Vec<Vec3>> {
-    let mut points = shape.points("vertices")?;
-    // The last one is repeated until there are a multiple of four.
-    points.dedup();
-    if points.is_empty() { Err(invalid(&shape.0, "a shape without corners")) } else { Ok(points) }
+/// The corners of a solid shape, and for each that the file has its place among them.
+///
+/// Files repeat the last one until there are a multiple of four.
+fn points(shape: Fields) -> Result<(Vec<Vec3>, Vec<u16>)> {
+    let (mut points, mut places) = (Vec::new(), Vec::new());
+    for point in shape.points("vertices")? {
+        if points.last() != Some(&point) {
+            points.push(point);
+        }
+        let place = u16::try_from(points.len() - 1);
+        places.push(place.map_err(|_| invalid(&shape.0, "there are too many corners"))?);
+    }
+    if points.is_empty() { Err(invalid(&shape.0, "a shape without corners")) } else { Ok((points, places)) }
+}
+
+/// The corners of each side. `places` says where those of the file are among the points.
+fn corners(shape: Fields, places: &[u16]) -> Result<Vec<Corners>> {
+    let indices = shape.numbers("indices", u8::from_le_bytes)?;
+    let side = |face: Result<Fields>| {
+        let face = face?;
+        let (first, count) = (face.number("firstIndex")?, face.number("numIndices")?);
+        let place = |&index: &u8| places.get(usize::from(index)).copied();
+        let corners = indices.get(first..first + count).and_then(|own| own.iter().map(place).collect::<Option<_>>());
+        Ok(Corners {
+            corners: corners.ok_or_else(|| invalid(&shape.0, "a side with corners that are not there"))?,
+            spread: face.number("minHalfAngle")? as u8,
+        })
+    };
+    shape.structs("faces")?.map(side).collect()
 }
 
 /// The sides of a solid shape.
@@ -218,8 +248,10 @@ fn stretched(shape: Fields) -> Result<Shape> {
     let stretch = |point: Vec3| point * size + moved;
     Ok(match solid(shape.link("coreShape")?)? {
         Shape::Sphere { center, .. } => Shape::Sphere { center: stretch(center), radius },
-        Shape::Capsule { ends, .. } => Shape::Capsule { ends: ends.map(stretch), radius },
-        Shape::Convex { mut points, mut sides, .. } => {
+        Shape::Capsule { ends, .. } => {
+            Shape::Capsule { ends: ends.map(stretch), radius: radius / Shape::ROUND_PART_OF_CAPSULE }
+        }
+        Shape::Convex { mut points, mut sides, corners, .. } => {
             for point in &mut points {
                 *point = stretch(*point);
             }
@@ -229,7 +261,8 @@ fn stretched(shape: Fields) -> Result<Shape> {
                 let normal = normal / length;
                 *side = Plane { normal, distance: side.distance / length + normal.dot(moved) };
             }
-            Shape::Convex { points, sides, radius }
+            let corners = corners.into_iter().map(|corners| corners.stretched(size)).collect();
+            Shape::Convex { points, sides, corners, radius }
         }
         Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => {
             return Err(invalid(&shape.0, "only solid shapes can be stretched"));
