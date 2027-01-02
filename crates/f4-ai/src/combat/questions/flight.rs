@@ -130,6 +130,11 @@ fn is_motion(record: &Projectile, motion: u32) -> bool {
     record.flags & Projectile::MOTION == motion
 }
 
+/// How fast a projectile falls, as a factor for how fast things do. Grenades are things.
+pub(super) fn gravity(record: &Projectile) -> f32 {
+    if is_motion(record, Projectile::GRENADE) { 1.0 } else { record.gravity }
+}
+
 /// How fast a projectile is. Beams and flames are there at once.
 pub fn speed(record: &Projectile, archer: Option<Archer>, bow: &Bow) -> f32 {
     if is_motion(record, Projectile::BEAM) || is_motion(record, Projectile::FLAMES) {
@@ -145,7 +150,7 @@ pub fn speed(record: &Projectile, archer: Option<Archer>, bow: &Bow) -> f32 {
 /// and `world_fall` is how fast things fall.
 pub fn farthest(record: &Projectile, speed: f32, world_fall: f32) -> f32 {
     let goes_straight = record.flags & Projectile::HITS_AT_ONCE != 0 || is_motion(record, Projectile::FLAMES);
-    let gravity = if is_motion(record, Projectile::GRENADE) { 1.0 } else { record.gravity };
+    let gravity = gravity(record);
     if goes_straight || gravity <= 0.0 {
         return record.range;
     }
