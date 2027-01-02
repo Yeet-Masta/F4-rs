@@ -54,6 +54,11 @@ impl<'a> Members<'a> {
         self.member(name, |value| if let Value::Link(object) = value { Some(object) } else { None })
     }
 
+    /// A part of this object, with members of its own.
+    pub fn part(self, name: &str) -> Result<Self> {
+        self.member(name, |value| if let Value::Struct(part) = value { Some(Self(part)) } else { None })
+    }
+
     /// A list of any kind.
     pub fn list(self, name: &str) -> Result<List<'a>> {
         self.member(name, |value| value.as_list())

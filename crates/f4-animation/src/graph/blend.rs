@@ -3,8 +3,11 @@
 mod mix;
 mod played;
 
-pub(super) use self::mix::{Output, PartialPose, Sum};
 pub use self::played::Played;
+pub(super) use self::{
+    mix::{Output, PartialPose, Sum},
+    played::Outputs,
+};
 use super::{
     Graph,
     names::LocalEvent,

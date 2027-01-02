@@ -44,8 +44,7 @@ use f4_forms::{
 use f4_game::{Game as Running, SavedGame, Sources, Typing, Viewpoint};
 use f4_gameplay::Engine;
 use f4_platform::{input::hardware::Devices, settings::current::CurrentSettings};
-use f4_scene::cell;
-use f4_world::cells::{CellRecords, Place, PlacedThing, square_at};
+use f4_world::cells::{Place, square_at};
 use glam::Vec2;
 use wgpu::InstanceDescriptor;
 use winit::event_loop::EventLoop;
@@ -162,31 +161,13 @@ fn begin_in_cell(running: &mut Running, cell: &Form<Cell>, from: Option<Viewpoin
         Some(world) if !cell.data.is_room() => Place::Square(world, square_at(middle)),
         _ => Place::Room(Link::new(cell.id)),
     };
-    let viewpoint = match from {
-        Some(viewpoint) => viewpoint,
-        None => {
-            running.go_to(place, Viewpoint { place: middle.extend(0.0), ..Viewpoint::default() });
-            start(running, place).context("the cell is empty")?
-        }
-    };
-    running.go_to(place, viewpoint);
+    match from {
+        Some(viewpoint) => running.go_to(place, viewpoint),
+        None => _ = running.visit(place).context("the cell is empty")?,
+    }
     // A picture of a place is the same each time.
     running.begin_with_usual_weather();
     Ok(())
-}
-
-/// Where visitors of a cell stand that is loaded.
-fn start(running: &Running, place: Place) -> Option<Viewpoint> {
-    let cells = &running.engine.cells;
-    // What is always there outside belongs to the world as a whole and not to this cell.
-    let is_own =
-        |thing: &PlacedThing| matches!(place, Place::Room(_)) || thing.flags() & CellRecords::IS_ALWAYS_THERE == 0;
-    let things = cells.contents(place).iter().filter_map(|&key| match &**cells.record(key)? {
-        thing @ PlacedThing::Object(form) if is_own(thing) => Some((**form).clone()),
-        _ => None,
-    });
-    let (place, angle) = cell::start(&things.collect::<Vec<_>>())?;
-    Some(Viewpoint::standing(place, angle))
 }
 
 /// How large pictures are that nobody sees in a window.

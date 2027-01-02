@@ -56,13 +56,26 @@ impl Game {
     /// # Panics
     ///
     /// If it cannot be loaded, or its root is not wanted.
-    pub fn load_scene(&self, mut file: Vec<u8>, wanted: impl Fn(&str) -> bool) -> SceneObject<'_> {
+    pub fn load_scene(&self, file: Vec<u8>, wanted: impl Fn(&str) -> bool) -> SceneObject<'_> {
+        let stream = self.load_stream(file, wanted);
+        // SAFETY: the stream has a list of the roots here.
+        let address = unsafe { *stream.get::<*const usize>(0x360) };
+        assert_ne!(address, 0, "the root of the mesh was left out");
+        SceneObject { game: self, address }
+    }
+
+    /// Does the same, and gives the `NiStream` that has loaded it.
+    ///
+    /// # Panics
+    ///
+    /// If it cannot be loaded.
+    pub fn load_stream(&self, mut file: Vec<u8>, wanted: impl Fn(&str) -> bool) -> &'static Memory {
         static READY: Once = Once::new();
         READY.call_once(|| self.prepare_scenes());
         leave_out(&mut file, |class| !wanted(class));
 
         // The objects stay as long as the stream that has loaded them, and the game needs neither again.
-        let stream: &Memory = Box::leak(Memory::new());
+        let stream: &'static Memory = Box::leak(Memory::new());
         let source: &Memory = Box::leak(Memory::new());
         // SAFETY: the signatures of the constructors of `NiStream` and `NiMemStream`, and of `NiStream::Load`. Both
         // objects are smaller than their places.
@@ -77,9 +90,15 @@ impl Game {
         // SAFETY: the stream has room for a message here.
         let message = unsafe { text(ptr::from_ref(stream).byte_add(0x4ec).cast()) };
         assert!(is_loaded, "the game cannot load the mesh: {message}");
-        // SAFETY: the stream has a list of the roots here.
-        let address = unsafe { *stream.get::<*const usize>(0x360) };
-        assert_ne!(address, 0, "the root of the mesh was left out");
+        stream
+    }
+
+    /// An object in its memory.
+    ///
+    /// # Safety
+    ///
+    /// There must be one of a class that is based on `NiObject`.
+    pub unsafe fn scene_object(&self, address: usize) -> SceneObject<'_> {
         SceneObject { game: self, address }
     }
 
@@ -105,7 +124,7 @@ impl Game {
 }
 
 /// Lets the game skip blocks of a mesh. It can do that with classes that it does not know, if the file allows it.
-fn leave_out(file: &mut [u8], is_unwanted: impl Fn(&str) -> bool) {
+pub fn leave_out(file: &mut [u8], is_unwanted: impl Fn(&str) -> bool) {
     const MAY_SKIP: u8 = 0x80;
     let number = |file: &[u8], at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap()) as usize;
     // After the first line: version, byte order and the version of Bethesda.

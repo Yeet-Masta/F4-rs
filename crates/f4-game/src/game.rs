@@ -5,19 +5,20 @@ mod tests;
 
 use std::{mem, sync::Arc};
 
-use f4_forms::{Forms, Link, impact::Impact};
+use f4_forms::{Forms, Link, cell::Cell, impact::Impact};
 use f4_gameplay::{Engine, inventory::moving::PLAYER};
 use f4_platform::{
     files::Files,
     input::{Hardware, Input},
     settings::current::CurrentSettings,
 };
+use f4_scene::cell;
 use f4_script::Natives;
 use f4_ui::Menus;
 use f4_world::{
     ReferenceKey,
-    calendar::Calendar,
-    cells::{self, CellRecords, Cells, Change, Clock, Place},
+    calendar::{Calendar, Rest, RestPace},
+    cells::{self, CellRecords, Cells, Change, Clock, Place, PlacedThing},
 };
 use glam::Vec2;
 
@@ -156,6 +157,28 @@ impl Game {
         self.camera.arrive(&viewpoint);
     }
 
+    /// Brings the player into a cell, to where its visitors stand. Gives that place, or nothing if the cell is empty: then
+    /// they are in its middle.
+    pub fn visit(&mut self, place: Place) -> Option<Viewpoint> {
+        let middle = match place {
+            Place::Room(_) => Vec2::ZERO,
+            Place::Square(_, at) => Vec2::from(at.map(|at| f32::from(at) + 0.5)) * Cell::SIZE,
+        };
+        self.go_to(place, Viewpoint { place: middle.extend(0.0), ..Viewpoint::default() });
+        let cells = &self.engine.cells;
+        // What is always there outside belongs to the world as a whole and not to this cell.
+        let is_own =
+            |thing: &PlacedThing| matches!(place, Place::Room(_)) || thing.flags() & CellRecords::IS_ALWAYS_THERE == 0;
+        let things = cells.contents(place).iter().filter_map(|&key| match &**cells.record(key)? {
+            thing @ PlacedThing::Object(form) if is_own(thing) => Some((**form).clone()),
+            _ => None,
+        });
+        let (position, angle) = cell::start(&things.collect::<Vec<_>>())?;
+        let viewpoint = Viewpoint::standing(position, angle);
+        self.go_to(place, viewpoint);
+        Some(viewpoint)
+    }
+
     /// Goes on from a save. This has to be the first thing that happens in a game.
     ///
     /// # Errors
@@ -244,6 +267,20 @@ impl Game {
             self.day.enter(&mut self.engine, place, point);
         }
         self.here = here;
+    }
+
+    /// Lets so many hours go by at once. The weather goes on with them.
+    pub fn pass_time(&mut self, hours: i32) {
+        let pace: RestPace = self.engine.forms.settings.group();
+        let mut rest = Rest::new(hours);
+        while let Some(before) = rest {
+            let seconds = Rest::go_on(&mut rest, &mut self.engine.calendar, &pace);
+            self.day.go_on(&mut self.engine, seconds);
+            if rest == Some(before) {
+                // A mod can make steps that take no time. The original never ends then.
+                break;
+            }
+        }
     }
 
     /// Begins with the likeliest weather of the climate where the player is, and not with any that there can be.

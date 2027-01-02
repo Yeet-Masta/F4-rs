@@ -2,6 +2,7 @@
 
 mod drawn_lamps;
 mod far;
+mod fine_depth;
 mod finish;
 mod lamps;
 mod land;

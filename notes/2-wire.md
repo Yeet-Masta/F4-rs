@@ -1,6 +1,6 @@
 # 2-wire: the pieces become one game that runs (X1)
 
-Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 10 came with `main` later, and groups 11 and 12 too. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-animation`, `f4-core`, `f4-formats`, `f4-forms`, `f4-navigation`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
+Built on group 5 (`claude/2-train5`), with group 4 in it. Groups 6 to 13 came with `main` later. No new package from outside. Between our own crates: `f4` uses `f4-game` and `f4-world`, and `f4-game` uses `f4-animation`, `f4-core`, `f4-formats`, `f4-forms`, `f4-navigation`, `f4-physics`, `f4-platform`, `f4-save`, `f4-scene` and `f4-world`.
 
 ## Result
 
@@ -253,7 +253,7 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Radio (`f4_gameplay::radio`) | Nobody | Its trait `Sounds`, for which nobody has the mixer in the game yet, and the player's Pip-Boy |
 | Conditions about the world and people (`f4_gameplay::conditions`) | Nobody | Somebody who implements their traits for the game: `Objects`, `Quests`, `Scripts` and `Game` answer most. Then values, things and quests of actors |
 | Functions of scripts about things (`f4_gameplay::scripts::reference`) | Nobody | `Things` and five more traits for `Engine`, and a field for `Marks` (`notes/2-script-things.md`) |
-| The console (`f4_script::console`) | `Game::type_line`, for lines in the list of keys | Its menu, and the traits that say what one has selected |
+| The console (`f4_script::console`, `f4_gameplay::commands`) | `Game::type_line`, for lines in the list of keys | Its menu. `Parts` for people, factions, bounties and quests, as nobody keeps those in the game: then about 20 more commands work at once (`notes/2-commands-people.md`). `Engine::display` and `Engine::tools` are set by commands, and neither the viewer nor the camera asks for them yet. `ShakeCamera` needs the mesh whose animation is the shaking (`sCameraShakeFilename`), for `Frame::shaking` of the camera |
 | Workbenches (`f4_gameplay::crafting`) | Nobody | The inventory of the player, and a menu |
 | Which animation is for whom (`f4_animation::library`, `speeds`) | `Body` | Actors with labels from their weapons. What label women have is not known, so they walk like men |
 | Places and areas (`f4_world::places`) | Nobody | `Atlas` right after the forms, `Places` in `Engine`, and `Cells` that use both (`notes/2-places.md`) |
@@ -274,6 +274,20 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Pages of the Pip-Boy: status, things, maps (`f4_ui::pipboy::person`, `items`, `map`) | Nobody | The same, and inventory and values of the player |
 | Life and death, where fighters aim, who fights together (`f4_ai::life`, `combat::aim`, `combat::group`) | Nobody | Actors |
 | Walking speeds, and getting faster and slower (`f4_navigation::walk::player`) | Nobody | The speeds of the race in place of 400, and a key for walking |
+| Smooth edges, depth of field, blur, what hot air bends (`f4_render::finish_pass::smooth`, `focus`, `bend`) | Nobody | Work in `canvas.rs` alone: `notes/2-smooth-edges.md` has the steps, about 20 lines. Who moves has to say where they were in the last picture, or they leave a trail |
+| Depths without stripes on signs (`f4_render::depths`) | The viewer, in all it draws | |
+| Clouds that stand in the world, and colors from the sky (`f4_scene::sky::models`, `emittance`) | Nobody. The viewer leaves these clouds out | A `Scenery` for the whole world, and `RegionWeathers` in `Day` (`notes/2-sky-models.md`) |
+| Lightning, ropes, wind in leaves, things that fade far away (`f4_scene::lightning`, `ropes`, `f4_render::sway`) | Nobody | Work in the viewer. Ropes need the least, as nothing else has to be there for them (`notes/2-lightning.md`) |
+| Debris off walls (`f4_gameplay::debris`, `f4_physics::debris`) | Nobody | Its trait `Surroundings`, which `Solids` can answer, and drawing of its pieces. `Game::hit` can call it |
+| Movies of menus (`f4_flash`) | Nobody | Drawing (slice 4 of `notes/2-flash-crate.md`), somebody who answers its requests from the archives, and calls from a movie to the game |
+| Meters, radiation, ammunition and effects of the HUD (`f4_ui::hud::meters`, `radiation`, `ammo`, `effects`) | Nobody | The same as for the HUD, and values of the player |
+| Quests, settlements, radio and statistics in the Pip-Boy (`f4_ui::pipboy::quests`, `workshops`, `radio`) | Nobody | The same as for its other pages, and `Quests` in `Engine` |
+| People who talk, and scenes (`f4_gameplay::talking`, `scenes`) | Nobody | A `Speaker` for each actor, one `Company`, and sound |
+| Bones that look, aim, twist and carry (`f4_animation::graph::aim`) | `Body`, as far as its graph has them, with nothing around | `Graph::set_around`: where somebody is and what they look at |
+| Following a path (`f4_navigation::follow`) | Nobody | Actors that walk. It needs only a path and a pace, and no package |
+| Choosing a weapon, what fighters keep away from (`f4_ai::combat::weapons`, `threat`, `questions`) | Nobody | Actors, and things that they have |
+| Lists for who makes mods (`f4_core::debug`, `f4_physics::debug`, `f4_render::visibility::debug`, `f4_ai::packages::describe`) | Nobody | Lines over the picture, and the log |
+| What plugins ask (`extra` in several crates) | Nobody, as it should be | A way to load such plugins |
 
 **What most of it waits for is an actor**: a person in the world with values, things, a package, a skeleton and a body that walks. Ground, body and graph are there now, and work for the player. The next slice gives the same `Body` to everybody in a cell, first standing, then walking on navigation meshes.
 

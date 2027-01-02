@@ -103,6 +103,15 @@ impl Eye {
         }
     }
 
+    /// Gives the place in the world at the lower left corner of a pixel, by its column, its row and a depth.
+    pub(super) fn places(&self) -> impl Fn(usize, usize, f32) -> Vec3 {
+        let inverse = self.matrix.inverse();
+        move |column, row, depth| {
+            let [x, y] = [column, row].map(|pixel| pixel as f32 / HALF - 1.0);
+            self.position + inverse.project_point3(Vec3::new(x, y, depth))
+        }
+    }
+
     /// A box relative to the camera, and larger by `margin` to each side, and by what coordinates can be off.
     pub(super) fn relative(&self, bounds: &Bounds, margin: f32) -> Bounds {
         let margin = margin + self.margin;

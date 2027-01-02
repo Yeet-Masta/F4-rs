@@ -1,5 +1,7 @@
 //! How shapes look. A material file (`.bgsm`, `.bgem`) with the shader's name replaces most of it.
 
+pub mod extra;
+
 use f4_core::name::Name;
 use glam::{Vec2, Vec3, Vec4};
 

@@ -29,15 +29,23 @@ impl Job<'_> {
         // Only from a stop beside the meshes one comes over an edge, and not from the mesh before.
         if let Some(before) = number.checked_sub(1).map(|before| self.path.stops[before])
             && before.is_exact
-            && let Some(place) = builder.passage(&self.path.stops[number], &before, Passing::In)
+            && let Some(place) = self.passage(self.path.stops[number], before, Passing::In)
         {
             return Ok(place);
         }
         let stop = &mut self.path.stops[number];
-        if !stop.is_exact || !builder.find_mesh(stop, &builder.reach()) {
+        if !stop.is_exact {
+            self.complain("Could not find a valid start triangle for the search");
+            return Err(Gap::NoWay);
+        }
+        if !builder.find_mesh(stop, &builder.reach()) {
             return Err(Gap::NoWay);
         }
         let on_mesh = builder.place_of(stop).filter(|place| builder.can_be_at(place.at));
+        if on_mesh.is_none() {
+            self.warn("Start node isn't on the navmesh");
+        }
+        let stop = &mut self.path.stops[number];
         // The original would now look for a way over the ground to the closest edge. That needs the world around it.
         on_mesh.or_else(|| builder.place_further_down(stop)).ok_or(Gap::NoWay)
     }
@@ -47,19 +55,44 @@ impl Job<'_> {
         let builder = self.builder;
         let is_last_loaded = self.path.loaded.as_ref().is_some_and(|loaded| number >= *loaded.end());
         if let Some(&next) = self.path.stops.get(number + 1) {
-            let stop = &mut self.path.stops[number];
+            let stop = self.path.stops[number];
             let leaves = if is_last_loaded { stop.door.is_none() } else { next.is_exact };
-            if leaves && let Some(place) = builder.passage(stop, &next, Passing::Out) {
+            if leaves && let Some(place) = self.passage(stop, next, Passing::Out) {
+                let stop = &mut self.path.stops[number];
                 (stop.position, stop.triangle, stop.is_exact) = (place.position, Some(place.at.triangle()), false);
                 return Ok(place);
             }
         }
         let stop = &mut self.path.stops[number];
-        if !(stop.is_exact || is_incomplete) || !builder.find_mesh(stop, &builder.reach()) {
+        if !(stop.is_exact || is_incomplete) {
+            self.complain("Could not find a valid goal triangle for the search");
             return Err(Gap::NoWay);
         }
-        let place = builder.place_of(stop).or_else(|| builder.place_further_down(stop));
+        if !builder.find_mesh(stop, &builder.reach()) {
+            return Err(Gap::NoWay);
+        }
+        let on_mesh = builder.place_of(stop);
+        if on_mesh.is_none() {
+            self.warn("Goal location is not on the navmesh");
+        }
+        let stop = &mut self.path.stops[number];
+        let place = on_mesh.or_else(|| builder.place_further_down(stop));
         place.or_else(|| builder.closest_edge(stop)).ok_or(Gap::NoWay)
+    }
+
+    /// The place on the mesh of a stop where the way from or to another stop passes its border.
+    fn passage(&mut self, stop: Stop, other: Stop, passing: Passing) -> Option<Location> {
+        let builder = self.builder;
+        let is_loaded = stop.mesh.is_some_and(|mesh| builder.meshes.key(mesh).is_some());
+        let looks_for_portals = !stop.is_exact && is_loaded;
+        if looks_for_portals && passing == Passing::Out {
+            self.say_portals(&stop, &other);
+        }
+        let place = builder.passage(&stop, &other, passing);
+        if looks_for_portals && place.is_some() {
+            self.say("Found valid portal");
+        }
+        place
     }
 }
 

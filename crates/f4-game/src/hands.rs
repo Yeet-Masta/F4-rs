@@ -13,6 +13,7 @@ use f4_platform::input::{
     buttons::{Button, Device},
     controls::Context,
     event::{Event, Meaning, Press, Signal},
+    layers::{Features, LayerId, Sender},
     rumble::Motor,
 };
 use glam::Vec2;
@@ -67,13 +68,35 @@ pub struct Hands {
     pub settings: controls::Settings,
     /// The fastest turn to the right and up, in radians per second.
     pub fastest: Vec2,
+    /// What the console allows and forbids, once it did so.
+    console: Option<LayerId>,
 }
 
 impl Hands {
     /// The hands of somebody who uses the player's controls and turns as fast as people do.
     pub fn new(mut input: Input, settings: controls::Settings, forms: &Forms) -> Self {
         input.controls.push(Context::Gameplay);
-        Self { input, looking: Looking::default(), settings, fastest: fastest(forms) }
+        Self { input, looking: Looking::default(), settings, fastest: fastest(forms), console: None }
+    }
+
+    /// Lets the heavy motor and the light one of the gamepad shake, each as hard as that from 0 to 1.
+    pub fn shake(&mut self, [heavy, light]: [f32; 2], seconds: f32) {
+        self.input.rumble.shake(Motor::Heavy, heavy, seconds);
+        self.input.rumble.shake(Motor::Light, light, seconds);
+    }
+
+    /// Lets the player travel over the map, or not, as somebody types it into the console.
+    pub fn allow_fast_travel(&mut self, is_allowed: bool) {
+        let layers = &mut self.input.layers;
+        self.console = self.console.or_else(|| layers.allocate("Console/old script system"));
+        if let Some(layer) = self.console {
+            layers.set_features(layer, Features::FAST_TRAVEL, is_allowed, Sender::Script);
+        }
+    }
+
+    /// Whether the player may travel over the map.
+    pub fn may_fast_travel(&self) -> bool {
+        self.input.layers.allow_features(Features::FAST_TRAVEL)
     }
 
     /// What the player wants in a frame that takes `seconds`.

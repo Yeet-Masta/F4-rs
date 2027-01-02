@@ -41,7 +41,7 @@ bitflags! {
 
 impl Moves {
     /// Whether the actor can be on a triangle. Doors do not count, and neither does whether it can walk.
-    pub(crate) fn can_be_on(self, surface: Surface) -> bool {
+    pub fn can_be_on(self, surface: Surface) -> bool {
         let needs = |flag, moves| !surface.contains(flag) || self.intersects(moves);
         needs(Surface::FLOATING_ONLY, Self::FLOAT)
             && needs(Surface::WATER, Self::SWIM | Self::FLOAT)

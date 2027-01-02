@@ -101,6 +101,14 @@ impl Parents {
                 || !self.leads_to(all.chain([other.id()]).collect(), child_id, references))
     }
 
+    /// Whether something would use itself in the end, through its parents.
+    pub fn goes_around(&self, child: ReferenceKey, references: &References) -> bool {
+        let Some(id) = references.get(child).map(Reference::id) else { return false };
+        let parents = self.of.get(child).into_iter().flat_map(|child| &child.parents).map(|&(parent, _)| parent);
+        // Only what is there can lead anywhere.
+        self.leads_to(parents.filter(|&parent| references.key(parent).is_some()).collect(), id, references)
+    }
+
     /// Whether one of these is `to`, or is used when `to` is, maybe through others.
     fn leads_to(&self, mut open: Vec<FormId>, to: FormId, references: &References) -> bool {
         let mut seen = HashSet::new();

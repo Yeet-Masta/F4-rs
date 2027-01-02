@@ -60,7 +60,7 @@ extern "win64" fn nothing() -> usize {
     0
 }
 
-fn prepare(game: &mut Game) {
+pub fn prepare(game: &mut Game) {
     /// What fills the table for fast square roots.
     const MAKE_TABLE: usize = 0x141bc5530;
     const LOADS_GAMES: usize = 0x145a73360;
@@ -86,10 +86,30 @@ fn prepare(game: &mut Game) {
         // SAFETY: each has as many arguments as it looks at, in the places of the original's.
         unsafe { game.replace(address, function) };
     }
+    /// The place of `UpdateWorldData` among the functions of a node.
+    const PLACE_IN_WORLD: usize = 0x1a0;
+    put(get(stage::model_node(), 0), PLACE_IN_WORLD, place_in_world as *const c_void);
     // What loads saved games, which would leave some things where they are. It does nothing here.
     put(LOADS_GAMES, 0, stage::zeros(0x400));
     // SAFETY: a function without arguments.
     unsafe { game.function::<unsafe extern "win64" fn()>(MAKE_TABLE)() };
+}
+
+/// Gives a projectile of the game a model, and a body where it begins.
+pub fn give_model(theirs: usize, body: usize, origin: Vec3, [heading, pitch]: [f32; 2]) {
+    const MODEL_COLLISION: usize = 0x2b0;
+    const LOADED: usize = 0xf0;
+    let model = stage::model_node();
+    // Its functions do nothing either.
+    put(body, 0, get::<usize>(model, 0));
+    let turned = rotation::from_angles(AngleOrder::Zxy, Vec3::new(pitch, 0.0, heading));
+    let own = Transform { rotation: turned, translation: origin, scale: 1.0 };
+    [LOCAL, WORLD].into_iter().for_each(|offset| set_transform(model, offset, &own));
+    put(theirs, at::CELL, stage::cell());
+    put(theirs, at::BODY, body);
+    put(theirs, at::POWER, 1.0_f32);
+    put(theirs, MODEL_COLLISION, stage::node(99));
+    put(theirs, LOADED, stage::zeros(0x40));
 }
 
 /// A place and a rotation near another one.
@@ -116,8 +136,6 @@ struct Hitting {
 impl Hitting {
     /// Begins a shot at one of `known`: an object and somebody.
     fn begin(game: &Game, number: u32, known: [usize; 2], random: &mut Random) -> Self {
-        const MODEL_COLLISION: usize = 0x2b0;
-        const LOADED: usize = 0xf0;
         const CLASSES: [(u32, usize, usize); 2] =
             [(Record::MISSILE, 0x140fc3220, 0x140fc46c0), (Record::ARROW, 0x140fa20c0, 0x140fa25c0)];
 
@@ -151,18 +169,7 @@ impl Hitting {
             stage.bodies[0]
         });
         stage::place_body(body, origin);
-        let model = stage::model_node();
-        // Its functions do nothing either.
-        put(body, 0, get::<usize>(model, 0));
-        let [heading, pitch] = angles;
-        let turned = rotation::from_angles(AngleOrder::Zxy, Vec3::new(pitch, 0.0, heading));
-        let own = Transform { rotation: turned, translation: origin, scale: 1.0 };
-        [LOCAL, WORLD].into_iter().for_each(|offset| set_transform(model, offset, &own));
-        put(theirs, at::CELL, stage::cell());
-        put(theirs, at::BODY, body);
-        put(theirs, at::POWER, 1.0_f32);
-        put(theirs, MODEL_COLLISION, stage::node(99));
-        put(theirs, LOADED, stage::zeros(0x40));
+        give_model(theirs, body, origin, angles);
         let_fly(game, theirs, prepare, 0);
         put(theirs, at::TIMER, pair.record.explosion_time);
 
@@ -242,7 +249,7 @@ impl Hitting {
     }
 }
 
-fn is_thrown(seen: &[Seen]) -> bool {
+pub fn is_thrown(seen: &[Seen]) -> bool {
     seen.iter().any(|seen| matches!(seen, Seen::Thrown { .. }))
 }
 
@@ -265,14 +272,11 @@ fn they_stick_and_fall_off_the_same() {
     const SHOTS: u32 = if cfg!(debug_assertions) { 2_000 } else { 20_000 };
     const FRAMES: usize = 120;
     const SECONDS: f32 = 1.0 / 60.0;
-    /// The place of `UpdateWorldData` among the functions of a node.
-    const PLACE_IN_WORLD: usize = 0x1a0;
 
     let mut game = game();
     stage::prepare(&mut game);
     prepare(&mut game);
     let model = stage::model_node();
-    put(get(model, 0), PLACE_IN_WORLD, place_in_world as *const c_void);
     // SAFETY: a number of the game.
     unsafe { *game.global(FRAME_TIME) = SECONDS };
     let known = [false, true].map(|is_person| stage::reference(&game, is_person));
@@ -338,7 +342,7 @@ fn they_wobble_the_same() {
 }
 
 /// What our events say, with what falls off as the original gives it to physics.
-fn seen_after_hit(around: &Around, events: &[Event]) -> Vec<Seen> {
+pub fn seen_after_hit(around: &Around, events: &[Event]) -> Vec<Seen> {
     let mut seen = Vec::new();
     for event in events {
         match event {

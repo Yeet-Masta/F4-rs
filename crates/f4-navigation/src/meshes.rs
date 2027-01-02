@@ -11,7 +11,11 @@ use f4_forms::{
 use glam::Vec3;
 use slotmap::{SlotMap, new_key_type};
 
-use crate::walker::Surface;
+use crate::{
+    plane,
+    ray::{self, Crossing},
+    walker::Surface,
+};
 
 /// Stands for no triangle beside an edge.
 pub(crate) const NO_TRIANGLE: u16 = 0xffff;
@@ -43,6 +47,11 @@ impl TriangleAt {
     /// Its place in the mesh.
     pub fn triangle(self) -> u16 {
         self.triangle
+    }
+
+    /// Its three edges.
+    pub fn edges(self) -> [EdgeAt; 3] {
+        [0, 1, 2].map(|edge| EdgeAt { at: self, edge })
     }
 }
 
@@ -165,7 +174,12 @@ impl Meshes {
         &self.mesh(at.mesh).triangles[usize::from(at.triangle)]
     }
 
-    pub(crate) fn surface(&self, at: TriangleAt) -> Surface {
+    /// What a triangle is like to walk on.
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn surface(&self, at: TriangleAt) -> Surface {
         let surface = surface(self.triangle(at));
         if self.doors_on(at).is_empty() { surface } else { surface | Surface::CLOSED_DOOR }
     }
@@ -190,21 +204,61 @@ impl Meshes {
         corners(self.mesh(at.mesh), at.triangle)
     }
 
+    /// How high a triangle, or the plane through it, is at a position. Nothing if it stands upright.
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn height_at(&self, at: TriangleAt, position: Vec3) -> Option<f32> {
+        plane::height_at(self.corners(at), position)
+    }
+
+    /// Goes straight from a place on a mesh to a position, as far as there are edges that `can_cross` lets one cross.
+    /// Gives the place there, or as an error the one where the way ends.
+    ///
+    /// # Errors
+    ///
+    /// If the way is not open.
+    ///
+    /// # Panics
+    ///
+    /// If the mesh is no longer loaded.
+    pub fn go_straight(
+        &self,
+        start: Location,
+        goal: Vec3,
+        can_cross: impl FnMut(&Crossing) -> bool,
+    ) -> Result<Location, Location> {
+        ray::reach(self, start, goal, can_cross)
+    }
+
     /// Both ends of an edge.
-    pub(crate) fn ends(&self, edge: EdgeAt) -> [Vec3; 2] {
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn ends(&self, edge: EdgeAt) -> [Vec3; 2] {
         let corners = self.corners(edge.at);
         [corners[edge.edge], corners[(edge.edge + 1) % 3]]
     }
 
     /// The kind of an edge that leads to another mesh, or to a faraway place in the same one.
-    pub(crate) fn edge_kind(&self, edge: EdgeAt) -> Option<EdgeKind> {
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn edge_kind(&self, edge: EdgeAt) -> Option<EdgeKind> {
         let triangle = self.triangle(edge.at);
         let link = usize::from(triangle.neighbors[edge.edge]);
         is_link(triangle, edge.edge).then(|| self.mesh(edge.at.mesh).links.get(link)).flatten().map(|link| link.kind)
     }
 
     /// The same edge, seen from the triangle on the other side. An edge without one is closed.
-    pub(crate) fn other_side(&self, edge: EdgeAt) -> Option<EdgeAt> {
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn other_side(&self, edge: EdgeAt) -> Option<EdgeAt> {
         let mesh = self.mesh(edge.at.mesh);
         let triangle = self.triangle(edge.at);
         let neighbor = triangle.neighbors[edge.edge];

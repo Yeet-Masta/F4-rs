@@ -1281,12 +1281,18 @@ fn add_things(
 ) -> Vec<(FormId, Object)> {
     const IS_LARGE: usize = 0x1_4037_4f70;
     const ADD: usize = 0x1_4037_4de0;
+    /// Does it for all things of a cell, and of a world.
+    const ADD_CELL: usize = 0x1_4049_96a0;
+    const ADD_WORLD: usize = 0x1_4049_8fe0;
+    /// Where a cell has its things and how many there are, and a world the cell with what is always there.
+    const IN_THIS_CELL: [usize; 2] = [0x70, 0x80];
+    const ALWAYS_THERE: usize = 0x70;
     /// Where a base has the box around its model.
     const BOUNDS: usize = 0x20;
     let forms = &loaded.forms;
     let cells = &forms.get(world).unwrap().data.cells;
     let largeness = game.settings::<Largeness>(0);
-    let mut things = Vec::new();
+    let (mut things, mut all, mut extents) = (Vec::new(), Vec::new(), Vec::new());
     for number in 0..12 {
         let id = FormId(0x1000 + number);
         // One is no building.
@@ -1307,12 +1313,26 @@ fn add_things(
         let (radius, scale) = (Vec3::new(x, y, z).length() * 0.5, f32::from(scale) * 0.01);
         let is_large = largeness.is_large(tag, Size::Model { radius, scale });
         assert_eq!(is_large, call!(game, IS_LARGE, fn(Object) -> bool, thing), "{radius} {scale}");
-        call!(game, ADD, fn(Object, Object), table, thing);
+        all.push(thing);
         if is_large {
-            ours.add(id, world, place, radius * scale, forms);
+            extents.push((id, place, radius * scale));
             things.push((id, thing));
         }
     }
+    let (cell, whole_world) = (zeros(0x200), zeros(0x200));
+    write(cell, IN_THIS_CELL[0], all.as_ptr());
+    write(cell, IN_THIS_CELL[1], all.len() as u32);
+    write(whole_world, ALWAYS_THERE, cell);
+    let change = [table];
+    match random.below(3) {
+        0 => all.iter().for_each(|&thing| call!(game, ADD, fn(Object, Object), table, thing)),
+        1 => _ = call!(game, ADD_CELL, fn(Object, *const Object) -> i32, cell, change.as_ptr()),
+        _ => {
+            let change = [change.as_ptr()];
+            call!(game, ADD_WORLD, fn(Object, *const *const Object, Object) -> i32, whole_world, change.as_ptr(), 0);
+        }
+    }
+    ours.add_all(world, extents, forms);
     things
 }
 

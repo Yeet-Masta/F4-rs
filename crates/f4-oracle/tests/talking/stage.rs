@@ -60,20 +60,29 @@ fn size_of(data: &[u8]) -> usize {
     u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize
 }
 
-/// Changes flags of topics, answers and scenes in a group, as chance has it.
-fn change_group(group: &mut [u8]) {
-    /// Random, said once, for the player's activation, a refusal, the last random one, and for groups: whether they
-    /// count as said with their members, and whether they repeat freely.
-    const FLAGS: [u16; 7] = [0x2, 0x4, 0x8, 0x10, 0x20, 0x100, 0x800];
+/// Where a field is in a plugin.
+pub struct Place {
+    pub tag: [u8; 4],
+    /// The flags and the number of its record, as the plugin has them.
+    pub flags: u32,
+    pub id: u32,
+    /// The last field that began a phase or an action of a scene.
+    pub part: [u8; 4],
+    pub field: [u8; 4],
+    /// Where it begins in the record.
+    pub at: usize,
+}
+
+/// Lets somebody change the fields of topics, answers and scenes in a group.
+pub fn change_fields(group: &mut [u8], change: &mut impl FnMut(&Place, &mut [u8])) {
     const IS_PACKED: u32 = 0x4_0000;
-    const IS_GROUP: u32 = 0x40;
 
     let mut at = HEADER;
     while at < group.len() {
         let size = size_of(&group[at..]);
         let tag: [u8; 4] = group[at..at + 4].try_into().unwrap();
         if tag == *b"GRUP" {
-            change_group(&mut group[at..at + size]);
+            change_fields(&mut group[at..at + size], change);
             at += size;
             continue;
         }
@@ -83,46 +92,60 @@ fn change_group(group: &mut [u8]) {
         if flags & IS_PACKED != 0 || !matches!(&tag, b"DIAL" | b"INFO" | b"SCEN") {
             continue;
         }
-        // The last field that began a phase or an action of a scene.
-        let mut part = [0; 4];
-        let mut field = 0;
-        while field < fields.len() {
-            let size = usize::from(u16::from_le_bytes([fields[field + 4], fields[field + 5]]));
-            let (name, value) = fields[field..field + 6 + size].split_at_mut(6);
-            let dice = chance(id, if tag == *b"SCEN" { field as u32 } else { 1 });
-            match (&tag, &name[..4]) {
-                (b"SCEN", b"HNAM" | b"ANAM") => part.copy_from_slice(&name[..4]),
-                // What disturbances do to an actor.
-                (b"SCEN", b"DNAM") if part == *b"HNAM" => value[0] ^= dice as u8,
-                // That others inherit it for walking away.
-                (b"SCEN", b"FNAM") if part == *b"HNAM" => value[0] ^= [0, 0x5][dice as usize % 2],
-                // That it repeats, is with the player, and holds the player.
-                (b"SCEN", b"FNAM") if part == [0; 4] => value[0] ^= dice as u8 & 0x68,
-                // For lines that all quests are asked. For others also at an early end, only alone, and that the phase
-                // does not wait.
-                (b"SCEN", b"FNAM") if part == *b"ANAM" => {
-                    value[0] ^= (dice >> 8) as u8 & 0x80;
-                    value[1] ^= (dice >> 16) as u8 & 0xb;
-                    value[3] ^= (dice >> 24) as u8 & 0x78;
-                    value[1] ^= [0, 0x10, 0x40, 0x50][dice as usize % 4];
-                    value[2] ^= [0, 0, 0, 0x8][dice as usize / 4 % 4];
-                }
-                (b"DIAL", b"DATA") if dice % 2 == 0 => value[0] |= 1,
-                (b"DIAL", b"BNAM") if dice % 8 == 0 => value.fill(0),
-                (b"INFO", b"ENAM") if dice % 2 == 0 => {
-                    let most = if flags & IS_GROUP == 0 { 5 } else { 7 };
-                    let flag = FLAGS[dice as usize / 2 % most].to_le_bytes();
-                    value[0] ^= flag[0];
-                    value[1] ^= flag[1];
-                }
-                _ => {}
+        let mut place = Place { tag, flags, id, part: [0; 4], field: [0; 4], at: 0 };
+        while place.at < fields.len() {
+            let size = usize::from(u16::from_le_bytes([fields[place.at + 4], fields[place.at + 5]]));
+            let (name, value) = fields[place.at..place.at + 6 + size].split_at_mut(6);
+            place.field.copy_from_slice(&name[..4]);
+            if tag == *b"SCEN" && matches!(&place.field, b"HNAM" | b"ANAM") {
+                place.part = place.field;
             }
-            field += 6 + size;
+            change(&place, value);
+            place.at += 6 + size;
         }
     }
 }
 
-fn read_plugins(change: impl Fn(&mut [u8])) -> Plugins {
+/// Changes flags of topics, answers and scenes in a group, as chance has it.
+fn change_group(group: &mut [u8]) {
+    /// Random, said once, for the player's activation, a refusal, the last random one, and for groups: whether they
+    /// count as said with their members, and whether they repeat freely.
+    const FLAGS: [u16; 7] = [0x2, 0x4, 0x8, 0x10, 0x20, 0x100, 0x800];
+    const IS_GROUP: u32 = 0x40;
+
+    change_fields(group, &mut |place, value| {
+        let dice = chance(place.id, if place.tag == *b"SCEN" { place.at as u32 } else { 1 });
+        match (&place.tag, &place.field) {
+            // What disturbances do to an actor.
+            (b"SCEN", b"DNAM") if place.part == *b"HNAM" => value[0] ^= dice as u8,
+            // That others inherit it for walking away.
+            (b"SCEN", b"FNAM") if place.part == *b"HNAM" => value[0] ^= [0, 0x5][dice as usize % 2],
+            // That it repeats, is with the player, and holds the player.
+            (b"SCEN", b"FNAM") if place.part == [0; 4] => value[0] ^= dice as u8 & 0x68,
+            // For lines that all quests are asked. For others also at an early end, only alone, and that the phase
+            // does not wait.
+            (b"SCEN", b"FNAM") if place.part == *b"ANAM" => {
+                value[0] ^= (dice >> 8) as u8 & 0x80;
+                value[1] ^= (dice >> 16) as u8 & 0xb;
+                value[3] ^= (dice >> 24) as u8 & 0x78;
+                value[1] ^= [0, 0x10, 0x40, 0x50][dice as usize % 4];
+                value[2] ^= [0, 0, 0, 0x8][dice as usize / 4 % 4];
+            }
+            (b"DIAL", b"DATA") if dice % 2 == 0 => value[0] |= 1,
+            (b"DIAL", b"BNAM") if dice % 8 == 0 => value.fill(0),
+            (b"INFO", b"ENAM") if dice % 2 == 0 => {
+                let most = if place.flags & IS_GROUP == 0 { 5 } else { 7 };
+                let flag = FLAGS[dice as usize / 2 % most].to_le_bytes();
+                value[0] ^= flag[0];
+                value[1] ^= flag[1];
+            }
+            _ => {}
+        }
+    });
+}
+
+/// Reads the plugins after somebody has changed their groups.
+pub fn read_plugins(change: impl Fn(&mut [u8])) -> Plugins {
     const WANTED: [[u8; 4]; 6] = [*b"QUST", *b"DIAL", *b"DLBR", *b"SCEN", *b"GLOB", *b"KYWD"];
 
     let mut contents = HashMap::new();
@@ -269,7 +292,8 @@ pub struct World {
     pub talk: Talk,
     /// Whether the speaker is an actor.
     pub speaker_is_actor: bool,
-    numbers: HashMap<*const Condition, u32>,
+    /// The numbers of the conditions that the game has, too.
+    pub numbers: HashMap<*const Condition, u32>,
     pub asked: Vec<u32>,
 }
 

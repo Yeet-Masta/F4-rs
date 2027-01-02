@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, sync::Mutex};
 
 use f4_formats::shader::read_shaders;
 use f4_oracle::data::{check_archived, each};
-use f4_render::shader::{Program, translate};
+use f4_render::shader::{Program, translate, translate_for_picture};
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 
 #[test]
@@ -54,9 +54,11 @@ fn every_shader_can_be_translated() {
 /// Translates a shader, and lets `wgpu`'s compiler look for mistakes.
 fn check(code: &[u8]) -> Result<(), String> {
     let program = Program::read(code).map_err(|error| error.to_string())?;
-    let translation = translate(&program, 0).map_err(|error| error.to_string())?;
-    let source = &translation.source;
-    let module = naga::front::wgsl::parse_str(source).map_err(|error| error.emit_to_string(source))?;
-    let checked = Validator::new(ValidationFlags::all(), Capabilities::all()).validate(&module);
-    checked.map(drop).map_err(|error| error.emit_to_string(source))
+    for translation in [translate(&program, 0), translate_for_picture(&program, 0, None)] {
+        let source = &translation.map_err(|error| error.to_string())?.source;
+        let module = naga::front::wgsl::parse_str(source).map_err(|error| error.emit_to_string(source))?;
+        let checked = Validator::new(ValidationFlags::all(), Capabilities::all()).validate(&module);
+        checked.map_err(|error| error.emit_to_string(source))?;
+    }
+    Ok(())
 }

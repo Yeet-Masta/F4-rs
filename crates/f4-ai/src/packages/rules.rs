@@ -2,6 +2,7 @@
 
 pub mod attacks;
 pub mod causes;
+pub mod extra;
 pub mod flags;
 pub mod kind;
 pub mod objects;

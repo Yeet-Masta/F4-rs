@@ -6,7 +6,7 @@ use wgpu::*;
 use crate::{
     View,
     camera::sees,
-    geometry_pass::use_world_depths,
+    depths::use_world_depths,
     mesh::{Drawing, Mesh, Pose},
     skin,
 };

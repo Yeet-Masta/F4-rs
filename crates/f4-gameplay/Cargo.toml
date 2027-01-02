@@ -18,4 +18,5 @@ f4-save.workspace = true
 f4-script.workspace = true
 f4-world.workspace = true
 glam.workspace = true
+half.workspace = true
 slotmap.workspace = true

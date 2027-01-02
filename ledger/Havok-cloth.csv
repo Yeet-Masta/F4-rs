@@ -1008,8 +1008,8 @@ address,status,rust_path,note
 0x141e18c10,ported,f4_physics::cloth::Cloth::new,crates/f4-oracle/tests/cloth/bones.rs::new_cloth_is_like_that_of_the_game
 0x141e19050,todo,,
 0x141e190b0,todo,,
-0x141e19110,todo,,
-0x141e19400,todo,,
+0x141e19110,ported,f4_physics::debug::messages::BufferProblem::message,crates/f4-oracle/tests/dev_tools/havok.rs::problems_of_cloth_have_the_same_text
+0x141e19400,ported,f4_physics::debug::messages::BufferProblem::message,crates/f4-oracle/tests/dev_tools/havok.rs::problems_of_cloth_have_the_same_text
 0x141e196f0,dropped,,"makes, fills or frees memory; Rust does that work"
 0x141e19750,ported,f4_physics::cloth::Cloth::vertices,crates/f4-oracle/tests/cloth/bones.rs::cloth_goes_where_the_body_goes
 0x141e19830,dropped,,nothing in the executable refers to it

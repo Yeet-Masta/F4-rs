@@ -1,6 +1,6 @@
 //! `f4_core::name` and `f4_core::text` against the game.
 
-use std::{collections::HashMap, ffi::CString};
+use std::{collections::HashMap, ffi::CString, sync::Mutex};
 
 use f4_core::{
     name::Name,
@@ -77,4 +77,41 @@ fn white_space_matches() {
         // SAFETY: as above.
         assert_eq!(is_whitespace(char::from(letter)), unsafe { original(letter) }, "{letter}");
     }
+}
+
+/// What `BSStringPool::Iterate` gives.
+static NAMES_IN_GAME: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// # Safety
+///
+/// It needs a text.
+unsafe extern "win64" fn take_name(_: usize, _bucket: u32, text: *const u8) {
+    // SAFETY: the game gives a text.
+    NAMES_IN_GAME.lock().unwrap().push(unsafe { game::text(text) });
+}
+
+extern "win64" fn leave_name() {}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn all_names_are_listed() {
+    const LIST: usize = 0x1_41b4_1a90;
+    let game = game();
+    let texts = ["Listed one", "listed TWO", "LISTED one", "Listed three"];
+    for text in texts {
+        Name::new(text);
+        name_in_game(&game, text);
+    }
+    // For wide texts, for narrow ones, and what ends it.
+    let functions =
+        [leave_name as *const () as usize, take_name as *const () as usize, leave_name as *const () as usize];
+    let listener = functions.as_ptr();
+    // SAFETY: the signature of `Iterate`. An object begins with the address of its functions.
+    unsafe { game.function::<unsafe extern "win64" fn(*const *const usize)>(LIST)(&raw const listener) };
+    let is_ours = |name: &str| name.to_ascii_lowercase().starts_with("listed ");
+    let mut theirs: Vec<_> = NAMES_IN_GAME.lock().unwrap().drain(..).filter(|name| is_ours(name)).collect();
+    theirs.sort_unstable();
+    let ours: Vec<_> = Name::all().into_iter().filter(|name| is_ours(name)).map(|name| name.to_string()).collect();
+    assert_eq!(ours, theirs);
+    assert_eq!(ours, ["Listed one", "Listed three", "listed TWO"]);
 }

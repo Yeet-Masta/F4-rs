@@ -12,6 +12,7 @@ use f4_forms::{
 
 use super::{
     Quests, Surroundings,
+    describe::{NodeOutcome, QuestOutcome, StoryNote},
     event::Event,
     flags::{NodeFlags, QuestFlags},
     world::{Asked, PLAYER},
@@ -61,6 +62,54 @@ struct Finder<'e> {
     /// How many quests of a list begin.
     started: BTreeMap<FormId, u32>,
     found: Vec<FormId>,
+    /// What happened, if somebody wants to know.
+    notes: Option<Vec<StoryNote>>,
+}
+
+/// Whether a quest of a list has its turn now.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Turn {
+    Now,
+    /// It had it, or cannot have one for this event.
+    Never,
+    /// Something is in the way.
+    Later {
+        quest: FormId,
+        because: QuestOutcome,
+    },
+}
+
+impl Finder<'_> {
+    /// Whether the conditions of a node hold.
+    fn holds(&self, node: &StoryNode, with: &Surroundings<'_>) -> bool {
+        let asked = Asked { target: Some(PLAYER), event: Some(self.event), ..Asked::PLAYER };
+        with.world.holds(&node.conditions.list, &asked)
+    }
+
+    fn note_node(&mut self, node: FormId, outcome: NodeOutcome, forms: &Forms) {
+        if let Some(notes) = &mut self.notes {
+            notes.push(StoryNote::Node { node, depth: depth(node, forms), outcome });
+        }
+    }
+
+    fn note_quest(&mut self, quest: FormId, list: &Form<StoryQuests>, outcome: QuestOutcome, forms: &Forms) {
+        if let Some(notes) = &mut self.notes {
+            notes.push(StoryNote::Quest { quest, list: list.id, depth: depth(list.id, forms) + 1, outcome });
+        }
+    }
+}
+
+/// How many nodes are above a node. Those that go in a circle are counted once.
+fn depth(id: FormId, forms: &Forms) -> usize {
+    let mut above = BTreeSet::from([id]);
+    let mut next = id;
+    while let Some(parent) = node(next, forms).and_then(|(node, _)| node.parent).map(|link| link.id)
+        && above.insert(parent)
+    {
+        next = parent;
+    }
+    // Events are below the one at the top of all, also if their records do not say it.
+    above.len() - 1 + usize::from(forms.story_events.get(next).is_some())
 }
 
 fn flags(node: &StoryNode) -> NodeFlags {
@@ -141,8 +190,8 @@ fn days_until_reset(quest: &StoryQuest, list: &StoryQuests) -> f32 {
 }
 
 impl Quests {
-    /// Finds the quests that begin because of an event. Their aliases are filled.
-    pub(super) fn find_quests(&mut self, event: &Event, with: &mut Surroundings<'_>) -> Vec<FormId> {
+    /// Finds the quests that begin because of an event, which has a number. Their aliases are filled.
+    pub(super) fn find_quests(&mut self, number: u32, event: &Event, with: &mut Surroundings<'_>) -> Vec<FormId> {
         let Some(&top) = self.story.events.get(&event.kind.letters) else { return Vec::new() };
         let mut finder = Finder {
             event,
@@ -150,8 +199,13 @@ impl Quests {
             failed: BTreeSet::new(),
             started: BTreeMap::new(),
             found: Vec::new(),
+            notes: self.story_log.is_about(event).then(|| vec![StoryNote::Begins { number, event: event.clone() }]),
         };
         self.visit_branch(top, &mut finder, with);
+        if let Some(notes) = finder.notes {
+            self.story_log.notes.extend(notes);
+            self.story_log.notes.push(StoryNote::Ends);
+        }
         finder.found
     }
 
@@ -170,16 +224,18 @@ impl Quests {
         list.quests.iter().filter(|entry| self.running.is_started(entry.quest)).count() as u32
     }
 
-    fn can_enter(&self, id: FormId, node: &StoryNode, finder: &Finder<'_>, with: &Surroundings<'_>) -> bool {
-        let has_room = node.most_quests == 0 || self.count_started(id) < node.most_quests;
-        let asked = Asked { target: Some(PLAYER), event: Some(finder.event), ..Asked::PLAYER };
-        has_room && with.world.holds(&node.conditions.list, &asked)
+    /// Whether a node does not have as many quests yet as it can have.
+    fn has_room(&self, id: FormId, node: &StoryNode) -> bool {
+        node.most_quests == 0 || self.count_started(id) < node.most_quests
     }
 
     fn visit_branch(&mut self, id: FormId, finder: &mut Finder<'_>, with: &mut Surroundings<'_>) -> Outcome {
         let Some((record, _)) = node(id, with.forms) else { return Outcome::Nothing };
         let mut outcome = Outcome::Nothing;
-        if self.can_enter(id, record, finder, with) {
+        let can_enter = self.has_room(id, record) && finder.holds(record, with);
+        let entered = if can_enter { NodeOutcome::Passed } else { NodeOutcome::Failed };
+        finder.note_node(id, entered, with.forms);
+        if can_enter {
             let is_gone = |id| node(id, with.forms).is_none_or(|(_, is_deleted)| is_deleted);
             let mut below = self.story.below.get(&id).cloned().unwrap_or_default();
             below.retain(|&below| !is_gone(below));
@@ -210,15 +266,27 @@ impl Quests {
     ) -> Outcome {
         let node = &form.data.node;
         let flags = flags(node);
-        if self.can_enter(form.id, node, finder, with) {
-            let is_done = self.try_quests(form, finder, with);
+        let entered = if !self.has_room(form.id, node) {
+            NodeOutcome::Full
+        } else if finder.holds(node, with) {
+            NodeOutcome::Passed
+        } else {
+            NodeOutcome::Failed
+        };
+        finder.note_node(form.id, entered, with.forms);
+        if entered == NodeOutcome::Passed
+            && !self.try_quests(form, finder, with)
+            && flags.contains(NodeFlags::ALL_BEFORE_REPEATING)
+        {
+            finder.note_node(form.id, NodeOutcome::Reset, with.forms);
             // If all had their turn, they can have another one.
-            if !is_done
-                && flags.contains(NodeFlags::ALL_BEFORE_REPEATING)
-                && self.forget_runs(form.id, finder, with)
-                && (node.most_quests == 0 || self.count_started(form.id) < node.most_quests)
-            {
-                self.try_quests(form, finder, with);
+            if self.forget_runs(form.id, finder, with) {
+                let has_room = self.has_room(form.id, node);
+                let entered = if has_room { NodeOutcome::Passed } else { NodeOutcome::Full };
+                finder.note_node(form.id, entered, with.forms);
+                if has_room {
+                    self.try_quests(form, finder, with);
+                }
             }
         }
         finder.visited.insert(form.id);
@@ -230,10 +298,17 @@ impl Quests {
     fn try_quests(&mut self, form: &Form<StoryQuests>, finder: &mut Finder<'_>, with: &mut Surroundings<'_>) -> bool {
         let count = self.story.lists.get(&form.id).map_or(0, |list| list.quests.len());
         if !flags(&form.data.node).contains(NodeFlags::RANDOM) {
-            return (0..count)
-                .any(|place| self.can_try(form, place, finder, with) && self.try_quest(form, place, finder, with));
+            return (0..count).any(|place| match self.turn(form, place, finder, with) {
+                Turn::Now => self.try_quest(form, place, finder, with),
+                Turn::Never => false,
+                Turn::Later { quest, because } => {
+                    finder.note_quest(quest, form, because, with.forms);
+                    false
+                }
+            });
         }
-        let mut places: Vec<_> = (0..count).filter(|&place| self.can_try(form, place, finder, with)).collect();
+        let mut places: Vec<_> =
+            (0..count).filter(|&place| self.turn(form, place, finder, with) == Turn::Now).collect();
         while !places.is_empty() {
             let drawn = with.random.integer_between(0, places.len() as i32);
             let place = places.remove(usize::try_from(drawn).unwrap_or(0));
@@ -245,23 +320,36 @@ impl Quests {
     }
 
     /// Whether a quest of a list has its turn.
-    fn can_try(&self, form: &Form<StoryQuests>, place: usize, finder: &Finder<'_>, with: &Surroundings<'_>) -> bool {
-        let Some(entry) = self.story.lists.get(&form.id).and_then(|list| list.quests.get(place)) else { return false };
-        let Some(quest) = with.forms.quests.get(entry.quest) else { return false };
+    fn turn(&self, form: &Form<StoryQuests>, place: usize, finder: &Finder<'_>, with: &Surroundings<'_>) -> Turn {
+        let Some(entry) = self.story.lists.get(&form.id).and_then(|list| list.quests.get(place)) else {
+            return Turn::Never;
+        };
+        let quest = entry.quest;
+        let Some(record) = with.forms.quests.get(quest) else { return Turn::Never };
         let flags = flags(&form.data.node);
+        let is_random = flags.contains(NodeFlags::RANDOM);
+        if finder.visited.contains(&quest) || is_random && finder.failed.contains(&quest) || record.is_deleted() {
+            return Turn::Never;
+        }
         let can_reset = entry.days_until_reset > 0.0;
         let has_run = entry.last_run > 0.0;
-        let waits = can_reset && has_run && with.world.days_passed() - entry.last_run < entry.days_until_reset;
-        // In a list in any order, a quest that runs once can begin again if it can be reset.
-        let is_used_up = has_run
-            && self.get(entry.quest).is_some_and(|state| state.flags.contains(QuestFlags::RUNS_ONCE))
-            && !(can_reset && flags.contains(NodeFlags::RANDOM));
-        let had_its_turn = has_run && flags.contains(NodeFlags::ALL_BEFORE_REPEATING);
-        !finder.visited.contains(&entry.quest)
-            && !(flags.contains(NodeFlags::RANDOM) && finder.failed.contains(&entry.quest))
-            && !quest.is_deleted()
-            && !self.running.is_started(entry.quest)
-            && !(waits || is_used_up || had_its_turn)
+        let passed = with.world.days_passed() - entry.last_run;
+        let because = if self.running.is_started(quest) {
+            QuestOutcome::Runs
+        } else if has_run && flags.contains(NodeFlags::ALL_BEFORE_REPEATING) {
+            QuestOutcome::HadItsTurn
+        } else if can_reset && has_run && passed < entry.days_until_reset {
+            QuestOutcome::Waits { passed, needed: entry.days_until_reset }
+        } else if has_run
+            && self.get(quest).is_some_and(|state| state.flags.contains(QuestFlags::RUNS_ONCE))
+            // In a list in any order, a quest that runs once can begin again if it can be reset.
+            && !(can_reset && is_random)
+        {
+            QuestOutcome::RanOnce
+        } else {
+            return Turn::Now;
+        };
+        Turn::Later { quest, because }
     }
 
     /// Tries one quest of a list, and says whether enough of them begin now.
@@ -279,10 +367,17 @@ impl Quests {
         let Some(record) = with.forms.quests.get(quest) else { return false };
         finder.visited.insert(quest);
         let asked = Asked { target: Some(PLAYER), event: Some(finder.event), ..Asked::PLAYER };
-        if !with.world.holds(&record.data.event_conditions, &asked)
-            || !self.fill_aliases(quest, Some(finder.event), with)
-        {
-            if flags(&form.data.node).contains(NodeFlags::RANDOM) {
+        let flags = flags(&form.data.node);
+        let outcome = if !with.world.holds(&record.data.event_conditions, &asked) {
+            QuestOutcome::Failed
+        } else if self.fill_aliases(quest, Some(finder.event), with) {
+            QuestOutcome::Passed { ends_event: !flags.contains(NodeFlags::SHARES_EVENT) }
+        } else {
+            QuestOutcome::EmptyAlias
+        };
+        finder.note_quest(quest, form, outcome, with.forms);
+        if let QuestOutcome::Failed | QuestOutcome::EmptyAlias = outcome {
+            if flags.contains(NodeFlags::RANDOM) {
                 finder.failed.insert(quest);
             }
             return false;
@@ -293,7 +388,7 @@ impl Quests {
         }
         let started = finder.started.entry(form.id).or_default();
         *started += 1;
-        *started >= form.data.quests_to_start || !flags(&form.data.node).contains(NodeFlags::COUNTS_QUESTS)
+        *started >= form.data.quests_to_start || !flags.contains(NodeFlags::COUNTS_QUESTS)
     }
 
     /// Lets the quests of a list have their turn again, apart from those that run only once or still have to wait. Says

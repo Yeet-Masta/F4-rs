@@ -7,8 +7,9 @@ use wgpu::*;
 
 use crate::{
     FrameBuffer, View,
+    depths::{depth_view, use_world_depths},
     frame::{linear, rows},
-    geometry_pass::{Targets, depth_view, new_target, use_world_depths},
+    geometry_pass::{Targets, new_target},
     resources::{Constants, Resources, group},
     screen_pass::{Area, ScreenPass, begin, resume},
     shader::{Error, Result},
@@ -22,6 +23,7 @@ pub use lamps::{Lamp, LampFeatures, LampShape, lamp};
 pub use sun_shadows::SunPart;
 
 pub mod brightness;
+pub mod extra;
 pub mod focus;
 mod focus_pass;
 mod lamps;

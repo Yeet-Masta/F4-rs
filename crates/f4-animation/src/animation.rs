@@ -134,6 +134,16 @@ impl Animation {
         self.duration
     }
 
+    /// How many moments were stored, at even distances from the start to the end.
+    pub(crate) fn frames(&self) -> usize {
+        self.frames
+    }
+
+    /// The last stored moment that is not after a time.
+    pub(crate) fn frame(&self, time: f32) -> usize {
+        Moment::new(time, self.duration, self.frames).frame
+    }
+
     /// How its poses go over others.
     pub fn layer(&self) -> Layer {
         self.layer

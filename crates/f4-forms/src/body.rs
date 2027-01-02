@@ -1,5 +1,6 @@
 //! The parts of bodies: what can be hit, crippled and torn off.
 
+mod extra;
 pub mod find;
 pub mod slots;
 
@@ -216,6 +217,11 @@ impl BodyPart {
     }
 }
 
+impl BodyParts {
+    /// The highest [kind](BodyPartNumbers::kind) that there is.
+    const LAST_KIND: u8 = 25;
+}
+
 impl FormType for BodyParts {
     const TAG: Tag = Tag(*b"BPTD");
 
@@ -242,7 +248,6 @@ impl FormType for BodyParts {
     }
 
     fn finish(&mut self, _: u32) {
-        const LAST_KIND: u8 = 25;
         const HAS_SHARED_REACTION: u8 = 6;
 
         for part in &self.parts {
@@ -255,7 +260,7 @@ impl FormType for BodyParts {
         self.parts.reverse();
         self.parts.retain(|part| {
             let kind = part.numbers.kind;
-            let is_new = kind <= LAST_KIND && seen & 1 << kind == 0;
+            let is_new = kind <= Self::LAST_KIND && seen & 1 << kind == 0;
             seen |= if is_new { 1 << kind } else { 0 };
             is_new
         });
