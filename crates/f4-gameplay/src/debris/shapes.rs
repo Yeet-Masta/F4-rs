@@ -173,7 +173,11 @@ fn add(shape: &Shape, place: &Transform, found: &mut Vec<Solid>) {
             let pose = Pose { position: *center * scale, ..Pose::default() };
             found.push(Solid::new(Form::Ball { radius }, pose, Bounds::around([Vec3::ZERO]).grown(radius)));
         }
-        Shape::Capsule { ends, radius } => found.push(Solid::capsule(ends.map(|end| end * scale), radius * scale)),
+        Shape::Capsule { ends, radius } => {
+            // The thin block inside does not count.
+            let radius = radius * Shape::ROUND_PART_OF_CAPSULE * scale;
+            found.push(Solid::capsule(ends.map(|end| end * scale), radius));
+        }
         Shape::Convex { points, sides, radius, .. } => add_convex(points, sides, *radius, scale, found),
         Shape::Mesh(mesh) => {
             for part in &mesh.solids {
