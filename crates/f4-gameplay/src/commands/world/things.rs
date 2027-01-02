@@ -23,7 +23,7 @@ use crate::{Engine, commands::answers::Knowledge};
 /// As the original has it. The last bit differs from what Rust has.
 const DEGREES_IN_RADIAN: f32 = 57.295_776;
 
-/// Whether two places or angles are not the same. What is no number is the same as any, so nobody can type it.
+/// Whether two places or angles are not the same. What is no number counts as the same as any.
 fn differs(one: Vec3, other: Vec3) -> bool {
     (one.cmplt(other) | one.cmpgt(other)).any()
 }

@@ -86,6 +86,7 @@ Of the 153 commands of this group, 53 do now what they do in the released game, 
 | `CenterOnCell` with a name that there is not | Says nothing | Says so | Whoever types it | `cells_are_found_by_name` in `crates/f4-oracle/tests/commands/changing/asks.rs` |
 | `MarkForDelete` | The thing stays until its cell comes again, or the next frame if the game made it | It is out of the world at once, and remembered as deleted | Nobody, once pictures follow | `commands_change_the_same` in `crates/f4-oracle/tests/commands/changing/things.rs` |
 | `PurgeCellBuffers`, `SetAudioMultithreading`, `CopySaves` | Free memory, pause a thread, copy saves of a console | Say in a line why there is nothing to do | Whoever types them | `no_command_says_nothing` in `crates/f4-oracle/tests/commands/running.rs` |
+| A rest whose steps take no time, as a mod can set `iSecondsToSleepPerUpdate` to 0 | `PassTime` never ends | Ends at once | Nobody | None |
 
 ## Commands that wait
 

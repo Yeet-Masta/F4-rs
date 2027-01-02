@@ -246,9 +246,13 @@ impl Game {
     pub fn pass_time(&mut self, hours: i32) {
         let pace: RestPace = self.engine.forms.settings.group();
         let mut rest = Rest::new(hours);
-        while rest.is_some() {
+        while let Some(before) = rest {
             let seconds = Rest::go_on(&mut rest, &mut self.engine.calendar, &pace);
             self.day.go_on(&mut self.engine, seconds);
+            if rest == Some(before) {
+                // A mod can make steps that take no time. The original never ends then.
+                break;
+            }
         }
     }
 
