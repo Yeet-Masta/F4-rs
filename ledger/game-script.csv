@@ -9350,10 +9350,10 @@ address,status,rust_path,note
 0x141451e80,todo,,
 0x141451eb0,todo,,
 0x141451f00,dropped,,nothing in the executable refers to it
-0x141451f60,todo,,
-0x1414520a0,todo,,
-0x1414521e0,todo,,
-0x141452320,todo,,
+0x141451f60,ported,f4_platform::settings::current::CurrentSettings::set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
+0x1414520a0,ported,f4_platform::settings::current::CurrentSettings::set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
+0x1414521e0,ported,f4_platform::settings::current::CurrentSettings::set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
+0x141452320,ported,f4_platform::settings::current::CurrentSettings::set,crates/f4-oracle/tests/start/console.rs::the_console_and_scripts_do_the_same
 0x141452460,todo,,
 0x141452490,todo,,
 0x1414524c0,todo,,
