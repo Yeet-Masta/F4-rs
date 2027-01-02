@@ -420,10 +420,12 @@ impl Plan {
                 command.state.insert(State::MAY_WARP);
                 command.limb = Some(choose_limb(&limbs(step.target), random));
             }
-            let each = command.cost / f32::from(command.shots);
+            // Settings can ask for actions without a shot.
+            let each = if command.shots == 0 { 0.0 } else { command.cost / f32::from(command.shots) };
             let weapon = arsenal.weapon.as_ref();
             let is_many = arsenal.bullets.is_some()
                 || weapon.is_some_and(|weapon| strikes(weapon.kind) && weapon.is(Weapon::IS_AUTOMATIC));
+            // The original keeps the number in a byte too.
             command.shots = if is_many { settings.shots_of(weapon) as u8 } else { 1 };
             command.fake_part = settings.fake_part(command.shots);
             command.cost = f32::from(command.shots) * each;
