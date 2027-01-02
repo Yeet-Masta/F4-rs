@@ -5,6 +5,7 @@ use std::{cell::RefCell, ffi::c_void};
 use f4_ai::{
     combat::{
         actor::{
+            attacked::{Assault, AssaultSettings, Means, Victim, be_attacked},
             enmity::{Person, Society},
             entry::{Arena, Deed, EntrySettings, Leaver, Newcomer, Opponent, RunOnce, Side, end, enter},
         },
@@ -45,6 +46,9 @@ enum SideOf {
 struct Facts {
     newcomer: Newcomer,
     leaver: Leaver,
+    victim: Victim,
+    waits_for_orders: bool,
+    friendly_hits: i32,
     run_once: Option<RunOnce>,
     package_for_fights: Option<usize>,
     rider: Option<usize>,
@@ -72,6 +76,7 @@ struct Stage {
     groups: Vec<Object>,
     notes: Vec<Note>,
     settings: EntrySettings,
+    handles: Vec<u32>,
 }
 
 thread_local! {
@@ -326,6 +331,80 @@ stand_ins! {
         did(who, Deed::FreeBody);
         0
     }
+
+    // What comes of an attack.
+    0x1_40d7_3f50 is_ghost(who: Object) -> bool { facts(who).victim.is_ghost }
+    0x1_40c6_b820 lose_calm(magic: Object, archetype: i32, _: bool) {
+        const CALM: i32 = 6;
+        assert_eq!(archetype, CALM);
+        did(magic - 0x110, Deed::LoseCalm);
+    }
+    0x1_4008_a950 forget_hits(extra: Object) { did(owner_of(extra), Deed::ForgetFriendlyHits); }
+    0x1_4008_a850 count_hit(extra: Object) -> i32 { facts(owner_of(extra)).friendly_hits }
+    0x1_40d7_2c90 is_silent(who: Object, _behavior: i32) -> bool { facts(who).victim.is_silent }
+    0x1_4102_2e80 complain(_: Object, who: Object, about: Object, _: i32, line: i32, _: bool, _: f32) -> bool {
+        const FRIENDLY_FIRE: i32 = 0x1c;
+        assert_eq!(line, FRIENDLY_FIRE);
+        did(who, Deed::Complain(key_of(number(about))));
+        true
+    }
+    0x1_4047_ed20 owner(who: Object) -> Object {
+        // Half of them belong to a faction, and others to a person.
+        const TYPE: usize = 0x1a;
+        const FACTION: u8 = 0xe;
+        if !facts(who).victim.has_owner { return 0 }
+        let owner = zeroed(0x40);
+        write(owner, TYPE, if number(who) % 2 == 0 { FACTION } else { 0x2d });
+        OWNED.set(who);
+        owner
+    }
+    0x1_40f0_8030 owner_in_faction(_lists: Object, to: &mut u32, _: Object, _: bool, _: bool) -> &mut u32 {
+        find_owner(to)
+    }
+    0x1_40f0_8160 owner_near(_lists: Object, to: &mut u32, _: Object, _: bool) -> &mut u32 { find_owner(to) }
+    0x1_40d8_4a60 report_trespass(attacker: Object, who: Object, _owner: Object, _: i32) {
+        did(who, Deed::ReportTrespass(key_of(number(attacker))));
+    }
+    0x1_40d8_3c20 report_attack(who: Object, attacker: Object, is_minor: bool) {
+        did(who, Deed::ReportAttack { attacker: key_of(number(attacker)), is_minor });
+    }
+    0x1_40ca_6ce0 can_fight_seated(_: Object) -> bool { false }
+    0x1_4002_4370 is_on_mount(_: Object) -> bool { false }
+    0x1_409c_b1f0 is_power_armor(_: Object) -> bool { false }
+    0x1_40db_4f80 is_on_flying_mount(_: Object) -> bool { false }
+    0x1_40e0_eaa0 get_up(who: Object, at_once: bool, _: bool, _: bool) {
+        assert!(!at_once);
+        did(who, Deed::GetUpAtOnce);
+    }
+    0x1_40d8_a610 waits_for_orders(who: Object) -> bool { facts(who).waits_for_orders }
+    0x1_4014_a0d0 remember_player(_data: Object, _: i32) {
+        // People can share a base, which does not say whom it is about.
+        stage(|stage| stage.notes.push(Note::Did(NOBODY, Deed::RememberPlayer)));
+    }
+    0x1_4089_d990 take_hit(controller: Object, attacker: Object, _effect: Object) {
+        let addresses = stage(|stage| stage.addresses.clone());
+        let who = addresses.into_iter().find(|&who| read::<Object>(who, place::CONTROLLER) == controller);
+        did(who.unwrap(), Deed::TakeHit(key_of(number(attacker))));
+    }
+}
+
+/// Who has a list of extra data.
+fn owner_of(extra: Object) -> Object {
+    const EXTRA: usize = 0x100;
+    let addresses = stage(|stage| stage.addresses.clone());
+    addresses.into_iter().find(|&who| read::<Object>(who, EXTRA) == extra).unwrap()
+}
+
+thread_local! {
+    /// Whose owner was asked for last.
+    static OWNED: std::cell::Cell<Object> = const { std::cell::Cell::new(0) };
+}
+
+/// Gives the handle of an owner who is near, or of nobody.
+fn find_owner(to: &mut u32) -> &mut u32 {
+    let is_near = facts(OWNED.get()).victim.is_owner_near;
+    *to = if is_near { stage(|stage| stage.handles[0]) } else { 0 };
+    to
 }
 
 // Each of these has a function in the tables of actors and of the player.
@@ -343,8 +422,18 @@ extern "win64" fn stop_talking(who: Object) {
     did(who, Deed::StopTalking);
 }
 
-extern "win64" fn leave_combat(who: Object, _: bool) {
-    did(who, Deed::LeaveCombat);
+extern "win64" fn set_in_combat(who: Object, is_so: bool) {
+    did(who, if is_so { Deed::EnterCombat } else { Deed::LeaveCombat });
+}
+
+extern "win64" fn break_off_line(who: Object, _: bool) {
+    did(who, Deed::BreakOffLine);
+}
+
+extern "win64" fn seat(state: Object) -> i32 {
+    /// Somebody sits.
+    const SEATED: i32 = 3;
+    if facts(state - 0x128).victim.has_to_get_up { SEATED } else { 0 }
 }
 
 extern "win64" fn scene(who: Object) -> Object {
@@ -359,12 +448,13 @@ extern "win64" fn scene(who: Object) -> Object {
 }
 
 /// Where the tables of actors have these.
-const OWN_FUNCTIONS: [(usize, *const c_void); 5] = [
+const OWN_FUNCTIONS: [(usize, *const c_void); 6] = [
     (0x2e0, scene as *const c_void),
     (0x460, model as *const c_void),
     (0x600, is_dead as *const c_void),
     (0x7b0, stop_talking as *const c_void),
-    (0x838, leave_combat as *const c_void),
+    (0x308, break_off_line as *const c_void),
+    (0x838, set_in_combat as *const c_void),
 ];
 
 /// The text of a name of the game.
@@ -496,6 +586,7 @@ impl Arena for Ours<'_> {
         if joins && someone.targets.is_none() {
             someone.targets = Some(Vec::new());
             someone.person.is_in_combat = true;
+            self.facts[who].newcomer.is_fighting = true;
         }
         joins
     }
@@ -511,10 +602,25 @@ impl Arena for Ours<'_> {
         let who = match deed {
             // The original only writes a number for these. The tests look at it.
             Deed::SetErrandAside | Deed::NoteScene => return,
-            Deed::EndDialogueCamera | Deed::LetPlayerGo => NOBODY,
+            Deed::EndDialogueCamera | Deed::LetPlayerGo | Deed::RememberPlayer => NOBODY,
             _ => self.crowd.place(who),
         };
         self.notes.push(Note::Did(who, deed));
+    }
+}
+
+impl Assault for Ours<'_> {
+    fn victim(&self, who: ActorKey) -> Victim {
+        self.facts(who).victim
+    }
+    fn thinks(&self, _: ActorKey) -> bool {
+        true
+    }
+    fn waits_for_orders(&self, who: ActorKey) -> bool {
+        self.facts(who).waits_for_orders
+    }
+    fn count_friendly_hit(&mut self, who: ActorKey) -> i32 {
+        self.facts(who).friendly_hits
     }
 }
 
@@ -575,6 +681,17 @@ fn make_up(crowd: &mut Crowd, who: usize, random: &mut Random) -> Facts {
         is_essential: is(50),
         was_interrupted: is(50),
     };
+    let victim = Victim {
+        is_ghost: is(5),
+        ignores_friendly_hits: is(15),
+        forgives_once: is(20),
+        is_silent: is(30),
+        has_owner: is(25),
+        is_owner_near: is(50),
+        has_to_get_up: is(30) && !matches!(life, LifeState::Restrained | LifeState::Unconscious),
+        is_in_kill_move: is(15),
+    };
+    let waits_for_orders = is(30);
     let scene = is(40).then(|| is(50));
     let (has_rider, has_package_for_fights, has_package, has_run_once) = (is(8), is(40), is(85), is(50));
     Facts {
@@ -583,6 +700,9 @@ fn make_up(crowd: &mut Crowd, who: usize, random: &mut Random) -> Facts {
             ..newcomer
         },
         leaver,
+        victim,
+        waits_for_orders,
+        friendly_hits: random.integer_between(1, 5),
         run_once: has_run_once
             .then(|| [RunOnce::UseWeapon, RunOnce::GetUp, RunOnce::Stay, RunOnce::Other][random.below(4) as usize]),
         package_for_fights: has_package_for_fights.then(|| random.below(PACKAGE_COUNT as u32) as usize),
@@ -614,9 +734,11 @@ fn fill_game(crowd: &Crowd, facts: &[Facts]) {
         let in_scene = 1 << 3;
         let flags = read::<u32>(address, place::FLAGS) | u32::from(is_marked_dead) << 11 | in_scene;
         write(address, place::FLAGS, flags);
-        let stays_down = u32::from(facts.leaver.stays_down) << 5;
-        write(address, place::OTHER_FLAGS, read::<u32>(address, place::OTHER_FLAGS) & !(1 << 5) | stays_down);
-        write(address, MORE_FLAGS, 0_u32);
+        let others = u32::from(facts.leaver.stays_down) << 5 | u32::from(facts.victim.is_in_kill_move) << 14;
+        write(address, place::OTHER_FLAGS, read::<u32>(address, place::OTHER_FLAGS) & !(1 << 5 | 1 << 14) | others);
+        write(address, MORE_FLAGS, u32::from(facts.victim.forgives_once) << 3);
+        let form_flags = read::<u32>(address, place::FORM_FLAGS) & !(1 << 20);
+        write(address, place::FORM_FLAGS, form_flags | u32::from(facts.victim.ignores_friendly_hits) << 20);
 
         /// Where the process has whether fights are ignored, the changed flags of the package, and its target.
         const IGNORES_FIGHTS: usize = 0xe1;
@@ -695,6 +817,7 @@ fn crowd(random: &mut Random) -> (Crowd, Vec<Facts>) {
     STAGE.set(Stage {
         addresses: (0..facts.len()).map(|who| crowd.address(who)).collect(),
         keys: crowd.keys.clone(),
+        handles: (0..facts.len()).map(|who| crowd.handle(who)).collect(),
         groups: (0..facts.len()).map(group).collect(),
         facts: facts.clone(),
         ..Stage::default()
@@ -706,8 +829,12 @@ fn crowd(random: &mut Random) -> (Crowd, Vec<Facts>) {
 fn all_functions(crowd: &Crowd) -> Vec<(usize, *const c_void)> {
     let mut all = functions();
     for who in [0, 1] {
-        for (place, function) in OWN_FUNCTIONS {
-            let address = read(read(crowd.address(who), 0), place);
+        /// Where an actor has the part that says how they move, and that its function for where they sit.
+        const STATE: usize = 0x128;
+        const SEAT: usize = 0x120;
+        let own = OWN_FUNCTIONS.map(|(place, function)| (read(read(crowd.address(who), 0), place), function));
+        let seat = (read(read(crowd.address(who), STATE), SEAT), seat as *const c_void);
+        for (address, function) in own.into_iter().chain([seat]) {
             if all.iter().all(|&(other, _)| other != address) {
                 all.push((address, function));
             }
@@ -745,7 +872,7 @@ impl Counts {
     fn add(&mut self, notes: &[Note]) {
         for note in notes {
             let name = match note {
-                Note::Did(_, deed) => format!("{deed:?}").split('(').next().unwrap().to_owned(),
+                Note::Did(_, deed) => format!("{deed:?}").split(['(', ' ']).next().unwrap().to_owned(),
                 Note::Joined(_, side) => format!("{side:?}").split('(').next().unwrap().to_owned(),
                 Note::Showed(..) => "Showed".to_owned(),
             };
@@ -832,9 +959,56 @@ fn fights_end_the_same_way() {
         );
         assert_eq!(ours, theirs, "seed {seed}: {who}: {leaver:#?} {:?}", crowd.people[who]);
         let is_in_scene = crowd.people[who].person.is_in_combat && facts[who].scene.is_some();
-        assert_eq!(read::<u32>(address, MORE_FLAGS), u32::from(is_in_scene) << 14, "seed {seed}");
+        assert_eq!(read::<u32>(address, MORE_FLAGS) & 1 << 14, u32::from(is_in_scene) << 14, "seed {seed}");
         assert_eq!(read::<Object>(address, place::CONTROLLER), 0);
         counts.add(&ours.1);
     }
     counts.assert_common(14, cases / 600);
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn the_same_people_mind_attacks() {
+    let mut counts = Counts::default();
+    let cases = cases(6_000);
+    for seed in 0..cases {
+        let random = &mut Random::new(seed);
+        let (mut crowd, facts) = crowd(random);
+        let count = facts.len() as u32;
+        let settings = {
+            let seed = if seed % 2 == 0 { 0 } else { seed };
+            let game = &crowd.town.game;
+            AssaultSettings { forgiveness: game.settings(seed), entry: game.settings(seed) }
+        };
+        stage(|stage| stage.settings = settings.entry);
+        let [who, attacker] = [random.below(count), if random.below(2) == 0 { 0 } else { random.below(count) }];
+        let [who, attacker] = [who, attacker].map(|who| who as usize);
+        let [address, attacker_address] = [who, attacker].map(|who| crowd.address(who));
+        let means = Means { is_harmless: random.below(10) == 0, is_minor: random.below(3) == 0 };
+        /// Where a weapon has its flags, which both of these are among.
+        const WEAPON_FLAGS: usize = 0x2a8;
+        let weapon = zeroed(0x400);
+        write(weapon, WEAPON_FLAGS, u32::from(means.is_harmless) << 12 | u32::from(means.is_minor) << 4);
+        let instance: [usize; 2] = [weapon, 0];
+        let keys = [who, attacker].map(|who| crowd.keys[who]);
+        let [ours, theirs] = both(
+            &mut crowd,
+            &facts,
+            |ours| be_attacked(keys[0], keys[1], means, ours, &settings),
+            |game| {
+                call!(
+                    game,
+                    0x1_40e0_5300,
+                    fn(Object, Object, *const [usize; 2], Object),
+                    address,
+                    attacker_address,
+                    &raw const instance,
+                    0
+                );
+            },
+        );
+        assert_eq!(ours, theirs, "seed {seed}: {who} by {attacker} with {means:?}: {facts:#?} {:#?}", crowd.people);
+        counts.add(&ours.1);
+    }
+    counts.assert_common(35, cases / 600);
 }

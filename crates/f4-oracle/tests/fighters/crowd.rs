@@ -289,6 +289,18 @@ impl Crowd {
         for (who, someone) in self.people.iter().enumerate() {
             fill(self.address(who), who == 0, someone, &handles);
         }
+        /// Where the game has the handle of the player, and the menu for conversations.
+        const PLAYER_HANDLE: usize = 0x1_45aa_4390;
+        const CONVERSATION: usize = 0x1_458c_eb30;
+        /// Where that menu says that hits of friends count less.
+        const FORGIVES_ONCE: usize = 0x4c;
+        let conversation = zeroed(0x400);
+        write(conversation, FORGIVES_ONCE, true);
+        // SAFETY: a number and a pointer of the game.
+        unsafe {
+            *game.global::<u32>(PLAYER_HANDLE) = handles[0];
+            *game.global::<Object>(CONVERSATION) = conversation;
+        }
         write(self.address(0), place::PRISON, if self.is_player_escaping { 0x80_u8 } else { 0 });
         let process: Object = read(self.address(0), place::PROCESS);
         write(process, process::IS_ALARM_OVER, self.is_alarm_over);

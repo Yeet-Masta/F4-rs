@@ -183,6 +183,32 @@ pub enum Deed {
     RestoreFace,
     /// Takes back a flag of the body that a fight sets for those who cannot move. What it does is not known.
     FreeBody,
+
+    /// Loses the effect of magic that calms people.
+    LoseCalm,
+    /// Forgets that friends hit them before.
+    ForgetFriendlyHits,
+    /// Stops in the middle of what they say, to say something else.
+    BreakOffLine,
+    /// Says that they were hit by a friend.
+    Complain(ActorKey),
+    /// Lets those to whom they belong know that somebody attacked them.
+    ReportTrespass(ActorKey),
+    /// Lets others know that they were attacked, as that may be a crime.
+    ReportAttack {
+        /// By whom.
+        attacker: ActorKey,
+        /// Whether the weapon makes it a minor one.
+        is_minor: bool,
+    },
+    /// Gets out of furniture without the animation for it.
+    GetUpAtOnce,
+    /// Is in combat from now on, also if they have no fighter.
+    EnterCombat,
+    /// Remembers for everybody with the same base that the player attacked them.
+    RememberPlayer,
+    /// Lets the fighter know who hit them.
+    TakeHit(ActorKey),
 }
 
 /// What the beginning and the end of a fight need from the rest of the game.
