@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use f4_core::name::Name;
 
-pub use self::bar::{ButtonBar, Host, SaveMessage};
+pub use self::bar::{ButtonBar, Host, SaveMessage, kind, opening};
 use crate::{
     movie::{Calls, Movie, Object, Value},
     objects::{

@@ -13,10 +13,10 @@ use f4_oracle::{
 };
 use f4_ui::{
     Calls, Menu, Movie, Object, Value,
-    buttons::{Button, ButtonBar, Host, Icons, MenuBar, Request, SaveMessage, State},
-    menu::Reaction,
+    buttons::{self, Button, ButtonBar, Host, Icons, MenuBar, Request, SaveMessage, State},
+    menu::{Depth, Features, Reaction},
     movie::{
-        Nobody,
+        self, Nobody,
         screen::{Fit, SafeZone, Screen, Stage, begin},
     },
     objects::{Clip, color::Colored, color::GameColors, push},
@@ -252,8 +252,7 @@ impl Ours {
         movie.set_view(&SCREEN.view(&SafeZone::default()));
         let mut bar = ButtonBar::default();
         let mut engine = Engine { colors, ..Engine::default() };
-        let show = Message { menu: Name::new("ButtonBarMenu"), kind: MessageKind::Show, payload: Payload::None };
-        assert_eq!(bar.receive(&show, &mut movie, &mut engine), Reaction::Handled);
+        assert_eq!(bar.receive(&buttons::opening(), &mut movie, &mut engine), Reaction::Handled);
         Self { source, menu, bar, movie, engine, chosen: Chosen::default() }
     }
 
@@ -588,5 +587,35 @@ fn the_bar_takes_the_same_messages() {
             };
             assert_eq!(ours, theirs, "{kind:?}");
         }
+    });
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_bar_is_the_same_kind_of_menu() {
+    /// Bits of `IMenu::uiMenuFlags`, and what they are here. These are all that a feature stands for but `STAYS`.
+    const FEATURES: [(u32, Features); 8] = [
+        (0x1, Features::PAUSES),
+        (0x4, Features::SHOWS_CURSOR),
+        (0x8, Features::NAVIGATES),
+        (0x20, Features::FREEZES_WORLD),
+        (0x80, Features::BLOCKS_PAUSE_MENU),
+        (0x800, Features::ALLOWS_SAVING),
+        (0x2000, Features::SHOWS_ITEMS),
+        (0x40_0000, Features::BLURS_WORLD),
+    ];
+    /// The number of [`Depth::ButtonBar`].
+    const DEPTH: u8 = 0x10;
+
+    with_bars(|| {
+        let theirs = Theirs::new();
+        let ours = buttons::kind::<Engine>();
+        // SAFETY: the flags of the menu, and how far up it is.
+        let (flags, depth) = unsafe { (theirs.menu.read::<u32>(0x58), theirs.menu.read::<u8>(0x64)) };
+        let features = FEATURES.iter().filter(|(bit, _)| flags & bit != 0).map(|(_, feature)| *feature);
+        assert_eq!(ours.features, features.collect());
+        assert_eq!((ours.depth, depth), (Depth::ButtonBar, DEPTH));
+        // The game finds the movie by this name, and there is no other in `WANTED`.
+        assert_eq!(movie::screen::files(&ours.movie)[0], BAR);
     });
 }

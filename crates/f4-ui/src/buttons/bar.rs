@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use f4_core::name::Name;
-use f4_world::{Message, MessageKind};
+use f4_world::{Message, MessageKind, Payload};
 
 use super::{Request, State};
 use crate::{
-    menu::{Menu, Reaction},
+    menu::{Depth, Features, Menu, MenuKind, Reaction},
     movie::{Movie, Nobody, Object, Value},
     objects::{
         self, Clip,
@@ -46,6 +46,8 @@ pub struct SaveMessage {
     pub sound: Option<Name>,
 }
 
+/// The name of the menu, and of its movie.
+const MENU: &str = "ButtonBarMenu";
 /// The functions by which the movie says that a button was clicked. The number of the button follows.
 const CLICKED: &str = "ButtonBar.clicked.";
 
@@ -58,6 +60,19 @@ pub struct ButtonBar {
     has_save_message: bool,
     /// The colors of the game that it has now.
     colors: GameColors,
+}
+
+/// How the bar is registered among the menus.
+pub fn kind<E: Host>() -> MenuKind<E> {
+    const FUNCTIONS: [&str; 0] = [];
+    MenuKind::new(MENU, "root1", Depth::ButtonBar, Features::ALLOWS_SAVING, FUNCTIONS, |_| {
+        Box::new(ButtonBar::default())
+    })
+}
+
+/// What opens the bar. The game sends this once, when it starts.
+pub fn opening() -> Message {
+    Message { menu: Name::new(MENU), kind: MessageKind::Show, payload: Payload::None }
 }
 
 /// What the bar works with in its movie.

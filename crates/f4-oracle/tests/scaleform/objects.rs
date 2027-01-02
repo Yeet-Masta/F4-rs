@@ -292,8 +292,10 @@ enum Change {
     Html(String),
     Play(u32),
     Stop(u32),
+    PlayFromLabel(String),
     StopAtLabel(String),
     Paint(Tint, f32),
+    Warn(bool),
     PaintBytes([u8; 3], f32),
     Recolor(GameColors),
     Filter,
@@ -333,6 +335,10 @@ impl Change {
                 Self::Html(shown) => original::<WithText>(0x1_4210_d730)(address, text(shown).as_ptr()),
                 Self::Play(frame) => original::<WithNumber>(0x1_4210_d640)(address, *frame),
                 Self::Stop(frame) => original::<WithNumber>(0x1_4210_d660)(address, *frame),
+                Self::PlayFromLabel(label) => original::<WithText>(0x1_4210_d600)(address, text(label).as_ptr()),
+                Self::Warn(is_warning) => {
+                    original::<unsafe extern "win64" fn(*mut c_void, bool)>(0x1_420f_1d40)(address, *is_warning);
+                }
                 Self::StopAtLabel(label) => original::<WithText>(0x1_4210_d620)(address, text(label).as_ptr()),
                 Self::Paint(Tint::Own(color), brightness) => {
                     type Paint = unsafe extern "win64" fn(*mut c_void, *const Color, f32);
@@ -377,6 +383,11 @@ impl Change {
             Self::Html(text) => clip.show_html(movie, text),
             Self::Play(frame) => clip.play_from(movie, *frame, &mut Nobody),
             Self::Stop(frame) => clip.stop_at(movie, *frame, &mut Nobody),
+            Self::PlayFromLabel(label) => clip.play_from(movie, &**label, &mut Nobody),
+            Self::Warn(is_warning) => {
+                let tint = if *is_warning { Tint::Warning } else { Tint::Hud };
+                Colored::new(movie, clip, colors).paint(movie, tint, 1.0, colors);
+            }
             Self::StopAtLabel(label) => clip.stop_at(movie, &**label, &mut Nobody),
             Self::Paint(tint, brightness) => Colored::new(movie, clip, colors).paint(movie, *tint, *brightness, colors),
             Self::PaintBytes(bytes, brightness) => {
@@ -467,7 +478,9 @@ fn any_change() -> impl Strategy<Value = Change> {
         text().prop_map(|text| Change::Html(text.to_owned())),
         (1..40_u32).prop_map(Change::Play),
         (1..40_u32).prop_map(Change::Stop),
+        label.clone().prop_map(|label| Change::PlayFromLabel(label.to_owned())),
         label.prop_map(|label| Change::StopAtLabel(label.to_owned())),
+        any::<bool>().prop_map(Change::Warn),
         (any_tint(), 0.0..2.0_f32).prop_map(|(tint, brightness)| Change::Paint(tint, brightness)),
         (any::<[u8; 3]>(), 0.0..2.0_f32).prop_map(|(bytes, brightness)| Change::PaintBytes(bytes, brightness)),
         any_colors().prop_map(Change::Recolor),
