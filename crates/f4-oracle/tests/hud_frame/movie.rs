@@ -19,7 +19,7 @@ use f4_ui::{
     cursor::Cursor,
     hud::{
         self, Host, Hud, Make, Place, Player, Scene, Settings, Widget,
-        message::{MeterKind, Order},
+        message::{MeterKind, Order, set_mode},
         meter::{Bar, FlashSounds, Meter, Staying, ValueMeter, percent_left},
         modes::{Mode, Part},
         panel::{Fading, Moment, Panel},
@@ -544,7 +544,7 @@ fn any_order() -> impl Strategy<Value = Order> {
     let meter = prop::sample::select(vec![MeterKind::Health, MeterKind::Health, MeterKind::Critical]);
     let place = prop::sample::select(vec!["Sanctuary", "SANCTUARY", "Red Rocket", "Concord"]);
     prop_oneof![
-        3 => (mode, prop::bool::weighted(0.4)).prop_map(|(mode, is_on)| Order::SetMode { mode, is_on }),
+        3 => (mode, prop::bool::weighted(0.4)).prop_map(|(mode, is_on)| set_mode(mode, is_on)),
         1 => (meter, any::<bool>()).prop_map(|(meter, is_kept)| Order::KeepMeter { meter, is_kept }),
         2 => prop::sample::select(vec![LIFE, LIFE, FormId(0x2d5)]).prop_map(Order::FlashMeter),
         1 => Just(Order::RefreshMeters),
@@ -691,7 +691,7 @@ impl Both {
         let engine = &mut ours.engine;
         match step {
             Step::Order(order) => {
-                let reaction = ours.take(our_movie, &order.message());
+                let reaction = ours.take(our_movie, &order.clone().into());
                 assert_eq!(orders::give(theirs.menu, 0, Some(orders::data_of(order))), reaction);
             }
             Step::Stealth(stealth) => {

@@ -148,7 +148,7 @@ pub struct Settings {
 /// What the HUD asks about the player when it opens.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Player {
-    /// Whether they can walk. Later changes come as [orders](Order::for_change).
+    /// Whether they can walk. Later changes come as [orders](message::for_change).
     pub can_move: bool,
     /// Whether they are in power armor.
     pub wears_power_armor: bool,
@@ -400,7 +400,9 @@ impl<E: Host> Hud<E> {
 
     fn take(&mut self, order: &Order, reach: &mut Reach<'_, E>) {
         if let Order::SetMode { mode, is_on } = *order {
-            self.set_mode(mode, is_on, reach);
+            if let Some(mode) = Mode::find(mode) {
+                self.set_mode(mode, is_on, reach);
+            }
         } else {
             self.each(reach, |_, widget, scene| widget.take(order, scene));
         }
@@ -439,8 +441,8 @@ impl<E: Host> Menu<E> for Hud<E> {
                 Reaction::Handled
             }
             (MessageKind::Update, _) => {
-                if let Some(order) = Order::of(message) {
-                    self.take(&order, reach);
+                if let Payload::Hud(order) = &message.payload {
+                    self.take(order, reach);
                 }
                 Reaction::PassOn
             }
