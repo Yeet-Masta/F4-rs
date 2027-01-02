@@ -211,6 +211,43 @@ fn bounds_are_not_rounded() {
     });
 }
 
+/// FallUI changes the form of every text in the HUD, again and again.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn fields_are_put_there_again_after_some_changes() {
+    const AGAIN: [&str; 8] = ["width", "height", "sameWidth", "sameScale", "rotation", "wrap", "multiline", "html"];
+    const NOT_AGAIN: [&str; 19] = [
+        "nothing",
+        "format",
+        "sameFormat",
+        "defaultFormat",
+        "color",
+        "border",
+        "background",
+        "filters",
+        "alpha",
+        "shrink",
+        "vertical",
+        "append",
+        "replace",
+        "measure",
+        "selectable",
+        "type",
+        "align",
+        "embed",
+        "add",
+    ];
+    with_trials(|both| {
+        for (changes, is_again) in [(&AGAIN[..], true), (&NOT_AGAIN, false)] {
+            for change in changes {
+                let rows = both_nearly_give(both, "touched", &[(*change).into()], 0.0);
+                let is_moved = rows.iter().any(|row| (row[0] / 20.0 - row[1]).abs() > 1e-6);
+                assert_eq!(is_moved, is_again, "{change}");
+            }
+        }
+    });
+}
+
 /// The bounds know of a new text before a script has read where the field is.
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -224,6 +261,24 @@ fn bounds_of_fields_are_the_same() {
                 assert_eq!(unread, read);
                 // Scripts read whole twentieths, and a centered field is between two of them.
                 assert!((read[0] - x).abs() < 0.03, "{read:?} {x}");
+            }
+        }
+    });
+}
+
+/// What marks a perk is carried from the clip of the perk to the grid.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn places_are_carried_in_the_same_way() {
+    with_trials(|both| {
+        for row in both_nearly_give(both, "carried", &[], 0.0) {
+            let [scale, twips, place, x, _, back, _, own, _] = row[..] else { panic!("nine numbers") };
+            let inner = twips / 20.0;
+            // The outer clip is at 3.35, and nothing is rounded to twentieths.
+            for (found, expected) in
+                [(x, 3.35 + scale * (inner + place)), (back, inner + place), (own, (place - 3.35) / scale - inner)]
+            {
+                assert!((found - expected).abs() < 1e-4, "{scale} {twips} {place}: {found}");
             }
         }
     });

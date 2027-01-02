@@ -6,6 +6,7 @@ package {
     import flash.display.Sprite;
     import flash.events.Event;
     import flash.geom.ColorTransform;
+    import flash.geom.Point;
     import flash.geom.Rectangle;
     import flash.net.URLRequest;
     import flash.system.ApplicationDomain;
@@ -686,6 +687,31 @@ package {
             return results;
         }
 
+        /** Places in a clip as the stage and another clip see them. */
+        public function carried():Array {
+            var results:Array = [];
+            var outer:Sprite = new Sprite();
+            var inner:Sprite = new Sprite();
+            addChild(outer);
+            outer.addChild(inner);
+            for each (var scale:Number in [1, 0.75, 1.3, 0.6945, 2.4]) {
+                outer.scaleX = outer.scaleY = scale;
+                outer.x = 3.35;
+                for (var twips:int = -300; twips < 600; twips += 7) {
+                    inner.x = twips / 20;
+                    inner.y = twips / 20;
+                    for each (var place:Number in [0, 0.01, 10.33]) {
+                        var global:Point = inner.localToGlobal(new Point(place, place));
+                        var local:Point = outer.globalToLocal(global);
+                        var own:Point = inner.globalToLocal(new Point(place, place));
+                        results.push([scale, twips, place, global.x, global.y, local.x, local.y, own.x, own.y]);
+                    }
+                }
+            }
+            removeChild(outer);
+            return results;
+        }
+
         /** How wide and high fields are that fit their letters. */
         public function fitted():Array {
             var results:Array = [];
@@ -728,6 +754,71 @@ package {
                 field.x = twips / 20;
                 results.push([before.x, before.y, before.width, before.height, unread.x, unread.y, unread.width, unread.height, x,
                     read.x, read.y, read.width, read.height, field.x]);
+            }
+            removeChild(field);
+            return results;
+        }
+
+        /** Where the mouse is for the stage, and for clips at some places with some scales. */
+        public function mouseIn():Array {
+            var results:Array = [stage.mouseX, stage.mouseY, mouseX, mouseY];
+            var clip:Sprite = new Sprite();
+            addChild(clip);
+            for each (var place:Number in [0, -46, 12.35]) {
+                clip.x = clip.y = place;
+                for each (var scale:Number in [1, 1.25, 0.75, 4.3625, 0.6945]) {
+                    clip.scaleX = clip.scaleY = scale;
+                    results.push(clip.mouseX, clip.mouseY);
+                }
+            }
+            removeChild(clip);
+            return results;
+        }
+
+        /** Where a field is after something was done to it, which is no new text. */
+        public function touched(what:String):Array {
+            var results:Array = [];
+            var field:TextField = new TextField();
+            field.defaultTextFormat = new TextFormat("$MAIN_Font", 21);
+            field.embedFonts = true;
+            field.width = 90;
+            addChild(field);
+            field.text = "Some text";
+            var changes:Object = {
+                nothing: function():void {},
+                width: function():void { field.width = field.width == 90 ? 80 : 90; },
+                height: function():void { field.height = field.height == 90 ? 80 : 90; },
+                sameWidth: function():void { field.width = field.width; },
+                sameScale: function():void { field.scaleY = field.scaleY; },
+                rotation: function():void { field.rotation = field.rotation; },
+                format: function():void { field.setTextFormat(new TextFormat("$MAIN_Font", field.getTextFormat().size == 21 ? 22 : 21)); },
+                sameFormat: function():void { field.setTextFormat(field.getTextFormat()); },
+                defaultFormat: function():void { field.defaultTextFormat = new TextFormat("$MAIN_Font", field.defaultTextFormat.size == 21 ? 22 : 21); },
+                color: function():void { field.textColor = field.textColor + 1; },
+                wrap: function():void { field.wordWrap = !field.wordWrap; },
+                multiline: function():void { field.multiline = !field.multiline; },
+                border: function():void { field.border = !field.border; },
+                background: function():void { field.background = !field.background; },
+                filters: function():void { field.filters = []; },
+                alpha: function():void { field.alpha = 0.5; },
+                shrink: function():void { getDefinitionByName("scaleform.gfx.TextFieldEx").setTextAutoSize(field, "shrink"); },
+                vertical: function():void { getDefinitionByName("scaleform.gfx.TextFieldEx").setVerticalAlign(field, "center"); },
+                append: function():void { field.appendText("a"); },
+                replace: function():void { field.replaceText(0, 1, "b"); },
+                html: function():void { field.htmlText = "<b>" + twips + "</b>"; },
+                measure: function():void { field.textHeight; field.getLineMetrics(0); field.getCharBoundaries(0); field.numLines; },
+                selectable: function():void { field.selectable = !field.selectable; },
+                type: function():void { field.type = field.type == "input" ? "dynamic" : "input"; },
+                align: function():void { var format:TextFormat = field.getTextFormat(); format.align = format.align == "left" ? "right" : "left"; field.setTextFormat(format); },
+                embed: function():void { field.embedFonts = true; },
+                add: function():void { removeChild(field); addChild(field); }
+            };
+            for (var twips:int = -140; twips < 100; twips++) {
+                field.x; field.y;
+                field.x = twips / 20;
+                field.y = twips / 20;
+                changes[what]();
+                results.push([twips, field.x, field.y]);
             }
             removeChild(field);
             return results;
@@ -1028,6 +1119,21 @@ package {
             lined.x = lined.y = 100;
             lined.scaleX = lined.scaleY = scale;
             scene.addChild(lined);
+        }
+
+        /** Shows a box from `left`, in twentieths of a pixel, that is scaled: itself, or as the mask of a larger one. */
+        public function makeMask(left:Number, scale:Number, isMask:Boolean):void {
+            makeLined(0, 1, true);
+            scene.removeChildAt(0);
+            var scaled:Sprite = box("scaled", 0, 0, 10, 10);
+            scaled.x = scaled.y = left / 20;
+            scaled.scaleX = scaled.scaleY = scale;
+            if (isMask) {
+                var masked:Sprite = box("masked", 0, 0, 400, 400);
+                scene.addChild(masked);
+                masked.mask = scaled;
+            }
+            scene.addChild(scaled);
         }
 
         /** What has the focus after the thing with the focus was hidden, or taken away for a moment. */

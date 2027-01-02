@@ -66,6 +66,52 @@ fn lines_do_not_catch_the_mouse() {
     });
 }
 
+/// Maps are behind masks that are scaled eightfold, where a wrong edge is half a pixel off.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn shapes_begin_at_their_edges_and_end_before_them() {
+    /// Twentieths of a pixel for a box of 10 pixels.
+    const SIZE: f64 = 200.0;
+    /// So many tenths of a twentieth are tried on both sides of each edge, a little beside whole ones.
+    const TENTHS: i8 = 30;
+    with_trials(|both| {
+        for is_mask in [false, true] {
+            for (left, scale) in [(919.0, 7.84), (919.0, 1.0), (1000.0, 2.5), (1003.0, 0.7)] {
+                ask(both, "makeMask", &[left.into(), scale.into(), is_mask.into()]);
+                let wanted = if is_mask { "masked" } else { "scaled" };
+                for (is_left, edge) in [(true, left), (false, left + SIZE * scale)] {
+                    for tenth in -TENTHS..TENTHS {
+                        let at = ((edge + f64::from(tenth) / 10.0 + 0.03) / 20.0) as f32;
+                        let inside = (left / 20.0 + 3.3) as f32;
+                        for [x, y] in [[at, inside], [inside, at]] {
+                            // Something is only heard of a mouse that has moved.
+                            over(both, 5.0, 5.0);
+                            let is_over = over(both, x, y) == wanted;
+                            assert_eq!(is_over, is_left == (tenth >= 0), "{is_mask} {left} {scale} {tenth}");
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+/// A click on the map puts a marker where the mouse is, and a twentieth of a pixel is some steps there.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn clips_know_where_the_mouse_is() {
+    with_trials(|both| {
+        for step in 0..200_u8 {
+            let [x, y] = [100.003 + f32::from(step) * 0.13, 333.003 - f32::from(step) * 1.11];
+            send(both, Input::MouseMove { x, y });
+            let found = both_give(both, "mouseIn");
+            // The stage says the nearest twentieth, and none is as near as another here.
+            let Data::Number(on_stage) = items(&found)[0] else { panic!("places are numbers") };
+            assert!((on_stage - f64::from(x)).abs() < 0.0251, "{x}: {on_stage}");
+        }
+    });
+}
+
 /// The list of saves shows a part of a picture, whose rest lies over other things.
 #[test]
 #[ignore = "needs the game's executable and files"]

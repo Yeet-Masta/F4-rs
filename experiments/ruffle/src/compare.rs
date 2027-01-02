@@ -4,15 +4,14 @@ use std::fmt;
 
 use f4_oracle::player::{Call, Data, Shown};
 
-/// In pixels. Flash rounds the widths of texts to whole ones, and Scaleform to 20ths.
-const PLACE: f64 = 0.6;
-/// The same for sizes, which Scaleform gets back out of a matrix with 32 bits.
-const SCALE: f64 = 1e-3;
-const ANGLE: f64 = 0.1;
+/// In pixels. Both players say places in the same twentieths.
+const PLACE: f64 = 1e-6;
+/// A part of the size, which Scaleform gets back out of a matrix with 32 bits.
+const SCALE: f64 = 1e-5;
+/// In degrees, for the same reason.
+const ANGLE: f64 = 1e-4;
 /// Flash keeps transparency in 256 steps.
 const ALPHA: f64 = 1.0 / 256.0 + 1e-6;
-/// How many frames a clip of a script may be behind, and then all in it.
-const LATE: u32 = 1;
 
 /// Something that the two players show differently.
 #[derive(Clone, Debug)]
@@ -27,21 +26,22 @@ pub struct Difference {
     pub ruffle: String,
     /// How far apart they are, if they are numbers.
     pub distance: f64,
-    /// Whether the clip, or one around it, is a frame or two behind the other.
-    pub is_late: bool,
+    /// Whether the thing is a text.
+    pub is_text: bool,
 }
 
 /// Why a [`Difference`] is no surprise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Reason {
-    /// Both measure letters a little differently. What is arranged by the width of texts moves by a few pixels.
-    Letters,
-    /// Flash sets sizes in whole 20ths of a pixel, and Scaleform as a script wants them.
-    Twentieths,
-    /// A clip that a script has made starts one or two frames later in Flash. What its frames change is late with it.
-    LateStart,
-    /// Grognak puts its story into the middle of its window before all of it is there. Not explained yet.
-    Story,
+    /// A text that is made smaller for its room is a little narrower in Ruffle, and something stands beside it.
+    Shrunk,
+    /// Scaleform puts texts where they are again and again, and each time they can move a twentieth of a pixel. Ruffle
+    /// does the same, but not for each text that is scaled or turned.
+    TextAgain,
+    /// Some things stand below a text in the workshop, and FallUI counts its lines in whole pixels.
+    BelowLines,
+    /// What marks a perk is put where 32 bits say that the perk is, and the last of them can differ.
+    LastBit,
     /// Text that begins with `<` is no text for Scaleform, but a tag.
     Tag,
 }
@@ -49,15 +49,20 @@ pub enum Reason {
 impl Difference {
     /// The reason, if it is one that we know.
     pub fn reason(&self) -> Option<Reason> {
-        /// Widths of texts are sums of rounded ones, and bars of buttons are sums of those.
-        const LETTERS: f64 = 1.0;
+        /// In pixels, in which the width of a line is told.
+        const LINE: f64 = 1.0;
+        const TEXT: f64 = 1.0;
         const TWENTIETH: f64 = 0.0501;
 
         match self.what {
-            "y" if self.path.ends_with(".windowEventMc.descriptionTxt") => Some(Reason::Story),
-            "x" | "y" if self.distance <= LETTERS => Some(Reason::Letters),
-            "scaleX" | "scaleY" if self.distance <= TWENTIETH => Some(Reason::Twentieths),
-            "frame" | "alpha" | "children" if self.is_late => Some(Reason::LateStart),
+            "x" if self.path.ends_with("ListHeader.RightArrow") && self.distance <= LINE => Some(Reason::Shrunk),
+            "x" | "y" if self.is_text && self.distance <= TEXT => Some(Reason::TextAgain),
+            "x" | "y" if self.path.ends_with(".SelectionRect_mc") && self.distance <= TWENTIETH => {
+                Some(Reason::LastBit)
+            }
+            "y" if self.path.ends_with(".LowerRequirementsBracket_mc") && self.distance <= LINE => {
+                Some(Reason::BelowLines)
+            }
             "text" if self.ruffle.starts_with("Some(\"<") => Some(Reason::Tag),
             _ => None,
         }
@@ -74,18 +79,17 @@ impl fmt::Display for Difference {
 /// What differs between two trees.
 pub fn shown(game: &Shown, ruffle: &Shown) -> Vec<Difference> {
     let mut differences = Vec::new();
-    compare(game, ruffle, "stage", false, &mut differences);
+    compare(game, ruffle, "stage", &mut differences);
     differences
 }
 
-fn compare(game: &Shown, ruffle: &Shown, path: &str, is_late: bool, differences: &mut Vec<Difference>) {
+fn compare(game: &Shown, ruffle: &Shown, path: &str, differences: &mut Vec<Difference>) {
     // A clip that a script has made is in its first frame for Scaleform, and in none for Flash.
     let frames = [game.frame, ruffle.frame.map(|frame| frame.max(1))];
-    let is_late =
-        is_late || matches!(frames, [Some(game), Some(ruffle)] if (1..=LATE).contains(&game.abs_diff(ruffle)));
+    let is_text = ruffle.text.is_some();
     let mut differ = |what, game: &dyn fmt::Debug, ruffle: &dyn fmt::Debug, distance| {
         let (game, ruffle) = (format!("{game:?}"), format!("{ruffle:?}"));
-        differences.push(Difference { path: path.to_owned(), what, game, ruffle, distance, is_late });
+        differences.push(Difference { path: path.to_owned(), what, game, ruffle, distance, is_text });
     };
     if !is_same_name(&game.name, &ruffle.name) && path != "stage" {
         differ("name", &game.name, &ruffle.name, f64::NAN);
@@ -109,8 +113,8 @@ fn compare(game: &Shown, ruffle: &Shown, path: &str, is_late: bool, differences:
     for (what, game, ruffle, tolerance) in [
         ("x", g.x, r.x, PLACE),
         ("y", g.y, r.y, PLACE),
-        ("scaleX", g.scale_x, r.scale_x, SCALE),
-        ("scaleY", g.scale_y, r.scale_y, SCALE),
+        ("scaleX", g.scale_x, r.scale_x, SCALE * g.scale_x.abs().max(1.0)),
+        ("scaleY", g.scale_y, r.scale_y, SCALE * g.scale_y.abs().max(1.0)),
         ("rotation", g.rotation, r.rotation, ANGLE),
         ("alpha", g.alpha, r.alpha, ALPHA),
     ] {
@@ -126,7 +130,7 @@ fn compare(game: &Shown, ruffle: &Shown, path: &str, is_late: bool, differences:
     }
     for (game, ruffle) in game.children.iter().zip(&ruffle.children) {
         let name = if is_made_up(&game.name) { &game.class } else { &game.name };
-        compare(game, ruffle, &format!("{path}.{name}"), is_late, differences);
+        compare(game, ruffle, &format!("{path}.{name}"), differences);
     }
 }
 
@@ -160,14 +164,6 @@ pub fn calls<'a>(game: &'a [Call], ruffle: &'a [Call]) -> [Vec<&'a Call>; 2] {
 }
 
 fn same_call(left: &Call, right: &Call) -> bool {
-    /// Where somebody puts a marker is counted from the mouse, on a map that is scaled. A 20th of a pixel is 0.41 there,
-    /// and one of the players can have rounded twice.
-    const ON_THE_MAP: f64 = 0.85;
-    let call = left.name.as_str();
-    let same = |left: &Data, right: &Data| match (left, right) {
-        (Data::Number(left), Data::Number(right)) if call == "SetPlayerMarker" => (left - right).abs() <= ON_THE_MAP,
-        _ => same(left, right),
-    };
     left.name == right.name
         && left.arguments.len() == right.arguments.len()
         && left.arguments.iter().zip(&right.arguments).all(|(left, right)| same(left, right))
@@ -223,27 +219,13 @@ mod tests {
     }
 
     #[test]
-    fn small_distances_have_a_reason_and_large_ones_do_not() {
+    fn a_twentieth_of_a_pixel_is_a_difference() {
         let at = |x| thing("root1", x, vec![]);
-        assert!(shown(&at(0.0), &at(0.5)).is_empty());
-        assert_eq!(shown(&at(0.0), &at(0.9))[0].reason(), Some(Reason::Letters));
-        assert_eq!(shown(&at(0.0), &at(1.1))[0].reason(), None);
-    }
-
-    #[test]
-    fn what_is_in_a_late_clip_is_late_with_it() {
-        let at = |frame, alpha| {
-            let mut child = thing("a", 0.0, vec![]);
-            child.place.alpha = alpha;
-            Shown { frame: Some(frame), ..thing("root1", 0.0, vec![child]) }
-        };
-        let reasons = |game: &Shown, ruffle: &Shown| {
-            shown(game, ruffle).iter().map(|difference| (difference.what, difference.reason())).collect::<Vec<_>>()
-        };
-        let late = Some(Reason::LateStart);
-        assert_eq!(reasons(&at(5, 1.0), &at(4, 0.0)), [("frame", late), ("alpha", late)]);
-        assert_eq!(reasons(&at(5, 1.0), &at(5, 0.0)), [("alpha", None)]);
-        assert_eq!(reasons(&at(5, 1.0), &at(1, 0.0)), [("frame", None), ("alpha", None)]);
+        assert!(shown(&at(158.7), &at(3174.0 * 0.05)).is_empty());
+        assert_eq!(shown(&at(158.7), &at(158.75))[0].reason(), None);
+        let text = |x| Shown { text: Some("a".to_owned()), ..at(x) };
+        assert_eq!(shown(&text(158.7), &text(158.75))[0].reason(), Some(Reason::TextAgain));
+        assert_eq!(shown(&text(158.7), &text(159.8))[0].reason(), None);
     }
 
     #[test]
