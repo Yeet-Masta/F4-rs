@@ -1,0 +1,12 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 90ba337f204eca04316a5ee9a29030eef2b0610b1c48ea1701415eac8f622f4e # shrinks to file = (Sounds(false), 8, 0, 426041224), has_file = true, times = [(0.0, 1)], begin = 0.0, end = 1.5, speed = 0.5
+cc a66fdab137b962a2d569d7a3f61c4546674155eae4adcd1d0eb5935fea553eb6 # shrinks to file = (Sounds(false), 6, -2, 1010659358), turns = [(0.0, Waits)], is_female = false, feels = false, seed = 554488867
+cc 2608ac29bbc664ecd8f3cc43d094b2cdc19dd0da8ef1a159ca3bc09d3a1d8a48 # shrinks to file = (Sounds(false), 6, 0, 48753133), turns = [1]
+cc 8913371b8593f3451cf25df4749212ad194692dcceac9cff604804bff72d58a8 # shrinks to lines = [((Sounds(false), 4, 0, 1107989510), [(0.12150828, Plays(63))], false)], seed = 1131852502
+cc ba9c804b90b2db94ba1ed79cc0c2f1d70f6072cb5a987287b581511fefdcc966 # shrinks to lines = [((Performed(54), 18, 0, 3573354766), [(0.0, Waits), (0.16499676, Waits)], false), ((Variables(1, false), 7, 0, 0), [(0.17042574, Waits)], false)], seed = 12898395
+cc 2dded30c68fb9336253444848bdb78bb4d32edf62f69f4a1fdb60dd6233e4449 # shrinks to file = (Performed(54), 2, 0, 0), turns = [(0.0, Waits)], is_female = false, feels = true, seed = 3594852510
