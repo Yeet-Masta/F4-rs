@@ -13,7 +13,7 @@ use f4_ui::{
     Calls, Features, Reaction, Value,
     hud::{
         self, Place,
-        message::{MeterKind, Order},
+        message::{MeterKind, Order, for_beginning, for_change, set_mode},
         modes::Mode,
         power_armor,
     },
@@ -57,21 +57,21 @@ unsafe extern "win64" fn send_name(kind: *const usize, flag: bool, name: *const 
 
 /// An order of ours in the form of the game.
 fn sent(order: &Order) -> Sent {
-    let message = order.message();
+    let message = Message::from(order.clone());
     assert_eq!((&*message.menu, message.kind), ("HUDMenu", MessageKind::Update));
-    let Payload::Named(kind, payload) = &message.payload else { panic!("{message:?}") };
-    let (flag, text, number) = match order {
-        Order::SetMode { mode, is_on } => (*is_on, mode.text().to_owned(), 0),
+    assert_eq!(message.payload, Payload::Hud(order.clone()));
+    let (kind, flag, text, number) = match order {
+        Order::SetMode { mode, is_on } => ("HDT_SET_MODE", *is_on, mode.to_string(), 0),
         Order::KeepMeter { meter, is_kept } => {
             let number = MeterKind::ALL.iter().position(|other| other == meter).unwrap();
-            (*is_kept, String::new(), number as u32)
+            ("HDT_SET_FORCE_SHOW_METER", *is_kept, String::new(), number as u32)
         }
-        Order::FlashMeter(value) => (true, String::new(), value.0),
-        Order::RefreshMeters | Order::ShowHit => (false, String::new(), 0),
-        Order::ShowLocation(text) => (true, text.to_string(), 0),
+        Order::FlashMeter(value) => ("HDT_FLASH_METER", true, String::new(), value.0),
+        Order::RefreshMeters => ("HDT_REFRESH_METERS", false, String::new(), 0),
+        Order::ShowHit => ("HDT_SHOW_HIT_MARKER", false, String::new(), 0),
+        Order::ShowLocation(text) => ("HDT_SHOW_LOCATION", true, text.to_string(), 0),
     };
-    assert_eq!(**payload == Payload::None, matches!(order, Order::RefreshMeters | Order::ShowHit));
-    (kind.to_string(), flag, text, number)
+    (kind.to_owned(), flag, text, number)
 }
 
 /// Runs something that sends messages, and compares them with these orders.
@@ -97,7 +97,7 @@ fn others_send_the_same_orders() {
     for mode in Mode::ALL.iter().copied() {
         let theirs = name(mode.text());
         // No message comes for the mode that is none.
-        let set = |is_on| [Order::SetMode { mode, is_on }];
+        let set = |is_on| [set_mode(mode, is_on)];
         let expected = |is_on| if mode == Mode::Invalid { Vec::new() } else { set(is_on).to_vec() };
         compare(|| call!(0x1_40ae_1ff0, (*const usize), &theirs), &expected(true));
         compare(|| call!(0x1_40ae_2030, (*const usize), &theirs), &expected(false));
@@ -106,7 +106,7 @@ fn others_send_the_same_orders() {
         }
     }
     for is_on in [true, false] {
-        let set = |mode| [Order::SetMode { mode, is_on }];
+        let set = |mode| [set_mode(mode, is_on)];
         compare(|| call!(0x1_40ae_2180, (bool), is_on), &set(Mode::AutoVanity));
         compare(|| call!(0x1_40ae_2690, (bool), is_on), &set(Mode::PowerArmor));
         compare(|| call!(0x1_40ae_2570, (bool), is_on), &set(Mode::InsideMemory));
@@ -117,7 +117,7 @@ fn others_send_the_same_orders() {
         }
     }
     for number in 0..5 {
-        compare(|| call!(0x1_40ae_25d0, (u32), number), &Order::for_beginning(number));
+        compare(|| call!(0x1_40ae_25d0, (u32), number), &for_beginning(number));
         assert_eq!(get::<u32>(world.player, 0xdf8), number);
     }
     let value = memory(0x20);
@@ -200,7 +200,7 @@ fn whoever_cannot_walk_sees_less() {
     for (number, sender) in [Sender::Nobody, Sender::Gameplay, Sender::Menu, Sender::Script].into_iter().enumerate() {
         for (now, before) in (0..4).flat_map(|now| (0..4).map(move |before| (now, before))) {
             let event = [now, before, number as i32];
-            let ours = Order::for_change(&Change::Actions { before: allowed(before), now: allowed(now), sender });
+            let ours = for_change(&Change::Actions { before: allowed(before), now: allowed(now), sender });
             let menu = empty_menu().wrapping_byte_add(0xe0);
             let tell = || _ = call!(0x1_4127_9980, (Address, *const [i32; 3]) -> u32, menu, &event);
             compare(tell, ours.as_slice());
@@ -280,10 +280,10 @@ fn the_modes_are_in_the_same_order() {
         for _ in 0..30 {
             // A few modes, so that one comes again.
             let mode = Mode::ALL[random.below(6) as usize];
-            let order = Order::SetMode { mode, is_on: random.below(3) > 0 };
+            let order = set_mode(mode, random.below(3) > 0);
             let (told, counted) = (ours.engine.modes_told(), *lock(&CHANGES));
             let theirs = give(menu, 0, Some(data_of(&order)));
-            assert_eq!(ours.take(&mut movie, &order.message()), theirs);
+            assert_eq!(ours.take(&mut movie, &order.clone().into()), theirs);
             assert_eq!(ours.engine.modes(), modes(menu), "{order:?}");
             assert_eq!(ours.engine.modes_told() - told, u64::from(*lock(&CHANGES) - counted));
         }

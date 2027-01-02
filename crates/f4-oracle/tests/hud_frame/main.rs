@@ -5,6 +5,8 @@ mod cockpit;
 mod facts;
 mod marks;
 mod meters;
+#[path = "../hud_messages/models.rs"]
+mod models;
 mod movie;
 mod orders;
 #[path = "../scaleform/objects/player.rs"]
