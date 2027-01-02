@@ -5,9 +5,10 @@
 //! know. What the functions have to know about the world they ask through small traits, one for each subject.
 //!
 //! Whoever has the world implements these traits, and answers [`Surroundings::signature`] and [`Surroundings::ask`]
-//! with the [`Function`] that [`people::function`] finds.
+//! with the [`Function`] that [`people::function`] or [`world::function`] finds.
 
 pub mod people;
+pub mod world;
 
 use f4_ai::conditions::{Argument, ParameterKind, Question, Signature, Surroundings};
 use f4_forms::Link;

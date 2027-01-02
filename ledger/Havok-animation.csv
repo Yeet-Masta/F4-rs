@@ -16,22 +16,22 @@ address,status,rust_path,note
 0x141873340,generated,f4_animation::mapping::Mapping,
 0x1418733a0,generated,f4_animation::mapping::Mapping,
 0x1418733e0,ported,f4_animation::mapping::Mapping::pose,crates/f4-oracle/tests/pose_tools/main.rs::every_mapping_gives_the_same_poses
-0x141874120,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
-0x141874150,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
-0x141874270,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141874120,todo,,
+0x141874150,todo,,
+0x141874270,todo,,
 0x1418742f0,dropped,,"nothing calls it, and no table has it"
-0x1418743a0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
-0x1418743d0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
-0x1418747c0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
-0x1418747d0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
-0x1418749d0,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x1418743a0,todo,,
+0x1418743d0,todo,,
+0x1418747c0,todo,,
+0x1418747d0,todo,,
+0x1418749d0,todo,,
 0x141874af0,dropped,,"nothing calls it, and no table has it"
 0x141874d00,dropped,,"nothing calls it, and no table has it"
 0x1418753e0,dropped,,"nothing calls it, and no table has it"
-0x141875440,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
-0x141876e40,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141875440,todo,,
+0x141876e40,todo,,
 0x141876ef0,ported,f4_animation::mapping::Chain::apply,crates/f4-oracle/tests/pose_tools/main.rs::every_mapping_gives_the_same_poses
-0x141876f90,dropped,,"only for animations of another skeleton: no file has such a mapping, and no character names one"
+0x141876f90,todo,,
 0x141876fb0,dropped,,nothing in the executable refers to it
 0x141876fc0,dropped,,nothing in the executable refers to it
 0x141877010,dropped,,nothing in the executable refers to it
@@ -122,7 +122,7 @@ address,status,rust_path,note
 0x141889ac0,todo,,
 0x141889b20,todo,,
 0x141889b60,dropped,,nothing in the executable refers to it
-0x141889b90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141889b90,todo,,
 0x141889bf0,dropped,,nothing in the executable refers to it
 0x141889c00,dropped,,nothing in the executable refers to it
 0x141889c10,dropped,,nothing in the executable refers to it
@@ -291,8 +291,8 @@ address,status,rust_path,note
 0x1419872d0,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
 0x1419875e0,ported,f4_animation::mirror::Mirror::place,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
 0x141987600,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
-0x141987620,dropped,,"only for partitions of a skeleton, which no file has"
-0x141987640,dropped,,"only for partitions of a skeleton, which no file has"
+0x141987620,todo,,
+0x141987640,todo,,
 0x141987660,dropped,,nothing in the executable refers to it
 0x141987690,ported,f4_animation::mirror::Mirror::new,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
 0x1419876b0,ported,f4_animation::mirror::Mirror::partner,crates/f4-oracle/tests/pose_tools/main.rs::mirrored_poses_are_the_same
@@ -501,15 +501,15 @@ address,status,rust_path,note
 0x1419af500,todo,,
 0x1419af510,todo,,
 0x1419af520,todo,,
-0x1419b3890,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1419b38e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1419b38f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x1419b3890,todo,,
+0x1419b38e0,todo,,
+0x1419b38f0,todo,,
 0x1419b3930,dropped,,nothing in the executable refers to it
-0x1419b39a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1419b39b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1419b3a20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1419b3a40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1419b3a50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x1419b39a0,todo,,
+0x1419b39b0,todo,,
+0x1419b3a20,todo,,
+0x1419b3a40,todo,,
+0x1419b3a50,todo,,
 0x1419b3a80,dropped,,nothing in the executable refers to it
 0x1419b3b00,dropped,,nothing in the executable refers to it
 0x1419b3b40,dropped,,nothing in the executable refers to it
@@ -607,14 +607,14 @@ address,status,rust_path,note
 0x141a68dd0,dropped,,nothing in the executable refers to it
 0x141a68df0,dropped,,nothing in the executable refers to it
 0x141a69aa0,dropped,,nothing in the executable refers to it
-0x141a69b10,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141a69cc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a69b10,todo,,
+0x141a69cc0,todo,,
 0x141a69d00,dropped,,only functions that nothing reaches refer to it
 0x141a69ed0,dropped,,only functions that nothing reaches refer to it
 0x141a69f90,dropped,,only functions that nothing reaches refer to it
 0x141a6a010,dropped,,nothing in the executable refers to it
 0x141a6a070,dropped,,nothing in the executable refers to it
-0x141a6a0c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141a6a0c0,todo,,
 0x141a6a120,dropped,,only functions that nothing reaches refer to it
 0x141a6a1f0,dropped,,nothing in the executable refers to it
 0x141a6a250,dropped,,only functions that nothing reaches refer to it
@@ -662,8 +662,8 @@ address,status,rust_path,note
 0x141a77290,dropped,,nothing in the executable refers to it
 0x141a84410,dropped,,nothing in the executable refers to it
 0x141a84440,dropped,,only functions that nothing reaches refer to it
-0x141ddf3a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141ddf3b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141ddf3a0,todo,,
+0x141ddf3b0,todo,,
 0x141ddf3c0,todo,,
 0x141ddf3e0,generated,,
 0x141ddf3f0,generated,,
@@ -674,22 +674,22 @@ address,status,rust_path,note
 0x141ddf440,dropped,,nothing in the executable refers to it
 0x141ddf480,dropped,,nothing in the executable refers to it
 0x141ddf4d0,generated,,
-0x141ddf540,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141ddf550,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141ddf540,todo,,
+0x141ddf550,todo,,
 0x141ddf560,dropped,,nothing in the executable refers to it
 0x141ddf570,dropped,,nothing in the executable refers to it
 0x141e12680,dropped,,nothing in the executable refers to it
 0x141e12690,dropped,,nothing in the executable refers to it
-0x141e126a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e126c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e126d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12710,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12730,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12740,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e126a0,todo,,
+0x141e126c0,todo,,
+0x141e126d0,todo,,
+0x141e12710,todo,,
+0x141e12730,todo,,
+0x141e12740,todo,,
 0x141e12750,dropped,,nothing in the executable refers to it
 0x141e12760,dropped,,nothing in the executable refers to it
 0x141e12770,dropped,,nothing in the executable refers to it
-0x141e127c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e127c0,todo,,
 0x141e12830,todo,,
 0x141e12850,generated,,
 0x141e12860,generated,,
@@ -702,31 +702,31 @@ address,status,rust_path,note
 0x141e12990,dropped,,nothing in the executable refers to it
 0x141e129e0,dropped,,only functions that nothing reaches refer to it
 0x141e12a40,generated,,
-0x141e12af0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12b10,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12b20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12b70,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12b90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12ba0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12bd0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12bf0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e12c00,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e12af0,todo,,
+0x141e12b10,todo,,
+0x141e12b20,todo,,
+0x141e12b70,todo,,
+0x141e12b90,todo,,
+0x141e12ba0,todo,,
+0x141e12bd0,todo,,
+0x141e12bf0,todo,,
+0x141e12c00,todo,,
 0x141e12c10,dropped,,only functions that nothing reaches refer to it
 0x141e12cc0,dropped,,only functions that nothing reaches refer to it
 0x141e12da0,dropped,,nothing in the executable refers to it
 0x141e12e30,dropped,,nothing in the executable refers to it
 0x141e12e80,dropped,,nothing in the executable refers to it
-0x141e12ef0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e12ef0,todo,,
 0x141e12f50,dropped,,only functions that nothing reaches refer to it
 0x141e13020,dropped,,only functions that nothing reaches refer to it
 0x141e130d0,dropped,,only functions that nothing reaches refer to it
-0x141e131c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e131e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e131f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e131c0,todo,,
+0x141e131e0,todo,,
+0x141e131f0,todo,,
 0x141e13200,dropped,,nothing in the executable refers to it
-0x141e13210,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e13210,todo,,
 0x141e132b0,dropped,,nothing in the executable refers to it
-0x141e13300,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e13300,todo,,
 0x141e13370,generated,,
 0x141e13390,generated,,
 0x141e133a0,generated,,
@@ -736,27 +736,27 @@ address,status,rust_path,note
 0x141e133e0,todo,,
 0x141e13690,dropped,,nothing in the executable refers to it
 0x141e136e0,generated,,
-0x141e13750,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13770,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13780,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e13750,todo,,
+0x141e13770,todo,,
+0x141e13780,todo,,
 0x141e13790,dropped,,nothing in the executable refers to it
-0x141e137b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e137b0,todo,,
 0x141e13890,dropped,,nothing in the executable refers to it
-0x141e138e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13960,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13970,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13990,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e139a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e139f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13a00,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13a20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13a30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e138e0,todo,,
+0x141e13960,todo,,
+0x141e13970,todo,,
+0x141e13990,todo,,
+0x141e139a0,todo,,
+0x141e139f0,todo,,
+0x141e13a00,todo,,
+0x141e13a20,todo,,
+0x141e13a30,todo,,
 0x141e13a40,dropped,,nothing in the executable refers to it
 0x141e13a80,dropped,,nothing in the executable refers to it
-0x141e13ad0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13b40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13b60,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141e13b70,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141e13ad0,todo,,
+0x141e13b40,todo,,
+0x141e13b60,todo,,
+0x141e13b70,todo,,
 0x141e13b80,dropped,,nothing in the executable refers to it
 0x141e13b90,dropped,,nothing in the executable refers to it
 0x141e19e00,todo,,
@@ -879,9 +879,9 @@ address,status,rust_path,note
 0x141eca680,dropped,,nothing in the executable refers to it
 0x141f9dbb0,dropped,,nothing in the executable refers to it
 0x141f9dc90,dropped,,nothing in the executable refers to it
-0x141f9dd00,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141f9dd20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141f9ddc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f9dd00,todo,,
+0x141f9dd20,todo,,
+0x141f9ddc0,todo,,
 0x141f9de00,dropped,,nothing in the executable refers to it
 0x141f9dfa0,dropped,,nothing in the executable refers to it
 0x141f9dfd0,dropped,,nothing in the executable refers to it
@@ -891,9 +891,9 @@ address,status,rust_path,note
 0x141f9e140,dropped,,nothing in the executable refers to it
 0x141f9e190,dropped,,nothing in the executable refers to it
 0x141f9e200,dropped,,nothing in the executable refers to it
-0x141f9e2d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141f9e380,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141f9e460,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f9e2d0,todo,,
+0x141f9e380,todo,,
+0x141f9e460,todo,,
 0x141f9e4d0,dropped,,nothing in the executable refers to it
 0x141f9e5d0,dropped,,only functions that nothing reaches refer to it
 0x141f9ea30,ported,f4_animation::motion::Motion::at,crates/f4-oracle/tests/animations.rs::actors_move_the_same_way
@@ -903,36 +903,36 @@ address,status,rust_path,note
 0x141f9f480,dropped,,only functions that nothing reaches refer to it
 0x141f9f660,dropped,,nothing in the executable refers to it
 0x141f9f740,dropped,,nothing in the executable refers to it
-0x141f9f7b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141f9f7d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141f9fb00,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f9f7b0,todo,,
+0x141f9f7d0,todo,,
+0x141f9fb00,todo,,
 0x141f9fb60,dropped,,nothing in the executable refers to it
 0x141f9fbd0,dropped,,nothing in the executable refers to it
-0x141f9fc20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141f9fc20,todo,,
 0x141f9fcf0,dropped,,nothing in the executable refers to it
-0x141fa0220,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa0240,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa0770,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa0220,todo,,
+0x141fa0240,todo,,
+0x141fa0770,todo,,
 0x141fa0850,dropped,,nothing in the executable refers to it
 0x141fa0ab0,dropped,,nothing in the executable refers to it
 0x141fa0c80,dropped,,nothing in the executable refers to it
 0x141fa0cb0,dropped,,nothing in the executable refers to it
-0x141fa0d30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa0d30,todo,,
 0x141fa0d90,dropped,,nothing in the executable refers to it
 0x141fa0e30,dropped,,nothing in the executable refers to it
 0x141fa0f70,dropped,,nothing in the executable refers to it
 0x141fa1190,dropped,,nothing in the executable refers to it
-0x141fa1390,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa13c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa16f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa1930,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa1390,todo,,
+0x141fa13c0,todo,,
+0x141fa16f0,todo,,
+0x141fa1930,todo,,
 0x141fa1ad0,dropped,,only functions that nothing reaches refer to it
-0x141fa1c70,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa1c90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa1cb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa1ce0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa1d60,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa1d90,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa1c70,todo,,
+0x141fa1c90,todo,,
+0x141fa1cb0,todo,,
+0x141fa1ce0,todo,,
+0x141fa1d60,todo,,
+0x141fa1d90,todo,,
 0x141fa2110,dropped,,only functions that nothing reaches refer to it
 0x141fa2aa0,ported,f4_animation::animation::Animation::tracks,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
 0x141fa2ad0,ported,f4_animation::animation::lossless::Lossless::transforms,crates/f4-oracle/tests/animations.rs::every_animation_gives_the_same_poses
@@ -957,9 +957,9 @@ address,status,rust_path,note
 0x141fa39e0,dropped,,nothing in the executable refers to it
 0x141fa3a80,dropped,,nothing in the executable refers to it
 0x141fa3b20,dropped,,nothing in the executable refers to it
-0x141fa3bc0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa3bc0,todo,,
 0x141fa3bf0,dropped,,only functions that nothing reaches refer to it
-0x141fa5dd0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa5dd0,todo,,
 0x141fa5e60,dropped,,only functions that nothing reaches refer to it
 0x141fa5e90,dropped,,only functions that nothing reaches refer to it
 0x141fa5ec0,dropped,,nothing in the executable refers to it
@@ -976,10 +976,10 @@ address,status,rust_path,note
 0x141fa6740,dropped,,nothing in the executable refers to it
 0x141fa67e0,dropped,,nothing in the executable refers to it
 0x141fa68a0,dropped,,only functions that nothing reaches refer to it
-0x141fa6930,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa6930,todo,,
 0x141fa6a00,dropped,,nothing in the executable refers to it
 0x141fa6ac0,dropped,,nothing in the executable refers to it
-0x141fa6b40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa6b40,todo,,
 0x141fa6ba0,dropped,,nothing in the executable refers to it
 0x141fa6c00,dropped,,only functions that nothing reaches refer to it
 0x141fa6cd0,dropped,,only functions that nothing reaches refer to it
@@ -1015,12 +1015,12 @@ address,status,rust_path,note
 0x141fa8070,dropped,,nothing in the executable refers to it
 0x141fa8270,dropped,,only functions that nothing reaches refer to it
 0x141fa8540,dropped,,nothing in the executable refers to it
-0x141fa8650,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa86c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa86d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa88f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa8930,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fa8970,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fa8650,todo,,
+0x141fa86c0,todo,,
+0x141fa86d0,todo,,
+0x141fa88f0,todo,,
+0x141fa8930,todo,,
+0x141fa8970,todo,,
 0x141fa89b0,dropped,,only functions that nothing reaches refer to it
 0x141fa89e0,dropped,,only functions that nothing reaches refer to it
 0x141fa9a60,dropped,,only functions that nothing reaches refer to it
@@ -1079,27 +1079,27 @@ address,status,rust_path,note
 0x141fab7b0,dropped,,nothing in the executable refers to it
 0x141fab810,dropped,,nothing in the executable refers to it
 0x141fab890,dropped,,nothing in the executable refers to it
-0x141fab920,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fab920,todo,,
 0x141fab9a0,dropped,,only functions that nothing reaches refer to it
-0x141faba60,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fabf00,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fac3f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fac400,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fac410,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fac420,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fac710,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fac8b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141facf70,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141facf80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141facfe0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fad010,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141faba60,todo,,
+0x141fabf00,todo,,
+0x141fac3f0,todo,,
+0x141fac400,todo,,
+0x141fac410,todo,,
+0x141fac420,todo,,
+0x141fac710,todo,,
+0x141fac8b0,todo,,
+0x141facf70,todo,,
+0x141facf80,todo,,
+0x141facfe0,todo,,
+0x141fad010,todo,,
 0x141fad040,dropped,,nothing in the executable refers to it
-0x141fad810,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fad820,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fad830,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fad840,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fad8c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x141fad8d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x141fad810,todo,,
+0x141fad820,todo,,
+0x141fad830,todo,,
+0x141fad840,todo,,
+0x141fad8c0,todo,,
+0x141fad8d0,todo,,
 0x141fadaf0,dropped,,nothing in the executable refers to it
 0x141fadb80,dropped,,nothing in the executable refers to it
 0x141fadbe0,dropped,,nothing in the executable refers to it
@@ -1265,10 +1265,10 @@ address,status,rust_path,note
 0x142014140,dropped,,only functions that nothing reaches refer to it
 0x1420141c0,dropped,,only functions that nothing reaches refer to it
 0x1420141d0,dropped,,nothing in the executable refers to it
-0x1420141e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1420141f0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142014200,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142014960,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x1420141e0,todo,,
+0x1420141f0,todo,,
+0x142014200,todo,,
+0x142014960,todo,,
 0x1420150e0,dropped,,nothing in the executable refers to it
 0x142015770,dropped,,only functions that nothing reaches refer to it
 0x142015aa0,dropped,,only functions that nothing reaches refer to it
@@ -1279,23 +1279,23 @@ address,status,rust_path,note
 0x142016290,dropped,,nothing in the executable refers to it
 0x1420162d0,dropped,,nothing in the executable refers to it
 0x142016390,dropped,,nothing in the executable refers to it
-0x1420164e0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142016990,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1420169a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1420169b0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1420169c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x1420169d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142016a60,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142016ab0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142016b10,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142016b20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142016b30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x1420164e0,todo,,
+0x142016990,todo,,
+0x1420169a0,todo,,
+0x1420169b0,todo,,
+0x1420169c0,todo,,
+0x1420169d0,todo,,
+0x142016a60,todo,,
+0x142016ab0,todo,,
+0x142016b10,todo,,
+0x142016b20,todo,,
+0x142016b30,todo,,
 0x142016b40,dropped,,only functions that nothing reaches refer to it
 0x142016bb0,dropped,,nothing in the executable refers to it
-0x142016d10,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142019520,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142016d10,todo,,
+0x142019520,todo,,
 0x142019540,dropped,,nothing in the executable refers to it
-0x142019980,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142019980,todo,,
 0x142019a80,dropped,,nothing in the executable refers to it
 0x142019bc0,dropped,,nothing in the executable refers to it
 0x142019c80,dropped,,nothing in the executable refers to it
@@ -1303,9 +1303,9 @@ address,status,rust_path,note
 0x14201a320,dropped,,nothing in the executable refers to it
 0x14201a3a0,dropped,,nothing in the executable refers to it
 0x14201a490,dropped,,nothing in the executable refers to it
-0x14201a730,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x14201a730,todo,,
 0x14201e650,dropped,,nothing in the executable refers to it
-0x14201eb70,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x14201eb70,todo,,
 0x14201efe0,dropped,,nothing in the executable refers to it
 0x1420355a0,dropped,,nothing in the executable refers to it
 0x142035670,dropped,,nothing in the executable refers to it
@@ -1331,10 +1331,10 @@ address,status,rust_path,note
 0x142ae4960,todo,,
 0x142ae4970,todo,,
 0x142ae49e0,todo,,
-0x142ae4a50,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142ae4a50,todo,,
 0x142ae4ab0,todo,,
 0x142ae4b20,todo,,
-0x142ae4b80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142ae4b80,todo,,
 0x142ae4be0,todo,,
 0x142ae4c50,todo,,
 0x142ae4cb0,todo,,
@@ -1348,36 +1348,36 @@ address,status,rust_path,note
 0x142ae7e30,todo,,
 0x142ae7e90,todo,,
 0x142ae80a0,todo,,
-0x142af9380,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142af9380,todo,,
 0x142af93e0,todo,,
-0x142af9450,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142af9450,todo,,
 0x142af94c0,generated,,
-0x142af9520,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142af9520,todo,,
 0x142af9550,todo,,
 0x142b13be0,todo,,
-0x142b13c40,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b13cb0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b13d10,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b13d80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b13c40,todo,,
+0x142b13cb0,todo,,
+0x142b13d10,todo,,
+0x142b13d80,todo,,
 0x142b13de0,todo,,
 0x142b13e50,generated,,
 0x142b13eb0,todo,,
-0x142b13f20,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b13f80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b13ff0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14060,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b140c0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14120,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14190,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b13f20,todo,,
+0x142b13f80,todo,,
+0x142b13ff0,todo,,
+0x142b14060,todo,,
+0x142b140c0,todo,,
+0x142b14120,todo,,
+0x142b14190,todo,,
 0x142b141f0,todo,,
 0x142b14260,generated,,
 0x142b142c0,todo,,
-0x142b14330,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14390,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14410,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14470,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b144d0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14540,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b145a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14600,dropped,,works on a class of Havok that no file of the game has and that the game never makes
-0x142b14670,dropped,,works on a class of Havok that no file of the game has and that the game never makes
+0x142b14330,todo,,
+0x142b14390,todo,,
+0x142b14410,todo,,
+0x142b14470,todo,,
+0x142b144d0,todo,,
+0x142b14540,todo,,
+0x142b145a0,todo,,
+0x142b14600,todo,,
+0x142b14670,todo,,

@@ -14,9 +14,12 @@ mod cast;
 pub mod character;
 pub mod cloth;
 mod distance;
+pub mod engine;
 pub mod event;
 mod form;
+mod hull;
 mod layers;
+mod mass;
 pub mod query;
 mod question;
 pub mod shape;
@@ -29,7 +32,9 @@ use glam::Quat;
 pub use self::{
     body::{Body, BodyState, Change, Filter, Joint, Motion, Pose, System, Velocity},
     character::{Character, CharacterState, Stance, Steering},
+    engine::Engine,
     event::Event,
+    hull::Polyhedron,
     layers::Layers,
     query::{Hit, Near, Ray, Sought, Sweep},
     shape::{Bounds, Material, Shape},

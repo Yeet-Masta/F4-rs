@@ -78,13 +78,7 @@ What is cut off: the lists of animations, the files with bones of faces, and wha
 - **Entries that work with actor values of the owner** were not run in `perks`; their arithmetic is compared in `2-ai-values`. That scripts are told about them was read in the code only.
 - Asking a place for each graph of an actor (`0x140563000`) stays `todo`: it needs the actor's graphs. `works_when_gained` says when.
 - Real names of regions of faces are in the files with texts, so regions were found by name only in made-up races.
-- These rows are done by other branches, and can be marked once those are merged:
-
-| Rows | By |
-|---|---|
-| `0x140571740` `0x140571770` `0x1405717f0` | `f4_ai::perks::Perks::rank`, `raise`, `apply_all_again` (`2-ai-values`) |
-| `0x140604cd0` | `f4_scene::head::regions::BoneChange::of` (`2-heads`) |
-| `0x14060a0a0` | `f4_forms::looks::Race::tint` (`2-who-appears`) |
+- Five rows were done by branches that came into `main` meanwhile, and are marked with their tests: their only callers are. They were not called by themselves.
 
 `0x14060a1d0` walks tints for the menu of faces and goes with slice 25. Loading, `InitItem`, `ClearData` and numbers of types are slice 1.
 
@@ -97,7 +91,7 @@ Categories `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `
 
 ## Ledger
 
-`cargo xtask mark -` with these lines, 145 rows: 70 `ported`, 59 `dropped`, 16 `generated`. `T` is `crates/f4-oracle/tests/races`, and `V` is `crates/f4-oracle/tests/record_values`.
+`cargo xtask mark -` with these lines, 145 rows: 70 `ported`, 59 `dropped`, 16 `generated`, and then five more. `main` had closed 12 of them too, as nothing reaches them: `ported` stayed where the two differ, and `0x14055e660` became `dropped`. `T` is `crates/f4-oracle/tests/races`, and `V` is `crates/f4-oracle/tests/record_values`.
 
 ```text
 ported  f4_forms::body::find::BodyPart::can_be_crippled T/bodies.rs::bodies_have_the_same_parts  0x14055d030
@@ -157,6 +151,11 @@ dropped  one field of the form: its tags for sounds  0x1406029a0 0x1406029b0
 dropped  one field: RaceNumbers::part_explosion  0x140603ea0
 dropped  one look into a list: whether it has a part, or what is at a place  0x140603140 0x140604a50
 generated    0x14055c1b0 0x14055e660 0x14055f080 0x140563310 0x1405639f0 0x140565db0 0x1405704c0 0x1405731c0 0x1405735e0 0x1405fe110 0x140607030 0x140607b20 0x140608fd0 0x14060c630 0x14060ec60 0x1406106e0
+ported  f4_ai::perks::Perks::rank crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go  0x140571740
+ported  f4_ai::perks::Perks::raise crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go  0x140571770
+ported  f4_ai::perks::Perks::apply_all_again crates/f4-oracle/tests/actor_values/perks.rs::people_have_their_perks  0x1405717f0
+ported  f4_scene::head::regions::BoneChange::of crates/f4-oracle/tests/heads.rs::heads_are_as_the_finished_ones  0x140604cd0
+ported  f4_forms::looks::Race::tint crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates  0x14060a0a0
 ```
 
 ## Slices that should follow
