@@ -182,8 +182,8 @@ fn number(data: &Data) -> f64 {
 #[ignore = "needs the game's executable and files"]
 fn places_are_rounded_to_twentieths() {
     with_trials(|both| {
-        for row in both_nearly_give(both, "put", 1e-3) {
-            let [is_box, set, x, y] = row[..] else { panic!("four numbers") };
+        for row in both_nearly_give(both, "put", 0.0) {
+            let [is_box, set, x, y, _] = row[..] else { panic!("five numbers") };
             let twips = set * 20.0;
             let expected = if is_box == 1.0 { twips.floor() } else { twips.round() } / 20.0;
             assert!((x - expected).abs() < 1e-3, "{set} becomes {x}");

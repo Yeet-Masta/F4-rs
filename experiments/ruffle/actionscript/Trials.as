@@ -650,7 +650,11 @@ package {
                     for each (var sign:int in [1, -1]) {
                         made.x = x * sign;
                         made.y = x * sign;
-                        results.push([made is Sprite, x * sign, made.x, made.y]);
+                        var place:Number = made.x;
+                        // To put something where it is can move it.
+                        made.x = made.x;
+                        made.x = made.x;
+                        results.push([made is Sprite, x * sign, place, made.y, made.x]);
                     }
                 }
                 removeChild(made);

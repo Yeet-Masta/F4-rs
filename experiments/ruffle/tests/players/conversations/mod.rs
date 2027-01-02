@@ -342,7 +342,8 @@ fn hold(
     for step in &conversation.begin {
         running.both.step(step);
     }
-    running.both.run(1);
+    // The wheel turns where the mouse is, and that has to be somewhere.
+    running.point([SCREEN.map(|size| size as f32 / 2.0 + BESIDE); 2], false);
     let mut made = Vec::new();
     let tell = |found: &[String], made: &[Move]| {
         // Texts of whole pages are in some of them.
