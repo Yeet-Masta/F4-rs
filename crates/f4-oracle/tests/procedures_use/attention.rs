@@ -4,9 +4,13 @@ use std::ffi::c_void;
 
 use f4_ai::packages::{
     inputs::Value,
+    targets::found::Access,
     tree::{
         Outcome,
-        use_object::attention::{Facing, Gaze, Onlooker, Order},
+        use_object::{
+            aiming::Step,
+            attention::{Facing, Gaze, Onlooker, Order},
+        },
     },
 };
 use f4_core::random::Random;
@@ -17,7 +21,6 @@ use super::stage::{
     Choose, Did, LAST, ME, Ours, TestTarget, Theirs, Thing, game_with_stage, given, inputs, number, object, part,
     position_at, read, room, same_bytes, take_theirs, theirs, write,
 };
-use f4_ai::packages::targets::found::Access;
 
 const PROCESS: usize = 0x1_4000_f4c0;
 const LOAD: usize = 0x1_4000_fa90;
@@ -49,7 +52,7 @@ impl Onlooker for Ours {
         self.stage.things[&number(reference)].position
     }
     fn look_at(&mut self, reference: ReferenceKey) {
-        self.did(Did::LookAt(number(reference)));
+        self.did(Did::Prepare(Step::Watch(Some(reference))));
     }
     fn follow_head(&mut self) {
         self.did(Did::FollowHead);

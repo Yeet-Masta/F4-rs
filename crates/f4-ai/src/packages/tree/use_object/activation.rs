@@ -56,8 +56,6 @@ pub trait Handler: User {
     fn must_complete(&self) -> bool;
     /// The player.
     fn player(&self) -> ReferenceKey;
-    /// How far they are in sitting or lying down.
-    fn rest(&self) -> Rest;
     /// How they fly.
     fn flight(&self) -> Flight;
     /// Whether they can fly.
@@ -271,8 +269,6 @@ pub enum Deed {
     /// Somebody else has to get up.
     LetStandUp(ReferenceKey),
 
-    /// They get up, or stop getting into something.
-    StandUp,
     /// They choose furniture.
     ChooseFurniture(ReferenceKey),
     /// They do not want their furniture any more.

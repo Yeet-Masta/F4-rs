@@ -4,9 +4,8 @@ use f4_forms::{Any, Link};
 use f4_world::ReferenceKey;
 
 use super::{
-    Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Rest, Thing, Walk, available, ends_in_armor,
-    furniture::{Step, space_of},
-    has_to_leave_armor, is_actor, is_furniture,
+    super::space_of, Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Rest, Thing, Walk, available,
+    ends_in_armor, furniture::Step, has_to_leave_armor, is_actor, is_furniture,
 };
 use crate::packages::{
     choose::Closeness,
@@ -77,7 +76,7 @@ impl<W: Clone + PartialEq> Activation<W> {
         let seat = person.occupied_furniture();
         let is_wrong = |seat| seat != target || !self.goal.is(seat, person);
         if person.closeness() != Some(Closeness::High) && person.rest() != Rest::Up && seat.is_some_and(is_wrong) {
-            person.act(Deed::StandUp);
+            person.stand_up();
             return Outcome::Continues;
         }
         person.set_target(Some(target));

@@ -208,7 +208,9 @@ unsafe extern "win64" fn distance(_: usize, what: usize) -> f32 {
 }
 
 unsafe extern "win64" fn container(what: usize) -> usize {
-    if fact(what, |found| found.holds_items) { what } else { 0 }
+    // Only searches have these facts. Nobody else has anything that is not in their inventory.
+    let has_facts = theirs(|stage| !stage.search.things.is_empty());
+    if has_facts && fact(what, |found| found.holds_items) { what } else { 0 }
 }
 
 unsafe extern "win64" fn count_items(what: usize, item: usize) -> i32 {

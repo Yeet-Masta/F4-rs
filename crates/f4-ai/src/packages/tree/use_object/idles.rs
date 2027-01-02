@@ -23,7 +23,11 @@ pub trait Player: User {
     fn head(&self) -> Option<(Vec3, f32)>;
     /// Whether they play an idle now.
     fn is_playing(&self) -> bool;
-    /// Does an action. Returns the idle that was chosen for it, or an error if there is none.
+    /// Does an action. Returns the idle that was chosen for it, if it is known.
+    ///
+    /// # Errors
+    ///
+    /// If they cannot do it now.
     fn act(&mut self, action: Link<Action>) -> Result<Option<Link<Idle>>, CannotAct>;
     /// Ends the idle that they play now.
     fn stop_idle(&mut self);

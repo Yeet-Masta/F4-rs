@@ -5,9 +5,11 @@
 //! procedures here, so that after each frame both lists, the states and the results have to be the same.
 
 mod activation;
+mod aiming;
 mod attention;
 mod doors;
 mod idles;
+mod magic;
 mod search;
 mod stage;
 mod taking;

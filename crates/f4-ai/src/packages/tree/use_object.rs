@@ -6,9 +6,11 @@
 //! what they want done, goes through [`User`]. Each adds a small trait for the rest.
 
 pub mod activation;
+pub mod aiming;
 pub mod attention;
 pub mod doors;
 pub mod idles;
+pub mod magic;
 pub mod search;
 pub mod taking;
 
@@ -20,11 +22,12 @@ use f4_forms::{Any, Link};
 use f4_save::{Reader, Writer};
 use f4_world::ReferenceKey;
 
-use super::behavior::Person;
+use self::activation::Rest;
+use super::{Outcome, behavior::Person};
 use crate::packages::{
     choose::Closeness,
     inputs::Inputs,
-    places::{Area, Surroundings},
+    places::{Area, Space, Surroundings},
     targets::found::Access,
 };
 
@@ -36,6 +39,16 @@ pub trait User: Person + Surroundings {
     fn me(&self) -> ReferenceKey;
     /// How closely the game looks at the person. Nothing if it does not think for them at all.
     fn closeness(&self) -> Option<Closeness>;
+    /// How far they are in sitting or lying down.
+    fn rest(&self) -> Rest;
+    /// Whether they are in furniture. Those who ride do not count, nor those who are just getting in or out.
+    fn is_resting(&self) -> bool;
+    /// They get up, or stop getting into something.
+    fn stand_up(&mut self);
+    /// Whether they sneak now. Nobody does who rides, or who swims without power armor.
+    fn is_sneaking(&self) -> bool;
+    /// Lets them always sneak, or not any more.
+    fn sneak(&mut self, sneaks: bool);
     /// Whether they would attack somebody.
     fn would_attack(&self, who: ReferenceKey) -> bool;
     /// Decides what comes by chance.
@@ -114,6 +127,29 @@ fn keep_area(area: &mut Option<Area>, person: &impl User) -> bool {
         *area = person.area(0);
     }
     is_there(area)
+}
+
+/// The room or the world that an area is in.
+fn space_of(area: &Area, world: &impl Surroundings) -> Option<Space> {
+    match area {
+        Area::Fixed(fixed) => fixed.space,
+        Area::Cell { cell, .. } => Some(Space::Room(*cell)),
+        Area::Around(_) | Area::Trigger(_) => world.presence(area.reference()?)?.space,
+    }
+}
+
+/// Whether a reference is in the room or the world that an area is in.
+fn is_in_space_of(area: &Area, reference: ReferenceKey, world: &impl Surroundings) -> bool {
+    world.presence(reference).is_some_and(|presence| space_of(area, world) == presence.space)
+}
+
+/// What comes of a frame in which two things went on. Whoever has succeeded is done, whatever became of the other.
+fn together(first: Outcome, second: Outcome) -> Outcome {
+    match (first, second) {
+        (Outcome::Succeeded, _) | (_, Outcome::Succeeded) => Outcome::Succeeded,
+        (Outcome::Failed, _) | (_, Outcome::Failed) => Outcome::Failed,
+        _ => Outcome::Continues,
+    }
 }
 
 /// How far two headings are apart, in radians, from the difference between them. It is at most half a turn if both are

@@ -7,18 +7,22 @@ use std::{
     sync::{MutexGuard, Once},
 };
 
-use f4_ai::packages::{
-    choose::Closeness,
-    inputs::{Inputs, Value},
-    places::{Area, Fixed, Kind, Presence, Space, Spot, Surroundings},
-    rules::flags::Manner,
-    targets::found::{Access, FoundObjects},
-    tree::{
-        Outcome,
-        behavior::{Person, Request},
-        use_object::{
-            Given, Target, User,
-            activation::{Deed, Walk},
+use f4_ai::{
+    detection::BodyPart,
+    packages::{
+        choose::Closeness,
+        inputs::{Inputs, Value},
+        places::{Area, Fixed, Kind, Presence, Space, Spot, Surroundings},
+        rules::flags::Manner,
+        targets::found::{Access, FoundObjects},
+        tree::{
+            Outcome,
+            behavior::{Person, Request},
+            use_object::{
+                Given, Target, User,
+                activation::{Deed, Handler, Rest, Walk},
+                aiming::Step,
+            },
         },
     },
 };
@@ -60,6 +64,7 @@ pub mod part {
     /// From here on, only an `Actor` has them.
     pub const STATE_PART: usize = 0x128;
     pub const STATE: usize = 0x130;
+    pub const WEAPON: usize = 0x134;
     pub const SWITCHES: usize = 0x2d0;
     pub const PROCESS: usize = 0x300;
 }
@@ -67,7 +72,6 @@ pub mod part {
 /// Something that one side did.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Did {
-    LookAt(u32),
     FollowHead,
     TurnTo(Vec3, f32),
     Act(u32),
@@ -96,6 +100,16 @@ pub enum Did {
     TakeFreePlace(u32),
     TakeLateWay,
     Attack(u32),
+    StandUp,
+    Prepare(Step),
+    AimAt {
+        target: u32,
+        part: Option<BodyPart>,
+        tolerance: f32,
+    },
+    /// On to an area, with the number of the way there.
+    Travel(u32),
+    Spell(super::magic::Spell),
     GoFar(u32),
     /// With the number of the way that changes, or 0 for a new one.
     Go(Walk, u32),
@@ -151,6 +165,10 @@ pub struct Stage {
     pub activation: super::activation::Facts,
     /// Only for taking objects.
     pub taking: super::taking::Facts,
+    /// For what somebody does with their hands.
+    pub hands: super::aiming::Facts,
+    /// Only for casting.
+    pub magic: super::magic::Facts,
 }
 
 /// One thing that an input stands for.
@@ -341,12 +359,28 @@ impl User for Ours {
     fn random(&mut self) -> &mut Random {
         &mut self.random
     }
+    fn rest(&self) -> Rest {
+        self.rest_of(key(ME))
+    }
+    fn is_resting(&self) -> bool {
+        !self.stage.taking.rides && !matches!(self.stage.taking.step, 1 | 3) && self.rest() != Rest::Up
+    }
+    fn stand_up(&mut self) {
+        self.did(Did::StandUp);
+    }
+    fn is_sneaking(&self) -> bool {
+        let super::taking::Facts { stance, swims, rides, .. } = self.stage.taking;
+        stance == super::taking::SNEAKS && (!swims || self.wears_power_armor()) && !rides
+    }
+    fn sneak(&mut self, sneaks: bool) {
+        self.stage.taking.sneaks = sneaks;
+    }
     fn would_attack(&self, who: ReferenceKey) -> bool {
         self.stage.things[&number(who)].is_enemy
     }
     fn area(&self, input: usize) -> Option<Area> {
         assert_eq!(input, 0);
-        self.stage.area.map(our_area)
+        self.stage.hands.area.or_else(|| self.stage.area.map(our_area))
     }
     fn target(&self, _: usize) -> Option<Target> {
         let target = self.stage.target().filter(|target| self.stage.things.contains_key(&target.number))?;
@@ -451,7 +485,9 @@ impl Objects {
             (0x3f0, super::search::is_child as _),
             (0x460, super::activation::model as _),
             (0x488, super::activation::race as _),
+            (0x3e0, super::magic::caster as _),
             (0x600, is_dead as _),
+            (0x648, super::aiming::draw_weapon as _),
             (0x638, heading as _),
             (0x668, super::activation::use_at_once as _),
             (0x7c8, super::activation::stand_up as _),
@@ -592,13 +628,19 @@ pub fn is_outdoors(area: u32) -> bool {
 }
 
 unsafe extern "win64" fn area_of_input(_: usize) -> usize {
+    if let Some(area) = theirs(|stage| stage.hands.area) {
+        return super::activation::their_area(area);
+    }
     let area = theirs(|stage| stage.area);
     OBJECTS.with(|objects| area.map_or(0, |area| objects.areas[area.number as usize]))
 }
 
 unsafe extern "win64" fn target_of_input(_: usize, found: *mut u32, _: usize) -> *mut u32 {
+    let target = theirs(|stage| {
+        stage.target().filter(|target| !stage.hands.forgets_gone || stage.things.contains_key(&target.number))
+    });
     // SAFETY: the game passes room for a handle.
-    unsafe { *found = theirs(|stage| stage.target()).map_or(0, |target| target.number) };
+    unsafe { *found = target.map_or(0, |target| target.number) };
     found
 }
 
@@ -680,10 +722,6 @@ unsafe extern "win64" fn position(who: usize) -> usize {
     who + part::POSITION
 }
 
-unsafe extern "win64" fn look_at(_: usize, _: usize, target: usize) {
-    theirs(|stage| stage.did.push(Did::LookAt(number_of(target))));
-}
-
 unsafe extern "win64" fn set_target(_: usize, _: usize, target: *const u32) {
     // SAFETY: the game passes a handle.
     let target = unsafe { *target };
@@ -696,7 +734,7 @@ unsafe extern "win64" fn set_target(_: usize, _: usize, target: *const u32) {
 
 /// Loads the game and makes it ask the stage.
 pub fn game_with_stage() -> MutexGuard<'static, Game> {
-    let replaced: [(usize, *const c_void); 11] = [
+    let replaced: [(usize, *const c_void); 10] = [
         (0x1_4000_ab60, find as _),
         (0x1_4000_ac90, find as _),
         (0x1_4002_3870, find as _),
@@ -706,7 +744,6 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
         (0x1_40da_f800, is_walking as _),
         (0x1_40d9_06e0, would_attack as _),
         (0x1_40d7_04e0, position as _),
-        (0x1_40e4_53e0, look_at as _),
         (0x1_40e2_a2a0, set_target as _),
     ];
     let mut game = game();
@@ -737,6 +774,8 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
         super::search::replaced(),
         super::activation::replaced(),
         super::taking::replaced(),
+        super::aiming::replaced(),
+        super::magic::replaced(),
     ] {
         for (address, function) in function {
             // SAFETY: as above.
@@ -854,6 +893,8 @@ pub fn show(game: &Game, stage: &Stage) {
     super::search::show(&stage.search);
     super::activation::show(stage);
     super::taking::show(&stage.taking);
+    super::aiming::show(&stage.hands);
+    super::magic::show(&stage.magic);
     theirs(|theirs| *theirs = Stage { did: Vec::new(), ..stage.clone() });
 }
 

@@ -4,12 +4,15 @@ use f4_core::maths;
 use f4_navigation::Spline;
 use f4_world::ReferenceKey;
 
-use super::{super::apart, Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Rest, Thing, Walk};
+use super::{
+    super::{apart, is_in_space_of, space_of},
+    Activation, Awaited, AwaitedEvent, Deed, Facing, Habits, Handler, Rest, Thing, Walk,
+};
 use crate::{
     life::Flight,
     packages::{
         choose::Closeness,
-        places::{Area, Around, Fixed, Kind, Presence, Space, Surroundings},
+        places::{Area, Around, Fixed, Kind, Presence},
     },
 };
 
@@ -96,7 +99,7 @@ impl<W: Clone + PartialEq> Activation<W> {
 
     /// Whether they are where the furniture is, and do not know yet how to get into it.
     fn can_choose_place(&self, person: &impl Handler<Way = W>) -> bool {
-        !self.is_exact && is_high(person) && is_in_same_space(self.area.as_ref(), person)
+        !self.is_exact && is_high(person) && self.area.is_some_and(|area| is_in_space_of(&area, person.me(), person))
     }
 
     /// Looks for another way to furniture, as it has moved or they have none.
@@ -172,24 +175,9 @@ impl<W: Clone + PartialEq> Activation<W> {
     }
 }
 
-/// The room or the world that an area is in.
-pub(super) fn space_of(area: &Area, world: &impl Surroundings) -> Option<Space> {
-    match area {
-        Area::Fixed(fixed) => fixed.space,
-        Area::Cell { cell, .. } => Some(Space::Room(*cell)),
-        Area::Around(_) | Area::Trigger(_) => world.presence(area.reference()?)?.space,
-    }
-}
-
 /// Whether the game does everything for the person, as they are near enough.
 fn is_high(person: &impl Handler) -> bool {
     person.closeness() == Some(Closeness::High)
-}
-
-/// Whether somebody is in the room or the world that an area is in.
-fn is_in_same_space(area: Option<&Area>, person: &impl Handler) -> bool {
-    let Some((area, me)) = area.zip(person.presence(person.me())) else { return false };
-    space_of(area, person) == me.space
 }
 
 /// How near somebody comes to a place. Those who fly cannot do it so exactly.
@@ -209,7 +197,11 @@ fn way_in_area(furniture: &Presence, habits: &Habits, person: &impl Handler) -> 
 fn fly_to_perch(target: ReferenceKey, thing: &Thing, person: &mut impl Handler) -> bool {
     let is_perch = person.can_fly() && thing.is_perch;
     if is_perch {
-        person.act(if person.flight() == Flight::Cruising { Deed::LandOn(target) } else { Deed::StandUp });
+        if person.flight() == Flight::Cruising {
+            person.act(Deed::LandOn(target));
+        } else {
+            person.stand_up();
+        }
     }
     is_perch
 }

@@ -141,6 +141,21 @@ impl Facts {
         })
     }
 
+    pub fn is_disabled(&self, number: u32) -> bool {
+        self.used.get(&number).is_some_and(|used| used.is_disabled)
+    }
+
+    pub fn space(&self, number: u32) -> Option<Space> {
+        self.used.get(&number).map(|used| used.space)
+    }
+
+    /// Lets somebody be in no furniture.
+    pub fn sit_up(&mut self, number: u32) {
+        if let Some(used) = self.used.get_mut(&number) {
+            used.rest = 0;
+        }
+    }
+
     fn of(&self, number: u32) -> Used {
         self.used[&number]
     }
@@ -430,7 +445,7 @@ thread_local! {
 }
 
 /// Gives the game an area of ours.
-fn their_area(area: Area) -> usize {
+pub fn their_area(area: Area) -> usize {
     thread_local!(static CLASS: usize = class(&[
         (0x18, is_in_space_of_area as _),
         (0x28, is_in_area as _),
@@ -450,7 +465,7 @@ fn their_area(area: Area) -> usize {
     object
 }
 
-fn our_area(object: usize) -> Option<Area> {
+pub fn our_area(object: usize) -> Option<Area> {
     AREAS.with_borrow(|areas| areas.get(&object).copied())
 }
 
@@ -710,7 +725,7 @@ pub unsafe extern "win64" fn set_rest(_: usize, rest: u32) {
 }
 
 pub unsafe extern "win64" fn stand_up(_: usize) {
-    act(Deed::StandUp);
+    theirs(|stage| stage.did.push(Did::StandUp));
 }
 
 pub unsafe extern "win64" fn use_at_once(_: usize, furniture: usize, place: u32) {
@@ -1068,9 +1083,6 @@ impl Handler for Ours {
     }
     fn player(&self) -> ReferenceKey {
         key(PLAYER)
-    }
-    fn rest(&self) -> Rest {
-        self.rest_of(key(ME))
     }
     fn flight(&self) -> Flight {
         Flight::from_number(self.stage.activation.flight)
@@ -1476,7 +1488,6 @@ fn objects_are_used_alike() {
         "Mount",
         "WakePlayer",
         "LetStandUp",
-        "StandUp",
         "ChooseFurniture",
         "ForgetFurniture",
         "ForgetPlace",

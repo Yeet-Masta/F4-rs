@@ -7,7 +7,8 @@ use f4_world::ReferenceKey;
 
 use super::{
     Given,
-    activation::{Activation, Deed, Goal, Habits, Handler, WayKeeper},
+    activation::{Activation, Goal, Habits, Handler, WayKeeper},
+    together,
 };
 use crate::packages::{
     places::{Area, Kind, Surroundings, saves::save_link},
@@ -28,12 +29,6 @@ pub trait Taker: Handler {
     /// Whether the members of a faction are friends or allies of those of another one.
     fn are_friends(&self, faction: Link<Faction>, other: Link<Faction>) -> bool;
 
-    /// Whether they sneak now. Nobody does who rides, or who swims without power armor.
-    fn is_sneaking(&self) -> bool;
-    /// Lets them always sneak, or not any more.
-    fn sneak(&mut self, sneaks: bool);
-    /// Whether they are in furniture. Those who ride do not count, nor those who are just getting in or out.
-    fn is_resting(&self) -> bool;
     /// Begins a fight with somebody.
     fn attack(&mut self, who: ReferenceKey);
 }
@@ -94,12 +89,7 @@ impl<W: Clone + PartialEq> Taking<W> {
             return if chosen == Outcome::Succeeded { chosen } else { Outcome::Failed };
         }
         let taken = self.take(order, habits, seconds, person);
-        // Whoever has enough is done, whatever comes of the rest.
-        match (chosen, taken) {
-            (Outcome::Succeeded, _) | (_, Outcome::Succeeded) => Outcome::Succeeded,
-            (Outcome::Failed, _) | (_, Outcome::Failed) => Outcome::Failed,
-            _ => Outcome::Continues,
-        }
+        together(chosen, taken)
     }
 
     /// Chooses something to take, if there is nothing yet or it is gone.
@@ -150,7 +140,7 @@ impl<W: Clone + PartialEq> Taking<W> {
         let Some(target) = self.target(person) else { return Outcome::Continues };
         if person.rest().is_done() {
             if person.is_resting() {
-                person.act(Deed::StandUp);
+                person.stand_up();
             }
             return Outcome::Continues;
         }

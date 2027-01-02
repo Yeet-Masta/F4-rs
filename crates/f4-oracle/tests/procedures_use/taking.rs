@@ -9,10 +9,7 @@ use f4_ai::packages::{
     targets::found::Access,
     tree::{
         Outcome,
-        use_object::{
-            activation::{Handler, Rest},
-            taking::{Order, Taker, Taking},
-        },
+        use_object::taking::{Order, Taker, Taking},
     },
 };
 use f4_core::random::Random;
@@ -55,15 +52,15 @@ pub struct Facts {
     /// What one faction is to another one, as the records have it.
     relations: BTreeMap<(u32, u32), u32>,
     /// Whether they always sneak, as both sides say.
-    sneaks: bool,
-    stance: u32,
-    swims: bool,
-    rides: bool,
+    pub sneaks: bool,
+    pub stance: u32,
+    pub swims: bool,
+    pub rides: bool,
     /// How far they are with getting in or out of something.
-    step: u32,
+    pub step: u32,
 }
 
-const SNEAKS: u32 = 1;
+pub const SNEAKS: u32 = 1;
 const ALWAYS_SNEAKS: u32 = 1 << 30;
 const SWIMS: u32 = 0x400;
 
@@ -86,16 +83,6 @@ impl Taker for Ours {
     }
     fn are_friends(&self, faction: Link<Faction>, other: Link<Faction>) -> bool {
         matches!(self.stage.taking.relations.get(&(faction.id.0, other.id.0)), Some(2 | 3))
-    }
-    fn is_sneaking(&self) -> bool {
-        let Facts { stance, swims, rides, .. } = self.stage.taking;
-        stance == SNEAKS && (!swims || self.wears_power_armor()) && !rides
-    }
-    fn sneak(&mut self, sneaks: bool) {
-        self.stage.taking.sneaks = sneaks;
-    }
-    fn is_resting(&self) -> bool {
-        !self.stage.taking.rides && !matches!(self.stage.taking.step, 1 | 3) && self.rest() != Rest::Up
     }
     fn attack(&mut self, who: ReferenceKey) {
         self.did(Did::Attack(number(who)));
@@ -199,7 +186,7 @@ pub fn show(facts: &Facts) {
         let state: u32 = read(object(ME), part::STATE);
         let sneaks = if facts.sneaks { ALWAYS_SNEAKS } else { 0 };
         write(object(ME), part::STATE, state | sneaks | if facts.swims { SWIMS } else { 0 });
-        write(object(ME), 0x134, facts.stance << 11 | facts.step << 18);
+        write(object(ME), part::WEAPON, facts.stance << 11 | facts.step << 18);
         write_factions(form(OWN_RECORD), facts.own.iter().copied());
     }
 }
