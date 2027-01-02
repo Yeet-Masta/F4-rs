@@ -651,8 +651,13 @@ fn trade_goes_the_same() {
         });
     }
     println!("{seen:?}");
-    let has_seen = |start: &str| seen.keys().any(|step| step.starts_with(start));
-    for question in [Question::Leave, Question::TakeBack, Question::Agree, Question::AgreeToLess, Question::Invest(0)] {
-        assert!(has_seen(&format!("{} true", kind_of(question))), "nobody agreed to {question:?}");
+    // Other visits, which somebody asks for with `F4_FROM`, can lack a question.
+    if first == 0 {
+        let has_seen = |start: &str| seen.keys().any(|step| step.starts_with(start));
+        for question in
+            [Question::Leave, Question::TakeBack, Question::Agree, Question::AgreeToLess, Question::Invest(0)]
+        {
+            assert!(has_seen(&format!("{} true", kind_of(question))), "nobody agreed to {question:?}");
+        }
     }
 }
