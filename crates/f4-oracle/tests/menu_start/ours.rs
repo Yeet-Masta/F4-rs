@@ -677,7 +677,11 @@ impl Ours {
     }
 
     pub fn tell(&mut self, kind: MessageKind, payload: Payload) {
-        self.engine.messages.push(Message { menu: self.name, kind, payload });
+        self.send(Message { menu: self.name, kind, payload });
+    }
+
+    pub fn send(&mut self, message: Message) {
+        self.engine.messages.push(message);
         self.process();
     }
 

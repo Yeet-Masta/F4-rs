@@ -199,6 +199,11 @@ impl SaveList {
         self.saves.get_or_insert_with(|| host.saves_of(self.character))
     }
 
+    /// Asks which saves there are, if that is not known.
+    pub fn read_again(&mut self, host: &mut impl Host) {
+        self.saves(host);
+    }
+
     /// Whose save is the newest one in the list.
     pub fn continued(&self) -> CharacterKey {
         self.find(0).map_or(CharacterKey::ALL, |save| save.character)
@@ -323,7 +328,7 @@ pub(super) trait HasSaves<E: Host>: Menu<E> + Sized {
     }
 
     /// Fills a list of the movie with saves, so many of them at a time. With `continues`, they are only those of the
-    /// character who was played last.
+    /// character who was played last, if the saves are known already.
     fn fill(&mut self, list: &Value, at_once: &Value, continues: bool, reach: &mut Reach<'_, E>) {
         let Some(list) = list.object() else { return };
         let saves = self.saves();
@@ -336,7 +341,6 @@ pub(super) trait HasSaves<E: Host>: Menu<E> + Sized {
             self.tell_panel("onSaveLoadBatchComplete", &[true.into()], reach);
             return;
         }
-        saves.saves(reach.engine);
         let character = saves.continued();
         if continues && character != CharacterKey::ALL {
             saves.saves = None;

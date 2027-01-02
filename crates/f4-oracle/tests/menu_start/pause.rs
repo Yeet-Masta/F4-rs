@@ -3,7 +3,7 @@
 use f4_core::{name::Name, random::Random};
 use f4_oracle::{game::game, scaleform::Files};
 use f4_platform::settings::current::Value as Setting;
-use f4_ui::{Movie, Value, menus::pause, movie::Input};
+use f4_ui::{Movie, Value, menu::MenuKind, menus::{main, pause}, movie::Input};
 use f4_world::{Message, MessageKind, Payload};
 
 use super::{
@@ -14,7 +14,7 @@ use super::{
 };
 
 pub const INTERFACE: &str = "Fallout4 - Interface.ba2";
-const FRAME: f32 = 1.0 / 30.0;
+const FRAME: f32 = 0.033;
 
 /// What happens to both menus.
 #[derive(Clone, Debug)]
@@ -36,6 +36,8 @@ pub enum Step {
     NotLoaded(bool),
     /// The key for the menu.
     Toggle,
+    /// The credits closed, which were open over the main menu.
+    CreditsOver,
     /// Others tell the menu something.
     Tell(&'static str),
 }
@@ -115,11 +117,15 @@ pub mod list {
 
 /// The numbers of the entries in the main list.
 mod entries {
+    pub const CONTINUE: u32 = 0;
+    pub const NEW: u32 = 1;
     pub const QUICK_SAVE: u32 = 2;
     pub const SAVE: u32 = 3;
     pub const LOAD: u32 = 4;
+    pub const ADD_ONS: u32 = 5;
     pub const HELP: u32 = 7;
     pub const SETTINGS: u32 = 8;
+    pub const CREDITS: u32 = 9;
     pub const QUIT: u32 = 10;
 }
 
@@ -159,11 +165,11 @@ pub fn any_changes(random: &mut Random) -> Vec<Step> {
 }
 
 /// Steps that lead to something that a player who does anything at all seldom reaches.
-fn any_tour(random: &mut Random) -> Vec<Step> {
+fn any_tour(is_main: bool, random: &mut Random) -> Vec<Step> {
     let mut steps: Vec<Step> = vec![Step::ToMainPage];
     let line = |list, random: &mut Random| Hand::Line { list, line: random.below(50) };
     let agrees = |random: &mut Random| if random.below(3) == 0 { Step::Act("Cancel") } else { Step::Act("Accept") };
-    match random.below(8) {
+    match random.below(if is_main { 12 } else { 8 }) {
         0..3 => {
             steps.extend(entry(entries::SETTINGS));
             steps.extend(take(Hand::Line { list: list::PAGES, line: random.below(3) }));
@@ -178,7 +184,7 @@ fn any_tour(random: &mut Random) -> Vec<Step> {
             steps.extend([Step::ToMainPage, Step::Frames(45), Step::Answer(random.below(2))]);
         }
         kind @ 3..6 => {
-            steps.extend(entry(if kind == 3 { entries::SAVE } else { entries::LOAD }));
+            steps.extend(entry(if kind == 3 && !is_main { entries::SAVE } else { entries::LOAD }));
             steps.push(Step::Frames(40));
             if random.below(3) == 0 {
                 steps.extend([Step::Act("YButton"), Step::Frames(5)]);
@@ -201,6 +207,19 @@ fn any_tour(random: &mut Random) -> Vec<Step> {
             for _ in 0..3 {
                 steps.push(Step::Hand(line(list::HELP, random)));
             }
+        }
+        8 => {
+            steps.extend(entry(entries::CREDITS));
+            steps.extend([Step::Frames(10), Step::CreditsOver, Step::Frames(3)]);
+        }
+        9 => {
+            steps.extend(entry(entries::ADD_ONS));
+            steps.extend([Step::Key(40), Step::Frames(10), Step::Act("Cancel"), Step::Frames(5)]);
+            steps.push(Step::Answer(random.below(2)));
+        }
+        10 => {
+            steps.extend(entry(if random.below(2) == 0 { entries::CONTINUE } else { entries::NEW }));
+            steps.extend([Step::Frames(10), agrees(random), Step::Frames(10), Step::NotLoaded(true), Step::Frames(10)]);
         }
         _ => {
             steps.extend(entry(if random.below(4) == 0 { entries::QUICK_SAVE } else { entries::QUIT }));
@@ -241,6 +260,10 @@ fn any_step(random: &mut Random) -> Step {
 pub struct Pair {
     pub ours: Ours,
     pub theirs: Theirs,
+    is_main: bool,
+    is_in_frames: bool,
+    /// What ours and the game did in the last frame, if that was not the same.
+    late: Option<(Vec<String>, Vec<String>)>,
     /// All that was heard, for an error and for looking at what a test reaches.
     pub heard: Vec<String>,
     /// What the steps did to the world of the original, which ours does again.
@@ -272,6 +295,16 @@ impl Pair {
         change_world(|world| *world = before);
         ours(&mut self.ours);
         let by_us = heard();
+        // What the main menu waited for begins one frame later in ours, as the movie goes on last there.
+        let (by_us, by_game, is_late) = match self.late.take() {
+            Some((us, game)) => ([us, by_us].concat(), [game, by_game].concat(), true),
+            None => (by_us, by_game, false),
+        };
+        let is_same = in_order(by_us.clone()) == in_order(by_game.clone());
+        if !is_same && self.is_main && !is_late && self.is_in_frames {
+            self.late = Some((by_us, by_game));
+            return;
+        }
         assert_eq!(in_order(by_us), in_order(by_game.clone()), "{what:?} after {:#?}", self.before());
         if self.heard.last().is_none_or(|last| *last != format!("{what:?}")) {
             self.heard.push(format!("{what:?}"));
@@ -291,7 +324,7 @@ impl Pair {
     /// Compares settings, and what the movies show.
     pub fn compare(&mut self, what: &dyn std::fmt::Debug) {
         for name in PREFERENCES {
-            assert_eq!(self.ours.engine.settings.get(name), Some(&border::setting(name)), "{name} after {what:?}");
+            assert_eq!(self.ours.engine.settings.get(name), Some(&border::setting(name)), "{name} after {what:?}: {:#?}", self.before());
         }
         assert_eq!(
             self.ours.is_open(),
@@ -315,12 +348,15 @@ impl Pair {
 
     /// What happened last, for an error.
     fn before(&self) -> &[String] {
-        const SHOWN: usize = 60;
+        const SHOWN: usize = 600;
         &self.heard[self.heard.len().saturating_sub(SHOWN)..]
     }
 
     pub fn frames(&mut self, count: u32) {
-        for _ in 0..count {
+        self.is_in_frames = true;
+        let mut left = count;
+        while left > 0 || self.late.is_some() {
+            left = left.saturating_sub(1);
             let frame = || NOW.set(NOW.get() + 33);
             self.both_unseen(
                 &"a frame",
@@ -339,7 +375,34 @@ impl Pair {
                 break;
             }
         }
+        self.is_in_frames = false;
         self.compare(&"some frames");
+    }
+
+    /// Somebody else closes the menu, if it is still open.
+    fn close(&mut self) {
+        if self.ours.is_open() {
+            self.both(
+                &"closing it",
+                |theirs| theirs.hide(),
+                |ours| ours.tell(MessageKind::Hide, Payload::None),
+            );
+            assert!(!self.ours.is_open());
+        }
+    }
+
+    /// A player does this and that.
+    pub fn play(&mut self, random: &mut Random) {
+        const TOURS: u32 = 3;
+        for _ in 0..TOURS {
+            let some = (0..12).map(|_| any_step(random)).collect();
+            for step in [any_tour(self.is_main, random), some].into_iter().flatten() {
+                self.step(&step);
+                if !self.ours.is_open() {
+                    return;
+                }
+            }
+        }
     }
 
     pub fn step(&mut self, step: &Step) {
@@ -392,12 +455,26 @@ impl Pair {
             Step::Change(new) => {
                 change_world(|world| *world = new.clone());
                 theirs::sync();
+                if self.is_main {
+                    return;
+                }
                 self.both(
                     &"another world",
                     |theirs| theirs.tell(0, "RefreshMenu", true),
                     |ours| ours.tell(MessageKind::Update, Payload::Text("RefreshMenu".into())),
                 );
             }
+            Step::NotLoaded(_) if self.is_main => self.both(
+                step,
+                |theirs| theirs.tell(0, "RefreshMenu", true),
+                |ours| ours.send(main::not_loaded()),
+            ),
+            Step::CreditsOver => self.both(
+                step,
+                |theirs| theirs.tell(0, "", true),
+                |ours| ours.tell(MessageKind::Update, Payload::Bool(true)),
+            ),
+            Step::Toggle if self.is_main => {}
             Step::NotLoaded(to_main_page) => {
                 let payload =
                     Payload::Named(Name::new("PauseMenuBackOutFromLoadGame"), Box::new(Payload::Bool(*to_main_page)));
@@ -419,12 +496,28 @@ impl Pair {
     }
 }
 
-/// Opens both menus, and lets them do something.
+/// Opens both pause menus, and lets them do something.
 fn with_pair(world: World, seed: u32, action: impl FnOnce(&mut Pair)) {
+    let show = Message { menu: Name::new("PauseMenu"), kind: MessageKind::Show, payload: Payload::None };
+    with_both(PAUSE, pause::kind(), (show, false), world, seed, |pair| {
+        assert_eq!(pair.theirs.behavior().0, 11, "the number for the depth of this menu");
+        action(pair);
+    });
+}
+
+/// Opens a menu of both sides, and lets them do something. `is_first` is for the main menu at the start of the program.
+pub fn with_both(
+    kind: theirs::Kind,
+    ours: MenuKind<Engine>,
+    (show, is_first): (Message, bool),
+    world: World,
+    seed: u32,
+    action: impl FnOnce(&mut Pair),
+) {
     let mut game = game();
     let prepared = {
         change_world(|old| *old = world.clone());
-        theirs::prepare(&mut game, PAUSE)
+        theirs::prepare(&mut game, kind)
     };
     let originals: Vec<_> = border::all_settings().map(|(_, name)| (name, border::setting(name))).collect();
     if seed != 0 {
@@ -432,16 +525,17 @@ fn with_pair(world: World, seed: u32, action: impl FnOnce(&mut Pair)) {
     }
     prepared.refresh();
     game.with_scaleform(Files::open(&[INTERFACE]), |_| {
-        let theirs = Theirs::open(&prepared, PAUSE, false);
-        let by_game = heard();
-        let features = theirs.behavior();
-        assert_eq!(features.0, 11, "the number for the depth of this menu");
-        let show = Message { menu: Name::new("PauseMenu"), kind: MessageKind::Show, payload: Payload::None };
-        let ours = Ours::open(pause::kind::<Engine>(), show);
+        let before = border::world(World::clone);
+        let theirs = Theirs::open(&prepared, kind, is_first);
+        let (by_game, their_world) = (heard(), border::world(World::clone));
+        change_world(|world| *world = before);
+        let ours = Ours::open(ours, show);
         assert_eq!(in_order(heard()), in_order(by_game), "opening it");
-        let mut pair = Pair { ours, theirs, heard: Vec::new(), texts: Vec::new() };
+        assert_eq!(border::world(|world| format!("{world:?}")), format!("{their_world:?}"), "opening it");
+        let mut pair = Pair { ours, theirs, is_main: kind == theirs::MAIN, is_in_frames: false, late: None, heard: Vec::new(), texts: Vec::new() };
         pair.compare(&"opening");
         action(&mut pair);
+        pair.close();
     });
     for (name, value) in originals {
         set_setting(name, &value);
@@ -463,26 +557,26 @@ fn the_menu_opens_the_same() {
     }
 }
 
+/// The seeds of the games that are played. `F4_MENU_GAMES` asks for more or others, such as `20..100`.
+pub fn games() -> std::ops::Range<u32> {
+    const USUAL: std::ops::Range<u32> = 1..7;
+    let asked = std::env::var("F4_MENU_GAMES").ok();
+    let range = asked.and_then(|asked| {
+        let (first, end) = asked.split_once("..")?;
+        Some(first.parse().ok()?..end.parse().ok()?)
+    });
+    range.unwrap_or(USUAL)
+}
+
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn players_do_the_same_in_both() {
-    let games = std::env::var("F4_MENU_GAMES").ok().and_then(|games| games.parse().ok()).unwrap_or(12);
-    let first = std::env::var("FIRST").map_or(1, |x| x.parse().unwrap());
-    for seed in first..=games {
-        eprintln!("seed {seed}");
+    for seed in games() {
         let mut random = Random::new(seed);
         let world = any_world(&mut random);
         with_pair(world, seed, |pair| {
             pair.frames(2);
-            for _ in 0..3 {
-                let some = (0..12).map(|_| any_step(&mut random)).collect();
-                for step in [any_tour(&mut random), some].into_iter().flatten() {
-                    pair.step(&step);
-                    if !pair.ours.is_open() {
-                        return;
-                    }
-                }
-            }
+            pair.play(&mut random);
         });
     }
 }

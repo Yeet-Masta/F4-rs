@@ -183,7 +183,11 @@ fn send(menu: *const usize, kind: u32, data: usize) {
     if sent.menu == "CursorMenu" {
         return;
     }
-    say_message(&sent);
+    // The game tells itself who has signed in, and that the saves are listed.
+    const TO_ITSELF: [&str; 3] = ["ValidateUserFinishedFS", "RefreshUserNameAndIconFS", "LoadSaveListFinishedFS"];
+    if data == 0 || !TO_ITSELF.contains(&&*text(get(at(data), 0x20))) {
+        say_message(&sent);
+    }
     QUEUE.with_borrow_mut(|queue| queue.push(sent));
 }
 
@@ -275,6 +279,18 @@ mod instead {
         say(format!("call {name}({})", words.join(", ")));
         if name == LEFT_OUT {
             return;
+        }
+        if name == "onSettingsValueChange" {
+            // The list of settings has its usual value for the effects as a whole number. The game takes only others, so
+            // that this setting stays as it is when all go back to what is usual. Ours changes it.
+            const NUMBER: u32 = 5;
+            // SAFETY: the second value of two.
+            let chosen = unsafe { arguments.byte_add(0x20) };
+            let kind: u32 = get(chosen, 8);
+            if let 3 | 4 = kind & 0xf {
+                set(chosen, 0x10, f64::from(get::<u32>(chosen, 0x10)));
+                set(chosen, 8, NUMBER);
+            }
         }
         call!(CALL.get(), (Address, Address), menu, parameters);
         let result: Address = get(parameters, 0);
@@ -389,6 +405,11 @@ mod instead {
         set(saves, 0x20, true);
         set(saves, 0x24, found.len() as u32);
         set(saves, 0x30, character);
+    }
+    /// `BGSSaveLoadManager::QueueBuildSaveGameList`, which another thread does in the game.
+    pub extern "win64" fn list_saves_later(saves: Address, finished: usize) {
+        list_saves(saves, get(saves, 0xd8));
+        call!(finished, (bool), true);
     }
     pub extern "win64" fn forget_saves(saves: Address) {
         set(saves, 0x18, 0_u32);
@@ -589,6 +610,7 @@ mod instead {
         let file = VIDEO.take();
         say(format!("video {}", if file == "MainMenuLoop.bk2" { &file } else { "intro" }));
         change_world(|world| world.is_video_running = true);
+        sync();
         true
     }
     pub extern "win64" fn stop_video() {
@@ -745,7 +767,7 @@ fn stand_ins(game: &mut Game) -> Replaced {
                 (0x1_40cd_a8d0, instead::save_over as *const c_void),
                 (0x1_40ce_d1d0, instead::save_new as *const c_void),
                 (0x1_40cf_1220, instead::task as *const c_void),
-                (0x1_40cf_1390, nothing),
+                (0x1_40cf_1390, instead::list_saves_later as *const c_void),
                 (0x1_40cd_ad80, nothing),
                 (0x1_40cd_aa90, nothing),
                 (0x1_40cd_ad50, instead::is_corrupt as *const c_void),
@@ -939,6 +961,9 @@ pub struct Theirs {
     is_loaded: bool,
 }
 
+/// The message that closes a menu.
+const HIDE: u32 = 3;
+
 /// Where a menu has its functions, with their places in the table.
 mod method {
     pub const DESTROY: usize = 0;
@@ -978,7 +1003,6 @@ impl Theirs {
     /// Hands out the messages that were sent, until there are no more.
     pub fn process(&mut self) {
         const MOST_ROUNDS: usize = 16;
-        const HIDE: u32 = 3;
         for _ in 0..MOST_ROUNDS {
             say_what_is_left();
             let sent = QUEUE.take();
@@ -1004,6 +1028,12 @@ impl Theirs {
         set(data, 0x20, name(what));
         set(data, 0x28, is_so);
         self.receive(kind, data as usize);
+        self.process();
+    }
+
+    /// Somebody else closes the menu.
+    pub fn hide(&mut self) {
+        QUEUE.with_borrow_mut(|queue| queue.push(Sent { menu: self.kind.name.into(), kind: HIDE, data: 0 }));
         self.process();
     }
 

@@ -164,8 +164,6 @@ pub struct MainMenu {
     has_begun: bool,
     /// Whether the first picture can be left now.
     can_skip: bool,
-    /// Whether the first picture is there because somebody came back to it.
-    is_waiting_again: bool,
     /// Whether the video behind the menu has begun.
     shows_video: bool,
     /// Whether `Accept` ended the first picture, so that it does not choose the first entry, too.
@@ -286,13 +284,16 @@ impl MainMenu {
                 reach.engine.play_video(video);
             }
         } else {
-            self.is_waiting_again = true;
             self.is_ready = false;
             self.tell("SetToSplashScreen", &[], reach);
             self.tell("SetAllowSkip", &[self.can_skip.into(), true.into()], reach);
         }
         reach.engine.open();
+        self.fill_list(reach);
+    }
 
+    /// Says what is in the list of what the player can do.
+    fn fill_list<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
         // Whether one can quit, buy add-ons, has nothing chosen at first, and can change who plays.
         let has_add_ons = self.pages.version >= 2;
         self.tell("InitList", &[true, has_add_ons, true, false].map(Value::from), reach);
@@ -330,7 +331,7 @@ impl MainMenu {
         // The mouse comes now.
         let menu = GameMenu::Main.name();
         reach.engine.send(Message { menu, kind: MessageKind::InputDeviceChanged, payload: Payload::None });
-        self.ignores_choice = key == Name::new("Accept") && self.is_waiting_again;
+        self.ignores_choice = key == Name::new("Accept");
         self.has_begun = true;
         reach.engine.begin();
         self.enter(reach);
@@ -405,7 +406,9 @@ impl MainMenu {
         if std::mem::take(&mut self.continues) {
             self.pages.saves.forget();
             self.show_loading(false, reach);
+            self.pages.saves.read_again(reach.engine);
             self.tell("InitMenu", &[], reach);
+            self.fill_list(reach);
             self.enter(reach);
         }
     }
@@ -559,15 +562,15 @@ impl<E: Host> Menu<E> for MainMenu {
     }
 
     fn receive(&mut self, message: &Message, reach: &mut Reach<'_, E>) -> Reaction {
+        if message.kind == MessageKind::Update && std::mem::take(&mut self.shows_credits) {
+            self.show(reach);
+        }
         match (message.kind, &message.payload) {
             (MessageKind::Show, payload) => self.open(*payload == Payload::Bool(true), reach),
             (MessageKind::Hide | MessageKind::ForceHide, _) if !self.pages.is_open => {}
             (MessageKind::Hide | MessageKind::ForceHide, _) => self.close(reach),
-            (MessageKind::Update, Payload::Bool(true)) => {
-                if std::mem::take(&mut self.shows_credits) {
-                    self.show(reach);
-                }
-            }
+            // The credits are over, which is all about it.
+            (MessageKind::Update, Payload::Bool(true)) => {}
             (MessageKind::Update, Payload::Named(what, is_so))
                 if *what == Word::RefreshMenu.name() && **is_so == Payload::Bool(true) =>
             {
@@ -621,12 +624,12 @@ impl<E: Host> Menu<E> for MainMenu {
 
     fn update(&mut self, seconds: f32, reach: &mut Reach<'_, E>) {
         self.update_pages(seconds, reach);
-        self.now += Duration::try_from_secs_f32(seconds).unwrap_or_default();
         let picture_time = Duration::from_millis(beginning(reach.engine).picture_time.into());
         if !self.has_begun && !self.can_skip && self.now >= picture_time {
             self.can_skip = true;
             self.tell("SetAllowSkip", &[true.into(), self.shows_video.into()], reach);
         }
+        self.now += Duration::try_from_secs_f32(seconds).unwrap_or_default();
         self.entertain(reach);
         if reach.engine.has_data()
             && let Some(next) = self.next.take()
