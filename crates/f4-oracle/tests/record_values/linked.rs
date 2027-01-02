@@ -17,9 +17,12 @@ use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     answer::Answer,
     dialogue::Topic,
-    keyword::Keyword,
+    keyword::{Action, Keyword, LocationRefType},
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     music::MusicTrack,
+    quest::Quest,
+    race::Race,
+    scene::Scene,
     sound::PlacedSound,
     store::Stored,
 };
@@ -116,7 +119,11 @@ pub fn target<T>(link: Link<T>) -> u32 {
         tags.into_iter().collect()
     });
     let Some(tag) = LINKED.forms.type_of(link.id) else { return 0 };
-    let is_right = type_name::<T>() == type_name::<Any>() || TAGS.get(type_name::<T>()) == Some(&tag);
+    // Actions and kinds of references are labels, too, for the game. The port does not find them as such.
+    const ALSO_LABELS: [Tag; 2] = [Action::TAG, LocationRefType::TAG];
+    let is_right = type_name::<T>() == type_name::<Keyword>() && ALSO_LABELS.contains(&tag)
+        || type_name::<T>() == type_name::<Any>()
+        || TAGS.get(type_name::<T>()) == Some(&tag);
     if is_right { link.id.0 } else { 0 }
 }
 
@@ -161,9 +168,10 @@ impl Linked {
 
     /// Whether the game would know something else about a form than this test lets it read.
     fn is_odd(&self, id: FormId) -> bool {
-        // Answers ask the quest of their topic.
+        // Answers ask the quest of their topic, and scenes theirs.
         let topic = self.forms.answers.get(id).and_then(|answer| answer.data.topic);
         let quest = topic.and_then(|topic| self.forms.get(topic)).and_then(|topic| topic.data.quest);
+        let quest = quest.or_else(|| self.forms.scenes.get(id).and_then(|scene| scene.data.quest));
         let others = [topic.map(|topic| topic.id), quest.map(|quest| quest.id)];
         others.into_iter().flatten().chain([id]).any(|id| self.odd.contains(&id))
     }
@@ -349,7 +357,7 @@ fn with_odd_numbers(record: Tag, data: &[u8], random: &mut Random) -> Vec<u8> {
                 | (b"PROJ" | b"WEAP", b"DNAM")
                 | (b"MUST", b"FLTV" | b"DNAM")
                 | (b"REVB", b"ANAM")
-                | (b"INFO", b"TNAM" | b"ENAM")
+                | (b"INFO", b"TNAM")
         );
         if is_limited {
             for number in value.as_chunks_mut::<4>().0 {
@@ -416,7 +424,7 @@ impl Replaced {
             -1
         }
 
-        let functions: [(usize, *const c_void); 14] = [
+        let functions: [(usize, *const c_void); 15] = [
             // `TESForm::GetFormByNumericID`, and `TESFile::AdjustFormIDFileIndex`, which gets no built-in numbers.
             (0x1_4015_2c90, form_of_number as *const c_void),
             (0x1_4013_1fa0, to_running_number as *const c_void),
@@ -433,6 +441,8 @@ impl Replaced {
             (0x1_41cb_6650, no as *const c_void),
             (0x1_404c_3c10, nothing as *const c_void),
             (0x1_427d_b200, no as *const c_void),
+            // `TESNPC::InitItemImpl`. The test of templates has more that this needs, and is about it.
+            (0x1_405b_76b0, nothing as *const c_void),
             // Lists of all idles and of all camera paths, which do not exist here.
             (0x1_405a_a220, nothing as *const c_void),
             (0x1_401e_21a0, is_in_no_list as *const c_void),
@@ -487,6 +497,9 @@ fn load(game: &Game, id: FormId, tested: Tag) {
     /// The flag of a form of no plugin, which the game does not put among all others.
     const IS_TEMPORARY: u32 = 0x4000;
     const LAST_EFFECT: usize = 0x1_458d_04d0;
+    /// `BGSAttackDataForm::AllocateData`, and where races have what it is for.
+    const MAKE_ATTACKS: usize = 0x1_4013_8380;
+    const ATTACKS: usize = 0x98;
     /// The place of `Load` in the tables of virtual functions.
     const LOAD: usize = 9;
 
@@ -522,6 +535,11 @@ fn load(game: &Game, id: FormId, tested: Tag) {
             game.with_record(&record, |plugin| _ = load(form.address, plugin));
         }
         *flags &= !IS_TEMPORARY;
+        if *tag == Race::TAG {
+            // People look for attacks of their race.
+            let make_attacks = game.function::<unsafe extern "win64" fn(usize)>(MAKE_ATTACKS);
+            make_attacks(form.address + ATTACKS);
+        }
     }
     PLUGIN.set(None);
     GAME_FORMS.with_borrow_mut(|forms| {
@@ -573,6 +591,12 @@ pub fn number_of(address: u64) -> u64 {
 pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     /// `TESForm::InitItem`.
     const LINK_FORM: usize = 0x1_4015_2bc0;
+    /// `TESQuest::InitSearchTables`.
+    const MAKE_TABLES: usize = 0x1_405e_07d0;
+    /// Where the game has the saved game, its flags, and the one that says that it is being saved.
+    const THE_SAVED_GAME: usize = 0x1_45a7_3360;
+    const SAVED_GAME_FLAGS: usize = 0x360;
+    const IS_SAVING: u32 = 1 << 1;
     /// Other threads use the same forms only one after the other, as each has its own in the game.
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
@@ -607,6 +631,8 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     let mut needed: BTreeSet<FormId> = ids.iter().filter_map(linked_by).flatten().collect();
     if T::TAG == Answer::TAG {
         needed.extend(linked.forms.topics.iter().map(|topic| topic.id));
+    }
+    if [Answer::TAG, Scene::TAG].contains(&T::TAG) {
         needed.extend(linked.forms.quests.iter().map(|quest| quest.id));
     }
     // Sounds in the world stand for others.
@@ -616,7 +642,11 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     needed.insert(USUAL_IMAGE_SPACE);
     // The game looks for some while it reads others, so those of the type come last.
     needed.retain(|id| linked.forms.type_of(*id) != Some(T::TAG));
-    needed.iter().chain(&ids).for_each(|id| load(&game, *id, T::TAG));
+    // Topics look for their quests, too.
+    let (quests, others): (Vec<_>, Vec<_>) =
+        needed.iter().partition(|id| linked.forms.type_of(**id) == Some(Quest::TAG));
+    let all_of_type = linked.records.iter().filter(|(_, (_, tag, _))| *tag == T::TAG).map(|(id, _)| id);
+    quests.into_iter().chain(others).chain(all_of_type).for_each(|id| load(&game, *id, T::TAG));
     let address = |id: &FormId| GAME_FORMS.with_borrow(|forms| forms.addresses[&id.0]);
     if T::TAG == Answer::TAG {
         // The game goes through the topics.
@@ -624,13 +654,31 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
         let order: HashMap<FormId, usize> = order.zip(0..).collect();
         ids.sort_by_key(|id| order.get(id).copied());
     }
-    for id in &ids {
+    // The game looks for a saved game that it loads. This one says that it is being saved.
+    static SAVED_GAME: LazyLock<usize> = LazyLock::new(|| {
+        let mut saved = vec![0_u32; 0x400];
+        saved[SAVED_GAME_FLAGS / 4] = IS_SAVING;
+        saved.leak().as_mut_ptr().expose_provenance()
+    });
+    // SAFETY: the game has a pointer there, which is put back below.
+    let old_saved_game = unsafe { game.global::<usize>(THE_SAVED_GAME).replace(*SAVED_GAME) };
+    let link = |id: &FormId| {
         PLUGIN.set(Some(&linked.plugins[linked.records[id].0]));
         // SAFETY: the signature is that of the original.
         game.with_actor_values(|| unsafe {
             game.function::<unsafe extern "win64" fn(usize)>(LINK_FORM)(address(id));
         });
+    };
+    if [Answer::TAG, Scene::TAG].contains(&T::TAG) {
+        // A quest finds its aliases by their numbers only after this.
+        for id in linked.forms.quests.iter().map(|quest| quest.id).filter(|id| !linked.odd.contains(id)) {
+            // SAFETY: the signature is that of the original.
+            unsafe { game.function::<unsafe extern "win64" fn(usize)>(MAKE_TABLES)(address(&id)) };
+        }
     }
+    ids.iter().for_each(link);
+    // SAFETY: as above.
+    unsafe { game.global::<usize>(THE_SAVED_GAME).write(old_saved_game) };
     PLUGIN.set(None);
     drop(replaced);
     drop(game);

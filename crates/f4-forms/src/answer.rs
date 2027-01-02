@@ -10,6 +10,7 @@ use crate::{
     global::Global,
     idle::Idle,
     keyword::Keyword,
+    keyword::KeywordKind,
     person::Person,
     record::Field,
     scene::Scene,
@@ -274,12 +275,17 @@ impl FormType for Answer {
             self.flags &= !Self::HAS_OUTPUT;
             self.output = None;
         }
+        if self.scene.is_some_and(|scene| !forms.has(scene)) {
+            self.scene = None;
+            self.scene_phase = 0;
+        }
         let quest = self.topic.and_then(|topic| forms.get(topic)).and_then(|topic| topic.data.quest);
         let quest = quest.and_then(|quest| forms.get(quest));
         let is_alias =
             |&alias: &u32| quest.is_some_and(|quest| quest.data.aliases.iter().any(|other| other.number == alias));
         for response in &mut self.responses {
             forms.link_sound(&mut response.sound);
+            forms.link_label(&mut response.face, KeywordKind::AnimFaceArchetype);
             response.camera_target = response.camera_target.filter(is_alias);
             response.camera_location = response.camera_location.filter(is_alias);
             if response.percentage > 100 {

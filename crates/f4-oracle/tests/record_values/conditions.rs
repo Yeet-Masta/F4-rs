@@ -25,8 +25,10 @@ fn same_condition(ours: &Condition, theirs: &GameForm) {
         let [flags, subject]: [u8; 2] = theirs.get(0x30);
         assert_eq!(ours.function, function as u16, "{ours:?}");
         if linked::is_linked() {
-            // The game keeps no reference that does not exist, and there are none here. The label is a form now.
-            let data = ours.link_keyword.map_or(ours.subject_data, linked::target);
+            // The game keeps no reference that does not exist, and there are none here. The label is a form now, or still a
+            // number if there is none.
+            let label = |label| Some(linked::target(label)).filter(|&id| id != 0).unwrap_or(label.id.0);
+            let data = ours.link_keyword.map_or(ours.subject_data, label);
             assert_eq!((reference, data), (0, subject_data));
         } else {
             assert_eq!((raw(ours.reference), ours.subject_data), (reference.into(), subject_data));

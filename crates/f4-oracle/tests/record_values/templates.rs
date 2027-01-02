@@ -35,6 +35,7 @@ use f4_oracle::{
 };
 
 use crate::{
+    compare,
     draws::{LEVELS, conditions_at, first_value, link_lists, next_of_game, seed_game, with_player},
     labels::{LABELS, PLACES, make_labels},
     number_field,
