@@ -178,3 +178,29 @@ fn angle_from_level(vector: Vec3) -> f32 {
     let part = flat.sqrt() / (vector.z * vector.z + flat).sqrt();
     if part > -1.0 { part.min(1.0).acos() } else { PI }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{FRAC_PI_4, PI, Vec3, angle_from_level, in_degrees, within_half_turns};
+
+    #[test]
+    fn angles_end_at_half_a_turn() {
+        assert_eq!([PI, -PI, 1.0].map(within_half_turns), [PI, -PI, 1.0]);
+        // A little more than half a turn to one side is a little less to the other.
+        assert!((within_half_turns(PI + 0.5) - (0.5 - PI)).abs() < 1e-5);
+        assert!((within_half_turns(-PI - 0.5) - (PI - 0.5)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn degrees_are_within_a_turn() {
+        assert!((in_degrees(-PI / 2.0) - 270.0).abs() < 0.001);
+        assert!((in_degrees(5.0 * PI) - 180.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn steepness_is_measured_from_the_ground() {
+        assert_eq!(angle_from_level(Vec3::new(3.0, 4.0, 0.0)), 0.0);
+        assert!((angle_from_level(Vec3::new(0.0, 5.0, -5.0)) - FRAC_PI_4).abs() < 1e-5);
+        assert_eq!(angle_from_level(Vec3::ZERO), PI);
+    }
+}

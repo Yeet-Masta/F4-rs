@@ -43,7 +43,8 @@ pub(super) fn function<W: Workshops>(id: u16) -> Option<Function<W>> {
         792 => Function::<W>::whether_asked("IsInWorkshopMode", |world, _| world.is_building()).without_subject(),
         817 => Function::<W>::whether("IsInRobotWorkbench", |world, actor| {
             world.robot_at_workbench().is_some_and(|robot| actor == world.player() || robot == Some(actor))
-        }),
+        })
+        .without_subject(),
         _ => return None,
     })
 }

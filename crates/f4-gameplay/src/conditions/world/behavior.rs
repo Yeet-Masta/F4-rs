@@ -185,3 +185,14 @@ fn delivery(world: &impl Behavior, question: &Question<'_>) -> Option<f32> {
     let spell = world.chosen_spell(subject(world, question)?, source)?;
     Some(world.delivery(spell).map_or(-1.0, |delivery| f32::from(delivery as u8)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::number_of_step;
+
+    #[test]
+    fn steps_that_came_later_have_no_number() {
+        assert_eq!([0, 1, 7, 24, 26, 39, 55].map(number_of_step), [0.0, 7.0, 12.0, 24.0, 27.0, 40.0, 17.0]);
+        assert_eq!([18, 20, 25, 37, 41, 56, 255].map(number_of_step), [-1.0; 7]);
+    }
+}

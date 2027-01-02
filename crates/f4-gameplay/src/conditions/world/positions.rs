@@ -201,3 +201,14 @@ fn sees(world: &mut impl Positions, question: &Question<'_>) -> bool {
     }
     world.actor(target).is_some_and(|target| world.looks_for(observer, target))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{PI, TAU, within_turn};
+
+    #[test]
+    fn a_whole_turn_is_none() {
+        assert_eq!([0.0, 1.0, TAU].map(within_turn), [0.0, 1.0, 0.0]);
+        assert!((within_turn(-PI / 2.0) - 1.5 * PI).abs() < 1e-5);
+    }
+}
