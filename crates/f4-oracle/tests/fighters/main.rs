@@ -4,6 +4,7 @@
 //! The game constructs the people and the player itself, and they are in the factions of the owner's plugins. What it
 //! would ask the rest of the world about comes from stand-ins that both sides ask.
 
+mod company;
 mod crowd;
 mod enmity;
 mod entries;

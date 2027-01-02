@@ -72,7 +72,7 @@ mod group {
 }
 
 /// Where the game has the seconds since it began.
-const TIME: usize = 0x1_45ac_7a08;
+pub const TIME: usize = 0x1_45ac_7a08;
 
 /// What both sides know of somebody.
 #[derive(Clone, Debug, Default)]
