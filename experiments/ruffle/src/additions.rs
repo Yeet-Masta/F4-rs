@@ -13,13 +13,20 @@ use ruffle_core::swf::{
     error::Error,
 };
 
+/// A class of Scaleform, as `f4-flash` has it.
+macro_rules! shared {
+    ($path:literal) => {
+        ($path, include_str!(concat!("../../../crates/f4-flash/actionscript/", $path)))
+    };
+}
+
 /// What Scaleform has beyond Flash, and the class that answers our questions.
 const SCALEFORM: [(&str, &str); 6] = [
-    ("scaleform/gfx/DisplayObjectEx.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/DisplayObjectEx.as")),
-    ("scaleform/gfx/InteractiveObjectEx.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/InteractiveObjectEx.as")),
-    ("scaleform/gfx/Extensions.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/Extensions.as")),
-    ("scaleform/gfx/TextFieldEx.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/TextFieldEx.as")),
-    ("scaleform/gfx/FocusManager.as", include_str!("../../../crates/f4-flash/actionscript/scaleform/gfx/FocusManager.as")),
+    shared!("scaleform/gfx/DisplayObjectEx.as"),
+    shared!("scaleform/gfx/InteractiveObjectEx.as"),
+    shared!("scaleform/gfx/Extensions.as"),
+    shared!("scaleform/gfx/TextFieldEx.as"),
+    shared!("scaleform/gfx/FocusManager.as"),
     ("Questions.as", include_str!("../actionscript/Questions.as")),
 ];
 
