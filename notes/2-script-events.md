@@ -64,3 +64,30 @@ What others have to do for it:
 | In which order those are told who listen to the same event | By address, too | In the order in which they began to listen | Scripts that depend on each other | `many_listen_to_one` |
 | In which order members of a struct are set | By address, too | That of the form | Only who reads the log | none: messages about them are compared without order |
 
+## Ledger
+
+271 rows went from `todo` to something else:
+
+| Status | `bsscript` | `game-script` | Which |
+|---|---:|---:|---|
+| `ported` | 49 | 135 | Giving scripts, properties, `OnInit`, beginning anew, listening and events; the handler of basic events |
+| `generated` | 27 | 13 | Destructors, copies, small functions that only give a field |
+| `crate` | 19 | 24 | `std`: arrays and hash tables |
+| `dropped` | 0 | 4 | Registering that handler, and messages about what no plugin can have |
+
+All rows that are `generated` or `crate` were read. The marks were made with `cargo xtask mark -`, in three columns, and can be read from the ledger: all rows that this pull request changes. Where `main` has marked a row in the meantime, its mark stayed.
+
+12 of the rows belong to functions of other files (`BGSGameScriptArgumentHelpers` and its like). They turn a form into an argument of an event, and those of the handler of events are copies of them.
+
+These stay `todo` though they are in the same files: saving and loading, what the log says about events, and in `BGSScriptObjectBindPolicy` the parts that follow the running game, such as `HandleObjectDeletion` (0x14131c6f0), which would call `Machine::forget`.
+
+## Slices that should follow
+
+1. **S1d**, saving: whether an object is ready, how many properties it waits for, who listens to what, and what is about to begin anew.
+2. **The frame**: `f4_game` gives the machine its `Request`s, calls `attach`, `reset` and `forget`, and answers `Surroundings::kind`.
+3. **Functions for scripts that need the machine** itself: `CallFunction`, `GetPropertyValue`, `SetPropertyValue`, `CastAs`, `GotoState` with its events, and `UnregisterForAllEvents`. The seven for listening show the way (`machine/events/functions.rs`).
+4. **Fragments** of quests, scenes, packages and the like: `DispatchUnboundMethodCall`.
+5. **Scripts of items**: when those in an inventory get theirs (`EnsureBaseDataLoaded`), and `ClearBoundInfo`.
+6. **Events that scripts have to ask for**, such as `OnHit`: their filters fit into `send_to_some`.
+
+The brief names a profile `scripts`, which does not exist. The scripts came with `exe plugins base pdb dlc`.
