@@ -33,6 +33,8 @@ Vertices, particles and normals are equal to the last bit. Bones are not quite:
 - **Axes of bones** may be 0.0004 away from the game's at their end. It divides by their length with an instruction that is only right to 12 bits (`rsqrtps`), and ours with the right length.
 - **Places of bones** are equal in the test with its own operators. In files, the last number of half of the matrices is not 1 but between 0.99999976 and 1.0000002, and the game multiplies the middle of the triangle by it. The reader leaves it out. The limit in the test is 0.0000003 for each unit from the middle of the world, so 0.02 units at 30,000.
 
+**With the rest of cloth:** for a while `tests/cloth/pair.rs` had `Cloth::run` in place of the game's operators, but for the one of time. All 13 tests of `2-cloth` passed, in release. That change is not in the branch, as the file belongs to that slice.
+
 **Planted errors:** 17, one after the other, in the order of adding, offsets, weights, normals, which vertex goes where, the speed of held particles, and the middle and the axes of triangles. The tests against the game found all. The unit tests, which are all that CI can run, missed 4: three that only change the last bits or need four bones, and an offset that does not turn. They have one that turns now.
 
 ## Not tested
@@ -72,4 +74,4 @@ The `init_hcl...Class` and `finishLoadedObject...` of these operators stay `todo
 
 - `2-cloth-solver` (slice 27), and then the lines above wherever somebody has an actor.
 - The documentation of `crates/f4-physics/src/cloth.rs` still says that `skin` is empty. That file is not of this slice. Whoever joins the two changes the sentence.
-- `crates/f4-oracle/tests/cloth/pair.rs` can then use `Cloth::run` in place of the game's operators.
+- `crates/f4-oracle/tests/cloth/pair.rs` can then use `Cloth::run` in place of the game's operators. It is one line in `Worn::frame`'s closure there.
