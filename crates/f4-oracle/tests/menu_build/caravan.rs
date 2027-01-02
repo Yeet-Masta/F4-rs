@@ -21,7 +21,7 @@ use glam::Vec3;
 
 use super::{
     border::{
-        Address, Changed, StandIn, WORLD, World, call, get, global, heard, lock, memory, say, set, set_colors,
+        Address, Changed, StandIn, WORLD, World, call, get, global, heard, lock, memory, say, set, set_colors, text_at,
         with_border,
     },
     original,
@@ -396,7 +396,12 @@ fn make_up(random: &mut Random, game: &f4_oracle::game::Game) -> Situation {
 impl Situation {
     /// Asks the game how many settlements there are.
     fn count(&self) -> u32 {
-        type Ask = unsafe extern "win64" fn(
+        self.ask(0x1_40c0_1630)
+    }
+
+    /// Calls a function of the game with the request.
+    fn ask<R>(&self, address: usize) -> R {
+        type Ask<R> = unsafe extern "win64" fn(
             Address,
             Address,
             *const Address,
@@ -410,10 +415,10 @@ impl Situation {
             bool,
             Address,
             u32,
-        ) -> u32;
+        ) -> R;
         let question = self.question();
-        // SAFETY: the signature of `nsWS_Caravan::CanShowMenu`, by what it reads from the stack.
-        let ask: Ask = unsafe { super::player::original(0x1_40c0_1630) };
+        // SAFETY: the signature of `nsWS_Caravan::CanShowMenu` and `ShowMenu`, by what they read from the stack.
+        let ask: Ask<R> = unsafe { super::player::original(address) };
         let Request { only_with_people, only_owned, has_heading, only_for_raiders, disables_reserved, .. } =
             self.request;
         // SAFETY: all of these live on.
@@ -464,6 +469,11 @@ impl Situation {
 }
 
 fn with_caravans(action: impl FnOnce(&f4_oracle::game::Game)) {
+    with_caravans_and(&[], action);
+}
+
+/// The same with more functions that stand for those of the game.
+fn with_caravans_and(functions: &[StandIn], action: impl FnOnce(&f4_oracle::game::Game)) {
     let mut game = crate::stage::alone();
     for (number, place) in (0xff00_0c10_u32..).zip([HOME, CARAVAN, RAIDERS, VASSALS]) {
         let keyword = game.create_form(Keyword::TAG).unwrap().address;
@@ -473,9 +483,58 @@ fn with_caravans(action: impl FnOnce(&f4_oracle::game::Game)) {
     let player = original::make_thing(&game, FormId(0x14), 0);
     let _player = Changed::new(global::PLAYER, player);
     let address: *const f4_oracle::game::Game = &*game;
-    with_border(&mut game, &stand_ins(), || {
+    with_border(&mut game, &[&stand_ins(), functions].concat(), || {
         // SAFETY: nobody changes the game while this runs, as all stand-ins are there already.
         action(unsafe { &*address });
+    });
+}
+
+/// The data of the message that opened the menu last.
+static OPENED_WITH: Mutex<Address> = Mutex::new(0);
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_menu_opens_for_the_same_reasons() {
+    /// `nsWS_Caravan::ShowMenu`, with what the other function for the same question takes too.
+    const SHOW: usize = 0x1_40c0_1480;
+    /// Where somebody has their state, and where the life is in that.
+    const STATE: usize = 0x130;
+    const LIFE: u32 = 17;
+    const STATES: u32 = 10;
+    /// The queue for messages to menus.
+    const QUEUE: usize = 0x1_458d_0ac8;
+    extern "win64" fn open(_: Address, menu: Address, number: u32, data: *const Address) {
+        // SAFETY: the game gives a pointer to what holds on to the data.
+        *lock(&OPENED_WITH) = unsafe { *data };
+        crate::border::instead::send(0, menu, number);
+    }
+    with_caravans_and(&[(0x1_40c0_32a0, open as _)], |game| {
+        let _queue = Changed::new(QUEUE, memory(0x10));
+        let _menus = Changed::new(global::MENUS, memory(0x1000));
+        let situation = make_up(&mut Random::new(7), game);
+        let player: Address = get(global::PLAYER, 0);
+        for (life, is_open) in (0..STATES).flat_map(|life| [(life, false), (life, true)]) {
+            set(player, STATE, life << LIFE);
+            lock(&WORLD).open = if is_open { vec![MENU.to_owned()] } else { Vec::new() };
+            heard();
+            let is_shown = situation.ask::<bool>(SHOW);
+            let their_log = heard();
+            // They are dying, or dead.
+            let ours = caravan::opening(matches!(life, 1 | 2), is_open);
+            assert_eq!(ours.is_some(), is_shown);
+            ours.iter().for_each(note);
+            assert_eq!(heard(), their_log, "{life} {is_open}");
+            if is_shown {
+                let [theirs, here] = [*lock(&OPENED_WITH), situation.data()];
+                // Who asks and for what, then the flags. The question is a text elsewhere.
+                assert_eq!(get::<u32>(theirs, 0x18), get::<u32>(here, 0x18));
+                assert_eq!(get::<[u64; 4]>(theirs, 0x20), get::<[u64; 4]>(here, 0x20));
+                assert_eq!(get::<[u8; 5]>(theirs, 0x60), get::<[u8; 5]>(here, 0x60));
+                assert_eq!(text_at(get(theirs, 0x50)), &*situation.request.question);
+            }
+        }
+        set(player, STATE, 0_u32);
+        lock(&WORLD).open = Vec::new();
     });
 }
 
