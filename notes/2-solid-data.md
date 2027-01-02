@@ -1,6 +1,6 @@
 # 2-solid-data: what the files know of solid things (M6, H12b)
 
-No new dependency. Begun at `claude/2-train12`, which has to be merged first.
+No new dependency. Begun at `claude/2-train12`, which is in `main` now.
 
 **Changed outside of the slice's own files:** the shared type `Shape` has two new fields, since the brief asks where this data should live. `Shape::Convex` has `corners`, and `Mesh` has `seams`. What makes a `Shape::Convex` by hand needs one more line, `corners: Vec::new()`. So `f4-physics` has small changes in `shape.rs`, `size.rs`, `hull.rs`, `mass.rs`, `question.rs` and `form.rs`. Neither `Found` nor `Contact` has changed.
 
@@ -95,9 +95,14 @@ Also with `F4_ALL`, `sides.rs` has compared 426,408 sides: all have the same cor
 
 ## Found in other files
 
+- All tests of `havok` together take 5 minutes in debug on 4 threads, `moving_shapes_meet_the_same_ground` and the like above all. Nothing of this slice is among them.
 - `several_bodies_become_one_of_the_same_shape` did not start Havok, and crashed if it ran first. Repaired, in a commit of its own.
 - `notes/2-objects.md` says 366 rays at another surface for joined bodies. It is 561 at `2-train12` already, before this slice.
 - The test of the game's rays allowed shapes near capsules to be 10 mm off. Now it is 3 mm.
+
+## Review by the rules of `rust-port`
+
+Checked: `own`, `err`, `num`, `api`, `type`, `name`, `doc`, `test`, `unsafe`, `coll`, `anti`. Repaired: a limit in `sides.rs` that no longer counted, and a comment about files without bits, of which there are none. Left aside: `test-proptest` for the corners, as every file there is has been compared.
 
 ## Decisions, with reasons
 
