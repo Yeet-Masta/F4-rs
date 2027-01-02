@@ -16,7 +16,7 @@ use f4_oracle::{
     game::game,
     havok::{Bone, Controls, Track},
 };
-use f4_physics::{METER, Physics};
+use f4_physics::Physics;
 use glam::Vec3;
 
 use crate::{
@@ -290,19 +290,24 @@ fn graphs_drive_ragdolls_as_in_the_game() {
     let mut game = game();
     around::stand_in(&mut game);
     let (mut seen, mut problems) = (Seen::new(), Vec::new());
-    for found in files::all() {
-        if std::env::var("WHO").is_ok_and(|who| !found.path.contains(&who)) {
-            continue;
-        }
-        for seed in 1..=2 {
-            let dice = game.random(77).number();
-            let Some(mut person) = Person::load(&mut game, found) else { continue };
-            if let Err(problem) = run(&mut person, dice, seed, 400, &mut seen) {
-                problems.push(problem);
-            }
+    let seeds = if std::env::var_os("F4_ALL_RAGDOLLS").is_some() { 1..=5 } else { 1..=1 };
+    for (found, seed) in files::all().iter().flat_map(|found| seeds.clone().map(move |seed| (found, seed))) {
+        let dice = game.random(77).number();
+        let Some(mut person) = Person::load(&mut game, found) else { continue };
+        if let Err(problem) = run(&mut person, dice, seed, 400, &mut seen) {
+            problems.push(problem);
         }
     }
     println!("{seen:?}");
     assert!(problems.is_empty(), "{}:\n{}", problems.len(), problems.join("\n\n"));
-    let _ = METER;
+    for class in [
+        "hkbGetUpModifier",
+        "hkbKeyframeBonesModifier",
+        "hkbPoseMatchingGenerator",
+        "hkbPoweredRagdollControlsModifier",
+        "hkbRigidBodyRagdollControlsModifier",
+    ] {
+        assert!(seen.get(class).is_some_and(|count| *count > 500), "{class} hardly ran");
+    }
+    assert!(seen.get("other steps").is_none_or(|others| others * 100 < seen["same steps"]), "{seen:?}");
 }

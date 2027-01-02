@@ -218,6 +218,16 @@ fn placement(members: Members, name: &str) -> Result<Placement> {
 }
 
 #[cfg(test)]
+impl Mapping {
+    /// Lets each bone follow the same one of an equal skeleton.
+    pub fn same(skeleton: Skeleton) -> Self {
+        let pairs = (0..skeleton.bones().len()).map(|bone| Pair { from: bone, to: bone, beside: Placement::IDENTITY });
+        let pairs = pairs.collect();
+        Self { from: skeleton.clone(), to: skeleton, pairs, chains: Vec::new(), alone: Vec::new() }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use std::f32::consts::FRAC_PI_2;
 

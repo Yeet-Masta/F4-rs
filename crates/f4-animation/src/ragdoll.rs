@@ -24,6 +24,8 @@ use glam::Vec3;
 
 pub use self::driver::{Driver, Followed, Orders, Scene, Taken};
 use self::frame::Marks;
+#[cfg(test)]
+use crate::skeleton::Bone;
 use crate::{
     mapping::{Distances, Mapping},
     members::Members,
@@ -181,5 +183,26 @@ impl Pose {
     /// What is between this and another pose: this for a weight of 0, the other for 1.
     fn blend(&self, other: &Self, weight: f32) -> Self {
         Self { bones: self.bones.iter().zip(&other.bones).map(|(one, other)| one.blend(other, weight)).collect() }
+    }
+}
+
+#[cfg(test)]
+impl Ragdoll {
+    /// The ragdoll of an actor with the same bones, whose numbers in graphs are others.
+    pub(crate) fn same(skeleton: Skeleton, numbers: Vec<usize>) -> Self {
+        let mapping = Mapping::same(skeleton.clone());
+        Self { skeleton, from_actor: mapping.clone(), to_actor: mapping, numbers, up: Vec3::Z }
+    }
+
+    /// Bones of somebody who stands: hips, a spine, and a leg to the side of it.
+    pub(crate) fn standing(numbers: Vec<usize>) -> Self {
+        let places = [(None, Vec3::ZERO), (Some(0), Vec3::new(0.0, 0.0, 10.0)), (Some(0), Vec3::new(5.0, 0.0, -10.0))];
+        let bones = places.map(|(parent, translation)| Bone {
+            name: Name::new("bone"),
+            parent,
+            rest: Placement { translation, ..Placement::IDENTITY },
+            is_position_locked: false,
+        });
+        Self::same(Skeleton::of(bones.to_vec()), numbers)
     }
 }

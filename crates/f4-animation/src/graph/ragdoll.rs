@@ -588,3 +588,64 @@ impl RagdollModifier {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{PlaceMode, Power, RagdollControls, RagdollMix, Shares, find_marks};
+    use crate::ragdoll::{Ragdoll, frame::Marks};
+
+    fn power(torque: f32) -> Option<Power> {
+        Some(Power { torque, ..Power::default() })
+    }
+
+    fn mix(parts: &[(f32, &RagdollControls)]) -> RagdollControls {
+        let mut mix = RagdollMix::default();
+        parts.iter().for_each(|(weight, controls)| mix.add(controls, &mut |_| *weight));
+        mix.finish()
+    }
+
+    #[test]
+    fn a_bone_gets_the_mean_of_those_that_move_it() {
+        let one = RagdollControls {
+            powered: Some(Shares { part: 1.0, bones: vec![power(100.0), power(100.0), None] }),
+            held: Some((1.0, vec![1.0, 0.0, 0.0])),
+            animation: Some(1.0),
+            place: Some(PlaceMode::Kept),
+            ..RagdollControls::default()
+        };
+        let other = RagdollControls {
+            powered: Some(Shares { part: 1.0, bones: vec![power(20.0), None, None] }),
+            place: Some(PlaceMode::Root),
+            ..RagdollControls::default()
+        };
+        let mixed = mix(&[(0.75, &one), (0.25, &other)]);
+        assert_eq!(mixed.powered, Some(Shares { part: 1.0, bones: vec![power(80.0), power(100.0), None] }));
+        // The last one says where somebody is. What only one of them says is not less for that.
+        assert_eq!((mixed.place, mixed.animation), (Some(PlaceMode::Root), Some(1.0)));
+        // Three quarters of being held is not being held.
+        assert!(one.holds(0) && !one.holds(1) && !mixed.holds(0));
+        assert_eq!(mix(&[(0.0, &one)]), RagdollControls::default());
+    }
+
+    #[test]
+    fn a_modifier_goes_over_the_one_before() {
+        let before = Shares::of(&[], 3, 1.0_f32);
+        let over = Shares::of(&[2], 3, 5.0_f32);
+        assert_eq!(over.bones, [None, None, Some(5.0)]);
+        assert_eq!(Shares::overlay(Some(before), over.clone()).bones, [Some(1.0), Some(1.0), Some(5.0)]);
+        assert_eq!(Shares::overlay(None, over.clone()), over);
+    }
+
+    /// The bug of the original that is kept: each time, the numbers are taken for those of a graph again.
+    #[test]
+    fn bones_that_were_found_are_others_the_next_time() {
+        let ragdoll = Ragdoll::standing(vec![1, 2, 0]);
+        let mut marks = [0, 1, 2];
+        let found = [[1, 2, 0], [2, 0, 1], [0, 1, 2]];
+        for expected in found {
+            assert_eq!(find_marks(&mut marks, &ragdoll), Marks::new(expected, 3));
+            assert_eq!(marks.map(|mark| mark as usize), expected);
+        }
+        assert_eq!(find_marks(&mut [0, -1, 2], &ragdoll), None);
+    }
+}

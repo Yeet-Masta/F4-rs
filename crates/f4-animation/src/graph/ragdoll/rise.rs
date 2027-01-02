@@ -93,3 +93,48 @@ fn upright(rotation: Quat, axis: Vec3, up: Vec3, part: f32) -> Quat {
         Quat::from_axis_angle(now.cross(up).normalize(), angle * part) * rotation
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::{f32::consts::FRAC_PI_2, sync::Arc};
+
+    use glam::{Quat, Vec3};
+
+    use super::Rise;
+    use crate::{graph::Bodies, pose::Placement, ragdoll::Ragdoll};
+
+    #[test]
+    fn who_lies_is_set_upright_bit_by_bit() {
+        let ragdoll = Arc::new(Ragdoll::standing(vec![0, 1, 2]));
+        let pose = ragdoll.skeleton().rest_pose();
+        let lying = Placement {
+            translation: Vec3::new(7.0, 8.0, 9.0),
+            rotation: Quat::from_rotation_y(FRAC_PI_2),
+            ..Placement::IDENTITY
+        };
+        let mut bodies = pose.in_model(ragdoll.skeleton());
+        bodies.bones.iter_mut().for_each(|bone| *bone = lying * *bone);
+        let bodies = Bodies { ragdoll, pose: bodies, velocities: vec![Vec3::ZERO; 3], actor: pose.clone() };
+        let mut rise = Rise {
+            ground: Vec3::ZERO,
+            duration: 1.0,
+            ground_duration: 0.0,
+            marks: [0, 1, 2],
+            passed: 0.0,
+            step: 0.0,
+            is_new: false,
+        };
+        rise.activate();
+        let mut place = rise.place(&bodies, &pose, Placement::IDENTITY);
+        assert!(place.translation.distance(lying.translation) < 1e-4, "{place:?}");
+        let mut last = FRAC_PI_2;
+        for _ in 0..3 {
+            rise.update(0.25);
+            place = rise.place(&bodies, &pose, place);
+            let angle = (place.rotation * Vec3::Z).angle_between(Vec3::Z);
+            assert!(angle < last - 0.1, "{angle} after {last}");
+            last = angle;
+        }
+        assert!(last < 0.01 && place.translation.distance(lying.translation) < 1e-4, "{last} {place:?}");
+    }
+}

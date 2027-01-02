@@ -275,3 +275,163 @@ fn normalized(bodies: &Pose, scene: &Scene, mode: Option<PlaceMode>) -> Pose {
     world.bones.iter_mut().for_each(|bone| *bone = place * *bone);
     world
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::{Quat, Vec3};
+
+    use super::{Driver, Orders, Scene};
+    use crate::{
+        graph::{Follow, PlaceMode, Power, RagdollControls, Shares},
+        pose::{Placement, Pose},
+        ragdoll::Ragdoll,
+    };
+
+    const SECONDS: f32 = 0.25;
+    const POWER: Power =
+        Power { torque: 100.0, stiffness: 0.5, damping: 1.0, speed_by_distance: 2.0, least_speed: 1.0 };
+    const LIMP: Power = Power { torque: 0.0, ..POWER };
+
+    fn shares<T: Copy>(part: f32, bones: [Option<T>; 3]) -> Option<Shares<T>> {
+        Some(Shares { part, bones: bones.to_vec() })
+    }
+
+    fn drive(driver: &mut Driver, ragdoll: &Ragdoll, controls: &RagdollControls, pose: &Pose) -> Option<Orders> {
+        driver.drive(&Scene { ragdoll, controls, pose, place: Placement::IDENTITY }, SECONDS)
+    }
+
+    fn standing() -> (Ragdoll, Pose) {
+        let ragdoll = Ragdoll::standing(vec![0, 1, 2]);
+        let pose = ragdoll.skeleton().rest_pose();
+        (ragdoll, pose)
+    }
+
+    #[test]
+    fn a_bone_that_nobody_wants_is_held_and_one_that_two_want_is_limp() {
+        let (ragdoll, pose) = standing();
+        let follow = Follow { position: 1.0, ..Follow::default() };
+        let controls = RagdollControls {
+            followed: shares(1.0, [None, Some(follow), None]),
+            powered: shares(1.0, [None, Some(POWER), Some(POWER)]),
+            ..RagdollControls::default()
+        };
+        let orders = drive(&mut Driver::default(), &ragdoll, &controls, &pose).unwrap();
+        assert_eq!(orders.held, [true, false, false]);
+        assert_eq!(orders.pulled, [None, None, Some(POWER)]);
+        assert!(orders.followed.is_none_or(|followed| followed.bones.iter().all(Option::is_none)));
+    }
+
+    #[test]
+    fn two_share_a_bone_if_following_counts_for_more_than_all() {
+        let (ragdoll, pose) = standing();
+        let follow = Follow { position: 1.0, ..Follow::default() };
+        let controls = RagdollControls {
+            followed: shares(1.5, [Some(follow); 3]),
+            powered: shares(0.25, [None, Some(POWER), None]),
+            ..RagdollControls::default()
+        };
+        let orders = drive(&mut Driver::default(), &ragdoll, &controls, &pose).unwrap();
+        assert_eq!(orders.followed.unwrap().bones, [Some((follow, 1.0)), Some((follow, 0.75)), Some((follow, 1.0))]);
+        assert_eq!(orders.pulled, [None, Some(Power { torque: 25.0, ..POWER }), None]);
+    }
+
+    /// A bug of the original that is kept: see `Motors`.
+    #[test]
+    fn who_is_limp_at_first_stays_so() {
+        let (ragdoll, pose) = standing();
+        let controls = |power| RagdollControls { powered: shares(1.0, [Some(power); 3]), ..RagdollControls::default() };
+        let mut driver = Driver::default();
+        for power in [LIMP, POWER, POWER] {
+            let orders = drive(&mut driver, &ragdoll, &controls(power), &pose).unwrap();
+            assert_eq!(orders.pulled, [None; 3]);
+        }
+        assert_eq!(drive(&mut driver, &ragdoll, &RagdollControls::default(), &pose), None);
+        let orders = drive(&mut driver, &ragdoll, &controls(POWER), &pose).unwrap();
+        assert_eq!(orders.pulled, [Some(POWER); 3]);
+    }
+
+    #[test]
+    fn held_bones_go_by_the_numbers_of_the_ragdoll() {
+        let ragdoll = Ragdoll::standing(vec![0, 2, 1]);
+        let pose = ragdoll.skeleton().rest_pose();
+        let controls = RagdollControls {
+            powered: shares(1.0, [Some(POWER); 3]),
+            held: Some((1.0, vec![0.0, 1.0, 0.0])),
+            ..RagdollControls::default()
+        };
+        let orders = drive(&mut Driver::default(), &ragdoll, &controls, &pose).unwrap();
+        // The original lets one bone go and moves another one. Only with the same order is that the same one.
+        assert_eq!(orders.held, [false, true, false]);
+        let [(bone, place)] = orders.moved.as_slice() else { panic!("{:?}", orders.moved) };
+        assert_eq!((*bone, place.translation), (2, Vec3::new(5.0, 0.0, -10.0)));
+    }
+
+    #[test]
+    fn an_actor_takes_over_only_the_part_that_is_not_animated() {
+        let (ragdoll, pose) = standing();
+        let bent = Quat::from_rotation_x(1.0);
+        let mut bodies = pose.in_model(ragdoll.skeleton());
+        bodies.bones[1].rotation = bent;
+        let mut driver = Driver::default();
+        for (animation, expected) in [(None, 1.0), (Some(0.25), 0.75), (Some(1.0), 0.0)] {
+            let powered = shares(1.0, [Some(POWER); 3]);
+            let controls = RagdollControls { powered, animation, ..RagdollControls::default() };
+            drive(&mut driver, &ragdoll, &controls, &pose).unwrap();
+            let scene = Scene { ragdoll: &ragdoll, controls: &controls, pose: &pose, place: Placement::IDENTITY };
+            let taken = driver.take_over(&scene, &bodies, &|_| false).unwrap();
+            let angle = taken.pose.bones[1].rotation.angle_between(Quat::IDENTITY);
+            assert!((angle - expected).abs() < 1e-2, "{animation:?}: {angle}");
+            assert_eq!(taken.place, None);
+            // What came off stays as it is at rest.
+            drive(&mut driver, &ragdoll, &controls, &pose).unwrap();
+            let taken = driver.take_over(&scene, &bodies, &|bone| bone == 1).unwrap();
+            assert!(taken.pose.bones[1].rotation.angle_between(Quat::IDENTITY) < 1e-3);
+        }
+    }
+
+    #[test]
+    fn an_actor_goes_where_the_ragdoll_lies() {
+        let (ragdoll, pose) = standing();
+        let there = Placement {
+            translation: Vec3::new(3.0, 4.0, 5.0),
+            rotation: Quat::from_rotation_y(0.5),
+            ..Placement::IDENTITY
+        };
+        let mut bodies = pose.in_model(ragdoll.skeleton());
+        bodies.bones.iter_mut().for_each(|bone| *bone = there * *bone);
+        for mode in [PlaceMode::Root, PlaceMode::Matched(Some([0, 1, 2]))] {
+            let powered = shares(1.0, [Some(POWER); 3]);
+            let controls = RagdollControls { powered, place: Some(mode), ..RagdollControls::default() };
+            let mut driver = Driver::default();
+            drive(&mut driver, &ragdoll, &controls, &pose).unwrap();
+            let scene = Scene { ragdoll: &ragdoll, controls: &controls, pose: &pose, place: Placement::IDENTITY };
+            let taken = driver.take_over(&scene, &bodies, &|_| false).unwrap();
+            let place = taken.place.unwrap();
+            assert!(place.translation.distance(there.translation) < 1e-3, "{mode:?}: {place:?}");
+            assert!(place.rotation.angle_between(there.rotation) < 1e-3, "{mode:?}: {place:?}");
+            assert!(taken.pose.bones[2].translation.distance(pose.bones[2].translation) < 1e-3);
+        }
+    }
+
+    #[test]
+    fn following_begins_where_the_ragdoll_lay() {
+        let (ragdoll, pose) = standing();
+        let mut bodies = pose.in_model(ragdoll.skeleton());
+        bodies.bones[1].rotation = Quat::from_rotation_x(1.0);
+        let limp = RagdollControls { powered: shares(1.0, [Some(LIMP); 3]), ..RagdollControls::default() };
+        let mut driver = Driver::default();
+        drive(&mut driver, &ragdoll, &limp, &pose).unwrap();
+        let scene = Scene { ragdoll: &ragdoll, controls: &limp, pose: &pose, place: Placement::IDENTITY };
+        driver.take_over(&scene, &bodies, &|_| false);
+
+        let followed = shares(1.0, [Some(Follow::default()); 3]);
+        let controls = RagdollControls { followed, begin: Some(1.0), ..RagdollControls::default() };
+        // After a part of the time, it is that part of the way.
+        for expected in [1.0, 0.75, 0.5, 0.25, 0.0] {
+            let orders = drive(&mut driver, &ragdoll, &controls, &pose).unwrap();
+            let angle = orders.pose.bones[1].rotation.angle_between(Quat::IDENTITY);
+            assert!((angle - expected).abs() < 1e-2, "{angle} and not {expected}");
+            assert_eq!(orders.followed.unwrap().is_new, expected == 1.0);
+        }
+    }
+}

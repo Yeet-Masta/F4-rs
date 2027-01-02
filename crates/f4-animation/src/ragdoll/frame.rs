@@ -81,3 +81,43 @@ impl Candidates {
 fn rotation_of([x, y, z]: [Vec3; 3]) -> Quat {
     Quat::from_mat3(&Mat3::from_cols(x, y, z))
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::{Quat, Vec3};
+
+    use super::{Candidates, Marks};
+    use crate::{
+        pose::{Placement, Pose},
+        ragdoll::Ragdoll,
+    };
+
+    #[test]
+    fn three_bones_have_to_be_different_and_there() {
+        assert!(Marks::new([0, 1, 2], 3).is_some());
+        assert!([[0, 1, 1], [0, 0, 2], [2, 1, 2], [0, 1, 3]].iter().all(|marks| Marks::new(*marks, 3).is_none()));
+    }
+
+    fn turned(pose: &Pose, rotation: Quat) -> Pose {
+        let place = Placement { rotation, ..Placement::IDENTITY };
+        Pose { bones: pose.bones.iter().map(|bone| place * *bone).collect() }
+    }
+
+    #[test]
+    fn who_lies_on_the_back_is_found_whatever_the_heading() {
+        let ragdoll = Ragdoll::standing(vec![0, 1, 2]);
+        let upright = ragdoll.skeleton().rest_pose().in_model(ragdoll.skeleton());
+        let quarter = std::f32::consts::FRAC_PI_2;
+        let poses = [0.0, -quarter, quarter].map(|angle| turned(&upright, Quat::from_rotation_x(angle)));
+        let marks = ragdoll.marks([0, 1, 2]).unwrap();
+        let candidates = Candidates::new(marks, Vec3::Z, poses.iter());
+        for (index, pose) in poses.iter().enumerate() {
+            for heading in [0.0, 1.0, 3.0] {
+                let nearly = turned(pose, Quat::from_rotation_z(heading) * Quat::from_rotation_x(0.1));
+                let (found, error) = candidates.find(&nearly).unwrap();
+                assert!(found == index && error < 0.1, "{found} for {index}, {error}");
+            }
+        }
+        assert_eq!(Candidates::new(marks, Vec3::Z, [].iter()).find(&upright), None);
+    }
+}
