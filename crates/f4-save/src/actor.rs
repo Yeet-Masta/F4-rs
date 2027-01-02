@@ -1,8 +1,19 @@
 //! What changed about an actor.
 
+pub mod fight;
+pub mod mind;
+pub mod movement;
+pub mod player;
+
 use f4_formats::Result;
 use f4_forms::FormId;
 
+pub use self::{
+    fight::Fight,
+    mind::{LastThought, Mind},
+    movement::Movement,
+    player::SavedPlayer,
+};
 use crate::{
     Reader, ReferenceChanges, Writer,
     extra::{ActorValues, Magic},
@@ -39,55 +50,26 @@ pub enum Attention {
     Low = 3,
 }
 
-/// What only actors have, as far as it is known.
-///
-/// It can end with bytes, in which forms are named by their places in the save's [list](crate::FormNumbers).
+/// What only actors have, in the order of the file.
 #[derive(Clone, Debug, PartialEq)]
-pub enum OnlyActor {
-    /// They think. What they think is not known yet, and neither is anything behind it.
-    Thinking {
-        /// When they thought last.
-        last: LastThought,
-        /// The rest.
-        unread: Vec<u8>,
-    },
-    /// They do not think, but something still controls how they move. That is not known yet, and neither is anything
-    /// behind it.
-    Moving {
-        /// How they are.
-        condition: Box<Condition>,
-        /// How they move, and the rest.
-        unread: Vec<u8>,
-    },
-    /// They do not think, but fight. That is not known yet, and neither is anything behind it.
-    Fighting {
-        /// How they are.
-        condition: Box<Condition>,
-        /// What the running game notes about them. The bits are not known yet.
-        flags: u32,
-        /// How they fight, and the rest.
-        unread: Vec<u8>,
-    },
-    /// Everything is known.
-    Idle {
-        /// How they are.
-        condition: Box<Condition>,
-        /// What the running game notes about them. The bits are not known yet.
-        flags: u32,
-        /// The rest.
-        circumstances: Box<Circumstances>,
-    },
+pub struct OnlyActor {
+    /// What they think, if they do.
+    pub mind: Option<Box<Mind>>,
+    /// How they are.
+    pub condition: Box<Condition>,
+    /// How they move, if something controls that.
+    pub movement: Option<Box<Movement>>,
+    /// What the running game notes about them. The bits are not known yet.
+    pub flags: u32,
+    /// How they fight, if they do.
+    pub fight: Option<Box<Fight>>,
+    /// What else there is about them.
+    pub circumstances: Box<Circumstances>,
+    /// What only the player has.
+    pub player: Option<Box<SavedPlayer>>,
 }
 
 fields! {
-    /// When an actor thought last.
-    pub struct LastThought {
-        /// The hour of the day, or -1.
-        pub hour: f32,
-        /// The day. Where its numbers begin is not known yet.
-        pub day: u32,
-    }
-
     /// How an actor is. Times are in seconds.
     pub struct Condition {
         /// Which sounds tell the actor when they end.
@@ -337,7 +319,7 @@ impl ChangedActor {
         let flags = reader.read()?;
         let reference = ChangedReference::read(changes, ACTOR_EXTRA, &mut reader)?;
         let actor = match &reference.unread {
-            None => Some(OnlyActor::read(attention.is_some(), &mut reader)?),
+            None => Some(OnlyActor::read(form, attention, &mut reader)?),
             Some(_) => None,
         };
         reader.finish()?;
@@ -357,47 +339,31 @@ impl ChangedActor {
 }
 
 impl OnlyActor {
-    fn read(is_thinking: bool, reader: &mut Reader<'_>) -> Result<Self> {
-        if is_thinking {
-            return Ok(Self::Thinking { last: Field::read(reader)?, unread: reader.rest().to_vec() });
-        }
-        let condition = Box::new(Field::read(reader)?);
-        if Field::read(reader)? {
-            return Ok(Self::Moving { condition, unread: reader.rest().to_vec() });
-        }
-        let flags = reader.read()?;
-        if Field::read(reader)? {
-            return Ok(Self::Fighting { condition, flags, unread: reader.rest().to_vec() });
-        }
-        Ok(Self::Idle { condition, flags, circumstances: Box::new(Field::read(reader)?) })
+    /// The player, as a form.
+    const PLAYER: FormId = FormId(0x14);
+
+    fn read(form: FormId, attention: Option<Attention>, reader: &mut Reader<'_>) -> fields::Result<Self> {
+        Ok(Self {
+            mind: attention.map(|attention| Mind::read(attention, reader).map(Box::new)).transpose()?,
+            condition: Field::read(reader)?,
+            movement: Field::read(reader)?,
+            flags: Field::read(reader)?,
+            fight: Field::read(reader)?,
+            circumstances: Field::read(reader)?,
+            player: read_part(reader, form == Self::PLAYER)?,
+        })
     }
 
     fn write(&self, writer: &mut Writer<'_>) {
-        match self {
-            Self::Thinking { last, unread } => {
-                last.write(writer);
-                writer.bytes(unread);
-            }
-            Self::Moving { condition, unread } => {
-                condition.write(writer);
-                true.write(writer);
-                writer.bytes(unread);
-            }
-            Self::Fighting { condition, flags, unread } => {
-                condition.write(writer);
-                false.write(writer);
-                flags.write(writer);
-                true.write(writer);
-                writer.bytes(unread);
-            }
-            Self::Idle { condition, flags, circumstances } => {
-                condition.write(writer);
-                false.write(writer);
-                flags.write(writer);
-                false.write(writer);
-                circumstances.write(writer);
-            }
+        if let Some(mind) = &self.mind {
+            mind.write(writer);
         }
+        self.condition.write(writer);
+        self.movement.write(writer);
+        self.flags.write(writer);
+        self.fight.write(writer);
+        self.circumstances.write(writer);
+        write_part(&self.player, writer);
     }
 }
 
