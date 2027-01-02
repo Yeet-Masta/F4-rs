@@ -1,5 +1,6 @@
 //! `f4_gameplay::triggers` against the game: made-up people are animated in both, and do the same.
 
+mod census;
 mod files;
 mod game_side;
 mod handlers;

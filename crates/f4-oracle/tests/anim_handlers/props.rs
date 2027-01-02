@@ -65,8 +65,6 @@ struct Cast {
     layer: usize,
     /// What is read from a save, last first.
     numbers: RefCell<Vec<u32>>,
-    /// Who asks for a model now.
-    asks: Cell<u32>,
     /// The bytes of a save.
     bytes: usize,
 }
@@ -77,6 +75,8 @@ thread_local! {
     static NOTES: RefCell<Vec<Note>> = const { RefCell::new(Vec::new()) };
     static IS_URGENT: Cell<bool> = const { Cell::new(false) };
     static IS_HIDDEN: Cell<bool> = const { Cell::new(false) };
+    /// Which thing gets its model now.
+    static ATTACHING: Cell<u32> = const { Cell::new(0) };
     static IS_ATTACHING: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -116,7 +116,6 @@ fn all_held() -> Vec<usize> {
 extern "win64" fn model_of(person: usize) -> usize {
     cast(|cast| {
         let number = cast.people.iter().position(|one| *one == person).expect("somebody");
-        cast.asks.set(number as u32);
         if WORLD.get().has_model[number] { cast.models[number] } else { 0 }
     })
 }
@@ -135,12 +134,10 @@ extern "win64" fn worn(_: usize, _: bool) -> usize {
 /// The game goes on with the animation once the thing is attached.
 extern "win64" fn update_animation(person: usize) {
     let number = cast(|cast| cast.people.iter().position(|one| *one == person).expect("somebody")) as u32;
-    let (_, thing) = ATTACHING.get();
+    let thing = ATTACHING.get();
     did(Note::Attach(number, thing, !IS_HIDDEN.get()));
     IS_ATTACHING.set(false);
 }
-
-thread_local!(static ATTACHING: Cell<(u32, u32)> = const { Cell::new((0, 0)) });
 
 extern "win64" fn hide(node: usize, hides: bool) {
     // SAFETY: the flags of a node, whose first says whether it is hidden. Saves look there.
@@ -163,8 +160,9 @@ extern "win64" fn as_node(node: usize) -> usize {
 
 extern "win64" fn model_name(form: usize) -> usize {
     // SAFETY: the form of the test, of which this is a part.
-    ATTACHING.set((0, unsafe { at(form - 0x20 + 0x14) }));
-    (IS_ATTACHING.set(true), IS_HIDDEN.set(false));
+    ATTACHING.set(unsafe { at(form - 0x20 + 0x14) });
+    IS_ATTACHING.set(true);
+    IS_HIDDEN.set(false);
     c"Cup.nif".as_ptr().addr()
 }
 
@@ -218,10 +216,10 @@ stand_ins! { functions:
     0x1_40d5_8ae0 remove_node(_: usize, _: usize) {}
     0x1_41c8_e0c0 model_by_name(_: usize, to: &mut usize, _: usize) -> u32 { *to = cast(|cast| cast.node); 0 }
     // Some things say themselves where they belong.
-    0x1_401c_26a0 place_of_model(_: usize) -> usize { usize::from(ATTACHING.get().1 % 2 == 0) }
-    0x1_41b9_7a10 graph_of_model(_: usize, _: usize) -> usize { usize::from(ATTACHING.get().1 % 3 == 0) }
+    0x1_401c_26a0 place_of_model(_: usize) -> usize { usize::from(ATTACHING.get() % 2 == 0) }
+    0x1_41b9_7a10 graph_of_model(_: usize, _: usize) -> usize { usize::from(ATTACHING.get() % 3 == 0) }
     0x1_41b9_4b00 copy(_: usize) -> usize { new_node() }
-    0x1_401c_2e60 dress(_: usize, model: usize, _: u32, _: bool) -> usize { if ATTACHING.get().1 == FIRST_THING + 1 { model } else { 0 } }
+    0x1_401c_2e60 dress(_: usize, model: usize, _: u32, _: bool) -> usize { if ATTACHING.get() == FIRST_THING + 1 { model } else { 0 } }
     0x1_401c_26e0 hang(_: usize, _: usize) {}
     0x1_401c_1e60 load_part(_: usize, _: u32, _: usize, _: usize) -> usize { new_node() }
     0x1_4082_18e0 new_graph(_: usize, _: usize, _: u32) {}
@@ -345,12 +343,15 @@ const SAVING: usize = 0x1_45a7_3360;
 fn prepare(game: &mut Game) -> Patch {
     let patch = Patch::new(game, &functions());
     let person = || {
-        let person = object(0x1200, &[
-            (0x460, model_of as *const _),
-            (0x508, worn as *const _),
-            (0x510, worn as *const _),
-            (0x7d8, update_animation as *const _),
-        ]);
+        let person = object(
+            0x1200,
+            &[
+                (0x460, model_of as *const _),
+                (0x508, worn as *const _),
+                (0x510, worn as *const _),
+                (0x7d8, update_animation as *const _),
+            ],
+        );
         // SAFETY: an actor is smaller.
         unsafe {
             write(person + 0x1a, 0x41u8);
@@ -378,7 +379,6 @@ fn prepare(game: &mut Game) -> Patch {
         node: new_node(),
         layer: zeros(0x20),
         numbers: RefCell::default(),
-        asks: Cell::new(0),
         bytes: zeros(0x10000),
         people,
     };
@@ -468,9 +468,9 @@ fn theirs(game: &Game, act: &Act) {
         Act::FinishLoading => call!(game, 0x1_40f8_e2f0, fn(usize), props),
         Act::Restore(saved) => {
             let things = saved.objects.0.iter();
-            let numbers = [saved.input_layer, saved.objects.0.len() as u32].into_iter().chain(
-                things.flat_map(|prop| [prop.holder.0, prop.object.0, u32::from(prop.is_visible)]),
-            );
+            let numbers = [saved.input_layer, saved.objects.0.len() as u32]
+                .into_iter()
+                .chain(things.flat_map(|prop| [prop.holder.0, prop.object.0, u32::from(prop.is_visible)]));
             let numbers = numbers.collect::<Vec<_>>().into_iter().rev().collect();
             cast(|cast| cast.numbers.replace(numbers));
             let buffer = object(0x20, &[(0x8, version as *const _)]);

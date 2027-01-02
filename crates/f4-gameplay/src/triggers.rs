@@ -256,6 +256,7 @@ impl<O: Others> Animated<'_, O> {
     /// `Enter` and `Exit` for the states of a graph.
     ///
     /// Returns whether that answered the event. Otherwise it may still mean something to others.
+    #[expect(clippy::too_many_lines, reason = "one line for each trigger reads better than several halves of a list")]
     pub fn trigger(&mut self, trigger: Trigger, payload: &str) -> bool {
         match trigger {
             Trigger::WeaponSwing => self.swing(payload),
@@ -331,12 +332,8 @@ impl<O: Others> Animated<'_, O> {
             Trigger::DisablePitch => self.allow_pitch(false),
             Trigger::Jump => self.jump(),
             Trigger::IdleDialogueUnlock => self.repeat_idle(),
-            Trigger::AnimatedCameraStart => {
-                self.act(Deed::AnimateCamera { name: Name::new(payload), from_here: false })
-            }
-            Trigger::AnimatedCameraDeltaStart => {
-                self.act(Deed::AnimateCamera { name: Name::new(payload), from_here: true })
-            }
+            Trigger::AnimatedCameraStart => self.animate_camera(payload, false),
+            Trigger::AnimatedCameraDeltaStart => self.animate_camera(payload, true),
             Trigger::AnimatedCameraEnd => self.act(Deed::EndCameraAnimation),
             Trigger::AttachToFurniture => self.attach_to_furniture(payload),
             Trigger::DetachFromFurniture => self.act(Deed::Detach),

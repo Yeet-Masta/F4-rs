@@ -10,13 +10,13 @@ use f4_ai::movement::body::fall::Jumps;
 use f4_core::name::Name;
 use f4_forms::{FormId, Link};
 use f4_gameplay::triggers::{
-    Animation, AwakeSound, Channel, Deed, Furniture, Mover, Others, Rules, Trigger, View, VoiceStep, Walker,
+    Animation, AwakeSound, Channel, Deed, Furniture, Mover, Others, Rules, Trigger, View, VoiceStep, Walker, Weapon,
 };
 use f4_oracle::game::Game;
 use glam::Vec3;
 
 use super::{
-    memory::{Patch, at, name, object, pooled, stand_ins, table, text, write, zeros},
+    memory::{Patch, at, name, object, stand_ins, table, text, write, zeros},
     stage::{ATTACKS, MOVER_COUNT, Note, RESTS, Stage, actor, did, number, reference, stage, who},
 };
 
@@ -103,8 +103,6 @@ pub struct Cast {
     cell: usize,
     race: usize,
     values: usize,
-    /// The names that the game has for the variables of graphs.
-    _names: usize,
 }
 
 thread_local! {
@@ -732,7 +730,7 @@ stand_ins! { functions:
     }
     0x1_40e7_3f40 throw(_: usize, whom: usize, from: usize, force: f32) {
         is_actor(from - place::POSITION);
-        did(Deed::Throw { whom: Some(actor(who_is(whom))).filter(|_| who_is(whom) != who::ACTOR), force });
+        did(Deed::Throw { whom: (who_is(whom) != who::ACTOR).then(|| actor(who_is(whom))), force });
     }
 
     // Animations with others.
@@ -876,6 +874,7 @@ stand_ins! { functions:
 
 thread_local! {
     /// A body of physics, which knows its node.
+    // SAFETY: the memory has just been made.
     static BODY: usize = { let body = zeros(0x20); unsafe { write(body + 0x10, node()) }; body };
     static MOVER: Cell<usize> = const { Cell::new(0) };
     static PHYSICS_THERE: Cell<usize> = const { Cell::new(0) };
@@ -972,9 +971,8 @@ fn set_walker() {
     }));
 }
 
-/// Makes the people and things. The stand-ins stay for as long as the second one lives.
-pub fn prepare(game: &mut Game) -> (Cast, Patch) {
-    let patch = Patch::new(game, &functions());
+/// Makes everybody and everything, by number.
+fn make_things() -> [usize; who::COUNT as usize] {
     let actor_functions: [(usize, *const c_void); 18] = [
         (0x198, as_reference as *const c_void),
         (0x2d0, floats as *const c_void),
@@ -1017,7 +1015,7 @@ pub fn prepare(game: &mut Game) -> (Cast, Patch) {
         ),
     ];
     let tables = parts.map(|(place, functions)| (place, table(functions)));
-    let things = std::array::from_fn(|number| {
+    std::array::from_fn(|number| {
         let thing = object(0x1200, &actor_functions);
         let is_thing = number as u32 >= who::RESERVED;
         // SAFETY: an actor of the game is smaller.
@@ -1030,7 +1028,13 @@ pub fn prepare(game: &mut Game) -> (Cast, Patch) {
             write(thing + place::BASE, form(0x2a, 0));
         }
         thing
-    });
+    })
+}
+
+/// Makes the people and things. The stand-ins stay for as long as the second one lives.
+pub fn prepare(game: &mut Game) -> (Cast, Patch) {
+    let patch = Patch::new(game, &functions());
+    let things = make_things();
     let values = zeros(0x800);
     for place in (0..0x800).step_by(8) {
         // SAFETY: the list is that large. Nobody looks at the values.
@@ -1074,7 +1078,6 @@ pub fn prepare(game: &mut Game) -> (Cast, Patch) {
         cell: zeros(0x10),
         race: zeros(0x400),
         values,
-        _names: pooled(game, "iSyncIdle"),
     };
     let list = zeros(EQUIPPED * 8);
     // SAFETY: the memory is large enough.
@@ -1097,7 +1100,7 @@ impl Cast {
     /// Lets everybody be as in `stage`, which is also set for the stand-ins.
     pub fn set(&self, game: &Game, rules: &Rules, staged: &Stage, payload: &str) {
         super::stage::set_stage(staged.clone());
-        let Stage { body, posture, weapons, .. } = staged;
+        let Stage { body, posture, .. } = staged;
         PAYLOAD.set(Some(Name::new(payload)));
         PHYSICS_THERE.set(if body.has_physics { PHYSICS_MEMORY.with(|memory| *memory) } else { 0 });
         TILTS.set(true);
@@ -1153,18 +1156,6 @@ impl Cast {
             write(self.walker + 0x304, u32::MAX);
             write(self.walker + 0x334, [1.0f32; 2]);
 
-            *game.global::<usize>(PLAYER) = if body.is_player { person } else { player };
-            *game.global::<usize>(PLAYER_CHARACTER) = player;
-            *game.global::<usize>(CAMERA) = self.camera;
-            *game.global::<usize>(VATS) = self.vats;
-            *game.global::<usize>(PIPBOY) = self.pipboy;
-            *game.global::<usize>(STIMPAK) = self.potion + 1;
-            *game.global::<usize>(STEALTH_BOY) = self.potion;
-            *game.global::<usize>(OTHER_VIEW) = VIEW_LABEL;
-            *game.global::<usize>(NOT_FETCHED) = FETCH_LABEL;
-            // The flags with which the game says what a thread does.
-            *game.thread_local::<u32>(0x8bc) = bit(body.is_loading, 3);
-
             for (number, furniture) in [(who::RESERVED, &staged.reserved), (who::OCCUPIED, &staged.occupied)] {
                 let Some(furniture) = furniture else {
                     continue;
@@ -1187,6 +1178,31 @@ impl Cast {
                     write(self.shout + (place + 5) * 0x18, seconds);
                 }
             }
+        }
+        self.set_weapons(&staged.weapons);
+        set_casters();
+        game_rules(game, rules);
+        let player = self.things[who::PLAYER as usize];
+        // SAFETY: globals of the game.
+        unsafe {
+            *game.global::<usize>(PLAYER) = if staged.body.is_player { self.person() } else { player };
+            *game.global::<usize>(PLAYER_CHARACTER) = player;
+            *game.global::<usize>(CAMERA) = self.camera;
+            *game.global::<usize>(VATS) = self.vats;
+            *game.global::<usize>(PIPBOY) = self.pipboy;
+            *game.global::<usize>(STIMPAK) = self.potion + 1;
+            *game.global::<usize>(STEALTH_BOY) = self.potion;
+            *game.global::<usize>(OTHER_VIEW) = VIEW_LABEL;
+            *game.global::<usize>(NOT_FETCHED) = FETCH_LABEL;
+            // The flags with which the game says what a thread does.
+            *game.thread_local::<u32>(0x8bc) = u32::from(staged.body.is_loading) << 3;
+        }
+    }
+
+    /// Lets the actor have these weapons, by their slots.
+    fn set_weapons(&self, weapons: &[(u32, Weapon)]) {
+        // SAFETY: the weapons of the test, and its list of them.
+        unsafe {
             write(self.equipped + 0x10, weapons.len() as u32);
             for (place, (slot, weapon)) in weapons.iter().enumerate() {
                 let [form, numbers] = self.weapons[*slot as usize];
@@ -1202,7 +1218,7 @@ impl Cast {
                         write(numbers + own, sound);
                     }
                 }
-                let automatic = bit(weapon.is_automatic, 15);
+                let automatic = u32::from(weapon.is_automatic) << 15;
                 write(form + 0x1a8 + AUTOMATIC - 0x10, if numbers == 0 { automatic } else { !automatic });
                 if numbers != 0 {
                     write(numbers + AUTOMATIC, automatic);
@@ -1212,8 +1228,6 @@ impl Cast {
         for (place, (_, weapon)) in weapons.iter().enumerate() {
             set_equipped_state(place, weapon.attack as u32);
         }
-        set_casters();
-        game_rules(game, rules);
     }
 
     /// Who is animated.

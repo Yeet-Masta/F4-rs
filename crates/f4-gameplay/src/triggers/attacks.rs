@@ -222,13 +222,19 @@ impl<O: Others> Animated<'_, O> {
 
     fn set_gun(&mut self, state: Gun, begins: bool) {
         let before = self.posture.gun;
-        if begins {
-            self.posture.gun.begin(state)
-        } else {
-            self.posture.gun.end(state)
-        }
+        self.change_gun_quietly(state, begins);
         if self.posture.gun != before {
             self.act_if_thinking(Deed::NoteGun);
+        }
+    }
+
+    /// Changes how they hold the gun without telling anybody.
+    fn change_gun_quietly(&mut self, state: Gun, begins: bool) {
+        let gun = &mut self.posture.gun;
+        if begins {
+            gun.begin(state);
+        } else {
+            gun.end(state);
         }
     }
 
@@ -236,12 +242,7 @@ impl<O: Others> Animated<'_, O> {
         let Some(change) = Change::of(payload) else {
             return;
         };
-        // Nobody hears of this change of the gun.
-        if change.begins() {
-            self.posture.gun.begin(Gun::Reloading);
-        } else {
-            self.posture.gun.end(Gun::Reloading);
-        }
+        self.change_gun_quietly(Gun::Reloading, change.begins());
         self.act(Deed::ShowReloading(change.begins()));
     }
 

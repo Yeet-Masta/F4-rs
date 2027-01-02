@@ -12,6 +12,10 @@ impl<O: Others> Animated<'_, O> {
         }
     }
 
+    pub(super) fn animate_camera(&mut self, payload: &str, from_here: bool) {
+        self.act(Deed::AnimateCamera { name: Name::new(payload), from_here });
+    }
+
     pub(super) fn override_pitch(&mut self, overrides: bool) {
         if self.body.player.is_first_person {
             self.act(Deed::OverridePitch(overrides));

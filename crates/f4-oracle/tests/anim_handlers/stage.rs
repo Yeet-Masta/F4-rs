@@ -178,118 +178,127 @@ fn furniture(random: &mut Random, number: u32) -> Furniture {
     }
 }
 
+/// What is true or not about somebody.
+fn random_flags(random: &mut Random) -> Body {
+    let mut flag = || chance(random, 2);
+    let player = Player {
+        is_switching_view: flag(),
+        is_in_combat: flag(),
+        is_first_person: flag(),
+        aimed_at: flag().then(|| actor(who::AIMED_AT)),
+        bow_time_factor: if flag() { 0.5 } else { 0.75 },
+        is_time_taken: flag(),
+        is_bow_zoomed: flag(),
+        is_pipboy_starting: flag(),
+        orders_healing: flag(),
+        helper: flag().then(|| actor(who::HELPER)),
+        helper_has_stealth_boy: flag(),
+        has_chosen_stimpak: flag(),
+    };
+    Body {
+        key: actor(who::ACTOR),
+        is_player: flag(),
+        is_dead: flag() && flag(),
+        is_dead_for_good: flag(),
+        is_death_held: flag(),
+        is_watched: flag(),
+        is_on_mount: flag() && flag(),
+        mount: flag().then(|| actor(who::MOUNT)),
+        has_model: flag() || flag(),
+        has_physics: flag() || flag(),
+        has_walker: flag() || flag(),
+        is_supported: flag(),
+        is_swimming: flag(),
+        is_mount: flag(),
+        scale: 1.0,
+        is_walker_in_physics: flag() || flag(),
+        has_ragdoll: flag(),
+        is_ragdoll_in_physics: flag(),
+        knows_physics: flag(),
+        graph_runs: flag(),
+        get_up_type: 0,
+        should_aim: flag().then(&mut flag),
+        mover: None,
+        is_in_combat: flag(),
+        wears_power_armor: flag() && flag(),
+        has_own_power_armor: flag(),
+        only_swims: flag() && flag(),
+        floats: flag(),
+        stays_in_furniture: flag(),
+        is_loading: flag() && flag() && flag(),
+        can_fall: flag(),
+        partner: flag().then(|| actor(who::PARTNER)),
+        scene_partner: flag().then(|| actor(who::SCENE)),
+        door: flag().then(|| reference(who::DOOR)),
+        fetched: flag().then(|| Fetched {
+            key: reference(who::FETCHED),
+            is_with_player: flag() && flag(),
+            resists: flag() && flag(),
+        }),
+        is_uninterruptible: flag(),
+        is_to_be_interrupted: flag(),
+        has_idle: flag(),
+        has_stimpak: flag(),
+        has_stealth_boy: flag(),
+        player,
+        ..Body::default()
+    }
+}
+
+fn random_body(random: &mut Random) -> Body {
+    let landing = Landing {
+        place: Vec3::from_array(std::array::from_fn(|_| random.between(-9000.0, 9000.0))),
+        heading: random.between(-3.0, 3.0),
+        marker: maybe(random, reference(who::MARKER)),
+    };
+    let shout = Shout {
+        variation: random.below(4).checked_sub(1),
+        recovery: std::array::from_fn(|_| random.between(1.0, 90.0)),
+        recovery_factor: random.between(0.1, 2.0),
+    };
+    let opponent = Opponent { key: actor(who::OPPONENT), can_fall: !chance(random, 3), attention: attention(random) };
+    Body {
+        attention: attention(random),
+        get_up_type: random.below(4) as i32,
+        scale: random.between(0.1, 3.0),
+        mover: MOVERS.get(random.below(4) as usize).copied(),
+        rest: RESTS[random.below(9) as usize],
+        weapon_slot: random.below(3),
+        striking_slot: random.below(10).checked_sub(5),
+        opponent: maybe(random, opponent),
+        landing: maybe(random, landing),
+        voice: if chance(random, 3) { VoiceStep::Charging } else { VoiceStep::Ready },
+        shout: Some(shout),
+        ..random_flags(random)
+    }
+}
+
+fn random_posture(random: &mut Random, rest: Rest) -> Posture {
+    Posture {
+        flight: Flight::from_number(random.below(4) as u8),
+        knocked: KnockedDown::from_number(random.below(9) as u8),
+        tracks_with_head: chance(random, 2),
+        is_reanimating: chance(random, 4),
+        weapon: Place::from_number(random.below(6) as u8),
+        gun: Gun::from_number(random.below(9) as u8),
+        recoil: Recoil::from_number(random.below(3) as u8),
+        is_staggered: chance(random, 2),
+        // The game tells from this whether somebody sits, and the rest from their furniture.
+        interacting: match rest {
+            Rest::Up => Interacting::No,
+            Rest::Sits | Rest::Sleeps => Interacting::Yes,
+            Rest::WantsToStand | Rest::WantsToWake => Interacting::Ending,
+            _ => Interacting::Beginning,
+        },
+        turns_to_look: chance(random, 2),
+        ..Posture::default()
+    }
+}
+
 impl Stage {
     pub fn random(random: &mut Random) -> Self {
-        let mut flag = || chance(random, 2);
-        let player = Player {
-            is_switching_view: flag(),
-            is_in_combat: flag(),
-            is_first_person: flag(),
-            aimed_at: flag().then(|| actor(who::AIMED_AT)),
-            bow_time_factor: if flag() { 0.5 } else { 0.75 },
-            is_time_taken: flag(),
-            is_bow_zoomed: flag(),
-            is_pipboy_starting: flag(),
-            orders_healing: flag(),
-            helper: flag().then(|| actor(who::HELPER)),
-            helper_has_stealth_boy: flag(),
-            has_chosen_stimpak: flag(),
-        };
-        let body = Body {
-            key: actor(who::ACTOR),
-            is_player: flag(),
-            is_dead: flag() && flag(),
-            is_dead_for_good: flag(),
-            is_death_held: flag(),
-            is_watched: flag(),
-            is_on_mount: flag() && flag(),
-            mount: flag().then(|| actor(who::MOUNT)),
-            has_model: flag() || flag(),
-            has_physics: flag() || flag(),
-            has_walker: flag() || flag(),
-            is_supported: flag(),
-            is_swimming: flag(),
-            is_mount: flag(),
-            scale: 1.0,
-            is_walker_in_physics: flag() || flag(),
-            has_ragdoll: flag(),
-            is_ragdoll_in_physics: flag(),
-            knows_physics: flag(),
-            graph_runs: flag(),
-            get_up_type: 0,
-            should_aim: flag().then(&mut flag),
-            mover: None,
-            is_in_combat: flag(),
-            wears_power_armor: flag() && flag(),
-            has_own_power_armor: flag(),
-            only_swims: flag() && flag(),
-            floats: flag(),
-            stays_in_furniture: flag(),
-            is_loading: flag() && flag() && flag(),
-            can_fall: flag(),
-            partner: flag().then(|| actor(who::PARTNER)),
-            scene_partner: flag().then(|| actor(who::SCENE)),
-            door: flag().then(|| reference(who::DOOR)),
-            fetched: flag().then(|| Fetched {
-                key: reference(who::FETCHED),
-                is_with_player: flag() && flag(),
-                resists: flag() && flag(),
-            }),
-            is_uninterruptible: flag(),
-            is_to_be_interrupted: flag(),
-            has_idle: flag(),
-            has_stimpak: flag(),
-            has_stealth_boy: flag(),
-            player,
-            ..Body::default()
-        };
-        let loses_spell = flag() && flag();
-        let has_node = flag();
-        let landing = Landing {
-            place: Vec3::from_array(std::array::from_fn(|_| random.between(-9000.0, 9000.0))),
-            heading: random.between(-3.0, 3.0),
-            marker: maybe(random, reference(who::MARKER)),
-        };
-        let shout = Shout {
-            variation: random.below(4).checked_sub(1),
-            recovery: std::array::from_fn(|_| random.between(1.0, 90.0)),
-            recovery_factor: random.between(0.1, 2.0),
-        };
-        let opponent =
-            Opponent { key: actor(who::OPPONENT), can_fall: !chance(random, 3), attention: attention(random) };
-        let body = Body {
-            attention: attention(random),
-            get_up_type: random.below(4) as i32,
-            scale: random.between(0.1, 3.0),
-            mover: MOVERS.get(random.below(4) as usize).copied(),
-            rest: RESTS[random.below(9) as usize],
-            weapon_slot: random.below(3),
-            striking_slot: random.below(10).checked_sub(5),
-            opponent: maybe(random, opponent),
-            landing: maybe(random, landing),
-            voice: if chance(random, 3) { VoiceStep::Charging } else { VoiceStep::Ready },
-            shout: Some(shout),
-            ..body
-        };
-        let posture = Posture {
-            flight: Flight::from_number(random.below(4) as u8),
-            knocked: KnockedDown::from_number(random.below(9) as u8),
-            tracks_with_head: chance(random, 2),
-            is_reanimating: chance(random, 4),
-            weapon: Place::from_number(random.below(6) as u8),
-            gun: Gun::from_number(random.below(9) as u8),
-            recoil: Recoil::from_number(random.below(3) as u8),
-            is_staggered: chance(random, 2),
-            // The game tells from this whether somebody sits, and the rest from their furniture.
-            interacting: match body.rest {
-                Rest::Up => Interacting::No,
-                Rest::Sits | Rest::Sleeps => Interacting::Yes,
-                Rest::WantsToStand | Rest::WantsToWake => Interacting::Ending,
-                _ => Interacting::Beginning,
-            },
-            turns_to_look: chance(random, 2),
-            ..Posture::default()
-        };
+        let body = random_body(random);
+        let posture = random_posture(random, body.rest);
         let weapons = (0..5).filter(|_| !chance(random, 3)).collect::<Vec<_>>();
         let weapons = weapons.into_iter().map(|slot| (slot, weapon(random, slot))).collect();
         let casting = std::array::from_fn(|_| {
@@ -314,11 +323,11 @@ impl Stage {
             weapons,
             blow: ATTACKS[random.below(7) as usize],
             casting,
-            loses_spell,
+            loses_spell: chance(random, 4),
             answers: random.number(),
             zoom: if chance(random, 2) { 0.0 } else { random.between(0.1, 20.0) },
             interacts_with,
-            has_node,
+            has_node: chance(random, 2),
             // Nobody is tied without physics, or with a model that is not there.
             prey: (!chance(random, 4) && body.has_physics).then_some(prey),
             objects: HashMap::from([(Name::new("AnimObjectCup"), 0xc0), (Name::new("AnimObjectPipe"), 0xc1)]),

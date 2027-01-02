@@ -9,7 +9,7 @@ use f4_oracle::game::{Game, game};
 use super::{
     call,
     game_side::{Cast, prepare},
-    memory::{Patch, at, name, pooled, zeros},
+    memory::{Patch, at, name, pooled},
     stage::{Note, Stage, stage},
 };
 
@@ -180,7 +180,6 @@ fn compare_all(triggers: impl Iterator<Item = Trigger>, seed: u32) {
         );
         assert!(seen.len() > 1 || does_nothing || only_posture, "{trigger:?} never does anything");
     }
-    let _ = zeros;
 }
 
 /// The triggers in four parts, so that they can be compared side by side if each runs in a process of its own.
