@@ -33,6 +33,7 @@ How it works, in short: a step of 1/60 second has 4 rounds, and a longer one has
 - `engine/member.rs`: `move_to_cell`, taken out of `update_cell`, since the solver looks for all cells before it changes the first.
 - `engine/motion.rs`: `NO_LIMIT` can be seen by the solver.
 - `tests/engine.rs`: two tests have no gravity now, as things fall.
+- `crates/f4-oracle/tests/contacts/both.rs`: bodies of the game get their group, as `main` asks for. The same lines are in group 12.
 
 ## Order: what has to be kept
 
