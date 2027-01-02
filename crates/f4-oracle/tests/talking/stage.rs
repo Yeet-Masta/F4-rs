@@ -44,20 +44,80 @@ pub struct Plugins {
 
 /// Reads the groups of the owner's plugins that dialogue needs, which takes much less time than reading all.
 pub fn plugins() -> Plugins {
+    read_plugins(|_| {})
+}
+
+/// The same with other flags, and with topics that are in no branch. The owner's plugins do not have all of these.
+pub fn changed_plugins() -> Plugins {
+    read_plugins(change_group)
+}
+
+/// How long the header of a record or group is.
+const HEADER: usize = 24;
+
+/// The size at the start of a record or group.
+fn size_of(data: &[u8]) -> usize {
+    u32::from_le_bytes(data[4..8].try_into().unwrap()) as usize
+}
+
+/// Changes flags of topics and answers in a group, as chance has it.
+fn change_group(group: &mut [u8]) {
+    /// Random, said once, for the player's activation, a refusal, the last random one, and for groups: whether they
+    /// count as said with their members, and whether they repeat freely.
+    const FLAGS: [u16; 7] = [0x2, 0x4, 0x8, 0x10, 0x20, 0x100, 0x800];
+    const IS_PACKED: u32 = 0x4_0000;
+    const IS_GROUP: u32 = 0x40;
+
+    let mut at = HEADER;
+    while at < group.len() {
+        let size = size_of(&group[at..]);
+        let tag: [u8; 4] = group[at..at + 4].try_into().unwrap();
+        if tag == *b"GRUP" {
+            change_group(&mut group[at..at + size]);
+            at += size;
+            continue;
+        }
+        let [flags, id] = [8, 12].map(|place| u32::from_le_bytes(group[at + place..][..4].try_into().unwrap()));
+        let fields = &mut group[at + HEADER..at + HEADER + size];
+        at += HEADER + size;
+        if flags & IS_PACKED != 0 || !matches!(&tag, b"DIAL" | b"INFO") {
+            continue;
+        }
+        let mut field = 0;
+        while field < fields.len() {
+            let size = usize::from(u16::from_le_bytes([fields[field + 4], fields[field + 5]]));
+            let (name, value) = fields[field..field + 6 + size].split_at_mut(6);
+            let dice = chance(id, 1);
+            match (&tag, &name[..4]) {
+                (b"DIAL", b"DATA") if dice % 2 == 0 => value[0] |= 1,
+                (b"DIAL", b"BNAM") if dice % 8 == 0 => value.fill(0),
+                (b"INFO", b"ENAM") if dice % 2 == 0 => {
+                    let most = if flags & IS_GROUP == 0 { 5 } else { 7 };
+                    let flag = FLAGS[dice as usize / 2 % most].to_le_bytes();
+                    value[0] ^= flag[0];
+                    value[1] ^= flag[1];
+                }
+                _ => {}
+            }
+            field += 6 + size;
+        }
+    }
+}
+
+fn read_plugins(change: impl Fn(&mut [u8])) -> Plugins {
     const WANTED: [[u8; 4]; 6] = [*b"QUST", *b"DIAL", *b"DLBR", *b"SCEN", *b"GLOB", *b"KYWD"];
-    /// How long the header of a record or group is.
-    const HEADER: usize = 24;
 
     let mut contents = HashMap::new();
     let found = data::files("esm").into_iter().map(|path| {
         let data = fs::read(&path).unwrap();
-        let size = |at: usize| u32::from_le_bytes(data[at + 4..at + 8].try_into().unwrap()) as usize;
-        let mut at = HEADER + size(0);
+        let mut at = HEADER + size_of(&data);
         let mut kept = data[..at].to_vec();
         while at < data.len() {
-            let end = at + size(at);
+            let end = at + size_of(&data[at..]);
             if WANTED.iter().any(|tag| *tag == data[at + 8..at + 12]) {
+                let start = kept.len();
                 kept.extend(&data[at..end]);
+                change(&mut kept[start..]);
             }
             at = end;
         }

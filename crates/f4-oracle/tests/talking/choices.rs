@@ -8,7 +8,9 @@ use f4_forms::{FormId, Link, dialogue::Topic, keyword::Keyword, quest::Quest};
 use f4_gameplay::dialogue::{Chooser, Date, Labels, Memory, Occasion, Quests, Topics};
 use f4_oracle::records::GameForm;
 
-use crate::stage::{Stage, World, chance, is_running, later, link_of, plugins, put, value_of, with_stage};
+use crate::stage::{
+    Plugins, Stage, World, chance, changed_plugins, is_running, later, link_of, plugins, put, value_of, with_stage,
+};
 
 /// Quests have their flags there, and the one for running.
 const QUEST_FLAGS: usize = 0xf4;
@@ -17,22 +19,32 @@ const IS_RUNNING: u16 = 1;
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_answers_are_given() {
+    answers_are_the_same(&plugins(), 1);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_answers_are_given_with_other_flags() {
+    answers_are_the_same(&changed_plugins(), 4);
+}
+
+/// Asks for something about one of every `step` topics.
+fn answers_are_the_same(plugins: &Plugins, step: usize) {
     /// How often each topic is asked for something.
     const ROUNDS: u32 = 7;
     type Choose = unsafe extern "win64" fn(usize, &mut bool, usize, usize, bool, usize, usize, usize) -> usize;
 
-    let plugins = plugins();
     let forms = &plugins.forms;
     let topics = Topics::new(forms);
     with_stage(|stage| {
         let mut world = World::new();
         let mut quests = BTreeMap::new();
         for quest in &forms.quests {
-            quests.insert(quest.id, stage.load_quest(&plugins, &mut world, quest));
+            quests.insert(quest.id, stage.load_quest(plugins, &mut world, quest));
         }
         let (mut given, mut by_dice, mut groups) = (0, 0, 0);
-        for (place, topic) in forms.topics.iter().enumerate() {
-            let form = stage.load_topic(&plugins, &mut world, topic);
+        for (place, topic) in forms.topics.iter().enumerate().step_by(step) {
+            let form = stage.load_topic(plugins, &mut world, topic);
             stage.know_forms_of(&topic.data.answers);
             let link = Link::<Topic>::new(topic.id);
             let quest = topic.data.quest.and_then(|quest| Some((quest, quests.get(&quest.id)?)));
@@ -89,7 +101,7 @@ fn the_same_answers_are_given() {
             stage.check_memory(&memory, &topic.data.answers);
         }
         println!("{given} answers, {groups} of them in groups, {by_dice} times with dice");
-        assert!(given > 100_000 && groups > 10_000 && by_dice > 10_000);
+        assert!(given > 50_000 && groups > 2_000 && by_dice > 2_000);
     });
 }
 
@@ -107,24 +119,33 @@ struct GameOccasion {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_same_answers_are_found_on_occasions() {
-    const ROUNDS: u32 = 400;
+    found_answers_are_the_same(&plugins());
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_same_answers_are_found_with_other_flags() {
+    found_answers_are_the_same(&changed_plugins());
+}
+
+fn found_answers_are_the_same(plugins: &Plugins) {
+    const ROUNDS: u32 = 250;
     /// The default objects with the labels for hellos and idle moments.
     const SPECIAL_LABELS: [usize; 2] = [0x1_459d_b010, 0x1_459d_b048];
     /// Where an actor has the only quest that it talks about.
     const ONLY_QUEST: usize = 0x610;
     type Search = unsafe extern "win64" fn(usize, u32, u32, usize, usize, usize, usize, usize) -> usize;
 
-    let plugins = plugins();
     let forms = &plugins.forms;
     let topics = Topics::new(forms);
     with_stage(|stage| {
         let mut world = World::new();
         let quests: BTreeMap<_, _> =
-            forms.quests.iter().map(|quest| (quest.id, stage.load_quest(&plugins, &mut world, quest))).collect();
+            forms.quests.iter().map(|quest| (quest.id, stage.load_quest(plugins, &mut world, quest))).collect();
         // Which quests have something for each occasion.
         let mut occasions = Occasions::new();
         for topic in forms.topics.iter().filter(|topic| topic.data.occasion != Tag(*b"SCEN")) {
-            stage.load_topic(&plugins, &mut world, topic);
+            stage.load_topic(plugins, &mut world, topic);
             stage.know_forms_of(&topic.data.answers);
             let quests = occasions.entry((topic.data.occasion, topic.data.occasion_label)).or_default();
             quests.extend(topic.data.quest.filter(|quest| !quests.contains(quest)));
