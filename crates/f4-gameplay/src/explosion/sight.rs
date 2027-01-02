@@ -1,7 +1,6 @@
 //! Whom walls protect from an explosion.
 
 use f4_world::ReferenceKey;
-use glam::Vec3;
 
 use super::{Explosion, Moment};
 

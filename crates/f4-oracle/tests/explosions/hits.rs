@@ -831,7 +831,7 @@ fn weapons_are_as_strong() {
         assert_eq!(seen, asked, "{round}");
         // The sign of a 0 does not count.
         assert!(
-            same(ours + 0.0, theirs),
+            ours == theirs || same(ours, theirs),
             "{round}: {ours} here, {theirs} in the game, {:?}",
             ours_weapon.map(|w| w.form.id)
         );
