@@ -1,6 +1,6 @@
 address,status,rust_path,note
 0x142355a60,todo,,
-0x142355a90,todo,,
+0x142355a90,dropped,,nothing that the game calls leads to it
 0x142355ad0,todo,,
 0x142355b70,todo,,
 0x142355b90,dropped,,nothing in the executable refers to it
@@ -16,13 +16,13 @@ address,status,rust_path,note
 0x142355c30,dropped,,nothing in the executable refers to it
 0x142355c40,dropped,,nothing in the executable refers to it
 0x142355c50,todo,,
-0x142355c60,todo,,
+0x142355c60,dropped,,nothing in the executable refers to it
 0x142355c70,todo,,
 0x142355c80,dropped,,nothing in the executable refers to it
 0x142355c90,dropped,,nothing in the executable refers to it
 0x142355ca0,dropped,,nothing in the executable refers to it
 0x142355cb0,dropped,,nothing in the executable refers to it
-0x142355cc0,todo,,
+0x142355cc0,dropped,,nothing in the executable refers to it
 0x142355cd0,dropped,,nothing in the executable refers to it
 0x142355ce0,dropped,,nothing in the executable refers to it
 0x142355cf0,dropped,,nothing in the executable refers to it
@@ -58,7 +58,7 @@ address,status,rust_path,note
 0x142356b80,todo,,
 0x142356bb0,todo,,
 0x142356be0,todo,,
-0x142356ec0,todo,,
+0x142356ec0,dropped,,nothing that the game calls leads to it
 0x142356f30,todo,,
 0x142356fa0,todo,,
 0x142356fc0,todo,,
@@ -68,19 +68,19 @@ address,status,rust_path,note
 0x142357270,todo,,
 0x1423573b0,todo,,
 0x1423574f0,todo,,
-0x142357580,todo,,
-0x142357680,todo,,
+0x142357580,dropped,,nothing in the executable refers to it
+0x142357680,dropped,,nothing in the executable refers to it
 0x1423576e0,todo,,
 0x142357a10,todo,,
 0x142357b40,todo,,
 0x142357ba0,todo,,
 0x142357ce0,todo,,
 0x142358060,todo,,
-0x142358130,todo,,
+0x142358130,dropped,,nothing that the game calls leads to it
 0x142358240,todo,,
 0x142358320,todo,,
 0x1423583c0,todo,,
-0x142358430,todo,,
+0x142358430,dropped,,nothing that the game calls leads to it
 0x1423584c0,todo,,
 0x142358520,todo,,
 0x142358570,todo,,
@@ -96,15 +96,15 @@ address,status,rust_path,note
 0x142359600,todo,,
 0x1423596b0,todo,,
 0x142359910,todo,,
-0x142359bb0,todo,,
+0x142359bb0,dropped,,nothing that the game calls leads to it
 0x142359d30,todo,,
 0x142359d80,todo,,
-0x142359ed0,todo,,
+0x142359ed0,dropped,,nothing that the game calls leads to it
 0x142359fd0,dropped,,nothing in the executable refers to it
 0x14235a090,todo,,
-0x14235a330,todo,,
+0x14235a330,dropped,,nothing that the game calls leads to it
 0x14235a760,todo,,
-0x14235a8e0,todo,,
+0x14235a8e0,dropped,,nothing that the game calls leads to it
 0x14235a9a0,todo,,
 0x14235b340,dropped,,nothing in the executable refers to it
 0x14235b4b0,dropped,,nothing in the executable refers to it
@@ -116,7 +116,7 @@ address,status,rust_path,note
 0x14235dc90,todo,,
 0x14235dcf0,dropped,,nothing in the executable refers to it
 0x14235ddf0,todo,,
-0x14235dfe0,todo,,
+0x14235dfe0,dropped,,nothing in the executable refers to it
 0x14235e0f0,dropped,,nothing in the executable refers to it
 0x14235e180,todo,,
 0x14235e390,dropped,,nothing in the executable refers to it
