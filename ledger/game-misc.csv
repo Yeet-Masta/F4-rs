@@ -38,7 +38,7 @@ address,status,rust_path,note
 0x140ca6ce0,todo,,
 0x140ca6d90,todo,,
 0x140ca6e10,todo,,
-0x140ca6f90,todo,,
+0x140ca6f90,ported,f4_ai::combat::actor::enmity::should_attack,crates/f4-oracle/tests/fighters/enmity.rs::the_same_people_are_enemies_and_friends
 0x140ca7020,todo,,
 0x140ca70c0,todo,,
 0x140ca7130,todo,,
