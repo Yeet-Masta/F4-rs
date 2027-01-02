@@ -275,7 +275,7 @@ fn the_same_people_are_in_the_lists() {
 }
 
 /// Where the class of a reference has the function that notes for saves that it changed.
-const ADD_CHANGE: usize = 0x68;
+pub const ADD_CHANGE: usize = 0x68;
 
 /// Compares everybody who comes along with somebody.
 fn compare_company(

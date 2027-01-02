@@ -3,6 +3,7 @@
 //! The game keeps its own lists and its own people, and goes through the same steps as ours. What both ask others comes
 //! from the same made-up world.
 
+mod along;
 mod crimes;
 mod going;
 mod in_sight;
