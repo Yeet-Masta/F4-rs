@@ -641,40 +641,25 @@ fn each_line_names_its_own_save() {
     });
 }
 
-/// The seeds of the games that are played. `F4_MENU_GAMES` asks for more or others, such as `20..100`.
-pub fn games() -> std::ops::Range<u32> {
-    const USUAL: std::ops::Range<u32> = 1..7;
+/// The seeds of the games that are played. `F4_MENU_GAMES` asks for others, such as `20..100`.
+pub fn games(usual: u32) -> std::ops::Range<u32> {
     let asked = std::env::var("F4_MENU_GAMES").ok();
     let range = asked.and_then(|asked| {
         let (first, end) = asked.split_once("..")?;
         Some(first.parse().ok()?..end.parse().ok()?)
     });
-    range.unwrap_or(USUAL)
+    range.unwrap_or(1..1 + usual)
 }
 
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn players_do_the_same_in_both() {
-    for seed in games() {
+    for seed in games(8) {
         let mut random = Random::new(seed);
         let world = any_world(&mut random);
         with_pair(world, seed, |pair| {
             pair.frames(2);
             pair.play(&mut random);
         });
-    }
-}
-
-impl Drop for Pair {
-    fn drop(&mut self) {
-        let pair = self;
-        for l in &pair.heard {
-            if l.contains("volume") {
-                eprintln!("VOL {l}")
-            }
-            if l.starts_with("call") || l.starts_with("request") || l.starts_with("quest") {
-                eprintln!("COV {}", l.split('(').next().unwrap())
-            }
-        }
     }
 }

@@ -52,7 +52,6 @@ mod global {
     pub const MUSIC_QUIETER: usize = 0x1_45ad_bf98;
     /// Whether the program has just begun, and begins with a video.
     pub const IS_FIRST: usize = 0x1_4380_8992;
-    pub const HAS_INTRO: usize = 0x1_4380_8993;
     /// The player agreed to leave without a save.
     pub const IS_AGREED: usize = 0x1_45a6_7da1;
     /// The page with mods.

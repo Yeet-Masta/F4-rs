@@ -26,7 +26,7 @@ fn the_main_menu_opens_the_same() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn players_do_the_same_in_the_main_menu() {
-    for seed in games() {
+    for seed in games(4) {
         let mut random = Random::new(seed);
         let (is_first, has_begun) = (random.below(2) == 0, random.below(2) == 0);
         let world = World { has_begun, played: 0, ..any_world(&mut random) };

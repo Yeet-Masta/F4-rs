@@ -124,18 +124,18 @@ fn is_same(ours: &Info, theirs: &Info, is_backdrop: bool) -> bool {
         && (ours.flags & HAS_SHADE == 0 || ours.part == theirs.part && ours.backdrop[..3] == theirs.backdrop[..3])
 }
 
-/// What only one side has. The order is compared, too, as later areas lie over the others.
+/// What only one side has. In the game the order depends on which page was shown before, so it is not compared.
 pub fn differences(ours: &Areas, theirs: &Areas) -> Vec<String> {
     let mut found = Vec::new();
-    for (ours, theirs, is_backdrop) in [(&ours[0], &theirs[0], false), (&ours[1], &theirs[1], true)] {
-        if ours.len() != theirs.len() {
-            found.push(format!("{} areas, not {} (backdrops: {is_backdrop})", ours.len(), theirs.len()));
+    for (index, is_backdrop) in [(0, false), (1, true)] {
+        let mut left = theirs[index].clone();
+        for one in &ours[index] {
+            match left.iter().position(|other| is_same(one, other, is_backdrop)) {
+                Some(place) => _ = left.swap_remove(place),
+                None => found.push(format!("only ours (backdrop: {is_backdrop}): {one:?}")),
+            }
         }
-        let pairs = ours.iter().zip(theirs).enumerate().filter(|(_, (one, other))| !is_same(one, other, is_backdrop));
-        found
-            .extend(pairs.map(|(index, (one, other))| {
-                format!("area {index} (backdrop: {is_backdrop}): {one:?}, not {other:?}")
-            }));
+        found.extend(left.iter().map(|other| format!("missing (backdrop: {is_backdrop}): {other:?}")));
     }
     found
 }
