@@ -186,7 +186,7 @@ address,status,rust_path,note
 0x141df43a0,dropped,,nothing in the executable refers to it
 0x141df43b0,dropped,,nothing in the executable refers to it
 0x141df43c0,generated,,
-0x141df43d0,todo,,
+0x141df43d0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141df4410,generated,,
 0x141df4420,generated,,
 0x141df4480,dropped,,nothing in the executable refers to it
@@ -212,7 +212,7 @@ address,status,rust_path,note
 0x141df4c00,dropped,,nothing in the executable refers to it
 0x141df4c70,dropped,,nothing in the executable refers to it
 0x141df4d10,generated,,
-0x141df4d20,todo,,
+0x141df4d20,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141df4d60,generated,,
 0x141df4d70,generated,,
 0x141df4dd0,dropped,,nothing in the executable refers to it
@@ -249,11 +249,11 @@ address,status,rust_path,note
 0x141df5890,dropped,,nothing in the executable refers to it
 0x141df58e0,dropped,,nothing in the executable refers to it
 0x141df5940,todo,,
-0x141df59a0,todo,,
+0x141df59a0,generated,,
 0x141df5a20,dropped,,nothing in the executable refers to it
 0x141df5a90,dropped,,nothing in the executable refers to it
 0x141df5b20,generated,,
-0x141df5b30,todo,,
+0x141df5b30,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141df5b70,generated,,
 0x141df5b80,generated,,
 0x141df5be0,dropped,,nothing in the executable refers to it
@@ -353,14 +353,14 @@ address,status,rust_path,note
 0x141df7e80,dropped,,nothing in the executable refers to it
 0x141df7ed0,dropped,,only functions that nothing reaches refer to it
 0x141df7f20,todo,,
-0x141df7f90,todo,,
+0x141df7f90,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141df7fc0,generated,,
 0x141df7fd0,generated,,
 0x141df8050,dropped,,nothing in the executable refers to it
 0x141df8090,dropped,,nothing in the executable refers to it
 0x141df80d0,dropped,,nothing in the executable refers to it
-0x141df8120,todo,,
-0x141df81d0,todo,,
+0x141df8120,generated,,
+0x141df81d0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141df81f0,generated,,
 0x141df8200,generated,,
 0x141df8210,dropped,,nothing in the executable refers to it
@@ -383,8 +383,8 @@ address,status,rust_path,note
 0x141df8e50,generated,,
 0x141df8e70,generated,,
 0x141df8e80,generated,,
-0x141df8eb0,todo,,
-0x141df8ec0,todo,,
+0x141df8eb0,dropped,,hands out the description of a class; a class is a name for f4_formats::hkx::Object::is_a
+0x141df8ec0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141df8ef0,generated,,
 0x141df8f00,generated,,
 0x141df9050,dropped,,nothing in the executable refers to it
@@ -408,14 +408,14 @@ address,status,rust_path,note
 0x141df9800,generated,,
 0x141df9810,generated,,
 0x141df9820,generated,,
-0x141df9830,todo,,
+0x141df9830,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141df9860,generated,,
 0x141df9870,generated,,
 0x141df98b0,dropped,,only functions that nothing reaches refer to it
 0x141df99e0,dropped,,nothing in the executable refers to it
 0x141df9a20,dropped,,nothing in the executable refers to it
 0x141df9a80,dropped,,only functions that nothing reaches refer to it
-0x141df9bb0,todo,,
+0x141df9bb0,generated,,
 0x141df9da0,dropped,,nothing in the executable refers to it
 0x141df9de0,dropped,,nothing in the executable refers to it
 0x141df9e30,dropped,,nothing in the executable refers to it
@@ -425,12 +425,12 @@ address,status,rust_path,note
 0x141dfa060,dropped,,only functions that nothing reaches refer to it
 0x141dfa140,dropped,,nothing in the executable refers to it
 0x141dfa1a0,dropped,,only functions that nothing reaches refer to it
-0x141dfa2d0,todo,,
+0x141dfa2d0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfa300,generated,,
 0x141dfa310,generated,,
 0x141dfa340,dropped,,only functions that nothing reaches refer to it
 0x141dfa3a0,generated,,
-0x141dfa3b0,todo,,
+0x141dfa3b0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfa3f0,generated,,
 0x141dfa400,generated,,
 0x141dfa460,dropped,,nothing in the executable refers to it
@@ -490,14 +490,14 @@ address,status,rust_path,note
 0x141dfb4d0,todo,,
 0x141dfb640,todo,,
 0x141dfb650,dropped,,nothing in the executable refers to it
-0x141dfb660,todo,,
+0x141dfb660,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfb6a0,generated,,
 0x141dfb6b0,generated,,
 0x141dfb6e0,dropped,,nothing in the executable refers to it
 0x141dfb720,dropped,,nothing in the executable refers to it
 0x141dfb760,dropped,,nothing in the executable refers to it
-0x141dfb7b0,todo,,
-0x141dfb840,todo,,
+0x141dfb7b0,generated,,
+0x141dfb840,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfb880,generated,,
 0x141dfb890,generated,,
 0x141dfb8c0,dropped,,nothing in the executable refers to it
@@ -505,7 +505,7 @@ address,status,rust_path,note
 0x141dfb990,dropped,,nothing in the executable refers to it
 0x141dfb9e0,generated,,
 0x141dfba60,generated,,
-0x141dfba70,todo,,
+0x141dfba70,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfbab0,generated,,
 0x141dfbac0,generated,,
 0x141dfbb20,dropped,,nothing in the executable refers to it
@@ -522,7 +522,7 @@ address,status,rust_path,note
 0x141dfbf00,dropped,,nothing in the executable refers to it
 0x141dfbf50,todo,,
 0x141dfbfd0,generated,,
-0x141dfbfe0,todo,,
+0x141dfbfe0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfc020,generated,,
 0x141dfc030,generated,,
 0x141dfc0a0,dropped,,nothing in the executable refers to it
@@ -554,7 +554,7 @@ address,status,rust_path,note
 0x141dfca10,dropped,,nothing in the executable refers to it
 0x141dfca70,dropped,,nothing in the executable refers to it
 0x141dfcb00,generated,,
-0x141dfcb10,todo,,
+0x141dfcb10,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfcb50,generated,,
 0x141dfcb60,generated,,
 0x141dfcbc0,dropped,,nothing in the executable refers to it
@@ -575,7 +575,7 @@ address,status,rust_path,note
 0x141dfd210,dropped,,nothing in the executable refers to it
 0x141dfd270,dropped,,nothing in the executable refers to it
 0x141dfd2e0,dropped,,nothing in the executable refers to it
-0x141dfd3a0,todo,,
+0x141dfd3a0,generated,,
 0x141dfd4e0,dropped,,nothing in the executable refers to it
 0x141dfd530,dropped,,nothing in the executable refers to it
 0x141dfd580,todo,,
@@ -628,7 +628,7 @@ address,status,rust_path,note
 0x141dfe7d0,dropped,,nothing in the executable refers to it
 0x141dfe850,dropped,,nothing in the executable refers to it
 0x141dfe8b0,dropped,,nothing in the executable refers to it
-0x141dfe940,todo,,
+0x141dfe940,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dfe980,generated,,
 0x141dfe990,generated,,
 0x141dfe9c0,dropped,,nothing in the executable refers to it
@@ -668,14 +668,14 @@ address,status,rust_path,note
 0x141dff460,dropped,,nothing in the executable refers to it
 0x141dff470,dropped,,nothing in the executable refers to it
 0x141dff480,dropped,,nothing in the executable refers to it
-0x141dff4d0,todo,,
+0x141dff4d0,generated,,
 0x141dff570,dropped,,nothing in the executable refers to it
 0x141dff610,dropped,,no cloth in the files of the game has such a collider
 0x141dff6b0,dropped,,nothing in the executable refers to it
 0x141dff870,dropped,,no cloth in the files of the game has such a collider
 0x141dffa90,dropped,,no cloth in the files of the game has such a collider
 0x141dffb30,dropped,,nothing in the executable refers to it
-0x141dffb40,todo,,
+0x141dffb40,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141dffb80,generated,,
 0x141dffb90,generated,,
 0x141dffbc0,dropped,,nothing in the executable refers to it
@@ -700,7 +700,7 @@ address,status,rust_path,note
 0x141e00130,generated,,
 0x141e00140,generated,,
 0x141e00150,generated,,
-0x141e00160,todo,,
+0x141e00160,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e00190,generated,,
 0x141e001a0,generated,,
 0x141e00300,dropped,,nothing in the executable refers to it
@@ -708,7 +708,7 @@ address,status,rust_path,note
 0x141e00390,dropped,,nothing in the executable refers to it
 0x141e003f0,dropped,,nothing in the executable refers to it
 0x141e00450,dropped,,nothing in the executable refers to it
-0x141e004f0,todo,,
+0x141e004f0,generated,,
 0x141e005e0,dropped,,nothing in the executable refers to it
 0x141e00620,dropped,,nothing in the executable refers to it
 0x141e00670,dropped,,nothing in the executable refers to it
@@ -721,7 +721,7 @@ address,status,rust_path,note
 0x141e00940,dropped,,nothing in the executable refers to it
 0x141e009a0,dropped,,nothing in the executable refers to it
 0x141e00a00,dropped,,nothing in the executable refers to it
-0x141e00b30,todo,,
+0x141e00b30,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e00b60,generated,,
 0x141e00b70,generated,,
 0x141e00ba0,dropped,,nothing in the executable refers to it
@@ -729,7 +729,7 @@ address,status,rust_path,note
 0x141e00c50,dropped,,only functions that nothing reaches refer to it
 0x141e00ca0,generated,,
 0x141e00d30,generated,,
-0x141e00d40,todo,,
+0x141e00d40,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e00d80,generated,,
 0x141e00d90,generated,,
 0x141e00df0,dropped,,nothing in the executable refers to it
@@ -748,7 +748,7 @@ address,status,rust_path,note
 0x141e01180,dropped,,nothing in the executable refers to it
 0x141e011d0,generated,,
 0x141e01230,generated,,
-0x141e012b0,todo,,
+0x141e012b0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e012f0,generated,,
 0x141e01300,generated,,
 0x141e01330,dropped,,nothing in the executable refers to it
@@ -784,7 +784,7 @@ address,status,rust_path,note
 0x141e02150,dropped,,nothing in the executable refers to it
 0x141e02160,dropped,,nothing in the executable refers to it
 0x141e02170,generated,,
-0x141e02180,todo,,
+0x141e02180,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e021c0,generated,,
 0x141e021d0,generated,,
 0x141e02230,dropped,,nothing in the executable refers to it
@@ -817,7 +817,7 @@ address,status,rust_path,note
 0x141e02d50,dropped,,nothing in the executable refers to it
 0x141e02da0,todo,,
 0x141e02e90,generated,,
-0x141e02ea0,todo,,
+0x141e02ea0,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e02ee0,generated,,
 0x141e02ef0,generated,,
 0x141e02f50,dropped,,only functions that nothing reaches refer to it
@@ -842,7 +842,7 @@ address,status,rust_path,note
 0x141e03690,dropped,,nothing in the executable refers to it
 0x141e03710,dropped,,nothing in the executable refers to it
 0x141e03770,dropped,,nothing in the executable refers to it
-0x141e03870,todo,,
+0x141e03870,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e03890,generated,,
 0x141e038a0,generated,,
 0x141e038b0,dropped,,nothing in the executable refers to it
@@ -853,7 +853,7 @@ address,status,rust_path,note
 0x141e039a0,ported,f4_physics::cloth::solver::collision::Placed::new,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141e039b0,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
 0x141e039c0,ported,f4_physics::cloth::solver::collision::Placed::nearest,crates/f4-oracle/tests/cloth_falls.rs::colliders_alone_do_the_same
-0x141e03b20,todo,,
+0x141e03b20,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e03b50,generated,,
 0x141e03b60,generated,,
 0x141e03b90,dropped,,nothing in the executable refers to it
@@ -907,7 +907,7 @@ address,status,rust_path,note
 0x141e050e0,generated,,
 0x141e050f0,generated,,
 0x141e05100,generated,,
-0x141e05110,todo,,
+0x141e05110,dropped,,"gets an object ready after loading: stores only tables of functions, zeros, and numbers that follow from its class or that the file has already"
 0x141e05150,generated,,
 0x141e05160,generated,,
 0x141e05250,dropped,,nothing in the executable refers to it
@@ -915,7 +915,7 @@ address,status,rust_path,note
 0x141e05300,dropped,,nothing in the executable refers to it
 0x141e05360,dropped,,only functions that nothing reaches refer to it
 0x141e053d0,dropped,,nothing in the executable refers to it
-0x141e05470,todo,,
+0x141e05470,generated,,
 0x141e05590,dropped,,nothing in the executable refers to it
 0x141e055e0,generated,,
 0x141e05640,dropped,,nothing in the executable refers to it
@@ -2268,24 +2268,24 @@ address,status,rust_path,note
 0x142b0a6b0,todo,,
 0x142b0a720,todo,,
 0x142b0a730,todo,,
-0x142b0a7a0,todo,,
+0x142b0a7a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0a810,todo,,
 0x142b0a880,todo,,
-0x142b0a890,todo,,
-0x142b0a900,todo,,
-0x142b0a970,todo,,
+0x142b0a890,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0a900,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0a970,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0a9e0,todo,,
 0x142b0aa50,todo,,
 0x142b0aac0,todo,,
-0x142b0abf0,todo,,
-0x142b0ac60,todo,,
+0x142b0abf0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0ac60,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0acc0,generated,,
 0x142b0ad20,todo,,
 0x142b0ad80,todo,,
 0x142b0adf0,todo,,
 0x142b0ae50,todo,,
-0x142b0aeb0,todo,,
-0x142b0af20,todo,,
+0x142b0aeb0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0af20,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0af90,generated,,
 0x142b0aff0,todo,,
 0x142b0b050,todo,,
@@ -2294,8 +2294,8 @@ address,status,rust_path,note
 0x142b0b180,todo,,
 0x142b0b1e0,todo,,
 0x142b0b250,todo,,
-0x142b0b2b0,todo,,
-0x142b0b310,todo,,
+0x142b0b2b0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0b310,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0b380,generated,,
 0x142b0b3e0,todo,,
 0x142b0b450,todo,,
@@ -2313,23 +2313,23 @@ address,status,rust_path,note
 0x142b0b930,todo,,
 0x142b0b990,todo,,
 0x142b0ba00,todo,,
-0x142b0ba60,todo,,
+0x142b0ba60,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0bad0,generated,,
-0x142b0bb30,todo,,
+0x142b0bb30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0bba0,generated,,
-0x142b0bc00,todo,,
+0x142b0bc00,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0bc70,generated,,
-0x142b0bcd0,todo,,
-0x142b0bd50,todo,,
+0x142b0bcd0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0bd50,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0bd60,generated,,
-0x142b0bdc0,todo,,
-0x142b0be30,todo,,
-0x142b0bea0,todo,,
+0x142b0bdc0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0be30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0bea0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0bf00,generated,,
-0x142b0bf60,todo,,
+0x142b0bf60,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0bfd0,generated,,
-0x142b0c030,todo,,
-0x142b0c0a0,todo,,
+0x142b0c030,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0c0a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0c100,generated,,
 0x142b0c160,todo,,
 0x142b0c1c0,todo,,
@@ -2341,18 +2341,18 @@ address,status,rust_path,note
 0x142b0c430,todo,,
 0x142b0c490,todo,,
 0x142b0c500,todo,,
-0x142b0c560,todo,,
+0x142b0c560,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0c5d0,generated,,
-0x142b0c630,todo,,
+0x142b0c630,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0c6a0,generated,,
-0x142b0c700,todo,,
+0x142b0c700,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0c770,generated,,
-0x142b0c7d0,todo,,
+0x142b0c7d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0c830,todo,,
 0x142b0c8a0,todo,,
-0x142b0c900,todo,,
-0x142b0c970,todo,,
-0x142b0c980,todo,,
+0x142b0c900,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0c970,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0c980,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0c9e0,generated,,
 0x142b0ca40,todo,,
 0x142b0cab0,todo,,
@@ -2361,9 +2361,9 @@ address,status,rust_path,note
 0x142b0cbf0,todo,,
 0x142b0cc00,todo,,
 0x142b0cc70,todo,,
-0x142b0ccd0,todo,,
+0x142b0ccd0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0cd40,generated,,
-0x142b0cda0,todo,,
+0x142b0cda0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0ce00,todo,,
 0x142b0ce70,todo,,
 0x142b0ced0,todo,,
@@ -2372,7 +2372,7 @@ address,status,rust_path,note
 0x142b0d010,todo,,
 0x142b0d070,todo,,
 0x142b0d0e0,todo,,
-0x142b0d140,todo,,
+0x142b0d140,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0d1b0,generated,,
 0x142b0d400,todo,,
 0x142b0d470,todo,,
@@ -2384,34 +2384,34 @@ address,status,rust_path,note
 0x142b0d6e0,todo,,
 0x142b0d740,todo,,
 0x142b0d7b0,todo,,
-0x142b0d9d0,todo,,
+0x142b0d9d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0da40,generated,,
 0x142b0daa0,todo,,
 0x142b0db10,todo,,
-0x142b0dd80,todo,,
-0x142b0ddf0,todo,,
-0x142b0de60,todo,,
-0x142b0ded0,todo,,
-0x142b0df30,todo,,
-0x142b0dfa0,todo,,
-0x142b0e010,todo,,
+0x142b0dd80,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0ddf0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0de60,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0ded0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0df30,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0dfa0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0e010,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0e070,generated,,
-0x142b0e200,todo,,
+0x142b0e200,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0e270,generated,,
-0x142b0e340,todo,,
-0x142b0e3b0,todo,,
+0x142b0e340,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0e3b0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0e410,generated,,
 0x142b0e4f0,todo,,
 0x142b0e560,todo,,
-0x142b0e620,todo,,
+0x142b0e620,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0e690,generated,,
 0x142b0e810,todo,,
 0x142b0e880,todo,,
 0x142b0e8f0,todo,,
 0x142b0e9b0,todo,,
 0x142b0ea20,todo,,
-0x142b0ebb0,todo,,
-0x142b0ec20,todo,,
+0x142b0ebb0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0ec20,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0ec80,generated,,
 0x142b0eda0,todo,,
 0x142b0ee00,todo,,
@@ -2419,16 +2419,16 @@ address,status,rust_path,note
 0x142b0eed0,todo,,
 0x142b0f070,todo,,
 0x142b0f0e0,todo,,
-0x142b0f230,todo,,
-0x142b0f2a0,todo,,
+0x142b0f230,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b0f2a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0f300,generated,,
 0x142b0f430,todo,,
 0x142b0f490,todo,,
 0x142b0f500,todo,,
 0x142b0f560,todo,,
-0x142b0f690,todo,,
+0x142b0f690,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0f700,generated,,
-0x142b0f830,todo,,
+0x142b0f830,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b0f8a0,generated,,
 0x142b0f9d0,todo,,
 0x142b0fa40,todo,,
@@ -2442,11 +2442,11 @@ address,status,rust_path,note
 0x142b0ff10,todo,,
 0x142b0ff80,todo,,
 0x142b0ffe0,todo,,
-0x142b10110,todo,,
-0x142b10170,todo,,
-0x142b101d0,todo,,
-0x142b10240,todo,,
-0x142b102a0,todo,,
+0x142b10110,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b10170,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b101d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b10240,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b102a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b10300,generated,,
 0x142b10830,todo,,
 0x142b108a0,todo,,
@@ -2461,30 +2461,30 @@ address,status,rust_path,note
 0x142b10c10,todo,,
 0x142b10c70,todo,,
 0x142b10ce0,todo,,
-0x142b11990,todo,,
-0x142b119f0,todo,,
-0x142b11a60,todo,,
-0x142b11a70,todo,,
-0x142b11ad0,todo,,
-0x142b11ae0,todo,,
-0x142b11af0,todo,,
-0x142b123d0,todo,,
-0x142b12440,todo,,
+0x142b11990,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b119f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b11a60,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b11a70,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b11ad0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b11ae0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b11af0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b123d0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b12440,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b124a0,todo,,
-0x142b12500,todo,,
+0x142b12500,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b12560,todo,,
 0x142b125c0,todo,,
 0x142b12620,todo,,
-0x142b12680,todo,,
+0x142b12680,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b126e0,todo,,
 0x142b12740,todo,,
-0x142b127a0,todo,,
-0x142b12800,todo,,
-0x142b12860,todo,,
+0x142b127a0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b12800,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b12860,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b13010,todo,,
 0x142b13080,todo,,
 0x142b130e0,todo,,
 0x142b13140,todo,,
-0x142b13280,todo,,
-0x142b132f0,todo,,
+0x142b13280,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
+0x142b132f0,ported,f4_formats::hkx::class::Class::all,crates/f4-oracle/tests/hkx.rs::classes_are_as_the_game_describes_them
 0x142b14e70,dropped,,nothing tells cloth where the ground is
