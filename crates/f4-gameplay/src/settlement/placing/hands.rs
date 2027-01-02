@@ -100,9 +100,20 @@ impl<T: Copy + PartialEq> Hands<T> {
         self.is_group
     }
 
+    /// Whether it matters what the player could [choose](super::looking::Glance::Choose), as their hands are empty.
+    pub fn looks_to_choose(&self) -> bool {
+        !self.is_building && !self.is_moving()
+    }
+
+    /// Whether it matters to what a wire could [lead](super::looking::Glance::Connect). This is asked after
+    /// [`look_at`](Self::look_at), as it is so for a wire that the player only looks at too.
+    pub fn looks_to_connect(&self, about: impl Fn(T) -> Handled) -> bool {
+        self.thing().is_some_and(|thing| about(thing).is_wire)
+    }
+
     /// Notes what the player [looks at](super::looking::look), which counts only while the hands are empty.
     pub fn look_at(&mut self, seen: Option<T>) {
-        if !self.is_building && !self.is_moving() {
+        if self.looks_to_choose() {
             self.hand = seen.map_or(Hand::Empty, Hand::Offered);
         }
     }
@@ -248,5 +259,74 @@ impl<T: Copy + PartialEq> Hands<T> {
         self.hand = Hand::Empty;
         self.is_group = false;
         build(handled, price, self.is_building).into_iter().map(|step| Request::Do(thing, step)).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Creation, Hands, Request};
+    use crate::settlement::{
+        placement::WireLimits,
+        placing::{
+            Price,
+            steps::{Handled, Step},
+            wire::{Connections, Fixed},
+        },
+        snapping::Side,
+    };
+
+    /// Nothing has power, and there are no wires.
+    struct NoPower;
+
+    impl Connections<u32> for NoPower {
+        fn is_powered(&self, _: u32) -> bool {
+            false
+        }
+
+        fn are_wired(&self, _: u32, _: u32, _: Side) -> bool {
+            false
+        }
+
+        fn are_connected(&self, _: u32, _: u32) -> bool {
+            false
+        }
+    }
+
+    const CHAIR: u32 = 1;
+    const WIRE: u32 = 2;
+
+    fn about(thing: u32) -> Handled {
+        Handled { is_wire: thing == WIRE, ..Handled::default() }
+    }
+
+    #[test]
+    fn one_thing_is_built_after_the_other() {
+        let limits = WireLimits::default();
+        let mut hands = Hands::default();
+        assert_eq!(hands.toggle_building(about, &NoPower, &limits), [Request::Create(Creation::Chosen)]);
+        hands.hold(CHAIR);
+        assert_eq!(hands.held(), Some(CHAIR));
+        assert_eq!(hands.build(None, about, &NoPower, &limits), [Request::Refuse]);
+        let steps = hands.build(Some(Price::Nothing), about, &NoPower, &limits);
+        assert_eq!(steps.last(), Some(&Request::Do(CHAIR, Step::TellPlaced)));
+        assert_eq!((hands.held(), hands.is_building()), (None, true));
+        assert_eq!(hands.hold_next(Creation::Chosen, about), [Request::Create(Creation::Chosen)]);
+        hands.hold(CHAIR);
+        assert_eq!(hands.toggle_building(about, &NoPower, &limits), [Request::Delete(CHAIR)]);
+    }
+
+    #[test]
+    fn a_wire_that_is_given_up_forgets_where_it_began() {
+        let limits = WireLimits::default();
+        let mut hands = Hands::default();
+        hands.look_at(Some(CHAIR));
+        hands.begin_wire();
+        hands.toggle_building(about, &NoPower, &limits);
+        hands.hold(WIRE);
+        let end = Fixed { thing: CHAIR, side: Side::Any };
+        assert_eq!(hands.build(None, about, &NoPower, &limits), [Request::BeginWire(end)]);
+        assert_eq!(hands.wire.start(), Some(end));
+        assert_eq!(hands.toggle_building(about, &NoPower, &limits), [Request::Delete(WIRE)]);
+        assert_eq!((hands.wire.start(), hands.wire.goal()), (None, None));
     }
 }

@@ -12,6 +12,7 @@ use f4_gameplay::settlement::{
     placing::{
         Price,
         hands::{Creation, Hands, Request},
+        looking::Glance,
         steps::{Handled, Step},
         wire::Fixed,
     },
@@ -42,6 +43,8 @@ enum Deed {
     Placed,
     Begun,
     Refused,
+    /// The player looks for something to choose, or for an end of a wire. The latter also behind other things.
+    Look(Glance),
 }
 
 /// What the stand-ins know, and what the game did.
@@ -81,6 +84,16 @@ extern "win64" fn placed() {
     scene().deeds.push(Deed::Placed);
 }
 
+extern "win64" fn look_to_choose(_: Object, _: Object, is_hidden_by_others: bool) {
+    assert!(is_hidden_by_others);
+    scene().deeds.push(Deed::Look(Glance::Choose));
+}
+
+extern "win64" fn look_to_connect(_: Object, _: Object, is_hidden_by_others: bool) {
+    assert!(!is_hidden_by_others);
+    scene().deeds.push(Deed::Look(Glance::Connect));
+}
+
 /// The sounds of wires and of what does not work.
 extern "win64" fn play(sound: Object, _: Object) {
     match sound {
@@ -92,6 +105,9 @@ extern "win64" fn play(sound: Object, _: Object) {
 
 /// Where the tree of the menu has the place for wires, which is in no row.
 const WIRES_OF_MENU: Object = 0x1_458e_08a0;
+
+/// Where the game has whether the player is in a workshop.
+const IS_OPEN: Object = 0x1_458d_f5e5;
 
 const BEGIN: Object = 0x11;
 const FAIL: Object = 0x22;
@@ -142,6 +158,8 @@ fn node(node: Object, form: Object) -> Object {
 
 fn prepare_deeds() -> Vec<(usize, *const c_void)> {
     vec![
+        (0x1_4022_c550, look_to_choose as _),
+        (0x1_4022_b970, look_to_connect as _),
         (0x1_4024_5dc0, grabbed as _),
         (0x1_4024_60c0, moved as _),
         (0x1_4024_63c0, placed as _),
@@ -220,6 +238,7 @@ fn wishes_change_the_same() {
         begin(&place, &place.placed[0], workbench);
         write(at::HELD, 0, 0_u32);
         write(at::EDITS, 0, true);
+        write(IS_OPEN, 0, true);
         *scene() = Scene {
             made: [NEW_THING, NEW_WIRE].map(|thing| place.handle(Some(thing))),
             wire: read(place.placed[NEW_WIRE].reference, BASE),
@@ -315,6 +334,12 @@ fn wishes_change_the_same() {
             let [start, goal] = [wire.start(), wire.goal()].map(|end| end.map(|end| end.thing));
             let ours = (hands.thing(), hands.is_moving(), hands.is_building(), start, goal);
             assert_eq!(ours, theirs, "{case} {trace:?}");
+
+            call!(&game, 0x1_401f_2c20, fn(Object), view);
+            let choose = hands.looks_to_choose().then_some(Deed::Look(Glance::Choose));
+            let connect = hands.looks_to_connect(about).then_some(Deed::Look(Glance::Connect));
+            let ours: Vec<_> = choose.into_iter().chain(connect).collect();
+            assert_eq!(ours, std::mem::take(&mut scene().deeds), "{case} {trace:?}");
         }
     }
     println!("{counts:?}");

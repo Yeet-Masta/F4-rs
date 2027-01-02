@@ -263,3 +263,60 @@ pub fn goes_through_things<S: Surroundings>(
 fn point_of<S: Surroundings>(around: &S, end: Fixed<S::Thing>) -> Option<Vec3> {
     around.neighbor(end.thing).map(|thing| fixing_point(thing.points, &thing.place, end.side))
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use super::{Connections, Fixed, Fixing, Laying};
+    use crate::settlement::{
+        placement::{Problem, WireLimits},
+        snapping::Side,
+    };
+
+    /// There is a wire from the first thing to the second one.
+    struct OneWire;
+
+    impl Connections<u32> for OneWire {
+        fn is_powered(&self, _: u32) -> bool {
+            true
+        }
+
+        fn are_wired(&self, from: u32, to: u32, _: Side) -> bool {
+            (from, to) == (1, 2)
+        }
+
+        fn are_connected(&self, first: u32, second: u32) -> bool {
+            [(1, 2), (2, 1)].contains(&(first, second))
+        }
+    }
+
+    fn end(thing: u32) -> Fixed<u32> {
+        Fixed { thing, side: Side::Any }
+    }
+
+    #[test]
+    fn a_wire_needs_two_things_that_have_none() {
+        let limits = WireLimits::default();
+        let mut wire = Laying::default();
+        assert_eq!(wire.fix(&OneWire, &limits), Fixing::Refused);
+        wire.begin_at(2);
+        assert_eq!(wire.fix(&OneWire, &limits), Fixing::Begun(end(2)));
+        assert_eq!(wire.problem(&OneWire, &limits), Some(Problem::NoSecondEnd));
+        wire.begin_at(1);
+        assert_eq!(wire.problem(&OneWire, &limits), Some(Problem::AlreadyWired));
+        assert!(!wire.can_lead_to(1, true, &OneWire) && wire.can_lead_to(3, true, &OneWire));
+        wire.begin_at(3);
+        assert_eq!(wire.fix(&OneWire, &limits), Fixing::Done([end(3), end(2)]));
+        assert_eq!(wire.start(), None);
+    }
+
+    #[test]
+    fn a_wire_goes_back_to_where_it_was() {
+        let mut wire = Laying::default();
+        wire.take_up(Vec3::ZERO, [(end(4), Vec3::X), (end(5), Vec3::X * 2.0)]);
+        assert_eq!(wire.start(), Some(end(5)));
+        wire.begin_at(6);
+        assert_eq!(wire.put_back(&OneWire, &WireLimits::default()), Fixing::Done([end(4), end(5)]));
+    }
+}

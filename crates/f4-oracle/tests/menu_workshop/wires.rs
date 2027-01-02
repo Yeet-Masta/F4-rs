@@ -458,3 +458,37 @@ fn wires_can_lead_to_the_same_things() {
         assert_eq!(laying.can_lead_to(0, takes, &One(is_near)), theirs, "{takes} {is_near} {has_start} {is_start}");
     }
 }
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn a_look_finds_the_same_side() {
+    let parts = load(&PARTS);
+    let mut game = prepare();
+    replace_all(&mut game, &STAND_INS);
+    // `Workshop::SetSelectedEditItem`, which only notes the thing and shows it in a color.
+    replace_all(&mut game, &[(0x1_4020_77d0, nothing as _)]);
+    let mut sides = [0; 3];
+    for case in 0..60 {
+        let mut random = Random::new(9_000 + case);
+        let (place, _) = surround(&game, &parts, &mut random);
+        write(at::CURRENT_SIDE, 0, 0_u32);
+        // Where a wire began does not matter here.
+        write(at::LAST_SIDE, 0, random.below(3));
+        let mut laying: Laying<usize> = Laying::default();
+        for look in 0..20 {
+            let thing = random.below(SINGLE) as usize;
+            let away = Vec3::from_array(std::array::from_fn(|_| random.signed_unit() * 80.0));
+            let spot = place.ours.things[thing].place.translation + away;
+            scene().told = 0;
+            let number = place.handle(Some(thing));
+            call!(&game, 0x1_4023_c9f0, fn(Object, &u32, &[f32; 3]), room(8), &number, &spot.to_array());
+            let has_changed = laying.glance(spot, &place.neighbor(thing).unwrap());
+            assert_eq!(usize::from(has_changed), scene().told, "{case} {look}: whether the menu is told");
+            laying.begin_at(thing);
+            let theirs = side(read(at::CURRENT_SIDE, 0));
+            assert_eq!(laying.goal().map(|goal| goal.side), Some(theirs), "{case} {look}");
+            sides[theirs as usize] += 1;
+        }
+    }
+    assert!(sides.iter().all(|&count| count > 50), "{sides:?}");
+}
