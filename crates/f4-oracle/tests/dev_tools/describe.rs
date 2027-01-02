@@ -325,6 +325,18 @@ fn target(random: &mut Random) -> (PackageTarget, usize) {
     (target, theirs)
 }
 
+/// The original writes what a place is that has to do with why a package interrupts others, and then writes over it as if
+/// its number were that of an input. Here it is right.
+fn place_as_original(describer: &Describer<'_, World>, place: &PackagePlace) -> String {
+    if let PlaceChoice::Interrupt(subject) = place.at {
+        let right =
+            ["Spectator: Threat Ref", "ObserveDead: Dead Ref", "GuardWarn: Guarded Ref", "GuardWarn: Trespasser Ref"];
+        assert_eq!(describer.place(place), *right.get(subject as usize).unwrap_or(&"Combat: Target Ref"));
+        return describer.place(&PackagePlace { at: PlaceChoice::Input(subject as u8), ..*place });
+    }
+    describer.place(place)
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn places_and_targets_have_the_same_text() {
@@ -346,13 +358,15 @@ fn places_and_targets_have_the_same_text() {
         let ((place, their_place), (target, their_target)) = (place(&mut random), target(&mut random));
         let input = memory(0x18);
         for (ours, function, theirs, by_input, value) in [
-            (describer.place(&place), PLACE, their_place, INPUTS[0], Value::Place(place)),
+            (place_as_original(&describer, &place), PLACE, their_place, INPUTS[0], Value::Place(place)),
             (describer.target(&target), TARGET, their_target, INPUTS[1], Value::Reference(target)),
             (describer.target(&target), TARGET, their_target, INPUTS[2], Value::Target(target)),
         ] {
             assert_eq!(ours, described(function, theirs, *parent), "{value:?} of {package:?}");
             write(input, VALUE, theirs);
-            assert_eq!(describer.value(&value), described(by_input, input, *parent));
+            if !matches!(value, Value::Place(PackagePlace { at: PlaceChoice::Interrupt(_), .. })) {
+                assert_eq!(describer.value(&value), described(by_input, input, *parent));
+            }
             *texts.entry(ours).or_insert(0) += 1;
         }
     }

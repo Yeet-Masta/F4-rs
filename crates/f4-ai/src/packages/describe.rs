@@ -166,18 +166,15 @@ impl<'a, N: Names> Describer<'a, N> {
             PlaceChoice::Aliases(alias) => {
                 format!("Alias: {} [item #{place_in_collection}], radius {radius}", self.alias(alias))
             }
-            // As in the original, which goes on here after it has written what the package is about.
-            PlaceChoice::Interrupt(subject) => self.place_of_input(subject as u8, radius),
-            PlaceChoice::Input(number) => self.place_of_input(number, radius),
+            PlaceChoice::Interrupt(subject) => entry(&SUBJECTS, subject).into(),
+            PlaceChoice::Input(number) => {
+                let has_inputs = self.package.is_some_and(|package| {
+                    matches!(Kind::from_number(package.kind), Some(Kind::Custom | Kind::Template))
+                });
+                format!("Target: {}, radius {radius}", if has_inputs { self.input_name(number) } else { "<Target>" })
+            }
             PlaceChoice::Myself => format!("Near Self, radius {radius}"),
         }
-    }
-
-    fn place_of_input(&self, number: u8, radius: u32) -> String {
-        let has_inputs = self
-            .package
-            .is_some_and(|package| matches!(Kind::from_number(package.kind), Some(Kind::Custom | Kind::Template)));
-        format!("Target: {}, radius {radius}", if has_inputs { self.input_name(number) } else { "<Target>" })
     }
 
     /// Somebody or something.
