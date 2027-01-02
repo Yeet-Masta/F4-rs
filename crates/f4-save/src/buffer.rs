@@ -230,10 +230,11 @@ impl<'a> Reader<'a> {
         length: usize,
         read: impl FnOnce(&mut Self) -> fields::Result<T>,
     ) -> fields::Result<T> {
+        let start = self.data.position();
         let mut part = self.clone();
         part.data = reader::Reader::new(self.bytes(length)?);
-        let thing = read(&mut part)?;
-        part.data.finish()?;
+        let thing = read(&mut part).map_err(|stop| stop.behind(start))?;
+        part.data.finish().map_err(|error| fields::Stop::from(error).behind(start))?;
         self.seen = part.seen;
         Ok(thing)
     }

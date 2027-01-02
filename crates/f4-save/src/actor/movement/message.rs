@@ -112,7 +112,7 @@ kinds! {
         PathCleared(Shared<PathRequest>) = class("MovementMessagePathCleared"),
         /// That somebody is in the way.
         ActorCollision = class("MovementMessageActorCollision"),
-        /// Something of a fight. Saves do not say what.
-        OfFight = class("CombatPathMovementMessage"),
+        /// That somebody who fights was put somewhere else on their way.
+        FightWarp = class("CombatPathMovementMessageEvent") ^ class("CombatPathTeleportEvent"),
     }
 }

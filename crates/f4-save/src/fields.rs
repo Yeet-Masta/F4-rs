@@ -16,6 +16,19 @@ pub(crate) enum Stop {
     Broken(Error),
 }
 
+impl Stop {
+    /// The same, as seen from `start` bytes in front of what was read.
+    pub(crate) fn behind(mut self, start: usize) -> Self {
+        let (Self::Unknown(error) | Self::Broken(error)) = &mut self;
+        if let Error::EndOfData { position, .. } | Error::Unread { position, .. } | Error::Invalid { position, .. } =
+            error
+        {
+            *position += start;
+        }
+        self
+    }
+}
+
 impl From<Error> for Stop {
     fn from(error: Error) -> Self {
         Self::Broken(error)

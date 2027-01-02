@@ -36,7 +36,7 @@ fields! {
         pub effects: Vec<ActiveEffect>,
         /// Magic that their package lets them cast.
         pub package_magic: FormId,
-        /// Things that wait to be put on or taken off.
+        /// Things that wait to be put on or taken off. The original reads them in the opposite order.
         pub queue: Vec<QueuedItem>,
         /// How they bleed out, if they do.
         pub bleeding_out: BleedingOut,
