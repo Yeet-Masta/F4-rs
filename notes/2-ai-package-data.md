@@ -86,7 +86,7 @@ Found, and kept as they are:
 
 253 rows: 114 `ported`, 105 `dropped`, 34 `generated`. 243 are of the 247 that were left of the slice's files. The other ten are functions of `Package` in the same ledger, which the map's slice 4 left to this one, and the one that fills the package to keep an eye on somebody.
 
-**Left.** Four rows of `PackageDataUseWeapon.cpp` (0x140724b20, 0x140724b80, 0x140724b90, 0x1407250d0) are what is remembered while somebody does an older package to shoot. They belong to the slice of the older procedures (31). Of `Package`, `GetAcquireRadius` (0x140718120) needs the size of an idle marker, and `InitItemImpl` (0x140719c30) turns flags of old records into links; both stay `todo`.
+**Left.** Four rows of `PackageDataUseWeapon.cpp` (0x140724b20, 0x140724b80, 0x140724b90, 0x1407250d0) are what is remembered while somebody does an older package to shoot. They belong to `old-packages` or `old-procedures` in the map. Of `Package`, `GetAcquireRadius` (0x140718120) needs the sizes of some objects, and `InitItemImpl` (0x140719c30) turns flags of old records into links; both stay `todo`.
 
 These are the lines for `cargo xtask mark -`, with tabs between the columns:
 
@@ -149,5 +149,5 @@ ported	f4_ai::packages::tree::steps crates/f4-oracle/tests/package_tree/main.rs:
 ## Slices that should follow
 
 1. **Which package now (24)**: `Inputs`, `Progress` and the version together are what is remembered of a package. `TESPackage::SaveGame` and `LoadGame` need `Older`.
-2. **The procedures (25 to 28, 31)**, which can ask for their inputs now.
+2. **The procedures (25 to 28)**, which can ask for their inputs now.
 3. `Scope::inputs` in `conditions` takes the inputs of the record. It should take `Inputs`, so that conditions see found objects and subjects.
