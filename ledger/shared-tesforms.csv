@@ -19694,7 +19694,7 @@ address,status,rust_path,note
 0x1405e8af0,todo,,
 0x1405e8be0,ported,f4_gameplay::quests::state::State::has,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
 0x1405e8d10,ported,f4_gameplay::quests::fill::Quests::fill_aliases,crates/f4-oracle/tests/quests/aliases.rs::aliases_stand_for_the_same
-0x1405e8e30,ported,f4_gameplay::quests::aliases::Quests::has_role_in,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
+0x1405e8e30,ported,f4_gameplay::quests::aliases::Quests::is_shared,crates/f4-oracle/tests/quests/lives.rs::quests_live_the_same_lives
 0x1405e8ef0,todo,,
 0x1405e8fc0,todo,,
 0x1405e9070,todo,,

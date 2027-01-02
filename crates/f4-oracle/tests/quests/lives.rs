@@ -162,7 +162,7 @@ impl Both<'_> {
     }
 
     /// Compares what both wanted to happen, and remembers what takes time.
-    fn same_requests(&mut self, what: &str) {
+    fn same_requests(&mut self, what: &str, about: Option<FormId>) {
         let requests = std::mem::take(&mut self.ours.requests);
         let mut ours = Vec::new();
         for request in requests {
@@ -193,11 +193,23 @@ impl Both<'_> {
                 *event -= self.first_event;
             }
         }
-        // Quests that end let go of all at once, and what is loaded is kept by who loads it.
-        let is_compared = |log: &Log| !matches!(log, Log::Request(Request::Keep { .. } | Request::LetGo { .. }));
-        if what == "loaded" || what == "update" {
+        if what == "loaded" {
+            // To keep what was just made is part of loading.
+            let is_compared =
+                |log: &Log| !matches!(log, Log::Request(Request::Keep { quest, .. }) if Some(*quest) == about);
             ours.retain(is_compared);
             theirs.retain(is_compared);
+        } else if what == "update" {
+            // Quests that end let go of all at once, in the order in which it was loaded.
+            let take_out = |logs: &mut Vec<Log>| -> BTreeSet<(FormId, FormId)> {
+                let gone = logs.extract_if(.., |log| matches!(log, Log::Request(Request::LetGo { .. })));
+                let gone = gone.filter_map(|log| match log {
+                    Log::Request(Request::LetGo { quest, reference }) => Some((quest, reference)),
+                    _ => None,
+                });
+                gone.filter(|gone| gone.1 != FormId::default()).collect()
+            };
+            assert_eq!(take_out(&mut ours), take_out(&mut theirs), "{what}");
         }
         assert_eq!(ours, theirs, "{what}");
     }
@@ -651,11 +663,11 @@ fn quests_live_the_same_lives() {
 
     both.ours.start_all(&mut with!(both));
     call!(originals.game, 0x1_407f_a780, fn(Object), read(place::TELLER, 0));
-    both.same_requests("start");
+    both.same_requests("start", None);
     for step in 0..steps {
         let (what, quest) = both.next_step(&mut random, step / 500 % 2 == 1);
         let loading = both.loading.len();
-        both.same_requests(what);
+        both.same_requests(what, quest);
         both.same_everywhere(&format!("{step} {what}"));
         for quest in both.loading.get(loading..).unwrap_or_default() {
             both.same_quest(*quest, &format!("{step} {what}"));

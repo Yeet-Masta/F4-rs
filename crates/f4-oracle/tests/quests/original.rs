@@ -394,6 +394,12 @@ extern "win64" fn let_go(_: Object, reference: Object, quest: Object, _: bool) -
     true
 }
 
+extern "win64" fn let_go_of_all(_: Object, references: Object, quest: Object) {
+    for handle in array::<u32>(references, 0) {
+        log(Request::LetGo { quest: id_of(quest), reference: maybe_id(reference_of(handle)).unwrap_or_default() });
+    }
+}
+
 /// A reference, and who begins or stops to do something with it. The alias is known from where roles begin and end.
 static ROLE: Mutex<Option<AliasId>> = Mutex::new(None);
 
@@ -768,7 +774,7 @@ fn replace_functions(game: &mut Game) {
         (0x1_40db_90f0, reward as *const c_void),
         (0x1_4018_bf80, keep as *const c_void),
         (0x1_4018_c160, let_go as *const c_void),
-        (0x1_4018_beb0, nothing as *const c_void),
+        (0x1_4018_beb0, let_go_of_all as *const c_void),
         (0x1_4009_8c20, has_role as *const c_void),
         (0x1_403f_7830, role_begins as *const c_void),
         (0x1_403f_7890, role_ends as *const c_void),
