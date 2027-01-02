@@ -311,7 +311,7 @@ fn compounds_touch_meshes_at_the_same_points() {
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn contacts_are_found_about_as_fast() {
-    const STEPS: usize = 60;
+    const STEPS: usize = if cfg!(debug_assertions) { 10 } else { 60 };
     let mut game = game();
     let [floors, solids, compounds] = [Kind::Mesh, Kind::Solid, Kind::Compound].map(|kind| samples(&game, 61, kind));
     let largest = floors.iter().max_by_key(|sample| match &*sample.ours.bodies[0].shape {

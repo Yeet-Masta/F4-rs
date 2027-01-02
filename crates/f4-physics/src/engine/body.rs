@@ -111,6 +111,7 @@ impl Place {
     }
 
     /// The same place as seen from another one.
+    #[must_use]
     pub fn seen_from(&self, other: &Self) -> Self {
         Self { rotation: other.rotation.transpose() * self.rotation, position: other.local(self.position) }
     }

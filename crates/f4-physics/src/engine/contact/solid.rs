@@ -169,6 +169,7 @@ impl Solid {
     }
 
     /// The same solid somewhere else.
+    #[must_use]
     pub fn at(&self, place: &Place) -> Self {
         let sides = self.sides.iter().map(|side| {
             let normal = place.rotation * side.normal;
@@ -405,6 +406,7 @@ impl Polygon {
     }
 
     /// The same somewhere else.
+    #[must_use]
     pub fn at(&self, place: &Place) -> Self {
         let normal = place.rotation * self.normal;
         let corners = self.corners().iter().map(|&corner| place.point(corner));

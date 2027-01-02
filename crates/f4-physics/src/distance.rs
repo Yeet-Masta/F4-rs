@@ -62,6 +62,8 @@ struct Corner {
     place: DVec3,
     /// The point of the first hull.
     point: DVec3,
+    /// The places of both in their hulls.
+    places: [u16; 2],
 }
 
 /// Two hulls, of which the second one has been moved.
@@ -95,10 +97,24 @@ pub struct Between {
     pub distance: f32,
 }
 
-/// The nearest points of two sets of points. `guess` may be about the direction from the first to the second.
-pub fn between(first: &[Vec3], second: &[Vec3], guess: Option<Vec3>) -> Between {
-    let guess = guess.map_or(DVec3::X, |guess| guess.as_dvec3());
-    let gap = Pair { target: first, other: second, moved: DVec3::ZERO }.gap(guess);
+/// The points between which two hulls were the nearest. If they have moved only a little since, they still are about there.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Start {
+    /// The places of a point of the first one and of one of the second one.
+    places: [[u16; 2]; 4],
+    count: u8,
+}
+
+/// The nearest points of two sets of points. It is faster with the `start` that the last search between the same two left
+/// there, and the result is the same.
+pub fn between(first: &[Vec3], second: &[Vec3], start: &mut Start) -> Between {
+    let pair = Pair { target: first, other: second, moved: DVec3::ZERO };
+    let mut simplex = pair.simplex(start).unwrap_or_else(|| Simplex::of(pair.farthest(DVec3::X)));
+    let gap = pair.gap_from(&mut simplex);
+    start.count = simplex.count as u8;
+    for (place, corner) in start.places.iter_mut().zip(simplex.corners()) {
+        *place = corner.places;
+    }
     Between { normal: gap.normal.as_vec3(), point: gap.point.as_vec3(), distance: gap.distance as f32 }
 }
 
@@ -146,12 +162,38 @@ impl Gap {
 impl Pair<'_> {
     /// The corner of the difference that is farthest in a direction.
     fn farthest(&self, direction: DVec3) -> Corner {
-        let point = farthest(self.target, direction);
-        Corner { place: point - farthest(self.other, -direction) - self.moved, point }
+        let (target, other) = (farthest(self.target, direction), farthest(self.other, -direction));
+        self.corner([target, other])
+    }
+
+    /// The corner that two points make. Hulls that do not have them have one at their origin instead.
+    fn corner(&self, places: [u16; 2]) -> Corner {
+        let [point, other] = [(self.target, places[0]), (self.other, places[1])]
+            .map(|(points, place)| points.get(usize::from(place)).map_or(DVec3::ZERO, |point| point.as_dvec3()));
+        Corner { place: point - other - self.moved, point, places }
+    }
+
+    /// The simplex of an earlier search, if there was one.
+    fn simplex(&self, start: &Start) -> Option<Simplex> {
+        let (&first, rest) = start.places.get(..start.count.into())?.split_first()?;
+        let mut simplex = Simplex::of(self.corner(first));
+        for &places in rest {
+            let corner = self.corner(places);
+            if !simplex.has(corner) {
+                simplex.add(corner);
+            }
+        }
+        simplex.reduce();
+        Some(simplex)
     }
 
     /// How far apart they are. `towards` is a guess of the direction from the first to the second.
     fn gap(&self, towards: DVec3) -> Gap {
+        self.gap_from(&mut Simplex::of(self.farthest(towards)))
+    }
+
+    /// The same from some corners on, in whose place come those that were the nearest.
+    fn gap_from(&self, simplex: &mut Simplex) -> Gap {
         /// More than any two hulls need, unless rounding leads in a circle.
         const MOST_STEPS: usize = 64;
         /// How much closer a corner has to be to go on, compared with the distance and with how far away the corners are.
@@ -159,13 +201,12 @@ impl Pair<'_> {
         /// What counts as no distance, compared with how far away the corners are.
         const NOTHING: f64 = 1e-9;
 
-        let mut simplex = Simplex::of(self.farthest(towards));
         for _ in 0..MOST_STEPS {
             let closest = simplex.closest();
             let squared = closest.length_squared();
             let size = simplex.corners().map(|corner| corner.place.length_squared()).fold(0.0, f64::max);
             if simplex.count == 4 || squared <= size * NOTHING * NOTHING {
-                return self.depth(&simplex);
+                return self.depth(simplex);
             }
             let corner = self.farthest(-closest);
             let distance = squared.sqrt();
@@ -173,14 +214,14 @@ impl Pair<'_> {
             if !is_closer || simplex.has(corner) {
                 break;
             }
-            let mut next = simplex;
+            let mut next = *simplex;
             next.add(corner);
             next.reduce();
             // Rounding can lead away again when corners are almost on a plane.
             if next.count < 4 && next.closest().length_squared() >= squared {
                 break;
             }
-            simplex = next;
+            *simplex = next;
         }
         let closest = simplex.closest();
         let distance = closest.length();
@@ -217,14 +258,14 @@ impl Pair<'_> {
     }
 }
 
-/// The point that is farthest in a direction.
-fn farthest(points: &[Vec3], direction: DVec3) -> DVec3 {
-    let mut best = (f64::NEG_INFINITY, DVec3::ZERO);
-    for point in points {
-        let point = point.as_dvec3();
-        let along = point.dot(direction);
+/// The place of the point that is farthest in a direction.
+fn farthest(points: &[Vec3], direction: DVec3) -> u16 {
+    let mut best = (f64::NEG_INFINITY, 0);
+    // The largest hulls of the game have some hundred points.
+    for (place, point) in (0..).zip(points) {
+        let along = point.as_dvec3().dot(direction);
         if along > best.0 {
-            best = (along, point);
+            best = (along, place);
         }
     }
     best.1

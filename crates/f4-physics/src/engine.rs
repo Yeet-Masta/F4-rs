@@ -1,7 +1,9 @@
 //! Bodies that move: a port of the original's engine, Havok.
 //!
-//! [`Engine`] takes bodies, knows how each of them moves, and changes it when it is told to. **No time passes yet**: what
-//! finds contacts, solves them and moves the bodies comes in parts of its own.
+//! [`Engine`] takes bodies, knows how each of them moves, changes it when it is told to, and finds where they touch.
+//! **Nothing moves by itself yet**: what solves contacts and joints comes in parts of its own. It gets a step in three
+//! pieces: [`Engine::begin_step`], then its own work with [`Engine::contacts_mut`] and [`Engine::go`], and then
+//! [`Engine::finish`].
 //!
 //! # What a step needs, and where it is
 //!
@@ -13,6 +15,7 @@
 //! | Which motions move, in the order in which contacts are solved | [`Engine::cells`] |
 //! | What rests, and what is about to wake | [`Islands`] |
 //! | What has to be done before the next step | [`Engine::todo`], [`Engine::new_pairs`] |
+//! | What touches, and what is remembered of that from step to step | [`Engine::contacts`] |
 //! | Shapes, materials, layers, and all that questions ask | [`World`] |
 //! | Joints, and the poses that they pull towards | [`Group`] |
 //!
@@ -26,6 +29,7 @@
 //! - **The list of bodies that are awake.** If one leaves it, the last one takes its place.
 //! - **The motions in each cell**, in the same way.
 //! - **The bodies of a motion.** See [`Motion::bodies`].
+//! - **Contacts.** See [`contact`].
 //! - **The order in which islands were marked**, which is that in which their bodies become awake.
 //!
 //! One order differs: where a change wakes several islands at once, the original takes them as its tree of boxes finds
@@ -82,10 +86,10 @@ slotmap::new_key_type! {
     pub struct MotionKey;
 }
 
-/// A world of bodies that move, in which **no time passes yet**.
+/// A world of bodies that move, in which **nothing moves by itself yet**.
 ///
-/// Bodies can be added, changed and asked for. A [step](Physics::step) does what has to be done before things move, and
-/// then nothing moves. Joints are known, but hold nothing, and characters stay where they are put.
+/// Bodies can be added, changed and asked for. A [step](Physics::step) finds what touches, and what comes into triggers and
+/// goes out of them, and then nothing moves. Joints are known, but hold nothing, and characters stay where they are put.
 #[derive(Debug)]
 pub struct Engine {
     world: World,

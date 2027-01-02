@@ -35,9 +35,6 @@ struct Over {
     missed: f32,
 }
 
-/// A point that touched the front, which the corner of a side belongs to.
-pub type Mark = u8;
-
 impl Front {
     fn new(plate: &Solid, piece: &Piece, first: &Piece) -> Option<Self> {
         let place = piece.place.seen_from(&first.place);
@@ -151,7 +148,7 @@ impl Touch {
         let limit = reach + radii;
         let lowest = first.solid.farthest(-front.normal);
         let (distance, highest) = (front.above(lowest), front.above(first.solid.farthest(front.normal)));
-        // Two thirds of it may be behind.
+        // Up to a third of it may be behind.
         let middle = highest + distance * 2.0;
         if distance > limit || middle < 0.0 {
             self.slack = Drift::steps((distance - limit).max(-middle));
@@ -173,7 +170,7 @@ impl Touch {
 impl Surface {
     /// The corners of a side that become points, if more are over a triangle than there can be, and the one that the next
     /// step begins with.
-    fn pick_inside(&self, front: &Front, corners: &[Vec3], normal: Vec3, over: &Over) -> (Picked, Option<Mark>) {
+    fn pick_inside(&self, front: &Front, corners: &[Vec3], normal: Vec3, over: &Over) -> (Picked, Option<u8>) {
         let mut all = over.corners;
         let all = &mut all[..over.count];
         let mut picked = Picked::default();
@@ -217,7 +214,7 @@ impl Surface {
     }
 
     /// Takes the points on a side, with what is remembered of those that were there before.
-    fn take_inside(&mut self, face: u16, picked: &Picked, start: Option<Mark>, is_new_side: bool) {
+    fn take_inside(&mut self, face: u16, picked: &Picked, start: Option<u8>, is_new_side: bool) {
         let (old, count) = (self.points, self.marks().len());
         let mut marks = [0; Overlap::MOST];
         marks[..count].copy_from_slice(self.marks());

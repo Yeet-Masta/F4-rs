@@ -52,6 +52,8 @@ pub struct Touch {
     pub slack: u16,
     /// How they touch, if they do.
     pub surface: Option<Surface>,
+    /// Where they were the nearest when somebody looked.
+    start: distance::Start,
 }
 
 /// How two pieces touch each other.
@@ -206,8 +208,7 @@ impl Touch {
     fn look(&mut self, first: &Piece, second: &Piece, search: &Search) -> Option<Closest> {
         let relative = second.place.seen_from(&first.place);
         let moved: Vec<_> = second.solid.points.iter().map(|&point| relative.point(point)).collect();
-        let guess = self.surface.as_ref().map(|surface| first.place.rotation.transpose() * -surface.normal);
-        let closest = distance::between(&first.solid.points, &moved, guess);
+        let closest = distance::between(&first.solid.points, &moved, &mut self.start);
         let (normal, distance) = (-closest.normal, closest.distance);
         let radii = first.solid.radius + second.solid.radius;
         let way = f32::from(first.drift.reach) + f32::from(second.drift.reach);
