@@ -11,6 +11,7 @@ pub mod door;
 pub mod enabling;
 pub mod events;
 pub mod extra;
+pub mod furniture;
 pub mod item;
 pub mod links;
 pub mod lock;

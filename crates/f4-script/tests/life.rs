@@ -13,7 +13,7 @@ use f4_forms::{
     script::{Change, Property, Script as OfForm, Value as Given},
 };
 use f4_script::{
-    Event, Given as Scripts, Handle, Machine, Natives, Report, Surroundings, Time, Value,
+    Event, Given as Scripts, Handle, Machine, Natives, NoScript, Report, Surroundings, Time, Value,
     happening::{Happening, Plain, With},
 };
 
@@ -24,7 +24,7 @@ const DOOR: Handle = Handle::Form(FormId(0x801));
 struct Tower;
 
 impl Surroundings for Tower {
-    fn script(&mut self, class: Name) -> Option<Script> {
+    fn script(&mut self, class: Name) -> Result<Script, NoScript> {
         if class == name("ScriptObject") {
             let mut base = bell();
             for object in &mut base.objects {
@@ -33,9 +33,9 @@ impl Surroundings for Tower {
                 object.properties.clear();
                 object.states.iter_mut().for_each(|state| state.functions.clear());
             }
-            return Some(base);
+            return Ok(base);
         }
-        (class == name("Bell")).then(bell)
+        (class == name("Bell")).then(bell).ok_or(NoScript::Missing)
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

@@ -19,7 +19,7 @@ use f4_gameplay::{
         values::{Blow, Values},
     },
 };
-use f4_script::{Carried, Handle, Surroundings};
+use f4_script::{Carried, Handle, NoScript, Surroundings};
 use f4_world::{
     ActorKey, ReferenceKey, References,
     cells::{Cells, Clock, Game},
@@ -124,8 +124,8 @@ impl World {
 }
 
 impl Surroundings for World {
-    fn script(&mut self, _: Name) -> Option<Script> {
-        None
+    fn script(&mut self, _: Name) -> Result<Script, NoScript> {
+        Err(NoScript::Missing)
     }
 
     fn describe(&self, handle: Option<Handle>) -> String {

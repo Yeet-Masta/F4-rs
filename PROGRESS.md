@@ -333,6 +333,17 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Scripts and things** (`2-script-things`): the 52 functions with which scripts ask and change references: locks, doors, links, keywords, items, values.
 - **The console** (`2-console`): takes lines apart and runs them, with the table of all 1,339 commands from the owner's executable, macros, loops and batch files. What the commands do to the world is not there yet.
 - **From bones to cloth** (`2-cloth-skin`): all steps of hair and clothes but the falling itself, which is `2-cloth-solver`.
+- **Names, modes, markers and keys of menus** (`2-ui-names`): which parts of the HUD are shown when, the markers of the compass, who gets a key, and changing the keys. Nobody carries out yet what a key asks for.
+- **From a direction to a speed** (`2-walk-speeds`): how people, the player and what flies get faster, slow down and turn, when an animation takes over, and how it is corrected. Nobody is moved by it yet.
+- **The Pip-Boy's frame** (`2-ui-pipboy`): the tree of values that its movie shows, pages and tabs, raising and turning the arm, and the functions that the movie calls. Its pages (status, items, data, radio, map) come next.
+- **Hacking, terminals and locks** (`2-hacking`): both menus and the game of words, without the models that they show.
+- **The frame of combat** (`2-combat-frame`): what one fighter and all fights keep in mind, when a fight begins and ends, what is said and the music. Groups, aims, weapons and areas come next, and make fighters of actors.
+- **Idles and furniture** (`2-idles`): which idle somebody plays, where one gets in and out of furniture, and when animations of things end. Which clip a graph plays after an event is not read yet (`AnimTextData`).
+- **Falling cloth** (`2-cloth-solver`): all rules, colliders and wind, compared with all 183 pieces of cloth. With `2-cloth-skin`, whoever has an actor can let hair and clothes swing.
+- **Lips** (`2-lips`): the movement of a face that says a line, from its file and the place in its sound. Talking itself joins them later.
+- **Poses out of behavior graphs** (`2-graph-clips`): what 214 graphs make of bones and movement in each step. Looking, aiming and feet on the ground are not there yet.
+- **Items in menus** (`2-ui-items`): cards, lists, sorting, and the menu of containers.
+- **Small classes that scripts call** (`2-script-classes`): 87 functions of 20 classes, such as `Math`, `Utility`, `FormList` and the leveled lists. The running game does not answer their traits yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

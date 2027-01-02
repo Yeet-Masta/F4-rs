@@ -647,7 +647,8 @@ fn every_graph_can_be_read() {
 #[ignore = "needs the game's executable and files"]
 fn damaged_files_do_no_harm() {
     const PROJECT: &str = r"Critters\Crow\CrowProject.hkx";
-    const TRIES: u32 = 400;
+    /// One in twenty or so still runs, as a project has about ten files that can be damaged.
+    const TRIES: u32 = 600;
     let game = &mut *game();
     let behaviors = game.behaviors();
     let mut random = Random::new(1);

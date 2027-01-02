@@ -8070,7 +8070,7 @@ address,status,rust_path,note
 0x1404090b0,todo,,
 0x140409470,todo,,
 0x140409480,todo,,
-0x1404095a0,todo,,
+0x1404095a0,ported,f4_ai::faces::lips::things::opening,crates/f4-oracle/tests/lips.rs::things_talk_the_same
 0x1404097b0,todo,,
 0x140409880,todo,,
 0x1404098c0,todo,,
@@ -9054,11 +9054,11 @@ address,status,rust_path,note
 0x140430510,todo,,
 0x140430580,todo,,
 0x1404305c0,todo,,
-0x1404305e0,todo,,
-0x1404307e0,todo,,
-0x1404307f0,todo,,
+0x1404305e0,ported,f4_animation::objects::Reaction::to,crates/f4-oracle/tests/idles/things.rs::things_react_to_the_same_events
+0x1404307e0,dropped,,always the same answer: only other classes have a real one
+0x1404307f0,dropped,,always the same answer: only other classes have a real one
 0x140430800,todo,,
-0x140430ad0,todo,,
+0x140430ad0,dropped,,does nothing
 0x140430ae0,todo,,
 0x140430d30,todo,,
 0x140430ee0,todo,,
@@ -9067,30 +9067,30 @@ address,status,rust_path,note
 0x140431070,todo,,
 0x1404310f0,todo,,
 0x1404311a0,todo,,
-0x140431240,todo,,
+0x140431240,ported,f4_animation::objects::Watch::wake,crates/f4-oracle/tests/idles/things.rs::things_come_to_rest_at_the_same_time
 0x140431300,todo,,
-0x1404313b0,todo,,
-0x140431420,todo,,
+0x1404313b0,generated,,
+0x140431420,generated,,
 0x140431450,todo,,
-0x1404314e0,todo,,
-0x1404314f0,todo,,
-0x140431500,todo,,
-0x140431550,todo,,
-0x1404315c0,todo,,
+0x1404314e0,dropped,,does nothing
+0x1404314f0,dropped,,does nothing
+0x140431500,ported,f4_animation::objects::Saved::when_unloading,crates/f4-oracle/tests/idles/things.rs::saves_keep_the_same_animations
+0x140431550,ported,f4_animation::objects::Saved::when_saving,crates/f4-oracle/tests/idles/things.rs::saves_keep_the_same_animations
+0x1404315c0,dropped,,always the same answer: only other classes have a real one
 0x1404315d0,todo,,
 0x140431690,todo,,
-0x140431710,todo,,
+0x140431710,ported,f4_animation::objects::Watch::update,crates/f4-oracle/tests/idles/things.rs::things_come_to_rest_at_the_same_time
 0x140431890,todo,,
-0x1404318e0,todo,,
+0x1404318e0,ported,f4_animation::objects::Ended::of,crates/f4-oracle/tests/idles/things.rs::sequences_end_in_the_same_way
 0x140431a60,todo,,
 0x140431b60,dropped,,nothing in the executable refers to it
 0x140431ba0,dropped,,nothing in the executable refers to it
-0x140431bf0,todo,,
+0x140431bf0,generated,,
 0x140431c90,dropped,,only functions and tables that nothing uses refer to it
 0x140431d00,todo,,
 0x140432170,todo,,
 0x1404321f0,dropped,,nothing in the executable refers to it
-0x140432270,todo,,
+0x140432270,ported,f4_animation::objects::Saved::has_sequences,crates/f4-oracle/tests/idles/things.rs::saves_keep_the_same_animations
 0x1404323d0,dropped,,nothing in the executable refers to it
 0x140432450,dropped,,nothing in the executable refers to it
 0x1404324d0,dropped,,nothing in the executable refers to it
@@ -9127,7 +9127,7 @@ address,status,rust_path,note
 0x140433440,generated,,
 0x140433490,generated,,
 0x1404334f0,dropped,,nothing in the executable refers to it
-0x140433550,todo,,
+0x140433550,generated,,
 0x1404335f0,dropped,,nothing in the executable refers to it
 0x140433660,dropped,,nothing in the executable refers to it
 0x140433740,merged,,0x140025040
@@ -16812,7 +16812,7 @@ address,status,rust_path,note
 0x140567a00,ported,f4_forms::furnishing::IdleMarker,
 0x140567ab0,generated,,
 0x140567b40,ported,f4_forms::furnishing::IdleMarker,
-0x140567ee0,todo,,
+0x140567ee0,dropped,,only turns numbers of forms into pointers after reading; links are found here when they are followed
 0x140567ff0,todo,,
 0x140568140,todo,,
 0x140568150,dropped,,nothing in the executable refers to it
@@ -16825,7 +16825,7 @@ address,status,rust_path,note
 0x1405683a0,generated,,
 0x1405683f0,todo,,
 0x140568400,merged,,0x1402a2bb0
-0x140568410,todo,,
+0x140568410,dropped,,one flag of the form
 0x140568420,dropped,,nothing in the executable refers to it
 0x140568430,merged,,0x1402a2bc0
 0x140568440,merged,,0x1402a2bd0
@@ -18539,30 +18539,30 @@ address,status,rust_path,note
 0x1405a8190,generated,,
 0x1405a82e0,dropped,,only functions and tables that nothing uses refer to it
 0x1405a83a0,ported,f4_forms::idle::Idle,
-0x1405a8410,todo,,
+0x1405a8410,generated,,
 0x1405a85a0,ported,f4_forms::idle::Idle,
-0x1405a8660,todo,,
+0x1405a8660,dropped,,takes an idle that goes out of its tree; trees are made once all idles are read
 0x1405a86e0,todo,,
 0x1405a8900,ported,f4_forms::idle::Idle,
-0x1405a8c90,todo,,
-0x1405a8de0,todo,,
-0x1405a8f40,todo,,
+0x1405a8c90,ported,f4_animation::idles::IdleTrees::new,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
+0x1405a8de0,ported,f4_animation::idles::IdleTrees::hang,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
+0x1405a8f40,ported,f4_animation::idles::IdleTrees::pull_followers,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
 0x1405a90d0,dropped,,nothing in the executable refers to it
-0x1405a9290,todo,,
-0x1405a92b0,todo,,
-0x1405a93b0,todo,,
-0x1405a9450,todo,,
-0x1405a94c0,todo,,
-0x1405a94e0,todo,,
+0x1405a9290,ported,f4_animation::idles::choice::IdleTrees::choose,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
+0x1405a92b0,ported,f4_animation::idles::choice::IdleTrees::pick,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
+0x1405a93b0,ported,f4_animation::idles::choice::IdleTrees::pick_below,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
+0x1405a9450,ported,f4_animation::idles::choice::IdleTrees::is_possible,crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible
+0x1405a94c0,ported,f4_animation::idles::IdleTrees::steps,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
+0x1405a94e0,ported,f4_animation::idles::IdleTrees::steps,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
 0x1405a9500,dropped,,nothing in the executable refers to it
 0x1405a9520,dropped,,nothing in the executable refers to it
 0x1405a9540,todo,,
 0x1405a9640,dropped,,nothing in the executable refers to it
-0x1405a96a0,todo,,
+0x1405a96a0,dropped,,takes an idle that goes out of its tree; trees are made once all idles are read
 0x1405a9740,dropped,,nothing in the executable refers to it
 0x1405a9780,todo,,
 0x1405a9820,todo,,
-0x1405a9940,todo,,
+0x1405a9940,dropped,,f4_forms::Forms has the editor ids
 0x1405a9a10,dropped,,nothing in the executable refers to it
 0x1405a9aa0,dropped,,nothing in the executable refers to it
 0x1405a9ac0,dropped,,only functions and tables that nothing uses refer to it
@@ -18571,9 +18571,9 @@ address,status,rust_path,note
 0x1405a9bc0,generated,,
 0x1405a9c30,generated,,
 0x1405a9c90,generated,,
-0x1405a9ce0,todo,,
-0x1405a9db0,todo,,
-0x1405a9dd0,todo,,
+0x1405a9ce0,generated,,
+0x1405a9db0,dropped,,f4_forms::Forms has the editor ids
+0x1405a9dd0,dropped,,f4_forms::Forms has the editor ids
 0x1405a9e00,todo,,
 0x1405a9e10,merged,,0x1402a2bb0
 0x1405a9e20,dropped,,nothing in the executable refers to it
@@ -18591,42 +18591,42 @@ address,status,rust_path,note
 0x1405a9f70,dropped,,nothing in the executable refers to it
 0x1405a9f80,dropped,,nothing in the executable refers to it
 0x1405a9fd0,dropped,,nothing in the executable refers to it
-0x1405aa020,todo,,
-0x1405aa0f0,todo,,
-0x1405aa110,todo,,
-0x1405aa120,todo,,
-0x1405aa1b0,todo,,
-0x1405aa220,todo,,
+0x1405aa020,generated,,
+0x1405aa0f0,generated,,
+0x1405aa110,generated,,
+0x1405aa120,generated,,
+0x1405aa1b0,generated,,
+0x1405aa220,ported,f4_animation::idles::IdleTrees::new,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
 0x1405aa300,dropped,,nothing in the executable refers to it
-0x1405aa330,todo,,
-0x1405aa3b0,todo,,
+0x1405aa330,ported,f4_animation::idles::IdleTrees::new,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
+0x1405aa3b0,ported,f4_animation::idles::order_of_hanging,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
 0x1405aa550,todo,,
 0x1405aa5e0,todo,,
-0x1405aa690,todo,,
-0x1405aa8a0,todo,,
-0x1405aaa20,todo,,
-0x1405aaac0,todo,,
-0x1405aab00,todo,,
-0x1405aabb0,todo,,
-0x1405aac80,todo,,
-0x1405aad20,todo,,
+0x1405aa690,generated,,
+0x1405aa8a0,generated,,
+0x1405aaa20,ported,f4_animation::idles::IdleTrees::new,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
+0x1405aaac0,dropped,,idles that are in no tree have a list that nothing reads
+0x1405aab00,dropped,,takes an idle that goes out of its tree; trees are made once all idles are read
+0x1405aabb0,ported,f4_animation::idles::choice::Wish::roots,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
+0x1405aac80,ported,f4_animation::idles::IdleTrees::root,crates/f4-oracle/tests/idles/trees.rs::all_trees_are_the_same
+0x1405aad20,ported,f4_animation::idles::choice::Wish::roots,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
 0x1405aaee0,todo,,
-0x1405aaf80,todo,,
-0x1405aafb0,todo,,
-0x1405ab070,todo,,
-0x1405ab170,todo,,
-0x1405ab380,todo,,
-0x1405ab4d0,todo,,
-0x1405ab520,todo,,
-0x1405ab7c0,todo,,
+0x1405aaf80,dropped,,idles that are in no tree have a list that nothing reads
+0x1405aafb0,dropped,,takes an idle that goes out of its tree; trees are made once all idles are read
+0x1405ab070,ported,f4_animation::idles::choice::IdleTrees::next,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
+0x1405ab170,ported,f4_animation::idles::choice::IdleTrees::choose,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
+0x1405ab380,ported,f4_animation::idles::choice::IdleTrees::has_action,crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible
+0x1405ab4d0,ported,f4_animation::idles::choice::IdleTrees::all,crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible
+0x1405ab520,ported,f4_animation::idles::choice::IdleTrees::all,crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible
+0x1405ab7c0,ported,f4_animation::idles::choice::IdleTrees::all_of,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x1405ab8c0,dropped,,nothing in the executable refers to it
-0x1405ab930,todo,,
-0x1405abb00,todo,,
+0x1405ab930,ported,f4_animation::objects::graph_of_project,crates/f4-oracle/tests/idles/things.rs::graphs_of_things_have_the_same_name
+0x1405abb00,ported,f4_animation::idles::choice::IdleTrees::step,crates/f4-oracle/tests/idles/trees.rs::the_same_idle_is_chosen
 0x1405abbd0,dropped,,only functions and tables that nothing uses refer to it
 0x1405abc10,dropped,,only functions and tables that nothing uses refer to it
 0x1405abc60,dropped,,only functions and tables that nothing uses refer to it
 0x1405abca0,dropped,,only functions and tables that nothing uses refer to it
-0x1405abd10,todo,,
+0x1405abd10,ported,f4_animation::idles::choice::IdleTrees::gather,crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible
 0x1405abdd0,dropped,,nothing in the executable refers to it
 0x1405abed0,dropped,,nothing in the executable refers to it
 0x1405abf50,dropped,,nothing in the executable refers to it
@@ -18643,9 +18643,9 @@ address,status,rust_path,note
 0x1405ac5e0,dropped,,nothing in the executable refers to it
 0x1405ac630,dropped,,nothing in the executable refers to it
 0x1405ac680,dropped,,nothing in the executable refers to it
-0x1405ac6e0,todo,,
+0x1405ac6e0,ported,f4_animation::idles::choice::IdleTrees::gather,crates/f4-oracle/tests/idles/trees.rs::the_same_idles_are_possible
 0x1405ac750,merged,,0x1405ac6e0
-0x1405ac7c0,todo,,
+0x1405ac7c0,ported,f4_world::furniture::foresight::Foresight::holds,crates/f4-oracle/tests/idles/ways.rs::the_same_conditions_are_asked_before
 0x1405ac880,dropped,,nothing in the executable refers to it
 0x1405ac920,dropped,,nothing in the executable refers to it
 0x1405ac9d0,dropped,,nothing in the executable refers to it
@@ -18661,11 +18661,11 @@ address,status,rust_path,note
 0x1405ace00,dropped,,nothing in the executable refers to it
 0x1405acec0,dropped,,nothing in the executable refers to it
 0x1405acf00,dropped,,nothing in the executable refers to it
-0x1405acf40,todo,,
+0x1405acf40,generated,,
 0x1405acfe0,dropped,,nothing in the executable refers to it
 0x1405ad0d0,dropped,,nothing in the executable refers to it
-0x1405ad120,todo,,
-0x1405ad5a0,todo,,
+0x1405ad120,ported,f4_world::furniture::foresight::Foresight::verdict,crates/f4-oracle/tests/idles/ways.rs::the_same_conditions_are_asked_before
+0x1405ad5a0,ported,f4_animation::idles::choice::IdleTrees::all_of,crates/f4-oracle/tests/idles/ways.rs::the_same_can_be_done_with_things
 0x1405ad660,generated,,
 0x1405ad6c0,merged,,0x14014b7b0
 0x1405ad740,merged,,0x14013e4b0
@@ -18680,18 +18680,18 @@ address,status,rust_path,note
 0x1405ada80,dropped,,nothing in the executable refers to it
 0x1405adab0,dropped,,nothing in the executable refers to it
 0x1405adae0,generated,,
-0x1405adaf0,todo,,
+0x1405adaf0,generated,,
 0x1405adb10,dropped,,nothing in the executable refers to it
 0x1405adb50,generated,,
 0x1405adbc0,dropped,,nothing in the executable refers to it
 0x1405adc80,dropped,,nothing in the executable refers to it
 0x1405add40,dropped,,nothing in the executable refers to it
-0x1405add80,todo,,
+0x1405add80,generated,,
 0x1405adda0,generated,,
-0x1405addb0,todo,,
-0x1405addd0,todo,,
+0x1405addb0,generated,,
+0x1405addd0,generated,,
 0x1405ade30,generated,,
-0x1405ade40,todo,,
+0x1405ade40,generated,,
 0x1405ade70,dropped,,nothing in the executable refers to it
 0x1405adea0,generated,,
 0x1405adf50,dropped,,nothing in the executable refers to it
@@ -18699,9 +18699,9 @@ address,status,rust_path,note
 0x1405ae060,dropped,,nothing in the executable refers to it
 0x1405ae100,dropped,,nothing in the executable refers to it
 0x1405ae190,dropped,,nothing in the executable refers to it
-0x1405ae200,todo,,
+0x1405ae200,generated,,
 0x1405ae310,generated,,
-0x1405ae320,todo,,
+0x1405ae320,generated,,
 0x1405ae4c0,dropped,,nothing in the executable refers to it
 0x1405ae510,dropped,,nothing in the executable refers to it
 0x1405ae580,dropped,,nothing in the executable refers to it

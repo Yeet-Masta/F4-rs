@@ -15,7 +15,7 @@ use super::{
     node::*,
     variables,
 };
-use crate::members::Members;
+use crate::{animation::Animation, members::Members};
 
 bitflags::bitflags! {
     /// What a file says about an event.
@@ -165,7 +165,12 @@ fn variables(data: Members, strings: Members, family: &mut Family) -> Result<Vec
     Ok(variables)
 }
 
-/// Reads how long an animation is, and the events in it. There is none if the file has no animation.
+/// Reads the weights of a `hkbBoneWeightArray`.
+pub(super) fn bone_weights(members: Members) -> Result<Arc<[f32]>> {
+    Ok(members.reals("boneWeights")?.into())
+}
+
+/// Reads an animation, and the events in it. There is none if the file has no animation.
 pub(super) fn source(file: &Packfile, events: &Names) -> Result<Option<Source>> {
     let Some(binding) = file.objects().find(|object| object.is_a("hkaAnimationBinding")).map(Members) else {
         return Ok(None);
@@ -189,7 +194,10 @@ pub(super) fn source(file: &Packfile, events: &Names) -> Result<Option<Source>> 
         }
     }
     let is_additive = binding.integer("blendHint")? != 0;
-    Ok(Some(Source { duration: animation.real("duration")?, is_additive, notes: notes.into() }))
+    let duration = animation.real("duration")?;
+    // What goes by its time and its events still does without the bones, so that one broken animation stops nobody.
+    let animation = Animation::read(binding.0).ok();
+    Ok(Some(Source { duration, is_additive, notes: notes.into(), animation }))
 }
 
 /// The member that a path in a file means, for the nodes that do something with it.
@@ -367,6 +375,21 @@ impl Reader<'_> {
         Ok(bindings)
     }
 
+    /// The weights of bones that an object has, or that the character has for it.
+    fn mask(&self, members: Members, name: &str) -> Result<Mask> {
+        const IS_PROPERTY: i64 = 1;
+        let own = members.object(name)?.map(|weights| bone_weights(Members(weights))).transpose()?;
+        let mut property = None;
+        if let Some(set) = members.object("variableBindingSet")?.map(Members) {
+            for binding in set.objects("bindings")?.into_iter().map(Members) {
+                if binding.integer("bindingType")? == IS_PROPERTY && binding.text("memberPath")? == name {
+                    property = self.properties.get(binding.count("variableIndex")?).map(|(property, _)| *property);
+                }
+            }
+        }
+        Ok(Mask { own, property })
+    }
+
     fn kind(&mut self, members: Members, number: LocalNode, parts: &mut Vec<Binding>) -> Result<Kind> {
         Ok(match members.0.class_name() {
             "hkbBehaviorGraph" => match self.link(members, "rootGenerator")? {
@@ -404,10 +427,14 @@ impl Reader<'_> {
             },
             "BSBoneSwitchGenerator" => {
                 let mut children: Vec<_> = self.link(members, "pDefaultGenerator")?.into_iter().collect();
-                for child in members.objects("ChildrenA")? {
-                    children.extend(self.link(Members(child), "pGenerator")?);
+                let mut masks = Vec::new();
+                for child in members.objects("ChildrenA")?.into_iter().map(Members) {
+                    if let Some(generator) = self.link(child, "pGenerator")? {
+                        children.push(generator);
+                        masks.push(self.mask(child, "spBoneWeight")?);
+                    }
                 }
-                Kind::Bones { children: children.into() }
+                Kind::Bones { children: children.into(), masks: masks.into() }
             }
             "BSCyclicBlendTransitionGenerator" => Kind::Cyclic(Cyclic {
                 blend: self.link(members, "pBlenderGenerator")?,
@@ -648,6 +675,7 @@ impl Reader<'_> {
                 generator: self.link(child, "generator")?,
                 weight: child.real("weight")?,
                 motion_weight: child.real("worldFromModelWeight")?,
+                mask: self.mask(child, "boneWeights")?,
             });
         }
         let finds_pose = if members.0.is_a("hkbPoseMatchingGenerator") {
@@ -678,6 +706,7 @@ impl Reader<'_> {
             layers.push(Layer {
                 generator: self.link(layer, "generator")?,
                 weight: layer.real("weight")?,
+                mask: self.mask(layer, "boneWeights")?,
                 fade_in: layer.real("fadeInDuration")?,
                 fade_out: layer.real("fadeOutDuration")?,
                 on: self.event(layer, "onEventId")?,

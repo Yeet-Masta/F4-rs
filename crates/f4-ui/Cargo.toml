@@ -10,5 +10,7 @@ workspace = true
 [dependencies]
 bitflags.workspace = true
 f4-core.workspace = true
+f4-forms.workspace = true
 f4-platform.workspace = true
 f4-world.workspace = true
+glam.workspace = true
