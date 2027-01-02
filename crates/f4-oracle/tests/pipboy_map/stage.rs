@@ -951,7 +951,8 @@ impl Stage {
         let nowhere = unsafe { *game.global::<[f32; 3]>(NOWHERE) };
         write(object, LAST_PLACE, place.map_or(nowhere, Vec3::into));
 
-        self.state.heading = coordinate(random, 20);
+        let is_whole_circle = random.below(20) == 0;
+        self.state.heading = if is_whole_circle { std::f32::consts::TAU } else { coordinate(random, 20) };
         self.state.north = 0.0;
         // SAFETY: the test has put these objects there.
         let [camera, menus, around] =

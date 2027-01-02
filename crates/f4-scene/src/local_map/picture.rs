@@ -238,3 +238,23 @@ fn begin<'a>(commands: &'a mut CommandEncoder, image: &Texture, color: Color) ->
         ..RenderPassDescriptor::default()
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_formats::material::{Blend, Surface};
+
+    use super::*;
+
+    #[test]
+    fn small_and_clear_things_are_not_on_the_map() {
+        let surface = Surface::read(b"{}").unwrap();
+        let wall = || Look::new(Features::empty(), &surface);
+        assert!(is_on_map(&wall(), 100.0));
+        assert!(!is_on_map(&wall(), 99.0));
+        let mut window = Look { blend: Some(Blend { source: 6, destination: 7 }), ..wall() };
+        assert!(!is_on_map(&window, 500.0));
+        window.features = Features::DECAL;
+        assert!(is_on_map(&window, 500.0));
+        assert!(!is_on_map(&Look { features: Features::HIDE_ON_LOCAL_MAP, ..wall() }, 500.0));
+    }
+}

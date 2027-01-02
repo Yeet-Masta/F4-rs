@@ -2,6 +2,7 @@
 
 use std::{
     cell::{Cell, RefCell},
+    collections::HashMap,
     ffi::c_void,
 };
 
@@ -421,4 +422,84 @@ fn the_same_things_are_left_out() {
             assert_eq!(is_on_map(&look, radius), IS_SHOWN.get(), "{radius}, {:?}", look.features);
         }
     });
+}
+
+thread_local! {
+    /// The cells that the game has put on the map, and where it puts the next one.
+    static ON_MAP: RefCell<Vec<Box<usize>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Stands for the list of cells, which gives a place for a new one.
+unsafe extern "win64" fn place_for_cell(_: usize) -> *mut usize {
+    ON_MAP.with_borrow_mut(|cells| {
+        cells.push(Box::new(0));
+        &raw mut **cells.last_mut().expect("just added")
+    })
+}
+
+thread_local! {
+    /// The squares of land that are loaded, with the cells of the game.
+    static LOADED: RefCell<HashMap<[i16; 2], usize>> = RefCell::default();
+}
+
+/// Stands for `TESWorldSpace::GetCellFromKey`.
+unsafe extern "win64" fn cell_at(_: usize, key: u32) -> usize {
+    let square = [(key >> 16) as i16, key as i16];
+    LOADED.with_borrow(|loaded| loaded.get(&square).copied().unwrap_or(0))
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn the_same_squares_are_on_the_map() {
+    const LOADED_ALL: u8 = 8;
+    thread_local!(static CURRENT: usize = zeros(0x200));
+    unsafe extern "win64" fn current(_: usize) -> usize {
+        CURRENT.with(|current| *current)
+    }
+    let replaced: [(usize, *const c_void); 4] = [
+        (0x1_400f_5320, current as *const c_void),
+        (0x1_403d_d2e0, place_for_cell as *const c_void),
+        (0x1_4000_8880, nothing as *const c_void),
+        (0x1_4006_6950, cell_at as *const c_void),
+    ];
+    let mut random = Random::new(3);
+    let mut counts = HashMap::<usize, usize>::new();
+    with_replaced(&replaced, |game| {
+        for round in 0..400 {
+            let settings = Settings { radius: random.below(9000) as f32, ..Settings::default() };
+            // Sometimes the edges of the map are those of squares.
+            let player = if round % 4 == 0 {
+                Vec3::from([0; 3].map(|_| (random.below(16) as f32 - 8.0) * 4096.0 + settings.radius))
+            } else {
+                Vec3::from([0; 3].map(|_| number(&mut random, 60_000)))
+            };
+            let camera = Camera::new(player, 0.0, false, &settings);
+            let middle = (player.truncate() / 4096.0).floor();
+            let mut loaded = HashMap::new();
+            for column in -6..=6_i16 {
+                for row in -6..=6_i16 {
+                    let cell = zeros(0x60);
+                    // One of ten is not loaded yet.
+                    let state = if random.below(10) == 0 { 7 } else { LOADED_ALL };
+                    // SAFETY: a field of the cell.
+                    unsafe { set_field(cell, 0x44, state) };
+                    if state == LOADED_ALL || random.below(2) == 0 {
+                        loaded.insert([middle.x as i16 + column, middle.y as i16 + row], cell);
+                    }
+                }
+            }
+            LOADED.set(loaded.clone());
+            let [least, greatest] = camera.bounds().map(|corner| corner.to_array());
+            call!(game, 0x1_403a_fb80, (*const [f32; 3], *const [f32; 3], usize), &least, &greatest, 0);
+            let theirs: Vec<usize> = ON_MAP.take().into_iter().map(|cell| *cell).collect();
+            // SAFETY: as above.
+            let is_loaded = |cell: &usize| unsafe { field::<u8>(*cell, 0x44) } == LOADED_ALL;
+            let ours: Vec<_> = camera.squares().filter_map(|square| loaded.get(&square).copied()).collect();
+            let ours: Vec<_> = ours.into_iter().filter(is_loaded).collect();
+            assert_eq!(ours, theirs, "{player}, {settings:?}");
+            *counts.entry(ours.len()).or_default() += 1;
+        }
+    });
+    println!("{counts:?} squares");
+    assert!(counts.len() > 10);
 }

@@ -31,6 +31,9 @@ settings! {
     }
 }
 
+/// How wide a square of land is.
+const SQUARE: f32 = 4096.0;
+
 /// Looks down on the player, with north at the top.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Camera {
@@ -153,6 +156,16 @@ impl Camera {
             .map(|[x, y]| translation + rotation.z_axis * x + rotation.y_axis * y)
     }
 
+    /// The squares of land that are on the map, from west to east, and from south to north in each column. Of those that
+    /// are loaded, what [`parts_of_cell`] says has to be drawn. A room is always drawn.
+    pub fn squares(&self) -> impl Iterator<Item = [i16; 2]> {
+        let [least, greatest] = self.bounds.map(|corner| corner.truncate() / SQUARE);
+        // One that only touches the edge counts.
+        let (first, last) = ((least - 1.0).ceil(), greatest.floor());
+        let [columns, rows] = [(first.x, last.x), (first.y, last.y)].map(|(first, last)| first as i16..=last as i16);
+        columns.flat_map(move |column| rows.clone().map(move |row| [column, row]))
+    }
+
     /// The lowest and the greatest place that the map shows. In height, the camera is between them.
     pub fn bounds(&self) -> [Vec3; 2] {
         self.bounds
@@ -209,7 +222,6 @@ impl Darkness {
         /// How many corners it has in each direction.
         const IN_SQUARE: u16 = 16;
         const IN_ROOM: u16 = 32;
-        const SQUARE: f32 = 4096.0;
 
         if flags & Self::STAYS_DARK != 0 {
             return None;
@@ -258,4 +270,50 @@ pub enum CellPart {
 pub fn parts_of_cell(world_has_fixed_size: bool) -> impl Iterator<Item = CellPart> {
     let parts = [CellPart::Land, CellPart::Static, CellPart::Portal, CellPart::Box];
     parts.into_iter().filter(move |part| !(world_has_fixed_size && *part == CellPart::Land))
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::{FormId, Link};
+
+    use super::*;
+
+    const PLAYER: Vec3 = Vec3::new(1000.0, 2000.0, 300.0);
+
+    #[test]
+    fn the_map_shows_three_quarters_of_what_is_loaded() {
+        let camera = Camera::new(PLAYER, 0.0, false, &Settings::default());
+        // Half way between 4096 and 8192, and nine sixteenths of that.
+        let [north_west, north_east, south_west] = camera.corners().map(Vec3::truncate);
+        assert_eq!(north_west, Vec2::new(1000.0 - 3072.0, 2000.0 + 1728.0));
+        assert_eq!(north_east, Vec2::new(1000.0 + 3072.0, 2000.0 + 1728.0));
+        assert_eq!(south_west, Vec2::new(1000.0 - 3072.0, 2000.0 - 1728.0));
+    }
+
+    #[test]
+    fn cells_with_another_north_turn_the_map() {
+        let camera = Camera::new(PLAYER, std::f32::consts::FRAC_PI_2, true, &Settings::default());
+        let [top_left, top_right, _] = camera.corners();
+        let to_the_right = (top_right - top_left).normalize();
+        assert!(to_the_right.abs_diff_eq(Vec3::Y, 1e-6), "{to_the_right}");
+    }
+
+    #[test]
+    fn squares_around_the_player_are_on_the_map() {
+        let camera = Camera::new(PLAYER, 0.0, false, &Settings::default());
+        // From -3096 to 5096, and from -2096 to 6096.
+        let squares: Vec<_> = camera.squares().collect();
+        assert_eq!(squares, [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1]]);
+    }
+
+    #[test]
+    fn what_nobody_has_seen_is_dark() {
+        let camera = Camera::new(PLAYER, 0.0, false, &Settings::default());
+        let cell = Place::Square(Link::new(FormId(0x3c)), [1, -2]);
+        let darkness = Darkness::over(cell, 0, &camera, &SeenCells::default()).unwrap();
+        assert_eq!((darkness.corners.len(), darkness.triangles.len()), (16 * 16, 15 * 15 * 2));
+        assert_eq!(darkness.corners[0], DarkCorner { place: Vec2::new(4096.0, -8192.0), seen: 0.0 });
+        assert_eq!(darkness.corners[255].place, Vec2::new(8192.0, -4096.0));
+        assert!(Darkness::over(cell, 1 << 13, &camera, &SeenCells::default()).is_none());
+    }
 }

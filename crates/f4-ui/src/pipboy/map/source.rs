@@ -248,7 +248,7 @@ impl MapSource {
         let raiders = first_location(chosen, guide).and_then(|location| settlement(location, labels, guide));
         let has_raiders =
             raiders.and_then(|raiders| raiders.workbench).is_some_and(|bench| has(bench, labels.raiders, guide));
-        has_raiders && chosen != other && to.distance(from) < self.settings.raid_distance
+        has_raiders && to.distance(from) < self.settings.raid_distance
     }
 
     fn show_cleared(&self, location: Link<WorldLocation>, tree: &mut Tree, guide: &impl Guide) {
