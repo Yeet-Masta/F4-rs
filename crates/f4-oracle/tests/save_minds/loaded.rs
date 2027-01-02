@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use crate::original::FormKind;
+use crate::original::{FormKind, WORLDS};
 
 /// How much further in the next level begins.
 const STEP: usize = 4;
@@ -18,6 +18,8 @@ const STEP: usize = 4;
 ///   but is none, nobody for whom doors open, and a form with a name that is none.
 /// - Things that several others share have new numbers, so they are counted here. One that is not there is none.
 /// - What is called unused is read and forgotten, and who listens is an object that the game makes anew.
+/// - What somebody fights in is a world.
+/// - Magic in a fight has no effect, as forms have none here.
 /// - For until what somebody walks, only 0 to 2 stand for something. A direction is not kept for the reason 3, and who
 ///   stays on meshes looks for them anew after 0. How fast somebody turns is from 0 to 1.
 pub fn as_loaded(forms: FormKind) -> impl Fn(String) -> String {
@@ -86,6 +88,13 @@ impl Loaded {
             ("FreezeDirection {", "kind: 3,") => return Some("kind: 0,".to_owned()),
             ("Bounds {", "knowledge: 0,") => return Some("knowledge: -1,".to_owned()),
             _ => {}
+        }
+        if let Some(space) = text.strip_prefix("space: ") {
+            let number = u32::from_str_radix(space.trim_end_matches(','), 16).unwrap_or_default();
+            return Some(format!("space: {:08x},", if WORLDS.contains(&number) { number } else { 0 }));
+        }
+        if text.starts_with("effect: ") && self.last(0).starts_with("cost: ") {
+            return Some(format!("effect: {},", u32::MAX));
         }
         if (0..3).any(|back| self.last(back) == "turning: [")
             && let Ok(speed) = text.trim_end_matches(',').parse::<f32>()

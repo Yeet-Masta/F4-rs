@@ -133,6 +133,8 @@ macro_rules! kinds {
         impl $crate::fields::Kinds for $name {
             type Number = $number;
 
+            const NAME: &'static str = stringify!($name);
+
             fn has(number: Self::Number) -> bool {
                 $(if number == const { $key } {
                     return true;
@@ -154,7 +156,7 @@ macro_rules! kinds {
                 $(if number == const { $key } {
                     return Ok(Self::$kind $((<$contents as $crate::fields::Field>::read(reader)?))?);
                 })*
-                Err(reader.invalid(format!("{} of the unknown kind {number:#x}", stringify!($name))).into())
+                Err(<Self as $crate::fields::Kinds>::unknown(number, reader))
             }
 
             pub(crate) fn write_contents(&self, writer: &mut $crate::Writer<'_>) {
@@ -184,10 +186,23 @@ pub(crate) use kinds;
 /// Something of several kinds, each with a number.
 pub(crate) trait Kinds: Field {
     /// The type of the numbers.
-    type Number;
+    type Number: Copy + std::fmt::LowerHex;
+
+    /// What to call it in errors.
+    const NAME: &'static str;
 
     /// Whether there is a kind with this number.
     fn has(number: Self::Number) -> bool;
+
+    /// The error for a number without a kind.
+    fn unknown(number: Self::Number, reader: &Reader<'_>) -> Stop {
+        reader.invalid(format!("{} of the unknown kind {number:#x}", Self::NAME)).into()
+    }
+
+    /// Fails here if there is no such kind, and not only where its contents begin.
+    fn check(number: Self::Number, reader: &Reader<'_>) -> Result<()> {
+        if Self::has(number) { Ok(()) } else { Err(Self::unknown(number, reader)) }
+    }
 }
 
 /// Declares an enum for things of several kinds. The name of the kind in the original stands in front.

@@ -11,14 +11,14 @@ use f4_formats::Error;
 use f4_forms::FormId;
 use f4_save::{
     ChangedActor, ChangedReference, FormNumbers, Reader, ReferenceChanges, Writer,
-    actor::{Attention, Mind, Movement, OnlyActor},
+    actor::{Attention, Fight, Mind, Movement, OnlyActor},
     reference::ChangedPlace,
 };
 
 /// The version of the layout that the last versions of the game write.
 pub const LAYOUT: u8 = 68;
 /// Somebody who is not the player.
-const SOMEBODY: FormId = FormId(0x800);
+pub const SOMEBODY: FormId = FormId(0x800);
 
 /// The classes that saves have the checksums of.
 const CLASSES: &[&str] = &[
@@ -137,7 +137,8 @@ impl Maker {
             classes: CLASSES
                 .iter()
                 .map(|name| checksum(name))
-                .chain(BY_LENGTH).chain([WEAPON_IN_HAND, FIGHT_WARP.map(checksum).into_iter().fold(0, |all, one| all ^ one)])
+                .chain(BY_LENGTH)
+                .chain([WEAPON_IN_HAND, FIGHT_WARP.map(checksum).into_iter().fold(0, |all, one| all ^ one)])
                 .collect(),
             numbers: plain_numbers(),
             known: HashMap::new(),
@@ -400,6 +401,24 @@ pub fn read_movement(bytes: &[u8], numbers: &FormNumbers) -> Movement {
     let all = [&NO_MIND.to_le_bytes()[..], &[0; 4], condition, &[1], bytes, &rest[1..]].concat();
     let actor = read(&all, numbers).unwrap_or_else(|error| panic!("the game wrote something else: {error}"));
     *actor.actor.expect("all of them is known").movement.expect("they move")
+}
+
+/// The bytes of how somebody fights, and the list of their forms.
+pub fn fight_bytes(fight: &Fight) -> (Vec<u8>, FormNumbers) {
+    let (bytes, numbers) = part_bytes(|actor| actor.fight = Some(Box::new(fight.clone())));
+    let nobody = nobody().len();
+    // No movement, flags, and a byte that says that there is a fight.
+    let start = nobody - BEHIND_CONDITION + 1 + 4 + 1;
+    (bytes[start..start + bytes.len() - nobody].to_vec(), numbers)
+}
+
+/// How somebody fights, from its bytes.
+pub fn read_fight(bytes: &[u8], numbers: &FormNumbers) -> Fight {
+    let nobody = nobody();
+    let (front, rest) = (front::fight(), &nobody[nobody.len() - BEHIND_CONDITION + 1 + 4 + 1..]);
+    let actor = read(&[&front[..], bytes, rest].concat(), numbers)
+        .unwrap_or_else(|error| panic!("the game wrote something else: {error}"));
+    *actor.actor.expect("all of them is known").fight.expect("they fight")
 }
 
 /// What stands for a form in the bytes of a save.

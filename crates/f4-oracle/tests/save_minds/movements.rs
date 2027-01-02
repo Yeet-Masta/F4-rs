@@ -2,11 +2,14 @@
 
 use std::ops::RangeInclusive;
 
-use f4_save::actor::{Movement, movement::{helper::Helper, message::Message}};
+use f4_save::actor::{
+    Movement,
+    movement::{helper::Helper, message::Message},
+};
 
 use crate::{
     loaded::as_loaded,
-    made_up::{checksum, Maker, front, movement_bytes, read_movement},
+    made_up::{Maker, checksum, front, movement_bytes, read_movement},
     original::{Classes, FormKind, Mover, Original},
     same::assert_same_as,
 };

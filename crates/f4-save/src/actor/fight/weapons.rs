@@ -206,6 +206,16 @@ kinds! {
     }
 }
 
+impl ThingItem {
+    /// What it has as all items do.
+    pub fn basics(&self) -> &ItemBasics {
+        match self {
+            Self::Melee(item) | Self::Shield(item) | Self::OneHandedBlock(item) | Self::Torch(item) => &item.basics,
+            Self::Ranged(item) | Self::Thrown(item) | Self::Grenade(item) => &item.basics,
+        }
+    }
+}
+
 /// Declares an enum of which each variant has the name of a class of the original.
 macro_rules! parts_of_magic {
     ($(#[$about:meta])* pub enum $name:ident { $($(#[$kind_about:meta])* $kind:ident = $class:literal,)* }) => {
@@ -291,6 +301,8 @@ fn magic_of_number(number: u32) -> Option<(Vessel, Caster)> {
 
 impl Kinds for Item {
     type Number = u32;
+
+    const NAME: &'static str = "Item";
 
     fn has(number: u32) -> bool {
         ThingItem::has(number) || magic_of_number(number).is_some()

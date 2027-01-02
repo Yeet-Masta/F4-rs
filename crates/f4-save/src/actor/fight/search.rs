@@ -2,7 +2,11 @@
 
 use f4_forms::FormId;
 
-use super::{aim::Aim, held::{Held, NoDebugData}, shape::Shape};
+use super::{
+    aim::Aim,
+    held::{Held, NoDebugData},
+    shape::Shape,
+};
 use crate::fields::{class, fields, kinds};
 
 kinds! {

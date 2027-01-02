@@ -90,7 +90,7 @@ fn as_loaded(mind: &mut Mind, numbers: &mut FormNumbers) {
 #[ignore = "needs the game's executable"]
 fn made_up_minds_are_loaded_and_saved_the_same() {
     let original = Original::new();
-    let mut maker = Maker::new(std::env::var("SEED").map_or(1, |s| s.parse().unwrap()));
+    let mut maker = Maker::new(1);
     for turn in 0..100 {
         let level = turn % 4;
         let mut mind = *maker.person(&front::mind(level)).mind.expect("they think");

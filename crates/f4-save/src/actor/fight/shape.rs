@@ -5,7 +5,7 @@
 
 use crate::{
     Reader, Writer,
-    fields::{Field, Result, class, fields, kinds},
+    fields::{Field, Kinds, Result, class, fields, kinds},
 };
 
 /// A shape, if there is one.
@@ -20,6 +20,7 @@ impl Field for Shape {
         Ok(Self(match Field::read(reader)? {
             NO_SHAPE => None,
             number => {
+                SolidForm::check(number, reader)?;
                 let (id, flags) = (Field::read(reader)?, Field::read(reader)?);
                 Some(Solid { id, flags, form: SolidForm::read_contents(number, reader)? })
             }

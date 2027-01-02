@@ -4,8 +4,11 @@ use std::{
     collections::HashMap,
     ffi::c_void,
     mem,
+    ops::Range,
     sync::{
-        atomic::{AtomicU8, Ordering}, LazyLock, Mutex, MutexGuard, Once, PoisonError},
+        LazyLock, Mutex, MutexGuard, Once, PoisonError,
+        atomic::{AtomicU8, Ordering},
+    },
 };
 
 use f4_oracle::{
@@ -30,6 +33,10 @@ pub const FIRST_PERMANENT_VALUE: u32 = 0x400;
 
 /// How many there are in each list.
 pub const REMEMBERED_VALUES: u32 = 8;
+
+/// The numbers of forms that are worlds, and the kind that worlds have.
+pub const WORLDS: Range<u32> = 0x3000..0x3100;
+const WORLD_KIND: u8 = 0x4a;
 
 /// How many others hold on to a form, and a number that never gets to 0.
 const USERS: usize = 0x28;
@@ -62,7 +69,8 @@ pub extern "win64" fn form(number: u32) -> usize {
         let form = lasting();
         form.set(0x14, number);
         form.set(0x00, functions_with(AS_REFERENCE, itself as *const c_void));
-        form.set(0x1a, KIND.load(Ordering::Relaxed));
+        let is_world = WORLDS.contains(&(number & !OF_FIRST_PLUGIN));
+        form.set(0x1a, if is_world { WORLD_KIND } else { KIND.load(Ordering::Relaxed) });
         form.set(PATHING_PART, functions_with(1, number_of_part as *const c_void));
         // Enough that nobody lets go of the last one.
         form.set(USERS, ENOUGH_USERS);
@@ -177,6 +185,7 @@ unsafe extern "win64" fn read_thing(thing: *mut [usize; 2], buffer: *mut Memory)
         let mut number = 0;
         read_number(buffer, &mut number);
         let instance = lasting();
+        instance.set(0x08, ENOUGH_USERS);
         instance.set(STACK, take::<u32>(buffer));
         *thing = [form(number), instance.address()];
     }
@@ -229,6 +238,11 @@ unsafe extern "win64" fn find_attack(_: usize, event: *const usize, attack: *mut
 
 extern "win64" fn attack_map(_: usize) -> usize {
     lasting().address()
+}
+
+/// `MagicItem::GetEffectItemIndex`
+extern "win64" fn no_effect() -> u32 {
+    u32::MAX
 }
 
 extern "win64" fn yes() -> usize {
@@ -288,6 +302,13 @@ unsafe extern "win64" fn make_helper(_: usize, name: *const usize, found: *mut u
     unsafe { make(1, name, found) }
 }
 
+/// `CombatManager::GetCombatGroup`. A group begins with its number.
+extern "win64" fn group(_: usize, number: u32) -> usize {
+    let group = lasting();
+    group.set(0x00, number);
+    group.address()
+}
+
 /// The functions that are replaced: what they are for, and by what.
 const STAND_INS: &[(usize, *const c_void)] = &[
     // Forms, handles and casts.
@@ -322,6 +343,13 @@ const STAND_INS: &[(usize, *const c_void)] = &[
     // `BSPathingSolution::IsValid`, without which a path is forgotten, and `BSPathManager::BuildPath`.
     (0x1_4249_ca00, yes as *const c_void),
     (0x1_424a_4ab0, yes as *const c_void),
+    (0x1_4108_6e90, group as *const c_void),
+    // `CombatDialogueManager::SetDialogueTimer`, which is for somebody who begins to fight.
+    (0x1_4102_3410, nothing as *const c_void),
+    // `CombatTargetMap::ReserveTarget`, which tells others that a place is taken.
+    (0x1_4109_58c0, yes as *const c_void),
+    // `MagicItem::GetEffectItemIndex`, as forms have no effects.
+    (0x1_4007_9300, no_effect as *const c_void),
     // `Actor::CanWarpOnPathFailure`.
     (0x1_40d7_2760, yes as *const c_void),
     // `MovementControllerAI::GetMovementArbiter` and `GetMovementAgent`.
@@ -331,38 +359,9 @@ const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_40d0_64c0, somebody as *const c_void),
 ];
 
-/// What registers the classes of messages, requests, things of a fight and helpers when the game starts.
-#[rustfmt::skip]
-const REGISTRATIONS: &[usize] = &[
-    0x1_429b_f540, 0x1_42a6_54c0, 0x1_42a6_56f0, 0x1_42a6_5930, 0x1_42a6_5a80, 0x1_42a6_5e50, 0x1_42a6_5f30,
-    0x1_42a6_6010, 0x1_42a6_60e0, 0x1_42a6_61a0, 0x1_42a6_6260, 0x1_42a6_62b0, 0x1_42a6_6370, 0x1_42a6_63c0,
-    0x1_42a6_6410, 0x1_42a6_6460, 0x1_42a6_64b0, 0x1_42a6_6500, 0x1_42a6_6550, 0x1_42a6_65a0, 0x1_42a6_65f0,
-    0x1_42a7_1120, 0x1_42a7_11c0, 0x1_42a7_12e0, 0x1_42a7_1530, 0x1_42a7_2430, 0x1_42a7_24a0, 0x1_42a7_2590,
-    0x1_42a7_25b0, 0x1_42a7_2a30, 0x1_42a7_34b0, 0x1_42a7_3730, 0x1_42a7_3910, 0x1_42a7_3930, 0x1_42a7_3950,
-    0x1_42aa_e0c0, 0x1_42aa_e110, 0x1_42aa_f660, 0x1_42ab_7510, 0x1_42ab_7530, 0x1_42ab_7550, 0x1_42ab_7570,
-    0x1_42ab_7590, 0x1_42ab_75b0, 0x1_42ab_75d0, 0x1_42ab_7ab0, 0x1_42ab_7ad0, 0x1_42ab_7af0, 0x1_42ab_7b10,
-    0x1_42ab_7f60, 0x1_42ab_8080, 0x1_42ab_80a0, 0x1_42ab_80c0, 0x1_42ab_80e0, 0x1_42ab_8100, 0x1_42ab_8120,
-    0x1_42ab_8f70, 0x1_42ab_9360, 0x1_42ab_9380, 0x1_42ab_93a0, 0x1_42ab_93c0, 0x1_42ab_93e0, 0x1_42ab_9400,
-    0x1_42ab_9420, 0x1_42ab_a230, 0x1_42ab_a250, 0x1_42ab_a270, 0x1_42ab_a290, 0x1_42ab_a2b0, 0x1_42ab_a2d0,
-    0x1_42ab_a2f0, 0x1_42ab_a310, 0x1_42ab_a330, 0x1_42ab_a350, 0x1_42ab_a370, 0x1_42ab_a390, 0x1_42ab_a3b0,
-    0x1_42ab_a3d0, 0x1_42ab_a3f0, 0x1_42ab_a410, 0x1_42ab_aae0, 0x1_42ab_ac60, 0x1_42ab_ac80, 0x1_42ab_aca0,
-    0x1_42ab_af20, 0x1_42ab_af40, 0x1_42ab_af60, 0x1_42ab_af80, 0x1_42ab_b1c0, 0x1_42ab_b1e0, 0x1_42ab_b200,
-    0x1_42ab_b220, 0x1_42ab_c780, 0x1_42ab_cb70, 0x1_42ab_d480, 0x1_42ab_d7a0, 0x1_42ab_d840, 0x1_42ab_d8e0,
-    0x1_42ab_da00, 0x1_42ab_dc90, 0x1_42ab_e740, 0x1_42ab_e980, 0x1_42ab_ea20, 0x1_42ab_eb40, 0x1_42ab_f720,
-    0x1_42ab_f7c0, 0x1_42ab_fd60, 0x1_42ab_fd80, 0x1_42ab_fec0, 0x1_42ac_02e0, 0x1_42ac_07e0, 0x1_42ac_0850,
-    0x1_42ac_08c0, 0x1_42ac_0930, 0x1_42ac_09a0, 0x1_42ac_0a90, 0x1_42ac_0ab0, 0x1_42ac_0c30, 0x1_42ac_0c60,
-    0x1_42ac_0d00, 0x1_42ac_0e80, 0x1_42ac_0ea0, 0x1_42ac_0ec0, 0x1_42ac_0f40, 0x1_42ac_0fc0, 0x1_42ac_1040,
-    0x1_42ac_10c0, 0x1_42ac_1140, 0x1_42ac_11c0, 0x1_42ac_1240, 0x1_42ac_12c0, 0x1_42ac_1340, 0x1_42ac_13c0,
-    0x1_42ac_1440, 0x1_42ac_14c0, 0x1_42ac_1540, 0x1_42ac_15c0, 0x1_42ac_1640, 0x1_42ac_16c0, 0x1_42b3_8bc0,
-    0x1_42b3_9030, 0x1_42b3_a010, 0x1_42b3_b920, 0x1_42b3_c400, 0x1_42b3_c4b0, 0x1_42b3_c500, 0x1_42b3_c550,
-    0x1_42b3_c6b0, 0x1_42b3_c700, 0x1_42b3_c790, 0x1_42b3_faf0, 0x1_42b3_fb40, 0x1_42b3_fb90, 0x1_429b_e800,
-    0x1_429b_ea20, 0x1_429b_ed50, 0x1_42aa_eae0, 0x1_42aa_ed20, 0x1_42aa_efe0, 0x1_42aa_f3f0, 0x1_42aa_f700,
-    0x1_42aa_f970, 0x1_42aa_fee0, 0x1_42b3_9620, 0x1_42b3_a100, 0x1_42b3_a380, 0x1_42b3_a8f0, 0x1_42b3_ab10,
-    0x1_42b3_ae40, 0x1_42b3_bcb0, 0x1_42b3_c960, 0x1_42b3_cc10, 0x1_42b3_cf80, 0x1_42b3_d1b0, 0x1_42b3_d680,
-    0x1_42b3_d890, 0x1_42b3_df60, 0x1_42b3_e200, 0x1_42b3_e3c0, 0x1_42b3_e580, 0x1_42b3_e700, 0x1_42b3_e880,
-    0x1_42b3_eb80, 0x1_42b3_ef00, 0x1_42b3_f0c0, 0x1_42b3_f280, 0x1_42b3_f4c0, 0x1_42b3_f6c0, 0x1_409c_2e90,
-    0x1_4252_f780,
-];
+/// What the game calls when it starts: to register the helpers that only older versions had, so that their saves can be
+/// read, and `CombatMathUtilities::Init`, which makes the table of shapes.
+const START: [usize; 3] = [0x1_409c_2e90, 0x1_4252_f780, 0x1_408c_a090];
 
 /// Where the game has its objects that know meshes, by number and by cell, and the functions of these.
 const MESH_MAP: usize = 0x1_45a0_5f90;
@@ -432,11 +431,11 @@ impl Original {
             // SAFETY: as above.
             unsafe { game.global::<usize>(global).write(object) };
         }
-        static REGISTERED: Once = Once::new();
-        REGISTERED.call_once(|| {
-            for &register in REGISTRATIONS {
-                // SAFETY: the game calls each of them once when it starts.
-                unsafe { game.function::<unsafe extern "win64" fn()>(register)() };
+        static STARTED: Once = Once::new();
+        STARTED.call_once(|| {
+            for start in START {
+                // SAFETY: the game calls each of them once before anything is loaded.
+                unsafe { game.function::<unsafe extern "win64" fn()>(start)() };
             }
         });
         for count in VALUE_COUNTS {
@@ -625,6 +624,52 @@ impl Mover {
 
     pub fn save(&mut self, original: &Original) -> Vec<u8> {
         const SAVE: usize = 0x1_40f2_8eb0;
+        original.save(|game, buffer| {
+            // SAFETY: as above.
+            unsafe { game.function::<unsafe extern "win64" fn(*mut Memory, *mut Memory)>(SAVE)(self.0, buffer) };
+        })
+    }
+}
+
+/// How somebody fights: a `CombatController`.
+pub struct Fighter(&'static mut Memory);
+
+impl Fighter {
+    pub fn new(original: &Original) -> Self {
+        /// Where a fighter has their group, and the constructors of their parts with where they are kept: how the fight
+        /// goes, their weapons, what they keep in mind, and where they are in the trees.
+        const GROUP: usize = 0x40;
+        const PARTS: [(usize, usize); 4] =
+            [(0x48, 0x1_4108_c6b0), (0x50, 0x1_4103_e0a0), (0x58, 0x1_4100_1430), (0x60, 0x1_410b_f5b0)];
+        /// Where the table of their own trees has the address of its end, and that.
+        const END_OF_TREES: usize = 0x140 + 0x18;
+        const END: usize = 0x1_4378_9d2c;
+
+        let fighter = lasting();
+        fighter.set(GROUP, lasting().address());
+        fighter.set(END_OF_TREES, END);
+        for (place, construct) in PARTS {
+            let part = lasting();
+            // SAFETY: each constructor fills an object that is large enough, and keeps the fighter.
+            unsafe {
+                type Construct = unsafe extern "win64" fn(*mut Memory, usize) -> usize;
+                original.game.function::<Construct>(construct)(part, fighter.address());
+            }
+            fighter.set(place, part.address());
+        }
+        Self(fighter)
+    }
+
+    pub fn load(&mut self, original: &Original, bytes: &[u8]) {
+        const LOAD: usize = 0x1_4089_f5c0;
+        original.load(bytes, |game, buffer| {
+            // SAFETY: the signature is that of the original.
+            unsafe { game.function::<unsafe extern "win64" fn(*mut Memory, *mut Memory)>(LOAD)(self.0, buffer) };
+        });
+    }
+
+    pub fn save(&mut self, original: &Original) -> Vec<u8> {
+        const SAVE: usize = 0x1_4089_efb0;
         original.save(|game, buffer| {
             // SAFETY: as above.
             unsafe { game.function::<unsafe extern "win64" fn(*mut Memory, *mut Memory)>(SAVE)(self.0, buffer) };

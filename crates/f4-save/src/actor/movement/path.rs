@@ -8,7 +8,7 @@ use super::message::Message;
 use crate::{
     Reader, Writer,
     actor::fight::way::{self, joined_class},
-    fields::{Field, LongList, Result, Seen, Shareable, class, fields, kinds},
+    fields::{Field, Kinds, LongList, Result, Seen, Shareable, class, fields, kinds},
 };
 
 /// The cell that a place is in.
@@ -578,6 +578,7 @@ pub struct PathRequest {
 impl Field for PathRequest {
     fn read(reader: &mut Reader<'_>) -> Result<Self> {
         let number = Field::read(reader)?;
+        RequestKind::check(number, reader)?;
         Ok(Self { wishes: Field::read(reader)?, kind: RequestKind::read_contents(number, reader)? })
     }
 

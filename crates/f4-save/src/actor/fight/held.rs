@@ -3,7 +3,9 @@
 use super::{
     aim::{Aim, View},
     area::{Area, PlaceKeeper},
-    search::{CoverLocation, CoverSearch, CoverSearchResult, SearchArea, SearchPattern, Stand, StandSearch, StandSearchResult},
+    search::{
+        CoverLocation, CoverSearch, CoverSearchResult, SearchArea, SearchPattern, Stand, StandSearch, StandSearchResult,
+    },
     selector::Selector,
     weapons::Item,
 };
