@@ -115,31 +115,19 @@ impl Patience {
     }
 }
 
-mod saves {
-    use f4_formats::Result;
-    use f4_save::{Reader, Writer};
+impl Moment {
+    /// How far it is from now, as saves have it: the clock begins anew with each start of the game.
+    fn saved(self, now: f32) -> f32 {
+        if self.is_a_time() { self.0 - now } else { self.0 }
+    }
 
-    use super::Moment;
+    /// The moment that a save has as so many seconds from now.
+    fn from_saved(seconds: f32, now: f32) -> Self {
+        let saved = Self(seconds);
+        if saved.is_a_time() { Self(seconds + now) } else { saved }
+    }
 
-    impl Moment {
-        /// Writes how far it is from now, as the clock begins anew with each start of the game.
-        pub fn save(self, now: f32, writer: &mut Writer<'_>) {
-            let seconds = if self.is_a_time() { self.0 - now } else { self.0 };
-            writer.bytes(seconds.to_le_bytes());
-        }
-
-        /// Reads one.
-        ///
-        /// # Errors
-        ///
-        /// If the data ends too early.
-        pub fn load(now: f32, reader: &mut Reader<'_>) -> Result<Self> {
-            let read = Self(reader.read()?);
-            Ok(if read.is_a_time() { Self(read.0 + now) } else { read })
-        }
-
-        fn is_a_time(self) -> bool {
-            self.0 > f32::MIN && self.0 < f32::MAX
-        }
+    fn is_a_time(self) -> bool {
+        self.0 > f32::MIN && self.0 < f32::MAX
     }
 }

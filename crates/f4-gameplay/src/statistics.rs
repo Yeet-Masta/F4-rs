@@ -15,9 +15,9 @@ mod watch;
 use std::borrow::Cow;
 
 use f4_core::{crc::crc32, name::Name};
-use f4_formats::{Result, reader};
+use f4_formats::reader;
 use f4_forms::Forms;
-use f4_save::{Part, Reader, Saved, Writer};
+use f4_save::{LongList, Text, player};
 use f4_script::Request;
 
 use self::watch::Watches;
@@ -173,40 +173,31 @@ impl Statistics {
     }
 }
 
-/// The numbers themselves. What scripts watch is saved with the scripts, by [`Statistics::save_watches`].
-impl Saved for Statistics {
-    fn parts(&self) -> &'static [Part] {
-        &[Part::Statistics]
+/// How saves have the numbers. What scripts watch is saved with the scripts, by [`Statistics::save_watches`].
+impl Statistics {
+    /// The numbers for a save.
+    pub fn saved(&self) -> player::Statistics {
+        let statistic = |number: &Number| player::Statistic {
+            name: Text(number.name.as_bytes().into()),
+            group: number.category.number(),
+            value: number.value,
+        };
+        player::Statistics { statistics: LongList(self.numbers.iter().map(statistic).collect()) }
     }
 
-    fn save(&self, _part: Part, writer: &mut Writer<'_>) {
-        writer.bytes((self.numbers.len() as u32).to_le_bytes());
-        for number in &self.numbers {
-            let name = &number.name.as_bytes()[..number.name.len().min(usize::from(u16::MAX))];
-            writer.bytes((name.len() as u16).to_le_bytes());
-            writer.bytes(name);
-            writer.bytes([number.category.number()]);
-            writer.bytes(number.value.to_le_bytes());
-        }
-    }
-
-    /// Those that are not known are left out, as in the original.
-    fn load(&mut self, _part: Part, reader: &mut Reader<'_>) -> Result<()> {
-        for _ in 0..reader.read::<u32>()? {
-            let length = reader.read::<u16>()?;
-            let name = reader::text(reader.bytes(length.into())?);
-            // The groups are those of the game, whatever a save says.
-            let _category: u8 = reader.read()?;
-            let value = reader.read()?;
-            if let Some(place) = self.place(&name) {
-                self.numbers[place].value = value;
+    /// Takes over the numbers of a save, after [`revert`](Self::revert). Those that are not known are left out, as in the
+    /// original.
+    pub fn load(&mut self, saved: &player::Statistics) {
+        // The groups are those of the game, whatever a save says.
+        for player::Statistic { name, group: _, value } in &saved.statistics.0 {
+            if let Some(place) = self.place(&reader::text(&name.0)) {
+                self.numbers[place].value = *value;
             }
         }
-        Ok(())
     }
 
-    /// The numbers that were added stay, and are 0.
-    fn revert(&mut self) {
+    /// Goes back to how a new game begins. The numbers that were added stay, and are 0.
+    pub fn revert(&mut self) {
         for number in &mut self.numbers {
             number.value = 0;
         }

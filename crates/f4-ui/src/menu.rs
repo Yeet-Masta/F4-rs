@@ -16,7 +16,8 @@ use crate::{
 
 /// The game's half of a menu that is in memory.
 pub trait Menu<E> {
-    /// Answers a function that the movie calls, one of [`MenuKind::functions`].
+    /// Answers a function that the movie calls: one of [`MenuKind::functions`], or one that the menu made with
+    /// [`Movie::create_function`].
     fn call(&mut self, function: &str, arguments: &[Value], reach: &mut Reach<'_, E>) -> Value;
 
     /// Takes a message. The first one is what opens the menu, and comes when the movie is ready.
@@ -78,9 +79,9 @@ pub struct Reach<'a, E> {
     /// The names of all menus that are open, the lowest first.
     pub open: &'a [Name],
     /// The names that the movie can call at this menu.
-    pub(crate) functions: &'a [Cow<'static, str>],
-    /// What was added to all movies.
-    pub(crate) added: &'a [AddedFunction<E>],
+    pub functions: &'a [Cow<'static, str>],
+    /// What was [added](Menus::add_function) to all movies.
+    pub added: &'a [AddedFunction<E>],
 }
 
 impl<E> Reach<'_, E> {
@@ -105,7 +106,7 @@ impl<E> Reach<'_, E> {
     }
 }
 
-/// Answers a movie: with the menu's own functions, or those that were added.
+/// Answers a movie: with what was added, or with the menu, to which all other functions belong.
 pub(crate) struct Answers<'a, E> {
     menu: &'a mut dyn Menu<E>,
     engine: &'a mut E,
@@ -119,15 +120,10 @@ pub(crate) struct Answers<'a, E> {
 impl<E> Calls for Answers<'_, E> {
     fn call(&mut self, movie: &mut dyn Movie, function: &str, arguments: &[Value]) -> Value {
         let Self { menu, engine, behavior, cursor, open, functions, added } = self;
-        if functions.iter().any(|own| own == function) {
-            return menu.call(
-                function,
-                arguments,
-                &mut Reach { movie, engine, behavior, cursor, open, functions, added },
-            );
+        if let Some(added) = added.iter().find(|added| added.is_called(function)) {
+            return (added.function)(engine, movie, arguments);
         }
-        let added = added.iter().find(|added| added.is_called(function));
-        added.map_or(Value::Undefined, |added| (added.function)(engine, movie, arguments))
+        menu.call(function, arguments, &mut Reach { movie, engine, behavior, cursor, open, functions, added })
     }
 }
 
@@ -441,7 +437,7 @@ mod tests {
     use f4_core::name::Name;
     use f4_world::{Message, MessageKind, Payload};
 
-    use super::{AddedFunction, Depth, Features, Menu, MenuKind, Menus, Reach};
+    use super::{AddedFunction, Depth, Features, Menu, MenuKind, Menus, Reach, Reaction};
     use crate::{
         movie::{Object, Value},
         stack::{
@@ -497,6 +493,37 @@ mod tests {
         // The second function with the name took the place of the first.
         assert_eq!(scripts.log.borrow().answers, [Value::Bool(true), Value::Integer(10), Value::Undefined]);
         assert_eq!(engine.locks, [7]);
+    }
+
+    /// A menu that makes its function when it opens, as it does not know before how many it needs.
+    struct Maker;
+
+    impl Menu<Engine> for Maker {
+        fn call(&mut self, function: &str, _: &[Value], _: &mut Reach<'_, Engine>) -> Value {
+            function.strip_prefix("made.").map_or(Value::Undefined, |number| Value::Text(number.into()))
+        }
+
+        fn receive(&mut self, _: &Message, reach: &mut Reach<'_, Engine>) -> Reaction {
+            let made = reach.movie.create_function("made.7");
+            let Value::Object(root) = reach.movie.variable("root.Menu_mc") else { panic!("the movie has a menu") };
+            reach.movie.set_member(&root, "onClick", made);
+            Reaction::Handled
+        }
+    }
+
+    #[test]
+    fn a_menu_answers_what_it_made_itself() {
+        let (name, mut menus) = (Name::new("MakerMenu"), Menus::default());
+        let functions: [&str; 0] = [];
+        let kind =
+            MenuKind::new("Maker", "root.Menu_mc", Depth::Standard, Features::empty(), functions, |_| Box::new(Maker));
+        menus.add(name, kind);
+        let (mut stack, mut engine, mut scripts) = (Stack::default(), Engine::default(), Scripts::default());
+        scripts.log.borrow_mut().calls = vec![("root.Menu_mc.onClick", vec![])];
+        engine.messages.push(show(name));
+        stack.process(&menus, &mut scripts, &mut engine);
+        stack.advance(0.1, &menus, &mut engine);
+        assert_eq!(scripts.log.borrow().answers, [Value::Text("7".into())]);
     }
 
     /// A menu of a mod, which answers its one function with what it was registered with.
