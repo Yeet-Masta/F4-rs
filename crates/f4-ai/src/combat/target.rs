@@ -268,8 +268,8 @@ impl<O: Opponents> Choosing<'_, O> {
 
         let targets = self.squad.known_targets();
         (0..targets.len().min(MOST_TRIES))
-            .map(|_| random.below(targets.len() as u32) as usize)
-            .filter_map(|index| targets.get(index))
+            .map(|_| random.integer_between(0, targets.len() as i32))
+            .filter_map(|index| targets.get(usize::try_from(index).ok()?))
             .map(|target| target.actor)
             .find(|&target| self.is_valid(target))
     }

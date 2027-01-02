@@ -112,6 +112,6 @@ impl StandardSettings {
         }
         let distance = stretch(target.view_angle, [0.0, VIEW], [self.max_view_distance, self.min_view_distance]);
         let reach = target.extents + distance;
-        (fighter.position - target.place.position).length_squared() < reach * reach
+        fighter.distance_squared(&target.place).is_some_and(|distance| distance < reach * reach)
     }
 }

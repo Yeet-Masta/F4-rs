@@ -194,7 +194,7 @@ impl Bounds {
     pub fn search_limit(&self, start: Vec3, radius: f32) -> Option<Member> {
         let shape = self.shape.filter(|_| self.contains_position(start, radius))?;
         // All areas have the same number: the lower half of the checksum of this name.
-        let Class(number) = Class::named("CombatAreaShape");
+        let Class(number) = Class::named("Combat Area Shape");
         Some(Member { id: number as u16, shape, is_forbidden: false })
     }
 }
