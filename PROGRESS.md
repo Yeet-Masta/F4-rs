@@ -438,6 +438,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Going somewhere** (`2-actor-travel`): the request for a path, flying, landing and crashing, doors, leaps, and a safe place for who is lost. The frame of an actor, which joins all of it with a body, is still missing.
 - **What people wear and hold** (`2-equipment`): putting on and taking off with all rules and slots, changes that wait, the best weapon and ammunition, outfits, dropping, losing and picking up, protection and weight. Spells in the hands, changing animations and the queue in saves are still missing.
 - **Hits, explosions and hazards** (`2-explosions`): the record of a hit from blow, shot, trap, fall or explosion with everything that changes its damage, explosions with what they reach and push, chains from one person to the next, and fire, gas and radiation that stay. What a hit then does to somebody is still missing.
+- **Merchants** (`2-trade`): who sells what and when, what they offer from chests, shop and pockets, prices in both directions, and deals that really move things and caps. All 121 factions of the owner that sell trade the same.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
