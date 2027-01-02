@@ -20,7 +20,7 @@ use f4_gameplay::{
     Engine,
     commands::{
         Files, Running,
-        display::{Display, FarParts, Parts, Wish, carry_out},
+        display::{Display, FarParts, InnerImage, Parts, Wish, carry_out},
     },
 };
 use f4_oracle::game::{Game, game};
@@ -40,6 +40,8 @@ use super::asking::{Asked, COMMANDS, Typed, bits, replace_reader};
 /// A form with volumes, and one that is something else.
 const SOUNDS: u32 = 0x801;
 const OTHER: u32 = 0x802;
+/// A way to show something.
+const SHOT: u32 = 0x804;
 /// The world that the player is in.
 const WORLD_OUTSIDE: u32 = 0x803;
 /// Things that one can go through.
@@ -63,7 +65,7 @@ const SETTINGS: [(usize, Source); 13] = [
 ];
 
 /// Commands that change something.
-const COMPARED: [&str; 53] = [
+const COMPARED: [&str; 55] = [
     "ToggleMenus",
     "ToggleSky",
     "ToggleGrass",
@@ -105,6 +107,8 @@ const COMPARED: [&str; 53] = [
     "SetTintParam",
     "SetHDRParam",
     "PrintHDRParam",
+    "ViewGBuffer",
+    "PlayEventCamera",
     "ToggleGamePause",
     "StepOneFrame",
     "ToggleFlyCam",
@@ -136,6 +140,8 @@ thread_local! {
     static TERRAIN: Cell<usize> = const { Cell::new(0) };
     static FOG: Cell<usize> = const { Cell::new(0) };
     static DRAWN: Cell<usize> = const { Cell::new(0) };
+    /// The number of the image that is shown.
+    static IMAGE: Cell<u32> = const { Cell::new(0) };
     static OWN_VIEW: Cell<usize> = const { Cell::new(0) };
 }
 
@@ -300,6 +306,25 @@ unsafe extern "win64" fn remove_sounds(sounds: usize) {
     wish(Wish::RemoveSounds(Link::new(FormId(unsafe { read(sounds, NUMBER) }))));
 }
 
+unsafe extern "win64" fn play_shot(_: usize, shot: usize, at: usize, about: usize) {
+    assert_eq!(at, about);
+    if about != 0 {
+        // SAFETY: as above.
+        let [shot, about] = [shot, about].map(|form| FormId(unsafe { read(form, NUMBER) }));
+        wish(Wish::PlayShot { shot: Link::new(shot), about });
+    }
+}
+
+/// Whether an image is shown in place of the picture.
+const SHOWS_IMAGE: usize = 0x1_45a6_6b48;
+
+unsafe extern "win64" fn show_image(is_on: bool, is_small: bool, image: u32) {
+    assert!(!is_small);
+    // SAFETY: the game only looks whether there is a pointer.
+    unsafe { *(SHOWS_IMAGE as *mut usize) = usize::from(is_on) };
+    IMAGE.set(image);
+}
+
 /// The made-up game.
 struct Theirs {
     menus: usize,
@@ -319,6 +344,7 @@ struct Theirs {
     things: [usize; 2],
     sounds: usize,
     other: usize,
+    shot: usize,
 }
 
 /// Where the game has the objects that there is one of.
@@ -379,7 +405,7 @@ const SET_PREPARED_SIGHT: usize = 0x1_4280_9e70;
 
 impl Theirs {
     fn new(game: &mut Game) -> Self {
-        const STANDS_IN: [(usize, *const c_void); 40] = [
+        const STANDS_IN: [(usize, *const c_void); 42] = [
             (0x1_4126_2f50, add_line as _),
             (0x1_40ae_5bb0, hide_menus as _),
             (0x1_4012_8cb0, sky as _),
@@ -418,6 +444,8 @@ impl Theirs {
             (0x1_41b2_6490, switch_shaking as _),
             (0x1_40c8_dbc0, push_sounds as _),
             (0x1_40c8_dcc0, remove_sounds as _),
+            (0x1_4124_c0d0, play_shot as _),
+            (0x1_40ae_6b70, show_image as _),
             // What asks the graphics card, or saves files, in commands that say a sentence.
             (0x1_4281_1e00, nothing as _),
             (0x1_41b5_ca80, nothing as _),
@@ -445,6 +473,7 @@ impl Theirs {
             things: [object(), object()],
             sounds: object(),
             other: object(),
+            shot: object(),
         };
         // SAFETY: all objects have room for these, and the globals are pointers to them.
         unsafe { theirs.connect(game) };
@@ -523,6 +552,8 @@ impl Theirs {
             }
             write(self.sounds, NUMBER, SOUNDS);
             write(self.sounds, FORM_TYPE, 0x98_u8);
+            write(self.shot, NUMBER, SHOT);
+            write(self.shot, FORM_TYPE, 0x63_u8);
             write(self.other, NUMBER, OTHER);
             write(self.other, FORM_TYPE, 0x04_u8);
             // The start of the game does this, by a setting.
@@ -584,6 +615,7 @@ impl Theirs {
                 farthest: (farthest != USUAL_FAR).then_some(farthest),
                 usual_look: Some(look_of(read(read(self.picture, 0x60), 0))),
                 look: (look != 0).then(|| look_of(read(look, 0))),
+                inner_image: (*game.global::<usize>(SHOWS_IMAGE) != 0).then(|| image(IMAGE.get())),
                 passable: passable.map(|thing| FormId(read(thing, NUMBER))).collect(),
                 is_sight_outdated: false,
                 is_frozen: is_set(self.main, IS_FROZEN),
@@ -611,6 +643,36 @@ const USUAL_FAR: f32 = 163_840.0;
 unsafe fn is_passable(thing: usize) -> bool {
     // SAFETY: the caller vouches for it.
     unsafe { read::<u16>(read(thing, 0xf0), 0x20) >> 11 & 1 != 0 }
+}
+
+/// An image by the number that the game has for it.
+fn image(number: u32) -> InnerImage {
+    match number {
+        4 => InnerImage::ReflectionHits,
+        5 => InnerImage::ReflectionColor,
+        7 => InnerImage::ReflectionBlur,
+        8 => InnerImage::ReflectionDistance,
+        19 => InnerImage::LocalMap,
+        20 => InnerImage::ColoredLocalMap,
+        21 => InnerImage::LocalMapNormal,
+        22 => InnerImage::Unseen,
+        23 => InnerImage::ColoredUnseen,
+        26 => InnerImage::Color,
+        27 => InnerImage::Normal,
+        29 => InnerImage::Environment,
+        30 => InnerImage::Ambient,
+        31 => InnerImage::Glow,
+        32 => InnerImage::Motion,
+        33 => InnerImage::Light,
+        34 => InnerImage::Shine,
+        35 => InnerImage::TiledLight,
+        36 => InnerImage::TiledShine,
+        37 => InnerImage::Corners,
+        39 => InnerImage::HalfCorners,
+        41 => InnerImage::Distance,
+        58 => InnerImage::LastPictures,
+        other => panic!("no command shows the image {other}"),
+    }
 }
 
 /// A look by the numbers that the game has for it, in their order.
@@ -681,7 +743,7 @@ impl Settings {
     }
 }
 
-/// A plugin with volumes for sounds and a world, and nothing else.
+/// A plugin with volumes for sounds, a world and a shot, and nothing else.
 fn forms() -> Forms {
     let record = |tag: &[u8; 4], id: u32| {
         let head = [0, 0, id, 0, 131].map(u32::to_le_bytes);
@@ -692,7 +754,8 @@ fn forms() -> Forms {
         let head = [record.len() as u32 + 24, u32::from_le_bytes(*tag), 0, 0, 0].map(u32::to_le_bytes);
         [b"GRUP", head.as_flattened(), &record].concat()
     };
-    let data = [record(b"TES4", 0), group(b"SCSN", SOUNDS), group(b"WRLD", WORLD_OUTSIDE)].concat();
+    let data =
+        [record(b"TES4", 0), group(b"SCSN", SOUNDS), group(b"WRLD", WORLD_OUTSIDE), group(b"CAMS", SHOT)].concat();
     let plugin = Plugin {
         name: "made up.esm".to_owned(),
         header: Header::default(),
@@ -712,15 +775,51 @@ fn typed(theirs: &Theirs, command: &str, random: &mut Random, kind: u32) -> Type
         0.1,
     ];
     const FAR: [&str; 10] = ["all", "water", "land", "trees", "objects", "buildings", "inst", "Land", "instanced", "x"];
+    const IMAGES: [&str; 25] = [
+        "",
+        "albedo",
+        "normal",
+        "envmap",
+        "ambient",
+        "emit",
+        "mv",
+        "ldepth",
+        "ssrnphit",
+        "ssrcolor",
+        "ssrblur",
+        "ssrdepth",
+        "diff",
+        "spec",
+        "tilediff",
+        "tilespec",
+        "ao",
+        "ao2x",
+        "clocal",
+        "fogofwar",
+        "cfogofwar",
+        "clocalnorm",
+        "local",
+        "taa",
+        "Albedo",
+    ];
     const MENUS: [&str; 4] = ["PipboyMenu", "pipboymenu", "HUDMenu", "NoSuchMenu"];
 
     fn one<T: Copy>(of: &[T], random: &mut Random) -> T {
         of[random.below(of.len() as u32) as usize]
     }
     match kind {
-        0 => Typed::text(if command == "ToggleLODLand" { one(&FAR, random) } else { one(&MENUS, random) }),
+        0 => Typed::text(match command {
+            "ToggleLODLand" => one(&FAR, random),
+            "ViewGBuffer" => one(&IMAGES, random),
+            _ => one(&MENUS, random),
+        }),
         1 => Typed::whole(one(&WHOLE, random)),
         2 => Typed::number(one(&NUMBERS, random)),
+        4 => match random.below(3) {
+            2 => Typed::NOTHING,
+            thing => form(theirs.things[thing as usize], THINGS[thing as usize], *b"REFR"),
+        },
+        62 if command == "PlayEventCamera" && random.below(3) > 0 => form(theirs.shot, SHOT, *b"CAMS"),
         62 => match random.below(4) {
             0 => Typed::NOTHING,
             1 => form(theirs.other, OTHER, *b"GLOB"),

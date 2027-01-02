@@ -84,6 +84,10 @@ bitflags! {
         const LIGHT_OF_EYE = 1 << 41;
         /// [`Wish::PushSounds`](super::Wish::PushSounds) and [`Wish::RemoveSounds`](super::Wish::RemoveSounds).
         const SOUNDS = 1 << 42;
+        /// An image in place of the picture: [`inner_image`](super::Display::inner_image).
+        const INNER_IMAGES = 1 << 43;
+        /// [`Wish::PlayShot`](super::Wish::PlayShot).
+        const SHOTS = 1 << 44;
     }
 }
 

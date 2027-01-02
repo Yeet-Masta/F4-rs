@@ -9,6 +9,7 @@
 //! | [`parts`] | The parts of the game that one can switch on and off |
 //! | [`switches`] | Commands that switch a part, or change a setting |
 //! | [`sight`] | Fog, how far one sees, what is far away, and how bright and colorful the picture is |
+//! | [`inner`] | The images that a picture is made from |
 //! | [`time`] | Time that stands still, and cameras that fly |
 //! | [`told`] | Menus, sounds, a gamepad that shakes, pictures, and the end of the game |
 //! | [`fixed`] | Commands that only say a sentence, do nothing, or have no meaning here |
@@ -19,6 +20,7 @@
 //! the commands about it say that they are not there yet. It is the same with a setting that nobody has asked for.
 
 pub mod fixed;
+pub mod inner;
 pub mod parts;
 pub mod sight;
 pub mod switches;
@@ -30,7 +32,7 @@ use std::collections::BTreeSet;
 use f4_forms::{FormId, image::ImageSpace};
 use f4_script::console::{Argument, Call};
 
-pub use self::{parts::Parts, sight::FarParts, told::Wish};
+pub use self::{inner::InnerImage, parts::Parts, sight::FarParts, told::Wish};
 use super::Running;
 
 /// What somebody has changed in the console about what one sees and hears.
@@ -50,6 +52,8 @@ pub struct Display {
     pub usual_look: Option<ImageSpace>,
     /// How it is to be instead.
     pub look: Option<ImageSpace>,
+    /// The image that is shown in place of the picture, out of which that is made.
+    pub inner_image: Option<InnerImage>,
     /// Things that one goes through.
     pub passable: BTreeSet<FormId>,
     /// Whether something has changed around the player, so that what was worked out before about hidden things is not
@@ -78,6 +82,7 @@ impl Default for Display {
             farthest: None,
             usual_look: None,
             look: None,
+            inner_image: None,
             passable: BTreeSet::new(),
             is_sight_outdated: false,
             is_frozen: false,
@@ -129,6 +134,7 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "SetTintParam" => sight::set_tint(game, call)?,
         "SetHDRParam" => sight::set_light(game, call)?,
         "PrintHDRParam" => sight::print_look(game, call)?,
+        "ViewGBuffer" => inner::view(game, call)?,
         "ToggleGamePause" => time::toggle_pause(game, call)?,
         "StepOneFrame" => time::pass_one_frame(game, call)?,
         "ToggleFlyCam" => time::toggle_flying(game, call)?,
@@ -136,6 +142,7 @@ pub fn carry_out(game: &mut Running<'_>, call: &Call<'_>) -> Option<f32> {
         "ShowMenu" => told::show_menu(game, call),
         "HideMenu" => told::hide_menu(game, call),
         "ShowSPECIALMenu" => told::show_special(game),
+        "PlayEventCamera" => told::play_shot(game, call)?,
         "QuitGame" => told::leave(game, call)?,
         "Screenshot" => told::take_picture(game, call)?,
         "ClearAdaptedLight" => told::forget_light(game, call)?,

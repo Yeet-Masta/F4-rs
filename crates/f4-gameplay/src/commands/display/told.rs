@@ -1,7 +1,7 @@
 //! Commands that tell others to do something once: menus, sounds, the gamepad, and whoever has the window.
 
 use f4_core::name::Name;
-use f4_forms::{Link, acoustics::SoundSnapshot};
+use f4_forms::{FormId, Link, acoustics::SoundSnapshot, camera::CameraShot};
 use f4_script::console::{Argument, Call};
 use f4_world::{Message, MessageKind, Payload};
 
@@ -33,6 +33,13 @@ pub enum Wish {
     },
     /// Take these volumes away again.
     RemoveSounds(Link<SoundSnapshot>),
+    /// Let the camera of dialogues show something in this way, which also is where it stands.
+    PlayShot {
+        /// The way.
+        shot: Link<CameraShot>,
+        /// What it shows.
+        about: FormId,
+    },
 }
 
 /// Adds a wish, if somebody looks for such wishes.
@@ -80,6 +87,21 @@ pub(super) fn take_picture(game: &mut Running<'_>, call: &Call<'_>) -> Option<()
 /// `ClearAdaptedLight`.
 pub(super) fn forget_light(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
     wish(game, call, Parts::LIGHT_OF_EYE, Wish::ForgetLight)
+}
+
+/// `PlayEventCamera`. Without words, it fails if what was typed is no shot.
+pub(super) fn play_shot(game: &mut Running<'_>, call: &Call<'_>) -> Option<()> {
+    need(game, call, Parts::SHOTS)?;
+    let form = |place| match call.arguments.get(place) {
+        Some(Argument::Form(form)) => Some(form.id),
+        _ => None,
+    };
+    let shot = form(0).filter(|&shot| game.engine.forms.camera_shots.get(shot).is_some())?;
+    // The camera of the original does nothing without something to show.
+    if let Some(about) = form(1) {
+        wish(game, call, Parts::SHOTS, Wish::PlayShot { shot: Link::new(shot), about })?;
+    }
+    Some(())
 }
 
 /// `RumbleManager`: strength and time of the light motor, then of the heavy one.
