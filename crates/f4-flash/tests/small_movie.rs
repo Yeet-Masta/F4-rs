@@ -199,7 +199,7 @@ fn font(id: u16, name: &'static str, widths: [f32; 2]) -> Tag<'static> {
         name: SwfStr::from_utf8_str(name),
         language: Language::Latin,
         layout: Some(FontLayout { ascent: 16000, descent: 4000, leading: 0, kerning: Vec::new() }),
-        glyphs: [b'A', b'B'].into_iter().zip(widths).map(letter).collect(),
+        glyphs: b"AB".iter().copied().zip(widths).map(letter).collect(),
         flags: FontFlag::HAS_WIDE_CODES | FontFlag::HAS_LAYOUT,
     }))
 }
