@@ -27,7 +27,7 @@ The way from a weapon to a file, as the tests go it:
 
 ## Proof
 
-`cargo test --workspace --test clips -- --include-ignored`, 17 s in debug. With `F4_ALL_CLIPS=1`, every file is compared and not only some: 26 s in release, both with the archives of the add-ons.
+`cargo test --workspace --test clips -- --include-ignored`, 19 s in debug. With `F4_ALL_CLIPS=1`, every file is compared and not only some: 26 s in release, both with the archives of the add-ons.
 
 | What | Compared with the game, all files |
 |---|---:|
