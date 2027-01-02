@@ -586,7 +586,7 @@ address,status,rust_path,note
 0x14008ae80,ported,f4_world::lock::References::lock,crates/f4-oracle/tests/extra_data.rs::doors_share_their_locks
 0x14008aeb0,dropped,,nothing in the executable refers to it
 0x14008aee0,ported,f4_world::door::References::other_door,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
-0x14008af10,todo,,
+0x14008af10,dropped,,the marker of a reference is looked up in the map of markers
 0x14008af40,dropped,,nothing in the executable refers to it
 0x14008af70,todo,,
 0x14008afa0,ported,f4_world::ownership::References::owner,crates/f4-oracle/tests/extra_data.rs::things_have_the_same_owner
@@ -1953,11 +1953,11 @@ address,status,rust_path,note
 0x1400b80f0,todo,,
 0x1400b8140,todo,,
 0x1400b8170,generated,,
-0x1400b8200,todo,,
+0x1400b8200,generated,,
 0x1400b8220,todo,,
-0x1400b8240,todo,,
+0x1400b8240,generated,,
 0x1400b8270,generated,,
-0x1400b8300,todo,,
+0x1400b8300,generated,,
 0x1400b8320,dropped,,nothing in the executable refers to it
 0x1400b8350,ported,f4_forms::placed::Placed,
 0x1400b8380,todo,,
@@ -2123,7 +2123,7 @@ address,status,rust_path,note
 0x1400bc720,todo,,
 0x1400bc740,todo,,
 0x1400bc770,dropped,,nothing in the executable refers to it
-0x1400bc7e0,todo,,
+0x1400bc7e0,generated,,
 0x1400bc800,todo,,
 0x1400bc830,todo,,
 0x1400bc850,todo,,
@@ -3055,8 +3055,8 @@ address,status,rust_path,note
 0x1400de7f0,ported,f4_forms::placed::MapMarker,
 0x1400de830,generated,,
 0x1400de860,ported,f4_forms::placed::MapMarker,
-0x1400de950,todo,,
-0x1400de990,todo,,
+0x1400de950,generated,,
+0x1400de990,generated,,
 0x1400de9e0,ported,f4_ui::pipboy::map::source::MapSource::add_place,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1400de9f0,todo,,
 0x1400dea40,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same

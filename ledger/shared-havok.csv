@@ -498,15 +498,15 @@ address,status,rust_path,note
 0x140631e30,dropped,,nothing in the executable refers to it
 0x140631ee0,dropped,,nothing in the executable refers to it
 0x140631f30,dropped,,nothing in the executable refers to it
-0x140631f80,todo,,
-0x140632080,todo,,
-0x140632180,todo,,
+0x140631f80,ported,f4_world::physics::rest::is_told,"untested: read in the original, as what it asks is found by way of a whole scene"
+0x140632080,ported,f4_world::physics::CellPhysics::stirs,crates/f4-oracle/tests/cell_physics/bodies.rs::the_same_is_told_of_what_wakes_and_rests
+0x140632180,dropped,,"who woke and rests are lists, and nobody has to ask for them"
 0x1406322d0,dropped,,nothing in the executable refers to it
 0x140632300,dropped,,nothing in the executable refers to it
-0x140632320,todo,,
-0x140632450,todo,,
-0x140632530,todo,,
-0x1406326f0,todo,,
+0x140632320,ported,f4_world::physics::rest::wake,untested: read in the original. It asks the same of what comes into the world awake
+0x140632450,ported,f4_world::physics::rest::rest,untested: read in the original. It asks the same of what goes out of the world while it is awake
+0x140632530,ported,f4_world::physics::rest::wake,crates/f4-oracle/tests/cell_physics/things.rs::the_same_is_done_with_things_that_wake_and_rest
+0x1406326f0,ported,f4_world::physics::rest::rest,crates/f4-oracle/tests/cell_physics/things.rs::the_same_is_done_with_things_that_wake_and_rest
 0x1406329a0,dropped,,nothing in the executable refers to it
 0x1406329f0,dropped,,nothing in the executable refers to it
 0x140632a70,dropped,,nothing in the executable refers to it
@@ -517,8 +517,8 @@ address,status,rust_path,note
 0x140632ca0,dropped,,nothing in the executable refers to it
 0x140632ce0,dropped,,nothing in the executable refers to it
 0x140632d20,dropped,,nothing in the executable refers to it
-0x140632d90,todo,,
-0x140632e80,todo,,
+0x140632d90,dropped,,"who woke and rests are lists, and nobody has to ask for them"
+0x140632e80,dropped,,"who woke and rests are lists, and nobody has to ask for them"
 0x140632f00,dropped,,nothing in the executable refers to it
 0x140632f30,dropped,,nothing in the executable refers to it
 0x140632fc0,dropped,,only functions that nothing reaches refer to it
@@ -526,8 +526,8 @@ address,status,rust_path,note
 0x140633030,dropped,,nothing in the executable refers to it
 0x140633070,generated,,
 0x1406330b0,dropped,,nothing that the game calls leads to it
-0x140633120,todo,,
-0x140633140,todo,,
+0x140633120,dropped,,"who woke and rests are lists, and nobody has to ask for them"
+0x140633140,dropped,,"who woke and rests are lists, and nobody has to ask for them"
 0x140633160,dropped,,nothing in the executable refers to it
 0x140633180,dropped,,nothing in the executable refers to it
 0x1406331c0,dropped,,nothing in the executable refers to it
@@ -587,7 +587,7 @@ address,status,rust_path,note
 0x140634c10,dropped,,only functions that nothing reaches refer to it
 0x140634ca0,generated,,
 0x140634d30,generated,,
-0x140634d90,todo,,
+0x140634d90,generated,,
 0x140634de0,dropped,,only functions that nothing reaches refer to it
 0x140634e40,dropped,,only functions that nothing reaches refer to it
 0x140634ea0,dropped,,only functions that nothing reaches refer to it
@@ -611,7 +611,7 @@ address,status,rust_path,note
 0x140635760,generated,f4_physics::debug::messages::MessageFilter,
 0x140635770,dropped,,does nothing
 0x140635780,dropped,,nothing in the executable refers to it
-0x140635790,todo,,
+0x140635790,dropped,,"another rule of each world is asked after it and takes back what it says, so it does nothing: cell_physics/rules.rs::limp_bodies_in_furniture_touch_everything_as_in_the_game"
 0x1406357a0,ported,f4_physics::debug::messages::MessageFilter::pass,crates/f4-oracle/tests/dev_tools/havok.rs::the_game_hides_the_same_messages
 0x1406357b0,dropped,,nothing in the executable refers to it
 0x1406357c0,dropped,,nothing in the executable refers to it
@@ -734,8 +734,8 @@ address,status,rust_path,note
 0x14063acc0,dropped,,only functions that nothing reaches refer to it
 0x14063ad70,dropped,,nothing in the executable refers to it
 0x14063ae80,dropped,,nothing in the executable refers to it
-0x14063af40,todo,,
-0x14063aff0,todo,,
+0x14063af40,dropped,,"another rule of each world is asked after it and takes back what it says, so it does nothing: cell_physics/rules.rs::limp_bodies_in_furniture_touch_everything_as_in_the_game"
+0x14063aff0,dropped,,"another rule of each world is asked after it and takes back what it says, so it does nothing: cell_physics/rules.rs::limp_bodies_in_furniture_touch_everything_as_in_the_game"
 0x14063b030,todo,,
 0x14063b0a0,todo,,
 0x14063b220,dropped,,nothing in the executable refers to it
@@ -765,19 +765,19 @@ address,status,rust_path,note
 0x14063bdc0,todo,,
 0x14063be50,todo,,
 0x14063bf40,todo,,
-0x14063bfc0,todo,,
-0x14063c070,todo,,
-0x14063c0b0,todo,,
-0x14063c0e0,todo,,
-0x14063c150,todo,,
-0x14063c220,todo,,
-0x14063c280,todo,,
-0x14063c320,todo,,
-0x14063c360,todo,,
-0x14063c390,todo,,
-0x14063c3e0,todo,,
-0x14063c480,todo,,
-0x14063c4c0,todo,,
+0x14063bfc0,ported,f4_world::physics::flight::CellPhysics::throw_by_magic,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c070,ported,f4_world::physics::flight::CellPhysics::calm,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c0b0,ported,f4_world::physics::flight::CellPhysics::flight,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c0e0,ported,f4_world::physics::flight::CellPhysics::flight,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c150,ported,f4_world::physics::flight::CellPhysics::weigh_for_now,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c220,ported,f4_world::physics::flight::CellPhysics::calm,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c280,ported,f4_world::physics::flight::CellPhysics::spare,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c320,ported,f4_world::physics::flight::CellPhysics::calm,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c360,ported,f4_world::physics::flight::CellPhysics::flight,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c390,ported,f4_world::physics::flight::CellPhysics::flight,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c3e0,ported,f4_world::physics::flight::CellPhysics::throw_by_player,crates/f4-world/src/physics/tests.rs::nobody_carries_what_is_gone
+0x14063c480,ported,f4_world::physics::flight::CellPhysics::calm,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
+0x14063c4c0,ported,f4_world::physics::flight::CellPhysics::flight,crates/f4-world/src/physics/tests.rs::a_thrown_body_is_as_before_once_it_rests
 0x14063c530,dropped,,only functions that nothing reaches refer to it
 0x14063cf90,dropped,,only functions that nothing reaches refer to it
 0x14063d1d0,dropped,,only functions that nothing reaches refer to it

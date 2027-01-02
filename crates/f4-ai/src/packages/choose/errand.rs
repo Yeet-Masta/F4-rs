@@ -6,6 +6,7 @@ use f4_world::ReferenceKey;
 use super::chosen::Chosen;
 use crate::packages::{
     inputs::Inputs,
+    made::Duty,
     rules::{
         flags::{Flags, Manner},
         kind::{Action, Kind},
@@ -22,6 +23,8 @@ pub struct Errand<S> {
     pub manner: Manner,
     /// What is kept of its steps. Packages of older kinds have none.
     pub doing: Option<Doing<S>>,
+    /// What is kept of a package of an older kind, if it is one to guard, escort or shoot.
+    pub duty: Option<Duty>,
     /// How many of the [steps](Action::steps) they did that the game has for packages of this kind.
     ///
     /// For packages that have steps of their own, all of these together count as one.
@@ -56,7 +59,11 @@ impl<S> Errand<S> {
             Chosen::Record(_) => Some(Inputs::from(record)),
             Chosen::Made(made) => made.inputs().cloned(),
         };
-        Some(Self { doing: inputs.map(Doing::new), manner, package, step: 0, since: hour, target })
+        let duty = match &package {
+            Chosen::Record(_) => None,
+            Chosen::Made(_) => Kind::from_number(record.kind).and_then(Duty::new),
+        };
+        Some(Self { doing: inputs.map(Doing::new), duty, manner, package, step: 0, since: hour, target })
     }
 
     /// Whether all steps are done that packages like this have.

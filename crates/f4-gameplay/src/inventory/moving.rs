@@ -21,7 +21,7 @@ use super::{
 /// The player.
 pub const PLAYER: FormId = FormId(0x14);
 /// The person that the player is.
-const PERSON_OF_PLAYER: FormId = FormId(7);
+pub(crate) const PERSON_OF_PLAYER: FormId = FormId(7);
 /// Caps.
 pub const CAPS: FormId = FormId(0xf);
 
@@ -455,7 +455,7 @@ impl Inventory {
     }
 
     /// Whether no other stack looks the same as one.
-    fn is_last_of_its_look(&self, object: FormId, place: usize, forms: &Forms) -> bool {
+    pub(crate) fn is_last_of_its_look(&self, object: FormId, place: usize, forms: &Forms) -> bool {
         let stacks = self.get(object).map_or(&[][..], super::Held::stacks);
         let Some(stack) = stacks.get(place) else { return false };
         let others = stacks.iter().enumerate().filter(|&(other, _)| other != place).map(|(_, other)| other);

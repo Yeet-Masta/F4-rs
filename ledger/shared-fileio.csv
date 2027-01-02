@@ -577,7 +577,7 @@ address,status,rust_path,note
 0x1400feca0,todo,,
 0x1400fecb0,dropped,,nothing in the executable refers to it
 0x1400fecc0,todo,,
-0x1400fed60,todo,,
+0x1400fed60,ported,f4_gameplay::player::travel::stage::Stage::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
 0x1400fee20,todo,,
 0x1400feec0,todo,,
 0x1400ff050,todo,,

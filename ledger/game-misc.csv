@@ -22,7 +22,7 @@ address,status,rust_path,note
 0x140ca5cc0,todo,,
 0x140ca5d20,todo,,
 0x140ca5ed0,todo,,
-0x140ca6040,todo,,
+0x140ca6040,ported,f4_gameplay::equipment::figures::resistances,crates/f4-oracle/tests/equipment/figures.rs::what_is_worn_does_the_same
 0x140ca6250,dropped,,nothing in the executable refers to it
 0x140ca6300,todo,,
 0x140ca63f0,todo,,
@@ -38,7 +38,7 @@ address,status,rust_path,note
 0x140ca6ce0,todo,,
 0x140ca6d90,todo,,
 0x140ca6e10,todo,,
-0x140ca6f90,todo,,
+0x140ca6f90,ported,f4_ai::combat::actor::enmity::should_attack,crates/f4-oracle/tests/fighters/enmity.rs::the_same_people_are_enemies_and_friends
 0x140ca7020,todo,,
 0x140ca70c0,todo,,
 0x140ca7130,todo,,
@@ -2552,8 +2552,8 @@ address,status,rust_path,note
 0x140d48a30,dropped,,nothing in the executable refers to it
 0x140d48d10,dropped,,nothing in the executable refers to it
 0x140d48d80,dropped,,nothing that the game calls leads to it
-0x140d48da0,todo,,
-0x140d48e40,todo,,
+0x140d48da0,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d48e40,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
 0x140d48ef0,dropped,,nothing in the executable refers to it
 0x140d48f10,dropped,,nothing in the executable refers to it
 0x140d48f30,dropped,,nothing in the executable refers to it
@@ -2997,19 +2997,19 @@ address,status,rust_path,note
 0x140d51240,merged,,0x14010ac40
 0x140d51590,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d515e0,todo,,
-0x140d516d0,todo,,
+0x140d516d0,ported,f4_gameplay::player::travel::stage::Stage::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
 0x140d51730,todo,,
-0x140d51810,todo,,
-0x140d51870,todo,,
-0x140d51970,todo,,
-0x140d519e0,todo,,
-0x140d51a50,todo,,
-0x140d51ac0,todo,,
-0x140d51b30,todo,,
-0x140d51b90,todo,,
-0x140d51bd0,todo,,
-0x140d51c30,todo,,
-0x140d51c70,todo,,
+0x140d51810,ported,f4_gameplay::player::travel::stage::Stage::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51870,ported,f4_gameplay::player::travel::stage::Stage::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51970,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d519e0,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51a50,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51ac0,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51b30,ported,f4_gameplay::player::travel::stage::Stage::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51b90,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51bd0,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51c30,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
+0x140d51c70,ported,f4_gameplay::player::travel::stage::RestMoment::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
 0x140d51cd0,dropped,,"the list of work for the main thread. Here such work is done at once, in the same order: crates/f4-oracle/tests/one_frame.rs::work_done_at_once_has_the_same_order"
 0x140d52190,dropped,,nothing in the executable refers to it
 0x140d52290,dropped,,asks to be told of the stages in which the program starts and ends
@@ -3024,7 +3024,7 @@ address,status,rust_path,note
 0x140d52f40,generated,,
 0x140d53350,todo,,
 0x140d53420,dropped,,nothing in the executable refers to it
-0x140d534e0,todo,,
+0x140d534e0,ported,f4_gameplay::player::travel::stage::Stage::orders,crates/f4-oracle/tests/travel_and_rest/listeners.rs::others_do_the_same_meanwhile
 0x140d53540,dropped,,nothing in the executable refers to it
 0x140d53580,todo,,
 0x140d535f0,todo,,

@@ -7,7 +7,7 @@ address,status,rust_path,note
 0x140c8c3b0,todo,,
 0x140c8c570,todo,,
 0x140c8c5c0,todo,,
-0x140c8c6b0,todo,,
+0x140c8c6b0,ported,f4_gameplay::player::region::sounds::RegionSounds::go_on,crates/f4-oracle/tests/travel_and_rest/sounds.rs::regions_sound_the_same
 0x140c8cff0,todo,,
 0x140c8d100,todo,,
 0x140c8d120,todo,,
@@ -57,7 +57,7 @@ address,status,rust_path,note
 0x140c8f400,todo,,
 0x140c8f420,todo,,
 0x140c8f440,dropped,,nothing in the executable refers to it
-0x140c8f4b0,todo,,
+0x140c8f4b0,ported,f4_gameplay::player::region::sounds::RegionSounds::go_on,crates/f4-oracle/tests/travel_and_rest/sounds.rs::regions_sound_the_same
 0x140c8f540,todo,,
 0x140c8f5b0,todo,,
 0x140c8f7b0,todo,,
@@ -279,7 +279,7 @@ address,status,rust_path,note
 0x140c99490,dropped,,nothing in the executable refers to it
 0x140c99500,dropped,,nothing in the executable refers to it
 0x140c995c0,dropped,,nothing in the executable refers to it
-0x140c99620,todo,,
+0x140c99620,ported,f4_gameplay::player::region::sounds::RegionSounds::go_on,crates/f4-oracle/tests/travel_and_rest/sounds.rs::regions_sound_the_same
 0x140c99750,generated,,
 0x140c997a0,generated,,
 0x140c997f0,generated,,
@@ -413,7 +413,7 @@ address,status,rust_path,note
 0x140c9cb30,todo,,
 0x140c9cb80,todo,,
 0x140c9cd30,dropped,,nothing in the executable refers to it
-0x140c9ce60,todo,,
+0x140c9ce60,dropped,,whoever moves the player calls enter and leave: nobody signs up for it
 0x140c9d3b0,todo,,
 0x140c9d490,merged,,0x14010bdf0
 0x140c9d640,merged,,0x14010bdf0

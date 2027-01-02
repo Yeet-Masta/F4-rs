@@ -270,6 +270,12 @@ fn closest(stops: &[Stop], position: Vec3, place: Place, places: &dyn Places) ->
     best.map(|(_, mark)| mark)
 }
 
+/// The numbers of the stops behind and before somebody, for who asks whether more of the way is loaded by now.
+pub fn stops_around(stops: &[Stop], position: Vec3, place: Place, places: &dyn Places) -> Option<[usize; 2]> {
+    let Passed { stop, .. } = passed(stops, closest(stops, position, place, places)?)?;
+    Some([stop, stop + 1])
+}
+
 /// The stop before a place. Who is exactly at a door counts as behind the way there.
 fn passed(stops: &[Stop], mark: f32) -> Option<Passed> {
     let last = stops.len().checked_sub(2)?;

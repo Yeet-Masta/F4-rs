@@ -19,6 +19,7 @@ use crate::packages::{
         made::{Made, keep_an_eye_on, wait_for_dialogue, warn_to_leave},
         older::Older,
     },
+    made::{Archive, Duty, Memory},
     places::{
         Surroundings,
         saves::{load_place, save_place},
@@ -47,9 +48,9 @@ mod parts {
 impl<S> Errand<S> {
     /// Writes a package that somebody has, or that they have none.
     ///
-    /// The game keeps more for [some](Kind::keeps_more) packages that it makes. That is not here yet, so the save says
+    /// The game keeps more for [some](Kind::keeps_more) packages that it makes, which is not here yet. So the save says
     /// that they have none, and they look for another one after loading.
-    pub fn save<K: Keeper<State = S>>(
+    pub fn save<K: Keeper<State = S> + Archive>(
         errand: Option<&Self>,
         forms: &Forms,
         keeper: &K,
@@ -60,14 +61,22 @@ impl<S> Errand<S> {
         let Some(errand) = errand.filter(|errand| !keeps_more(errand)) else { return writer.form(FormId(0)) };
         writer.form(errand.package.id());
         if let Chosen::Made(made) = &errand.package {
-            writer.bytes(made.package.kind.to_le_bytes());
-            made.save(writer);
+            if made.is_shared() {
+                writer.bytes(NONE.to_le_bytes());
+            } else {
+                writer.bytes(made.package.kind.to_le_bytes());
+                made.save(keeper, world, writer);
+            }
         }
         // What was kept of another package does not belong there. The original would crash.
         let has_steps = !matches!(&errand.package, Chosen::Made(made) if matches!(made.content, Content::Older(_)));
         let doing = errand.doing.as_ref().filter(|_| has_steps);
-        let kind = if doing.is_some() { Kind::Custom.number() } else { NONE };
-        writer.bytes(kind.to_le_bytes());
+        let duty = errand.duty.as_ref().filter(|_| doing.is_none());
+        let kind = if doing.is_some() { Some(Kind::Custom) } else { duty.map(Duty::kind) };
+        writer.bytes(kind.map_or(NONE, Kind::number).to_le_bytes());
+        if let Some(duty) = duty {
+            duty.save(world, writer);
+        }
         if let Some(doing) = doing {
             let record = errand.package.package(forms);
             writer.bytes(record.map_or(0, |package| u32::from(package.version)).to_le_bytes());
@@ -94,7 +103,7 @@ impl<S> Errand<S> {
     /// # Errors
     ///
     /// If the data is broken, or has a package of a kind that [keeps more](Kind::keeps_more).
-    pub fn load<K: Keeper<State = S>>(
+    pub fn load<K: Keeper<State = S> + Archive>(
         forms: &Forms,
         keeper: &K,
         world: &impl Surroundings,
@@ -105,22 +114,30 @@ impl<S> Errand<S> {
             return Ok(None);
         }
         let mut package = if id.0 < FIRST_MADE {
-            Chosen::Record(Link::new(id))
+            Some(Chosen::Record(Link::new(id)))
         } else {
-            let kind: i8 = reader.read()?;
-            if kind == NONE {
-                return Err(invalid("a package that somebody else has"));
+            match reader.read()? {
+                NONE => keeper.shared_package(id),
+                kind => Some(Arc::new(MadePackage::load(id, kind, keeper, world, reader)?)),
             }
-            Chosen::Made(Arc::new(MadePackage::load(id, kind, reader)?))
+            .map(Chosen::Made)
         };
         let kind: i8 = reader.read()?;
-        let doing = if kind == Kind::Custom.number() {
-            Some(load_doing(&mut package, forms, keeper, world, reader)?)
-        } else if kind == NONE {
-            None
-        } else {
-            return Err(invalid(format!("what is kept for a package of the kind {kind}")));
-        };
+        let (mut doing, mut duty) = (None, None);
+        match Kind::from_number(kind) {
+            Some(Kind::Custom) => {
+                let Some(package) = &mut package else { return Err(invalid("steps of a package that is gone")) };
+                doing = Some(load_doing(package, forms, keeper, world, reader)?);
+            }
+            Some(kind) => {
+                duty = Duty::load(kind, world, reader)?;
+                if duty.is_none() {
+                    return Err(invalid(format!("what is kept for a package of the kind {kind:?}")));
+                }
+            }
+            None if kind == NONE => {}
+            None => return Err(invalid(format!("there is no kind {kind} of packages"))),
+        }
         let step: u32 = reader.read()?;
         let since = reader.read()?;
         let (flags, behavior) = (reader.read()?, reader.read()?);
@@ -129,9 +146,11 @@ impl<S> Errand<S> {
         let target = world.reference(reader.form()?);
         let manner =
             Manner { flags: Flags::from_bits_retain(flags), behavior: Behavior::from_bits_retain(behavior), speed };
-        let step = step.min(last_step_of(&package));
-        let is_there = package.package(forms).is_some();
-        Ok(is_there.then_some(Self { package, manner, doing, step, since, target }))
+        let package = package.filter(|package| package.package(forms).is_some());
+        Ok(package.map(|package| {
+            let step = step.min(last_step_of(&package));
+            Self { package, manner, doing, duty, step, since, target }
+        }))
     }
 }
 
@@ -141,22 +160,10 @@ fn made_kind<S>(errand: &Errand<S>) -> Option<Kind> {
 }
 
 impl Kind {
-    /// Whether the game keeps more in saves for somebody who does a package of this kind that it made, such as whom they
-    /// run away from. Nothing here has it.
+    /// Whether the game keeps more in saves for somebody who does a package of this kind that it made, and nothing here
+    /// has that: what was said already, and the way of a patrol.
     pub const fn keeps_more(self) -> bool {
-        matches!(
-            self,
-            Self::Alarm
-                | Self::Dialogue
-                | Self::Escort
-                | Self::Flee
-                | Self::Guard
-                | Self::InGameDialogue
-                | Self::Patrol
-                | Self::Spectator
-                | Self::Trespass
-                | Self::UseWeapon
-        )
+        matches!(self, Self::Dialogue | Self::InGameDialogue | Self::Patrol)
     }
 }
 
@@ -199,8 +206,14 @@ fn load_doing<K: Keeper>(
 }
 
 impl MadePackage {
-    /// Writes what it says, and what it has if it is of an older kind. Steps and their inputs are with the person.
-    pub fn save(&self, writer: &mut Writer<'_>) {
+    /// Whether it is for several people, and so saved with somebody else: the trespasser whom they send away.
+    fn is_shared(&self) -> bool {
+        self.package.kind == Kind::Trespass.number()
+    }
+
+    /// Writes what it says, what it has if it is of an older kind, and what it remembers. Steps and their inputs are
+    /// with the person.
+    pub fn save(&self, archive: &impl Archive, world: &impl Surroundings, writer: &mut Writer<'_>) {
         let package = &self.package;
         writer.bytes(package.flags.to_le_bytes());
         writer.bytes(package.kind.to_le_bytes());
@@ -227,6 +240,9 @@ impl MadePackage {
             details.save(writer);
         }
         writer.bytes(self.action.number().to_le_bytes());
+        if let Some(memory) = &self.memory {
+            memory.save(archive, world, writer);
+        }
     }
 
     /// Reads one of this kind, with the number that it has from now on.
@@ -234,7 +250,13 @@ impl MadePackage {
     /// # Errors
     ///
     /// If the data ends too early, or names a kind or an action that there is not.
-    pub fn load(id: FormId, kind: i8, reader: &mut Reader<'_>) -> Result<Self> {
+    pub fn load(
+        id: FormId,
+        kind: i8,
+        archive: &impl Archive,
+        world: &impl Surroundings,
+        reader: &mut Reader<'_>,
+    ) -> Result<Self> {
         let flags: u32 = reader.read()?;
         // The same as `kind`.
         let _kind: i8 = reader.read()?;
@@ -277,6 +299,7 @@ impl MadePackage {
         };
         (made.package.flags, made.package.kind_flags) = (flags, kind_flags);
         (made.package.interrupt, made.package.speed, made.package.behavior) = (interrupt, speed, behavior);
+        made.memory = Memory::load(kind, archive, world, reader)?;
         Ok(made)
     }
 }
