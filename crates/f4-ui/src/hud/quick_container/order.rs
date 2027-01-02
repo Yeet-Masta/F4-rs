@@ -2,6 +2,7 @@
 
 use std::cmp::{Ordering, Reverse};
 
+use f4_core::name::Name;
 use f4_forms::{
     Form, FormId, Forms, Link,
     equipment::{Ammo, WeaponKind},
@@ -25,6 +26,23 @@ pub struct Sought {
     pub stimpaks: [Option<Link<Ingestible>>; 2],
     /// What opens locks.
     pub lockpick: Option<Link<MiscItem>>,
+}
+
+impl Sought {
+    /// Looks them up. What a plugin does not say, or says with a form of another type, is missing.
+    pub fn find(forms: &Forms) -> Self {
+        /// The bobby pin, which the game knows by its number.
+        const LOCKPICK: FormId = FormId(0xa);
+
+        let stimpak = |name| {
+            let object = forms.default_objects.get(forms.named(Name::new(name))?)?.data.form?;
+            forms.get(Link::<Ingestible>::new(object.id)).map(|form| Link::new(form.id))
+        };
+        Self {
+            stimpaks: ["StimpackObject_DO", "SuperStimpackObject_DO"].map(stimpak),
+            lockpick: forms.misc_items.get(LOCKPICK).map(|form| Link::new(form.id)),
+        }
+    }
 }
 
 /// How much better something is than what the player uses.
@@ -198,4 +216,23 @@ impl<J: Judge + ?Sized> Shelf<'_, J> {
             price: gain.price.wrapping_sub(worn.gain.price),
         })
     }
+}
+
+/// The fusion core with the most left, as the button for a frame of power armor takes it.
+///
+/// `full` is how much is in a new one: `fNewBatteryCapacity`. What was never used is full, and the first full one is as
+/// good as any.
+pub fn best_core<'a, 'b>(things: &'b [Thing<'a>], known: &KnownForms, full: f32) -> Option<&'b Thing<'a>> {
+    let mut best = None;
+    let mut most = 0.0;
+    for core in known.batteries(things) {
+        let left = core.item.health().filter(|left| *left >= 0.0).unwrap_or(full);
+        if left > most {
+            (best, most) = (Some(core), left);
+        }
+        if most >= full {
+            break;
+        }
+    }
+    best
 }

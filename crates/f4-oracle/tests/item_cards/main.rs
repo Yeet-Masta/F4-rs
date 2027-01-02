@@ -11,6 +11,7 @@ mod loaded;
 mod menus;
 mod moves;
 mod player;
+mod quick;
 mod values;
 
 /// An object of the game.

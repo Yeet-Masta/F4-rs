@@ -309,7 +309,7 @@ extern "win64" fn show_entry(into: Address, _: Address, entry: Address) -> Addre
     let number: u32 = get(entry, 0);
     set(into, 0, exact_name(&format!("Thing {number}")));
     set(into, 8, [number * 3, 0, 1 << 9]);
-    set(into, 0x14, [false, number.is_multiple_of(2), false, false]);
+    set(into, 0x14, [false, false, number.is_multiple_of(2), false]);
     into
 }
 
@@ -1029,7 +1029,7 @@ impl Scene {
         let number = |key| NUMBERS[self.things.place(key)];
         let line = |shown: &Shown| {
             let numbers = [shown.count, shown.wearing as u32, shown.pages.bits()];
-            (shown.name.clone(), numbers, [shown.is_favorite, shown.is_tagged, shown.is_legendary, shown.is_better])
+            (shown.name.clone(), numbers, [shown.is_legendary, shown.is_favorite, shown.is_tagged, shown.is_better])
         };
         Some(View {
             places: [number(contents.container), number(contents.inventory)],
