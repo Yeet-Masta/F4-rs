@@ -21,7 +21,7 @@ use crate::{
     original::{
         Object, POSITION, Value, actor_value, call, id_of, known, known_form, make_thing, read, room, world, write,
     },
-    stage::{THING, WORKSHOP, alone, build_at, link, note, rarely, take_deeds, with_all},
+    stage::{THING, WORKSHOP, alone, build_at, link, note, pick, rarely, take_deeds, with_all},
 };
 
 /// Who is in the area of which workbench.
@@ -161,7 +161,11 @@ fn settlements_have_the_same_size() {
         let limits: SizeLimits = game.settings(seed % 5);
         let mut random = Random::new(seed + 1);
         let workbench = make_thing(&game, WORKSHOP, 0);
-        let numbers = VALUES.map(|_| if rarely(&mut random, 3) { 0.5 } else { random.below(3_000_000) as f32 * 1.25 });
+        let numbers = VALUES.map(|_| match random.below(6) {
+            0 | 1 => 0.5,
+            2 => pick(&mut random, &[-3.0, 5e9, 1e18, 1e19, -1e30, f32::INFINITY, f32::NAN]),
+            _ => random.below(3_000_000) as f32 * 1.25,
+        });
         for (place, number) in VALUES.into_iter().zip(numbers) {
             let value = Value { base: number, ..Value::default() };
             world().values.insert((workbench, actor_value(&game, place)), value);

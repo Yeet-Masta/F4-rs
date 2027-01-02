@@ -101,7 +101,8 @@ impl Shelf<'_> {
                 }
             } else if let Some(inner) = self.forms.lists.get(form.id).filter(|_| depth > 0)
                 && self.leads_on(&inner.data, node.label, depth - 1)
-                && let Some(label) = inner.data.forms[0].filter(|first| self.forms.keywords.get(first.id).is_some())
+                && let Some(label) = inner.data.forms.first().copied().flatten()
+                && self.forms.keywords.get(label.id).is_some()
             {
                 let mut child = Node { label: Some(Link::new(label.id)), ..Node::default() };
                 self.fill(&mut child, &inner.data, depth - 1);

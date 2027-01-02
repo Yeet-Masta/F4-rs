@@ -59,13 +59,19 @@ pub fn count_built(base: FormId, bases: impl IntoIterator<Item = FormId>) -> u32
 
 /// How large a settlement can be and how large it is, by the actor values of its workbench.
 pub fn size_of(most: [f32; 2], current: [f32; 2], limits: &SizeLimits) -> (Size, Size) {
-    let [triangles, draws] = most.map(|value| value as i64 as u32);
+    let [triangles, draws] = most.map(whole_part);
     let most = Size {
         triangles: if triangles == 0 { limits.triangles } else { triangles },
         draws: if draws == 0 { limits.draws } else { draws },
     };
-    let [triangles, draws] = current.map(|value| value as i64 as u32);
+    let [triangles, draws] = current.map(whole_part);
     (most, Size { triangles, draws })
+}
+
+/// The whole part of a number, in 32 bits. As on x86, what does not even fit into 64 bits becomes 0.
+fn whole_part(value: f32) -> u32 {
+    const TOO_LARGE: f32 = (1_u64 << 63) as f32;
+    if value.abs() < TOO_LARGE { value as i64 as u32 } else { 0 }
 }
 
 /// What the command that clears a whole settlement does with a thing.
