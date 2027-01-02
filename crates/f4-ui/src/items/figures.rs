@@ -151,7 +151,7 @@ impl Figures {
 }
 
 /// How much of usual damage armor stops, in whole points.
-pub(super) fn armor_rating(thing: &Thing<'_>, armor: &MadeArmor<'_>, judge: &(impl Judge + ?Sized)) -> f32 {
+pub(crate) fn armor_rating(thing: &Thing<'_>, armor: &MadeArmor<'_>, judge: &(impl Judge + ?Sized)) -> f32 {
     let factor = match judge.armor_factor() {
         0.0 => 1.0,
         factor => factor,

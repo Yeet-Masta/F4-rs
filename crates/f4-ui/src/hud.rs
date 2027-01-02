@@ -18,6 +18,8 @@ pub mod meter;
 pub mod modes;
 pub mod panel;
 pub mod power_armor;
+pub mod quick_container;
+pub mod rollover;
 pub mod values;
 pub mod widgets;
 
@@ -194,6 +196,13 @@ pub trait Host: Surroundings + buttons::Host + power_armor::Host {
 pub trait Widget<E> {
     /// What it has in common with the others.
     fn panel(&mut self) -> &mut Panel;
+
+    /// Takes over new colors of the game.
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        let panel = self.panel();
+        panel.colored.recolor(movie, colors);
+        panel.paint(movie, colors);
+    }
 
     /// Shows what is new, and [fades](Panel::update).
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
@@ -373,9 +382,7 @@ impl<E: Host> Hud<E> {
     fn recolor(&mut self, reach: &mut Reach<'_, E>) {
         self.colors = *buttons::Host::colors(reach.engine);
         self.each(reach, |_, widget, scene| {
-            let panel = widget.panel();
-            panel.colored.recolor(scene.reach.movie, &scene.colors);
-            panel.paint(scene.reach.movie, &scene.colors);
+            widget.recolor(scene.reach.movie, &scene.colors);
             false
         });
     }
