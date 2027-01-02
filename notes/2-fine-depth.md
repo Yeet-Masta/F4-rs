@@ -55,6 +55,17 @@ The pictures of the tests `drawing` and `corners` before and after, byte for byt
 
 The brief asks for the same numbers to 0.0001 for fog, corners, lights, water and soft effects. The images with light have too few bits to show that, so this was measured on the distances that go into them, which is the third test above.
 
+**The sign itself**, with `f4 view` and all textures of the game on `llvmpipe`, from the five places of `sign.py`:
+
+| Distance | 1,300 | 1,700 | 2,100 | 2,700 | 3,500 |
+|---|---|---|---|---|---|
+| Before | whole | whole | stripes at one edge | gone | whole |
+| Now | whole | whole | whole | whole | whole |
+
+From 162 to 495 of 921,600 pixels differ by more than 12 steps in these pictures. At 1,300, 2,100 and 3,500 units I looked at the five places where most of them are: all are edges where two surfaces meet, such as letters, branches and far houses.
+
+With all textures, lavapipe ends with a fault in this cell, before and now: it needs more mappings of memory than Linux allows. `sysctl -w vm.max_map_count=4000000` helps.
+
 ## Cost
 
 On `llvmpipe`, 1280 by 720, 40 walls one behind the other and then light with four lamps, the middle of 25 runs, twice: drawing 39.2 ms before and 39.7 now, light 37.0 and 38.8. A graphics card was not measured.
@@ -74,7 +85,7 @@ Not found by pictures: a shader for pixels that gets the depth of its own place 
 
 ## Not tested
 
-- The sign itself and any graphics card: `tools/checking/sign.py` needs the owner's computer.
+- Any graphics card. `tools/checking/sign.py` on the owner's computer is still to be done.
 - `shader_results` needs wine. It uses `translate`, whose text is the same as before but for how the place of a pixel is written.
 - The player's own hands, which nobody draws yet.
 - Distances beyond 10,000 units for the sign. Decals were tried up to 20,000, and depths up to 100,000.
