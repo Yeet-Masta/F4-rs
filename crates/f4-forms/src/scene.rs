@@ -90,22 +90,16 @@ pub struct Action {
 }
 
 impl ActionKind {
-    /// Leaves out packages that do not exist or are for something else, and lets sounds lead to what is heard.
+    /// Leaves out packages that do not exist or are for something else.
     fn link(&mut self, forms: &Forms) {
         /// The number of packages for when somebody gives an order.
         const FOR_ORDERS: i8 = 4;
 
-        match self {
-            Self::Packages(packages) => packages.retain(|package| {
+        if let Self::Packages(packages) = self {
+            packages.retain(|package| {
                 let package = package.and_then(|package| forms.get(package));
                 package.is_some_and(|package| package.data.interrupt != FOR_ORDERS)
-            }),
-            Self::Radio(radio) => forms.link_sound(&mut radio.sound),
-            Self::Speech(_)
-            | Self::Timer(_)
-            | Self::PlayerChoice { .. }
-            | Self::StartScenes { .. }
-            | Self::Replies(_) => {}
+            });
         }
     }
 }
@@ -300,6 +294,12 @@ impl FormType for Scene {
         let known: Vec<_> = self.actors.iter().map(|actor| actor.alias).filter(|&alias| is_alias(alias)).collect();
         self.actors.truncate(known.len());
         self.actors.iter_mut().zip(known).for_each(|(actor, alias)| actor.alias = alias);
+        let has_template = self.template.is_some_and(|template| forms.has(template));
+        for phase in &mut self.phases {
+            if has_template || phase.flags & Phase::IS_FOR_WALK_AWAY == 0 {
+                phase.flags &= !Phase::IS_INHERITED;
+            }
+        }
         if quest.data.event == Some(Self::TALK_EVENT) {
             self.flags |= Self::IS_TALK;
         }
@@ -426,6 +426,14 @@ impl SceneActor {
     const ALL_ACTIONS: u32 = 0xff;
     /// The bits for actors whose record does not say.
     const PROGRESSION: u32 = 26;
+}
+
+impl Phase {
+    /// The bit of [`flags`](Self::flags) for phases that come when the player walks away.
+    const IS_FOR_WALK_AWAY: u16 = 1;
+    /// The bit for phases that scenes with this one as their template have, too. Only those for when the player walks
+    /// away can have it, in scenes without a template.
+    const IS_INHERITED: u16 = 1 << 2;
 }
 
 impl Default for Phase {

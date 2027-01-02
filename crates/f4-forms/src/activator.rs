@@ -373,6 +373,8 @@ pub struct MenuEntry {
     pub result: MenuResult,
     /// When it can be chosen.
     pub conditions: Conditions,
+    /// Whether what it opens is a holotape, and no other terminal.
+    pub is_for_holotape: bool,
     /// The number by which scripts know it.
     pub id: Option<u16>,
     /// See the constants.
@@ -409,9 +411,11 @@ impl MenuEntry {
         const SUBMENU: u8 = 1 << 2;
         const TEXT: u8 = 1 << 3;
         const IMAGE: u8 = 1 << 4;
+        const HOLOTAPE: u8 = 1 << 5;
 
         let flags = field.number::<u8>().unwrap_or(0);
         self.flags = flags & (Self::GOES_TO_TOP | Self::REDRAWS);
+        self.is_for_holotape = flags & SUBMENU == 0 && flags & HOLOTAPE != 0;
         self.result = if flags & SUBMENU == 0 && flags & TEXT != 0 {
             MenuResult::Text(String::new())
         } else if flags & SUBMENU == 0 && flags & IMAGE != 0 {
@@ -478,7 +482,7 @@ impl FormType for Terminal {
         self.furniture.link(forms);
         for entry in &mut self.entries {
             if let MenuResult::Open(target) = &mut entry.result {
-                forms.only(target, &[Self::TAG, Holotape::TAG]);
+                forms.only(target, &[if entry.is_for_holotape { Holotape::TAG } else { Self::TAG }]);
             }
         }
     }

@@ -126,7 +126,10 @@ fn same_action(ours: &Action, theirs: &GameForm) {
                 for (ours, address) in scenes.iter().zip(theirs) {
                     let theirs = GameForm { address };
                     assert_eq!((raw(Some(ours.scene)), ours.first_phase), (theirs.get(0), theirs.get(8)));
-                    same_conditions(&ours.conditions.list, &conditions(&theirs, 0x18));
+                    // The game leaves the conditions as they are if there is no such scene to begin.
+                    if raw(Some(ours.scene)) != 0 {
+                        same_conditions(&ours.conditions.list, &conditions(&theirs, 0x18));
+                    }
                 }
             }
             ActionKind::Replies(conversation) => same_conversation(conversation, theirs),

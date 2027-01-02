@@ -5,10 +5,9 @@ use f4_formats::{plugin::Tag, reader::Number};
 use crate::{
     Any, FormType, Forms, Link,
     effect::{Precipitation, ReferenceEffect},
-    finish::STATICS,
+    finish::{MAGIC, STATICS},
     image::ImageSpace,
     light::{AmbientLight, Color, GodRays, LensFlare},
-    magic::Spell,
     model::Model,
     record::Field,
     sound::Sound,
@@ -430,6 +429,6 @@ impl FormType for Weather {
 
     fn link(&mut self, forms: &Forms) {
         forms.keep_types(&mut self.sky_objects, &STATICS);
-        self.spells.iter_mut().for_each(|spell| forms.only(&mut spell.spell, &[Spell::TAG]));
+        self.spells.iter_mut().for_each(|spell| forms.only(&mut spell.spell, &MAGIC));
     }
 }

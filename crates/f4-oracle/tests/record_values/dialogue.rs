@@ -130,7 +130,12 @@ fn same_answer(ours: &Form<Answer>, theirs: &GameForm) {
         assert_eq!((raw(ours.reset_global), raw(ours.same_as)), theirs.get(0x28));
         same_conditions(&ours.conditions, &conditions(theirs, 0x38));
         assert_eq!(ours.subtitle_priority, theirs.get::<u8>(0x42));
-        assert_eq!([ours.flags, ours.reset_time], theirs.get::<[u16; 2]>(0x44));
+        let [mut flags, reset_time] = theirs.get::<[u16; 2]>(0x44);
+        if linked::is_linked() && ours.output.is_none() {
+            // Then the game takes a default object, and takes the flag away here, as the test has none.
+            flags |= ours.flags & Answer::HAS_OUTPUT;
+        }
+        assert_eq!([ours.flags, ours.reset_time], [flags, reset_time]);
         let next = |address: usize| (address != 0).then_some(GameForm { address });
         let responses: Vec<_> = std::iter::successors(next(theirs.get(0x48)), |form| next(form.get(0x8))).collect();
         assert_eq!(ours.responses.len(), responses.len());

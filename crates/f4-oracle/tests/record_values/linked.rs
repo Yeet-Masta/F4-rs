@@ -27,6 +27,7 @@ use f4_forms::{
     magic::Spell,
     music::MusicTrack,
     package::Package,
+    part::Part,
     perk::Perk,
     person::Person,
     quest::Quest,
@@ -277,8 +278,8 @@ impl Linked {
     /// Adds a plugin with forms like those of the owner, of which some links lead nowhere or to other types.
     fn make_up(&mut self) {
         /// How many there are of each type at least, and how many of the owner's forms of each type they are made from.
-        const LEAST: usize = 40;
-        const ORIGINALS: usize = 60;
+        const LEAST: usize = 150;
+        const ORIGINALS: usize = 300;
         /// How many answers a topic has.
         const ANSWERS: usize = 4;
 
@@ -308,7 +309,7 @@ impl Linked {
                 let mut fields = Fields::new(&self.records[id].2.data).map(Result::unwrap);
                 fields.any(|part| part.tag == TEMPLATE && part.data.first() != Some(&0))
             };
-            let with_parts = ids.iter().filter(has_parts).take(ORIGINALS / 2);
+            let with_parts = ids.iter().filter(has_parts).take(ORIGINALS / 4);
             let originals: Vec<_> = ids.iter().step_by(ids.len().div_ceil(ORIGINALS)).chain(with_parts).collect();
             for original in originals.iter().cycle().take(originals.len().max(LEAST)) {
                 let topic = made.next;
@@ -365,7 +366,7 @@ impl MadeUp<'_> {
         // Parts that come with others, for men and for women.
         let is_extra = |id: &&FormId| forms.head_parts.get(**id).unwrap().data.flags & HeadPart::IS_EXTRA != 0;
         let extra_parts: Vec<FormId> = by_type[&HeadPart::TAG.0].iter().filter(is_extra).copied().collect();
-        let data = changed_links(&original.data, |link| {
+        let data = changed_links(tag, &original.data, |link| {
             let target = forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
             match random.below(8) {
                 0 => Some(MISSING),
@@ -376,8 +377,11 @@ impl MadeUp<'_> {
                 // Sounds in the world stand for what is heard.
                 2 if target == Sound::TAG => any(random, by_type.get(&PlacedSound::TAG.0)?),
                 2 if target == HeadPart::TAG => any(random, &extra_parts),
+                // For the game, this is a keyword, too.
+                2 if target == Keyword::TAG && random.below(4) == 0 => any(random, by_type.get(&Action::TAG.0)?),
                 2 => any(random, by_type.get(&target.0)?),
-                // Made-up ones know each other, too.
+                // Made-up ones know each other, too. But the game crashes if a scene begins one without a quest.
+                3 if target == Scene::TAG => None,
                 3 => any(random, made_up.get(&target.0).or_else(|| by_type.get(&target.0))?),
                 _ => None,
             }
@@ -424,11 +428,15 @@ impl MadeUp<'_> {
                     value[place..place + 4].copy_from_slice(&MISSING.to_le_bytes());
                 }
             }
-            if count > 0 && self.random.below(2) == 0 {
-                let parent = self.random.below(count) as u16;
+            // The game never ends if templates lead back to each other, so only to those before.
+            let parent = u16::from_le_bytes([value[PARENT], value[PARENT + 1]]);
+            let parent = if count > 0 && self.random.below(2) == 0 {
                 value[LEVELS + 2 * self.random.below(2) as usize] = 0;
-                value[PARENT..PARENT + 2].copy_from_slice(&parent.to_le_bytes());
-            }
+                self.random.below(count) as u16
+            } else {
+                Some(parent).filter(|&parent| u32::from(parent) < count).unwrap_or(u16::MAX)
+            };
+            value[PARENT..PARENT + 2].copy_from_slice(&parent.to_le_bytes());
             count += 1;
             field(part.tag, &value)
         });
@@ -580,12 +588,14 @@ fn only_squares(data: &[u8]) -> Vec<u8> {
     parts.flat_map(|part| field(part.tag, part.data)).collect()
 }
 
-/// Gives all numbers in the fields of a record, but in templates, that `change` has others for these.
-fn changed_links(data: &[u8], mut change: impl FnMut(u32) -> Option<u32>) -> Vec<u8> {
+/// Gives all numbers in the fields of a record that `change` has others for these.
+fn changed_links(record: Tag, data: &[u8], mut change: impl FnMut(u32) -> Option<u32>) -> Vec<u8> {
     let mut changed = Vec::new();
     for part in Fields::new(data).map(Result::unwrap) {
         let mut value = part.data.to_vec();
-        let numbers = if part.tag == TEMPLATE { &mut [] } else { value.as_chunks_mut::<4>().0 };
+        // Numbers in these can look like links, and the game trusts what they say about the size of lists.
+        let is_packed = [*b"OBTS", *b"NVNM"].contains(&part.tag.0) || record == Part::TAG && part.tag.0 == *b"DATA";
+        let numbers = if is_packed { &mut [] } else { value.as_chunks_mut::<4>().0 };
         for number in numbers {
             if let Some(other) = change(u32::from_le_bytes(*number)) {
                 *number = other.to_le_bytes();
