@@ -466,7 +466,8 @@ fn any_change() -> impl Strategy<Value = Change> {
     prop_oneof![
         place().prop_map(Change::X),
         place().prop_map(Change::Y),
-        (-720.0..720.0_f32).prop_map(Change::Rotation),
+        prop_oneof![-720.0..720.0_f32, prop::sample::select(vec![180.0, -180.0, 540.0, 360.0])]
+            .prop_map(Change::Rotation),
         percent().prop_map(Change::Width),
         percent().prop_map(Change::Height),
         percent().prop_map(Change::Alpha),
@@ -1028,14 +1029,42 @@ const EXISTS: usize = 0x1_4211_4c40;
 /// `IMenu::RefreshPlatform`, which asks the devices for input. There are none here.
 const REFRESH_PLATFORM: usize = 0x1_4210_ef40;
 
-/// Gives the game a screen.
-fn set_screen(screen: &Screen) {
-    // SAFETY: width and height of the back buffer, whether there are black bars, and the upper and lower edge between
-    // them. No other thread runs the game.
-    unsafe {
-        *(0x1_4654_1f68 as *mut [u32; 2]) = screen.size;
-        *(0x1_4654_1f91 as *mut bool) = screen.letterbox.is_some();
-        *(0x1_438c_5100 as *mut [f32; 2]) = [screen.letterbox.unwrap_or(1.0), 0.0];
+/// A screen that the game has for as long as this exists.
+struct GameScreen {
+    size: [u32; 2],
+    has_bars: bool,
+    edges: [f32; 2],
+}
+
+impl GameScreen {
+    /// Width and height of the back buffer.
+    const SIZE: *mut [u32; 2] = 0x1_4654_1f68 as *mut _;
+    /// Whether there are black bars.
+    const HAS_BARS: *mut bool = 0x1_4654_1f91 as *mut _;
+    /// The upper and the lower edge between them.
+    const EDGES: *mut [f32; 2] = 0x1_438c_5100 as *mut _;
+
+    /// The game must be loaded, and no other thread run it.
+    fn new(screen: &Screen) -> Self {
+        // SAFETY: these are variables of the game, which nobody else uses now.
+        unsafe {
+            Self {
+                size: Self::SIZE.replace(screen.size),
+                has_bars: Self::HAS_BARS.replace(screen.letterbox.is_some()),
+                edges: Self::EDGES.replace([screen.letterbox.unwrap_or(1.0), 0.0]),
+            }
+        }
+    }
+}
+
+impl Drop for GameScreen {
+    fn drop(&mut self) {
+        // SAFETY: as in `new`.
+        unsafe {
+            Self::SIZE.write(self.size);
+            Self::HAS_BARS.write(self.has_bars);
+            Self::EDGES.write(self.edges);
+        }
     }
 }
 
@@ -1057,7 +1086,7 @@ fn movies_are_on_the_same_part_of_the_screen() {
         game.with_scaleform(Files::open(&[INTERFACE]), |_| {
             let (mut ours, mut theirs) = (Running::open(HUD), Running::open(HUD));
             check(300, &screen, |screen| {
-                set_screen(&screen);
+                let _screen = GameScreen::new(&screen);
                 ours.set_view(&screen.view(&zone));
                 // SAFETY: the signature of `InitMovieViewport`, which does not use its first argument.
                 unsafe {
@@ -1097,7 +1126,7 @@ fn movies_are_opened_the_same() {
     };
     game.with_scaleform(Files::open(&[INTERFACE]), |_| {
         let screen = Screen { size: [1920, 1080], drawn: [1.0; 2], letterbox: None };
-        set_screen(&screen);
+        let _screen = GameScreen::new(&screen);
         for (name, fit, number, alpha) in [
             ("HUDMenu", Fit::Stretch, 2, 0.0),
             ("LoadingMenu", Fit::ShowAll, 1, 0.5),

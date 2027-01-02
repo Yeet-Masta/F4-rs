@@ -25,10 +25,10 @@ use f4_world::{Message, MessageKind, Payload};
 use proptest::prelude::*;
 
 use super::{
-    EXISTS, INTERFACE, REFRESH_PLATFORM, Target, WANTED, all_shown, any_colors, check, differences, exists, nothing,
-    number_of,
+    EXISTS, GameScreen, INTERFACE, REFRESH_PLATFORM, Target, WANTED, all_shown, any_colors, check, differences, exists,
+    nothing, number_of,
     player::{Block, Raw, Replaced, Running, original},
-    read_all, set_colors, set_screen, with_scaleform,
+    read_all, set_colors, with_scaleform,
 };
 
 const BAR: &str = "Interface/ButtonBarMenu.swf";
@@ -447,7 +447,7 @@ fn with_bars(action: impl FnOnce()) {
             ],
         )
     };
-    set_screen(&SCREEN);
+    let _screen = GameScreen::new(&SCREEN);
     /// Where the game has the address of its `FlatScreenModel`, from which menus take a name when they are made.
     const MODEL: usize = 0x1_45a6_00f0;
     let model = Box::leak(Box::new([0_u64; 0x200]));
