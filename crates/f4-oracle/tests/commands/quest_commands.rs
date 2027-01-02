@@ -16,13 +16,13 @@ use f4_gameplay::{
     Engine,
     commands::{Files, Running, state::LentQuests},
     quests::{
-        AliasId, Quests, Request, Start, Surroundings,
+        AliasId, ObjectiveState, Quests, Request, Start, Surroundings,
         event::{Event, EventKind, KINDS, Told},
         world::{PLAYER, Status},
     },
 };
 use f4_oracle::game::Game;
-use f4_script::console::{Answer, Argument, World as _};
+use f4_script::console::{Answer, Argument, Call, World as _};
 use f4_world::Reference;
 
 use super::{
@@ -352,6 +352,26 @@ fn lines_show_the_same_quests() {
             *printed.entry(start).or_default() += 1;
         }
     }
+
+    // To what markers lead, which the game also says the way of.
+    let mut targets = 0;
+    for &quest in &all {
+        for objective in &forms.quests.get(quest).unwrap().data.objectives {
+            both.ours.set_objective(quest, objective.number, ObjectiveState::Displayed, &with!(both));
+        }
+        both.ours.update_targets(quest, &with!(both));
+        targets += both.ours.journal.targets(quest).len();
+    }
+    let mut files = NoFiles;
+    let mut running = Running::new(&mut both.engine, &mut files);
+    running.lent.quests = Some(LentQuests { quests: &mut both.ours, world: &mut both.world, random: &mut both.dice });
+    let command = super::asking::COMMANDS.named("ShowQuestTargets").unwrap();
+    running.change_state(&Call { command, about: None, arguments: &[] }).unwrap();
+    let count = |line: &String| line.strip_suffix(" current targets")?.parse::<usize>().ok();
+    assert_eq!(running.lines.iter().filter_map(count).sum::<usize>(), targets);
+    let references = running.lines.iter().filter(|line| line.starts_with("Target ")).count();
+    println!("{targets} targets, {references} references");
+    assert!(targets > 0 && references >= targets);
     println!("{printed:#?}");
     for needed in [
         "State:\t\t\tRunning",

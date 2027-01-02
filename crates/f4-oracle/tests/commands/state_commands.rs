@@ -392,3 +392,35 @@ fn lines_show_lists_and_links() {
     assert_eq!(type_line("SetConsoleScopeQuest", &[]), ["Console Scope Quest >> EMPTY"]);
     assert_eq!(scope, None);
 }
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn forms_of_all_types_are_found() {
+    /// Where the game has the letters of all types, and how many there are.
+    const LETTERS: usize = 0x1_436d_67d8;
+    const SIZE: usize = 0x18;
+    const COUNT: usize = 0x9f;
+    let tags: Vec<[u8; 4]> = {
+        let game = game();
+        // SAFETY: each entry has the address of four letters.
+        (0..COUNT).map(|kind| unsafe { **game.global::<*const [u8; 4]>(LETTERS + kind * SIZE) }).collect()
+    };
+    let known = |tag: &&[u8; 4]| Forms::has_type(Tag(**tag)) && *tag != b"GMST";
+    let tags: Vec<_> = tags.iter().filter(known).collect();
+    let mut stage = super::running::Stage::new(forms(
+        &(0x800..)
+            .zip(&tags)
+            .map(|(id, tag)| record(tag, id, 0, &[words(b"EDID", &format!("Wanted{id:x}"))]))
+            .collect::<Vec<_>>(),
+    ));
+    let call = f4_script::console::Call {
+        command: COMMANDS.named("FindForm").unwrap(),
+        about: None,
+        arguments: &[Argument::Text("wanted".to_owned())],
+    };
+    let mut running = stage.running();
+    running.change_state(&call).unwrap();
+    let expected = (0x800..).zip(&tags).map(|(id, tag)| format!("{} Wanted{id:x}({id:08X})", Tag(**tag)));
+    let missing: Vec<_> = expected.filter(|line| !running.lines.contains(line)).collect();
+    assert!(missing.is_empty() && tags.len() > 120, "{} types, without {missing:?}", tags.len());
+}
