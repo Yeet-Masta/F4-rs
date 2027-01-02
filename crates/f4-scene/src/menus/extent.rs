@@ -114,7 +114,7 @@ mod tests {
     use f4_core::name::Name;
     use f4_formats::nif::{
         object::{Node, Object, Placed},
-        shape::{Geometry, VertexLayout},
+        shape::{Geometry, SkinBone, VertexLayout},
     };
     use glam::Vec3;
 
@@ -154,10 +154,11 @@ mod tests {
     #[test]
     fn what_glows_is_not_part_of_a_thing() {
         let thing = mesh(vec![
-            node("Root", 1000.0, &[1, 2, 3]),
+            node("Root", 1000.0, &[1, 2, 3, 4]),
             shape("Left", -10.0, 1.0),
             shape("Right", 10.0, 1.0),
             shape("TritiumDot01", 500.0, 50.0),
+            shape("PipboyScreenGlowEffect", -500.0, 50.0),
         ]);
         // Each shape is twice as large as in its file. The place of the root does not count.
         let sphere = extent(&thing);
@@ -169,6 +170,29 @@ mod tests {
     fn nothing_has_no_size() {
         assert_eq!(extent(&mesh(vec![node("Root", 0.0, &[1]), shape("Point", 3.0, 0.0)])), Sphere::default());
         assert_eq!(extent(&Nif { blocks: Vec::new(), roots: Vec::new() }), Sphere::default());
+    }
+
+    #[test]
+    fn bones_say_where_a_skin_is() {
+        // The skin hangs on a node 100 to the right, and its bone is 10 to the right in that, twice as large each.
+        let mut skinned = shape("Skin", 0.0, 1000.0);
+        let Block::BSTriShape(shape) = &mut skinned else { unreachable!() };
+        shape.geometry.skin = Link(Some(4));
+        shape.geometry.placed.transform = Transform::IDENTITY;
+        let link = |number| Link(Some(number));
+        let skin = Skin { skeleton: link(1), data: link(5), bones: vec![link(3)], scales: Vec::new() };
+        let bound = Sphere { center: Vec3::ZERO, radius: 1.0 };
+        let bones = vec![SkinBone { bound, transform: Transform::IDENTITY }];
+        let sphere = extent(&mesh(vec![
+            node("Root", 0.0, &[1]),
+            node("Skeleton", 100.0, &[2, 3]),
+            skinned,
+            node("Bone", 10.0, &[]),
+            Block::BSSkinInstance(Box::new(skin)),
+            Block::BSSkinBoneData(Box::new(SkinBones { bones })),
+        ]));
+        assert!(sphere.center.abs_diff_eq(Vec3::X * 120.0, 1e-4), "{sphere:?}");
+        assert!((sphere.radius - 4.0).abs() < 1e-5, "{sphere:?}");
     }
 
     #[test]
