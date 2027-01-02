@@ -471,5 +471,7 @@ fn lines_change_records_lists_and_magic() {
     town.type_silent("player.forceav Strength 9");
     assert_eq!(town.type_line("player.getav Strength"), ["GetValue >> 9.00"]);
     town.type_silent("player.setav Experience 100000");
-    assert_eq!(town.stage.engine.people.player_level(), 13);
+    // Level 37 takes 1000 points for each of 36 levels and 100 more for each one than for the one before, which are
+    // 99,000. Level 38 would take 103,600.
+    assert_eq!(town.stage.engine.people.player_level(), 37);
 }
