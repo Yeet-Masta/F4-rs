@@ -4,14 +4,7 @@ use std::sync::Arc;
 
 use super::Host;
 use crate::{
-    hud::{
-        Scene, Widget,
-        message::{MeterKind, Order},
-        meter::Bar,
-        modes::Part,
-        panel::Panel,
-        values::Watch,
-    },
+    hud::{Scene, Widget, meter::Bar, modes::Part, panel::Panel, values::Watch},
     movie::Movie,
     objects::Clip,
 };
@@ -102,10 +95,5 @@ impl<E: Host> Widget<E> for EnemyHealthMeter {
             None => {}
         }
         self.bar.panel.update(scene.reach.movie, &scene.now);
-    }
-
-    fn take(&mut self, order: &Order, _: &mut Scene<'_, '_, E>) -> bool {
-        // It stays for as long as there is an enemy, whatever the order says.
-        matches!(order, Order::KeepMeter { meter: MeterKind::EnemyHealth, .. })
     }
 }

@@ -29,12 +29,6 @@ use super::{
 #[derive(Clone, Debug)]
 struct Somebody {
     is_person: bool,
-    is_teammate: bool,
-    does_favors: bool,
-    is_down: bool,
-    is_told_what_to_do: bool,
-    speaks: bool,
-    scene_has_player: bool,
     person: Person,
 }
 
@@ -62,39 +56,30 @@ fn any_somebody() -> impl Strategy<Value = Somebody> {
     ];
     let health = prop_oneof![0.0..=1.2_f32, prop::sample::select(vec![0.0, 0.001, 1.0, -0.1])];
     let numbers = (health, prop::sample::select(vec![1_u16, 9, 14, 15, 16, 40]), offset);
-    let flags = (rarely(), any::<bool>(), often(), rarely(), rarely());
-    let person = (prop::sample::select(vec!["Raider 1", "Dog 3", "Ghoul 2"]), numbers, flags).prop_map(
-        |(name, (health, level, offset), (is_dead, is_hostile, fights_player, is_legendary, needs_player))| Person {
-            name: name.into(),
-            health,
-            level,
-            offset,
-            is_dead,
-            is_hostile,
-            fights_player,
-            talks_to_player: false,
-            is_legendary,
-            needs_player,
-        },
-    );
-    let roles = (often(), rarely(), rarely(), any::<bool>(), rarely(), rarely(), often());
-    (roles, person).prop_map(
-        |((is_person, is_teammate, does_favors, is_down, is_told_what_to_do, speaks, scene_has_player), person)| {
-            let knows_player = is_teammate || does_favors || is_told_what_to_do;
-            let person =
-                Person { talks_to_player: speaks && scene_has_player, needs_player: knows_player && is_down, ..person };
-            Somebody {
-                is_person,
-                is_teammate,
-                does_favors,
-                is_down,
-                is_told_what_to_do,
-                speaks,
+    let fight = (rarely(), any::<bool>(), often(), rarely());
+    let roles = (rarely(), often(), any::<bool>(), rarely(), rarely(), rarely());
+    let person = (prop::sample::select(vec!["Raider 1", "Dog 3", "Ghoul 2"]), numbers, fight, roles).prop_map(
+        |(name, (health, level, offset), (is_dead, is_hostile, fights_player, is_legendary), roles)| {
+            let (is_speaker, scene_has_player, is_down, is_teammate, is_commanded, does_favors) = roles;
+            Person {
+                name: name.into(),
+                health,
+                level,
+                offset,
+                is_dead,
+                is_hostile,
+                fights_player,
+                is_speaker,
                 scene_has_player,
-                person,
+                is_legendary,
+                is_down,
+                is_teammate,
+                is_commanded,
+                does_favors,
             }
         },
-    )
+    );
+    (often(), person).prop_map(|(is_person, person)| Somebody { is_person, person })
 }
 
 fn any_step() -> impl Strategy<Value = Step> {
@@ -167,12 +152,12 @@ extern "win64" fn scene_of(actor: Address) -> Address {
     /// `kPlayerDialogue`
     const HAS_PLAYER: u32 = 1 << 5;
     let scene = memory(0xc0);
-    set(scene, 0xb8, if about(actor, |somebody| somebody.scene_has_player) { HAS_PLAYER } else { !HAS_PLAYER });
+    set(scene, 0xb8, if about(actor, |somebody| somebody.person.scene_has_player) { HAS_PLAYER } else { !HAS_PLAYER });
     scene
 }
 
 extern "win64" fn does_favors(actor: Address, _: bool) -> bool {
-    about(actor, |somebody| somebody.does_favors)
+    about(actor, |somebody| somebody.person.does_favors)
 }
 
 extern "win64" fn is_hostile(actor: Address, _: Address) -> bool {
@@ -210,7 +195,7 @@ extern "win64" fn title(actor: Address) -> *const c_char {
 /// `PlayerCharacter::GetActorDoingPlayerCommand`
 extern "win64" fn told_what_to_do() -> Address {
     let crowd = lock(&CROWD);
-    let number = crowd.people.iter().position(|somebody| somebody.is_told_what_to_do);
+    let number = crowd.people.iter().position(|somebody| somebody.person.is_commanded);
     number.map_or(ptr::null_mut(), |number| crowd.objects[number])
 }
 
@@ -281,9 +266,40 @@ fn place(object: Address, somebody: &Somebody) {
     const DOWN: u32 = 0xe_0000;
     // `kACHR` and `kREFR`
     set(object, 0x1a, if somebody.is_person { 0x41_u8 } else { 0x40 });
-    set(object, 0x2d0, if somebody.is_teammate { TEAMMATE } else { !TEAMMATE });
-    set(object, 0x130, if somebody.is_down { DOWN | !LIFE } else { LIFE });
+    set(object, 0x2d0, if somebody.person.is_teammate { TEAMMATE } else { !TEAMMATE });
+    set(object, 0x130, if somebody.person.is_down { DOWN | !LIFE } else { LIFE });
     set(object, 0xd0, somebody.person.offset.extend(0.0).to_array());
+}
+
+/// Somebody who fights against the player.
+fn fighter() -> Somebody {
+    let person = Person {
+        name: "Raider 1".into(),
+        health: 0.5,
+        level: 1,
+        offset: Vec3::Y,
+        is_dead: false,
+        is_hostile: true,
+        fights_player: true,
+        is_speaker: false,
+        scene_has_player: false,
+        is_legendary: false,
+        is_down: false,
+        is_teammate: false,
+        is_commanded: false,
+        does_favors: false,
+    };
+    Somebody { is_person: true, person }
+}
+
+/// Series for what is rare by chance.
+fn chosen_steps() -> [Vec<Step>; 2] {
+    [
+        // The player aims at somebody before V.A.T.S. ends, and then at somebody who is gone.
+        vec![Step::Vats(Some(0)), Step::Aim(Some(3)), Step::Vats(None), Step::Aim(Some(PEOPLE)), Step::Wait(2000)],
+        // Somebody stays for just their time after the player stops aiming.
+        vec![Step::Aim(Some(1)), Step::Wait(5000), Step::Aim(None), Step::Wait(1999), Step::Wait(1)],
+    ]
 }
 
 #[test]
@@ -317,7 +333,7 @@ fn the_same_enemy_is_shown() {
     }
     let people = prop::collection::vec(any_somebody(), PEOPLE);
     let values = (people, prop::collection::vec(any_step(), 1..60), prop_oneof![2 => Just(0), 1 => any::<u32>()]);
-    run(3000, &values, |(people, steps, seed)| {
+    let compare = |(people, steps, seed): (Vec<Somebody>, Vec<Step>, u32)| {
         let choosing: Choosing = game.settings(seed);
         let mut world = World::new(Given::default());
         let (camera, speech) = (memory(0x1a0), memory(0x20));
@@ -357,13 +373,10 @@ fn the_same_enemy_is_shown() {
                 Step::Wait(milliseconds) => situation.now += milliseconds,
             }
             // Only one can speak, and only one can be told what to do: the first.
-            let speaker = ours.people.iter().position(|somebody| somebody.speaks);
-            let told = ours.people.iter().position(|somebody| somebody.is_told_what_to_do);
-            for (number, somebody) in ours.people.iter_mut().enumerate() {
-                (somebody.speaks, somebody.is_told_what_to_do) = (speaker == Some(number), told == Some(number));
-                somebody.person.talks_to_player = somebody.speaks && somebody.scene_has_player;
-                let knows_player = somebody.is_teammate || somebody.does_favors || somebody.is_told_what_to_do;
-                somebody.person.needs_player = knows_player && somebody.is_down;
+            let speaker = ours.people.iter().position(|somebody| somebody.person.is_speaker);
+            let told = ours.people.iter().position(|somebody| somebody.person.is_commanded);
+            for (number, Somebody { person, .. }) in ours.people.iter_mut().enumerate() {
+                (person.is_speaker, person.is_commanded) = (speaker == Some(number), told == Some(number));
             }
             {
                 let mut crowd = lock(&CROWD);
@@ -382,6 +395,11 @@ fn the_same_enemy_is_shown() {
         }
         call!(0x1_40a5_9c40, (Address), model);
         Ok(())
-    });
+    };
+    for steps in chosen_steps() {
+        let people = vec![fighter(); PEOPLE];
+        compare((people, steps, 0)).unwrap_or_else(|failure| panic!("{failure}"));
+    }
+    run(3000, &values, compare);
     let _: Choosing = game.settings(0);
 }

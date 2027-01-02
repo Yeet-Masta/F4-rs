@@ -18,7 +18,7 @@ pub use self::{
     action_points::{ActionPointCosts, ActionPointsMeter, MeleeReleased},
     critical::CriticalMeter,
     enemy::{EnemyHealth, EnemyHealthMeter},
-    experience::{Experience, ExperienceMeter},
+    experience::{Experience, ExperienceGain, ExperienceMeter},
     fatigue::{FatigueWarning, TooTired},
     health::HealthMeter,
 };

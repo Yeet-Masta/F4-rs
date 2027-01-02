@@ -10,6 +10,19 @@ use crate::{
     objects::Clip,
 };
 
+/// Experience that the player has just got, for whoever counts it up.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ExperienceGain {
+    /// The player's level before.
+    pub level: u32,
+    /// How many points they had.
+    pub before: f32,
+    /// How many points they got.
+    pub gained: f32,
+    /// See [`Experience::is_for_quest`].
+    pub is_for_quest: bool,
+}
+
 /// Experience that is shown now. Who counts it up changes this in every frame, and clears it at the end.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Experience {

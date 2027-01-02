@@ -311,7 +311,7 @@ impl<E: Host> Widget<E> for AmmunitionCounter {
             || crosshair.is_none_or(CrosshairMode::hides_ammunition);
         if is_hidden {
             self.panel.hide();
-        } else if is_told || scene.news(&mut self.reloaded).is_some() || has_changed {
+        } else if is_told || scene.news(&mut self.reloaded) == Some(Some(Reloaded)) || has_changed {
             self.panel.show_for(scene.reach.engine.showing().stays, &scene.now);
         }
         self.panel.update(scene.reach.movie, &scene.now);

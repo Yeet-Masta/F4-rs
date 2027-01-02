@@ -22,7 +22,7 @@ use proptest::prelude::*;
 use super::{
     movie::Engine,
     player::Replaced,
-    world::{Address, World, lock, memory, name, set, text_at},
+    world::{Address, World, call, lock, memory, name, set, text_at},
 };
 
 /// The actor values that the meters show.
@@ -395,7 +395,8 @@ pub fn tell_both(step: &Step, ours: &mut Meters, world: &World, sink: &dyn Fn(Pl
         }
         Step::Tire => {
             ours.tired.tell(TooTired);
-            sink(Place::FatigueWarning, 0x258, 0x1_40a3_6560, flag(Some(true)));
+            // `SendHUDMessage::ShowFatigueWarningOnHUD`, which reaches the part by itself, as the next ones do.
+            call!(0x1_40ae_2cf0, (),);
         }
         Step::Ammunition(ammunition) => {
             tell(&mut ours.ammunition, ammunition.as_ref());
@@ -414,11 +415,18 @@ pub fn tell_both(step: &Step, ours: &mut Meters, world: &World, sink: &dyn Fn(Pl
         }
         Step::Reload => {
             ours.reloaded.tell(Reloaded);
-            sink(Place::Ammunition, 0x1d8, 0x1_40a1_77f0, flag(Some(true)));
+            // `SendHUDMessage::OnPlayerReloaded`
+            call!(0x1_40ae_20c0, (),);
         }
         Step::Weapon(weapon) => {
             tell(&mut ours.weapon, weapon.as_ref());
-            sink(Place::Ammunition, 0x210, 0x1_40a1_7750, number(weapon.map(|weapon| weapon as u32)));
+            if let Some(weapon) = *weapon {
+                // `SendHUDMessage::OnPlayerSetWeaponState` asks the player, who has it behind the lowest bit.
+                set(world.player, 0x134, (weapon as u32) << 1);
+                call!(0x1_40ae_2110, (),);
+            } else {
+                sink(Place::Ammunition, 0x210, 0x1_40a1_7750, number::<u32>(None));
+            }
         }
         Step::Crosshair(crosshair) => {
             tell(&mut ours.crosshair, crosshair.as_ref());
@@ -619,6 +627,8 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
             Any::Wait(5, 1250),
             keep(MeterKind::Health, false),
             keep(MeterKind::Critical, false),
+            // It goes at once, and not after its usual time.
+            Any::Wait(1, 1250),
             Any::Wait(6, 1250),
         ],
         // A critical hit is filled and used.
@@ -639,11 +649,20 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
         // The player reloads while the weapon is hidden, which counts afterwards.
         with_gun(vec![
             Any::Wait(10, 1250),
-            meters(Step::Crosshair(Some(CrosshairMode::Melee))),
+            meters(Step::Crosshair(Some(CrosshairMode::HandToHand))),
+            meters(Step::Ammunition(Some(Ammunition { loaded: 9, reserve: 70 }))),
+            Any::Wait(3, 33),
             meters(Step::Reload),
             meters(Step::Crosshair(Some(CrosshairMode::Activate))),
             Any::Wait(3, 33),
         ]),
+        // Nobody has reloaded yet, and another crosshair is no reason to show ammunition.
+        vec![
+            meters(Step::Ammunition(Some(Ammunition { loaded: 0, reserve: 1 }))),
+            meters(Step::Weapon(Some(WeaponState::Away))),
+            meters(Step::Crosshair(Some(CrosshairMode::Command))),
+            Any::Wait(3, 33),
+        ],
         // Experience for a quest goes slowly.
         vec![
             meters(Step::Experience(Some(experience(true)))),
@@ -663,4 +682,11 @@ pub fn chosen_steps() -> Vec<Vec<super::movie::Step>> {
             Any::Wait(12, 7),
         ],
     ]
+}
+
+/// The player has too few action points in power armor, where one hears that although another meter shows them.
+pub fn steps_in_power_armor() -> Vec<super::movie::Step> {
+    use super::movie::Step as Any;
+    let flash = || Any::Order(Order::FlashMeter(ACTION_POINTS));
+    vec![flash(), flash(), Any::Meters(Step::Release), flash(), Any::Wait(3, 33)]
 }

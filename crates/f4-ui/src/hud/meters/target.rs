@@ -60,13 +60,31 @@ pub struct Person {
     pub is_hostile: bool,
     /// Whether they fight against the player.
     pub fights_player: bool,
-    /// Whether they say something now, in a scene in which the player takes part.
-    pub talks_to_player: bool,
+    /// Whether the last words in a conversation with the player were theirs.
+    pub is_speaker: bool,
+    /// Whether the scene that they play has the player in it.
+    pub scene_has_player: bool,
     /// Whether they are a legendary enemy.
     pub is_legendary: bool,
-    /// Whether the player can help them: they are protected from death, lie on the ground, and are either a companion,
-    /// somebody whom the player tells what to do now, or somebody who would do the player a favor.
-    pub needs_player: bool,
+    /// Whether they are protected from death, and lie on the ground.
+    pub is_down: bool,
+    /// Whether they follow the player.
+    pub is_teammate: bool,
+    /// Whether the player tells them what to do now.
+    pub is_commanded: bool,
+    /// Whether they would do the player a favor.
+    pub does_favors: bool,
+}
+
+impl Person {
+    fn talks_to_player(&self) -> bool {
+        self.is_speaker && self.scene_has_player
+    }
+
+    /// Whether the player can help them up.
+    fn needs_player(&self) -> bool {
+        self.is_down && (self.is_commanded || self.is_teammate || self.does_favors)
+    }
 }
 
 /// What [`Chooser`] needs of the game.
@@ -172,7 +190,7 @@ impl Chooser {
     fn is_shown(&self, person: &Person, looks_at_somebody: bool, situation: &Situation, choosing: &Choosing) -> bool {
         let is_in_fight = || {
             let angle = angle_to(person.offset, situation.camera);
-            !person.is_dead && angle <= choosing.widest_angle && !person.talks_to_player && person.fights_player
+            !person.is_dead && angle <= choosing.widest_angle && !person.talks_to_player() && person.fights_player
         };
         self.reason == Reason::Vats || is_in_fight() || looks_at_somebody
     }
@@ -220,7 +238,7 @@ fn existing_aim(people: &impl People) -> Option<ReferenceKey> {
 fn looked_at(people: &impl People) -> Option<ReferenceKey> {
     let look: Option<&LookTarget> = people.fact().get();
     look.map(|LookTarget(target)| *target)
-        .filter(|target| people.person(*target).is_some_and(|person| person.needs_player))
+        .filter(|target| people.person(*target).is_some_and(|person| person.needs_player()))
 }
 
 /// By how many whole degrees somebody is beside the middle of the picture. To the right, parts count as one degree.
