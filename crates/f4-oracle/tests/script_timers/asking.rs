@@ -173,6 +173,18 @@ thread_local! {
     }) };
 }
 
+/// Lets a script wait with `Wait`, `WaitMenuMode` or `WaitGameTime` of the port.
+pub fn wait(clock: usize, length: f32, stack: u32, ours: &mut Ours) {
+    let mut complaints = Vec::new();
+    let name = ["Wait", "WaitMenuMode", "WaitGameTime"][clock];
+    let gave = NATIVES.with(|natives| {
+        let native = natives.get(Name::new("Utility"), Name::new(name)).expect("the function");
+        native.call(&mut Call::new(StackId(stack), &mut complaints), ours, None, vec![Value::Number(length)])
+    });
+    assert_eq!(gave, Ok(Outcome::Waiting));
+    assert!(complaints.is_empty());
+}
+
 /// Calls a function on both sides. They have to give the same, and to say the same in the log.
 pub fn ask(question: &Question, ours: &mut Ours, theirs: &Theirs<'_>) {
     let (name, address, kinds) = FUNCTIONS[question.function];

@@ -184,8 +184,11 @@ pub enum Step {
         listener: usize,
         sender: FormId,
         what: &'static str,
+        /// The reference has no animations just now.
+        is_hidden: bool,
     },
-    WaitForAnimations(Vec<(FormId, &'static str)>),
+    /// For what it waits, and whether the first reference has no animations just now.
+    WaitForAnimations(Vec<(FormId, &'static str)>, bool),
     Animate {
         sender: FormId,
         what: &'static str,
@@ -263,6 +266,16 @@ fn target() -> impl Strategy<Value = Handle> {
 
 fn alias_or_thing() -> impl Strategy<Value = Handle> {
     prop_oneof![3 => thing().prop_map(Handle::Form), 2 => select(&ALIASES[..])]
+}
+
+/// A script that asks for so much that several of its filters let the same thing through, or any other.
+fn curious() -> impl Strategy<Value = usize> {
+    prop_oneof![Just(0), listener()]
+}
+
+/// What it asks about, or something else.
+fn watched() -> impl Strategy<Value = Handle> {
+    prop_oneof![Just(Handle::Form(THINGS[0])), alias_or_thing()]
 }
 
 /// What a filter for somebody can name.
@@ -361,6 +374,15 @@ fn hit_filter() -> impl Strategy<Value = HitFilter> {
     )
 }
 
+/// A filter that asks for one thing only, so that a hit often fits several.
+fn simple_filter() -> impl Strategy<Value = HitFilter> {
+    (0_usize..4, 0..2).prop_map(|(place, number)| {
+        let mut numbers = [-1; 4];
+        numbers[place] = number;
+        HitFilter { aggressor: None, source: None, projectile: None, numbers, is_match: true }
+    })
+}
+
 fn of_fights() -> impl Strategy<Value = Step> {
     use Step::{Effect, Radiation, RegisterEffect, RegisterHit, RegisterRadiation, Strike, UnregisterHits};
 
@@ -369,11 +391,17 @@ fn of_fights() -> impl Strategy<Value = Step> {
     let flags =
         || vec(select(FLAGS.to_vec()), 0..4).prop_map(|flags| flags.into_iter().fold(0, |all, flag| all | flag));
     prop_oneof![
-        8 => (prop::bool::weighted(0.85), listener(), alias_or_thing(), hit_filter())
+        8 => (prop::bool::weighted(0.85), curious(), watched(), hit_filter())
             .prop_map(|(is_wanted, listener, target, filter)| RegisterHit { is_wanted, listener, target, filter }),
+        6 => (prop::bool::weighted(0.8), simple_filter()).prop_map(|(is_wanted, filter)| {
+            RegisterHit { is_wanted, listener: 0, target: Handle::Form(THINGS[0]), filter }
+        }),
+        4 => flags().prop_map(|flags| {
+            Strike { target: THINGS[0], aggressor: None, source: None, projectile: None, flags: Some(flags) }
+        }),
         1 => (listener(), option::of(alias_or_thing())).prop_map(|(who, target)| UnregisterHits(who, target)),
         8 => (
-            thing(),
+            prop_oneof![Just(THINGS[0]), thing()],
             option::weighted(0.8, thing()),
             option::weighted(0.8, select(&WEAPONS[..])),
             option::of(select(&PROJECTILES[..])),
@@ -384,8 +412,8 @@ fn of_fights() -> impl Strategy<Value = Step> {
             }),
         5 => (
             prop::bool::weighted(0.85),
-            listener(),
-            alias_or_thing(),
+            curious(),
+            watched(),
             somebody(),
             something(&EFFECTS),
             prop::bool::weighted(0.8),
@@ -393,9 +421,9 @@ fn of_fights() -> impl Strategy<Value = Step> {
             .prop_map(|(is_wanted, listener, target, caster, effect, is_match)| {
                 RegisterEffect { is_wanted, listener, target, caster, effect, is_match }
             }),
-        5 => (thing(), option::weighted(0.8, thing()), option::weighted(0.8, select(&EFFECTS[..])))
+        5 => (prop_oneof![Just(THINGS[0]), thing()], option::weighted(0.8, thing()), option::weighted(0.8, select(&EFFECTS[..])))
             .prop_map(|(target, caster, effect)| Effect { target, caster, effect }),
-        3 => (prop::bool::weighted(0.8), listener(), alias_or_thing())
+        3 => (prop::bool::weighted(0.8), curious(), watched())
             .prop_map(|(is_wanted, listener, target)| RegisterRadiation { is_wanted, listener, target }),
         2 => (thing(), any::<bool>()).prop_map(|(target, is_ingested)| Radiation { target, is_ingested }),
     ]
@@ -447,11 +475,15 @@ fn of_animations() -> impl Strategy<Value = Step> {
     use Step::{Animate, ForgetAnimations, RegisterAnimation, WaitForAnimations};
 
     let said = || select(&SAID[..]);
+    let is_hidden = || prop::bool::weighted(0.2);
     prop_oneof![
-        4 => (prop::bool::weighted(0.7), listener(), thing(), said()).prop_map(
-            |(is_wanted, listener, sender, what)| RegisterAnimation { is_wanted, listener, sender, what }
+        4 => (prop::bool::weighted(0.7), listener(), thing(), said(), is_hidden()).prop_map(
+            |(is_wanted, listener, sender, what, is_hidden)| {
+                RegisterAnimation { is_wanted, listener, sender, what, is_hidden: is_hidden && is_wanted }
+            }
         ),
-        3 => vec((thing(), said()), 1..4).prop_map(WaitForAnimations),
+        3 => (vec((thing(), said()), 1..4), is_hidden())
+            .prop_map(|(events, is_hidden)| WaitForAnimations(events, is_hidden)),
         6 => (thing(), said()).prop_map(|(sender, what)| Animate { sender, what }),
         1 => thing().prop_map(ForgetAnimations),
     ]
@@ -505,7 +537,9 @@ fn of_world() -> impl Strategy<Value = Step> {
 
 /// A game with up to so many steps, of which about a quarter are frames.
 pub fn game(steps: usize) -> impl Strategy<Value = Vec<Step>> {
-    let frame = (0_u32..120, prop::bool::weighted(0.2), 0_u8..30, prop::bool::weighted(0.1)).prop_map(
+    // Once in a while somebody leaves the game alone for a day, which is as long as a script can wait.
+    let length = prop_oneof![400 => 0_u32..120, 1 => 86_399_900_u32..86_400_100];
+    let frame = (length, prop::bool::weighted(0.2), 0_u8..30, prop::bool::weighted(0.1)).prop_map(
         |(length, in_menu, parts, is_resting)| {
             // Up to 43 minutes of the world.
             Step::Frame { length, in_menu, days: f32::from(parts) / 1000.0, is_resting }

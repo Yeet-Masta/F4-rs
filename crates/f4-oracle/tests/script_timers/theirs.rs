@@ -845,9 +845,15 @@ impl Theirs<'_> {
         (self.original.log().into_iter().map(|(_, text)| text).collect(), gave)
     }
 
+    /// Calls `Wait`, `WaitMenuMode` or `WaitGameTime`.
     pub fn wait(&self, clock: usize, length: f32, stack: u32) {
-        let function: usize = [0x1_4146_d670, 0x1_4146_d820, 0x1_4146_d9d0][clock];
-        call_with_length(function, self.handlers.timers, length, stack, self.original.machine);
+        let function: usize = [0x1_4145_2460, 0x1_4145_24c0, 0x1_4145_2490][clock];
+        // SAFETY: all of them have this signature. The class that they are called on is never looked at.
+        let waits = unsafe {
+            let function: unsafe extern "win64" fn(usize, u32, usize, f32) -> bool = std::mem::transmute(function);
+            function(self.original.machine, stack, 0, length)
+        };
+        assert!(waits, "a script always waits");
     }
 
     pub fn start_timer(&self, in_world: bool, listener: usize, number: u32, length: f32) {

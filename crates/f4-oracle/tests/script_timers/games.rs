@@ -154,12 +154,7 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
         Wait(clock, length) => {
             let stack = ours.stack();
             theirs.wait(clock, length, stack);
-            let (timers, requests) = (&mut ours.registrations.timers, &mut ours.requests);
-            match clock {
-                0 => timers.wait(waiting(stack), length, now, requests),
-                1 => timers.wait_with_menus(waiting(stack), length, now, requests),
-                _ => timers.wait_in_world(waiting(stack), length, now, requests),
-            }
+            asking::wait(clock, length, stack, ours);
         }
         StartTimer { in_world, listener, number, length } => {
             theirs.start_timer(in_world, listener, number, length);
@@ -396,7 +391,8 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
             return told_to_all(ours, what.events(related), None, None);
         }
 
-        RegisterAnimation { is_wanted, listener, sender, what } => {
+        RegisterAnimation { is_wanted, listener, sender, what, is_hidden } => {
+            let _shown = is_hidden.then(|| Hidden::new(sender, ours));
             let has_begun = theirs.register_animation(is_wanted, listener, sender, what);
             let (listener, animations) = (who(listener, ours), &mut ours.registrations.animations);
             if is_wanted {
@@ -406,7 +402,8 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
                 animations.unregister(listener, sender, Name::new(what));
             }
         }
-        WaitForAnimations(ref events) => {
+        WaitForAnimations(ref events, is_hidden) => {
+            let _shown = is_hidden.then(|| Hidden::new(events[0].0, ours));
             let stack = ours.stack();
             let has_begun = theirs.wait_for_animations(stack, events);
             let events: Vec<_> = events.iter().map(|&(sender, what)| (sender, Name::new(what))).collect();
@@ -504,13 +501,13 @@ fn act(step: &Step, ours: &mut Ours, theirs: &Theirs<'_>) -> Vec<Told> {
         | Fill(..)
         | SetAnimated(..)
         | SetComponent(_) => {
+            if let SetBases(reference, [base, _]) = *step {
+                theirs.set_base(reference, base);
+            }
             let changed = match *step {
                 SetGone(form, _) | SetAnimated(form, _) => Some(form),
                 _ => None,
             };
-            if let SetBases(reference, [base, _]) = *step {
-                theirs.set_base(reference, base);
-            }
             let animated = changed.filter(|&form| has_animations(form));
             FACTS.with_borrow_mut(|facts| change(step, facts));
             if let Some(form) = animated.filter(|&form| !has_animations(form)) {
@@ -527,6 +524,28 @@ fn forget_animations(sender: FormId, ours: &mut Ours, theirs: &Theirs<'_>) {
     theirs.renew_animations(sender);
     let is_there = facts(|facts| facts.is_there(sender));
     ours.registrations.animations.forget_animations(sender, is_there, &mut ours.requests);
+}
+
+/// Hides the animations of a reference if somebody listens to them, and shows them again at the end.
+///
+/// The original can know a reference that nobody listens to: a wait for two references that fails as the second one has
+/// no animations leaves the first one behind, until it next cleans up. The port does not.
+struct Hidden(Option<FormId>);
+
+impl Hidden {
+    fn new(sender: FormId, ours: &Ours) -> Self {
+        let mut animations = ours.registrations.animations.clone();
+        if !animations.register(ours.listeners[0], sender, Name::new(""), false) {
+            return Self(None);
+        }
+        Self(FACTS.with_borrow_mut(|facts| facts.animated.remove(&sender)).then_some(sender))
+    }
+}
+
+impl Drop for Hidden {
+    fn drop(&mut self) {
+        FACTS.with_borrow_mut(|facts| facts.animated.extend(self.0));
+    }
 }
 
 pub fn has_animations(sender: FormId) -> bool {
