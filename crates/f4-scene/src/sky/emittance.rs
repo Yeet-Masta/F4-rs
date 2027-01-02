@@ -178,3 +178,113 @@ impl Sky<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::sky::Climate;
+    use f4_world::weather::Course;
+
+    use super::*;
+    use crate::{
+        sky::{Change, FlashSettings},
+        testing::{forms, record},
+    };
+
+    const RED: [u8; 4] = [255, 0, 0, 0];
+    const GREEN: [u8; 4] = [0, 255, 0, 0];
+    const BLUE: [u8; 4] = [0, 0, 255, 0];
+    const USUAL: u32 = 0x15e;
+    const RED_WEATHER: u32 = 0x800;
+    const GREEN_WEATHER: u32 = 0x801;
+    const RED_REGION: u32 = 0x802;
+    const GREEN_REGION: u32 = 0x803;
+    const NO_WEATHER: u32 = 0x804;
+    const LAMP: u32 = 0x805;
+    const TREE: u32 = 0x806;
+
+    /// Two weathers and the usual one, a region for each, one without any, a lamp and a tree.
+    fn world() -> Forms {
+        // All other colors are white.
+        let weather = |id, color: [u8; 4]| {
+            let mut colors = vec![[255; 4]; SkyColor::COUNT * 8];
+            colors[SkyColor::EffectLighting as usize * 8..][..8].fill(color);
+            record("WTHR", id, 0, &[("NAM0", colors.as_flattened())])
+        };
+        let region = |id, weather: u32| {
+            let weathers = [weather, 100, 0].map(u32::to_le_bytes);
+            record("REGN", id, 0, &[("RDAT", &[3, 0, 0, 0, 0, 50, 0, 0]), ("RDWT", weathers.as_flattened())])
+        };
+        let light = [&[0; 8][..], &[0, 51, 255, 0], &[0; 40]].concat();
+        forms(&[
+            weather(USUAL, BLUE),
+            weather(RED_WEATHER, RED),
+            weather(GREEN_WEATHER, GREEN),
+            region(RED_REGION, RED_WEATHER),
+            region(GREEN_REGION, GREEN_WEATHER),
+            record("REGN", NO_WEATHER, 0, &[]),
+            record("LIGH", LAMP, 0, &[("DATA", &light)]),
+            record("TREE", TREE, 0, &[]),
+        ])
+    }
+
+    fn link<T>(id: u32) -> Link<T> {
+        Link::new(FormId(id))
+    }
+
+    #[test]
+    fn regions_have_weathers_of_their_own() {
+        let (forms, mut regions) = (world(), RegionWeathers::default());
+        let weathers =
+            |regions: &RegionWeathers| [RED_REGION, GREEN_REGION, NO_WEATHER].map(|id| regions.weather(link(id)).id.0);
+        assert_eq!(weathers(&regions), [USUAL; 3]);
+        regions.follow(link(GREEN_WEATHER), &forms, &|_| None, &mut Random::new(1));
+        assert_eq!(weathers(&regions), [RED_WEATHER, GREEN_WEATHER, USUAL]);
+    }
+
+    #[test]
+    fn light_has_the_color_of_its_source() {
+        let (forms, climate) = (world(), Climate::default());
+        let mut regions = RegionWeathers::default();
+        regions.follow(link(GREEN_WEATHER), &forms, &|_| None, &mut Random::new(1));
+        let mut weather = Weather::default();
+        weather.numbers.lightning = [255, 128, 255];
+        let sky = Sky::new(&weather, &climate, 12.0);
+        let of_region = |sky: &Sky<'_>, id| sky.light_of(LightSource::Region(link(id)), &regions, &forms).unwrap();
+        for (id, color) in [(RED_REGION, Vec3::X), (GREEN_REGION, Vec3::Y), (NO_WEATHER, Vec3::Z)] {
+            assert!(of_region(&sky, id).abs_diff_eq(color, 1e-3), "{id:x}");
+        }
+        // Lightning makes it brighter also while the weather changes, but not brighter than the sky's weather says.
+        let sky = Sky {
+            change: Some(Change { from: &weather, progress: 0.5 }),
+            flash: FlashSettings::default().flash(0.75),
+            ..sky
+        };
+        assert!(of_region(&sky, RED_REGION).abs_diff_eq(Vec3::new(1.0, 128.0 / 255.0, 0.75), 1e-3));
+        let lamp = sky.light_of(LightSource::Light(link(LAMP)), &regions, &forms).unwrap();
+        assert!(lamp.abs_diff_eq(Vec3::new(0.0, 0.2, 1.0), 1e-6));
+    }
+
+    #[test]
+    fn lamps_without_a_source_take_that_of_the_player() {
+        let (forms, climate, weather) = (world(), Climate::default(), Weather::default());
+        let mut regions = RegionWeathers::default();
+        regions.follow(link(GREEN_WEATHER), &forms, &|_| None, &mut Random::new(1));
+        let (sky, models) = (Sky::new(&weather, &climate, 12.0), SkyModels::default());
+        let lit = |object, has_parts, source: Option<u32>| {
+            LitFromOutside::new(link(object), has_parts, source.map(link), &models, &forms)
+        };
+        let region = LightSource::Region(link(RED_REGION));
+        assert_eq!(lit(LAMP, false, Some(RED_REGION)), Some(LitFromOutside::Lamp(Some(region))));
+        assert_eq!(lit(LAMP, false, None), None);
+        assert_eq!(lit(LAMP, true, Some(TREE)), None);
+        assert_eq!(lit(TREE, true, Some(RED_REGION)), Some(LitFromOutside::Parts(region)));
+        assert_eq!(lit(TREE, false, Some(RED_REGION)), None);
+        assert_eq!(lit(TREE, true, None), None);
+
+        let lamp = lit(LAMP, true, None).unwrap();
+        let course = Course { outside_region: Some(link(GREEN_REGION)), ..Course::default() };
+        let color = |outside| sky.light_from_outside(lamp, outside, &regions, &forms).unwrap();
+        assert!(color(course.outside_region).abs_diff_eq(Vec3::Y, 1e-3));
+        assert_eq!(color(None), Vec3::ONE);
+    }
+}
