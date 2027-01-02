@@ -9,6 +9,7 @@ pub mod footing;
 pub mod game;
 pub mod hands;
 pub mod hits;
+pub mod load;
 pub mod picture;
 pub mod solids;
 pub mod stage;

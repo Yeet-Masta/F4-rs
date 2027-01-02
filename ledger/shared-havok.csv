@@ -556,7 +556,7 @@ address,status,rust_path,note
 0x140633b70,dropped,,nothing in the executable refers to it
 0x140633b80,dropped,,nothing in the executable refers to it
 0x140633bb0,dropped,,only functions that nothing reaches refer to it
-0x140633bd0,dropped,,"messages, timers and checks for developers"
+0x140633bd0,todo,,
 0x140633f00,dropped,,nothing in the executable refers to it
 0x140633f80,dropped,,nothing in the executable refers to it
 0x140634030,dropped,,nothing in the executable refers to it
@@ -572,7 +572,7 @@ address,status,rust_path,note
 0x140634650,dropped,,nothing in the executable refers to it
 0x1406346c0,dropped,,nothing in the executable refers to it
 0x1406346f0,dropped,,nothing in the executable refers to it
-0x140634720,dropped,,"messages, timers and checks for developers"
+0x140634720,todo,,
 0x140634860,dropped,,nothing in the executable refers to it
 0x140634890,dropped,,nothing in the executable refers to it
 0x1406348c0,dropped,,nothing in the executable refers to it
@@ -583,7 +583,7 @@ address,status,rust_path,note
 0x140634a20,dropped,,nothing in the executable refers to it
 0x140634a70,dropped,,nothing in the executable refers to it
 0x140634ae0,ported,f4_scene::collision::layers::layers,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
-0x140634bb0,dropped,,"messages, timers and checks for developers"
+0x140634bb0,todo,,
 0x140634c10,dropped,,only functions that nothing reaches refer to it
 0x140634ca0,generated,,
 0x140634d30,generated,,
@@ -594,35 +594,35 @@ address,status,rust_path,note
 0x140634f00,dropped,,only functions that nothing reaches refer to it
 0x140634f60,generated,,
 0x140634fc0,todo,,
-0x140635090,dropped,,"messages, timers and checks for developers"
+0x140635090,todo,,
 0x140635100,dropped,,nothing in the executable refers to it
 0x140635130,dropped,,nothing in the executable refers to it
 0x1406352c0,dropped,,nothing in the executable refers to it
 0x140635320,dropped,,nothing in the executable refers to it
-0x140635380,dropped,,"messages, timers and checks for developers"
+0x140635380,todo,,
 0x140635490,dropped,,does nothing
 0x1406354a0,dropped,,does nothing
 0x1406354b0,dropped,,nothing in the executable refers to it
 0x1406354c0,dropped,,nothing in the executable refers to it
 0x1406354d0,dropped,,nothing in the executable refers to it
-0x140635530,dropped,,"messages, timers and checks for developers"
-0x140635610,dropped,,"messages, timers and checks for developers"
-0x140635620,dropped,,"messages, timers and checks for developers"
-0x140635760,dropped,,"messages, timers and checks for developers"
+0x140635530,todo,,
+0x140635610,todo,,
+0x140635620,todo,,
+0x140635760,todo,,
 0x140635770,dropped,,does nothing
 0x140635780,dropped,,nothing in the executable refers to it
 0x140635790,todo,,
-0x1406357a0,dropped,,"messages, timers and checks for developers"
+0x1406357a0,todo,,
 0x1406357b0,dropped,,nothing in the executable refers to it
 0x1406357c0,dropped,,nothing in the executable refers to it
-0x1406357d0,dropped,,"messages, timers and checks for developers"
-0x140635860,dropped,,"messages, timers and checks for developers"
-0x140635890,dropped,,"messages, timers and checks for developers"
+0x1406357d0,todo,,
+0x140635860,todo,,
+0x140635890,todo,,
 0x140635970,todo,,
 0x140635980,dropped,,does nothing
 0x140635990,dropped,,does nothing
 0x1406359a0,dropped,,does nothing
-0x1406359b0,dropped,,"messages, timers and checks for developers"
+0x1406359b0,todo,,
 0x140635aa0,dropped,,only functions that nothing reaches refer to it
 0x140635ab0,dropped,,does nothing
 0x140635ac0,todo,,
@@ -632,19 +632,19 @@ address,status,rust_path,note
 0x140635b30,dropped,,does nothing
 0x140635b40,dropped,,does nothing
 0x140635b50,dropped,,does nothing
-0x140635b60,dropped,,"messages, timers and checks for developers"
+0x140635b60,todo,,
 0x140635b70,dropped,,nothing in the executable refers to it
 0x140635bd0,dropped,,nothing in the executable refers to it
 0x140635bf0,dropped,,only functions that nothing reaches refer to it
 0x140635c00,dropped,,nothing in the executable refers to it
 0x140635c50,todo,,
 0x140635cb0,todo,,
-0x140635d20,dropped,,"messages, timers and checks for developers"
-0x140635d30,dropped,,"messages, timers and checks for developers"
-0x140635d40,dropped,,"messages, timers and checks for developers"
-0x140635d80,dropped,,"messages, timers and checks for developers"
-0x140635d90,dropped,,"messages, timers and checks for developers"
-0x140635da0,dropped,,"messages, timers and checks for developers"
+0x140635d20,todo,,
+0x140635d30,todo,,
+0x140635d40,todo,,
+0x140635d80,todo,,
+0x140635d90,todo,,
+0x140635da0,todo,,
 0x140635db0,dropped,,nothing in the executable refers to it
 0x140635dd0,dropped,,nothing in the executable refers to it
 0x140635e10,dropped,,nothing in the executable refers to it
@@ -817,9 +817,9 @@ address,status,rust_path,note
 0x14063fb60,dropped,,nothing in the executable refers to it
 0x14063fbd0,dropped,,nothing in the executable refers to it
 0x14063fc40,dropped,,nothing in the executable refers to it
-0x14063fcb0,todo,,
-0x14063fd90,todo,,
-0x14063fe70,todo,,
+0x14063fcb0,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
+0x14063fd90,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
+0x14063fe70,dropped,,a table of anything by a number and a body: who needs more of a body has a SecondaryMap by BodyKey
 0x14063ff60,dropped,,nothing in the executable refers to it
 0x140640080,dropped,,nothing in the executable refers to it
 0x140640320,dropped,,nothing in the executable refers to it

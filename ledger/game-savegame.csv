@@ -82,40 +82,40 @@ address,status,rust_path,note
 0x140cda1d0,dropped,,nothing in the executable refers to it
 0x140cda2a0,dropped,,nothing in the executable refers to it
 0x140cda2c0,dropped,,nothing in the executable refers to it
-0x140cda2f0,todo,,
-0x140cda3c0,todo,,
+0x140cda2f0,dropped,,"a file is opened, read and written with `std::fs`"
+0x140cda3c0,dropped,,"a file is opened, read and written with `std::fs`"
 0x140cda3e0,crate,,std
-0x140cda410,todo,,
-0x140cda490,todo,,
+0x140cda410,dropped,,"a file is opened, read and written with `std::fs`"
+0x140cda490,dropped,,"a file is opened, read and written with `std::fs`"
 0x140cda4c0,crate,,std
 0x140cda500,dropped,,nothing in the executable refers to it
 0x140cda530,crate,,std
 0x140cda570,crate,,std
-0x140cda5b0,todo,,
-0x140cda5d0,todo,,
-0x140cda690,todo,,
-0x140cda6b0,todo,,
+0x140cda5b0,dropped,,"a save has its name in `f4_save::files::SaveFile`, not in an open file"
+0x140cda5d0,dropped,,"a file is opened, read and written with `std::fs`"
+0x140cda690,dropped,,"a save has its name in `f4_save::files::SaveFile`, not in an open file"
+0x140cda6b0,generated,f4_save::files::folder::SaveFile,
 0x140cda780,generated,,
-0x140cda8d0,todo,,
-0x140cda990,todo,,
-0x140cda9c0,todo,,
-0x140cdaa00,todo,,
-0x140cdaa30,todo,,
-0x140cdaa60,todo,,
-0x140cdaa90,todo,,
-0x140cdaaa0,todo,,
-0x140cdab70,todo,,
+0x140cda8d0,ported,f4_save::files::Saves::save,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cda990,dropped,,the menu gives the name of the save to whoever loads it
+0x140cda9c0,ported,f4_save::files::Saves::delete,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cdaa00,ported,f4_save::files::folder::Folder::summary,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
+0x140cdaa30,ported,f4_save::files::folder::Folder::summary,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
+0x140cdaa60,ported,f4_save::files::folder::Folder::summary,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
+0x140cdaa90,dropped,,always gives no: nothing has to come from another computer first
+0x140cdaaa0,ported,f4_save::files::folder::Folder::picture,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
+0x140cdab70,ported,f4_save::files::folder::Folder::summary,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
 0x140cdabb0,dropped,,nothing in the executable refers to it
-0x140cdac00,todo,,
-0x140cdacb0,todo,,
+0x140cdac00,ported,f4_save::files::folder::Folder::saves,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
+0x140cdacb0,generated,f4_save::files::folder::Summary,
 0x140cdacc0,ported,f4_formats::save::Picture::size,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_header_and_plugins
-0x140cdad10,todo,,
-0x140cdad20,todo,,
-0x140cdad30,todo,,
-0x140cdad40,todo,,
-0x140cdad50,todo,,
-0x140cdad80,todo,,
-0x140cdae20,todo,,
+0x140cdad10,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cdad20,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cdad30,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cdad40,ported,f4_save::files::name::character,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cdad50,ported,f4_save::files::folder::Folder::summary,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
+0x140cdad80,ported,f4_save::files::folder::Folder::summary,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
+0x140cdae20,ported,f4_save::files::folder::Folder::summary,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
 0x140cdaf00,dropped,,nothing in the executable refers to it
 0x140cdaf20,dropped,,nothing in the executable refers to it
 0x140cdaf60,generated,f4_save::buffer::FormNumbers,
@@ -321,7 +321,7 @@ address,status,rust_path,note
 0x140ce5940,todo,,
 0x140ce5d50,todo,,
 0x140ce5ee0,todo,,
-0x140ce6480,todo,,
+0x140ce6480,ported,f4_gameplay::saved::globals::Globals::saved,crates/f4-oracle/tests/save_load.rs::globals_go_into_the_game_and_back
 0x140ce64e0,todo,,
 0x140ce6800,todo,,
 0x140ce68d0,todo,,
@@ -343,7 +343,7 @@ address,status,rust_path,note
 0x140ce71c0,dropped,,nothing that the game calls leads to it
 0x140ce7290,dropped,,nothing in the executable refers to it
 0x140ce7300,dropped,,nothing in the executable refers to it
-0x140ce7370,todo,,
+0x140ce7370,ported,f4_gameplay::saved::globals::Globals::saved,crates/f4-oracle/tests/save_load.rs::globals_go_into_the_game_and_back
 0x140ce7430,dropped,,nothing in the executable refers to it
 0x140ce74d0,dropped,,nothing in the executable refers to it
 0x140ce7530,todo,,
@@ -387,32 +387,32 @@ address,status,rust_path,note
 0x140ce8c00,dropped,,nothing in the executable refers to it
 0x140ce8ca0,dropped,,nothing in the executable refers to it
 0x140ce8cf0,dropped,,nothing in the executable refers to it
-0x140ce8d40,todo,,
+0x140ce8d40,ported,f4_formats::save::write::write_header,crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again
 0x140ce9160,ported,f4_formats::save::read_header,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_header_and_plugins
-0x140ce94c0,todo,,
-0x140ce9630,todo,,
+0x140ce94c0,ported,f4_save::files::folder::Folder::picture,crates/f4-oracle/tests/save_manager.rs::the_owners_saves_are_listed
+0x140ce9630,ported,f4_save::files::time::Moment::from,crates/f4-save/src/files/time.rs::dates_are_those_of_the_calendar
 0x140ce96c0,dropped,,nothing in the executable refers to it
 0x140ce9740,dropped,,nothing in the executable refers to it
 0x140ce97d0,dropped,,nothing in the executable refers to it
 0x140ce97f0,dropped,,nothing in the executable refers to it
 0x140ce9840,dropped,,nothing in the executable refers to it
 0x140ce9890,dropped,,nothing in the executable refers to it
-0x140ce9980,todo,,
-0x140ce99e0,todo,,
-0x140ce9a60,todo,,
-0x140ce9ac0,todo,,
-0x140ce9b70,todo,,
-0x140ce9be0,todo,,
-0x140ce9c30,todo,,
-0x140ce9c40,todo,,
-0x140ce9c70,todo,,
-0x140ce9d60,todo,,
+0x140ce9980,generated,f4_save::files::folder::Summary,
+0x140ce99e0,generated,f4_save::files::folder::Summary,
+0x140ce9a60,generated,f4_save::files::folder::Summary,
+0x140ce9ac0,generated,f4_save::files::folder::Summary,
+0x140ce9b70,generated,f4_save::files::history,
+0x140ce9be0,generated,f4_save::files::history,
+0x140ce9c30,generated,f4_save::files::history,
+0x140ce9c40,ported,f4_save::files::history::extended,crates/f4-save/src/files/history.rs::lines_follow_those_from_before
+0x140ce9c70,ported,f4_save::files::history::extended,crates/f4-save/src/files/history.rs::lines_follow_those_from_before
+0x140ce9d60,ported,f4_formats::save::write::Save::write,crates/f4-oracle/tests/saves.rs::saves_are_read_and_written_again
 0x140ce9e10,ported,f4_formats::save::read_history,crates/f4-oracle/tests/saves.rs::the_game_reads_the_same_contents
-0x140ce9f50,todo,,
-0x140cea030,todo,,
-0x140cea0a0,todo,,
+0x140ce9f50,ported,f4_save::files::history::extended,crates/f4-save/src/files/history.rs::lines_follow_those_from_before
+0x140cea030,ported,f4_save::files::history::extended,crates/f4-save/src/files/history.rs::lines_follow_those_from_before
+0x140cea0a0,generated,f4_save::files::history,
 0x140cea0d0,dropped,,nothing in the executable refers to it
-0x140cea110,todo,,
+0x140cea110,generated,f4_save::files::history,
 0x140cea200,dropped,,nothing in the executable refers to it
 0x140cea290,dropped,,nothing in the executable refers to it
 0x140cea2d0,dropped,,nothing in the executable refers to it
@@ -451,109 +451,109 @@ address,status,rust_path,note
 0x140cec200,dropped,,nothing in the executable refers to it
 0x140cec3b0,dropped,,nothing in the executable refers to it
 0x140cec400,dropped,,nothing in the executable refers to it
-0x140cec450,todo,,
+0x140cec450,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cec490,dropped,,nothing in the executable refers to it
-0x140cec500,todo,,
-0x140cec640,todo,,
-0x140cec800,todo,,
-0x140cec960,todo,,
-0x140ceca80,todo,,
+0x140cec500,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
+0x140cec640,ported,f4_save::files::Saves::new,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cec800,generated,f4_save::files::Saves,
+0x140cec960,ported,f4_save::files::Saves::new,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140ceca80,generated,f4_save::files::Saves,
 0x140cecab0,dropped,,nothing in the executable refers to it
-0x140cecb00,todo,,
-0x140cecb70,todo,,
-0x140cecc80,todo,,
-0x140cecd40,todo,,
-0x140cecf50,todo,,
+0x140cecb00,ported,f4_save::files::folder::Folder::path_of,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cecb70,ported,f4_save::files::folder::Folder::path_of,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cecc80,dropped,,"a file is opened, read and written with `std::fs`"
+0x140cecd40,ported,f4_save::files::folder::Folder::write,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cecf50,ported,f4_save::files::Saves::delete,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
 0x140ced100,dropped,,nothing in the executable refers to it
 0x140ced120,dropped,,nothing in the executable refers to it
-0x140ced1d0,todo,,
-0x140ced400,todo,,
+0x140ced1d0,ported,f4_save::files::Saves::save,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140ced400,ported,f4_save::files::Saves::save,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
 0x140ced6a0,dropped,,nothing in the executable refers to it
-0x140ced6d0,todo,,
-0x140ced6f0,todo,,
-0x140cedf20,todo,,
-0x140cee030,todo,,
-0x140cee250,todo,,
+0x140ced6d0,dropped,,the menu gives the name of the save to whoever loads it
+0x140ced6f0,ported,f4_game::load::question::Question::before_loading,crates/f4-oracle/tests/save_manager.rs::the_same_questions_come_before_loading
+0x140cedf20,ported,f4_save::files::Saves::save,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cee030,ported,f4_save::files::Saves::quicksave,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
+0x140cee250,ported,f4_save::files::Saves::save,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
 0x140cee3a0,dropped,,nothing in the executable refers to it
-0x140cee3d0,todo,,
-0x140cee580,todo,,
-0x140cee590,todo,,
+0x140cee3d0,ported,f4_game::load::Obstacles::allow_saving,crates/f4-oracle/tests/save_manager.rs::the_same_things_forbid_saving
+0x140cee580,dropped,,gives always the same answer
+0x140cee590,ported,f4_game::load::Obstacles::allow_loading,crates/f4-oracle/tests/save_manager.rs::the_same_things_forbid_saving
 0x140cee610,dropped,,nothing in the executable refers to it
-0x140cee660,todo,,
-0x140ceea50,todo,,
-0x140ceea60,todo,,
-0x140ceea70,todo,,
-0x140ceeb90,todo,,
+0x140cee660,dropped,,moves saves of an Xbox 360 from a folder that only the makers of the game had
+0x140ceea50,dropped,,"a constant, 15 and 68, which `f4_formats::save` has"
+0x140ceea60,dropped,,"a constant, 15 and 68, which `f4_formats::save` has"
+0x140ceea70,ported,f4_save::files::history::extended,crates/f4-save/src/files/history.rs::lines_follow_those_from_before
+0x140ceeb90,ported,f4_save::files::folder::Folder::saves,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
 0x140cef260,dropped,,nothing in the executable refers to it
-0x140cef290,todo,,
-0x140cef340,todo,,
-0x140cef370,todo,,
-0x140cef4a0,todo,,
-0x140cef520,todo,,
+0x140cef290,ported,f4_save::files::folder::Folder::saves,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
+0x140cef340,generated,f4_save::files::Saves,
+0x140cef370,ported,f4_save::files::Saves::delete,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cef4a0,ported,f4_save::files::folder::Folder::saves_of,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
+0x140cef520,ported,f4_save::files::name::NewName::file_name,crates/f4-oracle/tests/save_manager.rs::new_names_are_the_same
 0x140cefa90,dropped,,nothing in the executable refers to it
-0x140cefb30,todo,,
-0x140cefb70,todo,,
-0x140cefbb0,todo,,
-0x140cefbf0,todo,,
-0x140cefc30,todo,,
-0x140cefcc0,todo,,
-0x140cefd50,todo,,
-0x140cefd90,todo,,
-0x140cefed0,todo,,
+0x140cefb30,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cefb70,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cefbb0,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cefbf0,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cefc30,ported,f4_save::files::name::character,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cefcc0,ported,f4_save::files::name::Kind::of,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cefd50,dropped,,whoever makes the header gives the name of the place
+0x140cefd90,ported,f4_save::files::time::PlayTime::text,crates/f4-oracle/tests/save_manager.rs::play_time_reads_the_same
+0x140cefed0,ported,f4_save::files::time::PlayTime::digits,crates/f4-oracle/tests/save_manager.rs::new_names_are_the_same
 0x140ceffc0,dropped,,nothing in the executable refers to it
-0x140cf0050,todo,,
-0x140cf0060,todo,,
-0x140cf0170,todo,,
+0x140cf0050,ported,f4_save::files::Saves::last,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cf0060,ported,f4_save::files::Saves::last,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cf0170,ported,f4_save::files::Saves::last,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
 0x140cf01b0,dropped,,nothing in the executable refers to it
 0x140cf0800,dropped,,nothing in the executable refers to it
-0x140cf0ab0,todo,,
+0x140cf0ab0,dropped,,loading and saving by way of a console
 0x140cf0b60,dropped,,nothing in the executable refers to it
-0x140cf0ba0,todo,,
-0x140cf1130,todo,,
-0x140cf1220,todo,,
-0x140cf1390,todo,,
+0x140cf0ba0,dropped,,copies saves to a memory stick of a console
+0x140cf1130,dropped,,whoever draws the scene gives the picture; `f4_game::load::Action::TakePicture` asks for it
+0x140cf1220,ported,f4_game::load::requests::Requests::add,crates/f4-oracle/tests/save_manager.rs::requests_are_done_in_the_same_frames
+0x140cf1390,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cf1430,dropped,,nothing in the executable refers to it
-0x140cf14c0,todo,,
-0x140cf18c0,todo,,
+0x140cf14c0,ported,f4_game::load::requests::Requests::update,crates/f4-oracle/tests/save_manager.rs::requests_are_done_in_the_same_frames
+0x140cf18c0,ported,f4_save::files::folder::Folder::characters,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
 0x140cf18e0,dropped,,nothing in the executable refers to it
-0x140cf1980,todo,,
-0x140cf19d0,todo,,
-0x140cf1ab0,todo,,
-0x140cf1ae0,todo,,
-0x140cf1b10,todo,,
-0x140cf1be0,todo,,
-0x140cf1c80,todo,,
-0x140cf1de0,todo,,
-0x140cf1e50,todo,,
-0x140cf1fa0,todo,,
-0x140cf2060,todo,,
-0x140cf2330,todo,,
-0x140cf2b00,todo,,
-0x140cf2c00,todo,,
-0x140cf2e10,todo,,
-0x140cf3050,todo,,
-0x140cf30a0,todo,,
+0x140cf1980,ported,f4_save::files::Saves::play,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cf19d0,ported,f4_save::files::Saves::play,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cf1ab0,dropped,,menus keep whose saves they show
+0x140cf1ae0,dropped,,menus keep whose saves they show
+0x140cf1b10,ported,f4_save::files::character::CharacterId::new,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cf1be0,ported,f4_save::files::folder::Folder::characters,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
+0x140cf1c80,ported,f4_save::files::character::Character::stays_with,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cf1de0,dropped,,"a file is opened, read and written with `std::fs`"
+0x140cf1e50,ported,f4_game::load::step::SaveStep,crates/f4-oracle/tests/save_manager/order.rs::a_game_is_saved_in_the_same_order
+0x140cf1fa0,ported,f4_game::load::step::SaveStep,crates/f4-oracle/tests/save_manager/order.rs::a_game_is_saved_in_the_same_order
+0x140cf2060,ported,f4_game::load::step::LoadStep,crates/f4-oracle/tests/save_manager/order.rs::a_save_is_loaded_in_the_same_order
+0x140cf2330,ported,f4_game::load::step::LoadStep,crates/f4-oracle/tests/save_manager/order.rs::a_save_is_loaded_in_the_same_order
+0x140cf2b00,dropped,,`f4_game::load::SaveStep::WriteHeader` is its time; the menus that it hides are not in our picture
+0x140cf2c00,ported,f4_save::files::folder::Summary::check_version,crates/f4-save/src/files/tests.rs::a_summary_has_what_the_file_says
+0x140cf2e10,ported,f4_save::files::folder::Folder::saves,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
+0x140cf3050,dropped,,`f4_game::load::Notice` is given back and not sent
+0x140cf30a0,dropped,,loading and saving by way of a console
 0x140cf31d0,dropped,,nothing that the game calls leads to it
-0x140cf3290,todo,,
+0x140cf3290,dropped,,loading and saving by way of a console
 0x140cf32d0,dropped,,nothing in the executable refers to it
 0x140cf3300,dropped,,nothing in the executable refers to it
-0x140cf3350,todo,,
-0x140cf33f0,todo,,
+0x140cf3350,ported,f4_save::files::character::CharacterId::parse,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
+0x140cf33f0,ported,f4_save::files::character::Character::new,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
 0x140cf3520,dropped,,nothing in the executable refers to it
 0x140cf3800,dropped,,nothing in the executable refers to it
-0x140cf3860,todo,,
+0x140cf3860,ported,f4_save::files::name::character,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
 0x140cf3920,dropped,,nothing in the executable refers to it
 0x140cf3980,todo,,
-0x140cf3a20,todo,,
-0x140cf3a70,todo,,
-0x140cf3b20,todo,,
+0x140cf3a20,dropped,,"a job whose only work is to load, for which the program waits"
+0x140cf3a70,dropped,,"a job whose only work is to load, for which the program waits"
+0x140cf3b20,ported,f4_game::load::leftover::Made::fate,crates/f4-oracle/tests/save_manager/leftovers.rs::the_same_references_are_deleted
 0x140cf4260,todo,,
 0x140cf4410,dropped,,nothing in the executable refers to it
 0x140cf4430,dropped,,nothing in the executable refers to it
 0x140cf4460,dropped,,nothing in the executable refers to it
 0x140cf44d0,dropped,,nothing in the executable refers to it
-0x140cf4570,todo,,
-0x140cf48b0,todo,,
+0x140cf4570,ported,f4_save::files::folder::Folder::saves,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
+0x140cf48b0,ported,f4_save::files::folder::Folder::saves,crates/f4-oracle/tests/save_manager.rs::folders_are_listed_the_same
 0x140cf4900,dropped,,nothing in the executable refers to it
 0x140cf4980,dropped,,nothing in the executable refers to it
 0x140cf4a00,dropped,,nothing in the executable refers to it
@@ -571,8 +571,8 @@ address,status,rust_path,note
 0x140cf4dd0,dropped,,nothing in the executable refers to it
 0x140cf4ed0,dropped,,nothing in the executable refers to it
 0x140cf4ef0,dropped,,nothing in the executable refers to it
-0x140cf4f10,todo,,
-0x140cf4fe0,todo,,
+0x140cf4f10,generated,f4_save::files::folder::Folder,
+0x140cf4fe0,generated,f4_save::files::slots::Slots,
 0x140cf5120,dropped,,nothing in the executable refers to it
 0x140cf51a0,dropped,,nothing in the executable refers to it
 0x140cf51f0,dropped,,nothing that the game calls leads to it
@@ -591,23 +591,23 @@ address,status,rust_path,note
 0x140cf59e0,dropped,,nothing in the executable refers to it
 0x140cf5a50,dropped,,nothing in the executable refers to it
 0x140cf5ac0,dropped,,nothing in the executable refers to it
-0x140cf5b80,todo,,
+0x140cf5b80,generated,f4_save::files::slots::Slots,
 0x140cf5c70,dropped,,nothing in the executable refers to it
 0x140cf5d40,dropped,,nothing in the executable refers to it
 0x140cf5e20,dropped,,nothing in the executable refers to it
 0x140cf5e70,dropped,,nothing in the executable refers to it
 0x140cf5ec0,dropped,,nothing in the executable refers to it
 0x140cf5f60,merged,,0x1401225d0
-0x140cf6000,todo,,
+0x140cf6000,generated,f4_save::files::slots::Slots,
 0x140cf6170,dropped,,nothing that the game calls leads to it
-0x140cf62a0,todo,,
-0x140cf6410,todo,,
+0x140cf62a0,generated,f4_save::files::slots::Slots,
+0x140cf6410,generated,f4_save::files::slots::Slots,
 0x140cf6570,dropped,,nothing in the executable refers to it
 0x140cf6610,dropped,,nothing in the executable refers to it
 0x140cf66a0,dropped,,nothing in the executable refers to it
 0x140cf6730,dropped,,nothing in the executable refers to it
 0x140cf67c0,dropped,,nothing in the executable refers to it
-0x140cf6800,todo,,
+0x140cf6800,generated,f4_save::files::name,
 0x140cf6c80,dropped,,nothing in the executable refers to it
 0x140cf6cf0,dropped,,nothing in the executable refers to it
 0x140cf6d20,dropped,,nothing in the executable refers to it
@@ -621,11 +621,11 @@ address,status,rust_path,note
 0x140cf71e0,dropped,,nothing in the executable refers to it
 0x140cf7230,dropped,,nothing in the executable refers to it
 0x140cf73f0,dropped,,nothing in the executable refers to it
-0x140cf7410,todo,,
+0x140cf7410,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cf7620,dropped,,nothing in the executable refers to it
 0x140cf7690,dropped,,nothing in the executable refers to it
 0x140cf76d0,dropped,,nothing in the executable refers to it
-0x140cf7700,todo,,
+0x140cf7700,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cf7900,dropped,,nothing in the executable refers to it
 0x140cf7a20,dropped,,nothing in the executable refers to it
 0x140cf7a80,dropped,,nothing in the executable refers to it
@@ -633,7 +633,7 @@ address,status,rust_path,note
 0x140cf7b30,dropped,,nothing in the executable refers to it
 0x140cf7d30,merged,,0x1407623a0
 0x140cf7e00,merged,,0x140739d00
-0x140cf7ed0,todo,,
+0x140cf7ed0,generated,f4_save::files::slots::Slots,
 0x140cf7fc0,dropped,,nothing in the executable refers to it
 0x140cf8020,dropped,,nothing in the executable refers to it
 0x140cf8170,dropped,,nothing in the executable refers to it
@@ -641,7 +641,7 @@ address,status,rust_path,note
 0x140cf8270,dropped,,nothing in the executable refers to it
 0x140cf82b0,dropped,,nothing in the executable refers to it
 0x140cf8300,dropped,,nothing in the executable refers to it
-0x140cf8360,todo,,
+0x140cf8360,generated,f4_game::load::step,
 0x140cf8470,generated,,
 0x140cf8560,dropped,,nothing in the executable refers to it
 0x140cf85c0,dropped,,nothing in the executable refers to it
@@ -661,38 +661,38 @@ address,status,rust_path,note
 0x140cf8ba0,dropped,,nothing in the executable refers to it
 0x140cf8c00,dropped,,nothing in the executable refers to it
 0x140cf8c60,generated,,
-0x140cf8cc0,todo,,
-0x140cf8d40,todo,,
+0x140cf8cc0,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
+0x140cf8d40,generated,f4_game::load::step,
 0x140cf8db0,dropped,,nothing in the executable refers to it
 0x140cf8e40,generated,,
 0x140cf8e90,dropped,,nothing in the executable refers to it
 0x140cf8ef0,generated,,
 0x140cf8f40,generated,,
 0x140cf8fa0,generated,,
-0x140cf9020,todo,,
+0x140cf9020,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cf9100,dropped,,nothing in the executable refers to it
 0x140cf9150,dropped,,nothing in the executable refers to it
 0x140cf91a0,dropped,,nothing in the executable refers to it
-0x140cf9230,todo,,
+0x140cf9230,dropped,,"a message for the makers of the game, which goes nowhere"
 0x140cf92a0,dropped,,nothing in the executable refers to it
 0x140cf92d0,dropped,,nothing in the executable refers to it
 0x140cf9350,dropped,,nothing in the executable refers to it
 0x140cf93e0,dropped,,nothing in the executable refers to it
-0x140cf9430,todo,,
-0x140cf9490,todo,,
+0x140cf9430,generated,f4_save::files::slots::Slots,
+0x140cf9490,generated,f4_save::files::slots::Slots,
 0x140cf9540,dropped,,nothing in the executable refers to it
 0x140cf9580,dropped,,nothing in the executable refers to it
 0x140cf95c0,dropped,,nothing in the executable refers to it
 0x140cf9600,dropped,,nothing in the executable refers to it
 0x140cf9640,dropped,,nothing in the executable refers to it
 0x140cf9690,dropped,,nothing in the executable refers to it
-0x140cf9710,todo,,
+0x140cf9710,generated,f4_game::load::step,
 0x140cf9760,dropped,,nothing in the executable refers to it
-0x140cf97d0,todo,,
+0x140cf97d0,ported,f4_save::files::name::character,crates/f4-oracle/tests/save_manager.rs::names_say_the_same
 0x140cfa1a0,dropped,,nothing in the executable refers to it
 0x140cfa200,dropped,,nothing in the executable refers to it
-0x140cfa260,todo,,
-0x140cfa300,todo,,
+0x140cfa260,generated,f4_save::files::slots::Slots,
+0x140cfa300,generated,f4_save::files::slots::Slots,
 0x140cfa400,dropped,,nothing in the executable refers to it
 0x140cfa430,generated,,
 0x140cfa490,dropped,,nothing that the game calls leads to it
@@ -712,16 +712,16 @@ address,status,rust_path,note
 0x140cfab30,dropped,,nothing in the executable refers to it
 0x140cfab80,dropped,,nothing in the executable refers to it
 0x140cfabc0,dropped,,nothing in the executable refers to it
-0x140cfabf0,todo,,
+0x140cfabf0,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cfaca0,merged,,0x140043a30
 0x140cfacb0,merged,,0x140043a30
 0x140cfacc0,merged,,0x140043a30
 0x140cfacd0,merged,,0x140043a30
 0x140cface0,merged,,0x14010ac40
 0x140cfafe0,merged,,0x14010ac40
-0x140cfb2e0,todo,,
-0x140cfb2f0,todo,,
-0x140cfb330,todo,,
+0x140cfb2e0,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
+0x140cfb2f0,ported,f4_save::files::Saves::play,crates/f4-oracle/tests/save_manager.rs::a_whole_game_leaves_the_same_files
+0x140cfb330,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cfb340,dropped,,nothing in the executable refers to it
 0x140cfb350,dropped,,nothing in the executable refers to it
 0x140cfb360,dropped,,nothing in the executable refers to it
@@ -741,11 +741,11 @@ address,status,rust_path,note
 0x140cfbe60,merged,,0x140765d00
 0x140cfc000,merged,,0x14012c440
 0x140cfc160,dropped,,nothing in the executable refers to it
-0x140cfc200,todo,,
+0x140cfc200,generated,f4_save::files::slots::Slots,
 0x140cfc290,dropped,,nothing in the executable refers to it
 0x140cfc320,dropped,,nothing in the executable refers to it
-0x140cfc5d0,todo,,
-0x140cfc680,todo,,
+0x140cfc5d0,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
+0x140cfc680,dropped,,"saves are written and listed while the game waits, so no thread and no queue is needed"
 0x140cfc870,dropped,,nothing in the executable refers to it
 0x140cfc8e0,dropped,,nothing in the executable refers to it
 0x140cfc910,todo,,
@@ -1230,7 +1230,7 @@ address,status,rust_path,note
 0x142a9cf90,generated,,
 0x142a9cfb0,generated,,
 0x142a9cfc0,generated,,
-0x142a9cfd0,todo,,
+0x142a9cfd0,dropped,,"a job whose only work is to load, for which the program waits"
 0x142a9d040,generated,f4_core::settings::Settings,
 0x142a9d0a0,generated,f4_core::settings::Settings,
 0x142a9d100,generated,f4_core::settings::Settings,

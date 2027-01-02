@@ -25,7 +25,7 @@ use f4_render::{
     texture::{color_table, upload},
     water_pass::WaterFlags,
 };
-use f4_scene::{mesh, visibility};
+use f4_scene::{mesh, moving, visibility};
 use wgpu::{Device, Queue, TextureView};
 
 use super::{card::Card, clouds, shelf::Shelf};
@@ -168,7 +168,7 @@ impl<'a> Library<'a> {
     pub fn model(&self, path: &str) -> Option<Model> {
         let path = in_folder(path, r"Meshes\").to_ascii_lowercase();
         self.shelves.models.get(path.clone(), self.visit, || {
-            let file = self.files.read(&path).and_then(|data| Nif::read(&data));
+            let file = self.files.read(&path).and_then(|data| Nif::read(&data)).map(moving::at_rest);
             let file = self.noted(&path, file.map_err(Into::into))?;
             let (mut parts, mut waters) = (Vec::new(), Vec::new());
             for part in mesh::parts(&file) {

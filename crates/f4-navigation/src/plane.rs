@@ -43,6 +43,17 @@ pub(crate) fn crossing([start, end]: [Vec3; 2], [other_start, other_end]: [Vec3;
     are_both_on.then(|| along * part + start)
 }
 
+/// Where two segments cross, on the first one. The second one may not end exactly on the first, or the first begin on it.
+///
+/// It gives slightly other points than [`crossing`], and never ones that are beside the first segment.
+pub(crate) fn crossing_on_first([start, end]: [Vec3; 2], [other_start, other_end]: [Vec3; 2]) -> Option<Vec3> {
+    let side = |from: Vec3, to: Vec3, origin: Vec3| (from - origin).xy().perp_dot((to - origin).xy());
+    let [at_end, at_start] = [other_end, other_start].map(|origin| side(start, end, origin));
+    let [first, last] = [start, end].map(|origin| side(other_start, other_end, origin));
+    let do_cross = at_end * at_start <= 0.0 && first * last <= 0.0 && at_end != 0.0 && last != 0.0;
+    do_cross.then(|| (end - start) * (first / (first - last)) + start)
+}
+
 /// How far along a segment, from 0 to 1, an endless line crosses it. Gives nothing if they are parallel.
 ///
 /// The result can be out of this range. Then the line passes beside the segment.

@@ -93,12 +93,12 @@ address,status,rust_path,note
 0x141b3ea30,todo,,
 0x141b3eb20,todo,,
 0x141b3ec10,todo,,
-0x141b3ec60,dropped,,nothing in the executable refers to it
+0x141b3ec60,todo,,
 0x141b3eca0,todo,,
 0x141b3ed00,todo,,
 0x141b3ed80,todo,,
-0x141b3edc0,dropped,,nothing that the game calls leads to it
-0x141b3ede0,dropped,,nothing that the game calls leads to it
+0x141b3edc0,todo,,
+0x141b3ede0,todo,,
 0x141b3ee20,todo,,
 0x141b3eea0,todo,,
 0x141b3ef10,todo,,
@@ -421,7 +421,7 @@ address,status,rust_path,note
 0x141b998d0,todo,,
 0x141b99a20,todo,,
 0x141b99a90,todo,,
-0x141b99b10,dropped,,nothing in the executable refers to it
+0x141b99b10,todo,,
 0x141b99c00,todo,,
 0x141b99d30,todo,,
 0x141b99df0,todo,,
@@ -439,11 +439,11 @@ address,status,rust_path,note
 0x141b9a390,generated,,
 0x141b9a460,todo,,
 0x141b9a530,dropped,,nothing in the executable refers to it
-0x141b9a580,dropped,,nothing in the executable refers to it
+0x141b9a580,todo,,
 0x141b9a610,dropped,,nothing in the executable refers to it
 0x141b9a670,todo,,
 0x141b9a770,ported,f4_formats::body::SegmentBones::of,
-0x141b9a840,dropped,,nothing in the executable refers to it
+0x141b9a840,todo,,
 0x141b9a900,todo,,
 0x141b9a9c0,todo,,
 0x141b9aa00,ported,f4_formats::body::SegmentBones::new,
@@ -464,10 +464,10 @@ address,status,rust_path,note
 0x141b9c620,generated,,
 0x141b9c710,todo,,
 0x141b9c940,todo,,
-0x141b9cba0,dropped,,nothing in the executable refers to it
+0x141b9cba0,todo,,
 0x141b9cd00,ported,f4_scene::limbs::segments::ShownSegments::show_all,crates/f4-oracle/tests/limbs/worn.rs::the_same_is_covered
 0x141b9cd40,todo,,
-0x141b9cd80,dropped,,nothing in the executable refers to it
+0x141b9cd80,todo,,
 0x141b9ce60,ported,f4_scene::limbs::cut::Shape::closest_cut,crates/f4-oracle/tests/limbs/cuts.rs::cuts_are_the_same
 0x141b9d0a0,todo,,
 0x141b9d130,todo,,
@@ -483,8 +483,8 @@ address,status,rust_path,note
 0x141b9d860,ported,f4_scene::limbs::segments::ShownSegments::slots,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
 0x141b9d8c0,ported,f4_scene::limbs::worn::Outfit::dress,crates/f4-oracle/tests/limbs/worn.rs::the_same_is_covered
 0x141b9d950,ported,f4_scene::limbs::cut::sides,crates/f4-oracle/tests/limbs/cuts.rs::cuts_are_the_same
-0x141b9d9a0,dropped,,nothing in the executable refers to it
-0x141b9dae0,dropped,,nothing in the executable refers to it
+0x141b9d9a0,todo,,
+0x141b9dae0,todo,,
 0x141b9db40,todo,,
 0x141b9dbc0,dropped,,nothing in the executable refers to it
 0x141b9dc40,ported,f4_scene::limbs::cut::Shape::closest_cut,crates/f4-oracle/tests/limbs/cuts.rs::cuts_are_the_same
@@ -637,7 +637,7 @@ address,status,rust_path,note
 0x141ba4a70,todo,,
 0x141ba4a80,dropped,,nothing in the executable refers to it
 0x141ba4a90,generated,,
-0x141ba4aa0,dropped,,nothing in the executable refers to it
+0x141ba4aa0,todo,,
 0x141ba4ab0,dropped,,nothing in the executable refers to it
 0x141ba4ac0,dropped,,nothing in the executable refers to it
 0x141ba4ad0,todo,,
@@ -697,7 +697,7 @@ address,status,rust_path,note
 0x141ba6b50,todo,,
 0x141ba6c40,dropped,,nothing in the executable refers to it
 0x141ba6d10,todo,,
-0x141ba6d40,ported,f4_scene::particles::clock::Clock::at,
+0x141ba6d40,ported,f4_scene::moving::clock::Clock::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141ba6f60,todo,,
 0x141ba6f70,todo,,
 0x141ba6fb0,dropped,,nothing in the executable refers to it
@@ -895,21 +895,21 @@ address,status,rust_path,note
 0x141bae6b0,todo,,
 0x141bae950,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141baec60,generated,,
-0x141baedc0,dropped,,nothing in the executable refers to it
+0x141baedc0,todo,,
 0x141baee60,todo,,
-0x141baef20,dropped,,nothing in the executable refers to it
+0x141baef20,todo,,
 0x141baf060,dropped,,nothing in the executable refers to it
 0x141baf0c0,dropped,,nothing in the executable refers to it
-0x141baf120,dropped,,nothing in the executable refers to it
-0x141baf220,dropped,,nothing in the executable refers to it
-0x141baf2c0,dropped,,nothing in the executable refers to it
+0x141baf120,todo,,
+0x141baf220,todo,,
+0x141baf2c0,todo,,
 0x141baf350,dropped,,nothing in the executable refers to it
 0x141baf4f0,todo,,
 0x141baf520,todo,,
 0x141baf550,dropped,,nothing in the executable refers to it
 0x141baf590,dropped,,nothing in the executable refers to it
 0x141baf650,dropped,,nothing in the executable refers to it
-0x141baf750,dropped,,nothing that the game calls leads to it
+0x141baf750,todo,,
 0x141baf8c0,todo,,
 0x141baf930,todo,,
 0x141baf9a0,todo,,
@@ -920,8 +920,8 @@ address,status,rust_path,note
 0x141bafbc0,todo,,
 0x141bafc20,dropped,,nothing that the game calls leads to it
 0x141bafd40,todo,,
-0x141bafde0,dropped,,nothing that the game calls leads to it
-0x141bb0040,dropped,,nothing that the game calls leads to it
+0x141bafde0,todo,,
+0x141bb0040,todo,,
 0x141bb02e0,generated,,
 0x141bb03b0,generated,,
 0x141bb03f0,todo,,
@@ -949,7 +949,7 @@ address,status,rust_path,note
 0x141bb06f0,dropped,,nothing in the executable refers to it
 0x141bb0700,dropped,,nothing in the executable refers to it
 0x141bb0710,dropped,,nothing in the executable refers to it
-0x141bb0720,dropped,,nothing in the executable refers to it
+0x141bb0720,todo,,
 0x141bb0730,dropped,,nothing in the executable refers to it
 0x141bb0740,dropped,,nothing in the executable refers to it
 0x141bb0750,todo,,
@@ -1186,7 +1186,7 @@ address,status,rust_path,note
 0x141bb8f90,todo,,
 0x141bb91c0,todo,,
 0x141bb92f0,todo,,
-0x141bb93c0,dropped,,nothing in the executable refers to it
+0x141bb93c0,todo,,
 0x141bb94c0,todo,,
 0x141bb9540,ported,f4_formats::nif::Nif::read,
 0x141bb9640,todo,,
@@ -1223,7 +1223,7 @@ address,status,rust_path,note
 0x141bba480,todo,,
 0x141bba5b0,todo,,
 0x141bba5f0,ported,f4_formats::nif::Nif::read,
-0x141bba680,dropped,,nothing in the executable refers to it
+0x141bba680,todo,,
 0x141bba6e0,dropped,,nothing in the executable refers to it
 0x141bba730,ported,f4_formats::nif::Nif::read,
 0x141bbab10,todo,,
@@ -1238,7 +1238,7 @@ address,status,rust_path,note
 0x141bbb7a0,ported,f4_formats::nif::Nif::read,
 0x141bbb870,ported,f4_formats::nif::Nif::read,
 0x141bbb8c0,todo,,
-0x141bbb8d0,dropped,,nothing in the executable refers to it
+0x141bbb8d0,todo,,
 0x141bbb960,ported,f4_formats::nif::Nif::read,
 0x141bbb9d0,ported,f4_formats::nif::Nif::read,
 0x141bbbd20,todo,,
@@ -1489,7 +1489,7 @@ address,status,rust_path,note
 0x141bc3540,todo,,
 0x141bc3650,todo,,
 0x141bc3820,todo,,
-0x141bc3ca0,dropped,,nothing in the executable refers to it
+0x141bc3ca0,todo,,
 0x141bc3f70,dropped,,nothing in the executable refers to it
 0x141bc3fb0,generated,,
 0x141bc4050,generated,,
@@ -1583,9 +1583,9 @@ address,status,rust_path,note
 0x141bc7870,todo,,
 0x141bc7a00,todo,,
 0x141bc7a60,todo,,
-0x141bc7ac0,dropped,,nothing in the executable refers to it
-0x141bc8530,dropped,,nothing that the game calls leads to it
-0x141bc85e0,dropped,,nothing in the executable refers to it
+0x141bc7ac0,todo,,
+0x141bc8530,todo,,
+0x141bc85e0,todo,,
 0x141bc8690,todo,,
 0x141bc8730,dropped,,nothing that the game calls leads to it
 0x141bc87e0,todo,,
@@ -1680,14 +1680,14 @@ address,status,rust_path,note
 0x141bcb950,todo,,
 0x141bcba30,dropped,,nothing in the executable refers to it
 0x141bcba70,generated,,
-0x141bcbb20,dropped,,nothing in the executable refers to it
+0x141bcbb20,todo,,
 0x141bcbc30,dropped,,nothing in the executable refers to it
 0x141bcbc90,dropped,,nothing in the executable refers to it
 0x141bcbd30,dropped,,nothing in the executable refers to it
 0x141bcbde0,dropped,,nothing in the executable refers to it
 0x141bcbf00,dropped,,nothing in the executable refers to it
 0x141bcbfd0,dropped,,nothing in the executable refers to it
-0x141bcc080,dropped,,nothing that the game calls leads to it
+0x141bcc080,todo,,
 0x141bcc150,dropped,,nothing in the executable refers to it
 0x141bcc3b0,dropped,,nothing in the executable refers to it
 0x141bcc450,dropped,,nothing in the executable refers to it
@@ -1707,14 +1707,14 @@ address,status,rust_path,note
 0x141bccb40,todo,,
 0x141bcccb0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141bccdf0,generated,,
-0x141bccea0,dropped,,nothing that the game calls leads to it
+0x141bccea0,todo,,
 0x141bcced0,todo,,
-0x141bccfe0,dropped,,nothing in the executable refers to it
+0x141bccfe0,todo,,
 0x141bcd180,todo,,
-0x141bcd1f0,dropped,,nothing in the executable refers to it
-0x141bcd3d0,dropped,,nothing in the executable refers to it
+0x141bcd1f0,todo,,
+0x141bcd3d0,todo,,
 0x141bcd5b0,todo,,
-0x141bcd670,dropped,,nothing in the executable refers to it
+0x141bcd670,todo,,
 0x141bcd850,todo,,
 0x141bcd950,dropped,,nothing in the executable refers to it
 0x141bcd9a0,dropped,,nothing in the executable refers to it
@@ -1739,7 +1739,7 @@ address,status,rust_path,note
 0x141bce790,todo,,
 0x141bce8b0,todo,,
 0x141bcea60,dropped,,nothing in the executable refers to it
-0x141bceb20,dropped,,nothing that the game calls leads to it
+0x141bceb20,todo,,
 0x141bced20,todo,,
 0x141bcede0,dropped,,nothing in the executable refers to it
 0x141bcee30,dropped,,nothing in the executable refers to it
@@ -1752,7 +1752,7 @@ address,status,rust_path,note
 0x141bcf1d0,generated,,
 0x141bcf1e0,dropped,,nothing in the executable refers to it
 0x141bcf1f0,dropped,,nothing in the executable refers to it
-0x141bcf200,dropped,,nothing in the executable refers to it
+0x141bcf200,todo,,
 0x141bcf210,dropped,,nothing in the executable refers to it
 0x141bcf230,dropped,,nothing in the executable refers to it
 0x141bcf250,dropped,,nothing in the executable refers to it
@@ -2113,7 +2113,7 @@ address,status,rust_path,note
 0x141bd8a10,generated,,
 0x141bd8ac0,dropped,,nothing in the executable refers to it
 0x141bd8b10,dropped,,nothing in the executable refers to it
-0x141bd8b40,dropped,,nothing in the executable refers to it
+0x141bd8b40,todo,,
 0x141bd8bd0,todo,,
 0x141bd8be0,dropped,,nothing in the executable refers to it
 0x141bd8cc0,todo,,
@@ -2641,57 +2641,57 @@ address,status,rust_path,note
 0x141c0ba70,dropped,,nothing that the game calls leads to it
 0x141c0bc10,dropped,,nothing that the game calls leads to it
 0x141c0bdf0,dropped,,nothing in the executable refers to it
-0x141c0c090,todo,,
-0x141c0c150,todo,,
+0x141c0c090,generated,,
+0x141c0c150,generated,,
 0x141c0c270,ported,f4_formats::nif::animation::ControllerManager,
 0x141c0c310,ported,f4_formats::nif::Nif::get,
 0x141c0c3c0,todo,,
 0x141c0c590,todo,,
 0x141c0c660,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c0c860,generated,,
-0x141c0c8f0,todo,,
-0x141c0cb20,todo,,
-0x141c0cc40,todo,,
-0x141c0cce0,dropped,,nothing in the executable refers to it
-0x141c0cf00,dropped,,nothing in the executable refers to it
-0x141c0d120,dropped,,nothing in the executable refers to it
+0x141c0c8f0,generated,,
+0x141c0cb20,generated,,
+0x141c0cc40,ported,f4_scene::moving::Moving::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c0cce0,todo,,
+0x141c0cf00,todo,,
+0x141c0d120,todo,,
 0x141c0d3e0,todo,,
 0x141c0d570,dropped,,nothing in the executable refers to it
 0x141c0d640,dropped,,nothing in the executable refers to it
-0x141c0d690,dropped,,nothing that the game calls leads to it
-0x141c0d9a0,dropped,,nothing in the executable refers to it
+0x141c0d690,todo,,
+0x141c0d9a0,todo,,
 0x141c0da90,dropped,,nothing in the executable refers to it
 0x141c0db10,dropped,,nothing in the executable refers to it
 0x141c0dd10,dropped,,nothing in the executable refers to it
-0x141c0dda0,dropped,,nothing in the executable refers to it
-0x141c0dfc0,dropped,,nothing in the executable refers to it
+0x141c0dda0,todo,,
+0x141c0dfc0,todo,,
 0x141c0e1e0,dropped,,nothing in the executable refers to it
 0x141c0e340,dropped,,nothing in the executable refers to it
-0x141c0e390,dropped,,nothing in the executable refers to it
-0x141c0e530,dropped,,nothing in the executable refers to it
+0x141c0e390,todo,,
+0x141c0e530,todo,,
 0x141c0e690,dropped,,nothing in the executable refers to it
-0x141c0e6e0,dropped,,nothing in the executable refers to it
-0x141c0e7c0,dropped,,nothing in the executable refers to it
-0x141c0e8b0,dropped,,nothing in the executable refers to it
-0x141c0e9a0,dropped,,nothing in the executable refers to it
-0x141c0eb00,dropped,,nothing in the executable refers to it
-0x141c0ec70,dropped,,nothing that the game calls leads to it
-0x141c0ed00,dropped,,nothing that the game calls leads to it
+0x141c0e6e0,todo,,
+0x141c0e7c0,todo,,
+0x141c0e8b0,todo,,
+0x141c0e9a0,todo,,
+0x141c0eb00,todo,,
+0x141c0ec70,todo,,
+0x141c0ed00,todo,,
 0x141c0ed90,dropped,,nothing in the executable refers to it
 0x141c0ee20,dropped,,nothing in the executable refers to it
 0x141c0ef80,dropped,,nothing in the executable refers to it
-0x141c0f030,dropped,,nothing in the executable refers to it
+0x141c0f030,todo,,
 0x141c0f1c0,dropped,,nothing in the executable refers to it
 0x141c0f320,dropped,,nothing in the executable refers to it
-0x141c0f370,todo,,
-0x141c0f600,todo,,
+0x141c0f370,generated,,
+0x141c0f600,ported,f4_scene::moving::build::moving,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c0f660,dropped,,nothing in the executable refers to it
-0x141c0f730,todo,,
-0x141c0f790,dropped,,nothing in the executable refers to it
-0x141c0f840,todo,,
-0x141c0f8a0,todo,,
-0x141c0f990,todo,,
-0x141c0f9e0,dropped,,nothing that the game calls leads to it
+0x141c0f730,ported,f4_scene::moving::Moving::stop_at_once,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c0f790,todo,,
+0x141c0f840,ported,f4_scene::moving::build::moving,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c0f8a0,generated,,
+0x141c0f990,generated,,
+0x141c0f9e0,todo,,
 0x141c0fbf0,generated,,
 0x141c0fc00,merged,,0x14002c9a0
 0x141c0fcc0,generated,,
@@ -2718,7 +2718,7 @@ address,status,rust_path,note
 0x141c109b0,generated,,
 0x141c10ad0,generated,,
 0x141c10b30,merged,,0x141b95770
-0x141c10c50,dropped,,nothing that the game calls leads to it
+0x141c10c50,todo,,
 0x141c10d40,dropped,,nothing that the game calls leads to it
 0x141c10e40,generated,,
 0x141c10e90,dropped,,nothing in the executable refers to it
@@ -2736,7 +2736,7 @@ address,status,rust_path,note
 0x141c11230,todo,,
 0x141c11240,generated,,
 0x141c11250,dropped,,nothing in the executable refers to it
-0x141c11260,todo,,
+0x141c11260,generated,,
 0x141c11300,generated,,
 0x141c11430,dropped,,nothing in the executable refers to it
 0x141c114a0,dropped,,nothing in the executable refers to it
@@ -2747,10 +2747,10 @@ address,status,rust_path,note
 0x141c11720,dropped,,nothing that the game calls leads to it
 0x141c11780,dropped,,nothing in the executable refers to it
 0x141c11790,generated,,
-0x141c118e0,todo,,
+0x141c118e0,generated,,
 0x141c119b0,dropped,,nothing in the executable refers to it
 0x141c11a00,dropped,,nothing in the executable refers to it
-0x141c11b10,todo,,
+0x141c11b10,generated,,
 0x141c11c70,todo,,
 0x141c11c80,dropped,,nothing in the executable refers to it
 0x141c11ca0,dropped,,nothing in the executable refers to it
@@ -2759,71 +2759,71 @@ address,status,rust_path,note
 0x141c11cd0,todo,,
 0x141c11ce0,todo,,
 0x141c11cf0,todo,,
-0x141c11d00,todo,,
-0x141c11dc0,todo,,
+0x141c11d00,generated,,
+0x141c11dc0,generated,,
 0x141c121f0,ported,f4_formats::nif::animation::Sequence,
 0x141c125c0,ported,f4_formats::nif::Nif::get,
 0x141c126b0,todo,,
 0x141c12810,todo,,
 0x141c12a70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c12c70,generated,,
-0x141c12d00,todo,,
-0x141c12f40,todo,,
-0x141c131c0,dropped,,nothing that the game calls leads to it
-0x141c132b0,dropped,,nothing that the game calls leads to it
-0x141c133b0,dropped,,nothing that the game calls leads to it
-0x141c13420,dropped,,nothing that the game calls leads to it
-0x141c13520,dropped,,nothing in the executable refers to it
-0x141c136f0,todo,,
+0x141c12d00,generated,,
+0x141c12f40,generated,,
+0x141c131c0,todo,,
+0x141c132b0,todo,,
+0x141c133b0,todo,,
+0x141c13420,todo,,
+0x141c13520,todo,,
+0x141c136f0,ported,f4_scene::moving::Moving::set_phase,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c137e0,dropped,,nothing in the executable refers to it
-0x141c138f0,dropped,,nothing that the game calls leads to it
+0x141c138f0,todo,,
 0x141c13980,dropped,,nothing in the executable refers to it
 0x141c13a30,dropped,,nothing in the executable refers to it
 0x141c13f50,dropped,,nothing in the executable refers to it
 0x141c14240,dropped,,nothing in the executable refers to it
 0x141c14300,dropped,,nothing in the executable refers to it
-0x141c14430,dropped,,nothing that the game calls leads to it
-0x141c14590,dropped,,nothing in the executable refers to it
+0x141c14430,todo,,
+0x141c14590,todo,,
 0x141c14630,dropped,,nothing in the executable refers to it
-0x141c14670,dropped,,nothing in the executable refers to it
-0x141c14780,dropped,,nothing that the game calls leads to it
+0x141c14670,todo,,
+0x141c14780,todo,,
 0x141c14840,dropped,,nothing in the executable refers to it
 0x141c148b0,dropped,,nothing in the executable refers to it
 0x141c14910,ported,f4_formats::nif::animation::SequenceItem,
 0x141c14970,todo,,
-0x141c14b70,dropped,,nothing that the game calls leads to it
-0x141c14c80,todo,,
-0x141c15000,todo,,
-0x141c155e0,dropped,,nothing that the game calls leads to it
-0x141c15670,todo,,
-0x141c157b0,todo,,
-0x141c15860,dropped,,nothing that the game calls leads to it
-0x141c15900,dropped,,nothing that the game calls leads to it
-0x141c15a50,dropped,,nothing that the game calls leads to it
-0x141c15ba0,dropped,,nothing that the game calls leads to it
+0x141c14b70,todo,,
+0x141c14c80,ported,f4_scene::moving::sequences::Sequence::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c15000,ported,f4_scene::moving::build::Builder::item,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c155e0,todo,,
+0x141c15670,ported,f4_scene::moving::Moving::start,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c157b0,ported,f4_scene::moving::Moving::stop,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c15860,todo,,
+0x141c15900,ported,f4_scene::moving::Moving::blend,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c15a50,todo,,
+0x141c15ba0,todo,,
 0x141c15fc0,dropped,,nothing in the executable refers to it
 0x141c16020,todo,,
-0x141c16330,todo,,
-0x141c16430,todo,,
+0x141c16330,ported,f4_scene::moving::sequences::Sequence::own_time,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c16430,generated,,
 0x141c16910,todo,,
-0x141c169a0,dropped,,nothing in the executable refers to it
-0x141c16ab0,dropped,,nothing in the executable refers to it
-0x141c16cd0,dropped,,nothing in the executable refers to it
+0x141c169a0,todo,,
+0x141c16ab0,todo,,
+0x141c16cd0,todo,,
 0x141c16e80,todo,,
-0x141c16f50,todo,,
-0x141c17040,dropped,,nothing in the executable refers to it
+0x141c16f50,generated,,
+0x141c17040,todo,,
 0x141c17490,dropped,,nothing in the executable refers to it
 0x141c174e0,dropped,,nothing in the executable refers to it
 0x141c17540,ported,f4_formats::nif::animation::SequenceItem,
 0x141c175f0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c17690,todo,,
-0x141c17730,todo,,
-0x141c17790,dropped,,nothing that the game calls leads to it
-0x141c17ca0,todo,,
+0x141c17690,ported,f4_scene::moving::sequences::Sequence::begin,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c17730,ported,f4_scene::moving::sequences::Sequence::stop,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c17790,todo,,
+0x141c17ca0,ported,f4_scene::moving::mixing::Mixer::set,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c17d30,todo,,
 0x141c17d60,todo,,
-0x141c17f40,dropped,,nothing that the game calls leads to it
-0x141c18270,todo,,
+0x141c17f40,todo,,
+0x141c18270,ported,f4_scene::moving::build::Builder::place_mixer,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c189e0,generated,,
 0x141c189f0,dropped,,nothing in the executable refers to it
 0x141c18a10,dropped,,nothing in the executable refers to it
@@ -2850,11 +2850,11 @@ address,status,rust_path,note
 0x141c19310,dropped,,nothing in the executable refers to it
 0x141c19350,dropped,,nothing in the executable refers to it
 0x141c19390,dropped,,nothing in the executable refers to it
-0x141c193f0,dropped,,nothing that the game calls leads to it
+0x141c193f0,todo,,
 0x141c195b0,generated,,
 0x141c196a0,generated,,
 0x141c197d0,generated,,
-0x141c19900,todo,,
+0x141c19900,generated,,
 0x141c19ac0,generated,,
 0x141c19b20,generated,,
 0x141c19b80,generated,,
@@ -2863,8 +2863,8 @@ address,status,rust_path,note
 0x141c19d10,dropped,,nothing in the executable refers to it
 0x141c19db0,dropped,,nothing in the executable refers to it
 0x141c19e20,dropped,,nothing in the executable refers to it
-0x141c19eb0,todo,,
-0x141c19f70,dropped,,nothing that the game calls leads to it
+0x141c19eb0,generated,,
+0x141c19f70,todo,,
 0x141c1a150,generated,,
 0x141c1a160,generated,,
 0x141c1a170,dropped,,nothing in the executable refers to it
@@ -2872,8 +2872,8 @@ address,status,rust_path,note
 0x141c1a190,dropped,,nothing in the executable refers to it
 0x141c1a1a0,dropped,,nothing that the game calls leads to it
 0x141c1a1d0,dropped,,nothing in the executable refers to it
-0x141c1a200,dropped,,nothing in the executable refers to it
-0x141c1a250,todo,,
+0x141c1a200,todo,,
+0x141c1a250,ported,f4_scene::moving::Moving::begin,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c1a300,generated,,
 0x141c1a390,generated,,
 0x141c1a690,dropped,,nothing in the executable refers to it
@@ -2914,39 +2914,39 @@ address,status,rust_path,note
 0x141c1b570,generated,,
 0x141c1b5d0,generated,,
 0x141c1b5e0,dropped,,nothing in the executable refers to it
-0x141c1b5f0,todo,,
+0x141c1b5f0,generated,,
 0x141c1b600,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c1b610,ported,f4_formats::nif::Nif::get,
 0x141c1b620,todo,,
 0x141c1b630,todo,,
 0x141c1b640,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c1b650,todo,,
-0x141c1b670,todo,,
+0x141c1b670,generated,,
 0x141c1b680,dropped,,nothing in the executable refers to it
-0x141c1b820,todo,,
+0x141c1b820,generated,,
 0x141c1b850,generated,,
 0x141c1b8c0,generated,,
-0x141c1b8d0,dropped,,nothing in the executable refers to it
+0x141c1b8d0,todo,,
 0x141c1b8e0,todo,,
 0x141c1baa0,todo,,
 0x141c1bb80,todo,,
 0x141c1bd40,todo,,
 0x141c1c000,todo,,
 0x141c1c050,todo,,
-0x141c1c0e0,todo,,
-0x141c1c1c0,todo,,
+0x141c1c0e0,generated,,
+0x141c1c1c0,generated,,
 0x141c1c250,ported,f4_formats::nif::animation::MultiTargetController,
 0x141c1c2f0,ported,f4_formats::nif::Nif::get,
 0x141c1c340,todo,,
 0x141c1c350,todo,,
 0x141c1c3e0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c1c4a0,generated,,
-0x141c1c560,todo,,
-0x141c1c5f0,todo,,
-0x141c1c7d0,todo,,
-0x141c1c7e0,todo,,
-0x141c1c800,todo,,
-0x141c1c8b0,todo,,
+0x141c1c560,generated,,
+0x141c1c5f0,ported,f4_scene::moving::Controller::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c1c7d0,generated,,
+0x141c1c7e0,generated,,
+0x141c1c800,ported,f4_scene::moving::build::Builder::place_mixer,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c1c8b0,ported,f4_scene::moving::build::Builder::place_mixer,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c1c8f0,todo,,
 0x141c1c910,todo,,
 0x141c1c920,todo,,
@@ -2955,11 +2955,11 @@ address,status,rust_path,note
 0x141c1cc70,todo,,
 0x141c1cc80,todo,,
 0x141c1cca0,todo,,
-0x141c1cd20,todo,,
-0x141c1cd70,todo,,
+0x141c1cd20,generated,,
+0x141c1cd70,generated,,
 0x141c1cee0,dropped,,nothing in the executable refers to it
-0x141c1cf80,todo,,
-0x141c1cfa0,todo,,
+0x141c1cf80,generated,,
+0x141c1cfa0,generated,,
 0x141c1d0e0,generated,,
 0x141c1d0f0,dropped,,nothing in the executable refers to it
 0x141c1d170,generated,,
@@ -2969,7 +2969,7 @@ address,status,rust_path,note
 0x141c1d340,todo,,
 0x141c1d3f0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c1d490,generated,,
-0x141c1d550,todo,,
+0x141c1d550,generated,,
 0x141c1d5a0,todo,,
 0x141c1d640,dropped,,nothing that the game calls leads to it
 0x141c1d690,todo,,
@@ -2980,18 +2980,18 @@ address,status,rust_path,note
 0x141c1d860,dropped,,nothing in the executable refers to it
 0x141c1d890,dropped,,nothing in the executable refers to it
 0x141c1d900,dropped,,nothing in the executable refers to it
-0x141c1dad0,todo,,
+0x141c1dad0,generated,,
 0x141c1dbf0,dropped,,nothing in the executable refers to it
 0x141c1dc50,ported,f4_formats::nif::animation::ValueInterpolator,
 0x141c1dcd0,ported,f4_formats::nif::Nif::get,
 0x141c1dce0,todo,,
 0x141c1dd30,todo,,
 0x141c1dd90,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c1de10,todo,,
-0x141c1ded0,todo,,
-0x141c1df30,todo,,
-0x141c1df80,ported,f4_scene::particles::clock::value,
-0x141c1e030,todo,,
+0x141c1de10,generated,,
+0x141c1ded0,generated,,
+0x141c1df30,generated,,
+0x141c1df80,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c1e030,generated,,
 0x141c1e040,todo,,
 0x141c1e090,todo,,
 0x141c1e0a0,todo,,
@@ -3011,11 +3011,11 @@ address,status,rust_path,note
 0x141c1e490,todo,,
 0x141c1e4a0,dropped,,nothing in the executable refers to it
 0x141c1e4d0,dropped,,nothing in the executable refers to it
-0x141c1e4e0,todo,,
-0x141c1e4f0,todo,,
-0x141c1e500,todo,,
-0x141c1e510,todo,,
-0x141c1e520,todo,,
+0x141c1e4e0,generated,,
+0x141c1e4f0,generated,,
+0x141c1e500,generated,,
+0x141c1e510,generated,,
+0x141c1e520,generated,,
 0x141c1e530,todo,,
 0x141c1e5e0,todo,,
 0x141c1e5f0,todo,,
@@ -3062,38 +3062,38 @@ address,status,rust_path,note
 0x141c1f7b0,todo,,
 0x141c1f7c0,todo,,
 0x141c1f7d0,todo,,
-0x141c1f7e0,todo,,
+0x141c1f7e0,generated,,
 0x141c1f850,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c1f8b0,ported,f4_formats::nif::Nif::get,
 0x141c1f8c0,todo,,
 0x141c1f910,todo,,
 0x141c1f950,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c1f9c0,todo,,
-0x141c1f9d0,todo,,
+0x141c1f9c0,generated,,
+0x141c1f9d0,generated,,
 0x141c1f9e0,todo,,
 0x141c1f9f0,todo,,
 0x141c1fa10,todo,,
 0x141c1fa20,todo,,
 0x141c1fa60,todo,,
 0x141c1fab0,todo,,
-0x141c1fad0,todo,,
-0x141c1fb10,todo,,
-0x141c1fb40,todo,,
+0x141c1fad0,generated,,
+0x141c1fb10,generated,,
+0x141c1fb40,generated,,
 0x141c1fb50,dropped,,nothing in the executable refers to it
 0x141c1fb80,generated,,
 0x141c1fbf0,generated,,
-0x141c1fc00,todo,,
-0x141c1fd40,todo,,
+0x141c1fc00,generated,,
+0x141c1fd40,generated,,
 0x141c1fde0,ported,f4_formats::nif::animation::TransformInterpolator,
 0x141c1fe90,ported,f4_formats::nif::Nif::get,
 0x141c1fea0,todo,,
 0x141c1fef0,todo,,
 0x141c1ff30,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c1ffb0,todo,,
-0x141c200d0,todo,,
-0x141c20190,todo,,
-0x141c20210,todo,,
-0x141c20470,todo,,
+0x141c1ffb0,generated,,
+0x141c200d0,generated,,
+0x141c20190,generated,,
+0x141c20210,ported,f4_scene::moving::sources::Source::pose,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c20470,generated,,
 0x141c20480,todo,,
 0x141c20490,todo,,
 0x141c204e0,todo,,
@@ -3117,26 +3117,26 @@ address,status,rust_path,note
 0x141c20fa0,dropped,,nothing in the executable refers to it
 0x141c20fc0,generated,,
 0x141c20fe0,dropped,,nothing in the executable refers to it
-0x141c21020,todo,,
-0x141c21030,todo,,
-0x141c21040,todo,,
-0x141c21050,todo,,
-0x141c21060,todo,,
-0x141c21070,todo,,
-0x141c211e0,todo,,
+0x141c21020,generated,,
+0x141c21030,generated,,
+0x141c21040,generated,,
+0x141c21050,generated,,
+0x141c21060,generated,,
+0x141c21070,generated,,
+0x141c211e0,generated,,
 0x141c213c0,ported,f4_formats::nif::animation::PathInterpolator,
 0x141c214a0,ported,f4_formats::nif::Nif::get,
 0x141c21590,todo,,
 0x141c21600,todo,,
 0x141c216e0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c218b0,todo,,
+0x141c218b0,generated,,
 0x141c21a00,dropped,,nothing that the game calls leads to it
 0x141c21b00,generated,,
-0x141c21ba0,todo,,
-0x141c21dd0,todo,,
+0x141c21ba0,ported,f4_scene::moving::path::Path::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c21dd0,generated,,
 0x141c21de0,dropped,,nothing in the executable refers to it
 0x141c21f70,dropped,,nothing in the executable refers to it
-0x141c22060,todo,,
+0x141c22060,ported,f4_scene::moving::path::Path::new,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c22160,todo,,
 0x141c22170,todo,,
 0x141c221a0,todo,,
@@ -3146,14 +3146,14 @@ address,status,rust_path,note
 0x141c22250,todo,,
 0x141c22260,todo,,
 0x141c22280,todo,,
-0x141c22340,todo,,
+0x141c22340,generated,,
 0x141c22390,dropped,,nothing in the executable refers to it
-0x141c22410,todo,,
-0x141c22f10,todo,,
-0x141c23160,todo,,
-0x141c232d0,dropped,,nothing that the game calls leads to it
-0x141c23300,dropped,,nothing in the executable refers to it
-0x141c23380,todo,,
+0x141c22410,ported,f4_scene::moving::path::Path::rotation,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c22f10,ported,f4_scene::moving::path::Path::by_length,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c23160,ported,f4_scene::moving::path::Path::by_time,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c232d0,ported,f4_scene::moving::path::Path::new,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c23300,ported,f4_scene::moving::path::Path::velocity,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c23380,ported,f4_scene::moving::path::Path::length,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c23490,todo,,
 0x141c234b0,generated,,
 0x141c234c0,dropped,,nothing in the executable refers to it
@@ -3185,29 +3185,29 @@ address,status,rust_path,note
 0x141c23b40,dropped,,nothing in the executable refers to it
 0x141c23b60,dropped,,nothing in the executable refers to it
 0x141c23b80,dropped,,nothing in the executable refers to it
-0x141c23cb0,todo,,
-0x141c23cc0,todo,,
-0x141c23cd0,todo,,
-0x141c23ce0,todo,,
-0x141c23cf0,todo,,
-0x141c23d00,todo,,
+0x141c23cb0,generated,,
+0x141c23cc0,generated,,
+0x141c23cd0,generated,,
+0x141c23ce0,generated,,
+0x141c23cf0,generated,,
+0x141c23d00,generated,,
 0x141c23d40,todo,,
 0x141c24250,todo,,
-0x141c24620,todo,,
+0x141c24620,generated,,
 0x141c24700,todo,,
 0x141c24710,todo,,
 0x141c24720,todo,,
 0x141c24730,todo,,
 0x141c24740,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c24760,generated,,
-0x141c24810,todo,,
-0x141c24840,todo,,
-0x141c248c0,todo,,
-0x141c248d0,todo,,
-0x141c248e0,todo,,
-0x141c24910,todo,,
-0x141c24930,todo,,
-0x141c24a40,todo,,
+0x141c24810,generated,,
+0x141c24840,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c248c0,generated,,
+0x141c248d0,generated,,
+0x141c248e0,generated,,
+0x141c24910,generated,,
+0x141c24930,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c24a40,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c24f60,generated,,
 0x141c24f70,dropped,,nothing in the executable refers to it
 0x141c25000,generated,,
@@ -3215,33 +3215,33 @@ address,status,rust_path,note
 0x141c25030,dropped,,nothing in the executable refers to it
 0x141c25060,dropped,,nothing in the executable refers to it
 0x141c25080,todo,,
-0x141c25090,todo,,
-0x141c250a0,todo,,
-0x141c250b0,todo,,
-0x141c250c0,todo,,
-0x141c250d0,todo,,
+0x141c25090,generated,,
+0x141c250a0,generated,,
+0x141c250b0,generated,,
+0x141c250c0,generated,,
+0x141c250d0,generated,,
 0x141c251b0,dropped,,nothing in the executable refers to it
 0x141c251e0,ported,f4_formats::nif::animation::BlendInterpolator,
 0x141c25230,ported,f4_formats::nif::Nif::get,
 0x141c25240,todo,,
 0x141c25250,todo,,
 0x141c252a0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c252f0,todo,,
-0x141c253a0,todo,,
-0x141c253e0,todo,,
-0x141c25460,todo,,
+0x141c252f0,generated,,
+0x141c253a0,generated,,
+0x141c253e0,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c25460,generated,,
 0x141c25470,dropped,,nothing in the executable refers to it
-0x141c254b0,todo,,
-0x141c254d0,todo,,
-0x141c25560,todo,,
+0x141c254b0,generated,,
+0x141c254d0,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c25560,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c256d0,generated,,
 0x141c256f0,generated,,
 0x141c25750,generated,,
-0x141c25760,todo,,
-0x141c25770,todo,,
-0x141c25780,todo,,
-0x141c25790,todo,,
-0x141c257a0,todo,,
+0x141c25760,generated,,
+0x141c25770,generated,,
+0x141c25780,generated,,
+0x141c25790,generated,,
+0x141c257a0,generated,,
 0x141c257b0,todo,,
 0x141c25890,todo,,
 0x141c258a0,todo,,
@@ -3264,7 +3264,7 @@ address,status,rust_path,note
 0x141c25d10,dropped,,nothing in the executable refers to it
 0x141c25d20,dropped,,nothing in the executable refers to it
 0x141c25d30,dropped,,nothing in the executable refers to it
-0x141c25d40,todo,,
+0x141c25d40,generated,,
 0x141c25e20,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c25e30,ported,f4_formats::nif::Nif::get,
 0x141c25e40,todo,,
@@ -3273,14 +3273,14 @@ address,status,rust_path,note
 0x141c25e70,generated,,
 0x141c25f20,dropped,,nothing in the executable refers to it
 0x141c25f50,ported,f4_scene::particles::System::update,
-0x141c26010,todo,,
+0x141c26010,generated,,
 0x141c26060,todo,,
 0x141c26080,generated,,
 0x141c26090,dropped,,nothing in the executable refers to it
 0x141c260c0,dropped,,nothing in the executable refers to it
 0x141c260f0,generated,,
 0x141c26160,generated,,
-0x141c26170,todo,,
+0x141c26170,generated,,
 0x141c26250,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c26260,ported,f4_formats::nif::Nif::get,
 0x141c26270,todo,,
@@ -3288,20 +3288,20 @@ address,status,rust_path,note
 0x141c26290,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c262b0,generated,,
 0x141c26360,dropped,,nothing that the game calls leads to it
-0x141c26390,todo,,
+0x141c26390,ported,f4_scene::moving::Controller::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c26510,todo,,
 0x141c26520,todo,,
 0x141c26650,todo,,
 0x141c26740,todo,,
-0x141c26810,todo,,
-0x141c26860,todo,,
+0x141c26810,generated,,
+0x141c26860,generated,,
 0x141c26880,generated,,
-0x141c26890,todo,,
-0x141c26960,todo,,
+0x141c26890,generated,,
+0x141c26960,generated,,
 0x141c26a80,dropped,,nothing in the executable refers to it
 0x141c26ab0,generated,,
 0x141c26b10,generated,,
-0x141c26b80,todo,,
+0x141c26b80,generated,,
 0x141c26c50,generated,,
 0x141c26c60,generated,,
 0x141c26c70,dropped,,nothing in the executable refers to it
@@ -3309,10 +3309,10 @@ address,status,rust_path,note
 0x141c26cc0,dropped,,nothing in the executable refers to it
 0x141c26cf0,todo,,
 0x141c26db0,todo,,
-0x141c26dc0,todo,,
-0x141c26dd0,todo,,
-0x141c26de0,todo,,
-0x141c26df0,todo,,
+0x141c26dc0,generated,,
+0x141c26dd0,generated,,
+0x141c26de0,generated,,
+0x141c26df0,generated,,
 0x141c26e00,todo,,
 0x141c26e30,todo,,
 0x141c26f00,dropped,,nothing in the executable refers to it
@@ -3354,24 +3354,24 @@ address,status,rust_path,note
 0x141c29800,dropped,,nothing in the executable refers to it
 0x141c29840,dropped,,nothing in the executable refers to it
 0x141c29880,dropped,,nothing in the executable refers to it
-0x141c298c0,todo,,
+0x141c298c0,generated,,
 0x141c29a90,ported,f4_formats::nif::animation::BlendInterpolator,
 0x141c29d10,ported,f4_formats::nif::Nif::get,
 0x141c29d20,todo,,
 0x141c29da0,todo,,
 0x141c29f70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c2a070,generated,,
-0x141c2a1c0,todo,,
-0x141c2a300,todo,,
+0x141c2a1c0,ported,f4_scene::moving::mixing::Mixer::add,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c2a300,ported,f4_scene::moving::mixing::Mixer::remove,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c2a450,todo,,
-0x141c2a4c0,todo,,
-0x141c2a710,todo,,
-0x141c2a770,todo,,
+0x141c2a4c0,ported,f4_scene::moving::mixing::Mixer::shares,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c2a710,ported,f4_scene::moving::mixing::Mixer::strongest,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c2a770,generated,,
 0x141c2a8c0,todo,,
-0x141c2a960,todo,,
-0x141c2aaa0,todo,,
-0x141c2ab00,todo,,
-0x141c2ad10,todo,,
+0x141c2a960,generated,,
+0x141c2aaa0,generated,,
+0x141c2ab00,generated,,
+0x141c2ad10,ported,f4_scene::moving::mixing::Mixer::shares,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c2aef0,ported,f4_formats::nif::animation::BlendInterpolator,
 0x141c2afc0,todo,,
 0x141c2b090,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
@@ -3411,25 +3411,25 @@ address,status,rust_path,note
 0x141c2bc90,todo,,
 0x141c2bca0,todo,,
 0x141c2bcb0,todo,,
-0x141c2bcc0,todo,,
+0x141c2bcc0,generated,,
 0x141c2bcd0,ported,f4_formats::nif::animation::ValueInterpolator,
 0x141c2bce0,ported,f4_formats::nif::Nif::get,
 0x141c2bcf0,todo,,
 0x141c2bd00,todo,,
 0x141c2bd10,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c2bd20,generated,,
-0x141c2bd40,todo,,
+0x141c2bd40,generated,,
 0x141c2bd50,todo,,
-0x141c2bd60,todo,,
-0x141c2bd70,todo,,
-0x141c2bd80,todo,,
-0x141c2bd90,todo,,
-0x141c2bda0,todo,,
-0x141c2bdb0,todo,,
-0x141c2bdc0,todo,,
-0x141c2bdd0,todo,,
-0x141c2bde0,todo,,
-0x141c2bdf0,todo,,
+0x141c2bd60,generated,,
+0x141c2bd70,generated,,
+0x141c2bd80,generated,,
+0x141c2bd90,generated,,
+0x141c2bda0,generated,,
+0x141c2bdb0,generated,,
+0x141c2bdc0,generated,,
+0x141c2bdd0,generated,,
+0x141c2bde0,generated,,
+0x141c2bdf0,generated,,
 0x141c2be00,todo,,
 0x141c2be10,todo,,
 0x141c2be70,todo,,
@@ -3437,7 +3437,7 @@ address,status,rust_path,note
 0x141c2beb0,todo,,
 0x141c2bec0,todo,,
 0x141c2bed0,todo,,
-0x141c2bee0,todo,,
+0x141c2bee0,generated,,
 0x141c2bf10,generated,,
 0x141c2bf70,generated,,
 0x141c2bf80,dropped,,nothing in the executable refers to it
@@ -3452,7 +3452,7 @@ address,status,rust_path,note
 0x141c2c6d0,dropped,,nothing in the executable refers to it
 0x141c2c720,dropped,,nothing in the executable refers to it
 0x141c2c840,dropped,,nothing in the executable refers to it
-0x141c2c970,todo,,
+0x141c2c970,generated,,
 0x141c2c980,ported,f4_formats::nif::animation::ValueInterpolator,
 0x141c2c990,ported,f4_formats::nif::Nif::get,
 0x141c2c9a0,todo,,
@@ -3463,12 +3463,12 @@ address,status,rust_path,note
 0x141c2caa0,dropped,,nothing in the executable refers to it
 0x141c2cb00,dropped,,nothing in the executable refers to it
 0x141c2cbc0,dropped,,nothing in the executable refers to it
-0x141c2cc50,todo,,
+0x141c2cc50,generated,,
 0x141c2cc80,todo,,
 0x141c2cd80,todo,,
 0x141c2cef0,generated,,
 0x141c2cf60,generated,,
-0x141c2cf70,todo,,
+0x141c2cf70,generated,,
 0x141c2d030,dropped,,nothing in the executable refers to it
 0x141c2d0a0,todo,,
 0x141c2d0b0,ported,f4_formats::nif::animation::Keys,
@@ -3476,12 +3476,12 @@ address,status,rust_path,note
 0x141c2d110,todo,,
 0x141c2d160,todo,,
 0x141c2d170,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c2d1d0,ported,f4_scene::particles::clock::value,
+0x141c2d1d0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c2d3a0,todo,,
 0x141c2d410,dropped,,nothing in the executable refers to it
-0x141c2d430,todo,,
-0x141c2d440,todo,,
-0x141c2d450,todo,,
+0x141c2d430,generated,,
+0x141c2d440,generated,,
+0x141c2d450,generated,,
 0x141c2d460,todo,,
 0x141c2d620,todo,,
 0x141c2d6d0,dropped,,nothing in the executable refers to it
@@ -3497,7 +3497,7 @@ address,status,rust_path,note
 0x141c2db90,todo,,
 0x141c2dba0,todo,,
 0x141c2dbc0,todo,,
-0x141c2dbf0,todo,,
+0x141c2dbf0,generated,,
 0x141c2dcb0,dropped,,nothing in the executable refers to it
 0x141c2dd20,todo,,
 0x141c2dd30,ported,f4_formats::nif::animation::Keys,
@@ -3505,28 +3505,28 @@ address,status,rust_path,note
 0x141c2dd80,todo,,
 0x141c2ddc0,todo,,
 0x141c2de10,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c2de90,todo,,
-0x141c2e0c0,todo,,
+0x141c2de90,ported,f4_scene::moving::keys::with_handles,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c2e0c0,ported,f4_scene::moving::keys::Turns::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c2e340,todo,,
 0x141c2e420,dropped,,nothing in the executable refers to it
-0x141c2e440,todo,,
-0x141c2e450,todo,,
-0x141c2e460,todo,,
-0x141c2e480,todo,,
+0x141c2e440,generated,,
+0x141c2e450,generated,,
+0x141c2e460,generated,,
+0x141c2e480,generated,,
 0x141c2e550,dropped,,nothing in the executable refers to it
 0x141c2e5e0,todo,,
 0x141c2e5f0,ported,f4_formats::nif::animation::Keys,
 0x141c2e630,todo,,
 0x141c2e640,todo,,
 0x141c2e680,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c2e6f0,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x141c2e8f0,todo,,
+0x141c2e6f0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c2e8f0,ported,f4_scene::moving::path::Path::frame,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c2ebf0,todo,,
 0x141c2ecd0,dropped,,nothing in the executable refers to it
 0x141c2ecf0,todo,,
-0x141c2ed00,todo,,
-0x141c2ed10,todo,,
-0x141c2ed20,todo,,
+0x141c2ed00,generated,,
+0x141c2ed10,generated,,
+0x141c2ed20,generated,,
 0x141c2ed30,todo,,
 0x141c2ed70,todo,,
 0x141c2eda0,todo,,
@@ -3538,7 +3538,7 @@ address,status,rust_path,note
 0x141c2f170,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c2f2d0,generated,,
 0x141c2f3a0,dropped,,nothing in the executable refers to it
-0x141c2f3f0,todo,,
+0x141c2f3f0,generated,,
 0x141c2f480,todo,,
 0x141c2f560,todo,,
 0x141c2f600,dropped,,nothing that the game calls leads to it
@@ -3558,7 +3558,7 @@ address,status,rust_path,note
 0x141c2fc90,todo,,
 0x141c2fd40,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c2fde0,generated,,
-0x141c2fea0,todo,,
+0x141c2fea0,generated,,
 0x141c2fef0,todo,,
 0x141c2ff80,dropped,,nothing that the game calls leads to it
 0x141c2ffc0,todo,,
@@ -3577,29 +3577,29 @@ address,status,rust_path,note
 0x141c30f30,dropped,,nothing that the game calls leads to it
 0x141c31050,dropped,,nothing that the game calls leads to it
 0x141c31170,dropped,,nothing in the executable refers to it
-0x141c31290,todo,,
+0x141c31290,generated,,
 0x141c31370,dropped,,nothing in the executable refers to it
 0x141c313a0,ported,f4_formats::nif::animation::BlendInterpolator,
 0x141c313f0,ported,f4_formats::nif::Nif::get,
 0x141c31400,todo,,
 0x141c31410,todo,,
 0x141c31460,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c314a0,todo,,
-0x141c31560,todo,,
-0x141c315a0,todo,,
-0x141c31650,todo,,
+0x141c314a0,generated,,
+0x141c31560,generated,,
+0x141c315a0,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c31650,generated,,
 0x141c31660,dropped,,nothing in the executable refers to it
-0x141c316a0,todo,,
+0x141c316a0,generated,,
 0x141c316c0,dropped,,nothing in the executable refers to it
-0x141c31730,todo,,
+0x141c31730,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c318b0,generated,,
 0x141c318d0,generated,,
 0x141c31930,generated,,
-0x141c31940,todo,,
-0x141c31950,todo,,
-0x141c31960,todo,,
-0x141c31970,todo,,
-0x141c31980,todo,,
+0x141c31940,generated,,
+0x141c31950,generated,,
+0x141c31960,generated,,
+0x141c31970,generated,,
+0x141c31980,generated,,
 0x141c31990,todo,,
 0x141c31ab0,dropped,,nothing in the executable refers to it
 0x141c31b00,todo,,
@@ -3623,29 +3623,29 @@ address,status,rust_path,note
 0x141c322c0,todo,,
 0x141c322d0,todo,,
 0x141c322e0,todo,,
-0x141c322f0,todo,,
+0x141c322f0,generated,,
 0x141c32400,dropped,,nothing in the executable refers to it
 0x141c32440,ported,f4_formats::nif::animation::BlendInterpolator,
 0x141c324b0,ported,f4_formats::nif::Nif::get,
 0x141c324c0,todo,,
 0x141c324d0,todo,,
 0x141c32510,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c32570,todo,,
-0x141c32640,todo,,
-0x141c326a0,todo,,
-0x141c32720,todo,,
+0x141c32570,generated,,
+0x141c32640,generated,,
+0x141c326a0,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c32720,generated,,
 0x141c32730,dropped,,nothing in the executable refers to it
-0x141c32790,todo,,
-0x141c327b0,todo,,
-0x141c32860,todo,,
+0x141c32790,generated,,
+0x141c327b0,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c32860,ported,f4_scene::moving::mixing::Mixer::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c32a80,generated,,
 0x141c32aa0,generated,,
 0x141c32b00,generated,,
-0x141c32b10,todo,,
-0x141c32b20,todo,,
-0x141c32b30,todo,,
-0x141c32b40,todo,,
-0x141c32b50,todo,,
+0x141c32b10,generated,,
+0x141c32b20,generated,,
+0x141c32b30,generated,,
+0x141c32b40,generated,,
+0x141c32b50,generated,,
 0x141c32b60,todo,,
 0x141c32c70,dropped,,nothing in the executable refers to it
 0x141c32cb0,todo,,
@@ -3687,18 +3687,18 @@ address,status,rust_path,note
 0x141c33d20,generated,,
 0x141c33d30,dropped,,nothing in the executable refers to it
 0x141c33d40,dropped,,nothing in the executable refers to it
-0x141c33d60,todo,,
-0x141c33e70,todo,,
+0x141c33d60,generated,,
+0x141c33e70,generated,,
 0x141c33ed0,ported,f4_formats::nif::animation::ValueInterpolator,
 0x141c33f50,ported,f4_formats::nif::Nif::get,
 0x141c33f60,todo,,
 0x141c33fb0,todo,,
 0x141c34010,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c34090,todo,,
-0x141c34160,todo,,
-0x141c341c0,todo,,
-0x141c34200,ported,f4_scene::particles::clock::is_on,
-0x141c342e0,todo,,
+0x141c34090,generated,,
+0x141c34160,generated,,
+0x141c341c0,generated,,
+0x141c34200,ported,f4_scene::moving::keys::is_on,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c342e0,generated,,
 0x141c342f0,todo,,
 0x141c34340,todo,,
 0x141c34350,todo,,
@@ -3717,30 +3717,30 @@ address,status,rust_path,note
 0x141c34740,generated,,
 0x141c34750,todo,,
 0x141c34760,dropped,,nothing in the executable refers to it
-0x141c34790,todo,,
-0x141c347a0,todo,,
-0x141c347b0,todo,,
-0x141c347c0,todo,,
-0x141c347d0,todo,,
-0x141c347e0,todo,,
+0x141c34790,generated,,
+0x141c347a0,generated,,
+0x141c347b0,generated,,
+0x141c347c0,generated,,
+0x141c347d0,generated,,
+0x141c347e0,generated,,
 0x141c348d0,ported,f4_formats::nif::animation::ValueInterpolator,
 0x141c348e0,ported,f4_formats::nif::Nif::get,
 0x141c348f0,todo,,
 0x141c34900,todo,,
 0x141c34910,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c34920,generated,,
-0x141c349e0,todo,,
+0x141c349e0,generated,,
 0x141c34a20,dropped,,nothing in the executable refers to it
-0x141c34a60,todo,,
+0x141c34a60,ported,f4_scene::moving::keys::Timeline::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c34c20,generated,,
 0x141c34c30,dropped,,nothing in the executable refers to it
 0x141c34c60,generated,,
 0x141c34cd0,generated,,
-0x141c34ce0,todo,,
-0x141c34cf0,todo,,
-0x141c34d00,todo,,
-0x141c34d10,todo,,
-0x141c34d20,todo,,
+0x141c34ce0,generated,,
+0x141c34cf0,generated,,
+0x141c34d00,generated,,
+0x141c34d10,generated,,
+0x141c34d20,generated,,
 0x141c34d30,todo,,
 0x141c34d80,todo,,
 0x141c34d90,todo,,
@@ -4081,7 +4081,7 @@ address,status,rust_path,note
 0x141c3bff0,generated,,
 0x141c3c050,todo,,
 0x141c3c110,todo,,
-0x141c3c120,todo,,
+0x141c3c120,generated,,
 0x141c3c200,dropped,,nothing in the executable refers to it
 0x141c3c230,ported,f4_formats::nif::animation::LightColorController,
 0x141c3c280,ported,f4_formats::nif::Nif::get,
@@ -4091,9 +4091,9 @@ address,status,rust_path,note
 0x141c3c340,generated,,
 0x141c3c400,dropped,,nothing in the executable refers to it
 0x141c3c430,dropped,,nothing in the executable refers to it
-0x141c3c470,todo,,
-0x141c3c610,todo,,
-0x141c3c630,todo,,
+0x141c3c470,ported,f4_scene::moving::Controller::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c3c610,generated,,
+0x141c3c630,generated,,
 0x141c3c680,todo,,
 0x141c3c6f0,generated,,
 0x141c3c700,dropped,,nothing in the executable refers to it
@@ -4106,7 +4106,7 @@ address,status,rust_path,note
 0x141c3c8c0,dropped,,nothing in the executable refers to it
 0x141c3c8e0,dropped,,nothing in the executable refers to it
 0x141c3c900,dropped,,nothing in the executable refers to it
-0x141c3c920,todo,,
+0x141c3c920,generated,,
 0x141c3ca00,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c3ca10,ported,f4_formats::nif::Nif::get,
 0x141c3ca20,todo,,
@@ -4115,14 +4115,14 @@ address,status,rust_path,note
 0x141c3ca70,generated,,
 0x141c3cb20,dropped,,nothing in the executable refers to it
 0x141c3cb50,dropped,,nothing in the executable refers to it
-0x141c3cb90,todo,,
-0x141c3cc30,todo,,
+0x141c3cb90,ported,f4_scene::moving::Controller::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c3cc30,generated,,
 0x141c3cc80,todo,,
 0x141c3cca0,generated,,
 0x141c3ccb0,dropped,,nothing in the executable refers to it
 0x141c3cce0,generated,,
 0x141c3cd60,generated,,
-0x141c3cd70,todo,,
+0x141c3cd70,generated,,
 0x141c3ce50,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c3ce60,ported,f4_formats::nif::Nif::get,
 0x141c3ce70,todo,,
@@ -4131,8 +4131,8 @@ address,status,rust_path,note
 0x141c3cea0,generated,,
 0x141c3cf50,dropped,,nothing in the executable refers to it
 0x141c3cf80,dropped,,nothing in the executable refers to it
-0x141c3cfc0,todo,,
-0x141c3d0c0,todo,,
+0x141c3cfc0,ported,f4_scene::moving::Controller::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c3d0c0,generated,,
 0x141c3d110,todo,,
 0x141c3d130,generated,,
 0x141c3d140,generated,,
@@ -4265,18 +4265,18 @@ address,status,rust_path,note
 0x141c42720,dropped,,nothing in the executable refers to it
 0x141c42740,dropped,,nothing in the executable refers to it
 0x141c42870,todo,,
-0x141c428b0,todo,,
+0x141c428b0,generated,,
 0x141c42a00,dropped,,nothing in the executable refers to it
 0x141c42a70,ported,f4_formats::nif::animation::ValueInterpolator,
 0x141c42ae0,ported,f4_formats::nif::Nif::get,
 0x141c42af0,todo,,
 0x141c42b40,todo,,
 0x141c42b80,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c42c10,todo,,
+0x141c42c10,generated,,
 0x141c42cf0,dropped,,nothing that the game calls leads to it
-0x141c42d60,todo,,
-0x141c42db0,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x141c42ed0,todo,,
+0x141c42d60,generated,,
+0x141c42db0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c42ed0,generated,,
 0x141c42ee0,todo,,
 0x141c42f30,todo,,
 0x141c42f40,todo,,
@@ -4293,11 +4293,11 @@ address,status,rust_path,note
 0x141c43270,generated,,
 0x141c43310,generated,,
 0x141c43320,dropped,,nothing in the executable refers to it
-0x141c43350,todo,,
-0x141c43360,todo,,
-0x141c43370,todo,,
-0x141c43380,todo,,
-0x141c43390,todo,,
+0x141c43350,generated,,
+0x141c43360,generated,,
+0x141c43370,generated,,
+0x141c43380,generated,,
+0x141c43390,generated,,
 0x141c433a0,todo,,
 0x141c434e0,dropped,,nothing in the executable refers to it
 0x141c43550,todo,,
@@ -4421,8 +4421,8 @@ address,status,rust_path,note
 0x141c466e0,dropped,,nothing in the executable refers to it
 0x141c46720,generated,,
 0x141c467a0,generated,,
-0x141c467b0,todo,,
-0x141c46890,todo,,
+0x141c467b0,generated,,
+0x141c46890,generated,,
 0x141c469d0,ported,f4_formats::nif::object::TextKeys,
 0x141c46af0,ported,f4_formats::nif::Nif::get,
 0x141c46b00,todo,,
@@ -4576,7 +4576,7 @@ address,status,rust_path,note
 0x141c4a6f0,todo,,
 0x141c4a700,todo,,
 0x141c4a710,todo,,
-0x141c4a720,todo,,
+0x141c4a720,generated,,
 0x141c4a800,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c4a810,ported,f4_formats::nif::Nif::get,
 0x141c4a820,todo,,
@@ -4584,92 +4584,92 @@ address,status,rust_path,note
 0x141c4a840,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c4a850,generated,,
 0x141c4a900,dropped,,nothing in the executable refers to it
-0x141c4a930,todo,,
-0x141c4aa70,todo,,
+0x141c4a930,ported,f4_scene::moving::Controller::update,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c4aa70,generated,,
 0x141c4aac0,todo,,
 0x141c4ab00,generated,,
 0x141c4ab10,dropped,,nothing in the executable refers to it
 0x141c4ab40,generated,,
 0x141c4abb0,generated,,
-0x141c4abc0,todo,,
+0x141c4abc0,generated,,
 0x141c4ac80,dropped,,nothing in the executable refers to it
 0x141c4ad00,todo,,
 0x141c4ae30,ported,f4_formats::nif::animation::Keys,
 0x141c4aea0,todo,,
 0x141c4af40,dropped,,nothing in the executable refers to it
-0x141c4afb0,todo,,
-0x141c4afd0,todo,,
-0x141c4b070,todo,,
+0x141c4afb0,generated,,
+0x141c4afd0,generated,,
+0x141c4b070,generated,,
 0x141c4b0d0,todo,,
-0x141c4b3b0,ported,f4_scene::particles::clock::value,
+0x141c4b3b0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c4b3f0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c4b450,todo,,
 0x141c4b470,dropped,,nothing in the executable refers to it
 0x141c4b4a0,dropped,,nothing in the executable refers to it
-0x141c4b570,todo,,
+0x141c4b570,generated,,
 0x141c4b640,dropped,,nothing in the executable refers to it
 0x141c4b6d0,todo,,
 0x141c4b7d0,ported,f4_formats::nif::animation::Keys,
 0x141c4b810,todo,,
 0x141c4b880,dropped,,nothing in the executable refers to it
-0x141c4b8c0,todo,,
-0x141c4b930,todo,,
-0x141c4b9d0,todo,,
+0x141c4b8c0,generated,,
+0x141c4b930,generated,,
+0x141c4b9d0,generated,,
 0x141c4ba30,todo,,
-0x141c4bf10,todo,,
-0x141c4c140,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x141c4c1c0,todo,,
-0x141c4c260,todo,,
+0x141c4bf10,ported,f4_scene::moving::path::Path::sharpest_curve,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c4c140,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c4c1c0,ported,f4_scene::moving::path::Path::velocity,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c4c260,ported,f4_scene::moving::path::Path::acceleration,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c4c2e0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c4c370,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c4c370,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x141c4c4a0,dropped,,nothing in the executable refers to it
 0x141c4c4f0,dropped,,nothing in the executable refers to it
-0x141c4c5f0,todo,,
+0x141c4c5f0,generated,,
 0x141c4c6b0,dropped,,nothing in the executable refers to it
 0x141c4c730,todo,,
 0x141c4c840,todo,,
-0x141c4c8a0,todo,,
-0x141c4c8e0,todo,,
-0x141c4c9b0,todo,,
+0x141c4c8a0,generated,,
+0x141c4c8e0,generated,,
+0x141c4c9b0,generated,,
 0x141c4ca10,todo,,
-0x141c4cc50,todo,,
+0x141c4cc50,ported,f4_scene::moving::keys::Turns::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c4cc90,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c4cd10,todo,,
+0x141c4cd10,ported,f4_scene::moving::keys::with_handles,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c4ce40,dropped,,nothing in the executable refers to it
 0x141c4ce70,dropped,,nothing in the executable refers to it
 0x141c4cea0,dropped,,nothing in the executable refers to it
-0x141c4cf30,todo,,
+0x141c4cf30,generated,,
 0x141c4d000,dropped,,nothing in the executable refers to it
 0x141c4d090,todo,,
 0x141c4d0a0,ported,f4_formats::nif::animation::Keys,
 0x141c4d120,todo,,
 0x141c4d130,todo,,
 0x141c4d180,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c4d1d0,todo,,
+0x141c4d1d0,ported,f4_scene::moving::keys::Switches::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c4d3b0,todo,,
 0x141c4d420,dropped,,nothing in the executable refers to it
 0x141c4d440,todo,,
-0x141c4d450,todo,,
-0x141c4d460,todo,,
-0x141c4d470,todo,,
+0x141c4d450,generated,,
+0x141c4d460,generated,,
+0x141c4d470,generated,,
 0x141c4d480,todo,,
-0x141c4d4a0,todo,,
+0x141c4d4a0,ported,f4_scene::moving::keys::Switches::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c4d4b0,todo,,
 0x141c4d4c0,todo,,
-0x141c4d4d0,todo,,
+0x141c4d4d0,generated,,
 0x141c4d590,dropped,,nothing in the executable refers to it
 0x141c4d610,todo,,
 0x141c4d750,ported,f4_formats::nif::animation::RotationKeys,
 0x141c4d840,todo,,
 0x141c4d950,dropped,,nothing in the executable refers to it
-0x141c4da20,todo,,
-0x141c4db10,todo,,
-0x141c4dc20,todo,,
+0x141c4da20,generated,,
+0x141c4db10,generated,,
+0x141c4dc20,generated,,
 0x141c4dc80,todo,,
-0x141c4ddf0,todo,,
+0x141c4ddf0,ported,f4_scene::moving::keys::Turns::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c4dfd0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c4e100,todo,,
-0x141c4e180,todo,,
+0x141c4e100,ported,f4_scene::moving::keys::with_directions,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c4e180,generated,,
 0x141c4e200,dropped,,nothing in the executable refers to it
 0x141c4e270,todo,,
 0x141c4e310,dropped,,nothing in the executable refers to it
@@ -4684,57 +4684,57 @@ address,status,rust_path,note
 0x141c4e920,todo,,
 0x141c4e9f0,dropped,,nothing in the executable refers to it
 0x141c4ea10,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c4ea20,todo,,
+0x141c4ea20,generated,,
 0x141c4eae0,dropped,,nothing in the executable refers to it
 0x141c4eb60,todo,,
 0x141c4ec60,todo,,
-0x141c4ecc0,todo,,
-0x141c4ece0,todo,,
-0x141c4ed80,todo,,
+0x141c4ecc0,generated,,
+0x141c4ece0,generated,,
+0x141c4ed80,generated,,
 0x141c4ede0,todo,,
-0x141c4ef80,ported,f4_scene::particles::clock::value,
+0x141c4ef80,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c4efb0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c4efc0,todo,,
 0x141c4efd0,dropped,,nothing in the executable refers to it
-0x141c4eff0,todo,,
+0x141c4eff0,generated,,
 0x141c4f0c0,dropped,,nothing in the executable refers to it
 0x141c4f150,todo,,
 0x141c4f250,todo,,
-0x141c4f2b0,todo,,
-0x141c4f2d0,todo,,
-0x141c4f370,todo,,
+0x141c4f2b0,generated,,
+0x141c4f2d0,generated,,
+0x141c4f370,generated,,
 0x141c4f3d0,todo,,
 0x141c4f5a0,todo,,
-0x141c4f5b0,todo,,
-0x141c4f610,todo,,
-0x141c4f650,todo,,
+0x141c4f5b0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c4f610,ported,f4_scene::moving::path::Path::velocity,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c4f650,ported,f4_scene::moving::path::Path::acceleration,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c4f690,dropped,,nothing in the executable refers to it
 0x141c4f6c0,dropped,,nothing in the executable refers to it
 0x141c4f750,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c4f760,todo,,
-0x141c4f770,todo,,
+0x141c4f770,generated,,
 0x141c4f830,dropped,,nothing in the executable refers to it
 0x141c4f8b0,todo,,
 0x141c4f9c0,todo,,
-0x141c4fa20,todo,,
-0x141c4fa50,todo,,
-0x141c4fb20,todo,,
+0x141c4fa20,generated,,
+0x141c4fa50,generated,,
+0x141c4fb20,generated,,
 0x141c4fb80,todo,,
-0x141c4fdc0,todo,,
+0x141c4fdc0,ported,f4_scene::moving::keys::Turns::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c4fde0,todo,,
 0x141c4fdf0,dropped,,nothing in the executable refers to it
 0x141c4fe20,dropped,,nothing in the executable refers to it
 0x141c4fe50,dropped,,nothing in the executable refers to it
 0x141c4fee0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c4fef0,todo,,
+0x141c4fef0,generated,,
 0x141c4ffb0,dropped,,nothing in the executable refers to it
 0x141c50030,todo,,
 0x141c50130,todo,,
-0x141c50190,todo,,
-0x141c501b0,todo,,
-0x141c50250,todo,,
+0x141c50190,generated,,
+0x141c501b0,generated,,
+0x141c50250,generated,,
 0x141c502b0,todo,,
-0x141c50450,ported,f4_scene::particles::clock::is_on,
+0x141c50450,ported,f4_scene::moving::keys::is_on,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c50490,dropped,,nothing in the executable refers to it
 0x141c504c0,dropped,,nothing in the executable refers to it
 0x141c50550,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
@@ -4751,98 +4751,98 @@ address,status,rust_path,note
 0x141c50bb0,dropped,,nothing in the executable refers to it
 0x141c50be0,dropped,,nothing in the executable refers to it
 0x141c50c70,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c50c80,todo,,
+0x141c50c80,generated,,
 0x141c50d40,dropped,,nothing in the executable refers to it
 0x141c50dc0,todo,,
 0x141c50ec0,todo,,
-0x141c50f20,todo,,
-0x141c50f40,todo,,
-0x141c50fe0,todo,,
+0x141c50f20,generated,,
+0x141c50f40,generated,,
+0x141c50fe0,generated,,
 0x141c51040,todo,,
-0x141c511e0,todo,,
+0x141c511e0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c51200,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c51210,todo,,
 0x141c51230,dropped,,nothing in the executable refers to it
 0x141c51260,generated,,
-0x141c512f0,todo,,
+0x141c512f0,generated,,
 0x141c513c0,dropped,,nothing in the executable refers to it
 0x141c51450,todo,,
 0x141c51550,todo,,
-0x141c515b0,todo,,
-0x141c515d0,todo,,
-0x141c51670,todo,,
+0x141c515b0,generated,,
+0x141c515d0,generated,,
+0x141c51670,generated,,
 0x141c516d0,todo,,
 0x141c518a0,todo,,
-0x141c518b0,todo,,
+0x141c518b0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c518f0,todo,,
 0x141c51930,todo,,
 0x141c51970,dropped,,nothing in the executable refers to it
 0x141c519a0,dropped,,nothing in the executable refers to it
 0x141c51a30,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
 0x141c51a40,todo,,
-0x141c51a50,todo,,
+0x141c51a50,generated,,
 0x141c51b10,dropped,,nothing in the executable refers to it
 0x141c51b90,todo,,
 0x141c51ca0,todo,,
-0x141c51d00,todo,,
-0x141c51d30,todo,,
-0x141c51e00,todo,,
+0x141c51d00,generated,,
+0x141c51d30,generated,,
+0x141c51e00,generated,,
 0x141c51e60,todo,,
-0x141c520a0,todo,,
+0x141c520a0,ported,f4_scene::moving::keys::Turns::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c520f0,todo,,
 0x141c52100,dropped,,nothing in the executable refers to it
 0x141c52130,dropped,,nothing in the executable refers to it
 0x141c52160,dropped,,nothing in the executable refers to it
 0x141c521f0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c52200,todo,,
+0x141c52200,generated,,
 0x141c522c0,dropped,,nothing in the executable refers to it
 0x141c52340,todo,,
 0x141c52490,ported,f4_formats::nif::animation::Keys,
 0x141c52520,todo,,
 0x141c525e0,dropped,,nothing in the executable refers to it
-0x141c52670,todo,,
-0x141c526a0,todo,,
-0x141c52740,todo,,
+0x141c52670,generated,,
+0x141c526a0,generated,,
+0x141c52740,generated,,
 0x141c527a0,todo,,
-0x141c52970,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c52970,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x141c529b0,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c52a30,ported,f4_scene::particles::clock::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x141c52b40,ported,f4_scene::particles::clock::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c52a30,ported,f4_scene::moving::keys::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c52b40,ported,f4_scene::moving::keys::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x141c52c60,dropped,,nothing in the executable refers to it
 0x141c52c90,dropped,,nothing in the executable refers to it
-0x141c52d50,todo,,
+0x141c52d50,generated,,
 0x141c52e20,dropped,,nothing in the executable refers to it
 0x141c52eb0,todo,,
 0x141c53000,ported,f4_formats::nif::animation::Keys,
 0x141c53090,todo,,
 0x141c53150,dropped,,nothing in the executable refers to it
-0x141c531e0,todo,,
-0x141c53260,todo,,
-0x141c53300,todo,,
+0x141c531e0,generated,,
+0x141c53260,generated,,
+0x141c53300,generated,,
 0x141c53360,todo,,
-0x141c53550,todo,,
-0x141c53780,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x141c53800,todo,,
-0x141c538a0,todo,,
+0x141c53550,ported,f4_scene::moving::path::Path::sharpest_curve,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c53780,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c53800,ported,f4_scene::moving::path::Path::velocity,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
+0x141c538a0,ported,f4_scene::moving::path::Path::acceleration,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c53920,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c53a20,ported,f4_scene::particles::clock::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x141c53cb0,ported,f4_scene::particles::clock::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c53a20,ported,f4_scene::moving::keys::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c53cb0,ported,f4_scene::moving::keys::with_directions,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x141c53f00,dropped,,nothing in the executable refers to it
 0x141c53f30,dropped,,nothing in the executable refers to it
-0x141c53fc0,todo,,
+0x141c53fc0,generated,,
 0x141c54080,dropped,,nothing in the executable refers to it
 0x141c54100,todo,,
 0x141c54260,ported,f4_formats::nif::animation::Keys,
 0x141c542f0,todo,,
 0x141c543b0,dropped,,nothing in the executable refers to it
-0x141c54440,todo,,
-0x141c544b0,todo,,
-0x141c54580,todo,,
+0x141c54440,generated,,
+0x141c544b0,generated,,
+0x141c54580,generated,,
 0x141c545e0,todo,,
-0x141c54820,todo,,
+0x141c54820,ported,f4_scene::moving::keys::Turns::at,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
 0x141c54860,dropped,,nothing in the executable asks whether two scene objects or keys are equal: only these functions call each other
-0x141c54910,todo,,
-0x141c549c0,todo,,
+0x141c54910,ported,f4_scene::moving::keys::with_handles,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c549c0,ported,f4_scene::moving::keys::tense_handles,crates/f4-oracle/tests/moving_meshes.rs::meshes_with_rare_things_move_as_in_the_game
 0x141c54e10,dropped,,nothing in the executable refers to it
 0x141c54e40,dropped,,nothing in the executable refers to it
 0x141c54e70,dropped,,nothing in the executable refers to it
@@ -4865,7 +4865,7 @@ address,status,rust_path,note
 0x141c555f0,dropped,,nothing in the executable refers to it
 0x141c55640,generated,,
 0x141c55650,dropped,,nothing in the executable refers to it
-0x141c55660,todo,,
+0x141c55660,generated,,
 0x141c55670,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c55680,ported,f4_formats::nif::Nif::get,
 0x141c55690,todo,,
@@ -4874,8 +4874,8 @@ address,status,rust_path,note
 0x141c556c0,todo,,
 0x141c55730,todo,,
 0x141c557c0,todo,,
-0x141c55830,todo,,
-0x141c55860,todo,,
+0x141c55830,generated,,
+0x141c55860,generated,,
 0x141c55870,generated,,
 0x141c558e0,generated,,
 0x141c558f0,todo,,
@@ -4904,7 +4904,7 @@ address,status,rust_path,note
 0x141c56050,generated,,
 0x141c56110,generated,,
 0x141c56120,dropped,,nothing in the executable refers to it
-0x141c56140,todo,,
+0x141c56140,generated,,
 0x141c56150,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c56160,ported,f4_formats::nif::Nif::get,
 0x141c56170,todo,,
@@ -4913,11 +4913,11 @@ address,status,rust_path,note
 0x141c561a0,todo,,
 0x141c56230,todo,,
 0x141c562e0,todo,,
-0x141c56350,todo,,
-0x141c56380,todo,,
+0x141c56350,generated,,
+0x141c56380,generated,,
 0x141c56390,generated,,
 0x141c56400,generated,,
-0x141c56410,todo,,
+0x141c56410,generated,,
 0x141c56420,ported,f4_formats::nif::animation::InterpolatedController,
 0x141c56430,ported,f4_formats::nif::Nif::get,
 0x141c56440,todo,,
@@ -4926,8 +4926,8 @@ address,status,rust_path,note
 0x141c56470,todo,,
 0x141c564e0,todo,,
 0x141c56570,todo,,
-0x141c565e0,todo,,
-0x141c56610,todo,,
+0x141c565e0,generated,,
+0x141c56610,generated,,
 0x141c56620,generated,,
 0x141c56690,generated,,
 0x141c566a0,todo,,
@@ -4947,9 +4947,9 @@ address,status,rust_path,note
 0x141c56ba0,ported,f4_formats::nif::object::TextKey,
 0x141c56c00,todo,,
 0x141c56c60,todo,,
-0x141c56c80,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
-0x141c56cb0,ported,f4_scene::particles::clock::value,
-0x141c56d30,ported,f4_scene::particles::clock::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c56c80,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
+0x141c56cb0,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/moving_meshes.rs::meshes_move_as_in_the_game
+0x141c56d30,ported,f4_scene::moving::keys::value,crates/f4-oracle/tests/layers/effects.rs::looks_change_as_in_the_game
 0x141c56db0,todo,,
 0x141c56ec0,todo,,
 0x141c56f90,todo,,
@@ -6233,46 +6233,46 @@ address,status,rust_path,note
 0x142972430,todo,,
 0x142972490,dropped,,nothing in the executable refers to it
 0x1429724e0,generated,,
-0x142972530,dropped,,nothing that the game calls leads to it
+0x142972530,todo,,
 0x142972550,dropped,,nothing in the executable refers to it
 0x142972580,dropped,,nothing in the executable refers to it
 0x1429725f0,dropped,,nothing in the executable refers to it
 0x142972770,dropped,,nothing in the executable refers to it
-0x1429727f0,dropped,,nothing that the game calls leads to it
+0x1429727f0,todo,,
 0x1429728f0,dropped,,nothing in the executable refers to it
 0x142972990,dropped,,nothing in the executable refers to it
 0x1429729e0,dropped,,nothing in the executable refers to it
 0x142972a40,dropped,,nothing in the executable refers to it
-0x142972aa0,dropped,,nothing in the executable refers to it
+0x142972aa0,todo,,
 0x142972b70,dropped,,nothing in the executable refers to it
 0x142972bd0,dropped,,nothing in the executable refers to it
-0x142972c20,dropped,,nothing in the executable refers to it
-0x142972d40,dropped,,nothing in the executable refers to it
-0x142972e60,dropped,,nothing in the executable refers to it
-0x142972f90,dropped,,nothing that the game calls leads to it
+0x142972c20,todo,,
+0x142972d40,todo,,
+0x142972e60,todo,,
+0x142972f90,todo,,
 0x142973170,dropped,,nothing in the executable refers to it
 0x142973200,dropped,,nothing in the executable refers to it
 0x142973290,dropped,,nothing in the executable refers to it
 0x142973320,dropped,,nothing in the executable refers to it
-0x1429733d0,dropped,,nothing in the executable refers to it
-0x1429734d0,dropped,,nothing in the executable refers to it
-0x1429735b0,dropped,,nothing that the game calls leads to it
+0x1429733d0,todo,,
+0x1429734d0,todo,,
+0x1429735b0,todo,,
 0x142973700,dropped,,nothing in the executable refers to it
 0x1429737b0,dropped,,nothing in the executable refers to it
 0x142973890,todo,,
 0x142973910,dropped,,nothing in the executable refers to it
-0x142973980,dropped,,nothing in the executable refers to it
-0x142973c40,dropped,,nothing in the executable refers to it
-0x142973fd0,dropped,,nothing in the executable refers to it
-0x142974410,dropped,,nothing in the executable refers to it
+0x142973980,todo,,
+0x142973c40,todo,,
+0x142973fd0,todo,,
+0x142974410,todo,,
 0x1429744f0,dropped,,nothing in the executable refers to it
 0x1429745c0,dropped,,nothing in the executable refers to it
 0x142974670,dropped,,nothing in the executable refers to it
 0x142974740,dropped,,nothing in the executable refers to it
 0x142974810,dropped,,nothing in the executable refers to it
 0x142974900,dropped,,nothing in the executable refers to it
-0x142974930,dropped,,nothing in the executable refers to it
-0x142974a10,dropped,,nothing in the executable refers to it
+0x142974930,todo,,
+0x142974a10,todo,,
 0x142974af0,dropped,,nothing in the executable refers to it
 0x142974b80,dropped,,nothing in the executable refers to it
 0x142974c30,dropped,,nothing in the executable refers to it
@@ -6290,13 +6290,13 @@ address,status,rust_path,note
 0x142974f00,dropped,,nothing in the executable refers to it
 0x142974f60,todo,,
 0x142974ff0,todo,,
-0x142975070,dropped,,nothing that the game calls leads to it
+0x142975070,todo,,
 0x1429750e0,dropped,,nothing in the executable refers to it
-0x142975130,dropped,,nothing in the executable refers to it
-0x1429752d0,dropped,,nothing that the game calls leads to it
+0x142975130,todo,,
+0x1429752d0,todo,,
 0x1429753d0,dropped,,nothing in the executable refers to it
 0x142975470,dropped,,nothing in the executable refers to it
-0x1429754d0,dropped,,nothing in the executable refers to it
+0x1429754d0,todo,,
 0x142975590,dropped,,nothing in the executable refers to it
 0x1429757c0,dropped,,nothing in the executable refers to it
 0x142975970,dropped,,nothing in the executable refers to it
@@ -6529,7 +6529,7 @@ address,status,rust_path,note
 0x142af08c0,generated,,
 0x142af08e0,generated,,
 0x142af0900,generated,,
-0x142af0930,todo,,
+0x142af0930,generated,,
 0x142af0960,generated,,
 0x142af0980,generated,,
 0x142af09b0,generated,,
@@ -6566,7 +6566,7 @@ address,status,rust_path,note
 0x142af1040,generated,,
 0x142af1060,generated,,
 0x142af1080,generated,,
-0x142af10b0,todo,,
+0x142af10b0,generated,,
 0x142af10e0,generated,,
 0x142af1100,generated,,
 0x142af1120,generated,,
@@ -6575,16 +6575,16 @@ address,status,rust_path,note
 0x142af11a0,generated,,
 0x142af11c0,generated,,
 0x142af11e0,generated,,
-0x142af1210,todo,,
+0x142af1210,generated,,
 0x142af1230,todo,,
 0x142af1270,todo,,
-0x142af1290,todo,,
+0x142af1290,generated,,
 0x142af12d0,generated,,
 0x142af12f0,generated,,
-0x142af1320,todo,,
-0x142af1340,todo,,
-0x142af1360,todo,,
-0x142af13a0,todo,,
+0x142af1320,generated,,
+0x142af1340,generated,,
+0x142af1360,generated,,
+0x142af13a0,generated,,
 0x142af13c0,generated,,
 0x142af13e0,generated,,
 0x142af1400,generated,,
@@ -6667,33 +6667,33 @@ address,status,rust_path,note
 0x142af1eb0,generated,,
 0x142af1ed0,generated,,
 0x142af1ef0,generated,,
-0x142af1f20,todo,,
-0x142af1f40,todo,,
+0x142af1f20,generated,,
+0x142af1f40,generated,,
 0x142af1f60,generated,,
 0x142af1f80,generated,,
-0x142af1fb0,todo,,
-0x142af1fd0,todo,,
+0x142af1fb0,generated,,
+0x142af1fd0,generated,,
 0x142af1ff0,generated,,
 0x142af2010,generated,,
-0x142af2040,todo,,
+0x142af2040,generated,,
 0x142af2060,todo,,
-0x142af2080,todo,,
-0x142af20a0,todo,,
+0x142af2080,generated,,
+0x142af20a0,generated,,
 0x142af20c0,generated,,
 0x142af20e0,generated,,
-0x142af2110,todo,,
-0x142af2130,todo,,
+0x142af2110,generated,,
+0x142af2130,generated,,
 0x142af2150,todo,,
-0x142af2170,todo,,
-0x142af2190,todo,,
+0x142af2170,generated,,
+0x142af2190,generated,,
 0x142af21b0,generated,,
 0x142af21d0,generated,,
-0x142af2200,todo,,
-0x142af2220,todo,,
-0x142af2240,todo,,
+0x142af2200,generated,,
+0x142af2220,generated,,
+0x142af2240,generated,,
 0x142af2260,generated,,
 0x142af2280,generated,,
-0x142af22b0,todo,,
+0x142af22b0,generated,,
 0x142af22d0,generated,,
 0x142af22f0,generated,,
 0x142af2310,generated,,

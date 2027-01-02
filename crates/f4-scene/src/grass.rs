@@ -10,7 +10,6 @@
 //! [`Visibility`] says from how far away grass is seen and which cells lose theirs.
 
 mod bed;
-mod surface;
 mod visibility;
 
 use f4_core::{random::Random, settings::settings};
@@ -24,6 +23,7 @@ use f4_forms::{
 use glam::{Vec2, Vec3};
 use half::f16;
 
+use crate::land::surface::Surface;
 use bed::Bed;
 pub use visibility::Visibility;
 
@@ -91,6 +91,11 @@ pub struct Plant {
 }
 
 impl<'a> Site<'a> {
+    /// The shape of its ground.
+    fn surface(&self) -> Surface<'a> {
+        Surface { cell: self.cell, land: self.land, height: self.height }
+    }
+
     /// The land of a cell, or nothing for a room. `world` is the one that the heights of land and water come from, which
     /// may be a parent of the cell's own.
     pub fn new(cell: &Cell, land: &'a Land, world: &World) -> Option<Self> {

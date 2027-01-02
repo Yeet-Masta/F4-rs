@@ -8,14 +8,17 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+bitflags.workspace = true
 f4-core.workspace = true
 f4-formats.workspace = true
 f4-forms.workspace = true
 f4-gameplay.workspace = true
 f4-physics.workspace = true
 f4-platform.workspace = true
+f4-save.workspace = true
 f4-scene.workspace = true
 f4-script.workspace = true
 f4-ui.workspace = true
 f4-world.workspace = true
 glam.workspace = true
+thiserror.workspace = true

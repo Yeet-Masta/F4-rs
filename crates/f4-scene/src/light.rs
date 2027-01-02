@@ -20,6 +20,9 @@ use f4_render::{
 };
 use glam::{Vec2, Vec3};
 
+pub mod flicker;
+pub mod rooms;
+
 /// The box that a lamp only shines in, if it is linked to one. `others` are the things in its cell.
 pub fn lamp_box<'a>(
     thing: &PlacedObject,

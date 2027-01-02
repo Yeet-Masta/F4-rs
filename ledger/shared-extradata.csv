@@ -27,7 +27,7 @@ address,status,rust_path,note
 0x14003d600,todo,,
 0x14003d770,todo,,
 0x14003d9b0,todo,,
-0x14003da00,todo,,
+0x14003da00,ported,f4_gameplay::saved::inventory::saved_mods,crates/f4-oracle/tests/save_load.rs::inventories_go_into_the_game_and_back
 0x14003dba0,todo,,
 0x14003dbe0,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
 0x14003dc10,ported,f4_gameplay::inventory::stack::has_same_parts,crates/f4-oracle/tests/inventories/main.rs::the_same_things_are_alike
@@ -548,8 +548,8 @@ address,status,rust_path,note
 0x140089600,todo,,
 0x140089630,todo,,
 0x1400896f0,todo,,
-0x1400897f0,todo,,
-0x140089910,todo,,
+0x1400897f0,ported,f4_world::world::large::LargeReferences::hold,crates/f4-oracle/tests/worlds.rs::large_things_reach_as_far
+0x140089910,ported,f4_world::world::large::LargeReferences::let_go,crates/f4-oracle/tests/worlds.rs::large_things_reach_as_far
 0x1400899e0,todo,,
 0x140089b00,todo,,
 0x140089bc0,todo,,
@@ -2261,8 +2261,8 @@ address,status,rust_path,note
 0x1400c0c70,todo,,
 0x1400c0cd0,todo,,
 0x1400c0e30,todo,,
-0x1400c0e80,todo,,
-0x1400c1170,todo,,
+0x1400c0e80,ported,f4_world::saved::extra::GivenName::from,crates/f4-oracle/tests/save_load.rs::extra_data_changes_as_in_the_game
+0x1400c1170,ported,f4_world::saved::extra::ChangedName::from,crates/f4-oracle/tests/save_load.rs::extra_data_changes_as_in_the_game
 0x1400c1310,todo,,
 0x1400c14f0,todo,,
 0x1400c1590,todo,,
@@ -2412,8 +2412,8 @@ address,status,rust_path,note
 0x1400c8cd0,todo,,
 0x1400c8fb0,todo,,
 0x1400c9030,todo,,
-0x1400c90a0,todo,,
-0x1400c9100,todo,,
+0x1400c90a0,ported,f4_save::extra::Override,crates/f4-oracle/tests/save_load.rs::a_no_is_not_a_yes
+0x1400c9100,ported,f4_save::extra::Override,crates/f4-oracle/tests/save_load.rs::a_no_is_not_a_yes
 0x1400c9150,todo,,
 0x1400c91a0,todo,,
 0x1400c91c0,todo,,
@@ -3112,7 +3112,7 @@ address,status,rust_path,note
 0x1400e03d0,todo,,
 0x1400e0620,todo,,
 0x1400e0660,todo,,
-0x1400e06d0,todo,,
+0x1400e06d0,ported,f4_world::saved::extra::References::extra_data,crates/f4-oracle/tests/save_load.rs::extra_data_changes_as_in_the_game
 0x1400e0840,todo,,
 0x1400e08c0,dropped,,nothing in the executable refers to it
 0x1400e0940,dropped,,nothing in the executable refers to it

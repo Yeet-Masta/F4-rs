@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod cell;
+pub mod cloth;
 pub mod collision;
 pub mod decals;
 pub mod distant;
@@ -17,6 +18,7 @@ pub mod light;
 pub mod limbs;
 pub mod mesh;
 pub mod model;
+pub mod moving;
 pub mod particles;
 pub mod sky;
 pub mod temporary;

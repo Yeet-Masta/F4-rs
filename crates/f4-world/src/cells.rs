@@ -19,7 +19,7 @@ pub mod nearby;
 mod reading;
 pub mod reset;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -165,6 +165,11 @@ impl Cells {
         self.origins.get(key).map(|origin| &origin.thing)
     }
 
+    /// The cell that has the record of a reference in the plugins.
+    pub(crate) fn home(&self, key: ReferenceKey) -> Option<Place> {
+        self.origins.get(key).map(|origin| origin.place)
+    }
+
     /// The references that are remembered while their cell is not loaded, or for as long as they are taken away.
     pub fn kept(&self) -> impl Iterator<Item = &Kept> {
         self.kept.values()
@@ -225,6 +230,12 @@ impl Cells {
             return Moved::Stays;
         }
         reference.changes |= ReferenceChanges::CELL;
+        self.put_into(key, place, game)
+    }
+
+    /// Does what [`move_to`](Self::move_to) does, but notes no change: a save says itself what changed.
+    pub(crate) fn put_into(&mut self, key: ReferenceKey, place: Place, game: &mut Game<'_>) -> Moved {
+        let Some(reference) = game.references.get(key) else { return Moved::Stays };
         let is_always_there = is_always_there(reference);
         let is_person = game.references.actor(key).is_some();
         self.take_out(key);
@@ -236,6 +247,22 @@ impl Cells {
         } else {
             self.keep(key, place, game.references);
             Moved::Gone
+        }
+    }
+
+    /// Puts some things of a cell into the world that is not loaded, as their records say. A save needs that for what it
+    /// has in another cell than the plugins, and for what has to be there always from now on.
+    pub(crate) fn bring(&mut self, place: Place, ids: &[FormId], game: &mut Game<'_>) {
+        let things = self.records.read(place).unwrap_or_else(|problem| {
+            self.problems.push((place, problem));
+            Vec::new()
+        });
+        let cell = self.cell_of(place, game.forms);
+        for thing in things.into_iter().filter(|thing| ids.contains(&thing.id())) {
+            if let Ok(key) = place_as_read(&thing, game.references, cell, game.forms) {
+                self.origins.insert(key, Origin { thing: Arc::new(thing), place });
+                self.add_to(place, key);
+            }
         }
     }
 
@@ -513,7 +540,11 @@ fn place_as_read(
 
 /// Does something with a reference that is not there yet. What is only there with it comes or goes, too, but that
 /// follows from the plugins and is not noted as a change.
-fn noting_nothing<R>(references: &mut References, id: FormId, action: impl FnOnce(&mut References) -> R) -> R {
+pub(crate) fn noting_nothing<R>(
+    references: &mut References,
+    id: FormId,
+    action: impl FnOnce(&mut References) -> R,
+) -> R {
     let mut dependent = references.extra.enabling.children(id).to_vec();
     let mut next = 0;
     while let Some(&child) = dependent.get(next) {
