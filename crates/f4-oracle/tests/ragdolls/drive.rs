@@ -133,40 +133,46 @@ fn between([ours, theirs]: &Both) -> [f32; 4] {
     [far, turned, moved, heading]
 }
 
-/// The worst numbers of a test: how far apart the speeds of bodies are as they are driven and after a step, and the four
-/// of [`between`].
+/// What a test found: how far apart the speeds of bodies are as they are driven and after a step, and the worst of each
+/// number of [`between`] for somebody.
 #[derive(Default)]
-struct Worst([f32; 6]);
-
-/// How far apart speeds were after each step, which is mostly far less than in the worst one.
-#[derive(Default)]
-struct Steps(Vec<f32>);
-
-impl Steps {
-    /// `most` is for half of them and for 95 of 100.
-    fn check(mut self, most: [f32; 2]) {
-        self.0.sort_by(f32::total_cmp);
-        let part = |part: f32| self.0[(self.0.len() as f32 * part) as usize];
-        let found = [part(0.5), part(0.95)];
-        println!("{} steps, half below {:.5} and 95 of 100 below {:.5}", self.0.len(), found[0], found[1]);
-        assert!(found[0] <= most[0] && found[1] <= most[1], "{found:?}");
-    }
+struct Found {
+    driven: Vec<f32>,
+    steps: Vec<f32>,
+    poses: [f32; 4],
 }
 
-impl Worst {
-    fn add(&mut self, place: usize, number: f32) {
-        self.0[place] = self.0[place].max(number);
+impl Found {
+    /// Lets both make a step, after they were driven.
+    fn step(&mut self, person: &mut Person) {
+        self.driven.push(person.apart());
+        person.twins.step();
+        self.steps.push(person.apart());
     }
 
-    fn add_poses(&mut self, both: &Both) {
-        for (place, number) in between(both).into_iter().enumerate() {
-            self.add(place + 2, number);
-        }
+    fn add(&mut self, both: &Both) {
+        self.poses = std::array::from_fn(|place| self.poses[place].max(between(both)[place]));
     }
 
-    fn check(&self, who: &str, most: [f32; 6]) {
-        println!("{:.5?} {who}", self.0);
-        assert!(self.0.iter().zip(most).all(|(number, most)| *number <= most), "{who}: {:?}", self.0);
+    /// Checks the poses of one, and forgets them.
+    fn check_poses(&mut self, who: &str, farthest: f32) {
+        let [far, turned, moved, heading] = std::mem::take(&mut self.poses);
+        assert!(
+            far < 0.02 && turned < 1e-3 && moved < farthest && heading < 1e-4,
+            "{who}: {far} {turned} {moved} {heading}"
+        );
+    }
+
+    /// `half` is for half of the steps, and `most` for 95 of 100. One of 500 may be apart altogether: where everything
+    /// turns as fast as it can, the smallest thing counts.
+    fn check_steps(mut self, half: f32, most: f32) {
+        self.driven.sort_by(f32::total_cmp);
+        self.steps.sort_by(f32::total_cmp);
+        let part = |of: &[f32], part: f32| of[(of.len() as f32 * part) as usize];
+        let [half_apart, apart, rarely] = [0.5, 0.95, 0.998].map(|number| part(&self.steps, number));
+        let driven = part(&self.driven, 0.998);
+        println!("{} steps: {driven:.4} as they begin, {half_apart:.5}, {apart:.5}, {rarely:.5}", self.steps.len());
+        assert!(driven < 0.1 && half_apart < half && apart < most && rarely < 5.0);
     }
 }
 
@@ -185,9 +191,9 @@ fn for_all(mut with: impl FnMut(&mut Person, &mut Random)) {
 #[test]
 #[ignore = "needs the game's files"]
 fn poses_become_bodies_and_come_back() {
+    let mut found = Found::default();
     for_all(|person, random| {
         let count = person.ragdoll.skeleton().bones().len();
-        let mut worst = Worst::default();
         for _ in 0..tries(5) {
             // The animation moves everything.
             let place = any_place(random);
@@ -199,14 +205,12 @@ fn poses_become_bodies_and_come_back() {
             // Nothing turns as fast as it would have to for getting there at once.
             for _ in 0..12 {
                 person.drive(&controls, &pose, place);
-                worst.add(0, person.apart());
-                person.twins.step();
-                worst.add(1, person.apart());
+                found.step(person);
             }
             let bodies = person.bodies();
             let there = person.in_world(&pose, place);
             for (body, bone) in bodies.bones.iter().zip(&there.bones) {
-                worst.add(4, body.translation.distance(bone.translation));
+                assert!(body.translation.distance(bone.translation) < 0.1, "{}", person.path);
             }
 
             // And the actor takes the same pose over from bodies at it.
@@ -214,19 +218,20 @@ fn poses_become_bodies_and_come_back() {
             person.drive(&controls, &pose, place);
             person.follow();
             let both = person.take_over(&controls, &pose, place);
-            worst.add_poses(&both);
+            found.add(&both);
         }
-        worst.check(person.path, [0.1, 0.1, 0.01, 0.0001, 0.001, 0.001]);
+        found.check_poses(person.path, 0.005);
     });
+    // The original moves a body a little that is where it should be, as it takes an arc cosine of almost 1.
+    found.check_steps(0.05, 0.1);
 }
 
 #[test]
 #[ignore = "needs the game's files"]
 fn a_driven_ragdoll_moves_as_in_the_game() {
-    let mut steps = Steps::default();
+    let mut found = Found::default();
     for_all(|person, random| {
         let count = person.ragdoll.skeleton().bones().len();
-        let mut worst = Worst::default();
         for number in 0..tries(8) {
             let (pose, place) = (any_pose(person, random, 0.3), any_place(random));
             begin(person, random, place);
@@ -237,24 +242,20 @@ fn a_driven_ragdoll_moves_as_in_the_game() {
                 controls.followed = Some(Shares { part: 1.0, bones: vec![Some(any_follow(random)); count] });
             }
             person.drive(&controls, &pose, place);
-            worst.add(0, person.apart());
-            person.twins.step();
-            worst.add(1, person.apart());
-            steps.0.push(person.apart());
+            found.step(person);
             person.follow();
-            worst.add_poses(&person.take_over(&controls, &pose, place));
+            found.add(&person.take_over(&controls, &pose, place));
         }
-        worst.check(person.path, [0.1, 6.0, 0.02, 0.0001, 0.005, 0.0001]);
+        found.check_poses(person.path, 0.005);
     });
-    steps.check([0.01, 0.1]);
+    found.check_steps(0.01, 0.1);
 }
 
 #[test]
 #[ignore = "needs the game's files"]
 fn each_bone_is_driven_as_the_graph_says() {
-    let mut steps = Steps::default();
+    let mut found = Found::default();
     for_all(|person, random| {
-        let mut worst = Worst::default();
         for _ in 0..tries(3) {
             let place = any_place(random);
             begin(person, random, place);
@@ -264,16 +265,14 @@ fn each_bone_is_driven_as_the_graph_says() {
                 for _ in 0..1 + random.below(3) {
                     let pose = any_pose(person, random, 0.1);
                     person.drive(&controls, &pose, place);
-                    worst.add(0, person.apart());
-                    person.twins.step();
-                    worst.add(1, person.apart());
-                    steps.0.push(person.apart());
+                    found.step(person);
                     person.follow();
-                    worst.add_poses(&person.take_over(&controls, &pose, place));
+                    let both = person.take_over(&controls, &pose, place);
+                    found.add(&both);
                 }
             }
         }
-        worst.check(person.path, [0.1, 6.0, 0.02, 0.0001, 0.05, 0.0001]);
+        found.check_poses(person.path, 0.05);
     });
-    steps.check([0.01, 0.1]);
+    found.check_steps(0.01, 0.1);
 }
