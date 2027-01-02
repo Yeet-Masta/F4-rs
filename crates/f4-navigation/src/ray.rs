@@ -5,6 +5,7 @@ use glam::{Vec2, Vec3};
 
 use crate::{
     angle::{self, Arc, Side},
+    doors::Doorkeeper,
     meshes::{EdgeAt, Location, Meshes},
     plane,
     walker::{Moves, Surface, Walker},
@@ -28,26 +29,35 @@ pub(crate) struct Crossing {
 }
 
 /// Goes straight from a place on a mesh to a position. Gives the place there, or nothing if the way is not open.
-///
-/// Where an edge leads to another mesh that does not quite fit, the way goes on from the closest point over there.
 pub(crate) fn cast(
     meshes: &Meshes,
     start: Location,
     goal: Vec3,
-    mut can_cross: impl FnMut(&Crossing) -> bool,
+    can_cross: impl FnMut(&Crossing) -> bool,
 ) -> Option<Location> {
+    reach(meshes, start, goal, can_cross).ok()
+}
+
+/// Goes straight from a place on a mesh to a position. Gives the place there, or as an error the one where the way ends.
+///
+/// Where an edge leads to another mesh that does not quite fit, the way goes on from the closest point over there.
+pub(crate) fn reach(
+    meshes: &Meshes,
+    start: Location,
+    goal: Vec3,
+    mut can_cross: impl FnMut(&Crossing) -> bool,
+) -> Result<Location, Location> {
     let (mut from, mut to) = (start.position, goal);
     let mut at = start.at;
     for step in 0.. {
         let Some((edge, position)) = exit(meshes.corners(at), from, to) else { break };
-        if step + 1 >= MOST_STEPS {
-            return None;
-        }
         let edge = EdgeAt { at, edge };
         let kind = meshes.edge_kind(edge);
-        let crossing = Crossing { from: Location { at, position }, to: meshes.other_side(edge)?, kind };
+        let before = Location { at, position };
+        let Some(behind) = meshes.other_side(edge).filter(|_| step + 1 < MOST_STEPS) else { return Err(before) };
+        let crossing = Crossing { from: before, to: behind, kind };
         if !can_cross(&crossing) {
-            return None;
+            return Err(before);
         }
         at = crossing.to.at;
         if kind.is_some() {
@@ -64,7 +74,7 @@ pub(crate) fn cast(
         }
     }
     let height = plane::height_at(meshes.corners(at), to).unwrap_or(to.z);
-    Some(Location { at, position: to.with_z(height) })
+    Ok(Location { at, position: to.with_z(height) })
 }
 
 /// The edge through which a ray leaves a triangle, and where. It leaves none that the goal is in.
@@ -95,6 +105,7 @@ fn exit(corners: [Vec3; 3], start: Vec3, goal: Vec3) -> Option<(usize, Vec3)> {
 pub(crate) struct Ground<'a> {
     pub(crate) meshes: &'a Meshes,
     pub(crate) walker: &'a Walker,
+    pub(crate) doorkeeper: Doorkeeper<'a>,
 }
 
 impl Ground<'_> {
@@ -104,7 +115,7 @@ impl Ground<'_> {
         crossing.kind != Some(EdgeKind::LedgeUp)
             && self.walker.moves.can_be_on(surface)
             && (self.walker.moves.contains(Moves::WALK) || !is_ground)
-            && self.walker.can_pass_doors(surface)
+            && self.doorkeeper.toll(crossing.to.at).is_some()
     }
 
     /// Goes straight to a position, if that is possible.
@@ -137,6 +148,47 @@ impl Ground<'_> {
             can_cross
         })?;
         Some((end, cost_to(&stretch, end.position)))
+    }
+
+    /// Whether there is room to both sides of a straight way, but for one that is skipped. Those who start or end there
+    /// need less in front and behind.
+    pub(crate) fn has_room_beside(
+        &self,
+        start: Location,
+        goal: Vec3,
+        [is_start, is_goal]: [bool; 2],
+        skipped: Option<Side>,
+    ) -> bool {
+        /// The walker can be a little narrower than it is.
+        const TIGHT: f32 = 0.95;
+        let (walker, settings) = (self.walker, self.doorkeeper.settings);
+        let way = goal - start.position;
+        let (length, direction) = (way.length(), f4_core::maths::direction(way));
+        let mut step = walker.radius * TIGHT;
+        let reach = if walker.radius > length { length * TIGHT } else { step };
+        let forward = direction * reach * 0.5;
+        let left = plane::left_of(direction);
+        let mut count = 1;
+        // Without a width to look for, the original would never be done.
+        if walker.is_large(settings) && settings.obstacle_width > 0.0 {
+            let steps = (step / settings.obstacle_width).ceil();
+            step /= steps;
+            count = steps as u32;
+        }
+        let mut offset = 0.0;
+        (0..count).all(|_| {
+            offset += step;
+            [(Side::Left, left), (Side::Right, -left)].into_iter().all(|(side, to_side)| {
+                let beside = to_side * offset;
+                let first = if is_start { beside + forward } else { beside };
+                let last = if is_goal { beside - forward } else { beside };
+                skipped == Some(side)
+                    || self
+                        .walk(start, first + start.position)
+                        .and_then(|place| self.walk(place, last + goal))
+                        .is_some()
+            })
+        })
     }
 
     /// Goes around a part of a circle.

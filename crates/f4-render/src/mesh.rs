@@ -1,5 +1,11 @@
 //! Meshes on the graphics card, and how shaders read and draw them.
 
+use std::{
+    collections::HashMap,
+    hash::Hash,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+};
+
 use f4_core::maths::{Sphere, Transform};
 use f4_formats::{
     material::Tiling,
@@ -146,6 +152,39 @@ pub(crate) struct Pipeline {
     pub layouts: Vec<BindGroupLayout>,
     /// The shaders for corners and, if there is one, for pixels.
     pub translations: Vec<Translation>,
+}
+
+/// Pipelines that are ready, by what they are for. Clones share them, so that somebody else can make one before it is
+/// needed, as that takes longer than a picture may.
+pub(crate) struct Pipelines<K>(Arc<Mutex<HashMap<K, Pipeline>>>);
+
+// A derived one would want keys to have these too.
+impl<K> Clone for Pipelines<K> {
+    fn clone(&self) -> Self {
+        Self(Arc::clone(&self.0))
+    }
+}
+
+impl<K> Default for Pipelines<K> {
+    fn default() -> Self {
+        Self(Arc::default())
+    }
+}
+
+impl<K: Eq + Hash> Pipelines<K> {
+    /// One that was made already.
+    pub fn get(&self, key: &K) -> Option<Pipeline> {
+        self.lock().get(key).cloned()
+    }
+
+    /// Keeps a new one. If two made the same at once, either will do.
+    pub fn insert(&self, key: K, pipeline: Pipeline) {
+        self.lock().insert(key, pipeline);
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashMap<K, Pipeline>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 impl Pipeline {
