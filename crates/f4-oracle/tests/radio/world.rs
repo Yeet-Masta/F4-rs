@@ -1,6 +1,9 @@
 //! One world with radios, here and in the game.
 
-use std::{collections::HashMap, sync::Mutex};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Mutex,
+};
 
 use f4_core::random::Random;
 use f4_forms::{FormId, FormType, Link, activator::RadioReceiver, cell::Cell, world::World};
@@ -71,15 +74,7 @@ impl Surroundings for Ground<'_> {
         let are_together =
             call!(self.game, 0x1_403e_b220, fn(Object, Object, bool) -> bool, transmitter, receiver, true);
         are_together.then(|| {
-            call!(
-                self.game,
-                0x1_4040_f620,
-                fn(Object, Object, bool, bool) -> f32,
-                receiver,
-                transmitter,
-                false,
-                true
-            )
+            call!(self.game, 0x1_4040_f620, fn(Object, Object, bool, bool) -> f32, receiver, transmitter, false, true)
         })
     }
 
@@ -90,7 +85,7 @@ impl Surroundings for Ground<'_> {
     fn start_search(&mut self, transmitter: ReferenceKey, receiver: ReferenceKey) {
         let places = (self.places[transmitter], self.places[receiver]);
         let patience = stage(|stage| stage.ways.get(&places).map_or(0, |way| way.patience));
-        assert_eq!(self.searches.insert(places, patience), None, "the search goes on already");
+        self.searches.insert(places, patience);
     }
 
     fn search(&mut self, transmitter: ReferenceKey, receiver: ReferenceKey) -> Search {
@@ -117,12 +112,21 @@ pub struct Both<'g> {
     pub ground: Ground<'g>,
     pub radio: Radio,
     pub speakers: Speakers,
+    /// All that others were told.
+    pub told: Vec<Told>,
 }
 
 impl<'g> Both<'g> {
     /// The references of [`prepare`](super::original::prepare), in no cell, with four cells around them: two rooms and
     /// two worlds.
     pub fn new(game: &'g Game, seed: u32, failing: u32) -> Self {
+        let worlds = [None, None, Some(FormId(0x900)), Some(FormId(0x901))];
+        let cells: Vec<_> = (0x910..).map(FormId).zip(worlds).collect();
+        Self::with_cells(game, seed, failing, &cells)
+    }
+
+    /// The same with other cells, each with its world if it is no room.
+    pub fn with_cells(game: &'g Game, seed: u32, failing: u32, cells: &[(FormId, Option<FormId>)]) -> Self {
         let mut slots = SlotMap::with_key();
         let objects: Vec<_> = stage(|stage| stage.references.iter().map(|&(object, _)| object).collect());
         let keys: Vec<ReferenceKey> = objects.iter().map(|_| slots.insert(())).collect();
@@ -132,7 +136,7 @@ impl<'g> Both<'g> {
         let ground = Ground {
             game,
             spots: vec![nowhere; keys.len()],
-            cells: cells(game),
+            cells: make_cells(game, cells),
             deleted_cell: None,
             keys,
             places,
@@ -140,7 +144,8 @@ impl<'g> Both<'g> {
             searches: HashMap::new(),
             searches_done: 0,
         };
-        let both = Self { game, ground, radio, speakers: Speakers::new(failing) };
+        let mut both = Self { game, ground, radio, speakers: Speakers::new(failing), told: Vec::new() };
+        both.delete_cell(None);
         both.warm_up();
         stage(|stage| {
             stage.speakers = Speakers::new(failing);
@@ -167,6 +172,8 @@ impl<'g> Both<'g> {
         }
         stage(|stage| stage.stations.fill(None));
         call!(self.game, 0x1_40cc_0bc0, fn(bool), false);
+        // What it forgets to put back: how many ways it looked for, and that it lost a signal.
+        write(0x1_45a6_be38, 0, 0_u32);
         write(0x1_45a6_be3c, 0, false);
         assert_ne!(read::<Object>(TRANSMITTERS, 0x20), 0);
     }
@@ -265,18 +272,18 @@ impl<'g> Both<'g> {
     }
 
     pub fn switch(&mut self, place: usize, is_on: bool) {
-        let theirs = call!(self.game, 0x1_40cc_3120, fn(u32, bool) -> bool, self.handle(place), is_on);
+        let theirs = call!(self.game, 0x1_40cc_3120, fn(&u32, bool) -> bool, &self.handle(place), is_on);
         let key = self.key(place);
         assert_eq!(self.ours(|radio, ground, sounds| radio.switch(key, is_on, ground, sounds)), theirs);
     }
 
     pub fn set_volume(&mut self, place: usize, volume: f32) {
-        let theirs = call!(self.game, 0x1_40cc_3260, fn(u32, f32) -> bool, self.handle(place), volume);
+        let theirs = call!(self.game, 0x1_40cc_3260, fn(&u32, f32) -> bool, &self.handle(place), volume);
         assert_eq!(self.radio.set_volume(self.key(place), volume), theirs);
     }
 
     pub fn set_frequency(&mut self, place: usize, frequency: f32) {
-        let theirs = call!(self.game, 0x1_40cc_3340, fn(u32, f32) -> bool, self.handle(place), frequency);
+        let theirs = call!(self.game, 0x1_40cc_3340, fn(&u32, f32) -> bool, &self.handle(place), frequency);
         let key = self.key(place);
         assert_eq!(self.ours(|radio, ground, sounds| radio.set_frequency(key, frequency, ground, sounds)), theirs);
     }
@@ -362,6 +369,7 @@ impl<'g> Both<'g> {
         let ours = std::mem::take(&mut self.radio.notices);
         let ours: Vec<_> = ours.into_iter().map(|notice| self.told(notice)).collect();
         assert_eq!(ours, told, "{context}: told others");
+        self.told.extend(told);
         assert_eq!(self.speakers.made.len(), theirs.made.len(), "{context}: number of sounds");
         for (number, (ours, theirs)) in self.speakers.made.iter().zip(&theirs.made).enumerate() {
             assert_eq!(ours, theirs, "{context}: sound {number}");
@@ -391,7 +399,7 @@ impl<'g> Both<'g> {
 
     fn check_transmitter(&mut self, place: usize, scenes: u32, context: &str) {
         let (key, object) = (self.key(place), self.object(place));
-        let distance = call!(self.game, 0x1_40cc_1d40, fn(u32) -> f32, self.handle(place));
+        let distance = call!(self.game, 0x1_40cc_1d40, fn(&u32) -> f32, &self.handle(place));
         assert_eq!(self.radio.player_distance(key).to_bits(), distance.to_bits(), "{context}: {place}");
         let heard = call!(self.game, 0x1_40cc_28b0, fn(Object) -> bool, object);
         assert_eq!(self.radio.is_heard(key), heard, "{context}: {place}");
@@ -401,15 +409,7 @@ impl<'g> Both<'g> {
             let length = call!(self.game, 0x1_40cc_2f00, fn(u32, Object) -> u64, scene, object);
             let (mut is_there, mut is_paused) = (false, false);
             let states = (&mut is_there, &mut is_paused);
-            call!(
-                self.game,
-                0x1_40cc_2b30,
-                fn(u32, Object, &mut bool, &mut bool),
-                scene,
-                object,
-                states.0,
-                states.1
-            );
+            call!(self.game, 0x1_40cc_2b30, fn(u32, Object, &mut bool, &mut bool), scene, object, states.0, states.1);
             let scene = Link::new(FormId(scene));
             let ours = self.ours(|radio, _, sounds| {
                 let state = radio.music_state(scene, key, sounds);
@@ -473,27 +473,27 @@ pub extern "win64" fn load_number(_: Object, number: &mut f32, size: u32, _: u32
     *number = LOADED.lock().unwrap().pop().unwrap();
 }
 
-/// The cells, made once: two rooms, and a cell in each of two worlds. What the game keeps in them stays 0.
-fn cells(game: &Game) -> Vec<Place> {
+/// Makes cells and their worlds in the game. What the game keeps in them stays 0.
+fn make_cells(game: &Game, cells: &[(FormId, Option<FormId>)]) -> Vec<Place> {
     const CELL_FLAGS: usize = 0x40;
     const CELL_WORLD: usize = 0xc8;
-    static MADE: std::sync::OnceLock<Vec<Place>> = std::sync::OnceLock::new();
-    let make = |tag, id: u32| {
-        let object = game.create_form(tag).unwrap().address;
-        write(object, 0x14, id);
-        object
+    /// All that were ever made, as the game cannot take them away again.
+    static MADE: Mutex<BTreeMap<FormId, Object>> = Mutex::new(BTreeMap::new());
+    let mut made = MADE.lock().unwrap();
+    let mut make = |tag, id: FormId| {
+        *made.entry(id).or_insert_with(|| {
+            let object = game.create_form(tag).unwrap().address;
+            write(object, 0x14, id.0);
+            object
+        })
     };
-    MADE.get_or_init(|| {
-        let worlds = [0x900, 0x901].map(|id| (FormId(id), make(World::TAG, id)));
-        let cell = |(id, world): (u32, Option<(FormId, Object)>)| {
-            let object = make(Cell::TAG, id);
-            write(object, CELL_FLAGS, u16::from(world.is_none()));
-            write(object, CELL_WORLD, world.map_or(0, |world| world.1));
-            Place { id: FormId(id), object, world: world.map(|world| world.0) }
-        };
-        [(0x910, None), (0x911, None), (0x912, Some(worlds[0])), (0x913, Some(worlds[1]))].map(cell).to_vec()
-    })
-    .clone()
+    let cell = |&(id, world): &(FormId, Option<FormId>)| {
+        let object = make(Cell::TAG, id);
+        write(object, CELL_FLAGS, u16::from(world.is_none()));
+        write(object, CELL_WORLD, world.map_or(0, |world| make(World::TAG, world)));
+        Place { id, object, world }
+    };
+    cells.iter().map(cell).collect()
 }
 
 /// A way that is found after some frames, or never.

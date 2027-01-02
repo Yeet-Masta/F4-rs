@@ -25,7 +25,7 @@ use glam::Vec3;
 use slotmap::SecondaryMap;
 
 pub use self::{
-    broadcast::{Broadcast, Progress, Speech, Studio, Voices},
+    broadcast::{Broadcast, Part, Progress, Speech, Studio, Voices},
     pip_boy::Click,
     reception::{RadioSettings, Signal},
     sounds::{Beginning, MusicState, Output, Play, SoundKey, Sounds, What},
@@ -92,6 +92,8 @@ pub trait Surroundings {
 
     /// Begins to look for a way through doors. If there is none between the places where the two are, the original
     /// tries the markers that stand for their locations outdoors.
+    ///
+    /// A search between the same two begins anew, as the radio has forgotten the one before.
     fn start_search(&mut self, transmitter: ReferenceKey, receiver: ReferenceKey);
 
     /// The result of a search. It is not asked for again after one that is found or failed.

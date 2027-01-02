@@ -109,8 +109,11 @@ mod default_object {
     pub const PIP_BOY_CATEGORY: Object = 0x5000;
     pub const NOISE: Object = 0x6000;
     pub const SILENCE: Object = 0x7000;
+    pub const TAPE_OUTPUT: Object = 0x9000;
+    pub const TAPE_CATEGORY: Object = 0xa000;
 }
-use default_object::*;
+use default_object::{NOISE, PIP_BOY_CATEGORY, PIP_BOY_OUTPUT, PIP_BOY_VOICE, SILENCE, WORLD_CATEGORY, WORLD_OUTPUT};
+pub use default_object::{TAPE_CATEGORY, TAPE_OUTPUT};
 
 /// Where a sound record or an output has the part that sounds are made with, and its number.
 const PART: usize = 0x20;
@@ -149,6 +152,12 @@ extern "win64" fn noise() -> Object {
 }
 extern "win64" fn silence() -> Object {
     SILENCE
+}
+extern "win64" fn tape_output() -> Object {
+    TAPE_OUTPUT
+}
+extern "win64" fn tape_category() -> Object {
+    TAPE_CATEGORY
 }
 extern "win64" fn manager() -> Object {
     0x8000
@@ -268,10 +277,16 @@ extern "win64" fn station(reference: Object, data: &mut [u32; 4]) -> bool {
     true
 }
 
-/// Says whether a reference has a station of its own. The tests let it stand for its own list of extra data.
-extern "win64" fn has_extra(reference: Object, kind: u8) -> bool {
-    assert_eq!(kind, 0x64);
-    stage(|stage| stage.stations[stage.place(reference)]).is_some_and(|station| !station.is_repeater)
+/// Where the tests note whose list of extra data it is, behind what the game uses.
+const OWNER: usize = 0x80;
+/// Where such a list has what is in it.
+const LIST: usize = 8;
+
+/// Says whether a reference has a station of its own, and nothing else that is extra.
+extern "win64" fn has_extra(list: Object, kind: u8) -> bool {
+    kind == 0x64
+        && stage(|stage| stage.stations[stage.place(read(list - LIST, OWNER))])
+            .is_some_and(|station| !station.is_repeater)
 }
 
 /// What a reference is called.
@@ -363,7 +378,8 @@ extern "win64" fn build_path(_: Object, request: &Object, queue: &Object, _: boo
         let (from, to) = (stage.place(start), stage.place(goal));
         let marker = |place| stage.markers.get(&place).map(|&marker| stage.references[marker].0);
         let (start_marker, goal_marker) = (marker(from), marker(to));
-        let expected = start_marker.or(goal_marker).map(|_| (start_marker.unwrap_or(start), goal_marker.unwrap_or(goal)));
+        let expected =
+            start_marker.or(goal_marker).map(|_| (start_marker.unwrap_or(start), goal_marker.unwrap_or(goal)));
         assert_eq!(fallback, expected);
         let patience = stage.ways.get(&(from, to)).map_or(0, |way| way.patience);
         stage.searches.insert(queue, (from, to, request, patience));
@@ -419,6 +435,8 @@ pub fn prepare(count: usize, receivers: usize) -> MutexGuard<'static, Game> {
         (0x1_4082_fb30, pip_boy_category as *const c_void),
         (0x1_4082_fab0, noise as *const c_void),
         (0x1_4082_fd10, silence as *const c_void),
+        (0x1_4082_fe80, tape_output as *const c_void),
+        (0x1_4082_fc50, tape_category as *const c_void),
         (0x1_41ac_9a70, manager as *const c_void),
         (0x1_41ac_a5d0, make_sound as *const c_void),
         (0x1_41ac_a3d0, make_voice as *const c_void),
@@ -467,7 +485,13 @@ pub fn prepare(count: usize, receivers: usize) -> MutexGuard<'static, Game> {
     }
     // The game holds on to references by places in a table, which it only prepares when it starts.
     static IS_PREPARED: OnceLock<()> = OnceLock::new();
-    IS_PREPARED.get_or_init(|| call!(game, 0x1_40d4_d320, fn()));
+    IS_PREPARED.get_or_init(|| {
+        call!(game, 0x1_40d4_d320, fn());
+        // Infinity, which the game takes from the C++ library.
+        write(0x1_42c1_7790, 0, (&raw const *Box::leak(Box::new(f32::INFINITY))).addr());
+        // The object that is there while the game saves and loads.
+        write(0x1_45a7_35c8, 0, blank());
+    });
 
     stage(|stage| *stage = Stage::default());
     for place in 0..count {
@@ -494,7 +518,9 @@ fn add_reference(game: &Game, place: usize, receivers: usize) {
         let tag = if place == PLAYER { Tag(*b"ACHR") } else { Tag(*b"REFR") };
         let object = game.create_form(tag).unwrap().address;
         write(object, USES, 100_u32);
-        write(object, EXTRA, object);
+        let extra = Box::leak(Box::new([0_u64; 0x20])).as_ptr().addr();
+        write(extra, OWNER, object);
+        write(object, EXTRA, extra);
         write(object, NUMBER, 0x800 + place as u32);
         let mut handle = 0;
         call!(game, 0x1_4041_1410, fn(Object, &mut u32) -> Object, object, &mut handle);

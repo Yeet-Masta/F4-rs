@@ -62,10 +62,10 @@ impl Radio {
         self.receivers.get(self.player).is_some_and(|receiver| receiver.is_on)
     }
 
-    /// Whether the Pip-Boy is on and set to a frequency, with or without a station.
+    /// Whether the Pip-Boy is on and plays the station with a frequency.
     pub fn is_player_listening(&self, frequency: f32) -> bool {
-        let set_to = self.pip_boy_frequency();
-        self.is_pip_boy_on() && set_to != 0.0 && is_same_station(set_to, frequency)
+        let receiver = self.receivers.get(self.player).filter(|receiver| receiver.is_on);
+        receiver.and_then(|receiver| receiver.tuned_to).is_some_and(|station| is_same_station(station, frequency))
     }
 
     /// Whether the Pip-Boy can hear a station with a frequency where the player is.
@@ -142,6 +142,9 @@ impl Radio {
         let transmitters: Vec<_> = self.transmitters.keys().collect();
         for key in transmitters {
             self.searches = 0;
+            if world.station(key).is_none_or(|station| !self.settings.is_on_dial(station.frequency)) {
+                continue;
+            }
             let receiver = self.receivers.get_mut(self.player);
             if let Some(reception) = receiver.and_then(|receiver| receiver.receptions.get_mut(key)) {
                 reception.measure_soon();

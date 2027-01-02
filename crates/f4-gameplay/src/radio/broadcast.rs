@@ -17,7 +17,7 @@ use f4_forms::{
 };
 use f4_world::ReferenceKey;
 
-use super::{Radio, Sounds};
+use super::{Radio, SoundKey, Sounds};
 
 /// What a reference is saying, or playing for a scene.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -26,6 +26,15 @@ pub struct Speech {
     pub topic: Option<Link<Topic>>,
     /// The music that was [noted](Voices::note_music).
     pub music: Option<Link<Sound>>,
+}
+
+/// A part of what is said on the radio.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Part {
+    /// Music that begins with it.
+    pub music: Option<Link<Sound>>,
+    /// The file with the voice.
+    pub voice: Option<String>,
 }
 
 /// Says what is spoken on the radio, and plays holotapes, which are radio actions of the player.
@@ -37,9 +46,11 @@ pub trait Voices {
         occasion: Option<Link<Keyword>>,
     ) -> Option<(Link<Topic>, Link<Answer>)>;
 
-    /// Lets a transmitter say something, with [`Radio::play_voice`] for each part of it, and with
-    /// [`Radio::play_music`] and [`Broadcast::set_line_music`] if a part has music. Gives false if there is nothing to say.
-    fn say(&mut self, speaker: ReferenceKey, topic: Link<Topic>, output: Option<Link<SoundOutput>>) -> bool;
+    /// Lets a transmitter begin to say something, and gives its first part, or nothing if there is nothing to say.
+    fn say(&mut self, speaker: ReferenceKey, topic: Link<Topic>, output: Option<Link<SoundOutput>>) -> Option<Part>;
+
+    /// Notes the voice that plays for the part that was given last, if anybody hears one.
+    fn note_voice(&mut self, speaker: ReferenceKey, voice: Option<SoundKey>);
 
     /// Does what scripts and scenes do before and after something is said, without saying it. Without an answer, one
     /// is chosen.
@@ -66,9 +77,9 @@ pub trait Voices {
     /// Lets an actor who has nothing else to say forget that they talk about a topic.
     fn forget_topic(&mut self, speaker: ReferenceKey, topic: Option<Link<Topic>>);
 
-    /// Lets a reference go on to the next part of what it says, if one is over. After the last one, its speech and the
-    /// action in the scene end.
-    fn go_on(&mut self, speaker: ReferenceKey);
+    /// Lets a reference go on with what it says, and gives the next part if the one before is over. After the last
+    /// one, its speech and the action in the scene end.
+    fn go_on(&mut self, speaker: ReferenceKey) -> Option<Part>;
 
     /// Lets the player's Pip-Boy say something from a holotape. Without an output, it sounds as holotapes do.
     fn say_from_tape(&mut self, topic: Link<Topic>, output: Option<Link<SoundOutput>>) -> bool;
@@ -161,8 +172,11 @@ impl Broadcast {
             let speaks = if studio.is_tape() {
                 self.is_from_tape = studio.voices.say_from_tape(topic, content.output);
                 self.is_from_tape
+            } else if let Some(part) = studio.voices.say(speaker, topic, content.output) {
+                self.play_part(&part, speaker, progress, studio);
+                true
             } else {
-                studio.voices.say(speaker, topic, content.output)
+                false
             };
             if !speaks {
                 self.end(studio);
@@ -185,10 +199,25 @@ impl Broadcast {
         progress
     }
 
-    /// Notes that a part of what is said has music, which was begun with [`Radio::play_music`].
-    pub fn set_line_music(&mut self, music: Link<Sound>, is_heard: bool) {
-        self.line_music = Some(music);
-        self.playing = is_heard.then_some(music);
+    /// Plays the music and the voice of a part of what is said. An action that is over does not wait for its music.
+    fn play_part<V: Voices, S: Sounds>(
+        &mut self,
+        part: &Part,
+        speaker: ReferenceKey,
+        progress: Progress,
+        studio: &mut Studio<'_, V, S>,
+    ) {
+        if let Some(music) = part.music {
+            let is_heard = studio.radio.play_music(studio.scene, speaker, music, 0.0, studio.sounds);
+            if progress == Progress::GoesOn {
+                self.line_music = Some(music);
+                self.playing = is_heard.then_some(music);
+            }
+        }
+        if let Some(voice) = &part.voice {
+            let voice = studio.radio.play_voice(studio.scene, speaker, voice, studio.sounds);
+            studio.voices.note_voice(speaker, voice);
+        }
     }
 
     /// Goes on with an action, in each frame that takes so many seconds.
@@ -221,7 +250,9 @@ impl Broadcast {
             && (self.playing.is_none() || self.is_music_over)
         {
             if studio.voices.speech(speaker).is_some() {
-                studio.voices.go_on(speaker);
+                if let Some(part) = studio.voices.go_on(speaker) {
+                    self.play_part(&part, speaker, progress, studio);
+                }
             } else {
                 self.end(studio);
                 progress = Progress::IsOver;

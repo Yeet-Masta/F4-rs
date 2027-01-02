@@ -80,7 +80,8 @@ impl Speakers {
         }
         let number = self.made.len() as u32;
         let (length, time) = match &content {
-            Content::Sound(id) => (id.wrapping_mul(7919) % 9000, 0.0),
+            // Those of the plugins are as long as songs are.
+            Content::Sound(id) => (id.wrapping_mul(7919) % if *id < 0x800 { 9000 } else { 300_000 }, 0.0),
             Content::Voice(file) => (file.len() as u32 * 300, 0.0),
             Content::Same(other) => (self.made[*other as usize].length, self.made[*other as usize].time),
             Content::Noise => (u32::MAX, 0.0),
