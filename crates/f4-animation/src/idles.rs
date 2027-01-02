@@ -4,12 +4,13 @@
 //! graph has a tree of them for each action, and each idle in it has conditions. [`IdleTrees::choose`] goes down the tree
 //! as far as conditions are true. What it finds names the event that the [`graph`](crate::graph) gets.
 //!
-//! [`interactions`] finds all idles that could be used with something, such as the ways into a chair, and [`waiting`] has
-//! what comes after an idle that is one of several steps. Which file an idle plays if its name has a `*` is a question
-//! for [`library::idles`](crate::library::idles).
+//! [`interactions`] finds all idles that could be used with something, such as the ways into a chair, [`files`] says where
+//! these lead, and [`waiting`] has what comes after an idle that is one of several steps. Which file an idle plays if its
+//! name has a `*` is a question for [`library::idles`](crate::library::idles).
 //!
 //! Nothing here knows what conditions ask: whoever calls says whether those of an idle are true.
 
+pub mod files;
 pub mod interactions;
 pub mod waiting;
 
