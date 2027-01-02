@@ -35,7 +35,7 @@ C1, release, `exe base plugins dlc`, `F4_BONE_RUNS=40`:
 
 25 of about 363,000 steps of looking needed a `Nudge`. Each test alone with its usual one run passes, and so do all 12 of `graph_bones` together. `graph_poses` ran with `F4_GRAPH_RUNS=12`.
 
-In debug, `graph_bones` took 163 s with all files of the DLCs, as each of its passes read every file of behaviors again. It now reads them once, and takes 82 s on the cloud's machine. That is still more than the minute that a test should take: looking, aiming and captured poses take the most, and the game runs in one thread. In release it takes 40 s.
+In debug, `graph_bones` took 163 s with all files of the DLCs, as each of its passes read every file of behaviors again. It now reads them once, and takes 82 s on the cloud's machine. That is still more than the minute that a test should take: looking, aiming and captured poses take the most, and the game runs in one thread. In release it takes 24 s, and took 40.
 
 ### The three that still differ
 
