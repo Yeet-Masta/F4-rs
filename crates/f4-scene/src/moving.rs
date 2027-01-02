@@ -655,6 +655,19 @@ mod tests {
     }
 
     #[test]
+    fn a_sequence_starts_again_after_its_end_and_not_at_it() {
+        let mut lamp = Moving::new(&door(&[("Swing", true, [0.0, 10.0])]));
+        lamp.play("Swing", true, 0.0);
+        assert_eq!([0.0, 2.0, 2.5].map(|now| leaf(&lamp.update(now))), [0.0, 10.0, 2.5].map(Some));
+    }
+
+    #[test]
+    fn thresholds_are_cut_off() {
+        let threshold = |value| Number::AlphaThreshold.in_range(value);
+        assert_eq!([-1.0, 76.9, 300.0].map(threshold), [0.0, 76.0, 255.0]);
+    }
+
+    #[test]
     fn two_sequences_mix() {
         let mut door = Moving::new(&door(&[("Low", true, [0.0, 0.0]), ("High", true, [8.0, 8.0])]));
         let start = |weight, ease_in, priority| Start { weight, ease_in, priority, ..Start::default() };

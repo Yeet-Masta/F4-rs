@@ -270,3 +270,34 @@ impl Path {
 fn mix<T: Add<Output = T> + Mul<f32, Output = T>>(one: T, other: T, share: f32) -> T {
     one * share + other * (1.0 - share)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_formats::nif::Link;
+
+    use super::*;
+
+    #[test]
+    fn progress_goes_around() {
+        fn keys<T>(values: [T; 2]) -> Keys<T> {
+            let key = |(time, value)| Key { time, value, tangents: None, tcb: None };
+            Keys { curve: Curve::Linear, keys: [0.0, 1.0].into_iter().zip(values).map(key).collect() }
+        }
+        let none = Link(None);
+        let block = PathInterpolator {
+            flags: KEEPS_SPEED,
+            bank_direction: 1,
+            max_bank_angle: 0.0,
+            smoothing: 0.0,
+            axis: 0,
+            path: none,
+            progress: none,
+        };
+        let points = keys([Vec3::ZERO, Vec3::X * 10.0]);
+        let mut path = Path::new(&block, &points, &keys([-0.25, 1.75])).unwrap();
+        for (time, x) in [(0.0, 7.5), (0.25, 2.5), (0.625, 10.0), (0.75, 2.5), (1.0, 7.5)] {
+            let Pose { translation: Some(place), rotation: None, scale: None } = path.at(Some(time)) else { panic!() };
+            assert!(place.abs_diff_eq(Vec3::X * x, 1e-3), "{place} at {time}");
+        }
+    }
+}
