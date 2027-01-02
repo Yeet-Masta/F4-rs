@@ -22,6 +22,7 @@ mod structs;
 #[cfg(test)]
 mod tests;
 mod text;
+mod trace;
 mod variables;
 
 use std::{

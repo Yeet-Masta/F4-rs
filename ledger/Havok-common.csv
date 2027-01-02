@@ -871,7 +871,7 @@ address,status,rust_path,note
 0x14174e240,dropped,,only functions that nothing reaches refer to it
 0x14174e280,dropped,,nothing in the executable refers to it
 0x14174e2e0,dropped,,"messages, timers and checks for developers"
-0x14174e330,todo,,
+0x14174e330,ported,f4_physics::mass::Matter::mass,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x14174e400,todo,,
 0x14174e4a0,dropped,,nothing in the executable refers to it
 0x14174e5b0,todo,,
@@ -1092,31 +1092,31 @@ address,status,rust_path,note
 0x141765120,dropped,,nothing in the executable refers to it
 0x141765240,dropped,,nothing in the executable refers to it
 0x141765270,dropped,,nothing in the executable refers to it
-0x1417652b0,todo,,
-0x141765380,todo,,
-0x141765400,todo,,
-0x141765490,todo,,
+0x1417652b0,ported,f4_physics::mass::Matter::ball,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x141765380,ported,f4_physics::mass::Matter::block,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
+0x141765400,ported,f4_physics::mass::Matter::block,crates/f4-oracle/tests/solids.rs::shapes_of_files_weigh_the_same
+0x141765490,ported,f4_physics::mass::Matter::capsule,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x141765e50,dropped,,only functions that nothing reaches refer to it
 0x141766040,dropped,,only functions that nothing reaches refer to it
-0x141766260,todo,,
+0x141766260,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x1417668e0,dropped,,only functions that nothing reaches refer to it
 0x141766d80,dropped,,nothing in the executable refers to it
 0x141766dc0,dropped,,nothing in the executable refers to it
 0x141766e60,dropped,,nothing in the executable refers to it
 0x141766ef0,dropped,,only functions that nothing reaches refer to it
 0x1417671b0,dropped,,only functions that nothing reaches refer to it
-0x141767590,todo,,
+0x141767590,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x1417678c0,dropped,,only functions that nothing reaches refer to it
-0x141767bd0,todo,,
-0x141767e90,todo,,
-0x141768030,todo,,
-0x1417680d0,todo,,
+0x141767bd0,ported,f4_physics::mass::Matter::add,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x141767e90,ported,f4_physics::mass::principal_axes,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x141768030,ported,f4_physics::mass::Matter::new,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x1417680d0,ported,f4_physics::mass::Matter::new,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x141768100,dropped,,nothing in the executable refers to it
-0x141768140,todo,,
-0x141768230,todo,,
-0x1417685c0,todo,,
-0x141768910,todo,,
-0x141768c50,todo,,
+0x141768140,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x141768230,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x1417685c0,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x141768910,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
+0x141768c50,ported,f4_physics::mass::Matter::plate,crates/f4-oracle/tests/solids.rs::shapes_of_any_points_weigh_the_same
 0x141768cd0,dropped,,nothing in the executable refers to it
 0x141768ce0,dropped,,nothing in the executable refers to it
 0x141768d50,dropped,,nothing in the executable refers to it
@@ -2780,8 +2780,8 @@ address,status,rust_path,note
 0x141804100,dropped,,only functions that nothing reaches refer to it
 0x141804590,dropped,,nothing in the executable refers to it
 0x141804840,dropped,,nothing in the executable refers to it
-0x141804960,todo,,
-0x141804b40,todo,,
+0x141804960,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141804b40,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141804cf0,dropped,,nothing in the executable refers to it
 0x141804d10,dropped,,only functions that nothing reaches refer to it
 0x141805a80,dropped,,only functions that nothing reaches refer to it
@@ -2930,75 +2930,75 @@ address,status,rust_path,note
 0x1418110d0,dropped,,only functions that nothing reaches refer to it
 0x1418111d0,dropped,,nothing in the executable refers to it
 0x141811320,dropped,,only functions that nothing reaches refer to it
-0x141811850,todo,,
+0x141811850,ported,f4_physics::hull::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141811880,dropped,,nothing in the executable refers to it
-0x1418118a0,todo,,
-0x1418118c0,todo,,
-0x141811930,todo,,
+0x1418118a0,ported,f4_physics::hull::Polyhedron::grown,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x1418118c0,generated,,
+0x141811930,generated,,
 0x1418119e0,dropped,,nothing in the executable refers to it
-0x141811a10,todo,,
-0x141811b10,todo,,
-0x141811b40,todo,,
-0x141811b90,todo,,
-0x141811cf0,todo,,
-0x141811d50,todo,,
-0x141811ec0,todo,,
-0x141812380,todo,,
-0x141812af0,todo,,
+0x141811a10,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141811b10,generated,,
+0x141811b40,ported,f4_physics::hull::Polyhedron::around,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x141811b90,ported,f4_physics::hull::Polyhedron::around,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x141811cf0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141811d50,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141811ec0,ported,f4_physics::hull::Polyhedron::grown,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x141812380,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141812af0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141812e00,dropped,,only functions that nothing reaches refer to it
 0x141812e30,dropped,,nothing in the executable refers to it
 0x141812e60,dropped,,nothing in the executable refers to it
-0x141812ea0,todo,,
-0x141814820,todo,,
-0x141815ec0,todo,,
-0x141816980,todo,,
-0x141818be0,todo,,
-0x141818c40,todo,,
-0x141818c70,todo,,
-0x141818c90,todo,,
+0x141812ea0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141814820,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141815ec0,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
+0x141816980,ported,f4_physics::hull::Polyhedron::grown,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x141818be0,ported,f4_physics::hull::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x141818c40,ported,f4_physics::mass::Matter::within,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x141818c70,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141818c90,ported,f4_physics::mass::Matter::within,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141818cc0,dropped,,only functions that nothing reaches refer to it
-0x141818d90,todo,,
+0x141818d90,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141818dd0,dropped,,nothing in the executable refers to it
 0x141818e20,dropped,,nothing in the executable refers to it
-0x141818f50,todo,,
-0x141818f60,todo,,
+0x141818f50,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141818f60,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
 0x141818f80,dropped,,only functions that nothing reaches refer to it
-0x141819230,todo,,
+0x141819230,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141819240,dropped,,nothing in the executable refers to it
-0x141819290,todo,,
-0x1418192b0,todo,,
-0x141819380,todo,,
-0x141819440,todo,,
-0x141819450,todo,,
-0x141819460,todo,,
-0x141819520,todo,,
-0x141819530,todo,,
-0x141819590,todo,,
-0x1418195a0,todo,,
-0x1418195b0,todo,,
+0x141819290,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x1418192b0,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819380,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819440,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819450,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819460,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819520,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819530,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819590,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x1418195a0,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x1418195b0,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
 0x1418195c0,dropped,,nothing in the executable refers to it
-0x141819680,todo,,
-0x141819690,todo,,
-0x141819750,todo,,
-0x1418198a0,todo,,
+0x141819680,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819690,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141819750,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x1418198a0,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
 0x1418198b0,dropped,,only functions that nothing reaches refer to it
 0x1418198d0,dropped,,nothing in the executable refers to it
-0x141819940,todo,,
+0x141819940,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141819970,dropped,,only functions that nothing reaches refer to it
-0x1418199a0,todo,,
-0x141819ab0,todo,,
+0x1418199a0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141819ab0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141819b40,dropped,,nothing in the executable refers to it
-0x141819bb0,todo,,
+0x141819bb0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141819cc0,dropped,,only functions that nothing reaches refer to it
 0x141819df0,dropped,,only functions that nothing reaches refer to it
-0x141819f20,todo,,
+0x141819f20,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
 0x141819f30,dropped,,nothing in the executable refers to it
-0x141819f60,todo,,
-0x141819ff0,todo,,
-0x14181a0b0,todo,,
-0x14181a170,todo,,
+0x141819f60,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x141819ff0,ported,f4_physics::mass::Matter::within,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x14181a0b0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x14181a170,ported,f4_physics::mass::Matter::within,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x14181a270,dropped,,nothing in the executable refers to it
-0x14181a320,todo,,
+0x14181a320,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
 0x14181a3d0,dropped,,only functions that nothing reaches refer to it
 0x14181a530,dropped,,nothing in the executable refers to it
 0x14181a7a0,dropped,,only functions that nothing reaches refer to it
@@ -3007,13 +3007,13 @@ address,status,rust_path,note
 0x14181ad80,dropped,,nothing in the executable refers to it
 0x14181ae80,dropped,,only functions that nothing reaches refer to it
 0x14181ae90,dropped,,only functions that nothing reaches refer to it
-0x14181b090,todo,,
-0x14181b1e0,todo,,
+0x14181b090,ported,f4_physics::hull::Polyhedron::corners,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x14181b1e0,ported,f4_physics::hull::Polyhedron::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x14181b2b0,dropped,,only functions that nothing reaches refer to it
-0x14181b2f0,todo,,
-0x14181b350,todo,,
+0x14181b2f0,dropped,,"lists the corners of each side, which f4_physics::Shape does not keep"
+0x14181b350,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
 0x14181b820,dropped,,nothing in the executable refers to it
-0x14181b900,todo,,
+0x14181b900,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x14181bbd0,dropped,,only functions that nothing reaches refer to it
 0x14181be60,dropped,,nothing in the executable refers to it
 0x14181bf20,dropped,,nothing in the executable refers to it
@@ -3032,18 +3032,18 @@ address,status,rust_path,note
 0x14181d650,dropped,,only functions that nothing reaches refer to it
 0x14181da80,dropped,,nothing in the executable refers to it
 0x14181dbd0,dropped,,nothing that the game calls leads to it
-0x14181df70,todo,,
-0x14181ed40,todo,,
+0x14181df70,ported,f4_physics::hull::sides,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x14181ed40,ported,f4_physics::mass::Matter::within,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x14181fae0,dropped,,nothing in the executable refers to it
 0x14181fe90,dropped,,only functions that nothing reaches refer to it
 0x14181ff10,dropped,,only functions that nothing reaches refer to it
-0x14181ffc0,todo,,
+0x14181ffc0,dropped,,a sorting function; that of the standard library takes its place
 0x1418200f0,dropped,,nothing in the executable refers to it
 0x141820190,dropped,,nothing in the executable refers to it
 0x141820270,dropped,,only functions that nothing reaches refer to it
-0x141820b20,todo,,
-0x1418213f0,todo,,
-0x141821470,todo,,
+0x141820b20,dropped,,"lists the corners of each side, which f4_physics::Shape does not keep"
+0x1418213f0,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
+0x141821470,dropped,,"reads or adds up what a hkgpConvexHull has, which f4_physics::hull::Polyhedron does in place"
 0x141821520,dropped,,nothing in the executable refers to it
 0x141821530,dropped,,nothing in the executable refers to it
 0x141821590,dropped,,only functions that nothing reaches refer to it
@@ -3056,9 +3056,9 @@ address,status,rust_path,note
 0x141821e30,dropped,,nothing in the executable refers to it
 0x141821e70,dropped,,nothing in the executable refers to it
 0x141821eb0,dropped,,nothing in the executable refers to it
-0x141821ed0,todo,,
+0x141821ed0,dropped,,a sorting function; that of the standard library takes its place
 0x141821fb0,dropped,,only functions that nothing reaches refer to it
-0x141822140,todo,,
+0x141822140,dropped,,a sorting function; that of the standard library takes its place
 0x141822730,dropped,,only functions that nothing reaches refer to it
 0x1418232f0,dropped,,nothing in the executable refers to it
 0x141823400,dropped,,nothing in the executable refers to it
@@ -3072,11 +3072,11 @@ address,status,rust_path,note
 0x141823e10,dropped,,nothing in the executable refers to it
 0x141823e90,dropped,,nothing in the executable refers to it
 0x141824060,dropped,,only functions that nothing reaches refer to it
-0x141824240,todo,,
+0x141824240,generated,,
 0x1418242d0,dropped,,nothing in the executable refers to it
 0x1418242f0,dropped,,nothing in the executable refers to it
-0x141824310,todo,,
-0x141824380,todo,,
+0x141824310,generated,,
+0x141824380,generated,,
 0x1418243f0,dropped,,only functions that nothing reaches refer to it
 0x141824450,dropped,,nothing in the executable refers to it
 0x1418244b0,dropped,,nothing in the executable refers to it
@@ -3097,7 +3097,7 @@ address,status,rust_path,note
 0x141824c20,dropped,,nothing in the executable refers to it
 0x141824c50,dropped,,nothing in the executable refers to it
 0x141824c80,dropped,,nothing in the executable refers to it
-0x141824ce0,todo,,
+0x141824ce0,generated,,
 0x141824e30,dropped,,nothing in the executable refers to it
 0x141824e60,dropped,,nothing in the executable refers to it
 0x141824e90,dropped,,nothing in the executable refers to it
@@ -3107,7 +3107,7 @@ address,status,rust_path,note
 0x1418251a0,dropped,,nothing in the executable refers to it
 0x141825240,dropped,,nothing in the executable refers to it
 0x1418254b0,dropped,,nothing in the executable refers to it
-0x141825530,todo,,
+0x141825530,generated,,
 0x1418255d0,generated,,
 0x141825630,dropped,,nothing in the executable refers to it
 0x1418256b0,dropped,,nothing that the game calls leads to it
@@ -3143,14 +3143,14 @@ address,status,rust_path,note
 0x141826260,dropped,,nothing in the executable refers to it
 0x1418262f0,dropped,,nothing in the executable refers to it
 0x141826380,dropped,,only functions that nothing reaches refer to it
-0x1418264f0,todo,,
+0x1418264f0,generated,,
 0x1418265e0,dropped,,nothing in the executable refers to it
 0x141826690,dropped,,nothing in the executable refers to it
 0x141826740,dropped,,nothing in the executable refers to it
 0x1418267c0,dropped,,nothing in the executable refers to it
 0x141826810,dropped,,nothing in the executable refers to it
-0x141826860,todo,,
-0x141826900,todo,,
+0x141826860,generated,,
+0x141826900,generated,,
 0x141826e40,dropped,,nothing in the executable refers to it
 0x141826e60,dropped,,nothing in the executable refers to it
 0x141826f10,dropped,,nothing in the executable refers to it
@@ -3172,7 +3172,7 @@ address,status,rust_path,note
 0x141827a40,dropped,,nothing in the executable refers to it
 0x141827aa0,dropped,,nothing in the executable refers to it
 0x141827b00,dropped,,only functions that nothing reaches refer to it
-0x141827e60,todo,,
+0x141827e60,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x141828550,dropped,,only functions that nothing reaches refer to it
 0x141829740,dropped,,only functions that nothing reaches refer to it
 0x141829c70,dropped,,nothing in the executable refers to it
@@ -3183,16 +3183,16 @@ address,status,rust_path,note
 0x14182a170,dropped,,nothing that the game calls leads to it
 0x14182a720,dropped,,nothing in the executable refers to it
 0x14182a7b0,dropped,,only functions that nothing reaches refer to it
-0x14182ab70,todo,,
-0x14182adb0,todo,,
-0x14182b5b0,todo,,
+0x14182ab70,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x14182adb0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
+0x14182b5b0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x14182b800,dropped,,only functions that nothing reaches refer to it
-0x14182bb30,todo,,
+0x14182bb30,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x14182bdd0,dropped,,nothing in the executable refers to it
 0x14182beb0,dropped,,only functions that nothing reaches refer to it
 0x14182c260,dropped,,only functions that nothing reaches refer to it
 0x14182c2f0,dropped,,only functions that nothing reaches refer to it
-0x14182c3f0,todo,,
+0x14182c3f0,dropped,,"simplifies or shrinks solids; the game only makes them of the eight corners of blocks, which f4_physics::hull makes as they are"
 0x14182c610,dropped,,nothing in the executable refers to it
 0x14182c690,dropped,,nothing in the executable refers to it
 0x14182c7d0,dropped,,nothing in the executable refers to it
@@ -3200,7 +3200,7 @@ address,status,rust_path,note
 0x14182c880,dropped,,nothing in the executable refers to it
 0x14182c8e0,dropped,,nothing in the executable refers to it
 0x14182c940,dropped,,nothing in the executable refers to it
-0x14182c9e0,todo,,
+0x14182c9e0,ported,f4_physics::hull::Grid::around,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x14182cbc0,dropped,,only functions that nothing reaches refer to it
 0x14182ce30,dropped,,only functions that nothing reaches refer to it
 0x14182ceb0,dropped,,nothing in the executable refers to it
@@ -3216,10 +3216,10 @@ address,status,rust_path,note
 0x14182d320,dropped,,nothing in the executable refers to it
 0x14182d3b0,dropped,,nothing in the executable refers to it
 0x14182d400,dropped,,nothing in the executable refers to it
-0x14182d450,todo,,
-0x14182d4e0,todo,,
-0x14182d570,todo,,
-0x14182d590,todo,,
+0x14182d450,generated,,
+0x14182d4e0,generated,,
+0x14182d570,generated,,
+0x14182d590,generated,,
 0x14182d8f0,dropped,,only functions that nothing reaches refer to it
 0x14182df20,dropped,,nothing in the executable refers to it
 0x14182e080,dropped,,nothing in the executable refers to it
@@ -3239,16 +3239,16 @@ address,status,rust_path,note
 0x14182f6a0,dropped,,nothing in the executable refers to it
 0x14182f830,dropped,,nothing in the executable refers to it
 0x14182f9b0,dropped,,nothing in the executable refers to it
-0x14182fb50,todo,,
+0x14182fb50,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
 0x14182fdb0,dropped,,nothing in the executable refers to it
 0x14182fe70,todo,,
-0x141830140,todo,,
+0x141830140,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
 0x141830430,dropped,,nothing in the executable refers to it
-0x1418306b0,todo,,
+0x1418306b0,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
 0x141830ba0,dropped,,only functions that nothing reaches refer to it
 0x1418313c0,dropped,,only functions that nothing reaches refer to it
 0x141831810,dropped,,nothing in the executable refers to it
-0x1418319c0,todo,,
+0x1418319c0,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
 0x141832690,dropped,,only functions that nothing reaches refer to it
 0x1418335c0,dropped,,only functions that nothing reaches refer to it
 0x141833c70,dropped,,only functions that nothing reaches refer to it
@@ -3269,8 +3269,8 @@ address,status,rust_path,note
 0x141835140,dropped,,only functions that nothing reaches refer to it
 0x141835180,dropped,,nothing in the executable refers to it
 0x1418351b0,dropped,,only functions that nothing reaches refer to it
-0x1418352c0,todo,,
-0x141835570,todo,,
+0x1418352c0,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
+0x141835570,dropped,,"makes triangles of a shape to show them, which nothing in the game asks for"
 0x1418355a0,dropped,,nothing in the executable refers to it
 0x1418355f0,dropped,,only functions that nothing reaches refer to it
 0x141835620,dropped,,nothing in the executable refers to it
@@ -4686,7 +4686,7 @@ address,status,rust_path,note
 0x141966300,dropped,,only functions that nothing reaches refer to it
 0x1419664b0,dropped,,only functions that nothing reaches refer to it
 0x141966730,dropped,,only functions that nothing reaches refer to it
-0x1419668c0,todo,,
+0x1419668c0,dropped,,"only hkgpMesh asks it how far solids are apart, and nothing reaches that"
 0x1419668f0,dropped,,nothing in the executable refers to it
 0x141966b50,dropped,,only functions that nothing reaches refer to it
 0x141966bf0,dropped,,only functions that nothing reaches refer to it
@@ -4727,7 +4727,7 @@ address,status,rust_path,note
 0x141968490,dropped,,only functions that nothing reaches refer to it
 0x1419685a0,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x141968770,dropped,,only functions that nothing reaches refer to it
-0x141968a30,todo,,
+0x141968a30,dropped,,"only hkgpMesh asks it how far solids are apart, and nothing reaches that"
 0x14196ad20,dropped,,nothing in the executable refers to it
 0x14196adb0,dropped,,nothing in the executable refers to it
 0x14196ae00,dropped,,nothing in the executable refers to it
@@ -4758,7 +4758,7 @@ address,status,rust_path,note
 0x14196e960,dropped,,only functions that nothing reaches refer to it
 0x14196ec00,dropped,,only functions that nothing reaches refer to it
 0x14196ec90,dropped,,only functions that nothing reaches refer to it
-0x14196ed50,todo,,
+0x14196ed50,dropped,,"only hkgpMesh asks it how far solids are apart, and nothing reaches that"
 0x14196eff0,dropped,,nothing in the executable refers to it
 0x14196f020,dropped,,only functions that nothing reaches refer to it
 0x14196f0f0,dropped,,nothing in the executable refers to it
@@ -4986,20 +4986,20 @@ address,status,rust_path,note
 0x14197f370,dropped,,nothing in the executable refers to it
 0x14197f3e0,dropped,,nothing in the executable refers to it
 0x14197f4c0,dropped,,only functions that nothing reaches refer to it
-0x14197f610,todo,,
+0x14197f610,ported,f4_physics::hull::Polyhedron::around,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141980b60,dropped,,nothing in the executable refers to it
 0x141980d80,dropped,,nothing in the executable refers to it
-0x141980da0,todo,,
+0x141980da0,dropped,,a sorting function; that of the standard library takes its place
 0x1419810d0,dropped,,nothing in the executable refers to it
 0x1419815f0,dropped,,only functions that nothing reaches refer to it
 0x141981670,dropped,,only functions that nothing reaches refer to it
 0x1419816f0,dropped,,nothing in the executable refers to it
 0x141981750,dropped,,nothing in the executable refers to it
-0x1419817b0,todo,,
-0x141981ad0,todo,,
+0x1419817b0,ported,f4_physics::hull::wrap,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
+0x141981ad0,dropped,,"finds the plane of flat points, which f4_physics::mass does not need"
 0x141981cf0,dropped,,nothing in the executable refers to it
 0x141981f20,dropped,,nothing in the executable refers to it
-0x141982370,todo,,
+0x141982370,ported,f4_physics::hull::wrap,crates/f4-oracle/tests/solids.rs::points_make_the_same_solid
 0x141983840,dropped,,only functions that nothing reaches refer to it
 0x141983d70,dropped,,nothing in the executable refers to it
 0x141983ee0,dropped,,nothing in the executable refers to it
@@ -7916,7 +7916,7 @@ address,status,rust_path,note
 0x142adfed0,todo,,
 0x142ae0940,todo,,
 0x142ae0960,todo,,
-0x142ae0980,todo,,
+0x142ae0980,dropped,,only functions that are dropped read it
 0x142ae0c40,todo,,
 0x142ae0c60,todo,,
 0x142ae17f0,todo,,
@@ -7955,7 +7955,7 @@ address,status,rust_path,note
 0x142ae3330,todo,,
 0x142ae33a0,todo,,
 0x142ae3410,todo,,
-0x142ae3480,todo,,
+0x142ae3480,dropped,,"only hkgpMesh asks it how far solids are apart, and nothing reaches that"
 0x142ae3bd0,todo,,
 0x142ae3c30,dropped,,works on a class of Havok that no file of the game has and that the game never makes
 0x142ae3e80,dropped,,works on a class of Havok that no file of the game has and that the game never makes
