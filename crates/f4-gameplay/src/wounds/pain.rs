@@ -3,7 +3,7 @@
 use f4_ai::life::{KnockedDown, LifeState};
 use f4_core::settings::settings;
 
-use super::{Deed, Hurt, Others, Vats};
+use super::{Deed, Hurt, Others};
 
 settings! {
     /// How pain shows.
@@ -46,7 +46,7 @@ impl<O: Others> Hurt<'_, O> {
         close.voice_until = now + pause;
 
         if body.is_player {
-            if cry.blurs && body.vats == Vats::Off {
+            if cry.blurs && !body.is_in_vats {
                 self.others.act(Deed::BlurPicture(rules.pain.blur));
             }
             if !is_paused {

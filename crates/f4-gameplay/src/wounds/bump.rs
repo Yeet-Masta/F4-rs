@@ -60,8 +60,8 @@ pub struct Sphere {
     pub center: Vec3,
     /// How far one keeps away if one can, in game units.
     pub radius: f32,
-    /// How far one keeps away in any case.
-    pub core: f32,
+    /// What a way costs more that goes through its middle nevertheless, as a part of the length of the way.
+    pub cost: f32,
 }
 
 /// What one has to know while somebody makes way.
@@ -132,14 +132,14 @@ impl BumpRules {
         let found = site.nearest(wanted);
 
         let player =
-            scene.player.map(|(center, radius)| Sphere { center, radius: radius + scene.radius, core: radius });
+            scene.player.map(|(center, radius)| Sphere { center, radius: radius + scene.radius, cost: radius });
         let avoided: Vec<_> = scene.crowd.iter().copied().chain(player).collect();
         let near = found.unwrap_or(wanted);
         let room = site.room(near, self.most_distance - self.distance, scene.radius, &avoided);
         Way {
             goal: room.filter(is_far).unwrap_or(near),
             flees: (!found.is_some_and(|place| is_far(&place))).then_some(self.distance),
-            avoids: Sphere { center: bumper, radius: self.distance, core: self.distance },
+            avoids: Sphere { center: bumper, radius: self.distance, cost: self.distance },
         }
     }
 }
@@ -205,17 +205,20 @@ impl<O: Others> Hurt<'_, O> {
         }
 
         let is_done = if scene.is_walking {
-            let walked = scene
-                .bumper
-                .filter(|_| scene.is_on_way)
-                .map(|bumper| scene.walked.unwrap_or_else(|| (scene.position - bumper).length()));
+            let bumper = scene.bumper.filter(|_| scene.is_on_way);
+            let is_far = bumper.is_some_and(|bumper| match scene.walked {
+                Some(walked) => walked > rules.most_distance,
+                None => (scene.position - bumper).length_squared() > rules.most_distance.powi(2),
+            });
             if scene.is_held_by_idle {
                 self.others.act(Deed::StopIdle);
             }
-            walked.is_some_and(|walked| walked > rules.most_distance)
+            is_far
         } else {
-            let since = *close.waits_since.get_or_insert(scene.now);
-            scene.now - since >= rules.wait
+            // The clock only starts in this frame if it did not run yet.
+            let waited = close.waits_since.map(|since| scene.now - since);
+            close.waits_since.get_or_insert(scene.now);
+            waited.is_some_and(|waited| waited >= rules.wait)
         };
         if !is_done {
             return Evasion::GoesOn;

@@ -226,6 +226,6 @@ impl Lying {
     /// Where the feet point, if they get up now: nobody gets up with the head first.
     pub(super) fn heading(&self) -> Option<f32> {
         let way = if self.is_on_back { -self.to_head } else { self.to_head };
-        f4_core::maths::raw_heading(way)
+        f4_core::maths::heading(way)
     }
 }

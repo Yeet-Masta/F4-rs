@@ -77,7 +77,9 @@ impl Motion {
     }
 }
 
-/// Turns the way that the bones have gone in a frame to where somebody looks, so that it holds in the world.
-pub fn turn_movement(way: Vec3, heading: f32) -> Vec3 {
-    maths::rotation::from_axis(Vec3::Z, heading) * way
+/// Turns the way that the bones have gone in a frame by the angle of somebody, so that it holds in the world.
+///
+/// It turns against the clock as seen from above, while headings go with it, as in the original.
+pub fn turn_movement(way: Vec3, angle: f32) -> Vec3 {
+    maths::rotation::from_axis(Vec3::NEG_Z, angle) * way
 }

@@ -84,20 +84,8 @@ pub struct Body {
     pub uses_furniture: bool,
     /// How many of their legs are crippled.
     pub crippled_legs: u8,
-    /// How far V.A.T.S. is.
-    pub vats: Vats,
-}
-
-/// How far V.A.T.S. is, as it matters here.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Vats {
-    /// It does not run.
-    #[default]
-    Off,
-    /// The player chooses what to do.
-    Choosing,
-    /// It shows what was chosen, or ends.
-    Showing,
+    /// Whether V.A.T.S. shows now what was chosen.
+    pub is_in_vats: bool,
 }
 
 /// Somebody who is hurt, and everybody who has to do something about it.

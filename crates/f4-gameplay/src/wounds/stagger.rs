@@ -3,7 +3,7 @@
 use f4_ai::life::{LifeState, Recoil};
 use f4_forms::body::BodyParts;
 
-use super::{Animation, Deed, Hurt, Others, Vats};
+use super::{Animation, Deed, Hurt, Others};
 
 /// Why somebody staggers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -43,7 +43,7 @@ impl<O: Others> Hurt<'_, O> {
             return;
         }
         let keeps_direction = why == Stumble::Feet && !body.is_moved_by_animation;
-        if strength == 0 && !keeps_direction || body.is_player && body.vats == Vats::Choosing {
+        if strength == 0 && !keeps_direction || body.is_player && body.is_in_vats {
             return;
         }
 
