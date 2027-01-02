@@ -27,8 +27,8 @@ macro_rules! replace {
 }
 pub(crate) use replace;
 
-/// So many users that the game never frees an object.
-pub const MANY_USERS: u32 = 1 << 30;
+/// So many users that the game never frees an object. Some objects have other numbers above the lowest ten bits.
+pub const MANY_USERS: u32 = 1 << 30 | 1 << 9;
 
 /// A point that the game keeps in a vector register.
 #[repr(C, align(16))]

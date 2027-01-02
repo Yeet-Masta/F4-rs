@@ -54,7 +54,7 @@ impl Floor for MadeUp {
 
     fn height(&self, position: Vec3, place: Place, moves: Moves) -> Option<f32> {
         let roll = self.roll(position, moves, 2);
-        (self.is_on_mesh(position, place, moves) && !roll.is_multiple_of(4)).then(|| position.z - (roll % 50) as f32)
+        (self.is_on_mesh(position, place, moves) && !roll.is_multiple_of(4)).then_some(position.z - (roll % 50) as f32)
     }
 
     fn middle(&self, position: Vec3, _: Place) -> Option<Vec3> {
@@ -590,6 +590,41 @@ impl Both<'_> {
         true
     }
 
+    /// Something happens to both, or nothing. Gives whether searches begin.
+    fn happen(&mut self, choices: &mut Choices, traveler: &Traveler, crowd: &Crowd, settings: &WarpSettings) -> bool {
+        match choices.0.below(60) {
+            0..15 => return self.fail(choices, traveler, crowd, settings),
+            kind @ 15..19 => {
+                let is_halt = choices.one_in(2);
+                let kind_of = if is_halt {
+                    answers::kind_of_halt as *const c_void
+                } else {
+                    answers::kind_of_path as *const c_void
+                };
+                let request = object(&[(1, kind_of)]);
+                if kind == 15 {
+                    call!(self.game, 0x1_40f3_dae0, (Address, *const Address), self.listener(), &request);
+                    self.warp.end_path(is_halt);
+                } else {
+                    call!(self.game, 0x1_40f3_da50, (Address, *const Address), self.listener(), &request);
+                    self.warp.begin_path(is_halt);
+                }
+            }
+            19 => {
+                call!(self.game, 0x1_40f3_db70, (Address), self.listener());
+                self.warp.forget_failures();
+            }
+            20 => {
+                let is_urgent = choices.one_in(2);
+                call!(self.game, 0x1_40f3_ecc0, (Address, bool), self.listener(), is_urgent);
+                self.warp.set_urgent(is_urgent);
+            }
+            21 if choices.one_in(4) => self.load(choices),
+            _ => {}
+        }
+        false
+    }
+
     /// Goes on for a frame. Gives whether somebody was put elsewhere.
     fn next(&mut self, frame: &Frame<'_>, traveler: &Traveler, settings: &WarpSettings) -> bool {
         scene(|scene| {
@@ -724,36 +759,7 @@ fn people_warp_in_the_same_way() {
                 traveler.afloat = traveler.position + Vec3::Z * choices.one_of(&[0.0, 40.0]);
                 scene(|scene| (scene.traveler, scene.afloat) = (traveler, traveler.afloat.into()));
             }
-            match choices.0.below(60) {
-                0..15 => searches += u32::from(both.fail(choices, &traveler, &crowd, &settings)),
-                kind @ 15..19 => {
-                    let is_halt = choices.one_in(2);
-                    let kind_of = if is_halt {
-                        answers::kind_of_halt as *const c_void
-                    } else {
-                        answers::kind_of_path as *const c_void
-                    };
-                    let request = object(&[(1, kind_of)]);
-                    if kind == 15 {
-                        call!(game, 0x1_40f3_dae0, (Address, *const Address), both.listener(), &request);
-                        both.warp.end_path(is_halt);
-                    } else {
-                        call!(game, 0x1_40f3_da50, (Address, *const Address), both.listener(), &request);
-                        both.warp.begin_path(is_halt);
-                    }
-                }
-                19 => {
-                    call!(game, 0x1_40f3_db70, (Address), both.listener());
-                    both.warp.forget_failures();
-                }
-                20 => {
-                    let is_urgent = choices.one_in(2);
-                    call!(game, 0x1_40f3_ecc0, (Address, bool), both.listener(), is_urgent);
-                    both.warp.set_urgent(is_urgent);
-                }
-                21 if choices.one_in(4) => both.load(choices),
-                _ => {}
-            }
+            searches += u32::from(both.happen(choices, &traveler, &crowd, &settings));
             let low = choices.vector(1.5);
             let high = low + choices.vector(1.5).abs();
             scene(|scene| {

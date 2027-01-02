@@ -196,9 +196,9 @@ fn ordered_plans_are_the_same() {
         let ours = ordered.facing(&body.speeds, &settings);
         assert_eq!(ours.map(bits), theirs, "{seed}: {ordered:?}");
         if ours.is_some() {
-            looks += 1
+            looks += 1;
         } else if ordered.heading.is_some() {
-            ignores += 1
+            ignores += 1;
         }
         assert!(is_complete());
     }
@@ -230,7 +230,11 @@ struct Scene {
 thread_local! {
     static SCENE: RefCell<Scene> = RefCell::default();
     static ACTOR: RefCell<Address> = const { RefCell::new(ptr::null_mut()) };
+    static ACTIONS: RefCell<Address> = const { RefCell::new(ptr::null_mut()) };
 }
+
+/// Where the list of default objects has the actions for starting to sprint and for stopping.
+const ACTION_PLACES: [usize; 2] = [0x1d0, 0x1d8];
 
 fn scene<R>(ask: impl FnOnce(&mut Scene) -> R) -> R {
     SCENE.with_borrow_mut(ask)
@@ -299,14 +303,20 @@ mod answers {
         true
     }
 
-    /// Stands for the function that makes an action out of it, which needs records.
-    pub unsafe extern "win64" fn act(_: Address, starts: bool) {
+    /// Gives the list of default objects, which has the actions for starting and for stopping.
+    pub unsafe extern "win64" fn default_objects() -> Address {
+        ACTIONS.with_borrow(|actions| *actions)
+    }
+
+    /// Stands for the function that lets somebody do an action, which needs their animations.
+    pub unsafe extern "win64" fn act(data: Address) {
+        let actions = ACTIONS.with_borrow(|actions| *actions);
+        let [start, stop] = ACTION_PLACES.map(|place| get::<Address>(actions, place));
+        // The action is one of the first fields.
+        let is_in = |action| (1..6).any(|word| get::<Address>(data, word * 8) == action);
         scene(|scene| {
-            if !starts {
-                scene.changes.push(Change::Stop);
-            } else if !scene.is_lame {
-                scene.changes.push(Change::Start);
-            }
+            scene.changes.extend(is_in(start).then_some(Change::Start));
+            scene.changes.extend(is_in(stop).then_some(Change::Stop));
         });
     }
 
@@ -386,6 +396,9 @@ fn prepare(game: &mut Game) {
         0x1_40d7_2380 => answers::can_run,
         0x1_40d7_2290 => answers::is_running,
         0x1_41d8_f650 => answers::is_stairs,
+        0x1_40df_76c0 => answers::is_lame,
+        0x1_4006_b2a0 => answers::default_objects,
+        0x1_40f1_e880 => answers::act,
     }
 }
 
@@ -407,6 +420,9 @@ fn people_sprint_in_the_same_way() {
         set_functions(actor, 0x128, &state_with(&[]));
         put(actor, 0x28, MANY_USERS);
         ACTOR.replace(actor);
+        let actions = memory(0x200);
+        ACTION_PLACES.into_iter().for_each(|place| put(actions, place, memory(0x40)));
+        ACTIONS.replace(actions);
 
         let agent = memory(0x40);
         call!(game, 0x1_40f3_9610, (Address) -> Address, agent);
@@ -435,12 +451,7 @@ fn people_sprint_in_the_same_way() {
             plan.motion.speed = body.speeds[2][3] - choices.one_of(&[4.0, 5.0, 6.0]);
         }
         let handed = Handed::new(&plan);
-        // SAFETY: both take an agent and a flag. Other tests do not need the original.
-        unsafe {
-            game.with_replaced(0x1_40f3_9ec0, answers::act as *const c_void, |game| {
-                call!(game, 0x1_40f3_98f0, (Address, *const [Address; 2]), part(agent, 0x18), &handed.both());
-            });
-        }
+        call!(game, 0x1_40f3_98f0, (Address, *const [Address; 2]), part(agent, 0x18), &handed.both());
         let after = scene(|scene| scene.clone());
         let is_free = given.has_path && given.moves_freely;
         let runner = Runner {
@@ -486,12 +497,11 @@ fn people_climb_stairs_in_the_same_way() {
         unsafe extern "win64" fn character_of(_: Address) -> Address {
             ACTOR.with_borrow(|character| *character)
         }
+        let run = |game: &Game| {
+            call!(game, 0x1_40f3_aa40, (Address, *const [Address; 2]), part(agent, 0x18), &handed.both());
+        };
         // SAFETY: both take somebody and give their character.
-        unsafe {
-            game.with_replaced(0x1_40d7_3a00, character_of as *const c_void, |game| {
-                call!(game, 0x1_40f3_aa40, (Address, *const [Address; 2]), part(agent, 0x18), &handed.both());
-            });
-        }
+        unsafe { game.with_replaced(0x1_40d7_3a00, character_of as *const c_void, run) };
         let Scene { is_blocked, may_fail, .. } = scene(|scene| scene.clone());
         if is_on_stairs {
             keep_going(&mut plan, is_blocked, &settings);
@@ -531,12 +541,11 @@ fn people_follow_parts_in_the_same_way() {
             call!(game, 0x1_40f3_f2f0, (Address, *const Address), part(agent, 0x20), &node);
         }
         let result = memory(0x20);
+        let run = |game: &Game| {
+            call!(game, 0x1_40f3_f1a0, (Address, Address, Address), part(agent, 0x18), ptr::null_mut(), result);
+        };
         // SAFETY: both take somebody and a place for a transform.
-        unsafe {
-            game.with_replaced(0x1_4040_8850, transform as *const c_void, |game| {
-                call!(game, 0x1_40f3_f1a0, (Address, Address, Address), part(agent, 0x18), ptr::null_mut(), result);
-            });
-        }
+        unsafe { game.with_replaced(0x1_4040_8850, transform as *const c_void, run) };
         let is_there = has_node && scene(|scene| scene.is_alive);
         let nudge = if is_there { attached::follow(body.position, there) } else { Default::default() };
         assert_eq!(bits(nudge.translation), bits(get::<[f32; 3]>(result, 0)), "{seed}");

@@ -192,6 +192,18 @@ struct Scene {
     gaze: Vec3,
 }
 
+impl Scene {
+    fn conduct(&self) -> Conduct {
+        match *self {
+            Scene { is_dead: true, .. } | Scene { should_be_avoided: false, .. } => Conduct::Ignored,
+            Scene { is_driven: false, .. } => Conduct::NotDriven,
+            _ if self.controller.is_null() => Conduct::NotDriven,
+            Scene { moves_freely: false, .. } => Conduct::Animated,
+            _ => Conduct::Walks,
+        }
+    }
+}
+
 thread_local! {
     static SCENE: RefCell<Option<Scene>> = const { RefCell::new(None) };
     static MESSAGES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
@@ -391,13 +403,7 @@ fn neighbors_are_the_same() {
         // SAFETY: the game has written one there.
         let theirs = unsafe { ptr::with_exposed_provenance::<GameNeighbor>(list.array.items).read() };
 
-        let conduct = match scene {
-            Scene { is_dead: true, .. } | Scene { should_be_avoided: false, .. } => Conduct::Ignored,
-            Scene { is_driven: false, .. } => Conduct::NotDriven,
-            _ if scene.controller.is_null() => Conduct::NotDriven,
-            Scene { moves_freely: false, .. } => Conduct::Animated,
-            _ => Conduct::Walks,
-        };
+        let conduct = scene.conduct();
         let talk = match (is_player, has_talk_flag || is_player && scene.talks) {
             (_, false) => None,
             (true, true) => Some(Talk::OfPlayer(scene.gaze)),
