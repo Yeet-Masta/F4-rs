@@ -16,6 +16,7 @@ use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, T
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
     answer::Answer,
+    dialogue::Topic,
     keyword::Keyword,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     music::MusicTrack,
@@ -28,7 +29,7 @@ use f4_oracle::{
     records::GameForm,
 };
 
-use crate::{dialogue::LAST_TOPIC, field};
+use crate::{dialogue::LAST_TOPIC, field, number_field};
 
 /// A record as its plugin has it, without scripts, which need a machine.
 struct Raw {
@@ -158,6 +159,15 @@ impl Linked {
         new
     }
 
+    /// Whether the game would know something else about a form than this test lets it read.
+    fn is_odd(&self, id: FormId) -> bool {
+        // Answers ask the quest of their topic.
+        let topic = self.forms.answers.get(id).and_then(|answer| answer.data.topic);
+        let quest = topic.and_then(|topic| self.forms.get(topic)).and_then(|topic| topic.data.quest);
+        let others = [topic.map(|topic| topic.id), quest.map(|quest| quest.id)];
+        others.into_iter().flatten().chain([id]).any(|id| self.odd.contains(&id))
+    }
+
     fn read(&mut self, place: usize, items: Items<'_>) {
         /// The flags of a record that only changes a part of a form, of a deleted one, and of a packed one.
         const PARTIAL: u32 = 0x4000;
@@ -194,6 +204,8 @@ impl Linked {
         /// How many there are of each type at least, and how many of the owner's forms of each type they are made from.
         const LEAST: usize = 40;
         const ORIGINALS: usize = 60;
+        /// How many answers a topic has.
+        const ANSWERS: usize = 4;
 
         let mut by_type: BTreeMap<[u8; 4], Vec<FormId>> = BTreeMap::new();
         for (id, (place, tag, _)) in &self.records {
@@ -202,46 +214,106 @@ impl Linked {
                 by_type.entry(tag.0).or_default().push(*id);
             }
         }
-        let types: Vec<_> = by_type.values().collect();
-        let mut random = Random::new(5);
         let slot = self.plugins.len() as u8;
-        let mut next = u32::from(slot) << 24 | (BUILT_IN + 1);
+        let mut made = MadeUp {
+            by_type: &by_type,
+            forms: &self.forms,
+            random: Random::new(5),
+            next: u32::from(slot) << 24 | (BUILT_IN + 1),
+            records: Vec::new(),
+        };
         let mut contents = [&b"TES4"[..], &[0; 20]].concat();
-        let mut made = Vec::new();
-        for (tag, ids) in &by_type {
-            let step = ids.len().div_ceil(ORIGINALS);
-            let originals: Vec<_> = ids.iter().step_by(step).collect();
+        for (tag, ids) in by_type.iter().filter(|(tag, _)| **tag != Answer::TAG.0) {
+            let originals: Vec<_> = ids.iter().step_by(ids.len().div_ceil(ORIGINALS)).collect();
             for original in originals.iter().cycle().take(originals.len().max(LEAST)) {
-                let (_, _, raw) = &self.records[original];
-                let data = changed_links(&raw.data, |link| {
-                    let tag = self.forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
-                    let (chance, place) = (random.below(8), random.below(types.len() as u32));
-                    let others = match chance {
-                        0 => return Some(MISSING),
-                        1 => types[place as usize],
-                        2 | 3 => by_type.get(&tag.0)?,
-                        _ => return None,
-                    };
-                    Some(others[random.below(others.len() as u32) as usize].0)
-                });
-                let data = with_odd_numbers(Tag(*tag), &data, &mut random);
-                let raw = Raw { flags: raw.flags, version: raw.version, data };
-                contents.extend(tag);
-                let head = [raw.data.len() as u32, raw.flags, next, 0, raw.version.into()];
-                contents.extend(head.iter().flat_map(|number| number.to_le_bytes()));
-                contents.extend(&raw.data);
-                made.push((FormId(next), (slot.into(), Tag(*tag), raw)));
-                next += 1;
+                let topic = made.next;
+                contents.extend(made.add(Tag(*tag), &self.records[original].2));
+                if *tag == Topic::TAG.0 {
+                    let answers = made.answers(&self.records, ANSWERS);
+                    /// The kind of a group with what people say about a topic.
+                    const ABOUT_TOPIC: u32 = 7;
+                    let head = [answers.len() as u32 + 24, topic, ABOUT_TOPIC, 0, 0].map(u32::to_le_bytes);
+                    contents.extend([b"GRUP", head.as_flattened(), &answers].concat());
+                }
             }
         }
+        let records = made.records;
         self.plugins.push(Plugin {
             name: "Made up".to_owned(),
             header: Header::default(),
             slot: Slot::Normal(slot),
             masters: (0..slot).map(Slot::Normal).collect(),
         });
-        self.records.extend(made);
+        self.records.extend(records.into_iter().map(|(id, tag, raw)| (id, (slot.into(), tag, raw))));
         self.forms.load(self.plugins.last().unwrap(), &contents, None).unwrap();
+    }
+}
+
+/// Makes records up.
+struct MadeUp<'a> {
+    /// The forms of the first plugin by their types.
+    by_type: &'a BTreeMap<[u8; 4], Vec<FormId>>,
+    forms: &'a Forms,
+    random: Random,
+    /// The number of the next one.
+    next: u32,
+    records: Vec<(FormId, Tag, Raw)>,
+}
+
+impl MadeUp<'_> {
+    fn any(&mut self, ids: &[FormId]) -> FormId {
+        ids[self.random.below(ids.len() as u32) as usize]
+    }
+
+    /// Makes a record like another one, and gives it as a plugin has it.
+    fn add(&mut self, tag: Tag, original: &Raw) -> Vec<u8> {
+        let (by_type, forms) = (self.by_type, self.forms);
+        let data = changed_links(&original.data, |link| {
+            let target = forms.type_of(FormId(link)).filter(|_| link > BUILT_IN)?;
+            let any_type = by_type.values().nth(self.random.below(by_type.len() as u32) as usize)?;
+            match self.random.below(8) {
+                0 => Some(MISSING),
+                1 => Some(self.any(any_type).0),
+                2 | 3 => Some(self.any(by_type.get(&target.0)?).0),
+                _ => None,
+            }
+        });
+        let data = with_odd_numbers(tag, &data, &mut self.random);
+        self.write(tag, Raw { flags: original.flags, version: original.version, data })
+    }
+
+    fn write(&mut self, tag: Tag, raw: Raw) -> Vec<u8> {
+        let head = [raw.data.len() as u32, raw.flags, self.next, 0, raw.version.into()].map(u32::to_le_bytes);
+        let bytes = [&tag.0, head.as_flattened(), &raw.data].concat();
+        self.records.push((FormId(self.next), tag, raw));
+        self.next += 1;
+        bytes
+    }
+
+    /// Makes answers of one topic, of which the first is a group that others are in.
+    fn answers(&mut self, records: &BTreeMap<FormId, (usize, Tag, Raw)>, count: usize) -> Vec<u8> {
+        /// The flag of records for groups.
+        const IS_GROUP: u32 = 0x40;
+
+        let group = self.next;
+        let ids = &self.by_type[&Answer::TAG.0];
+        let mut answers = Vec::new();
+        for place in 0..count {
+            let original = &records[&self.any(ids)].2;
+            let is_group = place == 0;
+            let fields = Fields::new(&original.data).map(Result::unwrap);
+            let fields = fields.filter(|part| !matches!(&part.tag.0, b"GNAM" | b"PNAM"));
+            let mut data: Vec<u8> = fields.flat_map(|part| field(part.tag, part.data)).collect();
+            // Flags that groups hand on, and others.
+            let flags = [0, 0x8, 0x100, 0x200, 0x208, 0x300][self.random.below(6) as usize];
+            data.extend(number_field(b"ENAM", &[flags | self.random.below(0x1_0000) << 16]));
+            if !is_group && self.random.below(4) != 0 {
+                data.extend(number_field(b"GNAM", &[group]));
+            }
+            let flags = if is_group { original.flags | IS_GROUP } else { original.flags & !IS_GROUP };
+            answers.extend(self.add(Answer::TAG, &Raw { flags, version: original.version, data }));
+        }
+        answers
     }
 }
 
@@ -509,7 +581,7 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     let mut ids: Vec<FormId> = linked
         .records
         .iter()
-        .filter(|(id, (_, tag, _))| *tag == T::TAG && !linked.odd.contains(id))
+        .filter(|(id, (_, tag, _))| *tag == T::TAG && !linked.is_odd(**id))
         .map(|(id, _)| *id)
         .collect();
     let mut game = game();

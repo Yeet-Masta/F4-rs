@@ -25,7 +25,7 @@ pub mod effect;
 pub mod equipment;
 pub mod explosion;
 pub mod faction;
-mod finish;
+pub mod finish;
 pub mod footstep;
 pub mod form;
 pub mod furnishing;

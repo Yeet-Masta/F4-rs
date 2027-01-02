@@ -15,6 +15,7 @@ mod draws;
 mod effects;
 mod equipment;
 mod factions;
+mod form_numbers;
 mod furnishings;
 mod head_parts;
 mod instances;

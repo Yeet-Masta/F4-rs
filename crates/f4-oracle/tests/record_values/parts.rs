@@ -88,14 +88,16 @@ fn same_modifications(ours: &Modifications, theirs: &GameForm) {
     });
     assert_eq!(ours_attached.collect::<Vec<_>>(), attachments);
     assert_eq!(ours.changes.len(), changes.len());
+    // The original keeps the number of a form that does not exist.
+    let raw_form = |form: Option<f4_forms::Link<f4_forms::Any>>| form.map_or(0, |form| form.id.0);
     for (ours, (bits, what, step)) in ours.changes.iter().zip(changes) {
         let (kind, same_value) = match ours.value {
             template::Value::Int(range) => (0, range.map(|number| number as u32) == bits),
             template::Value::Float(range) => (1, range.map(f32::to_bits) == bits),
             template::Value::Bool(flags) => (2, flags == bits.map(|flag| flag != 0)),
-            template::Value::Form(form) => (4, raw(form) == u64::from(bits[0])),
+            template::Value::Form(form) => (4, raw_form(form) == bits[0]),
             template::Value::Enum(choice) => (5, choice == bits[0]),
-            template::Value::Pair(form, number) => (6, [raw(form) as u32, number.to_bits()] == bits),
+            template::Value::Pair(form, number) => (6, [raw_form(form), number.to_bits()] == bits),
             template::Value::Other => (what >> 13, true),
         };
         assert!(same_value, "{ours:?} {bits:x?}");

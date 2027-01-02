@@ -24,7 +24,13 @@ fn same_condition(ours: &Condition, theirs: &GameForm) {
         let [value, _, reference, subject_data, function, _]: [u32; 6] = theirs.get(0x8);
         let [flags, subject]: [u8; 2] = theirs.get(0x30);
         assert_eq!(ours.function, function as u16, "{ours:?}");
-        assert_eq!((raw(ours.reference), ours.subject_data), (reference.into(), subject_data));
+        if linked::is_linked() {
+            // The game keeps no reference that does not exist, and there are none here. The label is a form now.
+            let data = ours.link_keyword.map_or(ours.subject_data, linked::target);
+            assert_eq!((reference, data), (0, subject_data));
+        } else {
+            assert_eq!((raw(ours.reference), ours.subject_data), (reference.into(), subject_data));
+        }
         match ours.value {
             Value::Number(number) => assert_eq!((number.to_bits(), 0), (value, flags & 4)),
             Value::Global(link) => assert_eq!((raw(link), 4), (value.into(), flags & 4)),
