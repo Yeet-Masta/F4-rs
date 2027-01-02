@@ -77,7 +77,7 @@ address,status,rust_path,note
 0x141dd1c60,dropped,,nothing in the executable refers to it
 0x141dd1cc0,dropped,,nothing in the executable refers to it
 0x141dd1e00,dropped,,nothing in the executable refers to it
-0x141dd9500,todo,,
+0x141dd9500,ported,f4_physics::cloth::skin::Cloth::run,crates/f4-oracle/tests/cloth_skin.rs::all_cloth_follows_bones_as_in_the_game
 0x141dd9bb0,ported,f4_physics::cloth::fabric::Rule::softened,crates/f4-oracle/tests/cloth/bones.rs::rules_get_softer_with_more_parts
 0x141dd9c90,ported,f4_scene::cloth::Worn::frame,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
 0x141dd9cd0,ported,f4_scene::cloth::Worn::frame,crates/f4-oracle/tests/cloth/bones.rs::cloth_is_taken_along_when_somebody_jumps
@@ -734,7 +734,7 @@ address,status,rust_path,note
 0x141e00d90,generated,,
 0x141e00df0,dropped,,nothing in the executable refers to it
 0x141e00e30,dropped,,nothing in the executable refers to it
-0x141e00ea0,todo,,
+0x141e00ea0,dropped,,frees memory; Rust does that work
 0x141e00f60,dropped,,nothing in the executable refers to it
 0x141e00fb0,generated,,
 0x141e01010,dropped,,nothing in the executable refers to it
@@ -1039,36 +1039,36 @@ address,status,rust_path,note
 0x141e24ee0,todo,,
 0x141e24ef0,todo,,
 0x141e25d50,dropped,,nothing in the executable refers to it
-0x141e25dd0,todo,,
-0x141e25de0,todo,,
-0x141e25df0,todo,,
+0x141e25dd0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e25de0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e25df0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141e25eb0,dropped,,does nothing
-0x141e25ec0,todo,,
-0x141e25fd0,todo,,
-0x141e26140,todo,,
-0x141e26340,todo,,
-0x141e264f0,todo,,
+0x141e25ec0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e25fd0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e26140,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e26340,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e264f0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
 0x141e26760,dropped,,nothing in the executable refers to it
 0x141e267b0,dropped,,nothing in the executable refers to it
-0x141e26830,todo,,
-0x141e26840,todo,,
-0x141e26850,todo,,
+0x141e26830,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e26840,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e26850,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141e26910,dropped,,does nothing
-0x141e26920,todo,,
-0x141e26a30,todo,,
-0x141e26bf0,todo,,
-0x141e26e50,todo,,
-0x141e26fe0,todo,,
+0x141e26920,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e26a30,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e26bf0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e26e50,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e26fe0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
 0x141e27230,dropped,,nothing in the executable refers to it
-0x141e272a0,todo,,
-0x141e272b0,todo,,
-0x141e272c0,todo,,
+0x141e272a0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e272b0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e272c0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141e27360,dropped,,does nothing
-0x141e27370,todo,,
-0x141e274a0,todo,,
-0x141e27610,todo,,
-0x141e277f0,todo,,
-0x141e279a0,todo,,
+0x141e27370,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e274a0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e27610,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e277f0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
+0x141e279a0,ported,f4_physics::cloth::skin::Cloth::copy,crates/f4-oracle/tests/cloth_skin.rs::vertices_are_copied_from_any_memory_as_in_the_game
 0x141e27c70,dropped,,only functions that nothing reaches refer to it
 0x141e27de0,dropped,,nothing in the executable refers to it
 0x141e27eb0,todo,,
@@ -1403,17 +1403,17 @@ address,status,rust_path,note
 0x141e89070,dropped,,nothing in the executable refers to it
 0x141e89110,dropped,,only functions that nothing reaches refer to it
 0x141e89420,dropped,,nothing in the executable refers to it
-0x141e89490,todo,,
-0x141e89550,todo,,
-0x141e89560,todo,,
-0x141e89570,todo,,
-0x141e895c0,todo,,
-0x141e89890,todo,,
-0x141e89a50,todo,,
-0x141e89c10,todo,,
-0x141e89dd0,todo,,
-0x141e89f90,todo,,
-0x141e8a150,todo,,
+0x141e89490,dropped,,frees memory; Rust does that work
+0x141e89550,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e89560,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141e89570,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141e895c0,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e89890,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e89a50,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e89c10,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e89dd0,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e89f90,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e8a150,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
 0x141e8a310,dropped,,nothing in the executable refers to it
 0x141e8a640,dropped,,nothing in the executable refers to it
 0x141e8a900,dropped,,nothing in the executable refers to it
@@ -1432,12 +1432,12 @@ address,status,rust_path,note
 0x141e8c9d0,dropped,,nothing in the executable refers to it
 0x141e8ccb0,dropped,,nothing in the executable refers to it
 0x141e8cf30,dropped,,nothing in the executable refers to it
-0x141e8d130,todo,,
-0x141e8dc20,todo,,
-0x141e8e6d0,todo,,
-0x141e8f1e0,todo,,
-0x141e8fbd0,todo,,
-0x141e90570,todo,,
+0x141e8d130,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e8dc20,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e8e6d0,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e8f1e0,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e8fbd0,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141e90570,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
 0x141e90f60,dropped,,nothing in the executable refers to it
 0x141e910a0,dropped,,nothing in the executable refers to it
 0x141e911b0,dropped,,nothing in the executable refers to it
@@ -1577,13 +1577,13 @@ address,status,rust_path,note
 0x141eb1780,dropped,,only functions that nothing reaches refer to it
 0x141eb18d0,dropped,,only functions that nothing reaches refer to it
 0x141eb1ae0,dropped,,nothing in the executable refers to it
-0x141eb1b50,todo,,
-0x141eb1b60,todo,,
-0x141eb1b90,todo,,
+0x141eb1b50,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141eb1b60,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141eb1b90,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141eb1c00,dropped,,does nothing
-0x141eb1c10,todo,,
-0x141eb1c30,todo,,
-0x141eb1e10,todo,,
+0x141eb1c10,ported,f4_physics::cloth::skin::Cloth::hold,crates/f4-oracle/tests/cloth_skin.rs::particles_are_held_from_any_memory_as_in_the_game
+0x141eb1c30,ported,f4_physics::cloth::skin::Cloth::hold,crates/f4-oracle/tests/cloth_skin.rs::particles_are_held_from_any_memory_as_in_the_game
+0x141eb1e10,ported,f4_physics::cloth::skin::Cloth::hold,crates/f4-oracle/tests/cloth_skin.rs::particles_are_held_from_any_memory_as_in_the_game
 0x141eb20a0,dropped,,nothing in the executable refers to it
 0x141eb2130,todo,,
 0x141eb2140,todo,,
@@ -1714,11 +1714,11 @@ address,status,rust_path,note
 0x141ebbde0,todo,,
 0x141ebc3e0,todo,,
 0x141ebc6b0,dropped,,nothing in the executable refers to it
-0x141ebc730,todo,,
-0x141ebc740,todo,,
-0x141ebc780,todo,,
-0x141ebc7c0,todo,,
-0x141ebc830,todo,,
+0x141ebc730,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141ebc740,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141ebc780,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141ebc7c0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141ebc830,ported,f4_physics::cloth::skin::Cloth::move_bones,crates/f4-oracle/tests/cloth_skin.rs::bones_follow_any_triangle_as_in_the_game
 0x141ebcdc0,dropped,,nothing in the executable refers to it
 0x141ebce50,todo,,
 0x141ebd500,todo,,
@@ -1868,13 +1868,13 @@ address,status,rust_path,note
 0x141f7b900,todo,,
 0x141f7ba20,todo,,
 0x141f7c220,todo,,
-0x141f7e8b0,todo,,
-0x141f7e8c0,todo,,
+0x141f7e8b0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
+0x141f7e8c0,dropped,,only for the PlayStation 3: says whether its small processors can run an operator
 0x141f7e8d0,dropped,,does nothing
-0x141f7e8e0,todo,,
-0x141f7e8f0,todo,,
-0x141f7e900,todo,,
-0x141f7e910,todo,,
+0x141f7e8e0,dropped,,says that an operator needs no memory of its own; Rust does that work
+0x141f7e8f0,dropped,,says that an operator needs no memory of its own; Rust does that work
+0x141f7e900,dropped,,says that an operator needs no memory of its own; Rust does that work
+0x141f7e910,dropped,,says that an operator needs no memory of its own; Rust does that work
 0x141f7e920,dropped,,nothing in the executable refers to it
 0x141f7e960,generated,,
 0x141f7e9d0,todo,,
@@ -2013,8 +2013,8 @@ address,status,rust_path,note
 0x141f88e80,todo,,
 0x141f891f0,todo,,
 0x141f89690,dropped,,nothing in the executable refers to it
-0x141f89770,todo,,
-0x141f89830,todo,,
+0x141f89770,dropped,,frees memory; Rust does that work
+0x141f89830,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141f898b0,todo,,
 0x141f898e0,dropped,,nothing in the executable refers to it
 0x141f89930,dropped,,"f4_scene::cloth::Garment::read gives an error if numbers in a file do not fit, before there is any cloth"
@@ -2117,12 +2117,12 @@ address,status,rust_path,note
 0x141fae3a0,generated,,
 0x141fb0350,dropped,,only functions that nothing reaches refer to it
 0x141fb04b0,dropped,,only functions that nothing reaches refer to it
-0x141fb0540,todo,,
+0x141fb0540,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141fb0600,todo,,
-0x141fb0650,todo,,
-0x141fb06c0,todo,,
-0x141fb0710,todo,,
-0x141fb0730,todo,,
+0x141fb0650,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141fb06c0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141fb0710,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141fb0730,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141fb0740,dropped,,only functions that nothing reaches refer to it
 0x141fb0870,dropped,,only functions that nothing reaches refer to it
 0x141fb0950,dropped,,only functions that nothing reaches refer to it
@@ -2147,9 +2147,9 @@ address,status,rust_path,note
 0x141fb13c0,dropped,,only functions that nothing reaches refer to it
 0x141fb1540,dropped,,nothing in the executable refers to it
 0x141fb15e0,dropped,,nothing in the executable refers to it
-0x141fb1620,todo,,
-0x141fb1680,todo,,
-0x141fb16c0,todo,,
+0x141fb1620,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141fb1680,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141fb16c0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
 0x141fb16d0,dropped,,only functions that nothing reaches refer to it
 0x141fb18d0,dropped,,only functions that nothing reaches refer to it
 0x141fb1a00,dropped,,only functions that nothing reaches refer to it
@@ -2172,10 +2172,10 @@ address,status,rust_path,note
 0x141fb2420,dropped,,only functions that nothing reaches refer to it
 0x141fb2580,todo,,
 0x141fb2710,todo,,
-0x141fb2930,todo,,
-0x141fb2ac0,todo,,
-0x141fb2c50,todo,,
-0x141fb4ca0,todo,,
+0x141fb2930,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141fb2ac0,dropped,,"writes down what an operator uses; files have that already, and f4_scene::cloth::Garment::read takes what is needed of it"
+0x141fb2c50,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
+0x141fb4ca0,ported,f4_physics::cloth::skin::Cloth::skin,crates/f4-oracle/tests/cloth_skin.rs::any_skin_follows_bones_as_in_the_game
 0x141fb6e70,todo,,
 0x141fb73c0,todo,,
 0x141fb7640,todo,,
