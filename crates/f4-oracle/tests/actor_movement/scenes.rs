@@ -77,9 +77,8 @@ impl Apart {
         self.leans.push(leans.map(|(ours, theirs)| (ours - theirs).abs()).fold(0.0, f32::max));
     }
 
-    /// Fails if more than one of so many steps is another, or if 90 of 100 are not within `places` meters and `leans`
-    /// radians.
-    fn check(mut self, name: &str, steps: usize, places: f32, leans: f32) {
+    /// Fails if more than one of so many steps is another, or if 90 of 100 are not within so many meters and radians.
+    fn check(mut self, name: &str, steps: usize, [places, leans]: [f32; 2]) {
         let parts = |all: &mut [f32]| [0.5, 0.9, 0.98].map(|at| part(all, at));
         let [all_places, all_leans] = [parts(&mut self.places), parts(&mut self.leans)];
         let [same, others] = self.alike;
@@ -121,7 +120,14 @@ fn slopes_are_climbed_in_the_same_way() {
                 }
             }
             assert!(climbs.iter().all(|&steps| steps > 50), "{climbs:?}");
-            apart.check(&format!("{kind:?}, animals {is_animal}"), 1, 1.0, 1.0);
+            // Real bodies bounce a little wherever they come down, and that adds up.
+            let (steps, most) = match (kind, is_animal) {
+                (Kind::Shape, false) => (1000, [0.001, 0.001]),
+                (Kind::Shape, true) => (40, [0.01, 0.002]),
+                (Kind::Body, false) => (50, [0.06, 0.04]),
+                (Kind::Body, true) => (40, [0.04, 0.005]),
+            };
+            apart.check(&format!("{kind:?}, animals {is_animal}"), steps, most);
         }
     });
 }
@@ -160,7 +166,7 @@ fn people_push_each_other_in_the_same_way() {
                 }
             }
             assert!(met > 50, "{kinds:?} met only {met} times");
-            apart.check(&format!("{kinds:?}"), 1, 1.0, 1.0);
+            apart.check(&format!("{kinds:?}"), 100, [0.02, 0.001]);
         }
     });
 }
@@ -205,7 +211,8 @@ fn people_push_things_in_the_same_way() {
             }
             let speeds = [0.5, 0.9, 0.98].map(|at| part(&mut speeds, at));
             println!("{kind:?}: {pushed} times something was pushed, speeds {speeds:?}");
-            apart.check(&format!("{kind:?} among things"), 1, 1.0, 1.0);
+            assert!(pushed > 400 && speeds[1] < 0.001 && speeds[2] < 0.05, "{kind:?}");
+            apart.check(&format!("{kind:?} among things"), 500, [1e-4, 0.001]);
         }
     });
 }
@@ -240,7 +247,8 @@ fn moving_ground_takes_people_along() {
                     apart.add(&people.pairs[0].states(&both));
                 }
             }
-            apart.check(&format!("{kind:?} on moving ground"), 1, 1.0, 1.0);
+            let (steps, place) = if kind == Kind::Shape { (500, 2e-4) } else { (50, 0.05) };
+            apart.check(&format!("{kind:?} on moving ground"), steps, [place, 0.001]);
         }
     });
 }

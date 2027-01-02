@@ -216,7 +216,8 @@ impl Actor {
         let filter = engine.world.filter(body).unwrap_or(character.filter);
         let mover = match character.kind {
             Kind::Shape => {
-                let mut walker = ShapeWalker::new(Arc::clone(&figure.shape), filter, Gait::default());
+                let mut walker =
+                    ShapeWalker::new(Arc::clone(&figure.shape), filter, Gait { is_one_sided: true, ..Gait::default() });
                 (walker.position, walker.rotation) = (place.position / METER, rotation);
                 walker.body = Some(body);
                 Mover::Shape { walker: Box::new(walker), sees_steps: true, touches_leg: false }

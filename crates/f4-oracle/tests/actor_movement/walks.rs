@@ -12,7 +12,7 @@ use crate::{
     both::{Kind as Body, MESHES, Sample, samples, samples_of},
     measure::{above, part},
     original_actor::field,
-    pairs::{People, Traits, Wish, extents, with_controllers},
+    pairs::{People, Traits, Wish, animals, extents, with_controllers},
     worlds,
 };
 
@@ -129,8 +129,10 @@ fn walk(game: &Game, samples: &[Sample], traits: &[Traits], random: &mut Random,
     apart
 }
 
-/// Meshes and stairs of the game, and how everybody walks on them.
-fn walk_everywhere(follows: bool, check: impl Fn(Kind, &str, &mut Apart)) {
+/// Lets people of all sizes walk over meshes and stairs of the game, and fails if they are too far apart.
+///
+/// With `F4_ALL_WALKS`, it takes many more meshes.
+fn walk_everywhere(follows: bool, check: impl Fn(&Apart, [f32; 4]) -> bool) {
     with_controllers(|game| {
         let every = if std::env::var_os("F4_ALL_WALKS").is_some() { 9 } else { 87 };
         let meshes = samples(game, every, Body::Mesh);
@@ -139,11 +141,8 @@ fn walk_everywhere(follows: bool, check: impl Fn(Kind, &str, &mut Apart)) {
         let mut random = Random::new(31);
         for kind in [Kind::Shape, Kind::Body] {
             // Every other one is of ordinary size.
-            let traits: Vec<_> = extents()
-                .into_iter()
-                .flat_map(|extent| [Extent::PERSON, extent])
-                .map(|extent| Traits::new(kind, extent))
-                .collect();
+            let all = extents().into_iter().chain(animals()).flat_map(|extent| [Extent::PERSON, extent]);
+            let traits: Vec<_> = all.map(|extent| Traits::new(kind, extent)).collect();
             for (name, samples) in [("meshes", &meshes), ("stairs", &stairs)] {
                 let mut apart = walk(game, samples, &traits, &mut random, follows);
                 let places = [0.5, 0.9, 0.98, 0.99].map(|at| part(&mut apart.places, at));
@@ -151,7 +150,7 @@ fn walk_everywhere(follows: bool, check: impl Fn(Kind, &str, &mut Apart)) {
                 println!(
                     "{kind:?} on {name}: {alike:?}, {before:?}, stuck {stuck}, fell {fell:?} of {walks}, {places:?}"
                 );
-                check(kind, name, &mut apart);
+                assert!(alike[0] > 2000 && check(&apart, places), "{kind:?} on {name}");
             }
         }
     });
@@ -160,11 +159,18 @@ fn walk_everywhere(follows: bool, check: impl Fn(Kind, &str, &mut Apart)) {
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn each_step_is_the_same() {
-    walk_everywhere(true, |_, _, _| {});
+    walk_everywhere(true, |apart, places| {
+        apart.alike[1] * 200 < apart.alike[0] && places[1] < 1e-4 && places[2] < 0.01
+    });
 }
 
 #[test]
 #[ignore = "needs the game's executable and its archives"]
 fn long_walks_are_the_same() {
-    walk_everywhere(false, |_, _, _| {});
+    // A difference in one step is there in all that come after it. What counts is that it grows nowhere, and that ours do not
+    // fall off things more often.
+    walk_everywhere(false, |apart, places| {
+        let [ours, theirs] = apart.fell;
+        apart.alike[1] * 15 < apart.alike[0] && places[1] < 0.002 && ours.abs_diff(theirs) * 20 < apart.walks
+    });
 }

@@ -404,7 +404,7 @@ impl<'a> Actor<'a> {
 /// What walking changes only after all have walked: a few lists for the thread that they walk on.
 struct Later<const LISTS: usize> {
     memory: Box<Memory>,
-    _rooms: [Box<Memory>; LISTS],
+    _rooms: [Vec<Memory>; LISTS],
 }
 
 impl<const LISTS: usize> Later<LISTS> {
@@ -415,10 +415,14 @@ impl<const LISTS: usize> Later<LISTS> {
 
     /// Lists with so much room that the game never has to allocate more, which it cannot do here.
     fn new() -> Self {
-        const FITS: u32 = 64;
-        let (mut memory, rooms) = (Memory::new(), std::array::from_fn(|_| Memory::new()));
+        /// A thing in them is smaller than this, in bytes.
+        const SIZE: usize = 0x100;
+        const MEMORIES: usize = 32;
+        const FITS: u32 = (MEMORIES * size_of::<Memory>() / SIZE) as u32;
+        let room = || (0..MEMORIES).map(|_| *Memory::new()).collect::<Vec<_>>();
+        let (mut memory, rooms) = (Memory::new(), std::array::from_fn(|_| room()));
         for (list, room) in rooms.iter().enumerate() {
-            memory.set(list * Self::LIST, room.address());
+            memory.set(list * Self::LIST, room.as_ptr());
             memory.set(list * Self::LIST + Self::FITS, FITS);
         }
         Self { memory, _rooms: rooms }

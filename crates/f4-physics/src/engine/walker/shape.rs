@@ -38,6 +38,8 @@ pub struct ShapeWalker {
     pub gait: Gait,
     touches: Vec<Touch>,
     triggers: Vec<BodyPiece>,
+    /// A point and the front of each triangle that it touched where it last stood.
+    fronts: Vec<[Vec3; 2]>,
     /// What it has to push yet.
     shoves: Vec<Shove>,
 }
@@ -67,6 +69,8 @@ pub struct Gait {
     pub way_out: f32,
     /// How often it looks around in a step at most.
     pub looks: u32,
+    /// Whether it goes through triangles from behind, and does not notice solids behind a triangle that it touches.
+    pub is_one_sided: bool,
 }
 
 impl Default for Gait {
@@ -84,6 +88,7 @@ impl Default for Gait {
             steepest: 0.0,
             way_out: 1.0,
             looks: 10,
+            is_one_sided: false,
         }
     }
 }
@@ -211,6 +216,34 @@ mod likeness {
     pub const OTHER_BODY: f32 = 1e5;
 }
 
+/// What a walker finds while it looks somewhere.
+#[derive(Debug, Default)]
+struct Found {
+    touches: Vec<Touch>,
+    /// Whether each of them is a triangle.
+    triangles: Vec<bool>,
+}
+
+impl Found {
+    /// Forgets solids that are behind a triangle that was found before them, or one of those at the `fronts`.
+    ///
+    /// As in the original, the one just before a solid does not count.
+    fn hide(&mut self, fronts: &[[Vec3; 2]]) {
+        let hides = |point: Vec3, front: Vec3, solid: &Touch| (point - solid.point).dot(front) > 0.0;
+        for place in (0..self.touches.len()).rev().filter(|&place| !self.triangles[place]).collect::<Vec<_>>() {
+            let Some(solid) = self.touches.get(place).copied() else { continue };
+            let before = self.touches.iter().zip(&self.triangles).take(place.saturating_sub(1));
+            let is_hidden =
+                before.filter(|(_, is_triangle)| **is_triangle).any(|(it, _)| hides(it.point, it.normal, &solid))
+                    || fronts.iter().any(|&[point, front]| hides(point, front, &solid));
+            if is_hidden {
+                self.touches.remove(place);
+                self.triangles.remove(place);
+            }
+        }
+    }
+}
+
 impl ShapeWalker {
     /// Somebody at the origin who stands still.
     pub fn new(shape: Arc<Shape>, filter: Filter, gait: Gait) -> Self {
@@ -224,6 +257,7 @@ impl ShapeWalker {
             gait,
             touches: Vec::new(),
             triggers: Vec::new(),
+            fronts: Vec::new(),
             shoves: Vec::new(),
         }
     }
@@ -304,8 +338,8 @@ impl ShapeWalker {
         let mut looks = 0;
         while left > f32::EPSILON && looks < self.gait.looks {
             looks += 1;
-            let (ahead, triggers) = self.look_ahead(engine, last_way);
             let around = self.look_around(engine);
+            let (ahead, triggers) = self.look_ahead(engine, last_way);
             self.update_touches(engine, around, &ahead, notices);
             see(&mut seen, &triggers, ahead.first().map_or(f32::MAX, |touch| touch.fraction));
 
@@ -423,7 +457,7 @@ impl ShapeWalker {
 
     /// What it meets on a way, the first before the others, and the triggers among that.
     fn look_ahead(&self, engine: &mut Engine, way: Vec3) -> (Vec<Touch>, Vec<Touch>) {
-        let (mut touches, mut hits) = (Vec::new(), Vec::new());
+        let (mut touches, mut hits) = (Found::default(), Vec::new());
         let length = way.length();
         for (own_part, shape, from) in self.parts() {
             hits.clear();
@@ -431,6 +465,7 @@ impl ShapeWalker {
             engine.world.sweep_all(&Sweep { shape, from, to, sought: self.sought() }, &mut hits);
             self.take(engine, own_part, &hits, &mut touches);
         }
+        let mut touches = touches.touches;
         for touch in &mut touches {
             touch.fraction = if length == 0.0 { 0.0 } else { touch.distance / length };
             touch.distance = -touch.normal.dot(way) * touch.fraction;
@@ -440,29 +475,40 @@ impl ShapeWalker {
     }
 
     /// What is so near that it touches it where it stands. Triggers are not among that.
-    fn look_around(&self, engine: &mut Engine) -> Vec<Touch> {
-        let (mut touches, mut hits) = (Vec::new(), Vec::new());
+    fn look_around(&mut self, engine: &mut Engine) -> Vec<Touch> {
+        self.fronts.clear();
+        let (mut found, mut hits) = (Found::default(), Vec::new());
         let distance = (self.gait.gap + self.gait.reach) * METER;
         for (own_part, shape, pose) in self.parts() {
             hits.clear();
             engine.world.closest(&Near { shape, pose, distance, sought: self.sought() }, &mut hits);
-            self.take(engine, own_part, &hits, &mut touches);
+            self.take(engine, own_part, &hits, &mut found);
         }
+        let Found { mut touches, triangles } = found;
+        let fronts = touches.iter().zip(triangles).filter(|(_, is_triangle)| *is_triangle);
+        self.fronts.extend(fronts.map(|(touch, _)| [touch.point, touch.normal]));
         touches.retain(|touch| !engine.triggers.contains(&touch.body));
         touches
     }
 
     /// Turns hits of one of its parts, of which the nearest come first, into touches. Of two triangles that are one piece, only
     /// the nearer one counts, as the other one is only met at the line between them.
-    fn take(&self, engine: &mut Engine, own_part: Option<u32>, hits: &[Hit], touches: &mut Vec<Touch>) {
-        let first = touches.len();
+    fn take(&self, engine: &mut Engine, own_part: Option<u32>, hits: &[Hit], found: &mut Found) {
+        let first = found.touches.len();
         for hit in hits.iter().filter(|hit| Some(hit.body) != self.body) {
             let Some((shape, _)) = engine.world.shape(hit.body) else { continue };
             let piece = engine.contacts.piece_of(shape, hit);
-            if touches[first..].iter().any(|touch| (touch.body, touch.piece) == (hit.body, piece)) {
+            if first < found.touches.len()
+                && found.touches[first..].iter().any(|touch| (touch.body, touch.piece) == (hit.body, piece))
+            {
                 continue;
             }
-            touches.push(Touch {
+            let is_triangle = hit.triangle.is_some();
+            if self.gait.is_one_sided && is_triangle && engine.world.is_back(hit) {
+                continue;
+            }
+            found.triangles.push(is_triangle);
+            found.touches.push(Touch {
                 body: hit.body,
                 point: hit.point / METER,
                 normal: hit.normal,
@@ -472,6 +518,9 @@ impl ShapeWalker {
                 own_part,
                 surface: hit.surface,
             });
+            if self.gait.is_one_sided && is_triangle {
+                found.hide(&self.fronts);
+            }
         }
     }
 
@@ -533,10 +582,10 @@ impl ShapeWalker {
     fn update_touches(&mut self, engine: &Engine, mut around: Vec<Touch>, ahead: &[Touch], notices: &mut Vec<Notice>) {
         for place in (0..self.touches.len()).rev() {
             if let Some(found) = self.find(engine, &self.touches[place], &around, likeness::KNOWN) {
-                let new = around.remove(found);
+                let new = around.swap_remove(found);
                 self.replace(place, new, notices);
             } else {
-                notices.push(Notice::Left(self.touches.remove(place)));
+                notices.push(Notice::Left(self.touches.swap_remove(place)));
             }
         }
         for touch in around {
@@ -559,7 +608,7 @@ impl ShapeWalker {
         for place in (1..self.touches.len()).rev() {
             let (others, touch) = (&self.touches[..place], &self.touches[place]);
             if others.iter().any(|other| self.difference(engine, touch, other) < likeness::SAME) {
-                notices.push(Notice::Left(self.touches.remove(place)));
+                notices.push(Notice::Left(self.touches.swap_remove(place)));
             }
         }
     }
