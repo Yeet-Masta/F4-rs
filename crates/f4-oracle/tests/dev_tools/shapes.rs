@@ -385,14 +385,16 @@ fn bones_and_limits_have_the_same_lines() {
         let mut drawing = Drawing::default();
         let at = place + character * way;
         drawing.bone_axis(at, character * bone, axis, color);
-        drawing.bone_limit(at, character, axis, limit, angle);
+        drawing.bone_limit(way, axis, limit, angle);
+        // The game turns the limit twice by the rotation of the character, so that it is only right without one.
+        let unturned: Place = [Vec3::ZERO.into(), Vector(Quat::IDENTITY.into()), one];
         // SAFETY: the signatures of `DrawDebugBoneAxis` and `DrawDebugBoneLimitCone`.
         unsafe {
             let draw: unsafe extern "win64" fn(*const Place, *const Place, *const Vector, u32) = game.function(AXIS);
             draw(&raw const model, &raw const in_model, &axis.into(), number);
             let draw: unsafe extern "win64" fn(*const Place, *const Place, *const Vector, *const Vector, f32) =
                 game.function(LIMIT);
-            draw(&raw const model, &raw const in_model, &axis.into(), &limit.into(), angle);
+            draw(&raw const unturned, &raw const in_model, &axis.into(), &limit.into(), angle);
         }
         assert_same_lines(&drawing);
     }

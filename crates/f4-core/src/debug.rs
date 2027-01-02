@@ -161,15 +161,13 @@ impl Drawing {
 
     /// Adds how far a bone may turn, as a pyramid from its place with four edges.
     ///
-    /// `character` is the rotation of the character, `axis` the direction in its space that the bone may turn away from, and
-    /// `up` one across it. The angle is in radians.
-    pub fn bone_limit(&mut self, place: Vec3, character: Quat, axis: Vec3, up: Vec3, angle: f32) {
+    /// `middle` is the direction that it may turn away from, and `up` one across it. The angle is in radians.
+    pub fn bone_limit(&mut self, place: Vec3, middle: Vec3, up: Vec3, angle: f32) {
         /// How long the edges are.
         const LENGTH: f32 = 50.0;
         let gray = Color::opaque([0x7f; 3]);
-        let middle = character * axis;
         let side = middle.cross(up).normalize_or_zero();
-        let edge = |axis: Vec3, angle: f32| place + character * (Quat::from_axis_angle(axis, angle) * middle) * LENGTH;
+        let edge = |axis: Vec3, angle: f32| place + Quat::from_axis_angle(axis, angle) * middle * LENGTH;
         let corners = [edge(up, angle), edge(side, angle), edge(up, -angle), edge(side, -angle)];
         for corner in [corners[0], corners[2], corners[1], corners[3]] {
             self.line(place, corner, gray);
@@ -223,6 +221,17 @@ mod tests {
         drawing.edges_of_box(Vec3::ZERO, Vec3::ONE, WHITE);
         assert_eq!(drawing.lines.len(), 12);
         assert!(drawing.lines.iter().all(|line| line.ends[0].distance(line.ends[1]) == 1.0));
+    }
+
+    #[test]
+    fn the_edges_of_a_limit_are_as_far_from_its_middle() {
+        let mut drawing = Drawing::default();
+        drawing.bone_limit(Vec3::ONE, Vec3::X, Vec3::Z, 0.5);
+        assert_eq!(drawing.lines.len(), 8);
+        for edge in &drawing.lines[..4] {
+            let way = (edge.ends[1] - edge.ends[0]) / 50.0;
+            assert!((way.x - 0.5_f32.cos()).abs() < 1e-6 && (way.length() - 1.0).abs() < 1e-6, "{way}");
+        }
     }
 
     #[test]
