@@ -1142,7 +1142,7 @@ address,status,rust_path,note
 0x140869890,ported,f4_ai::combat::ways::search::Search::add,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x140869a20,todo,,
 0x140869bb0,todo,,
-0x140869d30,todo,,
+0x140869d30,ported,f4_ai::combat::ways::search::Search::step_on_old,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
 0x140869e70,ported,f4_ai::combat::ways::search::Search::step_on_old,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
 0x140869fa0,dropped,,nothing in the executable refers to it
 0x140869fe0,todo,,
@@ -24820,7 +24820,7 @@ address,status,rust_path,note
 0x1410a01b0,dropped,,nothing in the executable refers to it
 0x1410a01f0,dropped,,nothing in the executable refers to it
 0x1410a0230,dropped,,nothing in the executable refers to it
-0x1410a0270,todo,,
+0x1410a0270,ported,f4_ai::combat::ways::search::Search::is_goal,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1410a0310,merged,,0x1410a0270
 0x1410a03b0,merged,,0x140877970
 0x1410a0450,dropped,,nothing in the executable refers to it
@@ -24881,7 +24881,7 @@ address,status,rust_path,note
 0x1410a15a0,merged,,0x14087b7f0
 0x1410a1670,merged,,0x14087b7f0
 0x1410a1740,todo,,
-0x1410a1780,todo,,
+0x1410a1780,ported,f4_ai::combat::ways::search::Search::find,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1410a1a70,merged,,0x1410a1780
 0x1410a1d60,merged,,0x14087cee0
 0x1410a1fb0,dropped,,nothing in the executable refers to it
@@ -24901,7 +24901,7 @@ address,status,rust_path,note
 0x1410a2520,merged,,0x14087dfd0
 0x1410a2530,merged,,0x14087dfd0
 0x1410a2540,merged,,0x14087dfd0
-0x1410a2550,todo,,
+0x1410a2550,ported,f4_ai::combat::ways::finder::Job::search,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1410a25d0,merged,,0x14087e220
 0x1410a26b0,merged,,0x14087e9e0
 0x1410a26c0,merged,,0x14087e9e0
@@ -30854,8 +30854,8 @@ address,status,rust_path,note
 0x141183d30,merged,,0x14087dfd0
 0x141183d40,merged,,0x14087dfd0
 0x141183d50,merged,,0x14087dfd0
-0x141183d60,todo,,
-0x141183e10,todo,,
+0x141183d60,ported,f4_ai::combat::ways::finder::Job::search,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
+0x141183e10,ported,f4_ai::combat::ways::finder::Job::search,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x141183e90,merged,,0x14087e220
 0x141183f70,merged,,0x14087e220
 0x141184050,merged,,0x14087e9e0
@@ -31876,21 +31876,21 @@ address,status,rust_path,note
 0x1411a8870,dropped,,nothing in the executable refers to it
 0x1411a8880,dropped,,nothing in the executable refers to it
 0x1411a8890,dropped,,nothing in the executable refers to it
-0x1411a88a0,todo,,
-0x1411a8b50,todo,,
+0x1411a88a0,ported,f4_ai::combat::ways::search::Search::add_end,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
+0x1411a8b50,ported,f4_ai::combat::ways::search::Search::add_end,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411a8df0,merged,,0x140868e10
 0x1411a9070,merged,,0x140869090
 0x1411a92f0,merged,,0x140868e10
 0x1411a9570,merged,,0x140869090
 0x1411a9800,merged,,0x1408b5c30
 0x1411a9940,merged,,0x1408b5d70
-0x1411a9a70,todo,,
-0x1411a9c10,todo,,
+0x1411a9a70,ported,f4_ai::combat::ways::search::Search::step_on_old,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
+0x1411a9c10,ported,f4_ai::combat::ways::search::Search::step_on_old,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411a9d90,merged,,0x1408b5fd0
 0x1411a9ef0,merged,,0x1408b6130
-0x1411aa040,todo,,
+0x1411aa040,ported,f4_ai::combat::ways::search::Search::add_start_spot,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411aa1e0,merged,,0x1411aa040
-0x1411aa380,todo,,
+0x1411aa380,ported,f4_ai::combat::ways::search::Search::add_start_spot,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411aa500,merged,,0x1411aa380
 0x1411aa680,merged,,0x1408b6590
 0x1411aa7d0,merged,,0x1408b6590
@@ -32201,9 +32201,9 @@ address,status,rust_path,note
 0x1411b3930,todo,,
 0x1411b3980,todo,,
 0x1411b3b40,todo,,
-0x1411b3ee0,todo,,
+0x1411b3ee0,ported,f4_ai::combat::ways::search::Search::is_goal,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411b3fb0,merged,,0x1411b3ee0
-0x1411b4080,todo,,
+0x1411b4080,ported,f4_ai::combat::ways::search::Search::is_goal,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411b40f0,merged,,0x1411b4080
 0x1411b4160,merged,,0x1411b4080
 0x1411b41d0,merged,,0x1411b4080
@@ -32284,7 +32284,7 @@ address,status,rust_path,note
 0x1411b75f0,todo,,
 0x1411b7630,todo,,
 0x1411b7670,merged,,0x140886af0
-0x1411b7730,todo,,
+0x1411b7730,ported,f4_ai::combat::ways::search::Search::find,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411b7a00,merged,,0x1411b7730
 0x1411b7cd0,merged,,0x1408bddf0
 0x1411b7f80,merged,,0x1408bddf0
@@ -32325,7 +32325,7 @@ address,status,rust_path,note
 0x1411b8fa0,merged,,0x14087dfd0
 0x1411b8fb0,merged,,0x14087dfd0
 0x1411b8fc0,merged,,0x141183e10
-0x1411b9040,todo,,
+0x1411b9040,ported,f4_ai::combat::ways::finder::Job::search,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411b90c0,merged,,0x1410a2550
 0x1411b9140,merged,,0x14087e220
 0x1411b9220,merged,,0x14087e220
@@ -33000,7 +33000,7 @@ address,status,rust_path,note
 0x1411d3c00,merged,,0x1408764c0
 0x1411d3c10,merged,,0x140876620
 0x1411d3c70,merged,,0x140898660
-0x1411d3cc0,todo,,
+0x1411d3cc0,ported,f4_ai::combat::ways::search::Search::is_goal,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411d3d90,merged,,0x1411d3cc0
 0x1411d3eb0,dropped,,nothing in the executable refers to it
 0x1411d3ef0,todo,,
@@ -33072,7 +33072,7 @@ address,status,rust_path,note
 0x1411d6620,merged,,0x14087dfd0
 0x1411d6630,merged,,0x14087dfd0
 0x1411d6640,merged,,0x14087dfd0
-0x1411d6650,todo,,
+0x1411d6650,ported,f4_ai::combat::ways::finder::Job::search,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1411d6720,merged,,0x14087e220
 0x1411d6800,merged,,0x14087e9e0
 0x1411d6810,merged,,0x14087e9e0
@@ -33458,16 +33458,16 @@ address,status,rust_path,note
 0x1411e2b00,dropped,,asks Havok for rays and waits for them; here the answer comes from an OffMeshes
 0x1411e2d20,dropped,,asks Havok for rays and waits for them; here the answer comes from an OffMeshes
 0x1411e2f40,dropped,,asks Havok for rays and waits for them; here the answer comes from an OffMeshes
-0x1411e3160,ported,f4_ai::combat::ways::finder::Job::way_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e3310,ported,f4_ai::combat::ways::finder::Job::go_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e3440,ported,f4_ai::combat::ways::finder::Job::go_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e3160,ported,f4_ai::combat::ways::finder::ends::Job::way_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e3310,ported,f4_ai::combat::ways::finder::ends::Job::go_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e3440,ported,f4_ai::combat::ways::finder::ends::Job::go_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e34f0,dropped,,asks Havok for rays and waits for them; here the answer comes from an OffMeshes
 0x1411e35d0,ported,f4_ai::combat::ways::finder::Job::new,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e36f0,dropped,,a destructor; Rust makes it
 0x1411e37e0,ported,f4_ai::combat::ways::finder::WayFinder::go_to,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e3880,ported,f4_ai::combat::ways::finder::Job::edges_near,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e3c20,ported,f4_ai::combat::ways::finder::Job::closest_of,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e3cf0,ported,f4_ai::combat::ways::finder::Job::closest_of,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e3880,ported,f4_ai::combat::ways::finder::ends::Job::edges_near,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e3c20,ported,f4_ai::combat::ways::finder::ends::Job::closest_of,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e3cf0,ported,f4_ai::combat::ways::finder::ends::Job::closest_of,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e3e90,ported,f4_ai::combat::ways::finder::Job::is_within,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e3f00,ported,f4_ai::combat::ways::finder::Job::can_go_straight,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e40f0,ported,f4_ai::combat::ways::finder::Job::sees,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
@@ -33488,22 +33488,22 @@ address,status,rust_path,note
 0x1411e5400,ported,f4_ai::combat::ways::finder::Job::is_close_enough,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e5440,ported,f4_ai::combat::ways::finder::Job::go,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e54a0,ported,f4_ai::combat::ways::finder::Job::radius_on_level,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e5560,ported,f4_ai::combat::ways::finder::Job::find_stops,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e59d0,ported,f4_ai::combat::ways::finder::Job::go_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
-0x1411e5ad0,ported,f4_ai::combat::ways::finder::Job::leave_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e5560,ported,f4_ai::combat::ways::finder::ends::Job::find_stops,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e59d0,ported,f4_ai::combat::ways::finder::ends::Job::go_beside_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
+0x1411e5ad0,ported,f4_ai::combat::ways::finder::ends::Job::leave_meshes,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e5c80,ported,f4_ai::combat::ways::finder::Job::go,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e5dd0,ported,f4_ai::combat::ways::finder::Job::try_to_go,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e6010,ported,f4_ai::combat::ways::finder::Job::try_to_go,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e62b0,ported,f4_ai::combat::ways::finder::Job::is_close_enough,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e6330,ported,f4_ai::combat::ways::finder::WayFinder::look_for,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
 0x1411e6410,ported,f4_ai::combat::ways::finder::Job::look,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
-0x1411e6440,ported,f4_ai::combat::ways::finder::Job::get_onto_meshes,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
+0x1411e6440,ported,f4_ai::combat::ways::finder::ends::Job::get_onto_meshes,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
 0x1411e6530,ported,f4_ai::combat::ways::finder::Job::look,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
 0x1411e66e0,ported,f4_ai::combat::ways::finder::Job::look,crates/f4-oracle/tests/combat_ways/places.rs::who_draws_back_goes_the_same_way
 0x1411e6950,ported,f4_ai::combat::ways::search::Search::new,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
 0x1411e6a60,ported,f4_ai::combat::ways::search::Search::step_on_old,crates/f4-oracle/tests/combat_ways/known.rs::better_ways_are_the_same
 0x1411e6ac0,ported,f4_ai::combat::ways::search::Search::add_station,untested: no search that is ported goes through stations
-0x1411e6c20,ported,f4_ai::combat::ways::finder::Job::take_up_old_way,crates/f4-oracle/tests/combat_ways/known.rs::better_ways_are_the_same
+0x1411e6c20,ported,f4_ai::combat::ways::finder::old::Job::take_up_old_way,crates/f4-oracle/tests/combat_ways/known.rs::better_ways_are_the_same
 0x1411e7380,ported,f4_ai::combat::ways::search::Search::step_on_old,crates/f4-oracle/tests/combat_ways/known.rs::better_ways_are_the_same
 0x1411e74b0,dropped,,nothing in the executable refers to it
 0x1411e74e0,ported,f4_ai::combat::ways::finder::Job::straighten_part,crates/f4-oracle/tests/combat_ways/known.rs::ways_to_known_goals_are_the_same
@@ -36165,7 +36165,7 @@ address,status,rust_path,note
 0x141238410,merged,,0x14087b7f0
 0x1412384e0,merged,,0x14087b7f0
 0x1412385b0,todo,,
-0x1412385f0,todo,,
+0x1412385f0,ported,f4_ai::combat::ways::search::Search::find,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x1412388b0,merged,,0x1412385f0
 0x141238b70,ported,f4_ai::combat::ways::search::Found::dig_in_the_middle,"untested: the same code as for the searches that are tested, for others that are not ported"
 0x141238ef0,merged,,0x14087df30
@@ -36307,7 +36307,7 @@ address,status,rust_path,note
 0x141239770,merged,,0x14087dfd0
 0x141239780,merged,,0x141239370
 0x141239790,merged,,0x141239370
-0x1412397a0,todo,,
+0x1412397a0,ported,f4_ai::combat::ways::finder::Job::search,"untested: the same code as for the searches that are tested, for one whose purpose is not ported yet"
 0x141239820,merged,,0x14087e220
 0x141239900,merged,,0x14087e220
 0x1412399e0,todo,,

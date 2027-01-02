@@ -1,10 +1,12 @@
 # 2-combat-ways: how fighters look for a place and a way there (AI41)
 
-**Changes outside of `crates/f4-ai/src/combat/ways*`:** in `f4-navigation`, which now shows more of its parts. What they do has not changed: `paths`, `path_follow` and the unit tests hold as before.
+**Changes outside of `crates/f4-ai/src/combat/ways*`:** in `f4-navigation`, which now shows more of its parts. What they do has not changed, except for one repair: `paths`, `path_follow` and the unit tests hold as before.
 
 - **Public now:** `Queue` with `new`, `push` and `pop`; `EdgeKind`; `place_around`; `Map::meshes_near`; `Meshes::{doors_on, id}`; `Walker::is_large`; `Stop::at`; `PathBuilder::{find_mesh, triangle_of, footing, add_stops, go, place_beside, reach, reach_in_water}`.
 - **Split, so that one half can be used alone:** `closest_edge` into it and `closest_edges`; `place_beside` into it and `triangle_beside`; the search over whole meshes, for `MapSearch::short_route`; the last step of a path, for `PathBuilder::make_round`.
 - **New, a few lines each:** `Meshes::{all, triangles, is_soft, exit, crossing}`, `Queue::remove`, and `Crossing::from_edge`.
+
+- **Repaired:** at the last point of a path, `room_ahead` looks how much room there is to both sides. If only the mesh of that point was known, and not its triangle, it looked for the sides in another way than the game. No path had such an end until now; the end of a tunnel is one.
 
 There is no new dependency. `combat.rs` has one new line.
 
@@ -96,13 +98,13 @@ None. Everything is as in the original.
 
 ## Ledger
 
-Of the 421 open rows of this slice, 311 are done and 110 are open, for the reasons above. 18 rows of other files are done too, as their code is here: the purposes, and the search that all combat searches share.
+Of the 421 open rows of this slice, 331 are done and 90 are open, for the reasons above. 20 of those that are done are the same code once more, for purposes that are not ported yet; their rows say so. 19 rows of other files are done too, as their code is here: the purposes, and the search that all combat searches share.
 
 `cargo xtask mark -` got these lines. `T` is `crates/f4-oracle/tests/combat_ways`.
 
 ```text
-ported | f4_ai::combat::ways::finder::Job::go_beside_meshes T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3310 0x1411e3440 0x1411e59d0
-ported | f4_ai::combat::ways::finder::Job::way_beside_meshes T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3160
+ported | f4_ai::combat::ways::finder::ends::Job::go_beside_meshes T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3310 0x1411e3440 0x1411e59d0
+ported | f4_ai::combat::ways::finder::ends::Job::way_beside_meshes T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3160
 ported | f4_ai::combat::ways::finder::Job::new T/known.rs::ways_to_known_goals_are_the_same | 0x1411e35d0 0x1411e50e0 0x140872850
 ported | f4_ai::combat::ways::finder::WayFinder::go_to T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5170 0x1411e37e0
 ported | f4_ai::combat::ways::finder::WayFinder::look_for T/places.rs::who_draws_back_goes_the_same_way | 0x1411e6330
@@ -110,14 +112,14 @@ ported | f4_ai::combat::ways::finder::Job::go T/known.rs::ways_to_known_goals_ar
 ported | f4_ai::combat::ways::finder::Job::look T/places.rs::who_draws_back_goes_the_same_way | 0x1411e6410 0x1411e6530 0x1411e66e0
 ported | f4_ai::combat::ways::finder::Job::finish T/known.rs::ways_to_known_goals_are_the_same | 0x1411e4540 0x1411e4310
 ported | f4_ai::combat::ways::finder::Job::radius_on_level T/known.rs::ways_to_known_goals_are_the_same | 0x1411e54a0
-ported | f4_ai::combat::ways::finder::Job::find_stops T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5560
-ported | f4_ai::combat::ways::finder::Job::leave_meshes T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5ad0
-ported | f4_ai::combat::ways::finder::Job::get_onto_meshes T/places.rs::who_draws_back_goes_the_same_way | 0x1411e6440
+ported | f4_ai::combat::ways::finder::ends::Job::find_stops T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5560
+ported | f4_ai::combat::ways::finder::ends::Job::leave_meshes T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5ad0
+ported | f4_ai::combat::ways::finder::ends::Job::get_onto_meshes T/places.rs::who_draws_back_goes_the_same_way | 0x1411e6440
 ported | f4_ai::combat::ways::finder::Job::try_to_go T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5dd0 0x1411e6010
 ported | f4_ai::combat::ways::finder::Job::is_close_enough T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5400 0x1411e62b0 0x14086c110
 ported | f4_ai::combat::ways::finder::Job::stay_there T/known.rs::ways_to_known_goals_are_the_same | 0x1411e44a0
-ported | f4_ai::combat::ways::finder::Job::edges_near T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3880
-ported | f4_ai::combat::ways::finder::Job::closest_of T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3c20 0x1411e3cf0
+ported | f4_ai::combat::ways::finder::ends::Job::edges_near T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3880
+ported | f4_ai::combat::ways::finder::ends::Job::closest_of T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3c20 0x1411e3cf0
 ported | f4_ai::combat::ways::finder::Job::is_within T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3e90
 ported | f4_ai::combat::ways::finder::Job::straighten_part T/known.rs::ways_to_known_goals_are_the_same | 0x1411e74e0
 ported | f4_ai::combat::ways::finder::Job::straighten T/known.rs::ways_to_known_goals_are_the_same | 0x1411e46b0
@@ -126,7 +128,7 @@ ported | f4_ai::combat::ways::finder::Job::search T/known.rs::ways_to_known_goal
 ported | f4_ai::combat::ways::finder::Job::can_try_again T/known.rs::ways_to_known_goals_are_the_same | 0x1411e5050
 ported | f4_ai::combat::ways::finder::Job::can_go_straight T/known.rs::ways_to_known_goals_are_the_same | 0x1411e3f00
 ported | f4_ai::combat::ways::finder::Job::sees T/known.rs::ways_to_known_goals_are_the_same | 0x1411e40f0 0x1411eb470
-ported | f4_ai::combat::ways::finder::Job::take_up_old_way T/known.rs::better_ways_are_the_same | 0x1411e6c20
+ported | f4_ai::combat::ways::finder::old::Job::take_up_old_way T/known.rs::better_ways_are_the_same | 0x1411e6c20
 ported | f4_ai::combat::ways::finder::Job::search_backward T/known.rs::ways_to_one_of_several_goals_are_the_same | 0x1411ee840 0x1411ee870
 ported | f4_ai::combat::ways::search::Search::new T/known.rs::ways_to_known_goals_are_the_same | 0x1411e6950 0x1411ecd60 0x1411ecdc0
 ported | f4_ai::combat::ways::search::can_be_on T/known.rs::ways_to_known_goals_are_the_same | 0x1411ece20
@@ -136,7 +138,7 @@ ported | f4_ai::combat::ways::search::Search::add_start_spot T/places.rs::who_dr
 ported | f4_ai::combat::ways::search::Search::add_start_spot T/fighting.rs::who_takes_cover_goes_the_same_way | 0x14101bf70
 ported | f4_ai::combat::ways::search::Search::add_start_spot T/fighting.rs::who_wants_to_shoot_goes_the_same_way | 0x1411108b0
 ported | f4_ai::combat::ways::search::Search::step_on_old T/known.rs::better_ways_are_the_same | 0x1411e6a60 0x1408b5fd0 0x1408b6130 0x1411e7380 0x1411eba60
-ported | f4_ai::combat::ways::search::Search::step_on_old T/places.rs::who_draws_back_goes_the_same_way | 0x140869e70
+ported | f4_ai::combat::ways::search::Search::step_on_old T/places.rs::who_draws_back_goes_the_same_way | 0x140869e70 0x140869d30
 ported | f4_ai::combat::ways::search::Search::step_on_old T/fighting.rs::who_takes_cover_goes_the_same_way | 0x14101bc50 0x14101bdf0
 ported | f4_ai::combat::ways::search::Search::step_on_old T/fighting.rs::who_wants_to_shoot_goes_the_same_way | 0x141110580 0x141110720
 ported | f4_ai::combat::ways::search::Search::follow_old T/known.rs::better_ways_are_the_same | 0x1411e7d30 0x1411e85b0
@@ -207,4 +209,10 @@ ported | f4_ai::combat::ways::search::Search::run T/known.rs::ways_to_known_goal
 ported | f4_ai::combat::ways::search::Search::begin T/known.rs::ways_to_known_goals_are_the_same | 0x14086baf0
 ported | f4_ai::combat::ways::search::Search::add T/known.rs::ways_to_known_goals_are_the_same | 0x140869890
 ported | f4_navigation::queue::Queue::push T/known.rs::ways_to_known_goals_are_the_same | 0x140869810
+ported | f4_ai::combat::ways::search::Search::add_start_spot untested: the same code as for the searches that are tested, for one whose purpose is not ported yet | 0x1411aa040 0x1411aa380
+ported | f4_ai::combat::ways::search::Search::step_on_old untested: the same code as for the searches that are tested, for one whose purpose is not ported yet | 0x1411a9a70 0x1411a9c10
+ported | f4_ai::combat::ways::search::Search::add_end untested: the same code as for the searches that are tested, for one whose purpose is not ported yet | 0x1411a88a0 0x1411a8b50
+ported | f4_ai::combat::ways::search::Search::find untested: the same code as for the searches that are tested, for one whose purpose is not ported yet | 0x1410a1780 0x1411b7730 0x1412385f0
+ported | f4_ai::combat::ways::search::Search::is_goal untested: the same code as for the searches that are tested, for one whose purpose is not ported yet | 0x1410a0270 0x1411b3ee0 0x1411b4080 0x1411d3cc0
+ported | f4_ai::combat::ways::finder::Job::search untested: the same code as for the searches that are tested, for one whose purpose is not ported yet | 0x1410a2550 0x141183d60 0x141183e10 0x1411b9040 0x1411d6650 0x1412397a0
 ```
