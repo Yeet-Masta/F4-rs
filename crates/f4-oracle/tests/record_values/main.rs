@@ -15,6 +15,7 @@ mod draws;
 mod effects;
 mod equipment;
 mod factions;
+mod form_numbers;
 mod furnishings;
 mod head_parts;
 mod instances;
@@ -25,6 +26,7 @@ mod landscape;
 mod leveled;
 mod levels;
 mod lights;
+mod linked;
 mod loading_screens;
 mod locations;
 mod looks;
@@ -58,7 +60,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::c_void,
     fs,
-    sync::LazyLock,
+    sync::{LazyLock, Once},
 };
 
 use f4_core::random::Random;
@@ -71,6 +73,7 @@ use f4_forms::{
     navigation::Navigation,
     placed::{PlacedGrenade, PlacedHazard, PlacedMissile, PlacedObject, PlacedPerson},
     record::Origin,
+    store::Stored,
     world::World,
 };
 use f4_oracle::{data, game::game, records::GameForm};
@@ -236,16 +239,44 @@ fn records_to_change<T: FormType>() -> Vec<(u16, Vec<u8>)> {
     records
 }
 
+/// Whether the tests take all that the plugins have, and not only a share of what takes long: if `F4_ALL_RECORDS` is
+/// set.
+fn takes_all() -> bool {
+    std::env::var_os("F4_ALL_RECORDS").is_some()
+}
+
+/// About how many bytes the records of a type have at most that [`compare`] reads, and how many those that it changes.
+const READ_BYTES: usize = 1 << 23;
+const CHANGED_BYTES: usize = 1 << 19;
+
 /// Lets the game and the port read all records of a type, and changed ones: of other versions, with other
 /// numbers, and with fields that end too early. Each is read for a new form and for one that had another record.
 /// `same` compares the results. `text` names the fields that keep their contents, and `rare`
 /// short ones that few or none of the owner's records have.
-fn compare<T: FormType>(
+///
+/// Then it compares the forms as they are when all plugins are read.
+fn compare<T: Stored>(
     text: &[&[u8; 4]],
     rare: &[&[u8; 4]],
     can_be_short: bool,
     mut same: impl FnMut(&Form<T>, &GameForm),
 ) {
+    compare_records(text, rare, can_be_short, &mut same);
+    linked::compare(same);
+}
+
+/// The first part of [`compare`], for types that are not read with all plugins.
+fn compare_records<T: FormType>(
+    text: &[&[u8; 4]],
+    rare: &[&[u8; 4]],
+    can_be_short: bool,
+    mut same: impl FnMut(&Form<T>, &GameForm),
+) {
+    // So many forms would reach numbers that the owner's plugins have, which other tests load. These are higher, and
+    // still of the first plugin.
+    static NUMBERED: Once = Once::new();
+    NUMBERED.call_once(|| game().number_forms_from(0xa0_0000));
+
     let text: Vec<_> = text.iter().map(|&&tag| Tag(tag)).chain([Tag(*b"EDID")]).collect();
     let load = |version, data: &[u8]| game().load_form(T::TAG, version, data);
     let least = least(T::TAG);
@@ -277,10 +308,21 @@ fn compare<T: FormType>(
     }
     // More changes for types with few records.
     let rounds = 1 + 200 / records.len();
+    let size: usize = records.iter().map(|(_, data)| data.len()).sum();
+    let share = |bytes: usize| if takes_all() { 1 } else { (size / bytes).max(1) as u32 };
+    let mut seen = BTreeMap::new();
     for (version, original) in &records {
+        // Of types with very much in their records, only some are taken, and the first ones with each field.
+        let is_rare = Fields::new(original).fold(false, |is_rare, part| {
+            let count = seen.entry(part.unwrap().tag.0).or_insert(0);
+            *count += 1;
+            is_rare || *count <= 4
+        });
+        if !is_rare && random.below(share(READ_BYTES)) != 0 {
+            continue;
+        }
         check(*version, original);
-        // Of types with very many records, only some are changed.
-        if records.len() > 40_000 && random.below(8) != 0 {
+        if !is_rare && random.below(share(CHANGED_BYTES)) != 0 {
             count += 1;
             continue;
         }
@@ -341,9 +383,30 @@ fn compare_one<T: FormType>(version: u16, data: &[u8], same: impl Fn(&Form<T>, &
     same(&read(version, &least, Some(&ours)), &theirs);
 }
 
-/// A link as the game has it before it looks for the form.
+/// A link as the game has it: before it looks for the form, or after that in the second part of [`compare`].
 fn raw<T>(link: Option<Link<T>>) -> u64 {
-    link.map_or(0, |link| link.id.0.into())
+    link.map_or(0, |link| if linked::is_linked() { linked::target(link) } else { link.id.0 }.into())
+}
+
+/// The same where the game looks for the form while it reads the record. It reads the number as one of the first
+/// plugin in the first part of [`compare`].
+fn found<T>(link: Link<T>) -> u32 {
+    if linked::is_linked() { linked::target(link) } else { link.id.0 & 0xff_ffff }
+}
+
+/// The number of a form that the game has found.
+///
+/// # Safety
+///
+/// There must be a form at the address.
+unsafe fn number_at(address: usize) -> u32 {
+    // In the second part of [`compare`], numbers are there instead of addresses.
+    if linked::is_linked() {
+        linked::number_of(address as u64) as u32
+    } else {
+        // SAFETY: the caller vouches for it, and all forms have their number there.
+        unsafe { GameForm { address }.get(0x14) }
+    }
 }
 
 fn raw_all<T>(links: &[Option<Link<T>>]) -> Vec<u64> {

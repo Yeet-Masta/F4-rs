@@ -5,6 +5,7 @@
 
 mod blend;
 pub mod camera;
+pub mod debris;
 mod depths;
 pub mod distant;
 pub mod effect_pass;
@@ -29,6 +30,7 @@ pub mod sky_pass;
 pub mod surface;
 pub mod sway;
 pub mod texture;
+pub mod thing_pass;
 pub mod visibility;
 pub mod water_pass;
 

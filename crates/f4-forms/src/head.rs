@@ -14,7 +14,7 @@ pub struct HeadPart {
     pub title: Option<String>,
     /// What it looks like.
     pub model: SwappedModel,
-    /// Bits for who has it: 1 for the player, 2 for men, 4 for women.
+    /// See the constants. 1 is for what players can choose.
     pub flags: u8,
     /// What it is: 0 for others, 1 for a face, 2 for eyes, 3 for hair, 4 for a beard, 5 for a scar, 6 for eyebrows, 7
     /// for what is inside a neck, 8 for teeth, 9 for the back of a head.
@@ -33,6 +33,15 @@ pub struct HeadPart {
     pub conditions: Conditions,
     /// Which one of `shapes` comes next.
     shape: u32,
+}
+
+impl HeadPart {
+    /// The flag of parts for men.
+    pub const FOR_MEN: u8 = 1 << 1;
+    /// The flag of parts for women.
+    pub const FOR_WOMEN: u8 = 1 << 2;
+    /// The flag of parts that only come with others.
+    pub const IS_EXTRA: u8 = 1 << 3;
 }
 
 impl FormType for HeadPart {

@@ -236,14 +236,23 @@ pub struct Object<'a> {
     pub(crate) mesh: &'a Mesh,
     /// The plants to draw it for. Empty if it is no grass.
     pub(crate) patches: Vec<&'a Patch>,
+    /// How many of it there are at once, if it is no grass.
+    pub(crate) copies: u32,
     pub(crate) stage: Stage,
     /// The sphere around it.
     pub(crate) bound: Sphere,
 }
 
+/// Buffers whose contents can change while something stays ready, with the numbers that shaders have for them.
+#[derive(Default)]
+pub(crate) struct Shared {
+    pub of_corners: Vec<(u32, Buffer)>,
+    pub of_pixels: Vec<(u32, Buffer)>,
+}
+
 /// Draws solid things.
 pub struct GeometryPass<'a> {
-    pub(super) device: Device,
+    pub(crate) device: Device,
     /// The game's shaders, by their numbers.
     shaders: [HashMap<u32, &'a Shader<'a>>; 2],
     pipelines: Pipelines<(Technique, u64, Mode)>,
@@ -324,28 +333,27 @@ impl<'a> GeometryPass<'a> {
             (bones_before, bone_matrices(before.bones)),
             (bones_now, bone_matrices(now.bones)),
         ];
-        self.prepare_with(mesh, material, (now.place, seen_bound(mesh, now)), of_corners, Vec::new())
+        self.prepare_with(mesh, material, (now.place, seen_bound(mesh, now)), of_corners, Shared::default())
     }
 
     /// Prepares an object with the constants for its corners that depend on where it is, and with others that can still
     /// change.
-    pub(super) fn prepare_with<'mesh>(
+    pub(crate) fn prepare_with<'mesh>(
         &mut self,
         mesh: &'mesh Mesh,
         material: &Material<'_>,
         (place, bound): (&Transform, Sphere),
         mut of_corners: Vec<(u32, Vec<f32>)>,
-        mut shared: Vec<(u32, Buffer)>,
+        mut shared: Shared,
     ) -> Result<Object<'mesh>> {
         let &Material { technique, look, .. } = material;
         let shaders = self.shaders(technique)?;
         let [vertex, pixel] = shaders;
         let mode = Mode::new(technique, look, material.two_sided);
-        let mut shared_by_pixels = Vec::new();
         if technique.contains(Technique::DISTANT_LAND) {
             let [for_corners, for_pixels] = self.far.buffers(&self.device, technique, shaders);
-            shared.push((group::TECHNIQUE, for_corners));
-            shared_by_pixels.push((group::TECHNIQUE, for_pixels));
+            shared.of_corners.push((group::TECHNIQUE, for_corners));
+            shared.of_pixels.push((group::TECHNIQUE, for_pixels));
         }
         let Pipeline { pipeline, layouts, translations } = self.pipeline(mesh.layout, technique, mode)?;
         let sampler = self.frame.sampler(&self.device, material.tiling);
@@ -374,7 +382,7 @@ impl<'a> GeometryPass<'a> {
         of_corners.push((group::MATERIAL, vertex_material(vertex, look)));
         // The world gets wet only with the weather.
         let of_pixels = vec![(group::GEOMETRY, pixel_geometry(pixel, technique, look, false))];
-        let groups = vec![bind(0, of_corners, &shared)?, bind(1, of_pixels, &shared_by_pixels)?];
+        let groups = vec![bind(0, of_corners, &shared.of_corners)?, bind(1, of_pixels, &shared.of_pixels)?];
         let depth = depth::is_first(technique)
             .then(|| self.depth.prepare(mesh, technique, (mode.two_sided, mode.bias()), look, place, resources))
             .transpose()?;
@@ -384,7 +392,7 @@ impl<'a> GeometryPass<'a> {
             false => Stage::Solid,
         };
         let drawing = Drawing { pipeline, groups };
-        Ok(Object { depth, drawing, mesh, patches: Vec::new(), stage, bound })
+        Ok(Object { depth, drawing, mesh, patches: Vec::new(), copies: 1, stage, bound })
     }
 
     /// Clears the images and draws all objects that the camera sees: first the depth of most, then what they look like,
@@ -429,9 +437,9 @@ impl<'a> GeometryPass<'a> {
         let mut pass = begin(&attachments, LoadOp::Load, LoadOp::Load);
         for stage in [Stage::Solid, Stage::OnSurface, Stage::Mixed] {
             for object in objects.iter().filter(|object| object.stage == stage) {
-                let Object { drawing, mesh, patches, .. } = object;
+                let Object { drawing, mesh, patches, copies, .. } = object;
                 if patches.is_empty() {
-                    drawing.run(&mut pass, mesh);
+                    drawing.run_copies(&mut pass, mesh, *copies);
                 } else {
                     drawing.run_for(&mut pass, mesh, patches);
                 }

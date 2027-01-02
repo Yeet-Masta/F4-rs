@@ -5,7 +5,7 @@ use f4_formats::plugin::Tag;
 use f4_forms::{Form, list::DefaultObjects};
 use f4_oracle::{game::game, records::GameForm};
 
-use crate::{Special, compare, compare_one, field, raw};
+use crate::{Special, compare_one, compare_records, field, raw};
 
 pub const SPECIAL: Special = Special::NONE;
 
@@ -27,7 +27,7 @@ fn default_objects_mean_the_same() {
             assert_eq!(raw(ours.data.forms.get(key).copied().flatten()), form, "{key:?}");
         }
     };
-    compare::<DefaultObjects>(&[b"DNAM"], &[], false, same_objects);
+    compare_records::<DefaultObjects>(&[b"DNAM"], &[], false, same_objects);
     let mut random = Random::new(1);
     for _ in 0..300 {
         let entries = (0..random.below(300)).flat_map(|_| {

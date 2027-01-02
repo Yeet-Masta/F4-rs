@@ -13,6 +13,12 @@ const EXPLOSIONS: u32 = 0x1600;
 const EFFECTS: u32 = 0x2000;
 const ITEMS: u32 = 0x4000;
 const ADDICTIONS: u32 = 0x3000;
+const LIGHTS: u32 = 0x1700;
+const HAZARDS: u32 = 0x1800;
+/// Nobody has a record. These are only the numbers of who is summoned.
+const PEOPLE: u32 = 0x1900;
+/// How many lights, hazards and people there are. Hazards have all combinations of two of their flags.
+const ASSOCIATED_COUNT: u32 = 4;
 /// The effect that the game itself makes. Plugins have a record for it too.
 const USAGE_MONITOR: u32 = 0x14b;
 
@@ -24,6 +30,13 @@ const ARCHETYPES: u32 = 50;
 const DAMAGE: u32 = 45;
 /// The number of the archetype of which only the strongest counts, among those with the same keyword.
 const STRONGEST: u32 = 34;
+/// The numbers of archetypes that work with a light, a person, a hazard, a spell or an enchantment.
+const LIGHT: u32 = 12;
+const SUMMONS: u32 = 18;
+const GUIDE: u32 = 25;
+const CLOAK: u32 = 35;
+const ENCHANTS: u32 = 39;
+const SPAWNS_HAZARD: u32 = 40;
 const KEYWORD_COUNT: u32 = 5;
 const ADDICTION_COUNT: u32 = 10;
 const VERSION: u16 = 131;
@@ -146,6 +159,12 @@ fn effect(random: &mut Random, place: u32) -> Vec<u8> {
     let archetype = place % ARCHETYPES;
     let associated = match random.below(3) {
         _ if archetype == STRONGEST => KEYWORDS + place % 2,
+        // The game does not look whether these are of the right type.
+        _ if archetype == LIGHT => LIGHTS + place / ARCHETYPES % ASSOCIATED_COUNT,
+        _ if [GUIDE, SPAWNS_HAZARD].contains(&archetype) => HAZARDS + place / ARCHETYPES % ASSOCIATED_COUNT,
+        _ if archetype == SUMMONS => PEOPLE + place / ARCHETYPES % ASSOCIATED_COUNT,
+        _ if archetype == CLOAK => ITEMS + place,
+        _ if archetype == ENCHANTS => ITEMS + 0x1000 + place,
         0 => 0,
         // The game takes what a damaging effect works with for a kind of damage without looking.
         1 if archetype != DAMAGE => KEYWORDS + random.below(KEYWORD_COUNT),
@@ -175,6 +194,13 @@ fn explosion((place, height): (u32, f32)) -> Vec<u8> {
     let mut data = [0; 21];
     data[11] = height.to_bits();
     record(b"EXPL", EXPLOSIONS + place, &[field(b"DATA", &numbers(&data))])
+}
+
+/// A hazard that takes its time, its size, both or neither from the magic that made it.
+fn hazard(place: u32) -> Vec<u8> {
+    let mut data = [0; 13];
+    data[5] = (place & 1) << 1 | (place & 2) << 2;
+    record(b"HAZD", HAZARDS + place, &[field(b"DNAM", &numbers(&data))])
 }
 
 fn usage_monitor() -> Vec<u8> {
@@ -285,6 +311,8 @@ pub fn plugin() -> Vec<u8> {
         group(b"DMGT", damage_types),
         group(b"PROJ", [record(b"PROJ", PROJECTILES, &[])]),
         group(b"EXPL", (0..).zip([0.0, 0.3, 1.5]).map(explosion)),
+        group(b"LIGH", (0..ASSOCIATED_COUNT).map(|place| record(b"LIGH", LIGHTS + place, &[]))),
+        group(b"HAZD", (0..ASSOCIATED_COUNT).map(hazard)),
         group(b"MGEF", [usage_monitor()]),
         magic.concat(),
         group(b"SPEL", addictions),

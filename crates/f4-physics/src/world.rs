@@ -159,6 +159,11 @@ impl World {
         self.bodies.get(body).map(|body| (&body.form.shape, body.place.scale))
     }
 
+    /// Where a body is, with its size.
+    pub fn place_of(&self, body: BodyKey) -> Option<Transform> {
+        self.bodies.get(body).map(|body| body.place)
+    }
+
     /// What collides with what here.
     pub fn layers(&self) -> &Layers {
         &self.layers

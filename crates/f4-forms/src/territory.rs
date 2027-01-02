@@ -31,34 +31,18 @@ pub struct Territories<'a> {
     forms: &'a Forms,
     /// The areas of locations.
     zones: HashMap<Link<WorldLocation>, Link<EncounterZone>>,
-    /// The locations of cells in worlds, by the place of the cell as x and y.
-    locations: HashMap<(Link<World>, [i16; 2]), Link<WorldLocation>>,
 }
 
 impl<'a> Territories<'a> {
     /// Collects what areas and locations say about the places that belong to them.
     ///
-    /// If several say it about the same place, the last one counts. For cells that plugins move from one location to
-    /// another, the order is that of the locations, as it is not known which plugin said what.
+    /// If several areas are about the same location, the last one counts.
     pub fn new(forms: &'a Forms) -> Self {
         let zones = forms.encounter_zones.iter().filter_map(|zone| {
             let location = forms.locations.get(zone.data.location?.id)?;
             Some((Link::new(location.id), Link::new(zone.id)))
         });
-        let mut locations = HashMap::new();
-        for location in &forms.locations {
-            for change in &location.data.cells {
-                let Some(world) = change.world.map(|world| Link::new(world.id)) else { continue };
-                for &cell in &change.cells {
-                    if change.do_belong {
-                        locations.insert((world, cell), Link::new(location.id));
-                    } else {
-                        locations.remove(&(world, cell));
-                    }
-                }
-            }
-        }
-        Self { forms, zones: zones.collect(), locations }
+        Self { forms, zones: zones.collect() }
     }
 
     /// What the level of somebody or something there follows from. `state` says what has happened in an area.
@@ -115,7 +99,7 @@ impl<'a> Territories<'a> {
     pub fn location_at(&self, world: Link<World>, cell: [i32; 2]) -> Option<Link<WorldLocation>> {
         // The original only keeps the lowest bytes.
         let cell = cell.map(|place| place as i16);
-        self.locations.get(&(world, cell)).copied().or_else(|| self.location_of_world(world))
+        self.forms.squares.get(&(world, cell)).copied().or_else(|| self.location_of_world(world))
     }
 
     /// The location of a world, which can be that of its area.

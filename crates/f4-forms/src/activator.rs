@@ -3,12 +3,13 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     class::Properties,
     condition::Conditions,
     destructible::Destructible,
-    item::Contents,
-    keyword::{Keyword, Keywords, LocationRefType},
+    finish::OBJECTS,
+    item::{Contents, Holotape},
+    keyword::{Keyword, KeywordKind, Keywords, LocationRefType},
     model::SwappedModel,
     navmesh::NavMesh,
     record::Field,
@@ -139,6 +140,15 @@ impl FormType for Activator {
             _ => self.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        self.properties.link(forms);
+        self.destructible.iter_mut().for_each(|it| it.link(forms));
+        forms.link_sound(&mut self.loop_sound);
+        forms.link_sound(&mut self.use_sound);
+        forms.only(&mut self.terminal, &[Terminal::TAG]);
+    }
 }
 
 /// A plant or something else that something can be taken from.
@@ -164,6 +174,12 @@ impl FormType for Flora {
             b"PFPC" => field.set(&mut self.chances),
             _ => self.activator.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.activator.link(forms);
+        forms.link_sound(&mut self.harvest_sound);
+        forms.only(&mut self.product, &OBJECTS);
     }
 }
 
@@ -312,6 +328,12 @@ impl FormType for Furniture {
             _ => self.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.activator.link(forms);
+        self.contents.link(forms);
+        forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
+    }
 }
 
 /// A computer terminal.
@@ -351,6 +373,8 @@ pub struct MenuEntry {
     pub result: MenuResult,
     /// When it can be chosen.
     pub conditions: Conditions,
+    /// Whether what it opens is a holotape, and no other terminal.
+    pub is_for_holotape: bool,
     /// The number by which scripts know it.
     pub id: Option<u16>,
     /// See the constants.
@@ -387,9 +411,11 @@ impl MenuEntry {
         const SUBMENU: u8 = 1 << 2;
         const TEXT: u8 = 1 << 3;
         const IMAGE: u8 = 1 << 4;
+        const HOLOTAPE: u8 = 1 << 5;
 
         let flags = field.number::<u8>().unwrap_or(0);
         self.flags = flags & (Self::GOES_TO_TOP | Self::REDRAWS);
+        self.is_for_holotape = flags & SUBMENU == 0 && flags & HOLOTAPE != 0;
         self.result = if flags & SUBMENU == 0 && flags & TEXT != 0 {
             MenuResult::Text(String::new())
         } else if flags & SUBMENU == 0 && flags & IMAGE != 0 {
@@ -451,6 +477,15 @@ impl FormType for Terminal {
             _ => self.furniture.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.furniture.link(forms);
+        for entry in &mut self.entries {
+            if let MenuResult::Open(target) = &mut entry.result {
+                forms.only(target, &[if entry.is_for_holotape { Holotape::TAG } else { Self::TAG }]);
+            }
+        }
+    }
 }
 
 /// Something that can be used and that speaks, such as a radio.
@@ -470,5 +505,9 @@ impl FormType for TalkingActivator {
             b"VNAM" => self.voice = field.link(),
             _ => self.activator.read(field),
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.activator.link(forms);
     }
 }

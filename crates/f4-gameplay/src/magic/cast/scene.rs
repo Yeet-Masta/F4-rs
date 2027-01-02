@@ -78,8 +78,9 @@ pub trait Scene: World {
     /// Takes the scroll out of their hand that they cast.
     fn use_up_scroll(&mut self, who: ActorKey, hand: Hand, scroll: FormId);
 
-    /// Whether something keeps somebody from casting an effect, which only its archetype knows.
-    fn obstacle(&mut self, _who: ActorKey, _magic: FormId, _place: usize) -> Option<Obstacle> {
+    /// Whether something keeps somebody from casting an effect, which only its archetype knows: see
+    /// [`keeps_from_casting`](crate::magic::effects::keeps_from_casting). `goes_on` is held magic that hits already.
+    fn obstacle(&mut self, _who: ActorKey, _magic: FormId, _place: usize, _goes_on: bool) -> Option<Obstacle> {
         None
     }
 

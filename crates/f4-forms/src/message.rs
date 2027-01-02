@@ -2,7 +2,10 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Link, condition::Conditions, record::Field, transform::Transform};
+use crate::{
+    Any, FormType, Forms, Link, condition::Conditions, finish::OBJECTS, quest::Quest, record::Field,
+    transform::Transform,
+};
 
 /// A text for players, in a corner or in a box with buttons.
 #[derive(Clone, Debug, PartialEq)]
@@ -76,6 +79,10 @@ impl FormType for Message {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.only(&mut self.quest, &[Quest::TAG]);
+    }
 }
 
 /// What is shown while the game loads.
@@ -123,6 +130,16 @@ impl FormType for LoadingScreen {
             b"ZNAM" => field.set_all(&mut self.model.get_or_insert_default().zoom),
             b"MOD2" if field.left() > 0 => self.model.get_or_insert_default().camera_path = Some(field.text()),
             _ => {}
+        }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        if let Some(model) = &mut self.model {
+            let had_object = model.object.is_some();
+            forms.only(&mut model.object, &OBJECTS);
+            if had_object && model.object.is_none() {
+                self.model = None;
+            }
         }
     }
 }

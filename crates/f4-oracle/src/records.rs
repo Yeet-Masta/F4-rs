@@ -17,6 +17,9 @@ use f4_formats::{
 
 use crate::game::Game;
 
+/// The number of the next form that is loaded. The game keeps some things in lists by the number of the form.
+static NEXT_ID: AtomicU32 = AtomicU32::new(0x800);
+
 /// The functions of `NiFile` that the game reads records with, at their places in its virtual table.
 #[repr(C)]
 struct FileFunctions {
@@ -151,9 +154,7 @@ impl Game {
         let form = self.create_form(tag).unwrap_or_else(|| panic!("the game cannot make a form {tag}"));
         // SAFETY: all forms have their flags there.
         unsafe { *form.pointer().byte_add(FLAGS).cast::<u32>() |= IS_TEMPORARY };
-        // The game keeps some things in lists by the number of the form.
-        static NEXT: AtomicU32 = AtomicU32::new(0x800);
-        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         let mut record = Record::new(tag, id, version, data);
         record.flags = flags;
         self.read_form(&form, &record);
@@ -204,6 +205,12 @@ impl Game {
             let form = self.without_numbers(|| self.with_actor_values(|| create(kind)));
             (!form.is_null()).then_some(GameForm { address: form as usize })
         }
+    }
+
+    /// Gives the forms that are loaded from now on numbers from this one on. Tests that also load real plugins keep
+    /// clear of the numbers in them with it.
+    pub fn number_forms_from(&self, id: u32) {
+        NEXT_ID.store(id, Ordering::Relaxed);
     }
 
     /// Lets the game read another record for the same form, as if a later plugin had it.

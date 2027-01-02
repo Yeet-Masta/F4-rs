@@ -5,7 +5,7 @@ use f4_formats::shader::Shader;
 use glam::{Vec2, Vec3};
 use wgpu::{Buffer, Queue};
 
-use super::{GeometryPass, Kept, Material, Object, Technique};
+use super::{GeometryPass, Kept, Material, Object, Shared, Technique};
 use crate::{
     Features, View,
     grass::{Breeze, Patch, vertex_geometry},
@@ -45,7 +45,7 @@ impl<'a> GeometryPass<'a> {
         let [shader, _] = self.shaders(technique)?;
         let room = vec![0.0; usize::from(shader.buffers[group::GEOMETRY as usize]) * 4];
         let geometry = changing(&self.device, &room);
-        let shared = vec![(group::GEOMETRY, geometry.clone())];
+        let shared = Shared { of_corners: vec![(group::GEOMETRY, geometry.clone())], ..Shared::default() };
         let object = self.prepare_with(mesh, material, (&Transform::IDENTITY, EVERYWHERE), Vec::new(), shared)?;
         let (kept, features) = (object.into(), look.features);
         Ok(Grass { kept, shader, technique, features, origin, wave_period, geometry })

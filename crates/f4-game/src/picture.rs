@@ -1,6 +1,6 @@
 //! What a frame gives to those who show it.
 
-use f4_gameplay::Engine;
+use f4_gameplay::{Engine, debris::Instances};
 use f4_scene::decals::marks::Marks;
 use f4_world::{ReferenceKey, cells::Change};
 
@@ -30,6 +30,9 @@ pub struct Picture<'a> {
 pub trait Screen {
     /// Why it cannot show anything.
     type Error;
+
+    /// Takes the debris for the [picture](Self::show) that comes next. Who does not draw any need not care.
+    fn take_debris(&mut self, _debris: &[Instances<'_>]) {}
 
     /// Shows a picture of the game as it is now.
     ///
