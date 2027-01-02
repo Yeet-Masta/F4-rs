@@ -344,6 +344,36 @@ fn each_modifier_alone_acts_as_in_the_game() {
     assert_eq!(happened.len(), RULES.len());
 }
 
+/// Two alarms that a variable turns on and off. Only one of them rings again.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn alarms_that_were_off_ring_again_as_in_the_game() {
+    const ALARMS: [(&str, &str, &str, [usize; 4]); 2] = [
+        (r"actors\dogmeat\behaviors\dogmeatdefault.hkx", "SignalWalkChangeMod", "bWalkForwardRandomize", [1, 0, 0, 0]),
+        (
+            r"actors\character\behaviors\weaponbehavior.hkx",
+            "StaggerExitAnimationDriven_TimerMod",
+            "IsPlayer",
+            [1, 0, 1, 0],
+        ),
+    ];
+    /// Longer than either alarm takes.
+    const SECONDS: f32 = 5.0;
+    let game = &mut *game();
+    for (number, (path, name, switch, expected)) in ALARMS.into_iter().enumerate() {
+        let data = read(game.behaviors(), path).unwrap();
+        let file = Packfile::read(&data).unwrap();
+        let alarm = file.objects().find(|object| is_rule(*object) && text(*object, "name") == name).unwrap();
+        let graph = only(&data, &file, alarm, Holder::Graph).unwrap().finish();
+        let (mut ours, mut theirs) = load(game, &format!("Alarm{number}"), graph);
+        let rings = [1, 0, 1, 1].map(|is_on| {
+            assert!(ours.set_integer(switch, is_on) && theirs.set_integer(switch, is_on));
+            [ours.step(SECONDS).len(), theirs.step(SECONDS).len()]
+        });
+        assert_eq!(rings, expected.map(|count| [count; 2]), "{name}");
+    }
+}
+
 /// What a modifier does when it ends, and that it forgets what it knew.
 #[test]
 #[ignore = "needs the game's executable and files"]
