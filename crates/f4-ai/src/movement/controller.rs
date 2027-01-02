@@ -25,6 +25,7 @@ mod path;
 mod scene;
 pub mod sets;
 
+use f4_core::settings::settings;
 use f4_forms::FormId;
 use f4_navigation::{
     avoid::{bounds::Bounds, clearance::Clearance, others::Others, progress::Progress},
@@ -37,6 +38,7 @@ use f4_navigation::{
     },
     follow::{Course, PathAnimations, flyer::Flyer, traveler::Traveler, walker::Follower},
     walk::{
+        Body,
         animated::Handover,
         correction::{Approach, Correction, Glide},
         flight::Planned,
@@ -49,6 +51,7 @@ use self::{
     company::Company,
     messages::{Mailbox, Message, Play},
     modes::{Drive, Modes, Now},
+    parts::Part,
     sets::{Detail, Set},
 };
 pub use self::{
@@ -56,6 +59,14 @@ pub use self::{
     scene::{AnimationNow, Deed, Guides, LegsNow, Lifts, Outcome, Person, Scene, Settings, Wings},
 };
 use crate::movement::agents::{forced::Forced, ordered::Ordered, sprint::Sprint, warp::Warp};
+
+settings! {
+    /// What a controller does by itself.
+    pub struct ControlSettings {
+        /// Whether animations are corrected so that they end where they should.
+        corrects_animations: bool = Ini("bUseTweenedAnimations:Pathfinding", true),
+    }
+}
 
 /// A field for each part that somebody can have. Those without a state are missing.
 ///
@@ -98,8 +109,8 @@ pub struct Parts<A> {
     pub animation: Handover,
     /// Corrects an animation by a fixed way.
     pub glide: Glide,
-    /// Corrects an animation so that it ends at a place. There is none until the first animation that needs it.
-    pub approach: Option<Approach>,
+    /// Corrects an animation so that it ends at a place.
+    pub approach: Approach,
 }
 
 impl<A> Parts<A> {
@@ -123,7 +134,7 @@ impl<A> Parts<A> {
             sprint: Sprint::default(),
             animation: Handover::default(),
             glide: Glide::default(),
-            approach: None,
+            approach: Approach::default(),
         }
     }
 }
@@ -292,9 +303,10 @@ impl<A: Copy> Controller<A> {
         }
         // The stages for steps are new, and begin with the next set.
         if self.modes.detail() == Some(Detail::Near) {
-            (self.drift, self.correction) = (Drift::default(), None);
+            (self.drift, self.correction, self.last) = (Drift::default(), None, LastStep::default());
         }
-        self.set = self.set.filter(|set| *set == Set::FliesFar && can_fly);
+        // Of a flight that goes on, no more runs until the next set than far away.
+        self.set = self.set.filter(|set| can_fly && set.has(Part::Flyer)).map(|_| Set::FliesFar);
     }
 
     /// Changes who or what moves somebody, at the end of the frame if one runs.
@@ -352,6 +364,9 @@ impl<A: Copy> Controller<A> {
         person: &Person<'_>,
         scene: &mut Scene<'_, M, H>,
     ) {
+        if !is_forced {
+            self.parts.forced.clear();
+        }
         let set = self.modes.set_forced(is_forced, self.now(false));
         self.enter(set, person, scene);
     }
@@ -363,6 +378,9 @@ impl<A: Copy> Controller<A> {
         person: &Person<'_>,
         scene: &mut Scene<'_, M, H>,
     ) {
+        if !is_ordered {
+            self.parts.ordered = Ordered::default();
+        }
         let set = self.modes.set_ordered(is_ordered, self.now(false));
         self.enter(set, person, scene);
     }
@@ -380,9 +398,21 @@ impl<A: Copy> Controller<A> {
         self.enter(set, person, scene);
     }
 
-    /// Notes what is to come of the next animation that moves somebody. [`Self::drive`] has to follow.
+    /// Notes what is to come of the next animation that moves somebody. [`Self::drive`] has to follow, which chooses the
+    /// parts for that, and then [`Self::correct`].
     pub fn set_correction(&mut self, correction: Option<Correction>) {
         self.correction = correction;
+    }
+
+    /// Begins to correct the animation that moves somebody now.
+    pub fn correct(&mut self, body: &Body, settings: &Settings) {
+        let Some(correction) = self.correction.take().filter(|_| settings.control.corrects_animations) else { return };
+        let course = correction.course(body, &settings.follow.walk.correction);
+        if self.set.is_some_and(|set| set.has(Part::Glide)) {
+            self.parts.glide = Glide::new(&course);
+        } else if self.set.is_some_and(|set| set.has(Part::Approach)) {
+            self.parts.approach = Approach::new(&course, self.parts.approach.keeps_facing, body);
+        }
     }
 
     /// Lets somebody play an animation that is to move them. It waits until it is loaded, and another one that waited

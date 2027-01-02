@@ -237,10 +237,10 @@ pub enum Delivery {
 
 /// The messages that wait for the end of a frame.
 ///
-/// Warps are kept beside the others. That does not change the order in which all of them are told.
+/// Most warps are kept beside the others. That does not change the order in which all of them are told.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mailbox {
-    /// All but the warps. Old saves can have gaps between them.
+    /// All but these warps. Old saves can have gaps between them.
     pub(super) messages: Vec<Option<Message>>,
     pub(super) warps: Vec<WaitingWarp>,
 }
@@ -248,12 +248,13 @@ pub struct Mailbox {
 impl Mailbox {
     /// Lets a message wait.
     pub fn post(&mut self, message: Message) {
-        if let Message::Warp(Arrival { spot, angles }) = message {
-            let after = u32::try_from(self.messages.len()).unwrap_or(u32::MAX);
-            self.warps.push(WaitingWarp { spot, angles, after });
-        } else {
-            self.messages.push(Some(message));
-        }
+        self.messages.push(Some(message));
+    }
+
+    /// Lets a warp wait.
+    pub fn post_warp(&mut self, Arrival { spot, angles }: Arrival) {
+        let after = u32::try_from(self.messages.len()).unwrap_or(u32::MAX);
+        self.warps.push(WaitingWarp { spot, angles, after });
     }
 
     /// Whether nothing waits.
@@ -261,7 +262,7 @@ impl Mailbox {
         self.messages.is_empty() && self.warps.is_empty()
     }
 
-    /// Whether a message of this kind waits. Warps are not looked at.
+    /// Whether a message of this kind waits. Those from [`Self::post_warp`] do not count.
     pub fn has(&self, kind: MessageKind) -> bool {
         self.messages.iter().flatten().any(|message| message.kind() == kind)
     }

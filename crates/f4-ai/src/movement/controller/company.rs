@@ -45,7 +45,7 @@ const LEDGE: Jump = Jump { height: 16.0, is_limited: true };
 pub(super) struct View {
     pub(super) body: Body,
     /// Where they have to look, if they have to.
-    target: Option<FaceTarget>,
+    pub(super) target: Option<FaceTarget>,
 }
 
 /// All parts of somebody, with what they have to know in a frame.
@@ -94,15 +94,22 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
         }
     }
 
-    /// The same with what they have to look at.
+    /// The same with what they have to look at. A script decides that if it says where they go.
     pub(super) fn view(&self, part: Part) -> View {
         let mut body = self.seen_by(part);
-        let gaze = self.runs(Part::Gaze).then_some(&self.parts.gaze);
-        let target = gaze.and_then(|gaze| gaze.target);
-        body.must_face = gaze.is_some_and(|gaze| {
-            let settings = self.scene.settings;
-            !gaze.can_be_ignored(&body, &self.person.viewer, self.direction(), &settings.gaze, &settings.follow.facing)
-        });
+        let (settings, parts) = (self.scene.settings, &*self.parts);
+        let target = if self.runs(Part::Ordered) {
+            body.must_face = parts.ordered.facing(&body.speeds, &settings.order).is_some();
+            parts.ordered.heading.map(|heading| FaceTarget::heading(heading, 0.0))
+        } else if self.runs(Part::Gaze) {
+            let (viewer, path) = (&self.person.viewer, self.direction());
+            let facing = &settings.follow.facing;
+            body.must_face = !parts.gaze.can_be_ignored(&body, viewer, path, &settings.gaze, facing);
+            parts.gaze.target
+        } else {
+            body.must_face = false;
+            None
+        };
         View { body, target }
     }
 
@@ -189,10 +196,15 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
         let settings = self.scene.settings;
         let (task, search, drive) = (&errand.task, &errand.search, errand.drive());
         match part {
+            // Who goes on along the same path, after something else moved them, does not begin it again.
+            Part::Follower if self.parts.follower.part.course() == Some(course) => {}
             Part::Follower => {
                 self.parts.follower.begin(errand, course);
+                let position = self.person.body.position;
                 self.with_follower(|follower, now, surroundings| {
-                    follower.set_path(*task, course.clone(), now, surroundings);
+                    // A new path begins where they really are, also if they are seen elsewhere.
+                    let body = Body { position, ..*now.body };
+                    follower.set_path(*task, course.clone(), &follow::Now { body: &body, ..*now }, surroundings);
                 });
             }
             Part::Flyer => {
@@ -308,7 +320,12 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
             }
             Part::Progress => {
                 let mover = self.mover(self.person.body);
-                self.parts.progress.part.next(&mover, Some(last.destination()), &settings.progress)
+                let wanted = Some(last.destination());
+                let verdict = self.parts.progress.part.next(&mover, wanted, &settings.progress);
+                if matches!(verdict, Verdict::Fail(_)) && settings.progress.tells_others {
+                    self.mail.post(Message::Blocked);
+                }
+                verdict
             }
             Part::Clearance => self.look_ahead(deeds),
             Part::Ahead => self.parts.ahead.course.as_ref().map_or(Verdict::Continue, |course| {
@@ -344,12 +361,16 @@ impl<M: PathAnimations, H> Company<'_, '_, M, H> {
 
     /// Passes on what happens on the way.
     pub(super) fn tell(&mut self, event: Event, course: Option<&Course>) {
-        let message = match event {
-            Event::Approaches(door) => Some(Message::ApproachesDoor(Some(door))),
-            Event::Warps(warp) => Some(Message::Warp(arrival(&warp))),
-            Event::Acts(point) => course.and_then(|course| action(course, point)),
-        };
-        message.into_iter().for_each(|message| self.mail.post(message));
+        match event {
+            Event::Approaches(door) => self.mail.post(Message::ApproachesDoor(Some(door))),
+            // What flies tells this like anything else.
+            Event::Warps(warp) if self.runs(Part::Flyer) => self.mail.post(Message::Warp(arrival(&warp))),
+            Event::Warps(warp) => self.mail.post_warp(arrival(&warp)),
+            Event::Acts(point) => {
+                let message = course.and_then(|course| action(course, point));
+                message.into_iter().for_each(|message| self.mail.post(message));
+            }
+        }
     }
 }
 

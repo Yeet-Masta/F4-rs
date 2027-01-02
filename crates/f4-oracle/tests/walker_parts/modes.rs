@@ -22,8 +22,8 @@ const MODE: usize = 0x198;
 const WAITING: usize = 0x19c;
 const FLAGS: usize = 0x1a0;
 /// The parts of it that take orders of scripts: steps, and where to go.
-const FORCED: usize = 0x138;
-const ORDERED: usize = 0x140;
+pub const FORCED: usize = 0x138;
+pub const ORDERED: usize = 0x140;
 
 thread_local! {
     static PLAYS_IDLE: Cell<bool> = const { Cell::new(false) };

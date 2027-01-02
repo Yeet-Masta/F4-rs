@@ -2,11 +2,19 @@
 //! they do.
 
 use f4_ai::movement::{
-    agents::warp::Search,
+    agents::{
+        ordered::Ordered,
+        warp::{Arrival, Search},
+    },
     controller::{
-        AnimationNow, Controller, Errand, LegsNow, Outcome, Person, Scene, Settings, Terms, Wings, modes::Drive,
+        AnimationNow, Controller, Errand, LegsNow, Outcome, Person, Scene, Settings, Terms, Wings,
+        messages::{Delivery, Message, MessageKind},
+        modes::Drive,
+        sets::Set,
     },
 };
+use std::collections::BTreeMap;
+
 use f4_core::maths::{AngleOrder, rotation::from_angles};
 use f4_forms::FormId;
 use f4_navigation::{
@@ -21,8 +29,11 @@ use f4_navigation::{
         facing::{FaceTarget, Viewer},
     },
     walk::{
+        Medium, Motion,
         angles::wrapped,
+        correction::{Correction, Goal, Movement, Window},
         player::{Drive as PlayerDrive, Manner as PlayerManner, Player, Wish},
+        saved::Saved,
         steering::Usual,
     },
 };
@@ -30,8 +41,10 @@ use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
 use super::{
-    original::{self, Address, Choices, call, get, is_complete, memory, part},
+    modes::{FORCED, ORDERED},
+    original::{self, Address, Aligned, Choices, call, get, is_complete, memory, part, put},
     people::StandIns,
+    streams::{Loading, write},
     theirs::{self, Original},
     town::{self, ME, Still, Town, here},
 };
@@ -56,6 +69,7 @@ impl Player for Nobody {
 /// Settings that depend on a number. Those that several parts share stay as they are, as each would want another value.
 fn settings(game: &Game, seed: u32) -> Settings {
     Settings {
+        control: game.settings(0),
         follow: f4_navigation::follow::Settings {
             follow: game.settings(0),
             track: game.settings(0),
@@ -182,6 +196,10 @@ struct Both<'g> {
     settings: Settings,
     town: Town,
     seconds: f32,
+    /// The kinds of all messages.
+    told: Vec<MessageKind>,
+    /// Where they were put last.
+    warp: Option<(Vec3, Vec3)>,
 }
 
 /// Runs something of ours with somebody and what surrounds them.
@@ -220,13 +238,13 @@ fn person(town: &Town, seconds: f32) -> Person<'_> {
         footing: Footing::Unknown,
         size: town.size,
         viewer: town.viewer,
-        hold: Hold::Level,
+        hold: if town.gait == 4 { Hold::Free } else { Hold::Level },
         current_speed: town.current_speed,
         vigor: town.vigor,
         evades: town.evades,
         legs: LegsNow::default(),
         is_on_stairs: false,
-        flight: Wings { gain: 0.1, hovers: town.hovers, most: town.most },
+        flight: Wings { gain: town.gain, hovers: town.hovers, most: town.most },
         animation: AnimationNow::default(),
         carried_to: None,
         time: 0.0,
@@ -239,13 +257,53 @@ impl<'g> Both<'g> {
         town::begin(game);
         town::show(&town);
         let original = Original::new(game, town::state());
-        Self { game, original, ours: Controller::new(FormId(ME)), settings, town, seconds: 1.0 / 30.0 }
+        Self {
+            game,
+            original,
+            ours: Controller::new(FormId(ME)),
+            settings,
+            town,
+            seconds: 1.0 / 30.0,
+            told: Vec::new(),
+            warp: None,
+        }
     }
 
     /// The stage of the game's controller with a name.
     fn stage(&self, name: &str) -> Address {
         let stages = self.original.parts(theirs::STAGES, 2);
         stages.into_iter().find(|(_, other, _)| other == name).unwrap().0
+    }
+
+    /// Loads the parts of somebody who is far away now.
+    fn go_away(&mut self, can_fly: bool) {
+        town::show(&self.town);
+        self.original.load(false, can_fly);
+        self.original.motion(2);
+        self.ours.go_away(can_fly);
+        with_ours!(self, |ours, person, scene| ours.drive(Drive::Themselves, false, person, scene));
+    }
+
+    fn set_flying(&mut self, flies: bool) {
+        (self.town.gait, self.town.body.medium) = if flies { (4, Medium::Open) } else { (0, Medium::Ground) };
+        town::show(&self.town);
+        call!(self.game, 0x1_40f2_8e20, (Address, bool), self.original.controller, flies);
+        with_ours!(self, |ours, person, scene| ours.set_flying(flies, person, scene));
+    }
+
+    /// Lets some time go by far away, and puts somebody to where both say.
+    fn travel(&mut self, seconds: f32, when: &str) {
+        self.seconds = seconds;
+        town::show(&self.town);
+        let output = memory(0x100);
+        call!(self.game, 0x1_424e_c720, (Address, f32, Address), self.original.controller, seconds, output);
+        with_ours!(self, |ours, person, scene| ours.travel(person, scene));
+        let theirs = get::<u32>(self.stage("Path Manager Stage"), 0x48);
+        assert_eq!(self.ours.trip().stage() as u32, theirs, "{when}");
+        self.read_mail(when);
+        if let Some((position, angles)) = self.warp.take() {
+            (self.town.body.position, self.town.body.angles) = (position, angles);
+        }
     }
 
     fn come_near(&mut self, can_fly: bool) {
@@ -287,6 +345,117 @@ impl<'g> Both<'g> {
         get::<f32>(helper, WANTED).abs() < ERROR && self.town.body.motion.speed == 0.0
     }
 
+    /// Checks that the same messages wait, and takes them all.
+    fn read_mail(&mut self, when: &str) {
+        /// Where a controller has its messages and its warps, and how large a warp is.
+        const MESSAGES: usize = 0x158;
+        const WARPS: usize = 0x170;
+        const WARP: usize = 0x40;
+        let controller = self.original.controller;
+        let list = |place: usize| (get::<Address>(controller, place), get::<u32>(controller, place + 0x10) as usize);
+        let (messages, count) = list(MESSAGES);
+        let mut theirs: Vec<_> = (0..count)
+            .map(|number| {
+                let message = get::<Address>(messages, 8 * number);
+                // SAFETY: the third function of a message gives its kind.
+                let kind = unsafe { get::<unsafe extern "win64" fn(Address) -> u32>(get(message, 0), 16)(message) };
+                (kind, if kind == MessageKind::Warp.number() { get(message, 0x10) } else { Vec3::ZERO })
+            })
+            .collect();
+        let (warps, count) = list(WARPS);
+        // All warps that wait come after the messages that were there before.
+        for number in (0..count).rev() {
+            let warp = part(warps, WARP * number);
+            let after = get::<u32>(warp, 0x3c) as usize;
+            theirs.insert(after.min(theirs.len()), (MessageKind::Warp.number(), get(warp, 0)));
+        }
+        let mut ours = Vec::new();
+        self.ours.mail.deliver(|_, message| {
+            let position = if let Message::Warp(arrival) = &message { arrival.spot.position } else { Vec3::ZERO };
+            if let Message::Warp(Arrival { spot, angles }) = &message {
+                self.warp = Some((spot.position, *angles));
+            }
+            ours.push((message.kind().number(), position));
+            self.told.push(message.kind());
+            Delivery::GoesOn
+        });
+        let is_same = |((kind, place), (other, there)): (&(u32, Vec3), &(u32, Vec3))| {
+            kind == other && place.abs_diff_eq(*there, 1e-2)
+        };
+        assert!(ours.len() == theirs.len() && ours.iter().zip(&theirs).all(is_same), "{when}: {ours:?} {theirs:?}");
+        call!(self.game, 0x1_40f2_98f0, (Address), controller);
+    }
+
+    /// Lets something else move them. `place` is the function of the game's controller for that.
+    fn drive(&mut self, drive: Drive, place: usize) {
+        town::show(&self.town);
+        self.original.motion(place);
+        with_ours!(self, |ours, person, scene| ours.drive(drive, false, person, scene));
+    }
+
+    /// Says what is to come of the next animation.
+    fn set_correction(&mut self, correction: Option<Correction>) {
+        /// Where the stage for nudges has it.
+        const CORRECTION: usize = 0x50;
+        let bytes = write(|output| correction.clone().visit(output));
+        let loading = Loading::new(self.game, &bytes, 68);
+        let place = part(self.stage("Tweener Stage"), CORRECTION);
+        call!(self.game, 0x1_4253_7250, (Address, Address), place, loading.stream);
+        self.ours.set_correction(correction);
+    }
+
+    /// Begins to correct an animation that has begun.
+    fn correct(&mut self) {
+        call!(self.game, 0x1_424f_6900, (Address), part(self.stage("Tweener Stage"), 0x18));
+        self.ours.correct(&self.town.body, &self.settings);
+    }
+
+    /// Lets a script step for them, or ends that.
+    fn set_forced(&mut self, is_forced: bool, direction: Vec3, pace: f32, turn: Vec3, seconds: f32) {
+        town::show(&self.town);
+        let order = part(self.original.controller, FORCED);
+        if !is_forced {
+            call!(self.game, 0x1_40f2_a1c0, (Address), order);
+            with_ours!(self, |ours, person, scene| ours.set_forced(false, person, scene));
+            return;
+        }
+        call!(self.game, 0x1_40f2_9e10, (Address), order);
+        with_ours!(self, |ours, person, scene| ours.set_forced(true, person, scene));
+        let [direction_of_game, turn_of_game] = [direction, turn].map(Aligned::from);
+        call!(self.game, 0x1_40f2_a010, (Address, *const Aligned, f32), order, &direction_of_game, seconds);
+        call!(self.game, 0x1_40f2_a0a0, (Address, f32, f32), order, pace, seconds);
+        call!(self.game, 0x1_40f2_a130, (Address, *const Aligned, f32), order, &turn_of_game, seconds);
+        let forced = &mut self.ours.parts.forced;
+        forced.set_direction(direction, seconds);
+        forced.set_pace(pace, seconds);
+        forced.set_turn(turn, seconds);
+    }
+
+    /// Lets a script say where they go, or ends that.
+    fn set_ordered(&mut self, is_ordered: bool, direction: Vec3, pace: f32, heading: f32) {
+        town::show(&self.town);
+        let order = part(self.original.controller, ORDERED);
+        if !is_ordered {
+            call!(self.game, 0x1_40f2_a480, (Address), order);
+            with_ours!(self, |ours, person, scene| ours.set_ordered(false, person, scene));
+            return;
+        }
+        call!(self.game, 0x1_40f2_a280, (Address), order);
+        with_ours!(self, |ours, person, scene| ours.set_ordered(true, person, scene));
+        let [direction_of_game, look] = [direction, Vec3::Z * heading].map(Aligned::from);
+        call!(self.game, 0x1_40f2_a300, (Address, *const Aligned), order, &direction_of_game);
+        call!(self.game, 0x1_40f2_a380, (Address, f32), order, pace);
+        call!(self.game, 0x1_40f2_a400, (Address, *const Aligned), order, &look);
+        let motion = Motion { direction, speed: pace };
+        self.ours.parts.ordered = Ordered { motion, heading: Some(heading) };
+    }
+
+    fn set_fixed_path(&mut self, is_fixed: bool) {
+        town::show(&self.town);
+        call!(self.game, 0x1_40f2_a540, (Address, bool), self.original.controller, is_fixed);
+        with_ours!(self, |ours, person, scene| ours.set_fixed_path(is_fixed, person, scene));
+    }
+
     /// The part of the game's controller with a name.
     fn part(&self, name: &str) -> Address {
         let parts = self.original.parts(theirs::PARTS, 1);
@@ -326,14 +495,14 @@ impl<'g> Both<'g> {
             push: get(pushed, 0),
             pushed_turn: get(pushed, 12),
         };
-        if !theirs.is_same(&outcome) {
+        if !theirs.is_same(&outcome, before.set()) {
             // With a body that is a last bit different, we would do the same as the game.
             let town = self.town.clone();
             for part in [1.0 - 2e-6, 1.0 + 2e-6] {
                 self.ours = before.clone();
                 self.town.body.turn *= part;
                 let other = with_ours!(self, |ours, person, scene| ours.next(person, false, scene));
-                if theirs.is_same(&other) {
+                if theirs.is_same(&other, before.set()) {
                     return None;
                 }
                 self.town = town.clone();
@@ -341,6 +510,15 @@ impl<'g> Both<'g> {
             panic!("{when}: {outcome:?}\n{theirs:?}\n{:?}\n{:?}", self.town, self.ours.parts.follower.part);
         }
 
+        if before.set() == Some(Set::AnimatedTurning) {
+            // See `is_same`. What the game adds up of that is not to count later.
+            const SPEED: usize = 0x40;
+            const TOTAL: usize = 0x28;
+            let (stage, drift) = (self.stage("Tweener Stage"), self.ours.drift());
+            put(stage, SPEED, drift.velocity());
+            put(stage, TOTAL, drift.total.translation);
+        }
+        self.read_mail(when);
         let step = outcome.step;
         let body = &mut self.town.body;
         let (turned, way) = (body.angles.z + step.turn.z * seconds, step.motion.velocity() * seconds);
@@ -367,16 +545,20 @@ struct Theirs {
 }
 
 impl Theirs {
-    fn is_same(&self, ours: &Outcome) -> bool {
+    fn is_same(&self, ours: &Outcome, set: Option<Set>) -> bool {
         const TOLERANCE: f32 = 1e-3;
         /// Velocities are differences of positions, divided by the seconds of a frame.
         const VELOCITY: f32 = 2e-2;
+        /// Who is moved by an animation and turns along their path is seen at its closest place. In the game, that is
+        /// searched for again each time somebody asks, from where it was found before, and is a little elsewhere then.
+        const SEARCHED_AGAIN: f32 = 20.0;
+        let velocity = if set == Some(Set::AnimatedTurning) { SEARCHED_AGAIN } else { VELOCITY };
         let Outcome { step, push, .. } = ours;
         let off = Vec3::from((step.motion.direction - self.direction).to_array().map(wrapped));
         (step.motion.speed - self.speed).abs() <= TOLERANCE * self.speed.max(1.0)
             && (self.speed == 0.0 || off.abs().max_element() <= TOLERANCE)
             && step.turn.abs_diff_eq(self.turn, TOLERANCE * self.turn.length().max(1.0))
-            && push.velocity.abs_diff_eq(self.push, VELOCITY)
+            && push.velocity.abs_diff_eq(self.push, velocity)
             && push.turn.abs_diff_eq(self.pushed_turn, TOLERANCE)
     }
 }
@@ -441,5 +623,163 @@ fn people_walk_in_the_same_way() {
         assert!(is_complete(), "{seed}");
     }
     println!("{arrived} of {frames} frames at the goal, {undecided} walks undecided");
+    assert!(undecided * 10 < walks, "{undecided} of {walks}");
+}
+
+/// What an animation is to do, by a fixed way or to a place.
+fn any_correction(choices: &mut Choices, town: &Town) -> Option<Correction> {
+    let movement = Movement {
+        translation: choices.vector(150.0).with_z(0.0),
+        rotation: Vec3::Z * choices.between(-2.0, 2.0),
+        duration: 2.0,
+        window: Window { start: 0.1, end: choices.between(0.5, 1.9) },
+        turn_window: Window { start: 0.2, end: choices.between(0.5, 1.9) },
+        ..Movement::default()
+    };
+    match choices.0.below(4) {
+        0 => None,
+        1 => Some(Correction::By {
+            translation: choices.vector(60.0).with_z(0.0),
+            rotation: Vec3::Z * choices.between(-1.0, 1.0),
+            movement,
+        }),
+        kind => Some(Correction::ToGoal {
+            goal: Goal {
+                position: town.body.position + choices.vector(150.0).with_z(0.0),
+                angles: Vec3::Z * choices.between(-3.0, 3.0),
+                ..Goal::default()
+            },
+            keeps_facing: kind == 2,
+            movement,
+        }),
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn others_move_people_in_the_same_way() {
+    let mut game = game();
+    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED]);
+    theirs::make_sets(&game);
+    let walks = if std::env::var_os("F4_ALL_WALKS").is_some() { 5_000 } else { 200 };
+    let (mut seen, mut undecided) = (BTreeMap::new(), 0);
+    for seed in 0..walks {
+        original::begin();
+        let choices = &mut Choices::new(seed);
+        let settings = settings(&game, 0);
+        let town = any_town(choices);
+        let mut both = Both::new(&game, town, settings);
+        both.come_near(false);
+        for frame in 0..300 {
+            if frame == 0 || choices.one_in(120) {
+                let course = any_course(choices, both.town.body.position);
+                let errand = any_errand(choices, &course);
+                both.follow(&errand, &course);
+            }
+            let (direction, pace, seconds) =
+                (choices.vector(3.0).with_x(0.0).with_y(0.0), choices.between(0.0, 2.2), choices.one_of(&[0.0, 0.7]));
+            let what = choices.0.below(200);
+            match what {
+                0 => both.set_ordered(true, direction, pace, choices.between(-3.0, 3.0)),
+                1 => both.set_ordered(false, direction, pace, 0.0),
+                2 => both.set_forced(true, direction, pace, Vec3::Z * choices.between(-1.0, 1.0), seconds),
+                3 => both.set_forced(false, direction, pace, Vec3::ZERO, seconds),
+                4 | 5 => {
+                    let correction = any_correction(choices, &both.town);
+                    both.set_correction(correction);
+                    both.drive(Drive::Animation, 1);
+                    both.correct();
+                }
+                6 => both.drive(Drive::AnimationButTurning, 3),
+                7 | 8 => both.drive(Drive::Themselves, 2),
+                9 => both.set_fixed_path(choices.one_in(2)),
+                10 => {
+                    let target = (!choices.one_in(3)).then(|| FaceTarget::heading(choices.between(-3.1, 3.1), 0.1));
+                    both.look_at(target, choices.between(0.2, 1.0), choices.between(0.5, 3.0));
+                }
+                _ => {}
+            }
+            *seen.entry(both.ours.set().unwrap()).or_insert(0) += 1;
+            if both.next(&format!("{seed} {frame} {what} {:?}", both.ours.set())).is_none() {
+                undecided += 1;
+                break;
+            }
+        }
+        assert!(is_complete(), "{seed}");
+    }
+    println!("{seen:?}, {undecided} undecided");
+    assert!(undecided * 10 < walks, "{undecided} of {walks}");
+}
+
+/// How many frames of each set there were, how often each message came, and how many walks are undecided.
+type Counts = (BTreeMap<Set, u32>, BTreeMap<&'static str, u32>, u32);
+
+/// Lets people fly, or walk and fly, and go away and come back in between.
+fn come_and_go(seeds: std::ops::Range<u32>) -> Counts {
+    let mut game = game();
+    let _stand_ins = StandIns::new(&mut game, &[&town::REPLACED]);
+    theirs::make_sets(&game);
+    let (mut seen, mut told, mut undecided) = (BTreeMap::new(), BTreeMap::new(), 0);
+    for seed in seeds {
+        original::begin();
+        let choices = &mut Choices::new(seed);
+        let settings = settings(&game, if seed % 4 == 0 { seed } else { 0 });
+        let mut town = any_town(choices);
+        (town.gain, town.most) = (choices.between(0.02, 0.3), Vec3::new(1.0, 0.5, 3.2));
+        town.body.motion.speed = 100.0;
+        let can_fly = !choices.one_in(4);
+        let mut both = Both::new(&game, town, settings);
+        if choices.one_in(2) {
+            both.come_near(can_fly)
+        } else {
+            both.go_away(can_fly)
+        }
+        if can_fly {
+            both.set_flying(choices.one_in(2));
+        }
+        for frame in 0..200 {
+            if frame == 0 || choices.one_in(60) {
+                let course = any_course(choices, both.town.body.position);
+                let errand = any_errand(choices, &course);
+                both.follow(&errand, &course);
+            }
+            match choices.0.below(150) {
+                0 => both.come_near(can_fly),
+                1 => both.go_away(can_fly),
+                2 | 3 if can_fly => {
+                    let flies = both.town.gait != 4;
+                    both.set_flying(flies);
+                }
+                4 => both.town.hovers ^= true,
+                _ => {}
+            }
+            let set = both.ours.set().unwrap();
+            *seen.entry(set).or_insert(0) += 1;
+            let when = format!("{seed} {frame} {set:?}");
+            if set.is_far() {
+                both.travel(choices.between(0.1, 2.0), &when);
+            } else {
+                both.seconds = 1.0 / 30.0;
+                if both.next(&when).is_none() {
+                    undecided += 1;
+                    break;
+                }
+            }
+        }
+        assert!(is_complete(), "{seed}");
+        for kind in both.told {
+            *told.entry(kind.name()).or_insert(0) += 1;
+        }
+    }
+    (seen, told, undecided)
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn people_fly_and_travel_in_the_same_way() {
+    let walks = if std::env::var_os("F4_ALL_WALKS").is_some() { 5_000 } else { 300 };
+    let (seen, told, undecided) = come_and_go(0..walks);
+    println!("{seen:?}, {told:?}, {undecided} undecided");
+    assert!([Set::Walks, Set::Flies, Set::Travels, Set::FliesFar].iter().all(|set| seen[set] > 1_000), "{seen:?}");
     assert!(undecided * 10 < walks, "{undecided} of {walks}");
 }

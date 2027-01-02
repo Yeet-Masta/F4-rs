@@ -39,6 +39,10 @@ pub struct Town {
     pub evades: bool,
     pub most: Vec3,
     pub hovers: bool,
+    /// How they get ahead, as the game numbers it: 0 on the ground, and 4 in the air.
+    pub gait: u32,
+    /// Which part of a turn somebody makes who flies.
+    pub gain: f32,
     pub people: Vec<Neighbor<FormId>>,
     /// Whether the next search can begin, and what was searched for.
     pub can_search: bool,
@@ -260,7 +264,8 @@ mod answers {
         height -> f32: |town| town.size.height;
         path_radius -> f32: |town| town.size.path_radius;
         looking_height -> f32: |town| town.viewer.height;
-        gait -> u32: |_| 0;
+        gait -> u32: |town| town.gait;
+        gain -> f32: |town| town.gain;
         evades -> bool: |town| town.evades;
         filter -> u32: |_| 0;
         can_turn -> bool: |town| town.body.can_turn;
@@ -449,6 +454,7 @@ pub fn state() -> Address {
         (16, it::looking_height as *const c_void),
         (17, it::path_radius as *const c_void),
         (19, it::vigor as *const c_void),
+        (20, it::gain as *const c_void),
         (21, it::gait as *const c_void),
         (22, it::evades as *const c_void),
         (23, it::filter as *const c_void),

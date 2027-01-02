@@ -69,6 +69,9 @@ impl<A: Copy> Controller<A> {
     ) -> Vec<Deed> {
         let mut deeds = Vec::new();
         self.look_after_path(person, scene, &mut deeds);
+        if self.set.is_some_and(|set| !set.is_far()) {
+            self.last = LastStep::new(Step::default(), person.body, person.seconds);
+        }
         let Person { body, place, seconds, .. } = *person;
         let places = scene.places;
         let (_, mut company) = self.company(person, scene);
@@ -274,14 +277,22 @@ impl<A: Copy> Controller<A> {
         scene: &mut Scene<'_, M, H>,
     ) -> Push {
         let settings = scene.settings;
-        let Person { body, seconds, .. } = *person;
+        let Person { body, seconds, viewer, .. } = *person;
+        if self.parts.approach.keeps_facing {
+            let (_, company) = self.company(person, scene);
+            let view = company.view(Part::Gaze);
+            if let Some(target) = view.target.filter(|_| view.body.must_face) {
+                self.parts.approach.face(target.angles(body, &viewer, &settings.follow.facing));
+            }
+        }
         let parts = &mut self.parts;
         let nudge = |part: &Part| match part {
             Part::Follower => Nudge { translation: drift, rotation: Vec3::ZERO },
             Part::Glide => parts.glide.next(seconds),
-            Part::Approach => parts.approach.as_mut().map_or_else(Nudge::default, |approach| {
-                approach.next(body, person.animation.rest, seconds, &settings.follow.walk.correction)
-            }),
+            Part::Approach => {
+                let correction = &settings.follow.walk.correction;
+                parts.approach.next(body, person.animation.rest, seconds, correction)
+            }
             Part::Player => parts.player.turn_further(&mut *scene.animations, seconds, &settings.player),
             Part::Attached => {
                 person.carried_to.map_or_else(Nudge::default, |part| attached::follow(body.position, part))

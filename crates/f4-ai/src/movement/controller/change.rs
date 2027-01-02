@@ -5,7 +5,7 @@ use f4_navigation::{
     follow::PathAnimations,
     walk::{
         animated::Handover,
-        correction::{Approach, Correction, Glide},
+        correction::{Approach, Glide},
         player::Player,
     },
 };
@@ -45,9 +45,8 @@ impl<A: Copy> Controller<A> {
             self.drift.restart();
         }
         let animates = set.lets_animation_move();
-        let correction = self.correction;
         let (_, company) = self.company(person, scene);
-        let mover = company.mover(body);
+        let (mover, forced) = (company.mover(body), company.seen_by(Part::Forced));
         let parts = company.parts;
         let animations = &mut *company.scene.animations;
         if set.has(Part::Follower) {
@@ -73,15 +72,14 @@ impl<A: Copy> Controller<A> {
             parts.player.resume(control, animations);
         }
         if set.has(Part::Forced) {
-            parts.forced.take_over(body);
+            parts.forced.take_over(&forced);
         }
-        let course = correction.map(|correction| correction.course(body, &settings.follow.walk.correction));
         if set.has(Part::Glide) {
-            parts.glide = course.as_ref().map(Glide::new).unwrap_or_default();
+            parts.glide = Glide::default();
         }
         if set.has(Part::Approach) {
-            let keeps_facing = matches!(correction, Some(Correction::ToGoal { keeps_facing: true, .. }));
-            parts.approach = course.as_ref().map(|course| Approach::new(course, keeps_facing, body));
+            parts.approach = Approach::default();
+            parts.approach.keeps_facing = set == Set::AnimatedFacing;
         }
     }
 

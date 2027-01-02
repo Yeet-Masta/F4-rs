@@ -19,7 +19,7 @@ use f4_navigation::{
 };
 use glam::Vec3;
 
-use super::errand::Errand;
+use super::{ControlSettings, errand::Errand};
 use crate::movement::agents::{
     ordered::OrderSettings,
     sprint::{Change, SprintSettings},
@@ -144,6 +144,8 @@ pub struct Scene<'a, A, H> {
 /// All settings that matter for who moves.
 #[derive(Clone, Debug, Default)]
 pub struct Settings {
+    /// What the controller does by itself.
+    pub control: ControlSettings,
     /// How they follow paths, and how they steer.
     pub follow: f4_navigation::follow::Settings,
     /// How they fly along a path.
