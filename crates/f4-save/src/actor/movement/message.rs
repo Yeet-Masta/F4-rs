@@ -77,8 +77,14 @@ fields! {
     }
 }
 
+/// The number of two classes, which the original means to be the checksum of their names. It takes the length instead.
+const fn length_of(name: &str) -> u32 {
+    name.len() as u32
+}
+
 kinds! {
-    /// A message.
+    /// A message. The original can write all of them, but not read [`NewRequest`](Self::NewRequest),
+    /// [`ApproachingDoor`](Self::ApproachingDoor) and [`PathCleared`](Self::PathCleared) again.
     pub enum Message: u32 {
         /// None.
         None = 0,
@@ -103,7 +109,7 @@ kinds! {
         /// To change whether one stays on a path that is not worked out again.
         SetStaticPath(bool) = class("MovementMessageSetStaticPath"),
         /// To jump.
-        Jump(Jump) = class("MovementMessageJump"),
+        Jump(Jump) = length_of("MovementMessageJump"),
         /// That a path ended.
         PathComplete(Shared<PathRequest>) = class("MovementMessagePathComplete"),
         /// That there is no path.
@@ -111,7 +117,7 @@ kinds! {
         /// That a path was taken away.
         PathCleared(Shared<PathRequest>) = class("MovementMessagePathCleared"),
         /// That somebody is in the way.
-        ActorCollision = class("MovementMessageActorCollision"),
+        ActorCollision = length_of("MovementMessageActorCollision"),
         /// That somebody who fights was put somewhere else on their way.
         FightWarp = class("CombatPathMovementMessageEvent") ^ class("CombatPathTeleportEvent"),
     }

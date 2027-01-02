@@ -4,7 +4,8 @@ use std::{
     collections::HashMap,
     ffi::c_void,
     mem,
-    sync::{LazyLock, Mutex, MutexGuard, Once, PoisonError},
+    sync::{
+        atomic::{AtomicU8, Ordering}, LazyLock, Mutex, MutexGuard, Once, PoisonError},
 };
 
 use f4_oracle::{
@@ -30,12 +31,23 @@ pub const FIRST_PERMANENT_VALUE: u32 = 0x400;
 /// How many there are in each list.
 pub const REMEMBERED_VALUES: u32 = 8;
 
-/// How many others hold on to a form.
+/// How many others hold on to a form, and a number that never gets to 0.
 const USERS: usize = 0x28;
+const ENOUGH_USERS: u32 = 0x200;
 
 /// An object that stays until the process ends, as the game keeps addresses of it.
 pub fn lasting() -> &'static mut Memory {
     Box::leak(Memory::new())
+}
+
+/// The kind of form that all are which the game asks for from now on. A few functions look at it.
+static KIND: AtomicU8 = AtomicU8::new(FormKind::Person as u8);
+
+/// The kinds of forms that matter here, by their numbers in the original.
+#[derive(Clone, Copy, Debug)]
+pub enum FormKind {
+    Person = 0x41,
+    Idle = 0x51,
 }
 
 /// The form with a number. Any will do for the game here, as it only hands it on.
@@ -44,16 +56,43 @@ pub extern "win64" fn form(number: u32) -> usize {
         return 0;
     }
     *FORMS.lock().unwrap_or_else(PoisonError::into_inner).entry(number).or_insert_with(|| {
+        /// Where the functions of a form say whether it is a reference, by giving it back.
+        const AS_REFERENCE: usize = 0x198 / 8;
+
         let form = lasting();
         form.set(0x14, number);
+        form.set(0x00, functions_with(AS_REFERENCE, itself as *const c_void));
+        form.set(0x1a, KIND.load(Ordering::Relaxed));
+        form.set(PATHING_PART, functions_with(1, number_of_part as *const c_void));
         // Enough that nobody lets go of the last one.
-        form.set(USERS, 1_u32);
+        form.set(USERS, ENOUGH_USERS);
         // Where an actor value stands among those that are remembered, with and without what changes it for a while.
         for (place, first) in [(0x17c, FIRST_VALUE), (0x180, FIRST_PERMANENT_VALUE)] {
             form.set(place, number.wrapping_sub(OF_FIRST_PLUGIN | first) as i32);
         }
         form.address()
     })
+}
+
+/// Where an actor has the part that says its number to whoever finds paths, which is the second of its functions.
+const PATHING_PART: usize = 0x128;
+
+unsafe extern "win64" fn number_of_part(part: usize) -> u32 {
+    // SAFETY: the game passes that part of a form of `form`.
+    unsafe { number_of(part - PATHING_PART) }
+}
+
+/// A table of functions that do nothing, but for the one at `place`.
+fn functions_with(place: usize, function: *const c_void) -> usize {
+    let mut functions = vec![nothing as *const c_void; 0x40];
+    functions[place] = function;
+    functions.leak().as_ptr().addr()
+}
+
+/// `Actor::GetActorHandle`.
+unsafe extern "win64" fn handle_of(actor: usize, handle: *mut u32) -> *mut u32 {
+    // SAFETY: as for `make_handle`.
+    unsafe { make_handle(handle, actor) }
 }
 
 /// The number of a form, or 0.
@@ -102,7 +141,7 @@ unsafe extern "win64" fn resolve_handle(handle: *const u32, found: *mut usize) -
         let form = form(handle.read());
         found.write(form);
         if form != 0 {
-            *((form + USERS) as *mut u32) = 2;
+            *((form + USERS) as *mut u32) = ENOUGH_USERS;
         }
         form != 0
     }
@@ -192,6 +231,10 @@ extern "win64" fn attack_map(_: usize) -> usize {
     lasting().address()
 }
 
+extern "win64" fn yes() -> usize {
+    1
+}
+
 /// Who is loaded.
 extern "win64" fn somebody(_: usize) -> usize {
     form(SOMEBODY)
@@ -228,7 +271,7 @@ unsafe fn make(list: usize, name: *const usize, found: *mut usize) -> bool {
         let functions = (maker as *const *const unsafe extern "win64" fn(usize) -> usize).read();
         let thing = functions.add(1).read()(maker);
         // One user is the caller, and another one keeps it.
-        *((thing + 0x08) as *mut u32) += 2;
+        *((thing + 0x08) as *mut u32) += 0x200;
         found.write(thing);
         MADE.lock().unwrap_or_else(PoisonError::into_inner)[list].push(thing);
     }
@@ -255,7 +298,10 @@ const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_4000_a8a0, make_handle as *const c_void),
     (0x1_4002_29c0, make_handle as *const c_void),
     (0x1_4000_ab60, resolve_handle as *const c_void),
+    (0x1_4000_ac90, resolve_handle as *const c_void),
     (0x1_4002_3740, resolve_handle as *const c_void),
+    (0x1_4002_3870, resolve_handle as *const c_void),
+    (0x1_40d8_9690, handle_of as *const c_void),
     // `BGSObjectInstance::LoadGame` and `SaveGame`.
     (0x1_402f_8100, read_thing as *const c_void),
     (0x1_402f_80c0, write_thing as *const c_void),
@@ -273,6 +319,11 @@ const STAND_INS: &[(usize, *const c_void)] = &[
     (0x1_4069_b310, remembered_permanent_value as *const c_void),
     // `MovementControllerNPC::ForceCurrentMovementType`, which changes the helpers that are about to be loaded.
     (0x1_40f2_aa30, nothing as *const c_void),
+    // `BSPathingSolution::IsValid`, without which a path is forgotten, and `BSPathManager::BuildPath`.
+    (0x1_4249_ca00, yes as *const c_void),
+    (0x1_424a_4ab0, yes as *const c_void),
+    // `Actor::CanWarpOnPathFailure`.
+    (0x1_40d7_2760, yes as *const c_void),
     // `MovementControllerAI::GetMovementArbiter` and `GetMovementAgent`.
     (0x1_424e_e570, make_stage as *const c_void),
     (0x1_424e_e660, make_helper as *const c_void),
@@ -326,11 +377,30 @@ extern "win64" fn mesh(_: usize, number: u32) -> usize {
 
 /// An object whose functions do nothing, but for the one at `place`.
 fn object_with(place: usize, function: *const c_void) -> usize {
-    let mut functions = vec![nothing as *const c_void; 0x40];
-    functions[place] = function;
     let object = lasting();
-    object.set(0x00, functions.leak().as_ptr());
+    object.set(0x00, functions_with(place, function));
     object.address()
+}
+
+/// Tables of the game with what makes things, by class.
+#[derive(Clone, Copy, Debug)]
+pub enum Classes {
+    /// What helpers of somebody who moves tell each other.
+    Messages,
+    /// What is asked of paths.
+    Requests,
+    /// Cells of places.
+    Cells,
+    /// Doors on paths.
+    Doors,
+    /// Which doors somebody can open.
+    Locks,
+    /// How fast somebody can be.
+    Speeds,
+    /// Paths.
+    Paths,
+    /// Things of a fight.
+    Things,
 }
 
 /// The game with the objects that it saves.
@@ -373,7 +443,46 @@ impl Original {
             // SAFETY: both are numbers.
             unsafe { game.global::<u32>(count).write(REMEMBERED_VALUES) };
         }
-        Self { game }
+        let original = Self { game };
+        original.let_forms_be(FormKind::Person);
+        original
+    }
+
+    /// The classes of which the game can make something, in the order of their numbers.
+    pub fn classes(&self, classes: Classes) -> Vec<u32> {
+        /// Where a table has its number of places. Each has a class, what makes the thing, and a link that is only 0 if
+        /// it is free.
+        const ROOM: usize = 0x0c;
+
+        let (table, places): (usize, usize) = match classes {
+            Classes::Messages => (0x1_40f2_f870, 0x620),
+            Classes::Requests => (0x1_4028_a410, 0x620),
+            Classes::Cells => (0x1_4077_7450, 0x620),
+            Classes::Doors => (0x1_4077_9780, 0x620),
+            Classes::Locks => (0x1_4077_afb0, 0x620),
+            Classes::Speeds => (0x1_40f2_3f40, 0x620),
+            Classes::Paths => (0x1_40f4_13a0, 0x620),
+            Classes::Things => (0x1_4087_9650, 0x3020),
+        };
+        // SAFETY: the function gives the table, which has as many places as it says.
+        let mut classes: Vec<_> = unsafe {
+            let table = self.game.function::<unsafe extern "win64" fn() -> usize>(table)();
+            let room = ((table + ROOM) as *const u32).read() as usize;
+            let places = ((table + places) as *const *const [usize; 3]).read();
+            (0..room)
+                .map(|place| places.add(place).read())
+                .filter(|[.., link]| *link != 0)
+                .map(|[class, ..]| class as u32)
+                .collect()
+        };
+        classes.sort_unstable();
+        classes
+    }
+
+    /// Lets all forms be of one kind.
+    pub fn let_forms_be(&self, kind: FormKind) {
+        FORMS.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        KIND.store(kind as u8, Ordering::Relaxed);
     }
 
     /// Forgets which paths, requests and results were there before, as the game does for each person.
@@ -391,6 +500,22 @@ impl Original {
                 self.game.function::<Construct>(construct)(maps + place * SIZE);
             }
             self.game.thread_local::<usize>(SHARED).write(maps);
+        }
+
+        // Things of a fight that only one person can have, and those that several can have. The second list stands behind
+        // a table of functions.
+        const OWN_THINGS: usize = 0x8e8;
+        const SHARED_THINGS: usize = 0x1_45a7_3640;
+        /// Where the end of each list in a hash table points to, and where that is in a table.
+        const END: usize = 0x1_4378_9d2c;
+        const PLACE_OF_END: usize = 0x18;
+        let (own, shared) = (lasting(), lasting());
+        own.set(PLACE_OF_END, END);
+        shared.set(8 + PLACE_OF_END, END);
+        // SAFETY: a variable of the thread and a pointer of the game. Both objects last.
+        unsafe {
+            self.game.thread_local::<usize>(OWN_THINGS).write(own.address());
+            self.game.global::<usize>(SHARED_THINGS).write(shared.address());
         }
     }
 

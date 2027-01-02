@@ -558,7 +558,8 @@ fields! {
 
     /// Who looks after the path.
     pub struct PathKeeping {
-        /// How far that is, by the numbers of the original.
+        /// How far that is, by the numbers of the original. 1 says that the path is still being looked for. The
+        /// original then asks for it again while it loads.
         pub state: u32,
         /// What was asked for.
         pub request: Shared<PathRequest>,

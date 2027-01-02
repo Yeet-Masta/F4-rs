@@ -2,7 +2,7 @@
 
 use f4_forms::FormId;
 
-use super::{aim::Aim, held::Held, shape::Shape};
+use super::{aim::Aim, held::{Held, NoDebugData}, shape::Shape};
 use crate::fields::{class, fields, kinds};
 
 kinds! {
@@ -176,8 +176,8 @@ fields! {
         pub state: u32,
         /// The place that was found.
         pub found_place: [f32; 3],
-        /// For looking for errors. The original always leaves it out.
-        pub unused: u64,
+        /// Nothing.
+        pub debug_data: NoDebugData,
     }
 
     /// Which heights of cover do what for somebody, by the numbers of the original.

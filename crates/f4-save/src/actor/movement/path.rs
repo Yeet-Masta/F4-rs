@@ -90,7 +90,7 @@ macro_rules! one_kind {
                 match &self.0 {
                     None => 0u32.write(writer),
                     Some(contents) => {
-                        class($class).write(writer);
+                        const { class($class) }.write(writer);
                         contents.write(writer);
                     }
                 }
@@ -241,7 +241,7 @@ fields! {
         pub acceleration: f32,
         /// How fast they become slower.
         pub deceleration: f32,
-        /// How fast they turn around each axis.
+        /// How fast they turn around each axis, as a part of the highest speed. The original keeps it from 0 to 1.
         pub turning: [f32; 3],
         /// How fast they turn faster.
         pub turning_acceleration: f32,

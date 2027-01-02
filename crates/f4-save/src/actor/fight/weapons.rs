@@ -219,7 +219,7 @@ macro_rules! parts_of_magic {
 
             /// The number that saves have for its class.
             fn number(self) -> u32 {
-                match self { $(Self::$kind => class($class),)* }
+                match self { $(Self::$kind => const { class($class) },)* }
             }
         }
     };
@@ -279,7 +279,8 @@ parts_of_magic! {
 
 /// The number that saves have for magic: those of the names of its parts and of what joins them.
 fn magic_number(vessel: Vessel, caster: Caster) -> u32 {
-    class("CombatInventoryItemMagicT") ^ vessel.number() ^ caster.number()
+    const JOINED: u32 = class("CombatInventoryItemMagicT");
+    JOINED ^ vessel.number() ^ caster.number()
 }
 
 /// What magic has a number, if it is the number of magic.

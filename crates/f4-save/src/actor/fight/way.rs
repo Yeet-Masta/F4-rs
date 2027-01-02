@@ -4,7 +4,7 @@ use f4_forms::FormId;
 
 use super::{
     aim::Aim,
-    held::Held,
+    held::{Held, NoDebugData},
     search::{CoverSearch, SearchArea, SearchPattern, StandSearch},
 };
 use crate::{
@@ -46,8 +46,8 @@ fields! {
         pub area: Held<SearchArea>,
         /// The path that it replaces.
         pub updated_path: Shared<Path>,
-        /// For looking for errors. The original always leaves it out.
-        pub unused: u64,
+        /// Nothing.
+        pub debug_data: NoDebugData,
     }
 
     /// How a way is looked for.
@@ -112,8 +112,8 @@ fields! {
         pub cover_key: u32,
         /// The path.
         pub path: Shared<Path>,
-        /// For looking for errors. The original always leaves it out.
-        pub unused: u64,
+        /// Nothing.
+        pub debug_data: NoDebugData,
     }
 
     /// Away from dangers.

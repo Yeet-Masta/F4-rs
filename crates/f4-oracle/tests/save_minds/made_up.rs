@@ -4,7 +4,7 @@
 //! for, one that stands for something is put there, until all of it can be read. So every kind of thing comes up that a
 //! save can have, and nobody has to write each of them down.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::LazyLock};
 
 use f4_core::random::Random;
 use f4_formats::Error;
@@ -70,17 +70,13 @@ const CLASSES: &[&str] = &[
     "Cone",
     "HalfSpace",
     "MovementMessageActivateDoor",
-    "MovementMessageApproachingDoor",
     "MovementMessageBlocked",
     "MovementMessageFreezeDirection",
-    "MovementMessageJump",
     "MovementMessageNewPath",
-    "MovementMessagePathCleared",
     "MovementMessagePathComplete",
     "MovementMessagePathFailed",
     "MovementMessagePlayIdle",
     "MovementMessageSetStaticPath",
-    "MovementMessageUpdateRequestImmediate",
     "MovementMessageWarpToLocation",
     "MovementMessageWarpToMultiple",
     "MovementParameters",
@@ -114,12 +110,14 @@ const CLASSES: &[&str] = &[
     "Swept2x Point",
 ];
 
+/// Two messages that the original gives the length of their names, 19 and 29.
+const BY_LENGTH: [u32; 2] = [0x13, 0x1d];
 /// Two names that the original joins into the class of one message.
 const FIGHT_WARP: [&str; 2] = ["CombatPathMovementMessageEvent", "CombatPathTeleportEvent"];
 /// What announces a weapon in a hand. The name that the original makes it of is in the executable only.
 const WEAPON_IN_HAND: u32 = 0x6241_c761;
 
-fn checksum(name: &str) -> u32 {
+pub fn checksum(name: &str) -> u32 {
     f4_core::crc::crc32(0, name.bytes())
 }
 
@@ -136,7 +134,11 @@ impl Maker {
     pub fn new(seed: u32) -> Self {
         Self {
             random: Random::new(seed),
-            classes: CLASSES.iter().map(|name| checksum(name)).chain([WEAPON_IN_HAND, FIGHT_WARP.map(checksum).into_iter().fold(0, |all, one| all ^ one)]).collect(),
+            classes: CLASSES
+                .iter()
+                .map(|name| checksum(name))
+                .chain(BY_LENGTH).chain([WEAPON_IN_HAND, FIGHT_WARP.map(checksum).into_iter().fold(0, |all, one| all ^ one)])
+                .collect(),
             numbers: plain_numbers(),
             known: HashMap::new(),
         }
@@ -145,7 +147,7 @@ impl Maker {
     /// Bytes of which many are 0, so that lists are short. None makes a float that is no number.
     fn bytes(&mut self, length: usize) -> Vec<u8> {
         const SOME: [u8; 12] = [1, 1, 2, 3, 4, 4, 5, 8, 0x0c, 0x3f, 0x41, 0xc4];
-        let rarity = 4 << self.random.below(3);
+        let rarity = self.random.below(6) + 3;
         let byte = |random: &mut Random| {
             if random.below(rarity) == 0 { SOME[random.below(SOME.len() as u32) as usize] } else { 0 }
         };
@@ -173,6 +175,10 @@ impl Maker {
                     if problem.starts_with("no form") {
                         // One of the first plugin, whatever its number is.
                         bytes[position - 3] = 0x40;
+                    } else if problem.starts_with("something for errors") {
+                        bytes[position - size_of::<u64>()..position].fill(0);
+                    } else if let Some(count) = problem.strip_prefix("a list of ") {
+                        self.shorten(&mut bytes, position, count.parse().ok()?);
                     } else if problem.contains(" called ") {
                         return None;
                     } else {
@@ -187,17 +193,36 @@ impl Maker {
         None
     }
 
+    /// Lets the list whose count ends at `position` be a short one.
+    fn shorten(&mut self, bytes: &mut [u8], position: usize, count: u32) {
+        /// The size of a count of variable size, which its two lowest bits say.
+        const SIZES: [usize; 3] = [1, 2, 4];
+
+        let short = self.random.below(3);
+        if bytes[..position].ends_with(&count.to_le_bytes()) {
+            bytes[position - 4..position].copy_from_slice(&short.to_le_bytes());
+            return;
+        }
+        for (kind, size) in (0..).zip(SIZES) {
+            let count = (count << 2 | kind).to_le_bytes();
+            if bytes[..position].ends_with(&count[..size]) {
+                bytes[position - size..position].copy_from_slice(&(short << 2 | kind).to_le_bytes()[..size]);
+                return;
+            }
+        }
+    }
+
     /// Puts something in front of `position` with which one gets farther than where `what` was wrong.
     fn mend(&mut self, bytes: &mut [u8], position: usize, what: &str) -> Option<()> {
-        /// How often something is tried that was right before in the same place.
-        const KNOWN: u32 = 7;
+        /// So many things that were right in the same place before are enough to choose from.
+        const ENOUGH: usize = 12;
 
         let start = self.random.below(self.classes.len() as u32) as usize;
         let classes = self.classes[start..].iter().chain(&self.classes[..start]);
         let small = [self.random.below(4), 3, 0].into_iter();
         let words = classes.copied().chain(small).flat_map(|word| [4, 1, 2].map(|length| (word, length)));
         let known = self.known.get(what).map_or(&[][..], |known| &known[..]);
-        let is_known = !known.is_empty() && self.random.below(KNOWN + 1) != 0;
+        let is_known = known.len() >= ENOUGH || !known.is_empty() && self.random.below(2) == 0;
         let first = is_known.then(|| known[self.random.below(known.len() as u32) as usize]);
         for (word, length) in first.into_iter().chain(words) {
             let before = <[u8; 4]>::try_from(&bytes[position - 4..position]).ok()?;
@@ -217,51 +242,107 @@ impl Maker {
         None
     }
 
-    /// Somebody of whom a part is made up.
-    pub fn person(&mut self, part: Made) -> OnlyActor {
-        let front = part.front();
+    /// Somebody whose bytes begin with one of the [fronts](front), and who is made up from there on.
+    pub fn person(&mut self, front: &[u8]) -> OnlyActor {
         loop {
-            if let Some(actor) = self.attempt(&front) {
+            if let Some(actor) = self.attempt(front) {
                 return actor;
             }
         }
     }
 }
 
-/// Which part of somebody is made up, with all that follows it.
-#[derive(Clone, Copy, Debug)]
-pub enum Made {
-    /// What they think, at a level of attention in the numbers of saves.
-    Mind(i32),
-    /// How they move.
-    Movement,
-    /// How they fight.
-    Fight,
+/// Whether the kind of something is known with whose class `front` ends.
+pub fn is_known(front: &[u8]) -> bool {
+    let bytes = [front, &[0; 0x200]].concat();
+    let class = u32::from_le_bytes(*front.last_chunk().expect("a class"));
+    let Err(error) = read(&bytes, &FormNumbers::default()) else { return true };
+    !error.to_string().contains(&format!("unknown kind {class:#x}"))
 }
 
-impl Made {
-    /// What saves have for somebody who does not think.
-    const NO_MIND: i32 = -1;
+/// What saves have for somebody who does not think.
+const NO_MIND: i32 = -1;
 
-    /// What a save has in front of it, of somebody of whom there is nothing else to say.
-    fn front(self) -> Vec<u8> {
-        let head = |attention: i32| [attention.to_le_bytes(), [0; 4]].concat();
-        let condition = || {
-            let start = [&head(Self::NO_MIND)[..], &part_bytes(|_| {}).0].concat();
-            start[..start.len() - BEHIND_CONDITION].to_vec()
-        };
-        match self {
-            Self::Mind(attention) => head(attention),
-            Self::Movement => [&condition()[..], &[1]].concat(),
-            // Neither moving nor with flags, but fighting.
-            Self::Fight => [&condition()[..], &[0, 0, 0, 0, 0, 1]].concat(),
-        }
+/// What a save has in front of a part that is made up. There is nothing to say of anything else in it.
+pub mod front {
+    use super::{BEHIND_CONDITION, NO_MIND, checksum, nobody};
+
+    fn head(attention: i32) -> Vec<u8> {
+        [attention.to_le_bytes(), [0; 4]].concat()
+    }
+
+    /// Up to how somebody is.
+    fn condition() -> Vec<u8> {
+        let nobody = [head(NO_MIND), nobody()].concat();
+        nobody[..nobody.len() - BEHIND_CONDITION].to_vec()
+    }
+
+    /// What somebody thinks, at a level of attention in the numbers of saves.
+    pub fn mind(attention: i32) -> Vec<u8> {
+        head(attention)
+    }
+
+    /// How somebody moves.
+    pub fn movement() -> Vec<u8> {
+        [&condition()[..], &[1]].concat()
+    }
+
+    /// How somebody moves, with a message of a class.
+    pub fn message(class: u32) -> Vec<u8> {
+        [&movement()[..], &[1, 0, 0, 0], &class.to_le_bytes()].concat()
+    }
+
+    /// The same, with a message that has a request of a class.
+    pub fn request(class: u32) -> Vec<u8> {
+        /// Stands for the request where it comes up again.
+        const NUMBER: [u8; 4] = [0, 0, 0, 7];
+        [&message(checksum("MovementMessagePathComplete"))[..], &NUMBER, &class.to_le_bytes()].concat()
+    }
+
+    /// How somebody moves, with one of those who bring the work of helpers together.
+    pub fn stage(kind: u8) -> Vec<u8> {
+        /// No messages and no places, a kind, and seven switches.
+        const BEFORE: [u8; 4 + 4 + 4 + 7] = [0; 19];
+        [&movement()[..], &BEFORE, &[1, 0, 0, 0, kind]].concat()
+    }
+
+    /// How somebody moves, with a helper.
+    pub fn helper(kind: u8) -> Vec<u8> {
+        /// The same, and nobody who brings their work together.
+        const BEFORE: [u8; 4 + 4 + 4 + 7 + 4] = [0; 23];
+        [&movement()[..], &BEFORE, &[1, 0, 0, 0, kind]].concat()
+    }
+
+    /// How somebody fights.
+    pub fn fight() -> Vec<u8> {
+        // Neither moving nor with flags, but fighting.
+        [&condition()[..], &[0, 0, 0, 0, 0, 1]].concat()
+    }
+
+    /// How somebody fights, with one thing in one of the first lists: what says where they aim and look, where they
+    /// stay, and what chooses their target. The fifth list has what lasts as long as they fight.
+    pub fn thing(list: usize, class: u32) -> Vec<u8> {
+        /// Who fights whom, in which group, how they stand, five switches, a time and a timer.
+        const BEFORE: [u8; 3 + 3 + 4 + 4 + 4 + 5 + 4 + 8] = [0; 35];
+        /// What an empty list takes with what belongs to it: its length, and which one counts, or two numbers of things.
+        const EMPTY: [usize; 4] = [1 + 4 + 4, 1 + 4, 1 + 4, 1 + 8 + 8];
+        /// The number of a thing that is there as a whole.
+        const NUMBER: [u8; 8] = [0x71, 0, 0, 0, 0, 0, 0, 0];
+
+        let empty = vec![0; EMPTY[..list].iter().sum()];
+        [&fight()[..], &BEFORE, &empty, &[1 << 2], &NUMBER, &class.to_le_bytes()].concat()
     }
 }
 
 /// How many bytes follow how somebody is, if there is nothing to say: not moving, no flags, not fighting, and what else
 /// there is.
 const BEHIND_CONDITION: usize = 1 + 4 + 1 + 4 + 4 + 4 + 3 + 1 + 4 + 1 + 3;
+
+/// The bytes of somebody of whom there is nothing to say, without their level and flags.
+fn nobody() -> Vec<u8> {
+    static NOBODY: LazyLock<Vec<u8>> = LazyLock::new(|| part_bytes(|_| {}).0);
+    NOBODY.clone()
+}
 
 /// The bytes of somebody who is changed by `change`, without their level and flags, and the list of their forms.
 fn part_bytes(change: impl FnOnce(&mut OnlyActor)) -> (Vec<u8>, FormNumbers) {
@@ -277,13 +358,13 @@ fn part_bytes(change: impl FnOnce(&mut OnlyActor)) -> (Vec<u8>, FormNumbers) {
 /// The bytes of what somebody thinks.
 pub fn mind_bytes(mind: &Mind) -> (Vec<u8>, FormNumbers) {
     let (mut bytes, numbers) = part_bytes(|actor| actor.mind = Some(Box::new(mind.clone())));
-    bytes.truncate(bytes.len() - part_bytes(|_| {}).0.len());
+    bytes.truncate(bytes.len() - nobody().len());
     (bytes, numbers)
 }
 
 /// What somebody thinks, from its bytes. Both sides have to end at the same place.
 pub fn read_mind(attention: Attention, bytes: &[u8], numbers: &FormNumbers) -> Mind {
-    let all = [&(attention as i32).to_le_bytes()[..], &[0; 4], bytes, &part_bytes(|_| {}).0].concat();
+    let all = [&(attention as i32).to_le_bytes()[..], &[0; 4], bytes, &nobody()].concat();
     let actor = read(&all, numbers).unwrap_or_else(|error| panic!("the game wrote something else: {error}"));
     *actor.actor.expect("all of them is known").mind.expect("they think")
 }
@@ -306,7 +387,7 @@ fn write(actor: &ChangedActor, numbers: &mut FormNumbers) -> Vec<u8> {
 /// The bytes of how somebody moves, and the list of their forms.
 pub fn movement_bytes(movement: &Movement) -> (Vec<u8>, FormNumbers) {
     let (bytes, numbers) = part_bytes(|actor| actor.movement = Some(Box::new(movement.clone())));
-    let nobody = part_bytes(|_| {}).0;
+    let nobody = nobody();
     // One byte more says that there is a movement.
     let start = nobody.len() - BEHIND_CONDITION + 1;
     (bytes[start..start + bytes.len() - nobody.len()].to_vec(), numbers)
@@ -314,9 +395,9 @@ pub fn movement_bytes(movement: &Movement) -> (Vec<u8>, FormNumbers) {
 
 /// How somebody moves, from its bytes.
 pub fn read_movement(bytes: &[u8], numbers: &FormNumbers) -> Movement {
-    let nobody = part_bytes(|_| {}).0;
+    let nobody = nobody();
     let (condition, rest) = nobody.split_at(nobody.len() - BEHIND_CONDITION);
-    let all = [&Made::NO_MIND.to_le_bytes()[..], &[0; 4], condition, &[1], bytes, &rest[1..]].concat();
+    let all = [&NO_MIND.to_le_bytes()[..], &[0; 4], condition, &[1], bytes, &rest[1..]].concat();
     let actor = read(&all, numbers).unwrap_or_else(|error| panic!("the game wrote something else: {error}"));
     *actor.actor.expect("all of them is known").movement.expect("they move")
 }

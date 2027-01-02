@@ -134,7 +134,7 @@ macro_rules! kinds {
             type Number = $number;
 
             fn has(number: Self::Number) -> bool {
-                $(if number == $key {
+                $(if number == const { $key } {
                     return true;
                 })*
                 false
@@ -144,14 +144,14 @@ macro_rules! kinds {
         impl $name {
             /// The number that stands for its kind in a save.
             pub fn number(&self) -> $number {
-                match self { $(Self::$kind { .. } => $key,)* }
+                match self { $(Self::$kind { .. } => const { $key },)* }
             }
 
             pub(crate) fn read_contents(
                 number: $number,
                 reader: &mut $crate::Reader<'_>,
             ) -> $crate::fields::Result<Self> {
-                $(if number == $key {
+                $(if number == const { $key } {
                     return Ok(Self::$kind $((<$contents as $crate::fields::Field>::read(reader)?))?);
                 })*
                 Err(reader.invalid(format!("{} of the unknown kind {number:#x}", stringify!($name))).into())

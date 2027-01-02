@@ -3,7 +3,7 @@
 use super::{
     aim::{Aim, View},
     area::{Area, PlaceKeeper},
-    search::{CoverSearch, CoverSearchResult, SearchArea, SearchPattern, Stand, StandSearch, StandSearchResult},
+    search::{CoverLocation, CoverSearch, CoverSearchResult, SearchArea, SearchPattern, Stand, StandSearch, StandSearchResult},
     selector::Selector,
     weapons::Item,
 };
@@ -51,6 +51,23 @@ impl<T: Field> Field for Held<T> {
     }
 }
 
+/// What the original keeps in order to look for errors. Saves have a place for it, but never anything in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NoDebugData;
+
+impl Field for NoDebugData {
+    fn read(reader: &mut Reader<'_>) -> Result<Self> {
+        match reader.read::<u64>()? {
+            0 => Ok(Self),
+            number => Err(reader.invalid(format!("something for errors with the number {number}")).into()),
+        }
+    }
+
+    fn write(&self, writer: &mut Writer<'_>) {
+        0u64.write(writer);
+    }
+}
+
 /// Declares an enum for things whose kinds are declared elsewhere.
 macro_rules! any_of {
     ($(#[$about:meta])* pub enum $name:ident { $($(#[$kind_about:meta])* $kind:ident,)* }) => {
@@ -89,6 +106,8 @@ any_of! {
         Item,
         /// Keeps a place for them.
         PlaceKeeper,
+        /// A place behind cover.
+        CoverLocation,
         /// Looks for cover.
         CoverSearch,
         /// What that found.

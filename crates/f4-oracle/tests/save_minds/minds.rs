@@ -1,20 +1,31 @@
 //! What people think.
 
-use f4_save::actor::{Mind, mind::{Depth, CurrentPackage}};
+use f4_save::actor::{
+    Mind,
+    mind::{CurrentPackage, Depth},
+};
 use std::collections::HashSet;
 
 use f4_forms::FormId;
 use f4_save::{FormNumbers, LongList, Measured, Text, actor::mind::KnownValue};
 
 use crate::{
-    made_up::{Made, Maker, mind_bytes, place_of, read_mind},
-    original::{FIRST_PERMANENT_VALUE, FIRST_VALUE, REMEMBERED_VALUES, Original, Process},
+    made_up::{Maker, front, mind_bytes, place_of, read_mind},
+    original::{FIRST_PERMANENT_VALUE, FIRST_VALUE, Original, Process, REMEMBERED_VALUES},
     same::assert_same,
 };
 
 /// Actor values that the game remembers. It always has all of those that it can.
 fn values(maker: &mut Maker, first: u32) -> LongList<KnownValue> {
-    LongList((first..first + REMEMBERED_VALUES).map(|value| KnownValue { value: FormId(value), amount: maker.random.unit(), is_outdated: maker.random.below(2) == 0 }).collect())
+    LongList(
+        (first..first + REMEMBERED_VALUES)
+            .map(|value| KnownValue {
+                value: FormId(value),
+                amount: maker.random.unit(),
+                is_outdated: maker.random.below(2) == 0,
+            })
+            .collect(),
+    )
 }
 
 /// Takes out what the game cannot hold here, as it depends on records, models or bodies.
@@ -82,7 +93,7 @@ fn made_up_minds_are_loaded_and_saved_the_same() {
     let mut maker = Maker::new(std::env::var("SEED").map_or(1, |s| s.parse().unwrap()));
     for turn in 0..100 {
         let level = turn % 4;
-        let mut mind = *maker.person(Made::Mind(level)).mind.expect("they think");
+        let mut mind = *maker.person(&front::mind(level)).mind.expect("they think");
         strip(&mut mind);
         if let Some(sizes) = &mut mind.basics.sizes {
             sizes.values = values(&mut maker, FIRST_VALUE);
