@@ -4,5 +4,7 @@
 //! same, and what they want to happen is written down instead of done.
 
 mod aliases;
+mod all;
 mod facts;
+mod lives;
 mod original;

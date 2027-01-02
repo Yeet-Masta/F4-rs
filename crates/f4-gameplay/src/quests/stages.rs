@@ -97,20 +97,21 @@ impl Quests {
         self.requests.push(Request::Entry { quest, stage: stage.number, entry: number });
     }
 
-    /// Marks a quest as finished.
+    /// Marks a quest as finished. Also if it was already, the original tells that it is.
     fn complete(&mut self, quest: FormId, record: &Quest) {
-        let Some(state) = self.states.get_mut(&quest).filter(|state| !state.flags.contains(QuestFlags::COMPLETED))
-        else {
-            return;
-        };
-        state.flags.insert(QuestFlags::COMPLETED);
-        let is_shown = state.flags.contains(QuestFlags::ANNOUNCED);
-        self.requests.push(Request::Completed(quest));
-        self.requests.push(Request::Reward { quest, experience: record.experience.map(|global| global.id) });
-        if is_shown {
-            self.requests.push(Request::Show { notice: Notice::Completed, quest });
+        if let Some(state) = self.states.get_mut(&quest)
+            && !state.flags.contains(QuestFlags::COMPLETED)
+        {
+            state.flags.insert(QuestFlags::COMPLETED);
+            let is_announced = state.flags.contains(QuestFlags::ANNOUNCED);
+            self.requests.push(Request::Completed(quest));
+            self.requests.push(Request::Reward { quest, experience: record.experience.map(|global| global.id) });
+            if is_announced {
+                self.requests.push(Request::Show { notice: Notice::Completed, quest });
+            }
+            self.stop_following(quest, record);
         }
-        self.stop_following(quest, record);
+        self.requests.push(Request::StatusChanged(quest));
     }
 
     /// Marks a quest as failed, unless it is finished.

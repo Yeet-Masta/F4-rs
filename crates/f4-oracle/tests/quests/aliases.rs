@@ -13,7 +13,9 @@ use f4_gameplay::quests::{
 
 use crate::{
     facts::{Facts, Ours, Place, Thing, facts, once_in, pick},
-    original::{ACTORS, FIRST_ACTOR, FIRST_THING, Made, Object, Originals, THINGS, call, object, originals},
+    original::{
+        ACTORS, FIRST_ACTOR, FIRST_THING, Made, NOTHING_SPECIAL, Object, Originals, THINGS, call, object, originals,
+    },
 };
 
 /// The persons, labels, meanings and places that a quest names.
@@ -40,8 +42,9 @@ fn named(quest: &Quest, forms: &Forms) -> Named {
     named
 }
 
-/// A world with everything that a quest may look for, and some of what it does not.
-pub fn make_world(random: &mut Random, quest: &Quest, forms: &Forms) -> Facts {
+/// A world with everything that a quest may look for, and some of what it does not. Some people may be known only to places,
+/// as they are not loaded.
+pub fn make_world(random: &mut Random, quest: &Quest, forms: &Forms, has_unloaded: bool) -> Facts {
     let named = named(quest, forms);
     let mut world = Facts {
         seed: random.number(),
@@ -68,7 +71,7 @@ pub fn make_world(random: &mut Random, quest: &Quest, forms: &Forms) -> Facts {
         let links =
             if once_in(random, 3) { vec![pick(random, &references), pick(random, &references)] } else { vec![] };
         let position = std::array::from_fn(|_| random.between(-1000.0, 1000.0));
-        world.references.insert(id, Thing { status, position, links, ..Thing::default() });
+        world.references.insert(id, Thing { status, position, links, base: NOTHING_SPECIAL, ..Thing::default() });
     }
     // Everybody but the persons that the quest names is of no kind that one could look for.
     for (number, &person) in named.people.iter().enumerate() {
@@ -77,7 +80,8 @@ pub fn make_world(random: &mut Random, quest: &Quest, forms: &Forms) -> Facts {
         }
     }
 
-    let (loaded, others) = actors.split_at(random.below(ACTORS) as usize);
+    let count = if has_unloaded { random.below(ACTORS) } else { ACTORS };
+    let (loaded, others) = actors.split_at(count as usize);
     let (near, far) = things.split_at(random.below(THINGS) as usize);
     world.lists.insert("loaded actors", loaded.to_vec());
     world.lists.insert("loaded", [loaded, near].concat());
@@ -103,7 +107,7 @@ pub fn make_world(random: &mut Random, quest: &Quest, forms: &Forms) -> Facts {
     // Who is not loaded is known to one place.
     for &actor in others {
         let base = world.references[&actor].base;
-        if base != FormId(0) {
+        if base != NOTHING_SPECIAL {
             let place = pick(random, &all_places);
             world.places.entry(place).or_default().people.push((base, actor));
         }
@@ -179,10 +183,12 @@ fn aliases_stand_for_the_same() {
     let mut counts = BTreeMap::<bool, u32>::new();
     let mut ours = Quests::new(forms);
     let quests: Vec<_> = forms.quests.iter().filter(|quest| !quest.data.aliases.is_empty()).collect();
+    // Another test may have left somebody in them.
+    quests.iter().for_each(|quest| clear(&originals, object(quest.id)));
     for (number, quest) in quests.iter().enumerate() {
         for seed in 0..WORLDS {
             let mut random = Random::new(number as u32 * 1000 + seed);
-            let world = make_world(&mut random, &quest.data, forms);
+            let world = make_world(&mut random, &quest.data, forms, true);
             crate::original::enter(&world);
             *facts() = world;
             let kind = quest.data.event.unwrap_or(pick(&mut random, &KINDS).letters);

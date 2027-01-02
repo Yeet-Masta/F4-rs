@@ -42,7 +42,7 @@ pub enum Request {
     Completed(FormId),
     /// The player was told that it began: for who counts that.
     Announced(FormId),
-    /// It failed, or is as if it had never begun.
+    /// It was finished or failed, or is as if it had never begun.
     StatusChanged(FormId),
     /// The player follows it or no longer does.
     ActiveChanged(FormId),

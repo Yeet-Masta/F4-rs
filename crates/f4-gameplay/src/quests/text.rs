@@ -67,6 +67,21 @@ impl TextData {
         self.names.iter().find(|name| name.0 == alias).map(|name| name.1)
     }
 
+    /// The forms whose names stand for aliases, by the number of the alias.
+    pub fn names(&self) -> &[(u32, FormId)] {
+        &self.names
+    }
+
+    /// The variables that the texts know, with their values.
+    pub fn values(&self) -> &[(FormId, f32)] {
+        &self.values
+    }
+
+    /// The stage and which of its entries the journal shows.
+    pub fn entry(&self) -> (u16, u8) {
+        self.entry
+    }
+
     /// The value that the texts have for a variable.
     pub fn value(&self, variable: FormId) -> Option<f32> {
         self.values.iter().find(|value| value.0 == variable).map(|value| value.1)
@@ -221,7 +236,9 @@ fn replace_tags(text: &str, word: impl Fn(&Tag<'_>) -> Option<String>) -> String
             rest = after;
         } else {
             result.push('<');
-            rest = from_tag;
+            // The original cuts the text off at this `Cap`, as it forgets to put back what it wrote there.
+            let cut = capital.zip(inside.find('.')).map(|(place, dot)| dot + 1 + place);
+            rest = cut.map_or(from_tag, |cut| &from_tag[..cut]);
         }
     }
     result.push_str(rest);

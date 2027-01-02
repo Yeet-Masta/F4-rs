@@ -1,7 +1,7 @@
 //! The game's own quests, in the made-up world of [`crate::facts`].
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     ffi::{CStr, CString, c_char, c_void},
     fs,
     sync::{LazyLock, Mutex, MutexGuard, PoisonError},
@@ -24,9 +24,9 @@ use f4_forms::{
 };
 use f4_gameplay::quests::{
     AliasId, ObjectiveState, Request,
-    event::{Event, KINDS, Told},
+    event::{Event, KINDS, Member, Told},
     request::{Notice, RoleChange},
-    world::{PLAYER, Status},
+    world::{PLAYER, PLAYER_PERSON, Status},
 };
 use f4_oracle::{
     data,
@@ -34,7 +34,7 @@ use f4_oracle::{
     records::GameForm,
 };
 
-use crate::facts::{Facts, Fingerprint, Question, facts};
+use crate::facts::{Facts, Fingerprint, Question, facts, names};
 
 pub type Object = usize;
 
@@ -119,7 +119,7 @@ pub fn take_log() -> Vec<Log> {
 }
 
 /// The addresses of single objects of which the game has only one.
-mod place {
+pub mod place {
     pub const SAVE_LOAD: usize = 0x1_45a7_3360;
     pub const PLAYER: usize = 0x1_45aa_4388;
     pub const PLAYER_HANDLE: usize = 0x1_45aa_4390;
@@ -396,6 +396,83 @@ extern "win64" fn let_go(_: Object, reference: Object, quest: Object, _: bool) -
 /// A reference, and who begins or stops to do something with it. The alias is known from where roles begin and end.
 static ROLE: Mutex<Option<AliasId>> = Mutex::new(None);
 
+// Stand-ins for what texts ask about names.
+
+/// Text that the game can keep, as it is never freed.
+fn leak_text(text: String) -> *const c_char {
+    CString::new(text).unwrap().into_raw()
+}
+
+/// The text of a `BSFixedString`.
+fn fixed_text(text: Object) -> String {
+    let letters = function::<extern "win64" fn(Object) -> *const c_char>(0x1_41b4_1fe0)(text);
+    if letters.is_null() {
+        return String::new();
+    }
+    // SAFETY: the game gives text that ends with a zero.
+    unsafe { CStr::from_ptr(letters) }.to_string_lossy().into_owned()
+}
+
+/// Gives a `BSString` of the game this text.
+fn set_text(out: Object, text: &str) {
+    let text = CString::new(text).unwrap();
+    function::<extern "win64" fn(Object, *const c_char, u32) -> bool>(0x1_4004_4040)(out, text.as_ptr(), 0);
+}
+
+/// The global variables by their names in small letters.
+pub static VARIABLES: LazyLock<Mutex<BTreeMap<String, FormId>>> = LazyLock::new(Mutex::default);
+
+extern "win64" fn find_by_name(name: *const c_char) -> Object {
+    // SAFETY: the game passes text that ends with a zero.
+    let name = unsafe { CStr::from_ptr(name) }.to_string_lossy().to_ascii_lowercase();
+    VARIABLES.lock().unwrap_or_else(PoisonError::into_inner).get(&name).map_or(0, |&id| object(id))
+}
+
+extern "win64" fn text_of_form(form: Object, tag: Object) -> *const c_char {
+    leak_text(names::of_form(id_of(form), &fixed_text(tag)))
+}
+
+extern "win64" fn name_from_message(out: Object, _: Object, form: Object, quest: Object, instance: u32) {
+    set_text(out, &names::from_message(maybe_id(form)));
+    function::<extern "win64" fn(Object, Object, u32)>(0x1_4057_5430)(out, quest, instance);
+}
+
+extern "win64" fn name_now(reference: Object) -> *const c_char {
+    leak_text(names::now(id_of(reference)))
+}
+
+extern "win64" fn date(tag: Object, days: f32, out: Object) {
+    set_text(out, &names::date(&fixed_text(tag), days));
+}
+
+/// What the label of the next relationship is that the game asks for.
+static LABEL: Mutex<String> = Mutex::new(String::new());
+
+extern "win64" fn relationship(first: Object, second: Object) -> Object {
+    let Some((first, second)) = maybe_id(first).zip(maybe_id(second)) else { return 0 };
+    *LABEL.lock().unwrap_or_else(PoisonError::into_inner) = names::relationship(first, second);
+    static ANY: LazyLock<Object> = LazyLock::new(|| leak(0x100));
+    *ANY
+}
+
+extern "win64" fn label(_: Object) -> *const c_char {
+    leak_text(LABEL.lock().unwrap_or_else(PoisonError::into_inner).clone())
+}
+
+extern "win64" fn player_person(_: Object) -> Object {
+    object(PLAYER_PERSON)
+}
+
+/// Whether a form is somebody, for the game.
+pub fn is_person(id: FormId) -> bool {
+    const PERSON: u8 = 0x2d;
+    let form = object(id);
+    form != 0 && read::<u8>(form, 0x1a) == PERSON
+}
+
+/// What the original does with a function that is the same for everything that actors do next.
+pub const NOT_SEEN: RoleChange = RoleChange::Reconsiders;
+
 fn log_role(reference: Object, change: RoleChange) {
     let alias = ROLE.lock().unwrap_or_else(PoisonError::into_inner).unwrap();
     log(Request::Role { alias, reference: id_of(reference), change });
@@ -405,19 +482,23 @@ pub fn alias_id(alias: Object) -> AliasId {
     AliasId { quest: id_of(read(alias, 0x10)), number: read(alias, 0x18) }
 }
 
-extern "win64" fn role_begins(reference: Object, quest: Object, alias: Object, packages: Object) {
+/// Which aliases stand for which references, by their lists of extra data.
+static ROLES: Mutex<BTreeSet<(Object, Object)>> = Mutex::new(BTreeSet::new());
+
+/// The original asks this first when a role begins or ends.
+extern "win64" fn has_role(list: Object, alias: Object) -> bool {
     *ROLE.lock().unwrap_or_else(PoisonError::into_inner) = Some(alias_id(alias));
+    ROLES.lock().unwrap_or_else(PoisonError::into_inner).contains(&(list, alias))
+}
+
+extern "win64" fn role_begins(reference: Object, _: Object, alias: Object, _: Object) {
     log_role(reference, RoleChange::Begins);
-    /// `ExtraDataList::AddAliasToExtraInstanceArray`, which the original calls next.
-    const ADD: usize = 0x1_4009_85d0;
-    function::<extern "win64" fn(Object, Object, Object, Object)>(ADD)(read(reference, 0x100), quest, alias, packages);
+    ROLES.lock().unwrap_or_else(PoisonError::into_inner).insert((read(reference, 0x100), alias));
 }
 
 extern "win64" fn role_ends(reference: Object, alias: Object) {
     log_role(reference, RoleChange::Ends);
-    /// `ExtraDataList::RemoveAliasFromExtraInstanceArray`.
-    const REMOVE: usize = 0x1_4009_86c0;
-    function::<extern "win64" fn(Object, Object)>(REMOVE)(read(reference, 0x100), alias);
+    ROLES.lock().unwrap_or_else(PoisonError::into_inner).remove(&(read(reference, 0x100), alias));
 }
 
 extern "win64" fn set_rank(actor: Object, faction: Object, rank: i32) {
@@ -445,6 +526,20 @@ extern "win64" fn set_name(reference: Object, _: Object, _: Object, _: u32) {
 
 extern "win64" fn clear_name(list: Object, _: Object, _: Object, _: Object) {
     log_role(object(owner_of(list)), RoleChange::LosesName);
+}
+
+/// Stands in for what asks whether nobody says a line of a quest.
+extern "win64" fn is_quiet(quest: Object) -> bool {
+    !facts().talked_about.contains(&id_of(quest))
+}
+
+/// What the next references are that the game makes, which the test has made already.
+pub static NEXT_CREATED: Mutex<VecDeque<FormId>> = Mutex::new(VecDeque::new());
+
+extern "win64" fn create_reference(_: Object, handle: &mut u32, _: Object) -> *mut u32 {
+    let next = NEXT_CREATED.lock().unwrap_or_else(PoisonError::into_inner).pop_front();
+    *handle = next.map_or(0, |next| handle_of(object(next)));
+    handle
 }
 
 /// Stands in for what loads the references of a quest: it is done when the test says so.
@@ -529,6 +624,7 @@ pub fn enter(world: &Facts) {
         }
         write(reference, 0x10, flags);
         write(reference, 0xd0, thing.position);
+        write(reference, 0xe0, object(thing.base));
     }
     for (&id, known) in &world.places {
         let place = object(id);
@@ -546,6 +642,9 @@ pub fn enter(world: &Facts) {
         let people: Vec<[usize; 3]> =
             known.people.iter().map(|&(person, reference)| [object(person), reference.0 as usize, 0]).collect();
         write_array(place, 0x98, &people);
+    }
+    for (&variable, &value) in &world.variables {
+        write(object(variable), 0x30, value);
     }
     let places: Vec<Object> = world.places.keys().map(|&place| object(place)).collect();
     write_array(read(place::DATA, 0), PLACES, &places);
@@ -581,12 +680,20 @@ fn find_records<'a>(items: Items<'a>, plugin: &'a Plugin, records: &mut Records<
     }
 }
 
-/// The plugin whose record the game is reading.
+/// The plugin whose record the game is reading, and those that forms come from.
 static READING: Mutex<Option<Plugin>> = Mutex::new(None);
+static COMES_FROM: Mutex<BTreeMap<Object, Plugin>> = Mutex::new(BTreeMap::new());
+
+/// Stands in for `TESForm::GetFile`. What it gives is only used for [`number_in_game`], which knows the form.
+extern "win64" fn file_of(form: Object, _: i32) -> Object {
+    form
+}
 
 /// Stands in for `TESForm::AddCompileIndex`, which turns a number of a plugin into that of the running game.
-extern "win64" fn number_in_game(id: &mut u32, _: Object) {
-    if let Some(plugin) = &*READING.lock().unwrap_or_else(PoisonError::into_inner) {
+extern "win64" fn number_in_game(id: &mut u32, file_or_form: Object) {
+    let known = COMES_FROM.lock().unwrap_or_else(PoisonError::into_inner);
+    let reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(plugin) = known.get(&file_or_form).or(reading.as_ref()) {
         *id = plugin.form_id(*id).0;
     }
 }
@@ -612,13 +719,13 @@ pub fn originals() -> Originals {
     originals
 }
 
-/// Lets the game ask the made-up world, and makes what it has only one of.
-fn prepare(game: &mut Game) {
-    let stand_ins: [(usize, *const c_void); 60] = [
+/// Lets the game ask the made-up world.
+fn replace_functions(game: &mut Game) {
+    let stand_ins: [(usize, *const c_void); 83] = [
         (0x1_4015_2950, nothing as *const c_void),
         (0x1_4015_2c90, find_form as *const c_void),
         (0x1_4015_49f0, number_in_game as *const c_void),
-        (0x1_4015_3690, nothing as *const c_void),
+        (0x1_4015_3690, file_of as *const c_void),
         (0x1_4015_3f00, set_temporary as *const c_void),
         (0x1_4072_aae0, same_number as *const c_void),
         (0x1_4072_b6b0, holds as *const c_void),
@@ -661,6 +768,7 @@ fn prepare(game: &mut Game) {
         (0x1_4018_bf80, keep as *const c_void),
         (0x1_4018_c160, let_go as *const c_void),
         (0x1_4018_beb0, nothing as *const c_void),
+        (0x1_4009_8c20, has_role as *const c_void),
         (0x1_403f_7830, role_begins as *const c_void),
         (0x1_403f_7890, role_ends as *const c_void),
         (0x1_40da_3ac0, set_rank as *const c_void),
@@ -671,6 +779,28 @@ fn prepare(game: &mut Game) {
         (0x1_4008_94f0, clear_name as *const c_void),
         (0x1_40d7_f980, nothing as *const c_void),
         (0x1_40d7_4ed0, nothing as *const c_void),
+        (0x1_403e_df30, nothing as *const c_void),
+        (0x1_4008_0710, nothing as *const c_void),
+        (0x1_41ca_3420, nothing as *const c_void),
+        (0x1_4015_2eb0, find_by_name as *const c_void),
+        (0x1_4015_4510, text_of_form as *const c_void),
+        (0x1_405b_b1b0, text_of_form as *const c_void),
+        (0x1_400c_0920, name_from_message as *const c_void),
+        (0x1_4040_b760, name_now as *const c_void),
+        (0x1_40d1_dff0, date as *const c_void),
+        (0x1_4058_91a0, relationship as *const c_void),
+        (0x1_4058_8820, label as *const c_void),
+        (0x1_4058_8860, label as *const c_void),
+        (0x1_40da_4320, player_person as *const c_void),
+        (0x1_400f_b180, nothing as *const c_void),
+        (0x1_407e_ebe0, nothing as *const c_void),
+        (0x1_405d_f6f0, is_quiet as *const c_void),
+        (0x1_4011_40b0, create_reference as *const c_void),
+        (0x1_4015_47a0, nothing as *const c_void),
+        (0x1_4048_0130, nothing as *const c_void),
+        (0x1_4040_11f0, nothing as *const c_void),
+        (0x1_4041_15c0, nothing as *const c_void),
+        (0x1_4058_e330, nothing as *const c_void),
         (0x1_405d_9b50, start_up as *const c_void),
         (0x1_405d_e630, nothing as *const c_void),
         (0x1_405f_b4a0, nothing as *const c_void),
@@ -681,6 +811,11 @@ fn prepare(game: &mut Game) {
         // want the same ones.
         unsafe { game.replace(address, stand_in) };
     }
+}
+
+/// Makes what the game has only one of.
+fn prepare(game: &mut Game) {
+    replace_functions(game);
     // The game holds on to references by places in a table, which it only prepares when it starts.
     call!(game, 0x1_40d4_d320, fn());
 
@@ -711,7 +846,7 @@ fn prepare(game: &mut Game) {
     write(story, 0x10, make(game, StoryBranch::TAG, FormId(0x0f00_3000)));
 
     make_player(game);
-    let marker = make(game, MiscItem::TAG, FormId(0x3b));
+    let marker = make(game, MiscItem::TAG, NOTHING_SPECIAL);
     write(place::MARKER, 0, marker);
 }
 
@@ -734,7 +869,7 @@ fn make(game: &Game, tag: Tag, id: FormId) -> Object {
     form
 }
 
-fn make_reference(game: &Game, id: FormId, is_actor: bool) {
+pub fn make_reference(game: &Game, id: FormId, is_actor: bool) {
     let reference = make(game, if is_actor { PlacedPerson::TAG } else { PlacedObject::TAG }, id);
     objects().lists.insert(read(reference, 0x100), id);
     assert_ne!(handle_of(reference), 0);
@@ -772,6 +907,8 @@ unsafe fn write_jump(address: usize, to: *const c_void) {
     write(address, 0, jump);
 }
 
+/// What references are of if that does not matter. It is the marker that stands in for places.
+pub const NOTHING_SPECIAL: FormId = FormId(0x3b);
 /// The references and places of the made-up world.
 pub const FIRST_ACTOR: u32 = 0x0f00_0000;
 pub const ACTORS: u32 = 24;
@@ -803,10 +940,15 @@ fn load_plugins(game: &Game) -> Plugins {
         make(game, WorldLocation::TAG, place);
     });
     make_what_quests_need(game, &forms);
-    let all: Vec<_> =
-        TYPES.iter().flat_map(|&tag| records.iter().filter(move |(_, known)| known.1.tag == tag)).collect();
+    // In the order in which the plugins have them, type after type, as the game looks for other forms later.
+    let quests = forms.quests.iter().map(|form| form.id);
+    let branches = forms.story_branches.iter().map(|form| form.id);
+    let lists = forms.story_quests.iter().map(|form| form.id);
+    let events = forms.story_events.iter().map(|form| form.id);
+    let all: Vec<_> = quests.chain(branches).chain(lists).chain(events).collect();
     let mut made = Vec::new();
-    for (&id, (plugin, record)) in all {
+    for id in all {
+        let (plugin, record) = &records[&id];
         *READING.lock().unwrap() = Some((*plugin).clone());
         let data = record.data().unwrap();
         let fields = Fields::new(&data).map(Result::unwrap).filter(|part| part.tag != Tag(*b"VMAD"));
@@ -817,18 +959,22 @@ fn load_plugins(game: &Game) -> Plugins {
         give_no_numbers(game);
         write(form, 0x14, id.0);
         objects().forms.insert(id, form);
-        made.push((form, (*plugin).clone()));
+        COMES_FROM.lock().unwrap().insert(form, (*plugin).clone());
+        made.push(form);
     }
+    *READING.lock().unwrap() = None;
     for quest in forms.quests.iter() {
         // `TESQuest::InitSearchTables`, which the original calls for all quests before they look for other forms.
         call!(game, 0x1_405e_07d0, fn(Object), object(quest.id));
     }
-    for (form, plugin) in made {
-        *READING.lock().unwrap() = Some(plugin);
+    for form in made {
         let initialize: usize = read(read(form, 0), 0xb0);
         function::<extern "win64" fn(Object)>(initialize)(form);
     }
-    *READING.lock().unwrap() = None;
+    /// Where the game has all quests.
+    const QUESTS: usize = 0x68 + 80 * 0x18;
+    let quests: Vec<Object> = forms.quests.iter().map(|quest| object(quest.id)).collect();
+    write_array(read(place::DATA, 0), QUESTS, &quests);
     Plugins { forms }
 }
 
@@ -899,9 +1045,132 @@ fn make_what_quests_need(game: &Game, forms: &Forms) {
         }
     }
     references.remove(&PLAYER);
+    write(read::<Object>(place::PLAYER, 0), 0xe0, object(PLAYER_PERSON));
+    let named = forms.globals.iter().filter_map(|global| Some((global.name?.to_ascii_lowercase(), global.id)));
+    VARIABLES.lock().unwrap().extend(named);
     for id in references {
         make_reference(game, id, id.0 % 3 != 0);
     }
+}
+
+/// What the game knows of a quest and its player, as plain data.
+impl Originals {
+    pub fn flags(&self, quest: Object) -> u16 {
+        read(quest, 0xf4)
+    }
+
+    /// The highest stage, and for each stage whether the quest has been there.
+    pub fn stages(&self, quest: Object) -> (u16, Vec<bool>) {
+        let stages: Vec<Object> = array(quest, 0x100);
+        (read(quest, 0x2b4), stages.into_iter().map(|stage| read::<u8>(stage, 0x1a) & 1 != 0).collect())
+    }
+
+    pub fn objectives(&self, quest: Object) -> Vec<ObjectiveState> {
+        let objectives: Vec<Object> = array(quest, 0x118);
+        objectives.into_iter().map(|objective| objective_state(read::<u8>(objective, 0x1f).into())).collect()
+    }
+
+    /// The objectives in the journal: quest, number, which texts, and state.
+    pub fn journal(&self) -> Vec<(FormId, u16, u32, ObjectiveState)> {
+        let shown: Vec<[u32; 4]> = array(read(place::PLAYER, 0), 0x7d8);
+        let shown = shown.into_iter().map(|[low, high, instance, state]| {
+            let objective = low as usize | (high as usize) << 32;
+            let (quest, number) = of_objective(objective);
+            (quest, number, instance, objective_state(state))
+        });
+        shown.collect()
+    }
+
+    /// The entries in the journal: quest, stage and which entry.
+    pub fn entries(&self) -> Vec<(FormId, u16, u8)> {
+        let mut entries = Vec::new();
+        let mut node: Object = read::<Object>(place::PLAYER, 0) + 0x7c8;
+        while node != 0 {
+            let item: Object = read(node, 0);
+            if item != 0 {
+                let stage: Object = read(item, 0x20);
+                entries.push((id_of(read(item, 0x18)), read(stage, 0x18), read(item, 0x15)));
+            }
+            node = read(node, 8);
+        }
+        entries
+    }
+
+    /// To what the markers of a quest lead: the alias of each target in the list, with the references.
+    pub fn targets(&self, quest: Object) -> Vec<(u32, Vec<FormId>)> {
+        const MAP: usize = 0x7f8;
+        let player: Object = read(place::PLAYER, 0);
+        let (size, entries): (u32, Object) = (read(player, MAP + 4), read(player, MAP + 0x20));
+        let mut entries = (0..if entries == 0 { 0 } else { size as usize }).map(|place| entries + place * 0x18);
+        let found = entries.find(|&entry| read::<Object>(entry, 0x10) != 0 && read::<Object>(entry, 0) == quest);
+        let Some(entry) = found else { return Vec::new() };
+        let targets: Vec<Object> = array(read(entry, 8), 0);
+        let leads_to = |target| {
+            let references: Vec<Object> = array(target, 0x20);
+            references.into_iter().map(|data| id_of(reference_of(read(data, 0x50)))).collect()
+        };
+        targets.into_iter().map(|target| (read(target, 0x10), leads_to(target))).collect()
+    }
+
+    /// Lists of the teller: quests that begin, that go on, that end, and that are talked about.
+    pub fn lists(&self) -> [Vec<FormId>; 4] {
+        let teller: Object = read(place::TELLER, 0);
+        [0x40, 0x58, 0x70, 0x88].map(|list| array::<Object>(teller, list).into_iter().map(id_of).collect())
+    }
+
+    /// What the texts of a quest say now: which time it is, names, values, and the entry.
+    pub fn texts(&self, quest: Object) -> (u32, Option<OriginalTexts>) {
+        let instance: u32 = read(quest, 0x50);
+        let all: Vec<Object> = array(quest, 0x38);
+        let text = all.into_iter().find(|&text| read::<u32>(text, 0) == instance);
+        let text = text.map(|text| {
+            let values: Vec<[u32; 4]> = array(text, 0x20);
+            let variable = |value: [u32; 4]| id_of(value[0] as usize | (value[1] as usize) << 32);
+            OriginalTexts {
+                names: array(text, 8),
+                values: values.into_iter().map(|value| (variable(value), value[2])).collect(),
+                entry: (read(text, 0x38), read(text, 0x3a)),
+            }
+        });
+        (instance, text)
+    }
+
+    /// Tells the game that something happened, and gives the number of the event.
+    pub fn tell(&self, event: &Event) -> u32 {
+        let whole = self.event(event);
+        let mut packed: Vec<u32> = Vec::new();
+        for (place, (_, member)) in event.kind.members.iter().enumerate() {
+            let value: [u32; 2] = read(whole, 8 + 8 * place);
+            if matches!(member, Member::Reference | Member::Number) {
+                packed.push(value[0]);
+            } else {
+                // Addresses begin at multiples of 8.
+                packed.resize(packed.len().next_multiple_of(2), 0);
+                packed.extend(value);
+            }
+        }
+        let data = leak(packed.len() * 4);
+        packed.iter().enumerate().for_each(|(place, &part)| write(data, place * 4, part));
+        let manager = call!(self.game, 0x1_4038_ad70, fn() -> Object);
+        call!(self.game, 0x1_407e_d840, fn(Object, u32, Object) -> u32, manager, read(whole, 4), data)
+    }
+
+    /// Lets the game look for quests for all events, and go on with those that begin or end.
+    pub fn update(&self) {
+        let teller: Object = read(place::TELLER, 0);
+        let manager = call!(self.game, 0x1_4038_ad70, fn() -> Object);
+        call!(self.game, 0x1_407e_d610, fn(Object), manager);
+        call!(self.game, 0x1_407f_93c0, fn(Object), teller);
+        call!(self.game, 0x1_407f_96d0, fn(Object, Object), teller, 0);
+    }
+}
+
+/// See [`Originals::texts`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct OriginalTexts {
+    pub names: Vec<(u32, u32)>,
+    pub values: Vec<(FormId, u32)>,
+    pub entry: (u16, u8),
 }
 
 impl Originals {
@@ -933,7 +1202,7 @@ impl Originals {
                 Told::Number(number) => u64::from(number as u32),
                 Told::Form(form) => {
                     let form = form.map_or(0, object);
-                    let is_reference = member.1 == f4_gameplay::quests::event::Member::Reference;
+                    let is_reference = member.1 == Member::Reference;
                     if is_reference && form != 0 { handle_of(form).into() } else { form as u64 }
                 }
             };
@@ -962,18 +1231,17 @@ impl Made {
     }
 }
 
-/// A text of the game, which is a pointer to letters and two lengths.
-pub fn text_of(game: &Game, text: &str) -> [u64; 2] {
-    let mut theirs = [0_u64; 2];
-    let text = CString::new(text).unwrap();
-    call!(game, 0x1_4004_4040, fn(*mut u64, *const c_char, u32) -> bool, theirs.as_mut_ptr(), text.as_ptr(), 0);
-    theirs
-}
-
-pub fn read_text(text: [u64; 2]) -> String {
-    if text[0] == 0 {
+/// Lets the game complete a text of a quest.
+pub fn complete_text(originals: &Originals, text: &str, quest: Object, instance: u32) -> String {
+    /// A pointer to letters, and two lengths.
+    const SIZE: usize = 0x10;
+    let theirs = leak(SIZE);
+    set_text(theirs, text);
+    call!(originals.game, 0x1_4057_5430, fn(Object, Object, u32), theirs, quest, instance);
+    let letters: *const c_char = std::ptr::with_exposed_provenance(read(theirs, 0));
+    if letters.is_null() {
         return String::new();
     }
     // SAFETY: the game has put a pointer to its text there, which ends with a zero.
-    unsafe { CStr::from_ptr(text[0] as *const c_char) }.to_string_lossy().into_owned()
+    unsafe { CStr::from_ptr(letters) }.to_string_lossy().into_owned()
 }

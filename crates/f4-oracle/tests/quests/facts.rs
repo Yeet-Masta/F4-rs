@@ -97,6 +97,32 @@ impl Facts {
     }
 }
 
+/// What names and the like are in the made-up world.
+pub mod names {
+    use f4_forms::FormId;
+
+    pub fn of_form(form: FormId, tag: &str) -> String {
+        format!("form {form}{}", tag.to_ascii_lowercase())
+    }
+
+    pub fn now(reference: FormId) -> String {
+        format!("now {reference}")
+    }
+
+    /// It has a tag in it itself.
+    pub fn from_message(form: Option<FormId>) -> String {
+        format!("<Alias.Cap=Player>'s {form:?}")
+    }
+
+    pub fn date(tag: &str, days: f32) -> String {
+        format!("{} {}", tag.to_ascii_lowercase(), days.to_bits())
+    }
+
+    pub fn relationship(first: FormId, second: FormId) -> String {
+        format!("{first} to {second}")
+    }
+}
+
 /// The name of a list in [`Facts::lists`].
 pub fn list_of(among: Search) -> &'static str {
     match among {
@@ -118,8 +144,11 @@ pub struct Ours {
 const FIRST_CREATED: u32 = 0xff00_0800;
 
 impl Ours {
-    /// What was made, by the number that it got.
+    /// What was made, by the number that it got, as long as it is not loaded. From then on it is in the facts.
     pub fn creation(&self, reference: FormId) -> Option<&Creation> {
+        if facts().references.contains_key(&reference) {
+            return None;
+        }
         self.created.get(reference.0.checked_sub(FIRST_CREATED)? as usize)
     }
 }
@@ -231,23 +260,23 @@ impl World for Ours {
     }
 
     fn text_of(&self, form: FormId, tag: &str) -> Option<String> {
-        Some(format!("{form}{}", tag.to_ascii_lowercase()))
+        Some(names::of_form(form, tag))
     }
 
     fn name_now(&self, reference: FormId) -> Option<String> {
-        Some(format!("now {reference}"))
+        Some(names::now(reference))
     }
 
-    fn name_from(&self, message: &Message, form: Option<FormId>) -> String {
-        format!("{} {form:?}", message.title.as_deref().unwrap_or_default())
+    fn name_from(&self, _: &Message, form: Option<FormId>) -> String {
+        names::from_message(form)
     }
 
     fn date(&self, tag: &str, days: f32) -> Option<String> {
-        Some(format!("{} {}", tag.to_ascii_lowercase(), days.to_bits()))
+        Some(names::date(tag, days))
     }
 
     fn relationship(&self, first: FormId, second: FormId) -> Option<String> {
-        Some(format!("{first} to {second}"))
+        [first, second].into_iter().all(crate::original::is_person).then(|| names::relationship(first, second))
     }
 }
 
