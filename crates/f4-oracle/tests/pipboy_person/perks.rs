@@ -40,6 +40,8 @@ const FIRST: u32 = 0x4000;
 /// The sound of a perk has the number of the perk and this.
 const SOUNDS: u32 = 0x8000;
 const VERSION: u16 = 131;
+/// Where the game has the object with all forms.
+const ALL_FORMS: usize = 0x1_458c_f080;
 
 /// A record of a perk, and the place of the next one.
 struct Made {
@@ -119,6 +121,8 @@ pub fn perks(game: &Game) -> &'static Loaded {
     const SOUND: usize = 0x88;
     static PERKS_OF_BOTH: OnceLock<Loaded> = OnceLock::new();
     PERKS_OF_BOTH.get_or_init(|| {
+        // SAFETY: the game has a pointer there.
+        let all_forms = unsafe { *game.global::<Address>(ALL_FORMS) };
         let made = made_up(&mut Random::new(21));
         let forms = read_plugin(&made);
         let theirs: Vec<Address> = (FIRST..)
@@ -131,6 +135,9 @@ pub fn perks(game: &Game) -> &'static Loaded {
                 form
             })
             .collect();
+        // Reading a form takes the object with all forms away.
+        // SAFETY: as above.
+        unsafe { *game.global::<Address>(ALL_FORMS) = all_forms };
         for (number, (perk, form)) in made.iter().zip(&theirs).enumerate() {
             // What a form refers to is a number until the game links it.
             write(*form, NEXT, perk.next.map_or(0, |next| theirs[next as usize]));
@@ -217,7 +224,6 @@ fn ranks_of(perk: &Form<Perk>, forms: &Forms) -> Ranks {
 #[test]
 #[ignore = "needs the game"]
 fn perks_are_listed_the_same() {
-    const ALL_FORMS: usize = 0x1_458c_f080;
     const PERKS: usize = 0x950;
     with_person(|loaded, game, player| {
         let perks = perks(game);

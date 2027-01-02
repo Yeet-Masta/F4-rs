@@ -6,7 +6,7 @@ use f4_core::random::Random;
 use f4_forms::{FormId, Link, actor_value::ActorValueKind};
 use f4_oracle::game::Game;
 use f4_ui::{
-    items::{Object as Item, Worn},
+    items::{Object as Item, Worn, figures::Kind},
     movie::{Movie, Object, Value},
     pipboy::{
         data::{Group, Source, Tree},
@@ -474,6 +474,22 @@ fn radiation_is_the_same_part_of_what_kills() {
             // The usual setting of `fLethalRads`.
             assert_eq!(radiation_share(&ours, 1_000.0).to_bits(), theirs.to_bits(), "{rads}");
         }
+    });
+}
+
+/// None of the owner's resistances is without a picture, so that the big test never has one.
+#[test]
+#[ignore = "needs the game"]
+fn what_has_no_picture_has_the_same_number() {
+    with_person(|loaded, game, _| {
+        let mut without = 0;
+        for form in loaded.forms.actor_values.iter() {
+            let theirs = call!(game, 0x1_40af_15e0, fn(Address) -> u32, loaded.address(form.id));
+            // `info::picture_of` has a test of its own for this number.
+            assert_eq!(Kind::of_resistance(form.id).map_or(u32::MAX, |kind| kind as u32), theirs, "{}", form.id);
+            without += usize::from(theirs == u32::MAX);
+        }
+        assert!(without > 100, "only {without}");
     });
 }
 

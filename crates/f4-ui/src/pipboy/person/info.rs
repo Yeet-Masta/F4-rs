@@ -376,12 +376,17 @@ impl<E: Host> Part<E> for InfoPage {
 
 #[cfg(test)]
 mod tests {
-    use super::{Amounts, Tree, minute};
+    use super::{Amounts, FormId, Tree, minute, picture_of};
     use crate::pipboy::data::{Group, Value};
 
     #[test]
     fn no_hour_has_a_minute_60() {
         assert_eq!([0.0, 7.51, 12.999_999, 23.99, 24.0].map(minute), [0, 30, 59, 59, 0]);
+    }
+
+    #[test]
+    fn values_of_plugins_have_no_picture() {
+        assert_eq!([0x2e3, 0x2e7, 0x0100_0800].map(|value| picture_of(FormId(value))), [1, 5, u32::MAX]);
     }
 
     #[test]

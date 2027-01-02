@@ -36,3 +36,79 @@ The parts are `InfoPage`, `StatsPage`, `SpecialPage` and `PerksPage`, and the so
 
 `Ailments`, `LastingEffect::is_listed`, `is_shown` and `radiation_share` are for the HUD as well, which shows the same.
 
+## Proof
+
+`crates/f4-oracle/tests/pipboy_person/`, C1, profiles `exe` and `plugins`, 7 tests in 8 seconds in debug. The game has the owner's weapons, armor and magic. Both sides have the same made-up player.
+
+| Test | What is equal |
+|---|---|
+| `the_tree_and_the_movie_are_the_same_after_the_same_news` | 60 series of 40 frames, with news of all kinds but `Rank`: three groups of the game's own tree with each mark, and after every third frame all that the movie has. With `F4_ALL_NEWS`, 2,000 series |
+| `perks_are_listed_the_same` | 220 made-up perks with 1 to 5 ranks, in circles and alone, with other ranks of the player 240 times: the tree with its marks, and the list in the movie |
+| `effects_are_as_strong` | The strength of each effect of food and spells, bit for bit, with 6 sets of flags, perks, difficulties and resistances |
+| `the_buttons_do_the_same` | The four functions that the movie calls: what the player takes, and what is heard, for each perk and for other forms |
+| `radiation_is_the_same_part_of_what_kills`, `what_has_no_picture_has_the_same_number` | Single functions |
+| `two_weapons_are_listed_once` | Where ours differs, see below |
+
+The big test checks at its end that each rare thing was shown: both hands empty, effects with their own name, in percent and without a time, all nine flags of the figure, health that comes back.
+
+**What reading alone had wrong**, and the tests corrected: the highest number that a description is asked with stands for the effect's own strength; whether the player gets health back is decided only when an effect begins or ends, and not in each frame; `PlayPerkSound` gets the number of the perk, not that of a sound.
+
+**54 errors were planted**, one at a time. PLANTRESULT
+
+**Where the game is not itself:** numbers of the player, the calendar, names of actor values in effects, pictures, how strong `Judge` finds things in the big test, and what listens to events are replaced, with the same answers for both. Scaleform is a list of values, as in `item_cards`, from which `loaded.rs`, `player.rs` and `values.rs` are used by their path.
+
+## What was not tested
+
+- **No real movie.** The next test should let the game's `PipboyMenu.swf` show the pages, once all groups are there.
+- **The numbers of entries** are not compared. Only those of markers and items reach a movie.
+- **`Status`** has a test by hand only. That the menu hands nothing over while the flag is set is in `pipboy/menu.rs`.
+- **Who sends the news, and that none is missing.** That is the work of whoever implements `Person`.
+- Names and descriptions are made-up texts, as the plugins only have their numbers.
+
+## Decisions
+
+- **News is a list for each frame**, in place of many sources of events with listeners. The sources read what is true when they are updated, and not what was true at the event.
+- **Filled again whenever the original does it**, also if nothing in it is different, so that the marks are the same.
+- **`Person` needs `Judge`**, so that things and effects are judged once for all menus.
+- **Names for the movie are written in the code**, and not taken from the tree: a `Name` does not tell capital letters from small ones, and a movie does.
+
+## Rows for CHANGES.md
+
+Changed:
+
+| What | The original | Here | Test |
+|---|---|---|---|
+| Two weapons held at once, by a mod | Lists each kind of damage once more for every weapon, with 0 in all but one | Lists each kind once, with the sum | `two_weapons_are_listed_once` |
+| The count of stimpaks when one is used | Counts one less before it is gone, and then again | Is counted when it is gone | the big test |
+
+Found and not fixed:
+
+| What | Effect |
+|---|---|
+| The date and hour are only taken over if the minute is another one | After waiting for whole hours, the Pip-Boy can show the old hour, for up to a minute of the calendar |
+| The strength of an effect is that from when it began | Perks that the player takes later do not change what the page says about it |
+| `UseRadaway` does not look whether there is any | Nothing is heard, unlike for stimpaks |
+
+## Ledger
+
+117 rows, all of the slice: 67 `ported`, 27 `generated`, 23 `dropped`. Of the dropped, 19 have the reason "only the app on a phone, which is left out, gets this", and 4 that whoever has the player gives the news. They were given to `cargo xtask mark -` as one list, as they are in the ledger now.
+
+Two rows of slice 19 are ported here as well, and not marked:
+
+```
+cargo xtask mark ported "f4_ui::pipboy::person::figure::places crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news" 0x140c0a7d0
+cargo xtask mark ported "f4_ui::pipboy::person::figure::share crates/f4-oracle/tests/pipboy_person/news.rs::the_tree_and_the_movie_are_the_same_after_the_same_news" 0x140c0a960
+```
+
+## Rules
+
+Checked over the whole diff: `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `num`, `coll`, `test`, `unsafe`, `closure`, `anti`. Repaired: a function that did two things by a `bool`, names for the movie that came from `Name`, a test that only passed after another one. Left aside:
+
+- `trait-default-methods`: `Person` has 21 functions and no defaults, as an answer that somebody forgot would be shown to the player as true.
+- `perf-collect-once`: `worn` and `effects` give lists and not iterators, so that an engine can make them from several parts. They are short.
+
+## Slices that should follow
+
+1. The player's things (19), with `icon` and the short names of effects.
+2. Health that comes back (`UIUtils::GetPlayerHPGain`), on top of `strength`, for the HUD too.
+3. `Person` and `Care` for the engine, then the real movie.

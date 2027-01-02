@@ -70,7 +70,19 @@ fn effects_are_as_strong() {
         let factors: DifficultyFactors = game.settings(2);
         let mut compared = 0;
         let mut compare = |magic: Address, theirs: Address, applied: &AppliedEffect, base: &MagicEffect, id: FormId| {
-            for _ in 0..4 {
+            /// Where an effect has its record, and where that has its flags.
+            const BASE: usize = 0x10;
+            const FLAGS: usize = 0x70;
+            /// The flags that matter: lowers a value, lasts for ever, has no strength, and the two for the difficulty.
+            const CHANGED: [u32; 5] = [1 << 2, 1 << 9, 1 << 10, 1 << 19, 1 << 20];
+
+            let place: Address = read(theirs, BASE);
+            let own_flags: u32 = read(place, FLAGS);
+            for round in 0..6 {
+                // At first the effect as it is, and then with other flags.
+                let others = CHANGED.iter().filter(|_| round > 0 && random.below(3) == 0);
+                let base = &MagicEffect { flags: others.fold(own_flags, |flags, flag| flags ^ flag), ..base.clone() };
+                write(place, FLAGS, base.flags);
                 let difficulty = random.below(7) as usize;
                 DIFFICULTY.store(difficulty as i32, Relaxed);
                 let mut pick = |from: &[f32]| from[random.below(from.len() as u32) as usize];
@@ -91,10 +103,11 @@ fn effects_are_as_strong() {
                 assert_eq!(ours.map(f32::to_bits), original.map(f32::to_bits), "{id}: {ours:?}, {original:?}");
                 compared += 1;
             }
+            write(place, FLAGS, own_flags);
         };
         let perks = jump_to(ask_perks as *const c_void);
         with_own_strength(|| with_start(0x1_4056_0d00, perks, || for_each_effect(loaded, &mut compare)));
         game.settings::<DifficultyFactors>(0);
-        assert!(compared > 8_000, "only {compared}");
+        assert!(compared > 12_000, "only {compared}");
     });
 }
