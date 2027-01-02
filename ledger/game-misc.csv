@@ -163,8 +163,8 @@ address,status,rust_path,note
 0x140cace40,todo,,
 0x140cace60,todo,,
 0x140cacea0,todo,,
-0x140cad1b0,todo,,
-0x140cad300,todo,,
+0x140cad1b0,ported,f4_gameplay::graphs::start::Build::stance,crates/f4-oracle/tests/actor_graph/starts.rs::graphs_begin_with_the_same_variables
+0x140cad300,ported,f4_gameplay::graphs::start::Build::stance,crates/f4-oracle/tests/actor_graph/starts.rs::graphs_begin_with_the_same_variables
 0x140cad360,dropped,,nothing in the executable refers to it
 0x140cad370,dropped,,nothing in the executable refers to it
 0x140cad3b0,dropped,,nothing in the executable refers to it

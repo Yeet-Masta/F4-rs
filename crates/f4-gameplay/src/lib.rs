@@ -19,6 +19,7 @@ pub mod engine;
 pub mod extra;
 pub mod factions;
 pub mod furnishings;
+pub mod graphs;
 pub mod hacking;
 pub mod impact;
 pub mod inventory;

@@ -2299,43 +2299,43 @@ address,status,rust_path,note
 0x1416f3220,dropped,,nothing in the executable refers to it
 0x1416f3270,todo,,
 0x1416f32f0,todo,,
-0x1416f3350,todo,,
+0x1416f3350,ported,f4_animation::graph::added::Graph::forget_unused,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
 0x1416f3700,todo,,
-0x1416f3890,todo,,
-0x1416f3a80,todo,,
-0x1416f3bc0,todo,,
+0x1416f3890,ported,f4_animation::graph::added::Graph::add,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
+0x1416f3a80,dropped,,Library says whether a graph has been read
+0x1416f3bc0,ported,f4_animation::graph::added::Graph::remove,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
 0x1416f3d50,todo,,
 0x1416f3ed0,todo,,
 0x1416f4160,todo,,
-0x1416f4250,todo,,
+0x1416f4250,ported,f4_animation::graph::added::Graph::follow_closing,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
 0x1416f42f0,todo,,
-0x1416f4330,todo,,
-0x1416f4580,todo,,
+0x1416f4330,ported,f4_animation::graph::added::Graph::sort_added,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
+0x1416f4580,ported,f4_animation::graph::added::Graph::sort_added,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
 0x1416f4700,todo,,
-0x1416f48e0,todo,,
-0x1416f4a50,todo,,
+0x1416f48e0,dropped,,"Roots::look asks the graph which parts play, so nobody has to be told"
+0x1416f4a50,dropped,,"Roots::look asks the graph which parts play, so nobody has to be told"
 0x1416f4bc0,todo,,
 0x1416f4c00,todo,,
-0x1416f4da0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
-0x1416f4eb0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
-0x1416f5010,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
-0x1416f5120,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1416f4da0,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1416f4eb0,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1416f5010,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1416f5120,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1416f5220,todo,,
 0x1416f5320,todo,,
 0x1416f5420,todo,,
 0x1416f5430,todo,,
-0x1416f5450,todo,,
-0x1416f56f0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
-0x1416f59b0,todo,,
+0x1416f5450,ported,f4_animation::graph::added::Graph::forget_unused,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
+0x1416f56f0,ported,f4_animation::graph::added::Graph::link,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
+0x1416f59b0,ported,f4_animation::graph::added::Graph::add,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
 0x1416f5a50,todo,,
 0x1416f5dd0,todo,,
 0x1416f6170,todo,,
 0x1416f6190,dropped,,nothing in the executable refers to it
 0x1416f61a0,dropped,,nothing in the executable refers to it
-0x1416f6200,todo,,
-0x1416f62d0,todo,,
-0x1416f6850,todo,,
-0x1416f6c40,todo,,
+0x1416f6200,ported,f4_animation::graph::added::Graph::link,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
+0x1416f62d0,ported,f4_animation::graph::added::Graph::link,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
+0x1416f6850,ported,f4_animation::graph::added::Graph::link,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
+0x1416f6c40,ported,f4_animation::graph::added::Graph::link,crates/f4-oracle/tests/actor_graph/exchanges.rs::graphs_take_each_others_place_as_in_the_game
 0x1416f6d00,dropped,,nothing in the executable refers to it
 0x1416f6d40,dropped,,nothing in the executable refers to it
 0x1416f6dd0,dropped,,nothing in the executable refers to it
@@ -2557,7 +2557,7 @@ address,status,rust_path,note
 0x141703050,todo,,
 0x141703590,todo,,
 0x1417036c0,todo,,
-0x1417036f0,ported,f4_animation::graph::Graph::add_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
+0x1417036f0,ported,f4_animation::graph::added::Graph::make_part,crates/f4-oracle/tests/graph_steps.rs::a_person_with_a_weapon_acts_as_in_the_game
 0x1417039f0,todo,,
 0x141703b00,todo,,
 0x141703be0,todo,,

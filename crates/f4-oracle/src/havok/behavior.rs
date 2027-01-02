@@ -30,6 +30,9 @@ use crate::{
     shading::Memory,
 };
 
+/// `BSBehaviorGraphSwapSingleton::pInstance`, which adds graphs to others.
+const ADDED_GRAPHS: usize = 0x1_45a5_8600;
+
 /// The kinds of files that graphs consist of.
 const BEHAVIOR_FILES: [&str; 2] = [".hkx", ".txt"];
 
@@ -280,6 +283,11 @@ impl Game {
 }
 
 impl<'a> Behaviors<'a> {
+    /// The game, for its other functions.
+    pub fn game(self) -> &'a Game {
+        self.game
+    }
+
     /// The contents of a file of the owner by its path, which starts with `Meshes`.
     pub fn file(self, path: &str) -> Option<Vec<u8>> {
         files::read(path)
@@ -501,8 +509,6 @@ impl Character<'_> {
     /// Gives the number of this graph with these folders, which the game's lists of animations name it by, or nothing if it
     /// cannot be loaded.
     pub fn add_graph(&mut self, graph: &str, folders: &[&str]) -> Option<u64> {
-        /// `BSBehaviorGraphSwapSingleton::pInstance`.
-        const GRAPHS: usize = 0x1_45a5_8600;
         const IS_LOADED: i32 = 2;
 
         let game = self.game;
@@ -534,7 +540,7 @@ impl Character<'_> {
                 *mut u64,
             ) -> bool;
             type IsLoaded = unsafe extern "win64" fn(*const c_void, *mut Memory, *const u64, *const i32) -> i32;
-            let graphs = *game.global::<*const c_void>(GRAPHS);
+            let graphs = *game.global::<*const c_void>(ADDED_GRAPHS);
             let character = &raw mut *self.graph;
             let load: Load = game.function(0x1_416f_3890);
             if !load(graphs, character, &raw const name, paths, others, &raw const priority, &raw mut handle) {
@@ -544,6 +550,37 @@ impl Character<'_> {
         };
         // A handle is the number with all bits turned round.
         (response == IS_LOADED).then_some(!handle)
+    }
+
+    /// Takes away a graph that was [added](Self::add_graph), by its number. It plays on until something else does. Says
+    /// whether it was there.
+    pub fn remove_graph(&mut self, graph: u64) -> bool {
+        type Release = unsafe extern "win64" fn(*const c_void, *mut Memory, *const u64, *mut u64, bool) -> bool;
+        let handle = !graph;
+        let mut identifier = 0;
+        // SAFETY: the signature of `ReleaseSubGraph`. The last argument lets it list all transitions anew at once.
+        unsafe {
+            let graphs = *self.game.global::<*const c_void>(ADDED_GRAPHS);
+            let release: Release = self.game.function(0x1_416f_3bc0);
+            release(graphs, &raw mut *self.graph, &raw const handle, &raw mut identifier, true)
+        }
+    }
+
+    /// Lets go of graphs that were removed and have ended, which an actor of the game does before each step.
+    pub fn forget_removed(&mut self) {
+        /// The list of graphs of a `BSAnimationGraphManager`, which has room for one without other memory.
+        const GRAPHS: usize = 0x40;
+        const IS_INSIDE: u32 = 1 << 31;
+        let mut manager = Memory::new();
+        manager.set(GRAPHS, IS_INSIDE);
+        manager.set(GRAPHS + 8, self.graph.address());
+        manager.set(GRAPHS + 0x10, 1_u32);
+        // SAFETY: the signature of `UpdateForManager`, which only asks the manager for its graphs.
+        unsafe {
+            let graphs = *self.game.global::<*const c_void>(ADDED_GRAPHS);
+            let update: unsafe extern "win64" fn(*const c_void, *const Memory) = self.game.function(0x1_416f_3350);
+            update(graphs, &raw const *manager);
+        }
     }
 
     fn behavior(&self) -> Object<'_> {

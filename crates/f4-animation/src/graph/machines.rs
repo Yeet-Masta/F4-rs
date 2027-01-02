@@ -58,26 +58,29 @@ impl<Node: Copy + Eq + Hash, Event: Copy + Eq + Hash> Machines<Node, Event> {
         &self.eventless
     }
 
-    /// Adds the machines of other graphs, whose first one is in a state of a machine that is here already.
+    /// Adds the machines of other graphs, whose first one is in a state of a machine that is here already. Unless they are
+    /// linked, events only count for them while they are active.
     pub fn add<N: Copy + Eq + Hash, E: Copy + Eq + Hash>(
         &mut self,
         others: &Machines<N, E>,
         parent: Option<(Node, usize)>,
         node: impl Fn(N) -> Node,
         event: impl Fn(E) -> Option<Event>,
+        is_linked: bool,
     ) {
         let offset = self.all.len();
         let parent = parent.and_then(|(node, state)| Some((*self.by_node.get(&node)?, state)));
         for place in &others.all {
             let number = self.all.len();
             // The order does not matter, as each event has one entry.
-            let by_event = place.by_event.iter().filter_map(|(key, way)| Some((event(*key)?, *way)));
+            let by_event = place.by_event.iter().filter(|_| is_linked);
+            let by_event = by_event.filter_map(|(key, way)| Some((event(*key)?, *way)));
             let place = Place {
                 node: node(place.node),
                 parent: place.parent.map(|(parent, state)| (parent + offset, state)).or(parent),
                 nested: place.nested.iter().map(|nested| nested.map(|nested| nested + offset)).collect(),
                 by_event: by_event.collect(),
-                eventless: place.eventless.clone(),
+                eventless: if is_linked { place.eventless.clone() } else { Vec::new() },
             };
             for event in place.by_event.keys() {
                 self.by_event.entry(*event).or_default().push(number);
