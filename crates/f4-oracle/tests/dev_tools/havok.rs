@@ -431,6 +431,9 @@ fn commands_have_the_same_text() {
             let Some((command, memory)) = any_command(kind, &mut random) else { continue };
             kinds += usize::from(round == 0);
             let theirs = written(|stream| call!(PRINT, 0, &raw const memory, stream => ()));
+            // The game has a letter too few, and no space here.
+            let theirs = theirs.replace("atachBody", "attachBody").replace("value=", " value=");
+            let theirs = theirs.replace("enable flags", " enable flags").replace("disable flags", " disable flags");
             assert_eq!(command.to_string(), theirs);
         }
     }

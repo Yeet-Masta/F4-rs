@@ -242,7 +242,7 @@ impl fmt::Display for Command {
             }
             Self::Destroy(body) => write!(f, "destroyBody Id={body}"),
             Self::Remove { body, is_last } => write!(f, "removeBody Id={body} isLastInBatch={is_last}"),
-            Self::Attach { body, to, weighing } => write!(f, "atachBody Id={body} to {to} updateInertia={weighing}"),
+            Self::Attach { body, to, weighing } => write!(f, "attachBody Id={body} to {to} updateInertia={weighing}"),
             Self::Detach { body, weighing } => write!(f, "detachBody Id={body} updateInertia={weighing}"),
             Self::Place { body, pose: Pose { position, rotation }, waking } => {
                 let behavior = activation(waking);
@@ -299,12 +299,12 @@ impl fmt::Display for Command {
             Self::SetFilter(body, filter) => write!(f, "setBodyCollisionFilterInfo Id={body} filterInfo={filter}"),
             Self::SetFlags { body, is_on, flags } => {
                 let action = if is_on { "enable" } else { "disable" };
-                write!(f, "updateBodyFlagsCommand Id={body}{action} flags={flags}")
+                write!(f, "updateBodyFlagsCommand Id={body} {action} flags={flags}")
             }
             Self::FindContacts(body) => write!(f, "rebuildBodyCollisionCaches Id={body}"),
             Self::CheckContacts(body) => write!(f, "updateBodyCollisionCaches Id={body}"),
             Self::AllowRest(body, is_allowed) => {
-                write!(f, "enableBodyDeactivationCommand Id={body}value={is_allowed}")
+                write!(f, "enableBodyDeactivationCommand Id={body} value={is_allowed}")
             }
             Self::LookAhead { body, distance, velocity } => {
                 write!(f, "setBodyCollisionLookAheadDistance Id={body} distance={distance:.6}")?;
@@ -402,5 +402,27 @@ impl fmt::Display for Short {
             let sign = if power < 0 { '-' } else { '+' };
             write!(f, "{}e{sign}{:02}", without_zeros(digits), power.abs())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_the_game_asks_is_in_meters() {
+        let body = BodyKey::default();
+        let push = Change::Push { impulse: Vec3::X * METER, at: Some(Vec3::Z * METER * 2.0) };
+        let text = Command::of(body, &push).map(|command| command.to_string());
+        let number = number(body);
+        assert_eq!(text, Some(format!("applyPointImpulse Id={number} impulse=[1,0,0,0] position=[0,0,2,0]")));
+        assert_eq!(Command::of(body, &Change::Scale(2.0)), None);
+    }
+
+    #[test]
+    fn numbers_have_six_digits() {
+        let texts =
+            [0.1, -1234.567, 999_999.5, 1e-5, 0.000_123_456_78, 3e20, 100.0].map(|number| Short(number).to_string());
+        assert_eq!(texts, ["0.1", "-1234.57", "1e+06", "1e-05", "0.000123457", "3e+20", "100"]);
     }
 }
