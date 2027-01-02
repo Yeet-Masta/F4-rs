@@ -16,7 +16,7 @@ use super::{
 };
 use crate::{
     BodyKey, METER, SystemKey,
-    body::{self as description, Joint, Mass, System},
+    body::{self as description, Joint, Mass, Pose, System},
     shape::Bounds,
 };
 
@@ -48,8 +48,11 @@ impl Engine {
         let keys = |joint: &Joint| {
             let (first, second) = joint.bodies;
             let second = second.map(|second| bodies.get(second).copied());
+            // How far a joint lets things slide stays the same in any size, as in the original.
+            let frames = joint.frames.map(|frame| Pose { position: frame.position * place.scale, ..frame });
+            let joint = Joint { frames, ..*joint };
             // A joint whose bodies do not exist holds nothing.
-            second.is_none_or(|second| second.is_some()).then_some((*bodies.get(first)?, second.flatten(), *joint))
+            second.is_none_or(|second| second.is_some()).then_some((*bodies.get(first)?, second.flatten(), joint))
         };
         self.groups.insert(key, Group { joints: system.joints.iter().filter_map(keys).collect(), drive: None });
         key
@@ -259,6 +262,31 @@ impl Engine {
         self.enter(&bodies, start);
     }
 
+    /// Takes some bodies out of the world, but keeps them, as [`hide`](Self::hide) does with a system.
+    pub fn hide_bodies(&mut self, bodies: &[BodyKey]) {
+        self.leave(bodies);
+    }
+
+    /// The bodies that joints hold to one, also by way of others, in the order of their system.
+    pub fn joined_with(&self, body: BodyKey) -> Vec<BodyKey> {
+        let Some((system, group)) = self.groups.iter().find(|(key, _)| self.world.bodies(*key).contains(&body)) else {
+            return Vec::new();
+        };
+        let mut found = vec![body];
+        let mut next = 0;
+        while let Some(&body) = found.get(next) {
+            for (first, second, _) in &group.joints {
+                let Some(second) = second else { continue };
+                let other = if *first == body { second } else { first };
+                if (*first == body || *second == body) && !found.contains(other) {
+                    found.push(*other);
+                }
+            }
+            next += 1;
+        }
+        self.world.bodies(system).iter().copied().filter(|other| *other != body && found.contains(other)).collect()
+    }
+
     fn leave(&mut self, bodies: &[BodyKey]) {
         for &key in bodies {
             let Some(body) = self.bodies.get(key).filter(|body| body.is_added) else { continue };
@@ -395,8 +423,8 @@ impl Engine {
         }
     }
 
-    /// Works out the weight of the motion of a body anew.
-    pub(super) fn weigh(&mut self, key: BodyKey) {
+    /// Works out the weight of the motion of a body anew at once, without waiting for the next step.
+    pub fn weigh(&mut self, key: BodyKey) {
         if let Some((motion, _)) = self.motion_of(key) {
             self.weigh_motion(motion);
         }

@@ -2,10 +2,14 @@
 //!
 //! Such data is a [`HavokSystem`](f4_formats::nif::object::HavokSystem) of a mesh. Its lengths are meters, and what
 //! comes out is in the units of the game.
+//!
+//! [`blueprint`] also says which objects of a mesh go with which bodies. [`f4_world::body::Bodies`] are made from it.
 
 mod fields;
+mod joined;
 mod joint;
 mod mesh;
+mod objects;
 mod shape;
 
 use f4_core::maths::Transform;
@@ -15,6 +19,8 @@ use f4_physics::{
     body::{Damping, Mass, TopSpeed},
 };
 use glam::{Mat3, Quat, Vec3};
+
+pub use self::{joined::joined, objects::blueprint};
 
 use self::{
     fields::{Fields, invalid},
