@@ -65,7 +65,7 @@ impl<W: World> Affected<'_, W> {
 
     /// Nobody holds it against somebody what they did in their frenzy.
     pub(super) fn finish_frenzy(&mut self, step: &Step<'_>) {
-        if let Some(target) = step.target.filter(|&target| self.world.thinks(target)) {
+        if let Some(target) = step.target.filter(|&target| self.world.is_fighting(target)) {
             self.world.stop_fighting(target);
             self.world.make_peace_with(target);
             self.world.forget_fear_of(target);

@@ -66,7 +66,7 @@ pub enum ValueKind {
     Jetpack(Jetpack),
     /// It enchants the weapons in somebody's hands, and makes them faster.
     Enchants {
-        /// The speed of the other weapon, if somebody holds two.
+        /// The speed of the other weapon, once the effect has begun and if somebody holds two.
         second: Option<Link<ActorValue>>,
         /// This is in saves and nothing else: the second weapon always gets as fast as the first.
         weight: f32,
@@ -138,9 +138,8 @@ impl ValueWork {
             }
             Archetype::Jetpack => (value, ValueKind::Jetpack(Jetpack::default())),
             Archetype::EnhanceWeapon => {
-                let second = effect.second_value.map(|value| Link::new(value.id));
-                let weight = if second.is_some() { data.second_value_weight } else { 0.0 };
-                (value, ValueKind::Enchants { second, weight })
+                let weight = if effect.second_value.is_some() { data.second_value_weight } else { 0.0 };
+                (value, ValueKind::Enchants { second: None, weight })
             }
             archetype if is_about_a_value(archetype) => (value, ValueKind::Plain),
             _ => return None,

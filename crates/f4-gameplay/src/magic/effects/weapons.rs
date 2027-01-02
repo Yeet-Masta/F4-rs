@@ -4,12 +4,12 @@ use f4_forms::{FormId, Link};
 use f4_world::ActorKey;
 
 use super::{Deeds, Step};
-use crate::magic::active::{Affected, EffectKey, ValueKind, World};
+use crate::magic::active::{ActiveEffect, Affected, EffectKey, ValueKind, World};
 
 /// The value that says how fast the weapon in the right hand is, which is in the first slot.
 const RIGHT_SPEED: FormId = FormId(0x312);
 /// The same for the weapon in the left hand.
-const LEFT_SPEED: FormId = FormId(0x2e2);
+const LEFT_SPEED: FormId = FormId(0x341);
 
 /// Why somebody cannot cast magic, which only its kind knows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,6 +76,13 @@ impl<W: World> Affected<'_, W> {
             self.end(key, true);
         }
         works
+    }
+
+    /// Weapons get their enchantments back after loading. Gives whether the effect goes on.
+    pub(super) fn finish_loading_weapons(&mut self, key: EffectKey) -> bool {
+        let enchants = self.value_of(key).is_some_and(|work| matches!(work.kind, ValueKind::Enchants { .. }));
+        let is_active = self.effects.get(key).is_some_and(ActiveEffect::is_active);
+        !(enchants && is_active) || self.start_enchanting(key)
     }
 
     pub(super) fn finish_enchanting(&mut self, step: &Step<'_>) {

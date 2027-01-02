@@ -45,7 +45,7 @@ pub struct Hit {
     pub cast: Cast,
     /// Whether it came with something that flew or worked in an area.
     pub is_from_afar: bool,
-    /// The place on the ground where it was cast. Somebody who is summoned appears there.
+    /// Where the player wants somebody to appear whom it summons.
     pub room: Option<Vec3>,
 }
 
@@ -426,7 +426,6 @@ impl<W: World> Affected<'_, W> {
             return Outcome::Refused(Refusal::TooFar);
         }
         let key = self.make(effect, hit, is_worn);
-        self.set_growth(key);
         self.set_place(key, hit.room);
         self.look_for_witnesses(key);
         self.adjust(key, hit.cast.strength, hit.cast.only_hostile);
@@ -540,8 +539,12 @@ impl<W: World> Affected<'_, W> {
             ..ActiveEffect::new(hit.magic, hit.place, effect, self.rules)
         };
         active.marks.set(Marks::WORN, is_worn);
-        active.take_cast(&hit.cast);
-        self.effects.effects.insert(active)
+        let key = self.effects.effects.insert(active);
+        self.set_growth(key);
+        if let Some(active) = self.effects.get_mut(key) {
+            active.take_cast(&hit.cast);
+        }
+        key
     }
 
     /// Changes how strong an effect is, as [`Strength::scaled`] says.
@@ -658,15 +661,16 @@ impl ActiveEffect {
 
     /// Takes over how it was cast, except for what makes it stronger.
     fn take_cast(&mut self, cast: &Cast) {
-        self.marks.set(Marks::BOTH_HANDS, cast.with_both_hands);
+        match cast.cloak {
+            Some(Cloaked { is_main: false, .. }) => self.marks |= Marks::QUIET,
+            Some(_) => {}
+            None => self.marks.set(Marks::BOTH_HANDS, cast.with_both_hands),
+        }
         if let Some(magnitude) = cast.magnitude {
             self.magnitude = magnitude;
         }
         if cast.is_loaded {
             self.marks |= Marks::LOADED;
-        }
-        if cast.cloak.is_some_and(|cloak| !cloak.is_main) {
-            self.marks |= Marks::QUIET;
         }
     }
 }

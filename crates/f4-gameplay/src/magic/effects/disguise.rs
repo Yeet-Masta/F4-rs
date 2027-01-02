@@ -1,7 +1,7 @@
 //! Magic that makes the player look like somebody else.
 
 use super::{Deed, Step};
-use crate::magic::active::{Affected, EffectKey, Marks, World};
+use crate::magic::active::{Affected, EffectKey, Marks, Notice, World};
 
 /// Whether somebody saw the player put on a disguise.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -82,10 +82,15 @@ impl<W: World> Affected<'_, W> {
         self.world.sound_of_failure(item.and_then(|item| item.kind()));
     }
 
-    /// A disguise only works while nobody has seen how it was put on.
-    pub(in crate::magic) fn hide_disguise(&mut self, key: EffectKey) {
-        if self.sight(key).is_some_and(|sight| *sight != Sight::Unseen) {
+    /// A disguise only works while nobody has seen how it was put on. The player is told a second time if it turned on
+    /// or off.
+    pub(in crate::magic) fn hide_disguise(&mut self, key: EffectKey, was_active: bool) {
+        let Some(&mut sight) = self.sight(key) else { return };
+        if sight != Sight::Unseen {
             self.mark(key, Marks::INACTIVE);
+        }
+        if self.effects.get(key).is_some_and(|active| active.is_active() != was_active) {
+            self.notice(key, Notice::Turned);
         }
     }
 

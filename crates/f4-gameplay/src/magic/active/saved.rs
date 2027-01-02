@@ -290,6 +290,9 @@ impl<W: World> Affected<'_, W> {
     /// those that are heard all the time are heard again.
     pub fn finish_loading(&mut self) {
         for key in self.effects.keys() {
+            if !self.begin_loading_deed(key) {
+                continue;
+            }
             let Some(active) = self.effects.get(key) else { continue };
             let parts = self.rules.parts(active);
             let is_heard_on =

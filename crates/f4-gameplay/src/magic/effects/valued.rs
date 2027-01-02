@@ -5,7 +5,7 @@ use f4_forms::{Link, actor_value::ActorValue, magic::Archetype};
 use f4_world::ActorKey;
 
 use super::Step;
-use crate::magic::active::{ActiveEffect, Affected, Death, EffectKey, ValueWork, Work, World, steers_a_feeling};
+use crate::magic::active::{Affected, Death, EffectKey, ValueWork, World, steers_a_feeling};
 
 /// How much of a value in percent there is, from 0 to 1.
 fn part(percent: f32) -> f32 {
@@ -80,7 +80,7 @@ impl<W: World> Affected<'_, W> {
             Archetype::EnhanceWeapon => self.finish_enchanting(&step),
             Archetype::Paralyze => {
                 if let Some(target) = step.target {
-                    self.world.release_body(target);
+                    self.world.forget_fall(target);
                 }
             }
             _ => {}
@@ -105,11 +105,6 @@ impl<W: World> Affected<'_, W> {
     pub(super) fn finish_loading_valued(&mut self, key: EffectKey) {
         let Some(step) = self.step_of(key) else { return };
         match step.archetype {
-            Archetype::EnhanceWeapon => {
-                if self.effects.get(key).is_some_and(ActiveEffect::is_active) {
-                    self.start_enchanting(key);
-                }
-            }
             Archetype::Invisibility | Archetype::Chameleon => {
                 if let Some(target) = step.target {
                     self.world.set_opacity(target, 1.0);

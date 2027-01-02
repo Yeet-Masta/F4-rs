@@ -10,20 +10,24 @@ use std::{
 use f4_formats::plugin::Tag;
 use f4_forms::{
     Form, FormId, Forms, Link,
-    magic::{Archetype, Archetype as A, MagicEffect, SpellKind},
+    magic::{Archetype, MagicEffect, SpellKind},
 };
 use f4_gameplay::magic::{
-    Caster,
+    Caster, Nature, Traits,
     active::{Cast, Chosen, Hit},
 };
 use f4_oracle::{game::Game, records::GameForm};
 use f4_save::{FormNumbers, Reader, Writer};
+use glam::Vec3;
 
 use crate::{
-    LATEST,
+    body::{Around, Body},
     buffer::{self, Loading, Saving},
     casters,
+    casting::scene::LATEST,
+    memory,
     stage::{Did, Stage},
+    theirs,
     world::World as Plugins,
 };
 
@@ -47,6 +51,13 @@ pub struct Theirs {
     time_scale: f32,
     /// Where magic and effects are.
     magic: HashMap<FormId, usize>,
+    /// Where actor values are.
+    pub values: HashMap<FormId, usize>,
+    /// What only some kinds of effects need, and where the last arrival is.
+    pub parts: theirs::Parts,
+    /// Whose effects are loaded.
+    loaded: usize,
+    pub arrival_place: Vec3,
 }
 
 // The game runs on the thread of the test that holds it.
@@ -63,14 +74,30 @@ impl Theirs {
         self.people.iter().position(|&person| person == actor)
     }
 
-    /// Tells the game who lies on the ground, which it reads from people itself.
-    fn set_states(&self) {
-        const MASK: u32 = 0x1e_0000;
+    /// Where some magic is.
+    pub fn magic_address(&self, id: FormId) -> usize {
+        self.magic[&id]
+    }
+
+    /// Tells the game what it reads from people itself, such as who lies on the ground.
+    fn set_states(&mut self) {
+        const MASK: u32 = 0x1e_0000 | 0x1_c000;
         const DOWN: u32 = 0xe_0000;
+        const RISEN: u32 = 0x8_0000;
+        const FLYING: u32 = 2 << 14;
+        theirs::show(self);
         for (&actor, person) in self.people.iter().zip(&self.stage.people) {
             let state = actor + place::STATE;
+            let lies = if person.is_down {
+                DOWN
+            } else if person.body.has_risen {
+                RISEN
+            } else {
+                0
+            };
+            let flies = if person.body.is_flying { FLYING } else { 0 };
             // SAFETY: the bits of an actor.
-            unsafe { write(state, read::<u32>(state) & !MASK | if person.is_down { DOWN } else { 0 }) };
+            unsafe { write(state, read::<u32>(state) & !MASK | lies | flies) };
         }
     }
 
@@ -101,8 +128,6 @@ pub mod place {
 
 /// Functions and variables of the game.
 mod at {
-    pub const MAKE_EFFECT: usize = 0x1_40c4_e360;
-    pub const MAKE_VALUE_EFFECT: usize = 0x1_40c8_a820;
     pub const ADJUST: usize = 0x1_40c4_e780;
     pub const SET_LOADED: usize = 0x1_40c4_f380;
     pub const DEFAULT_OBJECTS: usize = 0x1_4006_b2a0;
@@ -113,9 +138,6 @@ mod at {
     pub const MENUS: usize = 0x1_458d_0898;
     /// What holds the forms, where an effect that ends looks whether the game does.
     pub const FORMS: usize = 0x1_458c_f080;
-    /// What makes an effect of each archetype, and what checks whom it works on.
-    pub const MAKERS: usize = 0x1_45a6_a550;
-    pub const CHECKS: usize = 0x1_45a6_a870;
     /// Says whether the interval for conditions was looked up already.
     pub const INTERVAL_IS_KNOWN: usize = 0x1_45a6_9f04;
 }
@@ -232,12 +254,17 @@ extern "win64" fn name(text: usize) -> *const c_char {
     with(|it| it.names.get(&id_of(text - PLACE)).map_or(c"".as_ptr(), |name| name.as_ptr()))
 }
 
-extern "win64" fn nothing() -> usize {
+pub extern "win64" fn nothing() -> usize {
     0
 }
 
-extern "win64" fn yes() -> usize {
+pub extern "win64" fn yes() -> usize {
     1
+}
+
+extern "win64" fn empty_model(_: usize) -> usize {
+    static MODEL: [u64; 0x40] = [0; 0x40];
+    MODEL.as_ptr().expose_provenance()
 }
 
 extern "win64" fn model(actor: usize) -> usize {
@@ -279,6 +306,13 @@ extern "win64" fn holds(conditions: usize, target: usize, caster: usize) -> bool
     })
 }
 
+/// Asks the perks of the player about a number, which they change.
+pub fn ask_perks(place: u32, number: usize) {
+    let player = with(|it| it.stage.player.map(|player| it.people[player])).expect("the player");
+    // SAFETY: this place takes only the number.
+    unsafe { perks(place, player, number, 0, 0, 0) };
+}
+
 /// The entry points of perks take different things: [`Did::Perks`] has them all.
 unsafe extern "win64" fn perks(place: u32, actor: usize, a: usize, b: usize, c: usize, d: usize) {
     if actor == 0 {
@@ -295,6 +329,9 @@ unsafe extern "win64" fn perks(place: u32, actor: usize, a: usize, b: usize, c: 
             12 | 13 => return,
             // Whether a drug makes addicted.
             11 => (form(a), 0, 0, b),
+            // How slow time is for the player, and how much things hurt that are thrown.
+            70 => (form(a), 0, 0, b),
+            24 => (0, 0, 0, a),
             // What magic costs.
             38 => {
                 let factor = with(|it| it.stage.people[it.index(actor)].cost_factor);
@@ -416,6 +453,7 @@ extern "win64" fn restore(owner: usize, info: usize, amount: f32) {
 
 extern "win64" fn hurt(actor: usize, damage: f32, by: usize) -> bool {
     with(|it| {
+        theirs::look(it);
         it.stage.take_health(it.index(actor), damage, it.find(by));
         it.set_states();
     });
@@ -431,7 +469,10 @@ extern "win64" fn add_at_once(_: usize, target: &u32, effect: usize) {
 extern "win64" fn remove_soon(_: usize, target: &u32, effect: usize) {
     let waits = with(|it| {
         if let Some(removed) = &mut it.removed {
-            removed.push((*target, effect));
+            // The original tells a second time that the effect is gone if something else ends it while it ends.
+            if !removed.contains(&(*target, effect)) {
+                removed.push((*target, effect));
+            }
         }
         it.removed.is_some()
     });
@@ -467,7 +508,7 @@ fn actor_of(handle: u32) -> usize {
     actor
 }
 
-extern "win64" fn find_by_handle(handle: &u32, to: &mut usize) -> bool {
+pub extern "win64" fn find_by_handle(handle: &u32, to: &mut usize) -> bool {
     let actor = with(|it| (*handle as usize).checked_sub(1).map_or(0, |who| it.people[who]));
     if actor != 0 {
         // SAFETY: the actor is one of the people.
@@ -484,40 +525,6 @@ extern "win64" fn make_handle(to: &mut u32, actor: usize) -> *const u32 {
 
 extern "win64" fn handle_of(actor: usize, to: &mut u32) -> *const u32 {
     make_handle(to, actor)
-}
-
-// Effects that do something else than to change values.
-
-fn worked(what: &'static str, seconds: f32) {
-    with(|it| it.stage.did.push(Did::Worked { what, seconds }));
-}
-
-extern "win64" fn start(_: usize) {
-    worked("start", 0.0);
-}
-
-extern "win64" fn go_on(_: usize, seconds: f32) {
-    worked("go on", seconds);
-}
-
-extern "win64" fn finish(_: usize) {
-    worked("finish", 0.0);
-}
-
-type Maker = unsafe extern "win64" fn(usize, usize, usize, usize);
-
-/// Makes an effect whose work is only written down.
-unsafe fn make(maker: usize, caster: usize, magic: usize, effect: usize) -> usize {
-    /// The places of `Start`, `Update` and `Finish` in the table of an effect, and how long that is.
-    const FUNCTIONS: [(usize, *const c_void); 3] =
-        [(0xb0, start as *const c_void), (0x28, go_on as *const c_void), (0xb8, finish as *const c_void)];
-    let object = zeros(0x100);
-    // SAFETY: the constructors have this signature, and no table of an effect is longer.
-    unsafe {
-        mem::transmute::<usize, Maker>(maker)(object, caster, magic, effect);
-        change_table::<41>(object, &FUNCTIONS);
-    }
-    object
 }
 
 /// Gives an object a table of functions of its own, which has some others. What describes the class is in front of the
@@ -537,31 +544,6 @@ pub unsafe fn change_table<const N: usize>(object: usize, functions: &[(usize, *
     }
 }
 
-unsafe extern "win64" fn make_other(caster: usize, magic: usize, effect: usize) -> usize {
-    // SAFETY: the arguments are those of the constructor.
-    unsafe { make(at::MAKE_EFFECT, caster, magic, effect) }
-}
-
-unsafe extern "win64" fn make_about_a_value(caster: usize, magic: usize, effect: usize) -> usize {
-    // SAFETY: as above.
-    unsafe { make(at::MAKE_VALUE_EFFECT, caster, magic, effect) }
-}
-
-/// For effects that steer how somebody feels: those from two hands do not stay apart.
-unsafe extern "win64" fn make_feeling(caster: usize, magic: usize, effect: usize) -> usize {
-    const KEEPS_APART: usize = 0xa0;
-    // SAFETY: as above, and the table is a copy of its own.
-    unsafe {
-        let object = make(at::MAKE_VALUE_EFFECT, caster, magic, effect);
-        write(read::<usize>(object) + KEEPS_APART, nothing as *const c_void);
-        object
-    }
-}
-
-extern "win64" fn accept(_: usize) -> bool {
-    true
-}
-
 /// Stands in for `CastSpellImmediate` of the casters, which the game calls to cast something else beside an effect.
 pub extern "win64" fn cast(caster: usize, magic: usize, _: bool, target: usize) {
     const ACTOR: usize = 0xb8;
@@ -572,33 +554,15 @@ pub extern "win64" fn cast(caster: usize, magic: usize, _: bool, target: usize) 
     });
 }
 
-/// Effects whose work is done by the game. All others only write down what they are told.
-const KEPT: [A; 7] =
-    [A::ValueModifier, A::PeakValueModifier, A::DualValueModifier, A::Absorb, A::Damage, A::Immunity, A::Stimpak];
-const ABOUT_A_VALUE: [A; 8] = [
-    A::AccumulatingMagnitude,
-    A::Darkness,
-    A::EnhanceWeapon,
-    A::Invisibility,
-    A::Chameleon,
-    A::Jetpack,
-    A::NightEye,
-    A::Paralyze,
-];
-const FEELINGS: [A; 6] = [A::Calm, A::Demoralize, A::Frenzy, A::Rally, A::Banish, A::TurnUndead];
-
-fn has(list: &[Archetype], number: usize) -> bool {
-    list.iter().any(|&archetype| archetype as usize == number)
-}
-
 /// Whether the game takes for granted that an effect with this archetype has a value.
 pub fn needs_value(archetype: Archetype) -> bool {
-    [&KEPT[..], &ABOUT_A_VALUE, &FEELINGS].iter().any(|list| list.contains(&archetype))
+    Nature::of(archetype).traits.contains(Traits::CHANGES_VALUE)
+        || matches!(archetype, Archetype::Damage | Archetype::Immunity | Archetype::Darkness)
 }
 
 /// Cuts effects off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 49] = [
+    const FUNCTIONS: [(usize, *const c_void); 50] = [
         (0x1_401b_2e10, name as *const c_void),
         (0x1_4002_3740, find_by_handle as *const c_void),
         (0x1_4002_3870, find_by_handle as *const c_void),
@@ -617,6 +581,7 @@ pub fn prepare(game: &mut Game) {
         (0x1_40d0_9a20, save_number as *const c_void),
         (0x1_40d0_9aa0, save_form as *const c_void),
         (0x1_40d0_6bc0, load_number as *const c_void),
+        (0x1_40d0_64c0, loaded as *const c_void),
         // What a save knows of forms that change.
         (0x1_40cd_df70, nothing as *const c_void),
         (0x1_40cd_d160, nothing as *const c_void),
@@ -624,8 +589,8 @@ pub fn prepare(game: &mut Game) {
         (0x1_40d1_dc90, time_scale as *const c_void),
         (0x1_4015_2c90, form_by_number as *const c_void),
         (0x1_40d5_c370, displace_at_once as *const c_void),
-        // Whether the cell of somebody is there.
-        (0x1_403b_30f0, yes as *const c_void),
+        // The model of a cell, which has no parts here.
+        (0x1_403b_30f0, empty_model as *const c_void),
         (0x1_406a_1f70, skill as *const c_void),
         (0x1_4007_8320, nothing as *const c_void),
         (0x1_403f_b100, wears as *const c_void),
@@ -655,54 +620,12 @@ pub fn prepare(game: &mut Game) {
         (0x1_4039_6840, nothing as *const c_void),
         (0x1_412b_e320, nothing as *const c_void),
     ];
-    /// Those whose check looks at more than whether it is somebody who lives.
-    const CHECKED_ELSEWHERE: [A; 20] = [
-        A::Dispel,
-        A::Disarm,
-        A::CommandSummoned,
-        A::Light,
-        A::Lock,
-        A::Open,
-        A::DetectLife,
-        A::Telekinesis,
-        A::Paralyze,
-        A::Reanimate,
-        A::SoulTrap,
-        A::TurnUndead,
-        A::Guide,
-        A::Stagger,
-        A::SlowTime,
-        A::EnhanceWeapon,
-        A::SpawnScriptedReference,
-        A::Disguise,
-        A::PermanentReanimate,
-        A::Cloak,
-    ];
-    const ARCHETYPES: usize = A::Chameleon as usize + 1;
-
     casters::prepare(game);
+    theirs::prepare(game);
     for (address, function) in FUNCTIONS {
         // SAFETY: the stand-ins take the arguments of the originals that they look at. Tests of this program do not
         // need the originals.
         unsafe { game.replace(address, function) };
-    }
-    for number in 0..ARCHETYPES {
-        // SAFETY: the lists have a function for each archetype.
-        unsafe {
-            if !has(&KEPT, number) {
-                let maker = if has(&FEELINGS, number) {
-                    make_feeling as *const c_void
-                } else if has(&ABOUT_A_VALUE, number) {
-                    make_about_a_value as *const c_void
-                } else {
-                    make_other as *const c_void
-                };
-                write(at::MAKERS + 8 * number, maker);
-            }
-            if has(&CHECKED_ELSEWHERE, number) {
-                write(at::CHECKS + 8 * number, accept as *const c_void);
-            }
-        }
     }
     // SAFETY: a pointer to the menus, which count at 0x1e0 how many of them stop the time. The function has no
     // arguments and makes the list of default objects, which is a form, so that it cannot be made later.
@@ -744,7 +667,8 @@ pub fn set_names(plugins: &Plugins) {
         crate::magic(plugins).into_iter().map(|(id, _)| (id, crate::address(plugins, id))).chain(effects).collect();
     let name = |base: &Form<MagicEffect>| CString::new(base.data.title.clone().unwrap_or_default()).unwrap();
     let names = forms.magic_effects.iter().map(|base| (base.id, name(base))).collect();
-    with(|it| (it.names, it.magic) = (names, magic));
+    let values = forms.actor_values.iter().map(|value| (value.id, plugins.theirs(value))).collect();
+    with(|it| (it.names, it.magic, it.values) = (names, magic, values));
 }
 
 /// Gives conditions the same numbers in the game and here: those of the effects of all magic, and those of the effects
@@ -793,9 +717,20 @@ pub fn finish_effects(plugins: &Plugins, game: &Game) {
     }
 }
 
+/// The same actor in more memory, as the player has more parts than others.
+fn with_room_for_player(actor: usize) -> usize {
+    const ACTOR: usize = 0x490;
+    const PLAYER: usize = 0xe10;
+    let player = zeros(PLAYER);
+    // SAFETY: an actor has this size. None of its parts points to another one of them.
+    unsafe { ptr::copy_nonoverlapping(actor as *const u8, player as *mut u8, ACTOR) };
+    player
+}
+
 /// An actor of the game whose values and effects are the test's.
 pub fn actor(game: &Game, id: FormId) -> usize {
     let GameForm { address: actor } = game.create_form(Tag(*b"ACHR")).expect("an actor");
+    let actor = with_room_for_player(actor);
     // SAFETY: the places of an actor's parts, and the tables have at least these sizes.
     unsafe {
         change_table::<0x151>(
@@ -808,6 +743,7 @@ pub fn actor(game: &Game, id: FormId) -> usize {
             ],
         );
         change_table::<0x151>(actor, &casters::OF_ACTOR);
+        change_table::<0x151>(actor, &theirs::OF_ACTOR);
         casters::make(game, actor);
         change_table::<14>(
             actor + place::TARGET,
@@ -820,12 +756,14 @@ pub fn actor(game: &Game, id: FormId) -> usize {
                 (0x58, turned as *const c_void),
             ],
         );
+        change_table::<14>(actor + place::TARGET, &theirs::OF_TARGET);
         change_table::<12>(
             actor + place::VALUES,
             &[
                 (0x8, value as *const c_void),
                 (0x10, permanent_value as *const c_void),
                 (0x30, change as *const c_void),
+                (0x38, theirs::modifier as *const c_void),
                 (0x40, restore as *const c_void),
                 (0x50, is_player as *const c_void),
             ],
@@ -860,6 +798,7 @@ pub fn begin(game: &Game, stage: &Stage, people: &[usize], bases: &[usize]) {
             write(actor + place::CELL, actor);
             write(actor + place::BITS, if person.is_in_water { IN_WATER } else { 0 });
         }
+        theirs::begin(game, people, stage);
         for player in at::PLAYER {
             *game.global::<usize>(player) = stage.player.map_or(0, |player| people[player]);
         }
@@ -867,15 +806,30 @@ pub fn begin(game: &Game, stage: &Stage, people: &[usize], bases: &[usize]) {
         *game.global::<usize>(at::FORMS) = zeros(0x1020);
         *game.global::<u32>(at::INTERVAL_IS_KNOWN) = 0;
     }
+    with(Theirs::set_states);
 }
 
 /// Changes what the stand-ins answer from, and gives what they wrote down since the last time.
 pub fn take_log(change: impl FnOnce(&mut Stage)) -> Vec<Did> {
     with(|it| {
+        theirs::look(it);
         change(&mut it.stage);
         it.set_states();
         mem::take(&mut it.stage.did)
     })
+}
+
+/// The bodies of people and what is around them now.
+pub fn surroundings() -> (Vec<Body>, Around) {
+    with(|it| {
+        theirs::look(it);
+        (it.stage.people.iter().map(|person| person.body.clone()).collect(), it.stage.around.clone())
+    })
+}
+
+/// What was added to the values of each of the people.
+pub fn values() -> Vec<HashMap<FormId, [f32; 3]>> {
+    with(|it| it.stage.people.iter().map(|person| person.values.clone()).collect())
 }
 
 /// Lets menus stop the time, or not.
@@ -914,6 +868,7 @@ struct AddTarget<'a> {
 struct Callback {
     functions: *const [*const c_void; 2],
     cast: Cast,
+    room: Option<Vec3>,
 }
 
 const FUNCTIONS_OF_CALLBACK: [*const c_void; 2] = [nothing as *const c_void, take_cast as *const c_void];
@@ -923,6 +878,7 @@ unsafe extern "win64" fn take_cast(callback: &Callback, effect: usize) {
     const BOTH_HANDS: u32 = 1 << 12;
     const MAGNITUDE: usize = 0x80;
     const MARKS: usize = 0x84;
+    const SET_PLACE: usize = 0x50;
     // SAFETY: the places of an effect, and the signatures of the original.
     unsafe {
         let marks = read::<u32>(effect + MARKS) & !BOTH_HANDS;
@@ -937,6 +893,10 @@ unsafe extern "win64" fn take_cast(callback: &Callback, effect: usize) {
         adjust(effect, callback.cast.strength, callback.cast.only_hostile);
         if let Some(strength) = callback.cast.both_hands_strength {
             adjust(effect, strength, false);
+        }
+        if let Some(room) = callback.room {
+            let set_place: usize = read(read::<usize>(effect) + SET_PLACE);
+            mem::transmute::<usize, unsafe extern "win64" fn(usize, &[f32; 3])>(set_place)(effect, &room.to_array());
         }
     }
 }
@@ -962,7 +922,7 @@ pub fn hit(
         magic,
         effect,
         object: hit.object.map_or(0, |object| crate::address(plugins, object)),
-        callback: &Callback { functions: &FUNCTIONS_OF_CALLBACK, cast: hit.cast },
+        callback: &Callback { functions: &FUNCTIONS_OF_CALLBACK, cast: hit.cast, room: hit.room },
         collector: &mut collector,
         position: [0.0; 3],
         magnitude: hit.cast.magnitude.unwrap_or(recorded),
@@ -995,10 +955,10 @@ unsafe fn magnitude_of(effect: usize) -> f32 {
 /// Lets time go by for one of the game's people.
 pub fn update(people: &[usize], who: usize, seconds: f32) {
     // SAFETY: the signature of `MagicTarget::UpdateTarget`.
-    unsafe {
+    remove_later(|| unsafe {
         let update = mem::transmute::<usize, unsafe extern "win64" fn(usize, f32)>(at::UPDATE);
         update(people[who] + place::TARGET, seconds);
-    }
+    });
 }
 
 /// Something that ends effects or asks about them. People and effects are places in their lists.
@@ -1174,16 +1134,33 @@ pub fn load(game: &Game, who: usize, saved: &[u8]) {
     let mut loading = Loading::new(saved);
     // SAFETY: a buffer begins with its table of functions.
     unsafe { write((&raw mut loading).expose_provenance(), functions.as_ptr()) };
-    let list = with(|it| it.lists[who]);
+    let list = with(|it| {
+        it.loaded = it.people[who];
+        it.lists[who]
+    });
+    let before = values();
     // SAFETY: the signatures of the functions of `ActiveEffectList`, and a flag of what holds the forms.
     unsafe {
         let is_clearing = *game.global::<usize>(at::FORMS) + IS_CLEARING;
         write(is_clearing, true);
         game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(LOAD)(list, &mut loading);
         write(is_clearing, false);
+        // Some effects give back what they did as the list becomes empty. The save has the values of people as well,
+        // which are not loaded here.
+        with(|it| {
+            it.stage.did.clear();
+            for (person, values) in it.stage.people.iter_mut().zip(before) {
+                person.values = values;
+            }
+        });
         assert_eq!(loading.position as usize, saved.len());
+        theirs::blame_again(list);
         game.function::<unsafe extern "win64" fn(usize, &mut Loading<'_>)>(FINISH)(list, &mut loading);
     }
+}
+
+extern "win64" fn loaded(_: usize) -> usize {
+    with(|it| it.loaded)
 }
 
 // How numbers of forms are written is compared elsewhere: see the tests of saves.
@@ -1210,7 +1187,7 @@ extern "win64" fn save_form(saving: usize, form: usize, _: u32) {
     save_number(saving, id_of(form).0, 0);
 }
 
-extern "win64" fn load_number(loading: &mut Loading<'_>, to: &mut u32) -> bool {
+pub extern "win64" fn load_number(loading: &mut Loading<'_>, to: &mut u32) -> bool {
     const DATA: usize = 8;
     with(|it| {
         // SAFETY: the data of a `Loading`, which has three bytes here.
@@ -1318,6 +1295,8 @@ pub struct Seen {
     pub value: Option<(FormId, f32)>,
     /// The place in the list of the next one in its row.
     pub next: Option<usize>,
+    /// What only its kind remembers.
+    pub memory: Vec<u32>,
 }
 
 /// The effects of one of the game's people.
@@ -1335,16 +1314,7 @@ pub fn effects(people: &[usize], who: usize, archetype_of: impl Fn(FormId, usize
             let caster = actor_of(read(effect + 0x38));
             release(caster);
             let target = at(0x58) - place::TARGET;
-            let is_about_a_value = matches!(
-                archetype,
-                Archetype::ValueModifier
-                    | Archetype::PeakValueModifier
-                    | Archetype::DualValueModifier
-                    | Archetype::Absorb
-                    | Archetype::Damage
-                    | Archetype::Immunity
-                    | Archetype::Stimpak
-            );
+            let is_about_a_value = needs_value(archetype);
             let next = if archetype == Archetype::PeakValueModifier { at(0xa8) } else { 0 };
             Seen {
                 magic: id_of(magic),
@@ -1360,6 +1330,7 @@ pub fn effects(people: &[usize], who: usize, archetype_of: impl Fn(FormId, usize
                 hand: read(effect + 0x90),
                 value: is_about_a_value.then(|| (id_of(at(0x98)), read(effect + 0xa0))),
                 next: effects.iter().position(|&other| other == next),
+                memory: memory::theirs(effect, archetype),
             }
         };
         effects.iter().map(see).collect()

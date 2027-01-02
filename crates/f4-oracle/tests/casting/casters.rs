@@ -14,6 +14,7 @@ use f4_oracle::{game::Game, records::GameForm};
 use crate::{
     original::{self, id_of, place, read, with, write, zeros},
     stage::{self, Did},
+    theirs,
     world::World as Plugins,
 };
 
@@ -135,7 +136,7 @@ extern "win64" fn is_heard(caster: usize, _: usize) {
 /// The reason why one cannot cast is a text of a setting. What else the player reads here is put together.
 extern "win64" fn read_message(text: *const c_char, _: *const c_char, _: bool, _: bool) {
     const PROGRAM: Range<usize> = 0x1_4000_0000..0x1_5000_0000;
-    if PROGRAM.contains(&text.addr()) {
+    if !theirs::show_message(text.addr()) && PROGRAM.contains(&text.addr()) {
         log(Did::Read);
     }
 }

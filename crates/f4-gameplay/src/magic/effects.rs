@@ -235,14 +235,25 @@ impl<'a, W: World> Affected<'a, W> {
         match self.deed(key) {
             Some(Deed::Obedience(_)) => self.leave_obedience(key),
             Some(Deed::SlowTime(_)) => self.world.slow_time(0.0, 1.0),
+            Some(Deed::Summoning(_)) => {
+                let target = self.effects.get(key).and_then(|active| self.world.actor(active.target));
+                if let Some(target) = target {
+                    self.world.forget_command(target);
+                }
+            }
             _ => {}
         }
     }
 
-    /// An effect came back with a saved game, and everybody is there now.
+    /// An effect came back with a saved game, and everybody is there now. Gives whether it goes on.
+    pub(super) fn begin_loading_deed(&mut self, key: EffectKey) -> bool {
+        self.finish_loading_obedience(key);
+        self.finish_loading_weapons(key)
+    }
+
+    /// The same, after what all effects do then.
     pub(super) fn finish_loading_deed(&mut self, key: EffectKey) {
         match self.deed(key) {
-            Some(Deed::Obedience(_)) => self.finish_loading_obedience(key),
             Some(Deed::Summoning(_)) => self.finish_loading_summons(key),
             Some(Deed::Disguise(_)) => self.finish_loading_disguise(key),
             Some(_) => {}

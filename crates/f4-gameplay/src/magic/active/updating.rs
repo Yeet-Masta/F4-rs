@@ -18,14 +18,16 @@ impl<'a, W: World> Affected<'a, W> {
     pub fn update(&mut self, seconds: f32) {
         self.effects.waiting = Some(Vec::new());
         self.effects.leaving = Some(Vec::new());
+        let mut over = Vec::new();
         for key in self.effects.keys() {
             self.update_one(key, seconds);
             let gone = Marks::REMOVED;
             if self.effects.get(key).is_some_and(|active| active.marks & (gone | Marks::MOVES) == gone) {
-                self.effects.leaving.get_or_insert_default().push(key);
+                over.push(key);
             }
         }
-        for key in self.effects.leaving.take().unwrap_or_default() {
+        // Those that other effects ended go first.
+        for key in self.effects.leaving.take().unwrap_or_default().into_iter().chain(over) {
             self.remove(key);
         }
         for waiting in self.effects.waiting.take().unwrap_or_default().into_iter().rev() {
@@ -288,12 +290,12 @@ impl<'a, W: World> Affected<'a, W> {
             let was_active = active.is_active();
             let holds = active.condition != Condition::Fails;
             self.turn(key, holds);
-            self.hide_disguise(key);
             if was_active && !holds {
                 self.notice(key, Notice::Vanishes);
             } else if !was_active && holds {
                 self.unmark(key, Marks::QUIET);
             }
+            self.hide_disguise(key, was_active);
         }
     }
 
@@ -496,7 +498,7 @@ impl<'a, W: World> Affected<'a, W> {
         self.world.tell(Event::EffectChanged { caster, target, number, is_active });
     }
 
-    pub(super) fn notice(&mut self, key: EffectKey, notice: Notice) {
+    pub(in crate::magic) fn notice(&mut self, key: EffectKey, notice: Notice) {
         if let Some(active) = self.effects.get(key) {
             self.world.notice(self.whose, (key, active), notice);
         }

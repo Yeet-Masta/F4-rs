@@ -81,8 +81,8 @@ pub trait Deeds {
     /// They break off what they say.
     fn stop_talking(&mut self, who: ActorKey);
 
-    /// They may get up.
-    fn release_body(&mut self, who: ActorKey);
+    /// They do not count as having fallen any more, so that it does not hurt when they get up.
+    fn forget_fall(&mut self, who: ActorKey);
 
     /// Whether there is anything about them that a trap for souls could take.
     fn has_soul(&self, who: ActorKey) -> bool;
