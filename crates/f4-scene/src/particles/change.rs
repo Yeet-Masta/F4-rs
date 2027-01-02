@@ -1,13 +1,14 @@
 //! What happens to particles while they live.
 
-use f4_core::random::Random;
+use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::particles::{ColorModifier, FrameModifier, RotationModifier};
-use glam::{Vec3, Vec4Swizzles};
+use glam::{Mat3, Vec3, Vec4Swizzles};
 
 use super::{
     Particle,
     collide::Collider,
     emit::{about, any_direction},
+    speed::{Carried, Inherited},
 };
 
 /// A direction and a place that forces go by, in the space of the particles.
@@ -60,6 +61,8 @@ pub enum Change {
         turn: RotationModifier,
         /// Whether each has an axis. All others turn about the direction to the camera.
         has_axes: bool,
+        /// Whether they start turned to where they fly, as the camera sees it.
+        follows_flight: bool,
     },
     /// Lets the wind push them, by this factor.
     Wind(f32),
@@ -111,6 +114,17 @@ pub enum Change {
         /// Factor for the size at the end.
         size: f32,
     },
+    /// Gives new ones the speed of something that moves.
+    Inherit(Inherited),
+    /// Lets all of them go along with something that moves.
+    Carry(Carried),
+    /// Puts those that leave a box back in on its other side.
+    Recycle {
+        /// The corner of the box with the lowest coordinates, and its axes.
+        corner: Transform,
+        /// How long its sides are.
+        size: Vec3,
+    },
 }
 
 /// What a change goes by.
@@ -126,7 +140,7 @@ pub struct Moment {
 
 impl Change {
     /// Changes all particles.
-    pub fn apply(&self, particles: &mut Vec<Particle>, moment: &Moment, random: &mut Random) {
+    pub fn apply(&mut self, particles: &mut Vec<Particle>, moment: &Moment, random: &mut Random) {
         let now = moment.now;
         match self {
             Self::Age => grow_older(particles, now),
@@ -146,10 +160,10 @@ impl Change {
             Self::Turn { .. } => particles.iter_mut().for_each(|particle| turn(particle, now)),
             Self::Wind(strength) => {
                 for particle in particles {
-                    particle.velocity += moment.wind * (particle.since(now) * strength);
+                    particle.velocity += moment.wind * (particle.since(now) * *strength);
                 }
             }
-            &Self::Gravity { axis, to_point, strength, turbulence, decay } => {
+            &mut Self::Gravity { axis, to_point, strength, turbulence, decay } => {
                 for particle in particles {
                     let pull = pull(&axis, to_point, strength, decay, particle.position, turbulence != 0.0);
                     let mut vary = || random.between(-1.0, 1.0) * turbulence;
@@ -158,7 +172,7 @@ impl Change {
                     particle.velocity += (pull + varied) * particle.since(now);
                 }
             }
-            &Self::Drag { axis, percentage, range, falloff } => {
+            &mut Self::Drag { axis, percentage, range, falloff } => {
                 for particle in particles {
                     let distance = particle.position.distance(axis.origin);
                     let share = if distance <= range { 1.0 } else { 1.0 - (distance - range) / (falloff - range) };
@@ -170,7 +184,7 @@ impl Change {
                     }
                 }
             }
-            &Self::Bomb { axis, speed, decay, decay_kind, symmetry } => {
+            &mut Self::Bomb { axis, speed, decay, decay_kind, symmetry } => {
                 for particle in particles {
                     let push = push(&axis, decay, decay_kind, symmetry, particle.position);
                     particle.velocity += push * (speed * particle.since(now));
@@ -178,14 +192,25 @@ impl Change {
             }
             Self::Collide(colliders) => Collider::bounce_all(colliders, particles, moment),
             Self::Distance { .. } => {}
+            Self::Inherit(speed) => speed.measure(now),
+            Self::Carry(speed) => speed.carry(particles, now),
+            Self::Recycle { corner, size } => recycle(corner, *size, particles),
         }
     }
 
-    /// Sets up a new particle.
-    pub fn start(&self, particle: &mut Particle, random: &mut Random) {
-        let Self::Turn { turn, has_axes } = self else { return };
-        if *has_axes {
+    /// Sets up a new particle. `camera` has its directions to the right, up and forward.
+    pub fn start(&mut self, particle: &mut Particle, camera: &Mat3, random: &mut Random) {
+        let (turn, has_axes, follows_flight) = match self {
+            Self::Turn { turn, has_axes, follows_flight } => (turn, *has_axes, *follows_flight),
+            Self::Inherit(speed) => return speed.start(particle, random),
+            Self::Carry(speed) => return speed.start(particle),
+            _ => return,
+        };
+        if has_axes {
             particle.axis = if turn.random_axis { any_direction(random) } else { turn.axis };
+        }
+        if follows_flight {
+            turn.angle[0] = angle_of_flight(particle.velocity, camera);
         }
         particle.angle = about(turn.angle, random);
         let speed = about(turn.speed, random);
@@ -262,6 +287,26 @@ fn turn(particle: &mut Particle, now: f32) {
     }
 }
 
+/// How far something is turned from the camera's upper side to where it flies, as the camera sees it.
+fn angle_of_flight(velocity: Vec3, camera: &Mat3) -> f32 {
+    /// How far the axis of the turn can be from where the camera looks, if it turns the other way.
+    const SAME_WAY: f32 = 0.5;
+    let (right, up, forward) = (camera.x_axis, camera.y_axis, camera.z_axis);
+    let flight = velocity.normalize_or_zero();
+    let seen = (up * flight.dot(up) + right * flight.dot(right)).normalize_or_zero();
+    let angle = seen.dot(up).clamp(-1.0, 1.0).acos();
+    let axis = seen.cross(up).normalize_or_zero();
+    if axis.distance(forward) < SAME_WAY { std::f32::consts::TAU - angle } else { angle }
+}
+
+fn recycle(corner: &Transform, size: Vec3, particles: &mut [Particle]) {
+    let into_box = corner.inverse();
+    for particle in particles {
+        let inside = into_box.point(particle.position);
+        particle.position = corner.point(((inside % size) + size) % size);
+    }
+}
+
 /// How gravity changes the speed of a particle in a second.
 fn pull(axis: &Axis, to_point: bool, strength: f32, decay: f32, position: Vec3, varies: bool) -> Vec3 {
     /// The unit of `strength`.
@@ -304,4 +349,32 @@ fn push(axis: &Axis, decay: f32, decay_kind: Decay, symmetry: Symmetry, position
         _ => away.normalize_or_zero(),
     };
     direction * share
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn particles_start_turned_to_where_they_fly() {
+        use std::f32::consts::{FRAC_PI_2, PI};
+        // A camera that looks along y, with x to the right and z up.
+        let camera = Mat3::from_cols(Vec3::X, Vec3::Z, Vec3::Y);
+        let angles = [Vec3::Z, Vec3::X, Vec3::NEG_Z, Vec3::NEG_X].map(|flight| {
+            // What goes away from the camera does not count.
+            angle_of_flight(flight * 20.0 + Vec3::Y * 7.0, &camera)
+        });
+        let expected = [0.0, FRAC_PI_2, PI, 3.0 * FRAC_PI_2];
+        assert!(angles.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1e-3), "{angles:?}");
+    }
+
+    #[test]
+    fn particles_come_back_on_the_other_side_of_the_box() {
+        let corner = Transform { translation: Vec3::new(100.0, 0.0, 0.0), ..Transform::IDENTITY };
+        let at = |x: f32, y: f32| Particle { position: Vec3::new(x, y, 5.0), ..Particle::default() };
+        let mut particles = [at(105.0, 5.0), at(99.0, 21.0), at(131.0, -3.0)];
+        recycle(&corner, Vec3::new(20.0, 10.0, 10.0), &mut particles);
+        let places = particles.map(|particle| (particle.position.x, particle.position.y));
+        assert_eq!(places, [(105.0, 5.0), (119.0, 1.0), (111.0, 7.0)]);
+    }
 }

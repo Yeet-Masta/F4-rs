@@ -6,7 +6,7 @@ use f4_core::{maths::Transform, random::Random};
 use f4_formats::nif::particles::Emitter;
 use glam::Vec3;
 
-use super::{Particle, clock::Burst};
+use super::{Particle, body::BodySurface, clock::Burst};
 
 /// Where particles start, in the space of the object that they come from.
 #[derive(Clone, Debug)]
@@ -27,6 +27,8 @@ pub enum Source {
     },
     /// On triangles.
     Surface(Surface),
+    /// On the skin of somebody.
+    Body(BodySurface),
 }
 
 /// The surfaces that particles come from.
@@ -78,7 +80,7 @@ impl<T: Copy> Choice<T> {
     }
 
     /// One of them. There is no need for a random number if there is no choice.
-    fn pick(&self, random: &mut Random) -> Option<T> {
+    pub fn pick(&self, random: &mut Random) -> Option<T> {
         if self.items.len() <= 1 {
             return self.items.first().map(|&(_, item)| item);
         }
@@ -153,6 +155,7 @@ impl Source {
                 Vec3::new(radius * cosine, radius * sine, (random.unit() - 0.5) * height)
             }
             Self::Surface(surface) => return surface.start(velocity, random),
+            Self::Body(surface) => return surface.start(velocity, random),
         };
         Some((place.point(position), place.rotation * velocity))
     }
@@ -165,23 +168,15 @@ impl Surface {
         if self.along_normals {
             velocity = normal.normalize_or_zero() * velocity.length();
         }
-        let position = if self.anywhere {
-            let (from_first, to_last) = (random.unit().sqrt(), random.unit());
-            a * (1.0 - from_first) + b * ((1.0 - to_last) * from_first) + c * (to_last * from_first)
-        } else {
-            (a + b + c) / 3.0
-        };
+        let position = if self.anywhere { anywhere([a, b, c], random) } else { (a + b + c) / 3.0 };
         Some((place.point(position), place.rotation * velocity))
     }
 }
 
-/// How many particles to make, and how far apart.
-#[derive(Clone, Copy, Debug)]
-pub struct Births {
-    /// How many.
-    pub count: u16,
-    /// The time from one to the next.
-    pub interval: f32,
+/// A point on a triangle, where each is equally likely.
+pub fn anywhere([a, b, c]: [Vec3; 3], random: &mut Random) -> Vec3 {
+    let (from_first, to_last) = (random.unit().sqrt(), random.unit());
+    a * (1.0 - from_first) + b * ((1.0 - to_last) * from_first) + c * (to_last * from_first)
 }
 
 /// Counts particles to make, and keeps what is left of the last one.
@@ -191,14 +186,14 @@ pub struct Counter {
 }
 
 impl Counter {
-    /// How many particles there are to make. `share` is the factor for their number at this distance.
-    pub fn count(&mut self, burst: &Burst, share: f32) -> Births {
+    /// How old the particles are that there are to make, the youngest first. `share` is the factor for their number at
+    /// this distance.
+    pub fn count(&mut self, burst: &Burst, share: f32) -> Vec<f32> {
         /// The most at once.
         const MOST: u16 = 15;
-        let none = Births { count: 0, interval: 0.0 };
         let &Burst { from, to, start, stop, rate, .. } = burst;
         if rate <= 0.0 || start >= stop || to <= start || from >= stop {
-            return none;
+            return Vec::new();
         }
         let (current, previous) = (to.min(stop) - start, (from - start).max(0.0));
         let births = (share * rate * current - share * rate * previous).max(0.0);
@@ -208,7 +203,8 @@ impl Counter {
             self.rest -= 1.0;
             whole += 1.0;
         }
-        Births { count: (whole as u16).min(MOST), interval: 1.0 / (share * rate) }
+        let interval = 1.0 / (share * rate);
+        (0..(whole as u16).min(MOST)).map(|index| f32::from(index) * interval).collect()
     }
 }
 
@@ -217,9 +213,9 @@ mod tests {
     use super::*;
 
     /// How many particles an emitter makes in the tenth of a second after 10 seconds, at 100 in a second.
-    fn births(share: f32) -> u16 {
+    fn births(share: f32) -> usize {
         let burst = Burst { now: 10.1, from: 10.0, to: 10.1, start: 0.0, stop: 20.0, rate: 100.0 };
-        Counter { rest: 0.5 }.count(&burst, share).count
+        Counter { rest: 0.5 }.count(&burst, share).len()
     }
 
     #[test]
