@@ -21,7 +21,7 @@ pub use self::{
     opening::Kind,
 };
 use super::{
-    Scene, Widget,
+    Make, Place, Scene, Widget,
     modes::Part,
     panel::Panel,
     rollover::{self, ACTIVATE, PromptButton, READY_WEAPON, Remapped},
@@ -101,6 +101,11 @@ pub(crate) fn line_of_text(text: &str) -> Shown {
 pub trait Host: rollover::Host + Knows<Contents> {
     /// The settings.
     fn quick_container(&self) -> &Settings;
+}
+
+/// The part for the small list, with its place.
+pub fn parts<E: Host>() -> [(Place, Make<E>); 1] {
+    [(Place::QuickContainer, |scene, clip| Box::new(QuickContainer::new(scene, clip)))]
 }
 
 /// The part of the HUD with the small list of a container.

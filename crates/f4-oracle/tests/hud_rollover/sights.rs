@@ -8,11 +8,14 @@ use std::{
 
 use f4_core::random::Random;
 use f4_oracle::game::Game;
-use f4_ui::hud::rollover::{
-    command::{Command, Errand, Words},
-    sight::{Buttons, Choice, Commanded, Condition, Found, Kind, Person, Player, Sight, Target, Weapon},
+use f4_ui::{
+    hud::rollover::{
+        command::{Errand, Words},
+        sight::{Commanded, Condition, Found, Kind, Person, Player, Sight, Target, Weapon},
+    },
+    menus::prompt::choices::{Choice, Rollover, Slot},
 };
-use f4_world::ReferenceKey;
+use f4_world::{CommandKind, ReferenceKey};
 use slotmap::SlotMap;
 
 use super::{
@@ -336,8 +339,8 @@ pub struct Case {
     pub found: Found,
     pub target: Option<Target<'static>>,
     pub player: Player<'static>,
-    pub buttons: Option<Buttons>,
-    pub choices: Vec<Choice<'static>>,
+    pub buttons: Option<Rollover>,
+    pub choices: Vec<Choice<()>>,
     pub door: Option<String>,
     pub is_companion_menu_open: bool,
     pub is_suppressed: bool,
@@ -345,7 +348,7 @@ pub struct Case {
 }
 
 impl Case {
-    pub fn sight<'a>(&'a self, words: &'a Words) -> Sight<'a> {
+    pub fn sight<'a>(&'a self, words: &'a Words) -> Sight<'a, ()> {
         Sight {
             found: self.found,
             target: self.target.clone(),
@@ -459,21 +462,25 @@ impl Scene {
             });
         }
         let errand = target.as_ref().map(|target| &target.errand);
-        answers.command_text =
-            player.command.and_then(|command| command.text(errand, &words)).map(|text| CString::new(&*text).unwrap());
+        answers.command_text = player
+            .command
+            .and_then(|command| words.of_command(command, errand))
+            .map(|text| CString::new(&*text).unwrap());
 
-        let buttons = once_in(3, random).then(|| one_of(&[Buttons::One, Buttons::Two, Buttons::Other], random));
+        let buttons = once_in(3, random).then(|| one_of(&[Rollover::One, Rollover::Two], random));
         let number = match buttons {
-            None | Some(Buttons::One) => 0_u32,
-            Some(Buttons::Two) => 1,
-            Some(Buttons::Other) => 2,
+            None | Some(Rollover::One) => 0_u32,
+            Some(Rollover::Two) => 1,
         };
         self.set_event(0x458, 4, buttons.is_some(), |value| set(value, 0, number));
         // The game reads beyond the list if there are fewer.
-        let choices: Vec<_> = (0..2)
-            .map(|_| Choice {
+        let choices: Vec<_> = [Slot::A, Slot::X]
+            .into_iter()
+            .map(|slot| Choice {
+                slot,
                 text: one_of(&["Hotwire", "Generator\nBlow up", "", "\nPet", "Dogmeat\n"], random).into(),
                 is_enabled: once_in(2, random),
+                source: (),
             })
             .collect();
         answers.choices =
@@ -570,7 +577,7 @@ impl Scene {
             Commanded { name: name.into(), is_down, talks_when_down }
         });
         let number = random.below(14);
-        let command = Command::from_number(number);
+        let command = CommandKind::from_number(number);
         self.set_event(0x438, 4, true, |value| set(value, 0, number));
         let is_talking = once_in(6, random);
         set(self.topics, IS_TALKING, is_talking);

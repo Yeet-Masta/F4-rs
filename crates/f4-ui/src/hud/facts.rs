@@ -3,7 +3,8 @@
 //! [`Facts`] has every value that a part of the HUD asks for, and lives as long as the game that is played. Values come
 //! from two sides:
 //!
-//! - In each frame, [`Facts::update`] finds out most of them anew. It asks [`Senses`], in the order of the original.
+//! - In each frame, [`Facts::update`] finds out most of them anew. It asks [`Senses`], in the order of the original. What
+//!   the player looks at comes first, but only if it can be something else: see [`Facts::look_again`].
 //! - In between, others tell the rest: that the player reloads, sneaks or is hit, what people say, and so on.
 //!
 //! The game has to be a [`Host`], which has little more to do than to give the [`Facts`]. With that it has all that the
@@ -22,7 +23,7 @@ use super::{
     Player,
     ammo::{HeldWeapon, Reloaded, Supply, Throwables, WeaponState},
     compass::{self, Nearby},
-    crosshair::{Aim, IsCrime, Lens, Spread},
+    crosshair::{Lens, Spread},
     effects::{EffectIcons, ShownEffect},
     indicators::{Attackers, Blow, Car, Charge, Danger, Stance, find_explosives},
     markers::{Area, View},
@@ -32,15 +33,17 @@ use super::{
         ActionPointCosts, MeleeReleased, TooTired, Vitals,
         target::{self, Chooser, Targets},
     },
-    modes::Mode,
+    modes::{Mode, Part},
     notifications::{self, Around, Notice, Told},
     panel::Moment,
+    quick_container::{self, Inventory, Keeper, Now, Picked},
     radiation::{self, Change, Exposure, Source, Tick},
+    rollover::{self, Finder, Remapped, sight::Sight},
     subtitles::{self, Dialogue, Line},
     values::{Fact, saving::SaveNews, survival::LoweredDifficulty},
     widgets::{Condition, Explosives, Hits, LightIsOn, LowBattery, Stealth},
 };
-use crate::{objects::color::GameColors, pipboy::person::effects::EffectKey};
+use crate::{menus::prompt::choices::Choices, objects::color::GameColors, pipboy::person::effects::EffectKey};
 
 /// How it is with the player in one frame, as plain data.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -122,6 +125,25 @@ pub struct Screen {
 ///
 /// Whoever implements this borrows what it needs and not the [`Facts`], such as a struct with the world and the player.
 pub trait Senses: target::People + subtitles::People {
+    /// Who offers [choices](Self::choices).
+    type Source: Clone + PartialEq;
+
+    /// The container that the player looks at, if it is one.
+    fn picked(&self) -> Option<Picked>;
+
+    /// What the player and the game do, as far as the small list of a container has to know it.
+    fn now(&self) -> Now;
+
+    /// The things in containers.
+    fn things(&mut self) -> &mut dyn Inventory;
+
+    /// What perks, companions and scripts let the player do with what they look at.
+    fn choices(&self) -> &Choices<Self::Source>;
+
+    /// What the player looks at. Nobody reads its `buttons`, `choices`, `is_suppressed` and `shows_contents`, as the
+    /// [`Facts`] know these themselves.
+    fn sight(&self) -> Sight<'_, Self::Source>;
+
     /// How it is with the player.
     fn present(&self) -> Present;
 
@@ -157,8 +179,12 @@ pub trait Senses: target::People + subtitles::People {
 }
 
 /// What the rest of the game has to do after an [update](Facts::update), in this order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Deed {
+    /// What the small list of a container brings with it.
+    List(quick_container::Deed),
+    /// What the prompt brings with it.
+    Prompt(rollover::Told),
     /// Opens a box with [`LoweredDifficulty::TEXT`] and a button to close it.
     TellDifficulty,
     /// Lets one hear how much radiation there is.
@@ -197,10 +223,14 @@ pub struct Facts {
     pub tired: Fact<TooTired>,
     /// What the planned actions in V.A.T.S. cost.
     pub costs: Fact<ActionPointCosts>,
-    /// What the crosshair is for. Whoever finds out what the player looks at tells it, and the next one.
-    pub aim: Fact<Aim>,
-    /// Whether using that is a crime.
-    pub crime: Fact<IsCrime>,
+    /// The small list of the container that the player looks at. It takes buttons [before](Keeper::press) the prompt does.
+    pub keeper: Keeper,
+    /// The prompt for what the player looks at, whether using that is a crime, and what the crosshair is for.
+    pub finder: Finder,
+    /// Told each time that the player has changed which button does what.
+    pub remapped: Fact<Remapped>,
+    /// Whether the list and the prompt had to be hidden when the player last looked, or nothing if they have to look again.
+    looked: Option<bool>,
     /// What the player does, of which the last one counts. Only the HUD changes this.
     pub modes: Fact<Vec<Mode>>,
     /// Whether the battery of power armor is nearly empty. Only the cockpit changes this.
@@ -238,9 +268,10 @@ impl Facts {
         self.present = present;
         self.colors = self.settings.palette.colors(present.player.wears_power_armor);
         let now = moment.milliseconds;
+        let looked = self.look(senses);
         let Self { settings, told, modes, .. } = self;
         let modes = modes.get().map_or(&[][..], Vec::as_slice);
-        let mut deeds = Vec::new();
+        let mut deeds = looked;
 
         told.subtitles.update(present.is_in_dialogue, &settings.reading, senses);
         self.saving.update(now);
@@ -274,6 +305,42 @@ impl Facts {
         self.condition.update(present.condition);
         self.nearby.update(&senses.surroundings(), &settings.nearby, &settings.compass.markers);
         deeds
+    }
+
+    /// Lets the next [update](Self::update) find out anew what the player looks at.
+    ///
+    /// Somebody has to call this whenever something changes that is in [`Picked`], [`Now`], [`Choices`] or a [`Sight`], when
+    /// things go from one to another, after a button for the list, and when a menu closes that stops the player. The facts
+    /// notice themselves when the HUD opens, and when its mode or a [menu](Keeper::note_menu) hides the list and the prompt.
+    pub fn look_again(&mut self) {
+        self.looked = None;
+    }
+
+    /// Finds out what the player looks at, if it can be something else. The list comes before the prompt, which is not there
+    /// while the list is.
+    fn look(&mut self, senses: &mut impl Senses) -> Vec<Deed> {
+        let modes = self.modes.get().map_or(&[][..], Vec::as_slice);
+        self.keeper.set_fitting(Part::ActivatePrompt.shown().is_shown(modes));
+        let is_suppressed = self.keeper.is_suppressed();
+        if self.looked.replace(is_suppressed) == Some(is_suppressed) {
+            return Vec::new();
+        }
+
+        let (picked, now) = (senses.picked(), senses.now());
+        // The list changes the things while it looks at the choices.
+        let choices = senses.choices().all().to_vec();
+        let list = self.keeper.look(picked.as_ref(), &now, &choices, senses.things());
+
+        let choices = senses.choices();
+        let sight = Sight {
+            buttons: choices.rollover(),
+            choices: choices.all(),
+            is_suppressed,
+            shows_contents: self.keeper.contents.get().is_some(),
+            ..senses.sight()
+        };
+        let prompt = self.finder.look(&sight);
+        list.into_iter().map(Deed::List).chain(prompt.into_iter().map(Deed::Prompt)).collect()
     }
 
     /// The player was hit.

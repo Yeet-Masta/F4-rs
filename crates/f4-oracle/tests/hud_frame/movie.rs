@@ -3,10 +3,10 @@
 
 use std::{
     ffi::{CString, c_char, c_void},
-    sync::{Arc, LazyLock},
+    sync::{Arc, LazyLock, atomic::Ordering},
 };
 
-use f4_core::name::Name;
+use f4_core::{name::Name, random::Random};
 use f4_forms::FormId;
 use f4_oracle::{
     game::{Game, game},
@@ -15,7 +15,7 @@ use f4_oracle::{
 use f4_platform::input::controls::Context;
 use f4_ui::{
     Calls, Menu, Movie, Object, Reaction, Value,
-    buttons::{self, Request, SaveMessage},
+    buttons::{self, Icons, Request, SaveMessage},
     cursor::Cursor,
     hud::{
         self, Hud, Make, Place, Player, Scene, Widget,
@@ -29,6 +29,7 @@ use f4_ui::{
         notifications::{self, Progress, Told},
         panel::{Fading, Panel},
         power_armor::{self, Change, Dial},
+        rollover::Remapped,
         subtitles::{self, Dialogue, Importance, Line, LongSubtitle, People, Presence, WideSubtitle},
         widgets::{
             self, Condition, Explosive, ExplosiveKind, Explosives, Face, Hit, Hits, LightIsOn, Limbs, LowBattery,
@@ -56,6 +57,7 @@ use super::{
     models::{self, Event, Models, any_event},
     orders,
     player::{Raw, Replaced, Running, original},
+    told::{KEYS, button_names, contents_event, find_buttons, prompt_event, some_contents, some_prompt},
     world::{self, Address, Given, World, call, get, memory, name, set, stand_ins, take_sounds},
 };
 
@@ -122,6 +124,8 @@ pub struct Engine {
     sights: marks::Sights,
     /// How many new levels were shown.
     levels: u32,
+    /// How the player has changed the buttons.
+    keys: u32,
 }
 
 impl Default for Engine {
@@ -146,6 +150,7 @@ impl Default for Engine {
             label: None,
             sights,
             levels: 0,
+            keys: 0,
         }
     }
 }
@@ -224,6 +229,11 @@ impl Host for Engine {
 
     fn button_text(&self, action: Name) -> String {
         format!("[{action}]")
+    }
+
+    fn icons(&self, action: Name) -> Icons {
+        let [key, gamepad] = button_names(&action, self.keys).map(Arc::<str>::from);
+        Icons { key, play_station: gamepad.clone(), xbox: gamepad }
     }
 
     fn stop_commanding(&mut self) {}
@@ -385,7 +395,9 @@ impl Cast {
     /// `HUDMenu::AddHUDObject` for the same parts. [`Theirs::add_life`] adds that meter.
     fn theirs(self) -> Vec<(usize, Place)> {
         match self {
-            Self::Whole => [&Theirs::SMALL[..], &Theirs::SIGHTS, &Theirs::NEWS, &meters::PARTS].concat(),
+            Self::Whole => {
+                [&Theirs::SMALL[..], &Theirs::SIGHTS, &Theirs::NEWS, &Theirs::TARGET, &meters::PARTS].concat()
+            }
             Self::Life => Vec::new(),
         }
     }
@@ -420,6 +432,8 @@ impl Theirs {
         (0x1_4127_eb00, Place::Compass),
         (0x1_4127_f620, Place::FloatingQuestMarkers),
     ];
+    /// The same for what one looks at.
+    const TARGET: [(usize, Place); 2] = [(0x1_4128_0570, Place::Rollover), (0x1_4128_02b0, Place::QuickContainer)];
     /// The same for news and subtitles.
     const NEWS: [(usize, Place); 7] = [
         (0x1_4128_0150, Place::QuestVaultBoy),
@@ -541,9 +555,17 @@ pub enum Sight {
     Crime(Option<IsCrime>),
     /// Who aims: whether one sees it with their eyes, and whether they ride.
     Spread(Option<Spread>, Lens, [bool; 2]),
+    /// What one looks at, and what is in it. Both are made up from a number, if there is one.
+    Prompt(Option<u32>),
+    Contents(Option<u32>),
+    /// Other buttons do the same.
+    Keys(u32),
     /// What the player wants to see of the compass, the crosshair and what floats, and how much of the crosshair.
     Wish([bool; 3], f32),
 }
+
+/// What the HUD learns of what one looks at, as long as that is nothing.
+const LOOKS_AT_NOTHING: [Sight; 3] = [Sight::Aim(None), Sight::Prompt(None), Sight::Contents(None)];
 
 /// Something that happens to both.
 #[derive(Clone, Debug)]
@@ -640,6 +662,9 @@ fn any_sight() -> impl Strategy<Value = Sight> {
         3 => (prop::option::weighted(0.9, marks::any_spread()), lens, any::<[bool; 2]>())
             .prop_map(|(spread, lens, who)| Sight::Spread(spread, lens, who)),
         1 => (wish, alpha).prop_map(|(wish, alpha)| Sight::Wish(wish, alpha)),
+        4 => prop::option::weighted(0.8, any::<u32>()).prop_map(Sight::Prompt),
+        4 => prop::option::weighted(0.8, any::<u32>()).prop_map(Sight::Contents),
+        1 => (0..3_u32).prop_map(Sight::Keys),
     ]
 }
 
@@ -817,6 +842,7 @@ impl Both {
         engine.sights.area = Area { first: [left, top], last: [right, bottom] };
         engine.sights.give(&mut engine.facts);
         set_colors(colors);
+        KEYS.store(0, Ordering::Relaxed);
         let mut ours = Ours::new(cast.parts(), engine);
         assert_eq!(ours.receive(&mut our_movie, MessageKind::Show), Reaction::Handled);
         let models = (cast == Cast::Whole).then(Models::new);
@@ -834,7 +860,7 @@ impl Both {
         for step in [Step::Condition(None), Step::Light(None), Step::Explosives(None), Step::Hits(None)] {
             both.tell(&step);
         }
-        for step in meters::beginning().into_iter().map(Step::Meters).chain([Step::Sight(Sight::Aim(None))]) {
+        for step in meters::beginning().into_iter().map(Step::Meters).chain(LOOKS_AT_NOTHING.map(Step::Sight)) {
             both.tell(&step);
         }
         both
@@ -883,19 +909,21 @@ impl Both {
                     Some(aim) => {
                         set(event, 0, marks::number(*aim));
                         set(event, 4, true);
-                        engine.facts.aim.tell(*aim);
+                        engine.facts.finder.aim.tell(*aim);
                     }
-                    None => engine.facts.aim.clear(),
+                    None => engine.facts.finder.aim.clear(),
                 }
                 for (place, offset) in [(Place::Crosshair, 0x5c8), (Place::Ammunition, 0x1f0)] {
                     theirs.tell(place, offset, 0x1_40a1_76b0, event);
                 }
             }
             Sight::Crime(crime) => {
-                theirs.tell(Place::Crosshair, 0x5e8, 0x1_40a2_6540, yes_or_no(crime.map(|IsCrime(is)| is)));
+                for (place, offset) in [(Place::Crosshair, 0x5e8), (Place::Rollover, 0x558)] {
+                    theirs.tell(place, offset, 0x1_40a2_6540, yes_or_no(crime.map(|IsCrime(is)| is)));
+                }
                 match crime {
-                    Some(crime) => engine.facts.crime.tell(*crime),
-                    None => engine.facts.crime.clear(),
+                    Some(crime) => engine.facts.finder.is_crime.tell(*crime),
+                    None => engine.facts.finder.is_crime.clear(),
                 }
             }
             Sight::Spread(spread, lens, [is_first_person, is_mounted]) => {
@@ -903,6 +931,30 @@ impl Both {
                 (sights.spread, sights.lens) = (*spread, *lens);
                 (sights.is_first_person, sights.is_mounted) = (*is_first_person, *is_mounted);
                 objects.tell(sights);
+            }
+            Sight::Prompt(seed) => {
+                let prompt = seed.map(|seed| some_prompt(&mut Random::new(seed)));
+                theirs.tell(Place::Rollover, 0x510, 0x1_40ab_5240, prompt_event(prompt.as_ref()));
+                match prompt {
+                    Some(prompt) => engine.facts.finder.prompt.tell(prompt),
+                    None => engine.facts.finder.prompt.clear(),
+                }
+            }
+            Sight::Contents(seed) => {
+                let contents = seed.map(|seed| some_contents(targets[0], &mut Random::new(seed)));
+                theirs.tell(Place::QuickContainer, 0x708, 0x1_40a8_e940, contents_event(contents.as_ref()));
+                match contents {
+                    Some(contents) => engine.facts.keeper.contents.tell(contents),
+                    None => engine.facts.keeper.contents.clear(),
+                }
+            }
+            Sight::Keys(keys) => {
+                engine.keys = *keys;
+                KEYS.store(*keys, Ordering::Relaxed);
+                engine.facts.remapped.tell(Remapped);
+                for (place, offset) in [(Place::Rollover, 0x570), (Place::QuickContainer, 0x7e0)] {
+                    theirs.tell(place, offset, 0x1_40a8_e8a0, yes_or_no(Some(true)));
+                }
             }
             Sight::Wish([compass, crosshair, floating], alpha) => {
                 let sights = &mut engine.sights;
@@ -1203,7 +1255,7 @@ fn compare(
 }
 
 /// Series for what is rare by chance.
-fn chosen_steps() -> [Vec<Step>; 4] {
+fn chosen_steps() -> [Vec<Step>; 5] {
     let arrive = |place: &str| Step::Order(Order::ShowLocation(place.into()));
     let aim = |aim| Step::Sight(Sight::Aim(Some(aim)));
     let aims_from = |is_first_person, is_mounted| {
@@ -1238,6 +1290,12 @@ fn chosen_steps() -> [Vec<Step>; 4] {
             aims_from(false, false),
             Step::Wait(9, 33),
         ],
+        // The player looks at one thing after the other, in all ways, changes the buttons, and looks away.
+        (0..12)
+            .flat_map(|seed| [Sight::Prompt(Some(seed)), Sight::Contents(Some(seed)), Sight::Keys(seed % 3)])
+            .chain([Sight::Crime(Some(IsCrime(true))), Sight::Prompt(None), Sight::Contents(None)])
+            .flat_map(|sight| [Step::Sight(sight), Step::Wait(3, 33)])
+            .collect(),
         // There is only room for two digits: 99 is shown, and 100 is not.
         vec![Step::Sight(Sight::Mark(marks::Seen::quests(&[9_999.0, 10_000.0, 10_099.0, 950.0]), [0.0; 2]))],
     ]
@@ -1335,7 +1393,12 @@ fn compare_many(cast: Cast, chosen: impl IntoIterator<Item = (Given, Vec<Step>)>
     let _others = (meters::stand_ins(&mut game), models::stand_ins(&mut game));
     // The cockpit has a test of its own.
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
-    let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
+    let _replaced = unsafe {
+        Replaced::new(
+            &mut game,
+            [(0x1_4127_a3e0, nothing as *const c_void), (0x1_412c_0af0, find_buttons as *const c_void)],
+        )
+    };
     game.with_scaleform(files(), |_| {
         for (given, steps) in chosen {
             let result = compare(&given, &GameColors::default(), (cast, &settings), &steps);
@@ -1367,7 +1430,12 @@ fn news_come_at_the_same_times() {
     let _stand_ins = (stand_ins(&mut game), marks::stand_ins(&mut game));
     let _others = (meters::stand_ins(&mut game), models::stand_ins(&mut game));
     // SAFETY: as above.
-    let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
+    let _replaced = unsafe {
+        Replaced::new(
+            &mut game,
+            [(0x1_4127_a3e0, nothing as *const c_void), (0x1_412c_0af0, find_buttons as *const c_void)],
+        )
+    };
     // The first ones have the usual settings. Nobody fades backwards: then the original never lets a picture go.
     let seeds: Vec<_> = (0..).filter(|seed| news_settings(&game, *seed).timing.fade_speed > 0.0).take(4).collect();
     for seed in seeds {
