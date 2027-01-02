@@ -19,16 +19,19 @@ use f4_forms::{
     dialogue::Topic,
     equipment::Armor,
     keyword::{Action, Keyword, LocationRefType},
-    leveled::LeveledItem,
+    leveled::{LeveledItem, LeveledSpell},
     list::FormList,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
+    magic::Spell,
     music::MusicTrack,
+    package::Package,
+    part::Part,
     perk::Perk,
     person::Person,
     quest::Quest,
     race::Race,
     scene::Scene,
-    sound::PlacedSound,
+    sound::{PlacedSound, Sound},
     store::Stored,
     world::World,
     world_location::WorldLocation,
@@ -282,11 +285,16 @@ impl Linked {
         let mut made = MadeUp {
             by_type: &by_type,
             forms: &self.forms,
+            lists_of_spells: Vec::new(),
             random: Random::new(5),
             next: u32::from(slot) << 24 | (BUILT_IN + 1),
             records: Vec::new(),
         };
         let mut contents = [&b"TES4"[..], &[0; 20]].concat();
+        for original in by_type[&LeveledItem::TAG.0].iter().take(4) {
+            made.lists_of_spells.push(FormId(made.next));
+            contents.extend(made.add(LeveledSpell::TAG, &self.records[original].2));
+        }
         for (tag, ids) in by_type.iter().filter(|(tag, _)| **tag != Answer::TAG.0) {
             let originals: Vec<_> = ids.iter().step_by(ids.len().div_ceil(ORIGINALS)).collect();
             for original in originals.iter().cycle().take(originals.len().max(LEAST)) {
@@ -324,6 +332,8 @@ struct MadeUp<'a> {
     /// The forms of the first plugin by their types.
     by_type: &'a BTreeMap<[u8; 4], Vec<FormId>>,
     forms: &'a Forms,
+    /// Lists of spells, of which the owner has none.
+    lists_of_spells: Vec<FormId>,
     random: Random,
     /// The number of the next one.
     next: u32,
@@ -344,18 +354,41 @@ impl MadeUp<'_> {
             match self.random.below(8) {
                 0 => Some(MISSING),
                 1 => Some(self.any(any_type).0),
+                // Sounds in the world stand for what is heard.
+                2 if target == Sound::TAG => Some(self.any(by_type.get(&PlacedSound::TAG.0)?).0),
                 2 | 3 => Some(self.any(by_type.get(&target.0)?).0),
                 _ => None,
             }
         });
-        let mut data = with_odd_numbers(tag, &data, &mut self.random);
-        if tag == Armor::TAG {
-            data = self.with_base(&data);
-        }
-        if tag == Perk::TAG {
-            data = self.with_items(&data);
-        }
+        let data = with_odd_numbers(tag, &data, &mut self.random);
+        let data = self.without_some_parts(&data);
+        let data = match tag {
+            Armor::TAG => self.with_base(&data),
+            Perk::TAG => self.with_items(&data),
+            Person::TAG => self.with_lists(&data),
+            Scene::TAG => self.with_template(&data),
+            _ => data,
+        };
         self.write(tag, Raw { flags: original.flags, version: original.version, data })
+    }
+
+    /// Lets some templates have parts that do not exist. Their numbers can be anywhere in the field.
+    fn without_some_parts(&mut self, data: &[u8]) -> Vec<u8> {
+        /// The field with the parts of a template.
+        const PARTS: Tag = Tag(*b"OBTS");
+
+        let fields = Fields::new(data).map(Result::unwrap).flat_map(|part| {
+            let mut value = part.data.to_vec();
+            for place in 0..value.len().saturating_sub(3) {
+                let Some(number) = value[place..].first_chunk_mut::<4>().filter(|_| part.tag == PARTS) else { break };
+                let link = FormId(u32::from_le_bytes(*number));
+                if link.0 > BUILT_IN && self.forms.type_of(link) == Some(Part::TAG) && self.random.below(6) == 0 {
+                    *number = MISSING.to_le_bytes();
+                }
+            }
+            field(part.tag, &value)
+        });
+        fields.collect()
     }
 
     /// Lets some effects of a perk have a list of items, which none of the owner's perks has.
@@ -364,6 +397,9 @@ impl MadeUp<'_> {
         const KIND: Tag = Tag(*b"EPFT");
         const VALUE: Tag = Tag(*b"EPFD");
         const ITEMS: u8 = 3;
+
+        /// What choices have besides, which the game does not read for a list.
+        const OF_CHOICES: [&[u8; 4]; 2] = [b"EPF2", b"EPF3"];
 
         let mut is_changed = false;
         let fields = Fields::new(data).map(Result::unwrap).flat_map(|part| {
@@ -376,10 +412,53 @@ impl MadeUp<'_> {
                     let others = [LeveledItem::TAG, LeveledItem::TAG, Armor::TAG][self.random.below(3) as usize];
                     field(VALUE, &self.any(&self.by_type[&others.0]).0.to_le_bytes())
                 }
+                _ if is_changed && OF_CHOICES.contains(&&part.tag.0) => Vec::new(),
                 _ => field(part.tag, part.data),
             }
         });
         fields.collect()
+    }
+
+    /// Gives somebody lists of spells in front of the others, and a list of packages, which can be empty.
+    fn with_lists(&mut self, data: &[u8]) -> Vec<u8> {
+        /// The fields with a spell, and with packages for somebody who looks on.
+        const SPELL: &[u8; 4] = b"SPLO";
+        const PACKAGES: &[u8; 4] = b"SPOR";
+
+        let fields = Fields::new(data).map(Result::unwrap).filter(|part| part.tag.0 != *PACKAGES);
+        let mut data: Vec<u8> = fields.flat_map(|part| field(part.tag, part.data)).collect();
+        for _ in 0..self.random.below(3) {
+            let ids = if self.random.below(2) == 0 { &self.lists_of_spells } else { &self.by_type[&Spell::TAG.0] };
+            let spell = ids[self.random.below(ids.len() as u32) as usize];
+            data.extend(number_field(SPELL, &[spell.0]));
+        }
+        let lists = &self.by_type[&FormList::TAG.0];
+        let has_packages = |id: &&FormId| {
+            let forms = &self.forms.lists.get(**id).unwrap().data.forms;
+            forms.iter().flatten().all(|form| self.forms.type_of(form.id) == Some(Package::TAG))
+        };
+        let lists: Vec<FormId> = lists.iter().filter(has_packages).copied().collect();
+        data.extend(number_field(PACKAGES, &[self.any(&lists).0]));
+        data
+    }
+
+    /// Makes a scene that some other one decides about, which can have such a scene itself.
+    fn with_template(&mut self, data: &[u8]) -> Vec<u8> {
+        /// The field with the other scene, and the one with flags, of which one says that the player talks.
+        const TEMPLATE: &[u8; 4] = b"TNAM";
+        const FLAGS: &[u8; 4] = b"FNAM";
+        const PLAYER_TALKS: u32 = 1 << 5;
+
+        let mut data = data.to_vec();
+        // The made-up ones before this one. The first ones have numbers of another type, and so none.
+        let template = match self.random.below(4) {
+            0 => return data,
+            1 => self.any(&self.by_type[&Scene::TAG.0]).0,
+            _ => self.next - 1 - self.random.below(5),
+        };
+        data.extend(number_field(TEMPLATE, &[template]));
+        data.extend(number_field(FLAGS, &[self.random.below(2) * PLAYER_TALKS]));
+        data
     }
 
     /// Makes armor from other armor, mostly made-up one, which can be made from other armor itself.
@@ -428,6 +507,8 @@ impl MadeUp<'_> {
             if !is_group && self.random.below(4) != 0 {
                 data.extend(number_field(b"GNAM", &[group]));
             }
+            let percentage = [50_u16, 100, 101, 300][self.random.below(4) as usize];
+            data.extend(field(Tag(*b"TNAM"), &percentage.to_le_bytes()));
             let flags = if is_group { original.flags | IS_GROUP } else { original.flags & !IS_GROUP };
             answers.extend(self.add(Answer::TAG, &Raw { flags, version: original.version, data }));
         }
@@ -746,6 +827,8 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     }
     let mut game = game();
     let replaced = Replaced::new(&mut game, T::TAG);
+    // SAFETY: the game has a pointer there, which is put back below. Other tests need their own.
+    let old_topic = unsafe { game.global::<usize>(LAST_TOPIC).read() };
     let actor_values = game.actor_values();
     GAME_FORMS.with_borrow_mut(|forms| {
         // Those of the last type are empty where this one needs their contents.
@@ -795,7 +878,10 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     }
     ids.iter().for_each(link);
     // SAFETY: as above.
-    unsafe { game.global::<usize>(THE_SAVED_GAME).write(old_saved_game) };
+    unsafe {
+        game.global::<usize>(THE_SAVED_GAME).write(old_saved_game);
+        game.global::<usize>(LAST_TOPIC).write(old_topic);
+    }
     PLUGIN.set(None);
     drop(replaced);
     drop(game);

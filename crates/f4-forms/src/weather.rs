@@ -431,7 +431,6 @@ impl FormType for Weather {
 
     fn link(&mut self, forms: &Forms) {
         self.sky_objects.retain(|object| object.is_some_and(|object| forms.is_any(object.id, &STATICS)));
-        self.sounds.iter_mut().for_each(|sound| forms.link_sound(&mut sound.sound));
         self.spells.iter_mut().for_each(|spell| forms.only(&mut spell.spell, &[Spell::TAG]));
     }
 }

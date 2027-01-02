@@ -628,6 +628,7 @@ impl FormType for Ingestible {
         self.destructible.iter_mut().for_each(|it| it.link(forms));
         self.sounds.link(forms);
         forms.link_sound(&mut self.crafting_sound);
+        forms.link_sound(&mut self.use_sound);
     }
 }
 

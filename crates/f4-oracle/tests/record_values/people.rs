@@ -153,8 +153,12 @@ fn same_parts(data: &Person, theirs: &GameForm) {
         let spells: Vec<u64> = if spells.address == 0 {
             Vec::new()
         } else {
-            let list = GameForm { address: spells.get(0) };
-            (0..spells.get::<u32>(0x18) as usize).map(|place| list.get(place * 8)).collect()
+            // Lists of spells are behind the spells, once the game has looked at them.
+            let list = |kind: usize| {
+                let list = GameForm { address: spells.get(kind * 8) };
+                (0..spells.get::<u32>(0x18 + kind * 4) as usize).map(move |place| list.get(place * 8))
+            };
+            list(0).chain(list(1)).collect()
         };
         assert_eq!(raw_all(&data.spells), spells);
         assert_eq!([raw(data.skin)], theirs.get::<[u64; 1]>(0x150));

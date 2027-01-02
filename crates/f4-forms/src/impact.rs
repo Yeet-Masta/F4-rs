@@ -156,12 +156,7 @@ impl FormType for ImpactSet {
     }
 
     fn link(&mut self, forms: &Forms) {
-        for (material, impact) in std::mem::take(&mut self.impacts) {
-            if forms.has(material) && forms.has(impact) {
-                self.impacts.retain(|(other, _)| *other != material);
-                self.impacts.push((material, impact));
-            }
-        }
+        self.impacts.retain(|&(material, impact)| forms.has(material) && forms.has(impact));
     }
 }
 

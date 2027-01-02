@@ -165,11 +165,8 @@ impl FormType for Sound {
 
     fn link(&mut self, forms: &Forms) {
         if let SoundKind::Together(sounds) = &mut self.kind {
-            sounds.retain_mut(|sound| {
-                let mut target = Some(*sound);
-                forms.link_sound(&mut target);
-                target.inspect(|&target| *sound = target).is_some()
-            });
+            // Those in the world do not count here.
+            sounds.retain(|&sound| forms.has(sound));
         }
     }
 }
