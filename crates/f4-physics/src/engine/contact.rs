@@ -19,6 +19,7 @@ mod overlap;
 mod pair;
 pub mod pieces;
 mod plate;
+mod smooth;
 pub mod solid;
 mod touch;
 

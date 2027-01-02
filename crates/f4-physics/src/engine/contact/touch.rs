@@ -124,6 +124,8 @@ pub struct Contact {
     pub is_new: bool,
     /// Whether other sides touch than in the last step.
     pub is_new_side: bool,
+    /// Whether both only come together on their way. Then nothing holds them there, and they are stopped at the last moment.
+    pub is_ahead: bool,
 }
 
 /// A point at which two pieces touch.
@@ -159,7 +161,7 @@ impl Contact {
     /// A contact at some points.
     pub(super) fn new(normal: Vec3, points: [Point; Overlap::MOST], count: usize) -> Self {
         let nearest = (Vec3::ZERO, f32::NEG_INFINITY);
-        Self { normal, points, count, nearest, plate: None, is_new: true, is_new_side: true }
+        Self { normal, points, count, nearest, plate: None, is_new: true, is_new_side: true, is_ahead: false }
     }
 
     /// The points.
@@ -170,6 +172,18 @@ impl Contact {
     /// How far the surfaces are apart where they are the nearest.
     pub fn distance(&self) -> f32 {
         self.points().iter().map(|point| point.distance).fold(f32::INFINITY, f32::min)
+    }
+
+    /// Takes another direction. The points move along the surface of the second one until they are opposite the same points of
+    /// the first one, whose radius is `radius`.
+    pub(super) fn turn_to(&mut self, normal: Vec3, radius: f32) {
+        let same = self.normal.dot(normal);
+        let aside = self.normal - normal * same;
+        for point in &mut self.points {
+            let depth = point.distance + radius;
+            *point = Point { position: point.position + aside * depth, distance: depth * same.abs() - radius };
+        }
+        self.normal = normal;
     }
 }
 
@@ -269,6 +283,11 @@ impl Touch {
 }
 
 impl Touch {
+    /// How many corners of the second piece were the nearest when somebody looked.
+    pub fn nearest_corners(&self) -> usize {
+        self.start.corners_of_second()
+    }
+
     /// The contact of the last step as it is, after both moved a little.
     pub fn stay(&mut self, first: &Piece, second: &Piece) -> Option<Contact> {
         let moved = first.drift.moved.saturating_add(second.drift.moved);
@@ -451,6 +470,7 @@ impl Surface {
             plate: second.plate(),
             is_new: false,
             is_new_side: has_other_faces,
+            is_ahead: false,
         };
         Some(self.contact)
     }
@@ -546,6 +566,7 @@ impl Surface {
             plate: second.plate(),
             is_new,
             is_new_side: is_new,
+            is_ahead: false,
         };
         self.contact
     }

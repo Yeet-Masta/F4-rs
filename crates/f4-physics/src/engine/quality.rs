@@ -42,7 +42,15 @@ impl Quality {
             Self::Fixed => 0,
             Self::Moving => 30,
             Self::Thrown => 100,
-            Self::Character => 160,
+            Self::Character => 90,
+        }
+    }
+
+    /// How much room there may be at an edge that is made smooth, in meters.
+    pub fn smooth_room(self) -> f32 {
+        match self {
+            Self::Character => 0.1,
+            Self::Fixed | Self::Moving | Self::Thrown => 0.05,
         }
     }
 

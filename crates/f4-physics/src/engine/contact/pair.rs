@@ -6,6 +6,7 @@ use super::{
     Found, Grip, combined_care, is_solid,
     near::{Seekers, room_around},
     pieces::{Found as FoundPiece, PieceKey, Pieces},
+    smooth::{Meeting, Smoothing, smooth},
     solid::Solid,
     touch::{Contact, Piece, Search, Touch},
 };
@@ -97,6 +98,8 @@ struct Both<'a> {
     is_fixed: bool,
     /// Whether contacts may stay as they are.
     caches: bool,
+    /// How edges between triangles are made smooth, if they are.
+    smoothing: Option<Smoothing>,
     /// Whether contacts may not stay this time.
     drops: bool,
 }
@@ -123,7 +126,10 @@ impl Engine {
         let (link, is_fixed) = self.link(bodies);
         let drops = one.drops_contacts || other.drops_contacts;
         let (keys, trigger) = (pair.bodies, pair.trigger);
-        let both = Both { keys, trigger, bodies, moved, search, link, is_fixed, caches: care.caches, drops };
+        let tolerance = one.quality.smooth_room().max(other.quality.smooth_room());
+        let smoothing = care.welds_motion.then_some(Smoothing { seconds: self.seconds, tolerance });
+        let caches = care.caches;
+        let both = Both { keys, trigger, bodies, moved, search, link, is_fixed, caches, smoothing, drops };
         let shapes = pair.bodies.map(|key| self.world.form(key).map(|(form, _)| is_solid(form.shape())));
         if shapes == [Some(true); 2] {
             self.update_solids(pair, &both, output);
@@ -159,9 +165,13 @@ impl Engine {
             .then(|| near.touch.keep(&views[0], &views[1], &both.search, thresholds))
             .flatten();
         let is_kept = kept.is_some();
-        let contact = kept.or_else(|| near.touch.update(&views[0], &views[1], &both.search));
+        let mut contact = kept.or_else(|| near.touch.update(&views[0], &views[1], &both.search));
         both.trust_trigger(&mut near.touch);
         pair.slack = near.touch.slack;
+        if let (Some(contact), Some(smoothing)) = (&mut contact, both.smoothing) {
+            let corners = near.touch.nearest_corners();
+            smooth(&views[0], &mut [Meeting { second: views[1], contact, corners }], smoothing);
+        }
         both.tell(*key, near, was_there, contact.map(|contact| (contact, is_kept)), (0, 0), output);
     }
 
@@ -218,16 +228,44 @@ impl Engine {
         if !all_stay {
             group.kept = Kept { turn: KEPT_TURN, way: longest_kept_way(both.bodies) };
         }
-        for (at, near) in group.touches.iter_mut().enumerate() {
+        let mut contacts = Vec::with_capacity(group.touches.len());
+        for near in &mut group.touches {
             let views = self.views([&group.solid, &near.solid], both.bodies);
             let was_there = near.touch.surface.is_some();
             let contact = if all_stay {
-                near.touch.stay(&views[0], &views[1]).map(|contact| (contact, true))
+                near.touch.stay(&views[0], &views[1])
             } else {
-                both.update(&mut near.touch, near.slides, &views, &mut group.kept).map(|contact| (contact, false))
+                both.update(&mut near.touch, near.slides, &views, &mut group.kept)
             };
-            both.tell(group.key, near, was_there, contact, (place, at), output);
+            contacts.push((was_there, contact));
         }
+        if let Some(smoothing) = both.smoothing {
+            self.smooth(group, &mut contacts, both.bodies, smoothing);
+        }
+        for (at, (near, (was_there, contact))) in group.touches.iter().zip(contacts).enumerate() {
+            both.tell(group.key, near, was_there, contact.map(|contact| (contact, all_stay)), (place, at), output);
+        }
+    }
+
+    /// Makes the edges between the pieces smooth that one of the first body touches.
+    fn smooth(
+        &self,
+        group: &Group,
+        contacts: &mut [(bool, Option<Contact>)],
+        bodies: [&Body; 2],
+        smoothing: Smoothing,
+    ) {
+        let first = self.views([&group.solid, &group.solid], bodies)[0];
+        let mut meetings: Vec<_> = group
+            .touches
+            .iter()
+            .zip(contacts)
+            .filter_map(|(near, (_, contact))| {
+                let [_, second] = self.views([&group.solid, &near.solid], bodies);
+                Some(Meeting { second, contact: contact.as_mut()?, corners: near.touch.nearest_corners() })
+            })
+            .collect();
+        smooth(&first, &mut meetings, smoothing);
     }
 
     /// Takes the pieces that are near one of the first body, and forgets those that are not any more.

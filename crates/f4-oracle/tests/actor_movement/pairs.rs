@@ -133,6 +133,9 @@ impl<'a> People<'a> {
     const LEAN: f32 = 0.1;
 
     pub fn new(both: &mut Both<'a>) -> Self {
+        if std::env::var_os("F4_PLAIN").is_none() {
+            theirs::with_quality_of_people(&mut both.theirs);
+        }
         let world = world_of(&mut both.theirs);
         Self { pairs: Vec::new(), world, orders: Orders::new(), pushes: PushOrders::new() }
     }
@@ -235,6 +238,11 @@ pub fn with_controllers(action: impl FnOnce(&Game)) {
         // SAFETY: each has the signature of the function that it stands for, as far as that counts. Nothing else in this
         // program needs them.
         unsafe { game.replace(address, function) };
+    }
+    for (flag, address) in [("F4_NO_N", 0x1_4178_0250), ("F4_NO_M", 0x1_4178_0710)] {
+        if std::env::var_os(flag).is_some() {
+            unsafe { game.replace(address, nothing as *const c_void) };
+        }
     }
     crate::original_controller::states(&game);
     crate::original_controller::two_legs(&game);

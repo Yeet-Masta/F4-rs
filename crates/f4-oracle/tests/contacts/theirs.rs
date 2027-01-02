@@ -179,6 +179,27 @@ pub fn world(game: &Game) -> World<'_> {
     World { game, memory }
 }
 
+/// Lets contacts of people with real bodies be smoothed, as `bhkWorld::Init` does: their quality is that of fast things that
+/// look for their neighbors, and smoothing by their motion on top of it.
+pub fn with_quality_of_people(world: &mut World) {
+    const LIBRARY: usize = 0x5d8;
+    const QUALITIES: usize = 0x20;
+    /// The size of a `hknpBodyQuality`, and where it has what it asks for.
+    const SIZE: usize = 0x10;
+    const REQUESTED: usize = 0x08;
+    const OF_FAST_THINGS: usize = 9;
+    const OF_PEOPLE: usize = 16;
+    const SMOOTH: u32 = 0x180;
+    let library: *mut u8 = world.memory.get(LIBRARY);
+    // SAFETY: the library is a list of 32 qualities. Nothing else uses it while the world is borrowed.
+    unsafe {
+        let qualities = library.add(QUALITIES);
+        let people = qualities.add(OF_PEOPLE * SIZE);
+        ptr::copy_nonoverlapping(qualities.add(OF_FAST_THINGS * SIZE), people, SIZE);
+        *people.add(REQUESTED).cast::<u32>() |= SMOOTH;
+    }
+}
+
 /// Lets a game go on as it does, but without a solver. `action` gets it.
 pub fn without_solver<R>(game: &mut Game, action: impl FnOnce(&Game) -> R) -> R {
     // SAFETY: `hknpSolverUtil::solveSt` has more arguments, which the caller cleans up itself.

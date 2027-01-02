@@ -68,6 +68,26 @@ fn slopes_are_climbed_in_the_same_way() {
                     for _ in 0..STEPS {
                         people.step(&mut both, &[Wish { way: Vec3::Y * 1.0, ..Wish::default() }]);
                         let [ours, theirs] = people.pairs[0].states(&both);
+                        if std::env::var_os("F4_SLOPE").is_some() && kind == Kind::Body && degrees == 8 {
+                            println!("DBS {ours:?}\n   {theirs:?}");
+                            for f in both.ours.contacts().found() {
+                                println!(
+                                    "    O {:?} {:?} ahead {}",
+                                    f.contact.normal,
+                                    f.contact.points(),
+                                    f.contact.is_ahead
+                                );
+                            }
+                            for f in unsafe {
+                                crate::original::list::<crate::original_walker::Footfall>(
+                                    people.pairs[0].theirs.get(0x470),
+                                    0x68,
+                                )
+                            } {
+                                println!("    T {:?} {:?}", f.normal, f.point);
+                            }
+                        }
+
                         alike[usize::from(!ours.is_like(&theirs))] += 1;
                         places.push(ours.feet.distance(theirs.feet));
                         leans.push((ours.lean[0] - theirs.lean[0]).abs().max((ours.lean[1] - theirs.lean[1]).abs()));

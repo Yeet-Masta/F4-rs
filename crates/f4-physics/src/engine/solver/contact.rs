@@ -41,6 +41,8 @@ pub struct Prepared {
     /// Whether a push may be taken back in a later round, and even more than that. Then both do not come apart in this
     /// step. That is not so if they have just bounced.
     sticks: bool,
+    /// Whether only the last round of a step stops both.
+    is_late: bool,
 }
 
 /// A point of a contact.
@@ -126,7 +128,7 @@ impl Prepared {
             *row = Row { arms, mass: mass_of(give(ends, &arms, &arms, 1.0)), wanted: -pace.push_back * room };
         }
         // Only what was pushed together in the last step can be held by friction.
-        let friction = (grip.friction != 0.0 && impulse != 0.0).then(|| {
+        let friction = (grip.friction != 0.0 && impulse != 0.0 && !contact.is_ahead).then(|| {
             let patch = Patch { normal, points, impulse, friction: grip.friction };
             Friction::new(&patch, ends, &mut known.slide, pace)
         });
@@ -139,8 +141,17 @@ impl Prepared {
         };
         let center = leading(ends).center;
         let height = points.first().map_or(0.0, |first| (first.position - center).dot(normal));
-        let mut prepared = Self { normal, plane, height, points: rows, count: points.len(), friction, sticks: true };
-        if grip.bounce != 0.0 {
+        let mut prepared = Self {
+            normal,
+            plane,
+            height,
+            points: rows,
+            count: points.len(),
+            friction,
+            sticks: true,
+            is_late: contact.is_ahead,
+        };
+        if grip.bounce != 0.0 && !contact.is_ahead {
             prepared.bounce(task, known);
         }
         prepared
@@ -219,6 +230,9 @@ impl Prepared {
 
     /// Pushes both apart where they come together, and then slows them down along the surface.
     pub fn solve(&self, movers: &mut [Mover; 2], is_last: bool, solved: &mut Solved) {
+        if self.is_late && !is_last {
+            return;
+        }
         for (row, impulse) in self.points.iter().zip(&mut solved.impulses).take(self.count) {
             let missing = row.wanted - speed_apart(movers, self.normal, &row.arms);
             if impulse.max(missing) <= 0.0 {
@@ -288,6 +302,7 @@ mod tests {
             count: 1,
             friction: None,
             sticks: true,
+            is_late: false,
         };
         let mut memory = Memory::default();
         memory.keep(Box::new(prepared), &Solved { impulses: [1.0, 0.0, 0.0, 0.0], held: 0.7 });
