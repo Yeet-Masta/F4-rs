@@ -184,7 +184,7 @@ impl Both<'_> {
         self.now.hour += hours;
         if self.now.hour >= 24.0 {
             self.now.hour -= 24.0;
-            self.now.day = self.now.day & !0x1f | (self.now.day & 0x1f) % 28 + 1;
+            self.now.day = self.now.day & !0x1f | ((self.now.day & 0x1f) % 28 + 1);
         }
         self.now.hours_passed += 1;
         self.original.set_time(&self.now);

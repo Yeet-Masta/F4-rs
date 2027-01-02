@@ -156,6 +156,10 @@ extern "win64" fn no_handle(_: usize, to: &mut u32) -> *const u32 {
     to
 }
 
+extern "win64" fn is_to_the_right(_filter: usize, actor: usize) -> bool {
+    read::<f32>(actor + POSITION) > 0.0
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn the_same_people_are_near() {
@@ -180,6 +184,9 @@ fn the_same_people_are_near() {
     let found = zeros(0x40);
     write(found + 0x8, zeros(8 * (MOST + 8)));
     write(found + 0x10, MOST as u32 + 8);
+
+    let filter = zeros(0x20);
+    write(filter + 0x8, is_to_the_right as *const std::ffi::c_void);
 
     let mut random = Random::new(11);
     let (mut most, mut counts) = (0, 0);
@@ -234,10 +241,27 @@ fn the_same_people_are_near() {
                 &mut nearest,
             );
         }
-        let theirs: Vec<ActorKey> =
-            (0..read::<u32>(size) as usize).map(|index| key_of(read(data + 8 * index))).collect();
+        let found_now = || -> Vec<ActorKey> {
+            (0..read::<u32>(size) as usize).map(|index| key_of(read(data + 8 * index))).collect()
+        };
         let ours: Vec<ActorKey> = within(who(), center, radius).map(|(actor, _)| actor).collect();
-        assert_eq!(ours, theirs, "case {case}");
+        assert_eq!(ours, found_now(), "case {case}");
+
+        // Around somebody, and only those whom a filter lets through: those to the right.
+        let to_the_right: Vec<ActorKey> =
+            within(who().filter(|(_, place)| place.x > 0.0), center, radius).map(|(actor, _)| actor).collect();
+        // SAFETY: as above. A filter begins with its table.
+        unsafe {
+            type Filtered = unsafe extern "win64" fn(usize, &[f32; 3], f32, usize, &usize);
+            for filtered in [0x1_40f1_08a0, 0x1_40f1_0960] {
+                game.function::<Filtered>(filtered)(lists, &center.to_array(), radius, found, &filter);
+                assert_eq!(to_the_right, found_now(), "case {case}");
+            }
+            type Around = unsafe extern "win64" fn(usize, usize, f32, usize);
+            game.function::<Around>(0x1_40f1_07f0)(lists, player, radius, found);
+        }
+        let ours: Vec<ActorKey> = within(who(), places[count], radius).map(|(actor, _)| actor).collect();
+        assert_eq!(ours, found_now(), "case {case}");
         counts += ours.len();
         assert_eq!(closest(who(), center, radius), (nearest != 0).then(|| key_of(nearest)), "case {case}");
     }

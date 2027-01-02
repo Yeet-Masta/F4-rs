@@ -7382,10 +7382,10 @@ address,status,rust_path,note
 0x140d73bd0,todo,,
 0x140d73bf0,todo,,
 0x140d73c00,todo,,
-0x140d73d30,todo,,
+0x140d73d30,ported,f4_ai::levels::Mind::note_thought,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d73d50,todo,,
 0x140d73d80,todo,,
-0x140d73dd0,todo,,
+0x140d73dd0,ported,f4_ai::levels::Levels::attention,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d73df0,todo,,
 0x140d73e10,todo,,
 0x140d73e30,todo,,
@@ -7393,7 +7393,7 @@ address,status,rust_path,note
 0x140d73f20,todo,,
 0x140d73f50,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140d74000,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
-0x140d740d0,todo,,
+0x140d740d0,ported,f4_ai::levels::turns::LookAway::skips_turn,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d741e0,todo,,
 0x140d74260,todo,,
 0x140d744b0,todo,,
@@ -7401,7 +7401,7 @@ address,status,rust_path,note
 0x140d74630,todo,,
 0x140d746a0,todo,,
 0x140d746c0,todo,,
-0x140d74700,todo,,
+0x140d74700,ported,f4_ai::levels::whereabouts::SkyRange::is_outside,crates/f4-oracle/tests/levels/small.rs::the_sky_ends_at_the_same_place
 0x140d74840,todo,,
 0x140d74990,todo,,
 0x140d74b70,todo,,
@@ -7653,9 +7653,9 @@ address,status,rust_path,note
 0x140d8bd80,todo,,
 0x140d8bdc0,ported,f4_gameplay::crime::persuasion::Bribes::price,crates/f4-oracle/tests/factions.rs::bribes_and_threats_work_alike
 0x140d8bee0,ported,f4_gameplay::crime::persuasion::Threats::work,crates/f4-oracle/tests/factions.rs::bribes_and_threats_work_alike
-0x140d8c020,todo,,
-0x140d8c470,todo,,
-0x140d8c710,todo,,
+0x140d8c020,ported,f4_ai::levels::change::Levels::change,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140d8c470,ported,f4_ai::levels::change::Levels::set_attention,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140d8c710,ported,f4_ai::levels::whereabouts::Whereabouts::attention,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d8c870,todo,,
 0x140d8ca80,ported,f4_ai::packages::choose::daily::Candidates::missable,crates/f4-oracle/tests/package_choice.rs::moments_and_missed_days_have_the_same_packages
 0x140d8cd20,dropped,,f4_core::formulas::difficulty::DifficultyFactors::damage is the number that it multiplies with
@@ -7720,7 +7720,7 @@ address,status,rust_path,note
 0x140d96210,dropped,,nothing in the executable refers to it
 0x140d96270,todo,,
 0x140d96340,todo,,
-0x140d96440,todo,,
+0x140d96440,ported,f4_ai::levels::change::Levels::stop_thinking,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140d964b0,todo,,
 0x140d964f0,todo,,
 0x140d96510,ported,f4_gameplay::crime::law::Law::anger,crates/f4-oracle/tests/factions.rs::people_have_the_same_opinion_of_the_player
@@ -8152,7 +8152,7 @@ address,status,rust_path,note
 0x140db88c0,todo,,
 0x140db88e0,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
 0x140db8900,ported,f4_ai::looking::attention::HeadDelay::place,untested: it reads a field that the test reads as well
-0x140db8920,todo,,
+0x140db8920,ported,f4_ai::levels::Levels::attention,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140db8940,todo,,
 0x140db8a90,todo,,
 0x140db8c40,todo,,
@@ -8766,7 +8766,7 @@ address,status,rust_path,note
 0x140dd9640,dropped,,nothing in the executable refers to it
 0x140dd96c0,dropped,,nothing in the executable refers to it
 0x140dd9700,dropped,,nothing in the executable refers to it
-0x140dd9750,todo,,
+0x140dd9750,ported,f4_ai::lists::effects::EffectLists::uncover_for,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140dd97d0,todo,,
 0x140dd9880,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140dd9930,todo,,
@@ -9309,7 +9309,7 @@ address,status,rust_path,note
 0x140deb200,dropped,,nothing in the executable refers to it
 0x140deb4c0,merged,,0x140011ca0
 0x140deb520,merged,,0x140011ca0
-0x140deb6b0,todo,,
+0x140deb6b0,ported,f4_ai::levels::Now::new,crates/f4-oracle/tests/levels/small.rs::there_is_as_much_time_in_a_frame
 0x140deb710,todo,,
 0x140deb720,dropped,,nothing in the executable refers to it
 0x140deb730,ported,f4_forms::equipment::WeaponStats,crates/f4-oracle/tests/plugin_forms/forms.rs::weapons_answer_the_same
@@ -10693,7 +10693,7 @@ address,status,rust_path,note
 0x140e27f10,dropped,,nothing in the executable refers to it
 0x140e27f60,todo,,
 0x140e28030,todo,,
-0x140e28120,todo,,
+0x140e28120,ported,f4_ai::levels::Mind::new,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140e28200,todo,,
 0x140e28240,todo,,
 0x140e282a0,todo,,
@@ -10701,13 +10701,13 @@ address,status,rust_path,note
 0x140e28d10,todo,,
 0x140e28f10,dropped,,nothing in the executable refers to it
 0x140e28f80,ported,f4_ai::packages::choose::errands::Errands::look_now,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
-0x140e290b0,todo,,
-0x140e29120,todo,,
+0x140e290b0,ported,f4_ai::levels::Mind::seconds_since_thought,crates/f4-oracle/tests/levels/small.rs::the_last_thought_was_as_long_ago
+0x140e29120,ported,f4_ai::levels::Mind::note_thought,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140e29160,todo,,
-0x140e291d0,todo,,
-0x140e29200,todo,,
-0x140e29210,todo,,
-0x140e29220,todo,,
+0x140e291d0,ported,f4_ai::levels::Mind::hurry,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140e29200,ported,f4_ai::levels::Mind::last_date,crates/f4-oracle/tests/levels/small.rs::the_last_thought_was_as_long_ago
+0x140e29210,ported,f4_ai::levels::Mind::last_date,crates/f4-oracle/tests/levels/small.rs::the_last_thought_was_as_long_ago
+0x140e29220,ported,f4_ai::levels::Mind::last_date,crates/f4-oracle/tests/levels/small.rs::the_last_thought_was_as_long_ago
 0x140e29240,dropped,,nothing in the executable refers to it
 0x140e29260,dropped,,nothing in the executable refers to it
 0x140e29280,todo,,
@@ -10801,7 +10801,7 @@ address,status,rust_path,note
 0x140e2cc60,dropped,,"whether a flag is set, which is a field of Offense"
 0x140e2cc70,ported,f4_gameplay::crime::offenses::Offenses::change,crates/f4-oracle/tests/factions.rs::pickpockets_are_treated_alike
 0x140e2cc80,ported,f4_ai::packages::choose::evaluation::Errands::goes_on,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
-0x140e2cd40,todo,,
+0x140e2cd40,ported,f4_ai::levels::Now::new,crates/f4-oracle/tests/levels/small.rs::there_is_as_much_time_in_a_frame
 0x140e2cd70,todo,,
 0x140e2ce60,todo,,
 0x140e2d170,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
@@ -11694,7 +11694,7 @@ address,status,rust_path,note
 0x140e6e060,merged,,0x1408be9b0
 0x140e6e190,todo,,
 0x140e6e250,todo,,
-0x140e6e3d0,todo,,
+0x140e6e3d0,ported,f4_ai::levels::turns::Levels::can_think,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140e6e400,dropped,,nothing in the executable refers to it
 0x140e6e470,dropped,,nothing in the executable refers to it
 0x140e6e550,dropped,,nothing in the executable refers to it
@@ -14680,37 +14680,37 @@ address,status,rust_path,note
 0x140f02d60,dropped,,nothing in the executable refers to it
 0x140f02db0,generated,,
 0x140f02dd0,dropped,,nothing that the game calls leads to it
-0x140f02e70,todo,,
-0x140f03160,todo,,
-0x140f03790,todo,,
-0x140f03850,todo,,
-0x140f03950,todo,,
-0x140f03a20,todo,,
+0x140f02e70,generated,,
+0x140f03160,generated,,
+0x140f03790,ported,f4_ai::lists::Lists::add,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140f03850,ported,f4_ai::lists::Lists::add,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140f03950,ported,f4_ai::lists::Lists::remove,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140f03a20,ported,f4_ai::levels::change::Levels::change_cell,"untested: the loop over the references of a cell was only read. It begins again when somebody cannot change, and here everybody has one turn"
 0x140f03ba0,todo,,
 0x140f03c50,todo,,
-0x140f03c70,todo,,
+0x140f03c70,ported,f4_ai::levels::change::Levels::change_waiting,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f04000,todo,,
 0x140f041e0,todo,,
-0x140f04650,todo,,
+0x140f04650,ported,f4_ai::lists::Lists::forget_missing,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f04810,todo,,
 0x140f04900,todo,,
-0x140f049a0,todo,,
-0x140f04a80,todo,,
-0x140f04af0,todo,,
-0x140f04b50,todo,,
-0x140f04dc0,todo,,
+0x140f049a0,ported,f4_ai::levels::turns::Levels::rest,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140f04a80,dropped,,"f4_ai::levels::Levels::take_turns goes through all lists in one order, without other threads to wake"
+0x140f04af0,dropped,,"f4_ai::levels::Levels::take_turns goes through all lists in one order, without other threads to wake"
+0x140f04b50,ported,f4_ai::levels::turns::Levels::middle_low_round,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140f04dc0,ported,f4_ai::levels::turns::Levels::middle_high_round,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f05030,todo,,
 0x140f05150,todo,,
 0x140f05220,todo,,
 0x140f05460,todo,,
-0x140f05520,todo,,
+0x140f05520,ported,f4_ai::levels::Now::new,untested: it writes the same four numbers as the part of ProcessLists::UpdateProcessLists that crates/f4-oracle/tests/levels/small.rs::there_is_as_much_time_in_a_frame compares
 0x140f05580,todo,,
 0x140f058c0,ported,f4_ai::life::dying::BodyRemover::update,crates/f4-oracle/tests/life/bodies.rs::the_same_bodies_go
 0x140f05d90,todo,,
 0x140f06020,todo,,
 0x140f06090,todo,,
 0x140f06100,todo,,
-0x140f06120,todo,,
+0x140f06120,ported,f4_ai::lists::nearby::Nearby::new,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
 0x140f06200,ported,f4_ai::life::dying::Living::actors,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
 0x140f06210,ported,f4_ai::life::dying::Living::add,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
 0x140f06310,ported,f4_ai::life::dying::Living::remove,crates/f4-oracle/tests/life/bodies.rs::the_same_people_live
@@ -14731,7 +14731,7 @@ address,status,rust_path,note
 0x140f070f0,todo,,
 0x140f07110,todo,,
 0x140f07130,todo,,
-0x140f07150,todo,,
+0x140f07150,ported,f4_ai::levels::turns::Levels::take_close_turns,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f07230,todo,,
 0x140f07bb0,ported,f4_gameplay::crime::law::Law::forget_reference,crates/f4-oracle/tests/factions.rs::people_who_leave_are_forgotten_alike
 0x140f08030,todo,,
@@ -14744,8 +14744,8 @@ address,status,rust_path,note
 0x140f094e0,todo,,
 0x140f095a0,todo,,
 0x140f09680,ported,f4_gameplay::crime::alarm::has_alarmed_guard,crates/f4-oracle/tests/factions.rs::murders_have_the_same_consequences
-0x140f097d0,todo,,
-0x140f09940,todo,,
+0x140f097d0,ported,f4_ai::levels::Levels::ask_for_change,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
+0x140f09940,ported,f4_ai::levels::Levels::stop_waiting,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f09a60,dropped,,nothing in the executable refers to it
 0x140f09ad0,todo,,
 0x140f09e60,todo,,
@@ -14767,7 +14767,7 @@ address,status,rust_path,note
 0x140f0b820,todo,,
 0x140f0b9b0,todo,,
 0x140f0bd00,todo,,
-0x140f0c0d0,todo,,
+0x140f0c0d0,ported,f4_ai::levels::turns::Levels::take_close_turns,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f0c260,todo,,
 0x140f0c4b0,todo,,
 0x140f0c580,todo,,
@@ -14779,20 +14779,20 @@ address,status,rust_path,note
 0x140f0d420,todo,,
 0x140f0d5b0,todo,,
 0x140f0d770,todo,,
-0x140f0d920,todo,,
-0x140f0d940,todo,,
-0x140f0d960,todo,,
+0x140f0d920,dropped,,"f4_ai::lists::EffectLists is changed at once, as no other thread uses it"
+0x140f0d940,dropped,,"f4_ai::lists::EffectLists is changed at once, as no other thread uses it"
+0x140f0d960,ported,f4_ai::lists::effects::EffectLists::leave_cell,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f0db00,todo,,
-0x140f0db90,todo,,
+0x140f0db90,ported,f4_ai::lists::effects::EffectLists::update,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f0dc80,todo,,
-0x140f0dd80,todo,,
+0x140f0dd80,ported,f4_ai::lists::effects::EffectLists::update,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f0de40,todo,,
 0x140f0df50,todo,,
 0x140f0dfa0,todo,,
 0x140f0e060,todo,,
 0x140f0e180,todo,,
 0x140f0e2a0,dropped,,nothing in the executable refers to it
-0x140f0e380,todo,,
+0x140f0e380,ported,f4_ai::lists::effects::EffectLists::clear,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f0e5d0,todo,,
 0x140f0e650,todo,,
 0x140f0e660,todo,,
@@ -14800,14 +14800,14 @@ address,status,rust_path,note
 0x140f0e900,todo,,
 0x140f0eb90,todo,,
 0x140f0ec80,todo,,
-0x140f0edf0,todo,,
+0x140f0edf0,ported,f4_ai::levels::turns::Levels::arrive,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f0efd0,ported,f4_ai::detection::noise::Noises::clear,untested: it only forgets everything
 0x140f0f090,ported,f4_gameplay::crime::law::Law::resist,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
 0x140f0f190,ported,f4_ai::detection::stealth::MeterScale::most,crates/f4-oracle/tests/detection/others.rs::who_notices_most
 0x140f0f410,todo,,
 0x140f0f4c0,todo,,
 0x140f0f5b0,todo,,
-0x140f0f740,todo,,
+0x140f0f740,dropped,,does nothing in the original
 0x140f0f750,todo,,
 0x140f0f8a0,todo,,
 0x140f0fa90,todo,,
@@ -14816,11 +14816,11 @@ address,status,rust_path,note
 0x140f0fdb0,todo,,
 0x140f10200,todo,,
 0x140f10470,todo,,
-0x140f107f0,todo,,
-0x140f108a0,todo,,
-0x140f10960,todo,,
-0x140f10a20,todo,,
-0x140f10a50,todo,,
+0x140f107f0,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
+0x140f108a0,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
+0x140f10960,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
+0x140f10a20,ported,f4_ai::lists::nearby::closest,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
+0x140f10a50,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
 0x140f10af0,todo,,
 0x140f10b50,todo,,
 0x140f10bf0,dropped,,nothing in the executable refers to it
@@ -14833,15 +14833,15 @@ address,status,rust_path,note
 0x140f111f0,todo,,
 0x140f112c0,dropped,,nothing in the executable refers to it
 0x140f11310,dropped,,nothing in the executable refers to it
-0x140f11390,todo,,
-0x140f114a0,todo,,
-0x140f11650,todo,,
+0x140f11390,ported,f4_ai::lists::effects::EffectLists::add,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
+0x140f114a0,ported,f4_ai::lists::effects::EffectLists::remove,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
+0x140f11650,ported,f4_ai::levels::turns::Levels::low_round,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f118b0,todo,,
 0x140f119e0,dropped,,nothing in the executable refers to it
 0x140f11a10,dropped,,nothing in the executable refers to it
 0x140f11a30,todo,,
 0x140f11ff0,todo,,
-0x140f12080,todo,,
+0x140f12080,ported,f4_ai::lists::nearby::Nearby::new,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
 0x140f12200,dropped,,nothing in the executable refers to it
 0x140f123b0,todo,,
 0x140f12420,dropped,,nothing in the executable refers to it
@@ -14858,7 +14858,7 @@ address,status,rust_path,note
 0x140f12c20,todo,,
 0x140f12ee0,todo,,
 0x140f12f70,todo,,
-0x140f13180,todo,,
+0x140f13180,ported,f4_ai::levels::change::Levels::change_waiting,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f135f0,todo,,
 0x140f137e0,todo,,
 0x140f13b80,dropped,,nothing that the game calls leads to it
@@ -14884,11 +14884,11 @@ address,status,rust_path,note
 0x140f145d0,dropped,,nothing in the executable refers to it
 0x140f14650,generated,,
 0x140f14710,generated,,
-0x140f147e0,todo,,
+0x140f147e0,crate,,std
 0x140f14890,dropped,,nothing in the executable refers to it
-0x140f148f0,todo,,
-0x140f14a00,todo,,
-0x140f14be0,todo,,
+0x140f148f0,crate,,std
+0x140f14a00,crate,,std
+0x140f14be0,crate,,std
 0x140f14c90,dropped,,nothing in the executable refers to it
 0x140f14cf0,dropped,,nothing in the executable refers to it
 0x140f14d50,todo,,
@@ -14896,9 +14896,9 @@ address,status,rust_path,note
 0x140f15030,todo,,
 0x140f15210,todo,,
 0x140f153f0,todo,,
-0x140f155f0,todo,,
+0x140f155f0,ported,f4_ai::lists::effects::EffectLists::update,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f15770,dropped,,nothing in the executable refers to it
-0x140f158e0,todo,,
+0x140f158e0,ported,f4_ai::lists::effects::EffectLists::leave_cell,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f15a80,dropped,,nothing in the executable refers to it
 0x140f15dc0,dropped,,nothing in the executable refers to it
 0x140f15e10,dropped,,nothing in the executable refers to it
@@ -14909,8 +14909,8 @@ address,status,rust_path,note
 0x140f15fa0,dropped,,nothing in the executable refers to it
 0x140f16020,dropped,,nothing that the game calls leads to it
 0x140f160e0,todo,,
-0x140f161a0,todo,,
-0x140f16230,todo,,
+0x140f161a0,ported,f4_ai::lists::effects::EffectLists::uncover_for,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
+0x140f16230,ported,f4_ai::lists::effects::EffectLists::add,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f162c0,dropped,,nothing that the game calls leads to it
 0x140f16360,todo,,
 0x140f16450,todo,,
@@ -14931,10 +14931,10 @@ address,status,rust_path,note
 0x140f16cb0,dropped,,nothing in the executable refers to it
 0x140f16cf0,dropped,,nothing in the executable refers to it
 0x140f16d90,dropped,,nothing in the executable refers to it
-0x140f16e30,todo,,
-0x140f17050,todo,,
-0x140f172f0,todo,,
-0x140f175b0,todo,,
+0x140f16e30,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
+0x140f17050,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
+0x140f172f0,ported,f4_ai::lists::nearby::within,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
+0x140f175b0,ported,f4_ai::lists::nearby::closest,crates/f4-oracle/tests/levels/small.rs::the_same_people_are_near
 0x140f17820,dropped,,nothing in the executable refers to it
 0x140f17880,dropped,,nothing in the executable refers to it
 0x140f178e0,dropped,,nothing in the executable refers to it
@@ -14952,7 +14952,7 @@ address,status,rust_path,note
 0x140f18090,todo,,
 0x140f18260,dropped,,nothing in the executable refers to it
 0x140f182b0,dropped,,nothing in the executable refers to it
-0x140f18400,todo,,
+0x140f18400,ported,f4_ai::levels::turns::Levels::find_place_in_low,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f184d0,dropped,,nothing in the executable refers to it
 0x140f18640,dropped,,nothing in the executable refers to it
 0x140f18670,dropped,,nothing in the executable refers to it
@@ -14971,7 +14971,7 @@ address,status,rust_path,note
 0x140f18d80,dropped,,nothing in the executable refers to it
 0x140f19090,dropped,,nothing in the executable refers to it
 0x140f190f0,dropped,,nothing in the executable refers to it
-0x140f19130,todo,,
+0x140f19130,ported,f4_ai::levels::change::Levels::change_cell,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f19280,dropped,,nothing in the executable refers to it
 0x140f192b0,dropped,,nothing in the executable refers to it
 0x140f192f0,dropped,,nothing in the executable refers to it
@@ -14982,7 +14982,7 @@ address,status,rust_path,note
 0x140f19540,dropped,,nothing in the executable refers to it
 0x140f195d0,dropped,,nothing in the executable refers to it
 0x140f19640,dropped,,nothing in the executable refers to it
-0x140f196a0,todo,,
+0x140f196a0,ported,f4_ai::lists::effects::EffectLists::update,crates/f4-oracle/tests/levels/effects.rs::the_same_effects_end
 0x140f197e0,dropped,,nothing in the executable refers to it
 0x140f19840,dropped,,nothing in the executable refers to it
 0x140f198a0,merged,,0x140f197e0
@@ -15068,7 +15068,7 @@ address,status,rust_path,note
 0x140f1bd10,dropped,,nothing in the executable refers to it
 0x140f1bda0,dropped,,nothing in the executable refers to it
 0x140f1be20,generated,,
-0x140f1bed0,todo,,
+0x140f1bed0,ported,f4_ai::levels::turns::Levels::find_place_in_low,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
 0x140f1c030,merged,,0x1408aa3b0
 0x140f1c180,dropped,,nothing in the executable refers to it
 0x140f1c1c0,dropped,,nothing in the executable refers to it
@@ -38396,8 +38396,8 @@ address,status,rust_path,note
 0x142aad0a0,generated,,
 0x142aad0c0,generated,,
 0x142aad0f0,generated,,
-0x142aad120,todo,,
-0x142aad1f0,todo,,
+0x142aad120,dropped,,"f4_ai::levels::Levels::take_turns goes through all lists in one order, without other threads to wake"
+0x142aad1f0,dropped,,"f4_ai::levels::Levels::take_turns goes through all lists in one order, without other threads to wake"
 0x142aad220,generated,,
 0x142aad280,generated,,
 0x142aad2a0,generated,,

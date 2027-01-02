@@ -4,7 +4,7 @@ use std::cell::RefCell;
 
 use f4_ai::lists::{EffectKind, EffectLists, Effects};
 use f4_core::random::Random;
-use f4_oracle::game::game;
+use f4_oracle::game::{Game, game};
 
 use super::{
     original::{Replaced, read, write, zeros},
@@ -161,6 +161,45 @@ fn random_effect(random: &mut Random) -> Effect {
     }
 }
 
+/// Does the same in both: an effect comes or goes, time passes, or a cell goes away.
+fn step_both(game: &Game, lists: usize, ours: &mut EffectLists<usize>, stage: &mut Stage, random: &mut Random) {
+    let which = random.below(COUNT as u32) as usize;
+    let address = ADDRESSES.with(|all| all[which]);
+    let seconds = random.between(0.0, 1.0);
+    let is_listed = KINDS.iter().any(|kind| ours.of_kind(*kind).contains(&which));
+    // SAFETY: the signatures were compared with what the original's callers pass.
+    unsafe {
+        match random.below(20) {
+            0..=8 if !is_listed => {
+                game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40f1_1390)(lists, address);
+                ours.add(which, stage);
+            }
+            9..=11 => {
+                game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40f1_14a0)(lists, address);
+                ours.remove(which, stage);
+            }
+            12..=17 => {
+                let kind = random.below(3) as usize;
+                let update = [0x1_40f0_db90, 0x1_40f0_dc80, 0x1_40f0_dd80][kind];
+                game.function::<unsafe extern "win64" fn(usize, f32)>(update)(lists, seconds);
+                ours.update(KINDS[kind], seconds, stage);
+            }
+            18 => {
+                let cell = 1 + random.below(3) as usize;
+                game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40f0_d960)(lists, cell);
+                let gone = ours.leave_cell(cell, stage);
+                stage.notes.extend(gone.into_iter().map(Note::Gone));
+            }
+            19 if chance(random, 4) => {
+                let at_once = chance(random, 2);
+                game.function::<unsafe extern "win64" fn(usize, bool)>(0x1_40f0_e380)(lists, at_once);
+                ours.clear(stage);
+            }
+            _ => {}
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs the game's executable"]
 fn the_same_effects_end() {
@@ -212,41 +251,7 @@ fn the_same_effects_end() {
             write(lists + place + 0x10, 0u32);
         }
         for step in 0..60 {
-            let which = random.below(COUNT as u32) as usize;
-            let address = ADDRESSES.with(|all| all[which]);
-            let seconds = random.between(0.0, 1.0);
-            let is_listed = KINDS.iter().any(|kind| ours.of_kind(*kind).contains(&which));
-            // SAFETY: the signatures were compared with what the original's callers pass.
-            unsafe {
-                match random.below(20) {
-                    0..=8 if !is_listed => {
-                        game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40f1_1390)(lists, address);
-                        ours.add(which, &mut stage);
-                    }
-                    9..=11 => {
-                        game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40f1_14a0)(lists, address);
-                        ours.remove(which, &mut stage);
-                    }
-                    12..=17 => {
-                        let kind = random.below(3) as usize;
-                        let update = [0x1_40f0_db90, 0x1_40f0_dc80, 0x1_40f0_dd80][kind];
-                        game.function::<unsafe extern "win64" fn(usize, f32)>(update)(lists, seconds);
-                        ours.update(KINDS[kind], seconds, &mut stage);
-                    }
-                    18 => {
-                        let cell = 1 + random.below(3) as usize;
-                        game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_40f0_d960)(lists, cell);
-                        let gone = ours.leave_cell(cell, &mut stage);
-                        stage.notes.extend(gone.into_iter().map(Note::Gone));
-                    }
-                    19 if chance(&mut random, 4) => {
-                        let at_once = chance(&mut random, 2);
-                        game.function::<unsafe extern "win64" fn(usize, bool)>(0x1_40f0_e380)(lists, at_once);
-                        ours.clear(&mut stage);
-                    }
-                    _ => {}
-                }
-            }
+            step_both(&game, lists, &mut ours, &mut stage, &mut random);
             // That an effect is thrown away when its time is over is no call here: it is out of the list.
             let is_end = |note: &Note| !matches!(note, Note::Gone(_));
             let notes = theirs(|stage| std::mem::take(&mut stage.notes));
