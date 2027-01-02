@@ -7,7 +7,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashSet, btree_map::Entry},
     mem::replace,
     ops::Range,
-    rc::Rc,
+    sync::Arc,
     thread::Scope,
 };
 
@@ -28,7 +28,9 @@ use f4_render::{
     surface::Look,
 };
 use f4_scene::{
-    distant::{self, Block, Crossfade, Distances, Distant, FileState, LoadedCells, ShownBlock, Sight, left_triangles},
+    distant::{
+        self, Block, Crossfade, Distances, Distant, FileState, LoadedCells, ShownBlock, Sight, Square, left_triangles,
+    },
     grass::Visibility,
     water,
 };
@@ -51,7 +53,8 @@ pub struct Far<'a> {
     blocks: BTreeMap<Block, State<'a>>,
     grass: BTreeMap<(FormId, [i32; 2]), Sort<'a>>,
     visibility: Visibility,
-    loaded: LoadedCells,
+    /// The square of cells where distant land is hidden. There is none before the first.
+    loaded: Option<LoadedCells>,
     /// The cells whose real land and things are there.
     real: HashSet<[i32; 2]>,
     /// Things that are not there from the start.
@@ -73,11 +76,39 @@ enum State<'a> {
 /// A block that can be drawn.
 struct ReadyBlock<'a> {
     solid: Vec<Solid>,
-    waters: Vec<WaterThing<'a>>,
+    waters: Vec<FarWater<'a>>,
+}
+
+/// The water of a block.
+struct FarWater<'a> {
+    all: All,
+    place: Transform,
+    /// What of it is not in loaded cells.
+    left: WaterThing<'a>,
+}
+
+/// All triangles of something in a block, with a group of them for each cell if there is one.
+struct All {
+    mesh: Mesh,
+    groups: Option<Box<SegmentedTriShape>>,
+}
+
+impl All {
+    /// The triangles that are still to be seen beside the real things of some cells.
+    fn left(&self, device: &Device, square: Square, real: &HashSet<[i32; 2]>) -> Mesh {
+        match &self.groups {
+            Some(shape) => {
+                self.mesh.with_triangles(device, &left_triangles(shape, square, |cell| real.contains(&cell)))
+            }
+            None => self.mesh.clone(),
+        }
+    }
 }
 
 /// Land or buildings that can be drawn.
 struct Solid {
+    all: All,
+    /// What of it is not in loaded cells.
     mesh: Mesh,
     place: Transform,
     dress: Box<Dress>,
@@ -88,7 +119,8 @@ struct Solid {
 /// A sort of grass around one origin.
 struct Sort<'a> {
     grass: Grass<'a>,
-    patches: Vec<Patch>,
+    /// Each with the cell that it is in.
+    patches: Vec<([i32; 2], Patch)>,
 }
 
 /// What there is to draw in a picture.
@@ -105,42 +137,23 @@ pub struct Count {
 }
 
 impl<'a> Far<'a> {
-    /// Begins to load what is around the cells that are there.
+    /// Begins to load what is around the cells that are there. `missing` are things that are not there.
     pub fn new<'scope>(
         scope: &'scope Scope<'scope, '_>,
         game: &'a Game,
-        surroundings: &scene::Surroundings<'a>,
+        world: &'a Form<World>,
+        missing: HashSet<FormId>,
         card: &Card,
-        library: &mut Library<'_>,
+        library: &Library<'_>,
     ) -> Self
     where
         'a: 'scope,
     {
-        let &scene::Surroundings { world, loaded, ref missing } = surroundings;
         let far_world = scene::from(game, world, FromParent::FarView);
         let name = far_world.name.as_deref().unwrap_or_default();
         let terrain = game.installed.files.read(&format!(r"LODSettings\{name}.LOD"));
         let terrain = terrain.ok().and_then(|data| DistantTerrain::read(&data).ok());
         let distant = terrain.and_then(|terrain| Distant::new(&terrain, Distances::default(), Crossfade::default()));
-        let real: HashSet<_> = world
-            .data
-            .cells
-            .keys()
-            .map(|cell| cell.map(i32::from))
-            .filter(|cell| {
-                let inside =
-                    cell.iter().zip(loaded.first).all(|(cell, first)| (first..first + loaded.size).contains(cell));
-                inside && world.data.flags & World::HAS_NO_LAND == 0
-            })
-            .collect();
-        let visibility = Visibility::default();
-        let loader = Loader::start(scope, game, card, [world, far_world]);
-        let growing = if visibility.shows_grass() { &real } else { &HashSet::new() };
-        for cell in growing {
-            // They come from these numbers.
-            loader.ask_for_grass(cell.map(|place| place as i16));
-        }
-        let growing = growing.len();
         Self {
             water: far_water(game, &far_world.data, library),
             device: card.device.clone(),
@@ -151,18 +164,74 @@ impl<'a> Far<'a> {
             game,
             world,
             far_world,
-            loader,
+            loader: Loader::start(scope, game, card, [world, far_world]),
             distant,
-            visibility,
-            loaded,
-            real,
-            missing: missing.clone(),
-            growing,
+            visibility: Visibility::default(),
+            loaded: None,
+            real: HashSet::new(),
+            missing,
+            growing: 0,
         }
     }
 
+    /// The world that this surrounds.
+    pub fn world(&self) -> &'a Form<World> {
+        self.world
+    }
+
+    /// Makes room for the real land and things of other cells than before, and lets grass grow there.
+    ///
+    /// `loaded` is the square in which distant land is hidden, and `real` are the cells in it that one sees.
+    pub fn make_room(
+        &mut self,
+        pass: &mut GeometryPass<'a>,
+        library: &Library<'_>,
+        view: &View,
+        (loaded, real): (LoadedCells, HashSet<[i32; 2]>),
+    ) {
+        let real = if self.world.data.flags & World::HAS_NO_LAND == 0 { real } else { HashSet::new() };
+        if self.loaded == Some(loaded) && self.real == real {
+            return;
+        }
+        let before = replace(&mut self.real, real);
+        self.loaded = Some(loaded);
+        if self.visibility.shows_grass() {
+            let mut new: Vec<_> = self.real.difference(&before).copied().collect();
+            new.sort_unstable();
+            self.growing += new.len();
+            // They come from these numbers.
+            new.into_iter().for_each(|cell| self.loader.ask_for_grass(cell.map(|place| place as i16)));
+        }
+        for sort in self.grass.values_mut() {
+            sort.patches.retain(|(cell, _)| self.real.contains(cell));
+        }
+        self.grass.retain(|_, sort| !sort.patches.is_empty());
+        let has_changed =
+            |square: Square| square.cells().any(|cell| self.real.contains(&cell) != before.contains(&cell));
+        for (block, state) in &mut self.blocks {
+            let State::Ready(ready) = state else { continue };
+            if !has_changed(block.square) {
+                continue;
+            }
+            for solid in ready.solid.iter_mut().filter(|solid| solid.all.groups.is_some()) {
+                solid.mesh = solid.all.left(&self.device, block.square, &self.real);
+                let object = prepare(pass, &solid.mesh, &solid.place, &solid.dress, &solid.dress.look);
+                if let Some(whole) = library.drawn(object).map(Kept::from) {
+                    solid.whole = whole;
+                }
+            }
+            for water in ready.waters.iter_mut().filter(|water| water.all.groups.is_some()) {
+                if let Some((sort, waves)) = &self.water {
+                    let mesh = Arc::new(water.all.left(&self.device, block.square, &self.real));
+                    water.left = WaterThing::far(mesh, water.place, sort, waves);
+                }
+            }
+        }
+        self.choose_with(view, |distant, view, state| distant.cells_changed(view, state));
+    }
+
     /// Goes on by a picture: takes some of what was loaded meanwhile, and asks for what is needed now.
-    pub fn go_on(&mut self, pass: &mut GeometryPass<'a>, library: &mut Library<'_>, view: &View, passed: f32) {
+    pub fn go_on(&mut self, pass: &mut GeometryPass<'a>, library: &Library<'_>, view: &View, passed: f32) {
         /// Making more ready at once would make a picture late.
         const MOST: usize = 4;
         for _ in 0..MOST {
@@ -173,7 +242,7 @@ impl<'a> Far<'a> {
     }
 
     /// Waits until all is there that one should see, and nothing fades.
-    pub fn settle(&mut self, pass: &mut GeometryPass<'a>, library: &mut Library<'_>, view: &View) {
+    pub fn settle(&mut self, pass: &mut GeometryPass<'a>, library: &Library<'_>, view: &View) {
         /// Longer than it takes to fade.
         const SECONDS: f32 = 10.0;
         /// Each time, one of the largest squares is looked at. The Commonwealth has 64.
@@ -193,34 +262,30 @@ impl<'a> Far<'a> {
     }
 
     /// Keeps something that was loaded, if it is still wanted.
-    fn keep(&mut self, pass: &mut GeometryPass<'a>, library: &mut Library<'_>, done: Done) {
+    fn keep(&mut self, pass: &mut GeometryPass<'a>, library: &Library<'_>, done: Done) {
         match done {
             Done::Block(block, parts) => {
                 let Entry::Occupied(mut place) = self.blocks.entry(block) else { return };
                 let parts = library.noted("a distant block", parts).unwrap_or_default();
                 let mut ready = ReadyBlock { solid: Vec::new(), waters: Vec::new() };
                 for part in parts {
-                    let left = |mesh: Mesh, groups: Option<&SegmentedTriShape>| match groups {
-                        Some(shape) => {
-                            let left = left_triangles(shape, block.square, |cell| self.real.contains(&cell));
-                            mesh.with_triangles(&self.device, &left)
-                        }
-                        None => mesh,
-                    };
+                    let left = |all: &All| all.left(&self.device, block.square, &self.real);
                     match part {
                         Part::Solid { needs: Some(needs), .. } if self.missing.contains(&needs) => {}
                         Part::Solid { mesh, place, dress, groups, .. } => {
-                            let mesh = left(mesh, groups.as_deref());
+                            let all = All { mesh, groups };
+                            let mesh = left(&all);
                             let object = prepare(pass, &mesh, &place, &dress, &dress.look);
                             let whole = library.drawn(object).map(Kept::from);
-                            ready.solid.extend(whole.map(|whole| Solid { mesh, place, dress, whole }));
+                            ready.solid.extend(whole.map(|whole| Solid { all, mesh, place, dress, whole }));
                         }
                         Part::Water { mesh, place, groups } => {
-                            let mesh = Rc::new(left(mesh, groups.as_deref()));
-                            let of_water = self.water.as_ref();
-                            ready
-                                .waters
-                                .extend(of_water.map(|(water, waves)| WaterThing::far(mesh, place, water, waves)));
+                            let all = All { mesh, groups };
+                            let mesh = Arc::new(left(&all));
+                            ready.waters.extend(self.water.as_ref().map(|(water, waves)| {
+                                let left = WaterThing::far(mesh, place, water, waves);
+                                FarWater { all, place, left }
+                            }));
                         }
                     }
                 }
@@ -229,21 +294,27 @@ impl<'a> Far<'a> {
                     distant.hurry(block);
                 }
             }
-            Done::Grass(grown) => {
+            Done::Grass(cell, grown) => {
                 self.growing -= 1;
-                for grown in library.noted("grass", grown).unwrap_or_default() {
-                    self.keep_grass(pass, library, grown);
+                let cell = cell.map(i32::from);
+                // One can be far away again by now, or have asked twice.
+                let is_grown = self.grass.values().any(|sort| sort.patches.iter().any(|(of, _)| *of == cell));
+                let is_wanted = self.real.contains(&cell) && !is_grown;
+                let grown = library.noted("grass", grown).filter(|_| is_wanted);
+                for grown in grown.unwrap_or_default() {
+                    self.keep_grass(pass, library, cell, grown);
                 }
             }
         }
     }
 
-    fn keep_grass(&mut self, pass: &mut GeometryPass<'a>, library: &mut Library<'_>, grown: Grown) {
+    fn keep_grass(&mut self, pass: &mut GeometryPass<'a>, library: &Library<'_>, cell: [i32; 2], grown: Grown) {
         let Grown { id, origin, wave_period, model, patches } = grown;
         let model = match model {
             Ok(model) => model,
             Err(error) => return library.note(format!("grass {id:?}: {error}")),
         };
+        let patches = patches.into_iter().map(|patch| (cell, patch));
         match self.grass.entry((id, origin.to_array().map(|place| place as i32))) {
             Entry::Occupied(mut sort) => sort.get_mut().patches.extend(patches),
             Entry::Vacant(place) => {
@@ -253,7 +324,7 @@ impl<'a> Far<'a> {
                 let material = Material { technique: model.technique, look, textures, tiling, two_sided };
                 let grass = pass.prepare_grass(&model.mesh, &material, origin, wave_period);
                 if let Some(grass) = library.drawn(grass) {
-                    place.insert(Sort { grass, patches });
+                    place.insert(Sort { grass, patches: patches.collect() });
                 }
             }
         }
@@ -261,6 +332,14 @@ impl<'a> Far<'a> {
 
     /// Chooses the blocks for a camera, and asks for the files of those that will be needed.
     fn choose(&mut self, view: &View, passed: f32) {
+        self.choose_with(view, |distant, view, state| distant.update(view, passed, state));
+    }
+
+    fn choose_with(
+        &mut self,
+        view: &View,
+        choose: impl FnOnce(&mut Distant, &distant::View<'_>, &dyn Fn(Block) -> FileState),
+    ) {
         let Some(distant) = &mut self.distant else { return };
         let (files, name) = (&self.game.installed.files, self.far_world.name.as_deref().unwrap_or_default());
         let blocks = &self.blocks;
@@ -278,11 +357,11 @@ impl<'a> Far<'a> {
         let distance_change = here.map_or(1.0, |cell| distance_change(game, cell));
         let from = distant::View {
             position: view.position.truncate(),
-            loaded: Some(self.loaded),
+            loaded: self.loaded,
             sight,
             distance_change: self.far_world.data.distance_change * distance_change,
         };
-        distant.update(&from, passed, state);
+        choose(distant, &from, &state);
         let wanted: BTreeSet<_> = distant.wanted().collect();
         self.blocks.retain(|block, _| wanted.contains(block));
         for block in wanted {
@@ -306,17 +385,17 @@ impl<'a> Far<'a> {
     pub fn objects(
         &mut self,
         pass: &mut GeometryPass<'a>,
-        library: &mut Library<'_>,
+        library: &Library<'_>,
         view: &View,
         (wind, seconds): (Wind, f32),
     ) -> (Vec<Object<'_>>, Vec<&WaterThing<'a>>, Count) {
         let before = replace(&mut self.seconds, seconds);
-        let loaded = Some(self.loaded.bounds());
+        let loaded = self.loaded.map(LoadedCells::bounds);
         let camera = view.position;
         pass.set_surroundings(&self.queue, &Surroundings { loaded, camera, shine: Shine::default() });
         let (mut objects, mut count) = (Vec::new(), Count::default());
         for (ShownBlock { amount, is_appearing, .. }, ready) in self.shown() {
-            for Solid { mesh, place, dress, whole } in ready.solid.iter().filter(|solid| !solid.mesh.is_empty()) {
+            for Solid { mesh, place, dress, whole, .. } in ready.solid.iter().filter(|solid| !solid.mesh.is_empty()) {
                 if !f4_render::is_seen(view, mesh, place.into()) {
                     continue;
                 }
@@ -333,17 +412,18 @@ impl<'a> Far<'a> {
         let end = fade.end;
         let breeze = Breeze { wind, seconds: [before, seconds], fade, walkers: [Walker::NOBODY; 4] };
         for Sort { grass, patches } in self.grass.values() {
-            let Some(object) = grass.object(patches, view, end) else { continue };
+            let patches: Vec<&Patch> = patches.iter().map(|(_, patch)| patch).collect();
+            let Some(object) = grass.object(patches.iter().copied(), view, end) else { continue };
             grass.set_breeze(&self.queue, &breeze, camera);
             objects.push(object);
             count.sorts += 1;
-            let seen = patches.iter().filter(|patch| patch.is_seen(view, end));
+            let seen = patches.into_iter().filter(|patch| patch.is_seen(view, end));
             for patch in seen {
                 count.patches += 1;
                 count.plants += u64::from(patch.count());
             }
         }
-        let waters = self.shown().flat_map(|(_, ready)| &ready.waters).collect();
+        let waters = self.shown().flat_map(|(_, ready)| &ready.waters).map(|water| &water.left).collect();
         (objects, waters, count)
     }
 }
@@ -364,7 +444,7 @@ fn prepare<'mesh>(
 }
 
 /// The water far away with its waves, if the world has some.
-fn far_water<'a>(game: &'a Game, world: &'a World, library: &mut Library<'_>) -> Option<(&'a Water, [TextureView; 3])> {
+fn far_water<'a>(game: &'a Game, world: &'a World, library: &Library<'_>) -> Option<(&'a Water, [TextureView; 3])> {
     if world.flags & World::HAS_NO_FAR_WATER != 0 {
         return None;
     }

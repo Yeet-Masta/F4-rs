@@ -1,6 +1,6 @@
 //! What there is in the sky to draw.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use anyhow::Result;
 use f4_core::maths::Transform;
@@ -10,13 +10,13 @@ use f4_render::{
     sky_pass::{Look, SkyPass, square},
 };
 use f4_scene::{facing::Facing, sky::Sky};
-use wgpu::{Device, TextureView};
+use wgpu::TextureView;
 
 use super::library::Library;
 
 /// Something in the sky with its texture. Its place is relative to the camera.
 struct SkyPart {
-    mesh: Rc<Mesh>,
+    mesh: Arc<Mesh>,
     place: Transform,
     texture: Option<TextureView>,
 }
@@ -42,7 +42,7 @@ pub struct Glare<'a> {
 
 impl SkyParts {
     /// Gets everything from the files.
-    pub fn new(library: &mut Library<'_>, device: &Device, sky: &Sky<'_>) -> Self {
+    pub fn new(library: &Library<'_>, sky: &Sky<'_>) -> Self {
         /// Half of the sides of the squares for them.
         const SUN: f32 = 425.0;
         const GLARE: f32 = 600.0;
@@ -53,9 +53,13 @@ impl SkyParts {
             let Some(texture) = library.sky_texture(&texture) else { continue };
             stars.push(SkyPart { mesh, place, texture: Some(texture) });
         }
-        let mut square = |half, texture: &Option<String>| {
+        let square = |half, texture: &Option<String>| {
             let texture = library.sky_texture(texture.as_deref()?)?;
-            Some(SkyPart { mesh: Rc::new(square(device, half)), place: Transform::IDENTITY, texture: Some(texture) })
+            Some(SkyPart {
+                mesh: Arc::new(square(library.device(), half)),
+                place: Transform::IDENTITY,
+                texture: Some(texture),
+            })
         };
         let sun = square(SUN, &sky.climate.sun);
         let glare = square(GLARE, &sky.climate.sun_glare);

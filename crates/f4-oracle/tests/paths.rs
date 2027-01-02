@@ -1,5 +1,14 @@
 //! Lets the game find its way on the meshes of its own plugin, and compares that with the port.
 
+#[path = "paths/builder.rs"]
+mod builder;
+#[path = "paths/hazards.rs"]
+mod hazards;
+#[path = "paths/map.rs"]
+mod map;
+#[path = "paths/world.rs"]
+mod world;
+
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     ffi::c_void,
@@ -18,8 +27,8 @@ use f4_forms::{
     record::Origin,
 };
 use f4_navigation::{
-    ClosedDoors, Closest, EdgeAt, Goal, Line, Location, MeshKey, Meshes, Moves, PathPoint, PathSettings, Preference,
-    Reach, Route, Search, Surface, Walker,
+    ClosedDoors, Closest, EdgeAt, Footing, Goal, Hazard, Line, Location, MeshKey, Meshes, Moves, PathPoint,
+    PathSettings, Preference, Reach, Route, Search, Surface, Walker,
 };
 use f4_oracle::{
     data,
@@ -27,6 +36,8 @@ use f4_oracle::{
     records::GameForm,
 };
 use glam::Vec3;
+
+use self::world::{World, door, locks, set_up_pathing, show_things};
 
 /// The main plugin of the game. Others could differ from one owner to the next.
 const PLUGIN: &str = "Fallout4.esm";
@@ -140,14 +151,19 @@ const _: () = {
 /// Where the game has a mesh in its form, and the description of a mesh in that.
 const MESH: usize = 0x28;
 const INFO: usize = 0x1e8;
+/// Where a description has its mesh, if that is loaded.
+const MESH_OF_INFO: usize = 0x40;
+
+/// Where the game has its only map of all meshes.
+const MAP: usize = 0x1_45a0_5f90;
+/// Where the game has its only `BSPathing`.
+const PATHING: usize = 0x1_458c_eb18;
 
 /// The descriptions of the meshes that the game has loaded, by their numbers.
 static INFOS: Mutex<BTreeMap<u32, usize>> = Mutex::new(BTreeMap::new());
 
 /// Stands in for `BSNavmeshInfoMap`, of which only one function is needed here.
 fn set_up_map(game: &mut Game) {
-    /// Where the game has its only map of all meshes.
-    const MAP: usize = 0x1_45a0_5f90;
     /// `TESDataHandler::GetNavMeshInfoMap`, which loading a mesh asks for. Without it, each mesh stands for itself.
     const MAP_OF_FORMS: usize = 0x1_400f_de70;
     extern "win64" fn no_map(_: *mut c_void) -> usize {
@@ -157,34 +173,82 @@ fn set_up_map(game: &mut Game) {
         let infos = INFOS.lock().unwrap_or_else(PoisonError::into_inner);
         infos.get(&number).copied().unwrap_or_default()
     }
+    /// The stand-in, which is never freed.
+    static STAND_IN: LazyLock<&'static usize> = LazyLock::new(|| {
+        let functions: &[usize; 3] = Box::leak(Box::new([0, 0, find as *const () as usize]));
+        Box::leak(Box::new(functions.as_ptr().expose_provenance()))
+    });
     static IS_DONE: Once = Once::new();
     IS_DONE.call_once(|| {
-        let functions: &[usize; 3] = Box::leak(Box::new([0, 0, find as *const () as usize]));
-        let map: &usize = Box::leak(Box::new(functions.as_ptr().expose_provenance()));
-        // SAFETY: the signatures are those of the original, and the game has a pointer to the map there.
-        unsafe {
-            game.replace(MAP_OF_FORMS, no_map as *const c_void);
-            *game.global::<usize>(MAP) = std::ptr::from_ref(map).expose_provenance();
-        }
+        // SAFETY: the signature is that of the original.
+        unsafe { game.replace(MAP_OF_FORMS, no_map as *const c_void) };
     });
+    // SAFETY: the game has a pointer to the map there. Another test may have put the real one there.
+    unsafe { *game.global::<usize>(MAP) = std::ptr::from_ref(*STAND_IN).expose_provenance() };
+}
+
+/// Marks some triangles as deleted, which is all that the editor does with them, in a mesh and in the record with it.
+fn delete_triangles(mesh: &mut NavMesh, data: &mut [u8], percent: u32, random: &mut Random) {
+    /// The size of a triangle in the file, and where that has its flags.
+    const SIZE: usize = 21;
+    const FLAGS: usize = 17;
+    const DELETED: u8 = 1 << 5;
+    let start = data.as_ptr().addr();
+    let mesh_data =
+        plugin::Fields::new(data).map(Result::unwrap).find(|field| field.tag == plugin::Tag(*b"NVNM")).unwrap().data;
+    // Before the triangles are the version, the place, both counts, and the corners.
+    let place = if mesh.place.is_some() { 12 } else { 4 };
+    let triangles = mesh_data.as_ptr().addr() - start + 4 + place + 4 + 12 * mesh.vertices.len() + 4;
+    for (number, triangle) in mesh.triangles.iter_mut().enumerate().skip(1) {
+        if random.below(100) < percent {
+            let flags = &mut data[triangles + number * SIZE + FLAGS];
+            assert_eq!(*flags, triangle.flags as u8);
+            *flags |= DELETED;
+            triangle.flags |= u32::from(DELETED);
+        }
+    }
 }
 
 /// Meshes that are loaded here and in the game.
 struct Both {
     game: MutexGuard<'static, Game>,
+    /// The game's own descriptions of all meshes, if it has its map of them.
+    infos: Option<&'static BTreeMap<u32, usize>>,
     meshes: Meshes,
     settings: PathSettings,
     /// The meshes, and where the game has each.
     places: Vec<(MeshKey, usize)>,
     by_place: HashMap<usize, MeshKey>,
+    /// How many percent of the triangles are deleted before meshes are loaded. The files have none that are.
+    deleted: u32,
 }
 
 impl Both {
     fn new(mut game: MutexGuard<'static, Game>) -> Self {
         set_up_map(&mut game);
+        set_up_pathing(&game);
+        Self::with(game, None)
+    }
+
+    /// With the game's map of all meshes, which has to be there already.
+    fn with_infos(game: MutexGuard<'static, Game>, infos: &'static BTreeMap<u32, usize>) -> Self {
+        Self::with(game, Some(infos))
+    }
+
+    fn with(game: MutexGuard<'static, Game>, infos: Option<&'static BTreeMap<u32, usize>>) -> Self {
         let settings = game.settings(0);
         INFOS.lock().unwrap_or_else(PoisonError::into_inner).clear();
-        Self { game, meshes: Meshes::default(), settings, places: Vec::new(), by_place: HashMap::new() }
+        // Another test may have left some.
+        show_things(HashMap::new());
+        Self {
+            game,
+            infos,
+            meshes: Meshes::default(),
+            settings,
+            places: Vec::new(),
+            by_place: HashMap::new(),
+            deleted: 0,
+        }
     }
 
     /// Loads a mesh and some of those to which it leads.
@@ -196,6 +260,9 @@ impl Both {
         {
             let Some(record) = records().get(&number) else { continue };
             let Some(mesh) = read(record) else { continue };
+            if self.infos.is_some_and(|infos| !infos.contains_key(&number)) {
+                continue;
+            }
             let links = mesh.links.iter().filter_map(|link| Some(link.mesh?.id.0));
             waiting.extend(links.filter(|&link| seen.insert(link)));
             self.load(record, number, mesh);
@@ -211,19 +278,38 @@ impl Both {
         const TRIANGLES: usize = 0x28;
         const TRIANGLE_SIZE: usize = 0x18;
         const SURFACE: usize = 0x14;
+        /// Where it has the list of closed doors, each with its triangle.
+        const CLOSED_DOORS: usize = 0x70;
         let triangles = &mut Arc::get_mut(&mut mesh).unwrap().triangles;
         let doors: Vec<_> = (0..triangles.len()).skip(DOORS / 2).step_by(DOORS).collect();
+        // One in three has no door that one could ask for. Others can have two.
+        let numbers = |triangle: usize| (0..triangle % 3).map(move |door| (triangle + door) as u32);
         for &door in &doors {
             triangles[door].traversal |= Surface::CLOSED_DOOR.bits();
         }
+        let mut data = record.data().unwrap().into_owned();
+        if self.deleted > 0 {
+            let mesh = Arc::get_mut(&mut mesh).unwrap();
+            delete_triangles(mesh, &mut data, self.deleted, &mut Random::new(number));
+        }
         let key = self.meshes.insert(Link::new(FormId(number)), mesh).unwrap();
-        let GameForm { address } = self.game.load_form(Navigation::TAG, record.version, &record.data().unwrap());
+        let mut list = Vec::new();
+        for &triangle in &doors {
+            let at = self.meshes.triangle_at(key, triangle as u16).unwrap();
+            for number in numbers(triangle) {
+                self.meshes.close_door(Link::new(FormId(number)), [at]);
+                list.push([door(number), triangle]);
+            }
+        }
+        let GameForm { address } = self.game.load_form(Navigation::TAG, record.version, &data);
         let place = address + MESH;
-        // A description has the number, the mesh at 0x40, and other things that are not needed.
-        let info = vec![0_usize; 0x60 / 8].leak();
-        info[0] = number as usize;
-        info[0x40 / 8] = place;
-        let info = info.as_ptr().expose_provenance();
+        // If there is no map, a description with the number and the mesh is enough.
+        let new_info = || {
+            let info = vec![0_usize; 0x60 / 8].leak();
+            info[0] = number as usize;
+            info.as_ptr().expose_provenance()
+        };
+        let info = self.infos.map_or_else(new_info, |infos| infos[&number]);
         /// Where a mesh counts those that use it. Without any, the game frees it.
         const USERS: usize = 8;
         // SAFETY: a form has its number there, and a mesh its description.
@@ -231,6 +317,10 @@ impl Both {
             *self.game.global::<u32>(place + USERS) = 1;
             *self.game.global::<u32>(address + 0x14) = number;
             *self.game.global::<usize>(place + INFO) = info;
+            *self.game.global::<usize>(info + MESH_OF_INFO) = place;
+            let count = list.len();
+            *self.game.global::<[usize; 3]>(place + CLOSED_DOORS) =
+                [list.leak().as_ptr().expose_provenance(), count, count];
             let triangles = *self.game.global::<usize>(place + TRIANGLES);
             for door in doors {
                 *self.game.global::<u8>(triangles + door * TRIANGLE_SIZE + SURFACE) |= Surface::CLOSED_DOOR.bits();
@@ -287,9 +377,32 @@ impl Both {
     }
 }
 
+impl Drop for Both {
+    /// Takes the meshes away again, as the descriptions stay.
+    fn drop(&mut self) {
+        for &(_, place) in &self.places {
+            // SAFETY: a mesh has its description there, and that its mesh.
+            unsafe {
+                let info = *self.game.global::<usize>(place + INFO);
+                *self.game.global::<usize>(info + MESH_OF_INFO) = 0;
+            }
+        }
+    }
+}
+
 /// Room for an object of the game, aligned as it may need.
 fn room(size: usize) -> Box<[u128]> {
     vec![0; size.div_ceil(16)].into_boxed_slice()
+}
+
+/// The numbers of some meshes to begin with: one of this many, so that all tests together end within a minute.
+///
+/// `F4_PATHS=3/40` takes the third of each 40 instead, and `1/1` all. So several programs can share the work.
+fn some_places(usual: usize) -> Vec<u32> {
+    let part = std::env::var("F4_PATHS").unwrap_or_else(|_| format!("1/{usual}"));
+    let (number, of) = part.split_once('/').unwrap();
+    let (number, of): (usize, usize) = (number.parse().unwrap(), of.parse().unwrap());
+    records().keys().copied().skip(number - 1).step_by(of).collect()
 }
 
 /// A list that the game can make longer.
@@ -306,12 +419,14 @@ fn game_list(game: &Game, edges: &[GameEdge]) -> List {
 
 /// What to search for, in both programs.
 struct Wish {
+    world: World,
     walker: Walker,
     preference: Preference,
     allowed: Option<HashSet<MeshKey>>,
     area: Option<Sphere>,
     starts: Vec<Location>,
     goal: Goal,
+    hazards: Vec<Hazard>,
 }
 
 impl Wish {
@@ -325,7 +440,7 @@ impl Wish {
             _ => Moves::WALK | Moves::SWIM,
         };
         let radius = [5.0, 20.0, 35.0, 35.0, 35.0, 50.0, 79.0, 80.0, 160.0][random.below(9) as usize];
-        let closed_doors = if random.below(3) == 0 { ClosedDoors::Avoid } else { ClosedDoors::Open };
+        let closed_doors = [ClosedDoors::Avoid, ClosedDoors::Open, ClosedDoors::IfAllowed][random.below(3) as usize];
         let walker = Walker { radius, height: random.between(50.0, 250.0), moves, closed_doors };
         let first = both.places[0].0;
         let start = both.any_place(first, random);
@@ -338,7 +453,16 @@ impl Wish {
         let radius = start.position.distance(place.position);
         let area = (random.below(8) == 0).then_some(Sphere { center: start.position, radius });
         let preference = if random.below(4) == 0 { Preference::Avoid } else { Preference::Seek };
-        Self { walker, preference, allowed, area, starts, goal: Goal { place, height_difference: 180.0 } }
+        Self {
+            world: World::default(),
+            walker,
+            preference,
+            allowed,
+            area,
+            starts,
+            goal: Goal { place, height_difference: 180.0 },
+            hazards: Vec::new(),
+        }
     }
 
     fn search<'a>(&'a self, both: &'a Both, narrow: &'a [EdgeAt]) -> Search<'a> {
@@ -347,6 +471,8 @@ impl Wish {
             allowed: self.allowed.as_ref(),
             area: self.area,
             narrow,
+            hazards: &self.hazards,
+            surroundings: Some(&self.world),
             ..Search::new(&both.meshes, &both.settings, &self.walker)
         }
     }
@@ -363,17 +489,22 @@ impl Wish {
         let doors = match self.walker.closed_doors {
             ClosedDoors::Avoid => CANNOT_OPEN_DOORS,
             ClosedDoors::Open => IGNORES_LOCKS,
+            ClosedDoors::IfAllowed => IGNORES_LOCKS | CANNOT_OPEN_DOORS,
         };
         // SAFETY: the signature and the places are those of the original's class, which is this large.
         unsafe {
             game.function::<unsafe extern "win64" fn(*mut u8) -> *mut u8>(CREATE)(place);
             place.add(0x88).cast::<f32>().write(self.goal.height_difference);
+            place.add(hazards::PLACE).cast::<usize>().write(hazards::list(&self.hazards));
             place.add(0xa0).cast::<[f32; 3]>().write(area.center.into());
             place.add(0xac).cast::<f32>().write(area.radius);
             if self.preference == Preference::Avoid {
                 *place.add(0xba).cast::<u16>() |= AVOIDS_PREFERRED;
             }
             place.add(0xc0).cast::<[f32; 2]>().write([self.walker.radius, self.walker.height]);
+            if self.walker.closed_doors == ClosedDoors::IfAllowed {
+                place.add(0xd0).cast::<usize>().write(locks());
+            }
             place.add(0xd8).cast::<u32>().write(doors);
             place.add(0xdc).write(self.walker.moves.bits());
         }
@@ -452,7 +583,7 @@ fn game_line(
     const CREATE_RAY: usize = 0x1_4252_a100;
     const SMOOTH: usize = 0x1_4249_29c0;
     type Smooth = unsafe extern "win64" fn(
-        *mut u128,
+        usize,
         *const u128,
         *mut u128,
         *const u128,
@@ -462,22 +593,20 @@ fn game_line(
         *const List,
         *const List,
     ) -> bool;
-    /// Where the game has its only `BSPathing`.
-    const PATHING: usize = 0x1_458c_eb18;
-    let (mut pathing, mut solution, mut ray, mut parameters) = (room(0x100), room(0x100), room(0x20), room(0x20));
+    let (mut solution, mut ray, mut parameters) = (room(0x100), room(0x20), room(0x20));
+    let pathing = set_up_pathing(&both.game);
     let mut all_narrow = game_list(&both.game, narrow);
     let start = triangles.read::<GameLocation>()[0].position;
     let goal = <[f32; 3]>::from(wish.goal.place.position);
     // SAFETY: the signatures and sizes are those of the original.
     let (is_complete, points) = unsafe {
-        *both.game.global::<*mut u128>(PATHING) = pathing.as_mut_ptr();
         both.game.function::<unsafe extern "win64" fn(*mut u128)>(CREATE_SOLUTION)(solution.as_mut_ptr());
         let fill = both.game.function::<unsafe extern "win64" fn(*const u128, *mut u128)>(SMOOTHING_OF_REQUEST);
         fill(request.as_ptr(), parameters.as_mut_ptr());
         let create = both.game.function::<unsafe extern "win64" fn(*mut u128, *const u128)>(CREATE_RAY);
         create(ray.as_mut_ptr(), parameters.as_ptr());
         let is_complete = both.game.function::<Smooth>(SMOOTH)(
-            pathing.as_mut_ptr(),
+            pathing,
             request.as_ptr(),
             solution.as_mut_ptr(),
             ray.as_ptr(),
@@ -488,7 +617,6 @@ fn game_line(
             edges,
         );
         let solution = GameForm { address: solution.as_ptr().expose_provenance() };
-        *both.game.global::<*mut u128>(PATHING) = std::ptr::null_mut();
         (is_complete, solution.array::<GamePoint>(0x90))
     };
     GameLine { is_complete, points, narrow: all_narrow.read() }
@@ -513,17 +641,24 @@ fn same_route(both: &Both, ours: &Route, is_complete: bool, [triangles, edges]: 
         && same_edges(both, &ours.edges, &edges.read::<GameEdge>())
 }
 
+fn same_footing(both: &Both, ours: &PathPoint, theirs: &GamePoint) -> bool {
+    match ours.footing {
+        Footing::Triangle(at) => both.info(at.mesh()) == theirs.info && at.triangle() == theirs.triangle,
+        Footing::Mesh(mesh) => both.infos.unwrap()[&mesh.id.0] == theirs.info && theirs.triangle == u16::MAX,
+        Footing::Unknown => theirs.info == 0 && theirs.triangle == u16::MAX,
+    }
+}
+
 /// Whether two lines are the same to the last bit.
 fn same_line(both: &Both, ours: &Line, theirs: &GameLine, narrow_before: usize) -> bool {
     /// A flag of places in the original.
     const IN_WATER: u8 = 0x10;
     let is_same = |(ours, theirs): (&PathPoint, &GamePoint)| {
-        both.info(ours.at.mesh()) == theirs.info
-            && ours.at.triangle() == theirs.triangle
+        same_footing(both, ours, theirs)
             && bits(ours.position) == bits(theirs.position)
             && bits(ours.tangent) == bits(theirs.tangent)
             && ours.is_in_water == (theirs.flags[1] & IN_WATER != 0)
-            && ours.is_jump == (theirs.action != 0)
+            && ours.action.is_some() == (theirs.action != 0)
     };
     ours.is_complete == theirs.is_complete
         && ours.points.len() == theirs.points.len()
@@ -534,6 +669,8 @@ fn same_line(both: &Both, ours: &Line, theirs: &GameLine, narrow_before: usize) 
 /// What was compared.
 #[derive(Debug, Default)]
 struct Counts {
+    /// Whether there are places to avoid.
+    has_hazards: bool,
     meshes: usize,
     routes: usize,
     routes_without_way: usize,
@@ -553,7 +690,10 @@ impl Counts {
         const MOST_EDGES_OF_SOME: usize = 60;
         self.meshes += 1;
         for _ in 0..pairs {
-            let wish = Wish::any(both, random);
+            let mut wish = Wish::any(both, random);
+            if self.has_hazards {
+                wish.add_hazards(both, random);
+            }
             let most = if random.below(80) == 0 { MOST_EDGES_OF_SOME } else { MOST_EDGES };
             let request = wish.request(&both.game);
             let narrow = self.compare_one(both, &wish, &request, &[], most);
@@ -595,7 +735,7 @@ impl Counts {
         self.lines += 1;
         self.lines_without_way += usize::from(!line.is_complete);
         self.lines_in_water += usize::from(line.points.iter().any(|point| point.is_in_water));
-        self.jumps += line.points.iter().filter(|point| point.is_jump).count();
+        self.jumps += line.points.iter().filter(|point| point.action.is_some()).count();
         line.narrow
     }
 }
@@ -603,9 +743,8 @@ impl Counts {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn ways_are_the_same() {
-    // Almost 330 meshes from all parts of the plugin, with up to five others around each.
     let (mut random, mut counts) = (Random::new(1), Counts::default());
-    for &seed in records().keys().step_by(24) {
+    for seed in some_places(200) {
         let mut both = Both::new(game());
         both.load_around(seed, 6);
         if !both.places.is_empty() {
@@ -613,9 +752,9 @@ fn ways_are_the_same() {
         }
     }
     println!("{counts:?}");
-    assert!(counts.meshes >= 300 && counts.lines >= 10_000, "{counts:?}");
+    assert!(counts.meshes >= 30 && counts.lines >= 1000, "{counts:?}");
     let others = [counts.routes_without_way, counts.routes_to_other_meshes, counts.lines_without_way];
-    assert!(others.iter().all(|&count| count > 500), "{counts:?}");
+    assert!(others.iter().all(|&count| count > 50), "{counts:?}");
     assert!([counts.lines_in_water, counts.jumps, counts.second_tries].iter().all(|&count| count > 0), "{counts:?}");
 }
 
@@ -662,9 +801,10 @@ fn settings_change_ways_in_the_same_way() {
 #[ignore = "needs the game's executable and files"]
 fn meshes_with_the_same_last_digits_are_mixed_up_in_the_same_way() {
     let (mut random, mut counts) = (Random::new(4), Counts::default());
-    for (number, record) in records().iter().step_by(60) {
+    for number in some_places(200) {
+        let record = &records()[&number];
         let Some(mesh) = read(record) else { continue };
-        let Some(neighbor) = mesh.links.iter().find_map(|link| Some(link.mesh?.id.0).filter(|id| id != number)) else {
+        let Some(neighbor) = mesh.links.iter().find_map(|link| Some(link.mesh?.id.0).filter(|&id| id != number)) else {
             continue;
         };
         let mut both = Both::new(game());
@@ -674,6 +814,23 @@ fn meshes_with_the_same_last_digits_are_mixed_up_in_the_same_way() {
     }
     println!("{counts:?}");
     assert!(counts.routes_to_other_meshes > 100, "{counts:?}");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn deleted_triangles_are_used_in_the_same_way() {
+    let mut counts = Counts::default();
+    for seed in some_places(600) {
+        let mut random = Random::new(seed);
+        let mut both = Both::new(game());
+        both.deleted = 1 + random.below(20);
+        both.load_around(seed, 4);
+        if !both.places.is_empty() {
+            counts.compare(&both, 30, &mut random);
+        }
+    }
+    println!("{counts:?}");
+    assert!(counts.lines > 100 && counts.lines_without_way > 10, "{counts:?}");
 }
 
 /// A triangle and how far its room is.
@@ -740,6 +897,7 @@ fn triangles_below_are_the_same() {
     let (mut below, mut beside, mut nothing) = (0, 0, 0);
     for &seed in records().keys().step_by(40) {
         let mut both = Both::new(game());
+        both.deleted = if random.below(3) == 0 { 30 } else { 0 };
         both.load_around(seed, 1);
         let Some(&(key, place)) = both.places.first() else { continue };
         for _ in 0..60 {
