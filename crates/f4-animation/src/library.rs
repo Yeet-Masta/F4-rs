@@ -37,10 +37,15 @@ pub struct GraphId(pub u64);
 
 impl GraphId {
     /// The number of a graph, by its file and the folders that its animations come from, in their order.
-    pub fn new<'a>(behavior: &str, folders: impl IntoIterator<Item = &'a str>) -> Self {
+    ///
+    /// Case does not matter, but for a folder that is alone: the editor named the files after the spelling that is in the
+    /// record of the race. It wanted to have small letters there too, but its names keep the spelling that came first.
+    pub fn new<S: AsRef<str>>(behavior: &str, folders: &[S]) -> Self {
         let lower = |text: &str| text.bytes().map(|letter| letter.to_ascii_lowercase()).collect::<Vec<_>>();
-        let folders: Vec<_> = folders.into_iter().map(lower).collect();
-        let folders = crc32(0, folders.join(&b'|'));
+        let folders = match folders {
+            [only] => crc32(0, only.as_ref().bytes()),
+            _ => crc32(0, folders.iter().map(|folder| lower(folder.as_ref())).collect::<Vec<_>>().join(&b'|')),
+        };
         Self(u64::from(folders) << 32 | u64::from(crc32(0, lower(behavior))))
     }
 
@@ -77,11 +82,17 @@ mod tests {
 
     #[test]
     fn numbers_are_made_of_two_checksums() {
-        let id = GraphId::new(r"Actors\A.hkx", [r"Actors\Walk", r"Actors\MT"]);
+        let id = GraphId::new(r"Actors\A.hkx", &[r"Actors\Walk", r"Actors\MT"]);
         assert_eq!(id.0 as u32, crc32(0, *br"actors\a.hkx"));
         assert_eq!((id.0 >> 32) as u32, crc32(0, *br"actors\walk|actors\mt"));
-        assert_ne!(id, GraphId::new(r"Actors\A.hkx", [r"Actors\MT", r"Actors\Walk"]));
-        assert_eq!(GraphId::new("", []), GraphId(0));
+        assert_ne!(id, GraphId::new(r"Actors\A.hkx", &[r"Actors\MT", r"Actors\Walk"]));
+        assert_eq!(GraphId::new::<&str>("", &[]), GraphId(0));
+    }
+
+    #[test]
+    fn a_folder_that_is_alone_keeps_its_spelling() {
+        let id = GraphId::new("A.hkx", &[r"Actors\Walk"]);
+        assert_eq!((id.0 >> 32) as u32, crc32(0, *br"Actors\Walk"));
     }
 
     #[test]

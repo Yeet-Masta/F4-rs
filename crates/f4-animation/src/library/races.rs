@@ -52,14 +52,14 @@ pub struct AnimationSet<K> {
     pub labels: Vec<K>,
     /// The labels that what they use must have. One thing can have one and another thing the next.
     pub target_labels: Vec<K>,
-    /// The folders with its animations. The first one that has an animation counts.
-    pub folders: Vec<Name>,
+    /// The folders with its animations, spelled as in the record. The first one that has an animation counts.
+    pub folders: Vec<String>,
 }
 
 impl<K> AnimationSet<K> {
     /// The number by which the files in `AnimTextData` know it.
     pub fn id(&self) -> GraphId {
-        GraphId::new(&self.behavior, self.folders.iter().map(|folder| &**folder))
+        GraphId::new(&self.behavior, &self.folders)
     }
 
     /// Where an animation of the graph can be, in the order in which one should look. This is for graphs that the editor
@@ -223,7 +223,7 @@ mod tests {
             is_first_person: false,
             labels: labels.to_vec(),
             target_labels: target_labels.to_vec(),
-            folders: vec![Name::new("Folder"), Name::new("Other")],
+            folders: vec!["Folder".to_owned(), "Other".to_owned()],
         }
     }
 

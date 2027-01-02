@@ -214,6 +214,11 @@ impl Clips {
         self.tracks.get(&animation)
     }
 
+    /// The graphs with folders that are known, each with the file of its behavior graph, in no order.
+    pub fn graphs(&self) -> impl Iterator<Item = (GraphId, Name)> {
+        self.graphs.iter().map(|(&id, graph)| (id, graph.behavior))
+    }
+
     /// The names of the clips of a behavior graph, in no order.
     pub fn clips_of(&self, behavior: Name) -> impl Iterator<Item = Name> {
         self.behaviors.get(&behavior).into_iter().flat_map(|clips| clips.keys().copied())
