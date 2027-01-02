@@ -279,3 +279,87 @@ fn is_in_context(help: &Shown, game: &impl Surroundings) -> bool {
         menu => game.is_menu_open(menu),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::FormId;
+
+    use super::{Help, HelpMessages, Settings, Shown, Surroundings, Text};
+
+    struct Game {
+        menu: &'static str,
+        is_paused: bool,
+    }
+
+    impl Surroundings for Game {
+        fn is_paused(&self) -> bool {
+            self.is_paused
+        }
+        fn is_menu_open(&self, menu: &str) -> bool {
+            self.menu == menu
+        }
+        fn uses_gamepad(&self) -> bool {
+            true
+        }
+        fn text_of(&self, FormId(number): FormId) -> Text {
+            Text { text: number.to_string().into(), missing_buttons: u32::from(number == 13) }
+        }
+    }
+
+    const PLAYING: Game = Game { menu: "", is_paused: false };
+
+    fn help(number: u32, times: i32) -> Help {
+        Help {
+            message: Some(FormId(number)),
+            event: format!("event {number}").into(),
+            seconds: 2.0,
+            pause: 5.0,
+            times,
+            context: "".into(),
+            group: 0,
+            is_box: false,
+        }
+    }
+
+    fn go_on(messages: &mut HelpMessages, seconds: f32, game: &Game) -> (Option<String>, usize) {
+        let mut over = Vec::new();
+        let text = messages.go_on(seconds, game, &mut over);
+        (text.map(|text| text.to_string()), over.len())
+    }
+
+    #[test]
+    fn help_comes_again_until_it_was_shown_often_enough() {
+        let mut messages = HelpMessages::default();
+        messages.add(help(1, 2), &Settings::default(), &PLAYING);
+        let shown = [1.0; 9].map(|seconds| go_on(&mut messages, seconds, &PLAYING).0.is_some());
+        // It comes again 5 seconds after it came.
+        assert_eq!(shown, [true, false, false, false, true, true, false, false, false]);
+        assert!(messages.all.is_empty());
+    }
+
+    #[test]
+    fn what_the_player_has_done_needs_no_help() {
+        let mut messages = HelpMessages::default();
+        for number in [1, 1, 2, 13] {
+            messages.add(help(number, 0), &Settings::default(), &PLAYING);
+        }
+        assert_eq!(messages.all.len(), 2, "each event counts once, and help without a button is left out");
+        messages.act("EVENT 1");
+        assert_eq!(go_on(&mut messages, 1.0, &PLAYING), (None, 1));
+        messages.reset("event 2");
+        assert_eq!(go_on(&mut messages, 1.0, &PLAYING), (None, 0));
+    }
+
+    #[test]
+    fn help_for_a_menu_waits_for_it() {
+        let mut messages = HelpMessages::default();
+        messages.add(Help { context: "PipboyMenu".into(), ..help(1, 3) }, &Settings::default(), &PLAYING);
+        messages.add(Help { context: "NoMenu".into(), ..help(2, 0) }, &Settings::default(), &PLAYING);
+        assert_eq!(go_on(&mut messages, 0.5, &PLAYING).0.as_deref(), Some("2"));
+        let in_menu = Game { menu: "PipboyMenu", is_paused: true };
+        assert_eq!(go_on(&mut messages, 0.5, &in_menu), (None, 0));
+        assert_eq!(go_on(&mut messages, 5.0, &in_menu).0.as_deref(), Some("1"));
+        assert_eq!(messages.all[0].times_left, 2);
+        assert_eq!(messages.all[1].times_left, Shown::ALWAYS, "it was not seen to the end");
+    }
+}

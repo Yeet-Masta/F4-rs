@@ -170,7 +170,7 @@ impl RestMenu {
         self.show_time(reach);
         set_mode(reach.engine, Mode::SleepWait, true);
 
-        self.rest = reach.engine.rests().unwrap(payload).unwrap_or_default();
+        self.rest = reach.engine.rests().take(payload).unwrap_or_default();
         if let Some(root) = &self.root {
             reach.movie.set_member(root, "hours", reach.engine.settings().hours.into());
         }

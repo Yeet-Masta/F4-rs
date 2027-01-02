@@ -15,7 +15,7 @@ use super::{
     boxes::NOTE,
     engine::Engine,
     pair::{FRAME, Keys, Original, Pair},
-    stage::{Address, begin_anew, call, change, heard, read, say, text, with_menus, write, zeros},
+    stage::{Address, any_menu, begin_anew, call, change, heard, read, say, text, with_menus, write, zeros},
 };
 
 const PROMPT: Original = Original {
@@ -68,7 +68,7 @@ fn any_prompt(random: &mut Random, offer: u32) -> Prompt<u32> {
     Prompt {
         action: Name::new(ACTIONS[random.below(3) as usize]),
         text: texts[random.below(4) as usize].into(),
-        seconds: [0.0, 0.4, 1.2345, 20.0][random.below(4) as usize],
+        seconds: [0.0, 0.0625, 1.2345, 20.0][random.below(4) as usize],
         is_held: random.below(2) == 0,
         offer,
     }
@@ -88,7 +88,7 @@ fn prompts_come_and_go_the_same() {
             let mut pair = Pair::new(("PromptMenu", Fit::Stretch), PROMPT, prompt::kind(), Engine::default(), data);
             let message = pair.engine.prompts.wrap(GameMenu::Prompt.name(), MessageKind::Show, first);
             assert_eq!(pair.open(data, message.payload), Reaction::Handled);
-            for number in 2..40 {
+            for number in 2..50 {
                 let step = random.below(8);
                 let name = match step {
                     0 => {
@@ -99,8 +99,7 @@ fn prompts_come_and_go_the_same() {
                         "another"
                     }
                     1 => {
-                        let menus = ["BarterMenu", "WorkshopMenu", "VertibirdMenu", "Console", "MessageBoxMenu"];
-                        let menu = menus[random.below(5) as usize];
+                        let menu = any_menu(random);
                         change(|facts| {
                             if random.below(2) == 0 { facts.open.clear() } else { facts.open.push(menu.to_owned()) }
                         });
@@ -114,6 +113,11 @@ fn prompts_come_and_go_the_same() {
                         write(pair.theirs.menu, 0x130, is_shown);
                         write(pair.theirs.menu, 0x138, true);
                         "saving"
+                    }
+                    6 if random.below(4) == 0 => {
+                        // Without a new one, the prompt that is there begins anew.
+                        pair.tell(MessageKind::ShowAgain, 0, Payload::None);
+                        "again"
                     }
                     3 if random.below(4) == 0 => {
                         IS_OFFERED.set(false);
@@ -142,5 +146,5 @@ fn prompts_come_and_go_the_same() {
         }
     });
     println!("{counts:?}");
-    assert!(counts.len() == 7 && counts.values().all(|count| *count >= 20));
+    assert!(counts.len() == 8 && counts.values().all(|count| *count >= 20));
 }

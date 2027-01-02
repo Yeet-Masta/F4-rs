@@ -9,13 +9,13 @@ use std::{
 
 use f4_core::{name::Name, random::Random};
 use f4_formats::{
-    plugin,
+    plugin::{self, Header},
     strings::{StringTable, TextEnds},
 };
 use f4_forms::{
     FormId, Forms,
     condition::Conditions,
-    load_order::{ADD_ONS, Found, LoadOrder},
+    load_order::{ADD_ONS, Found, LoadOrder, Plugin},
     record::Texts,
 };
 use f4_oracle::data;
@@ -356,8 +356,9 @@ fn stand() {
     room(|room| room.setup = Some(setup));
 }
 
-/// The loading screens of the game without its add-ons, whose texts are in files that not everybody has.
-fn forms() -> &'static Forms {
+/// The loading screens of the game without its add-ons, whose texts are in files that not everybody has. Behind them are
+/// some that are made up.
+fn forms() -> [&'static Forms; 2] {
     const PLUGIN: &str = "Fallout4";
     let path = data::folder().join(format!("{PLUGIN}.esm"));
     let plugin = fs::read(&path).unwrap();
@@ -375,20 +376,52 @@ fn forms() -> &'static Forms {
         descriptions: table("dlstrings", TextEnds::Size),
         speech: table("ilstrings", TextEnds::Size),
     };
+    let plugin_of_game = &order.plugins()[0];
     let mut forms = Forms::default();
-    forms.load(&order.plugins()[0], &only_screens(&plugin), Some(&texts)).unwrap();
-    Box::leak(Box::new(forms))
+    forms.load(plugin_of_game, &only_screens(&plugin), Some(&texts)).unwrap();
+    let mut made_up = Forms::default();
+    let header = Header { localized: false, ..plugin_of_game.header.clone() };
+    let plugin = &plugin[..HEAD + size_at(&plugin, 0)];
+    made_up.load(&Plugin { header, ..plugin_of_game.clone() }, &[plugin, &made_up_screens()].concat(), None).unwrap();
+    [forms, made_up].map(|forms| &*Box::leak(Box::new(forms)))
+}
+
+/// Screens without models, some of them with conditions. Their texts have lines that end as in Windows.
+fn made_up_screens() -> Vec<u8> {
+    let field = |tag: &[u8; 4], data: &[u8]| [tag, &(data.len() as u16).to_le_bytes()[..], data].concat();
+    let part = |tag: &[u8; 4], size: usize, number: u32, rest: &[u8]| {
+        let mut head = [tag, &(size as u32).to_le_bytes()[..]].concat();
+        head.extend(rest);
+        head.extend(number.to_le_bytes());
+        head.resize(HEAD, 0);
+        head
+    };
+    let mut records = Vec::new();
+    for number in 0..14_u32 {
+        let mut fields = field(b"DESC", format!("Hint {number}\r\nof the test\0").as_bytes());
+        for _ in 0..number % 4 {
+            fields.extend(field(b"CTDA", &[0; 32]));
+        }
+        records.extend(part(b"LSCR", fields.len(), 0x800 + number, &[0; 4]));
+        records.extend(fields);
+    }
+    [part(b"GRUP", HEAD + records.len(), 0, b"LSCR"), records].concat()
+}
+
+const HEAD: usize = 24;
+
+/// The size that a record or a group says.
+fn size_at(plugin: &[u8], place: usize) -> usize {
+    u32::from_le_bytes(plugin[place + 4..place + 8].try_into().unwrap()) as usize
 }
 
 /// A plugin without all that is no loading screen, which takes seconds to read.
 fn only_screens(plugin: &[u8]) -> Vec<u8> {
-    const HEAD: usize = 24;
-    let size_at = |place: usize| u32::from_le_bytes(plugin[place + 4..place + 8].try_into().unwrap()) as usize;
-    let mut place = HEAD + size_at(0);
+    let mut place = HEAD + size_at(plugin, 0);
     let mut kept = plugin[..place].to_vec();
     while place < plugin.len() {
         // The size of a group is with its own head.
-        let end = place + size_at(place);
+        let end = place + size_at(plugin, place);
         if &plugin[place + 8..place + 12] == b"LSCR" {
             kept.extend(&plugin[place..end]);
         }
@@ -500,18 +533,20 @@ fn hints_and_models_are_the_same() {
         counts.set(now);
     };
     with_menus(&ROOM_PARTS, || {
-        let screens = screens_there(forms);
-        let list = zeros(screens.len() * 8);
-        for (place, (screen, _)) in screens.iter().enumerate() {
-            write(list, place * 8, *screen);
-        }
-        let data = zeros(0x900);
-        write(data, 0x848, list);
-        write(data, 0x858, screens.len() as u32);
+        let screens = forms.map(screens_there);
+        let data_of_game = screens.each_ref().map(|screens| {
+            let list = zeros(screens.len() * 8);
+            for (place, (screen, _)) in screens.iter().enumerate() {
+                write(list, place * 8, *screen);
+            }
+            let data = zeros(0x900);
+            write(data, 0x848, list);
+            write(data, 0x858, screens.len() as u32);
+            data
+        });
         let things = [place::MAIN, place::DATA, place::BACKGROUND, place::KEY_STATE, place::CURSOR];
         let before = things.map(|thing| read::<Address>(thing, 0));
         write(place::MAIN, 0, zeros(0x100));
-        write(place::DATA, 0, data);
         // Who draws in the room, and its camera.
         write(place::BACKGROUND, 0, zeros(0x200));
         write(place::KEY_STATE, 0, instead::is_down as extern "win64" fn(i32) -> i16);
@@ -526,7 +561,10 @@ fn hints_and_models_are_the_same() {
             begin_anew();
             ROUND.set(round);
             let random = &mut Random::new(round + 1);
-            furnish(random, &screens);
+            let which = usize::from(round % 5 == 4);
+            let forms = forms[which];
+            write(place::DATA, 0, data_of_game[which]);
+            furnish(random, &screens[which]);
             DICE.set(Random::new(round + 100));
             let mut engine = Engine { random: Random::new(round + 100), forms: Some(forms), ..Engine::default() };
             engine.holds = |conditions: &Conditions, location| {

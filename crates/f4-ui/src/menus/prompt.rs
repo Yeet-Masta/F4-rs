@@ -171,7 +171,7 @@ impl<E: Host> Menu<E> for PromptMenu<E::Offer> {
                         self.painted = Painted::new(&root, "PromptMenuPanel_mc.MessageHolder_mc", Tint::Hud, reach);
                     }
                 }
-                match reach.engine.prompts().unwrap(&message.payload).or_else(|| self.prompt.take()) {
+                match reach.engine.prompts().take(&message.payload).or_else(|| self.prompt.take()) {
                     Some(prompt) => self.begin(prompt, reach),
                     None => reach.engine.send(self::message(GameMenu::Prompt, MessageKind::Hide)),
                 }

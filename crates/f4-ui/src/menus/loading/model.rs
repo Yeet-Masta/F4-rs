@@ -280,3 +280,74 @@ impl Model {
         place.max(least).min(most)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::{Mat3, Vec2, Vec3};
+
+    use super::{Extent, Model, Settings, Setup, limits};
+
+    fn model(turns: [f32; 2]) -> Model {
+        let setup = Setup {
+            rotation: Mat3::IDENTITY,
+            place: Vec3::new(0.0, 100.0, 0.0),
+            turns,
+            zooms: [-1.0, 0.5],
+            radius: 10.0,
+            toward: Vec3::Y,
+            limits: [Vec2::splat(-4.0), Vec2::splat(4.0)],
+        };
+        Model::new(setup, true)
+    }
+
+    #[test]
+    fn it_turns_to_its_end_and_back() {
+        let mut model = model([-45.0, 30.0]);
+        model.turn(2.0);
+        assert!((model.angle.to_degrees() - 30.0).abs() < 1e-3);
+        assert!(!model.spins_back);
+        model.turn(2.0);
+        assert!(model.spins_back);
+        model.turn(-2.0);
+        assert!((model.angle.to_degrees() + 45.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn it_waits_before_it_turns_on_its_own() {
+        let (mut model, settings) = (model([-180.0, 180.0]), Settings::default());
+        model.touch();
+        model.go_on(1.0, &settings);
+        assert!(!model.spins);
+        model.go_on(0.25, &settings);
+        assert!(model.spins);
+        model.go_on(0.5, &settings);
+        assert_eq!(model.angle, -0.08 * 0.5);
+    }
+
+    #[test]
+    fn it_stays_in_its_limits() {
+        let mut model = model([-180.0, 180.0]);
+        model.zoom(2.0);
+        assert_eq!(model.place, Vec3::new(0.0, 95.0, 0.0));
+        model.pan(Vec2::new(0.1, -2.0));
+        assert_eq!(model.place, Vec3::new(1.0, 95.0, -4.0));
+        assert!(model.go_on(0.05, &Settings::default()).moving);
+        assert!(!model.go_on(0.1, &Settings::default()).moving);
+    }
+
+    #[test]
+    fn a_part_of_it_stays_on_the_screen() {
+        // A camera in front of which 1000 units are the whole screen, in both directions.
+        let project = |point: Vec3| Vec2::new(0.5 + point.x / 1000.0, 0.5 + point.z / 1000.0);
+        let extent = Extent { side: 50.0, half_height: 20.0, middle: 10.0 };
+        let [least, most] = limits(Vec3::ZERO, Vec3::ZERO, extent, &Settings::default(), project);
+        let wanted = [Vec2::new(-400.0, -180.0), Vec2::new(400.0, 160.0)];
+        assert!((least - wanted[0]).abs().max_element() <= 1.0 && (most - wanted[1]).abs().max_element() <= 1.0);
+    }
+
+    #[test]
+    fn corners_say_how_large_it_is() {
+        let corners = [Vec3::new(-9.0, 16.0, -2.0), Vec3::new(25.0, 3.0, 6.0)];
+        assert_eq!(Extent::of(corners), Extent { side: 4.0, half_height: 4.0, middle: 2.0 });
+    }
+}

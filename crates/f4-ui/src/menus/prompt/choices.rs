@@ -47,17 +47,17 @@ impl Settings {
 
         let side = edge_of(width, self.edge);
         let right = if x <= side {
-            -((side - x) as f32 / side as f32)
-        } else if x >= width.cast_signed() - side {
-            (x - width.cast_signed() + side) as f32 / side as f32
+            -(side.wrapping_sub(x) as f32 / side as f32)
+        } else if x >= width.cast_signed().wrapping_sub(side) {
+            x.wrapping_sub(width.cast_signed()).wrapping_add(side) as f32 / side as f32
         } else {
             0.0
         };
         let [top, bottom] = [self.edge, self.bottom_edge].map(|share| edge_of(height, share));
         let up = if y <= top {
-            (top - y) as f32 / top as f32
-        } else if y >= height.cast_signed() - bottom {
-            -((y - height.cast_signed() + bottom) as f32 / bottom as f32)
+            top.wrapping_sub(y) as f32 / top as f32
+        } else if y >= height.cast_signed().wrapping_sub(bottom) {
+            -(y.wrapping_sub(height.cast_signed()).wrapping_add(bottom) as f32 / bottom as f32)
         } else {
             0.0
         };
@@ -109,6 +109,16 @@ pub struct Situation {
     pub is_open: bool,
     /// Whether the player talks to somebody, uses V.A.T.S., or the game is paused.
     pub is_busy: bool,
+}
+
+impl Situation {
+    /// Finds it out.
+    pub fn now(is_open: impl Fn(GameMenu) -> bool, is_paused: bool) -> Self {
+        Self {
+            is_open: is_open(GameMenu::MultiActivate),
+            is_busy: is_open(GameMenu::Dialogue) || is_open(GameMenu::Vats) || is_paused,
+        }
+    }
 }
 
 /// What the player can choose now.
@@ -314,5 +324,45 @@ impl<E: Host> Menu<E> for ChoiceMenu {
 
     fn update(&mut self, _: f32, reach: &mut Reach<'_, E>) {
         self.painted.follow(reach);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Choice, Commands, Companion, Refusals, Settings, Slot, is_same};
+
+    #[test]
+    fn the_mouse_turns_the_camera_at_the_edges() {
+        // The edges of a screen of 1000 pixels are 200 wide, and the one at the bottom is half of that.
+        let turning = |mouse| Settings::default().turning(mouse, [1000, 1000]);
+        assert_eq!(turning([500, 500]), [0.0, 0.0]);
+        assert_eq!(turning([0, 0]), [-10.0, 10.0]);
+        assert_eq!(turning([900, 950]), [5.0, -5.0]);
+        assert_eq!(turning([100, 850]), [-5.0, 0.0]);
+    }
+
+    #[test]
+    fn companions_refuse_what_their_keywords_say() {
+        let companion = Companion {
+            takes_orders: true,
+            is_near: true,
+            is_down: false,
+            is_looked_at: true,
+            refuses: Refusals { trade: true, ..Refusals::default() },
+        };
+        let mut commands = Commands::default();
+        commands.look(Some(companion), || "Wait".into());
+        let offers = Slot::ALL.map(|slot| commands.offer(slot, ()).map(|choice| (choice.text, choice.is_enabled)));
+        let wanted = [("Wait", true), ("$CANCEL", true), ("$TRADE", false), ("$TALK", true)];
+        assert_eq!(offers, wanted.map(|(text, is_enabled)| Some((text.into(), is_enabled))));
+        commands.look(Some(Companion { is_down: true, ..companion }), || unreachable!("nobody can be told"));
+        assert_eq!(commands.offer(Slot::A, ()), None);
+    }
+
+    #[test]
+    fn the_case_of_letters_makes_no_new_choice() {
+        let choice = |text: &str, is_enabled| [Choice { slot: Slot::A, text: text.into(), is_enabled, source: 1 }];
+        assert!(is_same(&choice("Rob", true), &choice("ROB", true)));
+        assert!(!is_same(&choice("Rob", true), &choice("Rob", false)));
     }
 }

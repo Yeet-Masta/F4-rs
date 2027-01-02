@@ -12,6 +12,7 @@ use f4_ui::{
         self, Choice, Commands, Companion, CompanionHost, Refusals, Rollover, Situation, Slot, choose,
     },
     movie::{Input, screen::Fit},
+    names::Named as _,
 };
 use f4_world::{MessageKind, Payload};
 
@@ -248,11 +249,7 @@ fn any_offers(random: &mut Random) -> Offers {
 }
 
 fn situation() -> Situation {
-    let is_paused = read::<u32>(the(global::MENUS), 0x1e0) > 0;
-    Situation {
-        is_open: is_open("MultiActivateMenu"),
-        is_busy: is_open("DialogueMenu") || is_open("VATSMenu") || is_paused,
-    }
+    Situation::now(|menu| is_open(menu.text()), read::<u32>(the(global::MENUS), 0x1e0) > 0)
 }
 
 /// The player looks at something, or at nothing any more.

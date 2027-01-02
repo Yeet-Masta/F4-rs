@@ -63,7 +63,7 @@ impl<T> Parcels<T> {
     }
 
     /// What a message brings. It can be taken once.
-    pub fn unwrap(&mut self, payload: &Payload) -> Option<T> {
+    pub fn take(&mut self, payload: &Payload) -> Option<T> {
         let Payload::Unsigned(number) = payload else { return None };
         let place = self.waiting.iter().position(|(waiting, _)| waiting == number)?;
         Some(self.waiting.remove(place).1)
@@ -129,9 +129,9 @@ mod tests {
         let mut parcels = Parcels::default();
         let menu = Name::new("FaderMenu");
         let [first, second] = ["dark", "bright"].map(|text| parcels.wrap(menu, MessageKind::Show, text));
-        assert_eq!(parcels.unwrap(&second.payload), Some("bright"));
-        assert_eq!(parcels.unwrap(&first.payload), Some("dark"));
-        assert_eq!(parcels.unwrap(&first.payload), None);
-        assert_eq!(parcels.unwrap(&Payload::None), None);
+        assert_eq!(parcels.take(&second.payload), Some("bright"));
+        assert_eq!(parcels.take(&first.payload), Some("dark"));
+        assert_eq!(parcels.take(&first.payload), None);
+        assert_eq!(parcels.take(&Payload::None), None);
     }
 }

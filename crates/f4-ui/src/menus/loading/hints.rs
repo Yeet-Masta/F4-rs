@@ -29,7 +29,8 @@ impl Hints {
         sort(&mut models);
 
         let count = if special_models > 0 { special_models } else { models.len() };
-        let with_model = (count > 0).then(|| models[random.below(count as u32) as usize].id);
+        let place = if count > 0 { random.below(count as u32) as usize } else { 0 };
+        let with_model = models.get(place).map(|screen| screen.id);
         let waiting = all.iter().map(|screen| screen.id).filter(|id| Some(*id) != with_model).collect();
         Self { waiting, special, with_model }
     }
@@ -92,5 +93,39 @@ fn sort(screens: &mut [&Form<LoadingScreen>]) {
         let (before, after) = rest.split_at_mut(right);
         sort(before);
         rest = &mut after[1..];
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::random::Random;
+    use f4_forms::FormId;
+
+    use super::Hints;
+
+    fn hints() -> Hints {
+        Hints { waiting: (1..=6).map(FormId).collect(), special: 3, with_model: None }
+    }
+
+    #[test]
+    fn special_hints_come_first() {
+        for seed in 1..50 {
+            let (mut hints, random) = (hints(), &mut Random::new(seed));
+            let mut first = [0; 3].map(|_| hints.next(true, random).map(|screen| screen.0));
+            first.sort_unstable();
+            assert_eq!(first, [1, 2, 3].map(Some));
+            assert!([0; 3].into_iter().all(|_| hints.next(true, random).is_some()));
+            assert_eq!(hints.next(true, random), None);
+        }
+    }
+
+    #[test]
+    fn the_one_with_the_model_is_shown_with_it() {
+        let random = &mut Random::new(1);
+        let mut hints = Hints { with_model: Some(FormId(7)), ..hints() };
+        assert_eq!([0; 2].map(|_| hints.next(false, random)), [Some(FormId(7)); 2]);
+        hints.forget_model();
+        assert_ne!(hints.next(false, random), Some(FormId(7)));
+        assert_eq!(hints.special, 0);
     }
 }

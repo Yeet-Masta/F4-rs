@@ -185,6 +185,11 @@ fn help_comes_and_goes_the_same() {
                         let has_any = !ours.all.is_empty();
                         ours.act(meaning);
                         if is_device {
+                            // `ProcessEvent` for `ControlsRemappedEvent`, which comes when keys have other meanings
+                            if random.below(2) == 0 {
+                                call!(0x1_4127_7470, fn(Address) -> u32, manager + 0x10);
+                                ours.buttons_changed();
+                            }
                             BUTTONS.set(BUTTONS.get() + 1);
                             if has_any {
                                 ours.buttons_changed();

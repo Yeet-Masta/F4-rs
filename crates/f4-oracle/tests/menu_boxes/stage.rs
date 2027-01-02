@@ -5,11 +5,16 @@ use std::{
     ffi::{CStr, CString, c_char, c_void},
 };
 
+use f4_core::random::Random;
 use f4_oracle::{
     game::{Game, game},
     scaleform::Files,
 };
-use f4_ui::{movie::screen::Screen, objects::color::GameColors};
+use f4_ui::{
+    movie::screen::Screen,
+    names::{GameMenu, Named as _},
+    objects::color::GameColors,
+};
 use f4_world::MessageKind;
 
 use super::player::Replaced;
@@ -134,6 +139,11 @@ pub fn begin_anew() {
 
 pub fn is_open(menu: &str) -> bool {
     facts(|facts| facts.open.iter().any(|open| open.eq_ignore_ascii_case(menu)))
+}
+
+/// One of all menus.
+pub fn any_menu(random: &mut Random) -> &'static str {
+    GameMenu::ALL[random.below(GameMenu::ALL.len() as u32) as usize].text()
 }
 
 /// The game's numbers for kinds of messages.

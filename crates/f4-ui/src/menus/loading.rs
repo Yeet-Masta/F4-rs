@@ -271,7 +271,7 @@ impl LoadingMenu {
 
     /// Learns where the player goes, if the message says so. Without that, there is only the icon.
     fn learn<E: Host>(&mut self, message: &Message, reach: &mut Reach<'_, E>) {
-        match reach.engine.journeys().unwrap(&message.payload) {
+        match reach.engine.journeys().take(&message.payload) {
             Some(journey) => self.set_out(journey, reach),
             None if self.occasion == Occasion::Journey => self.tell(reach, "SetMinimalMode", &[]),
             None => {}
@@ -358,10 +358,6 @@ impl LoadingMenu {
             model.turn(-(right * seconds * ModelSettings::MOUSE_TO_TURN));
             model.touch();
             model.zoom(down * seconds * settings.mouse_to_zoom);
-        }
-        // Keys that were down before do not count in the first frame.
-        if self.frames == 0 {
-            return;
         }
         for (key, direction) in KEYS {
             if reach.engine.is_key_down(key)
@@ -471,5 +467,24 @@ impl<E: Host> Menu<E> for LoadingMenu {
         if let Some(model) = &self.model {
             reach.engine.place_model(model);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Held, Level};
+
+    #[test]
+    fn the_bar_for_the_level_ends_at_both_sides() {
+        let share = |experience| Level { level: 1, experience, needed: 200.0 }.share();
+        assert_eq!([-10.0, 50.0, 300.0].map(share), [0.0, 0.25, 1.0]);
+    }
+
+    #[test]
+    fn a_stick_counts_after_it_was_let_go() {
+        let mut stick = Held::default();
+        let moves = [[0.5, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 1.0], [0.0, 0.0], [0.0, 0.0]].map(|to| stick.moves(to));
+        assert_eq!(moves, [false, false, false, true, true, false]);
+        assert!(stick.was_held);
     }
 }

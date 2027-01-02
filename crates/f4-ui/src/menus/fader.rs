@@ -283,7 +283,7 @@ impl<E: Host> Menu<E> for Fader<E::Listener> {
                         self.icon = Painted::new(&root, "SpinnerIcon_mc", Tint::Chosen, reach);
                     }
                 }
-                let request = reach.engine.fades().unwrap(&message.payload);
+                let request = reach.engine.fades().take(&message.payload);
                 if self.root.is_none() {
                     return Reaction::Refused;
                 }
@@ -300,7 +300,7 @@ impl<E: Host> Menu<E> for Fader<E::Listener> {
                 if begins { Reaction::Handled } else { Reaction::PassOn }
             }
             MessageKind::ShowAgain => {
-                let Some(request) = reach.engine.fades().unwrap(&message.payload) else { return Reaction::PassOn };
+                let Some(request) = reach.engine.fades().take(&message.payload) else { return Reaction::PassOn };
                 if !closes {
                     return Reaction::PassOn;
                 }

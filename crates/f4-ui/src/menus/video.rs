@@ -115,7 +115,7 @@ pub fn kind<E: Host>() -> MenuKind<E> {
 
 impl VideoMenu {
     fn open<E: Host>(&mut self, payload: &Payload, reach: &mut Reach<'_, E>) -> Reaction {
-        let Some(video) = reach.engine.videos().unwrap(payload) else { return Reaction::Refused };
+        let Some(video) = reach.engine.videos().take(payload) else { return Reaction::Refused };
         self.root = reach.movie.variable(ROOT).object().cloned();
         if let Some(root) = self.root.clone() {
             self.bar = Bar::open(GameMenu::PlayBink.text(), &root, self, reach);

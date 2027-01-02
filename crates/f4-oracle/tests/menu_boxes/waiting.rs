@@ -21,8 +21,8 @@ use super::{
     engine::Engine,
     pair::{FRAME, Keys, Original, Pair},
     stage::{
-        Address, Replacement, begin_anew, call, change, facts, heard, is_open, name_at, nothing, read, say, with_menus,
-        write, zeros,
+        Address, Replacement, any_menu, begin_anew, call, change, facts, heard, is_open, name_at, nothing, read, say,
+        with_menus, write, zeros,
     },
 };
 
@@ -374,7 +374,7 @@ fn sitting_offers_to_wait_at_the_same_places() {
             let theirs = heard();
             wait::toggle(rest, |menu| is_open(menu.text()), &mut engine);
             assert_eq!(heard(), theirs, "{round}: opening");
-            let sent = engine.messages.pop().and_then(|message| engine.rests.unwrap(&message.payload));
+            let sent = engine.messages.pop().and_then(|message| engine.rests.take(&message.payload));
             let sent = sent.map(|rest| (handle_of(rest.furniture), rest.is_sleep));
             assert_eq!(sent, SENT.get(), "{round}");
         }
@@ -389,7 +389,7 @@ fn the_offer_to_wait_gives_way_to_the_same_menus() {
     const CLOSES: usize = 0x1c7;
     let waits = std::cell::Cell::new(0);
     with_menus(&WORLD, || {
-        for round in 0..30 {
+        for round in 0..60 {
             begin_anew();
             let random = &mut Random::new(round + 1);
             let thing = things()[0];
@@ -401,8 +401,7 @@ fn the_offer_to_wait_gives_way_to_the_same_menus() {
             for _ in 0..25 {
                 match random.below(4) {
                     0 | 1 => {
-                        let menus = ["BarterMenu", "PipboyMenu", "ContainerMenu", "Console", "BookMenu", "PauseMenu"];
-                        let menu = menus[random.below(6) as usize].to_owned();
+                        let menu = any_menu(random).to_owned();
                         change(|facts| match random.below(4) {
                             0 => facts.opening.push(menu),
                             1 => facts.open.push(menu),
