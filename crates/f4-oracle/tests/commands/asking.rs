@@ -22,6 +22,8 @@ pub struct Asked {
     /// Where the game has the code that carries it out, and the function for conditions, if there is one.
     code: usize,
     pub condition: usize,
+    /// Where the game has its parameters. Some commands read no arguments without them.
+    parameters: usize,
 }
 
 /// All commands that answer.
@@ -31,7 +33,7 @@ pub fn all(game: &Game) -> Vec<Asked> {
 }
 
 impl Asked {
-    fn read(game: &Game, command: &'static Command) -> Self {
+    pub fn read(game: &Game, command: &'static Command) -> Self {
         /// Where the tables are, and the number of the first command in each.
         const TABLES: [(u16, usize); 2] = [(0x1000, 0x1_436f_6dd0), (0x100, 0x1_4370_6dc0)];
         const SIZE: usize = 0x50;
@@ -48,6 +50,7 @@ impl Asked {
                 kinds: (0..command.parameters.len()).map(kind).collect(),
                 code: *game.global::<usize>(place + 0x30),
                 condition: *game.global::<usize>(place + 0x40),
+                parameters,
             }
         }
     }
@@ -82,7 +85,7 @@ impl Asked {
         // SAFETY: all commands have this signature. Their arguments come from the function below.
         let is_good = unsafe {
             let code = game.function::<Code>(self.code);
-            code(0, 0, about, 0, script, 0, &raw mut value, &raw mut offset)
+            code(self.parameters, 0, about, 0, script, 0, &raw mut value, &raw mut offset)
         };
         is_good.then_some(value)
     }
