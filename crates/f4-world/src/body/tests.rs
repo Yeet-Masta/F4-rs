@@ -218,7 +218,7 @@ fn the_first_of_joined_bodies_speaks_for_all() {
     thing.join(&mut physics, ROOT, JoinedMass::Sum);
     // An animation has bent the arm, which the stiff body cannot do.
     thing.set_place(HAND, to(0.0, 50.0, 0.0));
-    thing.jump(&physics, ROOT);
+    thing.jump(&physics, ARM);
     thing.update(&mut physics, Times::default());
     close(position(&physics, &thing, ARM), Vec3::new(1100.0, 0.0, 0.0));
     close(position(&physics, &thing, HAND), Vec3::new(1150.0, 0.0, 0.0));

@@ -34,7 +34,7 @@ The repair that came first is a commit of its own: one way to weigh bodies, what
 - Objects come in the order of the mesh, each directly before all that is below it. Saves have bodies in this order, with those of limbs that came off last.
 - The first body of a thing is the one that the others are joined to, that lends its group, and that the whole thing goes along with.
 - Of bodies that are joined, only the first one in the order of the *world* speaks for all. It is not always the first of the mesh.
-- `take_apart` lets go of bodies in the order of the mesh. This decides in which order the solver has them, which the test compares.
+- `take_apart` lets go of bodies in the order of the mesh. This decides in which order the solver has them, which `joined_things_come_apart_in_the_same_order_as_in_the_game` compares.
 - `update` goes from top to bottom, as each object needs the place of its parent from the same frame.
 
 ## What is still missing, and comes from others
@@ -69,6 +69,7 @@ The repair that came first is a commit of its own: one way to weigh bodies, what
 | `parts::parts_come_off_with_their_bodies_as_in_the_game` (C1) | 150 parts that come off, and commands for both halves after that |
 | `parts::bodies_get_the_objects_that_they_get_in_the_game` (C1) | Bodies for the first object, and for another thing |
 | `parts::things_are_joined_to_others_as_in_the_game` (C1) | Bodies of one thing that are joined to another |
+| `parts::joined_things_come_apart_in_the_same_order_as_in_the_game` (C1) | The motions in each cell of the solver after that |
 | `saves::bodies_are_saved_and_come_back_as_in_the_game` (C1) | `SaveHavokData` and `LoadHavokData`, with the bytes of one read by the other |
 | `saves::bodies_in_saves_are_read_and_written_again` | 1,436 blocks with 4,973 bodies in the owner's saves, byte for byte |
 | `shapes::shapes_in_another_size_are_met_at_the_same_places` (C1) | Rays through scaled systems |
@@ -87,11 +88,13 @@ Without the game: 18 tests in `f4_world::body`, 3 in `f4_physics::size`, 4 for `
 
 The tests in `havok` are stricter now: surfaces are those of the game's `GetMaterialForShape`, for solid bodies too, and both functions for backs of triangles are compared with each hit. That found an error of ours: parts without a surface of their own had none at all, and now have that of the whole shape.
 
-PLANTED
+**Planted errors: 23, one at a time.** At first 17 were found. Six were not: turning too fast for a body, joined bodies that all jump, something that hangs and takes the whole thing along, the order of taking apart, something fixed that starts to fall, and joints to a part that came off. Each has a test now, and all 23 are found. The comparison with the game finds 16 of them, and the tests without it the others.
+
+One of the first 17 showed another thing: a test of ours depended on the order of tests, as all names share one list in which case does not matter.
 
 ## What was not tested
 
-- **In which cell of the solver a crowd begins.** If 8 or more bodies come at once, a cell comes to them. The game adds them where the file has them and moves them after that, and ours are at the right place at once. So the cells differ until the next step counts them again.
+- **The order of bodies that woke together.** Ours wake in another order than the game's, as `notes/2-bodies.md` says, until `broad.rs` has its tree of boxes. `compare_order` in the test shows it; only the order after taking apart is compared now.
 - Joints while bodies are joined, as they hold nothing yet.
 - `SavedBodies::go_along` against the game, which needs a whole loaded save for it. It is checked by hand.
 - `Owner::Somebody` and limbs that came off against the game: only without it. The owner's saves have 20 such limbs, which are read and written.
@@ -128,4 +131,11 @@ All tests are in `crates/f4-oracle/tests/scene_bodies/`, if nothing else is said
 
 ## Ledger
 
-LEDGER
+193 of the 216 rows of the slice are closed: 140 `ported`, 33 `dropped`, 20 `generated`. 11 more are closed elsewhere: packed masses of shapes, solids in another size, `AddObjectsAndMoveController`, and the functions for saves. One of the ported ones in the slice says `untested` and why, and so does one of the 11. None of the dropped ones is in the owner's list. 0x141723460 names the new place of `principal_axes`.
+
+## What should follow
+
+1. Slice 11: `BodyWorld::hold_joints` for `Engine`, and then joints in the test of commands.
+2. Slice 15: who owns `Bodies`, groups, and things that come and go with their cells.
+3. Saves: `SavedBodies` for the block `physics` of references.
+4. Limbs that come off need `split_off` and `hand_over`, and weapons with parts need `attach`.

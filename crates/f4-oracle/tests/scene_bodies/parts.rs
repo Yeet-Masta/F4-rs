@@ -2,8 +2,8 @@
 
 use f4_core::random::Random;
 use f4_oracle::game::game;
-use f4_physics::{Motion, Physics};
-use f4_world::body;
+use f4_physics::{BodyKey, Motion, Physics};
+use f4_world::body::{self, JoinedMass};
 
 use super::{
     commands::{Both, Pair, Sample, any, any_place, is_alike, number, samples},
@@ -148,4 +148,38 @@ fn things_are_joined_to_others_as_in_the_game() {
     }
     println!("{joined} things were joined to others");
     assert!(joined > 20, "there are too few");
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn joined_things_come_apart_in_the_same_order_as_in_the_game() {
+    let game = game();
+    let mut samples = several(5);
+    // Cells of the solver come to more bodies than that, and where to follows from how they woke.
+    samples.retain(|sample| sample.blueprint.systems[0].bodies.len() < 8);
+    let mut random = any(14);
+    let (mut done, mut largest) = (0, 0);
+    for _ in 0..200 {
+        let sample = &samples[random.below(samples.len() as u32) as usize];
+        let mut both = Both::new(&game);
+        both.add(sample, any_place(&mut random, 1.0), false);
+        let Both { physics, stage, things, .. } = &mut both;
+        let Pair { ours, theirs, .. } = &things[0];
+        let bodies = ours.bodies_below(physics, 0);
+        // The game crashes if one of them never moves. All others are one motion once they are joined, so the order after
+        // that follows from how they come apart. What they weigh is compared elsewhere.
+        let falls = |&body: &BodyKey| physics.body(body).is_some_and(|state| state.motion == Motion::Dynamic);
+        if !bodies.iter().all(falls) {
+            continue;
+        }
+        ours.join(physics, 0, JoinedMass::First);
+        stage.with_numbers(0x1_41d8_dca0, theirs.root, 2, 0);
+        ours.take_apart(physics, 0, false);
+        stage.with_numbers(0x1_41d8_e160, theirs.root, 1, 0);
+        both.done.push("join and take apart".into());
+        both.compare_order();
+        (done, largest) = (done + 1, largest.max(bodies.len()));
+    }
+    println!("{done} things were joined and taken apart, with up to {largest} bodies");
+    assert!(done > 15 && largest > 4, "there are too few");
 }
