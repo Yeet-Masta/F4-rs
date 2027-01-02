@@ -36,7 +36,7 @@ Built on `claude/2-train11`. No new dependency. New: `crates/f4-scene/src/sky/mo
 
 - Nothing in the code for drawing reads that field but the function that replaces it. `Sun::GetCloudSunLight` has no caller.
 - The two colors are read in `Sun::Update` only, and in what saves and mixes all colors.
-- The specular color, also that of the sun itself is only read where lights are copied and compared. For lamps, its red part is their radius.
+- The specular color, also that of the sun itself, is only read where lights are copied and compared. For lamps, its red part is their radius.
 
 So there is nothing to port. `Sky::color` still gives both colors, for whoever wants to light the clouds better than the game does.
 
@@ -57,7 +57,7 @@ These are all in the seven official plugins together, as the last one that chang
 | `TestClaraCoast` | 2 | | |
 | `NukaWorldAmphitheater` | | | 1 |
 
-The brief says 329 clouds in the Commonwealth; I count 325 in `Fallout4.esm`, of which one is gone with all add-ons. The 5 clouds that no weather lists are solid from any distance, and white.
+The brief says 329 clouds in the Commonwealth; I count 325 in `Fallout4.esm`, of which one is gone with all add-ons. The 5 clouds that no weather lists are solid from any distance and white, as the code has it. None of all these clouds has a source of its own.
 
 ## What the view has to call
 
@@ -67,7 +67,7 @@ The brief says 329 clouds in the Commonwealth; I count 325 in `Fallout4.esm`, of
 2. Its things are all references of this world with the flags 0x400 and 0x10000, or 0x4 for lamps, that are no actors. `f4_world` has them in the world from the start, also where no cell is loaded: `Cells::contents` of their squares gives them. Leave them out of `Job::new` for the squares, or they are drawn twice.
 3. For each with a model for which `has_parts` is true (any `Look::features` of it has `EXTERNAL_LIGHT`), call `SkyModels::add(key, base, reference.position)`. It takes only what belongs to the sky. `remove` when it goes or is switched off.
 4. In each picture: `models.seen(&sky, camera.xy(), &settings)` with `ObjectSettings` from the game's settings. Draw those that it gives with this alpha as a factor for that of their material, and no others that were added. The game measures from the player and not from the camera.
-5. The camera must see them: they stand up to some 100,000 units away, farther than the cells. Fog applies as to any other effect.
+5. The camera must see them: in the Commonwealth they stand from -213,000 to 157,000 along x and from -236,000 to 169,000 along y, so mostly far beyond the cells that are there. Fog applies as to any other effect.
 
 **Colors**
 
