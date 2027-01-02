@@ -15,6 +15,7 @@ use super::{
     Course, Event, FollowSettings, Going, Hold, Look, Now, PathAnimations, Settings, Surroundings, Task, Wish, door_at,
     facing::FaceTarget,
     gait::{self, length, length_to, level_on_ground, square},
+    points,
     shortcut::Shortcut,
     track::{Mark, Nearness, Spot, Track, Way, distance_from_post_squared},
 };
@@ -297,11 +298,6 @@ pub struct Steps {
     pub drift: Vec3,
     /// What happens.
     pub events: Vec<Event>,
-}
-
-/// Points of a path, or none.
-fn points(course: Option<&Course>) -> &[PathPoint] {
-    course.map_or(&[], |course| &course.path.points)
 }
 
 impl<A: Copy> Follower<A> {

@@ -3,10 +3,12 @@
 #[expect(dead_code, reason = "the tests of walking use the rest")]
 #[path = "../walk_speeds/original.rs"]
 mod original;
+mod flyer;
 mod solution;
 #[expect(dead_code, reason = "the tests of walking use the rest")]
 #[path = "../walk_speeds/stage.rs"]
 mod stage;
 mod track;
+mod traveler;
 mod walker;
 mod world;

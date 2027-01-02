@@ -405,3 +405,21 @@ fn walks_have_all_stages() {
     let seen = SEEN.each_ref().map(|count| count.load(std::sync::atomic::Ordering::Relaxed));
     println!("{seen:?}");
 }
+
+#[test]
+#[ignore = "debug"]
+fn debug_one() {
+    let mut shown = 0;
+    for seed in 0..4000u32 {
+        let other = seed.wrapping_mul(0x9e37_79b1);
+        if let Err(error) = walk(other, other) {
+            let text = |error: TestCaseError| format!("{error:?}").chars().take(330).collect::<String>();
+            println!("{seed} {other}: {}", text(error));
+            for (a, b) in [(other, other), (other, 0), (other, 0)] {
+                println!("   again {b}: {:?}", walk(a, b).map_err(text));
+            }
+            shown += 1;
+            if shown == 4 { break; }
+        }
+    }
+}

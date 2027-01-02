@@ -23,7 +23,7 @@ pub fn any_mark(choices: &mut Choices, end: f32) -> f32 {
 }
 
 proptest! {
-    #![proptest_config(many(6_000))]
+    #![proptest_config(many(100_000))]
 
     #[test]
     #[ignore = "needs the game's executable"]

@@ -4,11 +4,15 @@
 //! curves, and [`Traveler`](traveler::Traveler) for those whom nobody sees: they are put from place to place. Each says in
 //! a [`Wish`] how somebody is to move. [`Steering`](crate::walk::steering::Steering) makes steps out of that.
 
+pub mod arc;
 pub mod facing;
+pub mod flyer;
 mod gait;
 pub mod listeners;
+pub mod seen;
 mod shortcut;
 pub mod track;
+pub mod traveler;
 pub mod walker;
 
 use std::fmt::Debug;
@@ -196,7 +200,7 @@ pub enum Event {
 pub struct Warp {
     /// The position.
     pub position: Vec3,
-    /// The cell around it.
+    /// The cell around it, or one that is close.
     pub place: Place,
     /// How they stand there.
     pub angles: Vec3,
@@ -330,6 +334,11 @@ pub struct Settings {
     pub facing: facing::FacingSettings,
     /// Which animations fit, and how much they may differ.
     pub walk: crate::walk::steering::Settings,
+}
+
+/// Points of a path, or none.
+fn points(course: Option<&Course>) -> &[PathPoint] {
+    course.map_or(&[], |course| &course.path.points)
 }
 
 /// The heading that the goal wants somebody to have at a position, if it wants any.

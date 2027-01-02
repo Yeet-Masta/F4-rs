@@ -3,12 +3,13 @@
 use std::{cell::RefCell, ffi::c_void, ptr};
 
 use f4_core::random::Random;
-use f4_forms::{Any, Link, form::FormId, navigation::Navigation};
+use f4_forms::{Any, Link, form::FormId, navigation::Navigation, navmesh::Place};
 use f4_navigation::{
     Action, Facing, Footing, PathPoint,
     follow::{
         Around, Course, Event, Hold, Now, PathAnimations, Sight, Task,
         facing::{FaceTarget, LookAt, Viewer},
+        traveler::Places,
     },
     walk::{
         Ahead, Body, Medium,
@@ -205,6 +206,14 @@ pub struct World {
     pub scenery: Scenery,
     /// Which messages the game sent.
     pub sent: Vec<Address>,
+    /// Where it put them.
+    pub warps: Vec<(Vec3, Address, Vec3)>,
+    /// The cell around them.
+    pub place: Place,
+    /// Whether this is something that flies, for which there is only one kind of message.
+    pub flies: bool,
+    /// Whether travels stand still.
+    pub is_paused: bool,
 }
 
 impl World {
@@ -245,6 +254,10 @@ impl World {
                 asked: Vec::new(),
             },
             sent: Vec::new(),
+            warps: Vec::new(),
+            place: Place::Cell(Some(Link::new(FormId(1)))),
+            flies: false,
+            is_paused: false,
         };
         world.change(choices);
         world
@@ -403,6 +416,7 @@ mod answers {
         number -> u32: |_| 20;
         moves_freely -> bool: |world| world.moves_freely;
         ignores_target -> bool: |world| !world.body.must_face;
+        is_paused -> bool: |world| world.is_paused;
         has_others -> bool: |world| world.scenery.has_others;
         is_waiting -> bool: |world| world.band.as_ref().is_some_and(|band| band.is_waiting);
     }
@@ -427,6 +441,7 @@ mod answers {
             with(|world| (world.body.position, world.scenery.mesh, world.scenery.has_triangle));
         put(place, 0, position.to_array());
         put(place, 0x10, mesh as usize);
+        put(place, 0x20, cell(with(|world| world.place)));
         put(place, 0x28, if has_triangle { 3 } else { u16::MAX });
     }
 
@@ -472,9 +487,20 @@ mod answers {
     pub unsafe extern "win64" fn send(_: Address, message: *const Address) {
         // SAFETY: a smart pointer to a message, which has its door at 0x10.
         let message = unsafe { *message };
+        if with(|world| world.flies) {
+            // `MovementMessageWarpToLocation`.
+            let [position, angles] = [0x10, 0x40].map(|place| Vec3::from(get::<[f32; 3]>(message, place)));
+            with(|world| world.warps.push((position, get(message, 0x30), angles)));
+            return;
+        }
         let is_ours = MESSAGES.with_borrow(|messages| messages.contains(&message));
         let door = if is_ours { ptr::null_mut() } else { get(message, 0x10) };
         with(|world| world.sent.extend(if is_ours { [message, ptr::null_mut()] } else { [ptr::null_mut(), door] }));
+    }
+
+    pub unsafe extern "win64" fn warp(_: Address, place: Address, angles: &[f32; 3]) {
+        let position = Vec3::from(get::<[f32; 3]>(place, 0));
+        with(|world| world.warps.push((position, get(place, 0x20), Vec3::from(*angles))));
     }
 
     pub unsafe extern "win64" fn door_distance(door: Address) -> f32 {
@@ -689,7 +715,7 @@ impl Parts {
         ]);
         let parts = vec![
             (0x1_4659_4690, animations),
-            (0x1_4659_46a0, object(&[(2, it::send as *const c_void)])),
+            (0x1_4659_46a0, object(&[(1, it::warp as *const c_void), (2, it::send as *const c_void)])),
             (0x1_4659_46b8, object(&[(4, it::moves_freely as *const c_void)])),
             (0x1_4659_4890, object(&[(1, it::target as *const c_void), (2, it::ignores_target as *const c_void)])),
             (0x1_4659_4d48, object(&[(1, it::has_others as *const c_void), (2, it::others as *const c_void)])),
@@ -697,8 +723,9 @@ impl Parts {
         ];
         PARTS.set(parts);
         MESSAGES.take();
+        CELLS.take();
         let somebody = object(&[(3, it::position as *const c_void)]);
-        let manager = object(&[(1, it::somebody as *const c_void)]);
+        let manager = object(&[(1, it::somebody as *const c_void), (4, it::is_paused as *const c_void)]);
         put(manager, 0x18, somebody);
         /// Where the game has who finds somebody by their number.
         const PEOPLE: usize = 0x1_45ad_27f8;
@@ -755,6 +782,17 @@ impl Parts {
             }
         }
         let loaded = course.path.loaded.as_ref().map_or([-1, -1], |it| [*it.start() as i32, *it.end() as i32]);
+        const STOP: usize = 0x38;
+        let stops = memory(STOP * course.path.stops.len().max(1));
+        for (number, stop) in course.path.stops.iter().enumerate() {
+            put(stops, STOP * number, stop.position.to_array());
+            put(stops, STOP * number + 0x20, cell(stop.place));
+            if let Some(door) = stop.door {
+                put(stops, STOP * number + 0x30, self.message(game, Action::Door(door)));
+            }
+        }
+        put(solution, 8, course.path.stops.len() as u32);
+        put(solution, 0x10, stops);
         put(solution, 0x80, course.path.stops.len() as u32);
         put(solution, 0x88, loaded);
         put(solution, 0xa8, course.radius.unwrap_or(-1.0));
@@ -778,6 +816,7 @@ impl Parts {
         put(all, 0x48, target);
         put(all, 0x54, task.facing_tolerance);
         put(all, 0x58, task.goal.position.to_array());
+        put(all, 0x78, cell(task.goal.place));
         put(all, 0x82, if task.is_open { 2u8 } else { 0 });
         put(all, 0x83, facing | u8::from(task.is_soft));
         put(all, 0x88, [task.goal.height_difference, task.goal.radius, task.end_pace]);
@@ -834,4 +873,109 @@ pub fn is_close(ours: Vec3, theirs: Vec3, tolerance: f32) -> bool {
 /// A vector of the game.
 pub fn vector(object: Address, offset: usize) -> Vec3 {
     Vec3::from(get::<Aligned>(object, offset))
+}
+
+/// Cells for the game, which knows only whether two of them are in the same space, and the manager that finds them.
+pub struct Cells;
+
+thread_local! {
+    static CELLS: RefCell<Vec<(Place, Address)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The cell around a position, as the made-up world has it: squares of 1000 units in a world, and none far in the west.
+pub fn cell_at(position: Vec3, near: Place) -> Option<Place> {
+    if position.x < -900.0 {
+        return None;
+    }
+    Some(match near {
+        Place::World { world, .. } => {
+            let [x, y] = [position.x, position.y].map(|side| (side / 1000.0).floor() as i16);
+            Place::World { world, x, y }
+        }
+        Place::Cell(_) => near,
+    })
+}
+
+/// Whether two places are close, as the made-up world has it.
+pub fn is_near(here: (Vec3, Place), there: (Vec3, Place), distance: f32) -> bool {
+    is_same_space(here.1, there.1) && here.0.distance(there.0) < distance
+}
+
+fn is_same_space(here: Place, there: Place) -> bool {
+    match (here, there) {
+        (Place::World { world: here, .. }, Place::World { world: there, .. }) => here == there,
+        (Place::Cell(here), Place::Cell(there)) => here == there,
+        _ => false,
+    }
+}
+
+impl Places for Cells {
+    fn is_close(&self, here: (Vec3, Place), there: (Vec3, Place), distance: f32) -> bool {
+        is_near(here, there, distance)
+    }
+
+    fn cell_at(&self, position: Vec3, near: Place) -> Option<Place> {
+        cell_at(position, near)
+    }
+}
+
+/// The cell of the game for a place.
+pub fn cell(place: Place) -> Address {
+    let found = CELLS.with_borrow(|cells| cells.iter().find(|(other, _)| *other == place).map(|(_, cell)| *cell));
+    found.unwrap_or_else(|| {
+        let cell = object(&[(11, same_space as *const c_void)]);
+        CELLS.with_borrow_mut(|cells| cells.push((place, cell)));
+        cell
+    })
+}
+
+pub fn place_of(cell: Address) -> Place {
+    CELLS.with_borrow(|cells| cells.iter().find(|(_, other)| *other == cell).unwrap().0)
+}
+
+unsafe extern "win64" fn same_space(here: Address, there: *const Address) -> bool {
+    // SAFETY: a smart pointer to a cell.
+    is_same_space(place_of(here), place_of(unsafe { *there }))
+}
+
+unsafe extern "win64" fn find_cell(_: Address, position: &[f32; 3], near: *const Address, place: *mut Address) -> bool {
+    // SAFETY: smart pointers to a cell, and for one.
+    let found = cell_at(Vec3::from(*position), place_of(unsafe { *near }));
+    if let Some(found) = found {
+        unsafe { place.write(cell(found)) };
+    }
+    found.is_some()
+}
+
+unsafe extern "win64" fn close_cells(
+    _: Address,
+    here: &[f32; 3],
+    here_cell: *const Address,
+    there: &[f32; 3],
+    there_cell: *const Address,
+    distance: f32,
+) -> bool {
+    // SAFETY: smart pointers to cells.
+    let cells = unsafe { [*here_cell, *there_cell] }.map(place_of);
+    is_near((Vec3::from(*here), cells[0]), (Vec3::from(*there), cells[1]), distance)
+}
+
+unsafe extern "win64" fn no_meshes(_: Address, _: Address) -> Address {
+    ptr::null_mut()
+}
+
+impl Cells {
+    pub fn new(game: &Game) -> Self {
+        /// Where the game has its only `BSPathingCellManager`.
+        const MANAGER: usize = 0x1_45a0_60e0;
+        let manager = object(&[(1, find_cell as *const c_void), (2, close_cells as *const c_void)]);
+        /// Where it has its only `BSPathing`, which knows the meshes in a cell. Here there are none.
+        const PATHING: usize = 0x1_458c_eb18;
+        // SAFETY: the game's variables.
+        unsafe {
+            *game.global(MANAGER) = manager;
+            *game.global(PATHING) = object(&[(1, no_meshes as *const c_void)]);
+        }
+        Self
+    }
 }
