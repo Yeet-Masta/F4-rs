@@ -12,6 +12,9 @@ use super::{
 /// The letters of a name of a class here.
 const LETTERS: usize = 6;
 
+/// Something that is done to the bytes of a file.
+type Change = Box<dyn Fn(&mut Vec<u8>)>;
+
 /// A class with something of everything.
 fn everything() -> Class {
     let code = "AddInts a a 5\nAddFloats f f 1.5\nJumpIf a 1\nCallMethod \"F\" self a 1 \"two\" true\nIs b self Good\n\
@@ -35,7 +38,7 @@ fn everything() -> Class {
 
 /// Links files that are all a changed copy of the same one, and compares what is said about each. `change` gets the
 /// bytes with the name of the class in them, and that name.
-fn compare(changes: impl IntoIterator<Item = (String, Box<dyn Fn(&mut Vec<u8>)>)>) -> Vec<String> {
+fn compare(changes: impl IntoIterator<Item = (String, Change)>) -> Vec<String> {
     let plain = |name| Class { name, ..Class::default() };
     let file = everything().file();
     let mut files: Vec<_> = ["ScriptObject", "Good"].map(|name| (name.to_owned(), plain(name).file())).into();
@@ -80,7 +83,7 @@ fn compare(changes: impl IntoIterator<Item = (String, Box<dyn Fn(&mut Vec<u8>)>)
 fn files_that_end_too_early() {
     let length = everything().file().len();
     let cuts = (0..length).map(|end| {
-        let cut: Box<dyn Fn(&mut Vec<u8>)> = Box::new(move |file| file.truncate(end));
+        let cut: Change = Box::new(move |file| file.truncate(end));
         (format!("{end} bytes of {length}"), cut)
     });
     assert_same(&compare(cuts));
@@ -97,7 +100,7 @@ fn files_with_wrong_bytes() {
     let places = (0..file.len()).filter(|place| !names.contains(place) && !CRASH.contains(place));
     let changes = places.flat_map(|place| {
         [0, 1, 2, 5, 6, 0x2e, 0x2f, 0xff].into_iter().map(move |byte| {
-            let change: Box<dyn Fn(&mut Vec<u8>)> = Box::new(move |file| file[place] = byte);
+            let change: Change = Box::new(move |file| file[place] = byte);
             (format!("byte {place:#x} is {byte:#x}"), change)
         })
     });

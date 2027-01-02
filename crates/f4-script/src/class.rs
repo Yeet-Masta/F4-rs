@@ -10,6 +10,8 @@ mod layout;
 mod link;
 mod natives;
 mod problem;
+#[cfg(test)]
+mod tests;
 mod warning;
 
 use std::{collections::HashMap, sync::Arc};

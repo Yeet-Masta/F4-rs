@@ -425,7 +425,8 @@ impl<'a> Both<'a> {
         for text in &mut their_links {
             let message = text.split_once(' ').unwrap().1;
             // Those about a file begin with its name.
-            *text = message.rsplit_once("made up : error: ").map_or(message, |(_, message)| message).to_owned();
+            let found = ["made up : error: ", "made up : warning: "].iter().find_map(|mark| message.rsplit_once(mark));
+            *text = found.map_or(message, |(_, message)| message).to_owned();
         }
         for text in our_links.iter_mut().chain(&mut their_links) {
             // Which of two states comes first depends on where the original has their names in memory.

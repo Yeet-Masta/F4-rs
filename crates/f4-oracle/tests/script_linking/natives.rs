@@ -8,7 +8,7 @@ use f4_script::{Call, Class as _, Native, Natives, class::BindProblem};
 
 use super::{
     compiled::{Class, Function},
-    original::{Original, get, memory},
+    original::{Original, get, make_text, memory},
     pair::{Pair, assert_same},
 };
 
@@ -114,13 +114,14 @@ fn add(pair: &mut Pair<'_>, added: Added) {
 
 /// Whether the game does a function of a class in both machines, if the class has it.
 fn is_native(pair: &Pair<'_>, class: usize, name: &str, is_global: bool) -> Option<(bool, bool)> {
-    const IS_NATIVE: usize = 8 * size_of::<usize>();
-    let name_there = super::original::make_text(name);
+    /// The place of the function that says so in the table of a function's class.
+    const IS_NATIVE: usize = 0x40;
+    let name_there = make_text(name);
     let mut function = 0_usize;
     let found = if is_global {
         call!(0x1_426f_3c20, class, &raw const name_there, &raw mut function, true => bool)
     } else {
-        let state = super::original::make_text("");
+        let state = make_text("");
         call!(0x1_426f_4010, class, &raw const state, &raw const name_there, &raw mut function, true => bool)
     };
     let about = pair.machine.about(Name::new(Actor::NAME)).unwrap();
