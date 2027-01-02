@@ -11,7 +11,7 @@ All of it is in `f4-forms`, in new files beside the types that were there. Nothi
 | `race/movement.rs` | `Way` (walk, swim, fly, sneak), the movement type of a race for it or the usual one, and the highest speeds of a race for a movement type |
 | `race/figure.rs` | Skeletons by sex and with bones for the face, the project that moves somebody, parts of the body, slots, usable weapons, and how bones differ with the build |
 | `race/face.rs` | Changes of the face, their groups, pairs of opposite changes, regions and parts of heads, by number, name or kind |
-| `race/attack.rs` | How many seconds lie between ordinary attacks, from the animations that somebody can use |
+| `race/attack.rs` | How many seconds ordinary attacks take, from the animations that somebody can use |
 | `body/slots.rs` | Which slots cover which others: base slots, choices, conflicts, what is for items |
 | `body/find.rs` | Parts of a body by kind or condition, the usual body and that of the player, which parts can be crippled, and which effects end when one is healed |
 | `movement/names.rs` | Movement types by the names that animations use |
@@ -87,6 +87,13 @@ What is cut off: the lists of animations, the files with bones of faces, and wha
 | `0x14060a0a0` | `f4_forms::looks::Race::tint` (`2-who-appears`) |
 
 `0x14060a1d0` walks tints for the menu of faces and goes with slice 25. Loading, `InitItem`, `ClearData` and numbers of types are slice 1.
+
+## Checked against the rules
+
+Categories `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `num`, `coll`, `test`, `unsafe`, then `anti`. Repaired: the table of places was a `const` and is a `static`; three comments said more than is known or something wrong; a test of 130 lines was cut. Left aside:
+
+- `type-no-stringly` and `type-enum-states` for the sex: it is 0 or 1, as in all of `f4_forms::race`.
+- `coll-set-membership`: slots have at most three parents, so a list of those that the walk is in is enough.
 
 ## Ledger
 

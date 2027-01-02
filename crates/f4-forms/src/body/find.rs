@@ -36,7 +36,8 @@ impl BodyParts {
 }
 
 impl BodyPart {
-    /// Whether the part can be crippled: its value is the condition of a limb, not the health of the whole body.
+    /// Whether the part can be crippled: its value is a [condition](ActorValueKind::Condition), and not health or the
+    /// like.
     pub fn can_be_crippled(&self, forms: &Forms) -> bool {
         let value = self.numbers.actor_value.and_then(|value| forms.get(value));
         value.is_some_and(|value| value.data.kind == ActorValueKind::Condition)

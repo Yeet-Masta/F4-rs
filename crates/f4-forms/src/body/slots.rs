@@ -77,8 +77,8 @@ pub fn uses(slot: Link<EquipSlot>, other: Link<EquipSlot>, forms: &Forms) -> boo
 
 /// Whether a slot is `other`, or cannot do without it.
 ///
-/// Some slots take their parents only if these are free, such as the shield of a robot that has no left hand.
-/// `has_optional_parents` says which ones do. The original then does not ask whether the slot itself is `other`.
+/// `has_optional_parents` says which slots can do without what they are made of, such as the game's
+/// `BothHandsOptional`. As in the original, such a slot does not even need itself.
 pub fn needs(
     slot: Link<EquipSlot>,
     other: Link<EquipSlot>,
@@ -88,10 +88,8 @@ pub fn needs(
     Walk::new(forms).any(slot, &mut |form| form.id == other.id, &|form| has_optional_parents(Link::new(form.id)))
 }
 
-/// Whether things in two slots cannot be equipped together: one slot uses the other, or something that `slot` is made
-/// of.
-///
-/// This is not the same in both directions. For slots that only share a parent, it is true.
+/// Whether things in two slots cannot be equipped together: the slots are the same, or have something in common that
+/// both are made of.
 pub fn conflict(slot: Link<EquipSlot>, other: Link<EquipSlot>, forms: &Forms) -> bool {
     Walk::new(forms).any(slot, &mut |form| uses(other, Link::new(form.id), forms), &|_| false)
 }

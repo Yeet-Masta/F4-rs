@@ -23,8 +23,8 @@ pub struct AttackClip<'a> {
     pub event: &'a str,
     /// How long it is, in seconds.
     pub seconds: f32,
-    /// When the event `attackWinStart` comes, in seconds. From then on the next attack can begin.
-    pub next_attack: Option<f32>,
+    /// When the event `attackWinStart` comes, in seconds. If it does, this counts and not the length.
+    pub window: Option<f32>,
 }
 
 impl Attacks {
@@ -33,12 +33,12 @@ impl Attacks {
         self.attacks.iter().find(|(name, _)| name.eq_ignore_ascii_case(event)).map(|(_, attack)| attack)
     }
 
-    /// How many seconds lie between ordinary attacks, on average over the animations that somebody could use. Nothing
-    /// if there is no ordinary attack among them.
+    /// How many seconds ordinary attacks take, on average over the animations that somebody could use. Nothing if there
+    /// is no ordinary attack among them.
     pub fn average_seconds<'a>(&self, clips: impl IntoIterator<Item = AttackClip<'a>>) -> Option<f32> {
         let clips = clips.into_iter().filter(|clip| self.with_event(clip.event).is_some_and(Attack::is_ordinary));
         let (sum, count) =
-            clips.fold((0.0, 0_u32), |(sum, count), clip| (sum + clip.next_attack.unwrap_or(clip.seconds), count + 1));
+            clips.fold((0.0, 0_u32), |(sum, count), clip| (sum + clip.window.unwrap_or(clip.seconds), count + 1));
         (count > 0).then_some(sum / count as f32)
     }
 }
@@ -60,7 +60,7 @@ mod tests {
         ];
         let mut all = Attacks::default();
         all.attacks = attacks.map(|(name, attack)| (name.to_owned(), attack)).to_vec();
-        let clip = |event, next_attack| AttackClip { event, seconds: 4.0, next_attack };
+        let clip = |event, window| AttackClip { event, seconds: 4.0, window };
         let clips = ["bash", "power", "never", "unknown"].map(|event| clip(event, None));
         assert_eq!(all.average_seconds(clips), None);
         assert_eq!(

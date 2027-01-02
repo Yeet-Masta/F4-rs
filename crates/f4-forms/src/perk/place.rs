@@ -94,7 +94,7 @@ const fn asks(question: Question, name: &'static str, subjects: &'static [Subjec
 }
 
 /// All places, by their numbers. Some are left from earlier games, and nothing asks there.
-const PLACES: [PerkPlace; 158] = {
+static PLACES: [PerkPlace; 158] = {
     use Question::{Choices, GraphVariable, Items, Spell as SpellToCast, Text};
     use Subject::{
         Attacker, AttackerWeapon, Caster, DamageType, Enchantment, Item, LockedObject, Owner, Spell, Target, Weapon,

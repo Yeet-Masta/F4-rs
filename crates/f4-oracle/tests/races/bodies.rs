@@ -255,7 +255,7 @@ struct CombatData {
 struct MadeUpClip {
     event: String,
     seconds: f32,
-    next_attack: Option<f32>,
+    window: Option<f32>,
 }
 
 #[test]
@@ -275,7 +275,7 @@ fn attacks_take_as_long() {
             let mut animation = [0_f32; 14];
             animation[12] = clip.seconds;
             // For the function below.
-            animation[13] = clip.next_attack.unwrap_or(-1.0);
+            animation[13] = clip.window.unwrap_or(-1.0);
             let event = std::ffi::CString::new(clip.event.as_str()).unwrap();
             let mut name = [0];
             // SAFETY: the constructor of `BSFixedString`. The test has the game, and waits for this function.
@@ -345,14 +345,14 @@ fn attacks_take_as_long() {
                     MadeUpClip {
                         event: known.unwrap_or_else(|| "unknown".to_owned()),
                         seconds: random.between(0.1, 5.0),
-                        next_attack: (random.below(2) == 0).then(|| random.between(0.0, 3.0)),
+                        window: (random.below(2) == 0).then(|| random.between(0.0, 3.0)),
                     }
                 })
                 .collect();
             let ours = attacks.average_seconds(clips.iter().map(|clip| AttackClip {
                 event: &clip.event,
                 seconds: clip.seconds,
-                next_attack: clip.next_attack,
+                window: clip.window,
             }));
             let theirs = average(&mut game, &theirs, &clips);
             assert_eq!(ours.unwrap_or(-1.0).to_bits(), theirs.to_bits(), "{}", race.id);
