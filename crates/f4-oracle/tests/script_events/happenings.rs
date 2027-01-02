@@ -109,6 +109,27 @@ extern "win64" fn forget(_: usize, target: u64) {
     note(Told::Forgotten, target);
 }
 
+/// The start of what this test changes in the game. It is put back at the end, as other tests need it.
+struct Before(Vec<(usize, [u8; Self::SIZE])>);
+
+impl Before {
+    /// More than a jump to another function needs.
+    const SIZE: usize = 0x10;
+
+    fn new(places: &[usize]) -> Self {
+        Self(places.iter().map(|&place| (place, get(place, 0))).collect())
+    }
+}
+
+impl Drop for Before {
+    fn drop(&mut self) {
+        for &(place, bytes) in &self.0 {
+            // SAFETY: the image is writable, and the test still has the game to itself.
+            unsafe { *(place as *mut [u8; Self::SIZE]) = bytes };
+        }
+    }
+}
+
 /// Where a form has its number.
 const NUMBER: usize = 0x14;
 
@@ -332,16 +353,22 @@ fn what_happens_is_told_the_same() {
     /// Where a `GameVM` has its policy for handles.
     const HANDLES: usize = 0x1e0;
 
+    let replaced: [(usize, *const c_void); 5] = [
+        (0x1_4137_4fb0, tell_related as _),
+        (0x1_4273_5d50, tell_one as _),
+        (0x1_4131_bee0, attach as _),
+        (0x1_4273_4530, reset as _),
+        (0x1_4137_3930, forget as _),
+    ];
     let mut game = game();
-    // SAFETY: all have the signatures of the original, as far as they use them.
-    unsafe {
-        game.replace(0x1_4137_4fb0, tell_related as _);
-        game.replace(0x1_4273_5d50, tell_one as _);
-        game.replace(0x1_4131_bee0, attach as _);
-        game.replace(0x1_4273_4530, reset as _);
-        game.replace(0x1_4137_3930, forget as _);
-        *game.global::<usize>(THE_PLAYER) = person(0x14);
+    let places = replaced.iter().map(|(place, _)| *place).chain([THE_PLAYER]);
+    let _before = Before::new(&places.collect::<Vec<_>>());
+    for (place, function) in replaced {
+        // SAFETY: all have the signatures of the original, as far as they use them.
+        unsafe { game.replace(place, function) };
     }
+    // SAFETY: a global variable of the game.
+    unsafe { *game.global::<usize>(THE_PLAYER) = person(0x14) };
     let world = World::with_files(&mut game, owned::files());
     let original = &world.both.original;
     ORIGINAL.set((&raw const *original).cast());
