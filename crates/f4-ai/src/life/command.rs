@@ -14,9 +14,9 @@ settings! {
 
 impl CommandLimit {
     /// The number that somebody's perks get to change, at the place for the limit of commanded actors. They are asked
-    /// with the magic that makes the new one obey.
+    /// with the magic that makes the new one obey. A setting below 0 counts as a very large one.
     pub fn before_perks(&self) -> f32 {
-        self.most as f32
+        self.most as u32 as f32
     }
 }
 
@@ -100,7 +100,7 @@ impl<E: Copy + PartialEq> Commands<E> {
         if bonds.followers.contains(&follower) {
             return Vec::new();
         }
-        let limit = round(effects.limit(commander, follower.effect));
+        let limit = round(effects.limit(commander, follower.effect)).unwrap_or(i32::MAX);
         let excess = i64::try_from(bonds.followers.len()).unwrap_or(i64::MAX) - i64::from(limit) + 1;
         let mut dispelled = Vec::new();
         for _ in 0..excess {
@@ -166,8 +166,13 @@ fn oldest<E: Copy>(followers: &[Follower<E>], effects: &impl Effects<E>) -> Opti
     })
 }
 
-/// Rounds to the next whole number. Halves go up, and what is negative goes toward zero.
-fn round(number: f32) -> i32 {
+/// Rounds to the next whole number. Halves go up, and what is negative goes toward zero. Nothing if that does not fit,
+/// which is then no limit at all.
+fn round(number: f32) -> Option<i32> {
+    const TOO_LARGE: f32 = -(i32::MIN as f32);
+    if number.is_nan() || number.abs() >= TOO_LARGE {
+        return None;
+    }
     let whole = number as i32;
-    whole + i32::from(number - whole as f32 >= 0.5)
+    Some(whole + i32::from(number - whole as f32 >= 0.5))
 }

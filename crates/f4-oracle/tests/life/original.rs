@@ -5,7 +5,7 @@
 
 use std::{cell::RefCell, ffi::c_void, ptr, sync::OnceLock};
 
-use f4_ai::life::{Animation, Deed, Interaction, Knock, Life, LifeState, News, Push, Saved, Sources};
+use f4_ai::life::{Animation, BodyTraits, Deed, Interaction, Knock, Life, LifeState, News, Push, Saved, Sources};
 use f4_formats::plugin::Tag;
 use f4_oracle::{game::Game, records::GameForm};
 use f4_save::actor::Attention;
@@ -52,7 +52,7 @@ const NO_HANDLE: usize = 0x1_438c_ce04;
 pub const FRAME: usize = 0x1_45b5_b6d0;
 
 /// What is always there, as far as the game only passes it on.
-static NOTHING: [u64; 0x400] = [0; 0x400];
+static NOTHING: [u64; 0x800] = [0; 0x800];
 
 /// Numbers that stand for something, and are never followed.
 const STAYS: usize = 0x5151;
@@ -62,6 +62,8 @@ const PASS_OUT: usize = 0x5454;
 const COME_TO: usize = 0x5555;
 
 thread_local! {
+    /// More people, whose handles follow those of the others.
+    pub static CROWD: RefCell<Vec<(usize, BodyTraits)>> = const { RefCell::new(Vec::new()) };
     static ADDRESSES: RefCell<[usize; PEOPLE]> = const { RefCell::new([0; PEOPLE]) };
 }
 
@@ -92,7 +94,11 @@ fn key_of(handle: u32) -> Option<ActorKey> {
 }
 
 fn address_at(handle: u32) -> usize {
-    if handle == 0 { 0 } else { address_of(handle as usize - 1) }
+    match (handle as usize).checked_sub(1) {
+        None => 0,
+        Some(place) if place < PEOPLE => address_of(place),
+        Some(place) => CROWD.with_borrow(|crowd| crowd[place - PEOPLE].0),
+    }
 }
 
 /// Reads what an address in the game has.
@@ -100,9 +106,14 @@ fn address_at(handle: u32) -> usize {
 /// # Safety
 ///
 /// There has to be a `T`.
-unsafe fn at<T: Copy>(address: usize) -> T {
+pub unsafe fn at<T: Copy>(address: usize) -> T {
     // SAFETY: as the caller says.
     unsafe { *(address as *const T) }
+}
+
+/// Somebody of the [crowd](CROWD).
+pub fn crowd_member(actor: usize) -> Option<BodyTraits> {
+    CROWD.with_borrow(|crowd| crowd.iter().find(|(address, _)| *address == actor).map(|(_, body)| *body))
 }
 
 macro_rules! stand_ins {
@@ -216,7 +227,13 @@ stand_ins! { functions:
     0x1_412b_3220 hide_subtitle(_subtitles: usize, _actor: usize) { did(Deed::HideSubtitle); }
     0x1_40e3_a750 last_words(_process: usize, _actor: usize) { did(Deed::SayLastWords); }
     0x1_40e3_a7b0 forget_last_words(_process: usize) { did(Deed::ForgetLastWords); }
-    0x1_40e4_4ad0 fading(_process: usize) -> u32 { if holds(|stage| stage.subject.is_at_door) { 3 } else { 1 } }
+    0x1_40e4_4ad0 fading(process: usize) -> u32 {
+        // SAFETY: the address of the actor is written behind the process.
+        if let Some(body) = crowd_member(unsafe { at(process + PROCESS_SIZE) }) {
+            return u32::from(body.is_fading);
+        }
+        if holds(|stage| stage.subject.is_at_door) { 3 } else { 1 }
+    }
     0x1_40e4_4b20 appear(_process: usize, _actor: usize, at_once: bool) { did(Deed::Appear { at_once }); }
     0x1_40e7_8340 end_flashes(_process: usize) { did(Deed::EndMuzzleFlashes); }
     // The actor has one part of a body, so that the game removes its effects once.
@@ -530,7 +547,9 @@ stand_ins! { functions:
     0x1_4008_f820 leveled_base(_extra: usize) -> usize { 0 }
     0x1_4009_8b40 essential_by_quest(_extra: usize) -> bool { holds(|stage| stage.scene.essential.by_quest) }
     0x1_4009_8b70 protected_by_quest(_extra: usize) -> bool { holds(|stage| stage.scene.protected.by_quest) }
-    0x1_403f_3ae0 placed_dead(_who: usize) -> bool { holds(|stage| stage.back.is_placed_dead) }
+    0x1_403f_3ae0 placed_dead(who: usize) -> bool {
+        crowd_member(who).map_or_else(|| holds(|stage| stage.back.is_placed_dead), |body| body.is_placed_dead)
+    }
     0x1_403f_3b30 placed_unconscious(_who: usize) -> bool { holds(|stage| stage.back.is_placed_unconscious) }
     0x1_4009_5e90 forget_saved_body(_extra: usize) { did(Deed::ForgetSavedBody); }
     0x1_400f_73a0 is_loaded(_world: usize, _cell: usize, _: bool) -> bool { holds(|stage| stage.back.is_cell_loaded) }
@@ -675,6 +694,52 @@ static WALKER_TABLE: Table<0x60> = {
     Table(table)
 };
 
+/// How many bytes at the start of a function a stand-in writes over.
+const START: usize = 12;
+
+/// Starts of functions as they are again when this is gone.
+pub struct Patch(Vec<(usize, [u8; START])>);
+
+impl Patch {
+    fn new(addresses: impl Iterator<Item = usize>) -> Self {
+        // SAFETY: each is the start of a function, which has this many bytes with the gap behind it.
+        Self(addresses.map(|address| (address, unsafe { at(address) })).collect())
+    }
+
+    /// Lets the game call these functions instead of its own.
+    pub fn stand_ins(game: &mut Game, functions: &[(usize, *const c_void)]) -> Self {
+        let patch = Self::new(functions.iter().map(|(address, _)| *address));
+        for (address, function) in functions {
+            // SAFETY: the stand-ins have the signatures of the originals.
+            unsafe { game.replace(*address, *function) };
+        }
+        patch
+    }
+
+    /// Lets the game have these functions of its own again that [`prepare`] replaced.
+    pub fn originals(addresses: &[usize]) -> Self {
+        let patch = Self::new(addresses.iter().copied());
+        let starts = STARTS.get().expect("the game was prepared");
+        for (address, start) in starts.iter().filter(|(address, _)| addresses.contains(address)) {
+            // SAFETY: these bytes come from there.
+            unsafe { write(*address, *start) };
+        }
+        patch
+    }
+}
+
+impl Drop for Patch {
+    fn drop(&mut self) {
+        for (address, start) in &self.0 {
+            // SAFETY: as in `new`.
+            unsafe { write(*address, *start) };
+        }
+    }
+}
+
+/// How the functions begin that [`prepare`] replaces.
+static STARTS: OnceLock<Vec<(usize, [u8; START])>> = OnceLock::new();
+
 /// Memory with zeros that is never freed.
 pub fn zeros(size: usize) -> usize {
     vec![0u128; size.div_ceil(16)].leak().as_mut_ptr().expose_provenance()
@@ -719,7 +784,7 @@ fn saved(change: u32) -> Saved {
     }
 }
 
-extern "win64" fn undelete(_: usize, _: bool) {
+pub extern "win64" fn undelete(_: usize, _: bool) {
     did(Deed::Undelete);
 }
 
@@ -841,7 +906,7 @@ extern "win64" fn sitting(_: usize) -> u32 {
 }
 
 /// The size of an `AIProcess`. Here, the address of the actor is written behind it.
-const PROCESS_SIZE: usize = 0xe8;
+pub const PROCESS_SIZE: usize = 0xe8;
 
 /// The people of the game.
 pub struct Cast {
@@ -858,7 +923,9 @@ pub struct Cast {
 pub fn prepare(game: &mut Game) -> Cast {
     // These need functions that are replaced below.
     let cast = Cast::new(game);
-    const SINGLETONS: [usize; 11] = [
+    const SINGLETONS: [usize; 12] = [
+        // What is read from plugins.
+        0x1_458c_f080,
         0x1_458d_0ae0,
         0x1_458c_eb28,
         0x1_45ac_64f0,
@@ -871,6 +938,10 @@ pub fn prepare(game: &mut Game) -> Cast {
         0x1_458d_0898,
         0x1_45a7_3360,
     ];
+    STARTS.get_or_init(|| {
+        // SAFETY: these are functions, which are not replaced yet.
+        functions().iter().map(|(address, _)| (*address, unsafe { at(*address) })).collect()
+    });
     for (address, function) in functions() {
         // SAFETY: the stand-ins take the arguments of the originals that they look at.
         unsafe { game.replace(address, function) };
