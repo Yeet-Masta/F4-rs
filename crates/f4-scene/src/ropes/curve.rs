@@ -64,11 +64,11 @@ impl Curve {
     pub fn at_distance(&self, distance: f32) -> Vec3 {
         let distance = distance.max(0.0);
         let steps = self.samples.len().saturating_sub(1) as f32;
-        let next = self.samples.iter().position(|sample| distance < sample.distance);
-        let part = match next {
+        let part = match self.samples.iter().position(|sample| distance < sample.distance) {
             Some(next @ 1..) => {
+                let step = 1.0 / steps;
                 let (before, after) = (self.samples[next - 1].distance, self.samples[next].distance);
-                (next - 1) as f32 / steps + (distance - before) / (after - before) / steps
+                (distance - before) / (after - before) * step + (next - 1) as f32 * step
             }
             _ => 1.0,
         };

@@ -15,13 +15,13 @@ settings! {
     /// How things fade.
     pub struct FadeSettings {
         /// The factor for the distance of most things.
-        objects: f32 = Ini("fLODFadeOutMultObjects:LOD", 4.5),
+        objects: f32 = Preferences("fLODFadeOutMultObjects:LOD", 4.5),
         /// The factor for things that one can take, and other small ones.
-        items: f32 = Ini("fLODFadeOutMultItems:LOD", 2.5),
+        items: f32 = Preferences("fLODFadeOutMultItems:LOD", 2.5),
         /// The factor for people and animals.
-        actors: f32 = Ini("fLODFadeOutMultActors:LOD", 6.0),
+        actors: f32 = Preferences("fLODFadeOutMultActors:LOD", 6.0),
         /// The factor for what is in the cell of the sky.
-        sky: f32 = Ini("fLODFadeOutMultSkyCell:LOD", 1.0),
+        sky: f32 = Preferences("fLODFadeOutMultSkyCell:LOD", 1.0),
         /// The factor for all distances.
         distance: f32 = Ini("fDistanceMultiplier:LOD", 1.0),
         /// Something can be seen from as far as this many times its radius.
@@ -31,7 +31,7 @@ settings! {
         /// Nothing begins to fade nearer than this.
         nearest: i32 = Ini("iFadeNodeMinNearDistance:LOD", 500),
         /// From how far one sees what is in the cell of the sky.
-        sky_distance: f32 = Ini("fSkyCellRefFadeDistance", 150_000.0),
+        sky_distance: f32 = Preferences("fSkyCellRefFadeDistance", 150_000.0),
         /// How near something has to be to appear: 1 is before it begins to fade, and 0 is as far as it can be.
         appears_above: f32 = Ini("fFadeInThreshold:LOD", 0.7),
         /// How near it has to be to stay.

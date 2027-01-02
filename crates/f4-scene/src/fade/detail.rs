@@ -8,25 +8,25 @@ settings! {
     /// From where on meshes have fewer triangles.
     pub struct DetailSettings {
         /// Farther than this, only the first group of triangles is drawn.
-        first: f32 = Ini("fMeshLODLevel1FadeDist:Display", 3500.0),
+        first: f32 = Preferences("fMeshLODLevel1FadeDist:Display", 3500.0),
         /// Farther than this, only the first two are.
-        second: f32 = Ini("fMeshLODLevel2FadeDist:Display", 2000.0),
+        second: f32 = Preferences("fMeshLODLevel2FadeDist:Display", 2000.0),
         /// As `first`, for trees whose branches move.
-        first_of_trees: f32 = Ini("fMeshLODLevel1FadeTreeDistance:Display", 2844.0),
+        first_of_trees: f32 = Preferences("fMeshLODLevel1FadeTreeDistance:Display", 2844.0),
         /// As `second`, for trees whose branches move.
-        second_of_trees: f32 = Ini("fMeshLODLevel2FadeTreeDistance:Display", 2048.0),
+        second_of_trees: f32 = Preferences("fMeshLODLevel2FadeTreeDistance:Display", 2048.0),
         /// As `first`, in rooms.
-        first_in_rooms: f32 = Ini("fInteriorMeshLODLevel1FadeDist:Display", 2600.0),
+        first_in_rooms: f32 = Preferences("fInteriorMeshLODLevel1FadeDist:Display", 2600.0),
         /// As `second`, in rooms.
-        second_in_rooms: f32 = Ini("fInteriorMeshLODLevel2FadeDist:Display", 1950.0),
+        second_in_rooms: f32 = Preferences("fInteriorMeshLODLevel2FadeDist:Display", 1950.0),
         /// The factor for all of these.
-        scale: f32 = Ini("fMeshLODFadeScalar:Display", 1.0),
+        scale: f32 = Preferences("fMeshLODFadeScalar:Display", 1.0),
         /// The radius of a mesh for which the distances are right.
-        radius: f32 = Ini("fMeshLODFadeBoundDefault:Display", 256.0),
+        radius: f32 = Preferences("fMeshLODFadeBoundDefault:Display", 256.0),
         /// The factor for the distances of something that is twice as large.
-        factor_for_double: f32 = Ini("fMeshLODFadePercentDefault:Display", 1.2),
+        factor_for_double: f32 = Preferences("fMeshLODFadePercentDefault:Display", 1.2),
         /// How long a group takes to appear or to disappear, in seconds.
-        seconds: f32 = Ini("fMeshLODFadeTime:Display", 0.5),
+        seconds: f32 = Ini("fMeshLODFadeTime:Display", 1.0),
     }
 }
 
@@ -106,6 +106,11 @@ impl Detail {
     /// All groups.
     pub const MOST: u8 = 3;
 
+    /// Something that always has this many groups.
+    pub fn with_groups(groups: u8) -> Self {
+        Self { groups, change: Change::None }
+    }
+
     /// How many groups are drawn in full.
     pub fn groups(self) -> u8 {
         self.groups
@@ -179,7 +184,7 @@ mod tests {
 
     #[test]
     fn groups_appear_one_after_the_other() {
-        let settings = DetailSettings::default();
+        let settings = DetailSettings { seconds: 0.5, ..DetailSettings::default() };
         let mut detail = Detail::default();
         let mut go = |distance: f32, solidity| {
             detail.update(distance, [3500.0, 2000.0], solidity, 0.25, &settings);
@@ -202,7 +207,7 @@ mod tests {
         let detail = Detail { groups: 1, change: Change::Appears(0.25) };
         let sizes = [10, 20, 30];
         assert_eq!(detail.triangles(sizes), Triangles { solid: 0..10, fading: Some((10..30, 0.25)) });
-        let detail = Detail { groups: Detail::MOST, change: Change::None };
+        let detail = Detail::with_groups(Detail::MOST);
         assert_eq!(detail.triangles(sizes), Triangles { solid: 0..60, fading: None });
     }
 }

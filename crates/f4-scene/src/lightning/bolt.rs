@@ -47,7 +47,7 @@ pub struct Corner {
 
 impl Branch {
     /// How many pieces it has, one after the other.
-    fn pieces(self) -> usize {
+    pub fn pieces(self) -> usize {
         1 << self.halvings
     }
 

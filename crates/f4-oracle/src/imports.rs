@@ -43,6 +43,7 @@ fn find_for_text(name: &str) -> Option<*const c_void> {
         "_strtoi64" => strtoll as *const c_void,
         "atoi" => atoi as *const c_void,
         "atof" => atof as *const c_void,
+        "div" => div as *const c_void,
         "strtod" => strtod as *const c_void,
         "_itoa_s" => itoa_s as *const c_void,
         "isalpha" => isalpha as *const c_void,
@@ -185,6 +186,12 @@ unsafe extern "win64" fn nothing(_: *mut c_void) {}
 /// Encodes or decodes a pointer, or registers a function to call at the end: the result is the same.
 pub extern "win64" fn same_pointer(pointer: *mut c_void) -> *mut c_void {
     pointer
+}
+
+/// The quotient in the lower half of the result, and the rest in the upper one.
+extern "win64" fn div(number: c_int, by: c_int) -> u64 {
+    let [quotient, rest] = [number / by, number % by].map(|part| u64::from(part as u32));
+    quotient | rest << 32
 }
 
 /// The answer of functions that only matter with several threads, or that have nothing to do here.

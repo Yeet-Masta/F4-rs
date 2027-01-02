@@ -121,8 +121,9 @@ impl Rope {
             sides: form.slices,
             ..Self::default()
         };
+        let half = wire.map_or(Vec3::ZERO, |wire| wire.half_extents);
+        rope.ends = [-half, half];
         if let Some(wire) = wire {
-            rope.ends = [-wire.half_extents, wire.half_extents];
             rope.thickness = wire.thickness;
             rope.slack = wire.slack;
             rope.is_loose = wire.is_loose;

@@ -37,9 +37,9 @@ settings! {
     /// How leaves move.
     pub struct LeafSettings {
         /// From this distance on, they move less.
-        near: f32 = Ini("fLeafAnimDampenDistStart:Display", 3600.0),
+        near: f32 = Preferences("fLeafAnimDampenDistStart:Display", 3600.0),
         /// From this distance on, they are still.
-        far: f32 = Ini("fLeafAnimDampenDistEnd:Display", 4600.0),
+        far: f32 = Preferences("fLeafAnimDampenDistEnd:Display", 4600.0),
         /// How far leaves move that no record knows.
         amplitude: f32 = Ini("fDefaultLeafAmplitudeRef:Graphics", 10.0),
         /// How fast they move.
