@@ -142,7 +142,7 @@ fn a_set_for_a_chair_wants_the_most_labels() {
     };
     let mut races = Races::default();
     for set in
-        [set("chair", &[], &[1]), set("bar stool", &[], &[1, 2]), set("tired", &[5], &[1]), set("old", &[6], &[1])]
+        [set("armchair", &[], &[1]), set("bar stool", &[], &[1, 2]), set("tired", &[5], &[1]), set("old", &[6], &[1])]
     {
         races.add('h', 'h', set, |_| LabelKind::Other);
     }
@@ -150,10 +150,10 @@ fn a_set_for_a_chair_wants_the_most_labels() {
         let sets = sets_for(&races, 'h', Role::Furniture, false, user, used);
         sets.iter().map(|set| &*set.behavior).collect()
     };
-    assert_eq!(found(Some(&[]), Some(&[1])), ["chair"]);
+    assert_eq!(found(Some(&[]), Some(&[1])), ["armchair"]);
     assert_eq!(found(Some(&[]), Some(&[2, 1])), ["bar stool"]);
     assert_eq!(found(Some(&[5, 6]), Some(&[2, 1])), ["tired", "old"]);
-    assert_eq!(found(None, Some(&[1])), ["tired", "old", "chair"], "whoever it is");
+    assert_eq!(found(None, Some(&[1])), ["tired", "old", "armchair"], "whoever it is");
     assert_eq!(found(Some(&[]), None), [""; 0]);
     assert_eq!(found(None, None).len(), 4);
 }
