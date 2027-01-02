@@ -655,3 +655,65 @@ pub fn cuff_pixels(shader: &Shader<'_>, technique: Technique, look: &Look, axes:
     set(shader, &mut constants, TANGENT, &axes.tangent.to_array());
     constants
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn triangles_are_divided_into_rows() {
+        let places: Vec<_> = places(2).collect();
+        let expected =
+            [[1.0, 0.0, 0.0], [0.5, 0.5, 0.0], [0.5, 0.0, 0.5], [0.0, 1.0, 0.0], [0.0, 0.5, 0.5], [0.0, 0.0, 1.0]];
+        assert_eq!(places, expected);
+        let small: Vec<_> = rows_of_triangles(2).collect();
+        assert_eq!(small, [[0, 1, 2], [1, 3, 4], [2, 4, 5], [1, 4, 2]]);
+        assert_eq!((corner_count(1), corner_count(2), corner_count(16)), (3, 6, 153));
+        assert_eq!(rows_of_triangles(16).count(), 256);
+        assert!(rows_of_triangles(16).flatten().all(|corner| usize::from(corner) < 153));
+    }
+
+    #[test]
+    fn there_are_numbers_for_all_corners() {
+        assert_eq!([0.0, 1.0, 2.5, 16.0, 99.0, f32::NAN].map(|wanted| rows(wanted, 9, 9)), [1, 1, 3, 16, 16, 1]);
+        // 428 triangles with 153 corners are 65,484, and 51 more fit.
+        assert_eq!([(17, 428), (18, 428), (0, 429)].map(|(whole, flesh)| rows(16.0, whole, flesh)), [16, 15, 15]);
+    }
+
+    #[test]
+    fn only_what_reaches_the_middle_is_divided() {
+        // Two on the body, one in the plane, and two on the limb.
+        let distances = [1.0, 2.0, 1e-6, -1.0, -2.0];
+        let triangles = [[0, 1, 2], [1, 2, 3], [2, 3, 4], [2, 3, 2]];
+        let middles = |end| {
+            let (corners, small) = divided(&triangles, &distances, end, 2.0);
+            let firsts: Vec<_> = corners.iter().map(|(numbers, _, middle)| (*numbers, *middle)).collect();
+            (firsts[0], firsts[3], corners.len(), small.len())
+        };
+        // That of the body ends in the third corner of the second triangle, and the third one is flat.
+        let (whole, flesh) = (([0, 1, 2], [0.0; 3]), ([1, 2, 3], [0.0, 0.0, 1.0]));
+        assert_eq!(middles(End::Body), (whole, flesh, 3 + 6 + 6, 1 + 4 + 4));
+        // For the limb, the first is flat and the corner in the plane stays there.
+        let (corners, _) = divided(&triangles, &distances, End::Limb, 1.0);
+        let corners: Vec<_> = corners.iter().step_by(3).map(|(numbers, _, middle)| (*numbers, *middle)).collect();
+        assert_eq!(corners, [([2, 3, 4], [0.0; 3]), ([2, 3, 2], [0.0; 3]), ([1, 2, 3], [1.0, 0.0, 0.0])]);
+    }
+
+    #[test]
+    fn the_flesh_is_in_the_plane() {
+        // A bone that points to y in the world, of a shape that is fitted to it 2 units further.
+        let bone = Transform {
+            rotation: Mat3::from_rotation_z(std::f32::consts::FRAC_PI_2),
+            translation: Vec3::new(10.0, 0.0, 0.0),
+            scale: 1.0,
+        };
+        let fitted = Transform { translation: Vec3::X * 2.0, ..Transform::IDENTITY };
+        let blade = Blade { place: Vec3::X * 3.0, to_body: Vec3::NEG_X, bone: Mat3::IDENTITY };
+        let section = Section { center: Vec3::new(4.0, 1.0, 1.0), width: 2.0 };
+        let wound = Wound { bone: 0, fitted, blade, section, depth: 3.0 };
+        let axes = Axes::new(&wound, Pose { place: &bone, bones: &[bone * fitted] });
+        assert!(axes.along.abs_diff_eq(Vec3::Y, 1e-6) && axes.tangent.abs_diff_eq(Vec3::NEG_X, 1e-6), "{axes:?}");
+        assert!(axes.center.abs_diff_eq(Vec3::new(9.0, 5.0, 1.0), 1e-5), "{axes:?}");
+        assert_eq!(axes.outward(End::Limb), -axes.outward(End::Body));
+    }
+}

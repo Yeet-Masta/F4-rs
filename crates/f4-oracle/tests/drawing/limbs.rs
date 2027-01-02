@@ -2,6 +2,7 @@
 
 mod divided;
 mod ends;
+mod pictures;
 mod told;
 
 use std::{
@@ -9,11 +10,7 @@ use std::{
     sync::{LazyLock, Mutex},
 };
 
-use f4_core::{
-    maths::Transform,
-    name::Name,
-    random::Random,
-};
+use f4_core::{name::Name, random::Random};
 use f4_formats::{
     archive::Archive,
     body::SegmentBones,
@@ -23,8 +20,9 @@ use f4_formats::{
     },
 };
 use f4_oracle::data::{archives, each, path_of};
-use f4_render::limb_cut::Side;
+use f4_render::limb_cut::{Blade, Side, Source};
 use f4_scene::limbs::{cut, segments::ShownSegments};
+use glam::Vec3;
 
 /// A mesh of a body, of clothes or of armor.
 struct Worn {
@@ -123,9 +121,11 @@ impl<'a> Shape<'a> {
 
     /// The bones that can be cut in a segment, with their number in the skin.
     fn cuttable(&self, segment: usize) -> Vec<(Name, usize)> {
-        let numbered = self.names.iter().enumerate().map(|(number, name)| {
-            (Name::new(name.strip_suffix("_skin").unwrap_or(name)), number)
-        });
+        let numbered = self
+            .names
+            .iter()
+            .enumerate()
+            .map(|(number, name)| (Name::new(name.strip_suffix("_skin").unwrap_or(name)), number));
         let mut found: Vec<(Name, usize)> = Vec::new();
         for (name, number) in numbered {
             let is_new = found.iter().all(|(known, _)| *known != name);
@@ -147,8 +147,27 @@ impl<'a> Shape<'a> {
         cut::sides(&self.as_cut(), segment, bone).into_iter().map(|(range, of)| (range, side(of))).collect()
     }
 
-    /// From the bone with this number to the shape, where it was fitted.
-    fn place_of(&self, number: usize) -> Transform {
-        self.fitted.bones[number].transform.inverse()
+    /// All segments with the bones where they can be cut, and the numbers of these in the skin.
+    fn all_cuts(&self) -> Vec<(usize, Name, usize)> {
+        let of_segment = |segment| {
+            let bones = self.cuttable(segment).into_iter();
+            bones.map(move |(bone, number)| (segment, bone, number))
+        };
+        (0..self.shown.len()).flat_map(of_segment).collect()
+    }
+
+    /// A cut this far along the bone with this number, as the shape was fitted to it.
+    fn blade(&self, number: usize, offset: f32) -> Blade {
+        let bone = self.fitted.bones[number].transform.inverse();
+        Blade {
+            place: bone.point(Vec3::X * offset.max(0.0)),
+            to_body: bone.rotation * Vec3::NEG_X,
+            bone: bone.rotation,
+        }
+    }
+
+    fn source(&self) -> Source<'a> {
+        let TriShape { geometry, vertices, triangles, .. } = self.triangles;
+        Source { layout: geometry.layout, corners: vertices, triangles }
     }
 }

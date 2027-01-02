@@ -260,8 +260,7 @@ fn the_shader_is_told_the_same() {
                 let wanted = random.between(-5.0, 30.0);
                 let at_rest = any_rest(&mut random);
                 let expected = told_in_game(&game, scene, (segment, bone, wanted), &at_rest);
-                let with_triangles: Vec<_> =
-                    shapes.iter().filter(|shape| shape.shown.has_triangles(segment)).collect();
+                let with_triangles: Vec<_> = shapes.iter().filter(|shape| shape.shown.has_triangles(segment)).collect();
                 let as_cut: Vec<_> = with_triangles.iter().map(|shape| shape.as_cut()).collect();
                 let cut = cut::find(&as_cut, segment, [bone], wanted).ok_or("no place for a cut")?;
                 let plane = cut.plane(&at_rest);

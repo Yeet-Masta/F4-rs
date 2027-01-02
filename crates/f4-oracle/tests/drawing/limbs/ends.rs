@@ -194,22 +194,16 @@ fn ends_are_told_the_same() {
         let [bone, origin, fitted] = [1000.0, 50.0, 50.0].map(|distance| any_place(&mut random, distance));
         let mut small = |size: f32| Vec3::from([(); 3].map(|()| random.between(-size, size)));
         let rest = origin * fitted.inverse();
-        let blade = Blade {
-            place: rest.point(Vec3::X * 7.0),
-            to_body: rest.rotation * Vec3::NEG_X,
-            bone: rest.rotation,
-        };
+        let blade =
+            Blade { place: rest.point(Vec3::X * 7.0), to_body: rest.rotation * Vec3::NEG_X, bone: rest.rotation };
         let blade = blade.in_shape(&origin);
         let center = blade.place + small(5.0);
-        let wound = Wound {
-            bone: 0,
-            fitted,
-            blade,
-            section: Section { center, width: 9.0 },
-            depth: 3.0,
-        };
+        let wound = Wound { bone: 0, fitted, blade, section: Section { center, width: 9.0 }, depth: 3.0 };
         let camera = Transform { scale: 1.0, ..any_place(&mut random, 1000.0) };
-        let view = View::new(&camera, &Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 1.0, far: 1000.0, orthographic: false });
+        let view = View::new(
+            &camera,
+            &Frustum { left: -1.0, right: 1.0, top: 1.0, bottom: -1.0, near: 1.0, far: 1000.0, orthographic: false },
+        );
         let end = if count % 2 == 0 { End::Body } else { End::Limb };
         let known = Known { bone, origin, wound: &wound, end, tessellation: 16.0, view: &view };
         let shape = bone * fitted;

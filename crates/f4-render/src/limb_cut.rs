@@ -391,10 +391,8 @@ impl Counts {
     fn section(&self, blade: &Blade) -> Option<Section> {
         let [least, most] = self.bounds();
         let size = most - least;
-        (size.min_element() >= 0.0).then(|| Section {
-            center: blade.bone.transpose() * (least + size * 0.5),
-            width: (size.y + size.z) * 0.5,
-        })
+        (size.min_element() >= 0.0)
+            .then(|| Section { center: blade.bone.transpose() * (least + size * 0.5), width: (size.y + size.z) * 0.5 })
     }
 }
 
@@ -448,4 +446,82 @@ fn numbers<const N: usize>(bytes: &[u8]) -> [u32; N] {
     let (fours, _) = bytes.as_chunks();
     numbers.iter_mut().zip(fours).for_each(|(number, four)| *number = u32::from_ne_bytes(*four));
     numbers
+}
+
+#[cfg(test)]
+mod tests {
+    use std::f32::consts::FRAC_PI_2;
+
+    use super::*;
+
+    /// That of the bodies of people: 32 bytes with a texture at 8, a normal at 12, a tangent at 16 and bones at 20.
+    const BODY: VertexLayout = VertexLayout { bits: 0x0005_b000_5043_0208 };
+
+    fn blade() -> Blade {
+        Blade { place: Vec3::new(1.0, 2.0, 3.0), to_body: Vec3::NEG_X, bone: Mat3::from_rotation_z(FRAC_PI_2) }
+    }
+
+    #[test]
+    fn new_corners_have_their_distance_at_the_end() {
+        let new = divided_layout(BODY);
+        assert_eq!(new.bits, 0x0015_b080_5043_0209);
+        assert_eq!((new.size(), new.offset(VertexPart::Eye)), (36, Some(32)));
+    }
+
+    #[test]
+    fn the_shader_gets_its_numbers_where_it_wants_them() {
+        let parts = [(0..5, Side::Body), (5..7, Side::Divided), (7..8, Side::Sorted), (8..300, Side::Limb)];
+        let told = told(BODY, 900, &parts, &blade());
+        let vector = |row: usize| Vec3::from([0, 1, 2].map(|column| f32::from_bits(told[row * 4 + column])));
+        // The rows of a matrix that turns x to y.
+        assert!(vector(0).abs_diff_eq(Vec3::NEG_Y, 1e-6) && vector(1).abs_diff_eq(Vec3::X, 1e-6));
+        assert_eq!([vector(2), vector(3), vector(4)], [Vec3::Z, Vec3::new(1.0, 2.0, 3.0), Vec3::NEG_X]);
+        assert_eq!(told[20..36], [32, 12, 16, 8, 0, 0, 20, 32, 36, 0, 0, 0, 1, 4, 900, 0]);
+        let expected =
+            [[5, 0, 1, 0], [15 << 16 | 2, 0, 0, 0], [21 << 16 | 1, 1, 0, 0], [24 << 16 | 292, 0, 0, 1], [0; 4]];
+        assert_eq!(told[36..56], *expected.as_flattened());
+    }
+
+    #[test]
+    fn a_blade_is_the_same_in_another_space() {
+        let origin = Transform { translation: Vec3::Z * 3.0, scale: 2.0, rotation: Mat3::from_rotation_z(FRAC_PI_2) };
+        let moved = blade().in_shape(&origin);
+        assert!(moved.place.abs_diff_eq(Vec3::new(1.0, -0.5, 0.0), 1e-6), "{moved:?}");
+        assert!(moved.to_body.abs_diff_eq(Vec3::Y, 1e-6), "{moved:?}");
+        assert_eq!(moved.bone, blade().bone);
+    }
+
+    /// Lists with room for two triangles, and two corners. `counts` are those of the lists and then of the corners.
+    fn answers(counts: [u32; 5], corners: u32) -> Answers {
+        let mut numbers = Counts::NOTHING;
+        numbers[9..14].copy_from_slice(&counts);
+        numbers[24] = corners;
+        let list: Vec<u8> = [0_u16, 1, 2, 0, 0, 0].iter().flat_map(|index| index.to_ne_bytes()).collect();
+        Answers { counts: Counts(numbers), corners: vec![0; 72], lists: [(); 6].map(|()| list.clone()) }
+    }
+
+    #[test]
+    fn lists_end_where_the_shader_says() {
+        let layout = divided_layout(BODY);
+        let pieces = answers([3, 0, 6, 0, 3], 1).pieces(layout, &blade()).unwrap();
+        // What has left the body is empty there.
+        assert_eq!(pieces.body, [[0, 1, 2]]);
+        let counts = [&pieces.body_end, &pieces.limb, &pieces.limb_end, &pieces.body_cuff, &pieces.limb_cuff];
+        assert_eq!(counts.map(Vec::len), [1, 0, 2, 0, 1]);
+        assert_eq!((pieces.corners.len(), pieces.section), (36, None));
+        for wrong in [answers([9, 0, 0, 0, 0], 1), answers([0, 0, 0, 0, 9], 1), answers([0; 5], 3)] {
+            assert!(matches!(wrong.pieces(layout, &blade()), Err(Error::NoAnswer(_))));
+        }
+    }
+
+    #[test]
+    fn the_middle_is_that_of_the_box_around_the_cut() {
+        let mut counts = Counts::NOTHING;
+        for (place, number) in [(0, 1.0_f32), (1, 2.0), (2, 3.0), (4, 2.0), (5, 6.0), (6, 9.0)] {
+            counts[place] = number.to_bits();
+        }
+        let section = Counts(counts).section(&blade()).unwrap();
+        assert!(section.center.abs_diff_eq(Vec3::new(4.0, -1.5, 6.0), 1e-6), "{section:?}");
+        assert_eq!(section.width, 5.0);
+    }
 }

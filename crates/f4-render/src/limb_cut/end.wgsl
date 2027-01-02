@@ -34,20 +34,23 @@ struct Corner {
     color: vec4<f32>,
 }
 
-/// One row of the place of a bone, now or in the last frame.
-fn bone_row(number: u32, is_before: bool) -> vec4<f32> {
+/// One row of the place of a bone for the camera, now or in the last frame.
+///
+/// The parts of a corner can add up to a little more than 1. Far from the middle of the world that would move it, if the
+/// place of the camera was only taken off at the end.
+fn bone_row(bone: u32, row: u32, is_before: bool) -> vec4<f32> {
     if is_before {
-        return bones_before[number];
+        return bones_before[bone + row] - vec4<f32>(0.0, 0.0, 0.0, frame[36][row]);
     }
-    return bones_now[number];
+    return bones_now[bone + row] - vec4<f32>(0.0, 0.0, 0.0, frame[35][row]);
 }
 
-/// From the shape to the world for a corner that several bones move.
-fn bone_place(numbers: vec4<u32>, parts: vec4<f32>, is_before: bool) -> mat3x4<f32> {
+/// From the shape to what the camera sees, for a corner that several bones move.
+fn bone_place(bones: vec4<u32>, parts: vec4<f32>, is_before: bool) -> mat3x4<f32> {
     var rows: mat3x4<f32>;
     for (var row = 0u; row < 3u; row++) {
-        rows[row] = bone_row(numbers.x + row, is_before) * parts.x + bone_row(numbers.y + row, is_before) * parts.y
-            + bone_row(numbers.z + row, is_before) * parts.z + bone_row(numbers.w + row, is_before) * parts.w;
+        rows[row] = bone_row(bones.x, row, is_before) * parts.x + bone_row(bones.y, row, is_before) * parts.y
+            + bone_row(bones.z, row, is_before) * parts.z + bone_row(bones.w, row, is_before) * parts.w;
     }
     return rows;
 }
@@ -68,8 +71,8 @@ fn read_corner(number: u32) -> Corner {
     let numbers = vec4<u32>(unpack4x8unorm(corners[skin + 2u]) * 765.01);
     let now = bone_place(numbers, parts, false);
     var corner: Corner;
-    corner.position = vec4<f32>(first.xyz, 1.0) * now - frame[35].xyz;
-    corner.before = vec4<f32>(first.xyz, 1.0) * bone_place(numbers, parts, true) - frame[36].xyz;
+    corner.position = vec4<f32>(first.xyz, 1.0) * now;
+    corner.before = vec4<f32>(first.xyz, 1.0) * bone_place(numbers, parts, true);
     corner.bitangent = direction(vec3<f32>(first.w, normal.w, tangent.w), now);
     corner.tangent = direction(tangent.xyz, now);
     corner.normal = direction(normal.xyz, now);

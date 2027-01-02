@@ -24,11 +24,7 @@ use f4_render::{
 };
 use f4_scene::{
     actor::{Actor, Hold},
-    limbs::{
-        comes_off_whole, cut,
-        segments::ShownSegments,
-        swap, wound,
-    },
+    limbs::{comes_off_whole, cut, segments::ShownSegments, swap, wound},
 };
 use wgpu::TextureView;
 
@@ -95,9 +91,8 @@ impl FleshTextures {
             // This has one number for each pixel, like the one before.
             (Slot::SmoothSpecular, &files.height),
         ];
-        let texture = |(slot, file): (Slot, &Option<String>)| {
-            library.surface_texture(slot, file.as_deref().unwrap_or_default())
-        };
+        let texture =
+            |(slot, file): (Slot, &Option<String>)| library.surface_texture(slot, file.as_deref().unwrap_or_default());
         Some(Self(slots.map(texture)))
     }
 
@@ -230,7 +225,8 @@ impl<'g> Victim<'_, 'g> {
             if let Some(own) = pieces.section {
                 section.get_or_insert(Section { center: origin.point(own.center), ..own });
             }
-            let others = shape.shown.ranges().into_iter().flat_map(|range| without(range, shape.shown.triangles(segment)));
+            let others =
+                shape.shown.ranges().into_iter().flat_map(|range| without(range, shape.shown.triangles(segment)));
             let mut body = chosen(&shape.triangles.triangles, others);
             body.extend(&pieces.body);
             let Some(section) = section else { continue };

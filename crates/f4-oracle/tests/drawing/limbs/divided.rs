@@ -1,15 +1,12 @@
 //! What becomes of each triangle of a limb that is cut.
 
-use std::{
-    sync::atomic::{AtomicUsize, Ordering},
-};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
-use f4_core::{maths::Transform, name::Name};
 use f4_formats::{
     nif::shape::{VertexLayout, VertexPart},
     shader::read_shaders,
 };
-use f4_render::limb_cut::{Blade, Cutter, Pieces, Side, Source};
+use f4_render::limb_cut::{Blade, Cutter, Pieces, Side};
 use glam::Vec3;
 use half::f16;
 
@@ -64,7 +61,12 @@ fn area_on_body(triangle: Triangle, distances: [f32; 3]) -> f32 {
 }
 
 /// Checks that each triangle of the parts is in exactly one piece, or divided at the plane.
-fn check(shape: &Shape<'_>, parts: &[(std::ops::Range<usize>, Side)], blade: &Blade, pieces: &Pieces) -> Result<usize, String> {
+fn check(
+    shape: &Shape<'_>,
+    parts: &[(std::ops::Range<usize>, Side)],
+    blade: &Blade,
+    pieces: &Pieces,
+) -> Result<usize, String> {
     let layout = shape.triangles.geometry.layout;
     let all = places(layout, &shape.triangles.vertices);
     let new = places(pieces.layout, &pieces.corners);
@@ -76,7 +78,8 @@ fn check(shape: &Shape<'_>, parts: &[(std::ops::Range<usize>, Side)], blade: &Bl
         for triangle in &shape.triangles.triangles[range.clone()] {
             let corners = triangle.map(|corner| all[usize::from(corner)]);
             let distances = corners.map(distance);
-            let (least, most) = (distances.into_iter().fold(f32::MAX, f32::min), distances.into_iter().fold(f32::MIN, f32::max));
+            let (least, most) =
+                (distances.into_iter().fold(f32::MAX, f32::min), distances.into_iter().fold(f32::MIN, f32::max));
             let step = step(corners);
             // The two lists have the triangles in the same order as the shape.
             let is_right = if body.next_if_eq(&triangle).is_some() {
@@ -158,7 +161,7 @@ fn each_triangle_is_in_one_piece_or_divided() {
     each_worn(|worn| {
         let mut random = worn.random();
         for shape in worn.shapes() {
-            for (segment, bone, number) in all_cuts(&shape) {
+            for (segment, bone, number) in shape.all_cuts() {
                 let mut offsets: Vec<f32> = (0..shape.shown.slots(segment).len())
                     .flat_map(|part| shape.shown.cuts(segment, part))
                     .copied()
@@ -166,10 +169,9 @@ fn each_triangle_is_in_one_piece_or_divided() {
                     .collect();
                 offsets.push(random.between(0.0, 30.0));
                 for offset in offsets {
-                    let place = shape.place_of(number);
-                    let blade = at(&place, offset);
+                    let blade = shape.blade(number, offset);
                     let parts = shape.parts(segment, bone);
-                    let pieces = cutter.cut(&source(&shape), &parts, &blade).map_err(|error| error.to_string())?;
+                    let pieces = cutter.cut(&shape.source(), &parts, &blade).map_err(|error| error.to_string())?;
                     let count = check(&shape, &parts, &blade, &pieces)
                         .map_err(|error| format!("{segment} at {bone}, {offset}: {error}"))?;
                     cuts.fetch_add(1, Ordering::Relaxed);
@@ -182,24 +184,4 @@ fn each_triangle_is_in_one_piece_or_divided() {
     let (cuts, divided) = (cuts.into_inner(), divided.into_inner());
     println!("{cuts} cuts divided {divided} triangles");
     assert!(cuts > 5000 && divided > 100_000, "only {cuts} cuts divided {divided} triangles");
-}
-
-/// The segments with the bones where they can be cut, and the numbers of these in the skin.
-fn all_cuts(shape: &Shape<'_>) -> Vec<(usize, Name, usize)> {
-    let of_segment = |segment| shape.cuttable(segment).into_iter().map(move |(bone, number)| (segment, bone, number));
-    (0..shape.shown.len()).flat_map(of_segment).collect()
-}
-
-/// A cut this far along a bone.
-fn at(bone: &Transform, offset: f32) -> Blade {
-    Blade {
-        place: bone.point(Vec3::X * offset.max(0.0)),
-        to_body: bone.rotation * Vec3::NEG_X,
-        bone: bone.rotation,
-    }
-}
-
-fn source<'a>(shape: &Shape<'a>) -> Source<'a> {
-    let triangles = shape.triangles;
-    Source { layout: triangles.geometry.layout, corners: &triangles.vertices, triangles: &triangles.triangles }
 }
