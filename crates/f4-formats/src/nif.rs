@@ -84,6 +84,17 @@ impl Nif {
         Ok(Self { blocks, roots })
     }
 
+    /// Takes in everything of another mesh, and gives its roots. They are no roots here: whoever calls this hangs them
+    /// somewhere. The blocks that were there keep their places.
+    pub fn append(&mut self, mut other: Self) -> Vec<Link> {
+        let start = self.blocks.len();
+        let mut shift = |link: &mut Link| link.0 = link.0.map(|number| number + start);
+        other.blocks.iter_mut().for_each(|block| block.each_link(&mut shift));
+        other.roots.iter_mut().for_each(shift);
+        self.blocks.append(&mut other.blocks);
+        other.roots
+    }
+
     /// The block that a link refers to.
     pub fn get(&self, link: Link) -> Option<&Block> {
         self.blocks.get(link.0?)

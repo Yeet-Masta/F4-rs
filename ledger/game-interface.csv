@@ -238,7 +238,7 @@ address,status,rust_path,note
 0x1409f2620,dropped,,nothing in the executable refers to it
 0x1409f2660,dropped,,nothing in the executable refers to it
 0x1409f2690,dropped,,nothing in the executable refers to it
-0x1409f2740,todo,,
+0x1409f2740,generated,,
 0x1409f2860,todo,,
 0x1409f2980,todo,,
 0x1409f2ab0,merged,,0x1409f2980
@@ -14424,7 +14424,7 @@ address,status,rust_path,note
 0x14128fac0,dropped,,nothing in the executable refers to it
 0x14128fb60,dropped,,nothing in the executable refers to it
 0x14128fbc0,dropped,,nothing that the game calls leads to it
-0x14128fc50,todo,,
+0x14128fc50,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
 0x14128fe70,dropped,,nothing in the executable refers to it
 0x14128feb0,dropped,,nothing in the executable refers to it
 0x14128ff30,dropped,,nothing in the executable refers to it

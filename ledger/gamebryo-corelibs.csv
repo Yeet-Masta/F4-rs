@@ -340,8 +340,8 @@ address,status,rust_path,note
 0x141b96670,generated,,
 0x141b966b0,todo,,
 0x141b966c0,todo,,
-0x141b966d0,todo,,
-0x141b966e0,todo,,
+0x141b966d0,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
+0x141b966e0,dropped,,"writes, compares or copies a mesh of the original; nothing here writes meshes, and a mesh is copied with all that is in it"
 0x141b966f0,dropped,,nothing in the executable refers to it
 0x141b96700,todo,,
 0x141b96910,todo,,
@@ -1371,7 +1371,7 @@ address,status,rust_path,note
 0x141bbf8a0,generated,,
 0x141bbf8b0,todo,,
 0x141bbf940,todo,,
-0x141bbf9d0,todo,,
+0x141bbf9d0,ported,f4_scene::parts::connect::Tree::take_over_sequences,crates/f4-oracle/tests/parts_models/moving.rs::sequences_of_parts_move_the_same_nodes
 0x141bbfa70,todo,,
 0x141bbfb10,todo,,
 0x141bbfc90,ported,f4_formats::nif::animation::ObjectNames,

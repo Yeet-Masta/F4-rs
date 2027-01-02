@@ -1729,8 +1729,8 @@ address,status,rust_path,note
 0x1402f1dd0,ported,f4_forms::part::Part,
 0x1402f1e50,ported,f4_forms::part::Part,
 0x1402f1fb0,dropped,,nothing in the executable refers to it
-0x1402f2030,todo,,
-0x1402f2150,todo,,
+0x1402f2030,ported,f4_scene::parts::seen_by,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
+0x1402f2150,ported,f4_scene::parts::seen_by,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1402f2270,ported,f4_forms::part::Part,
 0x1402f2290,ported,f4_forms::part::Part,
 0x1402f23b0,ported,f4_forms::part::Part::read,crates/f4-oracle/tests/record_values/parts.rs::parts_and_ammo_mean_the_same
@@ -1739,12 +1739,12 @@ address,status,rust_path,note
 0x1402f2ac0,dropped,,nothing in the executable refers to it
 0x1402f2b10,ported,f4_forms::instance::choice::Assembler::rank,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
 0x1402f2ca0,todo,,
-0x1402f2cd0,todo,,
-0x1402f2df0,todo,,
-0x1402f2f80,todo,,
-0x1402f3290,todo,,
+0x1402f2cd0,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
+0x1402f2df0,dropped,,asks the loader of the original for files ahead; whoever puts a thing together reads the meshes of its parts
+0x1402f2f80,ported,f4_scene::parts::load,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
+0x1402f3290,ported,f4_scene::parts::put_together,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1402f3360,todo,,
-0x1402f3570,todo,,
+0x1402f3570,ported,f4_scene::parts::put_together,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1402f3610,ported,f4_forms::part::Part,
 0x1402f3730,ported,f4_forms::part::Part,
 0x1402f37b0,todo,,
@@ -1781,7 +1781,7 @@ address,status,rust_path,note
 0x1402f4af0,dropped,,nothing in the executable refers to it
 0x1402f4b10,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x1402f4c00,dropped,,nothing in the executable refers to it
-0x1402f4ca0,todo,,
+0x1402f4ca0,ported,f4_scene::parts::put_together,crates/f4-oracle/tests/parts_models/whole.rs::weapons_are_the_same
 0x1402f4da0,dropped,,nothing in the executable refers to it
 0x1402f4e10,dropped,,nothing in the executable refers to it
 0x1402f4e80,generated,,
@@ -4258,7 +4258,7 @@ address,status,rust_path,note
 0x14034ce10,todo,,
 0x14034cee0,todo,,
 0x14034cf30,dropped,,nothing in the executable refers to it
-0x14034cf40,todo,,
+0x14034cf40,ported,f4_scene::parts::spots::muzzle,crates/f4-oracle/tests/parts_models/spots.rs::weapons_shoot_from_the_same_places
 0x14034d040,todo,,
 0x14034d070,todo,,
 0x14034d0b0,ported,f4_ai::combat::weapons::rating::AttackRates::shots,crates/f4-oracle/tests/combat_weapons/ratings.rs::all_weapons_are_as_fast_and_reach_as_far
@@ -4483,8 +4483,8 @@ address,status,rust_path,note
 0x140353490,todo,,
 0x140353570,dropped,,nothing in the executable refers to it
 0x1403537c0,todo,,
-0x1403538e0,todo,,
-0x1403539d0,todo,,
+0x1403538e0,ported,f4_scene::parts::spots::casing_exit,crates/f4-oracle/tests/parts_models/spots.rs::weapons_shoot_from_the_same_places
+0x1403539d0,ported,f4_scene::parts::spots::casing_exit,crates/f4-oracle/tests/parts_models/spots.rs::weapons_shoot_from_the_same_places
 0x140353c00,dropped,,only functions and tables that nothing uses refer to it
 0x140353c60,dropped,,nothing in the executable refers to it
 0x140353cf0,dropped,,nothing in the executable refers to it
@@ -8014,8 +8014,8 @@ address,status,rust_path,note
 0x1404023f0,todo,,
 0x140402520,todo,,
 0x140402680,todo,,
-0x140402cb0,todo,,
-0x140402d50,todo,,
+0x140402cb0,ported,f4_scene::parts::bodies::joined_bodies,crates/f4-oracle/tests/parts_models/joined.rs::the_same_bodies_are_joined
+0x140402d50,ported,f4_scene::parts::bodies::joined_bodies,crates/f4-oracle/tests/parts_models/joined.rs::the_same_bodies_are_joined
 0x1404032a0,todo,,
 0x140403340,todo,,
 0x1404033c0,todo,,
@@ -8239,10 +8239,10 @@ address,status,rust_path,note
 0x140416260,dropped,,only functions and tables that nothing uses refer to it
 0x1404162f0,dropped,,nothing in the executable refers to it
 0x140416350,dropped,,only functions and tables that nothing uses refer to it
-0x1404163c0,todo,,
+0x1404163c0,ported,f4_scene::parts::bodies::joined_bodies,crates/f4-oracle/tests/parts_models/joined.rs::the_same_bodies_are_joined
 0x1404164c0,dropped,,nothing in the executable refers to it
 0x140416530,dropped,,nothing in the executable refers to it
-0x140416590,todo,,
+0x140416590,ported,f4_scene::parts::bodies::joined_bodies,crates/f4-oracle/tests/parts_models/joined.rs::the_same_bodies_are_joined
 0x140416710,todo,,
 0x1404167b0,dropped,,nothing in the executable refers to it
 0x140416810,dropped,,nothing that the game calls leads to it
@@ -8571,7 +8571,7 @@ address,status,rust_path,note
 0x140423c10,merged,,0x14013df60
 0x140423cf0,todo,,
 0x140423db0,todo,,
-0x140423e80,todo,,
+0x140423e80,ported,f4_scene::parts::bodies::joined_bodies,crates/f4-oracle/tests/parts_models/joined.rs::the_same_bodies_are_joined
 0x140423f60,todo,,
 0x140424040,merged,,0x140423f60
 0x140424120,merged,,0x14022b8b0

@@ -23,7 +23,7 @@ address,status,rust_path,note
 0x140833b20,dropped,,nothing in the executable refers to it
 0x140833b50,dropped,,nothing in the executable refers to it
 0x140833b70,todo,,
-0x140833c90,todo,,
+0x140833c90,ported,f4_scene::parts::spots::grip,crates/f4-oracle/tests/parts_models/spots.rs::hands_find_the_same_places_on_grips
 0x140833dc0,dropped,,nothing in the executable refers to it
 0x140833e40,dropped,,nothing in the executable refers to it
 0x140833ed0,dropped,,nothing in the executable refers to it

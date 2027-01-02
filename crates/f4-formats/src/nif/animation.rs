@@ -303,11 +303,22 @@ impl Read for Sequence {
             notes: input.short_list()?,
         })
     }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        self.items.each_link(see);
+        self.text_keys.each_link(see);
+        self.manager.each_link(see);
+        self.notes.each_link(see);
+    }
 }
 
 impl<T: Read> Read for ValueInterpolator<T> {
     fn read(input: &mut Input) -> Result<Self> {
         Ok(Self { value: input.read()?, keys: input.read()? })
+    }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        self.keys.each_link(see);
     }
 }
 
@@ -389,5 +400,10 @@ pub struct MultiTargetController {
 impl Read for MultiTargetController {
     fn read(input: &mut Input) -> Result<Self> {
         Ok(Self { controller: input.read()?, targets: input.short_list()? })
+    }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        self.controller.each_link(see);
+        self.targets.each_link(see);
     }
 }

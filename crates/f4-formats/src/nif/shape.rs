@@ -258,6 +258,10 @@ impl Read for TriShape {
         }
         Ok(Self { geometry, vertex_count, vertices: input.bytes(vertices)?.into(), triangles: input.list(triangles)? })
     }
+
+    fn each_link(&mut self, see: &mut dyn FnMut(&mut Link)) {
+        self.geometry.each_link(see);
+    }
 }
 
 impl Read for Segments {
