@@ -1785,19 +1785,19 @@ address,status,rust_path,note
 0x141312bb0,todo,,
 0x141312cc0,todo,,
 0x141312e60,todo,,
-0x1413131a0,todo,,
-0x141313320,todo,,
-0x141313570,todo,,
-0x1413136f0,todo,,
-0x141313770,todo,,
+0x1413131a0,ported,f4_script::machine::events::Machine::listen_to_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x141313320,ported,f4_script::machine::events::Machine::listen_to_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x141313570,ported,f4_script::machine::events::listeners::Listeners::remove_from_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1413136f0,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_scripts,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x141313770,ported,f4_script::machine::events::Machine::send_custom,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141313910,todo,,
 0x1413139b0,todo,,
 0x1413139e0,todo,,
 0x141313b80,dropped,,nothing in the executable refers to it
-0x141313be0,todo,,
-0x141313dd0,todo,,
+0x141313be0,ported,f4_script::machine::events::listeners::Listeners::add_to_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x141313dd0,ported,f4_script::machine::events::listeners::Listeners::remove_from_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141313f10,dropped,,nothing in the executable refers to it
-0x141313f40,todo,,
+0x141313f40,ported,f4_script::machine::events::Machine::send_custom,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141314120,todo,,
 0x1413141d0,todo,,
 0x141314310,todo,,
@@ -1805,8 +1805,8 @@ address,status,rust_path,note
 0x141314b10,dropped,,nothing in the executable refers to it
 0x141314b40,todo,,
 0x141314c20,todo,,
-0x141314cf0,todo,,
-0x1413150e0,todo,,
+0x141314cf0,ported,f4_script::machine::events::Machine::custom_sender,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1413150e0,ported,f4_script::machine::events::Machine::send_custom,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x141315200,dropped,,nothing in the executable refers to it
 0x141315260,todo,,
 0x141315440,todo,,
@@ -1996,19 +1996,19 @@ address,status,rust_path,note
 0x14131be20,dropped,,nothing in the executable refers to it
 0x14131be40,dropped,,nothing in the executable refers to it
 0x14131be80,dropped,,nothing in the executable refers to it
-0x14131beb0,todo,,
-0x14131bee0,todo,,
-0x14131bfd0,todo,,
-0x14131c0c0,todo,,
-0x14131c310,todo,,
-0x14131c370,todo,,
+0x14131beb0,generated,,
+0x14131bee0,ported,f4_script::machine::binding::Machine::attach,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x14131bfd0,ported,f4_script::machine::binding::Machine::attach,"untested: an item only has one list of scripts, that of its form"
+0x14131c0c0,ported,f4_script::machine::binding::Machine::fill_properties,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x14131c310,ported,f4_script::machine::binding::Machine::hold_properties,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x14131c370,ported,f4_script::machine::binding::Machine::fill_properties,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x14131c3d0,todo,,
 0x14131c4c0,todo,,
-0x14131c580,todo,,
+0x14131c580,ported,f4_script::machine::binding::merge::add_scripts,"untested: the same rule as for plugins, but where the template comes from needs all forms"
 0x14131c6f0,todo,,
 0x14131c7c0,todo,,
 0x14131c9c0,todo,,
-0x14131ca40,todo,,
+0x14131ca40,ported,f4_script::machine::binding::Machine::attach,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x14131cbc0,todo,,
 0x14131cd70,todo,,
 0x14131cff0,todo,,
@@ -2016,10 +2016,10 @@ address,status,rust_path,note
 0x14131d100,ported,f4_forms::script::Scripts,
 0x14131d380,todo,,
 0x14131d3e0,todo,,
-0x14131d4d0,todo,,
+0x14131d4d0,ported,f4_script::machine::binding::fill::Machine::fill,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x14131d590,todo,,
-0x14131d7d0,todo,,
-0x14131daf0,todo,,
+0x14131d7d0,ported,f4_script::machine::binding::fill::Machine::values_for,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x14131daf0,ported,f4_script::machine::binding::Machine::attach_all,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x14131e200,ported,f4_forms::script::Fragments,
 0x14131e460,ported,f4_forms::script::Scripts,
 0x14131e510,ported,f4_forms::script::Fragments,
@@ -2029,61 +2029,61 @@ address,status,rust_path,note
 0x14131ef10,ported,f4_forms::script::Fragments,
 0x14131f100,ported,f4_forms::script::Fragments,
 0x14131f190,dropped,,nothing in the executable refers to it
-0x14131f1e0,todo,,
+0x14131f1e0,ported,f4_script::machine::binding::Machine::fill_properties,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x14131f280,dropped,,nothing in the executable refers to it
 0x14131f2a0,dropped,,nothing in the executable refers to it
-0x14131f2f0,todo,,
-0x14131f870,todo,,
-0x141320500,todo,,
-0x141320610,todo,,
-0x141320710,todo,,
-0x141320820,todo,,
-0x141320940,todo,,
-0x141320a90,todo,,
-0x141320c20,todo,,
-0x141320d40,todo,,
-0x141320e50,todo,,
+0x14131f2f0,ported,f4_script::machine::binding::fill::Machine::values_for,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x14131f870,ported,f4_script::machine::binding::fill::Machine::value_for,crates/f4-oracle/tests/script_events/life.rs::a_lamp_gets_its_properties_and_is_lit
+0x141320500,ported,f4_script::machine::binding::fill::Machine::value_for,crates/f4-oracle/tests/script_events/life.rs::a_lamp_gets_its_properties_and_is_lit
+0x141320610,dropped,,"Its only message is about arrays that are too long, or for values that no plugin can have"
+0x141320710,dropped,,"Its only message is about arrays that are too long, or for values that no plugin can have"
+0x141320820,ported,f4_script::machine::binding::problem::BindProblem::text,untested: no file of the owner has a class or struct that is that broken
+0x141320940,ported,f4_script::machine::binding::problem::BindProblem::text,crates/f4-oracle/tests/script_events/life.rs::a_lamp_gets_its_properties_and_is_lit
+0x141320a90,ported,f4_script::machine::binding::fill::Machine::struct_for,crates/f4-oracle/tests/script_events/life.rs::a_lamp_gets_its_properties_and_is_lit
+0x141320c20,ported,f4_script::machine::binding::problem::BindProblem::text,untested: no file of the owner has a class or struct that is that broken
+0x141320d40,ported,f4_script::machine::binding::problem::BindProblem::text,crates/f4-oracle/tests/script_events/life.rs::a_lamp_gets_its_properties_and_is_lit
+0x141320e50,ported,f4_script::machine::binding::problem::BindProblem::text,crates/f4-oracle/tests/script_events/life.rs::a_lamp_gets_its_properties_and_is_lit
 0x141320f70,todo,,
-0x141321000,todo,,
+0x141321000,ported,f4_script::machine::binding::problem::BindProblem::text,crates/f4-oracle/tests/script_events/life.rs::what_cannot_be_there_is_in_the_log
 0x141321100,dropped,,nothing in the executable refers to it
 0x141321170,dropped,,nothing in the executable refers to it
 0x1413211f0,dropped,,nothing in the executable refers to it
 0x141321280,dropped,,nothing in the executable refers to it
-0x1413212d0,todo,,
+0x1413212d0,generated,,
 0x141321350,dropped,,nothing in the executable refers to it
-0x141321370,todo,,
-0x1413213c0,todo,,
-0x141321510,todo,,
+0x141321370,generated,,
+0x1413213c0,crate,,std: Vec and HashMap
+0x141321510,crate,,std: Vec and HashMap
 0x141321670,dropped,,nothing in the executable refers to it
 0x1413216c0,dropped,,nothing in the executable refers to it
 0x141321710,dropped,,nothing in the executable refers to it
-0x141321790,todo,,
+0x141321790,crate,,std: Vec and HashMap
 0x141321870,dropped,,nothing in the executable refers to it
 0x1413218d0,dropped,,nothing in the executable refers to it
-0x141321970,todo,,
+0x141321970,crate,,std: Vec and HashMap
 0x1413219f0,dropped,,nothing in the executable refers to it
-0x141321aa0,todo,,
+0x141321aa0,crate,,std: Vec and HashMap
 0x141321b40,dropped,,nothing in the executable refers to it
-0x141321be0,todo,,
-0x141321c80,todo,,
+0x141321be0,crate,,std: Vec and HashMap
+0x141321c80,crate,,std: Vec and HashMap
 0x141321d30,dropped,,nothing in the executable refers to it
 0x141321da0,dropped,,nothing in the executable refers to it
 0x141321e10,dropped,,nothing in the executable refers to it
-0x141321e80,todo,,
-0x141321f40,todo,,
-0x141322000,todo,,
-0x1413221d0,todo,,
-0x141322250,todo,,
+0x141321e80,crate,,std: Vec and HashMap
+0x141321f40,crate,,std: Vec and HashMap
+0x141322000,crate,,std: Vec and HashMap
+0x1413221d0,generated,,
+0x141322250,generated,,
 0x1413222d0,dropped,,nothing in the executable refers to it
 0x141322350,dropped,,nothing in the executable refers to it
 0x1413223d0,dropped,,nothing in the executable refers to it
 0x141322450,dropped,,nothing in the executable refers to it
 0x1413224d0,dropped,,nothing in the executable refers to it
 0x141322550,dropped,,nothing in the executable refers to it
-0x1413225d0,todo,,
+0x1413225d0,generated,,
 0x141322650,dropped,,nothing in the executable refers to it
-0x1413226d0,todo,,
-0x141322850,todo,,
+0x1413226d0,crate,,std: Vec and HashMap
+0x141322850,crate,,std: Vec and HashMap
 0x1413229d0,dropped,,nothing in the executable refers to it
 0x141322a60,dropped,,nothing in the executable refers to it
 0x141322b10,dropped,,nothing in the executable refers to it
@@ -2099,12 +2099,12 @@ address,status,rust_path,note
 0x141322e40,dropped,,nothing in the executable refers to it
 0x141322e60,dropped,,nothing in the executable refers to it
 0x141322ec0,dropped,,nothing in the executable refers to it
-0x141322f20,todo,,
+0x141322f20,crate,,std: Vec and HashMap
 0x141323010,dropped,,nothing in the executable refers to it
 0x141323070,dropped,,nothing in the executable refers to it
 0x1413230b0,dropped,,nothing in the executable refers to it
 0x141323100,dropped,,nothing in the executable refers to it
-0x141323150,todo,,
+0x141323150,generated,,
 0x141323250,dropped,,nothing in the executable refers to it
 0x141323290,dropped,,nothing in the executable refers to it
 0x1413232d0,dropped,,nothing in the executable refers to it
@@ -2119,14 +2119,14 @@ address,status,rust_path,note
 0x141323590,dropped,,nothing in the executable refers to it
 0x1413235d0,dropped,,nothing in the executable refers to it
 0x141323610,dropped,,nothing in the executable refers to it
-0x141323740,todo,,
-0x1413237a0,todo,,
+0x141323740,generated,,
+0x1413237a0,generated,,
 0x141323870,dropped,,nothing in the executable refers to it
-0x141323890,todo,,
-0x1413238f0,todo,,
-0x141323910,todo,,
-0x141323a00,todo,,
-0x141323ac0,todo,,
+0x141323890,generated,,
+0x1413238f0,generated,,
+0x141323910,generated,,
+0x141323a00,generated,,
+0x141323ac0,generated,,
 0x141323b80,dropped,,nothing in the executable refers to it
 0x141323ba0,dropped,,nothing in the executable refers to it
 0x141323be0,dropped,,nothing in the executable refers to it
@@ -2140,9 +2140,9 @@ address,status,rust_path,note
 0x141323df0,dropped,,nothing in the executable refers to it
 0x141323e10,dropped,,nothing in the executable refers to it
 0x141323e30,dropped,,nothing in the executable refers to it
-0x141323e90,todo,,
+0x141323e90,generated,,
 0x141323f00,dropped,,nothing in the executable refers to it
-0x141323f50,todo,,
+0x141323f50,generated,,
 0x141324010,dropped,,nothing in the executable refers to it
 0x141324050,dropped,,nothing in the executable refers to it
 0x1413240a0,dropped,,nothing in the executable refers to it
@@ -2152,56 +2152,56 @@ address,status,rust_path,note
 0x141324320,dropped,,nothing in the executable refers to it
 0x141324390,dropped,,nothing in the executable refers to it
 0x141324400,dropped,,nothing in the executable refers to it
-0x141324470,todo,,
-0x141324520,todo,,
-0x141324590,todo,,
-0x141324600,todo,,
-0x141324670,todo,,
-0x1413246e0,todo,,
-0x141324750,todo,,
-0x1413247c0,todo,,
-0x141324830,todo,,
+0x141324470,generated,,
+0x141324520,generated,,
+0x141324590,generated,,
+0x141324600,generated,,
+0x141324670,generated,,
+0x1413246e0,generated,,
+0x141324750,generated,,
+0x1413247c0,generated,,
+0x141324830,generated,,
 0x1413248a0,dropped,,nothing in the executable refers to it
 0x141324900,dropped,,nothing in the executable refers to it
 0x141324960,dropped,,nothing in the executable refers to it
 0x1413249d0,dropped,,nothing in the executable refers to it
-0x141324a50,todo,,
+0x141324a50,crate,,std: Vec and HashMap
 0x141324ab0,dropped,,nothing in the executable refers to it
 0x141324af0,dropped,,nothing in the executable refers to it
 0x141324b30,dropped,,nothing in the executable refers to it
-0x141324c20,todo,,
-0x141324ce0,todo,,
+0x141324c20,crate,,std: Vec and HashMap
+0x141324ce0,crate,,std: Vec and HashMap
 0x141324d50,dropped,,nothing in the executable refers to it
-0x141324da0,todo,,
+0x141324da0,crate,,std: Vec and HashMap
 0x141324eb0,todo,,
-0x141324f00,todo,,
+0x141324f00,crate,,std: Vec and HashMap
 0x141324f70,dropped,,nothing in the executable refers to it
 0x141325020,dropped,,nothing in the executable refers to it
-0x141325080,todo,,
-0x1413250b0,todo,,
-0x141325100,todo,,
-0x141325190,todo,,
+0x141325080,crate,,std: Vec and HashMap
+0x1413250b0,crate,,std: Vec and HashMap
+0x141325100,crate,,std: Vec and HashMap
+0x141325190,crate,,std: Vec and HashMap
 0x141325260,dropped,,nothing in the executable refers to it
 0x1413252c0,dropped,,nothing in the executable refers to it
-0x141325320,todo,,
-0x1413253c0,todo,,
-0x141325460,todo,,
-0x1413254e0,todo,,
-0x141325560,todo,,
-0x1413255e0,todo,,
-0x141325660,todo,,
-0x1413256e0,todo,,
-0x141325760,todo,,
-0x1413257e0,todo,,
-0x141325860,todo,,
-0x1413258b0,todo,,
+0x141325320,crate,,std: Vec and HashMap
+0x1413253c0,crate,,std: Vec and HashMap
+0x141325460,generated,,
+0x1413254e0,generated,,
+0x141325560,generated,,
+0x1413255e0,generated,,
+0x141325660,generated,,
+0x1413256e0,generated,,
+0x141325760,generated,,
+0x1413257e0,generated,,
+0x141325860,crate,,std: Vec and HashMap
+0x1413258b0,crate,,std: Vec and HashMap
 0x141325910,dropped,,nothing in the executable refers to it
 0x141325930,dropped,,nothing in the executable refers to it
 0x141325950,todo,,
 0x141325aa0,dropped,,nothing in the executable refers to it
 0x141325b20,dropped,,nothing in the executable refers to it
-0x141325b50,todo,,
-0x141325b60,todo,,
+0x141325b50,crate,,std: Vec and HashMap
+0x141325b60,crate,,std: Vec and HashMap
 0x141325b70,dropped,,nothing in the executable refers to it
 0x141325b80,dropped,,nothing in the executable refers to it
 0x141325ba0,dropped,,nothing in the executable refers to it
@@ -2213,11 +2213,11 @@ address,status,rust_path,note
 0x141325c00,dropped,,nothing in the executable refers to it
 0x141325c10,dropped,,nothing in the executable refers to it
 0x141325c20,dropped,,nothing in the executable refers to it
-0x141325c30,todo,,
+0x141325c30,generated,,
 0x141325c40,dropped,,nothing in the executable refers to it
 0x141325c50,dropped,,nothing in the executable refers to it
 0x141325c60,dropped,,nothing in the executable refers to it
-0x141325c70,todo,,
+0x141325c70,crate,,std: Vec and HashMap
 0x141325c80,dropped,,nothing in the executable refers to it
 0x141325cb0,dropped,,nothing in the executable refers to it
 0x141325cc0,dropped,,nothing in the executable refers to it
@@ -2233,17 +2233,17 @@ address,status,rust_path,note
 0x141325d70,dropped,,nothing in the executable refers to it
 0x141325d80,dropped,,nothing in the executable refers to it
 0x141325d90,dropped,,nothing in the executable refers to it
-0x141325da0,todo,,
-0x141325e70,todo,,
+0x141325da0,crate,,std: Vec and HashMap
+0x141325e70,crate,,std: Vec and HashMap
 0x141325f80,dropped,,nothing in the executable refers to it
-0x141325ff0,todo,,
+0x141325ff0,crate,,std: Vec and HashMap
 0x141326050,dropped,,nothing in the executable refers to it
 0x1413260b0,dropped,,nothing in the executable refers to it
 0x1413260e0,dropped,,nothing in the executable refers to it
-0x141326190,todo,,
-0x141326330,todo,,
-0x1413264d0,todo,,
-0x141326560,todo,,
+0x141326190,crate,,std: Vec and HashMap
+0x141326330,crate,,std: Vec and HashMap
+0x1413264d0,crate,,std: Vec and HashMap
+0x141326560,crate,,std: Vec and HashMap
 0x141326740,todo,,
 0x141326980,todo,,
 0x141326a50,todo,,
@@ -6530,7 +6530,7 @@ address,status,rust_path,note
 0x1413d6f80,todo,,
 0x1413d7030,todo,,
 0x1413d7080,todo,,
-0x1413d7210,todo,,
+0x1413d7210,ported,f4_script::machine::events::functions::Execution::listen_to_script,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d74a0,todo,,
 0x1413d7640,todo,,
 0x1413d77e0,todo,,
@@ -6545,28 +6545,28 @@ address,status,rust_path,note
 0x1413d8950,todo,,
 0x1413d8a80,todo,,
 0x1413d8bb0,todo,,
-0x1413d8d50,todo,,
+0x1413d8d50,ported,f4_script::machine::events::functions::Execution::listen_remotely,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d8fa0,todo,,
 0x1413d9140,dropped,,nothing in the executable refers to it
 0x1413d91b0,todo,,
 0x1413d9340,todo,,
 0x1413d93d0,todo,,
-0x1413d9460,todo,,
+0x1413d9460,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d9590,todo,,
 0x1413d9660,todo,,
 0x1413d9800,todo,,
 0x1413d98a0,todo,,
 0x1413d99f0,todo,,
 0x1413d9b40,todo,,
-0x1413d9bd0,todo,,
+0x1413d9bd0,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d9c60,todo,,
 0x1413d9d20,todo,,
 0x1413d9de0,todo,,
 0x1413d9e70,todo,,
-0x1413d9f00,todo,,
+0x1413d9f00,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413d9f90,todo,,
 0x1413da020,todo,,
-0x1413da160,todo,,
+0x1413da160,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413da2e0,todo,,
 0x1413da440,todo,,
 0x1413da660,todo,,
@@ -6577,7 +6577,7 @@ address,status,rust_path,note
 0x1413dabd0,todo,,
 0x1413dac60,todo,,
 0x1413dacf0,todo,,
-0x1413dae20,todo,,
+0x1413dae20,ported,f4_script::machine::events::functions::Execution::call_own,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1413daf50,todo,,
 0x1413dafe0,todo,,
 0x1413db070,todo,,
@@ -9470,116 +9470,116 @@ address,status,rust_path,note
 0x141457290,dropped,,nothing in the executable refers to it
 0x1414572e0,dropped,,nothing in the executable refers to it
 0x141457330,dropped,,nothing in the executable refers to it
-0x141457360,todo,,
-0x1414573c0,todo,,
-0x141457780,todo,,
-0x141457e30,todo,,
-0x1414582f0,todo,,
-0x1414587b0,todo,,
-0x141458a60,todo,,
-0x141458b90,todo,,
-0x141458cc0,todo,,
-0x141458e40,todo,,
-0x141458fb0,todo,,
-0x141459130,todo,,
-0x1414592b0,todo,,
-0x141459420,todo,,
-0x1414595a0,todo,,
-0x141459720,todo,,
-0x141459860,todo,,
-0x1414599d0,todo,,
-0x141459b40,todo,,
-0x141459cc0,todo,,
-0x141459e50,todo,,
-0x141459fc0,todo,,
-0x14145a140,todo,,
-0x14145a3e0,todo,,
-0x14145a540,todo,,
-0x14145a610,todo,,
-0x14145a790,todo,,
-0x14145a910,todo,,
-0x14145aa40,todo,,
-0x14145ab70,todo,,
-0x14145acf0,todo,,
-0x14145b020,todo,,
-0x14145b190,todo,,
-0x14145b310,todo,,
-0x14145b440,todo,,
-0x14145b570,todo,,
-0x14145b6a0,todo,,
-0x14145b7d0,todo,,
-0x14145b940,todo,,
-0x14145bad0,todo,,
-0x14145bc20,todo,,
-0x14145bda0,todo,,
-0x14145bf30,todo,,
-0x14145c070,todo,,
-0x14145c1c0,todo,,
-0x14145c2f0,todo,,
-0x14145c4c0,todo,,
-0x14145c750,todo,,
-0x14145c880,todo,,
-0x14145ca00,todo,,
-0x14145cb30,todo,,
-0x14145ce60,todo,,
-0x14145cfc0,todo,,
-0x14145d120,todo,,
-0x14145d2a0,todo,,
-0x14145d3d0,todo,,
-0x14145d660,todo,,
-0x14145d7c0,todo,,
-0x14145d920,todo,,
-0x14145db70,todo,,
-0x14145ddb0,todo,,
-0x14145dff0,todo,,
-0x14145e230,todo,,
-0x14145e470,todo,,
-0x14145e5b0,todo,,
-0x14145e720,todo,,
-0x14145e8a0,todo,,
-0x14145ea50,todo,,
-0x14145eb90,todo,,
-0x14145ec90,todo,,
-0x14145ed70,todo,,
-0x14145eea0,todo,,
-0x14145f030,todo,,
-0x14145f220,todo,,
-0x14145f340,todo,,
-0x14145f480,todo,,
-0x14145f660,todo,,
-0x14145f7a0,todo,,
-0x14145f8e0,todo,,
-0x14145fa30,todo,,
-0x14145fb30,todo,,
+0x141457360,generated,,
+0x1414573c0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141457780,generated,,
+0x141457e30,dropped,,"Nobody registers here: each part of the game hands over what happens in it, as a Happening"
+0x1414582f0,dropped,,"Nobody registers here: each part of the game hands over what happens in it, as a Happening"
+0x1414587b0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141458a60,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141458b90,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141458cc0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141458e40,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141458fb0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459130,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x1414592b0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459420,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x1414595a0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459720,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459860,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x1414599d0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459b40,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459cc0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459e50,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141459fc0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145a140,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145a3e0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145a540,ported,f4_script::machine::events::happening::Happening::events,"untested: needs a cell, a location or a quest of the game; the names are in Plain"
+0x14145a610,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145a790,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145a910,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145aa40,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145ab70,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145acf0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b020,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b190,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b310,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b440,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b570,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b6a0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b7d0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145b940,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145bad0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145bc20,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145bda0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145bf30,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145c070,ported,f4_script::machine::events::happening::Happening::events,"untested: needs a cell, a location or a quest of the game; the names are in Plain"
+0x14145c1c0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145c2f0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145c4c0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145c750,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145c880,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145ca00,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145cb30,ported,f4_script::machine::events::happening::Happening::events,"untested: needs a cell, a location or a quest of the game; the names are in Plain"
+0x14145ce60,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145cfc0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145d120,ported,f4_script::machine::events::happening::Happening::events,"untested: the original looks the spell up by its number, which needs all forms"
+0x14145d2a0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145d3d0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145d660,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145d7c0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145d920,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145db70,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145ddb0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145dff0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145e230,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145e470,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145e5b0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145e720,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145e8a0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145ea50,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145eb90,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145ec90,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145ed70,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145eea0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145f030,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145f220,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145f340,ported,f4_script::machine::events::happening::Happening::events,"untested: needs a cell, a location or a quest of the game; the names are in Plain"
+0x14145f480,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145f660,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145f7a0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145f8e0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145fa30,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145fb30,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
 0x14145fc70,dropped,,nothing in the executable refers to it
-0x14145fce0,todo,,
-0x14145fec0,todo,,
-0x14145ffd0,todo,,
-0x141460460,todo,,
-0x141460590,todo,,
+0x14145fce0,ported,f4_script::machine::events::happening::Happening::events,"untested: needs a cell, a location or a quest of the game; the names are in Plain"
+0x14145fec0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x14145ffd0,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141460460,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141460590,ported,f4_script::machine::events::happening::Happening::events,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
 0x1414606d0,dropped,,nothing in the executable refers to it
 0x141460750,dropped,,nothing in the executable refers to it
 0x1414607d0,dropped,,nothing in the executable refers to it
-0x141460840,todo,,
-0x141460a70,todo,,
-0x141460ca0,todo,,
-0x141460ed0,todo,,
-0x141461100,todo,,
-0x141461330,todo,,
-0x141461560,todo,,
+0x141460840,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141460a70,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141460ca0,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141460ed0,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461100,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461330,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461560,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
 0x1414617b0,dropped,,nothing in the executable refers to it
-0x1414617d0,todo,,
+0x1414617d0,generated,,
 0x141461800,dropped,,nothing in the executable refers to it
-0x141461850,todo,,
+0x141461850,generated,,
 0x141461910,dropped,,nothing in the executable refers to it
-0x141461960,todo,,
-0x1414619c0,todo,,
-0x141461a90,todo,,
-0x141461b60,todo,,
-0x141461c30,todo,,
-0x141461d00,todo,,
-0x141461dd0,todo,,
-0x141461ea0,todo,,
+0x141461960,generated,,
+0x1414619c0,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461a90,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461b60,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461c30,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461d00,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461dd0,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141461ea0,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
 0x141462210,dropped,,nothing in the executable refers to it
 0x141462300,dropped,,nothing in the executable refers to it
 0x141462bd0,dropped,,nothing in the executable refers to it
@@ -9589,8 +9589,8 @@ address,status,rust_path,note
 0x141462ea0,dropped,,nothing in the executable refers to it
 0x141462f50,dropped,,nothing in the executable refers to it
 0x141462ff0,dropped,,nothing in the executable refers to it
-0x1414630a0,todo,,
-0x141463140,todo,,
+0x1414630a0,generated,,
+0x141463140,generated,,
 0x1414631f0,dropped,,nothing in the executable refers to it
 0x141463290,dropped,,nothing in the executable refers to it
 0x141463340,dropped,,nothing in the executable refers to it
@@ -9600,15 +9600,15 @@ address,status,rust_path,note
 0x1414635e0,dropped,,nothing in the executable refers to it
 0x141463680,dropped,,nothing in the executable refers to it
 0x141463730,dropped,,nothing in the executable refers to it
-0x1414637d0,todo,,
+0x1414637d0,generated,,
 0x141463880,dropped,,nothing in the executable refers to it
 0x141463920,dropped,,nothing in the executable refers to it
 0x1414639d0,dropped,,nothing in the executable refers to it
 0x141463a70,dropped,,nothing in the executable refers to it
 0x141463b20,dropped,,nothing in the executable refers to it
 0x141463bc0,dropped,,nothing in the executable refers to it
-0x141463c70,todo,,
-0x141463d10,todo,,
+0x141463c70,generated,,
+0x141463d10,generated,,
 0x141463dc0,dropped,,nothing in the executable refers to it
 0x141463e60,dropped,,nothing in the executable refers to it
 0x141463f10,dropped,,nothing in the executable refers to it
@@ -9619,7 +9619,7 @@ address,status,rust_path,note
 0x141464390,dropped,,nothing in the executable refers to it
 0x141464420,dropped,,nothing in the executable refers to it
 0x1414644b0,dropped,,nothing in the executable refers to it
-0x141464540,todo,,
+0x141464540,generated,,
 0x1414645d0,dropped,,nothing in the executable refers to it
 0x141464660,dropped,,nothing in the executable refers to it
 0x1414646f0,dropped,,nothing in the executable refers to it
@@ -9634,11 +9634,11 @@ address,status,rust_path,note
 0x141464c00,dropped,,nothing in the executable refers to it
 0x141464c90,dropped,,nothing in the executable refers to it
 0x141464d20,dropped,,nothing in the executable refers to it
-0x141464dd0,todo,,
-0x141464e40,todo,,
-0x141464ee0,todo,,
+0x141464dd0,crate,,std: iterators
+0x141464e40,crate,,std: iterators
+0x141464ee0,crate,,std: iterators
 0x1414650a0,dropped,,nothing in the executable refers to it
-0x141465140,todo,,
+0x141465140,generated,,
 0x1414651e0,dropped,,nothing in the executable refers to it
 0x141465280,dropped,,nothing in the executable refers to it
 0x141465320,dropped,,nothing in the executable refers to it
@@ -9650,14 +9650,14 @@ address,status,rust_path,note
 0x1414656e0,dropped,,nothing in the executable refers to it
 0x141465780,dropped,,nothing in the executable refers to it
 0x141465820,dropped,,nothing in the executable refers to it
-0x1414658c0,todo,,
+0x1414658c0,generated,,
 0x141465960,dropped,,nothing in the executable refers to it
 0x141465a00,dropped,,nothing in the executable refers to it
 0x141465aa0,dropped,,nothing in the executable refers to it
 0x141465b40,dropped,,nothing in the executable refers to it
 0x141465bd0,dropped,,nothing in the executable refers to it
 0x141465c70,dropped,,nothing in the executable refers to it
-0x141465d10,todo,,
+0x141465d10,generated,,
 0x141465db0,dropped,,nothing in the executable refers to it
 0x141465e50,dropped,,nothing in the executable refers to it
 0x141465ef0,dropped,,nothing in the executable refers to it
@@ -9673,129 +9673,129 @@ address,status,rust_path,note
 0x141466530,dropped,,nothing in the executable refers to it
 0x1414665d0,dropped,,nothing in the executable refers to it
 0x141466670,dropped,,nothing in the executable refers to it
-0x141467c50,todo,,
-0x141468000,todo,,
-0x141468050,todo,,
-0x1414680a0,todo,,
-0x1414680f0,todo,,
-0x141468140,todo,,
-0x141468190,todo,,
-0x1414681e0,todo,,
-0x141468230,todo,,
-0x141468280,todo,,
-0x1414682d0,todo,,
-0x141468320,todo,,
-0x141468370,todo,,
-0x1414683c0,todo,,
-0x141468410,todo,,
-0x141468460,todo,,
-0x1414684b0,todo,,
-0x141468500,todo,,
-0x141468550,todo,,
-0x1414685a0,todo,,
-0x1414685f0,todo,,
-0x141468640,todo,,
-0x141468690,todo,,
-0x1414686e0,todo,,
-0x141468730,todo,,
-0x141468780,todo,,
-0x1414687d0,todo,,
-0x141468820,todo,,
-0x141468870,todo,,
-0x1414688c0,todo,,
-0x141468910,todo,,
-0x141468960,todo,,
-0x1414689b0,todo,,
-0x141468a00,todo,,
-0x141468a50,todo,,
-0x141468aa0,todo,,
-0x141468af0,todo,,
-0x141468b40,todo,,
-0x141468b90,todo,,
-0x141468be0,todo,,
-0x141468c30,todo,,
-0x141468c80,todo,,
-0x141468cd0,todo,,
-0x141468d20,todo,,
-0x141468d70,todo,,
-0x141468dc0,todo,,
-0x141468e10,todo,,
-0x141468e60,todo,,
-0x141468eb0,todo,,
-0x141468f00,todo,,
-0x141468f50,todo,,
-0x141468fa0,todo,,
-0x141468ff0,todo,,
-0x141469040,todo,,
-0x141469090,todo,,
-0x1414690e0,todo,,
-0x141469130,todo,,
-0x141469180,todo,,
-0x1414691d0,todo,,
-0x141469220,todo,,
-0x141469270,todo,,
-0x1414692c0,todo,,
-0x141469310,todo,,
-0x141469360,todo,,
-0x1414693b0,todo,,
-0x141469400,todo,,
-0x141469450,todo,,
+0x141467c50,ported,f4_script::machine::cast::Machine::object_on,crates/f4-oracle/tests/script_events/happenings.rs::what_happens_is_told_the_same
+0x141468000,generated,,
+0x141468050,generated,,
+0x1414680a0,generated,,
+0x1414680f0,generated,,
+0x141468140,generated,,
+0x141468190,generated,,
+0x1414681e0,generated,,
+0x141468230,generated,,
+0x141468280,generated,,
+0x1414682d0,generated,,
+0x141468320,generated,,
+0x141468370,generated,,
+0x1414683c0,generated,,
+0x141468410,generated,,
+0x141468460,generated,,
+0x1414684b0,generated,,
+0x141468500,generated,,
+0x141468550,generated,,
+0x1414685a0,generated,,
+0x1414685f0,generated,,
+0x141468640,generated,,
+0x141468690,generated,,
+0x1414686e0,generated,,
+0x141468730,generated,,
+0x141468780,generated,,
+0x1414687d0,generated,,
+0x141468820,generated,,
+0x141468870,generated,,
+0x1414688c0,generated,,
+0x141468910,generated,,
+0x141468960,generated,,
+0x1414689b0,generated,,
+0x141468a00,generated,,
+0x141468a50,generated,,
+0x141468aa0,generated,,
+0x141468af0,generated,,
+0x141468b40,generated,,
+0x141468b90,generated,,
+0x141468be0,generated,,
+0x141468c30,generated,,
+0x141468c80,generated,,
+0x141468cd0,generated,,
+0x141468d20,generated,,
+0x141468d70,generated,,
+0x141468dc0,generated,,
+0x141468e10,generated,,
+0x141468e60,generated,,
+0x141468eb0,generated,,
+0x141468f00,generated,,
+0x141468f50,generated,,
+0x141468fa0,generated,,
+0x141468ff0,generated,,
+0x141469040,generated,,
+0x141469090,generated,,
+0x1414690e0,generated,,
+0x141469130,generated,,
+0x141469180,generated,,
+0x1414691d0,generated,,
+0x141469220,generated,,
+0x141469270,generated,,
+0x1414692c0,generated,,
+0x141469310,generated,,
+0x141469360,generated,,
+0x1414693b0,generated,,
+0x141469400,generated,,
+0x141469450,generated,,
 0x1414694b0,dropped,,nothing in the executable refers to it
 0x1414694d0,dropped,,nothing in the executable refers to it
-0x141469550,todo,,
-0x1414695d0,todo,,
-0x141469650,todo,,
-0x1414696d0,todo,,
-0x141469750,todo,,
-0x1414697d0,todo,,
-0x141469850,todo,,
-0x1414698d0,todo,,
-0x141469950,todo,,
-0x1414699d0,todo,,
-0x141469a50,todo,,
-0x141469ad0,todo,,
-0x141469b50,todo,,
-0x141469bd0,todo,,
-0x141469c50,todo,,
-0x141469cd0,todo,,
-0x141469d50,todo,,
-0x141469dd0,todo,,
-0x141469e50,todo,,
-0x141469eb0,todo,,
-0x141469f10,todo,,
-0x141469f70,todo,,
-0x141469fd0,todo,,
-0x14146a030,todo,,
-0x14146a090,todo,,
-0x14146a0f0,todo,,
-0x14146a150,todo,,
-0x14146a1b0,todo,,
-0x14146a210,todo,,
-0x14146a270,todo,,
-0x14146a2d0,todo,,
-0x14146a330,todo,,
-0x14146a390,todo,,
-0x14146a3f0,todo,,
-0x14146a450,todo,,
-0x14146a4b0,todo,,
-0x14146a510,todo,,
-0x14146a520,todo,,
-0x14146a530,todo,,
-0x14146a540,todo,,
-0x14146a550,todo,,
-0x14146a560,todo,,
-0x14146a570,todo,,
-0x14146a580,todo,,
-0x14146a590,todo,,
-0x14146a5a0,todo,,
-0x14146a5b0,todo,,
-0x14146a5c0,todo,,
-0x14146a5d0,todo,,
-0x14146a5e0,todo,,
-0x14146a5f0,todo,,
-0x14146a600,todo,,
-0x14146a610,todo,,
-0x14146a620,todo,,
+0x141469550,generated,,
+0x1414695d0,generated,,
+0x141469650,generated,,
+0x1414696d0,generated,,
+0x141469750,generated,,
+0x1414697d0,generated,,
+0x141469850,generated,,
+0x1414698d0,generated,,
+0x141469950,generated,,
+0x1414699d0,generated,,
+0x141469a50,generated,,
+0x141469ad0,generated,,
+0x141469b50,generated,,
+0x141469bd0,generated,,
+0x141469c50,generated,,
+0x141469cd0,generated,,
+0x141469d50,generated,,
+0x141469dd0,generated,,
+0x141469e50,generated,,
+0x141469eb0,generated,,
+0x141469f10,generated,,
+0x141469f70,generated,,
+0x141469fd0,generated,,
+0x14146a030,generated,,
+0x14146a090,generated,,
+0x14146a0f0,generated,,
+0x14146a150,generated,,
+0x14146a1b0,generated,,
+0x14146a210,generated,,
+0x14146a270,generated,,
+0x14146a2d0,generated,,
+0x14146a330,generated,,
+0x14146a390,generated,,
+0x14146a3f0,generated,,
+0x14146a450,generated,,
+0x14146a4b0,generated,,
+0x14146a510,generated,,
+0x14146a520,generated,,
+0x14146a530,generated,,
+0x14146a540,generated,,
+0x14146a550,generated,,
+0x14146a560,generated,,
+0x14146a570,generated,,
+0x14146a580,generated,,
+0x14146a590,generated,,
+0x14146a5a0,generated,,
+0x14146a5b0,generated,,
+0x14146a5c0,generated,,
+0x14146a5d0,generated,,
+0x14146a5e0,generated,,
+0x14146a5f0,generated,,
+0x14146a600,generated,,
+0x14146a610,generated,,
+0x14146a620,generated,,
 0x14146a630,dropped,,nothing in the executable refers to it
 0x14146a640,dropped,,nothing in the executable refers to it
 0x14146a650,dropped,,nothing in the executable refers to it
@@ -9832,60 +9832,60 @@ address,status,rust_path,note
 0x14146a840,dropped,,nothing in the executable refers to it
 0x14146a850,dropped,,nothing in the executable refers to it
 0x14146a860,dropped,,nothing in the executable refers to it
-0x14146a870,todo,,
-0x14146a880,todo,,
-0x14146a890,todo,,
-0x14146a8a0,todo,,
-0x14146a8b0,todo,,
-0x14146a8c0,todo,,
-0x14146a8d0,todo,,
-0x14146a8e0,todo,,
-0x14146a8f0,todo,,
-0x14146a900,todo,,
-0x14146a910,todo,,
-0x14146a920,todo,,
-0x14146a930,todo,,
-0x14146a940,todo,,
-0x14146a950,todo,,
-0x14146a960,todo,,
-0x14146a970,todo,,
-0x14146a980,todo,,
-0x14146a990,todo,,
-0x14146aa10,todo,,
-0x14146aa90,todo,,
-0x14146ab10,todo,,
-0x14146ab90,todo,,
-0x14146ac10,todo,,
-0x14146ac90,todo,,
-0x14146ad10,todo,,
-0x14146ad90,todo,,
-0x14146ae10,todo,,
-0x14146ae90,todo,,
-0x14146af10,todo,,
-0x14146af90,todo,,
-0x14146b010,todo,,
-0x14146b090,todo,,
-0x14146b110,todo,,
-0x14146b190,todo,,
-0x14146b210,todo,,
-0x14146b290,todo,,
-0x14146b2a0,todo,,
-0x14146b2b0,todo,,
-0x14146b2c0,todo,,
-0x14146b2d0,todo,,
-0x14146b2e0,todo,,
-0x14146b2f0,todo,,
-0x14146b300,todo,,
-0x14146b310,todo,,
-0x14146b320,todo,,
-0x14146b330,todo,,
-0x14146b340,todo,,
-0x14146b350,todo,,
-0x14146b360,todo,,
-0x14146b370,todo,,
-0x14146b380,todo,,
-0x14146b390,todo,,
-0x14146b3a0,todo,,
+0x14146a870,generated,,
+0x14146a880,generated,,
+0x14146a890,generated,,
+0x14146a8a0,generated,,
+0x14146a8b0,generated,,
+0x14146a8c0,generated,,
+0x14146a8d0,generated,,
+0x14146a8e0,generated,,
+0x14146a8f0,generated,,
+0x14146a900,generated,,
+0x14146a910,generated,,
+0x14146a920,generated,,
+0x14146a930,generated,,
+0x14146a940,generated,,
+0x14146a950,generated,,
+0x14146a960,generated,,
+0x14146a970,generated,,
+0x14146a980,generated,,
+0x14146a990,generated,,
+0x14146aa10,generated,,
+0x14146aa90,generated,,
+0x14146ab10,generated,,
+0x14146ab90,generated,,
+0x14146ac10,generated,,
+0x14146ac90,generated,,
+0x14146ad10,generated,,
+0x14146ad90,generated,,
+0x14146ae10,generated,,
+0x14146ae90,generated,,
+0x14146af10,generated,,
+0x14146af90,generated,,
+0x14146b010,generated,,
+0x14146b090,generated,,
+0x14146b110,generated,,
+0x14146b190,generated,,
+0x14146b210,generated,,
+0x14146b290,generated,,
+0x14146b2a0,generated,,
+0x14146b2b0,generated,,
+0x14146b2c0,generated,,
+0x14146b2d0,generated,,
+0x14146b2e0,generated,,
+0x14146b2f0,generated,,
+0x14146b300,generated,,
+0x14146b310,generated,,
+0x14146b320,generated,,
+0x14146b330,generated,,
+0x14146b340,generated,,
+0x14146b350,generated,,
+0x14146b360,generated,,
+0x14146b370,generated,,
+0x14146b380,generated,,
+0x14146b390,generated,,
+0x14146b3a0,generated,,
 0x14146b3b0,dropped,,nothing in the executable refers to it
 0x14146b400,dropped,,nothing in the executable refers to it
 0x14146b450,dropped,,nothing in the executable refers to it
@@ -11479,88 +11479,88 @@ address,status,rust_path,note
 0x142add8d0,generated,,
 0x142add8f0,generated,,
 0x142add910,generated,,
-0x142add920,todo,,
+0x142add920,generated,,
 0x142add950,generated,,
 0x142add970,generated,,
 0x142add990,generated,,
 0x142add9b0,generated,,
 0x142add9d0,generated,,
 0x142adda00,generated,,
-0x142adda30,todo,,
-0x142adda60,todo,,
-0x142adda90,todo,,
-0x142addac0,todo,,
-0x142addaf0,todo,,
-0x142addb20,todo,,
-0x142addb50,todo,,
-0x142addb80,todo,,
-0x142addbb0,todo,,
-0x142addbe0,todo,,
-0x142addc10,todo,,
-0x142addc40,todo,,
-0x142addc70,todo,,
-0x142addca0,todo,,
-0x142addcd0,todo,,
-0x142addd00,todo,,
-0x142addd30,todo,,
-0x142addd60,todo,,
-0x142addd90,todo,,
-0x142adddc0,todo,,
-0x142adddf0,todo,,
-0x142adde20,todo,,
-0x142adde50,todo,,
-0x142adde80,todo,,
-0x142addeb0,todo,,
-0x142addee0,todo,,
-0x142addf10,todo,,
-0x142addf40,todo,,
-0x142addf70,todo,,
-0x142addfa0,todo,,
-0x142addfd0,todo,,
-0x142ade000,todo,,
-0x142ade030,todo,,
-0x142ade060,todo,,
-0x142ade090,todo,,
-0x142ade0c0,todo,,
-0x142ade0f0,todo,,
-0x142ade120,todo,,
-0x142ade150,todo,,
-0x142ade180,todo,,
-0x142ade1b0,todo,,
-0x142ade1e0,todo,,
-0x142ade210,todo,,
-0x142ade240,todo,,
-0x142ade270,todo,,
-0x142ade2a0,todo,,
-0x142ade2d0,todo,,
-0x142ade300,todo,,
-0x142ade330,todo,,
-0x142ade360,todo,,
-0x142ade390,todo,,
-0x142ade3c0,todo,,
-0x142ade3f0,todo,,
-0x142ade420,todo,,
-0x142ade450,todo,,
-0x142ade480,todo,,
-0x142ade4b0,todo,,
-0x142ade4e0,todo,,
-0x142ade510,todo,,
-0x142ade540,todo,,
-0x142ade570,todo,,
-0x142ade5a0,todo,,
-0x142ade5d0,todo,,
-0x142ade600,todo,,
-0x142ade630,todo,,
-0x142ade660,todo,,
-0x142ade690,todo,,
-0x142ade6c0,todo,,
-0x142ade6f0,todo,,
-0x142ade720,todo,,
-0x142ade750,todo,,
-0x142ade780,todo,,
-0x142ade7b0,todo,,
-0x142ade7e0,todo,,
-0x142ade810,todo,,
+0x142adda30,generated,,
+0x142adda60,generated,,
+0x142adda90,generated,,
+0x142addac0,generated,,
+0x142addaf0,generated,,
+0x142addb20,generated,,
+0x142addb50,generated,,
+0x142addb80,generated,,
+0x142addbb0,generated,,
+0x142addbe0,generated,,
+0x142addc10,generated,,
+0x142addc40,generated,,
+0x142addc70,generated,,
+0x142addca0,generated,,
+0x142addcd0,generated,,
+0x142addd00,generated,,
+0x142addd30,generated,,
+0x142addd60,generated,,
+0x142addd90,generated,,
+0x142adddc0,generated,,
+0x142adddf0,generated,,
+0x142adde20,generated,,
+0x142adde50,generated,,
+0x142adde80,generated,,
+0x142addeb0,generated,,
+0x142addee0,generated,,
+0x142addf10,generated,,
+0x142addf40,generated,,
+0x142addf70,generated,,
+0x142addfa0,generated,,
+0x142addfd0,generated,,
+0x142ade000,generated,,
+0x142ade030,generated,,
+0x142ade060,generated,,
+0x142ade090,generated,,
+0x142ade0c0,generated,,
+0x142ade0f0,generated,,
+0x142ade120,generated,,
+0x142ade150,generated,,
+0x142ade180,generated,,
+0x142ade1b0,generated,,
+0x142ade1e0,generated,,
+0x142ade210,generated,,
+0x142ade240,generated,,
+0x142ade270,generated,,
+0x142ade2a0,generated,,
+0x142ade2d0,generated,,
+0x142ade300,generated,,
+0x142ade330,generated,,
+0x142ade360,generated,,
+0x142ade390,generated,,
+0x142ade3c0,generated,,
+0x142ade3f0,generated,,
+0x142ade420,generated,,
+0x142ade450,generated,,
+0x142ade480,generated,,
+0x142ade4b0,generated,,
+0x142ade4e0,generated,,
+0x142ade510,generated,,
+0x142ade540,generated,,
+0x142ade570,generated,,
+0x142ade5a0,generated,,
+0x142ade5d0,generated,,
+0x142ade600,generated,,
+0x142ade630,generated,,
+0x142ade660,generated,,
+0x142ade690,generated,,
+0x142ade6c0,generated,,
+0x142ade6f0,generated,,
+0x142ade720,generated,,
+0x142ade750,generated,,
+0x142ade780,generated,,
+0x142ade7b0,generated,,
+0x142ade7e0,generated,,
+0x142ade810,generated,,
 0x142ade840,generated,,
 0x142ade870,generated,,
 0x142ade8a0,generated,,
@@ -11738,7 +11738,7 @@ address,status,rust_path,note
 0x142bf7410,generated,,
 0x142bf7420,generated,,
 0x142bf7430,generated,f4_core::settings::Settings,
-0x142bf7470,todo,,
+0x142bf7470,generated,,
 0x142bf7500,generated,,
 0x142bf7510,generated,,
 0x142bf7520,generated,,
@@ -12437,85 +12437,85 @@ address,status,rust_path,note
 0x142bfb400,generated,,
 0x142bfb410,generated,,
 0x142bfb420,generated,,
-0x142bfb430,todo,,
-0x142bfb4e0,todo,,
+0x142bfb430,generated,,
+0x142bfb4e0,generated,,
 0x142bfb4f0,generated,,
 0x142bfb500,generated,,
-0x142bfb510,todo,,
-0x142bfb520,todo,,
-0x142bfb530,todo,,
-0x142bfb540,todo,,
-0x142bfb550,todo,,
-0x142bfb560,todo,,
-0x142bfb570,todo,,
-0x142bfb580,todo,,
-0x142bfb590,todo,,
-0x142bfb5a0,todo,,
-0x142bfb5b0,todo,,
-0x142bfb5c0,todo,,
-0x142bfb5d0,todo,,
-0x142bfb5e0,todo,,
-0x142bfb5f0,todo,,
-0x142bfb600,todo,,
-0x142bfb610,todo,,
-0x142bfb620,todo,,
-0x142bfb630,todo,,
-0x142bfb640,todo,,
-0x142bfb650,todo,,
-0x142bfb660,todo,,
-0x142bfb670,todo,,
-0x142bfb680,todo,,
-0x142bfb690,todo,,
-0x142bfb6a0,todo,,
-0x142bfb6b0,todo,,
-0x142bfb6c0,todo,,
-0x142bfb6d0,todo,,
-0x142bfb6e0,todo,,
-0x142bfb6f0,todo,,
-0x142bfb700,todo,,
-0x142bfb710,todo,,
-0x142bfb720,todo,,
-0x142bfb730,todo,,
-0x142bfb740,todo,,
-0x142bfb750,todo,,
-0x142bfb760,todo,,
-0x142bfb770,todo,,
-0x142bfb780,todo,,
-0x142bfb790,todo,,
-0x142bfb7a0,todo,,
-0x142bfb7b0,todo,,
-0x142bfb7c0,todo,,
-0x142bfb7d0,todo,,
-0x142bfb7e0,todo,,
-0x142bfb7f0,todo,,
-0x142bfb800,todo,,
-0x142bfb810,todo,,
-0x142bfb820,todo,,
-0x142bfb830,todo,,
-0x142bfb840,todo,,
-0x142bfb850,todo,,
-0x142bfb860,todo,,
-0x142bfb870,todo,,
-0x142bfb880,todo,,
-0x142bfb890,todo,,
-0x142bfb8a0,todo,,
-0x142bfb8b0,todo,,
-0x142bfb8c0,todo,,
-0x142bfb8d0,todo,,
-0x142bfb8e0,todo,,
-0x142bfb8f0,todo,,
-0x142bfb900,todo,,
-0x142bfb910,todo,,
-0x142bfb920,todo,,
-0x142bfb930,todo,,
-0x142bfb940,todo,,
-0x142bfb950,todo,,
-0x142bfb960,todo,,
-0x142bfb970,todo,,
-0x142bfb980,todo,,
-0x142bfb990,todo,,
-0x142bfb9a0,todo,,
-0x142bfb9b0,todo,,
+0x142bfb510,generated,,
+0x142bfb520,generated,,
+0x142bfb530,generated,,
+0x142bfb540,generated,,
+0x142bfb550,generated,,
+0x142bfb560,generated,,
+0x142bfb570,generated,,
+0x142bfb580,generated,,
+0x142bfb590,generated,,
+0x142bfb5a0,generated,,
+0x142bfb5b0,generated,,
+0x142bfb5c0,generated,,
+0x142bfb5d0,generated,,
+0x142bfb5e0,generated,,
+0x142bfb5f0,generated,,
+0x142bfb600,generated,,
+0x142bfb610,generated,,
+0x142bfb620,generated,,
+0x142bfb630,generated,,
+0x142bfb640,generated,,
+0x142bfb650,generated,,
+0x142bfb660,generated,,
+0x142bfb670,generated,,
+0x142bfb680,generated,,
+0x142bfb690,generated,,
+0x142bfb6a0,generated,,
+0x142bfb6b0,generated,,
+0x142bfb6c0,generated,,
+0x142bfb6d0,generated,,
+0x142bfb6e0,generated,,
+0x142bfb6f0,generated,,
+0x142bfb700,generated,,
+0x142bfb710,generated,,
+0x142bfb720,generated,,
+0x142bfb730,generated,,
+0x142bfb740,generated,,
+0x142bfb750,generated,,
+0x142bfb760,generated,,
+0x142bfb770,generated,,
+0x142bfb780,generated,,
+0x142bfb790,generated,,
+0x142bfb7a0,generated,,
+0x142bfb7b0,generated,,
+0x142bfb7c0,generated,,
+0x142bfb7d0,generated,,
+0x142bfb7e0,generated,,
+0x142bfb7f0,generated,,
+0x142bfb800,generated,,
+0x142bfb810,generated,,
+0x142bfb820,generated,,
+0x142bfb830,generated,,
+0x142bfb840,generated,,
+0x142bfb850,generated,,
+0x142bfb860,generated,,
+0x142bfb870,generated,,
+0x142bfb880,generated,,
+0x142bfb890,generated,,
+0x142bfb8a0,generated,,
+0x142bfb8b0,generated,,
+0x142bfb8c0,generated,,
+0x142bfb8d0,generated,,
+0x142bfb8e0,generated,,
+0x142bfb8f0,generated,,
+0x142bfb900,generated,,
+0x142bfb910,generated,,
+0x142bfb920,generated,,
+0x142bfb930,generated,,
+0x142bfb940,generated,,
+0x142bfb950,generated,,
+0x142bfb960,generated,,
+0x142bfb970,generated,,
+0x142bfb980,generated,,
+0x142bfb990,generated,,
+0x142bfb9a0,generated,,
+0x142bfb9b0,generated,,
 0x142bfb9c0,generated,,
 0x142bfb9d0,generated,,
 0x142bfb9e0,generated,,

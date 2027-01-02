@@ -737,16 +737,16 @@ address,status,rust_path,note
 0x1426e2160,todo,,
 0x1426e2180,todo,,
 0x1426e2200,todo,,
-0x1426e23b0,todo,,
-0x1426e2870,todo,,
+0x1426e23b0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426e2870,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426e29d0,todo,,
 0x1426e2b50,dropped,,nothing in the executable refers to it
-0x1426e3080,todo,,
+0x1426e3080,ported,f4_script::machine::binding::merge::add_scripts,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426e3670,todo,,
 0x1426e37c0,todo,,
 0x1426e38d0,dropped,,nothing in the executable refers to it
 0x1426e39a0,todo,,
-0x1426e3bc0,todo,,
+0x1426e3bc0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426e3c40,todo,,
 0x1426e3ca0,todo,,
 0x1426e3d10,todo,,
@@ -760,7 +760,7 @@ address,status,rust_path,note
 0x1426e4a30,todo,,
 0x1426e4b20,ported,f4_forms::script::Script,
 0x1426e4e10,todo,,
-0x1426e4f60,todo,,
+0x1426e4f60,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426e59a0,ported,f4_forms::script::Property,
 0x1426e5b90,todo,,
 0x1426e5db0,ported,f4_forms::script::Value,
@@ -959,17 +959,17 @@ address,status,rust_path,note
 0x1426ed160,todo,,
 0x1426ed210,todo,,
 0x1426ed2c0,ported,f4_script::machine::cleanup::Machine::free_unneeded,crates/f4-oracle/tests/script_machine/stacks.rs::unneeded_objects_go_away
-0x1426ed320,todo,,
+0x1426ed320,ported,f4_script::machine::binding::Machine::make,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426ed390,ported,f4_script::machine::calls::Execution::enter,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x1426ed3c0,ported,f4_script::machine::calls::Execution::leave,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
-0x1426ed400,todo,,
-0x1426ed430,todo,,
-0x1426ed460,todo,,
-0x1426ed5a0,todo,,
+0x1426ed400,ported,f4_script::machine::binding::Machine::reset,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ed430,ported,f4_script::machine::binding::Machine::reset,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ed460,ported,f4_script::machine::binding::Machine::make,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ed5a0,ported,f4_script::machine::binding::Machine::begin_anew,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426ed620,todo,,
 0x1426ed680,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x1426ed720,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
-0x1426ed780,todo,,
+0x1426ed780,ported,f4_script::machine::Machine::unbind_all,crates/f4-oracle/tests/script_events/life.rs::who_listens_to_an_item_listens_to_it_elsewhere
 0x1426ed860,todo,,
 0x1426eda00,todo,,
 0x1426edab0,todo,,
@@ -1032,7 +1032,7 @@ address,status,rust_path,note
 0x1426efb50,todo,,
 0x1426f03e0,ported,f4_script::machine::text::Machine::text_of,crates/f4-oracle/tests/script_machine/steps.rs::one_value_makes_another
 0x1426f0740,todo,,
-0x1426f08c0,todo,,
+0x1426f08c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-oracle/tests/script_events/life.rs::who_listens_to_an_item_listens_to_it_elsewhere
 0x1426f0960,generated,,
 0x1426f0ad0,todo,,
 0x1426f0cc0,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
@@ -1256,58 +1256,58 @@ address,status,rust_path,note
 0x1426fd200,todo,,
 0x1426fd250,todo,,
 0x1426fd2a0,todo,,
-0x1426fd2f0,todo,,
-0x1426fd350,todo,,
-0x1426fd360,todo,,
-0x1426fd5f0,todo,,
-0x1426fd680,todo,,
-0x1426fd6a0,todo,,
-0x1426fd6e0,todo,,
-0x1426fd710,todo,,
-0x1426fd750,todo,,
-0x1426fd7c0,todo,,
-0x1426fd800,todo,,
-0x1426fdad0,todo,,
-0x1426fdc30,todo,,
-0x1426fdc50,todo,,
-0x1426fdc70,todo,,
-0x1426fdc90,todo,,
-0x1426fdd00,todo,,
-0x1426fdd20,todo,,
-0x1426fdf70,todo,,
-0x1426fe0a0,todo,,
-0x1426fe2a0,todo,,
-0x1426fe470,todo,,
-0x1426fe570,todo,,
+0x1426fd2f0,generated,,
+0x1426fd350,generated,,
+0x1426fd360,generated,,
+0x1426fd5f0,generated,,
+0x1426fd680,generated,,
+0x1426fd6a0,generated,,
+0x1426fd6e0,generated,,
+0x1426fd710,generated,,
+0x1426fd750,generated,,
+0x1426fd7c0,generated,,
+0x1426fd800,generated,,
+0x1426fdad0,crate,,std: Vec and HashMap
+0x1426fdc30,generated,,
+0x1426fdc50,generated,,
+0x1426fdc70,generated,,
+0x1426fdc90,generated,,
+0x1426fdd00,generated,,
+0x1426fdd20,generated,,
+0x1426fdf70,crate,,std: Vec and HashMap
+0x1426fe0a0,generated,,
+0x1426fe2a0,generated,,
+0x1426fe470,generated,,
+0x1426fe570,generated,,
 0x1426fe730,dropped,,nothing in the executable refers to it
-0x1426fe820,todo,,
+0x1426fe820,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426fe960,dropped,,nothing in the executable refers to it
-0x1426fea70,todo,,
-0x1426fec80,todo,,
+0x1426fea70,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426fec80,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426fed80,dropped,,nothing in the executable refers to it
-0x1426fee70,todo,,
-0x1426ff040,todo,,
-0x1426ff170,todo,,
-0x1426ff240,todo,,
-0x1426ff320,todo,,
+0x1426fee70,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff040,generated,,
+0x1426ff170,ported,f4_script::machine::binding::merge::Start::changed,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff240,ported,f4_script::machine::binding::merge::Start::changed,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff320,generated,,
 0x1426ff390,dropped,,nothing in the executable refers to it
-0x1426ff4c0,todo,,
-0x1426ff5d0,todo,,
-0x1426ff600,todo,,
-0x1426ff660,todo,,
-0x1426ff680,todo,,
-0x1426ff890,todo,,
-0x1426ff8d0,todo,,
-0x1426ffca0,todo,,
+0x1426ff4c0,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff5d0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff600,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff660,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff680,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff890,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ff8d0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1426ffca0,ported,f4_script::machine::binding::merge::Given::merged,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1426ffd60,dropped,,nothing in the executable refers to it
-0x1426ffdb0,todo,,
+0x1426ffdb0,crate,,std: Vec and HashMap
 0x1426ffe90,dropped,,nothing in the executable refers to it
-0x1426ffef0,todo,,
-0x1426fffe0,todo,,
-0x142700040,todo,,
-0x142700150,todo,,
-0x1427001f0,todo,,
-0x142700560,todo,,
+0x1426ffef0,crate,,std: Vec and HashMap
+0x1426fffe0,crate,,std: Vec and HashMap
+0x142700040,ported,f4_script::machine::binding::merge::Start::new,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142700150,crate,,std: Vec and HashMap
+0x1427001f0,crate,,std: Vec and HashMap
+0x142700560,crate,,std: Vec and HashMap
 0x142700670,dropped,,nothing in the executable refers to it
 0x142700710,dropped,,nothing in the executable refers to it
 0x142700760,dropped,,nothing in the executable refers to it
@@ -1323,8 +1323,8 @@ address,status,rust_path,note
 0x142700a20,dropped,,nothing in the executable refers to it
 0x142700a50,dropped,,nothing in the executable refers to it
 0x142700a80,dropped,,nothing in the executable refers to it
-0x142700ac0,todo,,
-0x142700b40,todo,,
+0x142700ac0,generated,,
+0x142700b40,generated,,
 0x142700c40,dropped,,nothing in the executable refers to it
 0x142700c60,dropped,,nothing in the executable refers to it
 0x142700c80,dropped,,nothing in the executable refers to it
@@ -1334,27 +1334,27 @@ address,status,rust_path,note
 0x142700db0,dropped,,nothing in the executable refers to it
 0x142700e10,dropped,,nothing in the executable refers to it
 0x142700e70,dropped,,nothing in the executable refers to it
-0x142700ed0,todo,,
-0x142700fb0,todo,,
+0x142700ed0,generated,,
+0x142700fb0,generated,,
 0x1427010b0,dropped,,nothing in the executable refers to it
 0x142701110,dropped,,nothing in the executable refers to it
 0x142701180,dropped,,nothing in the executable refers to it
-0x1427011f0,todo,,
+0x1427011f0,crate,,std: Vec and HashMap
 0x1427012b0,dropped,,nothing in the executable refers to it
-0x1427012f0,todo,,
-0x142701380,todo,,
+0x1427012f0,crate,,std: Vec and HashMap
+0x142701380,crate,,std: Vec and HashMap
 0x142701420,dropped,,nothing in the executable refers to it
-0x142701490,todo,,
-0x1427014d0,todo,,
+0x142701490,crate,,std: Vec and HashMap
+0x1427014d0,crate,,std: Vec and HashMap
 0x142701550,dropped,,nothing in the executable refers to it
-0x1427015a0,todo,,
+0x1427015a0,crate,,std: Vec and HashMap
 0x1427015f0,dropped,,nothing in the executable refers to it
-0x142701630,todo,,
-0x1427016b0,todo,,
-0x142701790,todo,,
-0x142701850,todo,,
+0x142701630,crate,,std: Vec and HashMap
+0x1427016b0,crate,,std: Vec and HashMap
+0x142701790,crate,,std: Vec and HashMap
+0x142701850,crate,,std: Vec and HashMap
 0x1427018e0,dropped,,nothing in the executable refers to it
-0x142701960,todo,,
+0x142701960,crate,,std: Vec and HashMap
 0x142701ac0,generated,,
 0x142701ae0,todo,,
 0x142701af0,generated,,
@@ -2398,7 +2398,7 @@ address,status,rust_path,note
 0x142733050,todo,,
 0x142733100,todo,,
 0x142733220,todo,,
-0x1427333b0,todo,,
+0x1427333b0,ported,f4_script::machine::binding::Machine::begin_init,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142733410,todo,,
 0x1427334b0,ported,f4_script::heap::Heap::add_record,crates/f4-oracle/tests/script_machine/steps.rs::structs_change
 0x142733670,todo,,
@@ -2408,18 +2408,18 @@ address,status,rust_path,note
 0x142733b30,todo,,
 0x142733eb0,todo,,
 0x142734060,todo,,
-0x142734110,todo,,
-0x142734530,todo,,
+0x142734110,ported,f4_script::machine::binding::Machine::move_scripts,crates/f4-oracle/tests/script_events/life.rs::who_listens_to_an_item_listens_to_it_elsewhere
+0x142734530,ported,f4_script::machine::binding::Machine::reset,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142734770,ported,f4_script::machine::cast::Machine::cast_object,crates/f4-oracle/tests/script_machine/calls.rs::casts_find_other_scripts_on_the_thing
 0x142734970,ported,f4_script::machine::schedule::Machine::set_property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
 0x142735000,ported,f4_script::machine::schedule::Machine::property,crates/f4-oracle/tests/script_machine/outside.rs::properties_from_outside
 0x142735430,todo,,
 0x142735570,todo,,
-0x142735650,todo,,
-0x142735830,todo,,
-0x142735af0,todo,,
-0x142735cb0,todo,,
-0x142735d50,todo,,
+0x142735650,ported,f4_script::machine::events::Machine::listen,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735830,ported,f4_script::machine::events::Machine::listen,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735af0,ported,f4_script::machine::events::listeners::Listeners::remove_from_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735cb0,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142735d50,ported,f4_script::machine::events::Machine::send_to_some,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142736470,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
 0x142736840,ported,f4_script::machine::schedule::Machine::run,crates/f4-oracle/tests/script_machine/stacks.rs::empty_functions_end_at_once
 0x1427369a0,todo,,
@@ -2437,15 +2437,15 @@ address,status,rust_path,note
 0x142737650,todo,,
 0x1427376a0,todo,,
 0x1427376f0,todo,,
-0x142737720,todo,,
-0x1427378a0,todo,,
+0x142737720,ported,f4_script::machine::binding::Machine::can_be_on,crates/f4-oracle/tests/script_events/life.rs::what_cannot_be_there_is_in_the_log
+0x1427378a0,ported,f4_script::machine::Machine::bind,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142737a00,todo,,
 0x1427381f0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x142738330,todo,,
 0x1427385c0,ported,f4_script::machine::Machine::unbind_all,crates/f4-script/src/machine/tests.rs::what_is_gone_has_no_scripts
 0x1427388f0,ported,f4_script::machine::Machine::unbind,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x142739080,ported,f4_script::machine::Machine::create,crates/f4-oracle/tests/script_machine/steps.rs::values_go_into_variables
-0x142739230,todo,,
+0x142739230,ported,f4_script::machine::binding::fill::Machine::set_values,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142739d70,todo,,
 0x14273a3f0,todo,,
 0x14273b1d0,todo,,
@@ -2490,7 +2490,7 @@ address,status,rust_path,note
 0x14273faf0,dropped,,"scripts of this machine run on one thread in the frame, so there are no jobs for them"
 0x14273fbe0,todo,,
 0x14273fc70,todo,,
-0x14273fd10,todo,,
+0x14273fd10,ported,f4_script::machine::binding::Machine::do_resets,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142740040,ported,f4_script::machine::schedule::Machine::do_errands,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142740330,ported,f4_script::machine::schedule::Machine::try_again,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
 0x142740d60,ported,f4_script::heap::Heap::sweep,crates/f4-script/src/heap.rs::what_cannot_be_reached_goes_away
@@ -2500,7 +2500,7 @@ address,status,rust_path,note
 0x142741600,ported,f4_script::heap::Heap::sweep,crates/f4-oracle/tests/script_machine/stacks.rs::dropped_objects_stay_while_they_are_used
 0x142741790,dropped,,nothing in the executable refers to it
 0x142741810,ported,f4_script::class::link::Classes::link,crates/f4-oracle/tests/script_machine/classes.rs::classes_are_refused_for_the_same_reasons
-0x142741940,todo,,
+0x142741940,ported,f4_script::machine::binding::Machine::begin_anew,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142741a90,todo,,
 0x142741bc0,todo,,
 0x142741d00,ported,f4_script::machine::calls::Execution::suspend,crates/f4-oracle/tests/script_machine/stacks.rs::any_crowd_does_the_same
@@ -2510,7 +2510,7 @@ address,status,rust_path,note
 0x1427425b0,dropped,,nothing in the executable refers to it
 0x142742610,ported,f4_script::machine::calls::Execution::finish,crates/f4-oracle/tests/script_machine/stacks.rs::any_frames_do_the_same
 0x142742800,todo,,
-0x142742870,todo,,
+0x142742870,ported,f4_script::machine::binding::Machine::begin_init,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142742db0,todo,,
 0x142742f40,ported,f4_script::machine::arrays::Execution::create_array,crates/f4-oracle/tests/script_machine/steps.rs::arrays_change
 0x142743070,todo,,
@@ -4445,30 +4445,30 @@ address,status,rust_path,note
 0x142794af0,todo,,
 0x142794f50,todo,,
 0x142794fc0,todo,,
-0x142795030,todo,,
-0x142795220,todo,,
-0x142795360,todo,,
-0x1427953f0,todo,,
+0x142795030,ported,f4_script::machine::events::listeners::Listeners::add_to_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142795220,ported,f4_script::machine::events::listeners::Listeners::remove_from_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142795360,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1427953f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x142795620,todo,,
 0x1427956d0,todo,,
 0x142795800,todo,,
 0x142795f70,todo,,
-0x142796040,todo,,
+0x142796040,ported,f4_script::machine::events::listeners::Listeners::remove_from_all_events,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
 0x1427960c0,dropped,,nothing in the executable refers to it
 0x142796100,todo,,
-0x1427962a0,todo,,
-0x142796430,todo,,
-0x1427966f0,todo,,
+0x1427962a0,ported,f4_script::machine::events::Machine::owner_of_event,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x142796430,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::any_life_is_the_same
+0x1427966f0,ported,f4_script::machine::events::Machine::tell,crates/f4-oracle/tests/script_events/life.rs::many_listen_to_one
 0x142796910,todo,,
 0x142796a40,todo,,
 0x142796b60,todo,,
 0x142796d90,dropped,,nothing in the executable refers to it
 0x142796de0,dropped,,nothing in the executable refers to it
-0x142796e30,todo,,
-0x142796f30,todo,,
+0x142796e30,crate,,std: Vec and HashMap
+0x142796f30,crate,,std: Vec and HashMap
 0x1427970f0,dropped,,nothing in the executable refers to it
 0x1427971b0,dropped,,nothing in the executable refers to it
-0x142797250,todo,,
+0x142797250,crate,,std: Vec and HashMap
 0x142797310,dropped,,nothing in the executable refers to it
 0x1427973b0,todo,,
 0x142797450,dropped,,nothing in the executable refers to it
@@ -4478,14 +4478,14 @@ address,status,rust_path,note
 0x1427976e0,todo,,
 0x142797780,dropped,,nothing in the executable refers to it
 0x1427977f0,todo,,
-0x142797870,todo,,
+0x142797870,crate,,std: Vec and HashMap
 0x1427979f0,dropped,,nothing in the executable refers to it
-0x142797a90,todo,,
-0x142797bb0,todo,,
+0x142797a90,generated,,
+0x142797bb0,crate,,std: Vec and HashMap
 0x142797bd0,dropped,,nothing in the executable refers to it
 0x142797bf0,dropped,,nothing in the executable refers to it
 0x142797c10,dropped,,nothing in the executable refers to it
-0x142797c30,todo,,
+0x142797c30,crate,,std: Vec and HashMap
 0x142797d10,dropped,,nothing in the executable refers to it
 0x142797d50,dropped,,nothing in the executable refers to it
 0x142797e50,dropped,,nothing in the executable refers to it
@@ -4493,34 +4493,34 @@ address,status,rust_path,note
 0x142797ff0,dropped,,nothing in the executable refers to it
 0x142798040,dropped,,nothing in the executable refers to it
 0x1427980a0,dropped,,nothing in the executable refers to it
-0x1427980e0,todo,,
+0x1427980e0,crate,,std: Vec and HashMap
 0x142798160,dropped,,nothing in the executable refers to it
 0x142798300,todo,,
 0x1427983a0,todo,,
-0x142798410,todo,,
+0x142798410,generated,,
 0x142798470,dropped,,nothing in the executable refers to it
-0x142798540,todo,,
+0x142798540,crate,,std: Vec and HashMap
 0x142798600,dropped,,nothing in the executable refers to it
-0x142798660,todo,,
+0x142798660,crate,,std: Vec and HashMap
 0x142798700,todo,,
-0x142798780,todo,,
-0x142798880,todo,,
-0x142798990,todo,,
+0x142798780,crate,,std: Vec and HashMap
+0x142798880,crate,,std: Vec and HashMap
+0x142798990,crate,,std: Vec and HashMap
 0x1427989e0,dropped,,nothing in the executable refers to it
-0x142798a00,todo,,
+0x142798a00,crate,,std: Vec and HashMap
 0x142798b00,dropped,,nothing in the executable refers to it
 0x142798b80,dropped,,nothing in the executable refers to it
 0x142798bb0,dropped,,nothing in the executable refers to it
-0x142798bf0,todo,,
-0x142798d40,todo,,
-0x142798ef0,todo,,
-0x142798f90,todo,,
-0x142798ff0,todo,,
+0x142798bf0,crate,,std: Vec and HashMap
+0x142798d40,crate,,std: Vec and HashMap
+0x142798ef0,generated,,
+0x142798f90,generated,,
+0x142798ff0,generated,,
 0x142799000,dropped,,nothing in the executable refers to it
 0x142799010,dropped,,nothing in the executable refers to it
-0x142799020,todo,,
-0x142799030,todo,,
-0x1427990d0,todo,,
+0x142799020,generated,,
+0x142799030,generated,,
+0x1427990d0,generated,,
 0x1427990e0,dropped,,nothing in the executable refers to it
 0x142799130,dropped,,nothing in the executable refers to it
 0x142799190,todo,,
