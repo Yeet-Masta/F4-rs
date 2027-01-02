@@ -384,6 +384,12 @@ impl<T> Armed<T> {
         }
     }
 
+    /// Where somebody is put who begins with this while nobody sees it.
+    pub fn first_area(&mut self, order: &Order, person: &mut impl Fighter<Travel = T>) -> Option<Area> {
+        self.begin(order, person);
+        self.area
+    }
+
     /// Finds out what the package is about, if that did not happen yet.
     fn begin(&mut self, order: &Order, person: &mut impl Fighter<Travel = T>) {
         if self.object.is_some() || self.kind.is_some() {

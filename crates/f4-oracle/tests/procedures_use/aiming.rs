@@ -233,7 +233,7 @@ unsafe extern "win64" fn is_in_same_space(one: usize, other: usize, _: bool) -> 
 }
 
 /// Looks at one of the things that they have with them, and says whether the next one is asked for.
-unsafe extern "win64" fn is_of_kind(search: usize, item: *const usize) -> bool {
+unsafe extern "win64" fn is_of_kind(search: usize, item: *const usize) -> u32 {
     // SAFETY: the game passes what it looks for, which begins with the kind, and an item, which begins with its object.
     unsafe {
         let object = *item;
@@ -242,7 +242,7 @@ unsafe extern "win64" fn is_of_kind(search: usize, item: *const usize) -> bool {
         if is_it {
             write(search, 8, object);
         }
-        !is_it
+        u32::from(!is_it)
     }
 }
 

@@ -33,6 +33,8 @@ use super::{
 };
 
 const INIT: usize = 0x1_4070_b940;
+/// Where somebody begins.
+const FIRST_AREA: usize = 0x1_4070_ba70;
 const PROCESS: usize = 0x1_4070_baf0;
 const NEW: usize = 0x1_4070_cdd0;
 const NOTE_SPELL: usize = 0x1_4070_ceb0;
@@ -554,6 +556,12 @@ fn spells_are_cast_alike() {
             ours.manner.flags.set(Flags::HAS_SPEED, false);
             let seconds = random.between(0.0, 0.6);
             let about = format!("seed {seed}, frame {frame}, {order:?}, {casting:?} {:?}", ours.stage);
+            if frame == 0 && random.one_in(4) {
+                let theirs = their_side.first_area(&game, FIRST_AREA, &ours.stage);
+                let first = casting.first_area(&order, &mut ours);
+                assert_eq!(first, (theirs != 0).then(|| our_area(theirs)).flatten(), "{about}");
+                assert_eq!(std::mem::take(&mut ours.stage.did), take_theirs(), "{about}");
+            }
             let their_outcome = their_side.go_on(&game, PROCESS, &ours.stage, seconds);
             let outcome = casting.go_on(&order, &aim, seconds, &mut ours);
             let did = std::mem::take(&mut ours.stage.did);

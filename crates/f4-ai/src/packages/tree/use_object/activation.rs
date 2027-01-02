@@ -451,20 +451,38 @@ impl<W: Clone + PartialEq> Activation<W> {
         person: &mut impl Handler<Way = W>,
     ) -> Outcome {
         if self.object.is_none() || !self.is_anywhere(person) {
-            if self.object.is_none() {
-                self.object = self.goal.object(person);
-            }
-            if !self.is_anywhere(person) {
-                self.choose_area(habits, person);
-            }
-            if self.remaining < 0 {
-                self.remaining = count.unwrap_or(1);
-            }
+            self.begin(count, habits, person);
         }
         self.go_on_as_ordered(habits, seconds, person)
     }
 
-    /// The same for somebody who does it as a part of something else. It fails if something is not known.
+    /// Finds out what is not known yet.
+    fn begin(&mut self, count: Option<i32>, habits: &Habits, person: &mut impl Handler<Way = W>) {
+        if self.object.is_none() {
+            self.object = self.goal.object(person);
+        }
+        if !self.is_anywhere(person) {
+            self.choose_area(habits, person);
+        }
+        if self.remaining < 0 {
+            self.remaining = count.unwrap_or(1);
+        }
+    }
+
+    /// Where somebody is put who begins with this while nobody sees it.
+    pub fn first_area(
+        &mut self,
+        count: Option<i32>,
+        habits: &Habits,
+        person: &mut impl Handler<Way = W>,
+    ) -> Option<Area> {
+        if !self.is_anywhere(person) {
+            self.begin(count, habits, person);
+        }
+        self.area.filter(|area| area.is_valid(person))
+    }
+
+    /// The same as [`go_on`](Self::go_on) for somebody who does it as a part of something else. It fails if something is not known.
     pub fn go_on_as_ordered(&mut self, habits: &Habits, seconds: f32, person: &mut impl Handler<Way = W>) -> Outcome {
         let Some(object) = self.object.filter(|_| self.is_anywhere(person)) else { return Outcome::Failed };
         match person.closeness() {

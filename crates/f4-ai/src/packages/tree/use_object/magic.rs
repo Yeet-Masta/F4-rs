@@ -232,15 +232,16 @@ impl<T> Casting<T> {
 
     /// Nobody casts where nobody sees it. They only go there.
     fn go_on_far(&mut self, order: &Order, person: &mut impl Caster<Travel = T>) -> Outcome {
-        match self.area(order, person) {
+        match self.first_area(order, person) {
             Some(area) if is_in_space_of(&area, person.me(), person) => Outcome::Continues,
             Some(area) => person.travel(&area, &mut self.travel),
             None => Outcome::Failed,
         }
     }
 
-    /// The area from which they cast. If it is gone, they begin once more.
-    fn area(&mut self, order: &Order, person: &mut impl Caster<Travel = T>) -> Option<Area> {
+    /// The area from which they cast, where they are also put if they begin while nobody sees it. If it is gone, they
+    /// begin once more.
+    pub fn first_area(&mut self, order: &Order, person: &mut impl Caster<Travel = T>) -> Option<Area> {
         if !self.area.as_ref().is_some_and(|area| area.is_valid(person)) {
             self.stand = Stand::default();
             self.phase = Phase::default();
@@ -265,7 +266,7 @@ impl<T> Casting<T> {
             return Outcome::Continues;
         }
         let mut watched = None;
-        let outcome = match self.area(order, person) {
+        let outcome = match self.first_area(order, person) {
             Some(_) if self.casts_left <= 0 && (self.phase != Phase::Pausing || self.seconds_left <= 0.0) => {
                 Outcome::Succeeded
             }

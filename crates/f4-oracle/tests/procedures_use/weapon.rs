@@ -42,6 +42,8 @@ use super::{
 };
 
 const INIT: usize = 0x1_4070_ede0;
+/// Where somebody begins.
+const FIRST_AREA: usize = 0x1_4070_f110;
 const PROCESS: usize = 0x1_4070_f160;
 const NEW: usize = 0x1_4071_15c0;
 const NOTE_SHOT: usize = 0x1_4071_1690;
@@ -869,6 +871,12 @@ fn weapons_are_used_alike() {
             ours.stage.hands.carried = carried.into_iter().map(|object| (object, random.one_of(&kinds))).collect();
             let seconds = random.between(0.0, 1.5);
             let about = format!("seed {seed}, frame {frame}, {order:?}, {armed:?} {:?}", ours.stage);
+            if frame == 0 && random.one_in(4) {
+                let theirs = their_side.first_area(&game, FIRST_AREA, &ours.stage);
+                let first = armed.first_area(&order, &mut ours);
+                assert_eq!(first, (theirs != 0).then(|| our_area(theirs)).flatten(), "{about}");
+                assert_eq!(std::mem::take(&mut ours.stage.did), take_theirs(), "{about}");
+            }
             let their_outcome = their_side.go_on(&game, PROCESS, &ours.stage, seconds);
             let outcome = armed.go_on(&order, (&aim, &handling), seconds, &mut ours);
             let did = std::mem::take(&mut ours.stage.did);

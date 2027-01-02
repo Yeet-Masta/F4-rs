@@ -28,6 +28,9 @@ const INIT_UNLOCK: usize = 0x1_406e_86e0;
 /// What the game calls for each door of the room to lock it.
 const LOCK_DOOR: usize = 0x1_40e2_8030;
 
+/// Where somebody begins who locks doors.
+const FIRST_AREA: usize = 0x1_406e_8370;
+
 pub fn replaced() -> Vec<(usize, *const c_void)> {
     vec![
         (0x1_406e_93f0, for_each_known as _),
@@ -204,6 +207,13 @@ fn doors_are_locked_alike() {
                     .maybe(|random| TestArea { number: random.index_between(1, 60), is_valid: !random.one_in(5) });
             }
 
+            // Only those who lock doors have a place where they begin.
+            let begins = locks && frame == 0 && random.one_in(3);
+            let first = begins.then(|| theirs.first_area(&game, FIRST_AREA, &ours.stage));
+            if let Some(theirs) = first {
+                let ours = round.first_area(order, &ours);
+                assert_eq!(ours.as_ref().map_or(0, area_number), area_of(theirs) as u32, "seed {seed}");
+            }
             let their_outcome = theirs.go_on(&game, if locks { LOCK } else { UNLOCK }, &ours.stage, 0.1);
             // A place can be gone later, which both sides see.
             if let (Some(area), Some(known)) = (&mut round.area, ours.stage.area) {

@@ -760,9 +760,16 @@ unsafe extern "win64" fn set_target(_: usize, _: usize, target: *const u32) {
     });
 }
 
+thread_local!(static FIRST_AREA: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+
+/// Takes the area where somebody begins.
+unsafe extern "win64" fn begin_at(_: usize, area: usize) {
+    FIRST_AREA.set(area);
+}
+
 /// Loads the game and makes it ask the stage.
 pub fn game_with_stage() -> MutexGuard<'static, Game> {
-    let replaced: [(usize, *const c_void); 10] = [
+    let replaced: [(usize, *const c_void); 11] = [
         (0x1_4000_ab60, find as _),
         (0x1_4000_ac90, find as _),
         (0x1_4002_3870, find as _),
@@ -771,6 +778,7 @@ pub fn game_with_stage() -> MutexGuard<'static, Game> {
         (0x1_4000_a8a0, new_handle as _),
         (0x1_40da_f800, is_walking as _),
         (0x1_40d9_06e0, would_attack as _),
+        (0x1_4071_6ee0, begin_at as _),
         (0x1_40d7_04e0, position as _),
         (0x1_40e2_a2a0, set_target as _),
     ];
@@ -876,6 +884,24 @@ impl Theirs {
     /// The same for a target that was read from a package.
     pub fn set_found_input(&self, place: usize, target: &PackageTarget) {
         self.set_package_target(place, package_target(target));
+    }
+
+    /// Calls the function of the procedure that says where somebody begins. Gives that area, or 0 if there is none.
+    pub fn first_area(&self, game: &Game, function: usize, stage: &Stage) -> usize {
+        show(game, stage);
+        FIRST_AREA.set(0);
+        // SAFETY: the signature is that of the original, which passes on what it gets to the function here, and writes
+        // one switch.
+        unsafe {
+            write(self.context, 0x10, [false, false]);
+            let visitor = room(0x40);
+            game.function::<unsafe extern "win64" fn(usize, usize, usize)>(function)(
+                self.procedure,
+                self.context,
+                visitor,
+            );
+        }
+        FIRST_AREA.get()
     }
 
     /// Calls a function of the procedure for a frame, and gives how it went.

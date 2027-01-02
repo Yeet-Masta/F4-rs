@@ -32,6 +32,8 @@ use super::stage::{
     link, number, number_of, object, part, position_at, process, read, room, same_bytes, take_theirs, theirs, write,
 };
 
+/// Where somebody begins.
+const FIRST_AREA: usize = 0x1_406c_3aa0;
 const PROCESS: usize = 0x1_406c_3b20;
 const INIT: usize = 0x1_406c_39c0;
 const NEW: usize = 0x1_406c_3cc0;
@@ -1317,7 +1319,10 @@ pub fn next_frame(random: &mut Random, stage: &mut Stage, own_way: Option<u32>) 
         // Whoever fails to land has no way of their own to try again, and the original would crash.
         (facts.failed, stage.is_walking) = (false, false);
     }
-    facts.points = random.maybe(|random| [(); 2].map(|()| [random.position(40.0), random.position(40.0)]));
+    // The original would crash if somebody who has no way of their own came from the wrong side.
+    facts.points = random
+        .maybe(|random| [(); 2].map(|()| [random.position(40.0), random.position(40.0)]))
+        .filter(|_| own_way.is_some());
     let furniture = |random: &mut Random| {
         if random.one_in(2) { target } else { random.one_of(&numbers) * u32::from(!random.one_in(3)) }
     };
@@ -1463,6 +1468,12 @@ fn objects_are_used_alike() {
             ours.manner.flags.set(f4_ai::packages::rules::flags::Flags::HAS_SPEED, ours.stage.activation.has_speed);
             let seconds = random.between(0.0, 0.6);
             let about = format!("seed {seed}, frame {frame}, {activation:?} {:?}", ours.stage);
+            if frame == 0 && random.one_in(4) {
+                let theirs = their_side.first_area(&game, FIRST_AREA, &ours.stage);
+                let first = activation.first_area(count, &habits, &mut ours);
+                assert_eq!(first, (theirs != 0).then(|| our_area(theirs)).flatten(), "{about}");
+                assert_eq!(std::mem::take(&mut ours.stage.did), take_theirs(), "{about}");
+            }
             let their_outcome = their_side.go_on(&game, PROCESS, &ours.stage, seconds);
             let outcome = activation.go_on(count, &habits, seconds, &mut ours);
             let did = std::mem::take(&mut ours.stage.did);

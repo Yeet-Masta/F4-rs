@@ -121,19 +121,23 @@ impl DoorRound {
     /// Without an area, people wait until there is one. If somebody has to leave first, the doors are unlocked for
     /// them, and locked once nobody is left.
     pub fn go_on(&mut self, order: Order, settings: &LastLook, person: &mut impl Doorkeeper) -> Outcome {
+        let Some(area) = self.first_area(order, person) else { return Outcome::Continues };
+        if !self.is_done {
+            self.is_done = self.lock_or_unlock(&area, settings, person);
+        }
+        if self.is_done { Outcome::Succeeded } else { Outcome::Continues }
+    }
+
+    /// Where somebody is put who begins with this while nobody sees it: somewhere in
+    /// the place whose doors are meant.
+    pub fn first_area(&mut self, order: Order, person: &impl User) -> Option<Area> {
         if !self.area.as_ref().is_some_and(|area| area.is_valid(person)) {
             (self.locks, self.warns) = match order {
                 Order::Lock { warns } => (true, warns),
                 Order::Unlock => (false, false),
             };
         }
-        if !keep_area(&mut self.area, person) {
-            return Outcome::Continues;
-        }
-        if let Some(area) = self.area.filter(|_| !self.is_done) {
-            self.is_done = self.lock_or_unlock(&area, settings, person);
-        }
-        if self.is_done { Outcome::Succeeded } else { Outcome::Continues }
+        keep_area(&mut self.area, person).then_some(self.area?)
     }
 
     /// Returns whether it is done.
