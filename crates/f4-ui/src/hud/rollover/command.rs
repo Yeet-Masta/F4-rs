@@ -49,19 +49,34 @@ commands! {
 /// What a thing is for a companion who could do something with it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Use {
-    /// Nothing special.
+    /// Nothing special. That goes for people and for doors to other places, too.
     #[default]
     Other,
-    /// It has things in it, or is somebody who has.
-    Container,
     /// A door to another side of the same place.
     Door {
         /// Whether it is open.
         is_open: bool,
     },
-    /// A seat that is free for them.
+    /// Furniture.
+    Furniture {
+        /// Whether there is a place left for the companion.
+        has_place: bool,
+        /// For what it is.
+        purpose: Purpose,
+    },
+}
+
+/// For what furniture is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Purpose {
+    /// Anything else, such as leaning against it.
+    #[default]
+    Other,
+    /// To sleep.
+    Bed,
+    /// To sit.
     Seat,
-    /// A terminal that is free for them.
+    /// A terminal.
     Terminal,
 }
 
@@ -123,6 +138,8 @@ words! {
 pub struct Errand {
     /// What it is for them.
     pub used_as: Use,
+    /// Whether it can have things in it.
+    pub has_container: bool,
     /// Whether it is locked, and nothing that belongs to them.
     pub is_locked: bool,
     /// Whether using it is a crime.
@@ -161,20 +178,22 @@ impl Command {
 impl Errand {
     fn to_inspect<'a>(self, words: &'a Words) -> &'a Text {
         match self.used_as {
-            Use::Terminal | Use::Door { .. } if self.is_locked => &words.unlock,
-            Use::Terminal => &words.activate,
-            Use::Seat => &words.sit,
+            Use::Door { .. } | Use::Furniture { has_place: true, purpose: Purpose::Terminal } if self.is_locked => {
+                &words.unlock
+            }
             Use::Door { is_open: true } => &words.close,
             Use::Door { is_open: false } => &words.open,
-            Use::Container | Use::Other => &words.inspect,
+            Use::Furniture { has_place: true, purpose: Purpose::Terminal } => &words.activate,
+            Use::Furniture { has_place: true, purpose: Purpose::Seat } => &words.sit,
+            Use::Furniture { .. } | Use::Other => &words.inspect,
         }
     }
 
     fn to_retrieve<'a>(self, words: &'a Words) -> &'a Text {
-        match self.used_as {
-            Use::Container => &words.inspect,
-            Use::Other | Use::Door { .. } | Use::Seat | Use::Terminal if self.is_crime => &words.steal,
-            Use::Other | Use::Door { .. } | Use::Seat | Use::Terminal => &words.retrieve,
+        match (self.has_container, self.is_crime) {
+            (true, _) => &words.inspect,
+            (false, true) => &words.steal,
+            (false, false) => &words.retrieve,
         }
     }
 }
