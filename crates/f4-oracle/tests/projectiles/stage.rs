@@ -55,6 +55,7 @@ pub mod bit {
     pub const WAS_IN_WATER: u64 = 1 << 40;
     pub const IGNORES_NEAR: u64 = 1 << 41;
     pub const IS_LOADED: u64 = 1 << 8;
+    pub const IS_TRACER: u64 = 1 << 4;
 }
 
 /// What a wall belongs to.
@@ -183,6 +184,8 @@ pub struct Stage {
     /// The game's references: objects and people.
     pub references: Vec<usize>,
     pub seen: Vec<Seen>,
+    /// The projectiles that began to stick in this frame.
+    pub stuck: Vec<usize>,
     /// The bodies of the walls, as the game's collision objects, and the one of the projectile, which comes last.
     pub bodies: Vec<usize>,
     /// The number that the game has for each of them.
@@ -207,6 +210,9 @@ thread_local! {
 pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
     /// How many hits the game's list has room for without asking for memory.
     const MOST: usize = 10;
+    /// A line at a flatter angle than this, as a cosine, meets nothing. Otherwise the place where it does would hang on
+    /// the last bits of its direction.
+    const FLATTEST: f32 = 0.05;
 
     let way = to - from;
     let mut found: Vec<_> = walls
@@ -215,7 +221,13 @@ pub fn crossings(walls: &[Wall], [from, to]: [Vec3; 2]) -> Vec<Crossing> {
         .filter_map(|(index, wall)| {
             let part = (wall.point - from).dot(wall.normal) / way.dot(wall.normal);
             let is_inside = way.dot(wall.normal) > 0.0;
-            (part > 0.0 && part <= 1.0).then(|| Crossing { wall: index, part, point: from + way * part, is_inside })
+            let is_flat = way.dot(wall.normal).abs() < FLATTEST * way.length();
+            (!is_flat && part > 0.0 && part <= 1.0).then(|| Crossing {
+                wall: index,
+                part,
+                point: from + way * part,
+                is_inside,
+            })
         })
         .collect();
     found.sort_by(|a, b| a.part.total_cmp(&b.part));
@@ -559,7 +571,7 @@ extern "win64" fn object_of_this_body(body: usize) -> usize {
 }
 
 /// A node of the scene that does nothing, whatever it is asked to do.
-fn node(id: u32) -> usize {
+pub fn node(id: u32) -> usize {
     const FUNCTIONS: usize = 0x200;
     thread_local!(static DOES_NOTHING: usize = {
         let table = zeros(FUNCTIONS * 8);
@@ -773,7 +785,8 @@ pub extern "win64" fn stick(projectile: usize) {
     let has_body = get::<usize>(impact, BODY) != 0;
     let is_person = STAGE.with_borrow_mut(|stage| {
         // The original does it twice if something went through two things at once.
-        if has_body && !stage.seen.contains(&Seen::Stuck) {
+        if has_body && !stage.stuck.contains(&projectile) {
+            stage.stuck.push(projectile);
             stage.seen.push(Seen::Stuck);
         }
         let person = stage.handles.iter().position(|&handle| handle == struck).map(|index| stage.references[index]);
@@ -939,13 +952,13 @@ pub fn prepare(game: &mut Game) {
 fn number_references(game: &Game) {
     const FIRST_FREE: usize = 0x1438cd020;
     const ENTRIES: usize = 0x1438cd030;
-    const COUNT: u32 = 1 << 16;
+    const COUNT: u32 = 1 << 20;
     if get::<u32>(FIRST_FREE, 0) != 0 {
         return;
     }
     // Number 0 stands for nothing. The last one names itself.
     for index in 1..COUNT {
-        // SAFETY: the table has room for 32 times as many entries, each with two numbers of eight bytes.
+        // SAFETY: the table has room for twice as many entries, each with two numbers of eight bytes.
         unsafe { *game.global::<u64>(ENTRIES + index as usize * 16) = u64::from((index + 1).min(COUNT - 1)) };
     }
     put(FIRST_FREE, 0, 1_u32);
@@ -1038,6 +1051,15 @@ pub fn meet(game: &Game, people: &[usize], player: usize) {
     }
 }
 
+/// Gives the body of one more projectile.
+pub fn add_body() -> usize {
+    STAGE.with_borrow_mut(|stage| {
+        let object = collision_object(stage.bodies.len() as u32);
+        stage.bodies.push(object);
+        object
+    })
+}
+
 /// Puts the projectile's body where the projectile is.
 pub fn place_body(body: usize, place: Vec3) {
     put(body, BODY_OF_OBJECT + PLACE_OF_BODY, place.extend(0.0).to_array());
@@ -1050,5 +1072,8 @@ pub fn place_of_body(body: usize) -> Vec3 {
 
 /// What was noted since the last time.
 pub fn seen() -> Vec<Seen> {
-    STAGE.with_borrow_mut(|stage| std::mem::take(&mut stage.seen))
+    STAGE.with_borrow_mut(|stage| {
+        stage.stuck.clear();
+        std::mem::take(&mut stage.seen)
+    })
 }

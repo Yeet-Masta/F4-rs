@@ -125,7 +125,12 @@ impl Around {
     }
 
     pub fn design(&self, record: &Record, has_explosion: bool) -> Design {
-        let mut design = Design::new(Link::new(FormId(1)), record, &f4_forms::Forms::default());
+        self.design_numbered(record, has_explosion, 1)
+    }
+
+    /// What the record with this number says.
+    pub fn design_numbered(&self, record: &Record, has_explosion: bool, number: u32) -> Design {
+        let mut design = Design::new(Link::new(FormId(number)), record, &f4_forms::Forms::default());
         design.explosion = has_explosion.then(|| Charge {
             explosion: Link::new(FormId(2)),
             is_chain: false,

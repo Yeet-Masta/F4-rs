@@ -1,5 +1,7 @@
 //! `f4_gameplay::projectile` against the game's own projectiles.
 
+#[path = "projectiles/crowd.rs"]
+mod crowd;
 #[path = "projectiles/ours.rs"]
 mod ours;
 #[path = "projectiles/stage.rs"]
@@ -96,8 +98,8 @@ fn pair(game: &Game, random: &mut Random, motions: &[u32]) -> Pair {
     ] {
         put(form.address, offset, value);
     }
-    // These are numbers of forms, and the game takes them for pointers: the sounds and the layer.
-    for offset in [0xf0, 0x108, 0x110, 0x118, 0x130, 0x138] {
+    // These are numbers of forms, and the game takes them for pointers: the explosion, the sounds and the layer.
+    for offset in [0xe8, 0xf0, 0x108, 0x110, 0x118, 0x130, 0x138] {
         put(form.address, offset, 0_usize);
     }
     let mut pair = Pair { record, form };
@@ -264,6 +266,17 @@ const FLIGHTS: u32 = if cfg!(debug_assertions) { 3_000 } else { 20_000 };
 /// For how many frames each is followed at most.
 const FRAMES: usize = 300;
 
+/// `Projectile::Update`, which looks at its second argument only if there is a model.
+const UPDATE: usize = 0x140fcc3b0;
+/// `Projectile::CalcVelocityVector`.
+const RESET_VELOCITY: usize = 0x140fd0d40;
+/// Where the game has how long the frame takes.
+const FRAME_TIME: usize = 0x145b5b6d0;
+
+fn seconds_of_frame(random: &mut Random) -> f32 {
+    [1.0 / 60.0, 1.0 / 30.0, random.between(0.001, 0.1)][random.below(3) as usize]
+}
+
 /// One of the game's classes of projectiles that fly by themselves.
 struct Class {
     motion: u32,
@@ -281,9 +294,6 @@ impl Class {
 
     /// Lets the projectiles of the original and ours fly through the same places.
     fn compare(&self) {
-        const UPDATE: usize = 0x140fcc3b0;
-        const RESET_VELOCITY: usize = 0x140fd0d40;
-        const FRAME_TIME: usize = 0x145b5b6d0;
         const SHAPE_OF_CONE: usize = 0x290;
         const ANGLE_OF_FLAMES: usize = 0x274;
         /// The place of `RunTargetPick` among the functions of a projectile.
@@ -410,7 +420,7 @@ impl Class {
             }
             let looks_along = is_line || self.motion == Record::FLAMES;
 
-            let seconds = [1.0 / 60.0, 1.0 / 30.0, random.between(0.001, 0.1)][random.below(3) as usize];
+            let seconds = seconds_of_frame(&mut random);
             // SAFETY: a number of the game.
             unsafe { *game.global(FRAME_TIME) = seconds };
             for frame in 0..FRAMES {

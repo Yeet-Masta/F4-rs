@@ -41,7 +41,7 @@ pub use self::{
     contact::{Contact, Impact, OnHit, Person, Struck},
     flight::{Flight, Wobble},
     fuse::{Blast, Mines, Passerby},
-    launch::{Shooter, Shot, SpellCarried, Tracer, next_tracer, power_of_charge},
+    launch::{Shooter, Shot, SpellCarried, Surface, Tracer, next_tracer, power_of_charge},
     list::{Limits, ProjectileKey, Projectiles},
     thrown::{Grenades, Throw},
 };

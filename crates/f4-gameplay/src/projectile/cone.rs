@@ -1,7 +1,5 @@
 //! Something that gets wider on its way, such as a shout or a blast of wind.
 
-use glam::Vec3;
-
 use super::{
     Contact, Event, Kind, Moment, Projectile, Push, State, Struck, any_spin,
     contact::{layer, trigger},

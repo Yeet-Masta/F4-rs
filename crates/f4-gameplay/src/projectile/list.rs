@@ -37,7 +37,7 @@ impl Projectiles {
     pub fn launch(&mut self, design: Design, shot: &Shot, moment: &mut Moment<'_>) -> Option<ProjectileKey> {
         let fed = self.flying.iter().chain(&self.sticking).copied().find(|&key| self.all[key].is_fed_by(&design, shot));
         if let Some(key) = fed {
-            self.all[key].feed(shot);
+            self.all[key].feed(shot, moment.random);
             return Some(key);
         }
         let key = self.all.insert(Projectile::launch(design, shot, moment)?);

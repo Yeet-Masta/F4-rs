@@ -1,11 +1,16 @@
 //! How a shot becomes something that flies.
 
-use f4_core::maths::Transform;
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
+
+use f4_core::{
+    maths::{self, AngleOrder, Transform, rotation},
+    random::Random,
+};
 use f4_forms::projectile::Projectile as Record;
 use f4_world::ReferenceKey;
-use glam::Vec3;
+use glam::{Mat3, Vec3};
 
-use super::{Beam, Cone, Design, Flames, Kind, Moment, OnHit, Projectile, State, Target};
+use super::{Beam, Charge, Cone, Design, Flames, Kind, Moment, OnHit, Projectile, State, Target};
 
 /// Everything that is known when one projectile leaves a weapon or a hand.
 ///
@@ -36,8 +41,12 @@ pub struct Shot {
     pub speed_factor: f32,
     /// The speed of the weapon, if it is a bow.
     pub bow_speed: Option<f32>,
-    /// Whether it carries a spell, and how many feet wide that is.
+    /// The spell that it carries.
     pub spell: Option<SpellCarried>,
+    /// How many feet wide a spell is, or a wall that one makes.
+    pub area: i32,
+    /// Which hand or voice a spell comes from. Flames and beams of the same one go on, where others begin anew.
+    pub source: Option<u32>,
     /// What else is true of it from the start, such as [`State::ALWAYS_HITS`] or [`State::PENETRATES`].
     pub state: State,
     /// Whether one sees its trace.
@@ -49,10 +58,19 @@ pub struct Shot {
 /// A spell that flies.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SpellCarried {
-    /// How many feet wide it is.
-    pub area: i32,
-    /// Which hand or voice it comes from. Flames and beams of the same one go on, where others begin anew.
-    pub source: Option<u32>,
+    /// Where it is laid, if it is a mine.
+    pub surface: Option<Surface>,
+    /// How its effect explodes. If the shot has an area, this takes the place of what the record says.
+    pub explosion: Option<Charge>,
+}
+
+/// A surface on which somebody lays a mine with a spell.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Surface {
+    /// The direction away from it.
+    pub normal: Vec3,
+    /// Where the spell comes from.
+    pub cast_from: Vec3,
 }
 
 /// Who or what fires.
@@ -96,9 +114,21 @@ impl Default for Shot {
             speed_factor: 1.0,
             bow_speed: None,
             spell: None,
+            area: 0,
+            source: None,
             state: State::empty(),
             tracer: Tracer::default(),
             is_placed: false,
+        }
+    }
+}
+
+impl Shot {
+    fn leaves_trace(&self, design: &Design, random: &mut Random) -> bool {
+        match self.tracer {
+            Tracer::Visible => true,
+            Tracer::Hidden => false,
+            Tracer::ByChance => design.tracer_interval != 0 && random.unit() <= 1.0 / f32::from(design.tracer_interval),
         }
     }
 }
@@ -141,7 +171,7 @@ impl Projectile {
             shooter: shot.shooter.map(|shooter| shooter.key),
             is_from_person: shot.shooter.is_some_and(|shooter| shooter.is_person),
             fired_from: shot.shooter.and_then(|shooter| shooter.stands_at),
-            casting_source: shot.spell.and_then(|spell| spell.source),
+            casting_source: shot.source,
             is_placed: shot.is_placed,
             target: shot.target,
             position: shot.origin,
@@ -160,21 +190,17 @@ impl Projectile {
             scale: shot.scale,
             damage: shot.damage,
             is_spell: shot.spell.is_some(),
-            charge: design.explosion,
+            charge: match shot.spell {
+                Some(spell) if shot.area > 0 => spell.explosion,
+                _ => design.explosion,
+            },
             timer: None,
             blink: 0.0,
             impacts: Vec::new(),
             hold: Transform::IDENTITY,
             state: shot.state,
         };
-        let is_tracer = match shot.tracer {
-            Tracer::Visible => true,
-            Tracer::Hidden => false,
-            Tracer::ByChance => {
-                design.tracer_interval != 0 && moment.random.unit() <= 1.0 / f32::from(design.tracer_interval)
-            }
-        };
-        projectile.state.set(State::TRACER, is_tracer);
+        projectile.state.set(State::TRACER, shot.leaves_trace(&design, moment.random));
         projectile.prepare(shot, moment);
         projectile.reset_velocity();
         Some(projectile)
@@ -201,6 +227,11 @@ impl Projectile {
                 self.state.set(State::HIDES_TRAIL, matches!(self.kind, Kind::Arrow(_)) && is_fast);
             }
             Kind::Grenade { .. } => {
+                if let Some(surface) = shot.spell.and_then(|spell| spell.surface)
+                    && self.design.is_mine()
+                {
+                    self.lie_on(&surface);
+                }
                 let explodes_by_hit = self.design.is(Record::EXPLODES) && !self.design.is(Record::HAS_OTHER_TRIGGER);
                 self.state |= State::ENDS_WITH_EXPLOSION;
                 self.state.set(State::EXPLODES_AT_HIT, explodes_by_hit);
@@ -230,8 +261,29 @@ impl Projectile {
                 }
             }
             Kind::Barrier { .. } => self.pitch = 0.0,
-            Kind::Flames(_) => {}
+            // The first flames of a shot have no trace, whatever the record says. Those that feed them may.
+            Kind::Flames(_) => self.state -= State::TRACER,
         }
+    }
+
+    /// Turns a mine so that it lies on a surface. On the ground and below the ceiling, its back is to the caster.
+    fn lie_on(&mut self, surface: &Surface) {
+        const LEVEL: f32 = 1e-6;
+
+        let up = surface.normal;
+        if up.z.abs() < LEVEL {
+            self.heading = maths::heading(up).unwrap_or(0.0) + PI;
+            self.pitch = -FRAC_PI_2;
+            return;
+        }
+        let is_steep = up.z.abs() < FRAC_1_SQRT_2;
+        let back = if is_steep { Vec3::Z } else { self.position - surface.cast_from };
+        let sign = if !is_steep && up.z < 0.0 { -1.0 } else { 1.0 };
+        let right = maths::direction(back.cross(up)) * sign;
+        let turned = Mat3::from_cols(right, up.cross(right), up);
+        let angles = rotation::to_angles(AngleOrder::Zxy, &turned);
+        self.heading = angles.z;
+        self.pitch = angles.x;
     }
 
     /// Whether a shot only feeds what already burns, instead of beginning anew.
@@ -241,15 +293,20 @@ impl Projectile {
             Kind::Beam(_) => self.design.is(Record::IS_UPDATED_ALWAYS),
             _ => false,
         };
-        let source = shot.spell.and_then(|spell| spell.source);
         goes_on
             && self.design.record == design.record
             && self.shooter == shot.shooter.map(|shooter| shooter.key)
-            && (source.is_none() || self.casting_source == source)
+            && (shot.source.is_none() || self.casting_source == shot.source)
     }
 
     /// Lets it burn on for another shot.
-    pub(super) fn feed(&mut self, shot: &Shot) {
+    pub fn feed(&mut self, shot: &Shot, random: &mut Random) {
+        /// What each shot says anew.
+        const OF_SHOT: State =
+            State::SPARES_PEACEFUL.union(State::MISSES_ON_PURPOSE).union(State::PENETRATES).union(State::IGNORES_NEAR);
+
+        self.state = self.state.difference(OF_SHOT) | shot.state.intersection(OF_SHOT);
+        self.state.set(State::TRACER, shot.leaves_trace(&self.design, random));
         match &mut self.kind {
             Kind::Flames(flames) => {
                 flames.unfed = 0.0;
@@ -288,10 +345,7 @@ impl Kind {
                     ..Cone::default()
                 })
             }
-            Record::BARRIER => {
-                let area = shot.spell.map_or(0, |spell| spell.area);
-                Self::Barrier { width: area as f32 * moment.rules.limits.units_per_foot }
-            }
+            Record::BARRIER => Self::Barrier { width: shot.area as f32 * moment.rules.limits.units_per_foot },
             _ => return None,
         })
     }
