@@ -93,6 +93,8 @@ What came later has its tests too:
 | Weather | It follows the player, waits in rooms, and changes at the border of a region | The branch's own, and the pictures of saves |
 | Hits | Marks last as long as their cell, and nothing behind the player is hit | Looked at in pictures |
 | Saves | `a_game_goes_on_from_a_save`: time, weather, place, and things near and far that are moved, switched off or made | Four saves of the owner |
+| Camera | `game/tests/camera.rs`: it comes after the player softly and is at once where they are put, V changes the view, the wheel zooms, the ground stops it, a menu stops it too, and who flies goes where they look | `walls_of_a_room_keep_the_camera_in_it`: 2,880 pictures in a vault, none from behind a wall |
+| Body | `steering.rs`, and `game/tests/body.rs`: labels decide how somebody walks | `feet_that_stand_on_the_ground_stay_there`, and `one_sees_the_player_from_behind` with exactly the 23 shapes that the files have for suit, hands, Pip-Boy and head |
 | What stands open | A made-up door with an animation and with a root that is turned, and the record and the changes of a thing | The door in one of the saves |
 
 **Pictures** before and after: the same rooms (the museum in Concord, Vault 111) have the same pixels. Outside, only the grass and the distant trees of group 5 are new. Counts of things, lamps and particle systems are the same.
@@ -132,6 +134,7 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 | Now, until the graphics card is done too | 20.4 and 20.8 ms | 34.9 and 31.8 ms | 43 and 37 ms |
 
 - Before the two changes above, the longest frame took 97 ms until the processor was done.
+- **The camera and the body of the player** make no difference to that flight: three flights each with this and with `main` of group 11, in turns, are 21.5 and 22.0 ms on average. Seen from behind, a picture takes 1.5 ms longer than without the player. The body itself is ready in 22 ms, and then takes 20 µs in each frame. Clothes and head are made for the first picture, so that the first V is not noticed (36 ms, and 167 ms before).
 - **Walking on the ground** takes half of the frames less than 17.4 µs in Sanctuary, 99 of 100 less than 43 µs, and the longest 2.4 ms. In the vault it is 32, 79 and 102 µs.
 - **Leaving out what walls hide** takes a picture of a room from 23 to 17 ms on average, over 159 pictures of 320 by 180 in 53 rooms. Two of three lamps are left out. One of the pictures differs, in `TheCastleAttackersHoldingCell`, which `notes/2-view-visibility.md` knows.
 - **A save** is loaded and drawn in 3.3 to 3.9 s, with 1.8 to 2.2 GB of memory.
@@ -142,7 +145,7 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 
 ## Planted errors
 
-81, one after the other. Seven were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, and things without a known box that are left out. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
+111, one after the other. 13 were missed at first, and the tests ask for them now and find each: doors at any distance, a clock of play that stands still, running that is not faster, T that does nothing, things that are there although the save has switched them off, a mesh that keeps the turn of its root, things without a known box that are left out, the wheel, a camera that does not know who flies, and a player without head, without suit, with an open neck or in front of their own eyes. One for the ground changed nothing, as the code that it broke was not needed. That code is gone.
 
 | Where | Found | Missed |
 |---|---|---|
@@ -150,11 +153,14 @@ A flight from Sanctuary over five borders, at first as fast as one walks and the
 | `shelf.rs`, `script.rs`, `camera.rs`, `costs.rs` | 9 | |
 | Weather, hits, saves, what stands open, what walls hide | 30 | |
 | Ground | 14 | |
+| Camera, steering, and which side of a triangle was met | 18 | |
+| Body and its drawing | 11 | 1 |
 | Cells of the viewer, with the real game | 3: cells that are gone are kept, cells that are too far away stay in the picture, the first picture does not wait | 2 |
 
 Missed are:
 
 - **What an earlier visit to a cell brings is taken for the newest one.** One would have to leave a cell and come back within half a second. Nothing shows it, as both have nearly the same in them.
+- **The graph is not told whether the player walks, jogs or runs** (`iSyncLocomotionSpeed`). Its events say the same, and nothing in the tests needs both.
 - **No cell comes after the 60th visit.** The walk of the test only has about 45, so the error never happened in it. A lost cell would let the test wait for ever.
 
 What the same code does wrong at a start and after a walk is not found by comparing both. That is what the pictures before and after are for.
@@ -162,6 +168,10 @@ What the same code does wrong at a start and after a walk is not found by compar
 ## Not tested, not known
 
 - **No real window was opened.** All ran without one, through the same `Game::frame` and the same viewer.
+- **Feet slide a little**: by 7 of 100 while walking and by 13 to 20 of 100 while running, measured at the ankle, which also moves while a foot rolls. 400, the speed of now, is faster than the fastest animation for empty hands (373).
+- The player looks as the plugins have them, and not as somebody has made them in a save. The tints of their face are not painted, like those of others.
+- In the air, the legs stand still, as the graph is not told about falling yet. The player turns without moving their feet.
+- In the first person, one sees no arms and no own shadow.
 - Only the Commonwealth and a few rooms were walked through, and no world of an add-on.
 - No mod was loaded.
 - If a thread that makes cells ready crashes while one has just come through a door, the program waits for ever.
@@ -234,7 +244,9 @@ What is finished, who calls it in the running game now, and what is missing for 
 | Saves (`f4_save`, `f4_world::saved`) | `SavedGame`, with `--save` | Inventories, people, quests, places and scripts are left out, as nobody has them. Nothing is saved: `SavedForms::left_out` says that people would be missing |
 | Files of saves, when one may save, and the order of loading (`f4_save::files`, `f4_game::load`) | Nobody. `Game::go_on_from` only begins a game, and has its own short order | A menu or a key that asks. Then `LoadStep::ORDER` in a game that runs already |
 
-**What most of it waits for is an actor**: a person in the world with values, things, a package, a skeleton and a body that walks. The ground is there now, so this is the slice that I would do next.
+| Walking speeds, and getting faster and slower (`f4_navigation::walk::player`) | Nobody | The speeds of the race in place of 400, and a key for walking |
+
+**What most of it waits for is an actor**: a person in the world with values, things, a package, a skeleton and a body that walks. Ground, body and graph are there now, and work for the player. The next slice gives the same `Body` to everybody in a cell, first standing, then walking on navigation meshes.
 
 **The second is something that moves.** Cells are drawn and made solid as a whole, and nothing in them changes while they are there. Doors that open, things that fall over and lamps that are switched need one way to change a single thing, in drawing and in physics.
 
