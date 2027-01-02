@@ -7,7 +7,7 @@ use slotmap::SlotMap;
 
 use super::{Moment, Scene, Squad};
 use crate::combat::{
-    controller::{ClusterKey, InCluster},
+    controller::{Class, ClusterKey, InCluster},
     shapes::{OrientedBox, Place, Segment, clusters as find_clusters},
 };
 
@@ -60,6 +60,13 @@ pub struct Cluster {
 }
 
 impl Cluster {
+    /// The number of the box of a cluster in a [`Group`](crate::combat::shapes::Group) of shapes, such as those that a
+    /// way has to stay in.
+    pub fn shape_id() -> u16 {
+        // The lower half of the same checksum that names of classes have.
+        Class::named("Combat Cluster Shape").0 as u16
+    }
+
     /// Where a position is as seen from the box: how far from its middle, as a part of the way to its edges.
     pub fn position_of(&self, position: Vec3) -> Option<InCluster> {
         let OrientedBox { axes, center, half_size } = self.bounds?;
@@ -161,5 +168,36 @@ impl Squad {
             }
             self.clusters.push(copy);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use glam::Vec3;
+
+    use super::{Cluster, ClusterSettings, OrientedBox};
+
+    #[test]
+    fn a_way_ends_at_the_edge() {
+        let bounds = OrientedBox::around(&[Vec3::ZERO], 0.0, Vec3::splat(100.0));
+        let cluster = Cluster { bounds: Some(bounds), ..Cluster::default() };
+        let mut end = Vec3::new(0.0, 400.0, 0.0);
+        assert!(cluster.cut_way(Vec3::ZERO, &mut end));
+        assert!((end - Vec3::new(0.0, 100.0, 0.0)).length() < 1e-3);
+        // From outside, one may go anywhere.
+        let mut end = Vec3::ZERO;
+        assert!(!cluster.cut_way(Vec3::new(0.0, 400.0, 0.0), &mut end));
+        assert_eq!(end, Vec3::ZERO);
+        let position = cluster.position_of(Vec3::new(50.0, -25.0, 0.0)).unwrap();
+        assert!((position.part - Vec3::new(0.5, -0.25, 0.0)).length() < 1e-5);
+    }
+
+    #[test]
+    fn who_was_together_stays_together_longer() {
+        let mut keys = slotmap::SlotMap::<super::ClusterKey, ()>::with_key();
+        let [one, other] = [keys.insert(()), keys.insert(())].map(Some);
+        let settings = ClusterSettings::default();
+        let factors = [[None, None], [one, one], [one, other], [None, one]];
+        assert_eq!(factors.map(|clusters| settings.distance_factor(clusters)), [1.0, 0.5, 1.33, 0.75]);
     }
 }

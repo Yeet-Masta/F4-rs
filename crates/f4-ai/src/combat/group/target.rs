@@ -335,3 +335,72 @@ impl Target {
         self.marks = other.marks;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_world::{
+        ActorKey,
+        time::{Clock, TimeStamp},
+    };
+    use glam::Vec3;
+    use slotmap::KeyData;
+
+    use super::{KnowledgeSettings, Place, Target};
+    use crate::detection::Levels;
+
+    fn at(seconds: f32) -> Clock {
+        let mut clock = Clock::default();
+        clock.advance(seconds);
+        clock
+    }
+
+    fn target() -> Target {
+        Target::new(ActorKey::from(KeyData::from_ffi(1 << 32 | 1)), 100.0)
+    }
+
+    fn place(x: f32) -> Place {
+        Place { position: Vec3::X * x, space: None }
+    }
+
+    #[test]
+    fn who_is_hidden_is_only_suspicious() {
+        let mut target = target();
+        assert_eq!((target.stealth_points, target.level()), (99.0, Levels::NONE));
+        target.levels = Levels { sight: 30, sound: 90 };
+        assert_eq!(target.level(), 0);
+        target.stealth_points = 0.0;
+        assert_eq!(target.level(), 30);
+        target.set_lost(true, at(1.0));
+        assert_eq!(target.level(), 0);
+        target.levels.sight = -4;
+        assert_eq!(target.level(), -4);
+    }
+
+    #[test]
+    fn what_was_seen_later_counts() {
+        let (mut ours, mut theirs) = (target(), target());
+        ours.set_known(place(1.0), at(5.0));
+        ours.set_attacked(place(2.0), 65.0, at(2.0));
+        theirs.set_known(place(3.0), at(4.0));
+        theirs.set_attacked(place(4.0), 50.0, at(6.0));
+        theirs.set_lost(true, at(7.0));
+        (ours.attackers, theirs.attackers) = (1, 2);
+
+        ours.merge(&theirs);
+        assert_eq!((ours.known.place, ours.attacked.place), (place(1.0), place(4.0)));
+        assert_eq!((ours.stealth_points, ours.attackers, ours.is_lost()), (50.0, 3, true));
+        assert_eq!(ours.lost_at, TimeStamp::now(at(7.0)));
+    }
+
+    #[test]
+    fn only_a_confirmed_target_is_suspected_somewhere() {
+        let (mut target, settings) = (target(), KnowledgeSettings::default());
+        target.set_attacked(place(0.0), 65.0, at(10.0));
+        assert!(!target.is_suspected_at(&place(100.0), &settings, at(11.0)));
+        target.marks.insert(super::Marks::CONFIRMED);
+        assert!(target.is_suspected_at(&place(100.0), &settings, at(11.0)));
+        // Farther away than 192 units, or after 15 seconds, it is somebody else or somewhere else.
+        assert!(!target.is_suspected_at(&place(192.0), &settings, at(11.0)));
+        assert!(!target.is_suspected_at(&place(100.0), &settings, at(25.0)));
+    }
+}

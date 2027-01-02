@@ -275,10 +275,11 @@ impl Fights<Squad> {
         self.groups().filter(move |(_, squad)| squad.is_target(target))
     }
 
-    /// Everybody in groups that are not searching, such as for somebody who wants to know whether they are in a fight.
-    pub fn open_fighters(&self, scene: &impl Scene) -> Vec<ActorKey> {
-        let open = self.groups().filter(|(_, squad)| squad.hunt.is_none());
-        open.flat_map(|(_, squad)| squad.members()).filter(|&member| scene.is_there(member)).collect()
+    /// Everybody whose group fights somebody and is not searching for lost targets.
+    /// [`count_against`](Self::count_against) counts those who search as well.
+    pub fn attackers_of(&self, target: ActorKey, scene: &impl Scene) -> Vec<ActorKey> {
+        let groups = self.against(target).filter(|(_, squad)| squad.hunt.is_none());
+        groups.flat_map(|(_, squad)| squad.members()).filter(|&member| scene.is_there(member)).collect()
     }
 
     /// Puts all groups in order after a save was loaded. Gives how many people fight.

@@ -764,3 +764,79 @@ fn sort_by_weight(places: &mut [(f32, Place)]) {
     sort_by_weight(before);
     sort_by_weight(&mut after[1..]);
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_world::{ActorKey, time::Clock};
+    use glam::Vec3;
+    use slotmap::KeyData;
+
+    use super::{ClueKind, ClueState, Hunt, HuntSettings, Importance, NewClue, Place, full_turn, sort_by_weight};
+
+    fn at(seconds: f32) -> Clock {
+        let mut clock = Clock::default();
+        clock.advance(seconds);
+        clock
+    }
+
+    fn actor(number: u64) -> ActorKey {
+        KeyData::from_ffi(1 << 32 | number).into()
+    }
+
+    fn clue(x: f32, kind: ClueKind) -> NewClue {
+        NewClue { place: Place { position: Vec3::X * x, space: None }, kind, radius: 0.0 }
+    }
+
+    #[test]
+    fn some_clues_matter_more_than_others() {
+        let settings = HuntSettings::default();
+        let importance = [ClueKind::Alert, ClueKind::Event, ClueKind::Lost, ClueKind::Attack]
+            .map(|kind| settings.importance(kind).unwrap());
+        assert_eq!(
+            importance,
+            [Importance::Standard, Importance::Important, Importance::Critical, Importance::Critical]
+        );
+    }
+
+    #[test]
+    fn a_better_clue_takes_the_place_of_others() {
+        let settings = HuntSettings::default();
+        let mut hunt = Hunt::new(&settings, at(0.0));
+        let mut add = |who, new, seconds| {
+            hunt.add_clue(actor(who), new, None, &settings, at(seconds));
+            hunt.clues().iter().filter(|clue| clue.opened_at().is_some()).count()
+        };
+        assert_eq!(add(1, clue(0.0, ClueKind::Event), 0.0), 1);
+        // A noise has 35 points and an attack 60, so after 25 seconds both are worth the same.
+        assert_eq!(add(2, clue(100.0, ClueKind::Attack), 0.0), 1);
+        assert_eq!(add(1, clue(0.0, ClueKind::Event), 25.0), 1);
+        assert_eq!(hunt.clues().last().unwrap().kind, ClueKind::Attack);
+        hunt.add_clue(actor(1), clue(0.0, ClueKind::Event), None, &settings, at(25.5));
+        assert_eq!(hunt.clues().last().unwrap().kind, ClueKind::Event);
+        // Far apart, both stay, but each person has one of a kind.
+        hunt.add_clue(actor(1), clue(128.0, ClueKind::Lost), None, &settings, at(26.0));
+        hunt.add_clue(actor(1), clue(900.0, ClueKind::Event), None, &settings, at(26.0));
+        let open: Vec<_> = hunt.clues().iter().filter(|clue| clue.state != ClueState::Replaced).collect();
+        assert_eq!(open.iter().map(|clue| clue.kind).collect::<Vec<_>>(), [ClueKind::Lost, ClueKind::Event]);
+        assert_eq!(open[1].radius, 64.0);
+    }
+
+    #[test]
+    fn the_heaviest_place_comes_last() {
+        let place = |x| Place { position: Vec3::X * x, space: None };
+        let mut places: Vec<_> =
+            [3.0, 1.0, 2.0, 9.0, 0.5].into_iter().zip([1.0, 2.0, 3.0, 4.0, 5.0].map(place)).collect();
+        sort_by_weight(&mut places);
+        assert_eq!(places.iter().map(|(weight, _)| *weight).collect::<Vec<_>>(), [0.5, 1.0, 2.0, 3.0, 9.0]);
+        // Of two that are as heavy, the pivot goes to the end.
+        let mut places = [(1.0, place(1.0)), (1.0, place(2.0))];
+        sort_by_weight(&mut places);
+        assert_eq!(places.map(|(_, place)| place.position.x), [2.0, 1.0]);
+    }
+
+    #[test]
+    fn angles_are_never_negative() {
+        assert!((full_turn(-1.0) - 5.283_185).abs() < 1e-5);
+        assert!((full_turn(7.0) - 0.716_815).abs() < 1e-5);
+    }
+}

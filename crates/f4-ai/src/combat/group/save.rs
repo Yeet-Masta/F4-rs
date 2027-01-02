@@ -381,3 +381,31 @@ fn invalid(problem: impl Into<String>) -> Error {
     // The reader of saves does not say where it is.
     Error::Invalid { position: 0, problem: problem.into() }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_world::time::{Clock, TimeStamp};
+
+    use super::{ClueState, clue_kind, clue_state, kind_number, who_is_left};
+
+    #[test]
+    fn what_became_of_a_clue_is_in_its_time() {
+        let mut clock = Clock::default();
+        clock.advance(10.0);
+        assert_eq!(clue_state(f32::MAX, clock), ClueState::Investigated);
+        assert_eq!(clue_state(f32::MIN, clock), ClueState::Replaced);
+        assert_eq!(clue_state(-4.0, clock), ClueState::Open(TimeStamp::from_now(-4.0, clock)));
+    }
+
+    #[test]
+    fn there_are_four_kinds_of_clues() {
+        assert!((0..4).all(|number| kind_number(clue_kind(number).unwrap()) == number));
+        assert!(clue_kind(4).is_err());
+    }
+
+    #[test]
+    fn the_last_one_takes_the_place_of_who_is_gone() {
+        assert_eq!(who_is_left(vec![Some(1), None, Some(3), Some(4)]), [1, 4, 3]);
+        assert_eq!(who_is_left(vec![None, Some(2), None::<i32>]), [2]);
+    }
+}

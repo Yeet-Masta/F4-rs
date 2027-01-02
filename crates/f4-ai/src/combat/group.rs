@@ -437,7 +437,7 @@ impl Squad {
     }
 
     fn should_forget(&self, target: &Target, scene: &impl Scene, settings: &SquadSettings, clock: Clock) -> bool {
-        let &SquadSettings { ref knowledge, ref stealth, .. } = settings;
+        let SquadSettings { knowledge, stealth, .. } = settings;
         let Target { actor, .. } = *target;
         if !scene.is_there(actor) {
             return true;

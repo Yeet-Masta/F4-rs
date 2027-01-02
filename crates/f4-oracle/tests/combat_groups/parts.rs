@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use f4_ai::{
     combat::{
         board::keys,
-        controller::{Fights, Group, GroupId, Loaded, MusicSettings},
-        group::{Engaged, Importance, Squad, Target},
+        controller::{Class, Fights, Group, GroupId, Loaded, MusicSettings},
+        group::{Cluster, Engaged, Importance, Squad, Target},
     },
     detection::Levels,
 };
@@ -22,7 +22,7 @@ use super::{
     fights::{Both, NEWEST, Written, cases, describe, go_through, save, save_theirs, sort_board},
     original::{Original, listed, play, squad},
     stage::Object,
-    world::{PEOPLE, Store, actor, door, who},
+    world::{PEOPLE, PLAYER, Store, actor, door, who},
 };
 
 type PlaceOfGame = ([f32; 4], usize);
@@ -310,6 +310,37 @@ proptest! {
         prop_assert_eq!(settings.should_play(battles, is_playing), expected);
     }
 
+    /// Which groups fight somebody, and who of those who fight the player does not search.
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn groups_and_people_by_what_they_do(seed: u32, steps in 5_usize..50) {
+        type All = unsafe extern "win64" fn(usize, usize, usize) -> u32;
+
+        let mut game = game();
+        let mut dice = Random::new(!seed);
+        let Some((both, ..)) = some_groups(&mut game, &mut dice, seed, steps)? else { return Ok(()) };
+        let target = dice.below(PEOPLE as u32) as usize;
+        if !both.world.people[target].is_there {
+            return Ok(());
+        }
+        let (manager, person) = (both.theirs.manager(), both.theirs.person(target));
+        let mut counts = [0_u32; 2];
+        // SAFETY: two instances of `ForEachCombatGroupTargetingActor` and `ForEachCombatGroupMember`, whose functions
+        // are replaced by some that only note what they get. The second counts everybody who fights the player.
+        unsafe {
+            play(&mut game, |game| {
+                game.function::<All>(0x1_406d_fc10)(manager, 0, person);
+                game.function::<All>(0x1_40f0_07a0)(manager, (&raw mut counts).expose_provenance(), 0);
+            });
+        }
+        let (groups, people) = both.theirs.take_visits();
+        prop_assert_eq!(both.fights.against(actor(target)).map(|(id, _)| id.0).collect::<Vec<_>>(), groups);
+        let player = actor(PLAYER);
+        prop_assert_eq!(both.fights.count_against(player), counts[1] as usize);
+        let attackers = both.fights.attackers_of(player, &both.world);
+        prop_assert_eq!(attackers.into_iter().map(who).collect::<Vec<_>>(), people);
+    }
+
     /// Who walks that is far from the player, and for how long.
     #[test]
     #[ignore = "needs the game's executable"]
@@ -409,6 +440,20 @@ proptest! {
         [&mut ours, &mut theirs].into_iter().for_each(|data| sort_board(data, left, &store, clock));
         prop_assert!(ours == theirs, "{}", describe(&ours, &theirs));
     }
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn numbers_of_clusters() {
+    let game = game();
+    // SAFETY: `GetShapeID` and `GetObjectType` of `CombatCluster`, which look at nothing.
+    let (shape, class) = unsafe {
+        (
+            game.function::<unsafe extern "win64" fn(usize) -> u16>(0x1_4102_5450)(0),
+            game.function::<unsafe extern "win64" fn() -> u32>(0x1_4102_5620)(),
+        )
+    };
+    assert_eq!((Cluster::shape_id(), Class::named("CombatCluster").0), (shape, class));
 }
 
 /// Lets the game read a group into one that it makes. Gives it, and how much was read.

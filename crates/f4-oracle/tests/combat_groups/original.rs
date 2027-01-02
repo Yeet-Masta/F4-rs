@@ -36,6 +36,8 @@ struct Script {
     area_functions: usize,
     /// Who walked far away, and for how long.
     walks: Vec<(usize, f32)>,
+    /// The groups and the people that the game went through for somebody.
+    visits: (Vec<u32>, Vec<usize>),
     /// How often the game asked what time it is.
     ticks: i64,
 }
@@ -575,6 +577,18 @@ mod stand_ins {
             script.ticks
         })
     }
+    pub unsafe extern "win64" fn visit_group(_: usize, group: usize) -> u32 {
+        const GO_ON: u32 = 1;
+        // SAFETY: a group of the game begins with its number.
+        script(|script| script.visits.0.push(unsafe { *at::<u32>(group) }));
+        GO_ON
+    }
+    pub extern "win64" fn visit_person(_: usize, person: usize) {
+        script(|script| {
+            let who = script.who(person);
+            script.visits.1.push(who);
+        });
+    }
     pub extern "win64" fn is_on_way(_: usize) -> bool {
         true
     }
@@ -684,6 +698,8 @@ mod stand_ins {
             (0x1_4108_5d30, nothing as _),
             (0x1_4108_56b0, nothing as _),
             (0x1_40fe_3ab0, nothing as _),
+            (0x1_406e_01a0, visit_group as _),
+            (0x1_40f0_12f0, visit_person as _),
             (0x1_40da_f800, is_on_way as _),
             (0x1_40d7_c920, walk as _),
             (0x1_40ef_bcc0, nothing as _),
@@ -781,6 +797,7 @@ impl Original {
             areas: Vec::new(),
             area_functions: area.as_ptr().expose_provenance(),
             walks: Vec::new(),
+            visits: (Vec::new(), Vec::new()),
             ticks: 0,
         });
         let others = spaces.into_iter().chain([race, near, board]).collect();
@@ -951,6 +968,11 @@ impl Original {
     /// Who walked, and for how long.
     pub fn take_walks(&self) -> Vec<(usize, f32)> {
         script(|script| std::mem::take(&mut script.walks))
+    }
+
+    /// The groups and the people that the game went through.
+    pub fn take_visits(&self) -> (Vec<u32>, Vec<usize>) {
+        script(|script| std::mem::take(&mut script.visits))
     }
 
     /// Puts people into a group, or into one that is not there, as the world says.

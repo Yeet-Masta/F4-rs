@@ -167,3 +167,63 @@ impl Squad {
         self.stealth_timer = Timer::start(INTERVAL, clock);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_world::{
+        ActorKey,
+        time::{Clock, TimeStamp},
+    };
+    use slotmap::KeyData;
+
+    use super::{StealthSettings, Target};
+    use crate::detection::Levels;
+
+    fn target(levels: Levels, stealth_points: f32) -> Target {
+        let actor = ActorKey::from(KeyData::from_ffi(1 << 32 | 1));
+        Target { levels, stealth_points, ..Target::new(actor, 100.0) }
+    }
+
+    #[test]
+    fn who_is_seen_well_enough_is_found_at_once() {
+        let settings = StealthSettings::default();
+        let seen = Levels { sight: 26, sound: -5 };
+        let mut somebody = target(seen, 80.0);
+        assert_eq!(settings.noticed(&mut somebody, true, 1e9), Levels::NOTHING);
+        assert_eq!(settings.noticed(&mut somebody, false, 1e9), seen);
+        assert_eq!(somebody.stealth_points, 0.0);
+
+        // Loud people are only found if they are not farther away than 512 units.
+        let heard = Levels { sight: -5, sound: 31 };
+        assert_eq!(settings.noticed(&mut target(heard, 80.0), false, 513.0 * 513.0), Levels::NOTHING);
+        assert_eq!(settings.noticed(&mut target(heard, 80.0), false, 512.0 * 512.0), heard);
+    }
+
+    #[test]
+    fn points_go_down_to_a_limit() {
+        let settings = StealthSettings::default();
+        // 10 * 3 points each second.
+        assert_eq!(settings.drained(&target(Levels { sight: 10, sound: 0 }, 50.0), 0.5), 35.0);
+        // 20 * 1.5 points each second, but 20 stay with who is only heard.
+        assert_eq!(settings.drained(&target(Levels { sight: 0, sound: 20 }, 50.0), 2.0), 20.0);
+        assert_eq!(settings.drained(&target(Levels { sight: 0, sound: 20 }, 15.0), 2.0), 15.0);
+    }
+
+    #[test]
+    fn points_come_back_once_all_traces_are_old() {
+        let settings = StealthSettings::default();
+        let mut clock = Clock::default();
+        clock.advance(1000.0);
+        let mut lost = target(Levels::NOTHING, 40.0);
+        lost.detected.at = TimeStamp::from_now(-900.0, clock);
+        // 10 points each second, or 5 if somebody is half as near as can be, and never fewer than 1.
+        assert_eq!(settings.regained(&lost, 0.0, false, 0.1, clock), 41.0);
+        assert_eq!(settings.regained(&lost, 0.5, false, 0.1, clock), 40.5);
+        assert_eq!(settings.regained(&lost, 1.0, false, 0.1, clock), 40.1);
+        assert_eq!(settings.regained(&lost, 0.0, false, 10.0, clock), 100.0);
+        // After an attack nobody waits for 20 seconds to get the 60 points in the next 6. They come slowly from the
+        // beginning, 60 in 26 seconds.
+        lost.attacked.at = TimeStamp::from_now(-0.01, clock);
+        assert!((settings.regained(&lost, 0.0, false, 0.1, clock) - 40.23).abs() < 0.02);
+    }
+}
