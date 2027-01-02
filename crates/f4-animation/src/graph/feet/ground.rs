@@ -511,6 +511,23 @@ mod tests {
         assert_eq!((shift.shift.z, shift.is_grounded), (heights[1], false));
     }
 
+    #[test]
+    fn a_body_can_follow_a_slope_in_one_direction_only() {
+        let mut info = feet().info;
+        let normal = Vec3::new(-0.3, -0.2, 1.0).normalize();
+        let mut leans = |ahead: f32, aside: f32| {
+            (info.align_ahead, info.align_aside) = (ahead, aside);
+            let mut legs = info.stand(1.0);
+            legs.iter_mut().for_each(|leg| leg.normal = normal);
+            info.slope(&legs, &Placement::IDENTITY)
+        };
+        assert!(leans(1.0, 1.0).abs_diff_eq(normal, 1e-6));
+        let (ahead, aside) = (leans(1.0, 0.0), leans(0.0, 1.0));
+        assert!(ahead.x.abs() < 1e-6 && ahead.y < -0.1, "{ahead}");
+        assert!(aside.y.abs() < 1e-6 && aside.x < -0.1, "{aside}");
+        assert!(leans(0.0, 0.0).abs_diff_eq(Vec3::Z, 1e-6));
+    }
+
     /// As in the original, [`Stand::turn`] then says what it did before, though nothing turns.
     #[test]
     fn a_body_keeps_its_last_turn_on_ground_that_is_nearly_even() {

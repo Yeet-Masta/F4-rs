@@ -1,6 +1,6 @@
 # 2-menu-mods: mods on the disk, in the menu (U33)
 
-Slice 33 of `2-map-interface.md`. No new dependency. Begun at `claude/2-train15`, which is part of this branch until it is in `main`.
+Slice 33 of `2-map-interface.md`. No new dependency.
 
 Changed outside the files of the brief: `crates/f4-oracle/tests/menu_start/border.rs` and `ours.rs`, a field for the folder with the mods and the new `Host` in place of `manage_mods`. Nothing that these tests compare changed.
 

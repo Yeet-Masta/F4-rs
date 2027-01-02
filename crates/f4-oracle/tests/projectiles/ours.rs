@@ -3,8 +3,8 @@
 use f4_core::{maths::Transform, random::Random};
 use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
 use f4_gameplay::projectile::{
-    Charge, Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Person, Projectile, Rules, Shooter, Shot, State,
-    Struck, Surroundings, Target,
+    Charge, Contact, Design, Event, Impact, Moment, Muzzle, OnHit, Passerby, Person, Projectile, Rules, Shooter, Shot,
+    Stance, State, Struck, Surroundings, Target,
     contact::{Material, Ricochet},
 };
 use f4_oracle::game::Game;
@@ -48,6 +48,8 @@ pub struct Around {
     pub ricochet: Option<Ricochet>,
     /// How many percent of arrows a shield lets fall down.
     pub shield_chance: f32,
+    /// What the weapon says happens to its shots, and how wide their marks are.
+    pub of_weapon: Option<(OnHit, [f32; 2])>,
     pub water: Option<f32>,
     pub ground: Option<f32>,
     /// How many percent of mines notice the player, who is the last of the references.
@@ -80,6 +82,7 @@ impl Around {
             has_heights: false,
             ricochet: None,
             shield_chance: 0.0,
+            of_weapon: None,
             water: None,
             ground: None,
             traits: vec![Traits::default(); references.len()],
@@ -201,7 +204,8 @@ impl Around {
             material: (wall.material > 0).then(|| Material {
                 kind: Link::<MaterialType>::new(FormId(3)),
                 holds_arrows: wall.material == 2,
-                result: None,
+                result: self.of_weapon.map(|(result, _)| result).filter(|&result| result != OnHit::Undecided),
+                mark_widths: self.of_weapon.map(|(_, widths)| widths),
             }),
             struck,
         }
@@ -255,6 +259,12 @@ impl Surroundings for Around {
     /// Nobody in the test has a height, so that cones see only where they met somebody.
     fn heights(&self, reference: ReferenceKey) -> Option<[Vec3; 3]> {
         self.has_heights.then(|| [self.place_of(self.index(reference)); 3])
+    }
+
+    fn stance(&self, shooter: ReferenceKey) -> Option<Stance> {
+        let index = self.index(shooter);
+        let [pitch, _, heading]: [f32; 3] = get(self.references[index], at::ANGLE);
+        Some(Stance { position: self.place_of(index), heading, pitch })
     }
 
     fn water_level(&self, _place: Vec3) -> Option<f32> {
@@ -345,7 +355,15 @@ pub fn seen_by_ours(around: &Around, events: &[Event]) -> Vec<Seen> {
                 seen.push(Seen::Spun { spin: push.spin * push.force });
             }
             // Only ours says these in this way. Where they matter, a test looks at them itself.
-            Event::PassedBy { .. } | Event::ShowedTrail | Event::Cast { .. } => {}
+            Event::PassedBy { .. }
+            | Event::ShowedTrail
+            | Event::Cast { .. }
+            | Event::Started(_)
+            | Event::Sounded
+            | Event::Silenced
+            | Event::Left(_)
+            | Event::Poisoned { .. }
+            | Event::Fixed => {}
         }
     }
     seen
