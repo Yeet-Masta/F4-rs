@@ -197,7 +197,7 @@ fn there(person: &Person<'_>, step: &Step) -> bool {
 
 /// Whether the game cannot tell things apart here that the port can: two stacks with the same parts that only differ in
 /// being worn join when one comes off, and then the game does not find the one that it was told.
-fn is_confusing(person: &Person<'_>) -> bool {
+pub fn is_confusing(person: &Person<'_>) -> bool {
     person.inventory.held().iter().any(|held| {
         let stacks = held.stacks();
         let is_same =
@@ -214,7 +214,7 @@ fn wears_two_of_a_kind(person: &Person<'_>) -> bool {
 
 /// Fails at the first thing that both do not tell alike, and shows the kinds of what came before.
 #[track_caller]
-fn same_deeds(ours: &[Deed], theirs: &[Deed], at: &str) {
+pub fn same_deeds(ours: &[Deed], theirs: &[Deed], at: &str) {
     let same = ours.iter().zip(theirs).take_while(|(ours, theirs)| ours == theirs).count();
     let short = |deeds: &[Deed]| {
         let short = |deed: &Deed| match deed {

@@ -57,6 +57,8 @@ const INTERFACE: usize = 0x1_458d_4980;
 const ALL_FORMS: usize = 0x1_458c_f080;
 const MENUS: usize = 0x1_458d_0898;
 const SAVES: usize = 0x1_45a7_3360;
+/// The setting `bDisableGearedUp:General`.
+const WEARS_NO_WEAPONS: usize = 0x1_4371_54d8;
 
 /// The number by which the game finds them.
 const HANDLE: u32 = 5;
@@ -97,6 +99,7 @@ pub struct Person<'a> {
     pub game: &'a Game,
     pub actor: Address,
     body: Address,
+    pub base: Address,
     pub holder: Holder,
     pub race: &'static Form<Race>,
     pub gear: Gear,
@@ -106,6 +109,8 @@ pub struct Person<'a> {
     pub truth: Truth,
     pub can_wait: bool,
     pub has_weapon_out: bool,
+    pub shown_weapons: u8,
+    pub wears_weapons: bool,
     pub special: SpecialForms,
     optional: Vec<Link<EquipSlot>>,
     for_items: Vec<Link<EquipSlot>>,
@@ -149,11 +154,11 @@ pub struct ByNumber(pub u32);
 
 impl Judge for ByNumber {
     fn damage_per_second(&self, weapon: FormId, parts: Option<&Assembly>) -> f32 {
-        stand_ins::damage_per_second(weapon, parts.map_or(0, |parts| parts.parts.len()))
+        stand_ins::damage_per_second(weapon, parts.is_some())
     }
 
-    fn has_animations(&self, weapon: FormId, _: Option<&Assembly>) -> bool {
-        stand_ins::has_animations(weapon, self.0)
+    fn has_animations(&self, _: FormId, _: Option<&Assembly>) -> bool {
+        stand_ins::has_animations(self.0)
     }
 }
 
@@ -211,10 +216,14 @@ pub fn with_game(action: impl FnOnce(&'static Loaded, &Game)) {
         *game.global::<Address>(SAVES) = zeros(0x1000);
         *game.global::<Address>(INTERFACE) = call!(game, 0x1_40d4_5280, fn(Address) -> Address, zeros(0xd0));
     }
-    action(loaded, &game);
+    // SAFETY: the signature of `ActorUtils::CalculateDamageTypeResistances`, which a test of its own needs.
+    unsafe {
+        game.with_replaced(0x1_40ca_6040, stand_ins::change_resistances as *const _, |game| action(loaded, game));
+    }
     // SAFETY: as above.
     unsafe {
         *has_no_number = false;
+        *game.global::<bool>(WEARS_NO_WEAPONS) = true;
         for global in [ALL_FORMS, MANAGER, MENUS, SAVES, INTERFACE].into_iter().chain(THE_PLAYER) {
             *game.global::<Address>(global) = 0;
         }
@@ -252,6 +261,7 @@ impl<'a> Person<'a> {
         const ADD_WORN: usize = 0x378;
         const REMOVE_ALL_WORN: usize = 0x3a8;
         const SET_FIXED: usize = 0x390;
+        const WEAR_OUTFIT: usize = 0x370;
         const GET_BODY: [usize; 2] = [0x508, 0x510];
 
         let forms = &loaded.forms;
@@ -268,6 +278,7 @@ impl<'a> Person<'a> {
         table[ADD_WORN / 8] = if is_player { 0x1_40eb_8e80 } else { 0x1_40dc_0530 };
         table[REMOVE_ALL_WORN / 8] = 0x1_40d8_e5c0;
         table[SET_FIXED / 8] = 0x1_40da_45c0;
+        table[WEAR_OUTFIT / 8] = 0x1_40dc_0310;
         for place in GET_BODY {
             table[place / 8] = body_of as *const () as usize;
         }
@@ -316,6 +327,14 @@ impl<'a> Person<'a> {
                 *game.global::<Address>(global) = if is_player { actor } else { zeros(0x1000) };
             }
         }
+        let (shown_weapons, wears_weapons) = (random.below(4) as u8, chance(random, 3));
+        write(base, 0x23e, shown_weapons);
+        // SAFETY: the game has the value of a setting there.
+        unsafe { *game.global::<bool>(WEARS_NO_WEAPONS) = !wears_weapons };
+        let weapons = random.below(4) as u8;
+        for place in 0..weapons {
+            write(body, usize::from(place) * PART_SIZE + 0xb40, 1_usize);
+        }
         let flags = |slot: &Form<EquipSlot>| read::<u32>(loaded.address(slot.id), 0x38);
         let with = |flag: u32| {
             let slots = forms.equip_slots.iter().filter(|slot| flags(slot) & flag != 0);
@@ -341,11 +360,14 @@ impl<'a> Person<'a> {
             race,
             gear: Gear { in_use: is_near.then(Vec::new), ..Gear::default() },
             inventory: Inventory::default(),
-            shown: Shown { armor: [None; 32], weapons: 0 },
+            shown: Shown { armor: [None; 32], weapons },
             skin: Some(skin),
             truth,
             can_wait,
             has_weapon_out,
+            shown_weapons,
+            wears_weapons,
+            base,
             special: SpecialForms::find(forms),
             optional: with(1 << 1),
             for_items: with(1 << 2),
@@ -372,13 +394,13 @@ impl<'a> Person<'a> {
             holder: &self.holder,
             race: &self.race.data,
             skin: self.skin,
-            shown_weapons: 0,
+            shown_weapons: self.shown_weapons,
             can_wait: self.can_wait,
             is_in_power_armor: self.truth.is_in_power_armor,
             fights_from_furniture: self.truth.fights_from_furniture,
             has_weapon_out: self.has_weapon_out,
             shines: self.truth.shines,
-            wears_weapons: false,
+            wears_weapons: self.wears_weapons,
             takes_stimpaks: false,
             is_robot: false,
         };

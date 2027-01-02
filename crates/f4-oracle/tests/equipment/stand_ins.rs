@@ -63,12 +63,45 @@ pub fn is_attacking(place: u32, seed: u32) -> bool {
     is_so(seed, place.wrapping_add(77), 5)
 }
 
-pub fn has_animations(weapon: FormId, seed: u32) -> bool {
-    !is_so(seed, weapon.0 ^ 0x55, 6)
+/// Whether a race has animations for a weapon, and whether it has any for weapons. Here, that is the same for all weapons.
+fn animations(seed: u32) -> [bool; 2] {
+    [!is_so(seed, 0x55, 3), !is_so(seed, 0x66, 2)]
 }
 
-pub fn damage_per_second(weapon: FormId, parts: usize) -> f32 {
-    (weapon.0.wrapping_mul(0x9e37_79b1) >> 20) as f32 * 0.25 + parts as f32
+pub fn has_animations(seed: u32) -> bool {
+    let [for_this, for_any] = animations(seed);
+    for_this || !for_any
+}
+
+pub fn damage_per_second(weapon: FormId, has_parts: bool) -> f32 {
+    (weapon.0.wrapping_mul(0x9e37_79b1) >> 20) as f32 * 0.25 + f32::from(has_parts)
+}
+
+/// `BGSAnimationSubGraphDataSingleton::HasSubgraphData`, for labels and for anything.
+extern "win64" fn has_these_animations() -> bool {
+    animations(locked(&TRUTH).seed)[0]
+}
+
+extern "win64" fn has_any_animations() -> bool {
+    animations(locked(&TRUTH).seed)[1]
+}
+
+/// `CombatFormulas::CalcCombatWeaponDPS`.
+extern "win64" fn judge(_who: Address, _: Address, weapon: &[Address; 2]) -> f32 {
+    damage_per_second(id_of(weapon[0]), weapon[1] != 0)
+}
+
+/// Whether somebody took something from them.
+pub fn is_changed(seed: u32) -> bool {
+    is_so(seed, 0x77, 2)
+}
+
+extern "win64" fn was_changed() -> bool {
+    is_changed(locked(&TRUTH).seed)
+}
+
+extern "win64" fn power_armor_again(_who: Address) {
+    did(Deed::PowerArmorAgain);
 }
 
 /// What perks make of a number for armor.
@@ -194,7 +227,7 @@ extern "win64" fn light_off(_who: Address) {
     did(Deed::LightOff);
 }
 
-extern "win64" fn change_resistances(_who: Address) {
+pub extern "win64" fn change_resistances(_who: Address) {
     did(Deed::ResistancesChanged);
 }
 
@@ -382,6 +415,11 @@ extern "win64" fn remove(from: Address, handle: &mut u32, removal: Address) -> A
 }
 const FIRST_STACK: u32 = 0;
 
+/// `TESForm::IsReference`.
+extern "win64" fn itself(who: Address) -> Address {
+    who
+}
+
 /// `Actor::GetRace`.
 extern "win64" fn race(who: Address) -> Address {
     read(who, super::person::RACE)
@@ -440,7 +478,7 @@ pub fn comparable(deed: Deed, type_of: impl Fn(FormId) -> Option<f4_formats::plu
 
 /// Lets the game call all of these.
 pub fn replace(game: &mut Game) {
-    let functions: [(usize, *const c_void); 74] = [
+    let functions: [(usize, *const c_void); 78] = [
         // `TESForm::GetFormByNumericID` and the like are in `loaded`. `BGSEntryPoint::HandleEntryPoint`.
         (0x1_4056_0d00, ask_perks as _),
         // `TESObjectREFR_Events::SendEquip`, `ActorItemEquipped::NotifyOfEquip`.
@@ -500,7 +538,7 @@ pub fn replace(game: &mut Game) {
         // `PowerArmor::HandleAddWornItem`, `HandleUnequipArmor`, `ReEquipArmor`.
         (0x1_409c_be90, add_power_armor as _),
         (0x1_409c_c610, remove_power_armor as _),
-        (0x1_409c_b8b0, nothing as _),
+        (0x1_409c_b8b0, power_armor_again as _),
         // `Actor::ForceUpdateCachedMovementType`, `InitLightingPropertyPtr`, `IsRefractive`, `Get3D`.
         (0x1_40db_7dd0, change_weight as _),
         (0x1_40d7_0870, nothing as _),
@@ -528,13 +566,20 @@ pub fn replace(game: &mut Game) {
         (0x1_401a_4050, nothing as _),
         (0x1_401a_4fd0, nothing as _),
         (0x1_40d6_0120, nothing as _),
-        // `QueuedItem::QueueFiles`, `QueuedFile::GetAllChildrenFinished`, `IOManager::TryCancelTask`.
+        // `QueuedItem::QueueFiles`, `QueuedFile::GetAllChildrenFinished`.
         (0x1_40e8_5c20, read_models as _),
         (0x1_41ca_7d20, are_read as _),
         // `ActorEquipManager::UseObject`, and `MagicItem::Preload` and `Unload`.
         (0x1_40e1_d100, use_with_animation as _),
-        (0x1_40ca_6040, change_resistances as _),
+        // What decides which weapon is the best.
+        (0x1_4003_08d0, has_these_animations as _),
+        (0x1_4003_09c0, has_any_animations as _),
+        (0x1_4065_f920, judge as _),
         (0x1_4089_ef90, nothing as _),
+        // `BGSSaveLoadGame::GetChange`, which is asked whether somebody changed what the dead have.
+        (0x1_40cd_cf40, was_changed as _),
+        // `IOManager::TryCancelTask`.
+        (0x1_41ca_35a0, nothing as _),
         // `Actor::PerformAction`.
         (0x1_40e0_4fb0, change_gun as _),
         // `BGSSaveLoadGame::RemoveChanges`, for what is made from parts.
@@ -547,7 +592,8 @@ pub fn replace(game: &mut Game) {
 }
 
 /// The functions that somebody has in their table, by their place in it.
-pub const OWN: [(usize, *const ()); 8] = [
+pub const OWN: [(usize, *const ()); 9] = [
+    (0x190, itself as *const ()),
     (0x488, race as *const ()),
     (0x368, remove as *const ()),
     (0x600, is_dead as *const ()),

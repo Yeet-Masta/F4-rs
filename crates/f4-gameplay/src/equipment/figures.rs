@@ -156,7 +156,7 @@ settings! {
     /// How rich somebody looks by what they wear.
     pub struct Clothing {
         /// For each cap that it costs.
-        per_cap: f32 = Game("fClothingArmorScale", 0.0),
+        per_cap: f32 = Game("fClothingArmorScale", 0.25),
         /// For each piece.
         per_piece: f32 = Game("fClothingArmorBase", 0.0),
     }
