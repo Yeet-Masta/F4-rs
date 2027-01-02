@@ -56,7 +56,7 @@ All together take 24 s in debug, on 8 threads. `F4_GRAPH_RUNS=12` runs each char
 
 Both are repaired here.
 
-1. **What plays between two states began again too seldom.** The C++ of `hkbGeneratorTransitionEffect::activate` has the comparison wrong, and the machine code says it: what plays already begins again, even if the transition lets others go on.
+1. **What plays between two states began again at the wrong times**: always, unless the transition resets. In the game it does whenever it played already. The C++ of `hkbGeneratorTransitionEffect::activate` has the comparison wrong, and the machine code says it (it compares with 1, which `computeSelfTransitionMode` only gives for what does not play yet).
 2. **A modifier that is switched off or on by a variable was heard only once.** In the game it stays noted until the list of what is active is made again. The seed of a person was off by 1.5 ms of a clip after 668 steps.
 
 ### Planted errors
