@@ -335,16 +335,20 @@ const FOR_CHILDREN: u32 = 1 << 29;
 /// Makes terminals and furniture of all kinds.
 fn add_seats(game: &Game, all: &mut Vec<Kind>, random: &mut Random, keywords: &[u32; label::COUNT], water: usize) {
     for place in 0..30 {
-        let kind = [0, 1 << 30, 1 << 31, 3 << 30, 1 << 30][random.below(5) as usize];
+        let mut kind = [0, 1 << 30, 1 << 31, 3 << 30, 1 << 30][random.below(5) as usize];
         let mut marks = Vec::new();
         for label in [label::NO_WORKBENCH, label::POWER_ARMOR, label::NOT_FOR_PLAYER, label::NO_SEAT] {
             if random.below(5) == 0 {
                 marks.push(label);
             }
         }
+        let mut bench = [0, 0, 0, 2, 7, 8, 5][random.below(7) as usize];
+        if place == 7 {
+            // One has only the label that a seat is none.
+            (marks, kind, bench) = (vec![label::NO_SEAT], 1 << 30, 0);
+        }
         let mut data = labels(&marks.iter().map(|&place| keywords[place]).collect::<Vec<_>>());
         data.extend(number(b"MNAM", kind | 1));
-        let bench = [0, 0, 0, 2, 7, 8, 5][random.below(7) as usize];
         data.extend(field(b"WBDT", &[bench]));
         if place % 6 == 0 {
             data.extend(text(b"ATTX", "Rest"));

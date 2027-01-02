@@ -77,19 +77,21 @@ impl<S: Surroundings> Activation<'_, S> {
     /// Lets the player begin to pick a lock, or says why they cannot.
     pub(super) fn try_lock(&mut self, thing: ReferenceKey, lock: &Lock) {
         let player = self.player.key;
-        let has_lockpick =
-            self.labels.lockpick.is_some_and(|pick| self.surroundings.has_item(player, Link::new(pick.id)));
         let difficulty = self.difficulty(lock, None);
         let notice = match (difficulty, lock.key) {
             (Difficulty::NeedsKey, Some(key)) => Notice::NeedsThisKey(key),
             (Difficulty::NeedsKey, None) => Notice::OpensElsewhere,
             (Difficulty::NeedsTerminal, _) => Notice::NeedsTerminal,
             _ if difficulty.is_closed_for_good() => Notice::CannotBeOpened,
-            _ if !has_lockpick => Notice::HasNoLockpick,
+            _ if !self.has_lockpick(player) => Notice::HasNoLockpick,
             _ if !self.surroundings.can_pick(difficulty) => Notice::LockIsTooHard,
             _ => return self.requests.push(Request::PickLock { thing }),
         };
         self.show(notice);
+    }
+
+    pub(super) fn has_lockpick(&self, who: ActorKey) -> bool {
+        self.labels.lockpick.is_some_and(|pick| self.surroundings.has_item(who, Link::new(pick.id)))
     }
 
     pub(super) fn show(&mut self, notice: Notice) {

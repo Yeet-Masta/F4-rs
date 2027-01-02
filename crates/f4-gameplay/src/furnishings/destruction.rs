@@ -102,7 +102,7 @@ pub enum Effect {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Threat {
     /// How.
-    pub explosion: Option<Link<Explosion>>,
+    pub explosion: Link<Explosion>,
     /// For how many seconds people stay away.
     pub time: f32,
 }
@@ -216,7 +216,7 @@ impl Danger {
             return Some(threat);
         }
         let (damage, explosion) = self.damage_to_explosion(thing, percent, forms)?;
-        (damage < self.health).then_some(Threat { explosion: Some(explosion), time: self.threat_time })
+        (damage < self.health).then_some(Threat { explosion, time: self.threat_time })
     }
 
     /// How much damage something takes until it explodes, and how it does.
@@ -245,7 +245,7 @@ impl Danger {
                 time += (left - then) / self_damage as f32;
                 left = then;
                 if let Some(explosion) = stage.explosion.filter(|&explosion| self.is_large(explosion, forms)) {
-                    return Some(Threat { explosion: Some(explosion), time });
+                    return Some(Threat { explosion, time });
                 }
             }
             self_damage = stage.self_damage;

@@ -4,14 +4,12 @@ use f4_core::maths::{
     inverse,
     rotation::{AngleOrder, from_angles, to_angles},
 };
-use f4_forms::{Link, furnishing::Door};
+use f4_forms::furnishing::Door;
 use f4_world::{ReferenceKey, door};
 use glam::{Mat3, Vec3};
 
 use super::{Activation, Arrival, Fade, Remark, Request, Surroundings, Task, User};
-
-/// The flag of a door that opens as soon as somebody comes near.
-pub(super) const OPENS_BY_ITSELF: u8 = 1 << 1;
+use crate::furnishings::opening::OPENS_BY_ITSELF;
 
 impl<S: Surroundings> Activation<'_, S> {
     /// Lets somebody open or close a door, or go through it.
@@ -73,8 +71,7 @@ impl<S: Surroundings> Activation<'_, S> {
             self.try_lock(thing, &lock);
             return Some(false);
         }
-        let has_lockpick = self.labels.lockpick.is_some_and(|pick| self.surroundings.has_item(who, Link::new(pick.id)));
-        if !has_lockpick {
+        if !self.has_lockpick(who) {
             return Some(false);
         }
         if self.has_owner(thing) {
@@ -131,10 +128,7 @@ impl<S: Surroundings> Activation<'_, S> {
     /// from this one.
     fn arrival(&self, here: ReferenceKey, exit: &door::Door, opens_by_itself: bool) -> Option<Arrival> {
         let linked = || self.references.key(self.references.linked(here, None)?.id);
-        let door = Some(opens_by_itself)
-            .filter(|&is| is)
-            .and_then(|_| linked())
-            .or_else(|| self.references.other_door(here))?;
+        let door = opens_by_itself.then(linked).flatten().or_else(|| self.references.other_door(here))?;
         let [player, here, there] =
             [self.player.key.into(), here, door].map(|key| self.references.get(key).map(|it| (it.position, it.angle)));
         let (position, angle) = place_beyond(player?, here?, there?);

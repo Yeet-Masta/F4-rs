@@ -3,7 +3,7 @@
 use f4_formats::plugin::Tag;
 use f4_forms::{
     FormType,
-    activator::{Activator, Flora, Furniture, TalkingActivator, Terminal},
+    activator::{Activator, Furniture, TalkingActivator, Terminal},
     furnishing::{Container, Door},
     person::Person,
 };
@@ -65,7 +65,6 @@ impl<S: Surroundings> Activation<'_, S> {
                 holds.then_some(Refusal::Impossible)
             }
             kind if SWITCHES.contains(&kind) => (!self.can_interact(who, thing)).then_some(Refusal::Impossible),
-            Flora::TAG => None,
             _ => None,
         }
     }
@@ -84,11 +83,7 @@ impl<S: Surroundings> Activation<'_, S> {
             && !self.has_key(who, lock.key)
             && self.difficulty(&lock, Some(door)) == Difficulty::NeedsKey;
         let level = lock.level_at(self.surroundings.level(Some(door)), &self.lock_levels);
-        let can_pick = || {
-            let lockpick = self.labels.lockpick;
-            lockpick.is_some_and(|pick| self.surroundings.has_item(who, f4_forms::Link::new(pick.id)))
-                && skill >= level as f32
-        };
+        let can_pick = || self.has_lockpick(who) && skill >= level as f32;
         let can_open = !only_key_helps && (self.surroundings.may_use(who, door, true) || can_pick());
         (!can_open).then_some(Refusal::Impossible)
     }
@@ -112,12 +107,8 @@ impl<S: Surroundings> Activation<'_, S> {
     pub fn can_open_container(&self, who: ActorKey, container: ReferenceKey, can_pick: bool) -> bool {
         let Some(lock) = self.locked(container) else { return true };
         let is_player = who == self.player.key;
-        let has_lockpick = || {
-            let lockpick = self.labels.lockpick;
-            lockpick.is_some_and(|pick| self.surroundings.has_item(who, f4_forms::Link::new(pick.id)))
-        };
         !is_player && self.surroundings.may_use(who, container, true)
             || self.has_key(who, lock.key)
-            || can_pick && has_lockpick()
+            || can_pick && self.has_lockpick(who)
     }
 }

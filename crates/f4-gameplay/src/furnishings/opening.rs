@@ -290,7 +290,7 @@ impl Opener<'_> {
 }
 
 /// The flag of a door that opens as soon as somebody comes near.
-const OPENS_BY_ITSELF: u8 = 1 << 1;
+pub(crate) const OPENS_BY_ITSELF: u8 = 1 << 1;
 
 /// Whether a door hides nothing when it is closed.
 fn is_see_through(door: &Form<Door>) -> bool {

@@ -472,7 +472,7 @@ proptest! {
         );
         let theirs = (theirs != -1.0).then(|| (theirs, id_of(explosion)));
         let soon = danger.time_to_explosion(ours, percent, forms);
-        prop_assert_eq!(soon.map(|soon| (soon.time, soon.explosion.unwrap().id.0)), theirs);
+        prop_assert_eq!(soon.map(|soon| (soon.time, soon.explosion.id.0)), theirs);
 
         let (per_second, time) = (random.between(0.0, 30.0), random.between(0.0, 60.0));
         log().clear();
@@ -519,7 +519,7 @@ proptest! {
             Effect::Move => "moves".to_owned(),
         }).collect();
         lines.push(broken.threat.map_or_else(|| "no threat".to_owned(), |threat| {
-            format!("threat {:x} {}", threat.explosion.unwrap().id.0, threat.time)
+            format!("threat {:x} {}", threat.explosion.id.0, threat.time)
         }));
         if !broken.stages.is_empty() {
             lines.push(format!("stages {} {}", broken.stages.start, broken.stages.end));

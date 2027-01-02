@@ -28,7 +28,8 @@ const IS_HARVESTED: u32 = 1 << 13;
 
 /// The number of a few things, when perks make a number with a fraction of it.
 fn whole(count: f32) -> u16 {
-    let whole = count as i32;
+    const TOO_LARGE: f32 = 2_147_483_648.0;
+    let whole = if count.abs() < TOO_LARGE { count as i32 } else { i32::MIN };
     let has_half = count - whole as f32 >= 0.5;
     // The original keeps the lower half of the number.
     (whole + i32::from(has_half)) as u16
@@ -110,5 +111,11 @@ mod tests {
     #[test]
     fn half_a_fruit_counts_as_one() {
         assert_eq!([1.0, 1.49, 1.5, 2.0, 2.5].map(whole), [1, 1, 2, 2, 3]);
+    }
+
+    /// No perk gives so many, but a mod can.
+    #[test]
+    fn absurd_numbers_are_as_on_the_original() {
+        assert_eq!([65_536.0, 3e9, -3e9, f32::NAN].map(whole), [0, 1, 0, 0]);
     }
 }

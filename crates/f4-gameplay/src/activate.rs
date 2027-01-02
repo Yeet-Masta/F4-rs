@@ -53,7 +53,7 @@ pub use self::{
     surroundings::{CellBehind, Fade, Player, Surroundings, User},
     words::Word,
 };
-use crate::furnishings::opening::Opening;
+use crate::furnishings::opening::{OPENS_BY_ITSELF, Opening};
 
 /// What using things leaves behind, besides what [`References`] has.
 #[derive(Clone, Debug, Default)]
@@ -315,7 +315,7 @@ impl<S: Surroundings> Activation<'_, S> {
         let companion = self.player.commanded?;
         let is_self = self.references.actor(thing) == Some(companion);
         let is_command = !self.surroundings.is_in_reach(thing) || is_self || self.player.is_choosing_target;
-        let opens_by_itself = self.door(base.id).is_some_and(|door| door.flags & doors::OPENS_BY_ITSELF != 0);
+        let opens_by_itself = self.door(base.id).is_some_and(|door| door.flags & OPENS_BY_ITSELF != 0);
         if !is_command || opens_by_itself {
             return None;
         }
