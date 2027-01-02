@@ -4,11 +4,13 @@
 //! joins one of them with its effects, and answers what the rules of the game ask about it. Nothing here knows whom the
 //! magic works on: what depends on people comes in as numbers, or through [`Caster`].
 
+pub mod active;
 mod archetype;
 mod cost;
 mod description;
 mod effect;
 mod item;
+pub mod made;
 mod resistance;
 mod strength;
 

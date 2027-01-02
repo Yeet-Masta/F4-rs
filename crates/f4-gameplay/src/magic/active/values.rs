@@ -1,0 +1,398 @@
+//! Effects that change actor values.
+//!
+//! What recovers is changed when the effect starts and given back when it ends. The rest is taken or given bit by bit,
+//! or at once if the effect takes no time.
+
+use f4_ai::values::{Known, Layer};
+use f4_forms::{
+    FormId, Link,
+    actor_value::{ActorValue, ActorValueKind},
+    combat::DamageType,
+    magic::{Archetype, Casting, SpellKind},
+};
+use f4_world::{ActorKey, events::Event};
+
+use super::{ActiveEffect, Affected, Death, EffectKey, Hurt, Marks, Rules, Work, World};
+use crate::magic::{Effect, EffectFlags, MagicItem};
+
+/// The value that protects from radiation in food and water.
+const EATEN_RADIATION: FormId = FormId(0x2e9);
+
+/// What an effect has to remember that changes values.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ValueWork {
+    /// The value that it changes.
+    pub value: Option<Link<ActorValue>>,
+    /// By how much the value really changed the last time. Not in saves.
+    pub last_change: f32,
+    /// How it does that.
+    pub kind: ValueKind,
+}
+
+/// What is special about an effect that changes values.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ValueKind {
+    /// Nothing.
+    Plain,
+    /// Of those with the same label, only the strongest works.
+    Strongest {
+        /// The one that works after it.
+        next: Option<EffectKey>,
+    },
+    /// It changes a second value.
+    Dual {
+        /// The other value.
+        second: Option<Link<ActorValue>>,
+        /// How much that changes, as a part of the first.
+        weight: f32,
+    },
+    /// What the target loses, the caster gets.
+    Absorbs,
+    /// It does damage of a kind, which has a spell of its own.
+    Damage(Option<Link<DamageType>>),
+    /// It heals, and the limbs as well.
+    Stimpak {
+        /// How much limbs get, as a part of the health.
+        weight: f32,
+        /// Whether it only brought a companion back to their feet, and heals no more.
+        helped_up: bool,
+    },
+}
+
+impl ValueWork {
+    /// What an effect of this kind begins with. None, if it is of a kind that is not done here.
+    pub(super) fn of(effect: &Effect<'_>, rules: &Rules<'_>) -> Option<Self> {
+        let data = &effect.base.data;
+        let value = effect.value.map(|value| Link::new(value.id));
+        let damage = || data.associated.map(|form| Link::<DamageType>::new(form.id));
+        let (value, kind) = match data.archetype? {
+            Archetype::ValueModifier => (value, ValueKind::Plain),
+            Archetype::PeakValueModifier => (value, ValueKind::Strongest { next: None }),
+            Archetype::DualValueModifier | Archetype::Stimpak => {
+                let second = effect.second_value.map(|value| Link::new(value.id));
+                let weight = if second.is_some() { data.second_value_weight } else { 0.0 };
+                if data.archetype == Some(Archetype::Stimpak) {
+                    (value, ValueKind::Stimpak { weight, helped_up: false })
+                } else {
+                    (value, ValueKind::Dual { second, weight })
+                }
+            }
+            Archetype::Absorb => (value, ValueKind::Absorbs),
+            Archetype::Damage => (Some(Known::Health.link()), ValueKind::Damage(damage())),
+            Archetype::Immunity => {
+                let damage = damage().and_then(|damage| rules.forms.get(damage));
+                (damage.map_or(value, |damage| damage.data.resistance), ValueKind::Plain)
+            }
+            _ => return None,
+        };
+        Some(Self { value, last_change: 0.0, kind })
+    }
+
+    /// Whether only the strongest of its row works.
+    pub(super) fn is_in_row(&self) -> bool {
+        matches!(self.kind, ValueKind::Strongest { .. })
+    }
+
+    /// The effect behind it, if only the strongest works.
+    pub(super) fn next_in_row(&self) -> Option<EffectKey> {
+        if let ValueKind::Strongest { next } = self.kind { next } else { None }
+    }
+}
+
+/// An effect on values, with what it needs to work.
+struct Step<'a> {
+    key: EffectKey,
+    item: &'a MagicItem<'a>,
+    effect: &'a Effect<'a>,
+    work: ValueWork,
+    /// Nothing happens to objects.
+    target: Option<ActorKey>,
+    caster: Option<ActorKey>,
+}
+
+impl Step<'_> {
+    /// Whether the value is given back at the end.
+    fn recovers(&self) -> bool {
+        self.effect.flags().contains(EffectFlags::RECOVERS)
+    }
+
+    /// Whether it works all the time though it has no duration, and not just once.
+    fn needs_no_duration(&self, active: &ActiveEffect) -> bool {
+        active.marks.contains(Marks::WORN)
+            || self.item.casting() == Some(Casting::WhileHeld)
+            || matches!(self.item.kind(), Some(SpellKind::Disease | SpellKind::Ability))
+    }
+
+    /// Whether it may not take more of a value than there is. Effects with conditions may.
+    fn stops_at_nothing(&self, active: &ActiveEffect, rules: &Rules<'_>) -> bool {
+        let Some(value) = self.work.value else { return false };
+        !active.marks.contains(Marks::HAS_CONDITIONS)
+            && value != Known::Health.link()
+            && matches!(rules.value_kind(value), ActorValueKind::Derived | ActorValueKind::Skill)
+    }
+}
+
+impl<'a, W: World> Affected<'a, W> {
+    /// An effect on values, or nothing if it is another one.
+    fn value_step(&self, key: EffectKey) -> Option<Step<'a>> {
+        let active = self.effects.get(key)?;
+        let Work::Values(work) = &active.work else { return None };
+        let rules = self.rules;
+        let (item, effect) = rules.parts(active)?;
+        let target = self.world.actor(active.target);
+        Some(Step { key, item, effect, work: work.clone(), target, caster: active.caster })
+    }
+
+    /// An effect on values starts.
+    pub(super) fn start_values(&mut self, key: EffectKey) {
+        let Some(mut step) = self.value_step(key) else { return };
+        if let (ValueKind::Stimpak { .. }, Some(target)) = (step.work.kind, step.target) {
+            if self.world.help_up(target) {
+                self.change_work(key, |work| work.kind = ValueKind::Stimpak { weight: 0.0, helped_up: true });
+                self.end(key, false);
+                return;
+            }
+            let health = Known::Health.link();
+            let whole = self.world.permanent_value(target, health);
+            let kind = ValueKind::Stimpak { weight: self.rules.tuning.limits.other_limbs, helped_up: false };
+            self.change_work(key, |work| (work.value, work.kind) = (Some(health), kind));
+            if let Some(active) = self.effects.get_mut(key) {
+                // It is in percent of the whole health.
+                active.magnitude = whole * active.magnitude * 0.01;
+            }
+            let Some(changed) = self.value_step(key) else { return };
+            step = changed;
+        }
+        let Some(active) = self.effects.get(key) else { return };
+        if step.recovers() || step.effect.duration() == 0 && !step.needs_no_duration(active) {
+            self.change_at_once(&step);
+        }
+    }
+
+    /// Time goes by for an effect on values.
+    pub(super) fn go_on_with_values(&mut self, key: EffectKey, seconds: f32) {
+        let Some(step) = self.value_step(key) else { return };
+        let Some(active) = self.effects.get(key) else { return };
+        if step.recovers() || active.duration == 0.0 && !step.needs_no_duration(active) {
+            return;
+        }
+        let amount = active.strength(step.effect) * seconds;
+        self.change_all(&step, step.target, amount);
+        if step.work.kind == ValueKind::Absorbs {
+            self.change_all(&step, step.caster, -amount);
+        }
+    }
+
+    /// An effect on values ends, and gives back what it changed if it is one of those that do.
+    pub(super) fn finish_values(&mut self, key: EffectKey) {
+        let Some(step) = self.value_step(key) else { return };
+        let Some(active) = self.effects.get(key) else { return };
+        if !step.recovers() || matches!(step.work.kind, ValueKind::Stimpak { helped_up: true, .. }) {
+            return;
+        }
+        let amount = active.strength(step.effect);
+        self.give_back(&step, step.caster, step.target, amount);
+        if step.work.kind == ValueKind::Absorbs {
+            self.give_back(&step, step.target, step.caster, -amount);
+        }
+    }
+
+    /// Changes a value by all that the effect does to it. What it really took is its strength from then on.
+    fn change_at_once(&mut self, step: &Step<'_>) {
+        let Some(active) = self.effects.get(step.key) else { return };
+        let mut amount = active.strength(step.effect);
+        if let (Some(target), Some(value)) = (step.target, step.work.value)
+            && step.stops_at_nothing(active, self.rules)
+        {
+            amount = self.not_below_nothing(target, value, amount);
+        }
+        let Some(active) = self.effects.get_mut(step.key) else { return };
+        active.magnitude = amount;
+        let amount = active.strength(step.effect);
+        self.change_all(step, step.target, amount);
+        if let Some(value) = step.work.value {
+            self.resist_anew(value);
+        }
+        if step.work.kind == ValueKind::Absorbs {
+            self.change_all(step, step.caster, -amount);
+        }
+    }
+
+    /// What can be taken from a value so that it does not fall below 0.
+    fn not_below_nothing(&mut self, who: ActorKey, value: Link<ActorValue>, amount: f32) -> f32 {
+        if amount > 0.0 {
+            return amount;
+        }
+        let left = self.world.value(who, value) + amount;
+        if left < 0.0 { amount - left } else { amount }
+    }
+
+    /// Undoes what an effect did to a value. Nobody dies because a bonus to health ends.
+    fn give_back(&mut self, step: &Step<'_>, by: Option<ActorKey>, who: Option<ActorKey>, amount: f32) {
+        let health = Known::Health.link();
+        let (Some(who), Some(value)) = (who, step.work.value) else { return };
+        let Some(active) = self.effects.get(step.key) else { return };
+        if amount > 0.0 {
+            // What the value does not have any more counts as damage that is healed now.
+            let taken = if step.stops_at_nothing(active, self.rules) {
+                self.not_below_nothing(who, value, -amount)
+            } else {
+                -amount
+            };
+            let mut healed = taken + amount;
+            if value == health && self.health(who) + healed <= amount + 1.0 {
+                healed += 1.0;
+            }
+            if healed != 0.0 {
+                self.world.change_value(who, Layer::Damage, value, healed, by);
+            }
+        }
+        self.change_all(step, Some(who), -amount);
+        self.resist_anew(value);
+        if value == health && self.world.is_dead(who, Death::OrDown) {
+            let left = self.world.value(who, health);
+            if left > 0.0 {
+                self.world.change_value(who, Layer::Damage, health, -left, None);
+            }
+        }
+    }
+
+    /// The health of somebody. Those who lie on the ground and cannot die count as healthy.
+    fn health(&mut self, who: ActorKey) -> f32 {
+        const OF_THOSE_DOWN: f32 = 100.0;
+        if self.world.is_dead(who, Death::OrDown) && !self.world.is_dead(who, Death::Real) {
+            OF_THOSE_DOWN
+        } else {
+            self.world.value(who, Known::Health.link())
+        }
+    }
+
+    /// Changes the value of an effect, and what it changes beside that.
+    fn change_all(&mut self, step: &Step<'_>, who: Option<ActorKey>, amount: f32) {
+        let (Some(who), Some(value)) = (who, step.work.value) else { return };
+        match step.work.kind {
+            ValueKind::Stimpak { helped_up: true, .. } => {}
+            ValueKind::Stimpak { weight, .. } => {
+                self.change_one(step, who, amount, value);
+                let rules = self.rules;
+                for &condition in rules.conditions() {
+                    self.change_one(step, who, weight * amount, condition);
+                }
+            }
+            ValueKind::Dual { second, weight } => {
+                self.change_one(step, who, amount, value);
+                if let Some(second) = second {
+                    self.change_one(step, who, weight * amount, second);
+                }
+            }
+            ValueKind::Plain | ValueKind::Strongest { .. } | ValueKind::Absorbs | ValueKind::Damage(_) => {
+                self.change_one(step, who, amount, value);
+            }
+        }
+    }
+
+    fn change_one(&mut self, step: &Step<'_>, who: ActorKey, amount: f32, value: Link<ActorValue>) {
+        let is_own = step.work.value == Some(value);
+        let before = if is_own { self.world.value(who, value) } else { 0.0 };
+        if value == Known::Rads.link() && amount > 0.0 {
+            let is_ingested = step.effect.resistance.is_some_and(|resistance| resistance.id == EATEN_RADIATION);
+            let person = self.world.id(who.into());
+            self.world.tell(Event::Irradiated { person, is_ingested });
+        }
+        let health = Known::Health.link();
+        let takes_health = value == health && amount < 0.0;
+        let hostile = step.effect.flags().contains(EffectFlags::HOSTILE);
+        let by = step.caster.filter(|_| hostile);
+        if step.recovers() && self.is_for_good(step, who, value) {
+            let after = before + amount;
+            if takes_health && after <= 0.0 {
+                // It leaves the last bit of life.
+                self.world.restore_value(who, health, 1.0 - after);
+            }
+            self.world.change_value(who, Layer::Permanent, value, amount, None);
+        } else if step.recovers() {
+            self.world.change_value(who, Layer::Temporary, value, amount, by);
+        } else if takes_health {
+            let weapon = self.effects.get(step.key).and_then(|active| active.object);
+            let magic = self.effects.get(step.key).map(|active| active.magic);
+            let by = by.zip(magic).map(|(caster, magic)| Hurt { caster, weapon, magic });
+            self.world.hurt(who, -amount, by);
+        } else if self.world.player() != Some(who) || !self.world.is_god() {
+            self.world.change_value(who, Layer::Damage, value, amount, by);
+        }
+        if is_own {
+            let change = self.world.value(who, value) - before;
+            self.change_work(step.key, |work| work.last_change = change);
+        }
+    }
+
+    /// Whether what an effect adds counts as part of the player, and not as something for a time: abilities, what is
+    /// worn, and what drugs do to health and the seven attributes.
+    fn is_for_good(&self, step: &Step<'_>, who: ActorKey, value: Link<ActorValue>) -> bool {
+        self.world.player() == Some(who)
+            && match step.item.kind() {
+                Some(SpellKind::Ability) => true,
+                Some(SpellKind::Enchantment) => step.item.casting() == Some(Casting::AsLongAsWorn),
+                Some(SpellKind::Potion) => {
+                    !step.item.is_poison()
+                        && (value == Known::Health.link() || self.rules.value_kind(value) == ActorValueKind::Attribute)
+                }
+                _ => false,
+            }
+    }
+
+    /// Changes what an effect on values remembers.
+    pub(super) fn change_work(&mut self, key: EffectKey, change: impl FnOnce(&mut ValueWork)) {
+        if let Some(ActiveEffect { work: Work::Values(work), .. }) = self.effects.get_mut(key) {
+            change(work);
+        }
+    }
+
+    /// Somebody protects themselves better or worse than before with this value. So all effects that it protects from
+    /// are worked out again.
+    pub fn resist_anew(&mut self, value: Link<ActorValue>) {
+        for key in self.effects.keys() {
+            let Some(active) = self.effects.get(key) else { continue };
+            let Some((_, effect)) = self.rules.parts(active) else { continue };
+            if effect.resistance.is_some_and(|resistance| resistance.id == value.id) {
+                let part = self.part_let_through(key);
+                self.work_out_again(key, part, None);
+            }
+        }
+    }
+
+    /// Whether an effect takes health or gives radiation bit by bit.
+    fn harms(&self, active: &ActiveEffect, harmed: Known) -> bool {
+        let (Work::Values(work), Some((item, effect))) = (&active.work, self.rules.parts(active)) else {
+            return false;
+        };
+        let is_harm = |amount: f32| if harmed == Known::Rads { amount > 0.0 } else { amount < 0.0 };
+        let strength = active.strength(effect);
+        let first = work.value == Some(harmed.link()) && is_harm(strength);
+        let second = match work.kind {
+            ValueKind::Dual { second, weight } => {
+                // Without a magnitude it always counts as radiation, and never as harm to the health.
+                let is_second_harm = if effect.flags().contains(EffectFlags::NO_MAGNITUDE) {
+                    harmed == Known::Rads
+                } else {
+                    is_harm(weight * strength)
+                };
+                second == Some(harmed.link()) && is_second_harm
+            }
+            _ => false,
+        };
+        let step = Step { key: EffectKey::default(), item, effect, work: work.clone(), target: None, caster: None };
+        let goes_on = !step.recovers() && (active.duration != 0.0 || step.needs_no_duration(active));
+        (first || second) && goes_on
+    }
+
+    /// Whether an effect takes health from them at the moment.
+    pub fn is_losing_health(&self) -> bool {
+        self.effects.iter().any(|(_, active)| active.is_active() && self.harms(active, Known::Health))
+    }
+
+    /// Whether an effect gives them radiation at the moment.
+    pub fn is_getting_radiation(&self) -> bool {
+        self.effects.iter().any(|(_, active)| active.is_active() && self.harms(active, Known::Rads))
+    }
+}
