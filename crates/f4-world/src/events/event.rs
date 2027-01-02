@@ -235,8 +235,8 @@ events! {
         fighter: FormId,
         /// Against whom.
         enemy: Option<FormId>,
-        /// 0 for no fight, 1 for a fight, 2 for a search.
-        state: u32,
+        /// What they do now.
+        state: CombatState,
     },
     /// Somebody begins to die, or is dead.
     Died {
@@ -741,6 +741,17 @@ pub enum Journey {
     Complete,
     /// It is almost there.
     AlmostComplete,
+}
+
+/// What somebody does about enemies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CombatState {
+    /// Nothing.
+    Peaceful,
+    /// They fight.
+    Fighting,
+    /// They search for somebody whom they lost.
+    Searching,
 }
 
 /// What becomes of a package.

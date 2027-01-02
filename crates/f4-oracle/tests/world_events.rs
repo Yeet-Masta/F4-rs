@@ -26,8 +26,8 @@ use f4_oracle::{
 };
 use f4_save::{FormNumbers, Reader, Writer};
 use f4_world::events::{
-    Boundary, Contact, Event, EventKind, Events, FollowUp, Hit, ItemNumber, Journey, Listeners, PackageChange,
-    QuestChange, Strike, StrikeFlags,
+    Boundary, CombatState, Contact, Event, EventKind, Events, FollowUp, Hit, ItemNumber, Journey, Listeners,
+    PackageChange, QuestChange, Strike, StrikeFlags,
 };
 use glam::Vec3;
 use proptest::prelude::*;
@@ -146,7 +146,7 @@ const ROWS: [Row; EventKind::ALL.len()] = [
     row(EventKind::HolotapeSpoke, 0x1_4043_6270, 0x1_4043_62a0, 0x1_4043_62d0, &[0, 3, 4, 5, 1, 2], &[(0x0, Thing), (0x8, Letters), (0x10, Real), (0x18, Thing), (0x20, Number), (0x24, Small)]),
     row(EventKind::TerminalItemRun, 0x1_4043_4840, 0x1_4043_4870, 0x1_4043_48a0, &[2, 3, 1, 0], &[(0x0, AfterScript), (0x8, Form), (0x10, Number), (0x14, Small)]),
     row(EventKind::Hit, 0x1_4043_6010, 0x1_4043_6040, 0x1_4043_6070, &[], &[(0x0, WholeHit)]),
-    row(EventKind::CombatChanged, 0x1_4043_5020, 0x1_4043_5050, 0x1_4043_5080, &[0, 1, 2], &[(0x0, Thing), (0x8, Thing), (0x10, Number)]),
+    row(EventKind::CombatChanged, 0x1_4043_5020, 0x1_4043_5050, 0x1_4043_5080, &[0, 1, 2], &[(0x0, Thing), (0x8, Thing), (0x10, Choice(3))]),
     row(EventKind::Died, 0x1_4043_56e0, 0x1_4043_5710, 0x1_4043_5740, &[0, 1], &[(0x0, Thing), (0x8, Thing), (0x10, Flag)]),
     row(EventKind::DeathDeferred, 0x1_4043_55e0, 0x1_4043_5610, 0x1_4043_5640, &[0, 1], &[(0x0, Thing), (0x8, Thing)]),
     row(EventKind::BleedoutBegan, 0x1_4043_5950, 0x1_4043_5980, 0x1_4043_59b0, &[0], &[(0x0, Thing)]),
@@ -380,7 +380,10 @@ fn event_of(kind: EventKind, values: &[Value]) -> Event {
             Value::Blow(blow) => blow.hit(),
             other => panic!("{other:?} is no hit"),
         }),
-        EventKind::CombatChanged => Event::CombatChanged { fighter: v.sure(0), enemy: v.thing(1), state: v.number(2) },
+        EventKind::CombatChanged => {
+            let states = [CombatState::Peaceful, CombatState::Fighting, CombatState::Searching];
+            Event::CombatChanged { fighter: v.sure(0), enemy: v.thing(1), state: states[v.number(2) as usize] }
+        }
         EventKind::Died => Event::Died { victim: v.sure(0), killer: v.thing(1), is_dead: v.flag(2) },
         EventKind::DeathDeferred => Event::DeathDeferred { victim: v.sure(0), killer: v.thing(1) },
         EventKind::BleedoutBegan => Event::BleedoutBegan { person: v.sure(0) },
@@ -1182,12 +1185,17 @@ proptest! {
         prop_assert_eq!(&data, &storage.data);
 
         let length = data[0];
-        match random.below(6) {
+        match random.below(7) {
             0 => data.truncate(random.below(data.len() as u32) as usize),
             1 => data[4..4 + usize::from(length)].make_ascii_uppercase(),
             2 => data[4 + random.below(length.into()) as usize] = [0, b'x'][random.below(2) as usize],
             3 => data[0] = random.below(u32::from(length) + 3) as u8,
             4 => data.extend([1, 2, 3]),
+            5 => {
+                // Text of the game ends at a zero, also if more was counted.
+                data[0] = length + 2;
+                data.splice(4 + usize::from(length)..4 + usize::from(length), *b"\0x");
+            }
             _ => {}
         }
         let mut reader = Reader::new(&data, &numbers, 68);
