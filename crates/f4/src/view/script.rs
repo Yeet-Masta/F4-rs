@@ -136,7 +136,12 @@ impl Screen for Windowless<'_, '_, '_, '_> {
 
 /// Does what a list says, with a fixed number of frames for each second and as fast as somebody would play. Says how
 /// long they took. Pictures go into a folder.
-pub fn follow(steps: &[Step], game: &mut Game, screen: &mut Windowless<'_, '_, '_, '_>, pictures: &Path) -> Result<Costs> {
+pub fn follow(
+    steps: &[Step],
+    game: &mut Game,
+    screen: &mut Windowless<'_, '_, '_, '_>,
+    pictures: &Path,
+) -> Result<Costs> {
     const FRAMES: f32 = 60.0;
     let (mut keys, mut costs) = (Keys::default(), Costs::default());
     for step in steps {

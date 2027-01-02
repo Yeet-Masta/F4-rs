@@ -46,7 +46,7 @@ use self::{
     card::Card,
     load::{Game, WindowSettings},
     mover::Mover,
-    script::{Windowless, Keys},
+    script::{Keys, Windowless},
     viewer::{Tools, Viewer},
     window::Walk,
 };
