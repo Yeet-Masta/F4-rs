@@ -1,0 +1,138 @@
+//! Projects, which are a graph with the character that it is for, and graphs that are added to them.
+
+use std::sync::Arc;
+
+use f4_formats::{Result, hkx::Packfile};
+
+use super::{
+    family::{Family, Files, Folders, join, required, split},
+    names::{EventId, Names},
+    node::Listens,
+    read,
+};
+use crate::members::Members;
+
+/// The graph of a character, a creature or a thing.
+#[derive(Clone, Debug)]
+pub struct Project {
+    pub(super) family: Arc<Family>,
+    pub(super) listens: Listens,
+    pub(super) properties: Arc<Properties>,
+    pub(super) mirrored: Arc<[EventId]>,
+}
+
+/// A graph that can be [added](super::Graph::add) to others, such as the one for walking or for a weapon.
+#[derive(Clone, Debug)]
+pub struct Behavior(pub(super) Arc<Family>);
+
+/// Numbers of a character that graphs can read.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Properties {
+    names: Names,
+    values: Vec<i32>,
+}
+
+impl Properties {
+    fn read(character: Members, strings: Members) -> Result<Self> {
+        let mut properties = Self::default();
+        let Some(values) = character.object("characterPropertyValues")? else { return Ok(properties) };
+        let values = Members(values).objects("wordVariableValues")?;
+        for (name, value) in strings.texts("characterPropertyNames")?.iter().zip(values) {
+            let value = Members(value).integer("value")?;
+            if properties.names.add(name) as usize == properties.values.len() {
+                // All 32 bits count, whatever they mean.
+                properties.values.push(value as i32);
+            }
+        }
+        Ok(properties)
+    }
+
+    /// The bits of a property.
+    pub fn get(&self, name: &str) -> Option<i32> {
+        self.values.get(self.names.find(name)? as usize).copied()
+    }
+}
+
+/// The event that stands for each one if left and right change places.
+fn mirror(events: &Names, pairs: &[(String, String)]) -> Arc<[EventId]> {
+    /// Stands for the first of a pair while the second takes its place.
+    const MARK: &str = "\u{0}";
+    let mut mirrored: Vec<_> = (0..events.len() as u32).map(EventId).collect();
+    for (number, name) in (0..).zip(events.iter()) {
+        let mut other = name.to_owned();
+        for (one, two) in pairs.iter().filter(|(one, two)| !one.is_empty() && !two.is_empty()) {
+            other = other.replace(one, MARK).replace(two, one).replace(MARK, two);
+        }
+        if let Some(other) = events.exactly(&other) {
+            mirrored[number as usize] = EventId(other);
+            mirrored[other as usize] = EventId(number);
+        }
+    }
+    mirrored.into()
+}
+
+fn first<'a>(file: &'a Packfile, class: &str) -> Result<Members<'a>> {
+    let found = file.objects().find(|object| object.class_name() == class);
+    let missing = || f4_formats::Error::Invalid { position: 0, problem: format!("no {class}") };
+    found.map(Members).ok_or_else(missing)
+}
+
+impl Project {
+    /// Loads a project by its path below `Meshes`, such as `Actors\Brahmin\BrahminProject.hkx`. `files` reads files by such
+    /// paths, and gives nothing for those that are missing.
+    ///
+    /// # Errors
+    ///
+    /// If its own files are missing, or if a file is damaged. Animations may be missing: the pose at rest stands for them.
+    pub fn load(path: &str, files: &mut Files) -> Result<Self> {
+        let (folder, _) = split(path);
+        let data = required(files, path)?;
+        let file = Packfile::read(&data)?;
+        let project = first(&file, "hkbProjectData")?;
+        let listens = read::listens(project.integer("defaultEventMode")?).unwrap_or(Listens::Both);
+        let names = first(&file, "hkbProjectStringData")?;
+        let characters = names.texts("characterFilenames")?;
+        let character = characters.first().ok_or_else(|| names.invalid("a project without a character"))?;
+
+        let data = required(files, &join(folder, character))?;
+        let file = Packfile::read(&data)?;
+        let strings = first(&file, "hkbCharacterStringData")?;
+        let properties = Properties::read(first(&file, "hkbCharacterData")?, strings)?;
+        let sides = ["mirroredSyncPointSubstringsA", "mirroredSyncPointSubstringsB"].map(|name| strings.texts(name));
+        let [one, two] = sides;
+        let pairs: Vec<_> = one?.into_iter().zip(two?).collect();
+        let graph = join(folder, &strings.text("behaviorFilename")?);
+
+        let family = Family::load(&graph, Folders::Project(folder), files)?;
+        let mirrored = mirror(&family.events, &pairs);
+        Ok(Self { family: Arc::new(family), listens, properties: Arc::new(properties), mirrored })
+    }
+}
+
+impl Behavior {
+    /// Loads a graph by its path below `Meshes`. Each animation is taken from the first of the `animations` folders that
+    /// has it, whatever folder the graph names.
+    ///
+    /// # Errors
+    ///
+    /// Like [`Project::load`].
+    pub fn load(path: &str, animations: &[&str], files: &mut Files) -> Result<Self> {
+        let (graphs, _) = split(path);
+        Ok(Self(Arc::new(Family::load(path, Folders::Added { graphs, animations }, files)?)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn left_and_right_change_places() {
+        let mut events = Names::default();
+        for name in ["FootLeft", "FootRight", "Both", "HandLeft"] {
+            events.add(name);
+        }
+        let mirrored = mirror(&events, &[("Left".into(), "Right".into())]);
+        assert_eq!(mirrored.iter().map(|event| event.0).collect::<Vec<_>>(), [1, 0, 2, 3]);
+    }
+}
