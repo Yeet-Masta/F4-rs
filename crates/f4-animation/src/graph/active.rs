@@ -56,7 +56,7 @@ impl Graph {
     pub(super) fn home(&self, node: NodeId) -> Option<Home> {
         match node {
             NodeId::Fixed(number) => {
-                let part = self.parts.partition_point(|part| part.first <= number).checked_sub(1)?;
+                let part = self.parts.iter().position(|part| part.has(number))?;
                 let of = self.parts.get(part)?;
                 Some(Home::new(part, of, super::node::LocalNode(number - of.first)))
             }
@@ -347,7 +347,10 @@ impl Graph {
         let Some(running) = self.nodes.get_mut(node) else { return };
         let home = running.home.clone();
         match &mut running.state {
-            State::Machine(_) => self.deactivate_machine(node),
+            State::Machine(_) => {
+                self.deactivate_machine(node);
+                self.was_closed |= self.added == Some(node);
+            }
             State::Clip(clip) => clip.keeps_time = false,
             State::Blend(blend) => blend.deactivate(),
             State::Transition(transition) => transition.deactivate(),

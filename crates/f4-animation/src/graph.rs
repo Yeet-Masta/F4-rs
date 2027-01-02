@@ -15,6 +15,7 @@
 //! works out [how fast](sync) each has to play for all to keep step.
 
 mod active;
+mod added;
 mod aim;
 mod blend;
 mod clip;
@@ -50,7 +51,7 @@ use self::{
     active::Direction,
     blend::Outputs,
     machines::Machines,
-    names::{EventId, LocalEvent, Names},
+    names::{EventId, Names},
     node::{Kind, Listens, LocalNode, Payload, Signal, Tag},
     random::Dice,
     running::{Home, NodeId, Nodes, Part},
@@ -78,7 +79,7 @@ pub struct Event {
 /// A graph that runs for a character.
 #[derive(Clone, Debug)]
 pub struct Graph {
-    /// The family of the project, and those of the graphs that were added, in order.
+    /// The family of the project, and those of the graphs that were added, each at the number of its state.
     parts: Vec<Part>,
     nodes: Nodes,
     /// The active nodes, each after its children. Those that ended since this was listed are missing.
@@ -97,6 +98,10 @@ pub struct Graph {
     listens: Listens,
     /// Where the states for added graphs are.
     added: Option<NodeId>,
+    /// The states of these graphs, in the order in which events are looked up in them.
+    order: Vec<usize>,
+    /// Whether the machine with these states has ended since the last step.
+    was_closed: bool,
     /// Which states of the whole character are active, the most important one first.
     tags: Vec<(Tag, NodeId)>,
     dice: Dice,
@@ -155,6 +160,8 @@ impl Graph {
             machines: Machines::default(),
             listens: project.listens,
             added: family.added.map(|added| NodeId::Fixed(added.0)),
+            order: Vec::new(),
+            was_closed: false,
             tags: Vec::new(),
             dice: Dice::new(seed),
             queue: Vec::new(),
@@ -166,50 +173,13 @@ impl Graph {
             heard: Vec::new(),
             around: Around::default(),
         };
-        graph.add_part(family, None);
+        let own = graph.make_part(family, true);
+        graph.parts.push(own);
+        graph.link();
         graph.hold(graph.root, false);
         graph.update_active();
         graph.sync_all();
         graph
-    }
-
-    /// Adds a graph, such as the one for what a weapon does. Its own events lead into it, and out of the one before.
-    ///
-    /// Events and variables of the same name are the same, and those that the character lacks do nothing. If the project
-    /// has no place for other graphs, nothing happens, and this gives `false`.
-    pub fn add(&mut self, behavior: &Behavior) -> bool {
-        let Some(added) = self.added else { return false };
-        let state = self.parts.len();
-        self.add_part(&behavior.0, Some((added, state)));
-        true
-    }
-
-    fn add_part(&mut self, family: &Arc<family::Family>, parent: Option<(NodeId, usize)>) {
-        let first = self.nodes.extend(family.nodes.len());
-        let events: Box<[_]> = family.events.iter().map(|name| self.events.find(name).map(EventId)).collect();
-        let events =
-            if parent.is_some() { events } else { (0..events.len() as u32).map(|own| Some(EventId(own))).collect() };
-        let mut local_events = vec![None; self.events.len()];
-        for (local, event) in (0..).zip(&events) {
-            if let Some(place) = event.and_then(|event| local_events.get_mut(event.0 as usize)) {
-                *place = Some(LocalEvent(local));
-            }
-        }
-        let own = parent.is_none();
-        let variables = (0..).zip(family.variables.iter()).map(|(index, name)| {
-            if own { Some(index) } else { self.variables.find(name).map(|variable| variable as usize) }
-        });
-        let part = Part {
-            family: Arc::clone(family),
-            first,
-            variables: variables.collect(),
-            properties: family.properties.iter().map(|name| self.properties.get(name)).collect(),
-            events,
-            local_events: local_events.into(),
-        };
-        let node = |local: LocalNode| part.node(local);
-        self.machines.add(&family.machines, parent, node, |event| part.event(event));
-        self.parts.push(part);
     }
 
     /// Sets a variable with a fraction. Gives `false` if there is none with this name.
@@ -278,12 +248,15 @@ impl Graph {
     /// Lets time pass, and works out what each node plays if there is a place for it.
     fn step_with(&mut self, seconds: f32, outputs: Option<&mut Outputs>) -> Vec<Event> {
         self.update(seconds);
+        self.follow_closing();
         self.change_what_played(outputs);
         self.pass_on_events();
         std::mem::take(&mut self.heard)
     }
 
     fn update(&mut self, seconds: f32) {
+        self.forget_unused();
+        self.follow_closing();
         self.bind_all_enabled();
         if self.needs_update {
             self.update_active();

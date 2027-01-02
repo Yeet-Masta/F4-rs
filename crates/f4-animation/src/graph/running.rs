@@ -1,8 +1,9 @@
 //! What is known about the parts of a graph while it runs. Parts that are not active have no state.
 
-use std::sync::Arc;
+use std::{ops::Range, sync::Arc};
 
 use super::{
+    added::Stay,
     blend::{BlendState, CyclicState, LayersState, SelectorState},
     clip::ClipState,
     family::Family,
@@ -38,6 +39,7 @@ pub(super) struct Part {
     pub variables: Box<[Option<usize>]>,
     /// The bits of the properties of the character.
     pub properties: Box<[Option<i32>]>,
+    pub stay: Stay,
 }
 
 /// Where the definition of a part is. It stays valid while the graph changes.
@@ -132,6 +134,16 @@ impl Child {
 }
 
 impl Part {
+    /// The numbers of its nodes.
+    pub fn nodes(&self) -> Range<u32> {
+        self.first..self.first + self.family.nodes.len() as u32
+    }
+
+    /// Whether a node belongs to it. Those of a part that is gone can belong to another one.
+    pub fn has(&self, node: u32) -> bool {
+        self.stay != Stay::Gone && self.nodes().contains(&node)
+    }
+
     pub fn node(&self, local: LocalNode) -> NodeId {
         NodeId::Fixed(self.first + local.0)
     }
@@ -239,11 +251,16 @@ impl Nodes {
         }
     }
 
-    /// Makes room for the parts of another family, and gives the number of the first one.
-    pub fn extend(&mut self, count: usize) -> u32 {
-        let first = self.fixed.len();
-        self.fixed.resize_with(first + count, || None);
-        first as u32 // families are small
+    /// Makes room for at least so many parts of graphs.
+    pub fn make_room(&mut self, count: u32) {
+        let count = self.fixed.len().max(count as usize);
+        self.fixed.resize_with(count, || None);
+    }
+
+    /// Whether any part with one of these numbers is active or ready, or a transition of this family goes on.
+    pub fn has_any_of(&self, part: usize, nodes: Range<u32>) -> bool {
+        let fixed = self.fixed.get(nodes.start as usize..nodes.end as usize).unwrap_or_default();
+        fixed.iter().any(Option::is_some) || self.transitions.iter().flatten().any(|running| running.home.part == part)
     }
 
     pub fn insert(&mut self, node: NodeId, running: Running) {
