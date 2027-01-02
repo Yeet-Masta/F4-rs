@@ -274,6 +274,13 @@ impl Engine {
         keys
     }
 
+    /// The box that a body can come into during a step, in units of the game. It is made of whole cells of the space, which
+    /// are a few units long, and so it is a little larger than the [box around it](World::bounds).
+    pub fn reach(&self, body: BodyKey) -> Option<Bounds> {
+        let Bounds { min, max } = self.grid.bounds(&self.bodies.get(body)?.bounds);
+        Some(Bounds { min: min * METER, max: max * METER })
+    }
+
     /// How a body moves, if it can.
     pub fn motion(&self, body: BodyKey) -> Option<&Motion> {
         self.motions.get(self.bodies.get(body)?.motion?)
@@ -288,6 +295,19 @@ impl Engine {
     /// hidden.
     pub fn triggers(&self) -> &[BodyKey] {
         &self.triggers
+    }
+
+    /// Lets a trigger notice what comes near it instead of what touches it: everything whose [reach](Self::reach) has a cell
+    /// in common with its own. That is faster, and early enough for what is fast.
+    pub fn notice_boxes(&mut self, trigger: BodyKey) {
+        if let Some(body) = self.bodies.get_mut(trigger) {
+            body.notices_boxes = true;
+        }
+    }
+
+    /// What moves and is so far outside of the space that nothing can touch it any more.
+    pub fn outside(&self) -> impl Iterator<Item = BodyKey> + use<'_> {
+        self.awake.iter().copied().filter(|&key| self.bodies.get(key).is_some_and(|body| body.bounds.is_outside()))
     }
 
     /// The cells of the solver, each with its motions that are awake.

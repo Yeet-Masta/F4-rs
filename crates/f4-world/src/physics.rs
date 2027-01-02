@@ -129,7 +129,8 @@ impl CellPhysics {
     }
 
     /// Moves the middle of the world outside along, if somebody has gone so far from it that it is worth it. Returns the
-    /// bodies that are outside of it then, which nothing can touch any more.
+    /// bodies that are outside of it then, which nothing can touch any more. Of these, the [edge](edge::Edge::update) brings
+    /// back what moves, and the original forgets about the others until their cell goes.
     ///
     /// The game asks for this whenever other cells are loaded, with the middle of them.
     pub fn follow(&mut self, center: Vec3) -> Vec<BodyKey> {

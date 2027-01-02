@@ -36,6 +36,8 @@ pub struct Pair {
     pub bodies: [BodyKey; 2],
     /// Which one only notices what comes into it, if one does.
     pub trigger: Option<usize>,
+    /// Whether that one [notices boxes](Body::notices_boxes), and has noticed the other one.
+    is_near: bool,
     /// How far both together may still move until they have to be looked at again, in steps of [`Drift::moved`].
     slack: u16,
     /// The pieces of the first one, in their order. Of a solid body, that is one.
@@ -112,6 +114,12 @@ impl Engine {
     pub(super) fn update_pair(&self, pair: &mut Pair, output: &mut Output) {
         let [Some(one), Some(other)] = pair.bodies.map(|key| self.bodies.get(key)) else { return };
         let bodies = [one, other];
+        if let Some(trigger) = pair.trigger.filter(|&trigger| bodies[trigger].notices_boxes) {
+            if !mem::replace(&mut pair.is_near, true) {
+                output.touches.enter(pair.bodies[trigger], pair.bodies[1 - trigger], WHOLE);
+            }
+            return;
+        }
         let moved = u32::from(one.drift.moved) + u32::from(other.drift.moved);
         if let Some(slack) = slack_left(pair.slack, moved) {
             pair.slack = slack;
@@ -498,7 +506,7 @@ impl Both<'_> {
 impl Pair {
     /// Two bodies of which nothing is known yet.
     pub fn new(bodies: [BodyKey; 2], trigger: Option<usize>) -> Self {
-        Self { bodies, trigger, slack: 0, groups: Vec::new() }
+        Self { bodies, trigger, is_near: false, slack: 0, groups: Vec::new() }
     }
 
     /// What pairs are sorted by.
@@ -509,6 +517,9 @@ impl Pair {
 
     /// Lets a trigger know that nothing touches it any more.
     pub fn leave(&mut self, touches: &mut Touches) {
+        if let Some(trigger) = self.trigger.filter(|_| mem::take(&mut self.is_near)) {
+            touches.leave(self.bodies[trigger], self.bodies[1 - trigger], WHOLE);
+        }
         for group in &mut self.groups {
             group.leave(self.bodies, self.trigger, touches);
         }
@@ -562,6 +573,9 @@ impl Kept {
         self.way > 0
     }
 }
+
+/// Stands for the numbers of pieces where nobody looks at them.
+const WHOLE: [u32; 2] = [0; 2];
 
 /// The numbers of the piece of a trigger and of the one that touches it.
 fn numbers(pieces: [PieceKey; 2], trigger: usize) -> [u32; 2] {

@@ -1,7 +1,5 @@
 //! The edge of what is loaded: six walls that throw back what flies against them, and the way back for what fell out.
 
-use std::collections::BTreeSet;
-
 use f4_core::maths::Transform;
 use f4_physics::{
     Body, BodyKey, Bounds, Change, Engine, Event, Filter, Layers, METER, Material, Motion, Physics, Pose, Shape,
@@ -72,15 +70,15 @@ pub struct Edge {
     walls: Option<Walls>,
     /// What came against a wall, each with the place of the wall.
     hits: Vec<(BodyKey, usize)>,
-    /// What is so far outside that nothing can touch it.
-    outside: BTreeSet<BodyKey>,
 }
 
 /// Walls around a world.
 #[derive(Clone, Debug)]
 struct Walls {
     system: SystemKey,
-    /// What is inside of them.
+    /// What is loaded.
+    loaded: Bounds,
+    /// What is inside of the walls.
     inside: Bounds,
     is_room: bool,
 }
@@ -135,7 +133,7 @@ impl CellPhysics {
             let is_fixed = self.engine.details(body).is_some_and(|body| body.motion.is_none());
             is_fixed && !self.engine.triggers().contains(&body)
         });
-        let bounds = fixed.filter_map(|body| self.engine.world().bounds(body)).fold(Bounds::EMPTY, Bounds::with);
+        let bounds = fixed.filter_map(|body| self.engine.reach(body)).fold(Bounds::EMPTY, Bounds::with);
         (!bounds.is_empty()).then_some(bounds)
     }
 
@@ -162,6 +160,11 @@ impl Edge {
         self.walls.as_ref().map(|walls| walls.inside)
     }
 
+    /// The box around what is loaded, in units of the game. Projectiles that leave it are gone.
+    pub fn loaded(&self) -> Option<Bounds> {
+        self.walls.as_ref().map(|walls| walls.loaded)
+    }
+
     /// Builds walls around what is loaded, after it has changed, and brings back what is outside of them. What is `loaded`
     /// comes from [`CellPhysics::size_of_room`] or [`CellPhysics::size_of_lands`].
     ///
@@ -173,8 +176,9 @@ impl Edge {
         let meters = Bounds { min: loaded.min / METER, max: loaded.max / METER };
         let bodies = walls(meters, if is_room { 0.0 } else { MORE_SKY }).map(wall).into();
         let system = engine.add(&System { bodies, joints: Vec::new() }, &Transform::IDENTITY);
+        engine.bodies(system).to_vec().into_iter().for_each(|wall| engine.notice_boxes(wall));
         let inside = loaded.grown(GAP * METER);
-        self.walls = Some(Walls { system, inside, is_room });
+        self.walls = Some(Walls { system, loaded, inside, is_room });
         self.hits.clear();
         if !physics.is_on {
             return;
@@ -183,7 +187,7 @@ impl Edge {
         let mut done = Vec::new();
         for body in engine.keys() {
             let is_there = engine.details(body).is_some_and(|body| body.is_added);
-            let is_outside = engine.world().bounds(body).is_some_and(|bounds| !bounds.touches(&inside));
+            let is_outside = engine.reach(body).is_some_and(|bounds| !bounds.touches(&inside));
             if is_there && is_outside && !engine.bodies(system).contains(&body) && !done.contains(&body) {
                 self.bring_back(engine, body, guide, &mut done);
             }
@@ -209,12 +213,8 @@ impl Edge {
         self.hits.extend(wall.map(|wall| (body, wall)));
     }
 
-    /// Remembers what is so far outside that it has left the world of physics, as [`CellPhysics::follow`] says.
-    pub fn lose(&mut self, bodies: impl IntoIterator<Item = BodyKey>) {
-        self.outside.extend(bodies);
-    }
-
-    /// Throws back or brings back what has come to the edge since the last frame.
+    /// Throws back or brings back what has come to the edge in the last frame of physics, and what has left the space of the
+    /// world altogether.
     ///
     /// In rooms, and if it falls through the floor, something is brought back. Outside, the other walls throw it back.
     pub fn update(&mut self, engine: &mut Engine, guide: &mut impl Guide) {
@@ -241,8 +241,8 @@ impl Edge {
             done.push(body);
         }
         let mut done = Vec::new();
-        for body in std::mem::take(&mut self.outside) {
-            if !done.contains(&body) && engine.details(body).is_some() {
+        for body in engine.outside().collect::<Vec<_>>() {
+            if !done.contains(&body) {
                 self.bring_back(engine, body, guide, &mut done);
             }
         }
@@ -251,7 +251,7 @@ impl Edge {
     /// Brings something back with all that hangs on it. What was seen to is added to `done`.
     fn bring_back(&self, engine: &mut Engine, body: BodyKey, guide: &mut impl Guide, done: &mut Vec<BodyKey>) {
         let (Some(filter), Some(state)) = (engine.world().filter(body), engine.body(body)) else { return };
-        let Some(bounds) = engine.world().bounds(body) else { return };
+        let Some(bounds) = engine.reach(body) else { return };
         let lost = guide.thing_of(body);
         if filter.layer == Layers::CHARACTER {
             if let Some(Lost { thing, person: Some(person) }) = lost
@@ -278,7 +278,7 @@ impl Edge {
             return;
         }
         let all: Vec<_> = others.into_iter().chain([body]).collect();
-        let bounds = all.iter().filter_map(|&body| engine.world().bounds(body)).fold(Bounds::EMPTY, Bounds::with);
+        let bounds = all.iter().filter_map(|&body| engine.reach(body)).fold(Bounds::EMPTY, Bounds::with);
         let is_held = |&body: &BodyKey| engine.motion(body).is_none() || engine.hangs_on_world(body);
         if !all.iter().any(is_held) {
             let way = self.way_back(thing, from, bounds, guide) - from + height(&bounds);

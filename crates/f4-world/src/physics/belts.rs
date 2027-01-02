@@ -71,8 +71,9 @@ impl Belt {
 }
 
 impl Motor {
-    /// Turns a body for a step.
-    fn turn(&self, engine: &mut Engine, body: BodyKey, seconds: f32) {
+    /// Turns a body for a step of so many seconds. [`CellPhysics::update`] does this for all motors that
+    /// [run](CellPhysics::run_motor).
+    pub fn turn(&self, engine: &mut Engine, body: BodyKey, seconds: f32) {
         /// Weaker ones do nothing.
         const WEAKEST: f32 = 0.0001;
         /// How fast something turns at once that rested, in radians a second. Otherwise it would go on resting.

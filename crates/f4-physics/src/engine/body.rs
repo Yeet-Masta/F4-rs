@@ -54,6 +54,9 @@ pub struct Body {
     pub margin: f32,
     /// Whether the game hears of it when something begins to push it. See [`crate::Body::reports_hits`].
     pub reports_hits: bool,
+    /// Whether it notices everything whose [cells](Self::bounds) touch its own, if it is a trigger, and not only what
+    /// touches its shape. See [`Engine::notice_boxes`](super::Engine::notice_boxes).
+    pub notices_boxes: bool,
     /// Whether it is in the world, or was only made for it.
     pub is_added: bool,
     /// What it does there.
@@ -186,6 +189,7 @@ impl Body {
             quality: Quality::Fixed,
             margin: 0.0,
             reports_hits: false,
+            notices_boxes: false,
             is_added: false,
             activity: Activity::None,
             bounds: Box16::EMPTY,
