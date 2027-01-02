@@ -71,6 +71,8 @@ struct Node<I, A> {
     idle: Idle<I, A>,
     /// Those below it, in the order in which they are tried.
     children: Vec<I>,
+    /// Whether there is a gap in front of the last one. It came after all others, and what it names was not there yet.
+    has_gap: bool,
 }
 
 /// The trees of idles of all behavior graphs.
@@ -94,7 +96,7 @@ impl<I: Copy + Eq + Hash, A: Copy + Eq + Hash> IdleTrees<I, A> {
             if let (Some(Parent::Action(action)), Some(graph)) = (idle.parent, idle.graph) {
                 trees.roots.insert((graph, action), id);
             }
-            trees.idles.insert(id, Node { idle, children: Vec::new() });
+            trees.idles.insert(id, Node { idle, children: Vec::new(), has_gap: false });
         }
         let order = order_of_hanging(read);
         for &id in &order {
@@ -119,6 +121,17 @@ impl<I: Copy + Eq + Hash, A: Copy + Eq + Hash> IdleTrees<I, A> {
     /// The first idle of the tree that a graph has for an action.
     pub fn root(&self, graph: Name, action: A) -> Option<I> {
         self.roots.get(&(graph, action)).copied()
+    }
+
+    /// The steps of an idle. Nothing stands for a gap, which the original has before some last ones: steps end there.
+    fn steps(&self, id: I) -> impl ExactSizeIterator<Item = Option<I>> {
+        let (children, gap) = self.idles.get(&id).map_or((&[][..], false), |node| (&node.children[..], node.has_gap));
+        let last = children.len().saturating_sub(1);
+        (0..children.len() + usize::from(gap)).map(move |index| match index {
+            _ if !gap || index < last => children.get(index).copied(),
+            _ if index == last => None,
+            _ => children.last().copied(),
+        })
     }
 
     fn parent(&self, id: I) -> Option<I> {
@@ -155,28 +168,31 @@ impl<I: Copy + Eq + Hash, A: Copy + Eq + Hash> IdleTrees<I, A> {
             Some(previous) => children.iter().position(|&child| child == previous).map(|place| place + 1),
         };
         children.insert(place.unwrap_or(children.len()), id);
-        self.pull_followers(&mut children, id);
+        let has_moved = self.pull_followers(&mut children, id);
         if let Some(node) = self.idles.get_mut(&parent) {
             node.children = children;
+            node.has_gap = place.is_none() && !has_moved;
         }
     }
 
     /// Moves the one that follows an idle behind it, then the one that follows that, until one is in its place already.
-    fn pull_followers(&self, children: &mut Vec<I>, id: I) {
+    /// Returns whether any was moved.
+    fn pull_followers(&self, children: &mut Vec<I>, id: I) -> bool {
         let mut before = id;
         // The original never ends if they follow each other in a circle.
         for _ in 0..children.len() {
             let follows =
                 |&child: &I| child != before && self.idle(child).is_some_and(|idle| idle.previous == Some(before));
-            let Some(place) = children.iter().position(|&child| child == before) else { return };
-            let Some(next) = children.iter().position(follows) else { return };
+            let Some(place) = children.iter().position(|&child| child == before) else { break };
+            let Some(next) = children.iter().position(follows) else { break };
             if next == place + 1 {
-                return;
+                break;
             }
             let follower = children.remove(next);
             children.insert(if next < place { place } else { place + 1 }, follower);
             before = follower;
         }
+        before != id
     }
 }
 

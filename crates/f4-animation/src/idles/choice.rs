@@ -59,6 +59,8 @@ impl<I: Copy + Eq + Hash, A: Copy + Eq + Hash> IdleTrees<I, A> {
 
     /// The idle that somebody plays now: the next step if they are in a `sequence`, and otherwise what [fits](Self::choose).
     /// This notes in `sequence` how it goes on.
+    ///
+    /// A step can be an idle without an event, for which no graph does anything.
     pub fn next(
         &self,
         sequence: &mut Option<Sequence<I>>,
@@ -77,18 +79,19 @@ impl<I: Copy + Eq + Hash, A: Copy + Eq + Hash> IdleTrees<I, A> {
             *sequence = Some(Sequence { idle: id, next: 0 });
             id = self.step(sequence, &mut holds)?;
         }
-        self.idle(id)?.event.is_some().then_some(id)
+        Some(id)
     }
 
     /// Takes a step: the next idle, or the first one below it that fits.
     fn step(&self, sequence: &mut Option<Sequence<I>>, holds: &mut impl FnMut(I) -> bool) -> Option<I> {
         let Sequence { idle, next } = sequence.as_mut()?;
-        let steps = self.below(*idle);
-        let id = *steps.get(*next)?;
+        let mut steps = self.steps(*idle).skip(*next);
+        let step = steps.next()?;
         *next += 1;
-        if *next >= steps.len() {
+        if steps.len() == 0 {
             *sequence = None;
         }
+        let id = step?;
         Some(self.pick_below(id, &[], holds).unwrap_or(id))
     }
 
