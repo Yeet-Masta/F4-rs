@@ -2,12 +2,11 @@
 
 use f4_formats::plugin::{Header, Tag};
 use f4_forms::{
-    Form, FormId, Forms, Link,
+    FormId, Forms, Link,
     draw::{Conditions, Taken},
     instance::Assembly,
     item::Ownership,
     load_order::{Plugin, Slot},
-    part::Part,
 };
 
 use super::moving::{Holder, HolderKind, Supply};
@@ -81,10 +80,6 @@ impl Supply for Always {
             conditions: Conditions::default(),
         });
         taken.collect()
-    }
-
-    fn rank(&mut self, _: &Form<Part>, level: u32) -> u8 {
-        2 + level as u8
     }
 }
 

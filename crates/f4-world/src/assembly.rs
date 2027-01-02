@@ -267,6 +267,8 @@ mod tests {
         let [gun, junk] = [(1, GUN), (2, JUNK)].map(|(id, base)| add(&mut references, id, base));
         assert_eq!(references.detach_part(gun, Link::new(FormId(SHORT)), &forms), Detached::NoParts);
         assert!(references.attach_part(gun, part(SHORT), &forms));
+        // The next save has it, also if nothing else changed.
+        assert_eq!(references.get(gun).unwrap().changes, ReferenceChanges::GAME_ONLY);
         assert_eq!(references.detach_part(gun, Link::new(FormId(LONG)), &forms), Detached::NoSuchPart);
         assert_eq!(references.detach_part(gun, Link::new(FormId(SHORT)), &forms), Detached::Done);
         // It had some, and that stays.

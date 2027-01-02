@@ -186,6 +186,18 @@ fn allocate(game: &Game, size: u32) -> Object {
     call!(game, 0x1_4000_30d0, fn(u32) -> Object, size)
 }
 
+/// The same as [`make_particulars`], with what the game calculates from parts beside them. That is there if they are more
+/// than an empty list, and counts when things are compared, but the tests do not look into it.
+fn make_calculated(game: &Game, particulars: &Particulars) -> Object {
+    let list = make_particulars(game, particulars);
+    let parts = particulars.assembly.as_ref();
+    if parts.is_some_and(|assembly| assembly.template.is_some() || !assembly.parts.is_empty()) {
+        let extra = call!(game, 0x1_400c_5bf0, fn(Object) -> Object, allocate(game, 0x28));
+        call!(game, 0x1_4004_2fa0, fn(Object, Object) -> Object, list, extra);
+    }
+    list
+}
+
 /// A new list of extra data of the game that says the same.
 fn make_particulars(game: &Game, particulars: &Particulars) -> Object {
     let list = call!(game, 0x1_4008_0750, fn(Object) -> Object, allocate(game, 0x28));
@@ -303,6 +315,10 @@ fn extras_there(list: Object) -> Extras {
                 let parts = (0..(count & 0xff_ffff) as usize / 8).map(|place| read::<u64>(read(values, 0), place * 8));
                 let parts = parts.map(|part| part & 0xff_ffff_ffff_ffff);
                 [u64::from(read::<u16>(next, 0x20))].into_iter().chain(parts).collect()
+            }
+            0xba => {
+                next = read(next, 8);
+                continue;
             }
             other => panic!("nobody gave anything {other:#x}"),
         };
@@ -479,7 +495,7 @@ proptest! {
                 12 => other.item.name = new.item.name,
                 _ => {}
             }
-            let theirs = [&ours, &other].map(|particulars| make_particulars(&game, particulars));
+            let theirs = [&ours, &other].map(|particulars| make_calculated(&game, particulars));
             assert_eq!(extras_there(theirs[0]), extras_here(&ours));
             let differs = call!(game, 0x1_4008_28b0, fn(Object, Object) -> bool, theirs[0], theirs[1]);
             assert_eq!(ours.can_join(&other, forms), !differs, "{ours:?} {other:?}");
@@ -510,7 +526,7 @@ proptest! {
                 0..=4 => {
                     let (count, particulars) = (1 + random.below(5), thing(random));
                     let marks = if random.below(4) == 0 { random.below(64) as u16 } else { 0 };
-                    let list = make_particulars(&game, &particulars);
+                    let list = make_calculated(&game, &particulars);
                     call!(game, 0x1_401a_b460, fn(Object, Object, u32, Object, u16), theirs, form, count, list, marks);
                     ours.add(kind, Stack { count, marks: Marks::from_bits_retain(marks), particulars }, forms);
                 }
@@ -533,7 +549,7 @@ proptest! {
                 }
                 8 | 9 => if let Some(item) = item_there(theirs, kind) {
                     let like = (random.below(3) > 0).then(|| thing(random));
-                    let list = like.as_ref().map_or(0, |like| make_particulars(&game, like));
+                    let list = like.as_ref().map_or(0, |like| make_calculated(&game, like));
                     let (is_on, is_fixed, is_forced) = (random.below(3) > 0, random.below(3) == 0, random.below(2) == 0);
                     let slot = random.below(5);
                     *SLOT.lock().unwrap_or_else(PoisonError::into_inner) = slot.into();

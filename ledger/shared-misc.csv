@@ -1501,10 +1501,10 @@ address,status,rust_path,note
 0x1401a80b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8110,ported,f4_gameplay::inventory::Inventory::take_all_off,crates/f4-oracle/tests/inventories/things.rs::things_move_the_same
 0x1401a8130,ported,f4_gameplay::inventory::Inventory::set_fixed,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401a8160,todo,,
+0x1401a8160,ported,f4_gameplay::workbench::Workbench::repair,crates/f4-oracle/tests/workbench.rs::damaged_things_are_repaired_the_same
 0x1401a8180,ported,f4_gameplay::inventory::Inventory::remove,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401a81b0,todo,,
-0x1401a8280,todo,,
+0x1401a81b0,ported,f4_gameplay::workbench::Inventory::rename,crates/f4-oracle/tests/workbench.rs::parts_are_built_the_same
+0x1401a8280,ported,f4_gameplay::workbench::changing::Particulars::change_parts,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1401a84b0,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8580,ported,f4_gameplay::inventory::stack::take_out,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401a8630,ported,f4_gameplay::inventory::stack::split_one,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
@@ -1612,8 +1612,8 @@ address,status,rust_path,note
 0x1401ac610,todo,,
 0x1401ac6c0,ported,f4_gameplay::inventory::Inventory::poison,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1401ac760,ported,f4_gameplay::inventory::Inventory::enchant,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
-0x1401ac7f0,todo,,
-0x1401ac880,todo,,
+0x1401ac7f0,ported,f4_gameplay::inventory::Inventory::change_one,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x1401ac880,ported,f4_gameplay::workbench::changing::Inventory::find_unique,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1401ac960,ported,f4_gameplay::inventory::worth::Inventory::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x1401ac9e0,todo,,
 0x1401aca10,todo,,

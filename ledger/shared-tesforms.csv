@@ -7907,8 +7907,8 @@ address,status,rust_path,note
 0x1403fb380,todo,,
 0x1403fb3f0,todo,,
 0x1403fb410,dropped,,nothing in the executable refers to it
-0x1403fb430,todo,,
-0x1403fb460,todo,,
+0x1403fb430,ported,f4_gameplay::inventory::Inventory::change_one,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x1403fb460,ported,f4_gameplay::workbench::changing::Inventory::find_unique,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x1403fb480,ported,f4_gameplay::inventory::Inventory::count,crates/f4-oracle/tests/inventories/main.rs::the_same_deeds_lead_to_the_same_stacks
 0x1403fb4e0,todo,,
 0x1403fb5f0,todo,,
@@ -8677,7 +8677,7 @@ address,status,rust_path,note
 0x140427950,todo,,
 0x140427960,dropped,,nothing in the executable refers to it
 0x140427990,dropped,,nothing in the executable refers to it
-0x1404279d0,todo,,
+0x1404279d0,ported,f4_gameplay::inventory::moving::Inventory::receive_drawn,crates/f4-oracle/tests/workbench.rs::lists_give_the_same_loose_parts
 0x140427d40,ported,f4_gameplay::inventory::worth::Held::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x140427e30,ported,f4_gameplay::inventory::worth::Inventory::weight,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
 0x140427e40,dropped,,nothing in the executable refers to it
@@ -10988,7 +10988,7 @@ address,status,rust_path,note
 0x1404801c0,todo,,
 0x1404801f0,todo,,
 0x140480260,todo,,
-0x1404804a0,todo,,
+0x1404804a0,ported,f4_world::assembly::References::rank_loose_part,crates/f4-oracle/tests/workbench.rs::things_come_into_the_world_with_the_same_parts
 0x140480580,dropped,,nothing in the executable refers to it
 0x1404805d0,todo,,
 0x140480620,dropped,,nothing in the executable refers to it

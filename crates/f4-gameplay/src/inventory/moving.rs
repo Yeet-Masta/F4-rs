@@ -72,8 +72,11 @@ pub trait Supply {
     /// Takes something from a leveled list so many times.
     fn draw(&mut self, list: FormId, level: u16, count: u16) -> Vec<Taken<'_>>;
 
-    /// Decides how good a part is that a leveled list gives as a loose one, for the level of what it gives.
-    fn rank(&mut self, part: &Form<Part>, level: u32) -> u8;
+    /// Decides how good a part is that a leveled list gives as a loose one, for the level of what it gives. Without
+    /// dice, it is an ordinary one.
+    fn rank(&mut self, _part: &Form<Part>, _level: u32) -> u8 {
+        1
+    }
 }
 
 /// The dice of the game, with the leveled lists and templates.

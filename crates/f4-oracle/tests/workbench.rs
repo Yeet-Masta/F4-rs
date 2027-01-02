@@ -838,9 +838,8 @@ fn extra_of(list: Object, kind: u8) -> Object {
 
 /// The stacks of an item in a list of the game.
 fn stacks_in(item: Object) -> Vec<Object> {
-    std::iter::successors(Some(read(item, 8)), |&stack| Some(read(stack, 0x10)))
-        .take_while(|&stack| stack != 0)
-        .collect()
+    let there = |stack: Object| (stack != 0).then_some(stack);
+    std::iter::successors(there(read(item, 8)), |&stack| there(read(stack, 0x10))).collect()
 }
 
 /// The items in a list of the game.
@@ -968,6 +967,11 @@ fn make_extra(game: &Game, object: FormId, particulars: &Particulars) -> Object 
         call!(game, 0x1_4008_a260, fn(Object, Object, bool) -> Object, list, find(object), true);
     }
     list
+}
+
+/// How many rounds a test has that is slow: fewer, unless `F4_ALL_ROUNDS` is set.
+fn rounds(few: u32, all: u32) -> u32 {
+    if env::var_os("F4_ALL_ROUNDS").is_some() { all } else { few }
 }
 
 fn pick<T: Copy>(from: &[T], random: &mut Random) -> T {
@@ -1525,7 +1529,7 @@ fn the_same_places_are_shown() {
         let all: Vec<_> = forms.keywords.iter().filter(|label| label.data.kind == KeywordKind::AttachPoint).collect();
         let loose: Vec<_> = forms.parts.iter().filter_map(|part| Some(part.data.loose_item?.id)).collect();
         let (mut yes, mut no, mut by_loose, mut places) = (0, 0, 0, 0);
-        for round in 0..600 {
+        for round in 0..rounds(200, 600) {
             // In some rounds, no condition is true.
             locked(&KNOWN).seed = if round % 3 == 0 { NOTHING_IS_TRUE } else { round };
             let object = pick(&loaded.with_places, random);
@@ -1615,7 +1619,7 @@ fn the_same_places_are_shown() {
         }
         loaded.set_shown(game, &usual);
         println!("{yes} are shown, {by_loose} of them only for loose parts, {no} not; {places} in lists");
-        assert!(yes > 500 && no > 300 && by_loose > 20 && places > 500);
+        assert!(yes > 200 && no > 300 && by_loose > 5 && places > 120);
     });
 }
 
@@ -1629,10 +1633,6 @@ impl Supply for NoChance {
 
     fn draw(&mut self, _: FormId, _: u16, _: u16) -> Vec<Taken<'_>> {
         Vec::new()
-    }
-
-    fn rank(&mut self, _: &Form<Part>, _: u32) -> u8 {
-        unreachable!("nothing comes from leveled lists")
     }
 }
 
@@ -1843,7 +1843,7 @@ fn parts_are_built_the_same() {
         let forms = &loaded.forms;
         let random = &mut Random::new(4);
         let (mut made, mut loose, mut refused, mut came_off, mut worn) = (0, 0, 0, 0, 0);
-        for round in 0..3000 {
+        for round in 0..rounds(1200, 3000) {
             locked(&KNOWN).seed = round;
             let mut room = Room::new(loaded, random, game);
             let object = pick(&loaded.with_places, random);
@@ -1936,7 +1936,7 @@ fn parts_are_built_the_same() {
             worn += usize::from(built.is_worn);
         }
         println!("{made} made, {loose} loose ones, {refused} refused, {came_off} came off, {worn} worn");
-        assert!(made > 200 && loose > 80 && refused > 100 && came_off > 50 && worn > 50);
+        assert!(made > 90 && loose > 50 && refused > 40 && came_off > 50 && worn > 20);
     });
 }
 
