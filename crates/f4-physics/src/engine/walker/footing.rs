@@ -421,6 +421,11 @@ impl<'a, O: Others> Steps<'a, O> {
         }
     }
 
+    /// The loose things and people among what it did not [keep](Self::keep).
+    pub fn loose(&self) -> &[Footfall] {
+        &self.loose
+    }
+
     /// Decides what becomes of a contact, for [`BodyWalker::look`].
     pub fn keep(&mut self, engine: &Engine, footfall: &Footfall) -> Kept {
         let Some(body) = footfall.body else { return Kept::Yes };

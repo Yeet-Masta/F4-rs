@@ -12,8 +12,8 @@ use f4_physics::{
     engine::{
         contact::PieceKey,
         walker::{
-            Firmness, Friction, Manners, Question, Shove, Surface, Touch, Wish,
-            footing::{Encounter, Footing, Others, Temper},
+            Firmness, Footfall, Friction, Kept, Manners, Question, Shove, Surface, Touch, Wish,
+            footing::{Encounter, Footing, Others, Steps, Temper},
         },
     },
 };
@@ -22,7 +22,7 @@ use glam::{Vec3, Vec4};
 use crate::{
     both::{Both, Kind, Sample, any_vector, number, samples},
     original::bits,
-    original_walker::Contact,
+    original_walker::{self, Contact},
     surfaces::{Input, Plane},
     worlds,
 };
@@ -413,6 +413,134 @@ fn the_game_treats_what_is_touched_in_the_same_way() {
         }
         println!("{others} of {CASES} differ, others by {largest}; standing {supports:?}");
         assert_eq!(others, 0);
+    };
+    with_all_replaced(&mut game, &replaced, action);
+}
+
+/// The material of the made-up bumper, which is the piece with the number 1.
+const BUMPER: u32 = 7;
+
+/// `bhkUtilFunctions::GetMaterialForShape`
+extern "win64" fn material_of(_: usize, piece: u32) -> u32 {
+    if piece == 1 { BUMPER } else { 0 }
+}
+
+/// `bhkWorld::IsCharacterRegisteredForNextUpdate`
+extern "win64" fn is_registered(_: usize, _: usize) -> bool {
+    true
+}
+
+/// What becomes of a contact: whether the solver gets it, whether it is a loose thing, and whether it is a step.
+type Sorted = (bool, bool, bool);
+
+/// `bhkCharRigidBodyController::filterContactPoint` for somebody who is made up here.
+fn original_sorting(both: &mut Both, case: &Case, footfall: &Footfall) -> Sorted {
+    const WORLD: usize = 0xf00;
+    /// Where the listener for contacts begins in the controller.
+    const LISTENER: usize = 0x450;
+    const BODY_WORLD: usize = 0x20;
+    const STEPS: usize = 0x80;
+    const LOOSE: usize = 0x90;
+    const SIZE: usize = 8;
+    /// A list without room that Havok does not free.
+    const EMPTY: (usize, u32, u32) = (0, 0, 1 << 31);
+
+    let mut functions = [nothing as *const c_void as usize; 0x60];
+    functions[0x200 / 8] = world_of as *const c_void as usize;
+    let mut help_functions = [nothing as *const c_void as usize; 16];
+    help_functions[0x18 / 8] = help as *const c_void as usize;
+    let orientation = [help_functions.as_ptr()];
+    let mut world = Memory::new();
+    world.set(0x60, &raw mut *both.theirs.memory);
+    let [mut own, mut other] = [&case.own, &case.other].map(|temper| {
+        let mut controller = Memory::new();
+        controller.set(0, functions.as_ptr());
+        controller.set(WORLD, world.address());
+        controller.set(at::FLAGS, flags_of(temper));
+        controller.set(at::STEEPEST, temper.steepest);
+        controller
+    });
+    other.set(at::ORIENTATION, orientation.as_ptr());
+    own.set(at::ORIENTATION, orientation.as_ptr());
+    OTHER.set(other.address());
+    let mut body = Memory::new();
+    body.set(BODY_WORLD, &raw mut *both.theirs.memory);
+    body.set(STEPS, EMPTY);
+    body.set(LOOSE, EMPTY);
+    let mut contact = original_walker::Footfall {
+        point: footfall.point.extend(0.0),
+        normal: footfall.normal.extend(footfall.distance),
+        body: number(footfall.body.unwrap()),
+        carries: footfall.carries,
+        own_piece: footfall.own_piece.piece,
+        piece: 0,
+        kind: 0,
+    };
+    TOLD.take();
+    // SAFETY: its signature. It is called with the part of the controller that hears of contacts.
+    let is_kept = unsafe {
+        type Filter = unsafe extern "win64" fn(usize, *mut Memory, *mut original_walker::Footfall) -> u32;
+        let filter: Filter = both.theirs.game.function(0x1_41dc_9c30);
+        filter((&raw mut *own).cast::<u8>().add(LISTENER).expose_provenance(), &raw mut *body, &raw mut contact)
+    };
+    let has = |list: usize| body.get::<u32>(list + SIZE) > 0;
+    let is_step = has(STEPS);
+    assert_eq!(TOLD.take().helps > 0, is_step);
+    (is_kept as u8 != 0, has(LOOSE), is_step)
+}
+
+#[test]
+#[ignore = "needs the game's executable and its archives"]
+fn the_game_sorts_contacts_in_the_same_way() {
+    const CASES: usize = 20_000;
+    let mut game = game();
+    let samples = samples(&game, 29, Kind::Solid);
+    let replaced: [(usize, *const c_void); 5] = [
+        (0x1_41d9_ce30, game_is_step as *const c_void),
+        (0x1_41d9_c690, other_controller as *const c_void),
+        (0x1_41d7_2440, is_registered as *const c_void),
+        (0x1_4082_c130, nothing as *const c_void),
+        (0x1_41d8_c310, material_of as *const c_void),
+    ];
+    let action = |game: &Game| {
+        // SAFETY: `bhkCharacterController::uiBumperMaterialIDS`, a number.
+        unsafe { *game.global::<u32>(0x1_4654_3de8) = BUMPER };
+        let mut random = Random::new(17);
+        let mut both = world(game, &samples, &mut random);
+        let mut kinds = [0; 4];
+        for _ in 0..CASES {
+            let case = any_case(&mut random);
+            let (touch, _) = any_touch(&both, 48, &mut random);
+            let footfall = Footfall {
+                body: Some(touch.body),
+                point: touch.point,
+                normal: touch.normal,
+                distance: touch.distance,
+                carries: 1.0,
+                own_piece: PieceKey { part: None, piece: random.below(2) },
+                piece: touch.piece,
+                is_wall: false,
+            };
+            let mut people = People(case.other);
+            let mut steps = Steps::new(case.own, &mut people);
+            steps.bumper = Some(PieceKey { part: None, piece: 1 });
+            let is_kept = steps.keep(&both.ours, &footfall) == Kept::Yes;
+            let is_step = steps.encounters.iter().any(|encounter| matches!(encounter, Encounter::Ground(_)));
+            let ours = (is_kept, steps.loose().len() == 1, is_step);
+            let theirs = original_sorting(&mut both, &case, &footfall);
+            assert_eq!(ours, theirs, "{case:?} {footfall:?}");
+            kinds[if theirs.0 {
+                0
+            } else if theirs.1 {
+                1
+            } else if theirs.2 {
+                2
+            } else {
+                3
+            }] += 1;
+        }
+        println!("kept, loose, steps and passed by: {kinds:?}");
+        assert!(kinds.iter().all(|&count| count > CASES / 50));
     };
     with_all_replaced(&mut game, &replaced, action);
 }
