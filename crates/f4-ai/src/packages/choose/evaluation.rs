@@ -2,20 +2,21 @@
 
 use super::{
     chosen::Chosen,
-    commands::CommandMode,
+    commands::{CommandKind, CommandMode},
     errand::{Terms, record},
     errands::{Closeness, Errands, Marks, Moment, Posture, Request, Surroundings, flags_of, kind_of},
 };
 use crate::packages::rules::{flags::Flags, kind::Kind};
 
 impl<S> Errands<S> {
-    /// Asks them to look for a package in their next frame. `begins_anew` is as for [`begin_anew`](Self::restart).
+    /// Asks them to look for a package in their next frame, or even to [begin anew](Self::restart). Who asks last decides
+    /// which of both they do.
     ///
     /// Others, such as scripts, ask this way most of the time. The game also takes an hour off the time when it dealt
     /// with them last, so that somebody far away has a turn soon.
     pub fn ask_to_look<W: Surroundings<State = S>>(&mut self, begins_anew: bool, world: &W) {
         if self.can_look(begins_anew, world) {
-            self.is_asked = Some(begins_anew || self.is_asked == Some(true));
+            self.is_asked = Some(begins_anew);
         }
     }
 
@@ -48,6 +49,7 @@ impl<S> Errands<S> {
     /// Lets them forget all commands, fights and interruptions, and begin anew with what fits now.
     pub fn restart<W: Surroundings<State = S>>(&mut self, world: &mut W) {
         self.set_command_mode(None, world);
+        world.request(Request::WaitForPlayer(false));
         if world.has_fight() {
             world.request(Request::StopFighting);
         }
@@ -80,24 +82,31 @@ impl<S> Errands<S> {
         self.is_asked = None;
     }
 
-    /// The package that they have for themselves: the one before, while they do one that the game made.
+    /// The package that they have for themselves: the one before, while they have none or do one that the game made.
     pub fn own_package<W: Surroundings<State = S>>(&self, world: &W) -> Option<&Chosen> {
-        let current = &self.current.as_ref()?.package;
-        if Terms::of(current, world.forms()).is_some_and(|terms| terms.is_interruption()) {
-            self.before.as_ref().map(|before| &before.package)
-        } else {
-            Some(current)
-        }
+        let current = self.current.as_ref().map(|errand| &errand.package);
+        let is_own =
+            |package: &&Chosen| !Terms::of(package, world.forms()).is_some_and(|terms| terms.is_interruption());
+        current.filter(is_own).or_else(|| self.before.as_ref().map(|before| &before.package))
     }
 
     fn can_look<W: Surroundings<State = S>>(&self, begins_anew: bool, world: &W) -> bool {
-        begins_anew
-            || !world.waits_for_player()
-                && !self.command.kind.is_some_and(|kind| match kind.blocks() {
-                    super::commands::Blocks::Nothing => false,
-                    super::commands::Blocks::UntilDone => !self.is_done(),
-                    super::commands::Blocks::Always => true,
-                })
+        let is_kept = |kind: CommandKind| !(kind.ends_by_itself() && self.is_done());
+        begins_anew || !world.waits_for_player() && !self.command.kind.is_some_and(is_kept)
+    }
+
+    /// Whether they look at the conditions of steps again in this frame, for [`Turn`](crate::packages::tree::Turn).
+    ///
+    /// They do so now and then, and if the package `is_new`. Packages with a
+    /// [forced greeting](crate::packages::inputs::always_rechecks) do it each time in any case.
+    pub fn rechecks<W: Surroundings<State = S>>(&mut self, is_new: bool, world: &W) -> bool {
+        // Nobody waits for it who is farther away.
+        let is_high = world.closeness() == Closeness::High;
+        let rechecks = is_new || !is_high || self.until_step <= 0.0;
+        if rechecks && is_high {
+            self.until_step = world.timing().step_interval;
+        }
+        rechecks
     }
 
     /// They did all [steps](crate::packages::tree::go_on) of what they do now. Packages of older kinds have several
@@ -141,9 +150,8 @@ impl<S> Errands<S> {
             return;
         }
         if !world.is_at_command_goal() {
-            self.set_command_mode(None, world);
-            self.command.clear();
             world.request(Request::GiveUpCommand);
+            self.command.clear();
         } else if self.command.mode == Some(CommandMode::Workshop) {
             self.command.clear();
             self.ask_to_look(false, world);

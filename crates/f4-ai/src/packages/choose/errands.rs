@@ -117,6 +117,10 @@ pub enum Request<S> {
     FreePlayer,
     /// Fight no more.
     StopFighting,
+    /// Wait for the player, or not any more. This is what [`waits_for_player`](Surroundings::waits_for_player) says.
+    WaitForPlayer(bool),
+    /// Forget the way that they are on, and stop the idle that they play.
+    StopWay,
     /// Do what they were told to, as they are there now.
     Obey,
     /// Say that they cannot do what they were told to, if there was no way, and stay where they are.
@@ -130,6 +134,9 @@ pub struct Timing {
     pub seconds: f32,
     /// How many seconds people wait before they look for another package, the setting `fEvaluatePackageTimer`.
     pub check_interval: f32,
+    /// How many seconds people wait before they look at the conditions of steps again, the setting
+    /// `fEvaluateProcedureTimer`.
+    pub step_interval: f32,
 }
 
 /// What people have to know about the world and about themselves to choose a package.
@@ -196,11 +203,11 @@ pub trait Surroundings {
 
     /// The package for this time, from their [`Candidates`](super::Candidates).
     ///
-    /// Those who follow the player get one of their own for an elevator, or while the player talks.
-    fn everyday_package(&mut self) -> Option<Link<Package>>;
+    /// Whether they did one today says `done_today`. Those who follow the player get one of their own in an elevator.
+    fn everyday_package(&mut self, done_today: &DoneToday) -> Option<Link<Package>>;
 
     /// The package for a moment, from the same.
-    fn special_package(&mut self, occasion: Occasion) -> Option<Link<Package>>;
+    fn special_package(&mut self, occasion: Occasion, done_today: &DoneToday) -> Option<Link<Package>>;
 
     /// What a package of an older kind is about now: a reference, what the person is linked to, or the person.
     fn target_of(&self, package: &Chosen) -> Option<ReferenceKey>;
@@ -335,7 +342,7 @@ impl<S> Errands<S> {
     }
 
     fn check_high<W: Surroundings<State = S>>(&mut self, is_forced: bool, world: &mut W) -> bool {
-        let Timing { seconds, check_interval } = world.timing();
+        let Timing { seconds, check_interval, .. } = world.timing();
         if self.command.kind.is_some()
             || world.posture() == Posture::Changes
             || self.interruption.is_some() && !is_forced
@@ -351,7 +358,7 @@ impl<S> Errands<S> {
         if is_forced || is_time {
             if world.is_in_fight()
                 && !world.ignores_fights()
-                && let Some(package) = world.special_package(Occasion::Combat).map(Chosen::Record)
+                && let Some(package) = world.special_package(Occasion::Combat, &self.done_today).map(Chosen::Record)
                 && !self.has(&package)
             {
                 let opponent = world.opponent();
@@ -457,9 +464,9 @@ impl<S> Errands<S> {
         if !is_interruption && continues && world.is_with_player() {
             self.goes_on_for_player |= self.running().is_some_and(|errand| errand.step != 0);
             if old_is_gone {
-                self.clear_current(world)
+                self.clear_current(world);
             } else {
-                self.set_current(old, world)
+                self.set_current(old, world);
             }
             return false;
         }
@@ -523,14 +530,14 @@ impl<S> Errands<S> {
 
     /// The package for this time. What they do now stays if there is no other one.
     fn package_for_now<W: Surroundings<State = S>>(&mut self, world: &mut W) -> Option<Chosen> {
-        let everyday = world.everyday_package().map(Chosen::Record);
+        let everyday = world.everyday_package(&self.done_today).map(Chosen::Record);
         let mut package = everyday.or_else(|| self.running().map(|errand| errand.package.clone()));
         let ignores_fights =
             package.as_ref().is_some_and(|package| flags_of(package, world.forms()).contains(Flags::IGNORES_COMBAT));
         if world.has_fight()
             && !ignores_fights
             && (world.closeness() != Closeness::High || world.has_model())
-            && let Some(special) = world.special_package(Occasion::Combat)
+            && let Some(special) = world.special_package(Occasion::Combat, &self.done_today)
         {
             package = Some(Chosen::Record(special));
         }

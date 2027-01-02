@@ -61,20 +61,37 @@ impl<S> Errand<S> {
 
     /// Whether all steps are done that packages like this have.
     pub(super) fn is_done(&self) -> bool {
-        self.step >= steps_of(&self.package)
+        self.step == steps_of(&self.package)
     }
 
-    /// Goes on with the step after this one. The end is the last one.
+    /// Goes on with another step, if there are so many, or else with the last one.
     pub(super) fn set_step(&mut self, step: u32) {
-        self.step = step.min(steps_of(&self.package));
+        self.step = step.min(last_step_of(&self.package));
+    }
+}
+
+/// What the game does for a package.
+fn action_of(package: &Chosen) -> Action {
+    match package {
+        Chosen::Record(_) => Action::Custom,
+        Chosen::Made(made) => made.action,
     }
 }
 
 /// How many steps the game has for a package, without the end.
 pub(super) fn steps_of(package: &Chosen) -> u32 {
-    match package {
-        Chosen::Record(_) => Action::Custom.steps(),
-        Chosen::Made(made) => made.action.steps(),
+    action_of(package).steps()
+}
+
+/// The highest place that a step of a package can have. This is the end but for three kinds.
+pub(super) fn last_step_of(package: &Chosen) -> u32 {
+    match action_of(package) {
+        // The original has two tables, which do not say the same for these. To accompany somebody never ends, and for the
+        // others there are steps behind the end.
+        Action::Accompany => 1,
+        Action::BumpReaction => 2,
+        Action::Dialogue => 4,
+        action => action.steps(),
     }
 }
 

@@ -27,6 +27,11 @@ impl DoneToday {
         self.0.iter().any(|&(other, _)| other == package)
     }
 
+    /// Each package with the day of the month on which they did it, in no certain order.
+    pub fn iter(&self) -> impl Iterator<Item = (FormId, u8)> {
+        self.0.iter().copied()
+    }
+
     /// Forgets what they did on other days. The game does this in each frame.
     ///
     /// What ends late is forgotten at once. The original takes the minutes of a package for hours there, so that it

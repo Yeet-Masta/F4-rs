@@ -11,7 +11,7 @@ use f4_save::{Reader, Writer};
 
 use super::{
     chosen::{Chosen, Content, MadePackage},
-    errand::{Doing, Errand, steps_of},
+    errand::{Doing, Errand, last_step_of},
 };
 use crate::packages::{
     inputs::{
@@ -127,7 +127,7 @@ impl<S> Errand<S> {
         let target = world.reference(reader.form()?);
         let manner =
             Manner { flags: Flags::from_bits_retain(flags), behavior: Behavior::from_bits_retain(behavior), speed };
-        let step = step.min(steps_of(&package));
+        let step = step.min(last_step_of(&package));
         let is_there = package.package(forms).is_some();
         Ok(is_there.then_some(Self { package, manner, doing, step, since, target }))
     }
@@ -188,9 +188,8 @@ impl MadePackage {
             Content::Older(older) => (older.place.as_ref(), older.target.as_ref(), older.details()),
         };
         let has_content = details.is_some() || matches!(self.content, Content::Steps(_));
-        writer.bytes([u8::from(place.is_some()) * parts::PLACE
-            | u8::from(target.is_some()) * parts::TARGET
-            | u8::from(has_content) * parts::CONTENT]);
+        let has = [(place.is_some(), parts::PLACE), (target.is_some(), parts::TARGET), (has_content, parts::CONTENT)];
+        writer.bytes([has.into_iter().filter(|(is_there, _)| *is_there).fold(0, |bits, (_, bit)| bits | bit)]);
         if let Some(place) = place {
             save_place(place, writer);
         }

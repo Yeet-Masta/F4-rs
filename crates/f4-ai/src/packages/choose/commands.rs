@@ -52,17 +52,6 @@ commands! {
     Enter
 }
 
-/// What keeps people from looking for another package while they do a command.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Blocks {
-    /// Nothing does.
-    Nothing,
-    /// They have to be done with it first.
-    UntilDone,
-    /// The command does.
-    Always,
-}
-
 impl CommandKind {
     /// The one with this number. 0 is for none.
     pub fn from_number(number: u32) -> Option<Self> {
@@ -74,20 +63,10 @@ impl CommandKind {
         self as u32 + 1
     }
 
-    pub(super) const fn blocks(self) -> Blocks {
-        match self {
-            Self::Assign | Self::Enter => Blocks::UntilDone,
-            Self::Ride => Blocks::Always,
-            Self::Call
-            | Self::Follow
-            | Self::Move
-            | Self::Attack
-            | Self::Inspect
-            | Self::Retrieve
-            | Self::Stay
-            | Self::Release
-            | Self::Heal => Blocks::Nothing,
-        }
+    /// Whether people look for other packages again once they are done with it. They never do that for other commands,
+    /// until they forget the command.
+    pub(super) const fn ends_by_itself(self) -> bool {
+        matches!(self, Self::Assign | Self::Enter)
     }
 }
 
@@ -188,13 +167,18 @@ impl<S> Errands<S> {
         if let Some(doing) = self.current.as_mut().and_then(|errand| errand.doing.as_mut()) {
             doing.inputs.name_subject(subject, Some(id));
         }
+        world.request(Request::WaitForPlayer(kind == CommandKind::Stay && subject == Subject::Destination));
+        world.request(Request::StopWay);
     }
 
     /// Lets time go by for a command that led them somewhere.
     ///
-    /// They stay until the time is over, and then look for something to do. A fight, or to have nothing more to do
-    /// there, ends it, too.
+    /// They stay until the time is over, or until they fight, and then look for something to do. An attack is over when
+    /// neither they nor the player fight.
     pub fn stay_for_command<W: Surroundings<State = S>>(&mut self, world: &mut W) {
+        if self.command.mode.is_none() && self.command.package.is_none() {
+            return;
+        }
         if self.command.stays_for > 0.0 {
             if world.is_in_fight() && self.command.kind.is_some() {
                 self.command.stays_for = 0.0;

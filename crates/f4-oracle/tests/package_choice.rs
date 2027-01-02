@@ -1,0 +1,1523 @@
+//! Which package people have: the game and `f4_ai::packages::choose` go through the same days with the same people.
+//!
+//! The game makes its people, their processes and its own packages itself, and has the packages and the lists of the
+//! owner's plugin. What it asks the world is answered by the same made-up [`Facts`] as on our side.
+
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet, HashMap},
+    ffi::c_void,
+    fs,
+    sync::{Arc, MutexGuard, Once, OnceLock},
+};
+
+use f4_ai::packages::{
+    choose::{
+        Before, Candidates, Chosen, Closeness, CommandKind, CommandMode, Content, Date, DoneToday, Errand, Errands,
+        MadePackage, Marks, Moment, Occasion, Posture, Priority, Request, Surroundings, Timing, missed,
+    },
+    inputs::{Inputs, made::wait_for_dialogue, older::Older},
+    places::{self, Presence, Space, Spot},
+    rules::{
+        self, Circumstances,
+        flags::Flags,
+        kind::{Action, Kind, Parts},
+        schedule::{self, Weekday},
+    },
+    tree::{Progress, saves},
+};
+use f4_core::random::Random;
+use f4_formats::plugin::{self, Fields, GroupKind, Item, Items, Tag};
+use f4_forms::{
+    Form, FormId, FormType, Forms, Link,
+    alias::AliasGifts,
+    cell::Cell,
+    condition::Conditions,
+    keyword::Keyword,
+    list::FormList,
+    load_order::{Plugin, Slot},
+    package::{Package, PackagePlace, PackageTarget, PlaceChoice, TargetChoice},
+    person::Person,
+    placed::{PlacedObject, PlacedPerson},
+    quest::Quest,
+    world::World,
+};
+use f4_oracle::{
+    data,
+    game::{Game, game},
+    records::GameForm,
+};
+use f4_save::{FormNumbers, Reader, Writer};
+use f4_world::{Reference, ReferenceKey, References};
+use glam::Vec3;
+
+/// Where an object of the game is, or 0.
+type Object = usize;
+
+fn read<T: Copy>(object: Object, offset: usize) -> T {
+    // SAFETY: the tests only read numbers and addresses of objects that the game or the tests made.
+    unsafe { GameForm { address: object }.get(offset) }
+}
+
+fn write<T>(object: Object, offset: usize, value: T) {
+    // SAFETY: the tests only write numbers and addresses into fields of this type.
+    unsafe { ((object + offset) as *mut T).write_unaligned(value) };
+}
+
+/// Room that is never freed, filled with zeros.
+fn room(words: usize) -> Object {
+    Box::leak(vec![0_u64; words].into_boxed_slice()).as_mut_ptr().expose_provenance()
+}
+
+/// Calls a function of the game at an address, as one with these types.
+macro_rules! call {
+    ($game:expr, $address:expr, fn($($type:ty),*) $(-> $result:ty)? $(, $argument:expr)* $(,)?) => {
+        // SAFETY: the signature was compared with what the original's callers pass, and the objects are the game's own.
+        unsafe { $game.function::<unsafe extern "win64" fn($($type),*) $(-> $result)?>($address)($($argument),*) }
+    };
+}
+
+/// What happens in the world of a test at some moment, apart from the person's own errands.
+#[derive(Clone, Copy, Debug)]
+struct Facts {
+    /// Decides which conditions are true.
+    seed: u32,
+    now: schedule::Moment,
+    closeness: Closeness,
+    posture: Posture,
+    has_model: bool,
+    waits: bool,
+    is_in_scene: bool,
+    is_moving: bool,
+    is_with_player: bool,
+    has_fight: bool,
+    is_fight_over: bool,
+    ignores_fights: bool,
+    opponent: FormId,
+    is_immobile: bool,
+    takes_commands: bool,
+    is_at_goal: bool,
+    is_player_in_fight: bool,
+    position: [f32; 3],
+    seconds: f32,
+}
+
+/// What both sides want to have done. The names are those of [`Request`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Line {
+    Announce(FormId, Moment),
+    Stop(u32),
+    ForgetDoings,
+    ForgetLeader,
+    UnlockDoors,
+    ReconsiderCombat,
+    TellFight,
+    LookAway,
+    LookAtPlayer,
+    StopShooting,
+    TakeWeapon,
+    Dress(bool),
+    EndConversation,
+    LeaveFurniture,
+    ForgetMount,
+    StopFighting,
+    EndSceneAction,
+    WaitForPlayer(bool),
+    StopWay,
+    Obey,
+    GiveUpCommand,
+}
+
+thread_local! {
+    static FACTS: RefCell<Option<Facts>> = const { RefCell::new(None) };
+    static LINES: RefCell<Vec<Line>> = const { RefCell::new(Vec::new()) };
+    /// The forms that the game finds by number.
+    static KNOWN: RefCell<HashMap<u32, Object>> = RefCell::default();
+    /// The list of numbers in a save.
+    static SAVED: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+}
+
+fn facts() -> Facts {
+    FACTS.with_borrow(|facts| facts.unwrap())
+}
+
+fn note(line: Line) {
+    LINES.with_borrow_mut(|lines| lines.push(line));
+}
+
+/// Whether the conditions of a package are true now.
+fn holds(package: FormId) -> bool {
+    !(package.0 ^ facts().seed).wrapping_mul(0x9e37_79b1).rotate_left(9).is_multiple_of(3)
+}
+
+fn id_of(form: Object) -> FormId {
+    if form == 0 { FormId(0) } else { FormId(read(form, 0x14)) }
+}
+
+/// What stands in for functions of the game.
+mod stand_ins {
+    use super::*;
+
+    /// Where a package has its conditions.
+    const CONDITIONS: usize = 0x60;
+
+    pub extern "win64" fn hold(conditions: Object, _: Object) -> bool {
+        holds(id_of(conditions - CONDITIONS))
+    }
+    pub extern "win64" fn find_form(id: u32) -> Object {
+        KNOWN.with_borrow(|known| known.get(&id).copied().unwrap_or(0))
+    }
+    pub extern "win64" fn nothing() -> usize {
+        0
+    }
+    pub extern "win64" fn posture(_: Object) -> u32 {
+        match facts().posture {
+            Posture::Free => 0,
+            Posture::Sits => 3,
+            Posture::Sleeps => 7,
+            Posture::Changes => 4,
+        }
+    }
+    pub extern "win64" fn is_sitting(_: Object, _: bool) -> bool {
+        facts().posture != Posture::Free
+    }
+    pub extern "win64" fn scene(_: Object) -> usize {
+        facts().is_in_scene.into()
+    }
+    pub extern "win64" fn is_moving(_: Object) -> bool {
+        facts().is_moving
+    }
+    pub extern "win64" fn model(_: Object) -> usize {
+        // The game also asks while it makes somebody.
+        FACTS.with_borrow(|facts| facts.is_some_and(|facts| facts.has_model)).into()
+    }
+    pub extern "win64" fn actor_value(_: Object, _: Object) -> f32 {
+        if facts().waits { 1.0 } else { 0.0 }
+    }
+    pub extern "win64" fn set_actor_value(_: Object, _: Object, value: f32) {
+        note(Line::WaitForPlayer(value > 0.0));
+    }
+    pub extern "win64" fn fights_player(_: Object, _: Object) -> bool {
+        false
+    }
+    pub extern "win64" fn unlock_doors() {
+        note(Line::UnlockDoors);
+    }
+    pub extern "win64" fn announce(package: u32, _: Object, moment: u32) {
+        let moment = [Moment::Begins, Moment::Ends, Moment::Changes][moment as usize];
+        note(Line::Announce(FormId(package), moment));
+    }
+    pub extern "win64" fn reconsider_combat(_: Object, _: Object, _: Object) {
+        note(Line::ReconsiderCombat);
+    }
+    pub extern "win64" fn tell_fight(_: Object, _: Object) {
+        note(Line::TellFight);
+    }
+    pub extern "win64" fn look_away(_: Object) {
+        note(Line::LookAway);
+    }
+    pub extern "win64" fn look_at(_: Object, _: Object, _: Object) {
+        note(Line::LookAtPlayer);
+    }
+    pub extern "win64" fn stop_shooting(_: Object, _: Object) {
+        note(Line::StopShooting);
+    }
+    pub extern "win64" fn take_weapon(_: Object) {
+        note(Line::TakeWeapon);
+    }
+    pub extern "win64" fn dress(_: Object, with_weapon: bool, _: bool) {
+        note(Line::Dress(with_weapon));
+    }
+    pub extern "win64" fn end_conversation(_: Object) {
+        note(Line::EndConversation);
+    }
+    pub extern "win64" fn leave_furniture(_: Object, _: bool, _: bool, _: bool) {
+        note(Line::LeaveFurniture);
+    }
+    pub extern "win64" fn forget_mount(_: Object) {
+        note(Line::ForgetMount);
+    }
+    pub extern "win64" fn forget_leader(_: Object, _: Object) {
+        note(Line::ForgetLeader);
+    }
+    /// What the game does when it forgets the doings of somebody always begins with this, or nearly so.
+    pub extern "win64" fn clear_head_track(_: Object, _: Object, _: bool) {
+        note(Line::ForgetDoings);
+    }
+    pub extern "win64" fn stop_fighting(_: Object) {
+        note(Line::StopFighting);
+    }
+    pub extern "win64" fn end_scene_action(_: Object, _: u32) {
+        note(Line::EndSceneAction);
+    }
+    pub extern "win64" fn stop_way(_: Object) {
+        note(Line::StopWay);
+    }
+    pub extern "win64" fn obey(_: Object, _: Object) {
+        note(Line::Obey);
+    }
+    pub extern "win64" fn give_up(_: Object, _: bool) {
+        note(Line::GiveUpCommand);
+    }
+    /// Stands for `GetDistanceFromReference`.
+    pub extern "win64" fn distance(_: Object, _: Object, _: bool, _: bool) -> f32 {
+        if facts().is_at_goal { 400.0 } else { 400.5 }
+    }
+    /// Stands for `VisitProcedureTree`, which has tests of its own. All steps are done.
+    pub extern "win64" fn all_steps() -> bool {
+        true
+    }
+    pub extern "win64" fn no_request(_: Object, request: &mut Object) {
+        *request = 0;
+    }
+    /// Somebody who moves, for what the game does not do with them here.
+    pub extern "win64" fn mover(actor: Object) -> Object {
+        actor
+    }
+    pub extern "win64" fn place_of_number(_: Object, number: u32) -> u32 {
+        if number == 0 {
+            return 0;
+        }
+        SAVED.with_borrow_mut(|saved| {
+            let place = saved.iter().position(|&other| other == number).unwrap_or_else(|| {
+                saved.push(number);
+                saved.len() - 1
+            });
+            place as u32 + 1
+        })
+    }
+    pub extern "win64" fn number_at_place(_: Object, place: u32) -> u32 {
+        if place == 0 { 0 } else { SAVED.with_borrow(|saved| saved[place as usize - 1]) }
+    }
+    pub extern "win64" fn add_change(_: Object, _: u32) -> bool {
+        true
+    }
+}
+
+/// Where the game has its own objects.
+mod global {
+    pub const PLAYER: usize = 0x1_45aa_4388;
+    pub const PLAYER_REFERENCE: usize = 0x1_459d_6fd0;
+    pub const DATA_HANDLER: usize = 0x1_458c_f080;
+    pub const CALENDAR: usize = 0x1_458d_0ac0;
+    pub const SAVES: usize = 0x1_45a7_3360;
+    pub const SAVING: usize = 0x1_45a7_35c8;
+    pub const TRAVEL_PACKAGE: usize = 0x1_459d_ba98;
+    pub const ACTIVATE_PACKAGE: usize = 0x1_459d_bad0;
+    pub const FRAME_SECONDS: usize = 0x1_45b5_b6d0;
+}
+
+/// Where things are in the game's objects.
+mod field {
+    /// Of an actor.
+    pub const EXTRA: usize = 0x100;
+    pub const CELL: usize = 0xb8;
+    pub const POSITION: usize = 0xd0;
+    pub const ANGLE: usize = 0xc0;
+    pub const BASE: usize = 0xe0;
+    pub const ASKED: usize = 0x2d0;
+    pub const PROCESS: usize = 0x300;
+    pub const FIGHT: usize = 0x328;
+    pub const OPPONENT: usize = 0x380;
+    pub const RACE: usize = 0x418;
+    pub const SCENE_FLAGS: usize = 0x43c;
+    /// Of a process.
+    pub const CURRENT: usize = 0x18;
+    pub const TARGET: usize = 0xbc;
+    pub const MARKS: usize = 0xde;
+    pub const LEVEL: usize = 0xdf;
+    pub const IGNORES_FIGHTS: usize = 0xe1;
+    pub const IS_BEING_PLACED: usize = 0xe6;
+    /// Of a process that the game looks at closely.
+    pub const INTERRUPTION: usize = 0x60;
+    pub const PLAYS_END: usize = 0x4a4;
+    /// Of one that it looks at very closely.
+    pub const UNTIL_CHECK: usize = 0x378;
+    pub const UNTIL_STEP: usize = 0x380;
+    pub const STAYS_FOR: usize = 0x3f8;
+    pub const COMMAND_PACKAGE: usize = 0x430;
+    pub const COMMAND: usize = 0x55c;
+    pub const LISTENS: usize = 0x575;
+    pub const IS_IN_WORKSHOP: usize = 0x576;
+    pub const GOES_ON: usize = 0x577;
+}
+
+/// The game, in which others answer as above.
+fn made_up_game() -> MutexGuard<'static, Game> {
+    use stand_ins as it;
+    const REGISTER_HANDLES: usize = 0x1_40d4_d320;
+    const REGISTER_CLASSES: usize = 0x1_406b_2eb0;
+    /// The table of functions that actors have for their values.
+    const ACTOR_VALUES: usize = 0x1_42d3_feb8;
+    let replaced: &[(usize, *const c_void)] = &[
+        (0x1_4072_afe0, it::hold as *const c_void),
+        (0x1_4015_2c90, it::find_form as *const c_void),
+        (0x1_40dc_2ac0, it::posture as *const c_void),
+        (0x1_40d7_9b00, it::is_sitting as *const c_void),
+        (0x1_40d7_2f00, it::scene as *const c_void),
+        (0x1_40db_86e0, it::is_moving as *const c_void),
+        (0x1_4040_5e50, it::model as *const c_void),
+        (0x1_40df_f960, it::fights_player as *const c_void),
+        (0x1_4011_25e0, it::unlock_doors as *const c_void),
+        (0x1_4043_6c30, it::announce as *const c_void),
+        (0x1_40e2_b950, it::reconsider_combat as *const c_void),
+        (0x1_4089_ec60, it::tell_fight as *const c_void),
+        (0x1_40f1_fbc0, it::look_away as *const c_void),
+        (0x1_40da_dfb0, it::mover as *const c_void),
+        (0x1_40e4_5250, it::look_at as *const c_void),
+        (0x1_40e8_5150, it::stop_shooting as *const c_void),
+        (0x1_40d8_e290, it::take_weapon as *const c_void),
+        (0x1_403f_e5f0, it::dress as *const c_void),
+        (0x1_40d9_46a0, it::end_conversation as *const c_void),
+        (0x1_40d9_6a70, it::leave_furniture as *const c_void),
+        (0x1_40e0_eaa0, it::leave_furniture as *const c_void),
+        (0x1_40e7_9df0, it::forget_mount as *const c_void),
+        (0x1_40e2_a2f0, it::forget_leader as *const c_void),
+        (0x1_40e4_5650, it::clear_head_track as *const c_void),
+        (0x1_40df_f4d0, it::stop_fighting as *const c_void),
+        (0x1_403f_7a40, it::end_scene_action as *const c_void),
+        (0x1_40f1_f820, it::stop_way as *const c_void),
+        (0x1_40d8_af00, it::obey as *const c_void),
+        (0x1_40da_8ed0, it::give_up as *const c_void),
+        (0x1_4040_f620, it::distance as *const c_void),
+        (0x1_40e2_8af0, it::all_steps as *const c_void),
+        (0x1_40da_e8e0, it::no_request as *const c_void),
+        (0x1_40cd_b160, it::place_of_number as *const c_void),
+        (0x1_40cd_b310, it::number_at_place as *const c_void),
+        (0x1_4015_2950, it::add_change as *const c_void),
+        // What does nothing here, or finds nothing.
+        (0x1_4015_29b0, it::nothing as *const c_void),
+        (0x1_4048_1000, it::nothing as *const c_void),
+        (0x1_4071_8f40, it::nothing as *const c_void),
+        (0x1_4071_8f50, it::nothing as *const c_void),
+        (0x1_4071_8f70, it::nothing as *const c_void),
+        (0x1_40d7_ed10, it::nothing as *const c_void),
+        (0x1_40d8_9d40, it::nothing as *const c_void),
+        (0x1_40d9_04b0, it::nothing as *const c_void),
+        (0x1_40da_6f10, it::nothing as *const c_void),
+        (0x1_40da_eec0, it::nothing as *const c_void),
+        (0x1_40da_f860, it::nothing as *const c_void),
+        (0x1_40e3_5510, it::nothing as *const c_void),
+        (0x1_40e3_58c0, it::nothing as *const c_void),
+        (0x1_40e6_11a0, it::nothing as *const c_void),
+        (0x1_40e6_fbc0, it::nothing as *const c_void),
+        (0x1_4058_d890, it::nothing as *const c_void),
+    ];
+    let mut game = game();
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        for &(address, stand_in) in replaced {
+            // SAFETY: the signatures are those of the originals, and all tests of this program want the same. Those that
+            // do nothing leave their arguments alone, whatever these are.
+            unsafe { game.replace(address, stand_in) };
+        }
+        call!(game, REGISTER_HANDLES, fn());
+        call!(game, REGISTER_CLASSES, fn());
+        write(global::SAVING, 0, room(0x40));
+        write(global::SAVES, 0, room(0x80));
+        write(ACTOR_VALUES, 0x8, (it::actor_value as *const c_void).expose_provenance());
+        write(ACTOR_VALUES, 0x48, (it::set_actor_value as *const c_void).expose_provenance());
+        let calendar = room(0x40);
+        for place in 1..7 {
+            write(calendar, place * 8, room(0x10));
+        }
+        write(global::CALENDAR, 0, calendar);
+    });
+    game
+}
+
+/// The records of the owner's main plugin that matter here, as both sides have them.
+struct Records {
+    forms: Forms,
+    /// The fields of each package, and the version of the editor's format.
+    packages: BTreeMap<FormId, (u16, Vec<u8>)>,
+}
+
+/// The fields of a record without its scripts, as these only run with the game's machine for them.
+fn without_scripts(data: &[u8]) -> Vec<u8> {
+    let others = Fields::new(data).map(Result::unwrap).filter(|field| field.tag != Tag(*b"VMAD"));
+    others.flat_map(|field| [&field.tag.0[..], &(field.data.len() as u16).to_le_bytes(), field.data].concat()).collect()
+}
+
+/// Reads them once.
+fn records() -> &'static Records {
+    const WANTED: [Tag; 4] = [Package::TAG, FormList::TAG, Person::TAG, Quest::TAG];
+
+    fn visit(items: Items<'_>, plugin: &mut BTreeMap<Tag, Vec<u8>>, packages: &mut BTreeMap<FormId, (u16, Vec<u8>)>) {
+        for item in items {
+            match item.unwrap() {
+                Item::Record(record) if WANTED.contains(&record.tag) => {
+                    let data = record.data().unwrap().into_owned();
+                    let head = [data.len() as u32, 0, record.id, 0].map(u32::to_le_bytes).concat();
+                    let group = plugin.entry(record.tag).or_default();
+                    group.extend([&record.tag.0[..], &head, &record.version.to_le_bytes(), &[0; 2], &data].concat());
+                    if record.tag == Package::TAG {
+                        packages.insert(FormId(record.id), (record.version, without_scripts(&data)));
+                    }
+                }
+                Item::Group(group) => match group.kind {
+                    GroupKind::Type(tag) if !WANTED.contains(&tag) => {}
+                    _ => visit(group.items, plugin, packages),
+                },
+                Item::Record(_) => {}
+            }
+        }
+    }
+
+    static RECORDS: OnceLock<Records> = OnceLock::new();
+    RECORDS.get_or_init(|| {
+        let contents = fs::read(data::folder().join("Fallout4.esm")).unwrap();
+        let (mut groups, mut packages) = (BTreeMap::new(), BTreeMap::new());
+        visit(plugin::read(&contents).unwrap().1, &mut groups, &mut packages);
+        let header = plugin::read(&contents).unwrap().0;
+        let mut smaller = Vec::new();
+        smaller.extend(b"TES4");
+        smaller.extend([18_u32, 1, 0, 0].map(u32::to_le_bytes).concat());
+        smaller.extend([131, 0, 0, 0]);
+        smaller.extend([&b"HEDR"[..], &12_u16.to_le_bytes(), &[0; 12]].concat());
+        for (tag, records) in groups {
+            smaller.extend([&b"GRUP"[..], &(records.len() as u32 + 24).to_le_bytes(), &tag.0, &[0; 12]].concat());
+            smaller.extend(records);
+        }
+        let plugin = Plugin { name: "Fallout4.esm".to_owned(), header, slot: Slot::Normal(0), masters: Vec::new() };
+        let mut forms = Forms::default();
+        forms.load(&plugin, &smaller, None).unwrap();
+        Records { forms, packages }
+    })
+}
+
+/// What the game has of these records. It makes each package when somebody first has it in a list.
+struct Theirs<'g> {
+    game: &'g Game,
+    records: &'static Records,
+}
+
+/// Makes a form of the game without its list of all forms, in which it would look for a free number.
+fn alone<R>(make: impl FnOnce() -> R) -> R {
+    let handler: Object = read(global::DATA_HANDLER, 0);
+    write(global::DATA_HANDLER, 0, 0_usize);
+    let made = make();
+    write(global::DATA_HANDLER, 0, handler);
+    made
+}
+
+const IS_PERSISTENT: u16 = 1 << 6;
+
+impl Theirs<'_> {
+    fn package(&self, id: FormId) -> Object {
+        if let Some(package) = KNOWN.with_borrow(|known| known.get(&id.0).copied()) {
+            return package;
+        }
+        let Some((version, data)) = self.records.packages.get(&id) else { return 0 };
+        let package = alone(|| self.game.load_form(Package::TAG, *version, data).address);
+        self.know(package, id);
+        // Links are numbers until all forms are there: the quest, the animations, and with the steps the template.
+        for offset in [0x48, 0x68, 0x70, 0x78, 0x90, 0xa8] {
+            write(package, offset, 0_usize);
+        }
+        let steps: Object = read(package, 0x30);
+        let record = &self.records.forms.packages.get(id).unwrap().data;
+        write(steps, 0x30, record.based_on.map_or(0, |template| self.package(template.id)));
+        write(package, ACTION, Action::Custom.number());
+        package
+    }
+
+    fn know(&self, form: Object, id: FormId) {
+        write(form, 0x14, id.0);
+        KNOWN.with_borrow_mut(|known| known.insert(id.0, form));
+    }
+
+    /// A list of forms, of which the packages are there.
+    fn list(&self, list: Option<Link<FormList>>) -> Object {
+        let Some(list) = list.and_then(|list| self.records.forms.get(list)) else { return 0 };
+        let packages = list.data.forms.iter().flatten().filter(|link| self.records.packages.contains_key(&link.id));
+        let form = alone(|| self.game.create_form(FormList::TAG).unwrap().address);
+        self.array(form + 0x20, packages.map(|link| self.package(link.id)).collect());
+        form
+    }
+
+    /// Fills a `BSTArray`.
+    fn array(&self, array: Object, items: Vec<Object>) {
+        let count = items.len() as u32;
+        write(array, 0, items.leak().as_ptr().expose_provenance());
+        write(array, 8, count);
+        write(array, 0x10, count);
+    }
+
+    /// The record of a person with nothing but their packages.
+    fn person(&self, person: &Person) -> Object {
+        const PACKAGES: usize = 0xf8 + 0x18;
+        let form = alone(|| self.game.create_form(Person::TAG).unwrap().address);
+        let list = form + PACKAGES;
+        let own = rules::everyday(&self.records.forms, &person.packages).map(|package| self.package(package.id));
+        let mut node = list;
+        for (index, package) in own.enumerate() {
+            if index > 0 {
+                let next = room(2);
+                write(node, 8, next);
+                node = next;
+            }
+            write(node, 0, package);
+        }
+        let special = &person.special_packages;
+        write(form, 0x2c0, self.list(special.default.map(|list| Link::new(list.id))));
+        let overrides = form + OVERRIDES;
+        self.overrides(overrides, special);
+        form
+    }
+
+    fn overrides(&self, collection: Object, special: &f4_forms::person::SpecialPackages) {
+        let lists = [
+            special.spectator,
+            special.sees_body,
+            special.guard_warns,
+            special.enters_combat,
+            special.follower_order,
+            special.elevator,
+        ];
+        for (offset, list) in (8..).step_by(8).zip(lists) {
+            write(collection, offset, self.list(list));
+        }
+    }
+
+    /// Lets an actor stand for aliases.
+    fn aliases(&self, actor: Object, aliases: &[&AliasGifts]) {
+        const ADD_EXTRA: usize = 0x1_4004_2fa0;
+        const CREATE: usize = 0x1_400b_f040;
+        /// The table of packages that replace others, by alias: how many places it has, its end, and its places.
+        const TABLE_SIZE: usize = 0x1_4371_42bc;
+        const TABLE_END: usize = 0x1_4371_42c8;
+        const TABLE: usize = 0x1_4371_42d8;
+
+        let extra = call!(self.game, CREATE, fn(Object) -> Object, room(7));
+        let end: Object = read(TABLE_END, 0);
+        let (mut instances, mut next) = (Vec::new(), end);
+        for gifts in aliases {
+            let (alias, packages, collection, entry) = (room(1), room(3), room(7), room(3));
+            let given = gifts.packages.iter().flatten().map(|link| self.package(link.id)).filter(|&it| it != 0);
+            self.array(packages, given.collect());
+            self.overrides(collection, &gifts.special_packages);
+            instances.extend([0, alias, packages]);
+            write(entry, 0, [alias, collection, next]);
+            next = entry;
+        }
+        let count = instances.len() as u32 / 3;
+        if count > 0 {
+            write(TABLE_SIZE, 0, 1_u32);
+            write(TABLE, 0, next);
+            self.array(extra + 0x18, instances);
+            write(extra, 0x20, count);
+            write(extra, 0x28, count);
+            call!(self.game, ADD_EXTRA, fn(Object, Object) -> Object, read(actor, field::EXTRA), extra);
+        }
+    }
+}
+
+/// Where a package has the number of what people do for it.
+const ACTION: usize = 0xc0;
+/// Where a person has the lists for special moments.
+const OVERRIDES: usize = 0x1c0;
+
+/// Somebody in both worlds, and how far they are.
+struct Both<'g> {
+    game: &'g Game,
+    theirs: Theirs<'g>,
+    references: References,
+    /// Everybody and everything that a package can be about, the person first.
+    things: Vec<(FormId, ReferenceKey, Object)>,
+    /// The process of the person, and its parts for those whom the game looks at closely.
+    process: Object,
+    near: Object,
+    nearest: Object,
+    aliases: Vec<&'static AliasGifts>,
+    record: &'static Person,
+    errands: Errands<u32>,
+    /// The next number of a package that the game makes, and of what is kept of a step.
+    next: u32,
+}
+
+/// What people are about in the tests, by the numbers of the references.
+const THINGS: [u32; 4] = [0x1000, 0x1001, 0x1002, 0x1003];
+const ROOM: FormId = FormId(0x1100);
+
+impl<'g> Both<'g> {
+    fn new(game: &'g Game, record: &'static Person, aliases: Vec<&'static AliasGifts>, closeness: Closeness) -> Self {
+        const MAKE_PROCESS: usize = 0x1_40e2_8120;
+        const MAKE_ERRAND: usize = 0x1_40e2_1720;
+        /// What gives the object with what the game uses by default, and where that has the list of packages.
+        const DEFAULT_OBJECTS: usize = 0x1_4006_b2a0;
+        const DEFAULT_PACKAGES: usize = 0xf0;
+
+        // Nobody has a model before they are there, or a player to be compared with.
+        FACTS.set(None);
+        write(global::PLAYER, 0, 0_usize);
+        write(global::PLAYER_REFERENCE, 0, 0_usize);
+        let theirs = Theirs { game, records: records() };
+        let mut references = References::default();
+        let things: Vec<_> = THINGS
+            .iter()
+            .map(|&id| {
+                let is_actor = id % 2 == 0;
+                let tag = if is_actor { PlacedPerson::TAG } else { PlacedObject::TAG };
+                let id = FormId(id);
+                let object = alone(|| game.create_form(tag).unwrap().address);
+                theirs.know(object, id);
+                write(object, 0x10, 1_u32 << 3);
+                write(object, 0x18, read::<u16>(object, 0x18) | IS_PERSISTENT);
+                let mut handle = 0_u32;
+                call!(game, 0x1_4041_1410, fn(Object, &mut u32) -> Object, object, &mut handle);
+                assert_ne!(handle, 0);
+                let ours = if is_actor { Reference::actor(id) } else { Reference::object(id) };
+                (id, references.add(ours).unwrap(), object)
+            })
+            .collect();
+
+        let actor = things[0].2;
+        let (process, near, nearest) = (room(0x1d), room(0x98), room(0xb4));
+        call!(game, MAKE_PROCESS, fn(Object) -> Object, process);
+        call!(game, MAKE_ERRAND, fn(Object) -> Object, near + field::INTERRUPTION);
+        let parts = match closeness {
+            Closeness::High => [room(1), near, nearest],
+            Closeness::MiddleHigh => [room(1), near, 0],
+            Closeness::MiddleLow => [room(1), 0, 0],
+            Closeness::Low => [0; 3],
+        };
+        write(process, 0, parts);
+        if parts[0] != 0 {
+            write(parts[0], 0, -1);
+        }
+        write(process, field::LEVEL, closeness as u8);
+        write(actor, field::PROCESS, process);
+        write(actor, field::BASE, theirs.person(record));
+        let cell = alone(|| game.create_form(Cell::TAG).unwrap().address);
+        theirs.know(cell, ROOM);
+        write(cell, 0x40, 1_u16);
+        write(actor, field::CELL, cell);
+        theirs.aliases(actor, &aliases);
+        let defaults = alone(|| call!(game, DEFAULT_OBJECTS, fn() -> Object));
+        write(defaults, DEFAULT_PACKAGES, theirs.list(Some(default_list())));
+
+        // The player is only there to be asked.
+        let player = room(0x200);
+        write(player, field::EXTRA, read::<Object>(actor, field::EXTRA));
+        write(global::PLAYER, 0, player);
+        write(global::PLAYER_REFERENCE, 0, player);
+        Self {
+            game,
+            theirs,
+            references,
+            things,
+            process,
+            near,
+            nearest,
+            aliases,
+            record,
+            errands: Errands::default(),
+            next: 0,
+        }
+    }
+
+    fn actor(&self) -> Object {
+        self.things[0].2
+    }
+
+    /// Makes something so in both worlds.
+    fn set(&self, facts: Facts) {
+        // The game's forms get another one each time that it makes some.
+        thread_local!(static DATA_HANDLER: Object = room(0x300));
+        write(global::DATA_HANDLER, 0, DATA_HANDLER.with(|&handler| handler));
+        let actor = self.actor();
+        let calendar: Object = read(global::CALENDAR, 0);
+        let weekday = Weekday::ALL.iter().position(|&day| day == facts.now.weekday).unwrap();
+        let values = [77.0, facts.now.month.into(), facts.now.day.into(), facts.now.hour, (weekday + 7) as f32];
+        for (place, value) in (1..).zip(values) {
+            write(read(calendar, place * 8), 0x30, value);
+        }
+        write(global::FRAME_SECONDS, 0, facts.seconds);
+        let fight = room(0x80);
+        write(fight, 0x18c, facts.is_fight_over);
+        write(actor, field::FIGHT, if facts.has_fight { fight } else { 0 });
+        let opponent = self.thing(facts.opponent).map_or(0, |thing| handle(self.game, thing));
+        write(actor, field::OPPONENT, opponent);
+        write(self.process, field::IGNORES_FIGHTS, facts.ignores_fights);
+        let race = room(0x100);
+        write(race, 0x1a0, u32::from(facts.is_immobile) << 9);
+        write(actor, field::RACE, race);
+        let flags: u32 = read(actor, field::SCENE_FLAGS);
+        write(actor, field::SCENE_FLAGS, flags & !(1 << 7) | u32::from(facts.takes_commands) << 7);
+        write(actor, field::POSITION, facts.position);
+        write(actor, field::ANGLE + 8, facts.position[0]);
+        let player: Object = read(global::PLAYER, 0);
+        let cell: Object = read(actor, field::CELL);
+        write(player, field::CELL, if facts.is_with_player { cell } else { 0 });
+        // Actors have the table of functions for their fights themselves.
+        write(player, 0, read::<Object>(actor, 0));
+        write(player, field::FIGHT, if facts.is_player_in_fight { room(0x80) } else { 0 });
+        FACTS.set(Some(facts));
+    }
+
+    fn thing(&self, id: FormId) -> Option<Object> {
+        self.things.iter().find(|thing| thing.0 == id).map(|thing| thing.2)
+    }
+
+    fn id_of_key(&self, key: Option<ReferenceKey>) -> FormId {
+        key.and_then(|key| self.references.get(key)).map(Reference::id).unwrap_or_default()
+    }
+
+    fn id_of_handle(&self, handle_of_one: u32) -> FormId {
+        let found = self.things.iter().find(|thing| handle(self.game, thing.2) == handle_of_one);
+        found.map_or(FormId(0), |thing| thing.0)
+    }
+
+    /// Lets both do the same, and checks that both want the same and are as far afterwards.
+    fn both(&mut self, what: &str, ours: impl FnOnce(&mut Errands<u32>, &mut Ours<'_>), theirs: impl FnOnce(&Self)) {
+        LINES.take();
+        theirs(self);
+        let their_lines = plain(LINES.take());
+        let mut world = Ours {
+            forms: &self.theirs.records.forms,
+            aliases: &self.aliases,
+            record: self.record,
+            references: &self.references,
+            things: &self.things,
+            lines: Vec::new(),
+        };
+        let mut errands = std::mem::take(&mut self.errands);
+        ours(&mut errands, &mut world);
+        let lines = plain(std::mem::take(&mut world.lines));
+        self.errands = errands;
+        if std::env::var_os("TRACE").is_some() {
+            eprintln!("{what} {lines:?} {:?}\n  {:?}", self.our_state(), self.errands.before.is_some());
+        }
+        assert_eq!(lines, their_lines, "{what}: {:?}", facts());
+        assert_eq!(self.our_state(), self.their_state(), "{what}: {:?}", facts());
+    }
+}
+
+/// What a request is among the lines. Some nobody can see in the game here.
+fn line(request: &Request<u32>) -> Option<Line> {
+    Some(match request {
+        Request::Announce(package, moment) => Line::Announce(package.id(), *moment),
+        Request::Stop(errand) => {
+            let progress = errand.doing.as_ref().and_then(|doing| doing.progress.as_ref())?;
+            let Progress::Procedure(number) = progress else { unreachable!() };
+            Line::Stop(*number)
+        }
+        Request::ForgetDoings if facts().closeness.is_near() => Line::ForgetDoings,
+        Request::ForgetLeader => Line::ForgetLeader,
+        Request::UnlockDoors => Line::UnlockDoors,
+        Request::ReconsiderCombat(_) => Line::ReconsiderCombat,
+        Request::TellFight => Line::TellFight,
+        Request::LookAway => Line::LookAway,
+        Request::LookAtPlayer => Line::LookAtPlayer,
+        Request::StopShooting => Line::StopShooting,
+        Request::TakeWeapon => Line::TakeWeapon,
+        Request::Dress { with_weapon } => Line::Dress(*with_weapon),
+        Request::EndConversation => Line::EndConversation,
+        Request::LeaveFurniture => Line::LeaveFurniture,
+        Request::ForgetMount => Line::ForgetMount,
+        Request::StopFighting => Line::StopFighting,
+        Request::EndSceneAction => Line::EndSceneAction,
+        Request::WaitForPlayer(waits) => Line::WaitForPlayer(*waits),
+        Request::StopWay => Line::StopWay,
+        Request::Obey => Line::Obey,
+        Request::GiveUpCommand => Line::GiveUpCommand,
+        Request::ForgetDoings
+        | Request::StopSprinting
+        | Request::CalmDown
+        | Request::ReportTheft
+        | Request::TellScene
+        | Request::FreePlayer => return None,
+    })
+}
+
+/// The lines without what changes nothing if it is done twice in a row: the game does so for doors. It also looks away
+/// whenever it forgets the doings of somebody who does not fight.
+fn plain(lines: Vec<Line>) -> Vec<Line> {
+    let mut lines: Vec<_> = lines.into_iter().filter(|line| *line != Line::LookAway).collect();
+    lines.dedup_by(|one, other| one == other && matches!(one, Line::UnlockDoors));
+    lines
+}
+
+fn handle(game: &Game, reference: Object) -> u32 {
+    let mut handle = 0_u32;
+    call!(game, 0x1_4041_1410, fn(Object, &mut u32) -> Object, reference, &mut handle);
+    handle
+}
+
+/// One package as far as both sides can be compared: its number, step, the bits of its hour, its flags, its target, and
+/// whether something is kept of steps.
+type PlainErrand = Option<(FormId, u32, u32, u32, FormId, bool)>;
+
+/// How far somebody is, as far as both sides can be compared.
+#[derive(Debug, PartialEq)]
+struct State {
+    current: PlainErrand,
+    interruption: PlainErrand,
+    /// The package, step, target and marks.
+    before: Option<(FormId, u32, FormId, u8)>,
+    target: FormId,
+    marks: u8,
+    done_today: BTreeSet<(FormId, u8)>,
+    start: Option<[u32; 4]>,
+    goes_on: bool,
+    plays_end: bool,
+    has_scene_package: bool,
+    is_mounting: bool,
+    timers: [u32; 2],
+    checked_hour: Option<i32>,
+    is_asked: Option<bool>,
+    /// The number, the package, whether they listen, whether they are in the workshop, and how long they stay.
+    command: (u32, FormId, bool, bool, u32),
+}
+
+const ALL_MARKS: u8 = Marks::all().bits();
+
+impl Both<'_> {
+    fn our_state(&self) -> State {
+        let Errands { current, interruption, before, target, marks, command, start, .. } = &self.errands;
+        let is_high = facts().closeness == Closeness::High;
+        let errand = |errand: &Option<Errand<u32>>| {
+            let errand = errand.as_ref()?;
+            let flags = errand.manner.flags.bits();
+            Some((
+                errand.package.id(),
+                errand.step,
+                errand.since.to_bits(),
+                flags,
+                self.id_of_key(errand.target),
+                errand.doing.is_some(),
+            ))
+        };
+        let before = before.as_ref().map(|Before { package, step, target, marks }| {
+            (package.id(), *step, self.id_of_key(*target), marks.bits())
+        });
+        let waits = command.package.as_ref().map(Chosen::id).unwrap_or_default();
+        State {
+            current: errand(current),
+            interruption: errand(interruption),
+            before,
+            target: self.id_of_key(*target),
+            marks: marks.bits(),
+            done_today: self.errands.done_today.iter().collect(),
+            start: start.map(|spot| {
+                let Vec3 { x, y, z } = spot.position;
+                [x, y, z, spot.heading].map(f32::to_bits)
+            }),
+            goes_on: self.errands.goes_on_for_player && is_high,
+            plays_end: self.errands.plays_end,
+            has_scene_package: self.errands.has_scene_package,
+            is_mounting: self.errands.is_mounting,
+            timers: if is_high { [self.errands.until_check, self.errands.until_step] } else { [0.0; 2] }
+                .map(f32::to_bits),
+            checked_hour: self.errands.checked_hour,
+            is_asked: self.errands.is_asked_to_look(),
+            command: (
+                command.kind.map_or(0, CommandKind::number),
+                waits,
+                command.mode.is_some(),
+                command.mode == Some(CommandMode::Workshop),
+                command.stays_for.to_bits(),
+            ),
+        }
+    }
+
+    fn their_state(&self) -> State {
+        const KIND_OF_PACKAGE: u8 = 0x19;
+        const KIND_OF_START: u8 = 0x18;
+        const KIND_OF_DONE: u8 = 0x1b;
+        let (actor, process) = (self.actor(), self.process);
+        let closeness = facts().closeness;
+        let extra =
+            |kind: u8| call!(self.game, 0x1_4004_36a0, fn(Object, u8) -> Object, read(actor, field::EXTRA), kind);
+        let errand = |errand: Object| {
+            let package: Object = read(errand, 8);
+            (package != 0).then(|| {
+                let target = self.id_of_handle(read(errand, 0x18));
+                let kept: Object = read(errand, 0x10);
+                // Packages of some older kinds have something else there.
+                let kind = |kept| call!(self.game, read(read(kept, 0), 8), fn(Object) -> i32, kept);
+                let has_steps = kept != 0 && kind(kept) == i32::from(Kind::Custom.number());
+                (id_of(package), read(errand, 0x1c), read(errand, 0x20), read(errand, 0x24), target, has_steps)
+            })
+        };
+        let before = extra(KIND_OF_PACKAGE);
+        let before = (before != 0).then(|| {
+            let [is_step_done, has_used, is_ended] = read::<[bool; 3]>(before, 0x28).map(u8::from);
+            let target = self.id_of_handle(read(before, 0x24));
+            (id_of(read(before, 0x18)), read(before, 0x20), target, has_used | is_step_done << 1 | is_ended << 5)
+        });
+        let start = extra(KIND_OF_START);
+        let mut done_today = BTreeSet::new();
+        let done = extra(KIND_OF_DONE);
+        let mut node: Object = if done == 0 { 0 } else { read(done, 0x18) };
+        while node != 0 {
+            let item: Object = read(node, 0);
+            if item != 0 {
+                done_today.insert((id_of(read(item, 0)), read(item, 8)));
+            }
+            node = read(node, 8);
+        }
+        let hours: Object = read(process, 0);
+        let flags: u32 = read(actor, field::SCENE_FLAGS);
+        let asked: u32 = read(actor, field::ASKED);
+        let is_high = closeness == Closeness::High;
+        let (near, nearest) = (self.near, self.nearest);
+        State {
+            current: errand(process + field::CURRENT),
+            interruption: if closeness.is_near() { errand(near + field::INTERRUPTION) } else { None },
+            before,
+            target: self.id_of_handle(read(process, field::TARGET)),
+            marks: read::<u8>(process, field::MARKS) & ALL_MARKS,
+            done_today,
+            start: (start != 0).then(|| read(start, 0x20)),
+            goes_on: read::<u8>(nearest, field::GOES_ON) != 0,
+            plays_end: read::<u8>(near, field::PLAYS_END) != 0,
+            has_scene_package: flags & 1 != 0,
+            is_mounting: flags & 1 << 3 != 0,
+            timers: if is_high {
+                [field::UNTIL_CHECK, field::UNTIL_STEP].map(|offset| read(nearest, offset))
+            } else {
+                [0; 2]
+            },
+            checked_hour: (hours != 0).then(|| read::<i32>(hours, 0)).filter(|&hour| hour >= 0),
+            is_asked: (asked & 1 << 16 != 0).then_some(asked & 1 << 17 != 0),
+            command: (
+                read(nearest, field::COMMAND),
+                id_of(read(nearest, field::COMMAND_PACKAGE)),
+                read::<u8>(nearest, field::LISTENS) != 0 || read::<u8>(nearest, field::IS_IN_WORKSHOP) != 0,
+                read::<u8>(nearest, field::IS_IN_WORKSHOP) != 0,
+                read(nearest, field::STAYS_FOR),
+            ),
+        }
+    }
+}
+
+/// What our side asks.
+struct Ours<'a> {
+    forms: &'a Forms,
+    aliases: &'a [&'static AliasGifts],
+    record: &'a Person,
+    references: &'a References,
+    things: &'a [(FormId, ReferenceKey, Object)],
+    lines: Vec<Line>,
+}
+
+impl Ours<'_> {
+    fn choose(&self, occasion: Option<Occasion>, done_today: &DoneToday) -> Option<Link<Package>> {
+        let candidates =
+            Candidates { forms: self.forms, aliases: self.aliases, person: self.record, default: Some(default_list()) };
+        let can_run = |package: &Form<Package>| {
+            let record = &package.data;
+            let template = record.based_on.and_then(|template| self.forms.get(template));
+            let was_done_today = done_today.contains(package.id);
+            let circumstances = Circumstances { now: facts().now, was_done_today, lacks_link: false };
+            let hold = |conditions: &Conditions| {
+                let is_own = std::ptr::eq(conditions, &raw const record.conditions);
+                holds(if is_own { package.id } else { template.unwrap().id })
+            };
+            rules::can_run(record, template.map(|template| &template.data), &circumstances, hold)
+        };
+        let package = match occasion {
+            None => candidates.everyday(can_run),
+            Some(occasion) => candidates.special(occasion, can_run),
+        };
+        package.map(|package| Link::new(package.id))
+    }
+}
+
+impl Surroundings for Ours<'_> {
+    type State = u32;
+
+    fn forms(&self) -> &Forms {
+        self.forms
+    }
+    fn now(&self) -> schedule::Moment {
+        facts().now
+    }
+    fn timing(&self) -> Timing {
+        Timing { seconds: facts().seconds, check_interval: 15.0, step_interval: 3.0 }
+    }
+    fn closeness(&self) -> Closeness {
+        facts().closeness
+    }
+    fn posture(&self) -> Posture {
+        facts().posture
+    }
+    fn has_model(&self) -> bool {
+        facts().has_model
+    }
+    fn has_no_packages(&self) -> bool {
+        false
+    }
+    fn waits_for_player(&self) -> bool {
+        facts().waits
+    }
+    fn is_in_scene(&self) -> bool {
+        facts().is_in_scene
+    }
+    fn is_moving(&self) -> bool {
+        facts().is_moving
+    }
+    fn is_with_player(&self) -> bool {
+        facts().is_with_player
+    }
+    fn has_fight(&self) -> bool {
+        facts().has_fight
+    }
+    fn is_player_in_fight(&self) -> bool {
+        facts().is_player_in_fight
+    }
+    fn is_in_fight(&self) -> bool {
+        facts().has_fight && !facts().is_fight_over
+    }
+    fn ignores_fights(&self) -> bool {
+        facts().ignores_fights
+    }
+    fn opponent(&self) -> Option<FormId> {
+        (facts().opponent != FormId(0)).then_some(facts().opponent)
+    }
+    fn is_immobile(&self) -> bool {
+        facts().is_immobile
+    }
+    fn takes_commands(&self) -> bool {
+        facts().takes_commands
+    }
+    fn spot(&self) -> Spot {
+        let position = facts().position;
+        Spot { position: position.into(), heading: position[0], space: Some(Space::Room(Link::new(ROOM))) }
+    }
+    fn everyday_package(&mut self, done_today: &DoneToday) -> Option<Link<Package>> {
+        self.choose(None, done_today)
+    }
+    fn special_package(&mut self, occasion: Occasion, done_today: &DoneToday) -> Option<Link<Package>> {
+        self.choose(Some(occasion), done_today)
+    }
+    fn target_of(&self, package: &Chosen) -> Option<ReferenceKey> {
+        let Chosen::Made(made) = package else { return None };
+        let Content::Older(older) = &made.content else { return None };
+        match older.target?.who {
+            TargetChoice::Reference(Some(link)) => self.references.key(link.id),
+            TargetChoice::Myself => Some(self.things[0].1),
+            _ => None,
+        }
+    }
+    fn is_at_command_goal(&self) -> bool {
+        facts().is_at_goal
+    }
+    fn request(&mut self, request: Request<u32>) {
+        self.lines.extend(line(&request));
+    }
+}
+
+/// Any facts for somebody at some time.
+fn any_facts(random: &mut Random, now: schedule::Moment, closeness: Closeness, has_target: bool) -> Facts {
+    let mut one_in = |count: u32| random.below(count) == 0;
+    let [waits, is_in_scene, has_fight, is_fight_over, ignores_fights] =
+        [one_in(25), one_in(12), one_in(4), one_in(4), one_in(4)];
+    let posture = match (one_in(6), one_in(6), one_in(10)) {
+        (true, _, _) => Posture::Sits,
+        (_, true, _) => Posture::Sleeps,
+        (_, _, true) => Posture::Changes,
+        _ => Posture::Free,
+    };
+    Facts {
+        posture,
+        waits,
+        is_in_scene,
+        has_fight,
+        is_fight_over,
+        ignores_fights,
+        has_model: !one_in(5),
+        is_moving: one_in(2),
+        is_with_player: one_in(2),
+        is_immobile: one_in(6),
+        takes_commands: one_in(2),
+        is_at_goal: one_in(2) && has_target,
+        is_player_in_fight: one_in(3),
+        opponent: FormId(if has_fight { THINGS[2] } else { 0 }),
+        // Conditions stay the same for a while, or people would change all the time.
+        seed: now.hour as u32 / 3 + u32::from(now.day) * 31,
+        now,
+        closeness,
+        position: [random.between(-900.0, 900.0), random.between(-900.0, 900.0), 12.0],
+        seconds: random.between(0.0, 4.0),
+    }
+}
+
+/// Packages that the game makes for people, by their kinds.
+const MADE: [Kind; 16] = [
+    Kind::Travel,
+    Kind::Wander,
+    Kind::Sleep,
+    Kind::Alarm,
+    Kind::Flee,
+    Kind::Trespass,
+    Kind::Spectator,
+    Kind::GetUp,
+    Kind::DoNothing,
+    Kind::InGameDialogue,
+    Kind::AvoidReference,
+    Kind::BumpReaction,
+    Kind::MovementBlocked,
+    Kind::VampireFeed,
+    Kind::Land,
+    Kind::Custom,
+];
+
+impl Both<'_> {
+    /// Makes a package on both sides.
+    fn make(&mut self, random: &mut Random) -> (MadePackage, Object) {
+        const CREATE: usize = 0x1_4071_7660;
+        /// Where a package has its flags, its place, its target, and how many use it.
+        const FLAGS: usize = 0x20;
+        const PLACE: usize = 0x38;
+        const TARGET: usize = 0x40;
+        const USERS: usize = 0xc4;
+
+        let kind = MADE[random.below(MADE.len() as u32) as usize];
+        let id = FormId(0xff00_0800 + self.next);
+        self.next += 1;
+        let theirs = alone(|| call!(self.game, CREATE, fn(i32) -> Object, kind.number().into()));
+        self.theirs.know(theirs, id);
+        // So that the game does not free it, which it only does with its own list of all forms.
+        write(theirs, USERS, 1_u32);
+        let flags = [0, 4, 2, 0x40, 0x80, 0x400, 0x4000, 0x10_0000][random.below(8) as usize];
+        let made = if kind == Kind::Custom {
+            // The steps have tests of their own, and do not matter here.
+            let mut made = wait_for_dialogue();
+            made.inputs = Inputs::default();
+            let mut made = MadePackage::with_steps(id, Action::KeepAnEyeOn, made);
+            made.package.flags = flags;
+            made
+        } else {
+            let mut older = Older::new(kind).unwrap();
+            older.flags |= Flags::from_bits_retain(flags);
+            if let Some(target) = &mut older.target {
+                let thing = THINGS[random.below(4) as usize];
+                target.who = [
+                    TargetChoice::Reference(Some(Link::new(FormId(thing)))),
+                    TargetChoice::Myself,
+                    TargetChoice::Alias(3),
+                ][random.below(3) as usize];
+                write_target(self, read(theirs, TARGET), target);
+            }
+            if let Some(place) = &mut older.place
+                && random.below(2) == 0
+            {
+                place.at = PlaceChoice::Here;
+                write(read(theirs, PLACE), 8, 2_u8);
+            }
+            let action = kind.action(&Parts::default()).unwrap_or(Action::Travel);
+            MadePackage::older(id, older, action)
+        };
+        write(theirs, FLAGS, made.package.flags);
+        write(theirs, ACTION, made.action.number());
+        (made, theirs)
+    }
+
+    /// Lets something be kept of the steps of what the person does now.
+    fn begin_steps(&mut self) {
+        let errand = match facts().closeness.is_near() && self.errands.interruption.is_some() {
+            true => self.near + field::INTERRUPTION,
+            false => self.process + field::CURRENT,
+        };
+        let number = self.next;
+        let Some(doing) = self.errands.running_mut().and_then(|errand| errand.doing.as_mut()) else { return };
+        if doing.progress.is_none() {
+            self.next += 1;
+            doing.progress = Some(Progress::Procedure(number));
+            write(read(errand, 0x10), 0x20, kept_step(number));
+        }
+    }
+
+    /// Changes what neither side decides here: how far the steps are, what a scene says, and the like.
+    fn disturb(&mut self, random: &mut Random) {
+        let actor = self.actor();
+        if random.below(3) == 0 {
+            let marks = Marks::from_bits_truncate(random.number() as u8);
+            self.errands.marks = marks;
+            let others = read::<u8>(self.process, field::MARKS) & !ALL_MARKS;
+            write(self.process, field::MARKS, others | marks.bits());
+        }
+        if random.below(8) == 0
+            && let Some(errand) = &mut self.errands.current
+        {
+            errand.manner.flags ^= Flags::from_bits_retain([1 << 9, 1 << 21, 1 << 20][random.below(3) as usize]);
+            write(self.process, field::CURRENT + 0x24, errand.manner.flags.bits());
+        }
+        let flags: u32 = read(actor, field::SCENE_FLAGS);
+        self.errands.has_scene_package = random.below(8) == 0;
+        self.errands.is_mounting = random.below(12) == 0;
+        let ours = u32::from(self.errands.has_scene_package) | u32::from(self.errands.is_mounting) << 3;
+        write(actor, field::SCENE_FLAGS, flags & !0b1001 | ours);
+        if facts().closeness == Closeness::High && random.below(10) == 0 {
+            let stays_for = random.between(0.0, 6.0);
+            self.errands.command.stays_for = stays_for;
+            write(self.nearest, field::STAYS_FOR, stays_for);
+        }
+        if random.below(6) == 0 {
+            self.errands.plays_end = false;
+            write(self.near, field::PLAYS_END, 0_u8);
+        }
+    }
+
+    /// Does one thing of many on both sides.
+    fn act(&mut self, random: &mut Random) -> &'static str {
+        let (game, actor, process) = (self.game, self.actor(), self.process);
+        let is_high = facts().closeness == Closeness::High;
+        let is_near = facts().closeness.is_near();
+        match random.below(if is_high { 15 } else { 11 }) {
+            0..3 => {
+                self.both(
+                    "check",
+                    |errands, world| {
+                        errands.check(world);
+                    },
+                    |_| {
+                        call!(game, 0x1_40e2_8f80, fn(Object, Object, bool) -> bool, process, actor, false);
+                    },
+                );
+                "check"
+            }
+            3 => {
+                self.evaluate("reconsider", true, false, |errands, world| errands.reconsider(world));
+                "reconsider"
+            }
+            4 => {
+                self.evaluate("restart", true, true, |errands, world| errands.restart(world));
+                "restart"
+            }
+            5 => {
+                let begins_anew = random.below(3) == 0;
+                self.evaluate("ask", false, begins_anew, |errands, world| errands.ask_to_look(begins_anew, world));
+                "ask"
+            }
+            6 | 7 => {
+                let (made, theirs) = self.make(random);
+                let remembers = random.below(2) == 0;
+                let is_created = random.below(4) > 0;
+                let priority = if random.below(2) == 0 && is_near { Priority::First } else { Priority::Replaces };
+                self.both(
+                    "give",
+                    |errands, world| {
+                        if remembers {
+                            errands.remember(world);
+                        }
+                        errands.give(made, priority, is_created, world);
+                    },
+                    |_| {
+                        if remembers {
+                            call!(game, 0x1_40e2_bb90, fn(Object, Object), process, actor);
+                        }
+                        call!(
+                            game,
+                            0x1_40d9_6c70,
+                            fn(Object, Object, bool, bool, bool),
+                            actor,
+                            theirs,
+                            priority == Priority::First,
+                            is_created,
+                            false
+                        );
+                    },
+                );
+                "give"
+            }
+            8 => {
+                let keeps_talking = random.below(2) == 0;
+                self.both(
+                    "end an interruption",
+                    |errands, world| errands.end_interruption(keeps_talking, world),
+                    |_| call!(game, 0x1_40d8_92e0, fn(Object, bool), actor, keeps_talking),
+                );
+                "end an interruption"
+            }
+            9 | 10 => {
+                let is_new = random.below(2) == 0;
+                write(process, field::IS_BEING_PLACED, false);
+                self.both(
+                    "finish a step",
+                    |errands, world| {
+                        errands.rechecks(is_new, world);
+                        errands.finish_step(world);
+                    },
+                    |_| {
+                        call!(
+                            game,
+                            0x1_40e3_07b0,
+                            fn(Object, Object, bool, bool, f32),
+                            process,
+                            actor,
+                            is_new,
+                            false,
+                            0.1
+                        );
+                    },
+                );
+                "finish a step"
+            }
+            11 | 12 => self.command(random),
+            13 => {
+                self.both(
+                    "stay",
+                    |errands, world| errands.stay_for_command(world),
+                    |_| call!(game, 0x1_40d8_bb70, fn(Object), actor),
+                );
+                "stay"
+            }
+            _ => {
+                let mode = [None, Some(CommandMode::World), Some(CommandMode::Workshop)][random.below(3) as usize];
+                self.both(
+                    "listen",
+                    |errands, world| errands.set_command_mode(mode, world),
+                    |_| {
+                        call!(
+                            game,
+                            0x1_40e3_af60,
+                            fn(Object, bool, bool, Object),
+                            process,
+                            mode.is_some(),
+                            mode == Some(CommandMode::Workshop),
+                            actor
+                        );
+                    },
+                );
+                "listen"
+            }
+        }
+    }
+
+    fn evaluate(
+        &mut self,
+        what: &'static str,
+        is_immediate: bool,
+        begins_anew: bool,
+        ours: impl FnOnce(&mut Errands<u32>, &mut Ours<'_>),
+    ) {
+        const EVALUATE: usize = 0x1_40d7_f980;
+        let (game, actor) = (self.game, self.actor());
+        self.both(what, ours, |_| call!(game, EVALUATE, fn(Object, bool, bool), actor, is_immediate, begins_anew));
+    }
+
+    /// Sends somebody somewhere, or lets them use something.
+    fn command(&mut self, random: &mut Random) -> &'static str {
+        let (game, actor) = (self.game, self.actor());
+        let packages = self.theirs.records.forms.packages.iter();
+        // Nobody can do a template itself.
+        let packages: Vec<_> = packages.filter(|package| package.data.kind == Kind::Custom.number()).take(40).collect();
+        let package = packages[random.below(40) as usize].id;
+        let kind = CommandKind::ALL[random.below(CommandKind::ALL.len() as u32) as usize];
+        let (id, key, goal) = self.things[random.below(4) as usize];
+        let goes = random.below(2) == 0;
+        let record = self.theirs.package(package);
+        let (place, function) =
+            if goes { (global::TRAVEL_PACKAGE, 0x1_40d8_2300) } else { (global::ACTIVATE_PACKAGE, 0x1_40d8_2540) };
+        write(place, 0, record);
+        let link = Link::new(package);
+        self.both(
+            "command",
+            |errands, world| {
+                if goes {
+                    errands.go_for_command(link, kind, (key, id), world);
+                } else {
+                    errands.use_for_command(link, kind, (key, id), world);
+                }
+            },
+            |_| {
+                // The game changes the record afterwards, for the next time that somebody gets this package: whether the
+                // weapon is drawn now. Ours never change.
+                let flags: u32 = read(record, 0x20);
+                call!(game, function, fn(Object, Object, u32), actor, goal, kind.number());
+                write(record, 0x20, flags);
+            },
+        );
+        "command"
+    }
+}
+
+fn write_target(both: &Both<'_>, object: Object, target: &PackageTarget) {
+    let (kind, value) = match target.who {
+        TargetChoice::Reference(Some(link)) => (0_u8, handle(both.game, both.thing(link.id).unwrap())),
+        TargetChoice::Myself => (6, 0),
+        TargetChoice::Alias(alias) => (4, alias),
+        _ => unreachable!(),
+    };
+    write(object, 0, kind);
+    write(object, 8, u64::from(value));
+}
+
+/// What the game keeps of a step, which only notes when it is stopped.
+fn kept_step(number: u32) -> Object {
+    extern "win64" fn stop(step: Object, _: Object) {
+        note(Line::Stop(read(step, 8)));
+    }
+    extern "win64" fn no_name(_: Object) -> *const usize {
+        // So the game does not know how to free it.
+        &0
+    }
+    let (class, step) = (room(0x20), room(2));
+    write(class, 8, (stop as *const c_void).expose_provenance());
+    write(class, 5 * 8, (no_name as *const c_void).expose_provenance());
+    write(step, 0, class);
+    write(step, 8, number);
+    step
+}
+
+/// A list of packages of the owner's plugin that stands for what people do by default.
+fn default_list() -> Link<FormList> {
+    static LIST: OnceLock<Link<FormList>> = OnceLock::new();
+    *LIST.get_or_init(|| {
+        let people = records().forms.people.iter();
+        let lists = people.filter_map(|person| person.data.special_packages.default);
+        let counted = lists.fold(BTreeMap::<FormId, u32>::new(), |mut counted, list| {
+            *counted.entry(list.id).or_default() += 1;
+            counted
+        });
+        Link::new(*counted.iter().max_by_key(|(_, count)| **count).unwrap().0)
+    })
+}
+
+/// The aliases of the owner's quests that give packages.
+fn giving_aliases() -> Vec<&'static AliasGifts> {
+    let quests = records().forms.quests.iter();
+    let gifts = quests.flat_map(|quest| &quest.data.aliases).map(|alias| &alias.gifts);
+    gifts.filter(|gifts| gifts.packages.len() > 1 || gifts.special_packages.enters_combat.is_some()).collect()
+}
+
+/// People of the owner's game live through made-up days.
+#[test]
+#[ignore = "needs private/kit and private/data"]
+fn people_have_the_same_packages() {
+    let game = made_up_game();
+    let people: Vec<_> = records().forms.people.iter().filter(|person| person.data.packages.len() > 1).collect();
+    let gifts = giving_aliases();
+    let count = if std::env::var_os("F4_ALL_PEOPLE").is_some() { people.len() } else { 200 };
+    let mut happened = BTreeMap::<&str, u32>::new();
+    for number in 0..count {
+        let random = &mut Random::new(number as u32 + 1);
+        let person = people[number * people.len() / count];
+        let closeness = [Closeness::High, Closeness::High, Closeness::MiddleHigh, Closeness::MiddleLow, Closeness::Low]
+            [random.below(5) as usize];
+        let aliases = (0..random.below(3)).map(|_| gifts[random.below(gifts.len() as u32) as usize]).collect();
+        KNOWN.with_borrow_mut(|known| known.retain(|&id, _| id < 0xff00_0000 && !THINGS.contains(&id)));
+        let mut both = Both::new(&game, &person.data, aliases, closeness);
+        let (mut hour, mut day) = (random.between(0.0, 24.0), 3);
+        for _ in 0..60 {
+            hour += random.between(0.0, 2.5);
+            if hour >= 24.0 {
+                (hour, day) = (hour - 24.0, day + 1);
+            }
+            let weekday = Weekday::ALL[day % 7];
+            let now = schedule::Moment { month: 4, day: day as u8, weekday, hour };
+            let facts = any_facts(random, now, closeness, both.errands.target.is_some());
+            both.set(facts);
+            both.disturb(random);
+            if random.below(2) == 0 {
+                both.begin_steps();
+            }
+            *happened.entry(both.act(random)).or_default() += 1;
+        }
+    }
+    assert!(happened.values().all(|&count| count > 100), "{happened:?}");
+}

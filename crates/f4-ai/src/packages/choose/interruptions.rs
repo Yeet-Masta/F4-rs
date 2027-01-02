@@ -7,7 +7,7 @@ use f4_world::ReferenceKey;
 
 use super::{
     chosen::{Chosen, MadePackage},
-    errand::{Errand, Terms, steps_of},
+    errand::{Errand, Terms, last_step_of},
     errands::{Closeness, Errands, Marks, Posture, Request, Surroundings, flags_of, kind_of},
 };
 use crate::packages::{
@@ -186,10 +186,12 @@ impl<S> Errands<S> {
         }
         if let Some(errand) = &mut self.current {
             // The end does count as a step here, but not what lies behind it.
-            errand.step = if before.step > steps_of(&errand.package) { 0 } else { before.step };
+            errand.step = if before.step > last_step_of(&errand.package) { 0 } else { before.step };
         }
         self.set_target(before.target, world.closeness());
         self.marks = self.marks & Marks::HAS_PLAYED | before.marks;
+        // As in the original, this can be of another package, if `before` itself had no steps. Then it does no harm, and
+        // is stopped with this one.
         if let Some(doing) = self.before_doing.take()
             && let Some(errand) = &mut self.current
         {
