@@ -8,7 +8,7 @@ use f4_core::{
 };
 use f4_forms::projectile::Projectile as Record;
 use f4_gameplay::projectile::{
-    Barriers, Design, Event, Pins, Projectile, Rules, Shot, Wobble,
+    Barriers, Design, Event, Pins, Projectile, Rules, Shot, State, Wobble,
     beam::{stretched, stretched_bound},
 };
 use f4_oracle::game::{Game, game};
@@ -189,6 +189,47 @@ fn arrows_wobble_the_same() {
         }
     }
     assert!(still > 200, "only {still} came to rest");
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn cameras_turn_the_same_models() {
+    /// The constructors of both kinds, and `ShouldUseDesiredTarget` of each.
+    const KINDS: [(u32, usize, usize); 2] =
+        [(Record::BEAM, 0x140fa4350, 0x140fa5700), (Record::FLAMES, 0x140fb6e90, 0x140fb80e0)];
+    const VATS: usize = 0x1458e2a30;
+    const MODE: usize = 0x40;
+    const FOLLOWED: [usize; 2] = [0x58, 0x60];
+    const SHOOTER: usize = 0x1a8;
+    const HAS_OWN_ORIGIN: u64 = 1 << 29;
+
+    let mut game = game();
+    stage::prepare(&mut game);
+    let people = [(); 2].map(|()| stage::reference(&game, true));
+    let around = Around::new(&game, &[true, true], people.to_vec());
+    stage::set(&game, Vec::new(), people.to_vec(), false);
+    stage::meet(&game, &[], people[1]);
+    for (motion, construct, asks) in KINDS {
+        let (theirs, mut ours) = pair(&game, construct, motion, [0.0; 2]);
+        for case in 0..64_u32 {
+            let [has_origin, has_target, is_slow, is_first, is_second, is_players] =
+                std::array::from_fn(|bit| case >> bit & 1 == 1);
+            let vats: usize = get(VATS, 0);
+            put(vats, MODE, u32::from(is_slow));
+            for (offset, is_followed) in FOLLOWED.into_iter().zip([is_first, is_second]) {
+                put(vats, offset, if is_followed { theirs } else { 0 });
+            }
+            put(theirs, SHOOTER, stage::handle(&game, people[usize::from(is_players)]));
+            put(theirs, at::TARGET, if has_target { stage::handle(&game, people[0]) } else { 0 });
+            put(theirs, at::FLAGS, if has_origin { HAS_OWN_ORIGIN } else { 0 });
+            ours.state.set(State::HAS_OWN_ORIGIN, has_origin);
+            ours.target = has_target.then(|| around.target(0));
+            // SAFETY: the signature of the function.
+            let theirs = unsafe { game.function::<unsafe extern "win64" fn(usize) -> bool>(asks)(theirs) };
+            let is_followed = is_slow && (is_first || is_second);
+            assert_eq!(ours.points_at_target(is_followed, is_players), theirs, "{motion:x}, {case:b}");
+        }
+    }
 }
 
 thread_local!(static WALL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });

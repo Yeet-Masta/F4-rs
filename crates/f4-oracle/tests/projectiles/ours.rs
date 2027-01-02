@@ -3,8 +3,8 @@
 use f4_core::{maths::Transform, random::Random};
 use f4_forms::{FormId, FormType, Link, explosion::Explosion, physics::MaterialType, projectile::Projectile as Record};
 use f4_gameplay::projectile::{
-    Charge, Contact, Design, Event, Impact, Moment, Muzzle, Passerby, Person, Projectile, Rules, Shooter, Shot, Stance,
-    State, Struck, Surroundings, Target,
+    Charge, Contact, Design, Event, Impact, Moment, Muzzle, OnHit, Passerby, Person, Projectile, Rules, Shooter, Shot,
+    Stance, State, Struck, Surroundings, Target,
     contact::{Material, Ricochet},
 };
 use f4_oracle::game::Game;
@@ -48,6 +48,8 @@ pub struct Around {
     pub ricochet: Option<Ricochet>,
     /// How many percent of arrows a shield lets fall down.
     pub shield_chance: f32,
+    /// What the weapon says happens to its shots, and how wide their marks are.
+    pub of_weapon: Option<(OnHit, [f32; 2])>,
     pub water: Option<f32>,
     pub ground: Option<f32>,
     /// How many percent of mines notice the player, who is the last of the references.
@@ -80,6 +82,7 @@ impl Around {
             has_heights: false,
             ricochet: None,
             shield_chance: 0.0,
+            of_weapon: None,
             water: None,
             ground: None,
             traits: vec![Traits::default(); references.len()],
@@ -201,8 +204,8 @@ impl Around {
             material: (wall.material > 0).then(|| Material {
                 kind: Link::<MaterialType>::new(FormId(3)),
                 holds_arrows: wall.material == 2,
-                result: None,
-                mark_widths: None,
+                result: self.of_weapon.map(|(result, _)| result).filter(|&result| result != OnHit::Undecided),
+                mark_widths: self.of_weapon.map(|(_, widths)| widths),
             }),
             struck,
         }

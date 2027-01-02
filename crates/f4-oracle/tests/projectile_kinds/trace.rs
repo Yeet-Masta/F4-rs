@@ -31,6 +31,8 @@ pub enum Trace {
     Poisoned(Option<usize>),
     /// Somebody is told that they are attacked.
     Attacked,
+    /// Physics does not move it any more.
+    Fixed,
     /// It puts something down.
     Left,
     /// That sound stops.
@@ -49,6 +51,7 @@ impl Trace {
             Self::SoundsFrom(_) => ("SoundsFrom", [None; 2]),
             Self::Poisoned(who) => ("Poisoned", [*who, None]),
             Self::Attacked => ("Attacked", [None; 2]),
+            Self::Fixed => ("Fixed", [None; 2]),
             Self::Left => ("Left", [None; 2]),
             Self::Silenced => ("Silenced", [None; 2]),
             Self::Seen(seen) => seen.kind(),
@@ -113,6 +116,7 @@ pub fn of_ours(around: &Around, events: &[Event]) -> Vec<Trace> {
                 }
                 traces.push(Trace::Poisoned(Some(around.index(*who))));
             }
+            Event::Fixed => traces.push(Trace::Fixed),
             Event::Left(_) => traces.push(Trace::Left),
             Event::Silenced => traces.push(Trace::Silenced),
             _ => traces.extend(seen_by_ours(around, slice::from_ref(event)).into_iter().map(Trace::Seen)),
@@ -214,7 +218,7 @@ const KILL: usize = 0x140fcb600;
 /// Lets the game note light and sound instead of making them. The rest of what it does when a model is there has nothing
 /// to work on here.
 pub fn prepare(game: &mut Game) {
-    const ANSWERED: [(usize, *const c_void); 32] = [
+    const ANSWERED: [(usize, *const c_void); 34] = [
         (0x140fce9a0, light as *const c_void),
         (0x140fc7b50, flash as *const c_void),
         (0x140fd58a0, show as *const c_void),    // Projectile::SpawnCollisionEffects
@@ -222,9 +226,11 @@ pub fn prepare(game: &mut Game) {
         (0x141acceb0, listener as *const c_void), // BSAudioManager::GetListenerPosition
         (0x141ac8680, sound_from as *const c_void), // BSSoundHandle::SetPosition
         (0x140fc4b80, drop_off as *const c_void),
-        (0x14040da90, nothing as *const c_void),  // TESObjectREFR::Enable
+        (0x14040da90, put_down as *const c_void), // TESObjectREFR::Enable
         (0x140402290, poison as *const c_void),   // TESObjectREFR::QuickRelease
         (0x140d5f700, attacked as *const c_void), // TaskQueueInterface::QueueAttackedBy
+        (0x1404acde0, impact_of_weapon as *const c_void), // BGSImpactDataSet::GetImpactData
+        (0x141d70e90, set_motion as *const c_void), // bhkWorld::SetMotion
         (0x140d89d90, nothing as *const c_void),  // whether somebody is unconscious
         (0x140fd99c0, sound as *const c_void),    // SetupActiveSound
         (0x141ac8110, silence as *const c_void),
@@ -273,7 +279,6 @@ extern "win64" fn drop_off(projectile: usize) -> bool {
         stage::note(Seen::Dropped);
         return true;
     }
-    note(Trace::Left);
     // SAFETY: the signatures of `Projectile::DropRef` and `Kill`, in a game that the test has mapped. The second one is
     // answered by the stage.
     unsafe {
@@ -290,6 +295,35 @@ extern "win64" fn poison(_shooter: usize, _poison: usize, who: usize) {
 
 extern "win64" fn attacked() {
     note(Trace::Attacked);
+}
+
+thread_local!(static IMPACT: usize = stage::zeros(0x100));
+
+/// Says what the weapon does to all materials: the number of what happens to its shots, and how wide their marks are.
+pub fn set_impact(result: u8, [least, most]: [f32; 2]) {
+    IMPACT.with(|&impact| {
+        put(impact, 0x65, result);
+        put(impact, 0x98, least);
+        put(impact, 0x9c, most);
+    });
+}
+
+extern "win64" fn impact_of_weapon() -> usize {
+    IMPACT.with(|&impact| impact)
+}
+
+/// Stands in for `bhkWorld::SetMotion`.
+extern "win64" fn set_motion(_model: usize, motion: u32) -> bool {
+    const IS_FIXED: u32 = 0;
+    if motion == IS_FIXED {
+        note(Trace::Fixed);
+    }
+    true
+}
+
+/// Stands in for `TESObjectREFR::Enable`, by which something is in the world again.
+extern "win64" fn put_down() {
+    note(Trace::Left);
 }
 
 extern "win64" fn no_limb() -> i32 {

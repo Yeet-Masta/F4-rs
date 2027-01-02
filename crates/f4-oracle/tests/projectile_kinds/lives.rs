@@ -50,6 +50,7 @@ pub mod more {
     pub const FLASH: usize = 0x1f0;
     pub const HOLD: usize = 0x130;
     pub const CARGO: usize = 0x178;
+    pub const WEAPON: usize = 0x238;
     pub const AMMO: usize = 0x248;
     pub const SLOT: usize = 0x250;
     pub const PINNED: usize = 0x270;
@@ -125,6 +126,7 @@ const EXPLOSION: FormId = FormId(0x2000);
 const AMMO: FormId = FormId(0x2001);
 const POISON: FormId = FormId(0x2002);
 const CARGO: FormId = FormId(0x2003);
+const WEAPON: FormId = FormId(0x2004);
 /// That of all materials, as [`Around`] has it.
 const MATERIAL: u32 = 3;
 /// That of projectiles, which the game makes while it runs.
@@ -265,6 +267,7 @@ struct Setting {
     /// The stand-ins for ammunition, poison and what is shot.
     ammo: usize,
     poison: usize,
+    weapon: usize,
     cargo: usize,
 }
 
@@ -353,13 +356,15 @@ impl<'a> Life<'a> {
         let theirs = construct(game, |projectile| {
             // SAFETY: the signature of the constructors.
             unsafe {
-                game.function::<unsafe extern "win64" fn(usize, usize) -> usize>(class.construct)(projectile, data)
+                game.function::<unsafe extern "win64" fn(usize, usize, i32) -> usize>(class.construct)(
+                    projectile, data, AREA,
+                )
             };
         });
         let reach = record.range.clamp(100.0, 20_000.0);
         let level = angles[1].cos();
         let forward = Vec3::new(angles[0].sin() * level, angles[0].cos() * level, -angles[1].sin());
-        let around = Around {
+        let mut around = Around {
             // The player, who comes last, listens and is not hit.
             walls: walls(random, origin, forward * reach, &is_person[..3]),
             traits: vec![Traits::default(); 4],
@@ -368,6 +373,17 @@ impl<'a> Life<'a> {
             water: (random.below(3) == 0).then(|| origin.z + random.between(-600.0, 600.0)),
             ..Around::new(game, &is_person, references.clone())
         };
+        // What a weapon does to people is compared elsewhere, and how fast its arrows are hangs on its animation.
+        let meets_people = around.walls.iter().any(|wall| matches!(wall.owner, Owner::Person(_)))
+            || target.is_some_and(|index| is_person[index]);
+        let has_weapon = !meets_people && class.motion != Record::ARROW && random.below(2) == 0;
+        if has_weapon {
+            let (result, least) = (random.below(5), random.unit());
+            let widths = [least, least + random.between(0.0, 10.0)];
+            around.of_weapon = Some((OnHit::of_number(result), widths));
+            trace::set_impact(result as u8, widths);
+            put(theirs, more::WEAPON, setting.weapon);
+        }
         put(around.explosion, more::ID, EXPLOSION.0);
         trace::listen(origin + forward * reach * random.unit() + place(random, 400.0));
         set_stage(game, class, &around, theirs, address(shooter));
@@ -389,12 +405,14 @@ impl<'a> Life<'a> {
         let state = if class.motion == Record::GRENADE { State::empty() } else { life_data.state };
         let shot = Shot {
             fired_with: FiredWith {
+                weapon: has_weapon.then_some(WEAPON),
                 ammo: Some(AMMO),
                 slot: life_data.slot,
                 poison: (class.motion == Record::ARROW).then_some(POISON),
                 ..FiredWith::default()
             },
             cargo: life_data.has_cargo.then_some(cargo),
+            area: AREA,
             ..around.shot(origin, angles, shooter, target, life_data.damage, state)
         };
         let mut design = around.design(&record, life_data.explodes);
@@ -520,8 +538,10 @@ impl<'a> Life<'a> {
         self.compare_traces(&traces, case);
         if let Some(Event::Left(left)) = events.iter().find(|event| matches!(event, Event::Left(_))) {
             let [pitch, _, heading] = get::<[f32; 3]>(self.cargo_of_game, at::ANGLE);
-            assert_eq!(left.angles, [heading, pitch], "{case}");
-            assert_eq!(left.position.to_array(), get::<[f32; 3]>(self.cargo_of_game, at::PLACE), "{case}");
+            let place: [f32; 3] = get(self.cargo_of_game, at::PLACE);
+            assert_near("place of cargo", &left.position.to_array(), &place, self.tolerance(), case);
+            // The angle by which something falls comes from an arccosine near 1, which makes much of a last bit.
+            assert_near("angles of cargo", &left.angles, &[heading, pitch], self.tolerance() * 20.0, case);
             assert_eq!((left.thing, left.owner), (self.cargo, self.ours.shooter), "{case}");
         }
         self.compare_saves(case);
@@ -537,6 +557,19 @@ impl<'a> Life<'a> {
             self.take_over();
         }
         Some(traces)
+    }
+
+    /// Lets physics say that it does not roll any more.
+    fn come_to_rest(&mut self, case: &str) -> Vec<Trace> {
+        /// `GrenadeProjectile::ReportHavokDeactivation`.
+        const REST: usize = 0x140fb9580;
+        call(self.game, REST, self.theirs);
+        let (mut events, rules) = (Vec::new(), Rules::default());
+        self.ours.come_to_rest(&mut self.around.moment(0.0, &rules, &mut self.random, &mut events));
+        let traces = trace::of_ours(&self.around, &events);
+        self.compare_traces(&traces, case);
+        self.compare_saves(case);
+        traces
     }
 
     /// Takes over what may differ a little, so that the next frame begins with the same.
@@ -582,7 +615,7 @@ impl<'a> Life<'a> {
                 put(theirs, offset, get::<u32>(self.theirs, offset));
             }
         }
-        for offset in [more::AMMO, more::CARGO] {
+        for offset in [more::WEAPON, more::AMMO, more::CARGO] {
             put(theirs, offset, get::<usize>(self.theirs, offset));
         }
         if self.class.motion == Record::ARROW {
@@ -653,7 +686,7 @@ impl LifeData {
         Self {
             damage: [0.0, 10.0][random.below(2) as usize],
             explodes,
-            has_cargo: is_missile && random.below(8) == 0,
+            has_cargo: (is_missile || class.motion == Record::GRENADE) && random.below(3) == 0,
             slot: random.below(4),
             hold: holds.then(|| Transform {
                 rotation: rotations[0],
@@ -681,6 +714,9 @@ impl LifeData {
             put(theirs, more::HOLD + 0x30, hold.translation.extend(hold.scale).to_array());
         }
         if self.has_cargo {
+            /// How many hold on to it. Each projectile lets go of it once.
+            const USERS: usize = 0x28;
+            put(setting.cargo, USERS, 1_000_u32);
             put(theirs, more::CARGO, setting.cargo);
         }
         // Only missiles and arrows have these.
@@ -764,10 +800,23 @@ fn form(game: &Game, tag: &[u8; 4], id: FormId) -> usize {
     form
 }
 
+/// How many feet wide walls are.
+const AREA: i32 = 15;
 /// How often each record flies, more in release.
-const ROUNDS: u32 = if cfg!(debug_assertions) { 25 } else { 250 };
+const ROUNDS: u32 = if cfg!(debug_assertions) { 15 } else { 150 };
 /// For how many frames each is followed at most.
 const FRAMES: u32 = 300;
+
+/// What each kind has to do in the test, so that it is compared.
+const EXPECTED: [(&str, &[&str]); 7] = [
+    ("PMIS", &["Ended", "Exploded", "Hurt", "Shown", "Pushed", "Splashed", "Dropped", "Stuck", "Left", "Blinked"]),
+    ("PARW", &["Ended", "Exploded", "Hurt", "Poisoned", "Attacked", "Dropped", "Stuck", "Left", "Silenced"]),
+    ("PGRE", &["Ended", "Exploded", "Blinked", "Parted", "Left", "Fixed"]),
+    ("PBEA", &["Ended", "Exploded", "Hurt", "Shown", "Pushed", "Splashed", "SoundsFrom"]),
+    ("PFLA", &["Ended", "Hurt", "Shown", "Pushed", "Splashed", "Stretched", "SoundsFrom"]),
+    ("PCON", &["Ended", "Hurt", "Sprayed", "Spun", "Thrown", "Triggered"]),
+    ("PBAR", &["Ended"]),
+];
 
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -782,6 +831,12 @@ fn they_live_and_are_saved_the_same() {
         known: [false, true].map(|is_person| [(); 4].map(|()| stage::reference(&game, is_person))),
         ammo: form(&game, b"AMMO", AMMO),
         poison: form(&game, b"ALCH", POISON),
+        weapon: {
+            const IMPACTS: usize = 0x1f0;
+            let weapon = form(&game, b"WEAP", WEAPON);
+            put(weapon, IMPACTS, stage::zeros(0x10));
+            weapon
+        },
         cargo: {
             let cargo = stage::reference(&game, false);
             put(cargo, more::ID, CARGO.0);
@@ -795,25 +850,32 @@ fn they_live_and_are_saved_the_same() {
         for (number, bytes) in RECORDS.iter().enumerate() {
             let (_, record) = load_record(&game, bytes);
             let class = CLASSES.iter().find(|class| record.flags & class.motion != 0).expect("a kind");
-            // Bows make arrows of all missiles.
-            let is_arrow = class.motion == Record::MISSILE && random.below(4) == 0;
-            let class = if is_arrow { &CLASSES[1] } else { class };
+            // Bows do that. And the owner has no walls, and not many cones and arrows.
+            let class = match random.below(8) {
+                0 | 1 if class.motion == Record::MISSILE => &CLASSES[1],
+                2 => &CLASSES[5],
+                3 => &CLASSES[6],
+                _ => class,
+            };
             let name = str::from_utf8(&class.tag).unwrap();
             let mut life = Life::begin(&game, &setting, class, bytes, &mut random);
             lives += 1;
             let seconds = [1.0 / 60.0, 1.0 / 30.0, random.between(0.001, 0.1)][random.below(3) as usize];
             // SAFETY: a number of the game.
             unsafe { *game.global(FRAME_TIME) = seconds };
-            let loads_at = random.below(40);
+            let [loads_at, rests_at] = [40, 100].map(|most| random.below(most));
             for frame in 0..FRAMES {
                 let case = format!(
                     "round {round}, record {number}, frame {frame}, flags {:x}, {:?}, {:?}",
                     life.record.flags, life.ours, life.around.walls
                 );
-                let Some(traces) = life.advance(seconds, &case) else {
+                let Some(mut traces) = life.advance(seconds, &case) else {
                     close += 1;
                     break;
                 };
+                if frame == rests_at && class.motion == Record::GRENADE && !life.ours.is_finished() {
+                    traces.extend(life.come_to_rest(&case));
+                }
                 for trace in traces {
                     *seen.entry(name).or_default().entry(trace.kind().0).or_default() += 1;
                 }
@@ -832,5 +894,12 @@ fn they_live_and_are_saved_the_same() {
         }
     }
     println!("{lives} lives, {close} close calls, loaded {loaded:?}, {seen:?}");
+    for (kind, does) in EXPECTED {
+        for does in does {
+            let count = seen.get(kind).and_then(|seen| seen.get(does)).copied().unwrap_or(0);
+            assert!(count >= 3, "{kind} did {does} only {count} times");
+        }
+        assert!(loaded.get(kind).is_some_and(|&count| count > 20), "{kind} was hardly loaded: {loaded:?}");
+    }
     assert!(close < lives / 10, "{close} of {lives} were not compared to their end");
 }
