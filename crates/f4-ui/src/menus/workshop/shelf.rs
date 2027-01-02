@@ -1,6 +1,6 @@
 //! The row of models in front of the picture, which slides when the player goes through the tree.
 
-use std::f32::consts::{FRAC_PI_2, TAU};
+use std::f32::consts::{PI, TAU};
 
 use f4_core::maths::{
     Transform,
@@ -30,29 +30,37 @@ pub struct Model {
 /// A movement that begins fast and becomes slower.
 #[derive(Clone, Copy, Debug, Default)]
 struct Slide {
-    /// How far from its place the row begins.
-    distance: f32,
+    /// Where the row begins and ends, in [steps](STEP).
+    from: f32,
+    to: f32,
     /// How many milliseconds it takes, and how many have passed.
     length: f32,
     passed: f32,
-    /// Whether the picture was drawn in which it ended.
-    is_over: bool,
+    /// Whether the picture is still to be drawn in which it ends.
+    is_moving: bool,
 }
 
 impl Slide {
-    /// How far from its place the row is.
-    fn offset(&self) -> f32 {
-        if self.is_over || self.passed >= self.length {
-            return 0.0;
+    /// A movement to the next step, or from it, in so many milliseconds.
+    fn new([from, to]: [f32; 2], length: f32) -> Self {
+        Self { from, to, length, passed: 0.0, is_moving: true }
+    }
+
+    /// Where the row is, in steps.
+    fn place(&self) -> f32 {
+        if !self.is_moving || self.passed >= self.length {
+            return self.to;
         }
-        self.distance * (1.0 - (self.passed / self.length * FRAC_PI_2).sin())
+        let part = self.passed / self.length;
+        let share = ((PI - part * PI) * 0.5).cos().clamp(0.0, 1.0);
+        (self.to - self.from) * share + self.from
     }
 
     /// Goes on. Says whether it moved until now.
     fn pass(&mut self, milliseconds: f32) -> bool {
-        let was_moving = !self.is_over;
+        let was_moving = self.is_moving;
         self.passed += milliseconds;
-        self.is_over = self.passed >= self.length;
+        self.is_moving = was_moving && self.passed < self.length;
         was_moving
     }
 }
@@ -88,8 +96,8 @@ pub(super) struct Shelf {
 
 /// How far rows and things are apart.
 const STEP: f32 = 170.0;
-/// The size of the picture for which the places here are.
-const PICTURE: Vec2 = Vec2::new(1920.0, 1080.0);
+/// What part of the picture a pixel is, for the size of the picture for which the places here are.
+const PIXEL: Vec2 = Vec2::new(1.0 / 1920.0, 1.0 / 1080.0);
 
 impl Shelf {
     /// Where in a row the chosen thing is, and how far from the left edge each place is.
@@ -103,6 +111,11 @@ impl Shelf {
         [self.vertical.pass(milliseconds), self.sideways.pass(milliseconds)].contains(&true)
     }
 
+    /// The glass is there, so that one begins to see the rows. Models wait for the next picture.
+    pub fn begin(&mut self) {
+        self.vertical = Slide::new([0.0, 1.0], 0.0);
+    }
+
     /// Turns the chosen thing.
     pub fn turn(&mut self, angle: f32) {
         let chosen = (self.row, self.chosen);
@@ -114,17 +127,17 @@ impl Shelf {
     /// Goes to the row above, or back to the one before. If there is none, only what was done in this row is forgotten.
     pub fn change_row(&mut self, way: Option<Way>, settings: &WorkshopSettings) {
         if let Some(way) = way {
-            let distance = if way == Way::Deeper { -STEP } else { STEP };
-            self.vertical = Slide { distance, length: settings.slide_time, ..Slide::default() };
+            let steps = if way == Way::Deeper { [0.0, 1.0] } else { [1.0, 0.0] };
+            self.vertical = Slide::new(steps, settings.slide_time);
         }
-        self.sideways = Slide::default();
+        self.sideways = Slide::new([1.0, 0.0], 0.0);
         self.last_side = Some(Side::Left);
     }
 
     /// Goes to another thing in the row.
     pub fn change_column(&mut self, side: Side, settings: &WorkshopSettings) {
-        let distance = if side == Side::Left { -STEP } else { STEP };
-        self.sideways = Slide { distance, length: settings.slide_time, ..Slide::default() };
+        let steps = if side == Side::Left { [1.0, 0.0] } else { [0.0, 1.0] };
+        self.sideways = Slide::new(steps, settings.slide_time);
         self.last_side = Some(side);
     }
 
@@ -169,9 +182,9 @@ impl Shelf {
             None => (Self::MIDDLE, 0..=10),
         };
         let place = (middle + column).checked_sub(self.chosen).filter(|place| seen.contains(place))?;
-        let is_right = self.last_side == Some(Side::Right);
-        let right = Self::PLACES.get(place)? + self.sideways.offset() - if is_right { STEP } else { 0.0 };
-        Some(Vec2::new(right, Self::DOWN + self.vertical.offset()))
+        // The other way, the row begins one step higher.
+        let down = if self.vertical.to == 0.0 { Self::DOWN } else { Self::DOWN - STEP };
+        Some(Vec2::new(Self::PLACES.get(place)? - self.sideways.place() * STEP, down + self.vertical.place() * STEP))
     }
 
     /// The models that one sees now. `shape` is what is known of the model of a form.
@@ -183,11 +196,11 @@ impl Shelf {
     ) -> Vec<Model> {
         let here = self.shown.iter().filter(|standing| standing.exhibit.row == self.row);
         here.filter_map(|standing| {
-            let spot = self.spot(standing.exhibit.column)? / PICTURE * Vec2::new(size[0] as f32, size[1] as f32);
+            let spot = self.spot(standing.exhibit.column)? * (Vec2::new(size[0] as f32, size[1] as f32) * PIXEL);
             let Shape { middle, preview } = shape(standing.exhibit.form)?;
             let preview = preview?;
             let distance = preview.position.length() * settings.distance;
-            let rotation = from_angles(AngleOrder::Xyz, preview.rotation) * Mat3::from_rotation_z(standing.angle);
+            let rotation = from_angles(AngleOrder::Xyz, preview.rotation) * Mat3::from_rotation_z(-standing.angle);
             // The middle of the model is at the spot, and not its origin.
             let scale = preview.scale.abs();
             let translation = view.behind_pixel(spot, size, distance) - rotation * (middle * scale);

@@ -202,8 +202,11 @@ impl<E: Surroundings> Ours<E> {
     }
 
     pub fn act(&mut self, name: &str, value: f32, held: f32) -> bool {
-        let action = Action { name: Name::new(name), value, held, is_forbidden: false };
-        self.stack.act(&action, &self.menus, &mut self.engine)
+        self.press(&Action { name: Name::new(name), value, held, is_forbidden: false })
+    }
+
+    pub fn press(&mut self, action: &Action) -> bool {
+        self.stack.act(action, &self.menus, &mut self.engine)
     }
 
     /// How the menu behaves when it is made.
@@ -212,47 +215,17 @@ impl<E: Surroundings> Ours<E> {
     }
 
     /// Closes the menu.
-    pub fn close(mut self) {
-        let hide = Message { menu: self.menu, kind: MessageKind::Hide, payload: Payload::None };
+    pub fn close(self) {
+        self.close_with(Payload::None);
+    }
+
+    /// The same with what the message says. Gives the engine back.
+    pub fn close_with(mut self, payload: Payload) -> E {
+        let hide = Message { menu: self.menu, kind: MessageKind::Hide, payload };
         self.engine.messages().push(hide);
         self.process();
         assert!(!lock(&WORLD).open.contains(&self.menu.to_string()));
         self.stack.let_go(&self.menus, &mut self.engine);
+        self.engine
     }
-}
-
-/// What [`Told`] answers to everything, if anything.
-pub static ANSWER: Mutex<Option<bool>> = Mutex::new(None);
-
-/// A movie that only notes what it is told.
-pub struct Told;
-
-impl Movie for Told {
-    fn variable(&mut self, _: &str) -> Value {
-        Value::Object(Object::new(1))
-    }
-    fn member(&mut self, _: &Object, _: &str) -> Value {
-        Value::Undefined
-    }
-    fn set_member(&mut self, _: &Object, _: &str, _: Value) {}
-    fn create_object(&mut self, _: Option<&str>) -> Value {
-        Value::Undefined
-    }
-    fn create_array(&mut self, _: &[Value]) -> Value {
-        Value::Undefined
-    }
-    fn create_function(&mut self, _: &str) -> Value {
-        Value::Undefined
-    }
-    fn elements(&mut self, _: &Object) -> Vec<Value> {
-        Vec::new()
-    }
-    fn invoke(&mut self, _: &Object, function: &str, arguments: &[Value], _: &mut dyn Calls) -> Value {
-        let arguments: Vec<_> = arguments.iter().map(|argument| format!("{argument:?}")).collect();
-        say(format!("movie {function}({arguments:?})"));
-        lock(&ANSWER).map_or(Value::Undefined, Value::from)
-    }
-    fn input(&mut self, _: Input, _: &mut dyn Calls) {}
-    fn advance(&mut self, _: f32, _: &mut dyn Calls) {}
-    fn resize(&mut self, _: [u32; 2]) {}
 }

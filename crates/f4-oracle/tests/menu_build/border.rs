@@ -103,6 +103,11 @@ pub fn say(what: impl Into<String>) {
     lock(&LOG).push(what.into());
 }
 
+/// Takes back what was written down last.
+pub fn unsay() {
+    lock(&LOG).pop();
+}
+
 /// Takes what was written down.
 pub fn heard() -> Vec<String> {
     std::mem::take(&mut lock(&LOG))

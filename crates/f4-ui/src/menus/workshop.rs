@@ -38,7 +38,10 @@ use crate::{
     menu::{Action, Depth, Display, Features, Menu, MenuKind, Reach, Reaction, Surface},
     movie::{Object, Value},
     names::{GameMenu, Named, Word, named},
-    objects::{Clip, color::Colored},
+    objects::{
+        Clip,
+        color::{Colored, Tint},
+    },
 };
 
 /// The path to what the menu is in the movie, and the file of the movie.
@@ -51,7 +54,7 @@ named! {
         /// The thing in the player's hands may stand where it is now, or may not any more.
         Placement = "PlacementStatusChanged",
         /// The player looks at something else, or what they look at is different.
-        Buttons = "UpdateButtons",
+        Buttons = "Update Buttons",
         /// Something was scrapped.
         Scrapped = "ItemScrapped",
     }
@@ -125,7 +128,8 @@ impl WorkshopMenu {
         self.look = Some(Look::new(&root, reach));
         if let Some(bar) = Clip::new(reach.movie, root).part(reach.movie, "ButtonBackground_mc") {
             let colors = reach.engine.colors();
-            let bar = Colored::new(reach.movie, bar, &colors);
+            let mut bar = Colored::new(reach.movie, bar, &colors);
+            bar.paint(reach.movie, Tint::Hud, 1.0, &colors);
             let menu = GameMenu::Workshop.name();
             self.bar = Some(reach.with_movie(self, |movie, answers| MenuBar::new(movie, bar, menu, answers)));
         }
@@ -168,6 +172,7 @@ impl WorkshopMenu {
             let request = bar.release(reach.movie);
             reach.engine.ask_bar(request);
         }
+        self.root = None;
     }
 }
 
@@ -291,6 +296,7 @@ impl WorkshopMenu {
             reach.engine.perform(Deed::UseWireKeys(takes_wires));
         }
         if !is_body {
+            self.refresh(reach);
             self.show_buttons(reach);
         }
     }
@@ -358,6 +364,7 @@ impl<E: Host> Menu<E> for WorkshopMenu {
         }
         if !self.is_ready && reach.engine.has_glass() {
             self.is_ready = true;
+            self.shelf.begin();
             reach.behavior.is_hidden = false;
         }
         if !self.shelf.slide(seconds) {
@@ -369,12 +376,18 @@ impl<E: Host> Menu<E> for WorkshopMenu {
             reach.engine.scrap();
         }
         if let Some(mut look) = self.look.take() {
-            look.follow(reach);
+            if let (Some(colors), Some(bar)) = (look.follow(reach), &mut self.bar) {
+                bar.colored.recolor(reach.movie, &colors);
+            }
             self.look = Some(look);
         }
     }
 
     fn redisplay(&mut self, display: Display, reach: &mut Reach<'_, E>) {
+        // The stage is gone already once the menu has closed.
+        if self.root.is_none() {
+            return;
+        }
         reach.engine.perform(Deed::ShowStage(display.is_shown));
         let is_on_top = display.is_shown && display.has_buttons;
         let request = self.bar.as_mut().and_then(|bar| bar.set_on_top(reach.movie, is_on_top));

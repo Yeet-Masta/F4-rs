@@ -107,9 +107,10 @@ impl Look {
         look
     }
 
-    /// Gives a part the color that warns, or that of the HUD.
+    /// Gives a part the color that warns, which is another one for the size, or that of the HUD.
     pub fn warn<E>(&mut self, path: &str, is_bad: bool, reach: &mut Reach<'_, E>) {
-        let tint = if is_bad { Tint::Warning } else { Tint::Hud };
+        let warning = if path == part::SIZE { Tint::OtherWarning } else { Tint::Warning };
+        let tint = if is_bad { warning } else { Tint::Hud };
         let place = self.paths.iter().position(|other| *other == path);
         let part = place.and_then(|place| self.menu.parts.get_mut(place));
         if let Some(part) = part.filter(|part| part.tint().is_none_or(|paint| paint.tint != tint)) {
@@ -117,12 +118,14 @@ impl Look {
         }
     }
 
-    /// Takes over the colors of the game if they are different.
-    pub fn follow<E: BarHost>(&mut self, reach: &mut Reach<'_, E>) {
+    /// Takes over the colors of the game, and gives them if they are different.
+    pub fn follow<E: BarHost>(&mut self, reach: &mut Reach<'_, E>) -> Option<GameColors> {
         let colors = reach.engine.colors();
-        if colors != self.colors {
-            self.colors = colors;
-            self.menu.recolor(reach.movie, &colors);
+        if colors == self.colors {
+            return None;
         }
+        self.colors = colors;
+        self.menu.recolor(reach.movie, &colors);
+        Some(colors)
     }
 }

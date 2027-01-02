@@ -4,7 +4,8 @@ use std::{ffi::c_void, sync::OnceLock};
 
 use f4_ui::{
     Movie, Object, Value,
-    menu::{Behavior, Depth, Features, Surface},
+    menu::{Action, Behavior, Depth, Features, Surface},
+    menus::workshop::Hand,
     movie::{Input, Nobody},
 };
 
@@ -20,7 +21,7 @@ pub mod message {
     pub const SHOW: u32 = 1;
     pub const HIDE: u32 = 3;
     pub const INPUT: u32 = 5;
-    pub const THINGS: u32 = 7;
+    pub const CUSTOM: u32 = 6;
 }
 
 /// A `GFx::Event`, as far as it is used here.
@@ -147,6 +148,49 @@ impl Theirs {
         act_on(self.menu, action, value, held)
     }
 
+    /// The same for a whole action.
+    pub fn press(&self, action: &Action) -> bool {
+        press_on(self.menu, &action.name, action.value, action.held, action.is_forbidden)
+    }
+
+    /// The player moves a stick or the mouse.
+    pub fn feel(&self, hand: Hand) {
+        /// `INPUT_EVENT_TYPE` for a stick, and the numbers of both.
+        const STICK: u32 = 4;
+        const MOUSE: usize = 0x30;
+        let event = memory(0x50);
+        set(event, 0x10, STICK);
+        match hand {
+            Hand::LeftStick(stick) => {
+                set(event, 0x30, 0xb_u32);
+                set(event, 0x38, [stick.x, stick.y]);
+            }
+            Hand::RightStick(stick) => {
+                set(event, 0x30, 0xc_u32);
+                set(event, 0x38, [stick.x, stick.y]);
+            }
+            Hand::Mouse(moved) => {
+                set(event, 0x38, moved);
+                let (user, table) = (self.menu + Self::USER, get::<usize>(self.menu, Self::USER));
+                return call!(get::<usize>(table, MOUSE), (Address, Address), user, event);
+            }
+        }
+        self.hear_stick(event);
+    }
+
+    /// Data of a message that is a text.
+    pub fn text(&self, text: &str) -> Address {
+        const TEXT: usize = 0x20;
+        let data = memory(0x30);
+        set(data, TEXT, name(text));
+        data
+    }
+
+    /// Gives a message with a text to the menu.
+    pub fn tell(&self, menu: &str, text: &str) {
+        self.receive(message::CUSTOM, menu, self.text(text));
+    }
+
     /// The same, but the movie is asked before, as the game does it.
     pub fn offer(&mut self, action: &str, value: f32, held: f32) -> bool {
         let is_taken = self.root.clone().is_some_and(|root| {
@@ -236,6 +280,10 @@ impl Theirs {
 
 /// The same for a menu that may have no movie.
 pub fn act_on(menu: Address, action: &str, value: f32, held: f32) -> bool {
+    press_on(menu, action, value, held, false)
+}
+
+fn press_on(menu: Address, action: &str, value: f32, held: f32, is_forbidden: bool) -> bool {
     /// The functions of `ButtonEvent`.
     const BUTTON: usize = 0x1_42d1_e238;
     const WANTS: usize = 8;
@@ -245,6 +293,7 @@ pub fn act_on(menu: Address, action: &str, value: f32, held: f32) -> bool {
     let event = memory(0x40);
     set(event, 0, BUTTON);
     set(event, 0x28, name(action));
+    set(event, 0x34, is_forbidden);
     set(event, 0x38, [value, held]);
     let (user, table) = (menu + Theirs::USER, get::<usize>(menu, Theirs::USER));
     if call!(get::<usize>(table, WANTS), (Address, Address) -> bool, user, event) {

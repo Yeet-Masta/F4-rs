@@ -443,7 +443,7 @@ impl Situation {
 }
 
 fn with_caravans(action: impl FnOnce(&f4_oracle::game::Game)) {
-    let mut game = original::alone();
+    let mut game = crate::stage::alone();
     for (number, place) in (0xff00_0c10_u32..).zip([HOME, CARAVAN, RAIDERS, VASSALS]) {
         let keyword = game.create_form(Keyword::TAG).unwrap().address;
         set(keyword, 0x14, number);

@@ -3,6 +3,7 @@
 use f4_core::name::Name;
 use f4_forms::{Link, part::Recipe};
 use f4_platform::input::layers::{Actions, Sender};
+use f4_world::ReferenceKey;
 
 use super::{
     WorkshopMenu,
@@ -67,8 +68,8 @@ pub(super) struct Hold {
     is_used_up: bool,
     /// Whether the key that closes the menu went down in it. It can still be down from opening it.
     has_pressed_close: bool,
-    /// What the player looked at when a stick was last moved.
-    looked_at: Option<f4_world::ReferenceKey>,
+    /// What the player looked at when a stick was last moved, once one was.
+    looked_at: Option<Option<ReferenceKey>>,
 }
 
 fn is_down(action: &Action) -> bool {
@@ -523,7 +524,8 @@ impl WorkshopMenu {
         }
         if !matches!(hand, Hand::Mouse(_)) {
             let key = moment.looked_at.as_ref().and_then(|thing| thing.key);
-            let has_changed = std::mem::replace(&mut self.hold.looked_at, key) != key;
+            let before = self.hold.looked_at.replace(key);
+            let has_changed = before.is_some_and(|before| before != key);
             let is_little = moment.looked_at.is_none_or(|thing| thing.is_actor() || thing.is(Traits::IS_ASH_PILE));
             if has_changed && is_little {
                 self.show_buttons(reach);

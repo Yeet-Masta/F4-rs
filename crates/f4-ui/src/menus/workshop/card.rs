@@ -191,7 +191,7 @@ impl WorkshopMenu {
 /// What the card is about: the chosen place, or the recipe for wires.
 fn chosen(host: &impl Host, is_wire: bool) -> Option<Place> {
     if is_wire {
-        return Some(Place { recipe: host.wire_recipe(), form: host.wire_icon(), ..Place::default() });
+        return Some(Place { recipe: host.wire_recipe(), ..Place::default() });
     }
     host.rows().get(host.row()).and_then(Row::chosen_place).copied()
 }

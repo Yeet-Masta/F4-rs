@@ -27,9 +27,13 @@ fn all_shown(movie: &mut Running) -> Vec<Object> {
     found
 }
 
+/// The name of a thing in a movie, which comes before all else about it.
+const NAME: &str = "name";
+
 /// Everything that a movie shows: places, sizes, texts, frames and colors.
 pub fn read_all(movie: &mut Running) -> Vec<Reading> {
-    const NAMES: [&str; 12] = [
+    const NAMES: [&str; 13] = [
+        NAME,
         "x",
         "y",
         "rotation",
@@ -57,19 +61,28 @@ pub fn read_all(movie: &mut Running) -> Vec<Reading> {
 /// What is not the same, ours first.
 ///
 /// Width and height can be two 20ths of a pixel apart, as Scaleform can put text beside its place by that much.
-pub fn differences(ours: &[Reading], theirs: &[Reading]) -> Vec<(&'static str, Value, Value)> {
+pub fn differences(ours: &[Reading], theirs: &[Reading]) -> Vec<String> {
     const TWO_TWIPS: f32 = 0.1001;
 
     if ours.len() != theirs.len() {
         let [ours, theirs] = [ours, theirs].map(|readings| Value::Integer(readings.len() as i32));
-        return vec![("number of readings", ours, theirs)];
+        return vec![format!("{ours:?} readings, and not {theirs:?}")];
     }
-    let is_different = |((name, ours), (_, theirs)): &(&Reading, &Reading)| match *name {
-        "width" | "height" => (ours.number() - theirs.number()).abs() > TWO_TWIPS,
-        _ => ours != theirs,
-    };
-    let pairs = ours.iter().zip(theirs).filter(is_different);
-    pairs.map(|((name, ours), (_, theirs))| (*name, ours.clone(), theirs.clone())).collect()
+    let (mut thing, mut differences) = (&Value::Undefined, Vec::new());
+    for ((name, ours), (_, theirs)) in ours.iter().zip(theirs) {
+        let is_same = match *name {
+            NAME => {
+                thing = ours;
+                true
+            }
+            "width" | "height" => (ours.number() - theirs.number()).abs() <= TWO_TWIPS,
+            _ => ours == theirs,
+        };
+        if !is_same {
+            differences.push(format!("{name} of {thing:?}: {ours:?}, and not {theirs:?}"));
+        }
+    }
+    differences
 }
 
 /// Both movies must show the same.
