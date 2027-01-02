@@ -11,9 +11,11 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod animation;
+pub mod library;
 pub mod motion;
 pub mod pose;
 pub mod skeleton;
+pub mod speeds;
 
 mod members;
 
