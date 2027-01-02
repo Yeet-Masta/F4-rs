@@ -136,6 +136,8 @@ fn a_joint_that_is_off_holds_nothing() {
     let mut engine = engine(Vec3::NEG_Z * GRAVITY);
     let key = engine.add(&system, &Transform::IDENTITY);
     let [body, ceiling] = engine.bodies(key).try_into().unwrap();
+    // A joint that lets go wakes nobody, in the original neither.
+    engine.allow_rest(body, false);
     run(&mut engine, 30);
     assert!(position(&engine, body).length() < 0.003);
     engine.hold_joints(&[body, ceiling], false);
@@ -285,6 +287,7 @@ fn motors_bring_a_hinge_to_its_pose() {
         least_speed: 0.2,
     };
     let (mut engine, system, body) = hinge(|joint| joint.motor = Some(motor));
+    engine.allow_rest(body, false);
     run(&mut engine, 10);
     assert!(angle(&engine, body).abs() < 1e-6);
     let drive = |strength| Drive { rotations: vec![Quat::from_rotation_x(FRAC_PI_2)], strength };
