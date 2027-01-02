@@ -186,7 +186,7 @@ impl Home {
 
     /// What the file of this node says about an event. There is nothing if it does not know the event.
     pub fn event_flags(&self, event: LocalEvent) -> Option<super::read::EventFlags> {
-        self.family.graphs.get(self.definition()?.graph)?.events.get(&event).copied()
+        self.family.graphs.get(self.definition()?.graph)?.get(&event).copied()
     }
 }
 

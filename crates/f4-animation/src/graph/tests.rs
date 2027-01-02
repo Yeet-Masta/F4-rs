@@ -5,7 +5,7 @@ use std::{collections::HashMap, sync::Arc};
 use super::{
     Event, Graph, PlayedClip, Project,
     curve::Curve,
-    family::{Family, GraphInfo, Source},
+    family::{Family, Source},
     machines::Machines,
     names::{LocalEvent, LocalVariable, Names},
     node::*,
@@ -24,9 +24,7 @@ fn project(add: impl FnOnce(&mut Family) -> LocalNode) -> Project {
     let mut family = Family {
         nodes: Vec::new(),
         root: LocalNode(0),
-        graphs: vec![GraphInfo {
-            events: (0..NAMES.len() as u32).map(|event| (LocalEvent(event), EventFlags::empty())).collect(),
-        }],
+        graphs: vec![(0..NAMES.len() as u32).map(|event| (LocalEvent(event), EventFlags::empty())).collect()],
         events: Names::default(),
         variables: Names::default(),
         starts: vec![(variables::Kind::Real, 0)],

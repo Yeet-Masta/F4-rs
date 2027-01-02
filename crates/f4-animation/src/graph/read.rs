@@ -10,7 +10,7 @@ use f4_formats::{
 use super::{
     curve::Curve,
     expression::{self, Expression},
-    family::{Family, GraphInfo, Source},
+    family::{Family, Source},
     names::{LocalEvent, LocalVariable, Names},
     node::*,
     variables,
@@ -110,7 +110,7 @@ pub(super) fn graph(file: &Packfile, family: &mut Family, has_place_for_added: b
     let properties = properties.into_iter().map(|(name, kind)| (family.properties.add(&name), kind)).collect();
 
     let graph = family.graphs.len();
-    family.graphs.push(GraphInfo { events: infos });
+    family.graphs.push(infos);
     let objects: Vec<_> = file.objects().filter(|object| object.is_a("hkbNode")).collect();
     let nodes = objects
         .iter()

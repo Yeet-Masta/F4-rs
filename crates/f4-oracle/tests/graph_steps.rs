@@ -170,14 +170,24 @@ fn variables_of_bones(behaviors: Behaviors) -> BTreeSet<String> {
     found
 }
 
+/// What makes people and creatures move, so that clips of walking and running have to keep step with each other.
+#[derive(Clone, Copy)]
+struct Movement {
+    /// The event that leads into the graph for it.
+    entrance: &'static str,
+    events: &'static [&'static str],
+    /// Variables with the highest value that they get. They get up to a tenth less than 0 too, if they have a fraction.
+    variables: &'static [(&'static str, f32)],
+}
+
 /// What is sent and set during a run, and how much time passes.
 struct Inputs {
     random: Random,
     /// Events that lead into added graphs.
     entrances: Vec<String>,
     events: Vec<String>,
-    /// Variables, and whether each has a fraction.
-    variables: Vec<(String, bool)>,
+    /// Variables, whether each has a fraction, and the highest value that it gets.
+    variables: Vec<(String, bool, f32)>,
     /// Variables that have to stay the same. Those that say something about bones do not.
     compared: Vec<String>,
     /// One event in so many steps.
@@ -205,7 +215,9 @@ impl Inputs {
         Self {
             entrances,
             events: if known.is_empty() { events } else { known },
-            variables: variables.map(|(name, is_real)| (name.to_owned(), is_real)).collect(),
+            variables: variables
+                .map(|(name, is_real)| (name.to_owned(), is_real, if is_real { 1.5 } else { 4.0 }))
+                .collect(),
             compared: without_bones().map(|(name, _)| name.to_owned()).collect(),
             rarity: [1, 3, 10][random.below(3) as usize],
             has_odd_steps: random.below(2) == 0,
@@ -229,17 +241,32 @@ impl Inputs {
         events
     }
 
+    /// The same with only what makes somebody move.
+    fn limit_to(&mut self, movement: Movement, ours: &Graph) {
+        self.entrances = vec![movement.entrance.to_owned()];
+        self.events = movement.events.iter().map(|event| (*event).to_owned()).collect();
+        let find = |&(wanted, most): &(&str, f32)| {
+            let mut all = ours.variables();
+            let found = all.find(|(name, _)| name.eq_ignore_ascii_case(wanted));
+            let (name, is_real) = found.unwrap_or_else(|| panic!("there is no {wanted}"));
+            (name.to_owned(), is_real, most)
+        };
+        self.variables = movement.variables.iter().map(find).collect();
+        (self.rarity, self.has_odd_steps) = (20, false);
+    }
+
     /// A variable with the bits that it gets.
     fn variable(&mut self) -> Option<(String, bool, i32)> {
         if self.random.below(4) != 0 {
             return None;
         }
-        let (name, is_real) = Self::take(&mut self.random, &self.variables)?.clone();
+        let (name, is_real, most) = Self::take(&mut self.random, &self.variables)?.clone();
         let bits = if is_real {
             let scale = if self.random.below(3) == 0 { 100.0 } else { 1.0 };
-            (self.random.between(-0.5, 1.5) * scale).to_bits().cast_signed()
+            let value = self.random.between(-0.1, 1.0) * most;
+            (if most < 2.0 { value * scale } else { value }).to_bits().cast_signed()
         } else {
-            self.random.below(4) as i32
+            self.random.below(most as u32) as i32
         };
         Some((name, is_real, bits))
     }
@@ -359,7 +386,7 @@ fn last(log: &[String]) -> String {
 }
 
 /// Compares runs of a character, each of which begins anew.
-fn compare_runs(project: &str, added: &[Added], steps: usize) -> Happened {
+fn compare_runs(project: &str, added: &[Added], steps: usize, movement: Option<Movement>) -> Happened {
     let game = &mut *game();
     let bones = variables_of_bones(game.behaviors());
     let mut happened = Happened::default();
@@ -368,6 +395,9 @@ fn compare_runs(project: &str, added: &[Added], steps: usize) -> Happened {
         let (dice, behaviors) = start(game);
         let (mut ours, mut theirs) = load(dice, behaviors, project, added).unwrap();
         let mut inputs = Inputs::new(behaviors, seed, &ours, added, &bones);
+        if let Some(movement) = movement {
+            inputs.limit_to(movement, &ours);
+        }
         compare(&mut ours, &mut theirs, &mut inputs, steps, &mut happened);
     }
     println!("{happened:?}");
@@ -377,8 +407,91 @@ fn compare_runs(project: &str, added: &[Added], steps: usize) -> Happened {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn a_person_with_a_weapon_acts_as_in_the_game() {
-    let happened = compare_runs(r"Actors\Character\RaiderProject.hkx", PERSON, 900);
+    let happened = compare_runs(r"Actors\Character\RaiderProject.hkx", PERSON, 900, None);
     assert!(happened.used_events > 20 && happened.blended > 500 && happened.states.len() > 30);
+}
+
+/// Walking, jogging and running, with and without a weapon. Feet have to meet the ground together when one turns into
+/// another, or when somebody leans into a turn.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn people_move_as_in_the_game() {
+    const ON_FOOT: Movement = Movement {
+        entrance: "g_archetypeBaseStateStartInstant",
+        events: &[
+            "moveStart",
+            "moveStop",
+            "Walk",
+            "Jog",
+            "Run",
+            "sprintStart",
+            "sprintStop",
+            "sneakStart",
+            "sneakStop",
+            "TurnLeft",
+            "TurnRight",
+            "TurnStop",
+            "jumpStart",
+            "jumpLand",
+            "jumpEnd",
+            "MT_staggerBackSmall",
+        ],
+        variables: &[
+            ("Speed", 400.0),
+            ("SpeedSmoothed", 400.0),
+            ("TurnDelta", 1.0),
+            ("TurnDeltaSmoothed", 1.0),
+            ("WalkSpeedMult", 2.0),
+            ("JogSpeedMult", 2.0),
+            ("RunSpeedMult", 2.0),
+            ("iSyncLocomotionSpeed", 4.0),
+            ("iSyncWalkRun", 3.0),
+            ("iSyncIdleLocomotion", 2.0),
+            ("iIsInSneak", 2.0),
+            ("iIsPlayer", 2.0),
+        ],
+    };
+    const WITH_WEAPON: Movement = Movement {
+        entrance: "g_weapForceEquipInstant",
+        events: &[
+            "moveStart",
+            "moveStop",
+            "sneakStart",
+            "sneakStop",
+            "attackStart",
+            "attackRelease",
+            "reloadStart",
+            "reloadEnd",
+            "sightedStateEnter",
+            "sightedStateExit",
+            "sprintStart",
+            "sprintStop",
+            "TurnLeft",
+            "TurnRight",
+            "TurnStop",
+            "staggerStart",
+            "staggerStop",
+        ],
+        variables: &[
+            ("Speed", 400.0),
+            ("SpeedSmoothed", 400.0),
+            ("Direction", 1.0),
+            ("TurnDelta", 1.0),
+            ("TurnDeltaSmoothed", 1.0),
+            ("fLocomotionRunPlaybackSpeed", 2.0),
+            ("fLocomotionWalkPlaybackSpeed", 2.0),
+            ("weaponSpeedMult", 2.0),
+            ("iSyncIdleLocomotion", 2.0),
+            ("iSyncDirection", 4.0),
+            ("iLocomotionSpeedState", 3.0),
+            ("iIsInSneak", 2.0),
+            ("iIsPlayer", 2.0),
+        ],
+    };
+    for movement in [ON_FOOT, WITH_WEAPON] {
+        let happened = compare_runs(r"Actors\Character\RaiderProject.hkx", PERSON, 1500, Some(movement));
+        assert!(happened.used_events > 20 && happened.blended > 1500, "{}", movement.entrance);
+    }
 }
 
 #[test]
@@ -390,7 +503,7 @@ fn creatures_act_as_in_the_game() {
         (r"Actors\DLC03\Angler\AnglerProject.hkx", ANGLER),
     ];
     for (project, added) in creatures {
-        let happened = compare_runs(project, added, 600);
+        let happened = compare_runs(project, added, 600, None);
         assert!(happened.used_events > 10 && happened.blended > 100 && happened.states.len() > 10, "{project}");
     }
 }
@@ -401,7 +514,7 @@ fn machines_act_as_in_the_game() {
     for (project, added) in
         [(r"Actors\Robot\RobotProject.hkx", ROBOT), (r"Actors\Vertibird\VertibirdProject.hkx", VERTIBIRD)]
     {
-        let happened = compare_runs(project, added, 600);
+        let happened = compare_runs(project, added, 600, None);
         assert!(happened.used_events > 10 && happened.blended > 100 && happened.states.len() > 10, "{project}");
     }
 }
@@ -415,7 +528,7 @@ fn a_door_opens_as_in_the_game() {
     const TOLERANCE: f32 = 1e-5;
     const STEPS: u8 = 20;
 
-    let happened = compare_runs(DOOR, &[], 900);
+    let happened = compare_runs(DOOR, &[], 900, None);
     assert!(happened.used_events > 20 && happened.states.len() == 3);
 
     let game = &mut *game();

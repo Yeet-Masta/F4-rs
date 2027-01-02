@@ -26,8 +26,8 @@ pub(super) struct Family {
     pub nodes: Vec<Node>,
     /// The graph that the others belong to.
     pub root: LocalNode,
-    /// Which events each graph knows.
-    pub graphs: Vec<GraphInfo>,
+    /// Which events each graph knows. It ignores all others.
+    pub graphs: Vec<HashMap<LocalEvent, EventFlags>>,
     pub events: Names,
     pub variables: Names,
     /// What each variable holds, and its first value.
@@ -39,12 +39,6 @@ pub(super) struct Family {
     pub machines: Machines<LocalNode, LocalEvent>,
     /// The machine whose states are added graphs, if something has a place for it.
     pub added: Option<LocalNode>,
-}
-
-#[derive(Clone, Debug)]
-pub(super) struct GraphInfo {
-    /// Graphs ignore events that are not in their own list.
-    pub events: HashMap<LocalEvent, EventFlags>,
 }
 
 /// What a graph has to know about an animation. The pose at rest is one without a length.
