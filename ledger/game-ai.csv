@@ -2700,7 +2700,7 @@ address,status,rust_path,note
 0x14089de40,ported,f4_ai::combat::group::together::Fights::turn_against,crates/f4-oracle/tests/combat_groups/fights.rs::whole_fights_go_the_same_way
 0x14089df30,dropped,,"gives one field, sets it, or passes the call on"
 0x14089df50,dropped,,"gives one field, sets it, or passes the call on"
-0x14089df70,todo,,
+0x14089df70,ported,f4_ai::combat::target::Quarry::is_valid,crates/f4-oracle/tests/combat_targets/fighters.rs::packages_name_targets
 0x14089e060,ported,f4_ai::combat::controller::frame::Fighter::begin,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089e230,ported,f4_ai::combat::controller::Fighter::is_fighting,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089e260,ported,f4_ai::combat::controller::Fighter::is_fleeing,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
@@ -2723,7 +2723,7 @@ address,status,rust_path,note
 0x14089efb0,ported,f4_ai::combat::controller::save::Fighter::save,crates/f4-oracle/tests/combat_frame/objects.rs::fighters_in_saves
 0x14089f5c0,ported,f4_ai::combat::controller::save::Fighter::load,crates/f4-oracle/tests/combat_frame/objects.rs::fighters_in_saves
 0x14089fd00,ported,f4_ai::combat::controller::fights::Fights::rejoin,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
-0x14089fe70,todo,,
+0x14089fe70,ported,f4_ai::combat::area::Areas::finish_load,crates/f4-oracle/tests/combat_targets/fighters.rs::areas_and_selectors_listen
 0x14089ff80,ported,f4_ai::combat::controller::frame::Fighter::pause,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089ffb0,ported,f4_ai::combat::controller::frame::Fighter::resume,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089ffd0,dropped,,"breaks the tree off and begins anew, which is one step: `Parts::restart_tree`"
@@ -2741,20 +2741,20 @@ address,status,rust_path,note
 0x1408a0a00,ported,f4_ai::combat::controller::choice::Choice::add,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a0a70,ported,f4_ai::combat::controller::choice::Choice::remove,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a0ac0,dropped,,"gives one field, sets it, or passes the call on"
-0x1408a0b00,todo,,
-0x1408a0b90,todo,,
-0x1408a0c10,todo,,
-0x1408a0d40,todo,,
+0x1408a0b00,ported,f4_ai::combat::area::Areas::allows,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a0b90,ported,f4_ai::combat::area::Areas::renew,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a0c10,ported,f4_ai::combat::area::Areas::hold,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a0d40,ported,f4_ai::combat::area::Areas::stop_holding,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
 0x1408a0da0,dropped,,nothing in the executable refers to it
 0x1408a1020,generated,,
 0x1408a1090,generated,,
-0x1408a10f0,todo,,
-0x1408a1120,todo,,
-0x1408a1150,todo,,
+0x1408a10f0,ported,f4_ai::combat::area::Areas::allows_position,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a1120,ported,f4_ai::combat::area::Areas::allows,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a1150,ported,f4_ai::combat::area::Areas::allows_way,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
 0x1408a1210,ported,f4_ai::combat::controller::places::PlaceChecks::allow,crates/f4-oracle/tests/combat_frame/questions.rs::ways_straight_ahead
 0x1408a1450,ported,f4_ai::combat::controller::places::StraightPath::goal,crates/f4-oracle/tests/combat_frame/questions.rs::ways_straight_ahead
-0x1408a1930,todo,,
-0x1408a1a30,todo,,
+0x1408a1930,ported,f4_ai::combat::area::Areas::allows,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a1a30,ported,f4_ai::combat::area::Areas::can_reach_target,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
 0x1408a1b60,todo,,
 0x1408a1d80,todo,,
 0x1408a2120,ported,f4_ai::combat::controller::places::SideSettings::takes_second,crates/f4-oracle/tests/combat_frame/questions.rs::sides_to_go_around
@@ -2771,9 +2771,9 @@ address,status,rust_path,note
 0x1408a2c60,ported,f4_ai::combat::controller::choice::Choice::choose,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a2cd0,ported,f4_ai::combat::controller::frame::Fighter::update_areas,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a2d40,ported,f4_ai::combat::controller::choice::Choice::choose,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
-0x1408a2e40,todo,,
-0x1408a2eb0,todo,,
-0x1408a2f50,todo,,
+0x1408a2e40,ported,f4_ai::combat::area::Areas::add,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a2eb0,ported,f4_ai::combat::area::Areas::stop_holding,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x1408a2f50,ported,f4_ai::combat::area::Areas::stop_holding,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
 0x1408a3010,dropped,,nothing in the executable refers to it
 0x1408a3080,dropped,,nothing in the executable refers to it
 0x1408a30f0,dropped,,nothing in the executable refers to it
@@ -3466,33 +3466,33 @@ address,status,rust_path,note
 0x1408bf6c0,merged,,0x1400014f0
 0x1408bf7b0,dropped,,nothing in the executable refers to it
 0x1408bf800,dropped,,nothing in the executable refers to it
-0x1408bf8a0,todo,,
+0x1408bf8a0,ported,f4_ai::combat::area::save::Places::save,crates/f4-oracle/tests/combat_targets/places.rs::places_in_saves
 0x1408bf950,dropped,,nothing in the executable refers to it
-0x1408bf9a0,todo,,
-0x1408bf9f0,todo,,
-0x1408bfa20,todo,,
-0x1408bfc40,todo,,
-0x1408bfe00,todo,,
-0x1408c0200,todo,,
+0x1408bf9a0,generated,f4_ai::combat::area::places::Places,
+0x1408bf9f0,generated,f4_ai::combat::area::places::Places,
+0x1408bfa20,ported,f4_ai::combat::area::places::Places::is_free,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408bfc40,ported,f4_ai::combat::area::places::Places::is_empty,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408bfe00,ported,f4_ai::combat::area::places::Places::is_good_to_shoot,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408c0200,ported,f4_ai::combat::area::places::Places::is_out_of_fire,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
 0x1408c04f0,dropped,,nothing in the executable refers to it
-0x1408c0660,todo,,
-0x1408c0760,todo,,
-0x1408c0890,todo,,
-0x1408c08d0,todo,,
-0x1408c0ab0,todo,,
-0x1408c1650,todo,,
-0x1408c1790,todo,,
+0x1408c0660,ported,f4_ai::combat::area::places::Places::of,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408c0760,ported,f4_ai::combat::area::places::Places::take,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408c0890,ported,f4_ai::combat::area::places::Places::leave,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408c08d0,ported,f4_ai::combat::area::places::Places::leave_all,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408c0ab0,ported,f4_ai::combat::area::places::Places::free_arc,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
+0x1408c1650,ported,f4_ai::combat::area::save::Places::save,crates/f4-oracle/tests/combat_targets/places.rs::places_in_saves
+0x1408c1790,ported,f4_ai::combat::area::save::Places::load,crates/f4-oracle/tests/combat_targets/places.rs::places_in_saves
 0x1408c19b0,dropped,,nothing in the executable refers to it
 0x1408c1a30,dropped,,nothing in the executable refers to it
-0x1408c1a50,todo,,
+0x1408c1a50,ported,f4_ai::combat::area::places::PlacesSettings::fire,crates/f4-oracle/tests/combat_targets/places.rs::nobody_goes_where_somebody_is
 0x1408c1c80,dropped,,nothing in the executable refers to it
 0x1408c1cd0,dropped,,nothing in the executable refers to it
-0x1408c1d10,todo,,
-0x1408c1e20,todo,,
-0x1408c1f10,todo,,
-0x1408c2090,todo,,
-0x1408c2110,todo,,
-0x1408c2210,todo,,
+0x1408c1d10,ported,f4_ai::combat::area::places::PlaceKeeper::begin,crates/f4-oracle/tests/combat_targets/places.rs::fighters_have_a_place_while_they_fight
+0x1408c1e20,ported,f4_ai::combat::area::places::PlaceKeeper::end,crates/f4-oracle/tests/combat_targets/places.rs::fighters_have_a_place_while_they_fight
+0x1408c1f10,ported,f4_ai::combat::area::places::Places::follow_way,crates/f4-oracle/tests/combat_targets/places.rs::places_follow_ways
+0x1408c2090,ported,f4_ai::combat::area::save::PlaceKeeper::save,crates/f4-oracle/tests/combat_targets/places.rs::fighters_have_a_place_while_they_fight
+0x1408c2110,ported,f4_ai::combat::area::save::PlaceKeeper::load,crates/f4-oracle/tests/combat_targets/places.rs::fighters_have_a_place_while_they_fight
+0x1408c2210,ported,f4_ai::combat::area::save::PlaceKeeper::class,crates/f4-oracle/tests/combat_targets/places.rs::fighters_have_a_place_while_they_fight
 0x1408c2290,dropped,,nothing in the executable refers to it
 0x1408c2300,dropped,,nothing in the executable refers to it
 0x1408c2370,dropped,,nothing in the executable refers to it
@@ -3508,18 +3508,18 @@ address,status,rust_path,note
 0x1408c2780,dropped,,nothing that the game calls leads to it
 0x1408c2850,dropped,,nothing in the executable refers to it
 0x1408c2880,dropped,,nothing in the executable refers to it
-0x1408c28b0,todo,,
+0x1408c28b0,ported,f4_ai::combat::area::places::Places::take,crates/f4-oracle/tests/combat_targets/places.rs::fighters_have_a_place_while_they_fight
 0x1408c28e0,merged,,0x1408b16a0
 0x1408c2910,dropped,,nothing that the game calls leads to it
 0x1408c2a00,dropped,,nothing in the executable refers to it
 0x1408c2ac0,dropped,,nothing in the executable refers to it
-0x1408c2b90,todo,,
+0x1408c2b90,generated,f4_ai::combat::area::places::Places,
 0x1408c2d70,dropped,,nothing in the executable refers to it
 0x1408c2e10,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1408c2f00,dropped,,nothing in the executable refers to it
 0x1408c2f50,dropped,,nothing in the executable refers to it
 0x1408c3140,dropped,,nothing in the executable refers to it
-0x1408c3410,todo,,
+0x1408c3410,generated,f4_ai::combat::area::places::Places,
 0x1408c3670,generated,,
 0x1408c36c0,generated,,
 0x1408c3710,generated,,
@@ -3537,7 +3537,7 @@ address,status,rust_path,note
 0x1408c3b10,dropped,,nothing in the executable refers to it
 0x1408c3c00,dropped,,nothing in the executable refers to it
 0x1408c3c60,dropped,,nothing in the executable refers to it
-0x1408c3ca0,todo,,
+0x1408c3ca0,generated,f4_ai::combat::area::places::Places,
 0x1408c3cf0,dropped,,nothing in the executable refers to it
 0x1408c3d10,dropped,,nothing in the executable refers to it
 0x1408c3da0,merged,,0x140004eb0
@@ -3552,7 +3552,7 @@ address,status,rust_path,note
 0x1408c40b0,dropped,,nothing in the executable refers to it
 0x1408c4100,dropped,,nothing in the executable refers to it
 0x1408c4120,dropped,,nothing in the executable refers to it
-0x1408c4190,todo,,
+0x1408c4190,generated,f4_ai::combat::area::places::Places,
 0x1408c4330,generated,,
 0x1408c4480,dropped,,nothing in the executable refers to it
 0x1408c44d0,dropped,,nothing in the executable refers to it
@@ -20145,48 +20145,48 @@ address,status,rust_path,note
 0x140ffb2d0,dropped,,nothing in the executable refers to it
 0x140ffb320,dropped,,nothing in the executable refers to it
 0x140ffb3a0,generated,,
-0x140ffb3c0,todo,,
-0x140ffb3d0,todo,,
-0x140ffb490,todo,,
-0x140ffb530,todo,,
-0x140ffb540,todo,,
-0x140ffb550,todo,,
-0x140ffb610,todo,,
-0x140ffb630,todo,,
-0x140ffb6b0,todo,,
-0x140ffb7f0,todo,,
-0x140ffb880,todo,,
-0x140ffb960,todo,,
-0x140ffb9d0,todo,,
-0x140ffba20,todo,,
-0x140ffba80,todo,,
-0x140ffbac0,todo,,
-0x140ffbc10,todo,,
+0x140ffb3c0,dropped,,does nothing
+0x140ffb3d0,ported,f4_ai::combat::area::save::Area::save,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffb490,ported,f4_ai::combat::area::save::Area::load,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffb530,dropped,,does nothing
+0x140ffb540,ported,f4_ai::combat::area::Bounds::search_limit,crates/f4-oracle/tests/combat_targets/areas.rs::areas_limit_the_search_for_ways
+0x140ffb550,ported,f4_ai::combat::area::Bounds::contains_position,crates/f4-oracle/tests/combat_targets/areas.rs::what_is_in_an_area
+0x140ffb610,ported,f4_ai::combat::area::Bounds::contains,crates/f4-oracle/tests/combat_targets/areas.rs::what_is_in_an_area
+0x140ffb630,ported,f4_ai::combat::area::Bounds::contains,crates/f4-oracle/tests/combat_targets/fighters.rs::fighters_hold_positions_for_packages
+0x140ffb6b0,ported,f4_ai::combat::area::Bounds::cut_way,crates/f4-oracle/tests/combat_targets/areas.rs::what_is_in_an_area
+0x140ffb7f0,ported,f4_ai::combat::area::Bounds::place,crates/f4-oracle/tests/combat_targets/areas.rs::what_is_in_an_area
+0x140ffb880,ported,f4_ai::combat::area::Bounds::search_limit,crates/f4-oracle/tests/combat_targets/areas.rs::areas_limit_the_search_for_ways
+0x140ffb960,ported,f4_ai::combat::area::Bounds::distance,crates/f4-oracle/tests/combat_targets/areas.rs::what_is_in_an_area
+0x140ffb9d0,ported,f4_ai::combat::area::save::Area::save,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffba20,ported,f4_ai::combat::area::save::Area::load,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffba80,ported,f4_ai::combat::area::save::Area::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x140ffbac0,ported,f4_ai::combat::area::standard::Standard::update,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffbc10,ported,f4_ai::combat::area::Follow::update,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
 0x140ffbcf0,dropped,,nothing that the game calls leads to it
-0x140ffbdf0,todo,,
-0x140ffbf50,todo,,
-0x140ffc010,todo,,
-0x140ffc090,todo,,
-0x140ffc0d0,todo,,
-0x140ffc1a0,todo,,
-0x140ffc5c0,todo,,
-0x140ffc640,todo,,
-0x140ffc6b0,todo,,
-0x140ffc6f0,todo,,
-0x140ffca60,todo,,
-0x140ffcdd0,todo,,
-0x140ffceb0,todo,,
-0x140ffcfa0,todo,,
+0x140ffbdf0,ported,f4_ai::combat::area::Follow::update,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffbf50,ported,f4_ai::combat::area::save::Area::save,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffc010,ported,f4_ai::combat::area::save::Area::load,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffc090,ported,f4_ai::combat::area::save::Area::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x140ffc0d0,ported,f4_ai::combat::area::Area::standard,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffc1a0,ported,f4_ai::combat::area::standard::Standard::update,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffc5c0,ported,f4_ai::combat::area::save::Area::save,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffc640,ported,f4_ai::combat::area::save::Area::load,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffc6b0,ported,f4_ai::combat::area::save::Area::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x140ffc6f0,ported,f4_ai::combat::area::hold::HeldArea::new,crates/f4-oracle/tests/combat_targets/areas.rs::positions_that_packages_name
+0x140ffca60,ported,f4_ai::combat::area::hold::Area::hold,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffcdd0,ported,f4_ai::combat::area::Areas::stop_holding,crates/f4-oracle/tests/combat_targets/fighters.rs::areas_and_selectors_listen
+0x140ffceb0,ported,f4_ai::combat::area::hold::Area::update_hold,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffcfa0,ported,f4_ai::combat::area::Areas::stop_holding,crates/f4-oracle/tests/combat_targets/fighters.rs::areas_and_selectors_listen
 0x140ffd0b0,dropped,,nothing in the executable refers to it
 0x140ffd120,dropped,,nothing in the executable refers to it
-0x140ffd190,todo,,
-0x140ffd2f0,todo,,
-0x140ffd3f0,todo,,
-0x140ffd4a0,todo,,
-0x140ffd4e0,todo,,
-0x140ffd7b0,todo,,
-0x140ffd850,todo,,
-0x140ffdb30,todo,,
+0x140ffd190,ported,f4_ai::combat::area::save::Area::save,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffd2f0,ported,f4_ai::combat::area::save::Area::load,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffd3f0,ported,f4_ai::combat::area::Areas::finish_load,crates/f4-oracle/tests/combat_targets/fighters.rs::areas_and_selectors_listen
+0x140ffd4a0,ported,f4_ai::combat::area::save::Area::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x140ffd4e0,ported,f4_ai::combat::area::hold::Area::can_be_held,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffd7b0,ported,f4_ai::combat::area::hold::Area::change_held,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffd850,ported,f4_ai::combat::area::hold::Area::give_up,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffdb30,ported,f4_ai::combat::area::hold::Area::seconds_to_wait,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
 0x140ffde40,dropped,,nothing in the executable refers to it
 0x140ffdeb0,dropped,,nothing in the executable refers to it
 0x140ffdf20,dropped,,nothing in the executable refers to it
@@ -20201,19 +20201,19 @@ address,status,rust_path,note
 0x140ffe290,dropped,,nothing in the executable refers to it
 0x140ffe2c0,dropped,,nothing in the executable refers to it
 0x140ffe300,dropped,,nothing in the executable refers to it
-0x140ffe370,todo,,
+0x140ffe370,generated,f4_ai::combat::board::Value,
 0x140ffe410,dropped,,nothing in the executable refers to it
 0x140ffe440,dropped,,nothing in the executable refers to it
 0x140ffe470,dropped,,nothing in the executable refers to it
-0x140ffe4a0,todo,,
-0x140ffe510,todo,,
-0x140ffe590,todo,,
+0x140ffe4a0,ported,f4_ai::combat::area::hold::Area::hear_death,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffe510,ported,f4_ai::combat::area::hold::Area::hear_merge,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
+0x140ffe590,ported,f4_ai::combat::area::hold::Area::hear_given_up,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
 0x140ffe610,dropped,,nothing in the executable refers to it
 0x140ffe630,dropped,,nothing in the executable refers to it
 0x140ffe650,dropped,,nothing in the executable refers to it
-0x140ffe670,todo,,
+0x140ffe670,generated,f4_ai::combat::board::Value,
 0x140ffe780,merged,,0x140ffe670
-0x140ffe890,todo,,
+0x140ffe890,generated,f4_ai::combat::board::Value,
 0x140ffe990,ported,f4_ai::combat::board::Board::get,crates/f4-oracle/tests/combat_frame/boards.rs::things_in_lists
 0x140ffea50,ported,f4_ai::combat::board::Board::add,crates/f4-oracle/tests/combat_frame/boards.rs::things_in_lists
 0x140ffed10,ported,f4_ai::combat::board::Board::has,crates/f4-oracle/tests/combat_frame/boards.rs::things_in_lists
@@ -20247,8 +20247,8 @@ address,status,rust_path,note
 0x140fffde0,dropped,,nothing in the executable refers to it
 0x140fffe10,dropped,,nothing in the executable refers to it
 0x140fffe40,dropped,,nothing in the executable refers to it
-0x140fffeb0,todo,,
-0x140ffffc0,todo,,
+0x140fffeb0,generated,f4_ai::combat::area::hold::HeldArea,
+0x140ffffc0,generated,f4_ai::combat::area::hold::Hold,
 0x141000210,dropped,,nothing in the executable refers to it
 0x141000300,dropped,,nothing in the executable refers to it
 0x141000320,dropped,,nothing in the executable refers to it
@@ -20280,11 +20280,11 @@ address,status,rust_path,note
 0x141000b40,dropped,,nothing in the executable refers to it
 0x141000ba0,dropped,,nothing in the executable refers to it
 0x141000c00,dropped,,nothing in the executable refers to it
-0x141000c60,todo,,
+0x141000c60,generated,f4_ai::combat::area::hold::HeldArea,
 0x141000cb0,generated,,
-0x141000d00,todo,,
-0x141000da0,todo,,
-0x141000e20,todo,,
+0x141000d00,generated,f4_ai::combat::area::save::Areas::create,
+0x141000da0,generated,f4_ai::combat::area::save::Areas::create,
+0x141000e20,generated,f4_ai::combat::area::save::Areas::create,
 0x141000ea0,generated,,
 0x141000ed0,generated,,
 0x141000ef0,merged,,0x140011910
@@ -20295,13 +20295,13 @@ address,status,rust_path,note
 0x141000f80,dropped,,nothing in the executable refers to it
 0x141000f90,dropped,,nothing in the executable refers to it
 0x141000fd0,dropped,,nothing in the executable refers to it
-0x141001010,todo,,
+0x141001010,ported,f4_ai::combat::area::save::Area::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
 0x141001070,generated,,
 0x141001080,dropped,,nothing in the executable refers to it
 0x1410010f0,ported,f4_ai::combat::board::save::Board::load,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x141001100,ported,f4_ai::combat::board::Board::merge,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
 0x141001220,ported,f4_ai::combat::board::save::Board::save,crates/f4-oracle/tests/combat_frame/boards.rs::boards_merge_and_are_saved
-0x1410012b0,todo,,
+0x1410012b0,generated,f4_ai::combat::area::hold::HeldArea,
 0x141001360,dropped,,"keys are constants with their type, and flags are a set of bits; nothing has to be registered"
 0x141001390,generated,,
 0x1410013b0,dropped,,"keys are constants with their type, and flags are a set of bits; nothing has to be registered"
@@ -24466,57 +24466,57 @@ address,status,rust_path,note
 0x141091ec0,dropped,,nothing in the executable refers to it
 0x141091f30,dropped,,nothing in the executable refers to it
 0x141091fa0,dropped,,nothing in the executable refers to it
-0x141092000,todo,,
-0x1410920d0,todo,,
+0x141092000,ported,f4_ai::combat::target::save::Stand::save,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
+0x1410920d0,ported,f4_ai::combat::target::save::Rings::load_stand,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
 0x141092150,dropped,,nothing in the executable refers to it
 0x141092190,dropped,,nothing in the executable refers to it
-0x141092220,todo,,
-0x1410922d0,todo,,
-0x1410923d0,todo,,
-0x141092440,todo,,
-0x141092480,todo,,
-0x1410925f0,todo,,
-0x141092900,todo,,
-0x141093330,todo,,
+0x141092220,ported,f4_ai::combat::target::ring::Angle::points_to,crates/f4-oracle/tests/combat_targets/rings.rs::places_look_in_one_direction
+0x1410922d0,ported,f4_ai::combat::target::save::Stand::save,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
+0x1410923d0,ported,f4_ai::combat::target::save::Rings::load_stand,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
+0x141092440,ported,f4_ai::combat::target::save::Stand::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x141092480,ported,f4_ai::combat::target::search::Approach::new,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x1410925f0,ported,f4_ai::combat::target::search::Approach::arrive,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x141092900,ported,f4_ai::combat::target::search::Approach::find_goals,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x141093330,ported,f4_ai::combat::target::search::Approach::take_goal,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
 0x141093470,dropped,,nothing in the executable refers to it
-0x1410934d0,todo,,
-0x141093540,todo,,
-0x141093590,todo,,
-0x1410938e0,todo,,
-0x141093be0,todo,,
-0x141093c20,todo,,
-0x141093c70,todo,,
-0x141093d10,todo,,
-0x141093df0,todo,,
-0x141093e30,todo,,
-0x141093ec0,todo,,
+0x1410934d0,ported,f4_ai::combat::target::ring::RingsSettings::size,crates/f4-oracle/tests/combat_targets/rings.rs::room_beside_a_target
+0x141093540,ported,f4_ai::combat::target::ring::RingsSettings::width,crates/f4-oracle/tests/combat_targets/rings.rs::room_beside_a_target
+0x141093590,ported,f4_ai::combat::target::save::Approach::save,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x1410938e0,ported,f4_ai::combat::target::save::Approach::load,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x141093be0,ported,f4_ai::combat::target::save::Approach::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x141093c20,generated,f4_ai::combat::target::search::Waiting,
+0x141093c70,generated,f4_ai::combat::target::search::Waiting,
+0x141093d10,ported,f4_ai::combat::target::search::Approach::take_stand,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x141093df0,ported,f4_ai::combat::target::save::Waiting::save,crates/f4-oracle/tests/combat_targets/search.rs::who_waits_for_a_search_is_in_saves
+0x141093e30,ported,f4_ai::combat::target::save::Waiting::load,crates/f4-oracle/tests/combat_targets/search.rs::who_waits_for_a_search_is_in_saves
+0x141093ec0,ported,f4_ai::combat::target::save::Waiting::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
 0x141093f00,dropped,,nothing in the executable refers to it
-0x141093f40,todo,,
-0x1410943b0,todo,,
-0x1410945c0,todo,,
-0x141094960,todo,,
-0x1410949d0,todo,,
-0x141094be0,todo,,
-0x141094c50,todo,,
-0x141094ee0,todo,,
-0x141094f60,todo,,
-0x1410952d0,todo,,
-0x141095320,todo,,
-0x141095360,todo,,
-0x1410954b0,todo,,
-0x141095580,todo,,
-0x141095750,todo,,
-0x1410958c0,todo,,
-0x141095a70,todo,,
-0x141095b40,todo,,
-0x141095ce0,todo,,
-0x141095da0,todo,,
-0x141095ff0,todo,,
-0x141096280,todo,,
-0x1410962c0,todo,,
+0x141093f40,ported,f4_ai::combat::target::ring::Ring::directions,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x1410943b0,ported,f4_ai::combat::target::ring::Rings::can_take,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x1410945c0,ported,f4_ai::combat::target::ring::Rings::take,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141094960,ported,f4_ai::combat::target::ring::Rings::release,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x1410949d0,ported,f4_ai::combat::target::ring::Rings::restore,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
+0x141094be0,ported,f4_ai::combat::target::ring::Rings::angle_of,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141094c50,ported,f4_ai::combat::target::ring::Rings::gap_around,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141094ee0,ported,f4_ai::combat::target::ring::Rings::stand_of,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141094f60,ported,f4_ai::combat::target::ring::Ring::take,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x1410952d0,generated,f4_ai::combat::target::ring::Rings,
+0x141095320,generated,f4_ai::combat::target::ring::Rings,
+0x141095360,ported,f4_ai::combat::target::ring::Ring::directions,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x1410954b0,ported,f4_ai::combat::target::ring::Rings::can_take,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141095580,ported,f4_ai::combat::target::ring::Rings::take,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141095750,ported,f4_ai::combat::target::ring::Rings::release,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x1410958c0,ported,f4_ai::combat::target::ring::Rings::restore,crates/f4-oracle/tests/combat_targets/rings.rs::stands_in_saves
+0x141095a70,ported,f4_ai::combat::target::ring::Rings::angle_of,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141095b40,ported,f4_ai::combat::target::ring::Rings::gap_around,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141095ce0,ported,f4_ai::combat::target::ring::Rings::stand_of,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141095da0,ported,f4_ai::combat::target::ring::Rings::take_here,crates/f4-oracle/tests/combat_targets/search.rs::people_keep_the_place_where_they_are
+0x141095ff0,ported,f4_ai::combat::target::search::Approach::plan,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x141096280,ported,f4_ai::combat::target::search::Approach::arrive,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x1410962c0,ported,f4_ai::combat::target::search::Approach::end,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
 0x141096310,todo,,
 0x141096330,todo,,
-0x1410963f0,todo,,
+0x1410963f0,ported,f4_ai::combat::target::search::Approach::plan,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
 0x1410964f0,dropped,,nothing in the executable refers to it
 0x141096570,dropped,,nothing in the executable refers to it
 0x141096600,dropped,,nothing in the executable refers to it
@@ -24527,14 +24527,14 @@ address,status,rust_path,note
 0x141096800,dropped,,nothing in the executable refers to it
 0x141096960,generated,,
 0x141096a70,dropped,,nothing in the executable refers to it
-0x141096b30,todo,,
-0x141096d70,todo,,
+0x141096b30,ported,f4_ai::combat::target::ring::Ring::free,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
+0x141096d70,ported,f4_ai::combat::target::ring::Ring::free,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
 0x141096fa0,dropped,,nothing in the executable refers to it
 0x1410971b0,dropped,,nothing in the executable refers to it
 0x1410973c0,merged,,0x14001ca10
 0x141097490,dropped,,nothing in the executable refers to it
 0x1410975d0,generated,,
-0x141097680,todo,,
+0x141097680,generated,f4_ai::combat::target::ring::Ring,
 0x141097780,generated,,
 0x1410978e0,generated,,
 0x141097a40,merged,,0x1408570e0
@@ -24546,8 +24546,8 @@ address,status,rust_path,note
 0x141097d80,dropped,,nothing in the executable refers to it
 0x141097e20,merged,,0x140859110
 0x141097ef0,merged,,0x1408591e0
-0x141097fc0,todo,,
-0x141098070,todo,,
+0x141097fc0,ported,f4_ai::combat::target::ring::Rings::others,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
+0x141098070,ported,f4_ai::combat::target::ring::Rings::others,crates/f4-oracle/tests/combat_targets/search.rs::both_find_the_same_places
 0x141098130,dropped,,nothing in the executable refers to it
 0x1410981a0,dropped,,nothing in the executable refers to it
 0x141098200,dropped,,nothing in the executable refers to it
@@ -24558,9 +24558,9 @@ address,status,rust_path,note
 0x1410984d0,merged,,0x14001e370
 0x141098640,dropped,,nothing in the executable refers to it
 0x1410986d0,dropped,,nothing in the executable refers to it
-0x141098760,todo,,
+0x141098760,generated,f4_ai::combat::target::search::Approach,
 0x1410987f0,dropped,,nothing in the executable refers to it
-0x141098830,todo,,
+0x141098830,generated,f4_ai::combat::target::search::Approach,
 0x1410988d0,dropped,,nothing in the executable refers to it
 0x141098920,merged,,0x14085b750
 0x1410989e0,merged,,0x14085b750
@@ -24608,9 +24608,9 @@ address,status,rust_path,note
 0x141099fb0,todo,,
 0x14109a070,dropped,,nothing in the executable refers to it
 0x14109a0f0,dropped,,nothing in the executable refers to it
-0x14109a1f0,todo,,
+0x14109a1f0,ported,f4_ai::combat::target::ring::Angle::new,crates/f4-oracle/tests/combat_targets/rings.rs::people_share_the_circle_around_a_target
 0x14109a2a0,dropped,,nothing in the executable refers to it
-0x14109a2f0,todo,,
+0x14109a2f0,generated,f4_ai::combat::target::search::Approach,
 0x14109a580,dropped,,nothing in the executable refers to it
 0x14109a5b0,dropped,,nothing in the executable refers to it
 0x14109a5e0,dropped,,nothing in the executable refers to it
@@ -24679,7 +24679,7 @@ address,status,rust_path,note
 0x14109be20,generated,,
 0x14109be80,generated,,
 0x14109bee0,generated,,
-0x14109bf60,todo,,
+0x14109bf60,generated,f4_ai::combat::target::ring::Stand,
 0x14109bfe0,generated,,
 0x14109c040,generated,,
 0x14109c0a0,generated,,
@@ -24706,7 +24706,7 @@ address,status,rust_path,note
 0x14109d200,merged,,0x14086ba70
 0x14109d210,merged,,0x14086ba70
 0x14109d220,merged,,0x14086bad0
-0x14109d230,todo,,
+0x14109d230,ported,f4_ai::combat::target::ring::RingsSettings::width,crates/f4-oracle/tests/combat_targets/rings.rs::room_beside_a_target
 0x14109d2e0,dropped,,nothing in the executable refers to it
 0x14109d330,dropped,,nothing in the executable refers to it
 0x14109d380,dropped,,nothing in the executable refers to it
@@ -24890,7 +24890,7 @@ address,status,rust_path,note
 0x1410a2080,merged,,0x140025ec0
 0x1410a21d0,generated,,
 0x1410a22d0,dropped,,nothing in the executable refers to it
-0x1410a2360,todo,,
+0x1410a2360,generated,f4_ai::combat::target::ring::Ring,
 0x1410a23f0,merged,,0x1408beae0
 0x1410a24c0,merged,,0x14087df30
 0x1410a24d0,merged,,0x14087df30
@@ -24917,39 +24917,39 @@ address,status,rust_path,note
 0x1410a2a30,dropped,,nothing in the executable refers to it
 0x1410a2a80,dropped,,nothing in the executable refers to it
 0x1410a2ae0,dropped,,nothing in the executable refers to it
-0x1410a2b20,todo,,
-0x1410a2b30,todo,,
-0x1410a2be0,todo,,
-0x1410a2c90,todo,,
-0x1410a2cf0,todo,,
-0x1410a2d00,todo,,
-0x1410a2d40,todo,,
+0x1410a2b20,dropped,,does nothing
+0x1410a2b30,ported,f4_ai::combat::target::Choosing::is_valid,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a2be0,ported,f4_ai::combat::target::save::Selector::save,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a2c90,ported,f4_ai::combat::target::save::Selector::load,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a2cf0,dropped,,does nothing
+0x1410a2d00,dropped,,"names the class of all selectors, of which the game never makes an object"
+0x1410a2d40,ported,f4_ai::combat::target::Selector::best,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
 0x1410a2de0,dropped,,nothing in the executable refers to it
-0x1410a2e50,todo,,
-0x1410a2fc0,todo,,
-0x1410a3020,todo,,
-0x1410a3060,todo,,
-0x1410a30d0,todo,,
-0x1410a3120,todo,,
-0x1410a3160,todo,,
-0x1410a3360,todo,,
-0x1410a3c20,todo,,
+0x1410a2e50,ported,f4_ai::combat::target::Selector::select,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a2fc0,ported,f4_ai::combat::target::Selectors::remove,crates/f4-oracle/tests/combat_targets/fighters.rs::areas_and_selectors_listen
+0x1410a3020,ported,f4_ai::combat::target::save::Selector::save,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a3060,ported,f4_ai::combat::target::save::Selector::load,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a30d0,ported,f4_ai::combat::target::Selectors::finish_load,crates/f4-oracle/tests/combat_targets/fighters.rs::areas_and_selectors_listen
+0x1410a3120,ported,f4_ai::combat::target::save::Selector::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x1410a3160,ported,f4_ai::combat::target::Choosing::best_target,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a3360,ported,f4_ai::combat::target::score::Choosing::score,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a3c20,ported,f4_ai::combat::target::score::Choosing::is_going_to_last_trace,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
 0x1410a3d70,dropped,,nothing in the executable refers to it
-0x1410a3db0,todo,,
-0x1410a3e00,todo,,
-0x1410a3e90,todo,,
-0x1410a3f10,todo,,
-0x1410a3f50,todo,,
-0x1410a3f90,todo,,
-0x1410a4010,todo,,
-0x1410a4090,todo,,
-0x1410a40a0,todo,,
-0x1410a40e0,todo,,
-0x1410a41b0,todo,,
-0x1410a4330,todo,,
-0x1410a43c0,todo,,
-0x1410a4450,todo,,
-0x1410a4490,todo,,
+0x1410a3db0,ported,f4_ai::combat::target::Selector::preferring,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a3e00,ported,f4_ai::combat::target::save::Selector::save,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a3e90,ported,f4_ai::combat::target::save::Selector::load,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a3f10,ported,f4_ai::combat::target::save::Selector::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x1410a3f50,ported,f4_ai::combat::target::Choosing::best_target,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a3f90,ported,f4_ai::combat::target::Selector::fixed,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a4010,ported,f4_ai::combat::target::Selector::update,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a4090,ported,f4_ai::combat::target::Selector::select,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a40a0,ported,f4_ai::combat::target::save::Selector::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x1410a40e0,ported,f4_ai::combat::target::Selector::random,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a41b0,ported,f4_ai::combat::target::Selector::select,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a4330,ported,f4_ai::combat::target::save::Selector::save,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a43c0,ported,f4_ai::combat::target::save::Selector::load,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
+0x1410a4450,ported,f4_ai::combat::target::save::Selector::class,crates/f4-oracle/tests/combat_targets/selectors.rs::classes_have_the_same_numbers
+0x1410a4490,ported,f4_ai::combat::target::Choosing::any_target,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
 0x1410a4680,dropped,,nothing in the executable refers to it
 0x1410a4700,merged,,0x140008400
 0x1410a4790,dropped,,nothing in the executable refers to it
@@ -24957,7 +24957,7 @@ address,status,rust_path,note
 0x1410a4800,dropped,,nothing in the executable refers to it
 0x1410a4850,merged,,0x1400014f0
 0x1410a48c0,dropped,,nothing in the executable refers to it
-0x1410a48f0,todo,,
+0x1410a48f0,ported,f4_ai::combat::target::Selector::hear_unreachable,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
 0x1410a4960,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1410a4a50,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
 0x1410a4b40,dropped,,registers a class of saved things for a factory; `Things::create` makes them from their `Class`
@@ -24971,7 +24971,7 @@ address,status,rust_path,note
 0x1410a4f00,dropped,,nothing in the executable refers to it
 0x1410a4f50,dropped,,nothing in the executable refers to it
 0x1410a4fe0,dropped,,nothing in the executable refers to it
-0x1410a5040,todo,,
+0x1410a5040,ported,f4_ai::combat::target::score::Choosing::candidate,crates/f4-oracle/tests/combat_targets/selectors.rs::selectors_choose_the_same_targets
 0x1410a5480,dropped,,nothing in the executable refers to it
 0x1410a54c0,dropped,,nothing in the executable refers to it
 0x1410a5530,dropped,,nothing in the executable refers to it
@@ -24991,16 +24991,16 @@ address,status,rust_path,note
 0x1410a5980,generated,,
 0x1410a59d0,generated,,
 0x1410a5a20,generated,,
-0x1410a5a70,todo,,
-0x1410a5af0,todo,,
-0x1410a5b70,todo,,
-0x1410a5c20,todo,,
-0x1410a5ca0,todo,,
-0x1410a5d50,todo,,
+0x1410a5a70,generated,f4_ai::combat::target::Selector,
+0x1410a5af0,generated,f4_ai::combat::target::Selector,
+0x1410a5b70,generated,f4_ai::combat::target::Selector,
+0x1410a5c20,generated,f4_ai::combat::target::Selector,
+0x1410a5ca0,generated,f4_ai::combat::target::Selector,
+0x1410a5d50,dropped,,"forgets a pointer to the fighter, which selectors here do not have"
 0x1410a5d60,generated,,
-0x1410a5dd0,todo,,
-0x1410a5e50,todo,,
-0x1410a5ee0,todo,,
+0x1410a5dd0,generated,f4_ai::combat::target::save::Selectors::create,
+0x1410a5e50,generated,f4_ai::combat::target::save::Selectors::create,
+0x1410a5ee0,generated,f4_ai::combat::target::save::Selectors::create,
 0x1410a5f60,merged,,0x140011910
 0x1410a5f80,merged,,0x140011910
 0x1410a5fa0,merged,,0x140011910
@@ -39341,7 +39341,7 @@ address,status,rust_path,note
 0x142ab78c0,dropped,,nothing in the executable refers to it
 0x142ab78e0,merged,,0x142a70f80
 0x142ab7900,merged,,0x142a70f80
-0x142ab7920,todo,,
+0x142ab7920,ported,f4_ai::combat::board::keys,crates/f4-oracle/tests/combat_targets/areas.rs::areas_change_the_same_way
 0x142ab79a0,generated,,
 0x142ab79c0,generated,,
 0x142ab79e0,generated,,
@@ -39355,7 +39355,7 @@ address,status,rust_path,note
 0x142ab7ad0,generated,,
 0x142ab7af0,generated,,
 0x142ab7b10,generated,,
-0x142ab7b30,todo,,
+0x142ab7b30,ported,f4_ai::combat::area::Bounds::search_limit,crates/f4-oracle/tests/combat_targets/areas.rs::areas_limit_the_search_for_ways
 0x142ab7b50,generated,,
 0x142ab7b80,generated,,
 0x142ab7bb0,dropped,,nothing in the executable refers to it
