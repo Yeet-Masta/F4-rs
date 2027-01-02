@@ -8,7 +8,7 @@ use std::f32;
 
 use f4_core::{maths::raw_heading, settings::settings};
 use f4_world::ReferenceKey;
-use glam::Vec3;
+use glam::{Vec3, Vec4};
 
 use crate::names::{Named, named};
 
@@ -311,6 +311,10 @@ settings! {
         place_full_size: f32 = Game("fMapMarkerMaxPercentSize", 130.0),
         /// Its size far away, in percent.
         place_least_size: f32 = Game("fMapMarkerMinPercentSize", 90.0),
+        /// From which distance on it is as small and faint as it gets, in units of the game.
+        place_far: i32 = Game("iMapMarkerFadeStartDistance", 7500),
+        /// Up to which distance one sees all of it, in units of the game.
+        place_near: i32 = Game("iMapMarkerFullAlphaDistance", 100),
         /// How much one sees of it far away, in percent.
         place_least_alpha: f32 = Game("fMapMarkerMinFadeAlpha", 40.0),
         /// Up to which distance one sees all of a marker that floats in the world, in units of the game.
@@ -320,12 +324,6 @@ settings! {
     }
 }
 
-/// From which distance on the marker of a place is as small and faint as it gets.
-///
-/// The original has a setting for this, `iMapMarkerFadeStartDistance`, but uses its default before it reads any file.
-const PLACE_FAR: f32 = 7500.0;
-/// Up to which distance one sees all of the marker of a place. This is `iMapMarkerFullAlphaDistance`, with the same flaw.
-const PLACE_NEAR: f32 = 100.0;
 /// All of something, in percent.
 const ALL: f32 = 100.0;
 
@@ -478,21 +476,19 @@ impl Marker {
 
     /// How high the marker of a place is on the compass.
     pub fn place_size(&self, settings: &Settings) -> f32 {
-        const FAR_SQUARED: f32 = PLACE_FAR * PLACE_FAR;
         const PERCENT: f32 = 0.01;
 
-        let nearness = (self.distance_squared.min(FAR_SQUARED) - FAR_SQUARED) / (0.0 - FAR_SQUARED);
+        let far = square(settings.place_far);
+        let nearness = (lower(self.distance_squared, far) - far) / (0.0 - far);
         let size = (settings.place_full_size - settings.place_least_size) * nearness + settings.place_least_size;
         PERCENT * settings.place_height * size
     }
 
     /// How much one sees of the marker of a place on the compass, in percent.
     pub fn place_alpha(&self, settings: &Settings) -> f32 {
-        const FAR_SQUARED: f32 = PLACE_FAR * PLACE_FAR;
-        const NEAR_SQUARED: f32 = PLACE_NEAR * PLACE_NEAR;
-
+        let [near, far] = [settings.place_near, settings.place_far].map(square);
         let least = settings.place_least_alpha;
-        let nearness = (self.distance_squared.min(FAR_SQUARED) - FAR_SQUARED) / (NEAR_SQUARED - FAR_SQUARED);
+        let nearness = (lower(self.distance_squared, far) - far) / (near - far);
         percent(nearness * (ALL - least) + least)
     }
 
@@ -526,6 +522,16 @@ impl Marker {
     }
 }
 
+/// The square of a distance. What does not fit wraps, as in the original.
+fn square(distance: i32) -> f32 {
+    distance.wrapping_mul(distance) as f32
+}
+
+/// The lower one.
+fn lower(distance: f32, limit: f32) -> f32 {
+    if distance > limit { limit } else { distance }
+}
+
 /// Keeps a value between nothing and all. What is no number, as with settings that are all the same, is nothing.
 fn percent(value: f32) -> f32 {
     if value > ALL {
@@ -534,6 +540,55 @@ fn percent(value: f32) -> f32 {
         value
     } else {
         0.0
+    }
+}
+
+/// What the camera of the last frame saw, as far as things on the screen have to know.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    /// Turns a place in the world into one on the screen: its rows are for the right, for up, for the depth, and for how
+    /// far in front of the camera it is, by which the others are divided.
+    pub world_to_screen: [Vec4; 4],
+    /// The part of the screen that the camera fills: left, right, top and bottom, from 0 to 1. Upwards is positive.
+    pub port: [f32; 4],
+}
+
+impl View {
+    /// Nothing that is nearer to the camera than this can be shown.
+    const NEAREST: f32 = 1e-5;
+
+    /// Where on the screen a place is, as [`Marker::place_in_movie`] wants it, unless it is right at the camera.
+    ///
+    /// Places behind the camera are where they would be if they were as far in front of it, with a negative depth.
+    pub fn place(&self, place: Vec3) -> Option<Vec3> {
+        let [right, up, depth, ahead] = self.world_to_screen;
+        let distance = ahead.x * place.x + ahead.y * place.y + ahead.z * place.z + ahead.w;
+        let distance = if distance < 0.0 { -distance } else { distance };
+        if distance <= Self::NEAREST {
+            return None;
+        }
+        let share = 1.0 / distance;
+        let along = |row: Vec4| row.y * place.y + row.x * place.x + row.z * place.z + row.w;
+        let [x, y] = self.in_port([share * along(right), share * along(up)]);
+        Some(Vec3::new(x, y, along(depth) * share))
+    }
+
+    /// Whether a place is on the screen, be it behind something or not.
+    pub fn is_on_screen(&self, place: Vec3) -> bool {
+        let along = |row: Vec4| place.x * row.x + place.y * row.y + place.z * row.z + row.w;
+        let [right, up, _, ahead] = self.world_to_screen;
+        let distance = along(ahead);
+        let share = 1.0 / distance;
+        distance > Self::NEAREST && [right, up].iter().all(|row| (-1.0..=1.0).contains(&(share * along(*row))))
+    }
+
+    /// From -1 to 1, as the camera has it, to the part of the screen.
+    fn in_port(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+        let [left, right, top, bottom] = self.port;
+        [
+            (right + left) * 0.5 + (right - left) * 0.5 * x,
+            (bottom + top) * 0.5 + (top - bottom) * 0.5 * y,
+        ]
     }
 }
 
@@ -579,6 +634,16 @@ mod tests {
         let quest = |distance| marker(Icon::Quest, Vec3::X * distance);
         assert_eq!([10_000.0, 12_500.0, 15_000.0].map(|it| quest(it).quest_size(&settings)), [100.0, 83.5, 67.0]);
         assert_eq!([900.0, 1_500.0, 2_100.0].map(|it| quest(it).floating_alpha(&settings)), [100.0, 50.0, 0.0]);
+    }
+
+    #[test]
+    fn players_can_set_how_far_places_are_seen() {
+        let settings = Settings { place_near: 1_000, place_far: 3_000, ..Settings::default() };
+        let place = |distance| marker(Icon::Place(None), Vec3::X * distance);
+        assert_eq!([1_000.0, 3_000.0, 4_000.0].map(|it| place(it).place_alpha(&settings)), [100.0, 40.0, 40.0]);
+        // In the middle between the squares: 5 of 1 to 9.
+        assert!((place(5_000_000.0_f32.sqrt()).place_alpha(&settings) - 70.0).abs() < 1e-4);
+        assert!((place(3_000.0).place_size(&settings) - 16.2).abs() < 1e-5);
     }
 
     #[test]
