@@ -204,6 +204,11 @@ fn templates_lead_to_the_same() {
         let ours = |place: u32| forms.get(Link::<Person>::new(FormId(0x800 + place))).unwrap();
         let circles: Vec<_> = (0..COUNT).map(|place| ours(place).has_circular_templates(&forms)).collect();
         for (place, &address) in (0..).zip(&theirs) {
+            // The part of the record that people have in common begins here.
+            let base = call!(game, 0x1_4014_8880, fn(usize) -> usize, address + BASE_TEMPLATE - 0x30);
+            let base =
+                (0..).zip(&theirs).find(|&(_, &form)| form == base).map(|(place, _): (u32, _)| FormId(0x800 + place));
+            assert_eq!(ours(place).data.templates.base.map(|base| base.id), base);
             let circle = ours(place).has_circular_templates(&forms);
             counts[0][usize::from(circle)] += 1;
             // With templates for parts, the last one that the original looks at counts alone, and one that is there

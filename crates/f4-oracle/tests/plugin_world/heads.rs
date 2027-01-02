@@ -1,10 +1,17 @@
 //! Parts and textures of heads.
 
+use std::{
+    ffi::{CStr, c_void},
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
 use f4_core::random::Random;
+use f4_formats::plugin::Header;
 use f4_forms::{
-    FormId, FormType, Forms, Link,
+    Form, FormId, FormType, Forms, Link,
     color::ColorForm,
     head::HeadPart,
+    load_order::{Plugin, Slot},
     material::TextureSet,
     person::Person,
     race::{Head, Race},
@@ -13,8 +20,9 @@ use f4_oracle::{
     game::{Game, game},
     records::GameForm,
 };
+use f4_scene::head::{HeadSettings, Source, finished};
 
-use crate::{addresses, field, get, load, numbers, record, set};
+use crate::{addresses, field, get, load, numbers, put, record, set};
 
 /// Where a part of a head has its kind and what comes with it.
 const KIND: usize = 0x74;
@@ -211,5 +219,75 @@ fn beards_have_the_same_color() {
         set(&theirs, COLORS, if hair | beard == 0 { 0 } else { colors.as_ptr() as usize });
         let found = call!(game, 0x1_405b_5140, fn(usize) -> usize, theirs.address);
         assert_eq!(ours.beard_color(&forms).map_or(0, |color| color.id.0 as usize), found);
+    }
+}
+
+/// The plugin that the game says somebody is from.
+static PLUGIN: AtomicUsize = AtomicUsize::new(0);
+
+extern "win64" fn plugin_of(_: usize, _: i32) -> usize {
+    PLUGIN.load(Ordering::Relaxed)
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn finished_faces_have_the_same_files() {
+    /// Where somebody has whose face they have, and a plugin its name and its flags.
+    const FACE_OF: usize = 0x270;
+    const NAME: usize = 0x70;
+    const FLAGS: usize = 0x334;
+    const IS_SMALL: u32 = 1 << 9;
+    let mut game = game();
+    // SAFETY: the signature is that of `TESForm::GetFile`, and no other test of this program looks for a plugin.
+    unsafe { game.replace(0x1_4015_3690, plugin_of as *const c_void) };
+    for (slot, name) in [(Slot::Normal(0), "Fallout4.esm"), (Slot::Small(5), "ccTest.esl")] {
+        let is_small = matches!(slot, Slot::Small(_));
+        let first = if is_small { 0xfe00_5801 } else { 0x0004_5801 };
+        let header = Header { master: true, ..Header::default() };
+        let plugin = Plugin { name: name.to_owned(), header, slot, masters: Vec::new() };
+        let source = Source { made_by: &plugin, changed_by: &plugin, creations: &["ccTest.esl"] };
+        let file: &mut [u8] = vec![0; 0x400].leak();
+        file[NAME..NAME + name.len()].copy_from_slice(name.as_bytes());
+        let file = file.as_mut_ptr().expose_provenance();
+        put(file, FLAGS, if is_small { IS_SMALL } else { 0 });
+        PLUGIN.store(file, Ordering::Relaxed);
+
+        // The first one has the face of the second one, who has that of the third one.
+        let people: Vec<Form<Person>> = (0..3)
+            .map(|place| {
+                let mut data = Person::default();
+                data.looks.face_of = FormId(first + place + 1).link().filter(|_| place < 2);
+                Form { id: FormId(first + place), data, ..Form::default() }
+            })
+            .collect();
+        let theirs: Vec<usize> = people
+            .iter()
+            .map(|person| {
+                let there = game.create_form(Person::TAG).unwrap().address;
+                put(there, 0x14, person.id.0);
+                there
+            })
+            .collect();
+        put(theirs[0], FACE_OF, theirs[1]);
+        put(theirs[1], FACE_OF, theirs[2]);
+        let ours = finished(&people[2], source, &Forms::default(), &HeadSettings::default()).unwrap();
+        for (kind, face) in [0, 1, 7].into_iter().zip(&ours.face) {
+            for &person in &theirs {
+                let mut text = [0_u8; 260];
+                let size = text.len() as u32;
+                let found = call!(
+                    game,
+                    0x1_405b_57f0,
+                    fn(usize, *mut u8, u32, u32) -> bool,
+                    person,
+                    text.as_mut_ptr(),
+                    size,
+                    kind
+                );
+                let text = CStr::from_bytes_until_nul(&text).unwrap().to_str().unwrap();
+                assert!(found);
+                assert_eq!(format!(r"data\{face}"), text);
+            }
+        }
     }
 }
