@@ -2,22 +2,22 @@
 //! things to be done in the same order, have used as many random numbers, and would write the same save.
 
 use f4_ai::combat::{
-    controller::{ClusterKey, Fights, Group, GroupId, Joining, Loaded, Saved},
+    controller::{Fights, Group, GroupId, Joining, Saved},
     group::{ClusterSettings, HuntSettings, Moment, Squad, SquadSettings},
     state::Place,
 };
 use f4_core::random::Random;
 use f4_oracle::game::{Game, game};
-use f4_save::{FormNumbers, Reader, Writer};
+use f4_save::{FormNumbers, Writer};
 use f4_world::time::Clock;
 use glam::Vec3;
 use proptest::prelude::*;
 
 use super::{
-    buffers::{Loading, Saving, prepare},
+    buffers::{Saving, prepare},
     original::{Original, at, listed, next_number, play, squad},
     stage::{Object, Shared, set_time},
-    world::{DOORS, Deed, PEOPLE, PLAYER, Store, World, actor, awareness, door, who},
+    world::{DOORS, PEOPLE, PLAYER, Store, World, actor, awareness, door, who},
 };
 
 /// Nothing about groups in saves has changed since this version.
@@ -319,7 +319,9 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
                 "AddCombatant"
             }
             (3..9, Some((id, group))) => {
-                if !both.world.people[one].is_there || own.is_some_and(|own| own != id) {
+                // Nobody is in two groups.
+                let group_of = both.world.people[one].group;
+                if !both.world.people[one].is_there || group_of.is_some_and(|own| own != id.0) {
                     return Ok("nothing".into());
                 }
                 let theirs = play(game, |game| {
@@ -491,7 +493,7 @@ fn step(both: &mut Both, game: &mut Game, dice: &mut Random) -> Result<String, T
                 "ChangeMemberProcessLevel"
             }
             (34 | 35, Some(_)) => {
-                let (Some(own), true) = (own, both.world.people[other].is_there) else { return Ok("nothing".into()) };
+                let (Some(own), true) = (own, both.world.people[one].is_there) else { return Ok("nothing".into()) };
                 // Now and then somebody turns against the player, with whom they may be.
                 let target = if dice.below(2) == 0 { PLAYER } else { other };
                 if one == PLAYER || target == one || !both.world.people[target].is_there {

@@ -335,7 +335,7 @@ impl Squad {
 }
 
 /// Like [`Vec::retain`], but the last one takes the place of each that goes.
-fn swap_retain<T>(list: &mut Vec<T>, is_kept: impl Fn(&T) -> bool) {
+pub(super) fn swap_retain<T>(list: &mut Vec<T>, is_kept: impl Fn(&T) -> bool) {
     let mut index = 0;
     while let Some(item) = list.get(index) {
         if is_kept(item) {

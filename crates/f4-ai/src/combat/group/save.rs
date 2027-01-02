@@ -11,7 +11,7 @@ use glam::Vec3;
 
 use super::{
     Balance, Clue, ClueKind, ClueState, Cluster, DoorToSearch, Hunt, Member, SeenKey, Side, Sighting, Squad, Target,
-    strength::Strength, target::Marks,
+    strength::Strength, target::Marks, together::swap_retain,
 };
 use crate::{
     combat::{
@@ -99,12 +99,16 @@ impl Squad {
         reader: &mut Reader<'_>,
     ) -> Result<Self> {
         let mut squad = Self::new(id);
+        let mut targets = Vec::new();
         for _ in 0..load_count(reader)? {
-            squad.targets.extend(load_target(things, clock, reader)?);
+            targets.push(load_target(things, clock, reader)?);
         }
+        squad.targets = who_is_left(targets);
+        let mut members = Vec::new();
         for _ in 0..load_count(reader)? {
-            squad.members.extend(load_member(things, loaded, clock, reader)?);
+            members.push(load_member(things, loaded, clock, reader)?);
         }
+        squad.members = who_is_left(members);
         for _ in 0..load_count(reader)? {
             if let Some(Thing::Cluster(cluster)) = loaded.load(things, clock, reader)? {
                 squad.clusters.push(cluster);
@@ -235,6 +239,12 @@ impl Cluster {
         let heading = Some(reader.read()?).filter(|&heading: &f32| heading != f32::MAX);
         Ok(Self { members, bounds, heading })
     }
+}
+
+/// Those who are still there. The last one takes the place of each who is not, as when somebody leaves a group.
+fn who_is_left<T>(mut people: Vec<Option<T>>) -> Vec<T> {
+    swap_retain(&mut people, Option::is_some);
+    people.into_iter().flatten().collect()
 }
 
 fn save_target(target: &Target, things: &dyn Things, clock: Clock, writer: &mut Writer<'_>) {

@@ -7,7 +7,7 @@ use std::{
 };
 
 use f4_ai::{
-    combat::{shapes::OrientedBox, state::Place},
+    combat::{controller::GroupId, shapes::OrientedBox, state::Place},
     detection::{Awareness, Cause},
 };
 use f4_core::random::Random;
@@ -34,6 +34,8 @@ struct Script {
     /// What was seen of areas: the memory that the game has for it, in the order of the numbers.
     areas: Vec<usize>,
     area_functions: usize,
+    /// Who walked far away, and for how long.
+    walks: Vec<(usize, f32)>,
     /// How often the game asked what time it is.
     ticks: i64,
 }
@@ -573,6 +575,15 @@ mod stand_ins {
             script.ticks
         })
     }
+    pub extern "win64" fn is_on_way(_: usize) -> bool {
+        true
+    }
+    pub extern "win64" fn walk(person: usize, seconds: f32) {
+        script(|script| {
+            let who = script.who(person);
+            script.walks.push((who, seconds));
+        });
+    }
     pub extern "win64" fn form_by_id(id: u32) -> usize {
         script(|script| {
             let handle = id.wrapping_sub(0x100);
@@ -673,6 +684,8 @@ mod stand_ins {
             (0x1_4108_5d30, nothing as _),
             (0x1_4108_56b0, nothing as _),
             (0x1_40fe_3ab0, nothing as _),
+            (0x1_40da_f800, is_on_way as _),
+            (0x1_40d7_c920, walk as _),
             (0x1_40ef_bcc0, nothing as _),
             (0x1_410a_7ae0, nothing as _),
             (0x1_41b1_58f0, ticks as _),
@@ -696,6 +709,8 @@ pub struct Original {
     _tables: Vec<Box<[*const c_void; 8]>>,
 }
 
+/// Where a controller has how long its fighter has to walk at once.
+const WALK: usize = 0x90;
 const MANAGER: usize = 0x1_459d_9dc8;
 
 impl Original {
@@ -729,7 +744,9 @@ impl Original {
         let doors: Vec<_> = (0..DOORS as u32).map(|index| Actor::new(game, FIRST_DOOR + index)).collect();
         let spaces: Vec<_> = (SPACES.iter().enumerate())
             .map(|(index, &id)| {
-                let mut space = Object::new(0x40);
+                let mut space = Object::new(0x80);
+                // A cell says with that flag that it is a room.
+                space.set(0x40, 1_u8);
                 space.set(0x14, id);
                 space.set(0x1a, if index == ROOM { 0x3f_u8 } else { 0x4a });
                 space
@@ -763,6 +780,7 @@ impl Original {
             looks: looks.iter().map(Object::address).collect(),
             areas: Vec::new(),
             area_functions: area.as_ptr().expose_provenance(),
+            walks: Vec::new(),
             ticks: 0,
         });
         let others = spaces.into_iter().chain([race, near, board]).collect();
@@ -908,6 +926,34 @@ impl Original {
     /// In which group the game thinks that somebody is.
     pub fn group_of(&self, who: usize) -> Option<u32> {
         script(|script| script.world.people[who].group)
+    }
+
+    /// Says when the music began to play.
+    pub fn set_music(&mut self, seconds: f32) {
+        self.manager.set(0x40, seconds);
+    }
+
+    /// For how long somebody still has to walk.
+    pub fn set_walk(&mut self, who: usize, seconds: f32) {
+        self.controllers[who].set(WALK, seconds);
+    }
+
+    pub fn walk(&self, who: usize) -> f32 {
+        self.controllers[who].get(WALK)
+    }
+
+    /// Who walked, and for how long.
+    pub fn take_walks(&self) -> Vec<(usize, f32)> {
+        script(|script| std::mem::take(&mut script.walks))
+    }
+
+    /// Puts people into a group, or into one that is not there, as the world says.
+    pub fn regroup(&self, world: &World, group: usize, id: GroupId) {
+        for (who, person) in world.people.iter().enumerate() {
+            let group = if person.group == Some(id.0) { group } else { 8 };
+            // SAFETY: a controller of the test.
+            unsafe { *at::<usize>(self.controller(who) + 0x40) = group };
+        }
     }
 
     /// How many notes there are of what was seen.

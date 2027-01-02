@@ -245,12 +245,12 @@ impl Target {
         last.place_within(seconds, clock)
     }
 
-    /// Whether they are suspected to be about where they really are, which is `place`.
+    /// Whether they are confirmed, and their last trace is about where they really are, which is `place`.
     pub fn is_suspected_at(&self, place: &Place, settings: &KnowledgeSettings, clock: Clock) -> bool {
         let is_near = |suspected: Place| {
             suspected.distance_squared(place).is_some_and(|it| it < settings.suspected_distance.powi(2))
         };
-        self.is_suspected() && self.suspected_place(settings.suspected_attack_time, clock).is_some_and(is_near)
+        self.is_confirmed() && self.suspected_place(settings.suspected_attack_time, clock).is_some_and(is_near)
     }
 
     /// The later one of where they were known and from where they attacked.
