@@ -58,7 +58,7 @@ With `F4_ALL_ITEMS` set, the made-up situations are twenty times as many: 1,200 
 
 - Four showed gaps, and tests for them were added, which catch all four now: the picture of a laser rifle, which no form of the plugins has without its parts (`pictures_follow_from_the_labels` tries all pairs of 51 labels), a movie with its own list for components, the last shot but one, and a key that is pressed a second time.
 - Two make no difference: where a line goes among others that are the same in everything, and that only weapons show ammunition among the favorites, as nothing else has such a row.
-- Two cannot be caught with the owner's plugins: that conditions do not count for syringes, as the only one with a condition meets it here, and that an effect which is undone at its end gives no health, as no food changes health in that way.
+- Two cannot be caught with the owner's plugins: that conditions do not count for syringes, as the only one where it would show meets its condition here, and that an effect which is undone at its end gives no health, as no food changes health in that way.
 
 ## Decisions
 
