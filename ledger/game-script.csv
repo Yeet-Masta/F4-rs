@@ -7491,11 +7491,11 @@ address,status,rust_path,note
 0x1414036c0,todo,,
 0x1414036d0,todo,,
 0x1414036f0,todo,,
-0x141403730,todo,,
-0x1414038b0,todo,,
-0x141403a70,todo,,
-0x141403b10,todo,,
-0x141403bf0,todo,,
+0x141403730,ported,f4_gameplay::workbench::scripts::finish,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x1414038b0,ported,f4_gameplay::workbench::scripts::change_only_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x141403a70,ported,f4_gameplay::workbench::scripts::change_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x141403b10,ported,f4_gameplay::workbench::scripts::attach_mod,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x141403bf0,ported,f4_gameplay::workbench::scripts::attach_mod_to_inventory_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x141403c20,todo,,
 0x141403d70,todo,,
 0x141403e00,ported,f4_gameplay::scripts::reference::usage::block_activation,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
@@ -7655,10 +7655,10 @@ address,status,rust_path,note
 0x14140d630,ported,f4_gameplay::scripts::reference::keywords::remove_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same
 0x14140d7f0,dropped,,nothing in the executable refers to it
 0x14140d830,todo,,
-0x14140d900,todo,,
-0x14140d990,todo,,
-0x14140d9c0,todo,,
-0x14140db60,todo,,
+0x14140d900,ported,f4_gameplay::workbench::scripts::remove_all_mods,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x14140d990,ported,f4_gameplay::workbench::scripts::remove_all_mods_from_inventory_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x14140d9c0,ported,f4_gameplay::workbench::scripts::remove_mod,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
+0x14140db60,ported,f4_gameplay::workbench::scripts::remove_mod_from_inventory_item,crates/f4-oracle/tests/workbench.rs::scripts_change_the_same_parts
 0x14140db90,todo,,
 0x14140dbb0,todo,,
 0x14140dce0,ported,f4_gameplay::scripts::reference::keywords::reset_keyword,crates/f4-oracle/tests/script_things/main.rs::things_answer_and_change_the_same

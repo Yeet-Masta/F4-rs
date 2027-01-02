@@ -7,7 +7,7 @@ use glam::Vec3;
 
 use crate::{
     body::{Body, System},
-    shape::{Bounds, Shape},
+    shape::{Bounds, Corners, Shape},
 };
 
 impl System {
@@ -31,8 +31,8 @@ fn for_size(shape: &Arc<Shape>, size: f32) -> Arc<Shape> {
         return Arc::clone(shape);
     }
     match &**shape {
-        Shape::Convex { points, sides, radius } if *radius != 0.0 => {
-            Arc::new(Stretch::new(points, *radius, size).convex(points, sides))
+        Shape::Convex { points, sides, corners, radius } if *radius != 0.0 => {
+            Arc::new(Stretch::new(points, *radius, size).convex(points, sides, corners))
         }
         // The original lets rays meet solids that are a part of something in the size of the whole, with their edges.
         Shape::Sphere { .. }
@@ -76,7 +76,7 @@ impl Stretch {
         Self { by: by / size, way: -center * more / size, radius: kept / size }
     }
 
-    fn convex(&self, points: &[Vec3], sides: &[Plane]) -> Shape {
+    fn convex(&self, points: &[Vec3], sides: &[Plane], corners: &[Corners]) -> Shape {
         let side = |&Plane { normal, distance }: &Plane| {
             let normal = normal / self.by;
             let length = normal.length();
@@ -85,6 +85,7 @@ impl Stretch {
         Shape::Convex {
             points: points.iter().map(|&point| point * self.by + self.way).collect(),
             sides: sides.iter().map(side).collect(),
+            corners: corners.iter().map(|corners| corners.clone().stretched(self.by)).collect(),
             radius: self.radius,
         }
     }
@@ -98,7 +99,7 @@ mod tests {
 
     /// A solid in a size, as the box around it says.
     fn outside(shape: &Shape, size: f32) -> (Bounds, f32) {
-        let Shape::Convex { points, sides, radius } = shape else { panic!("{shape:?} is no solid") };
+        let Shape::Convex { points, sides, radius, .. } = shape else { panic!("{shape:?} is no solid") };
         for &Plane { normal, distance } in sides {
             let farthest = points.iter().map(|point| point.dot(normal)).fold(f32::NEG_INFINITY, f32::max);
             assert!((farthest - distance).abs() < 1e-4 && normal.is_normalized(), "{normal} misses the corners");
@@ -127,6 +128,21 @@ mod tests {
         assert!((radius - 0.5).abs() < 1e-6, "{radius}");
         // The inside is never thinner than a thousandth of what it was, which is a bit off its middle.
         assert!(bounds.max.abs_diff_eq(Vec3::new(1.25, 2.5, 3.75), 5e-3), "{bounds:?}");
+    }
+
+    #[test]
+    fn sides_keep_their_corners_but_not_their_angles() {
+        let side = Corners { corners: vec![0, 1, 2], spread: 100 };
+        let angles = |half_size: Vec3| {
+            let bounds = Bounds { min: -half_size, max: half_size };
+            let Shape::Convex { points, sides, radius, .. } = Shape::block_in(bounds, 1.0) else { panic!("no block") };
+            let solid = Shape::Convex { points, sides, corners: vec![side.clone()], radius };
+            let Shape::Convex { corners, .. } = &*for_size(&Arc::new(solid), 2.0) else { panic!("no solid") };
+            assert_eq!(corners[0].corners, side.corners);
+            corners[0].spread
+        };
+        // Only a cube grows by the same along all axes.
+        assert_eq!([Vec3::splat(8.0), Vec3::new(8.0, 8.0, 4.0)].map(angles), [100, 0]);
     }
 
     #[test]
