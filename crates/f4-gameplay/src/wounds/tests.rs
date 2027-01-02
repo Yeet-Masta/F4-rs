@@ -8,7 +8,7 @@ use slotmap::SlotMap;
 use super::{
     Animation, Body, Bump, Change, Close, Cry, Deed, Evading, Evasion, Hurt, Meeting, Near, Others, Rules, Scene, Site,
     Sphere, Stumble, Wounds,
-    fall::{Fall, Falls, Motion},
+    fall::Motion,
     limbs::{
         hit_limb,
         lost::{Hidden, HideRules, Struck, Waiting, bone_to_cut},
@@ -221,17 +221,6 @@ fn dying_ends_in_ash() {
     them.body.life = LifeState::Dying;
     them.wounds.change = Change::Ash;
     assert_eq!(them.hurt(|hurt| hurt.apply_change(None, |_| false, 0.0)).last(), Some(&Deed::FinishDeath));
-}
-
-#[test]
-fn falls_hurt_from_some_height_on() {
-    let falls = Falls::default();
-    let fall = |distance| Fall { is_player: true, distance, depth: 0.0 };
-    assert_eq!(falls.damage(&fall(600.0), 1.0, |damage| damage), 0.0);
-    // 100 units more are 10 to the power of 1.65.
-    let damage = falls.damage(&fall(700.0), 1.0, |damage| damage);
-    assert!((damage - 44.668).abs() < 0.01, "{damage}");
-    assert_eq!(falls.damage(&Fall { depth: 0.7, ..fall(700.0) }, 1.0, |damage| damage), 0.0);
 }
 
 #[test]

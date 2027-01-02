@@ -422,6 +422,8 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Models in menus** (`2-menu-models`): the thing that one turns and brings nearer, its lights and background, and the cameras of the HUD, the Pip-Boy, terminals, locks, books and workbenches. Weapons and armor are shown without their parts for now.
 - **What only the player keeps** (`2-player-story`): all that saves have of the player, byte by byte, sleeping and waiting, holotapes with a voice, the light of the Pip-Boy, terminals that lock one out, containers that glow, and how little health looks and sounds. Before that part of a save comes what actors think, which is next.
 - **The main menu, and the menu that stops the game** (`2-menu-start`): saving, loading and deleting, all settings of the three pages, changing keys, characters, survival, help, the first picture and the credits. Whoever runs the game gives them saves, settings and videos.
+- **How fast and how large people are** (`2-body-speeds`): speeds by race, load, wounds and weapon, sprinting, turning, where eyes and feet are, jumps, and what a fall costs. Nobody in the running game calls it yet.
+- **What a hit does to a body** (`2-wounds`): falling, lying and getting up, staggering, cries, being bumped into, lost limbs, blood, and turning to ash or goo. It tells others what to do, and the hits themselves come next.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

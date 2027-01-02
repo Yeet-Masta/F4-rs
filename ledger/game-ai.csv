@@ -7459,7 +7459,7 @@ address,status,rust_path,note
 0x140d79d70,todo,,
 0x140d79e90,todo,,
 0x140d79eb0,ported,f4_ai::life::harm::ActorLife::harm,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
-0x140d7a080,ported,f4_gameplay::wounds::fall::Falls::damage,crates/f4-oracle/tests/wounds/plain.rs::falls_hurt_the_same
+0x140d7a080,ported,f4_ai::movement::body::fall::Falls::harm,crates/f4-oracle/tests/wounds/plain.rs::falls_hurt_the_same
 0x140d7a100,ported,f4_ai::values::actor::ActorValues::part_left,crates/f4-oracle/tests/actor_values/changes.rs::the_same_changes_give_the_same_values
 0x140d7a170,dropped,,nothing in the executable refers to it
 0x140d7a1c0,todo,,
@@ -8435,7 +8435,7 @@ address,status,rust_path,note
 0x140dccda0,dropped,,nothing in the executable refers to it
 0x140dcce40,todo,,
 0x140dccf70,ported,f4_ai::movement::body::angles::quarter,crates/f4-oracle/tests/body_speeds/angles.rs::directions_are_in_the_same_quarter
-0x140dccfe0,ported,f4_gameplay::wounds::fall::Falls::damage,crates/f4-oracle/tests/wounds/plain.rs::falls_hurt_the_same
+0x140dccfe0,ported,f4_ai::movement::body::fall::Falls::harm,crates/f4-oracle/tests/body_speeds/falls.rs::falls_cost_the_same
 0x140dcd0d0,dropped,,nothing that the game calls leads to it
 0x140dcd1a0,dropped,,nothing in the executable refers to it
 0x140dcd220,dropped,,nothing in the executable refers to it

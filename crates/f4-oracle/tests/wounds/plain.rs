@@ -1,9 +1,12 @@
 //! What is only numbers: timers, forces, falls, and limbs that are hidden later.
 
-use f4_ai::life::LifeState;
+use f4_ai::{
+    life::{Depths, LifeState},
+    movement::body::fall::Falls,
+};
 use f4_core::{formulas::hits::DeathForce, random::Random};
 use f4_gameplay::wounds::{
-    fall::{Fall, Falls, Motion},
+    fall::Motion,
     limbs::lost::{Hidden, HideRules, Waiting},
     push::{Blow, PushRules},
 };
@@ -53,36 +56,38 @@ fn falls_hurt_the_same() {
     let mut random = Random::new(12);
     let mut harmed = 0;
     for case in 0..20_000u32 {
-        let falls: Falls = game.settings(if case % 3 == 0 { 0 } else { case / 50 + 1 });
+        let set = if case % 3 == 0 { 0 } else { case / 50 + 1 };
+        let (falls, depths): (Falls, Depths) = (game.settings(set), game.settings(set));
         let mut mine = Stage::random(&mut random);
         mine.body.has_walker = mine.wounds.near.is_some();
         set_stage(mine.clone());
         cast.set(&game, &mine);
-        let fall = Fall {
-            is_player: mine.body.is_player,
-            distance: random.between(-50.0, 2500.0),
-            depth: if chance(&mut random, 2) { 0.0 } else { random.between(0.0, 1.2) },
+        let distance = random.between(-50.0, 2500.0);
+        let depth = if chance(&mut random, 2) { 0.0 } else { random.between(0.0, 1.2) };
+        let harm = |tolerance| {
+            let harm = falls.harm(distance, depth, mine.body.is_player, tolerance, &depths);
+            harm.map_or(0.0, |harm| harm * 0.75)
         };
-        ASKED.set((fall.depth, fall.distance));
+        ASKED.set((depth, distance));
         let part = random.between(0.0, 1.0);
-        let theirs = call!(game, 0x1_40dc_cfe0, fn(usize, f32, f32) -> f32, cast.actor, fall.distance, part);
-        let ours = falls.damage(&fall, part, |damage| damage * 0.75);
+        let theirs = call!(game, 0x1_40dc_cfe0, fn(usize, f32, f32) -> f32, cast.actor, distance, part);
+        let ours = harm(part);
         // The game's `powf` can differ in the last bits.
         let same = |theirs: f32, ours: f32| {
             (theirs - ours).abs() <= ours.abs() * 1e-5 || theirs.is_nan() && ours.is_nan() || theirs == ours
         };
-        assert!(same(theirs, ours), "{theirs} {ours}: {fall:?} {part} {falls:?}");
+        assert!(same(theirs, ours), "{theirs} {ours}: {distance} {depth} {part} {falls:?}");
 
         // A ragdoll tumbles.
         DAMAGE.set(None);
         TOLD.set(false);
         call!(game, 0x1_40d7_a080, fn(usize), cast.actor);
-        let ours = falls.damage(&fall, Falls::TUMBLING, |damage| damage * 0.75);
+        let ours = harm(Falls::LIMP);
         let is_near = mine.wounds.near.is_some();
-        assert_eq!(DAMAGE.get().is_some(), is_near && ours > 0.0, "{fall:?} {falls:?}");
+        assert_eq!(DAMAGE.get().is_some(), is_near && ours > 0.0, "{distance} {depth} {falls:?}");
         if let Some(theirs) = DAMAGE.get() {
             assert!(same(theirs, ours), "{theirs} {ours}");
-            assert_eq!(TOLD.get(), fall.is_player);
+            assert_eq!(TOLD.get(), mine.body.is_player);
             harmed += 1;
         }
     }

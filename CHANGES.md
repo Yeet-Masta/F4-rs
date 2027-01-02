@@ -576,6 +576,9 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A color share above 1 in the settings | Wraps around in the sample of the Pip-Boy's color | Is as bright as can be | Whoever writes that into the file | None |
 | News, accounts, the shop and the list of banned mods in the main menu | Come from Bethesda.net | Are not there | Everybody. The owner decided it | None |
 | Which add-ons the player has | The store says it, and sells others | The plugins on the disk say it | Everybody | None |
+| Somebody without a race who lies on the ground | Crashes the game | Cannot move | Nobody | None |
+| A perk bursts a body that has no trunk | Ends the game | Nothing happens | Mods with such bodies | `wounds` leaves the case out |
+| No default set of impacts for blood | Ends the game | There is no blood from it | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -732,3 +735,5 @@ Mistakes that mods may rely on:
 - **Forms after all plugins are read** (`2-after-reading`): conditions of an effect that does not exist go to the effect before it. Lists of pairs, such as damage or components, keep forms of any type. Armor that is made from other armor takes its models without the swapped materials. If a scene lacks one actor, the others move up and get the bits of those before them. The time after which a group of answers can be said again can lose 1 on the way to its answers, by rounding. A topic without a branch belongs to no quest if the player says it.
 - **Favorites** (`2-menu-favorites`): the second stimpak of a place is refused without a word while V.A.T.S. forbids it, as the sound for that is the same as for an empty place.
 - **What the player keeps** (`2-player-story`): the original does not end an empty text when it reads the bone that a view follows from a save, and takes what lies in memory. Here an empty text is empty. A terminal that locked the player out is only forgotten once all before it are, so if a perk makes the time shorter in between, the later one waits for the earlier. A bed of somebody who is too far away counts as owned by somebody alive, but that of a faction of which nobody is near is free. The strength of the heartbeat follows the settings that were there at its first time; here it always follows them.
+- **Speed and falls of people** (`2-body-speeds`): the original remembers how fast a kind of movement is, and some changes, such as another weight of a weapon by a perk, only count later. With `fJumpFallHeightMult` below 0, falls hurt nobody, as the harm is not a number. Whether water softens a fall is asked in parts of somebody's height, so a child is safe in less water than a giant.
+- **What a hit does** (`2-wounds`): both legs count as crippled as soon as one of them breaks in somebody who lives on. Children never bleed and never lose limbs. With more than four fights at once, the blood of others is shown from any distance, and with fewer only from near, which looks the wrong way around. A dead body that a plugin has placed never counts as hit in the trunk while it is far away.
