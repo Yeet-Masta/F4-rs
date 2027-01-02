@@ -1,9 +1,9 @@
 //! Clips, timers and loaders: what scripts do with them, and when it happens. `Trials.as` does the same in both players.
 
-use f4_oracle::player::Data;
+use f4_oracle::player::{Data, Opening, Picture};
 use ruffle_experiment::both::Both;
 
-use super::trials::{ask, both_give, call, items, with_trials};
+use super::trials::{ask, both_give, call, items, with_trials, with_trials_in};
 
 /// The frame of a clip that `Trials.as` has made, and those of the clips in it.
 #[derive(Debug, PartialEq)]
@@ -272,7 +272,10 @@ fn bounds_of_fields_are_the_same() {
 fn places_are_carried_in_the_same_way() {
     with_trials(|both| {
         for row in both_nearly_give(both, "carried", &[], 0.0) {
-            let [scale, twips, place, x, _, back, _, own, _] = row[..] else { panic!("nine numbers") };
+            let [scale, twips, place, x, _, back, _, own, _, on_stage, is_same] = row[..] else {
+                panic!("eleven numbers")
+            };
+            assert!((on_stage - place).abs() < 1e-4 && is_same == 1.0, "the stage is at {on_stage}");
             let inner = twips / 20.0;
             // The outer clip is at 3.35, and nothing is rounded to twentieths.
             for (found, expected) in
@@ -367,6 +370,24 @@ fn timers_come_once_in_a_step() {
         ask(both, "startTicking", &[1.0.into()]);
         both.run(10);
         assert_eq!(both_give(both, "countTicks"), 10.0.into());
+    });
+}
+
+/// A picture is there in the next step, and a movie, which is asked for before it, one step later.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn movies_take_a_step_longer_than_pictures() {
+    let pictures = vec![Picture { name: "Trial".to_owned(), size: [150, 150] }];
+    with_trials_in(&Opening { pictures, ..Opening::default() }, |both| {
+        both.run(1);
+        ask(both, "askForBoth", &[]);
+        let mut came = Vec::new();
+        for _ in 0..4 {
+            both.run(1);
+            let events = both_give(both, "takeEvents");
+            came.push(items(&events).to_vec());
+        }
+        assert_eq!(came, [vec!["img://Trial".into()], vec!["PipboyMessageBox.swf".into()], vec![], vec![]]);
     });
 }
 

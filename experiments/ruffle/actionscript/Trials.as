@@ -711,7 +711,8 @@ package {
                         var global:Point = inner.localToGlobal(new Point(place, place));
                         var local:Point = outer.globalToLocal(global);
                         var own:Point = inner.globalToLocal(new Point(place, place));
-                        results.push([scale, twips, place, global.x, global.y, local.x, local.y, own.x, own.y]);
+                        results.push([scale, twips, place, global.x, global.y, local.x, local.y, own.x, own.y,
+                            stage.localToGlobal(new Point(place, place)).x, inner.getBounds(stage).x == inner.getBounds(root).x]);
                     }
                 }
             }
@@ -970,6 +971,19 @@ package {
             scene.addChild(part);
             loader.mask = part;
             loader.load(new URLRequest("img://Trial"));
+        }
+
+        /** Asks for a movie and a picture at once. Each tells its name when it is there. */
+        public function askForBoth():void {
+            events = [];
+            for each (var path:String in ["PipboyMessageBox.swf", "img://Trial"]) {
+                var loader:Loader = new Loader();
+                loader.name = path;
+                loader.contentLoaderInfo.addEventListener("complete", function(event:Event):void {
+                    events.push(event.target.loader.name);
+                });
+                loader.load(new URLRequest(path));
+            }
         }
 
         private var content:MovieClip;
