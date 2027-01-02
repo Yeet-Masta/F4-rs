@@ -33,7 +33,7 @@ For two people: `partners.reply(graphs, event, other)` says `Alone`, `Impossible
 | Where two people have to be | 5,000 scenes of three |
 | How they get there | 40,000 steps with two or three people |
 | Where clips lead | 44,497 clips of all graphs for furniture and those of the single file, at three times each, and 2,000 made-up ones that lean |
-| **Ways into all furniture, from the files on** | 1,856 pieces with 768 kinds of people: each race with each group of labels that a set wants. 164,853 times, 712,502 points. 1,774 pieces are used by somebody |
+| **Ways into all furniture, from the files on** | 1,856 pieces with 762 kinds of people: each race with each group of labels that a set wants. 164,840 times, 712,706 points. 1,775 pieces are used by somebody |
 
 In the last one, the game loads the sets of all races, the idles of all plugins and the files itself, and finds the ways with its own functions. Only these are made up: labels of who uses it, answers to conditions (half of the time all are true), and that nothing is in the way. `tests/idles` has compared what these stand for.
 
@@ -86,7 +86,7 @@ The first one is fixed in the same commit that ports it, not in one of its own: 
 - The part of gravity in `draw_together` (`fall`): only by our own test, as it needs people with physics in the game.
 - Lines with more than 511 letters (events) or 1,023 (partners), which the original cuts. The longest in the files has 82.
 - Nobody looked at it in motion, as nothing uses it yet.
-- 82 pieces of furniture have no way in for anybody in the game and here alike. Why was not looked at.
+- 81 pieces of furniture have no way in for anybody in the game and here alike. Why was not looked at.
 
 ## Checked against the rules of `rust-port`
 
