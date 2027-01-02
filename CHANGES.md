@@ -229,6 +229,15 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Bodies of different density that are put together | All are as dense as the first | Each keeps its own weight | Things that are made of parts could weigh a little more or less | None: the test takes bodies of the same density |
 | One change wakes several groups of resting bodies | In the order of a tree of boxes | In the order of their numbers | Nobody, until slice 9 | None |
 | A point of a thin stick is to have a velocity | Misses it by some percent | Has it | Nobody | `solid_bodies_are_the_same_after_each_command` in `crates/f4-oracle/tests/bodies/` |
+| Two quicksaves in the same second, also two autosaves with the same number or two exitsaves | Have the same name, so the second is deleted right after it was written | Stays | Who presses the key twice | `two_quicksaves_in_the_same_second_leave_one` in `crates/f4-save/src/files/tests.rs`; the original in `the_game_loses_the_second_quicksave_of_a_second`, `crates/f4-oracle/tests/save_manager.rs` |
+| A save with a name from the console, as the first one after loading | Has the number 0, and the next one begins with 1 again | Goes on from the newest | Who saves in the console | `numbers_go_on_from_the_newest` in `crates/f4-save/src/files/tests.rs`; the original in `the_game_forgets_to_look_for_a_number`, `crates/f4-oracle/tests/save_manager.rs` |
+| A save over another character's | Reads memory that was freed, and deletes a file with whatever name is there | Deletes the one that was chosen | Nobody, if menus only offer one's own | None |
+| A long name of a character with marks for mods or survival | Cut at 25 bytes, also in the middle of a letter | Cut in front of that letter | Names in Cyrillic or Chinese | `no_letter_is_cut_in_half` in `crates/f4-save/src/files/character.rs` |
+| Saves that were changed at the same moment | In an order that depends on the number of files | By name | Who copies saves | `saves_are_listed_from_the_newest` in `crates/f4-save/src/files/tests.rs` |
+| The list of characters | In the order of a hash table | Who was played last comes first | Everybody with several characters | `everybody_with_saves_is_there_once` in `crates/f4-save/src/files/tests.rs` |
+| `iSaveGameBackupCount` of 0, and a save over one with the same name | The old one stays, and the new one is left as `.tmp` | The new one takes its place | Who sets it | `older_versions_move_on` in `crates/f4-save/src/files/tests.rs` |
+| A newest save that is broken | The next one may get the number 0 | Goes on from the newest that can be read | Nobody | None |
+| `iAutoSaveCount` of 0 | Crashes | Cannot be: the setting is `NonZero` | Whoever reads the setting has to choose 1 | None |
 
 ## Found, and not changed yet
 
@@ -295,6 +304,8 @@ Mistakes that mods may rely on:
 - Cancelling all timers of a script can leave some, and a timer that is cancelled can make others late.
 - If two scripts wait for the same walk, the first one waits for ever.
 - Those who wait for a stage of a quest with two parts of the same number wait for ever.
+- Quick loading does not ask about plugins that are missing.
+- A character with mods or in survival gets a new identity when the player confirms the same name again.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
