@@ -25,7 +25,7 @@ use f4_forms::{
     leveled::{LeveledItem, LeveledSpell},
     list::FormList,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
-    magic::{Enchantment, Spell},
+    magic::{Enchantment, MagicEffect, Spell},
     music::MusicTrack,
     package::Package,
     part::Part,
@@ -388,7 +388,6 @@ impl MadeUp<'_> {
                 0 => Some(MISSING),
                 // What the game nearly takes, or takes as well.
                 1 if tag == Terminal::TAG && target == Terminal::TAG => any(random, by_type.get(&Holotape::TAG.0)?),
-                1 if tag == Weather::TAG && target == Spell::TAG => any(random, by_type.get(&Enchantment::TAG.0)?),
                 1 => {
                     let any_type = random.below(by_type.len() as u32) as usize;
                     any(random, by_type.values().nth(any_type)?)
@@ -413,6 +412,14 @@ impl MadeUp<'_> {
             Perk::TAG => self.with_items(&data),
             Person::TAG => self.with_lists(&data),
             Scene::TAG => self.with_template(&data),
+            MagicEffect::TAG if self.random.below(2) == 0 => {
+                /// The place of the projectile in `DATA`.
+                const PROJECTILE: usize = 72;
+                let ids = &self.made_up[&Projectile::TAG.0];
+                let projectile = ids[self.random.below(ids.len() as u32) as usize];
+                with_link(&data, *b"DATA", PROJECTILE, projectile.0)
+            }
+            Weather::TAG => with_link(&data, *b"UNAM", 0, self.any(&self.by_type[&Enchantment::TAG.0]).0),
             // Some topics have a label and need none.
             Topic::TAG if self.random.below(2) == 0 => {
                 [data, number_field(b"KNAM", &[self.any(&self.by_type[&Keyword::TAG.0]).0])].concat()
@@ -624,6 +631,18 @@ fn changed_links(record: Tag, data: &[u8], mut change: impl FnMut(u32) -> Option
         changed.extend(field(part.tag, &value));
     }
     changed
+}
+
+/// Puts another link into a field with this name, if it is long enough.
+fn with_link(data: &[u8], name: [u8; 4], place: usize, link: u32) -> Vec<u8> {
+    let fields = Fields::new(data).map(Result::unwrap).flat_map(|part| {
+        let mut value = part.data.to_vec();
+        if let Some(number) = value.get_mut(place..place + 4).filter(|_| part.tag.0 == name) {
+            number.copy_from_slice(&link.to_le_bytes());
+        }
+        field(part.tag, &value)
+    });
+    fields.collect()
 }
 
 /// Changes some numbers of fields with values that the game limits when all plugins are read.
