@@ -851,6 +851,7 @@ dependencies = [
  "half",
  "serde",
  "serde_json",
+ "wgpu",
 ]
 
 [[package]]

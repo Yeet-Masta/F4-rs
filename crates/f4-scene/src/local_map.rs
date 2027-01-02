@@ -3,7 +3,7 @@
 //! - [`Camera`] looks down on the player. What it sees is as large as the map of the Pip-Boy.
 //! - [`Darkness`] lies over each cell, and hides what the player has not seen yet.
 //! - [`parts_of_cell`] says what of a cell is drawn.
-//! - [`picture`] makes the map from the colors, the normals and the depths of what the camera sees.
+//! - [`picture`] makes the map from where the surfaces face that the camera sees.
 
 pub mod picture;
 
@@ -11,6 +11,7 @@ use f4_core::{
     maths::{Frustum, Transform},
     settings,
 };
+use f4_render::View;
 use f4_world::{cells::Place, seen::SeenCells};
 use glam::{Mat3, Vec2, Vec3};
 
@@ -139,6 +140,11 @@ impl Camera {
         self.frustum
     }
 
+    /// What it does to the places of things, for the renderer.
+    pub fn view(&self) -> View {
+        View::new(&self.place(), &self.frustum)
+    }
+
     /// The places in the world at the top left, the top right and the bottom left of the map.
     pub fn corners(&self) -> [Vec3; 3] {
         let Transform { rotation, translation, .. } = self.place();
@@ -175,9 +181,7 @@ impl Turned {
     }
 }
 
-/// What lies over a cell. It is black, and more solid where the player has seen less.
-///
-/// The original draws it into the fourth part of the image with the colors, where the last step of the map finds it.
+/// What lies over a cell, and hides what the player has not seen there.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Darkness {
     /// Its corners, in rows from the south to the north.

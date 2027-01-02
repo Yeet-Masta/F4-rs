@@ -6,5 +6,6 @@ mod local_map;
 #[expect(dead_code, reason = "the tests of the other pages need more of it")]
 mod original;
 mod page;
+mod picture;
 mod stage;
 mod tree;
