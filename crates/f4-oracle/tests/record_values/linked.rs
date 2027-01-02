@@ -191,6 +191,42 @@ impl Linked {
         others.into_iter().flatten().chain([id]).any(|id| self.odd.contains(&id))
     }
 
+    /// The forms that the game has to read before it links others, in this order, and the lists among them.
+    fn needed_by(&self, ids: &[FormId], tag: Tag) -> (Vec<FormId>, Vec<FormId>) {
+        let linked_by = |id: &FormId| {
+            let (place, _, raw) = self.records.get(id)?;
+            let numbers = raw.data.windows(4).map(|number| u32::from_le_bytes(number.try_into().unwrap()));
+            Some(numbers.map(|number| self.plugins[*place].form_id(number)))
+        };
+        let of_type = |ids: &BTreeSet<FormId>, tag| -> Vec<FormId> {
+            ids.iter().filter(|id| self.forms.type_of(**id) == Some(tag)).copied().collect()
+        };
+        let mut needed: BTreeSet<FormId> = ids.iter().filter_map(linked_by).flatten().collect();
+        if tag == Answer::TAG {
+            needed.extend(self.forms.topics.iter().map(|topic| topic.id));
+        }
+        if [Answer::TAG, Scene::TAG].contains(&tag) {
+            needed.extend(self.forms.quests.iter().map(|quest| quest.id));
+        }
+        // Sounds in the world stand for others.
+        needed.extend(of_type(&needed, PlacedSound::TAG).iter().filter_map(linked_by).flatten());
+        let lists = of_type(&needed, FormList::TAG);
+        if tag == Person::TAG {
+            // People look into their lists of packages.
+            needed.extend(lists.iter().filter_map(linked_by).flatten());
+        }
+        needed.insert(USUAL_IMAGE_SPACE);
+        // The game looks for some while it reads others: topics for their quests, and all for those of other types.
+        let order = |id: &FormId| match self.forms.type_of(*id) {
+            Some(other) if other == tag => 2,
+            Some(Quest::TAG) => 0,
+            _ => 1,
+        };
+        let mut needed: Vec<FormId> = needed.into_iter().collect();
+        needed.sort_by_key(order);
+        (needed, lists)
+    }
+
     fn read(&mut self, place: usize, items: Items<'_>) {
         /// The flags of a record that only changes a part of a form, of a deleted one, and of a packed one.
         const PARTIAL: u32 = 0x4000;
@@ -723,37 +759,8 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     });
     // The game looks for keywords while it reads others.
     linked.records.iter().filter(|(_, (_, tag, _))| *tag == Keyword::TAG).for_each(|(id, _)| load(&game, *id, T::TAG));
-    let linked_by = |id: &FormId| {
-        let (place, _, raw) = linked.records.get(id)?;
-        let numbers = raw.data.windows(4).map(|number| u32::from_le_bytes(number.try_into().unwrap()));
-        Some(numbers.map(|number| linked.plugins[*place].form_id(number)))
-    };
-    let mut needed: BTreeSet<FormId> = ids.iter().filter_map(linked_by).flatten().collect();
-    if T::TAG == Answer::TAG {
-        needed.extend(linked.forms.topics.iter().map(|topic| topic.id));
-    }
-    if [Answer::TAG, Scene::TAG].contains(&T::TAG) {
-        needed.extend(linked.forms.quests.iter().map(|quest| quest.id));
-    }
-    // Sounds in the world stand for others.
-    let sounds = needed.iter().filter(|id| linked.forms.type_of(**id) == Some(PlacedSound::TAG));
-    let behind_sounds: Vec<_> = sounds.filter_map(linked_by).flatten().collect();
-    needed.extend(behind_sounds);
-    // People look into their lists of packages.
-    let lists: Vec<FormId> =
-        needed.iter().filter(|id| linked.forms.type_of(**id) == Some(FormList::TAG)).copied().collect();
-    if T::TAG == Person::TAG {
-        let in_lists: Vec<_> = lists.iter().filter_map(linked_by).flatten().collect();
-        needed.extend(in_lists);
-    }
-    needed.insert(USUAL_IMAGE_SPACE);
-    let same_type: Vec<_> = needed.iter().filter(|id| linked.forms.type_of(**id) == Some(T::TAG)).copied().collect();
-    // The game looks for some while it reads others, so those of the type come last.
-    needed.retain(|id| linked.forms.type_of(*id) != Some(T::TAG));
-    // Topics look for their quests, too.
-    let (quests, others): (Vec<_>, Vec<_>) =
-        needed.iter().partition(|id| linked.forms.type_of(**id) == Some(Quest::TAG));
-    quests.into_iter().chain(others).chain(&same_type).chain(&ids).for_each(|id| load(&game, *id, T::TAG));
+    let (needed, lists) = linked.needed_by(&ids, T::TAG);
+    needed.iter().chain(&ids).for_each(|id| load(&game, *id, T::TAG));
     let address = |id: &FormId| GAME_FORMS.with_borrow(|forms| forms.addresses[&id.0]);
     if T::TAG == Answer::TAG {
         // The game goes through the topics.
@@ -852,8 +859,9 @@ pub fn compare_squares() {
     let mut theirs = BTreeMap::new();
     GAME_FORMS.with_borrow(|forms| {
         for world in linked.forms.worlds.iter() {
-            // SAFETY: the place and the types are those of the map of a world.
+            // SAFETY: the place is that of the map of a world.
             for entry in unsafe { map_entries(forms.addresses[&world.id.0] + SQUARES, 0x10) } {
+                // SAFETY: the types are those of the map.
                 let ([y, x], location): ([i16; 2], usize) = unsafe { (entry.get(0), entry.get(8)) };
                 theirs.insert((world.id.0, [x, y]), forms.ids[&location]);
             }

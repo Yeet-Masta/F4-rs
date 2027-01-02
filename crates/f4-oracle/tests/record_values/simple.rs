@@ -93,7 +93,7 @@ fn records_mean_the_same() {
 fn more_records_mean_the_same() {
     // SAFETY, for all of these: the places and types are those of the original's classes.
     compare_records::<ActorValue>(&[b"FULL", b"ANAM", b"DESC"], &[], true, |ours, theirs| {
-        same_actor_value(&ours.data, theirs)
+        same_actor_value(&ours.data, theirs);
     });
     compare::<Association>(&[b"MPRT", b"FPRT", b"MCHT", b"FCHT"], &[], true, |ours, theirs| unsafe {
         let Association { parent_titles: [father, mother], child_titles: [son, daughter], is_family } = &ours.data;
