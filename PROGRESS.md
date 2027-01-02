@@ -384,6 +384,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **What plugins ask of the scene** (`2-plugin-scene`): sequences, meshes, materials and textures. 75 functions wait for types that are not there.
 - **Lightning, ropes, fading and wind** (`2-lightning`): bolts, cables, groups of triangles that fade far away, and trees in the wind. The view does not call it yet.
 - **What plugins may ask of people, references and cameras** (`2-plugin-world`): 120 functions that nothing in the game calls. 64 wait for parts that are not there yet.
+- **Meters of the HUD** (`2-hud-meters`): health, action points, radiation, ammunition, the enemy's health, effects and the meter of a power armor, as numbers and calls of its movie.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

@@ -473,6 +473,8 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Plugins that ask for the best armor | It can be a weapon, if that is worn and cannot be taken off | Only armor counts | Plugins of F4SE | `the_same_armor_is_the_best` |
 | Plugins that ask for the magic of worn things | Looks at the first stack only | Looks at the stack that is worn | Plugins of F4SE | `all_things_together_say_the_same` |
 | The file of a thing seen from afar | Names its base without regard to the order of plugins | The order counts | Mods that bring such files | `far_things_are_read_the_same` |
+| Two equal numbers in `sRadSoundTierThresholds` | The search ends at any of them | Ends at the first | Nobody | None |
+| A movie that says that there are more than 1,000 pictures of effects | Makes them all | Makes 1,000 | Nobody | None |
 
 ## Found, and not changed yet
 
@@ -597,3 +599,4 @@ Mistakes that mods may rely on:
 - **Commands about people** (`2-commands-people`): `EquipSpell` gives the spell to the player, whoever is selected. `DualCast` loses its target. `MatchRace` gives nobody the race of somebody else. `KillActor` adds to the condition of the torso what it should take. `SetActorRefraction` divides a strength between 0 and 1 by 100.
 - Whether the lamps of a cell are sorted for plugins only depends on the last two (`2-plugin-scene`).
 - **Questions of plugins about people and places** (`2-plugin-world`): taking away rare layers of land skips the one behind each that goes. Armor that cannot be taken off is looked for by its first stack only. The total damage of worn weapons has lines for each weapon. A border without an area makes a world reach to its middle. The time since somebody was looked after is given as seconds, but is hours times 6000. Somebody without a file for the limits of bones loses them if there are no sizes either.
+- **Meters of the HUD** (`2-hud-meters`): somebody dead who is shown keeps the color of before. A weapon without ammunition shows its counter in every frame, so it never goes. The number for radiation has no space for wide subtitles, so they can lie over each other. An effect with the picture 49 is shown in the Pip-Boy, but never in the HUD.
