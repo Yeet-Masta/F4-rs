@@ -105,7 +105,9 @@ fn new_view(
     let rank = random.below(6);
     let chance = random.number();
     let our_rank = RANKS[rank as usize];
-    let [delay, seconds] = [random.between(0.0, 1.0), random.between(-0.5, 1.0)];
+    let delay = random.between(0.0, 1.0);
+    // 0 and less let chance decide.
+    let seconds = if random.below(4) == 0 { 0.0 } else { random.between(-0.5, 1.0) };
     game.random(chance);
     let (address, controller) = (theirs.address(), stage.controller.address());
     // SAFETY: the constructors of these classes. What they call to be found again does nothing here.

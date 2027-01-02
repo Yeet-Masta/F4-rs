@@ -16,7 +16,7 @@ use super::{
 };
 use crate::{
     combat::{
-        controller::{Choice, Class, Loaded, Saved, Thing, Things},
+        controller::{AimManner, Choice, Class, Loaded, Saved, Thing, Things},
         events::PathState,
         state::{Report, TargetSight, VisibilitySettings},
     },
@@ -338,6 +338,19 @@ fn a_shot_that_goes_on_comes_first() {
     assert!(ranks(&gun) > ranks(&door));
     gun.end_firing();
     assert_eq!(ranks(&gun), 0x3_0005, "a medium rank, an attack, and one that reaches far");
+}
+
+#[test]
+fn arms_aim_where_the_body_does_not_turn_to() {
+    let arms = [0.5, 0.7];
+    let mut aim = bullet(1000.0);
+    assert_eq!(aim.body_manner(Some(arms), 15.0), AimManner::Reach(arms));
+    assert_eq!(aim.body_manner(None, 15.0), AimManner::Race(15.0));
+    aim.flags.insert(AimFlags::NO_AIMING);
+    assert_eq!(aim.body_manner(Some(arms), 15.0), AimManner::Free);
+    // Who strikes turns the whole body.
+    let aim = Aim::strike(100.0, 1000.0, Rank::Medium);
+    assert_eq!(aim.body_manner(Some(arms), 15.0), AimManner::Race(15.0));
 }
 
 #[test]
