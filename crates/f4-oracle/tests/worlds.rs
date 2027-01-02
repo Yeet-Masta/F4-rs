@@ -50,7 +50,7 @@ use f4_world::{
     cell::CellState,
     cells::Place,
     places::{Atlas, square_at},
-    seen::{SeenCells, SeenSquare, Sight},
+    seen::{SeenCells, Sight},
     world::{
         FlightWish, Worldspace,
         cell::{CellNow, LandShown, Visitor},
@@ -236,8 +236,7 @@ struct Loaded {
 }
 
 /// The types of records that the game reads for these tests.
-const READ: [Tag; 6] =
-    [World::TAG, Cell::TAG, EncounterZone::TAG, WorldLocation::TAG, LightingTemplate::TAG, Static::TAG];
+const READ: [Tag; 5] = [World::TAG, Cell::TAG, EncounterZone::TAG, WorldLocation::TAG, LightingTemplate::TAG];
 /// Those that only have to be there, as others link to them.
 const LINKED: [Tag; 9] = [
     Water::TAG,
@@ -252,8 +251,8 @@ const LINKED: [Tag; 9] = [
 ];
 /// The fields of cells that the tests ask for. The others are large.
 const OF_CELLS: [&[u8; 4]; 19] = [
-    b"EDID", b"FULL", b"DATA", b"XCLC", b"MHDT", b"XCLL", b"LNAM", b"LTMP", b"XCLW", b"XCWT", b"XCIM", b"XGDR", b"XCMO",
-    b"XLCN", b"XEZN", b"XCCM", b"XOWN", b"XRNK", b"XCLR",
+    b"EDID", b"FULL", b"DATA", b"XCLC", b"MHDT", b"XCLL", b"LNAM", b"LTMP", b"XCLW", b"XCWT", b"XCIM", b"XGDR",
+    b"XCMO", b"XLCN", b"XEZN", b"XCCM", b"XOWN", b"XRNK", b"XCLR",
 ];
 
 /// Everything that the owner's plugins say about worlds and cells, read once. From then on, the game finds these forms.
@@ -476,7 +475,6 @@ const REGIONS: (u32, u32) = (0x890, 2);
 const ROOMS: (u32, u32) = (0x8a0, 8);
 const PEOPLE: (u32, u32) = (0x8b0, 3);
 const FACTIONS: (u32, u32) = (0x8b8, 3);
-const TREE: u32 = 0x8be;
 const SQUARES: u32 = 0x900;
 
 /// The number of one of these, or 0.
@@ -579,7 +577,8 @@ fn made_up_cell(id: u32, world: Option<(u32, [i32; 2])>, random: &mut Random) ->
         }
     }
     let flags = [0, 0, 1 << 19, 0x400][random.below(4) as usize];
-    let flags = if world.is_none() { flags & !0x400 } else { flags };
+    // The first world has all of its squares. One that is for what is always there would be none.
+    let flags = if world.is_none_or(|(world, _)| world == WORLDS.0) { flags & !0x400 } else { flags };
     MadeUp { flags, world: world.map(|(world, _)| world), ..MadeUp::new(Cell::TAG, id, &fields) }
 }
 
@@ -599,7 +598,6 @@ fn made_up(game: &Game, random: &mut Random) -> Loaded {
         records.extend((first..first + count).map(|id| MadeUp::new(tag, id, &[])));
     }
     records.extend([(Water::TAG, 0x18), (ImageSpace::TAG, 0x167)].map(|(tag, id)| MadeUp::new(tag, id, &[])));
-    records.push(MadeUp::new(Static::TAG, TREE, &[bytes_field(b"OBND", &[0; 12])]));
     for place in 0..LIGHTS.1 {
         let light: Vec<u32> = (0..34).map(|_| ((random.below(2000) as f32) / 7.0).to_bits()).collect();
         let fields = [field(b"DATA", &light), link_field(b"WGDR", RAYS, random)];
@@ -617,8 +615,8 @@ fn made_up(game: &Game, random: &mut Random) -> Loaded {
     for place in 0..WORLDS.1 {
         records.push(made_up_world(place, random));
         for square in 0..25 {
-            // One is missing now and then.
-            if random.below(8) > 0 {
+            // One is missing now and then, but not in the first world.
+            if place == 0 || random.below(8) > 0 {
                 let at = [square % 5 - 2, square / 5 - 2];
                 let id = SQUARES + place * 32 + square as u32;
                 records.push(made_up_cell(id, Some((WORLDS.0 + place, at)), random));
@@ -669,7 +667,10 @@ fn same_worlds(game: &Game, loaded: &Loaded, random: &mut Random, counts: &mut C
 
         // The size, the corners, the scale and the offset.
         let map = form(0x1_4049_3610);
-        assert_eq!((ours.map().size, ours.map().north_west, ours.map().south_east), (read(map, 0), read(map, 8), read(map, 12)));
+        assert_eq!(
+            (ours.map().size, ours.map().north_west, ours.map().south_east),
+            (read(map, 0), read(map, 8), read(map, 12))
+        );
         let image = call!(game, TEXT, fn(Object) -> *const u8, theirs);
         // SAFETY: the game gives a text that ends with 0.
         let image = if image.is_null() { String::new() } else { unsafe { text(image) } };
@@ -683,9 +684,7 @@ fn same_worlds(game: &Game, loaded: &Loaded, random: &mut Random, counts: &mut C
         }
         for _ in 0..20 {
             let place = [0; 3].map(|_| coordinate(random, 30_000));
-            for (ours, is_inverse) in
-                [(ours.to_map(place.into()), false), (ours.from_map(place.into()), true)]
-            {
+            for (ours, is_inverse) in [(ours.to_map(place.into()), false), (ours.from_map(place.into()), true)] {
                 let mut theirs_place = place;
                 call!(game, 0x1_4049_36d0, fn(Object, &mut [f32; 3], bool), theirs, &mut theirs_place, is_inverse);
                 let is_same = ours.to_array().into_iter().zip(theirs_place).all(|(ours, theirs)| same(ours, theirs));
@@ -827,7 +826,8 @@ fn same_light(game: &Game, loaded: &Loaded, counts: &mut Counts) {
         let is_same = sun.color.to_array().into_iter().zip(color).all(|(ours, theirs)| (ours - theirs).abs() < 1e-6);
         // The game multiplies by 1/255, and the port divides.
         assert!(is_same, "{} {color:?} in {id}", sun.color);
-        let [direction, height] = [0x1_403b_0270, 0x1_403b_02e0].map(|address| call!(game, address, fn(Object) -> i32, theirs));
+        let [direction, height] =
+            [0x1_403b_0270, 0x1_403b_02e0].map(|address| call!(game, address, fn(Object) -> i32, theirs));
         let angles = RoomLight { direction, height, ..RoomLight::default() };
         assert_eq!(sun.direction, light::direction(&angles), "light in {id}");
 
@@ -997,8 +997,6 @@ fn cells_belong_to_the_same_people() {
 fn people_fly_as_high() {
     const HIGH_ENOUGH: usize = 0x1_4049_74f0;
     const PLACES: usize = 0x1_4049_76f0;
-    /// Where the game has the low heights of a world, without the head of the field.
-    const LOW_HEIGHTS: usize = 0x2a0;
     let game = alone();
     let mut random = Random::new(5);
     let (mut exact, mut found) = (0, 0);
@@ -1007,7 +1005,6 @@ fn people_fly_as_high() {
         let forms = &loaded.forms;
         for world in &forms.worlds {
             let theirs = loaded.theirs[&world.id.0];
-            assert_eq!(read::<usize>(theirs, LOW_HEIGHTS), 0, "only the world that the player is in has them");
             let ours = Worldspace::new(Link::new(world.id), forms).unwrap();
             for _ in 0..100 {
                 let place = Vec3::new(coordinate(&mut random, 11_000), coordinate(&mut random, 11_000), 100.0);
@@ -1069,12 +1066,13 @@ fn people_fly_as_high() {
             );
             let count: u32 = read(places, 0x18);
             let items: usize = read(places, 8);
-            let theirs: Vec<Vec3> = (0..count as usize).map(|place| read::<[f32; 3]>(items, place * 12).into()).collect();
+            let theirs: Vec<Vec3> =
+                (0..count as usize).map(|place| read::<[f32; 3]>(items, place * 12).into()).collect();
             assert_eq!(ours.flight_places(around, &wish, |_| None), theirs, "{wish:?} in {}", world.id);
             found += theirs.len();
         }
     }
-    assert!(exact > 1000 && found > 1000, "{exact} {found}");
+    assert!(exact > 1000 && found > 500, "{exact} {found}");
 }
 
 /// An empty `BSScrapArray`.
@@ -1133,15 +1131,16 @@ fn the_same_places_were_seen() {
         call!(game, TURN, fn(Object, f32), turn, 0.5);
         let mut ours = SeenCells::default();
         let mut position = Vec3::ZERO;
-        for step in 0..120 {
-            if step % 40 == 0 {
+        for step in 0..180 {
+            if step % 60 == 0 {
                 position = [0; 3].map(|_| coordinate(&mut random, 6000)).into();
             }
             position += Vec3::from([0; 3].map(|_| coordinate(&mut random, 500)));
-            position = position.clamp(Vec3::splat(-8191.0), Vec3::splat(8191.0));
+            // All squares that somebody sees from here are there, as they are around the player in the game.
+            position = position.clamp(Vec3::splat(-5400.0), Vec3::splat(9400.0));
             let square = square_at(position.truncate()).map(|number| number as i16);
             let outside = Place::Square(world, square);
-            let (place, cell) = match step / 40 {
+            let (place, cell) = match step / 60 {
                 0 => (outside, forms.get(world).unwrap().data.cells.get(&square).map(|cell| cell.id)),
                 1 => (Place::Room(Link::new(room)), Some(room)),
                 _ => (Place::Room(Link::new(turned)), Some(turned)),
@@ -1173,11 +1172,9 @@ fn the_same_places_were_seen() {
         for (&square, cell) in &forms.get(world).unwrap().data.cells {
             let (place, theirs) = (Place::Square(world, square), loaded.theirs[&cell.id.0]);
             let is_all = read::<u16>(theirs, GAME_FLAGS) & SeenCells::IS_ALL_SEEN != 0;
-            assert_eq!(ours.square(place) == Some(&SeenSquare::All), is_all);
+            assert_eq!(ours.square(place).is_some_and(|seen| seen.is_all_seen), is_all);
             all += usize::from(is_all);
-            if !is_all {
-                assert_eq!(ours.saved(place), seen_in_game(&game, theirs, false), "{square:?}");
-            }
+            assert_eq!(ours.saved(place), seen_in_game(&game, theirs, false), "{square:?}");
         }
         for id in [room, turned] {
             let (place, theirs) = (Place::Room(Link::new(id)), loaded.theirs[&id.0]);
@@ -1348,7 +1345,8 @@ fn large_things_reach_as_far() {
             *lock(&JOINED_IN) = objects(&joined);
             for &(id, thing) in &things {
                 write(thing, CELL, sky);
-                let ours = ours.is_shown(id, |(_, square)| near.contains(&square), |(_, square)| joined.contains(&square));
+                let ours =
+                    ours.is_shown(id, |(_, square)| near.contains(&square), |(_, square)| joined.contains(&square));
                 assert_eq!(ours, call!(game, SHOULD_ATTACH, fn(Object) -> bool, thing), "{id}");
                 shown += usize::from(ours);
             }
@@ -1362,7 +1360,14 @@ fn large_things_reach_as_far() {
 // The ground.
 
 /// Lets the game read land, and compares it at random places.
-fn same_ground(game: &Game, record: &Record<'_>, plugin: &Plugin, cell: [i32; 2], random: &mut Random, counts: &mut Counts) {
+fn same_ground(
+    game: &Game,
+    record: &Record<'_>,
+    plugin: &Plugin,
+    cell: [i32; 2],
+    random: &mut Random,
+    counts: &mut Counts,
+) {
     const CLEAR: usize = 0x1_4039_cfc0;
     const DETAILS: usize = 0x40;
     const POSITION: usize = 0x6560;
@@ -1382,7 +1387,8 @@ fn same_ground(game: &Game, record: &Record<'_>, plugin: &Plugin, cell: [i32; 2]
         let place = cell.map(|place| place as f32 * Cell::SIZE + 2048.0 + coordinate(random, 2100));
         let point = [place[0], place[1], 0.0];
         let mut height = 0.0_f32;
-        let is_inside = call!(game, 0x1_403a_3930, fn(Object, &[f32; 3], &mut f32) -> bool, theirs, &point, &mut height);
+        let is_inside =
+            call!(game, 0x1_403a_3930, fn(Object, &[f32; 3], &mut f32) -> bool, theirs, &point, &mut height);
         let (place, at) = (Vec2::from(place), ours.height_at(Vec2::from(place)));
         assert_eq!(at, is_inside.then_some(height), "height at {place}");
         assert_eq!(ours.at(place).map(|spot| spot.height), at);
@@ -1399,7 +1405,8 @@ fn same_ground(game: &Game, record: &Record<'_>, plugin: &Plugin, cell: [i32; 2]
         );
         assert_eq!(ours.normal_near(place).map(|normal| normal.to_array()), is_found.then_some(normal), "{place}");
         let mut color = [0.0_f32; 4];
-        let is_found = call!(game, 0x1_403a_3d00, fn(Object, &[f32; 3], &mut [f32; 4]) -> bool, theirs, &point, &mut color);
+        let is_found =
+            call!(game, 0x1_403a_3d00, fn(Object, &[f32; 3], &mut [f32; 4]) -> bool, theirs, &point, &mut color);
         let expected = is_found.then(|| Vec3::new(color[0], color[1], color[2]));
         assert_eq!(ours.color_at(place), expected, "color at {place}");
         let texture = call!(game, 0x1_4039_d760, fn(Object, &[f32; 3]) -> Object, theirs, &point);

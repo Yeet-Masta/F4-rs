@@ -34,12 +34,12 @@ const STEP: f32 = SECTION / POINTS as f32;
 const OFFSET: f32 = SECTION / 2.0;
 
 /// What the player saw of a square of land.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SeenSquare {
-    /// These points.
-    Partly(SeenGrid),
-    /// So much that all of it counts.
-    All,
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SeenSquare {
+    /// The points that they saw, or nothing if they saw none since all of it counted.
+    pub points: Option<SeenGrid>,
+    /// Whether they once saw so much that all of it counts.
+    pub is_all_seen: bool,
 }
 
 /// What the player saw of all cells.
@@ -66,11 +66,10 @@ impl SeenCells {
                 for to in neighbors(reached(point, corner(middle), sight.radius)) {
                     let square = plus(middle, to);
                     let place = Place::Square(world, square.map(|number| number as i16));
-                    let seen = self.squares.entry(place).or_insert(SeenSquare::Partly(SeenGrid::default()));
-                    if let SeenSquare::Partly(grid) = seen {
-                        if see(grid, corner(square), point, sight.radius) >= sight.enough {
-                            *seen = SeenSquare::All;
-                        }
+                    let seen = self.squares.entry(place).or_default();
+                    let points = seen.points.get_or_insert_default();
+                    if see(points, corner(square), point, sight.radius) >= sight.enough {
+                        *seen = SeenSquare { points: None, is_all_seen: true };
                     }
                 }
             }
@@ -131,11 +130,7 @@ impl SeenCells {
             }
             Place::Square(world, _) => {
                 let square = Place::Square(world, section.map(|number| number as i16));
-                match self.squares.get(&square) {
-                    Some(SeenSquare::All) => true,
-                    Some(SeenSquare::Partly(grid)) => has(grid),
-                    None => false,
-                }
+                self.squares.get(&square).and_then(|seen| seen.points.as_ref()).is_some_and(has)
             }
         }
     }
@@ -145,15 +140,11 @@ impl SeenCells {
         self.squares.get(&square)
     }
 
-    /// What a save has about a cell. If all of a square counts as seen, a save has no points of it but the
-    /// [flag](Self::IS_ALL_SEEN).
+    /// What a save has about a cell. Whether all of a square counts is in the [flags](Self::IS_ALL_SEEN) of the cell.
     pub fn saved(&self, cell: Place) -> Option<Seen> {
         match cell {
             Place::Room(_) => self.rooms.get(&cell).cloned().map(Seen::Indoors),
-            Place::Square(..) => match self.squares.get(&cell)? {
-                SeenSquare::Partly(grid) => Some(Seen::Outdoors(*grid)),
-                SeenSquare::All => None,
-            },
+            Place::Square(..) => self.squares.get(&cell)?.points.map(Seen::Outdoors),
         }
     }
 
@@ -162,16 +153,19 @@ impl SeenCells {
 
     /// Takes over what a save has about a cell, and the flags of the cell there.
     pub fn load(&mut self, cell: Place, seen: Option<Seen>, flags: u16) {
-        match (cell, seen) {
-            (Place::Room(_), Some(Seen::Indoors(sections))) => _ = self.rooms.insert(cell, sections),
-            (Place::Square(..), _) if flags & Self::IS_ALL_SEEN != 0 => {
-                self.squares.insert(cell, SeenSquare::All);
+        match cell {
+            Place::Room(_) => {
+                if let Some(Seen::Indoors(sections)) = seen {
+                    self.rooms.insert(cell, sections);
+                }
             }
-            (Place::Square(..), Some(Seen::Outdoors(grid))) => {
-                self.squares.insert(cell, SeenSquare::Partly(grid));
+            Place::Square(..) => {
+                let points = match seen {
+                    Some(Seen::Outdoors(points)) => Some(points),
+                    Some(Seen::Indoors(_)) | None => None,
+                };
+                self.squares.insert(cell, SeenSquare { points, is_all_seen: flags & Self::IS_ALL_SEEN != 0 });
             }
-            // Something of another kind of cell, which the original would read as if it were of this one.
-            (Place::Room(_) | Place::Square(..), _) => {}
         }
     }
 }

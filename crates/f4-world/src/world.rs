@@ -140,9 +140,12 @@ impl<'a> Worldspace<'a> {
         &self.source(FromParent::Map).map
     }
 
-    /// The picture of its map.
+    /// The picture of its map. Unlike everything else, this never comes from a parent of its parent.
     pub fn map_image(&self) -> Option<&'a str> {
-        self.source(FromParent::Map).map_image.as_deref()
+        let world = &self.form.data;
+        let parent = world.parent.filter(|_| world.uses_parent(FromParent::Map));
+        let parent = parent.and_then(|parent| self.forms.get(parent));
+        parent.map_or(world, |parent| &parent.data).map_image.as_deref()
     }
 
     /// Whether the player is shown on the map. Worlds with a scale of -1 and no offset are not on it.
