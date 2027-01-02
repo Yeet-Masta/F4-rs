@@ -79,10 +79,19 @@ impl Basket {
         self.chosen.iter().fold(0, |sum, chosen| sum.wrapping_add(chosen.caps))
     }
 
+    fn find(&self, owner: Side, object: FormId) -> Option<&Chosen> {
+        self.chosen.iter().find(|chosen| chosen.owner == owner && chosen.object == object)
+    }
+
+    /// Whether something of a kind would change hands.
+    pub fn has(&self, owner: Side, object: FormId) -> bool {
+        self.find(owner, object).is_some()
+    }
+
     /// How many things of an entry would change hands.
     pub fn count(&self, owner: Side, entry: &Entry) -> u32 {
-        let chosen = self.chosen.iter().find(|chosen| chosen.owner == owner && chosen.object == entry.object);
-        chosen.map_or(0, |chosen| entry.stacks.iter().map(|stack| chosen.of_stack(*stack)).sum())
+        self.find(owner, entry.object)
+            .map_or(0, |chosen| entry.stacks.iter().map(|stack| chosen.of_stack(*stack)).sum())
     }
 
     /// Puts up to `amount` things of an entry in or takes them out, and says whether [`Self::entries`] changed.
@@ -137,6 +146,12 @@ impl Basket {
             None => self.chosen.push(chosen),
         }
         is_changed
+    }
+
+    /// Takes all things of somebody out, and says whether there were any.
+    pub fn give_up(&mut self, owner: Side) -> bool {
+        self.chosen.retain(|chosen| chosen.owner != owner);
+        !std::mem::take(&mut self.entries[owner as usize]).is_empty()
     }
 
     /// What happens when the player agrees, where `offered` is all that the merchant has.

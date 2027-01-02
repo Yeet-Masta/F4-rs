@@ -1,5 +1,7 @@
 //! The menu itself: what its movie calls and hears, and what buttons do.
 
+use std::collections::HashMap;
+
 use f4_forms::FormId;
 use f4_world::{Message, MessageKind, Payload};
 
@@ -29,8 +31,10 @@ pub struct BarterMenu {
     basket: Basket,
     /// What the player is asked at the moment.
     question: Option<Question>,
-    /// Whose things of which form the movie knows by each number.
-    handles: Vec<(Side, FormId)>,
+    /// The numbers by which the movie knows things: each form that somebody has.
+    handles: HashMap<(Side, FormId), u32>,
+    /// The highest of these numbers that was ever used.
+    last_handle: u32,
     /// Whether the movie still shows how the menu opens.
     is_appearing: bool,
     inspecting: Inspecting,
@@ -48,7 +52,8 @@ impl Default for BarterMenu {
             lists: Default::default(),
             basket: Basket::default(),
             question: None,
-            handles: Vec::new(),
+            handles: HashMap::new(),
+            last_handle: 0,
             is_appearing: true,
             inspecting: Inspecting::No,
         }
@@ -59,8 +64,8 @@ impl Default for BarterMenu {
 struct Line {
     shown: Shown,
     card: Card,
-    /// In which list it is.
-    side: Side,
+    /// Who has it until the player agrees.
+    owner: Side,
     /// By which number the movie finds it, together with [`Self::stacks`].
     handle: u32,
     stacks: Vec<u16>,
@@ -77,7 +82,7 @@ impl Line {
             let members = [
                 // Merchants can always carry more, and so can the player.
                 ("enabled", true.into()),
-                ("inContainer", (self.side == Side::Container).into()),
+                ("inContainer", (self.owner == Side::Container).into()),
                 ("handle", self.handle.into()),
                 ("stackArray", stacks),
             ];
@@ -98,6 +103,11 @@ fn other(side: Side) -> Side {
 
 /// What the movie shows.
 impl BarterMenu {
+    /// What the player wants, and has not agreed to yet.
+    pub fn basket(&self) -> &Basket {
+        &self.basket
+    }
+
     /// Calls a function of the movie.
     fn tell<E: Host>(&mut self, reach: &mut Reach<'_, E>, function: &str, arguments: &[Value]) {
         if let Some(root) = self.root.clone() {
@@ -129,12 +139,10 @@ impl BarterMenu {
     }
 
     fn handle(&mut self, owner: Side, object: FormId) -> u32 {
-        let known = self.handles.iter().position(|known| *known == (owner, object));
-        let place = known.unwrap_or_else(|| {
-            self.handles.push((owner, object));
-            self.handles.len() - 1
-        });
-        place as u32 + 1
+        *self.handles.entry((owner, object)).or_insert_with(|| {
+            self.last_handle += 1;
+            self.last_handle
+        })
     }
 
     /// Makes a list anew, or only the entries of some kinds.
@@ -191,15 +199,16 @@ impl BarterMenu {
     ) {
         let handle = self.handle(owner, entry.object);
         let new = match line {
-            Some((shown, card)) => Line { shown, card, side, handle, stacks: entry.stacks.clone() }.create(reach),
+            Some((shown, card)) => Line { shown, card, owner, handle, stacks: entry.stacks.clone() }.create(reach),
             None => reach.movie.create_object(None),
         };
         if owner != side
             && let Value::Object(new) = &new
         {
             reach.movie.set_member(new, "count", 0_u32.into());
-            let count = self.basket.count(owner, entry);
-            reach.movie.set_member(new, "barterCount", count.cast_signed().into());
+            // The movie shows the one less the other.
+            let count = self.basket.count(owner, entry).cast_signed();
+            reach.movie.set_member(new, "barterCount", (-count).into());
         }
         reach.invoke(self, array, "splice", &[(place as i32).into(), 0_u32.into(), new]);
     }
@@ -287,7 +296,7 @@ impl BarterMenu {
         // There is only one mode, which the menu for containers calls taking.
         let title = reach.engine.merchant();
         self.tell(reach, "SetContainerInfo", &[title.into(), 0_u32.into()]);
-        reach.engine.renew_offer();
+        self.renew_offer(reach.engine);
         for side in Side::BOTH {
             self.refresh(side, &[], reach);
         }
@@ -321,6 +330,7 @@ impl BarterMenu {
         let Some((owner, way, entry)) = self.entry(side, place).filter(|_| !is_deciding) else { return };
         let (entry, by) = (entry.clone(), self.lists[owner as usize].sorting.by());
         let basket = &mut self.basket;
+        let was_in_basket = basket.has(owner, entry.object);
         let is_changed = reach.engine.look(|view| {
             view.with_rules(owner, by, |rules| {
                 let things = view.things(owner);
@@ -331,8 +341,9 @@ impl BarterMenu {
             self.refresh(other(owner), &[], reach);
         }
         self.show_counts(reach);
-        // Nothing of it may be left in the basket.
-        self.show_count(owner, entry.object, reach);
+        if was_in_basket && !self.basket.has(owner, entry.object) {
+            self.show_count(owner, entry.object, reach);
+        }
         self.tell(reach, "InvalidateLists", &[]);
         self.show_purses(reach);
         self.show_investment(reach);
@@ -363,13 +374,23 @@ impl BarterMenu {
 
     fn invest<E: Host>(&mut self, caps: u32, reach: &mut Reach<'_, E>) {
         reach.engine.perform(Deed::Invest(caps));
+        // What the player wanted to buy was in the old offer.
+        if self.basket.give_up(Side::Container) {
+            self.refresh(Side::Player, &[], reach);
+        }
         self.show_new_offer(reach);
         self.show_purses(reach);
         self.show_investment(reach);
     }
 
+    fn renew_offer<E: Host>(&mut self, host: &mut E) {
+        // The movie can still show things of the old one.
+        self.handles.retain(|(owner, _), _| *owner == Side::Player);
+        host.renew_offer();
+    }
+
     fn show_new_offer<E: Host>(&mut self, reach: &mut Reach<'_, E>) {
-        reach.engine.renew_offer();
+        self.renew_offer(reach.engine);
         self.refresh(Side::Container, &[], reach);
         self.tell(reach, "InvalidateLists", &[]);
     }
