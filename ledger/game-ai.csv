@@ -54,26 +54,26 @@ address,status,rust_path,note
 0x140834d10,todo,,
 0x140834e20,dropped,,nothing in the executable refers to it
 0x140834e70,dropped,,nothing in the executable refers to it
-0x140834ec0,todo,,
-0x140834f30,todo,,
-0x140834f70,todo,,
-0x1408350f0,todo,,
-0x140835460,todo,,
+0x140834ec0,generated,,
+0x140834f30,generated,,
+0x140834f70,ported,f4_ai::detection::attraction::Glimpses::clear,untested: it only forgets everything
+0x1408350f0,ported,f4_ai::detection::attraction::Glimpses::sees,crates/f4-oracle/tests/detection/others.rs::glimpses
+0x140835460,ported,f4_ai::detection::attraction::Glimpses::run,crates/f4-oracle/tests/detection/others.rs::glimpses
 0x140835af0,merged,,0x140008400
 0x140835b70,dropped,,nothing in the executable refers to it
 0x140835c00,dropped,,nothing in the executable refers to it
 0x140835c20,merged,,0x140001590
 0x140835c70,dropped,,nothing in the executable refers to it
 0x140835cc0,merged,,0x1400014f0
-0x140835d60,todo,,
+0x140835d60,generated,,
 0x140835ec0,dropped,,nothing in the executable refers to it
-0x140835f60,todo,,
-0x140836030,todo,,
+0x140835f60,generated,,
+0x140836030,generated,,
 0x140836200,dropped,,nothing in the executable refers to it
 0x140836290,dropped,,nothing in the executable refers to it
 0x140836480,todo,,
 0x140836580,generated,,
-0x140836630,todo,,
+0x140836630,generated,,
 0x1408367d0,dropped,,nothing in the executable refers to it
 0x140836810,dropped,,nothing in the executable refers to it
 0x1408368a0,dropped,,nothing in the executable refers to it
@@ -7512,7 +7512,7 @@ address,status,rust_path,note
 0x140d7ecf0,todo,,
 0x140d7ed10,todo,,
 0x140d7eda0,todo,,
-0x140d7ee00,todo,,
+0x140d7ee00,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140d7ef90,todo,,
 0x140d7f140,todo,,
 0x140d7f1f0,todo,,
@@ -7724,7 +7724,7 @@ address,status,rust_path,note
 0x140d964b0,todo,,
 0x140d964f0,todo,,
 0x140d96510,todo,,
-0x140d966c0,todo,,
+0x140d966c0,ported,f4_ai::detection::light::Torches::wish,crates/f4-oracle/tests/detection/others.rs::torches
 0x140d96930,dropped,,nothing in the executable refers to it
 0x140d96a70,todo,,
 0x140d96c70,todo,,
@@ -7784,7 +7784,7 @@ address,status,rust_path,note
 0x140d9c5e0,todo,,
 0x140d9c8e0,todo,,
 0x140d9cab0,todo,,
-0x140d9cc00,todo,,
+0x140d9cc00,ported,f4_scene::limbs::segments::ShownSegments::has_triangles,crates/f4-oracle/tests/limbs/swapped.rs::limbs_come_off_the_same
 0x140d9cd20,todo,,
 0x140d9ce10,todo,,
 0x140d9d0d0,todo,,
@@ -7797,7 +7797,7 @@ address,status,rust_path,note
 0x140d9ea70,todo,,
 0x140d9ec00,todo,,
 0x140d9ecc0,dropped,,nothing in the executable refers to it
-0x140d9ed50,todo,,
+0x140d9ed50,ported,f4_scene::limbs::wound::place_on_bone,crates/f4-oracle/tests/limbs/effects.rs::effects_are_in_the_same_place
 0x140d9ee50,todo,,
 0x140d9ee60,todo,,
 0x140d9efb0,todo,,
@@ -7915,43 +7915,43 @@ address,status,rust_path,note
 0x140da9af0,todo,,
 0x140daa180,todo,,
 0x140daa230,todo,,
-0x140daa2c0,todo,,
-0x140daa2e0,todo,,
-0x140daa310,todo,,
-0x140daa340,todo,,
-0x140daa3a0,todo,,
+0x140daa2c0,ported,f4_ai::detection::knowledge::Detection::find,untested: one field of what it finds
+0x140daa2e0,ported,f4_ai::detection::knowledge::Detection::know,untested: only calls the one of the process
+0x140daa310,ported,f4_ai::detection::knowledge::Detection::find,untested: one field of what it finds
+0x140daa340,ported,f4_ai::detection::knowledge::Detection::request,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140daa3a0,ported,f4_ai::detection::knowledge::Detection::listen,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140daa420,dropped,,nothing in the executable refers to it
-0x140daa460,todo,,
-0x140daa4c0,todo,,
-0x140daa520,todo,,
-0x140daa580,todo,,
+0x140daa460,ported,f4_ai::detection::knowledge::Detection::request,untested: callers that take one field of the answer
+0x140daa4c0,ported,f4_ai::detection::knowledge::Detection::request,untested: callers that take one field of the answer
+0x140daa520,ported,f4_ai::detection::knowledge::Detection::request,untested: callers that take one field of the answer
+0x140daa580,ported,f4_ai::detection::knowledge::Detection::request,untested: callers that take one field of the answer
 0x140daa5f0,dropped,,nothing in the executable refers to it
 0x140daa650,dropped,,nothing in the executable refers to it
-0x140daa6b0,todo,,
-0x140daa730,todo,,
-0x140daa8d0,todo,,
-0x140daaa10,todo,,
-0x140daaad0,todo,,
-0x140daab90,todo,,
-0x140daabe0,todo,,
-0x140dab110,todo,,
-0x140dab180,todo,,
-0x140dab330,todo,,
-0x140dab4a0,todo,,
-0x140dab4d0,todo,,
-0x140dab560,todo,,
-0x140dab700,todo,,
-0x140dab730,todo,,
-0x140dab8b0,todo,,
+0x140daa6b0,ported,f4_ai::detection::knowledge::Detection::request,untested: callers that take one field of the answer
+0x140daa730,ported,f4_ai::detection::knowledge::Detection::force,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140daa8d0,ported,f4_ai::detection::knowledge::Detection::force_hint,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140daaa10,ported,f4_ai::detection::knowledge::Detection::notices,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140daaad0,ported,f4_ai::detection::sight::Viewer::sees_target,untested: the same for the middle of a thing
+0x140daab90,ported,f4_ai::detection::sight::Viewer::sees_target,crates/f4-oracle/tests/detection/world.rs::visible_places
+0x140daabe0,ported,f4_ai::detection::sight::Viewer::visible_part,crates/f4-oracle/tests/detection/world.rs::visible_parts
+0x140dab110,ported,f4_ai::detection::sight::Viewer::sees_point,crates/f4-oracle/tests/detection/world.rs::visible_places
+0x140dab180,ported,f4_ai::detection::sight::Viewer::obstacle,crates/f4-oracle/tests/detection/world.rs::visible_places
+0x140dab330,ported,f4_ai::detection::sight::Body::part,crates/f4-oracle/tests/detection/world.rs::parts_of_a_body
+0x140dab4a0,ported,f4_ai::detection::cones::is_within,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dab4d0,ported,f4_ai::detection::cones::turn_to,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dab560,ported,f4_ai::detection::cones::Gaze::offset,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dab700,ported,f4_ai::detection::cones::is_within,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dab730,ported,f4_ai::detection::cones::can_aim,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dab8b0,ported,f4_ai::detection::cones::turn_to,crates/f4-oracle/tests/detection/world.rs::directions
 0x140dab940,todo,,
-0x140dab9c0,todo,,
-0x140dab9f0,todo,,
-0x140dabac0,todo,,
-0x140dabb50,todo,,
-0x140dac090,todo,,
+0x140dab9c0,ported,f4_ai::detection::cones::is_within,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dab9f0,ported,f4_ai::detection::cones::is_between,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dabac0,ported,f4_ai::detection::cones::turn_to,crates/f4-oracle/tests/detection/world.rs::directions
+0x140dabb50,ported,f4_ai::detection::look::Looker::look,crates/f4-oracle/tests/detection/people.rs::looks
+0x140dac090,ported,f4_ai::detection::survey::Surveyor::sight_distance,crates/f4-oracle/tests/detection/people.rs::looks
 0x140dac140,dropped,,nothing in the executable refers to it
 0x140dac230,dropped,,nothing in the executable refers to it
-0x140dac2e0,todo,,
+0x140dac2e0,ported,f4_ai::detection::light::Lighting::for_scripts,crates/f4-oracle/tests/detection/others.rs::light
 0x140dac3b0,dropped,,nothing in the executable refers to it
 0x140dac410,todo,,
 0x140dac560,todo,,
@@ -8078,7 +8078,7 @@ address,status,rust_path,note
 0x140db4840,todo,,
 0x140db49c0,todo,,
 0x140db4cf0,todo,,
-0x140db4e50,todo,,
+0x140db4e50,ported,f4_ai::detection::survey::Quarry::is_invisible,crates/f4-oracle/tests/detection/people.rs::looks
 0x140db4ea0,todo,,
 0x140db4ed0,todo,,
 0x140db4f00,todo,,
@@ -8397,7 +8397,7 @@ address,status,rust_path,note
 0x140dc96b0,dropped,,nothing in the executable refers to it
 0x140dc96f0,dropped,,nothing in the executable refers to it
 0x140dc9740,todo,,
-0x140dc9790,todo,,
+0x140dc9790,ported,f4_scene::limbs::fate::Odds::breaking,crates/f4-oracle/tests/limbs/breaking.rs::the_same_limbs_break
 0x140dc9b40,todo,,
 0x140dca3e0,dropped,,nothing in the executable refers to it
 0x140dca5c0,todo,,
@@ -8427,8 +8427,8 @@ address,status,rust_path,note
 0x140dcb690,todo,,
 0x140dcb760,todo,,
 0x140dcb850,todo,,
-0x140dcb920,todo,,
-0x140dcc830,todo,,
+0x140dcb920,ported,f4_ai::detection::survey::Surveyor::survey,crates/f4-oracle/tests/detection/people.rs::looks
+0x140dcc830,ported,f4_ai::detection::look::Looker::notice_projectiles,crates/f4-oracle/tests/detection/people.rs::looks
 0x140dccb90,todo,,
 0x140dccc50,todo,,
 0x140dccd10,dropped,,nothing in the executable refers to it
@@ -8762,17 +8762,17 @@ address,status,rust_path,note
 0x140dd93c0,dropped,,nothing in the executable refers to it
 0x140dd9450,dropped,,nothing in the executable refers to it
 0x140dd94e0,dropped,,nothing in the executable refers to it
-0x140dd9570,todo,,
+0x140dd9570,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140dd9640,dropped,,nothing in the executable refers to it
 0x140dd96c0,dropped,,nothing in the executable refers to it
 0x140dd9700,dropped,,nothing in the executable refers to it
 0x140dd9750,todo,,
 0x140dd97d0,todo,,
-0x140dd9880,todo,,
+0x140dd9880,ported,f4_gameplay::inventory::trade::will_trade,crates/f4-oracle/tests/inventories/worth.rs::merchants_trade_the_same
 0x140dd9930,todo,,
 0x140dd99f0,merged,,0x140dd9930
 0x140dd9ab0,dropped,,nothing in the executable refers to it
-0x140dd9b00,todo,,
+0x140dd9b00,ported,f4_scene::limbs::fate::Odds::broken_limbs,crates/f4-oracle/tests/limbs/breaking.rs::the_same_limbs_break
 0x140dd9cd0,todo,,
 0x140dd9e70,dropped,,nothing in the executable refers to it
 0x140dd9ee0,todo,,
@@ -8972,7 +8972,7 @@ address,status,rust_path,note
 0x140de1db0,dropped,,nothing in the executable refers to it
 0x140de1eb0,todo,,
 0x140de1f80,todo,,
-0x140de2200,todo,,
+0x140de2200,generated,,
 0x140de22e0,dropped,,nothing in the executable refers to it
 0x140de22f0,dropped,,nothing in the executable refers to it
 0x140de2310,dropped,,nothing in the executable refers to it
@@ -10697,7 +10697,7 @@ address,status,rust_path,note
 0x140e28200,todo,,
 0x140e28240,todo,,
 0x140e282a0,todo,,
-0x140e28af0,todo,,
+0x140e28af0,ported,f4_ai::packages::tree::go_on,crates/f4-oracle/tests/package_tree/main.rs::people_do_the_same_steps_of_made_up_packages
 0x140e28d10,todo,,
 0x140e28f10,dropped,,nothing in the executable refers to it
 0x140e28f80,todo,,
@@ -10957,10 +10957,10 @@ address,status,rust_path,note
 0x140e37910,todo,,
 0x140e37930,todo,,
 0x140e37e80,dropped,,nothing in the executable refers to it
-0x140e37ea0,todo,,
-0x140e37ec0,todo,,
-0x140e38000,todo,,
-0x140e38070,todo,,
+0x140e37ea0,ported,f4_ai::detection::noise::Noises::of,crates/f4-oracle/tests/detection/others.rs::noises
+0x140e37ec0,ported,f4_ai::detection::noise::Noises::make,crates/f4-oracle/tests/detection/others.rs::noises
+0x140e38000,ported,f4_ai::detection::noise::Noises::remove,crates/f4-oracle/tests/detection/others.rs::noises
+0x140e38070,ported,f4_ai::detection::noise::Noises::expire,crates/f4-oracle/tests/detection/others.rs::noises
 0x140e380b0,todo,,
 0x140e380d0,todo,,
 0x140e38100,todo,,
@@ -11122,9 +11122,9 @@ address,status,rust_path,note
 0x140e3cc90,todo,,
 0x140e3ccc0,todo,,
 0x140e3cd00,todo,,
-0x140e3ce00,todo,,
+0x140e3ce00,ported,f4_ai::detection::noise::Conspicuousness::of,crates/f4-oracle/tests/detection/others.rs::noises
 0x140e3ce30,dropped,,nothing in the executable refers to it
-0x140e3ce50,todo,,
+0x140e3ce50,ported,f4_ai::detection::rounds::Rounds::is_due,untested: a stopped timer
 0x140e3ce70,todo,,
 0x140e3ce90,todo,,
 0x140e3ceb0,todo,,
@@ -11138,8 +11138,8 @@ address,status,rust_path,note
 0x140e3cfb0,dropped,,nothing in the executable refers to it
 0x140e3d0a0,todo,,
 0x140e3d0c0,todo,,
-0x140e3d0e0,todo,,
-0x140e3d120,todo,,
+0x140e3d0e0,ported,f4_ai::detection::light::Exposure,crates/f4-oracle/tests/detection/others.rs::light
+0x140e3d120,ported,f4_ai::detection::light::Exposure,crates/f4-oracle/tests/detection/others.rs::light
 0x140e3d140,todo,,
 0x140e3d160,dropped,,nothing in the executable refers to it
 0x140e3d180,todo,,
@@ -11196,8 +11196,8 @@ address,status,rust_path,note
 0x140e45650,ported,f4_ai::looking::attention::Attention::end_slowly,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e456f0,dropped,,"who has eyes is known by who has a value of Eyes, and there is no service to sign up at"
 0x140e45750,dropped,,a timer that nothing reads
-0x140e45770,todo,,
-0x140e457a0,todo,,
+0x140e45770,ported,f4_ai::detection::noise::Conspicuousness::after,crates/f4-oracle/tests/detection/others.rs::noises
+0x140e457a0,ported,f4_ai::detection::noise::Conspicuousness,untested: gives a field
 0x140e457c0,ported,f4_ai::looking::attention::Attention::forget_all,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45b70,ported,f4_ai::looking::attention::Attention::forget_missing,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
 0x140e45cc0,ported,f4_ai::looking::attention::Attention::can_choose_default,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
@@ -11220,8 +11220,8 @@ address,status,rust_path,note
 0x140e46050,todo,,
 0x140e46070,todo,,
 0x140e460a0,dropped,,nothing in the executable refers to it
-0x140e460c0,todo,,
-0x140e460e0,todo,,
+0x140e460c0,ported,f4_ai::detection::light::Exposure,crates/f4-oracle/tests/detection/others.rs::light
+0x140e460e0,ported,f4_ai::detection::light::Exposure,crates/f4-oracle/tests/detection/others.rs::light
 0x140e46100,todo,,
 0x140e461d0,todo,,
 0x140e461f0,todo,,
@@ -11229,11 +11229,11 @@ address,status,rust_path,note
 0x140e462f0,todo,,
 0x140e46320,todo,,
 0x140e46340,todo,,
-0x140e46370,todo,,
-0x140e46390,todo,,
-0x140e465d0,todo,,
-0x140e46930,todo,,
-0x140e46a30,todo,,
+0x140e46370,ported,f4_ai::detection::knowledge::Detection::find,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140e46390,ported,f4_ai::detection::knowledge::Detection::know,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140e465d0,ported,f4_ai::detection::knowledge::Detection::look_around,crates/f4-oracle/tests/detection/others.rs::attraction
+0x140e46930,ported,f4_ai::detection::knowledge::Detection::look_around,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140e46a30,ported,f4_ai::detection::knowledge::Detection::forget_all,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e46aa0,todo,,
 0x140e46d90,todo,,
 0x140e46e60,todo,,
@@ -11352,8 +11352,8 @@ address,status,rust_path,note
 0x140e4b3a0,dropped,,nothing in the executable refers to it
 0x140e4b420,todo,,
 0x140e4b750,todo,,
-0x140e4ba40,todo,,
-0x140e4ba60,todo,,
+0x140e4ba40,dropped,,"the lock of the knowledge, which a borrow takes the place of"
+0x140e4ba60,ported,f4_ai::detection::knowledge::Detection::known_by,untested: gives the list
 0x140e4ba80,todo,,
 0x140e4bab0,todo,,
 0x140e4ddd0,todo,,
@@ -11419,7 +11419,7 @@ address,status,rust_path,note
 0x140e619c0,todo,,
 0x140e61af0,dropped,,nothing in the executable refers to it
 0x140e61b60,todo,,
-0x140e61e40,todo,,
+0x140e61e40,ported,f4_ai::detection::reactions::react,crates/f4-oracle/tests/detection/others.rs::reactions
 0x140e62370,todo,,
 0x140e62400,dropped,,nothing in the executable refers to it
 0x140e62470,dropped,,nothing in the executable refers to it
@@ -11453,7 +11453,7 @@ address,status,rust_path,note
 0x140e63e80,todo,,
 0x140e64090,todo,,
 0x140e641b0,ported,f4_ai::looking::attention::HeadDelay::turn_to,crates/f4-oracle/tests/faces_move/attention.rs::the_same_target_counts
-0x140e64270,todo,,
+0x140e64270,ported,f4_ai::detection::knowledge::Detection::find,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e64360,todo,,
 0x140e64460,todo,,
 0x140e64600,todo,,
@@ -11464,8 +11464,8 @@ address,status,rust_path,note
 0x140e64b40,todo,,
 0x140e64c50,todo,,
 0x140e64d70,todo,,
-0x140e64e70,todo,,
-0x140e65060,todo,,
+0x140e64e70,ported,f4_ai::detection::attraction::Pauses::attracts,crates/f4-oracle/tests/detection/others.rs::attraction
+0x140e65060,ported,f4_ai::detection::knowledge::Detection::forget_old,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e65170,todo,,
 0x140e65260,dropped,,nothing in the executable refers to it
 0x140e65300,dropped,,nothing in the executable refers to it
@@ -11492,7 +11492,7 @@ address,status,rust_path,note
 0x140e65f50,todo,,
 0x140e66010,todo,,
 0x140e660b0,todo,,
-0x140e66180,todo,,
+0x140e66180,ported,f4_ai::detection::knowledge::Detection::forget_old,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140e663e0,generated,,
 0x140e664d0,generated,,
 0x140e665d0,generated,,
@@ -11521,7 +11521,7 @@ address,status,rust_path,note
 0x140e67880,todo,,
 0x140e679c0,todo,,
 0x140e67b00,dropped,,nothing in the executable refers to it
-0x140e67b40,todo,,
+0x140e67b40,dropped,,"a loop over the loaded things that attract people, which are given as a list"
 0x140e67c30,todo,,
 0x140e67dd0,dropped,,nothing in the executable refers to it
 0x140e67e10,todo,,
@@ -11647,9 +11647,9 @@ address,status,rust_path,note
 0x140e6c460,generated,,
 0x140e6c4b0,generated,,
 0x140e6c500,todo,,
-0x140e6c510,todo,,
-0x140e6c520,todo,,
-0x140e6c530,todo,,
+0x140e6c510,ported,f4_ai::detection::knowledge::Detection::listen,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140e6c520,ported,f4_ai::detection::knowledge::Detection::stop_listening,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140e6c530,ported,f4_ai::detection::reactions::hear,crates/f4-oracle/tests/detection/others.rs::reactions
 0x140e6c590,todo,,
 0x140e6c5a0,dropped,,nothing in the executable refers to it
 0x140e6c5e0,dropped,,nothing in the executable refers to it
@@ -11876,8 +11876,8 @@ address,status,rust_path,note
 0x140e768f0,todo,,
 0x140e76980,todo,,
 0x140e76a20,todo,,
-0x140e76a60,todo,,
-0x140e76f00,todo,,
+0x140e76a60,ported,f4_ai::detection::light::Lighting::update,crates/f4-oracle/tests/detection/others.rs::light
+0x140e76f00,ported,f4_ai::detection::light::Flashes::light,crates/f4-oracle/tests/detection/others.rs::light
 0x140e76f40,todo,,
 0x140e76f60,todo,,
 0x140e77520,todo,,
@@ -12091,7 +12091,7 @@ address,status,rust_path,note
 0x140e86810,todo,,
 0x140e86f60,todo,,
 0x140e86fb0,todo,,
-0x140e87020,todo,,
+0x140e87020,ported,f4_ai::detection::light::Flashes::light,crates/f4-oracle/tests/detection/others.rs::light
 0x140e87120,todo,,
 0x140e872e0,todo,,
 0x140e87420,dropped,,nothing in the executable refers to it
@@ -12736,7 +12736,7 @@ address,status,rust_path,note
 0x140ea4e80,todo,,
 0x140ea53f0,todo,,
 0x140ea54f0,todo,,
-0x140ea55b0,todo,,
+0x140ea55b0,ported,f4_ai::detection::sight::is_seen_by_player,crates/f4-oracle/tests/detection/world.rs::what_the_player_sees
 0x140ea5ab0,todo,,
 0x140ea5cc0,todo,,
 0x140ea61b0,todo,,
@@ -12832,8 +12832,8 @@ address,status,rust_path,note
 0x140eb2070,todo,,
 0x140eb2e10,todo,,
 0x140eb2e80,todo,,
-0x140eb2ea0,todo,,
-0x140eb3110,todo,,
+0x140eb2ea0,ported,f4_ai::detection::stealth::MeterScale::meter,crates/f4-oracle/tests/detection/others.rs::stealth_meter
+0x140eb3110,ported,f4_ai::detection::stealth::Lessons::for_hiding,crates/f4-oracle/tests/detection/others.rs::stealth_meter
 0x140eb3180,todo,,
 0x140eb3220,todo,,
 0x140eb3240,todo,,
@@ -12961,7 +12961,7 @@ address,status,rust_path,note
 0x140eba3c0,todo,,
 0x140eba430,todo,,
 0x140eba4e0,todo,,
-0x140eba5f0,todo,,
+0x140eba5f0,ported,f4_ai::detection::sight::PlayerBody::part,crates/f4-oracle/tests/detection/world.rs::parts_of_a_body
 0x140eba720,todo,,
 0x140eba890,todo,,
 0x140eba8c0,todo,,
@@ -14801,9 +14801,9 @@ address,status,rust_path,note
 0x140f0eb90,todo,,
 0x140f0ec80,todo,,
 0x140f0edf0,todo,,
-0x140f0efd0,todo,,
+0x140f0efd0,ported,f4_ai::detection::noise::Noises::clear,untested: it only forgets everything
 0x140f0f090,todo,,
-0x140f0f190,todo,,
+0x140f0f190,ported,f4_ai::detection::stealth::MeterScale::most,crates/f4-oracle/tests/detection/others.rs::who_notices_most
 0x140f0f410,todo,,
 0x140f0f4c0,todo,,
 0x140f0f5b0,todo,,
@@ -16588,25 +16588,25 @@ address,status,rust_path,note
 0x140f5d170,dropped,,nothing in the executable refers to it
 0x140f5d1d0,dropped,,nothing in the executable refers to it
 0x140f5d200,dropped,,nothing in the executable refers to it
-0x140f5d220,todo,,
-0x140f5d2b0,todo,,
-0x140f5d3b0,todo,,
-0x140f5d560,todo,,
-0x140f5d620,todo,,
-0x140f5d6a0,todo,,
-0x140f5d770,todo,,
-0x140f5d7b0,todo,,
-0x140f5d820,todo,,
-0x140f5d870,todo,,
-0x140f5d8a0,todo,,
-0x140f5d9e0,todo,,
-0x140f5dad0,todo,,
-0x140f5db00,todo,,
-0x140f5dbc0,todo,,
+0x140f5d220,ported,f4_ai::detection::knowledge::Knowledge::new,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d2b0,ported,f4_ai::detection::knowledge::Knowledge::new,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d3b0,ported,f4_ai::detection::knowledge::Detection::listen,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d560,ported,f4_ai::detection::knowledge::Detection::stop_listening,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d620,ported,f4_ai::detection::knowledge::Detection::request,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d6a0,ported,f4_ai::detection::knowledge::Detection::tell,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d770,ported,f4_ai::detection::knowledge::Detection::look,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d7b0,ported,f4_ai::detection::knowledge::Detection::report,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d820,ported,f4_ai::detection::knowledge::Detection::report,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d870,ported,f4_ai::detection::knowledge::Detection::forget_all,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5d8a0,ported,f4_ai::detection::knowledge::SavedKnowledge::save,crates/f4-oracle/tests/detection/others.rs::saves
+0x140f5d9e0,ported,f4_ai::detection::knowledge::SavedKnowledge::load,crates/f4-oracle/tests/detection/others.rs::saves
+0x140f5dad0,ported,f4_ai::detection::knowledge::Detection::restore,"untested: what it reads is tested, and its steps are those of other functions"
+0x140f5db00,ported,f4_ai::detection::knowledge::Detection::restore,"untested: what it reads is tested, and its steps are those of other functions"
+0x140f5dbc0,ported,f4_ai::detection::knowledge::Detection::tell,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f5de00,dropped,,nothing in the executable refers to it
 0x140f5de90,todo,,
 0x140f5df50,todo,,
-0x140f5e030,todo,,
+0x140f5e030,ported,f4_ai::detection::knowledge::Detection::report,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f5e140,dropped,,nothing in the executable refers to it
 0x140f5e1c0,dropped,,nothing in the executable refers to it
 0x140f5e240,dropped,,nothing in the executable refers to it
@@ -16647,28 +16647,28 @@ address,status,rust_path,note
 0x140f5f220,generated,,
 0x140f5f290,dropped,,nothing in the executable refers to it
 0x140f5f350,generated,,
-0x140f5f440,todo,,
-0x140f5f4a0,todo,,
-0x140f5f520,todo,,
-0x140f5f570,todo,,
-0x140f5f5d0,todo,,
-0x140f5f660,todo,,
+0x140f5f440,ported,f4_ai::detection::levels::Levels::merge,crates/f4-oracle/tests/detection/others.rs::merged_levels
+0x140f5f4a0,ported,f4_ai::detection::levels::Levels::save,crates/f4-oracle/tests/detection/others.rs::saves
+0x140f5f520,ported,f4_ai::detection::levels::Levels::load,crates/f4-oracle/tests/detection/others.rs::saves
+0x140f5f570,generated,,
+0x140f5f5d0,ported,f4_ai::detection::awareness::Look::NOTHING,crates/f4-oracle/tests/detection/people.rs::looks
+0x140f5f660,ported,f4_ai::detection::collector::Collector::of_all,crates/f4-oracle/tests/detection/others.rs::collector
 0x140f5f6d0,generated,,
-0x140f5f710,todo,,
-0x140f5f7b0,todo,,
-0x140f5f880,todo,,
+0x140f5f710,ported,f4_ai::detection::collector::Collector::start,crates/f4-oracle/tests/detection/others.rs::collector
+0x140f5f7b0,ported,f4_ai::detection::collector::Collector::take,crates/f4-oracle/tests/detection/others.rs::collector
+0x140f5f880,ported,f4_ai::detection::collector::Collector::join,crates/f4-oracle/tests/detection/others.rs::collector
 0x140f5f890,generated,,
 0x140f5f9b0,dropped,,nothing in the executable refers to it
 0x140f5fa00,dropped,,nothing in the executable refers to it
-0x140f5fa80,todo,,
-0x140f5fb20,todo,,
-0x140f5fba0,todo,,
-0x140f5ff40,todo,,
-0x140f60040,todo,,
-0x140f60250,todo,,
-0x140f60320,todo,,
-0x140f60620,todo,,
-0x140f60810,todo,,
+0x140f5fa80,generated,,
+0x140f5fb20,generated,,
+0x140f5fba0,ported,f4_ai::detection::knowledge::Detection::run,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f5ff40,ported,f4_ai::detection::knowledge::Detection::clear,untested: it only forgets everything
+0x140f60040,ported,f4_ai::detection::sight::Light::reaches,crates/f4-oracle/tests/detection/world.rs::lights
+0x140f60250,generated,,
+0x140f60320,ported,f4_ai::detection::knowledge::Detection::look,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f60620,ported,f4_ai::detection::reach::Reach::has,crates/f4-oracle/tests/detection/world.rs::reach
+0x140f60810,ported,f4_ai::detection::knowledge::Detection::look_at,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f60a40,dropped,,nothing in the executable refers to it
 0x140f60a70,dropped,,nothing in the executable refers to it
 0x140f60aa0,dropped,,nothing in the executable refers to it
@@ -16688,7 +16688,7 @@ address,status,rust_path,note
 0x140f610b0,dropped,,nothing in the executable refers to it
 0x140f610e0,dropped,,nothing in the executable refers to it
 0x140f61140,dropped,,nothing in the executable refers to it
-0x140f611a0,todo,,
+0x140f611a0,generated,,
 0x140f61200,generated,,
 0x140f612b0,dropped,,nothing in the executable refers to it
 0x140f612e0,dropped,,nothing in the executable refers to it
@@ -16699,29 +16699,29 @@ address,status,rust_path,note
 0x140f61500,dropped,,nothing in the executable refers to it
 0x140f61570,dropped,,nothing in the executable refers to it
 0x140f615c0,dropped,,nothing in the executable refers to it
-0x140f61610,todo,,
+0x140f61610,ported,f4_ai::detection::queue::Queue::hurry,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f61690,generated,,
 0x140f61730,generated,,
 0x140f617a0,dropped,,nothing in the executable refers to it
 0x140f617e0,dropped,,nothing in the executable refers to it
-0x140f61820,todo,,
+0x140f61820,ported,f4_ai::detection::queue::Queue::move_down,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f61930,dropped,,nothing in the executable refers to it
-0x140f61960,todo,,
+0x140f61960,ported,f4_ai::detection::queue::Queue::move_up,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f61a30,dropped,,nothing in the executable refers to it
 0x140f61a80,dropped,,nothing in the executable refers to it
-0x140f61ae0,todo,,
-0x140f61b70,todo,,
+0x140f61ae0,ported,f4_ai::detection::queue::Queue::pop,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f61b70,ported,f4_ai::detection::queue::Queue::add,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f61c50,generated,,
 0x140f61cf0,dropped,,nothing in the executable refers to it
 0x140f61d20,dropped,,nothing in the executable refers to it
 0x140f61d50,dropped,,nothing in the executable refers to it
-0x140f61e20,todo,,
+0x140f61e20,ported,f4_ai::detection::awareness::Awareness,crates/f4-oracle/tests/detection/knowledge.rs::frames
 0x140f61f10,generated,,
-0x140f61f30,todo,,
-0x140f62040,todo,,
-0x140f62120,todo,,
-0x140f621f0,todo,,
-0x140f62420,todo,,
+0x140f61f30,ported,f4_ai::detection::awareness::Awareness::learn,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f62040,ported,f4_ai::detection::awareness::Awareness,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f62120,ported,f4_ai::detection::awareness::Awareness::after,crates/f4-oracle/tests/detection/knowledge.rs::frames
+0x140f621f0,ported,f4_ai::detection::awareness::Awareness::save,crates/f4-oracle/tests/detection/others.rs::saves
+0x140f62420,ported,f4_ai::detection::awareness::Awareness::load,crates/f4-oracle/tests/detection/others.rs::saves
 0x140f62560,generated,,
 0x140f62670,dropped,,nothing in the executable refers to it
 0x140f626c0,dropped,,nothing in the executable refers to it

@@ -9,6 +9,7 @@
 
 pub mod combat;
 pub mod conditions;
+pub mod detection;
 pub mod faces;
 pub mod looking;
 pub mod packages;

@@ -11,6 +11,8 @@ pub mod controls;
 pub mod engine;
 pub mod furnishings;
 pub mod hacking;
+pub mod impact;
+pub mod inventory;
 pub mod magic;
 pub mod progress;
 pub mod scripts;
