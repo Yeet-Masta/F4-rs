@@ -99,7 +99,8 @@ impl Engine {
         }
         let is_player = self.is_player(who);
         let is_dead = self.references.get(who.into()).is_some_and(|thing| thing.flags & IS_PLACED_DEAD != 0);
-        if !self.people.lives.contains_key(who) {
+        let is_from_save = self.people.lives.contains_key(who);
+        if !is_from_save {
             let state = if is_dead { LifeState::Dead } else { LifeState::Alive };
             // The game always looks at the player most closely, though they are in none of its lists.
             let (near, close) = (is_player.then(Near::default), is_player.then(Close::default));
@@ -120,7 +121,10 @@ impl Engine {
                 results.extend(perks.apply(&self.forms, change));
             }
             self.people.perks.insert(who, perks);
-            self.note_perk_results(who, results);
+            // A save has the spells that somebody got by then, and those of perks are only among them if they have been near.
+            if !is_from_save {
+                self.note_perk_results(who, results);
+            }
         }
     }
 
