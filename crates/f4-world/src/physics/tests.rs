@@ -261,6 +261,22 @@ fn what_is_carried_stays_up_and_follows_the_eyes() {
 }
 
 #[test]
+fn what_is_held_still_rests_until_somebody_moves() {
+    let (mut physics, mut pace) = (outside(), Pace::default());
+    let body = ball(&mut physics, Vec3::ZERO);
+    hold(&mut physics, body);
+    (0..1000).for_each(|_| _ = go_on(&mut physics, &mut pace));
+    assert!(!physics.engine.body(body).unwrap().is_awake);
+    // Less than a third of a unit does not count.
+    physics.springs[0].target.x += 0.1;
+    (0..10).for_each(|_| _ = go_on(&mut physics, &mut pace));
+    assert!(!physics.engine.body(body).unwrap().is_awake);
+    physics.springs[0].target.x += 1.0;
+    (0..10).for_each(|_| _ = go_on(&mut physics, &mut pace));
+    assert!(physics.engine.body(body).unwrap().is_awake);
+}
+
+#[test]
 fn nobody_carries_what_is_gone() {
     let (mut physics, mut pace) = (outside(), Pace::default());
     let system = add(&mut physics, Vec3::ZERO, Motion::Dynamic);
