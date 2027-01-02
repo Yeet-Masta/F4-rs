@@ -65,7 +65,7 @@ struct ChainBone {
 /// A bone that the cloth moves.
 #[derive(Clone, Copy, Debug)]
 struct OwnBone {
-    /// The place in the chain of the bone that it hangs on. Without one it hangs on the body as a whole.
+    /// The place in the chain of the bone that it hangs on. Without one it hangs on the [whole](whole) body.
     parent: Option<usize>,
     /// Its place in the space of that.
     local: Transform,
@@ -147,9 +147,9 @@ impl Bones {
 
     /// Where what a bone of the cloth hangs on is in the world.
     fn parent_in_world(&self, own: OwnBone, body: &Body) -> Transform {
-        let Some(parent) = own.parent else { return body.place };
+        let Some(parent) = own.parent else { return whole(body) };
         let ChainBone { bone, own, .. } = self.chain[parent];
-        own.map(|own| own.world).or_else(|| body.bone(bone)).unwrap_or(body.place)
+        own.map(|own| own.world).or_else(|| body.bone(bone)).unwrap_or_else(|| whole(body))
     }
 
     /// Where a bone is in the world, if it is anywhere.
@@ -198,6 +198,7 @@ impl Bones {
     /// Like the original, this takes the way for one around the middle of the world, also if the cloth has another
     /// [origin](Self::origin). If the body is turned then, the cloth gets to a wrong place, from where it has to come back.
     pub fn follow(&mut self, cloth: &mut Cloth, body: &Body, name: Name) {
+        self.hang(body);
         let Some(root) = self.root else { return };
         let bones = || self.skeleton.bones().iter().enumerate();
         let found = bones().find(|&(bone, found)| found.name == name && self.in_world(bone, body).is_some());
@@ -219,7 +220,7 @@ impl Bones {
         for own in self.chain.iter_mut().filter_map(|chained| chained.own.as_mut()) {
             if own.parent.is_none() {
                 let way = Transform { rotation: Mat3::from_quat(way.rotation), translation: way.position, scale: 1.0 };
-                own.local = body.place.inverse() * (way * own.world);
+                own.local = whole(body).inverse() * (way * own.world);
             }
         }
         self.hang(body);
@@ -349,6 +350,11 @@ fn chain(skeleton: &Skeleton, fabric: &Fabric, body: &Body, rest: &[Pose], in_mo
 
 fn parent(skeleton: &Skeleton, bone: usize) -> Option<usize> {
     skeleton.bones()[bone].parent
+}
+
+/// What bones without a parent hang on: the first bone of the skeleton, or if the body does not have that, the body.
+fn whole(body: &Body) -> Transform {
+    body.bone(0).unwrap_or(body.place)
 }
 
 /// A pose that leaves everything where it is.

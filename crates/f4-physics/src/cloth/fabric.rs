@@ -202,7 +202,8 @@ pub struct BoneOnTriangle {
     pub bone: usize,
     /// The triangle.
     pub triangle: usize,
-    /// Its place in the space that two edges of the triangle and its normal span. This also stretches.
+    /// Its place in the space of the triangle, which starts in the middle of that. The first two axes go from there to
+    /// the first two corners, and the third is their cross product, so this space is stretched.
     pub offset: Affine3A,
 }
 

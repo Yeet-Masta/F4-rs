@@ -697,10 +697,10 @@ impl<'a> Cloth<'a> {
     }
 
     /// Lets it start anew, which `BSClothExtraData::SetWorld` does when it gets to another world: in the state in which
-    /// it follows the bones, if it can.
-    pub fn restart(&mut self) {
+    /// it follows the bones, if it can and may.
+    pub fn restart(&mut self, can_follow: bool) {
         let [following, falling] = self.bones().states;
-        self.set_state(if let (Some(state), Some(_)) = (following, falling) { state } else { 0 });
+        self.set_state(following.filter(|_| can_follow && falling.is_some()).unwrap_or(0));
         self.forget();
         // SAFETY: `TransitionToSimulateStage` of the set.
         unsafe { put(self.bone_set(), 0x1a0, -1) };

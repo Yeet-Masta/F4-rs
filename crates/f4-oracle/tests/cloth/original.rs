@@ -4,7 +4,7 @@ use f4_core::{maths::Transform, random::Random};
 use f4_oracle::game::game;
 use glam::Vec3;
 
-use super::{CLOTHING, STEP, any_place};
+use super::{CLOTHING, STEP, any_place, pair::furthest};
 
 #[test]
 #[ignore = "needs the game's executable and files"]
@@ -40,13 +40,6 @@ fn every_cloth_hangs_on_its_bones_and_comes_to_rest() {
     let files: usize = CLOTHING.iter().map(|clothing| clothing.meshes).sum();
     println!("{count} different cloths in {files} meshes");
     assert!(count >= 150, "only {count}");
-}
-
-/// How far two places for the same particle are apart at most.
-fn furthest(one: &[Vec3], other: &[Vec3]) -> f32 {
-    let ways = one.iter().zip(other).map(|(one, other)| one.distance(*other));
-    // Not a number is further than everything.
-    ways.fold(0.0, |most, way| if way <= most { most } else { way })
 }
 
 #[test]

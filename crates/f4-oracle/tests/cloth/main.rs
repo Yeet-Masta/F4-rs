@@ -1,6 +1,9 @@
 //! Hair and clothes that move, run by the game's own code, and compared with ours.
 
+mod bones;
+mod files;
 mod original;
+mod pair;
 
 use std::{
     collections::BTreeMap,
@@ -16,8 +19,10 @@ use f4_formats::{
 use f4_oracle::{
     data::{archives, each, path_of},
     game::Game,
-    havok::Cloth,
+    havok::{Cloth, ClothFile},
+    scenes::SceneObject,
 };
+use f4_scene::cloth::Limits;
 use glam::{Mat3, Quat, Vec3};
 
 /// The time of a step of cloth, as the game has it with its default settings.
@@ -36,7 +41,10 @@ struct Clothing {
 }
 
 /// The cloth that somebody wears in the game.
-struct Worn<'a> {
+struct Dressed<'a> {
+    /// The root of their bones.
+    body: SceneObject<'a>,
+    file: ClothFile<'a>,
     cloths: Vec<Cloth<'a>>,
 }
 
@@ -102,15 +110,22 @@ fn skeleton_for(path: &str, archives: &[(std::path::PathBuf, Archive)]) -> &'sta
 
 impl Clothing {
     /// Lets the game put it on somebody at a place.
-    fn wear<'a>(&self, game: &'a Game, place: &Transform) -> Worn<'a> {
+    fn wear<'a>(&self, game: &'a Game, place: &Transform) -> Dressed<'a> {
+        self.wear_on(self.skeleton, game, place)
+    }
+
+    /// The same for somebody with any bones.
+    fn wear_on<'a>(&self, skeleton: &[u8], game: &'a Game, place: &Transform) -> Dressed<'a> {
+        // Other tests may have changed them.
+        game.settings::<Limits>(0);
         let is_node = |class: &str| matches!(class, "NiNode" | "BSFadeNode");
-        let body = game.load_scene(self.skeleton.to_vec(), is_node);
+        let body = game.load_scene(skeleton.to_vec(), is_node);
         body.place(place);
         body.update(None);
         let mesh = game.load_scene(self.mesh.clone(), is_node);
         let file = game.havok().load_cloth(&self.cloth);
         let cloths = file.dress(mesh, body, place);
-        Worn { cloths }
+        Dressed { body, file, cloths }
     }
 }
 
