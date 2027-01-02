@@ -39,3 +39,35 @@ pub struct Filter {
     /// What it does, as a field of a plugin has it.
     pub code: Vec<u8>,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A property of an object, and a name.
+    struct Object(i32, f32);
+
+    impl Filtered for Object {
+        fn property_named(&self, name: &str) -> Option<u16> {
+            ["Rank", "Damage"].iter().position(|other| *other == name).map(|place| place as u16)
+        }
+
+        fn value(&self, property: u16) -> Option<Value> {
+            [Value::Whole(self.0), Value::Number(self.1)].get(usize::from(property)).copied()
+        }
+    }
+
+    #[test]
+    fn filters_choose_objects() {
+        let accepts = |filter: &str, rank, damage| Filter::compile(filter).unwrap().accepts(&Object(rank, damage));
+        assert!(accepts("Rank = 3", 3, 0.0) && !accepts("Rank = 3", 4, 0.0));
+        assert!(accepts("Rank >< 1, 3", 3, 0.0) && !accepts("Rank >< 1, 3", 4, 0.0));
+        assert!(accepts("Rank = 1 | Damage = 2.5", 0, 2.5));
+        assert!(!accepts("Rank = 1 & Damage = 2.5", 0, 2.5));
+
+        // It compares the wrong way round.
+        assert!(accepts("Rank < 3", 4, 0.0) && !accepts("Rank < 3", 2, 0.0));
+        // What stands in front of the parentheses counts for what comes behind them too.
+        assert!(accepts("!( Rank = 1 ) & Damage = 2.5", 1, 0.0));
+    }
+}

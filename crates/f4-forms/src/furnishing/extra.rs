@@ -21,3 +21,21 @@ impl StaticCollection {
         self.objects.retain(|(other, _)| *other != object);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::FormId;
+
+    #[test]
+    fn collections_count_from_their_middle() {
+        let mut collection = StaticCollection::default();
+        let object = Link::new(FormId(1));
+        let place = |x| Placement { position: [x, 0.0, 5.0], ..Placement::default() };
+        collection.add(object, place(10.0), Vec3::new(4.0, 0.0, 0.0));
+        collection.add(object, place(2.0), Vec3::new(4.0, 0.0, 0.0));
+        assert_eq!(collection.objects, [(object, vec![place(6.0), place(-2.0)])]);
+        collection.remove(object);
+        assert!(collection.objects.is_empty());
+    }
+}

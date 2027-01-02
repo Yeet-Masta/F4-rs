@@ -202,3 +202,45 @@ impl Forms {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        FormId, FormType as _,
+        made_up::{forms, record},
+    };
+
+    fn named(id: u32, name: &str) -> Vec<u8> {
+        record(CameraPath::TAG, id, &[(b"EDID", [name.as_bytes(), b"\0"].concat())])
+    }
+
+    #[test]
+    fn new_names_count_on() {
+        let forms = forms(&[named(1, "Door01"), named(2, "Door02"), named(3, "D01"), named(4, "Chair")]);
+        let name = |old, says_duplicate| forms.free_name(old, NewName { says_duplicate, least_digits: 3 });
+        assert_eq!(name("Table", true), "Table");
+        assert_eq!(name("Door01", false), "Door03");
+        assert_eq!(name("D01", false), "D002");
+        assert_eq!(name("Chair", true), "ChairDUPLICATE001");
+    }
+
+    #[test]
+    fn neighbors_know_each_other() {
+        let mut forms = forms(&[1, 2, 3, 4].map(|id| named(id, &format!("Path{id}"))));
+        let [top, first, second, new] = [1, 2, 3, 4].map(|id| Link::<CameraPath>::new(FormId(id)));
+        let previous = |forms: &Forms, path: Link<CameraPath>| forms.get(path).unwrap().data.previous;
+        let mut children = Vec::new();
+        forms.insert_below(top, &mut children, Some(0), second);
+        forms.insert_below(top, &mut children, Some(0), first);
+        forms.insert_below(top, &mut children, Some(1), new);
+        assert_eq!(children, [first, new, second]);
+        assert_eq!([first, new, second].map(|path| previous(&forms, path)), [None, Some(first), Some(new)]);
+        assert!(forms.is_in_branch(top, new) && !forms.is_in_branch(new, top));
+
+        forms.detach(&mut children, new);
+        assert_eq!(children, [first, second]);
+        assert_eq!(previous(&forms, second), Some(first));
+        assert!(!forms.is_in_branch(top, new));
+    }
+}

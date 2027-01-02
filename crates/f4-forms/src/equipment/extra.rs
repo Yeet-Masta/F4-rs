@@ -71,3 +71,28 @@ impl ArmorModel {
         true
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn changes_of_bones_are_beside_the_model() {
+        let mut model = ArmorModel::default();
+        let read = |_: &str| Some(vec![(Name::new("Spine"), Vec3::splat(2.0))]);
+        assert!(!model.import_bone_scales(Sex::Female, true, read));
+        model.models[Sex::Female as usize].model.path = Some("Coat\\F.nif".into());
+        let found = model.import_bone_scales(Sex::Female, true, |path| {
+            assert_eq!(path, "Coat\\F.sclp");
+            read(path)
+        });
+        assert!(found);
+        assert_eq!(model.bone_scales[1], [("Spine".into(), [2.0; 3])]);
+
+        // Without a file, the old ones stay if they should.
+        assert!(!model.import_bone_scales(Sex::Female, false, |_| None));
+        assert_eq!(model.bone_scales[1].len(), 1);
+        assert!(!model.import_bone_scales(Sex::Female, true, |_| None));
+        assert!(model.bone_scales[1].is_empty());
+    }
+}

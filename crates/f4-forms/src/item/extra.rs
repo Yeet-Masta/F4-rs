@@ -81,3 +81,22 @@ impl Book {
         };
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_book_teaches_one_thing() {
+        let mut book = Book::default();
+        book.set_perk(Some(Link::new(FormId(1))));
+        assert_eq!(book.teaches, Teaches::Perk(Some(Link::new(FormId(1)))));
+        book.set_spell(Some(Link::new(FormId(2))));
+        assert_eq!(book.teaches, Teaches::Spell(Some(Link::new(FormId(2)))));
+        // It gives no perk any more, so nothing changes.
+        book.set_perk(None);
+        assert_eq!(book.teaches, Teaches::Spell(Some(Link::new(FormId(2)))));
+        book.set_teaches_spell(false);
+        assert_eq!(book.teaches, Teaches::Nothing);
+    }
+}

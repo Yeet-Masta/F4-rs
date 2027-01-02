@@ -87,3 +87,38 @@ impl Topic {
         self.answers.splice(place..place, answers.iter().copied());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        FormId, FormType as _,
+        made_up::{forms, record},
+    };
+
+    #[test]
+    fn important_topics_come_first() {
+        let topic = |id, name: &str, priority: f32| {
+            let fields = [(b"EDID", [name.as_bytes(), b"\0"].concat()), (b"PNAM", priority.to_le_bytes().to_vec())];
+            record(Topic::TAG, id, &fields)
+        };
+        let forms = forms(&[topic(1, "beta", 50.0), topic(2, "Alpha", 50.0), topic(3, "Zeta", 90.0)]);
+        let topics = || [1, 2, 3].map(|id| Link::new(FormId(id))).to_vec();
+        let sorted = |order: TopicOrder| {
+            let mut topics = topics();
+            order.sort(&mut topics, &forms);
+            topics.iter().map(|topic| topic.id.0).collect::<Vec<_>>()
+        };
+        assert_eq!(sorted(TopicOrder::Name), [2, 1, 3]);
+        assert_eq!(sorted(TopicOrder::Priority), [3, 2, 1]);
+    }
+
+    #[test]
+    fn answers_come_in_between() {
+        let links = |ids: &[u32]| ids.iter().map(|&id| Link::new(FormId(id))).collect::<Vec<_>>();
+        let mut topic = Topic { answers: links(&[1, 2]), ..Topic::default() };
+        topic.insert_answers(1, &links(&[3, 4]));
+        topic.insert_answers(9, &links(&[5]));
+        assert_eq!(topic.answers, links(&[1, 3, 4, 2, 5]));
+    }
+}

@@ -336,10 +336,9 @@ impl Topics {
         let (mut contents, mut links, mut theirs) = (Vec::new(), Vec::new(), Vec::new());
         for id in 0x800..0x808 {
             let priority = [10.0_f32, 50.0, 50.0, 200.0][random.below(4) as usize];
-            // Few letters, so that some are alike but for their case.
+            // Few names, so that some are alike, also but for their case.
             let text = ["Alpha", "beta", "Gamma", "_x", "Zeta", "alphabet"][random.below(6) as usize];
-            let text = format!("{text}{id:x}");
-            let text = if random.below(2) == 0 { text.to_uppercase() } else { text };
+            let text = if random.below(2) == 0 { text.to_uppercase() } else { text.to_owned() };
             let text = CString::new(text).unwrap();
             contents.push(record(
                 Topic::TAG,

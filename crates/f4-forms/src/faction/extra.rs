@@ -26,3 +26,18 @@ impl Reaction {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn of_several_the_first_counts() {
+        let reaction = |reaction, in_fight| Reaction { to: None, reaction, in_fight };
+        let reactions = [reaction(5, 0), reaction(-5, 1), reaction(-5, 2), reaction(5, 3)];
+        assert_eq!(Reaction::lowest(&reactions, |_| true), Some(&reactions[1]));
+        assert_eq!(Reaction::highest(&reactions, |_| true), Some(&reactions[0]));
+        assert_eq!(Reaction::highest(&reactions, |one| one.in_fight > 0), Some(&reactions[3]));
+        assert_eq!(Reaction::lowest(&[], |_| true), None);
+    }
+}
