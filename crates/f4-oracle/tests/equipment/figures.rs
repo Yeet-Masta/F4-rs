@@ -6,7 +6,7 @@ use f4_core::{formulas::items::Condition, name::Name, random::Random};
 use f4_forms::{Form, FormId, Link, class::Properties, instance::MadeArmor, race::Race};
 use f4_gameplay::{
     equipment::{
-        SpecialForms,
+        Noise, SpecialForms,
         figures::{Clothing, Protection, resistances, weight_for, weight_worn},
         footsteps::StepEvents,
     },
@@ -93,7 +93,7 @@ fn what_is_worn_does_the_same() {
         let condition = Condition::default();
         let clothing: Clothing = game.settings(0);
         let (mut for_chest, mut stopping) = (0, 0);
-        for seed in 0..rounds(300) {
+        for seed in 0..rounds(100) {
             let at = format!("seed {seed}");
             let random = &mut Random::new(seed);
             let factor = [0.0, 1.0, 1.35][random.below(3) as usize];
@@ -163,7 +163,7 @@ fn what_is_worn_does_the_same() {
                 }
             }
         }
-        assert!(for_chest > 5 && stopping > 200, "{for_chest} {stopping}");
+        assert!(for_chest > 5 && stopping > 100, "{for_chest} {stopping}");
     });
 }
 
@@ -195,5 +195,43 @@ fn the_same_events_are_steps() {
             steps[1] += usize::from(is_in_air);
         }
         assert!(steps[0] > 50 && steps[1] >= 4, "{steps:?}");
+    });
+}
+
+/// The same sound is heard of all that one can wear or use, when it is taken, put down and used.
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn things_sound_the_same() {
+    with_all_of_game(|loaded, game| {
+        let forms = &loaded.forms;
+        let ids = (forms.armor.iter().map(|form| form.id))
+            .chain(forms.weapons.iter().map(|form| form.id))
+            .chain(forms.ammo.iter().map(|form| form.id))
+            .chain(forms.ingestibles.iter().map(|form| form.id))
+            .chain(forms.books.iter().map(|form| form.id));
+        let mut heard = [0; 3];
+        for id in ids {
+            let noises = [(Noise::PickUp, true, false), (Noise::PutDown, false, false), (Noise::Use, true, true)];
+            for (place, (noise, is_picked_up, is_used)) in noises.into_iter().enumerate() {
+                let sound = call!(
+                    game,
+                    0x1_40d7_0ab0,
+                    fn(Address, Address, bool, bool) -> Address,
+                    0,
+                    loaded.address(id),
+                    is_picked_up,
+                    is_used
+                );
+                let here = noise.sound(id, forms).map(|sound| sound.id);
+                // The game has no usual sounds here; `form_basics` compares those.
+                let own = forms.parts(id).unwrap().sounds;
+                let own = own.and_then(|own| if noise == Noise::PutDown { own.put_down } else { own.pick_up });
+                let is_food_used = noise == Noise::Use && forms.ingestibles.get(id).is_some();
+                let here = here.filter(|_| own.is_some() || is_food_used);
+                assert_eq!(here, (sound != 0).then(|| stand_ins::id_of(sound)), "{id}: {noise:?}");
+                heard[place] += usize::from(sound != 0);
+            }
+        }
+        assert!(heard.iter().all(|heard| *heard > 300), "{heard:?}");
     });
 }

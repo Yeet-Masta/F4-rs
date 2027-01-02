@@ -30,13 +30,15 @@ use f4_forms::{
     part::Part,
     projectile::Projectile,
     race::Race,
+    sound::Sound,
 };
 use f4_oracle::{data, game::Game, records::GameForm};
 
 use super::{Address, locked, read, write, zeros};
 
 /// The types of records that are read for these tests.
-const READ: [Tag; 28] = [
+const READ: [Tag; 29] = [
+    Sound::TAG,
     ActorValue::TAG,
     Keyword::TAG,
     Global::TAG,

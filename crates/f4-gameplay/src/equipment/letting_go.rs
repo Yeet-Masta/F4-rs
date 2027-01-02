@@ -57,6 +57,27 @@ impl<'b, B: Body> Dressing<'_, 'b, B> {
         &mut self,
         leaving: Leaving,
         judge: &(impl Judge + ?Sized),
+        leave: impl FnMut(&mut Inventory, &Holder, Removal<'_>, &mut Exchange<'b>),
+    ) {
+        let Leaving { object, stack, .. } = leaving;
+        self.give_up(leaving, leave);
+        if self.wearer.is_player() || self.wearer.is_dead() {
+            return;
+        }
+        self.gear.forget(object, stack.unwrap_or(0));
+        if weapon_kind(object, self.forms()).is_some() && !self.wearer.is_fighting {
+            let best = best_weapon(self.inventory, self.wearer.race, None, false, judge, self.forms());
+            if let Some(best) = best.filter(|best| !is_worn(self.inventory, best.weapon)) {
+                let best = PutOn::new(best.weapon, best.stack);
+                self.put_on(&PutOn { may_wait: true, is_heard: true, ..best });
+            }
+        }
+    }
+
+    /// Takes things off if nothing like them is left, and lets `leave` take them out of the inventory.
+    pub(super) fn give_up(
+        &mut self,
+        leaving: Leaving,
         mut leave: impl FnMut(&mut Inventory, &Holder, Removal<'_>, &mut Exchange<'b>),
     ) {
         let Leaving { object, count, stack } = leaving;
@@ -85,17 +106,6 @@ impl<'b, B: Body> Dressing<'_, 'b, B> {
         }
         if has_any {
             self.tell(Deed::Listed(object));
-        }
-        if self.wearer.is_player() || self.wearer.is_dead() {
-            return;
-        }
-        self.gear.forget(object, stack.unwrap_or(0));
-        if weapon_kind(object, self.forms()).is_some() && !self.wearer.is_fighting {
-            let best = best_weapon(self.inventory, self.wearer.race, None, false, judge, self.forms());
-            if let Some(best) = best.filter(|best| !is_worn(self.inventory, best.weapon)) {
-                let best = PutOn::new(best.weapon, best.stack);
-                self.put_on(&PutOn { may_wait: true, is_heard: true, ..best });
-            }
         }
     }
 

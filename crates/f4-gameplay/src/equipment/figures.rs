@@ -193,7 +193,9 @@ impl Clothing {
 ///
 /// It does not matter while they ride, or if nothing can hurt them.
 pub fn is_overloaded(weight: f32, can_carry: f32) -> bool {
-    weight as u32 > can_carry as u32
+    // As in the original, who can carry less than nothing by some magic carries a huge amount.
+    let whole = |weight: f32| weight as i64 as u32;
+    whole(weight) > whole(can_carry)
 }
 
 /// How far somebody reaches with their fists.

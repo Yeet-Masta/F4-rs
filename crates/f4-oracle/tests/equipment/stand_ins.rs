@@ -428,28 +428,6 @@ extern "win64" fn add(to: Address, object: Address, extra: &Address, count: u32)
     }
 }
 
-/// `Actor::RemoveItem`, which only takes all of some ammunition here that stands for another one.
-extern "win64" fn remove(from: Address, handle: &mut u32, removal: Address) -> Address {
-    type Remove = unsafe extern "win64" fn(Address, Address, u32, u32, bool) -> u32;
-    let (object, mut left): (Address, u32) = (read(removal, 0x20), read(removal, 0x28));
-    // SAFETY: this is called by the game, so it is there: `BGSInventoryList::RemoveItem`.
-    let take = unsafe { std::mem::transmute::<usize, Remove>(0x1_401a_bfb0) };
-    if left > 0 {
-        did(Deed::Listed(id_of(object)));
-    }
-    while left > 0 {
-        // SAFETY: as above. The first stack is there as long as there is something.
-        let taken = unsafe { take(read(from, super::person::INVENTORY), object, FIRST_STACK, left, false) };
-        if taken == 0 {
-            break;
-        }
-        left -= taken.min(left);
-    }
-    *handle = 0;
-    std::ptr::from_mut(handle).expose_provenance()
-}
-const FIRST_STACK: u32 = 0;
-
 /// What lies in the world: a reference that the game finds by its number.
 pub static LYING: Mutex<Address> = Mutex::new(0);
 
@@ -724,11 +702,10 @@ pub fn replace(game: &mut Game) {
 }
 
 /// The functions that somebody has in their table, by their place in it.
-pub const OWN: [(usize, *const ()); 10] = [
+pub const OWN: [(usize, *const ()); 9] = [
     (0x7f0, fights as *const ()),
     (0x190, itself as *const ()),
     (0x488, race as *const ()),
-    (0x368, remove as *const ()),
     (0x600, is_dead as *const ()),
     (0x630, hear as *const ()),
     (0x778, count_ammo as *const ()),

@@ -22,6 +22,8 @@ mod putting_on;
 mod queue;
 pub mod rules;
 mod taking_off;
+#[cfg(test)]
+mod tests;
 
 pub use putting_on::PutOn;
 pub use putting_on::Worn;
@@ -39,6 +41,7 @@ use f4_forms::{
     keyword::Keyword,
     magic::{Enchantment, Ingestible},
     race::Race,
+    sound::Sound,
 };
 
 use crate::inventory::{
@@ -316,6 +319,21 @@ pub enum Noise {
     Use,
     /// That of a lamp in the hand, for which the game has one sound.
     Lamp,
+}
+
+impl Noise {
+    /// The sound that it is for something. That of a lamp is not among the forms: the game finds it by its name.
+    pub fn sound(self, object: FormId, forms: &Forms) -> Option<Link<Sound>> {
+        match self {
+            Self::PickUp => forms.pick_up_sound(object),
+            Self::PutDown => forms.put_down_sound(object),
+            Self::Use => match forms.ingestibles.get(object) {
+                Some(food) => food.data.use_sound,
+                None => forms.pick_up_sound(object),
+            },
+            Self::Lamp => None,
+        }
+    }
 }
 
 /// What others have to do, or have to hear of.

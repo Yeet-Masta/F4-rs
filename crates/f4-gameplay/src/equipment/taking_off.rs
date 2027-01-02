@@ -3,9 +3,10 @@
 use f4_forms::{FormId, Link, combat::EquipSlot, equipment::Weapon, instance::Assembly};
 
 use super::{
-    Body, Deed, Dressing, InUse, Message, Noise, Place, PutOn, Waiting, is_changed, made_weapon, mark_in, slot_of,
+    Body, Deed, Dressing, InUse, Message, Noise, Place, PutOn, Waiting, is_changed, letting_go::Leaving, made_weapon,
+    mark_in, slot_of,
 };
-use crate::inventory::{Held, Marks, Particulars, Stack, Wearing, moving::Removal, worth::Carried};
+use crate::inventory::{Held, Marks, Particulars, Stack, Wearing, worth::Carried};
 
 /// What is to be taken off.
 #[derive(Clone, Debug, PartialEq)]
@@ -210,15 +211,10 @@ impl<B: Body> Dressing<'_, '_, B> {
             // The weapon itself is not in use any more.
             if !self.gear.in_use().iter().any(|item| item.ammo == Some(ammo)) {
                 if self.special.is_stand_in(Some(ammo)) {
-                    let count = self.inventory.count(ammo);
-                    self.inventory.discard(
-                        self.wearer.holder,
-                        Removal { object: ammo, count, stacks: &[] },
-                        self.exchange,
-                    );
-                    if count > 0 {
-                        self.tell(Deed::Listed(ammo));
-                    }
+                    let all = Leaving { object: ammo, count: u32::MAX, stack: None };
+                    self.give_up(all, |inventory, holder, removal, exchange| {
+                        inventory.discard(holder, removal, exchange);
+                    });
                 } else {
                     self.take_off(&TakeOff { slot: wanted.slot, is_heard: true, ..TakeOff::new(ammo) });
                 }

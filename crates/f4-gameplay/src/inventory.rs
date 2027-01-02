@@ -14,7 +14,7 @@
 pub mod extra;
 pub mod filling;
 #[cfg(test)]
-mod made_up;
+pub(crate) mod made_up;
 pub mod moving;
 pub mod stack;
 pub mod trade;

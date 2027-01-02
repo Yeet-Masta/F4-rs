@@ -280,6 +280,8 @@ impl<'a> Person<'a> {
         const REMOVE_ALL_WORN: usize = 0x3a8;
         const SET_FIXED: usize = 0x390;
         const WEAR_OUTFIT: usize = 0x370;
+        const REMOVE: usize = 0x368;
+        const DROP: usize = 0x758;
         const GET_BODY: [usize; 2] = [0x508, 0x510];
 
         let forms = &loaded.forms;
@@ -297,6 +299,8 @@ impl<'a> Person<'a> {
         table[REMOVE_ALL_WORN / 8] = 0x1_40d8_e5c0;
         table[SET_FIXED / 8] = 0x1_40da_45c0;
         table[WEAR_OUTFIT / 8] = 0x1_40dc_0310;
+        table[REMOVE / 8] = 0x1_40da_dd90;
+        table[DROP / 8] = if is_player { 0x1_40e9_eca0 } else { 0x1_40d8_ee10 };
         for place in GET_BODY {
             table[place / 8] = body_of as *const () as usize;
         }

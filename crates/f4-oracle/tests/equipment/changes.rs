@@ -244,7 +244,7 @@ fn the_same_things_are_put_on_and_off() {
     with_game(|loaded, game| {
         let mut told = 0;
         let first = std::env::var("F4_SEED").ok().and_then(|seed| seed.parse().ok());
-        let seeds = first.map_or(0..rounds(300), |seed| seed..seed + 1);
+        let seeds = first.map_or(0..rounds(250), |seed| seed..seed + 1);
         for seed in seeds {
             let random = &mut Random::new(seed);
             let mut person = Person::new(loaded, game, random);

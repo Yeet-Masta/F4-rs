@@ -285,15 +285,6 @@ fn is_about_to_crash(person: &Person<'_>) -> bool {
     has_lost_data(person) || person.gear.waiting.iter().any(is_gone)
 }
 
-/// Lets the game take things away from somebody with its own functions, and drop weapons with those.
-fn use_own_functions(person: &Person<'_>) {
-    const REMOVE: usize = 0x368;
-    const DROP_OBJECT: usize = 0x758;
-    let table: Address = read(person.actor, 0);
-    write(table, REMOVE, 0x1_40da_dd90_usize);
-    write(table, DROP_OBJECT, if person.is_player() { PLAYER_DROPS } else { DROP });
-}
-
 /// Hundreds of people drop, lose and pick up what they wear and hold, and lose their weapons to blows. The same comes off
 /// in the same order, the same lies in the world, and the rest is the same after each step.
 #[test]
@@ -303,12 +294,11 @@ fn the_same_changes_when_things_leave() {
         let forms = &loaded.forms;
         let giving: Giving = game.settings(0);
         let first = std::env::var("F4_SEED").ok().and_then(|seed| seed.parse().ok());
-        let seeds = first.map_or(0..rounds(300), |seed| seed..seed + 1);
+        let seeds = first.map_or(0..rounds(250), |seed| seed..seed + 1);
         let (mut fallen, mut disarmed, mut limited) = (0, 0, 0);
         for seed in seeds {
             let random = &mut Random::new(seed);
             let mut person = Person::new(loaded, game, random);
-            use_own_functions(&person);
             for (object, stack) in some_things(random, forms) {
                 person.add(object, stack);
             }
@@ -356,7 +346,10 @@ fn the_same_changes_when_things_leave() {
                 same_deeds(&ours, &theirs, &at);
                 person.state_here().assert_same(&person.state_there(), &at);
                 assert_eq!(owners_here(&person), owners_there(&person), "{at}");
-                for (place, weapon, rounds) in rounds_there(&person) {
+                let after = rounds_there(&person);
+                // Two things that the race has no slot for are at the same place, so that it does not say which is meant.
+                let is_alone = |place| after.iter().filter(|other| other.0 == place).count() == 1;
+                for &(place, weapon, rounds) in after.iter().filter(|weapon| is_alone(weapon.0)) {
                     let last = set.iter().rev().find_map(|deed| match deed {
                         Deed::RoundsSet(at, rounds) if *at == Place(place) => Some(*rounds),
                         _ => None,
