@@ -1029,10 +1029,12 @@ impl Cast {
         };
         // SAFETY: as above.
         unsafe {
-            let flies = if scene.falls_from_sky { 2 } else { [0, 5][stage.random as usize % 2] };
             write(
                 actor + place::POSTURE,
-                u32::from(life.state.number()) << 17 | knock << 21 | flies << 14 | bit(scene.is_swimming, 10),
+                u32::from(life.state.number()) << 17
+                    | knock << 21
+                    | stage.fly_state() << 14
+                    | bit(scene.is_swimming, 10),
             );
             write(actor + place::MORE_POSTURE, interacting << 18 | bit(scene.is_in_paired_animation, 21) | 0x3a00);
             let flags = [(scene.ignores_friendly_hits, 20), (stage.back.is_disabled, 11)];

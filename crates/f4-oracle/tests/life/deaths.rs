@@ -28,6 +28,7 @@ enum Act {
     HoldDeath(bool),
     ReleaseDeath(bool),
     ForgetBlows,
+    WaitForDeath(f32),
     Recover { before: f32, change: f32 },
     Harm(Harm),
     Return(bool),
@@ -124,7 +125,10 @@ impl Theirs<'_> {
                 call!(self, 0x1_40e7_9ca0, fn(usize, bool, usize), process, by_script, actor);
             }
             Act::ForgetBlows if has_process => call!(self, 0x1_40e7_9d20, fn(usize), process),
-            Act::HoldDeath(_) | Act::ReleaseDeath(_) | Act::ForgetBlows => {}
+            Act::WaitForDeath(seconds) if has_process => {
+                call!(self, 0x1_40e7_a670, fn(usize, usize, f32), process, actor, seconds);
+            }
+            Act::WaitForDeath(_) | Act::HoldDeath(_) | Act::ReleaseDeath(_) | Act::ForgetBlows => {}
             Act::Recover { before, change } => call!(self, 0x1_40e0_7860, fn(usize, f32, f32), actor, before, change),
             Act::Harm(harm) => {
                 IS_INVULNERABLE.set(harm.is_invulnerable);
@@ -182,6 +186,7 @@ extern "win64" fn difficulty_factor(_: u32, _: usize, _: bool) -> f32 {
 
 fn ours(rules: &Rules, life: &mut Life, stage: &mut Stage, act: Act) -> Option<bool> {
     let (who, scene, back, reset) = (stage.subject, stage.scene, stage.back, stage.reset);
+    let flies = stage.fly_state() != 0;
     let mut actor = ActorLife { rules, who: &who, life, others: stage };
     match act {
         Act::SetState(state) => actor.set_state(state),
@@ -203,6 +208,7 @@ fn ours(rules: &Rules, life: &mut Life, stage: &mut Stage, act: Act) -> Option<b
                 near.deferral.forget();
             }
         }
+        Act::WaitForDeath(seconds) => actor.wait_for_death(seconds, flies),
         Act::Recover { before, change } => actor.recover(before, change),
         Act::Harm(harm) => return Some(actor.harm(&harm)),
         Act::Return(resets) => actor.resurrect(resets, &back),
@@ -216,7 +222,7 @@ fn ours(rules: &Rules, life: &mut Life, stage: &mut Stage, act: Act) -> Option<b
 fn random_act(random: &mut Random, stage: &Stage) -> Act {
     let attacker = (!chance(random, 6)).then(|| stage.keys[random.below(PEOPLE as u32) as usize]);
     let flag = chance(random, 2);
-    match random.below(27) {
+    match random.below(29) {
         0..3 => Act::SetState(LifeState::ALL[random.below(9) as usize]),
         3..10 => {
             Act::Kill(Kill { attacker, damage: random.between(0.0, 90.0), is_told: flag, is_limp: chance(random, 3) })
@@ -249,6 +255,7 @@ fn random_act(random: &mut Random, stage: &Stage) -> Act {
         }),
         22 | 23 => Act::Return(flag),
         24 => Act::ClearBody,
+        25 | 26 => Act::WaitForDeath(random.between(0.0, 4.0)),
         _ => Act::Reset,
     }
 }
@@ -356,7 +363,8 @@ fn the_same_follows_from_lives_and_deaths() {
             }
         }
     }
-    assert!(seen.len() > 100, "{seen:?}");
+    // All deeds, news and animations, and all that can happen.
+    assert!(seen.len() >= 188, "{}: {seen:?}", seen.len());
     let mut seen: Vec<_> = seen.into_iter().collect();
     seen.sort_by_key(|(_, count)| *count);
     println!("{} kinds: {seen:?}", seen.len());

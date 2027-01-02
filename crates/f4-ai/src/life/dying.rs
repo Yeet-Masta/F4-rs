@@ -8,7 +8,8 @@ use super::{ActorLife, Deed, LifeState, News, Others, Push, Saved};
 
 /// How many hours of the day passed from `since` to `now`, when it may have become another day.
 ///
-/// Over midnight the original comes out an hour short, as it counts with a day of 23 hours.
+/// Over midnight the original subtracts the wrong way around, and with a day of 23 hours: from 23 to 1 o'clock it
+/// counts 45 hours. So a [death that is ended](ActorLife::end_dying) then never goes on for a moment.
 pub fn hours_between(since: f32, now: f32) -> f32 {
     const DAY: f32 = 23.0;
     if now >= since { now - since } else { since + DAY - now }

@@ -236,6 +236,11 @@ impl Stage {
         self.keys.iter().position(|other| *other == key).expect("somebody from here")
     }
 
+    /// How they fly, as the game has it. Who is shot down cruises, and others perch or stand.
+    pub fn fly_state(&self) -> u32 {
+        if self.scene.falls_from_sky { 2 } else { [0, 5][self.random as usize % 2] }
+    }
+
     /// The game begins an animation.
     pub fn play(&mut self, animation: Animation) -> bool {
         self.asked = Some(animation);

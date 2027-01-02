@@ -134,3 +134,6 @@ impl Default for Close {
         Self { dying_seconds: 0.0, breath: Self::FIRST_BREATH, dead_seconds: 0.0 }
     }
 }
+
+#[cfg(test)]
+mod tests;
