@@ -15,7 +15,7 @@ use f4_oracle::{
     numbers::{number, same},
     records::GameForm,
 };
-use f4_save::{FormNumbers, Reader, Writer};
+use f4_save::{ChangedObject, Extra, FormNumbers, Reader, ReferenceChanges, Writer};
 use f4_world::{ActorKey, Reference, References};
 use proptest::{
     prelude::*,
@@ -25,7 +25,7 @@ use proptest::{
 
 use crate::{
     actor::{self, Made, World, world},
-    buffer::{self, Loading, Saving},
+    buffer::{self, Saving},
 };
 
 /// Something that happens to values.
@@ -267,14 +267,19 @@ fn compare(game: &Game, forms: &Forms, made: &Made, values: &Values) -> Result<(
             *((made.high + 0x5c) as *const [u32; 5]),
         )
     };
+    // Objects that are no actors have the same in their extra data, which can be read on its own.
+    const ACTOR_VALUES: u8 = 0xc2;
+    let there = [&[1 << 2, ACTOR_VALUES], saving.written()].concat();
     let mut numbers = FormNumbers::default();
-    let mut writer = Writer::new(&mut numbers);
-    values.stored.save(&mut writer);
-    let saved = writer.finish();
-    let there = StoredValues::load(&mut Reader::new(saving.written(), &numbers, 0), forms).unwrap();
+    let reader = Reader::new(&there, &numbers, 68);
+    let mut object = ChangedObject::read(FormId(0x1_0000), ReferenceChanges::GAME_ONLY, reader).unwrap();
+    let Some([Extra::ActorValues(saved)]) = object.reference.extra.as_deref_mut() else { panic!("{object:?}") };
     // First as something that one can read.
-    prop_assert_eq!(format!("{:?}", values.stored), format!("{there:?}"));
-    prop_assert_eq!(&*saved, saving.written());
+    prop_assert_eq!(format!("{:?}", values.stored), format!("{:?}", StoredValues::from_saved(saved, forms)));
+    *saved = values.stored.saved();
+    let mut writer = Writer::new(&mut numbers);
+    object.write(&mut writer);
+    prop_assert_eq!(writer.finish(), there);
     let ours = values.apart.map(|changes| [changes.permanent, changes.temporary, changes.damage].map(f32::to_bits));
     prop_assert_eq!(ours, apart, "health, action points, stamina and rads");
     prop_assert_eq!(values.is_damaged, [21, 22, 23, 24].map(|bit| flags >> bit & 1 != 0));
@@ -401,13 +406,6 @@ fn check(
         compare(&game, &forms, &made, &values)?;
     }
 
-    // What was saved can be loaded by both.
-    let mut numbers = FormNumbers::default();
-    let mut writer = Writer::new(&mut numbers);
-    values.stored.save(&mut writer);
-    let saved = writer.finish();
-    let loaded = StoredValues::load(&mut Reader::new(&saved, &numbers, 0), &forms).unwrap();
-    prop_assert_eq!(format!("{loaded:?}"), format!("{:?}", values.stored));
     Ok(kinds)
 }
 
@@ -533,25 +531,4 @@ proptest! {
         };
         f4_oracle::assert_same!(Traits::from_bits_retain(flags).limit(value), original);
     }
-}
-
-/// What the game loads from what this side saved.
-#[test]
-#[ignore = "needs the game's executable"]
-fn the_game_loads_changes() {
-    let game = game();
-    let changes = f4_ai::values::Changes { permanent: 1.5, temporary: -2.0, damage: f32::MIN_POSITIVE };
-    let mut numbers = FormNumbers::default();
-    let mut writer = Writer::new(&mut numbers);
-    changes.save(&mut writer);
-    let saved = writer.finish();
-    let mut loaded = [0.0f32; 3];
-    // SAFETY: the signature of `LoadValueData` for modifiers.
-    unsafe {
-        game.function::<unsafe extern "win64" fn(&mut Loading<'_>, &mut [f32; 3])>(0x140e27740)(
-            &mut Loading::new(&saved),
-            &mut loaded,
-        );
-    }
-    assert_eq!(loaded, [changes.permanent, changes.temporary, changes.damage]);
 }

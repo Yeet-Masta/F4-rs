@@ -5,7 +5,6 @@ use f4_oracle::{
     game::{Game, game},
     numbers::{many_cases, number, same},
 };
-use f4_save::{FormNumbers, Reader, Writer};
 use f4_world::{Clock, TimeStamp, Timer};
 use proptest::prelude::*;
 
@@ -36,11 +35,9 @@ fn timer(length: Option<f32>, start: f32) -> (Timer, Original) {
     }
 }
 
-fn written(write: impl FnOnce(&mut Writer<'_>)) -> Vec<u8> {
-    let mut numbers = FormNumbers::default();
-    let mut writer = Writer::new(&mut numbers);
-    write(&mut writer);
-    writer.finish()
+/// The bytes of a timer in a save.
+fn bytes(saved: [f32; 2]) -> Vec<u8> {
+    saved.iter().flat_map(|number| number.to_le_bytes()).collect()
 }
 
 /// Any number of seconds, and often one of a few, so that two are sometimes the same.
@@ -66,25 +63,27 @@ proptest! {
             let part: unsafe extern "win64" fn(&Original) -> f32 = game.function(0x1411d01e0);
             assert_same!(ours.part(now), part(&original));
 
-            let mut saving = Saving::new();
             let save: unsafe extern "win64" fn(&Original, &mut Saving) = game.function(0x140e8f060);
-            save(&original, &mut saving);
-            let saved = written(|writer| ours.save(writer, now));
-            prop_assert_eq!(&*saved, saving.written());
+            let saved_there = |timer| {
+                let mut saving = Saving::new();
+                save(timer, &mut saving);
+                saving.written().to_vec()
+            };
+            let saved = ours.saved(now);
+            prop_assert_eq!(bytes(saved), saved_there(&original));
 
             let later = clock(&game, later);
             let mut loaded = [0.0; 2];
             let load: unsafe extern "win64" fn(&mut Original, &mut Loading<'_>) = game.function(0x140e8f110);
-            load(&mut loaded, &mut Loading::new(&saved));
-            let ours_loaded = Timer::load(&mut Reader::new(&saved, &FormNumbers::default(), 0), later).unwrap();
+            load(&mut loaded, &mut Loading::new(&bytes(saved)));
+            let ours_loaded = Timer::from_saved(saved, later);
             assert_same!(ours_loaded.part(later), part(&loaded));
             prop_assert_eq!(ours_loaded.is_started(), loaded[1] > f32::MIN);
 
             let merge: unsafe extern "win64" fn(usize, &mut Original, &Original) = game.function(0x1409bbbd0);
             merge(0, &mut other_original, &original);
             let sooner = other.sooner(ours);
-            save(&other_original, { saving = Saving::new(); &mut saving });
-            prop_assert_eq!(&*written(|writer| sooner.save(writer, later)), saving.written());
+            prop_assert_eq!(bytes(sooner.saved(later)), saved_there(&other_original));
         }
     }
 
@@ -108,12 +107,12 @@ proptest! {
             let mut saving = Saving::new();
             let save: unsafe extern "win64" fn(&f32, &mut Saving) = game.function(0x140e8f180);
             save(&original, &mut saving);
-            let saved = written(|writer| ours.save(writer, now));
-            prop_assert_eq!(&*saved, saving.written());
+            let saved = ours.saved(now);
+            prop_assert_eq!(&saved.to_le_bytes(), saving.written());
             let mut loaded = 0.0;
             let load: unsafe extern "win64" fn(&mut f32, &mut Loading<'_>) = game.function(0x140e8f200);
-            load(&mut loaded, &mut Loading::new(&saved));
-            let ours = TimeStamp::load(&mut Reader::new(&saved, &FormNumbers::default(), 0), now).unwrap();
+            load(&mut loaded, &mut Loading::new(&saved.to_le_bytes()));
+            let ours = TimeStamp::from_saved(saved, now);
             prop_assert!(same(ours.elapsed(now), elapsed(&loaded)));
         }
     }

@@ -2,11 +2,11 @@
 
 use std::ops::{Index, IndexMut};
 
-use f4_formats::Result;
 use f4_forms::{Forms, Link, actor_value::ActorValue};
-use f4_save::{Reader, Writer};
-
-use crate::saved::{read_count, write_count};
+use f4_save::{
+    actor::Modifiers,
+    extra::{ActorValues, BaseValue, ValueModifiers},
+};
 
 /// Which of the changes of a value is meant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,22 +40,17 @@ impl Changes {
     pub fn is_nothing(&self) -> bool {
         *self == Self::default()
     }
+}
 
-    /// Writes them in the order of the layers.
-    pub fn save(&self, writer: &mut Writer<'_>) {
-        for change in [self.permanent, self.temporary, self.damage] {
-            writer.bytes(change.to_le_bytes());
-        }
+impl From<Modifiers> for Changes {
+    fn from(Modifiers { permanent, temporary, damage }: Modifiers) -> Self {
+        Self { permanent, temporary, damage }
     }
+}
 
-    /// Reads what [`save`](Self::save) wrote.
-    ///
-    /// # Errors
-    ///
-    /// If there is not enough data left.
-    pub fn load(reader: &mut Reader<'_>) -> Result<Self> {
-        let [permanent, temporary, damage] = reader.read()?;
-        Ok(Self { permanent, temporary, damage })
+impl From<Changes> for Modifiers {
+    fn from(Changes { permanent, temporary, damage }: Changes) -> Self {
+        Self { permanent, temporary, damage }
     }
 }
 
@@ -131,27 +126,28 @@ impl StoredValues {
         self.changes.retain(|(link, _)| *link != value);
     }
 
-    /// Writes all bases, then all changes.
-    pub fn save(&self, writer: &mut Writer<'_>) {
-        write_count(writer, self.bases.len());
-        for (value, base) in &self.bases {
-            writer.form(value.id);
-            writer.bytes(base.to_le_bytes());
-        }
-        write_count(writer, self.changes.len());
-        for (value, changes) in &self.changes {
-            writer.form(value.id);
-            changes.save(writer);
-        }
+    /// What saves have for them.
+    pub fn saved(&self) -> ActorValues {
+        let bases = self.bases.iter().map(|&(value, base)| BaseValue { value: value.id, base });
+        let modifiers = self.changes.iter().map(|&(value, Changes { permanent, temporary, damage })| ValueModifiers {
+            value: value.id,
+            permanent,
+            temporary,
+            damage,
+        });
+        ActorValues { bases: bases.collect(), modifiers: modifiers.collect() }
     }
 
-    /// Reads what [`save`](Self::save) wrote. Values that are not in `forms` anymore are left out.
-    ///
-    /// # Errors
-    ///
-    /// If the data is broken.
-    pub fn load(reader: &mut Reader<'_>, forms: &Forms) -> Result<Self> {
-        Ok(Self { bases: load_list(reader, forms, Reader::read)?, changes: load_list(reader, forms, Changes::load)? })
+    /// The values that [`saved`](Self::saved) gave. Those that are not in `forms` anymore are left out.
+    pub fn from_saved(saved: &ActorValues, forms: &Forms) -> Self {
+        let bases = saved.bases.iter().map(|&BaseValue { value, base }| (Link::new(value), base));
+        let changes = saved.modifiers.iter().map(|&ValueModifiers { value, permanent, temporary, damage }| {
+            (Link::new(value), Changes { permanent, temporary, damage })
+        });
+        Self {
+            bases: bases.filter(|(value, _)| forms.get(*value).is_some()).collect(),
+            changes: changes.filter(|(value, _)| forms.get(*value).is_some()).collect(),
+        }
     }
 }
 
@@ -166,26 +162,10 @@ fn set<T>(list: &mut Vec<(Link<ActorValue>, T)>, value: Link<ActorValue>, item: 
     }
 }
 
-fn load_list<'a, T>(
-    reader: &mut Reader<'a>,
-    forms: &Forms,
-    load: impl Fn(&mut Reader<'a>) -> Result<T>,
-) -> Result<Vec<(Link<ActorValue>, T)>> {
-    let mut list = Vec::new();
-    for _ in 0..read_count(reader)? {
-        let value = Link::new(reader.form()?);
-        let item = load(reader)?;
-        if forms.get(value).is_some() {
-            list.push((value, item));
-        }
-    }
-    Ok(list)
-}
-
 #[cfg(test)]
 mod tests {
     use f4_forms::{FormId, Forms, Link};
-    use f4_save::{FormNumbers, Reader, Writer};
+    use f4_save::extra::BaseValue;
 
     use super::{Changes, StoredValues};
     use crate::values::Known;
@@ -197,16 +177,9 @@ mod tests {
         values.set_base(Known::Luck.link(), 4.0);
         values.set_changes(Known::Luck.link(), Changes { damage: -1.0, ..Changes::default() });
 
-        let mut numbers = FormNumbers::default();
-        let mut writer = Writer::new(&mut numbers);
-        values.save(&mut writer);
-        let data = writer.finish();
-        // Two bases, and the first one with the number of its form in the first plugin.
-        assert_eq!(data[..8], [2 << 2, 0x40, 0x12, 0x34, 0, 0, 0x40, 0x40]);
-
-        let mut reader = Reader::new(&data, &numbers, 0);
-        let loaded = StoredValues::load(&mut reader, &Forms::default()).unwrap();
-        reader.finish().unwrap();
+        let saved = values.saved();
+        assert_eq!(saved.bases[0], BaseValue { value: FormId(0x1234), base: 3.0 });
+        let loaded = StoredValues::from_saved(&saved, &Forms::default());
         values.forget_base(Link::new(FormId(0x1234)));
         assert_eq!(loaded, values);
     }

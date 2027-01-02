@@ -13,16 +13,13 @@ use std::{
 };
 
 use f4_core::random::Random;
-use f4_formats::Result;
 use f4_forms::{
     Any, Forms, Link,
     actor_value::ActorValue,
     magic::Spell,
     perk::{Operand, Perk, PerkChange, PerkEffect, PerkEntry, PerkOperation},
 };
-use f4_save::{Reader, Writer};
-
-use crate::saved::{read_count, write_count};
+use f4_save::actor::{self as saved, PerkRank, TemporaryPerk};
 
 /// Where in the game perks are asked about something: the [`place`](PerkChange::place) of their entries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -197,50 +194,33 @@ impl Perks {
         })
     }
 
-    /// Writes ranks, then what was given for good, then what was given for a time. What the record gives is not saved.
-    pub fn save(&self, writer: &mut Writer<'_>) {
-        write_count(writer, self.ranks.len());
-        for (perk, rank) in &self.ranks {
-            writer.form(perk.id);
-            writer.bytes([*rank]);
-        }
-        write_count(writer, self.permanent.len());
-        for perk in &self.permanent {
-            writer.form(perk.id);
-        }
-        write_count(writer, self.temporary.len());
-        for (perk, count) in &self.temporary {
-            writer.form(perk.id);
-            writer.bytes(count.to_le_bytes());
+    /// What saves have for them. What the record gives is not saved.
+    pub fn saved(&self) -> saved::Perks {
+        let ranks = self.ranks.iter().map(|&(perk, rank)| PerkRank { perk: perk.id, rank });
+        let temporary = self.temporary.iter().map(|&(perk, givers)| TemporaryPerk { perk: perk.id, givers });
+        saved::Perks {
+            ranks: ranks.collect(),
+            permanent: self.permanent.iter().map(|perk| perk.id).collect(),
+            temporary: temporary.collect(),
         }
     }
 
-    /// Reads what [`save`](Self::save) wrote, for somebody whose record has the perks `recorded`. Perks that are in no
-    /// plugin anymore are left out. Then [`apply_all_again`](Self::apply_all_again) is needed.
-    ///
-    /// # Errors
-    ///
-    /// If the data is broken.
-    pub fn load(
-        reader: &mut Reader<'_>,
+    /// The perks that [`saved`](Self::saved) gave, for somebody whose record has the perks `recorded`. Those that are
+    /// not in `forms` anymore are left out. Then [`apply_all_again`](Self::apply_all_again) is needed.
+    pub fn from_saved(
+        saved: &saved::Perks,
         forms: &Forms,
         recorded: impl IntoIterator<Item = (Link<Perk>, u8)>,
-    ) -> Result<Self> {
-        let mut perks = Self::new(recorded);
-        let is_there = |perk: Link<Perk>| forms.get(perk).is_some();
-        for _ in 0..read_count(reader)? {
-            perks.ranks.push((Link::new(reader.form()?), reader.read()?));
+    ) -> Self {
+        let is_there = |perk: &Link<Perk>| forms.get(*perk).is_some();
+        let ranks = saved.ranks.iter().map(|&PerkRank { perk, rank }| (Link::new(perk), rank));
+        let temporary = saved.temporary.iter().map(|&TemporaryPerk { perk, givers }| (Link::new(perk), givers));
+        Self {
+            ranks: ranks.filter(|(perk, _)| is_there(perk)).collect(),
+            permanent: saved.permanent.iter().map(|&perk| Link::new(perk)).filter(is_there).collect(),
+            temporary: temporary.filter(|(perk, _)| is_there(perk)).collect(),
+            ..Self::new(recorded)
         }
-        for _ in 0..read_count(reader)? {
-            perks.permanent.push(Link::new(reader.form()?));
-        }
-        for _ in 0..read_count(reader)? {
-            perks.temporary.push((Link::new(reader.form()?), reader.read()?));
-        }
-        perks.ranks.retain(|(perk, _)| is_there(*perk));
-        perks.permanent.retain(|perk| is_there(*perk));
-        perks.temporary.retain(|(perk, _)| is_there(*perk));
-        Ok(perks)
     }
 
     /// Gives a rank of a perk, or the next one, if the perk has that many.

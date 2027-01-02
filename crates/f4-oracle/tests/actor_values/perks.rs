@@ -16,7 +16,10 @@ use f4_oracle::{
     game::{Game, game},
     numbers::{number, same},
 };
-use f4_save::{FormNumbers, Reader, Writer};
+use f4_save::{
+    FormNumbers, Reader,
+    actor::{self as saved, PerkRank, TemporaryPerk},
+};
 use proptest::{prelude::*, sample::Index};
 
 use crate::{
@@ -202,6 +205,21 @@ fn people_have_their_perks() {
     assert!(compared > 100 && most > 2, "{compared}, {most}");
 }
 
+/// Reads the perks that the game saved.
+fn read(data: &[u8]) -> saved::Perks {
+    let numbers = FormNumbers::default();
+    let mut reader = Reader::new(data, &numbers, 68);
+    let ranks =
+        (0..reader.count().unwrap()).map(|_| PerkRank { perk: reader.form().unwrap(), rank: reader.read().unwrap() });
+    let ranks = ranks.collect();
+    let permanent = (0..reader.count().unwrap()).map(|_| reader.form().unwrap()).collect();
+    let temporary = (0..reader.count().unwrap())
+        .map(|_| TemporaryPerk { perk: reader.form().unwrap(), givers: reader.read().unwrap() })
+        .collect();
+    reader.finish().unwrap();
+    saved::Perks { ranks, permanent, temporary }
+}
+
 #[derive(Clone, Copy, Debug)]
 enum Act {
     Add(Option<u8>),
@@ -302,13 +320,10 @@ proptest! {
             let mut saving = Saving::new();
             // SAFETY: the signature of `Perks::SaveGame`.
             unsafe { game.function::<unsafe extern "win64" fn(*mut [usize; 3], &mut Saving)>(0x1409c9020)(this, &mut saving) };
-            let mut numbers = FormNumbers::default();
-            let mut writer = Writer::new(&mut numbers);
-            perks.save(&mut writer);
-            let saved = writer.finish();
-            prop_assert_eq!(&*saved, saving.written());
+            let saved = perks.saved();
+            prop_assert_eq!(&saved, &read(saving.written()));
 
-            let mut loaded = Perks::load(&mut Reader::new(&saved, &numbers, 0), forms, recorded).unwrap();
+            let mut loaded = Perks::from_saved(&saved, forms, recorded);
             for change in loaded.apply_all_again() {
                 let _again = loaded.apply(forms, change);
             }

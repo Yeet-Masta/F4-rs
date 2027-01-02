@@ -63,7 +63,7 @@ impl Machine {
 
     /// The first script on a thing that is a `class` or extends it. Scripts whose variables never change come last, and
     /// count only if `with_const` says so or if `class` is their own.
-    fn attached(&self, handle: Handle, class: ClassId, with_const: bool) -> Option<ObjectId> {
+    pub(super) fn attached(&self, handle: Handle, class: ClassId, with_const: bool) -> Option<ObjectId> {
         let mut constant = None;
         for &id in self.objects_on(handle) {
             let Some(object) = self.heap.objects.get(id) else { continue };
