@@ -71,11 +71,14 @@ impl Crowd {
         let whole = PieceKey { part: None, piece: 0 };
         for (character, Report { encounters, notices, changes }) in reports {
             events.extend(changes.into_iter().map(|[from, to]| Event::Changed { character, from, to }));
+            let mut known = BTreeSet::new();
             for encounter in encounters {
                 match encounter {
                     Encounter::Person(met) => {
                         let Some(other) = self.with_body(met.body) else { continue };
-                        events.push(Event::Met { character, other });
+                        if known.insert(other) {
+                            events.push(Event::Met { character, other });
+                        }
                         let [Some(one), Some(another)] = [character, other].map(|key| self.actors.get(key)) else {
                             continue;
                         };

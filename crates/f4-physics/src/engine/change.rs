@@ -417,6 +417,15 @@ impl Engine {
         }
     }
 
+    /// Lets only questions find a body from now on. Others go through it, and [triggers](crate::Body::is_trigger) do not notice
+    /// it.
+    pub fn make_ghost(&mut self, key: BodyKey) {
+        if let Some(body) = self.bodies.get_mut(key) {
+            body.is_ghost = true;
+            self.renew_contacts(key);
+        }
+    }
+
     /// Notices things that are farther away from a body, in units of the game, as if it could soon have a velocity.
     ///
     /// Without a margin, only the cells of the next step have room for the velocity.

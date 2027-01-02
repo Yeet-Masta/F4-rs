@@ -156,7 +156,7 @@ impl Course {
             feet: Vec3::ZERO,
             gap: 0.0,
             height: 0.0,
-            ground: Ground::default(),
+            ground: Ground { normal: Vec3::Z, ..Ground::default() },
             normal: Vec3::ZERO,
             footing: Contact::default(),
             is_rising: false,

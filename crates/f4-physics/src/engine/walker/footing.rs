@@ -209,7 +209,8 @@ impl<'a, O: Others> Footing<'a, O> {
         }
         // Nobody climbs on somebody's head.
         *surface = surface.turned_to(surface.normal.with_z(0.0));
-        self.encounters.push(Encounter::Person(Met { body: touch.body, point: touch.point, normal: touch.normal }));
+        let Touch { body, point, normal, distance, .. } = *touch;
+        self.encounters.push(Encounter::Person(Met { body, point, normal, distance }));
         let stands = self.last_velocity.xy().abs().max_element() <= STILL;
         if self.temper.is_immovable {
             surface.velocity = Vec3::ZERO;
@@ -457,8 +458,8 @@ impl<'a, O: Others> Steps<'a, O> {
                 }
                 let other = self.others.temper(body);
                 if other.is_some() {
-                    let Footfall { point, normal, .. } = footfall;
-                    self.encounters.push(Encounter::Person(Met { body, point, normal }));
+                    let Footfall { point, normal, distance, .. } = footfall;
+                    self.encounters.push(Encounter::Person(Met { body, point, normal, distance }));
                 }
                 if other.is_some_and(|other| other.is_immovable) {
                     footfall.body = None;

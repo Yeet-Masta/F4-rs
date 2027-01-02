@@ -147,6 +147,8 @@ pub struct Met {
     pub point: Vec3,
     /// The direction from them to whoever ran into them.
     pub normal: Vec3,
+    /// How much room is between both, in meters.
+    pub distance: f32,
 }
 
 /// When a [`ShapeWalker`] pushes what is in its way.
@@ -541,7 +543,9 @@ impl ShapeWalker {
             match self.find(engine, &touch, &self.touches, likeness::SAME) {
                 // Of two floors that are close together, the upper one carries them. In the original, it depends on the order
                 // in which its trees find them.
-                Some(known) if self.touches[known].distance <= touch.distance => {}
+                Some(known)
+                    if self.touches[known].own_part == touch.own_part
+                        && self.touches[known].distance <= touch.distance => {}
                 Some(known) => self.replace(known, touch, notices),
                 None => self.add(touch, notices),
             }
@@ -611,9 +615,9 @@ impl ShapeWalker {
 
     /// Finds out how hard it pushes what it touches, and tells whom it met.
     fn meet_others(&mut self, engine: &Engine, seconds: f32, manners: &mut impl Manners, notices: &mut Vec<Notice>) {
-        for &Touch { body, point, normal, .. } in &self.touches {
+        for &Touch { body, point, normal, distance, .. } in &self.touches {
             if manners.is_walker(engine, body) {
-                notices.push(Notice::Met(Met { body, point, normal }));
+                notices.push(Notice::Met(Met { body, point, normal, distance }));
                 continue;
             }
             if engine.firmness(body) != Firmness::Loose {

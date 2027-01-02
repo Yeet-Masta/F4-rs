@@ -203,7 +203,10 @@ impl Actor {
                     reports_hits: false,
                     starts_held: false,
                 };
-                engine.add(&System { bodies: vec![body], joints: Vec::new() }, &Default::default())
+                let system = engine.add(&System { bodies: vec![body], joints: Vec::new() }, &Default::default());
+                // They push things and notice triggers by themselves.
+                engine.bodies(system).to_vec().into_iter().for_each(|body| engine.make_ghost(body));
+                system
             }
             Kind::Body => engine.add_walker(shape, Material::default(), character.filter, MASS, place),
         };
@@ -577,10 +580,15 @@ impl Actor {
         (footing.sees_steps, footing.leg, footing.found.touches_leg) = (*sees_steps, leg, *touches_leg);
         let ground = walker.ground(engine, Vec3::NEG_Z, &mut footing);
         let mut found = footing.found;
-        if walker.touches().is_empty() {
+        // Who stands at somebody meets them already, even if they do not go there any more.
+        report.encounters.extend(footing.encounters.drain(..).filter(|met| matches!(met, Encounter::Person(_))));
+        let ground = if walker.touches().is_empty() {
             // Nobody asked what it is like then, so it is as it was.
             found.normal = self.course.normal;
-        }
+            Ground { hold: Hold::None, ..self.course.ground }
+        } else {
+            ground
+        };
         let surface = found.ground.map_or(0, |touch| touch.surface);
         self.support = found.support.map(|touch| Support { body: touch.body, normal: found.normal, surface });
         self.course.footing.can_jump = found.is_firm && self.course.stance == Stance::Ground;
@@ -617,7 +625,9 @@ impl Actor {
     /// Remembers somebody else who walked into them, if they have a real body. `met` is seen from the other one.
     pub(super) fn bump(&mut self, met: &Met, by: BodyKey, piece: Footfall) {
         if let Mover::Body { bumps, .. } = &mut self.mover {
-            bumps.push(Footfall { body: Some(by), point: met.point, normal: -met.normal, ..piece });
+            let Met { point, normal, distance, .. } = *met;
+            let point = point + normal * distance;
+            bumps.push(Footfall { body: Some(by), point, normal: -normal, distance, ..piece });
         }
     }
 
@@ -653,9 +663,6 @@ impl Actor {
         bumps.drain(..).for_each(|bump| steps.bumped(bump));
         walker.look(engine, extra, |engine, footfall| steps.keep(engine, footfall));
         let ground = walker.ground(engine, seconds);
-        if std::env::var_os("F4_DEBUG").is_some() {
-            println!("{ground:?} {:?}", walker.footfalls);
-        }
         let is_resting = engine.details(walker.body).is_some_and(super::super::body::Body::is_resting);
         // What they go up is ground for them, but does not count as holding them yet.
         let real = walker.footfalls.len();
@@ -666,9 +673,14 @@ impl Actor {
         report.encounters.append(&mut steps.encounters);
 
         self.support = support;
-        // In the air, what would carry them is level.
-        let level = if ground.hold == Hold::None { Vec3::Z } else { ground.normal };
-        self.stand(ground, normal.unwrap_or(level), false, false);
+        // In the air, and while nothing moves, they go on with the ground that they had. So who jumps from something that moves
+        // goes on with it.
+        let ground = if ground.hold == Hold::None || is_resting {
+            Ground { hold: ground.hold, ..self.course.ground }
+        } else {
+            ground
+        };
+        self.stand(ground, normal.unwrap_or(ground.normal), false, false);
         self.course.footing.can_jump = is_firm && self.course.stance == Stance::Ground || is_resting;
         report.changes.extend(self.decide(engine, seconds).changes);
         let velocity = Velocity { linear: self.course.velocity * METER, angular: spin };
@@ -683,7 +695,6 @@ impl Actor {
         self.find_feet(engine);
         if let Mover::Body { walker, .. } = &self.mover {
             self.course.moved = engine.motion(walker.body).map_or(Vec3::ZERO, |motion| motion.velocity);
-            self.course.push = None;
         }
         let leaning = self.character.leaning;
         if self.lean_seconds <= 0.0 || !leaning.pitches && !leaning.rolls && self.lean == Lean::default() {
@@ -808,3 +819,6 @@ fn under(engine: &Engine, walker: &BodyWalker, real: usize) -> (Option<Vec3>, Op
     let surface = engine.world.materials(last).first().map_or(0, |material| material.surface);
     (Some(normal), Some(Support { body: last, normal, surface }))
 }
+
+#[cfg(test)]
+mod tests;

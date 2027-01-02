@@ -9,7 +9,7 @@ use glam::{Quat, Vec3, Vec4};
 use crate::{
     original::{Columns, World, list, vector},
     original_controller::{at, flag},
-    original_walker::Contact,
+    original_walker::{Contact, Footfall},
     theirs::{Collided, SECONDS},
 };
 
@@ -20,11 +20,9 @@ pub mod field {
     pub const LENGTH: usize = 0x374;
     pub const HEIGHT: usize = 0x348;
     pub const STEP_HEIGHT: usize = 0x424;
-    pub const STEP_DEPTH: usize = 0x430;
     pub const PITCH: usize = 0x334;
     pub const ROLL: usize = 0x338;
     pub const LEAN_PART: usize = 0x33c;
-    pub const SHAPES: usize = 0x360;
 }
 
 /// Where a `bhkCharacterController` has its functions.
@@ -108,6 +106,57 @@ pub extern "win64" fn nothing(_: usize, _: usize, _: usize) -> usize {
     0
 }
 
+/// Something that a moving shape meets, a `hknpCollisionResult`.
+#[derive(Clone, Copy)]
+#[repr(C, align(16))]
+pub struct Result {
+    _place: [u32; 8],
+    fraction: f32,
+    _rest: [u32; 15],
+}
+
+const _: () = assert!(size_of::<Result>() == 0x60);
+
+/// `hkAlgorithm::quickSortRecursive`, in the same order. The original leaves its list and crashes if something has no number for
+/// where it is met, which happens with some meshes that were made badly.
+///
+/// # Safety
+///
+/// There has to be a list of results with these places.
+pub unsafe extern "win64" fn sort(results: *mut Result, mut first: i32, last: i32, _: i32) {
+    // SAFETY: the caller vouches for the list, and places stay between the first and the last one: all comparisons with what is
+    // no number are false, so that both ends stop there.
+    unsafe {
+        let fraction = |place: i32| (*results.offset(place as isize)).fraction;
+        loop {
+            let (mut low, mut high) = (first, last);
+            let middle = fraction((first + last) >> 1);
+            loop {
+                while fraction(low) < middle {
+                    low += 1;
+                }
+                while middle < fraction(high) {
+                    high -= 1;
+                }
+                if low <= high {
+                    results.offset(low as isize).swap(results.offset(high as isize));
+                    (low, high) = (low + 1, high - 1);
+                }
+                if low > high {
+                    break;
+                }
+            }
+            if first < high {
+                sort(results, first, high, 0);
+            }
+            if low >= last {
+                return;
+            }
+            first = low;
+        }
+    }
+}
+
 /// Stands for what asks whether somebody walks in this frame, and for what remembers it.
 pub extern "win64" fn yes(_: usize, _: usize) -> usize {
     1
@@ -130,6 +179,8 @@ impl<'a> Actor<'a> {
         const NEW_BODY: usize = 0x1_41dc_9a00;
         const ADD: usize = 0x1_41d9_8ca0;
         const CENTER_OF_BOUND: usize = 0x18;
+        /// How many hold an object.
+        const COUNT: usize = 0x08;
 
         let (make_info, make, position) = match settings.kind {
             Kind::Shape => (SHAPE_INFO, NEW_SHAPE, 0xb0),
@@ -157,6 +208,8 @@ impl<'a> Actor<'a> {
             let make: unsafe extern "win64" fn(*mut Memory, *mut Memory) = game.function(make);
             make(&raw mut *memory, &raw mut *info);
         }
+        // Others count that they hold them, and destroy them when nobody does any more. Here it is the test that has them.
+        memory.set(Self::offset(settings.kind) + COUNT, 1_000_000_u32);
         let mut actor = Self { game, memory, kind: settings.kind };
         // SAFETY: the signature of `SetWorld`.
         unsafe {
@@ -223,6 +276,21 @@ impl<'a> Actor<'a> {
         velocity.vector()
     }
 
+    /// How deep they are in something, in meters. It is negative if they are, and can only be asked after they walked.
+    pub fn room(&self) -> f32 {
+        const BODY: usize = 0x470;
+        const FOOTFALLS: usize = 0x68;
+        let least = |distances: &mut dyn Iterator<Item = f32>| distances.fold(f32::MAX, f32::min);
+        match self.kind {
+            Kind::Shape => least(&mut self.touches().iter().map(|touch| touch.distance)),
+            Kind::Body => {
+                // SAFETY: a `hknpCharacterRigidBody` has a list of its contacts here.
+                let footfalls: &[Footfall] = unsafe { list(self.get(BODY), FOOTFALLS) };
+                least(&mut footfalls.iter().map(|footfall| footfall.normal.w))
+            }
+        }
+    }
+
     /// What a shape touches, or is about to.
     pub fn touches(&self) -> Vec<Contact> {
         const PROXY: usize = 0x470;
@@ -258,15 +326,24 @@ impl<'a> Actor<'a> {
     }
 
     /// `BeforeWholePhysicsUpdate`, in which a shape walks.
-    pub fn begin(&mut self) {
+    pub fn begin(&mut self, pushes: &mut PushOrders) {
+        /// Where a shape has the list for what it does to others.
+        const ORDERS: usize = 0x8b8;
+
         let function = match self.kind {
             Kind::Shape => 0x1_41dc_4350,
             Kind::Body => 0x1_41dc_a010,
         };
+        if self.kind == Kind::Shape {
+            self.memory.set(ORDERS, &raw mut *pushes.0.memory);
+        }
         // SAFETY: the signatures of both, without a list for what should live until the end of the frame.
         unsafe {
             let begin: unsafe extern "win64" fn(*mut Memory, *mut c_void) = self.game.function(function);
             begin(&raw mut *self.memory, std::ptr::null_mut());
+        }
+        if self.kind == Kind::Shape {
+            self.memory.set(ORDERS, 0_usize);
         }
     }
 
@@ -282,7 +359,7 @@ impl<'a> Actor<'a> {
         let body: *mut c_void = self.get(BODY);
         // SAFETY: its signature, with what the first half of this step made.
         unsafe {
-            body.byte_add(ORDERS).cast::<*mut Memory>().write(&raw mut *orders.0);
+            body.byte_add(ORDERS).cast::<*mut Memory>().write(&raw mut *orders.0.memory);
             let walk: unsafe extern "win64" fn(*mut Memory, *mut c_void, *mut c_void) =
                 self.game.function(0x1_41dc_a050);
             walk(&raw mut *self.memory, collided.0, std::ptr::null_mut());
@@ -304,31 +381,67 @@ impl<'a> Actor<'a> {
     }
 }
 
-/// What real bodies want to change while contacts are solved, a `ThreadLocalCharRBDeferredCmds`.
-pub struct Orders(Box<Memory>);
+/// What walking changes only after all have walked: a few lists for the thread that they walk on.
+struct Later<const LISTS: usize> {
+    memory: Box<Memory>,
+    _rooms: [Box<Memory>; LISTS],
+}
 
-impl Orders {
-    pub fn new(game: &Game) -> Self {
-        const NEW: usize = 0x1_41dd_5050;
-        let mut memory = Memory::new();
-        // SAFETY: the signature of its constructor. It is smaller than its place.
-        unsafe { game.function::<unsafe extern "win64" fn(*mut Memory)>(NEW)(&raw mut *memory) };
-        Self(memory)
+impl<const LISTS: usize> Later<LISTS> {
+    /// The size of a list, and where it has how many fit in and how many there are.
+    const LIST: usize = 0x18;
+    const FITS: usize = 0x08;
+    const LENGTH: usize = 0x10;
+
+    /// Lists with so much room that the game never has to allocate more, which it cannot do here.
+    fn new() -> Self {
+        const FITS: u32 = 64;
+        let (mut memory, rooms) = (Memory::new(), std::array::from_fn(|_| Memory::new()));
+        for (list, room) in rooms.iter().enumerate() {
+            memory.set(list * Self::LIST, room.address());
+            memory.set(list * Self::LIST + Self::FITS, FITS);
+        }
+        Self { memory, _rooms: rooms }
     }
 
-    /// `hknpBSCharacterRigidBody::BetweenPhysicsCollideAndSolve_Finish`, after which there are none any more.
-    pub fn carry_out(&mut self, game: &Game) {
-        const CARRY_OUT: usize = 0x1_41e1_e560;
-        /// Where its three lists have their lengths.
-        const LENGTHS: [usize; 3] = [0x10, 0x28, 0x40];
-        let mut list = Memory::new();
-        list.set(0, &raw mut *self.0);
-        list.set(0x10, 1_u32);
-        // SAFETY: its signature, with a list that has only this one.
-        unsafe { game.function::<unsafe extern "win64" fn(*const Memory)>(CARRY_OUT)(&raw const *list) };
-        for length in LENGTHS {
-            self.0.set(length, 0_u32);
+    /// Lets a function of the game go through the lists. After that, they are empty.
+    fn carry_out(&mut self, game: &Game, function: usize) {
+        let mut threads = Memory::new();
+        threads.set(0, &raw mut *self.memory);
+        threads.set(Self::LENGTH, 1_u32);
+        // SAFETY: the signature of both functions that carry out something later, with a list that has only this thread.
+        unsafe { game.function::<unsafe extern "win64" fn(*const Memory)>(function)(&raw const *threads) };
+        for list in 0..LISTS {
+            self.memory.set(list * Self::LIST + Self::LENGTH, 0_u32);
         }
+    }
+}
+
+/// What shapes do to others, a `bhkCharProxyManager::ThreadLocalCharRBDeferredCmds`.
+pub struct PushOrders(Later<4>);
+
+impl PushOrders {
+    pub fn new() -> Self {
+        Self(Later::new())
+    }
+
+    /// `bhkCharProxyController::BeforeWholePhysicsUpdate_Finish`
+    pub fn carry_out(&mut self, game: &Game) {
+        self.0.carry_out(game, 0x1_41dc_4890);
+    }
+}
+
+/// What real bodies want to change while contacts are solved, a `ThreadLocalCharRBDeferredCmds`.
+pub struct Orders(Later<3>);
+
+impl Orders {
+    pub fn new() -> Self {
+        Self(Later::new())
+    }
+
+    /// `hknpBSCharacterRigidBody::BetweenPhysicsCollideAndSolve_Finish`
+    pub fn carry_out(&mut self, game: &Game) {
+        self.0.carry_out(game, 0x1_41e1_e560);
     }
 }
 

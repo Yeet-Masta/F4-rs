@@ -68,6 +68,8 @@ pub struct Body {
     pub drops_contacts: bool,
     /// Whether its [`bounds`](Self::bounds) are others than in the last step, or its motion has another cell.
     pub has_new_bounds: bool,
+    /// Whether only questions find it, and nothing that it meets makes contacts with it.
+    pub is_ghost: bool,
 }
 
 /// What a body does in the world.
@@ -188,6 +190,7 @@ impl Body {
             needs_contacts: true,
             drops_contacts: false,
             has_new_bounds: false,
+            is_ghost: false,
         };
         body.follow_nothing();
         body
