@@ -185,6 +185,27 @@ fn doors_to_other_cells_end_the_part_that_is_loaded() {
 }
 
 #[test]
+fn walkers_have_to_get_closer_to_doors_than_to_other_goals() {
+    let mut setting = Setting::open();
+    let (outer, inner) = (0x10, 0x11);
+    let with_door = |number, place, door_number| {
+        let (mesh, mut info) = info(number, place, 150.0, &[]);
+        info.doors = vec![Some(door(door_number))];
+        (mesh, info)
+    };
+    setting.map = map([with_door(FIRST, outside(), outer), with_door(0x900, inside(), inner)]);
+    // Both are 20 beyond the edge of the floor.
+    let entrance = Vec3::new(150.0, 320.0, 0.0);
+    setting.world = TestWorld::default().with_door([outer, inner], entrance, Vec3::X * 9000.0);
+    let mut request = request([150.0, 50.0], [150.0, 320.0]);
+    // Without this, the walker would go straight to the edge, and nobody would ask how close that is.
+    setting.settings.straight_first = false;
+    assert_eq!(setting.build(&request).outcome, Outcome::Complete);
+    request.goal = Destination::new(Vec3::X * 9100.0, inside());
+    assert_eq!(setting.build(&request).outcome, Outcome::Incomplete);
+}
+
+#[test]
 fn goals_beside_the_meshes_can_be_moved_to_them() {
     let mut request = request([50.0, 150.0], [150.0, 330.0]);
     request.allowance |= Allowance::MOVE_GOAL;

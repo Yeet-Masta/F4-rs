@@ -113,10 +113,8 @@ impl Meshes {
 
     /// The triangle at a position close to another triangle: this one, or else another one of the same mesh.
     pub(crate) fn triangle_at_or_around(&self, hint: TriangleAt, position: Vec3) -> Option<TriangleAt> {
-        /// How far below the ground somebody can be and still count as on the first triangle.
-        const BELOW: f32 = 64.0;
         let distance = distance_from_room(self.mesh(hint.mesh), hint.triangle, position, &Reach::USUAL);
-        if distance.is_some_and(|distance| (-BELOW..=0.0).contains(&distance)) {
+        if distance.is_some_and(|distance| distance <= 0.0) {
             return Some(hint);
         }
         self.triangle_exactly_below(hint.mesh, position)
@@ -255,6 +253,7 @@ mod tests {
     use f4_forms::{Link, form::FormId, navmesh::Triangle};
 
     use super::*;
+    use crate::test_floor::Floor;
 
     #[test]
     fn triangles_around_come_once() {
@@ -294,5 +293,21 @@ mod tests {
         assert_eq!(stacked(-0.5, -0.75), Some(0));
         assert_eq!(stacked(-2.0, -2.5), Some(1));
         assert_eq!(stacked(-2.0, -60.0), None);
+    }
+
+    #[test]
+    fn the_first_mesh_that_is_close_enough_counts() {
+        // The position is a little over the room of the first mesh, and in that of the second one, which is higher.
+        let mut meshes = Meshes::default();
+        let first = Floor::new(1, 1).add(&mut meshes, 0x800);
+        let mut higher = Floor::new(1, 1).into_mesh();
+        higher.vertices.iter_mut().for_each(|vertex| vertex[2] += 100.0);
+        let second = meshes.insert(Link::new(FormId(0x801)), Arc::new(higher)).unwrap();
+        let reach = Reach { down: 300.0, ..Reach::USUAL };
+        let on = |height| {
+            let position = Vec3::new(50.0, 20.0, height);
+            meshes.triangle_below_any(&[first, second], position, &reach).map(|at| at.mesh)
+        };
+        assert_eq!([150.0, 200.5, 202.0].map(on), [Some(first), Some(first), Some(second)]);
     }
 }
