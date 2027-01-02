@@ -325,7 +325,9 @@ fn run(game: &Game, file: &[u8], mesh: &Nif, sequence: usize) -> Result<[usize; 
     let theirs = controllers(root, "BSProceduralLightningController");
     let [manager] = controllers(root, "NiControllerManager")[..] else { return Err("no manager".to_owned()) };
     let of_block = |block: &Block| match block {
-        Block::BSProceduralLightningController(lightning) => lightning.controller.target.0.map(|target| (target, lightning.clone())),
+        Block::BSProceduralLightningController(lightning) => {
+            lightning.controller.target.0.map(|target| (target, lightning.clone()))
+        }
         _ => None,
     };
     let ours: HashMap<_, _> = mesh.blocks.iter().filter_map(of_block).collect();

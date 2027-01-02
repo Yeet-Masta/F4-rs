@@ -1,8 +1,9 @@
 use std::{ffi::c_void, ptr};
 
 use f4_core::{maths::Transform, random::Random};
-use f4_formats::shader::Shader;
+use f4_formats::{nif::Nif, shader::Shader};
 use f4_oracle::{
+    data::archives,
     game::{Game, game},
     shading::{Level, Memory, SIZE, constants, is_close, nothing},
 };
@@ -12,11 +13,18 @@ use f4_render::{
     grass::Wind,
     sway::{self, Sway, forward_numbers, vertex_geometry},
 };
-use f4_scene::wind::{Branch, Branches, Flexibility, LeafSettings, Leaves, Noise, Waves, strength};
+use f4_scene::wind::{Branch, Branches, Breeze, Flexibility, LeafSettings, Leaves, Noise, Waves, strength};
 use glam::{Mat3, Quat, Vec3};
 use proptest::prelude::*;
 
 use super::{bits, check_close, prepare_tables, seed_game, set_list};
+
+const WIND_DIRECTION: usize = 0x1_45a0_12f8;
+/// Where a tree has how long it has moved.
+const TIME: usize = 0x1cc;
+/// `UpdateBranchAnimations_Impl`.
+const UPDATE: usize = 0x1_4069_68e0;
+type Update = unsafe extern "win64" fn(*const Memory, *const [f32; 12], *const Bone, *const [[f32; 4]; 3], f32);
 
 const SCENE: usize = 0x1_4672_1b70;
 const SECONDS: usize = 0x1_4672_1bac;
@@ -124,8 +132,6 @@ proptest! {
         turns in prop::collection::vec((turn(), turn(), turn()), 1..12), tree in turn(), direction in -3.0_f32..3.0,
         (flexibility, speed) in (0.0_f32..12.0, 0.0_f32..12.0), time in 0.0_f32..200.0, material_distance in 0.0_f32..0.2,
     ) {
-        const UPDATE: usize = 0x1_4069_68e0;
-        type Update = unsafe extern "win64" fn(*const Memory, *const [f32; 12], *const Bone, *const [[f32; 4]; 3], f32);
         let place = |rotation: Mat3| Transform { rotation, ..Transform::IDENTITY };
         let ours = Branches(
             turns.iter().map(|&(own, parent, model)| Branch::new(&place(own), &place(parent), &place(model))).collect(),
@@ -135,7 +141,7 @@ proptest! {
         let waves: Waves = game.settings(0);
         let wind = Vec3::new(direction.cos(), direction.sin(), 0.0);
         // The branches are in the order of their heights, and the game has the numbers of a tree in its record.
-        let numbers = original_flexibility(&game, flexibility);
+        let numbers = original_flexibility(&game, OF_BRANCHES, flexibility);
         let bones: Vec<_> = turns.iter().zip(0..).map(|((own, _, model), parent)| Bone {
             own: rows(own), points_to: model.x_axis, parent,
         }).collect();
@@ -145,20 +151,21 @@ proptest! {
         let mut theirs = Memory::new();
         theirs.set_transform(0x70, &place(tree));
         theirs.set(0x1b8, material_distance);
-        theirs.set(0x1cc, time);
+        theirs.set(TIME, time);
         theirs.set(0x1e8, turns.len() as u32);
         set_list(&mut theirs, 0x208, &places);
         // SAFETY: the type of the global, and the signature of `UpdateBranchAnimations_Impl`, for a tree with as many bones as
         // branches.
         unsafe {
-            game.global::<Vec3>(0x1_45a0_12f8).write(wind);
+            game.global::<Vec3>(WIND_DIRECTION).write(wind);
             game.function::<Update>(UPDATE)(
                 &raw const *theirs, &raw const numbers, bones.as_ptr(), parents.as_ptr().cast(), strength(speed),
             );
         }
         let count = ours.moving(material_distance);
         let flexibility = Flexibility::new(flexibility);
-        let mut turned = ours.sway(count, (tree, wind), (time, strength(speed)), (&flexibility, &waves));
+        let breeze = Breeze { direction: wind, strength: strength(speed), seconds: time };
+        let mut turned = ours.sway(count, tree, &breeze, &flexibility, &waves).into_iter();
         for node in &nodes {
             let theirs: [[f32; 4]; 3] = node.get(0x30);
             let expected = turned.next().map_or([[0.0; 4]; 3], |turned| rows(&turned));
@@ -170,7 +177,9 @@ proptest! {
     #[ignore = "needs the game's executable"]
     fn trees_are_as_flexible(branches in -2.0_f32..30.0, speed in -5.0_f32..30.0) {
         let game = game();
-        let [_, _, _, front, back, side, front_rate, back_rate, side_rate, ..] = original_flexibility(&game, branches);
+        let leaves = Leaves::with_flexibility(branches);
+        prop_assert_eq!([leaves.amplitude, leaves.frequency], &original_flexibility(&game, OF_LEAVES, branches)[10..]);
+        let [_, _, _, front, back, side, front_rate, back_rate, side_rate, ..] = original_flexibility(&game, OF_BRANCHES, branches);
         let ours = Flexibility::new(branches);
         prop_assert_eq!([ours.front, ours.back, ours.side], [front, back, side]);
         prop_assert_eq!([ours.rate, ours.rate, ours.side_rate], [front_rate, back_rate, side_rate]);
@@ -220,15 +229,18 @@ extern "win64" fn itself(node: usize) -> usize {
 #[repr(C, align(16))]
 struct Aligned([[f32; 4]; 3]);
 
-/// The numbers that the game makes of the flexibility of branches, as they are in a record.
-fn original_flexibility(game: &Game, branches: f32) -> [f32; 12] {
-    const DATA: usize = 0xd8;
-    const OF_BRANCHES: u32 = 1;
+const OF_BRANCHES: u32 = 1;
+const OF_LEAVES: u32 = 2;
+/// Where the record of a tree has its numbers.
+const DATA: usize = 0xd8;
+
+/// The numbers that the game makes of the flexibility of branches or leaves, as they are in a record.
+fn original_flexibility(game: &Game, part: u32, flexibility: f32) -> [f32; 12] {
     let tree = Memory::new();
     // SAFETY: the signature of `BSTreeManager::SetTreeFlexibility`.
     unsafe {
         let set: unsafe extern "win64" fn(usize, *const Memory, f32, u32) = game.function(0x1_4069_61c0);
-        set(0, &raw const *tree, branches, OF_BRANCHES);
+        set(0, &raw const *tree, flexibility, part);
     }
     tree.get(DATA)
 }
@@ -278,7 +290,8 @@ fn original_sway(game: &Game, shader: &Shader<'_>, sway: &Sway) -> Vec<f32> {
     property.set(0xc8, 1.0_f32);
     property.set(0xf4, sway.cable_rate.unwrap_or(0.0));
     let of_node = {
-        functions[IS_LEAF_NODE] = if sway.leaves.is_some() { itself as *const c_void } else { nothing as *const c_void };
+        functions[IS_LEAF_NODE] =
+            if sway.leaves.is_some() { itself as *const c_void } else { nothing as *const c_void };
         functions
     };
     node.set(0, of_node.as_ptr());
@@ -309,5 +322,78 @@ fn original_sway(game: &Game, shader: &Shader<'_>, sway: &Sway) -> Vec<f32> {
         let [vertex, _] = constants(game, (SET_UP, Level::Geometry), shader, technique.bits(), &pass, state);
         game.global::<*const Memory>(SCENE).write(ptr::null());
         vertex
+    }
+}
+
+/// The bytes of the only mesh with branches that the wind moves, and of one whose classes the game knows.
+fn tree_with_branches() -> [Vec<u8>; 2] {
+    const MESHES: [&str; 2] =
+        ["Meshes\\Landscape\\Trees\\TreeMapleForest01_Skinned.nif", "Meshes\\Effects\\DefaultTracerBeam.nif"];
+    let archives = archives();
+    let (_, archive) = archives.iter().find(|(path, _)| path.ends_with("Fallout4 - Meshes.ba2")).expect("the archive");
+    MESHES.map(|path| archive.read(archive.find(path).expect("the mesh")).expect("a whole file"))
+}
+
+#[test]
+#[ignore = "needs the game's files"]
+fn trees_have_the_same_branches() {
+    const CLASSES: [&str; 2] = ["NiNode", "BSTreeNode"];
+    const REFERENCE: usize = 0x110;
+    const BASE: usize = 0xe0;
+    const BONES: usize = DATA + 0x30;
+    const PLACES: usize = 0x208;
+    let [file, other] = tree_with_branches();
+    let mesh = Nif::read(&file).unwrap();
+    let (blocks, ours) = Branches::of_mesh(&mesh).expect("it has branches");
+    let game = game();
+    prepare_tables(&game);
+    let numbers = original_flexibility(&game, OF_BRANCHES, 5.0);
+    // This prepares the list of classes.
+    game.load_scene(other, |class| class == "NiNode" || class == "BSFadeNode");
+    // SAFETY: the signature of `NiStream::RegisterLoader`.
+    unsafe {
+        let register: unsafe extern "win64" fn(*const i8, usize) = game.function(0x1_41bb_a390);
+        register(c"BSTreeNode".as_ptr(), 0x1_427d_41d0);
+    }
+    let root = game.load_scene(file, |class| CLASSES.contains(&class));
+    root.update(None);
+    let [mut reference, mut base, mut manager] = [(); 3].map(|()| Memory::new());
+    reference.set(BASE, base.address());
+    base.set(DATA, [5.0_f32; 2]);
+    manager.set(0, [true; 3]);
+    // SAFETY: the signature of `BSTreeManager::AddSkinnedTree`, the field for the reference, and then the lists of a tree and
+    // of its record, which the game has made.
+    unsafe {
+        root.set(REFERENCE, reference.address());
+        game.function::<unsafe extern "win64" fn(*const Memory, usize)>(0x1_4069_5000)(
+            &raw const *manager,
+            root.address(),
+        );
+        let places = root.get::<*const usize>(PLACES);
+        let names: Vec<_> =
+            blocks.iter().map(|&block| mesh.blocks[block].placed().unwrap().object.name.to_string()).collect();
+        let nodes: Vec<&Memory> = (0..ours.0.len()).map(|index| &*(*places.add(index) as *const Memory)).collect();
+        let (lists, waves) = (&*base.get::<*const Memory>(BONES), game.settings::<Waves>(0));
+        let count = lists.get::<u32>(8 + 0x10) as usize;
+        assert!(count >= 2 && count == nodes.len(), "{} branches, and {count}", nodes.len());
+        game.global::<Vec3>(WIND_DIRECTION).write(Vec3::X);
+        root.set(TIME, 7.5_f32);
+        game.function::<Update>(UPDATE)(
+            root.address() as *const Memory,
+            &raw const numbers,
+            lists.get(8),
+            lists.get(0x20),
+            0.05,
+        );
+        // The place of the root in the world is that in its file.
+        let tree = root.get::<[[f32; 4]; 3]>(0x70).map(|[x, y, z, _]| [x, y, z]);
+        let breeze = Breeze { direction: Vec3::X, strength: 0.05, seconds: 7.5 };
+        let tree = Mat3::from_cols_array_2d(&tree);
+        let turned = ours.sway(ours.moving(0.0), tree, &breeze, &Flexibility::new(5.0), &waves);
+        assert_eq!(turned.len(), count);
+        for ((node, name), turned) in nodes.iter().zip(&names).zip(&turned) {
+            let theirs: [[f32; 4]; 3] = node.get(0x30);
+            check_close(name, rows(turned).as_flattened(), theirs.as_flattened(), 4e-3).unwrap();
+        }
     }
 }

@@ -350,9 +350,12 @@ fn backwards(way: Vec3) -> Mat3 {
 /// The highest and the lowest number, as the original finds them: one that is a new highest is not looked at as the
 /// lowest.
 fn range(numbers: &[f32]) -> (f32, f32) {
-    numbers.iter().fold((f32::MIN, f32::MAX), |(most, least), &number| {
-        if number > most { (number, least) } else { (most, least.min(number)) }
-    })
+    numbers.iter().fold(
+        (f32::MIN, f32::MAX),
+        |(most, least), &number| {
+            if number > most { (number, least) } else { (most, least.min(number)) }
+        },
+    )
 }
 
 impl Tube {

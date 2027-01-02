@@ -254,6 +254,30 @@ impl Fading {
         true
     }
 
+    /// Lets it be there at once if nobody has looked at it for a while, as something that is only seen in a mirror or by
+    /// its shadow does not fade.
+    pub fn show_if_forgotten(&mut self, frame: u32) {
+        if !self.is_there && self.is_forgotten(frame) {
+            self.show();
+        }
+    }
+
+    /// Notes that it was seen in a frame, without letting it fade.
+    pub fn note_seen(&mut self, frame: u32) {
+        self.last_frame = frame;
+    }
+
+    fn is_forgotten(&self, frame: u32) -> bool {
+        frame.saturating_sub(self.last_frame) > FORGOTTEN_AFTER
+    }
+
+    /// Whether somebody is so near that it matters how exactly they move. `weight` is a factor for the distance.
+    pub fn is_in_range(&self, place: Vec3, weight: f32, look: &Look, settings: &FadeSettings) -> bool {
+        let distance = (place.distance(look.position) * weight).max(0.0);
+        let factor = if self.kind == Kind::Actor { look.factor / settings.actors } else { look.factor };
+        self.always || settings.distance * self.range.far >= distance * factor
+    }
+
     /// As [`Kind::factor`], but what has no kind counts as it is.
     fn factor_at_entry(&self, settings: &FadeSettings) -> Option<f32> {
         if self.kind == Kind::Other { Some(1.0) } else { self.kind.factor(settings) }
@@ -266,7 +290,8 @@ impl Fading {
         opacity: Opacity,
         build: Option<Build>,
         look: &Look,
-        (settings, details): (&FadeSettings, &DetailSettings),
+        settings: &FadeSettings,
+        details: &DetailSettings,
     ) {
         let is_settled = opacity == Opacity::Slowly(1.0) && self.solidity == 1.0 && self.decal_solidity == 1.0;
         if self.always && is_settled {
@@ -283,7 +308,7 @@ impl Fading {
         if factor.is_none() && self.kind != Kind::Distant {
             self.show();
         }
-        let is_forgotten = look.frame.saturating_sub(self.last_frame) > FORGOTTEN_AFTER;
+        let is_forgotten = self.is_forgotten(look.frame);
         if let Some(build) = build {
             let levels = details.distances(build, bound.radius);
             self.detail.update(distance, levels, (!is_forgotten).then_some(self.solidity), look.seconds, details);
@@ -335,8 +360,8 @@ impl Fading {
         let is_partly_there = self.solidity > 0.0 && self.solidity < 1.0;
         let appears = (!self.is_there && nearness > settings.appears_above)
             || (is_partly_there && nearness > settings.stays_above);
-        let disappears =
-            (self.is_there && nearness < settings.stays_above) || (is_partly_there && nearness < settings.appears_above);
+        let disappears = (self.is_there && nearness < settings.stays_above)
+            || (is_partly_there && nearness < settings.appears_above);
         if appears && !self.vanishes {
             self.appear(look, settings);
         } else if disappears || (self.vanishes && (self.is_there || is_partly_there)) {
@@ -388,10 +413,10 @@ mod tests {
 
     /// Something at a distance, after this many frames.
     fn after(mut fading: Fading, frames: u32, distance: f32, opacity: Opacity) -> Fading {
-        let settings = (&FadeSettings::default(), &DetailSettings::default());
+        let (settings, details) = (FadeSettings::default(), DetailSettings::default());
         let bound = Sphere { center: Vec3::X * distance, radius: 100.0 };
         for frame in 0..frames {
-            fading.update(&bound, opacity, None, &Look { frame: LOOK.frame + frame, ..LOOK }, settings);
+            fading.update(&bound, opacity, None, &Look { frame: LOOK.frame + frame, ..LOOK }, &settings, &details);
         }
         fading
     }

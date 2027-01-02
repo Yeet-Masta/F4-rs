@@ -3,9 +3,22 @@
 use std::f32::consts::TAU;
 
 use f4_core::maths::{Transform, direction};
+use f4_formats::nif::{Block, Nif};
 use glam::{Mat3, Quat, Vec3};
 
 use super::Waves;
+use crate::mesh::places;
+
+/// The wind in a tree.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Breeze {
+    /// Where it blows, with a length of 1.
+    pub direction: Vec3,
+    /// That of [`strength`](super::strength).
+    pub strength: f32,
+    /// How long it has moved the tree, in seconds.
+    pub seconds: f32,
+}
 
 /// How a tree bends.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -61,6 +74,28 @@ impl Branch {
 pub struct Branches(pub Vec<Branch>);
 
 impl Branches {
+    /// The branches of a mesh, if it is a tree that has some, and the number of the block of each.
+    pub fn of_mesh(mesh: &Nif) -> Option<(Vec<usize>, Self)> {
+        let bones = mesh.blocks.iter().find_map(|block| match block {
+            Block::BSTreeNode(tree) => Some(&tree.branches),
+            _ => None,
+        })?;
+        let places = places(mesh, &Transform::IDENTITY);
+        let parent_of = |bone: usize| {
+            let is_parent =
+                |block: &Block| block.node().is_some_and(|node| node.children.iter().any(|link| link.0 == Some(bone)));
+            mesh.blocks.iter().position(is_parent).and_then(|parent| places[parent]).unwrap_or_default()
+        };
+        let branch = |bone: usize| {
+            let (own, in_model) = (mesh.blocks.get(bone)?.placed()?.transform, (*places.get(bone)?)?);
+            Some((bone, in_model, Branch::new(&own, &parent_of(bone), &in_model)))
+        };
+        let mut branches: Vec<_> = bones.iter().filter_map(|bone| branch(bone.0?)).collect();
+        branches.sort_by(|(_, a, _), (_, b, _)| a.translation.z.total_cmp(&b.translation.z));
+        let (bones, branches) = branches.into_iter().map(|(bone, _, branch)| (bone, branch)).unzip();
+        Some((bones, Self(branches)))
+    }
+
     /// How many of them move at a distance, which is that of
     /// [`Fading::material_distance`](crate::fade::Fading::material_distance). The highest ones are still first.
     pub fn moving(&self, distance: f32) -> usize {
@@ -69,22 +104,22 @@ impl Branches {
         (self.0.len() as f32 * part.clamp(0.0, 1.0)) as usize
     }
 
-    /// How the first `count` branches are turned at a time, on what they grow from. `tree` is how the tree is turned,
-    /// `wind` where the wind blows, and `strength` that of [`strength`](super::strength).
+    /// How the first `count` branches are turned now, on what they grow from. `tree` is how the tree is turned.
     pub fn sway(
         &self,
         count: usize,
-        (tree, wind): (Mat3, Vec3),
-        (time, strength): (f32, f32),
-        (flexibility, waves): (&Flexibility, &Waves),
-    ) -> impl Iterator<Item = Mat3> {
-        let wind = tree.transpose() * wind;
-        self.0.iter().take(count).enumerate().map(move |(number, branch)| {
-            let time = (time + phase(number)) * strength;
-            branch.turned(wind, flexibility, [flexibility.side_rate, flexibility.rate].map(|rate| {
-                waves.for_branches(time * rate)
-            }))
-        })
+        tree: Mat3,
+        breeze: &Breeze,
+        flexibility: &Flexibility,
+        waves: &Waves,
+    ) -> Vec<Mat3> {
+        let wind = tree.transpose() * breeze.direction;
+        let turned = |(number, branch): (usize, &Branch)| {
+            let time = (breeze.seconds + phase(number)) * breeze.strength;
+            let waves = [flexibility.side_rate, flexibility.rate].map(|rate| waves.for_branches(time * rate));
+            branch.turned(wind, flexibility, waves)
+        };
+        self.0.iter().take(count).enumerate().map(turned).collect()
     }
 }
 
@@ -129,7 +164,8 @@ mod tests {
         let branches = Branches(vec![Branch::new(&place, &Transform::IDENTITY, &place); 20]);
         let sway = |flexibility: f32, time: f32| -> Vec<Mat3> {
             let (waves, flexibility) = (Waves::default(), Flexibility::new(flexibility));
-            branches.sway(20, (Mat3::IDENTITY, Vec3::Y), (time, 0.05), (&flexibility, &waves)).collect()
+            let breeze = Breeze { direction: Vec3::Y, strength: 0.05, seconds: time };
+            branches.sway(20, Mat3::IDENTITY, &breeze, &flexibility, &waves)
         };
         assert!(sway(0.0, 3.0).iter().all(|turned| turned.abs_diff_eq(place.rotation, 1e-6)));
         let [now, later] = [3.0, 4.0].map(|time| sway(5.0, time));
@@ -139,7 +175,8 @@ mod tests {
 
     #[test]
     fn fewer_branches_move_far_away() {
-        let branches = Branches(vec![Branch::new(&Transform::IDENTITY, &Transform::IDENTITY, &Transform::IDENTITY); 30]);
+        let branches =
+            Branches(vec![Branch::new(&Transform::IDENTITY, &Transform::IDENTITY, &Transform::IDENTITY); 30]);
         assert_eq!([0.0, 0.099, 0.2].map(|distance| branches.moving(distance)), [30, 15, 0]);
     }
 }

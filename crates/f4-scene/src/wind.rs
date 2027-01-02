@@ -11,7 +11,7 @@ use std::f32::consts::PI;
 use f4_core::settings::settings;
 
 pub use self::{
-    branches::{Branch, Branches, Flexibility},
+    branches::{Branch, Branches, Breeze, Flexibility},
     noise::Noise,
 };
 
@@ -85,6 +85,17 @@ impl Leaves {
     /// Leaves that no record knows.
     pub fn new(settings: &LeafSettings) -> Self {
         Self { amplitude: settings.amplitude, frequency: settings.frequency }
+    }
+
+    /// What the number for the flexibility of a tree's leaves means. 10 is the most that counts.
+    pub fn with_flexibility(flexibility: f32) -> Self {
+        const FARTHEST: f32 = 10.0;
+        const FASTEST: f32 = 5.0;
+        let flexibility = flexibility * 0.1;
+        Self {
+            amplitude: (flexibility * FARTHEST).clamp(0.0, FARTHEST),
+            frequency: (flexibility * FASTEST).clamp(0.0, FASTEST),
+        }
     }
 
     /// How far they are moved now. `wind` is that of [`Waves::for_leaves`], and `distance` how far away the camera is.

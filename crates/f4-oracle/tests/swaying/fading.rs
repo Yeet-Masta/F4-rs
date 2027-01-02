@@ -5,7 +5,10 @@ use f4_oracle::{
     game::{Game, game},
     shading::{Memory, nothing},
 };
-use f4_scene::fade::{Build, Detail, DetailSettings, FadeSettings, Fading, Kind, Look, Opacity, Range};
+use f4_scene::{
+    facing::bound_of_all_turns,
+    fade::{Build, Detail, DetailSettings, FadeSettings, Fading, Kind, Look, Opacity, Range},
+};
 use glam::Vec3;
 use proptest::{prelude::*, test_runner::TestCaseError};
 
@@ -62,7 +65,8 @@ fn prepared(seed: u32) -> (MutexGuard<'static, Game>, FadeSettings, DetailSettin
         *limit = limit.clamp(0.0, 1.0);
     }
     let objects = fading.objects;
-    let factors = [objects, objects, fading.items, fading.actors, objects, objects, 0.0, -1.0, objects, 0.0, fading.sky];
+    let factors =
+        [objects, objects, fading.items, fading.actors, objects, objects, 0.0, -1.0, objects, 0.0, fading.sky];
     // SAFETY: what the constructor of `TES` does with the settings, and the signature of `BSFadeNode::SetupSettings`.
     unsafe {
         game.global::<[f32; 11]>(0x1_438c_4e18).write(factors);
@@ -138,10 +142,7 @@ fn frame() -> impl Strategy<Value = Frame> {
 }
 
 fn build() -> impl Strategy<Value = Option<Build>> {
-    prop_oneof![
-        Just(None),
-        any::<bool>().prop_map(|is_in_room| Some(Build::Thing { is_in_room })),
-    ]
+    prop_oneof![Just(None), any::<bool>().prop_map(|is_in_room| Some(Build::Thing { is_in_room })),]
 }
 
 proptest! {
@@ -189,7 +190,7 @@ proptest! {
             look.seconds = seconds;
             ours.vanishes = vanishes;
             let bound = Sphere { center: Vec3::Y * distance, radius };
-            ours.update(&bound, opacity, build, &look, (&settings, &details));
+            ours.update(&bound, opacity, build, &look, &settings, &details);
             theirs.set(BOUND, bound.center.extend(radius));
             let flags = theirs.get::<u64>(FLAGS) & !VANISHES;
             theirs.set(FLAGS, if vanishes { flags | VANISHES } else { flags });
@@ -212,6 +213,59 @@ proptest! {
             prop_assert_eq!(ours.is_solid(), is_solid);
         }
         prop_assert!(theirs.get::<u64>(FLAGS) & IS_THERE != 0 || ours.solidity() < 1.0);
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn things_are_found_again_the_same(
+        kind in prop::sample::select(&KINDS[..]), passed in 0_u32..40, is_seen: bool, distance in 0.0_f32..60_000.0,
+        weight in 0.0_f32..2.0, factor in 0.25_f32..2.0, far in 1.0_f32..10_000.0, always: bool,
+    ) {
+        // Nobody asks this for what has no factor.
+        prop_assume!(!matches!(kind, Kind::Distant | Kind::Invisible));
+        const LAST_FRAME: usize = 0x1b0;
+        let (game, settings, _) = prepared(0);
+        let range = Range { near: 0.0, far };
+        let mut theirs = node(&game, kind, range, if always { IS_ALWAYS_THERE } else { 0 }, None);
+        let mut ours = Fading::new(kind, range);
+        ours.always = always;
+        let look = Look { position: Vec3::ZERO, factor, frame: 100, seconds: 0.0 };
+        theirs.set(PLACE, Vec3::X * distance);
+        // SAFETY: the signatures of `OnVisibleFrameOnly`, `OnVisibleFadeInOnly` and `ShouldUpdate`, and the type of the
+        // global.
+        unsafe {
+            game.global::<u32>(FRAME).write(look.frame);
+            if is_seen {
+                game.function::<unsafe extern "win64" fn(*const Memory)>(0x1_427d_12f0)(&raw const *theirs);
+                ours.note_seen(look.frame);
+            }
+            prop_assert_eq!(theirs.get::<u32>(LAST_FRAME), if is_seen { look.frame } else { 0 });
+            game.global::<u32>(FRAME).write(look.frame + passed);
+            game.function::<unsafe extern "win64" fn(*const Memory)>(0x1_427d_1310)(&raw const *theirs);
+            ours.show_if_forgotten(look.frame + passed);
+            check(&ours, &theirs, true)?;
+            let is_in_range: unsafe extern "win64" fn(*const Memory, *const Memory, f32) -> bool = game.function(0x1_427d_1c20);
+            prop_assert_eq!(
+                ours.is_in_range(Vec3::X * distance, weight, &look, &settings),
+                is_in_range(&raw const *theirs, &raw const *camera(&look), weight)
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn what_turns_has_the_same_sphere(place in prop::array::uniform3(-500.0_f32..500.0), middle in prop::array::uniform3(-500.0_f32..500.0), radius in 0.0_f32..500.0) {
+        const CHILDREN: usize = 0x134;
+        let (place, bound) = (Vec3::from(place), Sphere { center: middle.into(), radius });
+        let mut theirs = Memory::new();
+        theirs.set(PLACE, place);
+        theirs.set(BOUND, bound.center.extend(radius));
+        theirs.set(CHILDREN, 1_u16);
+        // SAFETY: the signature of `NiBillboardNode::UpdateWorldBound`, for a node with one child.
+        unsafe { game().function::<unsafe extern "win64" fn(*const Memory)>(0x1_41bb_7ba0)(&raw const *theirs) };
+        let ours = bound_of_all_turns(place, bound);
+        prop_assert!((ours.radius - theirs.get::<f32>(BOUND + 0xc)).abs() <= 1e-3, "{ours:?}");
+        prop_assert_eq!(ours.center, theirs.get::<Vec3>(BOUND));
     }
 
     #[test]

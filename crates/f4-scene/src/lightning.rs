@@ -200,6 +200,12 @@ mod tests {
         set(&mut lightning, LightningNumber::ArcOffset, 5.0);
         assert_eq!(lightning.update(&mut dice), Happened::Nothing);
 
+        set(&mut lightning, LightningNumber::Mutation, 0.0);
+        assert_eq!(lightning.update(&mut dice), Happened::Struck);
+        lightning.numbers.bend_moves = false;
+        set(&mut lightning, LightningNumber::ArcOffset, 9.0);
+        assert_eq!(lightning.update(&mut dice), Happened::Nothing);
+
         set(&mut lightning, LightningNumber::Generation, 0.0);
         assert_eq!(lightning.update(&mut dice), Happened::Nothing);
         assert!(lightning.bolt().is_none());

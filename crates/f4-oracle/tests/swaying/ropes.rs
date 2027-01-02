@@ -9,6 +9,7 @@ use f4_oracle::{
     game::{Game, game},
     shading::{Memory, nothing},
 };
+use f4_render::Features;
 use f4_scene::ropes::{Rope, RopeSettings, Tube, curve::Curve};
 use glam::Vec3;
 use proptest::{prelude::*, test_runner::TestCaseError};
@@ -190,7 +191,12 @@ fn rope() -> impl Strategy<Value = Rope> {
     let pieces = (prop_oneof![Just(0.0_f32), 16.0_f32..256.0], prop_oneof![Just(1.0_f32), 1.0_f32..1.5]);
     let wind = (prop_oneof![Just(0.0_f32), 0.0_f32..4.0], 0.0_f32..8.0, 0.125_f32..8.0);
     (point(), form, pieces, wind).prop_map(
-        |(half, (thickness, slack, sides, color, [is_loose, stretches_picture]), pieces, (swing, swing_rate, tiles))| {
+        |(
+            half,
+            (thickness, slack, sides, color, [is_loose, stretches_picture]),
+            pieces,
+            (swing, swing_rate, tiles),
+        )| {
             Rope {
                 ends: [-half, half],
                 thickness,
@@ -215,7 +221,12 @@ fn check_shape(rope: &Rope, tube: &Tube, original: &Shape) -> Result<(), TestCas
     let [start, end] = rope.ends;
     let all = |part: fn(&f4_scene::ropes::Corner) -> [f32; 3]| tube.corners.iter().flat_map(part).collect::<Vec<_>>();
     prop_assert_eq!(tube.triangles.as_flattened(), &original.triangles);
-    check_close("position", &all(|corner| corner.position.to_array()), &original.positions, NEAR * start.distance(end).max(1.0))?;
+    check_close(
+        "position",
+        &all(|corner| corner.position.to_array()),
+        &original.positions,
+        NEAR * start.distance(end).max(1.0),
+    )?;
     let texture: Vec<_> = tube.corners.iter().flat_map(|corner| corner.texture.to_array()).collect();
     check_close("texture", &texture, &original.texture, 1e-6)?;
     // The positions are large, and a direction is a small difference of two.
@@ -245,7 +256,8 @@ proptest! {
         let original = original.expect("its ends are not at the same place");
         check_shape(&rope, &tube, &original)?;
         let (features, uv_scale, swing_rate) = original.look.expect("every rope has a look");
-        prop_assert_eq!(rope.features().bits() & features, rope.features().bits());
+        let known = Features::VERTEX_COLORS | Features::CAST_SHADOWS | Features::WIND | Features::PIPBOY_SCREEN;
+        prop_assert_eq!(rope.features().bits(), features & known.bits());
         prop_assert_eq!(uv_scale, [rope.tiles, 1.0]);
         if rope.swings() {
             prop_assert_eq!(swing_rate, rope.swing_rate);
@@ -322,7 +334,8 @@ fn check_curve(game: &Game, curve: &Curve, theirs: &Memory, ways: &[f32]) -> Res
     unsafe {
         let length: unsafe extern "win64" fn(*const Memory) -> f32 = game.function(0x1_41cf_7ea0);
         prop_assert_eq!(curve.length(), length(theirs));
-        let samples: Vec<_> = curve.samples().iter().map(|sample| sample.position.extend(sample.distance).to_array()).collect();
+        let samples: Vec<_> =
+            curve.samples().iter().map(|sample| sample.position.extend(sample.distance).to_array()).collect();
         prop_assert_eq!(samples, list::<[f32; 4]>(theirs, SAMPLES));
         let position: unsafe extern "win64" fn(*const Memory, f32, *mut Vec3) = game.function(0x1_41cf_7c40);
         let direction: unsafe extern "win64" fn(*const Memory, f32, *mut Vec3) = game.function(0x1_41cf_7e00);
