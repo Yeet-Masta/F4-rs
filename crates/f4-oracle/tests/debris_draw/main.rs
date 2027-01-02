@@ -6,6 +6,7 @@ mod forms;
 mod hits;
 mod numbers;
 mod pictures;
+mod scene;
 #[path = "../debris/world.rs"]
 #[expect(dead_code, reason = "other tests use the rest")]
 mod world;

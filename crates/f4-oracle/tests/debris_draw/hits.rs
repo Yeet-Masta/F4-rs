@@ -7,9 +7,9 @@ use f4_formats::{
     archive::Archive,
     nif::{Block, Nif},
 };
-use f4_forms::FormId;
+use f4_forms::{Link, impact::ImpactSet};
 use f4_game::debris::{Bullet, Debris, Materials, Moment};
-use f4_gameplay::debris::Preferences;
+use f4_gameplay::{debris::Preferences, impact::impact_on};
 use f4_oracle::{
     data,
     game::{Game, game},
@@ -148,15 +148,15 @@ fn hits_meet_the_same_materials() {
 pub const CONCRETE: &str = "Concrete";
 
 /// A list of ours in the format of `nvdebris.txt`, which is not among the files for tests.
-pub const LIST: &str = r"DT_STONE, debris\roundrock1.nif, 1, 0.5, 120, 40, 1, 20
-DT_STONE, debris\flatrock1.nif, 1, 0.5, 120, 40, 1, 20
-DT_STONE_CONCRETE, debris\flatrock1.nif, 1, 0.5, 120, 40, 1, 20
-DT_STONE_CONCRETE, debris\lg_concrete_1.nif, 0.5, 0.3, 120, 40, 1, 20
-DT_STONE_CONCRETE, debris\roundrock2.nif, 1, 0.2, 120, 40, 1, 20
-DT_WOOD, debris\splinter1.nif, 1, 0.5, 100, 40, 1, 20
-DT_WOOD, debris\woodplank1.nif, 1, 0.5, 100, 40, 1, 20
-DT_METAL, debris\missing.nif, 1, 0.5, 100, 40, 1, 20
-DT_METAL, debris\metaldebris01.nif, 1, 0.5, 100, 40, 1, 20
+pub const LIST: &str = r"DT_STONE, debris\roundrock1.nif, 0.3, 0.5, 120, 40, 1, 20
+DT_STONE, debris\flatrock1.nif, 0.3, 0.5, 120, 40, 1, 20
+DT_STONE_CONCRETE, debris\flatrock1.nif, 0.3, 0.5, 120, 40, 1, 20
+DT_STONE_CONCRETE, debris\lg_concrete_1.nif, 0.3, 0.3, 120, 40, 1, 20
+DT_STONE_CONCRETE, debris\roundrock2.nif, 0.3, 0.2, 120, 40, 1, 20
+DT_WOOD, debris\splinter1.nif, 0.3, 0.5, 100, 40, 1, 20
+DT_WOOD, debris\woodplank1.nif, 0.3, 0.5, 100, 40, 1, 20
+DT_METAL, debris\missing.nif, 0.3, 0.5, 100, 40, 1, 20
+DT_METAL, debris\metaldebris01.nif, 0.3, 0.5, 100, 40, 1, 20
 ";
 
 /// Debris that has read [`LIST`] and its models.
@@ -194,16 +194,20 @@ pub fn block(world: &mut World, [low, high]: [Vec3; 2], material: &str) {
     world.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);
 }
 
-/// The set of impacts of the game's usual bullets.
-pub fn of_bullets(both: &Both) -> f4_forms::Link<f4_forms::impact::ImpactSet> {
-    let concrete = both.ours.material_types.iter().find(|form| form.data.name == CONCRETE).unwrap();
-    let is_ballistic = |id: FormId| {
-        let impact =
-            f4_gameplay::impact::impact_on(&both.ours, f4_forms::Link::new(id), f4_forms::Link::new(concrete.id));
-        let model = impact.and_then(|impact| both.ours.get(impact)?.data.model.path.as_deref());
-        model.is_some_and(|path| path.to_ascii_lowercase().starts_with(r"effects\impactballisticstone"))
+/// The first set of impacts with effects of bullets on both concrete and metal.
+pub fn of_bullets(both: &Both) -> Link<ImpactSet> {
+    let forms = &both.ours;
+    let has = |set: Link<ImpactSet>, material: &str, effect: &str| {
+        let material = forms.material_types.iter().find(|form| form.data.name == material).unwrap();
+        let impact = impact_on(forms, set, Link::new(material.id));
+        let model = impact.and_then(|impact| forms.get(impact)?.data.model.path.as_deref());
+        model.is_some_and(|path| path.to_ascii_lowercase().starts_with(effect))
     };
-    f4_forms::Link::new(both.ours.impact_sets.iter().find(|set| is_ballistic(set.id)).unwrap().id)
+    let mut sets = forms.impact_sets.iter().map(|set| Link::new(set.id));
+    let is_wanted = |set: &Link<ImpactSet>| {
+        has(*set, CONCRETE, r"effects\impactballisticstone") && has(*set, "MetalSolid", r"effects\impactballisticmetal")
+    };
+    sets.find(is_wanted).unwrap()
 }
 
 #[test]
@@ -233,17 +237,21 @@ fn bullets_make_debris_of_what_they_hit() {
                 debris.hit(&bullet, &hit, (&world, &both.ours));
             }
             debris.go_on(Moment { seconds: 1.0 / 60.0, time_scale: 1.0, player: from }, &world);
+            if frame == 90 {
+                let count: usize = debris.instances().iter().map(|pieces| pieces.places.len()).sum();
+                assert_eq!(count, if models.is_empty() { 0 } else { 32 }, "{material}");
+            }
         }
+        // Some may be too far away by now.
         let pieces = debris.instances();
-        let count: usize = pieces.iter().map(|pieces| pieces.places.len()).sum();
-        assert_eq!(count, if models.is_empty() { 0 } else { 32 }, "{material}");
+        assert_eq!(pieces.is_empty(), models.is_empty(), "{material}");
         for pieces in &pieces {
             let name = pieces.model.trim_start_matches(r"debris\").trim_end_matches(".nif");
             assert!(models.contains(&name), "{name} of {material}");
             for place in &pieces.places {
-                // They are on the floor, where large ones can stand on an edge, and none has got into the wall.
+                // They are on the floor, and none has got into the wall.
                 let place = place.translation;
-                assert!((-2.0..40.0).contains(&place.z) && !(102.0..118.0).contains(&place.x), "{name} at {place}");
+                assert!((-2.0..20.0).contains(&place.z) && !(102.0..118.0).contains(&place.x), "{name} at {place}");
             }
         }
     }

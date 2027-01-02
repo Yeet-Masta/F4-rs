@@ -47,7 +47,7 @@ fn wait<T>(future: impl Future<Output = T>) -> T {
     }
 }
 
-fn processor() -> (Device, Queue) {
+pub fn processor() -> (Device, Queue) {
     let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
     let adapters = wait(instance.enumerate_adapters(Backends::VULKAN));
     let is_processor = |adapter: &&Adapter| adapter.get_info().device_type == DeviceType::Cpu;
@@ -118,27 +118,27 @@ fn set_frame(frame: &FrameBuffer, queue: &Queue) {
     );
 }
 
-/// A three-sided pyramid without a bottom around a point, with textures and another normal for each side.
-fn pyramid(center: Vec3, size: f32) -> TriShape {
+/// A mesh of triangles, each with its own corners, their places in the textures, and its own normal.
+pub fn triangles(all: &[[(Vec3, Vec2); 3]]) -> TriShape {
     // 7 times 4 bytes: position at 0 with 32 bits, texture at 4, normal at 5, tangent at 6.
     const LAYOUT: u64 = 7 | 4 << 8 | 5 << 16 | 6 << 20 | 1 << 44 | 1 << 45 | 1 << 47 | 1 << 48 | 1 << 54;
     let byte = |part: f32| ((part + 1.0) / 2.0 * 255.0).round() as u8;
-    let corners = [Vec3::X, Vec3::Y, Vec3::Z].map(|corner| corner * size);
-    let tip = -Vec3::ONE * size * 0.5;
-    let sides = [[0, 1], [1, 2], [2, 0]].map(|[from, to]| [tip, corners[to], corners[from]]);
     let mut vertices = Vec::new();
-    for side in sides {
-        let normal = (side[1] - side[0]).cross(side[2] - side[0]).normalize();
+    for &corners in all {
+        let [a, b, c] = corners.map(|(place, _)| place);
+        let normal = (b - a).cross(c - a).normalize();
         let tangent = normal.any_orthonormal_vector();
         let bitangent = normal.cross(tangent);
-        for (corner, texture) in side.into_iter().zip([Vec2::ZERO, Vec2::X, Vec2::Y]) {
-            vertices
-                .extend((center + corner).extend(bitangent.x).to_array().iter().flat_map(|part| part.to_le_bytes()));
+        for (place, texture) in corners {
+            vertices.extend(place.extend(bitangent.x).to_array().iter().flat_map(|part| part.to_le_bytes()));
             vertices.extend(texture.to_array().iter().flat_map(|part| half::f16::from_f32(*part).to_le_bytes()));
             vertices.extend(normal.extend(bitangent.y).to_array().map(byte));
             vertices.extend(tangent.extend(bitangent.z).to_array().map(byte));
         }
     }
+    let places = || all.as_flattened().iter().map(|(place, _)| *place);
+    let center = places().sum::<Vec3>() / places().count() as f32;
+    let radius = places().map(|place| place.distance(center)).fold(0.0, f32::max);
     TriShape {
         geometry: Geometry {
             placed: Placed {
@@ -147,16 +147,24 @@ fn pyramid(center: Vec3, size: f32) -> TriShape {
                 transform: Transform::IDENTITY,
                 collision: Link(None),
             },
-            bound: Sphere { center, radius: size },
+            bound: Sphere { center, radius },
             skin: Link(None),
             shader: Link(None),
             alpha: Link(None),
             layout: VertexLayout { bits: LAYOUT },
         },
-        vertex_count: 9,
+        vertex_count: (all.len() * 3) as u16,
         vertices,
-        triangles: vec![[0, 1, 2], [3, 4, 5], [6, 7, 8]],
+        triangles: (0..all.len() as u16).map(|number| [0, 1, 2].map(|corner| number * 3 + corner)).collect(),
     }
+}
+
+/// A three-sided pyramid without a bottom around a point.
+fn pyramid(center: Vec3, size: f32) -> TriShape {
+    let corners = [Vec3::X, Vec3::Y, Vec3::Z].map(|corner| center + corner * size);
+    let tip = center - Vec3::ONE * size * 0.5;
+    let sides = [[0, 1], [1, 2], [2, 0]];
+    triangles(&sides.map(|[from, to]| [(tip, Vec2::ZERO), (corners[to], Vec2::X), (corners[from], Vec2::Y)]))
 }
 
 /// A texture of 4 by 4 pixels of any colors.
