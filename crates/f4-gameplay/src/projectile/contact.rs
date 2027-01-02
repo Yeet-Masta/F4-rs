@@ -64,6 +64,8 @@ pub struct Material {
     pub holds_arrows: bool,
     /// What the weapon or spell says that happens to whatever hits this. Nothing leaves it to the projectile.
     pub result: Option<OnHit>,
+    /// The least and the greatest width of the marks that it leaves there.
+    pub mark_widths: Option<[f32; 2]>,
 }
 
 /// What something in the way belongs to.
@@ -199,6 +201,12 @@ pub struct Impact {
     pub was_cast: bool,
     /// Whether it counts as a hit on its target, and where it really went is not known any more.
     pub is_on_target: bool,
+    /// What the weapon or spell says that happens to it there.
+    pub result: Option<OnHit>,
+    /// How wide the mark is that it leaves.
+    pub mark_size: f32,
+    /// Whether its marks and sounds were shown. They are not shown again after a save was loaded.
+    pub was_shown: bool,
 }
 
 /// How many things a projectile goes through at most.
@@ -300,6 +308,12 @@ impl Projectile {
             Kind::Arrow(_) => {
                 let place = self.hit_by_missile(contact, was_cast, moment)?;
                 self.decide_for_arrow(contact, moment.random);
+                if let (Struck::Person(person), Some(poison), Some(_)) =
+                    (contact.struck, self.fired_with.poison, self.shooter)
+                {
+                    let is_only_harm = self.is_from_person && self.damage * self.power <= 0.0 && !self.is_spell;
+                    moment.events.push(Event::Poisoned { who: person.key, poison, is_only_harm });
+                }
                 Some(place)
             }
             Kind::Grenade { .. } => self.hit_by_grenade(contact, was_cast, moment),
@@ -313,7 +327,15 @@ impl Projectile {
     /// Adds a hit. One that always hits its target counts its first hit as one on the target.
     pub(super) fn add_impact(&mut self, contact: &Contact, was_cast: bool, moment: &mut Moment<'_>) -> usize {
         let is_first = self.impacts.is_empty();
-        let mut impact = Impact { contact: *contact, is_handled: false, was_cast, is_on_target: false };
+        let mut impact = Impact {
+            contact: *contact,
+            is_handled: false,
+            was_cast,
+            is_on_target: false,
+            result: None,
+            mark_size: 0.0,
+            was_shown: false,
+        };
         match self.target {
             Some(target) if is_first && self.state.contains(State::ALWAYS_HITS) => {
                 impact.is_on_target = true;
@@ -335,6 +357,10 @@ impl Projectile {
                     impact.contact.material = None;
                 }
             }
+        }
+        if let Some(material) = impact.contact.material {
+            impact.result = material.result;
+            impact.mark_size = material.mark_widths.map_or(0.0, |[least, most]| moment.random.between(least, most));
         }
         self.impacts.push(impact);
         self.impacts.len() - 1
@@ -385,6 +411,7 @@ impl Projectile {
                 self.state |= State::HIT_SHIELD;
                 if random.between(0.0, ALL) < chance.min(ALL) {
                     *on_hit = OnHit::Bounces;
+                    impact.result = Some(OnHit::Bounces);
                     is_decided = true;
                 }
             }
@@ -450,6 +477,7 @@ impl Projectile {
                 self.impacts[place].is_handled = true;
                 self.ricochet(place, moment);
                 let hit = self.consequences(&self.impacts[place]);
+                self.impacts[place].was_shown |= hit.shows;
                 moment.events.push(Event::Hit(hit));
             }
         }
@@ -469,7 +497,7 @@ impl Projectile {
         Hit {
             impact: *impact,
             hurts: impact.contact.struck.key().is_some() && (self.damage * self.power > 0.0 || self.is_spell),
-            shows: shows && !impact.was_cast,
+            shows: shows && !impact.was_cast && !impact.was_shown,
             push: (shows && impact.contact.body.is_some()).then_some(self.direction),
             distance: self.distance_of(impact),
         }

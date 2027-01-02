@@ -24,6 +24,7 @@ pub mod impact;
 pub mod inventory;
 pub mod magic;
 pub mod people;
+pub mod player;
 pub mod progress;
 pub mod projectile;
 pub mod quests;
@@ -35,5 +36,6 @@ pub mod settlement;
 pub mod statistics;
 pub mod talking;
 pub mod workbench;
+pub mod wounds;
 
 pub use engine::Engine;

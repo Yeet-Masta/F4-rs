@@ -84,7 +84,8 @@ All others still wait for what `notes/2-commands-people.md` names: fights, packa
 
 ### Planted errors
 
-24, one at a time. 15 were found at once. Of the nine others, one was a line that did nothing, and it is gone. Seven showed what the tests did not look at, and are found since: who thinks after they are gone, dice that are not put back, health of exactly 0, things after coming back to life, health and skills after a new level of the player (two), who lives in a save, and owners of things that are all taken. 
+23, one at a time. 13 were found at once. Of the ten others, one was in a line that did nothing, and the line is gone. Eight showed what the tests did not look at, and are found since: who thinks after they are gone, dice that are not put back, health of exactly 0, things after coming back to life, health and skills after a new level of the player, who lives in a save, and owners of things that are all taken.
+
 **One is still missed:** parts of somebody who is put together after templates were chosen (robots). The made-up people have no parts, and the comparison with the game leaves those with parts out.
 
 ## Not tested, and not done

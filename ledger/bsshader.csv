@@ -562,7 +562,7 @@ address,status,rust_path,note
 0x1427cf640,todo,,
 0x1427cf7c0,dropped,,nothing in the executable refers to it
 0x1427cf860,dropped,,the numbers of things in the stencil are given anew for each picture
-0x1427cf8b0,todo,,
+0x1427cf8b0,ported,f4_scene::effects::draw::glow::can_glow,crates/f4-oracle/tests/effects_draw/glows.rs::glows_are_on_the_same_shapes
 0x1427cf8d0,todo,,
 0x1427cf9c0,dropped,,nothing in the executable refers to it
 0x1427cfb40,todo,,
@@ -863,15 +863,15 @@ address,status,rust_path,note
 0x1427dabe0,todo,,
 0x1427dac60,todo,,
 0x1427dac90,todo,,
-0x1427dace0,todo,,
+0x1427dace0,ported,f4_scene::effects::draw::picture::Pictures::mix,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x1427dad40,todo,,
 0x1427dad50,todo,,
 0x1427dad60,todo,,
 0x1427dad70,todo,,
 0x1427dad90,todo,,
-0x1427daf50,todo,,
-0x1427daf70,todo,,
-0x1427dafc0,todo,,
+0x1427daf50,ported,f4_render::finish_pass::focus::around,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_do_the_same_at_every_moment
+0x1427daf70,ported,f4_scene::effects::draw::picture::at,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_do_the_same_at_every_moment
+0x1427dafc0,ported,f4_scene::effects::draw::picture::at,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_do_the_same_at_every_moment
 0x1427db010,todo,,
 0x1427db1b0,todo,,
 0x1427db200,todo,,

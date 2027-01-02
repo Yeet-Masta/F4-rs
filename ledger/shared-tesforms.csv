@@ -2624,7 +2624,7 @@ address,status,rust_path,note
 0x140311510,ported,f4_forms::shader::EffectShader::link,crates/f4-oracle/tests/record_values/projectiles.rs::projectiles_and_shaders_mean_the_same
 0x140311570,todo,,
 0x1403116d0,todo,,
-0x140311af0,todo,,
+0x140311af0,ported,f4_scene::effects::draw::glow::shapes,crates/f4-oracle/tests/effects_draw/glows.rs::glows_are_on_the_same_shapes
 0x140311cc0,todo,,
 0x140311dd0,ported,f4_scene::temporary::glow::Glow::update,crates/f4-oracle/tests/impacts/temporary.rs::glows_match
 0x140312270,dropped,,nothing in the executable refers to it
@@ -5946,14 +5946,14 @@ address,status,rust_path,note
 0x14038e8b0,ported,f4_forms::effect::Precipitation::read,
 0x14038ebc0,ported,f4_forms::effect::Precipitation,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
 0x14038ecf0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
-0x14038ed20,todo,,
-0x14038f8c0,todo,,
-0x14038fc60,todo,,
+0x14038ed20,ported,f4_scene::effects::draw::fall::Fall::new,crates/f4-oracle/tests/effects_draw/falling.rs::drops_and_flakes_are_the_same
+0x14038f8c0,ported,f4_scene::effects::draw::fall::Fall::go_on,crates/f4-oracle/tests/effects_draw/falling.rs::rain_and_snow_move_as_in_the_game
+0x14038fc60,ported,f4_scene::effects::draw::fall::drift,crates/f4-oracle/tests/effects_draw/falling.rs::rain_and_snow_move_as_in_the_game
 0x14038fcf0,dropped,,nothing in the executable refers to it
 0x14038fd10,dropped,,nothing in the executable refers to it
 0x14038fd40,dropped,,nothing in the executable refers to it
-0x14038fd80,todo,,
-0x14038fee0,todo,,
+0x14038fd80,ported,f4_scene::effects::draw::fall::Fall::new,crates/f4-oracle/tests/effects_draw/falling.rs::drops_and_flakes_are_the_same
+0x14038fee0,ported,f4_scene::effects::draw::fall::Fall::new,crates/f4-oracle/tests/effects_draw/falling.rs::drops_and_flakes_are_the_same
 0x14038ff60,dropped,,nothing in the executable refers to it
 0x14038ff90,dropped,,nothing in the executable refers to it
 0x14038ffe0,dropped,,nothing in the executable refers to it
@@ -6135,26 +6135,26 @@ address,status,rust_path,note
 0x140395ec0,generated,,
 0x140396010,dropped,,only functions and tables that nothing uses refer to it
 0x140396250,dropped,,nothing in the executable refers to it
-0x140396300,todo,,
-0x140396340,todo,,
+0x140396300,ported,f4_scene::effects::draw::picture::Pictures::update,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
+0x140396340,ported,f4_scene::effects::draw::picture::Pictures::remove,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x140396370,dropped,,nothing in the executable refers to it
-0x1403963c0,todo,,
-0x140396450,todo,,
-0x140396520,todo,,
-0x140396540,todo,,
+0x1403963c0,ported,f4_scene::effects::draw::picture::Pictures::begin,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
+0x140396450,dropped,,Rust frees what a list has
+0x140396520,ported,f4_scene::effects::draw::picture::is_over,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
+0x140396540,ported,f4_scene::effects::draw::picture::Pictures::mix,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x140396580,todo,,
 0x140396630,todo,,
 0x140396710,dropped,,nothing in the executable refers to it
-0x140396840,todo,,
+0x140396840,ported,f4_scene::effects::draw::picture::Pictures::begin,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x1403969c0,todo,,
-0x140396a70,todo,,
-0x140396c50,todo,,
+0x140396a70,ported,f4_scene::effects::draw::picture::Pictures::begin_once,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
+0x140396c50,ported,f4_scene::effects::draw::picture::Pictures::end,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x140396df0,todo,,
 0x140396ea0,todo,,
 0x140396f00,todo,,
-0x140396f60,todo,,
-0x140397090,todo,,
-0x1403971f0,todo,,
+0x140396f60,ported,f4_scene::effects::draw::picture::Pictures::cross_to,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
+0x140397090,ported,f4_scene::effects::draw::picture::Pictures::update,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
+0x1403971f0,ported,f4_scene::effects::draw::picture::Pictures::let_go,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x1403972e0,dropped,,nothing in the executable refers to it
 0x140397360,todo,,
 0x140397380,dropped,,only functions and tables that nothing uses refer to it
@@ -6173,7 +6173,7 @@ address,status,rust_path,note
 0x140398030,merged,,0x140001590
 0x140398060,ported,f4_forms::store::Forms::named,crates/f4-oracle/tests/plugin_world/things.rs::modifiers_of_the_image_are_found_by_the_same_name
 0x140398150,dropped,,nothing in the executable refers to it
-0x1403981b0,todo,,
+0x1403981b0,dropped,,Rust frees what a list has
 0x140398250,generated,,
 0x1403982d0,dropped,,nothing in the executable refers to it
 0x140398330,generated,,
@@ -6182,13 +6182,13 @@ address,status,rust_path,note
 0x140398450,generated,,
 0x1403984b0,dropped,,only functions and tables that nothing uses refer to it
 0x140398510,dropped,,nothing in the executable refers to it
-0x140398650,todo,,
+0x140398650,dropped,,"there is one kind of change, so nobody asks for it"
 0x140398660,dropped,,nothing in the executable refers to it
-0x140398680,todo,,
-0x140398690,todo,,
-0x1403986a0,todo,,
+0x140398680,dropped,,"there is one kind of change, so nobody asks for it"
+0x140398690,dropped,,"there is one kind of change, so nobody asks for it"
+0x1403986a0,dropped,,"there is one kind of change, so nobody asks for it"
 0x1403986b0,dropped,,nothing in the executable refers to it
-0x1403986c0,todo,,
+0x1403986c0,dropped,,Rust frees what a list has
 0x140398880,ported,f4_forms::sky::Climate,
 0x140398910,todo,,
 0x140398980,ported,f4_forms::sky::Climate,crates/f4-oracle/tests/record_values/weather.rs::climates_mean_the_same
@@ -6242,8 +6242,8 @@ address,status,rust_path,note
 0x14039a040,todo,,
 0x14039a090,todo,,
 0x14039a210,todo,,
-0x14039a430,todo,,
-0x14039abc0,todo,,
+0x14039a430,ported,f4_scene::effects::draw::picture::at,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_do_the_same_at_every_moment
+0x14039abc0,ported,f4_scene::effects::draw::picture::is_over,crates/f4-oracle/tests/effects_draw/pictures.rs::changes_come_and_go_as_in_the_game
 0x14039abe0,ported,f4_forms::image::ImageModifier::read,
 0x14039b240,ported,f4_forms::image::ImageModifier,
 0x14039b2b0,ported,f4_forms::image::ImageModifier,
