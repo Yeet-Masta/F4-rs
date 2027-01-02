@@ -41,7 +41,11 @@ pub struct Theirs {
     numbers: FormNumbers,
     /// What a caster said when it had cast something quickly.
     pub begun: u32,
-    /// Where magic is.
+    /// Forms that the game made.
+    made: Vec<usize>,
+    /// How many times faster the clock of the game runs.
+    time_scale: f32,
+    /// Where magic and effects are.
     magic: HashMap<FormId, usize>,
 }
 
@@ -594,7 +598,7 @@ pub fn needs_value(archetype: Archetype) -> bool {
 
 /// Cuts effects off from everything around them.
 pub fn prepare(game: &mut Game) {
-    const FUNCTIONS: [(usize, *const c_void); 45] = [
+    const FUNCTIONS: [(usize, *const c_void); 49] = [
         (0x1_401b_2e10, name as *const c_void),
         (0x1_4002_3740, find_by_handle as *const c_void),
         (0x1_4002_3870, find_by_handle as *const c_void),
@@ -613,6 +617,11 @@ pub fn prepare(game: &mut Game) {
         (0x1_40d0_9a20, save_number as *const c_void),
         (0x1_40d0_9aa0, save_form as *const c_void),
         (0x1_40d0_6bc0, load_number as *const c_void),
+        // What a save knows of forms that change.
+        (0x1_40cd_df70, nothing as *const c_void),
+        (0x1_40cd_d160, nothing as *const c_void),
+        (0x1_4010_e850, keep_form as *const c_void),
+        (0x1_40d1_dc90, time_scale as *const c_void),
         (0x1_4015_2c90, form_by_number as *const c_void),
         (0x1_40d5_c370, displace_at_once as *const c_void),
         // Whether the cell of somebody is there.
@@ -724,7 +733,9 @@ pub fn set_conditions(plugins: &Plugins, game: &Game) {
 /// Tells the game how effects are called.
 pub fn set_names(plugins: &Plugins) {
     let forms = &plugins.forms;
-    let magic = crate::magic(plugins).into_iter().map(|(id, _)| (id, crate::address(plugins, id))).collect();
+    let effects = forms.magic_effects.iter().map(|base| (base.id, plugins.theirs(base)));
+    let magic =
+        crate::magic(plugins).into_iter().map(|(id, _)| (id, crate::address(plugins, id))).chain(effects).collect();
     let name = |base: &Form<MagicEffect>| CString::new(base.data.title.clone().unwrap_or_default()).unwrap();
     let names = forms.magic_effects.iter().map(|base| (base.id, name(base))).collect();
     with(|it| (it.names, it.magic) = (names, magic));
@@ -1204,6 +1215,61 @@ extern "win64" fn load_number(loading: &mut Loading<'_>, to: &mut u32) -> bool {
         *to = Reader::new(&data, &it.numbers, LATEST).form().expect("a form").0;
         true
     })
+}
+
+extern "win64" fn keep_form(_: usize, form: usize) -> bool {
+    with(|it| it.made.push(form));
+    true
+}
+
+extern "win64" fn time_scale(_: usize) -> f32 {
+    with(|it| it.time_scale)
+}
+
+/// Writes or reads something that names forms as saves do.
+pub fn with_numbers<R>(action: impl FnOnce(&mut FormNumbers) -> R) -> R {
+    with(|it| action(&mut it.numbers))
+}
+
+/// The kind, the casting and the delivery of magic that the game made.
+pub fn kinds(id: FormId) -> [u32; 3] {
+    const FUNCTIONS: [usize; 3] = [0x338, 0x348, 0x358];
+    let magic = with(|it| *it.made.iter().rev().find(|&&form| id_of(form) == id).expect("something that was made"));
+    // SAFETY: all magic has these functions.
+    unsafe {
+        let function = |place: usize| read::<usize>(read::<usize>(magic) + place);
+        FUNCTIONS.map(|place| mem::transmute::<usize, unsafe extern "win64" fn(usize) -> u32>(function(place))(magic))
+    }
+}
+
+/// How long a power of this kind has to rest.
+pub fn rest_of(game: &Game, kind: SpellKind, time_scale: f32) -> f32 {
+    const REST: usize = 0x1_40c7_3be0;
+    /// The place of the function that gives the kind.
+    const KIND: usize = 0x338 / 8;
+    extern "win64" fn kind_of(magic: &(usize, u32)) -> u32 {
+        magic.1
+    }
+    let functions = [kind_of as *const c_void; KIND + 1];
+    with(|it| it.time_scale = time_scale);
+    let magic = (functions.as_ptr().expose_provenance(), kind as u32);
+    // SAFETY: the signature of `MagicUtilities::GetCooldownTimer`, which only asks for the kind.
+    unsafe { game.function::<unsafe extern "win64" fn(&(usize, u32)) -> f32>(REST)(&magic) }
+}
+
+/// The powers that one of the people used.
+pub fn used_powers(actor: usize) -> Vec<(FormId, f32)> {
+    const FIRST: usize = 0x408;
+    let mut powers = Vec::new();
+    // SAFETY: a list of powers, each with its time and a pointer to the next.
+    unsafe {
+        let mut used: usize = read(actor + FIRST);
+        while used != 0 {
+            powers.push((id_of(read(used)), read(used + 8)));
+            used = read(used + 0x10);
+        }
+    }
+    powers
 }
 
 /// Finds people and magic by their numbers.

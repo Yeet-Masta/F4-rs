@@ -138,6 +138,7 @@ impl MadeMagic {
     }
 }
 
+/// The effects that exist. What does not count for an effect is 0 from then on.
 fn effects(saved: &CreatedMagicItem, forms: &Forms) -> Vec<AppliedEffect> {
     let applied = saved.effects.iter().map(|effect| AppliedEffect {
         effect: Link::new(effect.effect),
@@ -146,7 +147,13 @@ fn effects(saved: &CreatedMagicItem, forms: &Forms) -> Vec<AppliedEffect> {
         duration: effect.duration,
         conditions: Conditions::default(),
     });
-    applied.filter(|applied| forms.get(applied.effect).is_some()).collect()
+    let existing = applied.filter_map(|applied| {
+        let effect = Effect::new(&applied, forms)?;
+        let (magnitude, area, duration) = (effect.magnitude(), effect.area(), effect.duration());
+        // Both were whole numbers without a sign before.
+        Some(AppliedEffect { magnitude, area: area.cast_unsigned(), duration: duration.cast_unsigned(), ..applied })
+    });
+    existing.collect()
 }
 
 /// Magic that does this.

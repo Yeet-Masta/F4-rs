@@ -2,6 +2,7 @@
 
 mod casting {
     pub mod casters;
+    mod made;
     pub mod original;
     pub mod stage;
 }
@@ -597,6 +598,15 @@ fn cast(scene: &mut Scene<'_>, channels: &mut [[Channel; 4]], random: &mut Rando
             if !has_nothing && !step.magic().is_some_and(is_broken) {
                 scene.step(channels, (who, source), step);
             }
+        }
+        7 if one_in(random, 2) => {
+            let target = below(random, scene.people.len());
+            let magic = scene.magic[below(random, scene.magic.len())].0;
+            let (key, whose) = (scene.stage.keys[who], scene.stage.keys[target].into());
+            let mut affected = scene.rules.on(&mut scene.effects[target], whose, &mut scene.stage);
+            let ours = affected.will_die_of(magic, Some(key));
+            let theirs = casters::will_kill(scene.game, scene.people, who, target, address(scene.plugins, magic));
+            assert_eq!(ours, theirs, "{magic} by {who} for {target}: {:?}", scene.story.last());
         }
         7 | 8 => scene.update(who, pick(random, &[1.0 / 60.0, 0.25, 1.5])),
         _ => {

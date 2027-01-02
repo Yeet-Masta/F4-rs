@@ -507,6 +507,13 @@ pub fn step(game: &Game, plugins: &Plugins, people: &[usize], (who, source): (us
     }
 }
 
+/// Whether the game thinks that some magic kills somebody.
+pub fn will_kill(game: &Game, people: &[usize], caster: usize, target: usize, magic: usize) -> bool {
+    type Ask = unsafe extern "win64" fn(usize, usize, usize) -> bool;
+    // SAFETY: the signature of `MagicCaster::CheckWillKill`.
+    unsafe { game.function::<Ask>(0x1_40c6_5f00)(of(people[caster], 0), people[target], magic) }
+}
+
 /// How a caster is doing: magic, target, state, flags, and its numbers.
 #[derive(Clone, Debug, PartialEq)]
 pub struct State {
