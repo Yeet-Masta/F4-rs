@@ -2,43 +2,39 @@
 
 use std::{
     ffi::c_void,
-    io::Write,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
+    rc::Rc,
+    sync::atomic::{AtomicU64, Ordering},
 };
 
-use f4_flash::{Flash, Message, Wanted};
+use f4_flash::{Flash, Message, Picture, Pictures, Shared};
 use f4_oracle::{
+    data,
     game::{self, Game},
-    player::{self, Action, Call, Data, Input, Opening, Picture, Shown, Step},
+    player::{self, Action, Call, Data, Input, Opening, Shown, Step},
     scaleform::{self, FRAME, Files, Menu, Scaleform},
 };
-use f4_ui::{Movie, movie::Nobody, translate::Translations};
-use flate2::{Compression, Crc, write::ZlibEncoder};
+use f4_platform::files;
+use f4_ui::{Movie, movie::Nobody};
 
-use crate::{
-    compare::{self, Difference},
-    talk::Talk,
-};
-
-/// Whether our player has the game's fonts and translations. `2-flash-files` brings them. Until then texts have no width,
-/// texts that begin with `$` stay, and differences that come from this are left out.
-pub const HAS_FONTS: bool = option_env!("F4_SCRATCH").is_some();
+use crate::{compare, talk::Talk};
 
 /// The movies of the game and the one of an add-on that is among its menus.
-pub const ARCHIVES: [&str; 2] = ["Fallout4 - Interface.ba2", "DLCRobot - Main.ba2"];
+const ARCHIVES: [&str; 2] = ["Fallout4 - Interface.ba2", "DLCRobot - Main.ba2"];
 
 /// A menu in the game's own player and in ours.
 pub struct Both<'a> {
     pub theirs: scaleform::Movie<'a>,
     pub ours: Talk<Flash>,
-    files: Arc<Files>,
-    pictures: Vec<Picture>,
-    words: Translations,
+    files: &'a OurFiles,
+    pictures: Pictures,
     /// What the game's player has called and nobody has looked at yet.
     calls: Vec<Call>,
+}
+
+/// What our player gets from the game: files, fonts and translations.
+pub struct OurFiles {
+    files: files::Files,
+    shared: Shared,
 }
 
 /// Microseconds of the game's clock. It goes on with the frames of a movie, as ours does.
@@ -54,7 +50,7 @@ pub fn pass(seconds: f32) {
 }
 
 /// Lets the game's clock go by [`pass`].
-pub fn set_clock(game: &mut Game) {
+fn set_clock(game: &mut Game) {
     /// `Scaleform::Timer::GetTicks`
     const TICKS: usize = 0x1_4212_2970;
 
@@ -62,81 +58,62 @@ pub fn set_clock(game: &mut Game) {
     unsafe { game.replace(TICKS, ticks as *const c_void) };
 }
 
-/// Starts the game's own player with a clock.
-pub fn with_scaleform<R>(files: &Arc<Files>, action: impl FnOnce(&mut Scaleform) -> R) -> R {
+/// Starts the game's own player with a clock, and reads the same files for ours.
+pub fn with_scaleform<R>(action: impl FnOnce(&mut Scaleform, &OurFiles) -> R) -> R {
+    let ours = OurFiles::open();
     let mut game = game::game();
     set_clock(&mut game);
-    game.with_scaleform(Arc::clone(files), action)
+    game.with_scaleform(Files::open(&ARCHIVES), |scaleform| action(scaleform, &ours))
 }
 
-/// Opens a movie in our player, and waits for its first frame.
-pub fn open(files: &Files, path: &str) -> Flash {
-    /// Movies that are imported can import others.
-    const MOST_ATTEMPTS: u32 = 10;
-
-    let contents = files.read(path).unwrap_or_else(|| panic!("{path} is not there"));
-    let mut movie = Flash::open(path, &contents).unwrap();
-    for _ in 0..MOST_ATTEMPTS {
-        movie.advance(0.0, &mut Nobody);
-        if movie.frame().is_some() {
-            return movie;
-        }
-        give_files(files, &[], &mut movie);
+impl OurFiles {
+    /// The same archives as the game's player has.
+    fn open() -> Self {
+        let mut files = files::Files::new(data::folder());
+        ARCHIVES.iter().for_each(|archive| files.add_archive(archive).unwrap());
+        let (shared, problems) = Shared::read(&files, "en", &[]);
+        assert!(problems.is_empty(), "{problems:?}");
+        Self { files, shared }
     }
-    panic!("{path} does not begin")
-}
 
-/// Gives a movie the files and pictures that it asks for. Gives whether there were any.
-fn give_files(files: &Files, pictures: &[Picture], movie: &mut Flash) -> bool {
-    let requests = movie.take_requests();
-    let is_asked = !requests.is_empty();
-    for request in requests {
-        let contents = match request.wanted() {
-            Wanted::File(path) => files.read(path),
-            Wanted::Picture(name) => {
-                pictures.iter().find(|picture| picture.name == *name).map(|picture| blank(picture.size))
+    /// Opens a movie in our player, and waits for its first frame.
+    pub fn open_movie(&self, path: &str) -> Flash {
+        /// Movies that are imported can import others.
+        const MOST_ATTEMPTS: u32 = 10;
+
+        let mut movie = Flash::open_with(path, &self.files.read(path).unwrap(), &self.shared).unwrap();
+        for _ in 0..MOST_ATTEMPTS {
+            movie.advance(0.0, &mut Nobody);
+            if movie.frame().is_some() {
+                return movie;
             }
-        };
-        request.answer(contents);
+            self.answer(&mut movie, &Pictures::default());
+        }
+        panic!("{path} does not begin")
     }
-    is_asked
-}
 
-/// A black picture, as a `.png`.
-fn blank([width, height]: [u32; 2]) -> Vec<u8> {
-    /// Eight bits for a shade of gray, without anything special.
-    const GRAY: [u8; 5] = [8, 0, 0, 0, 0];
-
-    // Each line begins with the number of its filter.
-    let pixels = vec![0; (width as usize + 1) * height as usize];
-    let mut packed = ZlibEncoder::new(Vec::new(), Compression::fast());
-    packed.write_all(&pixels).unwrap();
-    let size = [width.to_be_bytes(), height.to_be_bytes()].concat();
-    let mut file = b"\x89PNG\r\n\x1a\n".to_vec();
-    for (kind, content) in
-        [(b"IHDR", [&size[..], &GRAY].concat()), (b"IDAT", packed.finish().unwrap()), (b"IEND", Vec::new())]
-    {
-        let named = [&kind[..], &content].concat();
-        let mut sum = Crc::new();
-        sum.update(&named);
-        file.extend((content.len() as u32).to_be_bytes());
-        file.extend(named);
-        file.extend(sum.sum().to_be_bytes());
+    /// Gives a movie the files and pictures that it asks for. Gives whether there were any.
+    fn answer(&self, movie: &mut Flash, pictures: &Pictures) -> bool {
+        let requests = movie.take_requests();
+        let is_asked = !requests.is_empty();
+        requests.into_iter().for_each(|request| request.answer_from(&self.files, pictures));
+        is_asked
     }
-    file
 }
 
 impl<'a> Both<'a> {
     /// Opens a menu as the game does, or gives nothing if the game cannot open it.
-    pub fn open(scaleform: &'a mut Scaleform, files: &Arc<Files>, menu: &Menu, opening: &Opening) -> Option<Self> {
+    pub fn open(scaleform: &'a mut Scaleform, files: &'a OurFiles, menu: &Menu, opening: &Opening) -> Option<Self> {
         let functions = scaleform.functions(menu).to_vec();
         let mut theirs = scaleform.open_menu_with(menu, opening).ok()?;
         let calls = theirs.take_calls();
-        let mut words = Translations::default();
-        words.add(&files.read(&f4_ui::translate::path("en")).unwrap());
-        let ours = Talk::open(open(files, menu.movie), menu, &functions, opening, &calls);
-        let mut both =
-            Self { theirs, ours, files: Arc::clone(files), pictures: opening.pictures.clone(), words, calls };
+        let mut pictures = Pictures::default();
+        for player::Picture { name, size } in &opening.pictures {
+            let pixels = vec![0; size[0] as usize * size[1] as usize * 4];
+            pictures.lend(name, &Rc::new(Picture::new(*size, pixels).unwrap()));
+        }
+        let ours = Talk::open(files.open_movie(menu.movie), menu, &functions, opening, &calls);
+        let mut both = Self { theirs, ours, files, pictures, calls };
         both.settle();
         Some(both)
     }
@@ -161,7 +138,7 @@ impl<'a> Both<'a> {
 
     /// Gives our player the files that it waits for. The game's reads them at once, also in the middle of a frame.
     fn settle(&mut self) {
-        while give_files(&self.files, &self.pictures, &mut self.ours.movie) {
+        while self.files.answer(&mut self.ours.movie, &self.pictures) {
             self.ours.advance(0.0);
         }
     }
@@ -206,11 +183,7 @@ impl<'a> Both<'a> {
 
     /// What the game's player shows, and what ours shows.
     pub fn shown(&mut self) -> [Shown; 2] {
-        let mut ours = self.ours.shown();
-        if !HAS_FONTS {
-            translate(&mut ours, &self.words);
-        }
-        [self.theirs.shown().expect("a movie has a stage"), ours]
+        [self.theirs.shown().expect("a movie has a stage"), self.ours.shown()]
     }
 
     /// Fails if the players show, call or complain about something else since this was last asked. Gives how many things
@@ -218,13 +191,8 @@ impl<'a> Both<'a> {
     pub fn check(&mut self, place: &str) -> usize {
         let [theirs, ours] = self.shown();
         let differences = compare::shown(&theirs, &ours);
-        if std::env::var_os("ALL").is_some() {
-            for d in &differences {
-                println!("DIFF {d}");
-            }
-        }
-        let surprises: Vec<_> = differences.iter().filter(|difference| !is_known(difference)).collect();
-        let lines: Vec<_> = surprises.iter().map(ToString::to_string).collect();
+        let surprises = differences.iter().filter(|difference| difference.reason().is_none());
+        let lines: Vec<_> = surprises.map(ToString::to_string).collect();
         assert!(lines.is_empty(), "{place}:\n{}", lines.join("\n"));
         self.check_calls(place);
 
@@ -251,16 +219,4 @@ impl<'a> Both<'a> {
         assert!(only_theirs.is_empty() && only_ours.is_empty(), "{place}: {only_theirs:?} {only_ours:?}");
         theirs.len()
     }
-}
-
-/// Whether the reason for a difference is known.
-fn is_known(difference: &Difference) -> bool {
-    difference.reason().is_some() || (!HAS_FONTS && matches!(difference.what, "x" | "y" | "scaleX" | "scaleY"))
-}
-
-fn translate(shown: &mut Shown, words: &Translations) {
-    if let Some(text) = &mut shown.text {
-        *text = words.translate(text).into_owned();
-    }
-    shown.children.iter_mut().for_each(|child| translate(child, words));
 }

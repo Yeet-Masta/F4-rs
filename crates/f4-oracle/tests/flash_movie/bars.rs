@@ -2,7 +2,6 @@
 
 use f4_core::name::Name;
 use f4_flash::Message;
-use f4_oracle::scaleform::Files;
 use f4_ui::{
     Calls, Menu, Movie, Object, Value,
     buttons::{self, ButtonBar, Host, MenuBar, Request, SaveMessage},
@@ -21,7 +20,6 @@ use f4_ui::{
 use proptest::prelude::*;
 
 use crate::{
-    both,
     player::Running,
     things::{Pair, Player, all_shown, any_colors, check, with_files},
 };
@@ -315,10 +313,10 @@ fn open<M: Player>(colors: GameColors, mut open: impl FnMut(&str) -> M) -> Bars<
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_bar_shows_the_same_buttons() {
-    with_files(|files: &Files| {
+    with_files(|files| {
         check(30, &(any_colors(), prop::collection::vec(any_step(), 1..25)), |(colors, steps)| {
             let mut theirs = open(colors, Running::open);
-            let mut ours = open(colors, |path| both::open(files, path));
+            let mut ours = open(colors, |path| files.open_movie(path));
             for step in &steps {
                 theirs.step(step);
                 ours.step(step);

@@ -1040,10 +1040,13 @@ dependencies = [
  "asc",
  "async-channel",
  "chrono",
+ "f4-platform",
  "f4-ui",
  "percent-encoding",
+ "png",
  "ruffle_core",
  "thiserror 2.0.27",
+ "unic-langid",
  "url",
 ]
 

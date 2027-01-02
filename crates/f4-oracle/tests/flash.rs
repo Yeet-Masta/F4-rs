@@ -5,6 +5,7 @@ use f4_oracle::{
     game::game,
     scaleform::{FRAME, Files, MENUS, Request},
 };
+use f4_ui::{Movie, movie::Nobody};
 
 /// How long each menu runs, in frames of the game.
 const FRAMES: u32 = 60;
@@ -31,7 +32,7 @@ fn run_ours(files: &Files, path: &str) -> Run {
             requests.push(Request { path, is_found: contents.is_some() });
             request.answer(contents);
         }
-        movie.advance(FRAME);
+        movie.advance(FRAME, &mut Nobody);
     }
     Run { requests, frame: movie.frame().map(u32::from) }
 }

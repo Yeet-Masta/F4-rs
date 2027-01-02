@@ -11,12 +11,18 @@
 mod clock;
 mod errors;
 mod flash;
+mod fonts;
 mod input;
 mod objects;
+mod pictures;
 mod requests;
 mod scaleform;
+mod texts;
 mod values;
 
 pub use errors::Message;
 pub use flash::{Flash, OpenError};
-pub use requests::{Request, Wanted};
+pub use fonts::{Fonts, FoundFont, Style};
+pub use pictures::{Picture, Pictures};
+pub use requests::{Request, Shared, Wanted};
+pub use texts::Words;

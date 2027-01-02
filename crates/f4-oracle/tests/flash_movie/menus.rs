@@ -3,12 +3,12 @@
 use f4_oracle::{
     player::{Action, Call, Controls, Data, Input, Opening, Script, Shown, Step, Target},
     scaleform::{
-        Files, MENUS, Menu,
+        MENUS, Menu,
         scripts::{self, PAGES},
     },
 };
 
-use crate::both::{ARCHIVES, Both, HAS_FONTS, with_scaleform};
+use crate::both::{Both, with_scaleform};
 
 /// How long a movie runs before it is looked at, in frames of the game.
 const FRAMES: u32 = 30;
@@ -20,24 +20,16 @@ fn menu(name: &str) -> &'static Menu {
     MENUS.iter().find(|menu| menu.name == name).unwrap_or_else(|| panic!("no menu {name}"))
 }
 
-/// Without fonts, the Pip-Boy has an error in our player: it looks for a letter that has no place.
-fn is_checked(menu: &Menu) -> bool {
-    HAS_FONTS || menu.name != "PipboyMenu"
-}
-
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn menus_do_the_same_when_they_are_opened() {
-    let files = Files::open(&ARCHIVES);
     let mut count = 0;
-    with_scaleform(&files, |scaleform| {
+    with_scaleform(|scaleform, files| {
         for menu in MENUS.iter().filter(|menu| !NOT_OPENED.contains(&menu.name)) {
-            let mut both = Both::open(scaleform, &files, menu, &Opening::default()).unwrap();
+            let mut both = Both::open(scaleform, files, menu, &Opening::default()).unwrap();
             both.run(FRAMES);
             count += 1;
-            if is_checked(menu) {
-                both.check(menu.name);
-            }
+            both.check(menu.name);
         }
     });
     assert_eq!(count, 46);
@@ -46,17 +38,13 @@ fn menus_do_the_same_when_they_are_opened() {
 /// Holds a conversation with both players, and compares all at each look. Gives how often that was, and how many things
 /// there were at most.
 fn play(script: &Script) -> (usize, usize) {
-    let files = Files::open(&ARCHIVES);
     let (mut looks, mut most) = (0, 0);
-    with_scaleform(&files, |scaleform| {
-        let mut both = Both::open(scaleform, &files, menu(script.menu), &script.opening).unwrap();
+    with_scaleform(|scaleform, files| {
+        let mut both = Both::open(scaleform, files, menu(script.menu), &script.opening).unwrap();
         for step in &script.steps {
             both.step(step);
             if *step == Step::Look {
                 looks += 1;
-                if looks == 1 && !is_checked(menu(script.menu)) {
-                    both.ours.movie.take_messages();
-                }
                 most = most.max(both.check(&format!("look {looks} at {}", script.menu)));
             }
         }
@@ -110,14 +98,13 @@ fn clicks_on_texts_reach_the_game() {
     /// From the corner into the letters, in pixels.
     const INTO: f32 = 6.0;
 
-    let files = Files::open(&ARCHIVES);
     let (mut clicks, mut answered) = (0, 0);
-    with_scaleform(&files, |scaleform| {
+    with_scaleform(|scaleform, files| {
         for menu in MENUS.iter().filter(is_without_chance) {
-            let mut both = Both::open(scaleform, &files, menu, &Opening::default()).unwrap();
+            let mut both = Both::open(scaleform, files, menu, &Opening::default()).unwrap();
             both.run(FRAMES);
             both.check_calls(menu.name);
-            // Without fonts, things are elsewhere in our player. So each has a list of its own.
+            // Each has its own, as they can be a part of a pixel apart.
             let places = both.shown().map(|shown| {
                 let mut places = Vec::new();
                 places_of_texts(&shown, [0.0; 2], [1.0; 2], &mut places);
@@ -139,9 +126,7 @@ fn clicks_on_texts_reach_the_game() {
                 clicks += 1;
                 answered += usize::from(both.check_calls(&format!("{} at {theirs:?}", menu.name)) > 0);
             }
-            if is_checked(menu) {
-                both.check(menu.name);
-            }
+            both.check(menu.name);
         }
     });
     assert!(clicks > 200 && answered > 40, "only {clicks} clicks, and {answered} that the game heard of");
@@ -169,11 +154,10 @@ fn keys_and_names_of_actions_reach_the_game() {
         "Cancel",
     ];
 
-    let files = Files::open(&ARCHIVES);
     let mut calls = 0;
-    with_scaleform(&files, |scaleform| {
+    with_scaleform(|scaleform, files| {
         for menu in MENUS.iter().filter(is_without_chance) {
-            let mut both = Both::open(scaleform, &files, menu, &Opening::default()).unwrap();
+            let mut both = Both::open(scaleform, files, menu, &Opening::default()).unwrap();
             both.run(FRAMES);
             both.check_calls(menu.name);
             for key in KEYS {
@@ -192,9 +176,7 @@ fn keys_and_names_of_actions_reach_the_game() {
                 }
             }
             calls += both.check_calls(menu.name);
-            if is_checked(menu) {
-                both.check(menu.name);
-            }
+            both.check(menu.name);
         }
     });
     assert!(calls > 30, "only {calls} calls");
@@ -213,9 +195,8 @@ fn a_typed_command_reaches_the_game() {
     const RIGHT: u32 = 39;
     const DELETE: u32 = 46;
 
-    let files = Files::open(&ARCHIVES);
-    with_scaleform(&files, |scaleform| {
-        let mut both = Both::open(scaleform, &files, menu("Console"), &Opening::default()).unwrap();
+    with_scaleform(|scaleform, files| {
+        let mut both = Both::open(scaleform, files, menu("Console"), &Opening::default()).unwrap();
         both.step(&Step::Game(Action::call(Target::movie(CONSOLE), "Show", vec![])));
         both.run(FRAMES);
         let type_text = |both: &mut Both, text: &str| {
@@ -256,9 +237,8 @@ fn a_typed_command_reaches_the_game() {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_wheel_scrolls_what_was_typed_before() {
-    let files = Files::open(&ARCHIVES);
-    with_scaleform(&files, |scaleform| {
-        let mut both = Both::open(scaleform, &files, menu("Console"), &Opening::default()).unwrap();
+    with_scaleform(|scaleform, files| {
+        let mut both = Both::open(scaleform, files, menu("Console"), &Opening::default()).unwrap();
         both.step(&Step::Game(Action::call(Target::movie(CONSOLE), "Show", vec![])));
         both.run(FRAMES);
         let history = format!("{CONSOLE}.CommandHistory");
@@ -271,7 +251,6 @@ fn the_wheel_scrolls_what_was_typed_before() {
             both.handle(Input::MouseWheel { x, y, lines });
             both.run(1);
         }
-        let expected = Data::Number(if HAS_FONTS { 3.0 } else { 1.0 });
-        assert_eq!(both.variable(&format!("{history}.scrollV")), [Data::Number(3.0), expected]);
+        assert_eq!(both.variable(&format!("{history}.scrollV")), [const { Data::Number(3.0) }; 2]);
     });
 }

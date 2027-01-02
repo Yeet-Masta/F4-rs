@@ -3,7 +3,6 @@
 //! That it is also what the game does is shown by the tests in `scaleform/objects.rs`, with the game's player.
 
 use f4_flash::Flash;
-use f4_oracle::{game::game, scaleform::Files};
 use f4_ui::{
     Calls, Movie, Object, Value,
     movie::{
@@ -18,11 +17,10 @@ use f4_ui::{
 use proptest::{prelude::*, test_runner::TestRunner};
 
 use crate::{
-    both::{self, HAS_FONTS},
+    both::{OurFiles, with_scaleform},
     player::Running,
 };
 
-const INTERFACE: &str = "Fallout4 - Interface.ba2";
 const HUD: &str = "Interface/HUDMenu.swf";
 
 /// A movie in the game's player and the same one in ours.
@@ -50,17 +48,14 @@ impl Player for Flash {
 }
 
 /// Runs something with Scaleform and the files of the game.
-pub fn with_files<R>(action: impl FnOnce(&Files) -> R) -> R {
-    let files = Files::open(&[INTERFACE]);
-    let mut game = game();
-    both::set_clock(&mut game);
-    game.with_scaleform(files.clone(), |_| action(&files))
+pub fn with_files<R>(action: impl FnOnce(&OurFiles) -> R) -> R {
+    with_scaleform(|_, files| action(files))
 }
 
 impl Pair {
     /// Opens a movie in both, and lets it run for some frames.
-    pub fn open(files: &Files, path: &str) -> Self {
-        let mut pair = Self { theirs: Running::open(path), ours: both::open(files, path) };
+    pub fn open(files: &OurFiles, path: &str) -> Self {
+        let mut pair = Self { theirs: Running::open(path), ours: files.open_movie(path) };
         for _ in 0..5 {
             pair.theirs.advance(1.0 / 30.0, &mut Nobody);
             pair.ours.advance(1.0 / 30.0, &mut Nobody);
@@ -126,16 +121,11 @@ fn read(movie: &mut dyn Movie, object: &Object) -> Vec<Reading> {
     if values[0].1 == Value::Null || values[0].1.text().starts_with("instance") {
         values[0].1 = Value::Undefined;
     }
-    // Without translations, texts that stand for others are different.
+    // The ends of lines are others.
     let text = movie.member(object, "text");
-    if HAS_FONTS || !text.text().starts_with('$') {
-        values.push(("text", text.text().replace('\n', "\r").as_str().into()));
-    } else {
-        values.push(("text", Value::Undefined));
-    }
-    if HAS_FONTS || !has_text(movie, object) {
-        values.extend(["width", "height"].map(|name| (name, movie.member(object, name))));
-    }
+    values
+        .push(("text", if text == Value::Undefined { text } else { text.text().replace('\n', "\r").as_str().into() }));
+    values.extend(["width", "height"].map(|name| (name, movie.member(object, name))));
     let colors = objects::find(movie, object, "transform.colorTransform");
     let colors = colors.object().expect("what is shown has colors");
     values.extend(COLORS.iter().map(|name| (*name, movie.member(colors, name))));
