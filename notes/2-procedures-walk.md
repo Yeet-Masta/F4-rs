@@ -1,7 +1,7 @@
 # 2-procedures-walk: follow, escort, patrol, wander, pursue
 
 Slice 25 of `notes/2-ai-map.md`, and the points of patrols from slice 31, which nothing else needs. No new dependency.
-It contains `claude/2-path-follow`, whose `Task`, tracks and speeds it uses.
+It uses the `Task`, tracks and speeds of `notes/2-path-follow.md`.
 
 ## What is done
 
