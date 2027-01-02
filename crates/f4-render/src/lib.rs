@@ -4,7 +4,6 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 mod blend;
-mod camera;
 pub mod camera;
 mod depths;
 pub mod distant;

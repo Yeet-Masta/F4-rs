@@ -6,18 +6,19 @@ use wgpu::{util::DeviceExt, *};
 use super::MOVEMENT;
 use crate::{
     Frame,
-    geometry_pass::{DEPTH_FORMAT, TARGET_FORMATS, Targets, use_world_depths},
+    depths::{DEPTH_FORMAT, NEARER_OR_SAME, use_world_depths},
+    geometry_pass::{TARGET_FORMATS, Targets},
     resources::{buffer, bytes},
 };
 
 /// One triangle that covers the whole picture, as far away as pixels where there is nothing. The matrix leads from a place
-/// in this picture to the one in the last picture.
+/// in this picture to the one in the last picture, both with the depths of the game, where 1 is far away.
 const SHADERS: &str = "\
 @group(0) @binding(0) var<uniform> to_last: mat4x4<f32>;
 struct Corner { @builtin(position) position: vec4<f32>, @location(0) place: vec2<f32> }
 @vertex fn corner(@builtin(vertex_index) corner: u32) -> Corner {
     let place = vec2<f32>(f32(corner << 1u & 2u), f32(corner & 2u)) * 2.0 - 1.0;
-    return Corner(vec4<f32>(place, 1.0, 1.0), place);
+    return Corner(vec4<f32>(place, 0.0, 1.0), place);
 }
 @fragment fn pixel(@location(0) place: vec2<f32>) -> @location(0) vec2<f32> {
     let last = to_last * vec4<f32>(place, 1.0, 1.0);
@@ -62,7 +63,7 @@ impl SkyMovement {
             depth_stencil: Some(DepthStencilState {
                 format: DEPTH_FORMAT,
                 depth_write_enabled: Some(false),
-                depth_compare: Some(CompareFunction::LessEqual),
+                depth_compare: Some(NEARER_OR_SAME),
                 stencil: StencilState::default(),
                 bias: DepthBiasState::default(),
             }),

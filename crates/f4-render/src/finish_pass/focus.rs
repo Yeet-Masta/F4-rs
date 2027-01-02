@@ -16,10 +16,7 @@ use super::{
     view,
 };
 use crate::{
-    FrameBuffer, View,
-    blend::BlendMode,
-    geometry_pass::{depth_view, new_target},
-    light::LIGHT_FORMAT,
+    FrameBuffer, View, blend::BlendMode, depths::depth_view, geometry_pass::new_target, light::LIGHT_FORMAT,
     shader::Result,
 };
 

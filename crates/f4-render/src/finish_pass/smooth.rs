@@ -12,7 +12,8 @@ use super::{
 };
 use crate::{
     Frame, FrameBuffer, View,
-    geometry_pass::{Targets, depth_view, new_target},
+    depths::depth_view,
+    geometry_pass::{Targets, new_target},
     screen_pass::begin,
     shader::Result,
 };
