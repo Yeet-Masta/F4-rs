@@ -356,6 +356,10 @@ impl Thing {
         let mut number = |most: f32| random.between(-most, most);
         self.position = Vec3::new(number(reach), number(reach), number(reach * 0.25));
         self.heading = number(3.0);
+        // Several can be at the same place, or as far away as each other.
+        if chance(random, 8) {
+            self.position = one_of(random, &[Vec3::ZERO, Vec3::X * 64.0, Vec3::X * 64.0, Vec3::X * 128.0]);
+        }
         self.cell = one_of(random, &[Some(0), Some(0), Some(0), Some(0), Some(1), Some(2), Some(3), None]);
         // Who is gone does not come back.
         self.is_gone |= chance(random, 20);
