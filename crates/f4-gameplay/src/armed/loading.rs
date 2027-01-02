@@ -11,7 +11,7 @@ use f4_forms::{
 };
 
 use super::{Action, Deed, Others, has, is_thrown, traits};
-use crate::inventory::Held;
+use crate::inventory::{Held, Inventory};
 
 settings! {
     /// How the player loads.
@@ -89,6 +89,12 @@ impl Magazine {
             0 => 1.0,
             capacity => self.rounds as f32 / f32::from(capacity),
         }
+    }
+
+    /// Whether one sees a round in the weapon, if its model has one that can be seen, as a missile in its launcher. That
+    /// is the node `NifRound`.
+    pub fn shows_round(&self) -> bool {
+        self.ammo.is_some() && self.rounds != 0
     }
 
     /// Holds other ammunition. The number of rounds stays until somebody loads, unless there is none any more. Returns
@@ -355,6 +361,13 @@ impl PlayersGun {
         }
         is_over
     }
+}
+
+/// How many rounds the things make that the player has put into a weapon such as the Junk Jet. `is_taken` says which
+/// kind of things it takes: junk, or chems for the Syringer.
+pub fn rounds_of_things(store: &Inventory, is_taken: impl Fn(FormId) -> bool) -> u32 {
+    let things = store.held().iter().filter(|held| is_taken(held.object()));
+    things.map(Held::count).fold(0, u32::wrapping_add)
 }
 
 /// Which animation shows how somebody begins to shoot or strike with a weapon.

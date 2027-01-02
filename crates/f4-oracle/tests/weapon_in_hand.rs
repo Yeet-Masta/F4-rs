@@ -6,6 +6,7 @@ mod weapon_in_hand {
     #[path = "../combat_weapons/forms.rs"]
     #[expect(dead_code, reason = "a weapon in the hand needs less than the choice of one")]
     mod forms;
+    mod held;
     mod holding;
     mod lights;
     mod loading;
