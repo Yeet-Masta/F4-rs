@@ -17,10 +17,11 @@ pub use self::{
     nearby::{Enemy, Landmark, Nearby, QuestPlace, QuestTarget, Showing, Surroundings},
 };
 use super::{
-    Scene, Widget,
+    Make, Place, Scene, Widget,
     markers::{self, Area, Icon, Marker, View},
     modes::{self, Mode, Part},
     panel::Panel,
+    subtitles::LongSubtitle,
     values::Knows,
 };
 use crate::{
@@ -60,16 +61,12 @@ pub struct Settings {
     pub floating: Floating,
 }
 
-/// Whether a subtitle is shown that is so long that it needs the place of the compass.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LongSubtitle(pub bool);
-
 /// What the compass needs of the game.
 pub trait Host: super::Host + Knows<LongSubtitle> {
     /// The settings.
     fn compass(&self) -> &Settings;
 
-    /// What there is to show, as by [`Nearby::markers`].
+    /// What there is to show, as by [`Nearby`].
     fn markers(&self) -> &[Marker];
 
     /// In which direction the camera looks, in radians, with the direction of north in the player's cell added.
@@ -83,6 +80,14 @@ pub trait Host: super::Host + Knows<LongSubtitle> {
 
     /// The part of the HUD's movie that one sees: [`Stage::visible_frame`](crate::movie::screen::Stage::visible_frame).
     fn visible_area(&self) -> Area;
+}
+
+/// The parts of the HUD that are here, for [`kind`](super::kind). The cockpit has [its own](Compass::in_cockpit) compass.
+pub fn parts<E: Host>() -> [(Place, Make<E>); 2] {
+    [
+        (Place::Compass, |scene, clip| Box::new(Compass::new(scene, clip))),
+        (Place::FloatingQuestMarkers, |scene, clip| Box::new(FloatingMarkers::new(scene, clip))),
+    ]
 }
 
 /// How far to each side of the middle the compass shows, in radians: 50 degrees.
@@ -99,8 +104,6 @@ pub struct Compass {
     /// From the middle to where markers stop, in pixels of the movie.
     half_width: f32,
     is_in_cockpit: bool,
-    /// The colors that its parts have.
-    colors: GameColors,
 }
 
 impl Compass {
@@ -170,7 +173,7 @@ impl Compass {
 
         let half_width = (width - EDGES) * 0.5;
         let [quests, others] = [quests, others].map(Pointers::new);
-        let mut compass = Self { panel, letters, quests, others, half_width, is_in_cockpit, colors };
+        let mut compass = Self { panel, letters, quests, others, half_width, is_in_cockpit };
         compass.panel.set_shown(compass.is_allowed(scene));
         compass
     }
@@ -221,28 +224,17 @@ impl<E: Host> Widget<E> for Compass {
         &mut self.panel
     }
 
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        // Only its parts have colors.
+        self.panel.colored.recolor(movie, colors);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        if self.colors != scene.colors {
-            self.colors = scene.colors;
-            self.panel.colored.recolor(scene.reach.movie, &scene.colors);
-        }
-        paint_only_parts(&mut self.panel, scene.reach.movie, &scene.colors);
         self.panel.set_shown(self.is_allowed(scene));
         if self.panel.can_be_seen(&scene.now) {
             self.show_markers(scene);
         }
         self.panel.update(scene.reach.movie, &scene.now);
-    }
-}
-
-/// Takes the color away that the HUD gives to each part of it as a whole. Here only what is inside has one, and both
-/// together would be too dark.
-fn paint_only_parts(panel: &mut Panel, movie: &mut dyn Movie, colors: &GameColors) {
-    if panel.colored.tint().is_some() {
-        panel.colored.paint(movie, Tint::White, 1.0, colors);
-        let plain = Colored::new(movie, panel.clip().clone(), colors);
-        let parts = std::mem::replace(&mut panel.colored, plain).parts;
-        panel.colored.parts = parts;
     }
 }
 

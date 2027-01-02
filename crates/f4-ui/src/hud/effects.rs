@@ -5,14 +5,16 @@ use f4_forms::magic::MagicEffect;
 
 use super::{
     Make, Place, Scene, Widget,
-    meters::paint_only_parts,
     modes::{Part, shows_cockpit},
     panel::Panel,
     values::{Knows, Watch},
 };
-use crate::objects::{
-    Clip,
-    color::{Color, Colored, Tint, from_bytes},
+use crate::{
+    movie::Movie,
+    objects::{
+        Clip,
+        color::{Color, Colored, GameColors, Tint, from_bytes},
+    },
 };
 
 /// How urgent a picture is, which one sees by its color.
@@ -234,8 +236,12 @@ impl<E: Host> Widget<E> for EffectWidget {
         &mut self.panel
     }
 
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        // Only its parts have colors.
+        self.panel.colored.recolor(movie, colors);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        paint_only_parts(&mut self.panel, scene.reach.movie, &scene.colors);
         self.panel.update(scene.reach.movie, &scene.now);
         if let Some(icons) = scene.news(&mut self.watch) {
             self.show(&icons.unwrap_or_default(), scene);

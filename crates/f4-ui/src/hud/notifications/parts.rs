@@ -1,6 +1,6 @@
 //! The parts of the movie for news: quests and places with their Vault Boy, objectives, and help.
 
-use super::{Host, is_gone};
+use super::Host;
 use crate::{
     hud::{
         Scene, Widget,
@@ -53,7 +53,7 @@ impl<E: Host> Widget<E> for QuestBoy {
                 });
             }
         }
-        if self.is_leaving && is_gone(&self.panel, scene) {
+        if self.is_leaving && self.panel.has_gone(&scene.now) {
             self.is_leaving = false;
             scene.with_movie(|movie, game| movie.invoke(self.panel.clip().object(), "SWFUnload", &[], game));
         }
@@ -115,7 +115,7 @@ impl<E: Host> Widget<E> for Objectives {
                 self.add(objective, scene);
             }
         }
-        if self.is_leaving && is_gone(&self.panel, scene) {
+        if self.is_leaving && self.panel.has_gone(&scene.now) {
             self.is_leaving = false;
             scene.with_movie(|movie, game| movie.invoke(self.panel.clip().object(), "ClearObjectives", &[], game));
         }

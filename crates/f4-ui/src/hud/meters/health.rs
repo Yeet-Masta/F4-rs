@@ -2,19 +2,22 @@
 
 use f4_forms::FormId;
 
-use super::{Host, Vitals, Yielding, limited, paint_only_parts, paint_parts};
+use super::{Host, Vitals, limited, make_room, paint_parts};
 use crate::{
     hud::{
         Place, Scene, Widget,
         message::{MeterKind, Order},
         meter::{Bar, Meter, ValueMeter},
-        modes::Part,
+        modes::{Mode, Part},
         panel::{Moment, Panel},
         radiation::RadiationShare,
         values::Watch,
     },
-    movie::Movie,
-    objects::{Clip, color::Tint},
+    movie::{Movie, Value},
+    objects::{
+        Clip,
+        color::{GameColors, Tint},
+    },
 };
 
 /// Shows the player's health while some is missing, how much will come back, and how much radiation takes away.
@@ -26,7 +29,6 @@ pub struct HealthMeter {
     /// The bar for radiation, which grows from the other end.
     radiation_bar: Option<Clip>,
     radiation: Watch<RadiationShare>,
-    yielding: Yielding,
 }
 
 impl HealthMeter {
@@ -53,7 +55,7 @@ impl HealthMeter {
         show_radiation(movie, radiation_bar.as_ref(), 0.0);
         let meter = Meter::new(bar, MeterKind::Health, &staying);
         let meter = ValueMeter::new(movie, meter, Self::HEALTH, |function| Place::HealthMeter.function(function));
-        Self { meter, is_kept: false, radiation_bar, radiation: Watch::default(), yielding: Yielding::default() }
+        Self { meter, is_kept: false, radiation_bar, radiation: Watch::default() }
     }
 
     /// Shows how it is now. Without `always`, the meter stays away while nothing is missing.
@@ -81,9 +83,19 @@ impl<E: Host> Widget<E> for HealthMeter {
         &mut self.meter.meter.bar.panel
     }
 
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        // Only its parts have colors.
+        self.meter.meter.bar.panel.colored.recolor(movie, colors);
+    }
+
+    fn set_modes(&mut self, modes: &[Mode], scene: &mut Scene<'_, '_, E>) {
+        make_room(&mut self.meter.meter.bar.panel, scene);
+        self.meter.meter.bar.panel.set_modes(scene.reach.movie, modes, &scene.now);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        let now = self.yielding.moment(&mut self.meter.meter.bar.panel, scene);
-        paint_only_parts(&mut self.meter.meter.bar.panel, scene.reach.movie, &scene.colors);
+        let now = scene.now;
+        make_room(&mut self.meter.meter.bar.panel, scene);
         if let Some(share) = scene.news(&mut self.radiation) {
             let share = share.map_or(0.0, |RadiationShare(share)| share);
             show_radiation(scene.reach.movie, self.radiation_bar.as_ref(), share);
@@ -106,7 +118,7 @@ impl<E: Host> Widget<E> for HealthMeter {
         taken.is_taken
     }
 
-    fn call(&mut self, function: &str, scene: &mut Scene<'_, '_, E>) {
+    fn call(&mut self, function: &str, _: &[Value], scene: &mut Scene<'_, '_, E>) {
         // It has no sounds.
         self.meter.call(function, &scene.now);
     }
