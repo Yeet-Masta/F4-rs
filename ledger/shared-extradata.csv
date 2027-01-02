@@ -3057,15 +3057,15 @@ address,status,rust_path,note
 0x1400de860,ported,f4_forms::placed::MapMarker,
 0x1400de950,todo,,
 0x1400de990,todo,,
-0x1400de9e0,todo,,
+0x1400de9e0,ported,f4_ui::pipboy::map::source::MapSource::add_place,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1400de9f0,todo,,
 0x1400dea40,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
 0x1400dea50,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
 0x1400dea70,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
 0x1400dea80,ported,f4_world::places::markers::References::arrive_at,crates/f4-oracle/tests/places.rs::places_are_found_the_same
-0x1400deaa0,todo,,
+0x1400deaa0,ported,f4_ui::pipboy::map::source::is_visible,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1400deab0,todo,,
-0x1400dead0,todo,,
+0x1400dead0,ported,f4_ui::pipboy::map::source::MapSource::add_place,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1400deae0,dropped,,nothing in the executable refers to it
 0x1400deaf0,dropped,,nothing in the executable refers to it
 0x1400deb00,dropped,,nothing in the executable refers to it
@@ -3101,7 +3101,7 @@ address,status,rust_path,note
 0x1400dff90,ported,f4_world::door::References::exit,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
 0x1400dffa0,ported,f4_world::door::References::exit,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
 0x1400dffb0,ported,f4_world::door::References::cell_behind,crates/f4-oracle/tests/extra_data.rs::doors_lead_to_the_same_places
-0x1400e0020,todo,,
+0x1400e0020,ported,f4_ui::pipboy::map::doors::Known::place_name,crates/f4-oracle/tests/pipboy_map/tree.rs::the_same_things_are_on_the_map
 0x1400e00d0,todo,,
 0x1400e0160,todo,,
 0x1400e01a0,todo,,

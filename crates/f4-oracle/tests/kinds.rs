@@ -28,6 +28,20 @@ const READ: [&str; 20] = [
     "uvd",
 ];
 
+/// Folders of what the editor wrote down about animations, and where its one large file is. `f4-animation` reads these, and
+/// `tests/clips` and `tests/anim_events` check them.
+const ANIMATIONS: [&str; 9] = [
+    "",
+    "animationfiledata",
+    "animationoffsets",
+    "animationspeedinfo",
+    "animationstancedata",
+    "animeventinfo",
+    "clipgeneratordata",
+    "dynamicidledata",
+    "syncanimdata",
+];
+
 /// Kinds that wait for the part of the game that uses them.
 const LATER: [&str; 3] = ["swf", "gfx", "lst"];
 
@@ -40,8 +54,16 @@ fn no_kind_of_file_is_forgotten() {
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     for (_, archive) in archives() {
         for entry in archive.entries() {
-            let name = path_of(entry).rsplit('\\').next().unwrap_or_default();
-            let kind = name.rsplit_once('.').map(|(_, kind)| kind.to_ascii_lowercase()).unwrap_or_default();
+            let path = path_of(entry).to_ascii_lowercase();
+            let (folder, name) = path.rsplit_once('\\').unwrap_or(("", &path));
+            // `DirList.txt` only names the other files of a folder.
+            if let Some(about) = folder.strip_prefix(r"meshes\animtextdata")
+                && !(ANIMATIONS.contains(&about.trim_start_matches('\\')) && name.ends_with(".txt"))
+            {
+                *kinds.entry(path).or_default() += 1;
+                continue;
+            }
+            let kind = name.rsplit_once('.').map(|(_, kind)| kind.to_owned()).unwrap_or_default();
             *kinds.entry(kind).or_default() += 1;
         }
     }

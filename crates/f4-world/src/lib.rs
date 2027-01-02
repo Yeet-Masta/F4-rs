@@ -4,6 +4,7 @@
 #![warn(clippy::expect_used, clippy::panic, clippy::unwrap_used)]
 
 pub mod actor;
+pub mod body;
 pub mod calendar;
 pub mod cell;
 pub mod cells;

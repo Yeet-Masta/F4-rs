@@ -163,10 +163,13 @@ mod tests {
             pose: Pose { position: Vec3::splat(7000.0), rotation: Quat::from_rotation_x(1.0) },
             motion: Motion::Fixed,
             mass: Mass::default(),
+            shape_mass: None,
             damping: Damping::default(),
             top_speed: TopSpeed::default(),
             filter: Filter::default(),
             is_trigger: false,
+            reports_hits: false,
+            starts_held: false,
         };
         let system = System { bodies: vec![body], joints: Vec::new() };
         let mut found = Found { systems: HashMap::from([(3, system)]), ..Found::default() };

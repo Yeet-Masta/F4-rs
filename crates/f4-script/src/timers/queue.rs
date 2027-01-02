@@ -64,6 +64,11 @@ impl<T> Queue<T> {
         self.0.iter_mut().map(|(_, item)| item)
     }
 
+    /// All items with their ends, in no order that means something.
+    pub fn iter(&self) -> impl Iterator<Item = &(u32, T)> {
+        self.0.iter()
+    }
+
     fn remove(&mut self, place: usize) {
         self.0.swap_remove(place);
         self.move_down(place);

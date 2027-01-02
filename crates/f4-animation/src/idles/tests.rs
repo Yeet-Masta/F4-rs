@@ -146,15 +146,15 @@ fn a_set_for_a_chair_wants_the_most_labels() {
     {
         races.add('h', 'h', set, |_| LabelKind::Other);
     }
-    let found = |user: Option<&[u32]>, used: Option<&[u32]>| -> Vec<&str> {
+    let found = |user: Option<&[u32]>, used: Option<&[u32]>| -> Vec<Name> {
         let sets = sets_for(&races, 'h', Role::Furniture, false, user, used);
-        sets.iter().map(|set| &*set.behavior).collect()
+        sets.iter().map(|set| set.behavior).collect()
     };
-    assert_eq!(found(Some(&[]), Some(&[1])), ["chair"]);
-    assert_eq!(found(Some(&[]), Some(&[2, 1])), ["bar stool"]);
-    assert_eq!(found(Some(&[5, 6]), Some(&[2, 1])), ["tired", "old"]);
-    assert_eq!(found(None, Some(&[1])), ["tired", "old", "chair"], "whoever it is");
-    assert_eq!(found(Some(&[]), None), [""; 0]);
+    assert_eq!(found(Some(&[]), Some(&[1])), ["chair"].map(Name::new));
+    assert_eq!(found(Some(&[]), Some(&[2, 1])), ["bar stool"].map(Name::new));
+    assert_eq!(found(Some(&[5, 6]), Some(&[2, 1])), ["tired", "old"].map(Name::new));
+    assert_eq!(found(None, Some(&[1])), ["tired", "old", "chair"].map(Name::new), "whoever it is");
+    assert_eq!(found(Some(&[]), None), []);
     assert_eq!(found(None, None).len(), 4);
 }
 

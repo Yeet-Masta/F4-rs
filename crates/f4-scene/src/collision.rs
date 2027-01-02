@@ -2,12 +2,16 @@
 //!
 //! Such data is a [`HavokSystem`](f4_formats::nif::object::HavokSystem) of a mesh. Its lengths are meters, and what
 //! comes out is in the units of the game.
+//!
+//! [`blueprint`] also says which objects of a mesh go with which bodies. [`f4_world::body::Bodies`] are made from it.
 
 mod fields;
 mod ground;
+mod joined;
 mod joint;
 mod layers;
 mod mesh;
+mod objects;
 mod shape;
 mod tagfile;
 mod thing;
@@ -19,6 +23,8 @@ use f4_physics::{
     body::{Damping, Mass, TopSpeed},
 };
 use glam::{Mat3, Quat, Vec3};
+
+pub use self::{joined::joined, objects::blueprint};
 
 use self::{
     fields::{Fields, invalid},
@@ -71,6 +77,8 @@ fn body(system: Fields, body: Fields, shapes: &mut Shapes) -> Result<Body> {
     /// The kind of trigger that only notices what comes in. No file has another one.
     const NOTICES: usize = 2;
     const NO_PROPERTIES: usize = 0xffff;
+    const REPORTS_HITS: i64 = 1 << 7;
+    const STARTS_HELD: i64 = 1 << 16;
 
     let material = system.at("materials", body.number("materialId")?)?;
     let surface = Material {
@@ -78,7 +86,9 @@ fn body(system: Fields, body: Fields, shapes: &mut Shapes) -> Result<Body> {
         bounce: material.real("restitution")?,
         ..Material::default()
     };
-    let (shape, materials) = shapes.read(body.link("shape")?, surface)?;
+    let form = body.link("shape")?;
+    let (shape, materials) = shapes.read(form, surface)?;
+    let flags = body.integer("flags")?;
     let pose = Pose { position: body.vector("position")? * METER, rotation: body.rotation("orientation")? };
     let mut read = Body {
         shape,
@@ -86,10 +96,13 @@ fn body(system: Fields, body: Fields, shapes: &mut Shapes) -> Result<Body> {
         pose,
         motion: Motion::Fixed,
         mass: Mass::default(),
+        shape_mass: shape::mass(form)?,
         damping: Damping::default(),
         top_speed: TopSpeed::default(),
         filter: filter(body.number("collisionFilterInfo")? as u32),
         is_trigger: material.number("triggerType")? == NOTICES,
+        reports_hits: flags & REPORTS_HITS != 0,
+        starts_held: flags & STARTS_HELD != 0,
     };
     let motion = body.number("motionId")?;
     if motion != NONE {
@@ -109,21 +122,23 @@ fn body(system: Fields, body: Fields, shapes: &mut Shapes) -> Result<Body> {
     Ok(read)
 }
 
-/// The mass of a body that can move. It has none if only the game moves it.
+/// The mass of a body that can move. If only the game moves it, it weighs nothing, but turns around its center all the
+/// same.
 fn mass(motion: Fields, pose: Pose) -> Result<Mass> {
     let inverse = motion.real("inverseMass")?;
-    if inverse <= 0.0 {
-        return Ok(Mass::default());
-    }
     let body = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
-    let inertia = motion.vector("inverseInertiaLocal")?;
-    Ok(Mass {
-        kilograms: inverse.recip(),
+    let held = Mass {
         center: body.inverse().point(motion.vector("centerOfMassWorld")? * METER),
-        // Without an inertia around an axis, nothing turns it, as if it was endless.
-        inertia: Some(Vec3::from_array(inertia.to_array().map(f32::recip)) * METER * METER),
         axes: pose.rotation.inverse() * motion.rotation("orientation")?,
-    })
+        ..Mass::default()
+    };
+    if inverse <= 0.0 {
+        return Ok(held);
+    }
+    let inertia = motion.vector("inverseInertiaLocal")?;
+    // Without an inertia around an axis, nothing turns it, as if it was endless.
+    let inertia = Some(Vec3::from_array(inertia.to_array().map(f32::recip)) * METER * METER);
+    Ok(Mass { kilograms: inverse.recip(), inertia, ..held })
 }
 
 /// A rotation that is one, also if a file has some that are not quite.
