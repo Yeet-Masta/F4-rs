@@ -19,11 +19,13 @@ mod pair;
 #[expect(dead_code, reason = "other tests need more of it")]
 mod player;
 mod room;
+mod sources;
 #[path = "../menu_people/stand_ins.rs"]
 mod stand_ins;
 
 use std::{
     ffi::{CStr, CString, c_char},
+    ops::Range,
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
@@ -66,9 +68,17 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// How many situations a test makes up: these, or twenty times as many if `F4_ALL_BENCHES` is set.
-fn rounds(usual: u32) -> u32 {
-    if std::env::var_os("F4_ALL_BENCHES").is_some() { usual * 20 } else { usual }
+/// Which situations a test makes up, a few at a time: as many as usual, or twenty times as many if `F4_ALL_BENCHES` is set.
+/// They begin with the number in `F4_FROM`.
+fn rounds(usual: u32, at_once: u32) -> impl Iterator<Item = Range<u32>> {
+    let count = if std::env::var_os("F4_ALL_BENCHES").is_some() { usual * 20 } else { usual };
+    let first = first_round();
+    (first..first + count).step_by(at_once as usize).map(move |start| start..start + at_once)
+}
+
+/// Where a test begins. Only from the beginning, it surely sees all kinds of things happen.
+fn first_round() -> u32 {
+    std::env::var("F4_FROM").map_or(0, |from| from.parse().unwrap())
 }
 
 /// Writes into an object of the game.

@@ -129,8 +129,6 @@ pub struct Texts<'a> {
     pub nothing: &'a str,
     /// `sCannotBuildMessage`
     pub cannot_build: &'a str,
-    /// `sModMenuCannotBuild`, for what takes more than there is.
-    pub not_enough: &'a str,
 }
 
 settings! {

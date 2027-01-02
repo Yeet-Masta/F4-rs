@@ -612,12 +612,12 @@ pub(in crate::menus) fn receive<E: Host, S: Station<E>>(
                 }
                 _ => return Reaction::PassOn,
             };
-            let asked = station.bench().asked.take().filter(|_| is_yes);
-            match asked {
-                Some(Asked::Scrap) => station.scrap(reach),
-                Some(Asked::Leave) => station.bench().phase = Phase::Leaving,
+            match station.bench().asked.take() {
+                Some(Asked::Build) if !is_yes => station.cancel(),
                 Some(Asked::Build) => station.build(reach),
-                Some(Asked::Nothing) | None => {}
+                Some(Asked::Scrap) if is_yes => station.scrap(reach),
+                Some(Asked::Leave) if is_yes => station.bench().phase = Phase::Leaving,
+                Some(Asked::Scrap | Asked::Leave | Asked::Nothing) | None => {}
             }
         }
         MessageKind::Update

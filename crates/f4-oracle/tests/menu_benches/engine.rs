@@ -79,6 +79,10 @@ pub struct Engine {
     part_offers: Vec<GivenPart<'static>>,
     /// What is on the frame since somebody last looked at it.
     frame: Option<String>,
+    /// The part that the player tries, with which the piece is shown.
+    pub trying: Option<Fitted>,
+    /// Whether the player is asked about a part that the piece is shown without.
+    pub asks_for_other: bool,
     is_heard: bool,
     pub question: Option<Question>,
     pub log: Vec<String>,
@@ -201,6 +205,8 @@ impl Engine {
             offers: Vec::new(),
             part_offers: Vec::new(),
             frame: None,
+            trying: None,
+            asks_for_other: false,
             is_heard: false,
             question: None,
             log: Vec::new(),
@@ -399,7 +405,6 @@ impl Host for Engine {
             leave: "Exit Workbench?",
             nothing: "None",
             cannot_build: "You lack the requirements to create this item.",
-            not_enough: "You lack the components to build this item.",
         }
     }
 
@@ -417,6 +422,12 @@ impl Host for Engine {
     }
 
     fn ask(&mut self, question: Question) {
+        let is_tried = |given: &&GivenPart<'_>| {
+            self.trying.is_some_and(|tried| given.part.id == tried.part && given.rank == tried.rank)
+        };
+        let tried = self.part_offers.iter().find(is_tried).and_then(|given| given.part.data.title.as_deref());
+        let is_about_it = tried.is_some_and(|title| question.text.starts_with(&format!("$$Make {title}")));
+        self.asks_for_other = question.accept.as_ref() == "$MAKE" && !is_about_it;
         assert!(self.question.replace(question).is_none());
     }
 
@@ -581,7 +592,7 @@ impl PartsHost for Engine {
         let seeker = Seeker { player: Player { forms, own: &player.ours }, tags: &self.tags };
         action(&Things {
             own: &own,
-            looks_same: &|one, other| of(one).looks_like(of(other), forms),
+            looks_same: &|one, other| of(one).particulars.looks_like(&of(other).particulars, forms),
             has_places: &has_places,
             is_tagged: &|object| self.tags.marks(object, &self.catalog),
             is_in_jail: false,
@@ -602,20 +613,10 @@ impl PartsHost for Engine {
 
     fn places(&self, trial: Trial) -> Vec<Place> {
         let forms = &self.loaded.forms;
-        let Some(now) = self.particulars(trial.item) else { return Vec::new() };
         let Some(particulars) = self.with_part(trial) else { return Vec::new() };
-        // Which are shown depends on the thing as it is, and which there are on how it would be.
-        let Some(subject) = PartSubject::new(trial.item.object, &now.particulars, &self.catalog) else {
-            return Vec::new();
-        };
-        let _ = subject;
         let Some(tried) = PartSubject::new(trial.item.object, &particulars, &self.catalog) else { return Vec::new() };
         let shown = ShownForms::find(forms);
         let places = tried.places(self.bench.stock(), &judge, &shown, &self.catalog);
-        if std::env::var_os("LISTS").is_some() {
-            let own = tried.places(self.bench.stock(), &judge, &shown, &self.catalog).len();
-            println!("ours: {trial:?} {:?} {:?} {own}", parts_of(&now.particulars), parts_of(&particulars));
-        }
         let part_at = |place: Link<Keyword>| {
             let parts = particulars.assembly.iter().flat_map(|assembly| &assembly.parts);
             let mut there = parts.filter(|attached| {
@@ -664,11 +665,13 @@ impl PartsHost for Engine {
     }
 
     fn show_trial(&mut self, trial: Option<Trial>) {
+        self.trying = trial.and_then(|trial| trial.part);
         let tried = trial.and_then(|trial| Some((trial.item.object, parts_of(&self.with_part(trial)?))));
         self.frame = Some(tried.map_or("frame".to_owned(), |(object, parts)| format!("frame with {object} {parts:?}")));
     }
 
     fn attach(&mut self, item: Selected, offer: &Offer) -> u16 {
+        self.trying = None;
         let forms = &self.loaded.forms;
         let is_this = |given: &&GivenPart<'_>| given.part.id == offer.fitted.part && given.rank == offer.fitted.rank;
         let given = self.part_offers.iter().find(is_this).expect("it was offered").clone();

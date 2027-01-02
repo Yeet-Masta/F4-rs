@@ -35,6 +35,9 @@ use super::{
 pub const PLAYER: u32 = 1;
 pub const BENCH: u32 = 2;
 pub const CHEST: u32 = 3;
+/// The first of other containers, and how many there are.
+pub const OTHER: u32 = 4;
+pub const OTHERS: u32 = 8;
 
 /// Where references have what they are one of, what they have in them, and their extra data.
 const BASE: usize = 0xe0;
@@ -59,6 +62,18 @@ pub static QUESTION: Mutex<Option<String>> = Mutex::new(None);
 static TAGS: Mutex<Option<Tags>> = Mutex::new(None);
 /// The container that is linked to the workbench.
 static LINKED: AtomicUsize = AtomicUsize::new(0);
+/// The workshop of each reference that belongs to one.
+pub static WORKSHOPS: Mutex<BTreeMap<u32, Workshop>> = Mutex::new(BTreeMap::new());
+
+/// What there is of a settlement.
+pub struct Workshop {
+    /// Its workshop.
+    pub reference: Address,
+    /// Its container.
+    pub container: Address,
+    /// The containers of others that share with it.
+    pub shared: Vec<Address>,
+}
 /// The conditions of recipes, by the address of their list.
 static CONDITIONS: Mutex<BTreeMap<Address, FormId>> = Mutex::new(BTreeMap::new());
 /// The forms by where they are in the game.
@@ -73,7 +88,7 @@ pub fn id_of(form: Address) -> FormId {
 }
 
 /// Who a reference is.
-fn who(reference: Address) -> u32 {
+pub fn who(reference: Address) -> u32 {
     if reference == 0 { 0 } else { read::<u32>(reference, 0x28) >> 11 }
 }
 
@@ -161,9 +176,43 @@ mod stand_ins {
         label != 0 && (1..=read::<usize>(labels, 8)).any(|place| read::<Address>(labels, 8 + place * 8) == label)
     }
 
-    /// `TESObjectREFR::GetLinkedRef`
+    /// `TESObjectREFR::GetLinkedRef`, for the container of a workbench or of a workshop.
     pub extern "win64" fn linked(from: Address, _: Address) -> Address {
-        if who(from) == BENCH { LINKED.load(Relaxed) } else { 0 }
+        let workshops = locked(&WORKSHOPS);
+        let container =
+            workshops.values().find(|workshop| workshop.reference == from).map(|workshop| workshop.container);
+        container.unwrap_or_else(|| if who(from) == BENCH { LINKED.load(Relaxed) } else { 0 })
+    }
+
+    /// `Workshop::GetWorkshop`
+    pub extern "win64" fn workshop_of(reference: Address) -> Address {
+        locked(&WORKSHOPS).get(&who(reference)).map_or(0, |workshop| workshop.reference)
+    }
+
+    /// `TESObjectREFR::GetCurrentLocation`. Here, each workshop is a location of its own.
+    pub extern "win64" fn location_of(reference: Address) -> Address {
+        reference
+    }
+
+    /// `BGSLocation::FindLocationWithKeyword`
+    pub extern "win64" fn itself_with_label(location: Address, _: Address) -> Address {
+        location
+    }
+
+    /// `Workshop::AddOtherContainers`, which `tests/settlement_rules/sharing.rs` compares.
+    pub extern "win64" fn add_others(containers: Address, location: Address, skips_player: bool) {
+        assert!(!skips_player);
+        let workshops = locked(&WORKSHOPS);
+        let shared = workshops.values().find(|workshop| workshop.reference == location);
+        // SAFETY: the game has the player there.
+        let player = unsafe { (0x1_45aa_4388 as *const Address).read() };
+        for container in shared.into_iter().flat_map(|workshop| workshop.shared.iter().copied()).chain([player]) {
+            // SAFETY: adding a pointer to a `BSScrapArray`, with the signature of the original. It takes the pointer.
+            unsafe {
+                let add: unsafe extern "win64" fn(Address, &Address) = std::mem::transmute(0x1_4021_ecb0_usize);
+                add(containers, &container);
+            }
+        }
     }
 
     /// `TESObjectREFR::AddInventoryItem`
@@ -576,6 +625,42 @@ fn replace(address: usize, function: *const c_void) {
     }
 }
 
+/// Lets the game look at the stack that the player has chosen when it asks which places for parts there are.
+///
+/// The original always takes the parts of the first stack of its kind for that, whichever is chosen. So a piece for which
+/// there are parts has no places if its first stack cannot have them. The port does not do that.
+fn mend_places() {
+    /// `UIUtils::ShouldShowModSlot`, and where it goes on after its first instructions.
+    const SHOWS_PLACE: usize = 0x1_412c_1ce0;
+    const BEGINNING: usize = 15;
+    /// Room in a function that nobody calls, as it has a stand-in: `Workshop::AddOtherContainers`.
+    const ROOM: usize = 0x1_401f_9090 + 0x40;
+    /// `jmp [rip]`, before the address.
+    const JUMP: [u8; 6] = [0xff, 0x25, 0, 0, 0, 0];
+
+    extern "win64" fn shows_place(place: Address, item: Address, stack: Address, containers: Address) -> bool {
+        let object: Address = if item == 0 { 0 } else { read(item, 0) };
+        let item = [object, stack];
+        // SAFETY: the beginning of the original is there, with its signature. It only reads the item.
+        unsafe {
+            let original: unsafe extern "win64" fn(Address, &[Address; 2], Address, Address) -> bool =
+                std::mem::transmute(ROOM);
+            original(place, &item, stack, containers)
+        }
+    }
+
+    // SAFETY: as for `replace`. The instructions that move only store arguments, so they do the same everywhere.
+    unsafe {
+        if (SHOWS_PLACE as *const [u8; 2]).read() != [0x48, 0xb8] {
+            let beginning = (SHOWS_PLACE as *const [u8; BEGINNING]).read();
+            (ROOM as *mut [u8; BEGINNING]).write(beginning);
+            ((ROOM + BEGINNING) as *mut [u8; 6]).write(JUMP);
+            ((ROOM + BEGINNING + JUMP.len()) as *mut usize).write_unaligned(SHOWS_PLACE + BEGINNING);
+        }
+    }
+    replace(SHOWS_PLACE, shows_place as _);
+}
+
 /// Lets the game find what only menus of workbenches need.
 fn prepare(game: &Game) {
     use stand_ins::*;
@@ -664,7 +749,10 @@ fn prepare(game: &Game) {
         // `DeferredDeleter::Add`, `CreateHandle`, `Workshop::GetWorkshop`.
         (0x1_40d2_41c0, nothing as _),
         (0x1_4000_a8a0, no_handle as _),
-        (0x1_401f_5800, nothing as _),
+        (0x1_401f_5800, workshop_of as _),
+        (0x1_4040_eff0, location_of as _),
+        (0x1_4037_f0b0, itself_with_label as _),
+        (0x1_401f_9090, add_others as _),
         (0x1_40d5_e930, show_frame as _),
         (0x1_409c_c290, hand_over as _),
         (0x1_4014_6f40, sound_up as _),
@@ -681,6 +769,7 @@ fn prepare(game: &Game) {
     for (address, function) in functions {
         replace(address, function);
     }
+    mend_places();
     redirect(game, 0x1_4127_0710, is_tagged as _);
     redirect(game, 0x1_4204_2160, is_open as _);
     redirect(game, 0x1_4014_faf0, describe as _);
@@ -737,9 +826,11 @@ pub struct Room<'g> {
     pub loaded: &'static Loaded,
     player: Address,
     /// The workbench, and the form of it.
-    bench: Address,
+    pub bench: Address,
     furniture: Address,
     chest: Address,
+    /// Containers that belong to nobody yet.
+    pub others: Vec<Address>,
 }
 
 /// What everybody has in a round.
@@ -811,6 +902,8 @@ pub fn with_room(action: impl FnOnce(&Room<'_>)) {
         write(furniture, TYPE, 0x2a_u8);
         let bench = make(BENCH, furniture);
         let chest = make(CHEST, furniture);
+        // The original makes its container as one of the workshop's kind, which has to be something with room for things.
+        let others = (OTHER..OTHER + OTHERS).map(|number| make(number, person)).collect();
         let defaults = call!(game, 0x1_4006_b2a0, fn() -> Address);
         let inventories = call!(game, 0x1_40d4_5280, fn(Address) -> Address, zeros(0xd0));
         // SAFETY: the game has pointers and numbers there, and the stand-ins read nothing of what is there.
@@ -858,7 +951,7 @@ pub fn with_room(action: impl FnOnce(&Room<'_>)) {
         // SAFETY: the table of `BSScaleformFileOpener` has `OpenFileEx` there, which gives nothing for a file that is not
         // there. The movies ask for pictures of perks, which would need the archives.
         let opener = unsafe { game.global::<usize>(OPEN_FILE).replace(stand_ins::nothing as *const () as usize) };
-        action(&Room { game, loaded, player, bench, furniture, chest });
+        action(&Room { game, loaded, player, bench, furniture, chest, others });
         // SAFETY: as above.
         unsafe {
             *game.global::<usize>(OPEN_FILE) = opener;

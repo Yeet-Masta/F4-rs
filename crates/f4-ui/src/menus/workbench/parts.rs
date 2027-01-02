@@ -521,6 +521,12 @@ pub(in crate::menus) fn build<E: PartsHost, S: Tinker<E>>(station: &mut S, reach
     let item = Selected { stack, ..trial.item };
     station.tinkering().trial = Some(Trial { item, part: None });
     show_things(station, reach);
+    // With another name, it is at another place.
+    if let Some(clips) = station.bench().clips.clone()
+        && let Some(place) = station.tinkering().place_of(item)
+    {
+        reach.movie.set_member(&clips.things, "selectedIndex", (place as i32).into());
+    }
     reach.engine.teach("ModdingSuccess");
     station.show_choices(reach);
     station::show_needs(station, reach);
@@ -528,7 +534,10 @@ pub(in crate::menus) fn build<E: PartsHost, S: Tinker<E>>(station: &mut S, reach
 
 /// Asks whether the thing shall be taken apart.
 pub(in crate::menus) fn ask_to_scrap<E: PartsHost, S: Tinker<E>>(station: &mut S, reach: &mut Reach<'_, E>) {
-    let Some(trial) = station.tinkering().trial else { return };
+    let Some(trial) = station.tinkering().trial else {
+        lay_down(station, reach);
+        return;
+    };
     let Some(gains) = reach.engine.gains(trial.item) else {
         let text = reach.engine.part_texts().cannot_scrap.to_owned();
         reach.engine.tell(&text);

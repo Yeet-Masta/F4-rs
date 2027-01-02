@@ -272,6 +272,11 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         IS_ASKED.store(false, Relaxed);
         self.update(0.0);
         self.tell_ours(MessageKind::Custom, Payload::Bool(is_yes));
+        if !is_yes {
+            // The original still takes it for a repair then, and says so when a part cannot be made afterwards.
+            const IS_REPAIRING: usize = 0x2f0;
+            write(self.menu, IS_REPAIRING, false);
+        }
         true
     }
 
@@ -354,6 +359,7 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
             |deed: &String| BEGINNINGS.iter().any(|beginning| deed.starts_with(beginning)) || deed.ends_with("Success");
         let (mut last, mut deeds): (Vec<_>, Vec<_>) = deeds.into_iter().partition(is_last);
         last.sort();
+        last.dedup_by(|this, before| this == before && ["keep place", "no glow"].contains(&&**this));
         deeds.extend(last);
         deeds
     }
@@ -380,14 +386,10 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
     /// loose parts no list of perks, and the movie takes that for a reason to change nothing.
     fn hide_old_perks(&mut self) {
         let movie = &mut self.their_movie;
-        let list = format!("{ROOT}.InventoryBase_mc.InventoryList_mc");
-        let place = movie.variable(&format!("{list}.selectedIndex")).integer();
-        let Value::Object(entries) = movie.variable(&format!("{list}.entryList")) else { return };
-        let entries = f4_ui::objects::items(movie, &entries);
-        let Some(Value::Object(entry)) = usize::try_from(place).ok().and_then(|place| entries.get(place)) else {
-            return;
-        };
-        if movie.member(entry, "hasLooseMod").is_true() && movie.member(entry, "perkData") == Value::Undefined {
+        if let Some(entry) = chosen_line(movie)
+            && movie.member(&entry, "hasLooseMod").is_true()
+            && movie.member(&entry, "perkData") == Value::Undefined
+        {
             for panel in ["PerkPanel0_mc", "PerkPanel1_mc"] {
                 let Value::Object(panel) = movie.variable(&format!("{ROOT}.{panel}")) else { continue };
                 if movie.member(&panel, "visible").is_true() {
@@ -421,6 +423,9 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         // Texts of the game that only differ in capitals can be the same one, which is that of the first.
         let small = |question: Option<String>| question.map(|question| question.to_lowercase());
         assert_eq!(small(self.ours.engine.take_question()), small(locked(&QUESTION).take()), "{about}");
+        // The original chooses what was built last again whenever its list of things changes, also much later.
+        const BUILT_LAST: usize = 0x3f0;
+        write(self.menu, BUILT_LAST, u32::MAX);
         self.fill_blank_card();
         self.hide_old_perks();
         let ours = shown(&mut self.our_movie, &self.roots[0]);
@@ -433,10 +438,7 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
             }
             println!("theirs: {}", self.room.describe(self.menu));
             let ours = &self.ours.engine.stocks.player.ours;
-            let armor = ours
-                .held()
-                .iter()
-                .filter(|held| held.stacks().iter().any(|stack| stack.particulars.assembly.is_some()));
+            let armor = ours.held().iter().filter(|held| held.stacks().len() > 1);
             println!("ours: {:#?}", armor.collect::<Vec<_>>());
             for list in ["InventoryBase_mc.InventoryList_mc", "ModSlotBase_mc.ModSlotList_mc"] {
                 let [ours, theirs] = self.lists(list);
@@ -484,6 +486,14 @@ impl<'a, 'g, M: Menu<Engine> + Default> Pair<'a, 'g, M> {
         assert_eq!(self.hud, ["hud true", "hud false"], "{about}");
         self.ours.engine
     }
+}
+
+/// The line that is chosen in the list on the left.
+pub fn chosen_line(movie: &mut Running) -> Option<Object> {
+    let list = format!("{ROOT}.InventoryBase_mc.InventoryList_mc");
+    let place = movie.variable(&format!("{list}.selectedIndex")).integer();
+    let Value::Object(entries) = movie.variable(&format!("{list}.entryList")) else { return None };
+    f4_ui::objects::items(movie, &entries).get(usize::try_from(place).ok()?)?.object().cloned()
 }
 
 /// Lets models be there, or the player sit, or not.

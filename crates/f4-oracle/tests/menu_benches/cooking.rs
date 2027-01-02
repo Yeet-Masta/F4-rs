@@ -16,6 +16,7 @@ use super::{
     border::{pick, set_colors, some_colors},
     call,
     engine::Engine,
+    first_round,
     functions::functions_of,
     loaded::Loaded,
     locked,
@@ -116,18 +117,14 @@ fn the_same_is_cooked() {
     let names: BTreeSet<_> = functions.iter().map(|(name, _)| &**name).collect();
     assert_eq!(names, make().kind.functions.iter().map(|name| &**name).collect());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
-    let only: Option<u32> = std::env::var("ONLY").ok().map(|round| round.parse().unwrap());
-    for start in (0..rounds(40)).step_by(AT_ONCE as usize) {
-        if only.is_some_and(|round| !(start..start + AT_ONCE).contains(&round)) {
-            continue;
-        }
+    for together in rounds(40, AT_ONCE) {
         let mut movies = open_pairs(FILE, AT_ONCE);
         with_room(|room| {
             set_colors(room.game, &some_colors());
             let benches = benches(room.loaded);
             let [kitchen, laboratory] =
                 [KITCHEN_LABEL, LABORATORY_LABEL].map(|name| default_object(name, &room.loaded.forms));
-            for round in start..start + AT_ONCE {
+            for round in together {
                 let random = &mut Random::new(round + 1);
                 locked(&THEIRS).clear();
                 let (label, needs) = &benches[round as usize % benches.len()];
@@ -174,6 +171,9 @@ fn the_same_is_cooked() {
         });
     }
     println!("{seen:?}");
+    if first_round() > 0 {
+        return;
+    }
     for kind in [
         "Cooking",
         "Chemistry",

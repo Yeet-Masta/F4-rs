@@ -18,7 +18,7 @@ use f4_world::{Message, MessageKind, Payload};
 use super::{
     Address, THEIRS,
     border::{close, pick, set_colors, set_movie, some_colors},
-    c_text, call,
+    c_text, call, first_round,
     flash::{Raw, Running},
     functions::functions_of,
     loaded::{Loaded, write_array},
@@ -414,12 +414,12 @@ fn questions_look_the_same() {
     let numbered = FUNCTIONS.iter().enumerate().map(|(number, name)| ((*name).to_owned(), number));
     assert_eq!(functions_of(&mut f4_oracle::game::game(), 0x1_40b1_4f90), numbered.collect::<Vec<_>>());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
-    for start in (0..rounds(96)).step_by(AT_ONCE as usize) {
+    for together in rounds(96, AT_ONCE) {
         let mut movies = open_pairs(FILE, AT_ONCE);
         with_player(|loaded, game, _| {
             set_colors(game, &some_colors());
             let kinds = Kinds::of(&loaded.forms);
-            for round in start..start + AT_ONCE {
+            for round in together {
                 let random = &mut Random::new(round + 1);
                 locked(&THEIRS).clear();
                 let question = some_question(&kinds, &loaded.forms, random);
@@ -453,6 +453,9 @@ fn questions_look_the_same() {
         });
     }
     println!("{seen:?}");
+    if first_round() > 0 {
+        return;
+    }
     for kind in ["nothing", "cost", "gain", "lack", "answer true", "answer false"] {
         assert!(seen.contains_key(kind), "no {kind}");
     }

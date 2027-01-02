@@ -5,9 +5,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use f4_core::random::Random;
 use f4_forms::{FormId, instance::Buildable};
 use f4_oracle::game::Game;
-use f4_ui::menus::{
-    power_armor::{self, PowerArmorMenu},
-    workbench::Kind,
+use f4_ui::{
+    Movie,
+    menus::{
+        power_armor::{self, PowerArmorMenu},
+        workbench::Kind,
+    },
 };
 
 use super::{
@@ -15,11 +18,12 @@ use super::{
     border::{pick, set_colors, some_colors},
     call,
     engine::Engine,
+    first_round,
     functions::functions_of,
     loaded::Loaded,
     locked,
     movies::open_pairs,
-    pair::{FILE, Make, Pair, set_world},
+    pair::{FILE, Make, Pair, chosen_line, set_world},
     room::{Stocks, with_room},
     rounds, write,
 };
@@ -63,6 +67,16 @@ fn needs_of(stocks: &Stocks, loaded: &Loaded) -> Vec<FormId> {
     needs.into_iter().collect()
 }
 
+/// Whether the player or the frame has several pieces of one kind that differ.
+///
+/// When one of them goes on the frame, the original looks for its new line in the list as it was before. So it can choose
+/// another one, which the port does not do.
+fn has_twins(pair: &Pair<'_, '_, PowerArmorMenu>) -> bool {
+    let forms = &pair.ours.engine.loaded.forms;
+    let held = pair.ours.engine.stocks.player.ours.held();
+    held.iter().any(|held| held.stacks().len() > 1 && forms.armor.get(held.object()).is_some())
+}
+
 /// Does something with both, and says what.
 fn one_step(pair: &mut Pair<'_, '_, PowerArmorMenu>, random: &mut Random) -> &'static str {
     const KEYS: [&str; 6] = ["XButton", "YButton", "YButton", "Cancel", "Left", "RShoulder"];
@@ -75,12 +89,23 @@ fn one_step(pair: &mut Pair<'_, '_, PowerArmorMenu>, random: &mut Random) -> &'s
             }
             function
         }
+        // As below, the original mistakes the parts if it shows the piece without the one that is chosen.
+        4..=6
+            if pair.ours.engine.trying.is_none()
+                && chosen_line(&mut pair.our_movie)
+                    .is_some_and(|line| pair.our_movie.member(&line, "hasLooseMod").is_true()) =>
+        {
+            "untried"
+        }
         4..=6 => {
             pair.invoke("", "ProcessUserEvent", &["Right".into(), false.into()]);
             "choose"
         }
         7..=9 => {
             let key = pick(&KEYS, random);
+            if key == "XButton" && has_twins(pair) {
+                return "twins";
+            }
             pair.invoke("", "ProcessUserEvent", &[key.into(), false.into()]);
             key
         }
@@ -93,6 +118,9 @@ fn one_step(pair: &mut Pair<'_, '_, PowerArmorMenu>, random: &mut Random) -> &'s
             const CALLS: [&str; 5] =
                 ["ScrapItem", "ToggleItemEquipped", "CanRepairSelectedItem", "HasNullMod", "RepairSelectedItem"];
             let function = pick(&CALLS, random);
+            if function == "ToggleItemEquipped" && has_twins(pair) {
+                return "twins";
+            }
             pair.call(function, &[true.into()]);
             function
         }
@@ -107,16 +135,12 @@ fn the_same_is_done_with_power_armor() {
     const STEPS: u32 = 24;
 
     let functions = functions_of(&mut f4_oracle::game::game(), 0x1_40b1_9360);
-    let only: Option<u32> = std::env::var("ONLY").ok().map(|round| round.parse().unwrap());
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
-    for start in (0..rounds(40)).step_by(AT_ONCE as usize) {
-        if only.is_some_and(|round| !(start..start + AT_ONCE).contains(&round)) {
-            continue;
-        }
+    for together in rounds(40, AT_ONCE) {
         let mut movies = open_pairs(FILE, AT_ONCE);
         with_room(|room| {
             set_colors(room.game, &some_colors());
-            for round in start..start + AT_ONCE {
+            for round in together {
                 let random = &mut Random::new(round + 1);
                 locked(&THEIRS).clear();
                 let mut stocks = room.stocks(&[], random);
@@ -136,7 +160,9 @@ fn the_same_is_done_with_power_armor() {
                     let context = format!("{round}, {step}: {what}");
                     pair.advance(1 + random.below(8));
                     pair.compare(&context);
-                    let is_yes = random.below(4) > 0;
+                    // The original can also make a part while the piece is shown without it, such as right after it went on
+                    // the frame. Then it gives no loose part back, and marks another one as the one that is there.
+                    let is_yes = random.below(4) > 0 && !pair.ours.engine.asks_for_other;
                     if pair.answer(is_yes) {
                         *seen.entry(format!("answer {is_yes}")).or_default() += 1;
                         pair.advance(1);
@@ -156,4 +182,21 @@ fn the_same_is_done_with_power_armor() {
         });
     }
     println!("{seen:?}");
+    if first_round() > 0 {
+        return;
+    }
+    for kind in [
+        "answer true",
+        "answer false",
+        "gone",
+        "made",
+        "modded",
+        "moved",
+        "learn",
+        "tell",
+        "ScrapItem",
+        "RepairSelectedItem",
+    ] {
+        assert!(seen.contains_key(kind), "no {kind}");
+    }
 }
