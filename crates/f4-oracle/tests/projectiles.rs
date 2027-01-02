@@ -347,7 +347,10 @@ impl Class {
             let theirs_state = chosen.iter().fold(0, |all, (bit, ..)| all | bit);
             let mut state = chosen.iter().fold(State::empty(), |all, (_, state, _)| all | *state);
             // That is a perk, and so of somebody.
-            state.set(State::KEEPS_POWER, state.contains(State::KEEPS_POWER) && shooter.is_some_and(|index| is_person[index]));
+            state.set(
+                State::KEEPS_POWER,
+                state.contains(State::KEEPS_POWER) && shooter.is_some_and(|index| is_person[index]),
+            );
 
             let [heading, pitch] = angles;
             let forward = Vec3::new(heading.sin() * pitch.cos(), heading.cos() * pitch.cos(), -pitch.sin());
@@ -363,7 +366,10 @@ impl Class {
             if shooter.is_some() || self.motion != Record::FLAMES {
                 around.muzzle = Some(Muzzle { position: origin, heading, pitch });
             }
+            around.area =
+                (random.below(4) == 0).then(|| [-1.0, 1.0].map(|sign| origin + sign * random.between(10.0, 3_000.0)));
             let body = stage::set(&game, around.walls.clone(), references.clone(), around.has_lost_limb);
+            stage::set_area(around.area);
             stage::STAGE.with_borrow_mut(|stage| {
                 stage.traits.clone_from(&around.traits);
                 let keeps_power = state.contains(State::KEEPS_POWER);

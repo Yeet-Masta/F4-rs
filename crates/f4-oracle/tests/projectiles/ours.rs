@@ -49,6 +49,8 @@ pub struct Around {
     pub player_chance: f32,
     pub traits: Vec<Traits>,
     pub is_outside: bool,
+    /// The lowest and highest corner of what is loaded.
+    pub area: Option<[Vec3; 2]>,
     /// Where the things are that can be hit. What has no place counts as gone.
     pub holder: Option<Transform>,
     /// Whether somebody fired, and not a trap or nobody.
@@ -76,6 +78,7 @@ impl Around {
             ground: None,
             traits: vec![Traits::default(); references.len()],
             is_outside: false,
+            area: None,
             holder: None,
             keys: references.iter().map(|_| keys.insert(())).collect(),
             has_person_as_shooter: false,
@@ -218,7 +221,7 @@ impl Surroundings for Around {
     }
 
     fn loaded_area(&self) -> Option<[Vec3; 2]> {
-        None
+        self.area
     }
 
     fn passersby(&self, _mine: &Projectile, meet: &mut dyn FnMut(&Passerby) -> bool) {

@@ -8,7 +8,7 @@ use f4_core::{
     random::Random,
 };
 use f4_forms::projectile::Projectile as Record;
-use f4_gameplay::projectile::{Event, Projectile, Rules, State};
+use f4_gameplay::projectile::{Event, Projectile, Rules, State, Wobble};
 use f4_oracle::game::{Game, game};
 use glam::{Mat3, Vec3};
 
@@ -143,11 +143,7 @@ fn they_stick_and_fall_off_the_same() {
         unsafe { game.function::<unsafe extern "win64" fn(usize, usize) -> usize>(construct)(theirs, data) };
 
         let mut around = Around::new(&game, &is_person, references.clone());
-        let forward = Vec3::new(
-            angles[0].sin() * angles[1].cos(),
-            angles[0].cos() * angles[1].cos(),
-            -angles[1].sin(),
-        );
+        let forward = Vec3::new(angles[0].sin() * angles[1].cos(), angles[0].cos() * angles[1].cos(), -angles[1].sin());
         let owner = if is_person[0] { Owner::Person(0) } else { Owner::Object(0) };
         around.walls = vec![Wall {
             point: origin + forward * random.between(50.0, 900.0),
@@ -175,11 +171,7 @@ fn they_stick_and_fall_off_the_same() {
         // Its functions do nothing either.
         put(body, 0, get::<usize>(model, 0));
         let own = Vec3::new(angles[1], 0.0, angles[0]);
-        let own = Transform {
-            rotation: rotation::from_angles(AngleOrder::Zxy, own),
-            translation: origin,
-            scale: 1.0,
-        };
+        let own = Transform { rotation: rotation::from_angles(AngleOrder::Zxy, own), translation: origin, scale: 1.0 };
         set_transform(model, LOCAL, &own);
         set_transform(model, WORLD, &own);
         put(theirs, at::CELL, stage::cell());
@@ -203,9 +195,8 @@ fn they_stick_and_fall_off_the_same() {
         // SAFETY: a number of the game.
         unsafe { *game.global(FRAME_TIME) = seconds };
         let design = around.design(&pair.record, false);
-        let mut ours =
-            Projectile::launch(design, &shot, &mut around.moment(0.0, &rules, &mut own_random, &mut events))
-                .expect("a projectile");
+        let mut ours = Projectile::launch(design, &shot, &mut around.moment(0.0, &rules, &mut own_random, &mut events))
+            .expect("a projectile");
         let mut frames_after_hit = 0;
         for frame in 0..FRAMES {
             let case = format!("shot {number}, frame {frame}, flags {:x}, {:?}", pair.record.flags, around.walls);
@@ -264,6 +255,32 @@ fn they_stick_and_fall_off_the_same() {
     assert!(followed > 100, "nothing moved with something");
     for kind in ["Stuck", "Thrown", "Spun", "Ended"] {
         assert!(kinds.get(kind).is_some_and(|&count| count > 50), "{kind} is not tested: {kinds:?}");
+    }
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn they_wobble_the_same() {
+    /// `Projectile::WobbleControl::CalcWobble`.
+    const ANGLE: usize = 0x140fc8ed0;
+    const ELAPSED: usize = 0x34;
+
+    let game = game();
+    let control = stage::zeros(0x40);
+    let mut random = Random::new(8);
+    for _ in 0..100_000 {
+        let seconds = [0.0, random.between(0.0, 1.5)][random.below(2) as usize];
+        let power = [0.0, 1.0, random.between(-0.1, 1.5)][random.below(3) as usize];
+        put(control, ELAPSED, seconds);
+        let mut angle = f32::NAN;
+        // SAFETY: the signature of the function.
+        let wobbles = unsafe {
+            let function: unsafe extern "win64" fn(usize, f32, *mut f32) -> bool = game.function(ANGLE);
+            function(control, power, &raw mut angle)
+        };
+        let ours = Wobble::default().angle(seconds, power);
+        assert_eq!(ours.is_some(), wobbles, "after {seconds} with {power}");
+        Precision::Near(1e-6).assert_same("angle", &[ours.unwrap_or(0.0)], &[angle], &format!("{seconds}, {power}"));
     }
 }
 

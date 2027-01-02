@@ -286,6 +286,15 @@ extern "win64" fn yes() -> bool {
 /// Where a world of Havok has its bodies.
 const BODIES: usize = 0x20;
 
+/// Says which part of the world is loaded: its lowest and its highest corner. Without them, nothing ends there.
+pub fn set_area(area: Option<[Vec3; 2]>) {
+    const LOWEST: usize = 0x1459db790;
+    const HIGHEST: usize = 0x1459db780;
+    let [lowest, highest] = area.unwrap_or_default();
+    put(LOWEST, 0, lowest.to_array());
+    put(HIGHEST, 0, highest.to_array());
+}
+
 /// The stand-in for the game's worlds of physics, in which only the places are right that are asked for.
 fn world() -> usize {
     thread_local!(static WORLD: usize = {
@@ -1165,6 +1174,7 @@ pub fn set(game: &Game, walls: Vec<Wall>, references: Vec<usize>, has_lost_limb:
         })
         .collect();
     let own = bodies[walls.len()];
+    set_area(None);
     let handles = references.iter().map(|&reference| handle(game, reference)).collect();
     STAGE.set(Stage { walls, references, handles, bodies, has_lost_limb, ..Stage::default() });
     own

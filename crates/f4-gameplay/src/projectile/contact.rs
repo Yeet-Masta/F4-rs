@@ -520,8 +520,7 @@ fn is_zone(layer: u32) -> bool {
 
 /// Lets a place that notices things notice that something goes through.
 pub(super) fn trigger(contact: &Contact, key: ReferenceKey, events: &mut Vec<Event>) -> bool {
-    let is_trigger = matches!(contact.struck, Struck::Projectile { is_trigger: true, .. })
-        || is_zone(contact.layer);
+    let is_trigger = matches!(contact.struck, Struck::Projectile { is_trigger: true, .. }) || is_zone(contact.layer);
     if is_trigger {
         events.push(Event::Triggered(key));
     }
