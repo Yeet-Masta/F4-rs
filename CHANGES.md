@@ -262,6 +262,19 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | Commands with arguments that no command can read | Say `Param type '55' (referenced object) unimplemented in Script::ParseParameters.` | Say nothing | Nobody | None |
 | Bones that hang on triangles of hair and clothes | Estimates the length of their axes, so that what hangs on them is up to 0.04 % too large or small, and moves them by what is rounded in files | Has the right length and place | Nobody | `bones_follow_any_triangle_as_in_the_game` and `all_cloth_follows_bones_as_in_the_game` in `crates/f4-oracle/tests/cloth_skin.rs` |
 | A stick that is moved without pointing somewhere new | Tells the movie each time that key 229 goes up and down, which no keyboard has | Tells it nothing | Nobody, as far as known | `the_same_keys_do_the_same` in `crates/f4-oracle/tests/ui_names/keys.rs` leaves that key out |
+| A movie that asks for a sixth page | Reads beyond its list of tabs | Nothing happens | Nobody | `the_menu_does_the_same` leaves it out |
+| A holotape that is gone when the arm is up, as another game was loaded | Crashes | Nothing starts | Who loads a game at that moment | `the_arm_does_the_same` leaves it out |
+| The name of a quest's target that changes only in capital letters | The map shows the old one | Shows the new one | Nobody | `crates/f4-oracle/tests/pipboy/tree.rs` leaves it out |
+| A movie that calls a function with another kind of number than the game's movie does | Nothing happens | It works | Who writes movies | `a_function_needs_the_right_arguments` in `menu/functions.rs` |
+| A program on a holotape and the view of an item, open together | The menu shows itself behind the program when the other closes | Stays hidden | Who opens both | `the_menu_does_the_same` leaves it out |
+| The player closes the Pip-Boy while holding the key that turns the arm | The next time, the mouse and sticks still turn the arm and do nothing in the menu, until that key is pressed again | The turning ends with the menu | Who does that | `the_menu_does_the_same`, at each closing |
+| Hacking with a dictionary that has too few words that go together | Stands still for up to some 10 seconds, and the board depends on the speed of the computer | Tries a fixed number of times | Mods with few words | `made_up_words_make_the_same_games` in `crates/f4-oracle/tests/hacking/` |
+| Choosing or going on in the same frame as a movement | Works with what was pointed at before | Works with what is pointed at now | Nobody, as far as known | `corners_of_the_board_have_no_way_out` |
+| The movie of a terminal on the Pip-Boy asks for the place for holotapes | Crashes if there is a holotape | Does nothing | Movies of mods | None: the original ends |
+| The movie names a letter outside of the board | Points at memory behind it | Nothing | Movies of mods | `the_screen_has_addresses_in_front_of_lines` |
+| Somebody stops listening while an event of a fight is told | Is told all the same if others listen too, also if they are gone by then | Is not told | Nobody, unless the game crashes | `who_leaves_is_told_no_longer` in `crates/f4-ai/src/combat/events.rs` |
+| A save has a thing of a class in a fight that there is not | Crashes | Loading gives an error | Who loads a save of another program or a broken one | `things_are_written_once` in `crates/f4-oracle/tests/combat_frame/objects.rs` |
+| A line about a dead friend | Has no timer, and the game crashes if it is set for that line alone | Nothing has to wait | Nobody, as the game never does it | None: there is nothing to compare |
 
 ## Found, and not changed yet
 
@@ -338,6 +351,9 @@ Mistakes that mods may rely on:
 - Whether somebody can reach a goal by turning takes the root of a circle's width for its radius, so the answer is yes too often; and how fast they can go through a curve forgets the time that it takes to stop a turn to the other side.
 - After an animation that turned somebody to the left, they keep the direction of walking that they had at its end; after one to the right or around, they go ahead.
 - Correcting an animation towards a place counts the time for the way from the beginning of the turn, and that of the turn until the end of the way. For the first animation of a path, the square of a speed is compared with the slowest speed.
+- In the Pip-Boy, the mouse turns the arm faster the longer one plays, as it is multiplied with the time since the program began; and `fPipboyRotateSpeed` is divided by itself, so the setting does nothing.
+- `fLockpickBrokenPicksMult` is never used, as the sweet spot of a lock is chosen once, before a pick can break.
+- Only the newest of the chosen words for hacking decides whether the next one goes with them, so boards have words that share no letter with most others.
 - If `PlayerMoveToAndWait` gets the name of a place that does not exist, the script waits until the player comes into another cell for some other reason.
 - A world takes the height of its water from where its land comes from, and the kind of water from elsewhere. What the worlds of the game look like follows from it.
 - If a repeater of a radio station is found before its source, scripts are told that the source is not heard (`OnPipboyRadioDetection`).
