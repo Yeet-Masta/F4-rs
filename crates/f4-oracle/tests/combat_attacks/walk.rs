@@ -3,7 +3,7 @@
 use std::{collections::BTreeSet, env};
 
 use f4_ai::combat::{
-    attacks::Rules,
+    attacks::{GrenadeSettings, Rules},
     board::{SuppressionKey, keys},
     events::{Event, Motion},
 };
@@ -117,14 +117,21 @@ fn walk(seed: u32) -> Vec<String> {
 fn compare(_: &Original, ours: &mut Ours, when: &str) -> Vec<String> {
     let when = format!("{when}, at {:?}", ours.place());
     let person = &mut ours.mind.person;
-    let (theirs, asked) = shared(|shared| {
+    let (theirs, mut asked) = shared(|shared| {
         let asked = std::mem::take(&mut shared.scene.asked);
         (std::mem::take(&mut shared.scene.log), asked)
     });
     let done = std::mem::take(&mut person.scene.log);
     assert!(done == theirs, "{when}: {}", first_difference(&done, &theirs));
 
-    let ours_asked = std::mem::take(&mut person.scene.asked);
+    let mut ours_asked = std::mem::take(&mut person.scene.asked);
+    // If a grenade is good enough without any other target, the original still looks whether it reaches the first one,
+    // and does nothing with the answer.
+    let GrenadeSettings { group_count, wary_group_count, .. } = person.scene.rules.grenades;
+    if group_count == 1 || wary_group_count == 1 {
+        ours_asked.retain(|asked| asked.0 != "blast");
+        asked.retain(|asked| asked.0 != "blast");
+    }
     let is_same = |(ours, theirs): (&Asked, &Asked)| {
         // The original adds and multiplies in another order here and there.
         let is_near = |(ours, theirs): (&f32, &f32)| (ours - theirs).abs() <= 1e-3 + theirs.abs() * 1e-5;

@@ -56,7 +56,7 @@ Two tests, C1. They need the profile `exe`; `built.rs` of `combat_tree`, which p
 
 | Test | What it compares |
 |---|---|
-| `both_do_the_same_in_the_same_fights` | 2,000 made-up fights of 60 frames, half of them with other settings than the game's. The game's own machine walks through the game's own trees, which it builds itself, and ours through ours. After each event and each frame both have done the same things in the same order, asked about the same places, drawn as many random numbers, kept the same moments in mind, and have the same aims with the same flags, ranks, ranges and targets. Their saves are the same byte for byte. Now and then both go on from a save, or start anew |
+| `both_do_the_same_in_the_same_fights` | 2,000 made-up fights of up to 60 frames, half of them with other settings than the game's. The game's own machine walks through the game's own trees, which it builds itself, and ours through ours. After each event and each frame both have done the same things in the same order, asked about the same places, drawn as many random numbers, kept the same moments in mind, and have the same aims with the same flags, ranks, ranges and targets. Their saves are the same byte for byte. Now and then both go on from a save, or start anew |
 | `moments_have_the_names_of_the_game` | The names of the two moments that others can look up |
 
 The game's functions run for everything in the slice. What is about the rest of the world comes from stand-ins for some 170 functions, which answer from a made-up scene, as our `Combatant` does. Formulas give the same numbers on both sides there, because they have tests of their own.
@@ -65,11 +65,30 @@ The fights reach every branch of the code but those that only broken saves, or t
 
 ### Planted errors
 
-PLANTED
+62 mistakes, one at a time, in every module. `both_do_the_same_in_the_same_fights` finds all of them, most within 50 fights. Some examples:
+
+| Mistake | First found in fight |
+|---|---|
+| A bow is lowered in the states that the decompiled text names | 15 |
+| Charging a gun plays animation 17 | 6 |
+| Somebody with a gun before their eyes looks at it again only after the interval, and not when the target changes | 0 |
+| The two aims of a gun go in the other order | 0 |
+| A grenade does not note when it was thrown | 8 |
+| The group's pause between grenades is not the shorter one | 130 |
+| A blow that would come after that of the target can be chosen | 10 |
+| What is left after a choice keeps its order | 23 |
+| The player is foreseen as far as anybody else | 11 |
+| Who blocks looks for attacks at the start | 2 |
+| Somebody who strikes with the shield counts as somebody who can stop to block | 115 |
+| The speed below which a target goes away has the wrong sign | 607 |
+| The legs are not given back after hiding | 14 |
+| The rest of each blow is not read from a save | 4 |
+
+Four were missed at first: that the target changes in the middle of a fight, that a gun is exactly full, and both about the legs. So targets now change by themselves, guns are often full, and in some fights something else uses the legs.
 
 ## Decisions
 
-- **The trees of other slices only wait in the test.** So it shows what these tasks do, and not how they share a fighter with those for movement.
+- **The trees of other slices only wait in the test.** So it shows what these tasks do, and not how they share a fighter with those for movement. In some fights a made-up tree uses the legs, as loading a gun out of sight takes them away from others.
 - **`Combatant` is one large trait.** Each method is one question of the original. Several small traits would only have cut the same list into pieces, as most tasks need something of everything.
 - **Who charges at a target strikes at the end with the attack that they began.** The original asks the actor which attack they make, which is the same one.
 - **Saves name the attack that goes on by its event**, and so does `Striking`.
@@ -104,6 +123,7 @@ PLANTED
 
 - Nobody is a `Combatant` in the game yet, so nobody shoots.
 - `0x14088d520`, whether the body of somebody is in cover, stays `todo`. It only reads the state of an actor, which `Combatant::is_in_cover` asks for.
+- If the setting for a grenade at a group says that no other target is needed, the original still looks whether it reaches the first one, and does nothing with the answer. We do not look.
 - Numbers of places that are asked about may differ by a thousandth in the test, as the original adds in another order here and there. What follows from them is the same.
 - Broken data in saves: it gives errors, but no test has such data.
 
