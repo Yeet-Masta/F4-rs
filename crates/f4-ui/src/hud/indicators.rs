@@ -39,8 +39,8 @@ pub struct Stance {
 }
 
 impl Stance {
-    /// In which direction something is from the player, in radians, as the arrows want it. 0 is a quarter turn to the left
-    /// of where the player looks... and for something at the very same place it is 0 whatever that means.
+    /// In which direction something is from the player, in radians, as the arrows want it: 0 is to the right, and a quarter
+    /// turn is behind. Something at the very same place counts as being to the right.
     fn angle_to(&self, place: Vec3) -> f32 {
         let way = place - self.position;
         if way.x * way.x + way.y * way.y + way.z * way.z == 0.0 { 0.0 } else { -way.y.atan2(way.x) - self.heading }
@@ -187,9 +187,11 @@ pub fn find_explosives(
         if distance >= warning.car_distance * warning.car_distance {
             continue;
         }
+        let health = car.health / car.full_health as f32 * 100.0;
         let danger = Danger {
             car: car.reference,
-            health: (car.health / car.full_health as f32 * 100.0) as i32,
+            // What does not fit, as without any health, is the lowest number.
+            health: if health.abs() < 2_147_483_648.0 { health as i32 } else { i32::MIN },
             distance: (distance.sqrt() - warning.margin).max(0.0),
             least_damage: warning.least_damage,
         };
@@ -241,7 +243,8 @@ mod tests {
             seconds_left,
             is_harmless: false,
         };
-        let charges = [charge(612.0, 1.0), charge(613.0, 1.0), charge(50.0, 9.0), charge(40.0, 0.0), charge(40.0, f32::MAX)];
+        let charges =
+            [charge(612.0, 1.0), charge(613.0, 1.0), charge(50.0, 9.0), charge(40.0, 0.0), charge(40.0, f32::MAX)];
         let mut fact = Fact::default();
         find_explosives(&mut fact, &[], &Stance::default(), charges, [], &Warning::default(), |_| None);
         let kinds: Vec<_> = fact.get().unwrap().0.iter().map(|explosive| explosive.kind).collect();

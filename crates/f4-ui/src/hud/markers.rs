@@ -585,10 +585,7 @@ impl View {
     /// From -1 to 1, as the camera has it, to the part of the screen.
     fn in_port(&self, [x, y]: [f32; 2]) -> [f32; 2] {
         let [left, right, top, bottom] = self.port;
-        [
-            (right + left) * 0.5 + (right - left) * 0.5 * x,
-            (bottom + top) * 0.5 + (top - bottom) * 0.5 * y,
-        ]
+        [(right + left) * 0.5 + (right - left) * 0.5 * x, (bottom + top) * 0.5 + (top - bottom) * 0.5 * y]
     }
 }
 

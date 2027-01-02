@@ -75,6 +75,41 @@ pub struct Lens {
     pub field_of_view: f32,
 }
 
+impl Lens {
+    /// How many pixels of the picture an angle in radians is, in the middle.
+    pub fn pixels(&self, angle: f32) -> f32 {
+        angle * (DEGREES_IN_RADIAN * (self.picture_width as f32 / self.field_of_view))
+    }
+}
+
+/// How pixels of the screen become those of the movie.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Measure {
+    /// How many pixels wide the screen was when the HUD opened.
+    pub screen_width: f32,
+    /// What one saw of the movie then.
+    pub area: Area,
+}
+
+impl Measure {
+    /// How far the lines of the crosshair are from the middle, in pixels of the movie.
+    pub fn radius(&self, spread: &Spread, lens: &Lens) -> f32 {
+        let Area { first: [left, _], last: [right, _] } = self.area;
+        let width = right - left;
+        let share = 1.0 / self.screen_width;
+        // If the movie is wider than the screen, `left` is not 0, and this is a little beside what one would expect.
+        let in_movie = |angle: f32| (width - left) * (share * lens.pixels(angle)) + left;
+        let [least, most, now] = [spread.least, spread.most, spread.now].map(in_movie);
+        if now > most {
+            most
+        } else if now < least {
+            least
+        } else {
+            now
+        }
+    }
+}
+
 /// What the crosshair needs of the game.
 pub trait Host: super::Host + Knows<Aim> + Knows<IsCrime> {
     /// The settings.
@@ -133,10 +168,7 @@ pub struct Crosshair {
     picture: &'static str,
     /// The setting, within its limits.
     alpha: f32,
-    /// How wide the screen was when the HUD opened, in pixels.
-    screen_width: f32,
-    /// What one saw of the movie then.
-    area: Area,
+    measure: Measure,
     /// How far shots went astray when the movie was told last, in pixels.
     spread: f32,
 }
@@ -165,8 +197,7 @@ impl Crosshair {
             crime: Watch::default(),
             picture: picture::NONE,
             alpha,
-            screen_width,
-            area,
+            measure: Measure { screen_width, area },
             spread: FIRST_SPREAD,
         };
         crosshair.show_alpha(movie);
@@ -193,31 +224,12 @@ impl Crosshair {
         if self.picture == picture::STANDARD
             && let Some(spread) = engine.spread()
         {
-            let Lens { picture_width, field_of_view } = engine.lens();
-            let pixels_in_radian = DEGREES_IN_RADIAN * (picture_width as f32 / field_of_view);
-            let now = spread.now * pixels_in_radian;
+            let lens = engine.lens();
+            let now = lens.pixels(spread.now);
             if now != self.spread {
                 self.spread = now;
-                let radius = self.radius([spread.least, spread.most].map(|angle| angle * pixels_in_radian), now);
-                self.tell(scene.reach.movie, "requestedRadius", radius);
+                self.tell(scene.reach.movie, "requestedRadius", self.measure.radius(&spread, &lens));
             }
-        }
-    }
-
-    /// A spread in pixels of the screen as the movie wants it, within its limits.
-    fn radius(&self, limits: [f32; 2], now: f32) -> f32 {
-        let Area { first: [left, _], last: [right, _] } = self.area;
-        let width = right - left;
-        let share = 1.0 / self.screen_width;
-        // If the movie is wider than the screen, `left` is not 0, and this is a little beside what one would expect.
-        let in_movie = |pixels: f32| (width - left) * (share * pixels) + left;
-        let ([least, most], now) = (limits.map(in_movie), in_movie(now));
-        if now > most {
-            most
-        } else if now < least {
-            least
-        } else {
-            now
         }
     }
 
@@ -266,14 +278,9 @@ fn with_parts(movie: &mut dyn Movie, base: &Clip, colors: &GameColors) -> Colore
     colored
 }
 
+/// What is no number stays so, and counts as 0 for the movie.
 fn within_percent(alpha: f32) -> f32 {
-    if alpha > 100.0 {
-        100.0
-    } else if alpha < 0.0 {
-        0.0
-    } else {
-        alpha
-    }
+    alpha.clamp(0.0, 100.0)
 }
 
 #[cfg(test)]
@@ -282,7 +289,8 @@ mod tests {
 
     #[test]
     fn nobody_sees_a_crosshair_in_front_of_sights() {
-        let pictures = |aim: Aim| [(true, false), (false, false), (false, true)].map(|(eyes, rides)| aim.picture(eyes, rides));
+        let pictures =
+            |aim: Aim| [(true, false), (false, false), (false, true)].map(|(eyes, rides)| aim.picture(eyes, rides));
         assert_eq!(pictures(Aim::Sights), ["None", "Dot", "Dot"]);
         assert_eq!(pictures(Aim::Gun), ["Standard", "Standard", "None"]);
         assert_eq!(pictures(Aim::Scope), ["None"; 3]);

@@ -11,11 +11,11 @@ use std::f32::consts::{FRAC_PI_2, PI};
 
 use f4_core::settings::settings;
 
+use self::pointer::Pointer;
 pub use self::{
     floating::FloatingMarkers,
     nearby::{Enemy, Landmark, Nearby, QuestPlace, QuestTarget, Showing, Surroundings},
 };
-use self::pointer::Pointer;
 use super::{
     Scene, Widget,
     markers::{self, Area, Icon, Marker, View},
@@ -25,7 +25,6 @@ use super::{
 };
 use crate::{
     movie::{Calls, Movie},
-    names::{GameMenu, Named},
     objects::{
         Clip,
         color::{Backdrop, Colored, GameColors, Tint},
@@ -110,7 +109,8 @@ impl Compass {
         let mut compass = Self::make(scene, clip, false);
         let colors = scene.colors;
         let movie = &mut *scene.reach.movie;
-        let [bar, background] = ["CompassBar_mc", "CompassBGHolder_mc"].map(|name| compass.panel.clip().part(movie, name));
+        let [bar, background] =
+            ["CompassBar_mc", "CompassBGHolder_mc"].map(|name| compass.panel.clip().part(movie, name));
         if let Some(bar) = bar {
             let mut bar = Colored::new(movie, bar, &colors);
             bar.paint(movie, Tint::Hud, 1.0, &colors);
@@ -156,7 +156,9 @@ impl Compass {
         let mut letters = Vec::new();
         for (text, direction) in LETTERS {
             let letter = others.as_ref().and_then(|holder| {
-                scene.with_movie(|movie, game| add_part(&mut panel, holder, "DirectionMarkerWidget", movie, &colors, game))
+                scene.with_movie(|movie, game| {
+                    add_part(&mut panel, holder, "DirectionMarkerWidget", movie, &colors, game)
+                })
             });
             let Some((letter, _)) = letter else { continue };
             if let Some(field) = letter.part(scene.reach.movie, "Direction_tf") {
@@ -190,12 +192,12 @@ impl Compass {
         let shows_cockpit = scene.reach.engine.modes().get().is_some_and(|modes| modes::shows_cockpit(modes));
         let all = scene.reach.engine.markers().to_vec();
         let colors = scene.colors;
-        let edge = Edge { half_width: self.half_width, beyond: settings.strip.beyond_edge };
+        let scale = Scale { half_width: self.half_width, beyond: settings.strip.beyond_edge };
 
         let Self { panel, letters, quests, others, .. } = self;
         scene.with_movie(|movie, game| {
             for (letter, heading) in letters {
-                let x = edge.place(direction - *heading, AtEdge::Goes);
+                let x = scale.place(direction - *heading, AtEdge::Goes);
                 show_at(letter, x, movie);
             }
             let (of_quests, rest): (Vec<_>, Vec<_>) = all.iter().partition(|marker| is_for_quest(marker));
@@ -203,7 +205,7 @@ impl Compass {
                 pointers.make_enough(markers.len(), panel, movie, &colors, game);
                 pointers.show(&markers, &settings, shows_cockpit, movie, game);
                 pointers.recolor(panel, movie, &colors);
-                pointers.place(direction, &edge, movie);
+                pointers.place(direction, &scale, movie);
             }
         });
     }
@@ -270,7 +272,7 @@ fn show_at(clip: &Clip, x: Option<f32>, movie: &mut dyn Movie) {
 
 /// What happens to something that is further to the side than the compass shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum AtEdge {
+pub enum AtEdge {
     /// It stays at the edge.
     Stays,
     /// It moves on a little, behind a mask of the movie.
@@ -279,18 +281,19 @@ enum AtEdge {
     Goes,
 }
 
-/// How far the compass goes.
-#[derive(Clone, Copy, Debug)]
-struct Edge {
-    half_width: f32,
+/// Which direction is where on the compass.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Scale {
+    /// From the middle to where markers stop, in pixels of the movie.
+    pub half_width: f32,
     /// See [`Strip::beyond_edge`].
-    beyond: f32,
+    pub beyond: f32,
 }
 
-impl Edge {
+impl Scale {
     /// Where something is on the compass, in pixels to the right of the middle. `angle` is how far it is to the left of
     /// where the camera looks, in radians.
-    fn place(&self, angle: f32, at_edge: AtEdge) -> Option<f32> {
+    pub fn place(&self, angle: f32, at_edge: AtEdge) -> Option<f32> {
         let Self { half_width, beyond } = *self;
         let angle = within_half_a_turn(angle);
         let is_beyond = angle.abs() >= REACH;
@@ -337,7 +340,9 @@ impl Pointers {
     ) {
         let Some(holder) = &self.holder else { return };
         while self.all.len() < count {
-            let Some((clip, part)) = add_part(panel, holder, "CompassMarkerWidget", movie, colors, game) else { return };
+            let Some((clip, part)) = add_part(panel, holder, "CompassMarkerWidget", movie, colors, game) else {
+                return;
+            };
             self.all.push(Pointer::new(clip, part));
         }
     }
@@ -381,11 +386,11 @@ impl Pointers {
         }
     }
 
-    fn place(&self, direction: f32, edge: &Edge, movie: &mut dyn Movie) {
+    fn place(&self, direction: f32, scale: &Scale, movie: &mut dyn Movie) {
         for pointer in &self.all {
             let x = pointer.marker().and_then(|marker| {
                 let at_edge = if is_for_quest(marker) { AtEdge::Stays } else { AtEdge::Leaves };
-                edge.place(direction - marker.heading, at_edge)
+                scale.place(direction - marker.heading, at_edge)
             });
             show_at(pointer.clip(), x, movie);
         }
@@ -396,22 +401,22 @@ impl Pointers {
 mod tests {
     use std::f32::consts::{FRAC_PI_2, PI};
 
-    use super::{AtEdge, Edge, REACH, within_half_a_turn};
+    use super::{AtEdge, REACH, Scale, within_half_a_turn};
 
-    const EDGE: Edge = Edge { half_width: 100.0, beyond: 1.15 };
+    const SCALE: Scale = Scale { half_width: 100.0, beyond: 1.15 };
 
     #[test]
     fn what_is_ahead_is_in_the_middle() {
-        assert!(EDGE.place(0.0, AtEdge::Goes).unwrap().abs() < 1e-4);
+        assert!(SCALE.place(0.0, AtEdge::Goes).unwrap().abs() < 1e-4);
         // To the left of the camera is to the left on the compass: 25 of 50 degrees.
-        assert!((EDGE.place(25.0_f32.to_radians(), AtEdge::Goes).unwrap() + 50.0).abs() < 1e-3);
+        assert!((SCALE.place(25.0_f32.to_radians(), AtEdge::Goes).unwrap() + 50.0).abs() < 1e-3);
         // A whole turn changes nothing.
-        assert!((EDGE.place(25.0_f32.to_radians() - 2.0 * PI, AtEdge::Goes).unwrap() + 50.0).abs() < 1e-3);
+        assert!((SCALE.place(25.0_f32.to_radians() - 2.0 * PI, AtEdge::Goes).unwrap() + 50.0).abs() < 1e-3);
     }
 
     #[test]
     fn quests_stay_at_the_edge() {
-        let all = |angle| [AtEdge::Stays, AtEdge::Leaves, AtEdge::Goes].map(|at_edge| EDGE.place(angle, at_edge));
+        let all = |angle| [AtEdge::Stays, AtEdge::Leaves, AtEdge::Goes].map(|at_edge| SCALE.place(angle, at_edge));
         assert_eq!(all(FRAC_PI_2), [Some(-100.0), None, None]);
         assert_eq!(all(-FRAC_PI_2), [Some(100.0), None, None]);
         let [stays, leaves, goes] = all(REACH * 1.1);

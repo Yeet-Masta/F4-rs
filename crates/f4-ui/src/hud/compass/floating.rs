@@ -52,7 +52,9 @@ impl FloatingMarkers {
         scene.with_movie(|movie, game| {
             let holder = panel.clip().clone();
             while all.len() < count {
-                let Some((clip, part)) = add_part(panel, &holder, "FloatingTarget", movie, &colors, game) else { break };
+                let Some((clip, part)) = add_part(panel, &holder, "FloatingTarget", movie, &colors, game) else {
+                    break;
+                };
                 all.push(Float { clip, part, frame: "", warns: false });
             }
             let mut free = all.iter_mut().rev();

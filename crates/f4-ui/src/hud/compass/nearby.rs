@@ -282,7 +282,7 @@ mod tests {
         // The last ones are the nearest. 8,000 is just near enough.
         let places: Vec<_> = (0..25_u8).rev().map(|number| place(f32::from(number) * 100.0 + 5_700.0)).collect();
         let (mut nearby, around) = (Nearby::default(), Surroundings { places: &places, ..NOTHING });
-        let mut count = |nearby: &mut Nearby| {
+        let count = |nearby: &mut Nearby| {
             update(nearby, &around);
             nearby.markers().len()
         };
