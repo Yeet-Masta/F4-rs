@@ -4,9 +4,9 @@ use f4_core::random::Random;
 use f4_forms::{FormId, Forms, Link, condition::Condition, load_order::Slot, quest::Quest, scene::Scene};
 use f4_world::ReferenceKey;
 
-use super::{Cast, Director, Disturbance, Doing, Event, Part, Performance, Plan, Presence, SceneSettings};
+use super::{Cast, Director, Disturbance, Doing, Event, Part, Performance, Persuading, Plan, Presence, SceneSettings};
 use crate::dialogue::{
-    Circumstances, Talk,
+    Circumstances, Date, Talk,
     tests::{forms_in, numbers, record},
 };
 
@@ -236,4 +236,23 @@ fn templates_give_phases_for_walking_away() {
     let actions: Vec<_> = plan.actions.iter().map(|action| [action.first_phase, action.last_phase]).collect();
     assert_eq!(actions, [[0, 1], [1, 1]]);
     assert_eq!(Plan::new(&forms, link(0x999)), None);
+}
+
+#[test]
+fn a_chance_of_nothing_never_works_and_a_full_one_always_does() {
+    let flags = (b"ENAM", vec![0; 4]);
+    let forms = forms_in(Slot::Normal(0), &[record(*b"INFO", 0, 0x810, &[flags, (b"INCC", numbers(&[3]))])]);
+    let answer = Link::new(FormId(0x810));
+    let mut dice = Random::new(1);
+    let mut results = |chance: f32| {
+        // So many that each of the hundred numbers comes up.
+        let all = (0..2_000).map(|_| {
+            let mut persuading = Persuading::default();
+            persuading.attempt(&forms, answer, || chance, Date::default(), &mut dice);
+            persuading.result(answer).unwrap()
+        });
+        all.filter(|&has_worked| has_worked).count()
+    };
+    assert_eq!([0.0, 100.0].map(&mut results), [0, 2_000]);
+    assert!((950..1_050).contains(&results(50.0)));
 }

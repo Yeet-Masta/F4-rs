@@ -171,8 +171,7 @@ impl<W: People> Company<'_, W> {
         self.scenes.get(&scene).is_some_and(|scene| scene.plan().is_with_player)
     }
 
-    /// Lets somebody leave another scene for this one, and tells whether the two can begin. `can_begin` is what it was
-    /// for those before.
+    /// Lets somebody leave another scene for this one, and tells whether it can begin with them, or without them.
     fn can_join(&mut self, scene: &mut Performance, number: u32) -> bool {
         let Some(who) = self.member(scene.plan(), number) else { return true };
         let person = self.people.person(who);

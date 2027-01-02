@@ -129,7 +129,7 @@ pub(super) struct ActionState {
     pub(super) timer: TimerState,
     /// How long it takes until something is said again, in seconds.
     pub(super) pause: f32,
-    /// The scene that comes next, with its first phase.
+    /// The scene that was found last to come next, with its first phase. This only matters for saves.
     pub(super) next: Option<(Link<Scene>, u16)>,
 }
 
@@ -981,7 +981,8 @@ enum Reaction {
     End,
 }
 
-/// The first of several scenes whose conditions hold for the actor, with its first phase, by their number in the quest of that scene.
+/// The first of several scenes whose conditions hold for the actor, with its first phase. The actor is the one with
+/// that number in the quest of that scene.
 fn next_scene<C: Cast>(
     director: &mut Director<'_, C>,
     action: &Action,
