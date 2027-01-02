@@ -98,7 +98,7 @@ impl<'g> Running<'g> {
         record.filter(|record| record.stats.from_templates == 0).ok_or(NotThereYet)
     }
 
-    /// Changes the factions of somebody, and notes that they have to be saved.
+    /// Changes the factions of somebody.
     fn change_factions(
         &mut self,
         who: ActorKey,
@@ -108,9 +108,8 @@ impl<'g> Running<'g> {
         let base = references.get(who.into()).and_then(|thing| thing.base).ok_or(NotThereYet)?;
         let person = forms.people.get(base.id).ok_or(NotThereYet)?;
         let factions = self.parts.factions.as_deref_mut().ok_or(NotThereYet)?;
-        let mut actor = references.extra.actors.get(who).cloned().unwrap_or_default();
-        change(factions, person, &mut actor, forms);
-        references.extra.actors.insert(who, actor);
+        let actor = references.extra.actors.entry(who).ok_or(NotThereYet)?.or_default();
+        change(factions, person, actor, forms);
         Ok(true)
     }
 
