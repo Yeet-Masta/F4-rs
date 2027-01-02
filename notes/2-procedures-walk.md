@@ -64,7 +64,20 @@ Actors, movement and ways come in through traits. Each says exactly what its pro
 - **Saves (C1).** The game reads our bytes, has the same in memory and writes the same bytes, then both go on. Escort also with three older versions.
 - **Appearing (C1).** Where somebody is, and whether they ride, fly or sit at once.
 
-Planted errors: being tried now.
+**Planted errors.** 64, one at a time. 61 were found, each by the test of its module:
+
+| Where | Found | By |
+|---|---:|---|
+| `follow` and its parts | 17 of 18 | `people_follow_in_the_same_way` |
+| `warp` | 4 of 4 | `companions_are_put_to_the_same_places` |
+| `wander` | 4 of 4 | `people_wander_in_the_same_way` |
+| `route` | 4 of 4 | `patrols_have_the_same_points` |
+| `escort` and its parts | 12 of 12 | `people_escort_in_the_same_way` |
+| `patrol` and its parts | 15 of 17 | `people_patrol_in_the_same_way` |
+| `start` | 1 of 1 | `people_on_patrol_appear_in_the_same_way` |
+| `saves` | 4 of 4 | `saves_have_the_same_` followers, escorts or patrols |
+
+Seven of them were only found after the made-up worlds had more in them: people who have looked for the leader or a place for a long time, points that vanish, steep ground, distances in the wrong order. This also showed a crash of the original, see below. The three others change nothing that one can see: the 10 units that a way has left at least (100 units times 1.2 are always more, with the settings of the game), a time below zero at a patrol point, and a line that was not needed and is gone now.
 
 ## Not done, and why
 
@@ -96,6 +109,7 @@ Planted errors: being tried now.
 |---|---|---|
 | A save says that somebody goes backward on a ring of points | Reads before the first point | The patrol ends there |
 | A patrol far from the player, whose points say no time, while every way is refused | Endless loop | It stops after 10,000 steps, and goes on the next time |
+| The point that somebody on patrol is about to set out for is not in the world any more | Crash | The patrol fails |
 | Somebody who is escorted is not in the world any more when a save is loaded | They stay in the list for a frame, and no other follower is looked after in it | They are left out |
 
 Found, and kept as they are:
@@ -110,7 +124,14 @@ Found, and kept as they are:
 
 ## Ledger
 
-Not marked yet.
+140 rows: 109 `ported`, 31 `dropped`. They were marked with one `cargo xtask mark -`, from a list of 102 lines. Among them are 14 rows of `PatrolPackage.cpp`, `AiFormulas::GetFollowRadiusFudgeForMultipleFollowers` (0x14065d050), and the speed and gait of who follows (0x140d97c90, 0x140d97f00). The reasons for `dropped`:
+
+- "there are no factories and pools of objects; enums and Drop take their place", and "registers the class or its names for a factory; enums take their place"
+- "the kind of what is remembered is a variant of an enum, so there is nothing to check"
+- "says that somebody appears where the first input of the package is; whoever loads them asks that input"
+- "only gives a field of what is remembered, which is there for everybody", and "whoever lets somebody wander writes the fields"
+- "links are numbers of forms, so nothing has to be looked up after loading"
+- "an iterator over the points takes its place", and a constant
 
 ## Slices that should follow
 

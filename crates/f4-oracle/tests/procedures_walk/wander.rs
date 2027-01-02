@@ -261,12 +261,8 @@ fn people_wander_in_the_same_way() {
             ours.go_on(&scene, || given, &mut Ours { us: &mut us, person: &person }, &mut our_random);
             let our_events = events::take();
             for event in &our_events {
-                seen[match &*event.what {
-                    "go" => 0,
-                    "search" => 1,
-                    "movement" => 2,
-                    _ => 3,
-                }] += 1;
+                let kinds = ["go", "search", "movement"];
+                seen[kinds.iter().position(|&kind| kind == event.what).unwrap_or(3)] += 1;
             }
 
             events::begin(seed + frame);

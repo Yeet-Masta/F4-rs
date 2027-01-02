@@ -106,21 +106,21 @@ address,status,rust_path,note
 0x140837310,dropped,,nothing in the executable refers to it
 0x140837480,dropped,,nothing in the executable refers to it
 0x1408374d0,dropped,,nothing in the executable refers to it
-0x140837520,todo,,
-0x140837540,todo,,
+0x140837520,ported,f4_ai::packages::tree::walk::warp::Patience::default,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837540,ported,f4_ai::packages::tree::walk::warp::Patience::default,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
 0x140837570,dropped,,nothing in the executable refers to it
-0x140837590,todo,,
-0x1408375b0,todo,,
-0x140837680,todo,,
+0x140837590,ported,f4_ai::packages::tree::walk::warp::Patience::look,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x1408375b0,ported,f4_ai::packages::tree::walk::warp::Patience::fail,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837680,ported,f4_ai::packages::tree::walk::warp::Patience::look,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
 0x140837a00,dropped,,nothing in the executable refers to it
 0x140837a60,dropped,,nothing in the executable refers to it
-0x140837b90,todo,,
-0x140837c00,todo,,
-0x140837c90,todo,,
-0x140838330,todo,,
-0x140838980,todo,,
-0x1408389c0,todo,,
-0x140838ac0,todo,,
+0x140837b90,ported,f4_ai::packages::tree::walk::warp::Scene::is_in_air,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837c00,ported,f4_ai::packages::tree::walk::warp::Scene::is_forbidden,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140837c90,ported,f4_ai::packages::tree::walk::warp::Patience::move_behind,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140838330,ported,f4_ai::packages::tree::walk::warp::Patience::move_ahead,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140838980,ported,f4_ai::packages::tree::walk::warp::is_seen,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x1408389c0,ported,f4_ai::packages::tree::walk::warp::is_seen,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
+0x140838ac0,ported,f4_ai::packages::tree::walk::warp::Leader::to_behind,crates/f4-oracle/tests/procedures_walk/warp.rs::companions_are_put_to_the_same_places
 0x140838be0,dropped,,nothing in the executable refers to it
 0x140838c60,dropped,,nothing in the executable refers to it
 0x140838cf0,dropped,,nothing in the executable refers to it
@@ -7748,8 +7748,8 @@ address,status,rust_path,note
 0x140d97b30,todo,,
 0x140d97b90,dropped,,nothing in the executable refers to it
 0x140d97c00,dropped,,nothing in the executable refers to it
-0x140d97c90,todo,,
-0x140d97f00,todo,,
+0x140d97c90,ported,f4_ai::packages::tree::walk::follow::pace::PaceSettings::keep_up,crates/f4-oracle/tests/procedures_walk/follow.rs::people_follow_in_the_same_way
+0x140d97f00,ported,f4_ai::packages::tree::walk::follow::pace::gait,crates/f4-oracle/tests/procedures_walk/follow.rs::people_follow_in_the_same_way
 0x140d97fe0,ported,f4_ai::looking::place::Parts::looked_at,crates/f4-oracle/tests/faces_move/judging.rs::the_same_point_is_looked_at
 0x140d981e0,todo,,
 0x140d98200,todo,,
@@ -16464,21 +16464,21 @@ address,status,rust_path,note
 0x140f573e0,dropped,,nothing in the executable refers to it
 0x140f573f0,dropped,,nothing in the executable refers to it
 0x140f57440,dropped,,nothing in the executable refers to it
-0x140f57490,todo,,
-0x140f574f0,todo,,
-0x140f57590,todo,,
-0x140f57660,todo,,
-0x140f57860,todo,,
-0x140f57870,todo,,
-0x140f578b0,todo,,
-0x140f579c0,todo,,
-0x140f57b50,todo,,
-0x140f57c50,todo,,
+0x140f57490,ported,f4_ai::packages::tree::walk::route::Route::default,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f574f0,ported,f4_ai::packages::tree::walk::route::Route::give_back,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57590,ported,f4_ai::packages::tree::walk::route::Route::begin,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57660,ported,f4_ai::packages::tree::walk::route::Route::advance,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57860,ported,f4_ai::packages::tree::walk::route::Route::has_points,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f57870,ported,f4_ai::packages::tree::walk::route::Route::current,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f578b0,ported,f4_ai::packages::tree::walk::route::Route::ahead,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f579c0,ported,f4_ai::packages::tree::walk::route::Route::save,crates/f4-oracle/tests/procedures_walk/saves.rs::saves_have_the_same_patrols
+0x140f57b50,ported,f4_ai::packages::tree::walk::route::Route::load,crates/f4-oracle/tests/procedures_walk/saves.rs::saves_have_the_same_patrols
+0x140f57c50,ported,f4_ai::packages::tree::walk::route::Route::after_loading,crates/f4-oracle/tests/procedures_walk/saves.rs::saves_have_the_same_patrols
 0x140f57e80,todo,,
-0x140f57f20,todo,,
-0x140f58110,todo,,
-0x140f58190,todo,,
-0x140f582a0,todo,,
+0x140f57f20,ported,f4_ai::packages::tree::walk::route::Route::find_points,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f58110,ported,f4_ai::packages::tree::walk::route::Route::give_back,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f58190,ported,f4_ai::packages::tree::walk::route::Route::set_current,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
+0x140f582a0,ported,f4_ai::packages::tree::walk::route::Route::start_in,crates/f4-oracle/tests/procedures_walk/route.rs::patrols_have_the_same_points
 0x140f58640,dropped,,nothing in the executable refers to it
 0x140f586c0,dropped,,nothing in the executable refers to it
 0x140f58750,dropped,,nothing in the executable refers to it
