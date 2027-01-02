@@ -23,8 +23,8 @@ use glam::Vec3;
 
 use crate::{
     loaded::nothing,
-    original::{Object, Value, actor_value, call, make_thing, read, room, value, world, write},
-    stage::{alone, rarely, replace_method, with_all},
+    original::{Object, Value, actor_value, call, change_functions, make_thing, read, room, value, world, write},
+    stage::{alone, rarely, with_all},
 };
 
 /// What the game casts, and what the stand-ins tell it.
@@ -184,7 +184,7 @@ fn the_same_beds_are_sheltered() {
         let cell = room(0x100);
         write(cell, CELL_FLAGS, if is_interior { IS_INTERIOR } else { 0 });
         write(thing, CELL, cell);
-        replace_method(thing, MODEL, model as _);
+        change_functions(thing, 0, &[(MODEL, model as _)]);
         let damage = if rarely(&mut random, 2) { -1.0 } else { 0.0 };
         world().values.insert((thing, bed_value), Value { base: 1.0, damage, rest: 0.0 });
         with_all(&mut game, &functions, |game| call!(game, 0x1_4021_0d50, fn(Object), thing));
