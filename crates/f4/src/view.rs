@@ -12,6 +12,7 @@ mod hands;
 mod hidden;
 mod library;
 mod load;
+mod marks;
 mod mover;
 mod people;
 mod scene;
@@ -70,6 +71,8 @@ pub struct Wish<'a> {
     pub hour: Option<f32>,
     /// Somebody who stands before the camera.
     pub guest: Option<Guest<'a>>,
+    /// The name of an impact whose marks are to be seen where the camera looks.
+    pub hits: Option<&'a str>,
 }
 
 /// Somebody or something that moves.
@@ -121,6 +124,9 @@ impl Wish<'_> {
         running.go_to(place, viewpoint);
         // A picture of a place is the same each time.
         running.begin_with_usual_weather();
+        if let Some(impact) = self.hits {
+            marks::hit(&mut running, &camera::camera(&viewpoint, SIZE), impact)?;
+        }
         writeln!(out, "seen from {viewpoint}")?;
         Ok(running)
     }

@@ -22,6 +22,7 @@ use super::{
     hidden::LeftOut,
     library::Library,
     load::Game,
+    marks::{MarkLooks, Marked},
     mover::Mover,
     scene::{Scene, room_map},
     sky::SkyParts,
@@ -41,6 +42,7 @@ pub struct Viewer<'scope, 'env, 'a: 'scope> {
     /// What walls hide in the room where the player is, if somebody found that out and nothing has changed since.
     pub walls: Option<RoomMap>,
     sky: Option<SkyParts>,
+    marks: MarkLooks,
     /// What is far away in the world where the player was last. It stays while they are in a room.
     far: Option<Far<'a>>,
     guest: Option<Mover<'a>>,
@@ -91,6 +93,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             scene: None,
             walls: None,
             sky: None,
+            marks: MarkLooks::default(),
             far: None,
             guest,
             seconds: 0.0,
@@ -106,7 +109,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
 
     /// Draws a picture. It waits for what has to be there, if the player has just arrived.
     pub fn draw(&mut self, picture: &Picture<'_>) -> Result<(CommandEncoder, Texture)> {
-        let &Picture { engine, changes, has_arrived, viewpoint, day, seconds } = picture;
+        let &Picture { engine, changes, has_arrived, viewpoint, day, marks, seconds } = picture;
         self.look_around(engine)?;
         let scene = self.scene.as_ref().context("the player is nowhere")?;
         let moment = scene.moment(day, engine)?;
@@ -137,6 +140,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
         if let Some(guest) = &mut self.guest {
             guest.go_on(seconds);
         }
+        self.marks.follow(marks, &self.library, &engine.forms);
         let (lamps, masks) = self.around.lamps();
         let lights = Lights { sun: moment.sun, ambient: moment.ambient, lamps: lamps.to_vec(), masks: masks.to_vec() };
         // Nothing opens or closes doors yet. They are drawn as they are in their files, and some are open there.
@@ -150,6 +154,7 @@ impl<'scope, 'env, 'a: 'scope> Viewer<'scope, 'env, 'a> {
             passed: seconds,
             is_first: has_arrived,
             sky: self.sky.as_ref(),
+            marks: Marked { marks, looks: &self.marks },
             mover: self.guest.as_ref().map(|guest| &guest.things),
             colors: &self.library.color_table(moment.image_space.colors.as_deref()),
         };

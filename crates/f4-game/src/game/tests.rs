@@ -34,6 +34,7 @@ use glam::Vec3;
 
 use super::{Game, Sources};
 use crate::{
+    hits::Flight,
     picture::{Picture, Screen},
     stage::Pace,
     viewpoint::Viewpoint,
@@ -65,6 +66,10 @@ const CALM: u32 = 0x811;
 const STORM: u32 = 0x812;
 const EAST: u32 = 0x813;
 const EAST_BEGINS: f32 = 10_000.0;
+/// An impact that leaves marks, with its textures, and one that leaves none.
+const TEXTURES: u32 = 0x820;
+const IMPACT: u32 = 0x821;
+const SOFT_IMPACT: u32 = 0x822;
 
 const W: i32 = 0x57;
 const E: i32 = 0x45;
@@ -201,6 +206,11 @@ fn plugin() -> Vec<u8> {
         record(b"TES4", 0, &[]),
         top_group(b"DOOR", &[record(b"DOOR", DOOR, &[])]),
         top_group(b"MISC", &[record(b"MISC", CRATE, &[])]),
+        top_group(b"TXST", &[record(b"TXST", TEXTURES, &[])]),
+        top_group(
+            b"IPCT",
+            &[record(b"IPCT", IMPACT, &[field(b"DNAM", &TEXTURES.to_le_bytes())]), record(b"IPCT", SOFT_IMPACT, &[])],
+        ),
         top_group(b"WTHR", &[weather(CALM, 0), weather(STORM, 255)]),
         top_group(b"CLMT", &[record(b"CLMT", CLIMATE, &[field(b"WLST", &only(CALM))])]),
         top_group(b"REGN", &[region(EAST, STORM, EAST_BEGINS)]),
@@ -535,6 +545,28 @@ fn weather_follows_the_player_and_waits_in_rooms() {
     assert_eq!(play.game.day.wind.speed, 1.0);
     play.game.begin_with_usual_weather();
     assert_eq!(weather(&play), [Some(CALM), None]);
+}
+
+#[test]
+fn hits_leave_marks_as_long_as_their_cell_is_there() {
+    let mut play = Play::at(2000.0);
+    let hit = |play: &mut Play, impact, way| {
+        play.game.hit(Link::new(FormId(impact)), Flight { from: play.game.viewpoint.place, way })
+    };
+    assert!(!hit(&mut play, IMPACT, Vec3::Z), "there is nothing in the sky");
+    assert!(!hit(&mut play, SOFT_IMPACT, Vec3::NEG_Z));
+    assert!(hit(&mut play, IMPACT, Vec3::NEG_Z));
+    play.frame(&[]);
+    let marks: Vec<_> = play.game.hits.marks.iter().map(|(mark, _)| (mark.decal.place, mark.cell)).collect();
+    let [(place, cell)] = marks[..] else { panic!("{marks:?}") };
+    assert!(place.abs_diff_eq(Vec3::new(2000.0, 2000.0, FLOOR), 0.1), "{place}");
+    assert_eq!(cell, Some(FormId(crate_at(0, 0) + 0x100)));
+    while play.game.hits.marks.iter().next().is_some() {
+        play.frame(&[W, LEFT_SHIFT]);
+        assert!(play.game.viewpoint.place.x < 1e5, "the mark is still there");
+    }
+    let gone = Place::Square(Link::new(FormId(WORLD)), [0, 0]);
+    assert!(!play.game.engine.cells.nearby().is_loaded(gone));
 }
 
 #[test]

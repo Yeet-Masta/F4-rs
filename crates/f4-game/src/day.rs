@@ -1,7 +1,7 @@
 //! The weather over the player: how it goes on, and what comes of it in the sky, for the wind and for what gets wet.
 
 use f4_core::random::Random;
-use f4_forms::{Forms, Link, global::Global, weather::Weather, world::FromParent};
+use f4_forms::{Form, Forms, Link, cell::Cell, global::Global, weather::Weather, world::FromParent};
 use f4_gameplay::Engine;
 use f4_platform::settings::current::CurrentSettings;
 use f4_scene::sky::{Change, Drift, Exposure, FlashSettings, Moon, MoonSettings, Sky};
@@ -67,19 +67,18 @@ impl Day {
     /// Gets into another cell with the player, who is at this point of it. Its region can have another weather.
     pub fn enter(&mut self, engine: &mut Engine, place: Place, point: Vec3) {
         let Engine { forms, weather, .. } = engine;
-        let (climate, exposure, cell) = match place {
-            Place::Room(room) => {
-                let Some(cell) = forms.get(room) else { return };
-                (None, Exposure::of(&cell.data, None), Some(cell))
+        let cell = cell_of(place, forms);
+        let climate = match place {
+            Place::Room(_) => {
+                self.exposure = cell.map_or(Exposure::Hidden, |cell| Exposure::of(&cell.data, None));
+                None
             }
-            Place::Square(world, at) => {
-                let Some(world) = forms.get(world) else { return };
-                let climate = source_world(forms, world, FromParent::Climate).data.climate;
+            Place::Square(world, _) => {
                 // Some worlds have a light of their own instead, which nobody uses yet.
-                (climate, Exposure::Open, world.data.cells.get(&at).and_then(|&cell| forms.get(cell)))
+                self.exposure = Exposure::Open;
+                forms.get(world).and_then(|world| source_world(forms, world, FromParent::Climate).data.climate)
             }
         };
-        self.exposure = exposure;
         weather.set_climate(climate, forms);
         if let Some(cell) = cell {
             weather.enter(&cell.data, point.truncate(), forms);
@@ -147,6 +146,14 @@ impl Day {
         const MILLISECONDS: f64 = 1000.0;
         (self.seconds * MILLISECONDS) as u64
     }
+}
+
+/// The record of a cell, if there is one.
+pub(crate) fn cell_of(place: Place, forms: &Forms) -> Option<&Form<Cell>> {
+    forms.get(match place {
+        Place::Room(room) => room,
+        Place::Square(world, at) => *forms.get(world)?.data.cells.get(&at)?,
+    })
 }
 
 /// The square that a point of a world is in, or the room that the player is in.

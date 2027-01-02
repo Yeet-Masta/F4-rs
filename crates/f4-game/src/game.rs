@@ -5,7 +5,7 @@ mod tests;
 
 use std::{mem, sync::Arc};
 
-use f4_forms::Forms;
+use f4_forms::{Forms, Link, impact::Impact};
 use f4_gameplay::Engine;
 use f4_platform::{
     files::Files,
@@ -21,10 +21,11 @@ use f4_world::{
 };
 
 use crate::{
-    day::{Day, here},
+    day::{Day, cell_of, here},
     doors,
     footing::Footing,
     hands::Hands,
+    hits::{Flight, Hits},
     picture::{Picture, Screen},
     solids::Solids,
     stage::{Pace, Stage},
@@ -70,6 +71,8 @@ pub struct Game {
     pub footing: Footing,
     /// What stops and carries them.
     pub solids: Solids,
+    /// What was hit, by the marks on it.
+    pub hits: Hits,
     /// Whether the player wanted to leave in the last frame. There is no menu yet that would ask.
     pub wants_to_leave: bool,
     /// What happened to cells since the last picture.
@@ -85,7 +88,7 @@ pub struct Game {
 impl Game {
     /// A game that has not begun: the player is nowhere. What is always there is in the world already.
     pub fn new(sources: Sources, mut settings: CurrentSettings, input: Input) -> Self {
-        let solids = Solids::new(sources.clone());
+        let (solids, hits) = (Solids::new(sources.clone()), Hits::new(&mut settings));
         let Sources { forms, records, .. } = sources;
         let mut engine = Engine { cells: Cells::new(settings.group(), forms.settings.group()), ..Engine::default() };
         engine.cells.start(records, &mut engine.references, &forms);
@@ -100,6 +103,7 @@ impl Game {
             viewpoint: Viewpoint::default(),
             footing: Footing::default(),
             solids,
+            hits,
             wants_to_leave: false,
             changes: Vec::new(),
             has_arrived: false,
@@ -166,6 +170,7 @@ impl Game {
         let seconds = pace.of_world(seconds);
         self.engine.clock.advance(seconds);
         self.engine.calendar.go_on(seconds);
+        self.hits.marks.update(seconds);
         if let Some(door) = self.door.take() {
             self.go_through(door);
         }
@@ -178,6 +183,13 @@ impl Game {
     /// Lets everything that the game has for cells follow what happened to them.
     fn follow(&mut self, changes: Vec<Change>) {
         self.solids.follow(&changes, &self.engine);
+        for change in &changes {
+            if let Change::Unloaded { place, .. } = change
+                && let Some(cell) = cell_of(*place, &self.engine.forms)
+            {
+                self.hits.marks.remove_from_cell(cell.id);
+            }
+        }
         self.changes.extend(changes);
         let (here, point) = (here(&self.engine, self.viewpoint.place), self.viewpoint.place);
         if let Some(place) = here.filter(|_| here != self.here) {
@@ -195,6 +207,13 @@ impl Game {
             // That forgets the region, so the cell counts as a new one.
             self.here = None;
         }
+    }
+
+    /// Lets something hit what it gets to, such as a bullet. Says whether that has left a mark.
+    pub fn hit(&mut self, impact: Link<Impact>, flight: Flight) -> bool {
+        let Self { engine, solids, hits, .. } = self;
+        let cell_at = |point| Some(cell_of(here(engine, point)?, &engine.forms)?.id);
+        hits.add(impact, flight, cell_at, (&solids.world, &engine.forms))
     }
 
     /// Goes to where a door leads. If that is nowhere, the player stays.
@@ -246,6 +265,7 @@ impl Game {
         screen.show(&Picture {
             engine: &self.engine,
             changes: &changes,
+            marks: &self.hits.marks,
             has_arrived: mem::take(&mut self.has_arrived),
             viewpoint: self.viewpoint,
             day: &self.day,

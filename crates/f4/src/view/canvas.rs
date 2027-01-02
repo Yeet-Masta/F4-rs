@@ -16,6 +16,7 @@ use f4_render::{
     forward_pass::{self, ForwardPass},
     geometry_pass::{self, GeometryPass, Kept, Object, Targets},
     light::{LightPass, LightTargets, Lights},
+    mark_pass::MarkPass,
     shader,
     shadow_pass::{Caster, ShadowPass},
     sky_pass::{SkyPass, glare_size},
@@ -34,6 +35,7 @@ use super::{
     far::{Count, Far},
     hidden::{Hidden, LeftOut},
     library::Library,
+    marks::Marked,
     scene::Moment,
     sky::SkyParts,
 };
@@ -48,6 +50,7 @@ pub struct Canvas<'a> {
     /// How much walls have hidden of it, if it was known what they hide.
     pub left_out: Option<LeftOut>,
     geometry: GeometryPass<'a>,
+    marks: MarkPass<'a>,
     light: LightPass<'a>,
     effect: EffectPass<'a>,
     forward: ForwardPass<'a>,
@@ -81,6 +84,9 @@ pub struct Solid {
     /// The box around it in the world, if it is known.
     bounds: Option<Bounds>,
 }
+
+/// Something solid, as it was collected.
+pub type SolidThing = Thing<Surface, SurfaceLook>;
 
 /// Makes things ready beside the picture.
 pub struct Preparer<'a> {
@@ -185,7 +191,7 @@ struct Ready<'a> {
 fn prepare_solid<'t>(
     (geometry, shadows): (&mut GeometryPass<'_>, &mut ShadowPass<'_>),
     library: &Library<'_>,
-    thing: &'t Thing<Surface, SurfaceLook>,
+    thing: &'t SolidThing,
     place: &Transform,
 ) -> (Option<Object<'t>>, Option<Caster>) {
     let SurfaceLook { technique, look, textures } = &thing.look;
@@ -221,6 +227,8 @@ pub struct Shot<'a> {
     pub is_first: bool,
     /// What there is in the sky.
     pub sky: Option<&'a SkyParts>,
+    /// The marks of hits.
+    pub marks: Marked<'a>,
     /// What moves with bones.
     pub mover: Option<&'a Things<'a>>,
     /// The colors that the picture gets in place of its own.
@@ -235,6 +243,7 @@ impl<'a> Canvas<'a> {
         let lit = LightTargets::new(device, width, height);
         Ok(Self {
             geometry: GeometryPass::new(device, queue, groups, frame)?,
+            marks: MarkPass::new(device, groups)?,
             light: LightPass::new(device, groups, frame)?,
             effect: EffectPass::new(device, groups, frame)?,
             forward: ForwardPass::new(device, groups, frame)?,
@@ -322,10 +331,11 @@ impl<'a> Canvas<'a> {
         far: Option<&mut Far<'a>>,
         shot: &Shot<'_>,
     ) -> Result<(CommandEncoder, Texture)> {
-        let &Shot { view, sight, lights, moment, seconds, passed, mover, colors, .. } = shot;
+        let &Shot { view, sight, lights, moment, seconds, passed, marks, mover, colors, .. } = shot;
         let mut hidden = Hidden::new(view, sight);
         let Downpour { wetness, rain, .. } = moment.downpour;
-        self.frame.set(&self.queue, &Frame { wetness, rain, ..Frame::still(view, moment.fog) });
+        let frame = Frame { wetness, rain, ..Frame::still(view, moment.fog) };
+        self.frame.set(&self.queue, &frame);
         let mut turning = Ready::default();
         let solid = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| thing.place.turns());
         for thing in solid.chain(mover.iter().flat_map(|mover| &mover.solid)) {
@@ -368,6 +378,9 @@ impl<'a> Canvas<'a> {
         let (targets, lit) = (&self.targets, &self.lit);
         let objects = solid.iter().chain(&turning.objects).chain(&far_objects);
         self.geometry.draw(&mut commands, targets, view, objects);
+        let moving = scenery.iter().flat_map(|scenery| &scenery.things.solid).filter(|thing| !thing.bones.is_empty());
+        let moving = moving.chain(mover.iter().flat_map(|mover| &mover.solid));
+        marks.draw(&mut self.marks, &mut commands, (targets, &frame), moving, shot)?;
         let casters = scenery.iter().flat_map(|scenery| &scenery.casters).chain(&turning.casters);
         self.light.draw(&mut commands, targets, lit, view, &hidden.lights(lights), casters)?;
         self.left_out = sight.map(|_| hidden.left_out);

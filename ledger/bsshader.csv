@@ -561,7 +561,7 @@ address,status,rust_path,note
 0x1427cf430,todo,,
 0x1427cf640,todo,,
 0x1427cf7c0,dropped,,nothing in the executable refers to it
-0x1427cf860,todo,,
+0x1427cf860,dropped,,the numbers of things in the stencil are given anew for each picture
 0x1427cf8b0,todo,,
 0x1427cf8d0,todo,,
 0x1427cf9c0,dropped,,nothing in the executable refers to it
@@ -2887,12 +2887,12 @@ address,status,rust_path,note
 0x142851540,todo,,
 0x142851760,dropped,,nothing in the executable refers to it
 0x1428517c0,dropped,,nothing in the executable refers to it
-0x1428517f0,todo,,
-0x1428518b0,todo,,
-0x142851bd0,todo,,
-0x142852520,todo,,
-0x142852590,todo,,
-0x1428527c0,todo,,
+0x1428517f0,dropped,,marks are drawn in the order in which they came
+0x1428518b0,ported,f4_render::mark_pass::boxes::light_from_lamps,crates/f4-oracle/tests/drawing/marks/game.rs::shadows_in_rooms_are_those_of_the_closest_lamp
+0x142851bd0,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box
+0x142852520,dropped,,textures are on the graphics card before a mark is drawn
+0x142852590,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box
+0x1428527c0,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box
 0x1428529b0,todo,,
 0x142855e60,todo,,
 0x1428568b0,todo,,
@@ -2968,8 +2968,8 @@ address,status,rust_path,note
 0x142857d90,merged,,0x140032b70
 0x142857de0,dropped,,nothing in the executable refers to it
 0x142857e30,merged,,0x14002bd40
-0x142857ec0,todo,,
-0x142857f70,dropped,,nothing that the game calls leads to it
+0x142857ec0,dropped,,marks are drawn in the order in which they came
+0x142857f70,ported,f4_render::mark_pass::boxes::MarkPass::draw,crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box
 0x142857fe0,dropped,,nothing in the executable refers to it
 0x142858050,dropped,,nothing in the executable refers to it
 0x1428580f0,dropped,,nothing in the executable refers to it
@@ -3019,7 +3019,7 @@ address,status,rust_path,note
 0x142859560,dropped,,nothing in the executable refers to it
 0x1428595e0,dropped,,nothing in the executable refers to it
 0x142859790,todo,,
-0x1428598a0,todo,,
+0x1428598a0,ported,f4_render::mark_pass::boxes::placement,crates/f4-oracle/tests/drawing/marks/game.rs::shaders_learn_where_marks_are
 0x142859aa0,dropped,,nothing in the executable refers to it
 0x142859ae0,todo,,
 0x142859b60,todo,,
@@ -3119,17 +3119,17 @@ address,status,rust_path,note
 0x1428600e0,dropped,,nothing in the executable refers to it
 0x142860190,dropped,,nothing in the executable refers to it
 0x142860210,dropped,,nothing in the executable refers to it
-0x142860300,todo,,
-0x142860370,todo,,
-0x142860390,todo,,
+0x142860300,ported,f4_render::mark_pass::boxes::MarkPass::new,crates/f4-oracle/tests/drawing/marks.rs::marks_fall_on_what_is_in_their_box
+0x142860370,dropped,,"shaders are not loaded again, and wgpu frees them"
+0x142860390,dropped,,"shaders are not loaded again, and wgpu frees them"
 0x1428603b0,dropped,,nothing in the executable refers to it
 0x1428603c0,dropped,,nothing in the executable refers to it
 0x1428603d0,dropped,,nothing in the executable refers to it
 0x142860460,dropped,,nothing in the executable refers to it
 0x142860480,merged,,0x140032b70
-0x1428604b0,todo,,
-0x142860520,todo,,
-0x142860540,todo,,
+0x1428604b0,dropped,,"marks on skin are cut on the processor, in f4_scene::decals::skin"
+0x142860520,dropped,,"marks on skin are cut on the processor, in f4_scene::decals::skin"
+0x142860540,dropped,,"marks on skin are cut on the processor, in f4_scene::decals::skin"
 0x142860560,dropped,,nothing in the executable refers to it
 0x142860570,todo,,
 0x142860580,todo,,
@@ -3389,7 +3389,7 @@ address,status,rust_path,note
 0x142877080,todo,,
 0x142877090,todo,,
 0x1428770a0,todo,,
-0x142877750,todo,,
+0x142877750,ported,f4_render::mark_pass::boxes::pixel_geometry,crates/f4-oracle/tests/drawing/marks/game.rs::shaders_learn_how_marks_look
 0x142878120,todo,,
 0x1428781b0,dropped,,nothing in the executable refers to it
 0x1428781c0,todo,,
@@ -3596,7 +3596,7 @@ address,status,rust_path,note
 0x1428865a0,todo,,
 0x142886600,todo,,
 0x142887ca0,todo,,
-0x142887f70,todo,,
+0x142887f70,ported,f4_render::mark_pass::glow::pixel_geometry,crates/f4-oracle/tests/drawing/marks/game.rs::glows_match
 0x1428887a0,todo,,
 0x142888af0,todo,,
 0x142888b10,dropped,,nothing in the executable refers to it
@@ -4717,13 +4717,13 @@ address,status,rust_path,note
 0x1428dd640,todo,,
 0x1428dd700,generated,,
 0x1428dd760,generated,,
-0x1428dd770,todo,,
-0x1428dd880,todo,,
-0x1428dd8a0,todo,,
-0x1428dd920,todo,,
-0x1428dd950,todo,,
+0x1428dd770,dropped,,the buffers for marks are made for each picture and freed by wgpu
+0x1428dd880,dropped,,the buffers for marks are made for each picture and freed by wgpu
+0x1428dd8a0,dropped,,the buffers for marks are made for each picture and freed by wgpu
+0x1428dd920,dropped,,the buffers for marks are made for each picture and freed by wgpu
+0x1428dd950,dropped,,the buffers for marks are made for each picture and freed by wgpu
 0x1428dd960,dropped,,nothing in the executable refers to it
-0x1428dd9a0,todo,,
+0x1428dd9a0,dropped,,the buffers for marks are made for each picture and freed by wgpu
 0x1428dda30,dropped,,nothing in the executable refers to it
 0x1428ddac0,dropped,,nothing in the executable refers to it
 0x1428ddae0,merged,,0x140032b70
@@ -5071,7 +5071,7 @@ address,status,rust_path,note
 0x142b4c140,generated,f4_core::settings::Settings,
 0x142b4c1a0,generated,f4_core::settings::Settings,
 0x142b4c200,generated,f4_core::settings::Settings,
-0x142b4c260,todo,,
+0x142b4c260,dropped,,the buffers for marks are made for each picture and freed by wgpu
 0x142b4c280,generated,f4_core::settings::Settings,
 0x142b4c2f0,generated,f4_core::settings::Settings,
 0x142b4c350,generated,f4_core::settings::Settings,
@@ -5383,7 +5383,7 @@ address,status,rust_path,note
 0x142c09700,generated,f4_core::settings::Settings,
 0x142c09740,generated,f4_core::settings::Settings,
 0x142c09780,generated,f4_core::settings::Settings,
-0x142c097c0,todo,,
+0x142c097c0,dropped,,the buffers for marks are made for each picture and freed by wgpu
 0x142c097d0,generated,f4_core::settings::Settings,
 0x142c09810,generated,f4_core::settings::Settings,
 0x142c09850,generated,f4_core::settings::Settings,

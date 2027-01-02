@@ -45,7 +45,7 @@ pub fn play<R>(
     action: impl FnOnce(&mut Running, &mut Windowless<'_, '_, '_, '_>) -> R,
 ) -> R {
     let folder = NoSettings::new(name);
-    let wish = Wish { options: folder.options(), cell, from, hour: None, guest: None };
+    let wish = Wish { options: folder.options(), cell, from, hour: None, guest: None, hits: None };
     without_window(&mut Vec::new(), &wish, |_, running, screen| Ok(action(running, screen))).unwrap()
 }
 
@@ -171,7 +171,7 @@ fn nobody_falls_through_real_places() {
     const DEEP: f32 = 1000.0;
     let folder = NoSettings::new("walks-on-the-ground");
     for cell in ["SanctuaryExt02", "Vault111Cryo"] {
-        let wish = Wish { options: folder.options(), cell, from: None, hour: None, guest: None };
+        let wish = Wish { options: folder.options(), cell, from: None, hour: None, guest: None, hits: None };
         let game = Game::load(&wish.options).unwrap();
         let mut running = wish.begin(&mut Vec::new(), &game).unwrap();
         let (start, mut costs, mut farthest) = (running.viewpoint, Costs::default(), 0.0_f32);

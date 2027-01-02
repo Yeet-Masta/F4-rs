@@ -61,7 +61,11 @@ usage: f4 inspect <file> [<path in it>]
 
   --settings <folder>   where Fallout4.ini and the files beside it are
   --plugins <folder>    where Plugins.txt is
-  --language <name>     the language of texts and voices, such as de";
+  --language <name>     the language of texts and voices, such as de
+
+  And this one puts marks of some hits where the camera looks:
+
+  --hits <impact>       the name of an impact, such as BulletConcreteImpact";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -74,15 +78,17 @@ fn main() -> Result<()> {
             None => play::file(&mut out, file.as_ref(), way),
         },
         ["view", ref rest @ ..] => {
-            let (options, rest) = take_options(rest)?;
+            let (hits, rest) = take_hits(rest);
+            let (options, rest) = take_options(&rest)?;
             let [cell, picture, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            view::picture(&mut out, &wish(options, cell, rest)?, picture.as_ref())
+            view::picture(&mut out, &Wish { hits, ..wish(options, cell, rest)? }, picture.as_ref())
         }
         ["walk", ref rest @ ..] => {
             let (script, rest) = take_script(rest)?;
+            let (hits, rest) = take_hits(&rest);
             let (options, rest) = take_options(&rest)?;
             let [cell, ref rest @ ..] = rest[..] else { bail!("{USAGE}") };
-            let wish = wish(options, cell, rest)?;
+            let wish = Wish { hits, ..wish(options, cell, rest)? };
             match script {
                 Some(script) => view::follow(&mut out, &wish, &script),
                 None => view::walk(&mut out, &wish),
@@ -105,6 +111,14 @@ fn played<'a>(words: &[&'a str]) -> Option<(Option<&'a str>, Way)> {
         [path, way] => Some((Some(path), Way::named(way)?)),
         _ => None,
     }
+}
+
+/// Takes the name of the impact out of the arguments whose marks one wants to see.
+fn take_hits<'a>(args: &[&'a str]) -> (Option<&'a str>, Vec<&'a str>) {
+    let Some(at) = args.iter().position(|arg| *arg == "--hits") else { return (None, args.to_vec()) };
+    // Without a name, it stays and is a mistake.
+    let Some(name) = args.get(at + 1) else { return (None, args.to_vec()) };
+    (Some(name), [&args[..at], &args[at + 2..]].concat())
 }
 
 /// Takes the list of keys and the folder for pictures from the end of the arguments, if the word `by` is before them.
@@ -158,7 +172,7 @@ fn wish<'a>(options: Options, cell: &'a str, rest: &[&'a str]) -> Result<Wish<'a
         _ => bail!("{USAGE}"),
     };
     ensure!(matches!(from.len(), 0 | 5 | 6), "{USAGE}");
-    Ok(Wish { options, cell, from: from.first_chunk().copied(), hour: from.get(5).copied(), guest })
+    Ok(Wish { options, cell, from: from.first_chunk().copied(), hour: from.get(5).copied(), guest, hits: None })
 }
 
 fn number(word: &str) -> Result<f32> {
@@ -168,6 +182,14 @@ fn number(word: &str) -> Result<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hits_can_be_anywhere() {
+        assert_eq!(take_hits(&["Cell", "--hits", "Name", "-1"]), (Some("Name"), vec!["Cell", "-1"]));
+        let (hits, rest) = take_hits(&["Cell", "--hits"]);
+        assert_eq!(hits, None);
+        assert!(take_options(&rest).is_err());
+    }
 
     #[test]
     fn options_can_be_anywhere() {

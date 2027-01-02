@@ -1,7 +1,8 @@
 //! What a frame gives to those who show it.
 
 use f4_gameplay::Engine;
-use f4_world::cells::Change;
+use f4_scene::decals::marks::Marks;
+use f4_world::{ReferenceKey, cells::Change};
 
 use crate::{day::Day, viewpoint::Viewpoint};
 
@@ -12,6 +13,8 @@ pub struct Picture<'a> {
     pub engine: &'a Engine,
     /// What happened to cells since the last picture, in its order.
     pub changes: &'a [Change],
+    /// The marks of hits.
+    pub marks: &'a Marks<ReferenceKey>,
     /// Whether the player came to another place, such as through a door. Then all of it has to be there at once, while
     /// what one walks towards may come a little later.
     pub has_arrived: bool,
