@@ -177,7 +177,7 @@ impl<O: Others> Loader<'_, O> {
                     capacity
                 }
             }
-            Some(cell) => (cell.cell_factor * left * cell.shots_in_cell as f32) as u32,
+            Some(cell) => (cell.cell_factor * left * cell.shots_in_cell as f32) as i64 as u32,
             None => carried,
         };
         let loads_one = has(self.stats, traits::LOADS_ROUND_BY_ROUND);

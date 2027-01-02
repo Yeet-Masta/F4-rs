@@ -436,7 +436,7 @@ impl Case {
         } else {
             Shooter::Other
         };
-        let known = Known { cell_factor: pick(&[1.0, 1.25, 1.1, 2.0], random), ..known };
+        let known = Known { cell_factor: pick(&[1.0, 1.25, 1.1, 2.0, -1.0, 1e9], random), ..known };
         let magazine = Magazine { ammo: None, rounds: pick(&[0, 1, 2, 5, 12, 400], random) };
         Self { known, things: None, shooter, habits, magazine }
     }
