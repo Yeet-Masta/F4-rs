@@ -358,6 +358,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **The person in the Pip-Boy** (`2-pipboy-person`): health, limbs, effects, special and perks as its movie gets them.
 - **The HUD** (`2-ui-hud`): which parts there are and when each shows itself. What is in the meters, the messages and the compass comes next. `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` do work in the original, other than `2-ui-names` says, so `hud::markers` has to read them yet.
 - **Where bodies touch** (`2-contacts`): shapes against shapes, and the points between two bodies over time. The solver comes next.
+- **The Pip-Boy's map** (`2-pipboy-map`): markers, goals, supply lines and doors of the world and of a place, fast travel, and the picture of the local map. Nobody compared that picture with the game on a screen yet.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

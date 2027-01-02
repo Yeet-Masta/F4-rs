@@ -344,6 +344,10 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A movie for the HUD that lacks a part | Works with nothing | The part is not made | Nobody | `the_modes_are_in_the_same_order` in `crates/f4-oracle/tests/hud_frame/orders.rs` runs without a movie |
 | A mode with a name that the game does not have | Goes on the stack, so that nothing is shown | Ignored | A plugin of the script extender that has modes of its own, if there is one | None |
 | Way out of something deep inside | Not always the shortest, as the search stops early | The shortest | Nobody: it is at most a little shorter | None |
+| A supply line to a settlement behind a door whose marker is hidden, on the map | Leads to the next marker that is shown | There is no line | Who has such a settlement | `has_hidden_doors` in `crates/f4-oracle/tests/pipboy_map/stage.rs` leaves it out |
+| A door that leads to a random place and has no name of its own | The game crashes when the local map opens | Has no name | Mods with such a door | `crates/f4-oracle/tests/pipboy_map/tree.rs` leaves it out |
+| Worlds that are parents of each other | The game hangs | The search ends | Nobody: no plugin has them | None |
+| A goal in a room that nothing else leads to, in the first frame after loading | The marker is missing for one frame | It is there | Nobody | `crates/f4-oracle/tests/pipboy_map/tree.rs` makes the original's stand-in first |
 
 ## Found, and not changed yet
 
@@ -406,6 +410,7 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | After waiting for whole hours, the Pip-Boy can show the old hour, and what it says about an effect is as strong as when that began | It changes what players see |
 | The warning about the battery of power armor is not shown in all modes in which one sees the cockpit, a lamp of a piece above 100 percent is off as if it were broken, and a part of the HUD that begins to fade in during a frame of no length stays invisible | The same. More is in `notes/2-ui-hud.md` |
 | Of more than two points at which bodies touch, not always the one that pushed comes first, although that is meant (`Surface::put_loaded_first`) | It changes how things fall and come to rest |
+| A marker that the player puts on the local map of a world that is moved on the map is not where they pointed, and the number of people in a settlement can jump with the next event | It changes what players see |
 
 ## Kept for good
 
