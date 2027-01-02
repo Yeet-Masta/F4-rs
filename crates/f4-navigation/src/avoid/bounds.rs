@@ -197,7 +197,8 @@ impl Course<'_> {
             if outline.edges().any(|edge| do_cross([before, next], edge)) {
                 return true;
             }
-            let Some(spot) = spot else { return false };
+            // At the end of the path, or if the steps are too short to get ahead, there is nothing new to look at.
+            let Some(spot) = spot.filter(|spot| spot.mark != mark) else { return false };
             (mark, before) = (spot.mark, next);
         }
         false

@@ -143,9 +143,9 @@ pub enum Journey<'a> {
     Carried(Option<Track<'a>>),
 }
 
-/// What comes out of a frame.
+/// What somebody is to do in a frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Outcome {
+pub struct Advice {
     /// What is to become of the path.
     pub verdict: Verdict,
     /// A place at which to look. [`Clearance::answer`] takes what was found.
@@ -221,12 +221,12 @@ impl Clearance {
         journey: &Journey<'_>,
         doors: &dyn Doors,
         settings: &ClearanceSettings,
-    ) -> Outcome {
+    ) -> Advice {
         if !settings.is_used {
-            return Outcome::default();
+            return Advice::default();
         }
         match (self.stage, journey) {
-            (Stage::Idle, _) if !is_attached => Outcome::default(),
+            (Stage::Idle, _) if !is_attached => Advice::default(),
             (Stage::Idle, Journey::Follows(route)) => self.look(mover, route, doors, settings),
             (Stage::Idle, Journey::Carried(track)) => {
                 let door = track.and_then(|track| door_beside(mover, footing, track, doors, settings));
@@ -244,7 +244,7 @@ impl Clearance {
         route: &Route<'_>,
         doors: &dyn Doors,
         settings: &ClearanceSettings,
-    ) -> Outcome {
+    ) -> Advice {
         /// How much room they need, as parts of half of their width and of their height.
         const PART_OF_WIDTH: f32 = 0.8;
         const PART_OF_HEIGHT: f32 = 0.25;
@@ -268,14 +268,14 @@ impl Clearance {
             self.probe = Probe { position, ..probe };
             let within = if settings.door_distance >= distance { distance } else { settings.door_distance };
             let door = first_closed(doors, route.ahead, within);
-            if let Some(outcome) = door.and_then(|door| self.open(door, Some(route.ahead), doors)) {
-                return outcome;
+            if let Some(advice) = door.and_then(|door| self.open(door, Some(route.ahead), doors)) {
+                return advice;
             }
             probe.position = position.with_z(doors.ground(position).unwrap_or(position.z));
             probe.heading = maths::heading(tangent).unwrap_or(probe.heading);
         }
         (self.probe, self.stage) = (probe, Stage::Looks);
-        Outcome { probe: Some(probe), ..Outcome::default() }
+        Advice { probe: Some(probe), ..Advice::default() }
     }
 
     fn braking_distance(&self, mover: &Mover<'_>) -> f32 {
@@ -285,7 +285,7 @@ impl Clearance {
     }
 
     /// Opens a door, if somebody can. They do not open the same one twice in a row.
-    fn open(&mut self, door: Link<Any>, ahead: Option<&Ahead<'_>>, doors: &dyn Doors) -> Option<Outcome> {
+    fn open(&mut self, door: Link<Any>, ahead: Option<&Ahead<'_>>, doors: &dyn Doors) -> Option<Advice> {
         let may_open = match self.closed_doors {
             ClosedDoors::Avoid => false,
             ClosedDoors::Open => true,
@@ -296,21 +296,21 @@ impl Clearance {
         opens.then(|| self.wait_for(door))
     }
 
-    fn wait_for(&mut self, door: Link<Any>) -> Outcome {
+    fn wait_for(&mut self, door: Link<Any>) -> Advice {
         (self.stage, self.door) = (Stage::Opens, Some(door));
-        Outcome { verdict: Verdict::Wait, opens: Some(door), ..Outcome::default() }
+        Advice { verdict: Verdict::Wait, opens: Some(door), ..Advice::default() }
     }
 
     /// Decides what an answer means, once it is there.
-    fn judge(&mut self, journey: &Journey<'_>, doors: &dyn Doors, settings: &ClearanceSettings) -> Outcome {
-        let Some(finding) = self.answer.take() else { return Outcome::default() };
+    fn judge(&mut self, journey: &Journey<'_>, doors: &dyn Doors, settings: &ClearanceSettings) -> Advice {
+        let Some(finding) = self.answer.take() else { return Advice::default() };
         self.stage = Stage::Idle;
         if !finding.is_blocked {
-            return Outcome::default();
+            return Advice::default();
         }
         let trouble = Trouble { position: self.probe.position, radius: settings.trouble_radius };
         let verdict = if settings.gives_up { Verdict::Fail(Some(trouble)) } else { Verdict::Stop };
-        let blocked = Outcome { verdict, ..Outcome::default() };
+        let blocked = Advice { verdict, ..Advice::default() };
         let Some(door) = finding.door else { return blocked };
         let can_open = match self.closed_doors {
             ClosedDoors::Avoid => false,
@@ -321,22 +321,22 @@ impl Clearance {
             (DoorState::Closed, None) if can_open => self.wait_for(door),
             // They go through the door themselves, and then it is no wall.
             (DoorState::Closed, Some(other)) if can_open => match journey {
-                Journey::Follows(route) if goes_through(route.ahead, other) => Outcome::default(),
+                Journey::Follows(route) if goes_through(route.ahead, other) => Advice::default(),
                 Journey::Follows(_) | Journey::Carried(_) => blocked,
             },
-            (DoorState::Open, _) => Outcome { verdict: Verdict::Repath, ..blocked },
+            (DoorState::Open, _) => Advice { verdict: Verdict::Repath, ..blocked },
             (DoorState::Closed | DoorState::Opening | DoorState::Closing, _) => blocked,
         }
     }
 
     /// Waits until a door is open.
-    fn wait(&mut self, doors: &dyn Doors) -> Outcome {
-        let Some(door) = self.door else { return Outcome::default() };
+    fn wait(&mut self, doors: &dyn Doors) -> Advice {
+        let Some(door) = self.door else { return Advice::default() };
         if doors.state(door) == DoorState::Opening {
-            return Outcome { verdict: Verdict::Wait, ..Outcome::default() };
+            return Advice { verdict: Verdict::Wait, ..Advice::default() };
         }
         (self.stage, self.door) = (Stage::Idle, None);
-        Outcome::default()
+        Advice::default()
     }
 }
 
@@ -449,7 +449,7 @@ mod tests {
     }
 
     /// Runs a frame for somebody who walks north at 200, and can stop within 50.
-    fn next(clearance: &mut Clearance, gate: Gate, points: &[PathPoint]) -> Outcome {
+    fn next(clearance: &mut Clearance, gate: Gate, points: &[PathPoint]) -> Advice {
         let mut body = Body::default();
         body.speeds[2] = [0.0, 100.0, 400.0, 400.0];
         body.motion.speed = 200.0;
@@ -474,12 +474,12 @@ mod tests {
         let open = Gate { state: DoorState::Open, ..CLOSED };
         // 50 to stop, and 30 for half of their length. Their own height is not that of the ground.
         let probe = Probe { position: Vec3::new(0.0, 80.0, -3.0), radius: 20.0, height: 30.0, heading: 0.0 };
-        let looks = Outcome { probe: Some(probe), ..Outcome::default() };
+        let looks = Advice { probe: Some(probe), ..Advice::default() };
         assert_eq!(next(&mut clearance, open, &points), looks);
         // Without an answer, they go on.
-        assert_eq!(next(&mut clearance, open, &points), Outcome::default());
+        assert_eq!(next(&mut clearance, open, &points), Advice::default());
         clearance.answer([Touch { is_stairs: true, door: None }].into_iter().collect());
-        assert_eq!(next(&mut clearance, open, &points), Outcome::default());
+        assert_eq!(next(&mut clearance, open, &points), Advice::default());
         assert_eq!(next(&mut clearance, open, &points), looks);
         clearance.answer([Touch { is_stairs: false, door: None }].into_iter().collect());
         assert_eq!(next(&mut clearance, open, &points).verdict, Verdict::Stop);
@@ -489,20 +489,20 @@ mod tests {
     fn nobody_looks_in_the_middle_of_a_jump() {
         let points = [point(60.0, Some(Action::Jump)), point(140.0, None)];
         let open = Gate { heading: std::f32::consts::FRAC_PI_2, ..CLOSED };
-        let outcome = next(&mut walker(ClosedDoors::Avoid), open, &points);
-        assert_eq!(outcome.probe.unwrap().position, Vec3::new(0.0, 140.0, -3.0));
+        let advice = next(&mut walker(ClosedDoors::Avoid), open, &points);
+        assert_eq!(advice.probe.unwrap().position, Vec3::new(0.0, 140.0, -3.0));
     }
 
     #[test]
     fn doors_on_the_way_are_opened() {
         // The door is between these two.
         let points = [point(10.0, None), point(75.0, None)];
-        let opens = Outcome { verdict: Verdict::Wait, opens: Some(door()), probe: None };
+        let opens = Advice { verdict: Verdict::Wait, opens: Some(door()), probe: None };
         let mut clearance = walker(ClosedDoors::IfAllowed);
         assert_eq!(next(&mut clearance, CLOSED, &points), opens);
         let opening = Gate { state: DoorState::Opening, ..CLOSED };
-        assert_eq!(next(&mut clearance, opening, &points), Outcome { opens: None, ..opens });
-        assert_eq!(next(&mut clearance, Gate { state: DoorState::Open, ..CLOSED }, &points), Outcome::default());
+        assert_eq!(next(&mut clearance, opening, &points), Advice { opens: None, ..opens });
+        assert_eq!(next(&mut clearance, Gate { state: DoorState::Open, ..CLOSED }, &points), Advice::default());
         assert_eq!(clearance.stage(), Stage::Idle);
 
         let is_opened = |closed_doors, gate| next(&mut walker(closed_doors), gate, &points).opens.is_some();
