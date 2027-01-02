@@ -123,6 +123,24 @@ fn what_cannot_be_there_is_in_the_log() {
     settle(&mut world);
 }
 
+/// A property does not get a script whose variables never change, unless it asks for exactly that class.
+#[test]
+#[ignore = "needs the game's executable and scripts"]
+fn constant_scripts_are_not_taken_for_others() {
+    let mut game = game();
+    let mut world = World::new(&mut game, lamps::files());
+    let [lamp, other] = [0x1000 | REFERENCE, 0x1100 | REFERENCE].map(form);
+    world.load(other, vec![script("Constant", Change::New, Vec::new())]);
+    world.attach(other);
+    assert!(world.script(other, "Constant").is_some() && world.script(other, "ObjectReference").is_none());
+    let friends = vec![property("Friends", Change::New, Value::List(vec![object(other)]))];
+    world.load(lamp, vec![script("Lamp", Change::New, friends)]);
+    world.attach(lamp);
+    settle(&mut world);
+    world.compare(&[lamp, other], &["Lamp", "Constant", "ObjectReference"], "the end");
+    assert!(world.script(other, "ObjectReference").is_some());
+}
+
 #[test]
 #[ignore = "needs the game's executable and scripts"]
 fn who_listens_to_an_item_listens_to_it_elsewhere() {
