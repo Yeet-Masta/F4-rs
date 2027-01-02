@@ -125,6 +125,7 @@ impl<'a> Sky<'a> {
         Sun {
             direction,
             color: self.color(SkyColor::Sunlight),
+            effect_color: self.color(SkyColor::EffectLighting),
             strength: 1.0,
             image_strength: 1.0,
             glare: self.visible_sun(),

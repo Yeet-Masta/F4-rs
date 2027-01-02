@@ -233,7 +233,7 @@ prop_compose! {
         color in color(),
         [strength, image_strength, glare, fog_power] in prop::array::uniform4(0.0_f32..5.0),
     ) -> Sun {
-        Sun { direction: direction.normalize_or(Vec3::X), color, strength, image_strength, glare, fog_power, has_shadows: false }
+        Sun { direction: direction.normalize_or(Vec3::X), color, effect_color: Vec3::ZERO, strength, image_strength, glare, fog_power, has_shadows: false }
     }
 }
 

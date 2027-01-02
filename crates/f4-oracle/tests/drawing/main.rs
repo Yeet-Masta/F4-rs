@@ -411,6 +411,7 @@ fn prepare<'a>(
 const NIGHT: Sun = Sun {
     direction: Vec3::X,
     color: Vec3::ZERO,
+    effect_color: Vec3::ZERO,
     strength: 0.0,
     image_strength: 0.0,
     glare: 0.0,
@@ -662,6 +663,7 @@ fn light_falls_as_computed() {
         let sun = Sun {
             direction: direction.normalize(),
             color: Vec3::new(0.9, 0.8, 0.6),
+            effect_color: Vec3::ZERO,
             strength: 1.5,
             image_strength: 0.8,
             glare: 1.0,
