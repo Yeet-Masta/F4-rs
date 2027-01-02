@@ -1,5 +1,7 @@
 //! Lists of forms.
 
+mod needed;
+
 use std::collections::BTreeMap;
 
 use f4_formats::plugin::Tag;
