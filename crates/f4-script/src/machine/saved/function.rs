@@ -240,19 +240,11 @@ pub(super) fn from_saved(texts: &Texts, function: &scripts::Function) -> script:
     }
 }
 
-/// What a function is for, in both directions.
+/// What a function is for.
 pub(super) fn kind_to_saved(kind: FunctionKind) -> scripts::FunctionKind {
     match kind {
         FunctionKind::Normal => scripts::FunctionKind::Normal,
         FunctionKind::Getter => scripts::FunctionKind::Getter,
         FunctionKind::Setter => scripts::FunctionKind::Setter,
-    }
-}
-
-pub(super) fn kind_from_saved(kind: scripts::FunctionKind) -> FunctionKind {
-    match kind {
-        scripts::FunctionKind::Normal => FunctionKind::Normal,
-        scripts::FunctionKind::Getter => FunctionKind::Getter,
-        scripts::FunctionKind::Setter => FunctionKind::Setter,
     }
 }

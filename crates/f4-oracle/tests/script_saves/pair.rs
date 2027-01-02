@@ -154,6 +154,8 @@ extern "win64" fn save_callback(_: usize, storage: *mut Storage, callback: *cons
     let mut bytes = vec![0];
     if callback != 0 {
         let number: u32 = original::get(callback, NUMBER);
+        // SAFETY: the second field counts who has it. Now that is the save too, as the stack goes away with its machine.
+        unsafe { *((callback + 8) as *mut u32) += 1 };
         CALLBACKS.with_borrow_mut(|callbacks| callbacks.insert(number, callback));
         bytes = [&[LATENT][..], &number.to_le_bytes(), &[1], &1_u32.to_le_bytes()].concat();
     }

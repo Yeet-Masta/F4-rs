@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet, hash_map::Entry};
 
 use f4_core::name::Name;
+use f4_formats::script::FunctionKind;
 use f4_save::scripts::{
     self, ArrayNumber, Call, CallKind, ElementType, ErrandKind, ObjectFlags, ObjectNumber, Stack, StackState, Struct,
     StructNumber, TextId, Value,
@@ -16,7 +17,7 @@ use super::{
         stack::{self, Asker, Errand, Frame, State},
     },
     Keeper, LoadProblem,
-    function::{from_saved, kind_from_saved},
+    function::from_saved,
 };
 use crate::{
     Handle, Natives, StackId, Surroundings,
@@ -622,11 +623,12 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
 
     /// Puts a function onto a stack. Returns whether it can go on.
     fn frame(&mut self, id: StackId, index: usize, saved: &scripts::Frame, stack: &mut stack::Stack) -> bool {
-        let class = self.class(saved.class);
+        let (class, owner) = (self.class(saved.class), self.class(saved.owner));
         let receiver = self.variable(&saved.receiver);
         let Partly { value: variables, is_whole } = self.variables(&saved.variables);
         let function = self.function(id, index, saved);
-        let (Some(class), Some(function)) = (class, function) else { return false };
+        // If only the class of the object is gone, another script can have taken its place.
+        let (Some(class), Some(function)) = (class.or(owner), function) else { return false };
 
         let kinds = function.parameters.iter().chain(function.locals()).map(|&(_, kind)| kind);
         let kinds: Vec<_> = kinds.collect();
@@ -650,7 +652,6 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let owner = self.class(saved.owner)?;
         let name = self.name(saved.name);
         let state = self.name(saved.state.unwrap_or_default());
-        let kind = kind_from_saved(saved.kind);
         let classes = &self.machine.classes;
         let today = match saved.kind {
             scripts::FunctionKind::Normal if saved.function.is_global => classes.global(owner, name),
@@ -669,6 +670,8 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
         let today = today.cloned();
 
         let function = from_saved(&self.saved.texts, &saved.function);
+        // The original does not say here what it is for.
+        let kind = FunctionKind::Normal;
         let loose = LooseFunction { class: owner, state, name, kind, function: &function, source: "<savegame>" };
         let (mut problems, engine) = (Vec::new(), &mut *self.engine);
         let before = self.machine.classes.link_function(&loose, &mut |class| engine.script(class), &mut problems);
@@ -676,7 +679,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
 
         let function = || format!("{}.{state}.{name}", self.machine.classes.class(owner).name);
         let problem = match (today, before) {
-            (today, None) => return today,
+            (_, None) => return None,
             (None, Some(before)) => {
                 let problem = LoadProblem::FunctionGone { function: function(), frame, stack };
                 self.problem(problem);

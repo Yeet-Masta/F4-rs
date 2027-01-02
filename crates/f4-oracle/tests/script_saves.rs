@@ -23,10 +23,11 @@ use f4_formats::save::Save;
 use f4_forms::FormId;
 use f4_oracle::game::{Game, game};
 use f4_save::{FormNumbers, Part, Reader, Writer, scripts::Scripts};
+use f4_script::Handle;
 
 use self::{
     compiled::{Access, Class, Function, Property},
-    deeds::OURS,
+    deeds::{OURS, THEIRS},
     original::Files,
     pair::{Pair, Twin, files_by_name, read_machine},
 };
@@ -358,4 +359,54 @@ fn machines_are_saved_as_by_the_game() {
     }
     println!("{stacks} stacks and {returns} ends of waits in saves, {events} calls of the game");
     assert!(stacks > 100 && returns > 20 && events > 1000);
+}
+
+/// Both machines load the same bytes, which are the original's in one game and the port's in the next. Then they have the
+/// same objects, variables and stacks, and go on the same.
+#[test]
+#[ignore = "needs the game's executable"]
+fn machines_go_on_after_loading() {
+    let (mut game, files) = (game(), files());
+    let (mut stacks, mut events) = (0, 0);
+    for seed in 0..60 {
+        let mut random = Random::new(1000 + seed);
+        let count = 1 + seed % 4;
+        let (mut pair, mut twins) = workers(&mut game, &files, count);
+        let mut next = 0;
+        for load in 0..4 {
+            for frame in 0..1 + random.below(8) {
+                let what = format!("frame {frame} before load {load} of game {seed}");
+                events += any_frame(&mut pair, &twins, &mut random, &mut next, &what);
+            }
+            let [theirs, ours] = pair.save();
+            let bytes = if seed % 2 == 0 { theirs } else { ours };
+            stacks += read_machine(&bytes).stacks.len();
+
+            let waiting = OURS.with_borrow(|diary| diary.waiting.clone());
+            drop(pair);
+            pair = if random.below(2) == 0 {
+                Pair::new(&mut game, &files, &KINDS)
+            } else {
+                // The game can have put scripts on things before.
+                workers(&mut game, &files, count).0
+            };
+            [&OURS, &THEIRS].map(|diary| diary.with_borrow_mut(|diary| diary.waiting.clone_from(&waiting)));
+            let what = format!("load {load} of game {seed}");
+            let loaded = pair.load(&bytes);
+            assert!(loaded.problems.is_empty(), "{what}: {:?}", loaded.problems);
+            let logs = pair.take_logs();
+            assert_eq!(logs, [const { Vec::<String>::new() }; 2], "the log of {what}");
+
+            let things = (0..count).map(|number| Handle::Form(FormId(form(number))));
+            twins = things.map(|thing| pair.find("Worker", thing).unwrap()).collect();
+            twins.iter().for_each(|&worker| pair.compare_object(worker, &what));
+            let [theirs, ours] = pair.save().map(|data| plain::describe(&read_machine(&data)));
+            plain::compare(&ours, &theirs, &format!("the save after {what}"));
+            // Nothing got lost on the way either.
+            plain::compare(&ours, &plain::describe(&read_machine(&bytes)), &format!("before and after {what}"));
+            end_waits(&mut pair, &mut random);
+        }
+    }
+    println!("{stacks} stacks were loaded, {events} calls of the game");
+    assert!(stacks > 100 && events > 1000);
 }
