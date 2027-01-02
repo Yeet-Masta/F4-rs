@@ -174,7 +174,7 @@ impl Sheet {
             self.has_scratch = true;
             self.version += 1;
         } else if self.has_scratch {
-            // These are five times as large as the picture. A movie that stands still does not need them.
+            // These are several times as large as the picture. A movie that stands still does not need them.
             let size = self.backend.viewport_dimensions();
             self.backend.set_viewport_dimensions(size);
             self.has_scratch = false;

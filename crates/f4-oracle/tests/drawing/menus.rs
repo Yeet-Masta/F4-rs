@@ -20,7 +20,7 @@ use f4_render::{
         monitor::{Habits, OldMonitor},
         part_of,
     },
-    shader::{BindingKind, Program, Stage, translate},
+    shader::{BindingKind, Program, Stage, Translation, translate},
 };
 use f4_scene::wind::Noise;
 use proptest::prelude::*;
@@ -72,14 +72,8 @@ fn on_glass(x: u32, y: u32) -> [u8; 4] {
     [(y * 3) as u8, 200, (255 - x * 3) as u8, if y < 8 { 0 } else { (x * 4) as u8 }]
 }
 
-/// Runs a shader of the game for all pixels, as it is when a flat glass fills the picture. `constants` has the numbers
-/// of its buffers by what they are.
-fn run_games_shader(
-    (device, commands): (&Device, &mut CommandEncoder),
-    shader: &Shader<'_>,
-    (constants, textures): (&[(u32, usize, Vec<f32>)], &[(u32, &TextureView)]),
-    to: &TextureView,
-) {
+/// A pipeline for a shader of the game for pixels, which covers the whole picture with it.
+fn pipeline_for(device: &Device, translation: &Translation, layout: &BindGroupLayout) -> RenderPipeline {
     /// Places in the texture, and no fog.
     const CORNERS: &str = "\
 struct Corner {
@@ -94,10 +88,6 @@ struct Corner {
     let position = vec4<f32>(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, 0.0, 1.0);
     return Corner(position, vec4<f32>(place, 1.0, place.y), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0));
 }";
-    const UNUSED: u8 = 0xff;
-    let translation = translate(&Program::read(shader.code).unwrap(), 0).unwrap();
-    let entries: Vec<_> = translation.bindings.iter().map(|binding| binding.layout(Stage::Pixel)).collect();
-    let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
     let module = |source: &str| {
         let source = ShaderSource::Wgsl(source.to_owned().into());
         device.create_shader_module(ShaderModuleDescriptor { label: None, source })
@@ -109,10 +99,10 @@ struct Corner {
     };
     let blend = Some(BlendState { color: component, alpha: component });
     let compilation_options = PipelineCompilationOptions::default();
-    let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
+    device.create_render_pipeline(&RenderPipelineDescriptor {
         label: None,
         layout: Some(&device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            bind_group_layouts: &[None, Some(&layout)],
+            bind_group_layouts: &[None, Some(layout)],
             ..PipelineLayoutDescriptor::default()
         })),
         vertex: VertexState {
@@ -132,7 +122,24 @@ struct Corner {
         multisample: MultisampleState::default(),
         multiview_mask: None,
         cache: None,
-    });
+    })
+}
+
+/// The buffer of a constant, its number, and its value.
+type Constant = (u32, usize, Vec<f32>);
+
+/// Runs a shader of the game for all pixels, as it is when a flat glass fills the picture.
+fn run_games_shader(
+    (device, commands): (&Device, &mut CommandEncoder),
+    shader: &Shader<'_>,
+    (constants, textures): (&[Constant], &[(u32, &TextureView)]),
+    to: &TextureView,
+) {
+    const UNUSED: u8 = 0xff;
+    let translation = translate(&Program::read(shader.code).unwrap(), 0).unwrap();
+    let entries: Vec<_> = translation.bindings.iter().map(|binding| binding.layout(Stage::Pixel)).collect();
+    let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor { label: None, entries: &entries });
+    let pipeline = pipeline_for(device, &translation, &layout);
     let buffer = |slot: u32, size: u32| {
         let mut numbers = vec![0.0_f32; size as usize * 4];
         for (_, constant, values) in constants.iter().filter(|(place, ..)| *place == slot) {
@@ -329,6 +336,20 @@ fn backdrops_have_their_own_color_and_gradient() {
         let red = ((row as f32 + 0.5) / SIZE as f32 * solid).round() as u8;
         check(&colors[10..11], &[[red, 0, 0, 255]], 1);
         check(&colors[50..51], &[[0, solid as u8, 0, 255]], 1);
+    }
+
+    // There is room for so many, and the next one is left out.
+    let blue = half([0.0, 1.0], [0.0, 0.0, 1.0], false);
+    let nowhere = half([2.0, 3.0], [1.0; 3], false);
+    for (place, expected) in [(MOST_BACKDROPS - 1, 191), (MOST_BACKDROPS, 0)] {
+        let mut backdrops = [nowhere; MOST_BACKDROPS + 1];
+        backdrops[place] = blue;
+        let to = picture(size, (&device, &queue), |_, _| [0, 0, 0, 255]);
+        let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        let glass = GlassView { backdrops: &backdrops, ..GlassView::default() };
+        pass.lay_over(&mut commands, &view(&to), &[Layer::Glass(&clear, glass)]);
+        let [shown] = pixels(&device, &queue, commands, [&to]);
+        check(&shown[..1], &[[0, 0, expected, 255]], 1);
     }
 }
 
@@ -622,11 +643,14 @@ fn what_menus_cost() {
         println!("  commands for a picture: {:.2} ms", milliseconds(start));
         device.poll(PollType::wait_indefinitely()).unwrap();
         println!("  until the processor has drawn it: {:.1} ms", milliseconds(start));
-        println!("  memory then: {:.1} MB", memory() - before);
+        let most = memory() - before;
+        println!("  memory then: {most:.1} MB");
         let start = Instant::now();
         assert_eq!(movie.look().unwrap().version, drawn.version);
         println!("  the same picture again: {:.3} ms", milliseconds(start));
-        println!("  memory of a picture that stays: {:.1} MB", memory() - before);
+        let least = memory() - before;
+        println!("  memory of a picture that stays: {least:.1} MB");
+        assert!(least < most / 2.0, "{name} keeps what it does not need");
     }
 }
 
