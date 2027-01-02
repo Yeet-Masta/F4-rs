@@ -499,13 +499,18 @@ fn feet_have_the_same_speed_at_first() {
     assert_eq!(Speed::default(), usual_speed(&game()));
 }
 
-/// A floor of large tiles, each with its own height and slope. Some are missing.
+/// A floor of tiles, each with its own height and slope. Some are missing, and many are about as steep as others.
 fn floor(start: Vec3, end: Vec3) -> Option<Ground> {
-    const TILE: f32 = 40.0;
+    const TILE: f32 = 15.0;
     let [column, row] = [start.x, start.y].map(|place| (place / TILE).floor() as i32);
     let mut random = Random::new((column * 1000 + row) as u32);
-    let height = random.between(-10.0, 10.0);
-    let slopes = [(); 2].map(|()| random.signed_unit() * random.signed_unit() * 2.5);
+    let height = random.between(-6.0, 6.0);
+    let is_alike = random.below(2) == 0;
+    let mut slope = || {
+        let any = random.signed_unit();
+        if is_alike { any.signum() * 0.8 + any * 0.02 } else { any * any.abs() * 2.5 }
+    };
+    let slopes = [slope(), slope()];
     if random.below(8) == 0 {
         return None;
     }
@@ -528,7 +533,14 @@ fn feet_stand_on_the_ground_in_the_same_way() {
         // Without straight legs, angles are known well enough to compare them closely.
         (limb.min_angle, limb.max_angle) = (random.between(0.2, 0.6), random.between(2.2, 2.9));
         let pose = bent(&mut random, skeleton);
-        let ankle = pose.in_model(skeleton).bones[limb.end];
+        let bones = pose.in_model(skeleton).bones;
+        let ankle = bones[limb.end];
+        // Short legs on something huge, such as a building, would mostly compare how the large numbers are rounded.
+        let [upper, lower] = [limb.upper, limb.lower].map(|bone| bones[bone].translation);
+        let shortest = upper.distance(lower).min(lower.distance(ankle.translation));
+        if bones.iter().any(|bone| bone.translation.length() > 50.0 * shortest) {
+            return;
+        }
         let low = ankle.translation.z;
         let leg = Leg {
             limb,
