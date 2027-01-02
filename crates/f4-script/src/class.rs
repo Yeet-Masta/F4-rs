@@ -1,7 +1,7 @@
-//! Classes of scripts, linked to each other so that they can run.
+//! Classes of scripts, linked to each other so that they can run, and what is known about them.
 //!
-//! [`Classes`] has all that were needed so far. [`link`](Classes::link) gets the compiled script of a class, and then
-//! those of all classes that it names.
+//! The machine gets the compiled script of a class, and then those of all classes that it names. What is wrong with them is
+//! a [`LinkProblem`]. [`About`] answers questions about a class that can be used.
 
 mod about;
 mod code;
@@ -180,7 +180,7 @@ pub(crate) struct Property {
 }
 
 /// A function.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) struct Function {
     pub name: Name,
     /// The class that has it in its script.
@@ -194,7 +194,7 @@ pub(crate) struct Function {
 }
 
 /// What a function does.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) enum Body {
     /// What its script says.
     Script(Code),
@@ -207,7 +207,7 @@ pub(crate) enum Body {
 }
 
 /// A function in a script.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) struct Code {
     /// Its variables without the parameters, which come first in a [frame](crate::machine).
     pub locals: Vec<(Name, Type)>,

@@ -62,6 +62,32 @@ fn their_type(kind: usize) -> ValueType {
     if is_array { ValueType::List(Box::new(element)) } else { element }
 }
 
+/// A struct of the original, by its name as `Class#Struct`.
+pub fn their_struct(pair: &Pair<'_>, name: *const usize) -> usize {
+    let mut structure = 0_usize;
+    assert!(call!(0x1_4273_3050, pair.original.machine, name, &raw mut structure => bool));
+    structure
+}
+
+/// The names of the members of a struct of the original, in their order there.
+pub fn their_members(structure: usize, count: usize) -> Vec<Name> {
+    let member = |index: usize| {
+        let mut name = make_text("");
+        call!(0x1_4271_a210, structure, &raw mut name, index => bool);
+        Name::new(&text(&raw const name))
+    };
+    (0..count).map(member).collect()
+}
+
+/// The names of all variables of a class of the original. It sorts those of each class.
+pub fn their_variables(class: usize) -> Vec<Name> {
+    let mut list = [0_usize; 4];
+    call!(0x1_426f_43a0, class, list.as_mut_ptr() => usize);
+    // The items are behind the heap that they are in.
+    let (items, count) = (list[1], list[3] as u32 as usize);
+    (0..count).map(|index| Name::new(&text((items + index * size_of::<usize>()) as *const usize))).collect()
+}
+
 /// What a class or a struct is asked with both machines.
 struct Asked<'a, 'b> {
     pair: &'a Pair<'b>,
@@ -214,27 +240,21 @@ impl Asked<'_, '_> {
         self.compare("function", name, &(ours.returns.clone(), ours.parameters.clone(), ours.is_native), &theirs);
     }
 
-    /// Compares the names of all variables. The original sorts those of each class.
+    /// Compares the names of all variables, without their order.
     fn variable_names(&mut self, about: About<'_>, class: usize) {
-        let mut list = [0_usize; 4];
-        call!(0x1_426f_43a0, class, list.as_mut_ptr() => usize);
-        // The items are behind the heap that they are in.
-        let (items, count) = (list[1], list[3] as u32 as usize);
-        let mut theirs: Vec<_> =
-            (0..count).map(|index| Name::new(&text((items + index * 8) as *const usize))).collect();
-        let mut ours = about.variable_names();
-        for names in [&mut ours, &mut theirs] {
+        let [ours, theirs] = [about.variable_names(), their_variables(class)].map(|mut names| {
             names.sort_by_cached_key(|name| name.to_lowercase());
-        }
+            names
+        });
         self.compare("names of variables", about.name(), &ours, &theirs);
     }
 
     /// Compares the order of the members of a struct.
     fn order(&mut self, about: AboutStruct<'_>, structure: usize) {
-        for (index, member) in about.member_names().into_iter().enumerate() {
-            let mut name = make_text("");
-            call!(0x1_4271_a210, structure, &raw mut name, index => bool);
-            self.compare("place of member", member, &member, &Name::new(&text(&raw const name)));
+        let ours = about.member_names();
+        let theirs = their_members(structure, ours.len());
+        self.compare("members", Name::new(""), &ours, &theirs);
+        for (index, &member) in ours.iter().enumerate() {
             let is_const = call!(0x1_4271_9f50, structure, index, USABLE => bool);
             self.compare("const member", member, &about.member(member).unwrap().is_const, &is_const);
         }
@@ -330,8 +350,7 @@ fn ask_about_scripts(part: usize) {
         asked.class(about, linked.class.unwrap(), &names_of(object), &states);
         for one in &object.structs {
             let name = Name::new(&format!("{class}#{}", one.name));
-            let (key, mut structure) = (asked.names.of(name), 0_usize);
-            call!(0x1_4273_3050, pair.original.machine, key, &raw mut structure => bool);
+            let structure = their_struct(&pair, asked.names.of(name));
             let mut members: Vec<_> = one.members.iter().map(|member| member.name).collect();
             members.extend([Name::new("NoSuchName"), Name::new("")]);
             asked.of = name.to_string();

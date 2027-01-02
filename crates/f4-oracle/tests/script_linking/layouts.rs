@@ -9,19 +9,24 @@ use f4_script::class::Parents;
 use super::{
     bytes::{Notes, annotate},
     compiled::{Access, Class, Property},
-    original::{get, memory, text},
+    original::{get, make_text, memory, text},
     pair::{Pair, assert_same},
+    questions::{their_members, their_struct, their_variables},
 };
 
 const PROPERTIES: [&str; 5] = ["Pan", "lid", "Oven", "spoon", "Cup"];
 const GROUPS: [&str; 4] = ["Tools", "Food", "", "tools"];
+/// The members of the struct `Pair`.
+const PAIR: [&str; 3] = ["x", "Y", "z"];
+/// Those, and one that it does not have.
 const MEMBERS: [&str; 4] = ["x", "Y", "z", "w"];
 const FLAGS: [(&str, u8); 2] = [("Hidden", 0), ("CollapsedOnRef", 5)];
 /// Each class extends the one before it, until there are this many in a family.
 const FAMILY: usize = 4;
 
-/// A class with random groups and orders, in which much is twice, missing or unknown.
-fn random_class(random: &mut Random, number: usize) -> (String, Vec<u8>) {
+/// A class with random groups and orders, in which much is twice, missing or unknown. Returns its name, its file, and whether
+/// the order of the members of `Pair` is certain.
+fn random_class(random: &mut Random, number: usize) -> (String, Vec<u8>, bool) {
     let mut below = |limit: usize| random.below(limit as u32) as usize;
     let name = |number: usize| -> &'static str { format!("Random{number}").leak() };
     let some = |below: &mut dyn FnMut(usize) -> usize, names: &[&str], most: usize| -> Vec<String> {
@@ -39,7 +44,7 @@ fn random_class(random: &mut Random, number: usize) -> (String, Vec<u8>) {
         parent: if number.is_multiple_of(FAMILY) { "" } else { name(number - 1) },
         properties: properties.collect(),
         variables: vec![("a", "int", "")],
-        structs: vec![("Pair", MEMBERS[..3].iter().map(|&name| (name, "int", "")).collect()), ("Empty", vec![])],
+        structs: vec![("Pair", PAIR.iter().map(|&name| (name, "int", "")).collect()), ("Empty", vec![])],
         ..Class::default()
     };
     let of = |other: bool| if other { "SomebodyElse".to_owned() } else { class.name.to_owned() };
@@ -59,7 +64,11 @@ fn random_class(random: &mut Random, number: usize) -> (String, Vec<u8>) {
             .collect(),
         flags: FLAGS.map(|(name, bit)| (name.to_owned(), bit)).into(),
     };
-    (class.name.to_owned(), annotate(&class.file(), &notes))
+    // What is not in the order comes last, as it is in memory.
+    let order = notes.orders.iter().find(|(owner, name, _)| owner == class.name && name.eq_ignore_ascii_case("Pair"));
+    let in_order = |member: &&&str| order.is_some_and(|(.., members)| members.iter().any(|other| other == **member));
+    let is_certain = PAIR.iter().filter(in_order).count() + 1 >= PAIR.len();
+    (class.name.to_owned(), annotate(&class.file(), &notes), is_certain)
 }
 
 /// A group of the original: its name, its flags as bits, and its properties.
@@ -103,14 +112,17 @@ fn our_groups(pair: &Pair<'_>, class: &str, parents: Parents) -> Vec<Group> {
 fn groups_and_orders_are_checked_the_same() {
     const CLASSES: usize = 3000;
     let mut random = Random::new(11);
-    let mut files: Vec<_> = (0..CLASSES).map(|number| random_class(&mut random, number)).collect();
+    let classes: Vec<_> = (0..CLASSES).map(|number| random_class(&mut random, number)).collect();
+    let certain: Vec<_> = classes.iter().map(|&(.., is_certain)| is_certain).collect();
+    let mut files: Vec<_> = classes.into_iter().map(|(name, file, _)| (name, file)).collect();
     let base = Class { name: "ScriptObject", ..Class::default() };
     files.push((base.name.into(), base.file()));
 
     let mut game = game();
     let mut pair = Pair::new(&mut game, files);
     let (mut differences, mut seen, mut merged) = (Vec::new(), std::collections::BTreeMap::new(), 0);
-    for number in 0..CLASSES {
+    let mut ordered = 0;
+    for (number, is_certain) in certain.into_iter().enumerate() {
         let class = format!("Random{number}");
         let linked = match pair.link(&class) {
             Ok(linked) => linked,
@@ -125,6 +137,21 @@ fn groups_and_orders_are_checked_the_same() {
             *seen.entry(words).or_insert(0) += 1;
         }
         let Some(theirs) = linked.class else { continue };
+        if is_certain {
+            ordered += 1;
+            let name = format!("{class}#Pair");
+            let ours = pair.machine.about_struct(Name::new(&name)).unwrap().member_names();
+            let members =
+                their_members(their_struct(&pair, &raw const *Box::leak(Box::new(make_text(&name)))), PAIR.len());
+            if ours != members {
+                differences.push(format!("members of {name}: ours {ours:?}, theirs {members:?}"));
+            }
+        }
+        // Each has one, and a parent that cannot be used hides its own and those of its parents.
+        let names = [pair.machine.about(Name::new(&class)).unwrap().variable_names(), their_variables(theirs)];
+        if names[0] != names[1] {
+            differences.push(format!("variables of {class}: ours and theirs {names:?}"));
+        }
         for parents in [Parents::First, Parents::Without, Parents::Last] {
             let (ours, theirs) = (our_groups(&pair, &class, parents), their_groups(theirs, parents));
             merged += ours.len();
@@ -133,7 +160,7 @@ fn groups_and_orders_are_checked_the_same() {
             }
         }
     }
-    println!("{seen:#?}\n{merged} groups");
+    println!("{seen:#?}\n{merged} groups, {ordered} structs in order");
     assert_same(&differences);
-    assert!(seen.len() >= 8 && merged > 10_000, "not everything was tried: {seen:#?}, {merged} groups");
+    assert!(seen.len() >= 8 && merged > 10_000 && ordered > 100, "not everything was tried");
 }

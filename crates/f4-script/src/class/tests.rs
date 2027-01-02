@@ -7,7 +7,7 @@ use f4_formats::script::{
 };
 
 use super::{BindProblem, Classes, FileProblem, Group, LinkProblem, LinkWarning, Parents, read_script};
-use crate::{Call, Class, Natives, ValueType};
+use crate::{Call, Class, Handle, Machine, Natives, Surroundings, ValueType};
 
 fn name(text: &str) -> Name {
     Name::new(text)
@@ -81,23 +81,26 @@ fn stove() -> Script {
     }
 }
 
+/// The script of the stove, and for all other names that of the class that all extend.
+fn script(class: Name) -> Option<Script> {
+    if class == name("Stove") {
+        return Some(stove());
+    }
+    let base = Object {
+        name: name("ScriptObject"),
+        structs: Vec::new(),
+        variables: Vec::new(),
+        properties: Vec::new(),
+        states: vec![State { name: name(""), functions: Vec::new() }],
+        ..stove().objects.remove(0)
+    };
+    Some(Script { debug: None, objects: vec![base], ..stove() })
+}
+
 /// Links the stove, and says what was wrong.
 fn link(classes: &mut Classes) -> Vec<LinkProblem> {
-    let base = Script {
-        debug: None,
-        objects: vec![Object {
-            name: name("ScriptObject"),
-            structs: Vec::new(),
-            variables: Vec::new(),
-            properties: Vec::new(),
-            states: vec![State { name: name(""), functions: Vec::new() }],
-            ..stove().objects.remove(0)
-        }],
-        ..stove()
-    };
-    let mut load = |class| Some(if class == name("Stove") { stove() } else { base.clone() });
     let mut problems = Vec::new();
-    assert!(classes.link(name("Stove"), &mut load, &mut problems).is_some(), "{problems:?}");
+    assert!(classes.link(name("Stove"), &mut script, &mut problems).is_some(), "{problems:?}");
     problems
 }
 
@@ -164,6 +167,39 @@ fn functions_of_the_game_take_the_place_of_code() {
     let said = link(&mut classes);
     assert!(said.contains(&BindProblem::NoGlobal { function: clean, class }.into()), "{said:?}");
     assert!(classes.about(class).unwrap().global(light).unwrap().is_native);
+}
+
+/// A world with nothing but the scripts.
+struct Kitchen;
+
+impl Surroundings for Kitchen {
+    fn script(&mut self, class: Name) -> Option<Script> {
+        script(class)
+    }
+
+    fn describe(&self, _: Option<Handle>) -> String {
+        String::new()
+    }
+
+    fn is_kind(&self, _: Handle, _: Name) -> Option<bool> {
+        None
+    }
+}
+
+#[test]
+fn scripts_call_what_took_the_place() {
+    let mut natives = Natives::default();
+    natives.class::<Stove>().function("Light", |_: &mut Call<'_>, _: &mut Kitchen| 5);
+    let [class, light] = ["Stove", "Light"].map(name);
+    let call = |is_expected: bool| {
+        let mut machine = Machine::default();
+        if is_expected {
+            machine.expect_native(class, light, natives.get(class, light).unwrap());
+        }
+        machine.call_global(&natives, &mut Kitchen, class, light, Vec::new())
+    };
+    // Its code is empty.
+    assert_eq!([call(false), call(true)], [crate::Value::None, crate::Value::Integer(5)]);
 }
 
 #[test]

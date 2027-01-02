@@ -86,6 +86,9 @@ pub(super) struct Signature {
 
 impl Classes {
     /// Says that the game has a function. If its class is not linked yet, the two are compared once it is.
+    ///
+    /// The class is known then. As in the original, a script that only names it does not link it any more: whoever needs
+    /// it does.
     pub fn expect_native<E>(&mut self, class: Name, name: Name, native: &Native<E>, problems: &mut Vec<LinkProblem>) {
         let (id, _) = self.name_class(class);
         let signature = Signature {
@@ -126,32 +129,36 @@ impl Classes {
     fn bind(&mut self, id: ClassId, signature: &Signature, problems: &mut Vec<LinkProblem>) {
         let (function, class) = (signature.name, self.class(id).name);
         let Some(declared) = self.class(id).declared(signature) else {
-            problems.push(if signature.is_global {
-                BindProblem::NoGlobal { function, class }.into()
+            let problem = if signature.is_global {
+                BindProblem::NoGlobal { function, class }
             } else {
-                BindProblem::NoMethod { function, class }.into()
-            });
+                BindProblem::NoMethod { function, class }
+            };
+            problems.push(problem.into());
             return;
         };
         let parameters = declared.parameters.iter().map(|&(_, kind)| self.value_type(kind));
-        if self.value_type(declared.returns) != signature.returns
-            || !parameters.eq(signature.parameters.iter().cloned())
-        {
-            problems.push(if signature.is_global {
-                BindProblem::OtherGlobal { function, class }.into()
+        let fits = self.value_type(declared.returns) == signature.returns
+            && parameters.eq(signature.parameters.iter().cloned());
+        if !fits {
+            let problem = if signature.is_global {
+                BindProblem::OtherGlobal { function, class }
             } else {
-                BindProblem::OtherMethod { function, class }.into()
-            });
+                BindProblem::OtherMethod { function, class }
+            };
+            problems.push(problem.into());
             return;
         }
-        if matches!(declared.body, Body::Native) {
-            return;
-        }
-        let bound = Arc::new(Function { body: Body::Native, ..Function::clone(declared) });
+        let bound = Function {
+            parameters: declared.parameters.clone(),
+            flags: declared.flags.clone(),
+            body: Body::Native,
+            ..**declared
+        };
         let class = &mut self.classes[id.0];
         let functions =
             if signature.is_global { &mut class.globals } else { class.states.entry(Name::new("")).or_default() };
-        functions.insert(function, bound);
+        functions.insert(function, Arc::new(bound));
     }
 }
 
