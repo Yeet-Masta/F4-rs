@@ -1,10 +1,7 @@
 //! Two movies of the same file, one for the game's menu and one for ours, and all that is in them.
 
 use f4_oracle::{game::game, scaleform::Files};
-use f4_ui::{
-    movie::{Calls, Movie, Nobody, Object, Value},
-    objects::items,
-};
+use f4_ui::movie::{Calls, Movie, Nobody, Object, Value};
 
 use super::flash::Running;
 
@@ -33,7 +30,6 @@ pub fn connect(movie: &mut Running, root: &Object, functions: &[String], game: &
 #[derive(Clone, Debug, PartialEq)]
 pub enum Seen {
     Simple(Value),
-    List(Vec<Self>),
     Object(Vec<(&'static str, Self)>),
 }
 
@@ -42,17 +38,6 @@ pub fn members(movie: &mut Running, object: &Object, names: &'static [&'static s
     let read = |name: &'static str| (name, movie.member(object, name));
     let values: Vec<_> = names.iter().copied().map(read).collect();
     Seen::Object(values.into_iter().map(|(name, value)| (name, Seen::Simple(value))).collect())
-}
-
-/// Reads these members of everything in a list.
-pub fn list(movie: &mut Running, owner: &Object, name: &str, names: &'static [&'static str]) -> Seen {
-    let Value::Object(list) = movie.member(owner, name) else { return Seen::Simple(Value::Undefined) };
-    let entries = items(movie, &list);
-    let read = |entry: &Value| match entry {
-        Value::Object(entry) => members(movie, entry, names),
-        other => Seen::Simple(other.clone()),
-    };
-    Seen::List(entries.iter().map(read).collect())
 }
 
 /// Everything that a movie shows from an object on: where it is, how, and its text. Of what is hidden, only that is read:

@@ -510,7 +510,7 @@ impl<'g> Shop<'g> {
         // The only actor value that prices ask for. Armor asks for one too.
         let charisma = random.below(25) as f32;
         ARMOR_FACTOR.store(charisma.to_bits(), Relaxed);
-        let most_invested = [0, 500][random.below(2) as usize];
+        let most_invested = if round.is_multiple_of(2) { 500 } else { [0, 500][random.below(2) as usize] };
         MOST_INVESTED.store(most_invested, Relaxed);
         let is_in_jail = random.below(8) == 0;
         write(self.player, JAIL, u32::from(is_in_jail));

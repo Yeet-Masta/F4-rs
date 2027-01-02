@@ -62,7 +62,7 @@ fn note_functions(game: &Game) {
         let mut jump = [0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0];
         jump[2..10].copy_from_slice(&(note_function as *const () as usize).to_le_bytes());
         start.write(jump);
-        call!(game, 0x1_40b0_a880, fn(Address), zeros(0x440));
+        game.function::<unsafe extern "win64" fn(Address)>(0x1_40b0_a880)(zeros(0x440));
         start.write(original);
     }
 }
@@ -118,10 +118,6 @@ impl Engine<'_> {
     fn caps(both: &Both) -> u32 {
         both.ours.count(FormId(0xf))
     }
-}
-
-fn deal_of(side: Side) -> Deal {
-    if side == Side::Player { Deal::Sell } else { Deal::Buy }
 }
 
 impl Host for Engine<'_> {
@@ -570,7 +566,13 @@ fn one_visit(shop: &Shop<'_>, round: u32, movies: [Running; 2], seen: &mut BTree
     pair.advance(40);
     pair.compare(&format!("{round}: open"));
     for step in 0..STEPS {
-        let name = one_step(&mut pair, random);
+        // With an empty basket, the player can invest without losing anything.
+        let name = if step == 0 && round % 2 == 0 {
+            pair.call("confirmInvest", &[]);
+            "invest first".to_owned()
+        } else {
+            one_step(&mut pair, random)
+        };
         *seen.entry(name.clone()).or_default() += 1;
         pair.compare(&format!("{round} {step}: {name}"));
         if let Some(question) = pair.ours.engine.question {
@@ -601,7 +603,7 @@ fn one_step(pair: &mut Pair<'_, '_>, random: &mut Random) -> String {
     let is_inside: Value = (side == 1).into();
     let chosen = [place.clone(), is_inside.clone()];
     let tab: Value = random.below(8).into();
-    let (name, arguments) = match random.below(24) {
+    let (name, arguments) = match random.below(27) {
         0..=10 => {
             // No movie asks for none.
             let amount = 1 + random.below(6);
@@ -632,7 +634,7 @@ fn one_step(pair: &mut Pair<'_, '_>, random: &mut Random) -> String {
         16 => ("updateSortButtonLabel", vec![is_inside, tab]),
         17 | 18 => ("getItemValue", chosen.into()),
         19 => ("show3D", chosen.into()),
-        20 => ("confirmInvest", vec![]),
+        20 | 24..=26 => ("confirmInvest", vec![]),
         21 => ("PlaySound", vec!["UIMenuOK".into()]),
         22 => (["getSelectedItemEquippable", "getSelectedItemEquipped"][side], chosen.into()),
         _ => {

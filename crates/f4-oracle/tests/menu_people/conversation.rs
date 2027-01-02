@@ -52,7 +52,6 @@ mod at {
     pub const ACTOR_FLAGS: usize = 0x2d0;
     pub const PROCESS: usize = 0x300;
     pub const ON_SCREEN: usize = 0x484;
-    pub const PLAYER_FLAGS: usize = 0xe00;
     pub const SCENE_STATE: usize = 0x28;
     pub const SCENE_TEMPLATE: usize = 0xb0;
     pub const SCENE_FLAGS: usize = 0xb8;
