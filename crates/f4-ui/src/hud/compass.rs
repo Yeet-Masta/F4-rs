@@ -36,8 +36,8 @@ settings! {
     pub struct Strip {
         /// Whether the player wants to see it.
         is_shown: bool = Preferences("bShowCompass:Interface", true),
-        /// Where the upper edge of the picture of a place is.
-        picture_top: f32 = Ini("fCompMarkerY:Interface", -3.0),
+        /// Where the lower edge of the picture of a place is, in pixels of the movie below the middle of the compass.
+        picture_bottom: f32 = Ini("fCompMarkerY:Interface", -3.0),
         /// How much further than the compass reaches a marker is still drawn, so that it leaves bit by bit at the edge.
         beyond_edge: f32 = Ini("fAestheticMaskTuningFactor:Interface", 1.15),
     }

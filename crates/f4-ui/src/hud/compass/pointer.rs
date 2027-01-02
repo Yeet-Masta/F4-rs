@@ -114,7 +114,7 @@ impl Pointer {
                 placement.scale = [scale; 2];
                 placement.set_alpha(marker.place_alpha(&settings.markers));
             });
-            picture.align(movie, Line::Top, settings.strip.picture_top);
+            picture.align(movie, Line::Bottom, settings.strip.picture_bottom);
         }
         if has_moved && has_distance {
             self.show_distance(marker, &icon, settings, shows_cockpit, movie);
