@@ -13434,8 +13434,8 @@ address,status,rust_path,note
 0x14125b230,todo,,
 0x14125b370,todo,,
 0x14125b3b0,todo,,
-0x14125b4a0,todo,,
-0x14125b780,todo,,
+0x14125b4a0,ported,f4_script::console::Console::enter,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
+0x14125b780,ported,f4_script::console::Console::carry_out,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
 0x14125bb30,todo,,
 0x14125bc80,todo,,
 0x14125bc90,todo,,
@@ -13452,8 +13452,8 @@ address,status,rust_path,note
 0x14125d5f0,todo,,
 0x14125d6c0,dropped,,nothing in the executable refers to it
 0x14125d6f0,dropped,,nothing in the executable refers to it
-0x14125d710,todo,,
-0x14125d850,todo,,
+0x14125d710,ported,f4_script::console::macros::Words::next,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
+0x14125d850,ported,f4_script::console::macros::Macros::place,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
 0x14125d8e0,dropped,,nothing in the executable refers to it
 0x14125d910,dropped,,nothing that the game calls leads to it
 0x14125d950,dropped,,nothing in the executable refers to it
@@ -13465,9 +13465,9 @@ address,status,rust_path,note
 0x14125e010,todo,,
 0x14125e120,todo,,
 0x14125e210,todo,,
-0x14125e510,todo,,
+0x14125e510,ported,f4_script::console::macros::Macros::expand_once,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
 0x14125eb80,todo,,
-0x14125f560,todo,,
+0x14125f560,ported,f4_script::console::Console::for_each,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
 0x14125f680,dropped,,nothing in the executable refers to it
 0x14125f710,dropped,,nothing in the executable refers to it
 0x14125f780,dropped,,nothing that the game calls leads to it
@@ -13499,7 +13499,7 @@ address,status,rust_path,note
 0x1412607e0,dropped,,nothing in the executable refers to it
 0x141260870,dropped,,nothing in the executable refers to it
 0x141260900,dropped,,nothing in the executable refers to it
-0x141260970,todo,,
+0x141260970,ported,f4_script::console::Console::for_each,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
 0x141260a10,merged,,0x140a32440
 0x141260a90,merged,,0x140a32440
 0x141260b10,merged,,0x140a32440
@@ -13509,14 +13509,14 @@ address,status,rust_path,note
 0x141260df0,dropped,,nothing in the executable refers to it
 0x141260e80,dropped,,nothing in the executable refers to it
 0x141260ec0,dropped,,nothing in the executable refers to it
-0x141260f60,todo,,
+0x141260f60,ported,f4_script::console::macros::split_loops,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
 0x141261210,dropped,,nothing in the executable refers to it
 0x141261230,dropped,,nothing in the executable refers to it
 0x141261250,dropped,,nothing in the executable refers to it
 0x141261310,dropped,,nothing in the executable refers to it
 0x141261370,dropped,,nothing in the executable refers to it
 0x1412613d0,todo,,
-0x141261560,todo,,
+0x141261560,ported,f4_script::console::macros::Macros::set,crates/f4-oracle/tests/console.rs::macros_and_loops_do_the_same
 0x141261690,generated,,
 0x141261710,generated,,
 0x141261780,generated,,
@@ -13524,7 +13524,7 @@ address,status,rust_path,note
 0x141261860,generated,,
 0x141261930,generated,,
 0x1412619e0,todo,,
-0x141261a60,todo,,
+0x141261a60,generated,f4_script::console::macros::Macro,
 0x141261b90,dropped,,nothing in the executable refers to it
 0x141261bf0,generated,,
 0x141261c40,dropped,,nothing in the executable refers to it
@@ -13547,7 +13547,7 @@ address,status,rust_path,note
 0x141262420,generated,,
 0x141262470,generated,,
 0x1412624b0,generated,,
-0x141262510,todo,,
+0x141262510,ported,f4_script::console::Console::run_batches,crates/f4-oracle/tests/console.rs::batch_files_do_the_same
 0x141262530,generated,,
 0x141262540,dropped,,nothing in the executable refers to it
 0x141262560,dropped,,nothing in the executable refers to it
