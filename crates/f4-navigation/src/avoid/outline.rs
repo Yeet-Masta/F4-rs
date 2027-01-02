@@ -162,7 +162,7 @@ fn part_at_edge([start, end]: [Vec3; 2], [first, second]: [Vec3; 2]) -> Option<(
     }
     let from_start = (first.x - start.x) * (second.y - start.y) - (second.x - start.x) * (first.y - start.y);
     let cross = from_start - (from_start + at_first - at_second);
-    let part = (cross.abs() > LEAST_CROSS).then(|| from_start / cross)?;
+    let part = (cross.abs() > LEAST_CROSS).then_some(from_start / cross)?;
     (part >= 0.0).then_some((part, from_start >= 0.0))
 }
 

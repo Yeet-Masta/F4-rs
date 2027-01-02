@@ -361,3 +361,174 @@ fn door_beside(
     let (door, _) = leads_back.then(|| doors.closest_closed(footing, position, settings.door_distance))??;
     leads_through(doors, door, [position, there]).then_some(door)
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::form::FormId;
+
+    use super::*;
+    use crate::{
+        Action, PathPoint,
+        avoid::Size,
+        walk::{
+            Body,
+            choice::{PathPlace, TurnInPlace},
+        },
+    };
+
+    fn door() -> Link<Any> {
+        Link::new(FormId(1))
+    }
+
+    /// A path along the y axis.
+    struct North;
+
+    impl Path for North {
+        fn direction(&self) -> Option<Vec3> {
+            None
+        }
+
+        fn after(&self, distance: f32) -> Option<PathPlace> {
+            Some(PathPlace { position: Vec3::Y * distance, direction: Vec3::Y })
+        }
+
+        fn closest(&self, _: Vec3) -> Option<(PathPlace, f32)> {
+            None
+        }
+
+        fn turn_in_place(&self) -> Option<TurnInPlace> {
+            None
+        }
+
+        fn direction_after(&self, _: f32) -> Option<Vec3> {
+            None
+        }
+    }
+
+    /// A door at 50 to the north.
+    #[derive(Clone, Copy)]
+    struct Gate {
+        state: DoorState,
+        heading: f32,
+        passage: Passage,
+        other_side: Option<Link<Any>>,
+    }
+
+    const CLOSED: Gate = Gate { state: DoorState::Closed, heading: 0.0, passage: Passage::Open, other_side: None };
+
+    impl Doors for Gate {
+        fn closest_closed(&self, _: Footing, point: Vec3, within: f32) -> Option<(Link<Any>, Vec3)> {
+            let place = Vec3::Y * 50.0;
+            (point.distance(place) < within).then_some((door(), place))
+        }
+
+        fn state(&self, _: Link<Any>) -> DoorState {
+            self.state
+        }
+
+        fn angles(&self, _: Link<Any>) -> Option<Vec3> {
+            Some(Vec3::Z * self.heading)
+        }
+
+        fn other_side(&self, _: Link<Any>) -> Option<Link<Any>> {
+            self.other_side
+        }
+
+        fn passage(&self, _: Link<Any>) -> Passage {
+            self.passage
+        }
+
+        fn ground(&self, _: Vec3) -> Option<f32> {
+            Some(-3.0)
+        }
+    }
+
+    fn point(y: f32, action: Option<Action>) -> PathPoint {
+        let mesh = Footing::Mesh(Link::new(FormId(7)));
+        PathPoint { action, ..PathPoint::new(mesh, Vec3::Y * y, Vec3::Y) }
+    }
+
+    /// Runs a frame for somebody who walks north at 200, and can stop within 50.
+    fn next(clearance: &mut Clearance, gate: Gate, points: &[PathPoint]) -> Outcome {
+        let mut body = Body::default();
+        body.speeds[2] = [0.0, 100.0, 400.0, 400.0];
+        body.motion.speed = 200.0;
+        let size = Size { width: 50.0, length: 60.0, height: 120.0, ..Size::default() };
+        let mover = Mover { body: &body, direction: Vec3::Y, size, seconds: 0.1 };
+        let ahead: Vec<_> = points.iter().map(|point| (point, point.position.y)).collect();
+        let route = Route { path: &North, stop: Some((Vec3::Y * 900.0, 900.0)), ahead: &ahead };
+        let settings = ClearanceSettings::default();
+        clearance.next(&mover, points[0].footing, true, &Journey::Follows(route), &gate, &settings)
+    }
+
+    fn walker(closed_doors: ClosedDoors) -> Clearance {
+        let mut clearance = Clearance::default();
+        clearance.set_path(Some(1.0), closed_doors, &ClearanceSettings::default());
+        clearance
+    }
+
+    #[test]
+    fn somebody_looks_where_they_could_stop() {
+        let points = [point(200.0, None)];
+        let mut clearance = walker(ClosedDoors::Open);
+        let open = Gate { state: DoorState::Open, ..CLOSED };
+        // 50 to stop, and 30 for half of their length. Their own height is not that of the ground.
+        let probe = Probe { position: Vec3::new(0.0, 80.0, -3.0), radius: 20.0, height: 30.0, heading: 0.0 };
+        let looks = Outcome { probe: Some(probe), ..Outcome::default() };
+        assert_eq!(next(&mut clearance, open, &points), looks);
+        // Without an answer, they go on.
+        assert_eq!(next(&mut clearance, open, &points), Outcome::default());
+        clearance.answer([Touch { is_stairs: true, door: None }].into_iter().collect());
+        assert_eq!(next(&mut clearance, open, &points), Outcome::default());
+        assert_eq!(next(&mut clearance, open, &points), looks);
+        clearance.answer([Touch { is_stairs: false, door: None }].into_iter().collect());
+        assert_eq!(next(&mut clearance, open, &points).verdict, Verdict::Stop);
+    }
+
+    #[test]
+    fn nobody_looks_in_the_middle_of_a_jump() {
+        let points = [point(60.0, Some(Action::Jump)), point(140.0, None)];
+        let open = Gate { heading: std::f32::consts::FRAC_PI_2, ..CLOSED };
+        let outcome = next(&mut walker(ClosedDoors::Avoid), open, &points);
+        assert_eq!(outcome.probe.unwrap().position, Vec3::new(0.0, 140.0, -3.0));
+    }
+
+    #[test]
+    fn doors_on_the_way_are_opened() {
+        // The door is between these two.
+        let points = [point(10.0, None), point(75.0, None)];
+        let opens = Outcome { verdict: Verdict::Wait, opens: Some(door()), probe: None };
+        let mut clearance = walker(ClosedDoors::IfAllowed);
+        assert_eq!(next(&mut clearance, CLOSED, &points), opens);
+        let opening = Gate { state: DoorState::Opening, ..CLOSED };
+        assert_eq!(next(&mut clearance, opening, &points), Outcome { opens: None, ..opens });
+        assert_eq!(next(&mut clearance, Gate { state: DoorState::Open, ..CLOSED }, &points), Outcome::default());
+        assert_eq!(clearance.stage(), Stage::Idle);
+
+        let is_opened = |closed_doors, gate| next(&mut walker(closed_doors), gate, &points).opens.is_some();
+        assert!(!is_opened(ClosedDoors::Avoid, CLOSED));
+        for passage in [Passage::LastResort, Passage::Locked] {
+            assert!(!is_opened(ClosedDoors::IfAllowed, Gate { passage, ..CLOSED }));
+            assert!(is_opened(ClosedDoors::Open, Gate { passage, ..CLOSED }));
+        }
+        // One that stands beside the way is not on it.
+        assert!(!is_opened(ClosedDoors::Open, Gate { heading: std::f32::consts::FRAC_PI_2, ..CLOSED }));
+        // Neither is one that leads to another place, unless the way goes there.
+        assert!(!is_opened(ClosedDoors::Open, Gate { other_side: Some(Link::new(FormId(2))), ..CLOSED }));
+    }
+
+    #[test]
+    fn a_door_in_the_way_is_opened_too() {
+        let points = [point(200.0, None)];
+        let mut clearance = walker(ClosedDoors::Open);
+        let far = Gate { state: DoorState::Open, ..CLOSED };
+        let found: Finding = [Touch { is_stairs: false, door: Some(door()) }].into_iter().collect();
+        next(&mut clearance, far, &points);
+        clearance.answer(found);
+        // It is open by now, so another path may go through it.
+        assert_eq!(next(&mut clearance, far, &points).verdict, Verdict::Repath);
+        next(&mut clearance, far, &points);
+        clearance.answer(found);
+        assert_eq!(next(&mut clearance, CLOSED, &points).opens, Some(door()));
+    }
+}

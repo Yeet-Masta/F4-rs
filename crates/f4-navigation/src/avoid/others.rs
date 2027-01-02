@@ -138,6 +138,8 @@ pub struct Going<'a> {
     pub dodges: bool,
     /// For how many seconds dodging has not helped, as [`Evasion::blocked`](super::choice::Evasion::blocked).
     pub blocked: f32,
+    /// Whether the search for a path still goes on.
+    pub is_searching: bool,
 }
 
 /// Looks out for others.
@@ -193,7 +195,7 @@ impl<K: Copy + PartialEq> Others<K> {
         };
         let tries_too_long = going.dodges && going.blocked > settings.longest_block;
         let verdict = |watched: &Watched<K>| match watched.needs_path {
-            _ if !self.makes_way(errand, self.standing, &watched.neighbor, crowd) => None,
+            _ if !makes_way(errand, self.standing, &watched.neighbor, crowd) => None,
             true => Some(Verdict::Repath),
             false => tries_too_long.then_some(Verdict::Fail(None)),
         };
@@ -203,30 +205,28 @@ impl<K: Copy + PartialEq> Others<K> {
     /// The places that another path has to go around, for somebody who asks for it with this errand. Those who walk are
     /// not among them if somebody dodges.
     ///
-    /// `is_building` says that the last path is not done yet, and then those count who were there when it was asked for.
+    /// While the search for the last path goes on, those count who were there when it began.
     pub fn hazards(
         &mut self,
         errand: &Errand<K>,
         mover: &Mover<'_>,
         going: &Going<'_>,
         crowd: &dyn Crowd<K>,
-        is_building: bool,
         settings: &OthersSettings,
     ) -> Vec<Hazard> {
-        if !is_building {
+        if !going.is_searching {
             self.look_around(0.0, mover, going, crowd, settings);
         }
         let standing = crowd.standing(mover.body.at_pace(errand.pace.unwrap_or(1.0)));
         let mut hazards = Vec::new();
-        for place in 0..self.watched.len() {
-            let Neighbor { position, radius, speed, .. } = self.watched[place].neighbor;
+        for watched in &mut self.watched {
+            let Neighbor { position, radius, speed, .. } = watched.neighbor;
             let is_dodged = going.dodges && speed >= SLOWEST;
-            let counts = !is_dodged && self.makes_way(errand, standing, &self.watched[place].neighbor, crowd);
+            let counts = !is_dodged && makes_way(errand, standing, &watched.neighbor, crowd);
             if counts {
                 let radius = settings.hazard_room + radius;
                 hazards.push(Hazard { position, radius, cost: settings.hazard_cost, kind: HazardKind::Blocked });
             }
-            let watched = &mut self.watched[place];
             (watched.avoided_at, watched.needs_path) = (counts.then_some(position), false);
         }
         hazards
@@ -236,7 +236,7 @@ impl<K: Copy + PartialEq> Others<K> {
     pub fn balls(&self, mover: &Mover<'_>, crowd: &dyn Crowd<K>) -> Vec<MovingBall> {
         let Some(errand) = &self.errand else { return Vec::new() };
         let others = self.watched.iter().map(|watched| &watched.neighbor);
-        let others = others.filter(|other| self.makes_way(errand, self.standing, other, crowd));
+        let others = others.filter(|other| makes_way(errand, self.standing, other, crowd));
         let ball = |other: &Neighbor<K>| MovingBall {
             center: other.position,
             radius: mover.size.radius + other.radius,
@@ -252,10 +252,6 @@ impl<K: Copy + PartialEq> Others<K> {
                 let reach = mover.size.radius + distance + neighbor.radius;
                 (neighbor.position - mover.body.position).length_squared() < reach * reach
             })
-    }
-
-    fn makes_way(&self, errand: &Errand<K>, own: Standing, other: &Neighbor<K>, crowd: &dyn Crowd<K>) -> bool {
-        crowd.has_noticed(other.who) && errand.courtesy.is_for(own, &other.who, other.standing)
     }
 
     /// Finds out who is close now.
@@ -283,6 +279,16 @@ impl<K: Copy + PartialEq> Others<K> {
         let speed = self.errand.as_ref().and_then(|errand| errand.pace).map_or(0.0, |pace| mover.body.at_pace(pace));
         self.standing = crowd.standing(speed);
     }
+}
+
+/// Whether somebody with this standing goes around another one.
+fn makes_way<K: Copy + PartialEq>(
+    errand: &Errand<K>,
+    own: Standing,
+    other: &Neighbor<K>,
+    crowd: &dyn Crowd<K>,
+) -> bool {
+    crowd.has_noticed(other.who) && errand.courtesy.is_for(own, &other.who, other.standing)
 }
 
 /// How somebody is watched from now on.
@@ -333,4 +339,113 @@ fn is_on_path<K>(other: &Neighbor<K>, mover: &Mover<'_>, path: Option<&dyn Path>
     let reach = mover.size.width * 0.5 + other.radius;
     let distance_squared = (place.position - other.position).truncate().length_squared();
     is_beside(place.position, other.position, mover) && distance_squared < reach * reach
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        avoid::Size,
+        walk::{
+            Body,
+            choice::{PathPlace, TurnInPlace},
+        },
+    };
+
+    /// A path along the y axis.
+    struct North;
+
+    impl Path for North {
+        fn direction(&self) -> Option<Vec3> {
+            Some(Vec3::Y)
+        }
+
+        fn after(&self, _: f32) -> Option<PathPlace> {
+            None
+        }
+
+        fn closest(&self, position: Vec3) -> Option<(PathPlace, f32)> {
+            Some((PathPlace { position: Vec3::Y * position.y, direction: Vec3::Y }, position.y))
+        }
+
+        fn turn_in_place(&self) -> Option<TurnInPlace> {
+            None
+        }
+
+        fn direction_after(&self, _: f32) -> Option<Vec3> {
+            None
+        }
+    }
+
+    /// Somebody whom others notice, or not.
+    struct One(Neighbor<char>, bool);
+
+    impl Crowd<char> for One {
+        fn nearest(&self, position: Vec3, within: f32, _: usize) -> Vec<Neighbor<char>> {
+            Vec::from_iter((self.0.position.distance(position) < within).then_some(self.0))
+        }
+
+        fn standing(&self, _: f32) -> Standing {
+            Standing { rank: 5, tie: 0 }
+        }
+
+        fn has_noticed(&self, _: char) -> bool {
+            self.1
+        }
+    }
+
+    fn neighbor(x: f32, speed: f32) -> Neighbor<char> {
+        let standing = Standing { rank: 5, tie: 1 };
+        Neighbor { who: 'b', position: Vec3::new(x, 100.0, 0.0), direction: Vec3::X, speed, radius: 20.0, standing }
+    }
+
+    #[test]
+    fn who_stops_on_the_path_is_in_the_way() {
+        let (body, settings) = (Body::default(), OthersSettings::default());
+        let size = Size { radius: 20.0, width: 40.0, height: 120.0, ..Size::default() };
+        let mover = Mover { body: &body, direction: Vec3::Y, size, seconds: 0.1 };
+        let mut going = Going {
+            path: Some(&North),
+            to_stop: 500.0,
+            current_speed: 100.0,
+            dodges: true,
+            blocked: 0.0,
+            is_searching: false,
+        };
+        let errand = Errand { courtesy: Courtesy::Usual, pace: Some(1.0) };
+        let mut others = Others::new('a');
+        others.set_path(errand.clone());
+        let mut next =
+            |going: &Going<'_>, other, is_noticed| others.next(&mover, going, &One(other, is_noticed), &settings);
+        // Those who walk get dodged, until that does not help any more.
+        assert_eq!(next(&going, neighbor(30.0, 50.0), true), Verdict::Continue);
+        going.blocked = 1.5;
+        assert_eq!(next(&going, neighbor(30.0, 50.0), true), Verdict::Fail(None));
+        going.blocked = 0.0;
+        // Half of the width and the radius are 40 together.
+        assert_eq!(next(&going, neighbor(41.0, 0.0), true), Verdict::Continue);
+        assert_eq!(next(&going, neighbor(39.0, 50.0), true), Verdict::Continue);
+        assert_eq!(next(&going, neighbor(39.0, 0.0), false), Verdict::Continue);
+        assert_eq!(next(&going, neighbor(39.0, 0.0), true), Verdict::Repath);
+
+        let here = One(neighbor(39.0, 0.0), true);
+        let hazards = others.hazards(&errand, &mover, &going, &here, &settings);
+        let position = Vec3::new(39.0, 100.0, 0.0);
+        assert_eq!(hazards, [Hazard { position, radius: 31.0, cost: 24.0, kind: HazardKind::Blocked }]);
+        assert_eq!(others.next(&mover, &going, &here, &settings), Verdict::Continue);
+        // Once they walk again, the path need not go around that place.
+        assert_eq!(others.next(&mover, &going, &One(neighbor(39.0, 50.0), true), &settings), Verdict::Repath);
+        assert_eq!(others.balls(&mover, &here)[0].radius, 40.0);
+    }
+
+    #[test]
+    fn courtesy_has_exceptions() {
+        let [low, high] = [1, 2].map(|rank| Standing { rank, tie: 0 });
+        let is_for = |courtesy: Courtesy<char>| [low, high].map(|own| courtesy.is_for(own, &'b', high));
+        assert_eq!(is_for(Courtesy::Usual), [true, false]);
+        assert_eq!(is_for(Courtesy::None), [false, false]);
+        assert_eq!(is_for(Courtesy::Also(vec!['b'])), [true, true]);
+        assert_eq!(is_for(Courtesy::Except(vec!['b'])), [false, false]);
+        assert_eq!(is_for(Courtesy::Except(vec!['c'])), [true, false]);
+    }
 }

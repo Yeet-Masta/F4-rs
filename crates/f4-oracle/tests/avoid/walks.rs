@@ -124,6 +124,7 @@ fn walk(seeds: std::ops::Range<u32>, dodges: bool) -> Counts {
                     current_speed: walker.street.current_speed,
                     dodges: true,
                     blocked: walker.evasion.blocked,
+                    is_searching: false,
                 };
                 let verdict = walker.others.next(&mover, &going, &town, &settings);
                 let when = format!("{seed} {frame} {number}");
@@ -151,7 +152,7 @@ fn walk(seeds: std::ops::Range<u32>, dodges: bool) -> Counts {
                     // There is no other way here, but the next path knows who stands there.
                     let errand = Errand { courtesy: Courtesy::Usual, pace: Some(1.0) };
                     walker.original.set_path(&errand);
-                    let hazards = walker.others.hazards(&errand, &mover, &going, &town, false, &settings);
+                    let hazards = walker.others.hazards(&errand, &mover, &going, &town, &settings);
                     assert_eq!(hazards.len(), walker.original.hazards(&errand).len(), "{when}");
                     walker.others.set_path(errand);
                 }

@@ -135,3 +135,41 @@ pub(super) fn landing<'a>(ahead: &Ahead<'a>, distance: f32) -> Option<&'a PathPo
     }
     None
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_forms::form::FormId;
+
+    use super::*;
+    use crate::test_floor::Floor;
+
+    #[test]
+    fn the_last_point_before_the_end_can_be_a_landing() {
+        let point = |action| PathPoint { action, ..PathPoint::new(Footing::Unknown, Vec3::ZERO, Vec3::ZERO) };
+        let (jump, plain) = (point(Some(Action::Jump)), point(None));
+        let door = Link::new(FormId(3));
+        let way = point(Some(Action::Door(door)));
+        assert!(landing(&[(&jump, 10.0), (&plain, 30.0)], 20.0).is_some());
+        assert!(landing(&[(&jump, 10.0), (&plain, 15.0), (&plain, 30.0)], 20.0).is_none());
+        assert!(landing(&[(&jump, 10.0)], 20.0).is_none());
+        // Only the first door to another place counts.
+        let other = point(Some(Action::Door(Link::new(FormId(4)))));
+        assert!(goes_through(&[(&jump, 1.0), (&way, 2.0), (&other, 3.0)], door));
+        assert!(!goes_through(&[(&other, 1.0), (&way, 2.0)], door));
+    }
+
+    #[test]
+    fn closed_doors_are_found_from_their_floor() {
+        let mut meshes = Meshes::default();
+        let mesh = Floor::new(4, 1).add(&mut meshes, 1);
+        let [near, far] = [3, 4].map(|number| Link::new(FormId(number)));
+        // The middle of the first triangle is at 67, and that of the fifth 200 behind it.
+        for (door, triangle) in [(near, 0), (far, 4)] {
+            let at = meshes.triangle_at(mesh, triangle).unwrap();
+            meshes.close_door(door, [at]);
+        }
+        let find = |x, z, within| closest_closed(&meshes, mesh, Vec3::new(x, 33.0, z), within).map(|(door, _)| door);
+        assert_eq!((find(60.0, 0.0, 150.0), find(260.0, 0.0, 150.0)), (Some(near), Some(far)));
+        assert_eq!((find(60.0, 0.0, 5.0), find(60.0, -64.0, 150.0), find(60.0, 200.0, 150.0)), (None, None, None));
+    }
+}

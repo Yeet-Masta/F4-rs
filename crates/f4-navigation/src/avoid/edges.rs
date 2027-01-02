@@ -137,6 +137,19 @@ fn around_corner(corner: Vec3, sides: [Option<Vec2>; 2], room: f32, points: &mut
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_floor::Floor;
+
+    #[test]
+    fn somebody_near_the_end_of_a_floor_sees_it() {
+        let mut meshes = Meshes::default();
+        let mesh = Floor::new(4, 4).add(&mut meshes, 1);
+        let circle = Sphere { center: Vec3::new(150.0, 30.0, 0.0), radius: 40.0 };
+        let [outline] = &around_place(&meshes, [mesh], &circle, 10.0)[..] else { panic!("one edge") };
+        // It goes east, and the floor is on its left. So its ends are 10 beyond it, and the middle is on the floor.
+        assert!(outline.points.contains(&Vec3::new(100.0, 10.0, 0.0)), "{outline:?}");
+        assert!(!outline.contains(circle.center) && outline.contains(Vec3::new(150.0, 5.0, 0.0)));
+        assert!(around_place(&meshes, [mesh], &Sphere { radius: 30.0, ..circle }, 10.0).is_empty());
+    }
 
     fn points(points: &[[f32; 2]]) -> Vec<Vec3> {
         points.iter().map(|&[x, y]| Vec3::new(x, y, 1.0)).collect()

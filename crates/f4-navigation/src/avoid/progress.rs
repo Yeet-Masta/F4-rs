@@ -236,3 +236,56 @@ impl Progress {
         std::mem::take(&mut self.hazards)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{avoid::Size, walk::Body};
+
+    /// Lets somebody want to go north at 100 for some seconds, while they only get as far as this each second. Says when
+    /// that came to an end, and how.
+    fn walk(speed: f32, seconds: f32) -> Option<(f32, Verdict)> {
+        const FRAME: f32 = 0.05;
+        let settings = ProgressSettings::default();
+        let mut body = Body::default();
+        let size = Size { path_radius: 30.0, ..Size::default() };
+        let mut progress = Progress::default();
+        progress.set_path(25.0, None, &Mover { body: &body, direction: Vec3::Y, size, seconds: FRAME }, &settings);
+        for frame in 1..=(seconds / FRAME) as u32 {
+            let wanted = body.position + Vec3::Y * 100.0 * FRAME;
+            body.position.y += speed * FRAME;
+            let mover = Mover { body: &body, direction: Vec3::Y, size, seconds: FRAME };
+            let verdict = progress.next(&mover, Some(wanted), &settings);
+            if verdict != Verdict::Continue {
+                assert_eq!(progress.take_hazards().len(), 1);
+                return Some((frame as f32 * FRAME, verdict));
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn who_walks_into_a_wall_gives_up() {
+        assert_eq!(walk(95.0, 20.0), None);
+        // A tenth of the way is enough.
+        assert_eq!(walk(11.0, 20.0), None);
+        let (after, verdict) = walk(0.0, 20.0).unwrap();
+        assert!((1.0..1.2).contains(&after), "{after}");
+        // They wanted to be 5 farther, and the place begins behind that.
+        assert_eq!(verdict, Verdict::Fail(Some(Trouble { position: Vec3::Y * 30.0, radius: 32.0 })));
+    }
+
+    #[test]
+    fn old_marks_are_forgotten() {
+        let mut history = History::new(Vec3::ZERO, 1.0);
+        // It remembers 2 seconds at least, which are 60 marks.
+        for frame in 1..=200 {
+            history.add(Vec3::X * frame as f32, Vec3::X * frame as f32, 0.01);
+        }
+        assert!(history.is_full && history.marks.len() == 60);
+        assert!((history.totals.actual - 60.0).abs() < 1e-3 && (history.totals.seconds - 0.6).abs() < 1e-3);
+        let order: Vec<_> = history.in_saved_order().map(|mark| mark.actual.x).take(3).collect();
+        assert_eq!(order, [200.0, 141.0, 142.0]);
+        assert!(!history.goes_nowhere());
+    }
+}
