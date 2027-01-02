@@ -14,7 +14,7 @@ use super::{
     Body,
     angles::{all_wrapped, direction_from_body},
     saved::{Archive, Saved},
-    smoothing::limited,
+    smoothing::{higher, limited, lower},
     speed::SLOWEST_TURN,
 };
 
@@ -460,14 +460,6 @@ impl Saved for Approach {
         archive.flag(&mut self.keeps_facing);
         self.turn_window.visit(archive);
     }
-}
-
-fn lower(first: f32, second: f32) -> f32 {
-    if first < second { first } else { second }
-}
-
-fn higher(first: f32, second: f32) -> f32 {
-    if first > second { first } else { second }
 }
 
 #[cfg(test)]

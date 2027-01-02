@@ -143,6 +143,7 @@ pub struct PlayerSteering {
 const WALKING_PACE: f32 = 1.5;
 
 /// A change that the player wants.
+#[derive(Clone, Copy, Debug)]
 struct Change {
     now: Drive,
     wanted: Drive,

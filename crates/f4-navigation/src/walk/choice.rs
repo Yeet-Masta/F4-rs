@@ -14,6 +14,7 @@ use super::{
     Ahead, Body,
     angles::{self, all_wrapped, length, wrapped},
     correction::{Correction, CorrectionSettings, Goal, Movement, heading_rotation},
+    smoothing::higher,
     speed::{self, Change, SLOWEST, SLOWEST_TURN, fastest_turn, pace, through_curve},
     transitions::{AHEAD, Purpose, Request, Wanted},
 };
@@ -190,16 +191,16 @@ impl Judge<'_> {
         let wrong_heading = wrapped(wanted_heading - end_heading).abs();
         let wrong_end = (wanted_speed - end_speed).abs();
         let wrong_start = (current_speed - start_speed).abs();
-        let fits = wrong_turn <= at_least(movement.rotation.z.abs() * settings.turn_tolerance, AHEAD)
+        let fits = wrong_turn <= higher(movement.rotation.z.abs() * settings.turn_tolerance, AHEAD)
             && wrong_heading <= DIRECTION_TOLERANCE
-            && wrong_end <= at_least(settings.end_speed_tolerance * end_speed, SLOWEST)
-            && wrong_start <= at_least(settings.start_speed_tolerance * start_speed, SLOWEST);
+            && wrong_end <= higher(settings.end_speed_tolerance * end_speed, SLOWEST)
+            && wrong_start <= higher(settings.start_speed_tolerance * start_speed, SLOWEST);
         if !fits {
             return None;
         }
 
         let way = length(movement.translation);
-        if way - at_least(way * BEYOND_GOAL, SHORTEST) > self.distance {
+        if way - higher(way * BEYOND_GOAL, SHORTEST) > self.distance {
             return None;
         }
         if let Some((path, check)) = self.path
@@ -209,7 +210,7 @@ impl Judge<'_> {
             return None;
         }
 
-        let percent = |wrong: f32, wanted: f32, least: f32| wrong / at_least(wanted.abs(), least) * 100.0;
+        let percent = |wrong: f32, wanted: f32, least: f32| wrong / higher(wanted.abs(), least) * 100.0;
         let heading = percent(wrong_heading, wanted_heading, SLOWEST_TURN);
         let turned = percent(wrong_turn, turn, SLOWEST_TURN);
         let end = percent(wrong_end, wanted_speed, SLOWEST);
@@ -298,10 +299,6 @@ fn speed_and_heading(velocity: Vec3) -> (f32, Option<f32>) {
     // The original divides first. That changes the last bit of the heading.
     let heading = if speed >= SLOWEST { maths::heading(velocity / speed) } else { None };
     (speed, heading)
-}
-
-fn at_least(value: f32, least: f32) -> f32 {
-    if value > least { value } else { least }
 }
 
 /// Plays the animation that fits best to change the speed or the direction. Gives whether there is one.

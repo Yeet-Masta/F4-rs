@@ -14,7 +14,7 @@ use super::{
     angles::{all_wrapped, level_length, wrapped},
     choice::{Animations, ChoiceSettings, Path, TurnInPlace, play_transition, play_transition_on_path},
     correction::CorrectionSettings,
-    smoothing::{Limits, between, limited, steer_and_turn, turn_by, within},
+    smoothing::{Limits, between, higher, limited, steer_and_turn, turn_by, within},
     speed::{self, Change, SLOWEST, can_strafe},
     transitions::{AHEAD, Gait, Purpose, Request, Side, Toward, Transition, Wanted},
 };
@@ -172,7 +172,9 @@ impl Steering {
         let now = Step { motion: body.motion, turn: body.turn };
         let mut last = match self.state {
             State::Animated | State::Turns => now,
-            _ => surroundings.last.unwrap_or(now),
+            State::Steers | State::Waits | State::Adjusts | State::Stops | State::Ended => {
+                surroundings.last.unwrap_or(now)
+            }
         };
         let usual = surroundings.errand.and_then(|errand| errand.usual);
         let usual_speed = usual.map_or(plan.motion.speed, |usual| body.at_pace(usual.pace));
@@ -256,7 +258,7 @@ impl Steering {
         let next = plan.next().filter(|next| (usual_speed - next.speed).abs() >= SLOWEST);
         match next {
             Some(next) if self.state != State::Stops => {
-                let fastest = if body.animation_speed > speed { body.animation_speed } else { speed };
+                let fastest = higher(body.animation_speed, speed);
                 self.adjust(next, fastest, body, usual);
             }
             _ if self.state == State::Adjusts => self.state = State::Steers,
@@ -466,8 +468,7 @@ impl Steering {
         if course.look != Look::BeforeWalking {
             let least = tolerance / plan.seconds;
             let gain = plan.seconds * limits.turn_acceleration;
-            let gain = if gain > least { gain } else { least };
-            let turn = limited(swing.abs() + Vec3::splat(gain), limits.turn);
+            let turn = limited(swing.abs() + Vec3::splat(higher(gain, least)), limits.turn);
             motion = steer_and_turn(course.from, course.to, &Limits { turn, ..*limits }, plan.seconds);
             let change = wrapped(course.to.direction.z - course.from.direction.z).abs();
             let is_sharp = change >= settings.blend_angle.to_radians();
@@ -555,8 +556,7 @@ fn free(
         return Course { from, to, look: Look::BeforeWalking };
     }
     if turn > tolerance {
-        let gained = plan.limits.acceleration * plan.seconds;
-        from.speed = if gained > SLOWEST { gained } else { SLOWEST };
+        from.speed = higher(plan.limits.acceleration * plan.seconds, SLOWEST);
     }
     Course { from, to, look: Look::Ahead }
 }
@@ -612,8 +612,7 @@ fn has_to_adjust(speed: f32, next: Ahead, last_speed: f32, plan: &Plan) -> bool 
         return true;
     }
     let wanted = if !next.is_soft && next.speed < SLOWEST { SLOWEST } else { next.speed };
-    let left = next.distance - speed * plan.seconds;
-    let left = if left > 0.0 { left } else { 0.0 };
+    let left = higher(next.distance - speed * plan.seconds, 0.0);
     let Limits { acceleration, deceleration, .. } = plan.limits;
     let acceleration = if next.speed > last_speed { acceleration } else { deceleration };
     speed::before(speed, wanted, left, acceleration)

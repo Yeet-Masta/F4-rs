@@ -7,6 +7,7 @@ use super::{
     angles::all_wrapped,
     choice::{Candidate, Release},
     correction::{Movement, Window},
+    smoothing::higher,
 };
 
 settings! {
@@ -143,7 +144,7 @@ fn average_turn(clip: &impl Clip, rotation: Vec3, duration: f32) -> Option<Vec3>
 fn windows(clip: &impl Clip, duration: f32, settings: &ClipSettings) -> [Window; 2] {
     let until = duration - settings.last_moments;
     let start = clip.event(Event::CorrectionStart).unwrap_or(0.0);
-    let end = clip.event(Event::CorrectionEnd).unwrap_or(if until > 0.0 { until } else { 0.0 });
+    let end = clip.event(Event::CorrectionEnd).unwrap_or(higher(until, 0.0));
     let turn_window = Window {
         start: clip.event(Event::TurnCorrectionStart).unwrap_or(start),
         end: clip.event(Event::TurnCorrectionEnd).unwrap_or(end),

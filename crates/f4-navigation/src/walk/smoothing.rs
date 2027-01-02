@@ -229,6 +229,16 @@ pub(super) fn limited(value: Vec3, most: Vec3) -> Vec3 {
     Vec3::new(within(value.x, most.x), within(value.y, most.y), within(value.z, most.z))
 }
 
+/// The lower of two values. If one is not a number, it is the second one, unlike with `min`.
+pub(super) fn lower(first: f32, second: f32) -> f32 {
+    if first < second { first } else { second }
+}
+
+/// The higher of two values. If one is not a number, it is the second one, unlike with `max`.
+pub(super) fn higher(first: f32, second: f32) -> f32 {
+    if first > second { first } else { second }
+}
+
 /// Like `clamp`, but limits from outside can be the wrong way around. Then the higher one is asked first.
 pub(super) fn between(value: f32, low: f32, high: f32) -> f32 {
     if value > high {
