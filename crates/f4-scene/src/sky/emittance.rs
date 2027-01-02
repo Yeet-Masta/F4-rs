@@ -44,6 +44,10 @@ impl LightSource {
 }
 
 /// What gets its color from outside about a thing in the world.
+///
+/// For a surface, that is the color of its own light, in place of the one of its material. An effect is multiplied by it,
+/// and no lamp lights it any more: it is drawn without
+/// [`Features::EFFECT_LIGHTING`](f4_render::Features::EFFECT_LIGHTING).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LitFromOutside {
     /// It is a model of the sky. Its parts with [`Features::EXTERNAL_LIGHT`](f4_render::Features::EXTERNAL_LIGHT) have
