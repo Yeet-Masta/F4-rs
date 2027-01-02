@@ -996,6 +996,17 @@ fn chosen_steps() -> [Vec<Step>; 4] {
 #[test]
 #[ignore = "needs the game's executable and files"]
 fn the_hud_does_the_same() {
+    compare_many(Cast::Small, &chosen_steps());
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn the_hud_does_the_same_with_all_meters() {
+    compare_many(Cast::Meters, &meters::chosen_steps());
+}
+
+/// Compares these series, and many that are made up by chance.
+fn compare_many(cast: Cast, chosen: &[Vec<Step>]) {
     let player = (any::<[bool; 4]>(), 0..5_u32).prop_map(|([cannot_move, wears, loading, memory], beginning)| Given {
         cannot_move,
         wears_power_armor: wears,
@@ -1006,7 +1017,6 @@ fn the_hud_does_the_same() {
     });
     // Mostly the player just walks around.
     let player = prop_oneof![3 => Just(Given::default()), 1 => player];
-    let player = player.boxed();
     let mut game = game();
     set_usual_settings(&game);
     let _stand_ins = stand_ins(&mut game);
@@ -1015,16 +1025,14 @@ fn the_hud_does_the_same() {
     // SAFETY: `PowerArmorGeometry::UpdatePowerArmorHUD` has one argument, and nobody looks for what it does.
     let _replaced = unsafe { Replaced::new(&mut game, [(0x1_4127_a3e0, nothing as *const c_void)]) };
     game.with_scaleform(files(), |_| {
-        for (cast, series) in [(Cast::Small, chosen_steps().to_vec()), (Cast::Meters, meters::chosen_steps())] {
-            for steps in series {
-                let result = compare(&Given::default(), &GameColors::default(), cast, &steps);
-                result.unwrap_or_else(|failure| panic!("{failure}"));
-            }
-            let values = (player.clone(), any_colors(), prop::collection::vec(any_step(cast), 1..30));
-            let mut runner = TestRunner::new(cases(count()));
-            let result = runner.run(&values, |(given, colors, steps)| compare(&given, &colors, cast, &steps));
-            result.unwrap_or_else(|failure| panic!("{cast:?}: {failure}"));
+        for steps in chosen {
+            let result = compare(&Given::default(), &GameColors::default(), cast, steps);
+            result.unwrap_or_else(|failure| panic!("{failure}"));
         }
+        let values = (player, any_colors(), prop::collection::vec(any_step(cast), 1..30));
+        let mut runner = TestRunner::new(cases(count()));
+        let result = runner.run(&values, |(given, colors, steps)| compare(&given, &colors, cast, &steps));
+        result.unwrap_or_else(|failure| panic!("{failure}"));
     });
 }
 
