@@ -399,8 +399,10 @@ mod tests {
 
     #[test]
     fn four_are_looked_at_together() {
-        assert_eq!(Tie::Early.order(), [0, 2, 1, 3]);
         let mut overlap = flat(Vec3::ONE);
+        // If all are equally good, the first one wins, and for the points to the sides the last one.
+        let best = |tie| overlap.best(|_| 1.0, 0.0, tie).map(|(at, _)| at);
+        assert_eq!([best(Tie::Early), best(Tie::Late)], [Some(0), Some(3)]);
         // If the second and the third are the nearest, the third one wins, and of the first two the first.
         for (at, distance) in [(0, 1.0), (1, 0.0), (2, 0.0), (3, 1.0)] {
             overlap.corners[at].as_mut().expect("it is there").distance = distance;
