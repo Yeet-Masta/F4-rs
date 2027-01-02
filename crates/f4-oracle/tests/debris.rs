@@ -636,6 +636,7 @@ struct Found {
     solids: u32,
     solids_of_triangles: u32,
     blurred: u32,
+    wafers: u32,
     meshes: u32,
     triangles: u32,
     sheets: u32,
@@ -653,6 +654,16 @@ impl Found {
         let rotation = if has_sized_parts(shape) { ours.pose.rotation } else { theirs.rotation };
         let turn = |vector: Vec3| rotation * vector;
         assert_eq!(theirs.last, (theirs.position, theirs.rotation));
+        // Around the triangles of a mesh, the game has the box of its solids, too.
+        let is_surface = matches!(ours.form, Form::Surface { .. });
+        if ours.pose.position.distance(theirs.position) < NEAR && !has_sized_parts(shape) && !is_surface {
+            // Ours may be larger, but debris would fall through what is outside of its box.
+            let ([min, max], own) = (theirs.bounds, ours.bounds.grown(near(ours, theirs)));
+            assert!(
+                own.min.cmple(min).all() && own.max.cmpge(max).all(),
+                "{own:?} is not around {min} to {max}: {ours:?}"
+            );
+        }
         match (&ours.form, &theirs.form) {
             (Form::Ball { radius }, Solid::Ball(their_radius)) => {
                 assert!((radius - their_radius).abs() < 1e-3);
@@ -705,7 +716,7 @@ impl Found {
                 assert_eq!(scale, their_scale);
                 assert_close(ours.pose.position, theirs.position, NEAR, "mesh");
                 // Of two triangles that the file has as one piece, the game mostly takes the second one twice.
-                let center = ours.pose.position;
+                let (center, own_box) = (ours.pose.position, ours.bounds);
                 let bits = |corners: &[Vec3; 3]| corners.map(|corner| corner.to_array().map(f32::to_bits));
                 let mut seen = HashSet::new();
                 let theirs: Vec<_> = library().meshes[mesh]
@@ -719,6 +730,8 @@ impl Found {
                     .filter(|corners| seen.insert(bits(corners)))
                     .map(|corners| corners.map(|corner| ours.pose.position + ours.pose.rotation * corner * *scale))
                     .collect();
+                let own_box = own_box.grown(0.01 + center.length() * 1e-6);
+                assert!(ours.iter().flatten().all(|&corner| own_box.touches(&Bounds::around([corner]))));
                 self.compare_triangles(&ours, &theirs, matches!(shape, Shape::Mesh(_) | Shape::Compound(_)), center);
             }
             (Form::Solid(sides), Solid::Mesh(mesh, their_scale)) => {
@@ -739,6 +752,73 @@ impl Found {
                 self.solids_of_triangles += 1;
             }
             (ours, theirs) => panic!("{ours:?} here and {theirs:?} in the game"),
+        }
+    }
+
+    /// Checks that everything that the game hands over for a shape with thin parts is also there in ours.
+    fn compare_thin(&mut self, ours: &[Obstacle], theirs: &[Given]) {
+        const NEAR: f32 = 0.1;
+        let distance = |point: Vec3| -> f32 {
+            let to = |own: &Obstacle| {
+                let point = own.pose.rotation.inverse() * (point - own.pose.position);
+                match &own.form {
+                    Form::Ball { radius } => point.length() - radius,
+                    Form::Capsule { half_length, radius } => {
+                        point.distance(Vec3::X * point.x.clamp(-half_length, *half_length)) - radius
+                    }
+                    Form::Solid(sides) => {
+                        sides.iter().map(|side| side.distance_to(point)).fold(f32::NEG_INFINITY, f32::max)
+                    }
+                    Form::Surface { surface, scale } => surface
+                        .triangles()
+                        .flatten()
+                        .map(|corner| (corner * *scale).distance(point))
+                        .fold(f32::INFINITY, f32::min),
+                }
+            };
+            let here = Bounds::around([point]).grown(NEAR);
+            ours.iter().filter(|own| own.bounds.touches(&here)).map(to).fold(f32::INFINITY, f32::min)
+        };
+        for given in theirs {
+            let place = |point: Vec3| given.position + given.rotation * point;
+            match &given.form {
+                // The game leaves out where the center of a ball is, so that only its size can be found again.
+                Solid::Ball(their_radius) => {
+                    let is_same = |own: &Obstacle| matches!(own.form, Form::Ball { radius } if (radius - their_radius).abs() < 1e-3);
+                    assert!(ours.iter().any(is_same), "no ball is as large as {given:?}");
+                }
+                Solid::Capsule(radius, half) => {
+                    for end in [-half, *half] {
+                        assert!(distance(place(Vec3::X * end)) < NEAR - radius, "a capsule stands out: {given:?}");
+                    }
+                }
+                Solid::Planes(sides) => {
+                    let is_same = |own: &&Obstacle| {
+                        let Form::Solid(own_sides) = &own.form else { return false };
+                        own.pose.position.distance(given.position) < NEAR && is_same_solid(own_sides, sides)
+                    };
+                    // Corners that are almost on a plane are a solid as thin as a wafer there, and a sheet with two sides here.
+                    let is_sheet_in_it = |own: &Obstacle| {
+                        let Form::Surface { surface, scale } = &own.form else { return false };
+                        surface.triangles().flatten().all(|corner| {
+                            let corner = own.pose.position + own.pose.rotation * corner * *scale;
+                            let corner = given.rotation.inverse() * (corner - given.position);
+                            sides.iter().all(|side| side.distance_to(corner) < NEAR)
+                        })
+                    };
+                    if !ours.iter().any(|own| is_same(&own)) {
+                        let is_wafer = ours.iter().any(is_sheet_in_it);
+                        *if is_wafer { &mut self.wafers } else { &mut self.blurred } += 1;
+                    }
+                }
+                Solid::Mesh(mesh, scale) => {
+                    let triangles = library().meshes[mesh].clone();
+                    let every = triangles.len() / 20 + 1;
+                    for corner in triangles.iter().step_by(every).flatten() {
+                        assert!(distance(place(*corner * *scale)) < NEAR, "a triangle stands out");
+                    }
+                }
+            }
         }
     }
 
@@ -776,6 +856,15 @@ impl Found {
     }
 }
 
+/// How far a box can be off in the world.
+///
+/// The game makes rotations from matrices with a root that is only known to 12 bits. Measured, that turns things by up to
+/// 0.0007 more or less, which moves what is far from their center.
+fn near(ours: &Obstacle, theirs: &Given) -> f32 {
+    let [min, max] = theirs.bounds;
+    0.05 + (max - ours.pose.position).abs().max((min - ours.pose.position).abs()).length() * 7.5e-4
+}
+
 /// Whether a shape has solids that are known by their points only, and are flat or nearly so.
 ///
 /// The game turns these into triangles on both sides and capsules along the edges. Ours do that only if they have no
@@ -799,65 +888,6 @@ fn has_thin_parts(shape: &Shape) -> bool {
         Shape::Compound(parts) => parts.iter().any(|part| has_thin_parts(&part.shape)),
         Shape::Convex { .. } | Shape::Sphere { .. } | Shape::Capsule { .. } | Shape::Heights(_) => false,
     }
-}
-
-/// Checks that everything that the game hands over is also there in ours. Returns how many solids are not, which can happen
-/// if they are so thin that one of both loses a side.
-fn assert_around(ours: &[Obstacle], theirs: &[Given]) -> u32 {
-    let mut blurred = 0;
-    const NEAR: f32 = 0.1;
-    let distance = |point: Vec3| -> f32 {
-        let to = |own: &Obstacle| {
-            let point = own.pose.rotation.inverse() * (point - own.pose.position);
-            match &own.form {
-                Form::Ball { radius } => point.length() - radius,
-                Form::Capsule { half_length, radius } => {
-                    point.distance(Vec3::X * point.x.clamp(-half_length, *half_length)) - radius
-                }
-                Form::Solid(sides) => {
-                    sides.iter().map(|side| side.distance_to(point)).fold(f32::NEG_INFINITY, f32::max)
-                }
-                Form::Surface { surface, scale } => surface
-                    .triangles()
-                    .flatten()
-                    .map(|corner| (corner * *scale).distance(point))
-                    .fold(f32::INFINITY, f32::min),
-            }
-        };
-        let here = Bounds::around([point]).grown(NEAR);
-        ours.iter().filter(|own| own.bounds.touches(&here)).map(to).fold(f32::INFINITY, f32::min)
-    };
-    for given in theirs {
-        let place = |point: Vec3| given.position + given.rotation * point;
-        match &given.form {
-            // The game leaves out where the center of a ball is, so that only its size can be found again.
-            Solid::Ball(their_radius) => {
-                let is_same =
-                    |own: &Obstacle| matches!(own.form, Form::Ball { radius } if (radius - their_radius).abs() < 1e-3);
-                assert!(ours.iter().any(is_same), "no ball is as large as {given:?}");
-            }
-            Solid::Capsule(radius, half) => {
-                for end in [-half, *half] {
-                    assert!(distance(place(Vec3::X * end)) < NEAR - radius, "a capsule stands out: {given:?}");
-                }
-            }
-            Solid::Planes(sides) => {
-                let is_same = |own: &&Obstacle| {
-                    let Form::Solid(own_sides) = &own.form else { return false };
-                    own.pose.position.distance(given.position) < NEAR && is_same_solid(own_sides, sides)
-                };
-                blurred += u32::from(!ours.iter().any(|own| is_same(&own)));
-            }
-            Solid::Mesh(mesh, scale) => {
-                let triangles = library().meshes[mesh].clone();
-                let every = triangles.len() / 20 + 1;
-                for corner in triangles.iter().step_by(every).flatten() {
-                    assert!(distance(place(*corner * *scale)) < NEAR, "a triangle stands out");
-                }
-            }
-        }
-    }
-    blurred
 }
 
 /// The largest radius that solids of a compound have around their points.
@@ -992,7 +1022,7 @@ fn debris_gets_the_same_solids() {
             taken += 1;
             let shape = ours.shape(index);
             if has_thin_parts(shape) {
-                found.blurred += assert_around(own, theirs);
+                found.compare_thin(own, theirs);
                 found.thin += 1;
                 continue;
             }
