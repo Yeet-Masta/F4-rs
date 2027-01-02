@@ -555,19 +555,27 @@ impl Both {
         /// Places of a scene, a phase, and an action that starts others.
         const CONDITIONS: usize = 0xc0;
         const COMPLETION: usize = 0x8;
+        const PHASE_FLAGS: usize = 0x10;
+        const NUMBER: usize = 0x18;
         const SCENES: usize = 0x20;
 
-        let plan = Plan::new(&plugins.forms, scene).unwrap();
+        let mut plan = Plan::new(&plugins.forms, scene).unwrap();
         let form = load_scene(stage, plugins, scene);
-        let ours = Performance::new(plan);
-        let plan = ours.plan();
         // SAFETY: the signature is that of `BGSScene::CopyInheritedPhasesAndActions`.
         unsafe { stage.game.function::<OnScene>(0x1_4058_ca40)(form.address) };
         world.number(&plan.conditions, form.address + CONDITIONS);
         // SAFETY: as in `actions`.
         let phases = unsafe { form.array::<usize>(PHASES) };
         assert_eq!(plan.phases.len(), phases.len());
-        for (ours, theirs) in plan.phases.iter().zip(phases) {
+        for (place, (ours, theirs)) in (0..).zip(plan.phases.iter_mut().zip(phases)) {
+            // In every second round, some are for walking away or have no scripts at their end before another scene.
+            // Hardly any record has a field for this that one could change.
+            if script.seed % 2 == 1 {
+                let phase = GameForm { address: theirs };
+                ours.flags ^= [0, 0, 2, 3][script.chance(900 + place) as usize % 4];
+                // SAFETY: the place and type are those of `BGSScenePhase`.
+                unsafe { put(&phase, PHASE_FLAGS, ours.flags) };
+            }
             world.number(&ours.start, theirs);
             world.number(&ours.completion, theirs + COMPLETION);
         }
@@ -579,6 +587,8 @@ impl Both {
             let [actor, phases, flags] = unsafe { theirs.get::<[u32; 3]>(0x8) };
             let own_phases = u32::from(ours.first_phase) | u32::from(ours.last_phase) << 16;
             assert_eq!((ours.actor, own_phases, ours.flags), (actor, phases, flags));
+            // SAFETY: as above. The two highest bits are something else.
+            assert_eq!(ours.number, unsafe { theirs.get::<u32>(NUMBER) } & 0x3fff_ffff);
             let ActionKind::StartScenes { scenes, .. } = &ours.kind else { continue };
             // SAFETY: a list of pointers to the scenes that can follow.
             let data = unsafe { theirs.array::<usize>(SCENES) };
@@ -620,7 +630,7 @@ impl Both {
             }
         });
         let actors = Actors { script, world, calls: Vec::new() };
-        Self { form, ours, actors, dice: Random::new(script.seed), others }
+        Self { form, ours: Performance::new(plan), actors, dice: Random::new(script.seed), others }
     }
 
     /// Tells both sides which frame it is.

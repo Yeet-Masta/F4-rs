@@ -94,8 +94,8 @@ fn change_group(group: &mut [u8]) {
                 (b"SCEN", b"HNAM" | b"ANAM") => part.copy_from_slice(&name[..4]),
                 // What disturbances do to an actor.
                 (b"SCEN", b"DNAM") if part == *b"HNAM" => value[0] ^= dice as u8,
-                // No scripts at its end if another scene takes over, and that others inherit it for walking away.
-                (b"SCEN", b"FNAM") if part == *b"HNAM" => value[0] ^= [0, 0x2, 0x5, 0x7][dice as usize % 4],
+                // That others inherit it for walking away.
+                (b"SCEN", b"FNAM") if part == *b"HNAM" => value[0] ^= [0, 0x5][dice as usize % 2],
                 // That it repeats, is with the player, and holds the player.
                 (b"SCEN", b"FNAM") if part == [0; 4] => value[0] ^= dice as u8 & 0x68,
                 // For lines that all quests are asked. For others also at an early end, only alone, and that the phase
