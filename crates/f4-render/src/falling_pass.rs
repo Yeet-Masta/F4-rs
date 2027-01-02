@@ -31,6 +31,9 @@ mod cards;
 
 pub use cards::{COPIES, Cards, Shape};
 
+/// Where the shader for pixels has the image of what shelters.
+const SHELTER_SLOT: u32 = 8;
+
 /// What falls at a moment, as a camera sees it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Falling {
@@ -262,8 +265,6 @@ impl<'a> FallingPass<'a> {
         (view, lights): (&View, &Lights),
         size: [u32; 2],
     ) -> Result<Vec<Layer<'mesh>>> {
-        /// Where the shader has the image of what shelters.
-        const SHELTER: u32 = 8;
         let look = material.look;
         let technique = technique(look, falling.kind);
         let shaders @ [vertex, pixel] = self.shaders(technique)?;
@@ -271,7 +272,7 @@ impl<'a> FallingPass<'a> {
         let sampler = |slot| if slot == Slot::Palette as u32 { &self.clamped } else { &self.repeated };
         let image = self.frame.view(&self.shelter);
         let textures = material.textures.iter().map(|&(slot, texture)| (slot as u32, texture));
-        let textures: Vec<_> = textures.chain([(SHELTER, &image)]).collect();
+        let textures: Vec<_> = textures.chain([(SHELTER_SLOT, &image)]).collect();
         let [corner_material, constants] = effect_pass::material(shaders, technique, look, view);
         let here = Transform { translation: view.position, ..Transform::IDENTITY };
         let of_pixels = vec![
@@ -314,6 +315,7 @@ impl<'a> FallingPass<'a> {
         }
         let [vertex, pixel] = self.shaders(technique)?;
         let [vertex, pixel] = [Program::read(vertex.code)?, Program::read(pixel.code)?];
+        // The image of what shelters has the game's depths, so the shader reads it as it is.
         let translations =
             vec![translate_for_picture(&vertex, pixel.flat_inputs(), None)?, translate_for_picture(&pixel, 0, None)?];
         let state = PipelineState {
@@ -332,7 +334,7 @@ impl<'a> FallingPass<'a> {
                 stencil: StencilState::default(),
                 bias: DepthBiasState::default(),
             },
-            depth_slot: None,
+            depth_slot: Some(SHELTER_SLOT),
         };
         let pipeline = Pipeline::new(&self.device, &vertex, translations, state)?;
         self.pipelines.insert(key, pipeline.clone());
