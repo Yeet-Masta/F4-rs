@@ -374,6 +374,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Bones that turn and move** (`2-graph-bones`): people look at things, aim, twist, stand on uneven ground and hold their weapon with both hands. Connecting it waits for actors.
 - **Clouds that stand in the world, and light from outside** (`2-sky-models`): banks of clouds on the horizon, and windows that follow the hour. The view does not call it yet.
 - **Commands about what one sees and hears** (`2-commands-show`). About 25 of them only do something once the view and the game read `Engine::display`.
+- **Commands that are empty in the released game** (`2-empty-commands`): 55 do what their help says, 79 say what they wait for, and 69 why they do nothing. Pictures over the game, which 33 of them need, wait for the view.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

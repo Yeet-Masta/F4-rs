@@ -418,6 +418,9 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The commands `pld` and `gcd` before `plg` and `gce` | Say nothing | Say `Invalid command`, as afterwards | Nobody | None |
 | The command `tws` with `bUseWater` off | Says that the water is on, and fails | Switches it on | Nobody | None |
 | The command `SetClipDist` | Also lets the fog stay where it is, and no longer follow the weather, until the usual distance is chosen | Only says how far one sees | Hardly anybody | None |
+| 55 commands of the console that say nothing | Do nothing | Do what their help says, as the table in `notes/2-empty-commands.md` has it | Whoever types them, or has them in a batch file | `crates/f4-oracle/tests/empty_commands.rs` |
+| 79 more of them | Do nothing, and the line goes on | Say what they wait for, and stop the line | The same | `every_empty_command_has_an_answer` |
+| 69 more of them | Do nothing | Say in a line why they do nothing | The same | The same |
 
 ## Found, and not changed yet
 
