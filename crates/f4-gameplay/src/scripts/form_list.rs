@@ -9,7 +9,7 @@ use f4_script::{Call, Class, Handle, Natives, Object};
 use super::{
     Basics,
     classes::{Form, FormList, ObjectReference},
-    complain_about, link, number, object,
+    complain_about, link, number,
 };
 
 /// Lists that scripts changed.
@@ -127,18 +127,20 @@ fn add_form<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List, form:
 
 /// `int Function Find(Form apForm) native`, which gives -1 if it is not in there.
 fn find<W: ChangingLists>(call: &mut Call<'_>, world: &mut W, list: List, form: Option<Object<Form>>) -> i32 {
-    let Some(list) = link(Some(list)) else { return -1 };
+    const NOT_THERE: i32 = -1;
+
+    let Some(list) = link(Some(list)) else { return NOT_THERE };
     let Some(form) = form.and_then(number) else {
         complain_about(call, world, list.id, "Cannot find a None form");
-        return -1;
+        return NOT_THERE;
     };
-    place_of(world, list, form).and_then(|place| i32::try_from(place).ok()).unwrap_or(-1)
+    place_of(world, list, form).and_then(|place| i32::try_from(place).ok()).unwrap_or(NOT_THERE)
 }
 
 /// `Form Function GetAt(int aiIndex) native`
 fn get_at<W: ChangingLists>(_: &mut Call<'_>, world: &mut W, list: List, place: u32) -> Option<Object<Form>> {
     let form = forms_in(world, link(Some(list))?).nth(place as usize)?;
-    object(exists(world, form).then(|| Link::<list::FormList>::new(form)))
+    exists(world, form).then(|| Object::new(Handle::Form(form)))
 }
 
 /// `int Function GetSize() native`. What is gone is counted too.

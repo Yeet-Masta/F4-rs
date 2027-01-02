@@ -8,8 +8,8 @@ use f4_world::calendar::{Calendar, DAY};
 
 use super::{Basics, classes::Utility};
 
-/// What the functions need of the running game.
-pub trait Services: Basics {
+/// The time, the dice, the settings, and who lets scripts go on.
+pub trait TimeAndChance: Basics {
     /// The time of the game.
     fn calendar(&self) -> &Calendar;
 
@@ -62,7 +62,7 @@ pub enum Setting {
 }
 
 /// Adds the functions of this class.
-pub fn add_to<W: Services>(natives: &mut Natives<W>) {
+pub fn add_to<W: TimeAndChance>(natives: &mut Natives<W>) {
     natives
         .class::<Utility>()
         .function("CallGlobalFunction", call_global_function)
@@ -96,7 +96,7 @@ pub fn add_to<W: Services>(natives: &mut Natives<W>) {
 }
 
 /// Adds functions with which the makers of the game tested it. In the released game, they only say that they do nothing.
-fn add_tests_of_the_makers<W: Services>(natives: &mut Natives<W>) {
+fn add_tests_of_the_makers<W: TimeAndChance>(natives: &mut Natives<W>) {
     natives
         .class::<Utility>()
         // As in the original, nobody ever lets the script go on.
@@ -155,31 +155,31 @@ fn refuse<T: Default>(call: &mut Call<'_>, text: &str) -> T {
 
 /// `Function Wait(float afSeconds) global native`, `Function WaitMenuMode(float afSeconds) global native` and `Function
 /// WaitGameTime(float afHours) global native`
-fn wait<W: Services>(call: &mut Call<'_>, world: &mut W, time: Pause) -> Option<Waiting<()>> {
+fn wait<W: TimeAndChance>(call: &mut Call<'_>, world: &mut W, time: Pause) -> Option<Waiting<()>> {
     let waiting = call.waiting();
     world.wait(waiting, time);
     Some(waiting)
 }
 
 /// `int Function RandomInt(int aiMin = 0, int aiMax = 100) global native`. Both limits can come out.
-fn random_integer<W: Services>(_: &mut Call<'_>, world: &mut W, a: i32, b: i32) -> i32 {
+fn random_integer<W: TimeAndChance>(_: &mut Call<'_>, world: &mut W, a: i32, b: i32) -> i32 {
     world.random().integer_between(a.min(b), a.max(b).wrapping_add(1))
 }
 
 /// `float Function RandomFloat(float afMin = 0.0, float afMax = 1.0) global native`
-fn random_number<W: Services>(_: &mut Call<'_>, world: &mut W, a: f32, b: f32) -> f32 {
+fn random_number<W: TimeAndChance>(_: &mut Call<'_>, world: &mut W, a: f32, b: f32) -> f32 {
     let (least, most) = if a > b { (b, a) } else { (a, b) };
     world.random().between(least, most)
 }
 
 /// `float Function GetCurrentRealTime() global native`: seconds since the program started.
-fn seconds<W: Services>(_: &mut Call<'_>, world: &mut W) -> f32 {
+fn seconds<W: TimeAndChance>(_: &mut Call<'_>, world: &mut W) -> f32 {
     world.milliseconds() as f32 * 0.001
 }
 
 /// `string Function GameTimeToString(float afGameTime) global native`: a number of days of the game as a date, such as
 /// `10/22/0287 09:30`. As in the original, days count from 0, and months from 1.
-fn time_as_text<W: Services>(_: &mut Call<'_>, world: &mut W, days: f32) -> Arc<str> {
+fn time_as_text<W: TimeAndChance>(_: &mut Call<'_>, world: &mut W, days: f32) -> Arc<str> {
     const MINUTES: f32 = 60.0;
     let date = world.calendar().date_after(days);
     let (day, month) = date.day_and_month();
@@ -194,7 +194,7 @@ fn global(script: &str, function: &str, arguments: Vec<Value>) -> Run {
 }
 
 /// `Var Function CallGlobalFunction(string asScriptName, string asFuncName, Var[] aParams) global native`
-fn call_global_function<W: Services>(
+fn call_global_function<W: TimeAndChance>(
     call: &mut Call<'_>,
     world: &mut W,
     script: Arc<str>,
@@ -207,7 +207,7 @@ fn call_global_function<W: Services>(
 }
 
 /// `Function CallGlobalFunctionNoWait(string asScriptName, string asFuncName, Var[] aParams) global native`
-fn call_global_function_no_wait<W: Services>(
+fn call_global_function_no_wait<W: TimeAndChance>(
     _: &mut Call<'_>,
     world: &mut W,
     script: Arc<str>,
@@ -218,7 +218,7 @@ fn call_global_function_no_wait<W: Services>(
 }
 
 /// `Function SetINIBool(string ini, bool value) global native`, and the same for other types.
-fn set(call: &mut Call<'_>, world: &mut impl Services, name: &str, value: Setting) {
+fn set(call: &mut Call<'_>, world: &mut impl TimeAndChance, name: &str, value: Setting) {
     if let Err(problem) = world.change_setting(name, value) {
         call.complain(Severity::Error, problem);
     }

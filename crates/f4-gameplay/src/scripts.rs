@@ -15,7 +15,7 @@
 //! | [`message`] | `Message` | [`Screen`](message::Screen) |
 //! | [`terminal`] | `Terminal` | [`Pipboy`](terminal::Pipboy) |
 //! | [`topic`], [`topic_info`] | `Topic`, `TopicInfo` | [`Talk`](topic::Talk) |
-//! | [`utility`] | `Utility` | [`Services`](utility::Services) |
+//! | [`utility`] | `Utility` | [`TimeAndChance`](utility::TimeAndChance) |
 //! | [`weapon`] | `Weapon` | [`Shooting`](weapon::Shooting) |
 //! | [`activator`], [`furniture`], [`math`], [`misc_object`], [`package`] | as the files | none |
 
@@ -47,7 +47,7 @@ use f4_script::{Call, Handle, Natives, Object, Request, Surroundings, native::Se
 use self::{
     encounter_zone::ZonePeople, form::FormFacts, form_list::ChangingLists, global_variable::Variables,
     instance_naming_rules::ChangingRules, keyword::StoryTeller, leveled_list::ChangingLeveledLists, message::Screen,
-    terminal::Pipboy, topic::Talk, utility::Services, weapon::Shooting,
+    terminal::Pipboy, topic::Talk, utility::TimeAndChance, weapon::Shooting,
 };
 
 /// What the functions of nearly all classes need of the game.
@@ -70,7 +70,7 @@ where
         + FormFacts
         + Pipboy
         + Screen
-        + Services
+        + TimeAndChance
         + Shooting
         + StoryTeller
         + Talk

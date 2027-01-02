@@ -1,6 +1,6 @@
 //! Functions of `Activator`: what one can use in the world.
 
-use f4_forms::activator;
+use f4_forms::{FormId, activator};
 use f4_script::{Call, Natives, Object};
 
 use super::{Basics, classes::Activator, number};
@@ -17,9 +17,10 @@ fn is_radio<W: Basics>(_: &mut Call<'_>, world: &mut W, activator: Object<Activa
 }
 
 /// What a form has of an activator. Scripts also know plants, furniture, terminals and things that talk as such.
-fn activator_of(world: &impl Basics, id: f4_forms::FormId) -> Option<&activator::Activator> {
+fn activator_of(world: &impl Basics, id: FormId) -> Option<&activator::Activator> {
     let forms = world.forms();
-    None.or_else(|| forms.activators.get(id).map(|form| &form.data))
+    let activator = forms.activators.get(id).map(|form| &form.data);
+    activator
         .or_else(|| forms.furniture.get(id).map(|form| &form.data.activator))
         .or_else(|| forms.terminals.get(id).map(|form| &form.data.furniture.activator))
         .or_else(|| forms.flora.get(id).map(|form| &form.data.activator))

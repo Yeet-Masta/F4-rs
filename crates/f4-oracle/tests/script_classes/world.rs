@@ -22,7 +22,7 @@ use f4_gameplay::{
         message::{Help, Screen},
         terminal::Pipboy,
         topic::Talk,
-        utility::{Pause, Services, Setting},
+        utility::{Pause, Setting, TimeAndChance},
         weapon::{HandPlace, Shooting, Shot},
     },
 };
@@ -294,7 +294,7 @@ impl Talk for World {
     }
 }
 
-impl Services for World {
+impl TimeAndChance for World {
     fn calendar(&self) -> &Calendar {
         &self.calendar
     }
