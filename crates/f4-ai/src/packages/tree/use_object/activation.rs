@@ -298,7 +298,7 @@ impl Goal {
         }
     }
 
-    fn object(self, person: &impl User) -> Option<Link<Any>> {
+    pub(in super::super) fn object(self, person: &impl User) -> Option<Link<Any>> {
         match self {
             Self::Input(input) => person.target(input)?.object,
             Self::Only(only) => person.presence(only?)?.base,

@@ -266,7 +266,7 @@ impl Traveler for Ours<'_> {
     fn is_sky_marker(&self, reference: ReferenceKey) -> bool {
         world(|world| world.sky_marker == handle(Some(reference)))
     }
-    fn has_time_to_search(&self) -> bool {
+    fn has_time_to_search(&mut self) -> bool {
         has_time()
     }
     fn count_search(&mut self) {

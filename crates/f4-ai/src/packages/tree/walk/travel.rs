@@ -157,7 +157,7 @@ pub trait Traveler: Walker {
 
     /// Whether there is still time for a search for a way in this frame. Unlike with [`Walker::may_search`], it does not
     /// count yet.
-    fn has_time_to_search(&self) -> bool;
+    fn has_time_to_search(&mut self) -> bool;
 
     /// Counts a search for a way.
     fn count_search(&mut self);

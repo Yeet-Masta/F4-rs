@@ -16,6 +16,7 @@ pub mod saves;
 pub mod simple;
 pub mod use_object;
 pub mod walk;
+pub mod whole;
 
 use f4_core::random::Random;
 use f4_forms::{
