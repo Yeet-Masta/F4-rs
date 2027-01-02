@@ -657,6 +657,7 @@ dependencies = [
  "f4-world",
  "flate2",
  "glam",
+ "half",
  "libc",
  "naga",
  "object",

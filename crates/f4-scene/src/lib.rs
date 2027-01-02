@@ -5,6 +5,7 @@
 
 pub mod cell;
 pub mod collision;
+pub mod decals;
 pub mod distant;
 pub mod facing;
 pub mod grass;
@@ -16,6 +17,7 @@ pub mod mesh;
 pub mod model;
 pub mod particles;
 pub mod sky;
+pub mod temporary;
 #[cfg(test)]
 mod testing;
 pub mod water;
