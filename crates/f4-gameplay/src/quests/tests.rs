@@ -489,11 +489,11 @@ fn quests_that_run_once_do_not_begin_again() {
 }
 
 /// A game in which two quests can begin when the player gets a level, one after the other, as often as all had their turn.
-fn game_with_story() -> Game {
+fn game_with_story(quest_flags: u16) -> Game {
     const ALL_BEFORE_REPEATING: u32 = 1 << 16;
     const TOP: FormId = FormId(0xc00);
     const LIST: FormId = FormId(0xc01);
-    let quest = |id| quest(id, 0, 0, &[field(b"ENAM", b"LEVL")]);
+    let quest = |id| quest(id, quest_flags, 0, &[field(b"ENAM", b"LEVL")]);
     let list = [
         number(b"PNAM", TOP.0),
         number(b"DNAM", ALL_BEFORE_REPEATING),
@@ -511,7 +511,7 @@ fn game_with_story() -> Game {
 
 #[test]
 fn events_begin_the_quests_of_a_list_in_turn() {
-    let mut game = game_with_story();
+    let mut game = game_with_story(0);
     game.facts.days = 1.0;
     let event = Event { kind: EventKind::named(*b"LEVL").unwrap(), told: vec![Told::Number(2)] };
     for expected in [QUEST, OTHER, QUEST] {
@@ -529,8 +529,49 @@ fn events_begin_the_quests_of_a_list_in_turn() {
 }
 
 #[test]
+fn quests_that_run_once_get_no_second_turn() {
+    const RUNS_ONCE: u16 = 1 << 8;
+    let mut game = game_with_story(RUNS_ONCE);
+    game.facts.days = 1.0;
+    let event = Event { kind: EventKind::named(*b"LEVL").unwrap(), told: vec![Told::Number(2)] };
+    for expected in [&[QUEST][..], &[OTHER], &[]] {
+        game.quests.tell(event.clone());
+        game.go_on();
+        assert_eq!(game.quests.running(), expected);
+        expected.iter().for_each(|&quest| game.quests.stop(quest));
+        game.go_on();
+    }
+}
+
+#[test]
+fn a_quest_keeps_each_reference_once() {
+    let fields = [
+        number(b"ALST", 0),
+        is_good(),
+        field(b"ALED", []),
+        number(b"ALST", 1),
+        number(b"FNAM", 1 << 1),
+        field(b"ALED", []),
+    ];
+    let mut game = Game::new(&[quest(QUEST, 0, 0, &fields)]);
+    game.facts.good.insert(FRIEND);
+    assert_eq!(game.with(|quests, with| quests.start_now(QUEST, with)), Start::Begins);
+    game.quests.requests.clear();
+    let second = AliasId { quest: QUEST, number: 1 };
+    let keep = |reference| Request::Keep { quest: QUEST, reference };
+    let let_go = |reference| Request::LetGo { quest: QUEST, reference };
+    // The friend is already being loaded for the first alias.
+    game.with(|quests, with| quests.force_reference(second, FRIEND, with));
+    assert!(!game.quests.requests.contains(&keep(FRIEND)));
+    game.with(|quests, with| quests.force_reference(second, ENEMY, with));
+    assert!(game.quests.requests.contains(&keep(ENEMY)) && !game.quests.requests.contains(&let_go(FRIEND)));
+    game.with(|quests, with| quests.clear_reference(second, with));
+    assert!(game.quests.requests.contains(&let_go(ENEMY)));
+}
+
+#[test]
 fn events_wait_if_there_is_no_time() {
-    let mut game = game_with_story();
+    let mut game = game_with_story(0);
     let event = Event { kind: EventKind::named(*b"LEVL").unwrap(), told: vec![Told::Number(2)] };
     game.quests.tell(event);
     game.with(|quests, with| quests.update(|| false, with));
