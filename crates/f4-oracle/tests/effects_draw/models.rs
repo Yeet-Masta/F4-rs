@@ -102,14 +102,14 @@ fn all_models_hang_on_somebody() {
 
 /// The mesh as often as it has sequences. Each time another has the name that the game starts.
 fn with_sequences(mesh: &Nif) -> impl Iterator<Item = Nif> {
-    (0..mesh.blocks.len()).filter_map(|number| {
-        matches!(mesh.blocks[number], Block::NiControllerSequence(_)).then(|| {
-            let mut mesh = mesh.clone();
-            if let Block::NiControllerSequence(sequence) = &mut mesh.blocks[number] {
-                sequence.name = Name::new(SEQUENCE);
-            }
-            mesh
-        })
+    let sequences = mesh.blocks.iter().enumerate();
+    let sequences = sequences.filter(|(_, block)| matches!(block, Block::NiControllerSequence(_)));
+    sequences.map(|(number, _)| {
+        let mut mesh = mesh.clone();
+        if let Block::NiControllerSequence(sequence) = &mut mesh.blocks[number] {
+            sequence.name = Name::new(SEQUENCE);
+        }
+        mesh
     })
 }
 
