@@ -167,22 +167,18 @@ impl Whereabouts {
         const PART: f32 = 0.5;
         const LEAST: f32 = 15.0;
 
-        let goal = if self.warning_radius.is_some() {
-            PostGoal::WarningPlace
-        } else {
-            let reference = match self.place.map(|(place, _)| place) {
-                Some(PlaceChoice::Start) => None,
-                Some(PlaceChoice::Here) => Some(Some(person)),
-                Some(PlaceChoice::Linked(_)) => Some(self.at_place),
-                Some(_) => Some(self.at_place.or(self.chosen.filter(|_| !interrupts))),
-                None => Some(None),
-            };
-            match reference {
-                None => PostGoal::Start,
-                Some(reference) => PostGoal::Reference(reference.or(self.target)?),
-            }
+        let radius = (self.radius() * PART).max(LEAST);
+        if self.warning_radius.is_some() {
+            return Some(Post { goal: PostGoal::WarningPlace, radius });
+        }
+        let reference = match self.place.map(|(place, _)| place) {
+            Some(PlaceChoice::Start) => return Some(Post { goal: PostGoal::Start, radius }),
+            Some(PlaceChoice::Here) => Some(person),
+            Some(PlaceChoice::Linked(_)) => self.at_place,
+            Some(_) => self.at_place.or(self.chosen.filter(|_| !interrupts)),
+            None => None,
         };
-        Some(Post { goal, radius: (self.radius() * PART).max(LEAST) })
+        Some(Post { goal: PostGoal::Reference(reference.or(self.target)?), radius })
     }
 }
 

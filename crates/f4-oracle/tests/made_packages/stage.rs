@@ -372,6 +372,8 @@ pub struct Things {
     process: Object,
     /// What an actor has in the hand, for each kind of arms.
     weapons: Object,
+    /// All references and rooms as they were at the beginning, by their words of four bytes.
+    beginnings: Vec<(Object, Vec<u32>)>,
 }
 
 static THINGS: OnceLock<Things> = OnceLock::new();
@@ -410,9 +412,17 @@ fn make_things(game: &Game) -> Things {
     let (mut objects, mut handles) = (Vec::new(), Vec::new());
     for place in 0..COUNT {
         let is_person = place < PEOPLE;
-        let object = make(if is_person { PlacedPerson::TAG } else { PlacedObject::TAG }, id(place));
+        let mut object = make(if is_person { PlacedPerson::TAG } else { PlacedObject::TAG }, id(place));
+        if place == PLAYER {
+            // The player is a person with more to remember.
+            let player = room(PLAYER_SIZE / 8);
+            (0..PERSON_SIZE / 8).for_each(|at| write(player, at * 8, read::<u64>(object, at * 8)));
+            // Here the game also has by which handle it knows somebody, and the copy is somebody else.
+            write(player, HOLDERS, 0_u32);
+            object = player;
+        }
         // Nothing here ever lets go of the last one.
-        write(object, 0x28, read::<u32>(object, 0x28) + KEEP);
+        write(object, HOLDERS, read::<u32>(object, HOLDERS) + KEEP);
         let mut handle = 0;
         call!(game, 0x1_4041_1410, fn(Object, &mut u32) -> Object, object, &mut handle);
         assert_ne!(handle, 0);
@@ -421,7 +431,34 @@ fn make_things(game: &Game) -> Things {
         let reference = if is_person { Reference::actor(id(place)) } else { Reference::object(id(place)) };
         keys.push(references.add(reference).unwrap());
     }
-    Things { keys, objects, handles, rooms, process: room(0x40), weapons: room(0x10) }
+    let sizes = (0..COUNT).map(|place| match place {
+        PLAYER => PLAYER_SIZE,
+        0..PEOPLE => PERSON_SIZE,
+        _ => OBJECT_SIZE,
+    });
+    let all = objects.iter().copied().zip(sizes).chain(rooms.map(|room| (room, ROOM_SIZE)));
+    let beginnings = all.map(|(object, size)| (object, (0..size / 4).map(|at| read(object, at * 4)).collect()));
+    let beginnings = beginnings.collect();
+    Things { keys, objects, handles, rooms, process: room(0x40), weapons: room(0x10), beginnings }
+}
+
+/// Where a reference has how many hold on to it.
+const HOLDERS: usize = 0x28;
+
+/// The sizes of what the game makes, in bytes.
+const PERSON_SIZE: usize = 0x490;
+const PLAYER_SIZE: usize = 0xe10;
+const OBJECT_SIZE: usize = 0x110;
+const ROOM_SIZE: usize = 0xf0;
+
+/// Makes all references and rooms what they were at the beginning, whatever the test before this one did with them.
+fn begin_anew() {
+    // How many hold on to them goes on.
+    for (object, words) in &things().beginnings {
+        for (place, word) in words.iter().enumerate().filter(|(place, _)| place * 4 != HOLDERS) {
+            write(*object, place * 4, *word);
+        }
+    }
 }
 
 /// What others answer the game.
@@ -585,6 +622,7 @@ pub fn stage() -> MutexGuard<'static, Game> {
         write(PLAYER_HANDLE, 0, things().handles[PLAYER]);
         write(SAVING, 0, room(0x40));
     });
+    begin_anew();
     game
 }
 
