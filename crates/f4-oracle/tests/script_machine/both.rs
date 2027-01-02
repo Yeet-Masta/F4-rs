@@ -420,8 +420,6 @@ impl<'a> Both<'a> {
         };
         let theirs =
             self.original.log().into_iter().map(|(severity, text)| format!("{severity} {text}").to_lowercase());
-        // Warnings about how the editor shows things are not ported.
-        let theirs = theirs.filter(|text| !text.contains("order info") && !text.contains("group info"));
         let (mut their_forms, theirs): (Vec<_>, Vec<_>) = theirs.partition(is_from_a_form);
         let (theirs, mut their_links): (Vec<_>, Vec<_>) = theirs.into_iter().partition(is_from_a_run);
 
@@ -449,7 +447,8 @@ impl<'a> Both<'a> {
         for text in &mut their_links {
             let message = text.split_once(' ').unwrap().1;
             // Those about a file begin with its name.
-            *text = message.rsplit_once("made up : error: ").map_or(message, |(_, message)| message).to_owned();
+            let found = ["made up : error: ", "made up : warning: "].iter().find_map(|mark| message.rsplit_once(mark));
+            *text = found.map_or(message, |(_, message)| message).to_owned();
         }
         for text in our_links.iter_mut().chain(&mut their_links) {
             // Which of two states comes first depends on where the original has their names in memory.

@@ -2,11 +2,20 @@
 
 use f4_core::name::Name;
 
+use super::{BindProblem, LinkWarning};
+
 /// Something that is wrong with a compiled script, as the original says it.
 ///
-/// The class cannot be used then, but for [`NoVariable`](Self::NoVariable).
+/// The class cannot be used then, but for [`NoVariable`](Self::NoVariable), [`Odd`](Self::Odd) and
+/// [`Native`](Self::Native).
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum LinkProblem {
+    /// Something does not fit that is only there for people.
+    #[error(transparent)]
+    Odd(#[from] LinkWarning),
+    /// A function of the game and the script do not fit each other.
+    #[error(transparent)]
+    Native(#[from] BindProblem),
     /// There is no script for a class.
     #[error("Cannot open store for class \"{0}\", missing file?")]
     Missing(Name),
