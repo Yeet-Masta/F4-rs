@@ -227,7 +227,7 @@ const OTHER_INTROS: (&str, &str) = (
 );
 /// The video behind the menu.
 const BACKGROUND: &str = "MainMenuLoop.bk2";
-/// The music of the page with mods, in the folder of `MUSIC`'s parent: one of these at random.
+/// The music of the page with mods: one of these at random.
 const MOD_MUSIC: [&str; 14] = [
     r"\Data\Music\MUS_Explore_Coast_Day_01.xwm",
     r"\Data\Music\MUS_Explore_Coast_Day_02.xwm",
@@ -284,7 +284,6 @@ impl MainMenu {
                 reach.engine.play_video(video);
             }
         } else {
-            self.is_ready = false;
             self.tell("SetToSplashScreen", &[], reach);
             self.tell("SetAllowSkip", &[self.can_skip.into(), true.into()], reach);
         }

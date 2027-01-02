@@ -37,13 +37,14 @@ The branch begins at `claude/2-train14`.
 
 ## How it was compared (C1)
 
-`crates/f4-oracle/tests/menu_start/`, with the game's own `PauseMenu`, `MainMenu` and `CreditsMenu` in the real movies in Scaleform. About 110 functions of the rest of the game are stand-ins that write down what they are asked. Our menus run through `Stack`, with a `Host` that writes the same lines. After each step these have to be the same: what the movie called and which answer it got, in order; what was asked of the game; 37 settings; and after every fourth step all places, sizes, colors, texts and the focus in the movie, and the areas that are colored and darkened. All saves are made up.
+`crates/f4-oracle/tests/menu_start/`, with the game's own `PauseMenu`, `MainMenu` and `CreditsMenu` in the real movies in Scaleform. About 110 functions of the rest of the game are stand-ins that write down what they are asked. Our menus run through `Stack`, with a `Host` that writes the same lines. After each step these have to be the same: whether the menu is open and drawn, what the movie called and which answer it got, in order; what was asked of the game; 37 settings; and after every fourth step all places, sizes, colors, texts and the focus in the movie, and the areas that are colored and darkened. All saves are made up.
 
 | Test | What is equal |
 |---|---|
 | `players_do_the_same_in_both` | 8 random players, or others with `F4_MENU_GAMES=1..200`. They choose entries, change all 28 settings, save, load, delete, look at characters and help, quit, answer questions, and change their minds |
 | `players_do_the_same_in_the_main_menu` | 4 players, with the first picture, going on, new games, add-ons, credits, and games that could not be loaded |
 | `the_menu_opens_the_same`, `the_main_menu_opens_the_same` | How they open and close, with and without the entry for mods |
+| `any_key_ends_the_first_picture`, `every_difficulty_follows_every_other` | Each key at the first picture. All 49 pairs of difficulties, with both answers to the question about survival |
 | `the_credits_go_by_the_same` | A made-up file, until the menu closes itself |
 | `the_menus_are_of_the_same_kind`, `the_settings_begin_the_same` | Features, depth, names of functions, and what each setting is at first |
 | `each_line_names_its_own_save` | A fault of the original, and that ours does not have it |
