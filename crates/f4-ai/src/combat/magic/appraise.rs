@@ -1,6 +1,10 @@
 //! What magic is worth in a fight, and how somebody would use it.
 
-use f4_forms::{Any, Link, actor_value::ActorValue, magic::Archetype, magic::Delivery};
+use f4_forms::{
+    Any, Link,
+    actor_value::ActorValue,
+    magic::{Archetype, Delivery, MagicEffect},
+};
 use f4_world::ActorKey;
 
 use super::{KnownEffect, KnownMagic, LeastTimes, Mage, Rules, Source, view::value_of};
@@ -194,8 +198,6 @@ pub fn appraise(object: Object, target: Option<ActorKey>, mage: &impl Mage, rule
 
 /// For how many seconds an effect counts. While it fades out, it counts for a part of them.
 fn weigh_time(magic: &KnownMagic<'_>, effect: &KnownEffect<'_>, rules: &Rules) -> f32 {
-    use f4_forms::magic::MagicEffect;
-
     let seconds = if magic.is_held() {
         rules.casting.held_worth
     } else {
@@ -267,6 +269,7 @@ fn is_affordable(object: Object, cost: f32, mage: &impl Mage) -> bool {
 pub fn knows_enough(spell: Link<Any>, fighter: ActorKey, mage: &impl Mage) -> bool {
     mage.magic(Object::plain(spell)).is_none_or(|magic| {
         magic.effects.iter().all(|effect| {
+            // The original takes it for a number with a sign.
             let least = effect.base.least_skill as i32 as f32;
             effect.base.skill.is_none_or(|skill| mage.value(fighter, skill) >= least)
         })

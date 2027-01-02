@@ -18,7 +18,7 @@ use proptest::prelude::*;
 
 use super::{
     fighter::fighter,
-    original::{Theirs, call, function, item_in_hands, keep_aim, our_timers, read, slot, whom, write},
+    original::{Theirs, call, empty_caster, function, item_in_hands, keep_aim, our_timers, read, slot, whom, write},
     ours::{Case, Ours, look_around, moment},
     rules::rules,
     saves,
@@ -175,12 +175,13 @@ fn walk(
     assert_eq!(ours.thing.category as u32, category, "{case:?}");
 
     let make = function(their_item, slot::item::MAKE_CASTER);
-    let their_plan = call!(make, fn(usize) -> usize, their_item);
+    let mut their_plan = call!(make, fn(usize) -> usize, their_item);
     write(their_plan, 8, 1000_u32);
     let mut plan = Plan::new(ours.item, &ours.thing, &ours).unwrap();
     assert_eq!(plan.caster(), case.caster);
     let type_number = call!(function(their_plan, TYPES), fn(usize) -> u32, their_plan);
     assert_eq!(plan.class().0, type_number, "{case:?}");
+    assert_eq!(category, call!(function(their_plan, slot::CATEGORY), fn(usize) -> u32, their_plan), "{case:?}");
 
     // Somebody who wakes the dead always has an aim, as the magic goes to others.
     let mut their_aim = Object::new(0xd0);
@@ -287,6 +288,8 @@ fn walk(
                 let data = saves::theirs(game, function(their_plan, slot::SAVE), their_plan);
                 plan = saves::load_plan(plan.class(), &data, &mut ours, clock);
                 keep_aim(their_aim.address());
+                their_plan = empty_caster(case.caster);
+                write(their_plan, 8, 1000_u32);
                 saves::load_theirs(game, function(their_plan, slot::LOAD), their_plan, &data);
                 true
             }

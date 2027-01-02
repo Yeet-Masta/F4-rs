@@ -3,7 +3,12 @@
 use std::f32::consts::{FRAC_PI_2, PI};
 
 use f4_core::random::Random;
-use f4_forms::{Any, Link, actor_value::ActorValue, combat::EquipSlot, magic::Archetype, magic::Delivery};
+use f4_forms::{
+    Link,
+    actor_value::ActorValue,
+    combat::EquipSlot,
+    magic::{Archetype, Delivery},
+};
 use f4_world::{
     ActorKey,
     time::{Clock, Timer},
@@ -461,7 +466,9 @@ impl<'a, M: Mage> View<'a, M> {
             let is_near = match progress {
                 Progress::Ready | Progress::Starting => true,
                 Progress::Charging => has_ward,
-                _ => false,
+                Progress::Idle | Progress::Requested | Progress::Releasing | Progress::Hitting | Progress::Failed => {
+                    false
+                }
             };
             let flying = magic.filter(|magic| is_near && magic.is_hostile() && magic.delivery == Some(Delivery::Aimed));
             flying.and_then(|magic| magic.projectile).is_some_and(|projectile| {
@@ -503,11 +510,4 @@ pub(super) fn restriction(caster: Caster) -> Option<Key<Timer>> {
 pub(super) fn value_of(purse: Purse) -> Link<ActorValue> {
     let (Purse::Value(value) | Purse::Charge(value)) = purse;
     value
-}
-
-/// The form of what has magic in it.
-impl From<Charm> for Link<Any> {
-    fn from(charm: Charm) -> Self {
-        charm.object.form
-    }
 }

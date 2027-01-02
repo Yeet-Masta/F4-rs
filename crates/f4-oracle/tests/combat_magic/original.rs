@@ -450,7 +450,8 @@ fn replace_functions(game: &mut Game) {
         };
     }
     replace! {
-        0x1_4007_0090 => conditions, 0x1_40c6_ac00 => archetype_agrees, 0x1_40c7_3650 => purse,
+        // `atexit`, which is for the end of the program.
+        0x1_4293_6bcc => nothing, 0x1_4007_0090 => conditions, 0x1_40c6_ac00 => archetype_agrees, 0x1_40c7_3650 => purse,
         0x1_40c7_37e0 => is_paid_while_held, 0x1_4007_8da0 => cost, 0x1_4066_6140 => cost_for_both,
         0x1_40c6_62d0 => current_cost, 0x1_40d7_a100 => part, 0x1_4123_b7b0 => offense, 0x1_4123_b710 => defense,
         0x1_40df_7790 => is_crippled, 0x1_40c7_3b00 => can_be_woken, 0x1_40d8_fc20 => can_be_disarmed,
@@ -493,11 +494,19 @@ fn prepare(game: &mut Game) {
     const MAKE_FINDER: usize = 0x1_4105_4240;
     /// Angles that the original works out when it starts: 1 degree first, then 15, 90 and 120.
     const ANGLES: [usize; 4] = [0x1_42ab_9dc0, 0x1_42ab_9da0, 0x1_42ab_9de0, 0x1_42ab_9d80];
+    /// What makes the keys of [`RESTRICTIONS`] when the original starts.
+    const KEYS: [usize; 7] =
+        [0x1_42ab_9f90, 0x1_42ab_a110, 0x1_42ab_a090, 0x1_42ab_9e10, 0x1_42ab_9f10, 0x1_42ab_9e90, 0x1_42ab_a010];
     static PREPARED: Once = Once::new();
     PREPARED.call_once(|| {
         replace_functions(game);
         let finder = Object::new(0x40);
         call!(FILL_TABLE, fn(),);
+        for (init, (key, ours)) in KEYS.into_iter().zip(RESTRICTIONS) {
+            call!(init, fn(),);
+            // SAFETY: a key has its name behind its functions.
+            assert_eq!(unsafe { game.text(key + 8) }, ours.name());
+        }
         for angle in ANGLES {
             call!(angle, fn(),);
         }
@@ -532,6 +541,7 @@ pub mod slot {
     pub const CLASS: usize = 2;
     pub const SAVE: usize = 3;
     pub const LOAD: usize = 4;
+    pub const CATEGORY: usize = 5;
     pub const CAN_BEGIN: usize = 6;
     pub const MUST_STOP: usize = 7;
     pub const CHANCE: usize = 8;
@@ -548,6 +558,30 @@ pub mod slot {
         pub const MAKE_CASTER: usize = 21;
         pub const MAGIC: usize = 22;
     }
+}
+
+/// Makes an empty caster, as the game does before it reads one from a save.
+pub fn empty_caster(caster: Caster) -> usize {
+    /// `BSTDerivedCreator::Create` for each, in the order of their names.
+    const CREATE: [usize; 16] = [
+        0x1_4107_b640,
+        0x1_4107_b6b0,
+        0x1_4107_b720,
+        0x1_4107_b790,
+        0x1_4107_b800,
+        0x1_4107_b870,
+        0x1_4107_b8e0,
+        0x1_4107_b950,
+        0x1_4107_b9e0,
+        0x1_4107_ba50,
+        0x1_4107_bad0,
+        0x1_4107_bb50,
+        0x1_4107_bbc0,
+        0x1_4107_bc30,
+        0x1_4107_bca0,
+        0x1_4107_bd10,
+    ];
+    call!(CREATE[caster as usize], fn(usize) -> usize, 0)
 }
 
 /// A virtual function of an object.

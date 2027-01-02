@@ -5,7 +5,7 @@ use f4_forms::{FormId, Link, magic::Casting};
 use f4_save::{Reader, Writer};
 use f4_world::time::{Clock, Timer};
 
-use super::{Mage, Progress, Spell, Turn};
+use super::{Mage, Progress, Source, Spell, Turn};
 use crate::combat::{
     board::{load_timer, save_timer},
     controller::{KeptKey, Loaded, Saved, Things},
@@ -276,7 +276,12 @@ impl Held {
                     spell.stop(turn);
                     return Next::Ascend;
                 }
-                _ => {}
+                Progress::Requested
+                | Progress::Charging
+                | Progress::Starting
+                | Progress::Releasing
+                | Progress::Hitting
+                | Progress::Failed => {}
             }
             return Next::Stay;
         }
@@ -320,10 +325,10 @@ fn wait_for_both_hands(spell: &Spell, turn: &mut Turn<'_, impl Mage>) -> Next {
     if !spell.is_in_both(turn) {
         return Next::Fail;
     }
-    if turn.moment.mage.cast_now(super::Source::Right).is_some() {
+    if turn.moment.mage.cast_now(Source::Right).is_some() {
         spell.free_right_hand(turn);
         Next::Stay
-    } else if turn.moment.mage.can_cast(super::Source::Right) {
+    } else if turn.moment.mage.can_cast(Source::Right) {
         Next::Descend
     } else {
         Next::Stay

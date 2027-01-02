@@ -11,7 +11,10 @@ use f4_ai::combat::{
     magic::{KnownEffect, KnownMagic, Progress, Source, With},
     weapons::magic::Vessel,
 };
-use f4_forms::{FormId, Link};
+use f4_forms::{
+    FormId, Link,
+    magic::{Delivery, MagicEffect},
+};
 use f4_gameplay::magic::{Costs, MagicItem, Source as Record, Traits};
 use f4_world::ActorKey;
 use glam::Vec3;
@@ -64,6 +67,8 @@ pub struct Book {
     /// The numbers of all of it, in order.
     pub all: Vec<FormId>,
     spells: Vec<FormId>,
+    /// Spells that fly at somebody and hurt them.
+    attacks: Vec<FormId>,
     enchantments: Vec<FormId>,
     potions: Vec<FormId>,
     /// Where the game has magic and other forms, and which form is where.
@@ -104,7 +109,14 @@ impl Book {
         let spells = of(|source| matches!(source, Record::Spell(_)));
         let enchantments = of(|source| matches!(source, Record::Enchantment(_)));
         let potions = of(|source| matches!(source, Record::Ingestible(_)));
-        Self { world, items, all, spells, enchantments, potions, addresses, numbers, costs: Costs::default() }
+        let costs = Costs::default();
+        let is_attack = |id: &FormId| {
+            let item = &items[id];
+            let flies = item.delivery() == Some(Delivery::Aimed) && item.main_effect(&costs).is_some();
+            flies && item.effects.iter().any(|effect| effect.base.data.flags & MagicEffect::IS_HOSTILE != 0)
+        };
+        let attacks = spells.iter().copied().filter(is_attack).collect();
+        Self { world, items, all, spells, attacks, enchantments, potions, addresses, numbers, costs }
     }
 
     /// The owner's plugins.
@@ -462,7 +474,11 @@ impl Scene {
     /// What somebody casts.
     pub fn casts(&self, person: usize, source: usize) -> (Option<FormId>, Progress) {
         let has_any = self.yes("casts", 0.5, (person, source));
-        let magic = has_any.then(|| self.one("casts what", &self.book.all, (person, source)));
+        // Wards are against magic that flies, of which there would be little by chance.
+        let attacks = &self.book.attacks;
+        let is_attack = person != ME && !attacks.is_empty() && self.yes("attacks", 0.6, (person, source));
+        let all = if is_attack { attacks } else { &self.book.all };
+        let magic = has_any.then(|| self.one("casts what", all, (person, source)));
         let is_begun = person == ME && self.begun[source];
         // The fighter often has free hands. Otherwise they would rarely cast anything.
         if person == ME && !is_begun && self.yes("rests", 0.6, source) {

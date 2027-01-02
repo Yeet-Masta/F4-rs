@@ -6,7 +6,7 @@ use f4_forms::{
     magic::{Casting, Delivery},
 };
 use f4_save::{Reader, Writer};
-use f4_world::time::Clock;
+use f4_world::{ActorKey, time::Clock};
 
 use super::{Mage, Moment, Plan, Plans, Progress, Source};
 use crate::combat::{
@@ -52,7 +52,7 @@ impl Spell {
         let projectile = match magic.delivery {
             Some(Delivery::Aimed) => Some(magic.projectile),
             Some(Delivery::TargetActor) => Some(None),
-            _ => None,
+            Some(Delivery::Caster | Delivery::Touched | Delivery::TargetLocation) | None => None,
         };
         let aim = projectile.map(|projectile| {
             let shot = moment.mage.shot(projectile, form, source, item.max_range());
@@ -156,7 +156,7 @@ impl Spell {
         target.is_none() || target != turn.moment.fighter.target() || turn.moment.fighter.state.target.report.is_known
     }
 
-    fn target(&self, turn: &Turn<'_, impl Mage>) -> Option<f4_world::ActorKey> {
+    fn target(&self, turn: &Turn<'_, impl Mage>) -> Option<ActorKey> {
         turn.plans.get(self.plan?)?.target(turn.moment.view())
     }
 
