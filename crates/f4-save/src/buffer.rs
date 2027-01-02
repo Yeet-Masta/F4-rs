@@ -261,6 +261,20 @@ mod tests {
     }
 
     #[test]
+    fn parts_have_their_length_in_front() {
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        writer.form(FormId(0x0100_0800));
+        writer.sized(|part| {
+            part.form(FormId(0x0200_0800));
+            part.sized(|part| part.bytes([7; 64]));
+        });
+        // 64 bytes need a count of two bytes, and so do all 69 of them together.
+        let data = [&[0, 0, 1, 0x15, 0x01, 0, 0, 2, 0x01, 0x01][..], &[7; 64]].concat();
+        assert_eq!(writer.finish(), data);
+    }
+
+    #[test]
     fn three_bytes_stand_for_a_form() {
         let (data, list) = write(&[0x14, 0xff00_0801, 0x0100_0800, 0, 0x0200_0800, 0x0100_0800]);
         assert_eq!(data, [[0x40, 0, 0x14], [0x80, 0x08, 0x01], [0, 0, 1], [0, 0, 0], [0, 0, 2], [0, 0, 1]]);

@@ -94,13 +94,13 @@ fn compare(book: &'static Book, seeds: std::ops::Range<u32>) -> [u32; 16] {
 #[test]
 #[ignore = "needs the game's executable and plugins"]
 fn magic_of_the_game_is_worth_the_same() {
-    let counts = compare(Book::real(), 0..4);
+    let counts = compare(Book::real(), 0..8);
     assert!(counts.iter().filter(|&&count| count > 0).count() >= 8, "{counts:?}");
 }
 
 #[test]
 #[ignore = "needs the game's executable"]
 fn made_up_magic_is_worth_the_same() {
-    let counts = compare(Book::made_up(), 0..10);
+    let counts = compare(Book::made_up(), 0..20);
     assert!(counts.iter().all(|&count| count > 20), "{counts:?}");
 }

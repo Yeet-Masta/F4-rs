@@ -205,9 +205,10 @@ impl Wielder for Ours {
     fn lasts_for_good(&self, _: Object, magic: &Magic) -> bool {
         magic.caster == Caster::Reanimate && magic.effect == Some(EFFECTS as u32 - 1)
     }
-    fn should_cast(&self, item: &Item, _: &Arms) -> bool {
+    fn should_cast(&self, item: &Item, arms: &Arms) -> bool {
         let slot = item.place.slot.map_or(FormId(0), |slot| slot.id);
-        scene(|scene| scene.should_cast(item.form().unwrap().id, slot))
+        let (ranges, best) = ([arms.nearest, arms.farthest], arms.best.map_or(0, |kind| kind as u32));
+        scene(|scene| scene.should_cast(item.form().unwrap().id, slot, ranges, best, arms.best_score))
     }
     fn price(&self, item: &Item) -> Option<Price> {
         scene(|scene| {

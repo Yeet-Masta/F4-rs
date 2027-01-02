@@ -391,7 +391,7 @@ fn walk(game: &mut Game, book: &'static Book, tree: &str, vessel: Vessel, seed: 
 }
 
 proptest! {
-    #![proptest_config(cases(8))]
+    #![proptest_config(cases(16))]
 
     #[test]
     #[ignore = "needs the game's executable"]

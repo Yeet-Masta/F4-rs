@@ -398,6 +398,17 @@ fn the_distance_says_which_weapon() {
 }
 
 #[test]
+fn magic_learns_of_the_other_weapons() {
+    let mut somebody = Somebody::new(&[KNIFE, RIFLE, BULLETS], 2_000.0);
+    let weapons = prepared(&mut somebody);
+    let arms = weapons.arms(&somebody);
+    assert_eq!((arms.nearest, arms.best), (2_000.0, Some(Kind::Ranged)));
+    assert_eq!(arms.best_score, weapons.item(weapons.current().items[0]).unwrap().score);
+    // The bullet flies 5,000 units.
+    assert!(arms.farthest > 2_000.0 && arms.farthest <= 5_000.0, "{}", arms.farthest);
+}
+
+#[test]
 fn hands_hold_one_thing_each() {
     // There is one knife for two hands.
     let mut somebody = Somebody::new(&[KNIFE], 60.0);

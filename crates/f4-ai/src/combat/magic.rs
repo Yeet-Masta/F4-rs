@@ -23,6 +23,8 @@ mod mage;
 mod plan;
 mod rules;
 mod tasks;
+#[cfg(test)]
+mod tests;
 mod view;
 
 pub use self::{

@@ -3,7 +3,7 @@
 use std::{
     collections::HashMap,
     fmt::Debug,
-    hash::{DefaultHasher, Hash, Hasher},
+    hash::{Hash, Hasher},
     sync::{LazyLock, Mutex, PoisonError},
 };
 
@@ -11,7 +11,6 @@ use f4_ai::combat::{
     magic::{KnownEffect, KnownMagic, Progress, Source, With},
     weapons::magic::Vessel,
 };
-use f4_core::random::Random;
 use f4_forms::{FormId, Link};
 use f4_gameplay::magic::{Costs, MagicItem, Source as Record, Traits};
 use f4_world::ActorKey;
@@ -184,6 +183,46 @@ impl Book {
     }
 }
 
+/// Chance that follows from what was hashed. A test asks for it some hundred times in each step, so it has to be fast
+/// without optimization as well.
+struct Dice(u64);
+
+impl Hasher for Dice {
+    fn write(&mut self, bytes: &[u8]) {
+        for part in bytes.chunks(8) {
+            let mut word = [0; 8];
+            word[..part.len()].copy_from_slice(part);
+            self.0 = (self.0.rotate_left(5) ^ u64::from_le_bytes(word)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        }
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+impl Dice {
+    /// SplitMix64.
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mixed = (self.0 ^ self.0 >> 30).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        let mixed = (mixed ^ mixed >> 27).wrapping_mul(0x94d0_49bb_1331_11eb);
+        mixed ^ mixed >> 31
+    }
+
+    fn unit(&mut self) -> f32 {
+        (self.next() >> 40) as f32 / (1 << 24) as f32
+    }
+
+    fn below(&mut self, limit: u32) -> u32 {
+        (self.next() % u64::from(limit)) as u32
+    }
+
+    fn between(&mut self, least: f32, most: f32) -> f32 {
+        least + self.unit() * (most - least)
+    }
+}
+
 /// What both sides see.
 pub struct Scene {
     pub book: &'static Book,
@@ -246,18 +285,18 @@ impl Scene {
         self.is_fleeing = random.below(6) == 0;
     }
 
-    fn dice(&self, key: impl Hash) -> Random {
-        let mut hasher = DefaultHasher::new();
+    fn dice(&self, key: impl Hash) -> Dice {
+        let mut hasher = Dice(0);
         (self.seed, self.step).hash(&mut hasher);
         key.hash(&mut hasher);
-        Random::new(hasher.finish() as u32)
+        hasher
     }
 
-    fn dice_for_all(&self, key: impl Hash) -> Random {
-        let mut hasher = DefaultHasher::new();
+    fn dice_for_all(&self, key: impl Hash) -> Dice {
+        let mut hasher = Dice(0);
         self.seed.hash(&mut hasher);
         key.hash(&mut hasher);
-        Random::new(hasher.finish() as u32)
+        hasher
     }
 
     /// Yes as often as `part` says.

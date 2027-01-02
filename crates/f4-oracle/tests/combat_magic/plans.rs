@@ -312,7 +312,7 @@ fn walk(
 }
 
 proptest! {
-    #![proptest_config(cases(12))]
+    #![proptest_config(cases(24))]
 
     #[test]
     #[ignore = "needs the game's executable"]
