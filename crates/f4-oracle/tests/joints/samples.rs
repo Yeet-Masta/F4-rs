@@ -1,9 +1,9 @@
 //! Joints of the owner's meshes, which can be changed before both worlds get them.
 
-use std::ops::Range;
+use std::{num::NonZero, ops::Range, sync::LazyLock};
 
 use f4_formats::{
-    archive::Archive,
+    archive::{Archive, Entry},
     hkx::{Object, Packfile},
     nif::{Block, Nif},
 };
@@ -101,40 +101,50 @@ fn start_of(data: &[u8], object: Object) -> usize {
     bytes - data.as_ptr() as usize
 }
 
-/// The data of all meshes of the base game that have joints of some kind, but no more than `most`.
+/// The data of meshes of the base game that have joints of some kind, but no more than `most`.
 pub fn with(kind: &str, most: usize) -> Vec<Sample> {
     with_all(&[kind], most)
 }
 
 /// The same for those that have objects of several classes. If `F4_ALL_JOINTS` is set, it takes all.
 pub fn with_all(classes: &[&str], most: usize) -> Vec<Sample> {
-    let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
+    static ALL: LazyLock<Vec<Sample>> = LazyLock::new(all);
+
     let most = if std::env::var_os("F4_ALL_JOINTS").is_some() { usize::MAX } else { most };
-    let mut samples = Vec::new();
-    for entry in archive.entries() {
-        let name = data::path_of(entry).to_ascii_lowercase();
-        if !name.ends_with(".nif") {
-            continue;
-        }
-        let bytes = archive.read(entry).unwrap();
-        // Most meshes have none, and reading them all takes long.
-        let has = |bytes: &[u8]| {
-            classes.iter().all(|class| bytes.windows(class.len()).any(|window| window == class.as_bytes()))
-        };
-        if !has(&bytes) {
-            continue;
-        }
-        let Ok(mesh) = Nif::read(&bytes) else { continue };
-        for block in &mesh.blocks {
-            let Block::BhkPhysicsSystem(system) = block else { continue };
-            let sample = Sample { name: name.to_string(), data: system.data.clone() };
-            if has(&sample.data) {
-                samples.push(sample);
-            }
-        }
-        if samples.len() >= most {
-            break;
-        }
-    }
-    samples
+    let fits = |sample: &&Sample| classes.iter().all(|class| has(&sample.data, class));
+    ALL.iter().filter(fits).take(most).cloned().collect()
+}
+
+/// Whether a file names a class.
+fn has(file: &[u8], class: &str) -> bool {
+    file.windows(class.len()).any(|window| window == class.as_bytes())
+}
+
+/// All meshes with joints, in the order of their archive.
+fn all() -> Vec<Sample> {
+    let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
+    let is_mesh = |entry: &&Entry| data::path_of(entry).to_ascii_lowercase().ends_with(".nif");
+    let entries: Vec<_> = archive.entries().iter().filter(is_mesh).collect();
+    let threads = std::thread::available_parallelism().map_or(1, NonZero::get);
+    let (archive, parts) = (&archive, entries.chunks(entries.len().div_ceil(threads)));
+    std::thread::scope(|scope| {
+        let read = |part: &[&Entry]| part.iter().flat_map(|entry| samples_of(archive, entry)).collect::<Vec<_>>();
+        let parts: Vec<_> = parts.map(|part| scope.spawn(move || read(part))).collect();
+        parts.into_iter().flat_map(|part| part.join().unwrap()).collect()
+    })
+}
+
+fn samples_of(archive: &Archive, entry: &Entry) -> Vec<Sample> {
+    /// All kinds of joints have this in the names of their classes.
+    const JOINT: &str = "ConstraintData";
+
+    let bytes = archive.read(entry).unwrap();
+    // Most meshes have none. Some are of newer versions, which the game does not read either.
+    let mesh = has(&bytes, JOINT).then(|| Nif::read(&bytes).ok()).flatten();
+    let blocks = mesh.map(|mesh| mesh.blocks).unwrap_or_default();
+    let systems = blocks.into_iter().filter_map(|block| match block {
+        Block::BhkPhysicsSystem(system) if has(&system.data, JOINT) => Some(system.data),
+        _ => None,
+    });
+    systems.map(|data| Sample { name: data::path_of(entry).to_string(), data: data.to_vec() }).collect()
 }
