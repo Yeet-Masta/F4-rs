@@ -256,7 +256,7 @@ impl Levels {
         if who.errand.running() == Some(Kind::Travel) {
             people.act(actor, Deed::RestartPackage);
         }
-        if self.minds[actor].is_led && who.is_leader_away {
+        if who.is_leader_away && self.mind(actor).is_some_and(|mind| mind.is_led) {
             self.lists.remove(actor, Attention::High);
         }
         people.act(actor, Deed::UpdateKnown);
@@ -286,7 +286,7 @@ impl Levels {
             return;
         }
         if from == Attention::High {
-            stop_all_but_little(actor, TO, people);
+            end_what_only_close_ones_do(actor, TO, people);
         }
         people.act(actor, Deed::UseDoor);
         end_interruption_nearly_out_of_sight(actor, people);
@@ -345,7 +345,7 @@ impl Levels {
             return;
         }
         if from == Attention::High {
-            stop_all_but_little(actor, TO, people);
+            end_what_only_close_ones_do(actor, TO, people);
         }
         let was_near = from <= Attention::MiddleHigh;
         if was_near {
@@ -399,7 +399,7 @@ impl Levels {
             return;
         }
         if from == Attention::High {
-            stop_all_but_little(actor, TO, people);
+            end_what_only_close_ones_do(actor, TO, people);
         }
         let was_near = from <= Attention::MiddleHigh;
         if was_near {
@@ -596,8 +596,7 @@ fn end_moving(actor: ActorKey, finds_path_in_sky: bool, who: &Mover, people: &mu
     }
 }
 
-/// Stops what only those do at whom the game looks most closely.
-fn stop_all_but_little(actor: ActorKey, to: Attention, people: &mut impl People) {
+fn end_what_only_close_ones_do(actor: ActorKey, to: Attention, people: &mut impl People) {
     let who = people.mover(actor);
     people.act(actor, Deed::StopTalking);
     people.act(actor, Deed::EndInterruption);
