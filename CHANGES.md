@@ -238,6 +238,13 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | `iSaveGameBackupCount` of 0, and a save over one with the same name | The old one stays, and the new one is left as `.tmp` | The new one takes its place | Who sets it | `older_versions_move_on` in `crates/f4-save/src/files/tests.rs` |
 | A newest save that is broken | The next one may get the number 0 | Goes on from the newest that can be read | Nobody | None |
 | `iAutoSaveCount` of 0 | Crashes | Cannot be: the setting is `NonZero` | Whoever reads the setting has to choose 1 | None |
+| What somebody is one of, or their voice, changes while only they are asked about (`GetIsID`, `GetIsVoiceType`) | Gives the last answer again until somebody else is asked about, or the perks of somebody are looked at | Looks each time | Nobody, or whoever waits for a condition that only then becomes true | `who_changes_is_somebody_else_at_once` in `crates/f4-oracle/tests/conditions_world/asking.rs` |
+| `IsKillerObject` about somebody dead of whom the game did not note how | Crashes | Is false | Nobody, unless a mod asks | None, as the original crashes |
+| `GetCommandLocationDistance` if nobody has a command, but the place of the last one is still there | Crashes | Is 0 | Nobody, unless a mod asks | None, as the original crashes |
+| `IsCellOwner` without a cell | Crashes | The cell has no owner | Nobody, unless a mod asks | None, as the original crashes |
+| `IsActivateChild` of things that use each other in a circle | Never ends | Answers | Mods that do so | `circles_come_to_an_end` in `crates/f4-oracle/tests/script_things/main.rs` |
+| `GetNthLinkedRef` with a high number, and links in a circle | Takes that many steps, for seconds | The same answer at once | Nobody, but for the time | `circles_come_to_an_end`, as above |
+| `SetLinkedRef` on something that an alias links to something else for the same keyword | What its own link led to goes on counting it as linked. What the alias links it to may forget it | The own link is forgotten, and no other | `GetLinkedRefChildren` and its relatives, for things in such aliases | `the_game_forgets_the_wrong_link` and `the_own_link_is_forgotten_although_an_alias_has_one` in `crates/f4-oracle/tests/script_things/main.rs` |
 
 ## Found, and not changed yet
 
