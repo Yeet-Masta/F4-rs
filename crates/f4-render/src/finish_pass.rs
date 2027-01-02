@@ -43,6 +43,19 @@ pub struct Finish {
     pub tint: [f32; 4],
 }
 
+/// A color that hides nothing.
+const NO_COLOR: [f32; 4] = [0.0; 4];
+
+/// Colors that lie over a whole picture: red, green and blue, and how much they hide, all from 0 to 1. Menus are not
+/// under them.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Covers {
+    /// What an image space modifier (`IMAD`) fades to, such as when somebody is hit or goes through a door.
+    pub fade: [f32; 4],
+    /// What a menu puts there, such as black while the game loads. This comes after the other one.
+    pub color: [f32; 4],
+}
+
 /// What the last image consists of.
 pub const SCREEN_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 
@@ -115,6 +128,33 @@ struct Step<'a> {
 /// Where these shaders find an image, and how they read it.
 type Source<'a> = (u32, &'a TextureView, &'a Sampler);
 
+impl<'a> Step<'a> {
+    /// Takes the shader of a group, which makes images with this format.
+    fn new(device: &Device, groups: &'a [ShaderGroup<'a>], group: usize, format: TextureFormat) -> Result<Self> {
+        let shader = groups.get(group).and_then(|group| group.pixel.first());
+        let missing = || Error::Unsupported(format!("a package without shaders in group {group}"));
+        let shader = shader.ok_or_else(missing)?;
+        Ok(Step { shader, pass: ScreenPass::new(device, shader, &[format], None, Area::Screen)? })
+    }
+
+    fn run(
+        &self,
+        (device, frame, commands): (&Device, &FrameBuffer, &mut CommandEncoder),
+        to: &TextureView,
+        constants: impl IntoIterator<Item = (usize, [f32; 4])>,
+        sources: &[Source<'_>],
+        usual: &Sampler,
+    ) -> Result<()> {
+        let mut values = Constants::new(self.shader, group::GEOMETRY);
+        constants.into_iter().for_each(|(constant, numbers)| values.set(constant, &numbers));
+        let textures: Vec<_> = sources.iter().map(|&(slot, image, _)| (slot, image)).collect();
+        let sampler = |slot| sources.iter().find(|&&(place, ..)| place == slot).map_or(usual, |&(.., sampler)| sampler);
+        let constants = vec![(group::GEOMETRY, values.values)];
+        let resources = Resources { frame, constants, textures: &textures, sampler: &sampler };
+        self.pass.draw(device, &mut begin(commands, &[to], None), None, &resources)
+    }
+}
+
 /// Finishes pictures.
 pub struct FinishPass<'a> {
     device: Device,
@@ -139,6 +179,12 @@ pub struct FinishPass<'a> {
     point: Sampler,
     /// Reads between pixels.
     smooth: Sampler,
+    /// Makes colors from light, and mixes them with another one.
+    curve_and_fade: Step<'a>,
+    /// Mixes all with a color.
+    cover: Step<'a>,
+    /// What lies over the picture.
+    pub covers: Covers,
     /// The brightness that the eye is used to, as an image with one pixel. It has seen nothing yet if there is none.
     used_to: Option<TextureView>,
 }
@@ -152,19 +198,16 @@ impl<'a> FinishPass<'a> {
     pub fn new(device: &Device, groups: &'a [ShaderGroup<'a>], frame: &FrameBuffer) -> Result<Self> {
         // The game numbers these groups as it makes their objects.
         const EXCHANGE: usize = 18;
+        const COVER: usize = 33;
         const CURVE: usize = 43;
+        const CURVE_AND_FADE: usize = 44;
         const SHRINK: usize = 46;
         const SHRINK_GRAY: usize = 47;
         const GRAY: usize = 48;
         const ADAPT: usize = 51;
         const SPREAD: usize = 64;
         const SPREAD_BRIGHT: usize = 81;
-        let step = |group: usize, format| -> Result<_> {
-            let shader = groups.get(group).and_then(|group| group.pixel.first());
-            let missing = || Error::Unsupported(format!("a package without shaders in group {group}"));
-            let shader = shader.ok_or_else(missing)?;
-            Ok(Step { shader, pass: ScreenPass::new(device, shader, &[format], None, Area::Screen)? })
-        };
+        let step = |group, format| Step::new(device, groups, group, format);
         let sampler = |filter| {
             device.create_sampler(&SamplerDescriptor {
                 mag_filter: filter,
@@ -185,6 +228,9 @@ impl<'a> FinishPass<'a> {
             exchange: step(EXCHANGE, SCREEN_FORMAT)?,
             point: sampler(FilterMode::Nearest),
             smooth: sampler(FilterMode::Linear),
+            curve_and_fade: step(CURVE_AND_FADE, LIGHT_FORMAT)?,
+            cover: step(COVER, LIGHT_FORMAT)?,
+            covers: Covers::default(),
             used_to: None,
         })
     }
@@ -220,11 +266,17 @@ impl<'a> FinishPass<'a> {
             (2, &brightness, &self.point),
             (NO_MASK, &light, &self.point),
         ];
-        let constants = curve(finish).into_iter().enumerate();
-        self.run(commands, &self.curve, &view(&curved), constants, &sources)?;
+        let constants = curve(finish).into_iter().chain([self.covers.fade]).enumerate();
+        let step = if self.covers.fade[3] > 0.0 { &self.curve_and_fade } else { &self.curve };
+        self.run(commands, step, &view(&curved), constants, &sources)?;
+        let mut curved = view(&curved);
+        if self.covers.color != NO_COLOR {
+            let covered = view(&new_target(&self.device, width, height, LIGHT_FORMAT));
+            self.run(commands, &self.cover, &covered, [(0, self.covers.color)], &[(0, &curved, &self.smooth)])?;
+            curved = covered;
+        }
 
         let shown = new_target(&self.device, width, height, SCREEN_FORMAT);
-        let curved = view(&curved);
         let tables = [3, 4, 5, 6].map(|slot| (slot, colors, &self.smooth));
         let sources: Vec<_> = [(0, &curved, &self.point)].into_iter().chain(tables).collect();
         // The game mixes up to four tables when the weather changes.
@@ -304,18 +356,7 @@ impl<'a> FinishPass<'a> {
         constants: impl IntoIterator<Item = (usize, [f32; 4])>,
         sources: &[Source<'_>],
     ) -> Result<()> {
-        let mut values = Constants::new(step.shader, group::GEOMETRY);
-        constants.into_iter().for_each(|(constant, numbers)| values.set(constant, &numbers));
-        let textures: Vec<_> = sources.iter().map(|&(slot, image, _)| (slot, image)).collect();
-        let sampler =
-            |slot| sources.iter().find(|&&(place, ..)| place == slot).map_or(&self.point, |&(_, _, sampler)| sampler);
-        let resources = Resources {
-            frame: &self.frame,
-            constants: vec![(group::GEOMETRY, values.values)],
-            textures: &textures,
-            sampler: &sampler,
-        };
-        step.pass.draw(&self.device, &mut begin(commands, &[to], None), None, &resources)
+        step.run((&self.device, &self.frame, commands), to, constants, sources, &self.point)
     }
 }
 

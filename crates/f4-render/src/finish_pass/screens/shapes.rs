@@ -5,6 +5,7 @@ use wgpu::*;
 
 use crate::{
     FrameBuffer,
+    finish_pass::Source,
     resources::{Constants, Resources, buffer, bytes, group},
     shader::{Error, Program, Result, Stage, Translation, translate},
 };
@@ -127,7 +128,7 @@ impl<'a> ShapePass<'a> {
         pass: &mut RenderPass<'_>,
         shapes: &[Corner],
         [for_corners, for_pixels]: [Given<'_>; 2],
-        sources: &[super::Source<'_>],
+        sources: &[Source<'_>],
         sampler: &Sampler,
     ) -> Result<()> {
         let textures: Vec<_> = sources.iter().map(|&(slot, image, _)| (slot, image)).collect();

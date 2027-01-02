@@ -2,6 +2,7 @@
 
 mod flares;
 mod pictures;
+mod screens;
 
 use std::{ffi::c_void, ptr, sync::Mutex};
 
