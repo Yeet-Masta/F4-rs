@@ -396,8 +396,24 @@ impl RenderBackend for Sheet {
 
 #[cfg(test)]
 mod tests {
+    use std::{
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+
     use ruffle_core::swf::{BlendMode, ColorTransform};
-    use ruffle_render::{backend::ShapeHandleImpl, matrix::Matrix, transform::Transform};
+    use ruffle_render::{
+        backend::ShapeHandleImpl,
+        bitmap::{BitmapFormat, PixelSnapping},
+        matrix::Matrix,
+        transform::Transform,
+    };
+
+    use wgpu::{
+        Backends, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT, CommandEncoderDescriptor,
+        DeviceDescriptor, DeviceType, InstanceDescriptor, MapMode, PollType, TexelCopyBufferInfo,
+        TexelCopyBufferLayout,
+    };
 
     use super::*;
 
@@ -470,5 +486,92 @@ mod tests {
         ]);
         let expected = list([push, clear(), activate, solid(), deactivate, clear(), pop, blend(vec![solid()])]);
         assert!(draw_the_same(&without_clear(shown), &expected));
+    }
+    /// A canvas on the processor.
+    fn canvas() -> Canvas {
+        fn wait<T>(future: impl Future<Output = T>) -> T {
+            let mut future = pin!(future);
+            loop {
+                if let Poll::Ready(value) = future.as_mut().poll(&mut Context::from_waker(Waker::noop())) {
+                    return value;
+                }
+            }
+        }
+        let instance = Instance::new(InstanceDescriptor::new_without_display_handle());
+        let adapters = wait(instance.enumerate_adapters(Backends::VULKAN));
+        let is_processor = |adapter: &&Adapter| adapter.get_info().device_type == DeviceType::Cpu;
+        let adapter = adapters.iter().find(is_processor).expect("no llvmpipe");
+        let descriptor = DeviceDescriptor { required_limits: adapter.limits(), ..DeviceDescriptor::default() };
+        let (device, queue) = wait(adapter.request_device(&descriptor)).unwrap();
+        Canvas::new(&instance, adapter, &device, &queue)
+    }
+
+    /// The color of the first pixel, and the version.
+    fn look(canvas: &Canvas, sheet: &mut Sheet) -> ([u8; 4], u64) {
+        let Descriptors { device, queue, .. } = &*canvas.0;
+        let Drawn { image, version } = sheet.look();
+        let size = u64::from(COPY_BYTES_PER_ROW_ALIGNMENT);
+        let usage = BufferUsages::MAP_READ | BufferUsages::COPY_DST;
+        let buffer = device.create_buffer(&BufferDescriptor { label: None, size, usage, mapped_at_creation: false });
+        let mut commands = device.create_command_encoder(&CommandEncoderDescriptor::default());
+        let layout = TexelCopyBufferLayout::default();
+        let pixel = Extent3d { width: 1, height: 1, depth_or_array_layers: 1 };
+        commands.copy_texture_to_buffer(image.as_image_copy(), TexelCopyBufferInfo { buffer: &buffer, layout }, pixel);
+        queue.submit([commands.finish()]);
+        buffer.slice(..).map_async(MapMode::Read, |result| result.unwrap());
+        device.poll(PollType::wait_indefinitely()).unwrap();
+        let bytes = buffer.slice(..).get_mapped_range().unwrap();
+        (*bytes.first_chunk().unwrap(), version)
+    }
+
+    #[test]
+    #[ignore = "needs a driver for Vulkan"]
+    fn pictures_within_a_movie_stay_up_to_date() {
+        const SIDE: u32 = 4;
+        const RED: [u8; 4] = [255, 0, 0, 255];
+        const GREEN: [u8; 4] = [0, 255, 0, 255];
+        const BLUE: [u8; 4] = [0, 0, 255, 255];
+        let canvas = canvas();
+        let mut sheet = Sheet::new(&canvas, [SIDE; 2]).unwrap();
+        let all = PixelRegion::for_whole_size(SIDE, SIDE);
+        let filled = |color: [u8; 4]| Bitmap::new(SIDE, SIDE, BitmapFormat::Rgba, color.repeat(16));
+        let show = |bitmap: &BitmapHandle| {
+            list([Command::RenderBitmap {
+                bitmap: bitmap.clone(),
+                transform: Transform::default(),
+                smoothing: false,
+                pixel_snapping: PixelSnapping::Never,
+                region: all,
+            }])
+        };
+        let clear = Color::from_rgba(0);
+
+        let bitmap = sheet.register_bitmap(filled(RED)).unwrap();
+        sheet.submit_frame(clear, show(&bitmap), Vec::new());
+        assert_eq!(look(&canvas, &mut sheet), (RED, 1));
+        sheet.submit_frame(clear, show(&bitmap), Vec::new());
+        assert_eq!(look(&canvas, &mut sheet), (RED, 1));
+        // The movie still shows the same one, which has other pixels now.
+        sheet.update_texture(&bitmap, filled(GREEN), all).unwrap();
+        sheet.submit_frame(clear, show(&bitmap), Vec::new());
+        assert_eq!(look(&canvas, &mut sheet), (GREEN, 2));
+
+        let part = sheet.create_empty_texture(NonZeroU32::MIN, NonZeroU32::MIN).unwrap();
+        let entry = |color: [u8; 4]| {
+            let [red, green, blue, alpha] = color;
+            BitmapCacheEntry {
+                handle: part.clone(),
+                commands: CommandList::new(),
+                clear: Color { r: red, g: green, b: blue, a: alpha },
+                filters: Vec::new(),
+            }
+        };
+        // Nobody looks at the first two frames. The last time that the part was drawn counts.
+        sheet.submit_frame(clear, show(&part), vec![entry(RED)]);
+        sheet.submit_frame(clear, show(&part), vec![entry(BLUE)]);
+        sheet.submit_frame(clear, show(&part), Vec::new());
+        assert_eq!(look(&canvas, &mut sheet), (BLUE, 3));
+        sheet.submit_frame(clear, show(&part), vec![entry(RED)]);
+        assert_eq!(look(&canvas, &mut sheet), (RED, 4));
     }
 }
