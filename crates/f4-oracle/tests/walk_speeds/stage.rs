@@ -126,6 +126,11 @@ impl Stage {
         self.events.push(Event::Asked(*request));
         let count = [0, 1, 3, 40][choices.0.below(4) as usize];
         self.offered = (0..count).map(|number| candidate(&mut choices, request, number)).collect();
+        if choices.one_in(4) {
+            // They all end at the same place, so that something else has to decide.
+            let way = self.offered.first().map_or(Vec3::ZERO, |first| first.movement.translation);
+            self.offered.iter_mut().for_each(|candidate| candidate.movement.translation = way);
+        }
         self.offered.clone()
     }
 }
