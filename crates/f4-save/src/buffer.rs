@@ -115,6 +115,16 @@ impl<'a> Writer<'a> {
         self.bytes(&text[..length.into()]);
     }
 
+    /// Writes something with its length in front, as a [`count`](Self::count) of bytes.
+    pub fn sized(&mut self, write: impl FnOnce(&mut Writer<'_>)) {
+        let mut inner = Writer::new(self.forms);
+        write(&mut inner);
+        let data = inner.finish();
+        // Nothing in a save comes near the highest count.
+        self.count(u32::try_from(data.len()).unwrap_or(u32::MAX));
+        self.bytes(data);
+    }
+
     /// What was written.
     pub fn finish(self) -> Vec<u8> {
         self.data
@@ -248,6 +258,20 @@ mod tests {
         }
         reader.finish().unwrap();
         (data.as_chunks().0.to_vec(), list)
+    }
+
+    #[test]
+    fn parts_have_their_length_in_front() {
+        let mut numbers = FormNumbers::default();
+        let mut writer = Writer::new(&mut numbers);
+        writer.form(FormId(0x0100_0800));
+        writer.sized(|part| {
+            part.form(FormId(0x0200_0800));
+            part.sized(|part| part.bytes([7; 64]));
+        });
+        // 64 bytes need a count of two bytes, and so do all 69 of them together.
+        let data = [&[0, 0, 1, 0x15, 0x01, 0, 0, 2, 0x01, 0x01][..], &[7; 64]].concat();
+        assert_eq!(writer.finish(), data);
     }
 
     #[test]

@@ -14,7 +14,7 @@ use super::{
     rating::{gun_score, melee_score, spell_factor},
     slots::{Hands, Place, Slots},
 };
-use crate::combat::formulas::Range;
+use crate::combat::{formulas::Range, magic::Arms};
 
 /// What something is good for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -388,10 +388,11 @@ impl Item {
         }
     }
 
-    /// Whether somebody should use it at this moment.
-    pub fn is_called_for(&self, chosen: Option<&Self>, wielder: &impl Wielder) -> bool {
+    /// Whether somebody should use it at this moment. `chosen` is what they have chosen for their main hand, and `arms`
+    /// gives what they know of their weapons.
+    pub fn is_called_for(&self, chosen: Option<&Self>, arms: impl FnOnce() -> Arms, wielder: &impl Wielder) -> bool {
         match (&self.usage, self.object) {
-            (Use::Magic(_), Some(_)) => wielder.should_cast(self),
+            (Use::Magic(_), Some(_)) => wielder.should_cast(self, &arms()),
             _ if wielder.is_fleeing() => false,
             (Use::Near(Hand::WeaponBlock, _), _) => {
                 // Only if the other hand has something to block with.

@@ -14,6 +14,7 @@ pub mod live;
 mod needs;
 pub mod saves;
 pub mod simple;
+pub mod use_object;
 
 use f4_core::random::Random;
 use f4_forms::{

@@ -1,9 +1,10 @@
 //! Markers that float in the world, where the camera sees what they are for.
 
-use super::{Host, add_part, paint_only_parts, paint_part};
+use super::{Host, add_part, paint_part};
 use crate::{
     hud::{Scene, Widget, modes::Part, panel::Panel},
-    objects::Clip,
+    movie::Movie,
+    objects::{Clip, color::GameColors},
 };
 
 /// Shows the markers that [float](crate::hud::markers::Marker::floats).
@@ -80,8 +81,12 @@ impl<E: Host> Widget<E> for FloatingMarkers {
         &mut self.panel
     }
 
+    fn recolor(&mut self, movie: &mut dyn Movie, colors: &GameColors) {
+        // Only its parts have colors.
+        self.panel.colored.recolor(movie, colors);
+    }
+
     fn update(&mut self, scene: &mut Scene<'_, '_, E>) {
-        paint_only_parts(&mut self.panel, scene.reach.movie, &scene.colors);
         self.panel.set_shown(scene.reach.engine.compass().floating.is_shown);
         if self.panel.can_be_seen(&scene.now) {
             self.show(scene);

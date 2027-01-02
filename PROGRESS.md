@@ -400,6 +400,16 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **How people spend their time** (`2-procedures-live`): sitting, sleeping, eating, idle markers, and sandboxes, in which people choose among all of it, with their parts of saves. Nobody in the running game does it yet.
 - **Keeping away and keeping watch** (`2-procedures-guard`): fleeing, staying away, guarding, keeping an eye on somebody, hovering, circling and grabbing from the air, with their parts of saves.
 - **What the files know of solid things** (`2-solid-data`): the corners of the sides of solids, and which triangles of a mesh are one piece or lie inside of a surface, come with each shape from the files, so contacts do not have to find them.
+- **What people in a fight do with their hands** (`2-combat-attacks`): which attack they choose and when, shooting in bursts, blows, blocking, bashing and throwing. It waits for the slice that makes a fighter of an actor.
+- **Magic and potions in a fight** (`2-combat-magic`): which magic, chems and stimpaks people choose, when they take them, and casting, holding and letting go.
+- **Files, pictures, fonts and words for movies** (`2-flash-files`): menus get all that they ask for from the owner's files and mods, with the fonts and the language of the game.
+- **How magic looks** (`2-magic-looks`): glows, models, rain and other effects on people and things begin, change and end as in the original, and are saved. They say what has to be drawn; drawing it comes next.
+- **Rules of building in settlements** (`2-build-rules`): the building menu with its rows, storing, scrapping, repairing, wires and power, doors with terminals, and what belongs to a settlement. It says what has to be done, and the world that does it comes next.
+- **Doing something with an object** (`2-procedures-use`): people use, lock, find and take things, play idles, cast, shoot and look at something, as their packages say, with their parts of saves.
+- **Menus drawn into the picture** (`2-flash-draw`): on the screen, on glass with its backdrops, and on the old monitors of terminals and the Pip-Boy, with their lines and flicker. `f4 view` does not show them yet.
+- **The HUD as a whole** (`2-hud-whole`): all 28 parts run together from one set of facts, which is found out once in each frame. What the game has to answer for it is one trait, for the task that wires the game together.
+- **What one looks at, and the small list of a container** (`2-hud-rollover`): prompts with their buttons, words for companions, which things come first, taking them, and which fusion core goes into a frame. Which buttons perks and scripts add is still missing.
+- **Bodies that walk** (`2-walkers`): a shape that looks where it can go, and a real body that the solver moves, with steps, slopes, pushing others and ground that moves. Nobody walks with it in the program yet: how actors stand, jump, fall and swim comes next.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting

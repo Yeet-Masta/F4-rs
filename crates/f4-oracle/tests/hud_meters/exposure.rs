@@ -8,7 +8,7 @@ use std::{
 use f4_core::name::Name;
 use f4_oracle::game::game;
 use f4_ui::hud::radiation::{
-    Change, Counter, Dosage, Exposure, Radiation, RadiationShare, RadiationSources, Situation, Source, Ticking,
+    Change, Dosage, Exposure, Radiation, RadiationShare, RadiationSources, Situation, Source, Tick, Ticking,
 };
 use proptest::prelude::*;
 
@@ -70,20 +70,13 @@ fn any_step() -> impl Strategy<Value = Step> {
     ]
 }
 
-/// What was done with the sound.
-#[derive(Clone, Debug, PartialEq)]
-enum Sound {
-    Fade(u16),
-    Play(Name),
-}
-
 /// What the game asks, and what it does with the sound.
 #[derive(Default)]
 struct Answers {
     sees_pipboy: bool,
     share: f32,
     is_paused: bool,
-    sounds: Vec<Sound>,
+    sounds: Vec<Tick>,
     /// The name that it has asked a sound for.
     sound: Option<Name>,
 }
@@ -104,7 +97,7 @@ extern "win64" fn magnitude(effect: Address) -> f32 {
 }
 
 extern "win64" fn fade(_: Address, milliseconds: u16) -> bool {
-    lock(&ANSWERS).sounds.push(Sound::Fade(milliseconds));
+    lock(&ANSWERS).sounds.push(Tick::Fade(milliseconds.into()));
     true
 }
 
@@ -125,7 +118,7 @@ unsafe extern "win64" fn find_sound(_: Address, _: Address, name: *const c_char)
 extern "win64" fn play() -> bool {
     let mut answers = lock(&ANSWERS);
     let sound = answers.sound.take().expect("a sound that was asked for");
-    answers.sounds.push(Sound::Play(sound));
+    answers.sounds.push(Tick::Play(sound));
     true
 }
 
@@ -173,27 +166,6 @@ fn write_effect(effect: Address, Effect { source, is_eaten }: &Effect) {
     // What does not count has a weight too.
     set(setting, 0xcc, source.second_weight.unwrap_or(7.0));
     set(setting, 0x88, if *is_eaten { food } else { other });
-}
-
-/// Our counter.
-#[derive(Default)]
-struct Ours {
-    is_paused: bool,
-    sounds: Vec<Sound>,
-}
-
-impl Counter for Ours {
-    fn fade(&mut self, milliseconds: u32) {
-        self.sounds.push(Sound::Fade(milliseconds as u16));
-    }
-
-    fn is_paused(&self) -> bool {
-        self.is_paused
-    }
-
-    fn play(&mut self, sound: Name) {
-        self.sounds.push(Sound::Play(sound));
-    }
 }
 
 /// A value of a `BSTValueEventSource`, if there is one.
@@ -256,7 +228,7 @@ fn radiation_looks_and_sounds_the_same() {
         }
         *lock(&ANSWERS) = Answers::default();
 
-        let (ticking, mut counter) = (Ticking::new(thresholds), Ours::default());
+        let ticking = Ticking::new(thresholds);
         let (mut exposure, mut situation) = (Exposure::default(), Situation::default());
         let gives_rads = |effect: &Effect| effect.source.is_first || effect.source.second_weight.is_some();
         for (number, Effect { source, is_eaten }) in effects.iter().enumerate().filter(|(_, effect)| gives_rads(effect))
@@ -290,13 +262,13 @@ fn radiation_looks_and_sounds_the_same() {
                     (answers.sees_pipboy, answers.share) = (sees_pipboy, share);
                 }
                 Step::Pause(is_paused) => {
-                    counter.is_paused = is_paused;
+                    situation.is_silent = is_paused;
                     lock(&ANSWERS).is_paused = is_paused;
                 }
                 Step::Wait(milliseconds) => situation.now += milliseconds,
             }
             world.set_time(situation.now, 0.0);
-            exposure.update(|number| Some(effects[number].source), &situation, &dosage, &ticking, &mut counter);
+            let ticks = exposure.update(|number| Some(effects[number].source), &situation, &dosage, &ticking);
             call!(0x1_40aa_a390, (Address), model);
 
             let source = |offset: usize| model.wrapping_byte_add(offset);
@@ -304,7 +276,7 @@ fn radiation_looks_and_sounds_the_same() {
             prop_assert_eq!(exposure.share.get().copied(), value(source(0xc8)).map(RadiationShare));
             prop_assert_eq!(exposure.sources.get().copied(), value(source(0xe0)).map(RadiationSources), "{:?}", step);
             let sounds = std::mem::take(&mut lock(&ANSWERS).sounds);
-            prop_assert_eq!(std::mem::take(&mut counter.sounds), sounds, "{:?}", step);
+            prop_assert_eq!(ticks, sounds, "{:?}", step);
         }
         call!(0x1_40aa_a290, (Address), model);
         Ok(())

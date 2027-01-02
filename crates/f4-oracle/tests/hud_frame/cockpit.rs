@@ -9,8 +9,9 @@ use std::{
 use f4_oracle::game::game;
 use f4_ui::{
     hud::{
+        meter::Amount,
         modes::Mode,
-        power_armor::{Ammunition, Change, Cockpit, Dial, FLASH, FLASH_SOUND, Gauges, Host, Scales, Worn},
+        power_armor::{Ammunition, Change, Cockpit, Dial, FLASH, FLASH_SOUND, Gauges, Host, Scales},
         values::{Fact, Knows},
         widgets::LightIsOn,
     },
@@ -376,8 +377,8 @@ impl Theirs {
     }
 }
 
-fn worn((value, damage): (f32, f32)) -> Worn {
-    Worn { value, damage }
+fn worn((value, damage): (f32, f32)) -> Amount {
+    Amount { value, damage }
 }
 
 #[test]

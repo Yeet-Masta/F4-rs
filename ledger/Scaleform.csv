@@ -9993,7 +9993,7 @@ address,status,rust_path,note
 0x1421f9e60,todo,,
 0x1421f9e70,todo,,
 0x1421f9ea0,dropped,,nothing in the executable refers to it
-0x1421f9eb0,todo,,
+0x1421f9eb0,ported,f4_flash::fonts::movie::FontMovie::find,crates/f4-oracle/tests/flash_files.rs::all_menus_ask_for_the_same_and_get_it
 0x1421fa3f0,todo,,
 0x1421fa400,todo,,
 0x1421fa410,todo,,
@@ -15886,10 +15886,10 @@ address,status,rust_path,note
 0x1422e00c0,todo,,
 0x1422e01b0,todo,,
 0x1422e0290,todo,,
-0x1422e0300,todo,,
-0x1422e0410,todo,,
+0x1422e0300,ported,f4_flash::fonts::Imports::font,crates/f4-oracle/tests/flash_files.rs::all_menus_ask_for_the_same_and_get_it
+0x1422e0410,ported,f4_flash::fonts::Imports::font,crates/f4-oracle/tests/flash_files.rs::all_menus_ask_for_the_same_and_get_it
 0x1422e0700,dropped,,nothing in the executable refers to it
-0x1422e07a0,todo,,
+0x1422e07a0,ported,f4_flash::fonts::Imports::font,crates/f4-oracle/tests/flash_files.rs::all_menus_ask_for_the_same_and_get_it
 0x1422e16d0,todo,,
 0x1422e1740,dropped,,nothing in the executable refers to it
 0x1422e1750,dropped,,nothing in the executable refers to it
@@ -16030,7 +16030,7 @@ address,status,rust_path,note
 0x1422e4ea0,dropped,,nothing in the executable refers to it
 0x1422e4f20,dropped,,nothing in the executable refers to it
 0x1422e4f90,dropped,,nothing in the executable refers to it
-0x1422e5010,todo,,
+0x1422e5010,ported,f4_flash::fonts::Fonts::find,crates/f4-oracle/tests/flash_files.rs::all_menus_ask_for_the_same_and_get_it
 0x1422e5180,todo,,
 0x1422e5310,dropped,,nothing in the executable refers to it
 0x1422e54a0,dropped,,nothing in the executable refers to it
@@ -16070,7 +16070,7 @@ address,status,rust_path,note
 0x1422e8c40,dropped,,nothing that the game calls leads to it
 0x1422e8d00,dropped,,nothing in the executable refers to it
 0x1422e8d60,dropped,,nothing in the executable refers to it
-0x1422e8dd0,todo,,
+0x1422e8dd0,ported,f4_flash::fonts::Fonts::find,crates/f4-oracle/tests/flash_files.rs::all_menus_ask_for_the_same_and_get_it
 0x1422e9140,dropped,,nothing in the executable refers to it
 0x1422e91c0,todo,,
 0x1422e92c0,dropped,,nothing in the executable refers to it

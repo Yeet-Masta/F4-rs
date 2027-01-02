@@ -24,7 +24,7 @@ use super::{
     Make, Place, Scene,
     messages::{self, Corner, MessageList},
     modes::{Mode, Part},
-    panel::{Moment, Panel},
+    panel::Moment,
     subtitles::{self, SubtitleText, Subtitles},
     values::Fact,
 };
@@ -461,9 +461,4 @@ impl Notifications {
 pub(super) fn fits_mode<E: Host>(scene: &mut Scene<'_, '_, E>, part: Part) -> bool {
     let modes = scene.reach.engine.modes().get();
     part.shown().is_shown(modes.map_or(&[], Vec::as_slice))
-}
-
-/// Whether nobody wants to see a part any more, and nobody sees it.
-fn is_gone<E: Host>(panel: &Panel, scene: &mut Scene<'_, '_, E>) -> bool {
-    !panel.is_wanted(&scene.now) && panel.clip().placement(scene.reach.movie).alpha == 0.0
 }

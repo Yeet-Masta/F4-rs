@@ -108,6 +108,11 @@ impl ObjectKind {
         Self::ALL.get(usize::try_from(number).ok()?.checked_sub(1)?).copied()
     }
 
+    /// Its number in the game.
+    pub const fn number(self) -> u32 {
+        self as u32 + 1
+    }
+
     /// The kind that describes an object best, if there is one.
     ///
     /// Clothing counts as armor, and beds and chairs as furniture.
@@ -249,6 +254,9 @@ mod tests {
         assert_eq!(ObjectKind::from_number(0), None);
         assert_eq!(ObjectKind::from_number(1), Some(ObjectKind::Activator));
         assert_eq!(ObjectKind::from_number(25), Some(ObjectKind::Person));
+        for kind in ObjectKind::ALL {
+            assert_eq!(ObjectKind::from_number(kind.number()), Some(kind));
+        }
         assert_eq!(ObjectKind::from_number(29), Some(ObjectKind::LookMarker));
         assert_eq!(ObjectKind::from_number(30), None);
     }
