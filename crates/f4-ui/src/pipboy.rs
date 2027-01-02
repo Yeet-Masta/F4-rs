@@ -2,6 +2,7 @@
 //!
 //! - [`data`]: what it shows, as a tree of named values.
 //! - [`arm`]: the arm that carries it, which opens and closes it.
+//! - [`map`]: both maps.
 //! - [`menu`]: its menu, and what the movie of the menu can call.
 //! - [`pages`]: which page is shown.
 //! - [`screen`]: how the picture flickers.
@@ -11,6 +12,7 @@
 
 pub mod arm;
 pub mod data;
+pub mod map;
 pub mod menu;
 pub mod pages;
 pub mod screen;
