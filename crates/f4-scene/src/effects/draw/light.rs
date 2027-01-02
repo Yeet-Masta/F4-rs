@@ -62,7 +62,7 @@ impl<K, E> Default for MagicLights<K, E> {
 
 impl<K: Copy + PartialEq, E: Copy + PartialEq> MagicLights<K, E> {
     /// Chooses the light of somebody from all magic with a light that they are under, each with its magnitude. Only the
-    /// strongest shines, and of equal ones the first.
+    /// strongest shines, and of equal ones the first. Magic that is dispelled already does not belong to them.
     ///
     /// `can_begin` says whether it has a light and a [`place`] for that. It is only asked if the light is not there yet.
     pub fn choose(
