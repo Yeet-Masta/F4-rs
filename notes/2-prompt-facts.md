@@ -36,7 +36,7 @@ All C1, profiles `exe plugins base`.
 | `hud_rollover::the_list_does_the_same` | New: modes come as the game's own event, so which of them hide the list is compared too |
 | `hud_frame::a_list_comes_before_the_prompt`, `what_perks_offer_…`, `the_hud_opens_…` | Without the game: what arrives where, and when somebody looks again |
 
-PLANTED
+**Planted errors:** 20, one at a time, and all are found. Four got past at first: the choices did not reach the list, another part of the HUD decided when both are hidden, the prompt told its deeds before the list, and a crime was not red in `hud_frame`. For them the tests got a list beside two choices, power armor, and colors, without which a warning looks like everything else.
 
 ## Decisions
 

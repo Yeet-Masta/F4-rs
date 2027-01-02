@@ -19,6 +19,7 @@ use f4_ui::{
     cursor::Cursor,
     hud::{
         self, Hud, Make, Place, Player, Scene, Widget,
+        colors::Palette,
         compass::{self, Compass},
         crosshair::{self, Aim, IsCrime, Lens, Spread},
         facts::{Facts, Host},
@@ -1290,11 +1291,16 @@ fn chosen_steps() -> [Vec<Step>; 5] {
             aims_from(false, false),
             Step::Wait(9, 33),
         ],
-        // The player looks at one thing after the other, in all ways, changes the buttons, and looks away.
-        (0..12)
-            .flat_map(|seed| [Sight::Prompt(Some(seed)), Sight::Contents(Some(seed)), Sight::Keys(seed % 3)])
-            .chain([Sight::Crime(Some(IsCrime(true))), Sight::Prompt(None), Sight::Contents(None)])
-            .flat_map(|sight| [Step::Sight(sight), Step::Wait(3, 33)])
+        // The player looks at one thing after the other, in all ways, changes the buttons, and looks away. Without colors,
+        // nobody would see a warning.
+        [Step::Recolor(Palette::default().colors(false))]
+            .into_iter()
+            .chain(
+                (0..12)
+                    .flat_map(|seed| [Sight::Prompt(Some(seed)), Sight::Contents(Some(seed)), Sight::Keys(seed % 3)])
+                    .chain([Sight::Crime(Some(IsCrime(true))), Sight::Prompt(None), Sight::Contents(None)])
+                    .flat_map(|sight| [Step::Sight(sight), Step::Wait(3, 33)]),
+            )
             .collect(),
         // There is only room for two digits: 99 is shown, and 100 is not.
         vec![Step::Sight(Sight::Mark(marks::Seen::quests(&[9_999.0, 10_000.0, 10_099.0, 950.0]), [0.0; 2]))],
