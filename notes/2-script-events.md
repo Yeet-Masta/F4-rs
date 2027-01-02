@@ -8,7 +8,7 @@ No new dependencies. This is S1c, the third part of M5. It builds on `2-stacks`,
 
 | What | How it was compared | Result |
 |---|---|---|
-| Any life of things with scripts: getting them, events, listening, moving them to another thing, beginning anew, going away | 2,000 made-up games of 60 frames. 50 in an ordinary run, more with `F4_GAMES` | The same |
+| Any life of things with scripts: getting them, events, listening, moving them to another thing, beginning anew, going away | 2,000 made-up games of 60 frames. 60 in an ordinary run, more with `F4_GAMES` | The same |
 | Scripts of real forms, with all their properties, and each of their events once | All 17,264 scripts with 38,743 properties and 46,236 events, from the plugins and archives of the game and its add-ons (`F4_ALL_SCRIPTS`). An ordinary run takes every 20th | The same |
 | What the game tells when something happens | 79 cases in the game's own handler of basic events: name, order, arguments, who is told | The same |
 | What is wrong with forms | Wrong types, properties and members that are gone, things of the wrong kind, classes that are not there | The same lines in the log |
