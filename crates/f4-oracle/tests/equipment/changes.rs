@@ -4,7 +4,7 @@ use f4_core::random::Random;
 use f4_forms::{FormId, Link, combat::EquipSlot};
 use f4_gameplay::{
     equipment::{Deed, PutOn, TakeOff, Toggle},
-    inventory::{Held, Stack},
+    inventory::{Held, Marks, Stack},
 };
 
 use super::{
@@ -197,7 +197,17 @@ pub fn do_there(person: &Person<'_>, step: &Step) -> bool {
 
 /// Whether the game cannot tell things apart here that the port can: two stacks with the same parts that only differ in
 /// being worn join when one comes off, and then the game does not find the one that it was told.
+///
+/// It also differs on purpose where ammunition that only stands for other things cannot be taken off, but goes with its
+/// weapon: see `loses_fixed` in `leaving`.
 pub fn is_confusing(person: &Person<'_>) -> bool {
+    let is_fixed = |ammo: FormId| {
+        let stacks = person.inventory.get(ammo).map_or(&[][..], Held::stacks);
+        stacks.iter().any(|stack| stack.marks.contains(Marks::IS_FIXED))
+    };
+    if person.special.stand_ins.iter().flatten().any(|ammo| is_fixed(ammo.id)) {
+        return true;
+    }
     person.inventory.held().iter().any(|held| {
         let stacks = held.stacks();
         let is_same =
@@ -206,10 +216,15 @@ pub fn is_confusing(person: &Person<'_>) -> bool {
     })
 }
 
-/// Whether two stacks of one kind are worn. When the original takes all off, it goes on from a stack that can be gone by
-/// then, so that it leaves others on, and reads memory that is used for something else.
-pub fn wears_two_of_a_kind(person: &Person<'_>) -> bool {
-    person.inventory.held().iter().any(|held| held.stacks().iter().filter(|stack| stack.is_worn()).count() > 1)
+/// Whether two stacks of one kind are worn, or ammunition that only stands for another one and is gone once its weapon is
+/// put away. When the original takes all off, it goes on from a stack or a kind that can be gone by then, so that it
+/// leaves others on, never ends, or reads memory that is used for something else.
+pub fn cannot_take_each_off(person: &Person<'_>) -> bool {
+    let is_stand_in = |held: &Held| person.special.stand_ins.iter().flatten().any(|ammo| ammo.id == held.object());
+    person.inventory.held().iter().any(|held| {
+        let worn = held.stacks().iter().filter(|stack| stack.is_worn()).count();
+        worn > 1 || worn > 0 && is_stand_in(held)
+    })
 }
 
 /// Fails at the first thing that both do not tell alike, and shows the kinds of what came before.
@@ -257,7 +272,7 @@ fn the_same_things_are_put_on_and_off() {
                     break;
                 }
                 let step = some_step(&person, random);
-                if matches!(step, Step::TakeEachOff) && wears_two_of_a_kind(&person) {
+                if matches!(step, Step::TakeEachOff) && cannot_take_each_off(&person) {
                     continue;
                 }
                 if matches!(step, Step::Show) {

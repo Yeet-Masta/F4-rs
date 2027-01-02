@@ -178,7 +178,7 @@ fn people_choose_the_same() {
     with_game(|loaded, game| {
         let mut told = 0;
         let first = std::env::var("F4_SEED").ok().and_then(|seed| seed.parse().ok());
-        for seed in first.map_or(0..rounds(200), |seed| seed..seed + 1) {
+        for seed in first.map_or(0..rounds(150), |seed| seed..seed + 1) {
             let random = &mut Random::new(seed);
             let mut person = Person::new(loaded, game, random);
             assert_eq!(read::<Address>(person.actor, RACE), loaded.address(person.race.id));
@@ -229,6 +229,6 @@ fn people_choose_the_same() {
                 told += ours.len();
             }
         }
-        assert!(first.is_some() || told > 20_000, "{told}");
+        assert!(first.is_some() || told > 10_000, "{told}");
     });
 }

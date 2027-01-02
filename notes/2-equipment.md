@@ -32,11 +32,11 @@ All with the owner's seven plugins and the real program. The numbers of rounds a
 
 | What | How it was compared | Result |
 |---|---|---|
-| Putting on, taking off, emptying a slot, toggling as menus do, the queue, scripts that dress somebody | 250 people of several races with random things, parts, conditions and marks, up to 40 steps each, with the game's own functions from `ActorEquipManager::EquipObject` down to the list of the inventory | After each step the same stacks, marks, slots, ammunition, queue and visible armor. The same deeds in the same order |
-| The best weapon and ammunition, whether a weapon can be used, outfits, the usual clothes, wearing again, food | 200 people | The same |
-| What is dropped, lost or picked up, and weapons struck out of hands | 250 people, up to 30 steps, with `Actor::DropObject`, `PlayerCharacter::DropObject`, `RemoveItem` of both classes, the two `PickUpObject` and `Actor::Disarm` | The same things lie in the world with the same shots, the same owners, and all of the first row |
+| Putting on, taking off, emptying a slot, toggling as menus do, the queue, scripts that dress somebody | 200 people of several races with random things, parts, conditions and marks, up to 40 steps each, with the game's own functions from `ActorEquipManager::EquipObject` down to the list of the inventory | After each step the same stacks, marks, slots, ammunition, queue and visible armor. The same deeds in the same order |
+| The best weapon and ammunition, whether a weapon can be used, outfits, the usual clothes, wearing again, food | 150 people | The same |
+| What is dropped, lost or picked up, and weapons struck out of hands | 200 people, up to 30 steps, with `Actor::DropObject`, `PlayerCharacter::DropObject`, `RemoveItem` of both classes, the two `PickUpObject` and `Actor::Disarm` | The same things lie in the world with the same shots, the same owners, and all of the first row |
 | Protection of each piece and of all, resistances with the properties of race, class and person, weight worn, weight for each, how rich one looks | 100 people, all pieces, with perks that change each | The same bits |
-| Steps | All 400 or so footsteps of the plugins, and names that are none | The same |
+| Steps | All footsteps of the plugins, and names that are none | The same |
 | Sounds of taking, putting down and using | All weapons, armor, ammunition, food and books | The same. Usual sounds of a type are compared in `form_basics` |
 
 Chance, perks, magic, damage in a second and what is asked of the body come from stand-ins that answer both alike. 16 tests beside the code need no game.
@@ -66,7 +66,7 @@ Chance, perks, magic, damage in a second and what is asked of the body come from
 | What | The original | Here | Who could notice | Test |
 |---|---|---|---|---|
 | Two stacks of a kind have the same parts and particulars, and only one is worn | Once one comes off, they join. Then it does not find the one that it was told, and uses what the form says without its parts | It finds the stack | Who wears one of two equal things with parts: its figures are right | `the_same_things_are_put_on_and_off` leaves it out (`is_confusing`) |
-| `UnequipAll` for somebody who wears two stacks of a kind | It goes on from a stack that is gone by then: it leaves things on, or never ends | All comes off | Who uses the command or the function for scripts | `wears_two_of_a_kind` in the same test |
+| `UnequipAll` for somebody who wears two stacks of a kind, or has a weapon out whose ammunition only stands for other things, as for the Junk Jet | It goes on from a stack or a kind that is gone by then: it leaves things on, or never ends | All comes off | Who uses the command or the function for scripts | `cannot_take_each_off` in the same test |
 | Something that cannot be taken off is taken away | It goes without coming off: its magic and its slot stay in use | It comes off first | Who loses such a thing by a script | `what_cannot_be_taken_off_comes_off_when_it_is_taken_away` |
 | A change waits for a stack that is gone when its turn comes | It can use things without extra data, and crashes when stacks are compared | It uses another stack of the kind, or none | Nobody | `the_same_changes_when_things_leave` leaves it out (`is_about_to_crash`) |
 

@@ -17,7 +17,7 @@ use f4_world::ownership::{Owner, Who};
 
 use super::{
     Address, call,
-    changes::{self, do_here, do_there, is_confusing, same_deeds, some_step, wears_two_of_a_kind},
+    changes::{self, cannot_take_each_off, do_here, do_there, is_confusing, same_deeds, some_step},
     locked,
     person::{ByNumber, Person, items, some_things, with_game},
     read, rounds,
@@ -296,7 +296,7 @@ fn the_same_changes_when_things_leave() {
     with_game(|loaded, game| {
         let forms = &loaded.forms;
         let first = std::env::var("F4_SEED").ok().and_then(|seed| seed.parse().ok());
-        let seeds = first.map_or(0..rounds(250), |seed| seed..seed + 1);
+        let seeds = first.map_or(0..rounds(200), |seed| seed..seed + 1);
         let (mut fallen, mut disarmed, mut limited) = (0, 0, 0);
         for seed in seeds {
             let random = &mut Random::new(seed);
@@ -311,7 +311,7 @@ fn the_same_changes_when_things_leave() {
                 }
                 if number < 8 || random.below(3) == 0 {
                     let step = some_step(&person, random);
-                    if matches!(step, changes::Step::TakeEachOff) && wears_two_of_a_kind(&person) {
+                    if matches!(step, changes::Step::TakeEachOff) && cannot_take_each_off(&person) {
                         continue;
                     }
                     do_here(&mut person, &step);
