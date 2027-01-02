@@ -698,8 +698,9 @@ impl World<'_> {
         })
     }
 
-    /// Lets the game put the offer together, and gives its list.
+    /// Lets the game put the offer together, and gives its list. [`TOLD`] has what it asked for meanwhile.
     pub fn offer(&self, shop: &Shop) -> Address {
+        locked(&TOLD).clear();
         let mut handle = 0;
         call!(
             self.game,
@@ -882,7 +883,10 @@ pub fn list_there(list: Address) -> Listed {
         let mut stacks = Vec::new();
         let mut stack: Address = read(item, 8);
         while stack != 0 {
-            stacks.push((read(stack, 0x20), read(stack, 0x24), extras_there(read(stack, 0x18))));
+            let count = read(stack, 0x20);
+            // What is left of an empty one shares its extra data with what was taken out of it.
+            let extras = if count == 0 { Vec::new() } else { extras_there(read(stack, 0x18)) };
+            stacks.push((count, read(stack, 0x24), extras));
             stack = read(stack, 0x10);
         }
         stacks
@@ -954,6 +958,9 @@ pub fn list_here(inventory: &Inventory) -> Listed {
         ];
         all.into_iter().filter_map(|(kind, value)| Some((kind, value?))).collect()
     };
-    let stack = |stack: &Stack| (stack.count, stack.marks.bits(), extras(&stack.particulars));
+    let stack = |stack: &Stack| {
+        let extras = if stack.count == 0 { Vec::new() } else { extras(&stack.particulars) };
+        (stack.count, stack.marks.bits(), extras)
+    };
     inventory.held().iter().map(|held| (held.object(), held.stacks().iter().map(stack).collect())).collect()
 }

@@ -147,7 +147,6 @@ fn offers_and_deals_are_the_same() {
             let mut day = random.below(100);
             for visit in 0..4 {
                 let context = format!("round {round}, visit {visit}");
-                locked(&TOLD).clear();
                 world.set_day(day);
                 let theirs = world.offer(&shop);
                 refilled += u32::from(locked(&TOLD).iter().any(|told| told.starts_with("fill")));
@@ -366,7 +365,9 @@ fn a_basket_changes_hands() {
                     let all: Vec<_> = held.stacks().iter().map(|stack| stack.count).enumerate().collect();
                     let amount = 1 + random.below(held.count());
                     let has_rest = amount < held.count() && all.len() > 1;
-                    if random.below(3) > 0 || has_rest || owner == Side::Container && loses_things(&shop, held, &all) {
+                    // What is sold is in the chest when the same kind is bought.
+                    let is_lost = || basket.has(Side::Player, held.object()) || loses_things(&shop, held, &all);
+                    if random.below(3) > 0 || has_rest || owner == Side::Container && is_lost() {
                         continue;
                     }
                     let entry = Entry { object: held.object(), stacks };
