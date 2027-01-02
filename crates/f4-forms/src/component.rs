@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Forms, Link, global::Global, item::MiscItem, record::Field};
+use crate::{Any, FormType, Forms, Link, global::Global, item::Key, item::MiscItem, record::Field};
 
 /// What things are made of, for crafting, such as steel.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,6 +35,6 @@ impl FormType for Component {
 
     fn link(&mut self, forms: &Forms) {
         forms.link_sound(&mut self.sound);
-        forms.only(&mut self.scrap, &[MiscItem::TAG]);
+        forms.only(&mut self.scrap, &[MiscItem::TAG, Key::TAG]);
     }
 }

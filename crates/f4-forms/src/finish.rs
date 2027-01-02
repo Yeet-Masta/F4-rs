@@ -11,6 +11,7 @@ use f4_formats::plugin::Tag;
 use crate::{
     Any, FormId, FormType, Forms, Link,
     component::Component,
+    furnishing::{MovableStatic, Static},
     head::HeadPart,
     item::MiscItem,
     keyword::{Keyword, KeywordKind},
@@ -61,6 +62,9 @@ pub const OBJECTS: [Tag; 39] = [
     Tag(*b"EXPL"),
 ];
 
+/// The types of what stands around. The original takes what physics can move for a kind of the others.
+pub(crate) const STATICS: [Tag; 2] = [Static::TAG, MovableStatic::TAG];
+
 /// The types of what has effects of magic.
 pub(crate) const MAGIC: [Tag; 5] = [Spell::TAG, Enchantment::TAG, Ingestible::TAG, Ingredient::TAG, Tag(*b"SCRL")];
 
@@ -90,7 +94,8 @@ impl Forms {
         *link = link.filter(|link| self.is_any(link.id, types));
     }
 
-    fn is_any(&self, id: FormId, types: &[Tag]) -> bool {
+    /// Whether a form has one of these types.
+    pub(crate) fn is_any(&self, id: FormId, types: &[Tag]) -> bool {
         self.type_of(id).is_some_and(|tag| types.contains(&tag))
     }
 

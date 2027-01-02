@@ -2,7 +2,7 @@
 
 use f4_formats::plugin::Tag;
 
-use crate::{Any, FormType, Forms, Link, condition::CountedConditions, quest::Quest, record::Field};
+use crate::{Any, FormType, Link, condition::CountedConditions, quest::Quest, record::Field};
 
 /// What all nodes have.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -20,14 +20,6 @@ pub struct StoryNode {
 }
 
 impl StoryNode {
-    /// Takes links away that lead to no node.
-    fn link(&mut self, forms: &Forms) {
-        const NODES: [Tag; 3] = [StoryBranch::TAG, StoryQuests::TAG, StoryEvent::TAG];
-
-        forms.only(&mut self.parent, &NODES);
-        forms.only(&mut self.previous, &NODES);
-    }
-
     fn read(&mut self, field: &mut Field<'_>) {
         match &field.tag.0 {
             b"PNAM" => self.parent = field.link(),
@@ -52,10 +44,6 @@ impl FormType for StoryBranch {
     fn read(&mut self, field: &mut Field<'_>) {
         self.node.read(field);
     }
-
-    fn link(&mut self, forms: &Forms) {
-        self.node.link(forms);
-    }
 }
 
 /// The node at the top, for one kind of event.
@@ -75,10 +63,6 @@ impl FormType for StoryEvent {
             b"ENAM" => field.set(&mut self.event),
             _ => self.node.read(field),
         }
-    }
-
-    fn link(&mut self, forms: &Forms) {
-        self.node.link(forms);
     }
 }
 
@@ -153,9 +137,5 @@ impl FormType for StoryQuests {
             (b"RNAM", Some(quest)) if self.quest_count > 0 => quest.hours_until_reset = field.number(),
             _ => self.node.read(field),
         }
-    }
-
-    fn link(&mut self, forms: &Forms) {
-        self.node.link(forms);
     }
 }

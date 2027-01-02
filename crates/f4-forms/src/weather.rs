@@ -5,6 +5,7 @@ use f4_formats::{plugin::Tag, reader::Number};
 use crate::{
     Any, FormType, Forms, Link,
     effect::{Precipitation, ReferenceEffect},
+    finish::STATICS,
     furnishing::Static,
     image::ImageSpace,
     light::{AmbientLight, Color, GodRays, LensFlare},
@@ -429,7 +430,7 @@ impl FormType for Weather {
     }
 
     fn link(&mut self, forms: &Forms) {
-        self.sky_objects.retain(|object| object.is_some_and(|object| forms.exists(object)));
+        self.sky_objects.retain(|object| object.is_some_and(|object| forms.is_any(object.id, &STATICS)));
         self.sounds.iter_mut().for_each(|sound| forms.link_sound(&mut sound.sound));
         self.spells.iter_mut().for_each(|spell| forms.only(&mut spell.spell, &[Spell::TAG]));
     }

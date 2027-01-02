@@ -348,7 +348,8 @@ impl Magic {
             if forms.has(effect.effect) {
                 known.push(effect);
             } else if let Some(last) = known.last_mut() {
-                // The original does not leave out the conditions of the effect. They count for the one before it.
+                // The original does not leave out the conditions of the effect. They count for the one before it, which
+                // can even be that of another record. Here, they are lost then.
                 last.conditions.0.extend(effect.conditions.0);
             }
         }

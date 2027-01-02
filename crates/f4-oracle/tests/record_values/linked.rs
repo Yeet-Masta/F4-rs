@@ -15,10 +15,10 @@ use f4_core::random::Random;
 use f4_formats::plugin::{self, Fields, GroupKind, Header, Item, Items, Record, Tag};
 use f4_forms::{
     Any, Form, FormId, FormType, Forms, Link,
-    actor_value::ActorValue,
     keyword::Keyword,
     load_order::{ADD_ONS, Found, LoadOrder, MAIN, Plugin, Slot},
     music::MusicTrack,
+    sound::PlacedSound,
     store::Stored,
 };
 use f4_oracle::{
@@ -384,6 +384,7 @@ fn load(game: &Game, id: FormId, tested: Tag) {
     const FLAGS: usize = 0x10;
     /// The flag of a form of no plugin, which the game does not put among all others.
     const IS_TEMPORARY: u32 = 0x4000;
+    const LAST_EFFECT: usize = 0x1_458d_04d0;
     /// The place of `Load` in the tables of virtual functions.
     const LOAD: usize = 9;
 
@@ -392,6 +393,9 @@ fn load(game: &Game, id: FormId, tested: Tag) {
         return;
     }
     PLUGIN.set(Some(&LINKED.plugins[*place]));
+    // Conditions of magic that does not exist go to the last effect that the game read, also of another form.
+    // SAFETY: the pointer to that effect.
+    unsafe { game.global::<usize>(LAST_EFFECT).write(0) };
     let form = game.create_form(*tag).unwrap_or_else(|| panic!("a form {tag}"));
     // SAFETY: all forms have their number and their flags there, and the signature is that of the original.
     unsafe {
@@ -475,8 +479,7 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     GAME_FORMS.with_borrow_mut(|forms| {
         // Those of the last type are empty where this one needs their contents.
         *forms = GameForms::default();
-        // The test about them reads their records.
-        for value in actor_values.iter().filter(|_| T::TAG != ActorValue::TAG) {
+        for value in &actor_values {
             // SAFETY: all forms have their number there.
             let id = unsafe { value.get(0x14) };
             forms.addresses.insert(id, value.address);
@@ -485,12 +488,16 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     });
     // The game looks for keywords while it reads others.
     linked.records.iter().filter(|(_, (_, tag, _))| *tag == Keyword::TAG).for_each(|(id, _)| load(&game, *id, T::TAG));
-    let mut needed: BTreeSet<FormId> = BTreeSet::new();
-    for id in &ids {
-        let (place, _, raw) = &linked.records[id];
+    let linked_by = |id: &FormId| {
+        let (place, _, raw) = linked.records.get(id)?;
         let numbers = raw.data.windows(4).map(|number| u32::from_le_bytes(number.try_into().unwrap()));
-        needed.extend(numbers.map(|number| linked.plugins[*place].form_id(number)));
-    }
+        Some(numbers.map(|number| linked.plugins[*place].form_id(number)))
+    };
+    let mut needed: BTreeSet<FormId> = ids.iter().filter_map(linked_by).flatten().collect();
+    // Sounds in the world stand for others.
+    let sounds = needed.iter().filter(|id| linked.forms.type_of(**id) == Some(PlacedSound::TAG));
+    let behind_sounds: Vec<_> = sounds.filter_map(linked_by).flatten().collect();
+    needed.extend(behind_sounds);
     needed.insert(USUAL_IMAGE_SPACE);
     // The game looks for some while it reads others, so those of the type come last.
     needed.retain(|id| linked.forms.type_of(*id) != Some(T::TAG));
@@ -529,4 +536,18 @@ pub fn compare<T: Stored>(mut same: impl FnMut(&Form<T>, &GameForm)) {
     IS_LINKED.set(false);
     println!("{} {} linked", T::TAG, ids.len());
     assert_ne!(ids.len(), 0);
+}
+pub fn debug(id: u32) {
+    let (_, _, raw) = &LINKED.records[&FormId(id)];
+    for part in Fields::new(&raw.data).map(Result::unwrap) {
+        let link = part.data.first_chunk::<4>().map(|id| LINKED.forms.type_of(FormId(u32::from_le_bytes(*id))));
+        println!("FIELD {} {:?} {:x?}", part.tag, link, &part.data[..part.data.len().min(40)]);
+    }
+}
+#[test]
+fn debug_forms() {
+    for id in std::env::var("F4_IDS").unwrap_or_default().split(' ') {
+        println!("== {id}");
+        debug(u32::from_str_radix(id, 16).unwrap());
+    }
 }

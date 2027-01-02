@@ -128,6 +128,23 @@ impl Reader {
     }
 }
 
+/// Gives templates without levels those of the template that they add to.
+pub(crate) fn take_levels_of_parents(templates: &mut [Template]) {
+    for place in 0..templates.len() {
+        for end in 0..2 {
+            let mut from = place;
+            // Templates in a circle have no levels. They would keep the original busy forever.
+            for _ in 0..templates.len() {
+                match templates[from].parent {
+                    Some(parent) if templates[from].levels[end] == 0 => from = parent.into(),
+                    _ => break,
+                }
+            }
+            templates[place].levels[end] = templates[from].levels[end];
+        }
+    }
+}
+
 impl Template {
     /// The first version of the editor's format in which `is_default` counts.
     const HAS_DEFAULT: u16 = 0x3e;
@@ -142,7 +159,7 @@ impl Template {
         // The original has room for one byte only.
         self.levels = field.number::<[u16; 2]>()?.map(|level| level as u8);
         self.parent = field.number().filter(|&parent| parent != Self::NO_PARENT);
-        self.is_default = field.number::<u8>()? != 0 && field.version >= Self::HAS_DEFAULT;
+        self.is_default = field.number::<u8>()? & 1 != 0 && field.version >= Self::HAS_DEFAULT;
         for _ in 0..field.number::<u8>()? {
             self.keywords.push(field.link());
         }

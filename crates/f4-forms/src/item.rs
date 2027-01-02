@@ -9,7 +9,7 @@ use crate::{
     destructible::Destructible,
     faction::Faction,
     finish::OBJECTS,
-    furnishing::Static,
+    finish::STATICS,
     global::Global,
     keyword::Keywords,
     magic::Spell,
@@ -268,7 +268,7 @@ impl FormType for Book {
             Teaches::Spell(spell) => forms.only(spell, &[Spell::TAG]),
             Teaches::Perk(perk) => forms.only(perk, &[Perk::TAG]),
         }
-        forms.only(&mut self.menu_model, &[Static::TAG]);
+        forms.only(&mut self.menu_model, &STATICS);
     }
 }
 

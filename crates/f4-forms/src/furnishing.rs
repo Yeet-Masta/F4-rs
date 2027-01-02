@@ -7,6 +7,7 @@ use crate::{
     activator::Terminal,
     class::Properties,
     destructible::Destructible,
+    finish::OBJECTS,
     idle::Idle,
     item::Contents,
     keyword::{Keyword, Keywords, LocationRefType},
@@ -460,7 +461,7 @@ impl FormType for StaticCollection {
     }
 
     fn link(&mut self, forms: &Forms) {
-        self.objects.retain(|(object, _)| forms.type_of(object.id).is_some());
+        self.objects.retain(|(object, _)| forms.is_any(object.id, &OBJECTS));
     }
 }
 
