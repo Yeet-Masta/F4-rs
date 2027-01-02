@@ -14,14 +14,19 @@
 
 pub mod chatter;
 pub mod greeting;
+pub mod meeting;
 pub mod partners;
 pub mod remarks;
+pub mod steps;
+#[cfg(test)]
+mod tests;
 
 use std::collections::VecDeque;
 
 use f4_core::{random::Random, settings::settings};
 use f4_formats::plugin::Tag;
-use f4_forms::{Form, Forms, Link, answer::Answer, dialogue::Topic, quest::Quest, scene::Scene};
+use f4_forms::{Form, Forms, Link, answer::Answer, dialogue::Topic, package::TopicChoice, quest::Quest, scene::Scene};
+use f4_save::actor::Attention;
 use f4_world::ReferenceKey;
 use glam::Vec3;
 use slotmap::SecondaryMap;
@@ -96,6 +101,32 @@ pub mod occasions {
     pub const DEATH: Tag = Tag(*b"DETH");
     /// Somebody was sent to the player to tell them something.
     pub const SENT_TO_PLAYER: Tag = Tag(*b"PFGT");
+
+    /// The letters of all occasions, in the order of their numbers in the game.
+    const LETTERS: &str = "\
+        CUST PFGT RUMO FVDL INTI FLAT BRIB ASKG GIFF ASKF STAY RELE
+        SHRE FRJT HEAL ASSI ENTE SCEN SHOW AGRE REFU FEXT MREF TRAD
+        PRJT ATCK POAT BASH HIT_ FLEE BLED AVTH DETH BLOC TAUT THGR
+        ALKL ORFB ORAV ORFL ORTC FLBK RQST BGST CRIL PATT STEA YIEL
+        ACYI PICC ASSA MURD ASNC MUNC PICN STFN TRAN TRES WTCR VPSS
+        VPSL VPES VPEL ALIL LOIL NOTA NOTC NOTL ALTN ALTC COTN COLO
+        LOTN LOTC DFDA SERU REPA TRAV TRAI BAEX REEX RECH RCEX TREX
+        OBCO NOTI TITG GBYE HELO SWMW FIWE ZKEY JUMP KNOO DEOB STOF
+        LOOB PICT PURS IDAT SCCH PCPS PCSS PCSH IDLE BREA ENBZ EXBZ
+        ACAC PIRN OUTB GRNT LWBS IMPT IMNG IMNU IMQU WFPI GREE PADR
+        PATR PAFU PAAC PACO PAFI";
+
+    /// The occasion with a number, which saves have for it.
+    pub fn by_number(number: u32) -> Option<Tag> {
+        let letters = LETTERS.split_whitespace().nth(usize::try_from(number).ok()?)?;
+        Some(Tag(letters.as_bytes().try_into().ok()?))
+    }
+
+    /// The number of an occasion, if the game knows it.
+    pub fn number(occasion: Tag) -> Option<u32> {
+        let place = LETTERS.split_whitespace().position(|letters| *letters.as_bytes() == occasion.0)?;
+        u32::try_from(place).ok()
+    }
 }
 
 /// The flags of an answer that matter for greetings.
@@ -119,12 +150,20 @@ pub struct Person {
     pub is_indoors: Option<bool>,
     /// Whether their model is there.
     pub has_model: bool,
+    /// Whether one sees all of them, and they do not fade.
+    pub is_visible: bool,
+    /// How closely the game looks at what they do.
+    pub attention: Attention,
+    /// Whether nobody can kill them for good.
+    pub is_essential: bool,
+    /// Whether they are a ghost, whom nothing hurts.
+    pub is_ghost: bool,
+    /// Whether they still have their head.
+    pub has_head: bool,
     /// Whether they are disabled or deleted.
     pub is_gone: bool,
     /// How much they live.
     pub life: LifeState,
-    /// Whether they count as dead.
-    pub is_dead: bool,
     /// Whether something has knocked them out.
     pub is_knocked_out: bool,
     /// Whether they are able to speak. See [`can_speak`].
@@ -145,6 +184,12 @@ pub struct Person {
     pub is_moving: bool,
     /// Whether nothing keeps them from walking.
     pub can_move: bool,
+    /// Whether nothing keeps them from turning.
+    pub can_turn: bool,
+    /// Whether they turn their body to whom they look at.
+    pub turns_to_target: bool,
+    /// Whether they have a weapon in their hands, or are about to.
+    pub has_weapon_out: bool,
     /// Whether they are in a fight, also if they only search for somebody.
     pub is_in_combat: bool,
     /// Whether they are in the middle of a fight.
@@ -165,6 +210,8 @@ pub struct Person {
     pub is_talking: bool,
     /// Whether their line is not over.
     pub has_line: bool,
+    /// Whether they are not done yet with something that a package or a script has told them to say.
+    pub has_order_to_speak: bool,
     /// Whether their voice makes a sound.
     pub has_sound: bool,
     /// Whether the subtitle of their line is shown.
@@ -177,6 +224,8 @@ pub struct Person {
     pub interruption: Option<Kind>,
     /// Whether the package that they do now keeps them waiting for a talk.
     pub waits_to_talk: bool,
+    /// Whom they look at because of a talk.
+    pub faces: Option<ReferenceKey>,
     /// Whether they look at somebody for something that counts more than a greeting.
     pub is_attentive: bool,
     /// Whether their package is about the player.
@@ -246,14 +295,16 @@ pub struct InScene {
     pub scene: Link<Scene>,
     /// Whether it waits for something.
     pub is_paused: bool,
+    /// Whether it is a chat between two people, which quests begin if somebody [asks](partners::Chats::request) for it.
+    pub is_chat: bool,
 }
 
 /// Whether somebody is able to speak, by what they do with their body.
 ///
 /// Those who lie on the ground can.
-pub fn can_speak(is_paralyzed: bool, is_dead: bool, knocked: KnockedDown, life: LifeState) -> bool {
+pub fn can_speak(is_paralyzed: bool, knocked: KnockedDown, life: LifeState) -> bool {
     let is_up = matches!(knocked, KnockedDown::No | KnockedDown::Down);
-    !is_paralyzed && !is_dead && is_up && life != LifeState::Unconscious
+    !is_paralyzed && !life.is_dead() && is_up && life != LifeState::Unconscious
 }
 
 /// Something that somebody does because of a talk.
@@ -311,6 +362,45 @@ pub enum Deed {
     Yield,
     /// They are done with a package that interrupted them, and go on with what they did before.
     EndInterruption,
+    /// They drop a package that interrupted them, whatever comes next.
+    DropInterruption,
+    /// They go on with the package from before a meeting.
+    ResumePackage,
+    /// They say an answer, as a package has told them.
+    SayByOrder {
+        /// Which one.
+        answer: Link<Answer>,
+        /// Whether its subtitle is shown in any case.
+        shows_subtitle: bool,
+    },
+    /// Nobody hears them, but what an answer brings about happens as if they had said it.
+    SaySilently(Link<Answer>),
+    /// The line that they have is forgotten.
+    ForgetLine,
+    /// They look at somebody because of something that they do. See
+    /// [`Reason::Action`](crate::looking::attention::Reason::Action).
+    LookAt(ReferenceKey),
+    /// They no longer look at whom a script or a scene has told them to.
+    ForgetScriptedTarget,
+    /// Their lips no longer move.
+    RestLips,
+    /// They end the gesture or animation that they make.
+    EndGesture,
+    /// If they have nothing better to look at, they look at somebody, or at nobody in particular.
+    Glance(Option<ReferenceKey>),
+    /// They look for somebody else to look at in a second.
+    LookAroundSoon,
+    /// If their package has a target, it is free for others again.
+    ReleaseMarker,
+    /// They forget where they were going.
+    ForgetWay,
+    /// Their scene waits for them, or goes on.
+    HoldScene {
+        /// Whether it waits.
+        waits: bool,
+    },
+    /// Their scene ends.
+    EndScene,
     /// They wait for the one who wants to talk with them.
     WaitToTalk,
     /// They turn their body to somebody.
@@ -338,7 +428,7 @@ pub trait People {
         &mut self,
         subject: Subject,
         speaker: ReferenceKey,
-        listener: ReferenceKey,
+        listener: Option<ReferenceKey>,
         is_activated: bool,
     ) -> Option<Link<Answer>>;
 
@@ -382,6 +472,8 @@ pub struct Around {
     pub has_talk_camera: bool,
     /// Whether the player is at a workbench, or uses a menu like that of one.
     pub is_crafting: bool,
+    /// Whether the player sleeps or waits.
+    pub is_resting: bool,
     /// Whether the player eats from a dead body.
     pub is_feeding: bool,
     /// Whether so much happens that the game leaves out what is not needed.
@@ -401,6 +493,16 @@ pub struct Stage<'a, P> {
     pub around: Around,
     /// The rest of the game.
     pub people: &'a mut P,
+}
+
+impl Subject {
+    /// What a package wants somebody to talk about, if it is anything.
+    pub fn new(choice: TopicChoice) -> Option<Self> {
+        match choice {
+            TopicChoice::Topic(topic) => topic.map(Self::Topic),
+            TopicChoice::Occasion(letters) => Some(Self::Occasion(Tag(letters))),
+        }
+    }
 }
 
 impl<P: People> Stage<'_, P> {

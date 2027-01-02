@@ -51,16 +51,16 @@ impl<P: People> Stage<'_, P> {
     pub(super) fn greeting_of(&mut self, who: ReferenceKey, is_activated: bool) -> Option<Link<Answer>> {
         let player = self.player();
         if let Some(topic) = self.people.person(who).and_then(|person| person.opening) {
-            return self.people.answer(Subject::Topic(topic), who, player, is_activated);
+            return self.people.answer(Subject::Topic(topic), who, Some(player), is_activated);
         }
-        let greeting = self.people.answer(Subject::Occasion(occasions::GREETING), who, player, is_activated);
-        let of_player = self.people.answer(Subject::Occasion(occasions::GREETING), player, who, is_activated);
+        let greeting = self.people.answer(Subject::Occasion(occasions::GREETING), who, Some(player), is_activated);
+        let of_player = self.people.answer(Subject::Occasion(occasions::GREETING), player, Some(who), is_activated);
         if let Some(greeting) = greeting
             && self.is_at_least_as_important(greeting, of_player)
         {
             return Some(greeting);
         }
-        self.people.answer(Subject::Occasion(occasions::HELLO), who, player, is_activated)
+        self.people.answer(Subject::Occasion(occasions::HELLO), who, Some(player), is_activated)
     }
 
     fn is_at_least_as_important(&self, greeting: Link<Answer>, other: Option<Link<Answer>>) -> bool {
@@ -70,10 +70,10 @@ impl<P: People> Stage<'_, P> {
     /// What somebody says whose menu could not be opened.
     fn greeting_without_menu(&mut self, who: ReferenceKey) -> Option<Link<Answer>> {
         let player = self.player();
-        let greeting = self.people.answer(Subject::Occasion(occasions::GREETING), who, player, false);
-        let hello = self.people.answer(Subject::Occasion(occasions::HELLO), who, player, false);
+        let greeting = self.people.answer(Subject::Occasion(occasions::GREETING), who, Some(player), false);
+        let hello = self.people.answer(Subject::Occasion(occasions::HELLO), who, Some(player), false);
         let Some(greeting) = greeting else { return hello };
-        let of_player = self.people.answer(Subject::Occasion(occasions::GREETING), player, who, false);
+        let of_player = self.people.answer(Subject::Occasion(occasions::GREETING), player, Some(who), false);
         if self.is_at_least_as_important(greeting, of_player) { Some(greeting) } else { hello }
     }
 }
@@ -398,10 +398,10 @@ impl Talks {
     /// They try it again after a while, also if there was nothing to say.
     pub fn speak_as_sent<P: People>(&mut self, stage: &mut Stage<'_, P>, who: ReferenceKey, wanted: Wanted) {
         let player = stage.player();
-        let of_steps = wanted.by_steps.and_then(|subject| stage.people.answer(subject, who, player, false));
+        let of_steps = wanted.by_steps.and_then(|subject| stage.people.answer(subject, who, Some(player), false));
         let greeting = of_steps.or_else(|| {
             let own = wanted.by_package.map_or(Subject::Occasion(occasions::SENT_TO_PLAYER), Subject::Topic);
-            stage.people.answer(own, who, player, false)
+            stage.people.answer(own, who, Some(player), false)
         });
         if let Some(greeting) = greeting {
             stage.act(who, Deed::StopTalking);

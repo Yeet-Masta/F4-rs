@@ -134,7 +134,7 @@ impl Talks {
             || self.is_greeting_player()
             || self.has_important_talk();
         let is_unable =
-            person.is_dead || person.swims || person.is_knocked_out || person.life == LifeState::Unconscious;
+            person.life.is_dead() || person.swims || person.is_knocked_out || person.life == LifeState::Unconscious;
         is_after_attacker
             || is_in_danger
             || is_busy

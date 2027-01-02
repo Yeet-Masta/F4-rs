@@ -157,7 +157,7 @@ impl Talks {
         }
         let Some(speaker) = speaker else { return };
         let player = stage.player();
-        if let Some(answer) = stage.people.answer(Subject::Occasion(action.occasion()), speaker, player, false) {
+        if let Some(answer) = stage.people.answer(Subject::Occasion(action.occasion()), speaker, Some(player), false) {
             self.speak_to_player(stage, speaker, Some(answer), false);
         }
         self.remarks.for_all = stage.settings.between_remarks;
@@ -213,7 +213,7 @@ fn minds_gun<P: People>(stage: &mut Stage<'_, P>, who: ReferenceKey) -> bool {
         && (!person.is_talking || !person.has_line || stage.people.has_noticed(who, player, Priority::High))
         && !person.leaves_out.contains(Behavior::REACTS_TO_PLAYER)
         && stage.is_near(who, player, DISTANCE)
-        && !person.is_dead
+        && !person.life.is_dead()
         && !person.is_in_combat
 }
 
@@ -221,7 +221,7 @@ fn minds_gun<P: People>(stage: &mut Stage<'_, P>, who: ReferenceKey) -> bool {
 fn can_remark<P: People>(stage: &mut Stage<'_, P>, who: ReferenceKey) -> bool {
     let player = stage.player();
     let Some(person) = stage.people.person(who) else { return false };
-    !person.is_dead
+    !person.life.is_dead()
         && !person.is_in_combat
         && !person.is_in_command_mode
         && person.rest != Rest::Sleeps

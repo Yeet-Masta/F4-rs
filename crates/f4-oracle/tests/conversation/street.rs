@@ -4,16 +4,25 @@ use f4_ai::{
     conversation::{
         Chat, Deed, InScene, People, Person, Rest, Seat, Subject,
         greeting::Menu,
+        meeting::{Attended, Invitation, Meeting, Meetings, Walkers, Way},
         partners::Chats,
         remarks::{PlayerAction, Witnesses},
+        steps::Places,
     },
     detection::Priority,
     life::LifeState,
-    packages::rules::{flags::Behavior, kind::Kind},
+    packages::{
+        places::Area,
+        rules::{
+            flags::{Behavior, Flags, Manner, Speed},
+            kind::Kind,
+        },
+    },
 };
 use f4_core::random::Random;
 use f4_formats::plugin::Tag;
 use f4_forms::{Link, answer::Answer, dialogue::Topic, scene::Scene};
+use f4_save::actor::Attention;
 use f4_world::ReferenceKey;
 use glam::Vec3;
 use slotmap::SlotMap;
@@ -31,9 +40,15 @@ pub enum Note {
     SaysOn(usize, Tag, Option<usize>),
     Notices(usize, usize),
     Sees(usize, usize, bool),
-    Asks(Subject, usize, usize),
+    Asks(Subject, usize, Option<usize>),
     Requests(usize, usize),
     StepsAside(usize),
+    /// Somebody gets a package for a meeting.
+    Invites(usize, Invitation),
+    Joins(Meeting),
+    GivesUp(usize, usize),
+    Goes(usize, usize, f32),
+    GoesInto(usize, usize),
     Forgets(PlayerAction),
     Opens(usize, bool, Option<Link<Answer>>, bool),
     Closes,
@@ -54,6 +69,18 @@ pub struct Somebody {
     pub steps_aside: bool,
     /// What belongs to them.
     pub owns: u32,
+    pub way: Way,
+    /// In which of two places they are, and whether they are where their package leads.
+    pub places: [bool; 3],
+    /// Whom their package is about, and how near they come.
+    pub target: Option<usize>,
+    pub reach: Option<u32>,
+    pub has_routine: bool,
+    /// What a package says of how they behave.
+    pub flags: u32,
+    /// Whether their scene was told to end, and whether they look for somebody else to look at.
+    pub scene_ends: bool,
+    pub looks_around: bool,
 }
 
 /// All of it.
@@ -64,6 +91,10 @@ pub struct Street<'a> {
     pub distances: [[f32; CROWD]; CROWD],
     pub speaker: Option<usize>,
     pub menu_works: bool,
+    /// Whose package each has, as two people share the one for a meeting, and the meeting that it is for.
+    pub shared: [usize; CROWD],
+    pub meetings: [Meeting; CROWD],
+    pub can_search: bool,
     pub chats: u32,
     pub notes: Vec<Note>,
     pub words: Words<'a>,
@@ -76,6 +107,9 @@ pub struct Facts {
     pub distances: [[f32; CROWD]; CROWD],
     pub speaker: Option<usize>,
     pub menu_works: bool,
+    pub shared: [usize; CROWD],
+    pub meetings: [Meeting; CROWD],
+    pub can_search: bool,
 }
 
 pub fn keys() -> [ReferenceKey; CROWD] {
@@ -101,6 +135,50 @@ pub struct Choices {
 impl Somebody {
     /// Somebody made up. Most things are as they have to be for a talk, as otherwise nobody would ever say anything.
     pub fn random(random: &mut Random, choices: &Choices) -> Self {
+        let mut person = Self::person(random, choices);
+        if person.rest != Rest::Stands || once_in(random, 5) {
+            person.seat = (!once_in(random, 4)).then(|| Seat {
+                must_be_left: once_in(random, 4),
+                is_changing: once_in(random, 4),
+                is_workbench: once_in(random, 4),
+            });
+        }
+        if once_in(random, 5) {
+            person.scene = Some(InScene {
+                scene: pick(random, &choices.scenes),
+                is_paused: once_in(random, 2),
+                is_chat: !once_in(random, 4),
+            });
+        }
+        let target = (!once_in(random, 8)).then(|| random.below(CROWD as u32) as usize);
+        person.is_after_player = target == Some(0);
+        Self {
+            person,
+            way: Way {
+                is_walking: once_in(random, 2),
+                has_arrived: once_in(random, 2),
+                has_failed: once_in(random, 3),
+                goal: Vec3::ZERO,
+            },
+            places: [(); 3].map(|()| once_in(random, 2)),
+            target,
+            reach: once_in(random, 2).then(|| pick(random, &[0, 90, 100, 170, 400])),
+            has_routine: !once_in(random, 5),
+            flags: random.number(),
+            scene_ends: false,
+            looks_around: false,
+            notices: random.number() | random.number(),
+            sees: random.number() | random.number(),
+            sees_ahead: random.number(),
+            area: once_in(random, 4).then(|| random.number() | random.number()),
+            has_voice: !once_in(random, 8),
+            steps_aside: once_in(random, 2),
+            owns: random.number(),
+        }
+    }
+
+    /// What the game knows of such a person, without what they sit in, take part in and go to.
+    fn person(random: &mut Random, choices: &Choices) -> Person {
         const KINDS: [Kind; 12] = [
             Kind::Custom,
             Kind::Custom,
@@ -115,14 +193,44 @@ impl Somebody {
             Kind::Greet,
             Kind::Travel,
         ];
+        let person = Self::usual_person(random);
+        let mut person = Person {
+            rest: pick(random, &[Rest::Stands, Rest::Stands, Rest::Stands, Rest::Sits, Rest::Sleeps, Rest::Changes]),
+            package: (!once_in(random, 15)).then(|| pick(random, &KINDS)),
+            life: if once_in(random, 12) { pick(random, &LifeState::ALL) } else { LifeState::Alive },
+            attention: if once_in(random, 4) {
+                pick(random, &[Attention::MiddleHigh, Attention::MiddleLow, Attention::Low])
+            } else {
+                Attention::High
+            },
+            interruption: once_in(random, 8).then(|| pick(random, &KINDS)),
+            race_chatter: pick(random, &[[0.0; 2], [1.0, 2.0], [3.0, 1.5], [0.0, 4.0], [5.0, 0.0]]),
+            own_chatter: pick(random, &[[2.0, 9.0], [2.0, 9.0], [0.5, 9.0], [2.0, 3.0]]),
+            opening: once_in(random, 12).then(|| pick(random, &choices.topics)),
+            position: Vec3::new(0.0, 0.0, pick(random, &[0.0, 0.0, 20.0, 30.0, 89.9, 90.0, -95.0])),
+            ..person
+        };
+        person.leaves_out.set(Behavior::GREETS_PLAYER, once_in(random, 12));
+        person.leaves_out.set(Behavior::CHATS, once_in(random, 12));
+        person.leaves_out.set(Behavior::IDLE_CHATTER, once_in(random, 12));
+        person.leaves_out.set(Behavior::REACTS_TO_PLAYER, once_in(random, 12));
+        person
+    }
+
+    /// The yes and no of it.
+    fn usual_person(random: &mut Random) -> Person {
         let mut rarely = |of| once_in(random, of);
-        let person = Person {
+        Person {
             position: Vec3::ZERO,
             is_indoors: if rarely(30) { None } else { Some(rarely(2)) },
             has_model: !rarely(25),
             is_gone: rarely(25),
-            life: if rarely(30) { LifeState::Unconscious } else { LifeState::Alive },
-            is_dead: rarely(30),
+            is_visible: !rarely(5),
+            attention: Attention::High,
+            is_essential: rarely(2),
+            is_ghost: rarely(10),
+            has_head: !rarely(2),
+            life: LifeState::Alive,
             is_knocked_out: rarely(30),
             can_speak: !rarely(20),
             is_taciturn: rarely(30),
@@ -138,19 +246,24 @@ impl Somebody {
             swims: rarely(30),
             is_moving: rarely(2),
             can_move: !rarely(4),
+            can_turn: !rarely(3),
+            turns_to_target: !rarely(3),
+            has_weapon_out: rarely(2),
             is_in_combat: rarely(25),
             is_fighting: rarely(25),
             is_fleeing: rarely(25),
             is_talking: rarely(15),
             has_line: rarely(15),
+            has_order_to_speak: rarely(2),
             has_sound: rarely(30),
             has_subtitle: rarely(4),
             scene: None,
             package: None,
             interruption: None,
             waits_to_talk: rarely(4),
+            faces: None,
             is_attentive: rarely(12),
-            is_after_player: rarely(10),
+            is_after_player: false,
             leaves_out: Behavior::empty(),
             race_speaks: !rarely(6),
             speaks_in_combat: rarely(4),
@@ -158,49 +271,25 @@ impl Somebody {
             own_chatter: [0.0; 2],
             usual_chatter: [2.0, 9.0],
             opening: None,
-        };
-        let mut person = Person {
-            rest: pick(random, &[Rest::Stands, Rest::Stands, Rest::Stands, Rest::Sits, Rest::Sleeps, Rest::Changes]),
-            package: (!once_in(random, 15)).then(|| pick(random, &KINDS)),
-            interruption: once_in(random, 8).then(|| pick(random, &KINDS)),
-            race_chatter: pick(random, &[[0.0; 2], [1.0, 2.0], [3.0, 1.5], [0.0, 4.0], [5.0, 0.0]]),
-            own_chatter: pick(random, &[[2.0, 9.0], [2.0, 9.0], [0.5, 9.0], [2.0, 3.0]]),
-            opening: once_in(random, 12).then(|| pick(random, &choices.topics)),
-            position: Vec3::new(0.0, 0.0, pick(random, &[0.0, 0.0, 30.0, 89.9, 90.0, -95.0])),
-            ..person
-        };
-        person.leaves_out.set(Behavior::GREETS_PLAYER, once_in(random, 12));
-        person.leaves_out.set(Behavior::CHATS, once_in(random, 12));
-        person.leaves_out.set(Behavior::IDLE_CHATTER, once_in(random, 12));
-        person.leaves_out.set(Behavior::REACTS_TO_PLAYER, once_in(random, 12));
-        if person.rest != Rest::Stands || once_in(random, 5) {
-            person.seat = (!once_in(random, 4)).then(|| Seat {
-                must_be_left: once_in(random, 4),
-                is_changing: once_in(random, 4),
-                is_workbench: once_in(random, 4),
-            });
-        }
-        if once_in(random, 5) {
-            person.scene = Some(InScene { scene: pick(random, &choices.scenes), is_paused: once_in(random, 2) });
-        }
-        Self {
-            person,
-            notices: random.number() | random.number(),
-            sees: random.number() | random.number(),
-            sees_ahead: random.number(),
-            area: once_in(random, 4).then(|| random.number() | random.number()),
-            has_voice: !once_in(random, 8),
-            steps_aside: once_in(random, 2),
-            owns: random.number(),
         }
     }
 }
 
 impl Facts {
-    pub fn new(random: &mut Random, choices: &Choices) -> Self {
+    pub fn new(random: &mut Random, choices: &Choices, keys: [ReferenceKey; CROWD]) -> Self {
         let crowd = (0..CROWD).map(|_| Somebody::random(random, choices)).collect();
-        let mut facts = Self { crowd, distances: [[0.0; CROWD]; CROWD], speaker: None, menu_works: true };
+        let meeting = Meeting { first: keys[0], second: keys[0], has_scene: false };
+        let mut facts = Self {
+            crowd,
+            distances: [[0.0; CROWD]; CROWD],
+            speaker: None,
+            menu_works: true,
+            shared: std::array::from_fn(|who| who),
+            meetings: [meeting; CROWD],
+            can_search: true,
+        };
         facts.place(random);
+        facts.settle(random, keys);
         facts
     }
 
@@ -217,10 +306,10 @@ impl Facts {
     }
 
     /// Changes some of it.
-    pub fn change(&mut self, random: &mut Random, choices: &Choices) {
-        for who in 0..CROWD {
+    pub fn change(&mut self, random: &mut Random, choices: &Choices, keys: [ReferenceKey; CROWD]) {
+        for somebody in &mut self.crowd {
             if once_in(random, 4) {
-                self.crowd[who] = Somebody::random(random, choices);
+                *somebody = Somebody::random(random, choices);
             }
         }
         if once_in(random, 3) {
@@ -228,6 +317,42 @@ impl Facts {
         }
         self.speaker = once_in(random, 4).then(|| random.below(CROWD as u32) as usize);
         self.menu_works = !once_in(random, 4);
+        self.can_search = !once_in(random, 4);
+        self.settle(random, keys);
+    }
+
+    /// Lets some have meetings with each other, and ways that lead to where somebody is, or was.
+    fn settle(&mut self, random: &mut Random, keys: [ReferenceKey; CROWD]) {
+        for who in 0..CROWD {
+            // The game finds people by where they are, so nobody is where another one is.
+            self.crowd[who].person.position.x = 1000.0 * who as f32;
+            self.crowd[who].person.faces = once_in(random, 2).then(|| keys[random.below(CROWD as u32) as usize]);
+            let other = random.below(CROWD as u32) as usize;
+            let (first, second) = if once_in(random, 2) { (who, other) } else { (other, who) };
+            self.meetings[who] = Meeting { first: keys[first], second: keys[second], has_scene: once_in(random, 2) };
+            self.shared[who] = who;
+        }
+        for who in 1..CROWD {
+            let other = random.below(who as u32) as usize;
+            if self.shared[other] == other && self.crowd[other].person.package.is_some() && once_in(random, 3) {
+                self.shared[who] = other;
+                self.meetings[other].second = keys[who];
+                self.meetings[other].first = keys[other];
+                self.crowd[who].person.package = self.crowd[other].person.package;
+                self.crowd[who].person.waits_to_talk = self.crowd[other].person.waits_to_talk;
+                self.crowd[who].flags = self.crowd[other].flags;
+                self.crowd[who].reach = self.crowd[other].reach;
+            }
+        }
+        for somebody in &mut self.crowd {
+            somebody.person.waits_to_talk &= somebody.person.running().is_some();
+        }
+        for who in 0..CROWD {
+            let (target, other) = (self.crowd[who].target, self.meetings[who].second);
+            let other = target.or_else(|| keys.iter().position(|key| *key == other)).unwrap_or(0);
+            let step = pick(random, &[0.0, 99.0, 101.0]);
+            self.crowd[who].way.goal = self.crowd[other].person.position + Vec3::new(0.0, step, 0.0);
+        }
     }
 }
 
@@ -238,6 +363,7 @@ impl Street<'_> {
         self.distances = facts.distances;
         self.speaker = facts.speaker;
         self.menu_works = facts.menu_works;
+        (self.shared, self.meetings, self.can_search) = (facts.shared, facts.meetings, facts.can_search);
     }
 
     pub fn who(&self, key: ReferenceKey) -> usize {
@@ -254,8 +380,24 @@ impl Street<'_> {
     }
 
     pub fn did(&mut self, who: usize, deed: Deed) {
-        self.notes.push(Note::Did(who, deed));
-        let person = &mut self.crowd[who].person;
+        let somebody = &mut self.crowd[who];
+        let person = &mut somebody.person;
+        // The game only writes these into its memory, where the test looks for them.
+        match deed {
+            Deed::HoldScene { waits } => {
+                person.scene.as_mut().unwrap().is_paused = waits;
+                return;
+            }
+            Deed::EndScene => {
+                somebody.scene_ends = true;
+                return;
+            }
+            Deed::LookAroundSoon => {
+                somebody.looks_around = true;
+                return;
+            }
+            _ => self.notes.push(Note::Did(who, deed)),
+        }
         match deed {
             Deed::StopTalking => (person.is_talking, person.has_line) = (false, false),
             Deed::StandStill => person.is_moving = false,
@@ -297,10 +439,11 @@ impl People for Street<'_> {
         &mut self,
         subject: Subject,
         speaker: ReferenceKey,
-        listener: ReferenceKey,
+        listener: Option<ReferenceKey>,
         is_activated: bool,
     ) -> Option<Link<Answer>> {
-        self.notes.push(Note::Asks(subject, self.who(speaker), self.who(listener)));
+        self.notes.push(Note::Asks(subject, self.who(speaker), listener.map(|listener| self.who(listener))));
+        let listener = listener.unwrap_or(speaker);
         let is_player = self.who(speaker) == 0;
         // The game keeps with each speaker whether the player has spoken to them.
         self.words.choose(subject, speaker, listener, is_activated && !is_player, is_player)
@@ -326,7 +469,12 @@ impl People for Street<'_> {
 
     fn act(&mut self, who: ReferenceKey, deed: Deed) {
         let who = self.who(who);
-        self.did(who, deed);
+        if deed != Deed::ReleaseMarker || self.crowd[who].target.is_some() {
+            self.did(who, deed);
+        }
+        if let Deed::SayByOrder { answer, .. } = deed {
+            self.speaks(who, answer);
+        }
     }
 }
 
@@ -370,5 +518,94 @@ impl Menu for Street<'_> {
 
     fn speaker(&self) -> Option<ReferenceKey> {
         self.speaker.map(|who| self.keys[who])
+    }
+}
+
+impl Meetings for Street<'_> {
+    fn attended(&self, who: ReferenceKey) -> Option<Attended> {
+        let who = self.who(who);
+        let person = &self.crowd[who].person;
+        let is_interruption = person.interruption == Some(Kind::InGameDialogue);
+        if !is_interruption && person.package != Some(Kind::InGameDialogue) {
+            return None;
+        }
+        // An interruption is never shared, and nobody has one for every day.
+        let meeting = self.meetings[if is_interruption { who } else { self.shared[who] }];
+        let first = self.who(meeting.first);
+        let has_package = self.crowd[first].person.package.is_some();
+        let is_kept_by_first = !is_interruption && has_package && self.shared[first] == self.shared[who];
+        Some(Attended { meeting, is_interruption, is_kept_by_first })
+    }
+
+    fn has_routine(&self, who: ReferenceKey) -> bool {
+        self.crowd[self.who(who)].has_routine
+    }
+
+    fn manner(&self, who: ReferenceKey) -> Option<Manner> {
+        let who = self.who(who);
+        let person = &self.crowd[who].person;
+        person.package.map(|_| self.crowd[who].manner())
+    }
+
+    fn invite(&mut self, who: ReferenceKey, invitation: &Invitation) {
+        self.notes.push(Note::Invites(self.who(who), *invitation));
+    }
+
+    fn join(&mut self, meeting: &Meeting) {
+        let meeting = Meeting { has_scene: true, ..*meeting };
+        self.notes.push(Note::Joins(meeting));
+    }
+
+    fn give_up_on(&mut self, who: ReferenceKey, target: ReferenceKey) {
+        self.notes.push(Note::GivesUp(self.who(who), self.who(target)));
+    }
+}
+
+impl Somebody {
+    /// How they behave in their package.
+    pub fn manner(&self) -> Manner {
+        Manner {
+            flags: Flags::from_bits_retain(self.package_flags()),
+            speed: Speed::from_number((self.flags >> 24 & 3) as u8),
+            behavior: Behavior::from_bits_retain((self.flags >> 3) as u16),
+        }
+    }
+
+    /// What the package says, with the flag for who waits.
+    pub fn package_flags(&self) -> u32 {
+        const WAITS: u32 = 1 << 5;
+
+        if self.person.waits_to_talk { self.flags | WAITS } else { self.flags & !WAITS }
+    }
+}
+
+impl Walkers for Street<'_> {
+    fn way(&self, who: ReferenceKey) -> Way {
+        self.crowd[self.who(who)].way
+    }
+
+    fn go_to(&mut self, who: ReferenceKey, other: ReferenceKey, distance: f32) {
+        self.notes.push(Note::Goes(self.who(who), self.who(other), distance));
+    }
+}
+
+/// Which of the two places of the test an area stands for, by its radius.
+pub fn place_of(area: &Area) -> usize {
+    let Area::Around(around) = area else { panic!("another area") };
+    around.radius as usize / 1000
+}
+
+impl Places for Street<'_> {
+    fn is_in(&self, who: ReferenceKey, area: &Area) -> bool {
+        self.crowd[self.who(who)].places[place_of(area)]
+    }
+
+    fn go_into(&mut self, who: ReferenceKey, area: &Area, other: ReferenceKey) {
+        assert_eq!(self.who(other), 0);
+        self.notes.push(Note::GoesInto(self.who(who), place_of(area)));
+    }
+
+    fn can_search_way(&mut self) -> bool {
+        self.can_search
     }
 }

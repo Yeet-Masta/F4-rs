@@ -6,8 +6,10 @@ use std::collections::BTreeMap;
 use f4_ai::conversation::{
     Around, Chat, People, Stage as Talking, TalkSettings, Talks,
     greeting::Approach,
+    meeting::{Meeting, Step},
     remarks::{Incident, PlayerAction},
 };
+use f4_ai::packages::rules::kind::Kind;
 use f4_core::random::Random;
 use f4_forms::{Link, answer::Answer};
 use f4_gameplay::dialogue::{Memory, Topics};
@@ -15,6 +17,7 @@ use f4_gameplay::dialogue::{Memory, Topics};
 use crate::{
     original::{self, Frame, Original},
     stage::{Plugins, Stage, World, changed_plugins, with_stage},
+    steps::{self, Steps},
     street::{CROWD, Choices, Facts, Street, keys, once_in, pick},
     words::{self, Library, Words},
 };
@@ -35,6 +38,12 @@ enum Turn {
     Speak(Option<Link<Answer>>, bool),
     Talk(Approach),
     CryOut,
+    Arrange(usize),
+    EndMeeting,
+    GoToMeeting,
+    GoUnseen,
+    KeepMeeting,
+    Step(Steps),
 }
 
 #[test]
@@ -49,6 +58,7 @@ fn people_on_the_street_say_the_same() {
         // What was said stays said from street to street, as it does in the game.
         let mut mind = Some((world, Memory::default()));
         original::link_scenes(stage, &plugins.forms);
+        original::number_topics(stage, &library.topics);
         let choices = Choices {
             topics: library.topics.clone(),
             scenes: plugins.forms.scenes.iter().map(|scene| Link::new(scene.id)).collect(),
@@ -69,22 +79,27 @@ fn people_on_the_street_say_the_same() {
 }
 
 /// One step on both sides.
-struct Both<'a, 'b> {
-    stage: &'a mut Stage,
-    theirs: &'a Original,
+pub struct Both<'a, 'b> {
+    pub stage: &'a mut Stage,
+    pub theirs: &'a Original,
     talks: &'a mut Talks,
-    ours: &'a mut Street<'static>,
+    pub ours: &'a mut Street<'static>,
     settings: TalkSettings,
     around: Around,
     seen: &'a mut BTreeMap<String, u32>,
     plugins: &'b Plugins,
+    choices: &'b Choices,
 }
 
 impl Both<'_, '_> {
+    pub fn seconds(&self) -> f32 {
+        self.around.seconds
+    }
+
     /// Lets both do something, and compares all that came of it. Chance begins anew each time.
-    fn compare<R: PartialEq + std::fmt::Debug>(
+    pub fn compare<R: PartialEq + std::fmt::Debug>(
         &mut self,
-        what: &str,
+        what: impl std::fmt::Display,
         seed: u32,
         ours: impl FnOnce(&mut Talks, &mut Talking<'_, Street<'static>>) -> R,
         theirs: impl FnOnce(&Stage, &Original) -> R,
@@ -107,6 +122,12 @@ impl Both<'_, '_> {
         for who in 0..CROWD {
             let ours = self.talks.get(self.ours.keys[who]).unwrap();
             assert_eq!(ours, &self.theirs.talk(who), "{what}: {who} of {:?}", self.ours.keys);
+        }
+        for who in 0..CROWD {
+            let somebody = &self.ours.crowd[who];
+            let is_paused = somebody.person.scene.is_some_and(|scene| scene.is_paused);
+            let ours = (is_paused, somebody.scene_ends, somebody.looks_around);
+            assert_eq!(ours, self.theirs.scene(who, somebody.person.scene.is_some()), "{what}: {who}");
         }
         self.ours.words.world.check_asked();
         self.stage.check_dice(&mut self.ours.words.dice);
@@ -144,11 +165,14 @@ fn one_street(
         distances: [[0.0; CROWD]; CROWD],
         speaker: None,
         menu_works: true,
+        shared: [0; CROWD],
+        meetings: [Meeting { first: keys[0], second: keys[0], has_scene: false }; CROWD],
+        can_search: true,
         chats: 0,
         notes: Vec::new(),
         words: Words { forms, topics, running: running.clone(), memory, dice: Random::new(1), world },
     };
-    let mut facts = Facts::new(&mut random, choices);
+    let mut facts = Facts::new(&mut random, choices, keys);
     let (mut ours, mut theirs) = (street(world, memory), street(World::new(), Memory::default()));
     ours.take(&facts);
     theirs.take(&facts);
@@ -179,9 +203,10 @@ fn one_street(
         around: Around::default(),
         seen,
         plugins,
+        choices,
     };
     for step in 0..STEPS {
-        facts.change(&mut random, choices);
+        facts.change(&mut random, choices, keys);
         both.ours.take(&facts);
         original::street(|street| street.take(&facts));
         let frame = Frame {
@@ -192,6 +217,8 @@ fn one_street(
             is_menu_open: once_in(&mut random, 40),
             has_talk_camera: once_in(&mut random, 40),
             is_crowded: once_in(&mut random, 20),
+            is_resting: once_in(&mut random, 20),
+            is_feeding: once_in(&mut random, 40),
         };
         original.show(both.stage, &frame);
         both.around = Around {
@@ -202,7 +229,8 @@ fn one_street(
             is_menu_open: frame.is_menu_open,
             has_talk_camera: frame.has_talk_camera,
             is_crafting: frame.is_crafting,
-            is_feeding: false,
+            is_feeding: frame.is_feeding,
+            is_resting: frame.is_resting,
             is_crowded: frame.is_crowded,
             ignores_detection: once_in(&mut random, 10),
         };
@@ -225,12 +253,18 @@ fn one_step(both: &mut Both<'_, '_>, random: &mut Random, answers: &[Link<Answer
     );
     for who in 1..CROWD {
         let answer = once_in(random, 2).then(|| pick(random, answers));
-        let turn = match random.below(16) {
+        let turn = match random.below(28) {
             0..7 => Turn::LookForWords,
             7..10 => Turn::WantPartner,
             10 => Turn::CanChat(random.below(CROWD as u32) as usize, once_in(random, 2)),
             11 | 12 => Turn::Speak(answer, once_in(random, 2)),
             13 => Turn::CryOut,
+            14 => Turn::Arrange(random.below(CROWD as u32) as usize),
+            15 | 16 => Turn::EndMeeting,
+            17..20 => Turn::GoToMeeting,
+            20 => Turn::GoUnseen,
+            21 | 22 => Turn::KeepMeeting,
+            23..26 => Turn::Step(Steps::random(random, &both.choices.topics)),
             _ => Turn::Talk(pick(random, &[Approach::Forced(answer), Approach::Chosen(answer), Approach::Ended])),
         };
         take_turn(both, who, turn, seed + who as u32);
@@ -272,15 +306,64 @@ fn one_step(both: &mut Both<'_, '_>, random: &mut Random, answers: &[Link<Answer
     pass_time(both, random, seed);
 }
 
+/// Lets somebody go on with a package of an older kind.
+fn go_on_with_meeting(both: &mut Both<'_, '_>, who: usize, turn: Turn, seed: u32) {
+    let (key, it) = (both.ours.keys[who], original::body(who));
+    let shown = both.ours.crowd[who].clone();
+    let somebody = &shown;
+    let running = somebody.person.running();
+    // The original only comes here with a package, and goes on with a talk only in a meeting. It reads others as one.
+    let is_possible = match turn {
+        Turn::GoToMeeting => running.is_some(),
+        Turn::KeepMeeting => somebody.target == Some(0) || running.is_none_or(|it| it == Kind::InGameDialogue),
+        _ => true,
+    };
+    if !is_possible {
+        return;
+    }
+    let target = somebody.target.map(|target| both.ours.keys[target]);
+    let reach = somebody.reach.map(|reach| reach as f32);
+    let is_there = somebody.places[2];
+    both.compare(
+        format_args!("{who}: {turn:?}, {shown:#?}"),
+        seed,
+        |talks, stage| match turn {
+            Turn::GoToMeeting => talks.go_to_meeting(stage, key, target, reach),
+            Turn::GoUnseen => talks.go_to_meeting_unseen(stage, key, target, is_there),
+            _ => {
+                talks.keep_meeting(stage, key, target, original::RADIUS);
+                Step::GoesOn
+            }
+        },
+        |stage, _| {
+            let function = match turn {
+                Turn::GoToMeeting => 0x1_40e5_a200,
+                Turn::GoUnseen => 0x1_40e8_33e0,
+                _ => 0x1_40e8_3100,
+            };
+            // SAFETY: the signatures are those of `AIProcess::ProcessDialogueActivate_High`,
+            // `ProcessDialogueActivate_MiddleHigh` and `ProcessDialogue_MiddleHigh`.
+            unsafe { stage.game.function::<WithSomebody>(function)(it.process, it.actor) };
+            original::take_step()
+        },
+    );
+}
+
 fn take_turn(both: &mut Both<'_, '_>, who: usize, turn: Turn, seed: u32) {
+    if matches!(turn, Turn::GoToMeeting | Turn::GoUnseen | Turn::KeepMeeting) {
+        return go_on_with_meeting(both, who, turn, seed);
+    }
+    if let Turn::Step(steps) = turn {
+        return steps::go_on(both, who, steps, seed);
+    }
     let keys = both.ours.keys;
     let (key, it) = (keys[who], original::body(who));
     let address = |stage: &Stage, answer: Option<Link<Answer>>| {
         answer.map_or(0, |answer| stage.game_forms.get(Some(answer)).unwrap().address)
     };
-    let what = format!("{who}: {turn:?}, {:#?}", both.ours.crowd[who].person);
+    let shown = both.ours.crowd[who].person;
     both.compare(
-        &what,
+        format_args!("{who}: {turn:?}, {shown:#?}"),
         seed,
         |talks, stage| match turn {
             Turn::LookForWords => {
@@ -294,6 +377,12 @@ fn take_turn(both: &mut Both<'_, '_>, who: usize, turn: Turn, seed: u32) {
             Turn::CanChat(other, must_notice) => talks.can_chat(stage, key, keys[other], must_notice),
             Turn::Speak(answer, is_activated) => talks.speak_to_player(stage, key, answer, is_activated),
             Turn::Talk(approach) => talks.talk_with_player(stage, key, approach),
+            Turn::Arrange(other) => talks.arrange_meeting(stage, key, keys[other]),
+            Turn::EndMeeting => {
+                talks.end_meeting(stage, key);
+                false
+            }
+            Turn::GoToMeeting | Turn::GoUnseen | Turn::KeepMeeting | Turn::Step(_) => unreachable!("compared apart"),
             Turn::CryOut => {
                 talks.cry_out(stage, key);
                 false
@@ -332,6 +421,15 @@ fn take_turn(both: &mut Both<'_, '_>, who: usize, turn: Turn, seed: u32) {
                         };
                         game.function::<Talk>(0x1_40d7_0ba0)(it.actor, begins, is_forced, address(stage, answer))
                     }
+                    Turn::Arrange(other) => {
+                        type Arrange = unsafe extern "win64" fn(usize, usize, usize, usize) -> bool;
+                        game.function::<Arrange>(0x1_40d9_4180)(it.actor, original::body(other).actor, 0, 0)
+                    }
+                    Turn::EndMeeting => {
+                        game.function::<Simple>(0x1_40d9_46a0)(it.actor);
+                        false
+                    }
+                    Turn::GoToMeeting | Turn::GoUnseen | Turn::KeepMeeting | Turn::Step(_) => unreachable!(),
                     Turn::CryOut => {
                         game.function::<WithSomebody>(0x1_40e3_a750)(it.process, it.actor);
                         false
@@ -364,7 +462,7 @@ fn react(both: &mut Both<'_, '_>, random: &mut Random, seed: u32) {
     let pause = pick(random, &[0.0, 0.0, -0.5, 1.0]);
     both.talks.pauses().for_property = pause;
     both.compare(
-        &format!("{incident:?}"),
+        format_args!("{incident:?}"),
         seed,
         |talks, stage| talks.react(stage, &incident, &near),
         |stage, original| {
