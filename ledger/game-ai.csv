@@ -2713,7 +2713,7 @@ address,status,rust_path,note
 0x14089e9d0,ported,f4_ai::combat::controller::choice::Choice::remove,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089ea20,dropped,,"gives one field, sets it, or passes the call on"
 0x14089ea60,ported,f4_ai::combat::controller::frame::Fighter::change_style,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
-0x14089ec60,todo,,
+0x14089ec60,ported,f4_ai::combat::fighter::Acting::take_package,crates/f4-oracle/tests/fighters/frames.rs::packages_wake_people_up
 0x14089ed40,ported,f4_ai::combat::controller::frame::Fighter::stand,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x14089ed50,ported,f4_ai::combat::controller::stance::Stances::force,untested: sets two fields
 0x14089ed60,ported,f4_ai::combat::controller::stance::Stances::clear,untested: sets one field
@@ -2763,7 +2763,7 @@ address,status,rust_path,note
 0x1408a2410,ported,f4_ai::combat::controller::Fighter::own_tree,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
 0x1408a24c0,ported,f4_ai::combat::controller::Fighter::set_own_tree,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
 0x1408a2600,ported,f4_ai::combat::controller::Fighter::forget_own_tree,crates/f4-oracle/tests/combat_frame/styles.rs::styles_change_trees
-0x1408a2680,todo,,
+0x1408a2680,ported,f4_ai::combat::fighter::Acting::restart,crates/f4-ai/src/combat/fighter/tests.rs::who_is_far_away_has_a_tree_for_that
 0x1408a27b0,ported,f4_ai::combat::controller::frame::Fighter::update,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a2830,ported,f4_ai::combat::controller::frame::Fighter::choose_aim,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
 0x1408a2910,ported,f4_ai::combat::controller::frame::Fighter::update_body_aim,crates/f4-oracle/tests/combat_frame/fighter.rs::whole_fights_go_the_same_way
@@ -2949,7 +2949,7 @@ address,status,rust_path,note
 0x1408a9010,generated,,
 0x1408a90b0,dropped,,nothing in the executable refers to it
 0x1408a9130,merged,,0x140011ca0
-0x1408a9290,todo,,
+0x1408a9290,dropped,,whether a group has a search: `Squad::hunt`
 0x1408a92a0,dropped,,nothing in the executable refers to it
 0x1408a92d0,dropped,,nothing in the executable refers to it
 0x1408a9300,dropped,,nothing in the executable refers to it
@@ -7389,7 +7389,7 @@ address,status,rust_path,note
 0x140d73df0,todo,,
 0x140d73e10,todo,,
 0x140d73e30,ported,f4_ai::packages::rules::extra::Kind::searches_for_attacker,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
-0x140d73ea0,todo,,
+0x140d73ea0,ported,f4_ai::combat::fighter::Presence::shown,crates/f4-oracle/tests/fighters/frames.rs::frames_have_the_same_parts
 0x140d73f20,todo,,
 0x140d73f50,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
 0x140d74000,ported,f4_ai::life::protection::note_ghost,crates/f4-oracle/tests/life/posture.rs::nothing_harms_the_same_people
@@ -7496,7 +7496,7 @@ address,status,rust_path,note
 0x140d7dd80,todo,,
 0x140d7ddf0,todo,,
 0x140d7dfe0,todo,,
-0x140d7e080,todo,,
+0x140d7e080,ported,f4_ai::combat::actor::hands::Hands::clear,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140d7e0e0,ported,f4_ai::conversation::greeting::Talks::speak_to_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d7e5d0,ported,f4_ai::conversation::greeting::Talks::rest_from_greeting,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
 0x140d7e5f0,ported,f4_gameplay::crime::alarm::Law::say,crates/f4-oracle/tests/factions.rs::attacks_have_the_same_consequences
@@ -7688,12 +7688,12 @@ address,status,rust_path,note
 0x140d90010,todo,,
 0x140d90410,todo,,
 0x140d904b0,todo,,
-0x140d905c0,todo,,
-0x140d90600,todo,,
-0x140d906e0,todo,,
+0x140d905c0,dropped,,a scene looks again at its actions: whoever has `Parts::announce_active` tells it
+0x140d90600,ported,f4_ai::combat::actor::enmity::can_attack,crates/f4-oracle/tests/fighters/enmity.rs::the_same_people_are_enemies_and_friends
+0x140d906e0,ported,f4_ai::combat::actor::enmity::should_attack,crates/f4-oracle/tests/fighters/enmity.rs::the_same_people_are_enemies_and_friends
 0x140d90bd0,ported,f4_gameplay::factions::attacks_for_nothing,crates/f4-oracle/tests/factions/possessions.rs::the_same_people_attack_for_nothing
-0x140d90cc0,todo,,
-0x140d91080,todo,,
+0x140d90cc0,ported,f4_ai::combat::actor::enmity::should_help,crates/f4-oracle/tests/fighters/enmity.rs::the_same_people_are_enemies_and_friends
+0x140d91080,ported,f4_ai::combat::actor::enmity::is_hostile,crates/f4-oracle/tests/fighters/enmity.rs::the_same_people_are_enemies_and_friends
 0x140d911d0,todo,,
 0x140d91210,todo,,
 0x140d91410,ported,f4_ai::conversation::with_player::Talks::go_on_with_player,crates/f4-oracle/tests/conversation/passing.rs::people_on_the_street_say_the_same
@@ -8069,7 +8069,7 @@ address,status,rust_path,note
 0x140db22d0,todo,,
 0x140db2370,todo,,
 0x140db23d0,dropped,,nothing in the executable refers to it
-0x140db2430,todo,,
+0x140db2430,dropped,,"a message to somebody, which is a call here"
 0x140db2460,todo,,
 0x140db2480,todo,,
 0x140db2770,todo,,
@@ -8109,18 +8109,18 @@ address,status,rust_path,note
 0x140db6ba0,todo,,
 0x140db6d20,todo,,
 0x140db6d70,dropped,,nothing in the executable refers to it
-0x140db6de0,todo,,
-0x140db6ec0,todo,,
-0x140db7010,todo,,
-0x140db71e0,todo,,
-0x140db7380,todo,,
+0x140db6de0,ported,f4_ai::combat::actor::facing::Facing::arms,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140db6ec0,ported,f4_ai::combat::actor::facing::Facing::heading,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140db7010,ported,f4_ai::combat::actor::facing::Facing::rise,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140db71e0,ported,f4_ai::combat::actor::facing::Facing::aim,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140db7380,ported,f4_ai::combat::actor::facing::Facing::wanted_heading,"untested: turns to a goal that only movement has, and is otherwise `Facing::heading`"
 0x140db7440,dropped,,nothing in the executable refers to it
 0x140db7530,todo,,
 0x140db75d0,ported,f4_ai::extra::aim_of_weapon,crates/f4-oracle/tests/plugin_world/things.rs::weapons_point_up_the_same
 0x140db7670,todo,,
-0x140db76c0,todo,,
+0x140db76c0,ported,f4_ai::combat::actor::facing::ArmLimits::reach,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
 0x140db77a0,dropped,,nothing in the executable refers to it
-0x140db7880,todo,,
+0x140db7880,ported,f4_ai::combat::actor::facing::ArmLimits::whole_reach,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
 0x140db79c0,todo,,
 0x140db79f0,todo,,
 0x140db7a10,todo,,
@@ -8229,7 +8229,7 @@ address,status,rust_path,note
 0x140dc24e0,todo,,
 0x140dc2570,todo,,
 0x140dc25b0,todo,,
-0x140dc2850,todo,,
+0x140dc2850,ported,f4_ai::combat::actor::status::Bumped::response,crates/f4-oracle/tests/fighters/status.rs::people_make_way_the_same
 0x140dc2980,todo,,
 0x140dc2ac0,todo,,
 0x140dc2bc0,dropped,,f4_ai::movement::body::course::Course has it as a field
@@ -8677,7 +8677,7 @@ address,status,rust_path,note
 0x140dd5cc0,todo,,
 0x140dd5ee0,todo,,
 0x140dd61d0,dropped,,nothing in the executable refers to it
-0x140dd6240,todo,,
+0x140dd6240,ported,f4_ai::combat::actor::status::witnesses,crates/f4-oracle/tests/fighters/status.rs::the_same_people_learn_of_a_death
 0x140dd6380,merged,,0x14070e340
 0x140dd6410,todo,,
 0x140dd6500,dropped,,nothing that the game calls leads to it
@@ -9310,7 +9310,7 @@ address,status,rust_path,note
 0x140deb4c0,merged,,0x140011ca0
 0x140deb520,merged,,0x140011ca0
 0x140deb6b0,ported,f4_ai::levels::Now::new,crates/f4-oracle/tests/levels/small.rs::there_is_as_much_time_in_a_frame
-0x140deb710,todo,,
+0x140deb710,dropped,,"an override for people or the player that does nothing, or always says no"
 0x140deb720,dropped,,nothing in the executable refers to it
 0x140deb730,ported,f4_forms::equipment::WeaponStats,crates/f4-oracle/tests/plugin_forms/forms.rs::weapons_answer_the_same
 0x140deb750,dropped,,nothing in the executable refers to it
@@ -9331,7 +9331,7 @@ address,status,rust_path,note
 0x140deb850,dropped,,nothing in the executable refers to it
 0x140deb870,dropped,,nothing in the executable refers to it
 0x140deb880,dropped,,nothing in the executable refers to it
-0x140deb890,todo,,
+0x140deb890,dropped,,"an override for people or the player that does nothing, or always says no"
 0x140deb8a0,dropped,,does nothing in the original
 0x140deb8b0,ported,f4_forms::faction::Faction,
 0x140deb8c0,ported,f4_ai::packages::rules::flags::Manner,crates/f4-oracle/tests/package_rules.rs::flags_have_the_bits_of_the_game
@@ -9809,48 +9809,48 @@ address,status,rust_path,note
 0x140dfc6a0,merged,,0x140026ac0
 0x140dfc920,dropped,,nothing in the executable refers to it
 0x140dfc970,dropped,,nothing in the executable refers to it
-0x140dfc9c0,todo,,
-0x140dfc9f0,todo,,
-0x140dfca20,todo,,
+0x140dfc9c0,dropped,,who listens to an event is called by whoever lets it happen
+0x140dfc9f0,dropped,,who listens to an event is called by whoever lets it happen
+0x140dfca20,dropped,,who listens to an event is called by whoever lets it happen
 0x140dfca50,dropped,,nothing in the executable refers to it
 0x140dfca80,dropped,,nothing in the executable refers to it
-0x140dfcab0,todo,,
-0x140dfcb30,todo,,
-0x140dfcbb0,todo,,
-0x140dfcc00,todo,,
+0x140dfcab0,ported,f4_ai::combat::actor::status::recovers_at_once,crates/f4-oracle/tests/fighters/status.rs::who_lies_there_recovers_the_same
+0x140dfcb30,ported,f4_ai::combat::actor::status::Styles::chosen,crates/f4-oracle/tests/fighters/status.rs::styles_are_found_the_same
+0x140dfcbb0,dropped,,who keeps the styles of people tells the fighter: `Fighter::change_style`
+0x140dfcc00,ported,f4_ai::combat::actor::strength::Arm::attack_reach,crates/f4-oracle/tests/fighters/company.rs::people_are_as_strong
 0x140dfcd80,todo,,
 0x140dfcf70,todo,,
 0x140dfd140,todo,,
-0x140dfd2e0,todo,,
+0x140dfd2e0,ported,f4_ai::combat::actor::hands::Hands::interrupt,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140dfd310,todo,,
 0x140dfd890,todo,,
 0x140dfde80,todo,,
 0x140dfdf90,todo,,
-0x140dfe140,todo,,
-0x140dfe180,todo,,
-0x140dfe2c0,todo,,
-0x140dfe470,todo,,
-0x140dfe4a0,todo,,
-0x140dfe4c0,todo,,
-0x140dfe4e0,todo,,
-0x140dfe540,todo,,
-0x140dfe680,todo,,
-0x140dfe6f0,todo,,
-0x140dfe930,todo,,
-0x140dfea20,todo,,
+0x140dfe140,dropped,,"a cached answer, which is worked out when somebody asks: `actor::status::speaks_for`"
+0x140dfe180,ported,f4_ai::combat::actor::status::fights_only_combatants,crates/f4-oracle/tests/fighters/status.rs::combatants_are_found_the_same
+0x140dfe2c0,ported,f4_ai::combat::actor::status::speaks_for,crates/f4-oracle/tests/fighters/status.rs::combatants_are_found_the_same
+0x140dfe470,dropped,,"asks the group of somebody: `Group::is_target`, `Squad::guard` and `Squad::is_valid_target` do it"
+0x140dfe4a0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
+0x140dfe4c0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
+0x140dfe4e0,ported,f4_ai::combat::actor::status::FightState::of,crates/f4-oracle/tests/fighters/status.rs::fights_are_shown_the_same
+0x140dfe540,ported,f4_ai::combat::actor::status::FightState::shown_value,crates/f4-oracle/tests/fighters/status.rs::fights_are_shown_the_same
+0x140dfe680,ported,f4_ai::combat::actor::strength::Arms::damage_per_second,crates/f4-oracle/tests/fighters/company.rs::people_are_as_strong
+0x140dfe6f0,ported,f4_ai::combat::actor::strength::Arms::damage_per_second,crates/f4-oracle/tests/fighters/company.rs::people_are_as_strong
+0x140dfe930,dropped,,"the damage per second is worked out when somebody asks for it, and not kept"
+0x140dfea20,ported,f4_ai::combat::actor::strength::combat_strength,crates/f4-oracle/tests/fighters/company.rs::people_are_as_strong
 0x140dfeab0,todo,,
-0x140dfed00,todo,,
-0x140dfed60,todo,,
-0x140dff280,todo,,
-0x140dff2b0,todo,,
-0x140dff300,todo,,
-0x140dff330,todo,,
-0x140dff4d0,todo,,
-0x140dff890,todo,,
-0x140dff8d0,todo,,
-0x140dff900,todo,,
+0x140dfed00,dropped,,"asks the group of somebody: `Group::is_target`, `Squad::guard` and `Squad::is_valid_target` do it"
+0x140dfed60,ported,f4_ai::combat::actor::entry::begin,crates/f4-oracle/tests/fighters/entries.rs::the_same_people_begin_to_fight
+0x140dff280,ported,f4_ai::combat::actor::status::is_in_combat,untested: says whether there is a fighter who knows of the fight
+0x140dff2b0,ported,f4_ai::combat::actor::status::is_in_active_combat,crates/f4-oracle/tests/fighters/status.rs::fights_are_shown_the_same
+0x140dff300,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
+0x140dff330,ported,f4_ai::combat::fighter::Acting::turn,crates/f4-oracle/tests/fighters/frames.rs::frames_have_the_same_parts
+0x140dff4d0,ported,f4_ai::combat::actor::entry::end,crates/f4-oracle/tests/fighters/entries.rs::fights_end_the_same_way
+0x140dff890,ported,f4_ai::combat::fighter::Acting::change_distance,crates/f4-ai/src/combat/fighter/tests.rs::who_comes_near_turns_to_the_target_and_begins_anew
+0x140dff8d0,dropped,,"one actor value of somebody, which whoever needs it asks for"
+0x140dff900,dropped,,"one actor value of somebody, which whoever needs it asks for"
 0x140dff920,todo,,
-0x140dff960,todo,,
+0x140dff960,dropped,,"asks the group of somebody: `Group::is_target`, `Squad::guard` and `Squad::is_valid_target` do it"
 0x140dff9a0,todo,,
 0x140dffad0,todo,,
 0x140dffc20,todo,,
@@ -9858,9 +9858,9 @@ address,status,rust_path,note
 0x140dffd20,todo,,
 0x140dffd80,todo,,
 0x140dffdd0,todo,,
-0x140dfff60,todo,,
+0x140dfff60,ported,f4_ai::combat::actor::hands::Hands::shooter,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e00030,todo,,
-0x140e00090,todo,,
+0x140e00090,ported,f4_ai::combat::actor::hands::Hands::index_of,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e00170,todo,,
 0x140e001c0,todo,,
 0x140e00200,todo,,
@@ -9869,50 +9869,50 @@ address,status,rust_path,note
 0x140e00300,dropped,,nothing in the executable refers to it
 0x140e00340,todo,,
 0x140e003b0,todo,,
-0x140e004d0,todo,,
-0x140e004f0,todo,,
+0x140e004d0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
+0x140e004f0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
 0x140e00510,todo,,
 0x140e00590,todo,,
 0x140e006c0,todo,,
 0x140e006e0,todo,,
 0x140e00700,dropped,,nothing in the executable refers to it
 0x140e00760,todo,,
-0x140e007c0,todo,,
-0x140e00870,todo,,
-0x140e00a20,todo,,
-0x140e00ae0,todo,,
-0x140e00b50,todo,,
-0x140e00bc0,todo,,
-0x140e00c10,todo,,
-0x140e00c30,todo,,
-0x140e00c50,todo,,
-0x140e00c70,todo,,
-0x140e00cb0,todo,,
-0x140e00d10,todo,,
-0x140e00d30,todo,,
-0x140e00d90,todo,,
-0x140e00e60,todo,,
-0x140e00ee0,todo,,
-0x140e00f60,todo,,
-0x140e00fb0,todo,,
-0x140e01000,todo,,
-0x140e01060,todo,,
+0x140e007c0,ported,f4_ai::combat::actor::hands::Hands::state,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00870,ported,f4_ai::combat::actor::hands::Hands::set_state,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00a20,ported,f4_ai::combat::actor::hands::Hands::is_attacking,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00ae0,ported,f4_ai::combat::actor::hands::Hands::is_under_way,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00b50,ported,f4_ai::combat::actor::hands::Hands::is_starting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00bc0,ported,f4_ai::combat::actor::hands::Hands::is_power_attack,crates/f4-oracle/tests/fighters/status.rs::attacks_are_judged_the_same
+0x140e00c10,ported,f4_ai::combat::actor::hands::Hands::is_attacking,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00c30,ported,f4_ai::combat::actor::hands::Hands::is_starting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00c50,ported,f4_ai::combat::actor::hands::Hands::is_under_way,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00c70,ported,f4_ai::combat::actor::hands::Hands::is_ranged,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00cb0,ported,f4_ai::combat::actor::hands::Hands::is_shooting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00d10,ported,f4_ai::combat::actor::hands::Hands::strike,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00d30,ported,f4_ai::combat::actor::hands::Hands::fires_blindly,crates/f4-oracle/tests/fighters/status.rs::attacks_are_judged_the_same
+0x140e00d90,ported,f4_ai::combat::actor::hands::Hands::is_starting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00e60,ported,f4_ai::combat::actor::hands::Hands::is_attacking,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00ee0,ported,f4_ai::combat::actor::hands::Hands::can_strike,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00f60,ported,f4_ai::combat::actor::hands::Hands::can_shoot,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e00fb0,ported,f4_ai::combat::actor::hands::Hands::can_throw,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e01000,ported,f4_ai::combat::actor::hands::Hands::can_bash,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e01060,ported,f4_ai::combat::actor::hands::Hands::can_parry,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e010a0,todo,,
 0x140e01130,todo,,
-0x140e01170,todo,,
+0x140e01170,ported,f4_ai::combat::actor::hands::Hands::stop,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e011c0,todo,,
 0x140e012e0,todo,,
 0x140e01370,todo,,
 0x140e01410,todo,,
-0x140e01440,todo,,
-0x140e01450,todo,,
+0x140e01440,dropped,,"an override for people or the player that does nothing, or always says no"
+0x140e01450,dropped,,"an override for people or the player that does nothing, or always says no"
 0x140e01460,todo,,
 0x140e014e0,todo,,
-0x140e015c0,todo,,
+0x140e015c0,dropped,,"the damage per second is worked out when somebody asks for it, and not kept"
 0x140e01600,todo,,
 0x140e01630,todo,,
 0x140e03700,todo,,
-0x140e03c50,todo,,
+0x140e03c50,ported,f4_ai::combat::actor::strength::would_kill,crates/f4-oracle/tests/fighters/company.rs::people_are_as_strong
 0x140e03ce0,todo,,
 0x140e03d80,todo,,
 0x140e03e20,todo,,
@@ -9921,7 +9921,7 @@ address,status,rust_path,note
 0x140e03e80,ported,f4_ai::life::actor::ActorLife::release_death,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e03ea0,ported,f4_ai::life::deferral::Deferral::is_held,crates/f4-oracle/tests/life/deaths.rs::the_same_follows_from_lives_and_deaths
 0x140e03ec0,todo,,
-0x140e03f90,todo,,
+0x140e03f90,ported,f4_ai::combat::actor::hands::Hands::can_strike,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e04000,dropped,,nothing in the executable refers to it
 0x140e04040,dropped,,nothing in the executable refers to it
 0x140e04080,todo,,
@@ -9930,19 +9930,19 @@ address,status,rust_path,note
 0x140e04190,todo,,
 0x140e04340,todo,,
 0x140e044d0,todo,,
-0x140e045e0,todo,,
-0x140e04a80,todo,,
-0x140e04b60,todo,,
-0x140e04c40,todo,,
-0x140e04ce0,todo,,
-0x140e04dd0,todo,,
-0x140e04e40,todo,,
+0x140e045e0,ported,f4_ai::combat::actor::facing::MuzzlePlaces::place,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140e04a80,ported,f4_ai::combat::actor::facing::MuzzlePlaces::place,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140e04b60,ported,f4_ai::combat::actor::facing::MuzzlePlaces::place,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140e04c40,ported,f4_ai::combat::actor::facing::StancePlaces::place,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140e04ce0,ported,f4_ai::combat::actor::facing::StancePlaces::place,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140e04dd0,ported,f4_ai::combat::actor::facing::StancePlaces::height,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
+0x140e04e40,ported,f4_ai::combat::actor::facing::eyes,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
 0x140e04f00,todo,,
 0x140e04f60,todo,,
 0x140e04fb0,todo,,
 0x140e05070,todo,,
-0x140e05100,todo,,
-0x140e05300,todo,,
+0x140e05100,ported,f4_ai::combat::actor::hands::GunPose::change,crates/f4-oracle/tests/fighters/hands.rs::guns_are_held_the_same
+0x140e05300,ported,f4_ai::combat::actor::attacked::be_attacked,crates/f4-oracle/tests/fighters/entries.rs::the_same_people_mind_attacks
 0x140e05a30,todo,,
 0x140e060a0,todo,,
 0x140e073d0,todo,,
@@ -9956,8 +9956,8 @@ address,status,rust_path,note
 0x140e07980,dropped,,nothing in the executable refers to it
 0x140e07a00,dropped,,nothing in the executable refers to it
 0x140e07a30,dropped,,nothing in the executable refers to it
-0x140e07b30,todo,,
-0x140e07bd0,todo,,
+0x140e07b30,dropped,,who listens to an event is called by whoever lets it happen
+0x140e07bd0,dropped,,who listens to an event is called by whoever lets it happen
 0x140e07c70,dropped,,nothing in the executable refers to it
 0x140e07cc0,todo,,
 0x140e07df0,dropped,,nothing in the executable refers to it
@@ -9967,9 +9967,9 @@ address,status,rust_path,note
 0x140e07fd0,dropped,,nothing in the executable refers to it
 0x140e081c0,dropped,,nothing in the executable refers to it
 0x140e08290,dropped,,nothing in the executable refers to it
-0x140e08330,todo,,
+0x140e08330,ported,f4_ai::combat::actor::hands::Hands::interrupt,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e08590,dropped,,nothing in the executable refers to it
-0x140e08900,todo,,
+0x140e08900,ported,f4_ai::combat::actor::hands::Hands::stop,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e08a00,dropped,,nothing in the executable refers to it
 0x140e08a40,dropped,,nothing in the executable refers to it
 0x140e08ac0,dropped,,nothing in the executable refers to it
@@ -10008,26 +10008,26 @@ address,status,rust_path,note
 0x140e09df0,dropped,,nothing in the executable refers to it
 0x140e09e40,dropped,,nothing in the executable refers to it
 0x140e09e90,dropped,,nothing that the game calls leads to it
-0x140e09f20,todo,,
+0x140e09f20,ported,f4_ai::combat::actor::hands::Hands::shooter,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e09fd0,todo,,
-0x140e0a080,todo,,
-0x140e0a160,todo,,
-0x140e0a240,todo,,
+0x140e0a080,ported,f4_ai::combat::actor::hands::Hands::is_under_way,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0a160,ported,f4_ai::combat::actor::hands::Hands::is_starting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0a240,ported,f4_ai::combat::actor::hands::Hands::stop,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e0a370,dropped,,nothing in the executable refers to it
-0x140e0a480,todo,,
-0x140e0a590,todo,,
+0x140e0a480,ported,f4_ai::combat::actor::hands::Hands::interrupt,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0a590,ported,f4_ai::combat::actor::hands::Hands::index_of,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e0a640,dropped,,nothing that the game calls leads to it
 0x140e0a6f0,dropped,,nothing in the executable refers to it
-0x140e0a740,todo,,
+0x140e0a740,ported,f4_ai::combat::actor::hands::Hands::is_shooting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e0a810,todo,,
-0x140e0a8d0,todo,,
+0x140e0a8d0,ported,f4_ai::combat::actor::hands::Hands::is_ranged,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e0a970,dropped,,nothing in the executable refers to it
-0x140e0a9f0,todo,,
-0x140e0ab30,todo,,
-0x140e0ac90,todo,,
-0x140e0add0,todo,,
-0x140e0aef0,todo,,
-0x140e0b050,todo,,
+0x140e0a9f0,ported,f4_ai::combat::actor::hands::Hands::stop,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0ab30,ported,f4_ai::combat::actor::hands::Hands::is_starting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0ac90,ported,f4_ai::combat::actor::hands::Hands::interrupt,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0add0,ported,f4_ai::combat::actor::hands::Hands::is_ranged,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0aef0,ported,f4_ai::combat::actor::hands::Hands::is_under_way,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
+0x140e0b050,ported,f4_ai::combat::actor::hands::Hands::is_shooting,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e0b190,dropped,,nothing in the executable refers to it
 0x140e0b220,dropped,,nothing in the executable refers to it
 0x140e0b2d0,dropped,,nothing in the executable refers to it
@@ -10041,7 +10041,7 @@ address,status,rust_path,note
 0x140e0b880,dropped,,nothing in the executable refers to it
 0x140e0b930,dropped,,nothing in the executable refers to it
 0x140e0b9e0,dropped,,nothing in the executable refers to it
-0x140e0ba90,todo,,
+0x140e0ba90,ported,f4_ai::combat::actor::hands::Hands::is_attacking,crates/f4-oracle/tests/fighters/hands.rs::attacks_go_the_same_way
 0x140e0bb80,dropped,,nothing in the executable refers to it
 0x140e0bc30,todo,,
 0x140e0bcf0,dropped,,nothing in the executable refers to it
@@ -10090,7 +10090,7 @@ address,status,rust_path,note
 0x140e0d4f0,dropped,,nothing in the executable refers to it
 0x140e0d550,dropped,,nothing in the executable refers to it
 0x140e0d590,dropped,,nothing in the executable refers to it
-0x140e0d5d0,todo,,
+0x140e0d5d0,dropped,,"puts two answers of `combat::questions` side by side, which callers ask for themselves"
 0x140e0d630,dropped,,nothing in the executable refers to it
 0x140e0d660,dropped,,nothing in the executable refers to it
 0x140e0d6a0,generated,,
@@ -10716,8 +10716,8 @@ address,status,rust_path,note
 0x140e29b00,todo,,
 0x140e29cb0,todo,,
 0x140e29e60,ported,f4_ai::packages::rules::extra::Action::goal_radius,crates/f4-oracle/tests/plugin_world/life.rs::steps_are_about_the_same
-0x140e29f70,todo,,
-0x140e29f80,todo,,
+0x140e29f70,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
+0x140e29f80,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
 0x140e29f90,todo,,
 0x140e2a1b0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
 0x140e2a1d0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
@@ -10740,11 +10740,11 @@ address,status,rust_path,note
 0x140e2a370,dropped,,nothing in the executable refers to it
 0x140e2a380,todo,,
 0x140e2a390,todo,,
-0x140e2a4d0,todo,,
-0x140e2a4f0,todo,,
+0x140e2a4d0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
+0x140e2a4f0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
 0x140e2a510,todo,,
 0x140e2a520,dropped,,nothing in the executable refers to it
-0x140e2a540,todo,,
+0x140e2a540,dropped,,a timer that is over: `f4_world::time::Timer::is_over`
 0x140e2a570,ported,f4_ai::packages::choose::errands::Errands::is_done,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2a5f0,ported,f4_ai::packages::choose::errands::Errands::set_current,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2a670,ported,f4_ai::packages::choose::errands::Errands::clear_current,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
@@ -10780,7 +10780,7 @@ address,status,rust_path,note
 0x140e2b890,dropped,,nothing in the executable refers to it
 0x140e2b8e0,todo,,
 0x140e2b900,dropped,,nothing in the executable refers to it
-0x140e2b950,todo,,
+0x140e2b950,ported,f4_ai::combat::actor::status::Duties::ignore_fights,crates/f4-oracle/tests/fighters/status.rs::fights_are_ignored_the_same
 0x140e2ba80,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2baa0,ported,f4_ai::packages::choose::errands::Errands,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2bac0,dropped,,"f4_ai::life::Life has it as a field, and Near or Close if only those near have it"
@@ -10814,7 +10814,7 @@ address,status,rust_path,note
 0x140e2e200,todo,,
 0x140e2ee10,todo,,
 0x140e2f020,todo,,
-0x140e2f1a0,todo,,
+0x140e2f1a0,ported,f4_ai::combat::actor::entry::enter,crates/f4-oracle/tests/fighters/entries.rs::the_same_people_begin_to_fight
 0x140e2f1c0,ported,f4_ai::packages::choose::errands::Errands::look,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e2fa20,todo,,
 0x140e2fb20,todo,,
@@ -11065,7 +11065,7 @@ address,status,rust_path,note
 0x140e3b380,todo,,
 0x140e3b3c0,todo,,
 0x140e3b410,todo,,
-0x140e3b430,todo,,
+0x140e3b430,ported,f4_ai::combat::actor::entry::enter,crates/f4-oracle/tests/fighters/entries.rs::the_same_people_begin_to_fight
 0x140e3b720,todo,,
 0x140e3b8d0,todo,,
 0x140e3b8f0,todo,,
@@ -11705,7 +11705,7 @@ address,status,rust_path,note
 0x140e6ea10,todo,,
 0x140e6eaf0,todo,,
 0x140e6ec90,todo,,
-0x140e6edf0,todo,,
+0x140e6edf0,ported,f4_ai::combat::actor::facing::MuzzlePlaces::place,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
 0x140e6ee50,todo,,
 0x140e6f100,dropped,,nothing in the executable refers to it
 0x140e6f170,todo,,
@@ -11769,7 +11769,7 @@ address,status,rust_path,note
 0x140e724a0,todo,,
 0x140e725c0,todo,,
 0x140e72820,todo,,
-0x140e728f0,todo,,
+0x140e728f0,ported,f4_ai::combat::actor::facing::StancePlaces::place,crates/f4-oracle/tests/fighters/facing.rs::people_aim_the_same_way
 0x140e72960,dropped,,nothing in the executable refers to it
 0x140e72980,ported,f4_ai::movement::body::height::Heights::in_pose,crates/f4-oracle/tests/body_speeds/heights.rs::people_are_as_high
 0x140e729b0,dropped,,gives or sets a field
@@ -12034,7 +12034,7 @@ address,status,rust_path,note
 0x140e7ec20,todo,,
 0x140e7f1b0,todo,,
 0x140e7f820,todo,,
-0x140e80120,todo,,
+0x140e80120,ported,f4_ai::combat::actor::entry::enter,crates/f4-oracle/tests/fighters/entries.rs::the_same_people_begin_to_fight
 0x140e80650,ported,f4_ai::packages::choose::errands::Errands::check_middle_high,crates/f4-oracle/tests/package_choice.rs::people_have_the_same_packages
 0x140e80940,todo,,
 0x140e80ba0,todo,,
@@ -14052,7 +14052,7 @@ address,status,rust_path,note
 0x140ee2dd0,dropped,,nothing in the executable refers to it
 0x140ee2e70,dropped,,nothing in the executable refers to it
 0x140ee2f10,dropped,,nothing in the executable refers to it
-0x140ee2ff0,todo,,
+0x140ee2ff0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
 0x140ee3000,dropped,,nothing in the executable refers to it
 0x140ee3010,dropped,,nothing in the executable refers to it
 0x140ee3020,dropped,,nothing in the executable refers to it
@@ -14079,7 +14079,7 @@ address,status,rust_path,note
 0x140ee3c70,dropped,,nothing in the executable refers to it
 0x140ee3cb0,todo,,
 0x140ee3cc0,dropped,,nothing in the executable refers to it
-0x140ee3ce0,todo,,
+0x140ee3ce0,ported,f4_ai::combat::actor::player::PlayersFights::is_in_combat,untested: says whether the player has a group
 0x140ee3cf0,todo,,
 0x140ee3d70,todo,,
 0x140ee3d80,todo,,
@@ -14400,7 +14400,7 @@ address,status,rust_path,note
 0x140ef5360,generated,,
 0x140ef5480,dropped,,does nothing in the original
 0x140ef5490,dropped,,nothing in the executable refers to it
-0x140ef54b0,todo,,
+0x140ef54b0,dropped,,"a field: the group of somebody, or whether they ignore fights, began one or were attacked"
 0x140ef54c0,todo,,
 0x140ef54e0,dropped,,nothing in the executable refers to it
 0x140ef54f0,dropped,,nothing in the executable refers to it
@@ -14422,11 +14422,11 @@ address,status,rust_path,note
 0x140ef5ba0,dropped,,nothing in the executable refers to it
 0x140ef5c50,dropped,,does nothing in the original
 0x140ef5c60,todo,,
-0x140ef5c70,todo,,
+0x140ef5c70,dropped,,"an override for people or the player that does nothing, or always says no"
 0x140ef5c80,dropped,,nothing in the executable refers to it
 0x140ef5c90,dropped,,nothing in the executable refers to it
 0x140ef5ce0,dropped,,nothing in the executable refers to it
-0x140ef5d20,todo,,
+0x140ef5d20,ported,f4_ai::combat::actor::player::PlayersFights::stop,crates/f4-oracle/tests/fighters/company.rs::the_player_fights_the_same_people
 0x140ef5d30,dropped,,nothing in the executable refers to it
 0x140ef5da0,dropped,,nothing in the executable refers to it
 0x140ef5e00,merged,,0x140026ac0
@@ -14470,8 +14470,8 @@ address,status,rust_path,note
 0x140ef9bc0,merged,,0x140026ac0
 0x140ef9d60,merged,,0x140026ac0
 0x140ef9f00,dropped,,"does nothing, or always says no"
-0x140ef9f10,todo,,
-0x140ef9f20,todo,,
+0x140ef9f10,dropped,,"an override for people or the player that does nothing, or always says no"
+0x140ef9f20,dropped,,"an override for people or the player that does nothing, or always says no"
 0x140ef9f30,todo,,
 0x140ef9f40,dropped,,nothing in the executable refers to it
 0x140ef9f70,dropped,,nothing in the executable refers to it
@@ -14591,9 +14591,9 @@ address,status,rust_path,note
 0x140efb120,todo,,
 0x140efb9d0,todo,,
 0x140efbc20,todo,,
-0x140efbc40,todo,,
-0x140efbcc0,todo,,
-0x140efbe80,todo,,
+0x140efbc40,ported,f4_ai::combat::actor::player::PlayersFights::fight,crates/f4-oracle/tests/fighters/company.rs::the_player_fights_the_same_people
+0x140efbcc0,ported,f4_ai::combat::actor::player::PlayersFights::update,crates/f4-oracle/tests/fighters/company.rs::the_player_fights_the_same_people
+0x140efbe80,ported,f4_ai::combat::actor::player::PlayersFights::stop,crates/f4-oracle/tests/fighters/company.rs::the_player_fights_the_same_people
 0x140efbed0,todo,,
 0x140efbff0,todo,,
 0x140efc000,todo,,
@@ -14603,7 +14603,7 @@ address,status,rust_path,note
 0x140efcc20,todo,,
 0x140efcd10,todo,,
 0x140efce90,todo,,
-0x140efd190,todo,,
+0x140efd190,dropped,,how many targets a group has
 0x140efd1b0,todo,,
 0x140efd420,todo,,
 0x140efe5b0,todo,,
@@ -14643,7 +14643,7 @@ address,status,rust_path,note
 0x140f00b10,dropped,,nothing in the executable refers to it
 0x140f00b70,dropped,,nothing in the executable refers to it
 0x140f00bd0,todo,,
-0x140f012f0,todo,,
+0x140f012f0,ported,f4_ai::combat::actor::player::PlayersFights::update,crates/f4-oracle/tests/fighters/company.rs::the_player_fights_the_same_people
 0x140f013a0,dropped,,nothing in the executable refers to it
 0x140f01400,generated,,
 0x140f014b0,dropped,,nothing in the executable refers to it
@@ -14797,7 +14797,7 @@ address,status,rust_path,note
 0x140f0e650,dropped,,empty
 0x140f0e660,ported,f4_ai::extra::in_other_conversations,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0e7c0,todo,,
-0x140f0e900,todo,,
+0x140f0e900,ported,f4_ai::combat::actor::player::EnemiesNear::is_enemy,crates/f4-oracle/tests/fighters/company.rs::the_same_enemies_are_near
 0x140f0eb90,ported,f4_ai::extra::sort_by_distance,crates/f4-oracle/tests/plugin_world/life.rs::people_around_the_player_do_the_same
 0x140f0ec80,todo,,
 0x140f0edf0,ported,f4_ai::levels::turns::Levels::arrive,crates/f4-oracle/tests/levels/crowd.rs::the_same_crowd_walks_through_cells
@@ -24165,7 +24165,7 @@ address,status,rust_path,note
 0x141084ef0,ported,f4_ai::combat::controller::fights::Fights::count_against,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x141084f90,ported,f4_ai::combat::controller::fights::SearchSettings::lost_part,crates/f4-oracle/tests/combat_frame/fights.rs::hiding_from_everybody
 0x141085040,ported,f4_ai::combat::controller::fights::SearchSettings::points,crates/f4-oracle/tests/combat_frame/fights.rs::hiding_from_everybody
-0x1410850c0,todo,,
+0x1410850c0,ported,f4_ai::combat::actor::status::watch_fight,crates/f4-oracle/tests/fighters/status.rs::fights_are_watched_the_same
 0x141085150,ported,f4_ai::combat::controller::fights::Fights::wants_to_help,crates/f4-oracle/tests/combat_frame/fights.rs::people_join_the_same_groups
 0x141085320,ported,f4_ai::combat::controller::fights::Fights::has_target,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
 0x141085440,ported,f4_ai::combat::controller::fights::Fights::has_target,crates/f4-ai/src/combat/controller/fights.rs::who_comes_out_of_a_save_finds_their_group
