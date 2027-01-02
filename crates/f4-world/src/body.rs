@@ -25,6 +25,8 @@ mod follow;
 mod hold;
 mod part;
 mod saved;
+#[cfg(test)]
+mod tests;
 
 use std::sync::Arc;
 
@@ -57,7 +59,7 @@ pub struct Node {
     pub name: Name,
     /// The number of its block in the file of the mesh.
     pub block: usize,
-    /// What it hangs on, by its index.
+    /// What it hangs on, by its index, which is lower than its own.
     pub parent: Option<usize>,
     /// Where it is, relative to what it hangs on.
     pub place: Transform,
@@ -200,8 +202,8 @@ impl Bodies {
     /// Brings the bodies into the world of physics, to where their objects are. Those that are [hidden](BodyWorld::hide)
     /// do not come back.
     ///
-    /// All bodies come into one [group](f4_physics::Filter::group), so that they do not collide with each other: that of the first
-    /// one, or a `new` one if it has none.
+    /// All bodies come into one [group](f4_physics::Filter::group), so that they do not collide with each other: that of
+    /// the first one, or a `new` one if it has none.
     pub fn enter(&mut self, physics: &mut dyn BodyWorld, start: Start, leader: Leader, new: u16) {
         self.place_all();
         let first = self.first_tied(0).and_then(|first| self.filter(physics, first));
@@ -249,7 +251,7 @@ impl Bodies {
         }
     }
 
-    /// The object itself and all that is below it, of which those with a body are wanted.
+    /// All objects with a body of their own, from an object down.
     fn tied_below(&self, part: usize) -> impl Iterator<Item = usize> + use<'_> {
         self.below(part).filter(|&part| self.tie(part).is_some())
     }
@@ -297,8 +299,8 @@ impl Bodies {
         self.parts[part].world = parent.map_or(place, |parent| self.parts[parent].world * place);
     }
 
-    /// The bodies of a system in a group and where their objects are, divided by the size that they will get. Those without an object
-    /// are as far from the first one as in the mesh.
+    /// The bodies of a system in a group and where their objects are, divided by the size that they will get. Those
+    /// without an object are as far from the first one as in the mesh.
     fn placed(&self, index: usize, leader: Leader, group: u16) -> System {
         let mut system = System::clone(&self.systems[index].system);
         let ties = (0..self.parts.len()).filter_map(|part| Some((self.tie(part)?, pose_of(&self.parts[part].world))));

@@ -105,3 +105,60 @@ impl Pieces {
         }) as u16
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use f4_physics::{
+        METER, Ray, Sought,
+        body::{Damping, Mass, TopSpeed},
+    };
+    use glam::Vec3;
+
+    use super::*;
+
+    /// A block with sides of two meters, somewhere.
+    fn block(position: Vec3, surface: u32, layer: u8) -> Body {
+        Body {
+            shape: Arc::new(Shape::block(Vec3::splat(METER))),
+            materials: vec![Material { surface, ..Material::default() }],
+            pose: Pose { position, ..Pose::default() },
+            motion: Motion::Fixed,
+            mass: Mass::default(),
+            shape_mass: None,
+            damping: Damping::default(),
+            top_speed: TopSpeed::default(),
+            filter: Filter { layer, ..Filter::default() },
+            is_trigger: false,
+            reports_hits: false,
+            starts_held: false,
+        }
+    }
+
+    #[test]
+    fn pieces_stay_where_they_were_with_their_materials() {
+        let all = [block(Vec3::ZERO, 11, 1), block(Vec3::X * 10.0 * METER, 22, 2), block(Vec3::ZERO, 11, 1)];
+        let whole = joined(&all).expect("there are solids");
+        // From -1 m to 11 m.
+        assert!(whole.pose.position.abs_diff_eq(Vec3::X * 5.0 * METER, 1e-3), "{:?}", whole.pose);
+        assert_eq!(whole.materials.len(), 2);
+        assert_eq!(whole.materials[1].filter, Some(all[1].filter));
+
+        let mut world = World::new(Layers { collides: [u64::MAX; 64], triggers: 0 });
+        world.add(&System { bodies: vec![whole], joints: Vec::new() }, &Transform::IDENTITY);
+        let down = |x: f32| {
+            let [from, to] = [9.0, -9.0].map(|z| Vec3::new(x, 0.0, z) * METER);
+            world.ray(&Ray { from, to, sought: Sought::default() })
+        };
+        let surface = |x: f32| down(x).map(|hit| hit.surface);
+        assert_eq!([0.5, 5.0, 10.5].map(surface), [Some(11), None, Some(22)]);
+        let top = down(10.5).expect("the second one is there").point.z;
+        assert!((top - METER).abs() < 0.1, "{top}");
+    }
+
+    #[test]
+    fn nothing_is_made_of_nothing() {
+        assert_eq!(joined(&[]), None);
+        let ground = Body { shape: Arc::new(Shape::Heights(Default::default())), ..block(Vec3::ZERO, 0, 0) };
+        assert_eq!(joined(&[ground]), None);
+    }
+}
