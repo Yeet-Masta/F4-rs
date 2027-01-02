@@ -149,13 +149,18 @@ pub fn only(data: &[u8], file: &Packfile, modifier: Object, holder: Holder) -> O
     match holder {
         Holder::Graph => edited.link(place(modified, "modifier"), modifier.place()),
         Holder::Events => {
-            // The game crashes if an event turns on one of these within another one.
-            let mut is_driven = false;
-            walk(modifier, &mut |part| is_driven |= part.class_name() == "hkbEventDrivenModifier");
-            if is_driven {
+            // The game crashes if one of these begins within another one and is on from the start.
+            let mut is_on = false;
+            walk(modifier, &mut |part| is_on |= matches!(part.get("activeByDefault"), Some(Value::Bool(true))));
+            if is_on {
                 return None;
             }
             let driven = driven(file)?;
+            let mut has_holder = false;
+            walk(modifier, &mut |part| has_holder |= part.place() == driven.place());
+            if has_holder {
+                return None;
+            }
             edited.link(place(modified, "modifier"), driven.place());
             edited.link(place(driven, "modifier"), modifier.place());
         }
