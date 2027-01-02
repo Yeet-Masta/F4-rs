@@ -80,7 +80,9 @@ const _: () = {
     is_shared::<Contents>();
     is_shared::<idles::IdleTrees<u32, u32>>();
     is_shared::<library::Clips>();
+    is_shared::<library::Events>();
     is_shared::<library::Idles>();
+    is_shared::<library::Partners>();
     is_shared::<library::Races<u32, u32>>();
     is_shared::<speeds::Speeds>();
     is_shared::<speeds::stances::Stances>();

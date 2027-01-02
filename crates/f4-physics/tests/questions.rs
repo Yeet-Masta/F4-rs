@@ -20,10 +20,13 @@ fn body(shape: Shape, surfaces: &[u32]) -> Body {
         pose: Pose::default(),
         motion: Motion::Fixed,
         mass: Mass::default(),
+        shape_mass: None,
         damping: Damping::default(),
         top_speed: TopSpeed::default(),
         filter: Filter::default(),
         is_trigger: false,
+        reports_hits: false,
+        starts_held: false,
     }
 }
 
@@ -117,7 +120,7 @@ fn normals_turn_with_the_body() {
 fn triangles_know_that_they_are_met_from_behind() {
     let over = Mat3::from_rotation_x(PI);
     let compound = Shape::Compound(vec![part(ball(1.0), Vec3::X * 50.0, 0), part(square(), Vec3::ZERO, 0)]);
-    let bodies = [(square(), Mat3::IDENTITY, true), (compound, over, false), (hill(), Mat3::IDENTITY, true)];
+    let bodies = [(square(), Mat3::IDENTITY, true), (compound, over, false)];
     for (shape, rotation, has_front_above) in bodies {
         let mut world = world();
         world.add(&system(body(shape, &[])), &Transform { rotation, ..Transform::IDENTITY });

@@ -29,6 +29,11 @@ impl<'a> Fields<'a> {
         self.member(name, |value| value.as_integer()?.try_into().ok())
     }
 
+    /// A number that can be negative, or flags.
+    pub fn integer(self, name: &str) -> Result<i64> {
+        self.member(name, |value| value.as_integer())
+    }
+
     pub fn real(self, name: &str) -> Result<f32> {
         self.member(name, |value| value.as_real())
     }

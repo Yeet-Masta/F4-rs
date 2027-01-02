@@ -251,10 +251,13 @@ mod tests {
             pose: Pose { position: Vec3::Y * 50.0, rotation: Quat::IDENTITY },
             motion: Motion::Fixed,
             mass: Mass::default(),
+            shape_mass: None,
             damping: Damping::default(),
             top_speed: TopSpeed::default(),
             filter: Filter { layer, ..Filter::default() },
             is_trigger: false,
+            reports_hits: false,
+            starts_held: false,
         };
         world.add(&System { bodies: vec![block], joints: Vec::new() }, &Transform::IDENTITY);
         let (settings, ignored) = (SolidSettings::default(), Ignored::default());

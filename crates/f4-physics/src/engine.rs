@@ -1,7 +1,9 @@
 //! Bodies that move: a port of the original's engine, Havok.
 //!
-//! [`Engine`] takes bodies, knows how each of them moves, and changes it when it is told to. **No time passes yet**: what
-//! finds contacts, solves them and moves the bodies comes in parts of its own.
+//! [`Engine`] takes bodies, knows how each of them moves, changes it when it is told to, and finds where they touch.
+//! **Nothing moves by itself yet**: what solves contacts and joints comes in parts of its own. It gets a step in three
+//! pieces: [`Engine::begin_step`], then its own work with [`Engine::contacts_mut`] and [`Engine::go`], and then
+//! [`Engine::finish`].
 //!
 //! # What a step needs, and where it is
 //!
@@ -13,6 +15,7 @@
 //! | Which motions move, in the order in which contacts are solved | [`Engine::cells`] |
 //! | What rests, and what is about to wake | [`Islands`] |
 //! | What has to be done before the next step | [`Engine::todo`], [`Engine::new_pairs`] |
+//! | What touches, and what is remembered of that from step to step | [`Engine::contacts`] |
 //! | Shapes, materials, layers, and all that questions ask | [`World`] |
 //! | Joints, and the poses that they pull towards | [`Group`] |
 //!
@@ -26,6 +29,7 @@
 //! - **The list of bodies that are awake.** If one leaves it, the last one takes its place.
 //! - **The motions in each cell**, in the same way.
 //! - **The bodies of a motion.** See [`Motion::bodies`].
+//! - **Contacts.** See [`contact`].
 //! - **The order in which islands were marked**, which is that in which their bodies become awake.
 //!
 //! One order differs: where a change wakes several islands at once, the original takes them as its tree of boxes finds
@@ -35,7 +39,7 @@ pub mod body;
 mod broad;
 pub mod cells;
 mod change;
-mod contact;
+pub mod contact;
 pub mod grid;
 pub mod islands;
 mod joint;
@@ -60,10 +64,13 @@ pub use self::{change::Pivot, member::Weighing};
 
 use self::{
     body::Body,
+    broad::Surroundings,
     cells::Cells,
+    contact::Contacts,
     grid::{Box16, Grid},
     islands::Islands,
     motion::Motion,
+    touches::Touches,
 };
 use crate::{
     BodyKey, CharacterKey, Drive, Layers, METER, Physics, SystemKey, World,
@@ -79,10 +86,10 @@ slotmap::new_key_type! {
     pub struct MotionKey;
 }
 
-/// A world of bodies that move, in which **no time passes yet**.
+/// A world of bodies that move, in which **nothing moves by itself yet**.
 ///
-/// Bodies can be added, changed and asked for. A [step](Physics::step) does what has to be done before things move, and
-/// then nothing moves. Joints are known, but hold nothing, and characters stay where they are put.
+/// Bodies can be added, changed and asked for. A [step](Physics::step) finds what touches, and what comes into triggers and
+/// goes out of them, and then nothing moves. Joints are known, but hold nothing, and characters stay where they are put.
 #[derive(Debug)]
 pub struct Engine {
     world: World,
@@ -93,6 +100,7 @@ pub struct Engine {
     groups: SecondaryMap<SystemKey, Group>,
     awake: Vec<BodyKey>,
     triggers: Vec<BodyKey>,
+    contacts: Contacts,
     cells: Cells,
     moving: Vec<Vec<MotionKey>>,
     islands: Islands,
@@ -100,6 +108,8 @@ pub struct Engine {
     /// The bodies that somebody wants to rest. The next step sees to it.
     tired: Vec<BodyKey>,
     grid: Grid,
+    /// The bodies that are in the world, by their cells on the grid.
+    surroundings: Surroundings,
     todo: Vec<Todo>,
     /// Where each body is in the list of what has to be done.
     todo_places: SecondaryMap<BodyKey, usize>,
@@ -194,12 +204,14 @@ impl Engine {
             groups: SecondaryMap::new(),
             awake: Vec::new(),
             triggers: Vec::new(),
+            contacts: Contacts::default(),
             moving: vec![Vec::new(); cells.all().len()],
             cells,
             islands: Islands::default(),
             woken: Vec::new(),
             tired: Vec::new(),
             grid: Grid::new(space.center / METER, space.size / METER),
+            surroundings: Surroundings::default(),
             todo: Vec::new(),
             todo_places: SecondaryMap::new(),
             new_pairs: Vec::new(),
@@ -299,6 +311,7 @@ impl Engine {
         }
         if left.len() < self.todo_places.len() {
             self.world.clean();
+            self.contacts.clean();
         }
         self.todo_places = left.iter().enumerate().map(|(place, todo)| (todo.body, place)).collect();
         self.todo = left;
@@ -314,6 +327,39 @@ impl Engine {
         for key in &self.awake {
             if let Some(body) = self.bodies.get_mut(*key) {
                 body.last_bounds = body.bounds;
+            }
+        }
+    }
+
+    /// The first half of a step: [prepares](Self::prepare) it, and finds all [contacts](Self::contacts). Tells what came into
+    /// triggers and went out of them.
+    pub fn begin_step(&mut self, seconds: f32, events: &mut Vec<Event>) {
+        self.prepare();
+        self.seconds = seconds;
+        let mut touches = Touches::default();
+        self.find_contacts(&mut touches);
+        touches.tell(events);
+    }
+
+    /// Lets `go` move all motions that are awake, and takes their bodies along. This comes after the contacts of a step were
+    /// solved, and before it is [finished](Self::finish).
+    pub fn go(&mut self, mut go: impl FnMut(&mut Motion)) {
+        for motion in self.moving.iter().flatten() {
+            if let Some(motion) = self.motions.get_mut(*motion) {
+                go(motion);
+            }
+        }
+        self.settle();
+        for key in self.awake.clone() {
+            self.follow_step(key);
+        }
+    }
+
+    /// Forgets which contacts of moving bodies had to be found anew, as that has happened.
+    fn settle(&mut self) {
+        for key in &self.awake {
+            if let Some(body) = self.bodies.get_mut(*key) {
+                (body.needs_contacts, body.drops_contacts, body.has_new_bounds) = (false, false, false);
             }
         }
     }
@@ -354,6 +400,7 @@ impl Engine {
             if last != Box16::EMPTY {
                 body.last_bounds = last.shifted(cells);
             }
+            self.surround(key);
             if is_lost {
                 self.todo_for(key).contacts = true;
             }
@@ -459,11 +506,10 @@ impl Physics for Engine {
         }
     }
 
-    /// Only [prepares](Engine::prepare) the step and [finishes](Engine::finish) it yet: nothing moves, and no event comes.
-    fn step(&mut self, seconds: f32, _: &mut Vec<Event>) {
-        self.prepare();
-        self.seconds = seconds;
-        self.remember_bounds();
+    /// Finds out what touches, and tells what came into triggers and went out of them. **Nothing moves yet.**
+    fn step(&mut self, seconds: f32, events: &mut Vec<Event>) {
+        self.begin_step(seconds, events);
+        self.settle();
         self.finish();
     }
 }

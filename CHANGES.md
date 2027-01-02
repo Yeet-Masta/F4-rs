@@ -328,6 +328,62 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | The picture of the flesh at its edge | Starts again at one corner of the picture | Goes on | The edge has the right color | None |
 | Reflections on torn skin | Its directions are written over the constants for reflections | Both are there | Torn skin of shiny clothes | None |
 | Flesh far away | Has fewer triangles, in fractions | Always as many | Nobody | None |
+| `iMaxSummonedCreatures` or perks that make the number of followers hugely negative | Counts down to it, which takes seconds for each new follower | Everybody goes, at once | Nobody | None: the test leaves such numbers out, as the game is so slow |
+| Powers that somebody used, in a save | Writes the first one as often as there are powers, so all others can be used again after loading | Writes each | Who loads after using two powers | `a_save_keeps_every_power` in `crates/f4-gameplay/src/magic/cast/powers.rs` |
+| The strength of an effect in a row is worked out again while it is in the row, as when a resistance changes | The row can lead back to where it began, and then the game goes round for good and hangs | The row ends | Mods with labels on such effects. The owner has none | `a_row_that_leads_back_ends` in `crates/f4-gameplay/src/magic/active.rs`, and the large tests end a scene before the game gets there |
+| Magic without a caster that teaches even if it hits nobody, as a light from a trap does | Crashes | Nobody learns | Mods | The test leaves it out |
+| A caster is told to start without magic, or an effect changes a value and has none | Crashes | Nothing happens | Nobody | The test leaves it out |
+| The cost of an effect of made magic is below 0 | Is saved like this | Is saved as 0 | Nobody | None |
+| Something that works on its caster, and is kept from working by other magic | Looks for that magic at the caster | Always works | Nobody: no addiction of the owner works on its caster | The test leaves it out |
+| The magnitude that a script gives a drug | Is that of the addiction too, if the drug makes addicted | Only that of the drug | Scripts that do so | The test leaves it out |
+| Somebody takes a drug with a hand and gets addicted | Breaks off what they cast at once at that moment, and that with both hands | Goes on | Nobody | The test leaves it out |
+| Two weapons held at once, by a mod | Lists each kind of damage once more for every weapon, with 0 in all but one | Lists each kind once, with the sum | Mods that let somebody hold two weapons | `two_weapons_are_listed_once` in `crates/f4-oracle/tests/pipboy_person/news.rs` |
+| Something worn that is not the first stack of its form | Protects nothing and does no damage on the page, as the game only looks whether the first stack is worn | Counts | Who wears one of several that look different | `what_is_worn_counts_from_behind_another_stack` in `crates/f4-oracle/tests/pipboy_person/news.rs` |
+| The count of stimpaks when one is used | Counts one less before it is gone, and then again | Is counted when it is gone | Nobody | None of its own |
+| The meter for sneaking | Hidden and shown again in the same frame, it jumps to its value | Glides there | Nobody | None |
+| A movie for the HUD that lacks a part | Works with nothing | The part is not made | Nobody | `the_modes_are_in_the_same_order` in `crates/f4-oracle/tests/hud_frame/orders.rs` runs without a movie |
+| A mode with a name that the game does not have | Goes on the stack, so that nothing is shown | Ignored | A plugin of the script extender that has modes of its own, if there is one | None |
+| Way out of something deep inside | Not always the shortest, as the search stops early | The shortest | Nobody: it is at most a little shorter | None |
+| A supply line to a settlement behind a door whose marker is hidden, on the map | Leads to the next marker that is shown | There is no line | Who has such a settlement | `has_hidden_doors` in `crates/f4-oracle/tests/pipboy_map/stage.rs` leaves it out |
+| A door that leads to a random place and has no name of its own | The game crashes when the local map opens | Has no name | Mods with such a door | `crates/f4-oracle/tests/pipboy_map/tree.rs` leaves it out |
+| Worlds that are parents of each other | The game hangs | The search ends | Nobody: no plugin has them | None |
+| A goal in a room that nothing else leads to, in the first frame after loading | The marker is missing for one frame | It is there | Nobody | `crates/f4-oracle/tests/pipboy_map/tree.rs` makes the original's stand-in first |
+| A group begins to search, and none of its clues has any points | Divides by 0, and searches nowhere | Searches at one of the clues | Nobody, as far as known: it takes a place outside of all rooms and worlds, or other settings | None: there is nothing to compare |
+| Nobody in a cluster of fighters counts for its direction, as `fCombatClusterHeadingLookAtTargetWeight` is 0 | The box around it is no box | It looks north | Who sets that to 0 | None: as above |
+| A save names somebody in a cluster, or somebody who was killed, who is not in the game any more | Keeps an entry for nobody | Leaves them out | Nobody | `groups_in_saves` in `crates/f4-oracle/tests/combat_groups/parts.rs` keeps away from it |
+| Two members are equally far from a friend who dies | The later one speaks | The earlier one does | Nobody | None |
+| If a thing removes any script of its base | All scripts of the base count as removed when one is looked for | Only that one | Plugins of the script extender that look for scripts | See `notes/2-plugin-forms.md` |
+| `SetSceneActorFlagValue` for somebody who does not take part in the scene | Writes to a wrong place in memory | Does nothing | Such plugins | The same |
+| Parts within themselves, models below themselves, and circles in trees of forms | The game never ends the search | It ends | Broken plugins | The same |
+| A child that is added at the end of a tree of idles or camera paths | Leaves a gap in the list | No gap | Such plugins | The same |
+| A timer of a script that is late | Runs for 49 more days | Nothing is left of it | The same | The same |
+| A book that stops teaching a thing | Remembers it, and teaches it again when the flag is set again | Forgets it | The same | The same |
+| Texts of scripts with more than 65,535 bytes in the field `VMAD` | Are written with a wrong length | Are cut off | The same | The same |
+| Several lines of the Pip-Boy are made of the same component, or there are more or fewer of a thing | The list of components counts wrong: 8 and 11 in a case where 6 and 8 are right | Each line adds what it is made of, and takes the same away | Everybody who looks at components | `the_game_counts_components_wrong` in `crates/f4-oracle/tests/pipboy_items/tree.rs` |
+| The last shot of a weapon is gone, and its card is shown | The card keeps the number from before | It says 0 | Everybody who shoots until nothing is left | `the_game_keeps_shots_that_are_gone` in `crates/f4-oracle/tests/pipboy_items/tree.rs` |
+| All lines of a kind of thing go at once | Every other one stays in the list by sections | All go | Nobody: only the app for the phone showed that list | `the_list_is_the_same_whatever_happens` in `crates/f4-oracle/tests/pipboy_items/tree.rs` |
+| Another game is loaded after the list was sorted in another way | It is sorted by name, while the button says something else | The button says how the list is sorted | Who sorts and then loads | None: it was read |
+| Food that does not heal any more | Keeps the health that it gave before on its card | The number goes | Nobody, as far as known | None: it was read |
+| A row of a card whose ammunition changes from a dash to a number | Writes one over the other | The value is replaced with its kind | Nobody, as far as known | None: it was read |
+| The movie asks for a line or a place of the list that does not exist | The game crashes | Nothing happens | Mods of the Pip-Boy | `places_without_a_line_have_none` in `crates/f4-ui/src/pipboy/items/line.rs` |
+| Lines of the Pip-Boy that are the same in everything | Change places when the list is sorted again | Stay as they are | Who looks closely | `the_list_is_the_same_whatever_happens` in `crates/f4-oracle/tests/pipboy_items/tree.rs` asks only for equal keys in the order |
+| Something was dropped from the Pip-Boy | The next model is shown while the list is still the old one | It is shown when the list is right | Who looks closely | `the_page_does_the_same` in `crates/f4-oracle/tests/pipboy_items/page.rs` |
+| A negative `iCombatAimMaxIterations` | Guesses some billion times where a target will be, and stands still if the guesses do not get better | 1,000 guesses at most | Nobody with the game's own settings | None |
+| Two lists in `SyncAnimData` with the same scenes and places, but other events | The second graph gets the events of the first, and not its own: a checksum leaves out the names | Each graph has its own events | Mods with animations for two whose places are the same as in another file | `graphs_with_the_same_places_keep_their_events` in `crates/f4-oracle/tests/anim_events/partners.rs`, which shows both |
+| Behavior graphs that wrap each other in a circle | The game never ends the search | It stops after each was there once | Mods that do so work | `wrapping_graphs_use_idles_of_others` in `crates/f4-animation/src/library/events.rs` |
+| A place or a turn in `SyncAnimData` without all its numbers | Reads a bad address | An error | Nobody | `damaged_files_change_nothing` in `crates/f4-animation/src/library/partners/tests.rs` |
+| Counts in `AnimEventInfo` and `SyncAnimData` that are higher than what the file has | Goes on with empty events, up to 4 billion | An error, but for lists at the end | Nobody | `counts_have_to_fit`, and the test above |
+| Balls in another size that are not in the middle of their object | Get larger, but stay where they were | Move along | Enlarged corn stalks that are burnt, for example, are hit where one sees them | `shapes::shapes_in_another_size_are_met_at_the_same_places` in `crates/f4-oracle/tests/scene_bodies` |
+| Parts of a shape that have another size already, if the whole gets another one | Are too far away by their own size | Are where they belong | A few groups of things put together for a place | The same |
+| Solids that are scaled twice | Lose some of their width each time | Have the right width | Nobody: some centimeters | None: the test leaves such files out |
+| Joining bodies, one of which is a mesh with solids in it | Goes on using something that is gone, and crashes | Works | Nobody, as far as known | None: the test leaves such files out |
+| Changing the mass of a thing if an object below it has no body, or taking bodies apart, one of which never moves | The game crashes | Changes all others, and works | Nobody, as far as known | None against the game |
+| Taking bodies apart that only the game moved, and forgetting their mass | Divides by 0 | They have no mass, as before | Nobody, as far as known | None against the game |
+| Something that never moved starts to fall | Takes the center of its mass for a place in the world, so it turns around a far point | Turns around its center | Things that scripts let go of | None against the game |
+| The first body of a thing comes off | The whole thing follows the part that came off | It stays | Nobody, as far as known | `parts::parts_come_off_with_their_bodies_as_in_the_game` in `crates/f4-oracle/tests/scene_bodies` leaves it out |
+| What is connected to a thing of which a part came off | The part still counts, and is put somewhere else with it | It does not | Cut limbs could jump along with a body | The same |
+| The back of a triangle in a part of a mesh that is turned | Forgets how the part is turned | Knows it | Holes of bullets on the wrong side of a few walls | `shapes::rays_meet_the_same` in `crates/f4-oracle/tests/havok/shapes.rs` |
+| Bodies in a save that was made by a thing which is then put somewhere else before it is loaded | Reads velocities wrongly if bodies have states, and mixes up all that follow | Reads them | Ragdolls that are moved by scripts while they are far away | `f4_world::body::tests` |
 
 ## Found, and not changed yet
 
@@ -384,6 +440,17 @@ What these are meant to do is not certain, and no file of the owner has them, so
 | A text exactly at the end of an animation of a mesh is never passed on, and while an animation comes in little by little, all its texts are passed on at once | A sound or a script there comes never, or too early |
 | With random numbers from `BSRandom::UnsignedInt`, only each fourth of 100 parts can come up when a weather is chosen, and it thunders twice as often as an even number for how often asks for | It decides how often it rains and thunders |
 | `Weather.FindWeather` gives the weather of a kind with the smallest chance, and not the likeliest | Scripts of mods may count on it |
+| Whether somebody was looked at a moment ago is subtracted the wrong way around over midnight: from 23 to 1 o'clock are 45 hours (`midnight_is_counted_wrong`) | Who dies at midnight while the player walks away stops in the fall. Clearly a mistake, and small |
+| How often somebody takes a drug is never counted, effects that end because their magic is dispelled later give nothing back, and somebody whom magic kills in an explosion is never pushed. More is in `notes/2-casters.md` | It decides how magic and drugs work |
+| Two people with the same record hit each other with magic without anybody being told, so raiders of one kind do not get angry at each other | It decides who fights |
+| After waiting for whole hours, the Pip-Boy can show the old hour, and what it says about an effect is as strong as when that began | It changes what players see |
+| The warning about the battery of power armor is not shown in all modes in which one sees the cockpit, a lamp of a piece above 100 percent is off as if it were broken, and a part of the HUD that begins to fade in during a frame of no length stays invisible | The same. More is in `notes/2-ui-hud.md` |
+| Of more than two points at which bodies touch, not always the one that pushed comes first, although that is meant (`Surface::put_loaded_first`) | It changes how things fall and come to rest |
+| A marker that the player puts on the local map of a world that is moved on the map is not where they pointed, and the number of people in a settlement can jump with the next event | It changes what players see |
+| The Pip-Boy does not sort its list again when only numbers on cards change, such as the damage of weapons after the player gets stronger, and it shows the model of the next ammunition when one shot is left and not when none is | It changes what players see |
+| The settings for the cone of somebody with crippled arms are the wrong way around: `MinCone` widens the widest cone, and `MaxCone` the narrowest one | Only changed settings show it |
+| Whether something in the way of a shot goes away is asked with a full turn in radians where degrees belong, so the check is for about 3 degrees to either side, and a fighter who aims elsewhere counts as blocked sooner | It changes how people fight |
+| Bodies in a save of a thing that is then also turned before it is loaded: the original turns them around the middle of the world, so that they end up far away, and then drops them where the thing is | It changes what players see, if scripts do that |
 
 ## Kept for good
 
@@ -402,7 +469,6 @@ Mistakes that mods may rely on:
 - A character with mods or in survival gets a new identity when the player confirms the same name again.
 - In scripts of the console, a declared reference within an `if` that is not true leaves out one line too many, and a sum of `&&` and `||` binds `||` stronger.
 - Commands for sounds want the markers of older games, and so never work with the sounds that one can type.
-- `iMapMarkerFadeStartDistance` and `iMapMarkerFullAlphaDistance` are used before any file with settings is read, so a mod that changes them changes nothing.
 - In menus, a gamepad's button without a meaning there counts as the key with the same number: `Back` is the space bar.
 - Pressing one of the six keys of the Pip-Boy and letting go of another opens the page of the second.
 - Whether somebody can reach a goal by turning takes the root of a circle's width for its radius, so the answer is yes too often; and how fast they can go through a curve forgets the time that it takes to stop a turn to the other side.
@@ -427,3 +493,7 @@ Mistakes that mods may rely on:
 - When a save is loaded, two scripts of the same class whose things are both gone become one object, a saved function with a type that does not exist loses its stack, and if one stack is lost, those go too that are only in functions of the game.
 - The name of the material for a size of a rock, such as `rock.nif.1.00Dm`, has no second point in front of the letters, and the size of a box larger than 32,767 is wrong.
 - `GetWithinDistance` in the console leaves out what is behind the point.
+- In filters for made objects, such as `( Damage > 20 & Rank >< 1, 3 )`, comparisons work the wrong way round, what stands in front of a `(` counts for what follows its `)` too, and a text is equal to nothing. The box around a model with turned or scaled shapes is wrong when a plugin asks for it.
+- Of an event that a behavior graph has twice, only the first one counts for its clip, also if it has none. In `SyncAnimData`, the last one counts.
+- Who wants to play an animation for two can get their own event as the answer for the other one, if the other's graph has no other event for the scene.
+- The clip's own speed does not count for where furniture leads, and people who stand nearly in the same place turn the long way around if their angles are on both sides of half a turn.

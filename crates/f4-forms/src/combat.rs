@@ -1,5 +1,7 @@
 //! Forms about fighting: kinds of damage and what hands can hold.
 
+pub mod extra;
+
 use f4_formats::plugin::Tag;
 
 use crate::{Any, FormType, Link, actor_value::ActorValue, record::Field};

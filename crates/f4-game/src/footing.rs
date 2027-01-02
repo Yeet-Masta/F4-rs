@@ -187,10 +187,13 @@ pub(crate) mod tests {
             pose: Pose { position: (low + high) * 0.5, rotation: Quat::IDENTITY },
             motion: Motion::Fixed,
             mass: Mass::default(),
+            shape_mass: None,
             damping: Damping::default(),
             top_speed: TopSpeed::default(),
             filter: Filter { layer, ..Filter::default() },
             is_trigger: false,
+            reports_hits: false,
+            starts_held: false,
         };
         world.add(&System { bodies: vec![body], joints: Vec::new() }, &Transform::IDENTITY);
     }

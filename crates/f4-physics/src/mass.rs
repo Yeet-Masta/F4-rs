@@ -8,6 +8,7 @@ use glam::{DMat3, DQuat, DVec3, Mat3, Vec3};
 use crate::{
     METER,
     body::Mass,
+    engine::weight::Weight,
     form::Form,
     hull::Polyhedron,
     shape::{Bounds, Part, Shape},
@@ -15,7 +16,7 @@ use crate::{
 
 /// What something is made of, as sums over all that is in it. Everything is in meters, and a cubic meter weighs 1 kg.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Matter {
+pub(crate) struct Matter {
     kilograms: f64,
     /// The sum of all places.
     places: DVec3,
@@ -35,7 +36,7 @@ impl Mass {
             Shape::Convex { points, radius, .. } => Matter::solid(points, *radius),
             Shape::Mesh(_) | Shape::Heights(_) | Shape::Compound(_) => None,
         };
-        Some(matter.or_else(|| Matter::block(bounds(shape)))?.mass())
+        matter.or_else(|| Matter::block(bounds(shape)))?.mass()
     }
 
     /// The same thing made of something else, so that it has another mass.
@@ -149,23 +150,43 @@ impl Matter {
         (kilograms > 0.0).then_some(Self { kilograms, places: center * kilograms, squares })
     }
 
-    /// The same in the units of the game, and with the axes that it turns around without wobbling.
-    fn mass(&self) -> Mass {
-        /// Everything is harder to turn than it should be by this factor, unless a file says something else.
-        const HARDER_TO_TURN: f64 = 1.5;
-
+    /// How heavy it is and how hard to turn, or nothing if there is nothing.
+    pub(crate) fn weight(&self) -> Option<Weight> {
+        if self.kilograms == 0.0 {
+            return None;
+        }
         let center = self.places / self.kilograms;
         let squares = self.squares - outer(center) * self.kilograms;
-        let (along, axes) = principal_axes(squares);
         // Around an axis, what counts is how far things are away along the two others.
-        let inertia = (DVec3::splat(along.element_sum()) - along) * HARDER_TO_TURN;
-        let unit = f64::from(METER);
-        Mass {
+        let (inertia, axes) = principal_axes(all_but(squares));
+        Some(Weight {
             kilograms: self.kilograms as f32,
-            center: (center * unit).as_vec3(),
-            inertia: Some((inertia * unit * unit).as_vec3()),
+            center: center.as_vec3(),
+            inertia: inertia.as_vec3(),
             axes: axes.as_quat(),
-        }
+        })
+    }
+
+    /// The same in the units of the game, and as hard to turn as the original says.
+    fn mass(&self) -> Option<Mass> {
+        /// Everything is harder to turn than it should be by this factor, unless a file says something else.
+        const HARDER_TO_TURN: f32 = 1.5;
+
+        let Weight { kilograms, center, inertia, axes } = self.weight()?;
+        let inertia = Some(inertia * HARDER_TO_TURN * METER * METER);
+        Some(Mass { kilograms, center: center * METER, inertia, axes })
+    }
+}
+
+/// What has such a weight.
+impl From<&Weight> for Matter {
+    fn from(weight: &Weight) -> Self {
+        let (kilograms, center) = (f64::from(weight.kilograms), weight.center.as_dvec3());
+        let axes = DMat3::from_quat(weight.axes.as_dquat());
+        let inertia = axes * DMat3::from_diagonal(weight.inertia.as_dvec3()) * axes.transpose();
+        // The sum of both is twice the sum of all squares.
+        let squares = all_but(inertia) - DMat3::from_diagonal(DVec3::splat(diagonal(&inertia).element_sum() * 0.5));
+        Self { kilograms, places: center * kilograms, squares: squares + outer(center) * kilograms }
     }
 }
 
@@ -239,30 +260,50 @@ fn diagonal(matrix: &DMat3) -> DVec3 {
     DVec3::new(matrix.x_axis.x, matrix.y_axis.y, matrix.z_axis.z)
 }
 
-/// The axes along which a symmetric matrix only stretches, and by how much.
+/// What is left of the sum of the diagonal, along each axis, without a matrix. This makes the inertia of the products of
+/// all places.
+fn all_but(matrix: DMat3) -> DMat3 {
+    DMat3::from_diagonal(DVec3::splat(diagonal(&matrix).element_sum())) - matrix
+}
+
+/// The axes around which something with an inertia turns without wobbling, and its inertia around each.
 ///
-/// Turns until the numbers outside of the diagonal are gone, one pair of axes after the other (Jacobi's method).
-fn principal_axes(mut matrix: DMat3) -> (DVec3, DQuat) {
-    /// More than any matrix needs: the numbers are squared each time.
-    const ROUNDS: usize = 16;
+/// Turns away the largest number outside of the diagonal, again and again (Jacobi's method). That is how the original
+/// does it, so the axes are in the same order.
+fn principal_axes(mut tensor: DMat3) -> (DVec3, DQuat) {
+    const MOST_TURNS: usize = 10;
+    const PAIRS: [(usize, usize); 3] = [(0, 1), (0, 2), (1, 2)];
+    /// What is smaller than this part of all numbers counts as nothing. Otherwise errors of rounding decide about the
+    /// axes of what is as hard to turn around two of them.
+    const SMALLEST: f64 = f32::EPSILON as f64;
+
+    let size = tensor.to_cols_array().iter().map(|part| part * part).sum::<f64>().sqrt();
     let mut axes = DMat3::IDENTITY;
-    for _ in 0..ROUNDS {
-        for (one, other) in [(0, 1), (0, 2), (1, 2)] {
-            let mixed = matrix.col(one)[other];
-            let angle = 0.5 * (2.0 * mixed).atan2(matrix.col(other)[other] - matrix.col(one)[one]);
-            // The smaller of the two turns that do it, so that axes that are right stay where they are.
-            let angle = angle - (angle / (PI * 0.5)).round() * PI * 0.5;
-            let (sine, cosine) = angle.sin_cos();
-            let mut turn = DMat3::IDENTITY;
-            turn.col_mut(one)[one] = cosine;
-            turn.col_mut(one)[other] = -sine;
-            turn.col_mut(other)[one] = sine;
-            turn.col_mut(other)[other] = cosine;
-            matrix = turn.transpose() * matrix * turn;
-            axes *= turn;
+    for _ in 0..MOST_TURNS {
+        let off = |(row, column): (usize, usize)| tensor.col(column)[row].abs();
+        let largest = PAIRS.into_iter().fold(PAIRS[0], |best, pair| if off(pair) > off(best) { pair } else { best });
+        if off(largest) <= SMALLEST * size {
+            break;
         }
+        let turn = turn_away(&tensor, largest);
+        tensor = turn.transpose() * tensor * turn;
+        axes *= turn;
     }
-    (diagonal(&matrix), DQuat::from_mat3(&axes).normalize())
+    (diagonal(&tensor), DQuat::from_mat3(&axes).normalize())
+}
+
+/// The rotation in the plane of two axes after which neither says anything about the other.
+fn turn_away(tensor: &DMat3, (first, second): (usize, usize)) -> DMat3 {
+    let ratio = (tensor.col(second)[second] - tensor.col(first)[first]) / (2.0 * tensor.col(second)[first]);
+    let tangent = (if ratio >= 0.0 { 1.0 } else { -1.0 }) / (ratio.abs() + (1.0 + ratio * ratio).sqrt());
+    let cosine = (1.0 + tangent * tangent).sqrt().recip();
+    let sine = tangent * cosine;
+    let mut turn = DMat3::IDENTITY;
+    turn.col_mut(first)[first] = cosine;
+    turn.col_mut(second)[second] = cosine;
+    turn.col_mut(second)[first] = sine;
+    turn.col_mut(first)[second] = -sine;
+    turn
 }
 
 #[cfg(test)]
