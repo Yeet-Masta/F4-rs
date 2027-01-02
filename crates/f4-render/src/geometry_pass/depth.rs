@@ -2,7 +2,7 @@
 //!
 //! Shaders of the geometry pass test the depth before they leave out pixels, so holes would hide what is behind them.
 
-use std::collections::HashMap;
+use std::sync::Arc;
 
 use f4_core::maths::Transform;
 use f4_formats::{

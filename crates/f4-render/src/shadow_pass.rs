@@ -2,8 +2,6 @@
 //!
 //! Lamps that shine in all directions have two images, one for each half of what is around them.
 
-use std::collections::HashMap;
-
 use f4_core::maths::{Frustum, Sphere, Transform};
 use f4_formats::{
     nif::shape::VertexLayout,
