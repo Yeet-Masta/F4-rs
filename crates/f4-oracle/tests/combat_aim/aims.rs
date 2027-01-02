@@ -7,10 +7,11 @@ use std::{
 };
 
 use f4_ai::combat::{
-    aim::{Aim, AimFlags, AimSettings, Goal, Manner, Moment},
-    controller::Class,
+    aim::{Aim, AimFlags, AimSettings, Aims, Goal, Manner, Moment, Purpose, Rank, Shot, is_line_clear},
+    controller::{AimKey, Choice, Class},
 };
 use f4_core::random::Random;
+use f4_forms::{FormId, Link};
 use f4_oracle::game::{Game, game};
 use f4_world::time::Clock;
 use glam::Vec3;
@@ -382,7 +383,8 @@ extern "win64" fn cast(object: usize) -> usize {
     object
 }
 
-fn with_stand_ins<R>(game: &mut Game, action: impl FnOnce(&Game) -> R) -> R {
+/// Runs `action` while the made-up world answers the game.
+pub fn with_stand_ins<R>(game: &mut Game, action: impl FnOnce(&Game) -> R) -> R {
     let pointer = ptr::from_ref(game);
     let mut functions = stand_ins();
     functions.push((0x1_4015_2c90, form_by_id as *const c_void));
@@ -392,9 +394,6 @@ fn with_stand_ins<R>(game: &mut Game, action: impl FnOnce(&Game) -> R) -> R {
 }
 
 fn run(seed: u32, class: usize) -> Result<(), TestCaseError> {
-    if std::env::var_os("DBG").is_some() {
-        eprintln!("{seed} {class}");
-    }
     let mut game = game();
     prepare(&mut game);
     let settings: AimSettings = settings(&game, if seed % 4 == 0 { 0 } else { seed });
@@ -424,9 +423,6 @@ fn run(seed: u32, class: usize) -> Result<(), TestCaseError> {
             set_frame(game, seconds);
             let step = Step::any(class, &mut random);
             let chance = random.number();
-            if std::env::var_os("DBG").is_some() {
-                eprintln!("{index} {step:?} {:?} {:?} {settings:?}", pair.ours, scene(|s| s.clone()));
-            }
             let (sight, target, may_attack) = scene(|scene| (scene.sight.unwrap(), scene.target, scene.may_attack));
             take_notes();
             let mut moment = Moment {
@@ -463,20 +459,268 @@ fn run(seed: u32, class: usize) -> Result<(), TestCaseError> {
     })
 }
 
+/// What a fighter does with all their aims together.
+fn run_list(seed: u32) -> Result<(), TestCaseError> {
+    type Place = [f32; 3];
+    const OWNERS: u32 = 3;
+
+    let mut game = game();
+    prepare(&mut game);
+    let settings: AimSettings = settings(&game, 0);
+    let mut random = Random::new(seed);
+    let mut stage = Stage::new(&game);
+    THE_PROJECTILE.store(stage.projectile.address(), Ordering::Relaxed);
+    let clock = set_time(&game, 50.0);
+    stage.change(&mut random, clock);
+    set_frame(&game, 0.03);
+    with_stand_ins(&mut game, |game| {
+        let mut ours = Aims::default();
+        let mut keys: Choice<AimKey> = Choice::default();
+        let mut theirs = Vec::new();
+        for _ in 0..random.below(5) {
+            let class = random.below(CLASSES.len() as u32) as usize;
+            let data = made_up(class, &mut random);
+            let Pair { ours: mut aim, theirs: mut memory, .. } = Pair::new(game, &stage, class, &data, clock);
+            // Most can be found.
+            let (item, slot) = (random.below(OWNERS), random.below(2));
+            aim.purpose = Purpose::new(FormId(item), slot as u8);
+            memory.set(0x30, item << 8 | slot);
+            aim.flags.insert(AimFlags::ACTIVE);
+            if random.below(3) > 0 {
+                aim.flags.remove(AimFlags::DISABLED | AimFlags::INACTIVE | AimFlags::NO_AIMING);
+            }
+            memory.set(0x34, aim.flags.bits());
+            keys.add(ours.insert(aim));
+            theirs.push((memory, class));
+        }
+        let addresses: Vec<usize> = theirs.iter().map(|(memory, _)| memory.address()).collect();
+        let best = random.below(5) as usize;
+        let wanted = keys.all().get(best).copied();
+        keys.choose(|key| (Some(key) == wanted).then_some(1));
+        let controller = &mut stage.controller;
+        controller.set(0x98, addresses.as_ptr());
+        controller.set(0xa8, addresses.len() as u32);
+        controller.set(0xb0, addresses.get(best).copied().unwrap_or(0));
+        let controller = stage.controller.address();
+        let (sight, target) = scene(|scene| (scene.sight.unwrap(), scene.target));
+        let chance = random.number();
+        let place = Vec3::new(random.between(-500.0, 500.0), random.between(-500.0, 500.0), 0.0);
+        let to = Vec3::new(random.between(-500.0, 500.0), random.between(-500.0, 500.0), 0.0);
+        let stance = random.below(6);
+        let (item, slot) = (random.below(OWNERS), random.below(2));
+        let purpose = Purpose::new(FormId(item), slot as u8);
+
+        take_notes();
+        let mut moment = Moment {
+            aimer: aimer(&sight, target),
+            world: &mut World,
+            settings: &settings,
+            random: &mut Random::new(chance),
+            clock,
+            seconds: 0.03,
+        };
+        let our_target = ours.target_for(&keys, purpose, &moment);
+        let our_place = ours.place_for(&keys, purpose, &mut moment);
+        let our_hits = target
+            .is_some()
+            .then(|| [None, Some(to)].map(|to| ours.can_hit_from(&keys, place, stance, to, &mut moment)));
+        let our_lines = target
+            .map(|who| [scene(|scene| scene.places[who]), to].map(|to| is_line_clear(place, stance, to, &moment)));
+        ours.end_shot(&keys, purpose);
+        let our_notes = take_notes();
+
+        game.random(chance);
+        let number = item << 8 | slot;
+        let (from, to) = (place.to_array(), to.to_array());
+        // SAFETY: `GetAimTarget`, `GetAimLocation`, both `CheckAim`, both `CheckLOS` and `FiredProjectile` of
+        // `CombatController`, with their signatures.
+        unsafe {
+            let mut handle = 99_u32;
+            game.function::<unsafe extern "win64" fn(usize, &mut u32, u32) -> usize>(0x1_408a_0320)(
+                controller,
+                &mut handle,
+                number,
+            );
+            let their_target = handle.checked_sub(1).map(|who| reference(who as usize));
+            prop_assert_eq!(our_target, their_target);
+            let mut their_place: Place = [0.0; 3];
+            let has_place = game.function::<unsafe extern "win64" fn(usize, u32, &mut Place) -> bool>(0x1_408a_0240)(
+                controller,
+                number,
+                &mut their_place,
+            );
+            let are_close = |ours: Vec3, theirs: Place| {
+                ours.to_array() == theirs || leans() && ours.to_array().iter().zip(theirs).all(|(&a, b)| is_close(a, b))
+            };
+            prop_assert_eq!(our_place.is_some(), has_place);
+            prop_assert!(our_place.is_none_or(|ours| are_close(ours, their_place)), "{our_place:?} {their_place:?}");
+            type Two = unsafe extern "win64" fn(usize, &u32, &Place) -> bool;
+            type Three = unsafe extern "win64" fn(usize, &u32, &Place, &Place) -> bool;
+            let two = |function| game.function::<Two>(function)(controller, &stance, &from);
+            let three = |function| game.function::<Three>(function)(controller, &stance, &from, &to);
+            if target.is_some() {
+                prop_assert_eq!(our_hits, Some([two(0x1_408a_04e0), three(0x1_408a_06c0)]));
+                prop_assert_eq!(our_lines, Some([two(0x1_408a_06f0), three(0x1_408a_07c0)]));
+            }
+            let mut weapon = Object::new(0x20);
+            weapon.set(0x14, item);
+            let mut shot = Object::new(0x260);
+            // A weapon, or a spell.
+            let (form, place) = if random.below(2) == 0 { (0x238, 0x250) } else { (0x1c8, 0x1d0) };
+            shot.set(form, weapon.address());
+            shot.set(place, slot);
+            game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4089_db30)(controller, shot.address());
+        }
+        let their_notes = take_notes();
+        prop_assert!(our_notes == their_notes || leans() && are_close(&our_notes, &their_notes));
+        for (&key, (memory, _)) in keys.all().iter().zip(&theirs) {
+            prop_assert_eq!(ours.get(key).unwrap().flags.bits(), memory.get::<u32>(0x34));
+        }
+        Ok(())
+    })
+}
+
+/// Aims as they are when somebody makes one.
+fn run_new(seed: u32) -> Result<(), TestCaseError> {
+    extern "win64" fn speed() -> f32 {
+        1234.5
+    }
+    extern "win64" fn area(spell: usize) -> i32 {
+        // SAFETY: the object that the test made.
+        unsafe { *ptr::with_exposed_provenance(spell + AREA) }
+    }
+    extern "win64" fn nothing() {}
+    extern "win64" fn is_spell(item: usize) -> bool {
+        // SAFETY: as above.
+        unsafe { *ptr::with_exposed_provenance::<u8>(item + 0x1a) == SPELL }
+    }
+    const SPELL: u8 = 0x16;
+    /// Where nothing else is looked at.
+    const AREA: usize = 0x40;
+    const WEAPON: u8 = 0x2b;
+    const RANKS: [Rank; 7] =
+        [Rank::None, Rank::VeryLow, Rank::Low, Rank::Medium, Rank::High, Rank::VeryHigh, Rank::Critical];
+
+    let mut game = game();
+    prepare(&mut game);
+    let settings = settings(&game, seed);
+    let mut random = Random::new(seed);
+    let mut stage = Stage::new(&game);
+    let clock = set_time(&game, 50.0);
+    stage.change(&mut random, clock);
+    stage.allow_attacks(true);
+
+    let number = random.below(7);
+    let rank = RANKS[number as usize];
+    let [near, far] = [random.between(0.0, 900.0), random.between(0.0, 3000.0)];
+    let class = random.below(CLASSES.len() as u32) as usize;
+    let remembers = random.below(2) == 0;
+    let place = Vec3::new(near, far, 1.0);
+    let (has_projectile, explosion) = (random.below(4) > 0, (random.below(2) == 0).then_some(near));
+    let area_in_feet = (random.below(2) == 0).then(|| random.below(60));
+    let is_direct = random.below(2) == 0;
+    let ours = match class {
+        0 => Aim::at(place, rank, clock),
+        1 => Aim::follow(far, remembers, rank),
+        2 => Aim::strike(near, far, rank),
+        SHOOTS => {
+            let blast_radius = Shot::blast_radius(explosion, area_in_feet, &settings);
+            let projectile = has_projectile.then(|| Link::new(FormId(PROJECTILE)));
+            Aim::shoot(Shot { projectile, speed: speed(), blast_radius, range: far, node: None }, rank, &settings)
+        }
+        DISABLES => Aim::disable(AimFlags::from_bits_retain(number << 30), rank, &mut World),
+        _ => Aim::copy(reference(THING), rank),
+    };
+    let mut theirs = Object::new(0xd0);
+    let mut burst = Object::new(0x140);
+    burst.set(0x128, near);
+    stage.projectile.set(0xe8, explosion.map_or(0, |_| burst.address()));
+    // The area belongs to a spell, or to the one that a weapon is enchanted with.
+    let functions = Box::new([is_spell as *const c_void; 0x100]);
+    let [mut spell, mut item] = [(); 2].map(|()| Object::new(0x100));
+    let feet = area_in_feet.unwrap_or(0);
+    for (object, kind) in [(&mut spell, SPELL), (&mut item, if is_direct && feet > 0 { SPELL } else { WEAPON })] {
+        object.set(0, functions.as_ptr());
+        object.set(0x1a, kind);
+        object.set(AREA, feet);
+    }
+    item.set(0xd0, if feet > 0 { spell.address() } else { 0 });
+    let pointer = ptr::from_ref(&*game);
+    let mut functions = stand_ins();
+    functions.push((0x1_410a_f8c0, speed as *const c_void));
+    functions.push((0x1_4007_9270, area as *const c_void));
+    functions.push((0x1_408a_00c0, nothing as *const c_void));
+    let (address, controller) = (theirs.address(), stage.controller.address());
+    // SAFETY: the constructors of all classes, and stand-ins for what they call.
+    let saves = unsafe {
+        replaced(&mut game, &functions, || {
+            let game = &*pointer;
+            match class {
+                0 => game.function::<unsafe extern "win64" fn(usize, usize, u32, &[f32; 3])>(0x1_40fe_f1b0)(
+                    address,
+                    controller,
+                    number,
+                    &place.to_array(),
+                ),
+                1 => game.function::<unsafe extern "win64" fn(usize, usize, u32, f32, bool)>(0x1_40ff_0e40)(
+                    address, controller, number, far, remembers,
+                ),
+                2 => game.function::<unsafe extern "win64" fn(usize, usize, u32, f32, f32)>(0x1_40ff_13d0)(
+                    address, controller, number, near, far,
+                ),
+                SHOOTS => {
+                    type New = unsafe extern "win64" fn(usize, usize, usize, &[usize; 2], usize, f32, u32);
+                    let projectile = if has_projectile { stage.projectile.address() } else { 0 };
+                    game.function::<New>(0x1_40ff_1a00)(
+                        address,
+                        controller,
+                        projectile,
+                        &[item.address(), 0],
+                        0,
+                        far,
+                        number,
+                    );
+                }
+                DISABLES => game.function::<unsafe extern "win64" fn(usize, usize, u32, u32)>(0x1_40ff_4bc0)(
+                    address,
+                    controller,
+                    number,
+                    number << 30,
+                ),
+                _ => game.function::<unsafe extern "win64" fn(usize, usize, &u32, u32)>(0x1_40ff_4ed0)(
+                    address,
+                    controller,
+                    &stage.people[THING].handle(),
+                    number,
+                ),
+            }
+            theirs.set(0x10, controller);
+            Pair { ours, theirs, class }.saves(game, clock)
+        })
+    };
+    prop_assert_eq!(&saves[0], &saves[1]);
+    prop_assert_eq!(scene(|scene| scene.may_attack), stage.may_attack());
+    Ok(())
+}
+
 proptest! {
-    #![proptest_config(cases(1_500))]
+    #![proptest_config(cases(3_000))]
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn fighters_use_their_aims_alike(seed: u32) {
+        run_list(seed)?;
+    }
+
+    #[test]
+    #[ignore = "needs the game's executable"]
+    fn new_aims_are_the_same(seed: u32) {
+        run_new(seed)?;
+    }
 
     #[test]
     #[ignore = "needs the game's executable"]
     fn aims_go_the_same_way(seed: u32, class in 0..CLASSES.len()) {
         run(seed, class)?;
     }
-}
-
-#[test]
-#[ignore = "debugging"]
-fn one() {
-    let Ok(seed) = std::env::var("SEED") else { return };
-    let (seed, class) = seed.split_once(' ').unwrap();
-    run(seed.parse().unwrap(), class.parse().unwrap()).unwrap();
 }

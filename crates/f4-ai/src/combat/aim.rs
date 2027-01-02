@@ -290,6 +290,11 @@ impl Aim {
         Self { flags, ..Self::new(Manner::Strike(following, near), rank) }
     }
 
+    /// One for where somebody else aims.
+    pub fn copy(whose: ReferenceKey, rank: Rank) -> Self {
+        Self { target: Some(whose), ..Self::new(Manner::Copy, rank) }
+    }
+
     /// One for a weapon or a spell that shoots.
     pub fn shoot(shot: Shot, rank: Rank, settings: &AimSettings) -> Self {
         let flags = AimFlags::OFFENSIVE | AimFlags::ARMS_ONLY | AimFlags::CHECKS;

@@ -371,6 +371,6 @@ impl Astray {
 
     /// The direction, if the middle of the cone is to the front.
     fn forward(&self) -> Vec3 {
-        rotation::from_angles(AngleOrder::Zyx, Vec3 { x: 0.0, y: self.side, z: self.angle }) * Vec3::Y
+        rotation::from_angles(AngleOrder::Zyx, Vec3 { x: self.angle, y: self.side, z: 0.0 }) * Vec3::Y
     }
 }

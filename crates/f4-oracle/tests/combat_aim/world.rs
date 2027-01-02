@@ -646,6 +646,9 @@ mod theirs {
         unsafe { give(out, super::way_ahead([min, max], seconds).map(<[f32; 3]>::from)) }
     }
     pub extern "win64" fn nothing() {}
+    pub extern "win64" fn held(held: usize) -> usize {
+        held
+    }
 }
 
 /// What the game calls instead of its own functions.
@@ -681,6 +684,11 @@ pub fn stand_ins() -> Vec<(usize, *const c_void)> {
         (0x1_410b_4a90, theirs::can_walk as *const c_void),
         (0x1_410b_1af0, theirs::is_clear as *const c_void),
         (0x1_40db_05a0, theirs::way_ahead as *const c_void),
+        // Adds a view to the list of its fighter.
+        (0x1_408a_0a00, theirs::nothing as *const c_void),
+        // Lets it hear of ways. Who hears of them is found by something that holds on to it.
+        (0x1_4087_a350, theirs::nothing as *const c_void),
+        (0x1_409b_3c20, theirs::held as *const c_void),
         // Takes a view out of the list of its fighter, and tells others about a shot.
         (0x1_408a_1090, theirs::nothing as *const c_void),
         (0x1_4108_cda0, theirs::nothing as *const c_void),
@@ -835,6 +843,12 @@ impl Stage {
     /// Whether the game lets the fighter attack.
     pub fn may_attack(&self) -> bool {
         self.people[FIGHTER].actor.get::<u32>(0x43c) & NO_ATTACKS == 0
+    }
+
+    /// Lets the fighter know nothing of a target.
+    pub fn forget_sight(&mut self) {
+        self.state.set(0x22, [0_u8; 7]);
+        self.state.set(0x48, f32::MIN);
     }
 
     fn change_sight(

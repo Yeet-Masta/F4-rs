@@ -230,6 +230,11 @@ impl<C: Clip> Motion<'_, C> {
         ))
     }
 
+    /// Where it moves somebody who [turned](Self::turning) to where `direction` points and stands at `place`.
+    pub fn goal(&self, direction: Vec3, place: Vec3) -> Vec3 {
+        place + direction * self.distance()
+    }
+
     /// How somebody has to turn who faces `heading` and wants it to move them in a direction, both as on a compass.
     pub fn turning(&self, heading: f32, direction: f32, settings: &Turns) -> Turning {
         let angle = cones::turn(heading + self.direction(), direction);
