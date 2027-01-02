@@ -57,31 +57,28 @@ impl Engine {
 
     /// Makes a body at its place in the system, and its motion.
     fn create(&mut self, key: BodyKey, description: &description::Body, scale: f32) {
-        let mut body = Body::new(Place::new(description.pose));
-        body.weight = weight(description, scale);
-        self.bodies.insert(key, body);
-        let is_moved = match description.motion {
+        let weight = weight(description, scale);
+        self.bodies.insert(key, Body::new(Place::new(description.pose), weight));
+        if description.is_trigger {
+            self.triggers.push(key);
+        }
+        let motion = match description.motion {
             Mover::Fixed => return,
-            Mover::Keyframed => false,
-            Mover::Dynamic => true,
+            Mover::Keyframed => self.add_motion(key, &weight.held(), Properties::KEYFRAMED),
+            Mover::Dynamic => self.add_motion(key, &weight, Properties::of(description.damping, description.top_speed)),
         };
-        let properties = Properties::of(description.damping, description.top_speed);
-        let motion = self.add_motion(key, properties, is_moved);
         if let Some(body) = self.bodies.get_mut(key) {
             body.quality = Quality::Moving;
         }
         self.hold_together(key, motion);
     }
 
-    /// Makes a motion that fits a body where it is, without giving it to the body.
-    pub(super) fn add_motion(&mut self, key: BodyKey, properties: Properties, is_moved: bool) -> MotionKey {
-        let body = self.bodies.get(key);
-        let weight = body.and_then(|body| body.weight.map(|weight| weight.at(&body.place)));
-        let held = body.map_or(Weight::NONE, |body| Weight::NONE.at(&body.place));
-        let mut motion = Motion::new(&weight.unwrap_or(held), properties);
-        if !is_moved || weight.is_none() {
-            motion.hold();
-        }
+    /// Makes a motion for something with a weight in a body, without giving it to the body.
+    ///
+    /// What weighs nothing that is known is only moved by the game.
+    pub(super) fn add_motion(&mut self, key: BodyKey, weight: &Weight, properties: Properties) -> MotionKey {
+        let weight = self.bodies.get(key).map_or(*weight, |body| weight.at(&body.place));
+        let mut motion = Motion::new(&weight, properties);
         motion.cell = self.cells.nearest(motion.center);
         self.motions.insert_with_key(|key| {
             motion.rest.steps = (number(key) & 3) as u8;
@@ -133,6 +130,11 @@ impl Engine {
     /// Lets bodies that were made into the world.
     fn enter(&mut self, bodies: &[BodyKey], start: Start) {
         for &key in bodies {
+            if self.bodies.get(key).is_some_and(|body| !body.is_added && body.is_resting()) {
+                // It was hidden while it rested, and its island has not woken since.
+                self.mark(key);
+                self.wake_marked();
+            }
             let Some(body) = self.bodies.get_mut(key).filter(|body| !body.is_added) else { continue };
             body.is_added = true;
             body.last_bounds = Box16::EMPTY;
@@ -166,7 +168,7 @@ impl Engine {
                 && let Activity::Resting(island) = other.activity
                 && !self.islands.is_marked(island)
             {
-                other.has_new_bounds = true;
+                other.needs_contacts = true;
                 other.last_bounds = Box16::EMPTY;
             }
         }
@@ -192,8 +194,10 @@ impl Engine {
                     None => island = Some(self.islands.first(other)),
                 }
             }
-            touches_awake |= self.awake.iter().any(|&other| {
-                self.bodies.get(other).is_some_and(|other| other.bounds.touches(&bounds)) && self.can_touch(body, other)
+            // A trigger has to notice what is in it, so nothing rests there.
+            touches_awake |= self.awake.iter().chain(&self.triggers).any(|&other| {
+                self.bodies.get(other).is_some_and(|other| other.is_added && other.bounds.touches(&bounds))
+                    && self.can_touch(body, other)
             });
         }
         if island.is_none() && touches_awake {
@@ -227,6 +231,7 @@ impl Engine {
         }
         self.world.take_out(system);
         self.groups.remove(system);
+        self.triggers.retain(|body| self.bodies.contains_key(*body));
         self.woken.retain(|body| self.bodies.contains_key(*body));
         self.tired.retain(|body| self.bodies.contains_key(*body));
     }
@@ -259,7 +264,7 @@ impl Engine {
         for &key in bodies {
             let Some(body) = self.bodies.get_mut(key) else { continue };
             body.is_added = false;
-            body.has_new_bounds = true;
+            body.needs_contacts = true;
             if let Some(motion) = body.motion {
                 self.still_if_alone(motion);
             }
@@ -318,7 +323,8 @@ impl Engine {
         };
         let properties = if others.is_keyframed() { Properties::MOVING } else { others.properties };
         self.let_go(key);
-        let new_key = self.add_motion(key, properties, true);
+        let Some(weight) = self.bodies.get(key).map(|body| body.weight.times(others.heaviness)) else { return };
+        let new_key = self.add_motion(key, &weight, properties);
         let bounds = self.own_bounds(key);
         if let (Some(body), Some(new)) = (self.bodies.get_mut(key), self.motions.get_mut(new_key)) {
             // The center of what comes off moves on as it did while it was held.
@@ -341,7 +347,7 @@ impl Engine {
         }
         self.pair_with_neighbors(key, old_key);
         if let Some(body) = self.bodies.get_mut(key) {
-            body.has_new_contacts = true;
+            body.drops_contacts = true;
         }
     }
 
@@ -376,7 +382,7 @@ impl Engine {
         let bodies = motion.bodies.clone();
         let weights = bodies.iter().filter_map(|body| {
             let body = self.bodies.get(*body)?;
-            Some(body.weight?.at(&body.place).times(motion.heaviness))
+            Some(body.weight.at(&body.place).times(motion.heaviness))
         });
         let weights: Vec<_> = weights.collect();
         if weights.is_empty() {
@@ -474,10 +480,10 @@ impl Engine {
         }
     }
 
-    fn list_awake(&mut self, key: BodyKey, has_new_contacts: bool) {
+    fn list_awake(&mut self, key: BodyKey, is_new: bool) {
         if let Some(body) = self.bodies.get_mut(key) {
             body.activity = Activity::Awake(self.awake.len());
-            body.has_new_contacts |= has_new_contacts;
+            body.has_new_bounds |= is_new;
             self.awake.push(key);
         }
     }
@@ -487,7 +493,7 @@ impl Engine {
         let Some(body) = self.bodies.get_mut(key) else { return };
         let Activity::Awake(place) = body.activity else { return };
         body.activity = Activity::None;
-        body.has_new_contacts = true;
+        body.has_new_bounds = true;
         let motion = body.motion;
         self.awake.swap_remove(place);
         if let Some(moved) = self.awake.get(place).and_then(|moved| self.bodies.get_mut(*moved)) {
@@ -538,7 +544,7 @@ impl Engine {
         motion.cell = cell;
         for body in &motion.bodies {
             if let Some(body) = self.bodies.get_mut(*body) {
-                body.has_new_contacts = true;
+                body.has_new_bounds = true;
             }
         }
         if is_awake {
@@ -563,29 +569,39 @@ impl Engine {
     /// Wakes all islands that are marked.
     pub(super) fn wake_marked(&mut self) {
         for island in self.islands.take_marked() {
+            let (mut count, mut bounds) = (0, Bounds::EMPTY);
             for key in island {
                 let Some(body) = self.bodies.get_mut(key) else { continue };
-                let Some(motion) = body.motion.filter(|_| body.is_added) else {
+                if body.motion.is_none() || !body.is_added {
                     body.activity = Activity::None;
                     continue;
-                };
+                }
                 self.woken.push(key);
-                if !body.is_resting() {
-                    continue;
-                }
-                for body in self.ring_from(key) {
-                    let Some(other) = self.bodies.get_mut(body) else { continue };
-                    other.activity = Activity::None;
-                    if other.is_added {
-                        self.list_awake(body, false);
-                    }
-                }
-                self.start(motion);
-                if let Some(motion) = self.motions.get_mut(motion) {
-                    motion.rest.disturb();
+                if body.is_resting()
+                    && let Some(center) = self.wake_ring(key)
+                {
+                    bounds = bounds.with(Bounds { min: center, max: center });
+                    count += 1;
                 }
             }
+            self.cells.woke(count, &bounds);
         }
+    }
+
+    /// Lets all bodies of a resting motion be awake, and returns the center of the motion.
+    fn wake_ring(&mut self, key: BodyKey) -> Option<Vec3> {
+        for body in self.ring_from(key) {
+            let Some(other) = self.bodies.get_mut(body) else { continue };
+            other.activity = Activity::None;
+            if other.is_added {
+                self.list_awake(body, false);
+            }
+        }
+        let motion_key = self.bodies.get(key)?.motion?;
+        self.start(motion_key);
+        let motion = self.motions.get_mut(motion_key)?;
+        motion.rest.disturb();
+        Some(motion.center)
     }
 
     /// Whether something has to be done for a body.
@@ -599,15 +615,15 @@ fn number(key: impl Key) -> u32 {
     key.data().as_ffi() as u32
 }
 
-/// How heavy a body is by its description, in meters, if it can be moved at all.
-fn weight(body: &description::Body, scale: f32) -> Option<Weight> {
-    let mass = body.mass;
-    (mass.kilograms > 0.0).then(|| {
-        let inertia = mass.inertia.unwrap_or_else(|| inertia_of(&body.shape, mass.kilograms));
-        let size = scale / METER;
-        let inertia = inertia * (size * size);
-        Weight { kilograms: mass.kilograms, center: mass.center * size, inertia, axes: mass.axes }
-    })
+/// How heavy a body is by its description, in meters.
+fn weight(body: &description::Body, scale: f32) -> Weight {
+    let (mass, size) = (body.mass, scale / METER);
+    let weight = Weight { center: mass.center * size, axes: mass.axes, ..Weight::NONE };
+    if mass.kilograms <= 0.0 {
+        return weight;
+    }
+    let inertia = mass.inertia.unwrap_or_else(|| inertia_of(&body.shape, mass.kilograms));
+    Weight { kilograms: mass.kilograms, inertia: inertia * (size * size), ..weight }
 }
 
 /// The inertia of a block that is as large as a shape. All files say what theirs is.

@@ -53,6 +53,13 @@ impl Grid {
         Box16 { min: cell((bounds.min - low) * self.scale()), max: cell((bounds.max + (margin - low)) * self.scale()) }
     }
 
+    /// The lowest corners of the lowest and the highest cell of a box.
+    pub fn bounds(&self, cells: &Box16) -> Bounds {
+        let low = self.center - self.size * 0.5;
+        let corner = |cell: [u16; 3]| Vec3::from_array(cell.map(f32::from)) * self.scale().recip() + low;
+        Bounds { min: corner(cells.min), max: corner(cells.max) }
+    }
+
     /// Moves the grid by whole cells until a point is in its middle, and returns by how many.
     pub fn recenter(&mut self, center: Vec3) -> [i32; 3] {
         let cells = ((self.center - center) * self.scale()).to_array().map(|part| part as i32);
@@ -101,6 +108,8 @@ mod tests {
         // The middle is at 16383.5, and the highest cell one further.
         let cells = Box16 { min: [16_383, 16_382, 0], max: [16_384, 16_385, 32_767] };
         assert_eq!(grid.cells(&bounds), cells);
+        let corners = grid.bounds(&Box16 { min: [16_384; 3], max: [16_385, 0, 0] });
+        assert_eq!(corners.min, Vec3::new(10.5, 0.5, 0.5));
         assert!(cells.is_at_border() && !Box16 { min: [1; 3], max: [1; 3] }.is_at_border());
     }
 

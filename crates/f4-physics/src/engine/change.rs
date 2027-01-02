@@ -14,6 +14,7 @@ use super::{
 use crate::{
     BodyKey, Filter, METER, Material, Velocity,
     body::{BodyState, Change, Pose},
+    shape::Bounds,
 };
 
 /// What stays where it is when a body is [turned](Engine::turn_to).
@@ -71,7 +72,7 @@ impl Engine {
             pose: body.place.pose(),
             velocity: Velocity { linear: speed.linear * METER, ..speed },
             motion: mover,
-            kilograms: kilograms.or(body.weight.map(|weight| weight.kilograms)).unwrap_or(0.0),
+            kilograms: kilograms.unwrap_or(if body.weight.is_known() { body.weight.kilograms } else { 0.0 }),
             center: motion.map_or(body.place.position, |motion| motion.center) * METER,
             filter: self.world.filter(key)?,
             bounds: self.world.bounds(key)?,
@@ -278,21 +279,24 @@ impl Engine {
         match (mover, self.motion_of(key).map(|(_, motion)| motion.is_keyframed())) {
             (Mover::Fixed, Some(_)) => self.hold_still(key),
             (Mover::Keyframed, Some(false)) => self.set_mass(key, 0.0),
-            (Mover::Keyframed, None) => self.let_move(key, false),
+            (Mover::Keyframed, None) => {
+                let weight = Weight { center: weight.center, ..Weight::NONE };
+                self.let_move(key, &weight, Properties::KEYFRAMED);
+            }
             // What has no weight cannot be moved by anything else than the game.
             (Mover::Dynamic, Some(true)) => {
-                if let Some(weight) = weight {
+                if weight.is_known() {
                     self.set_mass(key, weight.kilograms);
                 }
             }
-            (Mover::Dynamic, None) if weight.is_some() => self.let_move(key, true),
+            (Mover::Dynamic, None) if weight.is_known() => self.let_move(key, &weight, Properties::MOVING),
             (Mover::Fixed, None) | (Mover::Keyframed, Some(true)) | (Mover::Dynamic, None | Some(false)) => {}
         }
     }
 
     /// Lets a body move that never did.
-    fn let_move(&mut self, key: BodyKey, is_moved: bool) {
-        let motion = self.add_motion(key, Properties::MOVING, is_moved);
+    fn let_move(&mut self, key: BodyKey, weight: &Weight, properties: Properties) {
+        let motion = self.add_motion(key, weight, properties);
         self.hold_together(key, motion);
         if self.bodies.get(key).is_some_and(|body| body.is_added) {
             self.wake_one(key);
@@ -328,7 +332,8 @@ impl Engine {
     fn set_mass(&mut self, key: BodyKey, kilograms: f32) {
         let Some((motion_key, motion)) = self.motion_of(key) else { return };
         let (is_held, others) = (motion.is_keyframed(), self.ring_from(key));
-        let weight = self.bodies.get(key).and_then(|body| Some((body.weight?, body.place, body.center)));
+        let Some(body) = self.bodies.get(key) else { return };
+        let (weight, place, center) = (body.weight, body.place, body.center);
         let Some(motion) = self.motions.get_mut(motion_key) else { return };
         if kilograms <= 0.0 {
             if !is_held {
@@ -339,10 +344,10 @@ impl Engine {
             }
             return;
         }
-        let factor = weight.map_or(1.0, |(weight, ..)| kilograms / weight.kilograms);
+        let factor = if weight.is_known() { kilograms / weight.kilograms } else { 1.0 };
         if !is_held {
             motion.set_mass(kilograms);
-        } else if let Some((weight, place, center)) = weight {
+        } else if weight.is_known() {
             motion.set_weight(&Weight { center, ..weight }.times(factor).at(&place));
             motion.properties = Properties::MOVING;
             self.renew_contacts(key);
@@ -430,14 +435,12 @@ impl Engine {
         }
     }
 
-    /// Makes room for a way in the cells of a body, which are made from its shape in the world.
+    /// Makes room for a way in the cells of a body.
     fn widen(&mut self, key: BodyKey, way: Vec3) {
-        let Some(bounds) = self.world.bounds(key) else { return };
-        let bounds = crate::Bounds { min: bounds.min / METER, max: bounds.max / METER };
-        let moved = crate::Bounds { min: bounds.min + way, max: bounds.max + way };
-        if let Some(body) = self.bodies.get_mut(key) {
-            body.bounds = self.grid.cells(&bounds.with(moved));
-        }
+        let Some(body) = self.bodies.get_mut(key) else { return };
+        let bounds = self.grid.bounds(&body.bounds);
+        let moved = Bounds { min: bounds.min + way, max: bounds.max + way };
+        body.bounds = self.grid.cells(&bounds.with(moved));
     }
 
     /// Gives a body another size. Its weight stays as it is, as in the original.
@@ -485,7 +488,7 @@ impl Engine {
             self.mark(key);
         }
         let Some(body) = self.bodies.get_mut(key) else { return };
-        body.has_new_bounds = true;
+        body.needs_contacts = true;
         if body.last_bounds != Box16::EMPTY {
             body.last_bounds = Box16::EMPTY;
             if is_fixed && is_added {

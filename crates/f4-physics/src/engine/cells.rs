@@ -6,10 +6,14 @@
 
 use glam::Vec3;
 
+use crate::shape::Bounds;
+
 /// The cells of the solver. Each is around a point, and has the motions that are nearest to it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cells {
     cells: Vec<Cell>,
+    /// How many motions there were in all cells when that was last counted, and how many have woken since.
+    population: usize,
 }
 
 /// A cell of the solver.
@@ -34,12 +38,12 @@ impl Cells {
             let [column, row] = [index % 4, index / 4].map(|part| part as f32);
             Vec3::new(column * 10.0, row * 10.0, row * 5.0)
         };
-        Self { cells: (0..Self::COUNT).map(|index| Cell { center: center(index), population: 0 }).collect() }
+        Self { cells: (0..Self::COUNT).map(|index| Cell { center: center(index), population: 0 }).collect(), population: 0 }
     }
 
     /// Only one cell, which has everything.
     pub fn one() -> Self {
-        Self { cells: vec![Cell::default()] }
+        Self { cells: vec![Cell::default()], population: 0 }
     }
 
     /// The cells.
@@ -61,6 +65,25 @@ impl Cells {
         closer(closer(first, third), closer(second, fourth)) as u8
     }
 
+    /// Makes room for motions that woke together within `bounds`. If they are many, cells with few motions come to them.
+    pub fn woke(&mut self, count: usize, bounds: &Bounds) {
+        /// For how many motions a cell comes.
+        const ENOUGH: usize = 8;
+
+        if count == 0 || self.cells.len() == 1 {
+            return;
+        }
+        self.population += count;
+        let coming = (self.cells.len() * count / self.population).min(count / ENOUGH);
+        for step in 1..=coming {
+            let fewest = self.cells.iter_mut().min_by_key(|cell| cell.population);
+            if let Some(cell) = fewest.filter(|cell| cell.population < self.population) {
+                let part = step as f32 * (coming as f32 + 1.0).recip();
+                *cell = Cell { center: bounds.min.lerp(bounds.max, part), population: count / coming };
+            }
+        }
+    }
+
     /// Takes new middles and populations, and then joins cells if there are too many for so few motions, or divides the
     /// largest if there are too few.
     ///
@@ -78,6 +101,7 @@ impl Cells {
         for cell in self.cells.iter_mut().filter(|cell| cell.population > 0) {
             cell.center /= cell.population as f32;
         }
+        self.population = self.cells.iter().map(|cell| cell.population).sum();
         self.balance();
     }
 
@@ -152,6 +176,17 @@ mod tests {
         let cells = Cells::new();
         assert_eq!(cells.nearest(Vec3::new(21.0, 9.0, 4.0)), 6);
         assert_eq!(Cells::one().nearest(Vec3::ONE), 0);
+    }
+
+    #[test]
+    fn cells_come_to_what_wakes() {
+        let mut cells = Cells::new();
+        let bounds = Bounds { min: Vec3::splat(100.0), max: Vec3::splat(130.0) };
+        cells.woke(7, &bounds);
+        assert_eq!(cells.nearest(bounds.min), 15);
+        cells.woke(17, &bounds);
+        let middles = [0, 1].map(|index| (cells.all()[index].center.x.round(), cells.all()[index].population));
+        assert_eq!(middles, [(110.0, 8), (120.0, 8)]);
     }
 
     #[test]

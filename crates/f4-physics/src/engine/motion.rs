@@ -1,6 +1,6 @@
 //! How a group of bodies moves that are held together for good.
 
-use glam::{Mat3, Quat, Vec3};
+use glam::{DMat3, DVec3, Mat3, Quat, Vec3};
 
 use super::{
     packed::{cut, rounded, rounded_vector},
@@ -165,20 +165,24 @@ impl Motion {
         self.turn((point - self.center).cross(impulse));
     }
 
-    /// Hits it so that a point of it moves with a velocity afterwards.
+    /// Hits it so that a point of it moves with a velocity afterwards. No hit does that to what only the game moves.
     pub fn set_velocity_at(&mut self, velocity: Vec3, point: Vec3) {
+        if self.is_keyframed() {
+            return;
+        }
         let change = velocity - self.velocity_at(point);
         self.push_at(self.mass_at(point) * change, point);
     }
 
     /// The impulse that changes the velocity of a point by 1, for each direction.
     fn mass_at(&self, point: Vec3) -> Mat3 {
-        let axes = Mat3::from_quat(self.axes);
-        let inverse_inertia = axes * Mat3::from_diagonal(self.inverse_inertia) * axes.transpose();
-        let arm = point - self.center;
-        let cross = Mat3::from_cols(Vec3::X.cross(arm), Vec3::Y.cross(arm), Vec3::Z.cross(arm));
+        // Thin things turn so easily around their length that 32 bits are too few.
+        let axes = DMat3::from_quat(self.axes.as_dquat());
+        let inverse_inertia = axes * DMat3::from_diagonal(self.inverse_inertia.as_dvec3()) * axes.transpose();
+        let arm = (point - self.center).as_dvec3();
+        let cross = DMat3::from_cols(DVec3::X.cross(arm), DVec3::Y.cross(arm), DVec3::Z.cross(arm));
         let by_turning = cross * inverse_inertia * cross.transpose();
-        (Mat3::from_diagonal(Vec3::splat(self.inverse_mass)) + by_turning).inverse()
+        (DMat3::from_diagonal(DVec3::splat(self.inverse_mass.into())) + by_turning).inverse().as_mat3()
     }
 
     /// Where the center and the axes are after some seconds, or were before, at a speed.

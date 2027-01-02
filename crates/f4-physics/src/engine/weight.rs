@@ -22,6 +22,17 @@ impl Weight {
     pub const NONE: Self =
         Self { kilograms: f32::INFINITY, center: Vec3::ZERO, inertia: Vec3::INFINITY, axes: Quat::IDENTITY };
 
+    /// Whether it is known how heavy it is. If not, only the game can move it.
+    pub fn is_known(&self) -> bool {
+        self.kilograms.is_finite()
+    }
+
+    /// The same thing if only the game moves it, and nothing that touches it.
+    #[must_use]
+    pub fn held(&self) -> Self {
+        Self { kilograms: f32::INFINITY, inertia: Vec3::INFINITY, ..*self }
+    }
+
     /// The same thing at a place.
     #[must_use]
     pub fn at(&self, place: &Place) -> Self {

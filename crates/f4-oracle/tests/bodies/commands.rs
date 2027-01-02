@@ -1,0 +1,522 @@
+//! Random commands for the bodies of the owner's meshes.
+
+use std::{array, collections::BTreeMap, fmt::Debug};
+
+use f4_core::{maths::Transform, random::Random};
+use f4_formats::{
+    archive::Archive,
+    hkx::{Packfile, Value},
+    nif::{Block, Nif},
+};
+use f4_oracle::{data, game::game};
+use f4_physics::{
+    BodyKey, Change, Engine, Filter, Layers, METER, Motion, Physics, Pose, Shape, SystemKey, Velocity,
+    engine::{Pivot, Space, Start, Waking, Weighing, body::Activity, grid::Box16, quality::Quality},
+};
+use f4_scene::collision;
+use glam::{Mat3, Quat, Vec3};
+use slotmap::Key;
+
+use super::original::{self, Body, Collision, Number, Scheduled, World, half};
+
+/// A mesh's bodies for both worlds.
+struct Sample {
+    ours: f4_physics::System,
+    theirs: Collision,
+}
+
+/// Bodies of the owner's meshes: some that never move, and all others of each `every`-th mesh.
+fn samples(game: &f4_oracle::game::Game, every: usize) -> [Vec<Sample>; 2] {
+    const MOST_FIXED: usize = 60;
+    let archive = Archive::open(data::folder().join("Fallout4 - Meshes.ba2")).unwrap();
+    let [mut fixed, mut moving] = [(); 2].map(|()| Vec::new());
+    let is_mesh = |entry: &&f4_formats::archive::Entry| data::path_of(entry).to_ascii_lowercase().ends_with(".nif");
+    for entry in archive.entries().iter().filter(is_mesh).step_by(every) {
+        // Some are of newer versions, which the game does not read either.
+        let Ok(mesh) = Nif::read(&archive.read(entry).unwrap()) else { continue };
+        for block in &mesh.blocks {
+            let Block::BhkPhysicsSystem(system) = block else { continue };
+            let mut ours = collision::system(&system.data).unwrap();
+            add_held_centers(&system.data, &mut ours);
+            let is_moving = ours.bodies.iter().any(|body| body.motion != Motion::Fixed);
+            if is_moving || fixed.len() < MOST_FIXED {
+                let sample = Sample { ours, theirs: Collision::load(game, &system.data) };
+                if is_moving { &mut moving } else { &mut fixed }.push(sample);
+            }
+        }
+    }
+    [fixed, moving]
+}
+
+/// Adds the centers of bodies that only the game moves. `f4_scene` leaves them out, as they have no mass.
+fn add_held_centers(data: &[u8], system: &mut f4_physics::System) {
+    let file = Packfile::read(data).unwrap();
+    let found = file.objects().find(|object| object.is_a("hknpPhysicsSystemData")).unwrap();
+    let list = |name: &str| found.get(name).unwrap().as_list().unwrap();
+    let held = system.bodies.iter_mut().zip(list("bodyCinfos").iter());
+    for (body, known) in held.filter(|(body, _)| body.motion == Motion::Keyframed) {
+        let motion = known.as_object().unwrap().get("motionId").unwrap().as_integer().unwrap();
+        let motion = list("motionCinfos").get(motion as usize).unwrap().as_object().unwrap();
+        let center = motion.get("centerOfMassWorld").unwrap().as_vector().unwrap().truncate();
+        let Some(Value::Quaternion(axes)) = motion.get("orientation") else { panic!("no orientation") };
+        let back = body.pose.rotation.inverse();
+        body.mass.center = back * (center * METER - body.pose.position);
+        body.mass.axes = back * axes;
+    }
+}
+
+/// Both worlds, with the same bodies.
+struct Both<'a> {
+    ours: Engine,
+    theirs: World<'a>,
+    systems: Vec<(SystemKey, original::System)>,
+    /// What was done, for messages.
+    done: Vec<String>,
+    /// The bodies whose shape is one solid piece.
+    solid: Vec<BodyKey>,
+}
+
+/// The number that the original gives a body or a motion.
+fn number(key: impl Key) -> Number {
+    key.data().as_ffi() as u32
+}
+
+/// Any layers, as bodies without a group collide with everything.
+fn layers() -> Layers {
+    Layers { collides: [u64::MAX; 64], triggers: 0 }
+}
+
+fn any_vector(random: &mut Random) -> Vec3 {
+    Vec3::from_array(array::from_fn(|_| random.signed_unit()))
+}
+
+fn any_rotation(random: &mut Random) -> Quat {
+    Quat::from_scaled_axis(any_vector(random) * 3.0)
+}
+
+/// A place in a room of some meters, so that bodies come near each other.
+fn any_pose(random: &mut Random) -> Pose {
+    Pose { position: any_vector(random) * 4.0 * METER, rotation: any_rotation(random) }
+}
+
+impl<'a> Both<'a> {
+    fn new(game: &'a f4_oracle::game::Game) -> Self {
+        // The world of the test has Havok's own size.
+        let space = Space { size: 2000.0 * METER, ..Space::EXTERIOR };
+        let (ours, theirs) = (Engine::new(layers(), space), World::new(game));
+        Self { ours, theirs, systems: Vec::new(), done: Vec::new(), solid: Vec::new() }
+    }
+
+    fn add(&mut self, sample: &Sample, pose: Pose, start: Start) {
+        let place = Transform { rotation: Mat3::from_quat(pose.rotation), translation: pose.position, scale: 1.0 };
+        let ours = self.ours.add_as(&sample.ours, &place, start);
+        let theirs = self.theirs.add(sample.theirs, pose, start == Start::Resting);
+        self.done.push(format!("add {start:?}: {:?}", theirs.bodies()));
+        let is_solid = |body: &f4_physics::Body| !matches!(*body.shape, Shape::Mesh(_) | Shape::Compound(_));
+        let bodies = self.ours.bodies(ours).iter().zip(&sample.ours.bodies);
+        self.solid.extend(bodies.filter(|(_, body)| is_solid(body)).map(|(key, _)| *key));
+        self.systems.push((ours, theirs));
+    }
+
+    fn bodies(&self) -> Vec<BodyKey> {
+        self.systems.iter().flat_map(|(system, _)| self.ours.bodies(*system)).copied().collect()
+    }
+
+    /// Lets the game find neighbors where they are now, as we do.
+    fn refresh(&mut self) {
+        let is_added = |key: &BodyKey| self.ours.details(*key).is_some_and(|body| body.is_added);
+        let added: Vec<_> = self.bodies().into_iter().filter(is_added).map(number).collect();
+        self.theirs.refresh(&added);
+    }
+
+    /// Says what is different, with all that was done before.
+    #[track_caller]
+    fn same<T: PartialEq + Debug>(&self, what: &str, ours: T, theirs: T) {
+        assert!(ours == theirs, "{what}: ours {ours:?}, theirs {theirs:?}\nafter {:#?}", self.done);
+    }
+
+    #[track_caller]
+    fn close(&self, what: &str, ours: Vec3, theirs: Vec3, tolerance: f32) {
+        // Without a limit, both are infinite or NaN.
+        let is_close = ours.abs_diff_eq(theirs, tolerance * theirs.length().max(1.0));
+        assert!(is_close, "{what}: ours {ours:?}, theirs {theirs:?}\nafter {:#?}", self.done);
+    }
+
+    /// Whether two numbers are the same, or the next ones to each other.
+    #[track_caller]
+    fn near(&self, what: &str, ours: impl Into<i64>, theirs: impl Into<i64>, steps: i64) {
+        let (ours, theirs) = (ours.into(), theirs.into());
+        assert!((ours - theirs).abs() <= steps, "{what}: ours {ours}, theirs {theirs}\nafter {:#?}", self.done);
+    }
+
+    /// Compares all that both know.
+    fn compare(&mut self) {
+        for (system, theirs) in &self.systems {
+            self.same(
+                "numbers",
+                self.ours.bodies(*system).iter().map(|key| number(*key)).collect(),
+                theirs.bodies().to_vec(),
+            );
+        }
+        for key in self.bodies() {
+            self.compare_body(key);
+            self.compare_motion(key);
+        }
+        self.compare_lists();
+    }
+
+    fn compare_body(&mut self, key: BodyKey) {
+        let (ours, theirs) = (self.ours.details(key).unwrap(), self.theirs.body(number(key)));
+        let name = |what: &str| format!("{what} of body {}", number(key));
+        let place = theirs.place.transform();
+        self.close(&name("position"), ours.place.position, place.translation, 1e-4);
+        for axis in 0..3 {
+            self.close(&name("rotation"), ours.place.rotation.col(axis), place.rotation.col(axis), 2e-4);
+        }
+        let motion = self.ours.motion(key);
+        let flags = [
+            (Body::STATIC, motion.is_none()),
+            (Body::DYNAMIC, motion.is_some()),
+            (Body::KEYFRAMED, motion.is_some_and(|motion| motion.is_keyframed())),
+            (Body::ACTIVE, matches!(ours.activity, Activity::Awake(_))),
+            (Body::NEEDS_CONTACTS, ours.needs_contacts),
+            (Body::DROPS_CONTACTS, ours.drops_contacts),
+            (Body::NEW_BOUNDS, ours.has_new_bounds),
+        ];
+        for (flag, ours) in flags {
+            if ours != (theirs.flags & flag != 0) { println!("DEBUG hits {:?} gone {:?}", self.theirs.debug_hits(theirs.bounds), self.theirs.list::<Scheduled>(original::lists::SCHEDULED));
+                for k in self.bodies() {
+                    let b = self.theirs.body(number(k));
+                    let o = self.ours.details(k).unwrap();
+                    println!(
+                        "DEBUG {} {} {:?} {:#x} {:#x} {:?} {:?}",
+                        number(k),
+                        o.is_added,
+                        o.activity,
+                        b.flags,
+                        b.index,
+                        b.bounds,
+                        self.ours.motion(k).map(|m| m.is_keyframed())
+                    );
+                }
+            }
+            self.same(&name(&format!("flag {flag:#x}")), ours, theirs.flags & flag != 0);
+        }
+        self.same(&name("filter"), original::bits(self.ours.world().filter(key).unwrap()), theirs.filter);
+        self.same(&name("care"), ours.quality.priority(), u32::from(theirs.quality) * 10);
+        self.close(&name("margin"), Vec3::splat(ours.margin), Vec3::splat(theirs.place.0[3].w), 1e-6);
+        self.near(&name("turn"), ours.drift.turned, theirs.turned, 1);
+        self.near(&name("way"), ours.drift.moved, theirs.moved, 2);
+        self.close(&name("center"), ours.center, theirs.place.center(), 1e-4);
+        // The same rotation can be written with the other sign.
+        let axes = Quat::from_array(theirs.axes.map(|part| (f32::from(part) - 32_768.0) / 30_000.0)).normalize();
+        let is_close = ours.axes.get().dot(axes).abs() > 1.0 - 1e-6;
+        assert!(is_close, "{}: {:?} and {axes:?}\nafter {:#?}", name("axes"), ours.axes.get(), self.done);
+        self.compare_bounds(key);
+    }
+
+    /// Compares the boxes, which are as large as in the game for solid shapes only.
+    fn compare_bounds(&mut self, key: BodyKey) {
+        let (ours, theirs) = (self.ours.details(key).unwrap(), self.theirs.body(number(key)));
+        let name = |what: &str| format!("{what} of body {}", number(key));
+        let is_empty = |bounds: Box16| bounds == Box16::EMPTY;
+        self.same(
+            &name("old bounds"),
+            is_empty(ours.last_bounds),
+            self.theirs.last_bounds(number(key))[0][0] == u16::MAX,
+        );
+        self.same(&name("bounds"), is_empty(ours.bounds), theirs.bounds[0][0] == u16::MAX);
+        if !self.is_solid(key) {
+            return;
+        }
+        self.close(&name("radius"), Vec3::splat(ours.radius), Vec3::splat(half(theirs.radius)), 1.0 / 64.0);
+        self.near(&name("reach"), ours.drift.reach, theirs.reach, 12);
+        for axis in 0..3 {
+            self.near(&name("low bounds"), ours.bounds.min[axis], theirs.bounds[0][axis], 1);
+            self.near(&name("high bounds"), ours.bounds.max[axis], theirs.bounds[1][axis], 1);
+        }
+    }
+
+    fn is_solid(&self, key: BodyKey) -> bool {
+        self.solid.contains(&key)
+    }
+
+    fn compare_motion(&mut self, key: BodyKey) {
+        let theirs = self.theirs.body(number(key)).motion;
+        let Some(ours) = self.ours.motion(key) else { return self.same("motion", 0, theirs) };
+        let (rest, theirs) = (self.theirs.rest_of(theirs), self.theirs.motion(theirs));
+        let name = |what: &str| format!("{what} of the motion of {}", number(key));
+        self.close(&name("center"), ours.center, theirs.center.vector(), 1e-4);
+        let speed = ours.speed();
+        let axes = theirs.axes.rotation();
+        self.close(&name("velocity"), speed.linear, theirs.velocity.vector(), 2e-3);
+        self.close(&name("spin"), speed.angular, axes * theirs.spin.vector(), 3e-3);
+        self.close(&name("last velocity"), ours.last_velocity, theirs.last_velocity.vector(), 2e-3);
+        self.close(&name("last spin"), ours.axes * ours.last_spin, axes * theirs.last_spin.vector(), 3e-3);
+        self.close(&name("expected velocity"), ours.expected_velocity, theirs.expected.map(half).into(), 1e-6);
+        let inertia = |axes: Quat, inverse: Vec3| {
+            let axes = Mat3::from_quat(axes);
+            axes * Mat3::from_diagonal(inverse) * axes.transpose()
+        };
+        let [x, y, z, inverse_mass] = theirs.inverse.map(half);
+        let (one, other) = (inertia(ours.axes, ours.inverse_inertia), inertia(axes, Vec3::new(x, y, z)));
+        for axis in 0..3 {
+            let size = x.max(y).max(z).max(1e-6);
+            self.close(&name("inertia"), one.col(axis) / size, other.col(axis) / size, 0.012);
+        }
+        self.close(
+            &name("mass"),
+            Vec3::splat(ours.inverse_mass / inverse_mass.max(1e-6)),
+            Vec3::splat(inverse_mass / inverse_mass.max(1e-6)),
+            0.008,
+        );
+        self.same(&name("cell"), ours.cell, theirs.cell);
+        // The first place in each cell stands for all that never moves.
+        self.same(&name("place"), ours.place.map_or(original::NONE, |place| place as u32 + 1), theirs.index);
+        self.same(&name("rest"), [ours.rest.steps, ours.rest.sights.unwrap_or(u8::MAX)], rest);
+        let mut ring = vec![theirs.first];
+        loop {
+            let next = self.theirs.body(*ring.last().unwrap()).next;
+            if next == ring[0] {
+                break;
+            }
+            ring.push(next);
+        }
+        self.same(&name("bodies"), ours.bodies.iter().map(|key| number(*key)).collect(), ring);
+    }
+
+    fn compare_lists(&self) {
+        let numbers = |keys: &[BodyKey]| keys.iter().map(|key| number(*key)).collect::<Vec<_>>();
+        self.same("awake", numbers(self.ours.awake()), self.theirs.list::<Number>(original::lists::ACTIVE).to_vec());
+        for (index, (_, motions)) in self.ours.cells().enumerate() {
+            let motions = motions.iter().map(|key| number(*key)).collect::<Vec<_>>();
+            self.same("motions in a cell", motions, self.theirs.cell(index)[1..].to_vec());
+        }
+        let ours = self.ours.todo().iter().map(|todo| {
+            let bit = |is_set: bool, bit: u16| if is_set { bit } else { 0 };
+            let bits = bit(todo.contacts, Scheduled::CONTACTS) | bit(todo.weight, Scheduled::WEIGHT);
+            (number(todo.body), bits | bit(todo.is_gone, Scheduled::GONE))
+        });
+        let theirs = self.theirs.list::<Scheduled>(original::lists::SCHEDULED).iter();
+        // What was done stays in the list until the end of the step.
+        let theirs = theirs.filter(|todo| todo.bits != 0).map(|todo| (todo.body, todo.bits));
+        self.same("what is to do", ours.collect::<Vec<_>>(), theirs.collect());
+        let pairs: Vec<_> = self.ours.new_pairs().iter().map(|pair| pair.map(number)).collect();
+        self.same("new pairs", pairs, self.theirs.new_pairs().to_vec());
+        self.compare_islands();
+    }
+
+    /// Compares which bodies rest together. Islands that are connected count as one.
+    fn compare_islands(&self) {
+        let [mut ours, mut theirs] = [(); 2].map(|()| BTreeMap::<u32, (bool, Vec<Number>)>::new());
+        let mut first_of_ours = BTreeMap::new();
+        for key in self.bodies() {
+            let Activity::Resting(island) = self.ours.details(key).unwrap().activity else { continue };
+            let first = self.ours.islands().first(island);
+            let first = *first_of_ours.entry(first).or_insert(number(key));
+            let entry = ours.entry(first).or_default();
+            entry.0 |= self.ours.islands().is_marked(island);
+            entry.1.push(number(key));
+        }
+        let mut first_of_theirs = BTreeMap::new();
+        for key in self.bodies() {
+            let body = self.theirs.body(number(key));
+            if body.index == original::NONE || body.flags & (Body::ACTIVE | Body::STATIC) != 0 {
+                continue;
+            }
+            let island = self.theirs.island(body.index);
+            assert!(island.bodies.contains(&number(key)));
+            let first = *first_of_theirs.entry(island.first).or_insert(number(key));
+            let entry = theirs.entry(first).or_default();
+            entry.0 |= island.is_marked;
+            entry.1.push(number(key));
+        }
+        self.same("what rests together", ours, theirs);
+    }
+
+    /// Compares the speed that a body got from a hit which gives a `point` of it the velocity `wanted`. Then both get the
+    /// same one, as the difference would only grow.
+    ///
+    /// For things that turn much more easily around one axis than around the others, the result depends on the last digits
+    /// of the inverse of a matrix. The game's own are some percent off then, and ours have to be at least as good.
+    fn meet_speed(&mut self, key: BodyKey, point: Vec3, wanted: Vec3, spin: Vec3) {
+        const THIN: f32 = 50.0;
+        let Some(motion) = self.ours.motion(key) else { return };
+        let (ours, error) = (motion.speed(), motion.velocity_at(point).distance(wanted));
+        let theirs = self.theirs.motion(self.theirs.body(number(key)).motion);
+        let (velocity, turn) = (theirs.velocity.vector(), theirs.axes.rotation() * theirs.spin.vector());
+        let [x, y, z, _] = theirs.inverse.map(half);
+        if x.max(y).max(z) > x.min(y).min(z) * THIN {
+            let their_error = (turn.cross(point - theirs.center.vector()) + velocity).distance(wanted);
+            self.close("error of a thin thing", Vec3::splat(error), Vec3::ZERO, their_error.max(0.02));
+        } else {
+            self.close("velocity by a point", ours.linear, velocity, 0.01);
+            self.close("spin by a point", ours.angular, turn, 0.02);
+        }
+        self.ours.change(key, Change::Velocity(Velocity { linear: wanted * METER, angular: spin }));
+        self.theirs.set_speed(number(key), wanted, spin);
+    }
+
+    /// Gives a random command to both, for a random body.
+    fn command(&mut self, random: &mut Random, kinds: u32) {
+        let bodies = self.bodies();
+        let key = bodies[random.below(bodies.len() as u32) as usize];
+        let (body, pose) = (number(key), any_pose(random));
+        let [velocity, spin] = [any_vector(random) * 5.0, any_vector(random) * 8.0];
+        let point = self.ours.details(key).unwrap().place.position + any_vector(random);
+        let kind = random.below(kinds);
+        let waking = [(Waking::Nobody, 0), (Waking::All, 1), (Waking::Changed, 2)][random.below(3) as usize];
+        self.done.push(format!("command {kind} for {body}, {waking:?}"));
+        let is_added = self.ours.details(key).unwrap().is_added;
+        let can_move = self.ours.motion(key).is_some();
+        let (ours, theirs) = (&mut self.ours, &mut self.theirs);
+        let scaled = |velocity: Vec3| velocity * METER;
+        match kind {
+            0 | 1 => {
+                ours.put_quietly(key, pose, waking.0);
+                theirs.put(body, pose, waking.1);
+            }
+            2 | 3 => {
+                ours.change(key, Change::Velocity(Velocity { linear: scaled(velocity), angular: spin }));
+                theirs.set_speed(body, velocity, spin);
+            }
+            4 => {
+                ours.change(key, Change::Push { impulse: scaled(velocity), at: None });
+                theirs.push(body, velocity);
+            }
+            5 => {
+                ours.change(key, Change::Push { impulse: scaled(velocity), at: Some(point * METER) });
+                theirs.push_at(body, velocity, point);
+            }
+            6 => {
+                ours.change(key, Change::Turn(scaled(scaled(spin * 0.1))));
+                theirs.turn(body, spin * 0.1);
+            }
+            7 => {
+                ours.change(key, Change::MoveTo { pose, seconds: 0.5 });
+                if can_move {
+                    theirs.move_to(body, pose, 0.5);
+                }
+            }
+            8 => {
+                let quality = [Quality::Moving, Quality::Thrown][random.below(2) as usize];
+                ours.set_quality(key, quality);
+                theirs.set_quality(body, (quality.priority() / 10) as u8);
+            }
+            9 => {
+                let filter = Filter { layer: random.below(40) as u8, group: 0, ..Filter::default() };
+                ours.change(key, Change::Filter(filter));
+                theirs.set_filter(body, filter);
+            }
+            // The original reads an island that is not there for bodies out of the world.
+            10 if is_added => {
+                let is_allowed = random.below(2) == 0;
+                ours.allow_rest(key, is_allowed);
+                theirs.allow_rest(body, is_allowed);
+            }
+            11 => {
+                ours.change(key, Change::Wake);
+                theirs.wake(body);
+            }
+            12 => {
+                ours.set_velocity_at(key, scaled(velocity), point * METER);
+                theirs.set_velocity_at(body, velocity, point);
+                self.meet_speed(key, point, velocity, spin);
+            }
+            13 if can_move => {
+                let pivot = [Pivot::Origin, Pivot::Center][random.below(2) as usize];
+                self.ours.turn_to(key, pose.rotation, pivot, waking.0);
+                self.theirs.turn_to(body, pose.rotation, pivot == Pivot::Center, waking.1);
+            }
+            14 => {
+                let margin = random.below(3) as f32 * 0.1;
+                self.done.push(format!("margin {margin}, {velocity}"));
+                ours.look_ahead(key, margin * METER, scaled(velocity));
+                theirs.look_ahead(body, margin, velocity);
+            }
+            15 => {
+                ours.take_back(key, 0.25);
+                theirs.take_back(body, 0.25);
+            }
+            16 => {
+                let index = random.below(self.systems.len() as u32) as usize;
+                self.done.push(format!("hide or show {:?}", self.systems[index].1.bodies()));
+                let (system, other) = &self.systems[index];
+                if self.ours.details(self.ours.bodies(*system)[0]).unwrap().is_added {
+                    self.ours.hide(*system);
+                    self.theirs.hide(other);
+                } else {
+                    self.ours.show(*system, Start::Awake);
+                    self.theirs.show(other, false);
+                }
+            }
+            17 => {
+                self.ours.prepare();
+                self.ours.finish();
+                self.theirs.prepare();
+                self.theirs.finish();
+            }
+            18 => {
+                let index = random.below(self.systems.len() as u32) as usize;
+                let (system, other) = self.systems.swap_remove(index);
+                self.done.push(format!("remove {:?}", other.bodies()));
+                self.ours.remove(system);
+                self.theirs.remove(&other);
+            }
+            19 if can_move => {
+                // Without a mass, only the game moves it.
+                let weight = self.ours.details(key).unwrap().weight;
+                let kilograms = if random.below(3) == 0 { 0.0 } else { 1.0 + random.below(50) as f32 };
+                if weight.is_known() {
+                    self.ours.change(key, Change::Mass(kilograms));
+                    self.theirs.set_mass(body, kilograms);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Whether all bodies of a sample are one solid piece each. Boxes around others are larger in the game than ours, so other
+/// bodies rest beside them.
+fn is_solid(sample: &Sample) -> bool {
+    sample.ours.bodies.iter().all(|body| !matches!(*body.shape, Shape::Mesh(_) | Shape::Compound(_)))
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn solid_bodies_are_the_same_after_each_command() {
+    follow_commands(is_solid, &[Start::Awake, Start::Resting], 29);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
+fn all_bodies_are_the_same_after_each_command() {
+    follow_commands(|_| true, &[Start::Awake], 31);
+}
+
+/// Gives random commands to worlds with samples that are `wanted`, and compares all after each.
+fn follow_commands(wanted: fn(&Sample) -> bool, starts: &[Start], every: usize) {
+    let game = game();
+    let [mut fixed, mut moving] = samples(&game, every);
+    fixed.retain(wanted);
+    moving.retain(wanted);
+    println!("{} fixed, {} moving", fixed.len(), moving.len());
+    let mut random = Random::new(1);
+    let kinds = std::env::var("KINDS").map_or(20, |kinds| kinds.parse().unwrap());
+    for world in 0..60 {
+        let mut both = Both::new(&game);
+        println!("world {world}");
+        for _ in 0..120 {
+            if both.systems.len() < 4 || random.below(12) == 0 {
+                let samples = if random.below(4) == 0 { &fixed } else { &moving };
+                let start = starts[random.below(starts.len() as u32) as usize];
+                both.add(&samples[random.below(samples.len() as u32) as usize], any_pose(&mut random), start);
+            } else {
+                both.command(&mut random, kinds);
+            }
+            both.compare();
+            both.refresh();
+        }
+    }
+}

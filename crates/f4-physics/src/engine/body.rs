@@ -37,8 +37,8 @@ pub struct Body {
     pub axes: PackedRotation,
     /// How far it reaches from that center.
     pub radius: f32,
-    /// How heavy it is by itself, in the body. Without it, only the game can move it.
-    pub weight: Option<Weight>,
+    /// How heavy it is by itself, in the body.
+    pub weight: Weight,
     /// How much care is taken with its contacts.
     pub quality: Quality,
     /// How far around it things are noticed in any case.
@@ -53,10 +53,12 @@ pub struct Body {
     pub last_bounds: Box16,
     /// What contacts may still think about its place.
     pub drift: Drift,
-    /// Whether its [`bounds`](Self::bounds) are new since the last step.
+    /// Whether all its contacts have to be found anew, also those with what has not moved.
+    pub needs_contacts: bool,
+    /// Whether contacts that are known have to be worked out anew.
+    pub drops_contacts: bool,
+    /// Whether its [`bounds`](Self::bounds) are others than in the last step, or its motion has another cell.
     pub has_new_bounds: bool,
-    /// Whether its contacts have to be made anew, not only looked up.
-    pub has_new_contacts: bool,
 }
 
 /// What a body does in the world.
@@ -146,14 +148,14 @@ impl Drift {
 
 impl Body {
     /// A body that is not in the world yet.
-    pub fn new(place: Place) -> Self {
+    pub fn new(place: Place, weight: Weight) -> Self {
         let mut body = Self {
             place,
             motion: None,
             center: Vec3::ZERO,
             axes: PackedRotation::new(Quat::IDENTITY),
             radius: 1.0,
-            weight: None,
+            weight,
             quality: Quality::Fixed,
             margin: 0.0,
             is_added: false,
@@ -161,8 +163,9 @@ impl Body {
             bounds: Box16::EMPTY,
             last_bounds: Box16::EMPTY,
             drift: Drift::default(),
-            has_new_bounds: true,
-            has_new_contacts: false,
+            needs_contacts: true,
+            drops_contacts: false,
+            has_new_bounds: false,
         };
         body.follow_nothing();
         body

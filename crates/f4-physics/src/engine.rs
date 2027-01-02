@@ -56,6 +56,8 @@ use f4_core::maths::Transform;
 use glam::Vec3;
 use slotmap::{SecondaryMap, SlotMap};
 
+pub use self::{change::Pivot, member::Weighing};
+
 use self::{
     body::Body,
     cells::Cells,
@@ -90,6 +92,7 @@ pub struct Engine {
     gone: Vec<MotionKey>,
     groups: SecondaryMap<SystemKey, Group>,
     awake: Vec<BodyKey>,
+    triggers: Vec<BodyKey>,
     cells: Cells,
     moving: Vec<Vec<MotionKey>>,
     islands: Islands,
@@ -188,6 +191,7 @@ impl Engine {
             gone: Vec::new(),
             groups: SecondaryMap::new(),
             awake: Vec::new(),
+            triggers: Vec::new(),
             moving: vec![Vec::new(); cells.all().len()],
             cells,
             islands: Islands::default(),
@@ -220,6 +224,12 @@ impl Engine {
     /// The bodies that move or could at any time. Those that only the game moves are among them.
     pub fn awake(&self) -> &[BodyKey] {
         &self.awake
+    }
+
+    /// The bodies that only notice what comes into them, by their [description](crate::Body::is_trigger). They can be
+    /// hidden.
+    pub fn triggers(&self) -> &[BodyKey] {
+        &self.triggers
     }
 
     /// The cells of the solver, each with its motions that are awake.
@@ -286,6 +296,11 @@ impl Engine {
             self.motions.remove(motion);
         }
         self.wake_marked();
+    }
+
+    /// Forgets what was [to do](Self::todo), at the end of a step that has done it.
+    pub fn finish(&mut self) {
+        self.todo.clear();
     }
 
     /// Moves the space by whole cells until a point is about in its middle, and returns the bodies that are outside
@@ -406,10 +421,11 @@ impl Physics for Engine {
         }
     }
 
-    /// Only [prepares](Engine::prepare) the step yet: nothing moves, and no event comes.
+    /// Only [prepares](Engine::prepare) the step and [finishes](Engine::finish) it yet: nothing moves, and no event comes.
     fn step(&mut self, seconds: f32, _: &mut Vec<Event>) {
         self.prepare();
         self.seconds = seconds;
+        self.finish();
     }
 }
 
