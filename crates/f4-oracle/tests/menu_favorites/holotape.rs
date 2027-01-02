@@ -595,7 +595,9 @@ fn programs_are_answered_the_same() {
         (0x1_420a_fcb0, nothing as *const c_void),
     ];
     with_programs(without_movie, || {
-        let form = prop::option::of((any::<u32>(), any::<bool>(), any::<bool>()));
+        // Only forms of light plugins have numbers from here on, and the engine of this test gives them one.
+        const FIRST_LIGHT: u32 = 0xfe00_0000;
+        let form = prop::option::of((0..FIRST_LIGHT, any::<bool>(), any::<bool>()));
         let device = prop::sample::select(vec![Device::Pipboy, Device::Terminal]);
         let cases = (device, form, prop::collection::vec(any_call(), 1..40));
         check(rounds(200), &cases, |(device, form, calls)| {

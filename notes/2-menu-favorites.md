@@ -1,6 +1,6 @@
 # 2-menu-favorites: favorites, books and holotapes (U23)
 
-Slice 23 of `2-map-interface.md`. It begins at `claude/2-train14`. No new package, and no shared type changed.
+Slice 23 of `2-map-interface.md`. It begins at `claude/2-train14`. No new package, and no shared type changed. One line outside the slice did: clippy refused `hud_frame/marks.rs`, and `claude/2-joints` has the same repair.
 
 ## Result
 
@@ -58,7 +58,7 @@ C1. Two programs, with the profiles `exe plugins base`.
 
 `tests/menu_favorites_keys`: the game's own `FavoritesManager` with real inventories of the owner's things, which come from the tests for the Pip-Boy by `#[path]`. `favorites_are_kept_and_used_the_same` has 60 players with 30 steps: giving and taking keys, losing things and getting them back, using, loading, weapons and their shots, models, stimpaks. After each step the keys of all stacks, what was last at each place, and all shots are equal. `another_game_forgets_the_same` is for a new game.
 
-`F4_ALL_MENUS` makes twenty times as many. That was run once for each test, and passes.
+`F4_ALL_MENUS` makes twenty times as many. That was run for each test, and passes.
 
 72 errors were planted, one after the other. The tests found 60 at first. The other 12 showed what was too rare or not looked at: the shots of a weapon whose key changes, colors, messages about somebody else, what movies are told about buttons and sticks, which keys reach the movie of a book, and a program that takes the key for closing. The tests have that now, and find all 72. A 73rd, favorites that are missing in the host while a thing is used, was a mistake of the first version, which the review found.
 
@@ -77,6 +77,10 @@ C1. Two programs, with the profiles `exe plugins base`.
 **A movie can call the game while a value is set, and `Movie::set_member` has nobody who could answer.** The cross plays `UIPipBoyFavoriteMenuDPadA` (or `B`, `C`) when `favInfoArray` or `selectedIndex` changes its selection, and these sounds get lost: with Ruffle too, as its `set_member` has no `Calls` either. The test hands them to a stand-in and shows that all else about them is right. `set_member` needs a `&mut dyn Calls`, like `invoke`, or a second function that has one.
 
 `Menu` also hears only of buttons. Sticks for programs come through `Host::take_sticks`, as for locks in `2-hacking`.
+
+## Review
+
+The whole diff was read against the rules `own`, `err`, `name`, `pat`, `api`, `type`, `trait`, `conv`, `doc`, `num`, `test`, `unsafe`, `closure`, `coll`, `mem`, `lint`, and then `anti`. Repaired: the host had no favorites while a thing was used, a line for debugging was left in a test, and the colors of the cross were black on both sides in the tests. Left aside: `pat-exhaustive-enum` for messages in `book` and `holotape`, as all others go on to the next menu, and `type-no-stringly` for the names that movies call.
 
 ## Decisions
 
