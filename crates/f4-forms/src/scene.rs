@@ -5,7 +5,7 @@ pub mod extra;
 use f4_formats::plugin::Tag;
 
 use crate::{
-    FormType, Link,
+    FormType, Forms, Link,
     condition::{Conditions, CountedConditions},
     dialogue::Topic,
     keyword::{Keyword, Keywords},
@@ -89,6 +89,21 @@ pub struct Action {
     pub flags: u32,
     /// What it is.
     pub kind: ActionKind,
+}
+
+impl ActionKind {
+    /// Leaves out packages that do not exist or are for something else.
+    fn link(&mut self, forms: &Forms) {
+        /// The number of packages for when somebody gives an order.
+        const FOR_ORDERS: i8 = 4;
+
+        if let Self::Packages(packages) = self {
+            packages.retain(|package| {
+                let package = package.and_then(|package| forms.get(package));
+                package.is_some_and(|package| package.data.interrupt != FOR_ORDERS)
+            });
+        }
+    }
 }
 
 /// What an [`Action`] is.
@@ -265,6 +280,41 @@ impl FormType for Scene {
     fn finish(&mut self, _: u32) {
         self.reading = Part::Scene;
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.keywords.link(forms);
+        let Some(quest) = self.quest.and_then(|quest| forms.get(quest)) else {
+            // Nothing can happen in a scene without a quest.
+            self.quest = None;
+            self.actors.clear();
+            self.phases.clear();
+            self.actions.clear();
+            return;
+        };
+        let is_alias = |number: u32| quest.data.aliases.iter().any(|alias| alias.number == number);
+        // The original only takes the numbers of these actors out. The others get the bits of those before them.
+        let known: Vec<_> = self.actors.iter().map(|actor| actor.alias).filter(|&alias| is_alias(alias)).collect();
+        self.actors.truncate(known.len());
+        self.actors.iter_mut().zip(known).for_each(|(actor, alias)| actor.alias = alias);
+        let has_template = self.template.is_some_and(|template| forms.has(template));
+        for phase in &mut self.phases {
+            if has_template || phase.flags & Phase::IS_FOR_WALK_AWAY == 0 {
+                phase.flags &= !Phase::IS_INHERITED;
+            }
+        }
+        if quest.data.event == Some(Self::TALK_EVENT) {
+            self.flags |= Self::IS_TALK;
+        }
+        let is_radio = |action: &Action| matches!(action.kind, ActionKind::Radio(_));
+        if self.actions.iter().any(is_radio) {
+            self.flags |= Self::IS_RADIO;
+        }
+        if self.actions.last().is_some_and(is_radio) {
+            self.keep_going(SceneActor::ALL_ACTIONS);
+        }
+        self.actions.retain(|action| is_alias(action.actor));
+        self.actions.iter_mut().for_each(|action| action.kind.link(forms));
+    }
 }
 
 impl Scene {
@@ -349,9 +399,43 @@ fn positive(field: &mut Field<'_>) -> Option<f32> {
     field.number().filter(|&number: &f32| number > 0.0)
 }
 
+impl Scene {
+    /// The bit of [`flags`](Self::flags) for scenes in which the player chooses what to say.
+    pub(crate) const PLAYER_TALKS: u32 = 1 << 5;
+    /// The bit for scenes of quests that begin when two people talk.
+    const IS_TALK: u32 = 1 << 4;
+    /// The bit for scenes on the radio.
+    const IS_RADIO: u32 = 1 << 8;
+    /// The event of two people who talk.
+    const TALK_EVENT: [u8; 4] = *b"ADIA";
+
+    /// Lets the scene go on whatever its actors do in the actions with these bits of their
+    /// [`progression`](SceneActor::progression).
+    pub(crate) fn keep_going(&mut self, actions: u32) {
+        for place in 0..self.actors.len() {
+            let alias = self.actors[place].alias;
+            // The original finds actors by their numbers: of those with the same one, only the first.
+            if !self.actors[..place].iter().any(|actor| actor.alias == alias) {
+                self.actors[place].progression &= !actions;
+            }
+        }
+    }
+}
+
 impl SceneActor {
+    /// The bits of [`progression`](Self::progression) for dialogue, and for all four things that can stop a scene.
+    pub(crate) const DIALOGUE: u32 = 0b11 << 4;
+    const ALL_ACTIONS: u32 = 0xff;
     /// The bits for actors whose record does not say.
     const PROGRESSION: u32 = 26;
+}
+
+impl Phase {
+    /// The bit of [`flags`](Self::flags) for phases that come when the player walks away.
+    const IS_FOR_WALK_AWAY: u16 = 1;
+    /// The bit for phases that scenes with this one as their template have, too. Only those for when the player walks
+    /// away can have it, in scenes without a template.
+    const IS_INHERITED: u16 = 1 << 2;
 }
 
 impl Default for Phase {

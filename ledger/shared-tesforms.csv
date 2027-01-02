@@ -13,11 +13,11 @@ address,status,rust_path,note
 0x1402a2a90,todo,,
 0x1402a2b00,todo,,
 0x1402a2b90,todo,,
-0x1402a2ba0,todo,,
+0x1402a2ba0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402a2bb0,todo,,
-0x1402a2bc0,todo,,
+0x1402a2bc0,dropped,,no caller of `GetFormFactory` asks for it
 0x1402a2bd0,todo,,
-0x1402a2be0,todo,,
+0x1402a2be0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402a2bf0,todo,,
 0x1402a2c30,todo,,
 0x1402a2c70,todo,,
@@ -305,7 +305,7 @@ address,status,rust_path,note
 0x1402c0cf0,dropped,,only functions and tables that nothing uses refer to it
 0x1402c0d20,ported,f4_forms::scene::Conversation,
 0x1402c0dc0,ported,f4_forms::scene::Conversation,
-0x1402c0fd0,todo,,
+0x1402c0fd0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x1402c1150,todo,,
 0x1402c1180,todo,,
 0x1402c1220,todo,,
@@ -388,7 +388,7 @@ address,status,rust_path,note
 0x1402c4120,dropped,,nothing in the executable refers to it
 0x1402c4170,ported,f4_forms::scene::ActionKind,
 0x1402c41f0,ported,f4_forms::scene::ActionKind,
-0x1402c4380,todo,,
+0x1402c4380,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x1402c44a0,todo,,
 0x1402c4550,ported,f4_gameplay::scenes::choice::Company::wait_for_choice,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
 0x1402c4660,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
@@ -428,7 +428,7 @@ address,status,rust_path,note
 0x1402c6f60,dropped,,nothing in the executable refers to it
 0x1402c6fb0,dropped,,nothing in the executable refers to it
 0x1402c7000,ported,f4_forms::scene::ActionKind,
-0x1402c7110,todo,,
+0x1402c7110,ported,f4_forms::scene::ActionKind::link,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x1402c72a0,todo,,
 0x1402c72f0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1402c7300,ported,f4_gameplay::radio::broadcast::Broadcast::start,crates/f4-oracle/tests/radio/broadcasts.rs::programs_of_the_owner_go_on_in_the_same_way
@@ -458,9 +458,9 @@ address,status,rust_path,note
 0x1402c83e0,dropped,,nothing in the executable refers to it
 0x1402c8460,ported,f4_forms::scene::ActionKind,
 0x1402c84f0,dropped,,nothing in the executable refers to it
-0x1402c8560,todo,,
+0x1402c8560,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x1402c8680,ported,f4_forms::scene::ActionKind,
-0x1402c8850,todo,,
+0x1402c8850,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x1402c8880,todo,,
 0x1402c89d0,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x1402c89e0,ported,f4_gameplay::scenes::performance::next_scene,crates/f4-oracle/tests/talking/scenes.rs::scenes_go_on_in_the_same_way
@@ -537,11 +537,11 @@ address,status,rust_path,note
 0x1402caef0,dropped,,nothing in the executable refers to it
 0x1402caf50,dropped,,only functions and tables that nothing uses refer to it
 0x1402caff0,dropped,,nothing in the executable refers to it
-0x1402cb080,todo,,
+0x1402cb080,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402cb090,merged,,0x1402a2bb0
-0x1402cb0a0,todo,,
+0x1402cb0a0,dropped,,no caller of `GetFormFactory` asks for it
 0x1402cb0b0,merged,,0x1402a2bd0
-0x1402cb0c0,todo,,
+0x1402cb0c0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402cb0d0,dropped,,only functions and tables that nothing uses refer to it
 0x1402cb0f0,dropped,,nothing in the executable refers to it
 0x1402cb100,generated,,
@@ -551,7 +551,7 @@ address,status,rust_path,note
 0x1402cb340,dropped,,nothing in the executable refers to it
 0x1402cb3a0,dropped,,nothing in the executable refers to it
 0x1402cb3e0,todo,,
-0x1402cb4b0,todo,,
+0x1402cb4b0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/sounds.rs::sounds_mean_the_same
 0x1402cb540,ported,f4_forms::sound::Sound::read,
 0x1402cb810,todo,,
 0x1402cb850,todo,,
@@ -635,15 +635,15 @@ address,status,rust_path,note
 0x1402cde40,generated,,
 0x1402cdeb0,generated,,
 0x1402cdf40,generated,,
-0x1402cdf90,todo,,
+0x1402cdf90,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402cdfa0,merged,,0x1402a2bb0
 0x1402cdfb0,merged,,0x1402a2bc0
 0x1402cdfc0,merged,,0x1402a2bd0
-0x1402cdfd0,todo,,
+0x1402cdfd0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402cdfe0,dropped,,nothing in the executable refers to it
 0x1402cdff0,ported,f4_forms::sound::SoundKind,
 0x1402ce030,dropped,,nothing in the executable refers to it
-0x1402ce060,todo,,
+0x1402ce060,ported,f4_forms::sound::Sound::link,crates/f4-oracle/tests/record_values/sounds.rs::sounds_mean_the_same
 0x1402ce190,ported,f4_forms::sound::Sound::read,
 0x1402ce390,dropped,,only functions and tables that nothing uses refer to it
 0x1402ce3d0,todo,,
@@ -756,11 +756,11 @@ address,status,rust_path,note
 0x1402d1940,generated,,
 0x1402d19b0,generated,,
 0x1402d1a10,todo,,
-0x1402d1a80,todo,,
+0x1402d1a80,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d1a90,merged,,0x1402a2bb0
 0x1402d1aa0,merged,,0x1402a2bc0
 0x1402d1ab0,merged,,0x1402a2bd0
-0x1402d1ac0,todo,,
+0x1402d1ac0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d1ad0,ported,f4_forms::combat::DamageType::read,
 0x1402d1b70,ported,f4_forms::list::DefaultObject,crates/f4-oracle/tests/form_basics/numbers.rs::text_finds_the_same_forms
 0x1402d1cf0,generated,,
@@ -780,11 +780,11 @@ address,status,rust_path,note
 0x1402d23c0,dropped,,nothing in the executable refers to it
 0x1402d2400,generated,,
 0x1402d2460,ported,f4_forms::list::DefaultObject,crates/f4-oracle/tests/form_basics/numbers.rs::text_finds_the_same_forms
-0x1402d2470,todo,,
+0x1402d2470,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d2480,todo,,
-0x1402d2490,todo,,
+0x1402d2490,dropped,,no caller of `GetFormFactory` asks for it
 0x1402d24a0,todo,,
-0x1402d24b0,todo,,
+0x1402d24b0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d24c0,dropped,,nothing in the executable refers to it
 0x1402d24f0,dropped,,nothing in the executable refers to it
 0x1402d2550,dropped,,a form that knows its name answers with it; Forms::named and FormRef::name do that here
@@ -792,7 +792,7 @@ address,status,rust_path,note
 0x1402d25f0,dropped,,nothing in the executable refers to it
 0x1402d2640,todo,,
 0x1402d26c0,ported,f4_forms::part::NamingRules,
-0x1402d26d0,todo,,
+0x1402d26d0,ported,f4_forms::part::NamingRules::link,crates/f4-oracle/tests/record_values/parts.rs::names_and_recipes_mean_the_same
 0x1402d2770,ported,f4_forms::part::NamingRules,
 0x1402d2810,ported,f4_forms::part::NamingRules,
 0x1402d2bd0,todo,,
@@ -865,12 +865,12 @@ address,status,rust_path,note
 0x1402d5a20,todo,,
 0x1402d5a90,generated,,
 0x1402d5af0,generated,,
-0x1402d5b50,todo,,
+0x1402d5b50,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d5b60,merged,,0x1402a2bb0
 0x1402d5b70,dropped,,nothing in the executable refers to it
 0x1402d5ba0,merged,,0x1402a2bc0
 0x1402d5bb0,merged,,0x1402a2bd0
-0x1402d5bc0,todo,,
+0x1402d5bc0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d5bd0,dropped,,nothing in the executable refers to it
 0x1402d5c00,todo,,
 0x1402d5ca0,dropped,,nothing in the executable refers to it
@@ -884,7 +884,7 @@ address,status,rust_path,note
 0x1402d6100,generated,,
 0x1402d62f0,dropped,,nothing in the executable refers to it
 0x1402d6340,dropped,,nothing in the executable refers to it
-0x1402d6380,todo,,
+0x1402d6380,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/materials.rs::materials_are_swapped_the_same_way
 0x1402d6420,ported,f4_forms::material::MaterialSwap::read,
 0x1402d67e0,ported,f4_forms::material::MaterialSwap::material,
 0x1402d6990,ported,f4_forms::material::MaterialSwap::read,
@@ -931,13 +931,13 @@ address,status,rust_path,note
 0x1402d85d0,dropped,,nothing in the executable refers to it
 0x1402d8650,dropped,,nothing in the executable refers to it
 0x1402d8700,dropped,,nothing in the executable refers to it
-0x1402d8760,todo,,
+0x1402d8760,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d8770,merged,,0x1402a2bb0
 0x1402d8780,dropped,,nothing in the executable refers to it
 0x1402d8790,generated,,
 0x1402d87e0,merged,,0x1402a2bc0
 0x1402d87f0,merged,,0x1402a2bd0
-0x1402d8800,todo,,
+0x1402d8800,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402d8810,generated,,
 0x1402d8830,dropped,,nothing in the executable refers to it
 0x1402d8850,dropped,,nothing in the executable refers to it
@@ -962,7 +962,7 @@ address,status,rust_path,note
 0x1402d8ea0,dropped,,nothing in the executable refers to it
 0x1402d8ed0,todo,,
 0x1402d8f70,ported,f4_forms::acoustics::SoundSnapshot,
-0x1402d9330,todo,,
+0x1402d9330,ported,f4_forms::acoustics::SoundSnapshot::link,crates/f4-oracle/tests/record_values/acoustics.rs::acoustics_mean_the_same
 0x1402d94b0,ported,f4_forms::acoustics::SoundSnapshot,
 0x1402d9650,todo,,
 0x1402d9780,dropped,,nothing in the executable refers to it
@@ -993,12 +993,12 @@ address,status,rust_path,note
 0x1402da5a0,dropped,,nothing in the executable refers to it
 0x1402da630,dropped,,nothing in the executable refers to it
 0x1402da690,dropped,,only functions and tables that nothing uses refer to it
-0x1402da730,todo,,
+0x1402da730,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402da740,merged,,0x1402a2bb0
 0x1402da750,generated,,
 0x1402da7b0,merged,,0x1402cb0a0
 0x1402da7c0,merged,,0x1402a2bd0
-0x1402da7d0,todo,,
+0x1402da7d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402da7e0,dropped,,nothing in the executable refers to it
 0x1402da800,dropped,,nothing in the executable refers to it
 0x1402da890,generated,,
@@ -1020,7 +1020,7 @@ address,status,rust_path,note
 0x1402db150,ported,f4_forms::sound::SoundMapping,
 0x1402db180,ported,f4_forms::sound::SoundMapping,
 0x1402db2b0,ported,f4_forms::sound::SoundMapping,
-0x1402db780,todo,,
+0x1402db780,ported,f4_forms::sound::SoundMapping::link,crates/f4-oracle/tests/record_values/sounds.rs::placed_sounds_and_mappings_mean_the_same
 0x1402dbbf0,todo,,
 0x1402dbd20,dropped,,only functions and tables that nothing uses refer to it
 0x1402dbe10,dropped,,only functions and tables that nothing uses refer to it
@@ -1076,13 +1076,13 @@ address,status,rust_path,note
 0x1402ddc90,dropped,,nothing in the executable refers to it
 0x1402ddd70,dropped,,nothing in the executable refers to it
 0x1402dddd0,dropped,,only functions and tables that nothing uses refer to it
-0x1402dde60,todo,,
+0x1402dde60,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402dde70,merged,,0x1402a2bb0
 0x1402dde80,generated,,
 0x1402ddee0,generated,,
 0x1402ddf30,merged,,0x1402cb0a0
 0x1402ddf40,merged,,0x1402a2bd0
-0x1402ddf50,todo,,
+0x1402ddf50,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ddf60,dropped,,nothing in the executable refers to it
 0x1402ddf80,dropped,,nothing in the executable refers to it
 0x1402ddfa0,dropped,,nothing in the executable refers to it
@@ -1120,7 +1120,7 @@ address,status,rust_path,note
 0x1402debc0,dropped,,nothing in the executable refers to it
 0x1402debf0,todo,,
 0x1402dec80,ported,f4_forms::sound::SoundTags,
-0x1402df060,todo,,
+0x1402df060,ported,f4_forms::sound::SoundTags::link,crates/f4-oracle/tests/record_values/sounds.rs::placed_sounds_and_mappings_mean_the_same
 0x1402df260,ported,f4_forms::sound::SoundTags,
 0x1402df330,dropped,,nothing in the executable refers to it
 0x1402df380,dropped,,nothing in the executable refers to it
@@ -1153,12 +1153,12 @@ address,status,rust_path,note
 0x1402e01e0,dropped,,nothing in the executable refers to it
 0x1402e0270,dropped,,nothing in the executable refers to it
 0x1402e02d0,generated,,
-0x1402e0370,todo,,
+0x1402e0370,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e0380,merged,,0x1402a2bb0
 0x1402e0390,generated,,
 0x1402e03f0,merged,,0x1402cb0a0
 0x1402e0400,merged,,0x1402a2bd0
-0x1402e0410,todo,,
+0x1402e0410,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e0420,dropped,,nothing in the executable refers to it
 0x1402e0440,dropped,,nothing in the executable refers to it
 0x1402e0460,dropped,,nothing in the executable refers to it
@@ -1191,16 +1191,16 @@ address,status,rust_path,note
 0x1402e1060,generated,,
 0x1402e10d0,generated,,
 0x1402e1130,generated,,
-0x1402e1180,todo,,
+0x1402e1180,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e1190,merged,,0x1402a2bb0
 0x1402e11a0,merged,,0x1402a2bc0
 0x1402e11b0,merged,,0x1402a2bd0
-0x1402e11c0,todo,,
+0x1402e11c0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e11d0,todo,,
 0x1402e1240,dropped,,nothing in the executable refers to it
 0x1402e12a0,ported,f4_forms::effect::AddonNode,
 0x1402e12c0,ported,f4_forms::effect::AddonNode::read,
-0x1402e1640,todo,,
+0x1402e1640,ported,f4_forms::effect::AddonNode::link,crates/f4-oracle/tests/record_values/effects.rs::looks_mean_the_same
 0x1402e1760,dropped,,nothing in the executable refers to it
 0x1402e17a0,todo,,
 0x1402e1990,todo,,
@@ -1267,14 +1267,14 @@ address,status,rust_path,note
 0x1402e3ee0,generated,,
 0x1402e3f30,dropped,,nothing in the executable refers to it
 0x1402e3fd0,dropped,,nothing in the executable refers to it
-0x1402e4030,todo,,
+0x1402e4030,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e4040,merged,,0x1402a2bb0
 0x1402e4050,dropped,,nothing in the executable refers to it
 0x1402e4060,dropped,,nothing in the executable refers to it
 0x1402e4070,generated,,
-0x1402e40d0,todo,,
+0x1402e40d0,dropped,,no caller of `GetFormFactory` asks for it
 0x1402e40e0,merged,,0x1402a2bd0
-0x1402e40f0,todo,,
+0x1402e40f0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e4100,dropped,,nothing in the executable refers to it
 0x1402e4120,dropped,,nothing in the executable refers to it
 0x1402e4130,todo,,
@@ -1311,11 +1311,11 @@ address,status,rust_path,note
 0x1402e5090,generated,,
 0x1402e5100,generated,,
 0x1402e5160,generated,,
-0x1402e51b0,todo,,
+0x1402e51b0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e51c0,merged,,0x1402a2bb0
 0x1402e51d0,merged,,0x1402a2bc0
 0x1402e51e0,merged,,0x1402a2bd0
-0x1402e51f0,todo,,
+0x1402e51f0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e5200,dropped,,nothing in the executable refers to it
 0x1402e5210,dropped,,nothing in the executable refers to it
 0x1402e5260,dropped,,nothing in the executable refers to it
@@ -1370,17 +1370,17 @@ address,status,rust_path,note
 0x1402e6be0,todo,,
 0x1402e6c00,dropped,,nothing in the executable refers to it
 0x1402e6c20,todo,,
-0x1402e6c70,todo,,
+0x1402e6c70,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e6c80,merged,,0x1402a2bb0
 0x1402e6c90,merged,,0x1402a2bc0
 0x1402e6ca0,merged,,0x1402a2bd0
-0x1402e6cb0,todo,,
+0x1402e6cb0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e6cc0,todo,,
 0x1402e6cd0,dropped,,nothing in the executable refers to it
 0x1402e6ce0,dropped,,nothing in the executable refers to it
 0x1402e6d00,ported,f4_forms::effect::Spline,
 0x1402e6db0,ported,f4_forms::effect::Spline,
-0x1402e6fe0,todo,,
+0x1402e6fe0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/aim_models.rs::aim_models_and_splines_mean_the_same
 0x1402e7160,dropped,,only functions and tables that nothing uses refer to it
 0x1402e71e0,dropped,,nothing in the executable refers to it
 0x1402e7210,dropped,,nothing in the executable refers to it
@@ -1391,11 +1391,11 @@ address,status,rust_path,note
 0x1402e7350,generated,,
 0x1402e73c0,generated,,
 0x1402e7420,generated,,
-0x1402e7470,todo,,
+0x1402e7470,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e7480,merged,,0x1402a2bb0
 0x1402e7490,merged,,0x1402a2bc0
 0x1402e74a0,merged,,0x1402a2bd0
-0x1402e74b0,todo,,
+0x1402e74b0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402e74c0,dropped,,nothing in the executable refers to it
 0x1402e74e0,dropped,,nothing in the executable refers to it
 0x1402e7520,dropped,,nothing in the executable refers to it
@@ -1408,7 +1408,7 @@ address,status,rust_path,note
 0x1402e77d0,ported,f4_forms::part::Recipe,
 0x1402e77f0,ported,f4_forms::part::Recipe,
 0x1402e7900,ported,f4_forms::part::Recipe,
-0x1402e7c80,todo,,
+0x1402e7c80,ported,f4_forms::part::Recipe::link,crates/f4-oracle/tests/record_values/parts.rs::names_and_recipes_mean_the_same
 0x1402e7e30,ported,f4_forms::part::Recipe,
 0x1402e7eb0,ported,f4_forms::part::Recipe,
 0x1402e8020,dropped,,nothing in the executable refers to it
@@ -1471,12 +1471,12 @@ address,status,rust_path,note
 0x1402ea1b0,dropped,,nothing in the executable refers to it
 0x1402ea220,dropped,,nothing in the executable refers to it
 0x1402ea280,dropped,,only functions and tables that nothing uses refer to it
-0x1402ea320,todo,,
+0x1402ea320,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ea330,merged,,0x1402a2bb0
 0x1402ea340,generated,,
-0x1402ea3a0,todo,,
+0x1402ea3a0,dropped,,no caller of `GetFormFactory` asks for it
 0x1402ea3b0,merged,,0x1402a2bd0
-0x1402ea3c0,todo,,
+0x1402ea3c0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ea3d0,dropped,,nothing in the executable refers to it
 0x1402ea470,dropped,,nothing in the executable refers to it
 0x1402ea4f0,ported,f4_forms::record::Field::links,
@@ -1501,12 +1501,12 @@ address,status,rust_path,note
 0x1402ead10,dropped,,nothing in the executable refers to it
 0x1402ead50,dropped,,nothing in the executable refers to it
 0x1402ead90,dropped,,nothing in the executable refers to it
-0x1402eade0,todo,,
+0x1402eade0,dropped,,it does nothing: it only returns
 0x1402eadf0,todo,,
 0x1402eb140,dropped,,nothing that the game calls leads to it
 0x1402eb200,dropped,,nothing that the game calls leads to it
 0x1402eb270,dropped,,nothing in the executable refers to it
-0x1402eb2b0,todo,,
+0x1402eb2b0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
 0x1402eb3e0,ported,f4_forms::effect::Debris::read,
 0x1402eb690,dropped,,only says which files to read early; f4_scene reads them when they are shown
 0x1402eb710,ported,f4_forms::effect::Debris::read,
@@ -1534,18 +1534,18 @@ address,status,rust_path,note
 0x1402ec330,generated,,
 0x1402ec380,dropped,,nothing that the game calls leads to it
 0x1402ec420,dropped,,nothing in the executable refers to it
-0x1402ec450,todo,,
-0x1402ec460,todo,,
+0x1402ec450,dropped,,it does nothing: it only returns
+0x1402ec460,dropped,,it does nothing: it only returns
 0x1402ec470,generated,,
-0x1402ec510,todo,,
+0x1402ec510,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ec520,merged,,0x1402a2bb0
 0x1402ec530,dropped,,nothing in the executable refers to it
 0x1402ec540,dropped,,nothing in the executable refers to it
 0x1402ec550,dropped,,nothing in the executable refers to it
 0x1402ec560,merged,,0x1402e40d0
 0x1402ec570,merged,,0x1402a2bd0
-0x1402ec580,todo,,
-0x1402ec590,todo,,
+0x1402ec580,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
+0x1402ec590,dropped,,it does nothing: it only returns
 0x1402ec5a0,dropped,,nothing in the executable refers to it
 0x1402ec760,merged,,0x1400254e0
 0x1402ec890,merged,,0x140025760
@@ -1558,7 +1558,7 @@ address,status,rust_path,note
 0x1402ed3c0,todo,,
 0x1402ed3d0,ported,f4_forms::explosion::Explosion,
 0x1402ed470,ported,f4_forms::explosion::Explosion::read,
-0x1402ed750,todo,,
+0x1402ed750,ported,f4_forms::explosion::Explosion::link,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
 0x1402ed960,todo,,
 0x1402edae0,todo,,
 0x1402edb00,todo,,
@@ -1581,12 +1581,12 @@ address,status,rust_path,note
 0x1402ee1e0,generated,,
 0x1402ee250,generated,,
 0x1402ee2b0,generated,,
-0x1402ee300,todo,,
+0x1402ee300,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ee310,merged,,0x1402a2bb0
 0x1402ee320,dropped,,only functions and tables that nothing uses refer to it
 0x1402ee330,merged,,0x1402e40d0
 0x1402ee340,merged,,0x1402a2bd0
-0x1402ee350,todo,,
+0x1402ee350,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ee360,dropped,,nothing in the executable refers to it
 0x1402ee370,dropped,,nothing in the executable refers to it
 0x1402ee390,dropped,,nothing in the executable refers to it
@@ -1601,7 +1601,7 @@ address,status,rust_path,note
 0x1402eea60,todo,,
 0x1402eea70,ported,f4_forms::explosion::Hazard,
 0x1402eead0,ported,f4_forms::explosion::Hazard::read,
-0x1402eed40,todo,,
+0x1402eed40,ported,f4_forms::explosion::Hazard::link,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
 0x1402eeed0,dropped,,only functions and tables that nothing uses refer to it
 0x1402eef20,dropped,,nothing in the executable refers to it
 0x1402eef60,todo,,
@@ -1623,16 +1623,16 @@ address,status,rust_path,note
 0x1402ef5c0,generated,,
 0x1402ef630,generated,,
 0x1402ef690,generated,,
-0x1402ef6e0,todo,,
+0x1402ef6e0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ef6f0,merged,,0x1402a2bb0
 0x1402ef700,merged,,0x1402e40d0
 0x1402ef710,merged,,0x1402a2bd0
-0x1402ef720,todo,,
+0x1402ef720,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402ef730,dropped,,nothing in the executable refers to it
 0x1402ef740,ported,f4_forms::light::LensFlare,
 0x1402ef7a0,generated,,
 0x1402ef830,ported,f4_forms::light::LensFlare::read,
-0x1402efb50,todo,,
+0x1402efb50,dropped,,"only notes that it has run, so that it does nothing when it is called again"
 0x1402efbb0,ported,f4_forms::light::LensFlare,
 0x1402efc20,dropped,,nothing in the executable refers to it
 0x1402efcc0,dropped,,nothing in the executable refers to it
@@ -1650,13 +1650,13 @@ address,status,rust_path,note
 0x1402f00b0,generated,,
 0x1402f0130,todo,,
 0x1402f01d0,generated,,
-0x1402f0220,todo,,
+0x1402f0220,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f0230,merged,,0x1402a2bb0
 0x1402f0240,merged,,0x1402e40d0
 0x1402f0250,merged,,0x1402a2bd0
-0x1402f0260,todo,,
+0x1402f0260,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f0270,dropped,,nothing in the executable refers to it
-0x1402f0290,todo,,
+0x1402f0290,ported,f4_forms::light::LensFlare::read,crates/f4-oracle/tests/record_values/lights.rs::light_means_the_same
 0x1402f04c0,ported,f4_forms::light::LensSprite,
 0x1402f04f0,todo,,
 0x1402f0520,ported,f4_forms::light::LensFlare::read,
@@ -1690,8 +1690,8 @@ address,status,rust_path,note
 0x1402f0c20,todo,,
 0x1402f0ce0,generated,,
 0x1402f0d80,ported,f4_forms::furnishing::MovableStatic,
-0x1402f0da0,todo,,
-0x1402f1160,todo,,
+0x1402f0da0,ported,f4_forms::furnishing::MovableStatic::read,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
+0x1402f1160,ported,f4_forms::furnishing::MovableStatic::link,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x1402f11c0,todo,,
 0x1402f1200,dropped,,nothing in the executable refers to it
 0x1402f1230,dropped,,nothing in the executable refers to it
@@ -1701,11 +1701,11 @@ address,status,rust_path,note
 0x1402f1390,generated,,
 0x1402f1400,generated,,
 0x1402f1460,generated,,
-0x1402f14b0,todo,,
+0x1402f14b0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f14c0,merged,,0x1402a2bb0
-0x1402f14d0,todo,,
+0x1402f14d0,dropped,,no caller of `GetFormFactory` asks for it
 0x1402f14e0,merged,,0x1402a2bd0
-0x1402f14f0,todo,,
+0x1402f14f0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f1500,todo,,
 0x1402f1510,todo,,
 0x1402f1530,todo,,
@@ -1733,8 +1733,8 @@ address,status,rust_path,note
 0x1402f2150,todo,,
 0x1402f2270,ported,f4_forms::part::Part,
 0x1402f2290,ported,f4_forms::part::Part,
-0x1402f23b0,todo,,
-0x1402f2890,todo,,
+0x1402f23b0,ported,f4_forms::part::Part::read,crates/f4-oracle/tests/record_values/parts.rs::parts_and_ammo_mean_the_same
+0x1402f2890,ported,f4_forms::part::Part::link,crates/f4-oracle/tests/record_values/parts.rs::parts_and_ammo_mean_the_same
 0x1402f2980,ported,f4_gameplay::crafting::parts::Subject::player_rank,crates/f4-oracle/tests/crafting.rs::the_same_parts_can_be_put_on
 0x1402f2ac0,dropped,,nothing in the executable refers to it
 0x1402f2b10,ported,f4_forms::instance::choice::Assembler::rank,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
@@ -1824,7 +1824,7 @@ address,status,rust_path,note
 0x1402f6490,dropped,,nothing in the executable refers to it
 0x1402f64f0,dropped,,only functions and tables that nothing uses refer to it
 0x1402f6590,generated,,
-0x1402f6630,todo,,
+0x1402f6630,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f6640,merged,,0x1402a2bb0
 0x1402f6650,dropped,,nothing in the executable refers to it
 0x1402f6660,dropped,,nothing in the executable refers to it
@@ -1832,7 +1832,7 @@ address,status,rust_path,note
 0x1402f66d0,generated,,
 0x1402f6750,merged,,0x1402ea3a0
 0x1402f6760,merged,,0x1402a2bd0
-0x1402f6770,todo,,
+0x1402f6770,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f6780,dropped,,nothing in the executable refers to it
 0x1402f6790,ported,f4_forms::instance::Assembly::can_have,crates/f4-oracle/tests/record_values/instances.rs::parts_fit_and_change_the_same
 0x1402f6810,todo,,
@@ -1897,9 +1897,9 @@ address,status,rust_path,note
 0x1402f8350,dropped,,only functions and tables that nothing uses refer to it
 0x1402f83c0,dropped,,nothing in the executable refers to it
 0x1402f8410,generated,,
-0x1402f84c0,todo,,
+0x1402f84c0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x1402f8530,ported,f4_forms::list::Outfit::read,
-0x1402f8880,todo,,
+0x1402f8880,ported,f4_forms::list::Outfit::link,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x1402f89c0,dropped,,nothing in the executable refers to it
 0x1402f8a10,dropped,,nothing in the executable refers to it
 0x1402f8a40,dropped,,nothing in the executable refers to it
@@ -1910,16 +1910,16 @@ address,status,rust_path,note
 0x1402f8bc0,generated,,
 0x1402f8c20,dropped,,nothing in the executable refers to it
 0x1402f8c80,generated,,
-0x1402f8d10,todo,,
+0x1402f8d10,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f8d20,merged,,0x1402a2bb0
 0x1402f8d30,merged,,0x1402ea3a0
 0x1402f8d40,merged,,0x1402a2bd0
-0x1402f8d50,todo,,
+0x1402f8d50,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f8d60,dropped,,nothing in the executable refers to it
 0x1402f8d70,dropped,,nothing in the executable refers to it
 0x1402f8e10,dropped,,nothing in the executable refers to it
 0x1402f8e60,ported,f4_forms::furnishing::PackIn,
-0x1402f9020,todo,,
+0x1402f9020,dropped,,"only notes that it has run, so that it does nothing when it is called again"
 0x1402f9030,dropped,,nothing in the executable refers to it
 0x1402f9040,dropped,,nothing in the executable refers to it
 0x1402f90c0,dropped,,nothing in the executable refers to it
@@ -1935,11 +1935,11 @@ address,status,rust_path,note
 0x1402f93f0,generated,,
 0x1402f9460,generated,,
 0x1402f94c0,todo,,
-0x1402f9530,todo,,
+0x1402f9530,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f9540,merged,,0x1402a2bb0
 0x1402f9550,merged,,0x1402a2bc0
 0x1402f9560,merged,,0x1402a2bd0
-0x1402f9570,todo,,
+0x1402f9570,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402f9580,dropped,,nothing in the executable refers to it
 0x1402f95a0,dropped,,nothing in the executable refers to it
 0x1402f95e0,dropped,,nothing in the executable refers to it
@@ -1952,7 +1952,7 @@ address,status,rust_path,note
 0x1402f9f80,todo,,
 0x1402fa050,ported,f4_forms::projectile::Projectile,
 0x1402fa110,ported,f4_forms::projectile::Projectile,
-0x1402fa6c0,todo,,
+0x1402fa6c0,ported,f4_forms::projectile::Projectile::link,crates/f4-oracle/tests/record_values/projectiles.rs::projectiles_and_shaders_mean_the_same
 0x1402faa10,ported,f4_forms::projectile::Projectile,
 0x1402faa30,todo,,
 0x1402fab60,todo,,
@@ -1988,14 +1988,14 @@ address,status,rust_path,note
 0x1402fb940,generated,,
 0x1402fb9b0,generated,,
 0x1402fbab0,generated,,
-0x1402fbb10,todo,,
+0x1402fbb10,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402fbb20,merged,,0x1402a2bb0
 0x1402fbb30,dropped,,nothing in the executable refers to it
 0x1402fbb40,dropped,,nothing in the executable refers to it
 0x1402fbb50,dropped,,nothing in the executable refers to it
 0x1402fbb80,merged,,0x1402e40d0
 0x1402fbb90,merged,,0x1402a2bd0
-0x1402fbba0,todo,,
+0x1402fbba0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1402fbbb0,dropped,,nothing in the executable refers to it
 0x1402fbbc0,dropped,,nothing in the executable refers to it
 0x1402fbbd0,dropped,,nothing in the executable refers to it
@@ -2015,14 +2015,14 @@ address,status,rust_path,note
 0x1402fbf80,dropped,,nothing in the executable refers to it
 0x1402fc160,ported,f4_forms::template::PropertyChange,
 0x1402fc330,ported,f4_forms::instance::change::Change::form,crates/f4-oracle/tests/record_values/instances.rs::objects_get_the_same_parts
-0x1402fc3c0,todo,,
+0x1402fc3c0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/parts.rs::parts_and_ammo_mean_the_same
 0x1402fc770,dropped,,nothing in the executable refers to it
 0x1402fc7c0,dropped,,nothing in the executable refers to it
 0x1402fc810,dropped,,nothing in the executable refers to it
 0x1402fc870,todo,,
 0x1402fc910,ported,f4_forms::furnishing::StaticCollection,
 0x1402fc980,ported,f4_forms::furnishing::StaticCollection,
-0x1402fce40,todo,,
+0x1402fce40,ported,f4_forms::furnishing::StaticCollection::link,crates/f4-oracle/tests/record_values/loading_screens.rs::loading_screens_and_collections_mean_the_same
 0x1402fd090,todo,,
 0x1402fd430,ported,f4_forms::furnishing::StaticCollection,
 0x1402fd4c0,ported,f4_forms::furnishing::extra::StaticCollection::add,crates/f4-oracle/tests/plugin_forms/forms.rs::collections_change_the_same
@@ -2168,13 +2168,13 @@ address,status,rust_path,note
 0x140304ba0,dropped,,nothing in the executable refers to it
 0x140304cc0,dropped,,nothing in the executable refers to it
 0x140304d20,dropped,,only functions and tables that nothing uses refer to it
-0x140304dc0,todo,,
+0x140304dc0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140304dd0,merged,,0x1402a2bb0
 0x140304de0,dropped,,nothing in the executable refers to it
 0x140304df0,generated,,
-0x140304e60,todo,,
+0x140304e60,dropped,,no caller of `GetFormFactory` asks for it
 0x140304e70,merged,,0x1402a2bd0
-0x140304e80,todo,,
+0x140304e80,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140304e90,dropped,,nothing in the executable refers to it
 0x140304eb0,todo,,
 0x140304ec0,dropped,,nothing in the executable refers to it
@@ -2228,9 +2228,9 @@ address,status,rust_path,note
 0x140305db0,dropped,,nothing in the executable refers to it
 0x140305e00,ported,f4_forms::activator::TalkingActivator,
 0x140305ec0,generated,,
-0x140305f70,todo,,
+0x140305f70,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/loading_screens.rs::loading_screens_and_collections_mean_the_same
 0x140305f90,ported,f4_forms::activator::TalkingActivator,
-0x140306040,todo,,
+0x140306040,ported,f4_forms::activator::TalkingActivator::link,crates/f4-oracle/tests/record_values/loading_screens.rs::loading_screens_and_collections_mean_the_same
 0x1403060d0,ported,f4_gameplay::activate::things::Activation::use_talking,crates/f4-oracle/tests/using_things.rs::using_things_does_the_same
 0x140306340,todo,,
 0x140306380,todo,,
@@ -2303,7 +2303,7 @@ address,status,rust_path,note
 0x140307560,ported,f4_forms::activator::Terminal,
 0x140307570,ported,f4_forms::activator::Terminal,
 0x140307650,ported,f4_forms::activator::Terminal,
-0x140307e40,todo,,
+0x140307e40,ported,f4_forms::activator::Terminal::link,crates/f4-oracle/tests/record_values/usable.rs::terminals_mean_the_same
 0x140307f20,ported,f4_gameplay::activate::refusal::Activation::refusal,crates/f4-oracle/tests/using_things.rs::companions_refuse_the_same
 0x140308050,todo,,
 0x1403080b0,ported,f4_gameplay::activate::locks::TerminalLevels::difficulty,crates/f4-oracle/tests/using_things.rs::using_things_does_the_same
@@ -2380,8 +2380,8 @@ address,status,rust_path,note
 0x140309ab0,ported,f4_forms::camera::Zoom,
 0x140309b00,ported,f4_forms::camera::Zoom,
 0x140309b70,ported,f4_forms::camera::Zoom,
-0x140309b80,todo,,
-0x140309bf0,todo,,
+0x140309b80,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/simple.rs::small_records_mean_the_same
+0x140309bf0,ported,f4_forms::camera::Zoom,crates/f4-oracle/tests/record_values/simple.rs::small_records_mean_the_same
 0x140309c20,ported,f4_forms::camera::Zoom,
 0x140309e00,todo,,
 0x140309e40,todo,,
@@ -2398,11 +2398,11 @@ address,status,rust_path,note
 0x14030a0a0,generated,,
 0x14030a100,dropped,,nothing in the executable refers to it
 0x14030a150,todo,,
-0x14030a1d0,todo,,
+0x14030a1d0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14030a1e0,merged,,0x1402a2bb0
 0x14030a1f0,merged,,0x1402a2bc0
 0x14030a200,merged,,0x1402a2bd0
-0x14030a210,todo,,
+0x14030a210,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14030a220,dropped,,nothing in the executable refers to it
 0x14030a240,dropped,,nothing in the executable refers to it
 0x14030a280,dropped,,nothing in the executable refers to it
@@ -2466,7 +2466,7 @@ address,status,rust_path,note
 0x14030c880,todo,,
 0x14030ca10,ported,f4_forms::equipment::Ammo,
 0x14030ca60,ported,f4_forms::equipment::Ammo,
-0x14030cfc0,todo,,
+0x14030cfc0,ported,f4_forms::equipment::Ammo::link,crates/f4-oracle/tests/record_values/parts.rs::parts_and_ammo_mean_the_same
 0x14030d040,todo,,
 0x14030d0f0,todo,,
 0x14030d110,ported,f4_gameplay::inventory::worth::Held::shots,crates/f4-oracle/tests/inventories/worth.rs::inventories_add_up_to_the_same
@@ -2476,7 +2476,7 @@ address,status,rust_path,note
 0x14030d2d0,todo,,
 0x14030d320,todo,,
 0x14030d330,todo,,
-0x14030d350,todo,,
+0x14030d350,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/parts.rs::parts_and_ammo_mean_the_same
 0x14030d370,dropped,,nothing in the executable refers to it
 0x14030d390,dropped,,nothing in the executable refers to it
 0x14030d420,dropped,,nothing in the executable refers to it
@@ -2513,12 +2513,12 @@ address,status,rust_path,note
 0x14030e620,generated,,
 0x14030e6f0,generated,,
 0x14030e740,generated,,
-0x14030e7b0,todo,,
+0x14030e7b0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14030e7c0,merged,,0x1402a2bb0
 0x14030e7d0,dropped,,nothing in the executable refers to it
 0x14030e7e0,merged,,0x1402ea3a0
 0x14030e7f0,merged,,0x1402a2bd0
-0x14030e800,todo,,
+0x14030e800,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14030e810,todo,,
 0x14030e820,dropped,,nothing in the executable refers to it
 0x14030e830,dropped,,nothing in the executable refers to it
@@ -2580,7 +2580,7 @@ address,status,rust_path,note
 0x14030ed70,dropped,,nothing in the executable refers to it
 0x14030edc0,ported,f4_forms::combat::CombatStyle,
 0x14030efa0,ported,f4_forms::inheritance::People::new,crates/f4-oracle/tests/record_values/templates.rs::people_take_the_same_from_templates
-0x14030efe0,todo,,
+0x14030efe0,ported,f4_forms::combat::CombatStyle,crates/f4-oracle/tests/record_values/combat_styles.rs::combat_styles_mean_the_same
 0x14030f140,ported,f4_forms::combat::CombatStyle,
 0x14030f3e0,ported,f4_forms::combat::extra::CombatStyle::describe,crates/f4-oracle/tests/plugin_forms/combat_styles.rs::combat_styles_say_the_same
 0x14030f860,dropped,,nothing in the executable refers to it
@@ -2597,11 +2597,11 @@ address,status,rust_path,note
 0x14030fc40,generated,,
 0x14030fcb0,generated,,
 0x14030fd10,generated,,
-0x14030fd60,todo,,
+0x14030fd60,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14030fd70,merged,,0x1402a2bb0
 0x14030fd80,merged,,0x1402a2bc0
 0x14030fd90,merged,,0x1402a2bd0
-0x14030fda0,todo,,
+0x14030fda0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14030fdb0,dropped,,nothing in the executable refers to it
 0x14030fdc0,dropped,,nothing in the executable refers to it
 0x14030fdd0,dropped,,nothing in the executable refers to it
@@ -2621,7 +2621,7 @@ address,status,rust_path,note
 0x140311170,generated,,
 0x140311200,ported,f4_forms::shader::EffectShader,
 0x140311210,ported,f4_forms::shader::EffectShader,
-0x140311510,todo,,
+0x140311510,ported,f4_forms::shader::EffectShader::link,crates/f4-oracle/tests/record_values/projectiles.rs::projectiles_and_shaders_mean_the_same
 0x140311570,todo,,
 0x1403116d0,todo,,
 0x140311af0,todo,,
@@ -2655,11 +2655,11 @@ address,status,rust_path,note
 0x140312f50,generated,,
 0x140312fc0,generated,,
 0x140313020,generated,,
-0x140313200,todo,,
+0x140313200,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140313210,merged,,0x1402a2bb0
 0x140313220,merged,,0x1402e40d0
 0x140313230,merged,,0x1402a2bd0
-0x140313240,todo,,
+0x140313240,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140313250,dropped,,nothing in the executable refers to it
 0x140313260,dropped,,only functions and tables that nothing uses refer to it
 0x140313270,dropped,,nothing in the executable refers to it
@@ -2705,7 +2705,7 @@ address,status,rust_path,note
 0x140313600,todo,,
 0x1403136e0,todo,,
 0x1403137a0,ported,f4_forms::activator::Flora,
-0x1403138a0,todo,,
+0x1403138a0,ported,f4_forms::activator::Flora::link,crates/f4-oracle/tests/record_values/usable.rs::usable_things_mean_the_same
 0x1403138e0,todo,,
 0x140313900,todo,,
 0x1403139d0,todo,,
@@ -2729,11 +2729,11 @@ address,status,rust_path,note
 0x140313fc0,generated,,
 0x140314030,generated,,
 0x140314090,generated,,
-0x1403140e0,todo,,
+0x1403140e0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403140f0,merged,,0x1402a2bb0
 0x140314100,merged,,0x1402f14d0
 0x140314110,merged,,0x1402a2bd0
-0x140314120,todo,,
+0x140314120,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140314130,dropped,,nothing in the executable refers to it
 0x140314140,dropped,,nothing in the executable refers to it
 0x140314160,dropped,,nothing in the executable refers to it
@@ -2746,7 +2746,7 @@ address,status,rust_path,note
 0x140314560,ported,f4_forms::activator::Furniture,
 0x1403145b0,ported,f4_forms::activator::Furniture,
 0x140314640,ported,f4_forms::activator::Furniture,
-0x140314fe0,todo,,
+0x140314fe0,ported,f4_forms::activator::Furniture::link,crates/f4-oracle/tests/record_values/usable.rs::usable_things_mean_the_same
 0x1403150f0,todo,,
 0x140315110,todo,,
 0x140315130,todo,,
@@ -2956,7 +2956,7 @@ address,status,rust_path,note
 0x14031afe0,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
 0x14031aff0,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
 0x14031b000,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
-0x14031b010,todo,,
+0x14031b010,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031b020,merged,,0x1402a2bb0
 0x14031b030,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
 0x14031b040,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
@@ -2965,7 +2965,7 @@ address,status,rust_path,note
 0x14031b090,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
 0x14031b0a0,merged,,0x1402f14d0
 0x14031b0b0,merged,,0x1402a2bd0
-0x14031b0c0,todo,,
+0x14031b0c0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031b0d0,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
 0x14031b0e0,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
 0x14031b0f0,ported,f4_forms::landscape::Grass,untested: a getter of a field that record_values compares
@@ -2987,12 +2987,12 @@ address,status,rust_path,note
 0x14031b510,generated,,
 0x14031b580,generated,,
 0x14031b5e0,generated,,
-0x14031b630,todo,,
+0x14031b630,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031b640,merged,,0x1402a2bb0
 0x14031b650,merged,,0x1402ea3a0
 0x14031b660,merged,,0x1402a2bd0
-0x14031b670,todo,,
-0x14031b680,todo,,
+0x14031b670,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
+0x14031b680,dropped,,it does nothing: it only returns
 0x14031b690,todo,,
 0x14031b6a0,dropped,,nothing in the executable refers to it
 0x14031b6c0,dropped,,nothing in the executable refers to it
@@ -3026,11 +3026,11 @@ address,status,rust_path,note
 0x14031c400,generated,,
 0x14031c4a0,ported,f4_forms::leveled::Leveled,
 0x14031c590,generated,,
-0x14031c5e0,todo,,
+0x14031c5e0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031c5f0,merged,,0x1402a2bb0
 0x14031c600,merged,,0x140306bb0
 0x14031c610,merged,,0x1402a2bd0
-0x14031c620,todo,,
+0x14031c620,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031c630,dropped,,nothing in the executable refers to it
 0x14031c650,dropped,,nothing in the executable refers to it
 0x14031c6b0,dropped,,nothing in the executable refers to it
@@ -3069,12 +3069,12 @@ address,status,rust_path,note
 0x14031da10,dropped,,nothing in the executable refers to it
 0x14031da80,dropped,,nothing in the executable refers to it
 0x14031dae0,dropped,,only functions and tables that nothing uses refer to it
-0x14031db80,todo,,
+0x14031db80,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031db90,merged,,0x1402a2bb0
 0x14031dba0,generated,,
 0x14031dc00,merged,,0x1402ea3a0
 0x14031dc10,merged,,0x1402a2bd0
-0x14031dc20,todo,,
+0x14031dc20,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031dc30,dropped,,nothing in the executable refers to it
 0x14031dcc0,generated,,
 0x14031dcd0,dropped,,nothing in the executable refers to it
@@ -3121,13 +3121,13 @@ address,status,rust_path,note
 0x14031f680,generated,,
 0x14031f710,dropped,,nothing in the executable refers to it
 0x14031f7b0,generated,,
-0x14031f840,todo,,
+0x14031f840,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031f850,merged,,0x1402a2bb0
 0x14031f860,dropped,,nothing in the executable refers to it
 0x14031f870,dropped,,nothing in the executable refers to it
-0x14031f880,todo,,
+0x14031f880,dropped,,no caller of `GetFormFactory` asks for it
 0x14031f890,merged,,0x1402a2bd0
-0x14031f8a0,todo,,
+0x14031f8a0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14031f8b0,dropped,,nothing in the executable refers to it
 0x14031f8d0,dropped,,nothing in the executable refers to it
 0x14031f9d0,merged,,0x140008400
@@ -3330,7 +3330,7 @@ address,status,rust_path,note
 0x140327e40,ported,f4_forms::activator::Activator,
 0x1403280d0,ported,f4_forms::activator::Activator,
 0x140328160,ported,f4_forms::activator::Activator,
-0x140328840,todo,,
+0x140328840,ported,f4_forms::activator::Activator::link,crates/f4-oracle/tests/record_values/usable.rs::usable_things_mean_the_same
 0x140328880,todo,,
 0x140328a80,todo,,
 0x140328ad0,ported,f4_forms::activator::Activator,
@@ -3495,7 +3495,7 @@ address,status,rust_path,note
 0x14032d4d0,ported,f4_forms::furnishing::AnimationObject,
 0x14032d570,dropped,,nothing in the executable refers to it
 0x14032d5d0,ported,f4_forms::furnishing::AnimationObject,
-0x14032d900,todo,,
+0x14032d900,dropped,,"only notes that it has run, so that it does nothing when it is called again"
 0x14032d920,todo,,
 0x14032d9c0,dropped,,nothing in the executable refers to it
 0x14032d9f0,dropped,,nothing in the executable refers to it
@@ -3507,11 +3507,11 @@ address,status,rust_path,note
 0x14032dc20,generated,,
 0x14032dc70,todo,,
 0x14032dcb0,todo,,
-0x14032dcc0,todo,,
+0x14032dcc0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14032dcd0,merged,,0x1402a2bb0
 0x14032dce0,merged,,0x1402a2bc0
 0x14032dcf0,merged,,0x1402a2bd0
-0x14032dd00,todo,,
+0x14032dd00,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14032dd10,dropped,,nothing in the executable refers to it
 0x14032dd30,dropped,,only functions and tables that nothing uses refer to it
 0x14032dd70,dropped,,nothing in the executable refers to it
@@ -3523,7 +3523,7 @@ address,status,rust_path,note
 0x14032e160,ported,f4_forms::equipment::ArmorModel,
 0x14032e1d0,ported,f4_forms::equipment::ArmorModel,
 0x14032eb00,ported,f4_scene::actor::body::fits,crates/f4-oracle/tests/skinning/clothes.rs::clothes_cover_each_other_as_in_the_game
-0x14032eb60,todo,,
+0x14032eb60,ported,f4_forms::equipment::ArmorModel::link,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x14032ee10,todo,,
 0x14032efa0,dropped,,nothing in the executable refers to it
 0x14032f090,todo,,
@@ -3565,12 +3565,12 @@ address,status,rust_path,note
 0x1403304c0,dropped,,nothing in the executable refers to it
 0x1403304f0,generated,,
 0x140330540,generated,,
-0x1403305a0,todo,,
+0x1403305a0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403305b0,merged,,0x1402a2bb0
 0x1403305c0,generated,,
 0x140330610,merged,,0x1402ea3a0
 0x140330620,merged,,0x1402a2bd0
-0x140330630,todo,,
+0x140330630,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140330640,dropped,,nothing in the executable refers to it
 0x140330660,dropped,,nothing in the executable refers to it
 0x140330670,dropped,,nothing in the executable refers to it
@@ -3613,7 +3613,7 @@ address,status,rust_path,note
 0x140332610,todo,,
 0x140332660,todo,,
 0x140332740,todo,,
-0x140332900,todo,,
+0x140332900,ported,f4_forms::finish::Forms::copy_base_armor,crates/f4-oracle/tests/record_values/equipment.rs::armor_means_the_same
 0x140332ac0,ported,f4_scene::actor::body::models_for,crates/f4-oracle/tests/skinning/clothes.rs::clothes_cover_each_other_as_in_the_game
 0x140332c00,ported,f4_forms::equipment::extra::Armor::model_files,crates/f4-oracle/tests/plugin_forms/forms.rs::armor_has_the_same_models
 0x140332db0,todo,,
@@ -3706,12 +3706,12 @@ address,status,rust_path,note
 0x140335570,todo,,
 0x140335580,dropped,,nothing in the executable refers to it
 0x1403355a0,todo,,
-0x1403355c0,todo,,
+0x1403355c0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403355d0,merged,,0x1402a2bb0
 0x1403355e0,dropped,,nothing in the executable refers to it
 0x1403355f0,merged,,0x1402ea3a0
 0x140335600,merged,,0x1402a2bd0
-0x140335610,todo,,
+0x140335610,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140335620,merged,,0x140319c30
 0x140335630,todo,,
 0x140335640,merged,,0x140319c50
@@ -3736,9 +3736,9 @@ address,status,rust_path,note
 0x140335e80,todo,,
 0x140336050,todo,,
 0x1403361e0,ported,f4_forms::item::Book,
-0x140336210,todo,,
+0x140336210,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
 0x140336220,ported,f4_forms::item::Book,
-0x140336790,todo,,
+0x140336790,ported,f4_forms::item::Book::link,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
 0x140336900,todo,,
 0x140336940,ported,f4_forms::item::extra::Book::set_value,crates/f4-oracle/tests/plugin_forms/forms.rs::books_teach_the_same
 0x1403369e0,ported,f4_forms::item::extra::Book::set_spell,crates/f4-oracle/tests/plugin_forms/forms.rs::books_teach_the_same
@@ -3788,12 +3788,12 @@ address,status,rust_path,note
 0x1403380b0,dropped,,nothing in the executable refers to it
 0x1403380c0,dropped,,nothing in the executable refers to it
 0x1403380d0,dropped,,nothing in the executable refers to it
-0x1403380e0,todo,,
+0x1403380e0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403380f0,merged,,0x1402a2bb0
 0x140338100,dropped,,nothing in the executable refers to it
 0x140338110,merged,,0x1402ea3a0
 0x140338120,merged,,0x1402a2bd0
-0x140338130,todo,,
+0x140338130,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140338140,dropped,,nothing in the executable refers to it
 0x140338150,dropped,,nothing in the executable refers to it
 0x140338160,dropped,,nothing in the executable refers to it
@@ -3815,7 +3815,7 @@ address,status,rust_path,note
 0x140338c60,dropped,,nothing in the executable refers to it
 0x140338cb0,todo,,
 0x140338e60,generated,,
-0x140338fb0,todo,,
+0x140338fb0,ported,f4_forms::furnishing::Container,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x140338fe0,ported,f4_forms::furnishing::Container,
 0x1403395d0,dropped,,only turns numbers of forms into pointers after reading; links are found here when they are followed
 0x140339720,ported,f4_gameplay::activate::refusal::Activation::can_open_container,crates/f4-oracle/tests/using_things.rs::companions_refuse_the_same
@@ -3877,7 +3877,7 @@ address,status,rust_path,note
 0x14033ae70,todo,,
 0x14033afc0,generated,,
 0x14033b110,ported,f4_forms::furnishing::Door,
-0x14033b140,todo,,
+0x14033b140,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/furnishings.rs::furnishings_mean_the_same
 0x14033b250,ported,f4_forms::furnishing::Door,
 0x14033b720,dropped,,only turns numbers of forms into pointers after reading; links are found here when they are followed
 0x14033b860,todo,,
@@ -4055,9 +4055,9 @@ address,status,rust_path,note
 0x140344000,merged,,0x140026ac0
 0x140344340,todo,,
 0x1403444d0,todo,,
-0x140344640,todo,,
+0x140344640,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
 0x1403446b0,ported,f4_forms::item::MiscItem,
-0x140344c00,todo,,
+0x140344c00,ported,f4_forms::item::MiscItem::link,crates/f4-oracle/tests/record_values/items.rs::items_mean_the_same
 0x140344c60,dropped,,nothing in the executable refers to it
 0x140344ce0,todo,,
 0x140344d30,todo,,
@@ -4096,12 +4096,12 @@ address,status,rust_path,note
 0x140345bd0,dropped,,nothing in the executable refers to it
 0x140345c30,dropped,,nothing in the executable refers to it
 0x140345c90,dropped,,only functions and tables that nothing uses refer to it
-0x140345d20,todo,,
+0x140345d20,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140345d30,merged,,0x1402a2bb0
 0x140345d40,generated,,
 0x140345da0,merged,,0x1402ea3a0
 0x140345db0,merged,,0x1402a2bd0
-0x140345dc0,todo,,
+0x140345dc0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140345dd0,dropped,,nothing in the executable refers to it
 0x140345df0,dropped,,nothing in the executable refers to it
 0x140345e10,dropped,,nothing in the executable refers to it
@@ -4119,8 +4119,8 @@ address,status,rust_path,note
 0x140346350,todo,,
 0x140346420,generated,,
 0x1403464c0,ported,f4_forms::furnishing::Static,
-0x140346830,todo,,
-0x1403468c0,todo,,
+0x140346830,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/navigation.rs::statics_and_meshes_mean_the_same
+0x1403468c0,dropped,,it does nothing: it only returns
 0x1403468d0,ported,f4_scene::sky::models::SkyModels::new,crates/f4-oracle/tests/sky_models/clouds.rs::clouds_are_as_solid
 0x1403468f0,ported,f4_scene::sky::models::SkyModels::contains,crates/f4-oracle/tests/sky_models/sources.rs::the_same_things_are_lit_from_outside
 0x140346900,todo,,
@@ -4142,11 +4142,11 @@ address,status,rust_path,note
 0x140346e00,generated,,
 0x140346e70,generated,,
 0x140346ed0,generated,,
-0x140346f20,todo,,
+0x140346f20,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140346f30,merged,,0x1402a2bb0
 0x140346f40,merged,,0x1402f14d0
 0x140346f50,merged,,0x1402a2bd0
-0x140346f60,todo,,
+0x140346f60,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140346f70,dropped,,nothing in the executable refers to it
 0x140346f80,dropped,,nothing in the executable refers to it
 0x140346f90,dropped,,only functions and tables that nothing uses refer to it
@@ -4186,11 +4186,11 @@ address,status,rust_path,note
 0x140347e20,dropped,,nothing in the executable refers to it
 0x140347e50,dropped,,nothing in the executable refers to it
 0x140347e80,generated,,
-0x140347ef0,todo,,
+0x140347ef0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140347f00,merged,,0x1402a2bb0
 0x140347f10,merged,,0x1402f14d0
 0x140347f20,merged,,0x1402a2bd0
-0x140347f30,todo,,
+0x140347f30,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140347f40,dropped,,nothing in the executable refers to it
 0x140347f50,dropped,,nothing in the executable refers to it
 0x140347f60,dropped,,nothing in the executable refers to it
@@ -4706,11 +4706,11 @@ address,status,rust_path,note
 0x14035bd90,generated,,
 0x14035be00,generated,,
 0x14035be60,generated,,
-0x14035beb0,todo,,
+0x14035beb0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14035bec0,merged,,0x1402a2bb0
 0x14035bed0,merged,,0x140304e60
 0x14035bee0,merged,,0x1402a2bd0
-0x14035bef0,todo,,
+0x14035bef0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14035bf00,dropped,,only functions and tables that nothing uses refer to it
 0x14035bf20,dropped,,nothing in the executable refers to it
 0x14035bf60,dropped,,nothing in the executable refers to it
@@ -5227,11 +5227,11 @@ address,status,rust_path,note
 0x140373720,generated,,
 0x140373790,generated,,
 0x140373800,todo,,
-0x1403738a0,todo,,
+0x1403738a0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403738b0,merged,,0x1402a2bb0
-0x1403738c0,todo,,
+0x1403738c0,dropped,,no caller of `GetFormFactory` asks for it
 0x1403738d0,merged,,0x1402a2bd0
-0x1403738e0,todo,,
+0x1403738e0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403738f0,dropped,,nothing in the executable refers to it
 0x140373900,dropped,,nothing in the executable refers to it
 0x140373910,dropped,,nothing in the executable refers to it
@@ -5254,11 +5254,11 @@ address,status,rust_path,note
 0x140374260,todo,,
 0x1403742d0,ported,f4_forms::light::GodRays,
 0x140374390,generated,,
-0x1403743e0,todo,,
+0x1403743e0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403743f0,merged,,0x1402a2bb0
 0x140374400,merged,,0x1402e40d0
 0x140374410,merged,,0x1402a2bd0
-0x140374420,todo,,
+0x140374420,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140374430,dropped,,nothing in the executable refers to it
 0x140374450,dropped,,nothing in the executable refers to it
 0x140374490,dropped,,nothing in the executable refers to it
@@ -5413,7 +5413,7 @@ address,status,rust_path,note
 0x1403791c0,todo,,
 0x1403791e0,todo,,
 0x1403791f0,ported,f4_forms::light::LightingTemplate::read,
-0x1403794c0,todo,,
+0x1403794c0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/lights.rs::light_means_the_same
 0x1403795a0,dropped,,nothing in the executable refers to it
 0x1403795d0,dropped,,nothing in the executable refers to it
 0x140379610,ported,f4_forms::light::LightingTemplate,
@@ -5423,11 +5423,11 @@ address,status,rust_path,note
 0x140379770,generated,,
 0x1403797e0,generated,,
 0x140379840,todo,,
-0x1403798d0,todo,,
+0x1403798d0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403798e0,merged,,0x1402a2bb0
 0x1403798f0,merged,,0x1403738c0
 0x140379900,merged,,0x1402a2bd0
-0x140379910,todo,,
+0x140379910,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140379920,dropped,,nothing in the executable refers to it
 0x140379930,dropped,,nothing in the executable refers to it
 0x140379940,dropped,,nothing in the executable refers to it
@@ -5783,7 +5783,7 @@ address,status,rust_path,note
 0x140389fb0,dropped,,only functions and tables that nothing uses refer to it
 0x14038a050,dropped,,only functions and tables that nothing uses refer to it
 0x14038a0e0,dropped,,only functions and tables that nothing uses refer to it
-0x14038a180,todo,,
+0x14038a180,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14038a190,merged,,0x1402a2bb0
 0x14038a1a0,dropped,,nothing in the executable refers to it
 0x14038a1b0,dropped,,nothing in the executable refers to it
@@ -5793,7 +5793,7 @@ address,status,rust_path,note
 0x14038a300,generated,,
 0x14038a350,merged,,0x1403738c0
 0x14038a360,merged,,0x1402a2bd0
-0x14038a370,todo,,
+0x14038a370,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14038a380,dropped,,nothing in the executable refers to it
 0x14038a3a0,dropped,,nothing in the executable refers to it
 0x14038a3c0,dropped,,nothing in the executable refers to it
@@ -5885,11 +5885,11 @@ address,status,rust_path,note
 0x14038d540,todo,,
 0x14038d5b0,todo,,
 0x14038d620,todo,,
-0x14038d630,todo,,
+0x14038d630,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14038d640,merged,,0x1402a2bb0
 0x14038d650,merged,,0x1403738c0
 0x14038d660,merged,,0x1402a2bd0
-0x14038d670,todo,,
+0x14038d670,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14038d680,todo,,
 0x14038d6c0,dropped,,nothing in the executable refers to it
 0x14038d720,ported,f4_forms::effect::ReferenceEffect::read,
@@ -5909,7 +5909,7 @@ address,status,rust_path,note
 0x14038de20,generated,,
 0x14038de90,generated,,
 0x14038df00,generated,,
-0x14038df60,generated,,
+0x14038df60,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/effects.rs::looks_mean_the_same
 0x14038df70,generated,,
 0x14038dff0,generated,,
 0x14038e000,merged,,0x1402a2bb0
@@ -5920,7 +5920,7 @@ address,status,rust_path,note
 0x14038e060,dropped,,nothing in the executable refers to it
 0x14038e0a0,ported,f4_forms::list::ReferenceGroup,
 0x14038e0f0,ported,f4_forms::list::ReferenceGroup,
-0x14038e2b0,todo,,
+0x14038e2b0,dropped,,"only notes that it has run, so that it does nothing when it is called again"
 0x14038e2d0,dropped,,nothing in the executable refers to it
 0x14038e2e0,dropped,,nothing in the executable refers to it
 0x14038e360,dropped,,nothing in the executable refers to it
@@ -5936,16 +5936,16 @@ address,status,rust_path,note
 0x14038e650,generated,,
 0x14038e6c0,generated,,
 0x14038e720,todo,,
-0x14038e790,todo,,
+0x14038e790,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14038e7a0,merged,,0x1402a2bb0
 0x14038e7b0,merged,,0x140304e60
 0x14038e7c0,merged,,0x1402a2bd0
-0x14038e7d0,todo,,
+0x14038e7d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14038e7e0,dropped,,nothing in the executable refers to it
 0x14038e840,generated,,
 0x14038e8b0,ported,f4_forms::effect::Precipitation::read,
-0x14038ebc0,todo,,
-0x14038ecf0,todo,,
+0x14038ebc0,ported,f4_forms::effect::Precipitation,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
+0x14038ecf0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
 0x14038ed20,todo,,
 0x14038f8c0,todo,,
 0x14038fc60,todo,,
@@ -5980,12 +5980,12 @@ address,status,rust_path,note
 0x140390760,dropped,,nothing in the executable refers to it
 0x140390790,dropped,,nothing in the executable refers to it
 0x1403907d0,todo,,
-0x1403908d0,todo,,
+0x1403908d0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403908e0,merged,,0x1402a2bb0
 0x1403908f0,merged,,0x1403738c0
 0x140390900,merged,,0x1402a2bd0
-0x140390910,todo,,
-0x140390920,todo,,
+0x140390910,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
+0x140390920,dropped,,"only notes that it has run, so that it does nothing when it is called again"
 0x140390930,dropped,,nothing in the executable refers to it
 0x140390940,dropped,,nothing in the executable refers to it
 0x140390960,dropped,,nothing in the executable refers to it
@@ -6191,7 +6191,7 @@ address,status,rust_path,note
 0x1403986c0,todo,,
 0x140398880,ported,f4_forms::sky::Climate,
 0x140398910,todo,,
-0x140398980,todo,,
+0x140398980,ported,f4_forms::sky::Climate,crates/f4-oracle/tests/record_values/weather.rs::climates_mean_the_same
 0x1403989b0,ported,f4_forms::sky::Climate,
 0x140398c40,todo,,
 0x140398e70,dropped,,nothing in the executable refers to it
@@ -6211,11 +6211,11 @@ address,status,rust_path,note
 0x1403992f0,generated,,
 0x140399350,dropped,,nothing in the executable refers to it
 0x1403993f0,generated,,
-0x140399450,todo,,
+0x140399450,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140399460,merged,,0x1402a2bb0
 0x140399470,merged,,0x1403738c0
 0x140399480,merged,,0x1402a2bd0
-0x140399490,todo,,
+0x140399490,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403994a0,dropped,,nothing in the executable refers to it
 0x1403994b0,merged,,0x140025760
 0x1403995e0,ported,f4_forms::image::ImageSpace,
@@ -6234,11 +6234,11 @@ address,status,rust_path,note
 0x140399ed0,generated,,
 0x140399f40,generated,,
 0x140399fa0,generated,,
-0x140399ff0,todo,,
+0x140399ff0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14039a000,merged,,0x1402a2bb0
 0x14039a010,merged,,0x1402e40d0
 0x14039a020,merged,,0x1402a2bd0
-0x14039a030,todo,,
+0x14039a030,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14039a040,todo,,
 0x14039a090,todo,,
 0x14039a210,todo,,
@@ -6277,11 +6277,11 @@ address,status,rust_path,note
 0x14039c150,generated,,
 0x14039c1d0,generated,,
 0x14039c230,todo,,
-0x14039c250,todo,,
+0x14039c250,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14039c260,merged,,0x1402a2bb0
 0x14039c270,merged,,0x1402e40d0
 0x14039c280,merged,,0x1402a2bd0
-0x14039c290,todo,,
+0x14039c290,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14039c2a0,todo,,
 0x14039c2b0,todo,,
 0x14039c2c0,dropped,,nothing in the executable refers to it
@@ -6463,7 +6463,7 @@ address,status,rust_path,note
 0x1403aad50,ported,f4_forms::landscape::GroundTexture,
 0x1403aad80,ported,f4_forms::landscape::GroundTexture,
 0x1403aae50,ported,f4_forms::landscape::GroundTexture,
-0x1403ab150,todo,,
+0x1403ab150,ported,f4_forms::landscape::GroundTexture::link,crates/f4-oracle/tests/record_values/landscape.rs::landscape_means_the_same
 0x1403ab460,todo,,
 0x1403ab480,todo,,
 0x1403ab490,dropped,,nothing in the executable refers to it
@@ -6490,11 +6490,11 @@ address,status,rust_path,note
 0x1403abbd0,dropped,,nothing in the executable refers to it
 0x1403abc70,dropped,,nothing in the executable refers to it
 0x1403abd40,todo,,
-0x1403abde0,todo,,
+0x1403abde0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403abdf0,merged,,0x1402a2bb0
 0x1403abe00,merged,,0x1402a2bc0
 0x1403abe10,merged,,0x1402a2bd0
-0x1403abe20,todo,,
+0x1403abe20,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1403abe30,dropped,,nothing in the executable refers to it
 0x1403abe50,merged,,0x1400254e0
 0x1403abf80,merged,,0x140025760
@@ -11166,13 +11166,13 @@ address,status,rust_path,note
 0x140488410,dropped,,nothing in the executable refers to it
 0x140488450,dropped,,nothing in the executable refers to it
 0x140488470,ported,f4_forms::water::WaterLook,
-0x1404885d0,todo,,
+0x1404885d0,ported,f4_forms::water::Water::read,crates/f4-oracle/tests/record_values/water.rs::water_means_the_same
 0x140489ba0,ported,f4_forms::water::Water,
 0x140489cd0,generated,,
 0x140489e30,ported,f4_forms::water::Water,
 0x140489ef0,ported,f4_forms::water::Water,
 0x14048a400,dropped,,nothing in the executable refers to it
-0x14048a470,todo,,
+0x14048a470,ported,f4_forms::water::Water::link,crates/f4-oracle/tests/record_values/water.rs::water_means_the_same
 0x14048a6c0,todo,,
 0x14048a6e0,dropped,,nothing in the executable refers to it
 0x14048a700,todo,,
@@ -11208,11 +11208,11 @@ address,status,rust_path,note
 0x14048b890,generated,,
 0x14048b900,generated,,
 0x14048b960,generated,,
-0x14048b9b0,todo,,
+0x14048b9b0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14048b9c0,merged,,0x1402a2bb0
 0x14048b9d0,merged,,0x1403738c0
 0x14048b9e0,merged,,0x1402a2bd0
-0x14048b9f0,todo,,
+0x14048b9f0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14048ba00,dropped,,nothing in the executable refers to it
 0x14048ba10,dropped,,nothing in the executable refers to it
 0x14048bd70,dropped,,nothing in the executable refers to it
@@ -11225,7 +11225,7 @@ address,status,rust_path,note
 0x14048c280,dropped,,nothing in the executable refers to it
 0x14048c2b0,ported,f4_scene::sky::clouds::drawn_as,crates/f4-oracle/tests/sky/moment.rs::changes_of_the_weather_look_the_same
 0x14048c2f0,ported,f4_forms::weather::Weather,
-0x14048d330,todo,,
+0x14048d330,ported,f4_forms::weather::Weather::link,crates/f4-oracle/tests/record_values/weather.rs::weather_means_the_same
 0x14048d700,ported,f4_forms::weather::Weather,
 0x14048d960,ported,f4_forms::weather::Weather,
 0x14048d9f0,todo,,
@@ -11265,7 +11265,7 @@ address,status,rust_path,note
 0x14048efb0,dropped,,nothing in the executable refers to it
 0x14048eff0,dropped,,nothing in the executable refers to it
 0x14048f030,generated,,
-0x14048f090,todo,,
+0x14048f090,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14048f0a0,merged,,0x1402a2bb0
 0x14048f0b0,dropped,,nothing in the executable refers to it
 0x14048f0c0,dropped,,nothing in the executable refers to it
@@ -11273,7 +11273,7 @@ address,status,rust_path,note
 0x14048f0e0,dropped,,nothing in the executable refers to it
 0x14048f0f0,merged,,0x1403738c0
 0x14048f100,merged,,0x1402a2bd0
-0x14048f110,todo,,
+0x14048f110,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14048f120,dropped,,nothing in the executable refers to it
 0x14048f150,dropped,,nothing in the executable refers to it
 0x14048f1b0,merged,,0x140025760
@@ -11620,7 +11620,7 @@ address,status,rust_path,note
 0x14049e970,dropped,,nothing in the executable refers to it
 0x14049e9e0,ported,f4_forms::acoustics::AcousticSpace,
 0x14049ea10,ported,f4_forms::acoustics::AcousticSpace,
-0x14049ecf0,todo,,
+0x14049ecf0,ported,f4_forms::acoustics::AcousticSpace::link,crates/f4-oracle/tests/record_values/acoustics.rs::acoustics_mean_the_same
 0x14049edf0,todo,,
 0x14049ee20,todo,,
 0x14049ee30,dropped,,nothing in the executable refers to it
@@ -11639,11 +11639,11 @@ address,status,rust_path,note
 0x14049f130,generated,,
 0x14049f1a0,generated,,
 0x14049f200,todo,,
-0x14049f290,todo,,
+0x14049f290,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14049f2a0,merged,,0x1402a2bb0
 0x14049f2b0,merged,,0x1402cb0a0
 0x14049f2c0,merged,,0x1402a2bd0
-0x14049f2d0,todo,,
+0x14049f2d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14049f2e0,dropped,,nothing in the executable refers to it
 0x14049f2f0,dropped,,nothing in the executable refers to it
 0x14049f300,dropped,,nothing in the executable refers to it
@@ -11746,7 +11746,7 @@ address,status,rust_path,note
 0x1404a2d50,generated,,
 0x1404a2dd0,ported,f4_forms::camera::CameraShot,
 0x1404a2e20,ported,f4_forms::camera::CameraShot,
-0x1404a2e40,todo,,
+0x1404a2e40,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/cameras.rs::cameras_and_images_mean_the_same
 0x1404a2e80,ported,f4_forms::camera::CameraShot::read,
 0x1404a3100,ported,f4_gameplay::camera::shot::Shots::begin,crates/f4-oracle/tests/cameras/shots.rs::shots_follow_people
 0x1404a34c0,dropped,,"Only reads or sets one value, or calls one function"
@@ -11818,7 +11818,7 @@ address,status,rust_path,note
 0x1404a6c00,todo,,
 0x1404a6c70,generated,,
 0x1404a6d00,ported,f4_forms::physics::CollisionLayer::read,
-0x1404a70c0,todo,,
+0x1404a70c0,ported,f4_forms::physics::CollisionLayer::link,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
 0x1404a7290,ported,f4_forms::physics::CollisionLayer,
 0x1404a72c0,todo,,
 0x1404a72d0,ported,f4_scene::collision::layers::layers,crates/f4-oracle/tests/havok/filters.rs::plugins_say_what_collides
@@ -11854,12 +11854,12 @@ address,status,rust_path,note
 0x1404a8070,dropped,,nothing in the executable refers to it
 0x1404a80f0,dropped,,nothing in the executable refers to it
 0x1404a8150,dropped,,only functions and tables that nothing uses refer to it
-0x1404a81e0,todo,,
+0x1404a81e0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404a81f0,merged,,0x1402a2bb0
 0x1404a8200,generated,,
 0x1404a8260,merged,,0x1402a2bc0
 0x1404a8270,merged,,0x1402a2bd0
-0x1404a8280,todo,,
+0x1404a8280,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404a8290,dropped,,nothing in the executable refers to it
 0x1404a82b0,dropped,,nothing in the executable refers to it
 0x1404a82d0,dropped,,nothing in the executable refers to it
@@ -11888,11 +11888,11 @@ address,status,rust_path,note
 0x1404a8c40,generated,,
 0x1404a8cb0,generated,,
 0x1404a8d30,todo,,
-0x1404a8dd0,todo,,
+0x1404a8dd0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404a8de0,merged,,0x1402a2bb0
 0x1404a8df0,merged,,0x1402a2bc0
 0x1404a8e00,merged,,0x1402a2bd0
-0x1404a8e10,todo,,
+0x1404a8e10,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404a8e20,dropped,,changes are a list that the next stage reads; nobody is called
 0x1404a8e50,dropped,,changes are a list that the next stage reads; nobody is called
 0x1404a8e80,ported,f4_forms::list::DefaultObjects,
@@ -11924,7 +11924,7 @@ address,status,rust_path,note
 0x1404aa020,dropped,,nothing in the executable refers to it
 0x1404aa060,ported,f4_forms::footstep::Footstep,
 0x1404aa0c0,ported,f4_forms::footstep::Footstep,
-0x1404aa330,todo,,
+0x1404aa330,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/simple.rs::small_records_mean_the_same
 0x1404aa3a0,dropped,,nothing in the executable refers to it
 0x1404aa3d0,dropped,,nothing in the executable refers to it
 0x1404aa410,dropped,,nothing in the executable refers to it
@@ -11934,18 +11934,18 @@ address,status,rust_path,note
 0x1404aa500,generated,,
 0x1404aa570,generated,,
 0x1404aa5e0,todo,,
-0x1404aa660,todo,,
+0x1404aa660,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404aa670,merged,,0x1402a2bb0
 0x1404aa680,merged,,0x1402e40d0
 0x1404aa690,merged,,0x1402a2bd0
-0x1404aa6a0,todo,,
+0x1404aa6a0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404aa6b0,dropped,,only functions and tables that nothing uses refer to it
 0x1404aa6c0,dropped,,nothing in the executable refers to it
 0x1404aa6d0,ported,f4_forms::footstep::FootstepSet,
 0x1404aa740,ported,f4_gameplay::impact::step::impacts,crates/f4-oracle/tests/impacts/steps.rs::steps_match
 0x1404aa7a0,ported,f4_forms::footstep::FootstepSet,
 0x1404aa850,ported,f4_forms::footstep::FootstepSet,
-0x1404aac10,todo,,
+0x1404aac10,ported,f4_forms::footstep::FootstepSet::link,crates/f4-oracle/tests/record_values/simple.rs::small_records_mean_the_same
 0x1404aad90,dropped,,nothing in the executable refers to it
 0x1404aaee0,todo,,
 0x1404ab0a0,dropped,,only functions and tables that nothing uses refer to it
@@ -11965,11 +11965,11 @@ address,status,rust_path,note
 0x1404ab580,dropped,,nothing in the executable refers to it
 0x1404ab5c0,dropped,,nothing in the executable refers to it
 0x1404ab5f0,generated,,
-0x1404ab650,todo,,
+0x1404ab650,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404ab660,merged,,0x1402a2bb0
 0x1404ab670,merged,,0x1402e40d0
 0x1404ab680,merged,,0x1402a2bd0
-0x1404ab690,todo,,
+0x1404ab690,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404ab6a0,dropped,,nothing in the executable refers to it
 0x1404ab6f0,dropped,,nothing in the executable refers to it
 0x1404ab820,dropped,,nothing in the executable refers to it
@@ -11978,7 +11978,7 @@ address,status,rust_path,note
 0x1404ab970,dropped,,nothing in the executable refers to it
 0x1404ab9d0,ported,f4_forms::impact::Impact,
 0x1404aba30,ported,f4_forms::impact::Impact,
-0x1404abee0,todo,,
+0x1404abee0,ported,f4_forms::impact::Impact::link,crates/f4-oracle/tests/record_values/effects.rs::looks_mean_the_same
 0x1404ac130,todo,,
 0x1404ac150,ported,f4_gameplay::impact::step::StepEffects::most_distance_of,crates/f4-oracle/tests/impacts/steps.rs::distances_of_steps_match
 0x1404ac180,ported,f4_gameplay::impact::Contact::effect_direction,crates/f4-oracle/tests/impacts/choice.rs::directions_of_effects_match
@@ -12010,7 +12010,7 @@ address,status,rust_path,note
 0x1404ac7b0,todo,,
 0x1404ac810,dropped,,nothing in the executable refers to it
 0x1404ac860,todo,,
-0x1404ac980,todo,,
+0x1404ac980,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/effects.rs::sets_of_impacts_mean_the_same
 0x1404aca30,ported,f4_forms::impact::ImpactSet::read,
 0x1404acd20,ported,f4_gameplay::impact::impact_on,untested: read only
 0x1404acde0,ported,f4_gameplay::impact::impact_on,crates/f4-oracle/tests/impacts/choice.rs::impacts_of_all_materials_match
@@ -12113,9 +12113,9 @@ address,status,rust_path,note
 0x1404b01a0,generated,,
 0x1404b0210,generated,,
 0x1404b0270,generated,,
-0x1404b02d0,todo,,
+0x1404b02d0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x1404b03b0,ported,f4_forms::list::FormList::read,
-0x1404b0650,todo,,
+0x1404b0650,ported,f4_forms::list::FormList::link,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x1404b07c0,todo,,
 0x1404b0880,todo,,
 0x1404b08e0,todo,,
@@ -12141,11 +12141,11 @@ address,status,rust_path,note
 0x1404b1490,generated,,
 0x1404b1500,generated,,
 0x1404b15a0,generated,,
-0x1404b1650,todo,,
+0x1404b1650,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b1660,merged,,0x1402a2bb0
 0x1404b1670,merged,,0x1402a2bc0
 0x1404b1680,merged,,0x1402a2bd0
-0x1404b1690,todo,,
+0x1404b1690,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b16a0,ported,f4_forms::material::CoverMaterial,
 0x1404b1720,todo,,
 0x1404b17a0,ported,f4_forms::material::CoverMaterial,
@@ -12186,19 +12186,19 @@ address,status,rust_path,note
 0x1404b2ca0,generated,,
 0x1404b2cf0,generated,,
 0x1404b2d60,generated,,
-0x1404b2dc0,todo,,
+0x1404b2dc0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b2dd0,merged,,0x1402a2bb0
 0x1404b2de0,dropped,,only functions and tables that nothing uses refer to it
 0x1404b2df0,merged,,0x1402a2bc0
 0x1404b2e00,merged,,0x1402a2bd0
-0x1404b2e10,todo,,
+0x1404b2e10,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b2e20,dropped,,nothing in the executable refers to it
 0x1404b2e30,todo,,
 0x1404b2eb0,todo,,
 0x1404b2fa0,ported,f4_forms::physics::MaterialType,
 0x1404b3020,ported,f4_forms::physics::MaterialType::read,
-0x1404b33a0,todo,,
-0x1404b3520,todo,,
+0x1404b33a0,ported,f4_forms::physics::MaterialType::link,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
+0x1404b3520,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
 0x1404b3540,todo,,
 0x1404b3570,todo,,
 0x1404b3580,todo,,
@@ -12225,12 +12225,12 @@ address,status,rust_path,note
 0x1404b40a0,dropped,,nothing in the executable refers to it
 0x1404b4100,dropped,,nothing in the executable refers to it
 0x1404b4160,dropped,,only functions and tables that nothing uses refer to it
-0x1404b41f0,todo,,
+0x1404b41f0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b4200,merged,,0x1402a2bb0
 0x1404b4210,generated,,
 0x1404b4270,merged,,0x1402e40d0
 0x1404b4280,merged,,0x1402a2bd0
-0x1404b4290,todo,,
+0x1404b4290,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b42a0,dropped,,nothing in the executable refers to it
 0x1404b42c0,dropped,,nothing in the executable refers to it
 0x1404b42e0,dropped,,only functions and tables that nothing uses refer to it
@@ -12260,18 +12260,18 @@ address,status,rust_path,note
 0x1404b4b50,generated,,
 0x1404b4bc0,todo,,
 0x1404b4c50,todo,,
-0x1404b4ce0,todo,,
+0x1404b4ce0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b4cf0,merged,,0x1402a2bb0
 0x1404b4d00,merged,,0x140304e60
 0x1404b4d10,merged,,0x1402a2bd0
-0x1404b4d20,todo,,
+0x1404b4d20,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b4d30,dropped,,nothing in the executable refers to it
 0x1404b4d50,dropped,,nothing in the executable refers to it
 0x1404b4db0,dropped,,nothing in the executable refers to it
 0x1404b4df0,ported,f4_forms::message::Message,
 0x1404b4e90,todo,,
 0x1404b4f10,ported,f4_forms::message::Message,
-0x1404b5310,todo,,
+0x1404b5310,ported,f4_forms::message::Message::link,crates/f4-oracle/tests/record_values/head_parts.rs::head_parts_messages_and_markers_mean_the_same
 0x1404b5410,ported,f4_forms::message::Message,
 0x1404b5490,ported,f4_forms::message::Message,
 0x1404b54b0,ported,f4_forms::message::Message,
@@ -12299,13 +12299,13 @@ address,status,rust_path,note
 0x1404b63a0,dropped,,nothing in the executable refers to it
 0x1404b6440,dropped,,nothing in the executable refers to it
 0x1404b6510,generated,,
-0x1404b6570,todo,,
+0x1404b6570,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b6580,merged,,0x1402a2bb0
 0x1404b6590,dropped,,nothing in the executable refers to it
 0x1404b65a0,dropped,,only functions and tables that nothing uses refer to it
 0x1404b65b0,merged,,0x1402a2bc0
 0x1404b65c0,merged,,0x1402a2bd0
-0x1404b65d0,todo,,
+0x1404b65d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404b65e0,dropped,,nothing in the executable refers to it
 0x1404b6600,dropped,,nothing in the executable refers to it
 0x1404b6630,dropped,,nothing in the executable refers to it
@@ -12315,7 +12315,7 @@ address,status,rust_path,note
 0x1404b68f0,dropped,,nothing in the executable refers to it
 0x1404b6930,ported,f4_forms::music::MusicTrackKind,
 0x1404b69c0,ported,f4_forms::music::MusicTrackKind,
-0x1404b6b60,todo,,
+0x1404b6b60,ported,f4_forms::music::MusicTrack::link,crates/f4-oracle/tests/record_values/music.rs::music_means_the_same
 0x1404b6ca0,todo,,
 0x1404b6e10,todo,,
 0x1404b6f00,todo,,
@@ -12429,7 +12429,7 @@ address,status,rust_path,note
 0x1404ba1a0,todo,,
 0x1404ba1d0,ported,f4_forms::music::MusicTrack,
 0x1404ba1f0,todo,,
-0x1404ba280,todo,,
+0x1404ba280,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/music.rs::music_means_the_same
 0x1404ba2a0,ported,f4_forms::music::MusicTrack,
 0x1404ba2b0,ported,f4_forms::music::MusicTrack,
 0x1404ba380,dropped,,nothing in the executable refers to it
@@ -12444,7 +12444,7 @@ address,status,rust_path,note
 0x1404ba6a0,dropped,,nothing in the executable refers to it
 0x1404ba6e0,dropped,,nothing in the executable refers to it
 0x1404ba730,ported,f4_forms::music::MusicTrack,
-0x1404ba9d0,todo,,
+0x1404ba9d0,ported,f4_forms::music::MusicTrack::link,crates/f4-oracle/tests/record_values/music.rs::music_means_the_same
 0x1404baa10,ported,f4_forms::music::MusicTrack,
 0x1404baae0,todo,,
 0x1404bab00,todo,,
@@ -12470,11 +12470,11 @@ address,status,rust_path,note
 0x1404bb000,dropped,,nothing in the executable refers to it
 0x1404bb060,dropped,,only functions and tables that nothing uses refer to it
 0x1404bb110,dropped,,nothing in the executable refers to it
-0x1404bb1a0,todo,,
+0x1404bb1a0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bb1b0,merged,,0x1402a2bb0
 0x1404bb1c0,merged,,0x1402cb0a0
 0x1404bb1d0,merged,,0x1402a2bd0
-0x1404bb1e0,todo,,
+0x1404bb1e0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bb1f0,dropped,,nothing in the executable refers to it
 0x1404bb200,dropped,,nothing in the executable refers to it
 0x1404bb220,todo,,
@@ -12488,7 +12488,7 @@ address,status,rust_path,note
 0x1404bb890,todo,,
 0x1404bb930,ported,f4_forms::music::MusicType,
 0x1404bb990,ported,f4_forms::music::MusicType,
-0x1404bbc70,todo,,
+0x1404bbc70,ported,f4_forms::music::MusicType::link,crates/f4-oracle/tests/record_values/music.rs::music_means_the_same
 0x1404bbdc0,todo,,
 0x1404bbdf0,todo,,
 0x1404bbe30,dropped,,only functions and tables that nothing uses refer to it
@@ -12512,12 +12512,12 @@ address,status,rust_path,note
 0x1404bc460,todo,,
 0x1404bc470,dropped,,only functions and tables that nothing uses refer to it
 0x1404bc480,todo,,
-0x1404bc490,todo,,
+0x1404bc490,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bc4a0,merged,,0x1402a2bb0
 0x1404bc4b0,dropped,,nothing in the executable refers to it
 0x1404bc4c0,merged,,0x1402cb0a0
 0x1404bc4d0,merged,,0x1402a2bd0
-0x1404bc4e0,todo,,
+0x1404bc4e0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bc4f0,dropped,,nothing in the executable refers to it
 0x1404bc500,dropped,,nothing in the executable refers to it
 0x1404bc510,dropped,,nothing in the executable refers to it
@@ -12531,7 +12531,7 @@ address,status,rust_path,note
 0x1404bc790,dropped,,nothing in the executable refers to it
 0x1404bc810,ported,f4_forms::acoustics::Reverb,
 0x1404bc840,ported,f4_forms::acoustics::Reverb,
-0x1404bcab0,todo,,
+0x1404bcab0,ported,f4_forms::acoustics::Reverb::link,crates/f4-oracle/tests/record_values/acoustics.rs::acoustics_mean_the_same
 0x1404bcae0,dropped,,nothing in the executable refers to it
 0x1404bcb60,dropped,,nothing in the executable refers to it
 0x1404bcb70,todo,,
@@ -12554,15 +12554,15 @@ address,status,rust_path,note
 0x1404bcde0,generated,,
 0x1404bce50,generated,,
 0x1404bcec0,todo,,
-0x1404bcf50,todo,,
+0x1404bcf50,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bcf60,merged,,0x1402a2bb0
 0x1404bcf70,merged,,0x1402cb0a0
 0x1404bcf80,merged,,0x1402a2bd0
-0x1404bcf90,todo,,
+0x1404bcf90,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bcfa0,ported,f4_forms::sound::SoundCategory,
 0x1404bd050,dropped,,nothing in the executable refers to it
 0x1404bd0b0,ported,f4_forms::sound::SoundCategory::read,
-0x1404bd420,todo,,
+0x1404bd420,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/sounds.rs::sound_categories_and_outputs_mean_the_same
 0x1404bd4f0,ported,f4_forms::sound::SoundCategory,
 0x1404bd520,todo,,
 0x1404bd570,todo,,
@@ -12603,11 +12603,11 @@ address,status,rust_path,note
 0x1404be020,dropped,,nothing in the executable refers to it
 0x1404be080,dropped,,nothing in the executable refers to it
 0x1404be0b0,generated,,
-0x1404be110,todo,,
+0x1404be110,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404be120,merged,,0x1402a2bb0
 0x1404be130,merged,,0x1402cb0a0
 0x1404be140,merged,,0x1402a2bd0
-0x1404be150,todo,,
+0x1404be150,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404be160,dropped,,nothing in the executable refers to it
 0x1404be170,dropped,,nothing in the executable refers to it
 0x1404be1a0,merged,,0x1409e4380
@@ -12615,12 +12615,12 @@ address,status,rust_path,note
 0x1404be700,generated,,
 0x1404be780,merged,,0x140026ac0
 0x1404be970,generated,,
-0x1404be990,todo,,
+0x1404be990,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/sounds.rs::sounds_mean_the_same
 0x1404bea00,ported,f4_forms::sound::Sound::read,
 0x1404bea80,todo,,
 0x1404bea90,dropped,,nothing in the executable refers to it
 0x1404bead0,dropped,,nothing in the executable refers to it
-0x1404beb20,todo,,
+0x1404beb20,ported,f4_forms::sound::Sound::link,crates/f4-oracle/tests/record_values/sounds.rs::sounds_mean_the_same
 0x1404beb60,ported,f4_forms::sound::Sound,
 0x1404bec30,ported,f4_forms::sound::Sound,
 0x1404bf030,todo,,
@@ -12653,14 +12653,14 @@ address,status,rust_path,note
 0x1404bf810,dropped,,nothing in the executable refers to it
 0x1404bf870,dropped,,only functions and tables that nothing uses refer to it
 0x1404bf910,dropped,,only functions and tables that nothing uses refer to it
-0x1404bf9a0,todo,,
+0x1404bf9a0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bf9b0,merged,,0x1402a2bb0
 0x1404bf9c0,dropped,,nothing in the executable refers to it
 0x1404bf9d0,dropped,,nothing in the executable refers to it
 0x1404bf9e0,dropped,,nothing in the executable refers to it
 0x1404bf9f0,merged,,0x1402cb0a0
 0x1404bfa00,merged,,0x1402a2bd0
-0x1404bfa10,todo,,
+0x1404bfa10,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404bfa20,dropped,,nothing in the executable refers to it
 0x1404bfa30,dropped,,nothing in the executable refers to it
 0x1404bfa40,dropped,,nothing in the executable refers to it
@@ -12669,7 +12669,7 @@ address,status,rust_path,note
 0x1404bfb90,ported,f4_forms::sound::SoundOutput,
 0x1404bfbe0,dropped,,nothing in the executable refers to it
 0x1404bfc30,ported,f4_forms::sound::SoundOutput,
-0x1404c00b0,todo,,
+0x1404c00b0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/sounds.rs::sound_categories_and_outputs_mean_the_same
 0x1404c0120,ported,f4_forms::sound::SoundOutput,
 0x1404c01b0,todo,,
 0x1404c0220,todo,,
@@ -12714,11 +12714,11 @@ address,status,rust_path,note
 0x1404c14d0,generated,,
 0x1404c1560,dropped,,nothing in the executable refers to it
 0x1404c15f0,todo,,
-0x1404c16c0,todo,,
+0x1404c16c0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404c16d0,merged,,0x1402a2bb0
 0x1404c16e0,merged,,0x1402cb0a0
 0x1404c16f0,merged,,0x1402a2bd0
-0x1404c1700,todo,,
+0x1404c1700,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404c1710,dropped,,nothing in the executable refers to it
 0x1404c1720,dropped,,nothing in the executable refers to it
 0x1404c1730,dropped,,nothing in the executable refers to it
@@ -12739,7 +12739,7 @@ address,status,rust_path,note
 0x1404c19f0,dropped,,nothing in the executable refers to it
 0x1404c1a40,ported,f4_forms::sound::SoundFiles,
 0x1404c1ac0,generated,,
-0x1404c1b70,todo,,
+0x1404c1b70,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/sounds.rs::sounds_mean_the_same
 0x1404c1c10,ported,f4_forms::sound::Sound::read,
 0x1404c1f00,dropped,,nothing in the executable refers to it
 0x1404c1f40,todo,,
@@ -12788,7 +12788,7 @@ address,status,rust_path,note
 0x1404c2d70,todo,,
 0x1404c2ea0,todo,,
 0x1404c2f40,ported,f4_forms::material::TextureSet,
-0x1404c2fb0,todo,,
+0x1404c2fb0,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/effects.rs::looks_mean_the_same
 0x1404c30a0,ported,f4_forms::material::TextureSet,
 0x1404c3460,todo,,
 0x1404c3470,todo,,
@@ -12828,11 +12828,11 @@ address,status,rust_path,note
 0x1404c4720,dropped,,only functions and tables that nothing uses refer to it
 0x1404c4780,dropped,,nothing in the executable refers to it
 0x1404c47e0,generated,,
-0x1404c4830,todo,,
+0x1404c4830,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404c4840,merged,,0x1402a2bb0
 0x1404c4850,merged,,0x1402a2bc0
 0x1404c4860,merged,,0x1402a2bd0
-0x1404c4870,todo,,
+0x1404c4870,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404c4880,todo,,
 0x1404c4890,todo,,
 0x1404c48a0,dropped,,nothing in the executable refers to it
@@ -13543,11 +13543,11 @@ address,status,rust_path,note
 0x1404df560,generated,,
 0x1404df5c0,generated,,
 0x1404df640,dropped,,a form that knows its name answers with it; Forms::named and FormRef::name do that here
-0x1404df660,todo,,
+0x1404df660,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404df670,merged,,0x1402a2bb0
 0x1404df680,merged,,0x1402a2bc0
 0x1404df690,merged,,0x1402a2bd0
-0x1404df6a0,todo,,
+0x1404df6a0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404df6b0,dropped,,a form that knows its name answers with it; Forms::named and FormRef::name do that here
 0x1404df740,dropped,,nothing in the executable refers to it
 0x1404df790,dropped,,nothing in the executable refers to it
@@ -13556,7 +13556,7 @@ address,status,rust_path,note
 0x1404df870,ported,f4_forms::message::LoadingScreen,
 0x1404df880,ported,f4_forms::message::LoadingScreen,
 0x1404df910,ported,f4_forms::message::LoadingScreen,
-0x1404dfdd0,todo,,
+0x1404dfdd0,ported,f4_forms::message::LoadingScreen::link,crates/f4-oracle/tests/record_values/loading_screens.rs::loading_screens_and_collections_mean_the_same
 0x1404dff40,todo,,
 0x1404dff60,todo,,
 0x1404dff70,todo,,
@@ -13578,11 +13578,11 @@ address,status,rust_path,note
 0x1404e0420,dropped,,nothing in the executable refers to it
 0x1404e0480,todo,,
 0x1404e0500,todo,,
-0x1404e0590,todo,,
+0x1404e0590,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404e05a0,merged,,0x1402a2bb0
 0x1404e05b0,merged,,0x1402a2bc0
 0x1404e05c0,merged,,0x1402a2bd0
-0x1404e05d0,todo,,
+0x1404e05d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404e05e0,dropped,,nothing in the executable refers to it
 0x1404e0600,dropped,,nothing in the executable refers to it
 0x1404e0640,dropped,,nothing in the executable refers to it
@@ -13692,7 +13692,7 @@ address,status,rust_path,note
 0x1404e65e0,dropped,,nothing in the executable refers to it
 0x1404e66b0,dropped,,nothing in the executable refers to it
 0x1404e6790,generated,,
-0x1404e6810,todo,,
+0x1404e6810,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404e6820,merged,,0x1402a2bb0
 0x1404e6830,dropped,,nothing in the executable refers to it
 0x1404e6840,dropped,,nothing in the executable refers to it
@@ -13706,7 +13706,7 @@ address,status,rust_path,note
 0x1404e68c0,dropped,,nothing in the executable refers to it
 0x1404e68d0,merged,,0x140304e60
 0x1404e68e0,merged,,0x1402a2bd0
-0x1404e68f0,todo,,
+0x1404e68f0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1404e6900,dropped,,nothing in the executable refers to it
 0x1404e6910,dropped,,nothing in the executable refers to it
 0x1404e6920,dropped,,nothing in the executable refers to it
@@ -16368,11 +16368,11 @@ address,status,rust_path,note
 0x1405595d0,generated,,
 0x140559640,generated,,
 0x1405596f0,generated,,
-0x140559740,todo,,
+0x140559740,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140559750,merged,,0x1402a2bb0
 0x140559760,merged,,0x140304e60
 0x140559770,merged,,0x1402a2bd0
-0x140559780,todo,,
+0x140559780,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140559790,dropped,,nothing in the executable refers to it
 0x1405597a0,dropped,,nothing in the executable refers to it
 0x1405597b0,dropped,,nothing in the executable refers to it
@@ -16384,7 +16384,7 @@ address,status,rust_path,note
 0x1405598f0,todo,,
 0x140559ae0,dropped,,nothing in the executable refers to it
 0x140559b40,ported,f4_forms::sound::PlacedSound,
-0x140559d60,todo,,
+0x140559d60,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/effects.rs::effects_mean_the_same
 0x140559de0,ported,f4_forms::sound::PlacedSound,
 0x140559e00,todo,,
 0x140559e20,todo,,
@@ -16405,11 +16405,11 @@ address,status,rust_path,note
 0x14055a440,generated,,
 0x14055a4b0,generated,,
 0x14055a510,todo,,
-0x14055a590,todo,,
+0x14055a590,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14055a5a0,merged,,0x1402a2bb0
 0x14055a5b0,merged,,0x1402cb0a0
 0x14055a5c0,merged,,0x1402a2bd0
-0x14055a5d0,todo,,
+0x14055a5d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14055a5e0,dropped,,nothing in the executable refers to it
 0x14055a6c0,dropped,,nothing in the executable refers to it
 0x14055a720,dropped,,nothing in the executable refers to it
@@ -16437,11 +16437,11 @@ address,status,rust_path,note
 0x14055ae60,generated,,
 0x14055aed0,generated,,
 0x14055af40,generated,,
-0x14055afc0,todo,,
+0x14055afc0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14055afd0,merged,,0x1402a2bb0
 0x14055afe0,merged,,0x140306bb0
 0x14055aff0,merged,,0x1402a2bd0
-0x14055b000,todo,,
+0x14055b000,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14055b010,todo,,
 0x14055b080,dropped,,nothing in the executable refers to it
 0x14055b0e0,ported,f4_forms::relationship::Association,
@@ -16455,11 +16455,11 @@ address,status,rust_path,note
 0x14055b620,generated,,
 0x14055b690,todo,,
 0x14055b730,generated,,
-0x14055b780,todo,,
+0x14055b780,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14055b790,merged,,0x1402a2bb0
-0x14055b7a0,todo,,
+0x14055b7a0,dropped,,no caller of `GetFormFactory` asks for it
 0x14055b7b0,merged,,0x1402a2bd0
-0x14055b7c0,todo,,
+0x14055b7c0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14055b7d0,dropped,,nothing in the executable refers to it
 0x14055b7f0,dropped,,nothing in the executable refers to it
 0x14055b830,dropped,,nothing in the executable refers to it
@@ -16472,7 +16472,7 @@ address,status,rust_path,note
 0x14055c250,dropped,,nothing in the executable refers to it
 0x14055c2a0,dropped,,nothing in the executable refers to it
 0x14055c2d0,ported,f4_forms::body::BodyPart,
-0x14055cae0,todo,,
+0x14055cae0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/body.rs::body_parts_mean_the_same
 0x14055d030,ported,f4_forms::body::find::BodyPart::can_be_crippled,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
 0x14055d060,ported,f4_scene::limbs::segments::ShownSegments::hide,crates/f4-oracle/tests/limbs/swapped.rs::limbs_come_off_the_same
 0x14055d0a0,ported,f4_scene::limbs::swap::heal,crates/f4-oracle/tests/limbs/drawn.rs::the_same_triangles_are_drawn
@@ -16523,7 +16523,7 @@ address,status,rust_path,note
 0x14055f130,ported,f4_forms::body::BodyParts,
 0x14055f140,ported,f4_forms::body::BodyParts,
 0x14055f160,ported,f4_forms::body::BodyParts,
-0x14055f510,todo,,
+0x14055f510,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/body.rs::body_parts_mean_the_same
 0x14055f570,ported,f4_forms::body::BodyParts,
 0x14055f600,ported,f4_forms::body::find::BodyParts::part,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
 0x14055f620,ported,f4_forms::body::find::BodyParts::part_with_condition,crates/f4-oracle/tests/races/bodies.rs::bodies_have_the_same_parts
@@ -16550,11 +16550,11 @@ address,status,rust_path,note
 0x140560060,dropped,,nothing in the executable refers to it
 0x1405600c0,generated,,
 0x140560120,generated,,
-0x140560170,todo,,
+0x140560170,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140560180,merged,,0x1402a2bb0
 0x140560190,merged,,0x140306bb0
 0x1405601a0,merged,,0x1402a2bd0
-0x1405601b0,todo,,
+0x1405601b0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405601c0,dropped,,nothing in the executable refers to it
 0x1405601d0,dropped,,only functions and tables that nothing uses refer to it
 0x1405601e0,dropped,,nothing in the executable refers to it
@@ -16563,7 +16563,7 @@ address,status,rust_path,note
 0x140560280,ported,f4_forms::dialogue::DialogueBranch,
 0x1405602a0,ported,f4_forms::dialogue::DialogueBranch,
 0x1405602b0,ported,f4_forms::dialogue::DialogueBranch,
-0x1405605a0,todo,,
+0x1405605a0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/simple.rs::small_records_mean_the_same
 0x140560620,todo,,
 0x140560680,todo,,
 0x140560750,todo,,
@@ -16580,7 +16580,7 @@ address,status,rust_path,note
 0x140560a40,generated,,
 0x140560ab0,todo,,
 0x140560b30,todo,,
-0x140560bb0,todo,,
+0x140560bb0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140560bc0,merged,,0x1402a2bb0
 0x140560bd0,dropped,,nothing in the executable refers to it
 0x140560be0,dropped,,nothing in the executable refers to it
@@ -16626,16 +16626,16 @@ address,status,rust_path,note
 0x140562380,ported,f4_forms::perk::Operand,
 0x1405623c0,ported,f4_forms::perk::answer::PerkChange::works_with,crates/f4-oracle/tests/races/perks.rs::old_records_name_values_alike
 0x140562490,ported,f4_forms::perk::Operand,
-0x1405624f0,todo,,
+0x1405624f0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x140562560,ported,f4_forms::perk::Operand,
-0x1405625c0,todo,,
+0x1405625c0,ported,f4_forms::perk::Perk::link,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x140562650,ported,f4_forms::perk::Operand,
-0x1405626b0,todo,,
+0x1405626b0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x140562720,ported,f4_forms::perk::Operand,
 0x140562780,ported,f4_forms::perk::answer::PerkChange::works_when_gained,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140562800,ported,f4_forms::perk::Operand,
 0x1405628a0,ported,f4_forms::perk::Operand,
-0x1405628f0,todo,,
+0x1405628f0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x140562990,ported,f4_forms::perk::Operand,
 0x140562b00,dropped,,nothing in the executable refers to it
 0x140562b30,dropped,,only functions and tables that nothing uses refer to it
@@ -16684,7 +16684,7 @@ address,status,rust_path,note
 0x1405638e0,dropped,,nothing in the executable refers to it
 0x1405638f0,dropped,,nothing in the executable refers to it
 0x140563900,dropped,,nothing in the executable refers to it
-0x140563910,todo,,
+0x140563910,dropped,,it does nothing: it only returns
 0x140563920,dropped,,nothing in the executable refers to it
 0x140563930,dropped,,nothing in the executable refers to it
 0x140563940,dropped,,nothing in the executable refers to it
@@ -16747,11 +16747,11 @@ address,status,rust_path,note
 0x140565d10,generated,,
 0x140565d70,dropped,,nothing in the executable refers to it
 0x140565db0,generated,,
-0x140565e50,todo,,
+0x140565e50,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140565e60,merged,,0x1402a2bb0
 0x140565e70,merged,,0x14055b7a0
 0x140565e80,merged,,0x1402a2bd0
-0x140565e90,todo,,
+0x140565e90,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140565ea0,dropped,,nothing in the executable refers to it
 0x140565ee0,dropped,,nothing in the executable refers to it
 0x140565f60,generated,,
@@ -16762,7 +16762,7 @@ address,status,rust_path,note
 0x140566280,ported,f4_forms::head::HeadPart,
 0x140566300,ported,f4_forms::head::HeadPart,
 0x1405663a0,ported,f4_forms::head::HeadPart,
-0x1405668c0,todo,,
+0x1405668c0,ported,f4_forms::finish::Forms::link_extra_parts,crates/f4-oracle/tests/record_values/head_parts.rs::head_parts_messages_and_markers_mean_the_same
 0x140566bc0,todo,,
 0x140566bd0,dropped,,nothing in the executable refers to it
 0x140566bf0,todo,,
@@ -16795,12 +16795,12 @@ address,status,rust_path,note
 0x140567560,generated,,
 0x1405675c0,todo,,
 0x140567600,todo,,
-0x140567610,todo,,
+0x140567610,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140567620,merged,,0x1402a2bb0
 0x140567630,dropped,,nothing in the executable refers to it
 0x140567640,merged,,0x14055b7a0
 0x140567650,merged,,0x1402a2bd0
-0x140567660,todo,,
+0x140567660,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140567670,dropped,,nothing in the executable refers to it
 0x1405676e0,dropped,,nothing in the executable refers to it
 0x140567720,dropped,,nothing in the executable refers to it
@@ -16823,13 +16823,13 @@ address,status,rust_path,note
 0x1405682c0,generated,,
 0x140568330,generated,,
 0x1405683a0,generated,,
-0x1405683f0,todo,,
+0x1405683f0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140568400,merged,,0x1402a2bb0
 0x140568410,dropped,,one flag of the form
 0x140568420,dropped,,nothing in the executable refers to it
 0x140568430,merged,,0x1402a2bc0
 0x140568440,merged,,0x1402a2bd0
-0x140568450,todo,,
+0x140568450,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140568460,generated,,
 0x140568480,generated,,
 0x1405684a0,dropped,,nothing in the executable refers to it
@@ -16843,11 +16843,11 @@ address,status,rust_path,note
 0x140568740,generated,,
 0x140568790,generated,,
 0x1405687d0,dropped,,tables that are made and freed with the program; whoever owns them has them as fields
-0x140568820,todo,,
-0x140568830,todo,,
+0x140568820,ported,f4_forms::keyword::Keyword,crates/f4-oracle/tests/record_values/labels.rs::keywords_mean_the_same
+0x140568830,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/labels.rs::keywords_mean_the_same
 0x140568900,ported,f4_forms::keyword::Keyword::read,
 0x140568cd0,ported,f4_forms::keyword::Keyword,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_are_of_the_same_kind
-0x140568cf0,todo,,
+0x140568cf0,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/labels.rs::keywords_mean_the_same
 0x140568f60,ported,f4_forms::keyword::Keyword,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_are_of_the_same_kind
 0x140568f70,ported,f4_forms::keyword::Keyword,crates/f4-oracle/tests/form_basics/keywords.rs::keywords_are_of_the_same_kind
 0x140568ff0,dropped,,"links to keywords are kept, not places in a list of their kind"
@@ -16889,12 +16889,12 @@ address,status,rust_path,note
 0x140569fc0,dropped,,nothing in the executable refers to it
 0x140569fd0,dropped,,nothing in the executable refers to it
 0x14056a030,dropped,,nothing in the executable refers to it
-0x14056a0d0,todo,,
+0x14056a0d0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14056a0e0,merged,,0x1402a2bb0
 0x14056a0f0,generated,,
 0x14056a150,merged,,0x1402a2bc0
 0x14056a160,merged,,0x1402a2bd0
-0x14056a170,todo,,
+0x14056a170,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14056a180,dropped,,nothing in the executable refers to it
 0x14056a210,generated,,
 0x14056a220,dropped,,nothing in the executable refers to it
@@ -16976,7 +16976,7 @@ address,status,rust_path,note
 0x14056c830,dropped,,MovementNames only has forms that are there
 0x14056c8b0,ported,f4_forms::movement::MovementType,
 0x14056c9a0,ported,f4_forms::movement::MovementType::read,
-0x14056cc20,todo,,
+0x14056cc20,ported,f4_forms::movement::names::MovementNames::new,crates/f4-oracle/tests/races/movements.rs::names_mean_the_same_movement_types
 0x14056cd20,ported,f4_forms::movement::read_speeds,
 0x14056cf30,ported,f4_forms::movement::names::MovementNames::get,crates/f4-oracle/tests/races/movements.rs::names_mean_the_same_movement_types
 0x14056cfe0,ported,f4_forms::race::movement::Way::usual,crates/f4-oracle/tests/races/movements.rs::races_move_at_the_same_speeds
@@ -17003,12 +17003,12 @@ address,status,rust_path,note
 0x14056dae0,dropped,,nothing in the executable refers to it
 0x14056db40,dropped,,nothing in the executable refers to it
 0x14056dba0,dropped,,only functions and tables that nothing uses refer to it
-0x14056dc40,todo,,
+0x14056dc40,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14056dc50,merged,,0x1402a2bb0
 0x14056dc60,generated,,
 0x14056dcc0,merged,,0x14055b7a0
 0x14056dcd0,merged,,0x1402a2bd0
-0x14056dce0,todo,,
+0x14056dce0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14056dcf0,dropped,,nothing in the executable refers to it
 0x14056dd10,dropped,,nothing in the executable refers to it
 0x14056dd30,dropped,,nothing in the executable refers to it
@@ -17033,7 +17033,7 @@ address,status,rust_path,note
 0x14056e440,todo,,
 0x14056e540,ported,f4_forms::item::Holotape,
 0x14056e560,ported,f4_forms::item::Holotape,
-0x14056e9b0,todo,,
+0x14056e9b0,dropped,,it does nothing: it only returns
 0x14056e9c0,ported,f4_forms::item::Holotape,
 0x14056ea70,todo,,
 0x14056ea90,todo,,
@@ -17058,11 +17058,11 @@ address,status,rust_path,note
 0x14056f050,generated,,
 0x14056f0c0,generated,,
 0x14056f120,generated,,
-0x14056f170,todo,,
+0x14056f170,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14056f180,merged,,0x1402a2bb0
 0x14056f190,merged,,0x1402ea3a0
 0x14056f1a0,merged,,0x1402a2bd0
-0x14056f1b0,todo,,
+0x14056f1b0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14056f1c0,dropped,,nothing in the executable refers to it
 0x14056f1e0,dropped,,nothing in the executable refers to it
 0x14056f220,dropped,,nothing in the executable refers to it
@@ -17076,25 +17076,25 @@ address,status,rust_path,note
 0x14056f540,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x14056f550,dropped,,nothing in the executable refers to it
 0x14056f5d0,dropped,,nothing in the executable refers to it
-0x14056f600,todo,,
+0x14056f600,ported,f4_forms::perk::Perk::link,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x14056f690,ported,f4_forms::perk::PerkEntry,
 0x14056f7b0,ported,f4_gameplay::progress::rank::gained,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x14056f830,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
-0x14056f8b0,todo,,
+0x14056f8b0,ported,f4_forms::perk::Perk::link,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x14056f940,ported,f4_forms::perk::PerkEntry,
 0x14056f9f0,ported,f4_gameplay::progress::rank::gained,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x14056fa50,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
 0x14056fae0,dropped,,nothing in the executable refers to it
 0x14056fb10,ported,f4_forms::perk::answer::PerkChange::holds,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x14056fe60,ported,f4_forms::perk::PerkChange,
-0x14056ff20,todo,,
+0x14056ff20,ported,f4_forms::perk::Perk::link,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x14056ffc0,ported,f4_forms::perk::PerkChange,
 0x140570230,dropped,,"entries are found by way of their perk, and need not know it"
 0x140570250,ported,f4_forms::perk::answer::PerkChange::id_for_scripts,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140570270,ported,f4_forms::perk::place::PerkPlace::things,crates/f4-oracle/tests/races/perks.rs::entries_work_for_the_same_and_answer_alike
 0x140570280,ported,f4_ai::perks::Perks::begin,crates/f4-oracle/tests/actor_values/perks.rs::ranks_come_and_go
 0x140570300,ported,f4_gameplay::progress::rank::lost,crates/f4-oracle/tests/progress.rs::ranks_begin_and_end_the_same
-0x140570360,todo,,
+0x140570360,ported,f4_forms::person::Person::read,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x1405703d0,dropped,,nothing in the executable refers to it
 0x1405703f0,ported,f4_forms::perk::Perk::default,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x1405704c0,generated,,
@@ -17103,7 +17103,7 @@ address,status,rust_path,note
 0x140570610,ported,f4_gameplay::progress::chain::circle,crates/f4-oracle/tests/progress.rs::chains_have_the_same_ranks
 0x1405706b0,ported,f4_forms::perk::Perk,
 0x1405706e0,ported,f4_forms::perk::Perk,
-0x1405707c0,todo,,
+0x1405707c0,ported,f4_forms::perk::Perk::link,crates/f4-oracle/tests/record_values/perks.rs::perks_mean_the_same
 0x140570900,ported,f4_forms::perk::Perk,
 0x140570d60,ported,f4_forms::perk::Perk,
 0x140570e60,dropped,,nothing in the executable refers to it
@@ -17191,14 +17191,14 @@ address,status,rust_path,note
 0x140573500,dropped,,nothing in the executable refers to it
 0x140573530,dropped,,nothing in the executable refers to it
 0x140573560,generated,,
-0x1405735d0,todo,,
+0x1405735d0,dropped,,it does nothing: it only returns
 0x1405735e0,generated,,
 0x140573630,generated,,
 0x140573680,generated,,
 0x140573690,dropped,,nothing in the executable refers to it
 0x1405736a0,dropped,,nothing in the executable refers to it
 0x1405736b0,generated,,
-0x140573730,todo,,
+0x140573730,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140573740,merged,,0x1402a2bb0
 0x140573750,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x140573760,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
@@ -17208,16 +17208,16 @@ address,status,rust_path,note
 0x1405737a0,dropped,,nothing in the executable refers to it
 0x1405737b0,merged,,0x140306bb0
 0x1405737c0,merged,,0x1402a2bd0
-0x1405737d0,todo,,
+0x1405737d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405737e0,dropped,,nothing in the executable refers to it
 0x1405737f0,dropped,,nothing in the executable refers to it
 0x140573800,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
 0x140573810,ported,f4_forms::perk::PerkEntry,
 0x140573820,dropped,,"PerkEffect and Operand are enums, so nothing asks for the class"
-0x140573830,todo,,
+0x140573830,dropped,,it does nothing: it only returns
 0x140573840,dropped,,nothing in the executable refers to it
 0x1405738b0,dropped,,nothing in the executable refers to it
-0x1405738f0,todo,,
+0x1405738f0,dropped,,it does nothing: it only says that all went well
 0x140573900,dropped,,nothing in the executable refers to it
 0x140573930,dropped,,nothing in the executable refers to it
 0x140573960,dropped,,nothing in the executable refers to it
@@ -17671,7 +17671,7 @@ address,status,rust_path,note
 0x140588250,todo,,
 0x140588380,ported,f4_forms::relationship::Relationship,
 0x1405883a0,ported,f4_forms::relationship::Relationship::read,
-0x1405885a0,todo,,
+0x1405885a0,ported,f4_forms::relationship::Relationship::link,crates/f4-oracle/tests/record_values/simple.rs::records_mean_the_same
 0x1405887b0,ported,f4_forms::relationship::Relationship,
 0x1405887c0,ported,f4_forms::relationship::Relationship,
 0x1405887e0,ported,f4_forms::relationship::Relationship,
@@ -17713,12 +17713,12 @@ address,status,rust_path,note
 0x140589d50,todo,,
 0x140589de0,dropped,,nothing in the executable refers to it
 0x140589e40,dropped,,only functions and tables that nothing uses refer to it
-0x140589ee0,todo,,
+0x140589ee0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140589ef0,merged,,0x1402a2bb0
 0x140589f00,generated,,
 0x140589f60,merged,,0x14055b7a0
 0x140589f70,merged,,0x1402a2bd0
-0x140589f80,todo,,
+0x140589f80,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x140589f90,dropped,,nothing in the executable refers to it
 0x140589fb0,dropped,,nothing in the executable refers to it
 0x140589fd0,dropped,,nothing in the executable refers to it
@@ -18065,7 +18065,7 @@ address,status,rust_path,note
 0x140598410,dropped,,nothing in the executable refers to it
 0x140598460,dropped,,only functions and tables that nothing uses refer to it
 0x1405984b0,ported,f4_forms::scene::Speech,
-0x140598740,todo,,
+0x140598740,ported,f4_forms::store::Table::get,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x1405988d0,generated,,
 0x140598980,todo,,
 0x140598a30,todo,,
@@ -18128,7 +18128,7 @@ address,status,rust_path,note
 0x14059b9a0,dropped,,nothing in the executable refers to it
 0x14059b9f0,dropped,,nothing in the executable refers to it
 0x14059ba40,ported,f4_forms::scene::ActionKind,
-0x14059bb30,todo,,
+0x14059bb30,ported,f4_forms::scene::ActionKind::link,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x14059bc40,dropped,,"the kind of an action is an enum, so nothing has to say it, or say that it does nothing"
 0x14059bc50,todo,,
 0x14059bd40,ported,f4_gameplay::scenes::packages::Company::start_packages,crates/f4-oracle/tests/talking_people/acting.rs::people_do_the_same_in_scenes
@@ -18162,7 +18162,7 @@ address,status,rust_path,note
 0x14059cc60,ported,f4_forms::scene::ActionKind,
 0x14059ccd0,dropped,,nothing in the executable refers to it
 0x14059ccf0,ported,f4_forms::scene::ActionKind,
-0x14059cf60,todo,,
+0x14059cf60,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/scenes.rs::scenes_mean_the_same
 0x14059cf90,todo,,
 0x14059cfe0,todo,,
 0x14059d080,ported,f4_forms::scene::ActionKind,
@@ -18318,11 +18318,11 @@ address,status,rust_path,note
 0x1405a1710,generated,,
 0x1405a1770,todo,,
 0x1405a17f0,todo,,
-0x1405a1810,todo,,
+0x1405a1810,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a1820,merged,,0x1402a2bb0
 0x1405a1830,merged,,0x14055b7a0
 0x1405a1840,merged,,0x1402a2bd0
-0x1405a1850,todo,,
+0x1405a1850,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a1860,todo,,
 0x1405a1880,ported,f4_forms::person::PersonSounds,
 0x1405a1a60,todo,,
@@ -18373,7 +18373,7 @@ address,status,rust_path,note
 0x1405a30a0,dropped,,nothing in the executable refers to it
 0x1405a30e0,todo,,
 0x1405a3180,generated,,
-0x1405a3210,todo,,
+0x1405a3210,ported,f4_forms::class::Class,"untested: gives the value of a setting and the first number for each skill, which each record replaces"
 0x1405a32b0,ported,f4_forms::class::Class::read,
 0x1405a3580,ported,f4_save::form::ChangedForm::write,crates/f4-save/src/form.rs::things_have_what_their_kind_saves
 0x1405a3590,ported,f4_save::form::ChangedForm::read,crates/f4-oracle/tests/save_people.rs::the_game_reads_the_same_forms
@@ -18395,11 +18395,11 @@ address,status,rust_path,note
 0x1405a3a90,generated,,
 0x1405a3b00,generated,,
 0x1405a3b60,generated,,
-0x1405a3bb0,todo,,
+0x1405a3bb0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a3bc0,merged,,0x1402a2bb0
 0x1405a3bd0,merged,,0x14055b7a0
 0x1405a3be0,merged,,0x1402a2bd0
-0x1405a3bf0,todo,,
+0x1405a3bf0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a3c00,todo,,
 0x1405a3c70,dropped,,nothing in the executable refers to it
 0x1405a3cd0,todo,,
@@ -18412,11 +18412,11 @@ address,status,rust_path,note
 0x1405a4130,generated,,
 0x1405a41a0,generated,,
 0x1405a4240,generated,,
-0x1405a4290,todo,,
+0x1405a4290,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a42a0,merged,,0x1402a2bb0
 0x1405a42b0,merged,,0x140304e60
 0x1405a42c0,merged,,0x1402a2bd0
-0x1405a42d0,todo,,
+0x1405a42d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a42e0,dropped,,nothing in the executable refers to it
 0x1405a4300,dropped,,nothing in the executable refers to it
 0x1405a4340,dropped,,nothing in the executable refers to it
@@ -18424,11 +18424,11 @@ address,status,rust_path,note
 0x1405a43a0,dropped,,nothing in the executable refers to it
 0x1405a4410,dropped,,nothing in the executable refers to it
 0x1405a4470,dropped,,nothing in the executable refers to it
-0x1405a44b0,todo,,
+0x1405a44b0,ported,f4_forms::person::Person::read,crates/f4-oracle/tests/record_values/people.rs::people_mean_the_same
 0x1405a4520,todo,,
 0x1405a45b0,todo,,
 0x1405a4630,ported,f4_forms::faction::Faction,
-0x1405a4700,todo,,
+0x1405a4700,ported,f4_forms::form::FormType::again,crates/f4-oracle/tests/record_values/simple.rs::more_records_mean_the_same
 0x1405a47c0,ported,f4_forms::faction::Faction::read,
 0x1405a4f10,ported,f4_forms::faction::Faction::read,
 0x1405a5260,todo,,
@@ -18505,13 +18505,13 @@ address,status,rust_path,note
 0x1405a7940,dropped,,nothing in the executable refers to it
 0x1405a79a0,dropped,,nothing in the executable refers to it
 0x1405a7a00,dropped,,only functions and tables that nothing uses refer to it
-0x1405a7aa0,todo,,
+0x1405a7aa0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a7ab0,merged,,0x1402a2bb0
 0x1405a7ac0,dropped,,nothing in the executable refers to it
 0x1405a7ad0,generated,,
 0x1405a7b40,merged,,0x14055b7a0
 0x1405a7b50,merged,,0x1402a2bd0
-0x1405a7b60,todo,,
+0x1405a7b60,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a7b70,dropped,,nothing in the executable refers to it
 0x1405a7b80,dropped,,nothing in the executable refers to it
 0x1405a7c30,generated,,
@@ -18574,7 +18574,7 @@ address,status,rust_path,note
 0x1405a9ce0,generated,,
 0x1405a9db0,dropped,,f4_forms::Forms has the editor ids
 0x1405a9dd0,dropped,,f4_forms::Forms has the editor ids
-0x1405a9e00,todo,,
+0x1405a9e00,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x1405a9e10,merged,,0x1402a2bb0
 0x1405a9e20,dropped,,nothing in the executable refers to it
 0x1405a9e30,dropped,,nothing in the executable refers to it
@@ -20590,7 +20590,7 @@ address,status,rust_path,note
 0x14060f4a0,dropped,,only functions and tables that nothing uses refer to it
 0x14060f5a0,dropped,,f4_forms::Forms has the editor ids
 0x14060f5e0,dropped,,f4_forms::Forms has the editor ids
-0x14060f5f0,todo,,
+0x14060f5f0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14060f600,merged,,0x1402a2bb0
 0x14060f610,dropped,,nothing in the executable refers to it
 0x14060f620,dropped,,nothing in the executable refers to it
@@ -20600,7 +20600,7 @@ address,status,rust_path,note
 0x14060f750,generated,,
 0x14060f7b0,merged,,0x14055b7a0
 0x14060f7c0,merged,,0x1402a2bd0
-0x14060f7d0,todo,,
+0x14060f7d0,ported,f4_forms::form::number::object_number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14060f7e0,dropped,,nothing in the executable refers to it
 0x14060f7f0,dropped,,nothing in the executable refers to it
 0x14060f800,dropped,,nothing in the executable refers to it
@@ -20686,7 +20686,7 @@ address,status,rust_path,note
 0x140611e70,todo,,
 0x140611f80,ported,f4_forms::answer::Response,
 0x140612140,ported,f4_forms::answer::Response,
-0x140612150,todo,,
+0x140612150,ported,f4_forms::answer::Answer::link,crates/f4-oracle/tests/record_values/dialogue.rs::answers_mean_the_same
 0x1406123a0,todo,,
 0x1406123b0,todo,,
 0x1406124f0,ported,f4_gameplay::dialogue::line::VoiceFile::new,crates/f4-oracle/tests/talking/lines.rs::lines_bring_about_the_same
@@ -20854,7 +20854,7 @@ address,status,rust_path,note
 0x1406189c0,ported,f4_forms::dialogue::Topic,
 0x140618a50,todo,,
 0x140618cc0,ported,f4_forms::dialogue::Topic,
-0x1406191d0,todo,,
+0x1406191d0,ported,f4_forms::dialogue::Topic::link,crates/f4-oracle/tests/record_values/dialogue.rs::topics_mean_the_same
 0x140619430,todo,,
 0x140619490,todo,,
 0x140619560,todo,,
@@ -20946,7 +20946,7 @@ address,status,rust_path,note
 0x14061e0c0,dropped,,nothing in the executable refers to it
 0x14061e120,dropped,,only functions and tables that nothing uses refer to it
 0x14061e1c0,todo,,
-0x14061e1d0,todo,,
+0x14061e1d0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14061e1e0,merged,,0x1402a2bb0
 0x14061e1f0,dropped,,nothing in the executable refers to it
 0x14061e200,dropped,,nothing in the executable refers to it
@@ -21003,7 +21003,7 @@ address,status,rust_path,note
 0x14061f350,todo,,
 0x14061f6b0,todo,,
 0x14061fa30,ported,f4_forms::answer::Answer,
-0x1406203b0,todo,,
+0x1406203b0,ported,f4_forms::finish::Forms::take_from_groups,crates/f4-oracle/tests/record_values/dialogue.rs::answers_mean_the_same
 0x1406208b0,ported,f4_forms::answer::Answer,
 0x140620920,ported,f4_forms::answer::Answer,
 0x140620b90,todo,,
@@ -21226,7 +21226,7 @@ address,status,rust_path,note
 0x14062b2a0,dropped,,only functions and tables that nothing uses refer to it
 0x14062b340,dropped,,only functions and tables that nothing uses refer to it
 0x14062b3e0,merged,,0x140595610
-0x14062b3f0,todo,,
+0x14062b3f0,ported,f4_forms::form::number::number,crates/f4-oracle/tests/record_values/form_numbers.rs::types_have_the_same_numbers
 0x14062b400,merged,,0x1402a2bb0
 0x14062b410,dropped,,nothing in the executable refers to it
 0x14062b420,generated,,

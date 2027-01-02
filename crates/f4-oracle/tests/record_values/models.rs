@@ -61,7 +61,8 @@ pub fn same_destructible(ours: &Option<Destructible>, theirs: &GameForm, offset:
         assert_eq!((ours.health, ours.stages.len() as u8, ours.flags), (theirs.get(0), theirs.get(4), theirs.get(5)));
         let pairs = GameForm { address: theirs.get(0x10) };
         let pairs = if pairs.address == 0 { Vec::new() } else { pairs.array::<[u64; 2]>(0) };
-        let resistances: Vec<_> = ours.resistances.iter().map(|&(link, number)| (raw(Some(link)), number)).collect();
+        let resistances: Vec<_> =
+            ours.resistances.iter().map(|&(link, number)| (u64::from(link.id.0), number)).collect();
         assert_eq!(resistances, pairs.iter().map(|&[link, number]| (link, number as u32)).collect::<Vec<_>>());
         for (place, ours) in ours.stages.iter().enumerate() {
             let theirs = GameForm { address: GameForm { address: theirs.get(8) }.get(place * 8) };

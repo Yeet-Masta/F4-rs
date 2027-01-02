@@ -10,7 +10,9 @@ use f4_forms::{
 };
 use f4_oracle::{game::game, records::GameForm};
 
-use crate::{Special, compare, compare_one, field, load_part, map_entries, models::same_path, raw, read, shown, text};
+use crate::{
+    Special, compare_one, compare_records, field, load_part, map_entries, models::same_path, raw, read, shown, text,
+};
 
 pub const SPECIAL: Special = Special::NONE;
 
@@ -88,7 +90,12 @@ fn worlds_mean_the_same() {
     // The setting `bDisableLargeRefs`, with which the game forgets the large references of a world. It is on by default.
     // SAFETY: a byte that only worlds use.
     unsafe { game().global::<u8>(0x1_436e_b258).write(0) };
-    compare::<World>(&[b"FULL", b"RNAM", b"ICON", b"XWEM", b"WLEV", b"MHDT"], &[b"XEZN", b"LTMP"], false, same_world);
+    compare_records::<World>(
+        &[b"FULL", b"RNAM", b"ICON", b"XWEM", b"WLEV", b"MHDT"],
+        &[b"XEZN", b"LTMP"],
+        false,
+        same_world,
+    );
 
     // With a parent or none, but without what it takes from that.
     for parent in [0, 7] {

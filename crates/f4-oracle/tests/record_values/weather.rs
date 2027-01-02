@@ -13,7 +13,7 @@ use f4_oracle::{game::game, records::GameForm};
 use crate::{
     Special, compare, compare_one, field,
     labels::{WEATHER_AND_GLOBAL, make_labels},
-    list,
+    linked, list,
     models::{same_model, same_path},
     raw, raw_all,
 };
@@ -52,9 +52,10 @@ fn same_climate(ours: &Form<Climate>, theirs: &GameForm) {
 
 pub fn same_weathers(ours: &[ClimateWeather], theirs: &GameForm, offset: usize) {
     let is = |id: u32, kind: u32| id & 0xff_ff00 == WEATHERS + kind * 0x100;
-    // The port keeps those that do not exist.
-    let weathers = ours.iter().filter(|weather| is(weather.weather.id.0, 0));
-    let weathers: Vec<_> = weathers.map(|ours| (ours.chance, is(raw(ours.chance_from) as u32, 1))).collect();
+    // The port keeps those that do not exist until all plugins are read.
+    let weathers = ours.iter().filter(|weather| linked::is_linked() || is(weather.weather.id.0, 0));
+    let has_global = |id: u32| if linked::is_linked() { id != 0 } else { is(id, 1) };
+    let weathers: Vec<_> = weathers.map(|ours| (ours.chance, has_global(raw(ours.chance_from) as u32))).collect();
     // SAFETY: the places and types are those of `WeatherEntry`.
     let theirs =
         list(theirs, offset).into_iter().map(|theirs| unsafe { (theirs.get(8), theirs.get::<u64>(0x10) != 0) });

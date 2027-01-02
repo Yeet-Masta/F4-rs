@@ -3,11 +3,11 @@
 use f4_formats::plugin::Tag;
 
 use crate::{
-    Any, FormType, Link,
+    Any, FormType, Forms, Link,
     condition::Conditions,
     effect::ArtObject,
     item::{ItemSounds, MiscItem},
-    keyword::{Keyword, Keywords},
+    keyword::{Keyword, KeywordKind, Keywords},
     model::SwappedModel,
     record::Field,
     template::Modifications,
@@ -110,6 +110,13 @@ impl FormType for Part {
             _ => self.model.read(field),
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        forms.link_label(&mut self.attach_point, KeywordKind::AttachPoint);
+        forms.link_labels(&mut self.attach_points, KeywordKind::AttachPoint);
+        forms.link_labels(&mut self.fits, KeywordKind::InstantiationFilter);
+        forms.link_labels(&mut self.associations, KeywordKind::ModAssociation);
+    }
 }
 
 /// Rules for the names of objects that are made of parts.
@@ -187,6 +194,10 @@ impl FormType for NamingRules {
             _ => {}
         }
     }
+
+    fn link(&mut self, forms: &Forms) {
+        self.sets.iter_mut().flatten().for_each(|rule| rule.keywords.link(forms));
+    }
 }
 
 impl PropertyRule {
@@ -244,5 +255,11 @@ impl FormType for Recipe {
             b"NAM1" | b"NAM2" | b"NAM3" => field.skip(),
             _ => {}
         }
+    }
+
+    fn link(&mut self, forms: &Forms) {
+        self.ingredients.retain(|&(form, _)| forms.exists(form));
+        forms.link_labels(&mut self.categories, KeywordKind::RecipeFilter);
+        self.sounds.link(forms);
     }
 }
