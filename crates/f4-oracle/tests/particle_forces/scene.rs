@@ -237,6 +237,36 @@ fn original(system: SceneObject) -> Vec<Numbers> {
     }
 }
 
+/// What the particles of a system can hit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hits {
+    Nothing,
+    Rectangles,
+    /// The original lets particles fly into a ball and turns them on the far side, which is fixed here. The test of
+    /// particles that stand still compares them.
+    Balls,
+}
+
+impl Hits {
+    pub fn of(mesh: &Nif, system: usize) -> Self {
+        let Block::NiParticleSystem(block) = &mesh.blocks[system] else { return Self::Nothing };
+        let mut hits = Self::Nothing;
+        let mut next = block.modifiers.iter().find_map(|&link| match mesh.get(link)? {
+            Block::NiPSysColliderManager(manager) => Some(manager.collider),
+            _ => None,
+        });
+        while let Some(block) = next.and_then(|link| mesh.get(link)) {
+            next = match block {
+                Block::NiPSysSphericalCollider(_) => return Self::Balls,
+                Block::NiPSysPlanarCollider(rectangle) => Some(rectangle.collider.next),
+                _ => None,
+            };
+            hits = Self::Rectangles;
+        }
+        hits
+    }
+}
+
 /// The particles of a system that were looked at, by how old they get. That is different for nearly all of them.
 #[derive(Default)]
 pub struct Tracks {
@@ -249,7 +279,7 @@ pub struct Tracks {
 impl Tracks {
     /// Compares our particles with those of the game, which have to be as many, in the same order. Gives how many there
     /// are.
-    pub fn compare(&mut self, ours: &System, theirs: SceneObject, can_bounce: bool) -> Result<usize, String> {
+    pub fn compare(&mut self, ours: &System, theirs: SceneObject, hits: Hits) -> Result<usize, String> {
         /// How much they may differ, and by which part. The game has faster but less exact roots and sines.
         const TOLERANCE: (f32, f32) = (0.02, 0.005);
         let is_far = |(a, b): (&Vec4, &Vec4)| a.distance(*b) > TOLERANCE.0 + TOLERANCE.1 * b.length();
@@ -257,13 +287,15 @@ impl Tracks {
         if found.len() != expected.len() {
             return Err(format!("{} instead of {} particles", found.len(), expected.len()));
         }
+        if hits == Hits::Balls {
+            return Ok(expected.len());
+        }
         for (found, expected) in found.iter().map(numbers).zip(&expected) {
             let id = expected[4].z.to_bits();
             self.seen.insert(id);
             if !self.strays.contains(&id) && found.iter().zip(expected).any(is_far) {
                 self.strays.insert(id);
-                // One in ten, where they can bounce.
-                let most = if can_bounce { 2 + self.seen.len() / 10 } else { 1 + self.seen.len() / 50 };
+                let most = if hits == Hits::Rectangles { 1 + self.seen.len() / 10 } else { 1 + self.seen.len() / 50 };
                 if self.strays.len() > most {
                     let (strays, seen) = (self.strays.len(), self.seen.len());
                     return Err(format!("{found:?} instead of {expected:?}, and {strays} of {seen} go another way"));

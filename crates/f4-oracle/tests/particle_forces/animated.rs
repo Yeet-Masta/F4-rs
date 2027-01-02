@@ -24,8 +24,8 @@ use f4_scene::{
 use glam::{Mat3, Vec3};
 
 use super::scene::{
-    Both, Distance, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs, prepare,
-    seed, set_camera, set_wind, surroundings,
+    Both, Distance, Hits, Tracks, flight, forget_last_share, in_world, is_loadable, is_needed, is_system, pairs,
+    prepare, seed, set_camera, set_wind, surroundings,
 };
 
 /// The sequences of a scene in the game.
@@ -191,7 +191,7 @@ impl<'a> Stage<'a> {
                 ours.look_from(&view);
                 ours.follow(&changes, &mut random);
                 ours.update(time, &surroundings, &mut random);
-                let found = tracks.compare(ours, *theirs, bounces(&self.mesh, *block)).map_err(|error| {
+                let found = tracks.compare(ours, *theirs, Hits::of(&self.mesh, *block)).map_err(|error| {
                     let name = self.mesh.blocks[*block].placed().map(|placed| placed.object.name);
                     format!("{name:?} in step {step}: {error}")
                 })?;
@@ -215,12 +215,6 @@ fn turning(mesh: &Nif) -> HashSet<usize> {
         }
     }
     turning
-}
-
-/// Whether the particles of a system hit something.
-fn bounces(mesh: &Nif, system: usize) -> bool {
-    let Block::NiParticleSystem(block) = &mesh.blocks[system] else { return false };
-    block.modifiers.iter().any(|&link| matches!(mesh.get(link), Some(Block::NiPSysColliderManager(_))))
 }
 
 /// The root is where the test puts it.
