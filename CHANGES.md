@@ -570,6 +570,12 @@ Every difference made from 31 December 2026 on gets a row. Of the older ones onl
 | A thing in a menu whose mesh has no triangles | Turns around the camera | Turns around itself | Nobody, as one sees nothing | `things_move_as_in_the_game` |
 | A thing in a menu whose mesh is turned in its file, if its form does not say how it is shown | Is beside the middle, as its middle is looked up before it is turned back | Is in the middle | Things of mods without a `TRNS` | `things_move_as_in_the_game` |
 | A thing in a menu that takes over the turn of one that is neither in the middle nor has a `TRNS` | Compares with an older thing | Compares with that one | Menus of mods | `things_move_as_in_the_game` |
+| The list for saving, with more than three saves | Leaves out the fourth, shows all behind it one line too early, and ends with an empty line. Whoever chooses one of them replaces or deletes the save before it | Each line names its own save | Players, who lose saves by it | `each_line_names_its_own_save` |
+| "Reset to default" for "Show Active Effects on HUD" | Does not change it, as the movie gives a whole number back and the game takes only others | Resets it, too | Whoever does that | None |
+| The credits | End at the first line of the file that has nothing in it, not even a carriage return | Go on behind it | Mods with files from other systems than Windows | `empty_lines_stay_and_long_ones_are_cut` |
+| A color share above 1 in the settings | Wraps around in the sample of the Pip-Boy's color | Is as bright as can be | Whoever writes that into the file | None |
+| News, accounts, the shop and the list of banned mods in the main menu | Come from Bethesda.net | Are not there | Everybody. The owner decided it | None |
+| Which add-ons the player has | The store says it, and sells others | The plugins on the disk say it | Everybody | None |
 
 ## Found, and not changed yet
 
