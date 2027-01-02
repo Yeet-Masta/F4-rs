@@ -35,7 +35,7 @@ fn with_blows(blow: Blow) -> (Fighter, StrikeContext) {
     who.distance = 50.0;
     who.add_attack("slow", 0, 0.8);
     who.add_attack("quick", 0, 0.2);
-    who.add_attack("bash", 1 << 1, 0.3);
+    who.add_attack("pommel", 1 << 1, 0.3);
     let item = who.item;
     let context = who.after(0.0, |turn| StrikeContext::new(blow, &item, turn));
     (who, context)
@@ -247,7 +247,7 @@ fn who_blocks_knows_their_attacks_only_after_a_look() {
     assert_eq!(who.after(0.0, |turn| blocks::begin_bash(&mut before, turn)), Next::Fail);
     context.gather(&who, &who.rules.strikes);
     assert_eq!(who.after(0.0, |turn| blocks::begin_bash(&mut context, turn)), Next::Stay);
-    assert_eq!(who.done(), ["strikes bash", "says Bash"]);
+    assert_eq!(who.done(), ["strikes pommel", "says Bash"]);
 }
 
 #[test]
