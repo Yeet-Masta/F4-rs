@@ -82,15 +82,11 @@ pub enum News<R, P> {
         /// The path. It is not known if it was taken out of an old save.
         path: Option<P>,
     },
-    /// It was not found, or cannot be followed any more.
+    /// It was not found, cannot be followed any more, or nobody wants it any more.
+    ///
+    /// The original has a message of its own for the last, but that goes by the name of the other one. So whoever gets
+    /// it takes a path that was cancelled for one that failed.
     Failed {
-        /// What they asked for.
-        request: R,
-        /// The path until now, if there was one.
-        path: Option<P>,
-    },
-    /// Nobody wants it any more.
-    Dropped {
         /// What they asked for.
         request: R,
         /// The path until now, if there was one.
@@ -141,6 +137,11 @@ impl<R: Asked, P: Clone> Trip<R, P> {
         self.request.as_ref()
     }
 
+    /// The number of the last search, which [`Self::answer`] wants to have.
+    pub fn round(&self) -> u32 {
+        self.round
+    }
+
     /// How far they are with this request, or nothing if they have another one.
     pub fn stage_of(&self, request: &R) -> Option<TripStage> {
         (self.request.as_ref() == Some(request)).then_some(self.stage)
@@ -175,7 +176,7 @@ impl<R: Asked, P: Clone> Trip<R, P> {
         self.round = self.round.wrapping_add(1);
         let begins = self.request.as_ref().is_some_and(|request| party.search(request, self.round));
         if !begins {
-            self.lose(true, party);
+            self.fail(party);
         }
         begins
     }
@@ -198,7 +199,7 @@ impl<R: Asked, P: Clone> Trip<R, P> {
         match answer {
             Answer::Found(path) => self.follow(path, party),
             Answer::Part(path) if takes_part => self.follow(path, party),
-            Answer::Part(_) | Answer::Nothing => self.lose(true, party),
+            Answer::Part(_) | Answer::Nothing => self.fail(party),
         }
     }
 
@@ -230,18 +231,18 @@ impl<R: Asked, P: Clone> Trip<R, P> {
         if makes_sense {
             self.search(party);
         } else {
-            self.lose(true, party);
+            self.fail(party);
         }
     }
 
     /// Forgets what somebody asked for.
     pub fn cancel(&mut self, party: &mut impl Party<R, P>) {
-        self.lose(false, party);
+        self.fail(party);
         self.request = None;
     }
 
-    /// Ends the path, as it `failed` or nobody wants it any more.
-    fn lose(&mut self, failed: bool, party: &mut impl Party<R, P>) {
+    /// Ends the path.
+    pub fn fail(&mut self, party: &mut impl Party<R, P>) {
         if self.stage == TripStage::Nothing {
             return;
         }
@@ -249,7 +250,7 @@ impl<R: Asked, P: Clone> Trip<R, P> {
         self.stage = TripStage::Nothing;
         let path = self.path.take();
         if let Some(request) = self.request.clone() {
-            party.send(if failed { News::Failed { request, path } } else { News::Dropped { request, path } });
+            party.send(News::Failed { request, path });
         }
         if self.is_fixed() {
             party.send(News::Fixed(false));
@@ -268,7 +269,7 @@ impl<R: Asked, P: Clone> Trip<R, P> {
         match follower {
             Following::GoesOn => {}
             Following::HasArrived => self.arrive(party),
-            Following::WasInterrupted => self.lose(true, party),
+            Following::WasInterrupted => self.fail(party),
         }
     }
 
@@ -312,17 +313,18 @@ impl<R: Asked, P: Clone> Trip<R, P> {
             return false;
         }
         if self.request.as_ref().is_some_and(Asked::gives_up_at_once) {
-            return self.give_up(party);
+            return stopped == Stopped::Not && self.give_up(party);
         }
         self.renew(party);
         false
     }
 
     fn give_up(&mut self, party: &mut impl Party<R, P>) -> bool {
-        if party.stop(true) == Stopped::OnTheWay {
-            self.lose(true, party);
+        let gives_up = party.stop(true) == Stopped::OnTheWay;
+        if gives_up {
+            self.fail(party);
         }
-        true
+        gives_up
     }
 
     /// Shows all values to a save. `request` and `path` show one of each. After reading, [`Self::resume`] has to follow.
@@ -344,7 +346,7 @@ impl<R: Asked, P: Clone> Trip<R, P> {
     /// `is_valid` says, has failed.
     pub fn resume(&mut self, is_valid: impl FnOnce(&P) -> bool, party: &mut impl Party<R, P>) {
         if self.path.as_ref().is_some_and(|path| !is_valid(path)) {
-            self.lose(true, party);
+            self.fail(party);
         }
         if self.stage == TripStage::Searches {
             self.search(party);

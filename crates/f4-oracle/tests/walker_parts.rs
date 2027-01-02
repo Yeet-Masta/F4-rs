@@ -13,3 +13,5 @@ mod people;
 mod saves;
 #[path = "walker_parts/theirs.rs"]
 mod theirs;
+#[path = "walker_parts/trips.rs"]
+mod trips;
