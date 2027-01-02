@@ -1645,7 +1645,7 @@ address,status,rust_path,note
 0x1418d3840,todo,,
 0x1418d3880,todo,,
 0x1418d38d0,todo,,
-0x1418d38f0,ported,f4_animation::graph::transition::Graph::sync_through,crates/f4-oracle/tests/graph_steps.rs::machines_act_as_in_the_game
+0x1418d38f0,ported,f4_animation::graph::transition::Graph::sync_through,crates/f4-oracle/tests/graph_steps.rs::people_take_cover_as_in_the_game
 0x1418d3b50,ported,f4_animation::graph::transition::TransitionState::is_done,crates/f4-oracle/tests/graph_steps.rs::machines_act_as_in_the_game
 0x1418d3b90,todo,,
 0x1418d3ba0,todo,,
@@ -2456,7 +2456,7 @@ address,status,rust_path,note
 0x1419bea50,dropped,,nothing in the executable refers to it
 0x1419beaa0,todo,,
 0x1419beb00,todo,,
-0x1419bec40,ported,f4_animation::graph::transition::Through::fitting_fades,crates/f4-oracle/tests/graph_steps.rs::machines_act_as_in_the_game
+0x1419bec40,ported,f4_animation::graph::transition::Through::fitting_fades,crates/f4-oracle/tests/graph_steps.rs::people_take_cover_as_in_the_game
 0x1419bec90,dropped,,nothing in the executable refers to it
 0x1419bf8c0,todo,,
 0x1419bf990,todo,,
