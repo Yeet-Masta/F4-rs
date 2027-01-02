@@ -2,7 +2,7 @@
 
 No new dependency from outside. `f4-gameplay` now uses `f4-ai`, which is ours, and `glam`, which the workspace has. That changes `Cargo.toml` of `f4-gameplay` and `Cargo.lock`, and adds one line to its `lib.rs`; these were not in the brief.
 
-Built on `2-map-forms` and `2-ai-package-rules`, which are merged into the branch.
+Built on `2-map-forms` and `2-ai-package-rules`, which are in `main` by now.
 
 ## Result
 
@@ -37,7 +37,7 @@ Built on `2-map-forms` and `2-ai-package-rules`, which are merged into the branc
 | Trait | Who will know |
 |---|---|
 | `Values`, `Life` | `2-ai-values`, `2-who-appears`; the life of an actor has no slice of its own yet |
-| `Factions`, `Crime`, `Relationships` | `2-ai-crime` |
+| `Factions`, `Crime`, `Relationships` | `2-ai-crime`, whose `Factions::member` and `law` answer most of it |
 | `Detection` | `2-ai-detection`: `look_at` is its `Detection::request`, `noticed` is `Knowledge::awareness` |
 | `Combat` | the slices of the AI for fights |
 | `Equipment` | `2-inventory`, `2-weapons-made` |
@@ -45,7 +45,7 @@ Built on `2-map-forms` and `2-ai-package-rules`, which are merged into the branc
 | `Packages` | slice 24 of `notes/2-ai-map.md` (which package now) |
 | `Dialogue`, `Idles` | `2-dialogue`, `2-scenes`, `2-idles` |
 | `Movement`, `FurnitureUse` | the slices for movement, mounts and furniture |
-| `PlayerState`, `Vats` | `2-statistics`, `2-camera`, `f4_platform::input::layers` for the controls |
+| `PlayerState`, `Vats` | `f4_gameplay::statistics` (`Statistics::with_checksum`), `2-camera`, `f4_platform::input::layers` for the controls |
 | `Things` | `f4_world` for locks and owners, `2-settlements`, `2-quests`, `2-radio` |
 
 ## How often plugins ask
@@ -118,7 +118,7 @@ All are "feel" or what scripts and records see, so changing them needs the owner
 - Nothing uses the functions yet, as no crate has a world that answers all traits.
 - The getters of the game behind the traits, see above.
 - People without a race. The original says that two such people have the same race. Every person of the plugins has one.
-- `GetPCMiscStat` was compared with a made-up list of statistics. `2-statistics` has the real one.
+- `GetPCMiscStat` was compared with a made-up list of statistics. `f4_gameplay::statistics` has the real one.
 
 ## Ledger
 
