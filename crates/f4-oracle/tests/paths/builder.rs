@@ -2,6 +2,7 @@
 
 use std::{
     collections::HashMap,
+    ops::Range,
     time::{Duration, Instant},
 };
 
@@ -282,8 +283,8 @@ fn any_request(both: &Both, maps: &Maps, random: &mut Random) -> (Request, Walke
 }
 
 impl Counts {
-    /// Compares paths between the meshes around one of them, of which so many are loaded.
-    fn compare_around(&mut self, seed: u32, meshes: usize, requests: usize) {
+    /// Compares paths between the meshes around one of them, of which so many are loaded. The requests have numbers.
+    fn compare_around(&mut self, seed: u32, meshes: usize, requests: Range<usize>) {
         self.seed = seed;
         let mut random = Random::new(seed);
         let mut game = game();
@@ -312,9 +313,11 @@ impl Counts {
         if random.below(4) == 0 {
             world = show_things(any_things(&both, &mut random));
         }
-        for _ in 0..requests {
+        for number in 0..requests.end {
             let (request, walker) = any_request(&both, &maps, &mut random);
-            self.compare_one(&both, &maps, &world, &request, &walker);
+            if number >= requests.start {
+                self.compare_one(&both, &maps, &world, &request, &walker);
+            }
         }
     }
 
@@ -367,11 +370,12 @@ impl Counts {
 #[ignore = "needs the game's executable and files"]
 fn paths_are_the_same() {
     let mut counts = Counts::default();
-    /// Around these meshes, something happens that is rare: a large walker finds no way over a short stretch, and a way
-    /// in water crosses a triangle that stands upright.
-    const RARE: [u32; 2] = [0x0017_66E4, 0x0023_82FD];
-    for seed in some_places(1600).into_iter().chain(RARE) {
-        counts.compare_around(seed, 6, 30);
+    /// Around these meshes, the request with this number does something that is rare: a large walker finds no way over a
+    /// short stretch, and a way in water crosses a triangle that stands upright.
+    const RARE: [(u32, Range<usize>); 2] = [(0x0017_66E4, 7..8), (0x0023_82FD, 12..13)];
+    let usual = some_places(2000).into_iter().map(|seed| (seed, 0..30));
+    for (seed, requests) in usual.chain(RARE) {
+        counts.compare_around(seed, 6, requests);
     }
     println!("{counts:?}");
     let Counts { complete, incomplete, nowhere, with_doors, not_loaded_to_the_end, gaps, .. } = counts;
@@ -384,7 +388,7 @@ fn paths_are_the_same() {
 fn long_paths_are_the_same() {
     let mut counts = Counts::default();
     for seed in some_places(4000) {
-        counts.compare_around(seed, 60, 10);
+        counts.compare_around(seed, 60, 0..10);
     }
     println!("{counts:?}");
     assert!(counts.complete > 5 && counts.most_stops > 10, "{counts:?}");
@@ -416,7 +420,7 @@ fn change_settings(both: &mut Both, random: &mut Random) {
 fn settings_change_paths_in_the_same_way() {
     let mut counts = Counts { has_settings: true, ..Counts::default() };
     for seed in some_places(3000) {
-        counts.compare_around(seed, 6, 30);
+        counts.compare_around(seed, 6, 0..30);
     }
     // For the other tests of this program.
     let _: PathSettings = game().settings(0);

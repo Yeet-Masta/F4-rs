@@ -93,7 +93,7 @@ impl Wish {
 #[ignore = "needs the game's executable and files"]
 fn ways_around_hazards_are_the_same() {
     let mut counts = Counts { has_hazards: true, ..Counts::default() };
-    for seed in some_places(400) {
+    for seed in some_places(600) {
         let mut random = Random::new(seed);
         let mut both = Both::new(game());
         both.load_around(seed, 4);

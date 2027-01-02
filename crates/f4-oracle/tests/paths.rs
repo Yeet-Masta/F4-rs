@@ -820,7 +820,7 @@ fn meshes_with_the_same_last_digits_are_mixed_up_in_the_same_way() {
 #[ignore = "needs the game's executable and files"]
 fn deleted_triangles_are_used_in_the_same_way() {
     let mut counts = Counts::default();
-    for seed in some_places(400) {
+    for seed in some_places(600) {
         let mut random = Random::new(seed);
         let mut both = Both::new(game());
         both.deleted = 1 + random.below(20);

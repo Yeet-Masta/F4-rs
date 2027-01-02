@@ -28,7 +28,7 @@ All results are **equal to the last bit**: stops, doors, meshes, triangles, whic
 | `hazards::ways_around_hazards_are_the_same` | 54,898 routes and 40,494 lines, with hazards and things on the meshes |
 | `deleted_triangles_are_used_in_the_same_way` | 53,937 routes and 40,165 lines on meshes where the test deleted 1 to 20 percent of the triangles, in the record before the game read it. No file of the owner has such a triangle. The builder and both tests for standing do this too, in a part of their places |
 
-These are the numbers of the full runs, in release. By default the tests take one place of some hundreds, so that all 13 together end within 50 seconds in debug. `F4_PATHS=3/16` takes the third of each 16 places instead, and `1/1` all. So several programs can share the work.
+These are the numbers of the full runs, in release. By default the tests take one place of some hundreds, so that all 13 together take a little less than a minute in debug. `F4_PATHS=3/16` takes the third of each 16 places instead, and `1/1` all. So several programs can share the work.
 
 **The full runs found two errors** that samples had not shown, one in 13,000 paths and one in 50,000: a large walker that finds no way over a short stretch, and a way in water over a triangle that stands upright. The second one was in the code of N1a, which took the height of the way for that of the ground there. Both are repaired, and both places are now a fixed part of the test.
 
