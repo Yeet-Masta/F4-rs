@@ -492,6 +492,16 @@ impl Engine {
         }
     }
 
+    /// Lets a body go through everything that it comes near from now on, or not any more.
+    ///
+    /// This only counts when two bodies come near each other. What touches already goes on doing so until both part, and
+    /// what the body is in when it stops going through things does not push it out. So a limb can be taken out of a wall.
+    pub fn let_through(&mut self, key: BodyKey, goes_through: bool) {
+        if let Some(body) = self.bodies.get_mut(key) {
+            body.goes_through = goes_through;
+        }
+    }
+
     /// Lets all contacts of a body be found anew, and wakes it, or what rests beside it if it never moves.
     pub(super) fn renew_contacts(&mut self, key: BodyKey) {
         let Some(body) = self.bodies.get(key) else { return };

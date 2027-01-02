@@ -26,6 +26,7 @@ pub mod hazard;
 pub mod hit;
 pub mod impact;
 pub mod inventory;
+pub mod limp;
 pub mod magic;
 pub mod player;
 pub mod progress;
