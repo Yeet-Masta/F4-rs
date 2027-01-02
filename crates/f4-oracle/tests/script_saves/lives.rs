@@ -43,7 +43,10 @@ fn save(world: &mut World<'_>, what: &str) -> [Scripts; 2] {
     let both = &mut world.both;
     let ours = both.machine.save(&both.natives, &mut both.world, &Tickets::default());
     let (theirs, ours) = (read_scripts(&theirs), read_scripts(&write_scripts(&ours)));
-    plain::compare(&plain::describe(&ours), &plain::describe(&theirs), &format!("the save of {what}"));
+    assert!(!has_ghosts(&ours), "the save of {what}");
+    if !has_ghosts(&theirs) {
+        plain::compare(&plain::describe(&ours), &plain::describe(&theirs), &format!("the save of {what}"));
+    }
     assert_eq!(take_logs(world), [const { Vec::<String>::new() }; 2], "the log of saving {what}");
     [theirs, ours]
 }
@@ -122,8 +125,9 @@ fn count_incomplete(
     things.iter().filter(is_incomplete).count()
 }
 
-/// Whether a save names objects that are not in it. The original does not write those whose things are gone.
-fn has_ghosts(Scripts { machine, .. }: &Scripts) -> bool {
+/// Whether a save names objects that are not in it. The original does not write those whose things are gone, and the port
+/// does.
+fn has_ghosts(Scripts { machine, waiting }: &Scripts) -> bool {
     fn names(value: &scripts::Value, wanted: &impl Fn(ObjectNumber) -> bool) -> bool {
         match value {
             scripts::Value::Object { object, .. } => wanted(*object),
@@ -143,8 +147,12 @@ fn has_ghosts(Scripts { machine, .. }: &Scripts) -> bool {
     let calls = calls.chain(suspended.filter_map(|one| one.call.as_ref()));
     let calls = calls.flat_map(|call| call.arguments.0.iter().chain([&call.receiver]));
     let mut values = objects.chain(structs).chain(arrays).chain(frames).chain(calls);
-    let targets = machine.relays.0.iter().flat_map(|relay| &relay.events.0).flat_map(|one| &one.objects.0);
-    values.any(|value| names(value, &is_gone)) || targets.copied().any(is_gone)
+    let custom_events = &waiting.custom_events.0;
+    let events = machine.relays.0.iter().flat_map(|relay| &relay.events.0);
+    let events = events.chain(custom_events.iter().flat_map(|one| &one.events.0));
+    let listeners = events.flat_map(|one| &one.objects.0).chain(custom_events.iter().map(|one| &one.sender));
+    let mut others = listeners.chain(&machine.resets.0);
+    values.any(|value| names(value, &is_gone)) || others.any(|&number| is_gone(number))
 }
 
 /// How often saves had something that matters here.
@@ -187,7 +195,7 @@ impl Count {
 
 /// How many lives a test plays. There are more with `F4_GAMES`.
 fn lives() -> u32 {
-    env::var("F4_GAMES").map_or(40, |number| number.parse().unwrap())
+    env::var("F4_GAMES").map_or(80, |number| number.parse().unwrap())
 }
 
 /// Both machines say the same about themselves at any time of any life, and go on the same after that.
@@ -216,7 +224,7 @@ fn any_life_is_saved_as_by_the_game() {
 #[test]
 #[ignore = "needs the game's executable and scripts"]
 fn any_life_goes_on_after_loading() {
-    let mut count = Count::default();
+    let (mut count, mut ghosts) = (Count::default(), 0);
     'lives: for seed in 0..lives() {
         let mut game = game();
         prepare(&mut game);
@@ -228,15 +236,14 @@ fn any_life_goes_on_after_loading() {
             (0..3).for_each(|_| play.step());
             let what = format!("load {load_number} of life {seed}");
             let [theirs, ours] = save(&mut play.world, &what);
-            if has_ghosts(&theirs) {
-                // The original refuses to load what it has written.
-                continue 'lives;
-            }
             if count_incomplete(&play.world.scripts, &play.plan.things, &theirs) > 1 {
                 // Loading gives them the others, in the order of a hash table in the original.
                 continue 'lives;
             }
-            let saved = if seed % 2 == 0 { theirs } else { ours };
+            // The original refuses to load what it has written in the second case.
+            let has_ghosts = has_ghosts(&theirs);
+            ghosts += usize::from(has_ghosts);
+            let saved = if seed % 2 == 0 && !has_ghosts { theirs } else { ours };
             count.add(&saved);
 
             if play.plan.has_moved && play.plan.things.iter().any(|&thing| has_several(&play.world.scripts, thing)) {
@@ -261,6 +268,7 @@ fn any_life_goes_on_after_loading() {
         }
     }
     count.check();
+    assert!(ghosts > 0, "no script has lost its thing");
 }
 
 /// Runs frames until nobody can go on, and ends all waits. Returns what happened.

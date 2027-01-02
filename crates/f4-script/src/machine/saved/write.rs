@@ -140,13 +140,14 @@ impl Machine {
     /// The objects on things, by the numbers of these and then in the order in which they came there. Behind them are
     /// those that were taken off their things.
     ///
-    /// Those whose things are gone are in no save, also if a function of them still runs. Loading then loses its stack.
+    /// So are those whose things are gone. The original leaves them out, also if a function of them still runs or is to
+    /// be called. It then refuses to load the save.
     fn objects_in_order(&self) -> Vec<(ObjectId, &Object)> {
         let mut things: Vec<_> = self.attached.iter().map(|(handle, objects)| (handle.bits(), objects)).collect();
         things.sort_unstable_by_key(|&(number, _)| number);
         let attached = things.into_iter().flat_map(|(_, objects)| objects);
         let attached = attached.filter_map(|&id| Some((id, self.heap.objects.get(id)?)));
-        let detached = self.heap.objects.iter().filter(|(_, object)| object.handle.is_none());
+        let detached = self.heap.objects.iter().filter(|(_, object)| object.handle.is_none() || object.is_dropped);
         attached.chain(detached).collect()
     }
 }

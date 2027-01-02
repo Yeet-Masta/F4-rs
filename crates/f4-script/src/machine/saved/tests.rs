@@ -237,3 +237,18 @@ fn objects_on_nothing_stay() {
     assert_eq!(machine.number_of(object), again.machine.objects[0].number);
     assert_ne!(machine.number_of(object), ObjectNumber(0));
 }
+
+/// The original leaves such an object out, and then refuses to load the save.
+#[test]
+fn scripts_go_on_without_their_thing() {
+    let mut kitchen = kitchen();
+    let mut machine = counting(&mut kitchen);
+    assert!(machine.run(&mut kitchen, run(Some(COOK), "Wait", vec![], 7)));
+    machine.forget(COOK);
+    let saved = save(&mut machine, &mut kitchen);
+    assert!(matches!(&saved.machine.objects[..], [cook] if cook.attached.is_none()));
+    let (mut machine, loaded) = load(&saved, &mut kitchen);
+    assert_eq!(loaded.problems, []);
+    (0..3).for_each(|_| frame(&mut machine, &mut kitchen));
+    assert_eq!((speakers(&mut kitchen), kitchen.boiling.len()), (vec![2, 1, 0, 2, 1, 0, 3], 1));
+}

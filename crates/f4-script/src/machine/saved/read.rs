@@ -824,6 +824,7 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
 
     fn fill_queues(&mut self) {
         let saved = self.saved;
+        let mut lost = Vec::new();
         for errand in &saved.errands.0 {
             let id = StackId(errand.stack);
             let kind = match errand.kind {
@@ -836,9 +837,10 @@ impl<E: Surroundings, K: Keeper> Loader<'_, E, K> {
                 self.machine.queue.push((id, kind));
             } else {
                 self.problem(LoadProblem::Errand);
+                // Nothing would ever let it go on. The original then refuses to load the save.
+                lost.push(id);
             }
         }
-        let mut lost = Vec::new();
         for (line, is_left_over) in [(&saved.waiting, false), (&saved.left_over, true)] {
             for suspended in &line.0 {
                 let id = StackId(suspended.stack);
