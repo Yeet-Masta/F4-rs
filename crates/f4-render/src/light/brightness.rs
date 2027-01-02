@@ -34,7 +34,7 @@ impl Lamp {
         let [gone, more, power] = self.falloff;
         let loss = (distance / self.radius).clamp(0.0, 1.0).powf(power);
         let left = 1.0 - (gone + more * loss).clamp(0.0, 1.0);
-        let share = if left > 0.0 { left * self.share_at(point) } else { left };
+        let share = left * self.share_at(point);
         let Vec3 { x: red, y: green, z: blue } = self.color * self.strength;
         (red + green + blue) * (share / 3.0)
     }

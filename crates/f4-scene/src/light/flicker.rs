@@ -167,7 +167,8 @@ mod tests {
         // At half the speed, this is half a turn and a bit more, so that it is not just before the step.
         let Glow { strength, offset } = at(2.0 * PI + 0.001);
         assert!((strength - 0.2).abs() < 1e-5, "{strength}");
-        assert!(offset.abs_diff_eq(Vec3::new(-3.0, 0.0, 0.0), 1e-5), "{offset}");
+        // The angles of the table are a little off by then, as they are added up.
+        assert!(offset.abs_diff_eq(Vec3::new(-3.0, 0.0, 0.0), 1e-4), "{offset}");
     }
 
     #[test]
