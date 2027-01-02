@@ -4,7 +4,7 @@
 use std::{
     ffi::c_void,
     sync::{
-        Mutex, PoisonError,
+        LazyLock, Mutex, PoisonError,
         atomic::{AtomicU32, AtomicUsize, Ordering},
     },
 };
@@ -171,8 +171,8 @@ const COUNT: usize = 0xc8;
 /// How large an edge is, and where it has its start.
 const EDGE: usize = 0x58;
 const START: usize = 0x18;
-/// As many places as there is room for in the test.
-const MOST: usize = 4096;
+/// As many places as their labels can number.
+const MOST: usize = 1 << 16;
 
 /// Where the node of a search has its place and its label.
 unsafe fn spot_of(node: usize) -> (Vec3, u16) {
@@ -264,6 +264,9 @@ fn aim_controller(aims_at: Vec3) -> usize {
 
 /// An object in the place of a `CombatCoverSearch`, without any places yet.
 fn cover_search(range: &Range) -> usize {
+    /// Room for edges and places, which one search uses after the other.
+    static LISTS: LazyLock<[usize; 2]> =
+        LazyLock::new(|| [EDGE, 8].map(|size| Box::leak(room(size * MOST)).as_ptr().expose_provenance()));
     const LEAST: usize = 0x18;
     const THREAT: usize = 0x4c;
     let search = Box::leak(room(0x200)).as_mut_ptr().cast::<u8>();
@@ -272,8 +275,8 @@ fn cover_search(range: &Range) -> usize {
         search.add(8).cast::<u32>().write(MANY_USERS);
         search.add(LEAST).cast::<[f32; 2]>().write([range.least, range.most]);
         search.add(THREAT).cast::<[f32; 3]>().write(range.target.into());
-        search.add(EDGES).cast::<usize>().write(Box::leak(room(EDGE * MOST)).as_ptr().expose_provenance());
-        search.add(PLACES).cast::<usize>().write(Box::leak(room(8 * MOST)).as_ptr().expose_provenance());
+        search.add(EDGES).cast::<usize>().write(LISTS[0]);
+        search.add(PLACES).cast::<usize>().write(LISTS[1]);
     }
     search.expose_provenance()
 }

@@ -7,7 +7,7 @@ use std::{
 
 use f4_ai::combat::ways::{
     Danger, DrawBack, EscapeSettings, Flee, GetBehind, KeepAway, KeepHeading, LeaveDanger, Manner, Purpose, Request,
-    Usual,
+    Usual, WayFinder,
 };
 use f4_core::{maths::Sphere, random::Random};
 use f4_navigation::Walker;
@@ -15,7 +15,7 @@ use f4_oracle::game::Game;
 use glam::Vec3;
 
 use crate::{
-    fighter::{build, fill},
+    fighter::{GameWay, build, fill, take_up},
     known::{Case, Counts, any_request, on_meshes},
 };
 
@@ -80,7 +80,8 @@ fn game_way(
     words: &[(usize, u32)],
     request: &Request,
     walker: &Walker,
-) -> crate::fighter::GameWay {
+    old: Option<&GameWay>,
+) -> GameWay {
     /// Where a request has what it looks for.
     const GOAL: usize = 0x168;
     let game = &case.ground.game;
@@ -89,6 +90,9 @@ fn game_way(
     unsafe {
         let place = game.function::<unsafe extern "win64" fn(usize) -> *mut u8>(create)(0);
         fill(game, place, request, walker);
+        if let Some(old) = old {
+            take_up(place, old);
+        }
         for &(offset, word) in words {
             place.add(GOAL + offset).cast::<u32>().write(word);
         }
@@ -128,7 +132,15 @@ pub fn compare_one(
     words: &[(usize, u32)],
 ) {
     let ours = case.finder(walker).look_for(request, purpose, manner);
-    let theirs = game_way(case, create, words, request, walker);
+    let theirs = game_way(case, create, words, request, walker, None);
+    case.check(counts, request, &ours, &theirs, false);
+    if ours.path.points.len() < 2 {
+        return;
+    }
+    // Somebody who is on this way looks again.
+    let finder = WayFinder { old: Some(&ours), ..case.finder(walker) };
+    let ours = finder.look_for(request, purpose, manner);
+    let theirs = game_way(case, create, words, request, walker, Some(&theirs));
     case.check(counts, request, &ours, &theirs, false);
 }
 

@@ -2,9 +2,11 @@
 
 use f4_ai::combat::{
     shapes::{Member, Solid},
-    ways::{Area, Areas},
+    ways::{Area, Areas, Digging, Request},
 };
 use f4_core::{maths::Sphere, random::Random};
+use f4_forms::navmesh::Place;
+use f4_navigation::{Destination, Start};
 use f4_oracle::{game::game, records::GameForm};
 use glam::Vec3;
 
@@ -123,4 +125,26 @@ fn areas_are_the_same() {
         }
     }
     assert!(counts.iter().all(|&count| count > 200), "{counts:?}");
+}
+
+/// A new request has the same limits in both programs: none.
+#[test]
+#[ignore = "needs the game's executable"]
+fn new_requests_have_the_same_limits() {
+    const CREATE: usize = 0x1_411f_2320;
+    const FLAGS: usize = 0x144;
+    const LIMITS: usize = 0x148;
+    let game = game();
+    let place = Box::leak(room(0x168)).as_mut_ptr().cast::<u8>();
+    // SAFETY: the signature is that of the constructor of `CombatPathingRequestStandard`, which is this large.
+    let (flags, limits) = unsafe {
+        game.function::<unsafe extern "win64" fn(*mut u8)>(CREATE)(place);
+        let request = GameForm { address: place.expose_provenance() };
+        (request.get::<u32>(FLAGS), request.get::<[f32; 3]>(LIMITS))
+    };
+    let spot = Place::Cell(None);
+    let start = Start { position: Vec3::ZERO, place: spot, heading: None };
+    let ours = Request::new(f4_navigation::Request::new(start, Destination::new(Vec3::ZERO, spot)));
+    assert_eq!((flags, limits), (0, [ours.target_height, ours.farthest, ours.longest]));
+    assert!(!(ours.never_straight || ours.looks_at_goal || ours.keeps_to_triangles) && ours.digging == Digging::Never);
 }
