@@ -586,7 +586,7 @@ impl<E: Host> Menu<E> for PipboyMenu<E> {
                 self.close(reach);
                 return Reaction::Handled;
             }
-            (MessageKind::Hide, Payload::Text(text)) if **text == *stack::names::CLOSING_ALL => {
+            (MessageKind::Hide, Payload::Text(text)) if text.eq_ignore_ascii_case(stack::names::CLOSING_ALL) => {
                 self.close(reach);
                 with_arm(reach.engine, |arm, engine| arm.close(true, engine));
                 return Reaction::Handled;
@@ -596,12 +596,12 @@ impl<E: Host> Menu<E> for PipboyMenu<E> {
                 return Reaction::Refused;
             }
             (MessageKind::Update, Payload::None) => self.refresh_visibility(reach),
-            (MessageKind::Update, Payload::Text(text)) if **text == *names::OPENING => {
+            (MessageKind::Update, Payload::Text(text)) if text.eq_ignore_ascii_case(names::OPENING) => {
                 let gesture = reach.engine.pipboy().pages.page.gesture();
                 reach.engine.play(gesture);
             }
             // A terminal draws in the place of the menu.
-            (MessageKind::Update, Payload::Named(name, value)) if **name == *names::TERMINAL_DRAWS => {
+            (MessageKind::Update, Payload::Named(name, value)) if name.eq_ignore_ascii_case(names::TERMINAL_DRAWS) => {
                 self.has_terminal = **value == Payload::Bool(true);
                 reach.behavior.surface =
                     if self.has_terminal { Surface::Screen } else { Surface::Model(*names::PIPBOY) };
@@ -641,15 +641,15 @@ impl<E: Host> Menu<E> for PipboyMenu<E> {
     }
 
     fn act(&mut self, action: &Action, reach: &mut Reach<'_, E>) -> bool {
-        match &*action.name {
-            "Select" => self.select(action, reach),
-            "Cancel" | "Pipboy" if action.is_released() => {
-                let message = Message { menu: *names::PIPBOY, kind: MessageKind::Hide, payload: Payload::None };
-                reach.engine.messages().push(message);
-            }
-            // The mouse's wheel would do something else in the game.
-            "ZoomIn" | "ZoomOut" => {}
-            _ => return reach.engine.pipboy().arm.is_turning(),
+        let is = |names: &[&str]| names.iter().any(|name| action.name.eq_ignore_ascii_case(name));
+        if is(&["Select"]) {
+            self.select(action, reach);
+        } else if is(&["Cancel", "Pipboy"]) && action.is_released() {
+            let message = Message { menu: *names::PIPBOY, kind: MessageKind::Hide, payload: Payload::None };
+            reach.engine.messages().push(message);
+        } else if !is(&["ZoomIn", "ZoomOut"]) {
+            // The wheel of the mouse would do something else in the game, and so would all keys while the arm is turned.
+            return reach.engine.pipboy().arm.is_turning();
         }
         true
     }

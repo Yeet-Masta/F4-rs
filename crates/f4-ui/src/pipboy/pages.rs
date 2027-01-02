@@ -79,14 +79,16 @@ impl Pages {
 
     /// Goes to the page for which there is a key, such as `QuickMap`. Any other key leaves the page as it is.
     pub fn choose(&mut self, action: Name) {
-        self.page = match &*action {
-            "QuickStats" => Page::Stats,
-            "QuickInventory" => Page::Inventory,
-            "QuickData" => Page::Data,
-            "QuickMap" => Page::Map,
-            "QuickRadio" => Page::Radio,
-            _ => self.page,
-        };
+        const KEYS: [(&str, Page); 5] = [
+            ("QuickStats", Page::Stats),
+            ("QuickInventory", Page::Inventory),
+            ("QuickData", Page::Data),
+            ("QuickMap", Page::Map),
+            ("QuickRadio", Page::Radio),
+        ];
+        if let Some((_, page)) = KEYS.iter().find(|(key, _)| action.eq_ignore_ascii_case(key)) {
+            self.page = *page;
+        }
     }
 
     /// What scripts of tutorials are told when the player arrives at the present tab, if they want to know.
@@ -101,5 +103,21 @@ impl Pages {
             (Page::Radio, 0) => Some("OnEnterPipBoyRadioPage"),
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use f4_core::name::Name;
+
+    use super::{Page, Pages};
+
+    #[test]
+    fn keys_go_to_their_page_however_they_are_spelled() {
+        let mut pages = Pages::default();
+        pages.choose(Name::new("quickMAP"));
+        assert_eq!(pages.page, Page::Map);
+        pages.choose(Name::new("Pipboy"));
+        assert_eq!(pages.page, Page::Map);
     }
 }
