@@ -3,7 +3,10 @@
 //! Most people of the game only say how they differ from another one, or from a list of which one is chosen for each
 //! that appears.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    mem,
+};
 
 use f4_core::{name::Name, random::Random};
 
@@ -209,6 +212,16 @@ impl<'a> People<'a> {
         people
     }
 
+    /// Calculates health and action points anew for everybody who has automatic ones, after the player got to another
+    /// level.
+    pub fn follow_player(&mut self, player_level: u16) {
+        let mut people = mem::take(&mut self.people);
+        for person in people.values_mut() {
+            self.take_vitals(person, player_level);
+        }
+        self.people = people;
+    }
+
     /// The person with this number.
     pub fn get(&self, id: FormId) -> Option<&Form<Person>> {
         self.people.get(&id)
@@ -290,17 +303,22 @@ impl<'a> People<'a> {
             .filter(|other| other.id != person.id && !uses_template(&other.data))
             .map(|other| Link::new(other.id));
         person.data.take_looks_of_race(self.forms);
-        self.take_vitals_and_style(person, player_level);
+        self.take_vitals(person, player_level);
+        self.take_style(&mut person.data);
     }
 
-    /// Calculates health and action points, and gives those a way to fight who have none.
-    fn take_vitals_and_style(&self, person: &mut Form<Person>, player_level: u16) {
+    /// Calculates health and action points for those who have automatic ones.
+    fn take_vitals(&self, person: &mut Form<Person>, player_level: u16) {
         let level = person.data.stats.level_beside(player_level);
         if let Some(vitals) = self.known_values.vitals(person, level, &self.vital_settings, self.forms) {
             (person.data.stats.health, person.data.stats.action_points) = (vitals.health, vitals.action_points);
         }
-        let own_style = person.data.combat_style.filter(|style| self.forms.get(*style).is_some());
-        person.data.combat_style = own_style.or(self.default_style);
+    }
+
+    /// Gives those a way to fight who have none.
+    fn take_style(&self, person: &mut Person) {
+        let own = person.combat_style.filter(|style| self.forms.get(*style).is_some());
+        person.combat_style = own.or(self.default_style);
     }
 
     /// Completes a person, after the templates.
@@ -375,7 +393,8 @@ impl<'a> People<'a> {
                 take_sounds(&mut person.data, &last.unwrap_or(&self.nobody).data);
             }
         }
-        self.take_vitals_and_style(person, player_level);
+        self.take_vitals(person, player_level);
+        self.take_style(&mut person.data);
         // So that the lists of others are known when this person appears.
         for part in PersonPart::ALL {
             if let Some(list) = self.list_for(&person.data, part) {

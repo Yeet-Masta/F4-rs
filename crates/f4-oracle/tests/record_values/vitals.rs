@@ -72,6 +72,37 @@ fn people_have_the_same_health() {
 
 #[test]
 #[ignore = "needs the game's executable and files"]
+fn people_become_stronger_with_the_player() {
+    /// What the game does with each person when the player gets to another level.
+    const FOLLOW_PLAYER: usize = 0x1_405b_8d30;
+
+    let game_forms = complete_people();
+    let mut people = our_people();
+    let mut changed = 0;
+    for player_level in [1, 2, 31, 50, 200] {
+        people.follow_player(player_level);
+        with_player(&mut game(), |game, set_level| {
+            set_level(player_level);
+            for person in all_people() {
+                let form = game_forms.get(person.id.0).unwrap();
+                // SAFETY: the signature is that of the original, and the places are those of its class.
+                let theirs: [i16; 2] = unsafe {
+                    let old: [i16; 2] = form.get(HEALTH);
+                    game.function::<unsafe extern "win64" fn(usize)>(FOLLOW_PLAYER)(form.address);
+                    changed += u32::from(old != form.get::<[i16; 2]>(HEALTH));
+                    form.get(HEALTH)
+                };
+                let ours = people.get(person.id).unwrap().data.stats;
+                assert_eq!([ours.health, ours.action_points], theirs, "{} beside {player_level}", person.id);
+            }
+        });
+    }
+    println!("{changed} changes");
+    assert_ne!(changed, 0);
+}
+
+#[test]
+#[ignore = "needs the game's executable and files"]
 fn people_have_the_same_base_values() {
     /// The part of a person that answers for actor values, and its function that does.
     const OWNER: usize = 0x130;

@@ -27,6 +27,7 @@ Tests are in `crates/f4-oracle/tests/record_values/` and need the profiles `exe`
 | `templates::people_appear_the_same` | The same for people who appear, at other levels of the player |
 | `templates::the_same_templates_are_chosen` | Choices for 20 levels of the place, 50 of the player and 100 seeds: a third of them, 1,256,666, or all 3,770,000 if `F4_ALL_CHOICES` is set, with the game's own legendary odds, difficulty and varying levels. Also the count since the last legendary one, and that as many dice were thrown |
 | `vitals::people_have_the_same_health` | Everybody with automatic stats, 10 groups of settings, 60 made-up classes with odd numbers, and the player's own bonus |
+| `vitals::people_become_stronger_with_the_player` | Everybody, for five levels of the player one after the other |
 | `vitals::people_have_the_same_base_values` | Everybody, for all built-in actor values |
 | `levels::…` (5 tests) | People beside players of 20 levels; all areas and 1,000 made-up ones with 20 groups of settings; the cells of all worlds with levels and of 30 made-up ones; 12,000 steps in the life of areas; 20 made-up maps of worlds, locations, areas and cells |
 | `looks::heads_of_races_are_the_same` | Parts of heads and changes of faces of all races and 40 made-up ones |
@@ -34,14 +35,15 @@ Tests are in `crates/f4-oracle/tests/record_values/` and need the profiles `exe`
 
 All bit for bit, without a tolerance. In debug, each ends within a minute on 4 slow processors.
 
-**Planted errors:** 47, each found by the test that it was meant for. At first, 7 were missed, as the data was too kind: nobody had two scars, colors with a wrong number, sounds of somebody with a template or a count right at the limit for
+**Planted errors:** 48, each found by the test that it was meant for. At first, 7 were missed, as the data was too kind: nobody had two scars, colors with a wrong number, sounds of somebody with a template or a count right at the limit for
 legendary people, and nobody stood at the edge of a cell or in no cell. The made-up data has all of that now.
 
 24 new tests in `f4-forms` show the same without the game.
 
 ## Decisions
 
-- **Health and action points are calculated when `People` is made and when somebody appears**, for the level that the player has then. The original does it at the same moments.
+- **Health and action points are calculated when `People` is made, when somebody appears, and for everybody when the player gets to another level** (`People::follow_player`, which has to be called then). The original does it at the same
+  moments, and also when somebody comes near the player (`Actor::MovetoHigh`) or changes class, level or race. Those are for the slices with people in the world.
 - **The factors of the difficulty are those of `f4_core::formulas::difficulty`.** `legendary::difficulty_from_setting` makes a `Difficulty` from the number in the settings. It could move to `f4-core`, which was not mine to change.
 - **`Encounters` holds what goes on from one who appears to the next**: the count for legendary people and the variation of levels. The original has two global numbers. The world should have one of it. It is not saved.
 - **Entries of scripts are kept in the order of their levels**, not in that in which scripts added them, as that has no effect. Whoever writes them into a save writes them in this order.
@@ -105,7 +107,7 @@ ported | f4_forms::vitals::KnownValues::vitals T/vitals.rs::people_have_the_same
 ported | f4_forms::vitals::divide T/vitals.rs::people_have_the_same_health | 0x1405c17c0 0x1405c1880
 ported | f4_forms::vitals::KnownValues::base_value T/vitals.rs::people_have_the_same_base_values | 0x1405bb060 0x1405a25d0
 ported | f4_forms::vitals::Properties::of T/vitals.rs::people_have_the_same_base_values | 0x140054d70 0x140154fb0
-ported | f4_forms::inheritance::People::take_vitals_and_style T/templates.rs::people_take_the_same_from_templates | 0x1405b8d30
+ported | f4_forms::inheritance::People::take_vitals T/vitals.rs::people_become_stronger_with_the_player | 0x1405b8d30
 ported | f4_forms::inheritance::People::take_from_race_and_class T/templates.rs::people_take_the_same_from_templates | 0x1405b76b0
 ported | f4_forms::inheritance::People::new T/templates.rs::people_take_the_same_from_templates | 0x14030efa0
 ported | f4_forms::inheritance::Choice::take T/templates.rs::the_same_templates_are_chosen | 0x14015c590
