@@ -376,7 +376,7 @@ impl<E: Surroundings> Stack<E> {
     /// Hands a message to a menu, and then to those below it until one takes it. Some messages are for all of them.
     fn pass_down(&mut self, name: Name, message: &Message, desk: &mut Desk<E>) {
         let is_for_all = matches!(message.kind, MessageKind::InventoryUpdate | MessageKind::InputDeviceChanged);
-        for name in self.from_top(name) {
+        for name in self.downwards(name) {
             let reaction = self.receive(name, message, desk);
             let goes_on = reaction == Some(Reaction::PassOn) && !self.has(name, Features::IS_MODAL);
             if !is_for_all && !goes_on {
@@ -388,7 +388,7 @@ impl<E: Surroundings> Stack<E> {
     /// Hands the mouse and keys to the movie on top, and then to those below it until one takes it.
     fn hand_input(&mut self, input: Input, desk: &mut Desk<E>) {
         let Some(top) = self.top(Depth::Cursor) else { return };
-        for name in self.from_top(top) {
+        for name in self.downwards(top) {
             let reaction = self.with(name, desk, |menu, reach| {
                 let reaction = menu.point(input, reach);
                 if reaction != Reaction::Refused {
@@ -406,7 +406,7 @@ impl<E: Surroundings> Stack<E> {
     fn update_top(&mut self, desk: &mut Desk<E>) {
         let Some(top) = self.top(Depth::Loading) else { return };
         let message = Message { menu: *names::TOP, kind: MessageKind::Update, payload: Payload::None };
-        for name in self.from_top(top) {
+        for name in self.downwards(top) {
             let is_taken =
                 self.has(name, Features::IS_UPDATED) && self.receive(name, &message, desk) != Some(Reaction::PassOn);
             if is_taken || self.has(name, Features::IS_MODAL) {

@@ -15,7 +15,7 @@ use f4_oracle::game::{Game, game, text};
 use f4_platform::input::controls::Context;
 use f4_ui::{
     Depth, Features, Menu, MenuKind, Menus, Reaction,
-    cursor::{CursorMenu, Margins},
+    cursor::{Cursor, CursorMenu, Margins},
     menu::{Action, Reach, Surface},
     movie::{Calls, Input, Movie, Object, Value},
     stack::{
@@ -1117,10 +1117,6 @@ proptest! {
 
 /// Lets both sides move the mouse in the same ways, and hands the movements to menus.
 fn move_mouse(seed: u32) {
-    /// How long the last frame took, in seconds.
-    const SECONDS: usize = 0x1_45b5_b6d0;
-    const OPERATIONS: u32 = 13;
-
     let mut random = Random::new(seed);
     let world = World { seed: u64::from(seed), plans: plans(&mut random), ..World::default() };
     with_replaced(|game| {
@@ -1130,120 +1126,119 @@ fn move_mouse(seed: u32) {
         }
         pair.process();
 
-        let mut cursor = Box::new([0_u64; 16]);
-        let cursor = cursor.as_mut_ptr() as usize;
-        call!(game, 0x1_4211_3b00, (usize) -> usize, cursor);
-        let ours = |pair: &mut Pair| ptr::from_mut(&mut pair.stack.cursor);
+        let mut theirs = Box::new([0_u64; 16]);
+        let theirs = theirs.as_mut_ptr() as usize;
+        call!(game, 0x1_4211_3b00, (usize) -> usize, theirs);
         for _ in 0..40 {
             // The game has room for 16 movements in a frame.
             for _ in 0..random.below(9) {
-                // SAFETY: nothing else uses the cursor meanwhile.
-                let our = unsafe { &mut *ours(&mut pair) };
-                let mut place = || [random.integer_between(-200, 2500), random.integer_between(-200, 1500)];
-                let (first, second) = (place(), place());
-                let mut part = || random.between(-0.1, 0.6);
-                let parts = [part(), part(), part(), part()];
-                let is = random.below(2) == 0;
-                match random.below(OPERATIONS) {
-                    0 => {
-                        call!(
-                            game,
-                            0x1_4211_3c20,
-                            (usize, i32, i32, i32, i32),
-                            cursor,
-                            first[0],
-                            first[1],
-                            second[0],
-                            second[1]
-                        );
-                        our.set_bounds(first, second);
-                    }
-                    1 => {
-                        call!(game, 0x1_4211_3b70, (usize), cursor);
-                        our.center();
-                    }
-                    2 => {
-                        call!(game, 0x1_4211_3cd0, (usize), cursor);
-                        our.center_on_screen();
-                    }
-                    3 | 4 => {
-                        call!(game, 0x1_4211_40d0, (usize, i32, i32), cursor, first[0], first[1]);
-                        our.move_to(first);
-                    }
-                    5 => {
-                        call!(
-                            game,
-                            0x1_4211_3d40,
-                            (usize, f32, f32, f32, f32),
-                            cursor,
-                            parts[0],
-                            parts[1],
-                            parts[2],
-                            parts[3]
-                        );
-                        our.set_margins(Margins { before: [parts[0], parts[2]], behind: [parts[1], parts[3]] });
-                    }
-                    6 => {
-                        let [x, y, width, height] = [first[0], first[1], second[0], second[1]].map(i32::cast_unsigned);
-                        call!(game, 0x1_4211_3d70, (usize, u32, u32, u32, u32), cursor, x, y, width, height);
-                        our.keep_within([x, y], [width, height]);
-                    }
-                    7 => {
-                        call!(game, 0x1_4211_3e30, (usize), cursor);
-                        our.clear_margins();
-                    }
-                    8 => {
-                        call!(game, 0x1_4211_3fc0, (usize), cursor);
-                        our.show();
-                    }
-                    9 => {
-                        call!(game, 0x1_4211_4030, (usize), cursor);
-                        our.hide();
-                    }
-                    10 => {
-                        call!(game, 0x1_4211_3c40, (usize), cursor);
-                        our.refresh();
-                    }
-                    11 => {
-                        outside(|outside| outside.world.uses_gamepad = is);
-                        pair.engine.world.uses_gamepad = is;
-                        our.follows_mouse_beside_gamepad = random.below(3) > 0;
-                        // Mostly near, as the gamepad lets small movements count for nothing.
-                        let [x, y] = our.position();
-                        let near = [x, y].map(|place| place.wrapping_add(random.integer_between(-2, 3)));
-                        let place = if random.below(4) == 0 { first } else { near };
-                        let mut event = [0_i32; 16];
-                        event[0x38 / 4..][..2].copy_from_slice(&place);
-                        // SAFETY: a field of `MenuCursor`.
-                        unsafe { set_field(cursor, 0x55, our.follows_mouse_beside_gamepad) };
-                        call!(game, 0x1_4211_3ec0, (usize, *const i32), cursor + 0x10, event.as_ptr());
-                        our.follow_mouse(place, is);
-                    }
-                    _ => {
-                        let stick =
-                            [random.signed_unit(), random.signed_unit()].map(|way| if is { way } else { way * 0.1 });
-                        let seconds = random.between(0.0, 0.1);
-                        let mut event = [0.0_f32; 16];
-                        event[0x38 / 4..][..2].copy_from_slice(&stick);
-                        // SAFETY: a global variable of the game.
-                        unsafe { set_field(SECONDS, 0, seconds) };
-                        call!(game, 0x1_4211_3f30, (usize, *const f32), cursor + 0x10, event.as_ptr());
-                        our.follow_stick(stick, seconds);
-                    }
+                let ours = &mut pair.stack.cursor;
+                if random.below(6) > 0 {
+                    place_both(game, theirs, ours, &mut random);
+                } else if random.below(2) == 0 {
+                    let has_gamepad = random.below(2) == 0;
+                    outside(|outside| outside.world.uses_gamepad = has_gamepad);
+                    pair.engine.world.uses_gamepad = has_gamepad;
+                    point_both(game, theirs, ours, &mut random, has_gamepad);
+                } else {
+                    push_both(game, theirs, ours, &mut random);
                 }
                 // SAFETY: fields of `MenuCursor`.
                 unsafe {
-                    assert_eq!(our.position(), field::<[i32; 2]>(cursor, 0x24));
-                    let Margins { before, behind } = our.margins();
+                    assert_eq!(ours.position(), field::<[i32; 2]>(theirs, 0x24));
+                    let Margins { before, behind } = ours.margins();
                     let margins = [before[0], behind[0], before[1], behind[1]].map(f32::to_bits);
-                    assert_eq!(margins, field::<[u32; 4]>(cursor, 0x3c));
-                    assert_eq!(our.settings.gamepad_speed, field::<f32>(cursor, 0x4c));
-                    assert_eq!(our.moves_pointer, field::<bool>(cursor, 0x54));
+                    assert_eq!(margins, field::<[u32; 4]>(theirs, 0x3c));
+                    assert_eq!(ours.settings.gamepad_speed, field::<f32>(theirs, 0x4c));
+                    assert_eq!(ours.moves_pointer, field::<bool>(theirs, 0x54));
                 }
             }
             pair.process();
         }
     });
+}
+
+fn any_place(random: &mut Random) -> [i32; 2] {
+    [random.integer_between(-200, 2500), random.integer_between(-200, 1500)]
+}
+
+/// Calls one of the functions that say where the mouse is, or can be.
+fn place_both(game: &Game, theirs: usize, ours: &mut Cursor, random: &mut Random) {
+    let (first, second) = (any_place(random), any_place(random));
+    let [a, b, c, d] = [first[0], first[1], second[0], second[1]];
+    match random.below(10) {
+        0 => {
+            call!(game, 0x1_4211_3c20, (usize, i32, i32, i32, i32), theirs, a, b, c, d);
+            ours.set_bounds(first, second);
+        }
+        1 => {
+            call!(game, 0x1_4211_3b70, (usize), theirs);
+            ours.center();
+        }
+        2 => {
+            call!(game, 0x1_4211_3cd0, (usize), theirs);
+            ours.center_on_screen();
+        }
+        3 | 4 => {
+            call!(game, 0x1_4211_40d0, (usize, i32, i32), theirs, a, b);
+            ours.move_to(first);
+        }
+        5 => {
+            let [left, right, top, bottom] = [(); 4].map(|()| random.between(-0.1, 0.6));
+            call!(game, 0x1_4211_3d40, (usize, f32, f32, f32, f32), theirs, left, right, top, bottom);
+            ours.set_margins(Margins { before: [left, top], behind: [right, bottom] });
+        }
+        6 => {
+            let [x, y, width, height] = [a, b, c, d].map(i32::cast_unsigned);
+            call!(game, 0x1_4211_3d70, (usize, u32, u32, u32, u32), theirs, x, y, width, height);
+            ours.keep_within([x, y], [width, height]);
+        }
+        7 => {
+            call!(game, 0x1_4211_3e30, (usize), theirs);
+            ours.clear_margins();
+        }
+        8 if random.below(2) == 0 => {
+            call!(game, 0x1_4211_3fc0, (usize), theirs);
+            ours.show();
+        }
+        8 => {
+            call!(game, 0x1_4211_4030, (usize), theirs);
+            ours.hide();
+        }
+        _ => {
+            call!(game, 0x1_4211_3c40, (usize), theirs);
+            ours.refresh();
+        }
+    }
+}
+
+/// Moves the system's pointer, mostly only a little, as that may count for nothing beside a gamepad.
+fn point_both(game: &Game, theirs: usize, ours: &mut Cursor, random: &mut Random, has_gamepad: bool) {
+    ours.follows_mouse_beside_gamepad = random.below(3) > 0;
+    let near = ours.position().map(|place| place.wrapping_add(random.integer_between(-2, 3)));
+    let place = if random.below(4) == 0 { any_place(random) } else { near };
+    let mut event = [0_i32; 16];
+    event[0x38 / 4..][..2].copy_from_slice(&place);
+    // SAFETY: a field of `MenuCursor`.
+    unsafe { set_field(theirs, 0x55, ours.follows_mouse_beside_gamepad) };
+    call!(game, 0x1_4211_3ec0, (usize, *const i32), theirs + 0x10, event.as_ptr());
+    ours.follow_mouse(place, has_gamepad);
+}
+
+/// Moves a stick, which is often near its middle.
+fn push_both(game: &Game, theirs: usize, ours: &mut Cursor, random: &mut Random) {
+    /// How long the last frame took, in seconds.
+    const SECONDS: usize = 0x1_45b5_b6d0;
+
+    let farthest = if random.below(2) == 0 { 1.0 } else { 0.1 };
+    let stick = [random.signed_unit(), random.signed_unit()].map(|way| way * farthest);
+    let seconds = random.between(0.0, 0.1);
+    let mut event = [0.0_f32; 16];
+    event[0x38 / 4..][..2].copy_from_slice(&stick);
+    // SAFETY: a global variable of the game.
+    unsafe { set_field(SECONDS, 0, seconds) };
+    call!(game, 0x1_4211_3f30, (usize, *const f32), theirs + 0x10, event.as_ptr());
+    ours.follow_stick(stick, seconds);
 }
 
 thread_local! {

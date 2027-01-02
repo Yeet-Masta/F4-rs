@@ -124,7 +124,7 @@ impl<E> Stack<E> {
     }
 
     /// A menu and the open ones below it, the highest first. One that is not open stands alone.
-    pub(super) fn from_top(&self, name: Name) -> Vec<Name> {
+    pub(super) fn downwards(&self, name: Name) -> Vec<Name> {
         match self.open.iter().position(|open| *open == name) {
             Some(place) => self.open.iter().take(place + 1).rev().copied().collect(),
             None => vec![name],
