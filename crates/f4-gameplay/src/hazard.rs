@@ -12,6 +12,8 @@
 
 mod life;
 mod spawn;
+#[cfg(test)]
+mod tests;
 
 use bitflags::bitflags;
 use f4_core::settings::settings;

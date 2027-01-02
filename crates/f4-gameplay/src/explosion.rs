@@ -21,6 +21,8 @@ pub mod push;
 mod sight;
 mod start;
 mod target;
+#[cfg(test)]
+mod tests;
 
 use bitflags::bitflags;
 use f4_ai::perks::Place;

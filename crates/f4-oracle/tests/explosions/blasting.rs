@@ -247,6 +247,9 @@ mod answers {
 
     pub extern "win64" fn flying_of(handle: &u32, place: &mut Address) -> Address {
         *place = if *handle == FLYING { stage().flying } else { 0 };
+        if *place != 0 {
+            write(*place, at::COUNT, 0x200_u32);
+        }
         *place
     }
 
@@ -896,8 +899,10 @@ mod answers {
         let fade = room(|room| room.fade(number));
         write(left, IS_LOADING, u8::from(fade == Fade::Loading));
         let node: Address = read(left, 0x900);
-        write(node, 0x108, 1_u32 << 14 | if fade == Fade::Invisible { 1 << 15 } else { 0 });
-        write(node, 0x1a0, 0.0_f32);
+        // One sees it as long as it is marked as seen, or has not begun to fade.
+        let is_marked = fade != Fade::Invisible && number % 2 == 0;
+        write(node, 0x108, 1_u32 << 14 | u32::from(is_marked) << 15);
+        write(node, 0x1a0, if fade == Fade::Invisible || is_marked { 0.5_f32 } else { 1.0 });
         if matches!(fade, Fade::Loading | Fade::Gone) { 0 } else { node }
     }
 

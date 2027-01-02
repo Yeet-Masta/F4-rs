@@ -13,6 +13,8 @@ mod make;
 mod outcome;
 mod reduce;
 pub mod strength;
+#[cfg(test)]
+mod tests;
 
 use bitflags::bitflags;
 use f4_ai::{perks::Place, values::Known};
