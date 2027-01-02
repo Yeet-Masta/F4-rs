@@ -365,6 +365,7 @@ Each has a note of the same name in `notes/`, as in wave 1.
 - **Where fighters aim and look** (`2-combat-aim`): places to aim at with their ranks, leading a moving target, missing on purpose, where the eyes go, the cone and the kick of a weapon, and which animation fits a movement.
 - **Events of animations** (`2-anim-events`): which clip comes after which event, where it leads somebody and when their feet touch the ground, and which animations belong together for two people.
 - **Things with bodies** (`2-objects`): which objects of a mesh have which bodies, one following the other, joining, taking apart and holding them, limbs that come off, sizes, and bodies in saves.
+- **Following a path** (`2-path-follow`): corners, shortcuts, arcs, arriving, flying, and travelling unseen.
 - **Maps** (`2-ai-map`, `2-map-engine`, `2-map-forms`, `2-map-havok`, `2-map-interface`, `2-map-rest`, `2-map-script`): nothing is ported by these. They closed about 60,000 rows that nothing uses, that are copies, or that come from the compiler, and cut all the rest into slices. Each folder of the original has a map now.
 
 ### M6, before porting
