@@ -445,6 +445,8 @@ const FOR_DIALOGUES: [(usize, *const c_void); 55] = [
 ];
 
 /// What saves and loads the game, which the end of a dialogue asks whether it is busy.
+/// `fDialogueCameraSkipShortLineCameraTimer`.
+const SHORT_LINES: usize = 0x1_4374_d1d8;
 const SAVES: usize = 0x1_45a7_3360;
 const START_DIALOGUE: usize = 0x1_4124_ac60;
 const END_DIALOGUE: usize = 0x1_4124_ad90;
@@ -610,7 +612,14 @@ impl<'a> BothTalk<'a> {
         let game = both.game;
         let forms: &'static Forms = Box::leak(Box::new(path_choice::load(&made_up(walk))));
         path_choice::show(game, forms);
-        let settings: DialogueSettings = super::made_up(game, seed, |it: &DialogueSettings| it.turn_back_time > 1.0);
+        let mut settings: DialogueSettings =
+            super::made_up(game, seed, |it: &DialogueSettings| it.turn_back_time > 1.0);
+        if seed % 4 == 1 {
+            // So little that it ends here.
+            settings.short_lines = walk.random.between(0.1, 0.8);
+            // SAFETY: the value of the same setting.
+            unsafe { *game.global(SHORT_LINES) = settings.short_lines };
+        }
         // The game has made its view before the settings changed.
         both.state(12).set(0x219, settings.plays_opening);
         // Where the eyes of the player are.

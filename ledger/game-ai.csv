@@ -130,39 +130,39 @@ address,status,rust_path,note
 0x140838e50,dropped,,nothing in the executable refers to it
 0x140838f30,dropped,,nothing in the executable refers to it
 0x140838f80,dropped,,nothing in the executable refers to it
-0x140838fd0,todo,,
-0x140839130,todo,,
-0x1408392e0,todo,,
-0x1408394d0,todo,,
-0x140839530,todo,,
+0x140838fd0,generated,,
+0x140839130,generated,,
+0x1408392e0,ported,f4_gameplay::camera::dialogue::Director::begin,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x1408394d0,ported,f4_gameplay::camera::dialogue::Director::end,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x140839530,ported,f4_gameplay::camera::dialogue::Director::update,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
 0x14083a700,todo,,
-0x14083a850,todo,,
-0x14083aa30,todo,,
-0x14083abc0,todo,,
-0x14083ac20,todo,,
-0x14083b040,todo,,
-0x14083b070,todo,,
-0x14083b090,todo,,
-0x14083b0c0,todo,,
-0x14083b110,todo,,
-0x14083b130,todo,,
-0x14083b140,todo,,
-0x14083b150,todo,,
-0x14083b210,todo,,
-0x14083b310,todo,,
+0x14083a850,ported,f4_gameplay::camera::dialogue::Director::walk,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083aa30,ported,f4_gameplay::camera::dialogue::Director::walk_with_stick,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083abc0,ported,f4_gameplay::camera::dialogue::Director::move_mouse,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083ac20,ported,f4_gameplay::camera::staged::Stage::update_dialogue,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b040,ported,f4_gameplay::camera::staged::Stage::update_dialogue,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b070,ported,f4_gameplay::camera::dialogue::Director::shot,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b090,ported,f4_gameplay::camera::dialogue::Director::shot,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b0c0,ported,f4_gameplay::camera::dialogue::Director::shot,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b110,ported,f4_gameplay::camera::dialogue::Director::begin,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b130,dropped,,"Only reads or sets one value, or calls one function"
+0x14083b140,dropped,,"Only reads or sets one value, or calls one function"
+0x14083b150,ported,f4_gameplay::camera::dialogue::Director::play_one_of,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b210,ported,f4_gameplay::camera::dialogue::Director::play,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b310,ported,f4_gameplay::camera::dialogue::Director::update,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
 0x14083b340,todo,,
 0x14083b3f0,todo,,
 0x14083b450,todo,,
 0x14083b4a0,todo,,
-0x14083b4d0,todo,,
-0x14083b800,todo,,
-0x14083bb00,todo,,
-0x14083bbb0,todo,,
+0x14083b4d0,ported,f4_gameplay::camera::dialogue::Director::stage,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083b800,ported,f4_gameplay::camera::dialogue::Director::next_shot,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083bb00,ported,f4_gameplay::camera::dialogue::Director::find_path,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083bbb0,ported,f4_gameplay::camera::dialogue::Director::choose_shot,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
 0x14083be80,dropped,,nothing in the executable refers to it
-0x14083bee0,todo,,
+0x14083bee0,ported,f4_gameplay::camera::dialogue::Director::update,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
 0x14083c1c0,todo,,
-0x14083c380,todo,,
-0x14083c460,todo,,
+0x14083c380,ported,f4_gameplay::camera::dialogue::Director::lets_go,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14083c460,ported,f4_gameplay::camera::dialogue::Director::update_scene,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
 0x14083ce70,dropped,,nothing in the executable refers to it
 0x14083cea0,dropped,,nothing in the executable refers to it
 0x14083cec0,dropped,,nothing in the executable refers to it
@@ -180,52 +180,52 @@ address,status,rust_path,note
 0x14083d2f0,dropped,,nothing in the executable refers to it
 0x14083d340,generated,,
 0x14083d3a0,generated,,
-0x14083d480,todo,,
-0x14083d4f0,todo,,
-0x14083d5a0,todo,,
-0x14083d630,todo,,
-0x14083d6b0,todo,,
-0x14083d710,todo,,
-0x14083d780,todo,,
-0x14083d820,todo,,
-0x14083dc80,todo,,
-0x14083ddf0,todo,,
-0x14083def0,todo,,
+0x14083d480,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x14083d4f0,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x14083d5a0,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x14083d630,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x14083d6b0,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x14083d710,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x14083d780,dropped,,Gives the name of a control. What the player presses comes as plain values
+0x14083d820,ported,f4_gameplay::camera::picking::Picking::update,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083dc80,ported,f4_gameplay::camera::picking::Picking::new,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083ddf0,ported,f4_gameplay::camera::picking::Picking::pick,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083def0,ported,f4_gameplay::camera::picking::Picking::new,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x14083dfc0,dropped,,nothing in the executable refers to it
-0x14083dff0,todo,,
+0x14083dff0,generated,,
 0x14083e0a0,generated,,
-0x14083e140,todo,,
+0x14083e140,dropped,,"Only reads or sets one value, or calls one function"
 0x14083e150,dropped,,nothing in the executable refers to it
-0x14083e170,todo,,
+0x14083e170,dropped,,"Only reads or sets one value, or calls one function"
 0x14083e180,dropped,,nothing in the executable refers to it
 0x14083e250,dropped,,nothing in the executable refers to it
-0x14083e290,todo,,
+0x14083e290,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x14083e320,dropped,,nothing in the executable refers to it
 0x14083e400,merged,,0x140008400
 0x14083e450,dropped,,nothing in the executable refers to it
-0x14083e560,todo,,
-0x14083e830,todo,,
-0x14083e940,todo,,
+0x14083e560,ported,f4_gameplay::camera::picking::Picking::look_at,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083e830,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083e940,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x14083e9d0,dropped,,nothing in the executable refers to it
 0x14083ea70,dropped,,nothing in the executable refers to it
-0x14083eab0,todo,,
+0x14083eab0,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x14083ebf0,generated,,
-0x14083ec40,todo,,
-0x14083ec50,todo,,
-0x14083ecb0,todo,,
-0x14083ecc0,todo,,
-0x14083ecd0,todo,,
-0x14083eea0,todo,,
-0x14083eed0,todo,,
+0x14083ec40,dropped,,Does nothing
+0x14083ec50,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083ecb0,dropped,,Does nothing
+0x14083ecc0,dropped,,Does nothing
+0x14083ecd0,dropped,,"The view that stands still is made, but nothing ever switches to it"
+0x14083eea0,generated,,
+0x14083eed0,generated,,
 0x14083ef00,generated,,
-0x14083ef60,todo,,
+0x14083ef60,generated,,
 0x14083f2f0,generated,,
-0x14083f390,todo,,
-0x14083f650,todo,,
-0x14083f6f0,todo,,
+0x14083f390,ported,f4_gameplay::camera::picking::Picking::pick,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083f650,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083f6f0,generated,,
 0x14083f8b0,generated,,
-0x14083f930,todo,,
-0x14083fa20,todo,,
+0x14083f930,ported,f4_gameplay::camera::picking::Picking::pick,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x14083fa20,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x14083fa70,dropped,,nothing in the executable refers to it
 0x14083faa0,dropped,,nothing in the executable refers to it
 0x14083fac0,todo,,
@@ -254,12 +254,12 @@ address,status,rust_path,note
 0x1408407b0,generated,,
 0x140840810,generated,,
 0x1408408a0,dropped,,nothing in the executable refers to it
-0x1408408e0,todo,,
-0x1408408f0,todo,,
+0x1408408e0,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
+0x1408408f0,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x140840930,merged,,0x1408408e0
 0x140840940,merged,,0x1408408e0
 0x140840950,merged,,0x1408408e0
-0x140840960,todo,,
+0x140840960,ported,f4_gameplay::camera::picking::Picking::goal,crates/f4-oracle/tests/cameras/picking.rs::what_the_player_picks_in_vats
 0x140840a00,dropped,,nothing in the executable refers to it
 0x140840a60,dropped,,nothing in the executable refers to it
 0x140840b60,dropped,,nothing in the executable refers to it
@@ -12708,15 +12708,15 @@ address,status,rust_path,note
 0x140ea2270,todo,,
 0x140ea2320,todo,,
 0x140ea2340,todo,,
-0x140ea2360,todo,,
-0x140ea2710,todo,,
-0x140ea28c0,todo,,
+0x140ea2360,ported,f4_gameplay::camera::talking::Turning::begin,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
+0x140ea2710,ported,f4_gameplay::camera::talking::Turning::update,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
+0x140ea28c0,ported,f4_gameplay::camera::talking::looks_beside,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
 0x140ea2a20,todo,,
 0x140ea3060,todo,,
 0x140ea38b0,todo,,
 0x140ea3990,todo,,
-0x140ea3ac0,todo,,
-0x140ea3ae0,todo,,
+0x140ea3ac0,ported,f4_gameplay::camera::talking::Turning::is_on,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
+0x140ea3ae0,ported,f4_gameplay::camera::talking::Turning::stop,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
 0x140ea3b90,todo,,
 0x140ea3ba0,todo,,
 0x140ea3bf0,todo,,
@@ -12937,7 +12937,7 @@ address,status,rust_path,note
 0x140eb8ff0,todo,,
 0x140eb9000,todo,,
 0x140eb9030,todo,,
-0x140eb91e0,todo,,
+0x140eb91e0,ported,f4_gameplay::camera::talking::Narrowing::update,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
 0x140eb9380,todo,,
 0x140eb93f0,todo,,
 0x140eb9410,todo,,
@@ -14056,7 +14056,7 @@ address,status,rust_path,note
 0x140ee3000,dropped,,nothing in the executable refers to it
 0x140ee3010,dropped,,nothing in the executable refers to it
 0x140ee3020,dropped,,nothing in the executable refers to it
-0x140ee3160,todo,,
+0x140ee3160,ported,f4_gameplay::camera::talking::Turning::update,crates/f4-oracle/tests/cameras/talking.rs::the_player_looks_at_who_talks
 0x140ee3230,todo,,
 0x140ee3310,merged,,0x140011ca0
 0x140ee3370,merged,,0x140011ca0
@@ -36667,12 +36667,12 @@ address,status,rust_path,note
 0x141241b50,dropped,,nothing in the executable refers to it
 0x141241ba0,dropped,,nothing in the executable refers to it
 0x141241bf0,generated,,
-0x141241c10,todo,,
-0x141241c90,todo,,
-0x141241e40,todo,,
-0x141241e50,todo,,
-0x141241e70,todo,,
-0x141241ec0,todo,,
+0x141241c10,ported,f4_gameplay::camera::changes::Camera::start_vanity,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x141241c90,ported,f4_gameplay::camera::vanity::Vanity::update,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x141241e40,ported,f4_gameplay::camera::changes::Camera::stop_vanity,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141241e50,ported,f4_gameplay::camera::vanity::Vanity::eye,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x141241e70,ported,f4_gameplay::camera::vanity::Vanity::eye,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x141241ec0,ported,f4_gameplay::camera::vanity::Vanity::eye,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
 0x141242140,dropped,,nothing in the executable refers to it
 0x1412421c0,dropped,,nothing in the executable refers to it
 0x141242250,dropped,,nothing in the executable refers to it
@@ -36681,12 +36681,12 @@ address,status,rust_path,note
 0x141242310,merged,,0x1400014f0
 0x1412423e0,dropped,,nothing in the executable refers to it
 0x141242430,dropped,,nothing in the executable refers to it
-0x141242480,todo,,
-0x141242650,todo,,
-0x1412426c0,todo,,
-0x141242a50,todo,,
+0x141242480,ported,f4_gameplay::camera::bleedout::Bleedout::begin,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141242650,ported,f4_gameplay::camera::changes::Camera::stop_bleedout,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x1412426c0,ported,f4_gameplay::camera::bleedout::Bleedout::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141242a50,ported,f4_gameplay::camera::bleedout::Bleedout::position,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141242b20,dropped,,nothing in the executable refers to it
-0x141242bf0,todo,,
+0x141242bf0,ported,f4_gameplay::camera::bleedout::Bleedout::position,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141242d50,dropped,,nothing in the executable refers to it
 0x141242dd0,dropped,,nothing in the executable refers to it
 0x141242e60,dropped,,nothing in the executable refers to it
@@ -36698,26 +36698,26 @@ address,status,rust_path,note
 0x1412430b0,dropped,,nothing in the executable refers to it
 0x141243110,dropped,,nothing in the executable refers to it
 0x141243150,generated,,
-0x141243170,todo,,
+0x141243170,ported,f4_gameplay::camera::first_person::FirstPerson::begin,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
 0x141243200,todo,,
-0x141243220,todo,,
-0x141243ad0,todo,,
-0x141243ba0,todo,,
-0x141243c40,todo,,
-0x141243de0,todo,,
+0x141243220,ported,f4_gameplay::camera::first_person::FirstPerson::update,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141243ad0,ported,f4_gameplay::camera::first_person::FirstPerson::eye,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141243ba0,ported,f4_gameplay::camera::first_person::FirstPerson::eye,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141243c40,dropped,,Finds nodes of a model by name. Where they are comes with each frame
+0x141243de0,dropped,,"Only reads or sets one value, or calls one function"
 0x141243e00,todo,,
-0x141243ea0,todo,,
-0x141244140,todo,,
+0x141243ea0,ported,f4_gameplay::camera::changes::Camera::press_in_first_person,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
+0x141244140,ported,f4_gameplay::camera::first_person::FirstPerson::pitch_of,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
 0x1412441e0,todo,,
 0x141244330,todo,,
 0x1412443f0,todo,,
-0x141244460,todo,,
-0x141244610,todo,,
-0x1412447c0,todo,,
-0x141244860,todo,,
-0x141244940,todo,,
-0x141244a60,todo,,
-0x141244b20,todo,,
+0x141244460,ported,f4_gameplay::camera::first_person::FirstPerson::weapon_offset,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141244610,ported,f4_gameplay::camera::first_person::FirstPerson::sit,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x1412447c0,ported,f4_gameplay::camera::first_person::FirstPerson::update,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141244860,ported,f4_gameplay::camera::first_person::FirstPerson::share_pitch,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141244940,ported,f4_gameplay::camera::first_person::FirstPerson::part_of_animation,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141244a60,ported,f4_gameplay::camera::first_person::FirstPerson::pitch_arms,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
+0x141244b20,ported,f4_gameplay::camera::first_person::FirstPerson::follow,crates/f4-oracle/tests/cameras/views.rs::out_of_ones_own_eyes
 0x141244c10,dropped,,nothing in the executable refers to it
 0x141244c40,dropped,,nothing in the executable refers to it
 0x141244c70,dropped,,nothing in the executable refers to it
@@ -36739,33 +36739,33 @@ address,status,rust_path,note
 0x1412451f0,dropped,,nothing in the executable refers to it
 0x141245230,dropped,,nothing in the executable refers to it
 0x1412452b0,generated,,
-0x1412452d0,todo,,
+0x1412452d0,ported,f4_gameplay::camera::free::Free::take_over,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141245370,todo,,
-0x1412453d0,todo,,
-0x141245560,todo,,
-0x1412455a0,todo,,
+0x1412453d0,ported,f4_gameplay::camera::free::Free::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141245560,ported,f4_gameplay::camera::free::Free::eye,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x1412455a0,ported,f4_gameplay::camera::free::Free::eye,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x1412455c0,todo,,
 0x141245600,todo,,
-0x1412456d0,todo,,
-0x141245870,todo,,
+0x1412456d0,ported,f4_gameplay::camera::free::Free::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141245870,ported,f4_gameplay::camera::free::Free::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x1412458c0,todo,,
 0x141245a00,todo,,
 0x141245b30,todo,,
-0x141245bb0,todo,,
+0x141245bb0,ported,f4_gameplay::camera::free::Free::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141245f80,dropped,,nothing in the executable refers to it
 0x141246010,dropped,,nothing in the executable refers to it
 0x141246060,dropped,,nothing in the executable refers to it
 0x1412460b0,generated,,
-0x141246100,todo,,
-0x1412461e0,todo,,
-0x141246c50,todo,,
+0x141246100,ported,f4_gameplay::camera::seated::Seated::begin,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x1412461e0,ported,f4_gameplay::camera::seated::Seated::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141246c50,ported,f4_gameplay::camera::changes::Camera::get_up,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141246cd0,todo,,
 0x141246ce0,todo,,
 0x141246cf0,todo,,
-0x141246d00,todo,,
-0x141246dc0,todo,,
-0x141246e10,todo,,
-0x141246f40,todo,,
+0x141246d00,ported,f4_gameplay::camera::seated::Seated::eye,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141246dc0,ported,f4_gameplay::camera::seated::Seated::eye,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141246e10,ported,f4_gameplay::camera::seated::Seated::sit_on,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141246f40,ported,f4_gameplay::camera::seated::Seated::eye,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x1412472a0,dropped,,nothing in the executable refers to it
 0x141247320,dropped,,nothing in the executable refers to it
 0x1412473b0,dropped,,nothing in the executable refers to it
@@ -36776,20 +36776,20 @@ address,status,rust_path,note
 0x1412475b0,dropped,,nothing in the executable refers to it
 0x141247620,dropped,,nothing in the executable refers to it
 0x141247680,dropped,,nothing in the executable refers to it
-0x1412476c0,todo,,
-0x141247710,todo,,
-0x141247790,todo,,
-0x1412477c0,todo,,
-0x1412477f0,todo,,
-0x141247800,todo,,
+0x1412476c0,ported,f4_gameplay::camera::mounted::Mounted::new,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x141247710,ported,f4_gameplay::camera::mounted::Mounted::begin,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x141247790,ported,f4_gameplay::camera::mounted::Mounted::end,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x1412477c0,ported,f4_gameplay::camera::third_person::ThirdPerson::is_looking_around,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x1412477f0,dropped,,Does nothing
+0x141247800,ported,f4_gameplay::camera::third_person::ThirdPerson::press_on_mount,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
 0x1412478b0,todo,,
 0x141247990,todo,,
 0x141247a60,todo,,
-0x141247aa0,todo,,
-0x141247b80,todo,,
-0x141247b90,todo,,
-0x141247c60,todo,,
-0x141247db0,todo,,
+0x141247aa0,ported,f4_gameplay::camera::mounted::Mounted::hold,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x141247b80,ported,f4_gameplay::camera::mounted::Mounted::mount,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x141247b90,ported,f4_gameplay::camera::mounted::Mounted::mount,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x141247c60,ported,f4_gameplay::camera::mounted::Mounted::look,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x141247db0,ported,f4_gameplay::camera::mounted::Mounted::turn,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
 0x141248090,dropped,,nothing in the executable refers to it
 0x141248110,dropped,,nothing in the executable refers to it
 0x1412481a0,dropped,,nothing in the executable refers to it
@@ -36801,10 +36801,10 @@ address,status,rust_path,note
 0x141248420,dropped,,nothing in the executable refers to it
 0x141248470,dropped,,nothing in the executable refers to it
 0x1412484c0,generated,,
-0x1412484e0,todo,,
-0x141248500,todo,,
-0x141248650,todo,,
-0x1412486a0,todo,,
+0x1412484e0,ported,f4_gameplay::camera::changes::Camera::push,crates/f4-oracle/tests/cameras/views.rs::through_iron_sights
+0x141248500,ported,f4_gameplay::camera::first_person::FirstPerson::look_through_sights,crates/f4-oracle/tests/cameras/views.rs::through_iron_sights
+0x141248650,ported,f4_gameplay::camera::views::Views::eye,crates/f4-oracle/tests/cameras/views.rs::through_iron_sights
+0x1412486a0,ported,f4_gameplay::camera::views::Views::eye,crates/f4-oracle/tests/cameras/views.rs::through_iron_sights
 0x141248700,dropped,,nothing in the executable refers to it
 0x141248710,dropped,,nothing in the executable refers to it
 0x141248790,dropped,,nothing in the executable refers to it
@@ -36814,11 +36814,11 @@ address,status,rust_path,note
 0x1412488e0,merged,,0x1400014f0
 0x1412489b0,dropped,,nothing in the executable refers to it
 0x141248a00,dropped,,nothing in the executable refers to it
-0x141248a50,todo,,
+0x141248a50,ported,f4_gameplay::camera::Camera::new,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141248c10,todo,,
 0x141248ee0,todo,,
 0x141249690,todo,,
-0x141249a10,todo,,
+0x141249a10,ported,f4_gameplay::camera::Camera::update,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
 0x141249a20,todo,,
 0x141249b50,todo,,
 0x141249c90,todo,,
@@ -36829,98 +36829,98 @@ address,status,rust_path,note
 0x141249fb0,todo,,
 0x141249ff0,dropped,,nothing in the executable refers to it
 0x14124a040,todo,,
-0x14124a090,todo,,
-0x14124a190,todo,,
-0x14124a230,todo,,
-0x14124a2c0,todo,,
-0x14124a300,todo,,
+0x14124a090,ported,f4_gameplay::camera::Camera::update_heading,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124a190,ported,f4_gameplay::camera::changes::Camera::show_first_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124a230,ported,f4_gameplay::camera::changes::Camera::show_first_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124a2c0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124a300,dropped,,"Only reads or sets one value, or calls one function"
 0x14124a320,dropped,,nothing in the executable refers to it
 0x14124a340,todo,,
 0x14124a360,todo,,
-0x14124a3d0,todo,,
-0x14124a440,todo,,
-0x14124a480,todo,,
-0x14124a520,todo,,
-0x14124a600,todo,,
-0x14124a670,todo,,
-0x14124a6b0,todo,,
-0x14124a6f0,todo,,
+0x14124a3d0,ported,f4_gameplay::camera::changes::Camera::hold,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
+0x14124a440,ported,f4_gameplay::camera::changes::Camera::hold,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
+0x14124a480,ported,f4_gameplay::camera::changes::Camera::show_third_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124a520,ported,f4_gameplay::camera::changes::Camera::show_third_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124a600,dropped,,"Only reads or sets one value, or calls one function"
+0x14124a670,ported,f4_gameplay::camera::third_person::ThirdPerson::hold,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x14124a6b0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124a6f0,dropped,,"Only reads or sets one value, or calls one function"
 0x14124a730,todo,,
 0x14124a7a0,todo,,
-0x14124a7c0,todo,,
-0x14124a800,todo,,
+0x14124a7c0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124a800,dropped,,"Only reads or sets one value, or calls one function"
 0x14124a830,dropped,,nothing in the executable refers to it
-0x14124a850,todo,,
+0x14124a850,ported,f4_gameplay::camera::changes::Camera::stop_vanity,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x14124a880,dropped,,nothing in the executable refers to it
-0x14124a8a0,todo,,
-0x14124a980,todo,,
-0x14124aa30,todo,,
-0x14124ab10,todo,,
-0x14124ab50,todo,,
+0x14124a8a0,ported,f4_gameplay::camera::changes::Camera::open_pip_boy,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124a980,ported,f4_gameplay::camera::changes::Camera::close_pip_boy,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124aa30,ported,f4_gameplay::camera::changes::Camera::start_shots,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
+0x14124ab10,ported,f4_gameplay::camera::changes::Camera::start_shots,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
+0x14124ab50,ported,f4_gameplay::camera::changes::Camera::come_back,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
 0x14124abb0,todo,,
 0x14124abe0,todo,,
 0x14124ac10,todo,,
-0x14124ac60,todo,,
-0x14124ad90,todo,,
-0x14124ae60,todo,,
+0x14124ac60,ported,f4_gameplay::camera::changes::Camera::start_shots,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14124ad90,ported,f4_gameplay::camera::changes::Camera::stop_dialogue,crates/f4-oracle/tests/cameras/dialogues.rs::dialogues
+0x14124ae60,ported,f4_gameplay::camera::changes::Camera::toggle_free,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x14124af80,dropped,,nothing in the executable refers to it
-0x14124b030,todo,,
+0x14124b030,ported,f4_gameplay::camera::changes::Camera::push,crates/f4-oracle/tests/cameras/views.rs::through_iron_sights
 0x14124b0b0,dropped,,nothing in the executable refers to it
-0x14124b0f0,todo,,
-0x14124b180,todo,,
-0x14124b320,todo,,
-0x14124b5e0,todo,,
-0x14124b6f0,todo,,
+0x14124b0f0,ported,f4_gameplay::camera::changes::Camera::is_seated,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124b180,ported,f4_gameplay::camera::changes::Camera::sit_down,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124b320,ported,f4_gameplay::camera::changes::Camera::get_up,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124b5e0,ported,f4_gameplay::camera::changes::Camera::open_menu,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124b6f0,ported,f4_gameplay::camera::changes::Camera::leave_menu,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x14124b750,dropped,,nothing in the executable refers to it
-0x14124b7a0,todo,,
-0x14124b860,todo,,
-0x14124bad0,todo,,
-0x14124bb50,todo,,
-0x14124bc70,todo,,
-0x14124beb0,todo,,
-0x14124bfa0,todo,,
-0x14124bff0,todo,,
-0x14124c020,todo,,
-0x14124c050,todo,,
-0x14124c070,todo,,
-0x14124c0a0,todo,,
-0x14124c0d0,todo,,
-0x14124c100,todo,,
-0x14124c210,todo,,
-0x14124c5d0,todo,,
+0x14124b7a0,ported,f4_gameplay::camera::changes::Camera::mount,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x14124b860,ported,f4_gameplay::camera::changes::Camera::dismount,crates/f4-oracle/tests/cameras/views.rs::on_a_mount
+0x14124bad0,ported,f4_gameplay::camera::changes::Camera::start_bleedout,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124bb50,ported,f4_gameplay::camera::changes::Camera::stop_bleedout,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124bc70,ported,f4_gameplay::camera::changes::Camera::start_animation,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124beb0,ported,f4_gameplay::camera::changes::Camera::stop_animation,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124bfa0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124bff0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124c020,dropped,,"Only reads or sets one value, or calls one function"
+0x14124c050,dropped,,"Only reads or sets one value, or calls one function"
+0x14124c070,dropped,,"Only reads or sets one value, or calls one function"
+0x14124c0a0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124c0d0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124c100,ported,f4_gameplay::camera::Moment::shake,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x14124c210,ported,f4_gameplay::camera::walls::Moment::keep_out_of_walls,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
+0x14124c5d0,ported,f4_gameplay::camera::walls::Moment::fade_who_is_close,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
 0x14124ca20,todo,,
 0x14124caa0,todo,,
 0x14124d000,todo,,
-0x14124d1b0,todo,,
-0x14124d1e0,todo,,
-0x14124d230,todo,,
+0x14124d1b0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124d1e0,ported,f4_gameplay::camera::field_of_view::FieldOfView::of_world,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124d230,ported,f4_gameplay::camera::field_of_view::FieldOfView::of_first_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x14124d260,todo,,
-0x14124d290,todo,,
-0x14124d2e0,todo,,
-0x14124d2f0,todo,,
-0x14124d340,todo,,
-0x14124d3b0,todo,,
-0x14124d4f0,todo,,
-0x14124d550,todo,,
-0x14124d5a0,todo,,
-0x14124d5c0,todo,,
-0x14124d650,todo,,
+0x14124d290,ported,f4_gameplay::camera::field_of_view::FieldOfView::adjust,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124d2e0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124d2f0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124d340,ported,f4_gameplay::camera::Camera::can_activate,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x14124d3b0,ported,f4_gameplay::camera::Followed::look_to,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124d4f0,ported,f4_gameplay::camera::third_person::ThirdPerson::hold,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x14124d550,ported,f4_gameplay::camera::Camera::lead_first_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124d5a0,ported,f4_gameplay::camera::Camera::lead_arms,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124d5c0,ported,f4_gameplay::camera::Camera::look_level,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124d650,ported,f4_gameplay::camera::walls::Obstruction::show_again,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
 0x14124d6f0,todo,,
 0x14124dd50,todo,,
 0x14124e110,todo,,
-0x14124e410,todo,,
+0x14124e410,ported,f4_gameplay::camera::changes::Camera::lets_player_turn,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
 0x14124e5e0,todo,,
 0x14124e660,todo,,
-0x14124e6d0,todo,,
-0x14124e740,todo,,
-0x14124e7b0,todo,,
-0x14124e7d0,todo,,
-0x14124e7f0,todo,,
+0x14124e6d0,ported,f4_gameplay::camera::changes::Camera::start_vanity,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x14124e740,ported,f4_gameplay::camera::changes::Camera::stop_vanity,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124e7b0,ported,f4_gameplay::camera::Camera::update,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x14124e7d0,dropped,,"Only reads or sets one value, or calls one function"
+0x14124e7f0,dropped,,"Only reads or sets one value, or calls one function"
 0x14124e820,dropped,,nothing in the executable refers to it
 0x14124e840,dropped,,nothing in the executable refers to it
-0x14124e860,todo,,
-0x14124e8d0,todo,,
-0x14124e930,todo,,
+0x14124e860,ported,f4_gameplay::camera::changes::Camera::push,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124e8d0,ported,f4_gameplay::camera::changes::Camera::push,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124e930,ported,f4_gameplay::camera::changes::Camera::pop,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x14124e9d0,dropped,,nothing in the executable refers to it
 0x14124ea00,dropped,,nothing in the executable refers to it
 0x14124ea20,todo,,
@@ -36942,9 +36942,9 @@ address,status,rust_path,note
 0x14124f190,dropped,,nothing in the executable refers to it
 0x14124f1f0,dropped,,nothing in the executable refers to it
 0x14124f2b0,dropped,,nothing in the executable refers to it
-0x14124f350,todo,,
-0x14124f450,todo,,
-0x14124f510,todo,,
+0x14124f350,ported,f4_gameplay::camera::views::Views::new,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124f450,ported,f4_gameplay::camera::views::Views::new,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x14124f510,ported,f4_gameplay::camera::views::Views::new,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x14124f600,generated,,
 0x14124f6f0,generated,,
 0x14124f770,dropped,,nothing in the executable refers to it
@@ -36967,52 +36967,52 @@ address,status,rust_path,note
 0x1412500c0,generated,,
 0x1412501e0,dropped,,nothing in the executable refers to it
 0x141250390,dropped,,nothing in the executable refers to it
-0x1412504e0,todo,,
-0x1412505b0,todo,,
-0x141250630,todo,,
-0x1412506c0,todo,,
-0x141250990,todo,,
+0x1412504e0,ported,f4_gameplay::camera::views::Views::prepare,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x1412505b0,ported,f4_gameplay::camera::views::Views::eye,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141250630,ported,f4_gameplay::camera::views::Views::eye,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x1412506c0,ported,f4_gameplay::camera::views::Views::update_transition,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141250990,ported,f4_gameplay::camera::views::Views::prepare,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x1412509a0,dropped,,nothing in the executable refers to it
 0x1412509c0,dropped,,nothing in the executable refers to it
 0x141250a00,dropped,,nothing in the executable refers to it
 0x141250a10,dropped,,nothing in the executable refers to it
 0x141250a60,dropped,,nothing in the executable refers to it
-0x141250ab0,todo,,
-0x141250d70,todo,,
-0x141250f60,todo,,
-0x141251020,todo,,
-0x141251cc0,todo,,
-0x141251ce0,todo,,
-0x141251d00,todo,,
-0x141251d90,todo,,
-0x141251de0,todo,,
-0x141251eb0,todo,,
-0x141251f20,todo,,
-0x141252090,todo,,
-0x1412520c0,todo,,
-0x1412520f0,todo,,
+0x141250ab0,ported,f4_gameplay::camera::third_person::ThirdPerson::new,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141250d70,ported,f4_gameplay::camera::third_person::ThirdPerson::begin,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141250f60,ported,f4_gameplay::camera::third_person::ThirdPerson::end,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141251020,ported,f4_gameplay::camera::third_person::ThirdPerson::update,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141251cc0,ported,f4_gameplay::camera::Camera::eye,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141251ce0,ported,f4_gameplay::camera::Camera::eye,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141251d00,dropped,,Finds nodes of a model by name. Where they are comes with each frame
+0x141251d90,ported,f4_gameplay::camera::third_person::ThirdPerson::come_from_first_person,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141251de0,ported,f4_gameplay::camera::third_person::ThirdPerson::hold,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x141251eb0,ported,f4_gameplay::camera::third_person::ThirdPerson::place,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141251f20,ported,f4_gameplay::camera::third_person::ThirdPerson::shoulder,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141252090,ported,f4_gameplay::camera::third_person::ThirdPerson::body_shift,crates/f4-oracle/tests/cameras/views.rs::from_behind_by_bones
+0x1412520c0,ported,f4_gameplay::camera::third_person::ThirdPerson::is_looking_around,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x1412520f0,ported,f4_gameplay::camera::third_person::ThirdPerson::set_free,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
 0x141252300,todo,,
-0x1412523e0,todo,,
-0x141252710,todo,,
+0x1412523e0,ported,f4_gameplay::camera::third_person::ThirdPerson::press,crates/f4-oracle/tests/cameras/buttons.rs::buttons_change_the_view
+0x141252710,ported,f4_gameplay::camera::third_person::ThirdPerson::follow_bone,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141252820,todo,,
 0x1412529a0,todo,,
 0x141252a90,todo,,
-0x141252c90,todo,,
-0x141252fd0,todo,,
-0x1412531f0,todo,,
-0x141253590,todo,,
-0x1412538e0,todo,,
-0x1412539b0,todo,,
-0x141253a80,todo,,
-0x141254710,todo,,
-0x141254790,todo,,
-0x1412548d0,todo,,
-0x141254ff0,todo,,
-0x1412555d0,todo,,
+0x141252c90,ported,f4_gameplay::camera::third_person::ThirdPerson::place,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141252fd0,ported,f4_gameplay::camera::third_person::ThirdPerson::turn,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x1412531f0,ported,f4_gameplay::camera::third_person::ThirdPerson::move_on,crates/f4-oracle/tests/cameras/views.rs::from_behind
+0x141253590,ported,f4_gameplay::camera::third_person::ThirdPerson::look,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x1412538e0,ported,f4_gameplay::camera::third_person::ThirdPerson::look_around,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x1412539b0,ported,f4_gameplay::camera::third_person::ThirdPerson::look_around,crates/f4-oracle/tests/cameras/views.rs::from_behind_with_all_that_one_does
+0x141253a80,ported,f4_gameplay::camera::third_person::search::ThirdPerson::search_walls,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
+0x141254710,dropped,,Passes a change on through nodes. Places are plain values here
+0x141254790,ported,f4_gameplay::camera::third_person::search::ThirdPerson::start_beside,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
+0x1412548d0,ported,f4_gameplay::camera::third_person::search::ThirdPerson::step_aside,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
+0x141254ff0,ported,f4_gameplay::camera::third_person::ThirdPerson::animate,crates/f4-oracle/tests/cameras/views.rs::from_behind_by_bones
+0x1412555d0,ported,f4_gameplay::camera::third_person::ThirdPerson::yaw_of,crates/f4-oracle/tests/cameras/views.rs::from_behind
 0x141255650,dropped,,nothing in the executable refers to it
 0x141255680,merged,,0x1406c0f00
-0x1412556a0,todo,,
-0x141255850,todo,,
+0x1412556a0,ported,f4_gameplay::camera::third_person::search::distance_for,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
+0x141255850,ported,f4_gameplay::camera::third_person::search::ThirdPerson::has_room,crates/f4-oracle/tests/cameras/views.rs::from_behind_between_walls
 0x141255990,merged,,0x140008400
 0x141255a10,dropped,,nothing in the executable refers to it
 0x141255ac0,dropped,,nothing in the executable refers to it
@@ -37022,28 +37022,28 @@ address,status,rust_path,note
 0x141255c40,dropped,,nothing in the executable refers to it
 0x141255c80,dropped,,nothing in the executable refers to it
 0x141255cc0,dropped,,nothing in the executable refers to it
-0x141255cf0,todo,,
-0x141255d60,todo,,
-0x141255dc0,todo,,
-0x141255de0,todo,,
-0x141255f40,todo,,
-0x141255fc0,todo,,
-0x1412560f0,todo,,
-0x141256120,todo,,
+0x141255cf0,ported,f4_gameplay::camera::views::Views::new,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141255d60,ported,f4_gameplay::camera::menu::Menu::begin,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141255dc0,ported,f4_gameplay::camera::menu::Menu::end,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141255de0,ported,f4_gameplay::camera::menu::Menu::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141255f40,ported,f4_gameplay::camera::menu::Menu::turn,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141255fc0,ported,f4_gameplay::camera::menu::Menu::choose,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x1412560f0,ported,f4_gameplay::camera::menu::Menu::close,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
+0x141256120,ported,f4_gameplay::camera::menu::Menu::update,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141256290,generated,,
 0x141256350,dropped,,nothing in the executable refers to it
 0x1412563a0,dropped,,nothing in the executable refers to it
 0x141256410,dropped,,nothing in the executable refers to it
 0x141256470,dropped,,nothing in the executable refers to it
-0x1412564b0,todo,,
+0x1412564b0,ported,f4_gameplay::camera::views::Views::new,crates/f4-oracle/tests/cameras/views.rs::from_one_view_to_another
 0x141256530,dropped,,nothing in the executable refers to it
-0x141256570,todo,,
-0x1412565b0,todo,,
-0x1412565e0,todo,,
-0x141256e10,todo,,
-0x1412571b0,todo,,
-0x1412571d0,todo,,
-0x1412571f0,todo,,
+0x141256570,ported,f4_gameplay::camera::staged::Stage::begin,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
+0x1412565b0,generated,,
+0x1412565e0,ported,f4_gameplay::camera::staged::Stage::update_vats,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
+0x141256e10,ported,f4_gameplay::camera::staged::Stage::eye,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
+0x1412571b0,ported,f4_gameplay::camera::staged::Stage::eye,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
+0x1412571d0,ported,f4_gameplay::camera::staged::Stage::eye,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
+0x1412571f0,ported,f4_gameplay::camera::staged::Stage::eye,crates/f4-oracle/tests/cameras/staged.rs::shots_of_vats
 0x141257210,dropped,,nothing in the executable refers to it
 0x141257220,dropped,,nothing in the executable refers to it
 0x141257250,dropped,,nothing in the executable refers to it
@@ -40510,7 +40510,7 @@ address,status,rust_path,note
 0x142ac3ed0,generated,,
 0x142ac3ee0,generated,,
 0x142ac3f00,generated,f4_core::settings::Settings,
-0x142ac3f70,todo,,
+0x142ac3f70,generated,,
 0x142ac3f90,generated,f4_core::settings::Settings,
 0x142ac4000,generated,,
 0x142ac4020,generated,f4_core::settings::Settings,
@@ -40716,7 +40716,7 @@ address,status,rust_path,note
 0x142bc3f70,generated,f4_core::settings::Settings,
 0x142bc3fb0,generated,f4_core::settings::Settings,
 0x142bc3ff0,generated,f4_core::settings::Settings,
-0x142bc4030,todo,,
+0x142bc4030,generated,,
 0x142bc4090,dropped,,nothing in the executable refers to it
 0x142bc40f0,dropped,,nothing in the executable refers to it
 0x142bc4100,dropped,,nothing in the executable refers to it
@@ -42708,7 +42708,7 @@ address,status,rust_path,note
 0x142beece0,generated,,
 0x142beecf0,generated,,
 0x142beed00,generated,,
-0x142beed10,todo,,
+0x142beed10,generated,,
 0x142beeda0,generated,,
 0x142beedb0,generated,f4_core::settings::Settings,
 0x142beedf0,generated,f4_core::settings::Settings,
@@ -42805,6 +42805,6 @@ address,status,rust_path,note
 0x142bf01a0,generated,f4_core::settings::Settings,
 0x142bf01e0,generated,f4_core::settings::Settings,
 0x142bf0220,generated,f4_core::settings::Settings,
-0x142bf0260,todo,,
+0x142bf0260,generated,,
 0x142bf0300,generated,f4_core::settings::Settings,
 0x142bf0340,generated,f4_core::settings::Settings,
