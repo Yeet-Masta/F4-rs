@@ -2631,15 +2631,15 @@ address,status,rust_path,note
 0x1401d5090,todo,,
 0x1401d50b0,todo,,
 0x1401d50d0,dropped,,nothing in the executable refers to it
-0x1401d5180,todo,,
-0x1401d51f0,todo,,
-0x1401d5260,todo,,
+0x1401d5180,ported,f4_ai::faces::lips::pronunciation::Pronunciation::new,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d51f0,ported,f4_ai::faces::lips::pronunciation::Pronunciation::new,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d5260,dropped,,"the numbers of a file stay in one list, without pointers to each frame"
 0x1401d5480,generated,,
 0x1401d55b0,dropped,,nothing in the executable refers to it
 0x1401d5600,ported,f4_formats::voice::Lips::read,
 0x1401d5ab0,dropped,,nothing in the executable refers to it
-0x1401d5b80,todo,,
-0x1401d5ba0,todo,,
+0x1401d5b80,ported,f4_ai::faces::lips::Origin::of,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d5ba0,ported,f4_ai::faces::lips::show,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x1401d6300,dropped,,nothing that the game calls leads to it
 0x1401d6480,ported,f4_formats::voice::Lips::read,
 0x1401d66f0,dropped,,nothing that the game calls leads to it
@@ -2657,8 +2657,8 @@ address,status,rust_path,note
 0x1401d7270,todo,,
 0x1401d7330,todo,,
 0x1401d7340,dropped,,nothing in the executable refers to it
-0x1401d7370,todo,,
-0x1401d74d0,todo,,
+0x1401d7370,ported,f4_ai::faces::lips::pronunciation::Pronunciation::add_sounds,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
+0x1401d74d0,ported,f4_ai::faces::lips::pronunciation::Pronunciation::add_gestures,crates/f4-oracle/tests/lips.rs::made_up_lines_have_the_same_strengths
 0x1401d7620,todo,,
 0x1401d76f0,merged,,0x1401936c0
 0x1401d7a80,merged,,0x140193a50

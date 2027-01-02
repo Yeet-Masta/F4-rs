@@ -8070,7 +8070,7 @@ address,status,rust_path,note
 0x1404090b0,todo,,
 0x140409470,todo,,
 0x140409480,todo,,
-0x1404095a0,todo,,
+0x1404095a0,ported,f4_ai::faces::lips::things::opening,crates/f4-oracle/tests/lips.rs::things_talk_the_same
 0x1404097b0,todo,,
 0x140409880,todo,,
 0x1404098c0,todo,,
