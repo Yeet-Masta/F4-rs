@@ -61,6 +61,11 @@ impl FieldOfView {
         }
     }
 
+    /// Takes back all that changes the width, at once.
+    pub(super) fn reset_adjustment(&mut self) {
+        (self.adjustment, self.goal) = (0.0, 0.0);
+    }
+
     /// Lets time pass, in seconds.
     pub(super) fn advance(&mut self, seconds: f32) {
         let step = seconds * self.per_second;

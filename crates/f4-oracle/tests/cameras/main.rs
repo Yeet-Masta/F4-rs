@@ -656,8 +656,8 @@ struct Both<'a> {
     weapon: [&'static mut Memory; 4],
     root: &'static mut Memory,
     /// Nodes for bones: the base of the target, its parent, the target, the head, the control, the bone of an
-    /// animation, the camera of the arms, and the middle of the body.
-    nodes: [&'static mut Memory; 8],
+    /// animation, the camera of the arms, the middle of the body, and the control of the arms.
+    nodes: [&'static mut Memory; 9],
     now: Now,
     /// The functions that changed the view, for the message of a failure.
     changes: Vec<usize>,
@@ -671,6 +671,7 @@ const CONTROL: usize = 4;
 const BONE: usize = 5;
 const ARMS: usize = 6;
 const MIDDLE: usize = 7;
+const ARMS_CONTROL: usize = 8;
 
 fn prepared() -> MutexGuard<'static, Game> {
     static ONCE: std::sync::Once = std::sync::Once::new();
@@ -782,7 +783,7 @@ impl<'a> Both<'a> {
         timer.set(0x1c, 0.25f32);
         shaking.set(0x18, timer.address());
         shake.set(0x10, shaking.address());
-        let [root, nodes @ ..] = [(); 9].map(|()| {
+        let [root, nodes @ ..] = [(); 10].map(|()| {
             let node = kept(Memory::new());
             // SAFETY: the signature of the constructor of `NiNode`, which is smaller than its place.
             unsafe { game.function::<unsafe extern "win64" fn(*mut Memory, u32)>(0x1_41b9_8920)(node, 4) };
@@ -940,9 +941,8 @@ impl<'a> Both<'a> {
             let Control { picture, strength, width } = control.unwrap_or_default();
             Vec3::new(f32::from(picture), strength, width)
         };
-        let is_first = self.ours.view() == View::FirstPerson;
-        let shown = if is_first { now.arms.and_then(|arms| arms.control) } else { now.control };
-        self.nodes[CONTROL].set(0x60, control(shown));
+        self.nodes[CONTROL].set(0x60, control(now.control));
+        self.nodes[ARMS_CONTROL].set(0x60, control(now.arms.and_then(|arms| arms.control)));
         let nodes = self.nodes.each_ref().map(|node| node.address());
         let address = |index: usize, is_there: bool| if is_there { nodes[index] } else { 0 };
         for view in 7..=12 {
@@ -952,7 +952,7 @@ impl<'a> Both<'a> {
         }
         let arms = self.state(0);
         arms.set(0x50, address(ARMS, now.arms.is_some()));
-        arms.set(0x58, address(CONTROL, now.arms.is_some_and(|arms| arms.control.is_some())));
+        arms.set(0x58, address(ARMS_CONTROL, now.arms.is_some_and(|arms| arms.control.is_some())));
         self.state(4).set(0x28, address(ARMS, now.arms.is_some()));
         self.show_weapon(now.arms);
         self.controls.set(0x4c, now.look);
@@ -1164,6 +1164,13 @@ impl<'a> Both<'a> {
         if !turn.abs_diff_eq(Mat3::from_quat(eye.turn), tolerance) {
             wrong.push(format!("it is turned by {} here, {turn} in the game", Mat3::from_quat(eye.turn)));
         }
+        // SAFETY: the signature of `PlayerCamera::AllowCharacterRotation`.
+        let lets_turn = unsafe {
+            self.game.function::<unsafe extern "win64" fn(*const Memory) -> bool>(0x1_4124_e410)(&*self.theirs)
+        };
+        if lets_turn != self.ours.lets_player_turn(self.now.is_toggle_held, self.followed().is_screen_space) {
+            wrong.push(format!("whether the player can turn is {lets_turn} in the game"));
+        }
         let mut compare = |what: &str, ours: f32, theirs: f32, tolerance: f32| {
             if (ours - theirs).abs() > tolerance || ours.is_nan() != theirs.is_nan() {
                 wrong.push(format!("{what} is {ours} here, {theirs} in the game"));
@@ -1313,6 +1320,10 @@ mod change {
     pub const MOUNT: usize = 0x1_4124_b7a0;
     pub const START_BLEEDOUT: usize = 0x1_4124_bad0;
     pub const STOP_BLEEDOUT: usize = 0x1_4124_bb50;
+    pub const OPEN_PIP_BOY: usize = 0x1_4124_a8a0;
+    pub const CLOSE_PIP_BOY: usize = 0x1_4124_a980;
+    pub const PUSH_THIRD_PERSON: usize = 0x1_4124_a3d0;
+    pub const LEAVE_THIRD_PERSON: usize = 0x1_4124_a440;
     pub const FREE: usize = 0x1_4124_ae60;
     pub const LEAD: usize = 0x1_4124_d550;
     pub const LEAD_ARMS: usize = 0x1_4124_d5a0;
@@ -1542,7 +1553,7 @@ fn from_one_view_to_another() {
 
 /// Changes the view in one of the ways that fit to what goes on.
 fn go_elsewhere(both: &mut Both<'_>, walk: &mut Walk) {
-    match (both.ours.view(), walk.random.below(9)) {
+    match (both.ours.view(), walk.random.below(11)) {
         (View::Vanity, _) => both.both(change::STOP_VANITY, [0; 2], Camera::stop_vanity),
         (View::Free, _) => both.both(change::FREE, [0; 2], Camera::toggle_free),
         (View::Menu, choice @ 0..6) => {
@@ -1598,6 +1609,25 @@ fn go_elsewhere(both: &mut Both<'_>, walk: &mut Walk) {
         }
         (_, 7) => start_animation(both, walk.chance(60)),
         (_, 8) => get_up(both, false),
+        (_, 9) if both.now.riding.is_none() => {
+            if walk.chance(50) {
+                let insists = walk.chance(50);
+                both.both(change::OPEN_PIP_BOY, [usize::from(insists), 0], |ours, settings, around| {
+                    ours.open_pip_boy(settings, around, insists);
+                });
+            } else {
+                both.both(change::CLOSE_PIP_BOY, [0; 2], Camera::close_pip_boy);
+            }
+        }
+        (view, 10) if both.now.riding.is_none() => {
+            if view == View::ThirdPerson && walk.chance(50) {
+                both.both(change::LEAVE_THIRD_PERSON, [0; 2], Camera::leave_third_person);
+            } else {
+                both.both(change::PUSH_THIRD_PERSON, [0; 2], |ours, settings, around| {
+                    ours.push(settings, around, View::ThirdPerson);
+                });
+            }
+        }
         _ => {}
     }
 }

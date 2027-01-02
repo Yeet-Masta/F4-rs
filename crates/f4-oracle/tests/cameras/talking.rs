@@ -121,7 +121,9 @@ fn turn_and_look(game: &Game, seed: u32) {
     let mut width = widths.first_person;
     both.theirs.set(0x168, width);
     // SAFETY: see above.
-    assert!(narrowing.update(&settings, &mut width, [0.0; 2], widths.first_person, true) && unsafe { narrow(player, true) });
+    assert!(
+        narrowing.update(&settings, &mut width, [0.0; 2], widths.first_person, true) && unsafe { narrow(player, true) }
+    );
     let mut closing = true;
     // SAFETY: a flag of the game: nobody turns yet.
     unsafe { *game.global(IS_OVER) = true };

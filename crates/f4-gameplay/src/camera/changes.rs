@@ -344,6 +344,63 @@ impl Camera {
         }
     }
 
+    /// The player looks at the Pip-Boy, which needs the first person. In power armor and the like, that is not needed,
+    /// unless the game `insists`.
+    pub fn open_pip_boy(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>, insists: bool) {
+        self.fov.reset_adjustment();
+        if self.view == View::Dialogue {
+            self.come_back(settings, around);
+        }
+        if self.view == View::FirstPerson {
+            let first_person = &mut self.views.first_person;
+            (first_person.seated_yaw, first_person.seated_pitch) = (0.0, 0.0);
+        }
+        let is_behind = self.view as u32 >= View::ThirdPerson as u32;
+        if is_behind {
+            self.follows_mount = false;
+            self.push(settings, around, View::FirstPerson);
+        }
+        self.shows_pip_boy |= is_behind || insists;
+    }
+
+    /// The player puts the Pip-Boy away. If they ride, [`Surroundings::followed`] is the mount.
+    pub fn close_pip_boy(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>) {
+        if !std::mem::take(&mut self.shows_pip_boy) {
+            return;
+        }
+        if self.returns.is_empty() {
+            self.show_third_person(settings, around, false);
+        } else {
+            self.come_back(settings, around);
+        }
+        if self.view != View::FirstPerson {
+            if self.view as u32 >= View::ThirdPerson as u32 {
+                self.follows_mount |= around.frame.riding.is_some();
+            }
+            self.update_view(settings, around);
+        }
+    }
+
+    /// Ends a view from behind that somebody has [put](Self::push) on top of another one for a while.
+    pub fn leave_third_person(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>) {
+        let next = self.pop();
+        if self.view == View::ThirdPerson {
+            self.change_to(settings, around, next);
+        }
+    }
+
+    /// Whether the player can turn now. Otherwise, mouse and sticks only move the camera.
+    pub fn lets_player_turn(&self, is_toggle_held: bool, is_screen_space: bool) -> bool {
+        if self.view == View::Free {
+            return false;
+        }
+        let Some(body) = self.views.body(self.view) else {
+            // The view of dialogues is one of those from behind, and can always be turned.
+            return self.view != View::Dialogue || !is_toggle_held && is_screen_space;
+        };
+        !is_toggle_held && !body.is_for_animators && (!body.is_free || is_screen_space)
+    }
+
     /// Whether the player sits or uses a workbench, by the views.
     pub fn is_seated(&self) -> bool {
         self.view == View::Seated || self.returns.contains(&View::Seated)

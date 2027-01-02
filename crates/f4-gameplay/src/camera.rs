@@ -453,6 +453,8 @@ pub struct Camera {
     allows_vanity: bool,
     /// Whether the player may look around in the third person without turning.
     pub allows_free_view: bool,
+    /// Whether the player looks at the Pip-Boy.
+    shows_pip_boy: bool,
     /// How wide it sees.
     pub fov: FieldOfView,
     shake: Shake,
@@ -486,6 +488,7 @@ impl Camera {
             follows_mount: false,
             allows_vanity: !settings.vanity.is_disabled,
             allows_free_view: true,
+            shows_pip_boy: false,
             fov: FieldOfView::new(&settings.widths),
             shake: Shake::default(),
             obstruction: Obstruction::default(),
@@ -589,11 +592,19 @@ impl Camera {
 
     /// Lets a frame pass, and gives where the camera is now.
     pub fn update(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>) -> Eye {
-        let (view, is_free) = (self.view, self.allows_free_view);
+        let is_free = self.allows_free_view;
         let (views, mut moment) = self.parts(settings, around);
         views.prepare(&mut moment, is_free);
         moment.fov.advance(moment.frame.player_time * moment.frame.seconds);
+        self.update_view(settings, around);
+        self.update_heading(around);
+        self.eye
+    }
 
+    /// Lets a frame pass only for the view that is seen.
+    fn update_view(&mut self, settings: &CameraSettings, around: &mut Surroundings<'_>) {
+        let view = self.view;
+        let (views, mut moment) = self.parts(settings, around);
         let (eye, next) = views.update(&mut moment);
         if let Some(eye) = eye {
             self.eye = eye;
@@ -604,8 +615,6 @@ impl Camera {
             Some(Next::To(next)) if self.view == view => self.change_to(settings, around, next),
             Some(Next::To(_)) | None => {}
         }
-        self.update_heading(around);
-        self.eye
     }
 
     /// The views, and all that they share.
