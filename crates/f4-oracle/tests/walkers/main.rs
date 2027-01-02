@@ -17,6 +17,7 @@ mod scenes;
 mod shapes;
 #[path = "../contacts/sides.rs"]
 mod sides;
+mod steering;
 mod surfaces;
 #[expect(dead_code, reason = "it can do more than these tests need")]
 #[path = "../contacts/theirs.rs"]

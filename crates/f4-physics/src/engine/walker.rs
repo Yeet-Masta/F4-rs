@@ -19,6 +19,7 @@
 mod body;
 pub mod footing;
 mod shape;
+pub mod steering;
 mod surfaces;
 
 use glam::Vec3;
