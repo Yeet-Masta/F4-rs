@@ -13,7 +13,7 @@ use f4_physics::{
         rules::{Belt, Heft, Rules, Soft, Strongest},
         solver::{Hold, Movers, Pace},
     },
-    shape::{Mesh, Triangle},
+    shape::{Mesh, Part, Triangle},
 };
 use glam::{Quat, Vec3};
 
@@ -368,18 +368,19 @@ fn debris_bounces_off_what_is_heavy() {
     assert!((comes - 1.5).abs() < 0.02 && (stands - 1.5).abs() < 0.02, "{comes} {stands}");
 }
 
+/// A square of 10 meters whose front is above it.
+fn square() -> Shape {
+    let corner = |x: f32, y: f32| Vec3::new(x, y, 0.0) * 5.0 * METER;
+    let triangle = |corners: [u32; 3]| Triangle { corners, material: 0 };
+    Shape::Mesh(Mesh {
+        points: vec![corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0)],
+        triangles: vec![triangle([0, 1, 2]), triangle([0, 2, 3])],
+        ..Mesh::default()
+    })
+}
+
 #[test]
 fn triangles_stop_only_what_comes_from_their_front() {
-    /// A square of 10 meters whose front is above it.
-    fn square() -> Shape {
-        let corner = |x: f32, y: f32| Vec3::new(x, y, 0.0) * 5.0 * METER;
-        let triangle = |corners: [u32; 3]| Triangle { corners, material: 0 };
-        Shape::Mesh(Mesh {
-            points: vec![corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0)],
-            triangles: vec![triangle([0, 1, 2]), triangle([0, 2, 3])],
-            ..Mesh::default()
-        })
-    }
     for (from, goes_through) in [(1.0, false), (-1.0, true)] {
         let mut engine = engine();
         engine.set_gravity(Vec3::ZERO);
@@ -389,5 +390,24 @@ fn triangles_stop_only_what_comes_from_their_front() {
         steps(&mut engine, 60);
         let goes = place(&engine, comes).z * from < 0.0;
         assert_eq!(goes, goes_through, "from {from}: {}", place(&engine, comes));
+    }
+}
+
+#[test]
+fn a_falling_triangle_is_stopped_only_at_its_front() {
+    // Of two that have several pieces, the one that can move comes first.
+    let part = |x: f32| {
+        let place = Transform { translation: Vec3::X * x * METER, ..Transform::IDENTITY };
+        Part { shape: Arc::new(block(Vec3::ONE)), place, material: 0 }
+    };
+    for (speed, goes_through) in [(2.0_f32, false), (-2.0, true)] {
+        let mut engine = engine();
+        engine.set_gravity(Vec3::ZERO);
+        let (_, falls) = add(&mut engine, body(square(), Motion::Dynamic), Vec3::Z * -speed.signum() * 1.5);
+        add(&mut engine, body(Shape::Compound(vec![part(-1.0), part(1.0)]), Motion::Fixed), Vec3::ZERO);
+        engine.change(falls, fast(Vec3::Z * speed));
+        steps(&mut engine, 90);
+        let goes = place(&engine, falls).z * speed > 0.0;
+        assert_eq!(goes, goes_through, "at {speed}: {}", place(&engine, falls));
     }
 }

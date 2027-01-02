@@ -56,7 +56,16 @@ Things come to rest in groups and wake in groups. Surfaces can be belts, soft, d
 
 ### Errors that were planted
 
-PLANTED
+33 errors, one after the other, each with the tests of `f4-physics` and with those of `tests/rest` that fit it:
+
+| Found by | How many | Which |
+|---|---|---|
+| Both | 18 | one sight fewer; turns do not count; a hit does not count; trembling does not count; sights never get rarer; the highest place leads; neighbors rest alone; wanted ones rest whether they may or not; belt the other way; belt the same in each round; belt forgets what slid; soft: the other one counts; heft not in bouncing or the other way round; heft stays after the contact; a push that is cut keeps all; fewer steps of what is left; sum after cutting; backs stop too |
+| Only without the game | 4 | what goes on can rest; joints connect nothing; speed stays at rest; soft only when new |
+| Only beside the game | 6 | meters end is far from the next; the course is never forgotten; the count stays at rest; belt does not wait for friction; soft pushes at full strength; heft with all digits |
+| Nothing at first | 5 | cells of the next step stay; bodies told in reverse; groups in reverse; contacts on belts stay; front and back of the first one |
+
+Each of the last ones has a test in `resting.rs` now, which was seen to fail with it: `what_rests_takes_no_room_where_it_would_have_gone`, `bodies_are_told_in_the_order_in_which_they_were_added`, `a_belt_lets_go_of_what_comes_to_its_end`, `a_falling_triangle_is_stopped_only_at_its_front`. Beside the game they are still not found.
 
 ### Found by the comparison
 
