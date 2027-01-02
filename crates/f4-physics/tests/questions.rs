@@ -1,6 +1,9 @@
 //! Questions to a [`World`] of bodies whose answers can be worked out by hand.
 
-use std::{f32::consts::FRAC_PI_2, sync::Arc};
+use std::{
+    f32::consts::{FRAC_PI_2, PI},
+    sync::Arc,
+};
 
 use f4_core::maths::Transform;
 use f4_physics::{
@@ -108,6 +111,29 @@ fn normals_turn_with_the_body() {
     // What was up is south now.
     let hit = world.ray(&ray(Vec3::new(-5.0, -9.0, 2.0), Vec3::new(-5.0, 9.0, 2.0))).unwrap();
     assert!(hit.normal.abs_diff_eq(-Vec3::Y, 1e-5) && hit.point.y.abs() < 1e-5, "{hit:?}");
+}
+
+#[test]
+fn triangles_know_that_they_are_met_from_behind() {
+    let over = Mat3::from_rotation_x(PI);
+    let compound = Shape::Compound(vec![part(ball(1.0), Vec3::X * 50.0, 0), part(square(), Vec3::ZERO, 0)]);
+    let bodies = [(square(), Mat3::IDENTITY, true), (compound, over, false), (hill(), Mat3::IDENTITY, true)];
+    for (shape, rotation, has_front_above) in bodies {
+        let mut world = world();
+        world.add(&system(body(shape, &[])), &Transform { rotation, ..Transform::IDENTITY });
+        // Both hits are on the same triangle, and their normals point to whoever asks.
+        let [above, below] = [20.0, -20.0].map(|height| {
+            let from = Vec3::new(3.0, 7.0, height);
+            world.ray(&ray(from, from - Vec3::Z * 2.0 * height)).unwrap()
+        });
+        assert!(above.triangle.is_some() && above.triangle == below.triangle, "{above:?} {below:?}");
+        assert!(above.normal.z > 0.0 && below.normal.z < 0.0, "{above:?} {below:?}");
+        assert_eq!([&above, &below].map(|hit| world.is_back(hit)), [!has_front_above, has_front_above]);
+    }
+    // What is round has no back.
+    let mut world = world();
+    world.add(&system(body(ball(1.0), &[])), &Transform::IDENTITY);
+    assert!(!world.is_back(&world.ray(&ray(Vec3::Z * -5.0, Vec3::Z * 5.0)).unwrap()));
 }
 
 #[test]

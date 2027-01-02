@@ -113,6 +113,24 @@ impl Form {
         }
     }
 
+    /// The corners of one of its triangles, in the order of the file. `part` is the part of a compound that has it.
+    pub fn corners(&self, part: Option<u32>, triangle: u32) -> Option<[Vec3; 3]> {
+        match (&*self.shape, part) {
+            (Shape::Mesh(mesh), None) => {
+                (triangle < mesh.triangles.len() as u32).then(|| corners(mesh, triangle as usize))
+            }
+            (Shape::Heights(ground), None) => {
+                let (square, place) = (triangle / 2, triangle % 2);
+                (square < ground.squares()).then(|| ground.triangles(square)[place as usize])
+            }
+            (Shape::Compound(parts), Some(part)) => {
+                let (part, form) = (parts.get(part as usize)?, self.parts.get(part as usize)?);
+                form.corners(None, triangle).map(|corners| corners.map(|corner| part.place.point(corner)))
+            }
+            _ => None,
+        }
+    }
+
     /// Asks all pieces that can matter, the nearest boxes first.
     ///
     /// The question is in the space of the shape, and `piece` says where that is.

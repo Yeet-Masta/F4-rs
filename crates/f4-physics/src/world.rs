@@ -166,6 +166,14 @@ impl World {
         self.bodies.get(body).map_or(&[], |body| &body.materials)
     }
 
+    /// Whether a triangle was met from behind: its own normal, by the order of its corners, points away from that of the
+    /// hit. Questions themselves do not care, as triangles have two sides that are alike to them.
+    pub fn is_back(&self, hit: &Hit) -> bool {
+        let Some(body) = self.bodies.get(hit.body) else { return false };
+        let corners = hit.triangle.and_then(|triangle| body.form.corners(hit.part, triangle));
+        corners.is_some_and(|[a, b, c]| (body.place.rotation * (b - a).cross(c - a)).dot(hit.normal) < 0.0)
+    }
+
     /// Changes one of the materials of a body, if it has that many.
     pub(crate) fn set_material(&mut self, body: BodyKey, index: usize, material: Material) {
         if let Some(known) = self.bodies.get_mut(body).and_then(|body| body.materials.get_mut(index)) {
