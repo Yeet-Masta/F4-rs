@@ -245,7 +245,7 @@ fn class(kind: &Kind<Words, Words>) -> (&'static str, String) {
         Kind::Check(Test::Is(..)) => ("TreeNodeCondition@", String::new()),
         Kind::Check(_) => ("TreeNodeEvaluateFunction@", String::new()),
         Kind::Tell(_) => ("TreeNodeExecuteFunction@", String::new()),
-        Kind::Until(_) => ("TreeNodeUpdateFunction@", String::new()),
+        Kind::WaitWhile(_) => ("TreeNodeUpdateFunction@", String::new()),
         Kind::Context(words) => {
             let start = match words.given.len() {
                 0 => "TreeCreateContextNode@",
@@ -291,7 +291,7 @@ fn own(kind: &Kind<Words, Words>) -> Expected {
         Kind::Reprioritize { resource, priority } => {
             own.put_pointer(Pointer::Text(*resource)).put((*priority as u32).to_le_bytes())
         }
-        Kind::Check(test) | Kind::Until(test) => own.put_test(test),
+        Kind::Check(test) | Kind::WaitWhile(test) => own.put_test(test),
         Kind::Tell(question) => own.put_question(question),
         Kind::Context(words) | Kind::Do(words) => own.put_given(&words.given),
         Kind::Root
@@ -405,7 +405,7 @@ fn check_node(game: &Game, theirs: &Node, ours: &Outline) -> Result<(), String> 
 
     let (start, rest) = class(&ours.kind);
     let test = match &ours.kind {
-        Kind::If { test, .. } | Kind::Check(test) | Kind::Until(test) => Some(test),
+        Kind::If { test, .. } | Kind::Check(test) | Kind::WaitWhile(test) => Some(test),
         _ => None,
     };
     check_class(inner, start, &rest, test)?;

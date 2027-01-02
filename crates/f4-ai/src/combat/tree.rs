@@ -218,6 +218,8 @@ impl<M: Mind> Machine<M> {
 
     /// Lets a frame pass. Begins again at the top if everything has ended.
     pub fn update(&mut self, moment: &mut Moment<'_, M>) {
+        // Who was woken between two frames runs in its turn, and only once.
+        self.queue.clear();
         self.queue.extend(self.order.iter().rev());
         self.run_queue(moment);
         if let Some(main) = self.main.and_then(|main| self.threads.get(main))
@@ -236,7 +238,9 @@ impl<M: Mind> Machine<M> {
             self.abort(main);
             self.run_queue(moment);
         }
-        self.remove(main);
+        // Tasks may want to finish something first, and for that there is no time.
+        self.discard(main, moment);
+        self.queue.clear();
     }
 
     /// Breaks off every thread that is at a node or below it, for example because its tree is replaced. They clean up

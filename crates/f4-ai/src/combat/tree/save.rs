@@ -297,10 +297,6 @@ impl<M: Mind> Machine<M> {
             }
             Course::Updating => {}
         }
-        if !is_complete {
-            // Where it was going is not known any more.
-            thread.course = if course == Course::Descending { Course::Updating } else { course };
-        }
         if thread.frames.is_empty() && course != Course::Descending {
             // It had ended, and whoever has started it has not noticed yet.
             thread.node = None;
@@ -410,7 +406,7 @@ impl<M: Mind> Machine<M> {
             | Kind::Pause
             | Kind::Check(_)
             | Kind::Tell(_)
-            | Kind::Until(_) => State::Nothing,
+            | Kind::WaitWhile(_) => State::Nothing,
         })
     }
 

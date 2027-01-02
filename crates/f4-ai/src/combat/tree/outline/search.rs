@@ -3,8 +3,8 @@
 use super::{
     Given::{Asked, Count, Nothing, Number},
     Outline, act, always, asked, await_event, below, both, choose, claim, context, idle, if_so, link, more_than, not,
-    only_if, parallel, repeat, repeat_after_pause, search_place, sequence, tell, try_each, until, valued, watch, with,
-    yes,
+    only_if, parallel, repeat, repeat_after_pause, search_place, sequence, tell, try_each, valued, wait_while, watch,
+    with, yes,
 };
 use crate::combat::tree::{By, Claiming, Number::Fixed, Priority};
 
@@ -85,7 +85,7 @@ pub(super) fn search() -> Outline {
                                     tell("!Clear Cover Location", with("ContextSearch::SetCoverLocation", [Nothing])),
                                 ],
                             ),
-                            until("!Find Search Location", not(yes("ContextSearch::CheckForNewSearchLocation"))),
+                            wait_while("!Find Search Location", not(yes("ContextSearch::CheckForNewSearchLocation"))),
                         ],
                     ),
                 ),

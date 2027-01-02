@@ -79,10 +79,12 @@ impl<M: Mind> Machine<M> {
         self.threads[key].frames[depth].state = state;
     }
 
-    /// Ends a context that no longer holds: at once if nothing below it is left, and otherwise by breaking that off.
+    /// Ends a context that no longer holds: at once if the thread is at it, and otherwise by breaking off what is below.
+    /// That is also the way if the thread is only about to enter the node below.
     fn end_context(&mut self, context: ContextPlace, moment: &Moment<'_, M>) {
         let thread = &mut self.threads[context.thread];
-        if thread.frames.len() == context.depth + 1 {
+        let is_last = thread.frames.len() == context.depth + 1;
+        if is_last && thread.course != Course::Descending {
             thread.fail(moment.forest);
         } else {
             self.abort(context.thread);
@@ -98,7 +100,10 @@ impl<M: Mind> Machine<M> {
             && let Some(node) = thread.node
         {
             thread.course = Course::Updating;
-            self.enter(key, node, moment);
+            // It is at that node already if a save has sent it to one that is not there any more.
+            if thread.frames.last().is_none_or(|last| last.node != node) {
+                self.enter(key, node, moment);
+            }
         }
 
         let thread = &self.threads[key];
@@ -246,7 +251,7 @@ impl<M: Mind> Machine<M> {
                 State::Reset(*resource)
             }
             Kind::Reprioritize { resource, priority } => self.begin_priority(key, *resource, *priority as u32, moment),
-            Kind::Wait | Kind::Check(_) | Kind::Tell(_) | Kind::Until(_) => State::Nothing,
+            Kind::Wait | Kind::Check(_) | Kind::Tell(_) | Kind::WaitWhile(_) => State::Nothing,
             Kind::Context(task) => self.begin_context(key, task, moment),
             Kind::Do(task) => {
                 let (mind, mut here) = self.at(key, moment);
@@ -425,8 +430,8 @@ impl<M: Mind> Machine<M> {
                 mind.test(question, &mut here);
                 self.threads[key].ascend(forest);
             }
-            (Kind::Until(test), _) => {
-                if self.test(key, test, moment) {
+            (Kind::WaitWhile(test), _) => {
+                if !self.test(key, test, moment) {
                     self.threads[key].ascend(forest);
                 }
             }
@@ -485,6 +490,22 @@ impl<M: Mind> Machine<M> {
         self.put_state(key, state);
     }
 
+    /// Forgets a thread. Most often it has ended. If not, all its tasks can clean up first.
+    pub(super) fn discard(&mut self, key: ThreadKey, moment: &mut Moment<'_, M>) {
+        self.leave_all(key, moment);
+        self.remove(key);
+    }
+
+    /// Leaves all nodes that a thread is in, and before that those of the threads that it has started.
+    fn leave_all(&mut self, key: ThreadKey, moment: &mut Moment<'_, M>) {
+        for child in self.threads[key].children.clone() {
+            self.leave_all(child, moment);
+        }
+        while !self.threads[key].frames.is_empty() {
+            self.exit(key, moment);
+        }
+    }
+
     /// Leaves the last node that a thread has entered.
     fn exit(&mut self, key: ThreadKey, moment: &mut Moment<'_, M>) {
         let Some(frame) = self.threads[key].frames.pop() else { return };
@@ -496,16 +517,16 @@ impl<M: Mind> Machine<M> {
             | State::Repeat { .. }
             | State::Idle(_)
             | State::Await { .. } => {}
-            State::Together { threads, .. } => threads.into_iter().for_each(|thread| self.remove(thread)),
+            State::Together { threads, .. } => threads.into_iter().for_each(|thread| self.discard(thread, moment)),
             State::Watch { child, .. } | State::While { child, .. } => {
                 if let Some(child) = child {
-                    self.remove(child);
+                    self.discard(child, moment);
                 }
             }
             State::Claim { resource, child, .. } => {
                 self.release(resource, key);
                 if let Some(child) = child {
-                    self.remove(child);
+                    self.discard(child, moment);
                 }
                 self.leave_resource(resource);
             }
@@ -707,7 +728,7 @@ impl<M: Mind> Machine<M> {
         resource: Name,
         manner: &mut Claiming,
         child: &mut Option<ThreadKey>,
-        moment: &Moment<'_, M>,
+        moment: &mut Moment<'_, M>,
     ) {
         let Some(running) = *child else {
             let started = self.add_child(key, 0, true, moment);
@@ -720,7 +741,7 @@ impl<M: Mind> Machine<M> {
         match self.threads[running].status {
             Status::Aborted => {
                 self.clear_owner(resource, Some(running));
-                self.remove(running);
+                self.discard(running, moment);
                 *child = None;
                 manner.remove(Claiming::ACTIVE);
                 if manner.intersects(Claiming::INTERRUPT | Claiming::ONCE) {

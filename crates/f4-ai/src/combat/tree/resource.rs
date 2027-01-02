@@ -198,8 +198,10 @@ impl<M: Mind> Machine<M> {
         NonZero::new(previous)
     }
 
-    /// Takes a resource away from all others until [`give_back`](Self::give_back). Says whether it worked.
+    /// Takes a resource away from all others until [`give_back`](Self::give_back). Says whether it worked. If no node is
+    /// about it at the moment, this has no effect on later ones.
     pub(super) fn seize(&mut self, name: Name, thread: ThreadKey) -> bool {
+        self.use_resource(name);
         let resource = self.resource_mut(name);
         let is_seized = resource.claims.last().is_some_and(|&(priority, _)| priority == ABOVE_ALL);
         if !is_seized
@@ -208,7 +210,9 @@ impl<M: Mind> Machine<M> {
         {
             self.own(name, thread);
         }
-        self.resource(name).is_some_and(|resource| resource.owner == Some(thread))
+        let is_ours = self.resource(name).is_some_and(|resource| resource.owner == Some(thread));
+        self.leave_resource(name);
+        is_ours
     }
 
     /// Ends what [`seize`](Self::seize) did.

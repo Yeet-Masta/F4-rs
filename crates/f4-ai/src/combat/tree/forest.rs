@@ -158,7 +158,7 @@ fn allowed_children<T, Q>(kind: &Kind<T, Q>) -> Option<Children> {
         | Kind::Reset(_)
         | Kind::Check(_)
         | Kind::Tell(_)
-        | Kind::Until(_) => Some(Children::None),
+        | Kind::WaitWhile(_) => Some(Children::None),
         Kind::Root
         | Kind::While
         | Kind::If { .. }
@@ -221,7 +221,7 @@ fn needed_values<T, Q>(kind: &Kind<T, Q>) -> (Option<Needed>, Option<Needed>) {
         | Kind::Reprioritize { .. }
         | Kind::Check(_)
         | Kind::Tell(_)
-        | Kind::Until(_)
+        | Kind::WaitWhile(_)
         | Kind::Context(_)
         | Kind::Do(_) => (None, None),
     }
@@ -262,7 +262,7 @@ impl<T, Q> Node<T, Q> {
             Kind::Reprioritize { resource, priority } => Kind::Reprioritize { resource, priority },
             Kind::Check(test) => Kind::Check(test.try_map(&mut ask)?),
             Kind::Tell(asked) => Kind::Tell(ask(asked)?),
-            Kind::Until(test) => Kind::Until(test.try_map(&mut ask)?),
+            Kind::WaitWhile(test) => Kind::WaitWhile(test.try_map(&mut ask)?),
             Kind::Context(context) => Kind::Context(task(name, context)?),
             Kind::Do(done) => Kind::Do(task(name, done)?),
         };

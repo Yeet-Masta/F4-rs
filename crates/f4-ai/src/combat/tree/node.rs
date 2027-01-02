@@ -97,8 +97,8 @@ pub enum Kind<T, Q> {
     Check(Test<Q>),
     /// Asks something only for what that does, and never fails.
     Tell(Q),
-    /// Asks again in each frame, until something is true.
-    Until(Test<Q>),
+    /// Waits for as long as something is true. Asks in each frame.
+    WaitWhile(Test<Q>),
     /// Its child, with something in mind that all tasks below it share. It fails as soon as
     /// [that no longer holds](super::Mind::update_context).
     Context(T),

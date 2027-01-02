@@ -2,6 +2,10 @@
 
 mod built;
 mod functions;
+mod made;
+mod original;
+mod ours;
+mod walk;
 
 use f4_oracle::game::Game;
 

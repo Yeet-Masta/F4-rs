@@ -291,9 +291,9 @@ fn tell(name: &str, question: impl Into<Words>) -> Outline {
     node(name, Kind::Tell(question.into()), [])
 }
 
-/// Waits until something is true.
-fn until(name: &str, test: Test<Words>) -> Outline {
-    node(name, Kind::Until(test), [])
+/// Waits for as long as something is true.
+fn wait_while(name: &str, test: Test<Words>) -> Outline {
+    node(name, Kind::WaitWhile(test), [])
 }
 
 /// The child, with something in mind that everything below shares.
