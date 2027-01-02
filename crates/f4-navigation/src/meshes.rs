@@ -137,6 +137,11 @@ impl Meshes {
         self.meshes.remove(key).map(|loaded| loaded.mesh)
     }
 
+    /// The forms of all meshes that are loaded, with their keys.
+    pub fn all(&self) -> impl Iterator<Item = (MeshKey, Link<Navigation>)> {
+        self.meshes.iter().map(|(key, loaded)| (key, Link::new(loaded.id)))
+    }
+
     /// The mesh of this form, if it is loaded.
     pub fn key(&self, form: Link<Navigation>) -> Option<MeshKey> {
         self.by_form.get(&form.id).copied()
@@ -153,6 +158,12 @@ impl Meshes {
         (usize::from(triangle) < triangles.len()).then_some(TriangleAt { mesh, triangle })
     }
 
+    /// All triangles of a mesh. There are none if it is no longer loaded.
+    pub fn triangles(&self, mesh: MeshKey) -> impl Iterator<Item = TriangleAt> + use<> {
+        let count = self.get(mesh).map_or(0, |mesh| mesh.triangles.len());
+        (0..=u16::MAX).take(count).map(move |triangle| TriangleAt { mesh, triangle })
+    }
+
     /// The middle of a triangle.
     ///
     /// # Panics
@@ -162,7 +173,12 @@ impl Meshes {
         center(&self.meshes[at.mesh].mesh, at.triangle)
     }
 
-    pub(crate) fn id(&self, key: MeshKey) -> FormId {
+    /// The number of the form that a mesh is in.
+    ///
+    /// # Panics
+    ///
+    /// If it is no longer loaded.
+    pub fn id(&self, key: MeshKey) -> FormId {
         self.meshes[key].id
     }
 
@@ -184,8 +200,22 @@ impl Meshes {
         if self.doors_on(at).is_empty() { surface } else { surface | Surface::CLOSED_DOOR }
     }
 
+    /// Whether those who can dig get into the ground on a triangle, and out of it.
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn is_soft(&self, at: TriangleAt) -> bool {
+        const SOFT: u32 = 1 << 6;
+        self.triangle(at).flags & SOFT != 0
+    }
+
     /// The doors that are closed on a triangle.
-    pub(crate) fn doors_on(&self, at: TriangleAt) -> &[Link<Any>] {
+    ///
+    /// # Panics
+    ///
+    /// If its mesh is no longer loaded.
+    pub fn doors_on(&self, at: TriangleAt) -> &[Link<Any>] {
         self.closed_doors.get(&at).map_or(&[], Vec::as_slice)
     }
 
@@ -230,6 +260,26 @@ impl Meshes {
         can_cross: impl FnMut(&Crossing) -> bool,
     ) -> Result<Location, Location> {
         ray::reach(self, start, goal, can_cross)
+    }
+
+    /// The edge through which one leaves a triangle straight towards a goal, and where. There is none if the goal is above
+    /// or below the triangle.
+    ///
+    /// # Panics
+    ///
+    /// If the mesh is no longer loaded.
+    pub fn exit(&self, start: Location, goal: Vec3) -> Option<(EdgeAt, Vec3)> {
+        let (edge, position) = ray::exit(self.corners(start.at), start.position, goal)?;
+        Some((start.at.edges()[edge], position))
+    }
+
+    /// Where a line crosses an edge, as seen from above.
+    ///
+    /// # Panics
+    ///
+    /// If the mesh is no longer loaded.
+    pub fn crossing(&self, edge: EdgeAt, line: [Vec3; 2]) -> Option<Vec3> {
+        plane::crossing(self.ends(edge), line)
     }
 
     /// Both ends of an edge.

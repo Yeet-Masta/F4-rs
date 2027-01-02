@@ -34,6 +34,8 @@ settings! {
         recovery_chance: i32 = Game("iArrowInventoryChance", 50),
         /// How many units a line goes on behind the first thing that it went through.
         penetration: f32 = Ini("fProjectileMaxPenetration:Combat", 120.0),
+        /// How many units away from a line that goes by one still hears it.
+        near_miss: f32 = Ini("fProjectileNearMissDist:Combat", 400.0),
         /// How large the splash is of what goes through water.
         splash: f32 = Ini("fProjectileDefaultWaterSplashSize:Combat", 10.0),
     }
@@ -114,6 +116,7 @@ impl Projectile {
         if moment.seconds > 0.0 {
             let way = self.velocity * moment.seconds;
             self.fall(way, moment);
+            self.state |= State::HAS_MOVED;
             self.move_between([self.reached, self.reached + way], moment);
         }
     }
@@ -222,6 +225,11 @@ impl Projectile {
 
     /// Ends the flight of a missile or an arrow as its hits say.
     pub(super) fn finish_flight(&mut self, on_hit: OnHit, moment: &mut Moment<'_>) {
+        if let Some(target) = self.target
+            && self.impacts.iter().any(|impact| impact.contact.struck.key() == Some(target.key))
+        {
+            self.state |= State::REACHED_TARGET;
+        }
         if !self.is_spent() {
             return;
         }
@@ -301,6 +309,10 @@ impl Projectile {
 
     /// Falls off what it hit, and lies around from then on.
     fn drop_off(&mut self, moment: &mut Moment<'_>) {
+        self.state |= State::IS_MOVED_BY_PHYSICS;
+        if self.leave_cargo(moment) {
+            return;
+        }
         let Some(impact) = self.impacts.first() else { return };
         let normal = impact.contact.normal.normalize_or_zero();
         let back = self.direction * -1.0;
