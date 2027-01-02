@@ -118,8 +118,8 @@ fn functions() -> Vec<(usize, *const c_void)> {
         (0x1_4022_6860, noting!(Step::CheckBeds)),
         (0x1_401f_4960, is_inside as _),
         (0x1_4024_57c0, tell_border as _),
-        // What the containers of the settlement have, which is added to that of the workbench, and how things look.
-        (0x1_401f_2d20, nothing as _),
+        (0x1_401f_2d20, noting!(Step::EmptyWorkbenches)),
+        // How things look.
         (0x1_401f_6170, nothing as _),
         (0x1_401e_8220, nothing as _),
         (0x1_401e_82a0, nothing as _),

@@ -33,7 +33,9 @@ pub enum Step {
     AddSettlement,
     /// Show the marks around the settlement that are linked to the workbench, or hide them.
     ShowBorder(bool),
-    /// Put what is in the containers of the settlement together for building, as [`sharing`](super::sharing) says.
+    /// Put what is in the other workbenches of the settlement, such as the one for weapons, into its container.
+    EmptyWorkbenches,
+    /// Put what is in the containers together for building, as [`sharing`](super::sharing) says.
     ShareContainers,
     /// Forget the containers.
     ForgetContainers,
@@ -184,6 +186,7 @@ impl Session {
             Step::BuildMenu,
             Step::AddSettlement,
             Step::ShowBorder(true),
+            Step::EmptyWorkbenches,
             Step::ShareContainers,
             Step::TakeSize,
             Step::ShowMenu,

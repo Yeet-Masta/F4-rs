@@ -11,11 +11,17 @@ mod changes;
 mod handling;
 #[path = "settlement_rules/loaded.rs"]
 mod loaded;
+#[path = "settlement_rules/menu.rs"]
+mod menu;
 #[path = "settlements/original.rs"]
 #[expect(dead_code, reason = "the tests of power and resources need more of it")]
 mod original;
 #[path = "settlement_rules/removal.rs"]
 mod removal;
+#[path = "settlement_rules/repairs.rs"]
+mod repairs;
+#[path = "settlement_rules/saved.rs"]
+mod saved;
 #[path = "settlement_rules/session.rs"]
 mod session;
 #[path = "settlement_rules/sharing.rs"]

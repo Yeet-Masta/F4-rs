@@ -112,10 +112,9 @@ fn make_workbench(game: &Game, wanted: Workbench, random: &mut Random) -> Object
     workbench
 }
 
-#[test]
-#[ignore = "needs the game's executable"]
-fn things_go_by_the_same_steps() {
-    let functions: [(usize, *const c_void); 25] = [
+/// What the game calls while something goes, where each only notes its step.
+fn functions() -> [(usize, *const c_void); 25] {
+    [
         // `ExtraData::AddDeletedItem`, `FinishDestroyItem`, `RemoveAllItems` and `AddReferenceItem`.
         (0x1_401f_7d20, noting!(Step::Store)),
         (0x1_4020_7eb0, noting!(Step::Part)),
@@ -147,7 +146,72 @@ fn things_go_by_the_same_steps() {
         (0x1_401e_82a0, nothing as _),
         (0x1_401f_6170, nothing as _),
         (0x1_4008_cc40, nothing as _),
-    ];
+    ]
+}
+
+/// Something of any kind that goes, here and in the game.
+fn make_leaving(game: &Game, workbench: Option<Object>, random: &mut Random) -> (Object, Leaving) {
+    let is_actor = rarely(random, 3);
+    let base = if is_actor { *b"NPC_" } else { pick(random, &[*b"CONT", *b"MISC", *b"TERM", *b"BNDS"]) };
+    let (can_be_carried, is_wire) = (Tag(base) == MiscItem::TAG, base == *b"BNDS");
+    let thing = make_thing(game, THING, game.create_form(Tag(base)).unwrap().address);
+    let is_dead = is_actor && rarely(random, 2);
+    let is_ash_pile = !is_actor && rarely(random, 5);
+    let is_needed = rarely(random, 4);
+    let is_machine = is_actor && rarely(random, 2);
+    let is_mannequin = is_machine && rarely(random, 2);
+    let life = match is_dead {
+        _ if is_machine && !is_mannequin => Life::Turret { has_health: true, is_dead },
+        true => Life::Dead,
+        false => Life::Alive,
+    };
+    let holder = match &base {
+        _ if is_actor => Holder::of_actor(life, is_mannequin, is_needed),
+        _ if is_ash_pile => Holder::AshPile,
+        b"CONT" => Holder::Container,
+        _ => Holder::Thing,
+    };
+    let has_power = rarely(random, 3);
+    let (has_link, has_role) = (random.below(3) != 0, random.below(2) == 0);
+    let has_contents = random.below(2) == 0;
+    if has_link && let Some(workbench) = workbench {
+        link(game, thing, workbench, known_form(known::ITEM));
+    }
+    let is_in_settlement = has_link && workbench.is_some() && !is_dead;
+    let leaving = Leaving { holder, has_contents, can_be_carried, is_wire, has_power, is_in_settlement, has_role };
+
+    *answers() = Answers {
+        contents: i32::from(has_contents) * 3,
+        role: if has_role { room(8) } else { 0 },
+        ashes_of: if is_ash_pile { make_thing(game, FormId(THING.0 + 1), 0) } else { 0 },
+        is_needed,
+        model: 0,
+    };
+    if is_actor {
+        write(thing, TYPE, ACTOR);
+    }
+    let power = pick(random, &[value::GENERATED, value::RADIUS, value::REQUIRED]);
+    let power = actor_value(game, power);
+    let mut known_world = world();
+    known_world.values.insert((thing, power), Value { base: f32::from(u8::from(has_power)), ..Value::default() });
+    if is_mannequin {
+        known_world.keywords.insert((thing, known_form(MANNEQUIN)));
+    }
+    if is_machine {
+        known_world.machines.insert(thing);
+    }
+    if is_dead {
+        known_world.dead.insert(thing);
+    }
+    drop(known_world);
+    const DISABLE: usize = 0x580 / 8;
+    change_functions(thing, 0, &[(DISABLE, noting!(Step::Disable))]);
+    (thing, leaving)
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn things_go_by_the_same_steps() {
     let mut game = alone();
     name_forms(&game);
     let mut steps_seen = HashSet::new();
@@ -160,62 +224,7 @@ fn things_go_by_the_same_steps() {
             write(CURRENT_WORKSHOP, 0, 0_u32);
         }
 
-        let is_actor = rarely(&mut random, 3);
-        let base = if is_actor { *b"NPC_" } else { pick(&mut random, &[*b"CONT", *b"MISC", *b"TERM", *b"BNDS"]) };
-        let (can_be_carried, is_wire) = (Tag(base) == MiscItem::TAG, base == *b"BNDS");
-        let thing = make_thing(&game, THING, game.create_form(Tag(base)).unwrap().address);
-        let is_dead = is_actor && rarely(&mut random, 2);
-        let is_ash_pile = !is_actor && rarely(&mut random, 5);
-        let is_needed = rarely(&mut random, 4);
-        let is_machine = is_actor && rarely(&mut random, 2);
-        let is_mannequin = is_machine && rarely(&mut random, 2);
-        let life = match is_dead {
-            _ if is_machine && !is_mannequin => Life::Turret { has_health: true, is_dead },
-            true => Life::Dead,
-            false => Life::Alive,
-        };
-        let holder = match &base {
-            _ if is_actor => Holder::of_actor(life, is_mannequin, is_needed),
-            _ if is_ash_pile => Holder::AshPile,
-            b"CONT" => Holder::Container,
-            _ => Holder::Thing,
-        };
-        let has_power = rarely(&mut random, 3);
-        let (has_link, has_role) = (random.below(3) != 0, random.below(2) == 0);
-        let has_contents = random.below(2) == 0;
-        if has_link && let Some(workbench) = workbench {
-            link(&game, thing, workbench, known_form(known::ITEM));
-        }
-        let is_in_settlement = has_link && workbench.is_some() && !is_dead;
-        let leaving = Leaving { holder, has_contents, can_be_carried, is_wire, has_power, is_in_settlement, has_role };
-
-        *answers() = Answers {
-            contents: i32::from(has_contents) * 3,
-            role: if has_role { room(8) } else { 0 },
-            ashes_of: if is_ash_pile { make_thing(&game, FormId(THING.0 + 1), 0) } else { 0 },
-            is_needed,
-            model: 0,
-        };
-        if is_actor {
-            write(thing, TYPE, ACTOR);
-        }
-        let power = pick(&mut random, &[value::GENERATED, value::RADIUS, value::REQUIRED]);
-        let power = actor_value(&game, power);
-        let mut known_world = world();
-        known_world.values.insert((thing, power), Value { base: f32::from(u8::from(has_power)), ..Value::default() });
-        if is_mannequin {
-            known_world.keywords.insert((thing, known_form(MANNEQUIN)));
-        }
-        if is_machine {
-            known_world.machines.insert(thing);
-        }
-        if is_dead {
-            known_world.dead.insert(thing);
-        }
-        drop(known_world);
-        const DISABLE: usize = 0x580 / 8;
-        change_functions(thing, 0, &[(DISABLE, noting!(Step::Disable))]);
-
+        let (thing, leaving) = make_leaving(&game, workbench, &mut random);
         let manner = match random.below(5) {
             0 => Some(Manner::NeverPlaced),
             1 => Some(Manner::Stored),
@@ -225,7 +234,7 @@ fn things_go_by_the_same_steps() {
         let wanted = workbench.map(|_| wanted);
         let ours = manner.map_or_else(|| scrap(&leaving, wanted), |manner| store(&leaving, manner, wanted));
         take_deeds();
-        with_all(&mut game, &functions, |game| {
+        with_all(&mut game, &functions(), |game| {
             let context = room(0x30);
             if let Some(manner) = manner {
                 let was_there = manner != Manner::NeverPlaced;

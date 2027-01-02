@@ -21,7 +21,7 @@ use crate::{
     loaded::nothing,
     original::{Object, Value, actor_value, call, change_functions, known, known_form, make_thing, room, world, write},
     stage::{
-        ACTOR, FLAGS, THING, TYPE, UPDATE_POWER, WORKSHOP, add_settlement, alone, link, named, note, noting, pick,
+        ACTOR, IS_DESTROYED, THING, TYPE, UPDATE_POWER, WORKSHOP, add_settlement, alone, link, named, note, noting,
         rarely, replace_method, set_flag, take_deeds, with_all,
     },
 };
@@ -235,7 +235,7 @@ fn stages_mean_the_same() {
         let thing = make_thing(&game, THING, base);
         link(&game, thing, workbench, known_form(known::ITEM));
         let (needs_repair, stages) = (rarely(&mut random, 3), [(); 2].map(|()| random.below(3)));
-        set_flag(thing, 1 << 23, needs_repair);
+        set_flag(thing, IS_DESTROYED, needs_repair);
         let event = room(0x10);
         write(event, 0, thing);
         write(event, 8, stages[0]);

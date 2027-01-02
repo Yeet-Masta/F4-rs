@@ -3,9 +3,14 @@
 use f4_core::{formulas::items::Scrapping, settings::settings};
 use f4_formats::plugin::Tag;
 use f4_forms::{
-    FormId, FormType,
+    Any, FormId, FormType, Link,
     equipment::{Armor, Weapon},
     item::MiscItem,
+};
+
+use crate::crafting::{
+    Catalog, Needs,
+    bench::{Bench, Bill},
 };
 
 settings! {
@@ -89,6 +94,20 @@ impl RepairCosts {
     pub fn count(&self, count: u32) -> u32 {
         let part = count as f32 * self.factor;
         if part < 1.0 { 1 } else { part as u32 }
+    }
+
+    /// What is taken from the containers for a repair: things, and how many of each. `ingredients` are those of the
+    /// recipe by which the thing was built. Nothing if there is not enough.
+    ///
+    /// As in the original, the part is taken of a part: what was chosen for the repair is enough for it already, and of
+    /// that only a part goes again. The junk that is left over is given back in full.
+    pub fn bill(&self, ingredients: &[(Link<Any>, u32)], bench: &mut Bench, catalog: &Catalog<'_>) -> Option<Bill> {
+        let needs = Needs { ingredients, repair_factor: Some(self.factor) };
+        let mut bill = bench.bill(&needs, catalog)?;
+        for (_, count) in &mut bill.used {
+            *count = self.count(*count);
+        }
+        Some(bill)
     }
 }
 

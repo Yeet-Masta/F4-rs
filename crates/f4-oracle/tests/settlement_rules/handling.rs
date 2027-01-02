@@ -25,17 +25,9 @@ use crate::{
         Object, Value, actor_value, call, change_functions, extra, known, known_form, make_thing, read, room, world,
         write,
     },
+    stage::{ACTOR, IS_DESTROYED, THING, TYPE, WORKSHOP, add_settlement, build_at, link, pick, rarely, set_flag},
 };
 
-const TYPE: usize = 0x1a;
-const ACTOR: u8 = 0x41;
-const FLAGS: usize = 0x10;
-const IS_DESTROYED: u32 = 1 << 23;
-const WORKSHOP: FormId = FormId(0xff00_0100);
-const THING: FormId = FormId(0xff00_0800);
-
-/// Where the game has the workbench where the player builds.
-const CURRENT_WORKSHOP: Object = 0x1_458d_fdbc;
 /// What the stand-ins for functions of one reference answer.
 static FACTS: Mutex<Facts> = Mutex::new(Facts { original: 0, is_about_to_explode: false, perk: 1.0 });
 
@@ -69,23 +61,16 @@ extern "win64" fn change_scrap(_: u32, _: Object, part: &mut f32) -> bool {
 }
 
 /// A workbench where the player builds, with labels for recipes. Gives it with how many things of a kind are in it.
-fn open_workbench(game: &Game, labels: &[Link<Keyword>], stored: &[(FormId, u32)], loaded: &Loaded) -> Object {
-    const MAKE_EXTRA: usize = 0x1_400a_9190;
-    const ADD_EXTRA: usize = 0x1_4004_2fa0;
+pub fn open_workbench(game: &Game, labels: &[Link<Keyword>], stored: &[(FormId, u32)], loaded: &Loaded) -> Object {
     const STORE: usize = 0x1_401f_7bf0;
     let base = loaded.forms.misc_items.iter().next().unwrap().id;
     let workbench = make_thing(game, WORKSHOP, loaded.address(base));
-    let mut known_world = world();
-    known_world.keywords.extend(labels.iter().map(|label| (workbench, loaded.address(label.id))));
-    known_world.keywords.insert((workbench, known_form(known::WORKSHOP)));
-    drop(known_world);
-    let data = room(0x58);
-    call!(game, MAKE_EXTRA, fn(Object) -> Object, data);
-    call!(game, ADD_EXTRA, fn(Object, Object), extra(workbench), data);
+    world().keywords.extend(labels.iter().map(|label| (workbench, loaded.address(label.id))));
+    let data = add_settlement(game, workbench);
     for &(base, count) in stored {
         call!(game, STORE, fn(Object, u32, u32), data, base.0, count);
     }
-    call!(game, 0x1_4041_1410, fn(Object, Object) -> Object, workbench, CURRENT_WORKSHOP);
+    build_at(game, workbench);
     workbench
 }
 
@@ -169,16 +154,6 @@ fn the_menu_shows_the_same_recipes() {
         }
         assert!(shown > 300, "only {shown} are shown");
     });
-}
-
-/// One of these, as likely as another.
-fn pick<T: Copy>(random: &mut Random, items: &[T]) -> T {
-    items[random.below(items.len() as u32) as usize]
-}
-
-/// Once in so many times.
-fn rarely(random: &mut Random, times: u32) -> bool {
-    random.below(times) == 0
 }
 
 #[test]
@@ -313,10 +288,10 @@ fn make_item(game: &Game, item: &Item, workbench: Object, loaded: &Loaded) -> Ob
         change_functions(thing, 0, &[(IS_PROJECTILE, itself as *const c_void)]);
     }
     if item.is_destroyed {
-        write(thing, FLAGS, read::<u32>(thing, FLAGS) | IS_DESTROYED);
+        set_flag(thing, IS_DESTROYED, true);
     }
     if item.is_in_settlement {
-        call!(game, 0x1_4048_1020, fn(Object, Object, Object), thing, workbench, known_form(known::ITEM));
+        link(game, thing, workbench, known_form(known::ITEM));
     }
     loaded.show();
     let health = actor_value(game, HEALTH);
