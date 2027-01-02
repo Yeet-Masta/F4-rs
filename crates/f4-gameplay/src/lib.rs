@@ -9,6 +9,7 @@
 pub mod engine;
 pub mod hacking;
 pub mod magic;
+pub mod radio;
 pub mod scripts;
 
 pub use engine::Engine;

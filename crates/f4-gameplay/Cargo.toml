@@ -15,3 +15,5 @@ f4-forms.workspace = true
 f4-physics.workspace = true
 f4-script.workspace = true
 f4-world.workspace = true
+glam.workspace = true
+slotmap.workspace = true

@@ -613,6 +613,8 @@ dependencies = [
  "f4-physics",
  "f4-script",
  "f4-world",
+ "glam",
+ "slotmap",
 ]
 
 [[package]]
@@ -653,6 +655,7 @@ dependencies = [
  "naga",
  "object",
  "proptest",
+ "slotmap",
  "walkdir",
  "wgpu",
 ]
