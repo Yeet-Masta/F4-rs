@@ -143,6 +143,13 @@ impl Glow {
     }
 }
 
+/// How much one can see of somebody, for [`Glow::update`]. `faded` is how far they have appeared, and `factor` what
+/// else makes them harder to see, such as being invisible, which a glow makes up for. The game adds 2 to some factors.
+pub fn visibility(faded: f32, factor: f32) -> f32 {
+    let factor = if factor > 1.9 { factor - 2.0 } else { factor };
+    (if factor > 0.0 { faded / factor } else { faded }).clamp(0.0, 1.0)
+}
+
 /// How long it takes until a glow stays as it is.
 fn full_time(shader: &EffectShader) -> f32 {
     let time = |course: &Course| course.full_time + course.fade_in + course.fade_out;

@@ -10,7 +10,7 @@ use std::{
 
 use f4_core::random::Random;
 use f4_forms::{Link, physics::MaterialType};
-use f4_gameplay::impact::collision::{CollisionSounds, RecentCollisions, SoundSlots, StepSlots};
+use f4_gameplay::impact::collision::{CollisionSounds, RecentCollisions, SoundSlots, StepSlots, is_audible};
 use f4_oracle::game::{Game, game};
 use glam::Vec3;
 
@@ -151,8 +151,10 @@ fn number_of(slot: usize) -> usize {
 unsafe extern "win64" fn is_playing(slot: usize) -> bool {
     PLAYING.load(Ordering::Relaxed) >> number_of(slot) & 1 != 0
 }
-unsafe extern "win64" fn can_be_heard(_: usize, _: usize) -> bool {
-    true
+/// Stands for asking a sound whether it repeats. The test gives this behind the distance.
+unsafe extern "win64" fn repeats(sound: *const f32) -> bool {
+    // SAFETY: the test gives two numbers in place of a sound.
+    unsafe { *sound.add(1) != 0.0 }
 }
 unsafe extern "win64" fn listener(_: usize) -> *const f32 {
     LISTENS_AT.as_ptr()
@@ -181,7 +183,7 @@ fn slots_for_sounds_match() {
     const CLOCK: usize = 0x1_42c1_7510;
     let mut game = game();
     let functions: [(usize, *const c_void); 7] = [
-        (0x1_40d1_bd20, can_be_heard as _),
+        (0x1_404b_f080, repeats as _),
         (0x1_41ac_9a70, manager as _),
         (0x1_41ac_ceb0, listener as _),
         (0x1_404b_f060, audible_distance as _),
@@ -202,7 +204,7 @@ fn slots_for_sounds_match() {
     unsafe { game.function::<unsafe extern "win64" fn(*mut usize, u32)>(0x1_40d1_9120)(pool.as_mut_ptr(), 8) };
     SLOTS.store(pool[0], Ordering::Relaxed);
     let mut ours = StepSlots::default();
-    let mut refused = 0;
+    let [mut refused, mut unheard] = [0; 2];
     for time in 0..20_000u32 {
         NOW.store(time / 3, Ordering::Relaxed);
         let playing = if random.below(4) == 0 { random.number() } else { u32::MAX };
@@ -210,20 +212,28 @@ fn slots_for_sounds_match() {
         PLAYED.store(usize::MAX, Ordering::Relaxed);
         let most = random.between(0.0, 3000.0);
         let place = Vec3::from_array([(); 3].map(|()| random.between(-900.0, 900.0)));
+        let repeats = random.below(3) == 0;
+        let sound = [most, f32::from(u8::from(repeats))];
         // SAFETY: the signature of `SoundHandlePool::PlayInstance`.
-        unsafe {
+        let is_heard = unsafe {
             let play: unsafe extern "win64" fn(*mut usize, *const f32, *const Vec3, usize) -> bool =
                 game.function(0x1_40d1_9260);
-            play(pool.as_mut_ptr(), &most, &place, 0);
+            play(pool.as_mut_ptr(), sound.as_ptr(), &place, 0)
+        };
+        let listener = Vec3::from_array(LISTENS_AT);
+        assert_eq!(is_audible(place, listener, most, repeats), is_heard);
+        if !is_heard {
+            unheard += 1;
+            continue;
         }
         let theirs = Some(PLAYED.load(Ordering::Relaxed)).filter(|&slot| slot != usize::MAX);
-        let distance = SoundSlots::<8>::distance(place, Vec3::from_array(LISTENS_AT), most);
+        let distance = SoundSlots::<8>::distance(place, listener, most);
         let slot = ours.take(distance, (time / 3).into(), |slot| playing >> slot & 1 == 0);
         assert_eq!(slot, theirs, "at {time}");
         refused += usize::from(slot.is_none());
     }
     // SAFETY: as above.
     unsafe { *game.global::<usize>(CLOCK) = clock };
-    println!("{refused} refused");
-    assert!((100..19_000).contains(&refused));
+    println!("{refused} refused, {unheard} too far away");
+    assert!((100..19_000).contains(&refused) && unheard > 1000);
 }

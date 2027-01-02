@@ -2,12 +2,15 @@
 
 use std::{ffi::c_void, sync::Mutex};
 
-use f4_core::random::Random;
+use f4_core::{
+    maths::{AngleOrder, Transform, rotation},
+    random::Random,
+};
 use f4_forms::{
     Link,
     impact::{Impact, ImpactDirection},
 };
-use f4_gameplay::impact::{Contact, impact_on};
+use f4_gameplay::impact::{Contact, impact_on, ray};
 use f4_oracle::{
     game::{Game, game},
     numbers::many_cases,
@@ -19,6 +22,8 @@ use proptest::prelude::*;
 
 use crate::{forms::Both, replace_all};
 
+/// Game units in a meter, as the game has it.
+pub const UNITS: f32 = 69.991_25;
 /// The signature of `BGSImpactDataSet::GetImpactData`.
 type Find = unsafe extern "win64" fn(usize, usize) -> usize;
 pub const FIND_IMPACT: usize = 0x1_404a_cde0;
@@ -81,6 +86,7 @@ struct World {
     effect: Option<Effect>,
     sounds: Option<(usize, [bool; 2])>,
     decal: Option<Box<[u32; 0x100 / 4]>>,
+    ray: [Vec3; 2],
 }
 
 #[derive(Clone, Debug)]
@@ -102,8 +108,10 @@ unsafe extern "win64" fn physics_of_cell(_: usize) -> usize {
 /// Stands for `bhkWorld::PickObject`.
 unsafe extern "win64" fn cast_ray(_: usize, ray: *mut u8) -> bool {
     with(|world| {
-        // SAFETY: a `bhkPickData` has the normal, the body, the part and the layer of the hit at these places.
+        // SAFETY: a `bhkPickData` has the start of the ray and its direction with its length, and the normal, the body, the part and the layer of the hit at these places.
         unsafe {
+            let way = ray.add(0x30).cast::<Vec4>().read_unaligned();
+            world.ray = [ray.add(0x20).cast::<Vec3>().read_unaligned(), way.truncate() * way.w].map(|ray| ray * UNITS);
             ray.add(0x70).cast::<Vec4>().write_unaligned(world.normal.extend(0.0));
             ray.add(0xa0).cast::<[u32; 3]>().write_unaligned([0, 0, 0]);
             ray.add(0xac).cast::<u32>().write_unaligned(if world.is_ground { 1 << 16 } else { 4 << 16 });
@@ -169,13 +177,24 @@ fn seed(game: &Game, seed: u32) {
     unsafe { game.function::<unsafe extern "win64" fn(u32)>(0x1_41b1_2b10)(seed) };
 }
 
-/// Lets the game play an effect at a made-up thing, down along z.
-fn play(game: &mut Game, world: World, set: usize, start: Vec3, length: f32) -> World {
+/// Where an effect comes from.
+struct From {
+    place: Vec3,
+    /// The angles of the thing, if the effect turns with it.
+    angles: Option<Vec3>,
+    /// How the thing sees it.
+    direction: Vec3,
+    length: f32,
+}
+
+/// Lets the game play an effect at a made-up thing.
+fn play(game: &mut Game, world: World, set: usize, from: From) -> World {
     const MANAGER: usize = 0x1_459d_a120;
     const ADD_DECAL: usize = 0x1_4018_0860;
     let mut reference = Memory::new();
     reference.set(0xb8, world.cell);
-    reference.set(0xd0, start);
+    reference.set(0xd0, from.place);
+    reference.set(0xc0, from.angles.unwrap_or_default());
     *WORLD.lock().unwrap() = Some(world);
     crate::sounds::listen_to(|impact, played, _| with(|world| world.sounds = Some((impact, played))));
     let functions: [(usize, *const c_void); 11] = [
@@ -194,7 +213,7 @@ fn play(game: &mut Game, world: World, set: usize, start: Vec3, length: f32) -> 
     // SAFETY: these have the signatures of the functions that they stand for.
     unsafe { replace_all(game, &functions) };
     with(|world| crate::sounds::set_material(game, world.material));
-    let path = (-Vec3::Z).extend(0.0);
+    let (path, turns) = (from.direction.extend(0.0), from.angles.is_some());
     let name = 0usize;
     type Play = unsafe extern "win64" fn(usize, usize, usize, *const usize, *const Vec4, f32, bool, bool) -> bool;
     // SAFETY: the signature of `PlayImpactEffect`. All that it asks the thing for is there.
@@ -202,16 +221,25 @@ fn play(game: &mut Game, world: World, set: usize, start: Vec3, length: f32) -> 
     unsafe {
         game.with_replaced(ADD_DECAL, add_decal as *const c_void, |game| {
             let manager = *game.global::<usize>(MANAGER);
-            game.function::<Play>(0x1_40d1_a280)(manager, reference.address(), set, &name, &path, length, false, false);
+            game.function::<Play>(0x1_40d1_a280)(
+                manager,
+                reference.address(),
+                set,
+                &name,
+                &path,
+                from.length,
+                turns,
+                false,
+            );
         });
     }
     WORLD.lock().unwrap().take().unwrap()
 }
 
 /// Checks what the game made of an impact.
-fn check(impact: &Impact, both: &Both, world: &World, hit: Hit, random: &mut Random) {
+fn check(impact: &Impact, both: &Both, world: &World, (hit, path): (Hit, Vec3), random: &mut Random) {
     let effect = world.effect.as_ref().expect("an effect");
-    let contact = Contact { path: -Vec3::Z, normal: hit.normal, is_from_behind: world.is_from_behind };
+    let contact = Contact { path, normal: hit.normal, is_from_behind: world.is_from_behind };
     assert_eq!(effect.duration, impact.duration);
     assert!(effect.direction.distance(contact.effect_direction(impact.direction)) < 2e-6);
     assert!(effect.place.distance(hit.place) < 1e-3, "{} instead of {}", effect.place, hit.place);
@@ -266,7 +294,17 @@ fn effects_of_all_impacts_match() {
         let Some((set, material)) = pair else { continue };
         let number = random.number();
         let normal = Vec3::from_array([(); 3].map(|()| random.signed_unit())).normalize();
-        let (start, length, fraction) = (normal * 300.0, random.between(10.0, 500.0), random.unit());
+        let (fraction, length) = (random.unit(), random.between(10.0, 500.0));
+        let mut vector = || Vec3::from_array([(); 3].map(|()| random.signed_unit()));
+        let (direction, angles) = (vector(), vector() * 3.0);
+        let angles = (random.below(2) == 0).then_some(angles);
+        let from = From { place: normal * 300.0, angles, direction, length };
+        let place = Transform {
+            rotation: rotation::from_angles(AngleOrder::Zxy, angles.unwrap_or_default()),
+            translation: from.place,
+            scale: 1.0,
+        };
+        let (start, way) = ray(&place, direction, length, angles.is_some());
         let world = World {
             cell: cell.address(),
             physics: physics.address(),
@@ -280,10 +318,11 @@ fn effects_of_all_impacts_match() {
             ..World::default()
         };
         seed(&game, number);
-        let world = play(&mut game, world, both.theirs[&set], start, length);
-        // The ray begins a bit before the thing.
-        let place = start + Vec3::Z * (5.0 - length * fraction);
-        check(&impact.data, both, &world, Hit { place, normal }, &mut Random::new(number));
+        let world = play(&mut game, world, both.theirs[&set], from);
+        let [their_start, their_way] = world.ray;
+        assert!(start.distance(their_start) < 1e-3 && way.distance(their_way) < 1e-3, "{way} instead of {their_way}");
+        let hit = Hit { place: start + way * fraction, normal };
+        check(&impact.data, both, &world, (hit, way.normalize()), &mut Random::new(number));
         decals += usize::from(world.decal.is_some());
     }
     println!("{} impacts, {decals} decals", both.ours.impacts.len());

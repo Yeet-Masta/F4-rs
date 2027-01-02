@@ -13,6 +13,7 @@ use f4_formats::nif::{
     Block, Nif,
     shape::{SegmentedTriShape, VertexPart},
 };
+use f4_forms::{FormId, Link};
 use f4_oracle::{
     data::{archives, path_of},
     game::{Game, game},
@@ -21,7 +22,7 @@ use f4_oracle::{
 };
 use f4_scene::decals::{
     Decal, Quarter, facing,
-    skin::{Cut, Pose, shown_triangles},
+    skin::{Cut, Pose, SkinLimits, SkinMark, SkinMarks, shown_triangles},
 };
 use glam::{Mat3, Quat, Vec2, Vec3, Vec4};
 use half::f16;
@@ -307,7 +308,11 @@ fn is_on_edge(number: u32, decal: &Decal, pose: Pose<'_>) -> bool {
             Decal { rotation: Mat3::from_quat(Quat::from_scaled_axis(step)) * decal.rotation, ..*decal },
         ]
     });
-    others.any(|other| has(&other) != has(decal))
+    let [a, b, c] = pose.triangles[number as usize].map(|corner| pose.corners[usize::from(corner)]);
+    // A sliver whose corners are all but on a line turns around if one of them moves by the last bit of a coordinate.
+    let error = 2.0 * f32::EPSILON * (a.abs().max_element() + 1.0) * ((b - a).length() + (c - a).length());
+    let turns_around = (b - a).cross(c - a).dot(decal.rotation.z_axis).abs() <= error;
+    turns_around || others.any(|other| has(&other) != has(decal))
 }
 
 fn same_cut(
@@ -380,7 +385,8 @@ fn decals_on_bodies_are_cut_as_in_the_game() {
                 continue;
             }
             let contents = archive.read(entry).unwrap();
-            let mesh = Nif::read(&contents).unwrap();
+            // `meshes.rs` says which ones cannot be read, and why.
+            let Ok(mesh) = Nif::read(&contents) else { continue };
             let has_bodies = mesh.blocks.iter().any(|block| matches!(block, Block::BSSubIndexTriShape(_)));
             if has_bodies && mesh.roots.first().is_some_and(|&root| matches!(mesh.get(root), Some(Block::NiNode(_)))) {
                 compare_mesh(&game, &mesh, contents, textures, &mut random, &mut count);
@@ -391,4 +397,82 @@ fn decals_on_bodies_are_cut_as_in_the_game() {
     assert!(count.shapes > 30 && count.triangles > 10_000);
     // Those at the very edge of a decal can differ by the last bit of a number.
     assert!(count.others * 10_000 < count.triangles);
+}
+
+/// Stands for the virtual function `GetRTTI` of decals on skin.
+unsafe extern "win64" fn class_of_skin_decals(_: usize) -> usize {
+    0x1_45a0_5ea8
+}
+
+#[test]
+#[ignore = "needs the game's executable"]
+fn old_decals_on_skin_give_way_as_in_the_game() {
+    const MANAGER: usize = 0x1_458d_4660;
+    const FRAME: usize = 0x1_4672_1bb0;
+    /// Where the manager has its nodes.
+    const NODES: usize = 0x2198;
+    let mut game = game();
+    // `DetachFromWorld`, for which there would have to be a scene.
+    // SAFETY: the argument is not used.
+    unsafe { replace_all(&mut game, &[(0x1_4073_2200, nothing as *const c_void)]) };
+    let limits: SkinLimits = game.settings(0);
+    let mut functions = [nothing as *const () as usize; 0x40];
+    functions[2] = class_of_skin_decals as *const () as usize;
+    let mut manager = Memory::new();
+    let mut nodes: Vec<_> = (0..5).map(|_| Memory::new()).collect();
+    nodes.iter_mut().for_each(|node| node.set(0x170, 1u8));
+    let list: Vec<usize> = nodes.iter().map(|node| node.address()).collect();
+    manager.set(NODES, list.as_ptr());
+    manager.set(NODES + 0x10, list.len() as u32);
+    // SAFETY: where the game has its manager.
+    let old = unsafe { game.global::<usize>(MANAGER).replace(manager.address()) };
+    // A decal knows a parent, and that the node.
+    let mut parents: Vec<_> = nodes.iter().map(|_| Memory::new()).collect();
+    for (parent, node) in parents.iter_mut().zip(&list) {
+        parent.set(0x28, *node);
+    }
+    let mut random = Random::new(59);
+    let mut ours = SkinMarks::default();
+    let mut theirs: Vec<Box<Memory>> = Vec::new();
+    let [mut most, mut faded] = [0; 2];
+    for frame in 0..4000u32 {
+        // Not more than one in a frame: the game has no order for those of one frame on different nodes.
+        if random.below(3) != 0 {
+            let node = random.below(5) as usize;
+            let mut effect = Memory::new();
+            effect.set(0, functions.as_ptr());
+            effect.set(8, 10u32);
+            effect.set(0x10, limits.lifetime);
+            effect.set(0x60, parents[node].address());
+            // SAFETY: the signature of `BGSDecalNode::AddDecal`, and the number of the frame.
+            unsafe {
+                game.global::<u32>(FRAME).write(frame);
+                game.function::<unsafe extern "win64" fn(usize, usize)>(0x1_4018_abb0)(list[node], effect.address());
+            }
+            ours.add(SkinMark { on: effect.address(), impact: Link::new(FormId(1)), cut: Cut::default() }, &limits);
+            theirs.push(effect);
+        }
+        let seconds = random.between(0.0, if frame < 2000 { 0.12 } else { 0.6 });
+        ours.update(seconds, &limits);
+        theirs.retain(|effect| {
+            // SAFETY: the signature of `Update`.
+            unsafe {
+                game.function::<unsafe extern "win64" fn(usize, f32) -> bool>(0x1_4073_1e90)(effect.address(), seconds)
+            }
+        });
+        let ours_now: Vec<_> = ours.iter().map(|(mark, visibility)| (mark.on, visibility < 1.0)).collect();
+        // One that begins to fade is still seen as a whole.
+        let theirs_now: Vec<_> = theirs
+            .iter()
+            .map(|effect| (effect.address(), effect.get::<u8>(0xca) != 0 && effect.get::<f32>(0x20) > 0.0))
+            .collect();
+        assert_eq!(ours_now, theirs_now, "frame {frame}");
+        assert_eq!(manager.get::<u32>(0x10) as usize, theirs.len());
+        most = most.max(theirs.len());
+        faded += ours_now.iter().filter(|(_, fades)| *fades).count();
+    }
+    // SAFETY: as above.
+    unsafe { game.global::<usize>(MANAGER).write(old) };
+    println!("{most} at once, {faded} times one that fades");
+    assert!(most > limits.most as usize && faded > 1000);
 }

@@ -8,7 +8,7 @@ pub mod blow;
 pub mod collision;
 pub mod step;
 
-use f4_core::maths;
+use f4_core::maths::{self, Transform};
 use f4_forms::{
     Any, Forms, Link,
     impact::{Impact, ImpactDirection, ImpactSet},
@@ -34,6 +34,17 @@ fn find_impact(
     std::iter::successors(Some(material), |&material| parent(material))
         .take(MOST_ANCESTORS)
         .find_map(|material| set.impact(material))
+}
+
+/// The ray that looks for the surface that an effect of a thing hits, such as a fist on the ground: its start, and the
+/// way to its end.
+///
+/// `place` is that of a node of the thing, or of the thing itself. If the effect `turns` with it, `direction` is as the
+/// node sees it. The ray begins a bit before the node, so that one which touches the surface finds it too.
+pub fn ray(place: &Transform, direction: Vec3, length: f32, turns: bool) -> (Vec3, Vec3) {
+    const BEFORE: f32 = 5.0;
+    let direction = maths::direction(if turns { place.rotation * direction } else { direction });
+    (place.translation - direction * BEFORE, direction * length)
 }
 
 /// How something came to a surface.

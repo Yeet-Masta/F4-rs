@@ -11,7 +11,7 @@ use f4_scene::decals::{
 };
 use glam::{Mat3, Vec3, Vec4};
 
-use crate::replace_all;
+use crate::{choice::UNITS, replace_all};
 
 /// Where the drop hits, what the game has asked, and the decal that it makes.
 struct Flight {
@@ -22,8 +22,6 @@ struct Flight {
 }
 
 static FLIGHT: Mutex<Option<Flight>> = Mutex::new(None);
-/// Game units in a meter, as the game has it.
-const UNITS: f32 = 69.991_25;
 
 unsafe extern "win64" fn physics_of_cell(_: usize) -> usize {
     FLIGHT.lock().unwrap().as_ref().unwrap().physics

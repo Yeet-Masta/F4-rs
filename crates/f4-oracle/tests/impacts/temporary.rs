@@ -24,7 +24,7 @@ use f4_scene::temporary::{
     Follower,
     blood::{Blood, BloodSettings},
     debris::{Debris, DebrisSettings, Piece},
-    glow::{Cause, Glow, GlowSettings, Step},
+    glow::{Cause, Glow, GlowSettings, Step, visibility},
     ground::Bend,
     run_time,
 };
@@ -54,9 +54,21 @@ unsafe extern "win64" fn person(_: *const u32, result: *mut usize) -> usize {
     result as usize
 }
 
-/// Something with functions that all give itself.
+static FADED: Mutex<[f32; 2]> = Mutex::new([1.0; 2]);
+/// Stands for the virtual function `GetAlpha` of an actor.
+unsafe extern "win64" fn faded(_: usize) -> f32 {
+    FADED.lock().unwrap()[0]
+}
+/// Stands for `Actor::GetAlphaMult`.
+unsafe extern "win64" fn fade_factor(_: usize) -> f32 {
+    FADED.lock().unwrap()[1]
+}
+
+/// Something with functions that all give itself, but for how much one sees of it.
 fn make_itself() -> Box<Memory> {
-    let functions: &[usize] = Box::leak(vec![itself as *const () as usize; 0x200].into_boxed_slice());
+    let mut functions = vec![itself as *const () as usize; 0x200];
+    functions[0x7e8 / 8] = faded as *const () as usize;
+    let functions: &[usize] = Box::leak(functions.into_boxed_slice());
     let mut thing = Memory::new();
     thing.set(0, functions.as_ptr());
     thing.set(0x28, 1u32);
@@ -82,7 +94,8 @@ mod data {
 fn glows_match() {
     let mut game = game();
     let both = Both::get(&mut game);
-    let functions: [(usize, *const c_void); 4] = [
+    let functions: [(usize, *const c_void); 5] = [
+        (0x1_40e1_0e10, fade_factor as _),
         (0x1_4000_ab60, person as _),
         // `CheckTextures`.
         (0x1_40c8_1a30, yes as _),
@@ -93,7 +106,6 @@ fn glows_match() {
     // SAFETY: the signatures are the same, or arguments are not used.
     unsafe { replace_all(&mut game, &functions) };
     let mut target = make_itself();
-    // Somebody who is not an actor, so that one can see all of them.
     target.set(0x10, 0u64);
     let mut random = Random::new(37);
     let [mut ends, mut steps] = [0; 2];
@@ -126,6 +138,12 @@ fn glows_match() {
         let mut ours = Glow::new(shader, age, lifetime, has_flare);
         for step in 0..120 {
             let seconds = random.between(0.0, 0.25);
+            // Somebody, or a thing, of which one always sees all.
+            let is_actor = random.below(2) == 0;
+            let [shown_part, factor] = [random.between(0.0, 1.2), [1.0, 0.0, 0.3, 2.0, 2.5][random.below(5) as usize]];
+            *FADED.lock().unwrap() = [shown_part, factor];
+            target.set(0x1a, if is_actor { 0x41u8 } else { 0 });
+            let visibility = if is_actor { visibility(shown_part, factor) } else { 1.0 };
             let cause = if random.below(60) == 0 { Cause::IsOver } else { Cause::Lasts };
             if cause == Cause::IsOver {
                 theirs.set(0x40, 1u8);
@@ -148,7 +166,7 @@ fn glows_match() {
                 game.function::<unsafe extern "win64" fn(usize, f32) -> bool>(0x1_40c8_0570)(theirs.address(), seconds)
             };
             let about = || format!("{} in step {step}", form.id);
-            let shine = match ours.update(shader, seconds, 1.0, cause, &settings) {
+            let shine = match ours.update(shader, seconds, visibility, cause, &settings) {
                 Step::Ends => {
                     assert!(!goes_on, "{} is still there", about());
                     ends += 1;
@@ -236,10 +254,10 @@ fn blood_on_weapons_matches() {
     assert!(ends > 500);
 }
 
-static FADED: Mutex<Option<f32>> = Mutex::new(None);
+static MATERIAL_FADED: Mutex<Option<f32>> = Mutex::new(None);
 /// Stands for `BSShaderUtil::SetMaterialAlpha`.
 unsafe extern "win64" fn fade(_: usize, visibility: f32, _: bool) {
-    *FADED.lock().unwrap() = Some(visibility);
+    *MATERIAL_FADED.lock().unwrap() = Some(visibility);
 }
 
 #[test]
@@ -291,7 +309,7 @@ fn debris_matches() {
             let in_front: Vec<_> = ours.in_front().map(|piece| piece.mesh).collect();
             theirs.retain(|effect| {
                 let address = effect.address();
-                *FADED.lock().unwrap() = None;
+                *MATERIAL_FADED.lock().unwrap() = None;
                 // SAFETY: the signatures of `Update` and `RemoveFromDebrisCounter`, which its destructor calls.
                 let goes_on = unsafe {
                     let update: unsafe extern "win64" fn(usize, f32) -> bool = game.function(0x1_4072_f880);
@@ -304,7 +322,7 @@ fn debris_matches() {
                 assert_eq!(gone.contains(&address), !goes_on);
                 if goes_on {
                     let &(_, visibility) = seen.iter().find(|(mesh, _)| *mesh == address).unwrap();
-                    assert!(close(visibility, FADED.lock().unwrap().unwrap_or(1.0)));
+                    assert!(close(visibility, MATERIAL_FADED.lock().unwrap().unwrap_or(1.0)));
                     assert_eq!(in_front.contains(&address), effect.get::<u8>(0x42) != 0);
                 }
                 goes_on
