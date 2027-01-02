@@ -285,6 +285,8 @@ const CONSTANT: [(u16, f32); 8] =
 fn answers_about_the_made_up_world_are_the_same() {
     const WORLDS: u32 = 1500;
     const QUESTIONS: usize = 3;
+    /// More, as this function is many in one.
+    const QUESTIONS_ABOUT_SHOTS: usize = 80;
 
     let game = made_up_game();
     let entries = entries(&game);
@@ -301,7 +303,7 @@ fn answers_about_the_made_up_world_are_the_same() {
         kinds::damage_types().into_iter().for_each(|form| other_forms.add(FormId(form)));
         let scope = Scope { quest: FormId(quest).link(), other_forms, ..Scope::default() };
         for entry in &entries {
-            for _ in 0..QUESTIONS {
+            for _ in 0..if entry.id == GET_VATS_VALUE { QUESTIONS_ABOUT_SHOTS } else { QUESTIONS } {
                 let subject = random.below(references().count() as u32 + 1);
                 if subject == 0 && entry.needs_subject {
                     continue;

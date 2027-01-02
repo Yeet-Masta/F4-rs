@@ -714,7 +714,7 @@ impl Motion for Place {
 
     fn bump(&self, actor: ActorKey) -> Option<Bump> {
         busy(self.number(actor)).map(|number| Bump {
-            kind: below(key::BUMP, number, 0, 3),
+            kind: small(key::BUMP, number, 0),
             direction: stage::angle(key::BUMP_DIRECTION, number),
         })
     }

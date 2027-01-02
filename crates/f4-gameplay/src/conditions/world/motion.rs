@@ -51,10 +51,15 @@ pub struct Posture {
 /// How somebody was bumped into.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Bump {
-    /// Its kind, as a number of the game.
-    pub kind: u32,
+    /// Its kind, as a number of the game: -1 is none, and see [`Self::SMALL`].
+    pub kind: i32,
     /// From where it came, in radians.
     pub direction: f32,
+}
+
+impl Bump {
+    /// What the game calls a small bump.
+    pub const SMALL: i32 = 0;
 }
 
 /// Why somebody has to land.
@@ -76,10 +81,7 @@ pub(super) fn function<W: Motion>(id: u16) -> Option<Function<W>> {
             world.posture(actor).is_none_or(|posture| posture.faces_up)
         }),
         274 => Function::<W>::whether("IsSmallBump", |world, actor| {
-            /// What the game calls a small bump. It is also the number of no bump at all.
-            const SMALL: u32 = 0;
-
-            world.bump(actor).is_some_and(|bump| bump.kind == SMALL)
+            world.bump(actor).is_some_and(|bump| bump.kind == Bump::SMALL)
         }),
         285 => Function::<W>::whether("IsLeftUp", |world, actor| {
             world.posture(actor).is_none_or(|posture| posture.is_left_up)

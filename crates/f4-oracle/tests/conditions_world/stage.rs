@@ -752,7 +752,7 @@ fn stand_ins() -> Vec<(usize, *const c_void)> {
         real_for_player<DISTANCE_FOR_BLOW>
         angle_one<BUMP_DIRECTION>
         signed_one<WORTH | KIND_OF_COMMAND>
-        small_one<DESTRUCTION | CAUSE_OF_DEATH | SUCCESS_OF_TOPIC | SUCCESS_OF_LINE>
+        small_one<BUMP | DESTRUCTION | CAUSE_OF_DEATH | SUCCESS_OF_TOPIC | SUCCESS_OF_LINE>
         bits_one<COUNT_BUILT>
         bits_for_player<INFAMY | VIOLENT_INFAMY | NONVIOLENT_INFAMY>
         something<MARKER | RUNNING_PACKAGE | COMMAND_PACKAGE | AMMO>
@@ -781,7 +781,6 @@ fn finders() -> Vec<(usize, *const c_void)> {
         (key::OPENING, below_one::<{ key::OPENING }, 5> as _),
         (key::LANDING, below_one::<{ key::LANDING }, 3> as _),
         (key::WARD, below_one::<{ key::WARD }, 3> as _),
-        (key::BUMP, below_one::<{ key::BUMP }, 3> as _),
         (key::REGARD, signed_for_player as _),
     ]
 }
@@ -1138,11 +1137,17 @@ pub fn weather(which: u32) -> u32 {
     form(key::SKY, which, 0, kinds::WEATHER)
 }
 
-/// How much of the weather is there, where 0 and 1 are more frequent than others.
+/// How much of the weather is there. 0, 1 and the moments when rain begins or ends are more frequent than others.
 pub fn transition() -> f32 {
+    let near = |which: u32, number: usize| {
+        let weather = weather(which);
+        f32::from(weather_numbers(weather)[number]) / 255.0 * 0.9995
+    };
     match below(key::TRANSITION, 0, 0, 8) {
         0 => 0.0,
         1 => 1.0,
+        2 => near(0, 6),
+        3 => near(1, 7) + 0.001,
         _ => below(key::TRANSITION, 1, 0, 1024) as f32 / 1024.0,
     }
 }

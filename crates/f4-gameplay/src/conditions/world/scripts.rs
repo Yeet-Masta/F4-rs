@@ -107,15 +107,9 @@ fn variable_of_form(world: &impl Scripts, whose: Link<Any>, variable: &str) -> O
 }
 
 fn variable_of_reference(world: &impl Scripts, question: &Question<'_>) -> Option<f32> {
-    let (script, variable) = (text(question, 0)?, text(question, 1)?);
-    find(world, question, question.subject?, script, |holder| {
-        // Without a name, the original only looks whether the script is there.
-        if variable.is_empty() {
-            world.has_script(holder, script).then_some(0.0)
-        } else {
-            look_into(world, holder, script, variable)
-        }
-    })
+    let script = text(question, 0)?;
+    let variable = text(question, 1).filter(|name| !name.is_empty())?;
+    find(world, question, question.subject?, script, |holder| look_into(world, holder, script, variable))
 }
 
 /// Looks where the script of a reference can be: at itself, or at one of its aliases in the quest of the conditions.
